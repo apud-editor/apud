@@ -26,12 +26,12 @@
   set par(justify: false, first-line-indent: 0pt)
   let d(x) = destaque-do-titulo(it.level, x)
   let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }
-  block(width: 100%, above: 1.15em + 0 * 2.3em, below: 1.15em + 0 * 2.3em, sticky: true, posicao-do-titulo(it.level, corpo))
+  block(width: 100%, above: 13.8pt + 0 * 27.6pt, below: 1.15em + 0 * 27.6pt, sticky: true, posicao-do-titulo(it.level, corpo))
 }
 #show heading: set text(size: 12pt, weight: "regular")
 #show heading.where(level: 4): set text(size: 14pt)
 #show heading.where(level: 5): set text(size: 14pt)
-#set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.15em, gap: 0em, indent: 0pt)
+#set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.8em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
   set text(size: 10pt)

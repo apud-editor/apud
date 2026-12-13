@@ -108,7 +108,7 @@ import {
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { semEspaco } from "../modelos/valores";
 import { enderecoQueAbre } from "../documento/texto-limpo";
-import { formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
+import { emPontos, formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
 import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
@@ -533,7 +533,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     tipoDoTrabalho: doc.dados.tipo,
   };
   escreverTitulos(l, medidas);
-  escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao);
+  escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha);
 
   // Itens de lista: o marcador numa coluna, o texto alinhado ao lado.
   l(`#let alinea(recuo, marcador, corpo) = block(above: ${entre}, below: ${entre}, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {`);
@@ -997,9 +997,26 @@ function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
   return { ...m.ilustracoes, ...forma };
 }
 
+/**
+ * O espaço entre o texto e o filete das notas (R0d-1), para a página com nota
+ * caber as mesmas linhas do Word. No Word, acima das notas, a última linha do
+ * texto leva o espaço que a entrelinha põe abaixo dela ((entrelinha − 1) linha
+ * simples: ele não entra nas notas, como entra na margem de baixo de uma página
+ * sem nota), e o filete fica num parágrafo de uma linha simples. O Typst conta
+ * a última linha sem esse espaço e o filete numa caixa de meia linha
+ * (`separadorDasNotas`): o afastamento é o que falta para somar o mesmo, a
+ * entrelinha do texto inteira menos a caixa do filete.
+ */
+function afastamentoDasNotas(entrelinhaDoTexto: number): string {
+  return `${numero(Math.max(0, entrelinhaDoTexto * LINHA_SIMPLES - ALTURA_DO_FILETE))}em`;
+}
+
+/** A altura da caixa do filete das notas, em vezes o tamanho da letra. */
+const ALTURA_DO_FILETE = 0.5;
+
 /** O filete das notas, numa caixa da altura de meia linha, para não encostar no texto da nota. */
 function separadorDasNotas(forma: FormaDasNotas): string {
-  return `box(height: 0.5em, line(length: ${medidaTypst(forma.filete)}, stroke: 0.5pt))`;
+  return `box(height: ${numero(ALTURA_DO_FILETE)}em, line(length: ${medidaTypst(forma.filete)}, stroke: 0.5pt))`;
 }
 
 /**
@@ -1007,11 +1024,11 @@ function separadorDasNotas(forma: FormaDasNotas): string {
  * linhas seguintes ficam sob a primeira letra da nota (o número numa coluna
  * própria); na APA, a nota corre como no Word.
  */
-function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificado: boolean, comExcecao: Map<NotaDeRodape, string>) {
+function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, entrelinhaDoTexto: number) {
   const tamanho = medidaTypst(forma.tamanho);
   const entre = entreLinhas(forma.entrelinha);
   const sob = forma.sobAPrimeiraLetra;
-  l(`#set footnote.entry(separator: ${separadorDasNotas(forma)}, clearance: ${numero(LINHA_SIMPLES)}em, gap: ${entre}, indent: 0pt)`);
+  l(`#set footnote.entry(separator: ${separadorDasNotas(forma)}, clearance: ${afastamentoDasNotas(entrelinhaDoTexto)}, gap: ${entre}, indent: 0pt)`);
   // "Só esta nota" (etapa 3d): o texto da nota sai no pé da página, longe do
   // número, então a forma dela vai numa tabela pela etiqueta da nota.
   const proprias = [...comExcecao].map(([nota, etiqueta]) => {
@@ -1080,7 +1097,11 @@ function posicaoDoTituloTypst(posicao: string, x: string, m: Medidas): string {
  * volta de `x`, e `posicao`, a da posição em volta de `corpo`: as funções de
  * cada nível, nas regras gerais, ou o valor de um título com exceção.
  */
-function regraDosTitulos(destaque: string, posicao: string, antes: TamanhoDoEspaco, depois: TamanhoDoEspaco, m: Medidas): string[] {
+function regraDosTitulos(destaque: string, posicao: string, antes: TamanhoDoEspaco, depois: TamanhoDoEspaco, m: Medidas, tamanhos: Medida[] = []): string[] {
+  // R0d-1: dentro da regra, o "em" é a letra do título. O espaço em cima (o que a linha de antes põe abaixo dela e as
+  // linhas em branco) e as linhas em branco embaixo são linhas do texto, como no Word; com um título de letra maior que
+  // a do texto, eles vão em pontos, na letra do texto. O espaço logo abaixo do título é o da linha dele (em da letra dele).
+  const doTexto = tamanhos.some((t) => !mesmaMedida(t, m.forma.texto.tamanho)) ? naLetraDoTexto(m) : (x: string) => x;
   return [
     `#show heading: it => {`,
     // O número, um espaço e o título; as linhas seguintes ficam sob a primeira
@@ -1088,9 +1109,19 @@ function regraDosTitulos(destaque: string, posicao: string, antes: TamanhoDoEspa
     `  set par(justify: false, first-line-indent: 0pt)`,
     `  let d(x) = ${destaque}`,
     `  let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }`,
-    `  block(width: 100%, above: ${m.entre} + ${espacoTypst(antes, m.passo)}, below: ${m.entre} + ${espacoTypst(depois, m.passo)}, sticky: true, ${posicao})`,
+    `  block(width: 100%, above: ${doTexto(m.entre)} + ${espacoTypst(antes, doTexto(m.passo))}, below: ${m.entre} + ${espacoTypst(depois, doTexto(m.passo))}, sticky: true, ${posicao})`,
     `}`,
   ];
+}
+
+/** Uma medida em "em" (as de `Medidas`) em pontos, na letra do texto: para usar onde a letra é outra. */
+function naLetraDoTexto(m: Medidas): (x: string) => string {
+  const tamanho = emPontos(m.forma.texto.tamanho);
+  return (x) => {
+    const em = x.match(/^(-?[\d.]+)em$/);
+    if (!em) throw new Error(`medida sem "em": ${x}`);
+    return `${numero(Number(em[1]) * tamanho)}pt`;
+  };
 }
 
 /** A regra de destaque de cada nível de título, como função do Typst, e a forma de cada nível. */
@@ -1105,7 +1136,7 @@ function escreverTitulos(l: (s?: string) => void, m: Medidas) {
   for (const [i, nivel] of t.niveis.entries()) l(`  ${i === 0 ? "if" : "else if"} n == ${i + 1} { ${posicaoDoTituloTypst(nivel.posicao, "x", m)} }`);
   l(`  else { x }`);
   l(`}`);
-  for (const linha of regraDosTitulos("destaque-do-titulo(it.level, x)", "posicao-do-titulo(it.level, corpo)", t.espacoAntes, t.espacoDepois, m)) l(linha);
+  for (const linha of regraDosTitulos("destaque-do-titulo(it.level, x)", "posicao-do-titulo(it.level, corpo)", t.espacoAntes, t.espacoDepois, m, [t.tamanho, ...t.niveis.map((n) => n.tamanho)])) l(linha);
   // O tamanho dos Títulos (o do texto, se o modelo não diz outro) e, desde a 3n-2c
   // (ideia 16), o de cada nível que o modelo escreve diferente.
   l(`#show heading: set text(size: ${medidaTypst(t.tamanho)}, weight: "regular")`);
@@ -1127,7 +1158,7 @@ function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | unde
   // 3n-2c: o tamanho "só este", depois das outras regras (a que vem depois vale).
   const tamanho = excecoes.tamanho !== undefined ? [`#show heading: set text(size: ${medidaTypst(proprio.tamanho)})`] : [];
   if (!Object.keys(excecoes).some((k) => k === "destaque" || k === "posição" || k === "maiúsculas sozinho")) return tamanho.length ? tamanho : undefined;
-  return [...regraDosTitulos(destaqueDoTituloTypst(proprio.destaque, "x", proprio.maiusculas), posicaoDoTituloTypst(proprio.posicao, "corpo", m), t.espacoAntes, t.espacoDepois, m), ...tamanho];
+  return [...regraDosTitulos(destaqueDoTituloTypst(proprio.destaque, "x", proprio.maiusculas), posicaoDoTituloTypst(proprio.posicao, "corpo", m), t.espacoAntes, t.espacoDepois, m, [t.tamanho, proprio.tamanho, ...t.niveis.map((n) => n.tamanho)]), ...tamanho];
 }
 
 // ---------------------------------------------------------------------------

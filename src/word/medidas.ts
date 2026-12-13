@@ -5,7 +5,8 @@
 // letra que o Apud usa (a prova do Word mediu 20,7 pt na 1,5 com Times 12).
 
 import { AlignmentType, LineRuleType } from "docx";
-import { emPontos, type Medida } from "../forma/medidas";
+import type { FormaResolvida } from "../forma";
+import { emPontos, LINHA_SIMPLES, type Medida } from "../forma/medidas";
 
 /** Centímetros em twips. */
 export const twipsDeCm = (cm: number): number => Math.round((cm * 1440) / 2.54);
@@ -29,3 +30,13 @@ export function alinhamento(nome: string): (typeof AlignmentType)[keyof typeof A
   if (nome === "à direita") return AlignmentType.RIGHT;
   return AlignmentType.LEFT;
 }
+
+/** O espaço que a entrelinha põe abaixo de uma linha no Word, em pontos: (entrelinha − 1) linha simples da letra. */
+const espacoAbaixoDaLinha = (entrelinha: number, tamanho: Medida): number => Math.max(0, (entrelinha - 1) * LINHA_SIMPLES * emPontos(tamanho));
+
+/**
+ * O que falta no Word embaixo de uma ilustração, em twips (R0d-1): o PDF põe embaixo dela o espaço que uma linha do
+ * texto deixa abaixo de si (mais as linhas em branco do modelo, que os dois põem), e o Word não. A diferença vai no
+ * espaço depois, para a página quebrar no mesmo lugar do PDF.
+ */
+export const faltaEmbaixo = (forma: FormaResolvida): number => twipsDePontos(espacoAbaixoDaLinha(forma.texto.entrelinha, forma.texto.tamanho));

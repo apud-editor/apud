@@ -101,6 +101,31 @@ describe("a figura no Word", () => {
   });
 });
 
+describe("o espaço embaixo da ilustração (R0d-1)", () => {
+  /** O espaço depois (twips) da fonte da primeira figura. */
+  const depoisDaFonte = async (caso: string) => {
+    const ps = paragrafos((await montar(pedidoDoCaso(caso))).documento);
+    const legenda = ps.findIndex((p) => p.includes("_apud_ilustracao_1"));
+    const fonte = ps.slice(legenda).find((p) => p.includes(`<w:pStyle w:val="FonteDaIlustracao"/>`))!;
+    return Number(fonte.match(/<w:spacing [^>]*w:after="(\d+)"/)?.[1] ?? 0);
+  };
+
+  it("ABNT: a fonte em linha simples leva, além da linha em branco (20,7 pt), o espaço que o PDF põe embaixo como se ela fosse do texto (6,9 pt)", async () => {
+    expect(await depoisDaFonte("prova-abnt")).toBe(414 + 138);
+  });
+
+  it("APA: a nota na entrelinha dupla também; o PDF põe a entrelinha em cima dela e embaixo da ilustração, e o Word só embaixo dela (falta 13,8 pt)", async () => {
+    expect(await depoisDaFonte("prova-apa")).toBe(552 + 276);
+  });
+
+  it("APA: a figura sem nota acaba na imagem, que não deixa nada embaixo, e leva o mesmo espaço", async () => {
+    const ps = paragrafos((await montar(pedidoDoCaso("prova-apa"))).documento);
+    const legenda = ps.findIndex((p) => p.includes("_apud_ilustracao_1"));
+    const imagem = ps.slice(legenda).find((p) => p.includes(`<w:pStyle w:val="ImagemDaFigura"/>`))!;
+    expect(Number(imagem.match(/<w:spacing [^>]*w:after="(\d+)"/)?.[1])).toBe(552 + 276);
+  });
+});
+
 describe("a figura e a tabela numa coluna, no texto em duas colunas (6c)", () => {
   // A porcentagem da figura e as larguras da tabela valem sobre a coluna, como no PDF (o bloco fica dentro dela);
   // antes, o Word as media sobre o texto inteiro, e a figura saía com quase o dobro da largura.

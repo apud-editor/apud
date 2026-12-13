@@ -47,6 +47,18 @@ describe("o tamanho dos títulos nível por nível (3n-2c, ideia 16)", () => {
     expect(linhas(sumario).find((l) => l.texto.includes("INTRODUÇÃO"))!.tamanho).toBeCloseTo(12, 1);
   });
 
+  it("R0d-1: com o título de letra maior, o espaço em cima e as linhas em branco são linhas do texto (como no Word), e não da letra do título", () => {
+    const { typst } = montarNoModeloDaPessoa("abnt.txt", [
+      ["titulos.nivel1", "tamanho", "14 pt"],
+      ["titulos.nivel2", "tamanho", "13 pt"],
+    ]);
+    // Em cima: o que a linha do texto deixa abaixo dela (6,9 pt) e uma linha em branco (20,7 pt), na letra 12 do texto;
+    // embaixo, o que a linha do próprio título deixa (em da letra dele) e a linha em branco do texto.
+    expect(typst).toContain("block(width: 100%, above: 6.9pt + 1 * 20.7pt, below: 0.575em + 1 * 20.7pt, sticky: true");
+    // Com os títulos na letra do texto, o código fica como antes.
+    expect(montar("abnt.txt").typst).toContain("block(width: 100%, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, sticky: true");
+  });
+
   it("“só este”: o tamanho de um título só; os outros do mesmo nível ficam como o modelo", async () => {
     const pdf = await lerPdf(montarNoModeloDaPessoa("abnt.txt", [["titulos.nivel2", "tamanho", "13 pt"]], comExcecaoNoTitulo("O serviço de saúde mental", { tamanho: "16 pt" })));
     expect(tamanho(pdf, "O SERVIÇO DE SAÚDE MENTAL")).toBe(16);

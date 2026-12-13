@@ -110,7 +110,13 @@ describe("as afiliações", () => {
       '<w:footnoteReference w:customMarkFollows="1" w:id="1"/><w:t xml:space="preserve">*</w:t>',
       '<w:footnoteReference w:customMarkFollows="1" w:id="2"/><w:t xml:space="preserve">†</w:t>',
     ]);
-    expect(documento).toMatch(/<w:fldSimple w:instr="NOTEREF _apud_afiliacao_\w+_1 \\f \\h">[\s\S]*?<w:t xml:space="preserve">\*<\/w:t>/);
+    // R0d-1 (84): a chamada repetida é um campo completo, para o sobrescrito sobreviver à atualização (F9): com
+    // \* CHARFORMAT, o Word dá ao resultado a forma do primeiro caractere da instrução, que está em sobrescrito.
+    const campo = documento.match(/<w:r>(?:(?!<w:r>)[\s\S])*?<w:fldChar w:fldCharType="begin"\/>[\s\S]*?<w:fldChar w:fldCharType="end"\/><\/w:r>/g)!
+      .find((c) => c.includes("NOTEREF _apud_afiliacao_"))!;
+    expect(campo).toMatch(/<w:vertAlign w:val="superscript"\/><\/w:rPr><w:instrText xml:space="preserve">NOTEREF _apud_afiliacao_\w+_1 \\f \\h \\\* CHARFORMAT<\/w:instrText>/);
+    expect(campo).toMatch(/<w:fldChar w:fldCharType="separate"\/>[\s\S]*?<w:vertAlign w:val="superscript"\/><\/w:rPr><w:t xml:space="preserve">\*<\/w:t>[\s\S]*?<w:fldChar w:fldCharType="end"\/>/);
+    expect(documento).not.toContain('<w:fldSimple w:instr="NOTEREF _apud_afiliacao_');
     // Dentro da nota, a marca no lugar do número automático; a nota do texto segue com o número do Word.
     const nota = (id: string) => rodape.match(new RegExp(`<w:footnote w:id="${id}">([\\s\\S]*?)</w:footnote>`))![1];
     expect(nota("1")).not.toContain("<w:footnoteRef/>");
