@@ -40,3 +40,14 @@ const espacoAbaixoDaLinha = (entrelinha: number, tamanho: Medida): number => Mat
  * espaço depois, para a página quebrar no mesmo lugar do PDF.
  */
 export const faltaEmbaixo = (forma: FormaResolvida): number => twipsDePontos(espacoAbaixoDaLinha(forma.texto.entrelinha, forma.texto.tamanho));
+
+/**
+ * O que falta no Word embaixo da citação longa, em twips (R0d-5): o PDF põe embaixo dela o intervalo entre os
+ * parágrafos do texto (o espaço que uma linha do texto deixa abaixo de si) mais o espaço do modelo; o Word põe o
+ * espaço que a última linha da citação deixa abaixo de si (na entrelinha e na letra dela) mais o espaço do modelo.
+ * Com a citação na entrelinha e na letra do texto, não falta nada; com ela em letra menor e espaço simples (o modelo
+ * de uma revista sobre a APA, a ABNT), falta a diferença. Em cima, nada falta: a linha do texto de cima já deixa o
+ * espaço dela.
+ */
+export const faltaEmbaixoDaCitacao = (forma: FormaResolvida, c: { entrelinha: number; tamanho: Medida }): number =>
+  twipsDePontos(espacoAbaixoDaLinha(forma.texto.entrelinha, forma.texto.tamanho) - espacoAbaixoDaLinha(c.entrelinha, c.tamanho));

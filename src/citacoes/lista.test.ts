@@ -219,10 +219,11 @@ describe("as letras 2020a e 2020b do Apud batem com a ordem da lista do citeproc
 describe("a lista no Typst", () => {
   it("cada referência é um parágrafo num bloco; o texto vai como texto do Typst, sem passar pela marcação, e as aspas retas com o Typst (R0c-6)", () => {
     // As aspas retas viram a aspa do Typst (#smartquote), que as curva pela regra e pelo idioma do texto; antes,
-    // dentro do texto do Typst, elas saíam retas no PDF e curvas no Word (A-D12).
+    // dentro do texto do Typst, elas saíam retas no PDF e curvas no Word (A-D12). O endereço vai em caixas que não se
+    // partem, um pedaço por caixa (R0d-5; conversor/enderecos.ts).
     const ref = { id: "a", pedacos: [{ texto: `SILVA, J. "A*b" #c. O'Brien. ` }, { texto: "Livro", negrito: true as const }, { texto: ". Em: " }, { texto: "https://x.org", endereco: "https://x.org" }] };
     expect(referenciaParaTypst(ref)).toBe(
-      String.raw`block(par[#"SILVA, J. "#smartquote(double: true)#"A*b"#smartquote(double: true)#" #c. O"#smartquote(double: false)#"Brien. "#strong[#"Livro"]#". Em: "#link("https://x.org")[#"https://x.org"]])`,
+      String.raw`block(par[#"SILVA, J. "#smartquote(double: true)#"A*b"#smartquote(double: true)#" #c. O"#smartquote(double: false)#"Brien. "#strong[#"Livro"]#". Em: "#link("https://x.org")[#box[#"https:"]#box[#"//"]#box[#"x"]#box[#".org"]]])`,
     );
   });
 
