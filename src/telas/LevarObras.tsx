@@ -4,12 +4,13 @@
 // nada"), BibTeX ou RIS. Depois abre a janela "Salvar como" do Windows. Leva todas as obras do lugar: as do
 // trabalho (na gaveta) ou as da biblioteca (no Painel). As contas estão em src/trazer; aqui só se liga.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
 import { arquivosDeObras } from "../arquivos/armazenamento";
 import { DADOS_DO_FORMATO, FORMATOS_DE_OBRAS, textoParaLevar, type FormatoDeObras } from "../trazer/arquivo";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
+import { primeiroItem, proximoItem, ultimoItem, type ItemDeMenu } from "./menus";
 
 interface Props {
   obras: readonly Referencia[];
@@ -23,12 +24,28 @@ interface Props {
   levar?: (nomeSugerido: string, texto: string) => Promise<string | null>;
 }
 
-/** O menuzinho de formatos (separado para os testes desenharem aberto). */
-export function MenuDeFormatos({ aoEscolher }: { aoEscolher: (f: FormatoDeObras) => void }) {
+/** Os formatos como itens de menu: o teclado anda por eles com as mesmas contas dos outros menus. */
+const ITENS: ItemDeMenu[] = FORMATOS_DE_OBRAS.map((f) => ({ tipo: "acao", id: f, rotulo: DADOS_DO_FORMATO[f].nome, aoEscolher: () => {} }));
+
+/**
+ * O menuzinho de formatos (separado para os testes desenharem aberto). Como nos outros menus (M-51), os itens ficam fora
+ * da ordem do Tab: as setas andam por eles, e quem usa o teclado sai com o Esc ou com o Tab.
+ */
+export function MenuDeFormatos({ aoEscolher, itensRef }: { aoEscolher: (f: FormatoDeObras) => void; itensRef?: React.MutableRefObject<(HTMLButtonElement | null)[]> }) {
   return (
     <div className="menu-levar" role="menu" aria-label="Formato do arquivo">
-      {FORMATOS_DE_OBRAS.map((f) => (
-        <button key={f} type="button" role="menuitem" className="menu-levar-item" onClick={() => aoEscolher(f)}>
+      {FORMATOS_DE_OBRAS.map((f, i) => (
+        <button
+          key={f}
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          className="menu-levar-item"
+          ref={(e) => {
+            if (itensRef) itensRef.current[i] = e;
+          }}
+          onClick={() => aoEscolher(f)}
+        >
           <b>{DADOS_DO_FORMATO[f].nome}</b>
           <span className="dica-form">{DADOS_DO_FORMATO[f].frase}</span>
         </button>
@@ -43,9 +60,64 @@ export default function LevarObras({ obras, nomeDoArquivo, aoAvisar, grande, lev
   const [aberto, setAberto] = useState(false);
   const [levando, setLevando] = useState(false);
   const espera = useEspera(levando);
+  const raiz = useRef<HTMLSpanElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const itens = useRef<(HTMLButtonElement | null)[]>([]);
+  /** O item com o foco (-1: o foco está no botão). */
+  const [item, setItem] = useState(-1);
+
+  useEffect(() => {
+    if (aberto && item >= 0) itens.current[item]?.focus();
+  }, [aberto, item]);
+
+  // Clicar fora fecha, como nos outros menus.
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (ev: MouseEvent) => {
+      if (raiz.current && !raiz.current.contains(ev.target as Node)) setAberto(false);
+    };
+    document.addEventListener("mousedown", fora);
+    return () => document.removeEventListener("mousedown", fora);
+  }, [aberto]);
+
+  const abrir = (foco: "primeiro" | "ultimo" | "nenhum") => {
+    setAberto(true);
+    setItem(foco === "primeiro" ? primeiroItem(ITENS) : foco === "ultimo" ? ultimoItem(ITENS) : -1);
+  };
+  const fechar = (devolver: boolean) => {
+    setAberto(false);
+    setItem(-1);
+    if (devolver) botao.current?.focus();
+  };
+  /** O teclado, com o foco no botão ou em qualquer item: as setas andam, o Esc fecha e devolve o foco ao botão. */
+  const aoApertar = (ev: React.KeyboardEvent) => {
+    if (!aberto) {
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        abrir(ev.key === "ArrowDown" ? "primeiro" : "ultimo");
+      }
+      return;
+    }
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      setItem(proximoItem(ITENS, item, ev.key === "ArrowDown" ? 1 : -1));
+    } else if (ev.key === "Home") {
+      ev.preventDefault();
+      setItem(primeiroItem(ITENS));
+    } else if (ev.key === "End") {
+      ev.preventDefault();
+      setItem(ultimoItem(ITENS));
+    } else if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      fechar(true);
+    } else if (ev.key === "Tab") {
+      fechar(false);
+    }
+  };
 
   const escolher = async (formato: FormatoDeObras) => {
-    setAberto(false);
+    fechar(false);
     setLevando(true);
     try {
       const texto = await textoParaLevar(formato, obras);
@@ -60,8 +132,9 @@ export default function LevarObras({ obras, nomeDoArquivo, aoAvisar, grande, lev
   };
 
   return (
-    <span className="levar-obras">
+    <span className="levar-obras" ref={raiz} onKeyDown={aoApertar}>
       <button
+        ref={botao}
         type="button"
         className={`btn ${grande ? "grande" : ""}`}
         style={grande ? undefined : { minHeight: 32 }}
@@ -69,8 +142,7 @@ export default function LevarObras({ obras, nomeDoArquivo, aoAvisar, grande, lev
         title={obras.length === 0 ? "Ainda não há obras para levar" : "Levar as obras para o Zotero, o Mendeley ou outro programa"}
         aria-haspopup="menu"
         aria-expanded={aberto}
-        onClick={() => setAberto((a) => !a)}
-        onKeyDown={(ev) => ev.key === "Escape" && setAberto(false)}
+        onClick={() => (aberto ? fechar(false) : abrir("nenhum"))}
       >
         Levar…
       </button>
@@ -80,7 +152,7 @@ export default function LevarObras({ obras, nomeDoArquivo, aoAvisar, grande, lev
           Preparando o arquivo
         </span>
       )}
-      {aberto && <MenuDeFormatos aoEscolher={escolher} />}
+      {aberto && <MenuDeFormatos aoEscolher={escolher} itensRef={itens} />}
     </span>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Trabalho } from "../arquivos/formato";
 import type { DadosDoTrabalho, TipoDeTrabalho } from "../documento/modelo";
 import { modeloEmbutido, modelosDoApud } from "../modelos/embutidos";
@@ -53,6 +53,11 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
   const [apagandoEsqueleto, setApagandoEsqueleto] = useState<EsqueletoDisponivel | null>(null);
   const abnt = useMemo(() => modeloEmbutido("ABNT"), []);
   const [passo, setPasso] = useState(0);
+  // Cada passo abre no alto, com o indicador dos passos à vista (M-9): o passo 1 é comprido, e o seguinte herdava a rolagem.
+  const area = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (area.current) area.current.scrollTop = 0;
+  }, [passo]);
   const [modelo, setModelo] = useState<ModeloResolvido>(modeloInicial ?? abnt);
   // O que o modelo preencheu na última vez (instituição, curso, cidade): trocar de modelo troca só esses.
   const preenchidos = useRef<Partial<Record<(typeof CAMPOS_DO_MODELO)[number], string>>>({});
@@ -141,7 +146,7 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
         </span>
         <span className="aviso">{doArquivo ? `Novo trabalho a partir de “${doArquivo.nome}”` : "Novo trabalho"}</span>
       </header>
-      <main className="painel">
+      <main className="painel" ref={area}>
         <div className="painel-conteudo assistente">
           <ol className="passos" aria-label="Passos do assistente">
             {PASSOS.map((nome, i) => (

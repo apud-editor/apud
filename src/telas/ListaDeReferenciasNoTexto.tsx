@@ -9,7 +9,7 @@
 // As contas estão em citacoes/lista-no-editor.ts, lista-a-mao.ts e lista-na-tela.ts.
 
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { comAsMudancas, type AvisoDaLista, type ReferenciaNaLista } from "../citacoes/lista-a-mao";
 import type { OrdemDasListas } from "../citacoes/ordem-da-lista";
@@ -180,7 +180,7 @@ interface ListaProps {
   ordem?: OrdemDasListas;
 }
 
-function ListaDeObras({ lista, avisos, lido, editor, controle, listas, estilo, ordem }: ListaProps) {
+export function ListaDeObras({ lista, avisos, lido, editor, controle, listas, estilo, ordem }: ListaProps) {
   const abrir = (ev: { currentTarget: HTMLElement }, id: string) => {
     if (!lido) return;
     const r = ev.currentTarget.getBoundingClientRect();
@@ -199,38 +199,65 @@ function ListaDeObras({ lista, avisos, lido, editor, controle, listas, estilo, o
   };
   return (
     <ol className="lr-lista">
-      {lista.map((r) => (
-        <li
-          key={r.id}
-          data-referencia={r.id}
-          className={`lr-ref ${r.automatica ? "a-mao" : ""} ${r.movida ? "movida" : ""}`.trim()}
-          tabIndex={0}
-          role="button"
-          aria-label={r.automatica ? "Referência escrita à mão. Enter abre as opções; Alt com seta para cima ou para baixo move." : "Referência. Enter abre as opções."}
-          onClick={(ev) => abrir(ev, r.id)}
-          onKeyDown={(ev) => {
-            if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && r.automatica) {
-              ev.preventDefault();
-              mover(r.id, ev.key === "ArrowUp" ? "cima" : "baixo");
-            } else if (ev.key === "Enter" || ev.key === " " || ev.key === "F2") {
-              ev.preventDefault();
-              abrir(ev, r.id);
-            }
-          }}
-        >
-          <span className="lr-texto">
-            <PedacosDaLista pedacos={r.pedacos} />
-          </span>
-          {(r.automatica || r.movida || avisos.some((a) => a.referencia === r.id)) && (
-            <span className="lr-selos">
-              {r.automatica && <span className="lr-selo">à mão</span>}
-              {r.movida && <span className="lr-selo">movida</span>}
-              {avisos.some((a) => a.referencia === r.id && a.tipo === "a-mao-mudou") && <span className="lr-selo lr-selo-aviso">mudou</span>}
-              {avisos.some((a) => a.referencia === r.id && a.tipo === "letra-do-ano") && <span className="lr-selo lr-selo-aviso">letra do ano</span>}
-            </span>
-          )}
-        </li>
-      ))}
+      {lista.map((r) => {
+        const selos = [
+          ...(r.automatica ? ["à mão"] : []),
+          ...(r.movida ? ["movida"] : []),
+          ...(avisos.some((a) => a.referencia === r.id && a.tipo === "a-mao-mudou") ? ["mudou"] : []),
+          ...(avisos.some((a) => a.referencia === r.id && a.tipo === "letra-do-ano") ? ["letra do ano"] : []),
+        ];
+        return (
+          <li key={r.id}>
+            <ReferenciaDaLista r={r} selos={selos} abrir={abrir} mover={mover} />
+          </li>
+        );
+      })}
     </ol>
+  );
+}
+
+/**
+ * Uma referência da lista: um botão que se lê pelo próprio texto da referência (M-71). O nome é o texto; as marcas
+ * (à mão, movida, mudou) e o que o teclado faz vão na descrição, que o leitor de tela lê depois do nome.
+ */
+function ReferenciaDaLista({ r, selos, abrir, mover }: { r: ReferenciaNaLista; selos: string[]; abrir: (ev: { currentTarget: HTMLElement }, id: string) => void; mover: (id: string, para: ParaOnde) => void }) {
+  const base = useId();
+  const instrucao = r.automatica ? "Enter abre as opções; Alt com seta para cima ou para baixo move." : "Enter abre as opções.";
+  const descricao = `${selos.length ? `${selos.join(", ")}. ` : ""}${instrucao}`;
+  return (
+    <div
+      data-referencia={r.id}
+      className={`lr-ref ${r.automatica ? "a-mao" : ""} ${r.movida ? "movida" : ""}`.trim()}
+      tabIndex={0}
+      role="button"
+      aria-labelledby={`${base}-texto`}
+      aria-describedby={`${base}-descricao`}
+      onClick={(ev) => abrir(ev, r.id)}
+      onKeyDown={(ev) => {
+        if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && r.automatica) {
+          ev.preventDefault();
+          mover(r.id, ev.key === "ArrowUp" ? "cima" : "baixo");
+        } else if (ev.key === "Enter" || ev.key === " " || ev.key === "F2") {
+          ev.preventDefault();
+          abrir(ev, r.id);
+        }
+      }}
+    >
+      <span className="lr-texto" id={`${base}-texto`}>
+        <PedacosDaLista pedacos={r.pedacos} />
+      </span>
+      <span className="oculto" id={`${base}-descricao`}>
+        {descricao}
+      </span>
+      {selos.length > 0 && (
+        <span className="lr-selos" aria-hidden="true">
+          {selos.map((s) => (
+            <span key={s} className={`lr-selo ${s === "mudou" || s === "letra do ano" ? "lr-selo-aviso" : ""}`.trim()}>
+              {s}
+            </span>
+          ))}
+        </span>
+      )}
+    </div>
   );
 }

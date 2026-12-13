@@ -8,7 +8,7 @@
 // As contas estão em citacoes/lista-a-mao.ts (referenciaDoBloco).
 
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { ReferenciaAMao, ReferenciaDaObra } from "../documento/modelo";
 import { referenciaDoBloco } from "../citacoes/lista-a-mao";
@@ -58,7 +58,7 @@ function chavesDasVistas(vistas: VistaDoBloco[]) {
   return numeros;
 }
 
-function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: VistaDoBloco }) {
+export function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: VistaDoBloco }) {
   const lido = vista.ler();
   // Enquanto o processador monta, a abelhinha (só depois de uma pausa: nas esperas curtas, nada aparece).
   const espera = useEspera(listas.esperando);
@@ -73,6 +73,7 @@ function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: VistaDo
     controle.abrir("bloco", lido.pos, { x: r.left, y: r.bottom + 6, acima: r.top - 6 });
   };
 
+  const base = useId();
   const selos = [
     ...(bloco?.aMao ? ["à mão"] : []),
     ...(avisos.some((a) => a.tipo === "a-mao-mudou") ? ["mudou"] : []),
@@ -87,7 +88,8 @@ function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: VistaDo
         data-obra-ref=""
         tabIndex={0}
         role="button"
-        aria-label="Referência da obra. Enter abre as opções."
+        aria-labelledby={`${base}-texto`}
+        aria-describedby={`${base}-descricao`}
         onClick={abrir}
         onKeyDown={(ev) => {
           if (ev.key === "Enter" || ev.key === " " || ev.key === "F2") {
@@ -96,11 +98,15 @@ function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: VistaDo
           }
         }}
       >
-        <span className="ro-texto">
+        <span className="ro-texto" id={`${base}-texto`}>
           {referencia ? <PedacosDaLista pedacos={referencia.pedacos} /> : <span className="dica">{montada && !listas.esperando ? "A obra foi apagada. Clique para escolher outra." : "A referência da obra entra aqui, na forma da norma."}</span>}
         </span>
+        {/* O nome do botão é o texto da referência (M-71); as marcas e o que o teclado faz vão na descrição. */}
+        <span className="oculto" id={`${base}-descricao`}>
+          {selos.length ? `${selos.join(", ")}. ` : ""}Enter abre as opções.
+        </span>
         {selos.length > 0 && (
-          <span className="lr-selos">
+          <span className="lr-selos" aria-hidden="true">
             {selos.map((s) => (
               <span key={s} className={`lr-selo ${s === "mudou" || s === "letra do ano" ? "lr-selo-aviso" : ""}`.trim()}>
                 {s}

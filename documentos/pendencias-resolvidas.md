@@ -590,6 +590,16 @@ Era o item 54 de "A conferir no Windows pelo Francisco". O Francisco conferiu os
     - exportar o artigo da revista em .docx e abrir no Word: o respiro embaixo (e em cima) das citações longas das páginas 7 e 13 como no PDF; a primeira linha das páginas 8, 13 e 22 igual à do PDF;
     - exportar o artigo em PDF e olhar os endereços das Referências: nenhum parte no meio de uma palavra.
 
+## Resolvidas na R2d-1, o teclado, o leitor de tela e as decisões (13/12/2026)
+Os códigos são os do mapa do diagnóstico (`documentos/diagnostico/mapa.md`). O detalhe está em `documentos/estado/R2d-1.md`.
+- **M-3, o cursor no texto ao criar e ao abrir um trabalho:** o editor leva o cursor para o começo do texto quando o trabalho abre (o Apud não guarda onde a pessoa parou); digitar logo depois escreve, sem clique.
+- **M-39, os atalhos levam o foco para a peça que abrem:** o Alt+F, o Alt+O e o Alt+R levam o foco para o primeiro controle da janelinha, do painel e da gaveta; o Esc fecha a peça e devolve o cursor ao mesmo ponto do texto. Abrir uma peça por atalho fecha a outra.
+- **M-69, as listas do "@" e da "/":** o campo diz ao leitor de tela a linha marcada (`aria-activedescendant`), com `role="listbox"` e `role="option"` nas linhas.
+- **M-71, a lista de referências no texto:** o botão de cada referência se lê pelo próprio texto, e a instrução ("Enter abre as opções") vai para a descrição; os botões ficam dentro de itens de lista (o erro do axe-core).
+- **M-77, as abas da gaveta:** cada aba aponta para o painel dela, e o painel existe quando a aba está escolhida.
+- **M-51, o menu "Levar…":** fecha com o clique fora e com o Esc em qualquer item, e as setas andam pelos itens.
+- **M-9, o passo 2 do assistente:** abre no alto, com o indicador dos passos à vista.
+
 ## Resolvidas na R2d-2, a Abertura, as janelas do Windows e as pastas (13/12/2026)
 Os oito itens do mapa do diagnóstico (`documentos/diagnostico/mapa.md`) que a pergunta 1 da seção 7 propunha consertar antes da etapa 3. Cada um tem um teste que falhava antes. O detalhe está em `documentos/estado/R2d-2.md`.
 - **A barra de contexto presa no alto** (M-14): a barra da tabela, da figura, do índice e da página em branco se esconde quando o foco vai para a Abertura e volta com o foco ao texto.

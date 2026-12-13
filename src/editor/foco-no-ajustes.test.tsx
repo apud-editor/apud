@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+// R2d-1, item M-39 (o ⚙): o Alt+F leva o foco para dentro da janelinha dos ajustes, e o Esc a fecha e devolve o cursor
+// ao mesmo ponto do texto. Antes, o foco ficava no texto, o Tab não chegava na janelinha e o Esc não a fechava.
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { carregarModelo } from "../../scripts/prova-lib";
+import Editor from "./Editor";
+import { TitulosDoTrabalho } from "./titulos";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const inicial = [
+  { tipo: "paragrafo", trechos: [{ texto: "Primeiro parágrafo." }] },
+  { tipo: "paragrafo", trechos: [{ texto: "Segundo parágrafo." }] },
+] as never;
+
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
+  let raiz: Root;
+  let div: HTMLDivElement;
+  let observador: MutationObserver;
+  const quadro = globalThis.requestAnimationFrame;
+  const guardados = { range: Range.prototype.getClientRects, elemento: Element.prototype.getClientRects, medida: Range.prototype.getBoundingClientRect, rolar: window.scrollBy };
+  beforeEach(() => {
+    // O jsdom não desenha quadros dentro do act(), não mede texto e só dá foco a um campo editável com tabindex.
+    globalThis.requestAnimationFrame = ((f: FrameRequestCallback) => setTimeout(() => f(0), 0) as unknown as number) as typeof requestAnimationFrame;
+    const retangulo = { top: 0, bottom: 10, left: 0, right: 10, width: 10, height: 10, x: 0, y: 0, toJSON: () => ({}) };
+    window.scrollBy = () => {};
+    Range.prototype.getClientRects = () => [retangulo] as unknown as DOMRectList;
+    Element.prototype.getClientRects = () => [retangulo] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => retangulo as DOMRect;
+    div = document.createElement("div");
+    document.body.appendChild(div);
+    raiz = createRoot(div);
+    observador = new MutationObserver(() => div.querySelector(".ProseMirror")?.setAttribute("tabindex", "0"));
+    observador.observe(div, { childList: true, subtree: true });
+  });
+  afterEach(() => {
+    observador.disconnect();
+    globalThis.requestAnimationFrame = quadro;
+    Range.prototype.getClientRects = guardados.range;
+    Element.prototype.getClientRects = guardados.elemento;
+    Range.prototype.getBoundingClientRect = guardados.medida;
+    window.scrollBy = guardados.rolar;
+    act(() => raiz.unmount());
+    div.remove();
+  });
+
+  async function abrirOTrabalho() {
+    const titulos = new TitulosDoTrabalho();
+    titulos.mudar(carregarModelo("abnt.txt"), "disciplina");
+    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} />));
+    const texto = div.querySelector<HTMLElement>(".ProseMirror")!;
+    await act(async () => {
+      texto.focus();
+      await espera(20);
+    });
+    expect(document.activeElement).toBe(texto);
+    return texto;
+  }
+  const apertar = (alvo: Element, tecla: Partial<KeyboardEventInit>) => act(async () => void alvo.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...tecla })));
+  const janelinha = () => div.querySelector<HTMLElement>(".janelinha-do-bloco");
+
+  it("o Alt+F abre a janelinha e leva o foco para dentro dela, não para o botão Fechar", async () => {
+    const texto = await abrirOTrabalho();
+    await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });
+    expect(janelinha()).not.toBeNull();
+    const foco = document.activeElement as HTMLElement;
+    expect(janelinha()!.contains(foco)).toBe(true);
+    expect(foco.getAttribute("aria-label")).not.toBe("Fechar os ajustes");
+  });
+
+  it("o Esc fecha a janelinha e devolve o foco ao texto, no mesmo ponto", async () => {
+    const texto = await abrirOTrabalho();
+    const antes = window.getSelection()!.anchorOffset;
+    await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });
+    await apertar(document.activeElement!, { key: "Escape", code: "Escape" });
+    await act(async () => void (await espera(30)));
+    expect(janelinha()).toBeNull();
+    expect(document.activeElement).toBe(texto);
+    expect(window.getSelection()!.anchorOffset).toBe(antes);
+  });
+});

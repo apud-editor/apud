@@ -46,9 +46,9 @@ Quatro coisas não se mexem (Francisco, 10/12/2026). Todo o resto está aberto, 
 
 Continuam valendo também as regras de trabalho do projeto: decisão visual (disposição, cor, letra, ícone, animação) só com o aval do Francisco, depois de ver as opções lado a lado; uma parte por vez; código aberto, com licença MIT.
 
-## As sete regras da costura
+## As nove regras da costura
 
-As percepções de 10/12/2026 mostram sete regras que o app ainda não segue. Elas são a base da reforma: o diagnóstico confere cada tela contra elas, e a nova UX é desenhada para cumpri-las. A regra 4 é a mais funda, porque muda a ideia de como o trabalho é montado.
+As percepções de 10/12/2026 mostram sete regras que o app ainda não segue, e as notas do Francisco de 13/12/2026, conferidas no diagnóstico da etapa 2, acrescentaram a 8 e a 9. Elas são a base da reforma: o diagnóstico confere cada tela contra elas, e a nova UX é desenhada para cumpri-las. A regra 4 é a mais funda, porque muda a ideia de como o trabalho é montado.
 
 | # | A regra | O que mostrou que ela falta | Onde mais deve aparecer (a conferir) |
 | --- | --- | --- | --- |
@@ -59,6 +59,8 @@ As percepções de 10/12/2026 mostram sete regras que o app ainda não segue. El
 | 5 | Janela, janelinha e menu têm um só comportamento. | O menu Inserir não rola; janelinhas presas, longas ou que empurram a página. | Os menus da barra não têm limite de altura (conferido no código). As janelas grandes usam uma peça comum e rolam bem; as janelinhas, cerca de 40 arquivos, são feitas cada uma do seu jeito. O estilo do app inteiro está num arquivo só, de 8.127 linhas. |
 | 6 | A moldura do app nunca se mexe: só a área de conteúdo rola, e só na vertical. | No vídeo de 10/12/2026, a janela inteira rola como uma página da web: o cabeçalho some e o painel de Referências desliza para o lado. | Todas as telas. Causa provável: a "página" que fica por baixo do app não tem a rolagem travada. Deve explicar também a janelinha que "não acompanha o cabeçalho". |
 | 7 | As configurações se dividem em básicas e avançadas. As básicas (as mais comuns, as que se mudam na hora, no texto) ficam à vista. As avançadas têm um lugar que a própria tela deixa claro, sem bloco de texto explicando onde estão. | Janelinhas longas e poluídas; "Modelo" nas configurações do trabalho só com ABNT/APA. | É a mesma queixa da decisão 26 (configuração sem lugar claro). A janela de configurações da 17d já separa "Mais usadas" do resto; falta a mesma divisão no ⚙ de cada elemento, no painel e no Editor de modelo, e um caminho entre eles que não dependa de aviso escrito. |
+| 8 | A tela se explica sozinha. O nome de um botão diz o que ele faz, curto e no jeito comum dos programas; a função se entende de olhar, sem aviso nem linha de explicação; e um aviso, quando precisa existir, informa sem assustar. | Frases fixas embaixo de itens de menu e nas janelas; nomes que não dizem o que o botão faz ("Trazer…", "Levar…", "Desfazer a pasta…"); avisos que assustam ou empurram o texto. A conferência da etapa 2 achou o problema em 46 dos 77 itens do mapa, 5 dos 14 altos. | Todas as telas, os menus, os avisos e as janelas de obras e de configurações. |
+| 9 | O caminho acompanha quem escreve. Nada tira a pessoa do texto sem ela pedir; as tarefas comuns se fazem em poucos passos, pelo teclado, sem parar a frase; a tela mostra só o que serve àquele momento. | O cursor que não vai para o texto ao criar ou abrir um trabalho; os atalhos que deixam o foco fora da peça aberta; tarefas comuns que pedem muitos passos ou levam para outra tela. A conferência da etapa 2 achou o problema em 30 dos 77 itens, 7 dos 14 altos. | Começar um trabalho, citar, montar a Abertura, importar e exportar, todo caminho que se faz com o teclado. |
 
 Duas percepções não cabem numa regra só e entram direto na reforma: **começar pede decisões demais** (tipo e esqueleto separados, falta "Página em branco", os recentes não aparecem em "Trabalhos", com a etiqueta da pasta) e **o modo foco** (falta um botão, e o modo pode melhorar). O texto que pula quando a coluna da direita abre (17a) entra na regra 6.
 
@@ -87,7 +89,7 @@ São sete etapas. As duas primeiras deixam o app sem os defeitos conhecidos e fe
 2. **Etapa 1: o marco da V2** (item 18 do plano): o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. As percepções do uso são anotadas como as de 10/12/2026 e vão para o diagnóstico.
 3. **Etapa 2: o diagnóstico da UX.**
    - Inventário dos caminhos principais, com capturas: começar um trabalho, escrever, citar, montar a Abertura, configurar, trazer e levar obras, exportar.
-   - Cada tela conferida contra as sete regras.
+   - Cada tela conferida contra as nove regras.
    - O uso do Francisco, gravado em vídeos curtos como o de 10/12/2026, com as percepções anotadas na hora (por enquanto, só ele testa). Se aparecerem colegas, 3 a 5 deles fazendo tarefas reais sem ajuda.
    - Revisão de acessibilidade: contraste, teclado, leitor de tela.
    - Entrega: um mapa dos problemas por caminho, com prioridade.
@@ -102,7 +104,7 @@ São sete etapas. As duas primeiras deixam o app sem os defeitos conhecidos e fe
 6. **Etapa 5: o sistema de design,** tirado da direção aprovada.
    - Um artefato Design System com as cores dos dois temas, a escala de letras e de espaços (no lugar das cerca de 50 medidas de hoje e dos valores escritos à mão), os componentes com as regras de comportamento (janela, janelinha, menu, botão, campo, bloco, barra, lista, cartão, aviso), o movimento da abelha e a voz dos textos.
    - No código: o tema com a escala, o estilo dividido por componente e peças comuns para janelinha e menu.
-7. **Etapa 6: aplicar, tela por tela,** uma parte por vez no Claude Code, as telas principais primeiro. Cada parte segue o sistema de design. No fim, conferir de novo contra as sete regras e repetir o uso gravado (com colegas, se houver).
+7. **Etapa 6: aplicar, tela por tela,** uma parte por vez no Claude Code, as telas principais primeiro. Cada parte segue o sistema de design. No fim, conferir de novo contra as nove regras e repetir o uso gravado (com colegas, se houver).
 
 ## O que muda no plano do repositório
 

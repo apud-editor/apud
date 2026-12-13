@@ -17,6 +17,8 @@ import type { MudarTodos } from "./Ajustes";
 import { explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
 import { avisoParaOModelo, useEdicaoDoModelo } from "./edicao-do-modelo";
 import { Linha } from "./LinhaNaTela";
+import { MARCA_DO_ESC } from "../telas/foco-dos-paineis";
+import { MARCA_DO_FECHAR } from "../telas/foco-na-peca";
 
 import { Icone } from "./icones";
 import type { Escrita } from "./janelinha";
@@ -217,7 +219,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       <button type="button" className="btn" style={{ minHeight: 32 }} onClick={aoAbrirPrevia} title="Mostra a Prévia do PDF, no lugar deste painel (Alt+P)">
         Prévia
       </button>
-      <button type="button" className="fb" aria-label="Fechar o painel" title="Fechar" onClick={aoFechar}>
+      <button type="button" className="fb" aria-label="Fechar o painel" title="Fechar" {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar}>
         <Icone nome="fechar" tamanho={16} />
       </button>
     </div>
@@ -226,7 +228,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
   // A tabela de um idioma (3n-4d): o título e a tabela, sem abas.
   if (alvo?.tabela) {
     return (
-      <aside className="pc" aria-label={`Regras: ${alvo.nome}`} data-ajustes="">
+      <aside className="pc" aria-label={`Regras: ${alvo.nome}`} data-ajustes="" {...{ [MARCA_DO_ESC]: "" }}>
         {cabecalho}
         <p className="dica pc-dica">Muda o modelo {edicao?.nome}: vale em todo trabalho que o usa.</p>
         {alvo.tabela}
@@ -236,7 +238,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
   if (!alvo || !painel) {
     return (
-      <aside className="pc" aria-label="Opções do bloco" data-ajustes="">
+      <aside className="pc" aria-label="Opções do bloco" data-ajustes="" {...{ [MARCA_DO_ESC]: "" }}>
         {cabecalho}
         <p className="dica pc-vazio">
           {edicao
@@ -294,7 +296,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
   const temExcecoes = !!alvo.excecoes && Object.keys(alvo.excecoes).length > 0;
 
   return (
-    <aside className="pc" aria-label={`${edicao ? "Regras" : "Opções"}: ${alvo.nome}`} data-ajustes="">
+    <aside className="pc" aria-label={`${edicao ? "Regras" : "Opções"}: ${alvo.nome}`} data-ajustes="" {...{ [MARCA_DO_ESC]: "" }}>
       {cabecalho}
       {painel.secoes[0]?.caminho !== alvo.nome && <p className="pc-caminho">{painel.secoes[0]?.caminho}</p>}
       {edicao ? (
