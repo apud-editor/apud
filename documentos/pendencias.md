@@ -363,8 +363,3 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - exportar o PDF de um trabalho para Downloads; exportar o Word do mesmo trabalho: a janela já abre em Downloads; fechar e abrir o Apud: volta para Documentos › Apud. A janela de Trazer e a de Levar das obras continuam abrindo em Documentos › Apud;
     - com o Apud aberto no Painel, copiar um .apud pelo Explorador para Documentos › Apud (e para uma pasta de dentro): ao voltar para o Apud, o trabalho aparece sozinho; entrar na pasta também mostra o que chegou;
     - na gaveta de Referências, o ⋯ da última obra da lista abre para cima, inteiro.
-54. **O Word e o PDF dos trabalhos, da R0d-5** (o passo a passo está em `documentos/estado/R0d-5.md`):
-    - exportar o estudo de caso e o relatório de estágio em .docx e abrir no Word: os números de todos os títulos de primeiro nível iguais aos do PDF (no estudo de caso, de 1 a 6); no relatório, clicar no sumário › "Atualizar campo" e ver que os números continuam certos; abrir o .docx do trabalho inventado do teste (mandado na conversa da parte): títulos de 1 a 6;
-    - no relatório, o total de páginas e a página de cada título contra o PDF (com o espaço novo embaixo das citações longas, o Word pode ficar algumas linhas mais atrás no fim; dizer se algum título mudou de página);
-    - exportar o artigo da revista em .docx e abrir no Word: o respiro embaixo (e em cima) das citações longas das páginas 7 e 13 como no PDF; a primeira linha das páginas 8, 13 e 22 igual à do PDF;
-    - exportar o artigo em PDF e olhar os endereços das Referências: nenhum parte no meio de uma palavra.
