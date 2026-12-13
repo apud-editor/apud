@@ -74,7 +74,8 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ehAtalhoDasConfiguracoes, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, painelDoAtalho, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ehAtalhoDasConfiguracoes, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
+import { useAtalhosDosPaineis } from "./foco-dos-paineis";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
 import { contagemDaTela } from "./contagem-na-tela";
@@ -415,17 +416,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     }
   }, [nomeDaNorma]);
 
-  // Alt+R: Referências; Alt+P: Prévia. Com uma janela aberta na frente (como a do "@"), os atalhos esperam.
-  useEffect(() => {
-    const aoApertar = (ev: KeyboardEvent) => {
-      const qual = painelDoAtalho(ev);
-      if (!qual || document.querySelector('[aria-modal="true"]')) return;
-      ev.preventDefault();
-      alternarPainelRef.current(qual);
-    };
-    document.addEventListener("keydown", aoApertar);
-    return () => document.removeEventListener("keydown", aoApertar);
-  }, []);
+  // Alt+R: Referências; Alt+P: Prévia; Alt+O: as opções do bloco. A gaveta e o painel recebem o foco, e o Esc os fecha e
+  // devolve o cursor ao texto (R2d-1, M-39). Com uma janela aberta na frente (como a do "@"), os atalhos esperam.
+  useAtalhosDosPaineis({
+    painel,
+    alternar: (qual) => alternarPainelRef.current(qual),
+    fechar: () => setPainel(null),
+    devolverOCursor: () => comandos.current?.devolverOCursor(),
+  });
   // Alt+M: o modo foco (não existe no Editor de modelo); Alt+V: o "Ver elementos". Com uma janela aberta na frente, esperam.
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
@@ -1171,6 +1169,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         </div>
       )}
       <Editor
+        focarAoAbrir={!edicao}
         inicial={trabalho.documento.blocos}
         aparencia={aparencia}
         titulos={titulos}

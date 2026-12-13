@@ -30,6 +30,8 @@ import TrazerObras from "./TrazerObras";
 import TrazerPdfs from "./TrazerPdfs";
 import { useBuscaInicial } from "./busca-inicial";
 import LevarObras from "./LevarObras";
+import { MARCA_DO_ESC } from "./foco-dos-paineis";
+import { MARCA_DO_FECHAR } from "./foco-na-peca";
 
 interface Props {
   referencias: Referencia[];
@@ -101,6 +103,16 @@ export type PedidoDeFormulario = { chave: number; aoSalvar: (obra: Referencia) =
 type AbaDaGaveta = "trabalho" | "biblioteca";
 
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
+/** A lista deste trabalho é o painel da aba "Neste trabalho" quando a gaveta tem abas (M-77); sem abas, não há painel. */
+function PainelDaAba({ comAbas, children }: { comAbas: boolean; children: React.ReactNode }) {
+  if (!comAbas) return <>{children}</>;
+  return (
+    <div id="painel-da-gaveta-trabalho" role="tabpanel" aria-labelledby="aba-da-gaveta-trabalho">
+      {children}
+    </div>
+  );
+}
+
 export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, biblioteca: daBiblioteca }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
@@ -224,6 +236,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       className="gaveta"
       aria-label="Referências do trabalho"
       ref={gaveta}
+      // O Esc fecha a gaveta enquanto ela mostra a lista; com um formulário ou uma importação aberta, o Esc não perde o que se escreveu (M-39).
+      {...(!formulario && !trazendo && !pdfs ? { [MARCA_DO_ESC]: "" } : {})}
       {...(daBiblioteca
         ? {
             onDragOver: (ev: React.DragEvent) => ev.dataTransfer.types.includes("Files") && ev.preventDefault(),
@@ -240,7 +254,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         <span className="gaveta-titulo">Referências</span>
         <span className="dica-form">{referencias.length === 1 ? "1 obra" : `${referencias.length} obras`}</span>
         <span style={{ flex: 1 }} />
-        <button type="button" className="btn" style={{ minHeight: 32 }} onClick={aoFechar}>
+        <button type="button" className="btn" style={{ minHeight: 32 }} {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar}>
           Fechar
         </button>
       </div>
@@ -259,7 +273,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               type="button"
               role="tab"
               aria-selected={aba === id}
-              aria-controls="painel-da-gaveta"
+              aria-controls={`painel-da-gaveta-${id}`}
               tabIndex={aba === id ? 0 : -1}
               className={`aba ${aba === id ? "on" : ""}`}
               onClick={() => setAba(id)}
@@ -326,7 +340,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           aoFechar={() => setTrazendo(null)}
         />
       ) : daBiblioteca && aba === "biblioteca" && !formulario ? (
-        <div id="painel-da-gaveta" role="tabpanel" aria-labelledby="aba-da-gaveta-biblioteca">
+        <div id="painel-da-gaveta-biblioteca" role="tabpanel" aria-labelledby="aba-da-gaveta-biblioteca">
           <BibliotecaNaGaveta
             loja={daBiblioteca.loja}
             estado={naBiblioteca.estado}
@@ -372,7 +386,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         )}
         </>
       ) : (
-        <>
+        // Com as abas, a lista deste trabalho é o painel da aba "Neste trabalho" (M-77).
+        <PainelDaAba comAbas={!!daBiblioteca}>
           {buscaDeObra}
 
           {!listaAberta && (
@@ -512,7 +527,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           <p className="dica-form rodape-gaveta">A lista muda de forma sozinha quando você troca de norma.</p>
           </>
           )}
-        </>
+        </PainelDaAba>
       )}
     </aside>
   );

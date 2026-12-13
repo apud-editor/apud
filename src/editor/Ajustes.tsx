@@ -13,6 +13,7 @@ import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { lugarDaJanelinha } from "./lugar-da-janelinha";
 import { Selection } from "@tiptap/pm/state";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
+import { focarNaPeca, MARCA_DO_FECHAR } from "../telas/foco-na-peca";
 import { useArrastar } from "./arrastar";
 import { destacar } from "./destaque";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
@@ -254,7 +255,7 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
       <div className="janelinha-topo">
         {/* De onde vem o valor não ocupa uma linha (17e-B): fica ao passar o mouse no nome. */}
         <strong title={edicao ? undefined : p.origem}>{p.nome}</strong>
-        <button type="button" className="fb" aria-label="Fechar os ajustes" title="Fechar (Esc)" onClick={p.aoFechar}>
+        <button type="button" className="fb" aria-label="Fechar os ajustes" title="Fechar (Esc)" {...{ [MARCA_DO_FECHAR]: "" }} onClick={p.aoFechar}>
           <Icone nome="fechar" tamanho={16} />
         </button>
       </div>
@@ -602,12 +603,16 @@ export function AjustesDoBloco({
   // Alt+F e o quadro da barra abrem (ou fecham) os ajustes do bloco do cursor.
   const alternarRef = useRef(() => {});
   alternarRef.current = () => (janela ? fechar() : abrirPara(doCursor()));
+  // Aberta pelo Alt+F, a janelinha recebe o foco (M-39); aberta pelo mouse, o foco fica onde estava.
+  // (O pedido vale por meio segundo: um Alt+F num bloco sem ajustes não abre nada e não deixa o pedido esperando.)
+  const focoPeloAtalho = useRef(0);
   useEffect(() => {
     const alternar = () => alternarRef.current();
     controle.addEventListener("alternar", alternar);
     const aoApertar = (ev: KeyboardEvent) => {
       if (!ehAtalhoDosAjustes(ev) || document.querySelector('[aria-modal="true"]')) return;
       ev.preventDefault();
+      focoPeloAtalho.current = Date.now();
       alternar();
     };
     document.addEventListener("keydown", aoApertar);
@@ -641,6 +646,14 @@ export function AjustesDoBloco({
 
   const doc = editor.state.doc;
   const bloco: BlocoAjustavel | null = janela ? blocoAjustavel(doc.maybeChild(janela.indice)) : null;
+  useEffect(() => {
+    if (!janela) return;
+    const pedido = focoPeloAtalho.current;
+    focoPeloAtalho.current = 0;
+    if (Date.now() - pedido < 500) focarNaPeca(caixa.current);
+    // Só quando a janelinha abre (e não a cada mudança de valor dentro dela).
+  }, [janela === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // O bloco da janela sumiu (apagado, ou virou outra coisa): a janelinha fecha.
   useEffect(() => {
     if (janela && !bloco) setJanela(null);

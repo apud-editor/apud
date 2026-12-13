@@ -24,3 +24,11 @@ export function useUmaJanelinhaPorVez(aoFechar: () => void, aberta = true): void
     return () => window.removeEventListener(EVENTO, ouvir);
   }, [meu, aberta]);
 }
+
+/**
+ * Uma peça que não é janelinha (o painel das opções e a gaveta, abertos pelo teclado: R2d-1, M-39) abre: as janelinhas
+ * abertas se fecham, como no clique fora. Assim o Esc, que agora fecha o painel por dentro, não fecha duas peças de uma vez.
+ */
+export function fecharAsJanelinhas(): void {
+  window.dispatchEvent(new CustomEvent(EVENTO, { detail: "peca-de-fora" }));
+}

@@ -1,6 +1,7 @@
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { idiomaDoTexto, seguirIdiomaDoTexto } from "./idioma-do-texto";
 import { Teclas } from "./Teclas";
+import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
@@ -132,6 +133,8 @@ interface Props {
   comandos?: React.MutableRefObject<ComandosDoEditor | null>;
   /** O que vai na coluna da esquerda no lugar da Estrutura (o índice do Editor de modelo, 4b-6a). */
   esquerda?: React.ReactNode;
+  /** Ao abrir, o cursor vai para o começo do texto (R2d-1, M-3): quem criou ou abriu o trabalho já pode escrever, sem clique. */
+  focarAoAbrir?: boolean;
 }
 
 export default function Editor({
@@ -161,6 +164,7 @@ export default function Editor({
   imagens: imagensDadas,
   comandos,
   esquerda,
+  focarAoAbrir,
 }: Props) {
   const controle = useMemo(() => new ControleDaBarra(), []);
   const janela = useMemo(() => new ControleDaJanela(), []);
@@ -258,6 +262,16 @@ export default function Editor({
       espera.current = window.setTimeout(() => setBlocos(blocosDoEditor(editor.getJSON())), 300);
     },
   });
+
+  // Criar ou abrir um trabalho: o botão que tinha o foco (no assistente ou no Painel) some, e o foco cairia no fundo da
+  // página. O cursor vai para o começo do texto, uma vez, quando o editor fica pronto (M-3). O Apud não guarda o lugar
+  // onde a pessoa parou; se guardar um dia, é aqui que ele entra no lugar do "start".
+  const focouAoAbrir = useRef(false);
+  useEffect(() => {
+    if (!focarAoAbrir || !editor || editor.isDestroyed || focouAoAbrir.current) return;
+    focouAoAbrir.current = true;
+    editor.commands.focus("start");
+  }, [editor, focarAoAbrir]);
 
   // A janela da nota aberta liga aqui o campo dela (14c): enquanto isso, a janela da citação, a janelinha de editar,
   // o aviso do Tab e a colagem do DOI agem no campo da nota. Fechada a nota, voltam para o texto.
@@ -1259,14 +1273,17 @@ function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder 
 
 function MenuDeBlocos({ controle }: { controle: ControleDaBarra }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
-  if (!estado.aberta || !estado.posicao) return null;
+  const aberta = estado.aberta && !!estado.posicao;
+  const { idDaLista, idDaLinha } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1);
+  if (!aberta) return null;
 
   return (
     <div
+      id={idDaLista}
       className="menu-blocos"
       role="listbox"
       aria-label="Escolha o tipo de bloco"
-      style={{ left: estado.posicao.x, top: estado.posicao.y }}
+      style={{ left: estado.posicao!.x, top: estado.posicao!.y }}
     >
       {estado.itens.length === 0 ? (
         <p className="dica com-margem">
@@ -1276,6 +1293,7 @@ function MenuDeBlocos({ controle }: { controle: ControleDaBarra }) {
         estado.itens.map((t, i) => (
           <button
             key={t.id}
+            id={idDaLinha(i)}
             type="button"
             role="option"
             aria-selected={i === estado.selecionado}
@@ -1302,11 +1320,13 @@ function MenuDoArroba({ controle, previa, referenciaDaNota }: { controle: Contro
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const caixa = useRef<HTMLDivElement>(null);
   useDentroDaTela(caixa, estado.aberta ? estado.posicao : null, estado);
-  if (!estado.aberta || !estado.posicao) return null;
+  const aberta = estado.aberta && !!estado.posicao;
+  const { idDaLista, idDaLinha } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1);
+  if (!aberta) return null;
   const haObras = estado.itens.some((i) => i.tipo === "obra" || i.tipo === "identificador");
 
   return (
-    <div ref={caixa} className="menu-arroba" role="listbox" aria-label={controle.modo === "outra-obra" ? "Acrescentar outra obra à citação" : "Citar uma obra"}>
+    <div ref={caixa} id={idDaLista} className="menu-arroba" role="listbox" aria-label={controle.modo === "outra-obra" ? "Acrescentar outra obra à citação" : "Citar uma obra"}>
       {!haObras && (
         <p className="dica com-margem">
           {estado.totalDeObras === 0 ? "Você ainda não cadastrou nenhuma obra." : "Nenhuma obra com esse nome. Continue escrevendo para seguir como texto."}
@@ -1315,6 +1335,7 @@ function MenuDoArroba({ controle, previa, referenciaDaNota }: { controle: Contro
       {estado.itens.map((item, i) => (
         <LinhaDoArroba
           key={chaveDoItem(item, i)}
+          id={idDaLinha(i)}
           item={item}
           escolhido={i === estado.selecionado}
           previa={i === estado.selecionado && item.tipo === "obra" ? () => textoDaPrevia(item, estado.consulta.localizador, estado.consulta.depois, previa, estado.base, estado.soOAno) : null}
@@ -1376,6 +1397,7 @@ function textoDaPrevia(
 }
 
 function LinhaDoArroba({
+  id,
   item,
   escolhido,
   previa: calcularPrevia,
@@ -1383,6 +1405,8 @@ function LinhaDoArroba({
   referenciaDaNota,
   aoEscolher,
 }: {
+  /** O id da linha: o texto aponta para ele enquanto ela está marcada (M-69). */
+  id: string;
   item: ItemDoArroba;
   escolhido: boolean;
   /** Como a citação ficaria (só na obra escolhida); num estilo importado, chega do worker. */
@@ -1403,7 +1427,7 @@ function LinhaDoArroba({
   if (item.tipo === "obra") {
     const r = item.resumo;
     return (
-      <button type="button" role="option" aria-selected={escolhido} className={`${classe} opcao-obra`} onMouseDown={mouse}>
+      <button type="button" id={id} role="option" aria-selected={escolhido} className={`${classe} opcao-obra`} onMouseDown={mouse}>
         <span className="obra-autores">
           {r.autores} <span className="obra-ano">({r.ano})</span>
         </span>
@@ -1418,13 +1442,13 @@ function LinhaDoArroba({
   }
   if (item.tipo === "identificador") {
     return (
-      <button type="button" role="option" aria-selected={escolhido} className={`${classe} opcao-fixa opcao-identificador`} onMouseDown={mouse}>
+      <button type="button" id={id} role="option" aria-selected={escolhido} className={`${classe} opcao-fixa opcao-identificador`} onMouseDown={mouse}>
         {rotuloDoIdentificador(item)}
       </button>
     );
   }
   return (
-    <button type="button" role="option" aria-selected={escolhido} className={`${classe} opcao-fixa`} onMouseDown={mouse}>
+    <button type="button" id={id} role="option" aria-selected={escolhido} className={`${classe} opcao-fixa`} onMouseDown={mouse}>
       {item.tipo === "janela" ? "Mais opções…" : "Cadastrar uma obra…"}
     </button>
   );

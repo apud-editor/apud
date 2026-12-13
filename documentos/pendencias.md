@@ -46,6 +46,13 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
 ## R0d, as correções do roteiro
 As correções que o roteiro de teste da V2 mostrou no Windows (12/12/2026). O número entre parênteses é o do roteiro (a planilha "Apud V2: roteiro de teste"). A ordem e as rodadas estão no plano (item 17, 0d). **A R0d-1, a R0d-2, a R0d-3 e a R0d-4 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o que só dá para ver no Windows, nos itens 50, 51, 52 e 53 de "A conferir no Windows"). **A R0d-5** (a rodada 3) entrou com três itens da comparação dos trabalhos do Francisco no Word (13/12/2026), a numeração dos títulos que recomeçava no Word, o espaço que faltava embaixo da citação longa no Word e os endereços partidos no meio de uma palavra no PDF, e resolveu os três (estão em `pendencias-resolvidas.md`; o que só dá para ver no Word, no item 54 de "A conferir no Windows").
 
+## R2d, as correções pequenas do diagnóstico
+As 15 correções que o mapa do diagnóstico (`documentos/diagnostico/mapa.md`) propôs para antes da etapa 3, aceitas pelo Francisco em 13/12/2026; a ordem e as rodadas estão no plano (item 17, etapa 2). **A R2d-1** (o teclado, o leitor de tela e as decisões) resolveu os itens dela inteiros, M-3, M-9, M-39, M-51, M-69, M-71 e M-77 (estão em `pendencias-resolvidas.md`; o que só dá para ver no Windows, no item 55 de "A conferir no Windows"). A R2d-2 (a Abertura, as janelas do Windows e as pastas) roda ao mesmo tempo e põe os itens dela aqui. O que a R2d-1 viu e deixou, para a etapa 3 (a reforma da UX):
+1. **O foco dentro do assistente** (R2d-1, M-3): o passo 2 abre com o foco em "Continuar", e quem usa o teclado precisa voltar para o nome do trabalho. Fica para a etapa 3, que refaz o começo.
+2. **Depois de salvar uma obra no formulário da gaveta, o foco cai no corpo da página** (R2d-1; da mesma família do M-18 e do M-30): o Esc não fecha mais a gaveta até a pessoa clicar ou apertar o Tab de novo.
+3. **O Editor de modelo não leva o cursor para o texto ao abrir** (R2d-1): o foco no texto ao abrir vale para os trabalhos; o Editor de modelo (o `.apudmodelo` aberto para edição) abre como antes.
+4. **Os pontos de referência do axe** (R2d-1): a conferência da acessibilidade no Chrome acusa só duas peças fora de um ponto de referência (`region`: a barra de ferramentas e a coluna de ícones). Já estavam assim; entram na etapa 3, junto com a estrutura nova.
+
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
    - a ordem das peças da página de título é fixa (`ORDEM_DA_PAGINA_DE_TITULO`, src/forma/pecas.ts), com o título primeiro. O MLA pede nome, professor, disciplina e data, à esquerda, e o título depois. O modelo vai precisar que a ordem venha dele, e o "espaço antes" do título em zero;
@@ -111,7 +118,7 @@ As correções que o roteiro de teste da V2 mostrou no Windows (12/12/2026). O n
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **Da R0d-4 (as telas pequenas):**
   - **a errata a 1000 px, com a Estrutura e a Prévia abertas:** a coluna do editor tem 228 px, e as palavras longas das células ainda partem. Fica para a reforma (a disposição da errata e das siglas numa coluna estreita). O diagnóstico confirmou que incomoda: a errata fica ilegível (R2a-28; no mapa, M-32);
-  - **o Esc e os ajustes do Alt+F:** com o cursor no texto, o Esc não fechou a janelinha dos ajustes no Chrome (o editor trata o Esc antes, e a janelinha ignora o Esc já tratado). Igual no `main`. **Confirmado no Windows em 13/12/2026** (a passada da R2c, W-4); no mapa do diagnóstico é o M-39, proposto como correção pequena antes da etapa 3.
+  - **o Esc e os ajustes do Alt+F:** com o cursor no texto, o Esc não fechou a janelinha dos ajustes no Chrome (o editor trata o Esc antes, e a janelinha ignora o Esc já tratado). Igual no `main`. **Confirmado no Windows em 13/12/2026** (a passada da R2c, W-4); no mapa do diagnóstico é o M-39. **A R2d-1 resolveu o caminho do atalho:** o Alt+F leva o foco para dentro da janelinha, e o Esc fecha e devolve o cursor ao mesmo ponto. O que sobra: a janelinha aberta com o mouse, com o cursor no texto, continua sem fechar com o Esc (o editor trata o Esc antes); o clique no texto fecha.
 - **Da 6c (o Word):**
   - **o espaço entre dois blocos com espaço depois e espaço antes** (o resto da pendência 16): o Word soma os dois; o PDF usa o maior. No alto da página, o Word já sai como o PDF. Nos três trabalhos do marco, as páginas saíram iguais;
   - **a figura e a tabela que ocupam as duas colunas** (6b-2a) ficam no lugar no Word, numa seção de uma coluna, com o texto de antes em duas colunas em cima; no PDF, elas vão para o alto ou para o pé da página (`nasDuasColunas`, src/conversor/typst.ts; `emUmaColuna`, src/word/word.ts);
@@ -365,3 +372,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - exportar o PDF de um trabalho para Downloads; exportar o Word do mesmo trabalho: a janela já abre em Downloads; fechar e abrir o Apud: volta para Documentos › Apud. A janela de Trazer e a de Levar das obras continuam abrindo em Documentos › Apud;
     - com o Apud aberto no Painel, copiar um .apud pelo Explorador para Documentos › Apud (e para uma pasta de dentro): ao voltar para o Apud, o trabalho aparece sozinho; entrar na pasta também mostra o que chegou;
     - na gaveta de Referências, o ⋯ da última obra da lista abre para cima, inteiro.
+55. **O teclado e o leitor de tela, da R2d-1** (o passo a passo está em `documentos/estado/R2d-1.md`):
+    - criar um trabalho pelo assistente, por "Página em branco" e por "A partir de um arquivo…", e abrir um trabalho pelo Painel: digitar logo depois escreve no começo do texto, sem clique;
+    - no texto, Alt+F, Alt+O e Alt+R: o foco vai para dentro da peça aberta (a janelinha dos ajustes, o painel "Opções do bloco", a gaveta de Referências); o Esc fecha e o cursor volta ao mesmo ponto do texto; apertar o mesmo atalho de novo também fecha;
+    - com o Narrador do Windows ligado: no "@" e na "/", as setas leem a obra ou o bloco marcado; na lista de referências no texto e na gaveta, o botão lê a própria referência; as duas abas da gaveta (Neste trabalho e Biblioteca) são lidas como abas com o painel delas;
+    - "Levar…" (Biblioteca e Painel): o clique fora fecha o menu, o Esc fecha com o foco em qualquer item, e as setas andam pelos itens;
+    - no assistente, ir do passo 1 ao 2 e ao 3 numa janela baixa: a tela volta ao alto, com os passos à vista.
