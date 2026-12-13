@@ -1350,6 +1350,9 @@ describe("o trabalho de teste da versão 37 (14c), de onde parte a conversão da
 // sumário e das listas de ilustrações e de tabelas (a largura medida uma vez), e não o PDF: antes de regravar os .typ
 // com o código de hoje, o PDF de cada .typ gravado e o do código de hoje foram comparados, pedaço por pedaço de
 // texto e com o lugar de cada um, e saíram iguais nos dez.
+// A R0d-1 mudou de propósito duas linhas do código (e o PDF junto): o espaço entre o texto e o filete das notas
+// (a entrelinha do texto inteira, como no Word) e, nos títulos de letra maior (45 a 47), o espaço em cima do título
+// na letra do texto. Os .typ foram regravados, e só essas linhas mudaram.
 describe("o trabalho de teste da versão 38 (14d-1), no sistema de notas, de onde parte a conversão da 14d-2", () => {
   // Gravado pelo escreverArquivo do Apud da 14d-1 (main em c1a101a, 07/12/2026), antes de a 14d-2 subir
   // a versão: o trabalho de teste da versão 37 com a cópia da ABNT da 14d-1 (como depois de aceitar "o

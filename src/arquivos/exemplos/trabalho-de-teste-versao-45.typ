@@ -27,11 +27,11 @@
   set par(justify: false, first-line-indent: 0pt)
   let d(x) = destaque-do-titulo(it.level, x)
   let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }
-  block(width: 100%, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, sticky: true, posicao-do-titulo(it.level, corpo))
+  block(width: 100%, above: 6.9pt + 1 * 20.7pt, below: 0.575em + 1 * 20.7pt, sticky: true, posicao-do-titulo(it.level, corpo))
 }
 #show heading: set text(size: 12pt, weight: "regular")
 #show heading.where(level: 1): set text(size: 13pt)
-#set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.15em, gap: 0em, indent: 0pt)
+#set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.225em, gap: 0em, indent: 0pt)
 #let apud-notas = ("apud-nota-1": (tamanho: 8pt, entre: 0em),)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
@@ -348,7 +348,7 @@ Inclui a escuta inicial e o encaminhamento para a rede\.])
   set par(justify: false, first-line-indent: 0pt)
   let d(x) = x
   let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }
-  block(width: 100%, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, sticky: true, corpo)
+  block(width: 100%, above: 6.9pt + 1 * 20.7pt, below: 0.575em + 1 * 20.7pt, sticky: true, corpo)
 }
 #heading(level: 2, numbering: (..n) => "1.2")[Justificativa] <apud-titulo-11>
 ]
