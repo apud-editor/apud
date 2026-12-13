@@ -96,8 +96,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
     setPastaAberta(pasta);
   }, []);
 
-  /** Lê de novo a pasta dos trabalhos e as pastas dentro dela. */
-  const carregar = useCallback(async () => {
+  /** Uma leitura da pasta dos trabalhos e das pastas dentro dela. */
+  const lerUmaVez = useCallback(async () => {
     try {
       // Só os arquivos novos ou que mudaram são abertos (R0c-12, B-M2); cada um à parte: um que não abre não
       // derruba a lista (R0c-4, B-D20).
@@ -122,6 +122,51 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       setLinhas((atual) => atual ?? []);
     }
   }, []);
+
+  // Uma leitura por vez: um pedido que chega com outra em andamento faz uma leitura nova quando ela acaba (a lista
+  // não fica com o que valia antes de uma mudança), e várias voltas ao foco seguidas viram uma só.
+  const lendo = useRef<Promise<void> | null>(null);
+  const denovo = useRef(false);
+  /** Lê de novo a pasta dos trabalhos e as pastas dentro dela. */
+  const carregar = useCallback((): Promise<void> => {
+    if (lendo.current) {
+      denovo.current = true;
+      return lendo.current;
+    }
+    const leitura = (async () => {
+      try {
+        do {
+          denovo.current = false;
+          await lerUmaVez();
+        } while (denovo.current && vivo.current);
+      } finally {
+        lendo.current = null;
+      }
+    })();
+    lendo.current = leitura;
+    return leitura;
+  }, [lerUmaVez]);
+
+  // Um trabalho posto na pasta por fora (o Explorador, o OneDrive) com o Apud aberto: a lista é lida de novo quando
+  // a janela do Apud volta ao foco (R0d-4). É a leitura leve da R0c-12: o Rust lista nome, data e tamanho, e a tela
+  // abre só o que mudou. Sem vigia de pasta.
+  useEffect(() => {
+    const voltou = () => {
+      if (document.visibilityState !== "hidden") void carregar();
+    };
+    window.addEventListener("focus", voltou);
+    document.addEventListener("visibilitychange", voltou);
+    return () => {
+      window.removeEventListener("focus", voltou);
+      document.removeEventListener("visibilitychange", voltou);
+    };
+  }, [carregar]);
+
+  /** Entrar numa pasta lê a lista de novo: o que foi posto nela por fora aparece. */
+  const entrarNaPasta = (pasta: string) => {
+    irParaPasta(pasta);
+    void carregar();
+  };
 
   // O aviso de fechar sem perder (a biblioteca que não gravou; R0c-4) aparece na faixa de avisos do Painel.
   useEffect(() => registrarAvisoAoSair(setProblema), []);
@@ -378,7 +423,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
             <ul className="pa-pastas" aria-label="Pastas">
               {contagemDasPastas(linhas, pastas).map(({ pasta: p, quantos }) => (
                 <li key={p} className={`pa-pasta ${alvo === p ? "alvo" : ""}`} {...comoAlvo(p)}>
-                  <button type="button" className="pa-abrir" onClick={() => irParaPasta(p)} aria-label={`Abrir a pasta ${p}, ${quantosTrabalhos(quantos).toLowerCase()}`}>
+                  <button type="button" className="pa-abrir" onClick={() => entrarNaPasta(p)} aria-label={`Abrir a pasta ${p}, ${quantosTrabalhos(quantos).toLowerCase()}`}>
                     <Icone nome="pasta" tamanho={22} />
                     <span className="pa-nome">{p}</span>
                     <span className="pa-quantos">{quantosTrabalhos(quantos)}</span>

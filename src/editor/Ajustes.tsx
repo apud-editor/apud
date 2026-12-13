@@ -15,6 +15,7 @@ import { Selection } from "@tiptap/pm/state";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
 import { useArrastar } from "./arrastar";
 import { destacar } from "./destaque";
+import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 import { avisoParaOModelo, useEdicaoDoModelo } from "./edicao-do-modelo";
 import { Icone } from "./icones";
 import { TransformarEm } from "./MenuDoTipo";
@@ -618,6 +619,8 @@ export function AjustesDoBloco({
 
   // Um clique fora da janelinha fecha; o Esc também, onde quer que esteja o foco (um botão apagado pela troca de valor o deixa no corpo da página).
   const aberta = janela !== null;
+  // Uma janelinha por vez: abrir esta fecha a da citação, a do termo e as outras; e abrir uma delas fecha esta.
+  useUmaJanelinhaPorVez(() => setJanela(null), aberta);
   useEffect(() => {
     if (!aberta) return;
     const fora = (ev: MouseEvent) => {

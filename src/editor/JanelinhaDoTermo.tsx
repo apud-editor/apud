@@ -7,6 +7,7 @@ import type { EstadoDaMarcaDoIndice } from "./edicao-do-termo";
 import { ondeFica } from "./posicao";
 import { MARGEM_DA_TELA, topoLivre, useSeguirAAncora } from "./seguir";
 import { Teclas } from "./Teclas";
+import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 import type { DadosDoTermo } from "./termo-do-indice";
 
 interface Props {
@@ -34,6 +35,7 @@ export default function JanelinhaDoTermo({ estado, ancora, aoAplicar, aoTirar, a
     else aoFechar();
   };
 
+  useUmaJanelinhaPorVez(aplicarOuFechar);
   const posicao = useSeguirAAncora(estado.posicao, ancora, caixa, aplicarOuFechar);
 
   useLayoutEffect(() => {

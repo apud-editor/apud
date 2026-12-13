@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -332,6 +332,13 @@ struct Exportacao {
     o_que: &'static str,
 }
 
+/// Onde a janela "Salvar como" de uma exportação começa: na pasta da última exportação (enquanto o Apud está aberto)
+/// e, sem nenhuma, em Documentos\Apud (R0d-4, item 76). As janelas de trazer, levar e do modelo ficam como estão.
+fn pasta_da_janela_de_exportar(estado: &Estado) -> Option<PathBuf> {
+    let ultimo = estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    pasta_da_janela_de_exportar_de(ultimo.as_deref(), estado.pasta.as_ref().ok().map(|p| p.raiz()))
+}
+
 /// Pergunta onde salvar e grava o arquivo exportado. Ele chega em bytes; o nome sugerido, no
 /// cabeçalho "nome". Devolve onde ficou, ou nada se a pessoa cancelou.
 async fn exportar_arquivo(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>, e: Exportacao) -> Result<Option<String>, String> {
@@ -346,8 +353,8 @@ async fn exportar_arquivo(app: AppHandle, estado: State<'_, Estado>, request: Re
         .unwrap_or_else(|| e.sem_nome.into());
     let nome = nome_sugerido(&nome, e.sem_nome);
     let mut janela = app.dialog().file().set_title(e.titulo).set_file_name(&nome).add_filter(e.filtro, &[e.extensao]);
-    if let Ok(pasta) = &estado.pasta {
-        janela = janela.set_directory(pasta.raiz());
+    if let Some(pasta) = pasta_da_janela_de_exportar(&estado) {
+        janela = janela.set_directory(pasta);
     }
     let Some(escolhido) = janela.blocking_save_file() else {
         return Ok(None); // a pessoa cancelou
@@ -401,8 +408,8 @@ async fn exportar_markdown_pasta(app: AppHandle, estado: State<'_, Estado>, requ
     let nome = request.headers().get("nome").and_then(|v| v.to_str().ok()).map(|v| percent_decode(v)).unwrap_or_else(|| "Trabalho sem título.md".into());
     let nome = nome_sugerido(&nome, "Trabalho sem título.md");
     let mut janela = app.dialog().file().set_title("Salvar o Markdown e os arquivos dele").set_file_name(&nome).add_filter("Markdown", &["md"]);
-    if let Ok(pasta) = &estado.pasta {
-        janela = janela.set_directory(pasta.raiz());
+    if let Some(pasta) = pasta_da_janela_de_exportar(&estado) {
+        janela = janela.set_directory(pasta);
     }
     let Some(escolhido) = janela.blocking_save_file() else {
         return Ok(None); // a pessoa cancelou

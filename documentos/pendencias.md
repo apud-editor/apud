@@ -44,8 +44,8 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5, a R0c-6, a R0c-7, a R0c-8, a R0c-9, a R0c-10, a R0c-11 e a R0c-12 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows", e o proxy do Windows da A-S4, da R0c-8, no item 45; o Markdown da R0c-10, no item 46, e o símbolo do Word e as janelas de obras da R0c-9, no item 47; o sumário, o índice no Word e a citação longa da R0c-11, no item 48, e a Lixeira e a janela que não para da R0c-12, no item 49; o A-S7 da R0c-9, um .docx enorme que trava a tela, vai para a reforma, "Depois da V2", item 8, e o termo numa nota de título, visto na R0c-11, também).
 
 ## R0d, as correções do roteiro
-As correções que o roteiro de teste da V2 mostrou no Windows (12/12/2026). O número entre parênteses é o do roteiro (a planilha "Apud V2: roteiro de teste"). A ordem e as rodadas estão no plano (item 17, 0d). **A R0d-1 e a R0d-2 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o que só dá para ver no Windows, nos itens 50 e 51 de "A conferir no Windows").
-- **R0d-3 e R0d-4:** os itens entram com o prompt de cada parte.
+As correções que o roteiro de teste da V2 mostrou no Windows (12/12/2026). O número entre parênteses é o do roteiro (a planilha "Apud V2: roteiro de teste"). A ordem e as rodadas estão no plano (item 17, 0d). **A R0d-1, a R0d-2 e a R0d-4 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o que só dá para ver no Windows, nos itens 50, 51 e 52 de "A conferir no Windows").
+- **R0d-3:** os itens entram com o prompt da parte.
 
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
@@ -108,6 +108,9 @@ As correções que o roteiro de teste da V2 mostrou no Windows (12/12/2026). O n
 14. **O typst.ts e o PDF/UA junto do PDF/A, quando a 0.8 estável sair** (3n-0 e 6e; estava no grupo "6, Word" até a 6c): o Apud está numa versão de teste do typst.ts (0.8.0-rc4, no `package.json`), e a 0.8 estável ainda não tinha saído em 08/12/2026. Quando sair: trocar os quatro pacotes, refazer a comparação dos PDFs (o método está em `documentos/estado/3n-0.md`) e ver se a `set_pdf_opts` já aceita dois padrões juntos (o PDF/A e o PDF/UA; hoje ela aceita um só: `pdf_standard` é um texto, e "a-2b,ua-1" é recusado). O Apud chega nela por dentro, em `pdfNoPadrao` (src/conversor/padrao-do-pdf.ts); o teste `padrao-do-pdf.test.ts` avisa se uma versão nova mexer nesse caminho.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Da R0d-4 (as telas pequenas):**
+  - **a errata a 1000 px, com a Estrutura e a Prévia abertas:** a coluna do editor tem 228 px, e as palavras longas das células ainda partem. Fica para a reforma (a disposição da errata e das siglas numa coluna estreita);
+  - **o Esc e os ajustes do Alt+F:** com o cursor no texto, o Esc não fechou a janelinha dos ajustes no Chrome (o editor trata o Esc antes, e a janelinha ignora o Esc já tratado). Igual no `main`. Confirmar no Windows e, se for o caso, corrigir na reforma.
 - **Da 6c (o Word):**
   - **o espaço entre dois blocos com espaço depois e espaço antes** (o resto da pendência 16): o Word soma os dois; o PDF usa o maior. No alto da página, o Word já sai como o PDF. Nos três trabalhos do marco, as páginas saíram iguais;
   - **a figura e a tabela que ocupam as duas colunas** (6b-2a) ficam no lugar no Word, numa seção de uma coluna, com o texto de antes em duas colunas em cima; no PDF, elas vão para o alto ou para o pé da página (`nasDuasColunas`, src/conversor/typst.ts; `emUmaColuna`, src/word/word.ts);
@@ -353,3 +356,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 51. **O Word do marco, da R0d-1** (o passo a passo está em `documentos/estado/R0d-1.md`):
     - exportar o .docx da revista APA (`testes/artigos/revista-apa/aqui-na-rua-nao-apa.apud`): "Página 1 de 40"; a página 20 começa por "urbano de forma democrática…", a 28 por "Essa leitura se expressa na fala de Juliana Pavan…", a 33 por "que legitimam sua exclusão…", e as Referências na 34. O PDF também com 40 páginas e as mesmas primeiras linhas;
     - exportar o .docx da Univali e do `testes/exemplos/artigo-em-duas-colunas.apud`: os dois "*" dos autores em sobrescrito, também depois de Ctrl+T e F9.
+52. **As telas pequenas, da R0d-4** (o passo a passo está em `documentos/estado/R0d-4.md`):
+    - exportar o PDF de um trabalho para Downloads; exportar o Word do mesmo trabalho: a janela já abre em Downloads; fechar e abrir o Apud: volta para Documentos › Apud. A janela de Trazer e a de Levar das obras continuam abrindo em Documentos › Apud;
+    - com o Apud aberto no Painel, copiar um .apud pelo Explorador para Documentos › Apud (e para uma pasta de dentro): ao voltar para o Apud, o trabalho aparece sozinho; entrar na pasta também mostra o que chegou;
+    - na gaveta de Referências, o ⋯ da última obra da lista abre para cima, inteiro.

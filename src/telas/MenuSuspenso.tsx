@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { primeiroItem, proximoItem, ultimoItem, type ItemDeMenu } from "./menus";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { abreParaCima, primeiroItem, proximoItem, ultimoItem, type ItemDeMenu } from "./menus";
 
 interface Props {
   /** O que o botão mostra (o nome do modelo, os três pontos). */
@@ -26,6 +26,29 @@ export default function MenuSuspenso({ rotulo, rotuloAcessivel, classeDoBotao = 
   const raiz = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const botoes = useRef<(HTMLButtonElement | null)[]>([]);
+  const caixa = useRef<HTMLDivElement>(null);
+  const [cima, setCima] = useState(false);
+
+  // Perto do pé da área que rola (ou da janela), a lista abre para cima em vez de ficar cortada (R0d-4).
+  useLayoutEffect(() => {
+    if (!lista) {
+      setCima(false);
+      return;
+    }
+    const aberta = caixa.current;
+    const b = botao.current;
+    if (!aberta || !b) return;
+    let topo = 0;
+    let pe = window.innerHeight;
+    for (let a = raiz.current?.parentElement ?? null; a; a = a.parentElement) {
+      const o = getComputedStyle(a).overflowY;
+      if (o === "visible") continue;
+      const r = a.getBoundingClientRect();
+      topo = Math.max(topo, r.top);
+      pe = Math.min(pe, r.bottom);
+    }
+    setCima(abreParaCima(b.getBoundingClientRect(), aberta.getBoundingClientRect().height, { topo, pe }));
+  }, [lista]);
 
   useEffect(() => {
     if (lista && item >= 0) botoes.current[item]?.focus();
@@ -107,7 +130,7 @@ export default function MenuSuspenso({ rotulo, rotuloAcessivel, classeDoBotao = 
         {rotulo}
       </button>
       {lista && (
-        <div className={`mn-lista ${lado === "direita" ? "ms-direita" : ""}`} role="menu" aria-label={rotuloAcessivel}>
+        <div ref={caixa} className={`mn-lista ${lado === "direita" ? "ms-direita" : ""} ${cima ? "ms-cima" : ""}`} role="menu" aria-label={rotuloAcessivel}>
           {lista.map((it, k) => {
             if (it.tipo === "separador") return <div key={it.id} className="mn-separador" role="separator" />;
             if (it.tipo === "titulo")

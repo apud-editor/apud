@@ -561,3 +561,13 @@ Os números são os do roteiro de teste da V2 (12/12/2026). O detalhe está em `
 - **(88 e 105) A revista APA com uma página a mais no Word:** na página com nota de rodapé, o Word deixa entre a última linha e o filete o espaço da entrelinha que fica embaixo de cada linha; o PDF passou a deixá-lo também (`afastamentoDasNotas`). No caminho: o espaço em cima do título de letra maior vai na letra do texto, no PDF; e o Word soma embaixo da figura o espaço que o PDF põe (`faltaEmbaixo`). A revista sai com 40 páginas no PDF e no Word, e os títulos dos três trabalhos do marco e dos exemplos caem nas mesmas páginas (teste em `src/word/paginas-como-no-pdf.test.ts`). Só o PDF da revista mudou de página (de 39 para 40).
 - **(84) O "*" do segundo autor normal no Word:** a chamada repetida da afiliação é um campo completo, com a instrução e o resultado em sobrescrito e `\* CHARFORMAT` (`campoQueGuardaAForma`), para o sobrescrito ficar quando o Word atualiza os campos. Os outros campos com forma (o "ref.", o número da figura e da tabela, o sumário e o título da seção no cabeçalho) não precisaram mudar. O Francisco confere no Word (item da R0d-1 em "A conferir no Windows").
 
+
+## Resolvidas na R0d-4, as telas pequenas (13/12/2026)
+Os números são os do roteiro de teste da V2 (12/12/2026). O detalhe está em `documentos/estado/R0d-4.md`.
+- **(32) O menu ⋯ de uma obra perto do pé da gaveta, cortado:** o `MenuSuspenso` mede o espaço até a borda da área que rola (ou da janela) e abre para cima quando não cabe embaixo e há mais espaço em cima. Vale para todos os ⋯.
+- **(26) Alt+F com a janelinha da citação aberta:** abrir uma janelinha fecha a outra, como no clique fora (`src/editor/uma-janelinha-por-vez.ts`): a da citação, a do termo, a do idioma e os ajustes do bloco.
+- **(64) "Fora da norma" em duas linhas e sem o elemento:** o item sai numa linha, com o nome do elemento ("Título 1 · tamanho: 13 pt — a ABNT pede 12 pt (NBR 14724:2024)").
+- **(104) A confirmação de apagar um trabalho misturava aspas:** o nome passa pela regra das aspas do PDF e do Word (`nomeEntreAspas`), também nas janelas de mover, de desfazer a pasta e nas de modelos e esqueletos.
+- **(56) A errata quebrava as palavras no meio com a Prévia aberta:** Folha, Linha e "Tirar" ficaram estreitos, e as células quebram só entre palavras. (A 1000 px, com a Estrutura e a Prévia abertas, ainda não cabe: "Ver no uso".)
+- **(76) O "Salvar como" das exportações voltava sempre para Documentos\Apud:** abre na pasta da última exportação (enquanto o Apud está aberto).
+- **Um .apud posto na pasta por fora só aparecia depois de reabrir o Apud:** o Painel relê a pasta ao voltar ao foco e ao entrar numa pasta, com a leitura leve da R0c-12.

@@ -8,6 +8,7 @@ import type { ModoDoEsqueleto } from "../editor/dica-da-secao";
 import EscolhaDoEsqueleto from "./EscolhaDoEsqueleto";
 import { problemaDoNomeDoEsqueleto, type EsqueletosDisponiveis } from "./esqueletos-disponiveis";
 import Janela from "./Janela";
+import { nomeEntreAspas } from "../percurso/aspas";
 import { JanelaDoNome } from "./JanelasDosModelos";
 
 interface PropsDoEsqueleto {
@@ -32,7 +33,7 @@ export function JanelaDoEsqueleto({ disponiveis, textoSemNada, aoPor, aoApagar, 
     return (
       <Janela idDoTitulo="titulo-do-esqueleto" titulo="Substituir o conteúdo?" aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
         <p className="dica-form">
-          O texto que você escreveu sai do lugar e as seções do esqueleto “{esqueleto.esqueleto.nome}” entram no lugar dele. Se mudar de ideia, o Ctrl+Z traz o texto de volta.
+          O texto que você escreveu sai do lugar e as seções do esqueleto {nomeEntreAspas(esqueleto.esqueleto.nome)} entram no lugar dele. Se mudar de ideia, o Ctrl+Z traz o texto de volta.
         </p>
         <div className="troca-botoes">
           <button type="button" className="btn" onClick={() => setPerguntando(false)}>
@@ -105,7 +106,7 @@ export function JanelaDeApagarEsqueleto({ nome, aoConfirmar, aoCancelar }: Props
   const [erro, setErro] = useState<string | null>(null);
   const [fazendo, setFazendo] = useState(false);
   return (
-    <Janela idDoTitulo="titulo-de-apagar-esqueleto" titulo={`Apagar o esqueleto “${nome}”?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
+    <Janela idDoTitulo="titulo-de-apagar-esqueleto" titulo={`Apagar o esqueleto ${nomeEntreAspas(nome)}?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
       <p className="dica-form">O arquivo do esqueleto sai da pasta, e não dá para desfazer. Os trabalhos que já usaram o esqueleto não mudam.</p>
       {erro && (
         <p className="erro-form" role="alert">

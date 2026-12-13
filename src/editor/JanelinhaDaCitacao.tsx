@@ -23,6 +23,7 @@ import { Icone } from "./icones";
 import { ondeFica } from "./posicao";
 import { MARGEM_DA_TELA, topoLivre, useSeguirAAncora } from "./seguir";
 import { Teclas } from "./Teclas";
+import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 import { FormasDoAutor } from "./FormasDoAutor";
 import type { IdDaSecao } from "../citacoes/secoes";
 import { semACitacaoAMao } from "../citacoes/a-mao-na-tela";
@@ -107,6 +108,12 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, refere
   // Mais recente de tudo, para o clique fora e o Esc (que são ouvidos de fora do React).
   const ultimo = useRef({ rascunho, mudou });
   ultimo.current = { rascunho, mudou };
+  // Outra janelinha abriu (o Alt+F, por exemplo): esta fecha como no clique fora, gravando o que já está certo.
+  useUmaJanelinhaPorVez(() => {
+    const { rascunho: r, mudou: m } = ultimo.current;
+    if (m && r.ok) aoAplicar(r.citacao);
+    else aoFechar();
+  });
 
   // A janelinha anda com a citação quando a tela rola; com a citação fora da vista, faz o que o clique fora faz.
   const posicao = useSeguirAAncora(estado.posicao, ancora, caixa, () => {

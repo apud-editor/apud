@@ -5,6 +5,7 @@
 import { useState, type ReactNode } from "react";
 import { listarComE } from "../perfis/texto";
 import Janela from "./Janela";
+import { nomeEntreAspas } from "../percurso/aspas";
 
 interface PropsDoNome {
   titulo: string;
@@ -112,8 +113,8 @@ interface PropsDeApagar {
 export function fraseDeQuemVemDele(nome: string, vemDele: string[]): string | undefined {
   if (!vemDele.length) return undefined;
   return vemDele.length === 1
-    ? `O modelo ${listarComE(vemDele)} vem dele e passa a valer sozinho, com tudo o que tirava de “${nome}”.`
-    : `Os modelos ${listarComE(vemDele)} vêm dele e passam a valer sozinhos, com tudo o que tiravam de “${nome}”.`;
+    ? `O modelo ${listarComE(vemDele)} vem dele e passa a valer sozinho, com tudo o que tirava de ${nomeEntreAspas(nome)}.`
+    : `Os modelos ${listarComE(vemDele)} vêm dele e passam a valer sozinhos, com tudo o que tiravam de ${nomeEntreAspas(nome)}.`;
 }
 
 /** "Apagar o modelo?", com o que acontece com os trabalhos e com os modelos que vêm dele. */
@@ -122,7 +123,7 @@ export function JanelaDeApagar({ nome, vemDele = [], aoConfirmar, aoCancelar }: 
   const [erro, setErro] = useState<string | null>(null);
   const [fazendo, setFazendo] = useState(false);
   return (
-    <Janela idDoTitulo="titulo-de-apagar" titulo={`Apagar o modelo “${nome}”?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
+    <Janela idDoTitulo="titulo-de-apagar" titulo={`Apagar o modelo ${nomeEntreAspas(nome)}?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
       <p className="dica-form">
         O arquivo do modelo sai da pasta, e não dá para desfazer. Os trabalhos feitos com ele continuam abrindo iguais: cada um leva uma cópia do modelo dentro do arquivo.
       </p>

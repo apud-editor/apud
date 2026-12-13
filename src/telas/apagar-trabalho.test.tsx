@@ -33,6 +33,13 @@ describe("a janela de apagar um trabalho", () => {
     expect(html).toContain(">Apagar</button>");
   });
 
+  // R0d-4, item 104 do roteiro: com aspas retas no título, a janela misturava as curvas dela com as retas do nome.
+  it("o nome com aspas retas sai com as curvas, as de dentro como aspas de dentro", () => {
+    const html = renderToStaticMarkup(<JanelaDeApagarTrabalho nome={'Roteiro Claude: o "acolhimento" no SUS'} naLixeira aoConfirmar={async () => {}} aoCancelar={() => {}} />);
+    expect(html).toContain("Apagar o trabalho “Roteiro Claude: o ‘acolhimento’ no SUS”?");
+    expect(html).not.toContain('"acolhimento"');
+  });
+
   it("na prévia no navegador, não promete a Lixeira", () => {
     const html = renderToStaticMarkup(<JanelaDeApagarTrabalho nome="Relato" naLixeira={false} aoConfirmar={async () => {}} aoCancelar={() => {}} />);
     expect(html).not.toContain("Lixeira");

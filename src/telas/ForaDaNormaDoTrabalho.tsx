@@ -1,6 +1,7 @@
 import type { Documento } from "../documento/modelo";
 import { soANorma } from "../modelos/excecoes";
 import type { ForaDaNormaNoTrabalho, LugarDoBloco } from "../modelos/fora-da-norma";
+import { nomeNoIndice } from "./editor-de-modelo";
 import { descreverLugar } from "./fora-da-norma-lista";
 
 interface Props {
@@ -34,8 +35,11 @@ export default function ForaDaNormaDoTrabalho({ fora, documento, nomeDaNorma, ao
               <ul className="fora-itens">
                 {fora.escolhas.map((e) => (
                   <li key={`${e.elemento}|${e.propriedade}`}>
-                    <strong>{e.propriedade}</strong>: {e.valor}
-                    <span className="dica-form"> — a {e.norma} pede {e.pedido} ({soANorma(e.origem)})</span>
+                    <span className="fora-escolha">
+                      <strong>{nomeNoIndice(e.elemento)}</strong>
+                      {` · ${e.propriedade}: ${e.valor}`}
+                      <span className="dica-form">{` — a ${e.norma} pede ${e.pedido} (${soANorma(e.origem)})`}</span>
+                    </span>
                   </li>
                 ))}
               </ul>

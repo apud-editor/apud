@@ -8,6 +8,7 @@
 import { useState } from "react";
 import type { ModeloMudou } from "../modelos/mudou";
 import Janela from "./Janela";
+import { nomeEntreAspas } from "../percurso/aspas";
 import { linhasDoModeloMudou, revisoesParaMostrar } from "./o-modelo-mudou";
 
 interface Props {
@@ -34,7 +35,7 @@ export default function JanelaOModeloMudou({ nomeDoModelo, mudou, aoAplicar, aoA
   const aceitas = () => linhas.flatMap((l, i) => (marcadas.has(i) ? l.chaves : []));
 
   return (
-    <Janela idDoTitulo="titulo-do-modelo-mudou" titulo={`O modelo “${nomeDoModelo}” mudou`} aoFechar={aoAdiar} classe="janela-do-modelo-mudou" focoInicial="button.primario">
+    <Janela idDoTitulo="titulo-do-modelo-mudou" titulo={`O modelo ${nomeEntreAspas(nomeDoModelo)} mudou`} aoFechar={aoAdiar} classe="janela-do-modelo-mudou" focoInicial="button.primario">
       {revisoes.length > 0 ? (
         <ul className="mm-revisoes">
           {revisoes.map((r) => (
@@ -71,7 +72,7 @@ export default function JanelaOModeloMudou({ nomeDoModelo, mudou, aoAplicar, aoA
               <span className="mm-corpo">
                 <span className="mm-titulo">
                   <b>{l.titulo}</b>
-                  <span className="mm-quem">de “{l.quem}”</span>
+                  <span className="mm-quem">de {nomeEntreAspas(l.quem)}</span>
                 </span>
                 {l.valores.map((v, k) => (
                   <span key={k} className="mm-valor">
