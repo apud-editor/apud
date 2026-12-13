@@ -32,6 +32,7 @@ import { traduzir, type TextoTrazido } from "../trazer/texto/tradutor";
 import { formatoPelosBytes, type ImagemDeFora } from "../trazer/texto/forma";
 import { armazenamento } from "../arquivos/armazenamento";
 import type { Conferencia } from "../trazer/texto/tradutor";
+import type { BlocoDeFora, DocumentoDeFora, PedacoDeFora } from "../trazer/texto/forma";
 import { colagemDoApud } from "./citar";
 import { semControles } from "../documento/texto-limpo";
 import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
@@ -239,9 +240,71 @@ function soUmaLinha(state: EditorState): boolean {
   return cursorNaGrade(state) || (pai.type.name !== "paragraph" && pai.type.name !== "heading");
 }
 
+/**
+ * O texto simples sem as marcas das notas (R0d-2, item 16 do roteiro). No texto simples que o Word põe na área de
+ * transferência, o número da nota de rodapé vira um caractere que parece um espaço: "uma nota¹. Linha" chegava como
+ * "uma nota . Linha". O HTML que vem junto diz onde estão as notas (o mesmo leitor do colar com estrutura): em cada
+ * uma, o texto de antes e o de depois. O caractere que sobrou entre os dois sai, e só ali: o espaço de verdade entre
+ * duas palavras fica (a marca entre "nota" e " e" sai, e o espaço de " e" fica), e o resto do texto não muda.
+ */
+export function semMarcasDasNotas(texto: string, html: string): string {
+  if (!/href\s*=\s*["']?#/i.test(html)) return texto; // sem link para dentro da página, não há nota
+  let documento: DocumentoDeFora;
+  try {
+    documento = lerHtml(html);
+  } catch {
+    return texto;
+  }
+  let resultado = texto;
+  let desde = 0;
+  for (const { antes, depois } of lugaresDasNotas(documento.blocos)) {
+    // O fim do texto de antes (até 20 letras; o espaço vale por qualquer espaço) e o primeiro caractere de depois.
+    const fim = antes.replace(/\s+/g, " ").trimStart().slice(-20);
+    if (!fim.trim()) continue;
+    const padraoDoFim = fim.split(" ").map(escaparRegex).join("\\s+");
+    const seguinte = depois.replace(/^\s+/, " ").charAt(0);
+    const padraoDoSeguinte = !seguinte ? "(?=[\\r\\n\\v]|$)" : seguinte === " " ? "(?=\\s)" : `(?=${escaparRegex(seguinte)})`;
+    const achar = new RegExp(`(${padraoDoFim})${MARCA_DA_NOTA}${padraoDoSeguinte}`, "gu");
+    achar.lastIndex = desde;
+    const m = achar.exec(resultado);
+    if (!m) continue;
+    resultado = resultado.slice(0, m.index) + m[1] + resultado.slice(m.index + m[0].length);
+    desde = m.index + m[1].length;
+  }
+  return resultado;
+}
+
+/**
+ * O que o Word (e outro programa) pode pôr no lugar do número da nota: um ou dois espaços de qualquer tipo, caracteres
+ * de controle ou o de objeto. Nunca um fim de linha (nem o `\v`, a quebra manual do Word).
+ */
+const MARCA_DA_NOTA = "(?:[^\\S\\r\\n\\v]|[\\u0000-\\u0008\\u000e-\\u001f\\u007f-\\u009f\\u200b-\\u200d\\u2060\\ufffc]){1,2}";
+
+const escaparRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** As notas do texto lido, na ordem: o texto do mesmo bloco antes e depois de cada uma. */
+function lugaresDasNotas(blocos: readonly BlocoDeFora[]): { antes: string; depois: string }[] {
+  const lugares: { antes: string; depois: string }[] = [];
+  const textoDe = (p: PedacoDeFora) => (p.tipo === "texto" ? p.texto : p.tipo === "citacao" ? p.textoOriginal : p.tipo === "quebra" ? "\n" : "");
+  const pedacos = (lista: PedacoDeFora[]) =>
+    lista.forEach((p, i) => {
+      if (p.tipo !== "nota") return;
+      lugares.push({ antes: lista.slice(0, i).map(textoDe).join("").split("\n").pop() ?? "", depois: lista.slice(i + 1).map(textoDe).join("") });
+    });
+  // Os pedaços estão em vários lugares (o parágrafo, o item da lista, a célula): todo vetor de pedaços conta.
+  const visitar = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      if (v.some((p) => p && typeof p === "object" && (p as PedacoDeFora).tipo === "nota")) pedacos(v as PedacoDeFora[]);
+      else v.forEach(visitar);
+    } else if (v && typeof v === "object" && !(v instanceof Uint8Array)) Object.values(v).forEach(visitar);
+  };
+  visitar(blocos);
+  return lugares;
+}
+
 /** Cola o texto simples: cada linha um parágrafo; onde só cabe uma linha, tudo numa linha. */
-function colarTexto(editor: Editor, texto: string) {
-  const partes = paragrafosColados(texto);
+function colarTexto(editor: Editor, texto: string, html = "") {
+  const partes = paragrafosColados(semMarcasDasNotas(texto, html));
   if (partes.length === 0) return; // sem texto (uma imagem, por exemplo): ignora
   const conteudo =
     partes.length === 1 || soUmaLinha(editor.state)
@@ -260,7 +323,15 @@ export interface OpcoesDoColar {
   contexto?: () => ContextoDoReconhecimento | null | undefined;
   /** Para os testes, que não têm como abrir imagem. */
   prepararImagem?: (i: ImagemDeFora) => Promise<Imagem | null>;
+  /**
+   * Lê o HTML da área de transferência (R0d-2): o Ctrl+Shift+V do navegador só entrega o texto simples, e o HTML diz
+   * onde estavam as notas do Word. Sem isto, o texto entra como veio.
+   */
+  lerHtml?: () => Promise<string>;
 }
+
+/** Um espaço (de qualquer tipo, ou a marca de uma nota) entre uma letra e a pontuação: pode ser o lugar de uma nota. */
+const ESPACO_ANTES_DA_PONTUACAO = /\S(?:[^\S\r\n\v]|[\u200b-\u200d\u2060\ufffc])+[.,;:!?…)\]]/u;
 
 /**
  * Cola o que veio da área de transferência no editor. Devolve false só quando o próprio editor deve colar
@@ -283,11 +354,21 @@ export function colarNoEditor(
       editor.view.dispatch(tr);
       return { tratado: true, pronto: Promise.resolve() };
     }
-    colarTexto(editor, o.texto);
+    colarTexto(editor, o.texto, o.html);
     return { tratado: true, pronto: Promise.resolve() };
   }
   if (jeito === "texto" || soUmaLinha(estado)) {
-    colarTexto(editor, o.texto);
+    // O Ctrl+Shift+V traz só o texto: se ele pode ter a marca de uma nota do Word, o HTML diz onde (R0d-2).
+    if (!o.html.trim() && opcoes.lerHtml && ESPACO_ANTES_DA_PONTUACAO.test(o.texto)) {
+      const pronto = opcoes
+        .lerHtml()
+        .catch(() => "")
+        .then((html) => {
+          if (!editor.isDestroyed) colarTexto(editor, o.texto, html);
+        });
+      return { tratado: true, pronto };
+    }
+    colarTexto(editor, o.texto, o.html);
     return { tratado: true, pronto: Promise.resolve() };
   }
   const pronto = traduzirColado(o.html, opcoes.prepararImagem)
@@ -297,7 +378,7 @@ export function colarNoEditor(
       let trazido = lido;
       if (!lido.blocos.length) {
         // O HTML não trouxe texto (uma imagem que não veio, por exemplo): fica o texto simples, se houver.
-        colarTexto(editor, o.texto);
+        colarTexto(editor, o.texto, o.html);
       } else {
         trazido = reconhecerNoColado(lido, editor.state.selection, opcoes.contexto?.() ?? {});
         const guardar = opcoes.imagens?.();
@@ -320,7 +401,7 @@ export function colarNoEditor(
       const r = colagem && CHAVE_DO_COLADO.getState(editor.state);
       if (colagem && r?.id === colagem.id) colagem.depois = editor.state.doc.slice(r.de, r.ate).content;
     })
-    .catch(() => colarTexto(editor, o.texto));
+    .catch(() => colarTexto(editor, o.texto, o.html));
   return { tratado: true, pronto };
 }
 
@@ -352,6 +433,38 @@ export async function lerAreaDeTransferencia(): Promise<{ html: string; texto: s
   }
 }
 
+/**
+ * O Editar › Colar e o Colar só o texto do menu (R0d-2, item 90 do roteiro): o mesmo que o Ctrl+V e o Ctrl+Shift+V,
+ * com o que `lerAreaDeTransferencia` leu. O que veio do próprio Apud (com citação, nota ou termo do índice) passa
+ * pelo colar do editor do mesmo jeito que no Ctrl+V: um evento de colar com o HTML e o texto lidos, e não o
+ * `pasteHTML`, que não leva o texto simples nem passa pelos que vigiam o colar.
+ *
+ * Devolve falso quando nada entrou (o Windows não deixou ler, o colar deu erro ou o texto ficou como estava): a
+ * tela mostra o aviso "Use Ctrl+V". Nunca um colar que não faz nada sem dizer.
+ */
+export function colarPeloMenu(editor: Editor, dados: { html: string; texto: string } | null, soTexto: boolean, opcoes: OpcoesDoColar = {}): boolean {
+  if (!dados) return false;
+  try {
+    if (colarNoEditor(editor, { ...dados, soTexto }, opcoes).tratado) return true;
+    const antes = editor.state.doc;
+    editor.view.dom.dispatchEvent(eventoDeColar(dados));
+    return editor.state.doc !== antes;
+  } catch {
+    return false;
+  }
+}
+
+/** Um evento de colar com os dados lidos, como o do Ctrl+V (o ProseMirror e o Tiptap só leem o `getData`). */
+function eventoDeColar(dados: { html: string; texto: string }): ClipboardEvent {
+  const evento = new Event("paste", { bubbles: true, cancelable: true });
+  const porTipo: Record<string, string> = { "text/html": dados.html, "text/plain": dados.texto };
+  Object.defineProperty(evento, "clipboardData", { value: { getData: (tipo: string) => porTipo[tipo] ?? "", types: Object.keys(porTipo).filter((t) => porTipo[t]) } });
+  return evento as ClipboardEvent;
+}
+
+/** O HTML da área de transferência, lido como no menu (vazio se o navegador não deixar). */
+const lerHtmlCopiado = () => lerAreaDeTransferencia().then((d) => d?.html ?? "");
+
 /** O Ctrl+Shift+V vale por um instante: o colar que chega logo depois é só o texto. */
 const JANELA_DO_SO_TEXTO_MS = 1000;
 
@@ -375,13 +488,13 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
               return false;
             },
             handlePaste: (_view, event) => {
-              // Sem os dados (o colar do menu, que já tratou o resto): o editor cola como está.
+              // Sem os dados (um `pasteHTML` de fora): o editor cola como está. O menu manda os dados (colarPeloMenu).
               if (!event.clipboardData) return false;
               const soTexto = Date.now() < soTextoAte;
               soTextoAte = 0;
               const html = event.clipboardData?.getData("text/html") ?? "";
               const texto = event.clipboardData?.getData("text/plain") ?? "";
-              return colarNoEditor(editor, { html, texto, soTexto }, opcoes).tratado;
+              return colarNoEditor(editor, { html, texto, soTexto }, { lerHtml: lerHtmlCopiado, ...opcoes }).tratado;
             },
             // Texto arrastado de fora entra sem formatação.
             handleDrop: (_view, event, _slice, moved) => {

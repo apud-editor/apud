@@ -550,3 +550,8 @@ Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`)
 - **Apagar um trabalho (percepção 11):** "Apagar…" no ⋯ de cada trabalho do Painel, com confirmação; o arquivo vai para a Lixeira do Windows (a biblioteca `trash`, MIT). O Rust só aceita um trabalho da pasta e confere que ele saiu. O Painel não seleciona vários trabalhos: um por vez.
 - **O título repetido que não mostrava a seleção (percepção 9):** a linha acende ao ser clicada (`:focus`, e não só `:focus-visible`), como a linha "Página nova".
 - **Achado no caminho, o menu ⋯ cortado:** a tabela do Painel (e a da Galeria) recortava o menu das últimas linhas; agora ele abre inteiro, com o mesmo desenho.
+
+## Resolvidas na R0d-2, o colar (13/12/2026)
+Os números são os do roteiro de teste da V2 (12/12/2026). O detalhe está em `documentos/estado/R0d-2.md`.
+- **(90) Editar › Colar não colava um trecho do Apud com citação, sem aviso:** o menu faz o mesmo que o Ctrl+V (um evento de colar com o HTML e o texto lidos, e não o `pasteHTML`) e confere o resultado; se nada entrou, aparece o aviso "Use Ctrl+V". No Chrome o colar já funcionava; a causa no WebView2 não foi vista daqui, e o Francisco confere no Windows (item 50 de "A conferir no Windows").
+- **(16) Colar só o texto de um trecho do Word com nota deixava um espaço antes do ponto:** a marca que o Word deixa no lugar do número da nota sai, só onde o HTML mostra uma nota, sem juntar palavras. O Ctrl+Shift+V do navegador só traz o texto simples: com um espaço antes de uma pontuação, o Apud lê o HTML da área de transferência.

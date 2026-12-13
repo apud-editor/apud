@@ -4,11 +4,12 @@
 import { readFileSync } from "node:fs";
 import { Editor } from "@tiptap/core";
 import { Slice } from "@tiptap/pm/model";
+import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Bloco, Imagem } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { imagemDosBytes } from "./imagens";
-import { aplicarNoColado, colarNoEditor, jeitoDeColar, lerImagemDoComputador, traduzirColado, type ColagemComSugestoes } from "./colar";
+import { aplicarNoColado, colarNoEditor, colarPeloMenu, jeitoDeColar, lerImagemDoComputador, semMarcasDasNotas, traduzirColado, type ColagemComSugestoes } from "./colar";
 import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Referencia } from "../documento/modelo";
 import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
@@ -269,5 +270,120 @@ describe("as sugestões no colar (16f-2)", () => {
     let conferencia: Conferencia | null = null;
     await colarNoEditor(editor, { html: "<p><b>Os cuidados éticos</b></p>", texto: "", soTexto: false }, { aoColar: () => (c) => (conferencia = c) }).pronto;
     expect(conferencia!.sugestoes).toEqual([]);
+  });
+});
+
+describe("Editar › Colar faz o mesmo que o Ctrl+V (R0d-2, item 90 do roteiro)", () => {
+  let editor: Editor;
+  afterEach(() => editor?.destroy());
+  const citacao = { tipo: "parenteses" as const, obras: [{ referencia: "silva2019", localizador: { tipo: "pagina" as const, valor: "15" } }] };
+  const nota = { trechos: [{ texto: "Uma nota." }] };
+  function novo(blocos: Bloco[]) {
+    editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) });
+    return editor;
+  }
+  /** O que o Ctrl+C do Apud põe na área de transferência: o HTML e o texto do primeiro parágrafo. */
+  function copiarPrimeiroParagrafo() {
+    const p = editor.state.doc.child(0);
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1, 1 + p.content.size)));
+    const { dom, text } = editor.view.serializeForClipboard(editor.state.selection.content());
+    return { html: dom.innerHTML, texto: text };
+  }
+  const contar = (tipo: string) => (JSON.stringify(blocosDoEditor(editor.getJSON())).match(new RegExp(`"tipo":"${tipo}"`, "g")) ?? []).length;
+
+  it("um parágrafo do Apud com citação e nota, colado pelo menu no mesmo trabalho, volta com as duas", () => {
+    novo([
+      { tipo: "paragrafo", trechos: [{ texto: "Como diz " }, { citacao }, { texto: " o autor" }, { nota }, { texto: "." }] },
+      { tipo: "paragrafo", trechos: [] },
+    ]);
+    const copiado = copiarPrimeiroParagrafo();
+    expect(copiado.html).toContain("data-citacao");
+    const citacoes = contar("parenteses");
+    const notas = JSON.stringify(blocosDoEditor(editor.getJSON())).split('"nota":').length;
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    expect(colarPeloMenu(editor, copiado, false)).toBe(true);
+    expect(contar("parenteses")).toBe(citacoes + 1);
+    expect(JSON.stringify(blocosDoEditor(editor.getJSON())).split('"nota":').length).toBe(notas + 1);
+    const [copiado1, colado] = blocosDoEditor(editor.getJSON());
+    expect(colado).toEqual(copiado1);
+  });
+
+  it("quando nada entra, diz que não colou (a tela mostra o aviso \"Use Ctrl+V\"): nunca um colar que não faz nada", () => {
+    novo([{ tipo: "paragrafo", trechos: [{ texto: "Texto." }] }]);
+    editor.commands.setTextSelection(3);
+    const antes = editor.state.doc;
+    // Um HTML do Apud cujo colar não traz nada (a citação sem dados nem texto).
+    expect(colarPeloMenu(editor, { html: '<p data-pm-slice="1 1 []"><span data-citacao="{}"></span></p>', texto: "" }, false)).toBe(false);
+    expect(editor.state.doc.eq(antes)).toBe(true);
+  });
+
+  it("sem os dados (o Windows não deixou ler), diz que não colou", () => {
+    novo([{ tipo: "paragrafo", trechos: [] }]);
+    expect(colarPeloMenu(editor, null, false)).toBe(false);
+  });
+
+  it("o trecho de fora e o só o texto seguem pelo colar de sempre", async () => {
+    novo([{ tipo: "paragrafo", trechos: [] }]);
+    editor.commands.setTextSelection(1);
+    expect(colarPeloMenu(editor, { html: "<p><b>forte</b></p>", texto: "forte" }, true)).toBe(true);
+    expect(blocosDoEditor(editor.getJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "forte" }] }]);
+  });
+});
+
+describe("colar só o texto de um trecho do Word com nota (R0d-2, item 16 do roteiro)", () => {
+  // O trecho do Word com nota: "…uma tecnologia leve¹, centrada…" (o HTML de testes/colar/word.html).
+  const html = amostra("word.html");
+  // O caractere que o Word põe no texto simples no lugar do número da nota: qualquer um destes.
+  for (const [nome, marca] of [
+    ["um espaço", " "],
+    ["o espaço que não quebra", " "],
+    ["um espaço especial", " "],
+    ["o caractere de objeto", "￼"],
+    ["um caractere de controle", "\u0002"],
+  ] as const) {
+    it(`a marca da nota (${nome}) sai, sem deixar espaço antes da vírgula`, () => {
+      const texto = `O acolhimento na atenção básica é discutido por Merhy como uma tecnologia leve${marca}, centrada no vínculo. A fórmula`;
+      expect(semMarcasDasNotas(texto, html)).toBe("O acolhimento na atenção básica é discutido por Merhy como uma tecnologia leve, centrada no vínculo. A fórmula");
+    });
+  }
+
+  it("a frase do roteiro: \"uma nota . Linha um\" vira \"uma nota. Linha um\"", () => {
+    const comNota = '<p class=MsoNormal>Texto com uma nota<a style=\'mso-footnote-id:ftn1\' href="#_ftn1" name="_ftnref1" title=""><span class=MsoFootnoteReference>[1]</span></a>. Linha um</p><div style=\'mso-element:footnote-list\'><div style=\'mso-element:footnote\' id=ftn1><p class=MsoFootnoteText><a href="#_ftnref1" name="_ftn1">[1]</a> A nota.</p></div></div>';
+    expect(semMarcasDasNotas("Texto com uma nota . Linha um\r\n", comNota)).toBe("Texto com uma nota. Linha um\r\n");
+  });
+
+  it("o espaço de verdade fica: as palavras não se juntam, e o texto sem nota não muda", () => {
+    const comNota = '<p>Uma nota<a href="#_ftn1" name="_ftnref1">[1]</a> e outra palavra .</p><div id=ftn1><p><a href="#_ftnref1" name="_ftn1">[1]</a> A nota.</p></div>';
+    // A marca entre duas palavras sai, e o espaço de verdade fica; o " ." que a pessoa escreveu longe da nota fica.
+    expect(semMarcasDasNotas("Uma nota  e outra palavra .", comNota)).toBe("Uma nota e outra palavra .");
+    expect(semMarcasDasNotas("Uma frase .", "<p>Uma frase .</p>")).toBe("Uma frase .");
+    expect(semMarcasDasNotas("Uma frase .", "")).toBe("Uma frase .");
+  });
+
+  it("Ctrl+Shift+V: o navegador só entrega o texto; com um espaço antes da pontuação, o Apud lê o HTML da área de transferência", async () => {
+    const editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos([{ tipo: "paragrafo", trechos: [] }]) });
+    editor.commands.setTextSelection(1);
+    const comNota = '<p>Texto com uma nota<a href="#_ftn1" name="_ftnref1">[1]</a>. Linha um</p><div id=ftn1><p><a href="#_ftnref1" name="_ftn1">[1]</a> A nota.</p></div>';
+    let leituras = 0;
+    const lerHtml = async () => (leituras++, comNota);
+    await colarNoEditor(editor, { html: "", texto: "Texto com uma nota . Linha um", soTexto: true }, { lerHtml }).pronto;
+    expect(blocosDoEditor(editor.getJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "Texto com uma nota. Linha um" }] }]);
+    // Sem espaço antes da pontuação, nada a ler: o colar é na hora.
+    await colarNoEditor(editor, { html: "", texto: "Fim.", soTexto: true }, { lerHtml }).pronto;
+    expect(leituras).toBe(1);
+    expect(blocosDoEditor(editor.getJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "Texto com uma nota. Linha umFim." }] }]);
+    // Sem o HTML (o Windows não deixou ler), entra como veio.
+    await colarNoEditor(editor, { html: "", texto: "Outra .", soTexto: true }, { lerHtml: async () => "" }).pronto;
+    expect(blocosDoEditor(editor.getJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "Texto com uma nota. Linha umFim.Outra ." }] }]);
+    editor.destroy();
+  });
+
+  it("no editor: Ctrl+Shift+V do trecho do Word com nota entra sem o espaço", async () => {
+    const editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos([{ tipo: "paragrafo", trechos: [] }]) });
+    editor.commands.setTextSelection(1);
+    const comNota = '<p>Texto com uma nota<a href="#_ftn1" name="_ftnref1">[1]</a>. Linha um</p><div id=ftn1><p><a href="#_ftnref1" name="_ftn1">[1]</a> A nota.</p></div>';
+    await colarNoEditor(editor, { html: comNota, texto: "Texto com uma nota . Linha um", soTexto: true }).pronto;
+    expect(blocosDoEditor(editor.getJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "Texto com uma nota. Linha um" }] }]);
+    editor.destroy();
   });
 });

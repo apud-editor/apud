@@ -61,7 +61,7 @@ import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDo
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
 import { botaoDoColar, fraseDoColar } from "../trazer/texto/conferencia";
 import type { SugestaoDaConferencia } from "../trazer/texto/reconhecer";
-import { aplicarNoColado, colarNoEditor, lerAreaDeTransferencia, type ColagemComSugestoes } from "./colar";
+import { aplicarNoColado, colarPeloMenu, lerAreaDeTransferencia, type ColagemComSugestoes } from "./colar";
 import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { resumoDaReferencia } from "../referencias/lista";
@@ -583,8 +583,9 @@ export default function Editor({
           if (editor.isDestroyed) return;
           if (!dados) return setProblemaDaImagem("O Windows não deixou o Apud ler o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
           editor.commands.focus();
-          // O que veio do Apud o próprio editor cola, como no Ctrl+V.
-          if (!colarNoEditor(editor, { ...dados, soTexto }, { imagens: () => imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.() }).tratado) editor.view.pasteHTML(dados.html);
+          // O mesmo que o Ctrl+V (R0d-2): se nada entrou, o aviso, e nunca um colar que não faz nada.
+          const colou = colarPeloMenu(editor, dados, soTexto, { imagens: () => imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.() });
+          if (!colou) setProblemaDaImagem("O Apud não conseguiu colar pelo menu o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
         });
       },
       inserir: (o) => {

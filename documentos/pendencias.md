@@ -43,6 +43,11 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 ## R0c, as correções da revisão do motor
 Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5, a R0c-6, a R0c-7, a R0c-8, a R0c-9, a R0c-10, a R0c-11 e a R0c-12 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows", e o proxy do Windows da A-S4, da R0c-8, no item 45; o Markdown da R0c-10, no item 46, e o símbolo do Word e as janelas de obras da R0c-9, no item 47; o sumário, o índice no Word e a citação longa da R0c-11, no item 48, e a Lixeira e a janela que não para da R0c-12, no item 49; o A-S7 da R0c-9, um .docx enorme que trava a tela, vai para a reforma, "Depois da V2", item 8, e o termo numa nota de título, visto na R0c-11, também).
 
+## R0d, as correções do roteiro
+As correções que o roteiro de teste da V2 mostrou no Windows (12/12/2026). O número entre parênteses é o do roteiro (a planilha "Apud V2: roteiro de teste"). A ordem e as rodadas estão no plano (item 17, 0d). **A R0d-2 resolveu o grupo dela inteiro** (está em `pendencias-resolvidas.md`; o que só dá para ver no Windows, no item 50 de "A conferir no Windows").
+- **R0d-1, o Word do marco:** os itens estão no prompt da parte (corre junto com a R0d-2).
+- **R0d-3 e R0d-4:** os itens entram com o prompt de cada parte.
+
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
    - a ordem das peças da página de título é fixa (`ORDEM_DA_PAGINA_DE_TITULO`, src/forma/pecas.ts), com o título primeiro. O MLA pede nome, professor, disciplina e data, à esquerda, e o título depois. O modelo vai precisar que a ordem venha dele, e o "espaço antes" do título em zero;
@@ -341,3 +346,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - apagar um trabalho pelo ⋯ do Painel e achá-lo na Lixeira do Windows; "Restaurar" o devolve para Documentos › Apud (ou para a pasta dele), e ele aparece no Painel;
     - num trabalho grande, com 30 ou 40 fotos, escrever sem parar e mexer nos menus e na rolagem enquanto ele grava: a janela responde o tempo todo;
     - com 20 ou 30 trabalhos, abrir o Painel, mover um trabalho e renomear uma pasta: cada mudança aparece na hora.
+50. **O colar, da R0d-2** (o passo a passo está em `documentos/estado/R0d-2.md`; vale também pelo primeiro ponto do item 42):
+    - copiar no Apud um parágrafo com uma citação e uma nota e escolher Editar › Colar no mesmo trabalho, duas vezes: o parágrafo entra inteiro, com a citação e a nota; se algum dia não colar, aparece a faixa "O Apud não conseguiu colar pelo menu… Use Ctrl+V", nunca nada sem aviso;
+    - no Word, "Texto com uma nota¹. Linha um" (com nota de rodapé), copiar e colar no Apud com Ctrl+Shift+V e com Editar › Colar só o texto: "Texto com uma nota. Linha um", sem o espaço; com a nota entre duas palavras, um espaço só;
+    - se der, gravar o texto simples do Word pelo `testes/colar/capturar.html` (o `colado.txt`): ele diz qual caractere o Word põe no lugar da nota.
