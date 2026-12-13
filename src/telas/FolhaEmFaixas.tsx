@@ -31,6 +31,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import MembrosDaBanca from "./MembrosDaBanca";
 import { formaDasAfiliacoes } from "./afiliacoes";
 import ListaDeAfiliacoes, { type FormaNaTela } from "./ListaDeAfiliacoes";
+import { medidorDaRolagem, velocidadeDaRolagem } from "../editor/rolagem-ao-arrastar";
 import { comTituloCurto, faixasDaFolha, funcaoPadraoDoOrientador, linhaDoCabecalho, mudarPartesDaPeca, mudarPeca, tituloCurtoLimpo, type FolhaComPecas, type Peca } from "./abertura";
 import {
   alturaDaLinhaNaFolha,
@@ -264,10 +265,11 @@ export default function FolhaEmFaixas(p: Props) {
       const margem = 46;
       setArrasto({ de, linha: { top: altura - rf.top, left: pecas ? pecas.left - rf.left + margem : 0, largura: pecas ? pecas.width - margem : rf.width } });
     };
-    const rolar = () => {
+    const medidor = medidorDaRolagem();
+    const rolar = (agora: number) => {
       if (rolavel) {
         const r = rolavel.getBoundingClientRect();
-        const passo = y < r.top + 48 ? -Math.ceil((r.top + 48 - y) / 4) : y > r.bottom - 48 ? Math.ceil((y - (r.bottom - 48)) / 4) : 0;
+        const passo = medidor.passo(velocidadeDaRolagem(y, r.top, r.bottom), agora);
         if (passo) {
           const antes = rolavel.scrollTop;
           rolavel.scrollTop += passo;

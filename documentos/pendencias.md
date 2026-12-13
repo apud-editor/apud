@@ -46,6 +46,11 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
 ## R0d, as correções do roteiro
 As correções que o roteiro de teste da V2 mostrou no Windows (12/12/2026). O número entre parênteses é o do roteiro (a planilha "Apud V2: roteiro de teste"). A ordem e as rodadas estão no plano (item 17, 0d). **A R0d-1, a R0d-2, a R0d-3 e a R0d-4 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o que só dá para ver no Windows, nos itens 50, 51, 52 e 53 de "A conferir no Windows"). **A R0d-5** (a rodada 3) entrou com três itens da comparação dos trabalhos do Francisco no Word (13/12/2026), a numeração dos títulos que recomeçava no Word, o espaço que faltava embaixo da citação longa no Word e os endereços partidos no meio de uma palavra no PDF, e resolveu os três (estão em `pendencias-resolvidas.md`; o que só dá para ver no Word, no item 54 de "A conferir no Windows").
 
+## R2d, as correções pequenas do diagnóstico
+As correções pequenas que o mapa do diagnóstico propôs antes da etapa 3 (`documentos/diagnostico/mapa.md`; a lista está na pergunta 1 da seção 7). A ordem está no plano (item 17, R2d). **A R2d-2** resolveu os oito itens dela (M-6, M-8, M-12, M-14, M-27, M-31, M-32 e M-60; estão em `pendencias-resolvidas.md`; o que só dá para ver no Windows, no item 55 de "A conferir no Windows"). A R2d-1 acrescenta os dela aqui.
+1. **A barra de contexto sobre a linha "Mostrar a abertura"** (M-14, R2d-2): com a Abertura recolhida e uma barra de bloco (tabela, figura, índice, página em branco) na tela, a barra ainda cobre a linha que abre a Abertura. O caminho do diagnóstico está resolvido (a barra se esconde quando o foco vai para a Abertura aberta); este caso é da estrutura nova da etapa 3.
+2. **O título de um .docx sem título declarado** (M-6, R2d-2): num .docx que não tem o estilo "Título" nem o título nas propriedades (como `testes/docx/zotero.docx`), o título do trabalho continua sendo o nome do arquivo. O primeiro título do texto não serve (daria "Introdução"). Ver no uso se faz falta pedir o título no passo 2.
+
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
    - a ordem das peças da página de título é fixa (`ORDEM_DA_PAGINA_DE_TITULO`, src/forma/pecas.ts), com o título primeiro. O MLA pede nome, professor, disciplina e data, à esquerda, e o título depois. O modelo vai precisar que a ordem venha dele, e o "espaço antes" do título em zero;
@@ -278,7 +283,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 8. **As telas dos modelos** (4b):
    - Editor de modelo: "Instituição e logo" › "Escolher a imagem…" (com uma foto grande), "Pôr a logo no Topo da capa", arrastar uma peça da capa, salvar como modelo novo e criar um trabalho com ele; trocar a logo do modelo e ver que o trabalho fica com a antiga até aceitar "o modelo mudou";
    - criar, duplicar, renomear e apagar um modelo; "Salvar como modelo"; renomear e reabrir o trabalho;
-   - criar uma pasta e vê-la em Documentos\Apud; "Mover para…"; **arrastar um trabalho até a pasta com o mouse real**; abrir, salvar e voltar para a mesma pasta; "Desfazer a pasta";
+   - criar uma pasta e vê-la em Documentos\Apud; "Mover para…"; **arrastar um trabalho até a pasta com o mouse real**; abrir, salvar e voltar para a mesma pasta; "Apagar a pasta…" (antes "Desfazer a pasta…", R2d-2);
    - "Mandar…" e "Importar…" (as janelas do Windows); **arrastar um `.apudmodelo` do Explorador para a página Modelos** e soltar um arquivo fora dela (o Apud não pode sumir); o selo "Modelo novo", a faixa e a janela "o modelo mudou";
    - D · Ano e página › "Ano: não mostrar"; G › "Trocar o estilo…" com uma revista do catálogo;
    - "Editar o modelo" da APA: mudar o recuo da citação longa, "Salvar como modelo novo…", "Salvar modelo" e "o modelo mudou" num trabalho;
@@ -365,3 +370,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - exportar o PDF de um trabalho para Downloads; exportar o Word do mesmo trabalho: a janela já abre em Downloads; fechar e abrir o Apud: volta para Documentos › Apud. A janela de Trazer e a de Levar das obras continuam abrindo em Documentos › Apud;
     - com o Apud aberto no Painel, copiar um .apud pelo Explorador para Documentos › Apud (e para uma pasta de dentro): ao voltar para o Apud, o trabalho aparece sozinho; entrar na pasta também mostra o que chegou;
     - na gaveta de Referências, o ⋯ da última obra da lista abre para cima, inteiro.
+55. **As janelas e as pastas da R2d-2** (o passo a passo está em `documentos/estado/R2d-2.md`):
+    - cada janela do Windows abre no meio do Apud, e não no canto, com o Apud por trás: "Salvar como" do PDF, do Word e do Markdown, "Trazer obras ou PDFs" e "Levar", "Mandar…" e "Importar…" dos modelos e "A partir de um arquivo…";
+    - "A partir de um arquivo…": a janela se chama "A partir de um arquivo" e o filtro diz os formatos; um .docx com autor nas propriedades já traz o nome no passo 2; a citação do Zotero sem dados aparece numa linha só no resumo;
+    - arrastar um parágrafo com o mouse real perto da borda de baixo: o texto rola uns três parágrafos por segundo, no máximo, e dá para parar onde se quer (na folha da Abertura também).

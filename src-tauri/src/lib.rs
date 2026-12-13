@@ -4,14 +4,14 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, State};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 
 /// A pasta dos trabalhos, a dos modelos e a fila, para duas gravações nunca acontecerem ao mesmo tempo.
 struct Estado {
@@ -332,6 +332,16 @@ struct Exportacao {
     o_que: &'static str,
 }
 
+/// A janela do sistema para escolher ou salvar um arquivo, com a janela do Apud como dona (R2d-2, M-8). Sem dona, o Windows a
+/// abre pequena, no canto da tela; com ela, abre no meio do Apud e vai para a frente dele. Toda janela de arquivo nasce daqui.
+fn janela_de_arquivo(app: &AppHandle) -> FileDialogBuilder<tauri::Wry> {
+    let janela = app.dialog().file();
+    match app.get_webview_window("main") {
+        Some(dona) => janela.set_parent(&dona),
+        None => janela,
+    }
+}
+
 /// Onde a janela "Salvar como" de uma exportação começa: na pasta da última exportação (enquanto o Apud está aberto)
 /// e, sem nenhuma, em Documentos\Apud (R0d-4, item 76). As janelas de trazer, levar e do modelo ficam como estão.
 fn pasta_da_janela_de_exportar(estado: &Estado) -> Option<PathBuf> {
@@ -352,7 +362,7 @@ async fn exportar_arquivo(app: AppHandle, estado: State<'_, Estado>, request: Re
         .map(|v| percent_decode(v))
         .unwrap_or_else(|| e.sem_nome.into());
     let nome = nome_sugerido(&nome, e.sem_nome);
-    let mut janela = app.dialog().file().set_title(e.titulo).set_file_name(&nome).add_filter(e.filtro, &[e.extensao]);
+    let mut janela = janela_de_arquivo(&app).set_title(e.titulo).set_file_name(&nome).add_filter(e.filtro, &[e.extensao]);
     if let Some(pasta) = pasta_da_janela_de_exportar(&estado) {
         janela = janela.set_directory(pasta);
     }
@@ -407,7 +417,7 @@ async fn exportar_markdown_pasta(app: AppHandle, estado: State<'_, Estado>, requ
     let arquivos = ler_pacote(bytes)?;
     let nome = request.headers().get("nome").and_then(|v| v.to_str().ok()).map(|v| percent_decode(v)).unwrap_or_else(|| "Trabalho sem título.md".into());
     let nome = nome_sugerido(&nome, "Trabalho sem título.md");
-    let mut janela = app.dialog().file().set_title("Salvar o Markdown e os arquivos dele").set_file_name(&nome).add_filter("Markdown", &["md"]);
+    let mut janela = janela_de_arquivo(&app).set_title("Salvar o Markdown e os arquivos dele").set_file_name(&nome).add_filter("Markdown", &["md"]);
     if let Some(pasta) = pasta_da_janela_de_exportar(&estado) {
         janela = janela.set_directory(pasta);
     }
@@ -436,7 +446,7 @@ async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Reque
         .map(|v| percent_decode(v))
         .unwrap_or_else(|| format!("Modelo{EXTENSAO_DO_MODELO}"));
     let nome = nome_sugerido(&nome, &format!("Modelo{EXTENSAO_DO_MODELO}"));
-    let mut janela = app.dialog().file().set_title("Mandar o modelo").set_file_name(&nome).add_filter("Modelo do Apud", &["apudmodelo"]);
+    let mut janela = janela_de_arquivo(&app).set_title("Mandar o modelo").set_file_name(&nome).add_filter("Modelo do Apud", &["apudmodelo"]);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
     }
@@ -464,7 +474,7 @@ struct ModeloEscolhido {
 /// Pergunta qual arquivo de modelo importar (janela "Abrir" do Windows) e o lê. Nada se a pessoa cancelou.
 #[tauri::command]
 async fn escolher_modelo(app: AppHandle, estado: State<'_, Estado>) -> Result<Option<ModeloEscolhido>, String> {
-    let mut janela = app.dialog().file().set_title("Importar um modelo").add_filter("Modelo do Apud", &["apudmodelo"]);
+    let mut janela = janela_de_arquivo(&app).set_title("Importar um modelo").add_filter("Modelo do Apud", &["apudmodelo"]);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
     }
@@ -499,7 +509,7 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
         return Err("o tipo do arquivo das obras não chegou".into());
     };
     let refs: Vec<&str> = extensoes.iter().map(String::as_str).collect();
-    let mut janela = app.dialog().file().set_title("Levar as obras").set_file_name(&nome).add_filter(&nome_do_filtro, &refs);
+    let mut janela = janela_de_arquivo(&app).set_title("Levar as obras").set_file_name(&nome).add_filter(&nome_do_filtro, &refs);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
     }
@@ -517,6 +527,31 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
     Ok(Some(destino.display().to_string()))
 }
 
+/// Pergunta qual arquivo (e o que vai com ele) vira um trabalho novo, em "A partir de um arquivo…" (R2d-2, M-6), e o lê. O título da
+/// janela, o nome do filtro e as extensões chegam da interface, que tem a lista dos formatos (src/trazer/texto/abrir.ts). A resposta é
+/// o bloco de bytes de `empacotar_escolha`; vazio quando a pessoa cancelou.
+#[tauri::command]
+async fn escolher_arquivos_para_abrir(app: AppHandle, estado: State<'_, Estado>, titulo: String, filtro: String, extensoes: Vec<String>) -> Result<Response, String> {
+    let extensoes = extensoes_validas(&extensoes);
+    if extensoes.is_empty() {
+        return Err("os tipos de arquivo que o Apud abre não chegaram".into());
+    }
+    let refs: Vec<&str> = extensoes.iter().map(String::as_str).collect();
+    let mut janela = janela_de_arquivo(&app).set_title(&titulo).add_filter(&filtro, &refs);
+    if let Ok(pasta) = &estado.pasta {
+        janela = janela.set_directory(pasta.raiz());
+    }
+    let Some(escolhidos) = janela.blocking_pick_files() else {
+        return Ok(Response::new(Vec::<u8>::new())); // a pessoa cancelou
+    };
+    let mut caminhos = Vec::with_capacity(escolhidos.len());
+    for escolhido in escolhidos {
+        caminhos.push(escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?);
+    }
+    let arquivos = ler_arquivos_para_abrir(&caminhos, &extensoes)?;
+    Ok(Response::new(empacotar_escolha(&arquivos)))
+}
+
 /// Pergunta o que trazer (janela "Abrir" do Windows) e o lê: um arquivo de obras (CSL-JSON, BibTeX ou RIS,
 /// parte 5f-4b) ou, desde a 5f-5a, vários PDFs para o Apud achar o DOI e buscar a obra. A resposta é um bloco
 /// de bytes (formato em `empacotar_escolha`, que a interface desempacota); vazio quando a pessoa cancelou.
@@ -529,7 +564,7 @@ async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>, filtro: Strin
     }
     let mut todas: Vec<&str> = extensoes.iter().map(String::as_str).collect();
     todas.push("pdf");
-    let mut janela = app.dialog().file().set_title("Trazer obras ou PDFs").add_filter(&filtro, &todas);
+    let mut janela = janela_de_arquivo(&app).set_title("Trazer obras ou PDFs").add_filter(&filtro, &todas);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
     }
@@ -669,6 +704,7 @@ pub fn run() {
             escolher_modelo,
             mandar_obras,
             escolher_obras,
+            escolher_arquivos_para_abrir,
             abrir_exportado,
             ler_pagina
         ])

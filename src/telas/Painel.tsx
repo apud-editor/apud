@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { armazenamento, arquivosDeFora, partesDoArquivo, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
 import ConferenciaDoArquivo from "./ConferenciaDoArquivo";
-import { EXTENSOES_DA_ESCOLHA, separarAEscolha, type ArquivoAberto } from "../trazer/texto/abrir";
-import { escolherArquivos } from "../editor/imagens";
+import { separarAEscolha, type ArquivoAberto } from "../trazer/texto/abrir";
 import SeletorDeTema from "../tema/SeletorDeTema";
 import { FavoApagado, Logo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
@@ -25,7 +24,7 @@ import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
 import { Icone } from "../editor/icones";
 import { JanelaDoNome } from "./JanelasDosModelos";
-import { JanelaDeApagarTrabalho, JanelaDeDesfazerPasta, JanelaDeMover } from "./JanelasDasPastas";
+import { JanelaDeApagarTrabalho, JanelaDeApagarPasta, JanelaDeMover } from "./JanelasDasPastas";
 import { registrarAvisoAoSair } from "./sair";
 import {
   contagemDasPastas,
@@ -59,7 +58,7 @@ interface Props {
 type JanelaDaPasta =
   | { tipo: "nova"; depois?: string }
   | { tipo: "renomear"; pasta: string }
-  | { tipo: "desfazer"; pasta: string }
+  | { tipo: "apagarPasta"; pasta: string }
   | { tipo: "mover"; linha: Linha }
   | { tipo: "apagar"; linha: Linha };
 
@@ -216,8 +215,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
     setJanela(null);
   };
 
-  /** Desfazer: os trabalhos voltam para a lista geral e só a pasta sai. Nada é apagado. */
-  const desfazerPasta = async (pasta: string) => {
+  /** Apagar a pasta (era "desfazer", R2d-2, M-60): os trabalhos voltam para a lista geral e só a pasta sai. Nenhum trabalho é apagado. */
+  const apagarAPasta = async (pasta: string) => {
     try {
       const dela = (await armazenamento.listar()).filter((a) => partesDoArquivo(a.arquivo).pasta === pasta);
       for (const a of dela) await armazenamento.mover(a.arquivo, null);
@@ -314,18 +313,22 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   ];
   const itensDaPasta = (p: string): ItemDeMenu[] => [
     { tipo: "acao", id: "renomear", rotulo: "Renomear", aoEscolher: () => setJanela({ tipo: "renomear", pasta: p }) },
-    { tipo: "acao", id: "desfazer", rotulo: "Desfazer a pasta…", aoEscolher: () => setJanela({ tipo: "desfazer", pasta: p }) },
+    { tipo: "acao", id: "apagar-pasta", rotulo: "Apagar a pasta…", aoEscolher: () => setJanela({ tipo: "apagarPasta", pasta: p }) },
   ];
 
   if (assistente) return <Assistente modeloInicial={assistente.modelo} doArquivo={assistente.doArquivo} aoCriar={criarTrabalho} aoCancelar={() => setAssistente(null)} />;
 
   const escolherArquivoDeFora = () => {
-    void escolherArquivos(EXTENSOES_DA_ESCOLHA).then((escolha) => {
-      if (!escolha) return;
-      const separada = separarAEscolha(escolha);
-      if ("erro" in separada) setProblema(separada.erro);
-      else setArquivoDeFora(separada);
-    });
+    // A janela do sistema, com o título e o filtro que dizem o que ela faz (R2d-2, M-6).
+    arquivosDeFora.escolher().then(
+      (escolha) => {
+        if (!escolha) return;
+        const separada = separarAEscolha(escolha);
+        if ("erro" in separada) setProblema(separada.erro);
+        else setArquivoDeFora(separada);
+      },
+      (e: unknown) => setProblema(e instanceof Error ? e.message : "Não consegui abrir o arquivo."),
+    );
   };
 
   return (
@@ -566,11 +569,11 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
           aoCancelar={() => setJanela(null)}
         />
       )}
-      {janela?.tipo === "desfazer" && (
-        <JanelaDeDesfazerPasta
+      {janela?.tipo === "apagarPasta" && (
+        <JanelaDeApagarPasta
           pasta={janela.pasta}
           quantos={trabalhosDaPasta(linhas ?? [], janela.pasta).length}
-          aoConfirmar={() => desfazerPasta(janela.pasta)}
+          aoConfirmar={() => apagarAPasta(janela.pasta)}
           aoCancelar={() => setJanela(null)}
         />
       )}

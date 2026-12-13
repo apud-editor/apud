@@ -589,3 +589,14 @@ Era o item 54 de "A conferir no Windows pelo Francisco". O Francisco conferiu os
     - no relatório, o total de páginas e a página de cada título contra o PDF (com o espaço novo embaixo das citações longas, o Word pode ficar algumas linhas mais atrás no fim; dizer se algum título mudou de página);
     - exportar o artigo da revista em .docx e abrir no Word: o respiro embaixo (e em cima) das citações longas das páginas 7 e 13 como no PDF; a primeira linha das páginas 8, 13 e 22 igual à do PDF;
     - exportar o artigo em PDF e olhar os endereços das Referências: nenhum parte no meio de uma palavra.
+
+## Resolvidas na R2d-2, a Abertura, as janelas do Windows e as pastas (13/12/2026)
+Os oito itens do mapa do diagnóstico (`documentos/diagnostico/mapa.md`) que a pergunta 1 da seção 7 propunha consertar antes da etapa 3. Cada um tem um teste que falhava antes. O detalhe está em `documentos/estado/R2d-2.md`.
+- **A barra de contexto presa no alto** (M-14): a barra da tabela, da figura, do índice e da página em branco se esconde quando o foco vai para a Abertura e volta com o foco ao texto.
+- **O menu "Adicionar à abertura" que passava da tela** (M-31): mede a altura, abre para cima quando cabe melhor e, se não cabe, rola por dentro; o último item se alcança.
+- **O texto-guia desenhado por cima do texto** (M-32): o apêndice, a errata e os campos da Abertura ganham o espaço do guia, e o campo cresce.
+- **A rolagem ao arrastar um bloco, rápida demais** (M-12): velocidade em curva, com teto de 320 px por segundo, no texto e na Abertura.
+- **As janelas do Windows no canto da tela** (M-8): as sete janelas de arquivo passam por uma função só, que põe o Apud como dono.
+- **O "A partir de um arquivo…"** (M-6): a janela tem título e filtro com os formatos; o autor das propriedades do .docx e do .odt já vem no passo 2; a citação sem dados não sai mais em duas linhas. O título não se confirmou no código (vem do estilo "Título" ou das propriedades) e ficou como estava.
+- **A Estrutura que levava ao fim da lista de referências** (M-27): um bloco mais alto que a folha é mostrado pelo começo.
+- **"Desfazer a pasta…"** (M-60): agora "Apagar a pasta…", na janela também; o que a pasta faz não mudou.
