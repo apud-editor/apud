@@ -192,7 +192,8 @@ Desde a 5c-2:
 
 Desde a parte 4a-2, a pessoa pode ter os próprios modelos, feitos a partir de
 outro, em quantos níveis quiser (APA › revista › a cópia dela). Eles ficam em
-`Documentos\Apud\Modelos`, um arquivo `.apudmodelo` por modelo, e são o mesmo
+`Documentos\Apud\Arquivos do Apud\Modelos` (até a R3g-3, em `Documentos\Apud\Modelos`),
+um arquivo `.apudmodelo` por modelo, e são o mesmo
 arquivo que se manda para outra pessoa. As telas para criar, mudar, mandar e
 importar chegam na parte 4b.
 

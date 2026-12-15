@@ -1,5 +1,5 @@
 // Os modelos da pessoa (parte 4a-2, decisão 4): os arquivos .apudmodelo da
-// pasta Documentos\Apud\Modelos, conferidos junto com os modelos que vêm no
+// pasta Documentos\Apud\Arquivos do Apud\Modelos, conferidos junto com os modelos que vêm no
 // Apud, em vários níveis (APA › revista › cópia da pessoa), cada um preso à
 // revisão do modelo de cima.
 //

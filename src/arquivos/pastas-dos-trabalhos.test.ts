@@ -47,6 +47,7 @@ describe("as pastas dos trabalhos na prévia do navegador (4b-2)", () => {
     expect(await a.criarPasta("a/b: c")).toBe("a b c");
     expect(await a.criarPasta("???")).toBe("Pasta sem nome");
     await expect(a.criarPasta("Modelos")).rejects.toThrow("pasta dos modelos");
+    await expect(a.criarPasta("Arquivos do Apud")).rejects.toThrow("arquivos do Apud");
     await expect(a.criarPasta("modelos")).rejects.toThrow("pasta dos modelos");
     expect(await a.pastas()).toEqual(["a b c", "Faculdade", "faculdade (2)", "Pasta sem nome"]);
   });
@@ -90,6 +91,7 @@ describe("as pastas dos trabalhos na prévia do navegador (4b-2)", () => {
     expect(await a.ler("Ideias/Ideia.apud")).toBe("x");
     expect(await a.pastas()).toEqual(["Ideias"]);
     await expect(a.renomearPasta("Ideias", "Modelos")).rejects.toThrow("pasta dos modelos");
+    await expect(a.renomearPasta("Ideias", "arquivos do apud")).rejects.toThrow("arquivos do Apud");
     await expect(a.renomearPasta("Nada", "X")).rejects.toThrow("não está mais");
     await expect(a.apagarPasta("Ideias")).rejects.toThrow("ainda tem arquivos");
     expect(await a.ler("Ideias/Ideia.apud")).toBe("x");

@@ -51,7 +51,7 @@ export function idDoModelo(nome: string): string {
  * Confere todos os modelos de uma vez, porque cada um precisa dos de cima
  * para ser somado. Devolve um resultado por arquivo, na mesma ordem: primeiro
  * os modelos em texto (os que vêm no Apud e os exemplos), depois os da pessoa
- * (os arquivos .apudmodelo de Documentos\Apud\Modelos, 4a-2).
+ * (os arquivos .apudmodelo de Documentos\Apud\Arquivos do Apud\Modelos, 4a-2).
  */
 export function conferirModelos(arquivos: Arquivo[], daPessoa: Arquivo[] = []): ResultadoDaConferencia[] {
   const resultados = [...arquivos.map((a) => conferirUm(a)), ...daPessoa.map((a) => conferirDaPessoa(a))];

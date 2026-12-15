@@ -1,5 +1,5 @@
 // O arquivo de um modelo da pessoa (parte 4a-2, decisões 4 e 6): um arquivo
-// .apudmodelo na pasta Documentos\Apud\Modelos (escolha do Francisco,
+// .apudmodelo na pasta Documentos\Apud\Arquivos do Apud\Modelos (escolha do Francisco,
 // 01/12/2026). É o mesmo arquivo que se manda para outra pessoa: desde a 4a-3,
 // com o estilo CSL importado (e o pai, se ele for dependente); a 4a-4 põe as
 // imagens (o logo) e os modelos de cima que não vêm no Apud.

@@ -1,5 +1,5 @@
 // Os modelos que a pessoa pode usar (parte 4b-1): os que vêm no Apud e os da
-// pasta Documentos\Apud\Modelos, conferidos juntos. Uma loja só para o Painel,
+// pasta Documentos\Apud\Arquivos do Apud\Modelos, conferidos juntos. Uma loja só para o Painel,
 // a galeria, o assistente e o trabalho: quem muda a pasta (salvar como modelo,
 // duplicar, renomear, apagar) passa por aqui, e todos veem a lista nova.
 
@@ -178,7 +178,7 @@ export class LojaDeModelos {
 
 let loja: LojaDeModelos | null = null;
 
-/** A loja do programa (a pasta Documentos\Apud\Modelos, ou a memória do navegador na prévia). */
+/** A loja do programa (a pasta Documentos\Apud\Arquivos do Apud\Modelos, ou a memória do navegador na prévia). */
 export function lojaDeModelos(): LojaDeModelos {
   if (!loja) loja = new LojaDeModelos(pastaDeModelos, textosDosModelos, modelosDoApud);
   return loja;

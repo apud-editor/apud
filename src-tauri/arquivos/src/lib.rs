@@ -11,6 +11,12 @@
 //! - Criar e renomear nunca passam por cima de um arquivo que já existe:
 //!   o nome ganha "(2)", "(3)"...
 //! - Só se aceita um nome de arquivo simples, dentro da pasta dos trabalhos.
+//!
+//! Desde a R3g-3, o que é do Apud (a biblioteca, os modelos e as cópias de segurança) mora na subpasta
+//! "Arquivos do Apud"; onde fica cada coisa, e a mudança dos arquivos de antes, estão no módulo `lugares`.
+
+mod lugares;
+pub use lugares::{Lugares, Mudanca, MARCA_DA_MUDANCA, MARCA_DA_PASTA_DO_APUD, PASTA_DAS_COPIAS, PASTA_DAS_COPIAS_ANTIGA, PASTA_DO_APUD};
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -73,11 +79,13 @@ pub struct Pasta {
     sem_nome: &'static str,
     /// Só a dos trabalhos tem pastas (4b-2): um nível, dentro de Documentos\Apud.
     com_pastas: bool,
+    /// A subpasta do Apud ("Arquivos do Apud", R3g-3), que não é uma pasta da pessoa: o Painel não a mostra, e os
+    /// trabalhos não entram nela. Só na dos trabalhos (`com_os_lugares`).
+    pasta_do_apud: Option<String>,
+    /// Onde ficam as cópias de segurança dos trabalhos convertidos (R0c-4). Sem `com_os_lugares`, o lugar de antes da
+    /// R3g-3 (`PASTA_DAS_COPIAS_ANTIGA`, na pasta dos trabalhos).
+    copias: PathBuf,
 }
-
-/// A pasta das cópias de segurança dos trabalhos convertidos (R0c-4, B-M4), dentro da dos trabalhos. Começa com
-/// ponto: o Painel não a mostra como pasta (`nome_de_pasta_valido`), e a pessoa não cria uma pasta com esse nome.
-pub const PASTA_DAS_COPIAS: &str = ".cópias de segurança";
 
 /// O nome da pasta dos modelos da pessoa, que fica dentro da dos trabalhos:
 /// uma pasta de trabalhos não pode ter esse nome.
@@ -109,11 +117,29 @@ impl Pasta {
         let raiz = raiz.into();
         fs::create_dir_all(&raiz)
             .map_err(|e| format!("não consegui criar a pasta {}: {}", raiz.display(), traduzir(&e)))?;
-        Ok(Pasta { raiz, extensao, sem_nome, com_pastas })
+        let copias = raiz.join(PASTA_DAS_COPIAS_ANTIGA);
+        Ok(Pasta { raiz, extensao, sem_nome, com_pastas, pasta_do_apud: None, copias })
+    }
+
+    /// A pasta dos trabalhos com os lugares do Apud (R3g-3): esconde a subpasta do Apud da lista das pastas e guarda
+    /// as cópias de segurança no lugar que `lugares` diz.
+    pub fn com_os_lugares(mut self, lugares: &Lugares) -> Pasta {
+        self.pasta_do_apud = lugares.pasta_do_apud.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
+        self.copias = lugares.copias.clone();
+        self
     }
 
     pub fn raiz(&self) -> &Path {
         &self.raiz
+    }
+
+    /// Confere se é o nome de uma pasta da pessoa que o Apud aceita (`nome_de_pasta_valido`) e que não é a do Apud.
+    fn pasta_aceita(&self, pasta: &str) -> Result<(), String> {
+        nome_de_pasta_valido(pasta)?;
+        if self.pasta_do_apud.as_deref().map_or(false, |a| a.eq_ignore_ascii_case(pasta)) {
+            return Err(format!("“{pasta}” é a pasta dos arquivos do Apud, e não uma pasta de trabalhos"));
+        }
+        Ok(())
     }
 
     /// Lista os arquivos da extensão da pasta, do mais recente para o mais antigo.
@@ -165,7 +191,7 @@ impl Pasta {
     }
 
     /// As pastas dos trabalhos (as vazias também), em ordem alfabética. A dos
-    /// modelos e as escondidas (começadas por ponto) não contam.
+    /// modelos, a do Apud (R3g-3) e as escondidas (começadas por ponto) não contam.
     pub fn pastas(&self) -> Result<Vec<String>, String> {
         if !self.com_pastas {
             return Ok(Vec::new());
@@ -175,7 +201,7 @@ impl Pasta {
             .flatten()
             .filter(|e| e.path().is_dir())
             .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| nome_de_pasta_valido(n).is_ok())
+            .filter(|n| self.pasta_aceita(n).is_ok())
             .collect();
         pastas.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()).then(a.cmp(b)));
         Ok(pastas)
@@ -205,8 +231,8 @@ impl Pasta {
 
     /// Guarda uma cópia do arquivo como ele está, antes de o Apud gravar por cima de um trabalho de uma versão
     /// antiga, que ele converteu ao abrir (R0c-4, B-M4): se a conversão tiver um erro, o arquivo de antes está na
-    /// cópia. Ela vai para a pasta das cópias (`PASTA_DAS_COPIAS`, dentro da dos trabalhos; um trabalho de uma
-    /// pasta, para uma pasta com o mesmo nome dentro dela), com a versão no nome: "Relato (versão 40).apud".
+    /// cópia. Ela vai para a pasta das cópias (desde a R3g-3, `PASTA_DAS_COPIAS`, na subpasta do Apud; um trabalho de
+    /// uma pasta, para uma pasta com o mesmo nome dentro dela), com a versão no nome: "Relato (versão 40).apud".
     /// Uma vez por versão: se a mesma cópia já está lá, não faz outra; um arquivo diferente com o mesmo nome
     /// ganha "(2)", "(3)"... Nunca passa por cima de nada, e nada apaga essas cópias. Devolve onde a cópia ficou,
     /// a partir da pasta dos trabalhos.
@@ -214,11 +240,12 @@ impl Pasta {
         let origem = self.caminho(arquivo)?;
         let (pasta, nome) = self.partes(arquivo)?;
         let bytes = fs::read(&origem).map_err(|e| format!("não consegui ler {arquivo} para guardar a cópia: {}", traduzir(&e)))?;
-        let mut relativa = PathBuf::from(PASTA_DAS_COPIAS);
+        let mut dir = self.copias.clone();
         if let Some(p) = pasta {
-            relativa.push(p);
+            dir.push(p);
         }
-        let dir = self.raiz.join(&relativa);
+        // Onde a cópia ficou, a partir da pasta dos trabalhos (as cópias moram dentro dela).
+        let relativa = dir.strip_prefix(&self.raiz).map(Path::to_path_buf).unwrap_or_else(|_| dir.clone());
         fs::create_dir_all(&dir).map_err(|e| format!("não consegui criar a pasta das cópias: {}", traduzir(&e)))?;
         let base = format!("{} (versão {versao})", nome.strip_suffix(self.extensao).unwrap_or(nome));
         for numero in 1u32..1000 {
@@ -330,7 +357,7 @@ impl Pasta {
     /// Troca o nome de uma pasta. Devolve o nome novo.
     pub fn renomear_pasta(&self, pasta: &str, novo_nome: &str) -> Result<String, String> {
         self.so_com_pastas()?;
-        nome_de_pasta_valido(pasta)?;
+        self.pasta_aceita(pasta)?;
         let origem = self.raiz.join(pasta);
         if !origem.is_dir() {
             return Err(format!("a pasta {pasta} não está mais lá"));
@@ -359,7 +386,7 @@ impl Pasta {
     /// apaga não perde trabalho (a tela tira os trabalhos de lá antes).
     pub fn apagar_pasta(&self, pasta: &str) -> Result<(), String> {
         self.so_com_pastas()?;
-        nome_de_pasta_valido(pasta)?;
+        self.pasta_aceita(pasta)?;
         let caminho = self.raiz.join(pasta);
         if !caminho.is_dir() {
             return Err(format!("a pasta {pasta} não está mais lá"));
@@ -413,7 +440,7 @@ impl Pasta {
     fn partes<'a>(&self, arquivo: &'a str) -> Result<(Option<&'a str>, &'a str), String> {
         match arquivo.split_once('/') {
             Some((pasta, nome)) if self.com_pastas => {
-                nome_de_pasta_valido(pasta)?;
+                self.pasta_aceita(pasta)?;
                 Ok((Some(pasta), nome))
             }
             Some(_) => Err(format!("nome de arquivo não aceito: {arquivo}")),
@@ -427,7 +454,7 @@ impl Pasta {
             None => Ok(self.raiz.clone()),
             Some(p) => {
                 self.so_com_pastas()?;
-                nome_de_pasta_valido(p)?;
+                self.pasta_aceita(p)?;
                 let dir = self.raiz.join(p);
                 if dir.is_dir() {
                     Ok(dir)
@@ -493,11 +520,15 @@ pub fn nome_de_pasta_valido(pasta: &str) -> Result<(), String> {
     }
 }
 
-/// Transforma o nome que a pessoa digitou num nome de pasta que o Windows aceita.
+/// Transforma o nome que a pessoa digitou num nome de pasta que o Windows aceita. O nome da pasta dos modelos e o da
+/// pasta do Apud (R3g-3) não servem para uma pasta nova.
 fn nome_de_pasta(nome: &str) -> Result<String, String> {
     let base = nome_de_arquivo_com(nome, "", "Pasta sem nome");
     if base.eq_ignore_ascii_case(PASTA_DOS_MODELOS) {
         return Err(format!("o nome “{PASTA_DOS_MODELOS}” é da pasta dos modelos; escolha outro"));
+    }
+    if base.eq_ignore_ascii_case(PASTA_DO_APUD) {
+        return Err(format!("o nome “{PASTA_DO_APUD}” é da pasta dos arquivos do Apud; escolha outro"));
     }
     Ok(base)
 }
@@ -733,7 +764,7 @@ pub fn empacotar_escolha(arquivos: &[ArquivoEscolhido]) -> Vec<u8> {
 }
 
 /// O arquivo da biblioteca de referências da pessoa (parte 5e, escolha do
-/// Francisco: um arquivo só), na pasta dos trabalhos.
+/// Francisco: um arquivo só). Desde a R3g-3, na subpasta do Apud (`Lugares`).
 pub const ARQUIVO_DA_BIBLIOTECA: &str = "Biblioteca.apudbiblioteca";
 
 /// Lê o arquivo da biblioteca. Nada (`None`) quando ele ainda não existe: a
@@ -1564,18 +1595,18 @@ mod testes {
         let solto = p.criar("Relato", "versão 40").unwrap();
         let na_pasta = p.criar_em(Some("TCC"), "Relato", "outro, versão 40").unwrap();
         let copia = p.guardar_copia(&solto, 40).unwrap();
-        assert_eq!(copia, Path::new(PASTA_DAS_COPIAS).join("Relato (versão 40).apud").display().to_string());
+        assert_eq!(copia, Path::new(PASTA_DAS_COPIAS_ANTIGA).join("Relato (versão 40).apud").display().to_string());
         assert_eq!(fs::read_to_string(p.raiz().join(&copia)).unwrap(), "versão 40");
         // A cópia de um trabalho de uma pasta fica numa pasta com o mesmo nome, dentro da das cópias.
         let da_pasta = p.guardar_copia(&na_pasta, 40).unwrap();
-        assert_eq!(da_pasta, Path::new(PASTA_DAS_COPIAS).join("TCC").join("Relato (versão 40).apud").display().to_string());
+        assert_eq!(da_pasta, Path::new(PASTA_DAS_COPIAS_ANTIGA).join("TCC").join("Relato (versão 40).apud").display().to_string());
         assert_eq!(fs::read_to_string(p.raiz().join(&da_pasta)).unwrap(), "outro, versão 40");
         // Uma vez por versão: com a mesma cópia já guardada, não faz outra.
         assert_eq!(p.guardar_copia(&solto, 40).unwrap(), copia);
         // Um arquivo diferente com o mesmo nome não passa por cima da cópia que já está lá.
         p.salvar(&solto, "versão 40, mexido fora do Apud").unwrap();
         let outra = p.guardar_copia(&solto, 40).unwrap();
-        assert_eq!(outra, Path::new(PASTA_DAS_COPIAS).join("Relato (versão 40) (2).apud").display().to_string());
+        assert_eq!(outra, Path::new(PASTA_DAS_COPIAS_ANTIGA).join("Relato (versão 40) (2).apud").display().to_string());
         assert_eq!(fs::read_to_string(p.raiz().join(&copia)).unwrap(), "versão 40");
         // O trabalho fica como estava, e o Painel não mostra as cópias como trabalho nem como pasta.
         assert_eq!(p.ler(&solto).unwrap(), "versão 40, mexido fora do Apud");
