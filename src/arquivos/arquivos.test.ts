@@ -19,6 +19,8 @@ import { documentoParaMarkdownComLista } from "../markdown/com-lista";
 import type { ModeloResolvido, ValoresPorElemento } from "../modelos/tipos";
 import { SalvamentoAutomatico } from "./salvamento";
 import { nomeDoDocx, nomeDoPdf, type Armazenamento } from "./armazenamento";
+import { lerBiblioteca } from "../biblioteca/arquivo";
+import { ligarAoAbrir } from "../biblioteca/biblioteca";
 
 const referencias = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "..", "testes", "prova", "referencias.json"), "utf8"),
@@ -2816,5 +2818,64 @@ describe("o arquivo desde a 49 (R3g-1): a Abertura na lista do trabalho", () => 
   it("uma peça repetida (a mesma capa duas vezes) estraga o arquivo; fora da ordem da norma, não (sai onde está)", () => {
     expect(comALista([capa, { tipo: "quebra" }, capa])).toEqual({ ok: false, erro: "a abertura tem capa duas vezes" });
     expect(lista(comALista([{ tipo: "sumario" }, { tipo: "quebra" }, capa]))).toEqual([{ tipo: "sumario" }, { tipo: "quebra" }, capa, { ...TITULO_REPETIDO }]);
+  });
+});
+
+describe("os exemplos da versão 49 (R3g-2): a biblioteca manda, e a obra mantida vira travada", () => {
+  // Gravados pelo Apud de antes da R3g-2 (main em b7564c7, 15/12/2026): o trabalho de teste com as 27
+  // obras ligadas à biblioteca, e a biblioteca dele (versão 4). No silva2019, a pessoa respondeu
+  // "Manter as deste trabalho" (a editora Vozes) depois que outro trabalho o corrigiu na biblioteca
+  // (a "Editora Corrigida"): a biblioteca guarda a resposta na origem (a versão "mantida").
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-com-biblioteca-versao-49.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+  const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+  const opcoes = { titulo: t.nome, csl: n.csl };
+  const lida = lerBiblioteca(readFileSync(join(pasta, "biblioteca-versao-4.apudbiblioteca"), "utf8"));
+  if (!lida.ok) throw new Error(lida.erro);
+  const AGORA = "2026-12-15T12:00:00.000Z";
+  const aberto = ligarAoAbrir(lida.biblioteca, { criadoEm: t.criadoEm, referencias: t.documento.referencias }, AGORA);
+  const depois = { ...t.documento, referencias: [...aberto.referencias] };
+
+  it("abre como está, com o mesmo PDF, o mesmo Word e o mesmo Markdown do trabalho de teste da 48", async () => {
+    expect(JSON.parse(texto).versao).toBe(49);
+    expect(lida.versaoDoArquivo).toBe(4);
+    expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-48.typ"), "utf8"));
+    expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-48.word.xml"), "utf8"));
+    expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-48.md"), "utf8"));
+  }, 60_000);
+
+  it("ao abrir com a biblioteca: a mantida fica com a versão do trabalho, travada; as outras ganham a base", () => {
+    expect(aberto.travadas).toEqual(["silva2019"]);
+    expect(aberto.atualizadas).toEqual([]);
+    const silva = aberto.referencias.find((o) => o.id === "silva2019")!;
+    expect(silva).toEqual({ ...t.documento.referencias.find((o) => o.id === "silva2019"), biblioteca: { codigo: "b0xa7qjbrrjom", revisao: 2, travada: true } });
+    expect(silva.editora).toBe("Vozes");
+    const outras = aberto.referencias.filter((o) => o.id !== "silva2019");
+    expect(outras).toHaveLength(26);
+    for (const o of outras) {
+      const antes = t.documento.referencias.find((x) => x.id === o.id)!;
+      expect(o).toEqual({ ...antes, biblioteca: { ...antes.biblioteca, dados: expect.any(String) } });
+    }
+    // A biblioteca não muda: a obra corrigida continua lá, para os outros trabalhos.
+    expect(aberto.biblioteca.obras.find((o) => o.codigo === "b0xa7qjbrrjom")?.obra.editora).toBe("Editora Corrigida");
+  });
+
+  it("depois de aberto, o PDF não muda, e o arquivo regravado na versão de hoje abre igual", () => {
+    expect(documentoParaTypstComLista(depois, n.modelo, opcoes)).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-48.typ"), "utf8"));
+    const novo = { ...t, documento: depois };
+    const regravado = escreverArquivo(novo);
+    expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+    expect(lerArquivo(regravado)).toEqual({ ok: true, trabalho: novo, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+    // Abrir de novo não muda mais nada: a trava fica, e as outras estão em dia.
+    const deNovo = ligarAoAbrir(aberto.biblioteca, { criadoEm: t.criadoEm, referencias: depois.referencias }, AGORA);
+    expect([deNovo.referencias, deNovo.atualizadas, deNovo.travadas]).toEqual([depois.referencias, [], []]);
+  });
+
+  it("o arquivo regravado sobe de versão: um Apud que só conhece a 49 recusa abri-lo, em vez de perder a trava", () => {
+    const regravado = JSON.parse(escreverArquivo({ ...t, documento: depois }));
+    expect(regravado.versao).toBeGreaterThan(49);
   });
 });

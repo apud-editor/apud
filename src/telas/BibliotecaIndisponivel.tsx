@@ -11,6 +11,8 @@ import { useEspera } from "../marca/espera";
 interface Props {
   /** Por que a biblioteca não abre, como a loja disse. */
   erro: string;
+  /** A biblioteca está em ordem e só espera a mudança de lugar (R3g-2): não há o que refazer. */
+  esperaAMudanca?: boolean;
   loja: LojaDaBiblioteca;
   /** Os trabalhos de onde a biblioteca é refeita (a gaveta passa o aberto com o que está na tela). */
   lerTrabalhos: () => Promise<readonly TrabalhoParaABiblioteca[]>;
@@ -18,7 +20,7 @@ interface Props {
   aoRefazer: (feito: { obras: number; copia: string }) => void;
 }
 
-export default function BibliotecaIndisponivel({ erro, loja, lerTrabalhos, aoRefazer }: Props) {
+export default function BibliotecaIndisponivel({ erro, esperaAMudanca, loja, lerTrabalhos, aoRefazer }: Props) {
   const [confirmando, setConfirmando] = useState(false);
   const [refazendo, setRefazendo] = useState(false);
   const esperaDaBiblioteca = useEspera(refazendo);
@@ -41,7 +43,7 @@ export default function BibliotecaIndisponivel({ erro, loja, lerTrabalhos, aoRef
   return (
     <div className="biblioteca-indisponivel">
       <p className="dica-form">{erro.charAt(0).toUpperCase() + erro.slice(1)}. Os seus trabalhos continuam funcionando como sempre.</p>
-      {confirmando ? (
+      {esperaAMudanca ? null : confirmando ? (
         <div className="confirmar-refazer" role="alertdialog" aria-label="Confirmar que vai refazer a biblioteca">
           <p>O arquivo atual fica guardado com outro nome, e uma biblioteca nova é feita com as obras dos seus trabalhos.</p>
           <div className="acoes-form">

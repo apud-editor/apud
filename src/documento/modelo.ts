@@ -181,7 +181,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 49;
+export const VERSAO_DO_FORMATO = 50;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -1249,7 +1249,7 @@ export interface Abertura {
 
 /** O trabalho inteiro: os dados, a lista dos blocos (a Abertura e o texto), as referências e as imagens. */
 export interface Documento {
-  /** Ao abrir, um documento das versões 5 a 48 passa a ser da 49 (arquivos/formato.ts). */
+  /** Ao abrir, um documento de uma versão de antes passa a ser da de hoje (arquivos/formato.ts). */
   versao: typeof VERSAO_DO_FORMATO;
   dados: DadosDoTrabalho;
   /**
@@ -1280,6 +1280,13 @@ export interface Documento {
    * do ano (2020a) das obras da lista. A marca é do trabalho, e não da obra.
    */
   foraDaLista?: string[];
+  /**
+   * As obras deste trabalho estão travadas (R3g-2, versão 50), desde esta data
+   * (ISO 8601): todas, as de agora e as que entrarem depois, até destravar.
+   * Como a trava de uma obra, só vale para as obras: o texto continua
+   * editável, e o modelo continua com a marca dele.
+   */
+  obrasTravadasEm?: string;
 }
 
 export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sobrescrito"];

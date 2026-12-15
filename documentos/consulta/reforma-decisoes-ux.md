@@ -155,7 +155,7 @@ Onde duas partes discordam, vale a mais nova. As trocas, para ninguém ler a dec
 - **"Salvar" fica no formulário:** a mudança vai para todos os trabalhos, e o aviso diz para quais.
 
 **A biblioteca manda, e o trabalho pode travar** (escolha 5 de 13/12; a opção D)
-- Corrigir uma obra corrige em todos os trabalhos que a usam, na hora de salvar. O aviso diz quais. A faixa e a janela "as obras mudaram" deixam de existir (Claude).
+- Corrigir uma obra corrige em todos os trabalhos que a usam: a biblioteca muda na hora de salvar, e cada trabalho recebe a correção quando abre (R3g-2: nada é gravado num .apud fechado). O aviso diz quais. A faixa e a janela "as obras mudaram" deixam de existir (Claude).
 - **"Travar" vale só para as obras** (Claude). O texto continua editável, e o modelo continua com a marca dele ("Modelo mudou"). Um "trabalho entregue" que trave tudo não entra. O trabalho travado tem a marca de estado "Obras travadas" no cabeçalho, ao lado do modelo. A obra travada tem um cadeado na linha e "Travada" no formulário. O que se mudar numa obra travada fica só naquele trabalho.
 - Travar não tem perda: não pergunta, e tem "Desfazer". **Destravar** é sempre pedido pela pessoa, e só aí ela vê o que mudou na biblioteca, obra por obra, com o antes e o depois; cada uma pode ser atualizada ou continuar travada. Travar o trabalho inteiro: o cadeado do alto da coluna Referências e o menu Arquivo ("Travar as obras deste trabalho").
 

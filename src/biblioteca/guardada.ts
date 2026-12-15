@@ -17,10 +17,19 @@ import { guardaDaBiblioteca, type GuardaDaBiblioteca } from "../arquivos/armazen
 import type { Trabalho } from "../arquivos/formato";
 import type { Referencia } from "../documento/modelo";
 import { ligarAsObrasDoTrabalhoNovo } from "../trazer/biblioteca";
-import { escreverBiblioteca, lerBiblioteca } from "./arquivo";
-import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type ObraQueMudou, type TrabalhoParaABiblioteca } from "./biblioteca";
+import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "./arquivo";
+import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type TrabalhoParaABiblioteca } from "./biblioteca";
 
-export type EstadoDaBiblioteca = { tipo: "pronta"; biblioteca: Biblioteca } | { tipo: "indisponivel"; erro: string };
+/**
+ * "indisponivel": o arquivo estragado, de um Apud mais novo, ou que não abriu. Com `esperaAMudanca`
+ * (R3g-2), o arquivo está em ordem, mas ainda no lugar de antes da R3g-3 e numa versão de antes: o
+ * Apud não o converte ali, e ele volta na próxima abertura (não há o que refazer).
+ */
+export type EstadoDaBiblioteca = { tipo: "pronta"; biblioteca: Biblioteca } | { tipo: "indisponivel"; erro: string; esperaAMudanca?: true };
+
+/** O que a tela diz quando a biblioteca espera a mudança de lugar (R3g-2). */
+export const ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES =
+  "a biblioteca ainda está no lugar de antes, porque a mudança para a pasta “Arquivos do Apud” não terminou. O Apud tenta de novo na próxima vez que abrir";
 
 export interface LojaDaBiblioteca {
   /** Carrega a biblioteca (uma vez só; as chamadas seguintes devolvem o mesmo). */
@@ -95,7 +104,12 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
           const texto = await guarda.ler();
           if (texto === null) return (estado = { tipo: "pronta", biblioteca: BIBLIOTECA_VAZIA });
           const lida = lerBiblioteca(texto);
-          return (estado = lida.ok ? { tipo: "pronta", biblioteca: lida.biblioteca } : { tipo: "indisponivel", erro: lida.erro });
+          if (!lida.ok) return (estado = { tipo: "indisponivel", erro: lida.erro });
+          // A conversão (gravar na versão de hoje) nunca acontece no lugar de antes da R3g-3: só depois da mudança.
+          if (lida.versaoDoArquivo < VERSAO_DA_BIBLIOTECA && (await guarda.noLugarDeAntes?.())) {
+            return (estado = { tipo: "indisponivel", erro: ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES, esperaAMudanca: true });
+          }
+          return (estado = { tipo: "pronta", biblioteca: lida.biblioteca });
         } catch (e) {
           return (estado = { tipo: "indisponivel", erro: `não consegui abrir a biblioteca: ${e instanceof Error ? e.message : String(e)}` });
         }
@@ -131,7 +145,7 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
     },
     async refazer(trabalhos, agora = agoraEmTexto()) {
       await loja.carregar();
-      if (estado?.tipo !== "indisponivel") throw new Error("a biblioteca está em ordem: não precisa ser refeita");
+      if (estado?.tipo !== "indisponivel" || estado.esperaAMudanca) throw new Error("a biblioteca está em ordem: não precisa ser refeita");
       // Primeiro a cópia: se ela falhar, o arquivo de antes continua como está e nada muda.
       const copia = await guarda.guardarEstragada();
       const biblioteca = trazerOsTrabalhos(BIBLIOTECA_VAZIA, trabalhos, agora);
@@ -164,20 +178,18 @@ export async function trazerOsTrabalhosUmaVez(loja: LojaDaBiblioteca, trabalhos:
 
 /**
  * Ao abrir um trabalho: as obras dele se ligam à biblioteca (na memória; a
- * ligação vai para o arquivo na próxima gravação do trabalho) e as que
- * mudaram na biblioteca são devolvidas, para o trabalho perguntar. Com a
- * biblioteca indisponível, o trabalho abre como está.
+ * ligação vai para o arquivo na próxima gravação do trabalho). Desde a R3g-2,
+ * a biblioteca manda: as correções chegam sem pergunta, menos nas obras
+ * travadas (ligarAoAbrir). Com a biblioteca indisponível, o trabalho abre como está.
  */
-export async function ligarOTrabalhoAoAbrir(loja: LojaDaBiblioteca, t: Trabalho, agora = agoraEmTexto()): Promise<{ trabalho: Trabalho; mudaram: ObraQueMudou[] }> {
-  if ((await loja.carregar()).tipo !== "pronta") return { trabalho: t, mudaram: [] };
+export async function ligarOTrabalhoAoAbrir(loja: LojaDaBiblioteca, t: Trabalho, agora = agoraEmTexto()): Promise<Trabalho> {
+  if ((await loja.carregar()).tipo !== "pronta") return t;
   const r = loja.mudar((b) => {
-    const l = ligarAoAbrir(b, { criadoEm: t.criadoEm, referencias: t.documento.referencias }, agora);
-    return { biblioteca: l.biblioteca, valor: l };
+    const l = ligarAoAbrir(b, { criadoEm: t.criadoEm, referencias: t.documento.referencias, travado: !!t.documento.obrasTravadasEm }, agora);
+    return { biblioteca: l.biblioteca, valor: l.referencias };
   });
-  if (!r) return { trabalho: t, mudaram: [] };
-  const { referencias, mudaram } = r.valor;
-  const trabalho = referencias === t.documento.referencias ? t : { ...t, documento: { ...t.documento, referencias: [...referencias] } };
-  return { trabalho, mudaram };
+  if (!r || r.valor === t.documento.referencias) return t;
+  return { ...t, documento: { ...t.documento, referencias: [...r.valor] } };
 }
 
 /**
@@ -194,13 +206,14 @@ export async function ligarOTrabalhoNovo(loja: LojaDaBiblioteca, t: Trabalho, ag
 
 /**
  * A obra cadastrada ou mudada no trabalho vai para a biblioteca (mudar num
- * trabalho muda a biblioteca). Devolve a obra com a ligação; com a biblioteca
- * ainda não carregada ou indisponível, a obra como veio (ela se liga na
- * próxima vez que o trabalho abrir).
+ * trabalho muda a biblioteca), menos a travada, ou num trabalho travado
+ * (`travado`; R3g-2): a mudança fica no trabalho. Devolve a obra com a ligação;
+ * com a biblioteca ainda não carregada ou indisponível, a obra como veio (ela
+ * se liga na próxima vez que o trabalho abrir, e a mudança sobe então).
  */
-export function gravarDoTrabalho(loja: LojaDaBiblioteca, r: Referencia, trabalho: string, doTrabalho: readonly Referencia[], agora = agoraEmTexto()): Referencia {
+export function gravarDoTrabalho(loja: LojaDaBiblioteca, r: Referencia, trabalho: string, doTrabalho: readonly Referencia[], agora = agoraEmTexto(), travado = false): Referencia {
   const feito = loja.mudar((b) => {
-    const g = gravarNaBiblioteca(b, r, { trabalho, doTrabalho, agora });
+    const g = gravarNaBiblioteca(b, r, { trabalho, doTrabalho, agora, travado });
     return { biblioteca: g.biblioteca, valor: g.obra };
   });
   return feito?.valor ?? r;

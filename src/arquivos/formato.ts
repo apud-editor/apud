@@ -471,6 +471,23 @@
 // mudam (os exemplos da 48 em src/arquivos/exemplos/). A cópia do modelo não
 // muda.
 //
+// Versão 50 (parte R3g-2): a biblioteca manda, e o trabalho pode travar. A
+// ligação de uma obra com a biblioteca ganha três campos, todos opcionais:
+//   "biblioteca": { "codigo": "b0k3x…", "revisao": 2, "dados": "149snydah6r",
+//                   "travada": true, "soNesteTrabalho": true }
+// "dados" é a impressão digital dos dados que o trabalho e a biblioteca tinham
+// em comum naquela revisão (para saber, ao abrir, qual lado mudou); "travada",
+// a obra que fica com a cópia deste trabalho; "soNesteTrabalho", a obra que não
+// tem mais obra na biblioteca (apagada lá) e não volta para ela sozinha. O
+// documento ganha a trava do trabalho inteiro, com a data:
+//   "obrasTravadasEm": "2026-12-15T10:00:00.000Z"
+// Num arquivo de antes, esses campos estragam a obra (ou o documento). O
+// arquivo de antes abre como está; a conversão de "manter a deste trabalho"
+// (R0c-3, B-D2) em obra travada acontece ao abrir, com a biblioteca à mão
+// (ligarAoAbrir, em src/biblioteca/biblioteca.ts), porque é a biblioteca que
+// guarda a versão mantida. A cópia do modelo não muda, e o PDF, o Word e o
+// Markdown saem iguais (o exemplo da 49 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -590,7 +607,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 49;
+export const VERSAO_DO_ARQUIVO = 50;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -883,7 +900,7 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   const referencias: Referencia[] = [];
   const ids = new Set<string>();
   for (const [i, r] of v.referencias.entries()) {
-    const ref = conferirReferencia(r);
+    const ref = conferirReferencia(r, v.versao);
     if (!ref) return `a referência ${i + 1} da lista está estragada`;
     if (ids.has(ref.id)) return `a referência ${i + 1} usa o mesmo código de outra (${ref.id})`;
     ids.add(ref.id);
@@ -955,6 +972,8 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     if (!Array.isArray(v.foraDaLista) || !v.foraDaLista.every((id) => texto(id) && id)) return "as obras fora da lista estão estragadas";
     foraDaLista = [...new Set(v.foraDaLista as string[])];
   }
+  // Versão 50 (R3g-2): as obras do trabalho travadas, com a data.
+  if (v.obrasTravadasEm !== undefined && (v.versao < 50 || !texto(v.obrasTravadasEm) || !v.obrasTravadasEm)) return "a trava das obras do trabalho está estragada";
   // Figura com imagem que não está no arquivo não estraga o trabalho: o Apud avisa na figura.
   return {
     versao: VERSAO_DO_FORMATO,
@@ -967,6 +986,7 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     ...(v.aberturaAberta ? { aberturaAberta: true as const } : {}),
     ...(obrasSemCitacao && Object.keys(obrasSemCitacao).length ? { obrasSemCitacao } : {}),
     ...(foraDaLista?.length ? { foraDaLista } : {}),
+    ...(typeof v.obrasTravadasEm === "string" ? { obrasTravadasEm: v.obrasTravadasEm } : {}),
   };
 }
 
@@ -1986,7 +2006,7 @@ const CAMPOS_DE_TEXTO = [
  * Confere uma referência. Campos que este Apud não conhece são mantidos como
  * estão, para nunca se perder dado de um arquivo.
  */
-export function conferirReferencia(v: unknown): Referencia | null {
+export function conferirReferencia(v: unknown, versao: number = VERSAO_DO_ARQUIVO): Referencia | null {
   if (!objeto(v) || !texto(v.id) || !v.id) return null;
   if (!(TIPOS_DE_REFERENCIA as readonly unknown[]).includes(v.tipo)) return null;
   if (!autores(v.autores) || !texto(v.titulo)) return null;
@@ -2023,6 +2043,12 @@ export function conferirReferencia(v: unknown): Referencia | null {
   if (v.biblioteca !== undefined) {
     const b = v.biblioteca;
     if (!objeto(b) || !texto(b.codigo) || !b.codigo || typeof b.revisao !== "number" || !Number.isInteger(b.revisao) || b.revisao < 1) return null;
+    // Versão 50 (R3g-2): a impressão dos dados em comum, a trava e a obra só neste trabalho.
+    const daR3g2 = b.dados !== undefined || b.travada !== undefined || b.soNesteTrabalho !== undefined;
+    if (daR3g2 && versao < 50) return null;
+    if (b.dados !== undefined && (!texto(b.dados) || !b.dados)) return null;
+    if (b.travada !== undefined && b.travada !== true) return null;
+    if (b.soNesteTrabalho !== undefined && b.soNesteTrabalho !== true) return null;
   }
   return structuredClone(v) as unknown as Referencia;
 }

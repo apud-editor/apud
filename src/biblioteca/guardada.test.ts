@@ -4,7 +4,7 @@ import type { GuardaDaBiblioteca } from "../arquivos/armazenamento";
 import type { Referencia } from "../documento/modelo";
 import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "./arquivo";
 import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, trazerOsTrabalhos } from "./biblioteca";
-import { criarLojaDaBiblioteca, gravarDoTrabalho, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOsTrabalhosUmaVez } from "./guardada";
+import { criarLojaDaBiblioteca, ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES, gravarDoTrabalho, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOsTrabalhosUmaVez } from "./guardada";
 import { readFileSync } from "node:fs";
 
 const silva: Referencia = { id: "silva2019", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "João" }], titulo: "Clínica e cuidado", cidade: "São Paulo", editora: "Ática", data: { ano: 2019 } };
@@ -35,8 +35,37 @@ describe("o arquivo da biblioteca", () => {
     const b = trazerOsTrabalhos(BIBLIOTECA_VAZIA, [{ criadoEm: AGORA, referencias: [silva] }], AGORA);
     const texto = escreverBiblioteca(b);
     expect(JSON.parse(texto)).toMatchObject({ formato: "apud-biblioteca", versao: VERSAO_DA_BIBLIOTECA, trabalhosLidos: true });
-    expect(lerBiblioteca(texto)).toEqual({ ok: true, biblioteca: b });
-    expect(lerBiblioteca(escreverBiblioteca(BIBLIOTECA_VAZIA))).toEqual({ ok: true, biblioteca: BIBLIOTECA_VAZIA });
+    expect(lerBiblioteca(texto)).toEqual({ ok: true, biblioteca: b, versaoDoArquivo: VERSAO_DA_BIBLIOTECA });
+    expect(lerBiblioteca(escreverBiblioteca(BIBLIOTECA_VAZIA))).toEqual({ ok: true, biblioteca: BIBLIOTECA_VAZIA, versaoDoArquivo: VERSAO_DA_BIBLIOTECA });
+  });
+
+  it("as juntadas e as apagadas (R3g-2): só desde a versão 5; estragadas, recusam a biblioteca", () => {
+    const b = trazerOsTrabalhos(BIBLIOTECA_VAZIA, [{ criadoEm: AGORA, referencias: [silva] }], AGORA);
+    const json = { ...JSON.parse(escreverBiblioteca(b)), juntadas: { bsaiu: b.obras[0].codigo }, apagadas: ["bapagada"] };
+    const com = (mudar: (j: typeof json) => void) => {
+      const j = structuredClone(json);
+      mudar(j);
+      return lerBiblioteca(JSON.stringify(j));
+    };
+    expect(com(() => {})).toMatchObject({ ok: true, biblioteca: { juntadas: { bsaiu: b.obras[0].codigo }, apagadas: ["bapagada"] } });
+    expect(com((j) => (j.versao = 4))).toMatchObject({ ok: false, erro: "as obras juntadas da biblioteca estão estragadas" });
+    expect(com((j) => ((j.versao = 4), delete j.juntadas))).toMatchObject({ ok: false, erro: "as obras apagadas da biblioteca estão estragadas" });
+    expect(com((j) => (j.juntadas = { x: "" }))).toMatchObject({ ok: false });
+    expect(com((j) => (j.juntadas = { x: "x" }))).toMatchObject({ ok: false });
+    // O código que saiu numa juntada, ou que foi apagado, não é de uma obra que está na biblioteca.
+    expect(com((j) => (j.juntadas = { [b.obras[0].codigo]: "boutra" }))).toMatchObject({ ok: false });
+    expect(com((j) => (j.apagadas = [b.obras[0].codigo]))).toMatchObject({ ok: false });
+    expect(com((j) => (j.apagadas = "bapagada"))).toMatchObject({ ok: false });
+  });
+
+  it("a biblioteca da versão 4 (o exemplo gravado antes da R3g-2) abre como está, e a próxima gravação a passa para a de hoje", () => {
+    const texto = readFileSync(new URL("../arquivos/exemplos/biblioteca-versao-4.apudbiblioteca", import.meta.url), "utf8");
+    expect(JSON.parse(texto).versao).toBe(4);
+    const lida = lerBiblioteca(texto);
+    if (!lida.ok) throw new Error(lida.erro);
+    expect(lida.versaoDoArquivo).toBe(4);
+    expect(lida.biblioteca.obras).toHaveLength(27);
+    expect(JSON.parse(escreverBiblioteca(lida.biblioteca))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DA_BIBLIOTECA });
   });
 
   it("recusa, com o motivo, o arquivo estragado, de um Apud mais novo ou com uma obra estragada", () => {
@@ -71,7 +100,6 @@ describe("a ligação no arquivo .apud (versão 29)", () => {
     const ligado = { ...t, documento: { ...t.documento, referencias: [{ ...primeira, biblioteca: { codigo: "bxyz", revisao: 2 } }, ...resto] } };
     const texto = escreverArquivo(ligado);
     expect(JSON.parse(texto).versao).toBe(VERSAO_DO_ARQUIVO);
-    expect(VERSAO_DO_ARQUIVO).toBe(49);
     const lido = lerArquivo(texto);
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.trabalho.documento.referencias[0].biblioteca).toEqual({ codigo: "bxyz", revisao: 2 });
@@ -80,6 +108,34 @@ describe("a ligação no arquivo .apud (versão 29)", () => {
       j.documento.referencias[0].biblioteca = ruim;
       expect(lerArquivo(JSON.stringify(j))).toEqual({ ok: false, erro: "a referência 1 da lista está estragada" });
     }
+  });
+
+  it("a trava, a impressão dos dados em comum e a obra só neste trabalho (R3g-2) vão e voltam; num arquivo da 49, ou estragadas, estragam a obra", () => {
+    const t = trabalho();
+    const [primeira, ...resto] = t.documento.referencias;
+    const ligacao = { codigo: "bxyz", revisao: 2, dados: "149snydah6r", travada: true as const, soNesteTrabalho: true as const };
+    const ligado = { ...t, documento: { ...t.documento, referencias: [{ ...primeira, biblioteca: ligacao }, ...resto], obrasTravadasEm: AGORA } };
+    const texto = escreverArquivo(ligado);
+    const lido = lerArquivo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.trabalho.documento.referencias[0].biblioteca).toEqual(ligacao);
+    expect(lido.trabalho.documento.obrasTravadasEm).toBe(AGORA);
+    const mexido = (mudar: (j: any) => void) => {
+      const j = JSON.parse(texto);
+      mudar(j);
+      return lerArquivo(JSON.stringify(j));
+    };
+    const estragada = { ok: false, erro: "a referência 1 da lista está estragada" };
+    for (const campo of ["dados", "travada", "soNesteTrabalho"]) {
+      expect(mexido((j) => ((j.versao = 49), (j.documento.versao = 49), delete j.documento.obrasTravadasEm, (j.documento.referencias[0].biblioteca = { codigo: "bxyz", revisao: 2, [campo]: ligacao[campo as keyof typeof ligacao] })))).toEqual(estragada);
+    }
+    expect(mexido((j) => (j.documento.referencias[0].biblioteca.travada = false))).toEqual(estragada);
+    expect(mexido((j) => (j.documento.referencias[0].biblioteca.soNesteTrabalho = "sim"))).toEqual(estragada);
+    expect(mexido((j) => (j.documento.referencias[0].biblioteca.dados = ""))).toEqual(estragada);
+    const travaEstragada = { ok: false, erro: "a trava das obras do trabalho está estragada" };
+    expect(mexido((j) => (j.documento.obrasTravadasEm = ""))).toEqual(travaEstragada);
+    expect(mexido((j) => (j.documento.obrasTravadasEm = true))).toEqual(travaEstragada);
+    expect(mexido((j) => ((j.versao = 49), (j.documento.versao = 49), (j.documento.referencias[0].biblioteca = { codigo: "bxyz", revisao: 2 })))).toEqual(travaEstragada);
   });
 
   it("um Apud que só conhece a 28 recusaria o arquivo, em vez de jogar fora as ligações", () => {
@@ -122,7 +178,7 @@ describe("a biblioteca na memória e no arquivo", () => {
       // O trabalho grava a obra como veio, e abre como está.
       expect(gravarDoTrabalho(loja, silva, AGORA, [], AGORA)).toBe(silva);
       const t = { criadoEm: AGORA, documento: { referencias: [silva] } } as unknown as Trabalho;
-      expect(await ligarOTrabalhoAoAbrir(loja, t, AGORA)).toEqual({ trabalho: t, mudaram: [] });
+      expect(await ligarOTrabalhoAoAbrir(loja, t, AGORA)).toBe(t);
       await trazerOsTrabalhosUmaVez(loja, [{ criadoEm: AGORA, referencias: [silva] }], AGORA);
       await loja.gravando();
       expect(g.gravacoes).toBe(0);
@@ -156,14 +212,39 @@ describe("a biblioteca na memória e no arquivo", () => {
     expect(loja.atual()!.obras).toHaveLength(1);
     expect(loja.atual()!.trabalhosLidos).toBe(true);
     const aberto = await ligarOTrabalhoAoAbrir(loja, t, AGORA);
-    expect(aberto.trabalho.documento.referencias[0].biblioteca?.codigo).toBe(loja.atual()!.obras[0].codigo);
+    expect(aberto.documento.referencias[0].biblioteca?.codigo).toBe(loja.atual()!.obras[0].codigo);
     expect(t.documento.referencias[0].biblioteca).toBeUndefined();
     await loja.gravando();
     expect(JSON.parse(g.texto!).trabalhosLidos).toBe(true);
-    // Uma biblioteca que outro trabalho mudou: a pergunta vem na abertura.
-    const mudada = gravarNaBiblioteca(loja.atual()!, { ...aberto.trabalho.documento.referencias[0], id: "r1", editora: "Vozes" }, { trabalho: "B", doTrabalho: [], agora: AGORA });
+    // Uma biblioteca que outro trabalho mudou: a correção chega na abertura, sem pergunta (R3g-2).
+    const mudada = gravarNaBiblioteca(loja.atual()!, { ...aberto.documento.referencias[0], id: "r1", editora: "Vozes" }, { trabalho: "B", doTrabalho: [], agora: AGORA });
     loja.mudar(() => ({ biblioteca: mudada.biblioteca, valor: 0 }));
-    expect((await ligarOTrabalhoAoAbrir(loja, aberto.trabalho, AGORA)).mudaram).toHaveLength(1);
+    expect((await ligarOTrabalhoAoAbrir(loja, aberto, AGORA)).documento.referencias[0].editora).toBe("Vozes");
+    // Com as obras do trabalho travadas, não chega.
+    const travado = { ...aberto, documento: { ...aberto.documento, obrasTravadasEm: AGORA } };
+    expect(await ligarOTrabalhoAoAbrir(loja, travado, AGORA)).toBe(travado);
+  });
+
+  it("a biblioteca de uma versão de antes, ainda no lugar de antes da R3g-3: não é convertida ali (fica indisponível nesta abertura, sem \"Refazer\")", async () => {
+    const v4 = readFileSync(new URL("../arquivos/exemplos/biblioteca-versao-4.apudbiblioteca", import.meta.url), "utf8");
+    for (const [texto, noLugarDeAntes, tipo] of [
+      [v4, true, "indisponivel"],
+      [v4, false, "pronta"],
+      [escreverBiblioteca(BIBLIOTECA_VAZIA), true, "pronta"],
+    ] as const) {
+      const { g, guarda } = guardaDeTeste(texto);
+      const loja = criarLojaDaBiblioteca({ ...guarda, noLugarDeAntes: async () => noLugarDeAntes });
+      expect((await loja.carregar()).tipo).toBe(tipo);
+      if (tipo === "indisponivel") {
+        expect(loja.estado()).toEqual({ tipo: "indisponivel", erro: ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES, esperaAMudanca: true });
+        // Nada é gravado ali: nem a obra de um trabalho, nem a biblioteca refeita.
+        gravarDoTrabalho(loja, silva, AGORA, [], AGORA);
+        await expect(loja.refazer([], AGORA)).rejects.toThrow();
+        await loja.gravando();
+        expect(g.texto).toBe(v4);
+        expect(g.copias).toEqual([]);
+      }
+    }
   });
 
   it("a tela é avisada quando a gravação falha e quando volta a dar certo, e não a cada gravação que dá certo", async () => {
@@ -206,7 +287,7 @@ describe("refazer a biblioteca a partir dos trabalhos (5e-2)", () => {
     expect(avisos).toBeGreaterThan(0);
     // O trabalho abre ligado à biblioteca nova.
     const aberto = await ligarOTrabalhoAoAbrir(loja, trabalho, AGORA);
-    expect(aberto.trabalho.documento.referencias[0].biblioteca?.codigo).toBe(loja.atual()!.obras[0].codigo);
+    expect(aberto.documento.referencias[0].biblioteca?.codigo).toBe(loja.atual()!.obras[0].codigo);
   });
 
   it("as ligações que os trabalhos já têm valem: a obra volta com o mesmo código", async () => {

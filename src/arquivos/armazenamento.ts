@@ -148,6 +148,12 @@ export interface GuardaDaBiblioteca {
    * biblioteca (5e-2). Devolve onde a cópia ficou (para dizer à pessoa).
    */
   guardarEstragada(): Promise<string>;
+  /**
+   * A biblioteca está no lugar de antes da R3g-3 (Documentos\Apud), porque a mudança para a subpasta
+   * "Arquivos do Apud" não terminou nesta abertura (R3g-2: a conversão dela nunca grava ali).
+   * Sem a função (a prévia no navegador), nunca.
+   */
+  noLugarDeAntes?(): Promise<boolean>;
 }
 
 /**
@@ -318,6 +324,7 @@ const bibliotecaNoPrograma: GuardaDaBiblioteca = {
   ler: () => chamar<string | null>("ler_biblioteca"),
   salvar: (conteudo) => chamar("salvar_biblioteca", { conteudo }),
   guardarEstragada: () => chamar<string>("guardar_biblioteca_estragada"),
+  noLugarDeAntes: () => chamar<boolean>("biblioteca_no_lugar_de_antes"),
 };
 
 /** A biblioteca na prévia do navegador (5e): uma chave que não começa com a dos trabalhos nem a dos modelos. */

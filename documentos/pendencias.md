@@ -60,9 +60,7 @@ As partes que mexem no motor, no formato ou em onde os arquivos moram (escolha d
 
 **R3g-1, a Abertura em blocos: feita em 15/12/2026** (`documentos/estado/R3g-1.md`). As três perguntas dela estão em `pendencias-resolvidas.md`. O que só dá para ver no Windows está no item 58 de "A conferir no Windows pelo Francisco"; o que fica para ver no uso, em "Ver no uso" (da R3g-1).
 
-**R3g-2, a biblioteca manda, e o trabalho pode travar:**
-1. **Um .apud editado em outro computador, com outra biblioteca** (R3c, "A decidir no código"): a cópia mudou lá, e a biblioteca daqui também mudou. A regra "a biblioteca manda" faria a mudança de lá se perder sem aviso; a parte propõe o que acontece (por exemplo, a obra chegar travada).
-2. **Depois de uma correção chegar sozinha a outro trabalho, o Ctrl+Z desse trabalho não a desfaz** (R3c, "A decidir no código"): conferir se isso basta ou se o trabalho precisa de um lugar que diga "esta obra mudou em 14/12".
+**R3g-2, a biblioteca manda, e o trabalho pode travar: feita em 15/12/2026** (`documentos/estado/R3g-2.md`). As duas perguntas dela estão em `pendencias-resolvidas.md`. O que as telas da trava precisam saber foi para a etapa 6 (itens 12 e 13); o que só dá para ver no Windows está no item 59 de "A conferir no Windows".
 
 **R3g-3, a subpasta "Arquivos do Apud": feita em 15/12/2026** (`documentos/estado/R3g-3.md`). As perguntas dela estão em `pendencias-resolvidas.md`; a da pasta dos trabalhos trocada nas Preferências foi para a etapa 6 (item 11 do grupo da etapa 6), e o que fazer com os esqueletos salvos continua na R3g-4 (item 2, abaixo). O que só dá para ver no Windows está no item 57 de "A conferir no Windows".
 
@@ -94,6 +92,8 @@ O que a etapa 3 desenhou e ainda não está no código continua aberto aqui, apo
 9. **O campo aberto com o menu junto** (R3d): ao clicar no campo do tamanho ou da entrelinha, o menu abre para a escolha "Todos os iguais · Só este" ficar à vista (no Word a lista só abre pela seta).
 10. **O que o Apud lembra** (R3e): a pasta e o último arquivo exportado de cada formato, e quando o trabalho foi aberto, moram com as preferências do programa, e não dentro do .apud (um caminho de pasta não vale em outro computador).
 11. **A pasta dos trabalhos trocada nas Preferências** (R3e; decidido no Projeto e feito por dentro na R3g-3): os lugares da subpasta "Arquivos do Apud" saem só da pasta dos trabalhos (`Lugares`, em `src-tauri/arquivos/src/lugares.rs`), então o "Trocar…" os herda sem refazer: com a pasta nova, a biblioteca, os modelos e as cópias de segurança passam a ser os da subpasta de lá. O que o "Trocar…" faz com o que já existe (levar os trabalhos e a subpasta para o lugar novo, ou começar no lugar novo e deixar os de antes onde estão) é desta etapa; se levar, segue as regras da mudança da R3g-3 (copiar, conferir a cópia e só então tirar do lugar antigo).
+12. **As telas da trava** (R3g-2; a decisão está em `reforma-decisoes-ux.md`, seção 3.3): o arquivo e as contas estão prontos (a ligação com `travada` e `soNesteTrabalho`, o documento com `obrasTravadasEm`, e `gravarNaBiblioteca` e `ligarAoAbrir` já os respeitam). Falta a tela: o cadeado na linha da obra e no alto da coluna Referências, "Travada" no formulário, a marca "Obras travadas" no cabeçalho, "Travar as obras deste trabalho" no menu Arquivo, e o "Destravar…", que mostra o antes e o depois de cada obra (`oQueMudouNaBiblioteca` e `linhasDasObrasQueMudaram`, em `src/telas/obras-mudaram.ts`). Destravar uma obra que fica com a cópia (a pessoa escolhe "continuar travada" para algumas) tem de pôr a base de novo (`dados`), ou a próxima abertura a travaria outra vez.
+13. **"Juntar" e "Pôr na biblioteca" na tela** (R3g-2): a função de juntar existe por dentro (`juntarNaBiblioteca`). Um trabalho que usa as duas obras juntadas fica, hoje, com a que saiu "só neste trabalho", porque o Apud não troca uma obra por outra nas citações do texto; a tela do "Juntar" decide se troca (as citações passam a apontar para a que ficou). "Pôr na biblioteca" devolve uma obra "só neste trabalho": decidir se ela volta com o código de antes (e sai da lista das apagadas) ou com um código novo.
 
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
@@ -293,6 +293,9 @@ O que a etapa 3 desenhou e ainda não está no código continua aberto aqui, apo
 - **Da R3g-1 (a Abertura em blocos):**
   - **a quebra de uma peça que não sai some com ela:** uma peça vazia (a dedicatória sem texto, o resumo sem texto) não sai no PDF, e a quebra antes dela também não. A peça de baixo segue a quebra dela mesma; se não tiver, divide a página com a de cima, quando pode. Nenhum trabalho de hoje chega a isso (a conversão põe a quebra de cada peça pelo modelo), mas a etapa 6, que deixa tirar quebras, pode chegar. Ver se vale a peça vazia passar a quebra para a de baixo;
   - **as telas leem a Abertura por uma tradução** (`src/forma/abertura-na-lista.ts`) até a etapa 6: o "página nova" que o ⚙ mostra numa peça vem da quebra antes dela.
+- **Da R3g-2 (a biblioteca manda):**
+  - **a biblioteca à espera da mudança de lugar:** se a mudança da R3g-3 para "Arquivos do Apud" ainda não terminou na primeira abertura depois da atualização, a biblioteca de antes não é convertida no lugar antigo: ela fica indisponível nessa abertura (sem "Refazer"), e os trabalhos abrem com a cópia deles. O Apud tenta a mudança de novo na próxima abertura. Ver se alguém fica preso nisso;
+  - **as ligações de antes decidem pela revisão:** uma obra ligada por um Apud de antes da R3g-2 não tem a base, então, na primeira abertura, o Apud decide como o de antes (a biblioteca com a revisão maior manda). Um `.apud` de antes editado em outro computador, cuja biblioteca daqui também mudou, pode receber a correção daqui no lugar da mudança de lá. Depois da primeira abertura, a base existe e os dois lados mudados chegam travados.
 - **Da R3g-3 (a subpasta "Arquivos do Apud"):**
   - **a mudança que não termina não avisa:** se a mudança dos arquivos de antes falhar (o disco cheio, um arquivo que o Windows não deixa ler), o Apud segue no lugar antigo, sem aviso, e tenta de novo a cada abertura. O mesmo acontece, para sempre, se houver um atalho de pasta (link simbólico ou junção) dentro de "Modelos" ou de ".cópias de segurança": a mudança não segue atalhos. Ver se faz falta um aviso, caso alguém fique preso no lugar antigo;
   - **as duas marcas perdidas:** se a pasta "Arquivos do Apud" perder as duas marcas escondidas (copiada de outro computador sem os arquivos ocultos), o Apud faz uma "Arquivos do Apud (2)" e a antiga aparece no Painel como pasta da pessoa, com a biblioteca e os modelos de antes dentro; a biblioteca do Apud abre vazia e os modelos dela somem da lista até ela os trazer de volta. Nada se apaga, mas a pessoa pode estranhar;
@@ -311,7 +314,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 2. **A biblioteca** (5f-1a, 5f-1b e 5e-5):
    - cadastrar uma obra na gaveta e no Painel; depois de fechar e abrir o Apud, a biblioteca abre;
    - Painel › Biblioteca: as obras dos seus trabalhos aparecem, a busca acha por autor e "usada em" mostra os trabalhos;
-   - editar uma obra e abrir um trabalho que a usa: a faixa "as obras mudaram" aparece;
+   - editar uma obra e abrir um trabalho que a usa: a correção chega sem pergunta (desde a R3g-2, a faixa "as obras mudaram" não existe mais);
    - cadastrar uma obra nova (à mão e pelo DOI), vê-la na aba Biblioteca da gaveta de um trabalho e usá-la;
    - apagar: uma obra em uso tem o botão desligado e diz em que trabalho; uma nova, que nenhum trabalho usa, apaga depois da confirmação;
    - "Fonte da obra…" numa figura e numa tabela: escolher a obra, a página e "Adaptado de"; a fonte aparece no editor e na Prévia; Ctrl+Z tira a citação.
@@ -444,3 +447,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - exportar o PDF e o .docx de cada um e comparar com os de antes (o .docx aberto no Word): as mesmas páginas, a capa, a folha de rosto, os resumos (no artigo, os dois na mesma página) e o sumário;
     - escrever uma letra, esperar o "Salvo", fechar e abrir de novo: abre igual;
     - pôr e tirar uma peça na Abertura e mudar o "página nova" de um resumo no ⚙: a Prévia junta e separa a página como antes.
+59. **A biblioteca manda, da R3g-2** (o passo a passo está em `documentos/estado/R3g-2.md`):
+    - abrir os seus trabalhos: nenhum mostra a faixa "as obras mudaram"; o PDF e o .docx de cada um saem iguais aos de antes;
+    - editar em Painel › Biblioteca uma obra que um trabalho usa e abrir o trabalho: a correção chega, sem pergunta;
+    - uma obra a que você tinha respondido "Manter as deste trabalho" continua com a versão do trabalho, mesmo corrigida na biblioteca;
+    - fechar e abrir o Apud de novo: nada muda.

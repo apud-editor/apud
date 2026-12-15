@@ -1,17 +1,17 @@
-// "As obras mudaram na biblioteca" (5e-2): o texto da faixa, as linhas da
-// janela e o aviso depois da resposta.
+// O antes e o depois de cada campo (5e-2): até a R3g-2, as linhas da janela
+// "as obras mudaram"; desde a R3g-2, a conta que o "Destravar…" (etapa 6) vai usar.
 
 import { describe, expect, it } from "vitest";
 import type { Referencia } from "../documento/modelo";
 import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, oQueMudouNaBiblioteca } from "../biblioteca/biblioteca";
-import { avisoDepoisDeDecidir, fraseDaFaixa, linhasDasObrasQueMudaram, valorDoCampo } from "./obras-mudaram";
+import { linhasDasObrasQueMudaram, valorDoCampo } from "./obras-mudaram";
 
 const silva: Referencia = { id: "silva2019", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "João" }], titulo: "Clínica e cuidado", cidade: "São Paulo", editora: "Ática", data: { ano: 2019 } };
 const A = "2026-11-20T18:40:00.000Z";
 const B = "2026-11-25T10:00:00.000Z";
 const AGORA = "2026-12-02T12:00:00.000Z";
 
-/** O trabalho A usa o Silva; o B o corrige (editora, páginas e título). Devolve a biblioteca de agora e a cópia do A. */
+/** O trabalho A usa o Silva (a cópia dele fica com os dados de antes); o B o corrige (editora, páginas e título). Devolve a biblioteca de agora e a cópia do A. */
 function umaObraCorrigida() {
   const doA = gravarNaBiblioteca(BIBLIOTECA_VAZIA, silva, { trabalho: A, doTrabalho: [], agora: AGORA });
   const noB = ligarAoAbrir(doA.biblioteca, { criadoEm: B, referencias: [{ ...silva, id: "r1" }] }, AGORA);
@@ -19,7 +19,7 @@ function umaObraCorrigida() {
   return { biblioteca: corrigida.biblioteca, doA: doA.obra };
 }
 
-describe("as linhas da janela das obras que mudaram", () => {
+describe("o antes e o depois das obras que mudaram na biblioteca", () => {
   it("cada obra mostra os campos que mudaram, do que está no trabalho para o que está na biblioteca", () => {
     const { biblioteca, doA } = umaObraCorrigida();
     const mudaram = oQueMudouNaBiblioteca(biblioteca, [doA]);
@@ -53,20 +53,5 @@ describe("como os campos aparecem na janela", () => {
     expect(valorDoCampo(silva, "tipo")).toBe("Livro");
     expect(valorDoCampo(silva, "edicao")).toBe("(vazio)");
     expect(valorDoCampo({ ...silva, editora: "" }, "editora")).toBe("(vazio)");
-  });
-});
-
-describe("os textos", () => {
-  it("a faixa fala no singular e no plural", () => {
-    expect(fraseDaFaixa(1)).toBe("1 obra deste trabalho mudou na biblioteca.");
-    expect(fraseDaFaixa(3)).toBe("3 obras deste trabalho mudaram na biblioteca.");
-  });
-
-  it("o aviso depois da resposta diz o que aconteceu", () => {
-    expect(avisoDepoisDeDecidir(1, 1)).toBe("A obra foi atualizada neste trabalho.");
-    expect(avisoDepoisDeDecidir(3, 3)).toBe("As obras foram atualizadas neste trabalho.");
-    expect(avisoDepoisDeDecidir(0, 1)).toBe("A obra continua como estava neste trabalho.");
-    expect(avisoDepoisDeDecidir(0, 2)).toBe("As obras continuam como estavam neste trabalho.");
-    expect(avisoDepoisDeDecidir(1, 3)).toBe("1 de 3 obras foram atualizadas. As outras continuam como estavam neste trabalho.");
   });
 });

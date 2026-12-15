@@ -35,13 +35,11 @@ import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
 import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
 import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
-import { decidirAsMudancas, trazerParaOTrabalho, type ObraQueMudou } from "../biblioteca/biblioteca";
+import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { resolverIdentificador } from "../referencias/buscaDeObra";
 import type { CadastroPeloArroba } from "./JanelinhaDoColado";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
-import JanelaAsObrasMudaram from "./JanelaAsObrasMudaram";
-import { avisoDepoisDeDecidir, fraseDaFaixa, linhasDasObrasQueMudaram } from "./obras-mudaram";
 import { anosComLetra, listasPorCapitulo } from "../citacoes/dados-da-lista";
 import { listasDoEditor } from "../citacoes/lista-no-editor";
 import { ListasNoTexto } from "../editor/listas-no-texto";
@@ -153,8 +151,6 @@ interface Props {
   atualizadoAoAbrir?: boolean;
   /** O modelo mudou no que mexe no PDF (4b-3): a faixa "o modelo mudou" e a janela com as escolhas. */
   perguntaDoModelo?: TrabalhoAoAbrir["aPerguntar"];
-  /** As obras do trabalho que mudaram na biblioteca (5e-2): a faixa "as obras mudaram" e a janela com as escolhas. */
-  obrasQueMudaram?: ObraQueMudou[];
   /** Dentro do Editor de modelo (4b-6a): o documento de exemplo, que escreve no modelo. */
   edicao?: EdicaoNaTela;
   /**
@@ -164,7 +160,7 @@ interface Props {
   convertidoDaVersao?: number;
 }
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, obrasQueMudaram, edicao, convertidoDaVersao }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -182,10 +178,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const obrasSemCitacao = useRef<MarcasDasObras | undefined>(trabalho.documento.obrasSemCitacao);
   // As obras citadas que ficam fora da lista (5f-1a; a tela é da 5f-4). Ficam aqui e voltam inteiras ao gravar.
   const foraDaLista = useRef<string[] | undefined>(trabalho.documento.foraDaLista);
+  // As obras do trabalho travadas, com a data (R3g-2). Nenhuma tela muda a trava até a etapa 6: ela volta inteira ao gravar.
+  const obrasTravadasEm = trabalho.documento.obrasTravadasEm;
   /** As marcas das obras no trabalho, como vão para o documento. */
-  const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista"> => ({
+  const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista" | "obrasTravadasEm"> => ({
     ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}),
     ...(foraDaLista.current?.length ? { foraDaLista: foraDaLista.current } : {}),
+    ...(obrasTravadasEm ? { obrasTravadasEm } : {}),
   });
   // Os dados do trabalho, a abertura (capa, resumos...) e as imagens também
   // ficam aqui, fora do editor, e voltam inteiros ao gravar. Os dados e a
@@ -658,10 +657,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [modeloMudou, setModeloMudou] = useState(perguntaDoModelo);
   const [mudouAberta, setMudouAberta] = useState(false);
   const [avisoDoModelo, setAvisoDoModelo] = useState<string | null>(null);
-  // "As obras mudaram" (5e-2): as obras que a biblioteca corrigiu, a janela aberta e o aviso do que foi decidido.
-  const [obrasMudaram, setObrasMudaram] = useState<ObraQueMudou[]>(obrasQueMudaram ?? []);
-  const [obrasAberta, setObrasAberta] = useState(false);
-  const [avisoDasObras, setAvisoDasObras] = useState<string | null>(null);
 
   const trocarNorma = (id: string) => {
     if (id === modeloAtual.current.identificacao.id) return;
@@ -743,51 +738,24 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   /**
    * Fonte nova ou editada (o código é o mesmo). O PDF e as citações se refazem.
    * Desde a 5e, a obra vai também para a biblioteca da pessoa (mudar num
-   * trabalho muda a biblioteca; os outros trabalhos que a usam perguntam ao
-   * abrir). O formulário não conhece a ligação: ela vem da obra de antes. O
-   * documento de exemplo do Editor de modelo não mexe na biblioteca.
+   * trabalho muda a biblioteca; os outros trabalhos que a usam recebem a
+   * correção ao abrir), menos a travada, ou com o trabalho travado (R3g-2). O
+   * formulário não conhece a ligação: ela vem da obra de antes. O documento de
+   * exemplo do Editor de modelo não mexe na biblioteca.
    */
   const salvarReferencia = (nova: Referencia) => {
     const antes = referencias.current.find((x) => x.id === nova.id);
     const comLigacao = antes?.biblioteca && !nova.biblioteca ? { ...nova, biblioteca: antes.biblioteca } : nova;
-    const r = edicao ? comLigacao : gravarDoTrabalho(bibliotecaDaPessoa, comLigacao, trabalho.criadoEm, referencias.current);
+    const r = edicao ? comLigacao : gravarDoTrabalho(bibliotecaDaPessoa, comLigacao, trabalho.criadoEm, referencias.current, undefined, !!obrasTravadasEm);
     referencias.current = antes ? referencias.current.map((x) => (x.id === r.id ? r : x)) : [...referencias.current, r];
-    // Quem mexeu na obra aqui decidiu: a edição vale mais que a correção que esperava na biblioteca.
-    tirarDasQueMudaram(r.id);
     depoisDeMudarOsDados();
   };
-
-  /** A obra deixa de esperar a decisão sobre a mudança da biblioteca (foi editada ou apagada neste trabalho). */
-  const tirarDasQueMudaram = (id: string) => setObrasMudaram((m) => (m.some((x) => x.obra === id) ? m.filter((x) => x.obra !== id) : m));
 
   /** As citações dessa fonte continuam no texto: o motor as marca como referência apagada. */
   const apagarReferencia = (id: string) => {
     referencias.current = referencias.current.filter((x) => x.id !== id);
     obrasSemCitacao.current = marcasDasQueExistem(obrasSemCitacao.current, referencias.current.map((x) => x.id));
     foraDaLista.current = foraDaLista.current?.filter((x) => x !== id);
-    tirarDasQueMudaram(id);
-    depoisDeMudarOsDados();
-  };
-
-  /**
-   * A pessoa decidiu sobre as obras que mudaram na biblioteca: as marcadas
-   * passam a ter os dados dela; as outras ficam como estão. As duas ficam
-   * ligadas à revisão de agora (o Apud não pergunta de novo até a obra mudar
-   * outra vez). Vai para o arquivo na próxima gravação, como a ligação.
-   */
-  const decidirObras = (marcadas: string[]) => {
-    setObrasAberta(false);
-    const total = obrasMudaram.length;
-    const atualizar = new Set(marcadas);
-    // A biblioteca guarda a versão que este trabalho manteve, para ela não voltar ao abrir (R0c-3, B-D2).
-    const feito = bibliotecaDaPessoa.mudar((b) => {
-      const d = decidirAsMudancas(b, trabalho.criadoEm, referencias.current, atualizar);
-      return { biblioteca: d.biblioteca, valor: d.referencias };
-    });
-    if (!feito) return;
-    referencias.current = feito.valor;
-    setAvisoDasObras(avisoDepoisDeDecidir(marcadas.length, total));
-    setObrasMudaram([]);
     depoisDeMudarOsDados();
   };
 
@@ -1113,23 +1081,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           </button>
         </div>
       )}
-      {obrasMudaram.length > 0 && (
-        <div className="faixa-aviso faixa-info faixa-do-modelo" role="status">
-          <span>{fraseDaFaixa(obrasMudaram.length)}</span>
-          <button type="button" className="btn" onClick={() => setObrasAberta(true)}>
-            Ver o que mudou
-          </button>
-        </div>
-      )}
-      {avisoDasObras && (
-        <div className="faixa-ok" role="status">
-          <span>{avisoDasObras}</span>
-          <span style={{ flex: 1 }} />
-          <button type="button" className="btn" onClick={() => setAvisoDasObras(null)}>
-            Fechar aviso
-          </button>
-        </div>
-      )}
       {avisoDoModelo && (
         <div className="faixa-ok" role="status">
           <span>{avisoDoModelo}</span>
@@ -1331,9 +1282,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       )}
       {mudouAberta && modeloMudou && (
         <JanelaOModeloMudou nomeDoModelo={modeloMudou.atual.identificacao.nome} mudou={modeloMudou.mudou} aoAplicar={aplicarModeloMudou} aoAdiar={() => setMudouAberta(false)} />
-      )}
-      {obrasAberta && obrasMudaram.length > 0 && (
-        <JanelaAsObrasMudaram linhas={linhasDasObrasQueMudaram(obrasMudaram, referencias.current)} aoAtualizar={decidirObras} aoAdiar={() => setObrasAberta(false)} />
       )}
       {janelaDeExportar && (
         <JanelaDeExportar

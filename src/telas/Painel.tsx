@@ -18,7 +18,6 @@ import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOs
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import BibliotecaDaPessoa from "./BibliotecaDaPessoa";
-import type { ObraQueMudou } from "../biblioteca/biblioteca";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
@@ -45,7 +44,7 @@ interface Props {
    * Abre o trabalho; `atualizado`: o modelo de agora entrou sozinho e o trabalho precisa ser salvo;
    * `aPerguntar`: o modelo mudou no que mexe no PDF, e o trabalho mostra a faixa "o modelo mudou" (4b-3).
    */
-  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], obrasQueMudaram?: ObraQueMudou[], convertidoDaVersao?: number) => void;
+  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], convertidoDaVersao?: number) => void;
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
   /** "Editar o modelo" da galeria (4b-6a): abre o Editor de modelo. */
@@ -294,11 +293,12 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       // O modelo de agora (4b-1): o que não muda o PDF entra sozinho. Sem a pasta dos modelos, abre como está.
       const disponiveis = await lojaDeModelos().carregar().catch(() => null);
       const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
-      // As obras se ligam à biblioteca da pessoa (5e), só na memória; com a biblioteca indisponível, o trabalho abre como está.
-      const { trabalho, mudaram } = await ligarOTrabalhoAoAbrir(bibliotecaDaPessoa, ao.trabalho);
+      // As obras se ligam à biblioteca da pessoa (5e), só na memória, e as correções dela chegam sem pergunta, menos nas
+      // obras travadas (R3g-2). Com a biblioteca indisponível, o trabalho abre como está.
+      const trabalho = await ligarOTrabalhoAoAbrir(bibliotecaDaPessoa, ao.trabalho);
       // Um arquivo de versão antiga foi convertido agora: a primeira gravação guarda antes uma cópia dele (R0c-4, B-M4).
       const convertido = r.versaoDoArquivo < VERSAO_DO_ARQUIVO ? r.versaoDoArquivo : undefined;
-      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined, mudaram, convertido);
+      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined, convertido);
     } catch (e) {
       setProblema(`Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`);
     }
