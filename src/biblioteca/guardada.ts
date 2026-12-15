@@ -145,7 +145,7 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
   return loja;
 }
 
-/** A biblioteca da pessoa (no programa, Documentos\Apud\Biblioteca.apudbiblioteca). */
+/** A biblioteca da pessoa (no programa, Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca). */
 export const bibliotecaDaPessoa: LojaDaBiblioteca = criarLojaDaBiblioteca(guardaDaBiblioteca);
 
 const agoraEmTexto = () => new Date().toISOString();

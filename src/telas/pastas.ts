@@ -8,8 +8,14 @@ import { partesDoArquivo } from "../arquivos/armazenamento";
 // A lista dos trabalhos (lida arquivo por arquivo, e só o que mudou) está em src/arquivos/lista-dos-trabalhos.ts (R0c-12).
 export type { LinhaDoPainel } from "../arquivos/lista-dos-trabalhos";
 
-/** O nome que o Apud reserva para a pasta dos modelos (dentro da dos trabalhos). */
+/** O nome que o Apud reserva para a pasta dos modelos (até a R3g-3, dentro da dos trabalhos; continua reservado). */
 export const PASTA_DOS_MODELOS = "Modelos";
+
+/**
+ * O nome da subpasta do Apud (R3g-3), dentro da dos trabalhos: a biblioteca, os modelos e as cópias de segurança. O
+ * programa não a mostra entre as pastas da pessoa (src-tauri/arquivos, `lugares`), e uma pasta nova não pode ter o nome dela.
+ */
+export const PASTA_DO_APUD = "Arquivos do Apud";
 
 /** O que a conta precisa de um trabalho da lista: só o nome do arquivo. */
 interface ComArquivo {
@@ -43,7 +49,7 @@ export function nomeLimpoDaPasta(nome: string): string {
 
 /**
  * O que impede o nome de uma pasta (vazio, caractere que o Windows não aceita,
- * o nome da pasta dos modelos, nome repetido), ou `undefined`. `atual`: a pasta
+ * o nome da pasta dos modelos ou o da pasta do Apud, nome repetido), ou `undefined`. `atual`: a pasta
  * que está sendo renomeada, que pode ficar com o mesmo nome (mudando só as
  * maiúsculas).
  */
@@ -53,6 +59,7 @@ export function problemaDoNomeDaPasta(nome: string, pastas: string[], atual?: st
   if (/[<>:"/\\|?*\u0000-\u001f]/.test(limpo)) return "O nome não pode ter < > : \" / \\ | ? *";
   if (/^\.+$|^\.|[. ]$/.test(limpo)) return "O nome não pode começar nem terminar com ponto.";
   if (limpo.toLowerCase() === PASTA_DOS_MODELOS.toLowerCase()) return "“Modelos” é o nome da pasta dos modelos. Escolha outro.";
+  if (limpo.toLowerCase() === PASTA_DO_APUD.toLowerCase()) return "“Arquivos do Apud” é o nome da pasta do Apud. Escolha outro.";
   if (pastas.some((p) => p.toLowerCase() === limpo.toLowerCase() && p !== atual)) return "Já existe uma pasta com esse nome.";
   return undefined;
 }

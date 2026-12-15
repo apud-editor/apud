@@ -95,7 +95,7 @@ export class LojaDeEsqueletos {
 
 let loja: LojaDeEsqueletos | null = null;
 
-/** A loja do programa (a pasta Documentos\Apud\Modelos, ou a memória do navegador na prévia). */
+/** A loja do programa (a pasta Documentos\Apud\Arquivos do Apud\Modelos, ou a memória do navegador na prévia). */
 export function lojaDeEsqueletos(): LojaDeEsqueletos {
   if (!loja) loja = new LojaDeEsqueletos(pastaDeEsqueletos, esqueletosDoApud);
   return loja;

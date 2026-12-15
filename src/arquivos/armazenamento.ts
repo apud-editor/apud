@@ -44,8 +44,9 @@ export interface Armazenamento {
   salvar(arquivo: string, conteudo: string): Promise<void>;
   /**
    * Guarda uma cópia do arquivo como ele está, antes da primeira gravação por cima de um trabalho de uma versão
-   * antiga (R0c-4, B-M4). No programa, em Documentos\Apud\.cópias de segurança, com a versão no nome; uma vez
-   * por versão, sem passar por cima de nada. Devolve onde ela ficou.
+   * antiga (R0c-4, B-M4). No programa, em Documentos\Apud\Arquivos do Apud\Cópias de segurança (até a R3g-3, em
+   * Documentos\Apud\.cópias de segurança), com a versão no nome; uma vez por versão, sem passar por cima de nada.
+   * Devolve onde ela ficou.
    */
   guardarCopia(arquivo: string, versao: number): Promise<string>;
   /** Troca o nome do arquivo (ele fica na pasta em que está); devolve o nome novo. */
@@ -89,7 +90,7 @@ export interface Armazenamento {
 
 /**
  * A pasta dos modelos da pessoa (parte 4a-2): no programa, os arquivos
- * .apudmodelo em Documentos\Apud\Modelos (escolha do Francisco, 01/12/2026);
+ * .apudmodelo em Documentos\Apud\Arquivos do Apud\Modelos (escolha do Francisco, 01/12/2026);
  * na prévia no navegador, a memória do navegador. Os mesmos cuidados dos
  * trabalhos: salvar sem deixar o arquivo pela metade e nunca passar por cima
  * de outro.
@@ -119,7 +120,7 @@ export interface PastaDeModelos {
 
 /**
  * Os esqueletos de texto da pessoa (etapa 16d): os arquivos .apudesqueleto, na mesma pasta dos modelos dela
- * (Documentos\Apud\Modelos; um esqueleto é um modelo de conteúdo); na prévia no navegador, a memória do
+ * (Documentos\Apud\Arquivos do Apud\Modelos; um esqueleto é um modelo de conteúdo); na prévia no navegador, a memória do
  * navegador. Os mesmos cuidados dos modelos: salvar sem deixar o arquivo pela metade e nunca passar por cima
  * de outro.
  */
@@ -133,7 +134,7 @@ export interface PastaDeEsqueletos {
 
 /**
  * O arquivo da biblioteca de referências da pessoa (etapa 5e): no programa,
- * Documentos\Apud\Biblioteca.apudbiblioteca (escolha do Francisco, 02/12/2026:
+ * Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca (escolha do Francisco, 02/12/2026:
  * um arquivo só); na prévia no navegador, a memória do navegador. Gravado como
  * os trabalhos: sem risco de ficar pela metade.
  */
@@ -381,8 +382,9 @@ export function nomeDoZipDoMarkdown(nome: string): string {
 
 /** A lista das pastas dos trabalhos na prévia (4b-2). Não começa com a chave dos trabalhos, para não ser lida como um. */
 const CHAVE_DAS_PASTAS = "apud:pastas-da-previa";
-/** O nome que o Apud reserva para a pasta dos modelos. */
+/** Os nomes que o Apud reserva: o da pasta dos modelos e, desde a R3g-3, o da pasta do Apud (src/telas/pastas.ts). */
 const PASTA_DOS_MODELOS = "Modelos";
+const PASTA_DO_APUD = "Arquivos do Apud";
 
 /** "Pasta/Trabalho.apud" vira a pasta e o nome; sem barra, a pasta é nenhuma. */
 export function partesDoArquivo(arquivo: string): { pasta: string | null; nome: string } {
@@ -434,6 +436,7 @@ function pastaNoNavegador(chave: string, extensao: string, semNome: string, comP
   const nomeDePasta = (nome: string) => {
     const n = nomeSemCaracteresProibidos(nome) || "Pasta sem nome";
     if (n.toLowerCase() === PASTA_DOS_MODELOS.toLowerCase()) throw new Error(`o nome “${PASTA_DOS_MODELOS}” é da pasta dos modelos; escolha outro`);
+    if (n.toLowerCase() === PASTA_DO_APUD.toLowerCase()) throw new Error(`o nome “${PASTA_DO_APUD}” é da pasta dos arquivos do Apud; escolha outro`);
     return n;
   };
   const pastaLivre = (desejado: string, ignorar?: string) => {
@@ -636,13 +639,13 @@ export function armazenamentoDoNavegador(): Armazenamento {
 
 export const armazenamento: Armazenamento = rodandoNoPrograma ? noPrograma : armazenamentoDoNavegador();
 
-/** Os modelos da pessoa (4a-2): Documentos\Apud\Modelos no programa, a memória do navegador na prévia. */
+/** Os modelos da pessoa (4a-2): Documentos\Apud\Arquivos do Apud\Modelos no programa, a memória do navegador na prévia. */
 export const pastaDeModelos: PastaDeModelos = rodandoNoPrograma ? modelosNoPrograma : modelosDoNavegador();
 
-/** Os esqueletos de texto da pessoa (16d): .apudesqueleto em Documentos\Apud\Modelos no programa, a memória do navegador na prévia. */
+/** Os esqueletos de texto da pessoa (16d): .apudesqueleto em Documentos\Apud\Arquivos do Apud\Modelos no programa, a memória do navegador na prévia. */
 export const pastaDeEsqueletos: PastaDeEsqueletos = rodandoNoPrograma ? esqueletosNoPrograma : esqueletosDoNavegador();
 
-/** A biblioteca de referências da pessoa (5e): Documentos\Apud\Biblioteca.apudbiblioteca no programa, a memória do navegador na prévia. */
+/** A biblioteca de referências da pessoa (5e): Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca no programa, a memória do navegador na prévia. */
 export const guardaDaBiblioteca: GuardaDaBiblioteca = rodandoNoPrograma ? bibliotecaNoPrograma : bibliotecaDoNavegador();
 
 /**

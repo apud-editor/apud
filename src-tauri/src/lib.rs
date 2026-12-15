@@ -1,48 +1,87 @@
 // Parte "de dentro" do programa: abre a janela e cuida dos arquivos .apud e,
-// desde a parte 4a-2, dos modelos da pessoa (.apudmodelo, em Documentos\Apud\Modelos) e,
-// desde a 5e, da biblioteca de referências (Documentos\Apud\Biblioteca.apudbiblioteca).
+// desde a parte 4a-2, dos modelos da pessoa (.apudmodelo) e, desde a 5e, da biblioteca de referências.
+// Desde a R3g-3, os modelos, a biblioteca e as cópias de segurança moram em Documentos\Apud\Arquivos do Apud
+// (os lugares saem de apud_arquivos::Lugares, a partir da pasta dos trabalhos).
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 
-/// A pasta dos trabalhos, a dos modelos e a fila, para duas gravações nunca acontecerem ao mesmo tempo.
+/// A pasta dos trabalhos, os lugares do Apud e a fila, para duas gravações nunca acontecerem ao mesmo tempo.
 struct Estado {
-    pasta: Result<Pasta, String>,
-    /// Os modelos da pessoa: Documentos\Apud\Modelos (escolha do Francisco, 01/12/2026).
-    modelos: Result<Pasta, String>,
-    /// Os esqueletos de texto da pessoa: a mesma pasta dos modelos, com a extensão .apudesqueleto (etapa 16d).
-    esqueletos: Result<Pasta, String>,
-    /// A biblioteca de referências da pessoa: Documentos\Apud\Biblioteca.apudbiblioteca (parte 5e).
-    biblioteca: Result<PathBuf, String>,
+    /// A pasta dos trabalhos (Documentos\Apud): todos os lugares saem dela (R3g-3).
+    raiz: Result<PathBuf, String>,
+    /// As pastas e o arquivo da biblioteca, abertos uma vez, na fila, depois da mudança dos arquivos de antes (R3g-3).
+    lugares: OnceLock<Abertos>,
     /// Um pedido de arquivo por vez (R0c-12): os comandos rodam fora do fio da janela e podem chegar juntos.
     fila: Fila,
     /// O último arquivo exportado (o PDF ou o Word), para o botão "Abrir".
     ultimo_exportado: Mutex<Option<PathBuf>>,
 }
 
+/// O que o Apud lê e grava, nos lugares que `Lugares` diz.
+struct Abertos {
+    /// Os trabalhos e as pastas da pessoa, sem a subpasta do Apud.
+    pasta: Result<Pasta, String>,
+    /// Os modelos da pessoa: Documentos\Apud\Arquivos do Apud\Modelos (até a R3g-3, Documentos\Apud\Modelos).
+    modelos: Result<Pasta, String>,
+    /// Os esqueletos de texto da pessoa: a mesma pasta dos modelos, com a extensão .apudesqueleto (etapa 16d).
+    esqueletos: Result<Pasta, String>,
+    /// A biblioteca de referências da pessoa: Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca.
+    biblioteca: Result<PathBuf, String>,
+}
+
+/// Abre a pasta dos trabalhos e os lugares do Apud. Na primeira abertura depois da R3g-3, é aqui que os arquivos de antes
+/// mudam para a subpasta "Arquivos do Apud"; se a mudança não terminar, os lugares são os de antes, e a próxima abertura
+/// tenta de novo (apud_arquivos::Lugares).
+fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
+    let pasta = raiz.clone().and_then(Pasta::abrir);
+    let lugares = pasta.as_ref().map(|p| Lugares::abrir(p.raiz())).map_err(|e| e.clone());
+    // Sem achar a pasta do Apud, não se sabe se a biblioteca e os modelos já mudaram: em vez de ler (e gravar) no
+    // lugar antigo, eles ficam indisponíveis até a próxima abertura. Os trabalhos continuam.
+    let dos_arquivos = lugares.as_ref().map_err(|e| e.clone()).and_then(|l| match &l.mudanca {
+        Mudanca::Indisponivel(motivo) => Err(format!("Não consegui abrir a pasta “{PASTA_DO_APUD}”: {motivo}")),
+        _ => Ok(l),
+    });
+    Abertos {
+        modelos: dos_arquivos.clone().and_then(|l| Pasta::abrir_modelos(&l.modelos)),
+        esqueletos: dos_arquivos.clone().and_then(|l| Pasta::abrir_esqueletos(&l.modelos)),
+        biblioteca: dos_arquivos.map(|l| l.biblioteca.clone()),
+        pasta: pasta.map(|p| match &lugares {
+            Ok(l) => p.com_os_lugares(l),
+            Err(_) => p,
+        }),
+    }
+}
+
 impl Estado {
+    /// Os lugares, abertos no primeiro pedido. Só dentro da fila: a mudança dos arquivos de antes não pode correr junto
+    /// com uma gravação.
+    fn abertos(&self) -> &Abertos {
+        self.lugares.get_or_init(|| abrir_os_lugares(&self.raiz))
+    }
+
     fn usar<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
-        self.fila.na_vez(|| f(self.pasta.as_ref().map_err(|e| e.clone())?))
+        self.fila.na_vez(|| f(self.abertos().pasta.as_ref().map_err(|e| e.clone())?))
     }
 
     fn usar_modelos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
-        self.fila.na_vez(|| f(self.modelos.as_ref().map_err(|e| e.clone())?))
+        self.fila.na_vez(|| f(self.abertos().modelos.as_ref().map_err(|e| e.clone())?))
     }
 
     fn usar_esqueletos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
-        self.fila.na_vez(|| f(self.esqueletos.as_ref().map_err(|e| e.clone())?))
+        self.fila.na_vez(|| f(self.abertos().esqueletos.as_ref().map_err(|e| e.clone())?))
     }
 
     fn usar_biblioteca<T>(&self, f: impl FnOnce(&PathBuf) -> Result<T, String>) -> Result<T, String> {
-        self.fila.na_vez(|| f(self.biblioteca.as_ref().map_err(|e| e.clone())?))
+        self.fila.na_vez(|| f(self.abertos().biblioteca.as_ref().map_err(|e| e.clone())?))
     }
 }
 
@@ -239,7 +278,7 @@ async fn apagar_esqueleto(app: AppHandle, arquivo: String) -> Result<(), String>
     no_fundo(move || estado(&app).usar_esqueletos(|p| p.apagar(&arquivo))).await
 }
 
-// A biblioteca de referências da pessoa (parte 5e): um arquivo só, na pasta dos trabalhos.
+// A biblioteca de referências da pessoa (parte 5e): um arquivo só, na subpasta do Apud (R3g-3).
 
 /// O texto da biblioteca, ou nada quando ela ainda não existe.
 #[tauri::command]
@@ -346,7 +385,7 @@ fn janela_de_arquivo(app: &AppHandle) -> FileDialogBuilder<tauri::Wry> {
 /// e, sem nenhuma, em Documentos\Apud (R0d-4, item 76). As janelas de trazer, levar e do modelo ficam como estão.
 fn pasta_da_janela_de_exportar(estado: &Estado) -> Option<PathBuf> {
     let ultimo = estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    pasta_da_janela_de_exportar_de(ultimo.as_deref(), estado.pasta.as_ref().ok().map(|p| p.raiz()))
+    pasta_da_janela_de_exportar_de(ultimo.as_deref(), estado.raiz.as_ref().ok().map(PathBuf::as_path))
 }
 
 /// Pergunta onde salvar e grava o arquivo exportado. Ele chega em bytes; o nome sugerido, no
@@ -447,8 +486,8 @@ async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Reque
         .unwrap_or_else(|| format!("Modelo{EXTENSAO_DO_MODELO}"));
     let nome = nome_sugerido(&nome, &format!("Modelo{EXTENSAO_DO_MODELO}"));
     let mut janela = janela_de_arquivo(&app).set_title("Mandar o modelo").set_file_name(&nome).add_filter("Modelo do Apud", &["apudmodelo"]);
-    if let Ok(pasta) = &estado.pasta {
-        janela = janela.set_directory(pasta.raiz());
+    if let Ok(raiz) = &estado.raiz {
+        janela = janela.set_directory(raiz);
     }
     let Some(escolhido) = janela.blocking_save_file() else {
         return Ok(None); // a pessoa cancelou
@@ -475,8 +514,8 @@ struct ModeloEscolhido {
 #[tauri::command]
 async fn escolher_modelo(app: AppHandle, estado: State<'_, Estado>) -> Result<Option<ModeloEscolhido>, String> {
     let mut janela = janela_de_arquivo(&app).set_title("Importar um modelo").add_filter("Modelo do Apud", &["apudmodelo"]);
-    if let Ok(pasta) = &estado.pasta {
-        janela = janela.set_directory(pasta.raiz());
+    if let Ok(raiz) = &estado.raiz {
+        janela = janela.set_directory(raiz);
     }
     let Some(escolhido) = janela.blocking_pick_file() else {
         return Ok(None); // a pessoa cancelou
@@ -510,8 +549,8 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
     };
     let refs: Vec<&str> = extensoes.iter().map(String::as_str).collect();
     let mut janela = janela_de_arquivo(&app).set_title("Levar as obras").set_file_name(&nome).add_filter(&nome_do_filtro, &refs);
-    if let Ok(pasta) = &estado.pasta {
-        janela = janela.set_directory(pasta.raiz());
+    if let Ok(raiz) = &estado.raiz {
+        janela = janela.set_directory(raiz);
     }
     let Some(escolhido) = janela.blocking_save_file() else {
         return Ok(None); // a pessoa cancelou
@@ -538,8 +577,8 @@ async fn escolher_arquivos_para_abrir(app: AppHandle, estado: State<'_, Estado>,
     }
     let refs: Vec<&str> = extensoes.iter().map(String::as_str).collect();
     let mut janela = janela_de_arquivo(&app).set_title(&titulo).add_filter(&filtro, &refs);
-    if let Ok(pasta) = &estado.pasta {
-        janela = janela.set_directory(pasta.raiz());
+    if let Ok(raiz) = &estado.raiz {
+        janela = janela.set_directory(raiz);
     }
     let Some(escolhidos) = janela.blocking_pick_files() else {
         return Ok(Response::new(Vec::<u8>::new())); // a pessoa cancelou
@@ -565,8 +604,8 @@ async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>, filtro: Strin
     let mut todas: Vec<&str> = extensoes.iter().map(String::as_str).collect();
     todas.push("pdf");
     let mut janela = janela_de_arquivo(&app).set_title("Trazer obras ou PDFs").add_filter(&filtro, &todas);
-    if let Ok(pasta) = &estado.pasta {
-        janela = janela.set_directory(pasta.raiz());
+    if let Ok(raiz) = &estado.raiz {
+        janela = janela.set_directory(raiz);
     }
     let Some(escolhidos) = janela.blocking_pick_files() else {
         return Ok(Response::new(Vec::<u8>::new())); // a pessoa cancelou
@@ -653,16 +692,18 @@ pub fn run() {
         // Abre no navegador os endereços da janela "Sobre o Apud" (17b); a permissão só deixa abrir endereços da internet.
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            // No Windows: Documentos\Apud.
-            let documentos = app.path().document_dir().map_err(|e| format!("não encontrei a pasta Documentos: {e}"));
-            let pasta = documentos.clone().and_then(|d| Pasta::abrir(d.join("Apud")));
-            // Os modelos da pessoa: Documentos\Apud\Modelos (parte 4a-2).
-            let modelos = documentos.clone().and_then(|d| Pasta::abrir_modelos(d.join("Apud").join("Modelos")));
-            // Os esqueletos de texto da pessoa: a mesma pasta, com outra extensão (etapa 16d).
-            let esqueletos = documentos.and_then(|d| Pasta::abrir_esqueletos(d.join("Apud").join("Modelos")));
-            // A biblioteca de referências (parte 5e): Documentos\Apud\Biblioteca.apudbiblioteca, na pasta dos trabalhos.
-            let biblioteca = pasta.as_ref().map(|p| p.raiz().join(ARQUIVO_DA_BIBLIOTECA)).map_err(|e| e.clone());
-            app.manage(Estado { pasta, modelos, esqueletos, biblioteca, fila: Fila::default(), ultimo_exportado: Mutex::new(None) });
+            // A pasta dos trabalhos: no Windows, Documentos\Apud. Os outros lugares saem dela (R3g-3).
+            let raiz = app.path().document_dir().map(|d| d.join("Apud")).map_err(|e| format!("não encontrei a pasta Documentos: {e}"));
+            app.manage(Estado { raiz, lugares: OnceLock::new(), fila: Fila::default(), ultimo_exportado: Mutex::new(None) });
+            // Os lugares abrem já, longe do fio da janela: a janela aparece sem esperar a mudança dos arquivos de antes, e
+            // o primeiro pedido de arquivo espera na fila até ela terminar.
+            let app = app.handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let e = estado(&app);
+                e.fila.na_vez(|| {
+                    e.abertos();
+                })
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

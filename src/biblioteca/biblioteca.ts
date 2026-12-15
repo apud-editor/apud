@@ -1,7 +1,7 @@
 // A biblioteca de referências da pessoa (etapa 5e; ideia 5 da decisão 37).
 //
 // As obras de todos os trabalhos num lugar só do computador
-// (Documentos\Apud\Biblioteca.apudbiblioteca; escolha do Francisco, 02/12/2026).
+// (Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca; escolha do Francisco, 02/12/2026).
 // Cada trabalho continua levando a CÓPIA inteira das obras que usa (abre igual
 // em outro computador, e o PDF não depende da biblioteca); a cópia fica ligada
 // à obra da biblioteca pelo código dela (Referencia.biblioteca).

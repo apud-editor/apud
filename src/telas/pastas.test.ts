@@ -1,7 +1,9 @@
 // Parte 4b-2: a conta das pastas dos trabalhos (sem tela).
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  PASTA_DO_APUD,
   contagemDasPastas,
   destinosDoTrabalho,
   lembrarPasta,
@@ -47,6 +49,10 @@ describe("as pastas dos trabalhos (4b-2)", () => {
     expect(problemaDoNomeDaPasta("Fim.", pastas)).toContain("ponto");
     expect(problemaDoNomeDaPasta("Modelos", pastas)).toContain("pasta dos modelos");
     expect(problemaDoNomeDaPasta("  modelos ", pastas)).toContain("pasta dos modelos");
+    // R3g-3: a subpasta do Apud (a biblioteca, os modelos, as cópias de segurança) também reserva o nome dela.
+    expect(problemaDoNomeDaPasta("Arquivos do Apud", pastas)).toContain("pasta do Apud");
+    expect(problemaDoNomeDaPasta(" arquivos  do apud ", pastas)).toContain("pasta do Apud");
+    expect(problemaDoNomeDaPasta("Arquivos do Apud 2025", pastas)).toBeUndefined();
     expect(problemaDoNomeDaPasta("faculdade", pastas)).toContain("Já existe");
     // Renomear: o mesmo nome (ou só as maiúsculas) não é repetição.
     expect(problemaDoNomeDaPasta("Faculdade", pastas, "Faculdade")).toBeUndefined();
@@ -70,5 +76,14 @@ describe("as pastas dos trabalhos (4b-2)", () => {
     expect(pastaLembrada()).toBe("Faculdade");
     lembrarPasta(null);
     expect(pastaLembrada()).toBeNull();
+  });
+});
+
+describe("a pasta do Apud (R3g-3)", () => {
+  it("a interface reserva o mesmo nome que o programa usa para a subpasta do Apud", () => {
+    const rust = readFileSync(new URL("../../src-tauri/arquivos/src/lugares.rs", import.meta.url), "utf8");
+    expect(rust).toContain(`pub const PASTA_DO_APUD: &str = "${PASTA_DO_APUD}";`);
+    const navegador = readFileSync(new URL("../arquivos/armazenamento.ts", import.meta.url), "utf8");
+    expect(navegador).toContain(`const PASTA_DO_APUD = "${PASTA_DO_APUD}";`);
   });
 });

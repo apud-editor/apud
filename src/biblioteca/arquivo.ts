@@ -1,5 +1,5 @@
 // O arquivo da biblioteca de referências da pessoa (etapa 5e):
-// Documentos\Apud\Biblioteca.apudbiblioteca (escolha do Francisco, 02/12/2026:
+// Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca (escolha do Francisco, 02/12/2026:
 // um arquivo só, como os .apud, gravado sem risco de ficar pela metade).
 //
 // É texto (JSON), legível em qualquer editor:
