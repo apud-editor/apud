@@ -9,12 +9,16 @@ import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { textosDosBlocos } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
+import { aberturaDoTrabalho, comAberturaDoTrabalho } from "../forma/abertura-na-lista";
 
 describe("trabalho de teste do Apud", () => {
   const trabalho = trabalhoDeTeste();
 
   it("tem todos os elementos do Apud", () => {
-    const { blocos, abertura, referencias, imagens } = trabalho.documento;
+    const { referencias, imagens } = trabalho.documento;
+    const blocos = textoDe(trabalho.documento);
+    const { abertura } = aberturaDoTrabalho(trabalho);
     const tipos = new Set(blocos.map((b) => b.tipo));
     for (const t of ["titulo", "paragrafo", "lista", "citacaoLonga", "figura", "tabela", "quebra", "referencias"]) expect(tipos).toContain(t);
     expect(new Set(blocos.flatMap((b) => (b.tipo === "titulo" ? [b.nivel] : [])))).toEqual(new Set([1, 2, 3, 4, 5]));
@@ -90,7 +94,7 @@ describe("trabalho de teste do Apud", () => {
     const semAfiliacoes = { ...trabalho.documento, dados: { ...trabalho.documento.dados, afiliacoes: undefined } };
     expect(documentoParaTypst(trabalho.documento, abnt.modelo, { csl: abnt.csl })).toBe(documentoParaTypst(semAfiliacoes, abnt.modelo, { csl: abnt.csl }));
     const apa = carregarNorma("apa.txt");
-    const comPaginaDeTitulo = { ...trabalho.documento, abertura: { ...trabalho.documento.abertura, blocos: [{ tipo: "paginaDeTitulo" as const }] } };
+    const comPaginaDeTitulo = comAberturaDoTrabalho(trabalho, { ...aberturaDoTrabalho(trabalho).abertura, blocos: [{ tipo: "paginaDeTitulo" as const }] }).documento;
     const typst = documentoParaTypst(comPaginaDeTitulo, apa.modelo, { csl: apa.csl });
     expect(typst).toContain("Ana Beatriz Souza \\\nCurso de Psicologia\\, Universidade do Vale do Itajaí \\\nCentro de Atenção Psicossocial \\(CAPS II\\) de Itajaí");
     expect(typst).not.toContain("Souza#super[");

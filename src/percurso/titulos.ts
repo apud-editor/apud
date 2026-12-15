@@ -7,6 +7,7 @@
 // escreveu no começo ("1.1 Contexto"). Dentro de um apêndice ou anexo, o
 // título é parte dele e sai sem número automático.
 
+import { textoDe } from "../documento/lista";
 import { separarNumero } from "../documento/estrutura";
 import { ehParteDepoisDoTexto, ehTexto, type Bloco, type Documento, type Titulo, type Trecho } from "../documento/modelo";
 import { parteDeCadaBloco } from "../documento/partes";
@@ -18,13 +19,14 @@ export const temConteudo = (trechos: Trecho[]): boolean => trechos.some((t) => !
 
 /** Os blocos dentro de um apêndice ou anexo (sem contar o próprio apêndice ou anexo): os títulos deles não levam número automático. */
 export function blocosDentroDeParte(doc: Documento): Set<Bloco> {
-  const partes = parteDeCadaBloco(doc.blocos);
-  return new Set(doc.blocos.filter((b, i) => partes[i] && !ehParteDepoisDoTexto(b)));
+  const doTexto = textoDe(doc);
+  const partes = parteDeCadaBloco(doTexto);
+  return new Set(doTexto.filter((b, i) => partes[i] && !ehParteDepoisDoTexto(b)));
 }
 
 /** A forma de cada título com conteúdo, na ordem do texto (a mesma conta do editor). */
 export function formasDosTitulos(doc: Documento, modelo: ModeloResolvido, dentroDeParte: Set<Bloco>): Map<Bloco, FormaDoTitulo> {
-  const titulos = doc.blocos.filter((b): b is Titulo => b.tipo === "titulo" && temConteudo(b.trechos));
+  const titulos = textoDe(doc).filter((b): b is Titulo => b.tipo === "titulo" && temConteudo(b.trechos));
   const formas = formaDosTitulos(
     modelo,
     titulos.map((t) => ({ nivel: t.nivel, excecoes: t.excecoes, numaParte: dentroDeParte.has(t) })),

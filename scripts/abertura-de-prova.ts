@@ -4,22 +4,32 @@
 // (testes/exemplos/). Cada uma recebe o documento e devolve outro, sem mexer
 // no de entrada.
 
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
 import type { Bloco, BlocoDaAbertura, Documento, Imagem } from "../src/documento/modelo";
+import { comTexto, textoDe } from "../src/documento/lista";
+
+/**
+ * O texto do documento mudado (na forma de antes da R3g-1, com a Abertura à
+ * parte, ou já na lista do trabalho): a Abertura fica como está.
+ */
+export function noTexto<D extends DocumentoDeAntes | Documento>(d: D, mudar: (texto: Bloco[]) => Bloco[]): D {
+  return ("abertura" in d ? { ...d, blocos: mudar(d.blocos) } : comTexto(d, mudar(textoDe(d)))) as D;
+}
 
 /** Várias mudanças, uma depois da outra. */
 export const em =
-  (...mudancas: ((d: Documento) => Documento)[]) =>
-  (d: Documento) =>
+  (...mudancas: ((d: DocumentoDeAntes) => DocumentoDeAntes)[]) =>
+  (d: DocumentoDeAntes) =>
     mudancas.reduce((x, f) => f(x), d);
 
 /** O documento com um bloco a mais logo depois do primeiro parágrafo do texto. */
-export const comBlocoDepoisDoPrimeiroParagrafo = (bloco: Bloco) => (d: Documento) => {
+export const comBlocoDepoisDoPrimeiroParagrafo = (bloco: Bloco) => (d: DocumentoDeAntes) => {
   const i = d.blocos.findIndex((b) => b.tipo === "paragrafo");
   return { ...d, blocos: [...d.blocos.slice(0, i + 1), bloco, ...d.blocos.slice(i + 1)] };
 };
 
 /** O documento com um bloco a mais na Abertura, logo depois do bloco do tipo dado. */
-export const comNaAberturaDepoisDe = (tipo: string, bloco: BlocoDaAbertura) => (d: Documento) => {
+export const comNaAberturaDepoisDe = (tipo: string, bloco: BlocoDaAbertura) => (d: DocumentoDeAntes) => {
   const i = d.abertura.blocos.findIndex((b) => b.tipo === tipo);
   return { ...d, abertura: { ...d.abertura, blocos: [...d.abertura.blocos.slice(0, i + 1), bloco, ...d.abertura.blocos.slice(i + 1)] } };
 };
@@ -27,10 +37,10 @@ export const comNaAberturaDepoisDe = (tipo: string, bloco: BlocoDaAbertura) => (
 /** O documento com imagens a mais (os PDFs prontos). */
 export const comImagens =
   (...imagens: Imagem[]) =>
-  (d: Documento) => ({ ...d, imagens: [...d.imagens, ...imagens] });
+  (d: DocumentoDeAntes) => ({ ...d, imagens: [...d.imagens, ...imagens] });
 
 /** A capa ou a folha de rosto vinda de um PDF pronto (uma imagem do trabalho). */
-export const comPdfNo = (tipo: "capa" | "folhaDeRosto", id: string) => (d: Documento) => ({
+export const comPdfNo = (tipo: "capa" | "folhaDeRosto", id: string) => (d: DocumentoDeAntes) => ({
   ...d,
   abertura: { ...d.abertura, blocos: d.abertura.blocos.map((b) => (b.tipo === tipo ? { ...b, pdf: id } : b)) },
 });
@@ -39,18 +49,16 @@ export const comPdfNo = (tipo: "capa" | "folhaDeRosto", id: string) => (d: Docum
 export const EPIGRAFE_NO_TEXTO: Bloco = { tipo: "epigrafe", paragrafos: [[{ texto: "A clínica começa pela escuta." }]], autoria: "Autora Fictícia" };
 
 /** Dois apêndices e um anexo no fim do texto, para a folha que separa. */
-export const comApendicesEAnexos = (d: Documento): Documento => ({
-  ...d,
-  blocos: [
-    ...d.blocos,
+export const comApendicesEAnexos = <D extends DocumentoDeAntes | Documento>(d: D): D =>
+  noTexto(d, (texto) => [
+    ...texto,
     { tipo: "apendice", trechos: [{ texto: "Roteiro da entrevista" }] },
     { tipo: "paragrafo", trechos: [{ texto: "Primeira pergunta do roteiro." }] },
     { tipo: "apendice", trechos: [{ texto: "Termo de consentimento" }] },
     { tipo: "paragrafo", trechos: [{ texto: "Texto do termo." }] },
     { tipo: "anexo", trechos: [{ texto: "Parecer do comitê" }] },
     { tipo: "paragrafo", trechos: [{ texto: "Texto do parecer." }] },
-  ],
-});
+  ]);
 
 /** O começo da frase da faculdade no lugar da natureza, na folha de aprovação. */
 export const FRASE_DA_UNIVALI = "Este Trabalho foi julgado adequado e aprovado pelo Curso de Psicologia";
@@ -60,7 +68,7 @@ export const FRASE_DA_UNIVALI = "Este Trabalho foi julgado adequado e aprovado p
  * depois da folha de rosto: o autor, o título e o subtítulo, a frase da
  * faculdade, a área de concentração, a data de aprovação e a banca.
  */
-export const comFolhaDaUnivali = (d: Documento): Documento => {
+export const comFolhaDaUnivali = (d: DocumentoDeAntes): DocumentoDeAntes => {
   const i = d.abertura.blocos.findIndex((b) => b.tipo === "folhaDeRosto");
   const folha: BlocoDaAbertura = {
     tipo: "folhaDeAprovacao",
@@ -105,7 +113,7 @@ export const TITULO_EM_INGLES = "Welcoming in mental health: an internship exper
  * página de título com o título em outro idioma, as datas de submissão e
  * aprovação e a identificação, e os resumos sem página nova.
  */
-export const comoArtigoEmAbnt = (d: Documento): Documento => ({
+export const comoArtigoEmAbnt = (d: DocumentoDeAntes): DocumentoDeAntes => ({
   ...d,
   dados: {
     ...d.dados,

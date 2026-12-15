@@ -27,6 +27,8 @@ import { elementosDaAbertura, pedidoNoModelo, rotulosDoResumo, tituloRepetido } 
 import { idiomaParaTypst } from "./typst";
 import { faixasDoModelo, linhasDoDado, membrosDaBanca, textoDaPeca } from "../forma/pecas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
+import { textoDe } from "../documento/lista";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
@@ -34,6 +36,9 @@ const branco = carregarModelo("em-branco.txt");
 
 const dados = (mais: Partial<DadosDoTrabalho> = {}): DadosDoTrabalho => ({ ...documentoVazio().dados, tipo: "tcc", titulo: "O acolhimento", autores: ["Ana Souza"], ...mais });
 const tx = (texto: string) => [{ texto }];
+/** Um documento da forma de antes, na lista do trabalho (como na conversão dos arquivos). */
+const naLista = (mais: Partial<DocumentoDeAntes>, modelo = abnt): Documento =>
+  naListaDoTrabalho({ ...documentoVazio(), abertura: aberturaVazia(), ...mais, blocos: mais.blocos ?? textoDe(documentoVazio()) } as DocumentoDeAntes, modelo);
 
 describe("a folha de aprovação e a banca", () => {
   it("o modelo põe o autor no Topo, o título, a natureza e a data no Meio e a banca no Pé; a ABNT pede, a APA não", () => {
@@ -99,11 +104,10 @@ describe("a folha de aprovação e a banca", () => {
   });
 
   it("no PDF: a linha da assinatura de cada membro, com a largura do modelo, e o rótulo da banca", () => {
-    const doc: Documento = {
-      ...documentoVazio(),
+    const doc: Documento = naLista({
       dados: dados({ orientador: "Marta Ribeiro", banca: [{ orientador: true, titulacao: "Profa. Dra." }, { nome: "Rafael Prado" }] }),
       abertura: { ...aberturaVazia(), blocos: [{ tipo: "folhaDeAprovacao" }] },
-    };
+    });
     const typst = documentoParaTypst(doc, abnt);
     expect(typst.match(/line\(length: 100%, stroke: 0\.5pt\)/g)).toHaveLength(2);
     expect(typst).toContain("block(width: 10cm");
@@ -132,9 +136,9 @@ describe("a errata e as listas de siglas e de símbolos", () => {
 
   it("bloco vazio não sai; linhas em branco não saem; as colunas vêm do modelo", () => {
     const abertura = (...blocos: Abertura["blocos"]): Abertura => ({ ...aberturaVazia(), blocos });
-    expect(elementosDaAbertura(abertura({ tipo: "errata", referencia: [], linhas: [] }))).toEqual([]);
-    expect(elementosDaAbertura(abertura({ tipo: "listaDeSiglas", itens: [{ termo: tx(" "), significado: [] }] }))).toEqual([]);
-    const doc: Documento = { ...documentoVazio(), abertura: abertura(errata) };
+    expect(elementosDaAbertura(naLista({ abertura: abertura({ tipo: "errata", referencia: [], linhas: [] }) }), abnt)).toEqual([]);
+    expect(elementosDaAbertura(naLista({ abertura: abertura({ tipo: "listaDeSiglas", itens: [{ termo: tx(" "), significado: [] }] }) }), abnt)).toEqual([]);
+    const doc: Documento = naLista({ abertura: abertura(errata) });
     const typst = documentoParaTypst(doc, abnt);
     expect(typst).toContain("table.header([Folha], [Linha], [Onde se lê], [Leia\\-se])");
     expect(typst).toContain("[12], [8], [acolhimeto], [acolhimento]");
@@ -149,13 +153,13 @@ describe("a errata e as listas de siglas e de símbolos", () => {
     expect(paresEmOrdem(siglas, false).map((p) => p.termo[0].texto)).toEqual(["SUS", "caps", "ABNT"]);
     expect(valorEfetivo(abnt, "abertura.listas.siglas", "ordem")?.texto).toBe("alfabética");
     expect(valorEfetivo(abnt, "abertura.listas.simbolos", "ordem")?.texto).toBe("como a pessoa escreveu");
-    const doc: Documento = { ...documentoVazio(), abertura: { ...aberturaVazia(), blocos: [siglas, { tipo: "listaDeSimbolos", itens: pares("%", "§"), excecoes: { "página nova": "não" } }] } };
+    const doc: Documento = naLista({ abertura: { ...aberturaVazia(), blocos: [siglas, { tipo: "listaDeSimbolos", itens: pares("%", "§"), excecoes: { "página nova": "não" } }] } });
     const typst = documentoParaTypst(doc, abnt);
     expect(typst.indexOf("[ABNT]")).toBeLessThan(typst.indexOf("[SUS]"));
     expect(typst).toContain("[LISTA DE ABREVIATURAS E SIGLAS]");
     expect(typst).toContain("[LISTA DE SÍMBOLOS]");
     // A lista de símbolos na mesma página da de siglas ("só esta"): uma quebra a menos.
-    const comPagina = documentoParaTypst({ ...doc, abertura: { ...doc.abertura, blocos: [siglas, { tipo: "listaDeSimbolos", itens: pares("%") }] } }, abnt);
+    const comPagina = documentoParaTypst(naLista({ abertura: { ...aberturaVazia(), blocos: [siglas, { tipo: "listaDeSimbolos", itens: pares("%") }] } }), abnt);
     expect(comPagina.match(/#pagebreak\(\)/g)!.length).toBe(typst.match(/#pagebreak\(\)/g)!.length + 1);
   });
 
@@ -184,7 +188,7 @@ describe("o Resumo em “Outro idioma…”", () => {
   it("no PDF, o rótulo (em maiúsculas na ABNT) e as palavras-chave; o idioma do Typst fica o do trabalho", () => {
     expect(idiomaParaTypst("outro")).toBeUndefined();
     expect(idiomaParaTypst("pt-BR")).toEqual({ lang: "pt", region: "BR" });
-    const typst = documentoParaTypst({ ...documentoVazio(), abertura: { ...aberturaVazia(), blocos: [russo] } }, abnt);
+    const typst = documentoParaTypst(naLista({ abertura: { ...aberturaVazia(), blocos: [russo] } }), abnt);
     expect(typst).toContain("[РЕЗЮМЕ]");
     expect(typst).toContain("Ключевые слова\\:");
     expect(typst).not.toContain('lang: "outro"');
@@ -206,12 +210,8 @@ describe("o Resumo em “Outro idioma…”", () => {
 });
 
 describe("o título repetido no começo do texto (decisão 19)", () => {
-  const doc = (mais: Partial<Documento> = {}): Documento => ({
-    ...documentoVazio(),
-    dados: dados({ subtitulo: "um relato" }),
-    blocos: [{ tipo: "titulo", nivel: 1, trechos: tx("Introdução") }],
-    ...mais,
-  });
+  const doc = (mais: Partial<DocumentoDeAntes> = {}, modelo = apa): Documento =>
+    naLista({ dados: dados({ subtitulo: "um relato" }), blocos: [{ tipo: "titulo", nivel: 1, trechos: tx("Introdução") }], ...mais }, modelo);
 
   it("na APA, sai; com o “só este: não repetir”, não sai, mas a linha continua (para voltar)", () => {
     expect(tituloRepetido(apa, doc())).toEqual({ texto: "O acolhimento: um relato", sai: true });
@@ -223,8 +223,8 @@ describe("o título repetido no começo do texto (decisão 19)", () => {
 
   it("quando o texto já começa pelo título, não sai (como antes); na ABNT não há linha, a não ser com o “só este: repetir”", () => {
     expect(tituloRepetido(apa, doc({ blocos: [{ tipo: "titulo", nivel: 1, trechos: tx("O acolhimento") }] }))).toMatchObject({ sai: false, motivo: "o texto já começa pelo título" });
-    expect(tituloRepetido(abnt, doc())).toBeNull();
-    expect(tituloRepetido(abnt, doc({ tituloRepetido: { excecoes: { "repetir no começo do texto": "sim" } } }))).toEqual({ texto: "O acolhimento: um relato", sai: true });
+    expect(tituloRepetido(abnt, doc({}, abnt))).toBeNull();
+    expect(tituloRepetido(abnt, doc({ tituloRepetido: { excecoes: { "repetir no começo do texto": "sim" } } }, abnt))).toEqual({ texto: "O acolhimento: um relato", sai: true });
     expect(tituloRepetido(apa, doc({ dados: dados({ titulo: " " }) }))).toBeNull();
   });
 

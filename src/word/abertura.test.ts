@@ -10,6 +10,7 @@ import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prov
 import { comPdfsDeVerdade, pedidoDoCaso } from "../../scripts/word-lib";
 import { comOsPdfsDesenhados } from "../exportar/pdfs-desenhados";
 import { desenhistaDoNode } from "../pdf/desenho-no-node";
+import { aberturaDe, comAbertura, pecasDe } from "../documento/lista";
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { documentoParaWordComLista } from "./com-lista";
@@ -166,12 +167,11 @@ describe("a ficha catalográfica", () => {
     const n = carregarNorma("abnt.txt", {});
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     const { doc: comFicha } = pedidoDoCaso("ficha-pagina-inteira-abnt");
-    const ficha = comFicha.imagens.find((i) => comFicha.abertura.blocos.some((b) => b.tipo === "fichaCatalografica" && b.imagem === i.id))!;
+    const ficha = comFicha.imagens.find((i) => pecasDe(comFicha).some((b) => b.tipo === "fichaCatalografica" && b.imagem === i.id))!;
     const menor = { ...ficha, id: "ficha-menor", largura: 1200, altura: 800 };
     const comMenor: Documento = {
-      ...doc,
+      ...comAbertura(doc, aberturaDe(comFicha).map((b) => (b.tipo === "fichaCatalografica" ? { ...b, imagem: menor.id } : b))),
       imagens: [...doc.imagens, menor],
-      abertura: { ...comFicha.abertura, blocos: comFicha.abertura.blocos.map((b) => (b.tipo === "fichaCatalografica" ? { ...b, imagem: menor.id } : b)) },
     };
     const { documento: xml } = await partes(comMenor, n.modelo, n.csl);
     const secao = secoes(xml).find((s) => s.corpo.includes("Ficha catalográfica"))!;
@@ -185,11 +185,10 @@ describe("as folhas prontas (3n-1b, ideia 2)", () => {
     const n = carregarNorma("abnt.txt", {});
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     const { doc: comFicha } = pedidoDoCaso("ficha-pagina-inteira-abnt");
-    const ficha = comFicha.imagens.find((i) => comFicha.abertura.blocos.some((b) => b.tipo === "fichaCatalografica" && b.imagem === i.id))!;
+    const ficha = comFicha.imagens.find((i) => pecasDe(comFicha).some((b) => b.tipo === "fichaCatalografica" && b.imagem === i.id))!;
     const comCapa = (imagem: typeof ficha): Documento => ({
-      ...doc,
+      ...comAbertura(doc, aberturaDe(doc).map((b) => (b.tipo === "capa" ? { ...b, pdf: imagem.id } : b))),
       imagens: [...doc.imagens, imagem],
-      abertura: { ...doc.abertura, blocos: doc.abertura.blocos.map((b) => (b.tipo === "capa" ? { ...b, pdf: imagem.id } : b)) },
     });
     const capa = async (d: Documento) => secoes((await partes(d, n.modelo, n.csl)).documento)[0].corpo;
     const naImagem = await capa(comCapa(ficha));

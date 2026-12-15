@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { pedidoDoApud } from "../../../scripts/word-lib";
+import { textoDe } from "../../documento/lista";
 import { ehNota, textoSimples, type Bloco, type Imagem, type Trecho } from "../../documento/modelo";
 import { lerOdt } from "./odt";
 import { traduzir } from "./tradutor";
@@ -46,7 +47,7 @@ describe("ida e volta: os trabalhos do marco exportados pelo Apud em .docx e con
       const p = pedidoDoApud(pasta);
       const lido = lerOdt(new Uint8Array(readFileSync(`${process.cwd()}/testes/odt/marco-${pasta}.odt`)));
       const volta = await traduzir(lido.documento);
-      const original = p.doc.blocos;
+      const original = textoDe(p.doc);
       expect([titulos(original).length, notas(original).length, paragrafosDasCitacoes(original).length, tabelas(original).length, figuras(original, p.doc.imagens).length]).toEqual(QUANTOS[pasta]);
 
       // Os títulos, com os níveis, na mesma ordem; depois deles, só o título das referências.

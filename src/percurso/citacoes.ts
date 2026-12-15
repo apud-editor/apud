@@ -10,6 +10,7 @@
 // (os títulos e as legendas, `textosSemNota`). Num estilo importado (4a-3b),
 // as citações chegam prontas do processador (`comAsCitacoesProntas`).
 
+import { textoDe } from "../documento/lista";
 import { ehCitacao, ehNota, textosDosBlocos, textosSemNota, trechosNaOrdemDeLeitura, type Citacao, type Documento, type NotaDeRodape } from "../documento/modelo";
 import { comAsCitacoesProntas, criarMotor, type CitacaoMontada } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -28,13 +29,14 @@ export interface CitacoesDoTrabalho {
 
 /** As citações do trabalho, na ordem do texto, com o modelo do trabalho (no idioma dele) e, num estilo importado, as citações prontas. */
 export function citacoesDoTrabalho(doc: Documento, modelo: ModeloResolvido, prontas?: CitacaoMontada[]): CitacoesDoTrabalho {
+  const doTexto = textoDe(doc);
   const motor = comAsCitacoesProntas(criarMotor(doc, perfilDeCitacoes(modelo)), doc, prontas);
   const montadas = new Map<Citacao, CitacaoMontada>();
   const notas = new Map<NotaDeRodape, number>();
-  const semNota = textosSemNota(doc.blocos);
-  const capitulos = new Set(doc.blocos.flatMap((b) => (b.tipo === "titulo" && b.nivel === 1 ? [b.trechos] : [])));
+  const semNota = textosSemNota(doTexto);
+  const capitulos = new Set(doTexto.flatMap((b) => (b.tipo === "titulo" && b.nivel === 1 ? [b.trechos] : [])));
   const notasPedemReferencias = motor.obrasDasNotas.length > 0;
-  for (const trechos of textosDosBlocos(doc.blocos)) {
+  for (const trechos of textosDosBlocos(doTexto)) {
     if (capitulos.has(trechos)) motor.novoCapitulo();
     for (const { trecho: t, naNota } of trechosNaOrdemDeLeitura(trechos)) {
       if (ehNota(t)) notas.set(t.nota, motor.notaDaPessoa());

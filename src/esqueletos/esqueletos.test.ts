@@ -5,6 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
+import { aberturaDe, ehTituloRepetido } from "../documento/lista";
 import type { Bloco, Documento } from "../documento/modelo";
 import { documentoParaMarkdownComLista } from "../markdown/com-lista";
 import { documentoParaWordComLista } from "../word/com-lista";
@@ -207,7 +208,8 @@ describe("a orientação das seções fica só na tela: não sai no PDF, no Word
   const DICA = "Apresente o caso e diga por que vale a pena estudá-lo (orientação de teste).";
   const comBlocos = (blocos: Bloco[]): Documento => {
     const base = comoNaNorma(documentoDeProva().documento, norma.modelo);
-    return { ...base, blocos, abertura: { ...base.abertura, blocos: [] } };
+    // A Abertura sem peças: fica só o título repetido (se houver).
+    return { ...base, blocos: [...aberturaDe(base).filter(ehTituloRepetido), ...blocos] };
   };
   const com = comBlocos([titulo(1, "Introdução", DICA), paragrafo(), titulo(1, "Método"), paragrafo("Texto do método.")]);
   const sem = comBlocos([titulo(1, "Introdução"), paragrafo(), titulo(1, "Método"), paragrafo("Texto do método.")]);

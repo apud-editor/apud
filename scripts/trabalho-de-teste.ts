@@ -38,10 +38,11 @@
 // como Quadro junto com o quadro feito como imagem, e a tabela longa com a
 // largura de cada coluna (a tabela fica com 85% da largura do texto).
 
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../src/arquivos/formato";
-import { FAIXAS, type Bloco, type Documento, type Marca, type Referencia, type Trecho } from "../src/documento/modelo";
+import { FAIXAS, type Bloco, type Marca, type Referencia, type Trecho } from "../src/documento/modelo";
 import { conferirExcecoes, ELEMENTO_DA_NOTA, elementoDoBloco } from "../src/modelos/excecoes";
 import { carregarModelo, comoNaNorma, documentoDoTexto, imagemDoDisco, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
 
@@ -164,10 +165,10 @@ function tabelaLonga(): Bloco {
 }
 
 /** O documento do trabalho de teste. */
-export function documentoDeTeste(): Documento {
+export function documentoDeTeste(): DocumentoDeAntes {
   const referencias = JSON.parse(readFileSync(join(PASTA_PROVA, "referencias.json"), "utf8")) as Referencia[];
   const { documento } = documentoDoTexto(readFileSync(join(PASTA_DO_TRABALHO, "trabalho.md"), "utf8"), referencias, PASTA_DO_TRABALHO);
-  const { dados, abertura } = JSON.parse(readFileSync(join(PASTA_DO_TRABALHO, "abertura.json"), "utf8")) as Pick<Documento, "dados" | "abertura">;
+  const { dados, abertura } = JSON.parse(readFileSync(join(PASTA_DO_TRABALHO, "abertura.json"), "utf8")) as Pick<DocumentoDeAntes, "dados" | "abertura">;
   const blocos: Bloco[] = [];
   for (const b of documento.blocos) {
     const sozinho = b.tipo === "paragrafo" && b.trechos.length === 1 && "texto" in b.trechos[0] ? b.trechos[0].texto.trim() : undefined;

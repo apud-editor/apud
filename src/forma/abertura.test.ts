@@ -13,8 +13,11 @@ import {
   tirarDaAbertura,
   type Abertura,
   type DadosDoTrabalho,
+  documentoVazio,
   type Resumo,
 } from "../documento/modelo";
+import { carregarNorma } from "../../scripts/prova-lib";
+import { naListaDoTrabalho } from "./abertura-na-lista";
 import {
   dataPorExtenso,
   deNome,
@@ -26,6 +29,10 @@ import {
   repetirTituloNoTexto,
   nomeDoIdiomaNoModelo,
 } from "./abertura";
+
+const abnt = carregarNorma("abnt.txt");
+/** Os elementos que saem de uma Abertura (na forma de antes), pela lista do trabalho. */
+const elementos = (abertura: Abertura) => elementosDaAbertura(naListaDoTrabalho({ ...documentoVazio(), abertura, blocos: [] }, abnt.modelo), abnt.modelo);
 
 const texto = (t: string) => [[{ texto: t }]];
 const resumo = (idioma: string, t: string): Resumo => ({ tipo: "resumo", idioma, trechos: t ? [{ texto: t }] : [], palavrasChave: [] });
@@ -46,12 +53,12 @@ const tudoLigado = (): Abertura => ({
 
 describe("quais elementos saem, e em que ordem", () => {
   it("todo bloco da Abertura sai, em qualquer norma, na ordem da NBR 14724 (paridade entre as normas)", () => {
-    const tipos = elementosDaAbertura(tudoLigado()).map((e) => e.tipo);
+    const tipos = elementos(tudoLigado()).map((e) => e.tipo);
     expect(tipos).toEqual(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "resumo", "sumario"]);
   });
 
   it("os resumos saem na ordem da lista", () => {
-    const r = elementosDaAbertura(tudoLigado()).flatMap((e) => (e.tipo === "resumo" ? [e.resumo.idioma] : []));
+    const r = elementos(tudoLigado()).flatMap((e) => (e.tipo === "resumo" ? [e.resumo.idioma] : []));
     expect(r).toEqual(["pt-BR", "en"]);
   });
 
@@ -60,7 +67,7 @@ describe("quais elementos saem, e em que ordem", () => {
     a = tirarDaAbertura(a, a.blocos.findIndex((b) => b.tipo === "dedicatoria"));
     a.blocos = a.blocos.map((b) => (b.tipo === "epigrafe" ? { ...b, paragrafos: [[{ texto: "   " }]] } : b));
     a.blocos = ordenarAbertura([...a.blocos, { ...resumo("es", ""), palavrasChave: ["x"] }]);
-    const tipos = elementosDaAbertura(a).map((e) => e.tipo);
+    const tipos = elementos(a).map((e) => e.tipo);
     expect(tipos).not.toContain("dedicatoria");
     expect(tipos).not.toContain("epigrafe");
     expect(tipos.filter((t) => t === "resumo")).toHaveLength(2);
@@ -69,12 +76,12 @@ describe("quais elementos saem, e em que ordem", () => {
   it("a ordem é a da norma, mesmo que os blocos venham noutra ordem", () => {
     const a = tudoLigado();
     a.blocos = [...a.blocos].reverse();
-    const tipos = elementosDaAbertura(a).map((e) => (e.tipo === "resumo" ? e.resumo.idioma : e.tipo));
+    const tipos = elementos(a).map((e) => (e.tipo === "resumo" ? e.resumo.idioma : e.tipo));
     expect(tipos).toEqual(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "agradecimentos", "epigrafe", "en", "pt-BR", "sumario"]);
   });
 
   it("abertura sem blocos: nada sai", () => {
-    expect(elementosDaAbertura(aberturaVazia())).toEqual([]);
+    expect(elementos(aberturaVazia())).toEqual([]);
   });
 });
 

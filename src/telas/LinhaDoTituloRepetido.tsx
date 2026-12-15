@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { listaDaAbertura } from "../forma/abertura-na-lista";
 import type { Abertura, Bloco, DadosDoTrabalho } from "../documento/modelo";
 import { tituloRepetido } from "../forma/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -7,7 +8,7 @@ import { HistoricoDoTituloRepetido, naoRepetirAqui, repetirAqui, type TituloRepe
 interface Props {
   modelo: ModeloResolvido;
   dados: DadosDoTrabalho;
-  /** O "só este" de agora (Documento.tituloRepetido). */
+  /** O "só este" de agora (o do título repetido, que fecha a Abertura na lista do trabalho). */
   valor: TituloRepetidoDoDocumento;
   aoMudar: (novo: TituloRepetidoDoDocumento) => void;
   /** O texto de agora: o título só se repete quando o texto não começa por ele. */
@@ -54,7 +55,7 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
     raiz.current?.querySelector<HTMLElement>("button")?.focus();
   });
 
-  const linha = tituloRepetido(modelo, { dados, blocos, tituloRepetido: valor, abertura });
+  const linha = tituloRepetido(modelo, { dados, blocos: [...listaDaAbertura(abertura?.blocos ?? [], valor, modelo), ...blocos] });
   if (!linha) return null;
 
   const mudar = (novo: TituloRepetidoDoDocumento) => {

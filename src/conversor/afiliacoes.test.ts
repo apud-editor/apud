@@ -13,6 +13,8 @@ import { afiliacoesDoTrabalho, marcaDaAfiliacao, marcasEmSobrescrito } from "../
 import { ocupaAFolha, paginaDeTituloPropria, paginaNovaPodeSair, sobrenomeDoAutor, sobrenomeNoCabecalho, tituloRepetido } from "../forma/abertura";
 import { afiliacoesDaFolha, faixasDaFolha, textoDaPeca } from "../forma/pecas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
+import type { ModeloResolvido } from "../modelos/tipos";
 
 const norma = (arquivo: string, ajustes: Record<string, string> = {}) => carregarNorma(arquivo, ajustes);
 const abnt = norma("abnt.txt");
@@ -108,7 +110,7 @@ describe("os autores mudam de lugar sem perder as afiliações", () => {
 });
 
 const paginaDeTitulo = (faixas?: FaixasDaFolha): Abertura => ({ blocos: [faixas ? { tipo: "paginaDeTitulo", faixas } : { tipo: "paginaDeTitulo" }], guardados: [], semIdentificacao: false });
-const doc = (d: DadosDoTrabalho, abertura: Abertura): Documento => ({
+const antes = (d: DadosDoTrabalho, abertura: Abertura): DocumentoDeAntes => ({
   ...documentoVazio(),
   dados: d,
   abertura,
@@ -116,6 +118,8 @@ const doc = (d: DadosDoTrabalho, abertura: Abertura): Documento => ({
     { tipo: "paragrafo", trechos: [{ texto: "O texto começa aqui." }, { nota: { trechos: [{ texto: "Uma nota do texto." }] } }] },
   ],
 });
+/** O documento na lista do trabalho, com as quebras do modelo (o da APA, se nenhum). */
+const doc = (d: DadosDoTrabalho, abertura: Abertura, modelo: ModeloResolvido = apa.modelo): Documento => naListaDoTrabalho(antes(d, abertura), modelo);
 
 describe("as peças da folha", () => {
   it("APA: os autores numa linha com os números sobrescritos, e cada afiliação na sua linha, com o número na frente", () => {
@@ -205,7 +209,7 @@ describe("o PDF", () => {
   });
 
   it("ABNT: as afiliações nas notas (*, †), a segunda chamada da mesma nota repetida, e as notas do texto começando em 1", () => {
-    const d = doc(dados(tres), paginaDeTitulo(todas));
+    const d = doc(dados(tres), paginaDeTitulo(todas), abnt.modelo);
     const typst = documentoParaTypst(d, abnt.modelo, { csl: abnt.csl });
     expect(typst).toContain(`Ana Souza#footnote(numbering: (..n) => "*")[Universidade A]<apud-afiliacao-paginaDeTitulo-1>`);
     expect(typst).toContain(`Bruno Lima#footnote(<apud-afiliacao-paginaDeTitulo-1>, numbering: (..n) => "*")#footnote(numbering: (..n) => "†")[Universidade B]<apud-afiliacao-paginaDeTitulo-2>`);
@@ -217,7 +221,7 @@ describe("o PDF", () => {
 
   it("ABNT: a capa com a afiliação (arrumada pela pessoa) também leva as notas, numa página só", () => {
     const capa: FaixasDaFolha = { topo: [{ tipo: "dado", campo: "instituicao" }, { tipo: "dado", campo: "autores", excecoes: { afastar: "sim" } }, { tipo: "dado", campo: "afiliacao" }], meio: [{ tipo: "dado", campo: "titulo" }], pe: [{ tipo: "dado", campo: "cidade" }] };
-    const d = doc(dados({ ...tres, cidade: "Itajaí" }), { blocos: [{ tipo: "capa", faixas: capa }], guardados: [], semIdentificacao: false });
+    const d = doc(dados({ ...tres, cidade: "Itajaí" }), { blocos: [{ tipo: "capa", faixas: capa }], guardados: [], semIdentificacao: false }, abnt.modelo);
     const typst = documentoParaTypst(d, abnt.modelo, { csl: abnt.csl });
     expect(notas(typst, d)).toEqual(["*", "†", "1"]);
     expect(paginas(typst, d)).toBe(2);
@@ -267,10 +271,13 @@ describe("as marcas do MLA", () => {
     // não", ele fica na primeira página, embaixo da identificação.
     expect(paginaNovaPodeSair("paginaDeTitulo", "resumo", mla.modelo)).toBe(true);
     expect(paginaNovaPodeSair("paginaDeTitulo", "resumo", apa.modelo)).toBe(false);
-    const comResumo = (excecoes?: Record<string, string>): Documento => ({
-      ...d,
-      abertura: { ...d.abertura, blocos: [...d.abertura.blocos, { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Um resumo." }], palavrasChave: [], ...(excecoes ? { excecoes } : {}) }] },
-    });
+    const comResumo = (excecoes?: Record<string, string>): Documento => {
+      const a = paginaDeTitulo();
+      return naListaDoTrabalho(
+        antes(dados(), { ...a, blocos: [...a.blocos, { tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "Um resumo." }], palavrasChave: [], ...(excecoes ? { excecoes } : {}) }] }),
+        mla.modelo,
+      );
+    };
     expect(paginas(documentoParaTypst(comResumo(), mla.modelo, { csl: mla.csl }), d)).toBe(3);
     expect(paginas(documentoParaTypst(comResumo({ "página nova": "não" }), mla.modelo, { csl: mla.csl }), d)).toBe(2);
   });

@@ -7,6 +7,7 @@ import { layoutDocument } from "docx/layout";
 import { describe, expect, it } from "vitest";
 import { comNotaNoApendice, comTituloNoApendice, NOTA_NO_APENDICE, pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
 import { comIndiceRemissivo } from "../../scripts/indice-de-prova";
+import { comTexto, textoDe } from "../documento/lista";
 import type { Documento } from "../documento/modelo";
 import { documentoDoWordComLista, documentoParaWordComLista } from "./com-lista";
 import { instrucaoDoIndice, paginasEscritas, TermosDoWord } from "./indice";
@@ -278,17 +279,15 @@ describe("as aspas no índice remissivo do Word (R0c-11; ficou da R0c-6, A-D12)"
   /** O documento de prova com o índice, um termo com aspas e apóstrofo, e uma remissiva com aspas. */
   const comAspas = (d: Documento): Documento => {
     const c = comIndiceRemissivo()(d);
-    const indice = c.blocos.at(-1)!;
+    const texto = textoDe(c);
+    const indice = texto.at(-1)!;
     if (indice.tipo !== "indice") throw new Error("o índice não está no fim");
-    const pulsao = c.blocos.findIndex((b) => b.tipo === "paragrafo" && b.trechos.some((t) => "texto" in t && t.texto.startsWith("O conceito de pulsão")));
+    const pulsao = texto.findIndex((b) => b.tipo === "paragrafo" && b.trechos.some((t) => "texto" in t && t.texto.startsWith("O conceito de pulsão")));
     const termo: Documento["blocos"][number] = {
       tipo: "paragrafo",
       trechos: [{ texto: "A " }, { texto: "Lei Áurea", indice: { forma: 'Lei "Áurea"', sub: "d'Ávila" } }, { texto: " de 1888." }],
     };
-    return {
-      ...c,
-      blocos: [...c.blocos.slice(0, pulsao + 1), termo, ...c.blocos.slice(pulsao + 1, -1), { ...indice, remissivas: [...(indice.remissivas ?? []), { de: "Abolição", para: 'Lei "Áurea"' }] }],
-    };
+    return comTexto(c, [...texto.slice(0, pulsao + 1), termo, ...texto.slice(pulsao + 1, -1), { ...indice, remissivas: [...(indice.remissivas ?? []), { de: "Abolição", para: 'Lei "Áurea"' }] }]);
   };
 
   it("os termos, os subcabeçalhos, as remissivas e os XE com as aspas curvas, como o PDF", async () => {

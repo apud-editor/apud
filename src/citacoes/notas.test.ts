@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
 import { documentoVazio, type Autor, type Bloco, type Citacao, type Documento, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota } from "../documento/modelo";
+import { textoDe as textoDoDoc } from "../documento/lista";
 import { referenciasDasNotas } from "./lista-a-mao";
 import { pedacosComoTexto, textoAutomatico, type CitacaoMontada } from "./motor";
 import { chamadaComANota, notaNoRotulo, pedacosDaLatina, pedacosDaNota, textoDaNotaComALatina } from "./notas";
@@ -56,7 +57,7 @@ const NOTAS = { "sistema de chamada": "notas" };
 /** Cada citação como sai: o que fica no texto e, entre colchetes, a nota com o número (ou "no lugar"). */
 function comoSaem(doc: Documento, ajustes: Record<string, string> = NOTAS): string[] {
   const n = carregarNorma("abnt.txt", ajustes);
-  const referencias = referenciasDasNotas(doProcessador(doc, n.modelo, n.csl).listas, doc.blocos);
+  const referencias = referenciasDasNotas(doProcessador(doc, n.modelo, n.csl).listas, textoDoDoc(doc));
   return montarTodas(doc, n.perfil).map((m) => textoDe(m, referencias));
 }
 const textoDe = (m: CitacaoMontada, referencias?: Parameters<typeof pedacosDaNota>[1]) => {

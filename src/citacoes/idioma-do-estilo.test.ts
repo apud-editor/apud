@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import type { Referencia } from "../documento/modelo";
+import { naListaDoTrabalho } from "../forma/abertura-na-lista";
 import { estiloNoIdioma, idiomaDoEstilo } from "./idioma-do-estilo";
 import { prepararReferencias } from "./preparar";
 
@@ -99,7 +100,7 @@ describe("o documento de prova em outro idioma", () => {
   const { documento } = documentoDeProva();
   const codigo = (arquivo: string, idioma: string) => {
     const n = carregarNorma(arquivo, {}, idioma);
-    return documentoParaTypstComLista({ ...documento, dados: { ...documento.dados, idioma } }, n.modelo, { titulo: "Prova", csl: n.csl });
+    return documentoParaTypstComLista(naListaDoTrabalho({ ...documento, dados: { ...documento.dados, idioma } }, n.modelo), n.modelo, { titulo: "Prova", csl: n.csl });
   };
 
   it("ABNT em inglês: a lista com os termos do inglês, o “In” e o “p.” da ABNT, as citações com “and” e “emphasis added”", () => {

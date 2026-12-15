@@ -4,7 +4,10 @@
 // com um "ver" e um "ver também". Usado pelo gabarito (scripts/codigo-lib.ts)
 // e pelo exemplo para o Windows (testes/exemplos/indice-por-dentro.apud).
 
-import { ehCitacao, ehNota, ehReferenciaCruzada, type Bloco, type Documento, type ListaDoIndice, type TermoDoIndice, type Trecho, type TrechoDeTexto } from "../src/documento/modelo";
+import type { Documento } from "../src/documento/modelo";
+import { noTexto } from "./abertura-de-prova";
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
+import { ehCitacao, ehNota, ehReferenciaCruzada, type Bloco, type ListaDoIndice, type TermoDoIndice, type Trecho, type TrechoDeTexto } from "../src/documento/modelo";
 
 const ehTexto = (t: Trecho): t is TrechoDeTexto => !ehCitacao(t) && !ehNota(t) && !ehReferenciaCruzada(t);
 
@@ -43,13 +46,14 @@ const textoDe = (b: Bloco) => ("trechos" in b && Array.isArray(b.trechos) ? b.tr
 /** O documento de prova com os termos marcados e o bloco do índice (o geral, o dos assuntos ou o dos nomes) no fim. */
 export const comIndiceRemissivo =
   (lista: ListaDoIndice = "todos") =>
-  (d: Documento): Documento => {
+  <D extends DocumentoDeAntes | Documento>(d: D): D =>
+    noTexto(d, (texto) => {
     // Um parágrafo a mais, logo depois do da pulsão, com um nome e a transferência.
-    const pulsao = d.blocos.findIndex((b) => textoDe(b).startsWith("O conceito de pulsão"));
+    const pulsao = texto.findIndex((b) => textoDe(b).startsWith("O conceito de pulsão"));
     const blocos: Bloco[] = [
-      ...d.blocos.slice(0, pulsao + 1),
+      ...texto.slice(0, pulsao + 1),
       { tipo: "paragrafo", trechos: [{ texto: "Para Sigmund Freud, a transferência é o motor do tratamento." }] },
-      ...d.blocos.slice(pulsao + 1),
+      ...texto.slice(pulsao + 1),
     ];
     for (const [comeco, alvo, indice] of TERMOS) {
       const i = blocos.findIndex((b) => textoDe(b).startsWith(comeco) && textoDe(b).includes(alvo));
@@ -65,5 +69,5 @@ export const comIndiceRemissivo =
         { de: "Vínculo", para: "Transferência", tambem: true },
       ],
     });
-    return { ...d, blocos };
-  };
+    return blocos;
+    });

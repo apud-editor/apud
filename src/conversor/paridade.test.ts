@@ -16,9 +16,10 @@ import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { elementosDaAbertura, pedidoNoModelo, tituloRepetido } from "../forma/abertura";
 import { camposDaFolha, elementoDaPeca, valorDaPeca } from "../forma/pecas";
 import { elemento as definicaoDoElemento } from "../modelos/elementos";
-import { CAMPOS_DAS_PECAS, documentoVazio, FOLHAS_EM_FAIXAS, ORDEM_DA_ABERTURA, TIPOS_SOLTOS_DA_ABERTURA, type BlocoDaAbertura, type Documento, type TipoDaAbertura } from "../documento/modelo";
+import { CAMPOS_DAS_PECAS, documentoVazio, FOLHAS_EM_FAIXAS, ORDEM_DA_ABERTURA, TIPOS_SOLTOS_DA_ABERTURA, type BlocoDaAbertura, type TipoDaAbertura } from "../documento/modelo";
 import { opcoesDeAdicionar, notaDaNorma } from "../telas/abertura";
 import { aberturaVazia } from "../documento/modelo";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 
 const raiz = join(import.meta.dirname, "..", "..");
 const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
@@ -108,7 +109,7 @@ const umDeCada = (): BlocoDaAbertura[] =>
     }
   });
 
-function documentoComTudo(): Documento {
+function documentoComTudo(): DocumentoDeAntes {
   const figura = imagemDoDisco(join(PASTA_TESTES, "trabalho-de-teste", "fluxo-acolhimento.png"), "fluxo.png");
   return {
     ...documentoVazio(),
@@ -131,7 +132,7 @@ function documentoComTudo(): Documento {
       { tipo: "figura", id: "f1", imagem: figura.id, largura: 50, titulo: [{ texto: "Fluxo" }], fonte: [{ texto: "A autora" }] },
       { tipo: "tabela", id: "t1", titulo: [{ texto: "Dados" }], fonte: [{ texto: "A autora" }], linhas: [[[{ texto: "A" }], [{ texto: "B" }]], [[{ texto: "1" }], [{ texto: "2" }]]], cabecalho: 1 },
     ],
-  } as Documento;
+  } as DocumentoDeAntes;
 }
 
 describe("paridade entre as normas: todo modelo oferece tudo", () => {
@@ -162,16 +163,17 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
 
       it("o que está na Abertura sai no PDF, inteiro: tirar qualquer elemento muda o código", () => {
         const doc = documentoComTudo();
-        expect(elementosDaAbertura(doc.abertura).map((e) => e.tipo)).toEqual([...ORDEM_DA_ABERTURA]);
+        const naLista = (d: DocumentoDeAntes) => naListaDoTrabalho(d, modelo);
+        expect(elementosDaAbertura(naLista(doc), modelo).map((e) => e.tipo)).toEqual([...ORDEM_DA_ABERTURA]);
         // Sem citações: o estilo das referências não entra.
-        const inteiro = documentoParaTypst(doc, modelo, {});
-        mapearImagens(compilador, doc, undefined, modelo);
+        const inteiro = documentoParaTypst(naLista(doc), modelo, {});
+        mapearImagens(compilador, naLista(doc), undefined, modelo);
         const r = compilador.compile({ mainFileContent: inteiro });
         if (!r.result) r.printDiagnostics();
         expect(r.result, "o PDF com tudo na Abertura monta").toBeTruthy();
         for (const tipo of ORDEM_DA_ABERTURA) {
           const sem = { ...doc, abertura: { ...doc.abertura, blocos: doc.abertura.blocos.filter((b) => b.tipo !== (tipo as TipoDaAbertura)) } };
-          expect(documentoParaTypst(sem, modelo, {}), `sem ${tipo}`).not.toBe(inteiro);
+          expect(documentoParaTypst(naLista(sem), modelo, {}), `sem ${tipo}`).not.toBe(inteiro);
         }
       });
 
@@ -193,7 +195,7 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
 
       it("o título repetido no começo do texto: o “só este” liga e desliga em qualquer modelo (etapa 3j)", () => {
         const doc = documentoComTudo();
-        const comSoEste = (valor: "sim" | "não") => ({ ...doc, tituloRepetido: { excecoes: { "repetir no começo do texto": valor } } });
+        const comSoEste = (valor: "sim" | "não") => naListaDoTrabalho({ ...doc, tituloRepetido: { excecoes: { "repetir no começo do texto": valor } } }, modelo);
         expect(tituloRepetido(modelo, comSoEste("sim"))?.sai).toBe(true);
         expect(tituloRepetido(modelo, comSoEste("não"))?.sai ?? false).toBe(false);
         expect(documentoParaTypst(comSoEste("sim"), modelo, {})).not.toBe(documentoParaTypst(comSoEste("não"), modelo, {}));

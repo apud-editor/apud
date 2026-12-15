@@ -7,8 +7,9 @@
 import { describe, expect, it } from "vitest";
 import { CM, lerPdf, linhas, montar, montarNoModeloDaPessoa, textoDa, type Pdf } from "../../scripts/pdf-de-teste";
 import { comApendicesEAnexos } from "../../scripts/abertura-de-prova";
-import { carregarNorma, comoNaNorma } from "../../scripts/prova-lib";
-import type { Documento } from "../documento/modelo";
+import { carregarNorma, comoNaNormaDeAntes } from "../../scripts/prova-lib";
+import type { Bloco } from "../documento/modelo";
+import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
 
 /** A página do sumário (a primeira com o título "SUMÁRIO"). */
 const sumario = (pdf: Pdf) => pdf.find((p) => linhas(p).some((l) => l.texto === "SUMÁRIO"))!;
@@ -75,9 +76,9 @@ describe("o sumário com um destaque por nível e as entradas recuadas (3n-2b, i
 describe("os títulos 4 e 5 da APA no sumário (6c; decisão do Claude, 09/12/2026)", () => {
   // O PDF faz como o Word: o título 4 ou 5 entra no sumário quando o sumário mostra o nível dele, sempre sem o
   // ponto do fim, corra ele no parágrafo ou não. No texto, o ponto continua.
-  const comSumario = (d: Documento): Documento => {
+  const comSumario = (d: DocumentoDeAntes): DocumentoDeAntes => {
     const sumario = d.abertura.blocos.find((b) => b.tipo === "sumario")!;
-    const doc = comoNaNorma(d, carregarNorma("apa.txt").modelo);
+    const doc = comoNaNormaDeAntes(d, carregarNorma("apa.txt").modelo);
     return { ...doc, abertura: { ...doc.abertura, blocos: [...doc.abertura.blocos, sumario] } };
   };
 
@@ -109,7 +110,7 @@ describe("a coluna do número no sumário e nas listas (R0c-11: B-D17 e A-M2 = B
   const doisNiveis: [string, string, string][] = [["abertura.sumario", "níveis", "2 níveis"]];
   /** Onde começa o título da entrada (o pedaço de texto dele, depois do número). */
   const inicioDoTitulo = (pdf: Pdf, titulo: string) => sumario(pdf).pedacos.find((p) => p.texto.includes(titulo))!.x;
-  const semOsNiveisDeBaixo = (d: Documento): Documento => ({ ...d, blocos: d.blocos.filter((b) => b.tipo !== "titulo" || b.nivel <= 2) });
+  const semOsNiveisDeBaixo = (d: DocumentoDeAntes): DocumentoDeAntes => ({ ...d, blocos: d.blocos.filter((b) => b.tipo !== "titulo" || b.nivel <= 2) });
 
   it("B-D17: com 2 níveis, os títulos de nível 3 a 5 (que o sumário não mostra) não alargam a coluna do número", async () => {
     const com = await lerPdf(montarNoModeloDaPessoa("abnt.txt", doisNiveis));
@@ -121,10 +122,10 @@ describe("a coluna do número no sumário e nas listas (R0c-11: B-D17 e A-M2 = B
   });
 
   it("B-D17: o número escrito num título de dentro do apêndice (que fica fora do sumário) não alarga a coluna", async () => {
-    const comTituloNoApendice = (d: Documento): Documento => {
+    const comTituloNoApendice = (d: DocumentoDeAntes): DocumentoDeAntes => {
       const c = comApendicesEAnexos(d);
       const i = c.blocos.findIndex((b) => b.tipo === "apendice");
-      const titulo: Documento["blocos"][number] = { tipo: "titulo", nivel: 2, trechos: [{ texto: "10.10.10.10 Perguntas de abertura do roteiro" }] };
+      const titulo: Bloco = { tipo: "titulo", nivel: 2, trechos: [{ texto: "10.10.10.10 Perguntas de abertura do roteiro" }] };
       return { ...c, blocos: [...c.blocos.slice(0, i + 1), titulo, ...c.blocos.slice(i + 1)] };
     };
     const com = await lerPdf(montar("abnt.txt", {}, comTituloNoApendice));
@@ -144,7 +145,7 @@ describe("a coluna do número no sumário e nas listas (R0c-11: B-D17 e A-M2 = B
     expect(typst.indexOf("let largura")).toBeLessThan(typst.indexOf("show outline.entry"));
     expect(doSumario.slice(0, doSumario.indexOf("outline(title"))).not.toContain(".map(x => measure(x).width)");
     // As listas de ilustrações e de tabelas.
-    const comAsListas = (d: Documento): Documento => ({ ...d, abertura: { ...d.abertura, blocos: [{ tipo: "listaDeIlustracoes" }, { tipo: "listaDeTabelas" }, ...d.abertura.blocos] } });
+    const comAsListas = (d: DocumentoDeAntes): DocumentoDeAntes => ({ ...d, abertura: { ...d.abertura, blocos: [{ tipo: "listaDeIlustracoes" }, { tipo: "listaDeTabelas" }, ...d.abertura.blocos] } });
     const comListas = montar("abnt.txt", {}, comAsListas, true).typst;
     const linha = comListas.indexOf("let linha(etiqueta, prefixo, titulo)");
     expect(linha).toBeGreaterThan(-1);

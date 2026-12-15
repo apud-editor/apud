@@ -6,10 +6,9 @@
 // A forma de cada elemento na página (medidas, destaques, rótulos da norma)
 // fica em `folhas.ts` (`formaDaAbertura`, a forma resolvida da 6a-1c).
 
+import { aberturaDe, pecasDe, textoDe, tituloRepetidoDe } from "../documento/lista";
 import {
   ehTexto,
-  ordenarAbertura,
-  type Abertura,
   type Bloco,
   type DadosDoTrabalho,
   type Data,
@@ -21,6 +20,7 @@ import {
   IDIOMA_OUTRO,
   type ListaDeSiglas,
   type Documento,
+  type PaginaDaAbertura,
   type PaginaEmBrancoDaAbertura,
   type Resumo,
   type TextoDaAbertura,
@@ -30,11 +30,12 @@ import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import { ehPortugues, palavraNoIdioma, type TraducaoDoModelo } from "../modelos/idiomas";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { faixasDasLinhas } from "./pecas";
 
 // ---------------------------------------------------------------------------
 // Quais elementos saem, e em que ordem
 
-export type ElementoDaAbertura =
+export type ElementoDaAbertura = (
   | { tipo: "capa"; faixas?: FaixasDaFolha; pdf?: string }
   | { tipo: "folhaDeRosto"; faixas?: FaixasDaFolha; pdf?: string }
   | { tipo: "fichaCatalografica"; bloco: FichaCatalografica }
@@ -50,7 +51,15 @@ export type ElementoDaAbertura =
   | { tipo: "listaDeSiglas"; bloco: ListaDeSiglas }
   | { tipo: "listaDeSimbolos"; bloco: ListaDeSiglas }
   | { tipo: "sumario"; excecoes?: Excecoes }
-  | { tipo: "paginaEmBranco"; bloco: PaginaEmBrancoDaAbertura };
+  | { tipo: "paginaEmBranco"; bloco: PaginaEmBrancoDaAbertura }
+) & {
+  /**
+   * R3g-1: na lista do trabalho, há uma quebra de página logo antes do bloco.
+   * Sem ela, ele fica na página do elemento de cima, onde a norma deixa
+   * (forma/folhas-da-abertura.ts).
+   */
+  quebraAntes?: true;
+};
 
 /** O elemento da árvore de cada parte da abertura. */
 export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = {
@@ -90,58 +99,66 @@ export function pedidoNoModelo(modelo: ModeloResolvido) {
 }
 
 /**
- * Os blocos da abertura que saem no PDF, na ordem da Abertura (a ordem da
- * NBR 14724: capa, folha de rosto, ficha catalográfica, página de título,
- * errata, folha de aprovação, dedicatória, agradecimentos, epígrafe, resumos,
- * listas e sumário, sempre o último). Todo bloco que está na Abertura sai, em
+ * Os blocos da abertura que saem no PDF, na ordem da lista do trabalho
+ * (R3g-1). Num trabalho feito pelas telas de hoje, é a ordem da NBR 14724:
+ * capa, folha de rosto, ficha catalográfica, página de título, errata, folha
+ * de aprovação, dedicatória, agradecimentos, epígrafe, resumos, listas e
+ * sumário, sempre o último (lugar-da-norma.ts). Todo bloco que está na Abertura sai, em
  * qualquer modelo: a norma só decide o que vem num trabalho novo (paridade
  * entre as normas). Bloco de texto vazio (dedicatória sem texto, resumo sem
  * texto, errata sem linhas nem referência, lista de siglas sem pares) não sai.
  */
-export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
+export function elementosDaAbertura(doc: Pick<Documento, "blocos" | "dados">, modelo: ModeloResolvido): ElementoDaAbertura[] {
   const temTexto = (paragrafos: { texto: string }[][]) => paragrafos.some((p) => p.some((t) => t.texto.trim()));
   const lista: ElementoDaAbertura[] = [];
-  for (const b of ordenarAbertura(abertura.blocos)) {
+  // R3g-1: na ordem da lista do trabalho (uma peça fora da ordem da norma sai onde está), com a quebra de cada peça.
+  let quebra = false;
+  for (const b of aberturaDe(doc)) {
+    const quebraAntes = quebra;
+    quebra = b.tipo === "quebra";
+    const por = (el: ElementoDaAbertura) => lista.push(quebraAntes ? { ...el, quebraAntes: true } : el);
+    // As linhas da página, nas faixas (R3g-1). Sem linhas, as do modelo.
+    const faixas = (p: PaginaDaAbertura) => (p.linhas ? { faixas: faixasDasLinhas(modelo, p.tipo, p.linhas, doc.dados) } : {});
     switch (b.tipo) {
       case "dedicatoria":
       case "agradecimentos":
-        if (temTexto(b.paragrafos)) lista.push({ tipo: b.tipo, bloco: b });
+        if (temTexto(b.paragrafos)) por({ tipo: b.tipo, bloco: b });
         break;
       case "epigrafe":
-        if (temTexto(b.paragrafos)) lista.push({ tipo: "epigrafe", bloco: b });
+        if (temTexto(b.paragrafos)) por({ tipo: "epigrafe", bloco: b });
         break;
       case "resumo":
-        if (b.trechos.some((t) => ehTexto(t) && t.texto.trim())) lista.push({ tipo: "resumo", resumo: b });
+        if (b.trechos.some((t) => ehTexto(t) && t.texto.trim())) por({ tipo: "resumo", resumo: b });
         break;
       case "sumario":
       case "listaDeTabelas":
-        lista.push(b.excecoes ? { tipo: b.tipo, excecoes: b.excecoes } : { tipo: b.tipo });
+        por(b.excecoes ? { tipo: b.tipo, excecoes: b.excecoes } : { tipo: b.tipo });
         break;
       case "listaDeIlustracoes":
         // 3n-2a: a lista de uma espécie só.
-        lista.push({ tipo: b.tipo, ...(b.excecoes ? { excecoes: b.excecoes } : {}), ...(b.especie ? { especie: b.especie } : {}) });
+        por({ tipo: b.tipo, ...(b.excecoes ? { excecoes: b.excecoes } : {}), ...(b.especie ? { especie: b.especie } : {}) });
         break;
       case "capa":
       case "folhaDeRosto":
         // 3n-1b (ideia 2): o PDF pronto que sai no lugar da folha montada.
-        lista.push({ tipo: b.tipo, ...(b.faixas ? { faixas: b.faixas } : {}), ...(b.pdf ? { pdf: b.pdf } : {}) });
+        por({ tipo: b.tipo, ...faixas(b), ...(b.pdf ? { pdf: b.pdf } : {}) });
         break;
       case "paginaDeTitulo":
       case "folhaDeAprovacao":
-        lista.push(b.faixas ? { tipo: b.tipo, faixas: b.faixas } : { tipo: b.tipo });
+        por({ tipo: b.tipo, ...faixas(b) });
         break;
       case "errata":
-        if (temErrata(b)) lista.push({ tipo: "errata", bloco: b });
+        if (temErrata(b)) por({ tipo: "errata", bloco: b });
         break;
       case "listaDeSiglas":
       case "listaDeSimbolos":
-        if (b.itens.some((p) => [...p.termo, ...p.significado].some((t) => t.texto.trim()))) lista.push({ tipo: b.tipo, bloco: b });
+        if (b.itens.some((p) => [...p.termo, ...p.significado].some((t) => t.texto.trim()))) por({ tipo: b.tipo, bloco: b });
         break;
       case "fichaCatalografica":
-        lista.push({ tipo: "fichaCatalografica", bloco: b });
+        por({ tipo: "fichaCatalografica", bloco: b });
         break;
       case "paginaEmBranco":
-        lista.push({ tipo: "paginaEmBranco", bloco: b });
+        por({ tipo: "paginaEmBranco", bloco: b });
         break;
     }
   }
@@ -401,26 +418,24 @@ export interface LinhaDoTituloRepetido {
 /**
  * O título do trabalho repetido no começo do texto (APA; decisão 19). Tudo o
  * que sai no PDF aparece no editor: a 3j-2 mostra esta linha fina no alto do
- * texto, e Delete guarda o "só este: não repetir" em Documento.tituloRepetido.
+ * texto, e Delete guarda o "só este: não repetir" no bloco do título repetido.
  * Null quando não há linha: o trabalho não tem título, ou nem o modelo (com as
  * escolhas do trabalho) nem o "só este" pedem a repetição.
  */
-export function tituloRepetido(
-  modelo: ModeloResolvido,
-  doc: Pick<Documento, "dados" | "blocos" | "tituloRepetido"> & { abertura?: Pick<Abertura, "blocos"> },
-): LinhaDoTituloRepetido | null {
+export function tituloRepetido(modelo: ModeloResolvido, doc: Pick<Documento, "dados" | "blocos">): LinhaDoTituloRepetido | null {
   const titulo = doc.dados.titulo.trim();
   if (!titulo) return null;
   const sim = (v: { valor: { tipo: string; valor?: unknown } } | undefined) => v?.valor.tipo === "simnao" && v.valor.valor === true;
   const doModelo = sim(valorEfetivo(modelo, ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO));
-  const vale = sim(valorNoBloco(modelo, ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO, doc.tituloRepetido?.excecoes));
+  // R3g-1: o "só este" fica no bloco do título repetido, o último da Abertura.
+  const vale = sim(valorNoBloco(modelo, ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO, tituloRepetidoDe(doc)?.excecoes));
   if (!doModelo && !vale) return null;
   const sub = doc.dados.subtitulo?.trim();
   const texto = sub ? `${titulo}: ${sub}` : titulo;
   if (!vale) return { texto, sai: false, motivo: "só este" };
-  if (!repetirTituloNoTexto(doc.dados, doc.blocos)) return { texto, sai: false, motivo: "o texto já começa pelo título" };
+  if (!repetirTituloNoTexto(doc.dados, textoDe(doc))) return { texto, sai: false, motivo: "o texto já começa pelo título" };
   // Etapa 3k-1b: a página de título no alto da primeira página já mostra o título, logo acima do texto (MLA).
-  if (doc.abertura?.blocos.some((b) => b.tipo === "paginaDeTitulo") && !paginaDeTituloPropria(modelo)) {
+  if (pecasDe(doc).some((b) => b.tipo === "paginaDeTitulo") && !paginaDeTituloPropria(modelo)) {
     return { texto, sai: false, motivo: "a página de título fica no alto do texto" };
   }
   return { texto, sai: true };

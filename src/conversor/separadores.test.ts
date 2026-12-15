@@ -17,6 +17,7 @@ import { ajustesDaVersao43, separadoresDaVersao43 } from "../modelos/arquivo";
 import { escreverArquivoDeModelo, lerArquivoDeModelo, VERSAO_DO_ARQUIVO_DE_MODELO } from "../modelos/arquivo-de-modelo";
 import { lerArquivo } from "../arquivos/formato";
 import { valorEfetivo } from "../modelos/herdar";
+import { textoDe } from "../documento/lista";
 import { rotuloDaParte } from "../editor/partes-na-tela";
 import { linhasDaLista } from "../telas/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -64,7 +65,7 @@ describe("o sinal de cada separador (3n-2b, decisão A)", () => {
     expect(banca[0].nome).toBe("Profa. Dra. Marta Ribeiro – Orientador(a)");
     // A tela mostra o mesmo sinal: o divisor do apêndice no editor e as linhas da lista de ilustrações.
     expect(rotuloDaParte(n.modelo, "apendice", "A", 1, true).texto).toBe("APÊNDICE A —");
-    expect(linhasDaLista(documento().blocos, n.modelo, "ilustracoes")[0].prefixo).toBe("Figura 1 –");
+    expect(linhasDaLista(textoDe(documento()), n.modelo, "ilustracoes")[0].prefixo).toBe("Figura 1 –");
   });
 
   it("APA e Em branco: a meia-risca em todos (o PDF de antes)", () => {

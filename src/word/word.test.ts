@@ -12,6 +12,7 @@ import {
 import { depoisDaAbertura, pedidoDoCaso } from "../../scripts/word-lib";
 import { citacoesDoTexto } from "../citacoes/motor";
 import { montarTodas } from "../citacoes/todas";
+import { aberturaDe, textoDe } from "../documento/lista";
 import type { Documento, Trecho } from "../documento/modelo";
 import { formaResolvida } from "../forma";
 import { tituloRepetido } from "../forma/abertura";
@@ -133,7 +134,7 @@ describe("os títulos: a numeração automática do Word dá o mesmo número do 
     const doIdioma = modeloNoIdioma(modelo, doc.dados.idioma);
     const formas = formasDosTitulos(doc, doIdioma, blocosDentroDeParte(doc));
     // O número do Apud de cada título que sai (o que a pessoa escreveu à mão também conta: ele vai como texto).
-    const doApud = doc.blocos.flatMap((b) =>
+    const doApud = textoDe(doc).flatMap((b) =>
       b.tipo === "titulo" && formas.has(b) ? [formas.get(b)!.numero] : [],
     );
     const pontoDepois = /<w:lvlText w:val="%1\."\/>/.test(numeracao);
@@ -166,6 +167,7 @@ describe("os títulos que correm no parágrafo (APA, níveis 4 e 5)", () => {
     const n = carregarNorma("apa.txt");
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     doc.blocos = [
+      ...aberturaDe(doc),
       { tipo: "titulo", nivel: 4, trechos: tx("Escuta inicial") },
       { tipo: "paragrafo", trechos: tx("O texto continua na linha.") },
       { tipo: "titulo", nivel: 5, trechos: tx("Com o ponto da pessoa.") },
@@ -203,7 +205,7 @@ describe("as citações", () => {
     const perfil = perfilDeCitacoes(doIdioma);
     const todas = montarTodas(doc, perfil);
     const percurso = citacoesDoTrabalho(doc, doIdioma);
-    expect(citacoesDoTexto(doc.blocos).map((c) => percurso.montada(c))).toEqual(
+    expect(citacoesDoTexto(textoDe(doc)).map((c) => percurso.montada(c))).toEqual(
       todas,
     );
   });
@@ -293,7 +295,7 @@ describe("os blocos que o Word ainda não escreve", () => {
     doc.blocos.push({ tipo: "glossario", termos: [] }, { tipo: "equacao" } as never);
     const avisos: string[] = [];
     const { documento } = await partes(doc, n.modelo, n.csl, avisos);
-    expect(avisos).toEqual([`Um bloco do tipo “equacao” (o ${doc.blocos.length}º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.`]);
+    expect(avisos).toEqual([`Um bloco do tipo “equacao” (o ${textoDe(doc).length}º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.`]);
     expect(documento).toContain("GLOSSÁRIO");
     expect(documento).toContain("O estágio mostrou que o acolhimento");
     expect(documento).toContain("Fluxo do acolhimento no serviço");
@@ -305,6 +307,7 @@ describe("o Espaço e a quebra de página", () => {
     const n = carregarNorma("abnt.txt");
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     doc.blocos = [
+      ...aberturaDe(doc),
       { tipo: "paragrafo", trechos: tx("Um.") },
       { tipo: "espaco", pontos: 12 },
       { tipo: "paragrafo", trechos: tx("Dois.") },

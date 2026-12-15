@@ -2,10 +2,12 @@
 // (renderToStaticMarkup) e a prova de que nada se perde ao salvar e reabrir.
 // O uso de verdade (digitar, clicar, arrastar) é visto num Chrome real.
 
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
+import { aberturaDe, tituloRepetidoDe } from "../documento/lista";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { aberturaVazia, dadosVazios, documentoVazio, IDIOMA_OUTRO, type Abertura, type Bloco, type DadosDoTrabalho, type Documento } from "../documento/modelo";
 import { ImagensNoEditor } from "../editor/imagens";
@@ -203,7 +205,7 @@ describe("o Resumo e seus rótulos", () => {
 });
 
 describe("o título repetido no alto do texto", () => {
-  const linha = (norma: "ABNT" | "APA", valor: Documento["tituloRepetido"], blocos: Bloco[] = [{ tipo: "paragrafo", trechos: t("Texto.") }]) =>
+  const linha = (norma: "ABNT" | "APA", valor: ComponentProps<typeof LinhaDoTituloRepetido>["valor"], blocos: Bloco[] = [{ tipo: "paragrafo", trechos: t("Texto.") }]) =>
     renderToStaticMarkup(
       createElement(LinhaDoTituloRepetido, {
         modelo: (norma === "ABNT" ? abnt : apa).modelo,
@@ -288,8 +290,10 @@ describe("Configurações › Dados do trabalho", () => {
 });
 
 describe("salvar e reabrir não perde nada", () => {
-  const documento: Documento = {
+  // A forma de antes (a Abertura e o título repetido à parte), passada para a lista do trabalho pelo modelo.
+  const deAntes: DocumentoDeAntes = {
     ...documentoVazio(),
+    blocos: [],
     dados: dados({
       dataDeAprovacao: { ano: 2026, mes: 11, dia: 30 },
       banca: [{ orientador: true, titulacao: "Profa. Dra.", instituicao: "UFSC", funcao: "Presidente" }, { nome: "Caio Matos", titulacao: "Prof. Dr.", instituicao: "USP" }],
@@ -314,6 +318,7 @@ describe("salvar e reabrir não perde nada", () => {
     }),
     tituloRepetido: naoRepetirAqui(apa.modelo, undefined),
   };
+  const documento: Documento = naListaDoTrabalho(deAntes, apa.modelo);
   const trabalho: Trabalho = {
     nome: "Aberturas",
     modelo: modeloEmbutido("APA"),
@@ -327,9 +332,9 @@ describe("salvar e reabrir não perde nada", () => {
     const lido = lerArquivo(escreverArquivo(trabalho));
     expect(lido.ok ? "" : lido.erro).toBe("");
     if (!lido.ok) return;
-    expect(lido.trabalho.documento.abertura).toEqual(documento.abertura);
+    expect(aberturaDe(lido.trabalho.documento)).toEqual(aberturaDe(documento));
     expect(lido.trabalho.documento.dados).toEqual(documento.dados);
-    expect(lido.trabalho.documento.tituloRepetido).toEqual(documento.tituloRepetido);
+    expect(tituloRepetidoDe(lido.trabalho.documento)).toEqual(tituloRepetidoDe(documento));
   });
 
   it("os dados limpos para salvar guardam a banca e tiram só o membro em branco", () => {
@@ -339,12 +344,12 @@ describe("salvar e reabrir não perde nada", () => {
   });
 
   it("a errata e as listas com linhas em branco também salvam e voltam (a tela só não as põe no PDF)", () => {
-    const comBranco: Documento = {
-      ...documento,
+    const comBranco: Documento = naListaDoTrabalho({
+      ...deAntes,
       abertura: abertura({ blocos: [{ tipo: "errata", referencia: [], linhas: [{ folha: "", linha: "", ondeSeLe: [], leiaSe: [] }] }, { tipo: "listaDeSiglas", itens: [{ termo: [], significado: [] }] }] }),
-    };
+    }, apa.modelo);
     const lido = lerArquivo(escreverArquivo({ ...trabalho, documento: comBranco }));
     expect(lido.ok ? "" : lido.erro).toBe("");
-    if (lido.ok) expect(lido.trabalho.documento.abertura.blocos).toEqual(comBranco.abertura.blocos);
+    if (lido.ok) expect(aberturaDe(lido.trabalho.documento)).toEqual(aberturaDe(comBranco));
   });
 });

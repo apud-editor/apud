@@ -26,6 +26,7 @@ import {
   mapearImagens,
   PASTA_PROVA,
   rodarProva,
+  naLista,
 } from "./prova-lib";
 
 const mostrarTudo = process.argv.includes("--tudo");
@@ -40,7 +41,9 @@ mkdirSync(join(PASTA_PROVA, "saida"), { recursive: true });
 
 // O documento de prova como trabalho do Apud: dá para abrir no programa
 // (copie para Documentos\Apud) e para ver a página inteira no PDF.
-const { documento } = documentoDeProva();
+const { documento: deAntes } = documentoDeProva();
+// R3g-1: o documento de prova na lista do trabalho, com a ABNT (o modelo do .apud gravado).
+const documento = naLista(deAntes, carregarPerfil("abnt.txt").modelo);
 const agora = new Date().toISOString();
 writeFileSync(
   join(PASTA_PROVA, "saida", "documento-de-prova.apud"),
@@ -58,8 +61,9 @@ writeFileSync(
   const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "public", "fontes")] }] });
   for (const [arquivo, sigla] of [["abnt.txt", "abnt"], ["apa.txt", "apa"]]) {
     const { modelo, csl } = carregarNorma(arquivo);
-    mapearImagens(compilador, documento);
-    const r = compilador.compile({ mainFileContent: documentoParaTypst(comoNaNorma(documento, modelo), modelo, { titulo: "Documento de prova", csl }) });
+    const naNorma = comoNaNorma(deAntes, modelo);
+    mapearImagens(compilador, naNorma);
+    const r = compilador.compile({ mainFileContent: documentoParaTypst(naNorma, modelo, { titulo: "Documento de prova", csl }) });
     if (!r.result) {
       r.printDiagnostics();
       throw new Error(`o conversor não conseguiu montar o documento de prova em ${sigla}`);

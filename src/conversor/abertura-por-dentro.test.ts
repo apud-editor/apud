@@ -7,8 +7,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CM, compilador, inicioDoTexto, LARGURA_A4, lerPdf, linhaQueComeca, linhas, montar, raiz, textoDa, type PaginaDoPdf, type Pdf } from "../../scripts/pdf-de-teste";
-import type { Bloco, Documento, Imagem } from "../documento/modelo";
+import type { Bloco, Imagem } from "../documento/modelo";
 import { lerArquivo } from "../arquivos/formato";
+import { aberturaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
+import { textoDe } from "../documento/lista";
 import { normaDoTrabalho } from "../modelos/norma";
 import { estilosEmbutidos } from "../modelos/embutidos";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
@@ -195,7 +197,7 @@ describe("a capa e a folha de rosto em PDF (3n-1b, ideia 2)", () => {
   });
 
   it("um PDF que sumiu do arquivo: a folha montada volta", () => {
-    const comSumido = (d: Documento) => ({ ...d, abertura: { ...d.abertura, blocos: d.abertura.blocos.map((b) => (b.tipo === "capa" ? { ...b, pdf: "sumiu" } : b)) } });
+    const comSumido = (d: DocumentoDeAntes) => ({ ...d, abertura: { ...d.abertura, blocos: d.abertura.blocos.map((b) => (b.tipo === "capa" ? { ...b, pdf: "sumiu" } : b)) } });
     expect(montar("abnt.txt", {}, comSumido).typst).toBe(montar("abnt.txt").typst);
   });
 });
@@ -293,7 +295,7 @@ describe("o artigo em ABNT (3n-1b, NBR 6022; decisão 38, item 9)", () => {
     expect(primeira).toContain("Disponível em: https://revista.exemplo.org/artigo/42");
     expect(pdf.filter((p) => textoDa(p).includes(TITULO_EN))).toHaveLength(1);
     // Sem a peça, o resumo em inglês mostra o título, como antes.
-    const semPeca = (d: Documento) => {
+    const semPeca = (d: DocumentoDeAntes): DocumentoDeAntes => {
       const a = comoArtigo(d);
       const [titulo, ...resto] = a.abertura.blocos;
       if (titulo.tipo !== "paginaDeTitulo" || !titulo.faixas) throw new Error("sem página de título");
@@ -309,10 +311,11 @@ describe("o exemplo para conferir no Windows (testes/exemplos/abertura-por-dentr
     const lido = lerArquivo(readFileSync(join(raiz, "testes", "exemplos", "abertura-por-dentro.apud"), "utf8"));
     if (!lido.ok) throw new Error(lido.erro);
     const t = lido.trabalho;
-    const tipos = t.documento.abertura.blocos.map((b) => b.tipo);
+    const abertura = aberturaDoTrabalho(t).abertura;
+    const tipos = abertura.blocos.map((b) => b.tipo);
     expect(tipos.slice(0, 3)).toEqual(["capa", "paginaEmBranco", "folhaDeRosto"]);
-    expect(t.documento.abertura.blocos[0]).toMatchObject({ pdf: "capa-pronta-3n1b" });
-    expect(t.documento.blocos.filter((b) => b.tipo === "epigrafe" || b.tipo === "paginaEmBranco").map((b) => b.tipo)).toEqual(["epigrafe", "paginaEmBranco"]);
+    expect(abertura.blocos[0]).toMatchObject({ pdf: "capa-pronta-3n1b" });
+    expect(textoDe(t.documento).filter((b) => b.tipo === "epigrafe" || b.tipo === "paginaEmBranco").map((b) => b.tipo)).toEqual(["epigrafe", "paginaEmBranco"]);
     const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
     const typst = documentoParaTypst(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
     const pdf = await lerPdf({ doc: t.documento, modelo: n.modelo, typst });

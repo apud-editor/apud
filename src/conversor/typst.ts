@@ -119,6 +119,7 @@ import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
 import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
+import { textoDe } from "../documento/lista";
 import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import type { FormaDoTitulo } from "../modelos/titulos";
@@ -414,8 +415,10 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
 
   const linhas: string[] = [];
   const l = (s = "") => linhas.push(s);
+  // R3g-1: o texto (a lista do trabalho depois da Abertura); os índices dos blocos são os do texto, como no editor.
+  const doTexto = textoDe(doc);
   // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
-  const numeros = numerarIlustracoes(doc.blocos, modelo);
+  const numeros = numerarIlustracoes(doTexto, modelo);
   const elementos = elementosQueSaem(doc, modelo);
   // ABNT: o número só aparece a partir da primeira folha do texto. APA: desde a página de título.
   const esconderAteOTexto = elementos.length > 0 && forma.pagina.numeroSoNoTexto;
@@ -443,7 +446,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // Etapa 3k-1a: a numeração em partes. Cada parte tem os algarismos e o lugar dela (as duas costumam ser
   // iguais, e então o código é um só). Em frente e verso, o número da página par (o verso) fica do outro lado;
   // a paridade é a da folha de papel (a mesma das margens interna e externa).
-  const sobrenome = sobrenomeNoCabecalho(modelo, doc.dados, doc.abertura.semIdentificacao);
+  const sobrenome = sobrenomeNoCabecalho(modelo, doc.dados, doc.semIdentificacao);
   const numeroDaParte = (p: ParteDaNumeracao) => {
     const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), tamanhoDoNumero, p.formato, sobrenome);
     if (!numeracao.lugarNoVerso) return frente;
@@ -467,14 +470,14 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // 3n-1b: a página em branco (a do texto que não mostra o número e a solta da Abertura) e a folha que separa os
   // apêndices ou os anexos sem o número usam a mesma marca da ficha.
   const separaSemNumero = (["apendice", "anexo"] as const).some((tipo) => {
-    if (!doc.blocos.some((b) => b.tipo === tipo)) return false;
+    if (!doTexto.some((b) => b.tipo === tipo)) return false;
     const folha = forma.depois[tipo].folhaQueSepara;
     return folha !== null && !folha.numeroAparece;
   });
   const comPaginaSemNumero =
     fichaSemNumero ||
     separaSemNumero ||
-    doc.blocos.some((b) => b.tipo === "paginaEmBranco" && !b.mostrarNumero) ||
+    doTexto.some((b) => b.tipo === "paginaEmBranco" && !b.mostrarNumero) ||
     elementos.some((el) => el.tipo === "paginaEmBranco");
   const numeroDaPagina = comPaginaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
   // 3n-1a (ideia 25): a imagem de fundo do modelo, atrás do texto.
@@ -501,7 +504,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // A etiqueta de cada figura e tabela, quando alguém precisa dela (etapa 3g).
   const comListas = elementos.some((el) => el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas");
   // Também a referência que só existe numa nota de rodapé (14c): sem a etiqueta, o Typst não acharia o alvo.
-  const comReferencias = textosDosBlocos(doc.blocos).some((ts) => trechosNaOrdemDeLeitura(ts).some(({ trecho }) => ehReferenciaCruzada(trecho)));
+  const comReferencias = textosDosBlocos(doTexto).some((ts) => trechosNaOrdemDeLeitura(ts).some(({ trecho }) => ehReferenciaCruzada(trecho)));
   const etiquetas = new Map<Bloco, string>(comListas || comReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
   const alvos = ilustracoesPeloId(numeros);
   const dentroDeParte = blocosDentroDeParte(doc);
@@ -529,7 +532,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     notasComExcecao: notasComExcecao(doc),
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     etiquetas,
-    letras: letrasDasPartes(doc.blocos),
+    letras: letrasDasPartes(doTexto),
     dentroDeParte,
     tipoDoTrabalho: doc.dados.tipo,
   };
@@ -553,18 +556,18 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // Sem o bloco, o PDF sai sem lista (o editor avisa). Um segundo bloco não repete a lista.
   // Desde a 5d-1b, com a lista ao fim de cada capítulo, cada bloco tem a sua (opcoes.listas
   // diz qual sai em cada bloco), e as consultadas à parte saem depois da última.
-  const temLista = doc.blocos.some((b) => b.tipo === "referencias");
+  const temLista = doTexto.some((b) => b.tipo === "referencias");
   const prontas = opcoes.listas;
-  const listaDoBloco = new Map<Bloco, ListaPronta>((prontas?.porBloco ?? []).map((l) => [doc.blocos[l.bloco], l.lista]));
+  const listaDoBloco = new Map<Bloco, ListaPronta>((prontas?.porBloco ?? []).map((l) => [doTexto[l.bloco], l.lista]));
   // As consultadas à parte saem com o bloco da última lista (ou no primeiro bloco, se não há lista).
-  const ondeAsConsultadas = prontas?.consultadas ? doc.blocos[prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? doc.blocos.findIndex((b) => b.tipo === "referencias")] : undefined;
+  const ondeAsConsultadas = prontas?.consultadas ? doTexto[prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? doTexto.findIndex((b) => b.tipo === "referencias")] : undefined;
   const jaSairam = new Set<Bloco>();
   const temObras = (b: Bloco) => (listaDoBloco.get(b)?.referencias.length ?? 0) > 0 || (b === ondeAsConsultadas && (prontas?.consultadas?.referencias.length ?? 0) > 0);
   // As referências completas das notas do Apud (14d): como saem na lista, ou montadas sozinhas.
   if (motor.obrasDasNotas.length && !prontas) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever as notas");
   const escrita: Escrita = {
     motor,
-    ...(motor.obrasDasNotas.length ? { referenciasDasNotas: referenciasDasNotas(prontas, doc.blocos) } : {}),
+    ...(motor.obrasDasNotas.length ? { referenciasDasNotas: referenciasDasNotas(prontas, doTexto) } : {}),
     semLista: !temLista,
     imagem: (id) => {
       const imagem = imagens.find((im) => im.id === id);
@@ -574,7 +577,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     notas: medidas.notasComExcecao,
     formaDasNotas,
     notasDeFim: { contagem: 0, numeros: new Map(), entradas: [] },
-    ...(doc.blocos.some((b) => b.tipo === "indice") ? { termos: etiquetasDoIndice(doc.blocos) } : {}),
+    ...(doTexto.some((b) => b.tipo === "indice") ? { termos: etiquetasDoIndice(doTexto) } : {}),
     referencia: (alvo) => {
       const n = alvos.get(alvo);
       if (!n) return escaparTexto(REFERENCIA_SEM_ALVO);
@@ -651,8 +654,8 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     escrita.notasDeFim.entradas = [];
   };
   let notasDoTrabalhoSairam = false;
-  for (let i = 0; i < doc.blocos.length; i++) {
-    const b = doc.blocos[i];
+  for (let i = 0; i < doTexto.length; i++) {
+    const b = doTexto[i];
     // 6a-1 (decisão 33): um tipo de bloco que este conversor não sabe escrever (as equações, depois da V2)
     // não sai, e a exportação continua; quem exporta recebe o aviso.
     if (!BLOCOS_DO_TYPST.has(b.tipo)) {
@@ -684,7 +687,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     const separa = folhaQueSepara(b, medidas);
     if (separa) l(`${paginaNova ? "" : `${paginaNovaDaSecaoPrimaria}\n`}${separa}\n${paginaNovaDaSecaoPrimaria}`);
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
-    const seguinte = doc.blocos[i + 1];
+    const seguinte = doTexto[i + 1];
     if (b.tipo === "titulo" && correNoParagrafo(medidas.naMesmaLinha.has(b.nivel), b, seguinte)) {
       marcar(i);
       marcar(i + 1);
@@ -1537,7 +1540,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
       }
       case "resumo":
         // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
-        partes.push(resumoParaTypst(el.resumo, m, e, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc.abertura, m.modelo, doc.dados)));
+        partes.push(resumoParaTypst(el.resumo, m, e, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc, m.modelo, doc.dados)));
         break;
       case "sumario":
         partes.push(sumarioParaTypst(doc, m));
@@ -1619,6 +1622,7 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = fa
  * alinhadas), o código sai igual.
  */
 function sumarioParaTypst(doc: Documento, m: Medidas): string {
+  const doTexto = textoDe(doc);
   const f = m.forma.abertura.sumario;
   const rotulo = f.titulo;
   // 3n-2b: o destaque de cada nível no sumário, quando não é "como no título" (as maiúsculas valem como escritas).
@@ -1634,15 +1638,15 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
   };
   const proprios: string[] = [];
   // 3n-2b: o apêndice e o anexo com as maiúsculas só no rótulo saem no sumário como no texto.
-  for (const b of doc.blocos) if (ehParteDepoisDoTexto(b) && m.titulosComDestaque.has(b) && !doNivel.has(1)) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${destaqueSemMaiusculas(m, "x")}`);
-  const numeros = doc.blocos.flatMap((b, i) => {
+  for (const b of doTexto) if (ehParteDepoisDoTexto(b) && m.titulosComDestaque.has(b) && !doNivel.has(1)) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${destaqueSemMaiusculas(m, "x")}`);
+  const numeros = doTexto.flatMap((b, i) => {
     if (b.tipo !== "titulo" || !temConteudo(b.trechos)) return [];
     const proprio = destaqueProprio(b);
     if (proprio) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${proprio("x")}`);
     // R0c-11 (B-D17): a coluna mede só os números que o sumário mostra: não os dos níveis que ele não traz, nem os
     // dos títulos de dentro de um apêndice ou anexo (fora do sumário), nem o do título que corre no parágrafo (ele
     // entra no sumário sem número).
-    if (b.nivel > f.niveis || m.dentroDeParte.has(b) || correNoParagrafo(m.naMesmaLinha.has(b.nivel), b, doc.blocos[i + 1])) return [];
+    if (b.nivel > f.niveis || m.dentroDeParte.has(b) || correNoParagrafo(m.naMesmaLinha.has(b.nivel), b, doTexto[i + 1])) return [];
     const { numero: n } = numeroETexto(b, m);
     if (!n) return [];
     return [proprio ? proprio(`[${escaparTexto(n)}]`) : `${base}(${b.nivel}, [${escaparTexto(n)}])`];
@@ -2059,8 +2063,9 @@ const temDestaqueProprio = (ex: Excecoes | undefined) => !!ex && Object.keys(ex)
  * só no rótulo, para o sumário mostrá-los como saem no texto.
  */
 function titulosComDestaque(doc: Documento, forma: FormaResolvida): Map<Bloco, string> {
+  const doTexto = textoDe(doc);
   const saida = new Map<Bloco, string>();
-  doc.blocos.forEach((b, i) => {
+  doTexto.forEach((b, i) => {
     if (b.tipo === "titulo" && temConteudo(b.trechos) && temDestaqueProprio(b.excecoes)) saida.set(b, `apud-titulo-${i}`);
     if (ehParteDepoisDoTexto(b) && temConteudo(b.trechos) && forma.depois[b.tipo].soNoRotulo) saida.set(b, `apud-titulo-${i}`);
   });
@@ -2074,8 +2079,9 @@ function destaqueSemMaiusculas(m: Medidas, x: string): string {
 
 /** As notas com "só esta", na ordem do texto, cada uma com uma etiqueta. */
 function notasComExcecao(doc: Documento): Map<NotaDeRodape, string> {
+  const doTexto = textoDe(doc);
   const saida = new Map<NotaDeRodape, string>();
-  for (const trechos of textosDosBlocos(doc.blocos)) {
+  for (const trechos of textosDosBlocos(doTexto)) {
     for (const t of trechos) if (ehNota(t) && t.nota.excecoes) saida.set(t.nota, `apud-nota-${saida.size + 1}`);
   }
   return saida;

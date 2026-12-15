@@ -5,8 +5,12 @@ import type { Documento } from "../documento/modelo";
 import { descreverLugar, paraOndeIr } from "./fora-da-norma-lista";
 
 const documento = {
-  abertura: { semIdentificacao: false, blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR" }] },
   blocos: [
+    // A Abertura (as peças e o título repetido, que a fecha) e, depois, o texto.
+    { tipo: "capa" },
+    { tipo: "quebra" },
+    { tipo: "resumo", idioma: "pt-BR" },
+    { tipo: "titulo", nivel: 1, repetido: true },
     { tipo: "titulo", nivel: 2, trechos: [{ texto: "Método" }] },
     { tipo: "paragrafo", trechos: [{ texto: "Um parágrafo bem comprido, que passa dos quarenta e quatro caracteres do resumo." }, { nota: { trechos: [{ texto: "n" }] } }] },
     { tipo: "quebra" },

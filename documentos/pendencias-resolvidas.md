@@ -617,3 +617,9 @@ As perguntas do grupo da R3g-3 em `pendencias.md`. O detalhe está em `documento
 - **Os esqueletos que a pessoa salvou** (R3e): foram com a pasta "Modelos" inteira para a subpasta, e nenhum arquivo se apagou (o que fazer com eles continua na R3g-4).
 - **A proposta da R3f** (a R3g-3 ao lado da R3g-1, e não da R3g-2): confirmada pelo Francisco em 14/12/2026, à noite.
 - **A pasta dos trabalhos trocada nas Preferências** (R3e) saiu do grupo da R3g-3 e foi para o da etapa 6, com a decisão (os lugares saem só da pasta dos trabalhos, e o "Trocar…" os herda).
+
+## Resolvidas na R3g-1, a Abertura em blocos (15/12/2026)
+As perguntas do grupo da R3g-1 em `pendencias.md`. O detalhe está em `documentos/estado/R3g-1.md`.
+- **Tirar a quebra depois da epígrafe ou da dedicatória** (R3b, "A testar no código"): **a quebra é fixa.** As duas ocupam a folha inteira (a norma as põe no pé da página), e a peça de baixo começa numa página nova com ou sem a quebra. Testado no PDF (`src/forma/abertura-na-ordem.test.ts`): a dedicatória, os agradecimentos, a epígrafe e o resumo, com e sem as quebras, dão as mesmas páginas. A regra vale para toda peça de folha inteira (`quebraFixa`, em `src/forma/lugar-da-norma.ts`).
+- **Onde ficam `abertura.guardados` e `semIdentificacao`** (R3b): no documento, ao lado da lista (`Documento.guardados` e `Documento.semIdentificacao`).
+- **O "lugar da norma" de cada peça** (R3b): `src/forma/lugar-da-norma.ts` diz a ordem da NBR 14724, a página nova pelo modelo e as quebras fixas, o que foge da norma numa lista (a peça fora da ordem e a quebra tirada ou posta) e onde entra uma peça nova. A falta da quebra entre duas peças é o "página nova: não" de antes. O motor monta a Abertura na ordem da lista.

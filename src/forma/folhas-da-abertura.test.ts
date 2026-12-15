@@ -5,20 +5,21 @@
 import { describe, expect, it } from "vitest";
 import {
   carregarNorma,
-  comoNaNorma,
+  comoNaNormaDeAntes,
   documentoDeProva,
 } from "../../scripts/prova-lib";
-import type { Documento, TipoDaAbertura } from "../documento/modelo";
+import type { TipoDaAbertura } from "../documento/modelo";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "./abertura-na-lista";
 import { formaResolvida } from "./index";
 import { elementosQueSaem, paginasDaAbertura } from "./folhas-da-abertura";
 
 function paginas(
   arquivo: string,
   ajustes: Record<string, string> = {},
-  mudar: (d: Documento) => Documento = (d) => d,
+  mudar: (d: DocumentoDeAntes) => DocumentoDeAntes = (d) => d,
 ) {
   const n = carregarNorma(arquivo, ajustes);
-  const doc = mudar(comoNaNorma(documentoDeProva().documento, n.modelo));
+  const doc = naListaDoTrabalho(mudar(comoNaNormaDeAntes(documentoDeProva().documento, n.modelo)), n.modelo);
   return paginasDaAbertura(
     elementosQueSaem(doc, n.modelo),
     formaResolvida(n.modelo),
@@ -29,14 +30,14 @@ function paginas(
 /** O documento de prova com a Abertura nestes elementos, na ordem. */
 const comAbertura =
   (tipos: TipoDaAbertura[]) =>
-  (d: Documento): Documento => ({
+  (d: DocumentoDeAntes): DocumentoDeAntes => ({
     ...d,
     abertura: {
       ...d.abertura,
       blocos: tipos.map(
         (t) =>
           d.abertura.blocos.find((b) => b.tipo === t) ??
-          ({ tipo: t } as Documento["abertura"]["blocos"][number]),
+          ({ tipo: t } as DocumentoDeAntes["abertura"]["blocos"][number]),
       ),
     },
   });

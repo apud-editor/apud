@@ -11,6 +11,7 @@ import { alvoDoElemento, buscarRegras, documentoDeExemplo, elementosAlterados, i
 import { REGRAS_DE_CITACAO } from "../modelos/citacoes";
 import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
 import { textoSimples } from "../documento/modelo";
+import { pecasDe, textoDe } from "../documento/lista";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
@@ -95,11 +96,11 @@ describe("o índice dos 7 módulos", () => {
 
 describe("o documento de exemplo", () => {
   it("tem um bloco de cada tipo e a Abertura que o modelo põe num TCC", () => {
-    const tipos = (doc: ReturnType<typeof documentoDeExemplo>) => new Set(doc.blocos.map((b) => (b.tipo === "titulo" ? `titulo${b.nivel}` : b.tipo === "lista" ? `lista${b.sequencia ? "-seq" : ""}` : b.tipo)));
+    const tipos = (doc: ReturnType<typeof documentoDeExemplo>) => new Set(textoDe(doc).map((b) => (b.tipo === "titulo" ? `titulo${b.nivel}` : b.tipo === "lista" ? `lista${b.sequencia ? "-seq" : ""}` : b.tipo)));
     const naAbnt = documentoDeExemplo(abnt);
     expect([...tipos(naAbnt)].sort()).toEqual(["citacaoLonga", "figura", "lista", "lista-seq", "paragrafo", "referencias", "tabela", "titulo1", "titulo2", "titulo3", "titulo4", "titulo5"]);
-    expect(naAbnt.abertura.blocos.map((b) => b.tipo)).toEqual(expect.arrayContaining(["capa", "folhaDeRosto", "resumo", "sumario"]));
-    expect(documentoDeExemplo(apa).abertura.blocos.map((b) => b.tipo)).toEqual(expect.arrayContaining(["paginaDeTitulo", "resumo"]));
+    expect(pecasDe(naAbnt).map((b) => b.tipo)).toEqual(expect.arrayContaining(["capa", "folhaDeRosto", "resumo", "sumario"]));
+    expect(pecasDe(documentoDeExemplo(apa)).map((b) => b.tipo)).toEqual(expect.arrayContaining(["paginaDeTitulo", "resumo"]));
     // As citações apontam para as obras que vão junto; a figura, para a imagem que vai junto.
     expect(naAbnt.referencias.map((r) => r.id).sort()).toEqual(["costa2021", "dias2025", "silva2019"]);
     expect(naAbnt.imagens.map((i) => i.id)).toEqual(["exemplo-fluxo-1"]);
@@ -108,13 +109,13 @@ describe("o documento de exemplo", () => {
   it("17e-A: os títulos descem um nível de cada vez (o nível 4 não vem depois do 1: o número não sai “3.0.0.1”)", () => {
     for (const modelo of [abnt, apa]) {
       let anterior = 0;
-      for (const b of documentoDeExemplo(modelo).blocos) {
+      for (const b of textoDe(documentoDeExemplo(modelo))) {
         if (b.tipo !== "titulo") continue;
         expect(b.nivel, `“${textoSimples(b.trechos)}” depois de um título de nível ${anterior}`).toBeLessThanOrEqual(anterior + 1);
         anterior = b.nivel;
       }
       // E os cinco níveis aparecem em sequência no mesmo capítulo, um depois do outro.
-      const niveis = documentoDeExemplo(modelo).blocos.flatMap((b) => (b.tipo === "titulo" ? [b.nivel] : []));
+      const niveis = textoDe(documentoDeExemplo(modelo)).flatMap((b) => (b.tipo === "titulo" ? [b.nivel] : []));
       expect(niveis.join("").includes("12345")).toBe(true);
     }
   });

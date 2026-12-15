@@ -23,7 +23,7 @@ import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { escreverArquivo } from "../src/arquivos/formato";
 import type { TipoDeTrabalho } from "../src/documento/modelo";
-import { compararComGabarito, documentoDoArtigo, lerGabarito, mapearImagens, normaDoArtigo, PASTA_TESTES, rodarTrabalho, type NormaDoArtigo } from "./prova-lib";
+import { compararComGabarito, documentoDoArtigo, lerGabarito, mapearImagens, naLista, normaDoArtigo, PASTA_TESTES, rodarTrabalho, type NormaDoArtigo } from "./prova-lib";
 
 const PASTA = join(PASTA_TESTES, "artigos");
 const SAIDA = join(PASTA, "saida");
@@ -62,6 +62,8 @@ for (const pasta of readdirSync(PASTA, { withFileTypes: true }).filter((d) => d.
   const lido = documentoDoArtigo(dir);
   const { norma, modelo } = normaDoArtigo(trabalho);
   const { identificacao: id } = norma.perfil;
+  // R3g-1: a Abertura do abertura.json (na forma de antes) na lista do trabalho, como a conversão dos arquivos.
+  const doc = naLista(lido.documento, norma.modelo);
 
   // O .apud, para abrir no programa (copie para Documentos\Apud).
   const agora = "2026-11-20T00:00:00.000Z";
@@ -74,14 +76,14 @@ for (const pasta of readdirSync(PASTA, { withFileTypes: true }).filter((d) => d.
       ajustes: trabalho.ajustes ? { [modelo.identificacao.nome]: trabalho.ajustes } : {},
       criadoEm: agora,
       modificadoEm: agora,
-      documento: lido.documento,
+      documento: doc,
     }),
   );
 
   // O PDF inteiro, pelo conversor do Apud.
   const pdf = join(SAIDA, `${pasta.name}.pdf`);
-  mapearImagens(compilador, lido.documento);
-  const r = compilador.compile({ mainFileContent: documentoParaTypst(lido.documento, norma.modelo, { titulo: trabalho.nome, csl: norma.csl }) });
+  mapearImagens(compilador, doc);
+  const r = compilador.compile({ mainFileContent: documentoParaTypst(doc, norma.modelo, { titulo: trabalho.nome, csl: norma.csl }) });
   if (!r.result) {
     r.printDiagnostics();
     throw new Error(`o conversor não conseguiu montar ${pasta.name}`);

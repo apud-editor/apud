@@ -19,10 +19,14 @@
 // pela largura e pela altura (os bytes do desenho podem variar com a máquina).
 // Antes de montar, os PDFs são desenhados como no Word do programa (6b-1c).
 
+import { aberturaNaTela, comAberturaDaTela } from "../src/forma/abertura-na-lista";
+import { pecasDe } from "../src/documento/lista";
+import { ordenarAbertura, type BlocoDaAbertura } from "../src/documento/modelo";
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
+import type { Documento } from "../src/documento/modelo";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { strFromU8, unzipSync } from "fflate";
-import type { Documento } from "../src/documento/modelo";
 import type { ModeloResolvido } from "../src/modelos/tipos";
 import type { OpcoesComEstilo } from "../src/conversor/com-lista";
 import { documentoParaWordComLista } from "../src/word/com-lista";
@@ -36,9 +40,9 @@ import { formaResolvida } from "../src/forma";
 import { cronogramaNovo } from "../src/editor/ilustracoes";
 import { elementosQueSaem, paginasDaAbertura } from "../src/forma/folhas-da-abertura";
 import { CASOS, conversorDosCasos, primeiraDiferenca } from "./codigo-lib";
-import { comApendicesEAnexos } from "./abertura-de-prova";
+import { comApendicesEAnexos, noTexto } from "./abertura-de-prova";
 import { comIndiceRemissivo } from "./indice-de-prova";
-import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, estilosDoApud, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
+import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, estilosDoApud, naLista, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
 import { lerArquivo } from "../src/arquivos/formato";
 import { normaDoTrabalho } from "../src/modelos/norma";
 import type { TipoDeTrabalho } from "../src/documento/modelo";
@@ -183,7 +187,7 @@ export function pedidoDoArtigo(pasta: string): Pedido {
   const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as Parameters<typeof normaDoArtigo>[0] & { nome: string; tipo?: TipoDeTrabalho };
   const { documento } = documentoDoArtigo(dir);
   const { norma } = normaDoArtigo(trabalho);
-  return { doc: documento, modelo: norma.modelo, opcoes: { titulo: trabalho.nome, csl: norma.csl } };
+  return { doc: naLista(documento, norma.modelo), modelo: norma.modelo, opcoes: { titulo: trabalho.nome, csl: norma.csl } };
 }
 
 /**
@@ -208,7 +212,7 @@ export function pedidoDaProva(arquivo: string, ajustes: Record<string, string>):
   return { doc: comoNaNorma(documentoDeProva().documento, n.modelo), modelo: n.modelo, opcoes: { titulo: "Documento de prova", csl: n.csl } };
 }
 
-async function gabaritoDo(p: Pedido): Promise<string> {
+export async function gabaritoDo(p: Pedido): Promise<string> {
   const avisos: string[] = [];
   const { csl, titulo, listas, citacoes } = p.opcoes;
   // Os desenhos (6b-1c), anotados pelo tamanho do PNG.
@@ -332,14 +336,14 @@ export const CASOS_DO_WORD: CasoDoWord[] = [
 ];
 
 /** Um PDF de prova de uma página (A4) com as linhas dadas, no formato do .apud (a largura e a altura em pontos). */
-function imagemEmPdf(id: string, linhas: string[]): Documento["imagens"][number] {
+function imagemEmPdf(id: string, linhas: string[]): DocumentoDeAntes["imagens"][number] {
   const pdf = pdfDeProva({ paginas: [linhas.map((texto, k) => ({ texto, tamanho: k === 0 ? 20 : 12 }))] });
   return { id, formato: "pdf", dados: paraBase64(pdf), largura: 595, altura: 842, nome: `${id}.pdf` };
 }
 
 /** A ficha catalográfica do pedido num PDF. */
 export function comAFichaEmPdf(p: Pedido): Pedido {
-  const ids = new Set(p.doc.abertura.blocos.flatMap((b) => (b.tipo === "fichaCatalografica" && b.imagem ? [b.imagem] : [])));
+  const ids = new Set(pecasDe(p.doc).flatMap((b) => (b.tipo === "fichaCatalografica" && b.imagem ? [b.imagem] : [])));
   const imagens = p.doc.imagens.map((i) => (ids.has(i.id) ? { ...imagemEmPdf(i.id, ["Ficha catalografica", "Silva, Maria. Documento de prova. 2026. 80 f."]) } : i));
   return { ...p, doc: { ...p.doc, imagens } };
 }
@@ -372,26 +376,36 @@ async function comALogoEmWebp(p: Pedido): Promise<Pedido> {
 export function comOSumario(p: Pedido): Pedido {
   const { documento } = documentoDeProva();
   const sumario = documento.abertura.blocos.find((b) => b.tipo === "sumario")!;
-  return { ...p, doc: { ...p.doc, abertura: { ...p.doc.abertura, blocos: [...p.doc.abertura.blocos, sumario] } } };
+  return comAAberturaMudada(p, (blocos) => [...blocos, sumario]);
+}
+
+/**
+ * O pedido com a Abertura mudada como as telas de hoje a mudam (a visão; R3g-1):
+ * as peças voltam à lista na ordem da norma, com as quebras pelo modelo do pedido.
+ */
+function comAAberturaMudada(p: Pedido, mudar: (blocos: BlocoDaAbertura[]) => BlocoDaAbertura[]): Pedido {
+  const { abertura, tituloRepetido } = aberturaNaTela(p.doc, p.modelo);
+  return { ...p, doc: comAberturaDaTela(p.doc, { ...abertura, blocos: ordenarAbertura(mudar(abertura.blocos)) }, tituloRepetido, p.modelo) };
 }
 
 /** O pedido com as listas de ilustrações e de tabelas na Abertura. */
 export function comAsListas(p: Pedido): Pedido {
-  const blocos: Documento["abertura"]["blocos"] = [...p.doc.abertura.blocos, { tipo: "listaDeIlustracoes" }, { tipo: "listaDeTabelas" }];
-  return { ...p, doc: { ...p.doc, abertura: { ...p.doc.abertura, blocos } } };
+  return comAAberturaMudada(p, (blocos) => [...blocos, { tipo: "listaDeIlustracoes" }, { tipo: "listaDeTabelas" }]);
 }
 
 /** O pedido com um cronograma de três etapas em seis meses depois do primeiro parágrafo. */
 export function comCronograma(p: Pedido): Pedido {
   const cronograma = { ...cronogramaNovo([{ nome: "Revisão da literatura", de: 1, ate: 2 }, { nome: "Coleta", de: 3, ate: 4 }, { nome: "Escrita", de: 4, ate: 6 }], 6), id: "cronograma" };
-  const k = p.doc.blocos.findIndex((b) => b.tipo === "paragrafo") + 1;
-  return { ...p, doc: { ...p.doc, blocos: [...p.doc.blocos.slice(0, k), cronograma, ...p.doc.blocos.slice(k)] } };
+  return { ...p, doc: noTexto(p.doc, (texto) => {
+    const k = texto.findIndex((b) => b.tipo === "paragrafo") + 1;
+    return [...texto.slice(0, k), cronograma, ...texto.slice(k)];
+  }) };
 }
 
 /** O pedido com o primeiro título 1 em itálico "só este". */
 export function comDestaqueProprio(p: Pedido): Pedido {
-  const blocos = p.doc.blocos.map((b, k) => (k === p.doc.blocos.findIndex((x) => x.tipo === "titulo" && x.nivel === 1) && b.tipo === "titulo" ? { ...b, excecoes: { ...b.excecoes, destaque: "itálico" } } : b));
-  return { ...p, doc: { ...p.doc, blocos } };
+  const doc = noTexto(p.doc, (texto) => texto.map((b, k) => (k === texto.findIndex((x) => x.tipo === "titulo" && x.nivel === 1) && b.tipo === "titulo" ? { ...b, excecoes: { ...b.excecoes, destaque: "itálico" } } : b)));
+  return { ...p, doc };
 }
 
 /** Os ajustes do caso da nota no apêndice: as notas por capítulo e a folha que separa. */
@@ -404,23 +418,25 @@ export const NOTA_NO_APENDICE = {
 /** O pedido com dois apêndices e um anexo, e uma nota no texto do primeiro apêndice. */
 export function comNotaNoApendice(p: Pedido): Pedido {
   const d = comApendicesEAnexos(p.doc);
-  const blocos = d.blocos.map((b) =>
-    b.tipo === "paragrafo" && b.trechos.some((t) => "texto" in t && t.texto === "Primeira pergunta do roteiro.")
-      ? { ...b, trechos: [...b.trechos, { nota: { trechos: [{ texto: "A nota do apêndice continua a conta do último capítulo." }] } }] }
-      : b,
+  const doc = noTexto(d, (texto) =>
+    texto.map((b) =>
+      b.tipo === "paragrafo" && b.trechos.some((t) => "texto" in t && t.texto === "Primeira pergunta do roteiro.")
+        ? { ...b, trechos: [...b.trechos, { nota: { trechos: [{ texto: "A nota do apêndice continua a conta do último capítulo." }] } }] }
+        : b,
+    ),
   );
-  return { ...p, doc: { ...d, blocos } };
+  return { ...p, doc };
 }
 
 /** O pedido com um apêndice que tem um título de nível 2 dentro. */
 export function comTituloNoApendice(p: Pedido): Pedido {
-  const blocos: Documento["blocos"] = [
-    ...p.doc.blocos,
+  const doc = noTexto(p.doc, (texto) => [
+    ...texto,
     { tipo: "apendice", trechos: [{ texto: "Roteiro da entrevista" }] },
     { tipo: "titulo", nivel: 2, trechos: [{ texto: "Perguntas iniciais" }] },
     { tipo: "paragrafo", trechos: [{ texto: "Primeira pergunta do roteiro." }] },
-  ];
-  return { ...p, doc: { ...p.doc, blocos } };
+  ]);
+  return { ...p, doc };
 }
 
 /**

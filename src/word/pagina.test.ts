@@ -17,7 +17,8 @@ import {
 import { comOFundoEmPdf, pedidoDoApud, pedidoDoCaso } from "../../scripts/word-lib";
 import { comOsPdfsDesenhados } from "../exportar/pdfs-desenhados";
 import { desenhistaDoNode } from "../pdf/desenho-no-node";
-import type { Documento } from "../documento/modelo";
+import { aberturaDe, comAbertura, comTexto, ehTituloRepetido, textoDe } from "../documento/lista";
+import type { BlocoNaAbertura, Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
   documentoDoWordComLista,
@@ -214,10 +215,7 @@ describe("as seções e a numeração das páginas", () => {
   });
 
   it("sem Abertura: uma seção só, a contagem desde a página 1", async () => {
-    const p = daProva("abnt.txt", {}, (d) => ({
-      ...d,
-      abertura: { ...d.abertura, blocos: [] },
-    }));
+    const p = daProva("abnt.txt", {}, (d) => comAbertura(d, aberturaDe(d).filter(ehTituloRepetido)));
     const s = secoes((await partes(p)).documento);
     expect(s).toHaveLength(1);
     expect(s[0]).toMatchObject({
@@ -304,16 +302,13 @@ describe("o cabeçalho com o título da seção", () => {
   it("APA: o campo STYLEREF do Título 1 depois do título curto; antes do primeiro capítulo, só o título curto; nas referências, o título delas", async () => {
     const base = doCaso("titulo-da-secao-no-cabecalho-apa");
     // Um parágrafo antes do primeiro capítulo, para ver o cabeçalho sem o campo.
-    const doc: Documento = {
-      ...base.doc,
-      blocos: [
-        {
-          tipo: "paragrafo",
-          trechos: [{ texto: "Um parágrafo antes do primeiro capítulo." }],
-        },
-        ...base.doc.blocos,
-      ],
-    };
+    const doc: Documento = comTexto(base.doc, [
+      {
+        tipo: "paragrafo",
+        trechos: [{ texto: "Um parágrafo antes do primeiro capítulo." }],
+      },
+      ...textoDe(base.doc),
+    ]);
     const { documento, cabecalhos } = await partes({ ...base, doc });
     const lidos = cabecalhos.map(lerCabecalho);
     const comCampo = lidos.filter((c) => c.campo);
@@ -536,9 +531,9 @@ describe("a Abertura no papel (6b-1b)", () => {
 
   it("o artigo com a Abertura de duas páginas (pendência 18): a página 1 sem o número e a página em que o texto começa com ele, como no PDF", async () => {
     const p = doCaso("artigo-abnt-6022");
-    const longo = (b: (typeof p.doc.abertura.blocos)[number]) =>
+    const longo = (b: BlocoNaAbertura) =>
       b.tipo === "resumo" ? { ...b, trechos: Array.from({ length: 8 }, () => b.trechos).flat() } : b;
-    p.doc = { ...p.doc, abertura: { ...p.doc.abertura, blocos: p.doc.abertura.blocos.map(longo) } };
+    p.doc = comAbertura(p.doc, aberturaDe(p.doc).map(longo));
     const pp = paginas(p);
     // A Abertura toma a página 1 inteira e o texto começa na 2, ainda na seção da Abertura.
     expect(pp[0].secao).toBe(0);

@@ -26,7 +26,7 @@ export interface TrabalhoDesenhado {
 
 /** Os códigos das imagens que o trabalho usa (no texto, na Abertura e no modelo: a logo e a imagem de fundo). */
 function idsUsados(doc: Documento, modelo: ModeloResolvido): Set<string> {
-  const usadas = imagensUsadas(doc.blocos, doc.abertura);
+  const usadas = imagensUsadas(doc.blocos);
   for (const im of [modelo.dadosDaInstituicao?.logo, modelo.dadosDaInstituicao?.imagemDeFundo]) if (im) usadas.add(im.id);
   return usadas;
 }

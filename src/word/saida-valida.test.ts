@@ -6,6 +6,8 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
+import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
+import { pecasDe } from "../documento/lista";
 import type { Documento, Errata, Resumo, Tabela, TrechoDeNota, TrechoDeTexto } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { documentoParaWordComLista } from "./com-lista";
@@ -95,11 +97,11 @@ describe("os caracteres de controle no .docx (a saída de A-D10 e B-D13)", () =>
   it("na Abertura (o resumo e a errata) e na nota da afiliação", async () => {
     const n = carregarNorma("abnt.txt", {});
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
-    const resumo = doc.abertura.blocos.find((b): b is Resumo => b.tipo === "resumo")!;
+    const resumo = pecasDe(doc).find((b): b is Resumo => b.tipo === "resumo")!;
     resumo.trechos = trechoSujo("Resumo");
     resumo.palavrasChave = [sujo("Palavra")];
     const errata: Errata = { tipo: "errata", referencia: trechoSujo("Referência"), linhas: [{ folha: sujo("1"), linha: "2", ondeSeLe: trechoSujo("onde"), leiaSe: trechoSujo("leia") }] };
-    doc.abertura.blocos.splice(1, 0, errata);
+    doc.blocos.splice(1, 0, { tipo: "quebra" }, errata);
     const { arquivos } = await arquivosDo(doc, n.modelo, n.csl);
     expect(partesInvalidas(arquivos)).toEqual([]);
   });
@@ -116,13 +118,13 @@ describe("as aspas retas viram curvas no Word também fora do texto (A-D12)", ()
     const n = carregarNorma("abnt.txt", {});
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     doc.dados.titulo = 'O "acolhimento" no SUS';
-    const resumos = doc.abertura.blocos.filter((b): b is Resumo => b.tipo === "resumo");
+    const resumos = pecasDe(doc).filter((b): b is Resumo => b.tipo === "resumo");
     resumos[0].titulo = 'Um "título" do resumo';
     resumos[0].palavrasChave = ['"aspas"', "d'água"];
-    const epigrafe = doc.abertura.blocos.find((b) => b.tipo === "epigrafe");
+    const epigrafe = pecasDe(doc).find((b) => b.tipo === "epigrafe");
     if (epigrafe?.tipo === "epigrafe") epigrafe.autoria = 'Autor "Apelido"';
     const errata: Errata = { tipo: "errata", referencia: [{ texto: "Ref." }], linhas: [{ folha: '"12"', linha: "3", ondeSeLe: [{ texto: "a" }], leiaSe: [{ texto: "b" }] }] };
-    doc.abertura.blocos.splice(1, 0, errata);
+    doc.blocos.splice(1, 0, { tipo: "quebra" }, errata);
     const { documento } = await arquivosDo(doc, n.modelo, n.csl);
     const t = texto(documento);
     expect(t).toContain("O “acolhimento” no SUS");
@@ -139,7 +141,7 @@ describe("as aspas retas viram curvas no Word também fora do texto (A-D12)", ()
 describe("as aspas da lista de referências, iguais no PDF e no Word (A-D12)", () => {
   // O citeproc já curva as aspas dos campos da obra (o título, a editora). A referência escrita à mão (o tipo
   // "genérica", com o texto pronto) não passa por ele: no PDF, as aspas dela saíam retas; no Word, curvas.
-  const comAspas = (d: Documento) => {
+  const comAspas = (d: DocumentoDeAntes) => {
     const lima = d.referencias.find((r) => r.id === "lima2018")!;
     Object.assign(lima, { tipo: "generica", textoPronto: [{ texto: `LIMA, Ana. Um "texto" escrito à mão d'água. 2018.` }] });
     return d;

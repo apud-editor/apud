@@ -29,6 +29,7 @@
 // As expressões latinas das notas (Ibid., Id.) saem por extenso: dependem da
 // página, que o Markdown não tem.
 
+import { textoDe } from "../documento/lista";
 import {
   ehCitacao,
   ehNota,
@@ -112,13 +113,14 @@ const EXTENSAO_DA_IMAGEM: Record<string, string> = { png: "png", jpeg: "jpg", gi
 
 /** O .md do trabalho: o texto, as imagens e as obras do .bib. */
 export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: OpcoesDoMarkdown = {}): ResultadoDoMarkdown {
+  const doTexto = textoDe(doc);
   const forma = formaResolvida(modeloDoTrabalho, doc.dados.idioma);
   const modelo = forma.modelo;
   const comoPandoc = opcoes.citacoesComo === "pandoc";
   const citacoes = citacoesDoTrabalho(doc, modelo, opcoes.citacoes);
   const prontas = opcoes.listas;
   if (citacoes.notasPedemReferencias && !prontas) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever as notas");
-  const referenciasDasNotasDoTrabalho = citacoes.notasPedemReferencias ? referenciasDasNotas(prontas, doc.blocos) : undefined;
+  const referenciasDasNotasDoTrabalho = citacoes.notasPedemReferencias ? referenciasDasNotas(prontas, doTexto) : undefined;
 
   const chaves = chavesLegiveis(doc.referencias);
   const existe = new Set(doc.referencias.map((r) => r.id));
@@ -128,12 +130,12 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   /** As obras que o texto cita no jeito do Pandoc. */
   const citadasNoPandoc = new Set<string>();
 
-  const numeros = numerarIlustracoes(doc.blocos, modelo);
+  const numeros = numerarIlustracoes(doTexto, modelo);
   const numeroDe = new Map(numeros.map((n) => [n.bloco, n]));
   const alvos = ilustracoesPeloId(numeros);
   const dentroDeParte = blocosDentroDeParte(doc);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
-  const letras = letrasDasPartes(doc.blocos);
+  const letras = letrasDasPartes(doTexto);
 
   // As notas: o número do Apud (o "ref." de outra nota) e o que ele é no Markdown (a ordem em que as notas chegam).
   const definicoes: string[] = [];
@@ -430,8 +432,8 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   };
 
   // As listas de referências (5a, 5d-1b): cada bloco com a sua; as consultadas, com a da última lista.
-  const listaDoBloco = new Map<Bloco, ListaPronta>((prontas?.porBloco ?? []).map((l) => [doc.blocos[l.bloco], l.lista]));
-  const ondeAsConsultadas = prontas?.consultadas ? doc.blocos[prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? doc.blocos.findIndex((b) => b.tipo === "referencias")] : undefined;
+  const listaDoBloco = new Map<Bloco, ListaPronta>((prontas?.porBloco ?? []).map((l) => [doTexto[l.bloco], l.lista]));
+  const ondeAsConsultadas = prontas?.consultadas ? doTexto[prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? doTexto.findIndex((b) => b.tipo === "referencias")] : undefined;
   const jaSairam = new Set<Bloco>();
   const temObras = (b: Bloco) => (listaDoBloco.get(b)?.referencias.length ?? 0) > 0 || (b === ondeAsConsultadas && (prontas?.consultadas?.referencias.length ?? 0) > 0);
 
@@ -490,7 +492,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   };
 
   const abertura = () => {
-    for (const e of elementosDaAbertura(doc.abertura)) {
+    for (const e of elementosDaAbertura(doc, modelo)) {
       switch (e.tipo) {
         case "dedicatoria":
         case "epigrafe":
@@ -532,8 +534,8 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   // O texto
 
   abertura();
-  for (let i = 0; i < doc.blocos.length; i++) {
-    const b = doc.blocos[i];
+  for (let i = 0; i < doTexto.length; i++) {
+    const b = doTexto[i];
     if (!BLOCOS_DO_MARKDOWN.has(b.tipo)) {
       opcoes.avisar?.(avisoDoBlocoQueNaoSai(i, b.tipo, FORMATO));
       continue;

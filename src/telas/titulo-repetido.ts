@@ -3,15 +3,16 @@
 // Ctrl+Z) volta, e um desfazer pequeno que só vale para essa linha.
 //
 // A linha não é um bloco do texto: o texto continua sendo só o que a pessoa
-// escreveu, e o título é repetido pelo Apud no PDF. O "só este" fica em
-// Documento.tituloRepetido (versão 14 do .apud), como as outras exceções.
+// escreveu, e o título é repetido pelo Apud no PDF. O "só este" fica no bloco
+// do título repetido, que fecha a Abertura na lista do trabalho (R3g-1, versão
+// 49 do .apud; antes, Documento.tituloRepetido, desde a 14).
 
-import type { Documento } from "../documento/modelo";
+import type { TituloRepetidoNaTela } from "../forma/abertura-na-lista";
 import { ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO } from "../forma/abertura";
 import { mudarSoEste } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export type TituloRepetidoDoDocumento = Documento["tituloRepetido"];
+export type TituloRepetidoDoDocumento = TituloRepetidoNaTela;
 
 /**
  * O "só este" do título repetido com o valor escolhido. Um valor igual ao do

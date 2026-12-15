@@ -8,6 +8,12 @@
 // Apud (o mesmo modelo que o editor grava), que passa pelo motor de citações e
 // pelo conversor de verdade.
 
+import { aberturaDe, comAbertura, ehTituloRepetido } from "../src/documento/lista";
+import type { BlocoDaAbertura, TipoDaAbertura } from "../src/documento/modelo";
+import { naListaDoTrabalho } from "../src/forma/abertura-na-lista";
+import { textoDe } from "../src/documento/lista";
+import type { Documento } from "../src/documento/modelo";
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,12 +31,12 @@ import { normaDoTrabalho, type NormaDoTrabalho } from "../src/modelos/norma";
 import type { ModeloResolvido, ValorNoModelo } from "../src/modelos/tipos";
 import { regraDeCitacao } from "../src/modelos/citacoes";
 import {
+  aberturaVazia,
   documentoVazio,
   ehBlocoSolto,
   especieDaFigura,
   type Bloco,
   type Citacao,
-  type Documento,
   type Imagem,
   type ItemDeLista,
   type Localizador,
@@ -306,13 +312,13 @@ export function lerTextoComCitacoes(texto: string): { trechos: Trecho[]; escrita
  * abertura (capa, folha de rosto, página de título, resumos, sumário...) de
  * abertura.json (fase 3, parte 4).
  */
-export function documentoDeProva(): { documento: Documento; escritas: string[] } {
+export function documentoDeProva(): { documento: DocumentoDeAntes; escritas: string[] } {
   const r = documentoDoTexto(
     readFileSync(join(PASTA_PROVA, "documento-de-prova.md"), "utf8"),
     JSON.parse(readFileSync(join(PASTA_PROVA, "referencias.json"), "utf8")) as Referencia[],
     PASTA_PROVA,
   );
-  const { dados, abertura } = JSON.parse(readFileSync(join(PASTA_PROVA, "abertura.json"), "utf8")) as Pick<Documento, "dados" | "abertura">;
+  const { dados, abertura } = JSON.parse(readFileSync(join(PASTA_PROVA, "abertura.json"), "utf8")) as Pick<DocumentoDeAntes, "dados" | "abertura">;
   return { ...r, documento: { ...r.documento, dados, abertura } };
 }
 
@@ -321,8 +327,8 @@ export function documentoDeProva(): { documento: Documento; escritas: string[] }
  * da pasta, as imagens dela e, quando houver um abertura.json (6c), os dados
  * do trabalho e a Abertura. O tipo do trabalho.json vale por último.
  */
-export function documentoDoArtigo(dir: string): { documento: Documento; escritas: string[] } {
-  const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as { tipo?: Documento["dados"]["tipo"] };
+export function documentoDoArtigo(dir: string): { documento: DocumentoDeAntes; escritas: string[] } {
+  const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as { tipo?: DocumentoDeAntes["dados"]["tipo"] };
   const r = documentoDoTexto(
     readFileSync(join(dir, "artigo.md"), "utf8"),
     JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[],
@@ -330,7 +336,7 @@ export function documentoDoArtigo(dir: string): { documento: Documento; escritas
   );
   let documento = r.documento;
   if (existsSync(join(dir, "abertura.json"))) {
-    const { dados, abertura } = JSON.parse(readFileSync(join(dir, "abertura.json"), "utf8")) as Pick<Documento, "dados" | "abertura">;
+    const { dados, abertura } = JSON.parse(readFileSync(join(dir, "abertura.json"), "utf8")) as Pick<DocumentoDeAntes, "dados" | "abertura">;
     documento = { ...documento, dados, abertura };
   }
   if (trabalho.tipo) documento.dados = { ...documento.dados, tipo: trabalho.tipo };
@@ -345,11 +351,33 @@ export function documentoDoArtigo(dir: string): { documento: Documento; escritas
  * que está na Abertura sai em qualquer norma, então cada caso fica só com os
  * da sua norma, como antes. O caso da paridade não passa por aqui.
  */
-export function comoNaNorma(doc: Documento, modelo: ModeloResolvido): Documento {
+export function comoNaNorma(doc: DocumentoDeAntes | Documento, modelo: ModeloResolvido): Documento {
+  const pede = pedidoNoModelo(modelo);
+  // Já na lista (um trabalho lido de um .apud): sai cada peça que a norma não pede, com a quebra de antes dela.
+  if (!("abertura" in doc)) {
+    const abertura = aberturaDe(doc);
+    const fica = abertura.map((b) => b.tipo === "quebra" || ehTituloRepetido(b) || ehBlocoSolto(b as BlocoDaAbertura) || pede(b.tipo as TipoDaAbertura));
+    const lista = abertura.filter((b, i) => fica[i] && !(b.tipo === "quebra" && !fica[i + 1]));
+    while (lista[0]?.tipo === "quebra") lista.shift();
+    return comAbertura(doc, lista);
+  }
+  return naLista(comoNaNormaDeAntes(doc, modelo), modelo);
+}
+
+/** O mesmo que comoNaNorma, sem passar para a lista: o documento fica na forma de antes, com a Abertura à parte. */
+export function comoNaNormaDeAntes(doc: DocumentoDeAntes, modelo: ModeloResolvido): DocumentoDeAntes {
   const pede = pedidoNoModelo(modelo);
   // Os blocos soltos (a página em branco, 3n-1b) são da pessoa: nenhuma norma os pede, e eles ficam.
   return { ...doc, abertura: { ...doc.abertura, blocos: doc.abertura.blocos.filter((b) => ehBlocoSolto(b) || pede(b.tipo)) } };
 }
+
+/**
+ * O documento de prova (escrito na forma de antes da R3g-1: a Abertura à
+ * parte) na lista do trabalho, pela mesma conversão dos arquivos até a 48. Os
+ * gabaritos que saem iguais mostram que a conversão e o motor novo dão o mesmo
+ * PDF, o mesmo Word e o mesmo Markdown.
+ */
+export const naLista = (doc: DocumentoDeAntes, modelo: ModeloResolvido): Documento => naListaDoTrabalho(doc, modelo);
 
 /** Uma imagem do disco no formato do .apud: o código vem do conteúdo, e a largura e a altura do cabeçalho do PNG. */
 export function imagemDoDisco(caminho: string, nome: string): Imagem {
@@ -450,7 +478,7 @@ export function documentoDoTexto(
   textoCompleto: string,
   referencias: Referencia[],
   pastaDasImagens?: string,
-): { documento: Documento; escritas: string[] } {
+): { documento: DocumentoDeAntes; escritas: string[] } {
   const md = textoCompleto.replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*---\n[\s\S]*?\n---\n/, "");
   const blocos: Bloco[] = [];
   const imagens: Imagem[] = [];
@@ -583,7 +611,7 @@ export function documentoDoTexto(
     }
   }
   fechar();
-  return { documento: { ...documentoVazio(), blocos, referencias, imagens }, escritas };
+  return { documento: { ...documentoVazio(), abertura: aberturaVazia(), blocos, referencias, imagens }, escritas };
 }
 
 // ---------------------------------------------------------------------------
@@ -641,17 +669,18 @@ export function rodarProva(arquivoDoPerfil: string, ajustes: Record<string, stri
  * exemplo). As chamadas saem do Typst, em HTML; a lista sai pronta do
  * citeproc-js (parte 5a), como no conversor.
  */
-export function rodarTrabalho({ documento, escritas }: { documento: Documento; escritas: string[] }, norma: NormaDoTrabalho): ResultadoDaProva & { avisos: string[] } {
+export function rodarTrabalho({ documento, escritas }: { documento: DocumentoDeAntes; escritas: string[] }, norma: NormaDoTrabalho): ResultadoDaProva & { avisos: string[] } {
   const { perfil, csl, modelo } = norma;
-  const motor = criarMotor(documento, perfil);
+  const doc = naLista(documento, modelo);
+  const motor = criarMotor(doc, perfil);
   const titulo = valorEfetivo(modelo, "referencias", "título")?.texto ?? "Referências";
   // Num estilo importado (um estilo do Zotero ou um estilo pronto, 14a-2), o processador monta as
   // chamadas e a lista, como no PDF; o Apud só dá os avisos.
-  const doEstilo = origemDasCitacoes(perfil) === "estilo" ? doProcessador(documento, modelo, csl) : undefined;
+  const doEstilo = origemDasCitacoes(perfil) === "estilo" ? doProcessador(doc, modelo, csl) : undefined;
   const lista = doEstilo?.listas?.porBloco[0]?.lista ?? montarLista(csl, motor.itens);
   // Na ordem do texto, para o motor saber qual é a primeira citação de cada obra.
   const avisos: string[] = [];
-  const chamadas = citacoesDoTexto(documento.blocos).map((c, i) => {
+  const chamadas = citacoesDoTexto(textoDe(doc)).map((c, i) => {
     const m = motor.montar(c);
     for (const a of m.avisos) avisos.push(`${escritas[i]}: ${a.mensagem}`);
     return `#block[C${i + 1}: ${pedacosParaTypst((doEstilo?.citacoes?.[i] ?? m).pedacos)}]`;

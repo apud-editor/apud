@@ -13,11 +13,12 @@
 //   npm run codigo -- --gravar  grava o código atual como gabarito. Use só
 //                               quando a mudança no código for de propósito.
 
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypstComLista, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
-import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem, type ItemDeLista, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
+import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Imagem, type ItemDeLista, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import {
   carregarNorma,
   comoNaNorma,
@@ -31,6 +32,8 @@ import {
   normaDoModeloDaPessoa,
   PASTA_TESTES,
   PASTA_PROVA,
+  naLista,
+  comoNaNormaDeAntes,
 } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
 import {
@@ -98,9 +101,9 @@ export const comoOsCasosSaem = { completo: false };
  * como num trabalho começado nela; com `tudoDaAbertura`, sai tudo o que está
  * na Abertura (o caso da paridade entre as normas).
  */
-function codigo(doc: Documento, arquivo: string, ajustes: Record<string, string> = {}, opcoes: OpcoesDoConversor = {}, tudoDaAbertura = false): string {
+function codigo(doc: DocumentoDeAntes, arquivo: string, ajustes: Record<string, string> = {}, opcoes: OpcoesDoConversor = {}, tudoDaAbertura = false): string {
   const n = norma(arquivo, ajustes, doc.dados.idioma);
-  const typst = documentoParaTypst(tudoDaAbertura ? doc : comoNaNorma(doc, n.modelo), n.modelo, { ...opcoes, csl: n.csl });
+  const typst = documentoParaTypst(tudoDaAbertura ? naLista(doc, n.modelo) : comoNaNorma(doc, n.modelo), n.modelo, { ...opcoes, csl: n.csl });
   return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
 }
 
@@ -113,7 +116,7 @@ function artigo(pasta: string) {
 }
 
 /** O documento de prova com outro tipo de trabalho, e a abertura mudada. */
-function provaComo(mudar: (d: Documento) => Documento): Documento {
+function provaComo(mudar: (d: DocumentoDeAntes) => DocumentoDeAntes): DocumentoDeAntes {
   return mudar(structuredClone(documentoDeProva().documento));
 }
 
@@ -122,7 +125,7 @@ function provaComo(mudar: (d: Documento) => Documento): Documento {
  * 3c-2 deixa: peças movidas, texto a mais, dado escrito só aqui, exceções de
  * peça e escolhas do trabalho para todas as peças iguais.
  */
-export function capaArrumada(): { documento: Documento; arquivo: string; ajustes: Record<string, string> } {
+export function capaArrumada(): { documento: DocumentoDeAntes; arquivo: string; ajustes: Record<string, string> } {
   return {
     documento:
       provaComo((d) => ({
@@ -173,9 +176,9 @@ export function capaArrumada(): { documento: Documento; arquivo: string; ajustes
  * um tipo (contando de 0) recebe as exceções dadas.
  */
 function comExcecoes(
-  doc: Documento,
+  doc: DocumentoDeAntes,
   pedidos: Array<{ tipo: "paragrafo" | "titulo"; nivel?: number; n: number; excecoes?: Record<string, string>; texto?: string }>,
-): Documento {
+): DocumentoDeAntes {
   const d = structuredClone(doc);
   for (const p of pedidos) {
     const iguais = d.blocos.filter((b) => b.tipo === p.tipo && (p.nivel === undefined || (b.tipo === "titulo" && b.nivel === p.nivel)));
@@ -192,7 +195,7 @@ function comExcecoes(
  * Põe exceções "só este" nos blocos pela posição no texto (etapa 3d: listas,
  * figuras e tabelas também). `notas` põe "só esta" na primeira nota do bloco.
  */
-function comExcecoesNosBlocos(doc: Documento, blocos: Record<number, Record<string, string>>, notas: Record<number, Record<string, string>> = {}): Documento {
+function comExcecoesNosBlocos(doc: DocumentoDeAntes, blocos: Record<number, Record<string, string>>, notas: Record<number, Record<string, string>> = {}): DocumentoDeAntes {
   const d = structuredClone(doc);
   for (const [i, ex] of Object.entries(blocos)) {
     const b = d.blocos[Number(i)];
@@ -288,7 +291,7 @@ export function tabelaLongaComJuncoes(): Tabela {
 }
 
 /** Um documento curto, só com um título, um parágrafo e as tabelas. */
-function comTabelas(...tabelas: Tabela[]): Documento {
+function comTabelas(...tabelas: Tabela[]): DocumentoDeAntes {
   const doc = documentoDeProva().documento;
   doc.blocos = [
     { tipo: "titulo", nivel: 1, trechos: tx("Tabelas") },
@@ -1088,7 +1091,7 @@ export const CASOS: CasoDeCodigo[] = [
     codigo: () => {
       const apa = carregarNorma("apa.txt");
       const prova = documentoDeProva().documento;
-      const doc = comoNaNorma(prova, apa.modelo);
+      const doc = comoNaNormaDeAntes(prova, apa.modelo);
       const sumario = prova.abertura.blocos.find((b) => b.tipo === "sumario")!;
       return codigo({ ...doc, abertura: { ...doc.abertura, blocos: [...doc.abertura.blocos, sumario] } }, "apa.txt", {}, { titulo: "Documento de prova" }, true);
     },
@@ -1194,27 +1197,27 @@ export const CASOS: CasoDeCodigo[] = [
 ];
 
 /** O documento de prova num trabalho em outro idioma (3n-3a). */
-function emOutroIdioma(idioma: string): Documento {
+function emOutroIdioma(idioma: string): DocumentoDeAntes {
   const doc = structuredClone(documentoDeProva().documento);
   return { ...doc, dados: { ...doc.dados, idioma } };
 }
 
 /** O texto corrido de um bloco com trechos (vazio nos outros). */
-function textoDoBloco(b: Documento["blocos"][number]): string {
+function textoDoBloco(b: DocumentoDeAntes["blocos"][number]): string {
   return "trechos" in b && Array.isArray(b.trechos) ? b.trechos.map((t) => ("texto" in t ? t.texto : "")).join("") : "";
 }
 /** O documento com um "só este" no bloco que `onde` acha (o índice dele na lista dos blocos). */
-function comExcecaoNoBloco(onde: (blocos: Documento["blocos"]) => number, excecoes: Record<string, string>) {
-  return (d: Documento): Documento => {
+function comExcecaoNoBloco(onde: (blocos: DocumentoDeAntes["blocos"]) => number, excecoes: Record<string, string>) {
+  return (d: DocumentoDeAntes): DocumentoDeAntes => {
     const i = onde(d.blocos);
     if (i < 0) throw new Error("o bloco do caso não está no documento de prova");
     return { ...d, blocos: d.blocos.map((b, k) => (k === i ? ({ ...b, excecoes: { ...("excecoes" in b ? b.excecoes : {}), ...excecoes } } as typeof b) : b)) };
   };
 }
 /** O título que começa com o texto dado. */
-const tituloQueComeca = (comeco: string) => (blocos: Documento["blocos"]) => blocos.findIndex((b) => b.tipo === "titulo" && textoDoBloco(b).startsWith(comeco));
+const tituloQueComeca = (comeco: string) => (blocos: DocumentoDeAntes["blocos"]) => blocos.findIndex((b) => b.tipo === "titulo" && textoDoBloco(b).startsWith(comeco));
 /** O primeiro parágrafo depois do título que começa com o texto dado. */
-const primeiroParagrafoDepoisDe = (comeco: string) => (blocos: Documento["blocos"]) => {
+const primeiroParagrafoDepoisDe = (comeco: string) => (blocos: DocumentoDeAntes["blocos"]) => {
   const t = tituloQueComeca(comeco)(blocos);
   const p = t < 0 ? -1 : blocos.findIndex((b, k) => k > t && b.tipo === "paragrafo");
   return p;
@@ -1226,7 +1229,7 @@ function pdfDeMentira(id: string): Imagem {
 }
 
 /** O documento de prova com uma citação e uma referência cruzada para a tabela na primeira nota (14c). */
-function provaComCitacaoNaNota(): Documento {
+function provaComCitacaoNaNota(): DocumentoDeAntes {
   const { documento } = documentoDeProva();
   const tabela = documento.blocos.find((b) => b.tipo === "tabela");
   if (!tabela || tabela.tipo !== "tabela") throw new Error("o documento de prova não tem tabela");
@@ -1245,7 +1248,7 @@ function provaComCitacaoNaNota(): Documento {
 }
 
 /** O documento de prova com um bloco da lista no fim de cada capítulo (5d-1b). */
-function provaPorCapitulo(): Documento {
+function provaPorCapitulo(): DocumentoDeAntes {
   const { documento } = documentoDeProva();
   const capitulos = documento.blocos.flatMap((b, i) => (i > 0 && b.tipo === "titulo" && b.nivel === 1 ? [i] : []));
   for (const i of capitulos.reverse()) documento.blocos.splice(i, 0, { tipo: "referencias" });
@@ -1253,7 +1256,7 @@ function provaPorCapitulo(): Documento {
 }
 
 /** O documento de prova com as obras sem citação e as mudanças à mão na lista (5d-1b). */
-function provaDa5d1b(): Documento {
+function provaDa5d1b(): DocumentoDeAntes {
   const { documento } = documentoDeProva();
   documento.referencias.push(
     { id: "lida1", tipo: "livro", autores: [{ sobrenome: "Basaglia", prenomes: "Franco" }], titulo: "A instituição negada", cidade: "Rio de Janeiro", editora: "Graal", data: { ano: 1985 } },
@@ -1278,7 +1281,7 @@ function provaDa5d1b(): Documento {
  * depois de algumas obras, a obra original do apud cadastrada (Freud, 1915) e
  * uma citação escrita à mão.
  */
-function provaDa5d(): Documento {
+function provaDa5d(): DocumentoDeAntes {
   const { documento, escritas } = documentoDeProva();
   documento.referencias.push({
     id: "freud1915",
@@ -1302,7 +1305,7 @@ function provaDa5d(): Documento {
 }
 
 /** O documento de prova com as formas do autor (5c) e a citação narrativa de dois autores com o mesmo sobrenome. */
-function provaDa5c(): Documento {
+function provaDa5c(): DocumentoDeAntes {
   const { documento, escritas } = documentoDeProva();
   const formas: Record<string, "só o ano" | "nome completo"> = { "@lima2018": "só o ano", "@dias2025 [p. 4]": "nome completo" };
   citacoesDoTexto(documento.blocos).forEach((c, i) => {
@@ -1324,7 +1327,7 @@ function provaDa5c(): Documento {
 
 /** O documento de prova num modelo da pessoa com um estilo do Zotero importado (4a-3, testes/estilos). */
 /** O documento de prova num modelo da pessoa (4a-4): a capa, a folha de rosto e o texto como num trabalho começado nele. */
-function codigoComModeloDaPessoa(m: Parameters<typeof normaDoModeloDaPessoa>[0], ajustes: Record<string, string> = {}, mudar: (d: Documento) => Documento = (d) => d): string {
+function codigoComModeloDaPessoa(m: Parameters<typeof normaDoModeloDaPessoa>[0], ajustes: Record<string, string> = {}, mudar: (d: DocumentoDeAntes) => DocumentoDeAntes = (d) => d): string {
   const n = normaDoModeloDaPessoa(m, ajustes);
   const typst = documentoParaTypst(comoNaNorma(mudar(documentoDeProva().documento), n.modelo), n.modelo, { titulo: "Documento de prova", csl: n.csl });
   return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
@@ -1340,9 +1343,9 @@ function codigoComEstiloImportado(base: string, estilo: string, pai?: string, re
  * O trabalho de teste da 3m-1 com os Espaços da 4a-1: o de 2 linhas vira meia
  * linha, e um de 12 pt entra logo antes da lista de referências.
  */
-function documentoComEspacosDa4a1(): Documento {
+function documentoComEspacosDa4a1(): DocumentoDeAntes {
   const doc = documentoDeTesteDa3m();
-  const blocos: Documento["blocos"] = [];
+  const blocos: DocumentoDeAntes["blocos"] = [];
   for (const b of doc.blocos) {
     if (b.tipo === "referencias") blocos.push({ tipo: "espaco", pontos: 12 });
     blocos.push(b.tipo === "espaco" ? { tipo: "espaco", linhas: 0.5 } : b);
@@ -1364,7 +1367,7 @@ export const AFILIACOES_DE_TESTE: Pick<DadosDoTrabalho, "autores" | "afiliacoes"
 };
 
 /** O documento de prova como TCC, com blocos a mais na Abertura (etapa 3j), na ordem da norma. */
-function provaComAbertura(...blocos: BlocoDaAbertura[]): Documento {
+function provaComAbertura(...blocos: BlocoDaAbertura[]): DocumentoDeAntes {
   return provaComo((d) => ({ ...d, dados: { ...d.dados, tipo: "tcc" }, abertura: { ...d.abertura, blocos: ordenarAbertura([...d.abertura.blocos, ...blocos]) } }));
 }
 
@@ -1421,7 +1424,7 @@ export const LISTAS_DE_TESTE: BlocoDaAbertura[] = [
  * aprovação, listas de siglas e de símbolos) e sem as afiliações da 3k-1b: os
  * casos da 3g continuam com o mesmo código; os blocos novos têm os casos deles.
  */
-function documentoDeTesteDa3g(): Documento {
+function documentoDeTesteDa3g(): DocumentoDeAntes {
   const doc = documentoDeTesteDa3l();
   // O que é da 3l-1 sai: o quadro feito como tabela e as larguras das colunas.
   const blocos = doc.blocos
@@ -1436,7 +1439,7 @@ function documentoDeTesteDa3g(): Documento {
  * Abertura e sem as afiliações (3k-1b), para os casos da 3l-1 mostrarem só as
  * tabelas mudando.
  */
-function documentoDeTesteDa3l(): Documento {
+function documentoDeTesteDa3l(): DocumentoDeAntes {
   const doc = documentoDeTesteDa3m();
   // O que é da 3m-1 sai: o Espaço, a citação da lei (de vários parágrafos) e o parágrafo seguinte do item.
   const semMais = (itens: ItemDeLista[]): ItemDeLista[] =>
@@ -1453,7 +1456,7 @@ function documentoDeTesteDa3l(): Documento {
  * linhas entre dois parágrafos e um item de lista com um parágrafo seguinte.
  * Sem os blocos da 3j na Abertura e sem as afiliações (3k-1b), como na 3l-1.
  */
-function documentoDeTesteDa3m(): Documento {
+function documentoDeTesteDa3m(): DocumentoDeAntes {
   const doc = documentoDeTeste();
   const da3j = new Set(["errata", "folhaDeAprovacao", "listaDeSiglas", "listaDeSimbolos"]);
   // As afiliações (3k-1b) saem também: na APA, a página de título mostraria as duas.

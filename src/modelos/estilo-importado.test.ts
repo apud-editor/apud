@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 // Ler um estilo grande do Zotero (o Chicago tem 168 KB, a APA 86 KB) leva até meio segundo no
 // citeproc-js, e mais numa máquina lenta do GitHub: estes testes leem vários.
 vi.setConfig({ testTimeout: 60_000 });
-import { documentoDeProva, estiloDoZotero, estilosDoApud, modeloComEstiloDoZotero, normaComEstiloDoZotero } from "../../scripts/prova-lib";
+import { documentoDeProva, naLista, estiloDoZotero, estilosDoApud, modeloComEstiloDoZotero, normaComEstiloDoZotero } from "../../scripts/prova-lib";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { importarEstilo } from "../citacoes/estilo-importado";
 import { formaDosDados } from "../citacoes/preparar";
@@ -36,7 +36,7 @@ const RBCE = "dependentes/revista-brasileira-de-ciencias-do-esporte.csl";
 const PAI_DA_RBCE = "elsevier-vancouver-author-date.csl";
 
 /** Um trabalho com o documento de prova (as citações e a lista) e um modelo. */
-const trabalhoCom = (modelo: ModeloResolvido): Trabalho => ({ nome: "Prova", modelo, ajustes: {}, criadoEm: "", modificadoEm: "", documento: documentoDeProva().documento });
+const trabalhoCom = (modelo: ModeloResolvido): Trabalho => ({ nome: "Prova", modelo, ajustes: {}, criadoEm: "", modificadoEm: "", documento: naLista(documentoDeProva().documento, modelo) });
 
 describe("o modelo da pessoa com um estilo importado (.apudmodelo versão 2)", () => {
   it("guarda o estilo e o pai, escreve a regra “estilo csl” e o recuo “como no estilo”", () => {
@@ -130,7 +130,7 @@ describe("a norma com um estilo importado", () => {
     // As mudanças por cima são do modelo: o trabalho não as troca (são fixas no modelo, como as outras regras de citação).
     expect(normaDoTrabalho(n.modelo, estilos, { "estilo, prenomes": "iniciais" }).problemas[0].texto).toMatch(/fixa na norma/);
     expect(pedido.csl).not.toBe(n.csl);
-    const doc = documentoDeProva().documento;
+    const doc = naLista(documentoDeProva().documento, n.modelo);
     const antes = listaDoTrabalho(doc, n.modelo, n.csl)!.referencias.map(textoDaReferencia);
     const depois = listaDoTrabalho(doc, pedido.modelo, pedido.csl)!.referencias.map(textoDaReferencia);
     expect(antes.find((t) => t.startsWith("Silva"))).toMatch(/^Silva, João/);
@@ -147,7 +147,7 @@ describe("a norma com um estilo importado", () => {
 
 describe("o recuo da lista segue o estilo (escolha do Francisco, 01/12/2026)", () => {
   it("1,27 cm se o estilo pede o recuo; nenhum se não pede; a pessoa pode trocar", () => {
-    const doc = documentoDeProva().documento;
+    const doc = naLista(documentoDeProva().documento, abnt);
     const recuo = (n: ReturnType<typeof normaComEstiloDoZotero>) => {
       const lista = listaDoTrabalho(doc, n.modelo, n.csl)!;
       return { pede: lista.recuoDoEstilo, cm: recuoDaListaEmCm(n.modelo, lista.recuoDoEstilo), typst: documentoParaTypstComLista(doc, n.modelo, { csl: n.csl }).match(/first-line-indent: 0pt, hanging-indent: ([^,]+),/)?.[1] };
@@ -167,7 +167,7 @@ describe("o trabalho leva uma cópia do estilo (.apud versão 22)", () => {
     const trabalho = trabalhoCom(modelo);
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
-    expect(json.versao).toBe(48);
+    expect(json.versao).toBe(49);
     expect(json.modelo.estilos.map((e: { nome: string }) => e.nome)).toEqual(["revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl"]);
     // Sem nenhum modelo da pessoa por perto: só a cópia.
     const lido = lerArquivo(escrito, () => undefined);
@@ -189,7 +189,8 @@ describe("o trabalho leva uma cópia do estilo (.apud versão 22)", () => {
   it("uma cópia da versão 21 (antes da 4a-3) ganha as mudanças por cima “como no estilo”, e o PDF sai igual", () => {
     const json = JSON.parse(escreverArquivo(trabalhoCom(abnt)));
     json.versao = 21;
-    json.documento.versao = 21;
+    // Um arquivo da versão 21 tem o documento na forma de antes da R3g-1 (a Abertura à parte).
+    json.documento = { ...JSON.parse(JSON.stringify(documentoDeProva().documento)), versao: 21 };
     for (const nome of Object.keys(json.modelo.valores.citacoes)) if (nome.startsWith("estilo, ")) delete json.modelo.valores.citacoes[nome];
     const lido = lerArquivo(JSON.stringify(json), (nome) => doApudPeloNome(nome));
     if (!lido.ok) throw new Error(lido.erro);

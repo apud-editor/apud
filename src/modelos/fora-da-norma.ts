@@ -18,6 +18,8 @@
 // este"; o que veio de "Todos os iguais" aparece uma vez, na lista do
 // trabalho todo e no painel, linha a linha. As duas contas estão aqui.
 
+import { textoDe } from "../documento/lista";
+import { aberturaNaTela } from "../forma/abertura-na-lista";
 import { ehFolhaMontada, FAIXAS, textosDosBlocos, type Documento, type Excecoes, type NomeDaFaixa } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
 import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../forma/abertura";
@@ -135,7 +137,9 @@ export function foraDaNormaNoTrabalho(base: ModeloResolvido, modelo: ModeloResol
     const itens = foraDaNormaNoBloco(base, modelo, elemento, excecoes);
     if (itens.length) blocos.push({ lugar, elemento, itens });
   };
-  documento.abertura.blocos.forEach((b, i) => {
+  // R3g-1: a Abertura como as telas de hoje a mostram (a quebra que foge da norma é o "só este: página nova" da peça).
+  const naTela = aberturaNaTela(documento, modelo);
+  naTela.abertura.blocos.forEach((b, i) => {
     juntar({ parte: "abertura", bloco: i }, ELEMENTO_DA_ABERTURA[b.tipo], b.excecoes);
     if (ehFolhaMontada(b) && b.faixas) {
       const folha = b.tipo === "paginaDeTitulo" ? "paginaDeTitulo" : "capa";
@@ -143,8 +147,8 @@ export function foraDaNormaNoTrabalho(base: ModeloResolvido, modelo: ModeloResol
     }
   });
   // Etapa 3j: o "só este" do título repetido no começo do texto (na APA, "não repetir" sai da norma).
-  juntar({ parte: "tituloRepetido", bloco: 0 }, ELEMENTO_DO_TITULO_REPETIDO, documento.tituloRepetido?.excecoes);
-  documento.blocos.forEach((b, i) => {
+  juntar({ parte: "tituloRepetido", bloco: 0 }, ELEMENTO_DO_TITULO_REPETIDO, naTela.tituloRepetido?.excecoes);
+  textoDe(documento).forEach((b, i) => {
     const elemento = elementoDoBloco(b);
     if (elemento && "excecoes" in b) juntar({ parte: "texto", bloco: i }, elemento, b.excecoes);
     let k = 0;

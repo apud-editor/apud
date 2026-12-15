@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { pacoteDoMarkdownComLista } from "../../markdown/com-lista";
 import { pedidoDaProva, pedidoDoArtigo, type Pedido } from "../../../scripts/word-lib";
+import { pecasDe, textoDe } from "../../documento/lista";
 import { textoSimples, type Bloco, type Documento } from "../../documento/modelo";
 import { abrirArquivo, type ArquivoAberto } from "./abrir";
 import { AVISO_DA_CITACAO_SEM_OBRA } from "./reconhecer";
@@ -67,18 +68,18 @@ for (const caso of CASOS) {
         const volta = (await idaEVolta(p, jeito)).trazido;
         // Os títulos do corpo (o "REFERÊNCIAS" do texto pronto é a lista escrita, não um título do trabalho).
         const dosTitulos = titulos(volta.blocos).filter((t) => !(jeito === "pronto" && /^1 referencias$/.test(semAcento(t))));
-        expect(dosTitulos).toEqual(titulos(original.blocos));
-        for (const tipo of ["tabela", "figura"] as const) expect(contar(volta.blocos, tipo), tipo).toBe(contar(original.blocos, tipo));
+        expect(dosTitulos).toEqual(titulos(textoDe(original)));
+        for (const tipo of ["tabela", "figura"] as const) expect(contar(volta.blocos, tipo), tipo).toBe(contar(textoDe(original), tipo));
         // A dedicatória e a epígrafe não têm título no .md: ficam como citações longas no alto do texto (a 16f as sugere).
-        const soltas = original.abertura.blocos.filter((b) => b.tipo === "dedicatoria" || b.tipo === "epigrafe").length;
-        expect(contar(volta.blocos, "citacaoLonga"), "citações longas").toBe(contar(original.blocos, "citacaoLonga") + soltas);
-        expect(quantos(volta.blocos, "nota"), "notas").toBe(quantos(original.blocos, "nota"));
+        const soltas = pecasDe(original).filter((b) => b.tipo === "dedicatoria" || b.tipo === "epigrafe").length;
+        expect(contar(volta.blocos, "citacaoLonga"), "citações longas").toBe(contar(textoDe(original), "citacaoLonga") + soltas);
+        expect(quantos(volta.blocos, "nota"), "notas").toBe(quantos(textoDe(original), "nota"));
         expect(volta.imagens.length, "imagens").toBe(original.imagens.length);
         expect(volta.conferencia.naoVeio).toEqual([]);
 
         if (jeito === "pandoc") {
           // As citações voltam ligadas às obras, a mesma quantidade, e as obras vêm com a chave que o .bib dá.
-          const citacoes = citacoesComObra(original.blocos, new Set(original.referencias.map((r) => r.id)));
+          const citacoes = citacoesComObra(textoDe(original), new Set(original.referencias.map((r) => r.id)));
           expect(quantos(volta.blocos, "citacao"), "citações").toBe(citacoes);
           expect(volta.conferencia.reconhecido.citacoes ?? 0).toBe(citacoes);
           if (citacoes) {
@@ -87,7 +88,7 @@ for (const caso of CASOS) {
             // texto, e a conferência diz (16f); as ligadas não entram em nenhum aviso.
             expect(volta.conferencia.simples.map((l) => l.rotulo).filter((r) => /citação|obra/i.test(r) && r !== AVISO_DA_CITACAO_SEM_OBRA)).toEqual([]);
           }
-          expect(volta.blocos.at(-1)?.tipo === "referencias" || original.blocos.at(-1)?.tipo !== "referencias").toBe(true);
+          expect(volta.blocos.at(-1)?.tipo === "referencias" || textoDe(original).at(-1)?.tipo !== "referencias").toBe(true);
         } else {
           expect(quantos(volta.blocos, "citacao"), "no texto pronto, a citação é texto").toBe(0);
           expect(volta.referencias).toEqual([]);
@@ -96,7 +97,7 @@ for (const caso of CASOS) {
         // Os dados do alto e os textos da Abertura voltam para onde estavam.
         expect(volta.dados?.titulo).toBe(original.dados.titulo);
         expect(volta.dados?.autores).toEqual(original.dados.autores);
-        const resumos = original.abertura.blocos.filter((b) => b.tipo === "resumo").length;
+        const resumos = pecasDe(original).filter((b) => b.tipo === "resumo").length;
         expect(volta.abertura.filter((b) => b.tipo === "resumo")).toHaveLength(resumos);
       });
     }

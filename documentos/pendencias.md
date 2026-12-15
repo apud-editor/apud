@@ -58,10 +58,7 @@ As correções pequenas que o mapa do diagnóstico propôs antes da etapa 3 (`do
 ## R3g, as partes de código da reforma, antes da etapa 4
 As partes que mexem no motor, no formato ou em onde os arquivos moram (escolha do Francisco, 14/12/2026: rodam antes da etapa 4). A lista, a ordem e o que cada uma muda estão no plano (item 17, R3), e a conferência contra o código está em `documentos/consulta/reforma-decisoes-ux.md`, seção 8. O que a etapa 3 deixou como "a conferir no código" ou "a decidir no código" entra na parte que vai responder:
 
-**R3g-1, a Abertura em blocos:**
-1. **Tirar a quebra depois da epígrafe ou da dedicatória** (R3b, "A testar no código"): a norma põe essas peças no pé da página, e não foi verificado como o motor se comporta sem a quebra. Se estragar a página, essa quebra também vira fixa (como a da capa e da folha de rosto).
-2. **Onde ficam `abertura.guardados` e `semIdentificacao`** (R3b): com a Abertura em blocos, precisam de um lugar novo, ou continuam onde estão, só para a conversão.
-3. **O "lugar da norma" de cada peça** (R3b): o motor monta a Abertura na ordem dos blocos e precisa dizer onde a norma põe cada peça, para a marca de "diferente" e para inserir. A falta da quebra entre peças da Abertura equivale à exceção que já existe ("página nova: não").
+**R3g-1, a Abertura em blocos: feita em 15/12/2026** (`documentos/estado/R3g-1.md`). As três perguntas dela estão em `pendencias-resolvidas.md`. O que só dá para ver no Windows está no item 58 de "A conferir no Windows pelo Francisco"; o que fica para ver no uso, em "Ver no uso" (da R3g-1).
 
 **R3g-2, a biblioteca manda, e o trabalho pode travar:**
 1. **Um .apud editado em outro computador, com outra biblioteca** (R3c, "A decidir no código"): a cópia mudou lá, e a biblioteca daqui também mudou. A regra "a biblioteca manda" faria a mudança de lá se perder sem aviso; a parte propõe o que acontece (por exemplo, a obra chegar travada).
@@ -293,6 +290,9 @@ O que a etapa 3 desenhou e ainda não está no código continua aberto aqui, apo
 - **As sugestões do colar valem só enquanto o trecho colado está como entrou** (16f-2): se a pessoa escrever dentro dele (ou desfizer o colar) antes de abrir "Ver as sugestões", a janela diz que elas não valem mais, e é preciso colar de novo. O texto escrito fora do trecho não atrapalha. Ver se faz falta aplicar uma sugestão de cada vez, no lugar.
 - **A dedicatória e a epígrafe sem título no alto do texto** (16f-2): a autoria só é reconhecida na última linha com travessão ("— Clarice Lispector", o jeito do Markdown do Apud); a primeira citação longa sem autoria é a dedicatória, e a segunda, a epígrafe. Ver se outros programas escrevem a autoria de outro jeito.
 - **As propriedades do Notion** (16f-2): só as que o Notion põe em inglês e em português ("Created", "Tags", "Criado em", "Etiquetas"…) fazem o parágrafo ser reconhecido, logo abaixo do título da página. Uma página do Notion em outro idioma fica com elas como parágrafos.
+- **Da R3g-1 (a Abertura em blocos):**
+  - **a quebra de uma peça que não sai some com ela:** uma peça vazia (a dedicatória sem texto, o resumo sem texto) não sai no PDF, e a quebra antes dela também não. A peça de baixo segue a quebra dela mesma; se não tiver, divide a página com a de cima, quando pode. Nenhum trabalho de hoje chega a isso (a conversão põe a quebra de cada peça pelo modelo), mas a etapa 6, que deixa tirar quebras, pode chegar. Ver se vale a peça vazia passar a quebra para a de baixo;
+  - **as telas leem a Abertura por uma tradução** (`src/forma/abertura-na-lista.ts`) até a etapa 6: o "página nova" que o ⚙ mostra numa peça vem da quebra antes dela.
 - **Da R3g-3 (a subpasta "Arquivos do Apud"):**
   - **a mudança que não termina não avisa:** se a mudança dos arquivos de antes falhar (o disco cheio, um arquivo que o Windows não deixa ler), o Apud segue no lugar antigo, sem aviso, e tenta de novo a cada abertura. O mesmo acontece, para sempre, se houver um atalho de pasta (link simbólico ou junção) dentro de "Modelos" ou de ".cópias de segurança": a mudança não segue atalhos. Ver se faz falta um aviso, caso alguém fique preso no lugar antigo;
   - **as duas marcas perdidas:** se a pasta "Arquivos do Apud" perder as duas marcas escondidas (copiada de outro computador sem os arquivos ocultos), o Apud faz uma "Arquivos do Apud (2)" e a antiga aparece no Painel como pasta da pessoa, com a biblioteca e os modelos de antes dentro; a biblioteca do Apud abre vazia e os modelos dela somem da lista até ela os trazer de volta. Nada se apaga, mas a pessoa pode estranhar;
@@ -439,3 +439,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - a Biblioteca abre com as suas obras; Painel › Modelos mostra os seus modelos; "Novo trabalho" mostra os esqueletos que você salvou;
     - abrir um trabalho feito numa versão antiga, escrever uma letra e esperar o "Salvo": a cópia de segurança aparece em Arquivos do Apud › Cópias de segurança;
     - com o OneDrive sincronizando Documentos: fechar e abrir o Apud de novo não muda mais nada, e nada some do OneDrive.
+58. **A Abertura em blocos, da R3g-1** (o passo a passo está em `documentos/estado/R3g-1.md`):
+    - abrir os seus trabalhos (o artigo em APA da revista, o relatório de estágio e o estudo de caso em ABNT): cada um abre como antes; a Abertura recolhida e aberta mostra as mesmas peças, na mesma ordem;
+    - exportar o PDF e o .docx de cada um e comparar com os de antes (o .docx aberto no Word): as mesmas páginas, a capa, a folha de rosto, os resumos (no artigo, os dois na mesma página) e o sumário;
+    - escrever uma letra, esperar o "Salvo", fechar e abrir de novo: abre igual;
+    - pôr e tirar uma peça na Abertura e mudar o "página nova" de um resumo no ⚙: a Prévia junta e separa a página como antes.

@@ -5,8 +5,10 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
+import { pecasDe } from "../documento/lista";
 import type { Documento } from "../documento/modelo";
 import { formaResolvida } from ".";
+import { faixasDasLinhas } from "./pecas";
 import { folhaArrumada, type LinhaDaFolha } from "./folha-em-faixas";
 
 function arrumada(folha: "capa" | "folhaDeRosto" | "paginaDeTitulo", ajustes: Record<string, string> = {}, mudar?: (d: Documento) => Documento, noAlto = false) {
@@ -14,8 +16,9 @@ function arrumada(folha: "capa" | "folhaDeRosto" | "paginaDeTitulo", ajustes: Re
   const prova = comoNaNorma(documentoDeProva().documento, n.modelo);
   const doc = mudar ? mudar(prova) : prova;
   const forma = formaResolvida(n.modelo, doc.dados.idioma);
-  const bloco = doc.abertura.blocos.find((b) => b.tipo === folha);
-  return folhaArrumada(doc, forma, folha, bloco && "faixas" in bloco ? bloco.faixas : undefined, noAlto);
+  const bloco = pecasDe(doc).find((b) => b.tipo === folha);
+  const linhas = bloco && bloco.tipo !== "errata" && "linhas" in bloco ? bloco.linhas : undefined;
+  return folhaArrumada(doc, forma, folha, linhas ? faixasDasLinhas(n.modelo, folha, linhas, doc.dados) : undefined, noAlto);
 }
 
 /** As linhas da grade em resumo: a fração, ou os textos de cada trecho do grupo. */
@@ -64,7 +67,7 @@ describe("a folha em faixas", () => {
 
   it("sem identificação, o nome some e o espaço antes dele passa para a peça de baixo", () => {
     const com = arrumada("capa");
-    const sem = arrumada("capa", {}, (d) => ({ ...d, abertura: { ...d.abertura, semIdentificacao: true } }));
+    const sem = arrumada("capa", {}, (d) => ({ ...d, semIdentificacao: true }));
     const textos = (a: typeof com) => resumo(a.linhas).flat().join("|");
     expect(textos(com)).toContain("Ana Beatriz Souza");
     expect(textos(sem)).not.toContain("Ana Beatriz Souza");

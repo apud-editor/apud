@@ -11,6 +11,7 @@ import { documentoParaTypst } from "../conversor/typst";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { documentoVazio, type Bloco, type Citacao, type Documento, type Referencia, type ReferenciaDaObra } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
 import { planoDasListas } from "./dados-da-lista";
 import { semAMargem, textoDaReferencia, type ListasProntas } from "./lista";
 import { referenciaDoBloco } from "./lista-a-mao";
@@ -188,7 +189,7 @@ describe("o bloco no arquivo .apud (versão 33) e no editor", () => {
     const t = trabalho();
     const obra = t.documento.referencias[0].id;
     const aMao = aReferenciaAMao("Texto *à mão*.", "Montada.");
-    const blocos: Bloco[] = [bloco(obra), bloco(obra, { naLista: true, aMao }), ...t.documento.blocos];
+    const blocos: Bloco[] = [bloco(obra), bloco(obra, { naLista: true, aMao }), ...textoDe(t.documento)];
     const ida = { ...t, documento: { ...t.documento, blocos } };
     const volta = lerArquivo(escreverArquivo(ida));
     if (!volta.ok) throw new Error(volta.erro);

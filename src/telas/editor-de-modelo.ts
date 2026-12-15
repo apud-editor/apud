@@ -8,6 +8,7 @@
 // modelos/editar.ts. As regras de citação (D) e o estilo das referências (G)
 // chegam na 4b-6b.
 
+import { listaDaAbertura } from "../forma/abertura-na-lista";
 import { documentoVazio, ordenarAbertura, VERSAO_DO_FORMATO, type Bloco, type Documento, type Imagem, type Referencia, type Trecho } from "../documento/modelo";
 import { caminho, elemento as definicaoDoElemento, elementoPeloId } from "../modelos/elementos";
 import { painelDoElemento, ABAS, type LinhaDoPainel } from "../modelos/painel";
@@ -460,5 +461,11 @@ export function documentoDeExemplo(modelo: ModeloResolvido, agora = new Date()):
     "acolhimento; escuta; serviço-escola",
   );
   if (resumo) abertura = { ...abertura, blocos: ordenarAbertura([...abertura.blocos, resumo]) };
-  return { versao: VERSAO_DO_FORMATO, dados, abertura, blocos: BLOCOS_DO_EXEMPLO, referencias: REFERENCIAS_DO_EXEMPLO, imagens: [FIGURA_DO_EXEMPLO] };
+  return {
+    versao: VERSAO_DO_FORMATO,
+    dados,
+    blocos: [...listaDaAbertura(abertura.blocos, undefined, modelo), ...BLOCOS_DO_EXEMPLO],
+    referencias: REFERENCIAS_DO_EXEMPLO,
+    imagens: [FIGURA_DO_EXEMPLO],
+  };
 }
