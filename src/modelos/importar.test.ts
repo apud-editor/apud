@@ -10,7 +10,7 @@ import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato"
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { faixasDoModelo } from "../forma/pecas";
-import { documentoVazio, type Imagem } from "../documento/modelo";
+import { documentoVazio, TITULO_REPETIDO, type Imagem } from "../documento/modelo";
 import { trabalhoNovo } from "../telas/trabalho";
 import { comCitacoesDe, comDadosDaInstituicao, escreverArquivoDeModelo, lerArquivoDeModelo, modeloAPartirDe, novaRevisao, VERSAO_DO_ARQUIVO_DE_MODELO } from "./arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "./conferir";
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(48);
+    expect(JSON.parse(texto).versao).toBe(49);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -121,7 +121,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const doc = documentoVazio();
     doc.dados = { ...doc.dados, instituicao: "Universidade Z", cidade: "Blumenau" };
     doc.imagens = [LOGO];
-    doc.abertura = { ...doc.abertura, blocos: [{ tipo: "capa", faixas: { topo: [{ tipo: "logo", imagem: LOGO.id }], meio: [], pe: [] } }] };
+    doc.blocos = [{ tipo: "capa", linhas: [{ tipo: "logo", imagem: LOGO.id, faixa: "topo" }] }, { ...TITULO_REPETIDO }, ...doc.blocos.filter((b) => !(b.tipo === "titulo" && "repetido" in b))];
     expect(dadosDaInstituicaoDoTrabalho(doc)).toEqual({ instituicao: "Universidade Z", cidade: "Blumenau", logo: LOGO });
     expect(dadosDaInstituicaoDoTrabalho(documentoVazio())).toBeUndefined();
   });

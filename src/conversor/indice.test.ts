@@ -16,10 +16,11 @@ import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { marcarTermo, trechoDoTermo } from "../editor/termo-do-indice";
 import { normaDoTrabalho } from "../modelos/norma";
 import { estilosEmbutidos } from "../modelos/embutidos";
+import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
 import { documentoParaTypstComLista } from "./com-lista";
 import { linhas, lerPdf, montar, montarNoModeloDaPessoa, textoDa, CM, type Pdf } from "../../scripts/pdf-de-teste";
 import { entradasDoIndice, etiquetasDoIndice, ocorrenciasNoTexto, ordemDoIndice } from "../documento/indice";
-import type { Bloco, Documento, Indice, TermoDoIndice, Trecho, TrechoDeTexto } from "../documento/modelo";
+import type { Bloco, Indice, TermoDoIndice, Trecho, TrechoDeTexto } from "../documento/modelo";
 
 const t = (texto: string): TrechoDeTexto => ({ texto });
 const termo = (texto: string, indice: TermoDoIndice = {}): TrechoDeTexto => ({ texto, indice });
@@ -41,7 +42,7 @@ const INDICE: Indice = {
  * nome, na forma invertida) na 1 e numa nota da 3, o acolhimento num título.
  */
 function comIndice(indice: Indice = INDICE) {
-  return (d: Documento): Documento => ({
+  return (d: DocumentoDeAntes): DocumentoDeAntes => ({
     ...d,
     blocos: [
       { tipo: "titulo", nivel: 1, trechos: [t("Introdução")] },
@@ -96,7 +97,7 @@ describe("as ocorrências e as entradas", () => {
   });
 
   it("a remissiva “ver” cria a entrada sem páginas, na categoria do termo para onde leva; o “ver também” vai na entrada de origem", () => {
-    const blocos = comIndice()({ blocos: [] } as unknown as Documento).blocos;
+    const blocos = comIndice()({ blocos: [] } as unknown as DocumentoDeAntes).blocos;
     const { assuntos, nomes } = entradasDoIndice(INDICE, etiquetasDoIndice(blocos));
     expect(assuntos.map((e) => e.forma)).toEqual(["Acolhimento", "Psicanálise", "Teoria psicanalítica", "Transferência"]);
     expect(nomes.map((e) => e.forma)).toEqual(["Freud, Sigmund"]);
@@ -159,7 +160,7 @@ describe("o índice no PDF (NBR 6034:2004)", () => {
   });
 
   it("as marcas não mexem no texto: a página do título e a do parágrafo saem iguais com e sem o termo marcado", async () => {
-    const semMarcas = (d: Documento): Documento => {
+    const semMarcas = (d: DocumentoDeAntes): DocumentoDeAntes => {
       const c = comIndice()(d);
       const tirar = <T extends Trecho>(ts: T[]): T[] => ts.map((x) => ("indice" in x ? { texto: x.texto } : "nota" in x ? { nota: { trechos: tirar(x.nota.trechos) } } : x) as T);
       return { ...c, blocos: c.blocos.map((b) => (b.tipo === "paragrafo" || b.tipo === "titulo" ? { ...b, trechos: tirar(b.trechos) } : b)) };
@@ -224,7 +225,7 @@ describe("o termo marcado pela tela chega ao PDF (3n-4c-2)", () => {
 
 describe("o termo marcado no título do apêndice e do anexo (R0c-11, B-D18)", () => {
   /** O texto do índice com um termo no título de um apêndice e outro no de um anexo, e o índice no fim. */
-  const comTermosNasPartes = (d: Documento): Documento => {
+  const comTermosNasPartes = (d: DocumentoDeAntes): DocumentoDeAntes => {
     const c = comIndice()(d);
     const indice = c.blocos.at(-1)!;
     return {
@@ -241,7 +242,7 @@ describe("o termo marcado no título do apêndice e do anexo (R0c-11, B-D18)", (
   };
 
   it("as ocorrências do título do apêndice e do anexo entram nas entradas", () => {
-    const blocos = comTermosNasPartes({ blocos: [] } as unknown as Documento).blocos;
+    const blocos = comTermosNasPartes({ blocos: [] } as unknown as DocumentoDeAntes).blocos;
     const { assuntos } = entradasDoIndice(INDICE, etiquetasDoIndice(blocos));
     expect(assuntos.map((e) => e.forma)).toEqual(expect.arrayContaining(["Entrevista", "Comitê de ética"]));
     expect(assuntos.find((e) => e.forma === "Entrevista")!.etiqueta).toBeDefined();
@@ -273,7 +274,7 @@ describe("o termo marcado no título do apêndice e do anexo (R0c-11, B-D18)", (
 
 describe("as aspas no índice do PDF (R0c-11: a referência do Word)", () => {
   it("o termo, o subcabeçalho e a remissiva com aspas saem com as aspas curvas, pelo Typst", async () => {
-    const comAspas = (d: Documento): Documento => {
+    const comAspas = (d: DocumentoDeAntes): DocumentoDeAntes => {
       const c = comIndice({ ...INDICE, remissivas: [...(INDICE.remissivas ?? []), { de: "Abolição", para: 'Lei "Áurea"' }] })(d);
       return { ...c, blocos: [p(t("A "), termo("Lei Áurea", { forma: 'Lei "Áurea"', sub: "d'Ávila" }), t(".")), ...c.blocos] };
     };

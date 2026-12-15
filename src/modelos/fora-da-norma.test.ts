@@ -1,7 +1,8 @@
 // A conta do "fora da norma" (etapa 3d).
 
 import { describe, expect, it } from "vitest";
-import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
+import { carregarModelo, carregarNorma, documentoDeProva, naLista } from "../../scripts/prova-lib";
+import { pecasDe, textoDe } from "../documento/lista";
 import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, foraDaNormaNoTrabalho } from "./fora-da-norma";
 
 const abnt = carregarModelo("abnt.txt");
@@ -72,19 +73,20 @@ describe("fora da norma nas escolhas do trabalho (o “Todos os iguais”)", () 
 
 describe("fora da norma no trabalho inteiro", () => {
   it("junta as escolhas e o “só este” de cada bloco, do texto, das notas e das peças, com o lugar de cada um", () => {
-    const doc = structuredClone(documentoDeProva().documento);
-    const p = doc.blocos[1];
+    const doc = structuredClone(naLista(documentoDeProva().documento, abnt));
+    const texto = textoDe(doc);
+    const p = texto[1];
     if (p.tipo !== "paragrafo") throw new Error("o bloco 1 da prova é um parágrafo");
     p.excecoes = { entrelinha: "simples" };
-    const comNota = doc.blocos[6];
+    const comNota = texto[6];
     if (comNota.tipo !== "paragrafo") throw new Error("o bloco 6 da prova é um parágrafo");
     for (const t of comNota.trechos) if ("nota" in t) t.nota.excecoes = { tamanho: "8 pt" };
-    const titulo = doc.blocos[0];
+    const titulo = texto[0];
     if (titulo.tipo === "titulo") titulo.excecoes = { destaque: "itálico" };
-    const capa = doc.abertura.blocos.findIndex((b) => b.tipo === "capa");
-    const c = doc.abertura.blocos[capa];
+    const capa = pecasDe(doc).findIndex((b) => b.tipo === "capa");
+    const c = pecasDe(doc)[capa];
     if (c.tipo !== "capa") throw new Error("a prova tem capa");
-    c.faixas = { topo: [{ tipo: "dado", campo: "instituicao", excecoes: { tamanho: "16 pt" } }], meio: [{ tipo: "dado", campo: "titulo" }], pe: [] };
+    c.linhas = [{ tipo: "dado", campo: "instituicao", excecoes: { tamanho: "16 pt" }, faixa: "topo" }, { tipo: "dado", campo: "titulo", faixa: "meio" }];
     const modelo = comEscolhas("abnt.txt", { "Texto › tamanho": "13 pt" });
     const r = foraDaNormaNoTrabalho(abnt, modelo, doc);
     expect(r.escolhas.map((f) => `${f.elemento} › ${f.propriedade}`)).toEqual(["texto › tamanho"]);
@@ -96,7 +98,7 @@ describe("fora da norma no trabalho inteiro", () => {
   });
 
   it("um trabalho sem mudanças está todo dentro da norma", () => {
-    expect(foraDaNormaNoTrabalho(abnt, abnt, documentoDeProva().documento)).toEqual({ escolhas: [], blocos: [] });
+    expect(foraDaNormaNoTrabalho(abnt, abnt, naLista(documentoDeProva().documento, abnt))).toEqual({ escolhas: [], blocos: [] });
   });
 });
 

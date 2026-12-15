@@ -67,7 +67,9 @@ function pecaNaLista(b: BlocoDaAbertura): PecaDaAbertura {
 /**
  * A Abertura da visão (ou a de um arquivo até a 48) na lista do trabalho: as
  * peças na mesma ordem, com a quebra antes de cada uma que começa numa página
- * nova pelo modelo e pelo "só este", e o título repetido no fim.
+ * nova pelo modelo e pelo "só este", e o título repetido no fim. Sem
+ * nenhuma peça e sem "só este" no título repetido, a lista fica vazia (o
+ * trabalho é só o texto, e vale o modelo), como o leitor do arquivo a deixa.
  */
 export function listaDaAbertura(blocos: readonly BlocoDaAbertura[], tituloRepetido: TituloRepetidoNaTela, modelo: ModeloResolvido): BlocoNaAbertura[] {
   const lista: BlocoNaAbertura[] = [];
@@ -75,6 +77,7 @@ export function listaDaAbertura(blocos: readonly BlocoDaAbertura[], tituloRepeti
     if (i > 0 && comecaEmPaginaNovaNaAbertura(modelo, b.tipo, b.excecoes)) lista.push({ tipo: "quebra" });
     lista.push(pecaNaLista(b));
   });
+  if (!lista.length && !tituloRepetido?.excecoes) return lista;
   lista.push(tituloRepetido?.excecoes ? { ...TITULO_REPETIDO, excecoes: tituloRepetido.excecoes } : { ...TITULO_REPETIDO });
   return lista;
 }

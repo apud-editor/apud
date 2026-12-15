@@ -17,7 +17,7 @@ function trabalho(o: { citar?: boolean; figura?: boolean } = {}): Documento {
   const base = comoNaNorma(documentoDeProva().documento, abnt.modelo);
   const blocos: Documento["blocos"] = [{ tipo: "paragrafo", trechos: [{ texto: "Texto " }, ...(o.citar ? [{ citacao }] : [])] }];
   if (o.figura) blocos.push({ tipo: "figura", imagem: "a", titulo: [{ texto: "Fluxo" }], fonte: [{ texto: "IBGE" }] } as never);
-  return { ...base, blocos, abertura: { ...base.abertura, blocos: [] }, imagens: o.figura ? [png] : [] };
+  return { ...base, blocos, imagens: o.figura ? [png] : [] };
 }
 
 const gerar = (doc: Documento, extra: object = {}) => pacoteDoMarkdownComLista(doc, abnt.modelo, { nomeBase: "Meu trabalho", csl: abnt.csl, ...extra });

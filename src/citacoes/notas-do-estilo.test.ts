@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { documentoDoTexto, normaComEstiloDoZotero } from "../../scripts/prova-lib";
 import { doProcessador, documentoParaTypstComLista } from "../conversor/com-lista";
 import { ehNota, textosDosBlocos, type Citacao, type Documento, type Referencia } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
 import { pedidoAoEstilo } from "./do-estilo";
 import { montarCitacoes } from "./lista";
 import { pedacosComoTexto, type CitacaoMontada } from "./motor";
@@ -86,7 +87,7 @@ describe("os estilos de notas importados (14d-3)", () => {
   it("a ABNT de notas: o Ibid. do estilo vem da nota anterior; a nota da pessoa no meio o desfaz; a citação de dentro dela pode ser Ibid., com o ponto", () => {
     const doc = documento();
     // Mais uma citação logo depois da primeira, dentro da nota da pessoa: "Ibid." (a mesma obra da citação de antes, na mesma nota).
-    for (const trechos of textosDosBlocos(doc.blocos)) for (const t of trechos) if (ehNota(t)) t.nota.trechos.push({ texto: "; " }, { citacao: structuredClone(SILVA_P3) });
+    for (const trechos of textosDosBlocos(textoDe(doc))) for (const t of trechos) if (ehNota(t)) t.nota.trechos.push({ texto: "; " }, { citacao: structuredClone(SILVA_P3) });
     const texto = citacoes(doc, ABNT_NOTAS).map(comoTexto);
     expect(texto[1]).toBe(" | 2: Ibid., p. 16.");
     expect(texto[4]).toBe(" | -: Ibid.");
@@ -123,7 +124,7 @@ describe("os estilos de notas importados (14d-3)", () => {
 
   it("a citação escrita à mão: o texto da pessoa vai na nota; o aviso compara com o que o estilo escreveria", () => {
     const doc = documento();
-    const [primeira] = textosDosBlocos(doc.blocos).flatMap((trechos) => trechos.flatMap((t) => ("citacao" in t && t.citacao.tipo === "parenteses" ? [t.citacao] : [])));
+    const [primeira] = textosDosBlocos(textoDe(doc)).flatMap((trechos) => trechos.flatMap((t) => ("citacao" in t && t.citacao.tipo === "parenteses" ? [t.citacao] : [])));
     // O que o editor guarda ao abrir a citação à mão: o texto automático de agora, o do estilo.
     const automatica = pedacosComoTexto(citacoes(doc, CHICAGO)[0].nota!.pedacos.flatMap((p) => ("texto" in p ? [p] : [])));
     expect(comEspacos(automatica)).toContain("João Pedro Silva, *Psicologia clínica: fundamentos e prática*");

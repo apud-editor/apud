@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { pedidoDoArtigo } from "../../scripts/word-lib";
 import { pacoteDoMarkdownComLista } from "../markdown/com-lista";
 import { escreverArquivo, lerArquivo } from "../arquivos/formato";
+import { pecasDe, textoDe } from "../documento/lista";
 import { dadosVazios } from "../documento/modelo";
 import { elementosDaAbertura } from "../forma/abertura";
 import { abrirArquivo } from "../trazer/texto/abrir";
@@ -31,15 +32,15 @@ describe("o trabalho novo a partir de um Markdown", () => {
     );
     expect(t.documento.dados.titulo).toBe(p.doc.dados.titulo);
     expect(t.documento.dados.curso).toBe(p.doc.dados.curso);
-    expect(t.documento.blocos).toEqual(trazido.blocos);
+    expect(textoDe(t.documento)).toEqual(trazido.blocos);
     expect(t.documento.referencias).toEqual(trazido.referencias);
     expect(t.documento.referencias.length).toBeGreaterThan(0);
     expect(t.documento.imagens).toHaveLength(p.doc.imagens.length);
-    const resumos = t.documento.abertura.blocos.filter((b) => b.tipo === "resumo");
-    expect(resumos.map((r) => r.tipo === "resumo" && r.idioma)).toEqual(p.doc.abertura.blocos.filter((b) => b.tipo === "resumo").map((r) => r.tipo === "resumo" && r.idioma));
+    const resumos = pecasDe(t.documento).filter((b) => b.tipo === "resumo");
+    expect(resumos.map((r) => r.tipo === "resumo" && r.idioma)).toEqual(pecasDe(p.doc).filter((b) => b.tipo === "resumo").map((r) => r.tipo === "resumo" && r.idioma));
     const lido = lerArquivo(escreverArquivo(t));
     expect(lido.ok && lido.trabalho.documento).toEqual(t.documento);
-    if (lido.ok) expect(elementosDaAbertura(lido.trabalho.documento.abertura).some((e) => e.tipo === "resumo")).toBe(true);
+    if (lido.ok) expect(elementosDaAbertura(lido.trabalho.documento, p.modelo).some((e) => e.tipo === "resumo")).toBe(true);
   });
 
   it("o resumo que a pessoa escreveu no assistente vale mais que o do arquivo no mesmo idioma, e o resumo de outro idioma fica", async () => {
@@ -47,8 +48,8 @@ describe("o trabalho novo a partir de um Markdown", () => {
     const { trazido } = aberto;
     const doAssistente = resumoDoAssistente("pt-BR", "Resumo escrito no assistente.", "a; b");
     const t = trabalhoNovo({ dados: { ...dadosVazios(), titulo: "Um título", autores: ["Maria"] }, resumo: doAssistente, texto: { blocos: trazido.blocos, imagens: trazido.imagens, referencias: trazido.referencias, abertura: trazido.abertura } }, p.modelo);
-    const pt = t.documento.abertura.blocos.filter((b) => b.tipo === "resumo" && b.idioma === "pt-BR");
+    const pt = pecasDe(t.documento).filter((b) => b.tipo === "resumo" && b.idioma === "pt-BR");
     expect(pt).toEqual([doAssistente]);
-    expect(t.documento.abertura.blocos.filter((b) => b.tipo === "resumo")).toHaveLength(trazido.abertura.filter((b) => b.tipo === "resumo" && b.idioma !== "pt-BR").length + 1);
+    expect(pecasDe(t.documento).filter((b) => b.tipo === "resumo")).toHaveLength(trazido.abertura.filter((b) => b.tipo === "resumo" && b.idioma !== "pt-BR").length + 1);
   });
 });

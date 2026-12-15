@@ -12,12 +12,13 @@ import { lerArquivo } from "../arquivos/formato";
 import { estilosEmbutidos } from "../modelos/embutidos";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista } from "./com-lista";
-import type { Documento, Trecho } from "../documento/modelo";
+import type { Trecho } from "../documento/modelo";
+import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
 
-const noIdioma = (idioma: string, mudar: (d: Documento) => Documento = (d) => d) => (d: Documento): Documento => mudar({ ...d, dados: { ...d.dados, idioma } });
-const soOParagrafo = (texto: string) => (d: Documento): Documento => ({ ...d, blocos: [{ tipo: "paragrafo", trechos: [{ texto }] }] });
+const noIdioma = (idioma: string, mudar: (d: DocumentoDeAntes) => DocumentoDeAntes = (d) => d) => (d: DocumentoDeAntes): DocumentoDeAntes => mudar({ ...d, dados: { ...d.dados, idioma } });
+const soOParagrafo = (texto: string) => (d: DocumentoDeAntes): DocumentoDeAntes => ({ ...d, blocos: [{ tipo: "paragrafo", trechos: [{ texto }] }] });
 const linhasDoTexto = (pdf: Pdf) => pdf.slice(pdf.inicio).flatMap(linhas).map((l) => l.texto).filter((t) => !/^\d+$/.test(t));
-const pdfDe = async (arquivo: string, idioma: string, mudar?: (d: Documento) => Documento, ajustes: Record<string, string> = {}) => lerPdf(montar(arquivo, ajustes, noIdioma(idioma, mudar)));
+const pdfDe = async (arquivo: string, idioma: string, mudar?: (d: DocumentoDeAntes) => DocumentoDeAntes, ajustes: Record<string, string> = {}) => lerPdf(montar(arquivo, ajustes, noIdioma(idioma, mudar)));
 
 describe("as aspas e a hifenização, pelo lang do Typst", () => {
   const ASPAS = "Ela disse \"acolhimento\" e depois 'escuta'.";
@@ -63,7 +64,7 @@ describe("as palavras no PDF", () => {
 
 // 3n-3b: o trecho em outro idioma. Dentro dele, as aspas e a hifenização seguem o idioma do trecho; fora, o do
 // trabalho. As aspas que a pessoa põe dentro do trecho marcado são do trecho. Medido aqui (08/12/2026).
-const comOsTrechos = (trechos: Trecho[]) => (d: Documento): Documento => ({ ...d, blocos: [{ tipo: "paragrafo", trechos }] });
+const comOsTrechos = (trechos: Trecho[]) => (d: DocumentoDeAntes): DocumentoDeAntes => ({ ...d, blocos: [{ tipo: "paragrafo", trechos }] });
 /** Os pedaços do PDF juntam-se com espaço: tirá-lo antes da pontuação e por dentro das aspas, para comparar a frase. */
 const junto = (l: string) => l.replace(/ ([,.;:])/g, "$1").replace(/“ /g, "“").replace(/ ”/g, "”");
 

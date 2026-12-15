@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { documentoVazio, type Bloco, type Citacao, type Documento, type Referencia } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
 import { citacoesDoTexto } from "./motor";
 import { avisosDoTexto, montarTodas, previaDaCitacao, textoDaCitacao } from "./todas";
 
@@ -41,7 +42,7 @@ describe("todas as citações do texto, na ordem", () => {
       ],
       refs,
     );
-    expect(citacoesDoTexto(d.blocos)).toHaveLength(4);
+    expect(citacoesDoTexto(textoDe(d))).toHaveLength(4);
     expect(textos("abnt.txt", d)).toEqual(["(Souza, 2020a)", "Lima, Costa e Reis (2018)", "(Souza, 2020b)", "(Lima; Costa; Reis, 2018)"]);
     expect(textos("apa.txt", d)).toEqual(["(Souza, 2020a)", "Lima et al. (2018)", "(Souza, 2020b)", "(Lima et al., 2018)"]);
   });

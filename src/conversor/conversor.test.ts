@@ -6,7 +6,9 @@ import { escaparTexto, MARCA_DAS_POSICOES, MARCA_DO_BLOCO } from "./typst";
 import { letraDaAlinea } from "../forma/listas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { TEXTO_DE_EXEMPLO } from "./exemplo";
-import { documentoVazio, type Documento, type Marca } from "../documento/modelo";
+import { aberturaVazia, documentoVazio, type Abertura, type Bloco, type Documento, type Marca } from "../documento/modelo";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
+import type { ModeloResolvido } from "../modelos/tipos";
 import { somar, valorProprio } from "../modelos/herdar";
 import { aplicarAjustes } from "../modelos/ajustes";
 
@@ -633,14 +635,14 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     disciplina: "Psicopatologia",
     dataDeEntrega: { ano: 2026, mes: 11, dia: 30 },
   };
-  const blocos: Documento["blocos"] = [
+  const blocos: Bloco[] = [
     { tipo: "titulo", nivel: 1, trechos: [{ texto: "1 Introdução" }] },
     { tipo: "paragrafo", trechos: [{ texto: "Texto." }] },
     { tipo: "titulo", nivel: 2, trechos: [{ texto: "1.1 Contexto" }] },
     { tipo: "paragrafo", trechos: [{ texto: "Mais texto." }] },
   ];
-  const tudo: Documento["abertura"] = {
-    ...documentoVazio().abertura,
+  const tudo: Abertura = {
+    ...aberturaVazia(),
     blocos: [
       { tipo: "capa" },
       { tipo: "folhaDeRosto" },
@@ -654,7 +656,9 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
       { tipo: "sumario" },
     ],
   };
-  const doc = (abertura = tudo, extra: Partial<Documento> = {}): Documento => ({ ...documentoVazio(), dados, abertura, blocos, ...extra });
+  const doc = (abertura = tudo, extra: Partial<DocumentoDeAntes> = {}): DocumentoDeAntes => ({ ...documentoVazio(), dados, abertura, blocos, ...extra });
+  /** O código do documento (da forma de antes) na lista do trabalho, com as quebras do modelo. */
+  const typstDoc = (d: DocumentoDeAntes, modelo: ModeloResolvido) => documentoParaTypst(naListaDoTrabalho(d, modelo), modelo);
   /** O número da página (a contagem) e a folha (física) onde o texto começa. */
   const inicioDoTexto = (typst: string) => {
     const marcado = typst.replace(`#metadata("texto") <apud-texto>`, `#metadata("texto") <apud-texto>\n#context [#metadata((contagem: counter(page).get().first(), folha: here().page())) <inicio>]`);
@@ -683,14 +687,14 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
   });
 
   it("paridade entre as normas: na ABNT, a página de título que está na Abertura sai também", () => {
-    const typst = documentoParaTypst(doc(), abnt);
+    const typst = typstDoc(doc(), abnt);
     expect(typst).toContain("30 de novembro de 2026");
     // Uma folha a mais antes do texto (a página de título, depois da folha de rosto), que também não conta antes do texto.
     expect(paginas(compilar(typst))).toBe(11);
   });
 
   it("paridade entre as normas: na APA, a capa, a dedicatória, a epígrafe e o sumário que estão na Abertura saem também", () => {
-    const typst = documentoParaTypst(doc(), apa);
+    const typst = typstDoc(doc(), apa);
     for (const dentro of ["À minha família", "Rubem Alves"]) expect(typst).toContain(escaparTexto(dentro));
     expect(typst).toContain("outline(");
     // A capa sai antes da página de título, na ordem da Abertura.
@@ -699,25 +703,25 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
   });
 
   it("ABNT: capa e folha de rosto com os dados certos", () => {
-    const typst = documentoParaTypst(doc(), abnt);
+    const typst = typstDoc(doc(), abnt);
     expect(typst).toContain(`#strong[O acolhimento]: um relato`);
     expect(typst).toContain(escaparTexto("Professor(a): Profa. Marta"));
     expect(typst).toContain("pad(left: 50%");
     // Trabalho que não é de disciplina: o rótulo é de orientador.
-    expect(documentoParaTypst(doc(tudo, { dados: { ...dados, tipo: "tcc" } }), abnt)).toContain(escaparTexto("Orientador(a): Profa. Marta"));
+    expect(typstDoc(doc(tudo, { dados: { ...dados, tipo: "tcc" } }), abnt)).toContain(escaparTexto("Orientador(a): Profa. Marta"));
   });
 
   describe("capa e folha de rosto em faixas (3c)", () => {
     const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DAwPAfAAcAAf9+CLHQAAAAAElFTkSuQmCC";
-    const soA = (capa: Documento["abertura"]["blocos"][number]): Documento =>
-      doc({ ...documentoVazio().abertura, blocos: [capa] }, { imagens: [{ id: "logo", formato: "png", dados: PNG, largura: 302, altura: 151 }] });
+    const soA = (capa: Abertura["blocos"][number]): DocumentoDeAntes =>
+      doc({ ...aberturaVazia(), blocos: [capa] }, { imagens: [{ id: "logo", formato: "png", dados: PNG, largura: 302, altura: 151 }] });
     const capaDe = (typst: string) => {
       const comeco = typst.indexOf("grid(columns: (100%,)");
       return typst.slice(comeco, typst.indexOf("#pagebreak()", comeco));
     };
 
     it("sem arrumar, a capa e a folha de rosto saem com as peças do modelo, cada faixa no seu lugar", () => {
-      const typst = documentoParaTypst(doc({ ...documentoVazio().abertura, blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] }), abnt);
+      const typst = typstDoc(doc({ ...aberturaVazia(), blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] }), abnt);
       // Capa: instituição e curso juntos; o autor afastado; o título com o subtítulo depois de dois-pontos; o Meio mais para cima.
       expect(typst).toContain(
         "grid(columns: (100%,), rows: (auto, 1fr, auto, 1fr, auto, 2fr, auto), align(center)[Universidade do Vale do Itajaí \\\nPsicologia], [], " +
@@ -731,7 +735,7 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     });
 
     it("peças arrumadas: logo, escrito só aqui, título no topo em maiúsculas e maior, subtítulo separado, texto a mais e ano afastado", () => {
-      const capa: Documento["abertura"]["blocos"][number] = {
+      const capa: Abertura["blocos"][number] = {
         tipo: "capa",
         faixas: {
           topo: [
@@ -744,7 +748,7 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
           pe: [{ tipo: "texto", texto: "Volume 1" }, { tipo: "dado", campo: "cidade", excecoes: { posição: "à direita" } }, { tipo: "dado", campo: "ano", excecoes: { afastar: "sim" } }],
         },
       };
-      const typst = documentoParaTypst(soA(capa), abnt);
+      const typst = typstDoc(soA(capa), abnt);
       const c = capaDe(typst);
       // Sem nada no Meio, o espaço que sobra fica todo entre o Topo e o Pé; o ano afastado ganha uma parte a mais.
       expect(c).toContain("rows: (auto, 1fr, 2fr, auto, 1fr, auto)");
@@ -755,25 +759,25 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
       expect(c).toContain("stack(align(center)[Volume 1], v(0.575em), align(right)[Itajaí])");
       expect(c).toContain("[], align(center)[2026])");
       expect(c).not.toContain("Psicologia");
-      expect(() => compilar(typst, soA(capa))).not.toThrow();
+      expect(() => compilar(typst, naListaDoTrabalho(soA(capa), abnt))).not.toThrow();
     });
 
     it("o Meio no meio por escolha do trabalho; uma logo que sumiu do arquivo vira um aviso, e o PDF sai", () => {
       const norma = aplicarAjustes(abnt, { "Abertura › Capa › posição do meio": "no meio" }).modelo!;
-      const capa: Documento["abertura"]["blocos"][number] = { tipo: "capa", faixas: { topo: [{ tipo: "logo", imagem: "sumiu" }], meio: [{ tipo: "dado", campo: "titulo" }], pe: [] } };
-      const typst = documentoParaTypst(soA(capa), norma);
+      const capa: Abertura["blocos"][number] = { tipo: "capa", faixas: { topo: [{ tipo: "logo", imagem: "sumiu" }], meio: [{ tipo: "dado", campo: "titulo" }], pe: [] } };
+      const typst = typstDoc(soA(capa), norma);
       expect(capaDe(typst)).toContain("rows: (auto, 1fr, auto, 1fr)");
       expect(capaDe(typst)).toContain("Logo não encontrada no arquivo");
       expect(() => compilar(typst)).not.toThrow();
     });
 
     it("sem identificação, o autor deixa o lugar vazio, mesmo escrito só aqui; o orientador some", () => {
-      const cego = { ...documentoVazio().abertura, semIdentificacao: true };
-      const capa: Documento["abertura"]["blocos"][number] = {
+      const cego = { ...aberturaVazia(), semIdentificacao: true };
+      const capa: Abertura["blocos"][number] = {
         tipo: "capa",
         faixas: { topo: [{ tipo: "dado", campo: "autores", texto: "Ana" }], meio: [{ tipo: "dado", campo: "titulo" }, { tipo: "dado", campo: "orientador", excecoes: { "espaço antes": "1 linha" } }], pe: [] },
       };
-      const typst = documentoParaTypst(doc({ ...cego, blocos: [capa] }), abnt);
+      const typst = typstDoc(doc({ ...cego, blocos: [capa] }), abnt);
       expect(capaDe(typst)).toContain("rows: (auto, 1fr, auto, 2fr), [], [], align(center)[#strong[O acolhimento]]");
       expect(typst).not.toContain("Ana");
       expect(typst).not.toContain("Marta");
@@ -781,14 +785,14 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
   });
 
   it("ABNT: capa sem instituição começa pelo autor; só a capa ligada, o texto começa na página 1", () => {
-    const so: Documento["abertura"] = { ...documentoVazio().abertura, blocos: [{ tipo: "capa" }] };
-    const typst = documentoParaTypst(doc(so, { dados: { ...dados, instituicao: undefined, curso: undefined } }), abnt);
+    const so: Abertura = { ...aberturaVazia(), blocos: [{ tipo: "capa" }] };
+    const typst = typstDoc(doc(so, { dados: { ...dados, instituicao: undefined, curso: undefined } }), abnt);
     expect(typst).toContain("grid(columns: (100%,), rows: (auto, 1fr, auto, 2fr, auto), align(center)[Ana Souza");
     expect(inicioDoTexto(typst)).toEqual({ contagem: 1, folha: 2 });
   });
 
   it("ABNT: resumo em espaço simples, sem recuo, e as palavras-chave em negrito, com ponto e vírgula e ponto final", () => {
-    const typst = documentoParaTypst(doc(), abnt);
+    const typst = typstDoc(doc(), abnt);
     expect(typst).toContain(`#strong[${escaparTexto("Palavras-chave:")}] ${escaparTexto("acolhimento; saúde mental.")}`);
     expect(typst).toContain(`#strong[${escaparTexto("Keywords:")}] ${escaparTexto("welcoming; mental health.")}`);
     expect(typst).toContain(`#strong[${escaparTexto("Palabras clave:")}] ${escaparTexto("acogida.")}`);
@@ -797,7 +801,7 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
   });
 
   it("ABNT: o sumário traz os títulos do texto com a página, e os rótulos antes do texto ficam de fora", () => {
-    const typst = documentoParaTypst(doc(), abnt);
+    const typst = typstDoc(doc(), abnt);
     expect(typst).toContain("outline(title: none, depth: 5)");
     expect(typst).toContain(`heading(level: 1, numbering: none, outlined: false)[RESUMO]`);
     const titulos = compilador.query({ mainFileContent: typst }, { selector: "heading.where(outlined: true)" }) as { body: { text?: string } }[];
@@ -806,15 +810,15 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
   });
 
   it("versão sem identificação: os nomes do autor e do orientador não saem; o resto, sim", () => {
-    const typst = documentoParaTypst(doc({ ...tudo, semIdentificacao: true }), abnt);
+    const typst = typstDoc(doc({ ...tudo, semIdentificacao: true }), abnt);
     expect(typst).not.toContain("Ana Souza");
     expect(typst).not.toContain("Profa. Marta");
     expect(typst).toContain("Universidade do Vale do Itajaí");
-    expect(documentoParaTypst(doc({ ...tudo, semIdentificacao: true }), apa)).not.toContain("Ana Souza");
+    expect(typstDoc(doc({ ...tudo, semIdentificacao: true }), apa)).not.toContain("Ana Souza");
   });
 
   it("resumo sem página nova (“só este”) fica na mesma página do anterior; depois de uma folha inteira, a página nova fica", () => {
-    const quebras = (a: Documento["abertura"]) => (documentoParaTypst(doc(a), abnt).match(/#pagebreak\(\)/g) ?? []).length;
+    const quebras = (a: Abertura) => (typstDoc(doc(a), abnt).match(/#pagebreak\(\)/g) ?? []).length;
     const semPagina = (tipo: string, idioma?: string) => ({
       ...tudo,
       blocos: tudo.blocos.map((b) => (b.tipo === tipo && (!idioma || (b.tipo === "resumo" && b.idioma === idioma)) ? { ...b, excecoes: { "página nova": "não" } } : b)),
@@ -825,7 +829,7 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     expect(quebras(semPagina("sumario"))).toBe(todas - 1);
     // O primeiro resumo vem depois da epígrafe, que ocupa a folha inteira: a página nova continua.
     expect(quebras(semPagina("resumo", "pt-BR"))).toBe(todas);
-    const codigo = documentoParaTypst(doc(semPagina("resumo", "en")), abnt);
+    const codigo = typstDoc(doc(semPagina("resumo", "en")), abnt);
     const entre = codigo.slice(codigo.indexOf("Este trabalho relata."), codigo.indexOf("This paper reports."));
     expect(entre).not.toContain("#pagebreak()");
   });
@@ -843,18 +847,18 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
   });
 
   it("APA: resumo sem recuo; palavras-chave com recuo, rótulo em itálico, vírgulas e sem ponto", () => {
-    const typst = documentoParaTypst(doc(), apa);
+    const typst = typstDoc(doc(), apa);
     expect(typst).toContain(`#emph[${escaparTexto("Palavras-chave:")}] ${escaparTexto("acolhimento, saúde mental")}]`);
     expect(typst).toContain(`#emph[${escaparTexto("Keywords:")}] ${escaparTexto("welcoming, mental health")}]`);
     expect(typst).toContain(`heading(level: 1, numbering: none, outlined: false)[Abstract]`);
   });
 
   it("APA: o título se repete no começo do texto (menos quando o texto já começa por ele)", () => {
-    expect(documentoParaTypst(doc(), apa)).toContain(`#heading(level: 1, numbering: none, outlined: false)[O acolhimento: um relato]`);
+    expect(typstDoc(doc(), apa)).toContain(`#heading(level: 1, numbering: none, outlined: false)[O acolhimento: um relato]`);
     const comTitulo = doc(tudo, { blocos: [{ tipo: "titulo", nivel: 1, trechos: [{ texto: "O acolhimento: um relato" }] }, ...blocos] });
     expect(documentoParaTypst(comTitulo, apa)).not.toContain(`outlined: false)[O acolhimento: um relato]`);
     // A ABNT não repete o título.
-    expect(documentoParaTypst(doc(), abnt)).not.toContain(`outlined: false)[O acolhimento`);
+    expect(typstDoc(doc(), abnt)).not.toContain(`outlined: false)[O acolhimento`);
   });
 
   it("o documento de prova sai com a abertura nas duas normas", () => {

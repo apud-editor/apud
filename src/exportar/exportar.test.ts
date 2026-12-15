@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typst.ts";
-import { carregarNorma, documentoDeProva, comoNaNorma, modeloComImagemDeFundo, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
+import { carregarNorma, documentoDeProva, comoNaNorma, modeloComImagemDeFundo, naLista, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
 import { nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown } from "../arquivos/armazenamento";
 import { arquivosDasImagens } from "../conversor/elementos";
@@ -14,6 +14,7 @@ import { documentoParaTypstComLista as documentoParaTypst } from "../conversor/c
 import { PADRAO_DO_PDFA, pdfNoPadrao } from "../conversor/padrao-do-pdf";
 import { propriedadesDoPdf } from "../conversor/typst";
 import type { Documento, Imagem } from "../documento/modelo";
+import { aberturaDe, pecasDe, textoDe } from "../documento/lista";
 import { pdfDeProva } from "../pdf/pdf-de-prova";
 import { avisosDoFormato, descricaoDoFormato, FORMATO_PADRAO, FORMATOS_DE_EXPORTACAO } from "./formatos";
 import { imagensEmPdfUsadas, PNG_EM_BRANCO, trabalhoParaPdfa } from "./pdfa";
@@ -28,7 +29,7 @@ const imagemEmPdf = (nome = "Ficha.pdf"): Imagem => ({ id: "ficha-em-pdf", forma
 /** O trabalho de teste, com a ficha catalográfica em PDF (como a biblioteca da faculdade manda). */
 function trabalhoComFichaEmPdf(): Documento {
   const doc = structuredClone(trabalhoDeTeste().documento);
-  const ficha = doc.abertura.blocos.find((b) => b.tipo === "fichaCatalografica");
+  const ficha = pecasDe(doc).find((b) => b.tipo === "fichaCatalografica");
   if (ficha?.tipo !== "fichaCatalografica") throw new Error("falta a ficha");
   const pdf = imagemEmPdf();
   ficha.imagem = pdf.id;
@@ -100,7 +101,7 @@ describe("o que sai simplificado", () => {
 
   it("o PDF/A de um trabalho sem imagem em PDF também não avisa nada", () => {
     expect(avisosDoFormato("pdfa", trabalhoDeTeste().documento, abnt.modelo)).toEqual([]);
-    expect(avisosDoFormato("pdfa", documentoDeProva().documento, abnt.modelo)).toEqual([]);
+    expect(avisosDoFormato("pdfa", naLista(documentoDeProva().documento, abnt.modelo), abnt.modelo)).toEqual([]);
   });
 
   it("o PDF/A (6b-1c) não avisa da imagem em PDF: ela sai desenhada numa imagem", () => {
@@ -108,32 +109,32 @@ describe("o que sai simplificado", () => {
   });
 
   it("o Word (6b-2a) escreve a figura e a tabela: do documento de prova, avisa só do “(continua)” da tabela, que ele não escreve", () => {
-    const avisos = avisosDoFormato("docx", documentoDeProva().documento, abnt.modelo);
+    const avisos = avisosDoFormato("docx", naLista(documentoDeProva().documento, abnt.modelo), abnt.modelo);
     expect(avisos).toEqual(["No Word, a tabela que passa de página repete o cabeçalho, mas não escreve “(continua)”."]);
     // A linha das folhas vazias saiu: a capa, a folha de rosto e os resumos já saem.
     expect(avisos.join(" ")).not.toContain("folhas vazias no Word");
     // 6b-1a: o número das páginas e o cabeçalho já saem; sem Abertura nem figuras, nada a avisar.
-    const semAbertura = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
+    const semAbertura = { ...comoNaNorma(documentoDeProva().documento, abnt.modelo), blocos: [] };
     expect(avisosDoFormato("docx", semAbertura, abnt.modelo)).toEqual([]);
   });
 
   it("o Word não avisa das folhas prontas em PDF (6b-1c: saem desenhadas) nem das listas de ilustrações e de tabelas (6b-2a: saem)", () => {
     const comFicha = trabalhoComFichaEmPdf();
-    const capa = comFicha.abertura.blocos.find((b) => b.tipo === "capa");
+    const capa = pecasDe(comFicha).find((b) => b.tipo === "capa");
     if (capa?.tipo !== "capa") throw new Error("falta a capa");
     capa.pdf = "ficha-em-pdf";
     const avisos = avisosDoFormato("docx", comFicha, abnt.modelo);
     expect(avisos.join(" ")).not.toContain("PDF");
     // O trabalho de teste tem as listas de ilustrações e de tabelas, que saem desde a 6b-2a.
-    expect(comFicha.abertura.blocos.some((b) => b.tipo === "listaDeIlustracoes")).toBe(true);
+    expect(pecasDe(comFicha).some((b) => b.tipo === "listaDeIlustracoes")).toBe(true);
     expect(avisos.join(" ")).not.toContain("lista");
   });
 
   it("o Word (6b-1b) avisa da logo num formato que ele não aceita", () => {
     const doc = structuredClone(trabalhoDeTeste().documento);
-    const capa = doc.abertura.blocos.find((b) => b.tipo === "capa");
-    if (capa?.tipo !== "capa" || !capa.faixas) throw new Error("falta a capa");
-    const peca = capa.faixas.topo.find((p) => p.tipo === "logo");
+    const capa = pecasDe(doc).find((b) => b.tipo === "capa");
+    if (capa?.tipo !== "capa" || !capa.linhas) throw new Error("falta a capa");
+    const peca = capa.linhas.find((p) => p.tipo === "logo");
     if (peca?.tipo !== "logo") throw new Error("falta a logo");
     expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("logo"))).toBe(false);
     const svg: Imagem = { ...imagemEmPdf("Logo.svg"), id: "logo-em-svg", formato: "svg" };
@@ -148,7 +149,7 @@ describe("o que sai simplificado", () => {
   });
 
   it("o Word (6b-2a) avisa da figura em SVG, que deixa uma linha no lugar da imagem; a figura em PDF ou WEBP sai", () => {
-    const doc = structuredClone(documentoDeProva().documento);
+    const doc = structuredClone(naLista(documentoDeProva().documento, abnt.modelo));
     const figura = doc.blocos.find((b) => b.tipo === "figura");
     if (figura?.tipo !== "figura") throw new Error("falta a figura");
     expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("SVG"))).toBe(false);
@@ -163,7 +164,7 @@ describe("o que sai simplificado", () => {
   });
 
   it("o Word (6b-2a) avisa do “(continua)” só quando o modelo repete o título da tabela em cada página (ABNT, IBGE) e a tabela tem corpo", () => {
-    const doc = structuredClone(documentoDeProva().documento);
+    const doc = structuredClone(naLista(documentoDeProva().documento, abnt.modelo));
     const apa = carregarNorma("apa.txt").modelo;
     expect(avisosDoFormato("docx", doc, apa).some((a) => a.includes("continua"))).toBe(false);
     for (const b of doc.blocos) if (b.tipo === "tabela") b.linhas = b.linhas.slice(0, b.cabecalho);
@@ -171,7 +172,7 @@ describe("o que sai simplificado", () => {
   });
 
   it("o Word (6b-1a) avisa dos números das linhas do lado direito, que saem à esquerda, só quando o modelo os pede ali", () => {
-    const doc = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
+    const doc = { ...naLista(documentoDeProva().documento, abnt.modelo), blocos: [] };
     const direito = carregarNorma("abnt.txt", { "Página › numeração das linhas": "sim", "Página › numeração das linhas, lado": "direito" }).modelo;
     const esquerdo = carregarNorma("abnt.txt", { "Página › numeração das linhas": "sim" }).modelo;
     expect(avisosDoFormato("docx", doc, direito)).toEqual(["No Word, os números das linhas ficam à esquerda: o Word não numera do lado direito."]);
@@ -180,7 +181,7 @@ describe("o que sai simplificado", () => {
   });
 
   it("o Word avisa da imagem de fundo em SVG, que ainda não sai, e não da imagem em PNG nem da em PDF (6b-1c: sai desenhada)", () => {
-    const doc = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
+    const doc = { ...naLista(documentoDeProva().documento, abnt.modelo), blocos: [] };
     const png = normaDoModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "todas as páginas" }).modelo;
     expect(avisosDoFormato("docx", doc, png)).toEqual([]);
     const imagem = png.dadosDaInstituicao!.imagemDeFundo!;
@@ -195,7 +196,7 @@ describe("o que sai simplificado", () => {
   it("um bloco que o conversor não conhece (um tipo novo) é avisado no PDF e no PDF/A, e some nos dois", () => {
     const doc = structuredClone(trabalhoDeTeste().documento);
     doc.blocos.push({ tipo: "equacao-de-depois-da-v2" } as unknown as Documento["blocos"][number]);
-    const n = doc.blocos.length;
+    const n = textoDe(doc).length;
     for (const formato of ["pdf", "pdfa"] as const) {
       const [aviso, ...mais] = avisosDoFormato(formato, doc, abnt.modelo);
       expect(aviso).toContain("“equacao-de-depois-da-v2”");
@@ -214,11 +215,11 @@ describe("o que sai simplificado", () => {
 
   it("duas imagens em PDF (a ficha e a logo): nada a avisar no PDF/A nem no Word (6b-1c)", () => {
     const doc = trabalhoComFichaEmPdf();
-    const logo = doc.abertura.blocos.find((b) => b.tipo === "capa");
-    if (logo?.tipo !== "capa" || !logo.faixas) throw new Error("falta a capa");
+    const logo = pecasDe(doc).find((b) => b.tipo === "capa");
+    if (logo?.tipo !== "capa" || !logo.linhas) throw new Error("falta a capa");
     const segunda = { ...imagemEmPdf("Logo.pdf"), id: "logo-em-pdf" };
     doc.imagens.push(segunda);
-    const peca = logo.faixas.topo.find((p) => p.tipo === "logo");
+    const peca = logo.linhas.find((p) => p.tipo === "logo");
     if (peca?.tipo !== "logo") throw new Error("falta a logo");
     peca.imagem = segunda.id;
     expect(imagensEmPdfUsadas(doc, abnt.modelo)).toEqual(["Ficha.pdf", "Logo.pdf"]);
@@ -370,7 +371,7 @@ describe("o que sai simplificado no Markdown (6d)", () => {
   const SO_A_APARENCIA = "A aparência (margens, fonte, entrelinha, recuos) e as páginas (número, cabeçalho, quebra de página, Espaço) não saem: o Markdown guarda a estrutura e o texto.";
 
   it("um trabalho sem Abertura, índice nem tabela avisa só da aparência e das páginas", () => {
-    const sem = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
+    const sem = { ...naLista(documentoDeProva().documento, abnt.modelo), blocos: [] };
     expect(avisosDoFormato("md", sem, abnt.modelo)).toEqual([SO_A_APARENCIA]);
   });
 
@@ -383,6 +384,7 @@ describe("o que sai simplificado no Markdown (6d)", () => {
   it("avisa do índice, das células juntadas, do cabeçalho de mais de uma linha e das latinas só quando o trabalho usa o recurso", () => {
     const doc = structuredClone(trabalhoDeTeste().documento);
     doc.blocos = [
+      ...aberturaDe(doc),
       { tipo: "indice", lista: "todos" },
       { tipo: "tabela", titulo: [], fonte: [], linhas: [[[{ texto: "a" }], []], [[{ texto: "b" }], [{ texto: "c" }]]], cabecalho: 2, juncoes: [{ linha: 0, coluna: 0, linhas: 1, colunas: 2 }] },
     ];
@@ -398,7 +400,7 @@ describe("o que sai simplificado no Markdown (6d)", () => {
 
   it("um bloco que o conversor não conhece é avisado no Markdown, como no PDF e no Word", () => {
     const doc = structuredClone(trabalhoDeTeste().documento);
-    doc.blocos = [{ tipo: "equacao" } as never];
+    doc.blocos = [...aberturaDe(doc), { tipo: "equacao" } as never];
     expect(avisosDoFormato("md", doc, abnt.modelo)).toContain("Um bloco do tipo “equacao” (o 1º do texto) não sai no Markdown: esta versão do Apud ainda não sabe escrevê-lo.");
   });
 });

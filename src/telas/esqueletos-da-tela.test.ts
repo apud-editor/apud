@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { esqueletosDoNavegador } from "../arquivos/armazenamento";
 import { esqueletosDoApud } from "../esqueletos/disponiveis";
 import { blocosDoEsqueleto, esqueletoDoTrabalho } from "../esqueletos/esqueleto";
+import { textoDe } from "../documento/lista";
 import type { Bloco } from "../documento/modelo";
 import { LojaDeEsqueletos, problemaDoNomeDoEsqueleto } from "./esqueletos-disponiveis";
 import { montarMenus, type ContextoDosMenus } from "./menus";
@@ -119,8 +120,8 @@ describe("o Novo trabalho com esqueleto (16d)", () => {
     const modelo = carregarModelo("abnt.txt");
     const dados = { tipo: "artigo" as const, idioma: "pt-BR", titulo: "T", autores: ["Ana"], ano: 2026 };
     const com = trabalhoNovo({ dados, resumo: null, esqueleto: artigo.esqueleto }, modelo);
-    expect(com.documento.blocos.some((b) => b.tipo === "titulo" && b.dica)).toBe(true);
+    expect(textoDe(com.documento).some((b) => b.tipo === "titulo" && b.dica)).toBe(true);
     const sem = trabalhoNovo({ dados, resumo: null }, modelo);
-    expect(sem.documento.blocos.some((b) => b.tipo === "titulo")).toBe(false);
+    expect(textoDe(sem.documento).some((b) => b.tipo === "titulo")).toBe(false);
   });
 });

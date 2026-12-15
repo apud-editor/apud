@@ -11,6 +11,7 @@ import {
   documentoDeProva,
 } from "../../scripts/prova-lib";
 import { depoisDaAbertura, pedidoDoCaso } from "../../scripts/word-lib";
+import { aberturaDe } from "../documento/lista";
 import type { Documento, Trecho } from "../documento/modelo";
 import { documentoParaWordComLista } from "./com-lista";
 
@@ -155,6 +156,7 @@ describe("o sistema de notas", () => {
     const n = carregarNorma("abnt.txt", { "sistema de chamada": "notas" });
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     doc.blocos = [
+      ...aberturaDe(doc),
       {
         tipo: "titulo",
         nivel: 1,
@@ -255,6 +257,7 @@ describe("o reinício da numeração", () => {
     });
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     doc.blocos = [
+      ...aberturaDe(doc),
       { tipo: "titulo", nivel: 1, trechos: tx("Primeiro") },
       {
         tipo: "paragrafo",
@@ -321,6 +324,7 @@ describe("o “ref.” na numeração a cada página", () => {
       },
     });
     doc.blocos = [
+      ...aberturaDe(doc),
       {
         tipo: "paragrafo",
         trechos: [...tx("Na primeira página"), citacao("3"), ...tx(".")],
@@ -362,6 +366,7 @@ describe("as expressões latinas pela página", () => {
         8,
       );
     doc.blocos = [
+      ...aberturaDe(doc),
       {
         tipo: "paragrafo",
         trechos: [...tx("Primeira"), citacao("5"), ...tx(".")],

@@ -32,7 +32,7 @@ import {
 } from "../../scripts/conferencia-lib";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { ajustesComEscolha } from "../referencias/escolhas";
-import type { Documento } from "../documento/modelo";
+import type { Bloco, Documento } from "../documento/modelo";
 import { modelosDoApud } from "../modelos/embutidos";
 import { opcoesDeModelo } from "../modelos/galeria";
 import { trocarOModelo } from "../modelos/norma";
@@ -369,7 +369,7 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
       const trechos = (caso.blocos[0] as Extract<Documento["blocos"][number], { tipo: "paragrafo" }>).trechos;
       return [{ tipo: "paragrafo" as const, trechos: trechos.slice(0, 3) }, { tipo: "paragrafo" as const, trechos: trechos.slice(3) }];
     })();
-    const documentoCom = (blocos: Documento["blocos"]) => documentoDoCaso({ ...caso, blocos });
+    const documentoCom = (blocos: Bloco[]) => documentoDoCaso({ ...caso, blocos });
     const aMao = (s: string) => s.split("\n").filter((l) => l.startsWith("- ") && l.includes("escrita à mão")).map((l) => l.slice(2, l.indexOf("LIMA")));
     const normas = [
       ...VARIANTES_DE_ESTILO.map((v) => ({ nome: v.nome, norma: () => normaDoEstiloPronto(modelos, v) })),

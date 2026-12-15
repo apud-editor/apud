@@ -6,6 +6,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { comOSumario, comTituloNoApendice, pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
+import { textoDe } from "../documento/lista";
 import { formaResolvida } from "../forma";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { documentoParaWordComLista } from "./com-lista";
@@ -116,7 +117,7 @@ describe("o sumário no Word", () => {
 
   it("(pendência 19) o título com destaque “só este” sai no sumário com o destaque dele, o número e o título; a ligação e a página, sem", async () => {
     const p = pedidoDaProva("abnt.txt", {});
-    const introducao = p.doc.blocos.find((b) => b.tipo === "titulo" && b.nivel === 1);
+    const introducao = textoDe(p.doc).find((b) => b.tipo === "titulo" && b.nivel === 1);
     if (introducao?.tipo !== "titulo") throw new Error("falta o título");
     introducao.excecoes = { destaque: "itálico" };
     const lista = entradas(sumarioDe((await montar(p)).documento));
@@ -131,7 +132,7 @@ describe("o sumário no Word", () => {
 
   it("(pendência 19) no nível a que o sumário dá um destaque próprio, o “só este” do título não entra no sumário (como no PDF)", async () => {
     const p = pedidoDoCaso("sumario-com-destaque-e-recuo-abnt");
-    const secao = p.doc.blocos.find((b) => b.tipo === "titulo" && b.nivel === 2);
+    const secao = textoDe(p.doc).find((b) => b.tipo === "titulo" && b.nivel === 2);
     if (secao?.tipo !== "titulo") throw new Error("falta o título");
     secao.excecoes = { destaque: "itálico" };
     const { documento } = await montar(p);

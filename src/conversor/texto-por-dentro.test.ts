@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { lerPdf, linhas, montar, montarNoModeloDaPessoa, type Pdf } from "../../scripts/pdf-de-teste";
-import type { Documento } from "../documento/modelo";
+import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
 
 /** A primeira linha do texto (da página do texto em diante) que começa com o texto dado. */
 function linhaDoTexto(pdf: Pdf, comeco: string) {
@@ -21,7 +21,7 @@ const tamanho = (pdf: Pdf, comeco: string) => Math.round(linhaDoTexto(pdf, comec
 /** O documento de prova com um "só este" num título. */
 const comExcecaoNoTitulo =
   (titulo: string, excecoes: Record<string, string>) =>
-  (d: Documento): Documento => ({
+  (d: DocumentoDeAntes): DocumentoDeAntes => ({
     ...d,
     blocos: d.blocos.map((b) => (b.tipo === "titulo" && b.trechos.some((t) => "texto" in t && t.texto.includes(titulo)) ? { ...b, excecoes: { ...b.excecoes, ...excecoes } } : b)),
   });
@@ -81,7 +81,7 @@ describe("o tamanho dos títulos nível por nível (3n-2c, ideia 16)", () => {
 /** O documento de prova com o texto trocado por um título e parágrafos de uma linha só. */
 const soParagrafos =
   (...paragrafos: Array<string | [string, Record<string, string>]>) =>
-  (d: Documento): Documento => ({
+  (d: DocumentoDeAntes): DocumentoDeAntes => ({
     ...d,
     blocos: [
       { tipo: "titulo", nivel: 1, trechos: [{ texto: "Introdução" }] },
@@ -198,6 +198,9 @@ describe("os arquivos de antes da 3n-2c: o espaço do Texto fica onde valia, e o
     delete valores.citacaoLonga["espaço depois"];
     delete valores["abertura.resumo.palavrasChave"]["espaço antes"];
     valores.texto["espaço antes"] = { ...valores.texto["espaço antes"], valor: "6 pt" };
+    // Um arquivo de antes da R3g-1 guarda a Abertura à parte e o texto sozinho em "blocos".
+    json.documento.abertura = { blocos: [], guardados: [], semIdentificacao: false };
+    json.documento.blocos = json.documento.blocos.filter((b: { repetido?: boolean }) => !b.repetido);
     json.versao = versao;
     json.documento.versao = versao;
     return JSON.stringify(json);

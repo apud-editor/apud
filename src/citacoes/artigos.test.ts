@@ -17,6 +17,7 @@ import {
   rodarTrabalho,
 } from "../../scripts/prova-lib";
 import { lerArquivo } from "../arquivos/formato";
+import { naListaDoTrabalho } from "../forma/abertura-na-lista";
 import { normaDoTrabalho } from "../modelos/norma";
 import { niveisDaInstituicao, type Referencia } from "../documento/modelo";
 
@@ -36,7 +37,7 @@ describe("artigos de teste", () => {
     it(`${pasta.name}: o .apud da pasta abre no Apud e tem o mesmo texto e as mesmas fontes`, () => {
       const leitura = lerArquivo(readFileSync(join(dir, trabalho.arquivo), "utf8"));
       expect(leitura.ok).toBe(true);
-      if (leitura.ok) expect(leitura.trabalho.documento).toEqual(lido.documento);
+      if (leitura.ok) expect(leitura.trabalho.documento).toEqual(naListaDoTrabalho(lido.documento, leitura.trabalho.modelo));
     });
 
     // 14a-2: o trabalho com um estilo pronto leva a cópia do estilo e abre igual, mesmo se o Apud mudar o arquivo dele.

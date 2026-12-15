@@ -207,6 +207,8 @@ describe("no arquivo e no editor: nada se perde", () => {
     const escrito = JSON.parse(escreverArquivo({ nome: "t", modelo: abnt.modelo, ajustes: {}, criadoEm: "", modificadoEm: "", documento: doc([cita("costa"), lista()]) }));
     escrito.versao = 26;
     escrito.documento.versao = 26;
+    // Até a 48 a Abertura ficava à parte do texto (R3g-1: a 49 põe tudo numa lista só).
+    escrito.documento.abertura = { blocos: [], guardados: [], semIdentificacao: false };
     delete escrito.modelo.valores.referencias.listas;
     delete escrito.modelo.valores.referencias["título das obras consultadas"];
     delete escrito.modelo.valores.citacoes["referências, obras consultadas"];

@@ -10,6 +10,7 @@ import { carregarNorma, normaComEstiloDoZotero } from "../../scripts/prova-lib";
 import { doProcessador, listaDoTrabalho } from "../conversor/com-lista";
 import { conferirCitacao, escreverArquivo, lerArquivo } from "../arquivos/formato";
 import { documentoVazio, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
 import { citacaoParaFormulario, formularioParaCitacao } from "./janela";
 import { acrescentarObra, comFormaNoTexto } from "./leve";
 import { textoDaReferencia } from "./lista";
@@ -132,7 +133,7 @@ describe("a obra original de um apud como obra cadastrada (ideia 24)", () => {
   });
 
   it("a gaveta conta a original como uma citação (apagá-la pede confirmação)", () => {
-    expect(Object.fromEntries(contarCitacoes(documento(apud()).blocos))).toEqual({ freud: 1, costa: 1 });
+    expect(Object.fromEntries(contarCitacoes(textoDe(documento(apud()))))).toEqual({ freud: 1, costa: 1 });
   });
 
   it("sem a obra cadastrada, como antes", () => {

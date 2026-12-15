@@ -19,7 +19,7 @@ const parenteses = (...obras: Extract<Citacao, { tipo: "parenteses" }>["obras"])
 /** O trabalho de prova com outros blocos (e a Abertura vazia): o que sai é só o que o teste pôs. */
 function comBlocos(blocos: Bloco[], norma = abnt): { doc: Documento; norma: typeof abnt } {
   const base = comoNaNorma(documentoDeProva().documento, norma.modelo);
-  return { doc: { ...base, blocos, abertura: { ...base.abertura, blocos: [] } }, norma };
+  return { doc: { ...base, blocos }, norma };
 }
 
 function md(blocos: Bloco[], opcoes: OpcoesDoMarkdown = {}, norma = abnt) {

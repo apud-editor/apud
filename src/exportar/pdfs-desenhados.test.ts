@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { pedidoDoCaso } from "../../scripts/word-lib";
 import { deBase64, paraBase64 } from "../conversor/elementos";
+import { aberturaDe, comAbertura } from "../documento/lista";
 import type { Documento, Imagem } from "../documento/modelo";
 import type { Desenhista } from "../pdf/desenho";
 import { desenharNoNode, desenhistaDoNode } from "../pdf/desenho-no-node";
@@ -20,9 +21,9 @@ const abnt = carregarNorma("abnt.txt", {});
 /** O documento de prova com a ficha catalográfica (do caso ficha-pagina-inteira-abnt) numa imagem dada. */
 function comAFicha(imagem: Imagem): Documento {
   const { doc } = pedidoDoCaso("ficha-pagina-inteira-abnt");
-  const blocos = doc.abertura.blocos.map((b) => (b.tipo === "fichaCatalografica" ? { ...b, imagem: imagem.id } : b));
-  expect(blocos.some((b) => b.tipo === "fichaCatalografica")).toBe(true);
-  return { ...doc, imagens: [...doc.imagens, imagem], abertura: { ...doc.abertura, blocos } };
+  const abertura = aberturaDe(doc).map((b) => (b.tipo === "fichaCatalografica" ? { ...b, imagem: imagem.id } : b));
+  expect(abertura.some((b) => b.tipo === "fichaCatalografica")).toBe(true);
+  return { ...comAbertura(doc, abertura), imagens: [...doc.imagens, imagem] };
 }
 
 const ficha = (dados = PDF): Imagem => ({ id: "ficha", formato: "pdf", dados, largura: 595, altura: 842, nome: "Ficha.pdf" });

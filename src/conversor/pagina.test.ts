@@ -10,7 +10,8 @@ import { carregarNorma, imagemDoDisco, mapearImagens, PASTA_TESTES } from "../..
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { cabecalhoComTituloCurto, LIMITE_DO_TITULO_CURTO, tituloCurtoDoTrabalho } from "../forma/abertura";
 import { camposDaFolha, elementoDaPeca, faixasDoModelo, linhasDoDado, textoDaPeca } from "../forma/pecas";
-import { CAMPOS_DAS_PECAS, documentoVazio, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem } from "../documento/modelo";
+import { CAMPOS_DAS_PECAS, documentoVazio, type BlocoDaAbertura, type DadosDoTrabalho, type Imagem } from "../documento/modelo";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 
 const raiz = join(import.meta.dirname, "..", "..");
 const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
@@ -18,14 +19,14 @@ const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths
 const abnt = carregarNorma("abnt.txt").modelo;
 const apa = carregarNorma("apa.txt").modelo;
 
-function codigo(doc: Documento, arquivo = "abnt.txt", ajustes: Record<string, string> = {}): string {
+function codigo(doc: DocumentoDeAntes, arquivo = "abnt.txt", ajustes: Record<string, string> = {}): string {
   const n = carregarNorma(arquivo, ajustes);
-  return documentoParaTypst(doc, n.modelo, { csl: n.csl });
+  return documentoParaTypst(naListaDoTrabalho(doc, n.modelo), n.modelo, { csl: n.csl });
 }
 
 /** Onde o texto começa: o número da página (a contagem) e a folha (física). */
-function inicioDoTexto(typst: string, doc: Documento): { contagem: number; folha: number } {
-  mapearImagens(compilador, doc);
+function inicioDoTexto(typst: string, doc: DocumentoDeAntes): { contagem: number; folha: number } {
+  mapearImagens(compilador, naListaDoTrabalho(doc, abnt));
   const marcado = typst.replace(
     `#metadata("texto") <apud-texto>`,
     `#metadata("texto") <apud-texto>\n#context [#metadata((contagem: counter(page).get().first(), folha: here().page())) <inicio>]`,
@@ -34,8 +35,8 @@ function inicioDoTexto(typst: string, doc: Documento): { contagem: number; folha
 }
 
 /** Confere que o Typst monta o PDF. */
-function compila(typst: string, doc: Documento): void {
-  mapearImagens(compilador, doc);
+function compila(typst: string, doc: DocumentoDeAntes): void {
+  mapearImagens(compilador, naListaDoTrabalho(doc, abnt));
   const r = compilador.compile({ mainFileContent: typst });
   if (!r.result) {
     r.printDiagnostics();
@@ -58,7 +59,7 @@ const dados: DadosDoTrabalho = {
   dataDeEntrega: { ano: 2026, mes: 11, dia: 30 },
 };
 const texto = [{ tipo: "paragrafo" as const, trechos: [{ texto: "Texto." }] }];
-const doc = (blocos: BlocoDaAbertura[], extra: Partial<Documento> = {}, d: Partial<DadosDoTrabalho> = {}): Documento => ({
+const doc = (blocos: BlocoDaAbertura[], extra: Partial<DocumentoDeAntes> = {}, d: Partial<DadosDoTrabalho> = {}): DocumentoDeAntes => ({
   ...documentoVazio(),
   dados: { ...dados, ...d },
   abertura: { blocos, guardados: [], semIdentificacao: false },
@@ -87,7 +88,7 @@ describe("a ficha catalográfica (NBR 14724)", () => {
     const desde = codigo(com, "abnt.txt", { "Página › Número da página › mostrar desde": "primeira página contada" });
     expect(desde).toContain("if query(<apud-sem-numero>).all(x => x.location().page() != here().page())");
     // A marca cai na folha da ficha (a terceira folha: capa, folha de rosto, ficha).
-    mapearImagens(compilador, com);
+    mapearImagens(compilador, naListaDoTrabalho(com, abnt));
     const sonda = `${desde}\n#context [#metadata(query(<apud-sem-numero>).map(x => x.location().page())) <paginas>]`;
     expect(compilador.query({ mainFileContent: sonda }, { selector: "<paginas>" })[0].value).toEqual([3]);
     compila(desde, com);

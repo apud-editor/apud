@@ -11,18 +11,23 @@ import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { letraDaParte, letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
 import { numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
+import type { ModeloResolvido } from "../modelos/tipos";
 import { termosEmOrdem, type Bloco, type Documento, type Figura, type Tabela } from "../documento/modelo";
 
 const compilador = NodeCompiler.create({ workspace: join(import.meta.dirname, "..", ".."), fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
 
-function codigo(doc: Documento, arquivo = "abnt.txt", ajustes: Record<string, string> = {}): string {
+/** O documento na lista do trabalho (o da forma de antes passa pelo modelo, como a conversão dos arquivos). */
+const naLista = (doc: DocumentoDeAntes | Documento, modelo: ModeloResolvido): Documento => ("abertura" in doc ? naListaDoTrabalho(doc, modelo) : doc);
+
+function codigo(doc: DocumentoDeAntes | Documento, arquivo = "abnt.txt", ajustes: Record<string, string> = {}): string {
   const n = carregarNorma(arquivo, ajustes);
-  return documentoParaTypst(doc, n.modelo, { csl: n.csl });
+  return documentoParaTypst(naLista(doc, n.modelo), n.modelo, { csl: n.csl });
 }
 
 /** Confere que o Typst monta o PDF; devolve o PDF. */
-function compila(typst: string, doc: Documento): Uint8Array {
-  mapearImagens(compilador, doc);
+function compila(typst: string, doc: DocumentoDeAntes | Documento): Uint8Array {
+  mapearImagens(compilador, naLista(doc, carregarNorma("abnt.txt").modelo));
   const r = compilador.compile({ mainFileContent: typst });
   if (!r.result) {
     r.printDiagnostics();
@@ -43,7 +48,7 @@ const figura = (id: string | undefined, titulo: string, especie?: "grafico" | "q
 const tabela = (id: string | undefined, titulo: string): Tabela => ({ tipo: "tabela", ...(id ? { id } : {}), linhas: [[t("a")], [t("1")]], cabecalho: 1, titulo: t(titulo), fonte: [] });
 
 /** Um trabalho curto: texto, lista de referências e o que vier depois. */
-function curto(blocos: Bloco[], tipo: Documento["dados"]["tipo"] = "tcc"): Documento {
+function curto(blocos: Bloco[], tipo: Documento["dados"]["tipo"] = "tcc"): DocumentoDeAntes {
   const prova = documentoDeProva().documento;
   return { ...prova, dados: { ...prova.dados, tipo }, abertura: { blocos: [], guardados: [], semIdentificacao: false }, blocos };
 }

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
-import { dadosVazios, type DadosDoTrabalho, type Errata, type ListaDeSiglas } from "../documento/modelo";
+import { dadosVazios, TITULO_REPETIDO, type DadosDoTrabalho, type Errata, type ListaDeSiglas, type TituloRepetido } from "../documento/modelo";
 import { tituloRepetido } from "../forma/abertura";
 import { haOrientadorNaBanca, comMembroNovo, comOrientadorNaBanca, comParteDoMembro, membroEmBranco, membrosNaTela, moverMembro, semMembro } from "./banca";
 import {
@@ -130,10 +130,10 @@ describe("as listas de siglas e de símbolos", () => {
 });
 
 describe("o título repetido no alto do texto", () => {
-  const doc = (tituloRepetidoDoDoc?: Parameters<typeof tituloRepetido>[1]["tituloRepetido"]) => ({
+  // O "só este" fica no bloco do título repetido, que fecha a Abertura (R3g-1).
+  const doc = (tituloRepetidoDoDoc?: { excecoes?: TituloRepetido["excecoes"] }) => ({
     dados: dados({ titulo: "Um título", subtitulo: "e o subtítulo" }),
-    blocos: [{ tipo: "paragrafo" as const, trechos: t("Texto.") }],
-    ...(tituloRepetidoDoDoc ? { tituloRepetido: tituloRepetidoDoDoc } : {}),
+    blocos: [{ ...TITULO_REPETIDO, ...(tituloRepetidoDoDoc ? { excecoes: tituloRepetidoDoDoc.excecoes } : {}) }, { tipo: "paragrafo" as const, trechos: t("Texto.") }],
   });
 
   it("a APA repete o título; a ABNT não tem linha", () => {

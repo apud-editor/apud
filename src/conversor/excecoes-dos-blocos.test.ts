@@ -10,12 +10,13 @@ import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import { propriedade } from "../modelos/elementos";
 import type { ValorNoModelo } from "../modelos/tipos";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
-import type { Bloco, Documento, Excecoes } from "../documento/modelo";
+import type { Bloco, Excecoes } from "../documento/modelo";
+import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 
 const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
 
 /** O documento de prova com exceções nos blocos dados (pela posição no texto). */
-function prova(excecoes: Record<number, Excecoes> = {}, nota?: Excecoes): Documento {
+function prova(excecoes: Record<number, Excecoes> = {}, nota?: Excecoes): DocumentoDeAntes {
   const doc = structuredClone(documentoDeProva().documento);
   for (const [i, ex] of Object.entries(excecoes)) (doc.blocos[Number(i)] as Exclude<Bloco, { tipo: "quebra" | "paginaEmBranco" | "espaco" | "referencias" | "referenciaDaObra" }>).excecoes = ex;
   if (nota) {
@@ -27,13 +28,13 @@ function prova(excecoes: Record<number, Excecoes> = {}, nota?: Excecoes): Docume
   return doc;
 }
 
-function codigo(doc: Documento, arquivo = "abnt.txt", ajustes: Record<string, string> = {}): string {
+function codigo(doc: DocumentoDeAntes, arquivo = "abnt.txt", ajustes: Record<string, string> = {}): string {
   const n = carregarNorma(arquivo, ajustes);
-  return documentoParaTypst(doc, n.modelo, { csl: n.csl });
+  return documentoParaTypst(naListaDoTrabalho(doc, n.modelo), n.modelo, { csl: n.csl });
 }
 
-function compila(typst: string, doc: Documento) {
-  mapearImagens(compilador, doc);
+function compila(typst: string, doc: DocumentoDeAntes) {
+  mapearImagens(compilador, naListaDoTrabalho(doc, carregarModelo("abnt.txt")));
   const r = compilador.compile({ mainFileContent: typst });
   if (!r.result) {
     r.printDiagnostics();

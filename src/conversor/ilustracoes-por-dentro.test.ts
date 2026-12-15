@@ -11,7 +11,7 @@ import { lerArquivo } from "../arquivos/formato";
 import { normaDoTrabalho } from "../modelos/norma";
 import { estilosEmbutidos } from "../modelos/embutidos";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
-import type { Documento } from "../documento/modelo";
+import { aberturaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 import { comEspecies } from "../../scripts/ilustracoes-de-prova";
 
 const FIGURA = "Figura 1";
@@ -88,7 +88,7 @@ describe("a identificação em cima ou embaixo (3n-2a, ideia 18)", () => {
   });
 
   it("“só esta”, mesmo na ABNT: só aquela figura fica com a identificação embaixo", async () => {
-    const soEsta = (d: Documento): Documento => ({
+    const soEsta = (d: DocumentoDeAntes): DocumentoDeAntes => ({
       ...d,
       blocos: d.blocos.map((b) => (b.tipo === "figura" ? { ...b, excecoes: { "lugar da identificação": "embaixo" } } : b)),
     });
@@ -98,7 +98,7 @@ describe("a identificação em cima ou embaixo (3n-2a, ideia 18)", () => {
     expect(linhaDepois(pdf, TABELA, "Março")!.y).toBeGreaterThan(linha(pdf, TABELA).y);
   });
   it("a tabela longa com a identificação embaixo: “(continua)” no alto de cada página, e a identificação uma vez só, no fim", async () => {
-    const longa = (d: Documento): Documento => ({
+    const longa = (d: DocumentoDeAntes): DocumentoDeAntes => ({
       ...d,
       blocos: d.blocos.map((b) =>
         b.tipo === "tabela"
@@ -188,7 +188,7 @@ describe("o exemplo para conferir no Windows (testes/exemplos/ilustracoes-por-de
     const lido = lerArquivo(readFileSync(join(raiz, "testes", "exemplos", "ilustracoes-por-dentro.apud"), "utf8"));
     if (!lido.ok) throw new Error(lido.erro);
     const t = lido.trabalho;
-    expect(t.documento.abertura.blocos.filter((b) => b.tipo === "listaDeIlustracoes").map((b) => (b.tipo === "listaDeIlustracoes" ? (b.especie ?? "todas") : ""))).toEqual([
+    expect(aberturaDoTrabalho(t).abertura.blocos.filter((b) => b.tipo === "listaDeIlustracoes").map((b) => (b.tipo === "listaDeIlustracoes" ? (b.especie ?? "todas") : ""))).toEqual([
       "todas",
       "Fotografia",
       "Mapa",

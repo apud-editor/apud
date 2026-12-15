@@ -875,8 +875,8 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   const naLista = v.versao >= 49 ? separarALista(v.blocos) : { abertura: [], texto: v.blocos };
   const blocos: Bloco[] = [];
   const idsDasIlustracoes = new Set<string>();
-  for (const [k, b] of naLista.texto.entries()) {
-    const i = k + naLista.abertura.length;
+  // O número do bloco no aviso conta só o texto, como a pessoa o vê no editor.
+  for (const [i, b] of naLista.texto.entries()) {
     const bloco = conferirBloco(b, v.versao);
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
@@ -1709,7 +1709,7 @@ function conferirPecaNaLista(v: Record<string, unknown>, versao: number): PecaDa
     }
     return { ...(base as PecaDaAbertura), linhas } as PecaDaAbertura;
   }
-  if (v.linhas !== undefined) return null;
+  // As outras peças não têm linhas de página (as "linhas" da errata são as da tabela dela).
   return conferirBlocoDaAbertura(v, versao) as PecaDaAbertura | string | null;
 }
 
@@ -1718,7 +1718,8 @@ function conferirPecaNaLista(v: Record<string, unknown>, versao: number): PecaDa
  * começo da lista, os guardados e a versão sem identificação. A ordem das peças
  * é livre (uma peça fora da ordem da norma sai onde está). Quebras no começo, no
  * fim ou repetidas não querem dizer nada: o Apud as tira. Sem o título
- * repetido, ele entra no fim da Abertura (o modelo decide se sai).
+ * repetido, ele entra no fim da Abertura (o modelo decide se sai); sem
+ * nenhuma peça, a lista fica sem ele (é só o texto, e vale o modelo).
  */
 function conferirAberturaNaLista(lista: unknown[], guardadosNoArquivo: unknown, semIdentificacao: unknown, versao: number): { blocos: BlocoNaAbertura[]; guardados: TextoGuardavel[]; semIdentificacao: boolean } | string {
   const blocos: BlocoNaAbertura[] = [];
@@ -1756,7 +1757,9 @@ function conferirAberturaNaLista(lista: unknown[], guardadosNoArquivo: unknown, 
   const guardadoDobrado = repetido(guardados, true);
   if (guardadoDobrado) return `a abertura tem ${NOME_NA_ABERTURA[guardadoDobrado.tipo]} guardado duas vezes`;
   if (semIdentificacao !== undefined && semIdentificacao !== true) return "a versão sem identificação está estragada";
-  return { blocos: [...blocos, titulo ?? { ...TITULO_REPETIDO }], guardados, semIdentificacao: semIdentificacao === true };
+  // Sem o título repetido: ele entra no fim da Abertura (vale o modelo). Sem Abertura, a lista é só o texto.
+  const fecho = titulo ?? (blocos.length ? { ...TITULO_REPETIDO } : undefined);
+  return { blocos: fecho ? [...blocos, fecho] : blocos, guardados, semIdentificacao: semIdentificacao === true };
 }
 
 /**

@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { lerArquivo } from "../arquivos/formato";
 import { normaDoTrabalho } from "../modelos/norma";
 import { estilosEmbutidos } from "../modelos/embutidos";
-import type { Documento } from "../documento/modelo";
+import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
 
 describe("a numeração das linhas (3n-1a, ideia 4)", () => {
   it("desligada (o valor de todos os modelos), o código não muda", () => {
@@ -121,7 +121,7 @@ describe("a frase do Painel na imagem de fundo", () => {
 
 describe("o texto em duas colunas (3n-1a, ideia 36)", () => {
   /** O documento de prova como artigo, só com a página de título no alto do texto; a figura e a tabela com "duasColunas", se pedir. */
-  const artigo = (duas: boolean) => (d: Documento): Documento => ({
+  const artigo = (duas: boolean) => (d: DocumentoDeAntes): DocumentoDeAntes => ({
     ...d,
     dados: { ...d.dados, tipo: "artigo" },
     abertura: { ...d.abertura, blocos: d.abertura.blocos.filter((b) => b.tipo === "paginaDeTitulo") },
@@ -171,7 +171,7 @@ describe("o texto em duas colunas (3n-1a, ideia 36)", () => {
     // A porcentagem vale sobre a coluna (o bloco fica dentro dela); antes, a largura padrão era contada sobre o
     // texto inteiro, e a figura saía com a metade do tamanho natural.
     // A imagem com 200 pixels de largura: 5,3 cm no tamanho natural.
-    const pequena = (d: Documento): Documento => {
+    const pequena = (d: DocumentoDeAntes): DocumentoDeAntes => {
       const comColunas = artigo(false)(d);
       const figura = comColunas.blocos.find((b) => b.tipo === "figura");
       if (figura?.tipo !== "figura") throw new Error("a prova não tem figura");

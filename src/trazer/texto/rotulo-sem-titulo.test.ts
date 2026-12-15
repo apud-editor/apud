@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../../scripts/prova-lib";
 import { documentoParaMarkdownComLista } from "../../markdown/com-lista";
+import { aberturaDe, ehTituloRepetido } from "../../documento/lista";
 import type { Bloco, Documento, Trecho } from "../../documento/modelo";
 import { abrirArquivo, comAsSugestoes, type ArquivoAberto } from "./abrir";
 import { sugestaoNaTela } from "./conferencia";
@@ -16,7 +17,8 @@ const semTitulo = (extra: object = {}): Bloco => ({ tipo: "tabela", titulo: [], 
 
 async function idaEVolta(blocos: Bloco[]): Promise<{ md: string; aberto: ArquivoAberto; confirmado: ArquivoAberto }> {
   const base = comoNaNorma(documentoDeProva().documento, abnt.modelo);
-  const doc: Documento = { ...base, blocos, abertura: { ...base.abertura, blocos: [] } };
+  // Sem peças na Abertura: fica só o título repetido (se houver).
+  const doc: Documento = { ...base, blocos: [...aberturaDe(base).filter(ehTituloRepetido), ...blocos] };
   const { texto } = documentoParaMarkdownComLista(doc, abnt.modelo, { csl: abnt.csl });
   const aberto = await abrirArquivo("trabalho.md", new TextEncoder().encode(texto));
   if ("erro" in aberto) throw new Error(aberto.erro);

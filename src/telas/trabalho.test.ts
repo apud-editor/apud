@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import { elementosDaAbertura } from "../forma/abertura";
 import { lerArquivo, escreverArquivo } from "../arquivos/formato";
+import { pecasDe, textoDe } from "../documento/lista";
 import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
 import {
   aberturaPadrao,
@@ -104,8 +105,8 @@ describe("trabalho novo", () => {
     expect(t.nome).toBe("Um título");
     expect(t.modelo.identificacao.nome).toBe("ABNT");
     expect(t.documento.dados).toMatchObject({ tipo: "tcc", titulo: "Um título", autores: ["Maria Silva"], curso: "Psicologia", ano: 2026 });
-    expect(t.documento.abertura.blocos).toEqual([{ tipo: "capa" }, { tipo: "folhaDeRosto" }, resumo, { tipo: "sumario" }]);
-    expect(t.documento.blocos).toEqual([{ tipo: "paragrafo", trechos: [] }]);
+    expect(pecasDe(t.documento)).toEqual([{ tipo: "capa" }, { tipo: "folhaDeRosto" }, resumo, { tipo: "sumario" }]);
+    expect(textoDe(t.documento)).toEqual([{ tipo: "paragrafo", trechos: [] }]);
     expect(t.criadoEm).toBe("2026-11-22T12:00:00.000Z");
   });
 
@@ -119,7 +120,7 @@ describe("trabalho novo", () => {
     const blocos = [...aberto.trazido.blocos, { tipo: "figura" as const, imagem: imagem.id, titulo: [], fonte: [] }];
     const t = trabalhoNovo({ dados: dados({ titulo: aberto.titulo }), resumo: null, texto: { blocos, imagens: [imagem] } }, abnt);
     expect(t.nome).toBe("com linhas em branco");
-    expect(t.documento.blocos).toEqual(blocos);
+    expect(textoDe(t.documento)).toEqual(blocos);
     expect(t.documento.imagens).toEqual([imagem]);
     const lido = lerArquivo(escreverArquivo(t));
     expect(lido.ok && lido.trabalho.documento).toEqual(t.documento);
@@ -127,7 +128,7 @@ describe("trabalho novo", () => {
 
   it("pulando o resumo, não cria resumo vazio", () => {
     const t = trabalhoNovo({ dados: dados(), resumo: null }, apa);
-    expect(t.documento.abertura.blocos).toEqual([{ tipo: "paginaDeTitulo" }]);
+    expect(pecasDe(t.documento)).toEqual([{ tipo: "paginaDeTitulo" }]);
   });
 
   it("o arquivo do trabalho novo é lido de volta igual, e a abertura gera os elementos da norma", () => {
@@ -136,7 +137,7 @@ describe("trabalho novo", () => {
     expect(lido.ok).toBe(true);
     if (!lido.ok) return;
     expect(lido.trabalho.documento).toEqual(t.documento);
-    const tipos = elementosDaAbertura(lido.trabalho.documento.abertura).map((e) => e.tipo);
+    const tipos = elementosDaAbertura(lido.trabalho.documento, abnt).map((e) => e.tipo);
     expect(tipos).toEqual(["capa", "folhaDeRosto", "resumo", "sumario"]);
   });
 
