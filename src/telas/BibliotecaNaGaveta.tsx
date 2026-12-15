@@ -81,6 +81,7 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
       {estado.tipo === "indisponivel" ? (
         <BibliotecaIndisponivel
           erro={estado.erro}
+          esperaAMudanca={estado.esperaAMudanca}
           loja={loja}
           lerTrabalhos={async () => comOTrabalhoAberto(await lerTrabalhos(), aberto)}
           aoRefazer={setFeito}

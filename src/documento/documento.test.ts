@@ -404,7 +404,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
 
   it("um documento vazio tem a abertura sem blocos e os dados sem título", () => {
     const d = documentoVazio();
-    expect(d.versao).toBe(49);
+    expect(d.versao).toBe(50);
     expect(d.dados).toEqual({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [] });
     // A Abertura é só o título repetido; o texto, um parágrafo vazio; os guardados ficam no topo.
     expect(aberturaDe(d)).toEqual([TITULO_REPETIDO]);

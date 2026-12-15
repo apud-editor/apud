@@ -36,6 +36,9 @@ struct Abertos {
     esqueletos: Result<Pasta, String>,
     /// A biblioteca de referências da pessoa: Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca.
     biblioteca: Result<PathBuf, String>,
+    /// A mudança da R3g-3 não terminou, e a biblioteca está no lugar de antes (Documentos\Apud): a conversão dela (R3g-2)
+    /// não grava ali.
+    biblioteca_no_lugar_de_antes: bool,
 }
 
 /// Abre a pasta dos trabalhos e os lugares do Apud. Na primeira abertura depois da R3g-3, é aqui que os arquivos de antes
@@ -53,6 +56,7 @@ fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
     Abertos {
         modelos: dos_arquivos.clone().and_then(|l| Pasta::abrir_modelos(&l.modelos)),
         esqueletos: dos_arquivos.clone().and_then(|l| Pasta::abrir_esqueletos(&l.modelos)),
+        biblioteca_no_lugar_de_antes: matches!(dos_arquivos.as_ref().map(|l| &l.mudanca), Ok(Mudanca::Pendente(_))),
         biblioteca: dos_arquivos.map(|l| l.biblioteca.clone()),
         pasta: pasta.map(|p| match &lugares {
             Ok(l) => p.com_os_lugares(l),
@@ -290,6 +294,17 @@ async fn ler_biblioteca(app: AppHandle) -> Result<Option<String>, String> {
 #[tauri::command]
 async fn salvar_biblioteca(app: AppHandle, conteudo: String) -> Result<(), String> {
     no_fundo(move || estado(&app).usar_biblioteca(|c| salvar_arquivo_da_biblioteca(c, &conteudo))).await
+}
+
+/// A biblioteca está no lugar de antes da R3g-3, porque a mudança para "Arquivos do Apud" não terminou nesta abertura (R3g-2):
+/// a interface não converte nem grava ali uma biblioteca de uma versão de antes.
+#[tauri::command]
+async fn biblioteca_no_lugar_de_antes(app: AppHandle) -> Result<bool, String> {
+    no_fundo(move || {
+        let e = estado(&app);
+        e.fila.na_vez(|| Ok(e.abertos().biblioteca_no_lugar_de_antes))
+    })
+    .await
 }
 
 /// Guarda o arquivo da biblioteca com outro nome (a pessoa vai refazê-la) e devolve o nome da cópia.
@@ -733,6 +748,7 @@ pub fn run() {
             ler_biblioteca,
             salvar_biblioteca,
             guardar_biblioteca_estragada,
+            biblioteca_no_lugar_de_antes,
             mostrar_pasta,
             ler_fonte,
             ler_imagem_colada,

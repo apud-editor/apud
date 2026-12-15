@@ -3,9 +3,10 @@
 // (à mão ou pelo DOI), editar e apagar a que nenhum trabalho usa. Escolhas do Francisco (02/12/2026).
 //
 // As contas estão em src/biblioteca (cadastrarNaBiblioteca, mudarNaBiblioteca, apagarDaBiblioteca,
-// usadaEm); esta tela só as liga. Editar sobe a revisão da obra, e os trabalhos que a usam perguntam
-// ao abrir ("as obras mudaram", 5e-2). Apagar só vale para a obra que nenhum trabalho usa: um
-// trabalho que ainda a tem a traz de volta à biblioteca ao abrir.
+// usadaEm); esta tela só as liga. Editar sobe a revisão da obra, e os trabalhos que a usam recebem a
+// correção ao abrir, menos os que a travaram (R3g-2; até ela, perguntavam "as obras mudaram"). Apagar
+// só vale para a obra que nenhum trabalho usa; desde a R3g-2, a biblioteca lembra o código, e um
+// trabalho que ainda a tenha (fora da pasta, por exemplo) fica com a cópia, só nele.
 
 import { useEffect, useMemo, useState } from "react";
 import type { Referencia } from "../documento/modelo";
@@ -161,7 +162,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
           Abrindo a biblioteca…
         </p>
       ) : estado.tipo === "indisponivel" ? (
-        <BibliotecaIndisponivel erro={estado.erro} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={setFeito} />
+        <BibliotecaIndisponivel erro={estado.erro} esperaAMudanca={estado.esperaAMudanca} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={setFeito} />
       ) : pdfs ? (
         <TrazerPdfs
           pdfs={pdfs}

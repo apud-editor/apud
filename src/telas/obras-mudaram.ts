@@ -1,9 +1,8 @@
-// "As obras mudaram na biblioteca" (5e-2): o texto da faixa e as linhas da
-// janela, no jeito de "o modelo mudou" (o-modelo-mudou.ts). Só conta, sem tela.
-//
-// Uma obra do trabalho mudou na biblioteca quando foi corrigida em outro
-// trabalho (src/biblioteca: `oQueMudouNaBiblioteca`). A janela mostra, por obra,
-// cada campo que mudou, do que está no trabalho para o que está na biblioteca.
+// O antes e o depois de cada campo de uma obra do trabalho que tem outros dados
+// na biblioteca (5e-2). Até a R3g-2, era a janela "as obras mudaram"; desde a
+// R3g-2, a biblioteca manda e a janela saiu (a obra sem trava recebe a correção
+// ao abrir). Fica a conta, sem tela, para o "Destravar…" da etapa 6, que mostra,
+// obra por obra, o que mudou na biblioteca (src/biblioteca: `oQueMudouNaBiblioteca`).
 
 import type { Autor, Data, Evento, Publicacao, Referencia } from "../documento/modelo";
 import { ehInstituicao } from "../documento/modelo";
@@ -62,7 +61,7 @@ const publicacaoEmTexto = (p: Publicacao) =>
 
 const eventoEmTexto = (e: Evento) => juntar([e.numero ? `${e.numero}. ${e.nome}` : e.nome, e.ano, e.cidade]);
 
-/** O valor de um campo da obra como a janela o escreve, ou "(vazio)". */
+/** O valor de um campo da obra como a tela o escreve, ou "(vazio)". */
 export function valorDoCampo(r: Referencia, campo: string): string {
   const v = (r as unknown as Record<string, unknown>)[campo];
   if (v === undefined || v === null || v === "") return SEM_VALOR;
@@ -93,7 +92,7 @@ export interface MudancaDeCampo {
   depois: string;
 }
 
-/** Uma obra da janela. */
+/** Uma obra, com os campos que mudaram. */
 export interface LinhaDaObraQueMudou {
   /** O código da obra no trabalho. */
   obra: string;
@@ -104,10 +103,7 @@ export interface LinhaDaObraQueMudou {
   mudancas: MudancaDeCampo[];
 }
 
-/** Quantos campos a linha mostra antes do "e mais N". */
-export const CAMPOS_POR_OBRA = 5;
-
-/** As linhas da janela, na ordem em que as obras mudaram. A obra que o trabalho já não tem fica de fora. */
+/** As linhas, na ordem em que as obras mudaram. A obra que o trabalho já não tem fica de fora. */
 export function linhasDasObrasQueMudaram(mudaram: readonly ObraQueMudou[], referencias: readonly Referencia[]): LinhaDaObraQueMudou[] {
   const porCodigo = new Map(referencias.map((r) => [r.id, r]));
   return mudaram.flatMap((m) => {
@@ -128,16 +124,4 @@ export function linhasDasObrasQueMudaram(mudaram: readonly ObraQueMudou[], refer
       },
     ];
   });
-}
-
-/** A frase da faixa: "1 obra deste trabalho mudou na biblioteca." */
-export function fraseDaFaixa(quantas: number): string {
-  return quantas === 1 ? "1 obra deste trabalho mudou na biblioteca." : `${quantas} obras deste trabalho mudaram na biblioteca.`;
-}
-
-/** O aviso depois da resposta da pessoa. */
-export function avisoDepoisDeDecidir(atualizadas: number, total: number): string {
-  if (atualizadas === total) return total === 1 ? "A obra foi atualizada neste trabalho." : "As obras foram atualizadas neste trabalho.";
-  if (atualizadas === 0) return total === 1 ? "A obra continua como estava neste trabalho." : "As obras continuam como estavam neste trabalho.";
-  return `${atualizadas} de ${total} obras foram atualizadas. As outras continuam como estavam neste trabalho.`;
 }

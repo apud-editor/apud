@@ -6,10 +6,14 @@
 // em outro computador, e o PDF não depende da biblioteca); a cópia fica ligada
 // à obra da biblioteca pelo código dela (Referencia.biblioteca).
 //
-// As escolhas do Francisco (02/12/2026):
-//   - mudar a obra num trabalho muda a biblioteca, e os outros trabalhos que a
-//     usam perguntam ao abrir, como em "o modelo mudou" (atualizar ou manter a
-//     deste trabalho), e lembram a resposta;
+// As escolhas do Francisco (02/12/2026; a primeira mudou em 13/12/2026, R3g-2):
+//   - a biblioteca manda (escolha 5 de 13/12/2026, a opção D): mudar a obra num
+//     trabalho, ou na Biblioteca, muda a biblioteca, e os outros trabalhos que a
+//     usam recebem a correção na próxima vez que abrirem, sem pergunta. Travar
+//     (a obra, ou o trabalho inteiro) é o jeito de um trabalho ficar com a cópia
+//     dele. Até a R3g-2, o trabalho perguntava ("as obras mudaram") e lembrava a
+//     resposta "manter a deste trabalho" na biblioteca (B-D2): essa resposta vira
+//     a trava da obra, ao abrir (ligarAoAbrir);
 //   - na primeira abertura do Apud com a biblioteca, as obras de todos os
 //     trabalhos entram nela, sem mexer nos trabalhos; as idênticas viram uma
 //     só, e as parecidas ficam duas (juntar repetidas ficou fora, Z6);
@@ -25,7 +29,7 @@
 //     diferentes, nas aspas);
 //   - o `codigo` da biblioteca não se repete: é o que liga as duas pontas.
 
-import type { Referencia } from "../documento/modelo";
+import type { LigacaoComABiblioteca, Referencia } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta } from "../referencias/lista";
 import { chaveLivre, chavesLegiveis, comChave } from "../referencias/chave";
 import { guardarIndice, indiceDe, type IndiceDasMarcas } from "./mesma-obra";
@@ -72,6 +76,14 @@ export interface Biblioteca {
   obras: ObraDaBiblioteca[];
   /** As obras dos trabalhos que já existiam entraram (a primeira abertura do Apud com a biblioteca). */
   trabalhosLidos?: true;
+  /**
+   * As obras juntadas (R3g-2): o código que saiu e o da obra que ficou. Um trabalho ligado ao
+   * código que saiu passa, ao abrir, a usar a que ficou. Nunca em cadeia: juntar de novo a que
+   * ficou reescreve as de antes (juntarNaBiblioteca).
+   */
+  juntadas?: Record<string, string>;
+  /** Os códigos das obras apagadas (R3g-2): um trabalho ligado a um deles fica com a cópia, só neste trabalho. */
+  apagadas?: string[];
 }
 
 export const BIBLIOTECA_VAZIA: Biblioteca = { obras: [] };
@@ -81,6 +93,8 @@ export interface TrabalhoParaABiblioteca {
   /** `Trabalho.criadoEm`; vazio num arquivo muito antigo (aí só os dados idênticos ligam). */
   criadoEm: string;
   referencias: readonly Referencia[];
+  /** As obras do trabalho inteiro estão travadas (`Documento.obrasTravadasEm`, R3g-2). */
+  travado?: boolean;
 }
 
 /** Um código novo para a biblioteca: "b" e 12 letras ou números, diferente dos que já existem. */
@@ -146,13 +160,37 @@ function paraABiblioteca(r: Referencia, codigo: string): Referencia {
   return { ...dados, id: codigo };
 }
 
+/** A ligação de uma cópia que tem os mesmos dados da obra da biblioteca: a revisão e a impressão dos dados em comum (R3g-2). */
+const ligacaoCom = (o: Pick<ObraDaBiblioteca, "codigo" | "revisao" | "obra">): LigacaoComABiblioteca => ({ codigo: o.codigo, revisao: o.revisao, dados: impressaoDosDados(o.obra) });
+
 /** A obra da biblioteca como um trabalho a guarda: o `id` do trabalho e a ligação. */
 export function paraOTrabalho(o: ObraDaBiblioteca, id: string): Referencia {
-  return { ...structuredClone(o.obra), id, biblioteca: { codigo: o.codigo, revisao: o.revisao } };
+  return { ...structuredClone(o.obra), id, biblioteca: ligacaoCom(o) };
 }
 
 export function obraDaBiblioteca(b: Biblioteca, codigo: string): ObraDaBiblioteca | undefined {
   return b.obras.find((o) => o.codigo === codigo);
+}
+
+/**
+ * Para onde um código de obra aponta hoje (R3g-2): a obra (a própria, ou a que ficou quando ela
+ * foi juntada a outra), "apagada" (ela, ou a que ficou, saiu da biblioteca) ou "desconhecida"
+ * (a biblioteca nunca a teve: um trabalho de outro computador, ou a biblioteca foi refeita).
+ */
+export type DestinoDoCodigo = { tipo: "obra"; obra: ObraDaBiblioteca } | { tipo: "apagada" } | { tipo: "desconhecida" };
+
+export function destinoDoCodigo(b: Biblioteca, codigo: string): DestinoDoCodigo {
+  let atual = codigo;
+  // As juntadas nunca ficam em cadeia (juntarNaBiblioteca), mas um arquivo mexido à mão poderia ter uma volta.
+  for (let passos = 0; passos <= (b.obras.length + Object.keys(b.juntadas ?? {}).length); passos++) {
+    const o = obraDaBiblioteca(b, atual);
+    if (o) return { tipo: "obra", obra: o };
+    if (b.apagadas?.includes(atual)) return { tipo: "apagada" };
+    const fica = b.juntadas?.[atual];
+    if (!fica) return { tipo: atual === codigo ? "desconhecida" : "apagada" };
+    atual = fica;
+  }
+  return { tipo: "apagada" };
 }
 
 function comOrigem(o: ObraDaBiblioteca, origem: OrigemDaObra | null): ObraDaBiblioteca {
@@ -193,10 +231,11 @@ function identica(b: Biblioteca, r: Referencia, jaUsadas: ReadonlySet<string>, i
 }
 
 /**
- * A cópia do trabalho é a versão que ele decidiu manter (R0c-3, B-D2): quando a pessoa escolhe
- * "manter a versão deste trabalho", a biblioteca guarda, entre as origens da obra, a impressão dos
- * dados da cópia e a revisão que o trabalho viu. Enquanto a cópia e a biblioteca continuam assim,
- * a cópia não volta para a biblioteca (ao abrir nem ao gravar sem mudar) e o trabalho não pergunta.
+ * A cópia do trabalho é a versão que ele decidiu manter (R0c-3, B-D2): quando a pessoa escolhia
+ * "manter a versão deste trabalho" (até a R3g-2), a biblioteca guardava, entre as origens da obra, a
+ * impressão dos dados da cópia e a revisão que o trabalho viu. Desde a R3g-2, o Apud não pergunta
+ * mais: ao abrir, a obra de uma ligação de antes (sem `dados`) que ainda está assim vira travada
+ * (ligarAoAbrir). É a conversão da resposta, que mora na biblioteca e não no .apud.
  */
 function mantidaPeloTrabalho(o: ObraDaBiblioteca, trabalho: string, r: Referencia): boolean {
   if (!trabalho || !r.biblioteca || r.biblioteca.revisao !== o.revisao || !o.origens?.length) return false;
@@ -205,7 +244,10 @@ function mantidaPeloTrabalho(o: ObraDaBiblioteca, trabalho: string, r: Referenci
 }
 
 const codigosLigados = (referencias: readonly Referencia[], fora?: string): Set<string> =>
-  new Set(referencias.filter((r) => r.id !== fora && r.biblioteca).map((r) => r.biblioteca!.codigo));
+  new Set(referencias.filter((r) => r.id !== fora && r.biblioteca && !r.biblioteca.soNesteTrabalho).map((r) => r.biblioteca!.codigo));
+
+/** A obra fica com a cópia deste trabalho: travada, ou num trabalho travado (R3g-2). */
+const ficaComACopia = (r: Referencia, travado: boolean | undefined): boolean => !!(r.biblioteca?.travada || travado);
 
 // ---------------------------------------------------------------------------
 // Um trabalho grava uma obra
@@ -217,21 +259,23 @@ export interface OpcoesDeGravar {
   doTrabalho: readonly Referencia[];
   agora: string;
   sorteio?: () => number;
+  /** As obras do trabalho inteiro estão travadas (`Documento.obrasTravadasEm`, R3g-2): a mudança numa obra ligada fica nele. */
+  travado?: boolean;
 }
 
 /** A cópia do trabalho passa para a biblioteca, com uma revisão acima das duas que se conhecem. */
 function empurrar(b: Biblioteca, r: Referencia, atual: ObraDaBiblioteca, agora: string): { biblioteca: Biblioteca; obra: Referencia } {
   const revisao = Math.max(atual.revisao, r.biblioteca?.revisao ?? 0) + 1;
   const nova: ObraDaBiblioteca = { ...atual, revisao, modificadaEm: agora, obra: paraABiblioteca(r, atual.codigo) };
-  return { biblioteca: trocar(b, nova), obra: { ...r, biblioteca: { codigo: atual.codigo, revisao } } };
+  return { biblioteca: trocar(b, nova), obra: { ...r, biblioteca: ligacaoCom(nova) } };
 }
 
 /**
  * A obra sem ligação: a idêntica que o trabalho ainda não usa, ou uma obra nova na biblioteca.
  * Com `cadastro` (a pessoa cadastrou a obra agora, 5f-1a), a obra nova ganha a chave legível
  * (`silva2020`), que vai também para a cópia do trabalho. A obra de antes, que entra ao abrir
- * um trabalho, entra como está: ganhar a chave só na biblioteca faria os trabalhos perguntarem
- * "as obras mudaram".
+ * um trabalho, entra como está: ganhar a chave só na biblioteca mudaria a obra nos outros
+ * trabalhos que a usam (até a R3g-2, eles perguntavam "as obras mudaram").
  */
 function ligarOuCriar(
   b: Biblioteca,
@@ -248,7 +292,7 @@ function ligarOuCriar(
     return {
       biblioteca: trocar(b, comOrigem(igual, origemDe(trabalho, r, igual.revisao))),
       // A chave da biblioteca vem junto (5f-1a): sem ela, as duas cópias ficariam diferentes.
-      obra: { ...r, ...(r.chave === undefined && igual.obra.chave !== undefined ? { chave: igual.obra.chave } : {}), biblioteca: { codigo: igual.codigo, revisao: igual.revisao } },
+      obra: { ...r, ...(r.chave === undefined && igual.obra.chave !== undefined ? { chave: igual.obra.chave } : {}), biblioteca: ligacaoCom(igual) },
     };
   }
   const codigo = novoCodigoDaBiblioteca(
@@ -258,107 +302,164 @@ function ligarOuCriar(
   const nova = cadastro ? comChave(r, todasAsObras(b)) : r;
   const { biblioteca, obra } = criar(b, nova, codigo, 1, agora, origemDe(trabalho, nova, 1));
   indice?.acrescentar(obra.obra);
-  return { biblioteca, obra: { ...nova, biblioteca: { codigo: obra.codigo, revisao: obra.revisao } } };
+  return { biblioteca, obra: { ...nova, biblioteca: ligacaoCom(obra) } };
 }
 
 /** As obras da biblioteca, na ordem do cadastro (a das chaves calculadas). */
 const todasAsObras = (b: Biblioteca): Referencia[] => b.obras.map((o) => o.obra);
 
+/** A obra com esta ligação: a mesma obra, quando a ligação não muda (assim, quem compara vê que nada mudou). */
+function comLigacao(r: Referencia, l: LigacaoComABiblioteca): Referencia {
+  const a = r.biblioteca;
+  const igual = a && a.codigo === l.codigo && a.revisao === l.revisao && a.dados === l.dados && a.travada === l.travada && a.soNesteTrabalho === l.soNesteTrabalho;
+  return igual ? r : { ...r, biblioteca: l };
+}
+
 /**
  * A obra cadastrada ou mudada num trabalho vai para a biblioteca (escolha do
- * Francisco: mudar num trabalho muda a biblioteca). Devolve a biblioteca nova
- * e a obra do trabalho com a ligação (o `id` do trabalho não muda).
+ * Francisco: mudar num trabalho muda a biblioteca, e daí os outros trabalhos
+ * que a usam, quando abrirem). Devolve a biblioteca nova e a obra do trabalho
+ * com a ligação (o `id` do trabalho não muda).
  *   - ligada a uma obra da biblioteca: com dados novos, a obra da biblioteca
- *     muda e sobe a revisão (os outros trabalhos vão perguntar); com os mesmos,
- *     nada muda. Se a obra não está na biblioteca (outro computador, ou a
- *     biblioteca foi refeita), volta para ela com o mesmo código;
+ *     muda e sobe a revisão; com os mesmos, nada muda. A obra que a biblioteca
+ *     nunca teve (outro computador, ou a biblioteca refeita) entra com o mesmo
+ *     código; a juntada a outra (R3g-2) passa a ser a que ficou; a apagada fica
+ *     só neste trabalho;
+ *   - travada, ou num trabalho travado, ou só neste trabalho (R3g-2): a
+ *     mudança fica neste trabalho, e a biblioteca não muda;
  *   - sem ligação: liga-se à obra idêntica que o trabalho ainda não usa, ou
- *     entra como obra nova.
+ *     entra como obra nova (também num trabalho travado: a trava segura as
+ *     correções, e não o cadastro).
  */
 export function gravarNaBiblioteca(b: Biblioteca, r: Referencia, opcoes: OpcoesDeGravar): { biblioteca: Biblioteca; obra: Referencia } {
-  const { trabalho, doTrabalho, agora, sorteio } = opcoes;
+  const { trabalho, doTrabalho, agora, sorteio, travado } = opcoes;
   if (!r.biblioteca) return ligarOuCriar(b, r, trabalho, codigosLigados(doTrabalho, r.id), agora, sorteio, true);
-  const atual = obraDaBiblioteca(b, r.biblioteca.codigo);
-  if (!atual) {
-    const { biblioteca, obra } = criar(b, r, r.biblioteca.codigo, r.biblioteca.revisao, agora, null);
-    return { biblioteca, obra: { ...r, biblioteca: { codigo: obra.codigo, revisao: obra.revisao } } };
+  const ligacao = r.biblioteca;
+  if (ligacao.soNesteTrabalho || ficaComACopia(r, travado)) return { biblioteca: b, obra: r };
+  const destino = destinoDoCodigo(b, ligacao.codigo);
+  if (destino.tipo === "apagada") return { biblioteca: b, obra: { ...r, biblioteca: { ...ligacao, soNesteTrabalho: true } } };
+  if (destino.tipo === "desconhecida") {
+    const { biblioteca, obra } = criar(b, r, ligacao.codigo, ligacao.revisao, agora, null);
+    return { biblioteca, obra: comLigacao(r, ligacaoCom(obra)) };
   }
-  if (mesmosDados(atual.obra, r)) {
-    return r.biblioteca.revisao === atual.revisao ? { biblioteca: b, obra: r } : { biblioteca: b, obra: { ...r, biblioteca: { codigo: atual.codigo, revisao: atual.revisao } } };
-  }
-  // A versão que o trabalho decidiu manter, gravada de novo sem mudar: não é uma mudança.
-  if (mantidaPeloTrabalho(atual, trabalho, r)) return { biblioteca: b, obra: r };
+  const atual = destino.obra;
+  // A obra que ficou, numa juntada, já é usada por outra obra deste trabalho: esta fica com a cópia, só aqui.
+  if (atual.codigo !== ligacao.codigo && codigosLigados(doTrabalho, r.id).has(atual.codigo)) return { biblioteca: b, obra: { ...r, biblioteca: { ...ligacao, soNesteTrabalho: true } } };
+  if (mesmosDados(atual.obra, r)) return { biblioteca: b, obra: comLigacao(r, ligacaoCom(atual)) };
   return empurrar(b, r, atual, agora);
 }
 
 // ---------------------------------------------------------------------------
 // Um trabalho abre
 
-/** Uma obra do trabalho que mudou na biblioteca desde a última vez que o trabalho a viu. */
+/** Uma obra do trabalho com outros dados que a obra da biblioteca: o que "Destravar…" (etapa 6) mostra, com o antes e o depois. */
 export interface ObraQueMudou {
   /** O código da obra no trabalho. */
   obra: string;
-  /** A obra como está na biblioteca agora. */
+  /** A obra como está na biblioteca agora (a que ficou, se ela foi juntada a outra). */
   naBiblioteca: ObraDaBiblioteca;
   /** Os campos que diferem da cópia do trabalho ("titulo", "paginas", "publicacao"...). */
   campos: string[];
 }
 
 /**
- * As obras do trabalho que mudaram na biblioteca: ligadas, com uma revisão mais
- * nova na biblioteca e outros dados. Uma revisão mais nova com os mesmos dados
- * não pergunta nada (ligarAoAbrir só sobe a revisão).
+ * As obras do trabalho cuja cópia tem outros dados que a obra da biblioteca. Desde a R3g-2, a obra
+ * sem trava recebe a correção ao abrir, e sobram aqui as travadas: é o que "Destravar…" (etapa 6)
+ * mostra, obra por obra. A obra só neste trabalho, e a que a biblioteca não tem, ficam de fora.
  */
 export function oQueMudouNaBiblioteca(b: Biblioteca, referencias: readonly Referencia[]): ObraQueMudou[] {
   const saida: ObraQueMudou[] = [];
   for (const r of referencias) {
-    if (!r.biblioteca) continue;
-    const o = obraDaBiblioteca(b, r.biblioteca.codigo);
-    if (!o || o.revisao <= r.biblioteca.revisao || mesmosDados(o.obra, r)) continue;
-    saida.push({ obra: r.id, naBiblioteca: o, campos: camposDiferentes(r, o.obra) });
+    if (!r.biblioteca || r.biblioteca.soNesteTrabalho) continue;
+    const destino = destinoDoCodigo(b, r.biblioteca.codigo);
+    if (destino.tipo !== "obra" || mesmosDados(destino.obra.obra, r)) continue;
+    saida.push({ obra: r.id, naBiblioteca: destino.obra, campos: camposDiferentes(r, destino.obra.obra) });
   }
   return saida;
+}
+
+/** O que aconteceu com as obras de um trabalho ao abrir. */
+export interface LigadoAoAbrir {
+  biblioteca: Biblioteca;
+  /** As obras do trabalho (o mesmo objeto quando nada muda). */
+  referencias: readonly Referencia[];
+  /** As obras (pelo código no trabalho) que receberam agora a correção da biblioteca. */
+  atualizadas: string[];
+  /** As obras que passaram a ficar travadas agora: os dois lados mudaram, ou a pessoa tinha mantido a versão deste trabalho. */
+  travadas: string[];
 }
 
 /**
  * Ao abrir um trabalho, as obras dele se ligam à biblioteca (só na memória: a
  * ligação vai para o arquivo na próxima vez que o trabalho for salvo, e abrir
- * de novo antes disso liga do mesmo jeito):
- *   - a obra já ligada continua. Se não está na biblioteca, volta para ela com
- *     o mesmo código. Com os mesmos dados, a ligação acompanha a revisão da
- *     biblioteca. Com outros dados e a biblioteca mais nova, o trabalho vai
- *     perguntar; com outros dados e a cópia do trabalho mais nova (mudada
- *     noutro computador, ou quando a biblioteca não abriu), a cópia passa para
- *     a biblioteca, como qualquer mudança feita num trabalho;
+ * de novo antes disso liga do mesmo jeito). Desde a R3g-2, a biblioteca manda,
+ * e nada é perguntado:
+ *   - a obra só neste trabalho continua assim. A ligada a uma obra apagada da
+ *     biblioteca passa a ser só deste trabalho (fica com a cópia); a ligada a
+ *     uma obra juntada a outra passa a usar a que ficou (se o trabalho já usa
+ *     a que ficou por outra obra, esta fica só neste trabalho); a ligada a uma
+ *     obra que a biblioteca nunca teve entra nela com o mesmo código;
+ *   - a obra travada, ou num trabalho travado, fica com a cópia;
+ *   - com os mesmos dados, a ligação acompanha a revisão da biblioteca;
+ *   - com outros dados, a impressão dos dados em comum (`dados`, na ligação)
+ *     diz quem mudou: só a biblioteca, e a cópia passa a ter os dados dela;
+ *     só a cópia (mudada noutro computador, ou com a biblioteca fechada), e a
+ *     cópia passa para a biblioteca, como qualquer mudança feita no trabalho;
+ *     os dois (a cópia mudou noutro computador, com outra biblioteca, e a obra
+ *     também mudou aqui), e a obra chega travada: nada se perde;
+ *   - a ligação de antes da R3g-2, sem a impressão, decide pela revisão: a
+ *     versão que a pessoa tinha mantido (B-D2) vira travada; a biblioteca mais
+ *     nova (ou a obra juntada) manda; a cópia mais nova sobe;
  *   - a obra sem ligação se liga pela origem (o trabalho e o código dela, de
- *     quando a biblioteca a leu), com a revisão que o trabalho viu; depois, a
- *     uma obra idêntica que o trabalho ainda não usa; senão, entra na
- *     biblioteca como obra nova.
- * Devolve a biblioteca, as obras do trabalho (o mesmo objeto quando nada muda)
- * e as que mudaram na biblioteca, para o trabalho perguntar.
+ *     quando a biblioteca a leu), com a revisão que o trabalho viu, e segue as
+ *     regras acima; depois, a uma obra idêntica que o trabalho ainda não usa;
+ *     senão, entra na biblioteca como obra nova.
  */
-export function ligarAoAbrir(
-  b: Biblioteca,
-  t: TrabalhoParaABiblioteca,
-  agora: string,
-  sorteio?: () => number,
-): { biblioteca: Biblioteca; referencias: readonly Referencia[]; mudaram: ObraQueMudou[] } {
+export function ligarAoAbrir(b: Biblioteca, t: TrabalhoParaABiblioteca, agora: string, sorteio?: () => number): LigadoAoAbrir {
   let biblioteca = b;
   let mudouAlguma = false;
   const usadas = codigosLigados(t.referencias);
+  const atualizadas: string[] = [];
+  const travadas: string[] = [];
   // As marcas da biblioteca, montadas uma vez e acompanhando cada obra que entra ou muda (A-M1).
   const indice = indiceDe(b).copia();
   /** A obra ligada, conferida com a biblioteca (os casos do comentário acima). */
-  const conferida = (r: Referencia & { biblioteca: NonNullable<Referencia["biblioteca"]> }): Referencia => {
-    const o = obraDaBiblioteca(biblioteca, r.biblioteca.codigo);
-    if (!o) {
-      biblioteca = criar(biblioteca, r, r.biblioteca.codigo, r.biblioteca.revisao, agora, null).biblioteca;
+  const conferida = (r: Referencia & { biblioteca: LigacaoComABiblioteca }): Referencia => {
+    const ligacao = r.biblioteca;
+    if (ligacao.soNesteTrabalho) return r;
+    const destino = destinoDoCodigo(biblioteca, ligacao.codigo);
+    if (destino.tipo === "apagada") return { ...r, biblioteca: { ...ligacao, soNesteTrabalho: true } };
+    if (destino.tipo === "desconhecida") {
+      const c = criar(biblioteca, r, ligacao.codigo, ligacao.revisao, agora, null);
+      biblioteca = c.biblioteca;
       indice.acrescentar(r);
-      return r;
+      return ficaComACopia(r, t.travado) ? r : comLigacao(r, ligacaoCom(c.obra));
     }
-    if (mesmosDados(o.obra, r)) return o.revisao === r.biblioteca.revisao ? r : { ...r, biblioteca: { codigo: o.codigo, revisao: o.revisao } };
-    if (o.revisao > r.biblioteca.revisao) return r; // a biblioteca é mais nova: o trabalho pergunta
-    if (mantidaPeloTrabalho(o, t.criadoEm, r)) return r; // a pessoa manteve a versão deste trabalho (B-D2)
+    const o = destino.obra;
+    const juntada = o.codigo !== ligacao.codigo;
+    if (juntada) {
+      if (usadas.has(o.codigo)) return { ...r, biblioteca: { ...ligacao, soNesteTrabalho: true } };
+      usadas.add(o.codigo);
+    }
+    if (ficaComACopia(r, t.travado)) return juntada ? { ...r, biblioteca: { ...ligacao, codigo: o.codigo } } : r;
+    if (mesmosDados(o.obra, r)) return comLigacao(r, ligacaoCom(o));
+    let mudou: "biblioteca" | "copia" | "os dois";
+    if (ligacao.dados === undefined) {
+      if (mantidaPeloTrabalho(o, t.criadoEm, r)) mudou = "os dois";
+      else mudou = juntada || o.revisao > ligacao.revisao ? "biblioteca" : "copia";
+    } else {
+      const copiaMudou = impressaoDosDados(r) !== ligacao.dados;
+      const bibliotecaMudou = impressaoDosDados(o.obra) !== ligacao.dados;
+      mudou = !copiaMudou ? "biblioteca" : !bibliotecaMudou ? "copia" : "os dois";
+    }
+    if (mudou === "biblioteca") {
+      atualizadas.push(r.id);
+      return paraOTrabalho(o, r.id);
+    }
+    if (mudou === "os dois") {
+      travadas.push(r.id);
+      return { ...r, biblioteca: { ...ligacao, codigo: o.codigo, travada: true } };
+    }
     const e = empurrar(biblioteca, r, o, agora);
     biblioteca = e.biblioteca;
     indice.trocar(
@@ -370,11 +471,12 @@ export function ligarAoAbrir(
   const referencias = t.referencias.map((r) => {
     let saida: Referencia;
     if (r.biblioteca) {
-      saida = conferida(r as Referencia & { biblioteca: NonNullable<Referencia["biblioteca"]> });
+      saida = conferida(r as Referencia & { biblioteca: LigacaoComABiblioteca });
     } else {
       const veio = pelaOrigem(biblioteca, t.criadoEm, r);
       if (veio && !usadas.has(veio.obra.codigo)) {
         usadas.add(veio.obra.codigo);
+        // A revisão que o trabalho viu, sem a impressão: as regras da ligação de antes (a versão mantida vira travada).
         saida = conferida({ ...r, biblioteca: { codigo: veio.obra.codigo, revisao: Math.max(1, veio.origem.revisao) } });
       } else {
         const g = ligarOuCriar(biblioteca, r, t.criadoEm, usadas, agora, sorteio, false, indice);
@@ -386,38 +488,8 @@ export function ligarAoAbrir(
     if (saida !== r) mudouAlguma = true;
     return saida;
   });
-  const lista = mudouAlguma ? referencias : t.referencias;
   guardarIndice(biblioteca, indice);
-  return { biblioteca, referencias: lista, mudaram: oQueMudouNaBiblioteca(biblioteca, lista) };
-}
-
-/**
- * A resposta da pessoa às obras que mudaram na biblioteca: as de `atualizar`
- * (pelo código do trabalho) passam a ter os dados da biblioteca; as outras
- * ficam como estão. Nas duas, a ligação sobe para a revisão de agora: o
- * trabalho não pergunta de novo até a obra mudar outra vez (como as recusadas
- * de "o modelo mudou"). Desde a R0c-3 (B-D2), a biblioteca guarda a versão que
- * o trabalho (`trabalho`, `Trabalho.criadoEm`) manteve, para ela não voltar
- * para a biblioteca na próxima vez que o trabalho abrir.
- */
-export function decidirAsMudancas(
-  b: Biblioteca,
-  trabalho: string,
-  referencias: readonly Referencia[],
-  atualizar: ReadonlySet<string>,
-): { biblioteca: Biblioteca; referencias: Referencia[] } {
-  const mudaram = new Map(oQueMudouNaBiblioteca(b, referencias).map((m) => [m.obra, m.naBiblioteca]));
-  let biblioteca = b;
-  const saida = referencias.map((r) => {
-    const o = mudaram.get(r.id);
-    if (!o) return r;
-    if (atualizar.has(r.id)) return paraOTrabalho(o, r.id);
-    const mantida = { ...r, biblioteca: { codigo: o.codigo, revisao: o.revisao } };
-    const atual = obraDaBiblioteca(biblioteca, o.codigo) ?? o;
-    biblioteca = trocar(biblioteca, comOrigem(atual, origemDe(trabalho, mantida, o.revisao)));
-    return mantida;
-  });
-  return { biblioteca, referencias: saida };
+  return { biblioteca, referencias: mudouAlguma ? referencias : t.referencias, atualizadas, travadas };
 }
 
 // ---------------------------------------------------------------------------
@@ -429,7 +501,8 @@ export function decidirAsMudancas(
  * trabalhos não mudam: cada obra guarda de onde veio (a origem), para se
  * ligar quando o trabalho abrir. As obras idênticas viram uma só; as parecidas
  * ficam duas. Uma obra já ligada (um trabalho de outro computador) entra com o
- * código e a revisão da ligação, se a biblioteca ainda não a tem.
+ * código e a revisão da ligação, se a biblioteca nunca a teve (a apagada, a
+ * juntada a outra e a só neste trabalho não entram; R3g-2).
  */
 export function trazerOsTrabalhos(b: Biblioteca, trabalhos: readonly TrabalhoParaABiblioteca[], agora: string, sorteio?: () => number): Biblioteca {
   let biblioteca = b;
@@ -439,7 +512,7 @@ export function trazerOsTrabalhos(b: Biblioteca, trabalhos: readonly TrabalhoPar
     const usadas = codigosLigados(t.referencias);
     for (const r of t.referencias) {
       if (r.biblioteca) {
-        if (!obraDaBiblioteca(biblioteca, r.biblioteca.codigo)) {
+        if (!r.biblioteca.soNesteTrabalho && destinoDoCodigo(biblioteca, r.biblioteca.codigo).tipo === "desconhecida") {
           biblioteca = criar(biblioteca, r, r.biblioteca.codigo, r.biblioteca.revisao, agora, null).biblioteca;
           indice.acrescentar(r);
         }
@@ -473,9 +546,16 @@ export function trazerOsTrabalhos(b: Biblioteca, trabalhos: readonly TrabalhoPar
 // ---------------------------------------------------------------------------
 // A gaveta e o "@"
 
-/** A obra da biblioteca a que uma obra do trabalho corresponde: pela ligação, pela origem ou pelos dados idênticos. */
+/**
+ * A obra da biblioteca a que uma obra do trabalho corresponde: pela ligação (a obra que ficou, se
+ * a dela foi juntada a outra; nenhuma, se ela é só deste trabalho), pela origem ou pelos dados idênticos.
+ */
 export function codigoNaBiblioteca(b: Biblioteca, trabalho: string, r: Referencia): string | undefined {
-  if (r.biblioteca) return r.biblioteca.codigo;
+  if (r.biblioteca) {
+    if (r.biblioteca.soNesteTrabalho) return undefined;
+    const destino = destinoDoCodigo(b, r.biblioteca.codigo);
+    return destino.tipo === "obra" ? destino.obra.codigo : destino.tipo === "desconhecida" ? r.biblioteca.codigo : undefined;
+  }
   const veio = pelaOrigem(b, trabalho, r);
   if (veio) return veio.obra.codigo;
   return identica(b, r, new Set())?.codigo;
@@ -505,7 +585,7 @@ export function buscarNaBiblioteca(b: Biblioteca, t: TrabalhoParaABiblioteca, co
  * obra, devolve a que ele tem.
  */
 export function trazerParaOTrabalho(o: ObraDaBiblioteca, doTrabalho: readonly Referencia[], novoId: (existentes: string[]) => string): { obra: Referencia; nova: boolean } {
-  const tem = doTrabalho.find((r) => r.biblioteca?.codigo === o.codigo);
+  const tem = doTrabalho.find((r) => r.biblioteca?.codigo === o.codigo && !r.biblioteca.soNesteTrabalho);
   if (tem) return { obra: tem, nova: false };
   const ids = doTrabalho.map((r) => r.id);
   // O código da biblioteca já é único; serve de código do trabalho quando está livre.
@@ -601,8 +681,8 @@ export function cadastroEmLote(b: Biblioteca, agora: string, sorteio?: () => num
 
 /**
  * A obra da biblioteca editada pela tela inicial: com dados novos, sobe a
- * revisão (os trabalhos que a usam perguntam ao abrir, como quando a mudança
- * vem de outro trabalho); com os mesmos dados, nada muda.
+ * revisão (os trabalhos que a usam recebem a correção ao abrir, menos os que a
+ * travaram; R3g-2); com os mesmos dados, nada muda.
  */
 export function mudarNaBiblioteca(b: Biblioteca, codigo: string, r: Referencia, agora: string): Biblioteca {
   const atual = obraDaBiblioteca(b, codigo);
@@ -610,7 +690,34 @@ export function mudarNaBiblioteca(b: Biblioteca, codigo: string, r: Referencia, 
   return trocar(b, { ...atual, revisao: atual.revisao + 1, modificadaEm: agora, obra: paraABiblioteca(r, codigo) });
 }
 
-/** A obra sai da biblioteca. Quem decide se pode (nenhum trabalho a usa) é a tela: um trabalho que ainda a tem a traz de volta ao abrir. */
+/**
+ * A obra sai da biblioteca, e a biblioteca lembra o código (R3g-2): um trabalho que ainda a tem fica
+ * com a cópia, só neste trabalho, e ela não volta para a biblioteca ao abrir. Quem decide se pode
+ * apagar é a tela (hoje, só a obra que nenhum trabalho da pasta usa).
+ */
 export function apagarDaBiblioteca(b: Biblioteca, codigo: string): Biblioteca {
-  return b.obras.some((o) => o.codigo === codigo) ? { ...b, obras: b.obras.filter((o) => o.codigo !== codigo) } : b;
+  if (!b.obras.some((o) => o.codigo === codigo)) return b;
+  return { ...b, obras: b.obras.filter((o) => o.codigo !== codigo), apagadas: [...(b.apagadas ?? []).filter((c) => c !== codigo), codigo] };
+}
+
+/**
+ * Duas obras viram uma ("Juntar", etapa 6; por dentro desde a R3g-2): `sai` deixa a biblioteca, e
+ * a biblioteca lembra que o código dela agora é o de `fica`. Os trabalhos ligados a `sai` passam,
+ * ao abrir, a usar `fica` (ligarAoAbrir: a obra travada fica como está). Com `dados` (os campos que
+ * a pessoa escolheu, das duas), `fica` passa a tê-los, e sobe a revisão se mudaram. As origens de
+ * `sai` (os trabalhos de antes da biblioteca) passam para `fica`. As juntadas nunca ficam em
+ * cadeia: as que iam para `sai` passam a ir para `fica`. Não tem volta. Sem as duas obras, ou com
+ * a mesma nas duas pontas, nada muda.
+ */
+export function juntarNaBiblioteca(b: Biblioteca, sai: string, fica: string, agora: string, dados?: Referencia): Biblioteca {
+  const daQueSai = obraDaBiblioteca(b, sai);
+  const daQueFica = obraDaBiblioteca(b, fica);
+  if (!daQueSai || !daQueFica || sai === fica) return b;
+  let nova: ObraDaBiblioteca = daQueFica;
+  if (dados && !mesmosDados(daQueFica.obra, dados)) nova = { ...nova, revisao: nova.revisao + 1, modificadaEm: agora, obra: paraABiblioteca(dados, fica) };
+  for (const origem of daQueSai.origens ?? []) nova = comOrigem(nova, origem);
+  const juntadas = Object.fromEntries(Object.entries(b.juntadas ?? {}).map(([de, para]) => [de, para === sai ? fica : para]));
+  juntadas[sai] = fica;
+  const saida: Biblioteca = { ...b, obras: b.obras.filter((o) => o.codigo !== sai).map((o) => (o.codigo === fica ? nova : o)), juntadas };
+  return saida;
 }

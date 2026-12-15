@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import Painel from "./telas/Painel";
-import type { ObraQueMudou } from "./biblioteca/biblioteca";
 import TelaDoTrabalho from "./telas/TelaDoTrabalho";
 import { vigiarFechamento } from "./telas/sair";
 import { useTema } from "./tema/useTema";
@@ -12,7 +11,7 @@ import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
 type Tela =
   | { tipo: "painel"; aba?: "trabalhos" | "modelos" }
   | { tipo: "modelo"; alvo: ModeloParaEditar }
-  | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"]; obrasQueMudaram?: ObraQueMudou[]; convertidoDaVersao?: number };
+  | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"]; convertidoDaVersao?: number };
 
 export default function App() {
   const [tela, setTela] = useState<Tela>({ tipo: "painel" });
@@ -37,7 +36,6 @@ export default function App() {
           novo={tela.novo}
           atualizadoAoAbrir={tela.atualizado}
           perguntaDoModelo={tela.aPerguntar}
-          obrasQueMudaram={tela.obrasQueMudaram}
           convertidoDaVersao={tela.convertidoDaVersao}
           aoVoltar={() => setTela({ tipo: "painel" })}
           temaEscolhido={tema.escolha}
@@ -45,8 +43,8 @@ export default function App() {
         />
       ) : (
         <Painel
-          aoAbrir={(arquivo, trabalho, novo, atualizado, aPerguntar, obrasQueMudaram, convertidoDaVersao) =>
-            setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar, obrasQueMudaram, convertidoDaVersao })
+          aoAbrir={(arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao) =>
+            setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao })
           }
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}

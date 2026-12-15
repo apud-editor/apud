@@ -441,17 +441,30 @@ export interface Referencia {
 }
 
 /**
- * A ligação de uma obra do trabalho com a obra da biblioteca (5e):
+ * A ligação de uma obra do trabalho com a obra da biblioteca (5e; desde a
+ * R3g-2, versão 50, "a biblioteca manda"):
  *   - codigo: o código da obra na biblioteca, que não se repete entre
  *     trabalhos (o `id` da obra é só do trabalho, e as citações apontam para ele);
- *   - revisao: a última revisão da obra da biblioteca que o trabalho já viu:
- *     aceitou, recusou ou escreveu. Quando a biblioteca tem uma revisão mais
- *     nova e os dados são outros, o trabalho pergunta; a resposta sobe a revisão,
- *     e ele não pergunta de novo até a obra mudar outra vez.
+ *   - revisao: a última revisão da obra da biblioteca que o trabalho já viu;
+ *   - dados (R3g-2): a impressão digital dos dados que o trabalho e a
+ *     biblioteca tinham em comum naquela revisão (`impressaoDosDados`, em
+ *     src/biblioteca/biblioteca.ts). Com ela, ao abrir, o Apud sabe qual lado
+ *     mudou: só a biblioteca (a cópia se atualiza), só a cópia (a mudança sobe
+ *     para a biblioteca) ou os dois (a obra chega travada). Sem ela (um
+ *     arquivo de antes da 50, ou ligado com a biblioteca fechada), vale a revisão;
+ *   - travada (R3g-2): a obra fica com a cópia deste trabalho. A correção da
+ *     biblioteca não chega, e o que se mudar nela fica só aqui;
+ *   - soNesteTrabalho (R3g-2): a obra não tem mais obra na biblioteca (a
+ *     pessoa a apagou de lá). Ela não volta sozinha para a biblioteca ao abrir;
+ *     "Pôr na biblioteca" (etapa 6) a devolve.
+ * Nada disso chega ao motor das referências: não muda o PDF nem o Word.
  */
 export interface LigacaoComABiblioteca {
   codigo: string;
   revisao: number;
+  dados?: string;
+  travada?: true;
+  soNesteTrabalho?: true;
 }
 
 /** Um código novo para uma referência, diferente dos que já existem. */

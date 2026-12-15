@@ -264,7 +264,8 @@ describe("o arquivo .apud desde a versão 30 e a biblioteca desde a versão 2", 
     const dois = gravarNaBiblioteca(um.biblioteca, freud, { trabalho: B, doTrabalho: [], agora });
     expect(dois.biblioteca.obras).toHaveLength(1);
     expect(mesmosDados(dois.obra, um.obra)).toBe(true);
-    expect(ligarAoAbrir(dois.biblioteca, { criadoEm: B, referencias: [dois.obra] }, agora).mudaram).toEqual([]);
+    const aberto = ligarAoAbrir(dois.biblioteca, { criadoEm: B, referencias: [dois.obra] }, agora);
+    expect([aberto.atualizadas, aberto.travadas]).toEqual([[], []]);
   });
 });
 

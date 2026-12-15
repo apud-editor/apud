@@ -40,7 +40,7 @@ describe("os .apud de verdade com a biblioteca", () => {
     );
     for (const { arquivo, trabalho } of abertos) {
       const l = ligarAoAbrir(biblioteca, { criadoEm: trabalho.criadoEm, referencias: trabalho.documento.referencias }, "2026-12-02T12:00:00.000Z");
-      expect(l.mudaram, arquivo).toEqual([]);
+      expect([l.atualizadas, l.travadas], arquivo).toEqual([[], []]);
       expect(l.biblioteca.obras.length, arquivo).toBe(biblioteca.obras.length);
       const ligado: Trabalho = { ...trabalho, documento: { ...trabalho.documento, referencias: [...l.referencias] } };
       expect(ligado.documento.referencias.every((r) => r.biblioteca), arquivo).toBe(true);

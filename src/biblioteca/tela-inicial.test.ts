@@ -51,14 +51,13 @@ describe("editar na biblioteca", () => {
     expect(mudarNaBiblioteca(b, "bnaoexiste000", { ...silva, editora: "Vozes" }, DEPOIS)).toBe(b);
   });
 
-  it("o trabalho que usa a obra pergunta ao abrir, e a resposta Atualizar traz os dados novos", () => {
+  it("o trabalho que usa a obra recebe a correção ao abrir, sem pergunta (R3g-2)", () => {
     const g = gravarNaBiblioteca(BIBLIOTECA_VAZIA, silva, { trabalho: A, doTrabalho: [], agora: AGORA });
     const doTrabalho = [g.obra];
     const editada = mudarNaBiblioteca(g.biblioteca, g.obra.biblioteca!.codigo, { ...comAChave, editora: "Vozes" }, DEPOIS);
     const aoAbrir = ligarAoAbrir(editada, { criadoEm: A, referencias: doTrabalho }, DEPOIS);
-    expect(aoAbrir.mudaram).toHaveLength(1);
-    expect(aoAbrir.mudaram[0]).toMatchObject({ obra: "silva2019", campos: ["editora"] });
-    expect(aoAbrir.referencias[0].editora).toBe("Ática");
+    expect(aoAbrir.atualizadas).toEqual(["silva2019"]);
+    expect(aoAbrir.referencias[0]).toMatchObject({ id: "silva2019", editora: "Vozes", biblioteca: { revisao: 2 } });
   });
 });
 
@@ -75,11 +74,12 @@ describe("apagar da biblioteca", () => {
     expect(apagarDaBiblioteca(um.biblioteca, "bnaoexiste000")).toBe(um.biblioteca);
   });
 
-  it("uma obra que um trabalho ainda usa volta à biblioteca quando o trabalho abre (por isso a tela só apaga a que ninguém usa)", () => {
+  it("uma obra que um trabalho ainda usa (fora da pasta, por exemplo) fica com a cópia nele, só nele, e não volta à biblioteca (R3g-2)", () => {
     const g = gravarNaBiblioteca(BIBLIOTECA_VAZIA, silva, { trabalho: A, doTrabalho: [], agora: AGORA });
     const apagada = apagarDaBiblioteca(g.biblioteca, g.obra.biblioteca!.codigo);
     expect(usadaEm(g.biblioteca, [{ nome: "Relato", criadoEm: A, referencias: [g.obra] }]).get(g.obra.biblioteca!.codigo)).toEqual(["Relato"]);
     const aoAbrir = ligarAoAbrir(apagada, { criadoEm: A, referencias: [g.obra] }, DEPOIS);
-    expect(aoAbrir.biblioteca.obras).toHaveLength(1);
+    expect(aoAbrir.biblioteca.obras).toHaveLength(0);
+    expect(aoAbrir.referencias[0]).toEqual({ ...g.obra, biblioteca: { ...g.obra.biblioteca, soNesteTrabalho: true } });
   });
 });

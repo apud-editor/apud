@@ -2,14 +2,18 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Referencia } from "../documento/modelo";
 import {
+  apagarDaBiblioteca,
   BIBLIOTECA_VAZIA,
   buscarNaBiblioteca,
   camposDiferentes,
+  codigoNaBiblioteca,
   dadosDaObra,
-  decidirAsMudancas,
+  destinoDoCodigo,
   gravarNaBiblioteca,
   impressaoDosDados,
+  juntarNaBiblioteca,
   ligarAoAbrir,
+  mudarNaBiblioteca,
   mesmosDados,
   novoCodigoDaBiblioteca,
   obraDaBiblioteca,
@@ -68,7 +72,8 @@ describe("gravar uma obra num trabalho", () => {
     // A obra cadastrada ganha a chave legível (5f-1a), na biblioteca e no trabalho.
     const comAChave = { ...silva, chave: "silva2019" };
     expect(mesmosDados(o.obra, comAChave)).toBe(true);
-    expect(obra).toEqual({ ...comAChave, biblioteca: { codigo: o.codigo, revisao: 1 } });
+    // A ligação guarda a impressão dos dados em comum (R3g-2).
+    expect(obra).toEqual({ ...comAChave, biblioteca: { codigo: o.codigo, revisao: 1, dados: impressaoDosDados(comAChave) } });
     expect(o.origens).toEqual([{ trabalho: A, obra: "silva2019", dados: impressaoDosDados(comAChave), revisao: 1 }]);
     // Não mexe no que recebeu.
     expect(BIBLIOTECA_VAZIA.obras).toHaveLength(0);
@@ -86,7 +91,7 @@ describe("gravar uma obra num trabalho", () => {
     expect(o.obra.editora).toBe("Vozes");
     expect(o.modificadaEm).toBe("2026-12-03T00:00:00.000Z");
     expect(o.cadastradaEm).toBe(AGORA);
-    expect(mudada.obra.biblioteca).toEqual({ codigo: o.codigo, revisao: 2 });
+    expect(mudada.obra.biblioteca).toEqual({ codigo: o.codigo, revisao: 2, dados: impressaoDosDados({ ...um.obra, editora: "Vozes" }) });
   });
 
   it("a obra sem ligação se liga à idêntica que o trabalho ainda não usa", () => {
@@ -103,7 +108,35 @@ describe("gravar uma obra num trabalho", () => {
     const ligada = { ...silva, biblioteca: { codigo: "bdeoutrolugar", revisao: 4 } };
     const { biblioteca, obra } = gravarNaBiblioteca(BIBLIOTECA_VAZIA, ligada, { trabalho: A, doTrabalho: [], agora: AGORA });
     expect(obraDaBiblioteca(biblioteca, "bdeoutrolugar")?.revisao).toBe(4);
-    expect(obra.biblioteca).toEqual({ codigo: "bdeoutrolugar", revisao: 4 });
+    expect(obra.biblioteca).toEqual({ codigo: "bdeoutrolugar", revisao: 4, dados: impressaoDosDados(silva) });
+  });
+
+  it("na obra travada, ou com o trabalho travado, a mudança fica no trabalho (R3g-2); a obra nova entra na biblioteca mesmo assim", () => {
+    const { b, doA } = comSilva();
+    const travada = { ...doA, editora: "Vozes", biblioteca: { ...doA.biblioteca!, travada: true as const } };
+    expect(gravarNaBiblioteca(b, travada, { trabalho: A, doTrabalho: [], agora: AGORA })).toEqual({ biblioteca: b, obra: travada });
+    const mudada = { ...doA, editora: "Vozes" };
+    expect(gravarNaBiblioteca(b, mudada, { trabalho: A, doTrabalho: [], agora: AGORA, travado: true })).toEqual({ biblioteca: b, obra: mudada });
+    // A trava segura as correções, e não o cadastro: a obra nova de um trabalho travado entra na biblioteca, ligada.
+    const nova = gravarNaBiblioteca(b, costa, { trabalho: A, doTrabalho: [doA], agora: AGORA, travado: true, sorteio: () => 0.5 });
+    expect(nova.biblioteca.obras).toHaveLength(2);
+    expect(nova.obra.biblioteca?.codigo).toBe(nova.biblioteca.obras[1].codigo);
+  });
+
+  it("a obra apagada da biblioteca fica só neste trabalho; a juntada a outra sobe para a que ficou (R3g-2)", () => {
+    const { b, doA } = comSilva();
+    const apagada = apagarDaBiblioteca(b, doA.biblioteca!.codigo);
+    const g = gravarNaBiblioteca(apagada, { ...doA, editora: "Vozes" }, { trabalho: A, doTrabalho: [], agora: AGORA });
+    expect(g.biblioteca).toBe(apagada);
+    expect(g.obra.biblioteca).toEqual({ ...doA.biblioteca, soNesteTrabalho: true });
+    // Só neste trabalho: a mudança seguinte também fica aqui, e a biblioteca não ganha a obra de volta.
+    expect(gravarNaBiblioteca(apagada, { ...g.obra, cidade: "Rio" }, { trabalho: A, doTrabalho: [], agora: AGORA }).biblioteca).toBe(apagada);
+
+    const comCosta = gravarNaBiblioteca(b, costa, { trabalho: B, doTrabalho: [], agora: AGORA, sorteio: () => 0.5 });
+    const juntadas = juntarNaBiblioteca(comCosta.biblioteca, doA.biblioteca!.codigo, comCosta.obra.biblioteca!.codigo, AGORA);
+    const subiu = gravarNaBiblioteca(juntadas, { ...doA, titulo: "Escuta no CAPS", tipo: "artigo" }, { trabalho: A, doTrabalho: [], agora: AGORA });
+    expect(subiu.obra.biblioteca?.codigo).toBe(comCosta.obra.biblioteca!.codigo);
+    expect(obraDaBiblioteca(subiu.biblioteca, comCosta.obra.biblioteca!.codigo)?.revisao).toBe(2);
   });
 });
 
@@ -113,56 +146,85 @@ function comSilva(): { b: Biblioteca; doA: Referencia } {
   return { b: g.biblioteca, doA: g.obra };
 }
 
-describe("abrir um trabalho", () => {
+describe("abrir um trabalho: a biblioteca manda (R3g-2)", () => {
   it("o trabalho sem mudanças na biblioteca abre como está (o mesmo objeto)", () => {
     const { b, doA } = comSilva();
     const lista = [doA];
     const l = ligarAoAbrir(b, { criadoEm: A, referencias: lista }, AGORA);
     expect(l.referencias).toBe(lista);
     expect(l.biblioteca).toBe(b);
-    expect(l.mudaram).toEqual([]);
+    expect([l.atualizadas, l.travadas]).toEqual([[], []]);
   });
 
-  it("a obra que mudou na biblioteca (por outro trabalho) é perguntada; a resposta é lembrada", () => {
+  it("a obra que mudou na biblioteca (por outro trabalho) chega sozinha, sem pergunta, com o código do trabalho", () => {
     const { b, doA } = comSilva();
     const noB = ligarAoAbrir(b, { criadoEm: B, referencias: [{ ...silva, id: "r1" }] }, AGORA);
     const mudadaPeloB = gravarNaBiblioteca(noB.biblioteca, { ...noB.referencias[0], editora: "Vozes" }, { trabalho: B, doTrabalho: [], agora: AGORA });
     const aoAbrirA = ligarAoAbrir(mudadaPeloB.biblioteca, { criadoEm: A, referencias: [doA] }, AGORA);
-    expect(aoAbrirA.mudaram).toHaveLength(1);
-    expect(aoAbrirA.mudaram[0]).toMatchObject({ obra: "silva2019", campos: ["editora"] });
-    expect(aoAbrirA.referencias[0].editora).toBe("Ática"); // a cópia do trabalho não muda sozinha
-
-    // Atualizar: os dados da biblioteca, com o código do trabalho.
-    const atualizada = decidirAsMudancas(aoAbrirA.biblioteca, A, aoAbrirA.referencias, new Set(["silva2019"])).referencias;
-    expect(atualizada[0]).toMatchObject({ id: "silva2019", editora: "Vozes", biblioteca: { revisao: 2 } });
-    expect(oQueMudouNaBiblioteca(aoAbrirA.biblioteca, atualizada)).toEqual([]);
-
-    // Manter a deste trabalho: os dados ficam, e não pergunta de novo até a obra mudar outra vez.
-    const mantida = decidirAsMudancas(aoAbrirA.biblioteca, A, aoAbrirA.referencias, new Set()).referencias;
-    expect(mantida[0]).toMatchObject({ editora: "Ática", biblioteca: { revisao: 2 } });
-    expect(oQueMudouNaBiblioteca(aoAbrirA.biblioteca, mantida)).toEqual([]);
-    const outraVez = gravarNaBiblioteca(aoAbrirA.biblioteca, { ...mudadaPeloB.obra, cidade: "Petrópolis" }, { trabalho: B, doTrabalho: [], agora: AGORA });
-    expect(oQueMudouNaBiblioteca(outraVez.biblioteca, mantida)).toHaveLength(1);
+    expect(aoAbrirA.atualizadas).toEqual(["silva2019"]);
+    expect(aoAbrirA.referencias[0]).toEqual({ ...mudadaPeloB.biblioteca.obras[0].obra, id: "silva2019", biblioteca: { codigo: doA.biblioteca!.codigo, revisao: 2, dados: impressaoDosDados(mudadaPeloB.obra) } });
+    expect(aoAbrirA.biblioteca).toBe(mudadaPeloB.biblioteca);
+    expect(oQueMudouNaBiblioteca(aoAbrirA.biblioteca, aoAbrirA.referencias)).toEqual([]);
+    // Abrir de novo não muda mais nada.
+    const deNovo = ligarAoAbrir(aoAbrirA.biblioteca, { criadoEm: A, referencias: aoAbrirA.referencias }, AGORA);
+    expect(deNovo.referencias).toBe(aoAbrirA.referencias);
   });
 
-  it("uma revisão nova com os mesmos dados só acompanha, sem perguntar", () => {
+  it("a correção feita na Biblioteca do Painel chega ao trabalho que a usa", () => {
+    const { b, doA } = comSilva();
+    const corrigida = mudarNaBiblioteca(b, doA.biblioteca!.codigo, { ...b.obras[0].obra, editora: "Vozes" }, AGORA);
+    const l = ligarAoAbrir(corrigida, { criadoEm: A, referencias: [doA] }, AGORA);
+    expect(l.referencias[0]).toMatchObject({ id: "silva2019", editora: "Vozes", biblioteca: { revisao: 2 } });
+  });
+
+  it("uma revisão nova com os mesmos dados só acompanha", () => {
     const { b, doA } = comSilva();
     const mudou = gravarNaBiblioteca(b, { ...doA, editora: "Vozes" }, { trabalho: A, doTrabalho: [], agora: AGORA });
     const voltou = gravarNaBiblioteca(mudou.biblioteca, { ...mudou.obra, editora: "Ática" }, { trabalho: A, doTrabalho: [], agora: AGORA });
     const l = ligarAoAbrir(voltou.biblioteca, { criadoEm: B, referencias: [{ ...doA, id: "x" }] }, AGORA);
-    expect(l.mudaram).toEqual([]);
+    expect(l.atualizadas).toEqual([]);
     expect(l.referencias[0].biblioteca?.revisao).toBe(3);
   });
 
   it("a cópia mudada sem a biblioteca (ou noutro computador) passa para a biblioteca ao abrir", () => {
     const { b, doA } = comSilva();
     const l = ligarAoAbrir(b, { criadoEm: A, referencias: [{ ...doA, editora: "Vozes" }] }, AGORA);
-    expect(l.mudaram).toEqual([]);
+    expect([l.atualizadas, l.travadas]).toEqual([[], []]);
     expect(l.biblioteca.obras[0]).toMatchObject({ revisao: 2, obra: { editora: "Vozes" } });
-    expect(l.referencias[0].biblioteca?.revisao).toBe(2);
+    expect(l.referencias[0].biblioteca).toEqual({ codigo: doA.biblioteca!.codigo, revisao: 2, dados: impressaoDosDados({ ...doA, editora: "Vozes" }) });
   });
 
-  it("um trabalho de antes da biblioteca se liga pela origem, mesmo que a obra tenha mudado entretanto", () => {
+  it("os dois lados mudaram (a cópia noutro computador, a obra aqui): a obra chega travada, com a cópia, e nada se perde", () => {
+    const { b, doA } = comSilva();
+    // Aqui, a obra é corrigida na biblioteca; lá, a cópia do trabalho mudou de outro jeito (outra biblioteca, mesma ligação).
+    const corrigida = mudarNaBiblioteca(b, doA.biblioteca!.codigo, { ...b.obras[0].obra, editora: "Vozes" }, AGORA);
+    const deLa = { ...doA, cidade: "Rio de Janeiro", biblioteca: { ...doA.biblioteca!, revisao: 2 } };
+    const l = ligarAoAbrir(corrigida, { criadoEm: A, referencias: [deLa] }, AGORA);
+    expect(l.travadas).toEqual(["silva2019"]);
+    expect(l.referencias[0]).toEqual({ ...deLa, biblioteca: { ...deLa.biblioteca, travada: true } });
+    expect(l.biblioteca).toBe(corrigida); // a biblioteca também fica como está
+    // O que "Destravar…" (etapa 6) vai mostrar: o antes e o depois.
+    expect(oQueMudouNaBiblioteca(l.biblioteca, l.referencias)).toEqual([{ obra: "silva2019", naBiblioteca: corrigida.obras[0], campos: ["cidade", "editora"] }]);
+    // Abrir de novo: continua travada, e a correção seguinte da biblioteca também não chega.
+    const outra = mudarNaBiblioteca(corrigida, doA.biblioteca!.codigo, { ...corrigida.obras[0].obra, paginas: "200" }, AGORA);
+    expect(ligarAoAbrir(outra, { criadoEm: A, referencias: l.referencias }, AGORA).referencias).toBe(l.referencias);
+  });
+
+  it("a obra travada, ou o trabalho travado, fica com a cópia; a que sai da trava recebe a correção", () => {
+    const { b, doA } = comSilva();
+    const corrigida = mudarNaBiblioteca(b, doA.biblioteca!.codigo, { ...b.obras[0].obra, editora: "Vozes" }, AGORA);
+    const travada = { ...doA, biblioteca: { ...doA.biblioteca!, travada: true as const } };
+    expect(ligarAoAbrir(corrigida, { criadoEm: A, referencias: [travada] }, AGORA).referencias[0]).toBe(travada);
+    const noTravado = ligarAoAbrir(corrigida, { criadoEm: A, referencias: [doA], travado: true }, AGORA);
+    expect(noTravado.referencias[0]).toBe(doA);
+    // A cópia travada mudou no trabalho: a mudança também não sobe.
+    const mudadaTravada = { ...travada, cidade: "Rio" };
+    expect(ligarAoAbrir(b, { criadoEm: A, referencias: [mudadaTravada] }, AGORA).biblioteca).toBe(b);
+    // Sem a trava, a correção chega.
+    expect(ligarAoAbrir(corrigida, { criadoEm: A, referencias: [doA] }, AGORA).referencias[0].editora).toBe("Vozes");
+  });
+
+  it("um trabalho de antes da biblioteca se liga pela origem, mesmo que a obra tenha mudado entretanto, e recebe a correção", () => {
     const antigo = { criadoEm: A, referencias: [silva, costa] };
     const lida = trazerOsTrabalhos(BIBLIOTECA_VAZIA, [antigo], AGORA, sorteios());
     const codigoDoSilva = lida.obras.find((o) => o.obra.titulo === silva.titulo)!.codigo;
@@ -170,8 +232,8 @@ describe("abrir um trabalho", () => {
     const mudada = gravarNaBiblioteca(lida, { ...silva, id: "r1", biblioteca: { codigo: codigoDoSilva, revisao: 1 }, editora: "Vozes" }, { trabalho: B, doTrabalho: [], agora: AGORA });
     const l = ligarAoAbrir(mudada.biblioteca, antigo, AGORA);
     expect(l.biblioteca.obras).toHaveLength(2); // não criou outra obra
-    expect(l.referencias[0].biblioteca).toEqual({ codigo: codigoDoSilva, revisao: 1 });
-    expect(l.mudaram.map((m) => m.obra)).toEqual(["silva2019"]);
+    expect(l.atualizadas).toEqual(["silva2019"]);
+    expect(l.referencias[0]).toMatchObject({ id: "silva2019", editora: "Vozes", biblioteca: { codigo: codigoDoSilva, revisao: 2 } });
   });
 
   it("uma obra que a biblioteca não tem entra como obra nova", () => {
@@ -211,7 +273,7 @@ describe("a primeira abertura: as obras dos trabalhos que já existem", () => {
     const l2 = ligarAoAbrir(l1.biblioteca, copia, AGORA);
     expect(l2.biblioteca).toBe(l1.biblioteca);
     expect(l1.referencias[0].biblioteca?.codigo).not.toBe(l2.referencias[0].biblioteca?.codigo);
-    expect([...l1.mudaram, ...l2.mudaram]).toEqual([]);
+    expect([...l1.atualizadas, ...l2.atualizadas, ...l1.travadas, ...l2.travadas]).toEqual([]);
     expect(impressaoDosDados(silva)).toBe(impressaoDosDados({ ...silva, id: "outro" }));
     expect(impressaoDosDados(silva)).not.toBe(impressaoDosDados(copia.referencias[0]));
   });
@@ -229,7 +291,7 @@ describe("a primeira abertura: as obras dos trabalhos que já existem", () => {
     // Os dois abrem ligados, sem pergunta e sem obra nova.
     for (const t of [abnt, apa]) {
       const l = ligarAoAbrir(b, t, AGORA);
-      expect(l.mudaram).toEqual([]);
+      expect([l.atualizadas, l.travadas]).toEqual([[], []]);
       expect(l.biblioteca.obras).toHaveLength(b.obras.length);
       expect(l.referencias.every((r) => r.biblioteca)).toBe(true);
     }
@@ -266,37 +328,115 @@ describe("a gaveta, o @ e \"usada em\"", () => {
   });
 });
 
-describe("manter a versão deste trabalho não volta atrás (R0c-3, B-D2)", () => {
-  it("A tira o ISBN; B mantém a versão dele: ao abrir de novo, a de B não volta para a biblioteca nem é perguntada; se a biblioteca mudar outra vez, B pergunta", () => {
+describe("a conversão de \"manter a versão deste trabalho\" (R0c-3, B-D2) em trava (R3g-2)", () => {
+  /**
+   * A biblioteca e a cópia de B como o Apud de antes da R3g-2 as deixava quando a pessoa respondia "manter a deste
+   * trabalho": A tirou o ISBN; B manteve o dele. A ligação de B, sem a impressão, sobe para a revisão de agora, e a
+   * biblioteca guarda, entre as origens, a impressão da cópia de B e a revisão (decidirAsMudancas, que saiu).
+   */
+  function comAMantida() {
     const comIsbn = { ...silva, isbn: "9788508000000" };
     const g = gravarNaBiblioteca(BIBLIOTECA_VAZIA, comIsbn, { trabalho: A, doTrabalho: [], agora: AGORA, sorteio: sorteios() });
-    const doA = g.obra;
-    const doB = { ...g.obra, id: "r1" };
-    // A tira o ISBN.
-    const semIsbn = gravarNaBiblioteca(g.biblioteca, { ...doA, isbn: undefined }, { trabalho: A, doTrabalho: [], agora: AGORA });
-    // B abre: pergunta; a pessoa mantém a versão de B.
-    const abreB = ligarAoAbrir(semIsbn.biblioteca, { criadoEm: B, referencias: [doB] }, AGORA);
-    expect(abreB.mudaram).toHaveLength(1);
-    const { biblioteca: depois, referencias: decidido } = decidirAsMudancas(abreB.biblioteca, B, abreB.referencias, new Set());
-    expect(decidido[0].isbn).toBe("9788508000000");
-    // B grava a obra sem mudar nada (o formulário, salvo como estava): nada muda na biblioteca.
-    expect(gravarNaBiblioteca(depois, decidido[0], { trabalho: B, doTrabalho: [], agora: AGORA }).biblioteca).toBe(depois);
-    // B fecha e abre de novo: nada é empurrado nem perguntado.
-    const deNovoB = ligarAoAbrir(depois, { criadoEm: B, referencias: decidido }, AGORA);
-    expect(deNovoB.mudaram).toEqual([]);
-    expect(deNovoB.biblioteca.obras[0].obra.isbn).toBeUndefined();
-    expect(deNovoB.biblioteca.obras[0].revisao).toBe(2);
-    expect(deNovoB.referencias[0].isbn).toBe("9788508000000");
-    // A abre de novo: nada mudou para ele.
-    const deNovoA = ligarAoAbrir(deNovoB.biblioteca, { criadoEm: A, referencias: [semIsbn.obra] }, AGORA);
-    expect(deNovoA.mudaram).toEqual([]);
-    expect(deNovoA.biblioteca.obras[0].revisao).toBe(2);
-    // B muda de verdade a obra: aí a mudança vai para a biblioteca, como sempre (mudar num trabalho muda a biblioteca).
-    expect(gravarNaBiblioteca(deNovoB.biblioteca, { ...decidido[0], paginas: "10" }, { trabalho: B, doTrabalho: [], agora: AGORA }).biblioteca.obras[0]).toMatchObject({ revisao: 3, obra: { isbn: "9788508000000" } });
-    // A muda a obra outra vez: aí B pergunta.
-    const outraVez = gravarNaBiblioteca(deNovoA.biblioteca, { ...semIsbn.obra, editora: "Vozes" }, { trabalho: A, doTrabalho: [], agora: AGORA });
-    const terceira = ligarAoAbrir(outraVez.biblioteca, { criadoEm: B, referencias: deNovoB.referencias }, AGORA);
-    expect(terceira.mudaram).toHaveLength(1);
-    expect(terceira.biblioteca.obras[0].obra).toMatchObject({ editora: "Vozes" });
+    const semIsbn = gravarNaBiblioteca(g.biblioteca, { ...g.obra, isbn: undefined }, { trabalho: A, doTrabalho: [], agora: AGORA });
+    const o = semIsbn.biblioteca.obras[0];
+    const doB: Referencia = { ...comIsbn, id: "r1", chave: "silva2019", biblioteca: { codigo: o.codigo, revisao: o.revisao } };
+    const b: Biblioteca = { ...semIsbn.biblioteca, obras: [{ ...o, origens: [...(o.origens ?? []), { trabalho: B, obra: "r1", dados: impressaoDosDados(doB), revisao: o.revisao }] }] };
+    return { b, doB, doA: semIsbn.obra };
+  }
+
+  it("a obra mantida vira travada ao abrir, com a cópia do trabalho; a de outro trabalho (A) recebe a correção como sempre", () => {
+    const { b, doB, doA } = comAMantida();
+    const abreB = ligarAoAbrir(b, { criadoEm: B, referencias: [doB] }, AGORA);
+    expect(abreB.travadas).toEqual(["r1"]);
+    expect(abreB.referencias[0]).toEqual({ ...doB, biblioteca: { ...doB.biblioteca, travada: true } });
+    expect(abreB.biblioteca).toBe(b); // a cópia de B não volta para a biblioteca
+    // Travada, a mudança de B fica em B; abrir de novo não muda nada.
+    expect(gravarNaBiblioteca(b, { ...abreB.referencias[0], paginas: "10" }, { trabalho: B, doTrabalho: [], agora: AGORA }).biblioteca).toBe(b);
+    expect(ligarAoAbrir(b, { criadoEm: B, referencias: abreB.referencias }, AGORA).referencias).toBe(abreB.referencias);
+    // A biblioteca muda outra vez: B continua com a cópia dele.
+    const outraVez = gravarNaBiblioteca(b, { ...doA, editora: "Vozes" }, { trabalho: A, doTrabalho: [], agora: AGORA });
+    expect(ligarAoAbrir(outraVez.biblioteca, { criadoEm: B, referencias: abreB.referencias }, AGORA).referencias[0].isbn).toBe("9788508000000");
+  });
+
+  it("a biblioteca mudou de novo depois da resposta (o Apud de antes perguntaria outra vez): a resposta não vale mais, e a correção chega", () => {
+    const { b, doB, doA } = comAMantida();
+    const outraVez = gravarNaBiblioteca(b, { ...doA, editora: "Vozes" }, { trabalho: A, doTrabalho: [], agora: AGORA });
+    const abreB = ligarAoAbrir(outraVez.biblioteca, { criadoEm: B, referencias: [doB] }, AGORA);
+    expect(abreB.atualizadas).toEqual(["r1"]);
+    expect(abreB.referencias[0]).toMatchObject({ editora: "Vozes", isbn: undefined });
+  });
+});
+
+describe("apagar e juntar: a biblioteca lembra (R3g-2)", () => {
+  it("apagar lembra o código; o trabalho que ainda usa a obra fica com a cópia, só nele, e ela não volta para a biblioteca", () => {
+    const { b, doA } = comSilva();
+    const codigo = doA.biblioteca!.codigo;
+    const apagada = apagarDaBiblioteca(b, codigo);
+    expect(apagada.obras).toEqual([]);
+    expect(apagada.apagadas).toEqual([codigo]);
+    expect(destinoDoCodigo(apagada, codigo)).toEqual({ tipo: "apagada" });
+    const l = ligarAoAbrir(apagada, { criadoEm: A, referencias: [doA] }, AGORA);
+    expect(l.referencias[0]).toEqual({ ...doA, biblioteca: { ...doA.biblioteca, soNesteTrabalho: true } });
+    expect(l.biblioteca).toBe(apagada);
+    // Abrir de novo, ou ler os trabalhos (refazer a biblioteca), não a devolve.
+    expect(ligarAoAbrir(apagada, { criadoEm: A, referencias: l.referencias }, AGORA).referencias).toBe(l.referencias);
+    expect(trazerOsTrabalhos(apagada, [{ criadoEm: A, referencias: [doA] }], AGORA).obras).toEqual([]);
+    // Ela não é de nenhuma obra da biblioteca: "usada em" não a conta, e a idêntica da biblioteca é outra obra.
+    expect(codigoNaBiblioteca(apagada, A, l.referencias[0])).toBeUndefined();
+    // Apagar o que não existe não muda nada.
+    expect(apagarDaBiblioteca(apagada, codigo)).toBe(apagada);
+  });
+
+  it("juntar: a que sai deixa a biblioteca, as origens passam para a que fica, e as juntadas nunca ficam em cadeia", () => {
+    const tA = { criadoEm: A, referencias: [silva, costa] };
+    const b = trazerOsTrabalhos(BIBLIOTECA_VAZIA, [tA, { criadoEm: B, referencias: [{ ...silva, id: "r1", editora: "Vozes" }] }], AGORA, sorteios());
+    const [s1, c, s2] = b.obras;
+    const j = juntarNaBiblioteca(b, s2.codigo, s1.codigo, AGORA);
+    expect(j.obras.map((o) => o.codigo)).toEqual([s1.codigo, c.codigo]);
+    expect(j.juntadas).toEqual({ [s2.codigo]: s1.codigo });
+    expect(j.obras[0].origens?.map((o) => o.trabalho)).toEqual([A, B]);
+    expect(j.obras[0].revisao).toBe(1);
+    // Com os campos escolhidos, a que fica muda e sobe a revisão.
+    const comDados = juntarNaBiblioteca(b, s2.codigo, s1.codigo, AGORA, { ...s1.obra, editora: "Vozes" });
+    expect(comDados.obras[0]).toMatchObject({ revisao: 2, obra: { editora: "Vozes", id: s1.codigo } });
+    // A que ficou, juntada de novo: as de antes passam a apontar para a nova.
+    const outra = juntarNaBiblioteca(j, s1.codigo, c.codigo, AGORA);
+    expect(outra.juntadas).toEqual({ [s2.codigo]: c.codigo, [s1.codigo]: c.codigo });
+    expect(destinoDoCodigo(outra, s2.codigo)).toEqual({ tipo: "obra", obra: outra.obras[0] });
+    // Sem as duas obras, ou a mesma nas duas pontas: nada muda.
+    expect(juntarNaBiblioteca(j, s2.codigo, s1.codigo, AGORA)).toBe(j);
+    expect(juntarNaBiblioteca(j, s1.codigo, s1.codigo, AGORA)).toBe(j);
+    // Uma volta (um arquivo mexido à mão) não trava a conta.
+    expect(destinoDoCodigo({ obras: [], juntadas: { x: "y", y: "x" } }, "x")).toEqual({ tipo: "apagada" });
+  });
+
+  it("o trabalho ligado à que saiu passa a usar a que ficou; travada, fica com a cópia; se já usa a que ficou, esta fica só nele", () => {
+    const { b, doA } = comSilva();
+    const comVozes = gravarNaBiblioteca(b, { ...silva, id: "r1", editora: "Vozes" }, { trabalho: B, doTrabalho: [], agora: AGORA, sorteio: () => 0.5 });
+    const fica = comVozes.obra.biblioteca!.codigo;
+    const j = juntarNaBiblioteca(comVozes.biblioteca, doA.biblioteca!.codigo, fica, AGORA);
+    const l = ligarAoAbrir(j, { criadoEm: A, referencias: [doA] }, AGORA);
+    expect(l.atualizadas).toEqual(["silva2019"]);
+    expect(l.referencias[0]).toMatchObject({ id: "silva2019", editora: "Vozes", biblioteca: { codigo: fica } });
+    // "Usada em" já conta o trabalho na que ficou, antes de ele abrir.
+    expect(codigoNaBiblioteca(j, A, doA)).toBe(fica);
+
+    const travada = { ...doA, biblioteca: { ...doA.biblioteca!, travada: true as const } };
+    expect(ligarAoAbrir(j, { criadoEm: A, referencias: [travada] }, AGORA).referencias[0]).toEqual({ ...travada, biblioteca: { ...travada.biblioteca, codigo: fica } });
+
+    const asDuas = ligarAoAbrir(j, { criadoEm: A, referencias: [doA, comVozes.obra] }, AGORA);
+    expect(asDuas.referencias[0]).toEqual({ ...doA, biblioteca: { ...doA.biblioteca, soNesteTrabalho: true } });
+    expect(asDuas.referencias[1]).toBe(comVozes.obra);
+  });
+
+  it("a biblioteca com as juntadas e as apagadas vai e volta pelo arquivo", async () => {
+    const { escreverBiblioteca, lerBiblioteca } = await import("./arquivo");
+    const { b, doA } = comSilva();
+    const g = gravarNaBiblioteca(b, costa, { trabalho: B, doTrabalho: [], agora: AGORA, sorteio: () => 0.5 });
+    const outra = gravarNaBiblioteca(g.biblioteca, { ...costa, id: "r2", titulo: "Escuta" }, { trabalho: B, doTrabalho: [g.obra], agora: AGORA, sorteio: () => 0.25 });
+    const final = apagarDaBiblioteca(juntarNaBiblioteca(outra.biblioteca, outra.obra.biblioteca!.codigo, g.obra.biblioteca!.codigo, AGORA), doA.biblioteca!.codigo);
+    const lida = lerBiblioteca(escreverBiblioteca(final));
+    if (!lida.ok) throw new Error(lida.erro);
+    expect(lida.biblioteca).toEqual(final);
   });
 });

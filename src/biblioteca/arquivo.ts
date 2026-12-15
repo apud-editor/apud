@@ -12,7 +12,9 @@
 //       { "codigo": "b0k3x…", "revisao": 2, "cadastradaEm": "…", "modificadaEm": "…",
 //         "obra": { "id": "b0k3x…", "tipo": "livro", "autores": [...], "titulo": "…" },
 //         "origens": [ { "trabalho": "2026-11-20T18:40:00.000Z", "obra": "silva2019", "dados": "1x0f…", "revisao": 1 } ] }
-//     ]
+//     ],
+//     "juntadas": { "b7w2…": "b0k3x…" },
+//     "apagadas": [ "b9qq…" ]
 //   }
 //
 // "obra" tem a mesma forma das referências de um .apud (conferidas do mesmo
@@ -44,16 +46,38 @@ import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
  *      dados, pré-impressão, imagem, mapa, apresentação de slides), pelo mesmo
  *      motivo. Um arquivo da versão 3 abre como está.
  */
-export const VERSAO_DA_BIBLIOTECA = 4;
+//   5. Parte R3g-2: a biblioteca manda. Ela lembra as obras juntadas ("juntadas": o
+//      código que saiu e o da obra que ficou) e as apagadas ("apagadas": os códigos),
+//      para um trabalho ligado a elas saber, ao abrir, o que fazer (usar a que ficou;
+//      ficar com a cópia, só neste trabalho). Um arquivo da versão 4 abre como está
+//      (nenhuma juntada, nenhuma apagada); as origens das versões mantidas pelos
+//      trabalhos (R0c-3, B-D2) continuam lá e servem à conversão de cada trabalho ao
+//      abrir. A versão subiu para que um Apud que só conhece a 4 recuse a biblioteca
+//      em vez de devolver aos trabalhos as obras apagadas.
+export const VERSAO_DA_BIBLIOTECA = 5;
 
 /** O nome do arquivo, na pasta dos trabalhos. */
 export const ARQUIVO_DA_BIBLIOTECA = "Biblioteca.apudbiblioteca";
 
 export function escreverBiblioteca(b: Biblioteca): string {
-  return JSON.stringify({ formato: "apud-biblioteca", versao: VERSAO_DA_BIBLIOTECA, ...(b.trabalhosLidos ? { trabalhosLidos: true } : {}), obras: b.obras }, null, 2) + "\n";
+  return (
+    JSON.stringify(
+      {
+        formato: "apud-biblioteca",
+        versao: VERSAO_DA_BIBLIOTECA,
+        ...(b.trabalhosLidos ? { trabalhosLidos: true } : {}),
+        obras: b.obras,
+        ...(b.juntadas && Object.keys(b.juntadas).length ? { juntadas: b.juntadas } : {}),
+        ...(b.apagadas?.length ? { apagadas: b.apagadas } : {}),
+      },
+      null,
+      2,
+    ) + "\n"
+  );
 }
 
-export type LeituraDaBiblioteca = { ok: true; biblioteca: Biblioteca } | { ok: false; erro: string };
+/** `versaoDoArquivo`: a versão em que o arquivo estava escrito (abaixo da de hoje, ele é convertido na próxima gravação). */
+export type LeituraDaBiblioteca = { ok: true; biblioteca: Biblioteca; versaoDoArquivo: number } | { ok: false; erro: string };
 
 const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const inteiroPositivo = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 1;
@@ -104,5 +128,30 @@ export function lerBiblioteca(texto: string): LeituraDaBiblioteca {
     codigos.add(obra.codigo);
     obras.push(obra);
   }
-  return { ok: true, biblioteca: { obras, ...(dados.trabalhosLidos ? { trabalhosLidos: true as const } : {}) } };
+  // Versão 5 (R3g-2): as juntadas e as apagadas. Num arquivo de antes, estragam a biblioteca.
+  const codigo = (c: unknown): c is string => typeof c === "string" && c !== "";
+  let juntadas: Record<string, string> | undefined;
+  if (dados.juntadas !== undefined) {
+    const j = dados.juntadas;
+    if (dados.versao < 5 || !objeto(j) || !Object.entries(j).every(([sai, fica]) => codigo(fica) && sai !== fica && !codigos.has(sai))) {
+      return { ok: false, erro: "as obras juntadas da biblioteca estão estragadas" };
+    }
+    juntadas = { ...(j as Record<string, string>) };
+  }
+  let apagadas: string[] | undefined;
+  if (dados.apagadas !== undefined) {
+    const a = dados.apagadas;
+    if (dados.versao < 5 || !Array.isArray(a) || !a.every((c) => codigo(c) && !codigos.has(c))) return { ok: false, erro: "as obras apagadas da biblioteca estão estragadas" };
+    apagadas = [...new Set(a as string[])];
+  }
+  return {
+    ok: true,
+    versaoDoArquivo: dados.versao,
+    biblioteca: {
+      obras,
+      ...(dados.trabalhosLidos ? { trabalhosLidos: true as const } : {}),
+      ...(juntadas && Object.keys(juntadas).length ? { juntadas } : {}),
+      ...(apagadas?.length ? { apagadas } : {}),
+    },
+  };
 }
