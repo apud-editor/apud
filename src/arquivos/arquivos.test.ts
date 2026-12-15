@@ -2837,7 +2837,7 @@ describe("os exemplos da versão 49 (R3g-2): a biblioteca manda, e a obra mantid
   if (!lida.ok) throw new Error(lida.erro);
   const AGORA = "2026-12-15T12:00:00.000Z";
   const aberto = ligarAoAbrir(lida.biblioteca, { criadoEm: t.criadoEm, referencias: t.documento.referencias }, AGORA);
-  const depois = { ...t.documento, referencias: aberto.referencias };
+  const depois = { ...t.documento, referencias: [...aberto.referencias] };
 
   it("abre como está, com o mesmo PDF, o mesmo Word e o mesmo Markdown do trabalho de teste da 48", async () => {
     expect(JSON.parse(texto).versao).toBe(49);
