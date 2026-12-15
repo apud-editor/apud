@@ -5,7 +5,9 @@
 
 **Referências de UX/UI (Francisco, 30/11/2026):** além do protótipo, toda decisão nova de UX/UI lembra o iA Writer, o Bear, o Ulysses, o Notion, o Obsidian e o Zotero. O guia está em claude/v2-ux-referencias.md (decisão 32); ele complementa o protótipo e não o substitui.
 
-> **Nota (R3f, 15/12/2026):** a etapa 3 da reforma de UX (feita em 14/12/2026) desenhou a estrutura nova em cinco quadros no Design, e **eles tomam o lugar deste protótipo como guia da estrutura** (a disposição das telas, o que abre onde, o jeito de cada função): os endereços e as decisões estão em `documentos/consulta/reforma-decisoes-ux.md`. Este protótipo continua sendo o guia do **visual** (cores, letra, marca, animações) até a etapa 4 escolher a direção. As regras de trabalho abaixo não mudaram. Antes de fazer ou mexer numa tela, abra também o quadro da parte (R3a a R3e) que a cobre.
+> **Nota (R3f, 15/12/2026):** a etapa 3 da reforma de UX (feita em 14/12/2026) desenhou a estrutura nova em cinco quadros no Design, e **eles tomam o lugar deste protótipo como guia da estrutura** (a disposição das telas, o que abre onde, o jeito de cada função): os endereços e as decisões estão em `documentos/consulta/reforma-decisoes-ux.md`. Antes de fazer ou mexer numa tela, abra também o quadro da parte (R3a a R3e) que a cobre.
+>
+> **Nota (R4c, 15/12/2026):** a etapa 4 da reforma (feita em 14 e 15/12/2026) escolheu a direção visual, em três quadros no Design. **Eles e `documentos/consulta/reforma-decisoes-visual.md` tomam o lugar deste protótipo como guia do visual** (cores, letra, ícones, medidas, animações). Este protótipo fica só como registro, do visual da v2 anterior à reforma. As regras de trabalho abaixo não valem mais para o visual, salvo onde o documento novo disser o contrário.
 
 ## É um guia, não um molde (decisão do Francisco, 23/11/2026)
 O protótipo é **apenas um guia**. A implementação segue a **proposta visual** dele (a disposição, as cores, o estilo do cabeçalho, o jeito dos blocos, as marcas e animações, o tom da interface), mas **pequenas alterações são bem-vindas**: o Francisco está aberto a elas durante o desenvolvimento.

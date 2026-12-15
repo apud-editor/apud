@@ -8,6 +8,12 @@ Canvas: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
 
 Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235focP7
 
+> **Nota (R4c, 15/12/2026).** A etapa 4 da reforma (a direção visual, `documentos/consulta/reforma-decisoes-visual.md`) mudou quatro coisas deste kit, dentro do aplicativo. O texto abaixo não foi apagado; vale como estava, fora do que as quatro notas diante dele dizem.
+> - **A letra dentro do aplicativo muda (R4a):** a IBM Plex Sans (licença OFL) troca a Open Sans (interface) e a Source Serif 4 (texto longo) da decisão "Letras" do kit (item 4, abaixo). O logo (o favo e o nome "apud" em Outfit Medium, como desenho) não muda.
+> - **O vermelho entra no kit, só para as ações perigosas** (apagar, sem volta; R4b-4 e R4b-5): #C83C3C no tema claro e #F28B82 no escuro, com a letra do botão em #3B0A0A no escuro. Ele nunca entra como cor da marca nem em avisos comuns; a decisão "amarelo, vermelho e verde ficam fora da marca" (item 3 do kit) continua valendo para a marca, e passa a valer com esta exceção para o aplicativo.
+> - **O vazio novo troca o da 0d-2** (o favo apagado com a abelha parada, decisão 5b de `v2-identidade-visual.md`): agora é "a abelha saiu de casa" — o favo apagado, um anel de pontos no lugar da abelha, e o voo pontilhado até a abelha, que pousa longe, parado, sem animação. Entra no item 7 do kit ("estado vazio"), para todos os vazios do Apud. Os arquivos estão em `documentos/consulta/reforma-visual/vazio-claro.svg` e `vazio-escuro.svg`.
+> - **O ponto (a abelha) fica só para o "Salvo"** (R4b-3): a regra "a abelha é o ponto, uma só por peça" (seção "A abelha", abaixo) continua, mas no aplicativo o ponto não aparece mais em outra marca (como "diferente da norma", que passou a ser só a cor do valor, sem ponto).
+
 ## A marca
 - **Símbolo: favo de parágrafo.**
   - Cinco linhas cortadas pelas bordas de um hexágono de topo reto (como texto justificado), com cantos macios (soft 0,26 da espessura).

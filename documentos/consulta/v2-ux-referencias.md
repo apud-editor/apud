@@ -14,6 +14,8 @@ Decisão 32 da V2 (ver claude/v2-modelos-configuraveis.md). **Guia para toda dec
 
 **Desde a etapa 3 da reforma (14/12/2026),** a lista ganhou o Word e o Google Docs e a janela de configurações do Claude (as duas últimas linhas da tabela). O que cada referência deu a cada parte do desenho está em `documentos/consulta/reforma-decisoes-ux.md`, seção 4.
 
+**Na etapa 4 da reforma (a direção visual, 14 e 15/12/2026),** os sete registros citam só duas referências por nome: o **iA Writer**, nos três tons do modo foco (a hierarquia importa mais que o contraste máximo fora da frase do cursor; R4b-2), e o **Google Docs**, no jeito do Localizar e substituir (a barrinha do Ctrl+F e o cartão do Ctrl+H, com as setas de anterior e próximo ao lado do campo "Localizar"; R4b-6). O resto da direção visual (cores, letra, ícones, medidas) não cita as referências desta tabela. Ver `documentos/consulta/reforma-decisoes-visual.md`, seção 12.
+
 ## Princípios que saem delas (para decidir uma tela)
 1. **Tela limpa por padrão; o resto sob demanda** (seção fechada, janelinha, atalho, comando).
 2. **Teclado primeiro, mouse também:** toda ação frequente tem caminho pelo teclado, com a tecla escrita ao lado.
