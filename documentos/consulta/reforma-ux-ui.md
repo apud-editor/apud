@@ -93,13 +93,13 @@ São sete etapas. As duas primeiras deixam o app sem os defeitos conhecidos e fe
    - O uso do Francisco, gravado em vídeos curtos como o de 10/12/2026, com as percepções anotadas na hora (por enquanto, só ele testa). Se aparecerem colegas, 3 a 5 deles fazendo tarefas reais sem ajuda.
    - Revisão de acessibilidade: contraste, teclado, leitor de tela.
    - Entrega: um mapa dos problemas por caminho, com prioridade.
-4. **Etapa 3: a reforma da UX.** A estrutura nova, ainda sem cor, desenhada como esboços no Design. Cobre:
+4. **Etapa 3: a reforma da UX. Feita em 14/12/2026** (cinco partes de esboço, R3a a R3e, todas aprovadas pelo Francisco; o fecho está no repositório desde a R3f: `documentos/consulta/reforma-decisoes-ux.md`). A estrutura nova, desenhada como esboços no Design. **Os esboços ficaram na letra e nas cores de hoje do Apud, e não "sem cor"** (escolha do Francisco, 14/12/2026); a etapa 4 continua livre para mudar o visual. Cobre:
    - o "tudo é bloco": Abertura, título repetido, sumário, lista de referências, índice e página em branco como blocos do editor;
    - começar um trabalho: tipo e esqueleto numa escolha só, com "Página em branco", e os recentes em "Trabalhos" com a etiqueta da pasta;
    - a divisão entre configurações básicas e avançadas em todo o app, e o caminho até as avançadas, claro pela própria tela, sem texto avisando;
    - o plural: várias obras e páginas numa citação pelo caminho curto do texto (hoje já dá, mas pelas configurações da citação), vários blocos selecionados e movidos juntos;
    - entrada e saída: colar, importar, trazer texto de um arquivo dentro do trabalho;
-   - o modo foco, com um botão. Entrega: os esboços aprovados e um documento de decisões da UX. As mudanças que mexem no motor ou no formato (como a Abertura guardada como blocos) viram partes próprias, com conversão dos trabalhos antigos.
+   - o modo foco, com um botão. Entrega: os esboços aprovados e um documento de decisões da UX (`documentos/consulta/reforma-decisoes-ux.md`). As mudanças que mexem no motor ou no formato (como a Abertura guardada como blocos) viram partes próprias, com conversão dos trabalhos antigos. **Essas partes de código (R3g-1 a R3g-4: a Abertura em blocos, a biblioteca que manda e o trabalho que pode travar, a subpasta "Arquivos do Apud" e a lista única de tipos) rodam entre a etapa 3 e a etapa 4** (escolha do Francisco, 14/12/2026); o que é só código de tela fica para a etapa 6, com o sistema de design. A ordem e o que cada uma muda estão no plano (`documentos/plano-v2.md`, item 17, R3).
 5. **Etapa 4: a direção visual.** Duas ou três direções lado a lado no Design, nas telas que definem o Apud: a tela de escrita, "Seus trabalhos", a janela de configurações e a gaveta de referências. A marca fica fixa. Entram aqui as ideias já guardadas para o redesenho: a citação mais quieta no texto, a coluna de 62 a 68 caracteres, o tema "papel", o progresso em células do favo e o voo da abelha (o Francisco decide se entra). Entrega: uma direção aprovada.
 6. **Etapa 5: o sistema de design,** tirado da direção aprovada.
    - Um artefato Design System com as cores dos dois temas, a escala de letras e de espaços (no lugar das cerca de 50 medidas de hoje e dos valores escritos à mão), os componentes com as regras de comportamento (janela, janelinha, menu, botão, campo, bloco, barra, lista, cartão, aviso), o movimento da abelha e a voz dos textos.
@@ -116,7 +116,7 @@ Este desenho muda três coisas já escritas no repositório `apud-editor/apud`. 
 | `documentos/plano-v2.md` e `documentos/pendencias.md`, "Depois da V2", item 8 | A revisão completa do código vem depois da V2, junto com o redesenho. | A revisão do código vem antes do marco (etapa 0), e o redesenho vira a reforma completa de UX e UI. |
 | `documentos/consulta/` | Não há documento da reforma. | Este desenho entra como documento de consulta, e as decisões da UX ganham o seu, como `v2-decisoes.md`. |
 
-O guia `documentos/consulta/v2-ux-referencias.md` (iA Writer, Bear, Ulysses, Notion, Obsidian e Zotero) e a revisão de usabilidade da 17a continuam valendo como material do diagnóstico.
+O guia `documentos/consulta/v2-ux-referencias.md` (iA Writer, Bear, Ulysses, Notion, Obsidian e Zotero, e, desde a etapa 3, o Word e o Google Docs e a janela de configurações do Claude) e a revisão de usabilidade da 17a continuam valendo como material do diagnóstico.
 
 ## Decisões que ficam para quem constrói
 
@@ -134,7 +134,7 @@ Mudança de disposição, cor, letra, ícone, animação ou do jeito de uma fun�
 - **O modelo de cada etapa:** Opus para a revisão do código, o diagnóstico, a reforma da UX e as partes que mexem no motor ou no formato; Sonnet para as telas, como manda a regra do projeto.
 - **Apagar um trabalho entra nas correções (0c),** e não na reforma: é pequeno e segue a regra 1.
 - **As ideias novas de depois da V2** (Ctrl+K, nota no pé da página, "ir até a citação", clicar na Prévia e ir ao trecho) ganham lugar na estrutura da etapa 3, para a nova UX não precisar ser refeita quando elas chegarem; a construção delas continua à parte.
-- **O protótipo antigo não é atualizado:** os esboços e a direção no Design tomam o lugar dele.
+- **O protótipo antigo não é atualizado:** os esboços e a direção no Design tomam o lugar dele. **Desde 14/12/2026, os cinco quadros da etapa 3 são o guia da estrutura** (disposição, o que abre onde, o jeito de cada função); o protótipo continua guia do visual até a etapa 4 escolher a direção. As regras de trabalho do `CLAUDE.md` não mudaram.
 - **A versão do Mac fica fora da reforma,** como já está no plano.
 - **"Modelo" só com ABNT/APA** entra como defeito a conferir: pode ser sobra de antes da 4b.
 
