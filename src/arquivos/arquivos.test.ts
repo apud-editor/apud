@@ -8,7 +8,7 @@ import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_
 import { regraDeCitacao } from "../modelos/citacoes";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { aberturaDoTrabalho, comAberturaDoTrabalho, naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
-import { ehTituloRepetido, fimDaAbertura, textoDe, comTexto } from "../documento/lista";
+import { fimDaAbertura, textoDe, comTexto } from "../documento/lista";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
 import { aMaoSemONumero, comAsMudancas } from "../citacoes/lista-a-mao";
@@ -2076,25 +2076,23 @@ describe("o trabalho de teste da versão 47 (3n-3b), de onde parte a 16d", () =>
     expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-47.typ"), "utf8"));
   });
 
-  it("a orientação da seção vai e volta no título; num arquivo da 47, ela estraga o bloco; sem texto, também", () => {
-    const i = t.documento.blocos.findIndex((b) => b.tipo === "titulo" && !ehTituloRepetido(b));
-    const b = t.documento.blocos[i];
-    if (b.tipo !== "titulo") throw new Error("sem título");
-    const comDica: Trabalho = { ...t, documento: { ...t.documento, blocos: t.documento.blocos.map((x, k) => (k === i ? { ...b, dica: "Apresente o caso." } : x)) } };
-    const gravado = escreverArquivo(comDica);
-    expect(JSON.parse(gravado).documento.blocos[i].dica).toBe("Apresente o caso.");
-    const lido = lerArquivo(gravado);
-    if (!lido.ok) throw new Error(lido.erro);
-    expect(lido.trabalho.documento).toEqual(comDica.documento);
+  it("a orientação da seção (da 48 à 50) sai na conversão (R3g-4); num arquivo da 47 ou da 51, ela estraga o bloco; sem texto, também", () => {
+    const gravado = escreverArquivo(t);
     const mexido = (versao: number, dica: unknown = "Apresente o caso.") => {
-      const j = versao < 49 ? naFormaDeAntes(gravado, versao) : JSON.parse(gravado);
+      const j = versao < 49 ? naFormaDeAntes(gravado, versao) : { ...JSON.parse(gravado), versao };
+      if (versao >= 49) j.documento.versao = versao;
       j.documento.blocos.find((x: { tipo: string; repetido?: boolean }) => x.tipo === "titulo" && !x.repetido).dica = dica;
-      return lerArquivo(JSON.stringify(j)).ok;
+      return lerArquivo(JSON.stringify(j));
     };
-    expect(mexido(VERSAO_DO_ARQUIVO)).toBe(true);
-    expect(mexido(47)).toBe(false);
-    expect(mexido(VERSAO_DO_ARQUIVO, "   ")).toBe(false);
-    expect(mexido(VERSAO_DO_ARQUIVO, 7)).toBe(false);
+    for (const v of [48, 49, 50]) {
+      const r = mexido(v);
+      if (!r.ok) throw new Error(r.erro);
+      expect(textoDe(r.trabalho.documento)).toEqual(textoDe(t.documento));
+    }
+    expect(mexido(47).ok).toBe(false);
+    expect(mexido(VERSAO_DO_ARQUIVO).ok).toBe(false);
+    expect(mexido(50, "   ").ok).toBe(false);
+    expect(mexido(50, 7).ok).toBe(false);
   });
 
   it("um Apud que só conhece a 47 recusa o arquivo da 48, com o aviso de versão mais nova; este abre a 48", () => {
@@ -2877,5 +2875,78 @@ describe("os exemplos da versão 49 (R3g-2): a biblioteca manda, e a obra mantid
   it("o arquivo regravado sobe de versão: um Apud que só conhece a 49 recusa abri-lo, em vez de perder a trava", () => {
     const regravado = JSON.parse(escreverArquivo({ ...t, documento: depois }));
     expect(regravado.versao).toBeGreaterThan(49);
+  });
+});
+
+describe("o exemplo da versão 50 (R3g-4): as dicas das seções saem, e nada muda no PDF, no Word e no Markdown", () => {
+  // Gravado pelo Apud de antes da R3g-4 (main em 61c4dd4, 15/12/2026): um relatório de estágio em ABNT, criado
+  // com o esqueleto do estudo de caso (as seções com as dicas da 16d), com a Introdução e a Discussão escritas.
+  // Ao lado, o código Typst, o Word (o XML, como o npm run word) e o Markdown daquele Apud.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const nome = "estudo-de-caso-com-dicas-versao-50";
+  const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+  const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+  const opcoes = { titulo: t.nome, csl: n.csl };
+  const antes = JSON.parse(texto).documento.blocos as Array<Record<string, unknown>>;
+
+  it("o mesmo código Typst (o mesmo PDF), o mesmo Word e o mesmo Markdown", async () => {
+    expect(JSON.parse(texto).versao).toBe(50);
+    expect(r.versaoDoArquivo).toBe(50);
+    expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(readFileSync(join(pasta, `${nome}.typ`), "utf8"));
+    expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(readFileSync(join(pasta, `${nome}.word.xml`), "utf8"));
+    expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(readFileSync(join(pasta, `${nome}.md`), "utf8"));
+  }, 60_000);
+
+  it("a conversão tira só as dicas: os blocos, o texto da pessoa e o tipo ficam como estavam", () => {
+    expect(antes.filter((b) => "dica" in b)).toHaveLength(11);
+    expect(t.documento.blocos.some((b) => "dica" in b)).toBe(false);
+    const semDica = antes.map(({ dica: _dica, ...b }) => b);
+    expect(JSON.parse(JSON.stringify(t.documento.blocos))).toEqual(semDica);
+    expect(t.documento.dados.tipo).toBe("estagio");
+  });
+
+  it("regravado na versão de hoje, abre igual, sem as dicas", () => {
+    const regravado = escreverArquivo(t);
+    expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+    expect(regravado).not.toContain('"dica"');
+    expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+  });
+});
+
+describe("o arquivo desde a 51 (R3g-4): os tipos novos e o título sem a dica", () => {
+  const naVersao = (versao: number, mudar: (a: any) => void) => {
+    const a = JSON.parse(escreverArquivo(trabalho));
+    a.versao = versao;
+    a.documento.versao = versao;
+    mudar(a);
+    return lerArquivo(JSON.stringify(a));
+  };
+  const comTipo = (versao: number, tipo: string) => naVersao(versao, (a) => (a.documento.dados.tipo = tipo));
+  const comDica = (versao: number) => naVersao(versao, (a) => (a.documento.blocos.find((b: { tipo: string }) => b.tipo === "titulo").dica = "Apresente o tema."));
+
+  it("os seis tipos novos abrem na 51 e vão e voltam; num arquivo de antes, estragam os dados", () => {
+    for (const tipo of ["semTipo", "estudoDeCaso", "relatoDeExperiencia", "projetoDePesquisa", "resenha", "fichamento"]) {
+      const r = comTipo(51, tipo);
+      if (!r.ok) throw new Error(r.erro);
+      expect(r.trabalho.documento.dados.tipo).toBe(tipo);
+      expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+      expect(comTipo(50, tipo)).toEqual({ ok: false, erro: expect.stringContaining("dados do trabalho") });
+    }
+    // Os 4 de antes continuam valendo nas duas; um tipo que não existe, em nenhuma.
+    for (const tipo of ["disciplina", "estagio", "artigo", "tcc"]) for (const v of [50, 51]) expect(comTipo(v, tipo).ok).toBe(true);
+    expect(comTipo(51, "monografia").ok).toBe(false);
+  });
+
+  it("a dica do título: na 49 e na 50 (e na 48, com a Abertura à parte) sai na conversão; na 51 estraga o bloco", () => {
+    for (const v of [49, 50]) {
+      const r = comDica(v);
+      if (!r.ok) throw new Error(r.erro);
+      expect(r.trabalho.documento.blocos.some((b) => "dica" in b)).toBe(false);
+    }
+    expect(comDica(51).ok).toBe(false);
+    expect(comDica(47).ok).toBe(false);
   });
 });

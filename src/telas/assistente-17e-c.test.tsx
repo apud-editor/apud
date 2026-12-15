@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-// O Novo trabalho (17e-C, itens 12 e 13): os esqueletos numa lista compacta que acompanha o tipo escolhido, e a frase certa de
-// onde se liga e desliga a capa, a folha de rosto e o sumário (na Abertura, e não nas Configurações).
+// O Novo trabalho: a lista única de tipos (R3g-4), que trouxe as seções dos esqueletos de antes (17e-C, itens 12 e 13), e a frase
+// certa de onde se liga e desliga a capa, a folha de rosto e o sumário (na Abertura, e não nas Configurações).
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Assistente from "./Assistente";
+import type { Trabalho } from "../arquivos/formato";
+import { textoDe } from "../documento/lista";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,47 +36,57 @@ describe("o assistente do Novo trabalho", () => {
       campo.dispatchEvent(new Event("input", { bubbles: true }));
     });
   };
-  const esqueletos = () => Array.from(div.querySelectorAll<HTMLElement>('fieldset.compacta input[name="esqueleto-de-texto"]'));
+  const tipos = () => Array.from(div.querySelectorAll<HTMLInputElement>('input[name="tipo-de-trabalho"]'));
+  const tipo = (nome: string) => tipos().find((i) => i.closest("label")?.querySelector("b")?.textContent === nome);
+  const ateOFim = async () => {
+    await clicar(botao("Continuar"));
+    const campos = Array.from(div.querySelectorAll<HTMLInputElement>("input"));
+    await escrever(campos.find((c) => c.closest("label")?.textContent?.includes("Título do trabalho"))!, "Meu trabalho");
+    await escrever(campos.find((c) => c.closest("label")?.textContent?.includes("Autor") || c.getAttribute("aria-label")?.includes("autor"))!, "Maria Silva");
+    await clicar(botao("Continuar"));
+  };
 
-  it("no passo 1 os esqueletos são uma lista compacta, com “Em branco” marcado e nenhum outro", async () => {
+  it("R3g-4: no passo 1 o tipo é a lista única, na ordem, com “Sem tipo” marcado; a escolha do esqueleto saiu", async () => {
     await montar();
-    expect(div.querySelector("fieldset.compacta")).not.toBeNull();
-    const marcados = esqueletos().filter((i) => (i as HTMLInputElement).checked);
-    expect(marcados).toHaveLength(1);
-    expect(marcados[0].closest("label")?.textContent).toContain("Em branco");
-    // Um esqueleto por linha, com o número de seções, e a orientação só ao passar o mouse.
-    const linhas = Array.from(div.querySelectorAll<HTMLElement>("fieldset.compacta label.cartao-escolha"));
-    expect(linhas.length).toBeGreaterThanOrEqual(8);
-    for (const l of linhas.slice(1)) {
-      expect(l.textContent).toMatch(/\d+ seções?/);
-      expect(l.getAttribute("title")).toBeTruthy();
-    }
+    expect(tipos().map((i) => i.closest("label")?.querySelector("b")?.textContent)).toEqual([
+      "Sem tipo",
+      "Artigo",
+      "Trabalho de disciplina",
+      "Estudo de caso",
+      "Relato de experiência",
+      "Relatório de estágio",
+      "Projeto de pesquisa",
+      "Resenha",
+      "Fichamento",
+      "TCC (monografia)",
+    ]);
+    expect(tipos().filter((i) => i.checked).map((i) => i.closest("label")?.querySelector("b")?.textContent)).toEqual(["Sem tipo"]);
+    expect(div.querySelector('input[name="esqueleto-de-texto"]')).toBeNull();
+    expect(div.textContent).not.toMatch(/squeleto/);
   });
 
-  it("escolher o tipo no alto muda quais esqueletos “combinam com” ele, e eles sobem na lista", async () => {
+  it("R3g-4: o trabalho criado traz as seções do tipo como títulos, sem as dicas", async () => {
+    let criado: Trabalho | undefined;
+    await act(async () => raiz.render(<Assistente aoCriar={(t) => (criado = t)} aoCancelar={() => {}} />));
+    await clicar(tipo("Resenha"));
+    await ateOFim();
+    await clicar(botao("Pular o resumo e criar"));
+    expect(criado?.documento.dados.tipo).toBe("resenha");
+    const titulos = textoDe(criado!.documento).flatMap((b) => (b.tipo === "titulo" ? [b] : []));
+    expect(titulos.map((t) => t.trechos.map((x) => ("texto" in x ? x.texto : "")).join(""))).toEqual(["Referência da obra", "Apresentação", "Resumo do conteúdo", "Análise crítica", "Indicação"]);
+    expect(titulos.every((t) => !("dica" in t))).toBe(true);
+  });
+
+  it("R3g-4: “Sem tipo” não liga nada, e a frase do passo 3 diz que se liga na Abertura", async () => {
     await montar();
-    const tipo = (nome: string) => Array.from(div.querySelectorAll<HTMLInputElement>('input[name="tipo-de-trabalho"]')).find((i) => i.closest("label")?.textContent?.includes(nome));
-    const combinam = () => Array.from(div.querySelectorAll("fieldset.compacta .combina-com")).map((e) => e.closest("label")?.querySelector("b")?.textContent);
-    // O tipo já vem escolhido (trabalho de disciplina): os esqueletos dele já dizem que combinam.
-    expect(combinam()).toEqual(["Estudo de caso", "Resenha", "Fichamento"]);
-    await clicar(tipo("Trabalho de conclusão de curso"));
-    expect(combinam()).toEqual(["Projeto de pesquisa", "TCC (monografia)"]);
-    expect(Array.from(div.querySelectorAll("fieldset.compacta label b")).slice(0, 3).map((b) => b.textContent)).toEqual(["Em branco", "Projeto de pesquisa", "TCC (monografia)"]);
-    await clicar(tipo("Artigo"));
-    expect(combinam()).toEqual(["Artigo", "Resenha"]);
-    // O tipo escolhido não marca nenhum esqueleto sozinho.
-    expect(esqueletos().filter((i) => (i as HTMLInputElement).checked).map((i) => i.closest("label")?.textContent)).toEqual([expect.stringContaining("Em branco")]);
+    await ateOFim();
+    expect(div.querySelector('[role="status"]')?.textContent).toBe("O Apud começa sem capa, folha de rosto e sumário. Você liga o que quiser na Abertura, no alto do texto.");
   });
 
   it("no passo 3, a frase diz que se liga e desliga na Abertura, no alto do texto, e não “nas Configurações”", async () => {
     await montar();
-    await clicar(botao("Continuar"));
-    const campos = Array.from(div.querySelectorAll<HTMLInputElement>("input"));
-    const titulo = campos.find((c) => c.closest("label")?.textContent?.includes("Título do trabalho"));
-    const autor = campos.find((c) => c.closest("label")?.textContent?.includes("Autor") || c.getAttribute("aria-label")?.includes("autor"));
-    await escrever(titulo!, "Meu trabalho");
-    await escrever(autor!, "Maria Silva");
-    await clicar(botao("Continuar"));
+    await clicar(tipo("Trabalho de disciplina"));
+    await ateOFim();
     const frase = div.querySelector('[role="status"]')?.textContent ?? "";
     expect(frase).toContain("Você liga e desliga na Abertura, no alto do texto.");
     expect(frase).not.toContain("Configurações");

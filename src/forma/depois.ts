@@ -8,6 +8,7 @@
 // nunca procura a forma do índice.
 
 import type { Bloco, Excecoes, ListaDoIndice, TipoDeTrabalho } from "../documento/modelo";
+import { comoArtigo } from "../documento/tipos-de-trabalho";
 import { SINAIS_DOS_SEPARADORES, TITULOS_DO_INDICE } from "../modelos/elementos";
 import { valorNoBloco } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -122,7 +123,7 @@ export function formaDoDepois(modelo: ModeloResolvido): FormaDoDepois {
       const el = ELEMENTO_DA_PAGINA_NOVA[b.tipo];
       if (!el) return false;
       const v = valorNoBloco(modelo, el, "página nova", b.excecoes)?.texto;
-      return v === "sim" || (v === "menos em artigo" && tipoDoTrabalho !== "artigo");
+      return v === "sim" || (v === "menos em artigo" && !comoArtigo(tipoDoTrabalho));
     },
   } as FormaDoDepois;
   preguicoso(forma, "apendice", () => formaDaParte(modelo, "depois.apendice"));

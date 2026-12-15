@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { moverAutor, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
+import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../forma/abertura";
 import { ehPortugues } from "../modelos/idiomas";
 import { comParteDaNota, comTituloCurto, PARTES_DA_NOTA, type SituacaoDaPaginaDeTitulo } from "./abertura";
@@ -210,7 +211,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
       )}
 
       {/* 3n-4b: os dados do artigo (NBR 6022) numa seção só deles: aparece quando o trabalho é um artigo, ou se já há algo escrito. */}
-      {completo && (dados.tipo === "artigo" || !!dados.dataDeSubmissao || !!dados.identificacaoEDisponibilidade) && (
+      {completo && (descricaoDoTipo(dados.tipo).paraRevista || !!dados.dataDeSubmissao || !!dados.identificacaoEDisponibilidade) && (
         <fieldset className="grupo-form">
           <legend>Artigo</legend>
           <div className="grade-form">

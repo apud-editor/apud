@@ -29,36 +29,30 @@ import {
   type TipoDeTrabalho,
 } from "../documento/modelo";
 import { pedidoNoModelo, type ElementoDaAbertura } from "../forma/abertura";
-import { blocosDoEsqueleto, type Esqueleto } from "../esqueletos/esqueleto";
+import { blocosDoTipo, nomeDoTipo, TIPOS_DE_TRABALHO_DESCRITOS, descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-/** O nome de cada tipo e uma frase que o explica, como aparecem no assistente. */
-export const TIPOS: Array<{ tipo: TipoDeTrabalho; nome: string; explicacao: string }> = [
-  { tipo: "disciplina", nome: "Trabalho de disciplina", explicacao: "Um trabalho entregue ao professor de uma disciplina." },
-  { tipo: "estagio", nome: "Relatório de estágio", explicacao: "O relato do que você viveu e aprendeu no estágio." },
-  { tipo: "artigo", nome: "Artigo", explicacao: "Um texto curto para uma revista ou um evento." },
-  { tipo: "tcc", nome: "Trabalho de conclusão de curso", explicacao: "O trabalho final do curso (TCC)." },
-];
+/** Os tipos, na ordem do Novo trabalho e das Configurações (R3g-4: a lista única, em documento/tipos-de-trabalho.ts). */
+export const TIPOS = TIPOS_DE_TRABALHO_DESCRITOS;
 
-export const nomeDoTipo = (tipo: TipoDeTrabalho) => TIPOS.find((t) => t.tipo === tipo)?.nome ?? tipo;
+export { nomeDoTipo };
 
 /**
- * Quais elementos ligam sozinhos num trabalho novo. É só o ponto de partida:
- * a pessoa liga e desliga o que quiser na Abertura, no alto do texto.
- *   - ABNT: trabalho de disciplina, estágio e TCC começam com capa e folha de
- *     rosto; estágio e TCC também com sumário. O artigo começa sem nenhum.
+ * Quais elementos ligam sozinhos num trabalho novo: os que a linha do tipo diz
+ * (documento/tipos-de-trabalho.ts), se a norma os pede. É só o ponto de
+ * partida: a pessoa liga e desliga o que quiser na Abertura, no alto do texto.
+ *   - ABNT: o trabalho de disciplina e os que se comportam como ele começam com
+ *     capa e folha de rosto; o estágio e o TCC também com sumário. O artigo, a
+ *     resenha e o fichamento começam sem nenhum.
  *   - APA: a página de título liga em todos os tipos.
- * Só liga o que a norma pede (a APA não pede capa nem sumário). É só o ponto
- * de partida: qualquer elemento entra depois, em qualquer norma.
+ *   - "Sem tipo": nada liga, em nenhuma norma.
+ * Só liga o que a norma pede (a APA não pede capa nem sumário). Qualquer
+ * elemento entra depois, em qualquer norma.
  */
 export function aberturaPadrao(tipo: TipoDeTrabalho, modelo: ModeloResolvido): Abertura {
   const tem = pedidoNoModelo(modelo);
   let a = aberturaVazia();
-  const completo = tipo !== "artigo";
-  if (completo && tem("capa")) a = adicionarAAbertura(a, "capa");
-  if (completo && tem("folhaDeRosto")) a = adicionarAAbertura(a, "folhaDeRosto");
-  if (tem("paginaDeTitulo")) a = adicionarAAbertura(a, "paginaDeTitulo");
-  if ((tipo === "estagio" || tipo === "tcc") && tem("sumario")) a = adicionarAAbertura(a, "sumario");
+  for (const peca of descricaoDoTipo(tipo).abertura) if (tem(peca)) a = adicionarAAbertura(a, peca);
   return a;
 }
 
@@ -197,9 +191,7 @@ export const palavrasChaveParaTexto = (p: string[]) => p.join("; ");
 export interface RespostasDoAssistente {
   dados: DadosDoTrabalho;
   resumo: Resumo | null;
-  /** O esqueleto de texto escolhido (16d): as seções entram no texto. Sem ele, o texto começa vazio ("Em branco"). */
-  esqueleto?: Esqueleto | null;
-  /** O texto trazido de um arquivo ("Novo trabalho a partir de um arquivo", 16a): entra no lugar do esqueleto. */
+  /** O texto trazido de um arquivo ("Novo trabalho a partir de um arquivo", 16a): entra no lugar das seções do tipo. */
   texto?: {
     blocos: Bloco[];
     imagens: Imagem[];
@@ -226,15 +218,15 @@ export function comDadosDoModelo(dados: DadosDoTrabalho, modelo: ModeloResolvido
 
 /**
  * O trabalho novo, com o que o assistente coletou. O nome do arquivo é o título.
- * O texto começa com um parágrafo vazio, como sempre, ou com as seções do esqueleto escolhido (16d).
+ * O texto começa com as seções do tipo, como títulos (R3g-4), ou com um parágrafo vazio ("Sem tipo").
  */
 export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, agora = new Date()): Trabalho {
   const dados = limparDados(comDadosDoModelo(r.dados, modelo));
   const iso = agora.toISOString();
   const documento = documentoVazio();
   documento.dados = dados;
-  let texto = textoDe(documento);
-  if (r.esqueleto) texto = blocosDoEsqueleto(r.esqueleto);
+  const doTipo = blocosDoTipo(dados.tipo);
+  let texto = doTipo.length ? doTipo : textoDe(documento);
   let abertura = aberturaPadrao(dados.tipo, modelo);
   // O que o arquivo trouxe para a Abertura entra; um resumo que a pessoa escreveu no assistente, no idioma de um que o arquivo trouxe, vale mais.
   const doArquivo = (r.texto?.abertura ?? []).filter((b) => !(b.tipo === "resumo" && r.resumo?.idioma === b.idioma));

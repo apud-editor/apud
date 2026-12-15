@@ -6,9 +6,8 @@
 // a mesma da 16b (o .docx), com um passo a mais: o LibreOffice entre o Word do Apud e o Apud.
 //
 // O que não volta, e por quê: a Abertura (a capa e as primeiras páginas entram como parágrafos; a pessoa as
-// refaz na Abertura, como diz o plano), a lista de referências (entra como texto, com o título dela), as
-// citações (o .docx do Apud as escreve como texto: elas entram como texto, e a 16f as reconhece) e a
-// orientação dos esqueletos (não sai no .docx).
+// refaz na Abertura, como diz o plano), a lista de referências (entra como texto, com o título dela) e as
+// citações (o .docx do Apud as escreve como texto: elas entram como texto, e a 16f as reconhece).
 
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";

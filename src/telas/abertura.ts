@@ -50,6 +50,7 @@ import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado } from "
 import { ENTRADAS_DO_SUMARIO, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { comPersonalizar, type LinhaDaJanelinha } from "../editor/janelinha";
 import { valorEfetivo } from "../modelos/herdar";
+import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { entraNaListaDeIlustracoes, especiesDoModelo, mesmaEspecie, numerarIlustracoes, tituloDaListaDaEspecie, type ListaDaIlustracao } from "../modelos/ilustracoes";
 import { excecoesDaPeca, type LugarDaPeca } from "./pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -546,7 +547,7 @@ export function faixasDaFolha(
     });
   const rotuloDoOrientador = () => {
     if (naPaginaDeTitulo) return "Professor(a)";
-    const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", dados.tipo === "disciplina" ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
+    const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", descricaoDoTipo(dados.tipo).deDisciplina ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
     return rotulo.replace(/:\s*$/, "") || "Orientação";
   };
   const doCampo = (campo: CampoDaPeca): Peca => {

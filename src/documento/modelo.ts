@@ -175,13 +175,18 @@
 //      a dica cinza que o editor mostra na seção vazia, que vem de um esqueleto
 //      de texto e não sai no PDF, no Word nem no Markdown. Um documento até a
 //      47 abre como está, e a cópia do modelo não muda.
+//  49 e 50. Partes R3g-1 e R3g-2: estão em src/arquivos/formato.ts.
+//  51. Parte R3g-4. A lista única de tipos: o tipo do trabalho ganha seis
+//      valores (TIPOS_DE_TRABALHO), e o título deixa de guardar a orientação
+//      da 16d (a conversão a tira; ela não saía no PDF, no Word nem no
+//      Markdown). Detalhes em src/arquivos/formato.ts.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 50;
+export const VERSAO_DO_FORMATO = 51;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -307,12 +312,6 @@ export interface Titulo {
   nivel: NivelDeTitulo;
   trechos: Trecho[];
   excecoes?: Excecoes;
-  /**
-   * A orientação da seção (16d, versão 48): uma frase curta que o editor mostra em cinza no parágrafo
-   * vazio logo abaixo do título, enquanto a seção não tem texto. Vem de um esqueleto de texto. É só da
-   * tela: não sai no PDF, no Word nem no Markdown.
-   */
-  dica?: string;
 }
 
 export interface Paragrafo {
@@ -769,8 +768,11 @@ export interface Imagem {
 // ---------------------------------------------------------------------------
 // Dados do trabalho e elementos antes do texto (fase 3)
 
-/** O tipo de trabalho escolhido no assistente. Decide o tamanho do resumo e, na APA, o modo (estudante ou profissional). */
-export const TIPOS_DE_TRABALHO = ["disciplina", "estagio", "artigo", "tcc"] as const;
+/**
+ * O tipo de trabalho escolhido no Novo trabalho. Os 4 primeiros valem desde a versão 2; os outros (e "Sem
+ * tipo"), desde a 51 (R3g-4). O que cada um muda está numa linha só, em documento/tipos-de-trabalho.ts.
+ */
+export const TIPOS_DE_TRABALHO = ["disciplina", "estagio", "artigo", "tcc", "semTipo", "estudoDeCaso", "relatoDeExperiencia", "projetoDePesquisa", "resenha", "fichamento"] as const;
 export type TipoDeTrabalho = (typeof TIPOS_DE_TRABALHO)[number];
 
 /** Os dados que montam a capa, a folha de rosto e a página de título. Só o tipo e o idioma são obrigatórios. */

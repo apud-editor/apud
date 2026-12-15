@@ -39,6 +39,7 @@ import {
   type PecaDaFolha,
 } from "../documento/modelo";
 import { PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
+import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
@@ -415,7 +416,7 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
       const nome = d.orientador?.trim();
       if (!nome) return [];
       if (naPaginaDeTitulo) return [nome];
-      const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", d.tipo === "disciplina" ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
+      const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", descricaoDoTipo(d.tipo).deDisciplina ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
       return [`${rotulo} ${nome}`.trim()];
     }
     case "dataDeAprovacao": {
