@@ -60,7 +60,7 @@ describe("assistente de novo trabalho", () => {
   it("começa pelo passo 1: tipo e modelo, sem criar nada", () => {
     const html = renderToStaticMarkup(createElement(Assistente, { aoCriar: nada, aoCancelar: nada }));
     expect(html).toContain("Que trabalho é este?");
-    for (const t of ["Trabalho de disciplina", "Relatório de estágio", "Artigo", "Trabalho de conclusão de curso"]) expect(html).toContain(t);
+    for (const t of ["Sem tipo", "Trabalho de disciplina", "Relatório de estágio", "Artigo", "TCC (monografia)"]) expect(html).toContain(t);
     expect(html).toContain("ABNT");
     expect(html).toContain("APA");
     expect(html).toContain("Tipo e modelo");

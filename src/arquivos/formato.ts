@@ -448,7 +448,7 @@
 //   { "tipo": "titulo", "nivel": 1, "trechos": [{ "texto": "Introdução" }],
 //     "dica": "Apresente o caso e diga por que vale a pena estudá-lo." }
 // O editor a mostra em cinza no parágrafo vazio abaixo do título, enquanto a
-// seção não tem texto; ela vem de um esqueleto de texto (src/esqueletos/) e não
+// seção não tem texto; ela vinha de um esqueleto de texto (até a R3g-4) e não
 // sai no PDF, no Word nem no Markdown. Num arquivo de antes, a dica estraga o
 // bloco. A cópia do modelo não muda, e não há conversão.
 //
@@ -488,6 +488,16 @@
 // guarda a versão mantida. A cópia do modelo não muda, e o PDF, o Word e o
 // Markdown saem iguais (o exemplo da 49 em src/arquivos/exemplos/).
 //
+// Versão 51 (parte R3g-4): a lista única de tipos. O tipo do trabalho
+// ("dados.tipo") ganha seis valores: "semTipo", "estudoDeCaso",
+// "relatoDeExperiencia", "projetoDePesquisa", "resenha" e "fichamento" (os 4
+// de antes continuam valendo; num arquivo de antes, um tipo novo estraga os
+// dados). O que cada tipo muda está em src/documento/tipos-de-trabalho.ts. O
+// título deixa de guardar a orientação da 16d ("dica"): a conversão a tira de
+// um arquivo das versões 48 a 50 (ela era só da tela; o texto da pessoa não
+// muda), e numa 51 ela estraga o bloco. A cópia do modelo não muda, e o PDF, o
+// Word e o Markdown saem iguais (o exemplo da 50 em src/arquivos/exemplos/).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -506,6 +516,7 @@ import {
   PAPEIS_DA_OBRA,
   SUBTIPOS,
   type TipoDeReferencia,
+  type TipoDeTrabalho,
   FORMAS_DO_AUTOR_NO_TEXTO,
   type FormaDoAutorNoTexto,
   type CitacaoAMao,
@@ -607,7 +618,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 50;
+export const VERSAO_DO_ARQUIVO = 51;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -924,7 +935,7 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     blocos.push(bloco);
   }
 
-  const dados = conferirDados(v.dados);
+  const dados = conferirDados(v.dados, v.versao);
   if (!dados) return "os dados do trabalho (título, autores, curso...) estão estragados";
   // A Abertura: até a 48, à parte (nas versões 5 e 6, em caixas de marcar), convertida em blocos da lista; desde a 49, na lista.
   let abertura: { blocos: BlocoNaAbertura[]; guardados: TextoGuardavel[]; semIdentificacao: boolean };
@@ -1048,9 +1059,10 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (!t || ![1, 2, 3, 4, 5].includes(nivel as number)) return null;
       // (Uma versão de teste guardava "numerado"; hoje o número é escrito no texto, e o campo é ignorado.)
       const ex = excecoesDoBloco(b, `titulos.nivel${nivel}`);
-      // 16d (versão 48): a orientação da seção, uma frase (texto não vazio). Num arquivo de antes, estraga o bloco.
-      if (b.dica !== undefined && (versao < 48 || !texto(b.dica) || !b.dica.trim())) return null;
-      return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, trechos: t, ...(typeof b.dica === "string" ? { dica: b.dica } : {}), ...ex };
+      // 16d (versões 48 a 50): a orientação da seção, uma frase (texto não vazio). Fora delas, estraga o bloco.
+      // R3g-4 (versão 51): a conversão a tira (era só da tela: não saía no PDF, no Word nem no Markdown).
+      if (b.dica !== undefined && (versao < 48 || versao > 50 || !texto(b.dica) || !b.dica.trim())) return null;
+      return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, trechos: t, ...ex };
     }
     case "lista": {
       const itens = conferirItens(b.itens, versao);
@@ -1423,10 +1435,14 @@ function conferirNotaDoAutor(v: unknown): v is NotaDoAutor {
   return objeto(v) && Object.keys(v).every((k) => (PARTES_DA_NOTA_DO_AUTOR as readonly string[]).includes(k)) && PARTES_DA_NOTA_DO_AUTOR.every((p) => opcional(v[p], texto));
 }
 
+/** Os tipos de trabalho até a versão 50 (antes da lista única da R3g-4). */
+const TIPOS_ATE_A_VERSAO_50: readonly TipoDeTrabalho[] = ["disciplina", "estagio", "artigo", "tcc"];
+
 /** Os dados do trabalho. Campos que este Apud não conhece são mantidos. */
-function conferirDados(v: unknown): DadosDoTrabalho | null {
+function conferirDados(v: unknown, versao: number): DadosDoTrabalho | null {
   if (!objeto(v)) return null;
-  if (!(TIPOS_DE_TRABALHO as readonly unknown[]).includes(v.tipo)) return null;
+  // R3g-4 (versão 51): os seis tipos novos. Num arquivo de antes, só os 4 de então.
+  if (!((versao >= 51 ? TIPOS_DE_TRABALHO : TIPOS_ATE_A_VERSAO_50) as readonly unknown[]).includes(v.tipo)) return null;
   if (!texto(v.idioma) || !v.idioma || !texto(v.titulo)) return null;
   if (!Array.isArray(v.autores) || !v.autores.every(texto)) return null;
   if (!CAMPOS_DOS_DADOS.every((c) => opcional(v[c], texto))) return null;

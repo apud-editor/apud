@@ -4,6 +4,7 @@ import { elementosDaAbertura } from "../forma/abertura";
 import { lerArquivo, escreverArquivo } from "../arquivos/formato";
 import { pecasDe, textoDe } from "../documento/lista";
 import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
+import { blocosDoTipo } from "../documento/tipos-de-trabalho";
 import {
   aberturaPadrao,
   dataDoCampo,
@@ -106,7 +107,8 @@ describe("trabalho novo", () => {
     expect(t.modelo.identificacao.nome).toBe("ABNT");
     expect(t.documento.dados).toMatchObject({ tipo: "tcc", titulo: "Um título", autores: ["Maria Silva"], curso: "Psicologia", ano: 2026 });
     expect(pecasDe(t.documento)).toEqual([{ tipo: "capa" }, { tipo: "folhaDeRosto" }, resumo, { tipo: "sumario" }]);
-    expect(textoDe(t.documento)).toEqual([{ tipo: "paragrafo", trechos: [] }]);
+    // R3g-4: o texto começa com as seções do tipo (antes da lista única, só com um parágrafo vazio).
+    expect(textoDe(t.documento)).toEqual(blocosDoTipo("tcc"));
     expect(t.criadoEm).toBe("2026-11-22T12:00:00.000Z");
   });
 

@@ -32,8 +32,6 @@ struct Abertos {
     pasta: Result<Pasta, String>,
     /// Os modelos da pessoa: Documentos\Apud\Arquivos do Apud\Modelos (até a R3g-3, Documentos\Apud\Modelos).
     modelos: Result<Pasta, String>,
-    /// Os esqueletos de texto da pessoa: a mesma pasta dos modelos, com a extensão .apudesqueleto (etapa 16d).
-    esqueletos: Result<Pasta, String>,
     /// A biblioteca de referências da pessoa: Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca.
     biblioteca: Result<PathBuf, String>,
     /// A mudança da R3g-3 não terminou, e a biblioteca está no lugar de antes (Documentos\Apud): a conversão dela (R3g-2)
@@ -55,7 +53,6 @@ fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
     });
     Abertos {
         modelos: dos_arquivos.clone().and_then(|l| Pasta::abrir_modelos(&l.modelos)),
-        esqueletos: dos_arquivos.clone().and_then(|l| Pasta::abrir_esqueletos(&l.modelos)),
         biblioteca_no_lugar_de_antes: matches!(dos_arquivos.as_ref().map(|l| &l.mudanca), Ok(Mudanca::Pendente(_))),
         biblioteca: dos_arquivos.map(|l| l.biblioteca.clone()),
         pasta: pasta.map(|p| match &lugares {
@@ -78,10 +75,6 @@ impl Estado {
 
     fn usar_modelos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
         self.fila.na_vez(|| f(self.abertos().modelos.as_ref().map_err(|e| e.clone())?))
-    }
-
-    fn usar_esqueletos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
-        self.fila.na_vez(|| f(self.abertos().esqueletos.as_ref().map_err(|e| e.clone())?))
     }
 
     fn usar_biblioteca<T>(&self, f: impl FnOnce(&PathBuf) -> Result<T, String>) -> Result<T, String> {
@@ -262,24 +255,6 @@ async fn renomear_modelo(app: AppHandle, arquivo: String, nome: String) -> Resul
 #[tauri::command]
 async fn apagar_modelo(app: AppHandle, arquivo: String) -> Result<(), String> {
     no_fundo(move || estado(&app).usar_modelos(|p| p.apagar(&arquivo))).await
-}
-
-// Os esqueletos de texto da pessoa (etapa 16d): os mesmos cuidados dos modelos, na mesma pasta.
-
-#[tauri::command]
-async fn listar_esqueletos(app: AppHandle) -> Result<Vec<ArquivoNaPasta>, String> {
-    no_fundo(move || estado(&app).usar_esqueletos(arquivos_da_pasta)).await
-}
-
-#[tauri::command]
-async fn criar_esqueleto(app: AppHandle, nome: String, conteudo: String) -> Result<String, String> {
-    no_fundo(move || estado(&app).usar_esqueletos(|p| p.criar(&nome, &conteudo))).await
-}
-
-/// Apaga um esqueleto da pessoa. A tela confirma antes.
-#[tauri::command]
-async fn apagar_esqueleto(app: AppHandle, arquivo: String) -> Result<(), String> {
-    no_fundo(move || estado(&app).usar_esqueletos(|p| p.apagar(&arquivo))).await
 }
 
 // A biblioteca de referências da pessoa (parte 5e): um arquivo só, na subpasta do Apud (R3g-3).
@@ -742,9 +717,6 @@ pub fn run() {
             salvar_modelo,
             renomear_modelo,
             apagar_modelo,
-            listar_esqueletos,
-            criar_esqueleto,
-            apagar_esqueleto,
             ler_biblioteca,
             salvar_biblioteca,
             guardar_biblioteca_estragada,

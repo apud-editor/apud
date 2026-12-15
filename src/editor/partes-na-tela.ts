@@ -13,6 +13,7 @@
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Bloco, TipoDeTrabalho } from "../documento/modelo";
+import { comoArtigo } from "../documento/tipos-de-trabalho";
 import { letrasDasPartes } from "../documento/partes";
 import {
   NO_DA_DEFINICAO,
@@ -49,13 +50,13 @@ export function elementoDaPaginaNova(no: NoPM): string | null {
 
 /**
  * Se o bloco começa numa página nova no PDF: o modelo diz "sim", "não" ou
- * "menos em artigo" (a ABNT: só o artigo fica sem), e o bloco pode ter um "só este".
+ * "menos em artigo" (a ABNT: o artigo e os tipos que se comportam como ele ficam sem), e o bloco pode ter um "só este".
  */
 export function comecaEmPaginaNova(modelo: ModeloResolvido, tipoDoTrabalho: TipoDeTrabalho, no: NoPM): boolean {
   const el = elementoDaPaginaNova(no);
   if (!el) return false;
   const v = valorNoBloco(modelo, el, "página nova", (no.attrs.excecoes as never) ?? undefined)?.texto;
-  return v === "sim" || (v === "menos em artigo" && tipoDoTrabalho !== "artigo");
+  return v === "sim" || (v === "menos em artigo" && !comoArtigo(tipoDoTrabalho));
 }
 
 export interface PaginaNovaDaParte {

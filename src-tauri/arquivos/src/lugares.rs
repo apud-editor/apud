@@ -76,7 +76,7 @@ pub struct Lugares {
     pub pasta_do_apud: Option<PathBuf>,
     /// O arquivo da biblioteca.
     pub biblioteca: PathBuf,
-    /// A pasta dos modelos (e dos esqueletos) da pessoa.
+    /// A pasta dos modelos da pessoa (onde também ficaram os esqueletos que ela salvou na 16d; o Apud não os lê desde a R3g-4).
     pub modelos: PathBuf,
     /// A pasta das cópias de segurança.
     pub copias: PathBuf,
@@ -477,7 +477,7 @@ mod testes {
         // Abrir de novo não muda nada.
         assert_eq!(Lugares::abrir(&raiz), l);
         tudo_no_lugar_novo(&raiz, &l);
-        // O Painel, os modelos e os esqueletos leem do lugar novo; a subpasta não é uma pasta da pessoa.
+        // O Painel e os modelos leem do lugar novo; a subpasta não é uma pasta da pessoa.
         let p = Pasta::abrir(&raiz).unwrap().com_os_lugares(&l);
         assert_eq!(p.pastas().unwrap(), vec!["TCC".to_string()]);
         let mut lista: Vec<_> = p.listar().unwrap().into_iter().map(|a| a.arquivo).collect();
@@ -485,8 +485,8 @@ mod testes {
         assert_eq!(lista, vec!["Relato.apud", "TCC/Artigo.apud"]);
         let modelos: Vec<_> = Pasta::abrir_modelos(&l.modelos).unwrap().listar().unwrap().into_iter().map(|a| a.arquivo).collect();
         assert_eq!(modelos, vec!["Revista.apudmodelo"]);
-        let esqueletos: Vec<_> = Pasta::abrir_esqueletos(&l.modelos).unwrap().listar().unwrap().into_iter().map(|a| a.arquivo).collect();
-        assert_eq!(esqueletos, vec!["Disciplina.apudesqueleto"]);
+        // O esqueleto salvo (16d) vai junto, mesmo que o Apud já não o leia (R3g-4).
+        assert!(l.modelos.join("Disciplina.apudesqueleto").is_file());
         // Uma cópia de segurança nova vai para o lugar novo.
         let copia = p.guardar_copia("TCC/Artigo.apud", 41).unwrap();
         assert_eq!(copia, Path::new(PASTA_DO_APUD).join(PASTA_DAS_COPIAS).join("TCC").join("Artigo (versão 41).apud").display().to_string());

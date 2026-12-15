@@ -11,6 +11,7 @@
 
 import { textoDe } from "../documento/lista";
 import type { Documento, TipoDeTrabalho } from "../documento/modelo";
+import { comoArtigo } from "../documento/tipos-de-trabalho";
 import {
   entraNaListaDeIlustracoes,
   numerarIlustracoes,
@@ -105,7 +106,7 @@ export function paginasDaAbertura(
   const textoEmPaginaNova = forma.abertura.textoEmPaginaNova;
   const semPaginaNova =
     textoEmPaginaNova === "não" ||
-    (textoEmPaginaNova === "menos em artigo" && tipoDoTrabalho === "artigo");
+    (textoEmPaginaNova === "menos em artigo" && comoArtigo(tipoDoTrabalho));
   const textoNaMesmaPagina =
     !!ultimo &&
     ((ultimo.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(modelo)) ||

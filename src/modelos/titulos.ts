@@ -16,6 +16,7 @@
 //     do sumário. Não gasta número nem zera os do texto.
 
 import type { Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
+import { comoArtigo } from "../documento/tipos-de-trabalho";
 import { numeroNaForma, type FormaDoNumeroDoTitulo } from "./algarismos";
 import { valorNoBloco } from "./excecoes";
 import { valorEfetivo } from "./herdar";
@@ -51,7 +52,7 @@ export function numeraSozinho(modelo: ModeloResolvido, nivel: NivelDeTitulo, exc
 /** Se o título começa em página nova neste trabalho. */
 export function comecaEmPaginaNova(modelo: ModeloResolvido, nivel: NivelDeTitulo, tipo: TipoDeTrabalho, excecoes?: Excecoes): boolean {
   const v = valorNoBloco(modelo, `titulos.nivel${nivel}`, "página nova", excecoes)?.texto;
-  return v === "sim" || (v === "menos em artigo" && tipo !== "artigo");
+  return v === "sim" || (v === "menos em artigo" && !comoArtigo(tipo));
 }
 
 /** Se as letras do título vão em maiúsculas no PDF: o destaque pede e o Apud pode mexer. */

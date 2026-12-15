@@ -64,11 +64,7 @@ As partes que mexem no motor, no formato ou em onde os arquivos moram (escolha d
 
 **R3g-3, a subpasta "Arquivos do Apud": feita em 15/12/2026** (`documentos/estado/R3g-3.md`). As perguntas dela estão em `pendencias-resolvidas.md`; a da pasta dos trabalhos trocada nas Preferências foi para a etapa 6 (item 11 do grupo da etapa 6), e o que fazer com os esqueletos salvos continua na R3g-4 (item 2, abaixo). O que só dá para ver no Windows está no item 57 de "A conferir no Windows".
 
-**R3g-4, a lista única de tipos:**
-1. **O que o tipo muda no motor hoje, e o que cada tipo novo faz ali** (R3e): hoje o tipo entra na regra "menos em artigo" da página nova antes do Título 1 (muda o PDF e o Word), nos elementos que ligam sozinhos num trabalho novo e na pergunta da troca de norma. Os cinco tipos novos (estudo de caso, relato de experiência, projeto de pesquisa, resenha, fichamento) caem hoje em "não é artigo".
-2. **Os esqueletos que a pessoa salvou** (R3e): "Salvar como esqueleto…" sai, mas os arquivos dela não se apagam; a parte propõe o que fazer com eles. Desde a R3g-3, eles moram em Documentos\Apud\Arquivos do Apud\Modelos, junto com os modelos (a pasta "Modelos" foi inteira para lá, e nenhum arquivo se apagou).
-3. **"Inserir › Esqueleto…" sai de vez** (decisão do Francisco, 14/12/2026, à noite; a leitura B de `reforma-decisoes-ux.md`, seção 3.5): o item sai da lista de inserir (a "/" e o menu Inserir), sem ficar com o nome "Seções de um tipo de trabalho…", e as seções de um tipo só entram ao criar o trabalho. **A parte cumpre a decisão.**
-4. **Se o arquivo passar a guardar tipos novos, a versão do formato sobe;** os 4 tipos de hoje continuam valendo, e a conversão não muda nada num trabalho antigo.
+**R3g-4, a lista única de tipos: feita em 15/12/2026** (`documentos/estado/R3g-4.md`). As quatro perguntas dela estão em `pendencias-resolvidas.md`. O que só dá para ver no Windows está no item 60 de "A conferir no Windows". **Com ela, a R3g está inteira;** a próxima é a etapa 4.
 
 ## Etapa 4, a direção visual: o que a reforma da UX deixou
 As decisões visuais que os esboços deixaram de propósito (a lista com as razões está em `documentos/consulta/reforma-decisoes-ux.md`, seção 9). A cor e o desenho são do Francisco, depois de ver as opções lado a lado:
@@ -439,7 +435,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 57. **A subpasta "Arquivos do Apud", da R3g-3** (o passo a passo está em `documentos/estado/R3g-3.md`):
     - antes de instalar a versão nova, olhar Documentos › Apud (a biblioteca, a pasta Modelos e a `.cópias de segurança` estão ali); instalar e abrir o Apud: Documentos › Apud fica só com os trabalhos, as pastas suas, as exportações antigas (.pdf, .docx, .md) e a pasta "Arquivos do Apud"; dentro dela, a biblioteca, a pasta Modelos e a pasta "Cópias de segurança";
     - a pasta "Arquivos do Apud" não aparece no Painel, nem na contagem, nem em "Mover para"; criar uma pasta com esse nome é recusado;
-    - a Biblioteca abre com as suas obras; Painel › Modelos mostra os seus modelos; "Novo trabalho" mostra os esqueletos que você salvou;
+    - a Biblioteca abre com as suas obras; Painel › Modelos mostra os seus modelos; os esqueletos que você salvou estão em Arquivos do Apud › Modelos (desde a R3g-4, o Apud não os lê mais; ver o item 60);
     - abrir um trabalho feito numa versão antiga, escrever uma letra e esperar o "Salvo": a cópia de segurança aparece em Arquivos do Apud › Cópias de segurança;
     - com o OneDrive sincronizando Documentos: fechar e abrir o Apud de novo não muda mais nada, e nada some do OneDrive.
 58. **A Abertura em blocos, da R3g-1** (o passo a passo está em `documentos/estado/R3g-1.md`):
@@ -452,3 +448,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - editar em Painel › Biblioteca uma obra que um trabalho usa e abrir o trabalho: a correção chega, sem pergunta;
     - uma obra a que você tinha respondido "Manter as deste trabalho" continua com a versão do trabalho, mesmo corrigida na biblioteca;
     - fechar e abrir o Apud de novo: nada muda.
+60. **A lista única de tipos, da R3g-4** (o passo a passo está em `documentos/estado/R3g-4.md`):
+    - abrir os seus trabalhos (o artigo em APA, o relatório de estágio e o estudo de caso em ABNT): abrem como antes, com o mesmo tipo em Configurações › Trabalho; o PDF e o .docx de cada um saem iguais aos de antes (se algum veio de um esqueleto, só as dicas em cinza das seções vazias somem);
+    - criar um trabalho novo de cada tipo, em ABNT: as seções chegam como títulos, sem as dicas; o artigo, a resenha e o fichamento sem capa, sem folha de rosto e sem a página nova antes de cada título principal; os outros com capa, folha de rosto e a página nova (o relatório de estágio e o TCC, também com o sumário); "Sem tipo" com o texto vazio e nada na Abertura;
+    - o menu Inserir não tem mais "Esqueleto…" nem "Salvar como esqueleto…"; os esqueletos que você salvou continuam em Documentos › Apud › Arquivos do Apud › Modelos.

@@ -26,6 +26,7 @@ import {
   type TextoDaAbertura,
   type TipoDaAbertura,
 } from "../documento/modelo";
+import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import { ehPortugues, palavraNoIdioma, type TraducaoDoModelo } from "../modelos/idiomas";
@@ -230,20 +231,6 @@ export function ocupaAFolha(tipo: TipoDaAbertura, modelo?: ModeloResolvido): boo
 // ---------------------------------------------------------------------------
 // Natureza do trabalho (folha de rosto)
 
-const COMECO: Record<DadosDoTrabalho["tipo"], string> = {
-  disciplina: "Trabalho apresentado",
-  estagio: "Relatório de estágio apresentado",
-  artigo: "Artigo apresentado",
-  tcc: "Trabalho de Conclusão de Curso apresentado",
-};
-
-const FIM: Record<DadosDoTrabalho["tipo"], string> = {
-  disciplina: "como requisito parcial para aprovação na disciplina",
-  estagio: "como requisito parcial para aprovação no estágio",
-  artigo: "como requisito parcial para aprovação",
-  tcc: "como requisito parcial para a conclusão do curso",
-};
-
 /**
  * O gênero do nome da instituição, pela primeira palavra: "a" (Universidade,
  * Faculdade, Fundação), "o" (Instituto, Centro) ou "" quando não dá para saber
@@ -281,11 +268,12 @@ export function naturezaDoTrabalho(d: DadosDoTrabalho): string {
   const instituicao = d.instituicao?.trim();
   if (!disciplina && !curso && !instituicao) return "";
   const partes: string[] = [];
-  if (disciplina && d.tipo === "disciplina") partes.push(`à disciplina de ${disciplina}`);
+  const tipo = descricaoDoTipo(d.tipo);
+  if (disciplina && tipo.deDisciplina) partes.push(`à disciplina de ${disciplina}`);
   if (curso) partes.push(`${partes.length ? "do" : "ao"} curso de ${curso}${instituicao ? ` ${deNome(instituicao)}` : ""}`);
   else if (instituicao) partes.push(partes.length ? deNome(instituicao) : aNome(instituicao));
-  const fim = d.tipo === "disciplina" && !disciplina ? "como requisito parcial para aprovação" : FIM[d.tipo];
-  return `${COMECO[d.tipo]} ${partes.join(", ")}, ${fim}.`;
+  const fim = tipo.deDisciplina && !disciplina ? "como requisito parcial para aprovação" : tipo.requisito;
+  return `${tipo.apresentado} ${partes.join(", ")}, ${fim}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -444,9 +432,9 @@ export function tituloRepetido(modelo: ModeloResolvido, doc: Pick<Documento, "da
 // ---------------------------------------------------------------------------
 // A página de título da APA e o cabeçalho (etapa 3h)
 
-/** Se a página de título está no modo profissional da APA: o trabalho é artigo e o modelo pede. */
+/** Se a página de título está no modo profissional da APA: o trabalho é para revista (o artigo) e o modelo pede. */
 export function modoProfissional(modelo: ModeloResolvido, d: DadosDoTrabalho): boolean {
-  return d.tipo === "artigo" && valorEfetivo(modelo, "abertura.paginaDeTitulo", "modo quando o trabalho é artigo")?.texto === "profissional";
+  return descricaoDoTipo(d.tipo).paraRevista && valorEfetivo(modelo, "abertura.paginaDeTitulo", "modo quando o trabalho é artigo")?.texto === "profissional";
 }
 
 /** "Curso, Instituição": a afiliação da página de título da APA, numa linha. */

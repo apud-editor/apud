@@ -105,7 +105,7 @@ describe("menus do cabeçalho", () => {
     expect(sem).not.toContain("Citação (@)");
   });
 
-  it("Inserir em grupos (17e-C, item 9): cada grupo com o seu título pequeno, na ordem de quem escreve, e o Esqueleto no fim", () => {
+  it("Inserir em grupos (17e-C, item 9): cada grupo com o seu título pequeno, na ordem de quem escreve; o Esqueleto saiu (R3g-4)", () => {
     const grupos = (itens: ItemDeMenu[]) => {
       const feito: Array<[string, string[]]> = [];
       for (const i of itens) {
@@ -115,19 +115,17 @@ describe("menus do cabeçalho", () => {
       }
       return feito;
     };
-    expect(grupos(menu("inserir", { aoEscolherEsqueleto: () => {}, aoSalvarComoEsqueleto: () => {} }).itens)).toEqual([
+    const itens = menu("inserir").itens;
+    expect(grupos(itens)).toEqual([
       ["No texto", ["Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Epígrafe"]],
       ["Citações", ["Citação (@)", "Referência cruzada…", "Referência da obra…", "Lista de referências"]],
       ["Índice e idioma", ["Marcar no índice…", "Idioma do trecho…", "Índice remissivo"]],
       ["Página", ["Quebra de página", "Página em branco", "Espaço"]],
       ["Depois do texto", ["Apêndice", "Anexo", "Glossário"]],
-      ["—", ["Esqueleto…", "Salvar como esqueleto…"]],
     ]);
-    // O Esqueleto fica depois de um separador, no fim, e não dentro do grupo anterior.
-    const itens = menu("inserir", { aoEscolherEsqueleto: () => {} }).itens;
-    const i = itens.findIndex((x) => x.id === "esqueleto");
-    expect(itens[i - 1]).toMatchObject({ tipo: "separador" });
-    expect(i).toBe(itens.length - 1);
+    // R3g-4 (Francisco, 14/12/2026, à noite: a leitura B): as seções de um tipo só entram ao criar o trabalho.
+    // Nem "Esqueleto…", nem "Salvar como esqueleto…", nem "Seções de um tipo de trabalho…".
+    expect(JSON.stringify(montarMenus(contexto()))).not.toMatch(/squeleto|Seções de um tipo/);
     // Sem poder citar, o grupo "Citações" continua (com a referência cruzada), só sem a citação.
     expect(grupos(menu("inserir", { podeCitar: false }).itens)[1]).toEqual(["Citações", ["Referência cruzada…", "Referência da obra…", "Lista de referências"]]);
   });
