@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::Duration;
 
-use crate::{gravar_atomico, traduzir, ARQUIVO_DA_BIBLIOTECA, EXTENSAO, PASTA_DOS_MODELOS};
+use crate::{gravar_atomico, traduzir, ARQUIVO_DA_BIBLIOTECA, PASTA_DOS_MODELOS};
 
 /// O nome da subpasta do Apud, dentro da pasta dos trabalhos (Francisco, 14/12/2026).
 pub const PASTA_DO_APUD: &str = "Arquivos do Apud";
@@ -61,6 +61,10 @@ pub enum Mudanca {
     Feita,
     /// A mudança não terminou (o motivo vai junto): o Apud usa o lugar antigo e tenta de novo na próxima abertura.
     Pendente(String),
+    /// O Apud não conseguiu ler a pasta dos trabalhos nem achar ou criar a subpasta dele (o motivo vai junto). Sem saber
+    /// se a mudança já foi feita, ele não lê nem grava a biblioteca e os modelos em lugar nenhum nesta abertura: gravar no
+    /// lugar antigo depois da mudança deixaria o que a pessoa fizesse num arquivo que o Apud não lê mais.
+    Indisponivel(String),
 }
 
 /// Os lugares dos arquivos do Apud, todos calculados a partir da pasta dos trabalhos.
@@ -82,13 +86,14 @@ pub struct Lugares {
 
 impl Lugares {
     /// Acha (ou cria) a subpasta do Apud na pasta dos trabalhos, faz a mudança dos arquivos de antes e diz onde cada
-    /// coisa mora. Nunca falha: se a mudança não terminar, os lugares são os antigos, que continuam valendo.
+    /// coisa mora. Se a mudança não terminar, os lugares são os antigos, que continuam valendo (`Mudanca::Pendente`); se
+    /// nem a subpasta der para achar ou criar, a biblioteca e os modelos ficam fora desta abertura (`Mudanca::Indisponivel`).
     pub fn abrir(trabalhos: &Path) -> Lugares {
         let pasta = match achar_ou_criar_a_pasta_do_apud(trabalhos) {
             Ok(p) => p,
-            Err(e) => return Lugares::antigos(trabalhos, None, e),
+            Err(e) => return Lugares { mudanca: Mudanca::Indisponivel(e.clone()), ..Lugares::antigos(trabalhos, None, e) },
         };
-        if !pasta.join(MARCA_DA_MUDANCA).exists() {
+        if !pasta.join(MARCA_DA_MUDANCA).is_file() {
             // Primeiro tempo: copiar e conferir tudo. Nada sai do lugar antigo.
             let copiado = copiar_tudo(trabalhos, &pasta).and_then(|_| gravar_marca(&pasta.join(MARCA_DA_MUDANCA), TEXTO_DA_MARCA_DA_MUDANCA));
             if let Err(e) = copiado {
@@ -160,8 +165,9 @@ fn achar_ou_criar_a_pasta_do_apud(trabalhos: &Path) -> Result<PathBuf, String> {
         .collect();
     candidatas.sort();
     if let Some((_, pasta)) = candidatas.into_iter().find(|(_, caminho)| e_a_pasta_do_apud(caminho)) {
-        // Se a marca se perdeu, volta (a pasta foi reconhecida pelo que tem dentro).
-        gravar_marca(&pasta.join(MARCA_DA_PASTA_DO_APUD), TEXTO_DA_MARCA_DA_PASTA)?;
+        // Se a marca se perdeu, volta (a pasta foi reconhecida pelo que tem dentro). Se não der para gravá-la agora, a
+        // pasta continua reconhecida pelo que tem dentro.
+        let _ = gravar_marca(&pasta.join(MARCA_DA_PASTA_DO_APUD), TEXTO_DA_MARCA_DA_PASTA);
         return Ok(pasta);
     }
     let livre = (1..1000u32)
@@ -170,27 +176,19 @@ fn achar_ou_criar_a_pasta_do_apud(trabalhos: &Path) -> Result<PathBuf, String> {
         .ok_or_else(|| "já existem pastas demais com o nome da pasta do Apud".to_string())?;
     // `create_dir`, e não `create_dir_all`: se uma pasta com esse nome aparecer de repente, falha em vez de usá-la.
     fs::create_dir(&livre).map_err(|e| format!("não consegui criar a pasta {}: {}", livre.display(), traduzir(&e)))?;
-    gravar_marca(&livre.join(MARCA_DA_PASTA_DO_APUD), TEXTO_DA_MARCA_DA_PASTA)?;
+    if let Err(e) = gravar_marca(&livre.join(MARCA_DA_PASTA_DO_APUD), TEXTO_DA_MARCA_DA_PASTA) {
+        // Sem a marca, a pasta pareceria da pessoa: a que o Apud acabou de criar sai (só se estiver vazia).
+        let _ = fs::remove_dir(&livre);
+        return Err(e);
+    }
     Ok(livre)
 }
 
-/// Uma pasta com o nome da do Apud é dele se tem a marca; sem a marca, se tem alguma coisa do Apud dentro e nenhum
-/// trabalho (uma pasta de trabalhos da pessoa tem trabalhos, ou está vazia).
+/// Uma pasta com o nome da do Apud é dele se tem uma das duas marcas, que só o Apud grava: a da pasta ou, se ela se
+/// perdeu, a da mudança. O que mais houver dentro (uma biblioteca, uma pasta "Modelos") não basta: a pessoa pode ter
+/// posto ali.
 fn e_a_pasta_do_apud(pasta: &Path) -> bool {
-    if pasta.join(MARCA_DA_PASTA_DO_APUD).is_file() {
-        return true;
-    }
-    let tem_coisa_do_apud = pasta.join(MARCA_DA_MUDANCA).is_file()
-        || pasta.join(ARQUIVO_DA_BIBLIOTECA).is_file()
-        || pasta.join(PASTA_DOS_MODELOS).is_dir()
-        || pasta.join(PASTA_DAS_COPIAS).is_dir();
-    tem_coisa_do_apud && !tem_trabalho(pasta)
-}
-
-fn tem_trabalho(pasta: &Path) -> bool {
-    fs::read_dir(pasta).map_or(true, |entradas| {
-        entradas.flatten().any(|e| e.file_name().to_string_lossy().to_lowercase().ends_with(EXTENSAO) && e.path().is_file())
-    })
+    pasta.join(MARCA_DA_PASTA_DO_APUD).is_file() || pasta.join(MARCA_DA_MUDANCA).is_file()
 }
 
 /// Grava uma marca (um arquivo pequeno, escondido no Windows). Se ela já existe, fica como está.
@@ -205,7 +203,7 @@ fn gravar_marca(caminho: &Path, texto: &str) -> Result<(), String> {
     }
     match opcoes.open(caminho) {
         Ok(mut f) => f.write_all(texto.as_bytes()).and_then(|_| f.sync_all()).map_err(|e| format!("não consegui gravar a marca da pasta do Apud: {}", traduzir(&e))),
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists && caminho.is_file() => Ok(()),
         Err(e) => Err(format!("não consegui gravar a marca da pasta do Apud: {}", traduzir(&e))),
     }
 }
@@ -217,8 +215,12 @@ fn arquivos_a_mudar(trabalhos: &Path, pasta: &Path) -> Result<Vec<(PathBuf, Path
     let entradas = fs::read_dir(trabalhos).map_err(|e| format!("não consegui ler a pasta dos trabalhos: {}", traduzir(&e)))?;
     for entrada in entradas.flatten() {
         let nome = entrada.file_name().to_string_lossy().into_owned();
-        if (nome == ARQUIVO_DA_BIBLIOTECA || e_copia_da_biblioteca_estragada(&nome)) && entrada.path().is_file() {
-            lista.push((entrada.path(), pasta.join(&nome)));
+        if nome == ARQUIVO_DA_BIBLIOTECA || e_copia_da_biblioteca_estragada(&nome) {
+            match entrada.file_type() {
+                Ok(t) if t.is_file() => lista.push((entrada.path(), pasta.join(&nome))),
+                Ok(t) if t.is_symlink() => return Err(format!("{} é um atalho: o Apud não o muda de lugar", entrada.path().display())),
+                _ => {}
+            }
         }
     }
     arvore(&trabalhos.join(PASTA_DOS_MODELOS), &pasta.join(PASTA_DOS_MODELOS), &mut lista)?;
@@ -232,19 +234,29 @@ fn e_copia_da_biblioteca_estragada(nome: &str) -> bool {
     nome.starts_with(&format!("{base} (estragada")) && nome.ends_with(&format!(").{extensao}"))
 }
 
-/// Os arquivos de uma pasta e das de dentro dela, cada um com o lugar correspondente em `para`.
+/// Os arquivos de uma pasta e das de dentro dela, cada um com o lugar correspondente em `para`. Um atalho (link
+/// simbólico ou junção do Windows) no caminho impede a mudança: seguir o atalho tiraria arquivos de uma pasta que não é
+/// do Apud, e não segui-lo deixaria arquivos para trás. Com ele, tudo fica no lugar antigo, que continua valendo.
 fn arvore(de: &Path, para: &Path, lista: &mut Vec<(PathBuf, PathBuf)>) -> Result<(), String> {
-    if !de.is_dir() {
-        return Ok(());
+    let atalho = || format!("{} é um atalho: o Apud não o muda de lugar", de.display());
+    match fs::symlink_metadata(de) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("não consegui ler a pasta {}: {}", de.display(), traduzir(&e))),
+        Ok(m) if m.file_type().is_symlink() => return Err(atalho()),
+        Ok(m) if !m.is_dir() => return Ok(()),
+        Ok(_) => {}
     }
     let entradas = fs::read_dir(de).map_err(|e| format!("não consegui ler a pasta {}: {}", de.display(), traduzir(&e)))?;
     for entrada in entradas {
         let entrada = entrada.map_err(|e| format!("não consegui ler a pasta {}: {}", de.display(), traduzir(&e)))?;
+        let tipo = entrada.file_type().map_err(|e| format!("não consegui ler a pasta {}: {}", de.display(), traduzir(&e)))?;
         let caminho = entrada.path();
         let destino = para.join(entrada.file_name());
-        if caminho.is_dir() {
+        if tipo.is_symlink() {
+            return Err(format!("{} é um atalho: o Apud não o muda de lugar", caminho.display()));
+        } else if tipo.is_dir() {
             arvore(&caminho, &destino, lista)?;
-        } else if caminho.is_file() {
+        } else if tipo.is_file() {
             lista.push((caminho, destino));
         }
     }
@@ -265,19 +277,18 @@ fn copiar_tudo(trabalhos: &Path, pasta: &Path) -> Result<(), String> {
 }
 
 /// O segundo tempo: cada arquivo antigo sai, depois de o Apud conferir que o lugar novo tem um igual. Um diferente vai
-/// para o lugar novo com outro nome. Depois, as pastas antigas que ficaram vazias saem também. Devolve o primeiro
-/// problema (o resto continua).
+/// para o lugar novo com outro nome. Depois, as pastas antigas que ficaram vazias saem também. Para no primeiro
+/// problema (um arquivo preso pelo OneDrive, por exemplo): o lugar novo já vale, e o resto sai numa próxima abertura,
+/// sem segurar a fila dos pedidos de arquivo arquivo por arquivo.
 fn tirar_do_lugar_antigo(trabalhos: &Path, pasta: &Path) -> Result<(), String> {
-    let mut problema = None;
     for (de, para) in arquivos_a_mudar(trabalhos, pasta)? {
-        let tirado = ler_com_tentativas(&de).and_then(|bytes| copia_igual_no_lugar_novo(&para, &bytes)).and_then(|_| remover_com_tentativas(&de));
-        if let Err(e) = tirado {
-            problema.get_or_insert(e);
-        }
+        let bytes = ler_com_tentativas(&de)?;
+        copia_igual_no_lugar_novo(&para, &bytes)?;
+        remover_com_tentativas(&de)?;
     }
     apagar_se_vazia(&trabalhos.join(PASTA_DOS_MODELOS));
     apagar_se_vazia(&trabalhos.join(PASTA_DAS_COPIAS_ANTIGA));
-    problema.map_or(Ok(()), Err)
+    Ok(())
 }
 
 /// Garante que o lugar novo tem um arquivo com estes bytes: `para`, se ele já é igual; senão "Nome (2).ext", "Nome
@@ -285,12 +296,19 @@ fn tirar_do_lugar_antigo(trabalhos: &Path, pasta: &Path) -> Result<(), String> {
 fn copia_igual_no_lugar_novo(para: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
     for numero in 1u32..1000 {
         let candidato = if numero == 1 { para.to_path_buf() } else { com_numero(para, numero) };
-        if fs::symlink_metadata(&candidato).is_err() {
-            gravar_e_conferir(&candidato, bytes)?;
-            return Ok(candidato);
-        }
-        if candidato.is_file() && fs::read(&candidato).map_or(false, |ja| ja == bytes) {
-            return Ok(candidato);
+        match fs::symlink_metadata(&candidato) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                gravar_e_conferir(&candidato, bytes)?;
+                return Ok(candidato);
+            }
+            Err(e) => return Err(format!("não consegui ler {}: {}", candidato.display(), traduzir(&e))),
+            Ok(m) if m.is_file() => {
+                // Um erro de leitura não conta como "diferente": para, em vez de gravar mais uma cópia.
+                if ler_com_tentativas(&candidato)? == bytes {
+                    return Ok(candidato);
+                }
+            }
+            Ok(_) => {}
         }
     }
     Err(format!("já existem arquivos demais com o nome {}", para.display()))
@@ -343,11 +361,15 @@ fn remover_com_tentativas(de: &Path) -> Result<(), String> {
     com_tentativas(|| fs::remove_file(de)).map_err(|e| format!("não consegui tirar {} do lugar antigo: {}", de.display(), traduzir(&e)))
 }
 
-/// Apaga a pasta e as de dentro dela, de baixo para cima, só as que estão vazias. Uma com qualquer coisa dentro fica.
+/// Apaga a pasta e as de dentro dela, de baixo para cima, só as que estão vazias. Uma com qualquer coisa dentro fica, e
+/// um atalho nunca é seguido nem apagado.
 fn apagar_se_vazia(pasta: &Path) {
+    if !fs::symlink_metadata(pasta).map_or(false, |m| m.is_dir() && !m.file_type().is_symlink()) {
+        return;
+    }
     let Ok(entradas) = fs::read_dir(pasta) else { return };
     for entrada in entradas.flatten() {
-        if entrada.path().is_dir() {
+        if entrada.file_type().map_or(false, |t| t.is_dir() && !t.is_symlink()) {
             apagar_se_vazia(&entrada.path());
         }
     }
@@ -507,6 +529,24 @@ mod testes {
     }
 
     #[test]
+    fn uma_marca_da_mudanca_que_nao_e_arquivo_nao_vale() {
+        // Uma pasta com o nome da marca não diz que a mudança terminou: nada sai do lugar antigo.
+        let raiz = trabalhos("marca-pasta");
+        como_era_antes(&raiz);
+        let apud = raiz.join(PASTA_DO_APUD);
+        escrever(&apud.join(MARCA_DA_PASTA_DO_APUD), "marca");
+        fs::create_dir_all(apud.join(MARCA_DA_MUDANCA)).unwrap();
+        let l = Lugares::abrir(&raiz);
+        assert!(matches!(l.mudanca, Mudanca::Pendente(_)), "{:?}", l.mudanca);
+        assert_eq!(l.biblioteca, raiz.join(ARQUIVO_DA_BIBLIOTECA));
+        assert_eq!(ler(&raiz.join(ARQUIVO_DA_BIBLIOTECA)), "{\"obras\":[\"Freire\"]}");
+        assert_eq!(ler(&raiz.join(PASTA_DOS_MODELOS).join("Revista.apudmodelo")), "modelo da revista");
+        fs::remove_dir(apud.join(MARCA_DA_MUDANCA)).unwrap();
+        tudo_no_lugar_novo(&raiz, &Lugares::abrir(&raiz));
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
     fn uma_mudanca_interrompida_no_primeiro_tempo_recomeca_e_termina() {
         let raiz = trabalhos("interrompida-1");
         como_era_antes(&raiz);
@@ -580,16 +620,63 @@ mod testes {
     }
 
     #[test]
-    fn a_pasta_do_apud_sem_a_marca_e_reconhecida_pelo_que_tem_dentro() {
+    fn a_pasta_do_apud_sem_a_marca_dela_e_reconhecida_pela_marca_da_mudanca() {
         let raiz = trabalhos("sem-marca");
         como_era_antes(&raiz);
         let l = Lugares::abrir(&raiz);
         let apud = raiz.join(PASTA_DO_APUD);
         fs::remove_file(apud.join(MARCA_DA_PASTA_DO_APUD)).unwrap();
-        fs::remove_file(apud.join(MARCA_DA_MUDANCA)).unwrap();
+        // Mesmo com um trabalho solto que a pessoa pôs ali.
+        escrever(&apud.join("Solto.apud"), "posto à mão");
         assert_eq!(Lugares::abrir(&raiz), l);
         assert!(apud.join(MARCA_DA_PASTA_DO_APUD).is_file(), "a marca volta");
-        tudo_no_lugar_novo(&raiz, &l);
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn uma_pasta_da_pessoa_com_uma_biblioteca_e_modelos_dentro_nao_e_tomada() {
+        // Sem nenhuma das duas marcas, o que a pasta tem dentro não a faz ser do Apud: nada nela é gravado por cima.
+        let raiz = trabalhos("parecida");
+        como_era_antes(&raiz);
+        let dela = raiz.join(PASTA_DO_APUD);
+        escrever(&dela.join(ARQUIVO_DA_BIBLIOTECA), "a cópia que a pessoa guardou");
+        escrever(&dela.join(PASTA_DOS_MODELOS).join("Revista.apudmodelo"), "a versão dela");
+        let l = Lugares::abrir(&raiz);
+        assert_eq!(l.pasta_do_apud, Some(raiz.join(format!("{PASTA_DO_APUD} (2)"))));
+        assert_eq!(ler(&dela.join(ARQUIVO_DA_BIBLIOTECA)), "a cópia que a pessoa guardou");
+        assert_eq!(ler(&dela.join(PASTA_DOS_MODELOS).join("Revista.apudmodelo")), "a versão dela");
+        assert!(!dela.join(MARCA_DA_PASTA_DO_APUD).exists());
+        assert_eq!(ler(&l.biblioteca), "{\"obras\":[\"Freire\"]}");
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn um_atalho_no_que_muda_deixa_tudo_no_lugar_antigo() {
+        let raiz = trabalhos("atalho");
+        como_era_antes(&raiz);
+        let fora = trabalhos("atalho-fora");
+        escrever(&fora.join("Compartilhado.apudmodelo"), "modelo de outra pasta");
+        std::os::unix::fs::symlink(&fora, raiz.join(PASTA_DOS_MODELOS).join("Compartilhados")).unwrap();
+        let l = Lugares::abrir(&raiz);
+        assert!(matches!(l.mudanca, Mudanca::Pendente(ref m) if m.contains("atalho")), "{:?}", l.mudanca);
+        assert_eq!(l.modelos, raiz.join(PASTA_DOS_MODELOS));
+        assert_eq!(ler(&fora.join("Compartilhado.apudmodelo")), "modelo de outra pasta");
+        assert_eq!(ler(&raiz.join(PASTA_DOS_MODELOS).join("Revista.apudmodelo")), "modelo da revista");
+        assert_eq!(ler(&raiz.join(ARQUIVO_DA_BIBLIOTECA)), "{\"obras\":[\"Freire\"]}");
+        let _ = fs::remove_dir_all(&raiz);
+        let _ = fs::remove_dir_all(&fora);
+    }
+
+    #[test]
+    fn sem_ler_a_pasta_dos_trabalhos_a_biblioteca_e_os_modelos_ficam_indisponiveis() {
+        // Sem achar a subpasta, o Apud não sabe se a mudança já foi feita: não grava no lugar antigo.
+        let raiz = trabalhos("indisponivel");
+        let arquivo = raiz.join("não é pasta");
+        fs::write(&arquivo, "x").unwrap();
+        let l = Lugares::abrir(&arquivo);
+        assert!(matches!(l.mudanca, Mudanca::Indisponivel(_)), "{:?}", l.mudanca);
+        assert_eq!(l.pasta_do_apud, None);
         let _ = fs::remove_dir_all(&raiz);
     }
 

@@ -5,7 +5,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Pasta, EXTENSAO_DO_MODELO};
+use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -44,10 +44,16 @@ struct Abertos {
 fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
     let pasta = raiz.clone().and_then(Pasta::abrir);
     let lugares = pasta.as_ref().map(|p| Lugares::abrir(p.raiz())).map_err(|e| e.clone());
+    // Sem achar a pasta do Apud, não se sabe se a biblioteca e os modelos já mudaram: em vez de ler (e gravar) no
+    // lugar antigo, eles ficam indisponíveis até a próxima abertura. Os trabalhos continuam.
+    let dos_arquivos = lugares.as_ref().map_err(|e| e.clone()).and_then(|l| match &l.mudanca {
+        Mudanca::Indisponivel(motivo) => Err(format!("Não consegui abrir a pasta “{PASTA_DO_APUD}”: {motivo}")),
+        _ => Ok(l),
+    });
     Abertos {
-        modelos: lugares.as_ref().map_err(|e| e.clone()).and_then(|l| Pasta::abrir_modelos(&l.modelos)),
-        esqueletos: lugares.as_ref().map_err(|e| e.clone()).and_then(|l| Pasta::abrir_esqueletos(&l.modelos)),
-        biblioteca: lugares.as_ref().map(|l| l.biblioteca.clone()).map_err(|e| e.clone()),
+        modelos: dos_arquivos.clone().and_then(|l| Pasta::abrir_modelos(&l.modelos)),
+        esqueletos: dos_arquivos.clone().and_then(|l| Pasta::abrir_esqueletos(&l.modelos)),
+        biblioteca: dos_arquivos.map(|l| l.biblioteca.clone()),
         pasta: pasta.map(|p| match &lugares {
             Ok(l) => p.com_os_lugares(l),
             Err(_) => p,
