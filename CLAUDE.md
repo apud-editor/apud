@@ -63,6 +63,7 @@ Todo PR leva, junto com o código:
 - **Licenças:** uma biblioteca livre sem condições (como a MIT) não precisa de decisão; basta dizer a licença. Se não for, explicar as opções e perguntar.
 - **Ordem do trabalho:** é decidida pela lógica de chegar ao objetivo, nunca por urgência. Toda ideia nova ganha um lugar no plano.
 - **Visual:** o protótipo da v2 é um guia, não um molde. Antes de fazer ou mexer numa tela, abra o protótipo e o guia dele (`documentos/consulta/v2-prototipo-guia.md`).
+  - **Desde 14/12/2026 (etapa 3 da reforma),** os cinco quadros do Design são o guia da **estrutura** (a disposição, o que abre onde, o jeito de cada função); o protótipo continua guia do visual até a etapa 4 escolher a direção. Os endereços dos quadros e as decisões estão em `documentos/consulta/reforma-decisoes-ux.md`. As regras abaixo não mudam.
   - O Claude decide sozinho e conta no PR: pequenos ajustes, como espaçamentos, tamanhos e estados que o protótipo não mostra.
   - O Claude pergunta antes: disposição, elemento importante, cor, tipografia, ícone, logo, animação ou o jeito de uma funcionalidade. Para animação ou ícone, mostra GIFs das opções.
   - O que for aprovado e valer para as próximas telas entra no protótipo e nos documentos.
