@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { escreverArquivo, escreverConferido, lerArquivo, TextoQueNaoAbre, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
-import { adicionarAAbertura, documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
+import { adicionarAAbertura, documentoVazio, TITULO_REPETIDO, VERSAO_DO_FORMATO, type Bloco, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
 import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
@@ -14,6 +14,8 @@ import { documentoParaTypstComLista, doProcessador } from "../conversor/com-list
 import { aMaoSemONumero, comAsMudancas } from "../citacoes/lista-a-mao";
 import { numeraNaMargem } from "../citacoes/numerico";
 import { modeloComEstiloDoZotero, modeloComEstiloPronto } from "../../scripts/prova-lib";
+import { gabaritoDo } from "../../scripts/word-lib";
+import { documentoParaMarkdownComLista } from "../markdown/com-lista";
 import type { ModeloResolvido, ValoresPorElemento } from "../modelos/tipos";
 import { SalvamentoAutomatico } from "./salvamento";
 import { nomeDoDocx, nomeDoPdf, type Armazenamento } from "./armazenamento";
@@ -2689,5 +2691,130 @@ describe("nome sugerido para o PDF", () => {
     expect(nomeDoPdf("???")).toBe("Trabalho sem título.pdf");
     expect(nomeDoDocx('Saúde: "mental" / 2026*')).toBe("Saúde mental 2026.docx");
     expect(nomeDoDocx("???")).toBe("Trabalho sem título.docx");
+  });
+});
+
+describe("os exemplos da versão 48 (R3g-1): a Abertura à parte vira a lista do trabalho, e nada muda no PDF, no Word e no Markdown", () => {
+  // Gravados pelo Apud de antes da R3g-1 (main em 84c2622, 15/12/2026), com o que a Abertura tinha de
+  // mais difícil em uso: o segundo resumo e a lista de símbolos sem página nova (só este), a folha de
+  // rosto arrumada pela pessoa (o título no topo, um texto a mais no pé), um resumo guardado e o título
+  // repetido com "só este". O artigo em APA: a página de título arrumada e os dois resumos na mesma
+  // página. Ao lado, o código Typst, o Word (o XML, como o npm run word) e o Markdown daquele Apud.
+  const pasta = join(import.meta.dirname, "exemplos");
+  for (const nome of ["trabalho-de-teste-versao-48", "artigo-apa-versao-48"]) {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    const opcoes = { titulo: t.nome, csl: n.csl };
+
+    it(`${nome}: o mesmo código Typst (o mesmo PDF)`, () => {
+      expect(JSON.parse(texto).versao).toBe(48);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(readFileSync(join(pasta, `${nome}.typ`), "utf8"));
+    });
+
+    it(`${nome}: o mesmo Word`, async () => {
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(readFileSync(join(pasta, `${nome}.word.xml`), "utf8"));
+    }, 60_000);
+
+    it(`${nome}: o mesmo Markdown`, () => {
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(readFileSync(join(pasta, `${nome}.md`), "utf8"));
+    });
+
+    it(`${nome}: as telas de hoje mostram a mesma Abertura, e o arquivo regravado abre igual`, () => {
+      const antes = JSON.parse(texto).documento;
+      const { abertura, tituloRepetido } = aberturaDoTrabalho(t);
+      expect(JSON.parse(JSON.stringify(abertura))).toEqual(antes.abertura);
+      expect(tituloRepetido).toEqual(antes.tituloRepetido);
+      expect(textoDe(t.documento)).toEqual(antes.blocos);
+      expect(lerArquivo(escreverArquivo(t))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+    });
+  }
+
+  it("na lista, a quebra fica onde a página nova estava: sem ela antes do segundo resumo e da lista de símbolos", () => {
+    const r = lerArquivo(readFileSync(join(pasta, "trabalho-de-teste-versao-48.apud"), "utf8"));
+    if (!r.ok) throw new Error(r.erro);
+    const lista = r.trabalho.documento.blocos.slice(0, fimDaAbertura(r.trabalho.documento.blocos));
+    const antesDe = (tipo: string, n = 0) => lista[lista.map((b, i) => (b.tipo === tipo ? i : -1)).filter((i) => i >= 0)[n] - 1]?.tipo;
+    expect(antesDe("resumo", 0)).toBe("quebra");
+    expect(antesDe("resumo", 1)).toBe("resumo");
+    expect(antesDe("listaDeSimbolos")).toBe("listaDeSiglas");
+    expect(antesDe("sumario")).toBe("quebra");
+    // O título repetido fecha a Abertura, com o "só este".
+    expect(lista[lista.length - 1]).toEqual({ ...TITULO_REPETIDO, excecoes: { "repetir no começo do texto": "sim" } });
+    // A página nova das peças saiu delas: é a quebra.
+    expect(lista.some((b) => "excecoes" in b && b.excecoes && "página nova" in b.excecoes)).toBe(false);
+  });
+});
+
+describe("o arquivo desde a 49 (R3g-1): a Abertura na lista do trabalho", () => {
+  const capa = { tipo: "capa" };
+  const resumo = (idioma: string) => ({ tipo: "resumo", idioma, trechos: [{ texto: "Resumo." }], palavrasChave: [] });
+  const textoDoTrabalho = trabalho.documento.blocos;
+  /** O arquivo do trabalho de teste com esta Abertura (e o que mais mudar) no começo da lista. */
+  const comALista = (abertura: unknown[], mudar?: (a: any) => void) => {
+    const a = JSON.parse(escreverArquivo(trabalho));
+    a.documento.blocos = [...abertura, ...a.documento.blocos];
+    mudar?.(a);
+    return lerArquivo(JSON.stringify(a));
+  };
+  const lista = (r: ReturnType<typeof lerArquivo>) => (r.ok ? r.trabalho.documento.blocos.slice(0, fimDaAbertura(r.trabalho.documento.blocos)) : r.erro);
+
+  it("as peças, as quebras e o título repetido vão e voltam; a errata com as linhas da tabela dela também", () => {
+    const errata = { tipo: "errata", referencia: [{ texto: "SOUZA, Ana." }], linhas: [{ folha: "16", linha: "10", ondeSeLe: [{ texto: "acolhimeto" }], leiaSe: [{ texto: "acolhimento" }] }] };
+    const abertura = [capa, { tipo: "quebra" }, errata, { tipo: "quebra" }, resumo("pt-BR"), resumo("en"), { tipo: "quebra" }, { tipo: "sumario" }, { ...TITULO_REPETIDO }];
+    const r = comALista(abertura);
+    expect(lista(r)).toEqual(abertura);
+    expect(r.ok && textoDe(r.trabalho.documento)).toEqual(textoDoTrabalho);
+    if (!r.ok) throw new Error(r.erro);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+  });
+
+  it("as quebras soltas não querem dizer nada: a do começo, a repetida e a de antes do título repetido saem", () => {
+    const r = comALista([{ tipo: "quebra" }, capa, { tipo: "quebra" }, { tipo: "quebra" }, resumo("pt-BR"), { tipo: "quebra" }, { ...TITULO_REPETIDO }]);
+    expect(lista(r)).toEqual([capa, { tipo: "quebra" }, resumo("pt-BR"), { ...TITULO_REPETIDO }]);
+  });
+
+  it("sem o título repetido, ele entra no fim da Abertura; sem nenhuma peça, a lista é só o texto", () => {
+    expect(lista(comALista([capa, { tipo: "quebra" }, resumo("pt-BR")]))).toEqual([capa, { tipo: "quebra" }, resumo("pt-BR"), { ...TITULO_REPETIDO }]);
+    const soTexto = comALista([]);
+    expect(soTexto.ok && soTexto.trabalho.documento.blocos).toEqual(textoDoTrabalho);
+    // O título repetido sozinho (um trabalho sem Abertura, com o "só este"), fica.
+    const soOTitulo = { ...TITULO_REPETIDO, excecoes: { "repetir no começo do texto": "não" } };
+    expect(lista(comALista([soOTitulo]))).toEqual([soOTitulo]);
+  });
+
+  it("a página guarda as linhas, cada uma na sua faixa; sem linhas, valem as do modelo", () => {
+    const folha = { tipo: "folhaDeRosto", linhas: [{ tipo: "dado", campo: "autores", faixa: "topo" }, { tipo: "texto", texto: "Volume único", faixa: "pe" }, { tipo: "dado", campo: "ano" }] };
+    expect(lista(comALista([folha]))).toEqual([folha, { ...TITULO_REPETIDO }]);
+    expect(comALista([{ ...folha, linhas: [{ tipo: "dado", campo: "ano", faixa: "rodape" }] }]).ok).toBe(false);
+    expect(comALista([{ ...folha, linhas: [{ tipo: "dado", campo: "telefone" }] }]).ok).toBe(false);
+    // As faixas de antes da 49 não valem mais: a página tem linhas.
+    expect(comALista([{ tipo: "capa", faixas: { topo: [], meio: [], pe: [] } }]).ok).toBe(false);
+  });
+
+  it("a página nova não é mais uma exceção das peças (é a quebra na lista): a peça com ela estraga o arquivo", () => {
+    expect(comALista([capa, { tipo: "quebra" }, { ...resumo("pt-BR"), excecoes: { "página nova": "não" } }])).toEqual({
+      ok: false,
+      erro: "o bloco 3 da Abertura está estragado: a página nova de uma peça da Abertura é a quebra de página na lista",
+    });
+  });
+
+  it("os textos guardados e a versão sem identificação ficam no documento, ao lado da lista", () => {
+    const guardado = { tipo: "agradecimentos", paragrafos: [[{ texto: "Aos colegas." }]] };
+    const r = comALista([capa], (a) => ((a.documento.guardados = [guardado]), (a.documento.semIdentificacao = true)));
+    if (!r.ok) throw new Error(r.erro);
+    expect([r.trabalho.documento.guardados, r.trabalho.documento.semIdentificacao]).toEqual([[guardado], true]);
+    expect(aberturaDoTrabalho(r.trabalho).abertura).toMatchObject({ guardados: [guardado], semIdentificacao: true });
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    // A Abertura à parte, num arquivo da 49, estraga o arquivo.
+    expect(comALista([capa], (a) => (a.documento.abertura = { blocos: [], guardados: [], semIdentificacao: false })).ok).toBe(false);
+    expect(comALista([capa], (a) => (a.documento.semIdentificacao = false)).ok).toBe(false);
+  });
+
+  it("uma peça repetida (a mesma capa duas vezes) estraga o arquivo; fora da ordem da norma, não (sai onde está)", () => {
+    expect(comALista([capa, { tipo: "quebra" }, capa])).toEqual({ ok: false, erro: "a abertura tem capa duas vezes" });
+    expect(lista(comALista([{ tipo: "sumario" }, { tipo: "quebra" }, capa]))).toEqual([{ tipo: "sumario" }, { tipo: "quebra" }, capa, { ...TITULO_REPETIDO }]);
   });
 });

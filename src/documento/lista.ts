@@ -4,9 +4,10 @@
 // partes, para quem lê só uma delas.
 //
 // Onde a Abertura termina (a regra da R3g-1): no título repetido. Ele é um
-// bloco de título que todo trabalho tem (a conversão e um trabalho novo o
-// põem; o Apud o confere ao abrir) e fecha a Abertura: o texto começa logo
-// depois dele. Assim, a epígrafe, a página em branco e a quebra de página, que
+// bloco de título que todo trabalho com Abertura tem (a conversão, um trabalho
+// novo e o Apud, ao abrir, o põem no fim das peças) e fecha a Abertura: o
+// texto começa logo depois dele. Num trabalho sem nenhuma peça, ele pode faltar
+// (a lista é só o texto, e vale o modelo) ou estar sozinho, com o "só este". Assim, a epígrafe, a página em branco e a quebra de página, que
 // existem com o mesmo tipo nas duas partes, são da Abertura antes dele e do
 // texto depois dele. "O que vem antes do primeiro título" (a definição da
 // etapa 3) não basta: um trabalho sem títulos teria o texto todo na Abertura,

@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 37; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (a versão de hoje é VERSAO_DO_ARQUIVO; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -451,6 +451,25 @@
 // seção não tem texto; ela vem de um esqueleto de texto (src/esqueletos/) e não
 // sai no PDF, no Word nem no Markdown. Num arquivo de antes, a dica estraga o
 // bloco. A cópia do modelo não muda, e não há conversão.
+//
+// Versão 49 (parte R3g-1): a Abertura em blocos, na mesma lista do texto. A
+// Abertura de antes ("abertura": { blocos, guardados, semIdentificacao } e
+// "tituloRepetido") vira o começo de "blocos":
+//   "blocos": [ { "tipo": "capa", "linhas": [{ "tipo": "dado", "campo": "titulo", "faixa": "meio" }, ...] },
+//               { "tipo": "quebra" }, { "tipo": "folhaDeRosto" }, { "tipo": "quebra" },
+//               { "tipo": "resumo", ... }, { "tipo": "resumo", ... },
+//               { "tipo": "titulo", "nivel": 1, "repetido": true },
+//               { "tipo": "titulo", "nivel": 1, "trechos": [...] }, ... ],
+//   "guardados": [ ... ], "semIdentificacao": true
+// A Abertura vai até o título repetido (documento/lista.ts). A página (capa,
+// folha de rosto, página de título, folha de aprovação) guarda as linhas, cada
+// uma com a faixa, no lugar das faixas; sem linhas, valem as do modelo. A
+// página nova de cada peça sai da peça e vira a quebra antes dela, pelo modelo
+// do trabalho e pelo "só este" (a conversão: forma/abertura-na-lista.ts); a
+// primeira peça não tem quebra, e as de folha inteira (forma/lugar-da-norma.ts)
+// começam numa página nova com ou sem ela. O PDF, o Word e o Markdown não
+// mudam (os exemplos da 48 em src/arquivos/exemplos/). A cópia do modelo não
+// muda.
 //
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
