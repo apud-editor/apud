@@ -208,7 +208,7 @@ export function pedidoDaProva(arquivo: string, ajustes: Record<string, string>):
   return { doc: comoNaNorma(documentoDeProva().documento, n.modelo), modelo: n.modelo, opcoes: { titulo: "Documento de prova", csl: n.csl } };
 }
 
-async function gabaritoDo(p: Pedido): Promise<string> {
+export async function gabaritoDo(p: Pedido): Promise<string> {
   const avisos: string[] = [];
   const { csl, titulo, listas, citacoes } = p.opcoes;
   // Os desenhos (6b-1c), anotados pelo tamanho do PNG.
