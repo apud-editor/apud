@@ -27,6 +27,7 @@
 // itálico). O conversor para o Typst e o editor (que mostra a citação já na
 // norma) escrevem os pedaços cada um do seu jeito.
 
+import { textoDe } from "../documento/lista";
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, quemPede, semAcentos } from "../perfis/texto";
 import { DESTAQUES_DAS_LATINAS, EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES, LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
@@ -282,7 +283,7 @@ interface Obra {
  */
 export function comAsCitacoesProntas(motor: Motor, doc: Documento, prontas: CitacaoMontada[] | undefined): Motor {
   if (motor.origem !== "estilo") return motor;
-  const citacoes = citacoesDoTexto(doc.blocos);
+  const citacoes = citacoesDoTexto(textoDe(doc));
   if (!prontas) {
     if (!citacoes.length) return motor;
     throw new Error("faltam as citações prontas do estilo importado (citacoes/do-estilo.ts) para escrever o texto");
@@ -294,6 +295,7 @@ export function comAsCitacoesProntas(motor: Motor, doc: Documento, prontas: Cita
 
 /** Prepara o motor de citações de um trabalho. */
 export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
+  const blocosDoTexto = textoDe(doc);
   const regras = new LeitorDeCitacoes(perfil);
   const porId = new Map(doc.referencias.map((r) => [r.id, r]));
 
@@ -304,14 +306,14 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   // As obras dos blocos "Referência da obra" (5f-3): por padrão, a obra fica só no bloco, fora da
   // lista, mesmo citada no texto (escolha do Francisco, 05/12/2026); um bloco com "também na lista"
   // a põe na lista, no lugar do bloco. A marca "fora da lista" do trabalho vale sobre o bloco.
-  const dosBlocos = blocosDaObra(doc.blocos).filter((b) => porId.has(b.obra));
+  const dosBlocos = blocosDaObra(blocosDoTexto).filter((b) => porId.has(b.obra));
   const blocoNaLista = new Set(dosBlocos.filter((b) => b.naLista).map((b) => b.obra));
   const soNoBloco = dosBlocos.filter((b) => !blocoNaLista.has(b.obra)).map((b) => b.obra);
   // As obras marcadas "fora da lista" (5f-1a) também só aparecem no texto.
   const fora = new Set([...(doc.foraDaLista ?? []), ...soNoBloco]);
   const citadas: string[] = [];
   const doTexto: string[] = [];
-  for (const o of obrasNaOrdemDoTexto(doc.blocos, (id) => blocoNaLista.has(id))) {
+  for (const o of obrasNaOrdemDoTexto(blocosDoTexto, (id) => blocoNaLista.has(id))) {
     if (!porId.has(o.obra)) continue;
     if (o.original) (originalNaLista && !fora.has(o.obra) ? citadas : doTexto).push(o.obra);
     else (fora.has(o.obra) ? doTexto : citadas).push(o.obra);
@@ -354,7 +356,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   const latinas = peloApud && regras.e("expressões latinas", EXPRESSOES_LATINAS.emNotas);
   const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), notas, emNotas, notasDoApud: peloApud, latinas, originalEmNota, ...(numeros ? { numeros } : {}) };
   const dasNotas = unicas(
-    obrasNaOrdemDoTexto(doc.blocos, () => false)
+    obrasNaOrdemDoTexto(blocosDoTexto, () => false)
       .filter((o) => !o.doBloco && obras.has(o.obra) && (peloApud || (o.original && originalEmNota)))
       .map((o) => o.obra),
   );

@@ -6,6 +6,7 @@
 // (6a-2) declara a sua e usa a mesma função.
 
 import type { Bloco, Documento } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
 
 /** Um aviso do conversor sobre um bloco que não saiu. */
 export interface AvisoDoConversor {
@@ -93,5 +94,5 @@ export function avisoDoBlocoQueNaoSai(bloco: number, tipo: string, formato: stri
 
 /** Os blocos do trabalho que um conversor não sabe escrever, cada um com o aviso. Vazio quando todos saem. */
 export function blocosQueNaoSaem(doc: Documento, conhecidos: ReadonlySet<string>, formato: string): AvisoDoConversor[] {
-  return doc.blocos.flatMap((b, i) => (conhecidos.has(b.tipo) ? [] : [avisoDoBlocoQueNaoSai(i, b.tipo, formato)]));
+  return textoDe(doc).flatMap((b, i) => (conhecidos.has(b.tipo) ? [] : [avisoDoBlocoQueNaoSai(i, b.tipo, formato)]));
 }

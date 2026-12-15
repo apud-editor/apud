@@ -9,6 +9,7 @@
 // capítulo (ideia 24 da decisão 37), e as obras consultadas numa lista à parte
 // (ideia 32). O plano diz quais obras vão em cada uma.
 
+import { textoDe } from "../documento/lista";
 import { modeloNoIdioma } from "../modelos/idiomas";
 import type { Documento } from "../documento/modelo";
 import { ORDENS_DAS_REFERENCIAS, type OrdemDasReferencias } from "../modelos/elementos";
@@ -30,14 +31,14 @@ import { montaNotas } from "./notas";
  */
 export function itensDoTrabalho(doc: Documento, modelo: ModeloResolvido): ItemCsl[] {
   modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
-  const temLista = doc.blocos.some((b) => b.tipo === "referencias");
+  const temLista = textoDe(doc).some((b) => b.tipo === "referencias");
   if (!temLista) return [];
   return criarMotor(doc, perfilDeCitacoes(modelo)).itens;
 }
 
 /** Uma lista de referências do trabalho: o bloco "Lista de referências" onde ela sai e as obras dela. */
 export interface ListaPlanejada {
-  /** A posição do bloco no texto (doc.blocos). */
+  /** A posição do bloco no texto (textoDe(doc)). */
   bloco: number;
   itens: ItemCsl[];
 }
@@ -109,10 +110,11 @@ function ordemPedida(modelo: ModeloResolvido, motor: Motor): OrdemPedida {
  * As letras 2020a e 2020b são as do trabalho inteiro, as mesmas das citações.
  */
 export function planoDasListas(doc: Documento, modelo: ModeloResolvido): PlanoDasListas {
+  const doTexto = textoDe(doc);
   modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
   const porCapitulo = listasPorCapitulo(modelo);
-  const blocos = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
-  const temBlocosDaObra = blocosDaObra(doc.blocos).length > 0;
+  const blocos = doTexto.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
+  const temBlocosDaObra = blocosDaObra(doTexto).length > 0;
   if (!blocos.length && !temBlocosDaObra && !montaNotas(perfilDeCitacoes(modelo))) return { listas: [], consultadas: [], porCapitulo, ordem: { regra: ordemDasReferencias(modelo), letras: {} }, daObra: [] };
   const motor = criarMotor(doc, perfilDeCitacoes(modelo));
   const ordem = ordemPedida(modelo, motor);
@@ -124,7 +126,7 @@ export function planoDasListas(doc: Documento, modelo: ModeloResolvido): PlanoDa
   const citadasNoTexto = new Set<string>();
   const listas = blocos.map((bloco, k): ListaPlanejada => {
     const ultimo = k === blocos.length - 1;
-    const trecho = doc.blocos.slice(k === 0 ? 0 : blocos[k - 1] + 1, ultimo ? doc.blocos.length : bloco);
+    const trecho = doTexto.slice(k === 0 ? 0 : blocos[k - 1] + 1, ultimo ? doTexto.length : bloco);
     const ids: string[] = [];
     // A obra de um bloco "Referência da obra" que a põe na lista (5f-3) entra na lista do capítulo dele.
     for (const { obra: id } of obrasNaOrdemDoTexto(trecho, (obra) => daLista.has(obra))) {

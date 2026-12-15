@@ -2,6 +2,7 @@
 // por vez: o PDF, o Word (.docx, 6a-2), o Markdown (.md, 6d) e o PDF para o
 // repositório (PDF/A).
 
+import { pecasDe, textoDe } from "../documento/lista";
 import type { Documento, Imagem } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { FOLHAS_MONTADAS } from "../documento/modelo";
@@ -73,6 +74,7 @@ export const descricaoDoFormato = (id: FormatoDeExportacao): DescricaoDoFormato 
  * direito). Cada linha só quando o trabalho usa o recurso.
  */
 function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[] {
+  const doTexto = textoDe(doc);
   const forma = formaResolvida(modelo, doc.dados.idioma);
   const elementos = elementosQueSaem(doc, forma.modelo);
   const avisos: string[] = [];
@@ -92,9 +94,9 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
   const aparece = onde === "todas as páginas" || onde === "só as páginas do texto" || (onde === "só a capa" && elementos.some((e) => e.tipo === "capa"));
   if (fundo && aparece && !saiNoWord(fundo.formato)) avisos.push("A imagem de fundo em SVG ainda não sai no Word.");
   // 6b-2a: a figura em SVG deixa uma linha no lugar da imagem.
-  if (doc.blocos.some((b) => b.tipo === "figura" && imagens.get(b.imagem) && !saiNoWord(imagens.get(b.imagem)!.formato))) avisos.push("A figura em SVG ainda não sai no Word.");
+  if (doTexto.some((b) => b.tipo === "figura" && imagens.get(b.imagem) && !saiNoWord(imagens.get(b.imagem)!.formato))) avisos.push("A figura em SVG ainda não sai no Word.");
   // 6b-2a: o Word repete o cabeçalho da tabela na página seguinte, mas não sabe onde ela se divide para escrever a indicação.
-  const continua = doc.blocos.flatMap((b) => (b.tipo === "tabela" && b.linhas.length > b.cabecalho ? [forma.ilustracoes.doBloco(b).tabela?.continuidade] : [])).find(Boolean);
+  const continua = doTexto.flatMap((b) => (b.tipo === "tabela" && b.linhas.length > b.cabecalho ? [forma.ilustracoes.doBloco(b).tabela?.continuidade] : [])).find(Boolean);
   if (continua) avisos.push(`No Word, a tabela que passa de página repete o cabeçalho, mas não escreve “${continua.continua}”.`);
   return avisos;
 }
@@ -129,12 +131,13 @@ const FOLHAS_QUE_NAO_SAEM: ReadonlySet<string> = new Set([...FOLHAS_MONTADAS, "f
  * (é o que o formato é); o resto, só quando o trabalho usa o recurso.
  */
 function avisosDoMarkdown(doc: Documento, modelo: ModeloResolvido): string[] {
+  const doTexto = textoDe(doc);
   const avisos = ["A aparência (margens, fonte, entrelinha, recuos) e as páginas (número, cabeçalho, quebra de página, Espaço) não saem: o Markdown guarda a estrutura e o texto."];
-  if (doc.abertura.blocos.some((b) => FOLHAS_QUE_NAO_SAEM.has(b.tipo))) {
+  if (pecasDe(doc).some((b) => FOLHAS_QUE_NAO_SAEM.has(b.tipo))) {
     avisos.push("A capa, a folha de rosto, o sumário e as outras folhas da Abertura não saem como folhas: o título, os autores e os outros dados ficam no alto do arquivo, e os resumos e os agradecimentos saem como texto.");
   }
-  if (doc.blocos.some((b) => b.tipo === "indice")) avisos.push("O índice remissivo não sai: ele depende das páginas.");
-  const tabelas = doc.blocos.flatMap((b) => (b.tipo === "tabela" ? [b] : []));
+  if (doTexto.some((b) => b.tipo === "indice")) avisos.push("O índice remissivo não sai: ele depende das páginas.");
+  const tabelas = doTexto.flatMap((b) => (b.tipo === "tabela" ? [b] : []));
   if (tabelas.some((t) => t.juncoes?.length)) avisos.push("As células juntadas de uma tabela saem separadas: o Markdown não junta células.");
   if (tabelas.some((t) => t.cabecalho > 1)) avisos.push("O cabeçalho de uma tabela com mais de uma linha sai com a primeira linha de cabeçalho; as outras saem em negrito, no corpo.");
   if (formaResolvida(modelo, doc.dados.idioma).notas.latinas) avisos.push("As expressões latinas das notas (Ibid., Id.) saem por extenso: elas dependem da página.");

@@ -5,6 +5,8 @@
 // pessoa digitou e montam o trabalho que vai para o arquivo. A forma de cada
 // elemento na página não está aqui: vem do modelo da norma.
 
+import { textoDe } from "../documento/lista";
+import { listaDaAbertura } from "../forma/abertura-na-lista";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 import type { Trabalho } from "../arquivos/formato";
 import {
@@ -231,17 +233,20 @@ export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, 
   const iso = agora.toISOString();
   const documento = documentoVazio();
   documento.dados = dados;
-  if (r.esqueleto) documento.blocos = blocosDoEsqueleto(r.esqueleto);
-  documento.abertura = aberturaPadrao(dados.tipo, modelo);
+  let texto = textoDe(documento);
+  if (r.esqueleto) texto = blocosDoEsqueleto(r.esqueleto);
+  let abertura = aberturaPadrao(dados.tipo, modelo);
   // O que o arquivo trouxe para a Abertura entra; um resumo que a pessoa escreveu no assistente, no idioma de um que o arquivo trouxe, vale mais.
   const doArquivo = (r.texto?.abertura ?? []).filter((b) => !(b.tipo === "resumo" && r.resumo?.idioma === b.idioma));
-  if (doArquivo.length) documento.abertura = { ...documento.abertura, blocos: ordenarAbertura([...documento.abertura.blocos, ...doArquivo]) };
-  if (r.resumo) documento.abertura = { ...documento.abertura, blocos: ordenarAbertura([...documento.abertura.blocos, r.resumo]) };
+  if (doArquivo.length) abertura = { ...abertura, blocos: ordenarAbertura([...abertura.blocos, ...doArquivo]) };
+  if (r.resumo) abertura = { ...abertura, blocos: ordenarAbertura([...abertura.blocos, r.resumo]) };
   if (r.texto?.blocos.length) {
-    documento.blocos = r.texto.blocos;
+    texto = r.texto.blocos;
     documento.imagens = r.texto.imagens;
     if (r.texto.referencias?.length) documento.referencias = [...r.texto.referencias];
   }
+  // R3g-1: a Abertura entra na lista do trabalho, antes do texto, na ordem da norma e com as quebras do modelo.
+  documento.blocos = [...listaDaAbertura(abertura.blocos, undefined, modelo), ...texto];
   return {
     nome: dados.titulo.slice(0, 80) || "Trabalho sem título",
     modelo,

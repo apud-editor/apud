@@ -4,7 +4,8 @@
 // (testes/exemplos/ilustracoes-por-dentro.apud). Cada uma recebe o documento e
 // devolve outro, sem mexer no de entrada.
 
-import type { BlocoDaAbertura, Documento } from "../src/documento/modelo";
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
+import type { BlocoDaAbertura } from "../src/documento/modelo";
 
 /**
  * O documento de prova com três figuras a mais, logo depois da primeira, cada
@@ -14,7 +15,7 @@ import type { BlocoDaAbertura, Documento } from "../src/documento/modelo";
  */
 export const comEspecies =
   (listas: (string | undefined)[]) =>
-  (d: Documento): Documento => {
+  (d: DocumentoDeAntes): DocumentoDeAntes => {
     const figura = d.blocos.find((b) => b.tipo === "figura")!;
     const outra = (especie: string, titulo: string) => ({ ...figura, id: undefined, especie, titulo: [{ texto: titulo }] });
     const i = d.blocos.indexOf(figura) + 1;

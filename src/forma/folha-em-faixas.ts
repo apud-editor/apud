@@ -95,14 +95,14 @@ function juntam(a: PecaVisivel, b: PecaVisivel): boolean {
 export function folhaArrumada(doc: Documento, forma: FormaResolvida, folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined, noAlto = false): FolhaArrumada {
   const modelo = forma.modelo;
   const faixas = faixasDaFolha(modelo, folha, arrumadas, doc.dados);
-  const afiliacoes = afiliacoesDaFolha(modelo, folha, faixas, doc.dados, doc.abertura.semIdentificacao);
+  const afiliacoes = afiliacoesDaFolha(modelo, folha, faixas, doc.dados, !!doc.semIdentificacao);
   let comNotas = false;
 
   const preparar = (p: PecaDaFolha): PecaArrumada | undefined => {
     const f = forma.abertura.daPeca(p, folha);
     const base: BaseDaPeca = { peca: p, posicao: f.posicao, afastar: f.afastar, espacoAntes: f.espacoAntes, tamanho: f.tamanho, entrelinha: f.entrelinha };
     if (p.tipo === "logo") return { ...base, tipo: "logo", imagem: p.imagem, largura: f.largura! };
-    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha, afiliacoes, doc.abertura);
+    const t = textoDaPeca(p, doc.dados, modelo, !!doc.semIdentificacao, folha, afiliacoes, doc);
     if (t.escondida) return { ...base, tipo: "escondida" };
     // A afiliação na nota de rodapé (ABNT) não ocupa lugar: ela sai no pé da página, pelas chamadas dos autores.
     if (!t.linhas.length || t.emNota) return undefined;

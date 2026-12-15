@@ -9,14 +9,14 @@
 // página dela (`fichaParaTypst`); o Word, que não tem como tirar uma página da
 // contagem, recomeça a seção seguinte no número da ficha (`seguinteEm`).
 
-import type { Documento, Excecoes, TipoDeTrabalho } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
+import type { Documento, TipoDeTrabalho } from "../documento/modelo";
 import {
   entraNaListaDeIlustracoes,
   numerarIlustracoes,
 } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
-  comecaEmPaginaNovaNaAbertura,
   elementosDaAbertura,
   ocupaAFolha,
   paginaDeTituloPropria,
@@ -65,34 +65,14 @@ export function elementosQueSaem(
   doc: Documento,
   modelo: ModeloResolvido,
 ): ElementoDaAbertura[] {
-  const numeros = numerarIlustracoes(doc.blocos, modelo);
-  return elementosDaAbertura(doc.abertura).filter(
+  const numeros = numerarIlustracoes(textoDe(doc), modelo);
+  return elementosDaAbertura(doc, modelo).filter(
     (el) =>
       (el.tipo !== "listaDeIlustracoes" ||
         numeros.some((n) => entraNaListaDeIlustracoes(n, el.especie))) &&
       (el.tipo !== "listaDeTabelas" ||
         numeros.some((n) => n.lista === "tabelas")),
   );
-}
-
-/** O "só este" de um elemento que pode ficar sem página nova. */
-export function excecoesDoElemento(
-  el: ElementoDaAbertura,
-): Excecoes | undefined {
-  switch (el.tipo) {
-    case "resumo":
-      return el.resumo.excecoes;
-    case "agradecimentos":
-    case "listaDeSiglas":
-    case "listaDeSimbolos":
-      return el.bloco.excecoes;
-    case "sumario":
-    case "listaDeIlustracoes":
-    case "listaDeTabelas":
-      return el.excecoes;
-    default:
-      return undefined;
-  }
 }
 
 /** As folhas que ocupam sempre uma página só (as que podem vir antes da ficha). */
@@ -113,12 +93,10 @@ export function paginasDaAbertura(
   const contarACapa = forma.pagina.numeracao.contarACapa;
   const n = elementos.length;
 
-  // Um elemento sem página nova ("só este") fica logo depois do anterior, se o anterior não ocupa a folha inteira.
+  // R3g-1: um elemento sem a quebra antes dele na lista fica logo depois do anterior, se a norma deixa (o
+  // anterior não ocupa a folha inteira e ele pode dividir a página). Até a versão 48, era o "só este: página nova".
   const naMesmaPagina = elementos.map(
-    (el, i) =>
-      i > 0 &&
-      paginaNovaPodeSair(elementos[i - 1].tipo, el.tipo, modelo) &&
-      !comecaEmPaginaNovaNaAbertura(modelo, el.tipo, excecoesDoElemento(el)),
+    (el, i) => i > 0 && !el.quebraAntes && paginaNovaPodeSair(elementos[i - 1].tipo, el.tipo, modelo),
   );
 
   // O texto em página nova, menos depois da página de título no alto da página (MLA) e, no artigo em ABNT

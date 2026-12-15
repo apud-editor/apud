@@ -137,7 +137,7 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
       return { filhos: [rotuloDeSecao(abertura.agradecimentos.titulo, forma), ...comConteudo(el.bloco.paragrafos).map((p) => ({ children: corridoDe(p) }))] };
     case "resumo":
       // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
-      return { filhos: resumoNoWord(el.resumo, c, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc.abertura, forma.modelo, doc.dados)) };
+      return { filhos: resumoNoWord(el.resumo, c, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc, forma.modelo, doc.dados)) };
     case "errata":
       return { filhos: errataNoWord(el.bloco, c) };
     case "listaDeSiglas":

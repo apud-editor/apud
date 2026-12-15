@@ -484,6 +484,12 @@ import {
   VERSAO_DO_FORMATO,
   ORDEM_DA_ABERTURA,
   ehBlocoSolto,
+  ordenarAbertura,
+  TITULO_REPETIDO,
+  type BlocoDoTrabalho,
+  type BlocoNaAbertura,
+  type LinhaDaPagina,
+  type PecaDaAbertura,
   CAMPOS_DAS_PECAS,
   FAIXAS,
   PARTES_DA_NOTA_DO_AUTOR,
@@ -558,11 +564,14 @@ import { aMaoSemONumero } from "../citacoes/lista-a-mao";
 import { numeraNaMargem } from "../citacoes/numerico";
 import { conferirExcecoes, ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../forma/abertura";
+import { listaDaAbertura, type TituloRepetidoNaTela } from "../forma/abertura-na-lista";
 import { elementoDaPeca } from "../forma/pecas";
+import { modeloComAjustes } from "../modelos/ajustes";
+import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 48;
+export const VERSAO_DO_ARQUIVO = 49;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -776,7 +785,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
     return anteriorA3n2b ? ajustesDaVersao43(ate5c) : ate5c;
   };
   const ajustes = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
-  const conferido = conferirDocumento(dados.documento);
+  // R3g-1 (versão 49): a Abertura de antes vira blocos na lista do trabalho, com as quebras pelo modelo do trabalho.
+  const daNorma = modeloComAjustes(modelo, ajustes);
+  const conferido = conferirDocumento(dados.documento, daNorma);
   if (typeof conferido === "string") return { ok: false, erro: conferido };
   // Até a 35, num estilo de revista que numera na margem, a referência à mão guardava o número (14b-1).
   const documento = dados.versao < 36 && numeraNaMargemDoModelo(modelo, estilo) ? comAMaoSemONumero(conferido) : conferido;
@@ -839,8 +850,11 @@ function conferirAjustes(v: unknown): AjustesDoTrabalho | null {
   return saida;
 }
 
-/** Devolve o documento conferido, ou o motivo do erro. */
-function conferirDocumento(v: unknown): Documento | string {
+/**
+ * Devolve o documento conferido, ou o motivo do erro. `modelo` (com as
+ * escolhas do trabalho) põe as quebras da Abertura de um arquivo até a 48.
+ */
+function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | string {
   if (!objeto(v) || !Array.isArray(v.blocos)) return "falta o texto do trabalho";
   if (typeof v.versao !== "number" || v.versao < PRIMEIRA_VERSAO_DO_FORMATO || v.versao > VERSAO_DO_FORMATO) {
     return "o texto do trabalho está numa versão que este Apud não conhece";
@@ -857,9 +871,12 @@ function conferirDocumento(v: unknown): Documento | string {
     referencias.push(ref);
   }
 
+  // R3g-1 (versão 49): a Abertura e o texto numa lista só. A Abertura vai até o título repetido (documento/lista.ts).
+  const naLista = v.versao >= 49 ? separarALista(v.blocos) : { abertura: [], texto: v.blocos };
   const blocos: Bloco[] = [];
   const idsDasIlustracoes = new Set<string>();
-  for (const [i, b] of v.blocos.entries()) {
+  for (const [k, b] of naLista.texto.entries()) {
+    const i = k + naLista.abertura.length;
     const bloco = conferirBloco(b, v.versao);
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
@@ -873,9 +890,27 @@ function conferirDocumento(v: unknown): Documento | string {
 
   const dados = conferirDados(v.dados);
   if (!dados) return "os dados do trabalho (título, autores, curso...) estão estragados";
-  // Versões 5 e 6: a abertura em caixas de marcar, convertida em blocos.
-  const abertura = v.versao < 7 ? conferirAberturaDaVersao6(v.abertura) : conferirAbertura(v.abertura, v.versao);
-  if (typeof abertura === "string") return abertura;
+  // A Abertura: até a 48, à parte (nas versões 5 e 6, em caixas de marcar), convertida em blocos da lista; desde a 49, na lista.
+  let abertura: { blocos: BlocoNaAbertura[]; guardados: TextoGuardavel[]; semIdentificacao: boolean };
+  if (v.versao < 49) {
+    const antiga = v.versao < 7 ? conferirAberturaDaVersao6(v.abertura) : conferirAbertura(v.abertura, v.versao);
+    if (typeof antiga === "string") return antiga;
+    // Versão 14 (etapa 3j): o "só este" do título repetido no começo do texto.
+    let tituloRepetido: TituloRepetidoNaTela;
+    if (v.tituloRepetido !== undefined) {
+      if (!objeto(v.tituloRepetido)) return "o título repetido no começo do texto está estragado";
+      const ex = excecoesDoBloco(v.tituloRepetido, ELEMENTO_DO_TITULO_REPETIDO);
+      if (typeof ex === "string") return `o título repetido no começo do texto está estragado: ${ex}`;
+      tituloRepetido = ex;
+    }
+    // A ordem de antes era sempre a da norma (o bloco solto preso ao de cima): é a ordem em que o PDF saía.
+    abertura = { ...antiga, blocos: listaDaAbertura(ordenarAbertura(antiga.blocos), tituloRepetido, modelo) };
+  } else {
+    if (v.abertura !== undefined || v.tituloRepetido !== undefined) return "a Abertura do trabalho está estragada (ela fica na lista dos blocos)";
+    const nova = conferirAberturaNaLista(naLista.abertura, v.guardados, v.semIdentificacao, v.versao);
+    if (typeof nova === "string") return nova;
+    abertura = nova;
+  }
   if (!Array.isArray(v.imagens)) return "falta a lista de imagens do trabalho";
   const imagens: Imagem[] = [];
   const idsDasImagens = new Set<string>();
@@ -885,14 +920,6 @@ function conferirDocumento(v: unknown): Documento | string {
     if (idsDasImagens.has(imagem.id)) return `a imagem ${i + 1} usa o mesmo código de outra (${imagem.id})`;
     idsDasImagens.add(imagem.id);
     imagens.push(imagem);
-  }
-  // Versão 14 (etapa 3j): o "só este" do título repetido no começo do texto.
-  let tituloRepetido: Documento["tituloRepetido"];
-  if (v.tituloRepetido !== undefined) {
-    if (!objeto(v.tituloRepetido)) return "o título repetido no começo do texto está estragado";
-    const ex = excecoesDoBloco(v.tituloRepetido, ELEMENTO_DO_TITULO_REPETIDO);
-    if (typeof ex === "string") return `o título repetido no começo do texto está estragado: ${ex}`;
-    tituloRepetido = ex;
   }
   // Versão 18 (etapa 3m-1): a Abertura lembra se estava aberta.
   if (v.aberturaAberta !== undefined && v.aberturaAberta !== true) return "a Abertura aberta ou recolhida está estragada";
@@ -913,11 +940,11 @@ function conferirDocumento(v: unknown): Documento | string {
   return {
     versao: VERSAO_DO_FORMATO,
     dados,
-    abertura,
-    blocos,
+    blocos: [...abertura.blocos, ...blocos],
+    ...(abertura.guardados.length ? { guardados: abertura.guardados } : {}),
+    ...(abertura.semIdentificacao ? { semIdentificacao: true as const } : {}),
     referencias,
     imagens,
-    ...(tituloRepetido?.excecoes ? { tituloRepetido } : {}),
     ...(v.aberturaAberta ? { aberturaAberta: true as const } : {}),
     ...(obrasSemCitacao && Object.keys(obrasSemCitacao).length ? { obrasSemCitacao } : {}),
     ...(foraDaLista?.length ? { foraDaLista } : {}),
@@ -1632,6 +1659,104 @@ function conferirAbertura(v: unknown, versao: number): Abertura | string {
   const guardadoDobrado = repetido(guardados, true);
   if (guardadoDobrado) return `a abertura tem ${NOME_NA_ABERTURA[guardadoDobrado.tipo]} guardado duas vezes`;
   return { blocos, guardados, semIdentificacao: v.semIdentificacao };
+}
+
+/**
+ * A lista do trabalho da versão 49 (R3g-1) em duas partes, ainda sem conferir:
+ * a Abertura (até o título repetido) e o texto. Sem o título repetido, a regra
+ * de documento/lista.ts (os blocos do começo que só a Abertura tem).
+ */
+function separarALista(lista: unknown[]): { abertura: unknown[]; texto: unknown[] } {
+  const comTipo = lista.map((b) => (objeto(b) ? b : {})) as unknown as BlocoDoTrabalho[];
+  const fim = fimDaAbertura(comTipo);
+  return { abertura: lista.slice(0, fim), texto: lista.slice(fim) };
+}
+
+/** Uma linha de uma página da Abertura (versão 49): uma peça e a faixa dela. */
+function conferirLinha(v: unknown, folha: FolhaEmFaixas, versao: number): LinhaDaPagina | string {
+  if (!objeto(v)) return "uma linha está estragada";
+  const peca = conferirConteudoDaPeca(v, versao);
+  if (!peca) return "uma linha está estragada";
+  if (v.faixa !== undefined && !(FAIXAS as readonly unknown[]).includes(v.faixa)) return "uma linha está numa faixa que não existe";
+  if (v.excecoes !== undefined) {
+    const c = conferirExcecoes(elementoDaPeca(peca, folha), v.excecoes);
+    if (!c.ok) return c.erro;
+    if (c.excecoes) peca.excecoes = c.excecoes;
+  }
+  return v.faixa !== undefined ? { ...peca, faixa: v.faixa as LinhaDaPagina["faixa"] } : peca;
+}
+
+/**
+ * Uma peça da Abertura na lista (versão 49): a página com as linhas (no lugar
+ * das faixas de antes) e as outras peças como antes. A página nova saiu das
+ * peças: é a quebra na lista.
+ */
+function conferirPecaNaLista(v: Record<string, unknown>, versao: number): PecaDaAbertura | string | null {
+  if (v.faixas !== undefined) return null;
+  if (objeto(v.excecoes) && "página nova" in v.excecoes) return "a página nova de uma peça da Abertura é a quebra de página na lista";
+  if (v.tipo === "capa" || v.tipo === "folhaDeRosto" || v.tipo === "paginaDeTitulo" || v.tipo === "folhaDeAprovacao") {
+    const folha = v.tipo;
+    const { linhas: _, ...semLinhas } = v;
+    const base = conferirBlocoDaAbertura(semLinhas, versao);
+    if (!base || typeof base === "string") return base;
+    if (v.linhas === undefined) return base as PecaDaAbertura;
+    if (!Array.isArray(v.linhas)) return "as linhas estão estragadas";
+    const linhas: LinhaDaPagina[] = [];
+    for (const l of v.linhas) {
+      const linha = conferirLinha(l, folha, versao);
+      if (typeof linha === "string") return linha;
+      linhas.push(linha);
+    }
+    return { ...(base as PecaDaAbertura), linhas } as PecaDaAbertura;
+  }
+  if (v.linhas !== undefined) return null;
+  return conferirBlocoDaAbertura(v, versao) as PecaDaAbertura | string | null;
+}
+
+/**
+ * A Abertura da versão 49 (R3g-1): as peças, as quebras e o título repetido do
+ * começo da lista, os guardados e a versão sem identificação. A ordem das peças
+ * é livre (uma peça fora da ordem da norma sai onde está). Quebras no começo, no
+ * fim ou repetidas não querem dizer nada: o Apud as tira. Sem o título
+ * repetido, ele entra no fim da Abertura (o modelo decide se sai).
+ */
+function conferirAberturaNaLista(lista: unknown[], guardadosNoArquivo: unknown, semIdentificacao: unknown, versao: number): { blocos: BlocoNaAbertura[]; guardados: TextoGuardavel[]; semIdentificacao: boolean } | string {
+  const blocos: BlocoNaAbertura[] = [];
+  let titulo: BlocoNaAbertura | undefined;
+  for (const [i, b] of lista.entries()) {
+    if (!objeto(b)) return `o bloco ${i + 1} da Abertura está estragado`;
+    if (b.tipo === "quebra") {
+      if (blocos.length && blocos[blocos.length - 1].tipo !== "quebra") blocos.push({ tipo: "quebra" });
+      continue;
+    }
+    if (b.tipo === "titulo") {
+      if (b.repetido !== true || b.nivel !== 1 || i !== lista.length - 1) return `o bloco ${i + 1} da Abertura está estragado`;
+      const ex = excecoesDoBloco(b, ELEMENTO_DO_TITULO_REPETIDO);
+      if (typeof ex === "string") return `o título repetido no começo do texto está estragado: ${ex}`;
+      titulo = { ...TITULO_REPETIDO, ...ex };
+      continue;
+    }
+    const peca = conferirPecaNaLista(b, versao);
+    if (!peca) return `o bloco ${i + 1} da Abertura está estragado`;
+    if (typeof peca === "string") return `o bloco ${i + 1} da Abertura está estragado: ${peca}`;
+    blocos.push(peca);
+  }
+  if (blocos[blocos.length - 1]?.tipo === "quebra") blocos.pop();
+  const pecas = blocos.filter((b): b is PecaDaAbertura => b.tipo !== "quebra");
+  const dobrado = repetido(pecas as BlocoDaAbertura[], false);
+  if (dobrado) return `a abertura tem ${NOME_NA_ABERTURA[dobrado.tipo]} duas vezes`;
+  if (guardadosNoArquivo !== undefined && !Array.isArray(guardadosNoArquivo)) return "os textos guardados da Abertura estão estragados";
+  const guardados: TextoGuardavel[] = [];
+  for (const [i, g] of ((guardadosNoArquivo as unknown[] | undefined) ?? []).entries()) {
+    const bloco = conferirBlocoDaAbertura(g, versao);
+    if (!bloco || typeof bloco === "string" || !(TIPOS_GUARDAVEIS as readonly string[]).includes(bloco.tipo)) return `o texto guardado ${i + 1} da abertura está estragado`;
+    if (objeto(g) && objeto(g.excecoes) && "página nova" in g.excecoes) return `o texto guardado ${i + 1} da abertura está estragado`;
+    guardados.push(bloco as TextoGuardavel);
+  }
+  const guardadoDobrado = repetido(guardados, true);
+  if (guardadoDobrado) return `a abertura tem ${NOME_NA_ABERTURA[guardadoDobrado.tipo]} guardado duas vezes`;
+  if (semIdentificacao !== undefined && semIdentificacao !== true) return "a versão sem identificação está estragada";
+  return { blocos: [...blocos, titulo ?? { ...TITULO_REPETIDO }], guardados, semIdentificacao: semIdentificacao === true };
 }
 
 /**

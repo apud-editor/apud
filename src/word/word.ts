@@ -35,6 +35,7 @@
 // Um bloco que o conversor não conhece não sai, e a exportação continua
 // (decisão 33): quem exporta recebe o aviso (`BLOCOS_DO_WORD`).
 
+import { textoDe } from "../documento/lista";
 import {
   AlignmentType,
   Document,
@@ -365,6 +366,7 @@ function montar(
   opcoes: OpcoesDoWord,
   como: ComoMontar = {},
 ): MontagemDoWord {
+  const doTexto = textoDe(doc);
   const { continua = false } = como;
   const paginas = como.paginas?.notas;
   const forma = formaResolvida(modeloDoTrabalho, doc.dados.idioma);
@@ -377,13 +379,13 @@ function montar(
     );
 
   // As figuras e tabelas, numeradas (para a referência cruzada): o marcador de cada uma, pela ordem.
-  const numeros = numerarIlustracoes(doc.blocos, modelo);
+  const numeros = numerarIlustracoes(doTexto, modelo);
   const alvos = ilustracoesPeloId(numeros);
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
   const notas = new NotasDoWord(forma.notas, paginas, continua);
   // 6b-2b: os termos do índice remissivo, só quando o trabalho tem o bloco do índice (como no PDF).
-  const termos = doc.blocos.some((b) => b.tipo === "indice")
-    ? new TermosDoWord(etiquetasDoIndice(doc.blocos), doc.dados.idioma)
+  const termos = doTexto.some((b) => b.tipo === "indice")
+    ? new TermosDoWord(etiquetasDoIndice(doTexto), doc.dados.idioma)
     : undefined;
   const escrita: Escrita = {
     notas,
@@ -399,7 +401,7 @@ function montar(
       };
     },
     ...(citacoes.notasPedemReferencias
-      ? { referenciasDasNotas: referenciasDasNotas(prontas, doc.blocos) }
+      ? { referenciasDasNotas: referenciasDasNotas(prontas, doTexto) }
       : {}),
     ...(termos ? { termos } : {}),
   };
@@ -408,7 +410,7 @@ function montar(
 
   const dentroDeParte = blocosDentroDeParte(doc);
   // A letra de cada apêndice e anexo (6b-2b; a mesma conta do PDF).
-  const letras = letrasDasPartes(doc.blocos);
+  const letras = letrasDasPartes(doTexto);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const numeracoes: NumberingDefinition[] = [numeracaoDosTitulos(forma)];
   const impressa = forma.pagina.impressa;
@@ -493,7 +495,7 @@ function montar(
         ? documentoDasSecoes(
             [
               ...secoes.map((x) => ({ ...x, paragrafos: x.paragrafos.map((y) => (ehBlocoPronto(y) ? y : { ...y })) })),
-              { parte: "texto", quebra: "continua", paragrafos: sondaDoTexto(doc.blocos[0]) },
+              { parte: "texto", quebra: "continua", paragrafos: sondaDoTexto(doTexto[0]) },
             ],
             {},
           )
@@ -584,12 +586,12 @@ function montar(
 
   // As listas de referências (5a, 5d-1b): cada bloco com a sua; as consultadas, com o da última lista.
   const listaDoBloco = new Map<Bloco, ListaPronta>(
-    (prontas?.porBloco ?? []).map((l) => [doc.blocos[l.bloco], l.lista]),
+    (prontas?.porBloco ?? []).map((l) => [doTexto[l.bloco], l.lista]),
   );
   const ondeAsConsultadas = prontas?.consultadas
-    ? doc.blocos[
+    ? doTexto[
         prontas.porBloco[prontas.porBloco.length - 1]?.bloco ??
-          doc.blocos.findIndex((b) => b.tipo === "referencias")
+          doTexto.findIndex((b) => b.tipo === "referencias")
       ]
     : undefined;
   const jaSairam = new Set<Bloco>();
@@ -773,8 +775,8 @@ function montar(
   const repetido = tituloRepetido(modelo, doc);
   if (repetido?.sai) por({ style: ESTILOS.titulo(1), numbering: false, outlineLevel: 9, children: [new TextRun(comAspasCurvas(repetido.texto, doc.dados.idioma))] });
 
-  for (let i = 0; i < doc.blocos.length; i++) {
-    const b = doc.blocos[i];
+  for (let i = 0; i < doTexto.length; i++) {
+    const b = doTexto[i];
     // Onde o PDF fecha as notas de fim (typst.ts): antes de cada capítulo e do que vem depois do texto (no fim de
     // cada capítulo), ou antes do primeiro elemento depois do texto (no fim do trabalho). A numeração do rodapé
     // que recomeça a cada capítulo também ganha uma seção por capítulo.
@@ -803,7 +805,7 @@ function montar(
     switch (b.tipo) {
       case "titulo": {
         if (!temConteudo(b.trechos)) break;
-        const seguinte = doc.blocos[i + 1];
+        const seguinte = doTexto[i + 1];
         const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
         // O capítulo (6b-1a): em frente e verso, na página ímpar (uma seção nova do Word); com o título da seção
         // no cabeçalho, uma seção com o campo, a partir do primeiro capítulo.
@@ -972,7 +974,7 @@ function montar(
       ...(opcoes.titulo ? { title: opcoes.titulo } : {}),
       creator: "Apud",
       styles: estilosDoWord(forma, doc.dados.idioma, {
-        glossario: doc.blocos.some((b) => b.tipo === "glossario"),
+        glossario: doTexto.some((b) => b.tipo === "glossario"),
         indice: !!termos,
       }),
       numbering: { config: numeracoes },
@@ -1490,7 +1492,7 @@ function capitulosDasIlustracoes(
   let parte = false;
   let capitulo = 0;
   let pelaWord = false;
-  for (const b of doc.blocos) {
+  for (const b of textoDe(doc)) {
     if (b.tipo === "titulo" && b.nivel === 1 && !parte && temConteudo(b.trechos)) {
       const numera = forma.titulos.doNivel(1, b.excecoes).numeraSozinho;
       if (numera) capitulo++;
@@ -1546,7 +1548,7 @@ function paginaDoWord(doc: Documento, forma: FormaResolvida): PaginaDoWord {
     sobrenome: sobrenomeNoCabecalho(
       forma.modelo,
       doc.dados,
-      doc.abertura.semIdentificacao,
+      doc.semIdentificacao,
     ),
     ...(fundo ? { fundo } : {}),
     comRodape: [

@@ -181,7 +181,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 48;
+export const VERSAO_DO_FORMATO = 49;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -1161,24 +1161,85 @@ export const TIPOS_GUARDAVEIS: readonly TextoGuardavel["tipo"][] = ["errata", "d
 
 /**
  * O título do trabalho repetido no começo do texto (APA; decisão 19, etapa 3j).
+ * Desde a R3g-1 (versão 49) é um bloco de título na lista do trabalho, o último
+ * da Abertura: ele fecha a Abertura, e o texto começa logo depois dele. O texto
+ * dele é o título do trabalho (Configurações › Dados), como numa linha da capa.
  * Ele sai quando o modelo pede ("Títulos › Nível 1 › Título repetido") e o
- * texto não começa já pelo título. No editor, é uma linha fina no alto do
- * texto; Delete guarda aqui o "só este: não repetir".
+ * texto não começa já pelo título: na ABNT, fica no trabalho e não sai (como a
+ * capa num trabalho em APA). Na tela de hoje, é a linha fina no alto do texto;
+ * Delete guarda nele o "só este: não repetir". Sem ele na lista, vale o modelo.
  */
 export interface TituloRepetido {
+  tipo: "titulo";
+  nivel: 1;
+  repetido: true;
   /** { "repetir no começo do texto": "não" }. */
   excecoes?: Excecoes;
 }
 
+/** O título repetido sem o "só este" (o que entra num trabalho novo e na conversão). */
+export const TITULO_REPETIDO: TituloRepetido = { tipo: "titulo", nivel: 1, repetido: true };
+
 /**
- * Os elementos antes do texto, no alto do editor (versão 7). Ligar é ter o
+ * Uma linha de uma página da Abertura (R3g-1, versão 49): uma peça da folha (um
+ * dado do trabalho, um texto livre ou a logo) com a faixa em que ela fica. A
+ * pessoa escreve as linhas na ordem; o modelo põe cada uma na faixa da norma
+ * (forma/pecas.ts, faixasDasLinhas). Com `faixa`, a linha fica na faixa que a
+ * pessoa escolheu (é o que as telas de hoje gravam, e o que a conversão das
+ * faixas de antes guarda).
+ */
+export type LinhaDaPagina = PecaDaFolha & { faixa?: NomeDaFaixa };
+
+/**
+ * Uma página da Abertura feita de linhas (R3g-1, versão 49): a capa, a folha de
+ * rosto, a página de título (APA) e a folha de aprovação. Na lista do
+ * trabalho, ela é um bloco só (move-se e apaga-se inteira).
+ */
+export interface PaginaDaAbertura {
+  tipo: FolhaEmFaixas;
+  /** As linhas, de cima para baixo. Ausente: as do modelo (as "peças do topo", "do meio" e "do pé"). */
+  linhas?: LinhaDaPagina[];
+  /** Só na capa e na folha de rosto: o PDF (ou a imagem) pronto, como FolhaMontada.pdf. */
+  pdf?: string;
+  excecoes?: Excecoes;
+}
+
+/** O sumário e as listas de ilustrações e de tabelas na lista do trabalho: montados com o texto. */
+export interface ListaMontada {
+  tipo: "sumario" | "listaDeIlustracoes" | "listaDeTabelas";
+  excecoes?: Excecoes;
+  /** Só na lista de ilustrações: a espécie (FolhaMontada.especie). */
+  especie?: string;
+}
+
+/** Uma peça da Abertura na lista do trabalho (R3g-1): uma página ou uma das outras peças. */
+export type PecaDaAbertura = PaginaDaAbertura | ListaMontada | TextoDaAbertura | Epigrafe | Resumo | FichaCatalografica | Errata | ListaDeSiglas | PaginaEmBrancoDaAbertura;
+
+/**
+ * Um bloco da Abertura na lista do trabalho (R3g-1): uma peça, a quebra de
+ * página entre duas peças ou o título repetido, que fecha a Abertura. A
+ * epígrafe, a página em branco e a quebra têm o mesmo tipo das do texto: o
+ * lugar na lista (antes ou depois do título repetido) diz de qual parte são.
+ */
+export type BlocoNaAbertura = PecaDaAbertura | QuebraDePagina | TituloRepetido;
+
+/** Um bloco da lista do trabalho: da Abertura ou do texto (documento/lista.ts separa as duas partes). */
+export type BlocoDoTrabalho = BlocoNaAbertura | Bloco;
+
+/**
+ * A Abertura como as telas de hoje a mostram e mudam (a "visão" da R3g-1): as
+ * peças na ordem da lista, sem as quebras (cada peça diz, no "só este", se
+ * começa numa página nova), com as linhas das páginas em faixas, mais os textos
+ * guardados e a versão sem identificação. Até a versão 48, era assim que a
+ * Abertura ficava no arquivo; desde a 49, ela mora na lista do trabalho, e
+ * forma/abertura-na-lista.ts passa de uma forma para a outra. Ligar é ter o
  * bloco na lista; "Tirar da abertura" leva o texto escrito para os guardados,
  * e "Adicionar à abertura" o traz de volta (decisão do Francisco, 24/11/2026).
  * Se o modelo não tem um elemento (a APA não tem capa), o bloco fica no
  * trabalho mas não sai no PDF.
  */
 export interface Abertura {
-  /** Na ordem de ORDEM_DA_ABERTURA; os resumos na ordem em que saem. */
+  /** Na ordem da lista do trabalho (num trabalho feito pelas telas de hoje, a de ORDEM_DA_ABERTURA). */
   blocos: BlocoDaAbertura[];
   /** O que foi tirado da abertura com texto: no máximo um de cada tipo, e um resumo por idioma. */
   guardados: TextoGuardavel[];
@@ -1186,19 +1247,25 @@ export interface Abertura {
   semIdentificacao: boolean;
 }
 
-/** O trabalho inteiro: os dados, a abertura, o texto, as referências e as imagens. */
+/** O trabalho inteiro: os dados, a lista dos blocos (a Abertura e o texto), as referências e as imagens. */
 export interface Documento {
-  /** Ao abrir, um documento das versões 5 a 17 passa a ser da 18 (nas 5 e 6, a abertura é convertida em blocos; até a 17, a citação longa vira um parágrafo só). */
+  /** Ao abrir, um documento das versões 5 a 48 passa a ser da 49 (arquivos/formato.ts). */
   versao: typeof VERSAO_DO_FORMATO;
   dados: DadosDoTrabalho;
-  abertura: Abertura;
-  blocos: Bloco[];
+  /**
+   * A lista do trabalho (R3g-1, versão 49): a Abertura (as peças, as quebras
+   * entre elas e o título repetido, que a fecha) e depois o texto. Quem lê só
+   * uma das partes usa documento/lista.ts (aberturaDe, textoDe).
+   */
+  blocos: BlocoDoTrabalho[];
+  /** Os textos tirados da Abertura (versão 7; no Documento desde a 49): no máximo um de cada tipo, e um resumo por idioma. */
+  guardados?: TextoGuardavel[];
+  /** A versão sem identificação, para avaliação cega (versão 7; no Documento desde a 49): os nomes não saem no PDF. */
+  semIdentificacao?: true;
   /** As referências cadastradas, na ordem do cadastro. A lista final sai na ordem da norma. */
   referencias: Referencia[];
   /** As imagens das figuras. */
   imagens: Imagem[];
-  /** O "só este" do título repetido no começo do texto (etapa 3j). Ausente: segue o modelo. */
-  tituloRepetido?: TituloRepetido;
   /** Etapa 3m-1 (versão 18): a Abertura estava aberta no editor. Ausente: recolhida, como ela começa. */
   aberturaAberta?: true;
   /**
@@ -1235,8 +1302,7 @@ export function documentoVazio(): Documento {
   return {
     versao: VERSAO_DO_FORMATO,
     dados: dadosVazios(),
-    abertura: aberturaVazia(),
-    blocos: [{ tipo: "paragrafo", trechos: [] }],
+    blocos: [{ ...TITULO_REPETIDO }, { tipo: "paragrafo", trechos: [] }],
     referencias: [],
     imagens: [],
   };
@@ -1358,19 +1424,27 @@ export function paresEmOrdem(lista: ListaDeSiglas, alfabetica: boolean): ParDaLi
     .map((x) => x.p);
 }
 
-/** As imagens que alguma figura usa, as logos das folhas e a ficha catalográfica. */
-export function imagensUsadas(blocos: Bloco[], abertura?: Abertura): Set<string> {
-  const logos = (abertura?.blocos ?? []).flatMap((b) =>
-    ehFolhaMontada(b) && b.faixas
-      ? FAIXAS.flatMap((f) => b.faixas![f].flatMap((p) => (p.tipo === "logo" ? [p.imagem] : [])))
-      : b.tipo === "fichaCatalografica" && b.imagem
-        ? [b.imagem]
-        : [],
-  );
-  // 3n-1b: a capa, a folha de rosto e a página em branco da Abertura em PDF.
-  const pdfs = (abertura?.blocos ?? []).flatMap((b) => ((ehFolhaMontada(b) || b.tipo === "paginaEmBranco") && b.pdf ? [b.pdf] : []));
-  logos.push(...pdfs);
-  return new Set([...blocos.flatMap((b) => (b.tipo === "figura" ? [b.imagem] : [])), ...logos]);
+/**
+ * As imagens que alguma figura usa, as logos das páginas e a ficha catalográfica,
+ * da lista do trabalho e, quando a tela passa a Abertura dela (a visão), das
+ * peças dessa Abertura.
+ */
+export function imagensUsadas(blocos: BlocoDoTrabalho[], abertura?: Abertura): Set<string> {
+  const usadas = new Set<string>();
+  const daPeca = (b: BlocoDoTrabalho | BlocoDaAbertura) => {
+    if (b.tipo === "figura") usadas.add(b.imagem);
+    if (b.tipo === "fichaCatalografica" && b.imagem) usadas.add(b.imagem);
+    if ((FOLHAS_EM_FAIXAS as readonly string[]).includes(b.tipo)) {
+      const p = b as PaginaDaAbertura & FolhaMontada;
+      const pecas = p.linhas ?? (p.faixas ? FAIXAS.flatMap((f) => p.faixas![f]) : []);
+      for (const x of pecas) if (x.tipo === "logo") usadas.add(x.imagem);
+    }
+    // 3n-1b: a capa, a folha de rosto e a página em branco da Abertura em PDF.
+    if ((b.tipo === "capa" || b.tipo === "folhaDeRosto" || b.tipo === "paginaEmBranco") && "pdf" in b && b.pdf) usadas.add(b.pdf);
+  };
+  blocos.forEach(daPeca);
+  abertura?.blocos.forEach(daPeca);
+  return usadas;
 }
 
 /**
@@ -1404,6 +1478,35 @@ export function ordenarAbertura<T extends BlocoDaAbertura>(blocos: T[]): T[] {
     else grupos.push({ posicao: ehBlocoSolto(b) ? -1 : posicaoNaOrdem(b.tipo), i, blocos: [b] });
   });
   return grupos.sort((x, y) => x.posicao - y.posicao || x.i - y.i).flatMap((g) => g.blocos);
+}
+
+/**
+ * Onde uma peça nova entra entre as peças da Abertura, no lugar da norma: o
+ * índice da peça antes da qual ela fica (o tamanho da lista, no fim). O bloco
+ * solto (a página em branco, 3n-1b) entra logo depois da capa (o lugar de que
+ * mais se precisa: entre a capa e a folha de rosto) ou, sem capa, no começo. Os
+ * outros, antes da primeira peça que a ordem da norma põe depois deles.
+ * 3n-4c: uma lista de ilustrações entra na ordem do modelo (`ordemDasListas`:
+ * as espécies, com "" para a de todas juntas), antes da primeira lista que o
+ * modelo põe depois dela; uma espécie que o modelo não tem fica depois das
+ * conhecidas. Serve às telas de hoje (adicionarAAbertura) e à lista do
+ * trabalho (forma/lugar-da-norma.ts, R3g-1).
+ */
+export function ondeEntraNaOrdem(pecas: readonly { tipo: string; especie?: string }[], nova: { tipo: string; especie?: string }, ordemDasListas?: readonly string[]): number {
+  const posicao = (tipo: string) => (ORDEM_DA_ABERTURA as readonly string[]).indexOf(tipo);
+  const lugarDaLista = (b: { tipo: string; especie?: string }) => {
+    const i = (ordemDasListas ?? []).findIndex((o) => semAcentoNaEspecie(o) === semAcentoNaEspecie(b.tipo === "listaDeIlustracoes" ? b.especie : undefined));
+    return i === -1 ? (ordemDasListas ?? []).length : i;
+  };
+  const antesDeOutraLista =
+    nova.tipo === "listaDeIlustracoes" && ordemDasListas ? pecas.findIndex((b) => b.tipo === "listaDeIlustracoes" && lugarDaLista(b) > lugarDaLista(nova)) : -1;
+  const lugar =
+    nova.tipo === "paginaEmBranco"
+      ? pecas.findIndex((b) => b.tipo === "capa") + 1
+      : antesDeOutraLista >= 0
+        ? antesDeOutraLista
+        : pecas.findIndex((b) => posicao(b.tipo) > posicao(nova.tipo));
+  return lugar === -1 ? pecas.length : lugar;
 }
 
 /** A espécie de uma lista, para comparar sem acento e sem maiúsculas (sem espécie: ""). */
@@ -1502,22 +1605,8 @@ export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idi
   const vazio: BlocoDaAbertura = tipo === "listaDeIlustracoes" && especie ? { tipo, especie } : blocoVazioDaAbertura(tipo, idioma, rotulos);
   const guardado = abertura.guardados.find((g) => mesmoLugar(g, vazio));
   const bloco = guardado ? structuredClone(guardado) : vazio;
-  // O bloco solto (a página em branco, 3n-1b) entra logo depois da capa (o lugar de que mais se precisa: entre
-  // a capa e a folha de rosto) ou, sem capa, no começo. Os outros, no lugar da ordem da norma.
-  // 3n-4c: uma lista de ilustrações entra na ordem do modelo (`ordemDasListas`: as espécies, com "" para a de todas juntas),
-  // antes da primeira lista que o modelo põe depois dela; uma espécie que o modelo não tem fica depois das conhecidas.
-  const lugarDaLista = (b: BlocoDaAbertura) => {
-    const i = (ordemDasListas ?? []).findIndex((o) => semAcentoNaEspecie(o) === semAcentoNaEspecie(b.tipo === "listaDeIlustracoes" ? b.especie : undefined));
-    return i === -1 ? (ordemDasListas ?? []).length : i;
-  };
-  const antesDeOutraLista =
-    tipo === "listaDeIlustracoes" && ordemDasListas ? abertura.blocos.findIndex((b) => b.tipo === "listaDeIlustracoes" && lugarDaLista(b) > lugarDaLista(bloco)) : -1;
-  const depois = ehBlocoSolto(bloco)
-    ? abertura.blocos.findIndex((b) => b.tipo === "capa") + 1
-    : antesDeOutraLista >= 0
-      ? antesDeOutraLista
-      : abertura.blocos.findIndex((b) => posicaoNaOrdem(b.tipo) > posicaoNaOrdem(tipo));
+  const depois = ondeEntraNaOrdem(abertura.blocos, bloco, ordemDasListas);
   const blocos = [...abertura.blocos];
-  blocos.splice(depois === -1 ? blocos.length : depois, 0, bloco);
+  blocos.splice(depois, 0, bloco);
   return { ...abertura, blocos, guardados: guardado ? abertura.guardados.filter((g) => g !== guardado) : abertura.guardados };
 }

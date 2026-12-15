@@ -81,6 +81,17 @@ export function aplicarAjustes(modelo: ModeloResolvido, ajustes: Record<string, 
 }
 
 /**
+ * O modelo do trabalho com as escolhas que ele guarda para esse modelo (como a
+ * norma do trabalho, sem o estilo escolhido e o idioma). Escolhas que não se
+ * aplicam deixam o modelo como está. É com ele que a Abertura da lista vira a
+ * das telas de hoje e volta (R3g-1), também na conversão dos arquivos antigos.
+ */
+export function modeloComAjustes(modelo: ModeloResolvido, ajustes: Record<string, Record<string, string>>): ModeloResolvido {
+  const doModelo = ajustes[modelo.identificacao.nome];
+  return doModelo && Object.keys(doModelo).length ? (aplicarAjustes(modelo, doModelo).modelo ?? modelo) : modelo;
+}
+
+/**
  * As escolhas de um trabalho como uma camada por cima do modelo, conferidas
  * como em aplicarAjustes. É também o que vira um modelo da pessoa no "Salvar
  * como modelo" (4a-2: modeloDoTrabalho, em modelos/da-pessoa.ts).

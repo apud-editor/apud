@@ -7,6 +7,7 @@
 //
 // Só conta, sem tela: roda nos testes e no navegador.
 
+import { textoDe } from "../documento/lista";
 import type { Bloco, Documento } from "../documento/modelo";
 import type { ListasProntas, PedacoDaLista, ReferenciaPronta } from "./lista";
 import { referenciasDasNotasPeloId } from "./lista-a-mao";
@@ -52,8 +53,9 @@ export const blocosParaMontar = (blocos: Bloco[]): number => blocos.filter((b) =
  * (ou no primeiro bloco, quando não há lista).
  */
 export function listasDoEditor(doc: Pick<Documento, "blocos">, prontas: ListasProntas | undefined, tituloDasConsultadas = "Obras consultadas"): ListasDoEditor {
-  const dasNotas = Object.fromEntries(referenciasDasNotasPeloId(prontas, doc.blocos));
-  const posicoes = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
+  const texto = textoDe(doc);
+  const dasNotas = Object.fromEntries(referenciasDasNotasPeloId(prontas, texto));
+  const posicoes = texto.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
   const ondeAsConsultadas = prontas?.consultadas ? (prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? posicoes[0]) : undefined;
   return {
     porCapitulo: !!prontas?.porCapitulo,

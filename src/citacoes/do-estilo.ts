@@ -42,6 +42,7 @@
 // para o processador e junta a resposta. Quem chama o processador é o worker
 // (citacoes/lista-no-worker.ts) ou, nos scripts e nos testes, conversor/com-lista.ts.
 
+import { textoDe } from "../documento/lista";
 import type { PerfilResolvido } from "../perfis/tipos";
 import { ehCitacao, ehNota, obrasDaCitacao, textosDosBlocos, trechosNaOrdemDeLeitura, type Citacao, type Documento, type ObraCitada } from "../documento/modelo";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
@@ -170,7 +171,7 @@ function planejar(doc: Documento, perfil: PerfilResolvido, csl: string): { pedid
   const cadastradas = new Set(doc.referencias.map((r) => r.id));
   const chamadas: ObraNaChamada[][] = [];
   const nova = (obras: ObraNaChamada[]) => chamadas.push(obras) - 1;
-  const planos = citacoesDoTexto(doc.blocos).map((c): Plano => {
+  const planos = citacoesDoTexto(textoDe(doc)).map((c): Plano => {
     const obras = obrasDaCitacao(c).filter((o) => existe.has(o.referencia));
     if (!obras.length) return { tipo: "do apud" };
     switch (c.tipo) {
@@ -238,7 +239,7 @@ function numerosDasNotas(doc: Documento, montadas: readonly CitacaoMontada[]): n
   const numeros: number[] = [];
   let contagem = 0;
   let daPessoa = 0;
-  for (const trechos of textosDosBlocos(doc.blocos)) {
+  for (const trechos of textosDosBlocos(textoDe(doc))) {
     for (const { trecho: t, naNota } of trechosNaOrdemDeLeitura(trechos)) {
       if (ehNota(t)) daPessoa = ++contagem;
       if (!ehCitacao(t)) continue;
@@ -265,7 +266,7 @@ function planejarAsNotas(doc: Documento, perfil: PerfilResolvido): { pedido: Ped
   const numeros = numerosDasNotas(doc, montarTodas(doc, perfil));
   const chamadas: ObraNaChamada[][] = [];
   const notas: number[] = [];
-  const planos = citacoesDoTexto(doc.blocos).map((c, i): Plano => {
+  const planos = citacoesDoTexto(textoDe(doc)).map((c, i): Plano => {
     const obras = obrasDaCitacao(c).filter((o) => existe.has(o.referencia));
     // Só obras fora da lista (5f-1a), que o processador não conhece: a nota no autor e data do Apud, "Garcia, 2015, p. 7",
     // como elas saem junto de obras da lista (14a-2).
@@ -361,7 +362,7 @@ export function citacoesDoEstilo(doc: Documento, perfil: PerfilResolvido, csl: s
   const { planos } = planejar(doc, perfil, csl);
   const doApud = montarTodas(doc, perfil);
   const motor = criarMotor(doc, perfil);
-  const citacoes = citacoesDoTexto(doc.blocos);
+  const citacoes = citacoesDoTexto(textoDe(doc));
   const daChamada = (i: number) => (resposta[i] ?? []).map(comoPedaco);
   return planos.map((plano, i): CitacaoMontada => {
     const c = citacoes[i];

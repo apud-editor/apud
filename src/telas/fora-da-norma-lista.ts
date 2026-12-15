@@ -2,6 +2,7 @@
 // de onde fica cada bloco, em palavras, e o que a tela pode mostrar. A conta é
 // a de modelos/fora-da-norma.ts; aqui só se dá nome aos lugares.
 
+import { pecasDe, textoDe } from "../documento/lista";
 import { textosDosBlocos, type Documento, type Trecho } from "../documento/modelo";
 import type { LugarDoBloco } from "../modelos/fora-da-norma";
 import { nomeDoBlocoDaAbertura } from "./abertura";
@@ -16,14 +17,14 @@ const resumo = (texto: string) => (texto.length > 44 ? `${texto.slice(0, 44).tri
 export function descreverLugar(lugar: LugarDoBloco, documento: Documento): string {
   if (lugar.parte === "tituloRepetido") return "Título repetido no começo do texto";
   if (lugar.parte === "abertura" || lugar.parte === "peça") {
-    const b = documento.abertura.blocos[lugar.bloco];
+    const b = pecasDe(documento)[lugar.bloco];
     const nome = b ? nomeDoBlocoDaAbertura(b) : "Abertura";
     if (lugar.parte === "peça") {
       return `${nome} · peça da ${NOMES_DAS_FAIXAS[lugar.faixa]} (${lugar.peca + 1}ª)`;
     }
     return `Abertura · ${nome}`;
   }
-  const b = documento.blocos[lugar.bloco];
+  const b = textoDe(documento)[lugar.bloco];
   if (!b) return "Texto";
   const primeiro = textosDosBlocos([b])[0];
   const texto = primeiro ? resumo(soTexto(primeiro)) : "";

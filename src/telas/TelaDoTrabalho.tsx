@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { textoDe } from "../documento/lista";
+import { aberturaNaTela, documentoDaTela, type TituloRepetidoNaTela } from "../forma/abertura-na-lista";
+import { modeloComAjustes } from "../modelos/ajustes";
 import { mudarIdiomaDoTexto } from "../editor/idioma-do-texto";
 import Editor from "../editor/Editor";
 import type { ComandosDoEditor } from "../editor/comandos";
@@ -165,7 +168,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
-  const ultimoTexto = useRef<Bloco[]>(trabalho.documento.blocos);
+  // R3g-1: a Abertura mora na lista do trabalho, antes do texto; a tela de hoje a vê como antes
+  // (forma/abertura-na-lista.ts), com o modelo do trabalho e as escolhas dele (o mesmo da conversão dos arquivos antigos).
+  const [naTela] = useState(() => ({
+    texto: textoDe(trabalho.documento),
+    ...aberturaNaTela(trabalho.documento, modeloComAjustes(trabalho.modelo, trabalho.ajustes)),
+  }));
+  const ultimoTexto = useRef<Bloco[]>(naTela.texto);
   // As referências não passam pelo editor: ficam aqui, e o documento é montado
   // na hora de gravar. Assim, nada que aconteça no editor apaga uma referência.
   const referencias = useRef<Referencia[]>(trabalho.documento.referencias);
@@ -184,11 +193,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   // a tela se redesenha pela versaoDaAbertura (os valores ficam nos refs).
   const dados = useRef<DadosDoTrabalho>(trabalho.documento.dados);
   mudarIdiomaDoTexto(dados.current.idioma);
-  const abertura = useRef<Abertura>(trabalho.documento.abertura);
+  const abertura = useRef<Abertura>(naTela.abertura);
   const imagens = useRef<Imagem[]>(trabalho.documento.imagens);
   // O "só este" do título repetido no começo do texto (etapa 3j) também fica aqui e volta inteiro ao gravar.
   // A linha fina que o mostra no alto do texto, e o Delete que o muda, são da 3j-2 (LinhaDoTituloRepetido).
-  const tituloRepetido = useRef<Documento["tituloRepetido"]>(trabalho.documento.tituloRepetido);
+  const tituloRepetido = useRef<TituloRepetidoNaTela>(naTela.tituloRepetido);
   // Etapa 3m-1: a Abertura aberta ou recolhida, lembrada por trabalho (começa recolhida).
   const aberturaAberta = useRef(!!trabalho.documento.aberturaAberta);
   // As figuras buscam e guardam as imagens aqui. A imagem de uma figura apagada
@@ -257,7 +266,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const citacoes = useMemo(
     () =>
       new CitacoesNoTexto((blocos) => {
-        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() };
+        const doc = documentoDaTela({ versao: VERSAO_DO_FORMATO, dados: dados.current, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() }, abertura.current, tituloRepetido.current, blocos, lerNorma.current().modelo);
         const n = lerNorma.current();
         return origemDasCitacoes(n.perfil) === "estilo" ? citacoesDoEstiloNoWorker(doc, n.modelo, n.csl) : montarTodas(doc, n.perfil);
       }, () => ({
@@ -275,7 +284,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const listasNoTexto = useMemo(
     () =>
       new ListasNoTexto(async (blocos) => {
-        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() };
+        const doc = documentoDaTela({ versao: VERSAO_DO_FORMATO, dados: dados.current, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() }, abertura.current, tituloRepetido.current, blocos, lerNorma.current().modelo);
         const n = lerNorma.current();
         const { listas } = await doProcessadorNoWorker(doc, n.modelo, n.csl);
         return listasDoEditor(doc, listas, textoNoModelo(n.modelo, "referencias", "título das obras consultadas") || "Obras consultadas");
@@ -286,19 +295,20 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const lerDocumento = useRef<() => Documento>(() => {
     // Se o editor não estiver disponível, usa o último texto lido: nunca grava um texto vazio por engano.
     if (lerTexto.current) ultimoTexto.current = lerTexto.current();
-    const usadas = imagensUsadas(ultimoTexto.current, abertura.current);
+    const doc = documentoDaTela(
+      { versao: VERSAO_DO_FORMATO, dados: limparDados(dados.current), referencias: referencias.current, ...marcasDoTrabalho(), imagens: imagens.current },
+      abertura.current,
+      tituloRepetido.current,
+      ultimoTexto.current,
+      lerNorma.current().modelo,
+    );
+    const usadas = imagensUsadas(doc.blocos);
     // Uma folha arrumada à mão que mostra a logo do modelo guarda a imagem no trabalho (escolha do Francisco, 4b):
     // se o modelo trocar ou tirar a logo depois, a folha continua como a pessoa deixou.
     imagens.current = comALogoDoModelo(imagens.current, usadas, modeloAtual.current.dadosDaInstituicao?.logo);
     return {
-      versao: VERSAO_DO_FORMATO,
-      dados: limparDados(dados.current),
-      abertura: abertura.current,
-      blocos: ultimoTexto.current,
-      referencias: referencias.current,
-      ...marcasDoTrabalho(),
+      ...doc,
       imagens: imagens.current.filter((i) => usadas.has(i.id)),
-      ...(tituloRepetido.current ? { tituloRepetido: tituloRepetido.current } : {}),
       ...(aberturaAberta.current ? { aberturaAberta: true as const } : {}),
     };
   });
@@ -875,7 +885,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     salvamento.houveMudanca();
   }, [salvamento]);
 
-  const mudarTituloRepetido = (novo: Documento["tituloRepetido"]) => {
+  const mudarTituloRepetido = (novo: TituloRepetidoNaTela) => {
     tituloRepetido.current = novo;
     depoisDeMudarDadosOuAbertura(true);
   };
@@ -951,7 +961,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     return { ok: true, avisos: r.avisos };
   };
 
-  const lerBlocos = useCallback(() => lerDocumento.current().blocos, []);
+  const lerBlocos = useCallback(() => textoDe(lerDocumento.current()), []);
   // O "2020a" das obras na gaveta (5e-4): as mesmas letras das citações e da lista.
   const lerAnosComLetra = useCallback(() => anosComLetra(lerDocumento.current(), lerNorma.current().modelo), []);
   const lerReferencias = useCallback(() => referencias.current, []);
@@ -964,7 +974,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       const doc = { ...documentoVazio(), referencias: referencias.current, blocos: lugar.blocos };
       return citacoesDoEstiloNoWorker(doc, n.modelo, n.csl).then((todas) => todas[lugar.indice] ?? null);
     }
-    const blocos = lerDocumento.current().blocos;
+    const blocos = textoDe(lerDocumento.current());
     if (origemDasCitacoes(n.perfil) === "apud") return previaDaCitacao(blocos, referencias.current, n.perfil, c);
     // Num estilo importado (4a-3b): a citação no fim do texto, montada no worker; a janela espera a resposta.
     return citacoesDoEstiloNoWorker(documentoDaPrevia(blocos, referencias.current, c), n.modelo, n.csl).then((todas) => todas[todas.length - 1] ?? null);
@@ -1170,7 +1180,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       )}
       <Editor
         focarAoAbrir={!edicao}
-        inicial={trabalho.documento.blocos}
+        inicial={naTela.texto}
         aparencia={aparencia}
         titulos={titulos}
         aoMudarTodos={mudarTodos}
@@ -1354,7 +1364,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       )}
       {janelaDoEsqueleto === "salvar" &&
         (() => {
-          const guardaveis = esqueletoDoTrabalho(lerDocumento.current().blocos, "Esqueleto");
+          const guardaveis = esqueletoDoTrabalho(textoDe(lerDocumento.current()), "Esqueleto");
           if ("erro" in guardaveis) {
             return (
               <Janela idDoTitulo="titulo-do-esqueleto-vazio" titulo="Salvar como esqueleto" aoFechar={() => setJanelaDoEsqueleto(null)} classe="janela-do-nome">
@@ -1374,7 +1384,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               resumo={{ secoes: secoes.length, orientacoes: secoes.filter((i) => i.tipo === "secao" && i.dica).length }}
               aoCancelar={() => setJanelaDoEsqueleto(null)}
               aoSalvar={async (nome) => {
-                const r = esqueletoDoTrabalho(lerDocumento.current().blocos, nome);
+                const r = esqueletoDoTrabalho(textoDe(lerDocumento.current()), nome);
                 if ("erro" in r) throw new Error(r.erro);
                 const guardado = await lojaDeEsqueletos().criar(r.esqueleto);
                 setJanelaDoEsqueleto(null);
@@ -1442,7 +1452,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             return { fora: foraDaNormaNoTrabalho(modeloAtual.current, lerNorma.current().modelo, documento), documento };
           }}
           aoIrAoBloco={irAoBloco}
-          tiposNoTexto={lerDocumento.current().blocos.map((b) => b.tipo)}
+          tiposNoTexto={textoDe(lerDocumento.current()).map((b) => b.tipo)}
           aoEditarNaAbertura={editarNaAbertura}
           aoFechar={fecharConfiguracoes}
         />

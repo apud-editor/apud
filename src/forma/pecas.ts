@@ -5,8 +5,11 @@
 //
 // Onde fica cada coisa:
 //   - as faixas de cada folha vêm do modelo ("peças do topo", "peças do meio",
-//     "peças do pé"), até a pessoa arrumar a folha: aí ficam no bloco da folha
-//     (FolhaMontada.faixas), com a logo e os textos a mais;
+//     "peças do pé"), até a pessoa arrumar a folha: aí ficam no bloco da folha,
+//     com a logo e os textos a mais. Desde a R3g-1, a página da lista do
+//     trabalho guarda as linhas em ordem (PaginaDaAbertura.linhas), cada uma
+//     na faixa da norma ou na que a pessoa escolheu (faixasDasLinhas); as telas
+//     de hoje continuam vendo as faixas (FolhaMontada.faixas);
 //   - a forma de cada peça (posição, destaque, tamanho, espaço antes, afastar)
 //     vem do elemento dela (Abertura › Peças › Autor... na capa e na folha de
 //     rosto; Abertura › Página de título › Peças › Autor... na página de
@@ -21,13 +24,18 @@ import {
   FAIXAS,
   FOLHAS_EM_FAIXAS,
   PARTES_DA_NOTA_DO_AUTOR,
-  type Abertura,
+  type BlocoDaAbertura,
+  type BlocoDoTrabalho,
   type CampoDaPeca,
   type DadosDoTrabalho,
   type Data,
   type FaixasDaFolha,
   type FolhaEmFaixas,
+  type FolhaMontada,
+  type LinhaDaPagina,
   type MembroDaBanca,
+  type NomeDaFaixa,
+  type PaginaDaAbertura,
   type PecaDaFolha,
 } from "../documento/modelo";
 import { PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
@@ -147,6 +155,49 @@ export function faixasDaFolha(modelo: ModeloResolvido, folha: FolhaEmFaixas, fai
   return faixas ?? faixasDoModelo(modelo, folha, dados);
 }
 
+/**
+ * A faixa em que a norma põe uma linha (R3g-1): a do modelo para o mesmo dado
+ * (ou para a logo); um texto livre, ou um dado que o modelo não põe na folha,
+ * fica na faixa da linha de cima (a primeira, no Topo).
+ */
+export function faixaDaNorma(modelo: ModeloResolvido, folha: FolhaEmFaixas, linha: PecaDaFolha, deCima: NomeDaFaixa | undefined, dados?: DadosDoTrabalho): NomeDaFaixa {
+  const doModelo = faixasDoModelo(modelo, folha, dados);
+  const mesma = (p: PecaDaFolha) => (linha.tipo === "dado" ? p.tipo === "dado" && p.campo === linha.campo : linha.tipo === "logo" && p.tipo === "logo");
+  return FAIXAS.find((f) => doModelo[f].some(mesma)) ?? deCima ?? "topo";
+}
+
+/**
+ * As faixas de uma página feita de linhas (R3g-1): cada linha vai para a faixa
+ * dela (a que a pessoa escolheu ou a da norma), na ordem em que está. Sem
+ * linhas, as faixas do modelo.
+ */
+export function faixasDasLinhas(modelo: ModeloResolvido, folha: FolhaEmFaixas, linhas: LinhaDaPagina[] | undefined, dados?: DadosDoTrabalho): FaixasDaFolha {
+  if (!linhas) return faixasDoModelo(modelo, folha, dados);
+  const saida: FaixasDaFolha = { topo: [], meio: [], pe: [] };
+  let deCima: NomeDaFaixa | undefined;
+  for (const { faixa, ...peca } of linhas) {
+    deCima = faixa ?? faixaDaNorma(modelo, folha, peca, deCima, dados);
+    saida[deCima].push(peca);
+  }
+  return saida;
+}
+
+/**
+ * As linhas de uma página arrumada em faixas (as telas de hoje e as faixas das
+ * versões 9 a 48): de cima para baixo, cada uma com a faixa em que estava,
+ * como a pessoa arrumou.
+ */
+export function linhasDasFaixas(faixas: FaixasDaFolha): LinhaDaPagina[] {
+  return FAIXAS.flatMap((faixa) => faixas[faixa].map((p) => ({ ...p, faixa })));
+}
+
+/**
+ * Onde estão as peças da Abertura: a Abertura das telas de hoje ou o próprio
+ * documento (a lista do trabalho, R3g-1). Quem procura um resumo ou uma página
+ * acha nas duas (o texto não tem resumo nem página).
+ */
+export type ComAsPecas = { blocos: readonly (BlocoDaAbertura | BlocoDoTrabalho)[] };
+
 /** Um valor da peça: a exceção dela, ou o do elemento dela (que sobe até o Texto). */
 export function valorDaPeca(modelo: ModeloResolvido, p: PecaDaFolha, propriedade: string, folha: FolhaEmFaixas = "capa"): ValorNoModelo | undefined {
   return valorNoBloco(modelo, elementoDaPeca(p, folha), propriedade, p.excecoes);
@@ -255,7 +306,7 @@ export function textoDaPeca(
   semIdentificacao: boolean,
   folha: FolhaEmFaixas = "capa",
   afiliacoes?: AfiliacoesNaFolha,
-  abertura?: Abertura,
+  abertura?: ComAsPecas,
 ): TextoDaPeca {
   if (p.tipo === "logo") return { linhas: [], escondida: false, soAqui: false };
   if (p.tipo === "texto") return { linhas: linhasDe(p.texto), escondida: false, soAqui: true };
@@ -285,19 +336,23 @@ export function textoDaPeca(
  * Os títulos do trabalho nos outros idiomas (3n-1b, decisão 38, item 9): os
  * que a pessoa escreveu nos resumos em outro idioma, na ordem da Abertura.
  */
-export function titulosEmOutroIdioma(abertura: Abertura | undefined, d: DadosDoTrabalho): string[] {
+export function titulosEmOutroIdioma(abertura: ComAsPecas | undefined, d: DadosDoTrabalho): string[] {
   return (abertura?.blocos ?? []).flatMap((b) => (b.tipo === "resumo" && b.idioma !== d.idioma && b.titulo?.trim() ? [b.titulo.trim().replace(/\s+/g, " ")] : []));
 }
 
 /** Se alguma folha da Abertura mostra os títulos em outro idioma: aí o resumo não repete o título (3n-1b). */
-export function tituloEmOutroIdiomaNaFolha(abertura: Abertura, modelo: ModeloResolvido, d: DadosDoTrabalho): boolean {
+export function tituloEmOutroIdiomaNaFolha(abertura: ComAsPecas, modelo: ModeloResolvido, d: DadosDoTrabalho): boolean {
   return abertura.blocos.some(
     (b) =>
       (FOLHAS_EM_FAIXAS as readonly string[]).includes(b.tipo) &&
-      todasAsPecas(faixasDaFolha(modelo, b.tipo as FolhaEmFaixas, (b as { faixas?: FaixasDaFolha }).faixas, d)).some(
-        ({ peca }) => peca.tipo === "dado" && peca.campo === "tituloEmOutroIdioma",
-      ),
+      todasAsPecas(faixasDaPagina(b as PaginaDaAbertura | FolhaMontada, modelo, d)).some(({ peca }) => peca.tipo === "dado" && peca.campo === "tituloEmOutroIdioma"),
   );
+}
+
+/** As faixas de uma página: a da lista do trabalho (as linhas) ou a das telas de hoje (as faixas). */
+export function faixasDaPagina(b: PaginaDaAbertura | FolhaMontada, modelo: ModeloResolvido, d?: DadosDoTrabalho): FaixasDaFolha {
+  const folha = b.tipo as FolhaEmFaixas;
+  return "linhas" in b ? faixasDasLinhas(modelo, folha, b.linhas, d) : faixasDaFolha(modelo, folha, (b as FolhaMontada).faixas, d);
 }
 
 /**
@@ -313,7 +368,7 @@ const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(["autores", "orientador"
  * autores saem numa linha ("Ana, Bia e Caio") e o professor sem rótulo.
  * A nota do autor dá um parágrafo por linha, na ordem da APA.
  */
-export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido, folha: FolhaEmFaixas = "capa", abertura?: Abertura): string[] {
+export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido, folha: FolhaEmFaixas = "capa", abertura?: ComAsPecas): string[] {
   const naPaginaDeTitulo = folha === "paginaDeTitulo";
   switch (campo) {
     case "autores": {

@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { documentoParaTypstComLista } from "../src/conversor/com-lista";
 import { documentoParaWordComLista } from "../src/word/com-lista";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../src/arquivos/formato";
-import { documentoVazio, type Bloco, type Documento } from "../src/documento/modelo";
+import { documentoVazio, TITULO_REPETIDO, type Bloco, type Documento } from "../src/documento/modelo";
 import { montarTodas } from "../src/citacoes/todas";
 import { trocarOModelo, type Estilo, type NormaDoTrabalho } from "../src/modelos/norma";
 import type { ModeloResolvido } from "../src/modelos/tipos";
@@ -56,7 +56,8 @@ export function documentoDoCaso(caso: CasoDaConferencia): Documento {
     ...(caso.idioma ? { dados: { ...vazio.dados, idioma: caso.idioma } } : {}),
     ...caso.documento,
     referencias: structuredClone(OBRAS),
-    blocos: [{ tipo: "paragrafo", trechos: [{ texto: COMECO }] }, ...structuredClone(caso.blocos), { tipo: "referencias", ...structuredClone(caso.lista ?? {}) }],
+    // R3g-1: todo trabalho tem o título repetido, que fecha a Abertura (aqui, vazia).
+    blocos: [{ ...TITULO_REPETIDO }, { tipo: "paragrafo", trechos: [{ texto: COMECO }] }, ...structuredClone(caso.blocos), { tipo: "referencias", ...structuredClone(caso.lista ?? {}) }],
   };
 }
 
@@ -65,7 +66,7 @@ export function documentoComTodos(): Documento {
   const blocos: Bloco[] = CASOS.flatMap((c) => [{ tipo: "titulo", nivel: 1, trechos: [{ texto: c.nome }] } as Bloco, ...structuredClone(c.blocos)]);
   const extras = CASOS.reduce<Partial<Documento>>((d, c) => ({ ...d, ...c.documento, foraDaLista: [...new Set([...(d.foraDaLista ?? []), ...(c.documento?.foraDaLista ?? [])])] }), {});
   const aMao = Object.assign({}, ...CASOS.map((c) => structuredClone(c.lista?.aMao ?? {})));
-  return { ...documentoVazio(), ...extras, referencias: structuredClone(OBRAS), blocos: [...blocos, { tipo: "referencias", ...(Object.keys(aMao).length ? { aMao } : {}) }] };
+  return { ...documentoVazio(), ...extras, referencias: structuredClone(OBRAS), blocos: [{ ...TITULO_REPETIDO }, ...blocos, { tipo: "referencias", ...(Object.keys(aMao).length ? { aMao } : {}) }] };
 }
 
 /** Um trabalho começado na ABNT, como o Assistente o cria (telas/trabalho.ts): o modelo e as escolhas. */

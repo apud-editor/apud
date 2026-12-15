@@ -8,7 +8,8 @@
 // As aspas entram no trecho marcado: elas são do idioma do trecho (« » em
 // francês). Uma aspa fora do trecho segue o idioma do trabalho.
 
-import type { Bloco, BlocoDaAbertura, Documento, Paragrafo, TrechoDeTexto } from "../src/documento/modelo";
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
+import type { Bloco, BlocoDaAbertura, Paragrafo, TrechoDeTexto } from "../src/documento/modelo";
 
 /** O parágrafo a mais: “le soin” em francês, com as aspas, e “care” em inglês, em itálico. */
 export const PARAGRAFO_EM_OUTROS_IDIOMAS: Paragrafo = {
@@ -28,7 +29,7 @@ export const EPIGRAFE_EM_INGLES: TrechoDeTexto = { texto: '"We know what we are,
 const comeca = (b: Bloco, comeco: string) => b.tipo === "paragrafo" && b.trechos.map((t) => ("texto" in t ? t.texto : "")).join("").startsWith(comeco);
 
 /** O documento de prova com os trechos em outro idioma. */
-export function comTrechosEmOutroIdioma(d: Documento): Documento {
+export function comTrechosEmOutroIdioma(d: DocumentoDeAntes): DocumentoDeAntes {
   const i = d.blocos.findIndex((b) => comeca(b, "O acolhimento é a primeira"));
   if (i < 0) throw new Error("não achei o primeiro parágrafo do documento de prova");
   const blocos: Bloco[] = [...d.blocos.slice(0, i + 1), PARAGRAFO_EM_OUTROS_IDIOMAS, ...d.blocos.slice(i + 1)];

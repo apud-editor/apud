@@ -8,8 +8,9 @@
 // lerPastaDeModelos, com a pasta do programa ou a da prévia
 // (arquivos/armazenamento.ts, pastaDeModelos). As telas são da 4b.
 
+import { ehPaginaDaAbertura, pecasDe } from "../documento/lista";
 import type { ArquivoNaPasta } from "../arquivos/armazenamento";
-import { FAIXAS, ehFolhaMontada, type Documento } from "../documento/modelo";
+import type { Documento } from "../documento/modelo";
 import { estiloPronto } from "../citacoes/estilo-importado";
 import { ehCodigoDaPessoa, comEstiloImportado, escreverArquivoParaMandar, modeloAPartirDe } from "./arquivo-de-modelo";
 import { camadaDosAjustes, estiloEscolhido } from "./ajustes";
@@ -146,9 +147,9 @@ export function dadosDaInstituicaoDoTrabalho(doc: Documento): DadosDaInstituicao
     const t = doc.dados[campo]?.trim();
     if (t) saida[campo] = t;
   }
-  for (const b of doc.abertura.blocos) {
-    if (saida.logo || !ehFolhaMontada(b) || !b.faixas) continue;
-    const id = FAIXAS.flatMap((f) => b.faixas![f]).find((p) => p.tipo === "logo")?.imagem;
+  for (const b of pecasDe(doc)) {
+    if (saida.logo || !ehPaginaDaAbertura(b) || !b.linhas) continue;
+    const id = b.linhas.find((p) => p.tipo === "logo")?.imagem;
     const imagem = id ? doc.imagens.find((i) => i.id === id) : undefined;
     if (imagem) saida.logo = imagem;
   }

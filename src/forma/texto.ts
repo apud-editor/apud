@@ -4,6 +4,7 @@
 // linha em pontos, como o Word mede (até a 6a-1, em conversor/fluidez.ts).
 
 import { ehTexto, type Bloco, type Documento, type Espaco, type Excecoes, type Paragrafo, type TamanhoDoEspaco, type Trecho } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { semEspaco } from "../modelos/valores";
 import { Leitor, LeitorDoBloco } from "./leitor";
@@ -79,7 +80,7 @@ const temConteudo = (trechos: Trecho[]) => trechos.some((t) => !ehTexto(t) || t.
 export function espacosDosParagrafos(doc: Documento, modelo: ModeloResolvido): Map<Bloco, EspacosDoParagrafo> {
   const espacos = new Map<Bloco, EspacosDoParagrafo>();
   let depoisDoDeCima: TamanhoDoEspaco | undefined;
-  for (const b of doc.blocos) {
+  for (const b of textoDe(doc)) {
     if (b.tipo !== "paragrafo") {
       depoisDoDeCima = undefined;
       continue;

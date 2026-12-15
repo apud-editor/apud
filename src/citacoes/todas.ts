@@ -7,6 +7,7 @@
 // nunca se monta uma citação sozinha dentro do texto: monta-se o texto todo,
 // na ordem, com o mesmo motor que faz o PDF.
 
+import { textoDe } from "../documento/lista";
 import type { PerfilResolvido } from "../perfis";
 import {
   documentoVazio,
@@ -33,15 +34,16 @@ import { citacoesDoTexto, criarMotor, pedacosComoTexto, type CitacaoMontada } fr
  * APA definem o limite para o texto.
  */
 export function montarTodas(doc: Documento, perfil: PerfilResolvido): CitacaoMontada[] {
+  const doTexto = textoDe(doc);
   const motor = criarMotor(doc, perfil);
   const limite = limiteDoPerfil(perfil);
   const montadas: CitacaoMontada[] = [];
-  const semNota = textosSemNota(doc.blocos);
+  const semNota = textosSemNota(doTexto);
   // Os títulos de nível 1 (14d-2): o motor sabe onde começa cada capítulo, como no conversor.
-  const capitulos = new Set(doc.blocos.flatMap((b) => (b.tipo === "titulo" && b.nivel === 1 ? [b.trechos] : [])));
+  const capitulos = new Set(doTexto.flatMap((b) => (b.tipo === "titulo" && b.nivel === 1 ? [b.trechos] : [])));
   // A mesma ordem de citacoesDoTexto (o motor depende dela). As notas da pessoa contam no ponto do
   // número delas (14d: uma numeração só com as do Apud), como no conversor (trechosParaTypst).
-  for (const trechos of textosDosBlocos(doc.blocos)) {
+  for (const trechos of textosDosBlocos(doTexto)) {
     if (capitulos.has(trechos)) motor.novoCapitulo();
     for (const { trecho: t, indice, naNota } of trechosNaOrdemDeLeitura(trechos)) {
       if (ehNota(t)) motor.notaDaPessoa();

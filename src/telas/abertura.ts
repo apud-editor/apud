@@ -24,6 +24,7 @@ import {
   textoSimples,
   type Bloco,
   type BlocoDaAbertura,
+  type PecaDaAbertura,
   type DadosDoTrabalho,
   type NotaDoAutor,
   type TipoDaAbertura,
@@ -76,7 +77,7 @@ export const NOMES_DA_ABERTURA: Record<TipoDaAbertura, string> = {
 };
 
 /** "Resumo (Inglês)"; num idioma que o Apud não conhece, o rótulo escrito pela pessoa ("Resumo (Резюме)"); os outros, só o nome. */
-export function nomeDoBlocoDaAbertura(b: BlocoDaAbertura): string {
+export function nomeDoBlocoDaAbertura(b: BlocoDaAbertura | PecaDaAbertura): string {
   // 3n-2a: a lista de uma espécie só ("Lista de gráficos").
   if (b.tipo === "listaDeIlustracoes" && b.especie) return tituloDaListaDaEspecie(b.especie);
   if (b.tipo !== "resumo") return NOMES_DA_ABERTURA[b.tipo];

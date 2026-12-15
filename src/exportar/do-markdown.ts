@@ -4,13 +4,14 @@
 // citações, a primeira escolha não aparece; sem imagem e sem obras para o
 // .bib, a segunda também não: o trabalho sai num .md só.
 
+import { textoDe } from "../documento/lista";
 import { ehCitacao, trechosNaOrdemDeLeitura, textosDosBlocos, type Documento } from "../documento/modelo";
 import type { CitacoesNoMarkdown } from "../markdown/markdown";
 
 /** Se o texto do trabalho cita alguma obra (a citação sem referência, de paciente ou comunicação pessoal, não conta). */
 export function markdownTemCitacoes(doc: Documento): boolean {
   if (!doc.referencias.length) return false;
-  return textosDosBlocos(doc.blocos).some((trechos) => trechosNaOrdemDeLeitura(trechos).some(({ trecho }) => ehCitacao(trecho) && trecho.citacao.tipo !== "sem-referencia"));
+  return textosDosBlocos(textoDe(doc)).some((trechos) => trechosNaOrdemDeLeitura(trechos).some(({ trecho }) => ehCitacao(trecho) && trecho.citacao.tipo !== "sem-referencia"));
 }
 
 /**
@@ -19,17 +20,18 @@ export function markdownTemCitacoes(doc: Documento): boolean {
  * junto (e então a escolha entre o .zip e a pasta faz sentido): o texto sem citação, com a lista cheia, também leva o .bib.
  */
 export function markdownTemObras(doc: Documento): boolean {
+  const doTexto = textoDe(doc);
   if (!doc.referencias.length) return false;
   if (markdownTemCitacoes(doc)) return true;
   const existe = new Set(doc.referencias.map((r) => r.id));
-  if (doc.blocos.some((b) => b.tipo === "referenciaDaObra" && existe.has(b.obra))) return true;
-  return doc.blocos.some((b) => b.tipo === "referencias") && Object.keys(doc.obrasSemCitacao ?? {}).some((id) => existe.has(id));
+  if (doTexto.some((b) => b.tipo === "referenciaDaObra" && existe.has(b.obra))) return true;
+  return doTexto.some((b) => b.tipo === "referencias") && Object.keys(doc.obrasSemCitacao ?? {}).some((id) => existe.has(id));
 }
 
 /** Se alguma figura do trabalho tem a imagem. */
 export function markdownTemImagens(doc: Documento): boolean {
   const imagens = new Set(doc.imagens.map((i) => i.id));
-  return doc.blocos.some((b) => b.tipo === "figura" && imagens.has(b.imagem));
+  return textoDe(doc).some((b) => b.tipo === "figura" && imagens.has(b.imagem));
 }
 
 /**

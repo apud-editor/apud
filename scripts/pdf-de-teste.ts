@@ -1,11 +1,12 @@
 // Ler o PDF que o Typst monta, nos testes do conversor (3n-1a e 3n-1b): o texto
 // e o lugar de cada pedaço, e as imagens de cada página. Só para os testes.
 
+import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
+import type { Documento } from "../src/documento/modelo";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens, modeloComImagemDeFundo, modeloDaPessoaCom, normaDoModeloDaPessoa } from "./prova-lib";
+import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens, naLista, modeloComImagemDeFundo, modeloDaPessoaCom, normaDoModeloDaPessoa } from "./prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
-import type { Documento } from "../src/documento/modelo";
 import type { ModeloResolvido } from "../src/modelos/tipos";
 import type { Pdfjs } from "../src/pdf/leitor";
 
@@ -39,11 +40,11 @@ export interface PaginaDoPdf {
 export type Pdf = PaginaDoPdf[] & { inicio: number };
 
 /** O código do documento de prova, como num trabalho começado na norma. */
-export function montar(arquivo: string, ajustes: Record<string, string> = {}, mudar: (d: Documento) => Documento = (d) => d, tudoDaAbertura = false) {
+export function montar(arquivo: string, ajustes: Record<string, string> = {}, mudar: (d: DocumentoDeAntes) => DocumentoDeAntes = (d) => d, tudoDaAbertura = false) {
   const prova = mudar(documentoDeProva().documento);
   // 3n-3a: a norma no idioma do trabalho (em português, a de sempre).
   const n = carregarNorma(arquivo, ajustes, prova.dados.idioma);
-  const doc = tudoDaAbertura ? prova : comoNaNorma(prova, n.modelo);
+  const doc = tudoDaAbertura ? naLista(prova, n.modelo) : comoNaNorma(prova, n.modelo);
   return { doc, modelo: n.modelo, typst: documentoParaTypst(doc, n.modelo, { titulo: "Documento de prova", csl: n.csl }) };
 }
 
@@ -51,7 +52,7 @@ export function montar(arquivo: string, ajustes: Record<string, string> = {}, mu
 export function montarNoModeloDaPessoa(
   base: string,
   regras: [elemento: string, propriedade: string, valor: string][],
-  mudar: (d: Documento) => Documento = (d) => d,
+  mudar: (d: DocumentoDeAntes) => DocumentoDeAntes = (d) => d,
   ajustes: Record<string, string> = {},
 ) {
   const n = normaDoModeloDaPessoa(modeloDaPessoaCom(base, "Modelo da faculdade", regras), ajustes);

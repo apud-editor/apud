@@ -118,7 +118,7 @@ export interface ArquivoDoTypst {
  * a imagem de fundo (3n-1a).
  */
 export function arquivosDasImagens(doc: Documento, modelo?: ModeloResolvido): ArquivoDoTypst[] {
-  const usadas = imagensUsadas(doc.blocos, doc.abertura);
+  const usadas = imagensUsadas(doc.blocos);
   for (const im of [modelo?.dadosDaInstituicao?.logo, modelo?.dadosDaInstituicao?.imagemDeFundo]) if (im) usadas.add(im.id);
   return imagensDoTrabalho(doc, modelo).flatMap((im, i) => (usadas.has(im.id) ? [{ caminho: caminhoDaImagem(im, i), dados: deBase64(im.dados) }] : []));
 }
