@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 import {
   CHAVE_DA_PREVIA_AUTOMATICA,
   PREVIA_AUTOMATICA_PADRAO,
@@ -86,7 +86,7 @@ describe("Prévia: o que acontece quando o texto muda", () => {
 });
 
 describe("Barra de ferramentas a 1000 px", () => {
-  const css = readFileSync("src/App.css", "utf8");
+  const css = lerOEstilo();
   const regra = (seletor: string) => {
     const i = css.indexOf(`${seletor} {`);
     return css.slice(i, css.indexOf("}", i));

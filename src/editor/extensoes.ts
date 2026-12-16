@@ -397,7 +397,7 @@ const TermoDoIndiceNoEditor = Mark.create({
     return [{ tag: "span[data-termo-do-indice]" }];
   },
   renderHTML({ mark, HTMLAttributes }) {
-    // A marca à vista (3n-4c-2): sublinhado pontilhado (App.css), com a dica de como o termo entra no índice.
+    // A marca à vista (3n-4c-2): sublinhado pontilhado (src/estilo/marcas-no-texto.css), com a dica de como o termo entra no índice.
     const forma = typeof mark.attrs.forma === "string" ? mark.attrs.forma : "";
     const sub = typeof mark.attrs.sub === "string" ? mark.attrs.sub : "";
     const dica = `Índice${mark.attrs.tipo === "nome" ? " de nomes" : ""}${forma ? `: ${forma}` : ""}${sub ? ` › ${sub}` : ""}`;

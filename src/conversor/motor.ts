@@ -169,7 +169,7 @@ export const motor = new Motor();
  * O Typst manda um bloco de estilo (<style>) dentro de cada SVG. Cada vez que
  * um <style> entra na tela, o navegador refaz o estilo da janela inteira
  * (o editor também), e isso trava tudo por quase um segundo num trabalho
- * grande. As mesmas regras ficam fixas no App.css (".previa-paginas"), então
+ * grande. As mesmas regras ficam fixas em src/estilo/exportacao-e-previa.css (".previa-paginas"), então
  * o bloco é tirado aqui.
  */
 export function tirarEstilos(svg: string): string {

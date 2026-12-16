@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import SeletorDeTema from "./SeletorDeTema";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 import {
   CHAVE_DO_TEMA,
   TEMA_PADRAO,
@@ -91,10 +92,10 @@ describe("seletor de tema (tela)", () => {
 const ehMedida = (v: string) => /^--(letra|canto|esp)-/.test(v);
 
 describe("CSS: cores só nas variáveis dos temas", () => {
-  const app = readFileSync("src/App.css", "utf-8");
+  const app = lerOEstilo();
   const tema = readFileSync("src/tema/tema.css", "utf-8");
 
-  it("App.css não tem cor solta: tudo vem de var(--nome)", () => {
+  it("o estilo (src/estilo/) não tem cor solta: tudo vem de var(--nome)", () => {
     expect(app.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]);
     expect(app.match(/rgba?\(/g) ?? []).toEqual([]);
   });
@@ -126,7 +127,7 @@ describe("CSS: cores só nas variáveis dos temas", () => {
 describe("CSS: medidas só nas variáveis do tema.css", () => {
   const tema = readFileSync("src/tema/tema.css", "utf-8");
   const arquivos = {
-    "App.css": readFileSync("src/App.css", "utf-8"),
+    "src/estilo": lerOEstilo(),
     "marca.css": readFileSync("src/marca/marca.css", "utf-8"),
     "abelha.css": readFileSync("src/marca/abelha.css", "utf-8"),
   };
@@ -146,14 +147,14 @@ describe("CSS: medidas só nas variáveis do tema.css", () => {
   /** Um número em px escrito à mão (com sinal e decimais). */
   const pixels = (valor: string) => [...valor.matchAll(/(?<![\w.-])-?\d+(?:\.\d+)?px(?![\w-])/g)].map((m) => m[0]);
 
-  it("o App.css não tem tamanho de letra nem canto escrito à mão: tudo vem de var(--nome)", () => {
-    const soltos = [...valoresDe(arquivos["App.css"], letra), ...valoresDe(arquivos["App.css"], canto)].filter((d) => pixels(d.valor).length > 0);
+  it("o estilo (src/estilo/) não tem tamanho de letra nem canto escrito à mão: tudo vem de var(--nome)", () => {
+    const soltos = [...valoresDe(arquivos["src/estilo"], letra), ...valoresDe(arquivos["src/estilo"], canto)].filter((d) => pixels(d.valor).length > 0);
     expect(soltos).toEqual([]);
     // Os tamanhos relativos (em, rem, %) e o 50% do círculo continuam: não são px.
   });
 
   it("os espaços de 1 a 28 px também não (os maiores são medidas de uma peça só)", () => {
-    for (const nome of ["App.css", "marca.css", "abelha.css"] as const) {
+    for (const nome of ["src/estilo", "marca.css", "abelha.css"] as const) {
       const soltos = valoresDe(arquivos[nome], espaco).filter((d) => pixels(d.valor).some((px) => Math.abs(parseFloat(px)) <= 28));
       expect(soltos, nome).toEqual([]);
     }
@@ -202,7 +203,7 @@ describe("CSS: medidas só nas variáveis do tema.css", () => {
 // O comportamento foi conferido num Chrome de verdade (menu Inserir + setas, peça solta fora da janela, roda além do fim do
 // texto); aqui o teste vigia as regras que o seguram, porque o vitest não desenha a tela.
 describe("CSS: a moldura parada (R0a)", () => {
-  const app = readFileSync("src/App.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, ""); // sem os comentários, que ficam em cima das regras
+  const app = lerOEstilo().replace(/\/\*[\s\S]*?\*\//g, ""); // sem os comentários, que ficam em cima das regras
 
   /** As declarações de todas as regras cujo seletor é exatamente este (várias regras do mesmo seletor se juntam). */
   function regra(seletor: string): Record<string, string> {

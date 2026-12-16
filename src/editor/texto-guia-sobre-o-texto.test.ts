@@ -1,10 +1,10 @@
 // M-32 (R2d-2): o texto-guia (o "placeholder") de um campo vazio não se desenha por cima de outro texto. Sem navegador aqui, a
 // conferência é sobre as regras do CSS que o decidem (a prova na tela foi feita num Chrome, no registro da parte).
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 
-const css = readFileSync("src/App.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = lerOEstilo().replace(/\/\*[\s\S]*?\*\//g, "");
 /** As declarações da regra cujo seletor é exatamente este (a última, se houver mais de uma). */
 const regra = (seletor: string): string => {
   const achadas = [...css.matchAll(/(?:^|\n)([^{}\n][^{}]*)\{([^}]*)\}/g)].filter((m) => m[1]!.trim() === seletor).map((m) => m[2]!);

@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { quantoDescerOTexto, RESPIRO_DA_BARRA } from "./barras-do-bloco";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 
 describe("quanto o texto desce para o cursor não ficar sob a barra", () => {
   it("o cursor já está abaixo da barra: nada a rolar", () => {
@@ -23,7 +24,7 @@ describe("quanto o texto desce para o cursor não ficar sob a barra", () => {
 });
 
 describe("o desenho das barras do bloco", () => {
-  const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
+  const css = lerOEstilo();
   const editor = readFileSync(new URL("./Editor.tsx", import.meta.url), "utf8");
 
   it("o quadro delas é solto: não ocupa lugar na coluna, então o texto não pula ao entrar e sair de uma tabela", () => {
@@ -48,7 +49,7 @@ describe("o desenho das barras do bloco", () => {
 });
 
 describe("o nome da folha da Abertura (17e-C, item 11)", () => {
-  const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
+  const css = lerOEstilo();
   it("a etiqueta que aparecia só ao passar o mouse, na margem, saiu do CSS: o nome agora está sempre à vista, no alto do quadro", () => {
     expect(css).not.toMatch(/\.ab-bloco::after/);
     expect(css).toMatch(/\.ab-nome-da-folha \{/);

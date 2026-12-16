@@ -1,0 +1,77 @@
+/* "@" rápido: a lista de obras embaixo do cursor */
+
+.menu-arroba {
+  position: fixed;
+  z-index: 10;
+  width: 380px;
+  max-height: 380px;
+  overflow: auto;
+  padding: var(--esp-6);
+  background: var(--folha);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-12);
+  box-shadow: var(--sombra);
+}
+
+.opcao-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.obra-autores {
+  font-weight: 600;
+}
+
+.obra-ano {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+
+.obra-titulo {
+  font-size: var(--letra-12-5);
+  color: var(--tinta-suave);
+}
+
+.obra-previa {
+  margin-top: var(--esp-2);
+  font-size: var(--letra-12-5);
+  color: var(--destaque-escuro);
+}
+
+.opcao-fixa {
+  color: var(--tinta-suave);
+}
+
+.linha-restantes {
+  margin: var(--esp-4) var(--esp-10);
+}
+
+/* Citação escrita à mão que o Apud reconheceu */
+
+.cit-possivel {
+  text-decoration: underline dotted var(--destaque);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.aviso-citacao {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  padding: var(--esp-6) var(--esp-8);
+  background: var(--folha);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-10);
+  box-shadow: var(--sombra);
+}
+
+.aviso-citacao kbd {
+  padding: 0 var(--esp-5);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-4);
+  font-size: var(--letra-11-5);
+}
+

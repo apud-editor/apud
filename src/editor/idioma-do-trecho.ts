@@ -1,5 +1,5 @@
 // O trecho em outro idioma: a marca no editor (3n-3b), com a forma à vista da 3n-4d: um traço fino por cima das
-// letras (App.css), com o nome do idioma ao passar o mouse. O traço fica em cima para não se confundir com o
+// letras (src/estilo/marcas-no-texto.css), com o nome do idioma ao passar o mouse. O traço fica em cima para não se confundir com o
 // sublinhado pontilhado do termo do índice, quando os dois estão no mesmo trecho. O atalho e a janelinha estão em
 // idioma-na-tela.ts e JanelinhaDoIdioma.tsx.
 // O span leva o `lang` do trecho, para a revisão ortográfica do programa seguir

@@ -1,0 +1,293 @@
+/* ---------------------------------------------------------------------------
+   O Editor de modelo (4b-6a): o cabeçalho, o índice dos 7 módulos e o "Alterado". */
+.cab-do-editor-de-modelo {
+  grid-template-rows: auto;
+  padding-top: var(--esp-10);
+  padding-bottom: var(--esp-10);
+}
+.cab-do-editor-de-modelo .em-aviso {
+  grid-column: 1 / -1;
+  margin: var(--esp-8) calc(var(--esp-20) * -1) calc(var(--esp-10) * -1) calc(var(--esp-14) * -1);
+}
+.em-titulo {
+  min-width: 0;
+}
+.em-titulo h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  margin: 0;
+  font-size: var(--letra-17);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.em-titulo .dica {
+  margin: var(--esp-2) 0 0;
+  font-size: var(--letra-12-5);
+}
+.em-selo {
+  flex: none;
+  padding: var(--esp-2) var(--esp-9);
+  border: 1px solid var(--chip-borda);
+  border-radius: var(--canto-redondo);
+  background: var(--chip);
+  color: var(--destaque-escuro);
+  font-size: var(--letra-11-5);
+  font-weight: 600;
+}
+.em-indice {
+  width: 250px;
+  flex: none;
+  padding: var(--esp-14) var(--esp-12) var(--esp-24);
+  border-right: 1px solid var(--borda);
+  background: var(--cab);
+  overflow: auto;
+}
+.em-busca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  height: 34px;
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-9);
+  background: var(--fundo);
+  color: var(--tinta-suave);
+}
+.em-busca:focus-within {
+  border-color: var(--destaque);
+}
+.em-busca input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-13);
+}
+.em-so-mudou {
+  margin: var(--esp-8) 0 var(--esp-2);
+  padding: var(--esp-6) var(--esp-2);
+  font: inherit;
+  font-size: var(--letra-13);
+  color: var(--tinta);
+}
+.em-cadeia {
+  margin: var(--esp-4) var(--esp-2) var(--esp-6);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+  line-height: 1.5;
+}
+.em-cadeia b {
+  color: var(--tinta);
+}
+.em-modulo h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--esp-14) var(--esp-6) var(--esp-4);
+  color: var(--tinta-suave);
+  font-size: var(--letra-11-5);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.em-numero {
+  min-width: 18px;
+  padding: 0 var(--esp-5);
+  border-radius: var(--canto-redondo);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-size: var(--letra-11);
+  text-align: center;
+  letter-spacing: 0;
+}
+.em-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  width: 100%;
+  padding: var(--esp-5) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-7);
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-13-5);
+  text-align: left;
+  cursor: pointer;
+}
+.em-item:hover {
+  background: var(--hov);
+}
+.em-item.on {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+.em-ponto {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--destaque);
+}
+.em-depois,
+.em-vazio {
+  margin: var(--esp-2) var(--esp-8) 0;
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+}
+.em-contagem {
+  margin: var(--esp-12) var(--esp-4) var(--esp-6);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+}
+.em-achado {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-1);
+}
+.em-onde {
+  color: var(--tinta-suave);
+  font-size: var(--letra-11-5);
+  font-weight: 400;
+}
+.pc-alterado {
+  margin-left: auto;
+  padding: var(--esp-1) var(--esp-8);
+  border-radius: var(--canto-redondo);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-size: var(--letra-11);
+  font-weight: 700;
+}
+.pc-linha.pc-achada {
+  border-radius: var(--canto-8);
+  box-shadow: 0 0 0 2px var(--destaque);
+}
+.cab-do-editor-de-modelo .cab-simbolo {
+  grid-row: 1;
+}
+.cab-do-editor-de-modelo .em-aviso {
+  grid-row: 2;
+}
+.em-estilo {
+  margin: var(--esp-4) 0 var(--esp-10);
+  padding: var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--fundo);
+}
+.em-estilo .pc-rotulo {
+  display: block;
+  margin: 0 0 var(--esp-4);
+}
+.em-estilo-nome {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0 0 var(--esp-8);
+}
+.em-estilo-nome .pc-origem {
+  margin-left: 0;
+}
+.em-estilo .btn {
+  margin-bottom: var(--esp-6);
+}
+.em-nota-do-estilo {
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-8);
+  background: var(--fundo);
+}
+
+/* 4b-6c: o nome, o curso, a cidade e a logo da instituição no Editor de modelo. */
+.em-instituicao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  margin: var(--esp-4) 0 var(--esp-10);
+  padding: var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--fundo);
+}
+.em-instituicao .pc-nota {
+  margin: 0;
+}
+.em-campo > span {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.em-campo .pc-origem,
+.em-campo .pc-alterado {
+  margin-left: 0;
+}
+.em-rotulo-logo {
+  margin: var(--esp-2) 0 calc(var(--esp-4) * -1);
+}
+.em-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-12);
+}
+.em-logo img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  padding: var(--esp-6);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--papel);
+}
+.em-logo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
+/* 3n-1a: a imagem de fundo em PDF, que não tem miniatura: o nome do arquivo, no lugar dela. */
+.em-logo-pdf {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  padding: var(--esp-6);
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--papel);
+  /* O quadro é papel branco nos dois temas: a letra é a do papel, não a da tela. */
+  color: var(--papel-titulo);
+  font-size: var(--letra-11);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.em-instituicao > .btn {
+  align-self: flex-start;
+}
+/* 3n-4b: o fundo da página no Editor de modelo (a imagem; as regras de onde e de que tamanho vêm do painel, logo abaixo). */
+.em-fundo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  margin: var(--esp-4) 0 var(--esp-10);
+  padding: var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--fundo);
+}
+.em-fundo .pc-nota {
+  margin: 0;
+}
+.em-fundo > .btn {
+  align-self: flex-start;
+}
+

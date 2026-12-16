@@ -1,0 +1,194 @@
+/* Topo da tela do trabalho */
+
+.campo-nome {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 520px;
+  height: 36px;
+  padding: 0 var(--esp-8);
+  margin-left: calc(var(--esp-8) * -1);
+  border: 1px solid transparent;
+  border-radius: var(--canto-6);
+  background: transparent;
+  font-size: var(--letra-20);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.campo-nome:hover {
+  border-color: var(--borda);
+}
+
+.campo-nome:focus {
+  border-color: var(--destaque);
+  background: var(--cab);
+  outline: none;
+}
+
+.aviso-erro {
+  color: var(--erro-forte);
+  font-weight: 600;
+}
+
+.selo-norma {
+  display: inline-block;
+  padding: var(--esp-2) var(--esp-10);
+  border-radius: var(--canto-redondo);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-size: var(--letra-12-5);
+  font-weight: 600;
+}
+
+.faixa-erro {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  padding: var(--esp-10) var(--esp-20);
+  background: var(--erro-fundo);
+  border-bottom: 1px solid var(--erro-borda);
+  color: var(--erro-texto);
+  font-size: var(--letra-13-5);
+  line-height: 1.45;
+}
+
+.faixa-erro.caixa {
+  margin: 0 0 var(--esp-16);
+  border: 1px solid var(--erro-borda);
+  border-radius: var(--canto-10);
+}
+
+/* Painel */
+
+.painel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overflow-x: clip;
+}
+
+.painel-conteudo {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px var(--esp-24) 64px;
+}
+
+.painel-cabecalho {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--esp-12);
+  margin-bottom: var(--esp-24);
+}
+
+.painel-cabecalho h1 {
+  margin: 0 0 var(--esp-6);
+  font-size: var(--letra-28);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dica-grande {
+  margin: 0;
+  font-size: var(--letra-14);
+  line-height: 1.5;
+  color: var(--tinta-suave);
+}
+
+.btn.grande {
+  min-height: 40px;
+  padding: 0 var(--esp-18);
+}
+
+.btn.primario {
+  background: var(--botao);
+  border-color: var(--botao);
+  color: var(--botao-texto);
+}
+
+.btn.primario:hover {
+  filter: brightness(1.08);
+}
+
+.tabela {
+  background: var(--folha);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-12);
+}
+/* A tabela não recorta o que passa da borda: o menu ⋯ das últimas linhas abre inteiro, para fora dela (R0c-12; o
+   "Apagar…" ficava escondido). Os cantos ficam com a primeira e a última linha. */
+.tabela > :first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.tabela > :last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 160px;
+  gap: var(--esp-16);
+  align-items: center;
+  width: 100%;
+  padding: var(--esp-16) var(--esp-24);
+  border: 0;
+  border-bottom: 1px solid var(--borda);
+  background: var(--folha);
+  text-align: left;
+  cursor: pointer;
+}
+
+.linha:last-child {
+  border-bottom: 0;
+}
+
+button.linha:hover {
+  background: var(--hov);
+}
+
+.linha.cabecalho {
+  padding-top: var(--esp-12);
+  padding-bottom: var(--esp-12);
+  background: var(--fundo-claro);
+  font-size: var(--letra-13);
+  font-weight: 600;
+  color: var(--tinta-suave);
+  cursor: default;
+}
+
+.linha .nome {
+  font-size: var(--letra-15);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.linha .data {
+  font-size: var(--letra-14);
+  color: var(--tinta-suave);
+}
+
+.erro-linha {
+  display: block;
+  margin-top: var(--esp-2);
+  font-size: var(--letra-12-5);
+  font-weight: 400;
+  color: var(--erro-forte);
+}
+
+.arquivo-linha {
+  display: block;
+  margin-top: var(--esp-2);
+  font-size: var(--letra-12-5);
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+
+.vazio {
+  margin: 0;
+  padding: var(--esp-24);
+  color: var(--tinta-suave);
+}
+

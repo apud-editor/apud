@@ -1,0 +1,189 @@
+/* Etapa 3g-2: as partes do trabalho no editor. O divisor do apêndice e do anexo
+   mostra "APÊNDICE A –" em cinza antes do título (uma decoração, como o número do
+   título: não se apaga nem se seleciona) e a letra na etiqueta da margem. O editor
+   não imita o PDF: só a estrutura (letra, página nova). */
+.texto > .parte-depois {
+  margin: var(--esp-28) 0 var(--esp-12);
+  padding: var(--esp-6) 0;
+  font-weight: 600;
+}
+.texto > .parte-depois::after {
+  content: attr(data-etiqueta);
+}
+.texto .parte-rotulo {
+  color: var(--tinta-suave);
+  font-weight: 400;
+  margin-right: 0.5em;
+  user-select: none;
+}
+/* R2d-2 (M-32): o título vazio do apêndice ou do anexo mostra o texto-guia depois do rótulo (que o modelo põe), e não por cima dele. */
+.texto > .parte-depois.is-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.texto > .parte-depois.is-empty::before {
+  order: 2;
+  float: none;
+  height: auto;
+}
+.texto > .parte-depois.is-empty[data-titulo-embaixo] {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.texto > .parte-depois[data-titulo-embaixo] .parte-rotulo {
+  display: block;
+  margin-right: 0;
+}
+.texto > .glossario {
+  margin: var(--esp-18) 0;
+  padding: var(--esp-10) var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--fundo-claro);
+}
+.texto > .glossario::after {
+  content: "Glossário";
+}
+.texto .glossario-dica {
+  margin: 0 0 var(--esp-6);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+  user-select: none;
+}
+.texto .glossario-novo {
+  margin: var(--esp-6) 0 0;
+  padding: var(--esp-2) var(--esp-8);
+  border: 1px dashed var(--borda-forte);
+  border-radius: var(--canto-6);
+  background: transparent;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: var(--letra-12);
+  cursor: pointer;
+}
+.texto .glossario-novo:hover,
+.texto .glossario-novo:focus-visible {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
+.texto .termo-do-glossario {
+  margin: var(--esp-2) 0;
+}
+.texto .palavra-do-termo {
+  font-weight: 600;
+}
+.texto .palavra-do-termo::after {
+  content: ": ";
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+/* Termo e definição vazios mostram a dica ("Termo", "Definição"), mesmo sem o cursor. */
+.texto .palavra-do-termo:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.texto .definicao-do-termo:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: attr(data-dica);
+  color: var(--tinta-suave);
+  font-weight: 400;
+  pointer-events: none;
+}
+:is(.texto, .campo-da-nota) .referencia-cruzada {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  border-radius: var(--canto-6);
+  padding: var(--esp-1) var(--esp-6);
+  font-weight: 600;
+  white-space: nowrap;
+}
+:is(.texto, .campo-da-nota) .referencia-cruzada.aviso-grave {
+  background: var(--erro-citacao);
+  color: var(--erro-citacao-texto);
+  box-shadow: inset 0 -2px 0 var(--erro-realce);
+}
+:is(.texto, .campo-da-nota) .referencia-cruzada.ProseMirror-selectednode {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+
+/* Etapa 3g-2: as linhas das listas de ilustrações e de tabelas, na Abertura. */
+.ab-linhas-da-lista {
+  margin: var(--esp-4) 0 var(--esp-6);
+  padding: 0;
+  list-style: none;
+  font-size: var(--letra-14);
+  line-height: 1.6;
+}
+.ab-linhas-da-lista .ab-prefixo {
+  color: var(--tinta-suave);
+}
+
+/* Etapa 3g-2: a lista da referência cruzada (a mesma caixa do "@"): o ícone, o número e o título. */
+.opcao-referencia {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+}
+.referencia-icone {
+  display: inline-flex;
+  flex: none;
+  color: var(--tinta-suave);
+}
+.referencia-texto {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.referencia-numero {
+  font-weight: 600;
+}
+.referencia-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--letra-12-5);
+  color: var(--tinta-suave);
+}
+.referencia-atual {
+  flex: none;
+}
+:is(.texto, .campo-da-nota) .referencia-cruzada {
+  cursor: pointer;
+}
+
+/* Coluna estreita (etapa 3h-2): com a Prévia ou o painel aberto, o texto e a
+   Abertura ficam com pouco espaço. A margem da esquerda (140 px, com a etiqueta
+   do tipo, a alça e o ⚙) cai para 56 px: a alça e o ⚙ continuam na margem; a
+   etiqueta lateral, que só aparece com o mouse ou em "Ver elementos", sai (o
+   tipo do bloco continua no ⚙ e no painel). Com a tela larga e nenhum painel
+   aberto, nada muda. */
+.colunas:has(> .previa, > .pc) .texto,
+.colunas:has(> .previa, > .pc) .ab {
+  padding-left: 56px;
+}
+.colunas:has(> .previa, > .pc) .texto > *::after {
+  display: none;
+}
+
+/* A pergunta ao trocar a norma (paridade entre as normas). */
+.troca-de-norma .grupo-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.troca-item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  font-size: var(--letra-14);
+}
+.troca-botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-8);
+}
+.troca-perde {
+  color: var(--tinta-suave);
+  font-size: var(--letra-12-5);
+}
+

@@ -1,0 +1,42 @@
+/* Escolha da norma no topo do editor: ABNT | APA (como no protótipo). */
+.seletor-norma {
+  display: inline-flex;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  overflow: hidden;
+}
+.seletor-norma .seg {
+  min-height: 34px;
+  padding: 0 var(--esp-14);
+  border: 0;
+  background: var(--cab);
+  font: inherit;
+  font-size: var(--letra-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+.seletor-norma .seg + .seg {
+  border-left: 1px solid var(--borda-forte);
+}
+.seletor-norma .seg.on {
+  background: var(--destaque-claro);
+  color: var(--destaque);
+}
+
+/* Fonte e tamanho do trabalho, nas Configurações (etapa 3b). */
+.linha-da-fonte {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-12);
+  margin: var(--esp-6) 0;
+  flex-wrap: wrap;
+}
+.rotulo-da-fonte {
+  width: 70px;
+  font-size: var(--letra-14);
+}
+.linha-da-fonte .janelinha-personalizar {
+  flex-basis: 100%;
+  margin: calc(var(--esp-4) * -1) 0 0 82px;
+}
+

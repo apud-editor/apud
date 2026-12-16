@@ -92,6 +92,8 @@ O que a etapa 3 desenhou e ainda não está no código continua aberto aqui, apo
 20. **O que a R4b-6 deixou pronto para desenhar em código:** as correções da revisão (a dica do mouse como cartão, o ícone das Preferências na Biblioteca, o círculo único de "Selecionar", a lista da Biblioteca com o ⋯, o canto de 6 px nas etiquetas); a Prévia redesenhada e os dois carregandos (o grande e o pequeno) nos lugares decididos; o Localizar e substituir novo (a barrinha do Ctrl+F, o cartão do Ctrl+H); o formulário da obra com o que falta marcado em amarelo; o Editor de modelo como lugar próprio, com o índice que recolhe e o filtro "Só o que mudou"; a cor da pasta (um dado novo nela, escolhido entre seis).
 
 ## Etapa 5, o sistema de design
+**A R5c resolveu a base para as partes seguintes: feita em 16/12/2026** (`documentos/estado/R5c.md`): o estilo dividido por peça (`src/App.css` virou 38 arquivos em `src/estilo/`, sem mudar nenhuma regra). A próxima é a R5d.
+
 O que a etapa 5 parte, com a direção visual aprovada (`documentos/consulta/reforma-decisoes-visual.md`):
 1. A tabela de cores dos dois temas, as medidas e as peças desenhadas na etapa 4 viram as variáveis de `src/tema/tema.css` e o artefato Design System.
 2. A escala que junta as medidas soltas: a R4b-6 contou, nas telas do tema claro, 12 tamanhos de letra, 7 cantos, 9 alturas de botão e 16 sombras diferentes.

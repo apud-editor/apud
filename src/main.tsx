@@ -6,7 +6,7 @@ import { aplicarCorretorInicial } from "./tema/corretor";
 import "./tema/tema.css";
 import "./marca/marca.css";
 import "./marca/abelha.css";
-import "./App.css";
+import "./estilo/indice.css";
 
 // Põe o tema antes da primeira tela, para não piscar branco no tema escuro.
 aplicarTemaInicial();
