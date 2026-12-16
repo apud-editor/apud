@@ -2,12 +2,12 @@
 .escolhas {
   margin-top: var(--esp-22);
   padding-top: var(--esp-14);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .escolha {
   margin: var(--esp-10) 0 0;
   padding: var(--esp-10) var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
 }
 .escolha legend {
@@ -19,7 +19,7 @@
 .escolhas-grupo {
   margin-top: var(--esp-16);
   padding: var(--esp-2) var(--esp-12) var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-12);
 }
 .escolhas-grupo-nome {
@@ -29,7 +29,7 @@
 }
 .escolhas-grupo .escolha {
   border-color: transparent;
-  border-top-color: var(--borda);
+  border-top-color: var(--borda-antes);
   border-radius: 0;
   padding-left: 0;
   padding-right: 0;

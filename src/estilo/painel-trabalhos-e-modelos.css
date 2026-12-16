@@ -48,9 +48,9 @@
   flex-direction: column;
   gap: var(--esp-10);
   padding: var(--esp-16);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-14);
-  background: var(--folha);
+  background: var(--folha-antes);
 }
 .gl-cartao:hover {
   border-color: var(--borda-forte);
@@ -214,9 +214,9 @@
 .pa-pasta,
 .pa-nova {
   position: relative;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-12);
-  background: var(--folha);
+  background: var(--folha-antes);
 }
 .pa-pasta:hover {
   border-color: var(--borda-forte);
@@ -276,8 +276,8 @@
 .linha-trabalho {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--borda);
-  background: var(--folha);
+  border-bottom: 1px solid var(--borda-antes);
+  background: var(--folha-antes);
 }
 .linha-trabalho:last-child {
   border-bottom: 0;
@@ -321,9 +321,9 @@
   gap: var(--esp-10);
   width: 100%;
   padding: var(--esp-10) var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
-  background: var(--folha);
+  background: var(--folha-antes);
   color: inherit;
   text-align: left;
   cursor: pointer;

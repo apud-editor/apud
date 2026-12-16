@@ -84,7 +84,7 @@
 }
 .jc-rodape {
   padding-top: var(--esp-8);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .jc-menu {
   position: relative;
@@ -96,7 +96,7 @@
   min-width: 180px;
   margin-bottom: var(--esp-6);
   padding: var(--esp-4);
-  background: var(--folha);
+  background: var(--folha-antes);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-10);
   box-shadow: var(--sombra);

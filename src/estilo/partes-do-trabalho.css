@@ -38,7 +38,7 @@
 .texto > .glossario {
   margin: var(--esp-18) 0;
   padding: var(--esp-10) var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   background: var(--fundo-claro);
 }

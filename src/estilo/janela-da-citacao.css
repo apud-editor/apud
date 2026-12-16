@@ -11,7 +11,7 @@
   z-index: 50;
 }
 .janela-citacao {
-  background: var(--folha);
+  background: var(--folha-antes);
   border-radius: var(--canto-10);
   box-shadow: var(--sombra);
   width: min(560px, 100%);
@@ -25,7 +25,7 @@
   font-size: var(--letra-18);
 }
 .janela-grupo {
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   padding: var(--esp-8) var(--esp-12);
   margin: 0;
@@ -52,7 +52,7 @@
   gap: var(--esp-8);
 }
 .janela-obra {
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   padding: var(--esp-8) var(--esp-10);
   display: flex;
@@ -79,9 +79,9 @@
   gap: var(--esp-8);
   align-items: center;
   padding: var(--esp-6) var(--esp-10);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
-  background: var(--fundo);
+  background: var(--fundo-antes);
 }
 .jc-acoes-da-original {
   display: inline-flex;
@@ -172,7 +172,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
-  background: var(--fundo);
+  background: var(--fundo-antes);
   border-radius: var(--canto-8);
   padding: var(--esp-8) var(--esp-12);
 }

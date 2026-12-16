@@ -77,7 +77,7 @@
   padding: var(--esp-1) var(--esp-8);
   border-radius: var(--canto-6);
   background: var(--cab);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   font-size: var(--letra-12-5);
   color: var(--destaque-escuro);
 }
@@ -109,7 +109,7 @@
   max-height: 232px;
   overflow-y: auto;
   padding: var(--esp-4);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
   scrollbar-width: thin;
 }
@@ -155,7 +155,7 @@
 .janela-obra {
   padding: var(--esp-10) var(--esp-12);
   border-radius: var(--canto-12);
-  background: var(--fundo);
+  background: var(--fundo-antes);
   gap: var(--esp-8);
   transition: border-color 0.12s, box-shadow 0.12s;
 }
@@ -189,7 +189,7 @@
   box-shadow: 0 0 0 3px var(--destaque-claro);
 }
 .janela-previa {
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   padding: var(--esp-10) var(--esp-14);
 }
 .janela-previa .janela-rotulo {
@@ -209,9 +209,9 @@
   gap: var(--esp-6);
 }
 .janela-secao {
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
-  background: var(--folha);
+  background: var(--folha-antes);
   overflow: hidden;
   transition: border-color 0.12s;
 }
@@ -270,8 +270,8 @@
   flex-direction: column;
   gap: var(--esp-8);
   padding: var(--esp-10) var(--esp-14) var(--esp-14) 36px;
-  border-top: 1px solid var(--borda);
-  background: var(--fundo);
+  border-top: 1px solid var(--borda-antes);
+  background: var(--fundo-antes);
 }
 
 /* A janelinha sob a citação. */
@@ -286,7 +286,7 @@
   flex-direction: column;
   gap: var(--esp-10);
   padding: var(--esp-12);
-  background: var(--folha);
+  background: var(--folha-antes);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-14);
   box-shadow: var(--sombra);
@@ -304,7 +304,7 @@
   flex-direction: column;
   gap: var(--esp-10);
   padding: var(--esp-12);
-  background: var(--folha);
+  background: var(--folha-antes);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-14);
   box-shadow: var(--sombra);
@@ -409,9 +409,9 @@
   align-items: center;
   gap: var(--esp-8);
   padding: var(--esp-7) var(--esp-10);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
-  background: var(--fundo);
+  background: var(--fundo-antes);
   color: var(--tinta);
   font: inherit;
   text-align: left;

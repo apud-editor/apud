@@ -193,8 +193,8 @@ body.arrastando-bloco * {
   flex-direction: column;
   overflow: auto;
   padding: var(--esp-16) var(--esp-20) var(--esp-24);
-  background: var(--folha);
-  border-left: 1px solid var(--borda);
+  background: var(--folha-antes);
+  border-left: 1px solid var(--borda-antes);
   font-size: var(--letra-13);
   line-height: 1.4;
 }
@@ -241,7 +241,7 @@ body.arrastando-bloco * {
   display: flex;
   gap: var(--esp-4);
   margin: 0 0 var(--esp-6);
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda-antes);
 }
 .pc-abas button {
   margin-bottom: calc(var(--esp-1) * -1);

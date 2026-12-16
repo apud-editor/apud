@@ -40,7 +40,7 @@
 .gl-solta b {
   padding: var(--esp-14) var(--esp-24);
   border-radius: var(--canto-12);
-  background: var(--folha);
+  background: var(--folha-antes);
   box-shadow: var(--sombra);
 }
 
@@ -124,7 +124,7 @@
   overflow-y: auto;
 }
 .mm-linha {
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
   padding: var(--esp-10) var(--esp-12);
 }
@@ -202,7 +202,7 @@
   gap: var(--esp-8);
   margin-top: var(--esp-8);
   padding: var(--esp-10) var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   background: var(--fundo-claro);
 }
@@ -230,12 +230,12 @@
   padding: 0;
   max-height: 220px;
   overflow-y: auto;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
-  background: var(--folha);
+  background: var(--folha-antes);
 }
 .gl-achados li + li {
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .gl-achado {
   display: flex;

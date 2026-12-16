@@ -16,7 +16,7 @@
 }
 
 .campo-nome:hover {
-  border-color: var(--borda);
+  border-color: var(--borda-antes);
 }
 
 .campo-nome:focus {
@@ -112,8 +112,8 @@
 }
 
 .tabela {
-  background: var(--folha);
-  border: 1px solid var(--borda);
+  background: var(--folha-antes);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-12);
 }
 /* A tabela não recorta o que passa da borda: o menu ⋯ das últimas linhas abre inteiro, para fora dela (R0c-12; o
@@ -135,8 +135,8 @@
   width: 100%;
   padding: var(--esp-16) var(--esp-24);
   border: 0;
-  border-bottom: 1px solid var(--borda);
-  background: var(--folha);
+  border-bottom: 1px solid var(--borda-antes);
+  background: var(--folha-antes);
   text-align: left;
   cursor: pointer;
 }

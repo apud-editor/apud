@@ -51,7 +51,7 @@
   padding: var(--esp-12);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-10);
-  background: var(--folha);
+  background: var(--folha-antes);
   cursor: pointer;
 }
 .cartao-escolha.on {
@@ -144,7 +144,7 @@
   min-height: 0;
   overflow-y: auto;
   padding-right: var(--esp-12);
-  border-right: 1px solid var(--borda);
+  border-right: 1px solid var(--borda-antes);
 }
 .cfg-assunto {
   display: flex;
@@ -178,7 +178,7 @@
   top: calc(var(--esp-6) * -1);
   left: var(--esp-10);
   right: var(--esp-10);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 /* O ponto: alguma linha deste assunto está diferente do modelo. */
 .cfg-ponto {
@@ -231,7 +231,7 @@
 .cfg-assunto-secao + .cfg-assunto-secao {
   margin-top: var(--esp-14);
   padding-top: var(--esp-14);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .cfg-grupo {
   display: flex;
@@ -279,7 +279,7 @@
   justify-content: space-between;
   gap: var(--esp-12);
   padding: var(--esp-10) 0;
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda-antes);
 }
 .cfg-abertura-texto {
   display: flex;
@@ -306,7 +306,7 @@
   gap: var(--esp-8);
   margin-top: var(--esp-6);
   padding-top: var(--esp-10);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .cfg-mostrar-todas {
   align-self: flex-start;
@@ -392,7 +392,7 @@
 .abas {
   display: flex;
   gap: var(--esp-4);
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda-antes);
 }
 .aba {
   padding: var(--esp-8) var(--esp-14);

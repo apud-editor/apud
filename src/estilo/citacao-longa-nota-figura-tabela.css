@@ -104,7 +104,7 @@
 .texto > figure.figura {
   margin: 0 0 var(--esp-18);
   padding: var(--esp-10) var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   background: var(--fundo-claro);
 }
@@ -165,7 +165,7 @@
 .texto > div.tabela {
   margin: 0 0 var(--esp-18);
   padding: var(--esp-10) var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   background: var(--fundo-claro);
   overflow-x: auto;
@@ -188,7 +188,7 @@
   min-width: 60px;
   padding: var(--esp-4) var(--esp-8);
   border: 1px solid var(--borda-forte);
-  background: var(--folha);
+  background: var(--folha-antes);
   vertical-align: top;
   font-size: var(--letra-13-5);
 }

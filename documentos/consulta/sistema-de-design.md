@@ -1,0 +1,384 @@
+# Apud: o sistema de design (a etapa 5 da reforma)
+
+Feito em 15/12/2026, no Projeto do Apud, em duas partes de desenho aprovadas pelo Francisco (R5a, as peças que faltavam; R5b, a escala), a partir da direção visual da etapa 4 (`reforma-decisoes-visual.md`). **É a ficha única do visual do Apud:** os nomes das cores, a escala, as sombras e as regras de cada peça. O código da etapa 6 segue este documento.
+
+**O que vale quando dois documentos discordam:** nas cores, nos ícones, nas medidas da moldura e nas decisões de cada tela, vale `reforma-decisoes-visual.md`; este documento só dá nome a elas e acrescenta a escala, as seis peças novas e as regras das peças. Onde a escala (seção 3) junta medidas que a etapa 4 desenhou soltas, vale a escala.
+
+**Os quadros** (abrem só no claude.ai; a sessão não lê): o da etapa 5, https://claude.ai/artifact/VTndsK92LN71f2zmVmqj4o (as seis peças, linhas 1 a 6, e a escala, linha 7, nos dois temas), e o artefato "Apud: sistema de design", https://claude.ai/artifact/DxUgfu6peksn1PLNve1nJU (este mesmo conteúdo, para navegar). Os três quadros da etapa 4 estão em `reforma-decisoes-visual.md`, seção 1.
+
+**Limites:** os quadros são desenhos parados. Os dois menus a 1000 px foram desenhados só no tema claro. As telas da etapa 4 não foram redesenhadas com a escala aplicada. A letra IBM Plex Sans não carregou nas conferências do Claude da etapa 5 (o Francisco a viu no navegador).
+
+**No código (R5d, 16/12/2026):** as seções 2 e 3 estão em `src/tema/tema.css`, com o mesmo nome (`--nome`) e o mesmo valor; o teste `src/tema/sistema-de-design.test.ts` lê as tabelas daqui e confere. Por isso **as tabelas das seções 2 e 3 têm um formato fixo** (uma linha por nome, o nome entre crases na primeira coluna): quem mudar um valor muda aqui e no `tema.css`.
+
+## 1. O princípio, a direção e a voz
+
+### O princípio
+
+Um app que torna simples o processo de formatar e escrever trabalhos acadêmicos, fácil de usar, que serve como guia e não como barreira. Toda decisão é julgada por isto: guia ou atrapalha?
+
+O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do texto; a interface recua e parece leve.
+
+### A direção, em poucas linhas
+
+- **O texto é a base da janela,** sempre ali. Os painéis laterais (Estrutura, Referências, Opções do bloco, Prévia) são gavetas brancas e retas, da altura toda, que abrem e fecham, separadas por uma linha fina (`linha`).
+- **O cabeçalho e a barra de ferramentas são uma peça só,** na cor `superficie`, com a `sombra-topo` embaixo.
+- **O fundo do editor é `fundo`,** um branco levemente azulado, só na área do texto. A tela Trabalhos usa o mesmo fundo.
+- **O cobalto (`destaque`) é a única cor de destaque.**
+- **IBM Plex Sans** no texto do editor e em toda a interface. O logo não muda: o favo de parágrafo e o nome "apud" em Outfit Medium, como desenho.
+- **A abelha fica só no logo, no vazio e no ponto do "Salvo".** Nenhum ícone, divisória, carregando ou aba leva abelha ou favo.
+- A organização vem de divisórias finas, alinhamento preciso e espaço em branco. Não usar: sombras pesadas, cartões dentro de cartões, degradês decorativos, cantos muito arredondados, emojis nos menus, ícones de "brilho de IA".
+
+### A voz dos textos
+
+- **O nome de um botão diz o que ele faz,** curto e no jeito comum dos programas: "Exportar…", "Juntar", "Destravar", "Atualizar tudo". Reticências quando o botão abre uma janela antes de agir.
+- **A tela se explica sozinha.** Nada de linha de explicação embaixo de um item nem de bloco de texto dizendo onde ficam as coisas. Quando algo pede explicação, entra um "?" colado ao nome, com uma frase curta.
+- **Um aviso informa sem assustar.** Diz o que aconteceu e oferece no máximo duas ações: "“Estudo de caso” foi para a Lixeira · Desfazer".
+- **Diferente da norma não é erro.** O app diz o que mudou ("Na APA: 2"), sem tom de alerta.
+- **Só o que não tem volta pede confirmação,** e a frase diz a consequência: "Os 3 trabalhos passam a usar esta obra. Não dá para desfazer."
+- Termos fixos: "modelo" (não "perfil"); "ajustável" (não "depende da faculdade"); "trabalho" (não "documento"); "obra" (o que entra na Biblioteca e na lista de referências).
+- Sentença com maiúscula só na primeira palavra. Nomes de grupo, em maiúsculas pequenas (`letra-etiqueta`).
+
+## 2. As cores, com nome
+
+Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as cores do interruptor (R5a). O nome é o do sistema de design; a parte de código que os leva para o `src/tema/tema.css` diz, no registro dela, como cada nome ficou lá.
+
+| Nome | Claro | Escuro | Uso |
+| --- | --- | --- | --- |
+| `fundo` | #f9fafd | #1b1c1f | Fundo do editor e da tela Trabalhos. Só na área do texto e do conteúdo. |
+| `superficie` | #ffffff | #262626 | Barras, gavetas, cartões, menus, janelas e a dica do mouse. |
+| `campo` | #ffffff | #1e1f22 | Fundo de campo de texto e do interruptor desligado. |
+| `linha` | #e3e7f0 | #383a40 | Divisórias. Abaixo de 3:1 de propósito: separa, não marca controle. |
+| `linha-leve` | #edf0f6 | #303237 | Divisória entre linhas de uma mesma lista ou janela. |
+| `borda` | #7f89a1 | #7d8393 | Borda de campo, de botão e de círculo (M-75): 3,5:1 no claro, 4,0:1 no escuro. |
+| `texto` | #262626 | #ecedef | Texto principal, sobre fundo e superficie. |
+| `texto-2` | #5a6072 | #a9afbd | Texto de apoio, atalhos, datas, nomes de campo. Sobre fundo, superficie e marcado. |
+| `icone` | #69708a | #9aa0b0 | Ícone parado, sobre superficie e fundo. |
+| `destaque` | #1248d2 | #8eabff | Cobalto. Ação (letra sem fundo), botão principal (um por peça), o que você mudou, citação. |
+| `sobre-destaque` | #ffffff | #0b1a4a | Letra sobre o botão em destaque. |
+| `marcado` | #e6ecfb | #2b3555 | Fundo do item marcado ou de onde você está (com a letra em destaque). |
+| `citacao` | #e9eefc | #273052 | Fundo da citação no texto (com a letra em destaque). |
+| `hover` | #eef1f8 | #34363b | Passar o mouse, geral. Também a faixa cinza da escolha entre poucas. |
+| `hover-marcado` | #d6e0f8 | #36426b | Passar o mouse sobre o item marcado. |
+| `hover-linha` | #fafbfe | #2b2c2f | Passar o mouse numa linha de lista; o quadro do arquivo em Importar. |
+| `etiqueta` | #eaeef6 | #34363b | Fundo da etiqueta cinza e da marca de estado (letra em texto-2). |
+| `halo` | rgba(18,72,210,0.09) | rgba(142,171,255,0.16) | Halo de 3 px do contorno de seleção. |
+| `previa-fundo` | #dfe7fa | #2a3046 | Fundo das prévias, na tela Trabalhos. |
+| `previa-escolhida` | #d3def8 | #34406a | Prévia do cartão escolhido, em Selecionar. |
+| `moldura-previa` | #e9edf5 | #17181a | Moldura em volta da página, na Prévia. |
+| `atras-da-folha` | #eef2fa | #1f2023 | Atrás da folha, em Novo trabalho. |
+| `folha` | #ffffff | #ffffff | A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. |
+| `tabela-cabecalho` | #f4f6fb | #26272b | Cabeçalho da tabela, no editor; a caixa da referência no formulário da obra. |
+| `tabela-linha` | #d5dbe8 | #44474f | Linhas da tabela, no editor; o fio em volta da folha. |
+| `quebra` | #b3bccd | #5d6270 | Linha tracejada da quebra de página. |
+| `linha-mais` | #b9c8f2 | #4d5f99 | Linha do "+" entre elementos; borda do cartão escolhido, em Trabalhos. |
+| `foco-outros` | #a6adbd | #555962 | Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. |
+| `foco-citacao-fora` | #93a5dc | #4c5c90 | Modo foco: a citação fora da frase do cursor. Abaixo de 4,5:1 de propósito. |
+| `perigo` | #c83c3c | #f28b82 | Vermelho. Só o que apaga ou não tem volta: letra, ícone e botão. |
+| `sobre-perigo` | #ffffff | #3b0a0a | Letra sobre o botão vermelho. |
+| `hover-perigo` | #fef3f2 | #3d2a2b | Passar o mouse numa ação perigosa. |
+| `falta-fundo` | #fff4d1 | #4d3d10 | Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". |
+| `falta-letra` | #6b5200 | #f5d77a | Letra sobre falta-fundo. |
+| `falta-faixa` | #e3ad1a | #e8c35a | Faixa de 4 px na borda esquerda do campo que falta. |
+| `achado` | #fdeeb5 | #4f3f12 | Localizar: as palavras achadas (no escuro, com letra branca). |
+| `achado-atual` | #ffd34d | #8a6a12 | Localizar: a palavra atual. |
+| `achado-contorno` | #c79a12 | #e8c35a | Contorno da palavra atual, no Localizar. |
+| `vazio-favo` | #cdd8f5 | #363d54 | O vazio: o favo apagado. |
+| `vazio-voo-inicio` | #c6d2f4 | #3a4260 | O vazio: o começo do voo e o anel de pontos. |
+| `vazio-voo-fim` | #86a0ea | #6076b4 | O vazio: o fim do voo. |
+| `interruptor-hover` | #0f3db4 | #a8beff | O interruptor ligado, com o mouse em cima. |
+| `apagado` | #c3c9d6 | #4a4d55 | Peça sem poder mexer: borda e bolinha do interruptor. |
+| `apagado-fundo` | #f1f3f8 | #2b2c2f | Fundo da peça sem poder mexer. |
+| `pasta-azul` | #1248d2 | #8eabff | Cor forte da pasta azul: o desenho do ícone e a letra do rótulo, sobre pasta-azul-fundo. |
+| `pasta-azul-fundo` | #e6ecfb | #24304d | Fundo do ícone e do rótulo da pasta azul. |
+| `pasta-verde` | #276f44 | #7fd1a0 | Cor forte da pasta verde: o desenho do ícone e a letra do rótulo, sobre pasta-verde-fundo. |
+| `pasta-verde-fundo` | #e2f2e8 | #1f3a2a | Fundo do ícone e do rótulo da pasta verde. |
+| `pasta-ambar` | #985800 | #f2b866 | Cor forte da pasta ambar: o desenho do ícone e a letra do rótulo, sobre pasta-ambar-fundo. |
+| `pasta-ambar-fundo` | #fbeed8 | #3d2f17 | Fundo do ícone e do rótulo da pasta ambar. |
+| `pasta-rosa` | #b5306a | #f59ac0 | Cor forte da pasta rosa: o desenho do ícone e a letra do rótulo, sobre pasta-rosa-fundo. |
+| `pasta-rosa-fundo` | #fae3ed | #43202f | Fundo do ícone e do rótulo da pasta rosa. |
+| `pasta-violeta` | #6a47c2 | #b9a3f5 | Cor forte da pasta violeta: o desenho do ícone e a letra do rótulo, sobre pasta-violeta-fundo. |
+| `pasta-violeta-fundo` | #ece6fa | #2f2647 | Fundo do ícone e do rótulo da pasta violeta. |
+| `pasta-petroleo` | #0c7480 | #77cdd6 | Cor forte da pasta petroleo: o desenho do ícone e a letra do rótulo, sobre pasta-petroleo-fundo. |
+| `pasta-petroleo-fundo` | #ddf0f2 | #183a3e | Fundo do ícone e do rótulo da pasta petroleo. |
+
+**As regras de uso**
+
+- **Texto:** `texto` e `texto-2` sobre `fundo`, `superficie` e `marcado`. Todo par de texto usado fica em 4,5:1 ou mais, salvo três de propósito no modo foco (`foco-outros`, `foco-citacao-fora`), em que a hierarquia vale mais que o contraste fora da frase do cursor.
+- **Bordas:** `borda` em campo, botão e círculo, porque ali a borda sozinha mostra onde fica o controle (3:1 ou mais). `linha` e `linha-leve` só separam.
+- **O tema escuro** troca cada cor pelo par dela. A página do PDF, as prévias e a folha de "Novo trabalho" (`folha`) continuam brancas nos dois temas. No escuro, o botão em destaque é claro com a letra escura (`sobre-destaque`), e o vermelho também.
+- **As pastas** escolhem uma de seis cores (`pasta-azul` … `pasta-petroleo`). O cartão da pasta fica neutro; a cor vai só no quadrado do ícone e no rótulo com o nome da pasta.
+
+### Os sinais
+| Sinal | Quer dizer |
+| --- | --- |
+| O valor em `destaque` e peso 600; o ⚙ do bloco em `destaque`; "Na ABNT: …" em `texto-2` ao lado, onde cabe | O que você mudou (diferente do modelo). Não é erro |
+| Fundo `marcado` com a letra em `destaque` | Onde você está, ou o que está marcado (com o ✓ numa linha de menu) |
+| O botão branco em relevo dentro da faixa `hover`; o interruptor em `destaque` quando ligado | Uma escolha entre poucas; liga e desliga |
+| Letra em `destaque`, sem fundo | Uma ação. A ação principal é o botão em `destaque` cheio, um só por peça |
+| A marca em `destaque` com fundo `citacao`, dentro do texto | Uma citação |
+| O ponto | Só no "Salvo" (a abelha é o ponto, um só por tela) |
+| `perigo` | Só o que apaga ou não tem volta |
+| O amarelo (`falta-*`, `achado*`) | O que falta numa obra; e as palavras achadas pelo Localizar |
+
+## 3. A escala (R5b)
+
+O que a R4b-6 contou solto nos desenhos (12 tamanhos de letra, 7 cantos, 9 alturas de botão, 16 sombras) vira poucos degraus com nome.
+
+### A letra
+
+| Nome | Tamanho | Entrelinha | Peso | Uso |
+| --- | --- | --- | --- | --- |
+| `letra-etiqueta` | 11.5px | 1.3 | 600 | Interface: Etiquetas, selos, marcas de estado, nomes de grupo. |
+| `letra-apoio` | 12.5px | 1.3 | 400 | Interface: Texto de apoio, atalhos, datas, nomes de campo. |
+| `letra-base` | 13.5px | 1.3 | 400 | Interface: A interface: botões, menus, campos, listas. |
+| `letra-titulo` | 15px | 1.3 | 600 | Interface: Título de janela e de coluna. |
+| `letra-nome` | 18px | 1.25 | 600 | Interface: Nome do trabalho no cabeçalho; título do vazio. |
+| `letra-grande` | 22px | 1.2 | 600 | Interface: Títulos grandes, raros. |
+| `texto-paragrafo` | 18px | 1.7 | 400 | Texto do trabalho: Parágrafo no editor: coluna de 580 px, uns 70 caracteres por linha. |
+| `texto-citacao-longa` | 17px | 1.6 | 400 | Texto do trabalho: Citação longa; os valores da Abertura. |
+| `texto-tabela` | 16px | 1.45 | 400 | Texto do trabalho: Tabela e legenda, no editor. |
+| `texto-fonte` | 14px | 1.45 | 400 | Texto do trabalho: A fonte da ilustração, no editor. |
+
+A família: `"IBM Plex Sans", "Segoe UI", system-ui, sans-serif` (licença OFL). Pesos 400, 500 e 600 na interface; o 700 só no negrito do texto. As medidas que cada degrau junta: 11,5 (era 11,4 e 11,5); 12,5 (12 e 12,5); 13,5 (13, 13,5 e 14); 15 (14,5, 15 e 15,5); 18 (17 e 18); 22 (20, 21 e 24). O texto do trabalho fica como a etapa 4 desenhou.
+
+### Os cantos
+
+| Nome | Valor | Uso |
+| --- | --- | --- |
+| `canto-4` | 4px | Marcas no texto: citação, palavra achada. |
+| `canto-6` | 6px | Etiquetas. |
+| `canto-8` | 8px | Botões, campos, linhas de menu. |
+| `canto-10` | 10px | Cartões, menus, avisos. |
+| `canto-12` | 12px | Janelas e janelinhas. |
+| `canto-redondo` | 999px | Selo do modelo, marca de estado, interruptor, círculos. As gavetas não têm canto. |
+
+### As alturas de botão
+
+| Nome | Valor | Uso |
+| --- | --- | --- |
+| `altura-24` | 24px | Os menores: o ✕ da etiqueta, as setas. |
+| `altura-28` | 28px | Pequeno: dentro de cartões e janelinhas. |
+| `altura-32` | 32px | O padrão: barras, menus, campos. |
+| `altura-36` | 36px | Principal: pé de janela, barra do alto, Exportar… |
+
+### Os espaços
+
+| Nome | Valor | Uso |
+| --- | --- | --- |
+| `esp-2` | 2px | Vão entre botões de ícone vizinhos. |
+| `esp-4` | 4px | Vão mínimo dentro de uma peça. |
+| `esp-6` | 6px | Folga de menu e de janelinha; vão entre ícone e texto curto. |
+| `esp-8` | 8px | Vão entre botões; folga de linha. |
+| `esp-10` | 10px | Vão entre ícone e texto numa linha de menu; folga lateral de linha. |
+| `esp-12` | 12px | Folga lateral de barra e de campo. |
+| `esp-14` | 14px | Vão entre o texto e a ação, no aviso. |
+| `esp-16` | 16px | Distância do aviso à barra de estado; folga de cartão. |
+| `esp-20` | 20px | Folga lateral do cabeçalho. |
+| `esp-24` | 24px | Folga de janela e da tela Trabalhos. |
+| `esp-28` | 28px | Folga grande, entre blocos de uma tela. |
+
+Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas juntam: 24 (20, 22 e 24); 28 (26 e 28); 32 (30 e 32); 36 (34, 36 e 38). A área de clique nunca tem menos de 24 × 24 px (M-76). Os espaços são os degraus propostos pelo Claude a partir dos nomes que o app já tem desde a 0e (`--esp-*`); os que o código ainda usa e não estão aqui continuam valendo até a etapa 6 trocar cada tela.
+
+### As sombras e os dois contornos
+
+| Nome | Claro | Escuro | Uso |
+| --- | --- | --- | --- |
+| `sombra-relevo` | `0 1px 2px rgba(18,40,90,0.14)` | `0 1px 2px rgba(0,0,0,0.30)` | O botão branco dentro da faixa cinza (escolha entre poucas). |
+| `sombra-topo` | `0 1px 0 #e3e7f0, 0 6px 16px -6px rgba(18,40,90,0.12)` | `0 1px 0 #383a40, 0 6px 16px -6px rgba(0,0,0,0.31)` | O cabeçalho com a barra de ferramentas, uma peça só. |
+| `sombra-folha` | `0 0 0 1px #d5dbe8, 0 2px 8px rgba(18,40,90,0.08)` | `0 0 0 1px #44474f, 0 2px 8px rgba(0,0,0,0.30)` | A página do PDF, as prévias, a folha de Novo trabalho. |
+| `sombra-flutua` | `0 12px 32px -8px rgba(18,40,90,0.24), 0 1px 2px rgba(18,40,90,0.06)` | `0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16)` | Menus, janelinhas, avisos, a dica do mouse, o Localizar. |
+| `sombra-janela` | `0 24px 60px -12px rgba(18,40,90,0.30)` | `0 24px 60px -12px rgba(0,0,0,0.72)` | As janelas. |
+
+- **O contorno de seleção:** a borda de 1 px em `destaque`, com o `halo` de 3 px.
+- **O contorno de foco:** 2 px em `destaque`, a 2 px da peça.
+
+**O que a escala muda à vista** (contado ao Francisco e aprovado): os botões do pé das janelas e o "Exportar…" passam de 34 para 36 px; as linhas de menu e os botões da barra passam do canto de 7 para o de 8 px; menus, janelinhas, avisos, a dica e o Localizar passam a ter a mesma sombra (`sombra-flutua`).
+
+## 4. As medidas da moldura, os ícones e o movimento
+
+### As medidas da moldura
+
+| Peça | Medida |
+| --- | --- |
+| Cabeçalho da tela de escrita | 72 px |
+| Barra de ferramentas | 46 px |
+| Barra do alto da tela Trabalhos | 60 px |
+| Barra de estado | 30 px |
+| Estrutura | 256 px |
+| Referências e Opções do bloco | 400 px (340 px na janela de 1000 px) |
+| Prévia | 560 px; abaixo de 1360 px de janela, abre por cima do texto |
+| Tira de ícones da direita | 48 px |
+| Cabeçalho de gaveta | 40 px |
+| Coluna do texto | 580 px, numa área de 708 px; nunca menos de 500 px |
+| Ícone, na tela | 20 px (18 px em linha de menu) |
+
+### Os ícones
+
+**Iconoir** (pacote `iconoir`, licença MIT; estilo normal, traço 1,5 numa grade de 24, pontas e cantos redondos, sem preenchimento). Item marcado: fundo `marcado` e ícone em `destaque`. Quatro ícones vêm da **Lucide** (licença ISC), só na barra da tabela, e quatro são desenhados no mesmo traço (Destravado, Preferências, Juntar células, Separar células). A tabela completa de função → ícone está em `documentos/consulta/reforma-decisoes-visual.md`, seção 4, mais os sete do menu Inserir (etapa 5): Quebra de página `page-flip`; Página em branco `empty-page`; Sumário `numbered-list-left`; Glossário `open-book`; Apêndice `page-plus`; Anexo `attachment`; Índice remissivo `page-search`.
+
+Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
+
+### O movimento
+
+- Abrir e fechar as gavetas: 0,24 s. Entrar e sair do modo foco: 0,36 s. A curva das duas: `cubic-bezier(.2,.8,.2,1)` (sai rápido, chega macio).
+- Com "reduzir movimento", nada se mexe: a tela só troca.
+- Dois carregandos, e só eles: o grande (a abelha escrevendo o favo, em `destaque`, com o texto embaixo em `texto-2`) e o pequeno (27 × 8 px, sempre antes do texto).
+- O vazio é parado.
+
+## 5. As regras das peças
+
+As regras de comportamento e de desenho de cada peça comum. A estrutura (o que abre onde) é da etapa 3 da reforma; o desenho, das etapas 4 e 5.
+
+### Regras de todas as peças
+
+- Esc fecha a peça da frente, e o ✕ faz o mesmo em todas. Ao fechar, o foco volta para onde estava.
+- Só o miolo da peça rola; o título e os botões ficam parados. A moldura do app nunca rola.
+- Uma peça leve por vez: abrir outra fecha a anterior.
+- Todo botão de ícone tem nome para o mouse e para o leitor de tela.
+
+### Botão
+
+- Alturas: `altura-32` é o padrão; `altura-36` no pé de janela e na barra do alto; `altura-28` dentro de cartões e janelinhas; `altura-24` nos menores. Canto `canto-8`, letra `letra-base`.
+- **Comum:** fundo `superficie`, borda `borda`, peso 500.
+- **Principal:** fundo `destaque`, letra `sobre-destaque`, peso 600. Um só por peça.
+- **Quieto:** sem borda nem fundo, letra `texto-2`. Ao passar o mouse, fundo `hover`.
+- **Perigoso:** fundo `perigo`, letra `sobre-perigo`, peso 600. Só para o que apaga ou não tem volta. No menu e no botão de ícone, o texto e o ícone em `perigo` e, ao passar o mouse, fundo `hover-perigo`.
+- **De ícone:** 32 × 32 px, ícone de 20 px em `icone`. Ligado: fundo `marcado`, ícone em `destaque`.
+
+### Campo
+
+- Caixa com borda `borda`, canto `canto-8`, fundo `campo`. Com o foco: borda `destaque` e mais 1 px de `destaque` em volta.
+- Entrelinha, tamanho, recuos, margens e espaços: campo com lista (escreve-se o valor e Enter, ou escolhe-se).
+- Num formulário curto, todos os campos têm caixa. Na janela de configurações, as listas ficam sem caixa (só o valor e a setinha); a caixa fica onde se escreve.
+- O campo que falta numa obra ganha a faixa `falta-faixa` de 4 px na borda esquerda, sem texto dentro.
+
+### Escolha entre poucas
+
+- Duas a quatro opções de nome curto: botões lado a lado dentro de uma faixa `hover` (canto `canto-10`, 3 px de folga); o escolhido é branco (`superficie`; no escuro, um passo mais claro), em `sombra-relevo`, peso 600.
+- Cinco ou mais: lista.
+- Uma escolha só, com descrição (os formatos em Exportar, os campos em Juntar obras): o círculo de 18 px com borda `borda`; escolhido, anel de 5 px em `destaque`.
+
+### Interruptor
+
+- Liga e desliga. 34 × 20 px, `canto-redondo`, bolinha de 12 px.
+- Desligado: fundo `campo`, borda e bolinha em `borda`. Ligado: `destaque` cheio, bolinha em `superficie`.
+- Com o mouse: desligado, borda e bolinha em `texto-2`; ligado, `interruptor-hover`.
+- Sem poder mexer: `apagado` sobre `apagado-fundo`.
+- A linha inteira liga e desliga.
+
+### Menu
+
+- Abre embaixo do botão ou do cursor; se não couber à direita, alinha pela borda direita do botão. O botão fica aceso (fundo `marcado`, letra em `destaque`).
+- Cartão `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, 6 px de folga.
+- Linhas de 32 px, `canto-8`, ícone de 18 px em `icone`, atalho à direita em `letra-apoio` e `texto-2`. Com o mouse: `hover`. Marcada: fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à direita.
+- Grupos separados por uma linha fina (`linha`) ou por um nome de grupo em `letra-etiqueta`, maiúsculas.
+- As setas andam; a lista rola por dentro.
+- **O menu de um campo da barra:** no topo, "Todos os iguais · Só este"; o valor do modelo traz o nome da norma em `texto-2` ("1,5 ABNT").
+- **O menu Inserir:** a busca no alto, com o foco; o que já existe e é único mostra "ir até" em `destaque`, no lugar do atalho. É a mesma lista da "/".
+
+### Janelinha
+
+- Abre embaixo do que foi clicado (o ⚙, a citação, a marca de estado), sem ponta.
+- Cartão `superficie`, borda `linha`, `canto-12`, `sombra-flutua`, 8 px de folga.
+- Não há "OK": toda mudança vale na hora, e o Ctrl+Z desfaz. Fecha com Esc, ✕ ou clique fora.
+
+### Janela
+
+- No meio da tela, sobre um véu escuro. Clicar fora não fecha.
+- `superficie`, borda `linha`, `canto-12`, `sombra-janela`. Título numa faixa de 52 px (`letra-titulo`), com o ✕. Pé de 60 px, com os botões à direita (`altura-36`).
+- **Confirmação de perda:** só para o que não tem volta. O foco começa em "Cancelar"; só o botão perigoso age. A frase do pé diz a consequência.
+
+### Gaveta
+
+- Estrutura, Referências, Opções do bloco e Prévia. `superficie`, reta, da altura toda, separada do texto por uma linha `linha`. Cabeçalho de 40 px.
+- Abre e fecha em 0,24 s. Abrir leva o foco para ela, menos a Prévia, que é só para olhar.
+- Abaixo de 1360 px de janela, abrir uma coluna à direita tira a Estrutura.
+
+### Aviso
+
+- Um cartão no canto de baixo, à direita, 16 px acima da barra de estado: `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, 44 px de altura.
+- O texto, a ação em `destaque` e peso 600, e o ✕. No máximo duas ações.
+- Some em 8 s; espera com o mouse ou o foco nele. Um erro só some pelo ✕.
+
+### Marca de estado
+
+- No cabeçalho, ao lado do selo do modelo, enquanto o estado durar ("Modelo mudou", "Obras travadas").
+- Etiqueta `canto-redondo`, 22 px de altura, fundo `etiqueta`, letra `texto-2` em `letra-etiqueta`. O clique abre a janelinha dela; aberta, fundo `marcado` e letra em `destaque`.
+
+### Etiqueta
+
+- 20 px de altura, `canto-6`, `letra-etiqueta`, peso 500.
+- Cinza ("só neste trabalho"): fundo `etiqueta`, letra `texto-2`. Amarela ("faltam dados"): `falta-fundo` e `falta-letra`. A pasta, no cartão do trabalho: o fundo e a cor forte da pasta, peso 600.
+
+### A ajuda, o "?"
+
+- Colado ao nome da coisa que pede explicação. Aceso, fica em `destaque` com um fundo redondo `marcado`.
+- Abre um cartão como a dica do mouse, com uma frase curta, sem botões. O foco fica no "?".
+
+### Dica do mouse
+
+- Cartão `superficie`, letra `texto-2`, borda `linha`, `canto-8`, `sombra-flutua`, 6 × 10 px de folga.
+
+### Bloco do editor
+
+- Selecionado: o contorno de seleção (borda de 1 px em `destaque`, `halo` de 3 px). À esquerda, a alça de mover e o ⚙.
+- O ⚙ de um bloco diferente do modelo fica em `destaque`, sem fundo e sem ponto.
+- A citação: fundo `citacao`, letra em `destaque`, `canto-4`. Selecionada, ganha um contorno de 1,5 px em `destaque`.
+
+### Selecionar
+
+- O círculo é um só em todo lugar: 20 px; vazio, borda `borda` de 1,5 px e fundo `superficie`; escolhido, `destaque` cheio com o ✓.
+- As ações ficam num cartão flutuante no pé da coluna ou da tela, igual ao do aviso.
+
+### O vazio
+
+- "A abelha saiu de casa": o favo apagado, um anel de pontos no lugar da abelha e o voo pontilhado com a voltinha. Parado.
+- 96 px nas telas inteiras, 64 px em colunas e janelas. Os arquivos estão em Assets › Vazio.
+
+## 6. As seis peças da R5a (decisões)
+
+De quem é cada decisão: onde diz "Francisco, ok", ele aprovou a proposta do Claude; o resto é do Claude, aprovado com o quadro.
+
+### O menu (peça comum dos dois)
+O mesmo cartão do ⋯ de um trabalho (R4b-4): superfície, linha, canto de 10 px, sombra de menu, 6 px de folga; linhas de 32 px com canto de 7 px, ícone de 18 px, atalho à direita em 12 px no texto secundário. Abre embaixo do botão, que fica aceso (fundo de item marcado, letra e ícone em destaque). Se não couber à direita, alinha pela borda direita do botão.
+
+### "Inserir ▾"
+- 272 px de largura. No alto, a busca ("Buscar o que inserir"), com o foco.
+- Três grupos, com o nome em maiúsculas pequenas (11,5 px, peso 600): **No texto** (Lista; Citação longa; Tabela, Alt+T; Figura; Nota de rodapé, Alt+N), **Página** (Quebra de página, Ctrl+Enter; Página em branco), **Partes do trabalho** (Sumário; Lista de referências; Glossário; Apêndice; Anexo; Índice remissivo).
+- O que já existe no trabalho e é único (no exemplo, o Sumário e a Lista de referências) mostra "ir até" à direita, em destaque, no lugar do atalho.
+- É a mesma lista do menu "Inserir" do cabeçalho e da "/" (R3b).
+- **Sete ícones novos, da Iconoir (Francisco, "ok"):** Quebra de página `page-flip`; Página em branco `empty-page`; Sumário `numbered-list-left`; Glossário `open-book`; Apêndice `page-plus`; Anexo `attachment`; Índice remissivo `page-search`. A Lista de referências usa o `book`, como as Referências.
+
+### "Tabela ▾"
+- A 1400 px (168 px de largura): só a troca Tabela · Quadro; a linha atual marcada, com o ✓.
+- A 1000 px (232 px): a troca e, depois de uma linha fina, o que saiu da barra: Tirar a linha, Tirar a coluna; Juntar células, Separar células; Larguras das colunas… (com os ícones da barra, R4b-2).
+
+### O "?"
+- O "?" aceso fica em destaque, com um fundo redondo de item marcado.
+- Abre embaixo dele um cartão como a dica do mouse (R4b-6): superfície, linha, canto de 8 px, sombra leve, 292 px de largura, letra de 13 px no texto secundário. Uma frase curta, sem botões.
+- **A frase do PDF/A (Francisco, "ok"):** "Um PDF feito para ser guardado por muitos anos. É o formato que os repositórios das universidades costumam pedir."
+
+### "Modelo mudou"
+- **O aviso:** o cartão do canto de baixo (R4b-2), com "O modelo APA mudou", a ação "Ver o que mudou" e o ✕.
+- **A marca de estado (Francisco, "ok"):** uma etiqueta redonda como o selo do modelo (22 px de altura), cinza (fundo da etiqueta cinza, letra no texto secundário, 11,5 px, peso 600), ao lado do selo. Com a janelinha aberta, fica com o fundo de item marcado e a letra em destaque. A marca "Obras travadas" é igual.
+- **A janelinha (Francisco, "ok"):** abre embaixo da marca, 468 px. No alto, "O modelo APA mudou", o número de mudanças e o ✕. Uma linha por mudança: onde é ("Citação longa · recuo") e, embaixo, o antes → o depois (o depois mais escuro); à direita, "Manter" e "Atualizar". No pé, "Manter tudo" e "Atualizar tudo" (o botão principal). Vale na hora, sem "OK", e o Ctrl+Z desfaz, como as outras janelinhas.
+
+### Juntar obras
+- Janela de 680 px. Uma tabela com só os campos diferentes: uma coluna por obra (no alto, autor e ano, e "usada em N trabalhos"), e em cada campo se escolhe qual valor fica (o círculo de escolha de Exportar; a célula escolhida com o fundo de item marcado). O campo sem valor mostra "vazio".
+- Embaixo, "Como fica": a referência pronta, na caixa da referência do formulário da obra (R4b-6).
+- No pé: "Os 3 trabalhos passam a usar esta obra. Não dá para desfazer." (Francisco, "ok"), "Cancelar" (com o foco) e **"Juntar" em vermelho (Francisco, "ok")**: juntar não tem volta, e entra na regra das ações perigosas (R4b-4).
+
+### Destravar as obras
+- Janela de 680 px. Só as obras que mudaram na Biblioteca desde que o trabalho foi travado. Em cada uma: autor e ano; o campo que mudou, com "Antes" (no texto secundário) e "Agora"; à direita, a escolha "Atualizar · Continuar travada" (o botão branco em relevo dentro da faixa cinza).
+- No pé: "As outras 12 obras não mudaram na Biblioteca." (Francisco, "ok"), "Cancelar" e "Destravar" (o botão principal, com o foco). Destravar não é ação perigosa (R4b-4).
+
+### O interruptor
+- 34 × 20 px, como na R4b-6. Parado: desligado, fundo de campo, borda e bolinha na cor da borda de campo; ligado, destaque cheio com a bolinha na cor da superfície.
+- Com o mouse em cima: desligado, a borda e a bolinha escurecem para o texto secundário; ligado, o destaque um passo mais forte (#0F3DB4 no claro, #A8BEFF no escuro).
+- Com o foco do teclado: o contorno de foco de 2 px em destaque, a 2 px da peça.
+- Sem poder mexer: tudo num cinza apagado (#C3C9D6 sobre #F1F3F8 no claro; #4A4D55 sobre #2B2C2F no escuro), e o nome da linha no texto secundário.
+- A linha inteira liga e desliga; a área de clique nunca tem menos de 24 px de altura (M-76).
+
+## 7. O que fica para a etapa 6
+
+Tudo o que `reforma-decisoes-visual.md` lista na seção 13, agora com os nomes e a escala deste documento: cada tela troca as variáveis antigas pelas novas, a letra pela IBM Plex Sans, os ícones pela Iconoir e as peças de hoje pelas peças comuns. As licenças novas (Iconoir MIT, Lucide ISC, IBM Plex OFL) entram na janela "Sobre o Apud" quando a primeira tela as usar.

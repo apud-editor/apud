@@ -38,8 +38,8 @@
   display: flex;
   flex-direction: column;
   padding: var(--esp-16) var(--esp-24) var(--esp-24);
-  background: var(--borda);
-  border-left: 1px solid var(--borda);
+  background: var(--borda-antes);
+  border-left: 1px solid var(--borda-antes);
 }
 
 .previa-topo {

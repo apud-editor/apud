@@ -4,9 +4,9 @@
   flex-direction: column;
   gap: var(--esp-8);
   padding: var(--esp-12) var(--esp-14);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
-  background: var(--folha);
+  background: var(--folha-antes);
 }
 .ab-faixa {
   display: flex;
@@ -16,7 +16,7 @@
 }
 .ab-faixa + .ab-faixa {
   padding-top: var(--esp-8);
-  border-top: 1px dashed var(--borda);
+  border-top: 1px dashed var(--borda-antes);
 }
 .ab-faixa-nome {
   flex: none;
@@ -236,7 +236,7 @@
   max-width: 120px;
   max-height: 44px;
   padding: var(--esp-3);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-6);
   background: var(--papel);
   object-fit: contain;
@@ -281,7 +281,7 @@
   gap: var(--esp-3);
   height: 24px;
   padding: 0 var(--esp-8);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-7);
   background: var(--cab);
   color: var(--destaque);
@@ -298,7 +298,7 @@
 }
 .ab-mais-peca:disabled {
   color: var(--tinta-suave);
-  border-color: var(--borda);
+  border-color: var(--borda-antes);
   background: none;
   cursor: default;
 }

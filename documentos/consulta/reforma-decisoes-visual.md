@@ -1,5 +1,7 @@
 # Apud: as decisões do visual (a etapa 4 da reforma)
 
+> **Nota de 16/12/2026 (R5d):** os nomes das cores, a escala (letra, cantos, alturas, espaços, sombras), o movimento e as seis peças novas da etapa 5 estão em `sistema-de-design.md`, a ficha única do visual. Onde as duas discordarem nas cores, nos ícones e nas medidas da moldura, vale este documento; a escala junta medidas que este documento desenhou soltas, e ali vale a escala.
+
 Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Projeto do Apud, todas aprovadas pelo Francisco. **Nenhuma linha de código mudou:** a etapa 4 escolheu a direção visual; quem constrói é a etapa 6 (código de tela), com o sistema de design que a etapa 5 tira daqui.
 
 **Para que serve este documento.** É a fonte das decisões do visual para o Francisco e para as sessões de código das etapas 5 e 6. O que cada decisão quer dizer, de quem é e por quê está aqui; o desenho (as telas) está nos três quadros do Design, que abrem só no claude.ai e a sessão não lê. **Onde duas partes discordam, vale a mais nova** (a ordem é R4a, R4b-1, R4b-2, R4b-3, R4b-4, R4b-5, R4b-6); cada decisão que troca outra diz o que ela trocou.
@@ -108,6 +110,20 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 
 Recusados: três famílias desenhadas do zero pelo Claude (ícones com o ponto da abelha, com o ângulo do favo e o hexágono, e em dois tons); as bibliotecas Phosphor ("muito quadrado e pesado"), Solar ("cara de app de banco"; licença CC BY 4.0, que pede crédito) e Feather (só 287 ícones; faltam citação longa, nota de rodapé, entrelinha e biblioteca); os ícones desenhados pela Lucide e pela Iconoir para juntar e separar células (o Francisco achou feios ou pequenos); uma figura nova para "Opções do bloco" (seis alternativas vistas; ficou a `layout-right`).
 
+**Nota de 16/12/2026 (R5d): os sete ícones do menu Inserir (etapa 5, Francisco "ok"),** todos da Iconoir:
+
+| Função no Apud | Ícone |
+| --- | --- |
+| Quebra de página | `page-flip` |
+| Página em branco | `empty-page` |
+| Sumário | `numbered-list-left` |
+| Glossário | `open-book` |
+| Apêndice | `page-plus` |
+| Anexo | `attachment` |
+| Índice remissivo | `page-search` |
+
+A Lista de referências usa o `book`, como as Referências. Os ícones só entram no código na R5e-1.
+
 ## 5. A tabela de cores dos dois temas (completa)
 
 Cores da R4a, mais as novas e as trocadas da R4b-1 à R4b-6. Onde uma cor mudou de uma parte para outra, aqui está só o valor final.
@@ -177,6 +193,17 @@ Cores da R4a, mais as novas e as trocadas da R4b-1 à R4b-6. Onde uma cor mudou 
 - **Bordas de campo, de botão e de círculo (M-75):** 3,5:1 sobre o fundo do editor no claro, 4,0:1 sobre a superfície no escuro — acima de 3:1. Cinco acertos no claro, da R4b-5 (de um valor mais claro para #7F89A1 em todos): o círculo vazio do "Selecionar" na tela Trabalhos (de 2,5:1 para 3,5:1) e na coluna Referências (de 1,9:1 para 3,5:1); a bolinha dos formatos em Exportar (de 2,5:1 para 3,5:1); o número da seção na folha de "Novo trabalho" (de 3,1:1, em #8B93A7, para 4,9:1, em #69708A); "página", no campo da janelinha da citação (de 3,2:1, em #8A91A3, para 6,3:1, em #5A6072). As linhas de divisória (cartões, listas, tabelas, gavetas, a barra de rolagem) ficam abaixo de 3:1 de propósito: são separadoras, e o conteúdo (o título, o nome do campo, a prévia) já mostra o que é cada coisa; a regra do WCAG de 3:1 vale só quando a borda sozinha mostra onde fica um controle.
 - **Vermelho:** a letra branca sobre #C83C3C (claro) tem 5,0:1; o fundo de passar o mouse #FEF3F2 mantém o vermelho acima de 4,5:1 (4,6:1). No escuro, a letra #3B0A0A sobre o botão #F28B82 tem 7,1:1.
 - **Alvos pequenos (M-76):** a regra é a área de clique, não o desenho — todo botão tem no mínimo 24 × 24 px de área clicável, mesmo que o ícone ou o texto sejam menores (ver seção 10).
+
+**Nota de 16/12/2026 (R5d): as quatro cores do interruptor (R5a),** além das da R4b-6 (desligado: fundo de campo, borda e bolinha em `borda`; ligado: `destaque` cheio, bolinha na superfície):
+
+| Estado do interruptor | Claro | Escuro |
+| --- | --- | --- |
+| Ligado, com o mouse em cima (`interruptor-hover`) | #0F3DB4 | #A8BEFF |
+| Desligado, com o mouse em cima | borda e bolinha em texto secundário (#5A6072) | borda e bolinha em texto secundário (#A9AFBD) |
+| Sem poder mexer: borda e bolinha (`apagado`) | #C3C9D6 | #4A4D55 |
+| Sem poder mexer: fundo (`apagado-fundo`) | #F1F3F8 | #2B2C2F |
+
+O nome da linha sem poder mexer fica no texto secundário. Os nomes de todas as cores estão em `sistema-de-design.md`, seção 2.
 
 ## 6. As medidas
 
@@ -358,3 +385,5 @@ Os sete registros da etapa 4 não citam o Bear, o Ulysses, o Notion, o Obsidian,
 **Para a etapa 6, o código de tela:** tudo o que este documento descreve — a troca dos ícones de `src/editor/icones.tsx` e `src/telas/IconeDoTipo.tsx` pela Iconoir (e os quatro da Lucide, e os quatro desenhados); a IBM Plex Sans no aplicativo; a área de clique de no mínimo 24 × 24 px em todo botão; os cinco comportamentos do modo foco (o primeiro, a linha do cursor parada, pede cuidado com a rolagem); M-28; a barra de ferramentas e a barra da tabela a 1000 px, a coluna de 340 px e o "Selecionar" como ícone nela; as licenças novas (Iconoir MIT, Lucide ISC, IBM Plex OFL) na janela "Sobre o Apud"; e o que a R4b-6 deixou pronto para o código: as correções da revisão, a Prévia e os carregandos nos lugares desenhados, o Localizar e substituir novo, o formulário da obra com o que falta em amarelo, o Editor de modelo redesenhado e a cor das pastas (um dado novo na pasta).
 
 **Em aberto, sem prazo:** os detalhes de abelha e colmeia que dessem mais personalidade ao aplicativo (R4a). O vazio (seção 8) foi a única ideia de abelha que deu certo na etapa 4; as outras (ponto em cada ícone, voo como divisória, "dança" no carregando, cores em favo) foram recusadas (seção 11).
+
+**O que a etapa 5 já fez (nota de 16/12/2026):** a R5a desenhou as seis peças que faltavam (os menus "Inserir ▾" e "Tabela ▾", o "?", "Modelo mudou", juntar obras e destravar as obras) e a R5b a escala; tudo está em `sistema-de-design.md`. A **R5d** pôs no `src/tema/tema.css`, ao lado das variáveis de antes, as cores com nome, a escala, as sombras, o movimento e a letra IBM Plex Sans (os arquivos e os `@font-face`), sem trocar o uso de nenhuma: a tela saiu igual. Falta da etapa 5 a R5e (as peças comuns). A etapa 6 usa as variáveis novas tela por tela.
