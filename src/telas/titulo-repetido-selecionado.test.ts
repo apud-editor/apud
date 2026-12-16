@@ -3,10 +3,10 @@
 // navegador não liga num clique do mouse (só no Tab). Agora ela se acende como a linha "Página nova" da Abertura e
 // a quebra de página do texto: a cor de destaque e o contorno claro.
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 
-const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
+const css = lerOEstilo();
 
 /** As declarações da regra com este seletor exato, sem espaços de sobra. */
 function regra(seletor: string): string | undefined {

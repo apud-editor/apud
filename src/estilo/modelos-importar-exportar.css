@@ -1,0 +1,275 @@
+/* ---------------------------------------------------------------------------
+   Mandar e importar modelos e "o modelo mudou" (parte 4b-3)
+   --------------------------------------------------------------------------- */
+
+/* O selo "Modelo novo" ao lado do modelo, na lista dos trabalhos: só o contorno, para não brigar com o selo do modelo. */
+.selo-novo {
+  display: inline-block;
+  margin-left: var(--esp-6);
+  padding: var(--esp-1) var(--esp-9);
+  border: 1px solid var(--destaque);
+  border-radius: var(--canto-redondo);
+  background: transparent;
+  color: var(--destaque);
+  font-size: var(--letra-12);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A galeria é uma caixa só, para receber o arquivo arrastado em qualquer ponto da página. */
+.galeria {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.gl-solta {
+  position: fixed;
+  inset: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--destaque);
+  border-radius: var(--canto-14);
+  background: color-mix(in srgb, var(--destaque-claro) 92%, transparent);
+  color: var(--destaque-escuro);
+  font-size: var(--letra-18);
+  pointer-events: none;
+  z-index: 40;
+}
+/* A frase num cartão, para não brigar com o texto da página que fica por baixo. */
+.gl-solta b {
+  padding: var(--esp-14) var(--esp-24);
+  border-radius: var(--canto-12);
+  background: var(--folha);
+  box-shadow: var(--sombra);
+}
+
+/* A janela de importar. */
+.janela-de-importar {
+  width: min(560px, 100%);
+}
+.im-linha {
+  margin: 0;
+}
+.im-pergunta .opcao-escolha {
+  align-items: flex-start;
+}
+.im-pergunta .opcao-escolha input {
+  margin-top: var(--esp-4);
+}
+.im-pequeno {
+  color: var(--tinta-suave);
+  font-size: var(--letra-12-5);
+}
+.im-avisos {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-12) var(--esp-8) var(--esp-28);
+  border-radius: var(--canto-8);
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+  font-size: var(--letra-13-5);
+  line-height: 1.45;
+}
+
+/* A faixa no alto do trabalho: fica até a pessoa decidir. */
+.faixa-do-modelo {
+  flex: none;
+  gap: var(--esp-12);
+}
+
+/* A janela "o modelo mudou". A lista de mudanças rola dentro da janela quando é longa. */
+.janela-do-modelo-mudou {
+  width: min(640px, 100%);
+  max-height: calc(100vh - 10vh);
+  display: flex;
+  flex-direction: column;
+}
+.mm-revisoes {
+  margin: 0;
+  padding-left: var(--esp-20);
+  font-size: var(--letra-13-5);
+}
+.mm-nota {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: var(--letra-12-5);
+}
+/* "Ver as anteriores" (17b): as notas das revisões que o trabalho pulou; rola dentro da janela quando são muitas. */
+.mm-anteriores {
+  margin-top: var(--esp-4);
+  font-size: var(--letra-12-5);
+}
+.mm-anteriores summary {
+  cursor: pointer;
+  color: var(--tinta-suave);
+}
+.mm-anteriores ul {
+  margin: var(--esp-4) 0 0;
+  padding-left: var(--esp-18);
+  max-height: 30vh;
+  overflow-y: auto;
+  color: var(--tinta-suave);
+}
+.mm-anteriores li + li {
+  margin-top: var(--esp-4);
+}
+.mm-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  min-height: 0;
+  overflow-y: auto;
+}
+.mm-linha {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  padding: var(--esp-10) var(--esp-12);
+}
+.mm-linha.on {
+  border-color: var(--chip-borda);
+  background: var(--destaque-claro);
+}
+.mm-linha label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-10);
+  cursor: pointer;
+}
+.mm-linha input {
+  margin-top: var(--esp-3);
+}
+.mm-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+.mm-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-6) var(--esp-10);
+}
+.mm-quem {
+  color: var(--tinta-suave);
+  font-size: var(--letra-12-5);
+}
+.mm-valor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-4) var(--esp-8);
+  font-size: var(--letra-13-5);
+}
+.mm-rotulo {
+  color: var(--tinta-suave);
+}
+.mm-antes {
+  color: var(--tinta-suave);
+  text-decoration: line-through;
+}
+.mm-seta {
+  color: var(--tinta-suave);
+}
+.mm-depois {
+  font-weight: 600;
+}
+.mm-escolha {
+  color: var(--aviso-texto);
+  font-size: var(--letra-12-5);
+}
+.mm-botoes {
+  flex: none;
+}
+
+/* "Novo modelo…" com o estilo da revista (parte 4b-4): a busca no catálogo do Zotero e o estilo escolhido. */
+.janela-do-novo-modelo {
+  width: min(620px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.gl-estilo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.gl-estilo-revista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  margin-top: var(--esp-8);
+  padding: var(--esp-10) var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--fundo-claro);
+}
+.gl-estilo-escolhido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-10);
+  padding: var(--esp-8) var(--esp-10);
+  border: 1px solid var(--destaque);
+  border-radius: var(--canto-8);
+  background: var(--destaque-claro);
+  font-size: var(--letra-13);
+}
+.gl-estilo-escolhido .aviso-form {
+  flex-basis: 100%;
+}
+.gl-estilo-origem {
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+}
+.gl-achados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--folha);
+}
+.gl-achados li + li {
+  border-top: 1px solid var(--borda);
+}
+.gl-achado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-1);
+  width: 100%;
+  padding: var(--esp-7) var(--esp-10);
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gl-achado:hover:not(:disabled),
+.gl-achado:focus-visible {
+  background: var(--hov);
+}
+.gl-achado.on {
+  background: var(--destaque-claro);
+}
+.gl-achado:disabled {
+  cursor: not-allowed;
+  color: var(--tinta-suave);
+}
+.gl-achado-nome {
+  font-size: var(--letra-13-5);
+}
+.gl-achado-info {
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+}
+.gl-importar-csl {
+  display: flex;
+}
+

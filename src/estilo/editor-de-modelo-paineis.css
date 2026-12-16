@@ -1,0 +1,218 @@
+/* O grupo "Notas" do Editor de modelo (14e): as linhas das notas, juntas, com um título. */
+.pc-grupo {
+  margin-top: var(--esp-4);
+}
+.pc-grupo-nome {
+  margin: var(--esp-16) 0 0;
+  padding-top: var(--esp-10);
+  border-top: 1px solid var(--borda);
+  font-size: var(--letra-13);
+  font-weight: 700;
+}
+/* O nome da aba, como título pequeno, quando o painel não tem abas (item 8 da revisão). */
+.pc-grupo-aba {
+  margin: var(--esp-12) 0 var(--esp-2);
+  color: var(--tinta-suave);
+  font-size: var(--letra-11-5);
+  font-weight: 700;
+}
+.pc-secao-nome {
+  margin: var(--esp-16) 0 0;
+  padding-top: var(--esp-10);
+  border-top: 1px solid var(--borda);
+  color: var(--tinta-suave);
+  font-size: var(--letra-11);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pc-linha {
+  padding: var(--esp-10) 0;
+  border-bottom: 1px solid var(--borda);
+}
+.pc-linha:last-child {
+  border-bottom: 0;
+}
+.pc-rotulo-linha {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--esp-4) var(--esp-8);
+  margin-bottom: var(--esp-5);
+}
+.pc-rotulo {
+  font-size: var(--letra-13);
+  font-weight: 600;
+}
+.pc-origem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-5);
+  margin-left: auto;
+  color: var(--tinta-suave);
+  font-size: var(--letra-11-5);
+}
+.pc-nota,
+.pc-fora {
+  margin: var(--esp-5) 0 0;
+  font-size: var(--letra-11-5);
+  line-height: 1.4;
+}
+.pc-nota {
+  color: var(--tinta-suave);
+}
+.pc-fora {
+  color: var(--aviso-texto);
+}
+.pc-aviso {
+  margin: var(--esp-8) 0 0;
+  padding: var(--esp-7) var(--esp-9);
+  border-radius: var(--canto-8);
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+  font-size: var(--letra-12);
+}
+.pc-voltar {
+  margin: var(--esp-6) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--destaque-escuro);
+  font-size: var(--letra-12);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-voltar:hover {
+  text-decoration: underline;
+}
+.pc-linha.so-ler .pc-rotulo,
+.pc-linha.so-ler .pc-origem {
+  opacity: 0.7;
+}
+.pc-linha button:disabled,
+.pc-linha input:disabled,
+.pc-linha select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pc-lista-personalizar {
+  display: grid;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+.pc-select,
+.pc-campo {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--esp-8);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--cab);
+  color: var(--tinta);
+  font-size: var(--letra-13);
+}
+/* A lista com o "padrão" em cinza claro ao lado do valor da norma (17d-1): a palavra fica por cima, antes da setinha. */
+.pc-select-caixa {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.pc-padrao {
+  position: absolute;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+  color: var(--tinta-suave);
+  opacity: 0.8;
+  font-size: var(--letra-11-5);
+  pointer-events: none;
+}
+.pc-campo:focus-visible,
+.pc-select:focus-visible,
+.pc-abas button:focus-visible,
+.pc-voltar:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.pc-destaque {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
+.pc-destaque button {
+  height: 28px;
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-14);
+  background: var(--cab);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12-5);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-destaque button.on {
+  border-color: var(--chip-borda);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+.pc-chave {
+  padding: var(--esp-2) 0;
+}
+.pc-norma {
+  margin-top: var(--esp-18);
+  padding-top: var(--esp-10);
+  border-top: 1px solid var(--borda);
+}
+.pc-norma summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.pc-norma ul {
+  margin: var(--esp-8) 0 0;
+  padding-left: var(--esp-18);
+}
+.pc-norma li {
+  margin-bottom: var(--esp-6);
+}
+@media (max-width: 1100px) {
+  .pc {
+    width: 380px;
+  }
+}
+
+/* A lista "Fora da norma" das Configurações (3e-3). */
+.fora-da-norma-lista .fora-titulo {
+  margin: var(--esp-12) 0 var(--esp-4);
+  font-size: var(--letra-12);
+  font-weight: 700;
+  color: var(--tinta-suave);
+}
+.fora-itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+}
+.fora-itens > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  padding-bottom: var(--esp-10);
+  border-bottom: 1px solid var(--borda);
+}
+.fora-itens > li:last-child {
+  border-bottom: 0;
+}
+.fora-lugar {
+  font-weight: 600;
+}
+.fora-aviso {
+  display: block;
+}
+.fora-itens .btn {
+  margin-top: var(--esp-4);
+}
+

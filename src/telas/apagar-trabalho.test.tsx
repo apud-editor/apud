@@ -11,6 +11,7 @@ import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { documentoVazio } from "../documento/modelo";
 import { modeloEmbutido } from "../modelos/embutidos";
 import { JanelaDeApagarTrabalho } from "./JanelasDasPastas";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 
 const invocar = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invocar(...args) }));
@@ -56,7 +57,7 @@ describe("a janela de apagar um trabalho", () => {
 
 describe("o menu ⋯ das últimas linhas", () => {
   it("abre inteiro: a tabela dos trabalhos não recorta o que passa da borda (o “Apagar…” ficava escondido)", () => {
-    const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
+    const css = lerOEstilo();
     const tabela = css.split(/\n\.tabela \{/)[1].split("}")[0];
     expect(tabela).not.toMatch(/overflow/);
   });

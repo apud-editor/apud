@@ -1,0 +1,329 @@
+/* Formulário de fonte */
+.form-ref {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-14);
+}
+.form-ref-titulo {
+  margin: 0;
+  font-size: var(--letra-15);
+  font-weight: 600;
+}
+.campo-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  font-size: var(--letra-13);
+  font-weight: 600;
+}
+.campo-form {
+  min-width: 0;
+}
+.campo-form input,
+.campo-form select,
+.linha-autor input,
+.linha-autor select {
+  width: 100%;
+  height: 36px;
+  min-width: 0;
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--cab);
+  font-size: var(--letra-14);
+  font-weight: 400;
+}
+.form-ref [aria-invalid="true"] {
+  border-color: var(--erro-forte);
+}
+.erro-campo {
+  font-size: var(--letra-12-5);
+  font-weight: 400;
+  color: var(--erro-forte);
+}
+.erro-form {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--erro-fundo);
+  color: var(--erro-texto);
+  font-size: var(--letra-13);
+}
+.grade-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-12);
+}
+.grade-form .campo-form.inteiro {
+  grid-column: 1 / -1;
+}
+.grupo-form {
+  margin: 0;
+  padding: var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  min-width: 0;
+}
+.grupo-form legend {
+  padding: 0 var(--esp-6);
+  font-size: var(--letra-13);
+  font-weight: 600;
+}
+.grupo-form .idioma-do-trabalho {
+  align-self: flex-start;
+}
+.linha-autor {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--esp-6);
+  align-items: center;
+}
+.linha-autor input.dobro {
+  grid-column: span 2;
+}
+.linha-autor .mover {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+.linha-autor .erro-campo {
+  grid-column: 1 / -1;
+}
+/* Os campos raros do formulário (5c-2): o "+" junto do que eles completam. */
+.linha-autor .mover-mais {
+  margin-right: auto;
+}
+.linha-autor .linha-inteira,
+.partes-da-instituicao {
+  grid-column: 1 / -1;
+}
+.partes-da-instituicao {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-6);
+}
+.partes-da-instituicao .dica-campo {
+  grid-column: 1 / -1;
+}
+.dica-campo {
+  font-size: var(--letra-12-5);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--tinta-suave);
+}
+.grade-form .mais-campo {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: calc(var(--esp-8) * -1);
+}
+/* O "Passar para minúsculas" (5e-4), embaixo do título, à esquerda como os "+" dos campos raros. */
+.grade-form .campo-form > .mais-campo {
+  align-self: flex-start;
+  justify-self: start;
+  margin-top: 0;
+}
+.grupo-da-pergunta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.grupo-da-pergunta .marcar-form {
+  font-weight: 400;
+}
+.adicionar-autor {
+  display: flex;
+  gap: var(--esp-4);
+}
+
+/* O tipo de fonte no formulário (5f-4a): os mais usados em botões e o menu "Mais tipos…" por grupos. */
+.escolha-do-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  position: relative;
+}
+.tipos-em-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-8);
+  align-items: center;
+}
+.tipo-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-7);
+  height: 36px;
+  padding: 0 var(--esp-12);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-18);
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-13);
+  font-weight: 600;
+  cursor: pointer;
+}
+.tipo-botao:hover {
+  background: var(--hov);
+}
+.tipo-botao.sel {
+  background: var(--destaque-claro);
+  border-color: var(--destaque);
+  color: var(--destaque-escuro);
+}
+.tipo-botao.sel .ic {
+  color: var(--destaque);
+}
+.tipo-botao.mais {
+  color: var(--destaque);
+  border-style: dashed;
+}
+.menu-dos-tipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--esp-14) var(--esp-20);
+  padding: var(--esp-14) var(--esp-16);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-12);
+  background: var(--folha);
+  box-shadow: var(--sombra);
+}
+.menu-dos-tipos-grupo h4 {
+  margin: 0 0 var(--esp-6);
+  font-size: var(--letra-11);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--discreto);
+  font-weight: 700;
+}
+.tipo-item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  width: calc(100% + 16px);
+  margin: 0 calc(var(--esp-8) * -1);
+  padding: var(--esp-5) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-7);
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-13);
+  text-align: left;
+  cursor: pointer;
+}
+.tipo-item .ic {
+  flex: none;
+  color: var(--tinta-suave);
+}
+.tipo-item:hover {
+  background: var(--hov);
+}
+.tipo-item.sel {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+.tipo-item.sel .ic {
+  color: var(--destaque);
+}
+.pergunta-do-caso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-6);
+}
+.escolha-segmentada {
+  display: inline-flex;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-9);
+  overflow: hidden;
+}
+.escolha-segmentada button {
+  padding: var(--esp-7) var(--esp-14);
+  border: 0;
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-13);
+  font-weight: 600;
+  cursor: pointer;
+}
+.escolha-segmentada button + button {
+  border-left: 1px solid var(--borda-forte);
+}
+.escolha-segmentada button:hover:not(.sel) {
+  background: var(--hov);
+}
+.escolha-segmentada button.sel {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+.botoes-de-mais {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+}
+.botoes-de-mais .janela-rotulo {
+  margin-right: var(--esp-4);
+  color: var(--tinta-suave);
+}
+.mais-dados {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.mais-dados .grade-form {
+  align-items: flex-start;
+}
+/* O rótulo do campo aberto pelo "+", com o "×" que o fecha (R0c-2). */
+.rotulo-com-x {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+.fechar-campo {
+  padding: 0 var(--esp-6);
+  line-height: 1.2;
+  color: var(--tinta-suave);
+}
+/* O que a obra tem e o tipo não mostra (R0c-2): uma linha discreta no fim do formulário, cada dado com um "×". */
+.guardados-da-obra {
+  font-size: var(--letra-12-5);
+}
+.guardado {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: var(--esp-7);
+  border: 1px solid var(--chip-borda);
+  border-radius: var(--canto-10);
+  background: var(--chip);
+  color: var(--tinta-suave);
+}
+.guardado-texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 28em;
+}
+.data-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--esp-8);
+}
+.data-form .erro-campo.larga {
+  grid-column: 1 / -1;
+}
+.acoes-form {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-8);
+}
+

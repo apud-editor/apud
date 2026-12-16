@@ -96,7 +96,7 @@ Este repositório é público (código aberto). O que é só do trabalho interno
 **A sessão não lê este repositório** (ele não está ligado à sessão, e uma tentativa de ler dá erro de acesso). Não tente contornar, não peça para acrescentá-lo e não invente o conteúdo: se faltar algo de lá, diga o que falta, peça ao Francisco para colar e siga com o resto. Nada de lá é copiado para este repositório. Quando a parte termina, o prompt dela passa de `prompts/` para `historico/`.
 
 ## Onde fica cada coisa
-- O código: `src/` (interface), `src-tauri/` (programa) e `modelos/` (normas; guia em `modelos/LEIA-ME.md`).
+- O código: `src/` (interface), `src-tauri/` (programa) e `modelos/` (normas; guia em `modelos/LEIA-ME.md`). O estilo (CSS) fica em `src/estilo/`, um arquivo por peça, na ordem de `src/estilo/indice.css` (R5c).
 - Os testes: `testes/` (o documento de prova, os artigos e os estilos do Zotero) e os `*.test.ts` ao lado do código. Os comandos de conferência ficam em `scripts/`, e o check do GitHub, em `.github/workflows/testes.yml`.
 - Os documentos: `documentos/` (guia em `documentos/LEIA-ME.md`): o plano, as pendências abertas e as resolvidas, os registros (`estado/`) e os guias (`consulta/`).
 - A licença do código: `LICENSE`. Peças de outros (o citeproc-js, as fontes, os estilos e os termos do CSL) mantêm a licença delas, ao lado dos arquivos e na janela "Sobre o Apud".

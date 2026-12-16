@@ -1,0 +1,141 @@
+/* O ⚙ na margem do bloco e a janelinha de ajustes (etapa 2c). */
+.engrenagem {
+  position: absolute;
+  z-index: 4;
+  width: 26px;
+  height: 28px;
+  margin-top: var(--esp-4);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--cab);
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+.engrenagem:hover,
+.engrenagem:focus-visible {
+  color: var(--destaque);
+  border-color: var(--destaque);
+}
+
+/* O selo dos blocos com uma exceção "só este" (discreto, 3e): uma bolinha âmbar na quina do bloco.
+   Ao passar o mouse ou com o bloco selecionado, ela ganha a palavra "exceção" em cinza. */
+.texto > [data-excecao]::before {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: -3px;
+  z-index: 3;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--aviso-realce);
+}
+.texto > [data-excecao]:hover::before,
+.texto.ProseMirror-focused > .bloco-selecionado[data-excecao]::before {
+  content: "exceção";
+  top: -9px;
+  width: auto;
+  height: auto;
+  padding-left: var(--esp-11);
+  border-radius: 0;
+  background: radial-gradient(circle at 4px 50%, var(--aviso-realce) 3px, transparent 3.5px) no-repeat;
+  color: var(--tinta-suave);
+  font-size: var(--letra-11);
+  font-weight: 600;
+  line-height: 1.5;
+  text-indent: 0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Fora da norma (3e-3): o "só este" leva um valor para fora do que a norma pede. A bolinha ganha a
+   palavra, em cinza e pequena, sempre; ao passar o mouse ou selecionar, "exceção · fora da norma". */
+.texto > [data-excecao][data-fora-da-norma]::before {
+  content: "fora da norma";
+  top: -9px;
+  width: auto;
+  height: auto;
+  padding-left: var(--esp-11);
+  border-radius: 0;
+  background: radial-gradient(circle at 4px 50%, var(--aviso-realce) 3px, transparent 3.5px) no-repeat;
+  color: var(--tinta-suave);
+  font-size: var(--letra-11);
+  font-weight: 600;
+  line-height: 1.5;
+  text-indent: 0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.texto > [data-excecao][data-fora-da-norma]:hover::before,
+.texto.ProseMirror-focused > .bloco-selecionado[data-excecao][data-fora-da-norma]::before {
+  content: "exceção · fora da norma";
+}
+.texto > div.tabela[data-excecao][data-fora-da-norma]::before {
+  top: 2px;
+}
+/* A tabela rola na largura (e corta o que sai da caixa): o selo fica dentro dela. */
+.texto > div.tabela[data-excecao]::before {
+  top: 4px;
+}
+.texto > div.tabela[data-excecao]:hover::before,
+.texto.ProseMirror-focused > div.tabela.bloco-selecionado[data-excecao]::before {
+  top: 2px;
+}
+
+.janelinha-lugar {
+  position: absolute;
+  z-index: 20;
+}
+.janelinha {
+  width: 340px;
+  padding: var(--esp-14);
+  background: var(--folha);
+  color: var(--tinta);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-14);
+  box-shadow: var(--sombra);
+  font-size: var(--letra-13);
+  line-height: 1.4;
+  text-indent: 0;
+  text-align: left;
+}
+.janelinha-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--letra-14);
+}
+/* A janelinha do ⚙ (17e-B): o nome no alto e o pé ("Mais opções…") sempre à vista; só o meio rola quando falta altura. */
+.janelinha.janelinha-do-bloco {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.janelinha-do-bloco > .janelinha-topo {
+  flex: none;
+  padding: var(--esp-14) var(--esp-14) 0;
+}
+.janelinha-do-bloco > .janelinha-corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--esp-14) var(--esp-2);
+}
+.janelinha-do-bloco > .janelinha-pe {
+  flex: none;
+  margin-top: 0;
+  padding: var(--esp-10) var(--esp-14) var(--esp-14);
+  border-top: 1px solid var(--borda);
+}
+.janelinha-origem {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+}
+.janelinha .dica {
+  margin: var(--esp-4) 0 0;
+}

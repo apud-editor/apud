@@ -6,7 +6,7 @@
 // - "Ver elementos" põe a etiqueta em todos os blocos de uma vez, sem contorno (`ver-elementos` no texto).
 //
 // Tudo é só desenho (decorações do ProseMirror): nada disso entra no arquivo nem no PDF. O CSS está
-// em App.css. Quem diz o bloco sob o mouse e o que se arrasta é a tela (Ajustes.tsx), por `destacar`.
+// em src/estilo/. Quem diz o bloco sob o mouse e o que se arrasta é a tela (Ajustes.tsx), por `destacar`.
 
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";

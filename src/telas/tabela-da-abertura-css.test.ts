@@ -3,13 +3,13 @@
 // do editor, e as palavras quebravam letra a letra ("acoli/ment/o"). Nenhum teste desenha a tela; este confere a regra
 // do CSS, e a conferência da tela é no Chrome.
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 
-const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
+const css = lerOEstilo();
 const regra = (seletor: string): string => {
   const i = css.indexOf(`\n${seletor} {`);
-  if (i < 0) throw new Error(`a regra ${seletor} não está no App.css`);
+  if (i < 0) throw new Error(`a regra ${seletor} não está no estilo`);
   return css.slice(i, css.indexOf("}", i));
 };
 const largura = (bloco: string) => Number(/width:\s*(\d+)px/.exec(bloco)?.[1]);

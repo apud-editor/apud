@@ -1,0 +1,113 @@
+
+* {
+  box-sizing: border-box;
+}
+
+/* A moldura parada (R0a): a página nunca rola. Só as áreas de conteúdo rolam, e só na vertical. O `overflow: hidden` esconde
+   o que passa da janela mas deixa o código rolar (foco, scrollIntoView, a roda do mouse que chega ao fim do texto); por isso
+   a página é travada na janela e o corpo é preso nela, com `clip`, que não rola nem por código. O elástico do começo e do fim
+   também sai. As peças soltas (menus, janelinhas) ficam presas à `.tela` (position: relative) e são cortadas por ela. */
+html {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: clip;
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100%;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Campos de texto: sempre com as cores do tema (sem isso o navegador usa as dele). */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background-color: var(--cab);
+}
+
+:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Estrutura da tela */
+
+.tela {
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+
+.topo {
+  height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-14);
+  padding: 0 var(--esp-20);
+  background: var(--cab);
+  border-bottom: 1px solid var(--borda);
+}
+
+.ab:focus {
+  outline: none;
+}
+.topo-logo {
+  display: flex;
+  align-items: center;
+  padding: var(--esp-4) 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.aviso {
+  color: var(--tinta-suave);
+  font-size: var(--letra-13);
+}
+
+/* "Salvando… / Salvo" com o ponto (a abelha) ao lado do texto (0d-2, abelha.css). */
+.aviso-com-ponto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-7);
+  white-space: nowrap;
+}
+
+.area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.colunas {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+

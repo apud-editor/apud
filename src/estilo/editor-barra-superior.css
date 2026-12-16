@@ -1,0 +1,254 @@
+/* Barra de ferramentas */
+
+.ferramentas {
+  min-height: 46px;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-5) var(--esp-14);
+  background: var(--cab);
+  border-bottom: 1px solid var(--borda);
+}
+
+/* Botões de ícone da barra de ferramentas e da coluna da direita (prefixo fb-: não reusar em outras telas). */
+.fb {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-8);
+  background: none;
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+
+.fb:hover:not(:disabled) {
+  background: var(--hov);
+  color: var(--tinta);
+}
+
+.fb.on {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+
+.fb:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fb:focus-visible,
+.fb-bloco:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+
+.fb-sep {
+  flex: none;
+  width: 1px;
+  height: 22px;
+  margin: 0 var(--esp-6);
+  background: var(--borda-forte);
+}
+
+/* Estilo do bloco (Parágrafo, Título 1...): uma pílula com o nome e a seta, que abre a lista do Apud (MenuDoTipo.tsx, etapa 3m-2). */
+.fb-bloco {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  height: 32px;
+  min-width: 150px;
+  padding: 0 var(--esp-8) 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-13);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.fb-bloco:hover:not(:disabled) {
+  background: var(--hov);
+}
+.fb-bloco:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.menu-do-tipo {
+  position: relative;
+  display: inline-flex;
+}
+/* A lista dos tipos de bloco: as linhas dos menus do cabeçalho (.mn-item), com o atalho à direita. */
+.lista-de-tipos {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 270px;
+  padding: var(--esp-6);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-10);
+  background: var(--folha);
+  box-shadow: var(--sombra);
+}
+.lista-de-tipos.na-janelinha {
+  position: static;
+  min-width: 0;
+  margin-top: var(--esp-8);
+  padding: var(--esp-4);
+  border-color: var(--borda);
+  box-shadow: none;
+}
+/* "Transformar em…" e os botões de mover, numa linha só (17e-B); a lista dos tipos aberta ocupa a linha de baixo. */
+.transformar-em,
+.janelinha-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-top: var(--esp-12);
+}
+.transformar-em > .btn,
+.janelinha-acoes > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-6);
+  min-height: 32px;
+  font-size: var(--letra-13);
+}
+.janelinha-acoes > .btn.quadrado {
+  width: 32px;
+  padding: 0;
+}
+.janelinha-acoes > .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.transformar-em > .lista-de-tipos.na-janelinha {
+  order: 3;
+  flex: 1 1 100%;
+  margin-top: var(--esp-2);
+}
+
+/* O aviso das exceções "só este" que saem ao mudar o tipo do bloco (etapa 3m-2; 17e-B): junto do bloco que mudou, embaixo
+   dele, como a janelinha da citação. Anda com o bloco e some quando a pessoa volta a escrever. */
+.aviso-das-excecoes {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  max-width: min(560px, calc(100vw - 32px));
+  padding: var(--esp-6) var(--esp-8) var(--esp-6) var(--esp-14);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  border: 1px solid var(--chip-borda);
+  border-radius: var(--canto-10);
+  box-shadow: var(--sombra);
+  font-size: var(--letra-13);
+}
+.aviso-das-excecoes > .btn {
+  flex: none;
+  min-height: 28px;
+}
+/* O aviso do idioma do trecho (MarcaDoIdioma) segue no pé da tela. */
+.aviso-do-tipo {
+  position: fixed;
+  left: 50%;
+  bottom: 40px; /* acima da barra de status (17c) */
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  max-width: min(560px, calc(100vw - 32px));
+  padding: var(--esp-8) var(--esp-8) var(--esp-8) var(--esp-14);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  border: 1px solid var(--chip-borda);
+  border-radius: var(--canto-10);
+  box-shadow: var(--sombra);
+  font-size: var(--letra-13);
+}
+
+/* Coluna estreita de ícones, à direita de tudo. */
+.colicones {
+  flex: none;
+  width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-6);
+  padding-top: var(--esp-12);
+  background: var(--cab);
+  border-left: 1px solid var(--borda);
+}
+
+.ic {
+  flex: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-8);
+  min-height: 36px;
+  padding: 0 var(--esp-14);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--cab);
+  font-size: var(--letra-14);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--hov);
+}
+
+.btn.on {
+  background: var(--destaque-claro);
+  border-color: var(--destaque);
+  color: var(--destaque-escuro);
+}
+
+.btn.quadrado {
+  width: 36px;
+  padding: 0;
+}
+
+.btn sup {
+  font-size: var(--letra-10);
+}
+
+.seletor {
+  min-width: 170px;
+  height: 36px;
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--cab);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.divisor {
+  width: 1px;
+  height: 24px;
+  margin: 0 var(--esp-4);
+  background: var(--borda);
+}
+

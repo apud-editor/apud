@@ -1,6 +1,5 @@
 // 17c: a barra de status, a janela da contagem por parte e o CSS do modo foco.
 
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { contarTrabalho } from "../documento/contagem";
@@ -8,6 +7,7 @@ import type { Bloco } from "../documento/modelo";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
 import { Situacao } from "./TelaDoTrabalho";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 
 const desenhar = (palavras: number | null, selecionadas: number | null = null) =>
   renderToStaticMarkup(
@@ -64,7 +64,7 @@ describe("a janela da contagem por parte", () => {
 });
 
 describe("o CSS do modo foco", () => {
-  const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
+  const css = lerOEstilo();
 
   it("esconde tudo que não é a folha, sem desmontar nada (as barras do bloco, que flutuam sobre o texto, ficam: 17e-C)", () => {
     expect(css).toMatch(/\.colunas\.modo-foco > :not\(\.folha, \.contexto-flutuante\)\s*\{\s*display: none;/);

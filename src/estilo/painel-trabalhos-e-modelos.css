@@ -1,0 +1,339 @@
+/* Parte 4b-1: as abas do Painel (Trabalhos | Modelos), como no protótipo. */
+.topo-abas {
+  display: flex;
+  gap: var(--esp-4);
+  margin-left: var(--esp-12);
+}
+.topo-aba {
+  height: 34px;
+  padding: 0 var(--esp-14);
+  border: 0;
+  border-radius: var(--canto-redondo);
+  background: none;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: var(--letra-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+.topo-aba:hover {
+  background: var(--hov);
+}
+.topo-aba.on {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+
+/* A galeria dos modelos (Galeria.tsx): cartões em três colunas, como no protótipo. */
+.gl-secao {
+  margin: var(--esp-28) 0 var(--esp-12);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12-5);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gl-grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-16);
+}
+@media (max-width: 860px) {
+  .gl-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.gl-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-16);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-14);
+  background: var(--folha);
+}
+.gl-cartao:hover {
+  border-color: var(--borda-forte);
+}
+.gl-miniatura {
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  padding: var(--esp-14) var(--esp-18);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--papel);
+}
+.gl-miniatura i {
+  display: block;
+  height: 4px;
+  border-radius: var(--canto-2);
+  background: var(--papel-linha);
+}
+.gl-miniatura i.curta {
+  width: 70%;
+}
+.gl-miniatura i.gl-titulo {
+  width: 55%;
+  height: 6px;
+  margin: 0 auto var(--esp-6);
+  background: var(--papel-titulo);
+}
+.gl-miniatura img {
+  display: block;
+  max-width: 40%;
+  max-height: 28px;
+  margin: 0 auto var(--esp-6);
+  object-fit: contain;
+}
+.gl-cabeca {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-8);
+}
+.gl-nome {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.gl-nome b {
+  overflow-wrap: anywhere;
+}
+.gl-linha {
+  color: var(--tinta-suave);
+  font-size: var(--letra-12-5);
+}
+.gl-usar {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.gl-problema {
+  margin: 0;
+  color: var(--erro-texto);
+  font-size: var(--letra-12-5);
+}
+.gl-cartao.com-problema {
+  border-style: dashed;
+}
+.gl-bases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4) var(--esp-16);
+}
+
+/* O menu que abre de um botão (MenuSuspenso.tsx): o mesmo desenho dos menus do cabeçalho. */
+.ms-menu {
+  display: inline-flex;
+}
+.ms-menu > .mn-lista {
+  min-width: 220px;
+}
+.ms-menu > .mn-lista.ms-direita {
+  left: auto;
+  right: 0;
+}
+/* Perto do pé da área que rola, a lista abre para cima do botão (R0d-4). */
+.ms-menu > .mn-lista.ms-cima {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+/* O seletor de modelo no cabeçalho: a etiqueta do nome do modelo vira um botão. */
+.cab-seletor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  font: inherit;
+  font-size: var(--letra-12-5);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cab-seletor:hover,
+.cab-seletor.on {
+  border-color: var(--destaque);
+  color: var(--destaque-escuro);
+}
+.cab-norma-seta {
+  font-size: var(--letra-10);
+}
+.cab-andar1 > .ms-menu {
+  flex: none;
+}
+
+/* As janelas do nome e de apagar um modelo (JanelasDosModelos.tsx). */
+.janela-do-nome {
+  width: min(520px, 100%);
+}
+.janela-do-nome-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+}
+.modelos-da-pessoa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-14);
+  margin-top: var(--esp-10);
+}
+
+/* As pastas dos trabalhos (parte 4b-2): cartões de pasta acima da lista, como no protótipo, e a linha do trabalho com o ⋯. */
+.pa-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-10);
+  padding-left: var(--esp-8);
+}
+.pa-voltar.alvo,
+.pa-pasta.alvo {
+  border-color: var(--destaque);
+  background: var(--hov);
+}
+.pa-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-6);
+}
+.pa-titulo h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pa-pastas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--esp-12);
+  margin: 0 0 var(--esp-20);
+  padding: 0;
+  list-style: none;
+}
+.pa-pasta,
+.pa-nova {
+  position: relative;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-12);
+  background: var(--folha);
+}
+.pa-pasta:hover {
+  border-color: var(--borda-forte);
+}
+.pa-nova {
+  border-style: dashed;
+  background: transparent;
+}
+.pa-nova:hover {
+  border-color: var(--destaque);
+}
+.pa-abrir {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-4);
+  width: 100%;
+  height: 100%;
+  padding: var(--esp-14) var(--esp-16);
+  border: 0;
+  border-radius: var(--canto-12);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pa-abrir .ic {
+  color: var(--destaque-escuro);
+  margin-bottom: var(--esp-4);
+}
+.pa-nova .pa-abrir {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--esp-8);
+  color: var(--tinta-suave);
+}
+.pa-nova .pa-abrir .ic {
+  margin-bottom: 0;
+}
+.pa-nome {
+  padding-right: var(--esp-28);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pa-nova .pa-nome {
+  padding-right: 0;
+}
+.pa-quantos {
+  font-size: var(--letra-12-5);
+  color: var(--tinta-suave);
+}
+.pa-mais {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.linha-trabalho {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--borda);
+  background: var(--folha);
+}
+.linha-trabalho:last-child {
+  border-bottom: 0;
+}
+.linha-trabalho:hover {
+  background: var(--hov);
+}
+.linha-trabalho.arrastando {
+  opacity: 0.5;
+}
+.linha-trabalho > .linha {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border-bottom: 0;
+  background: transparent;
+}
+.linha-trabalho:last-child > .linha {
+  border-bottom-left-radius: inherit;
+}
+.linha-acoes {
+  padding-right: var(--esp-12);
+}
+/* O título da tabela acompanha as colunas, que ganharam o ⋯ no fim. */
+.tabela > .linha.cabecalho {
+  padding-right: 72px;
+}
+.pa-destinos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  margin: 0 0 var(--esp-14);
+  padding: 0;
+  list-style: none;
+  max-height: 50vh;
+  overflow: auto;
+}
+.pa-destino {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  width: 100%;
+  padding: var(--esp-10) var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--folha);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pa-destino:hover {
+  border-color: var(--destaque);
+  background: var(--hov);
+}
+.pa-destino .ic {
+  color: var(--destaque-escuro);
+  flex: none;
+}
+

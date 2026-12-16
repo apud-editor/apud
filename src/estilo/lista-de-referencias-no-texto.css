@@ -1,0 +1,105 @@
+/* Lista de referências no texto: um bloco que mostra o título da norma. */
+.texto .lista-referencias {
+  margin: var(--esp-18) 0;
+  padding: var(--esp-12) var(--esp-14);
+  border: 1px dashed var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--fundo);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  text-align: center;
+  user-select: none;
+}
+.texto .lista-referencias.ProseMirror-selectednode {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+/* As referências montadas dentro do bloco (5d-2): a mesma lista do PDF, uma por linha. */
+.texto .lista-referencias-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  text-align: left;
+}
+.lr-lista {
+  list-style: none;
+  margin: var(--esp-4) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.lr-ref {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-8);
+  border-radius: var(--canto-6);
+  cursor: pointer;
+  font-size: 0.95em;
+  line-height: 1.45;
+  user-select: text;
+}
+.lr-ref:hover {
+  background: var(--destaque-claro);
+}
+.lr-ref:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.lr-texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lr-selos {
+  display: inline-flex;
+  gap: var(--esp-4);
+  flex: none;
+}
+.lr-selo {
+  font-size: var(--letra-11);
+  padding: var(--esp-1) var(--esp-6);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-redondo);
+  color: var(--tinta-suave);
+  white-space: nowrap;
+}
+.lr-selo-aviso {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
+/* As marcas de uma obra sem citação (gaveta e formulário). */
+.marcas-da-obra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-top: var(--esp-4);
+}
+.lr-subtitulo {
+  margin-top: var(--esp-6);
+}
+.lr-aviso-geral {
+  font-size: var(--letra-12-5);
+  color: var(--tinta-suave);
+}
+.lr-espera {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-6);
+  min-height: 0;
+}
+.lr-espera:empty {
+  display: none;
+}
+.lr-acoes {
+  flex-wrap: wrap;
+}
+.janelinha-da-referencia {
+  width: 460px;
+}
+

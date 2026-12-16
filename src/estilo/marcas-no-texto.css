@@ -1,0 +1,53 @@
+/* Termo do índice remissivo (3n-4c-2): sublinhado pontilhado discreto; a dica diz como o termo entra no índice. */
+:is(.texto, .campo-da-nota) .termo-do-indice {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--destaque);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+:is(.texto, .campo-da-nota) .termo-do-indice:hover {
+  text-decoration-style: solid;
+}
+/* Trecho em outro idioma (3n-4d): um traço fino por cima das letras, neutro. Fica em cima para não se confundir com o
+   sublinhado pontilhado do termo do índice, quando os dois estão no mesmo trecho; o nome do idioma vem na dica. */
+:is(.texto, .campo-da-nota, .campo-da-abertura) .trecho-em-outro-idioma {
+  text-decoration: overline;
+  text-decoration-color: var(--tinta-suave);
+  text-decoration-thickness: 1px;
+}
+:is(.texto, .campo-da-nota, .campo-da-abertura) .trecho-em-outro-idioma:hover {
+  text-decoration-color: var(--tinta);
+}
+/* Citação no texto: uma peça só, em destaque azul (como no protótipo). */
+:is(.texto, .campo-da-nota) .citacao {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  border-radius: var(--canto-6);
+  padding: var(--esp-1) var(--esp-6);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Citação com aviso (falta a página, obra sem data...): cor diferente e explicação ao passar o mouse. */
+:is(.texto, .campo-da-nota) .citacao.aviso {
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+  box-shadow: inset 0 -2px 0 var(--aviso-realce);
+}
+/* A citação aponta para uma referência que não existe mais. */
+:is(.texto, .campo-da-nota) .citacao.aviso-grave {
+  background: var(--erro-citacao);
+  color: var(--erro-citacao-texto);
+  box-shadow: inset 0 -2px 0 var(--erro-realce);
+}
+:is(.texto, .campo-da-nota) .citacao {
+  cursor: pointer;
+}
+/* A chamada que começa sobrescrita (o número, 14a) cola na palavra de antes, como no PDF: o espaço que a pessoa deixou antes dela some. */
+:is(.texto, .campo-da-nota) .citacao.cola {
+  margin-left: -0.28em;
+}
+:is(.texto, .campo-da-nota) .citacao.ProseMirror-selectednode {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+

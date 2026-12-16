@@ -3,8 +3,6 @@
 // notas da pessoa e as do Apud têm uma numeração só, na ordem de leitura.
 // Com o modelo da ABNT de verdade (modelos/abnt.txt) e o sistema trocado.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
@@ -17,6 +15,7 @@ import { montarTodas } from "./todas";
 import { listasDoEditor } from "./lista-no-editor";
 import { conteudoDoCartao } from "../editor/cartao-da-citacao";
 import { textoDaNota } from "../editor/notas";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 
 // O processador lê o estilo uma vez por teste novo: na máquina do GitHub, pode passar de 5 s.
 vi.setConfig({ testTimeout: 60_000 });
@@ -321,7 +320,7 @@ describe("no editor", () => {
   });
 
   it("o contador do texto recomeça no título de nível 1 com counter-set (o counter-reset no Chrome valeria só dentro do título)", () => {
-    const css = readFileSync(join(import.meta.dirname, "..", "App.css"), "utf8");
+    const css = lerOEstilo();
     const regra = /\.notas-por-capitulo \.texto h1 \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(regra).toContain("counter-set: nota-de-rodape 0");
     expect(regra).not.toContain("counter-reset");

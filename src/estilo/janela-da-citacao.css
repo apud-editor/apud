@@ -1,0 +1,200 @@
+/* Janela da citação ("@"). */
+.janela-fundo {
+  position: fixed;
+  inset: 0;
+  background: var(--veu);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 5vh var(--esp-16);
+  overflow-y: auto;
+  z-index: 50;
+}
+.janela-citacao {
+  background: var(--folha);
+  border-radius: var(--canto-10);
+  box-shadow: var(--sombra);
+  width: min(560px, 100%);
+  padding: var(--esp-18) var(--esp-20);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+}
+.janela-citacao h2 {
+  margin: 0;
+  font-size: var(--letra-18);
+}
+.janela-grupo {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  padding: var(--esp-8) var(--esp-12);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.janela-grupo legend {
+  font-size: var(--letra-13);
+  font-weight: 600;
+  padding: 0 var(--esp-4);
+}
+.janela-rotulo {
+  margin: 0;
+  font-size: var(--letra-13);
+  font-weight: 600;
+}
+.janela-obras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.janela-obra {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  padding: var(--esp-8) var(--esp-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.janela-obra.ativa {
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+.janela-obra-topo {
+  display: flex;
+  gap: var(--esp-8);
+  align-items: flex-start;
+}
+.janela-obra-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--letra-14);
+}
+/* A obra original do apud, cadastrada (5d-2): o cartão da obra com "Trocar" e "Voltar ao texto". */
+.campo-form > .janela-obra-nome {
+  display: flex;
+  gap: var(--esp-8);
+  align-items: center;
+  padding: var(--esp-6) var(--esp-10);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--fundo);
+}
+.jc-acoes-da-original {
+  display: inline-flex;
+  gap: var(--esp-6);
+  flex: none;
+}
+.janela-original-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.janela-onde {
+  display: flex;
+  gap: var(--esp-8);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.janela-onde input.curto {
+  width: 150px;
+}
+.jc-expressoes {
+  display: inline-flex;
+  gap: var(--esp-4);
+}
+.jc-expressao {
+  min-height: 34px;
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-10);
+  background: none;
+  color: var(--tinta-suave);
+  font-size: var(--letra-13-5);
+  font-weight: 600;
+  cursor: pointer;
+}
+.jc-expressao:hover:not(:disabled) {
+  background: var(--hov);
+}
+.jc-expressao.on {
+  border-color: var(--destaque);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+.jc-expressao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.jc-expressao:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.janela-onde select {
+  min-height: 34px;
+}
+.janela-marcas {
+  display: flex;
+  gap: var(--esp-16);
+  flex-wrap: wrap;
+}
+.janela-fontes {
+  max-height: 200px;
+  overflow-y: auto;
+}
+.janela-fontes .fonte {
+  padding: 0;
+}
+.fonte-escolha {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: var(--esp-6) var(--esp-8);
+  font: inherit;
+  font-size: var(--letra-14);
+  cursor: pointer;
+  border-radius: var(--canto-6);
+}
+.fonte-escolha:hover:not(:disabled),
+.fonte-escolha.quente {
+  background: var(--destaque-claro);
+}
+.fonte-escolha:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.janela-previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  background: var(--fundo);
+  border-radius: var(--canto-8);
+  padding: var(--esp-8) var(--esp-12);
+}
+.janela-texto {
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+.aviso-form {
+  color: var(--aviso-texto);
+  font-size: var(--letra-13);
+}
+.janela-acoes {
+  align-items: center;
+}
+
+/* Caixa de marcar do formulário (livro organizado). */
+.marcar-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+

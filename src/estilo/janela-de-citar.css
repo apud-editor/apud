@@ -1,0 +1,504 @@
+/* Citar mais leve (parte 3i): a janela completa por seções, a janelinha sob a citação e as listas de obras.
+   Só cores do tema (variáveis), então os dois temas saem iguais em estrutura. */
+
+/* As teclas das dicas: uma "tecla" desenhada e a ação ao lado. */
+.teclas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4) var(--esp-14);
+  margin: 0;
+  font-size: var(--letra-12);
+  color: var(--tinta-suave);
+}
+.teclas-par {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-5);
+  white-space: nowrap;
+}
+.teclas kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: var(--esp-1) var(--esp-6);
+  border: 1px solid var(--borda-forte);
+  border-bottom-width: 2px;
+  border-radius: var(--canto-5);
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-11);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Cada obra das listas: autor e ano em cima, título embaixo, e uma barra de cobalto na que está escolhida. */
+.opcao-obra {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  padding: var(--esp-8) var(--esp-12) var(--esp-8) var(--esp-14);
+}
+.opcao-obra::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: var(--canto-3);
+  background: transparent;
+}
+.opcao-obra.quente::before {
+  background: var(--destaque);
+}
+.opcao-obra .obra-autores {
+  font-size: var(--letra-14);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.opcao-obra .obra-ano {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+.opcao-obra .obra-titulo {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--letra-12-5);
+  line-height: 1.35;
+  color: var(--tinta-suave);
+}
+.opcao-obra .obra-previa {
+  align-self: flex-start;
+  margin-top: var(--esp-4);
+  padding: var(--esp-1) var(--esp-8);
+  border-radius: var(--canto-6);
+  background: var(--cab);
+  border: 1px solid var(--borda);
+  font-size: var(--letra-12-5);
+  color: var(--destaque-escuro);
+}
+.menu-arroba {
+  width: 400px;
+  padding: var(--esp-6);
+  animation: entra-popover 0.12s ease-out;
+}
+.menu-arroba .rodape-menu,
+.janelinha-citacao .rodape-menu {
+  margin: var(--esp-6) var(--esp-6) var(--esp-2);
+  padding-top: var(--esp-8);
+}
+@keyframes entra-popover {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-arroba,
+  .janelinha-citacao {
+    animation: none;
+  }
+}
+
+/* A janela completa: a obra e a página à vista; o resto em seções que abrem com um clique. */
+.janela-fontes {
+  max-height: 232px;
+  overflow-y: auto;
+  padding: var(--esp-4);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  scrollbar-width: thin;
+}
+.janela-fontes .fonte {
+  padding: 0;
+  border-bottom: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.janela-fontes .fonte-escolha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  padding: var(--esp-7) var(--esp-12) var(--esp-7) var(--esp-14);
+  border-radius: var(--canto-8);
+}
+.janela-fontes .fonte-escolha::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: var(--canto-3);
+  background: transparent;
+}
+.janela-fontes .fonte-escolha.quente::before {
+  background: var(--destaque);
+}
+.janela-fontes .obra-autores {
+  font-size: var(--letra-14);
+  font-weight: 600;
+}
+.janela-fontes .obra-ano {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+.janela-fontes .obra-titulo {
+  font-size: var(--letra-12-5);
+  color: var(--tinta-suave);
+}
+.janela-obra {
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-12);
+  background: var(--fundo);
+  gap: var(--esp-8);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.janela-obra.ativa {
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.janela-obra-nome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  overflow: hidden;
+}
+.janela-obra-nome .jc-nome-autor,
+.janela-obra-nome .jc-nome-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.janela-onde input.curto {
+  width: 200px;
+  height: 34px;
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-10);
+}
+.janela-onde input.curto:focus,
+.janela-onde input.curto:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.janela-previa {
+  border: 1px solid var(--borda);
+  padding: var(--esp-10) var(--esp-14);
+}
+.janela-previa .janela-rotulo {
+  font-size: var(--letra-11);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+.janela-previa .janela-texto {
+  font-size: var(--letra-15);
+}
+
+.janela-secoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.janela-secao {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--folha);
+  overflow: hidden;
+  transition: border-color 0.12s;
+}
+.janela-secao:has(> .janela-secao-botao[aria-expanded="true"]) {
+  border-color: var(--borda-forte);
+}
+.janela-secao-botao {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: var(--esp-10) var(--esp-12);
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-14);
+  text-align: left;
+  cursor: pointer;
+}
+.janela-secao-botao:hover {
+  background: var(--hov);
+}
+.janela-secao-botao:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--canto-10);
+}
+.janela-secao-botao svg {
+  flex: none;
+  color: var(--tinta-suave);
+}
+.janela-secao-botao[aria-expanded="true"] {
+  font-weight: 600;
+}
+.janela-secao-botao[aria-expanded="true"] svg {
+  color: var(--destaque);
+}
+.janela-secao-titulo {
+  flex: 1;
+  min-width: 0;
+}
+.janela-secao-resumo {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: var(--esp-1) var(--esp-9);
+  border-radius: var(--canto-redondo);
+  background: var(--destaque-claro);
+  font-size: var(--letra-12);
+  font-weight: 600;
+  color: var(--destaque-escuro);
+}
+.janela-secao-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding: var(--esp-10) var(--esp-14) var(--esp-14) 36px;
+  border-top: 1px solid var(--borda);
+  background: var(--fundo);
+}
+
+/* A janelinha sob a citação. */
+.janelinha-citacao {
+  position: fixed;
+  z-index: 10;
+  width: 440px;
+  max-width: calc(100vw - 16px);
+  max-height: 80vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-12);
+  background: var(--folha);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-14);
+  box-shadow: var(--sombra);
+  animation: entra-popover 0.12s ease-out;
+}
+/* A janelinha de marcar um termo do índice (3n-4c-2): a mesma caixa da citação, mais estreita. */
+.janelinha-termo {
+  position: fixed;
+  z-index: 10;
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  max-height: 80vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-12);
+  background: var(--folha);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-14);
+  box-shadow: var(--sombra);
+  animation: entra-popover 0.12s ease-out;
+}
+.jt-termo {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.jt-rotulo {
+  margin-right: var(--esp-4);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+  font-weight: 600;
+}
+.jt-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+  font-weight: 600;
+}
+.jt-campo input {
+  min-height: 0;
+  padding: var(--esp-5) var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-10);
+  color: var(--tinta);
+  font-size: var(--letra-13-5);
+  font-weight: 400;
+}
+.jt-campo input::placeholder {
+  color: var(--tinta-suave);
+}
+.jc-obras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.jc-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.jc-linha {
+  display: flex;
+  align-items: stretch;
+  gap: var(--esp-8);
+}
+/* O texto livre antes e depois da obra (5d-2): o link discreto e as duas caixas. */
+.jc-automatica {
+  display: block;
+  font-size: 0.85em;
+  color: var(--tinta-suave);
+  margin-top: var(--esp-2);
+}
+
+.jc-mais-texto {
+  align-self: flex-start;
+  padding: 0 var(--esp-2);
+  border: 0;
+  background: transparent;
+  color: var(--destaque);
+  font: inherit;
+  font-size: var(--letra-12-5);
+  cursor: pointer;
+}
+.jc-mais-texto:hover {
+  text-decoration: underline;
+}
+.jc-texto-livre {
+  display: flex;
+  gap: var(--esp-8);
+}
+.jc-texto-livre input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--esp-5) var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-10);
+  font-size: var(--letra-13-5);
+}
+.jc-texto-livre input::placeholder {
+  color: var(--tinta-suave);
+}
+.jc-texto-livre input:focus,
+.jc-texto-livre input:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.jc-nome {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: var(--esp-7) var(--esp-10);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--fundo);
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.jc-nome:hover {
+  border-color: var(--borda-forte);
+  background: var(--destaque-claro);
+}
+.jc-nome-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+.jc-nome-autor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--letra-14);
+  line-height: 1.35;
+}
+.jc-nome-autor .obra-ano {
+  color: var(--tinta-suave);
+}
+.jc-nome-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--letra-12-5);
+  line-height: 1.35;
+  color: var(--tinta-suave);
+}
+.jc-nome-seta {
+  flex: none;
+  display: inline-flex;
+  color: var(--tinta-suave);
+}
+.jc-pagina {
+  width: 104px;
+  flex: none;
+  min-height: 0;
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-10);
+  font-size: var(--letra-14);
+}
+.jc-pagina::placeholder {
+  color: var(--tinta-suave);
+}
+.jc-pagina:focus,
+.jc-pagina:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.jc-pagina[aria-invalid="true"] {
+  border-color: var(--erro-texto);
+}
+.jc-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--tinta-suave);
+  cursor: pointer;
+  align-self: center;
+}
+.jc-icone:hover,
+.jc-icone[aria-expanded="true"] {
+  background: var(--hov);
+  color: var(--tinta);
+}
+.jc-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.jc-lista [role="listbox"] {
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}

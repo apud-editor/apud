@@ -1,0 +1,63 @@
+/* 3n-4d: a tabela de um idioma no Editor de modelo: a palavra em português ao lado da tradução. */
+.ti-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: var(--esp-4) var(--esp-8);
+  padding: var(--esp-5) 0;
+  border-bottom: 0;
+}
+.ti-palavra {
+  color: var(--tinta-suave);
+  font-size: var(--letra-13);
+  overflow-wrap: anywhere;
+}
+.ti-campo {
+  min-width: 0;
+}
+.ti-campo::placeholder {
+  color: var(--tinta-suave);
+  opacity: 0.7;
+}
+.ti-voltar,
+.ti-erro {
+  grid-column: 2;
+  margin: 0;
+}
+.ti-voltar {
+  justify-self: start;
+}
+
+/* A janela Exportar (6e). */
+.janela-de-exportar {
+  width: min(520px, 100%);
+}
+.opcao-de-exportar {
+  align-items: flex-start;
+}
+.opcao-de-exportar input {
+  margin-top: var(--esp-3);
+}
+.opcao-de-exportar-nome {
+  display: block;
+  font-weight: 600;
+}
+.opcao-de-exportar-para {
+  display: block;
+  font-size: var(--letra-12-5);
+  color: var(--tinta-suave);
+}
+.aviso-de-exportar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+  font-size: var(--letra-13);
+}
+.aviso-de-exportar p {
+  margin: 0;
+}
+

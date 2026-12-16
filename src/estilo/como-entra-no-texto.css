@@ -1,0 +1,104 @@
+/* A linha "Como entra no texto" (5c-2): as formas da citação de uma obra só,
+   na janelinha e na janela de citar. Botões que quebram de linha, porque o
+   nome completo de três autores é comprido. */
+.formas-do-autor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+}
+.formas-rotulo {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+  font-weight: 600;
+}
+.formas-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
+.formas-opcoes button {
+  max-width: 100%;
+  padding: var(--esp-4) var(--esp-11);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-redondo);
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: var(--letra-13-5);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.formas-opcoes button:hover {
+  border-color: var(--destaque);
+}
+.formas-opcoes button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.formas-opcoes button.on {
+  border-color: var(--destaque);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .formas-opcoes button {
+    transition: none;
+  }
+}
+.janela-secao-corpo .formas-do-autor {
+  margin-top: var(--esp-4);
+}
+
+.jc-previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-8) var(--esp-12);
+  border-radius: var(--canto-10);
+  background: var(--destaque-claro);
+}
+.jc-previa-rotulo {
+  font-size: var(--letra-11);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+.jc-previa .janela-texto {
+  font-size: var(--letra-15);
+}
+.jc-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  padding-top: var(--esp-2);
+}
+.jc-acoes .btn.primario {
+  min-width: 64px;
+  height: 34px;
+  padding: 0 var(--esp-18);
+}
+.jc-rodape {
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--borda);
+}
+.jc-menu {
+  position: relative;
+}
+.jc-menu-caixa {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  min-width: 180px;
+  margin-bottom: var(--esp-6);
+  padding: var(--esp-4);
+  background: var(--folha);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-10);
+  box-shadow: var(--sombra);
+}
+

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { lugarDoMenuAltoDemais } from "./menus";
-import { readFileSync } from "node:fs";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 
 describe("lugarDoMenuAltoDemais (a conta)", () => {
   const limite = { topo: 0, pe: 900 };
@@ -28,7 +28,7 @@ describe("lugarDoMenuAltoDemais (a conta)", () => {
 
 describe("o menu rola por dentro", () => {
   it("a lista de opções rola na vertical quando não cabe, e não na horizontal", () => {
-    const css = readFileSync("src/App.css", "utf8");
+    const css = lerOEstilo();
     const regra = css.match(/\n\.ab-opcoes \{([^}]*)\}/)?.[1] ?? "";
     expect(regra).toMatch(/overflow-y:\s*auto/);
     expect(regra).toMatch(/overflow-x:\s*hidden/);
