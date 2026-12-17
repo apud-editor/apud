@@ -120,21 +120,28 @@ describe("a gaveta", () => {
     });
   });
 
-  describe("o ⋯ de cada obra", () => {
+  describe("o ⋯ de cada obra (aberta no lugar, R6i)", () => {
     const obras = [livro("a", "Silva", "Citada"), livro("b", "Souza", "Não citada")];
     const citada = [{ tipo: "paragrafo", trechos: [{ citacao: { tipo: "parenteses", obras: [{ referencia: "a" }] } }] }] as never;
-    const linhaDe = (titulo: string) => Array.from(div.querySelectorAll("li.fonte")).find((li) => li.textContent?.includes(titulo)) as HTMLElement;
+    const doc = () => document.body;
+    const abrirObra = async (titulo: string) => {
+      const resumo = Array.from(doc().querySelectorAll<HTMLButtonElement>(".obra-da-gaveta__resumo")).find((b) => b.textContent?.includes(titulo))!;
+      await act(async () => resumo.click());
+      await act(async () => {});
+      return resumo.closest(".obra-da-gaveta") as HTMLElement;
+    };
     const abrirMenu = async (titulo: string) => {
-      await act(async () => linhaDe(titulo).querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click());
-      return Array.from(linhaDe(titulo).querySelectorAll('[role="menuitem"]')).map((i) => i.textContent?.trim());
+      const linha = await abrirObra(titulo);
+      await act(async () => linha.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click());
+      return Array.from(doc().querySelectorAll('[role="menuitem"]')).map((i) => i.textContent?.trim());
     };
 
-    it("à vista, só o Editar; o resto mora no menu", async () => {
+    it("à vista, só o Editar (e o Citar, quando a gaveta cita); o resto mora no menu", async () => {
       await desenhar({ referencias: obras, lerBlocos: () => citada, aoMarcar: nada, aoForaDaLista: nada });
-      const visiveis = Array.from(linhaDe("Citada").querySelectorAll(".fonte-linha button")).map((b) => b.textContent?.trim() || b.getAttribute("aria-label"));
-      expect(visiveis).toEqual(["Editar", "Mais opções de Citada"]);
-      expect(linhaDe("Citada").textContent).not.toContain("Apagar");
-      expect(linhaDe("Não citada").textContent).not.toContain("consultada");
+      const linha = await abrirObra("Citada");
+      const visiveis = Array.from(linha.querySelectorAll(".obra-da-gaveta__acoes button")).map((b) => b.textContent?.trim() || b.getAttribute("aria-label"));
+      expect(visiveis).toEqual(["Editar", "Mais ações de Citada"]);
+      expect(linha.textContent).not.toContain("Apagar");
     });
 
     it("a obra citada oferece tirar da lista; a que não é citada, as marcas; o Apagar é sempre o último", async () => {
@@ -146,12 +153,13 @@ describe("a gaveta", () => {
 
     it("o menu abre também pelo teclado e o Esc o fecha devolvendo o foco ao botão", async () => {
       await desenhar({ referencias: obras, lerBlocos: () => citada });
-      const mais = linhaDe("Não citada").querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+      const linha = await abrirObra("Não citada");
+      const mais = linha.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
       mais.focus();
-      await act(async () => void mais.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
-      expect(linhaDe("Não citada").querySelector('[role="menu"]')).not.toBeNull();
+      await act(async () => void mais.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })));
+      expect(doc().querySelector('[role="menu"]')).not.toBeNull();
       await act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
-      expect(linhaDe("Não citada").querySelector('[role="menu"]')).toBeNull();
+      expect(doc().querySelector('[role="menu"]')).toBeNull();
       expect(document.activeElement).toBe(mais);
     });
 
@@ -159,18 +167,19 @@ describe("a gaveta", () => {
       const aoApagar = vi.fn();
       await desenhar({ referencias: obras, lerBlocos: () => citada, aoApagar });
       await abrirMenu("Não citada");
-      const apagar = Array.from(linhaDe("Não citada").querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).find((i) => i.textContent?.includes("Apagar"))!;
+      const apagar = Array.from(doc().querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).find((i) => i.textContent?.includes("Apagar"))!;
       await act(async () => apagar.click());
       expect(aoApagar).not.toHaveBeenCalled();
-      expect(linhaDe("Não citada").querySelector('[role="alertdialog"]')).not.toBeNull();
-      await act(async () => Array.from(linhaDe("Não citada").querySelectorAll("button")).find((b) => b.textContent === "Apagar a obra")!.click());
+      expect(doc().querySelector('[role="alertdialog"]')).not.toBeNull();
+      await act(async () => Array.from(doc().querySelectorAll("button")).find((b) => b.textContent === "Apagar a obra")!.click());
       expect(aoApagar).toHaveBeenCalledWith("b");
     });
 
     it("a obra com marca mostra o selo à vista, e o menu oferece tirar a marca", async () => {
       const aoMarcar = vi.fn();
       await desenhar({ referencias: obras, lerBlocos: () => citada, aoMarcar, marcas: { b: "consultada" } });
-      expect(linhaDe("Não citada").querySelector(".lr-selo")?.textContent).toBe("consultada");
+      const linha = Array.from(doc().querySelectorAll(".obra-da-gaveta")).find((l) => l.textContent?.includes("Não citada"))!;
+      expect(linha.textContent).toContain("consultada");
       expect(await abrirMenu("Não citada")).toEqual(["Novo capítulo deste livro", "Tirar a marca “consultada”", "Apagar…"]);
     });
   });

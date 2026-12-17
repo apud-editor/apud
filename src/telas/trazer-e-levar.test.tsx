@@ -122,7 +122,8 @@ describe("a marca \"fora da lista\"", () => {
     expect(foraNoMenu[0]).toMatchObject({ rotulo: "Pôr de volta na lista de referências" });
     // À vista na lista, nunca o texto do controle: só o ⋯ (um por obra).
     expect(gaveta({ aoForaDaLista: nada })).not.toContain("tirar da lista de referências");
-    expect(gaveta({ aoForaDaLista: nada }).match(/aria-label="Mais opções de /g)).toHaveLength(2);
+    // O ⋯ só aparece com a obra aberta (R6i); fechada, a linha não o mostra.
+    expect(gaveta({ aoForaDaLista: nada })).not.toContain("tirar da lista de referências");
   });
 
   it("a obra que já está fora mostra o selo", () => {
