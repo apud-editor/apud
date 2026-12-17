@@ -27,15 +27,16 @@ export function proximaParada(total: number, atual: number, passo: 1 | -1): numb
  * Deixa uma parada só do Tab na área: o controle de agora fica com tabindex 0, os outros com -1. Devolve o onKeyDown da
  * área (as setas, Home e End). `vertical` usa ↑ ↓ (a Estrutura, a tira); senão ← →.
  */
-export function useParadaUnica(raiz: RefObject<HTMLElement | null>, vertical = false) {
-  const atual = useRef(0);
+export function useParadaUnica(raiz: RefObject<HTMLElement | null>, vertical = false, inicial = 0) {
+  /** O controle que está no Tab. `inicial`: o de antes de a pessoa usar a área (na Estrutura, o primeiro título, e não o ✕). */
+  const atual = useRef(inicial);
 
   // A cada desenho (os controles mudam: um botão desliga, a barra encolhe), arruma os tabindex.
   useLayoutEffect(() => {
     const el = raiz.current;
     if (!el) return;
     const lista = controlesDaArea(el);
-    if (atual.current >= lista.length) atual.current = Math.max(0, lista.length - 1);
+    if (atual.current >= lista.length) atual.current = Math.max(0, Math.min(inicial, lista.length - 1));
     lista.forEach((c, i) => {
       c.setAttribute(MARCA, "");
       c.tabIndex = i === atual.current ? 0 : -1;

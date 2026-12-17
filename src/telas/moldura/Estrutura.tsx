@@ -40,8 +40,9 @@ interface Props {
 
 export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder, aoEscolher }: Props) {
   useSyncExternalStore(doTrabalho.ouvir, () => doTrabalho.modelo);
-  const lista = useRef<HTMLDivElement>(null);
-  const teclado = useParadaUnica(lista, true);
+  // A Estrutura é uma parada só do Tab, com o ✕ dentro dela; o Tab entra pelo primeiro título (↑ chega ao ✕).
+  const raiz = useRef<HTMLElement>(null);
+  const teclado = useParadaUnica(raiz, true, 1);
   const titulos = estrutura(blocos);
   const formas = doTrabalho.formasDosBlocos(blocos);
   const avisos = avisosDosTitulos(titulos, formas, (t) => {
@@ -78,9 +79,9 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
   };
 
   return (
-    <nav className="md-estrutura" aria-label="Estrutura do trabalho">
+    <nav ref={raiz} className="md-estrutura" aria-label="Estrutura do trabalho" {...teclado}>
       <CabecalhoDaGaveta titulo="Estrutura" aoFechar={aoEsconder} nomeDoFechar={`Esconder a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} />
-      <div ref={lista} className="md-estrutura__lista" {...teclado}>
+      <div className="md-estrutura__lista">
         {titulos.length === 0 ? (
           <p className="md-estrutura__vazio">
             {doTrabalho.numera(1)

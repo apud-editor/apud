@@ -182,6 +182,7 @@
   width: 100%;
 }
 .md-barra__campo .ap-campo__entrada {
+  padding: 0 var(--esp-8);
   cursor: pointer;
 }
 .md-barra__resto {

@@ -35,7 +35,8 @@ const focavel = "[tabindex='0'], button:not([disabled]):not([tabindex='-1']), in
 /** Põe o foco na área: no controle dela que está no Tab (o último usado) ou, no texto, no editor. */
 function focarNaArea(el: HTMLElement, focarOTexto: () => void, ehTexto: boolean) {
   if (ehTexto) return focarOTexto();
-  const alvo = el.matches(focavel) ? el : el.querySelector<HTMLElement>(focavel);
+  // Numa área de uma parada só (a barra, a Estrutura, a tira), o controle que está no Tab; senão, o primeiro.
+  const alvo = el.querySelector<HTMLElement>("[data-parada][tabindex='0']") ?? (el.matches(focavel) ? el : el.querySelector<HTMLElement>(focavel));
   alvo?.focus();
 }
 

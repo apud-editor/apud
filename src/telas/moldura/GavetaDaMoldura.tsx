@@ -54,7 +54,7 @@ export function GavetaDaMoldura({ lado, largura, children, porCima, rotulo }: Pr
       data-aberta={aberta ? "" : undefined}
       data-por-cima={porCima && aberta ? "" : undefined}
       data-area={aberta ? rotulo : undefined}
-      style={{ width: aberta && !porCima ? largura : 0 }}
+      style={{ width: aberta ? largura : 0 }}
       // Fechando: o conteúdo ainda aparece, mas não recebe o mouse nem o teclado.
       inert={!aberta || undefined}
     >
