@@ -83,12 +83,15 @@ import type { Contagem } from "../documento/contagem";
 import { ilustracoesPeloId, numerarIlustracoes, REFERENCIA_SEM_ALVO, textoDaReferencia as textoDaIlustracao } from "../modelos/ilustracoes";
 import { rotulosDoResumo } from "../forma/abertura";
 import { alternarEstrutura, alternarModoFoco, alternarVerElementos, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, useExibicao } from "./exibicao";
-import JanelaDeExportar from "./JanelaDeExportar";
+import JanelaDeExportar from "./exportar/JanelaDeExportar";
 import { avisosDoFormato, descricaoDoFormato, type FormatoDeExportacao } from "../exportar/formatos";
 import { trabalhoDesenhadoParaPdfa } from "../exportar/pdfa";
 import { desenharNoWorker } from "../pdf/motor-do-desenho";
 import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
-import { arquivosDoMarkdown, markdownTemCitacoes } from "../exportar/do-markdown";
+import { arquivosDoMarkdown } from "../exportar/do-markdown";
+import { lerLembrancaDeExportar, lembrarExportado, nomeDoCaminho, type ExportadoUmaVez } from "../exportar/lembrancas";
+import { mensagemDoErroDeExportar } from "../exportar/erro";
+import { lembrancaMovida } from "./trabalhos/lembrancas";
 import { gravarFormatoDeExportacao, gravarOpcoesDoMarkdown, lerFormatoDeExportacao, lerOpcoesDoMarkdown, type OpcoesDoMarkdownNaJanela } from "../exportar/preferencia";
 import { pacoteDoMarkdown } from "../markdown/pacote";
 import { alvoDoElemento } from "./editor-de-modelo";
@@ -491,9 +494,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   const corretor = useCorretor();
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
   // A janela Exportar (6e): aberta ou não; "concluida" fecha a janela quando o arquivo foi salvo.
-  const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao; markdownInicial: OpcoesDoMarkdownNaJanela; temCitacoes: boolean } | null>(null);
+  const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao; markdownInicial: OpcoesDoMarkdownNaJanela; ultimos: Partial<Record<FormatoDeExportacao, ExportadoUmaVez>> } | null>(null);
   const [exportacaoConcluida, setExportacaoConcluida] = useState(false);
-  const [exportado, setExportado] = useState<{ onde: string; salvo: string; abrir: string } | null>(null);
+  const [exportado, setExportado] = useState<{ onde: string; salvo: string } | null>(null);
+  // A exportação que não se salvou (R6g): o aviso de erro diz o que fazer e oferece "Tentar de novo" com as mesmas escolhas.
+  const [erroDeExportar, setErroDeExportar] = useState<{ texto: string; tentar?: { formato: FormatoDeExportacao; markdown?: OpcoesDoMarkdownNaJanela } } | null>(null);
   const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
 
@@ -570,7 +575,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     setNome(limpo);
     salvamento.houveMudanca();
     try {
-      await salvamento.renomear(limpo);
+      const antes = salvamento.arquivo;
+      const depois = await salvamento.renomear(limpo);
+      // O que o Apud lembra do trabalho (a última abertura e o que se exportou; R6f, R6g) vai com o nome novo.
+      lembrancaMovida(antes, depois);
     } catch (e) {
       setProblema(`Não consegui trocar o nome do arquivo: ${(e as Error).message}.`);
     }
@@ -580,7 +588,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   const abrirExportar = () => {
     if (exportando) return;
     setExportacaoConcluida(false);
-    setJanelaDeExportar({ formatoInicial: lerFormatoDeExportacao(), markdownInicial: lerOpcoesDoMarkdown(), temCitacoes: markdownTemCitacoes(lerDocumento.current()) });
+    setJanelaDeExportar({ formatoInicial: lerFormatoDeExportacao(), markdownInicial: lerOpcoesDoMarkdown(), ultimos: lerLembrancaDeExportar(salvamento.arquivo).ultimo });
   };
   abrirExportarRef.current = abrirExportar;
   const fecharExportar = useCallback(() => setJanelaDeExportar(null), []);
@@ -591,7 +599,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     setExportando(true);
     setProblema(null);
     setExportado(null);
+    setErroDeExportar(null);
     const descricao = descricaoDoFormato(formato);
+    // O Apud lembra onde este trabalho foi exportado por último: a janela "Salvar como" começa lá (R3e; R6g).
+    const pasta = lerLembrancaDeExportar(salvamento.arquivo).pasta;
+    /** O arquivo foi salvo em `onde`: vira o último do formato, e o aviso do canto de baixo diz onde. */
+    const salvou = (onde: string | null) => {
+      if (!onde) return;
+      lembrarExportado(salvamento.arquivo, formato, onde);
+      setExportado({ onde, salvo: descricao.salvo });
+      setExportacaoConcluida(true);
+    };
     try {
       const { modelo, csl } = lerNorma.current();
       const doc = lerDocumento.current();
@@ -600,11 +618,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
       if (formato === "docx") {
         // O Word (6a-2) é montado no worker dele, com a mesma lista e as mesmas citações do PDF.
         const { bytes } = await motorDoWord.montar(doc, modelo, { titulo: nomeSalvo.current, listas, citacoes });
-        const onde = await armazenamento.exportarDocx(nomeDoDocx(nomeSalvo.current), bytes);
-        if (onde) {
-          setExportado({ onde, salvo: descricao.salvo, abrir: descricao.abrir });
-          setExportacaoConcluida(true);
-        }
+        salvou(await armazenamento.exportarDocx(nomeDoDocx(nomeSalvo.current), bytes, pasta));
         return;
       }
       if (formato === "md") {
@@ -612,11 +626,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         const opcoes = markdown ?? lerOpcoesDoMarkdown();
         const nomeBase = nomeDoMarkdown(nomeSalvo.current).replace(/\.md$/, "");
         const pacote = await pacoteDoMarkdown(doc, modelo, { nomeBase, listas, citacoes, citacoesComo: opcoes.citacoes, arquivos: opcoes.arquivos });
-        const onde = await armazenamento.exportarMarkdown((pacote.tipo === "zip" ? nomeDoZipDoMarkdown : nomeDoMarkdown)(nomeSalvo.current), pacote);
-        if (onde) {
-          setExportado({ onde, salvo: descricao.salvo, abrir: descricao.abrir });
-          setExportacaoConcluida(true);
-        }
+        salvou(await armazenamento.exportarMarkdown((pacote.tipo === "zip" ? nomeDoZipDoMarkdown : nomeDoMarkdown)(nomeSalvo.current), pacote, pasta));
         return;
       }
       // O PDF/A (6e): as imagens em PDF viram o desenho da primeira página delas (6b-1c; o PDF/A não aceita PDF dentro
@@ -625,13 +635,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
       const t = pdfa ? await trabalhoDesenhadoParaPdfa(doc, modelo, desenharNoWorker) : { doc, modelo };
       const typst = documentoParaTypst(t.doc, t.modelo, { titulo: nomeSalvo.current, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) });
       const pdf = await motor.pdf(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
-      const onde = await armazenamento.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(nomeSalvo.current), pdf);
-      if (onde) {
-        setExportado({ onde, salvo: descricao.salvo, abrir: descricao.abrir });
-        setExportacaoConcluida(true);
-      }
+      salvou(await armazenamento.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(nomeSalvo.current), pdf, pasta));
     } catch (e) {
-      setProblema(`Não consegui exportar ${descricao.nome}: ${(e as Error).message}.`);
+      // Um arquivo aberto no Word, por exemplo: o aviso diz o que fazer e só some pelo ✕.
+      setErroDeExportar({ texto: mensagemDoErroDeExportar(formato, e), tentar: { formato, ...(markdown ? { markdown } : {}) } });
       setJanelaDeExportar(null);
     } finally {
       setExportando(false);
@@ -1010,11 +1017,30 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   useEffect(() => {
     if (!exportado) return;
     return avisar({
-      texto: `${exportado.salvo} ${exportado.onde}`,
-      ...(rodandoNoPrograma ? { acoes: [{ rotulo: exportado.abrir, aoClicar: () => void armazenamento.abrirExportado().catch((e) => setProblema((e as Error).message)) }] } : {}),
+      texto: `${exportado.salvo}: ${nomeDoCaminho(exportado.onde)}`,
+      // Só o programa instalado tem uma pasta para mostrar e um programa para abrir o arquivo (na prévia do navegador ele vai para os downloads).
+      ...(rodandoNoPrograma
+        ? {
+            acoes: [
+              { rotulo: "Mostrar na pasta", aoClicar: () => void armazenamento.mostrarArquivo(exportado.onde).catch((e) => setErroDeExportar({ texto: `Não consegui mostrar o arquivo: ${(e as Error).message}.` })) },
+              { rotulo: "Abrir", aoClicar: () => void armazenamento.abrirExportado().catch((e) => setErroDeExportar({ texto: `Não consegui abrir o arquivo: ${(e as Error).message}.` })) },
+            ],
+          }
+        : {}),
       aoSumir: () => setExportado((atual) => (atual === exportado ? null : atual)),
     });
   }, [exportado]);
+  useEffect(() => {
+    if (!erroDeExportar) return;
+    return avisar({
+      texto: erroDeExportar.texto,
+      erro: true,
+      // Tentar de novo abre o "Salvar como" outra vez, com as mesmas escolhas.
+      ...(erroDeExportar.tentar ? { acoes: [{ rotulo: "Tentar de novo", aoClicar: () => void exportar(erroDeExportar.tentar!.formato, erroDeExportar.tentar!.markdown) }] } : {}),
+      aoSumir: () => setErroDeExportar((atual) => (atual === erroDeExportar ? null : atual)),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [erroDeExportar]);
   // O modelo mudou desde que o trabalho foi feito: o aviso ao abrir, e Modelo › Ver o que mudou… enquanto durar (a marca
   // de estado no cabeçalho é da R6j).
   useEffect(() => {
@@ -1295,7 +1321,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
           concluida={exportacaoConcluida}
           aoEscolherFormato={gravarFormatoDeExportacao}
           markdownInicial={janelaDeExportar.markdownInicial}
-          temCitacoes={janelaDeExportar.temCitacoes}
+          ultimos={janelaDeExportar.ultimos}
+          aoMostrar={rodandoNoPrograma ? (caminho) => void armazenamento.mostrarArquivo(caminho).catch((e) => setErroDeExportar({ texto: `Não consegui mostrar o arquivo: ${(e as Error).message}.` })) : undefined}
           arquivosDoMarkdown={arquivosDoMarkdownDoTrabalho}
           aoMudarOpcoesDoMarkdown={gravarOpcoesDoMarkdown}
           aoSalvar={(f, markdown) => void exportar(f, markdown)}

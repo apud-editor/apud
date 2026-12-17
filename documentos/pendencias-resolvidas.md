@@ -684,6 +684,11 @@ Eram os itens 4 e 6 do grupo "Etapa 6" em `pendencias.md`, a parte da cor da pas
 - **A cor da pasta** (parte do item 20): uma de seis, no ⋯ da pasta, guardada em "Arquivos do Apud/Pastas.json" (versão 1, o exemplo em `src/arquivos/exemplos/pastas-versao-1.json`); renomear no Apud leva a cor; sem cor, azul.
 - **Quando o trabalho foi aberto** (parte do item 10): lembrado com as preferências do programa, fora do .apud, para a ordem "Aberto por último".
 
+## Resolvidas na R6g, Novo trabalho, Importar e Exportar (17/12/2026)
+Eram os itens 5 e 10 do grupo "Etapa 6" em `pendencias.md`. O detalhe está em `documentos/estado/R6g.md`.
+- **Salvar por cima de um arquivo aberto no Word** (item 5): o Windows recusa gravar; o programa agora reconhece o erro ("o arquivo está aberto em outro programa, como o Word") e o aviso diz o que fazer: "Não consegui salvar o documento do Word: ele está aberto no Word. Feche-o lá e tente de novo." Com "Tentar de novo", e só some pelo ✕. (Antes, o erro de exportar reaproveitava o aviso de salvar o trabalho e dizia "O texto continua aqui na tela".)
+- **O que o Apud lembra** (item 10): a pasta onde se exportou por último e o último arquivo de cada formato, por trabalho, moram com as preferências do programa (`apud:exportar-lembrancas`, no armazenamento do navegador do programa), e não dentro do .apud; renomear ou mover o trabalho no Apud leva a lembrança junto. A janela "Salvar como" abre na pasta lembrada; a janela Exportar mostra o último arquivo de cada formato, com "Mostrar na pasta".
+
 ## Resolvidas na R6c, a Abertura, a tabela e as figuras (17/12/2026)
 Eram a parte "a barra da tabela encolhendo" do item 19 e a parte "Tabela ▾" do item 24 do grupo "Etapa 6" em `pendencias.md`, mais os itens M-10, M-13, M-14 e M-29 a M-35 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6c.md`.
 - **A barra da tabela a 1000 px** (item 19): abaixo de 1360 px, a barra mostra "Tabela ▾", "Linha abaixo", "Coluna à direita" e "Apagar"; o resto vai para o "Tabela ▾". A da figura fica só com "Figura ▾" e "Apagar".

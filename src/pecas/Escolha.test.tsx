@@ -101,4 +101,31 @@ describe("a EscolhaComDescricao", () => {
     await m.desenhar(<EscolhaComDescricao rotulo="Formato" opcoes={opcoes} valor="pdf" aoMudar={() => {}} />);
     expect(m.div.querySelector(".ap-escolha-descrita__circulo")!.getAttribute("aria-hidden")).toBe("true");
   });
+  it("as ações da linha (R6g) ficam fora do botão da opção: apertá-las não escolhe, e as setas nelas não andam na escolha", async () => {
+    const f = vi.fn();
+    const acao = vi.fn();
+    const comAcao = [{ valor: "pdf", rotulo: "PDF" }, { valor: "pdfa", rotulo: "PDF/A", acoes: <button type="button" onClick={acao}>Ajuda</button> }];
+    await m.desenhar(<EscolhaComDescricao rotulo="Formato" opcoes={comAcao} valor="pdf" aoMudar={f} />);
+    const ajuda = Array.from(m.div.querySelectorAll("button")).find((b) => b.textContent === "Ajuda")!;
+    expect(ajuda.closest('[role="radio"]')).toBeNull();
+    await m.clicar(ajuda);
+    expect(acao).toHaveBeenCalledTimes(1);
+    expect(f).not.toHaveBeenCalled();
+    await m.tecla(ajuda, "ArrowDown");
+    expect(f).not.toHaveBeenCalled();
+    // só a linha que tem ação reserva espaço para ela
+    const linhas = Array.from(m.div.querySelectorAll(".ap-escolha-descrita__linha"));
+    expect(linhas.map((l) => l.hasAttribute("data-acoes"))).toEqual([false, true]);
+  });
+  it("o que fica junto do nome (o “?”) também fica fora do botão que escolhe, e não escolhe ao ser apertado", async () => {
+    const f = vi.fn();
+    const acao = vi.fn();
+    await m.desenhar(<EscolhaComDescricao rotulo="Formato" opcoes={[{ valor: "pdf", rotulo: "PDF" }, { valor: "pdfa", rotulo: "PDF/A", junto: <button type="button" onClick={acao}>Ajuda</button> }]} valor="pdf" aoMudar={f} />);
+    const ajuda = Array.from(m.div.querySelectorAll("button")).find((b) => b.textContent === "Ajuda")!;
+    expect(ajuda.closest('[role="radio"]')).toBeNull();
+    expect(ajuda.closest(".ap-escolha-descrita__junto")).toBeTruthy();
+    await m.clicar(ajuda);
+    expect(acao).toHaveBeenCalledTimes(1);
+    expect(f).not.toHaveBeenCalled();
+  });
 });

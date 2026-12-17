@@ -17,50 +17,26 @@ export type FormatoDeExportacao = "pdf" | "docx" | "md" | "pdfa";
 
 export interface DescricaoDoFormato {
   id: FormatoDeExportacao;
-  /** O nome na lista. */
+  /** O nome na lista. Não há frase de explicação em cada formato (M-57); só o PDF/A tem um "?" (a ficha, seção 6). */
   rotulo: string;
-  /** Uma linha dizendo para que serve. */
-  para: string;
   /** O que a espera diz enquanto o arquivo é montado. */
   montando: string;
-  /** O começo da frase de "salvo em …" depois de exportar. */
+  /** O que o aviso diz depois de exportar, antes do nome do arquivo ("PDF salvo: Relato.pdf"). */
   salvo: string;
-  /** O botão que abre o arquivo exportado. */
-  abrir: string;
   /** O nome do arquivo na mensagem de erro ("Não consegui exportar o PDF"). */
   nome: string;
 }
 
+/** Os formatos, na ordem da janela (R6g): o PDF, o PDF/A, o Word e o Markdown. */
 export const FORMATOS_DE_EXPORTACAO: DescricaoDoFormato[] = [
-  { id: "pdf", rotulo: "PDF", para: "Para ler, imprimir e enviar.", montando: "Montando o PDF…", salvo: "PDF salvo em", abrir: "Abrir o PDF", nome: "o PDF" },
-  {
-    id: "docx",
-    rotulo: "Word (.docx)",
-    para: "Para continuar no Word ou entregar a quem pede o arquivo em Word.",
-    montando: "Montando o documento do Word…",
-    salvo: "Documento do Word salvo em",
-    abrir: "Abrir o documento",
-    nome: "o documento do Word",
-  },
-  {
-    id: "md",
-    rotulo: "Markdown (.md)",
-    para: "Para continuar no Obsidian, no Pandoc ou em outro editor de texto simples.",
-    montando: "Montando o Markdown…",
-    salvo: "Markdown salvo em",
-    abrir: "Abrir o arquivo",
-    nome: "o Markdown",
-  },
-  {
-    id: "pdfa",
-    rotulo: "PDF para o repositório (PDF/A)",
-    para: "Para entregar tese ou dissertação em repositório de universidade que pede PDF/A.",
-    montando: "Montando o PDF/A…",
-    salvo: "PDF/A salvo em",
-    abrir: "Abrir o PDF",
-    nome: "o PDF/A",
-  },
+  { id: "pdf", rotulo: "PDF", montando: "Montando o PDF…", salvo: "PDF salvo", nome: "o PDF" },
+  { id: "pdfa", rotulo: "PDF/A", montando: "Montando o PDF/A…", salvo: "PDF/A salvo", nome: "o PDF/A" },
+  { id: "docx", rotulo: "Word (.docx)", montando: "Montando o documento do Word…", salvo: "Documento do Word salvo", nome: "o documento do Word" },
+  { id: "md", rotulo: "Markdown (.md)", montando: "Montando o Markdown…", salvo: "Markdown salvo", nome: "o Markdown" },
 ];
+
+/** A frase do "?" do PDF/A (sistema-de-design.md, seção 6; o Francisco aprovou, 16/12/2026). */
+export const FRASE_DO_PDFA = "Um PDF feito para ser guardado por muitos anos. É o formato que os repositórios das universidades costumam pedir.";
 
 export const FORMATO_PADRAO: FormatoDeExportacao = "pdf";
 

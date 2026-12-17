@@ -372,7 +372,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
   const grandes: [string, string][] = [
     ["Previa.tsx", "Montando as páginas…"],
     // A janela Exportar (6e): o texto vem da lista de formatos ("Montando o PDF…", "Montando o PDF/A…").
-    ["JanelaDeExportar.tsx", "descricaoDoFormato(formato).montando"],
+    ["exportar/JanelaDeExportar.tsx", "descricaoDoFormato(formato).montando"],
   ];
   // As pequenas, a abelha das palavrinhas antes do texto (no código o texto vem sem "…": as reticências voltam enquanto a abelha não aparece).
   const pequenas: [string, string][] = [
@@ -396,7 +396,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["BibliotecaDaPessoa.tsx", "Lendo os trabalhos"],
     ["TrazerObras.tsx", "Lendo o arquivo"],
     // 16a: "Novo trabalho a partir de um arquivo".
-    ["ConferenciaDoArquivo.tsx", "Lendo o arquivo"],
+    ["comecar/JanelaDeImportarArquivo.tsx", "Lendo o arquivo"],
     ["TrazerPdfs.tsx", "Lendo o PDF"],
     ["LevarObras.tsx", "Preparando o arquivo"],
     // 17b: a miniatura da primeira página do PDF da capa, da folha de rosto, da página em branco e da ficha.
@@ -422,7 +422,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
   });
 
   it("uma abelha em movimento por vez (17b): a exportação tem a prioridade, e toda espera passa por useEspera, que impõe a regra", () => {
-    expect(tela("JanelaDeExportar.tsx")).toContain("useEspera(exportando, PRIORIDADE_DA_EXPORTACAO)");
+    expect(tela("exportar/JanelaDeExportar.tsx")).toContain("useEspera(exportando, PRIORIDADE_DA_EXPORTACAO)");
     // Nenhuma tela mostra a abelha por fora da regra: o `visivel` de cada <AbelhaDaEspera> vem de useEspera.
     for (const [arquivo] of pequenas) expect(tela(arquivo), arquivo).toMatch(/useEspera\(/);
     // O comportamento (a Prévia atualizando durante a exportação) está em uma-abelha.test.tsx.

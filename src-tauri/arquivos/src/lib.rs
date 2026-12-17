@@ -1003,10 +1003,36 @@ pub fn pasta_da_janela_de_exportar(ultimo: Option<&Path>, raiz: Option<&Path>) -
     da_ultima.or_else(|| raiz.map(Path::to_path_buf))
 }
 
+/// Onde a janela "Salvar como" de uma exportação começa quando o Apud lembra a pasta da última exportação deste trabalho
+/// (R6g): ela, se ainda existe; senão, o que `pasta_da_janela_de_exportar` escolhe.
+pub fn pasta_da_exportacao(lembrada: Option<&Path>, ultimo: Option<&Path>, raiz: Option<&Path>) -> Option<PathBuf> {
+    lembrada.filter(|p| p.is_absolute() && p.is_dir()).map(Path::to_path_buf).or_else(|| pasta_da_janela_de_exportar(ultimo, raiz))
+}
+
+/// O que o Explorador mostra para um arquivo exportado (R6g): o arquivo, já escolhido; se ele não está mais lá (foi movido
+/// ou apagado), a pasta dele; se nem a pasta existe, o motivo. O `bool` diz se é para escolher o arquivo na pasta.
+pub fn onde_mostrar(caminho: &Path) -> Result<(PathBuf, bool), String> {
+    if !caminho.is_absolute() {
+        return Err("o caminho do arquivo não é de um lugar do computador".into());
+    }
+    if caminho.is_file() {
+        return Ok((caminho.to_path_buf(), true));
+    }
+    if caminho.is_dir() {
+        return Ok((caminho.to_path_buf(), false));
+    }
+    match caminho.parent().filter(|p| p.is_dir()) {
+        Some(pasta) => Ok((pasta.to_path_buf(), false)),
+        None => Err("o arquivo não está mais lá, e a pasta dele também não".into()),
+    }
+}
+
 /// Mensagens de erro do sistema em português.
 fn traduzir(e: &io::Error) -> String {
     match e.kind() {
         io::ErrorKind::NotFound => "o arquivo não foi encontrado".into(),
+        // 32 (ERROR_SHARING_VIOLATION): o arquivo está aberto em outro programa, como o Word (R6g).
+        _ if e.raw_os_error() == Some(32) => "o arquivo está aberto em outro programa, como o Word".into(),
         io::ErrorKind::PermissionDenied => "o Windows não deu permissão (o arquivo pode estar aberto em outro programa)".into(),
         io::ErrorKind::AlreadyExists => "já existe um arquivo com esse nome".into(),
         io::ErrorKind::InvalidData => "o arquivo não é texto válido".into(),
@@ -1801,5 +1827,53 @@ mod testes {
         // Sem a pasta dos trabalhos e sem exportação: a janela escolhe a pasta dela.
         assert_eq!(pasta_da_janela_de_exportar(None, None), None);
         let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn a_janela_de_exportar_comeca_na_pasta_lembrada_do_trabalho() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-pasta-lembrada-{}", std::process::id()));
+        let tcc = raiz.join("TCC");
+        let downloads = raiz.join("Downloads");
+        let apud = raiz.join("Apud");
+        for p in [&tcc, &downloads, &apud] {
+            fs::create_dir_all(p).unwrap();
+        }
+        let ultimo = downloads.join("Outro.pdf");
+        // A pasta lembrada deste trabalho vale mais que a da última exportação de qualquer trabalho.
+        assert_eq!(pasta_da_exportacao(Some(&tcc), Some(&ultimo), Some(&apud)), Some(tcc.clone()));
+        // Sem pasta lembrada, ou com uma que sumiu: o de antes (a última exportação; depois, a pasta dos trabalhos).
+        assert_eq!(pasta_da_exportacao(None, Some(&ultimo), Some(&apud)), Some(downloads.clone()));
+        fs::remove_dir_all(&tcc).unwrap();
+        assert_eq!(pasta_da_exportacao(Some(&tcc), None, Some(&apud)), Some(apud.clone()));
+        // Um caminho que não é absoluto não vale (o que chega do navegador do programa).
+        assert_eq!(pasta_da_exportacao(Some(Path::new("TCC")), None, Some(&apud)), Some(apud.clone()));
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn mostrar_um_arquivo_exportado_acha_o_arquivo_ou_a_pasta_dele() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-mostrar-{}", std::process::id()));
+        fs::create_dir_all(&raiz).unwrap();
+        let pdf = raiz.join("Relato.pdf");
+        fs::write(&pdf, b"%PDF").unwrap();
+        // O arquivo está lá: o Explorador o escolhe.
+        assert_eq!(onde_mostrar(&pdf), Ok((pdf.clone(), true)));
+        // O arquivo foi apagado: abre a pasta dele.
+        fs::remove_file(&pdf).unwrap();
+        assert_eq!(onde_mostrar(&pdf), Ok((raiz.clone(), false)));
+        // A pasta também sumiu: o motivo, em português.
+        fs::remove_dir_all(&raiz).unwrap();
+        assert!(onde_mostrar(&pdf).unwrap_err().contains("não está mais lá"));
+        // Um caminho solto não é aceito.
+        assert!(onde_mostrar(Path::new("Relato.pdf")).is_err());
+    }
+
+    #[test]
+    fn um_arquivo_aberto_em_outro_programa_tem_mensagem_propria() {
+        // 32 é o que o Windows devolve quando o Word está com o arquivo aberto (R6g).
+        let e = io::Error::from_raw_os_error(32);
+        assert!(traduzir_erro(&e).contains("aberto em outro programa, como o Word"));
+        let negado = io::Error::from(io::ErrorKind::PermissionDenied);
+        assert!(traduzir_erro(&negado).contains("aberto em outro programa"));
     }
 }

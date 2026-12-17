@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { armazenamento, arquivosDeFora, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, type Trabalho } from "../arquivos/formato";
-import Assistente from "./Assistente";
-import ConferenciaDoArquivo from "./ConferenciaDoArquivo";
-import { separarAEscolha, type ArquivoAberto } from "../trazer/texto/abrir";
+import JanelaNovoTrabalho from "./comecar/JanelaNovoTrabalho";
+import JanelaDeImportarArquivo from "./comecar/JanelaDeImportarArquivo";
+import { separarAEscolha } from "../trazer/texto/abrir";
 import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -40,8 +40,8 @@ interface Props {
 }
 
 export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial, arquivoDeForaInicial, trabalhoDeOndeVeio }: Props) {
-  // O assistente aberto, com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
-  const [assistente, setAssistente] = useState<{ modelo?: ModeloResolvido; doArquivo?: ArquivoAberto } | null>(null);
+  // A janela "Novo trabalho" aberta (R6g), com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
+  const [novoTrabalho, setNovoTrabalho] = useState<{ modelo?: ModeloResolvido } | null>(null);
   // O que a pessoa escolheu em "Importar…" (16a; R3e): o texto e, se escolheu, as imagens e o .bib que vão com ele.
   const [arquivoDeFora, setArquivoDeFora] = useState<{ principal: File; apoio: File[] } | null>(arquivoDeForaInicial ?? null);
   const [sobre, setSobre] = useState(false);
@@ -65,7 +65,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
     };
   }, []);
 
-  /** O assistente terminou: grava o trabalho (na pasta aberta, se houver) e abre. */
+  /** A janela terminou (Novo trabalho ou Importar): grava o trabalho (na pasta aberta, se houver) e abre. */
   const criarTrabalho = async (trabalho: Trabalho) => {
     try {
       // As obras que as citações do arquivo trouxeram (16c) entram na biblioteca, sem repetir as que já estão lá.
@@ -75,12 +75,11 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       lembrarAberto(arquivo);
       aoAbrir(arquivo, ligado, false);
     } catch (e) {
-      setAssistente(null);
+      setNovoTrabalho(null);
+      setArquivoDeFora(null);
       avisar({ texto: `Não consegui criar o trabalho: ${(e as Error).message}.`, erro: true });
     }
   };
-
-  if (assistente) return <Assistente modeloInicial={assistente.modelo} doArquivo={assistente.doArquivo} aoCriar={criarTrabalho} aoCancelar={() => setAssistente(null)} />;
 
   const escolherArquivoDeFora = () => {
     // A janela do sistema, com o título e o filtro que dizem o que ela faz (R2d-2, M-6).
@@ -114,23 +113,14 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       <main className={aba === "trabalhos" ? "tt-conteudo" : "painel"}>
         <div className={aba === "trabalhos" ? "tt-conteudo__miolo" : "painel-conteudo"}>
           {aba === "modelos" ? (
-            <Galeria aoUsar={(modelo) => setAssistente({ modelo })} {...(aoEditarModelo ? { aoEditar: aoEditarModelo } : {})} />
+            <Galeria aoUsar={(modelo) => setNovoTrabalho({ modelo })} {...(aoEditarModelo ? { aoEditar: aoEditarModelo } : {})} />
           ) : aba === "biblioteca" ? (
             <BibliotecaDaPessoa loja={bibliotecaDaPessoa} lerTrabalhos={() => lerOsTrabalhosDaPasta(listaDosTrabalhos)} />
           ) : (
-            <TelaTrabalhos key={inicio} aoAbrir={aoAbrir} aoNovoTrabalho={() => setAssistente({})} aoImportar={escolherArquivoDeFora} trabalhoDeOndeVeio={inicio === 0 ? trabalhoDeOndeVeio : undefined} />
+            <TelaTrabalhos key={inicio} aoAbrir={aoAbrir} aoNovoTrabalho={() => setNovoTrabalho({})} aoImportar={escolherArquivoDeFora} trabalhoDeOndeVeio={inicio === 0 ? trabalhoDeOndeVeio : undefined} />
           )}
-          {arquivoDeFora && (
-            <ConferenciaDoArquivo
-              arquivo={arquivoDeFora.principal}
-              apoio={arquivoDeFora.apoio}
-              aoCancelar={() => setArquivoDeFora(null)}
-              aoContinuar={(doArquivo) => {
-                setArquivoDeFora(null);
-                setAssistente({ doArquivo });
-              }}
-            />
-          )}
+          {novoTrabalho && <JanelaNovoTrabalho modeloInicial={novoTrabalho.modelo} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setNovoTrabalho(null)} />}
+          {arquivoDeFora && <JanelaDeImportarArquivo arquivo={arquivoDeFora.principal} apoio={arquivoDeFora.apoio} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setArquivoDeFora(null)} />}
           {/* A licença do citeproc-js (CPAL) pede o crédito toda vez que o Apud abre (parte 5a, decisão 9). */}
           <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
         </div>

@@ -47,7 +47,7 @@ Para o Francisco conferir nas fotos.
 Nenhuma saiu do `tema.css` nesta parte, e nenhuma perdeu todo o uso: as que as regras removidas usavam (`--tinta`, `--tinta-suave`, `--borda-forte`, `--borda-antes`, `--folha-antes`, `--cab`, `--hov`, `--chip`, `--chip-borda`, `--destaque-claro`, `--aviso-texto`, `--aviso-realce`, `--papel` e as medidas sem `[escala]`) seguem usadas por outras telas.
 
 ## O que ficou para outras partes
-- O que abre no ⚙ de um cartão e de uma linha da Abertura: **R6k**. A lista do "+ Adicionar" continua a de antes por dentro (o Resumo com os idiomas e "Outro idioma" não cabem na peça `Menu`), com a cara do menu (pendência 29 da etapa 6).
+- O que abre no ⚙ de um cartão e de uma linha da Abertura: **R6k**. A lista do "+ Adicionar" continua a de antes por dentro (o Resumo com os idiomas e "Outro idioma" não cabem na peça `Menu`), com a cara do menu (pendência 31 da etapa 6).
 - A banca por dentro: com a tela de Configurações.
 - O modo foco: **R6d**.
 

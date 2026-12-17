@@ -275,13 +275,13 @@ Fora esses, **nenhum item ficou sem destino.**
 
 | Item | O que é | Destino | Vira código em |
 | --- | --- | --- | --- |
-| M-1 | O tipo do trabalho e o esqueleto parecem a mesma coisa | Resolvido no desenho: R3e | Parte 4 (lista de tipos); telas na etapa 6 |
-| M-2 | O primeiro passo do assistente pede muito e explica muito | Resolvido no desenho: R3e | Etapa 6 |
+| M-1 | O tipo do trabalho e o esqueleto parecem a mesma coisa | Resolvido no desenho: R3e | Parte 4 (lista de tipos); telas na etapa 6: **feito na R6g** (a lista única de tipos, com "Página em branco" primeiro; as seções do tipo aparecem na folha) |
+| M-2 | O primeiro passo do assistente pede muito e explica muito | Resolvido no desenho: R3e | Etapa 6: **feito na R6g** (a janela pede só o título; tipo, autores, modelo e idioma já vêm preenchidos) |
 | M-3 | Depois de criar ou abrir um trabalho, o cursor não está no texto | Já no código: R2d-1 | — |
-| M-4 | O assistente não anda pelo teclado | Resolvido no desenho: R3e. A diferença entre o foco e o marcado na lista de tipos: etapa 4 | Etapa 6 |
-| M-5 | "A partir de um arquivo…": o nome e o caminho comprido | Resolvido no desenho: R3e | Etapa 6 |
+| M-4 | O assistente não anda pelo teclado | Resolvido no desenho: R3e. A diferença entre o foco e o marcado na lista de tipos: etapa 4 | Etapa 6: **feito na R6g** (a janela inteira anda pelo teclado; Enter cria) |
+| M-5 | "A partir de um arquivo…": o nome e o caminho comprido | Resolvido no desenho: R3e | Etapa 6: **feito na R6g** (o quadro do arquivo mostra só o nome e o tamanho) |
 | M-6 | "A partir de um arquivo…": o filtro, o título e a linha repetida | Já no código: R2d-2 | — |
-| M-7 | Trazer o texto de um arquivo, só pelo Painel | Resolvido no desenho: R3a (o item no menu Arquivo), R3b (importar para dentro do trabalho) e R3e (a janela do que veio) | Etapa 6 |
+| M-7 | Trazer o texto de um arquivo, só pelo Painel | Resolvido no desenho: R3a (o item no menu Arquivo), R3b (importar para dentro do trabalho) e R3e (a janela do que veio) | Etapa 6: **feito na R6g** (a mesma janela "Importar" pela tela Trabalhos e pelo menu Arquivo) |
 | M-8 | As janelas do Windows abrem pequenas, no canto da tela | Já no código: R2d-2 | — |
 | M-9 | No assistente, o passo 2 abre rolado | Já no código: R2d-1 (o passo 2 abre no alto); o assistente sai de vez com a janela única da R3e. **Não aparece nos cinco textos** | — |
 | M-10 | A barra de cima não acompanha o cursor na Abertura | Resolvido no desenho: R3b | Etapa 6: **feito na R6c** (com o cursor na Abertura, o campo do tipo diz o elemento, o Desfazer é o da Abertura e o negrito, o itálico e o sobrescrito valem no campo) |
@@ -328,10 +328,10 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-51 | O menu "Levar…" não fecha como os outros | Resolvido no desenho: R3c (o menu "Levar…" deixa de existir); R2d-1 já o fez fechar como os outros | Etapa 6 |
 | M-52 | A confirmação de apagar uma obra é diferente de todas as outras | Resolvido no desenho: R3a (um jeito só) e R3c (o das obras) | Etapa 6 |
 | M-53 | O formulário da obra é longo e ensina demais | Resolvido no desenho: R3c | Etapa 6 |
-| M-54 | Achar o arquivo depois: só o último, e só até fechar o aviso | Resolvido no desenho: R3a (o lugar dos avisos) e R3e (o Apud lembra o arquivo exportado) | Etapa 6 (o que ele lembra mora com as preferências do programa) |
+| M-54 | Achar o arquivo depois: só o último, e só até fechar o aviso | Resolvido no desenho: R3a (o lugar dos avisos) e R3e (o Apud lembra o arquivo exportado) | Etapa 6: **feito na R6g** (a pasta e o último arquivo de cada formato moram com as preferências do programa; o que ele lembra mora com as preferências do programa) |
 | M-55 | As faixas empurram o texto para baixo e ficam até alguém fechar | Resolvido no desenho: R3a e R3c | Etapa 6: **feito na R6a** (os avisos da moldura e do editor); as faixas das outras telas, cada uma com a parte dela |
-| M-56 | O Markdown esconde a escolha "Texto pronto" × "Para o Pandoc" quando não há citação | Resolvido no desenho: R3e | Etapa 6 |
-| M-57 | Uma frase de explicação em cada formato | Resolvido no desenho: R3e | Etapa 6 |
+| M-56 | O Markdown esconde a escolha "Texto pronto" × "Para o Pandoc" quando não há citação | Resolvido no desenho: R3e | Etapa 6: **feito na R6g** ("Texto pronto" × "Para o Pandoc" fica sempre à vista no Markdown) |
+| M-57 | Uma frase de explicação em cada formato | Resolvido no desenho: R3e | Etapa 6: **feito na R6g** (nenhuma frase por formato; só o "?" do PDF/A) |
 | M-58 | A pasta dos trabalhos mistura tudo | Resolvido no desenho: R3e | Parte 3 (subpasta) |
 | M-59 | "Seus trabalhos" esconde os trabalhos das pastas e não tem os recentes | Resolvido no desenho: R3e | Etapa 6: **feito na R6f** |
 | M-60 | Apagar uma pasta se chama "Desfazer a pasta…" | Já no código: R2d-2 | — |

@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+// A janela Exportar (6e; R6g): os quatro formatos numa escolha só, o "?" do PDF/A, o Markdown com "Texto pronto" × "Para o
+// Pandoc" sempre à vista, o último arquivo de cada formato com "Mostrar na pasta", o que sai simplificado recolhido, o botão
+// Salvar e o que acontece enquanto o arquivo é montado.
+
+import { act } from "react";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { FRASE_DO_PDFA, type FormatoDeExportacao } from "../../exportar/formatos";
+import { montagem } from "../../pecas/montar-no-teste";
+import JanelaDeExportar from "./JanelaDeExportar";
+
+describe("a janela Exportar", () => {
+  const m = montagem();
+  const salvar = vi.fn();
+  const fechar = vi.fn();
+  const escolheu = vi.fn();
+  const mudouMarkdown = vi.fn();
+  const mostrar = vi.fn();
+  const avisos: Record<FormatoDeExportacao, string[]> = { pdf: [], docx: ["No Word, os números das linhas ficam à esquerda: o Word não numera do lado direito."], md: ["A aparência e as páginas não saem."], pdfa: ["A imagem em PDF “Ficha.pdf” sai em branco: o PDF/A não aceita um PDF dentro dele."] };
+  const doc = () => document.body;
+
+  beforeEach(() => {
+    for (const f of [salvar, fechar, escolheu, mudouMarkdown, mostrar]) f.mockReset();
+  });
+
+  const abrir = (mais: Partial<React.ComponentProps<typeof JanelaDeExportar>> = {}) =>
+    m.desenhar(<JanelaDeExportar formatoInicial="pdf" avisosDe={(f) => avisos[f]} exportando={false} concluida={false} aoEscolherFormato={escolheu} aoSalvar={salvar} aoFechar={fechar} markdownInicial={{ citacoes: "pronto", arquivos: "zip" }} arquivosDoMarkdown={(c) => (c === "pandoc" ? "as imagens e o .bib" : "as imagens")} aoMudarOpcoesDoMarkdown={mudouMarkdown} {...mais} />);
+
+  const formatos = () => Array.from(doc().querySelectorAll<HTMLElement>('[aria-label="Formato"] [role="radio"]'));
+  const nomes = () => formatos().map((f) => document.getElementById(f.getAttribute("aria-labelledby")!)?.textContent);
+  const marcados = () => formatos().map((f) => f.getAttribute("aria-checked") === "true");
+  const botao = (texto: string) => Array.from(doc().querySelectorAll("button")).find((b) => b.textContent?.includes(texto) || b.getAttribute("aria-label")?.includes(texto))!;
+  const enviar = () => act(async () => void doc().querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  const grupo = (rotulo: string) => Array.from(doc().querySelectorAll<HTMLElement>(`[aria-label="${rotulo}"] [role="radio"]`));
+
+  it("lista os quatro formatos, na ordem PDF, PDF/A, Word e Markdown, no último que a pessoa escolheu, com o foco nele", async () => {
+    await abrir({ formatoInicial: "docx" });
+    expect(nomes()).toEqual(["PDF", "PDF/A", "Word (.docx)", "Markdown (.md)"]);
+    expect(marcados()).toEqual([false, false, true, false]);
+    expect(document.activeElement).toBe(formatos()[2]);
+  });
+
+  it("não explica cada formato: nenhuma frase embaixo do nome, e o “?” só no PDF/A, com a frase da ficha", async () => {
+    await abrir();
+    expect(doc().querySelectorAll(".ap-escolha-descrita__descricao")).toHaveLength(0);
+    const ajudas = Array.from(doc().querySelectorAll('.ap-ajuda'));
+    expect(ajudas).toHaveLength(1);
+    expect(ajudas[0].getAttribute("aria-label")).toBe("O que é PDF/A");
+    await m.clicar(ajudas[0]);
+    expect(doc().textContent).toContain(FRASE_DO_PDFA);
+    expect(doc().textContent).toContain("repositórios das universidades");
+  });
+
+  it("o “?” fica fora do círculo do PDF/A: apertá-lo não escolhe o PDF/A", async () => {
+    await abrir();
+    await m.clicar(doc().querySelector(".ap-ajuda")!);
+    expect(marcados()).toEqual([true, false, false, false]);
+    expect(escolheu).not.toHaveBeenCalled();
+  });
+
+  it("Esc com o “?” aberto (e o foco nele) fecha só o cartão: a janela fica", async () => {
+    await abrir();
+    const ajuda = doc().querySelector<HTMLElement>(".ap-ajuda")!;
+    await m.clicar(ajuda);
+    expect(doc().querySelector(".ap-ajuda-cartao")).toBeTruthy();
+    await m.tecla(ajuda, "Escape");
+    expect(doc().querySelector(".ap-ajuda-cartao")).toBeNull();
+    expect(fechar).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(ajuda);
+    await m.tecla(ajuda, "Escape");
+    expect(fechar).toHaveBeenCalledTimes(1);
+  });
+
+  it("escolher um formato avisa quem guarda a preferência, e Salvar pede o arquivo no formato escolhido", async () => {
+    await abrir();
+    await m.clicar(formatos()[1]);
+    expect(escolheu).toHaveBeenCalledWith("pdfa");
+    await enviar();
+    expect(salvar).toHaveBeenCalledWith("pdfa", { citacoes: "pronto", arquivos: "zip" });
+  });
+
+  it("pelo teclado: as setas trocam de formato e Enter salva", async () => {
+    await abrir();
+    await m.tecla(formatos()[0], "ArrowDown");
+    expect(escolheu).toHaveBeenLastCalledWith("pdfa");
+    await m.tecla(formatos()[1], "Enter");
+    expect(salvar).toHaveBeenCalledWith("pdfa", { citacoes: "pronto", arquivos: "zip" });
+  });
+
+  it("Cancelar fecha sem salvar", async () => {
+    await abrir();
+    await m.clicar(botao("Cancelar"));
+    expect(fechar).toHaveBeenCalledTimes(1);
+    expect(salvar).not.toHaveBeenCalled();
+  });
+
+  it("o que sai simplificado fica recolhido, com o número de itens, e abre ao apertar; no PDF não aparece nada", async () => {
+    await abrir();
+    expect(doc().querySelector(".ex-simplificado")).toBeNull();
+    await m.clicar(formatos()[1]);
+    const alto = botao("Sai simplificado (1)");
+    expect(alto.getAttribute("aria-expanded")).toBe("false");
+    expect(doc().querySelector(".ex-simplificado__lista")).toBeNull();
+    await m.clicar(alto);
+    expect(doc().querySelector(".ex-simplificado__lista")?.textContent).toContain("“Ficha.pdf” sai em branco");
+    await m.clicar(formatos()[0]);
+    expect(doc().querySelector(".ex-simplificado")).toBeNull();
+  });
+
+  it("trabalho sem nada a simplificar: o PDF/A também não mostra a linha", async () => {
+    await abrir({ formatoInicial: "pdfa", avisosDe: () => [] });
+    expect(doc().querySelector(".ex-simplificado")).toBeNull();
+  });
+
+  it("o último arquivo de cada formato aparece embaixo do nome, com “Mostrar na pasta”", async () => {
+    const agora = Date.now();
+    await abrir({ ultimos: { pdf: { caminho: "C:\\Users\\Maria\\Documents\\Relato.pdf", quando: agora } }, aoMostrar: mostrar });
+    expect(doc().textContent).toContain("Relato.pdf");
+    expect(doc().textContent).not.toContain("Users");
+    await m.clicar(botao("Mostrar na pasta o último PDF"));
+    expect(mostrar).toHaveBeenCalledWith("C:\\Users\\Maria\\Documents\\Relato.pdf");
+    expect(botao("Mostrar na pasta o último PDF/A")).toBeUndefined();
+  });
+
+  it("no navegador (sem como mostrar a pasta), o último arquivo aparece, mas sem “Mostrar na pasta”", async () => {
+    await abrir({ ultimos: { pdf: { caminho: "Relato.pdf", quando: Date.now() } } });
+    expect(doc().textContent).toContain("Relato.pdf");
+    expect(botao("Mostrar na pasta")).toBeUndefined();
+  });
+
+  it("enquanto o arquivo é montado, o botão diz o que está sendo montado e nada mais se mexe; Esc não fecha", async () => {
+    await abrir({ formatoInicial: "pdfa", exportando: true });
+    expect((botao("Montando o PDF/A…") as HTMLButtonElement).disabled).toBe(true);
+    expect((botao("Cancelar") as HTMLButtonElement).disabled).toBe(true);
+    expect(doc().querySelector("fieldset")!.disabled).toBe(true);
+    await act(async () => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    expect(fechar).not.toHaveBeenCalled();
+    await enviar();
+    expect(salvar).not.toHaveBeenCalled();
+  });
+
+  it("Esc fecha a janela quando nada está sendo montado", async () => {
+    await abrir();
+    await act(async () => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    expect(fechar).toHaveBeenCalledTimes(1);
+  });
+
+  it("quando o arquivo é salvo (e a espera já acabou), a janela se fecha sozinha", async () => {
+    await abrir({ exportando: false, concluida: false });
+    expect(fechar).not.toHaveBeenCalled();
+    await abrir({ exportando: false, concluida: true });
+    expect(fechar).toHaveBeenCalled();
+  });
+
+  describe("o Markdown", () => {
+    it("“Texto pronto” × “Para o Pandoc” só aparece no Markdown, e fica sempre à vista, tenha o trabalho citações ou não", async () => {
+      await abrir();
+      expect(grupo("Citações")).toHaveLength(0);
+      await m.clicar(formatos()[3]);
+      expect(grupo("Citações").map((r) => r.textContent)).toEqual(["Texto pronto", "Para o Pandoc"]);
+      await m.clicar(formatos()[0]);
+      expect(grupo("Citações")).toHaveLength(0);
+    });
+
+    it("o texto pronto e o .zip são o padrão, e as escolhas mudam o que Salvar entrega", async () => {
+      await abrir({ formatoInicial: "md" });
+      expect(grupo("Citações").map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+      expect(grupo("Arquivos").map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+      expect(grupo("Arquivos").map((r) => r.textContent)).toEqual(["Um .zip com tudo", "Uma pasta ao lado"]);
+      await m.clicar(grupo("Citações")[1]);
+      expect(mudouMarkdown).toHaveBeenLastCalledWith({ citacoes: "pandoc", arquivos: "zip" });
+      await m.clicar(grupo("Arquivos")[1]);
+      expect(mudouMarkdown).toHaveBeenLastCalledWith({ citacoes: "pandoc", arquivos: "pasta" });
+      await enviar();
+      expect(salvar).toHaveBeenCalledWith("md", { citacoes: "pandoc", arquivos: "pasta" });
+    });
+
+    it("abre com as escolhas da última vez", async () => {
+      await abrir({ formatoInicial: "md", markdownInicial: { citacoes: "pandoc", arquivos: "pasta" } });
+      expect(grupo("Citações").map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+      expect(grupo("Arquivos").map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+    });
+
+    it("sem imagem nem .bib que vá junto, a escolha dos arquivos não aparece, mas a das citações sim", async () => {
+      await abrir({ formatoInicial: "md", arquivosDoMarkdown: (c) => (c === "pandoc" ? "o .bib" : null) });
+      expect(grupo("Citações")).toHaveLength(2);
+      expect(grupo("Arquivos")).toHaveLength(0);
+      await m.clicar(grupo("Citações")[1]);
+      expect(grupo("Arquivos")).toHaveLength(2);
+    });
+
+    it("enquanto monta, as escolhas do Markdown também ficam paradas", async () => {
+      await abrir({ formatoInicial: "md", exportando: true });
+      expect(Array.from(doc().querySelectorAll("fieldset")).every((f) => f.disabled)).toBe(true);
+      expect((botao("Montando o Markdown…") as HTMLButtonElement).disabled).toBe(true);
+    });
+  });
+});
