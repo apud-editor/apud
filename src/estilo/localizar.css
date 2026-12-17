@@ -4,7 +4,7 @@
 /* Um ponto sem largura entre o texto e a gaveta da direita: a barrinha se prende à borda direita do texto. */
 .localizar-lugar {
   position: relative;
-  z-index: 9;
+  z-index: var(--camada-localizar);
   flex: none;
   width: 0;
   height: 0;

@@ -4,7 +4,7 @@
 .ap-janela-veu {
   position: fixed;
   inset: 0;
-  z-index: 10; /* abaixo do menu e da janelinha (20), acima do aviso (9) */
+  z-index: var(--camada-janela); /* abaixo do menu e da janelinha, acima do aviso, e acima de toda a moldura da tela de escrita (o véu cobre o cabeçalho e a barra) */
   box-sizing: border-box;
   display: flex;
   align-items: center;

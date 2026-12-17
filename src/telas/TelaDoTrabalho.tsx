@@ -30,6 +30,10 @@ import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento 
 import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
 import Previa from "./Previa";
+import { janelaEstreita } from "./moldura/lugar-do-texto";
+import { useAmpliacaoDaPrevia } from "./moldura/useAmpliacaoDaPrevia";
+import { useLarguraDaJanela } from "./moldura/useLarguraDaJanela";
+import { ligarOEscDaPrevia } from "./moldura/esc-da-previa";
 import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
 import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
@@ -344,6 +348,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     } else setPainel((atual) => (atual === qual ? null : qual));
   };
   alternarPainelRef.current = alternarPainel;
+  // "Ampliar" na Prévia (R6e): ela sempre abre nos 560 px, mesmo que tenha sido ampliada antes (pendência 7).
+  const larguraDaJanela = useLarguraDaJanela();
+  const { ampliacao, alternar: alternarAAmpliacao, reduzir: reduzirAPrevia } = useAmpliacaoDaPrevia(painel === "previa", larguraDaJanela);
   const exibicao = useExibicao();
   // O modo foco (R6d): a tela inteira vira o texto; o mouse e o teclado dizem o que aparece (useFocoNaTela.ts).
   const emFoco = exibicao.modoFoco && !edicao;
@@ -437,6 +444,20 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     fechar: () => setPainel(null),
     devolverOCursor: () => comandos.current?.devolverOCursor(),
   });
+  // O Esc da Prévia por cima do texto (R6e): ampliada, "Reduzir"; só por cima do texto (abaixo de 1360 px), fecha; o cursor volta ao texto.
+  const daPrevia = useRef({ ampliada: false, porCima: false });
+  daPrevia.current = { ampliada: ampliacao !== null, porCima: painel === "previa" && janelaEstreita(larguraDaJanela) };
+  useEffect(
+    () =>
+      ligarOEscDaPrevia({
+        ampliada: () => daPrevia.current.ampliada,
+        porCima: () => daPrevia.current.porCima,
+        reduzir: reduzirAPrevia,
+        fechar: () => setPainel(null),
+        devolverOCursor: () => comandos.current?.devolverOCursor(),
+      }),
+    [],
+  );
   // Alt+M: o modo foco (não existe no Editor de modelo); Alt+V: o "Ver elementos". Com uma janela aberta na frente, esperam.
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
@@ -1227,6 +1248,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
           </>
         }
         direita={painel === "previa" ? "previa" : painel ? "coluna" : null}
+        previaAmpliada={ampliacao !== null}
+        // O Localizar abre no texto: a Prévia por cima dele sai da frente (ampliada, volta ao tamanho de antes; abaixo de 1360 px, fecha).
+        aoLocalizar={() => {
+          if (painel !== "previa" || !(ampliacao !== null || janelaEstreita(larguraDaJanela))) return;
+          reduzirAPrevia();
+          if (janelaEstreita(larguraDaJanela)) setPainel(null);
+        }}
         colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do modelo" } : {})} />}
         lateral={
           painel === "previa" ? (
@@ -1238,6 +1266,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
               aoFechar={() => setPainel(null)}
               cursor={cursor}
               lerCursor={lerCursor}
+              ampliada={ampliacao}
+              aoAmpliar={alternarAAmpliacao}
             />
           ) : painel === "referencias" ? (
             <Gaveta

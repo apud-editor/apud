@@ -1,0 +1,153 @@
+/* A Prévia (R6e): a gaveta da direita que mostra as páginas do PDF, montadas pelo mesmo motor da exportação.
+   O alto (o título, a página, "Atualizar", "Ampliar" e o ✕) é o cabeçalho de 40 px das gavetas (moldura.css) e fica parado;
+   só o miolo rola. A moldura em volta da página (`moldura-previa`) é fina: a página ocupa a maior parte do espaço (R4a).
+   Onde a gaveta fica (ao lado do texto, ou por cima dele como camada) e o "Ampliar" são da moldura.css e do lugar-do-texto.ts.
+   Medidas e cores: documentos/consulta/sistema-de-design.md, seções 2 a 4. */
+
+.previa {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+}
+
+/* "Atualizar sozinha" e o "?" dele, numa linha embaixo do cabeçalho. */
+.previa-faixa {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-4) var(--esp-8);
+  border-bottom: 1px solid var(--linha);
+}
+.previa-faixa > .ap-interruptor {
+  flex: none;
+}
+
+/* O "atualizando" do alto: o carregando pequeno na frente (as três palavrinhas e a abelha). */
+.previa-atualizando {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+
+/* O que a Prévia tem a dizer: a prévia desatualizada (atualização sozinha desligada), a fonte que o computador não tem e o erro. */
+.previa-aviso {
+  flex: none;
+  margin: 0;
+  padding: var(--esp-8) var(--esp-16);
+  border-bottom: 1px solid var(--linha);
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.previa-aviso--erro {
+  background: var(--hover-perigo);
+  color: var(--perigo);
+  white-space: pre-wrap;
+}
+
+/* O miolo rola, só na vertical. */
+.previa-miolo {
+  flex: 1 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: var(--esp-20);
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--moldura-previa);
+}
+.previa-miolo:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.previa-miolo > * {
+  flex-shrink: 0;
+}
+
+/* A primeira montagem: o carregando grande, no meio do que sobra, um pouco acima do centro exato. */
+.previa-espera {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-12);
+  padding-bottom: 8vh;
+  text-align: center;
+}
+.previa-espera__frase {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
+/* As páginas vêm do Typst como um SVG; aqui ele ocupa a largura do miolo. Abaixo de 1360 px, "Ampliar" põe a Prévia no lugar
+   do texto, com a página 1,25 vez maior (519 px × 1,25 = 649 px), no meio. */
+.previa-paginas {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+}
+.previa[data-ampliada="no-lugar"] .previa-paginas {
+  max-width: 649px;
+}
+.previa-paginas svg.typst-doc {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* As folhas brancas atrás do desenho, uma por página, com a sombra-folha (o fio de 1 px e a sombra). O desenho só põe o que
+   está escrito em cada página; a folha branca é daqui, nos dois temas. */
+.previa-folhas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.previa-folha {
+  position: absolute;
+  left: 0;
+  background: var(--folha);
+  box-shadow: var(--sombra-folha);
+}
+
+/* As regras que o Typst manda dentro do SVG (o <style> dele é tirado em motor.ts). */
+.previa-paginas svg {
+  fill: none;
+}
+.previa-paginas .typst-text {
+  pointer-events: bounding-box;
+}
+.previa-paginas .tsel,
+.previa-paginas .tsel span {
+  left: 0;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  text-align: justify;
+  text-align-last: justify;
+  white-space: pre;
+  color: transparent;
+}
+.previa-paginas .tsel::selection,
+.previa-paginas .tsel span::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--destaque) 35%, transparent);
+}
+.previa-paginas .pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}

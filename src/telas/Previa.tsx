@@ -1,4 +1,8 @@
-import { BotaoDeIcone } from "../pecas/Botao";
+import { Botao } from "../pecas/Botao";
+import { Ajuda } from "../pecas/Ajuda";
+import { Interruptor } from "../pecas/Interruptor";
+import { CabecalhoDaGaveta } from "./moldura/GavetaDaMoldura";
+import type { Ampliacao } from "./moldura/lugar-do-texto";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Documento } from "../documento/modelo";
 import { documentoParaTypst } from "../conversor/typst";
@@ -11,7 +15,7 @@ import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { avisoDeFonte } from "./fonte";
 import { Escrevendo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
-import { dividirPaginas, paginasParaMontar } from "./paginas-do-svg";
+import { dividirPaginas, paginaNaTela, paginasParaMontar } from "./paginas-do-svg";
 import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
 import { aoMudarOTexto, escolherPreviaAutomatica, lerPreviaAutomatica, ouvirPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
@@ -26,17 +30,25 @@ interface Props {
   /** Avisa quando o cursor muda de bloco; lerCursor diz em que bloco ele está. */
   cursor?: EventTarget;
   lerCursor?: () => number | null;
+  /** A Prévia está ampliada: a página no tamanho real ("real") ou 1,25 vez maior, no lugar do texto ("no-lugar"). Sem isto, aberta (R6e). */
+  ampliada?: Ampliacao | null;
+  /** "Ampliar" e "Reduzir" (o mesmo botão). */
+  aoAmpliar?: () => void;
 }
+
+/** A frase do "?" ao lado de "Atualizar sozinha". */
+const FRASE_DA_ATUALIZACAO = "Ligada, a prévia se refaz sozinha quando você para de digitar. Desligada, só muda quando você aperta Atualizar.";
 
 /** A prévia do PDF: as páginas de verdade, montadas pelo mesmo motor da exportação. */
 /** O espaço entre as folhas na prévia, em pt (as medidas do desenho do Typst). */
 const ESPACO = 16;
 
-export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, cursor, lerCursor }: Props) {
+export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, cursor, lerCursor, ampliada = null, aoAmpliar }: Props) {
   const [svg, setSvg] = useState<string | null>(null);
   const [situacao, setSituacao] = useState<"montando" | "pronta" | "erro">("montando");
   const [erro, setErro] = useState("");
-  const [selo, setSelo] = useState("");
+  /** Em que página a pessoa está olhando, e quantas há ("Página 3 de 12" no alto). */
+  const [pagina, setPagina] = useState({ atual: 0, total: 0 });
   const [avisoDaFonte, setAvisoDaFonte] = useState<string | null>(null);
   /** "Atualizar sozinha": escolha do programa (como o tema), guardada neste computador. */
   const [automatica, setAutomatica] = useState(() => lerPreviaAutomatica());
@@ -60,7 +72,9 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   const nomeRef = useRef(nome);
   nomeRef.current = nome;
   const caixa = useRef<HTMLDivElement>(null);
-  const lateral = useRef<HTMLElement>(null);
+  /** O miolo, que é o que rola (o alto da Prévia fica parado). */
+  const lateral = useRef<HTMLDivElement>(null);
+  const aside = useRef<HTMLElement>(null);
   /** Onde cada bloco ficou na última montagem, e a altura de cada folha (pt). */
   const posicoes = useRef<PosicaoDoBloco[]>([]);
   const alturas = useRef<number[]>([]);
@@ -89,6 +103,19 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     }
   };
 
+  /** Diz em que página a pessoa está olhando ("Página 3 de 12"). */
+  const contarAPagina = () => {
+    const doc = caixa.current?.querySelector("svg.typst-doc");
+    const painel = lateral.current;
+    if (!doc || !painel) return;
+    const largura = Number(doc.getAttribute("width")) || 1;
+    const caixaDoDesenho = doc.getBoundingClientRect();
+    const escala = caixaDoDesenho.width / largura;
+    const topoDoDesenho = caixaDoDesenho.top - painel.getBoundingClientRect().top + painel.scrollTop;
+    const atual = paginaNaTela(alturas.current, ESPACO, escala, topoDoDesenho, painel.scrollTop, painel.clientHeight);
+    setPagina((antes) => (antes.atual === atual && antes.total === alturas.current.length ? antes : { atual, total: alturas.current.length }));
+  };
+
   /** Rola a prévia até o bloco do cursor, se ele não estiver à vista. */
   const acompanhar = () => {
     const indice = lerCursorRef.current?.();
@@ -105,26 +132,24 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     if (destino !== null) painel.scrollTo({ top: destino, behavior: "smooth" });
   };
 
-  // O Typst entrega as páginas coladas umas nas outras. Aqui cada página ganha
-  // fundo branco e um espaço entre ela e a próxima, como folhas de papel.
+  // O Typst entrega as páginas coladas umas nas outras. Aqui cada página ganha um espaço entre ela e a próxima, e uma folha
+  // branca com a sombra-folha por baixo (R6e): a folha é uma caixa de HTML atrás do desenho, porque a sombra do sistema de
+  // design (um fio de 1 px mais a sombra) é um box-shadow, que um desenho SVG não tem.
   useLayoutEffect(() => {
-    const doc = caixa.current?.querySelector("svg.typst-doc");
-    if (!doc) return;
+    const raiz = caixa.current;
+    const doc = raiz?.querySelector("svg.typst-doc");
+    if (!raiz || !doc) return;
+    raiz.querySelector(":scope > .previa-folhas")?.remove();
     const paginas = Array.from(doc.querySelectorAll<SVGGElement>(":scope > g.typst-page"));
     let y = 0;
     let largura = 0;
     alturas.current = [];
+    const folhas: { y: number; w: number; h: number }[] = [];
     for (const g of paginas) {
       const w = Number(g.dataset.pageWidth ?? g.getAttribute("data-page-width"));
       const h = Number(g.dataset.pageHeight ?? g.getAttribute("data-page-height"));
       g.setAttribute("transform", `translate(0, ${y})`);
-      const fundo = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      fundo.setAttribute("x", "0");
-      fundo.setAttribute("y", String(y));
-      fundo.setAttribute("width", String(w));
-      fundo.setAttribute("height", String(h));
-      fundo.setAttribute("class", "folha-da-previa");
-      doc.insertBefore(fundo, g);
+      folhas.push({ y, w, h });
       alturas.current.push(h);
       y += h + ESPACO;
       largura = Math.max(largura, w);
@@ -133,27 +158,53 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     doc.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
     doc.setAttribute("width", String(largura));
     doc.setAttribute("height", String(altura));
+    // As folhas, em porcentagem da caixa do desenho: acompanham a largura da Prévia (aberta, ampliada) sem refazer a conta.
+    const caixaDasFolhas = document.createElement("div");
+    caixaDasFolhas.className = "previa-folhas";
+    caixaDasFolhas.setAttribute("aria-hidden", "true");
+    for (const f of folhas) {
+      const folha = document.createElement("div");
+      folha.className = "previa-folha";
+      folha.style.top = `${(f.y / altura) * 100}%`;
+      folha.style.width = `${(f.w / largura) * 100}%`;
+      folha.style.height = `${(f.h / altura) * 100}%`;
+      caixaDasFolhas.appendChild(folha);
+    }
+    raiz.insertBefore(caixaDasFolhas, raiz.firstChild);
     montarAsVisiveis();
+    contarAPagina();
     acompanhar();
   }, [svg, entregue]);
 
-  // Rolou ou mudou o tamanho: as páginas que chegaram perto ganham conteúdo.
+  // Rolou ou mudou o tamanho (a janela, ou a Prévia ampliada): as páginas que chegaram perto ganham conteúdo, e o número da
+  // página se refaz. Ao mudar de largura, a pessoa fica no mesmo ponto das páginas (a altura do desenho cresce com a largura).
   useEffect(() => {
     const painel = lateral.current;
     if (!painel) return;
     let quadro = 0;
+    let larguraAntes = painel.clientWidth;
     const aoRolar = () => {
       if (quadro) return;
       quadro = requestAnimationFrame(() => {
         quadro = 0;
         montarAsVisiveis();
+        contarAPagina();
       });
+    };
+    const aoMudarDeTamanho = () => {
+      const agora = painel.clientWidth;
+      if (larguraAntes > 0 && agora > 0 && agora !== larguraAntes) painel.scrollTop = (painel.scrollTop * agora) / larguraAntes;
+      if (agora > 0) larguraAntes = agora;
+      aoRolar();
     };
     painel.addEventListener("scroll", aoRolar, { passive: true });
     window.addEventListener("resize", aoRolar);
+    const observador = typeof ResizeObserver === "function" ? new ResizeObserver(aoMudarDeTamanho) : null;
+    observador?.observe(painel);
     return () => {
       painel.removeEventListener("scroll", aoRolar);
       window.removeEventListener("resize", aoRolar);
+      observador?.disconnect();
       if (quadro) cancelAnimationFrame(quadro);
     };
   }, []);
@@ -187,7 +238,6 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       setAtualizando(true);
       try {
         const { modelo, csl } = lerNorma.current();
-        setSelo(modelo.identificacao.nome);
         const doc = ler();
         // As listas de referências vêm prontas do worker (parte 5a; 5d-1b: uma por capítulo, se o modelo pede); sem mudança nas obras, nem são montadas de novo.
         // Num estilo importado, as citações do texto também (4a-3b).
@@ -266,42 +316,41 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   };
 
   const topo = topoDaPrevia({ automatica, desatualizada, montando: atualizando });
+  const atualizandoAVista = esperaDoAtualizar.visivel && entregue;
 
   return (
-    <aside ref={lateral} className="previa" aria-label="Prévia do PDF">
-      <div className="previa-topo">
-        <span className="previa-titulo">Prévia do PDF</span>
-        {selo && <span className="selo-norma">{selo}</span>}
-        {esperaDoAtualizar.visivel && entregue && (
-          <span className="dica dica-com-favo">
-            <AbelhaDaEspera pronto={esperaDoAtualizar.pronto} aoTerminar={esperaDoAtualizar.terminou} />
-            atualizando
-          </span>
-        )}
-        <span style={{ flex: 1 }} />
-        <button
-          type="button"
-          className={`btn previa-atualizar ${topo.botaoEmDestaque ? "primario" : ""}`}
-          style={{ minHeight: 32 }}
-          disabled={topo.botaoDesligado}
-          onClick={atualizar}
-          title="Refaz a prévia agora, com o texto como está"
-        >
-          Atualizar
-        </button>
-        <BotaoDeIcone nome="Fechar a Prévia" icone="fechar" altura={28} onClick={aoFechar} />
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={automatica}
-        className={`previa-chave ${automatica ? "on" : ""}`}
-        onClick={() => escolherAutomatica(!automatica)}
-        title="Ligada, a prévia se refaz sozinha quando você para de digitar. Desligada, só muda quando você aperta Atualizar."
+    <aside ref={aside} className="previa" aria-label="Prévia do PDF" data-ampliada={ampliada ?? undefined}>
+      <CabecalhoDaGaveta
+        titulo="Prévia"
+        // O número da página dá lugar ao carregando pequeno enquanto atualiza (R4b-6).
+        apoio={
+          atualizandoAVista ? (
+            <span className="previa-atualizando">
+              <AbelhaDaEspera pronto={esperaDoAtualizar.pronto} aoTerminar={esperaDoAtualizar.terminou} />
+              atualizando
+            </span>
+          ) : pagina.total > 0 ? (
+            `Página ${pagina.atual} de ${pagina.total}`
+          ) : null
+        }
+        aoFechar={aoFechar}
+        nomeDoFechar="Fechar a Prévia"
       >
-        <span>Atualizar sozinha</span>
-        <span className="previa-tg" aria-hidden="true" />
-      </button>
+        <Botao altura={28} variante={topo.botaoEmDestaque ? "principal" : "comum"} disabled={topo.botaoDesligado} onClick={atualizar} title="Refaz a prévia agora, com o texto como está">
+          Atualizar
+        </Botao>
+        {aoAmpliar ? (
+          <Botao altura={28} variante="quieto" icone={ampliada ? undefined : "ampliar"} aria-pressed={!!ampliada} onClick={aoAmpliar} title={ampliada ? "Volta a Prévia ao tamanho de antes" : "Mostra a página maior"}>
+            {ampliada ? "Reduzir" : "Ampliar"}
+          </Botao>
+        ) : null}
+      </CabecalhoDaGaveta>
+      <div className="previa-faixa">
+        <Interruptor ligado={automatica} aoMudar={escolherAutomatica}>
+          Atualizar sozinha
+        </Interruptor>
+        <Ajuda nome="Para que serve “Atualizar sozinha”" frase={FRASE_DA_ATUALIZACAO} />
+      </div>
       {topo.faixa && (
         <p className="previa-aviso" role="status">
           Prévia desatualizada: o texto mudou depois desta montagem. Aperte <strong>Atualizar</strong> para ver o PDF como está agora.
@@ -309,20 +358,23 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       )}
       {avisoDaFonte && <p className="previa-aviso">{avisoDaFonte}</p>}
       {situacao === "erro" && (
-        <p className="previa-aviso erro" role="alert">
+        <p className="previa-aviso previa-aviso--erro" role="alert">
           Não consegui montar a prévia: {erro}
         </p>
       )}
-      {svg && entregue ? (
-        // O SVG vem do motor Typst, a partir do texto do próprio trabalho.
-        <div ref={caixa} className="previa-paginas" dangerouslySetInnerHTML={{ __html: partes ? partes.esqueleto : svg }} />
-      ) : situacao !== "erro" ? (
-        // A primeira montagem: a abelha monta a página e, quando as páginas chegam, ela vira colmeia e só então elas aparecem.
-        <div className="previa-espera">
-          <Escrevendo altura={48} pronto={svg !== null} aoTerminar={() => setEntregue(true)} />
-          <p className="dica">Montando as páginas… Na primeira vez, o motor de PDF leva alguns segundos para começar.</p>
-        </div>
-      ) : null}
+      {/* O miolo é o que rola; o alto, com os botões, fica parado. */}
+      <div ref={lateral} className="previa-miolo" tabIndex={0} role="region" aria-label="Páginas da Prévia">
+        {svg && entregue ? (
+          // O SVG vem do motor Typst, a partir do texto do próprio trabalho.
+          <div ref={caixa} className="previa-paginas" dangerouslySetInnerHTML={{ __html: partes ? partes.esqueleto : svg }} />
+        ) : situacao !== "erro" ? (
+          // A primeira montagem: a abelha monta a página e, quando as páginas chegam, ela vira colmeia e só então elas aparecem.
+          <div className="previa-espera">
+            <Escrevendo altura={48} pronto={svg !== null} aoTerminar={() => setEntregue(true)} />
+            <p className="previa-espera__frase">Montando as páginas… Na primeira vez, o motor de PDF leva alguns segundos para começar.</p>
+          </div>
+        ) : null}
+      </div>
     </aside>
   );
 }

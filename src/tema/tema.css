@@ -232,6 +232,20 @@
   --tempo-foco: 0.36s; /* entrar e sair do modo foco */
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1); /* sai rápido, chega macio */
 
+  /* As camadas da tela de escrita (R6e, pendência 30): a ordem de quem fica por cima de quem, escrita aqui e em nenhum outro
+     lugar; o CSS de cada peça usa o nome. Do fundo para a frente: a gaveta e a tira de ícones; a barrinha do Localizar; a
+     Prévia ou a Estrutura por cima do texto; a barra de ferramentas e o cabeçalho; o aviso do canto; o véu e as janelas; e,
+     na frente de tudo, os menus, as janelinhas e as dicas. O teste src/estilo/camadas-da-tela-de-escrita.test.ts confere. */
+  --camada-gaveta: 5;
+  --camada-tira: 6;
+  --camada-localizar: 7;
+  --camada-por-cima: 8;
+  --camada-barra: 9;
+  --camada-cabecalho: 10;
+  --camada-aviso: 12;
+  --camada-janela: 14;
+  --camada-flutua: 20;
+
   /* Os dois contornos (seção 3 da ficha). Valem para os dois temas: usam as cores --destaque e --halo. */
   --contorno-selecao: 0 0 0 1px var(--destaque), 0 0 0 4px var(--halo); /* a borda de 1 px em destaque, com o halo de 3 px (use em box-shadow) */
   --contorno-foco: 2px solid var(--destaque); /* o foco do teclado (use em outline) */
@@ -409,7 +423,7 @@
   --falta-letra: #f5d77a; /* Letra sobre falta-fundo. */
   --falta-faixa: #e8c35a; /* Faixa de 4 px na borda esquerda do campo que falta. */
   --achado: #4f3f12; /* Localizar: as palavras achadas (no escuro, com letra branca). */
-  --achado-atual: #8a6a12; /* Localizar: a palavra atual. */
+  --achado-atual: #846512; /* Localizar: a palavra atual. */
   --achado-contorno: #e8c35a; /* Contorno da palavra atual, no Localizar. */
   --vazio-favo: #363d54; /* O vazio: o favo apagado. */
   --vazio-voo-inicio: #3a4260; /* O vazio: o começo do voo e o anel de pontos. */

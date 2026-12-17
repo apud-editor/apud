@@ -53,6 +53,9 @@ const TEXTO: [Lado, Lado][] = [
   // estado (texto-2 sobre superficie, perigo no "Não salvo") e o que fica sobre a moldura da Prévia.
   ["texto", "moldura-previa"],
   ["texto-2", "moldura-previa"],
+  // A Prévia (R6e, previa.css): o "Página 3 de 12" e o "atualizando" (texto-2 sobre superficie), a frase do carregando
+  // (texto-2 sobre moldura-previa, acima), o aviso (falta-letra sobre falta-fundo, acima) e o erro de montagem.
+  ["perigo", "hover-perigo"],
   // O texto e os blocos (R6b, texto-do-editor.css): a citação no texto (letra destaque no fundo citacao), o rótulo do bloco
   // na margem e a contagem de palavras (texto-2 sobre fundo, já acima), a nota que falta dado (falta-letra sobre
   // falta-fundo, já acima) e a citação com aviso grave (perigo sobre hover-perigo, já acima).
@@ -142,9 +145,9 @@ describe("o contraste das cores das peças comuns (R5e-1)", () => {
     });
   }
 
-  it("o Localizar (R6d): a letra sobre a palavra atual fica em 4:1 ou mais (no escuro, as cores da ficha dão 4,3:1)", () => {
+  it("o Localizar: a letra sobre a palavra atual fica em 4,5:1 ou mais, como as outras letras (no escuro, #846512; R6e, pendência 32)", () => {
     for (const tema of ["claro", "escuro"] as const) {
-      expect(contraste(valor(tema, "texto"), valor(tema, "achado-atual")), tema).toBeGreaterThanOrEqual(4);
+      expect(contraste(valor(tema, "texto"), valor(tema, "achado-atual")), tema).toBeGreaterThanOrEqual(4.5);
     }
   });
 

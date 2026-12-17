@@ -14,8 +14,12 @@ const semMovimento = () => typeof matchMedia === "function" && matchMedia("(pref
 
 interface Props {
   lado: "esquerda" | "direita";
-  /** A largura aberta, em px. */
+  /** A largura aberta, em px: o que a gaveta ocupa ao lado do texto. */
   largura: number;
+  /** A largura do que a gaveta mostra, se for maior que a dela (R6e): o conteúdo vira uma camada por cima do texto, presa à
+   *  borda direita da gaveta e crescendo para a esquerda (a Prévia abaixo de 1360 px, e a Prévia ampliada). Com `largura` 0, a
+   *  gaveta não ocupa lugar nenhum: o texto não se mexe. */
+  larguraDaCamada?: number;
   /** O que mostrar; null fecha a gaveta. */
   children: ReactNode | null;
   /** Por cima do texto, como camada (a Estrutura pedida com uma coluna aberta, na janela estreita). */
@@ -25,11 +29,20 @@ interface Props {
 }
 
 /** A caixa da gaveta: anima a largura e guarda o conteúdo de quem está fechando até o fim da animação. */
-export function GavetaDaMoldura({ lado, largura, children, porCima, rotulo }: Props) {
+export function GavetaDaMoldura({ lado, largura, larguraDaCamada, children, porCima, rotulo }: Props) {
   const aberta = children !== null && children !== undefined && children !== false;
   const [fechando, setFechando] = useState<ReactNode | null>(null);
   const ultimo = useRef<ReactNode | null>(null);
   if (aberta) ultimo.current = children;
+  // Quem está fechando fica como estava (a largura e se era camada) até a animação acabar.
+  const larguraDeAgora = larguraDaCamada ?? largura;
+  const ultimaLargura = useRef(larguraDeAgora);
+  const eraCamada = useRef(false);
+  if (aberta) {
+    ultimaLargura.current = larguraDeAgora;
+    eraCamada.current = larguraDeAgora > largura;
+  }
+  const camada = aberta ? larguraDeAgora > largura : eraCamada.current && !!fechando;
 
   useEffect(() => {
     if (aberta) {
@@ -46,21 +59,24 @@ export function GavetaDaMoldura({ lado, largura, children, porCima, rotulo }: Pr
     return () => window.clearTimeout(relogio);
   }, [aberta]);
 
-  const conteudo = aberta ? children : fechando;
+  const vista = aberta ? children : fechando;
   return (
     <div
       className="md-gaveta"
       data-lado={lado}
       data-aberta={aberta ? "" : undefined}
       data-por-cima={porCima && aberta ? "" : undefined}
+      data-camada={camada ? "" : undefined}
+      // A camada que não ocupa lugar ao lado do texto (a Prévia abaixo de 1360 px): é ela que entra deslizando.
+      data-solta={camada && (aberta ? largura : 0) === 0 ? "" : undefined}
       data-area={aberta ? rotulo : undefined}
       style={{ width: aberta ? largura : 0 }}
       // Fechando: o conteúdo ainda aparece, mas não recebe o mouse nem o teclado.
       inert={!aberta || undefined}
     >
-      {conteudo ? (
-        <div className="md-gaveta__dentro" style={{ width: largura }}>
-          {conteudo}
+      {vista ? (
+        <div className="md-gaveta__dentro" style={{ width: aberta ? larguraDeAgora : ultimaLargura.current }}>
+          {vista}
         </div>
       ) : null}
     </div>

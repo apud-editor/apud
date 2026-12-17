@@ -30,16 +30,6 @@
   font-weight: 600;
 }
 
-.selo-norma {
-  display: inline-block;
-  padding: var(--esp-2) var(--esp-10);
-  border-radius: var(--canto-redondo);
-  background: var(--destaque-claro);
-  color: var(--destaque-escuro);
-  font-size: var(--letra-12-5);
-  font-weight: 600;
-}
-
 .faixa-erro {
   flex: none;
   display: flex;

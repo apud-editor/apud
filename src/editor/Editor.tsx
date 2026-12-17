@@ -99,6 +99,10 @@ interface Props {
   /** O que está aberto à direita (R6a): a Prévia (560 px) ou uma coluna (Referências, Opções do bloco: 400 px, 340 px na
    *  janela estreita). Com isto, o texto desliza e ajusta a largura; sem isto, nada abre à direita. */
   direita?: Direita;
+  /** A Prévia está ampliada (R6e): ela cresce por cima do texto, que não se mexe. */
+  previaAmpliada?: boolean;
+  /** O Localizar abriu (R6e): a Prévia por cima do texto sai da frente dele. */
+  aoLocalizar?: () => void;
   /** Um painel ao lado do texto (como a prévia do PDF). Pode ser uma função, para o painel que precisa do editor (as opções do bloco). */
   lateral?: React.ReactNode | ((editor: EditorTipTap | null) => React.ReactNode);
   /** A janelinha do ⚙ pede o painel completo ("Mais opções…"), no modo que estava aberto. */
@@ -159,6 +163,8 @@ export default function Editor({
   aoMudarSelecao,
   colunaDeIcones,
   direita,
+  previaAmpliada,
+  aoLocalizar,
   lateral,
   aoAbrirPainel,
   aoMudarOColado,
@@ -204,7 +210,7 @@ export default function Editor({
   // O lugar do texto (R6a): a Estrutura ao lado, por cima ou fora; a largura da coluna da direita; a coluna do texto.
   const largura = useLarguraDaJanela();
   const direitaAgora: Direita = modoFoco ? null : (direita ?? null);
-  const lugar = lugarDoTexto({ janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima });
+  const lugar = lugarDoTexto({ janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima, previaAmpliada });
   // O Editor de modelo põe o índice dele no lugar da Estrutura: ali nada sai do lado do texto.
   const estruturaTirada = !esquerda && tiraAEstrutura(largura, direitaAgora);
   useLayoutEffect(() => definirEstruturaTirada(estruturaTirada), [estruturaTirada]);
@@ -628,6 +634,7 @@ export default function Editor({
     if (!editor || editor.isDestroyed) return;
     // O Localizar mora no texto: no modo foco, sai-se dele primeiro.
     if (modoFoco) sairDoModoFoco();
+    aoLocalizar?.();
     setLocalizando((antes) => ({ modo, vez: (antes?.vez ?? 0) + 1, texto: antes ? "" : buscaDaSelecao(editor) }));
   };
   const abrirOLocalizarRef = useRef(abrirOLocalizar);
@@ -926,7 +933,7 @@ export default function Editor({
             />
           </div>
         )}
-        <GavetaDaMoldura lado="direita" largura={larguraDaDireita.current} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
+        <GavetaDaMoldura lado="direita" largura={direitaAgora === "previa" ? lugar.direita : larguraDaDireita.current} larguraDaCamada={lugar.previa?.largura} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
           {conteudoDaDireita}
         </GavetaDaMoldura>
         {colunaDeIcones}

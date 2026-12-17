@@ -57,3 +57,19 @@ export function paginasParaMontar(
   }
   return indices;
 }
+
+/**
+ * Em que página a pessoa está olhando (1 a N; 0 sem páginas): a que está a um terço da janela, contando de cima. Entre duas
+ * páginas, a de baixo. As medidas são as de `paginasParaMontar`.
+ */
+export function paginaNaTela(alturas: number[], espaco: number, escala: number, topoDoDesenho: number, rolagem: number, alturaDaJanela: number): number {
+  if (alturas.length === 0) return 0;
+  const ponto = rolagem + alturaDaJanela / 3;
+  let topo = topoDoDesenho;
+  for (let i = 0; i < alturas.length; i++) {
+    const fundo = topo + alturas[i] * escala;
+    if (ponto <= fundo) return i + 1;
+    topo = fundo + espaco * escala;
+  }
+  return alturas.length;
+}

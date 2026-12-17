@@ -10,7 +10,7 @@
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 20; /* acima da janela (10) e do aviso (9) */
+  z-index: var(--camada-flutua); /* acima da janela e do aviso */
   box-sizing: border-box;
   width: max-content;
   max-width: 292px;
