@@ -18,7 +18,7 @@ describe("a Etiqueta", () => {
         <Etiqueta tom="pasta-rosa">Mestrado</Etiqueta>
       </>,
     );
-    const es = [...m.div.querySelectorAll<HTMLElement>(".ap-etiqueta")];
+    const es = Array.from(m.div.querySelectorAll<HTMLElement>(".ap-etiqueta"));
     expect(es.map((e) => e.dataset.tom)).toEqual(["cinza", "amarela", "pasta-rosa"]);
     expect(es.map((e) => e.textContent)).toEqual(["só neste trabalho", "faltam dados", "Mestrado"]);
     expect(m.div.querySelector("button")).toBeNull();

@@ -24,7 +24,7 @@ describe("a galeria das peças", () => {
 
   it("o seletor de tema troca o tema da página", async () => {
     await m.desenhar(<GaleriaDasPecas />);
-    const escuro = [...m.div.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((b) => b.textContent === "Escuro")!;
+    const escuro = Array.from(m.div.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find((b) => b.textContent === "Escuro")!;
     await m.clicar(escuro);
     expect(document.documentElement.getAttribute("data-tema")).toBe("escuro");
   });

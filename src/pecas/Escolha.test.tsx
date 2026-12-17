@@ -11,7 +11,7 @@ const tres = [
 
 describe("a EscolhaEntrePoucas", () => {
   const m = montagem();
-  const radios = () => [...m.div.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  const radios = () => Array.from(m.div.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
 
   it("é um grupo de escolha única com nome, e só o escolhido está marcado", async () => {
     await m.desenhar(<EscolhaEntrePoucas rotulo="Alinhamento" opcoes={tres} valor="b" aoMudar={() => {}} />);
@@ -73,7 +73,7 @@ describe("a EscolhaComDescricao", () => {
     { valor: "word", rotulo: "Word", descricao: "Para editar depois." },
     { valor: "md", rotulo: "Markdown" },
   ];
-  const radios = () => [...m.div.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  const radios = () => Array.from(m.div.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
 
   it("o nome de cada opção é o título, e a descrição vai como descrição para o leitor de tela", async () => {
     await m.desenhar(<EscolhaComDescricao rotulo="Formato" opcoes={opcoes} valor="pdf" aoMudar={() => {}} />);

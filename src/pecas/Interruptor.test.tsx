@@ -18,7 +18,7 @@ describe("o Interruptor", () => {
         </Interruptor>
       </>,
     );
-    const [a, b] = [...m.div.querySelectorAll<HTMLInputElement>("input")];
+    const [a, b] = Array.from(m.div.querySelectorAll<HTMLInputElement>("input"));
     expect(a.getAttribute("role")).toBe("switch");
     expect(a.checked).toBe(true);
     expect(b.checked).toBe(false);
@@ -60,7 +60,7 @@ describe("o Interruptor", () => {
         </Interruptor>
       </>,
     );
-    const [um, dois] = [...m.div.querySelectorAll<HTMLInputElement>("input")];
+    const [um, dois] = Array.from(m.div.querySelectorAll<HTMLInputElement>("input"));
     expect(um.tabIndex).toBe(0);
     um.focus();
     expect(document.activeElement).toBe(um);

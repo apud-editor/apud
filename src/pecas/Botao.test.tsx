@@ -30,7 +30,7 @@ describe("o Botao", () => {
         ))}
       </>,
     );
-    const botoes = [...m.div.querySelectorAll<HTMLButtonElement>("button")];
+    const botoes = Array.from(m.div.querySelectorAll<HTMLButtonElement>("button"));
     expect(botoes.slice(0, 4).map((b) => b.dataset.variante)).toEqual(["comum", "principal", "quieto", "perigoso"]);
     expect(botoes.slice(4).map((b) => b.dataset.altura)).toEqual(["24", "28", "32", "36"]);
   });
@@ -45,7 +45,7 @@ describe("o Botao", () => {
         </Botao>
       </>,
     );
-    const [a, b] = [...m.div.querySelectorAll("button")];
+    const [a, b] = Array.from(m.div.querySelectorAll("button"));
     await m.clicar(a);
     await m.clicar(b);
     expect(aoClicar).toHaveBeenCalledTimes(1);
@@ -93,7 +93,7 @@ describe("o BotaoDeIcone", () => {
         <BotaoDeIcone nome="Mais" icone="mais" />
       </>,
     );
-    const [a, b, c] = [...m.div.querySelectorAll("button")];
+    const [a, b, c] = Array.from(m.div.querySelectorAll("button"));
     expect(a.getAttribute("aria-pressed")).toBe("true");
     expect(b.getAttribute("aria-pressed")).toBe("false");
     expect(c.getAttribute("aria-pressed")).toBeNull();
@@ -107,7 +107,7 @@ describe("o BotaoDeIcone", () => {
         ))}
       </>,
     );
-    expect([...m.div.querySelectorAll<HTMLButtonElement>("button")].map((b) => b.dataset.altura)).toEqual(["24", "28", "32", "36"]);
+    expect(Array.from(m.div.querySelectorAll<HTMLButtonElement>("button")).map((b) => b.dataset.altura)).toEqual(["24", "28", "32", "36"]);
   });
 
   it("o clique chama a ação, e sem poder mexer não chama", async () => {
@@ -118,7 +118,7 @@ describe("o BotaoDeIcone", () => {
         <BotaoDeIcone nome="B" icone="mais" onClick={f} disabled />
       </>,
     );
-    for (const b of m.div.querySelectorAll("button")) await m.clicar(b);
+    for (const b of Array.from(m.div.querySelectorAll("button"))) await m.clicar(b);
     expect(f).toHaveBeenCalledTimes(1);
   });
 

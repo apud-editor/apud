@@ -18,7 +18,7 @@ describe("o Vazio", () => {
     );
     expect(m.div.querySelector("h2")?.textContent).toBe("Nenhum trabalho ainda");
     expect(m.div.querySelectorAll(".ap-vazio__acoes button").length).toBe(1);
-    const desenhos = [...m.div.querySelectorAll(".ap-vazio__desenho")];
+    const desenhos = Array.from(m.div.querySelectorAll(".ap-vazio__desenho"));
     expect(desenhos.length).toBe(2);
     expect(desenhos.every((d) => d.getAttribute("aria-hidden") === "true" && d.querySelector("svg"))).toBe(true);
   });
@@ -30,7 +30,7 @@ describe("o Vazio", () => {
         <Vazio titulo="Coluna" tamanho={64} nivel={3} />
       </>,
     );
-    const [a, b] = [...m.div.querySelectorAll<HTMLElement>(".ap-vazio")];
+    const [a, b] = Array.from(m.div.querySelectorAll<HTMLElement>(".ap-vazio"));
     expect(a.dataset.tamanho).toBe("96");
     expect(b.dataset.tamanho).toBe("64");
     expect(m.div.querySelector(".ap-vazio__acoes")).toBeNull();

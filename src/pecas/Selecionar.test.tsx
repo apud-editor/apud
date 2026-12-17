@@ -14,7 +14,7 @@ describe("o Selecionar", () => {
         <Selecionar nome="Relatório" marcado aoMudar={() => {}} />
       </>,
     );
-    const [a, b] = [...m.div.querySelectorAll("button")];
+    const [a, b] = Array.from(m.div.querySelectorAll("button"));
     expect(a.getAttribute("role")).toBe("checkbox");
     expect(a.getAttribute("aria-label")).toBe("Estudo de caso");
     expect(a.getAttribute("aria-checked")).toBe("false");

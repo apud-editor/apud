@@ -27,7 +27,7 @@ describe("o Icone", () => {
         <Icone nome="obra-travada" />
       </>,
     );
-    const lados = [...m.div.querySelectorAll("svg")].map((s) => s.getAttribute("width"));
+    const lados = Array.from(m.div.querySelectorAll("svg")).map((s) => s.getAttribute("width"));
     expect(lados).toEqual(["20", "18", "15"]);
   });
 
@@ -38,7 +38,7 @@ describe("o Icone", () => {
         <Icone nome="apagar" />
       </>,
     );
-    const [com, sem] = [...m.div.querySelectorAll("svg")];
+    const [com, sem] = Array.from(m.div.querySelectorAll("svg"));
     expect(com.getAttribute("role")).toBe("img");
     expect(com.getAttribute("aria-label")).toBe("Apagar");
     expect(com.getAttribute("aria-hidden")).toBeNull();
@@ -60,7 +60,7 @@ describe("o Icone", () => {
         <Icone nome="juntar-celulas" />
       </>,
     );
-    const [pref, juntar] = [...m.div.querySelectorAll("svg")];
+    const [pref, juntar] = Array.from(m.div.querySelectorAll("svg"));
     expect(pref.querySelectorAll("circle").length).toBe(3);
     expect(juntar.querySelectorAll("rect").length).toBe(1);
   });
