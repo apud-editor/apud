@@ -290,9 +290,9 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-13 | A tabela: o tamanho, a barra e o "− Coluna" calado | Resolvido no desenho: R3b (a R3a passou para ela) | Etapa 6 |
 | M-14 | Uma barra de contexto fica presa no alto e tapa o "Adicionar à abertura" | Resolvido no desenho: R3a e R3b (a barra mora na barra de ferramentas); R2d-2 já tirou o caso da Abertura aberta | Etapa 6 |
 | M-15 | O modo foco | Resolvido no desenho: R3a (o botão e o texto que não pula) e R3b (o modo foco inteiro). O esmaecido: etapa 4 (a cor dos três tons) | Etapa 6 |
-| M-16 | O texto pula quando uma coluna abre | Resolvido no desenho: R3a | Etapa 6 |
+| M-16 | O texto pula quando uma coluna abre | Resolvido no desenho: R3a | Etapa 6: **feito na R6a** |
 | M-17 | Colar: a citação de outro trabalho vira texto, sem aviso | Resolvido no desenho: R3c | Etapa 6 (copiar e colar levando os dados da obra) |
-| M-18 | Os menus da barra | Resolvido no desenho: R3a (o Esc do menu devolve o foco) e R3b (os itens dos menus Editar e Inserir). A busca geral (Ctrl+K): depois da V2 | Etapa 6 |
+| M-18 | Os menus da barra | Resolvido no desenho: R3a (o Esc do menu devolve o foco) e R3b (os itens dos menus Editar e Inserir). A busca geral (Ctrl+K): depois da V2 | Etapa 6: **feito na R6a** (os menus do cabeçalho na peça Menu) |
 | M-19 | A janela da nota cobre o texto | Resolvido no desenho: R3b (a nota abre embaixo da linha, sem janela, Alt+N). **Não aparece com este número nos cinco textos.** Escrever no pé da página: depois da V2 | Etapa 6 |
 | M-20 | Três jeitos de inserir, com listas diferentes | Resolvido no desenho: R3b | Etapa 6 |
 | M-21 | Autores com o mesmo sobrenome não se distinguem | Resolvido no desenho: R3c | Etapa 6 |
@@ -313,11 +313,11 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-36 | O mesmo valor se escolhe com controles, opções e nomes diferentes | Resolvido no desenho: R3d | Etapa 6 (uma fonte só para as linhas de configuração) |
 | M-37 | "Todos os iguais" vem marcado, e a janelinha mistura três alcances | Resolvido no desenho: R3d | Etapa 6 |
 | M-38 | O aviso de "fora da norma" assusta e aparece fora da vista | Resolvido no desenho: R3d (a cor e o tamanho do ponto: etapa 4) | Etapa 6 |
-| M-39 | Os atalhos abrem a peça, mas o foco fica no texto, e o Esc não fecha | Resolvido no desenho: R3a (a regra) e R3d (o conteúdo); R2d-1 e R2d-2 já fizeram o foco e o Esc | Etapa 6 |
+| M-39 | Os atalhos abrem a peça, mas o foco fica no texto, e o Esc não fecha | Resolvido no desenho: R3a (a regra) e R3d (o conteúdo); R2d-1 e R2d-2 já fizeram o foco e o Esc | Etapa 6: **feito na R6a** (o F6 e o Esc da moldura) |
 | M-40 | O "Modelo" do trabalho mostra só ABNT e APA, em três lugares | Resolvido no desenho: R3d (a R3c passou para ela) | Etapa 6 |
 | M-41 | Explicações e rótulos que poluem as configurações | Resolvido no desenho: R3d (a cor do "padrão" deixa de existir, porque o "padrão" sai) | Etapa 6 |
-| M-42 | Abrir uma peça de configuração aperta ou tapa o texto | Resolvido em parte no desenho: R3a e R3d (a janelinha do ⚙ ficou pequena e abre embaixo do ⚙, mas ainda cobre o começo das linhas do bloco) | Etapa 6 |
-| M-43 | Painel, gaveta, Prévia e janelas fecham cada um de um jeito | Resolvido no desenho: R3a (um jeito de fechar e um de rolar por tipo de peça) | Etapa 6 (as peças comuns nascem com o sistema de design, etapa 5) |
+| M-42 | Abrir uma peça de configuração aperta ou tapa o texto | Resolvido em parte no desenho: R3a e R3d (a janelinha do ⚙ ficou pequena e abre embaixo do ⚙, mas ainda cobre o começo das linhas do bloco) | Etapa 6: **feito na R6a** (as colunas não apertam nem tapam o texto); a janelinha do ⚙ é da R6k |
+| M-43 | Painel, gaveta, Prévia e janelas fecham cada um de um jeito | Resolvido no desenho: R3a (um jeito de fechar e um de rolar por tipo de peça) | Etapa 6: **feito na R6a** (as gavetas da moldura: o mesmo cabeçalho, o mesmo ✕ e só o miolo rola) |
 | M-44 | As preferências do programa não têm lugar | Resolvido no desenho: R3d (a janela) e R3e (o ícone no Painel e a pasta dos trabalhos) | Etapa 6 |
 | M-45 | Não dá para apagar uma obra em uso, e o app não diz por quê nem como | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda) (a cópia fica "só neste trabalho"); etapa 6 |
 | M-46 | A mesma obra aparece duas ou mais vezes na biblioteca | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda) (a biblioteca lembra as obras juntadas); etapa 6 |
@@ -329,7 +329,7 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-52 | A confirmação de apagar uma obra é diferente de todas as outras | Resolvido no desenho: R3a (um jeito só) e R3c (o das obras) | Etapa 6 |
 | M-53 | O formulário da obra é longo e ensina demais | Resolvido no desenho: R3c | Etapa 6 |
 | M-54 | Achar o arquivo depois: só o último, e só até fechar o aviso | Resolvido no desenho: R3a (o lugar dos avisos) e R3e (o Apud lembra o arquivo exportado) | Etapa 6 (o que ele lembra mora com as preferências do programa) |
-| M-55 | As faixas empurram o texto para baixo e ficam até alguém fechar | Resolvido no desenho: R3a e R3c | Etapa 6 |
+| M-55 | As faixas empurram o texto para baixo e ficam até alguém fechar | Resolvido no desenho: R3a e R3c | Etapa 6: **feito na R6a** (os avisos da moldura e do editor); as faixas das outras telas, cada uma com a parte dela |
 | M-56 | O Markdown esconde a escolha "Texto pronto" × "Para o Pandoc" quando não há citação | Resolvido no desenho: R3e | Etapa 6 |
 | M-57 | Uma frase de explicação em cada formato | Resolvido no desenho: R3e | Etapa 6 |
 | M-58 | A pasta dos trabalhos mistura tudo | Resolvido no desenho: R3e | Parte 3 (subpasta) |
@@ -344,14 +344,14 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-67 | A etiqueta "Modelo novo" e a faixa "O modelo mudou" | Resolvido no desenho: R3a (na tela do trabalho: aviso e marca "Modelo mudou") e R3e (na lista dos trabalhos) | Etapa 6 |
 | M-68 | Depois de apagar um trabalho, nada avisa nem desfaz | Resolvido no desenho: R3a (o aviso com "Desfazer") e R3e (apagar um trabalho vai para a Lixeira, com "Desfazer") | Etapa 6 (conferir se o Apud tira da Lixeira) |
 | M-69 | As listas do "@" e da "/" não dizem qual linha está marcada | Resolvido no desenho: R3c; R2d-1 já fez as listas dizerem a linha marcada | Etapa 6 |
-| M-70 | Não há atalho para pular até o texto | Resolvido no desenho: R3a (do começo até o texto, 8 paradas do Tab em vez de 23) | Etapa 6 |
+| M-70 | Não há atalho para pular até o texto | Resolvido no desenho: R3a (do começo até o texto, 8 paradas do Tab em vez de 23) | Etapa 6: **feito na R6a** (8 paradas do Tab até o texto, e o F6) |
 | M-71 | A lista de referências no texto, para o leitor de tela | Resolvido em parte no desenho: R3b (a lista de referências é um bloco que se lê) e R3c (o clique numa referência abre uma janelinha); R2d-1 já fez cada referência se ler | Etapa 6 |
 | M-72 | Nomes que não batem com a tela, ou que confundem | Resolvido em parte no desenho: R3b (o botão de ícone tem nome). O resto, como o mapa pedia: etapas 5 e 6 | Etapa 6 |
 | M-73 | As listas do Painel e da Biblioteca não andam pelas setas | Resolvido no desenho: R3c (a lista de obras) e R3e (as listas do Painel) | Etapa 6 |
 | M-74 | O cartão da citação só existe para o mouse | Resolvido no desenho: R3c (a janelinha também abre pelo teclado) | Etapa 6 |
 | M-75 | As bordas dos campos e dos cartões quase não se veem | Etapa 4 (cor é decisão do Francisco). **Não aparece nos cinco textos; o destino é o do mapa** | — |
 | M-76 | Alvos pequenos | Etapa 4. **Não aparece nos cinco textos; o destino é o do mapa** | — |
-| M-77 | A aba da gaveta aponta para um painel que não existe | Resolvido no desenho: R3c; R2d-1 já fez a aba apontar para um painel que existe | Etapa 6 |
+| M-77 | A aba da gaveta aponta para um painel que não existe | Resolvido no desenho: R3c; R2d-1 já fez a aba apontar para um painel que existe | Etapa 6: **feito na R6a** |
 
 ## 6. A conta das tarefas T1 a T8
 

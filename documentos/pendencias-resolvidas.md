@@ -661,3 +661,12 @@ Era o grupo "Etapa 5" de `pendencias.md`, que saiu inteiro. O detalhe está em `
 - **As seis peças da R5a na galeria,** com dados de mentira: "Inserir ▾", "Tabela ▾" (a 1400 e a 1000 px), o "?" do PDF/A, "Modelo mudou", Juntar obras e Destravar as obras. Ligá-las ao motor ficou para a etapa 6 (item 24 do grupo "Etapa 6").
 - **Os itens 2, 3 e 4 do grupo** (as licenças, a faixa amarela e o "um passo mais claro") foram para o grupo "Etapa 6" (itens 23 e 26).
 
+## Resolvidas na R6a, a moldura da tela de escrita (17/12/2026)
+Eram os itens 23, 25, 26, 27 e 28 do grupo "Etapa 6" em `pendencias.md`, a segunda metade do item 7 e a parte da moldura do item 19. O detalhe está em `documentos/estado/R6a.md`.
+- **A linha do cursor na mesma altura** (item 7, segunda metade): ao abrir ou fechar uma coluna, o texto desliza e a linha do cursor fica onde estava na tela (`src/telas/moldura/useTextoNoLugar.ts`).
+- **A janela de 1000 px, a parte da moldura** (item 19): a barra de ferramentas encolhe (abaixo de 1360 px, os botões de inserir viram "Inserir ▾"; abaixo de 1100 px, três botões de formatação vão para o ⋯) e as colunas da direita ficam com 340 px. O resto do item 19 continua lá, com a parte de cada um.
+- **As licenças na janela "Sobre o Apud"** (item 23): IBM Plex Sans (OFL), Iconoir (MIT) e Lucide (ISC), com o texto das licenças dos ícones.
+- **O aviso no programa** (item 25): o `LugarDosAvisos` fica uma vez na raiz (`src/App.tsx`), e os avisos e as faixas da moldura e do editor viraram `avisar()`. As faixas das outras telas ficam para as partes delas (a lista está no registro).
+- **As duas cores que pediam decisão** (item 26): a faixa amarela do campo que falta fica como está (abaixo de 3:1 no claro de propósito, decisão do Francisco de 16/12/2026); o escolhido da escolha entre poucas virou a cor `escolhida` (#FFFFFF no claro, #3E3E3E no escuro).
+- **O contraste da linha marcada do menu no escuro** (item 27): `hover-marcado` passou de #36426B para #323D63, e a letra (4,75:1) e o atalho (4,82:1) passam de 4,5:1; a exceção saiu do teste de contraste.
+- **A cor do véu das janelas** (item 28): o Francisco confirmou `veu-janela` como está (16/12/2026).
