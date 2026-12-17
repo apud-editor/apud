@@ -21,7 +21,7 @@ const revista = modeloAPartirDe(apa, "Revista X", { codigo: "m-333333333333", da
 const curso = modeloAPartirDe(abnt, "Curso de Letras", { codigo: "m-444444444444", data: "01/12/2026" });
 
 const guardar = (arquivo: string, conteudo: string, modificado: number) => localStorage.setItem(`apud:modelo:${arquivo}`, JSON.stringify({ conteudo, modificado }));
-const textos = (els: Iterable<Element>) => Array.from(els).map((e) => e.textContent?.trim());
+const textos = (els: ArrayLike<Element>) => Array.from(els).map((e) => e.textContent?.trim());
 
 describe("a tela Modelos", () => {
   const m = montagem();
