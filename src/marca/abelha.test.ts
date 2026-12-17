@@ -389,8 +389,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     // fica no canto da folha em branco, sem palavras, porque o nome do trabalho já está na folha).
     ["trabalhos/TelaTrabalhos.tsx", "Procurando os trabalhos"],
     ["trabalhos/TelaTrabalhos.tsx", "function PreviaFazendo"],
-    ["Galeria.tsx", "Procurando os modelos"],
-    ["JanelaDoNovoModelo.tsx", "Abrindo o catálogo de estilos"],
+    ["modelos/TelaModelos.tsx", "Procurando os modelos"],
+    ["EscolhaDoEstilo.tsx", "Abrindo o catálogo de estilos"],
     ["EditorDeModelo.tsx", "Abrindo o modelo"],
     ["EditorDeModelo.tsx", "Lendo a imagem"],
     ["BibliotecaNaGaveta.tsx", "Lendo os trabalhos"],
@@ -422,7 +422,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
       expect(codigo, `${arquivo}: <AbelhaDaEspera`).toMatch(/<AbelhaDaEspera pronto=\{[^}]+\} aoTerminar=\{[^}]+\} \/>/);
     }
     // Só duas telas usam o carregando completo.
-    for (const arquivo of ["MiniaturaDoPdf.tsx", "Gaveta.tsx", "TrazerObras.tsx", "TrazerPdfs.tsx", "LevarObras.tsx", "FolhaEmFaixas.tsx", "AberturaEmBlocos.tsx", "Painel.tsx", "trabalhos/TelaTrabalhos.tsx", "trabalhos/BarraDoAlto.tsx", "Galeria.tsx", "JanelaDoNovoModelo.tsx"]) expect(tela(arquivo)).not.toContain("<Escrevendo");
+    for (const arquivo of ["MiniaturaDoPdf.tsx", "Gaveta.tsx", "TrazerObras.tsx", "TrazerPdfs.tsx", "LevarObras.tsx", "FolhaEmFaixas.tsx", "AberturaEmBlocos.tsx", "Painel.tsx", "trabalhos/TelaTrabalhos.tsx", "trabalhos/BarraDoAlto.tsx", "modelos/TelaModelos.tsx", "EscolhaDoEstilo.tsx", "preferencias/JanelaPreferencias.tsx", "modelos/JanelaDeImportarModelo.tsx"]) expect(tela(arquivo)).not.toContain("<Escrevendo");
   });
 
   it("uma abelha em movimento por vez (17b): a exportação tem a prioridade, e toda espera passa por useEspera, que impõe a regra", () => {

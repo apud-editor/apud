@@ -73,6 +73,11 @@ const TEXTO: [Lado, Lado][] = [
   // "+" (sobre-destaque sobre destaque, acima), a etiqueta do cartão (texto-2 sobre etiqueta, acima) e o aviso da logo
   // que falta e do título curto que passou do limite, em falta-letra direto no cartão.
   ["falta-letra", "superficie"],
+  // As Preferências e a tela Modelos (R6h, preferencias.css e modelos.css): as linhas em superficie (texto e texto-2,
+  // acima), o quadro De/Para da troca e o do arquivo importado (texto e texto-2 sobre hover-linha, acima), o erro (perigo
+  // sobre superficie, acima), a área de soltar o arquivo (destaque sobre marcado, acima) e o "Usado em", que é uma
+  // ligação em destaque na linha com o mouse em cima.
+  ["destaque", "hover-linha"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */

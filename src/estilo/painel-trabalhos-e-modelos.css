@@ -1,103 +1,3 @@
-/* A galeria dos modelos (Galeria.tsx): cartões em três colunas, como no protótipo. */
-.gl-secao {
-  margin: var(--esp-28) 0 var(--esp-12);
-  color: var(--tinta-suave);
-  font-size: var(--letra-12-5);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.gl-grade {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--esp-16);
-}
-@media (max-width: 860px) {
-  .gl-grade {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.gl-cartao {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-10);
-  padding: var(--esp-16);
-  border: 1px solid var(--borda-antes);
-  border-radius: var(--canto-14);
-  background: var(--folha-antes);
-}
-.gl-cartao:hover {
-  border-color: var(--borda-forte);
-}
-.gl-miniatura {
-  height: 120px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-6);
-  padding: var(--esp-14) var(--esp-18);
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--canto-8);
-  background: var(--papel);
-}
-.gl-miniatura i {
-  display: block;
-  height: 4px;
-  border-radius: var(--canto-2);
-  background: var(--papel-linha);
-}
-.gl-miniatura i.curta {
-  width: 70%;
-}
-.gl-miniatura i.gl-titulo {
-  width: 55%;
-  height: 6px;
-  margin: 0 auto var(--esp-6);
-  background: var(--papel-titulo);
-}
-.gl-miniatura img {
-  display: block;
-  max-width: 40%;
-  max-height: 28px;
-  margin: 0 auto var(--esp-6);
-  object-fit: contain;
-}
-.gl-cabeca {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--esp-8);
-}
-.gl-nome {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-}
-.gl-nome b {
-  overflow-wrap: anywhere;
-}
-.gl-linha {
-  color: var(--tinta-suave);
-  font-size: var(--letra-12-5);
-}
-.gl-usar {
-  align-self: flex-start;
-  margin-top: auto;
-}
-.gl-problema {
-  margin: 0;
-  color: var(--erro-texto);
-  font-size: var(--letra-12-5);
-}
-.gl-cartao.com-problema {
-  border-style: dashed;
-}
-.gl-bases {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--esp-4) var(--esp-16);
-}
-
 /* O menu que abre de um botão (MenuSuspenso.tsx): o mesmo desenho dos menus do cabeçalho. */
 .ms-menu {
   display: inline-flex;
@@ -137,7 +37,7 @@
   flex: none;
 }
 
-/* As janelas do nome e de apagar um modelo (JanelasDosModelos.tsx). */
+/* A janela do nome de um modelo (JanelasDosModelos.tsx) e outras que usam o mesmo desenho. */
 .janela-do-nome {
   width: min(520px, 100%);
 }

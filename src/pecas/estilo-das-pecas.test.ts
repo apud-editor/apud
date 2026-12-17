@@ -23,6 +23,8 @@ const TELAS_REFEITAS = [
   "exportar.css",
   "tabela-e-figura.css",
   "abertura.css",
+  "preferencias.css",
+  "modelos.css",
 ];
 const estiloDasTelas = TELAS_REFEITAS.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
 

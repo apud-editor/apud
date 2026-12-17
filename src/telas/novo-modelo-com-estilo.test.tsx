@@ -1,6 +1,5 @@
-// Parte 4b-4: "Novo modelo…" com o estilo da revista. A conta do .csl que a
-// pessoa escolhe, a janela (marcação) e a criação do modelo (a partir do Em
-// branco e de uma norma), até o modelo ser gravado e conferido pela loja.
+// Parte 4b-4: o modelo com o estilo da revista. A conta do .csl que a pessoa escolhe, a escolha do estilo (marcação) e
+// a criação do modelo (a partir do Em branco e de uma norma), até o modelo ser gravado e conferido pela loja.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,7 +11,8 @@ import { comEstiloImportado, modeloAPartirDe } from "../modelos/arquivo-de-model
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import { brotliDecompressSync } from "node:zlib";
 import { AVISO_DO_ESTILO_DA_REVISTA, descricaoDoAchado, estiloDeArquivo, resumoDoEstilo } from "./estilo-da-revista";
-import { EscolhaDoEstilo, JanelaDoNovoModelo, NOME_DO_EM_BRANCO } from "./JanelaDoNovoModelo";
+import { NOME_DO_EM_BRANCO } from "../modelos/tipos";
+import { EscolhaDoEstilo } from "./EscolhaDoEstilo";
 import { LojaDeModelos } from "./modelos-disponiveis";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -69,52 +69,9 @@ describe("o arquivo .csl escolhido na janela (4b-4)", () => {
   });
 });
 
-describe("a janela Novo modelo (4b-4)", () => {
-  const html = (base = abnt) =>
-    renderToStaticMarkup(<JanelaDoNovoModelo bases={[...prontos, emBranco]} baseInicial={base} problema={() => undefined} aoCriar={async () => {}} aoCancelar={() => {}} abrirCatalogo={async () => catalogo} />);
-
-  it("pede “Como citar” (14b-2): as formas da base, os estilos prontos e o de uma revista", () => {
-    const h = html();
-    expect(h).toContain("<legend>Como citar</legend>");
-    for (const forma of ["Autor e data (ABNT)", "Numérico (ABNT)", "Vancouver", "IEEE", "O de uma revista"]) expect(h).toContain(`<span>${forma}</span>`);
-    expect(h).not.toContain("Estilo das referências");
-    expect(h).not.toContain("Importar um arquivo .csl");
-  });
-
-  it("na APA, “Como citar” não oferece o numérico da norma", () => {
-    const h = html(prontos.find((m) => m.identificacao.nome === "APA")!);
-    expect(h).toContain("Autor e data (APA)");
-    expect(h).not.toContain("Numérico (APA)");
-  });
-
-  it("partindo do Em branco, continua o “Estilo das referências” (o Em branco não tem estilo)", () => {
-    const h = html(emBranco);
-    expect(h).toContain("Estilo das referências");
-    expect(h).toContain("O da base");
-    expect(h).toContain("O da revista");
-  });
-
-  it("com o Editor de modelo, o botão principal é “Criar e editar”, com “Só criar” ao lado (03/12/2026); sem ele, “Criar o modelo”", () => {
-    const com = renderToStaticMarkup(
-      <JanelaDoNovoModelo bases={prontos} baseInicial={abnt} problema={() => undefined} aoCriar={async () => {}} aoCancelar={() => {}} comEditar abrirCatalogo={async () => catalogo} />,
-    );
-    expect(com).toMatch(/Cancelar<\/button><button type="button" class="btn">Só criar<\/button><button type="submit" class="btn primario">Criar e editar<\/button>/);
-    expect(html()).toContain('<button type="submit" class="btn primario">Criar o modelo</button>');
-    expect(html()).not.toContain("Só criar");
-  });
-
-  it("oferece o Em branco como base, avisando que ele não tem estilo", () => {
-    expect(html()).toContain("Em branco (sem estilo das referências)");
-  });
-
-  it("partindo do Em branco, o estilo da revista é obrigatório e a busca já aparece", () => {
-    const h = html(emBranco);
-    expect(h).toContain("o Em branco não tem");
-    expect(h).toContain("Procurar a revista ou o estilo");
-    expect(h).toContain("Importar um arquivo .csl…");
-    expect(h).toContain("Só estilos em português");
-  });
-
+// A janela "Novo modelo…" saiu na R6h: "Novo modelo" abre o Editor de modelo direto (R3e). A escolha do estilo da
+// revista continua, no Editor ("Trocar o estilo das referências").
+describe("a escolha do estilo da revista (4b-4)", () => {
   it("a escolha de estilo mostra o estilo escolhido com o aviso da revista", () => {
     const r = renderToStaticMarkup(
       <EscolhaDoEstilo

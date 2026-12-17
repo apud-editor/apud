@@ -18,10 +18,10 @@ describe("as janelas do sistema têm a janela do Apud como dona", () => {
     expect(funcao).toMatch(/\.set_parent\(/);
   });
 
-  it("as sete janelas (exportar, Markdown, mandar e importar modelo, levar, trazer obras e “A partir de um arquivo…”) usam esse lugar", () => {
+  it("as oito janelas (exportar, Markdown, mandar e importar modelo, levar, trazer obras, “A partir de um arquivo…” e a pasta nova dos trabalhos, R6h) usam esse lugar", () => {
     const usos = programa.match(/janela_de_arquivo\(&app\)/g) ?? [];
-    expect(usos).toHaveLength(7);
-    for (const titulo of ["Salvar o Markdown e os arquivos dele", "Mandar o modelo", "Importar um modelo", "Levar as obras", "Trazer obras ou PDFs"]) {
+    expect(usos).toHaveLength(8);
+    for (const titulo of ["Salvar o Markdown e os arquivos dele", "Mandar o modelo", "Importar um modelo", "Levar as obras", "Trazer obras ou PDFs", "Escolher a pasta dos trabalhos"]) {
       expect(programa, titulo).toMatch(new RegExp(`janela_de_arquivo\\(&app\\)\\s*\\.set_title\\("${titulo}"\\)`));
     }
     expect(programa).toMatch(/janela_de_arquivo\(&app\)\s*\.set_title\(e\.titulo\)/);

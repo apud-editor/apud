@@ -185,8 +185,12 @@ describe("a tela Trabalhos", () => {
 
   it("“Exportar…” abre a janela Exportar sem abrir o trabalho; salvar monta o arquivo, o Apud lembra, e o foco volta ao ⋯", async () => {
     await semear();
-    const carregar = vi.fn(async (arquivo: string) => lerArquivo(await armazenamento.ler(arquivo)).trabalho);
-    const montar = vi.fn(async () => "C:\\Saida\\Artigo.pdf");
+    const carregar = vi.fn(async (arquivo: string) => {
+      const r = lerArquivo(await armazenamento.ler(arquivo));
+      if (!r.ok) throw new Error(r.erro);
+      return r.trabalho;
+    });
+    const montar = vi.fn(async (_pedido: { formato: string; titulo: string }) => "C:\\Saida\\Artigo.pdf");
     await desenhar({ noPrograma: true, pecasDoExportar: { carregar, montar } });
     const mais = porRotulo(`Mais opções de ${nomes.solto}`)!;
     await clicar(mais);

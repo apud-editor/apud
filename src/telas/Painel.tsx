@@ -7,7 +7,7 @@ import { separarAEscolha } from "../trazer/texto/abrir";
 import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
 import type { ModeloResolvido } from "../modelos/tipos";
-import Galeria from "./Galeria";
+import { TelaModelos } from "./modelos/TelaModelos";
 import type { ModeloParaEditar } from "./EditorDeModelo";
 import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { bibliotecaDaPessoa, ligarOTrabalhoNovo } from "../biblioteca/guardada";
@@ -109,10 +109,11 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
         preferencias={preferencias}
         aoAbrirPreferencias={() => setPreferencias(true)}
       />
-      <main className={aba === "trabalhos" ? "tt-conteudo" : "painel"}>
-        <div className={aba === "trabalhos" ? "tt-conteudo__miolo" : "painel-conteudo"}>
+      {/* A tela Trabalhos (R6f) e a tela Modelos (R6h) já são as refeitas; a Biblioteca ainda é a de antes (R6i). */}
+      <main className={aba === "biblioteca" ? "painel" : "tt-conteudo"}>
+        <div className={aba === "biblioteca" ? "painel-conteudo" : "tt-conteudo__miolo"}>
           {aba === "modelos" ? (
-            <Galeria aoUsar={(modelo) => setNovoTrabalho({ modelo })} {...(aoEditarModelo ? { aoEditar: aoEditarModelo } : {})} />
+            <TelaModelos aoUsar={(modelo) => setNovoTrabalho({ modelo })} aoEditar={(alvo) => aoEditarModelo?.(alvo)} />
           ) : aba === "biblioteca" ? (
             <BibliotecaDaPessoa loja={bibliotecaDaPessoa} lerTrabalhos={() => lerOsTrabalhosDaPasta(listaDosTrabalhos)} />
           ) : (
