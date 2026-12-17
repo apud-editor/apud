@@ -51,7 +51,7 @@ import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } fr
 import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor, PedidoDeInsercao } from "./comandos";
-import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./Localizar";
+import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";

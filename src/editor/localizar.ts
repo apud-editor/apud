@@ -1,6 +1,6 @@
 // O Localizar e substituir (R6d; reforma-decisoes-visual.md, seção 7, "O que a R4b-6 acrescentou"). Aqui o motor, sem tela:
 // achar as palavras no texto, dizer qual é a atual, desenhá-las (decorações) e trocar uma ou todas. A barrinha do Ctrl+F e o
-// cartão do Ctrl+H (Localizar.tsx) só pedem coisas a ele.
+// cartão do Ctrl+H (TelaDoLocalizar.tsx) só pedem coisas a ele.
 //
 // - Procura-se no texto dos parágrafos, títulos, listas, citações longas, legendas e células. Não se procura dentro de uma
 //   citação, de uma nota de rodapé nem na Abertura (a citação é uma peça só, e a nota e a Abertura não são o texto corrido).
