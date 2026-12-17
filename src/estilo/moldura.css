@@ -7,7 +7,7 @@
    marcas de estado, "Exportar…" e o modo foco; embaixo, os menus. */
 .md-cabecalho {
   position: relative;
-  z-index: 20;
+  z-index: var(--camada-cabecalho);
   flex: none;
   box-sizing: border-box;
   height: 72px;
@@ -150,7 +150,7 @@
    "Inserir ▾" e o ⋯ (BarraDeFerramentas.tsx). */
 .md-barra {
   position: relative;
-  z-index: 15;
+  z-index: var(--camada-barra);
   flex: none;
   box-sizing: border-box;
   height: 46px;
@@ -224,7 +224,7 @@
 /* A gaveta: superficie, reta, da altura toda, separada do texto por uma linha. Anda em 0,24 s. */
 .md-gaveta {
   position: relative;
-  z-index: 5;
+  z-index: var(--camada-gaveta);
   flex: none;
   height: 100%;
   overflow: hidden;
@@ -258,9 +258,49 @@
   top: 0;
   bottom: 0;
   left: 0;
-  z-index: 14;
+  z-index: var(--camada-por-cima);
   width: auto;
   box-shadow: var(--sombra-flutua);
+}
+
+/* Uma camada por cima do texto (R6e): a Prévia abaixo de 1360 px e a Prévia ampliada. A gaveta guarda o lugar dela ao lado do
+   texto (560 px de 1360 px para cima, nada abaixo disso) e o desenho se prende à borda direita dela e cresce para a esquerda,
+   por cima do texto, que não se mexe. A caixa das colunas (overflow) corta o que passar da janela. */
+.md-gaveta[data-camada] {
+  z-index: var(--camada-por-cima);
+  overflow: visible;
+}
+.md-gaveta[data-lado="direita"][data-camada][data-aberta] {
+  border-left: 0;
+}
+.md-gaveta[data-camada] > .md-gaveta__dentro {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border-left: 1px solid var(--linha);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .md-gaveta[data-camada] > .md-gaveta__dentro {
+    transition:
+      width var(--tempo-gaveta) var(--curva),
+      transform var(--tempo-gaveta) var(--curva);
+  }
+  /* A camada que não ocupa lugar nenhum (abaixo de 1360 px) entra e sai deslizando pela direita. */
+  .md-gaveta[data-solta] > .md-gaveta__dentro {
+    animation: md-camada-entra var(--tempo-gaveta) var(--curva);
+  }
+  .md-gaveta[data-solta]:not([data-aberta]) > .md-gaveta__dentro {
+    transform: translateX(100%);
+  }
+}
+@keyframes md-camada-entra {
+  from {
+    transform: translateX(100%);
+  }
 }
 
 /* O cabeçalho da gaveta: 40 px, parado; só o miolo rola. */
@@ -288,11 +328,10 @@
   flex: 1 1 0;
 }
 
-/* O que mora nas gavetas da direita (Referências, Opções do bloco e Prévia; o miolo é das partes R6i, R6k e R6e): a caixa
-   é a da gaveta, e o cabeçalho de cada um ganha os 40 px, parado no alto enquanto o resto rola. */
+/* O que mora nas gavetas da direita (Referências e Opções do bloco; o miolo é das partes R6i e R6k): a caixa é a da gaveta, e
+   o cabeçalho de cada um ganha os 40 px, parado no alto enquanto o resto rola. A Prévia tem o estilo dela em previa.css. */
 .md-gaveta .gaveta,
-.md-gaveta .pc,
-.md-gaveta .previa {
+.md-gaveta .pc {
   width: 100%;
   min-height: 0;
   flex: 1 1 auto;
@@ -302,12 +341,8 @@
   overflow-x: hidden;
   overflow-y: auto;
 }
-.md-gaveta .previa {
-  background: var(--moldura-previa);
-}
 .md-gaveta .gaveta-topo,
-.md-gaveta .pc-topo,
-.md-gaveta .previa-topo {
+.md-gaveta .pc-topo {
   position: sticky;
   top: 0;
   z-index: 3;
@@ -326,7 +361,7 @@
   margin-left: calc(var(--esp-20) * -1);
   margin-right: calc(var(--esp-20) * -1);
 }
-.md-gaveta :is(.gaveta-titulo, .pc-titulo, .previa-titulo) {
+.md-gaveta :is(.gaveta-titulo, .pc-titulo) {
   font-size: var(--letra-titulo);
   line-height: var(--letra-titulo-linha);
   font-weight: var(--letra-titulo-peso);
@@ -414,7 +449,7 @@
 /* A tira de ícones da direita: 48 px, superficie, parada. */
 .md-tira {
   position: relative;
-  z-index: 6;
+  z-index: var(--camada-tira);
   flex: none;
   box-sizing: border-box;
   width: 48px;

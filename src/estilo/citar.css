@@ -278,7 +278,7 @@
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 9; /* a camada do aviso: abaixo dos menus e das janelinhas (20) */
+  z-index: var(--camada-aviso); /* a camada dos avisos (tema.css): acima da moldura, abaixo do véu, dos menus e das janelinhas */
   display: flex;
   align-items: center;
   gap: var(--esp-10);

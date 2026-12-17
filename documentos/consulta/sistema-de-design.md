@@ -83,7 +83,7 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | `falta-letra` | #6b5200 | #f5d77a | Letra sobre falta-fundo. |
 | `falta-faixa` | #e3ad1a | #e8c35a | Faixa de 4 px na borda esquerda do campo que falta. Abaixo de 3:1 no claro de propósito, decisão do Francisco (16/12/2026). |
 | `achado` | #fdeeb5 | #4f3f12 | Localizar: as palavras achadas (no escuro, com letra branca). |
-| `achado-atual` | #ffd34d | #8a6a12 | Localizar: a palavra atual. |
+| `achado-atual` | #ffd34d | #846512 | Localizar: a palavra atual. |
 | `achado-contorno` | #c79a12 | #e8c35a | Contorno da palavra atual, no Localizar. |
 | `vazio-favo` | #cdd8f5 | #363d54 | O vazio: o favo apagado. |
 | `vazio-voo-inicio` | #c6d2f4 | #3a4260 | O vazio: o começo do voo e o anel de pontos. |
@@ -321,7 +321,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Um cartão no canto de baixo, à direita, 16 px acima da barra de estado: `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, 44 px de altura.
 - O texto, a ação em `destaque` e peso 600, e o ✕. No máximo duas ações.
 - Some em 8 s; espera com o mouse ou o foco nele. Um erro só some pelo ✕.
-- Fica acima da tira de ícones e das gavetas da tela de escrita (`z-index` 9; a janela, 10): na R6g se viu que a tira (6) escondia o ✕ do aviso.
+- Fica acima da moldura da tela de escrita (o cabeçalho, a barra, a tira de ícones, as gavetas e a Prévia) e abaixo do véu das janelas (`--camada-aviso`; na R6g se viu que a tira escondia o ✕ do aviso).
 
 - **No código (R5e-2):** `src/pecas/Aviso.tsx` (`Aviso`, `avisar()` e `LugarDosAvisos`), estilo em `src/estilo/pecas-aviso.css`.
 
@@ -431,5 +431,7 @@ A ordem para refazer uma tela, uma parte por vez:
 4. **Trocar as peças de hoje pelas comuns de `src/pecas/`:** botões por `Botao` e `BotaoDeIcone`; campos por `CampoDeTexto` e `CampoComLista` (a lista é o `Menu` com `papel="lista"`); escolhas por `EscolhaEntrePoucas` e `EscolhaComDescricao`; o menu por `BotaoDeMenu` ou `Menu`; a janelinha por `Janelinha`; a janela por `Janela` (ou `ConfirmacaoDePerda`); o aviso por `avisar()`; a dica do mouse por `DicaDoMouse`; o "?" por `Ajuda`. **Peça nova só entra se nenhuma serve, e com o aval do Francisco.**
 5. **Apagar o estilo antigo da tela** (e as variáveis de antes da reforma que só ela usava).
 6. **Conferir:** contra o quadro e este documento; num Chrome de verdade, nos dois temas, a 1400 e a 1000 px, com e sem movimento reduzido, pelo teclado, sem erros no console; e com os testes de estilo e de contraste de `src/pecas/` (cada arquivo de estilo novo ganha os pares dele em `contraste.test.ts`).
+
+**As camadas da tela de escrita (R6e, pendência 30):** quem fica por cima de quem está escrito **num lugar só**, o bloco `--camada-*` do `src/tema/tema.css`, e nenhum CSS usa número solto de `z-index` acima de 3. Da de baixo para a de cima: as gavetas (`gaveta`), a tira de ícones (`tira`), a barrinha do Localizar (`localizar`), a Prévia como camada por cima do texto (`por-cima`), a barra de ferramentas (`barra`), o cabeçalho (`cabecalho`), os avisos (`aviso`), o véu e as janelas (`janela`) e, na frente de tudo, os menus, as janelinhas e as dicas (`flutua`). **O véu cobre o cabeçalho e a barra.** O teste `src/estilo/camadas-da-tela-de-escrita.test.ts` confere a ordem e que cada peça usa a camada dela.
 
 **Como as peças que flutuam se comportam** (valem para todas as telas): abrir um menu, uma janelinha, uma dica ou o "?" fecha a anterior (`src/pecas/camadas.ts`); o Esc fecha só a peça da frente, e devolve o foco a onde estava; clicar fora fecha as leves, e não fecha a janela; o foco fica preso na janela; só o miolo rola. O botão de onde um menu ou uma janelinha abre é passado por `ref` (`Botao`, `BotaoDeIcone` e `MarcaDeEstado` aceitam), e o clique nele alterna.

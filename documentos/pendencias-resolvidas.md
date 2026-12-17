@@ -719,3 +719,9 @@ Eram os itens M-21 a M-27, M-47 e M-74 do mapa (`documentos/consulta/reforma-dec
 - **O cartão da citação pelo teclado** (M-74): as setas até a citação abrem o cartão, como o mouse.
 - **O aviso "Tab transformar em citação"**: virou o cartãozinho junto da frase (a mesma peça do "outra obra").
 
+## Resolvidas na R6e, a Prévia (17/12/2026)
+Eram os itens 7, 30 e 32 do grupo "Etapa 6" em `pendencias.md`, a parte da Prévia dos itens 19 e 20 e o M-43 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6e.md`.
+- **A Prévia ampliada e a lembrança da tela** (item 7): a Prévia sempre abre nos 560 px (ou como camada, abaixo de 1360 px), mesmo que tenha sido ampliada antes; o Apud não lembra a ampliação. (A outra metade, a linha do cursor na mesma altura ao deslizar o texto, foi feita na R6a.)
+- **O véu não cobria o cabeçalho e a barra da tela de escrita** (item 30): as camadas da tela de escrita estão escritas num lugar só (`--camada-*` no `tema.css`), com um teste da ordem. O véu das janelas cobre o cabeçalho e a barra; os menus, as janelinhas e as dicas ficam na frente do véu.
+- **A letra do Localizar no escuro** (item 32): `achado-atual` no escuro passou de #8A6A12 para #846512, e a letra sobre a palavra atual dá pelo menos 4,5:1 (o teste de contraste passou a exigir isso).
+- **A Prévia por cima do texto, com "Ampliar"** (item 19) **e a Prévia redesenhada com os dois carregandos** (item 20).

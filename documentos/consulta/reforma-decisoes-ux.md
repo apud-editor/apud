@@ -319,7 +319,7 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-40 | O "Modelo" do trabalho mostra só ABNT e APA, em três lugares | Resolvido no desenho: R3d (a R3c passou para ela) | Etapa 6 |
 | M-41 | Explicações e rótulos que poluem as configurações | Resolvido no desenho: R3d (a cor do "padrão" deixa de existir, porque o "padrão" sai) | Etapa 6 |
 | M-42 | Abrir uma peça de configuração aperta ou tapa o texto | Resolvido em parte no desenho: R3a e R3d (a janelinha do ⚙ ficou pequena e abre embaixo do ⚙, mas ainda cobre o começo das linhas do bloco) | Etapa 6: **feito na R6a** (as colunas não apertam nem tapam o texto); a janelinha do ⚙ é da R6k |
-| M-43 | Painel, gaveta, Prévia e janelas fecham cada um de um jeito | Resolvido no desenho: R3a (um jeito de fechar e um de rolar por tipo de peça) | Etapa 6: **feito na R6a** (as gavetas da moldura: o mesmo cabeçalho, o mesmo ✕ e só o miolo rola) |
+| M-43 | Painel, gaveta, Prévia e janelas fecham cada um de um jeito | Resolvido no desenho: R3a (um jeito de fechar e um de rolar por tipo de peça) | Etapa 6: **feito na R6a** (as gavetas da moldura: o mesmo cabeçalho, o mesmo ✕ e só o miolo rola) e **na R6e** (a Prévia usa o mesmo cabeçalho e o mesmo ✕; o Esc fecha a camada e o Ampliar) |
 | M-44 | As preferências do programa não têm lugar | Resolvido no desenho: R3d (a janela) e R3e (o ícone no Painel e a pasta dos trabalhos) | Etapa 6: **feito na R6h** (a janela Preferências, pelo ícone do canto e por Arquivo › "Preferências…", com a troca da pasta dos trabalhos) |
 | M-45 | Não dá para apagar uma obra em uso, e o app não diz por quê nem como | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda) (a cópia fica "só neste trabalho"); etapa 6 |
 | M-46 | A mesma obra aparece duas ou mais vezes na biblioteca | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda) (a biblioteca lembra as obras juntadas); etapa 6 |
@@ -457,7 +457,7 @@ Cada pergunta que a etapa 3 deixou para o código, com a parte que a responde. *
 | O "Desfazer" de apagar um trabalho: o Apud consegue tirar um arquivo da Lixeira do Windows? Se não, o trabalho espera os 8 segundos do aviso antes de ir para a Lixeira | R3e | Etapa 6 (apagar e desfazer) |
 | Salvar por cima de um arquivo aberto no Word dá erro; o aviso de erro só some pelo ✕ | R3e | Etapa 6 (Exportar) |
 | A prévia da primeira página: o custo de fazê-la a cada gravação, e o que aparece num trabalho que ainda não tem prévia | R3e | Etapa 6 (a tela Trabalhos) |
-| Se o Apud guardar por trabalho o que estava aberto, a Prévia ampliada não entra (ela sempre abre nos 560 px) | R3a | Etapa 6 (a moldura) |
+| Se o Apud guardar por trabalho o que estava aberto, a Prévia ampliada não entra (ela sempre abre nos 560 px) | R3a | Etapa 6 (a moldura): **feito na R6e** |
 | A regra de onde a frase começa e acaba no modo foco (ponto, interrogação, abreviaturas como "p." e "et al.") | R3b | Etapa 6 (o modo foco) |
 | A linha do cursor fica na mesma altura ao deslizar ou ajustar o texto | R3a | Etapa 6 (a moldura) |
 | O campo aberto com o menu junto: ao clicar no campo do tamanho ou da entrelinha, o menu abre para a escolha "Todos os iguais · Só este" ficar à vista (no Word a lista só abre pela seta) | R3d | Etapa 6 (a barra) |
