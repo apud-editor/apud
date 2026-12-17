@@ -15,10 +15,16 @@
   border-radius: var(--canto-10);
   box-shadow: var(--sombra);
   width: min(560px, 100%);
-  padding: var(--esp-18) var(--esp-20);
+  /* Cabe na tela (R6i, M-26): só o miolo rola, e o OK fica sempre à vista no pé. */
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: var(--esp-18) var(--esp-20) 0;
   display: flex;
   flex-direction: column;
   gap: var(--esp-12);
+}
+.janela-citacao > * {
+  flex-shrink: 0;
 }
 .janela-citacao h2 {
   margin: 0;
@@ -186,6 +192,12 @@
 }
 .janela-acoes {
   align-items: center;
+  position: sticky;
+  bottom: 0;
+  margin: 0 calc(-1 * var(--esp-20));
+  padding: var(--esp-12) var(--esp-20);
+  background: var(--folha-antes);
+  border-top: 1px solid var(--borda-antes);
 }
 
 /* Caixa de marcar do formulário (livro organizado). */

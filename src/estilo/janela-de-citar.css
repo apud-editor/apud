@@ -341,24 +341,6 @@
 .jt-campo input::placeholder {
   color: var(--tinta-suave);
 }
-.jc-obras {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-8);
-}
-.jc-obra {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-4);
-}
-.jc-linha {
-  display: flex;
-  align-items: stretch;
-  gap: var(--esp-8);
-}
 /* O texto livre antes e depois da obra (5d-2): o link discreto e as duas caixas. */
 .jc-automatica {
   display: block;
@@ -402,26 +384,6 @@
   border-color: var(--destaque);
   box-shadow: 0 0 0 3px var(--destaque-claro);
 }
-.jc-nome {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
-  padding: var(--esp-7) var(--esp-10);
-  border: 1px solid var(--borda-antes);
-  border-radius: var(--canto-10);
-  background: var(--fundo-antes);
-  color: var(--tinta);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.12s, background 0.12s;
-}
-.jc-nome:hover {
-  border-color: var(--borda-forte);
-  background: var(--destaque-claro);
-}
 .jc-nome-texto {
   flex: 1;
   min-width: 0;
@@ -447,11 +409,6 @@
   line-height: 1.35;
   color: var(--tinta-suave);
 }
-.jc-nome-seta {
-  flex: none;
-  display: inline-flex;
-  color: var(--tinta-suave);
-}
 .jc-pagina {
   width: 104px;
   flex: none;
@@ -472,33 +429,4 @@
 }
 .jc-pagina[aria-invalid="true"] {
   border-color: var(--erro-texto);
-}
-.jc-icone {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--canto-8);
-  background: transparent;
-  color: var(--tinta-suave);
-  cursor: pointer;
-  align-self: center;
-}
-.jc-icone:hover,
-.jc-icone[aria-expanded="true"] {
-  background: var(--hov);
-  color: var(--tinta);
-}
-.jc-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-6);
-}
-.jc-lista [role="listbox"] {
-  max-height: 300px;
-  overflow-y: auto;
-  scrollbar-width: thin;
 }
