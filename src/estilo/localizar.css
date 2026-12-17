@@ -1,0 +1,98 @@
+/* O Localizar e substituir (R6d): a barrinha do Ctrl+F e o cartão do Ctrl+H, no alto do texto, à direita; e as palavras
+   achadas no texto. Regra do visual: documentos/consulta/reforma-decisoes-visual.md (R4b-6) e a ficha do sistema de design. */
+
+/* Um ponto sem largura entre o texto e a gaveta da direita: a barrinha se prende à borda direita do texto. */
+.localizar-lugar {
+  position: relative;
+  z-index: 9;
+  flex: none;
+  width: 0;
+  height: 0;
+}
+.localizar {
+  position: absolute;
+  top: var(--esp-12);
+  /* Além da barra de rolagem do texto. */
+  right: var(--esp-28);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-6);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-12);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra-flutua);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.localizar--barra {
+  width: 380px;
+}
+.localizar--cartao {
+  width: 340px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-8);
+  padding: var(--esp-12);
+}
+.localizar__topo,
+.localizar__linha,
+.localizar__pe {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+.localizar__topo {
+  justify-content: space-between;
+}
+.localizar__titulo {
+  margin: 0;
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
+}
+.localizar__pe {
+  justify-content: flex-end;
+  gap: var(--esp-8);
+}
+.localizar__opcoes {
+  display: flex;
+  flex-direction: column;
+}
+
+/* O campo de busca leva o "1 de 6" por dentro, à direita. */
+.localizar__campo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.localizar__campo .ap-campo {
+  width: 100%;
+}
+.localizar__campo .ap-campo__entrada {
+  padding-right: 72px;
+}
+.localizar__conta {
+  position: absolute;
+  top: 50%;
+  right: var(--esp-10);
+  transform: translateY(-50%);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  pointer-events: none;
+}
+
+/* As palavras achadas: amarelo claro; a atual mais forte, com contorno. */
+.texto .achado {
+  border-radius: var(--canto-4);
+  background: var(--achado);
+  color: var(--texto);
+}
+.texto .achado.achado-atual {
+  background: var(--achado-atual);
+  outline: 1px solid var(--achado-contorno);
+}

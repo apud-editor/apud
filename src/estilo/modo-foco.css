@@ -1,0 +1,218 @@
+/* O modo foco (R6d). Fechado, sem opção nenhuma, no jeito do iA Writer (reforma-decisoes-ux.md, seção 3.2; reforma-decisoes-visual.md,
+   seção 7, "Escrever"). O editor ocupa a tela inteira: o cabeçalho, a barra e as gavetas somem de verdade (e a barra de
+   estado vira uma camada), e o texto vai do alto ao pé da janela. Entrar e sair levam 0,36 s (--tempo-foco, --curva); com
+   "reduzir movimento", a tela só troca. Só as variáveis do sistema de design.
+
+   Os cinco comportamentos:
+   1. a linha do cursor fica parada um pouco acima do meio da tela (src/editor/modo-foco.ts: `centralizarOCursor`); aqui, o
+      espaço de cima e de baixo para as primeiras e as últimas linhas chegarem lá;
+   2. o texto some aos poucos no alto e embaixo (o degradê para o fundo);
+   3. três tons: a frase do cursor em `texto`, o resto do parágrafo em `texto-2`, os outros parágrafos em `foco-outros`;
+   4. as citações sem fundo, só a cor: `destaque` na frase do cursor, `foco-citacao-fora` no resto;
+   5. nada na tela ao digitar (a alça, o ⚙, o contorno do bloco e o mouse somem); ao mexer o mouse aparecem, e somem de novo
+      ao digitar, "Sair do foco" (no alto, à direita), o número de palavras (embaixo, à esquerda) e "Salvo" (embaixo, à direita).
+   Quem diz se o mouse mexeu ou se a pessoa digitou é o atributo `data-foco-mouse` da tela ("1" ou "0"; useFocoNaTela.ts). */
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A tela: o cabeçalho e a barra encolhem até sumir (0,36 s), a coluna da direita e a tira de ícones saem. As gavetas
+   já andam sozinhas em 0,24 s (GavetaDaMoldura.tsx); o texto fica no centro da janela. */
+
+.tela.em-foco .md-cabecalho,
+.tela.em-foco .md-barra {
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: none;
+}
+.tela.em-foco .md-colunas > :not(.folha, .md-gaveta) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .md-cabecalho,
+  .md-barra {
+    transition:
+      height var(--tempo-foco) var(--curva),
+      opacity var(--tempo-foco) var(--curva),
+      visibility 0s;
+  }
+  /* Entrando: o `visibility` só vira "hidden" no fim, para a barra sumir encolhendo e não de uma vez. */
+  .tela.em-foco .md-cabecalho,
+  .tela.em-foco .md-barra {
+    transition:
+      height var(--tempo-foco) var(--curva),
+      opacity var(--tempo-foco) var(--curva),
+      visibility 0s linear var(--tempo-foco);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A folha: o espaço para a linha do cursor chegar a 42 % da altura, sem barra de rolagem, e o texto sumindo aos poucos
+   no alto e embaixo. */
+
+.md-colunas > .folha.modo-foco {
+  padding-top: 42vh;
+  scrollbar-width: none;
+}
+.md-colunas > .folha.modo-foco::-webkit-scrollbar {
+  display: none;
+}
+.folha.modo-foco .texto {
+  padding-bottom: 58vh;
+}
+/* Os dois degradês ficam sempre na tela, invisíveis; no modo foco passam a opacidade para 1 (e saem do mesmo jeito). */
+.md-colunas::before,
+.md-colunas::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: 18vh;
+  opacity: 0;
+  pointer-events: none;
+}
+.md-colunas::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--fundo), transparent);
+}
+.md-colunas::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--fundo), transparent);
+}
+.md-colunas.modo-foco::before,
+.md-colunas.modo-foco::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .md-colunas::before,
+  .md-colunas::after {
+    transition: opacity var(--tempo-foco) var(--curva);
+  }
+}
+
+/* A Abertura (os cartões antes do texto) fica apagada, a menos que o cursor esteja nela. */
+.folha.modo-foco .ab:not(:focus-within),
+.folha.modo-foco .ab-titulo-repetido-lugar:not(:focus-within) {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folha .ab,
+  .folha .ab-titulo-repetido-lugar {
+    transition: opacity var(--tempo-foco) var(--curva);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Os três tons do texto. O texto todo vai para `foco-outros`; o parágrafo do cursor (`foco-paragrafo`) e a frase dele
+   (`foco-frase`) são marcados por src/editor/modo-foco.ts. */
+
+.texto.modo-foco {
+  color: var(--foco-outros);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .texto {
+    transition: color var(--tempo-foco) var(--curva);
+  }
+}
+/* O que tem cor própria no modo normal (os títulos de nível 5, a legenda, a fonte, a tabela) entra nos tons também. */
+.texto.modo-foco :is(h5, .titulo-numero, .titulo-da-ilustracao, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td) {
+  color: inherit;
+}
+.texto.modo-foco .foco-paragrafo {
+  color: var(--texto-2);
+}
+.texto.modo-foco .foco-frase {
+  color: var(--texto);
+}
+
+/* As citações, as referências cruzadas e as notas: sem fundo, só a cor. */
+.texto.modo-foco :is(.citacao, .referencia-cruzada, .nota-de-rodape),
+.texto.modo-foco :is(.citacao, .referencia-cruzada).aviso,
+.texto.modo-foco :is(.citacao, .referencia-cruzada).aviso-grave {
+  background: none;
+  box-shadow: none;
+  color: var(--foco-citacao-fora);
+}
+.texto.modo-foco .foco-frase:is(.citacao, .referencia-cruzada, .nota-de-rodape),
+.texto.modo-foco .foco-frase:is(.citacao, .referencia-cruzada).aviso,
+.texto.modo-foco .foco-frase:is(.citacao, .referencia-cruzada).aviso-grave {
+  color: var(--destaque);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Digitando: nada na tela. A alça, o ⚙, o contorno do bloco, a etiqueta e o número de palavras do bloco somem, e o mouse
+   também. Ao mexer o mouse, voltam. */
+
+.tela.em-foco[data-foco-mouse="0"],
+.tela.em-foco[data-foco-mouse="0"] * {
+  cursor: none;
+}
+.tela.em-foco[data-foco-mouse="0"] :is(.alca, .engrenagem) {
+  visibility: hidden;
+}
+.tela.em-foco[data-foco-mouse="0"] .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
+  box-shadow: none;
+}
+.tela.em-foco[data-foco-mouse="0"] .texto > *::after,
+.tela.em-foco[data-foco-mouse="0"] .texto > *::before {
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* O que aparece ao mexer o mouse: "Sair do foco", as palavras e o "Salvo". A barra de estado deixa o pé da tela e vira
+   uma camada transparente por cima do texto. */
+
+.tela.em-foco .md-estado {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  border-top: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+.tela.em-foco .md-estado > * {
+  pointer-events: auto;
+}
+.tela.em-foco[data-foco-mouse="1"] .md-estado,
+.tela.em-foco .md-estado:focus-within,
+/* Um erro ao salvar fica à vista, mesmo digitando: a pessoa precisa saber. */
+.tela.em-foco .md-estado:has(.aviso-erro) {
+  opacity: 1;
+}
+.foco-sair {
+  position: absolute;
+  top: var(--esp-16);
+  right: var(--esp-16);
+  z-index: 8;
+  opacity: 0;
+  pointer-events: none;
+}
+.tela.em-foco[data-foco-mouse="1"] .foco-sair,
+.foco-sair:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* Com os controles da janela do Windows no canto de cima, o botão fica ao lado deles (como o cabeçalho deixa o lugar). */
+.jn-sem-barra .foco-sair {
+  right: 158px;
+}
+/* O alto da tela, em foco, ainda arrasta a janela (o cabeçalho que a arrastava sumiu). */
+.foco-arrastar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 7;
+  height: var(--esp-24);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tela.em-foco .md-estado,
+  .foco-sair {
+    transition: opacity var(--tempo-gaveta) var(--curva);
+  }
+}

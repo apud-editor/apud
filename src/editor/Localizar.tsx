@@ -1,0 +1,223 @@
+// O Localizar e substituir (R6d; o jeito do Google Docs, decidido na R4b-6):
+// - Ctrl+F: uma barrinha no alto do texto, à direita: o campo "Localizar no texto" (com "1 de 6" dentro), as setas de
+//   anterior e próximo, o ⋯ (substituir e mais opções) e o ✕;
+// - Ctrl+H (ou o ⋯): o cartão "Localizar e substituir", com o campo "Substituir por", dois interruptores e os botões
+//   "Substituir" e "Substituir todos".
+// As palavras achadas ficam marcadas no texto pela extensão de `localizar.ts`. Esc fecha e devolve o cursor ao texto.
+
+import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import type { Editor as EditorTipTap } from "@tiptap/react";
+import { closeHistory } from "@tiptap/pm/history";
+import { TextSelection } from "@tiptap/pm/state";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
+import { Interruptor } from "../pecas/Interruptor";
+import { avisar } from "../pecas/Aviso";
+import { registrarEsc } from "../pecas/camadas";
+import { andarNosAchados, limparABusca, localizarAgora, procurar, substituirTodos, substituirUm, type Achado } from "./localizar";
+
+export type ModoDoLocalizar = "barra" | "cartao";
+
+type Props = {
+  editor: EditorTipTap;
+  modo: ModoDoLocalizar;
+  /** Sobe a cada pedido de abrir (Ctrl+F de novo com ele já aberto): o campo volta a ter o foco e o texto marcado. */
+  vez: number;
+  /** O que estava selecionado no texto ao abrir (uma palavra, um trecho curto): já vai para o campo. */
+  textoInicial: string;
+  aoMudarModo: (modo: ModoDoLocalizar) => void;
+  aoFechar: () => void;
+};
+
+/** Leva a palavra achada para uma parte visível da folha, sem mexer no cursor (ele só vai para ela ao fechar). */
+export function mostrarOAchado(editor: EditorTipTap, achado: Achado) {
+  try {
+    const folha = editor.view.dom.closest<HTMLElement>(".folha");
+    if (!folha) return;
+    const c = editor.view.coordsAtPos(achado.de);
+    const r = folha.getBoundingClientRect();
+    const margem = Math.min(96, r.height / 4);
+    if (c.top < r.top + margem || c.bottom > r.bottom - margem) folha.scrollTop += (c.top + c.bottom) / 2 - (r.top + r.bottom) / 2;
+  } catch {
+    /* sem medidas (nos testes): nada a rolar */
+  }
+}
+
+/** Texto selecionado que serve de busca: numa linha só e curto. */
+export function buscaDaSelecao(editor: EditorTipTap): string {
+  const { from, to, empty } = editor.state.selection;
+  if (empty || to - from > 80) return "";
+  const t = editor.state.doc.textBetween(from, to, "\n", "");
+  return /\n|\uFFFC/.test(t) ? "" : t;
+}
+
+export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFechar }: Props) {
+  const [consulta, setConsulta] = useState(textoInicial);
+  const [substituir, setSubstituir] = useState("");
+  const [diferenciar, setDiferenciar] = useState(false);
+  const [ignorarAcentos, setIgnorarAcentos] = useState(false);
+  const [, refazer] = useReducer((n: number) => n + 1, 0);
+  const campo = useRef<HTMLDivElement>(null);
+
+  // O número "1 de 6" acompanha o texto: a cada mudança do documento.
+  useEffect(() => {
+    editor.on("transaction", refazer);
+    return () => void editor.off("transaction", refazer);
+  }, [editor]);
+
+  // A busca nova (ou as opções) pede as palavras achadas e leva a primeira à vista.
+  useEffect(() => {
+    if (editor.isDestroyed) return;
+    procurar(editor.view, { consulta, diferenciar, ignorarAcentos });
+    const e = localizarAgora(editor.state);
+    if (e.atual !== null) mostrarOAchado(editor, e.achados[e.atual]!);
+  }, [editor, consulta, diferenciar, ignorarAcentos]);
+
+  // Abrir (ou pedir de novo): o foco vai para o campo e o que estava nele fica marcado.
+  useEffect(() => {
+    const entrada = campo.current?.querySelector<HTMLInputElement>("input");
+    entrada?.focus();
+    entrada?.select();
+  }, [vez, modo]);
+
+  // Ao sair (fechar ou desmontar), as palavras param de aparecer.
+  useEffect(
+    () => () => {
+      if (!editor.isDestroyed) limparABusca(editor.view);
+    },
+    [editor],
+  );
+
+  const fecharRef = useRef<() => void>(() => {});
+  // O Esc vale também quando o foco caiu no corpo da página (um botão que ficou parado some do foco): a pilha do Esc das peças.
+  useEffect(() => registrarEsc(() => fecharRef.current()), []);
+
+  const estado = localizarAgora(editor.state);
+  const total = estado.achados.length;
+  const conta = !consulta ? "" : total === 0 ? "0 de 0" : `${(estado.atual ?? 0) + 1} de ${total}`;
+
+  const andar = (passo: 1 | -1) => {
+    const a = andarNosAchados(editor.view, passo);
+    if (a) mostrarOAchado(editor, a);
+  };
+
+  /** Esc: o cursor vai para a palavra atual (selecionada) e o foco volta ao texto. */
+  const fechar = () => {
+    const e = localizarAgora(editor.state);
+    const atual = e.atual !== null ? e.achados[e.atual] : null;
+    if (atual && !editor.isDestroyed) {
+      const { doc } = editor.state;
+      editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(doc, atual.de, atual.ate)).setMeta("addToHistory", false));
+    }
+    aoFechar();
+    if (!editor.isDestroyed) editor.commands.focus();
+  };
+
+  fecharRef.current = fechar;
+
+  /** O foco volta ao campo de busca (o botão que acabou de ser apertado pode ter parado de valer e perdido o foco). */
+  const voltarAoCampo = () => campo.current?.querySelector<HTMLInputElement>("input")?.focus();
+
+  const substituirAtual = () => {
+    const e = localizarAgora(editor.state);
+    if (e.atual === null) return;
+    editor.view.dispatch(substituirUm(editor.state, e.achados[e.atual]!, substituir));
+    const depois = localizarAgora(editor.state);
+    if (depois.atual !== null) mostrarOAchado(editor, depois.achados[depois.atual]!);
+    voltarAoCampo();
+  };
+
+  const substituirTudo = () => {
+    const r = substituirTodos(editor.state, consulta, { diferenciar, ignorarAcentos }, substituir);
+    if (!r) {
+      avisar({ texto: "Nada para trocar: o Apud não achou essa palavra no texto." });
+      return;
+    }
+    // Uma troca só no histórico: um Ctrl+Z desfaz todas, mesmo logo depois de a pessoa ter escrito.
+    editor.view.dispatch(closeHistory(r.tr));
+    avisar({
+      texto: r.quantas === 1 ? "1 troca feita." : `${r.quantas} trocas feitas.`,
+      acoes: [{ rotulo: "Desfazer", aoClicar: () => void editor.chain().focus().undo().run() }],
+    });
+    voltarAoCampo();
+  };
+
+  const aoTeclar = (ev: KeyboardEvent<HTMLElement>) => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      fechar();
+    } else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === "h") {
+      ev.preventDefault();
+      aoMudarModo("cartao");
+    }
+  };
+
+  const aoTeclarNoCampo = (ev: KeyboardEvent<HTMLInputElement>) => {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      andar(ev.shiftKey ? -1 : 1);
+    }
+  };
+  const aoTeclarNoSubstituir = (ev: KeyboardEvent<HTMLInputElement>) => {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      substituirAtual();
+    }
+  };
+
+  const campoDeBusca = (rotulo: string) => (
+    <div className="localizar__campo" ref={campo}>
+      <CampoDeTexto rotulo={rotulo} placeholder={rotulo} value={consulta} onChange={setConsulta} onKeyDown={aoTeclarNoCampo} spellCheck={false} autoComplete="off" />
+      <span className="localizar__conta" aria-live="polite">
+        {conta}
+      </span>
+    </div>
+  );
+  const setas = (
+    <>
+      <BotaoDeIcone nome="Anterior (Shift+Enter)" icone="seta-esquerda" altura={28} disabled={total === 0} onClick={() => andar(-1)} />
+      <BotaoDeIcone nome="Próximo (Enter)" icone="seta-direita" altura={28} disabled={total === 0} onClick={() => andar(1)} />
+    </>
+  );
+
+  if (modo === "barra") {
+    return (
+      <div className="localizar localizar--barra" role="search" aria-label="Localizar no texto" onKeyDown={aoTeclar}>
+        {campoDeBusca("Localizar no texto")}
+        {setas}
+        <BotaoDeIcone nome="Substituir e mais opções (Ctrl+H)" icone="mais" altura={28} onClick={() => aoMudarModo("cartao")} />
+        <BotaoDeIcone nome="Fechar (Esc)" icone="fechar" altura={28} onClick={fechar} />
+      </div>
+    );
+  }
+  return (
+    <div className="localizar localizar--cartao" role="group" aria-label="Localizar e substituir" onKeyDown={aoTeclar}>
+      <div className="localizar__topo">
+        <h2 className="localizar__titulo">Localizar e substituir</h2>
+        <BotaoDeIcone nome="Fechar (Esc)" icone="fechar" altura={28} onClick={fechar} />
+      </div>
+      <div className="localizar__linha">
+        {campoDeBusca("Localizar")}
+        {setas}
+      </div>
+      <CampoDeTexto rotulo="Substituir por" placeholder="Substituir por" value={substituir} onChange={setSubstituir} onKeyDown={aoTeclarNoSubstituir} spellCheck={false} autoComplete="off" />
+      <div className="localizar__opcoes">
+        <Interruptor ligado={diferenciar} aoMudar={setDiferenciar}>
+          Diferenciar maiúsculas e minúsculas
+        </Interruptor>
+        <Interruptor ligado={ignorarAcentos} aoMudar={setIgnorarAcentos}>
+          Ignorar acentos
+        </Interruptor>
+      </div>
+      <div className="localizar__pe">
+        <Botao altura={32} onClick={substituirAtual} disabled={total === 0}>
+          Substituir
+        </Botao>
+        <Botao altura={32} variante="principal" onClick={substituirTudo} disabled={total === 0}>
+          Substituir todos
+        </Botao>
+      </div>
+    </div>
+  );
+}

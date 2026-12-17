@@ -11,6 +11,8 @@ export interface ComandosDoEditor {
   refazer: () => void;
   /** Cola o que está na área de transferência (16a): com a estrutura ou só o texto. */
   colar: (soTexto: boolean) => void;
+  /** Abre o Localizar: a barrinha (Ctrl+F) ou o cartão com o Substituir (Ctrl+H), R6d. */
+  localizar: (modo: "barra" | "cartao") => void;
   inserir: (o: PedidoDeInsercao) => void;
   /** O que, entre os itens únicos da lista de inserir, já existe no trabalho (para mostrar "ir até"). */
   jaExistem: () => ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;

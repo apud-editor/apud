@@ -73,6 +73,12 @@ const TEXTO: [Lado, Lado][] = [
   // "+" (sobre-destaque sobre destaque, acima), a etiqueta do cartão (texto-2 sobre etiqueta, acima) e o aviso da logo
   // que falta e do título curto que passou do limite, em falta-letra direto no cartão.
   ["falta-letra", "superficie"],
+  // O modo foco (R6d, modo-foco.css): a frase do cursor (texto sobre fundo), o resto do parágrafo (texto-2 sobre fundo) e a
+  // citação na frase do cursor (destaque sobre fundo, o único novo) passam em 4,5:1. Os outros parágrafos (foco-outros) e a
+  // citação fora da frase (foco-citacao-fora) ficam abaixo de 4,5:1 de propósito (como no iA Writer): têm teste à parte, abaixo.
+  ["destaque", "fundo"],
+  // O Localizar (R6d, localizar.css): a letra do texto sobre as palavras achadas. (Sobre a atual, `achado-atual`: teste à parte.)
+  ["texto", "achado"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
@@ -125,6 +131,26 @@ describe("o contraste das cores das peças comuns (R5e-1)", () => {
       expect(abaixo).toEqual([]);
     });
   }
+
+  it("o Localizar (R6d): a letra sobre a palavra atual fica em 4:1 ou mais (no escuro, as cores da ficha dão 4,3:1)", () => {
+    for (const tema of ["claro", "escuro"] as const) {
+      expect(contraste(valor(tema, "texto"), valor(tema, "achado-atual")), tema).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it("o modo foco (R6d): os tons descem em ordem, e os dois apagados ficam acima de 2:1 (abaixo de 4,5:1 de propósito, como no iA Writer)", () => {
+    for (const tema of TEMAS) {
+      const sobre = (cor: string) => contraste(CORES[tema].get(cor)!, CORES[tema].get("fundo")!);
+      expect(sobre("texto"), `${tema}: a frase`).toBeGreaterThan(sobre("texto-2"));
+      expect(sobre("texto-2"), `${tema}: o resto do parágrafo`).toBeGreaterThan(sobre("foco-outros"));
+      expect(sobre("foco-outros"), `${tema}: os outros parágrafos`).toBeGreaterThan(2);
+      expect(sobre("foco-outros"), `${tema}: de propósito`).toBeLessThan(4.5);
+      expect(sobre("foco-citacao-fora"), `${tema}: a citação fora da frase`).toBeGreaterThan(2);
+      expect(sobre("foco-citacao-fora"), `${tema}: de propósito`).toBeLessThan(4.5);
+      // A citação fora da frase continua se distinguindo do texto apagado ao lado dela.
+      expect(CORES[tema].get("foco-citacao-fora")).not.toBe(CORES[tema].get("foco-outros"));
+    }
+  });
 
   it("a conta está certa: preto sobre branco é 21:1, e a borda de controle da ficha confere (3,5:1 e 4,0:1)", () => {
     expect(contraste("#000000", "#ffffff")).toBeCloseTo(21, 5);
