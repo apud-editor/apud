@@ -9,10 +9,10 @@ O estilo novo está em dois arquivos, os dois na lista de telas refeitas do `src
 1. **As barras que flutuavam sobre o bloco saíram** (`BarrasDoBloco.tsx`). A barra da tabela, da figura, da página em branco e do índice mora agora **dentro da barra de ferramentas, no lugar dos botões de inserir** (`src/editor/barra-de-contexto.ts` diz quando ela aparece). Com ela à vista, "Ver elementos" fica só com o ícone, para caber.
 
 ### A tabela e a figura (M-13; pendências 19 e 24)
-2. **A tabela, a 1400 px:** "Tabela ▾" (ou "Quadro ▾") e oito ícones com nome para o mouse e para o leitor de tela: Linha abaixo, Tirar a linha, Coluna à direita, Tirar a coluna, Juntar células, Separar células, "Larguras…" e Apagar. O ícone que não pode ser usado fica apagado e diz por quê no nome ("Tirar a coluna: a tabela precisa de pelo menos uma coluna").
-3. **A 1000 px** (abaixo de 1360 px): ficam "Tabela ▾", "Linha abaixo", "Coluna à direita" e "Apagar"; o resto vai para dentro do "Tabela ▾".
-4. **O "Tabela ▾"** tem Tabela ou Quadro, "Alinhar as células" (à esquerda, ao centro, à direita, como o modelo), o fio embaixo, a primeira linha como cabeçalho, "Fonte da obra…", "Elaborado pelo próprio autor" e, num trabalho em duas colunas, "Ocupar as duas colunas".
-5. **A tabela no texto:** letra `texto-tabela`, cabeçalho em `tabela-cabecalho`, linhas em `tabela-linha`; a célula do cursor ganha um contorno em `destaque`. "Larguras das colunas" e "Fonte da obra" são janelinhas com as peças comuns.
+2. **A tabela, a 1400 px:** "Tabela ▾" (ou "Quadro ▾"), que só troca Tabela por Quadro, e oito à vista com nome para o mouse e para o leitor de tela: Linha abaixo, Tirar a linha, Coluna à direita, Tirar a coluna, Juntar células, Separar células, "Propriedades…" e Apagar. O ícone que não pode ser usado fica apagado e diz por quê no nome ("Tirar a coluna: a tabela precisa de pelo menos uma coluna").
+3. **A 1000 px** (abaixo de 1360 px): ficam "Tabela ▾", "Linha abaixo", "Coluna à direita" e "Apagar"; o resto vai para dentro do "Tabela ▾", com "Propriedades da tabela…" no fim.
+4. **"Propriedades da tabela"** (revisão das fotos): o Francisco achou o "Tabela ▾" com todas as opções "mal acabado" e pediu algo mais parecido com o Word e o Google Docs. Os dois juntam essas opções numa janela de propriedades, em seções. Agora é uma janelinha (`src/editor/PropriedadesDaTabela.tsx`), só com peças comuns: **Colunas** (as larguras), **Células** (alinhar o texto: Modelo, Esquerda, Centro, Direita), **Linhas** (a primeira linha como cabeçalho e o fio embaixo da linha do cursor, como interruptores), **Fonte** ("Elaborado pelo próprio autor" e "Fonte da obra…") e, num trabalho em duas colunas, **Página** ("Ocupar as duas colunas"). Tudo vale na hora, e o Ctrl+Z desfaz.
+5. **A tabela no texto:** letra `texto-tabela`, cabeçalho em `tabela-cabecalho`, linhas em `tabela-linha`; a célula do cursor ganha um contorno em `destaque`. "Fonte da obra" é uma janelinha com as peças comuns.
 6. **A figura** (`BarraDaIlustracao.tsx`): "Figura ▾", "Trocar…", "Largura ▾", "Fonte…" e Apagar; a 1000 px, só "Figura ▾" e Apagar. A legenda e a fonte com as variáveis novas.
 
 ### A Abertura (M-10, M-29 a M-35)
@@ -24,13 +24,13 @@ O estilo novo está em dois arquivos, os dois na lista de telas refeitas do `src
 12. **Delete no cartão selecionado (M-30)** tira o elemento, com o aviso "… saiu da abertura." e o "Desfazer". Com o cursor num campo, o Delete apaga a letra, como sempre.
 13. **A barra de ferramentas segue o cursor (M-10):** com o cursor num cartão, o campo do tipo diz o elemento ("Capa", "Resumo (Português)"), o Desfazer e o Refazer são os da Abertura, e o negrito, o itálico e o sobrescrito valem no campo do cursor (`src/editor/foco-na-abertura.ts`). As listas ficam apagadas, e os botões de inserir saem.
 14. **O sumário mostra o sumário (M-34):** os títulos do texto, com o número que o modelo põe e um degrau por nível; o clique leva o cursor ao título.
-15. **O título repetido (M-35)** é um título: no tamanho do Título 1 do texto, centrado. Selecionado, Delete tira; "só este" o deixa riscado, com "Repetir aqui".
+15. **O título repetido (M-35)** é um título: igual a um Título 1 do texto (o mesmo tamanho e a mesma letra, à esquerda) e com o jeito de um bloco: selecionado, o contorno do bloco e o nome "Título repetido" na margem (também com o mouse em cima e com "Ver elementos"); Delete tira; "só este" o deixa riscado, com "Repetir aqui". (Na primeira versão ele ficava centrado e mudava de cor ao ser clicado; o Francisco achou "fora do padrão do editor".)
 16. **Sem explicação solta (M-33):** as frases que ficavam dentro dos cartões viraram etiquetas no alto ("vazio", "no alto da primeira página", "a APA não pede") ou a dica do mouse.
 
 ## O que a sessão decidiu por não estar nos documentos
 Para o Francisco conferir nas fotos.
 1. **"Ver elementos" só com o ícone** quando a barra de contexto está à vista (sem isso, a barra não cabia a 1400 px com a tabela).
-2. **As opções da tabela que não são ícone** (o alinhamento das células, o fio, o cabeçalho, a fonte, "Elaborado pelo próprio autor", as duas colunas) ficam no "Tabela ▾"; "Larguras…" é um botão com texto (não há ícone para ele no desenho).
+2. **As opções da tabela que não são ícone** (as larguras, o alinhamento das células, o cabeçalho, o fio, a fonte, as duas colunas) ficam na janelinha "Propriedades da tabela", aberta por "Propriedades…" (um botão com texto: não há ícone para ele no desenho). O nome é o do Word e do Google Docs.
 3. **O "+" entre cartões só oferece o que cabe ali.** As listas de cada espécie (de gráficos, de quadros…) e "Outro idioma" do resumo ficam só no "+ Adicionar", para o "+" não virar uma lista comprida.
 4. **Os nomes das faixas** ("Topo", "Meio", "Pé") não aparecem na tela (o quadro não os mostra); ficam para o leitor de tela, e um fio separa uma faixa da outra.
 5. **"Usar um PDF…"** fica no alto do cartão da capa e da folha de rosto; a página em branco continua com o dela no ⚙ (o cartão dela é só o nome).
@@ -41,7 +41,9 @@ Para o Francisco conferir nas fotos.
 - **"Símbolo" passava por cima de "Significado" e "RAPS" quebrava** na lista de siglas e na de símbolos (M-32): a coluna era a estreita, a mesma de "Folha" e "Linha" (`src/telas/telas-3j2.test.ts`, `src/telas/tabela-da-abertura-css.test.ts`).
 - **Com o cursor num campo da Abertura, o negrito ficava apagado até a primeira tecla** (achado no Chrome): a barra lia as marcas do campo só quando ele mudava (`src/telas/moldura/barra-de-contexto.test.tsx`).
 - **O campo do tipo dizia "Parágrafo" com o cursor numa figura** (`src/editor/barra-da-ilustracao.test.tsx`).
-- **O "Tabela ▾" cortava "Primeira linha é o cabeçalho" com reticências** (achado nas fotos): o menu passou de 264 para 304 px (`src/editor/barra-da-ilustracao.test.tsx`).
+- **O "Tabela ▾" cortava "Primeira linha é o cabeçalho" com reticências** (achado nas fotos): o menu passou de 264 para 304 px; depois, as opções saíram do menu para "Propriedades da tabela", e o 304 ficou no "Figura ▾" (`src/editor/barra-da-ilustracao.test.tsx`).
+- **O título repetido fora do padrão do editor** (o Francisco, nas fotos): centrado, com fundo ao passar o mouse e a cor de destaque ao ser clicado (`src/telas/titulo-repetido-selecionado.test.ts`, `src/telas/telas-3j2.test.ts`).
+- **O "Tabela ▾" mal acabado** (o Francisco, nas fotos): uma lista comprida, com várias linhas acesas ao mesmo tempo; agora o menu só troca Tabela por Quadro, e o resto está em "Propriedades da tabela" (`src/editor/barra-da-ilustracao.test.tsx`).
 
 ## As variáveis de antes da reforma (para a R6n)
 Nenhuma saiu do `tema.css` nesta parte, e nenhuma perdeu todo o uso: as que as regras removidas usavam (`--tinta`, `--tinta-suave`, `--borda-forte`, `--borda-antes`, `--folha-antes`, `--cab`, `--hov`, `--chip`, `--chip-borda`, `--destaque-claro`, `--aviso-texto`, `--aviso-realce`, `--papel` e as medidas sem `[escala]`) seguem usadas por outras telas.

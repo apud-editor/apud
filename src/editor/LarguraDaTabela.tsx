@@ -1,6 +1,7 @@
 // As larguras das colunas da tabela (etapa 3l-2; R6c: a janelinha com as peças comuns).
 //
-// "Larguras…" na barra da tabela (ou no "Tabela ▾", na janela estreita) abre a janelinha com:
+// A seção "Colunas" da janelinha "Propriedades da tabela" (PropriedadesDaTabela.tsx; até a revisão das fotos da R6c, era a
+// janelinha "Larguras das colunas", aberta por "Larguras…"):
 //   - "Esta coluna": o número exato da coluna do cursor, em % da largura do texto;
 //   - "A tabela": a largura da tabela inteira (todas as colunas mudam na mesma proporção);
 //   - "Distribuir as colunas": todas iguais, sem mudar a largura da tabela;
@@ -12,8 +13,6 @@ import type { Editor as EditorTipTap } from "@tiptap/react";
 import { larguraDaTabela } from "../documento/tabela";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
-import { Janelinha } from "../pecas/Janelinha";
-import type { Ancora } from "../pecas/useFlutuar";
 import { largurasDeAgora } from "./divisa";
 import { distribuirColunas, gradeDoBloco, lerPorcentagem, mudarATabela, mudarUmaColuna, porLarguras, porcentagemEscrita } from "./tabela";
 
@@ -117,21 +116,5 @@ export function LargurasDaTabela({ editor, posDoBloco, larguras, coluna, nome }:
         </Botao>
       </div>
     </div>
-  );
-}
-
-/** A janelinha "Larguras das colunas", embaixo de quem a abriu. Ao fechar, o cursor volta para o texto. */
-export function JanelinhaDaLargura({ ancora, aoFechar, ...props }: Propriedades & { ancora: Ancora; aoFechar: () => void }) {
-  return (
-    <Janelinha
-      nome="Larguras das colunas"
-      titulo="Larguras das colunas"
-      apoio={rotuloDaLargura(props.larguras).slice("Largura: ".length)}
-      ancora={ancora}
-      largura={320}
-      aoFechar={aoFechar}
-    >
-      <LargurasDaTabela {...props} />
-    </Janelinha>
   );
 }

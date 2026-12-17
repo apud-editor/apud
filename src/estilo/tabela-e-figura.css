@@ -252,6 +252,62 @@ body.arrastando-divisa * {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
+/* A janelinha "Propriedades da tabela" (PropriedadesDaTabela.tsx; revisão das fotos da R6c): as opções da tabela em seções,
+   como no Word e no Google Docs. Cada seção tem o nome no alto e um fio leve em cima, menos a primeira. */
+
+.tb-propriedades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  padding-top: var(--esp-6);
+  font-size: var(--letra-base);
+}
+.tb-propriedades__secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.tb-propriedades__secao + .tb-propriedades__secao {
+  padding-top: var(--esp-12);
+  border-top: 1px solid var(--linha-leve);
+}
+.tb-propriedades__nome {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-weight: 600;
+  line-height: var(--letra-apoio-linha);
+}
+/* Dentro das seções, os nomes das linhas na letra comum: o nome da seção é que leva o peso. */
+.tb-propriedades .tb-largura__nome {
+  font-weight: 400;
+}
+.tb-propriedades .tb-largura__acoes {
+  padding-top: 0;
+  border-top: 0;
+}
+.tb-propriedades__linha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+/* A escolha do alinhamento ocupa a largura toda, com as quatro opções iguais. */
+.tb-propriedades__linha > .ap-escolha {
+  display: flex;
+}
+.tb-propriedades__linha .ap-escolha__opcao {
+  flex: 1 1 0;
+  padding: 0 var(--esp-4);
+}
+/* O interruptor tem 8 px de folga dos lados (para o fundo ao passar o mouse): o nome fica alinhado com o resto. */
+.tb-propriedades .ap-interruptor {
+  margin: 0 calc(var(--esp-8) * -1);
+}
+.tb-propriedades__acoes {
+  display: flex;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
 /* A janelinha "Fonte da obra" (FonteDaObra.tsx). */
 
 .fo-fonte {

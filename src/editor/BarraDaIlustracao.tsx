@@ -2,9 +2,10 @@
 // inserir, e não flutua mais sobre o texto. Com as peças comuns e os ícones da seção 4 de reforma-decisoes-visual.md.
 //
 // A tabela (R4b-2): "Tabela ▾" e oito à vista: linha abaixo, tirar a linha, coluna à direita, tirar a coluna, juntar células,
-// separar células, "Larguras…" e apagar. Na janela estreita (R4b-5), só "Tabela ▾", linha abaixo, coluna à direita e apagar; o
-// resto vai para o "Tabela ▾" (ficha, seção 6). O que se mexe uma vez só (o alinhamento das células, o fio, o cabeçalho, a
-// fonte) também mora no "Tabela ▾", depois da troca Tabela · Quadro.
+// separar células, "Propriedades…" e apagar. Na janela estreita (R4b-5), só "Tabela ▾", linha abaixo, coluna à direita e
+// apagar; o resto vai para o "Tabela ▾" (ficha, seção 6). O "Tabela ▾" é só a troca Tabela · Quadro (e, na estreita, o que
+// saiu da barra). O que se mexe uma vez só (as larguras, o alinhamento das células, o cabeçalho, o fio, a fonte) mora na
+// janelinha "Propriedades da tabela", como no Word e no Google Docs (revisão das fotos da R6c; PropriedadesDaTabela.tsx).
 //
 // A figura (R3b): "Figura ▾" (como chamar: as espécies do modelo), "Trocar…", "Largura ▾", "Fonte…" e apagar. Na janela
 // estreita, só o "Figura ▾" e o apagar: "Trocar…", a largura e a fonte vão para o menu.
@@ -12,7 +13,7 @@
 import { useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import type { EditorState } from "@tiptap/pm/state";
-import type { AlinhamentoDaCelula, Referencia } from "../documento/modelo";
+import type { Referencia } from "../documento/modelo";
 import { especiesDoModelo, mesmaEspecie } from "../modelos/ilustracoes";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
@@ -21,13 +22,17 @@ import { useLarguraDaJanela } from "../telas/moldura/useLarguraDaJanela";
 import { JANELA_ESTREITA } from "../telas/moldura/lugar-do-texto";
 import { JanelinhaDaFonte } from "./FonteDaObra";
 import { apagarIlustracao, ilustracaoDoCursor, mudarIlustracao } from "./ilustracoes";
-import { JanelinhaDaLargura, rotuloDaLargura } from "./LarguraDaTabela";
+import { rotuloDaLargura } from "./LarguraDaTabela";
+import { JanelinhaDasPropriedades } from "./PropriedadesDaTabela";
 import { alinhamentoDaSelecao, alinharCelulas, colunaDoCursor, fioDaSelecao, gradeDoBloco, juntarCelulas, largurasDaGrade, ligarFio, podeJuntar, podeSeparar, separarCelula } from "./tabela";
 import type { TitulosDoTrabalho } from "./titulos";
 
 const LARGURAS_DA_FIGURA = [100, 80, 60, 50, 40, 30];
-/** A largura do "Tabela ▾" e do "Figura ▾": cabe "Primeira linha é o cabeçalho" com a marca, sem reticências. */
+/** A largura do "Figura ▾": cabe "Elaborado pelo próprio autor" e "Ocupar as duas colunas" com a marca, sem reticências. */
 export const LARGURA_DO_MENU = 304;
+/** A largura do "Tabela ▾" na janela estreita, com o que saiu da barra (na larga, só a troca Tabela · Quadro: 168 px, como
+ * na ficha, seção 6). */
+export const LARGURA_DO_MENU_DA_TABELA = 248;
 
 /** As espécies quando não há modelo (o documento de exemplo): as da ABNT de antes da 3n-2a. */
 const ESPECIES_SEM_MODELO = ["Figura", "Gráfico", "Quadro"];
@@ -83,10 +88,10 @@ export default function BarraDaIlustracao({
   // trabalho trocou de norma) continua na lista, para não sumir.
   const modelo = useSyncExternalStore(titulos.ouvir, () => titulos.modelo);
   const estreita = useLarguraDaJanela() < JANELA_ESTREITA;
-  // As janelinhas da barra ("Larguras…" e "Fonte…"): abrem embaixo de quem foi clicado (o botão, ou o "Tabela ▾").
-  const [janelinha, setJanelinha] = useState<{ qual: "larguras" | "fonte"; ancora: RefObject<HTMLElement | null> } | null>(null);
+  // As janelinhas da barra ("Propriedades…" e "Fonte…"): abrem embaixo de quem foi clicado (o botão, ou o "Tabela ▾").
+  const [janelinha, setJanelinha] = useState<{ qual: "propriedades" | "fonte"; ancora: RefObject<HTMLElement | null> } | null>(null);
   const ancoraDoMenu = useRef<HTMLSpanElement>(null);
-  const ancoraDasLarguras = useRef<HTMLButtonElement>(null);
+  const ancoraDasPropriedades = useRef<HTMLButtonElement>(null);
   const ancoraDaFonte = useRef<HTMLButtonElement>(null);
   const doModelo = (modelo && especiesDoModelo(modelo).length ? especiesDoModelo(modelo) : ESPECIES_SEM_MODELO).filter((e) => !mesmaEspecie(e, "figura"));
   if (!editor || !estado) return null;
@@ -133,8 +138,26 @@ export default function BarraDaIlustracao({
   );
   const janelinhas = (
     <>
-      {janelinha?.qual === "larguras" && eTabela ? (
-        <JanelinhaDaLargura editor={editor} posDoBloco={estado.pos} larguras={JSON.parse(estado.larguras)} coluna={estado.coluna} nome={nome} ancora={janelinha.ancora} aoFechar={() => setJanelinha(null)} />
+      {janelinha?.qual === "propriedades" && eTabela ? (
+        <JanelinhaDasPropriedades
+          editor={editor}
+          estado={estado}
+          nome={quadro ? "quadro" : "tabela"}
+          emDuasColunas={emDuasColunas}
+          aoAlinhar={(a) => {
+            const tr = alinharCelulas(editor.state, a);
+            if (tr) editor.view.dispatch(tr);
+          }}
+          aoMudarCabecalho={() => editor.chain().toggleHeaderRow().run()}
+          aoMudarFio={() => {
+            const tr = ligarFio(editor.state);
+            if (tr) editor.view.dispatch(tr);
+          }}
+          aoMudar={mudar}
+          aoEscolherAFonte={lerReferencias ? () => setJanelinha({ qual: "fonte", ancora: janelinha.ancora }) : undefined}
+          ancora={janelinha.ancora}
+          aoFechar={() => setJanelinha(null)}
+        />
       ) : null}
       {janelinha?.qual === "fonte" && lerReferencias ? (
         <JanelinhaDaFonte editor={editor} posDoBloco={estado.pos} lerReferencias={lerReferencias} aoAcrescentar={aoCitar} ancora={janelinha.ancora} aoFechar={() => setJanelinha(null)} />
@@ -202,7 +225,6 @@ export default function BarraDaIlustracao({
 
   // A tabela
   const motivoDe = (p: { pode: boolean; motivo?: string } | null) => (p && !p.pode ? p.motivo : undefined);
-  const alinhar = (a: AlinhamentoDaCelula | null) => despachar((e) => alinharCelulas(e, a));
   const acoes: { id: string; icone: NomeDeIcone; nome: string; dica: string; motivo?: string; naEstreita: boolean; fazer: () => void }[] = [
     { id: "linha-abaixo", icone: "linha-abaixo", nome: "Linha abaixo", dica: "Acrescenta uma linha abaixo da linha do cursor (cada célula nova copia o alinhamento da de cima)", naEstreita: true, fazer: comando((c) => c.addRowAfter()) },
     { id: "tirar-a-linha", icone: "tirar-a-linha", nome: "Tirar a linha", dica: "Apaga a linha do cursor", naEstreita: false, fazer: comando((c) => c.deleteRow()) },
@@ -231,26 +253,22 @@ export default function BarraDaIlustracao({
               ...(i === 2 ? [{ tipo: "separador", id: "sep-celulas" } as ItemDoMenu] : []),
               { tipo: "item", id: a.id, rotulo: a.nome, icone: a.icone, desativado: !!a.motivo, dica: a.motivo ?? a.dica, aoEscolher: a.fazer },
             ]),
-          { tipo: "separador", id: "sep-larguras" } as ItemDoMenu,
-          { tipo: "item", id: "larguras", rotulo: "Larguras das colunas…", dica: rotuloDaLargura(JSON.parse(estado.larguras)), aoEscolher: () => setJanelinha({ qual: "larguras", ancora: ancoraDoMenu }) } as ItemDoMenu,
+          { tipo: "separador", id: "sep-propriedades" } as ItemDoMenu,
+          {
+            tipo: "item",
+            id: "propriedades",
+            rotulo: quadro ? "Propriedades do quadro…" : "Propriedades da tabela…",
+            dica: "As larguras das colunas, o alinhamento das células, o cabeçalho, o fio e a fonte",
+            aoEscolher: () => setJanelinha({ qual: "propriedades", ancora: ancoraDoMenu }),
+          } as ItemDoMenu,
         ]
       : []),
-    { tipo: "separador", id: "sep-alinhar" },
-    { tipo: "grupo", id: "alinhar", rotulo: "Alinhar as células" },
-    { tipo: "item", id: "esq", rotulo: "À esquerda", marcado: estado.alinhamento === "à esquerda", dica: "Alinha o texto das células selecionadas à esquerda", aoEscolher: alinhar("à esquerda") },
-    { tipo: "item", id: "cen", rotulo: "Ao centro", marcado: estado.alinhamento === "centralizado", dica: "Centraliza o texto das células selecionadas", aoEscolher: alinhar("centralizado") },
-    { tipo: "item", id: "dir", rotulo: "À direita", marcado: estado.alinhamento === "à direita", dica: "Alinha o texto das células selecionadas à direita", aoEscolher: alinhar("à direita") },
-    { tipo: "item", id: "modelo", rotulo: "Como o modelo", marcado: estado.alinhamento === null, dica: "Tira o alinhamento escolhido: as células voltam a seguir o modelo. O alinhamento só aparece na Prévia e no PDF.", aoEscolher: alinhar(null) },
-    { tipo: "separador", id: "sep-fio" },
-    chave("fio", "Fio embaixo", estado.fio, "Liga ou desliga um fio (uma linha) embaixo da linha selecionada", despachar(ligarFio)),
-    chave("cabecalho", "Primeira linha é o cabeçalho", estado.cabecalho, "A primeira linha vira o cabeçalho da tabela (os nomes das colunas).", () => comando((c) => c.toggleHeaderRow())()),
-    ...daFonte(),
   ];
   // O Quadro feito como tabela (3l-2): a barra diz "Quadro", e o "Tabela ▾" troca uma pela outra.
   return (
     <span className="md-contexto" role="group" aria-label={quadro ? "Opções do quadro" : "Opções da tabela"}>
       <span ref={ancoraDoMenu} className="md-contexto__menu">
-        <BotaoDeMenu texto={quadro ? "Quadro" : "Tabela"} nome={`${quadro ? "Quadro" : "Tabela"}: trocar e mais opções`} largura={LARGURA_DO_MENU} itens={itensDaTabela} />
+        <BotaoDeMenu texto={quadro ? "Quadro" : "Tabela"} nome={`${quadro ? "Quadro" : "Tabela"}: trocar${estreita ? " e mais opções" : ""}`} largura={estreita ? LARGURA_DO_MENU_DA_TABELA : 168} itens={itensDaTabela} />
       </span>
       {acoes
         .filter((a) => !estreita || a.naEstreita)
@@ -266,15 +284,15 @@ export default function BarraDaIlustracao({
         ))}
       {estreita ? null : (
         <Botao
-          ref={ancoraDasLarguras}
+          ref={ancoraDasPropriedades}
           variante="quieto"
           aria-haspopup="dialog"
-          aria-expanded={janelinha?.qual === "larguras"}
-          title={`${rotuloDaLargura(JSON.parse(estado.larguras))}. A largura das colunas ${nome === "quadro" ? "do quadro" : "da tabela"}, em porcentagem da largura do texto`}
+          aria-expanded={janelinha?.qual === "propriedades"}
+          title={`Propriedades d${artigo} ${nome}: as larguras das colunas (${rotuloDaLargura(JSON.parse(estado.larguras)).toLowerCase()}), o alinhamento das células, o cabeçalho, o fio e a fonte`}
           onMouseDown={semTirarOFoco}
-          onClick={() => setJanelinha(janelinha?.qual === "larguras" ? null : { qual: "larguras", ancora: ancoraDasLarguras })}
+          onClick={() => setJanelinha(janelinha?.qual === "propriedades" ? null : { qual: "propriedades", ancora: ancoraDasPropriedades })}
         >
-          Larguras…
+          Propriedades…
         </Botao>
       )}
       {apagarBotao}

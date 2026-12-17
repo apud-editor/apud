@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 // A barra da figura e da tabela (R6c, M-13 e M-14): mora na barra de ferramentas, no lugar do Inserir. Na tabela, o
-// "Tabela ▾" e oito à vista (linha e coluna, juntar e separar, "Larguras…" e apagar), cada um com o nome para o mouse e para
-// o leitor de tela; na janela estreita (abaixo de 1360 px), o que sai da barra vai para o "Tabela ▾" (ficha, seção 6). O que
-// se mexe uma vez só (alinhar, fio, cabeçalho, fonte, "elaborado pelo próprio autor") mora no "Tabela ▾".
+// "Tabela ▾" e oito à vista (linha e coluna, juntar e separar, "Propriedades…" e apagar), cada um com o nome para o mouse e
+// para o leitor de tela; na janela estreita (abaixo de 1360 px), o que sai da barra vai para o "Tabela ▾" (ficha, seção 6).
+// O que se mexe uma vez só (as larguras, alinhar, cabeçalho, fio, fonte, "elaborado pelo próprio autor") mora na janelinha
+// "Propriedades da tabela", como no Word e no Google Docs: o Francisco achou o "Tabela ▾" com tudo isso "mal acabado"
+// (revisão das fotos da R6c).
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -11,7 +13,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import type { Bloco, Referencia, Tabela } from "../documento/modelo";
-import BarraDaIlustracao, { LARGURA_DO_MENU } from "./BarraDaIlustracao";
+import BarraDaIlustracao, { LARGURA_DO_MENU, LARGURA_DO_MENU_DA_TABELA } from "./BarraDaIlustracao";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { figuraNova, tabelaNova } from "./ilustracoes";
 import { TitulosDoTrabalho } from "./titulos";
@@ -69,6 +71,21 @@ describe("a barra da figura e da tabela", () => {
     expect(i, rotulo).toBeTruthy();
     await act(async () => i!.click());
   };
+  /** Abre a janelinha "Propriedades da tabela" pelo botão da barra (janela larga). */
+  const abrirPropriedades = async () => {
+    const b = Array.from(div.querySelectorAll("button")).find((x) => x.textContent?.trim() === "Propriedades…")!;
+    expect(b, "Propriedades…").toBeTruthy();
+    await act(async () => b.click());
+    return document.querySelector<HTMLElement>('[role="dialog"]')!;
+  };
+  /** O interruptor da janelinha com este nome. */
+  const interruptor = (nome: string) =>
+    Array.from(document.querySelectorAll<HTMLLabelElement>('[role="dialog"] .ap-interruptor')).find((l) => l.textContent?.trim() === nome)?.querySelector<HTMLInputElement>('input[role="switch"]');
+  const virar = async (nome: string) => {
+    const i = interruptor(nome);
+    expect(i, nome).toBeTruthy();
+    await act(async () => i!.click());
+  };
   const tabelaDoEditor = () => blocosDoEditor(editor.state.doc.toJSON()).find((b): b is Tabela => b.tipo === "tabela")!;
 
   it("a tabela, na janela larga: “Tabela ▾” e oito à vista, cada um com o nome no aria-label e na dica", async () => {
@@ -85,7 +102,7 @@ describe("a barra da figura e da tabela", () => {
     expect(oito[3]).toBe("Tirar a coluna");
     expect(oito[4]).toMatch(/^Juntar células/);
     expect(oito[5]).toMatch(/^Separar células/);
-    expect(oito[6]).toBe("Larguras…");
+    expect(oito[6]).toBe("Propriedades…");
     expect(oito[7]).toBe("Apagar a tabela");
     // Os ícones têm o nome para o mouse (a dica) e para o leitor de tela (aria-label).
     for (const b of botoes.slice(1, 7)) {
@@ -99,16 +116,44 @@ describe("a barra da figura e da tabela", () => {
     expect(div.querySelector('input[type="checkbox"]')).toBeNull();
   });
 
-  it("o “Tabela ▾” na janela larga: Tabela · Quadro, alinhar, fio, cabeçalho e a fonte", async () => {
+  it("o “Tabela ▾” na janela larga é só a troca Tabela · Quadro (ficha, seção 6), com uma marca só", async () => {
     await montar([tabelaNova(3, 3)]);
     expect(document.querySelector('[role="menu"]')).toBeNull();
     await abrirOMenu();
-    expect(itensDoMenu()).toEqual(["Tabela", "Quadro", "À esquerda", "Ao centro", "À direita", "Como o modelo", "Fio embaixo", "Primeira linha é o cabeçalho", "Fonte da obra…", "Elaborado pelo próprio autor"]);
+    expect(itensDoMenu()).toEqual(["Tabela", "Quadro"]);
     expect(item("Tabela")?.getAttribute("aria-checked")).toBe("true");
-    expect(item("Fio embaixo")?.getAttribute("role")).toBe("menuitemcheckbox");
-    // A 264 px, "Primeira linha é o cabeçalho" saía com reticências (visto no Chrome): o menu tem a largura dela.
-    expect(document.querySelector<HTMLElement>(".ap-menu")!.style.width).toBe(`${LARGURA_DO_MENU}px`);
-    expect(LARGURA_DO_MENU).toBeGreaterThanOrEqual(296);
+    expect(document.querySelector<HTMLElement>(".ap-menu")!.style.width).toBe("168px");
+  });
+
+  it("“Propriedades…” abre a janelinha com as seções Colunas, Células, Linhas e Fonte, como no Word e no Google Docs", async () => {
+    await montar([tabelaNova(2, 2)]);
+    const propriedades = Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Propriedades…")!;
+    expect(propriedades.getAttribute("aria-haspopup")).toBe("dialog");
+    const janelinha = await abrirPropriedades();
+    expect(document.getElementById(janelinha.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Propriedades da tabela");
+    expect(Array.from(janelinha.querySelectorAll("section")).map((s) => s.getAttribute("aria-label"))).toEqual(["Colunas", "Células", "Linhas", "Fonte"]);
+    expect(janelinha.textContent).toContain("Esta coluna");
+    expect(janelinha.querySelector('[role="radiogroup"]')?.getAttribute("aria-label")).toBe("Alinhar o texto das células");
+    // Nada de várias linhas acesas num menu: o que liga e desliga é interruptor.
+    expect(Array.from(janelinha.querySelectorAll(".ap-interruptor")).map((l) => l.textContent?.trim())).toEqual([
+      "Primeira linha é o cabeçalho",
+      "Fio embaixo da linha do cursor",
+      "Elaborado pelo próprio autor",
+    ]);
+    expect(janelinha.textContent).toContain("Fonte da obra…");
+  });
+
+  it("o alinhamento das células: “Modelo” está escolhido de início, e escolher outro alinha as células do cursor", async () => {
+    await montar([tabelaNova(2, 2)]);
+    const janelinha = await abrirPropriedades();
+    const opcao = (r: string) => Array.from(janelinha.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find((b) => b.textContent?.trim() === r)!;
+    expect(opcao("Modelo").getAttribute("aria-checked")).toBe("true");
+    await act(async () => opcao("Centro").click());
+    expect(tabelaDoEditor().alinhamentos).toEqual([{ linha: 0, coluna: 0, alinhamento: "centralizado" }]);
+    expect(opcao("Centro").getAttribute("aria-checked")).toBe("true");
+    await act(async () => opcao("Modelo").click());
+    expect(tabelaDoEditor().alinhamentos ?? []).toEqual([]);
+    expect(opcao("Modelo").getAttribute("aria-checked")).toBe("true");
   });
 
   it("na janela estreita (1000 px), a barra fica com “Tabela ▾”, linha, coluna e apagar; o resto vai para o “Tabela ▾”", async () => {
@@ -117,7 +162,8 @@ describe("a barra da figura e da tabela", () => {
     expect(visiveis()).toEqual(["Tabela", "Linha abaixo", "Coluna à direita", "Apagar a tabela"]);
     await abrirOMenu();
     const itens = itensDoMenu();
-    for (const saiu of ["Tirar a linha", "Tirar a coluna", "Juntar células", "Separar células", "Larguras das colunas…"]) expect(itens, saiu).toContain(saiu);
+    expect(itens).toEqual(["Tabela", "Quadro", "Tirar a linha", "Tirar a coluna", "Juntar células", "Separar células", "Propriedades da tabela…"]);
+    expect(document.querySelector<HTMLElement>(".ap-menu")!.style.width).toBe(`${LARGURA_DO_MENU_DA_TABELA}px`);
     // Juntar sem seleção: apagado no menu, com o motivo na dica.
     expect(item("Juntar células")?.getAttribute("aria-disabled")).toBe("true");
     expect(item("Juntar células")?.getAttribute("title")).toBeTruthy();
@@ -139,40 +185,37 @@ describe("a barra da figura e da tabela", () => {
     expect(tabelaDoEditor().linhas).toHaveLength(2);
   });
 
-  it("“Primeira linha é o cabeçalho” liga e desliga a linha de cabeçalho e mostra a marca no menu", async () => {
+  it("“Primeira linha é o cabeçalho” liga e desliga a linha de cabeçalho, e o interruptor acompanha", async () => {
     await montar([tabelaNova(3, 3)]);
     const antes = tabelaDoEditor().cabecalho;
-    await abrirOMenu();
-    expect(item("Primeira linha é o cabeçalho")?.getAttribute("aria-checked")).toBe(String(antes > 0));
-    await escolher("Primeira linha é o cabeçalho");
+    await abrirPropriedades();
+    expect(interruptor("Primeira linha é o cabeçalho")?.checked).toBe(antes > 0);
+    await virar("Primeira linha é o cabeçalho");
     expect(tabelaDoEditor().cabecalho > 0).toBe(!(antes > 0));
-    await abrirOMenu();
-    expect(item("Primeira linha é o cabeçalho")?.getAttribute("aria-checked")).toBe(String(!(antes > 0)));
-    await escolher("Primeira linha é o cabeçalho");
+    expect(interruptor("Primeira linha é o cabeçalho")?.checked).toBe(!(antes > 0));
+    await virar("Primeira linha é o cabeçalho");
     expect(tabelaDoEditor().cabecalho > 0).toBe(antes > 0);
   });
 
-  it("“Elaborado pelo próprio autor” marca a tabela e a marca aparece no menu", async () => {
+  it("“Elaborado pelo próprio autor” marca a tabela, e o interruptor acompanha", async () => {
     await montar([tabelaNova(2, 2)]);
     expect(tabelaDoEditor().fontePropria).toBeFalsy();
-    await abrirOMenu();
-    expect(item("Elaborado pelo próprio autor")?.getAttribute("aria-checked")).toBe("false");
-    await escolher("Elaborado pelo próprio autor");
+    await abrirPropriedades();
+    expect(interruptor("Elaborado pelo próprio autor")?.checked).toBe(false);
+    await virar("Elaborado pelo próprio autor");
     expect(tabelaDoEditor().fontePropria).toBe(true);
-    await abrirOMenu();
-    expect(item("Elaborado pelo próprio autor")?.getAttribute("aria-checked")).toBe("true");
+    expect(interruptor("Elaborado pelo próprio autor")?.checked).toBe(true);
   });
 
-  it("“Fio embaixo” põe e tira o fio da linha do cursor", async () => {
+  it("“Fio embaixo da linha do cursor” põe e tira o fio, e o interruptor acompanha", async () => {
     await montar([tabelaNova(3, 3)]);
     expect(tabelaDoEditor().fios ?? []).toEqual([]);
-    await abrirOMenu();
-    expect(item("Fio embaixo")?.getAttribute("aria-checked")).toBe("false");
-    await escolher("Fio embaixo");
+    await abrirPropriedades();
+    expect(interruptor("Fio embaixo da linha do cursor")?.checked).toBe(false);
+    await virar("Fio embaixo da linha do cursor");
     expect((tabelaDoEditor().fios ?? []).length).toBe(1);
-    await abrirOMenu();
-    expect(item("Fio embaixo")?.getAttribute("aria-checked")).toBe("true");
-    await escolher("Fio embaixo");
+    expect(interruptor("Fio embaixo da linha do cursor")?.checked).toBe(true);
+    await virar("Fio embaixo da linha do cursor");
     expect(tabelaDoEditor().fios ?? []).toEqual([]);
   });
 
@@ -197,15 +240,17 @@ describe("a barra da figura e da tabela", () => {
 
   it("sem obras cadastradas (o texto de exemplo), não há “Fonte da obra…”", async () => {
     await montar([tabelaNova(2, 2, "quadro")], { lerReferencias: undefined });
-    await abrirOMenu();
-    expect(itensDoMenu()).not.toContain("Fonte da obra…");
+    const janelinha = await abrirPropriedades();
+    expect(document.getElementById(janelinha.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Propriedades do quadro");
+    expect(janelinha.textContent).not.toContain("Fonte da obra…");
   });
 
   it("“Fonte da obra…” abre a janelinha da obra, e o Esc a fecha", async () => {
     await montar([tabelaNova(2, 2)]);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    await abrirOMenu();
-    await escolher("Fonte da obra…");
+    const propriedades = await abrirPropriedades();
+    const fonte = Array.from(propriedades.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Fonte da obra…")!;
+    await act(async () => fonte.click());
     const janelinha = document.querySelector('[role="dialog"]');
     const titulo = (d: Element | null) => document.getElementById(d?.getAttribute("aria-labelledby") ?? "")?.textContent;
     expect(titulo(janelinha)).toBe("Fonte da obra");
@@ -216,14 +261,13 @@ describe("a barra da figura e da tabela", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("“Larguras…” abre a janelinha das larguras das colunas", async () => {
-    await montar([tabelaNova(2, 2)]);
-    const larguras = Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Larguras…")!;
-    expect(larguras.getAttribute("aria-haspopup")).toBe("dialog");
-    await act(async () => larguras.click());
-    const janelinha = document.querySelector('[role="dialog"]');
-    expect(document.getElementById(janelinha?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Larguras das colunas");
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Esta coluna");
+  it("o “Figura ▾” tem a largura em que cabe “Elaborado pelo próprio autor” com a marca", async () => {
+    await montar([figuraNova("img1")]);
+    await abrirOMenu();
+    // A 264 px, "Primeira linha é o cabeçalho" saía com reticências no menu da tabela (visto no Chrome): o da figura ficou
+    // com a mesma largura.
+    expect(document.querySelector<HTMLElement>(".ap-menu")!.style.width).toBe(`${LARGURA_DO_MENU}px`);
+    expect(LARGURA_DO_MENU).toBeGreaterThanOrEqual(296);
   });
 
   it("a figura, na janela larga: “Figura ▾”, Trocar…, Largura, Fonte… e apagar", async () => {
