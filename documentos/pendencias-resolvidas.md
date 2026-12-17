@@ -694,3 +694,9 @@ Eram a parte "a barra da tabela encolhendo" do item 19 e a parte "Tabela ▾" do
 - **A barra da tabela a 1000 px** (item 19): abaixo de 1360 px, Juntar e Separar vão para o "Tabela ▾", e o "Tabela ▾" fica no lugar do campo do tipo. A da figura fica só com "Figura ▾" e "Apagar".
 - **O "Tabela ▾"** (item 24): ligado ao motor (troca Tabela por Quadro); o alinhamento das células, a borda inferior, a primeira linha como cabeçalho, a fonte da obra e as larguras das colunas moram na janelinha do "⋯", que segue a seleção.
 
+## Resolvidas na R6d, o modo foco e o Localizar e substituir (17/12/2026)
+Eram os itens 8 (onde a frase começa e acaba) e 17 (os cinco comportamentos do modo foco) do grupo "Etapa 6" em `pendencias.md`, o M-15 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5) e a parte do Localizar do item 20. O detalhe está em `documentos/estado/R6d.md`.
+- **A regra da frase** (item 8): termina em ponto, interrogação, exclamação ou reticências seguidos de espaço ou do fim do parágrafo, menos depois das abreviaturas comuns (p., pp., v., n., ed., org., orgs., coord., trad., cf., et al., etc., Dr., Dra., Sr., Sra., Prof., Profa.) e do número de ordem com ponto (1.2, 3.). Um ponto dentro de uma citação não termina a frase. A lista mora num lugar só, `src/editor/frases.ts`, com um teste por caso.
+- **Os cinco comportamentos** (item 17): a linha do cursor um pouco acima do meio da tela, o texto sumindo no alto e embaixo, as citações só na cor, nada na tela ao digitar, e "Sair do foco", as palavras e "Salvo" ao mexer o mouse.
+- **O Localizar e substituir** (item 20): a barrinha do Ctrl+F e o cartão do Ctrl+H, com "Substituir" e "Substituir todos".
+
