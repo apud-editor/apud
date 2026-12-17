@@ -18,6 +18,8 @@ type Props = {
   emPalco?: boolean;
   /** Onde o foco entra, quando não é o primeiro controle (um seletor CSS dentro da janela): o formato marcado, em Exportar. */
   focoInicial?: string;
+  /** Sem o ✕ (e o Esc não faz nada): uma espera que não dá para interromper, como a troca da pasta dos trabalhos (R6h). */
+  semFechar?: boolean;
   /** O miolo sem a folga de 24 px: quem usa desenha até a borda (a folha de "Novo trabalho", à direita do formulário). */
   semFolga?: boolean;
   children: ReactNode;
@@ -25,12 +27,12 @@ type Props = {
 
 /** A janela: no meio da tela, sobre o véu. Clicar fora não fecha. O foco fica preso dentro dela, e volta para onde estava
  * ao fechar. A faixa do título (com o ✕) e o pé (com os botões) ficam parados; só o miolo rola. */
-export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFolga, focoInicial, children }: Props) {
+export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFolga, semFechar, focoInicial, children }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const miolo = useRef<HTMLDivElement>(null);
   const idDoTitulo = useId();
   const fecharRef = useRef(aoFechar);
-  fecharRef.current = aoFechar;
+  fecharRef.current = semFechar ? () => {} : aoFechar;
   const [origem] = useState<Element | null>(() => (typeof document === "undefined" ? null : document.activeElement));
 
   // A largura é dado de cada janela (680 em Juntar e Destravar), por isso não está no CSS.
@@ -80,7 +82,7 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
           if (e.key === "Escape") {
             e.preventDefault();
             e.stopPropagation();
-            aoFechar();
+            fecharRef.current();
           }
         }}
       >
@@ -88,9 +90,11 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
           <h2 id={idDoTitulo} className="ap-janela__titulo">
             {titulo}
           </h2>
-          <span className="ap-janela__fechar">
-            <BotaoDeIcone nome="Fechar" icone="fechar" onClick={aoFechar} />
-          </span>
+          {semFechar ? null : (
+            <span className="ap-janela__fechar">
+              <BotaoDeIcone nome="Fechar" icone="fechar" onClick={aoFechar} />
+            </span>
+          )}
         </div>
         {children ? (
           <div ref={miolo} className="ap-janela__miolo" data-sem-folga={semFolga ? "" : undefined}>

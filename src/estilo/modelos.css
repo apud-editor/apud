@@ -117,8 +117,10 @@
   grid-row: 1;
   display: flex;
 }
+/* Na cabeça, "Usado em" vai na 4ª coluna, sem prender a linha (com a linha presa e a coluna solta, ia para a 1ª). */
 .tm-lista__cabeca > .tm-col-usado {
-  grid-column: auto;
+  grid-column: 4;
+  grid-row: auto;
 }
 /* "Usado em": a ligação em cobalto, como na Biblioteca (R4b-3). */
 .tm-usado {

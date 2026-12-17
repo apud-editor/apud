@@ -213,7 +213,7 @@ Onde duas partes discordam, vale a mais nova. As trocas, para ninguém ler a dec
 - **No primeiro uso** a tela mostra só "Nenhum trabalho", "Importar…" e "Novo trabalho" (Claude).
 
 **O ⋯ de um trabalho e apagar** (Claude; escolha 15)
-- O ⋯ tem: Abrir, Renomear…, Duplicar, Mover para…, Travar as obras (ou Destravar as obras…), Exportar…, Mostrar na pasta, Apagar. **Apagar um trabalho não pergunta:** ele vai para a Lixeira do Windows, e o aviso embaixo traz "Desfazer". Vale para um e para vários. A pasta e o modelo perguntam antes: a janela de "Apagar a pasta…" diz quantos trabalhos ficam sem pasta; a do modelo diz quantos trabalhos o usam e que eles continuam com a cópia. O foco começa em "Cancelar". Mover, duplicar, renomear e travar também avisam embaixo, com "Desfazer".
+- O ⋯ tem: Abrir, Renomear…, Duplicar, Mover para…, Travar as obras (ou Destravar as obras…), Exportar…, Mostrar na pasta, Apagar. **Apagar um trabalho não pergunta:** ele vai para a Lixeira do Windows, e o aviso embaixo traz "Desfazer". Vale para um e para vários. A pasta e o modelo perguntam antes: a janela de "Apagar a pasta…" diz quantos trabalhos ficam sem pasta; a do modelo diz quantos trabalhos o usam e que eles continuam com a cópia. O foco começa em "Cancelar". Mover, duplicar, renomear e travar também avisam embaixo, com "Desfazer". **R6h (17/12/2026; pendência 27):** o ⋯ ficou Mostrar na pasta · Exportar… · Renomear… · Duplicar · Mover para… · Apagar (em vermelho). "Abrir" saiu do ⋯ (o clique no cartão abre). "Exportar…" exporta sem abrir o trabalho no editor. **"Travar as obras" entra junto com "Destravar as obras…", na R6j** (Francisco, 17/12/2026).
 
 **Começar** (escolha 2)
 - **Uma janela só, "Novo trabalho",** no lugar dos três passos do assistente: o tipo à esquerda, as seções que ele traz ao lado, e embaixo o título, os autores, o modelo e o idioma (Claude). **"Novo trabalho" aceita vários autores** (Francisco): um campo por autor, com "+ Autor" e um ✕ em cada um. A afiliação e os outros dados continuam em Configurações › Dados do trabalho.
@@ -226,6 +226,7 @@ Onde duas partes discordam, vale a mais nova. As trocas, para ninguém ler a dec
 
 **Exportar** (Claude; escolha 22)
 - A janela continua curta, com o PDF marcado, o Alt+X e o último formato lembrado. Cada formato mostra o último arquivo salvo e quando, com "Mostrar na pasta". O Apud lembra, por trabalho, a pasta: depois da primeira vez, o botão é "Salvar" e grava no mesmo lugar, sem abrir a janela do Windows; "Trocar…" muda o lugar. Na primeira vez, o botão é "Salvar…", e a primeira pasta sugerida é "Documentos", e não Documentos\Apud.
+- **Decisão do Francisco (17/12/2026; pendência 26):** fica como está. Toda exportação abre a janela "Salvar como" do Windows, começando na pasta da última exportação daquele trabalho. O "Salvar" direto, sem a janela, com "Trocar…" ao lado, e o começo em "Documentos" na primeira vez **não entram**. O resto deste item (o último arquivo de cada formato, "Mostrar na pasta") foi feito na R6g.
 - O aviso de depois de salvar traz "Mostrar na pasta" e "Abrir". Saem as frases de cada formato; só o PDF/A tem um "?". No Markdown, "Citações" e "Imagens" aparecem sempre; "Sai simplificado" fica recolhido, com o número de itens. É a mesma peça da janela "Exportar obras" (R3c).
 
 **Os modelos** (Claude)
@@ -319,7 +320,7 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-41 | Explicações e rótulos que poluem as configurações | Resolvido no desenho: R3d (a cor do "padrão" deixa de existir, porque o "padrão" sai) | Etapa 6 |
 | M-42 | Abrir uma peça de configuração aperta ou tapa o texto | Resolvido em parte no desenho: R3a e R3d (a janelinha do ⚙ ficou pequena e abre embaixo do ⚙, mas ainda cobre o começo das linhas do bloco) | Etapa 6: **feito na R6a** (as colunas não apertam nem tapam o texto); a janelinha do ⚙ é da R6k |
 | M-43 | Painel, gaveta, Prévia e janelas fecham cada um de um jeito | Resolvido no desenho: R3a (um jeito de fechar e um de rolar por tipo de peça) | Etapa 6: **feito na R6a** (as gavetas da moldura: o mesmo cabeçalho, o mesmo ✕ e só o miolo rola) |
-| M-44 | As preferências do programa não têm lugar | Resolvido no desenho: R3d (a janela) e R3e (o ícone no Painel e a pasta dos trabalhos) | Etapa 6 |
+| M-44 | As preferências do programa não têm lugar | Resolvido no desenho: R3d (a janela) e R3e (o ícone no Painel e a pasta dos trabalhos) | Etapa 6: **feito na R6h** (a janela Preferências, pelo ícone do canto e por Arquivo › "Preferências…", com a troca da pasta dos trabalhos) |
 | M-45 | Não dá para apagar uma obra em uso, e o app não diz por quê nem como | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda) (a cópia fica "só neste trabalho"); etapa 6 |
 | M-46 | A mesma obra aparece duas ou mais vezes na biblioteca | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda) (a biblioteca lembra as obras juntadas); etapa 6 |
 | M-47 | Três listas de obras, cada uma com o seu jeito | Resolvido no desenho: R3c | Etapa 6 |
@@ -340,9 +341,9 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-62 | A tela "Trabalhos" não se organiza à vista | Resolvido no desenho: R3e (as três abas do Painel no mesmo jeito). O desenho dos cartões: etapa 4 | Etapa 6: **feito na R6f** (a tela Trabalhos; Modelos e Biblioteca ganharam a barra do alto nova) |
 | M-63 | O trabalho não se renomeia, não se duplica e não se abre pelo ⋯ | Resolvido no desenho: R3e | Etapa 6: **feito na R6f** |
 | M-64 | Pôr vários trabalhos numa pasta é um por um, e só há um nível | Resolvido no desenho: R3e (vários de uma vez; uma pasta dentro de outra continua fora) | Etapa 6: **feito na R6f** |
-| M-65 | As explicações das janelas do Painel | Resolvido no desenho: R3e | Etapa 6 |
-| M-66 | O "Em branco" aparece para quem faz um modelo | Resolvido no desenho: R3e (o "Em branco" de quem partiu da ABNT sai) | Etapa 6 |
-| M-67 | A etiqueta "Modelo novo" e a faixa "O modelo mudou" | Resolvido no desenho: R3a (na tela do trabalho: aviso e marca "Modelo mudou") e R3e (na lista dos trabalhos) | Etapa 6 |
+| M-65 | As explicações das janelas do Painel | Resolvido no desenho: R3e | Etapa 6: **feito na R6h** (a tela Modelos e a janela de importar modelo sem as frases de explicação) |
+| M-66 | O "Em branco" aparece para quem faz um modelo | Resolvido no desenho: R3e (o "Em branco" de quem partiu da ABNT sai) | Etapa 6: **feito na R6h** ("Novo modelo" abre o Editor de modelo direto, a partir da ABNT, sem o "Em branco") |
+| M-67 | A etiqueta "Modelo novo" e a faixa "O modelo mudou" | Resolvido no desenho: R3a (na tela do trabalho: aviso e marca "Modelo mudou") e R3e (na lista dos trabalhos) | Etapa 6: **feito na R6h** na lista dos trabalhos (a etiqueta cinza "Modelo mudou", desde a R6f; o selo azul "Modelo novo" de antes saiu); na tela do trabalho, com a R6k |
 | M-68 | Depois de apagar um trabalho, nada avisa nem desfaz | Resolvido no desenho: R3a (o aviso com "Desfazer") e R3e (apagar um trabalho vai para a Lixeira, com "Desfazer") | Etapa 6: **feito na R6f** (o Apud não tira da Lixeira: o trabalho espera o aviso sair antes de ir para lá) |
 | M-69 | As listas do "@" e da "/" não dizem qual linha está marcada | Resolvido no desenho: R3c; R2d-1 já fez as listas dizerem a linha marcada | Etapa 6: **feito na R6b** (a "/" na peça Menu, com a linha marcada sempre à vista) |
 | M-70 | Não há atalho para pular até o texto | Resolvido no desenho: R3a (do começo até o texto, 8 paradas do Tab em vez de 23) | Etapa 6: **feito na R6a** (8 paradas do Tab até o texto, e o F6) |

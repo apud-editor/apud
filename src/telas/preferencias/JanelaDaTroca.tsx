@@ -122,7 +122,7 @@ export function JanelaDaTroca({ troca, plano: planoInicial, antesDeTrocar, aoVol
   if (fase.tipo === "levando" || fase.tipo === "terminou") {
     const andamento = fase.tipo === "levando" ? fase.andamento : null;
     return (
-      <Janela titulo="Trocando a pasta dos trabalhos" largura={520} aoFechar={() => {}}>
+      <Janela titulo="Trocando a pasta dos trabalhos" largura={520} aoFechar={() => {}} semFechar>
         <div className="pf-troca pf-troca--levando" role="status" aria-live="polite">
           {espera.visivel ? <Escrevendo altura={64} pronto={espera.pronto} aoTerminar={espera.terminou} /> : null}
           <p className="pf-troca__andamento">{fase.tipo === "terminou" ? "Pronto." : textoDoAndamento(andamento)}</p>

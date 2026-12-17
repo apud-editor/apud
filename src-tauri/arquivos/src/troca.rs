@@ -402,12 +402,35 @@ mod testes {
     use crate::{Lugares, Mudanca, Pasta, ARQUIVO_DA_BIBLIOTECA, PASTA_DO_APUD};
     use std::cell::Cell;
 
-    /// Uma pasta vazia, só deste teste.
-    fn pasta(nome: &str) -> PathBuf {
+    /// Uma pasta vazia, só deste teste; sai do disco quando o teste acaba (mesmo se ele falhar).
+    struct Temporaria(PathBuf);
+    impl std::ops::Deref for Temporaria {
+        type Target = PathBuf;
+        fn deref(&self) -> &PathBuf {
+            &self.0
+        }
+    }
+    impl AsRef<Path> for Temporaria {
+        fn as_ref(&self) -> &Path {
+            &self.0
+        }
+    }
+    impl AsRef<std::ffi::OsStr> for Temporaria {
+        fn as_ref(&self) -> &std::ffi::OsStr {
+            self.0.as_os_str()
+        }
+    }
+    impl Drop for Temporaria {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn pasta(nome: &str) -> Temporaria {
         let raiz = std::env::temp_dir().join(format!("apud-troca-{nome}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&raiz);
         fs::create_dir_all(&raiz).unwrap();
-        raiz
+        Temporaria(raiz)
     }
 
     fn escrever(caminho: &Path, texto: &str) {
@@ -441,7 +464,7 @@ mod testes {
 
     /// Uma pasta dos trabalhos de verdade: dois trabalhos (um numa pasta), uma pasta vazia, um PDF solto, e a subpasta
     /// do Apud (feita pelo próprio Apud) com a biblioteca e um modelo.
-    fn pasta_dos_trabalhos(nome: &str) -> PathBuf {
+    fn pasta_dos_trabalhos(nome: &str) -> Temporaria {
         let antiga = pasta(nome);
         let lugares = Lugares::abrir(&antiga);
         assert_eq!(lugares.mudanca, Mudanca::Feita);

@@ -3,6 +3,7 @@
 // que se vê é conferido no Chrome (documentos/estado/R6h.md); aqui, as listas, o clique, o ⋯, o teclado, o foco que
 // volta, apagar com a confirmação de perda e duplicar com "Desfazer".
 
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { escreverArquivoDeModelo, modeloAPartirDe } from "../../modelos/arquivo-de-modelo";
@@ -213,5 +214,12 @@ describe("a tela Modelos", () => {
     await m.clicar(item("Estragado.apudmodelo"));
     expect(aoEditar).not.toHaveBeenCalled();
     expect(document.querySelector('.ap-aviso[data-erro]')?.textContent).toContain("Não dá para usar o modelo “Estragado.apudmodelo”");
+  });
+
+  it("na cabeça da lista, \"Usado em\" fica na 4ª coluna (antes ia para a 1ª, e os títulos saíam trocados)", () => {
+    const css = readFileSync("src/estilo/modelos.css", "utf-8");
+    const regra = /\.tm-lista__cabeca > \.tm-col-usado \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(regra).toMatch(/grid-column:\s*4;/);
+    expect(regra).toMatch(/grid-row:\s*auto;/);
   });
 });

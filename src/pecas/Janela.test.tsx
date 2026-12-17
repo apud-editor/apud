@@ -122,6 +122,20 @@ describe("a Janela", () => {
     expect(foco()).toBe(gatilho);
   });
 
+  it("sem fechar (uma espera que não se interrompe, R6h): sem o ✕, e o Esc não faz nada", async () => {
+    const aoFechar = vi.fn();
+    await m.desenhar(
+      <Janela titulo="Trocando a pasta" aoFechar={aoFechar} semFechar>
+        <p>Levando…</p>
+      </Janela>,
+    );
+    const j = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(j.querySelector(".ap-janela__fechar")).toBeNull();
+    await m.tecla(j, "Escape");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(aoFechar).not.toHaveBeenCalled();
+  });
+
   it("o ✕ fecha", async () => {
     await abrir();
     await m.clicar(janela()!.querySelector(".ap-janela__topo button")!);

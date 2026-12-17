@@ -235,6 +235,7 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhos }:
     const resolvido = l.tipo === "apud" ? l.m : l.tipo === "pessoa" ? l.m.resolvido : undefined;
     const lido = l.tipo === "apud" ? l.m : l.tipo === "pessoa" ? l.m.modelo : undefined;
     const usado = resolvido && trabalhos ? trabalhosQueUsam(resolvido.identificacao.id, trabalhos) : null;
+    const estilo = resolvido ? estiloDeCitacaoNaLista(resolvido, l.tipo === "pessoa" ? deCima(resolvido) : undefined) : "";
     const naoAbre = l.tipo === "ilegivel" || (l.tipo === "pessoa" && !!l.problema);
     const menuAberto = aberto?.tipo === "menu" && aberto.linha.chave === l.chave;
     const naVez = (vez[lista] ?? null) === l.chave || (!vez[lista] && primeira);
@@ -242,8 +243,10 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhos }:
       <li key={l.chave} className="tm-linha" data-nao-abre={naoAbre ? "" : undefined}>
         <button type="button" className="tm-item" data-item={l.chave} tabIndex={naVez ? 0 : -1} onFocus={() => setVez((v) => ({ ...v, [lista]: l.chave }))} onClick={() => abrir(l)}>
           <span className="tm-col-nome tm-linha__nome">{l.nome}</span>
-          <span className="tm-col-vem">{lido ? vemDeNaLista(lido, l.tipo === "apud") : ""}</span>
-          <span className="tm-col-estilo">{resolvido ? estiloDeCitacaoNaLista(resolvido, l.tipo === "pessoa" ? deCima(resolvido) : undefined) : ""}</span>
+          <span className="tm-col-vem" title={lido ? vemDeNaLista(lido, l.tipo === "apud") : undefined}>{lido ? vemDeNaLista(lido, l.tipo === "apud") : ""}</span>
+          <span className="tm-col-estilo" title={estilo || undefined}>
+            {estilo}
+          </span>
         </button>
         {naoAbre ? (
           <span className="tm-linha__marcas" title={l.tipo === "ilegivel" ? l.erro : l.tipo === "pessoa" ? l.problema : undefined}>

@@ -54,6 +54,10 @@
 .pf-linha--interruptor {
   display: block;
 }
+/* O interruptor tem a sua folga por dentro (para o fundo do mouse): sai para fora, e o nome fica alinhado aos outros. */
+.pf-linha--interruptor .ap-interruptor {
+  margin-inline: calc(var(--esp-8) * -1);
+}
 .pf-linha--pasta {
   flex-wrap: wrap;
   row-gap: var(--esp-6);
