@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
-import { JanelinhaDoBloco, QuadroDosValores } from "./Ajustes";
+import { JanelinhaDoBloco } from "./Ajustes";
 import { excecoesDoBloco, linhasDaJanelinha, nomeDoBloco, origemDaJanelinha, type BlocoAjustavel } from "./janelinha";
 
 const abnt = carregarModelo("abnt.txt");
@@ -169,17 +169,6 @@ describe("avisos e erros", () => {
 
   it("um erro aparece como alerta", () => {
     expect(janelinha(paragrafo, "todos", { erro: "não deu" })).toContain('role="alert"');
-  });
-});
-
-describe("o quadro da barra", () => {
-  const html = renderToStaticMarkup(createElement(QuadroDosValores, { texto: "No PDF: Times New Roman · 12 · esp. 1,5 · Justificado", aoAbrir: nada }));
-
-  it("mostra os valores e diz que abre os ajustes, com o atalho", () => {
-    expect(html).toContain("No PDF: Times New Roman · 12 · esp. 1,5 · Justificado");
-    expect(html).toContain("Abrir os ajustes");
-    expect(html).toContain('aria-keyshortcuts="Alt+F"');
-    expect(html).toContain('title="Abre os ajustes deste elemento (Alt+F)"');
   });
 });
 

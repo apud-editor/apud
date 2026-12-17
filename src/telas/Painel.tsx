@@ -51,6 +51,8 @@ interface Props {
   aoEditarModelo?: (alvo: ModeloParaEditar) => void;
   /** A aba que abre (ao voltar do Editor de modelo, a dos modelos). */
   abaInicial?: "trabalhos" | "modelos" | "biblioteca";
+  /** O arquivo que a pessoa escolheu em Arquivo › Importar…, na tela de escrita (R6a): a conferência abre com ele. */
+  arquivoDeForaInicial?: { principal: File; apoio: File[] };
 }
 
 /** As janelinhas das pastas (4b-2). `depois`: o trabalho que vai para a pasta nova assim que ela existir. */
@@ -61,7 +63,7 @@ type JanelaDaPasta =
   | { tipo: "mover"; linha: Linha }
   | { tipo: "apagar"; linha: Linha };
 
-export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial }: Props) {
+export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial, arquivoDeForaInicial }: Props) {
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
   const esperaDosTrabalhos = useEspera(linhas === null);
   const [pastas, setPastas] = useState<string[]>([]);
@@ -78,7 +80,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   const [assistente, setAssistente] = useState<{ modelo?: ModeloResolvido; doArquivo?: ArquivoAberto } | null>(null);
   // "Novo trabalho a partir de um arquivo" (16a): o arquivo escolhido, enquanto a conferência está aberta.
   // O que a pessoa escolheu em "A partir de um arquivo…": o texto e, se escolheu, as imagens e o .bib que vão com ele.
-  const [arquivoDeFora, setArquivoDeFora] = useState<{ principal: File; apoio: File[] } | null>(null);
+  const [arquivoDeFora, setArquivoDeFora] = useState<{ principal: File; apoio: File[] } | null>(arquivoDeForaInicial ?? null);
   const [sobre, setSobre] = useState(false);
   // As abas do alto (4b-1, do protótipo): os trabalhos e a galeria dos modelos.
   const [aba, setAba] = useState<"trabalhos" | "modelos" | "biblioteca">(abaInicial ?? "trabalhos");

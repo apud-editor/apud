@@ -3,22 +3,26 @@ import { idiomaDoTexto, seguirIdiomaDoTexto } from "./idioma-do-texto";
 import { Teclas } from "./Teclas";
 import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { ChainedCommands } from "@tiptap/core";
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
-import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DA_TABELA, NO_DO_INDICE } from "../documento/tiptap";
+import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
+import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
-import { avisosDosTitulos, estrutura } from "../documento/estrutura";
 import type { Bloco, Citacao, Referencia, Remissiva } from "../documento/modelo";
-import { blocoAtual, TIPOS_DE_BLOCO } from "./blocos";
-import { MenuDoTipoNaBarra } from "./MenuDoTipo";
-import { ehTransformavel, META_DO_TRANSFORMAR, type MarcaDoTransformar } from "./transformar";
+import { META_DO_TRANSFORMAR, type MarcaDoTransformar } from "./transformar";
 import { fraseDoQueSaiu } from "./atalhos-do-tipo";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { posicoesDasListasQueFaltam } from "./listas-que-faltam";
+import { avisar } from "../pecas/Aviso";
+import BarraDeFerramentas from "../telas/moldura/BarraDeFerramentas";
+import Estrutura from "../telas/moldura/Estrutura";
+import { GavetaDaMoldura } from "../telas/moldura/GavetaDaMoldura";
+import { LARGURA_DA_COLUNA, LARGURA_DA_ESTRUTURA, lugarDoTexto, tiraAEstrutura, type Direita } from "../telas/moldura/lugar-do-texto";
+import { useLarguraDaJanela } from "../telas/moldura/useLarguraDaJanela";
+import { useTextoNoLugar } from "../telas/moldura/useTextoNoLugar";
+import { ligarOTecladoDaMoldura } from "../telas/moldura/teclado";
 import { ControleDaObraNoBloco, ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
 import JanelinhaDaObraNoBloco from "./JanelinhaDaObraNoBloco";
 import { BlocosDaObra } from "../telas/ReferenciaDaObraNoTexto";
@@ -35,7 +39,6 @@ import JanelinhaDoTermo from "./JanelinhaDoTermo";
 import BarraDaIlustracao from "./BarraDaIlustracao";
 import BarraDoIndice from "./BarraDoIndice";
 import BarrasDoBloco from "./BarrasDoBloco";
-import { alinhamentoAoIrAoBloco } from "./ir-ao-titulo-da-estrutura";
 import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
 import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
@@ -50,12 +53,11 @@ import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } fr
 import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
-import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura } from "./estrutura-recolhida";
-import { alternarEstrutura, alternarVerElementos, useExibicao } from "../telas/exibicao";
+import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
+import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { textoDaCitacao } from "../citacoes/todas";
-import { ATALHO_DE_VER_ELEMENTOS } from "../telas/atalhos";
-import { Icone, type NomeDoIcone } from "./icones";
+import { Icone } from "./icones";
 import { citacaoDoCadastro, ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type CadastroNaGaveta, type EstadoDoArroba, type ItemDoArroba, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
@@ -73,11 +75,7 @@ import { topoLivre } from "./seguir";
 import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
 import { TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
 import { destacar } from "./destaque";
-import { numeraSozinho } from "../modelos/titulos";
-import { textoNoModelo } from "../modelos/embutidos";
-import { TITULOS_DO_INDICE } from "../modelos/elementos";
-import { rotuloDaParte } from "./partes-na-tela";
-import { AjustesDoBloco, ControleDosAjustes, QuadroNaBarra, type MudarTodos } from "./Ajustes";
+import { AjustesDoBloco, ControleDosAjustes, type MudarTodos } from "./Ajustes";
 import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
 
 interface Props {
@@ -93,10 +91,16 @@ interface Props {
   aoMudarSelecao?: (palavras: number | null) => void;
   /** Coluna estreita de ícones, à direita de tudo (Prévia e Referências). */
   colunaDeIcones?: React.ReactNode;
+  /** O que está aberto à direita (R6a): a Prévia (560 px) ou uma coluna (Referências, Opções do bloco: 400 px, 340 px na
+   *  janela estreita). Com isto, o texto desliza e ajusta a largura; sem isto, nada abre à direita. */
+  direita?: Direita;
   /** Um painel ao lado do texto (como a prévia do PDF). Pode ser uma função, para o painel que precisa do editor (as opções do bloco). */
   lateral?: React.ReactNode | ((editor: EditorTipTap | null) => React.ReactNode);
   /** A janelinha do ⚙ pede o painel completo ("Mais opções…"), no modo que estava aberto. */
   aoAbrirPainel?: (modo: "todos" | "este") => void;
+  /** Depois de um colar com o que não veio (R6a): o que abre a janela do que não veio (null quando não há). A tela põe
+   *  "Ver o que não veio do colar…" no menu Editar, porque o aviso some em 8 s. */
+  aoMudarOColado?: (abrir: (() => void) | null) => void;
   /** O que vem acima do texto, dentro da folha (a Abertura, em blocos). */
   antes?: React.ReactNode;
   /** O que depende da norma do trabalho (o título da lista de referências). */
@@ -143,8 +147,10 @@ export default function Editor({
   aoMoverCursor,
   aoMudarSelecao,
   colunaDeIcones,
+  direita,
   lateral,
   aoAbrirPainel,
+  aoMudarOColado,
   antes,
   aparencia: aparenciaDada,
   titulos: titulosDados,
@@ -180,7 +186,17 @@ export default function Editor({
   const folha = useRef<HTMLElement>(null);
   // A Estrutura (barra da esquerda) se esconde, com o botão dela, com Alt+E ou pelo menu Exibir; a escolha fica neste
   // computador. O "Ver elementos" e o modo foco (17c) moram no mesmo lugar (telas/exibicao.ts), para o menu os alcançar.
-  const { estruturaRecolhida, verElementos, modoFoco } = useExibicao();
+  const { estruturaRecolhida, verElementos, modoFoco, estruturaPorCima } = useExibicao();
+  // O lugar do texto (R6a): a Estrutura ao lado, por cima ou fora; a largura da coluna da direita; a coluna do texto.
+  const largura = useLarguraDaJanela();
+  const direitaAgora: Direita = modoFoco ? null : (direita ?? null);
+  const lugar = lugarDoTexto({ janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima });
+  // O Editor de modelo põe o índice dele no lugar da Estrutura: ali nada sai do lado do texto.
+  const estruturaTirada = !esquerda && tiraAEstrutura(largura, direitaAgora);
+  useLayoutEffect(() => definirEstruturaTirada(estruturaTirada), [estruturaTirada]);
+  useEffect(() => () => definirEstruturaTirada(false), []);
+  const larguraDaDireita = useRef(LARGURA_DA_COLUNA);
+  if (lugar.direita) larguraDaDireita.current = lugar.direita;
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
       // Com uma janela aberta na frente (como a do "@"), o atalho espera.
@@ -214,14 +230,22 @@ export default function Editor({
   const cronogramas = useRef(0);
   const imagens = useMemo(() => imagensDadas ?? new ImagensNoEditor(() => [], () => {}), [imagensDadas]);
   const controlesDosNos = useMemo<ControlesDosNos>(() => ({ imagens, nota: notaCtl }), [imagens, notaCtl]);
-  const [problemaDaImagem, setProblemaDaImagem] = useState<string | null>(null);
+  // O problema da imagem e do colar pelo menu: um aviso de erro no canto de baixo (R6a; M-55), que só some pelo ✕.
+  const setProblemaDaImagem = (texto: string | null) => {
+    if (texto) avisar({ texto, erro: true });
+  };
   // O que não veio ao colar (16a): o aviso curto e, se a pessoa pedir, a lista.
   const [colado, setColado] = useState<Conferencia | null>(null);
   /** O trecho colado com sugestões (16f-2): a janela do que foi colado aplica nele as que a pessoa marcar. */
   const colagem = useRef<ColagemComSugestoes | null>(null);
   const [vendoColado, setVendoColado] = useState(false);
   /** Foto grande leva alguns segundos para ser preparada: a tela avisa. */
-  const [preparandoImagem, setPreparandoImagem] = useState(false);
+  // A espera da imagem: um aviso no canto de baixo, que sai quando ela fica pronta (R6a; M-55).
+  const tirarAEspera = useRef<(() => void) | null>(null);
+  const setPreparandoImagem = (sim: boolean) => {
+    tirarAEspera.current?.();
+    tirarAEspera.current = sim ? avisar({ texto: "Preparando a imagem… Fotos grandes são reduzidas ao tamanho de impressão, o que leva alguns segundos." }) : null;
+  };
   const [blocos, setBlocos] = useState(inicial);
   const espera = useRef<number>(0);
   const aoMudarRef = useRef(aoMudar);
@@ -406,6 +430,30 @@ export default function Editor({
     };
   }, [editor, controle, titulos]);
 
+  // O que não veio no colar (16a): o aviso do canto de baixo, com o botão que abre a janela (R6a; M-55). O colado fica
+  // guardado para a janela, mesmo depois que o aviso some.
+  useEffect(() => {
+    if (!colado) return;
+    return avisar({ texto: fraseDoColar(colado) ?? "", acoes: [{ rotulo: botaoDoColar(colado), aoClicar: () => setVendoColado(true) }] });
+  }, [colado]);
+  // O aviso some em 8 s; o menu Editar continua levando à janela enquanto o colado estiver guardado.
+  const aoMudarOColadoRef = useRef(aoMudarOColado);
+  aoMudarOColadoRef.current = aoMudarOColado;
+  useEffect(() => {
+    aoMudarOColadoRef.current?.(colado ? () => setVendoColado(true) : null);
+  }, [colado]);
+  // F6 de área em área e o Esc da moldura, que volta ao texto (R6a; M-39, M-70).
+  const editorDoTeclado = useRef(editor);
+  editorDoTeclado.current = editor;
+  useEffect(
+    () =>
+      ligarOTecladoDaMoldura(() => {
+        fecharEstruturaPorCima();
+        editorDoTeclado.current?.commands.focus();
+      }),
+    [],
+  );
+
   // O colar nos textos da Abertura (16f-2): o mesmo aviso do texto, sem sugestões.
   const avisoDoColarNoCampo = useCallback((c: Conferencia) => {
     colagem.current = null;
@@ -475,16 +523,14 @@ export default function Editor({
 
   // Marcar um termo do índice remissivo (3n-4c-2): Alt+I ou Inserir › Marcar no índice…, a janelinha embaixo do trecho.
   const marcaDoIndice = useMemo(() => new ControleDaMarcaDoIndice(), []);
-  /** Por que o trecho não pode ser marcado: uma frase curta no pé da tela, que some sozinha. */
-  const [avisoDaMarca, setAvisoDaMarca] = useState<string | null>(null);
   const estadoDaMarca = useSyncExternalStore(marcaDoIndice.ouvir, marcaDoIndice.ler);
   const marcarNoIndice = () => {
     const a = alvo();
     if (!a) return;
     const r = trechoDoTermo(a.editor.state);
     if (!r.ok) {
-      setAvisoDaMarca(r.motivo);
-      window.setTimeout(() => setAvisoDaMarca((atual) => (atual === r.motivo ? null : atual)), 6000);
+      // Por que o trecho não pode ser marcado: o aviso do canto de baixo (R6a; M-55).
+      avisar({ texto: r.motivo });
       return;
     }
     const v = a.editor.view;
@@ -657,8 +703,15 @@ export default function Editor({
     a.citacoes.agendar(0);
   };
 
+  useTextoNoLugar(folha, lugar, editor);
+  const estruturaAberta = lugar.estrutura !== "fora";
+  const porCima = lugar.estrutura === "por-cima";
+
+  // No modo foco a coluna da direita some, mas fica montada (o que estava escrito nela não se perde, 17c).
+  const conteudoDaDireita = direita ? ((typeof lateral === "function" ? lateral(editor) : lateral) ?? null) : null;
+
   return (
-    <div className="area">
+    <div className="area md-area">
       <BarraDeFerramentas
         editor={editor}
         janela={podeCitar ? janela : undefined}
@@ -668,31 +721,8 @@ export default function Editor({
         aoAbrirPainel={aoAbrirPainel}
         verElementos={verElementos}
         aoAlternarVerElementos={alternarVerElementos}
+        {...(esquerda ? {} : { estrutura: { aberta: estruturaAberta, aoAlternar: alternarEstrutura } })}
       />
-      {preparandoImagem && (
-        <div className="faixa-aviso faixa-info" role="status">
-          <span>Preparando a imagem… Fotos grandes são reduzidas ao tamanho de impressão, o que leva alguns segundos.</span>
-        </div>
-      )}
-      {problemaDaImagem && (
-        <div className="faixa-aviso" role="alert">
-          <span>{problemaDaImagem}</span>
-          <button type="button" className="btn" onClick={() => setProblemaDaImagem(null)}>
-            Fechar
-          </button>
-        </div>
-      )}
-      {colado && (
-        <div className="faixa-aviso faixa-info faixa-do-colar" role="status">
-          <span>{fraseDoColar(colado)}</span>
-          <button type="button" className="btn" onClick={() => setVendoColado(true)}>
-            {botaoDoColar(colado)}
-          </button>
-          <button type="button" className="btn" onClick={() => setColado(null)}>
-            Fechar
-          </button>
-        </div>
-      )}
       {colado && vendoColado && (
         <JanelaDoQueNaoVeio
           conferencia={colado}
@@ -705,7 +735,7 @@ export default function Editor({
         />
       )}
       <AvisosDoTexto citacoes={citacoes} editor={editor} />
-      <div className={`colunas${modoFoco ? " modo-foco" : ""}`}>
+      <div className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`}>
         {/* 17e-C (item 3): as barras do bloco onde o cursor está flutuam sobre o alto do texto, sem empurrá-lo: o texto não pula
           ao entrar e sair de uma tabela. */}
         <BarrasDoBloco editor={editor}>
@@ -713,17 +743,27 @@ export default function Editor({
           <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
           <BarraDoIndice editor={editor} aoAbrirRemissivas={setRemissivasDoBloco} />
         </BarrasDoBloco>
-        {esquerda ?? (estruturaRecolhida ? (
-          <div className="estrutura-tira">
-            <button type="button" className="fb" aria-label={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} title={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} onClick={alternarEstrutura}>
-              <Icone nome="barraMostrar" />
-            </button>
-          </div>
-        ) : (
-          <Estrutura blocos={blocos} editor={editor} aparencia={aparencia} titulos={titulos} aoEsconder={alternarEstrutura} />
-        ))}
+        {esquerda ?? (
+          <GavetaDaMoldura lado="esquerda" largura={LARGURA_DA_ESTRUTURA} porCima={porCima} rotulo="Estrutura">
+            {estruturaAberta ? (
+              <Estrutura
+                blocos={blocos}
+                editor={editor}
+                aparencia={aparencia}
+                titulos={titulos}
+                aoEsconder={porCima ? fecharEstruturaPorCima : alternarEstrutura}
+                {...(porCima ? { aoEscolher: fecharEstruturaPorCima } : {})}
+              />
+            ) : null}
+          </GavetaDaMoldura>
+        )}
         {/* "ver-elementos" vale também para os blocos da Abertura, que ficam acima do texto. */}
-        <main className={`folha ${verElementos ? "ver-elementos" : ""}${modoFoco ? " modo-foco" : ""}${notasPorCapitulo ? " notas-por-capitulo" : ""}`} ref={folha}>
+        <main
+          className={`folha ${verElementos ? "ver-elementos" : ""}${modoFoco ? " modo-foco" : ""}${notasPorCapitulo ? " notas-por-capitulo" : ""}`}
+          ref={folha}
+          // A Estrutura por cima do texto fecha quando a pessoa volta ao texto.
+          onMouseDown={porCima ? fecharEstruturaPorCima : undefined}
+        >
           <AvisoDoColarNoCampo.Provider value={avisoDoColarNoCampo}>{antes}</AvisoDoColarNoCampo.Provider>
           <EditorContent editor={editor} />
           {editor && (
@@ -737,18 +777,12 @@ export default function Editor({
             />
           )}
         </main>
-        {typeof lateral === "function" ? lateral(editor) : lateral}
+        <GavetaDaMoldura lado="direita" largura={larguraDaDireita.current} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
+          {conteudoDaDireita}
+        </GavetaDaMoldura>
         {colunaDeIcones}
       </div>
       <MenuDeBlocos controle={controle} />
-      {avisoDaMarca && (
-        <div className="aviso-do-tipo" role="status">
-          <span>{avisoDaMarca}</span>
-          <button type="button" className="fb" aria-label="Fechar o aviso" title="Fechar o aviso" onClick={() => setAvisoDaMarca(null)}>
-            <Icone nome="fechar" tamanho={14} />
-          </button>
-        </div>
-      )}
       {avisoDoTipo && editor && <AvisoDasExcecoes key={`${avisoDoTipo.pos}-${avisoDoTipo.frase}`} editor={editor} aviso={avisoDoTipo} aoFechar={() => setAvisoDoTipo(null)} />}
       <MenuDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} />
       <MenuDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} />
@@ -978,290 +1012,35 @@ export default function Editor({
   );
 }
 
-/** Avisos sobre o texto todo (falta a lista de referências, ou ela aparece mais de uma vez). Não impedem o PDF. */
+/** Avisos sobre o texto todo (falta a lista de referências, ou ela aparece mais de uma vez). Não impedem o PDF. Desde a R6a
+ *  (M-55) vão para o aviso do canto de baixo, cada vez que mudam, e não empurram mais o texto. */
 function AvisosDoTexto({ citacoes, editor }: { citacoes: CitacoesNoTexto; editor: EditorTipTap | null }) {
   useSyncExternalStore(citacoes.ouvir, citacoes.ler);
-  if (citacoes.avisosDoTexto.length === 0) return null;
+  const mensagens = citacoes.avisosDoTexto.map((a) => a.mensagem).join(" ");
   const faltam = citacoes.avisosDoTexto.some((a) => a.tipo === "capitulo-sem-lista");
-  // Com a lista ao fim de cada capítulo (5d-2): põe o bloco da lista no fim de cada capítulo que cita e não tem.
-  const inserirAsQueFaltam = () => {
-    if (!editor) return;
-    const tipo = editor.schema.nodes[NO_DA_LISTA_DE_REFERENCIAS];
-    const tr = editor.state.tr;
-    for (const pos of posicoesDasListasQueFaltam(editor.state.doc)) tr.insert(pos, tipo.create());
-    if (!tr.docChanged) return;
-    editor.view.dispatch(tr);
-    citacoes.agendar(0);
-  };
-  return (
-    <div className="faixa-aviso" role="status">
-      <div className="faixa-aviso-textos">
-        {citacoes.avisosDoTexto.map((a, i) => (
-          <span key={`${a.tipo}-${i}`}>{a.mensagem}</span>
-        ))}
-      </div>
-      {faltam && (
-        <button type="button" className="mini" onClick={inserirAsQueFaltam}>
-          Inserir as listas que faltam
-        </button>
-      )}
-    </div>
-  );
+  const editorAgora = useRef(editor);
+  editorAgora.current = editor;
+  useEffect(() => {
+    if (!mensagens) return;
+    // Com a lista ao fim de cada capítulo (5d-2): põe o bloco da lista no fim de cada capítulo que cita e não tem.
+    const inserirAsQueFaltam = () => {
+      const e = editorAgora.current;
+      if (!e) return;
+      const tipo = e.schema.nodes[NO_DA_LISTA_DE_REFERENCIAS];
+      const tr = e.state.tr;
+      for (const pos of posicoesDasListasQueFaltam(e.state.doc)) tr.insert(pos, tipo.create());
+      if (!tr.docChanged) return;
+      e.view.dispatch(tr);
+      citacoes.agendar(0);
+    };
+    avisar({ texto: mensagens, ...(faltam ? { acoes: [{ rotulo: "Inserir as listas que faltam", aoClicar: inserirAsQueFaltam }] } : {}) });
+  }, [mensagens, faltam, citacoes]);
+  return null;
 }
 
 // ---------------------------------------------------------------------------
 
-/** O nome que o menu de estilo mostra com o cursor numa tabela: "Célula da tabela" ou, no quadro, "Quadro". Fora de tabela, nada. */
-export function rotuloDaTabela(no: { type: { name: string }; attrs: Record<string, unknown> } | null | undefined): string | null {
-  if (!no || no.type.name !== NO_DA_TABELA) return null;
-  return no.attrs.especie === "quadro" ? "Quadro" : "Célula da tabela";
-}
-
-function BarraDeFerramentas({
-  editor,
-  janela,
-  aoInserir,
-  titulos,
-  ajustes,
-  aoAbrirPainel,
-  verElementos,
-  aoAlternarVerElementos,
-}: {
-  editor: EditorTipTap | null;
-  janela?: ControleDaJanela;
-  aoInserir: (o: "imagem" | "tabela" | "nota") => void;
-  titulos: TitulosDoTrabalho;
-  ajustes: ControleDosAjustes;
-  aoAbrirPainel?: (modo: "todos" | "este") => void;
-  verElementos: boolean;
-  aoAlternarVerElementos: () => void;
-}) {
-  const estado = useEditorState({
-    editor,
-    selector: ({ editor: e }) =>
-      e
-        ? {
-            bloco: blocoAtual(e).id,
-            // Figura, tabela e Espaço não mudam de tipo: o menu de estilo fica apagado.
-            podeMudarDeTipo: ehTransformavel(e.state.doc.maybeChild(e.state.selection.$from.index(0))),
-            // Numa célula, o estilo do parágrafo não vale (a tabela tem o dela): o menu, apagado, diz onde o cursor está (17e-A, 7c).
-            naTabela: rotuloDaTabela(e.state.doc.maybeChild(e.state.selection.$from.index(0))),
-            negrito: e.isActive("bold"),
-            italico: e.isActive("italic"),
-            sobrescrito: e.isActive("superscript"),
-            lista: e.isActive("bulletList"),
-            listaEmSequencia: e.isActive("orderedList"),
-            podeDesfazer: e.can().undo(),
-            podeRefazer: e.can().redo(),
-          }
-        : null,
-  });
-  if (!editor || !estado) return <div className="ferramentas" />;
-
-  return (
-    <div className="ferramentas" role="toolbar" aria-label="Formatação do texto">
-      <Ferramenta nome="desfazer" rotulo="Desfazer (Ctrl+Z)" desligada={!estado.podeDesfazer} aoClicar={() => editor.chain().focus().undo().run()} />
-      <Ferramenta nome="refazer" rotulo="Refazer (Ctrl+Y)" desligada={!estado.podeRefazer} aoClicar={() => editor.chain().focus().redo().run()} />
-      <span className="fb-sep" aria-hidden="true" />
-      <MenuDoTipoNaBarra
-        editor={editor}
-        rotulo={estado.naTabela ?? (TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco) ?? TIPOS_DE_BLOCO[0]).rotulo}
-        tipoAtual={TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco)?.para ?? null}
-        podeMudar={estado.podeMudarDeTipo}
-      />
-      <QuadroNaBarra editor={editor} titulos={titulos} controle={ajustes} aoAbrirPainel={aoAbrirPainel} />
-
-      <span className="fb-sep" aria-hidden="true" />
-      <Ferramenta nome="negrito" rotulo="Negrito (Ctrl+B)" ligada={estado.negrito} aoClicar={() => editor.chain().focus().toggleBold().run()} />
-      <Ferramenta nome="italico" rotulo="Itálico (Ctrl+I)" ligada={estado.italico} aoClicar={() => editor.chain().focus().toggleItalic().run()} />
-      <Ferramenta
-        nome="sobrescrito"
-        rotulo="Sobrescrito (Ctrl+.)"
-        ligada={estado.sobrescrito}
-        aoClicar={() => editor.chain().focus().toggleSuperscript().run()}
-      />
-      <Ferramenta
-        nome="lista"
-        rotulo="Lista"
-        ligada={estado.lista}
-        aoClicar={() => (editor.chain().focus().toggleBulletList as () => ChainedCommands)().run()}
-      />
-      <Ferramenta
-        nome="listaEmSequencia"
-        rotulo="Lista em sequência"
-        ligada={estado.listaEmSequencia}
-        aoClicar={() => (editor.chain().focus().toggleOrderedList as () => ChainedCommands)().run()}
-      />
-      <span className="fb-sep" aria-hidden="true" />
-      {janela && (
-        <Ferramenta
-          nome="citar"
-          rotulo="Citar @"
-          dica="Citar uma obra, uma fala ou uma citação de citação (ou digite @ no texto)"
-          aoClicar={() => janela.abrirParaInserir("botao", editor.state.selection.to)}
-        />
-      )}
-      <Ferramenta nome="tabela" rotulo="Tabela" dica="Inserir uma tabela (dá para colar da planilha)" aoClicar={() => aoInserir("tabela")} />
-      <Ferramenta nome="figura" rotulo="Figura" dica="Inserir uma figura: escolha a imagem no computador" aoClicar={() => aoInserir("imagem")} />
-      <Ferramenta nome="nota" rotulo="Nota de rodapé" dica="Inserir uma nota de rodapé no ponto do cursor" aoClicar={() => aoInserir("nota")} />
-      <Ferramenta
-        nome="quebraDePagina"
-        rotulo="Quebra de página (Ctrl+Enter)"
-        dica="O que vem depois começa numa página nova (Ctrl+Enter)"
-        aoClicar={() => inserirQuebra(editor)}
-      />
-      {/* À direita da barra. Em janelas estreitas, só o ícone. */}
-      <span className="fb-resto" aria-hidden="true" />
-      <button
-        type="button"
-        className={`fb fb-texto ${verElementos ? "on" : ""}`}
-        aria-label="Ver elementos"
-        aria-pressed={verElementos}
-        aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto}
-        title={`Mostra o tipo de cada elemento (Título 1, Parágrafo, Lista…) na margem esquerda (${ATALHO_DE_VER_ELEMENTOS.texto})`}
-        // mousedown, e não click: assim o editor não perde a seleção.
-        onMouseDown={(ev) => {
-          ev.preventDefault();
-          aoAlternarVerElementos();
-        }}
-        onKeyDown={(ev) => {
-          if (ev.key === "Enter" || ev.key === " ") {
-            ev.preventDefault();
-            aoAlternarVerElementos();
-          }
-        }}
-      >
-        <Icone nome="etiquetas" />
-        <span className="fb-rotulo">Ver elementos</span>
-      </button>
-    </div>
-  );
-}
-
-/** Um botão de ícone da barra. Sem `ligada`, é uma ação; com `ligada` (verdadeiro ou falso), liga e desliga. */
-function Ferramenta(p: {
-  nome: NomeDoIcone;
-  rotulo: string;
-  dica?: string;
-  ligada?: boolean;
-  desligada?: boolean;
-  aoClicar: () => void;
-}) {
-  const alterna = p.ligada !== undefined;
-  return (
-    <button
-      type="button"
-      className={`fb ${p.ligada ? "on" : ""}`}
-      aria-label={p.rotulo}
-      title={p.dica ?? p.rotulo}
-      aria-pressed={alterna ? p.ligada : undefined}
-      disabled={p.desligada}
-      // mousedown, e não click: assim o editor não perde a seleção.
-      onMouseDown={(ev) => {
-        ev.preventDefault();
-        if (!p.desligada) p.aoClicar();
-      }}
-      onKeyDown={(ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          if (!p.desligada) p.aoClicar();
-        }
-      }}
-    >
-      <Icone nome={p.nome} />
-    </button>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder }: { blocos: Bloco[]; editor: EditorTipTap | null; aparencia: AparenciaDaNorma; titulos: TitulosDoTrabalho; aoEsconder: () => void }) {
-  useSyncExternalStore(doTrabalho.ouvir, () => doTrabalho.modelo);
-  const titulos = estrutura(blocos);
-  const formas = doTrabalho.formasDosBlocos(blocos);
-  const avisos = avisosDosTitulos(titulos, formas, (t) => {
-    const b = blocos[t.indice];
-    return b?.tipo === "titulo" && !!doTrabalho.modelo && numeraSozinho(doTrabalho.modelo, b.nivel, b.excecoes);
-  });
-  const rotulo = useSyncExternalStore(
-    (f) => {
-      aparencia.addEventListener("mudou", f);
-      return () => aparencia.removeEventListener("mudou", f);
-    },
-    () => aparencia.rotuloDasReferencias,
-  );
-
-  const irPara = (indice: number) => {
-    if (!editor) return;
-    // O bloco número "indice" do documento é o filho número "indice" do editor
-    // (pela posição no texto: as marcas de página nova também são filhas no desenho).
-    const doc = editor.state.doc;
-    if (indice >= doc.childCount) return;
-    let pos = 0;
-    for (let i = 0; i < indice; i++) pos += doc.child(i).nodeSize;
-    const dom = editor.view.nodeDOM(pos) as HTMLElement | null;
-    // Um bloco mais alto que a folha (a lista de referências) começa no alto, pelo título, e o cursor não o arrasta para o fim (M-27).
-    const alinhar = alinhamentoAoIrAoBloco(dom?.getBoundingClientRect?.().height ?? 0, editor.view.dom.closest(".folha")?.getBoundingClientRect?.().height ?? Infinity);
-    dom?.scrollIntoView?.({ behavior: "smooth", block: alinhar.bloco });
-    editor.chain().focus(undefined, { scrollIntoView: alinhar.rolarAoCursor }).setTextSelection(pos + 1).run();
-  };
-
-  return (
-    <nav className="estrutura" aria-label="Estrutura do trabalho">
-      <div className="estrutura-cabeca">
-        <p className="rotulo-secao">Estrutura</p>
-        <button type="button" className="fb" aria-label={`Esconder a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} title={`Esconder a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} onClick={aoEsconder}>
-          <Icone nome="barraRecolher" tamanho={16} />
-        </button>
-      </div>
-      {titulos.length === 0 ? (
-        <p className="dica">
-          {doTrabalho.numera(1)
-            ? "Os títulos que você escrever aparecem aqui, já com o número que o modelo põe."
-            : "Os títulos que você escrever aparecem aqui. Para numerar, escreva o número antes do título: 1.1 Contexto."}
-        </p>
-      ) : (
-        titulos.map((t) => {
-          const modelo = doTrabalho.modelo;
-          // Os títulos de dentro de um apêndice ou anexo ficam um degrau abaixo dele, sem número.
-          const recuo = 8 + (t.nivel - 1 + (t.dentroDeParte ? 1 : 0)) * 14;
-          const parte = t.parte && modelo ? rotuloDaParte(modelo, t.parte.tipo, t.parte.letra, t.parte.quantas, !!t.texto) : null;
-          return (
-            <button key={t.indice} type="button" className="nav" style={{ paddingLeft: recuo }} onClick={() => irPara(t.indice)}>
-              {t.referencias ? (
-                <>
-                  {rotulo}
-                  <span className="dica" style={{ display: "block" }}>
-                    obras citadas, na forma da norma
-                  </span>
-                </>
-              ) : t.glossario ? (
-                (modelo && textoNoModelo(modelo, "depois.glossario", "título")) || "Glossário"
-              ) : t.indiceRemissivo ? (
-                (modelo && textoNoModelo(modelo, "depois.indice", TITULOS_DO_INDICE[t.indiceRemissivo])) || "Índice"
-              ) : t.parte ? (
-                <>
-                  {parte?.texto ?? (t.parte.tipo === "anexo" ? `Anexo ${t.parte.letra}` : `Apêndice ${t.parte.letra}`)}
-                  {t.texto && (parte?.linhaDeBaixo ? <span style={{ display: "block" }}>{t.texto}</span> : <> {t.texto}</>)}
-                </>
-              ) : (
-                <>
-                  {formas.get(t.indice)?.numero && <span className="estrutura-numero">{formas.get(t.indice)!.numero} </span>}
-                  {t.texto || <span className="dica">(título vazio)</span>}
-                  {avisos.has(t.indice) && (
-                    <span className="dica aviso-de-numero" style={{ display: "block" }} role="note">
-                      {avisos.get(t.indice)}
-                    </span>
-                  )}
-                </>
-              )}
-            </button>
-          );
-        })
-      )}
-    </nav>
-  );
-}
+export { rotuloDaTabela } from "../telas/moldura/BarraDeFerramentas";
 
 // ---------------------------------------------------------------------------
 

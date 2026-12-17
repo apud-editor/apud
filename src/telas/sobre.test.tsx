@@ -46,6 +46,10 @@ describe("a janela Sobre o Apud", () => {
     for (const t of ["citeproc-js", "Catálogo de estilos do Zotero", "citation-style-language/styles", "brotli-dec-wasm", "CC BY-SA 3.0", "Typst", "Apache-2.0", "OFL-1.1", "Ícones Tabler", "MIT", "citation-js", "moo", "BSD-3-Clause", "pdf.js", "Ler a licença do pdf.js", "ureq e rustls", "encoding_rs", "docx, fflate e nanoid", "micromark, mdast e js-yaml", "Plugin single-instance do Tauri", "trash"]) expect(html).toContain(t);
   });
 
+  it("traz as licenças da letra e dos ícones novos (R6a, pendência 23)", () => {
+    for (const t of ["IBM Plex Sans", "Ícones Iconoir", "Ícones Lucide", "ISC", "Ler as licenças dos ícones Iconoir (MIT) e Lucide (ISC)", "Copyright (c) 2021 Luca Burgio", "Lucide Icons and Contributors"]) expect(html).toContain(t);
+  });
+
   it("os endereços são links que abrem o navegador: aba nova na prévia, plugin opener no programa (17b)", () => {
     expect(html).toContain(`<a class="sobre-endereco" href="${CODIGO_DO_CITEPROC}" target="_blank" rel="noopener noreferrer">${CODIGO_DO_CITEPROC}</a>`);
     expect(html).toContain("Plugin opener do Tauri");

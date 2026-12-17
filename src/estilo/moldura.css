@@ -1,0 +1,491 @@
+/* A moldura da tela de escrita (R6a): o cabeçalho e a barra de ferramentas (uma peça só, branca, com a sombra-topo
+   embaixo), as gavetas (Estrutura, Referências, Opções do bloco, Prévia), a tira de ícones da direita, o lugar do texto e a
+   barra de estado. Medidas: documentos/consulta/sistema-de-design.md, seção 4; peças: seção 5. Só as variáveis do sistema
+   de design; a letra é a da interface (IBM Plex Sans). O texto do trabalho fica com a letra de hoje até a R6b. */
+
+/* O cabeçalho: 72 px. O símbolo (voltar ao início) ocupa as duas linhas; em cima, o nome, o selo do modelo, o lugar das
+   marcas de estado, "Exportar…" e o modo foco; embaixo, os menus. */
+.md-cabecalho {
+  position: relative;
+  z-index: 20;
+  flex: none;
+  box-sizing: border-box;
+  height: 72px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 40px 32px;
+  column-gap: var(--esp-10);
+  padding: 0 var(--esp-16) 0 var(--esp-10);
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+}
+.md-cabecalho__simbolo {
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: flex;
+  padding: var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-10);
+  background: transparent;
+  cursor: pointer;
+}
+.md-cabecalho__simbolo:hover {
+  background: var(--hover);
+}
+.md-cabecalho__simbolo:focus-visible,
+.md-cabecalho__nome:focus-visible,
+.md-selo:focus-visible,
+.md-menus__nome:focus-visible,
+.md-estado__palavras:focus-visible,
+.md-estrutura__item:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.md-cabecalho__linha {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.md-cabecalho__linha > * {
+  flex: none;
+}
+.md-cabecalho__nome {
+  flex: 0 1 auto;
+  min-width: 120px;
+  max-width: 520px;
+  box-sizing: border-box;
+  height: var(--altura-32);
+  margin-left: calc(var(--esp-8) * -1);
+  padding: 0 var(--esp-8);
+  border: 1px solid transparent;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-nome);
+  line-height: var(--letra-nome-linha);
+  font-weight: var(--letra-nome-peso);
+  text-overflow: ellipsis;
+}
+.md-cabecalho__nome:hover {
+  border-color: var(--linha);
+}
+.md-cabecalho__nome:focus {
+  border-color: var(--borda);
+  background: var(--campo);
+}
+.md-cabecalho__marcas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+.md-cabecalho__marcas:empty {
+  display: none;
+}
+.md-cabecalho__resto {
+  flex: 1 1 0;
+  align-self: stretch;
+}
+
+/* O selo do modelo: a etiqueta redonda de 22 px, em `marcado` com a letra em `destaque`, que abre a escolha do modelo. */
+.md-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: 22px;
+  padding: 0 var(--esp-4) 0 var(--esp-10);
+  border: 0;
+  border-radius: var(--canto-redondo);
+  background: var(--marcado);
+  color: var(--destaque);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.md-selo:hover,
+.md-selo[data-aceso] {
+  background: var(--hover-marcado);
+}
+.md-selo > .ap-icone {
+  color: inherit;
+}
+
+/* Os menus: os nomes, de 28 px, quietos; o do menu aberto fica aceso. */
+.md-menus {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-left: calc(var(--esp-8) * -1);
+}
+.md-menus__nome {
+  height: var(--altura-28);
+  padding: 0 var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  cursor: pointer;
+}
+.md-menus__nome:hover {
+  background: var(--hover);
+}
+.md-menus__nome[data-aceso] {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+
+/* Os controles da janela do Windows ficam no canto de cima: o cabeçalho deixa o lugar deles livre. */
+.jn-sem-barra .md-cabecalho {
+  padding-right: 158px;
+}
+
+/* A barra de ferramentas: 46 px, colada no cabeçalho, com a sombra-topo embaixo. Numa linha só: o que não cabe vai para
+   "Inserir ▾" e o ⋯ (BarraDeFerramentas.tsx). */
+.md-barra {
+  position: relative;
+  z-index: 15;
+  flex: none;
+  box-sizing: border-box;
+  height: 46px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--esp-2);
+  overflow: hidden;
+  padding: 0 var(--esp-12) 0 var(--esp-8);
+  background: var(--superficie);
+  box-shadow: var(--sombra-topo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+}
+.md-barra > * {
+  flex: none;
+}
+.md-barra__separador {
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--esp-6);
+  background: var(--linha);
+}
+.md-barra__campo {
+  display: inline-flex;
+  margin: 0 var(--esp-2);
+}
+.md-barra__campo > .ap-campo {
+  width: 100%;
+}
+.md-barra__campo .ap-campo__entrada {
+  padding: 0 var(--esp-8);
+  cursor: pointer;
+}
+.md-barra__resto {
+  flex: 1 1 0;
+}
+.md-barra__ver[data-ligado] > .ap-botao {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.md-barra__ver[data-ligado] > .ap-botao > .ap-icone {
+  color: var(--destaque);
+}
+
+/* A área do texto e as colunas: a moldura nunca rola; só o texto e o miolo das gavetas rolam, e só na vertical. */
+.md-colunas {
+  position: relative;
+  overflow: hidden;
+  background: var(--fundo);
+}
+.md-colunas > .folha {
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--fundo);
+}
+/* O texto: a coluna de 580 px numa área de 708 px (64 px de cada lado, para a alça e o ⚙), no centro da janela quando nada
+   está aberto à direita, deslizando junto com as gavetas (useTextoNoLugar.ts). */
+.md-colunas > .folha .texto,
+.md-colunas > .folha .ab,
+.md-colunas > .folha .ab-titulo-repetido-lugar {
+  box-sizing: border-box;
+  width: calc(var(--md-coluna, 580px) + 2 * var(--md-margem, 64px));
+  max-width: none;
+  margin-left: var(--md-deslocar, auto);
+  margin-right: 0;
+  padding-left: var(--md-margem, 64px);
+  padding-right: var(--md-margem, 64px);
+}
+
+/* A gaveta: superficie, reta, da altura toda, separada do texto por uma linha. Anda em 0,24 s. */
+.md-gaveta {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  height: 100%;
+  overflow: hidden;
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+}
+.md-gaveta[data-lado="esquerda"][data-aberta] {
+  border-right: 1px solid var(--linha);
+}
+.md-gaveta[data-lado="direita"][data-aberta] {
+  border-left: 1px solid var(--linha);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .md-gaveta {
+    transition: width var(--tempo-gaveta) var(--curva);
+  }
+}
+.md-gaveta__dentro {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.md-gaveta[data-lado="direita"] > .md-gaveta__dentro {
+  margin-left: auto;
+}
+/* Por cima do texto (a Estrutura pedida com uma coluna aberta, na janela estreita): uma camada, com a sombra das peças
+   que flutuam. */
+.md-gaveta[data-por-cima] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 14;
+  width: auto;
+  box-shadow: var(--sombra-flutua);
+}
+
+/* O cabeçalho da gaveta: 40 px, parado; só o miolo rola. */
+.md-gaveta__cabecalho {
+  flex: none;
+  box-sizing: border-box;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: 0 var(--esp-6) 0 var(--esp-16);
+  border-bottom: 1px solid var(--linha);
+}
+.md-gaveta__titulo {
+  margin: 0;
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
+}
+.md-gaveta__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.md-gaveta__resto {
+  flex: 1 1 0;
+}
+
+/* O que mora nas gavetas da direita (Referências, Opções do bloco e Prévia; o miolo é das partes R6i, R6k e R6e): a caixa
+   é a da gaveta, e o cabeçalho de cada um ganha os 40 px, parado no alto enquanto o resto rola. */
+.md-gaveta .gaveta,
+.md-gaveta .pc,
+.md-gaveta .previa {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding-top: 0;
+  border-left: 0;
+  background: var(--superficie);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.md-gaveta .previa {
+  background: var(--moldura-previa);
+}
+.md-gaveta .gaveta-topo,
+.md-gaveta .pc-topo,
+.md-gaveta .previa-topo {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0 calc(var(--esp-24) * -1) var(--esp-14);
+  padding: 0 var(--esp-6) 0 var(--esp-16);
+  border-bottom: 1px solid var(--linha);
+  background: var(--superficie);
+  font-family: var(--fonte-interface);
+}
+.md-gaveta .pc-topo {
+  margin-left: calc(var(--esp-20) * -1);
+  margin-right: calc(var(--esp-20) * -1);
+}
+.md-gaveta :is(.gaveta-titulo, .pc-titulo, .previa-titulo) {
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
+}
+
+/* A Estrutura: os títulos do trabalho, com o da seção do cursor marcado. */
+.md-estrutura {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.md-estrutura__lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--esp-8);
+}
+.md-estrutura__item {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 var(--esp-2);
+  padding: var(--esp-6) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  text-align: left;
+  cursor: pointer;
+}
+.md-estrutura__item[data-degrau="1"] {
+  padding-left: calc(var(--esp-8) + var(--esp-14));
+}
+.md-estrutura__item[data-degrau="2"] {
+  padding-left: calc(var(--esp-8) + 2 * var(--esp-14));
+}
+.md-estrutura__item[data-degrau="3"] {
+  padding-left: calc(var(--esp-8) + 3 * var(--esp-14));
+}
+.md-estrutura__item[data-degrau="4"] {
+  padding-left: calc(var(--esp-8) + 4 * var(--esp-14));
+}
+.md-estrutura__item[data-nivel="1"] {
+  font-weight: 600;
+}
+.md-estrutura__item:hover {
+  background: var(--hover);
+}
+.md-estrutura__item[data-marcado] {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.md-estrutura__item[data-marcado]:hover {
+  background: var(--hover-marcado);
+}
+.md-estrutura__numero {
+  color: var(--texto-2);
+}
+.md-estrutura__item[data-marcado] .md-estrutura__numero {
+  color: inherit;
+}
+.md-estrutura__apoio {
+  display: block;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-weight: 400;
+}
+.md-estrutura__apoio--junto {
+  display: inline;
+}
+.md-estrutura__linha {
+  display: block;
+}
+.md-estrutura__vazio {
+  margin: var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
+/* A tira de ícones da direita: 48 px, superficie, parada. */
+.md-tira {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  box-sizing: border-box;
+  width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-6);
+  padding: var(--esp-10) 0;
+  border-left: 1px solid var(--linha);
+  background: var(--superficie);
+}
+
+/* A barra de estado: 30 px, as palavras e o "Salvo" com o ponto. */
+.md-estado {
+  flex: none;
+  box-sizing: border-box;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-12);
+  padding: 0 var(--esp-16);
+  border-top: 1px solid var(--linha);
+  background: var(--superficie);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+}
+.md-estado__palavras {
+  margin-left: calc(var(--esp-6) * -1);
+  padding: var(--esp-2) var(--esp-6);
+  border: 0;
+  border-radius: var(--canto-4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.md-estado__palavras:hover {
+  background: var(--hover);
+  color: var(--texto);
+}
+.md-estado__resto {
+  margin-left: auto;
+  display: inline-flex;
+}
+.md-estado .aviso {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.md-estado .aviso-erro {
+  color: var(--perigo);
+}
+
+/* Quando a margem à esquerda do texto não cabe a etiqueta do tipo ("Parágrafo", "Título 1"; a Estrutura ou uma coluna
+   aberta, a janela de 1000 px):
+   - a do bloco do cursor e a do mouse saem, como saíam com a Prévia aberta (3h-2): o tipo continua no campo da barra;
+   - com "Ver elementos", a etiqueta sobe para cima do bloco, à esquerda, e os blocos ganham 20 px entre si
+     (reforma-decisoes-visual.md, seção 7, "A moldura"). O desenho final dela é da R6b. */
+.md-colunas > .folha[data-sem-etiqueta] .texto:not(.ver-elementos) > *::after {
+  display: none;
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > * {
+  margin-top: calc(var(--esp-16) + var(--esp-2) + var(--esp-20));
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > *::after {
+  top: auto;
+  bottom: 100%;
+  left: 0;
+  width: auto;
+  margin-bottom: var(--esp-2);
+  text-align: left;
+  white-space: nowrap;
+}

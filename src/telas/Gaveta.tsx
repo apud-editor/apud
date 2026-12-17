@@ -4,6 +4,7 @@ import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { Icone } from "../editor/icones";
 import { SelosDaObra } from "./MarcasDaObra";
 import MenuSuspenso from "./MenuSuspenso";
+import { BotaoDeIcone } from "../pecas/Botao";
 import { itensDoMenuDaObra } from "./menu-da-obra";
 import { NOME_DA_MARCA, situacaoDaObra, type MarcasDasObras } from "../referencias/marcas";
 import type { ObraSemCitacao } from "../documento/modelo";
@@ -254,9 +255,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         <span className="gaveta-titulo">Referências</span>
         <span className="dica-form">{referencias.length === 1 ? "1 obra" : `${referencias.length} obras`}</span>
         <span style={{ flex: 1 }} />
-        <button type="button" className="btn" style={{ minHeight: 32 }} {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar}>
-          Fechar
-        </button>
+        <BotaoDeIcone nome="Fechar as Referências" icone="fechar" altura={28} {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar} />
       </div>
 
       {daBiblioteca && !formulario && !trazendo && !pdfs && (
@@ -273,7 +272,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               type="button"
               role="tab"
               aria-selected={aba === id}
-              aria-controls={`painel-da-gaveta-${id}`}
+              // Só a aba escolhida aponta para o painel: o da outra não existe na página (M-77, R6a).
+              aria-controls={aba === id ? `painel-da-gaveta-${id}` : undefined}
               tabIndex={aba === id ? 0 : -1}
               className={`aba ${aba === id ? "on" : ""}`}
               onClick={() => setAba(id)}

@@ -36,6 +36,13 @@
 .ap-botao > .ap-icone {
   color: var(--icone);
 }
+/* O texto do botão fica numa linha só, mesmo com um ícone junto dele (a setinha do "Inserir ▾", R6a): o ícone é bloco, e
+   sem isto ele descia para baixo do texto. */
+.ap-botao__texto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
 
 /* Comum: o fundo muda com o mouse e com o aperto. */
 .ap-botao:is(:hover, [data-forcar~="hover"]):not(:disabled) {

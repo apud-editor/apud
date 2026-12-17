@@ -4,12 +4,13 @@ import TelaDoTrabalho from "./telas/TelaDoTrabalho";
 import { vigiarFechamento } from "./telas/sair";
 import { useTema } from "./tema/useTema";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
+import { LugarDosAvisos } from "./pecas/Aviso";
 import type { Trabalho } from "./arquivos/formato";
 import type { TrabalhoAoAbrir } from "./telas/modelo-ao-abrir";
 import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
 
 type Tela =
-  | { tipo: "painel"; aba?: "trabalhos" | "modelos" }
+  | { tipo: "painel"; aba?: "trabalhos" | "modelos"; deFora?: { principal: File; apoio: File[] } }
   | { tipo: "modelo"; alvo: ModeloParaEditar }
   | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"]; convertidoDaVersao?: number };
 
@@ -38,6 +39,7 @@ export default function App() {
           perguntaDoModelo={tela.aPerguntar}
           convertidoDaVersao={tela.convertidoDaVersao}
           aoVoltar={() => setTela({ tipo: "painel" })}
+          aoImportar={(deFora) => setTela({ tipo: "painel", deFora })}
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}
         />
@@ -50,8 +52,11 @@ export default function App() {
           aoEscolherTema={tema.escolher}
           aoEditarModelo={(alvo) => setTela({ tipo: "modelo", alvo })}
           abaInicial={tela.aba}
+          {...(tela.deFora ? { arquivoDeForaInicial: tela.deFora } : {})}
         />
       )}
+      {/* Os avisos do programa (R6a; M-55): um lugar só, perto da raiz, para todas as telas. */}
+      <LugarDosAvisos />
     </>
   );
 }

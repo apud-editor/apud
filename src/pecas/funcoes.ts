@@ -89,6 +89,12 @@ export const FUNCOES = {
   anexo: f("Anexo", "iconoir:attachment"),
   "indice-remissivo": f("Índice remissivo", "iconoir:page-search"),
   "lista-de-referencias": f("Lista de referências", "iconoir:book"),
+  // Os cinco da barra de ferramentas (R6a; o Francisco aprovou em 16/12/2026, com o B mais grosso)
+  negrito: f("Negrito", "desenhado:negrito"),
+  italico: f("Itálico", "iconoir:italic"),
+  sobrescrito: f("Sobrescrito", "desenhado:sobrescrito"),
+  "lista-em-sequencia": f("Lista em sequência", "iconoir:numbered-list-left"),
+  citar: f("Citar (@)", "iconoir:at-sign"),
   // O ✓ do menu, do círculo de Selecionar e de quem marca (não é uma função da tabela: é o sinal de "marcado")
   marcado: f("O ✓ de marcado", "iconoir:check"),
 } as const satisfies Record<string, Funcao>;

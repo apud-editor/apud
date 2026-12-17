@@ -23,6 +23,7 @@ import {
   nomeDoBloco,
   origemDaJanelinha,
   quadroDosValores,
+  valoresDaBarra,
   type BlocoAjustavel,
 } from "./janelinha";
 
@@ -549,5 +550,20 @@ describe("3n-4c: a legenda da figura e da tabela no ⚙", () => {
     const comExcecao = linhasDaJanelinha(abnt, "disciplina", { ...figura, excecoes: { "alinhamento da fonte": "à direita" } }, "este");
     expect(ativas(linha(comExcecao, "Alinhar a fonte"))).toEqual(["À direita"]);
     expect(linha(comExcecao, "Alinhar a fonte").deExcecao).toBe(true);
+  });
+});
+
+describe("os campos de valor da barra (R6a)", () => {
+  it("parágrafo: a letra, o tamanho, a entrelinha e o alinhamento, cada um no seu campo", () => {
+    expect(valoresDaBarra(abnt, paragrafo())).toEqual({ letra: "Times New Roman", tamanho: "12", entrelinha: "1,5", alinhamento: "justificado", textoDoAlinhamento: "justificado" });
+    expect(valoresDaBarra(apa, paragrafo())).toMatchObject({ entrelinha: "duplo", alinhamento: "esquerda" });
+  });
+
+  it("segue a exceção do bloco", () => {
+    expect(valoresDaBarra(abnt, paragrafo({ alinhamento: "centralizado" })).alinhamento).toBe("centro");
+  });
+
+  it("sem bloco, nada", () => {
+    expect(valoresDaBarra(abnt, null)).toEqual({});
   });
 });

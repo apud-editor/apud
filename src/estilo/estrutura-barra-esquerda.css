@@ -1,45 +1,4 @@
-/* Estrutura (barra da esquerda) */
 
-.estrutura {
-  width: 220px;
-  flex: none;
-  padding: var(--esp-20) var(--esp-12);
-  border-right: 1px solid var(--borda-antes);
-  overflow: auto;
-}
-
-/* O título da Estrutura com o botão de esconder; escondida, sobra a tira com o botão de mostrar (etapa 3h-2). */
-.estrutura-cabeca {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 0 var(--esp-8);
-}
-.estrutura-cabeca .rotulo-secao {
-  margin: 0 var(--esp-8);
-}
-.estrutura-cabeca .fb {
-  width: 30px;
-  height: 30px;
-}
-.estrutura-tira {
-  flex: none;
-  width: 40px;
-  padding: var(--esp-16) 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  border-right: 1px solid var(--borda-antes);
-}
-
-.rotulo-secao {
-  margin: 0 var(--esp-8) var(--esp-8);
-  font-size: var(--letra-11-5);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--tinta-suave);
-}
 
 .dica {
   margin: 0 var(--esp-8);
@@ -54,23 +13,6 @@ p.dica.com-margem {
 p.dica.sem-margem,
 p.dica-form.sem-margem {
   margin: 0;
-}
-
-.nav {
-  display: block;
-  width: 100%;
-  padding: var(--esp-7) var(--esp-8);
-  border: 0;
-  border-radius: var(--canto-6);
-  background: transparent;
-  text-align: left;
-  font-size: var(--letra-14);
-  line-height: 1.35;
-  cursor: pointer;
-}
-
-.nav:hover {
-  background: var(--hov);
 }
 
 /* O texto */
@@ -320,10 +262,6 @@ p.dica-form.sem-margem {
   font-weight: 400;
   margin-right: 0.6em;
   user-select: none;
-}
-
-.estrutura .estrutura-numero {
-  color: var(--tinta-suave);
 }
 
 /* No editor, os títulos só mostram a hierarquia; a aparência final vem da norma. */

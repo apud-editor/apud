@@ -52,6 +52,10 @@ describe("as abas da gaveta e os painéis delas (M-77)", () => {
     expect(atributo(aba("trabalho"), "aria-controls")).not.toBe(atributo(aba("biblioteca"), "aria-controls"));
   });
 
+  it("a aba que não está escolhida não aponta para um painel que não existe na página (R6a)", () => {
+    expect(atributo(aba("biblioteca"), "aria-controls")).toBeUndefined();
+  });
+
   it("o nome antigo, que só existia com a aba Biblioteca, não é mais usado", () => {
     expect(html).not.toContain('"painel-da-gaveta"');
   });

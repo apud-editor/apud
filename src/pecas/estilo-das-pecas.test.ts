@@ -13,6 +13,10 @@ const semComentarios = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const arquivosDeEstilo = nomesDoIndice().filter((n) => n.startsWith("pecas-"));
 const estiloDasPecas = arquivosDeEstilo.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
 const galeriaCss = { nome: "src/pecas/galeria/galeria.css", css: readFileSync("src/pecas/galeria/galeria.css", "utf-8") };
+/** As telas refeitas na etapa 6, no fim do índice, depois das peças: valem as mesmas regras de cor, medida, variável e letra
+ *  (CLAUDE.md, "A regra das variáveis"). Cada parte que refaz uma tela põe o arquivo dela aqui. */
+const TELAS_REFEITAS = ["moldura.css"];
+const estiloDasTelas = TELAS_REFEITAS.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
 
 /** Os .ts e .tsx de src/pecas (sem os testes e as ajudas dos testes). */
 function codigoDasPecas(pasta = "src/pecas"): { nome: string; texto: string }[] {
@@ -49,16 +53,17 @@ describe("o estilo das peças comuns (R5e-1)", () => {
     expect(antes.size).toBeGreaterThan(60);
   });
 
-  it("as peças ficam no índice do estilo, depois das telas de hoje, com o prefixo pecas-", () => {
+  it("as peças ficam no índice do estilo, depois das telas de hoje, com o prefixo pecas-; as telas refeitas, depois delas", () => {
     expect(arquivosDeEstilo.length).toBeGreaterThanOrEqual(8);
     const indice = nomesDoIndice();
     const primeira = indice.findIndex((n) => n.startsWith("pecas-"));
-    expect(indice.slice(primeira).every((n) => n.startsWith("pecas-"))).toBe(true);
-    expect(arquivosDeEstilo.length).toBe(indice.length - primeira);
+    const depois = indice.slice(primeira);
+    expect(depois.slice(0, arquivosDeEstilo.length).every((n) => n.startsWith("pecas-"))).toBe(true);
+    expect(depois.slice(arquivosDeEstilo.length)).toEqual(TELAS_REFEITAS);
   });
 
   it("nenhuma cor solta: tudo vem de var(--nome)", () => {
-    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) {
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss, ...estiloDasTelas]) {
       const sem = semComentarios(css);
       expect(sem.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], `${nome}: hexadecimal`).toEqual([]);
       expect(sem.match(/\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/g) ?? [], `${nome}: rgb/hsl`).toEqual([]);
@@ -71,7 +76,7 @@ describe("o estilo das peças comuns (R5e-1)", () => {
     const espaco = /^(padding|margin|gap|row-gap|column-gap)(-(top|right|bottom|left|inline|block))?$/;
     const pixels = (v: string) => [...v.matchAll(/(?<![\w.-])-?\d+(?:\.\d+)?px(?![\w-])/g)].map((m) => m[0]);
     const soltos: string[] = [];
-    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) {
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss, ...estiloDasTelas]) {
       for (const m of semComentarios(css).matchAll(/([a-z-]+)\s*:\s*([^;{}]*)(?=[;}])/g)) {
         const [, propriedade, valor] = m;
         const px = pixels(valor);
@@ -86,16 +91,17 @@ describe("o estilo das peças comuns (R5e-1)", () => {
   it("nenhuma variável de antes da reforma, e toda variável usada existe", () => {
     const tema = semComentarios(temaComComentarios);
     const usadas = new Map<string, string>();
-    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) for (const m of css.matchAll(/var\((--[a-z0-9-]+)/g)) usadas.set(m[1], nome);
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss, ...estiloDasTelas]) for (const m of css.matchAll(/var\((--[a-z0-9-]+)/g)) usadas.set(m[1], nome);
     expect(usadas.size).toBeGreaterThan(30);
     const deAntes = [...usadas].filter(([v]) => antes.has(v)).map(([v, onde]) => `${onde}: ${v}`);
     expect(deAntes).toEqual([]);
-    const faltam = [...usadas].filter(([v]) => !new RegExp(`${v}\\s*:`).test(tema)).map(([v, onde]) => `${onde}: ${v}`);
+    // As --md-* são as medidas que a moldura calcula na hora (o lugar do texto, useTextoNoLugar.ts): não moram no tema.
+    const faltam = [...usadas].filter(([v]) => !v.startsWith("--md-") && !new RegExp(`${v}\\s*:`).test(tema)).map(([v, onde]) => `${onde}: ${v}`);
     expect(faltam).toEqual([]);
   });
 
   it("a letra é a IBM Plex Sans (var(--fonte-interface)): nenhuma outra família escrita nas peças", () => {
-    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) {
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss, ...estiloDasTelas]) {
       const familias = [...semComentarios(css).matchAll(/font-family\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
       expect(familias.filter((f) => f !== "var(--fonte-interface)"), nome).toEqual([]);
     }

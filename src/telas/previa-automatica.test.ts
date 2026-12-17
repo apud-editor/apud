@@ -85,17 +85,17 @@ describe("Prévia: o que acontece quando o texto muda", () => {
   });
 });
 
-describe("Barra de ferramentas a 1000 px", () => {
+describe("Barra de ferramentas a 1000 px (R6a)", () => {
   const css = lerOEstilo();
   const regra = (seletor: string) => {
     const i = css.indexOf(`${seletor} {`);
     return css.slice(i, css.indexOf("}", i));
   };
 
-  it("o quadro \"No PDF\" encolhe (com reticências) em vez de empurrar o \"Ver elementos\" para a segunda linha", () => {
-    const quadro = regra(".quadro-valores");
-    expect(quadro).toMatch(/flex:\s*100 1 120px/);
-    expect(quadro).toMatch(/max-width:\s*max-content/);
-    expect(regra(".quadro-valores span")).toMatch(/text-overflow:\s*ellipsis/);
+  it("fica numa linha só: o que não cabe vai para o “Inserir ▾” e o ⋯, e a barra não quebra nem rola", () => {
+    const barra = regra(".md-barra");
+    expect(barra).toMatch(/flex-wrap:\s*nowrap/);
+    expect(barra).toMatch(/height:\s*46px/);
+    expect(barra).toMatch(/overflow:\s*hidden/);
   });
 });

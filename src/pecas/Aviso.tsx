@@ -12,6 +12,9 @@ export type DadosDoAviso = {
   acoes?: AcaoDoAviso[];
   /** Um erro só some pelo ✕. */
   erro?: boolean;
+  /** Chamado quando o aviso sai da tela (o ✕, os 8 s, uma ação ou um aviso novo no lugar), mas não quando quem o mostrou
+   *  o tira. Quem guarda o que o aviso diz (a tela do trabalho, R6a) fica sabendo que ele saiu. */
+  aoSumir?: () => void;
 };
 
 type Props = DadosDoAviso & {
@@ -67,24 +70,47 @@ export function Aviso({ texto, acoes = [], erro, aoFechar, emPalco }: Props) {
   );
 }
 
-// O lugar dos avisos do programa: um só aviso por vez. Um aviso novo toma o lugar do anterior.
+// O lugar dos avisos do programa: um só aviso por vez. Um aviso novo toma o lugar do anterior, menos de um erro: o erro
+// só some pelo ✕ (ou por quem o mostrou), e o aviso comum que chega nessa hora espera atrás dele (só o último espera).
 type Atual = (DadosDoAviso & { numero: number }) | null;
 let atual: Atual = null;
+let esperando: Atual = null;
 let contador = 0;
 const ouvintes = new Set<() => void>();
 const mudou = () => ouvintes.forEach((o) => o());
 
-/** Mostra um aviso no canto de baixo. O que estava ali sai. Devolve a função que o tira. */
+/**
+ * Mostra um aviso no canto de baixo. O que estava ali sai (e o `aoSumir` dele é chamado), salvo um erro, que fica, e o
+ * aviso novo espera atrás dele. Devolve a função que tira este aviso; ela não chama o `aoSumir` (quem tira já sabe).
+ */
 export function avisar(dados: DadosDoAviso): () => void {
   const numero = ++contador;
-  atual = { ...dados, numero };
+  const novo = { ...dados, numero };
+  if (atual?.erro && !dados.erro) {
+    const saiu = esperando;
+    esperando = novo;
+    saiu?.aoSumir?.();
+    return () => dispensar(numero, false);
+  }
+  const antes = atual;
+  atual = novo;
+  antes?.aoSumir?.();
   mudou();
-  return () => dispensar(numero);
+  return () => dispensar(numero, false);
 }
 
-function dispensar(numero: number) {
+function dispensar(numero: number, avisarQuemMostrou = true) {
+  if (esperando?.numero === numero) {
+    const saiu = esperando;
+    esperando = null;
+    if (avisarQuemMostrou) saiu.aoSumir?.();
+    return;
+  }
   if (atual?.numero === numero) {
-    atual = null;
+    const saiu = atual;
+    atual = esperando;
+    esperando = null;
+    if (avisarQuemMostrou) saiu.aoSumir?.();
     mudou();
   }
 }
@@ -92,6 +118,7 @@ function dispensar(numero: number) {
 /** Só para os testes: tira o aviso que estiver à mostra. */
 export function limparOsAvisos() {
   atual = null;
+  esperando = null;
   mudou();
 }
 

@@ -12,13 +12,11 @@ const coluna = (aberto: "previa" | "referencias" | null) =>
     createElement(ColunaDeIcones, { aberto, aoAlternar: nada }),
   );
 
-describe("coluna de ícones", () => {
-  it("tem Prévia e Referências, cada um com nome para o leitor de tela e atalho", () => {
+describe("a tira de ícones (R6a)", () => {
+  it("tem Referências, Prévia e Opções do bloco, nesta ordem, cada um com nome e atalho", () => {
     const html = coluna(null);
-    expect(html).toContain('aria-label="Prévia"');
-    expect(html).toContain('aria-label="Referências"');
-    expect(html).toContain('title="Prévia (Alt+P)"');
-    expect(html).toContain('title="Referências (Alt+R)"');
+    const nomes = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((n) => n !== "Painéis");
+    expect(nomes).toEqual(["Referências (Alt+R)", "Prévia (Alt+P)", "Opções do bloco (Alt+O)"]);
     expect(html).toContain('aria-keyshortcuts="Alt+P"');
     expect(html).toContain('aria-keyshortcuts="Alt+R"');
   });
@@ -27,10 +25,8 @@ describe("coluna de ícones", () => {
     expect(coluna(null).match(/aria-pressed="true"/g)).toBeNull();
     const previa = coluna("previa");
     expect(previa.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(previa).toMatch(/aria-label="Prévia" aria-pressed="true"/);
-    expect(coluna("referencias")).toMatch(
-      /aria-label="Referências" aria-pressed="true"/,
-    );
+    expect(previa).toMatch(/aria-label="Prévia \(Alt\+P\)"[^>]*aria-pressed="true"/);
+    expect(coluna("referencias")).toMatch(/aria-label="Referências \(Alt\+R\)"[^>]*aria-pressed="true"/);
   });
 
   it("não usa texto no lugar do ícone (só o desenho e o nome para leitor de tela)", () => {

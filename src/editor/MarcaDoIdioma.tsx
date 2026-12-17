@@ -1,10 +1,11 @@
 // Marcar o idioma de um trecho (3n-4d): o que o editor do texto, o da nota e os campos da Abertura têm em comum. Quem
-// usa chama `abrir()` (pelo atalho Alt+L ou pelo menu) e põe `janelinha` na tela; ela também traz o aviso de quando o
-// trecho não vale (o cursor num espaço sem palavra, por exemplo). `editor` diz qual editor vale agora, que no texto muda
+// usa chama `abrir()` (pelo atalho Alt+L ou pelo menu) e põe `janelinha` na tela; o aviso de quando o
+// trecho não vale vai para o canto de baixo (`avisar`) (o cursor num espaço sem palavra, por exemplo). `editor` diz qual editor vale agora, que no texto muda
 // entre o do texto e o da nota.
 
 import type { Editor } from "@tiptap/core";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { avisar } from "../pecas/Aviso";
 import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
 import { marcarIdioma, tirarIdioma, trechoDoIdioma, type TrechoDoIdioma } from "./idioma-na-tela";
 import JanelinhaDoIdioma from "./JanelinhaDoIdioma";
@@ -14,23 +15,16 @@ export function useMarcaDoIdioma(editor: () => Editor | null): { abrir: () => vo
   const estado = useSyncExternalStore(controle.ouvir, controle.ler, controle.ler);
   const editorAgora = useRef(editor);
   editorAgora.current = editor;
-  const [aviso, setAviso] = useState<string | null>(null);
-  // O aviso some sozinho.
-  useEffect(() => {
-    if (!aviso) return;
-    const hora = window.setTimeout(() => setAviso(null), 6000);
-    return () => window.clearTimeout(hora);
-  }, [aviso]);
 
   const abrir = () => {
     const e = editorAgora.current();
     if (!e) return;
     const r = trechoDoIdioma(e.state);
+    // O trecho não vale: o aviso do canto de baixo diz por quê (R6a; M-55).
     if (!r.ok) {
-      setAviso(r.motivo);
+      avisar({ texto: r.motivo });
       return;
     }
-    setAviso(null);
     const v = e.view;
     const ini = v.coordsAtPos(r.trecho.from);
     const fim = v.coordsAtPos(r.trecho.to);
@@ -48,12 +42,6 @@ export function useMarcaDoIdioma(editor: () => Editor | null): { abrir: () => vo
     if (e && tr) e.view.dispatch(tr);
     fechar();
   };
-
-  const avisoNaTela = aviso ? (
-    <div className="aviso-do-tipo" role="status">
-      <span>{aviso}</span>
-    </div>
-  ) : null;
 
   const janelinha =
     estado.aberta && estado.trecho ? (
@@ -80,11 +68,6 @@ export function useMarcaDoIdioma(editor: () => Editor | null): { abrir: () => vo
 
   return {
     abrir,
-    janelinha: (
-      <>
-        {janelinha}
-        {avisoNaTela}
-      </>
-    ),
+    janelinha,
   };
 }

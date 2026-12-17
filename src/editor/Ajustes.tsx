@@ -9,7 +9,7 @@
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
 
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
+import type { Editor as EditorTipTap } from "@tiptap/react";
 import { lugarDaJanelinha } from "./lugar-da-janelinha";
 import { Selection } from "@tiptap/pm/state";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
@@ -21,11 +21,9 @@ import { avisoParaOModelo, useEdicaoDoModelo } from "./edicao-do-modelo";
 import { Icone } from "./icones";
 import { TransformarEm } from "./MenuDoTipo";
 import { ehTransformavel, tipoDoBloco, type TipoDoTransformar } from "./transformar";
-import { notaSelecionada } from "./notas";
 import { indiceDepoisDeMover, lacunaAoMover, moverBloco, podeMover } from "./mover";
 import {
   blocoAjustavel,
-  blocoDaNota,
   desteBloco,
   ehFeminino,
   escreverSoEste,
@@ -33,9 +31,6 @@ import {
   linhasDaJanelinha,
   nomeDoBloco,
   origemDaJanelinha,
-  faixaCurta,
-  LARGURA_DA_FAIXA_CURTA,
-  quadroDosValores,
   type AplicarA,
   type BlocoAjustavel,
   type Escrita,
@@ -376,86 +371,11 @@ function AcoesDoBloco({
   );
 }
 
-// ---------------------------------------------------------------------------
-// O quadro de valores da barra
-
-export function QuadroDosValores({ texto, curto = false, aoAbrir }: { texto: string; /** Numa janela estreita (menos de ~1180 px): sem o "No PDF:", só os dois primeiros valores. */ curto?: boolean; aoAbrir: () => void }) {
-  return (
-    <button
-      type="button"
-      className="quadro-valores"
-      data-ajustes=""
-      aria-label={`Valores do elemento: ${texto}. Abrir os ajustes.`}
-      title={curto ? `${texto}. Abre os ajustes deste elemento (${ATALHO_DOS_AJUSTES.texto})` : `Abre os ajustes deste elemento (${ATALHO_DOS_AJUSTES.texto})`}
-      aria-keyshortcuts={ATALHO_DOS_AJUSTES.texto}
-      // mousedown, e não click: assim o editor não perde a seleção.
-      onMouseDown={(ev) => {
-        ev.preventDefault();
-        aoAbrir();
-      }}
-      onKeyDown={(ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          aoAbrir();
-        }
-      }}
-    >
-      <span>{curto ? faixaCurta(texto) : texto}</span>
-      <Icone nome="engrenagem" tamanho={15} />
-    </button>
-  );
-}
-
 /**
  * Os botões de uma linha da janelinha vão em duas colunas quando não cabem lado a lado: um nome comprido, ou muitas letras
  * no total (os quatro alinhamentos do painel, "À esquerda", "Justificado", "Centralizado" e "À direita", passam de uma linha).
  */
 export const botoesEmGrade = (opcoes: ReadonlyArray<{ rotulo: string }>) => opcoes.some((o) => o.rotulo.length > 12) || opcoes.reduce((n, o) => n + o.rotulo.length, 0) > 34;
-
-/** A janela do programa está abaixo de ~1180 px (a faixa "No PDF: …" fica curta). Sem `matchMedia` (testes), nunca. */
-function useJanelaEstreita(): boolean {
-  const consulta = `(max-width: ${LARGURA_DA_FAIXA_CURTA}px)`;
-  const [estreita, setEstreita] = useState(() => typeof matchMedia === "function" && matchMedia(consulta).matches);
-  useEffect(() => {
-    if (typeof matchMedia !== "function") return;
-    const m = matchMedia(consulta);
-    const ler = () => setEstreita(m.matches);
-    ler();
-    m.addEventListener("change", ler);
-    return () => m.removeEventListener("change", ler);
-  }, [consulta]);
-  return estreita;
-}
-
-/** O quadro da barra: segue o bloco do cursor e o modelo do trabalho. Some quando o bloco não tem ajustes (ainda). */
-export function QuadroNaBarra({
-  editor,
-  titulos,
-  controle,
-  aoAbrirPainel,
-}: {
-  editor: EditorTipTap | null;
-  titulos: TitulosDoTrabalho;
-  controle: ControleDosAjustes;
-  aoAbrirPainel?: (modo: AplicarA) => void;
-}) {
-  useSyncExternalStore(titulos.ouvir, () => titulos.versao);
-  // Nota de rodapé selecionada: ela não tem ⚙ na margem; o quadro abre o painel completo.
-  const { bloco, ehNota } = useEditorState({
-    editor,
-    selector: ({ editor: e }) => {
-      if (!e) return { bloco: null, ehNota: false };
-      const nota = notaSelecionada(e.state);
-      if (nota) return { bloco: blocoDaNota(nota.nota), ehNota: true };
-      return { bloco: blocoAjustavel(e.state.doc.maybeChild(e.state.selection.$from.index(0))), ehNota: false };
-    },
-    equalityFn: (a, b) => !!b && a.ehNota === b.ehNota && JSON.stringify(a.bloco) === JSON.stringify(b.bloco),
-  }) ?? { bloco: null, ehNota: false };
-  const estreita = useJanelaEstreita();
-  const texto = titulos.modelo ? quadroDosValores(titulos.modelo, titulos.tipo, bloco) : null;
-  if (!texto) return null;
-  return <QuadroDosValores texto={texto} curto={estreita} aoAbrir={() => (ehNota && aoAbrirPainel ? aoAbrirPainel("todos") : controle.alternar())} />;
-}
 
 // ---------------------------------------------------------------------------
 // O ⚙ na margem e a janelinha, ligados ao editor

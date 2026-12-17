@@ -311,27 +311,3 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   z-index: 60;
 }
 
-.faixa-aviso.faixa-info {
-  background: var(--destaque-claro);
-  color: var(--destaque-escuro);
-  border-bottom-color: var(--chip-borda);
-}
-.faixa-aviso:has(> button) {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-/* Os avisos do texto, um por linha, e o botão das listas que faltam ao lado (5d-2). */
-.faixa-aviso-textos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-  flex: 1;
-  min-width: 0;
-}
-.faixa-aviso > button {
-  flex: none;
-  margin-left: var(--esp-12);
-  white-space: nowrap;
-}
-

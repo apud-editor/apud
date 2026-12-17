@@ -129,6 +129,12 @@ export interface ContextoDosMenus {
   exportando: boolean;
   temEscolhasDoAutor: boolean;
   aoVoltar: () => void;
+  /** Arquivo › Importar…: a mesma janela de importar da tela Trabalhos (R6a). Sem isto, o item não aparece. */
+  aoImportar?: () => void;
+  /** O modelo mudou desde que o trabalho foi feito (R6a): Modelo › Ver o que mudou…, enquanto a marca de estado não chega (R6j). */
+  aoVerOQueMudou?: () => void;
+  /** Depois de um colar com o que não veio (R6a): Editar › Ver o que não veio do colar…, porque o aviso some em 8 s. */
+  aoVerOQueNaoVeio?: () => void;
   aoExportar: () => void;
   /** Abre a janela de configurações num assunto; `buscar` põe o cursor na busca (o caminho do Arquivo e o Ctrl+,). */
   aoAbrirConfiguracoes: (assunto: AssuntoDasConfiguracoes, buscar?: boolean) => void;
@@ -171,6 +177,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           rotulo: "Voltar para a lista de trabalhos",
           aoEscolher: c.aoVoltar,
         },
+        ...(c.aoImportar ? [{ tipo: "acao" as const, id: "importar", rotulo: "Importar…", aoEscolher: c.aoImportar }] : []),
         {
           tipo: "acao",
           id: "exportar",
@@ -236,6 +243,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           atalho: ATALHOS_DO_COLAR.soOTexto,
           aoEscolher: () => c.colar(true),
         },
+        ...(c.aoVerOQueNaoVeio ? [{ tipo: "acao" as const, id: "ver-o-que-nao-veio", rotulo: "Ver o que não veio do colar…", aoEscolher: c.aoVerOQueNaoVeio }] : []),
       ],
     },
     {
@@ -400,6 +408,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
       rotulo: "Modelo",
       itens: [
         ...itensDosModelos(c),
+        ...(c.aoVerOQueMudou ? [{ tipo: "acao" as const, id: "ver-o-que-mudou", rotulo: "Ver o que mudou…", aoEscolher: c.aoVerOQueMudou }] : []),
         {
           tipo: "acao",
           id: "pagina",
@@ -479,4 +488,24 @@ export function lugarDoMenuAltoDemais(
   if (alturaDaLista <= emCima) return { cima: true, alturaMaxima: null };
   const cima = emCima > embaixo;
   return { cima, alturaMaxima: Math.max(0, Math.floor(cima ? emCima : embaixo)) };
+}
+
+/** Os itens de um menu do cabeçalho na peça `Menu` (R6a; M-18): a ação, a escolha (com o ✓), o nome do grupo e a linha. */
+export function itensNaPeca(itens: ItemDeMenu[]): import("../pecas/Menu").ItemDoMenu[] {
+  return itens.map((it) => {
+    if (it.tipo === "separador") return { tipo: "separador", id: it.id };
+    if (it.tipo === "titulo") return { tipo: "grupo", id: it.id, rotulo: it.rotulo };
+    if (it.tipo === "opcao")
+      return { tipo: "item", id: it.id, rotulo: it.rotulo, marcado: it.marcado, ...(it.chave ? { chave: true } : {}), ...(it.atalho ? { atalho: it.atalho } : {}), ...(it.dica ? { dica: it.dica } : {}), aoEscolher: it.aoEscolher };
+    return {
+      tipo: "item",
+      id: it.id,
+      rotulo: it.rotulo,
+      ...(it.atalho ? { atalho: it.atalho } : {}),
+      ...(it.desativado ? { desativado: true } : {}),
+      ...(it.perigo ? { perigoso: true } : {}),
+      ...(it.dica ? { dica: it.dica } : {}),
+      aoEscolher: it.aoEscolher,
+    };
+  });
 }

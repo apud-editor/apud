@@ -1,12 +1,5 @@
-/* 16a: o aviso do colar ("Ver o que não veio") e a conferência do que veio de fora (o colar e
-   "Novo trabalho a partir de um arquivo"). A lista rola dentro da janela quando é longa. */
-.faixa-do-colar > span {
-  flex: 1;
-  min-width: 0;
-}
-.faixa-do-colar > button + button {
-  margin-left: var(--esp-8);
-}
+/* 16a: a conferência do que veio de fora (o colar e "Novo trabalho a partir de um arquivo"). A lista rola dentro da
+   janela quando é longa. (O aviso do colar, desde a R6a, é o aviso do canto de baixo.) */
 .janela-conferencia {
   width: min(600px, 100%);
   max-height: calc(100vh - 10vh);

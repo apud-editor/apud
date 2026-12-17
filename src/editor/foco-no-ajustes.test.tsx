@@ -64,6 +64,33 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
   const apertar = (alvo: Element, tecla: Partial<KeyboardEventInit>) => act(async () => void alvo.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...tecla })));
   const janelinha = () => div.querySelector<HTMLElement>(".janelinha-do-bloco");
 
+  it("o clique num campo de valor da barra (a letra) abre a janelinha, e o mesmo clique não a fecha (R6a)", async () => {
+    await abrirOTrabalho();
+    const campo = div.querySelector<HTMLInputElement>('.md-barra__campo input[aria-label="Letra"], .md-barra__campo:nth-of-type(2) input')!;
+    expect(campo).not.toBeNull();
+    // No navegador, o React roda os efeitos do mousedown antes de ele chegar ao documento: o "clique fora" que a janelinha
+    // acabou de ligar ouvia o mesmo mousedown e a fechava na hora (o jsdom, dentro do act(), não repete essa ordem). O
+    // campo conta como "dentro" dos ajustes, como o ⚙.
+    expect(campo.closest("[data-ajustes]")).not.toBeNull();
+    // O botão do alinhamento, que também abre os ajustes, é do mesmo jeito.
+    const alinhamento = div.querySelector('.md-barra button[aria-haspopup="dialog"][aria-label^="Alinhamento"]');
+    expect(alinhamento).not.toBeNull();
+    expect(alinhamento!.closest("[data-ajustes]")).not.toBeNull();
+    await act(async () => {
+      campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      campo.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
+      campo.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      await espera(20);
+    });
+    expect(janelinha()).not.toBeNull();
+    // Um segundo clique no campo fecha (alternar), como o Alt+F.
+    await act(async () => {
+      campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      await espera(20);
+    });
+    expect(janelinha()).toBeNull();
+  });
+
   it("o Alt+F abre a janelinha e leva o foco para dentro dela, não para o botão Fechar", async () => {
     const texto = await abrirOTrabalho();
     await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });

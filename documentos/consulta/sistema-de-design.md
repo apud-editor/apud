@@ -58,11 +58,12 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | `marcado` | #e6ecfb | #2b3555 | Fundo do item marcado ou de onde você está (com a letra em destaque). |
 | `citacao` | #e9eefc | #273052 | Fundo da citação no texto (com a letra em destaque). |
 | `hover` | #eef1f8 | #34363b | Passar o mouse, geral. Também a faixa cinza da escolha entre poucas. |
-| `hover-marcado` | #d6e0f8 | #36426b | Passar o mouse sobre o item marcado. |
+| `hover-marcado` | #d6e0f8 | #323d63 | Passar o mouse sobre o item marcado. (R6a: no escuro era #36426b; o Francisco escureceu para a letra em `destaque` e o atalho em `texto-2` passarem de 4,5:1, 16/12/2026.) |
+| `escolhida` | #ffffff | #3e3e3e | O botão escolhido da escolha entre poucas, em relevo dentro da faixa `hover` (R6a, decisão do Francisco, 16/12/2026; no escuro é o valor da mistura que a R5e-1 usava). |
 | `hover-linha` | #fafbfe | #2b2c2f | Passar o mouse numa linha de lista; o quadro do arquivo em Importar. |
 | `etiqueta` | #eaeef6 | #34363b | Fundo da etiqueta cinza e da marca de estado (letra em texto-2). |
 | `halo` | rgba(18,72,210,0.09) | rgba(142,171,255,0.16) | Halo de 3 px do contorno de seleção. |
-| `veu-janela` | rgba(30,32,40,0.35) | rgba(0,0,0,0.6) | O véu escuro atrás das janelas (R5e-2: a ficha não dava a cor; é a do véu de hoje). |
+| `veu-janela` | rgba(30,32,40,0.35) | rgba(0,0,0,0.6) | O véu escuro atrás das janelas (R5e-2: a ficha não dava a cor; é a do véu de hoje; o Francisco a manteve, 16/12/2026). |
 | `previa-fundo` | #dfe7fa | #2a3046 | Fundo das prévias, na tela Trabalhos. |
 | `previa-escolhida` | #d3def8 | #34406a | Prévia do cartão escolhido, em Selecionar. |
 | `moldura-previa` | #e9edf5 | #17181a | Moldura em volta da página, na Prévia. |
@@ -79,7 +80,7 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | `hover-perigo` | #fef3f2 | #3d2a2b | Passar o mouse numa ação perigosa. |
 | `falta-fundo` | #fff4d1 | #4d3d10 | Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". |
 | `falta-letra` | #6b5200 | #f5d77a | Letra sobre falta-fundo. |
-| `falta-faixa` | #e3ad1a | #e8c35a | Faixa de 4 px na borda esquerda do campo que falta. |
+| `falta-faixa` | #e3ad1a | #e8c35a | Faixa de 4 px na borda esquerda do campo que falta. Abaixo de 3:1 no claro de propósito, decisão do Francisco (16/12/2026). |
 | `achado` | #fdeeb5 | #4f3f12 | Localizar: as palavras achadas (no escuro, com letra branca). |
 | `achado-atual` | #ffd34d | #8a6a12 | Localizar: a palavra atual. |
 | `achado-contorno` | #c79a12 | #e8c35a | Contorno da palavra atual, no Localizar. |
@@ -114,7 +115,7 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | --- | --- |
 | O valor em `destaque` e peso 600; o ⚙ do bloco em `destaque`; "Na ABNT: …" em `texto-2` ao lado, onde cabe | O que você mudou (diferente do modelo). Não é erro |
 | Fundo `marcado` com a letra em `destaque` | Onde você está, ou o que está marcado (com o ✓ numa linha de menu) |
-| O botão branco em relevo dentro da faixa `hover`; o interruptor em `destaque` quando ligado | Uma escolha entre poucas; liga e desliga |
+| O botão `escolhida` (branco no claro) em relevo dentro da faixa `hover`; o interruptor em `destaque` quando ligado | Uma escolha entre poucas; liga e desliga |
 | Letra em `destaque`, sem fundo | Uma ação. A ação principal é o botão em `destaque` cheio, um só por peça |
 | A marca em `destaque` com fundo `citacao`, dentro do texto | Uma citação |
 | O ponto | Só no "Salvo" (a abelha é o ponto, um só por tela) |
@@ -261,7 +262,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 ### Escolha entre poucas
 
-- Duas a quatro opções de nome curto: botões lado a lado dentro de uma faixa `hover` (canto `canto-10`, 3 px de folga); o escolhido é branco (`superficie`; no escuro, um passo mais claro), em `sombra-relevo`, peso 600.
+- Duas a quatro opções de nome curto: botões lado a lado dentro de uma faixa `hover` (canto `canto-10`, 3 px de folga); o escolhido é `escolhida` (branco no claro; no escuro, um passo mais claro que a faixa; R6a), em `sombra-relevo`, peso 600.
 - Cinco ou mais: lista.
 - Uma escolha só, com descrição (os formatos em Exportar, os campos em Juntar obras): o círculo de 18 px com borda `borda`; escolhido, anel de 5 px em `destaque`.
 

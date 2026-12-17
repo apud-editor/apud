@@ -127,3 +127,13 @@ describe("o BotaoDeIcone", () => {
     expect(m.div.querySelector("button")?.hasAttribute("data-perigoso")).toBe(true);
   });
 });
+
+describe("o texto do botão com um ícone junto (R6a)", () => {
+  it("fica numa linha: o texto do botão é inline-flex, e o ícone (que é bloco) não desce para baixo dele", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/estilo/pecas-botao.css", "utf-8");
+    const i = css.indexOf(".ap-botao__texto {");
+    expect(i).toBeGreaterThan(-1);
+    expect(css.slice(i, css.indexOf("}", i))).toMatch(/display:\s*inline-flex/);
+  });
+});
