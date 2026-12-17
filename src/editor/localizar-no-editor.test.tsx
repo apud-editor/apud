@@ -55,8 +55,8 @@ describe("o Localizar e substituir no editor", () => {
   const tecla = async (el: Element, key: string, extra: KeyboardEventInit = {}) =>
     act(async () => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra })));
   const botao = (nome: string) => div.querySelector<HTMLButtonElement>(`button[aria-label^="${nome}"]`) ?? Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.includes(nome))!;
-  const achadas = () => [...editor.view.dom.querySelectorAll(".achado")].map((e) => e.textContent);
-  const atual = () => [...editor.view.dom.querySelectorAll(".achado-atual")].map((e) => e.textContent);
+  const achadas = () => Array.from(editor.view.dom.querySelectorAll(".achado")).map((e) => e.textContent);
+  const atual = () => Array.from(editor.view.dom.querySelectorAll(".achado-atual")).map((e) => e.textContent);
   const conta = () => div.querySelector(".localizar__conta")?.textContent;
   const texto = () => editor.state.doc.textContent;
 
@@ -137,7 +137,7 @@ describe("o Localizar e substituir no editor", () => {
     expect(div.querySelector("h2")?.textContent).toBe("Localizar e substituir");
     expect(campo("Localizar").value).toBe("casa");
     expect(campo("Substituir por")).not.toBeNull();
-    const nomes = [...div.querySelectorAll(".ap-interruptor__nome")].map((e) => e.textContent);
+    const nomes = Array.from(div.querySelectorAll(".ap-interruptor__nome")).map((e) => e.textContent);
     expect(nomes).toEqual(["Diferenciar maiúsculas e minúsculas", "Ignorar acentos"]);
     expect(botao("Substituir").textContent).toContain("Substituir");
     expect(botao("Substituir todos")).toBeTruthy();

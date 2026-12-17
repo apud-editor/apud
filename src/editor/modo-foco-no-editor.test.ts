@@ -22,8 +22,8 @@ describe("o modo foco no editor", () => {
   });
   afterEach(() => editor.destroy());
 
-  const frase = () => [...editor.view.dom.querySelectorAll(".foco-frase")].map((e) => e.textContent).join("");
-  const paragrafos = () => [...editor.view.dom.querySelectorAll(".foco-paragrafo")].length;
+  const frase = () => Array.from(editor.view.dom.querySelectorAll(".foco-frase")).map((e) => e.textContent).join("");
+  const paragrafos = () => Array.from(editor.view.dom.querySelectorAll(".foco-paragrafo")).length;
   const cursorEm = (pos: number) => editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, pos)));
 
   it("desligado, o texto não leva marca nenhuma", () => {
