@@ -36,19 +36,15 @@
   background: var(--hover-marcado);
   color: var(--texto);
 }
-/* O escolhido: branco (superficie), em relevo, peso 600. */
+/* O escolhido: a cor escolhida (branca no claro), em relevo, peso 600. */
 .ap-escolha__opcao[aria-checked="true"] {
-  background: var(--superficie);
+  background: var(--escolhida);
   box-shadow: var(--sombra-relevo);
   color: var(--texto);
   font-weight: 600;
 }
 .ap-escolha__opcao[aria-checked="true"] > .ap-icone {
   color: var(--destaque);
-}
-/* No escuro o escolhido é "um passo mais claro" que a faixa; nenhuma cor do tema tem esse passo, então vem de uma mistura. */
-:root[data-tema="escuro"] .ap-escolha__opcao[aria-checked="true"] {
-  background: color-mix(in srgb, var(--superficie) 88%, var(--texto));
 }
 .ap-escolha__opcao:disabled {
   color: var(--apagado);

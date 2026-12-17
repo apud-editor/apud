@@ -259,6 +259,7 @@
   --citacao: #e9eefc; /* Fundo da citação no texto (com a letra em destaque). */
   --hover: #eef1f8; /* Passar o mouse, geral. Também a faixa cinza da escolha entre poucas. */
   --hover-marcado: #d6e0f8; /* Passar o mouse sobre o item marcado. */
+  --escolhida: #ffffff; /* O botão escolhido da escolha entre poucas, em relevo dentro da faixa hover. */
   --hover-linha: #fafbfe; /* Passar o mouse numa linha de lista; o quadro do arquivo em Importar. */
   --etiqueta: #eaeef6; /* Fundo da etiqueta cinza e da marca de estado (letra em texto-2). */
   --halo: rgba(18,72,210,0.09); /* Halo de 3 px do contorno de seleção. */
@@ -383,7 +384,8 @@
   --marcado: #2b3555; /* Fundo do item marcado ou de onde você está (com a letra em destaque). */
   --citacao: #273052; /* Fundo da citação no texto (com a letra em destaque). */
   --hover: #34363b; /* Passar o mouse, geral. Também a faixa cinza da escolha entre poucas. */
-  --hover-marcado: #36426b; /* Passar o mouse sobre o item marcado. */
+  --hover-marcado: #323d63; /* Passar o mouse sobre o item marcado. */
+  --escolhida: #3e3e3e; /* O botão escolhido da escolha entre poucas, em relevo dentro da faixa hover. */
   --hover-linha: #2b2c2f; /* Passar o mouse numa linha de lista; o quadro do arquivo em Importar. */
   --etiqueta: #34363b; /* Fundo da etiqueta cinza e da marca de estado (letra em texto-2). */
   --halo: rgba(142,171,255,0.16); /* Halo de 3 px do contorno de seleção. */
