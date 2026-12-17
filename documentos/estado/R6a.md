@@ -35,11 +35,13 @@ Para o Francisco conferir nas fotos.
 ## As peças que mudaram (sem mudar o que fazem na galeria)
 - `Menu`: a linha aceita `dica` (o texto ao passar o mouse) e `chave` (vira `menuitemcheckbox`), e mostra o atalho para o leitor de tela (`aria-keyshortcuts`). `BotaoDeMenu` mostra o ícone também quando tem texto.
 - `Aviso`: `aoSumir`, chamado quando o aviso é dispensado ou trocado por outro.
+- `CampoComLista` e `Campo`: o fundo da entrada ficou transparente de verdade. A regra geral dos campos de antes da reforma (`base.css`) pintava a entrada com `--cab` e cortava os cantos redondos da esquerda (o Francisco viu nas fotos). Vale também na galeria, onde o defeito existia sem ninguém ter notado.
 - `Botao`: o texto e o ícone ficam na mesma linha (`.ap-botao__texto` em `inline-flex`). **Erro corrigido:** o "Inserir ▾" quebrava em duas linhas; o teste está em `src/pecas/Botao.test.tsx`.
 
 ## Erros corrigidos, cada um com o teste
 - **M-77:** a aba sem painel apontava para um painel que não existe (`src/telas/abas-da-gaveta.test.tsx`).
 - **O botão com texto e ícone quebrava a linha** (`src/pecas/Botao.test.tsx`).
+- **Os cantos da esquerda dos campos da barra apareciam cortados** (`src/pecas/campo-cantos.test.ts`).
 - **A Estrutura por cima ficava com largura 0 e não aparecia** (`src/telas/moldura/moldura.test.tsx`).
 
 ## O estilo que saiu
