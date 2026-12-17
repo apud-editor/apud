@@ -13,20 +13,6 @@
   box-shadow: var(--sombra);
 }
 
-.obra-autores {
-  font-weight: 600;
-}
-
-.obra-ano {
-  font-weight: 400;
-  color: var(--tinta-suave);
-}
-
-.obra-titulo {
-  font-size: var(--letra-12-5);
-  color: var(--tinta-suave);
-}
-
 .obra-previa {
   margin-top: var(--esp-2);
   font-size: var(--letra-12-5);

@@ -1,5 +1,5 @@
-// A janela da citação desenhada sem navegador: confere que monta, mostra o que
-// o protótipo mostra e só oferece o que cada forma de citação usa.
+// A janela da citação desenhada sem navegador (R6i, refeita na peça Janela): confere que monta, mostra o que a
+// prévia aprovada mostra e só oferece o que cada fonte usa.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -50,35 +50,26 @@ function janela(estado: EstadoDaJanela, referencias = refs) {
 }
 
 describe("janela da citação na tela", () => {
-  it("citação nova: só a obra e a página à vista; o resto em seções fechadas", () => {
+  it("citação nova: a fonte no alto, a lista de obras aberta e nada escondido em seções", () => {
     const html = janela(aberta());
     expect(html).toContain("Citar");
+    // A fonte (R6i, aprovada pelo Francisco): obra, citação de citação ou entrevista, com "Obra" escolhida.
+    expect(html).toMatch(/aria-checked="true"[^>]*>Obra<\/button>/);
+    for (const fonte of ["Obra", "Citação de citação", "Entrevista ou conversa"]) expect(html).toContain(`>${fonte}</button>`);
+    // A obra ainda não foi escolhida: a lista já vem aberta, com a busca.
+    expect(html).toContain("Escolha a obra");
     expect(html).toContain("Buscar por autor ou título");
     expect(html).toContain("Silva");
     expect(html).toContain("Psicologia clínica");
-    expect(html).toContain("Página, ex.: 15 ou 4-5");
     expect(html).toContain("Inserir citação");
-    // Nada se perdeu: cada função tem a sua seção, fechada, com um jeito claro de abrir.
-    for (const titulo of [
-      "Várias obras",
-      "Citação direta e autor no texto",
-      "Tempo do vídeo ou áudio e outros localizadores",
-      "Grifo e tradução",
-      "Citação de citação (apud)",
-      "Fala sem referência",
-      "Escrever à mão",
-    ]) {
-      expect(html).toContain(`>${titulo}</span>`);
-    }
-    expect(html.match(/aria-expanded="false"/g)).toHaveLength(7);
-    expect(html).not.toContain('aria-expanded="true"');
-    // O que está dentro das seções só aparece quando a pessoa abre.
-    for (const escondido of ["Indireta", "Direta <", "Como a obra entra no texto", "+ outra obra", "Grifo meu", "Tradução minha", "Quem fala", "Obra original", "Texto da citação"]) {
-      expect(html).not.toContain(escondido);
-    }
+    expect(html).toContain(">Indireta</button>");
+    expect(html).toContain(">Direta</button>");
+    // Não há mais seções que abrem e fecham.
+    expect(html).not.toContain("aria-expanded=\"true\"");
     // Ainda sem obra: a janela explica em vez de mostrar uma citação vazia.
     expect(html).toContain("Escolha a obra para ver como fica na norma.");
     expect(html).not.toContain("Remover citação");
+    expect(html).not.toContain("Escrever à mão…");
   });
 
   it("aberta pelo @, deixa escrever só o @; aberta pelo botão, não", () => {
@@ -86,14 +77,22 @@ describe("janela da citação na tela", () => {
     expect(janela(aberta({ origem: "botao" }))).not.toContain("Escrever só o @");
   });
 
-  it("editar mostra como a citação fica na norma, o aviso do que falta e o botão de remover", () => {
+  it("editar mostra o cartão da obra, como a citação fica na norma, o aviso do que falta e o botão de remover", () => {
     const direta: Citacao = { tipo: "parenteses", direta: true, obras: [{ referencia: "silva" }] };
     const html = janela(aberta({ modo: "editar", origem: "clique", citacao: direta }));
     expect(html).toContain("Editar citação");
     expect(html).toContain("Salvar citação");
     expect(html).toContain("Remover citação");
+    expect(html).toContain('aria-label="Obra Silva, 2019. Trocar a obra"');
+    expect(html).toContain('placeholder="15 ou 4-5"');
+    expect(html).toContain(">Página<");
+    expect(html).toContain("Texto antes ou depois, grifo, tradução");
+    expect(html).toContain("Outra obra");
     expect(html).toContain("(Silva, 2019)");
     expect(html).toContain("Atenção: a citação direta de Silva está sem página");
+    expect(html).toContain("Escrever à mão…");
+    // Com a obra escolhida, a lista fica fechada.
+    expect(html).not.toContain("Buscar por autor ou título");
   });
 
   it("citação com página completa não tem aviso", () => {
@@ -108,79 +107,80 @@ describe("janela da citação na tela", () => {
     expect(html).toContain("Referência apagada. Escolha a obra de novo.");
   });
 
-  it("apud pede a obra original; fala pede quem fala e não pede obra", () => {
+  it("citação de citação pede a obra que você leu e a citada por ela; entrevista pede quem fala e não pede obra", () => {
     const apud = janela(aberta({ modo: "editar", citacao: { tipo: "apud", original: "Freud, 1915", obra: { referencia: "souza" } } }));
-    expect(apud).toContain("Obra original (a que você não leu)");
-    expect(apud).toContain("Obra que você leu");
+    expect(apud).toContain(">Obra que você leu</h3>");
+    expect(apud).toContain(">Citada por ela</h3>");
+    expect(apud).toContain('aria-label="Obra original (a que você não leu)"');
+    expect(apud).toContain("Escolher da lista…");
+    expect(apud).toContain("Só a obra que você leu entra nas referências.");
+    // Na citação de citação a obra lida é uma só.
+    expect(apud).not.toContain("Outra obra");
     // O apud sai em itálico, como a ABNT pede (o motor marca; a janela respeita).
     expect(apud).toContain("(Freud, 1915 <i>apud</i> Souza, 2021)");
     const fala = janela(aberta({ modo: "editar", citacao: { tipo: "sem-referencia", texto: "Usuária A" } }));
-    expect(fala).toContain("Quem fala");
+    expect(fala).toContain(">Quem fala</h3>");
+    expect(fala).toContain("Não entra na lista de referências.");
     expect(fala).toContain("(Usuária A)");
     expect(fala).not.toContain("Buscar por autor ou título");
-    expect(fala).not.toContain("Indireta");
+    expect(fala).not.toContain(">Indireta</button>");
+    expect(fala).not.toContain("Trocar a obra");
   });
 
-  it("várias obras: uma linha por obra, com Tirar, e a seção Várias obras já aberta", () => {
-    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "souza" }] };
-    const html = janela(aberta({ modo: "editar", citacao: c }));
-    expect(html).toContain("Obras citadas");
-    expect(html.match(/>Tirar</g)).toHaveLength(2);
-    expect(html).toContain("+ outra obra");
-    expect(html).toContain("2 obras");
-  });
-
-  it("com várias obras e a seção da forma aberta, a linha das formas dá lugar a um aviso (só entre parênteses)", () => {
+  it("várias obras: um cartão por obra, cada um com o ✕ de tirar, e o autor no texto some", () => {
     const c: Citacao = { tipo: "parenteses", direta: true, obras: [{ referencia: "silva" }, { referencia: "souza" }] };
     const html = janela(aberta({ modo: "editar", citacao: c }));
-    expect(html).toContain("Com várias obras, a citação fica entre parênteses.");
-    expect(html).not.toContain("Como a obra entra no texto");
+    expect(html).toContain(">Obras</h3>");
+    expect(html.match(/aria-label="Tirar a obra \d da citação"/g)).toHaveLength(2);
+    expect(html).toContain("Outra obra");
+    // Com várias obras, a citação fica entre parênteses: a escolha do autor no texto não se oferece.
+    expect(html).not.toContain("Autor no texto");
   });
 
-  it("a linha “Como a obra entra no texto” (5c-2): as quatro formas com o nome da obra, e a da citação acesa", () => {
+  it("o autor no texto (5c-2): as quatro formas com o nome da obra, e a da citação acesa", () => {
     const c: Citacao = { tipo: "narrativa", obra: { referencia: "silva", localizador: { tipo: "pagina", valor: "15" } }, autor: "nome completo" };
     const html = janela(aberta({ modo: "editar", citacao: c }));
-    expect(html).toContain("Como a obra entra no texto");
-    // Sem a página: a linha mostra o jeito do nome; a página está na prévia.
+    expect(html).toContain("Autor no texto");
+    // Sem a página: a linha mostra o jeito do nome; a página está em "Na norma".
     for (const forma of ["(Silva, 2019)", "Silva (2019)", "Ana Silva (2019)", "(2019)"]) expect(html).toContain(`>${forma}</button>`);
     expect(html).toContain('class="on" aria-pressed="true" title="Nome completo no texto"');
     expect(html).toContain("Ana Silva (2019, p. 15)");
-    // A seção mostra a forma no resumo.
-    expect(html).toContain("nome completo");
   });
 
-  it("as seções que a citação já usa começam abertas, e só elas", () => {
-    const direta = janela(aberta({ modo: "editar", citacao: { tipo: "parenteses", direta: true, obras: [{ referencia: "silva" }] } }));
-    expect(direta.match(/aria-expanded="true"/g)).toHaveLength(1);
-    expect(direta).toContain("Indireta");
-    expect(direta).toContain("Como a obra entra no texto");
-    expect(direta).not.toContain("Grifo meu");
+  it("o detalhe da obra começa aberto só quando a citação já o usa", () => {
+    const simples = janela(aberta({ modo: "editar", citacao: { tipo: "parenteses", obras: [{ referencia: "silva" }] } }));
+    expect(simples).toContain("Texto antes ou depois, grifo, tradução");
+    expect(simples).not.toContain("Grifo nosso");
 
     const marcas = janela(aberta({ modo: "editar", citacao: { tipo: "parenteses", obras: [{ referencia: "silva", grifo: true, traducao: true }] } }));
-    expect(marcas).toContain("Grifo meu");
-    expect(marcas).toContain("Tradução minha");
-    expect(marcas).toContain("grifo meu, tradução minha");
+    expect(marcas).toContain("Grifo nosso");
+    expect(marcas).toContain("Tradução nossa");
+    expect(marcas).toContain("Texto antes");
+    expect(marcas).not.toContain("Texto antes ou depois, grifo, tradução");
 
     const tempo = janela(aberta({ modo: "editar", citacao: { tipo: "parenteses", obras: [{ referencia: "silva", localizador: { tipo: "outro", rotulo: "", valor: "1:56" } }] } }));
-    expect(tempo).toContain("Tempo do vídeo ou áudio");
-    expect(tempo).toContain('placeholder="Tempo, ex.: 1:56"');
+    expect(tempo).toContain(">Tempo<");
+    expect(tempo).toContain('placeholder="1:56"');
+    expect(tempo).toContain('value="1:56"');
 
-    const apud = janela(aberta({ modo: "editar", citacao: { tipo: "apud", original: "Freud, 1915", obra: { referencia: "souza" } } }));
-    expect(apud).toContain("Freud, 1915");
-    // No apud a obra lida é uma só: a seção das várias obras não se oferece.
-    expect(apud).not.toContain(">Várias obras</span>");
+    const outro = janela(aberta({ modo: "editar", citacao: { tipo: "parenteses", obras: [{ referencia: "silva", localizador: { tipo: "outro", rotulo: "cap.", valor: "7" } }] } }));
+    expect(outro).toContain(">Outro<");
+    expect(outro).toContain('aria-label="Tipo do localizador"');
+    expect(outro).toContain('value="cap."');
   });
 
-  it("na fala sem referência, só as seções da apud e da fala; a obra e a busca somem", () => {
-    const html = janela(aberta({ modo: "editar", citacao: { tipo: "sem-referencia", texto: "Usuária A" } }));
-    expect(html).toContain(">Fala sem referência</span>");
-    expect(html).toContain(">Citação de citação (apud)</span>");
-    for (const fora of [">Várias obras</span>", "Grifo e tradução", "Citação direta e autor no texto", "Tempo do vídeo"]) expect(html).not.toContain(fora);
+  it("escrita à mão: o campo do texto e a volta ao automático", () => {
+    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva" }], aMao: { texto: [{ texto: "(SILVA, 2019, grifo da autora)" }], automatica: "(SILVA, 2019)" } };
+    const html = janela(aberta({ modo: "editar", citacao: c }));
+    expect(html).toContain(">Escrito à mão</h3>");
+    expect(html).toContain('value="(SILVA, 2019, grifo da autora)"');
+    expect(html).toContain("Voltar ao automático");
+    expect(html).not.toContain("Escrever à mão…");
   });
 
-  it("os mesmos campos na ABNT e na APA: só o texto da pré-visualização muda", () => {
+  it("os mesmos campos na ABNT e na APA: só o texto de “Na norma” muda", () => {
     const apa = carregarNorma("apa.txt").perfil;
-    const sem = (html: string) => html.replace(/<div class="janela-previa".*?<\/div>/, "");
+    const sem = (html: string) => html.replace(/<div class="cj-norma".*?<\/form>/, "");
     const c: Citacao = { tipo: "parenteses", direta: true, obras: [{ referencia: "silva", localizador: { tipo: "pagina", valor: "15" } }] };
     const estado = aberta({ modo: "editar", citacao: c });
     const comPerfil = (p: typeof perfil) =>
@@ -190,12 +190,12 @@ describe("janela da citação na tela", () => {
     const deAbnt = comPerfil(perfil);
     const deApa = comPerfil(apa);
     expect(sem(deAbnt)).toBe(sem(deApa));
-    expect(sem(deAbnt)).toContain("Grifo e tradução");
+    expect(sem(deAbnt)).toContain("Texto antes ou depois, grifo, tradução");
   });
 
   it("sem nenhuma referência cadastrada, leva para o cadastro", () => {
     const html = janela(aberta(), []);
-    expect(html).toContain("Você ainda não cadastrou nenhuma referência.");
+    expect(html).toContain("Você ainda não cadastrou nenhuma obra.");
     expect(html).toContain("Cadastrar uma obra");
   });
 });

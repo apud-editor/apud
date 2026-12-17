@@ -1,9 +1,5 @@
-/* A linha "Como entra no texto" (5c-2) mora em citar.css desde a R6i. Aqui ficam o espaço dela na janela de citar e a prévia
-   e as ações das janelinhas que ainda não foram refeitas. */
-.janela-secao-corpo .formas-do-autor {
-  margin-top: var(--esp-4);
-}
-
+/* A linha "Como entra no texto" (5c-2) mora em citar.css desde a R6i. Aqui ficam a prévia e as ações das janelinhas que
+   ainda não foram refeitas. */
 .jc-previa {
   display: flex;
   flex-direction: column;
