@@ -17,6 +17,8 @@ export interface EstadoDaEdicao {
   pos: number;
   citacao: Citacao | null;
   posicao: Posicao | null;
+  /** Abre já na lista de "Outra obra": o "+ outra obra" que aparece depois de citar pelo "@" (R6i, M-22). */
+  outraObra?: boolean;
 }
 
 const FECHADA: EstadoDaEdicao = { aberta: false, chave: 0, pos: 0, citacao: null, posicao: null };
@@ -36,8 +38,8 @@ export class ControleDaEdicaoDaCitacao {
     this.ouvintes.forEach((f) => f());
   }
 
-  abrir(pos: number, citacao: Citacao, posicao: Posicao) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, citacao, posicao });
+  abrir(pos: number, citacao: Citacao, posicao: Posicao, outraObra = false) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, citacao, posicao, ...(outraObra ? { outraObra: true } : {}) });
   }
 
   fechar() {

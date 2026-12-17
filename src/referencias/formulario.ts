@@ -750,10 +750,13 @@ const dataVazia = (): DataNoFormulario => ({ ano: "", mes: "", dia: "" });
 export const linhaDoPapel = (p: PapelNoFormulario): AutorNoFormulario => (p.instituicao ? instituicaoVazia() : pessoaVazia());
 
 /** Um formulário em branco com o sobrenome do primeiro autor já escrito (17e-B: o que se digitou depois do "@"). */
-export function formularioComSobrenome(sobrenome?: string): Formulario {
+export function formularioComSobrenome(sobrenome?: string, titulo?: string, ano?: string): Formulario {
   const f = formularioVazio();
   const limpo = sobrenome?.trim();
   if (limpo) f.autores = [{ tipo: "pessoa", sobrenome: limpo, prenomes: "" }];
+  // O formulário curto do "@" (R6i) leva o título e o ano que a pessoa já escreveu.
+  if (titulo?.trim()) f.texto.titulo = titulo.trim();
+  if (ano?.trim()) f.data = { ...f.data, ano: ano.trim() };
   return f;
 }
 

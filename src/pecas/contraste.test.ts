@@ -84,6 +84,11 @@ const TEXTO: [Lado, Lado][] = [
   // sobre superficie, acima), a área de soltar o arquivo (destaque sobre marcado, acima) e o "Usado em", que é uma
   // ligação em destaque na linha com o mouse em cima.
   ["destaque", "hover-linha"],
+  // Citar (R6i, citar.css): o "Na norma" da janelinha e da lista do "@" (texto-2, texto e destaque sobre citacao); o aviso de
+  // apagar a obra na gaveta (texto sobre hover-perigo). O resto (texto e texto-2 sobre superficie, hover, marcado e
+  // hover-marcado; destaque sobre marcado e hover-marcado) já está acima.
+  ["texto-2", "citacao"],
+  ["texto", "hover-perigo"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */

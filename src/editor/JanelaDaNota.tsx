@@ -215,7 +215,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   const fecharPelaJanelinha = () => {
     if (escDecidido.current) return;
     const l = abertas();
-    if (l.arroba || l.referencia || l.reconhecimento || document.querySelector(".janela-citacao, .janelinha-citacao, .menu-arroba, .aviso-citacao")) return;
+    if (l.arroba || l.referencia || l.reconhecimento || document.querySelector("#formulario-da-citacao, .janela-citacao, .janelinha-citacao, .menu-arroba, .aviso-citacao")) return;
     const escrita = campoAgora.current ? campoParaNota(campoAgora.current.getJSON()) : null;
     if (oQueFazOEsc(escrita, estado.nota, mudouExcecoesAgora.current) === "guardar") confirmarRef.current();
     else aoFechar();

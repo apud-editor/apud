@@ -108,9 +108,4 @@
 .trazer-obras .dica-form {
   margin: 0;
 }
-/* O campo da página com "passim" ligado: vazio e sem uso (14e). */
-.janela-onde input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
 

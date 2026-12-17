@@ -1163,12 +1163,19 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         listas={listasNoTexto}
         lerReferencias={lerReferencias}
         lerBiblioteca={() => (edicao ? [] : (bibliotecaDaPessoa.atual()?.obras ?? []))}
+        lerAnosComLetra={lerAnosComLetra}
+        nomeDaNorma={nomeDaNorma}
         aoTrazerObras={trazerVariasDaBiblioteca}
         previaDaCitacao={previa}
         citacaoEmNotas={citacoesEmNotas(lerNorma.current().perfil)}
         aoCadastrarReferencia={(pedido) => {
           // Pelo "@": a gaveta abre no formulário de obra nova (17e-B). Pela janela da citação: só abre a gaveta.
-          if (pedido) setPedidoDeFormulario({ chave: Date.now(), novo: { sobrenome: pedido.sobrenome }, aoSalvar: pedido.aoSalvar, aoCancelar: pedido.aoCancelar });
+          if (pedido) setPedidoDeFormulario({ chave: Date.now(), novo: { sobrenome: pedido.sobrenome, titulo: pedido.titulo, ano: pedido.ano }, aoSalvar: pedido.aoSalvar, aoCancelar: pedido.aoCancelar });
+          setPainel("referencias");
+        }}
+        aoEditarReferencia={(obra) => {
+          // "Editar a obra" da janelinha da citação: a gaveta abre no formulário da obra (R6i, M-25).
+          setPedidoDeFormulario({ chave: Date.now(), base: obra, aoSalvar: () => {} });
           setPainel("referencias");
         }}
         cadastro={cadastroDoArroba}
@@ -1235,6 +1242,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
           ) : painel === "referencias" ? (
             <Gaveta
               referencias={referencias.current}
+              aoCitar={(obras: Referencia[]) => comandos.current?.citarObras(obras.map((o) => o.id))}
               escolhas={escolhas}
               nomeDaNorma={nomeDaNorma}
               lerBlocos={lerBlocos}

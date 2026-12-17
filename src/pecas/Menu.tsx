@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
 import { CampoDeTexto } from "./Campo";
@@ -17,6 +17,15 @@ export type ItemDoMenu =
       icone?: NomeDeIcone;
       /** O atalho, à direita, em `texto-2` ("Alt+T"). */
       atalho?: string;
+      /** Uma linha embaixo do nome, em `texto-2` (o título da obra na lista do "@"; R6i). A linha passa a ter duas linhas de altura. */
+      detalhe?: string;
+      /** A parte do nome em negrito, antes do `rotulo` ("Silva" em "Silva (2019)"; R6i). */
+      forte?: string;
+      /** Um ícone pequeno à direita, em `texto-2` (a estante: a obra é da biblioteca; R6i). Com `marcaDica`, o que ele quer dizer. */
+      marca?: NomeDeIcone;
+      marcaDica?: string;
+      /** O que a busca do menu procura nesta linha, no lugar do `rotulo` (o autor e o título da obra; R6i). */
+      textoDeBusca?: string;
       /** "ir até", à direita, em `destaque`, no lugar do atalho: o que já existe e é único no trabalho. */
       irAte?: boolean;
       /** Uma escolha entre várias: `true` é a linha marcada (fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à
@@ -61,6 +70,8 @@ export type PropsDoMenu = {
   papel?: "menu" | "lista";
   /** Quem recebe o foco ao fechar. Sem isto, o que tinha o foco quando o menu abriu. */
   devolverFoco?: RefObject<HTMLElement | null>;
+  /** O que fica embaixo da lista, parado, fora das linhas (no "@": como a citação sai na norma e a dica das teclas; R6i). */
+  rodape?: ReactNode;
   /** Só para a galeria das peças: o menu fica parado no palco, sem calcular a posição. */
   emPalco?: boolean;
   /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
@@ -80,7 +91,7 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
       cabecalho = it;
       continue;
     }
-    if (!semAcento(it.rotulo).includes(q)) continue;
+    if (!semAcento(it.textoDeBusca ?? it.rotulo).includes(q)) continue;
     if (cabecalho) {
       // A linha fina só entra entre dois grupos de linhas; o nome do grupo entra sempre.
       if (cabecalho.tipo === "grupo" || sobra.length) sobra.push(cabecalho);
@@ -93,7 +104,7 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
 
 /** O menu: um cartão que abre embaixo do botão (ou do cursor) e não sai da janela. As setas andam, Enter escolhe, Esc
  * fecha e devolve o foco, clicar fora fecha. Quem usa o monta quando abre e o desmonta no `aoFechar`. */
-export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, escopo, papel = "menu", devolverFoco, emPalco, "data-forcar": forcar }: PropsDoMenu) {
+export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, escopo, papel = "menu", devolverFoco, rodape, emPalco, "data-forcar": forcar }: PropsDoMenu) {
   const caixa = useRef<HTMLDivElement>(null);
   const [texto, setTexto] = useState("");
   const visiveis = useMemo(() => filtrarItens(itens, texto), [itens, texto]);
@@ -241,13 +252,30 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
               onClick={() => escolher(it)}
             >
               {it.icone ? <Icone nome={it.icone} tamanho={18} /> : algumIcone ? <span className="ap-menu__sem-icone" aria-hidden="true" /> : null}
-              <span className="ap-menu__rotulo">{it.rotulo}</span>
+              {it.detalhe || it.forte ? (
+                <span className="ap-menu__texto">
+                  <span className="ap-menu__rotulo">
+                    {it.forte ? <b className="ap-menu__forte">{it.forte}</b> : null}
+                    {it.forte ? " " : null}
+                    {it.rotulo}
+                  </span>
+                  {it.detalhe ? <span className="ap-menu__detalhe">{it.detalhe}</span> : null}
+                </span>
+              ) : (
+                <span className="ap-menu__rotulo">{it.rotulo}</span>
+              )}
+              {it.marca ? (
+                <span className="ap-menu__marca-da-linha" title={it.marcaDica}>
+                  <Icone nome={it.marca} tamanho={15} />
+                </span>
+              ) : null}
               {it.irAte ? <span className="ap-menu__ir-ate">ir até</span> : it.atalho ? <span className="ap-menu__atalho">{it.atalho}</span> : null}
               {it.marcado ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
             </button>
           );
         })}
       </div>
+      {rodape ? <div className="ap-menu__rodape">{rodape}</div> : null}
     </div>
   );
 

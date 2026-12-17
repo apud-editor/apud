@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { novoIdDeReferencia, type Bloco, type Referencia } from "../documento/modelo";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
-import { Icone } from "../editor/icones";
-import { SelosDaObra } from "./MarcasDaObra";
-import MenuSuspenso from "./MenuSuspenso";
-import { BotaoDeIcone } from "../pecas/Botao";
-import { itensDoMenuDaObra } from "./menu-da-obra";
-import { NOME_DA_MARCA, situacaoDaObra, type MarcasDasObras } from "../referencias/marcas";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
+import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
+import ObrasDaGaveta from "./ObrasDaGaveta";
+import type { MarcasDasObras } from "../referencias/marcas";
 import type { ObraSemCitacao } from "../documento/modelo";
-import { avisoDeApagar, buscarReferencias, contarBlocosDaObra, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
+import { buscarReferencias, contarBlocosDaObra, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, type OrdemDaGaveta } from "../referencias/lista";
 import { capituloDoLivro, type Formulario } from "../referencias/formulario";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
@@ -71,6 +70,8 @@ interface Props {
    * `aoSalvar` roda se a pessoa salvar (a citação entra no texto). Cancelar não faz nada.
    */
   pedidoDeFormulario?: PedidoDeFormulario | null;
+  /** "Citar" numa obra da lista (ou em várias, com "Selecionar"): a citação entra no texto, onde está o cursor (R6i, M-27). */
+  aoCitar?: (obras: Referencia[]) => void;
   /** O estilo do trabalho para o formulário de fonte (5e-3): a referência pronta no pé e a faixa nos campos vazios. */
   estilo?: EstiloDoFormulario;
   /**
@@ -97,8 +98,8 @@ interface Props {
  * pessoa salvar (a citação entra no texto); `aoCancelar`, se cancelar (o cursor volta ao texto).
  */
 export type PedidoDeFormulario = { chave: number; aoSalvar: (obra: Referencia) => void; aoCancelar?: () => void } & (
-  | { base: Referencia; origem: OrigemDaBuscaNaTela; novo?: undefined }
-  | { novo: { sobrenome: string }; base?: undefined; origem?: undefined }
+  | { base: Referencia; origem?: OrigemDaBuscaNaTela; novo?: undefined }
+  | { novo: { sobrenome: string; titulo?: string; ano?: string }; base?: undefined; origem?: undefined }
 );
 
 type AbaDaGaveta = "trabalho" | "biblioteca";
@@ -114,17 +115,16 @@ function PainelDaAba({ comAbas, children }: { comAbas: boolean; children: React.
   );
 }
 
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, biblioteca: daBiblioteca }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
   /** A lista de obras da busca por título está aberta: ela ocupa o lugar das fontes cadastradas (5f-4c). */
   const [listaAberta, setListaAberta] = useState(false);
   /** `novo`: o formulário de obra nova que o "@" pediu (17e-B): com a busca pelo DOI no alto e o sobrenome escrito. */
-  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDaBusca?: OrigemDaBuscaNaTela; rascunho?: { formulario: Formulario; titulo: string }; novo?: { sobrenome: string } } | null>(null);
+  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDaBusca?: OrigemDaBuscaNaTela; rascunho?: { formulario: Formulario; titulo: string }; novo?: { sobrenome: string; titulo?: string; ano?: string } } | null>(null);
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
-  const [apagando, setApagando] = useState<string | null>(null);
-  const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
+    const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
   const [nosBlocos, setNosBlocos] = useState(() => contarBlocosDaObra(lerBlocos()));
   /** O arquivo de obras escolhido para trazer (5f-4b), ou nada. */
   const [trazendo, setTrazendo] = useState<ArquivoEscolhido | null>(null);
@@ -234,7 +234,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
   return (
     <aside
-      className="gaveta"
+      className="gaveta gaveta-referencias"
       aria-label="Referências do trabalho"
       ref={gaveta}
       // O Esc fecha a gaveta enquanto ela mostra a lista; com um formulário ou uma importação aberta, o Esc não perde o que se escreveu (M-39).
@@ -392,20 +392,20 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
           {!listaAberta && (
           <>
-          <div className={`gaveta-secao-topo ${daBiblioteca ? "quebra" : ""}`}>
+          <div className="gaveta-secao-topo">
             <span className="gaveta-rotulo">Obras cadastradas</span>
             <span style={{ flex: 1 }} />
             {daBiblioteca && (
               <>
-                <button type="button" className="btn" style={{ minHeight: 32 }} onClick={() => void escolherObras()} title="Trazer obras do Zotero, do Mendeley ou de outro programa">
+                <Botao altura={28} onClick={() => void escolherObras()} title="Trazer obras do Zotero, do Mendeley ou de outro programa">
                   Trazer…
-                </button>
+                </Botao>
                 <LevarObras obras={referencias} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} aoAvisar={setAvisoDeObras} />
               </>
             )}
-            <button type="button" className="btn" style={{ minHeight: 32 }} onClick={() => setFormulario({})}>
+            <Botao altura={28} icone="novo" onClick={() => setFormulario({})}>
               Adicionar à mão
-            </button>
+            </Botao>
           </div>
           {avisoDeObras && (
             <p className={avisoDeObras.tipo === "erro" ? "erro-doi" : "dica-form"} role="status">
@@ -414,34 +414,26 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           )}
 
           <div className="busca-e-ordem">
-            <label className="oculto" htmlFor="busca-de-fontes">
-              Buscar por autor ou título
-            </label>
-            <input
-              id="busca-de-fontes"
-              type="search"
-              className="busca-de-fontes"
-              placeholder="Buscar por autor ou título"
-              value={busca}
-              onChange={(ev) => setBusca(ev.target.value)}
-            />
+            <CampoDeTexto rotulo="Buscar por autor ou título" placeholder="Autor ou título" type="search" id="busca-de-fontes" value={busca} onChange={setBusca} autoComplete="off" />
             {referencias.length > 1 && (
-              <select
-                className="seletor ordem-da-gaveta"
-                aria-label="Ordem das obras"
-                value={ordem}
-                onChange={(ev) => {
-                  const nova = ev.target.value as OrdemDaGaveta;
-                  setOrdem(nova);
-                  gravarOrdemDaGaveta(nova);
-                }}
-              >
-                {ORDENS_DA_GAVETA.map((o) => (
-                  <option key={o} value={o}>
-                    {NOME_DA_ORDEM_DA_GAVETA[o]}
-                  </option>
-                ))}
-              </select>
+              <BotaoDeMenu
+                texto={NOME_DA_ORDEM_DA_GAVETA[ordem]}
+                nome="Ordem das obras"
+                itens={() =>
+                  ORDENS_DA_GAVETA.map(
+                    (o): ItemDoMenu => ({
+                      tipo: "item",
+                      id: o,
+                      rotulo: NOME_DA_ORDEM_DA_GAVETA[o],
+                      marcado: o === ordem,
+                      aoEscolher: () => {
+                        setOrdem(o);
+                        gravarOrdemDaGaveta(o);
+                      },
+                    }),
+                  )
+                }
+              />
             )}
           </div>
 
@@ -453,77 +445,40 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           ) : vistas.length === 0 ? (
             <p className="dica-form">Nenhuma obra com essa busca.</p>
           ) : (
-            <ul className="fontes">
-              {vistas.map((r) => {
-                const resumo = resumoDaReferencia(r);
-                const vezes = citacoes.get(r.id) ?? 0;
-                return (
-                  <li key={r.id} className="fonte">
-                    <div className="fonte-linha">
-                      <span className="fonte-texto">
-                        <b>{resumo.autores}</b> ({anos[r.id] ?? resumo.ano})
-                        <br />
-                        {resumo.titulo}
-                        <br />
-                        <span className="dica-form">
-                          {resumo.tipo} · {situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0)}
-                        </span>
-                      </span>
-                      <button type="button" className="mini" onClick={() => setFormulario({ base: r })}>
-                        Editar
-                      </button>
-                      <MenuSuspenso
-                        rotulo={<Icone nome="pontos" tamanho={16} />}
-                        rotuloAcessivel={`Mais opções de ${resumo.titulo}`}
-                        classeDoBotao="mini"
-                        lado="direita"
-                        itens={() =>
-                          itensDoMenuDaObra({
-                            ...(r.tipo === "livro" ? { aoNovoCapitulo: () => setFormulario({ rascunho: { formulario: capituloDoLivro(r), titulo: "Novo capítulo deste livro" } }) } : {}),
-                            ...(aoMarcar && vezes === 0 ? { marca: { atual: marcas[r.id], aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(r.id, m) } } : {}),
-                            ...(aoForaDaLista && vezes > 0 ? { foraDaLista: { fora: foraDaLista.includes(r.id), aoMudar: (f: boolean) => aoForaDaLista(r.id, f) } } : {}),
-                            aoApagar: () => setApagando(r.id),
-                          })
-                        }
-                      />
-                    </div>
-                    <SelosDaObra marca={vezes === 0 ? marcas[r.id] : null} fora={vezes > 0 && foraDaLista.includes(r.id)} />
-                    {apagando === r.id && (
-                      <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a obra">
-                        <p>{avisoDeApagar(vezes, nosBlocos.get(r.id) ?? 0) ?? (marcas[r.id] ? `Esta obra está marcada como ${NOME_DA_MARCA[marcas[r.id]]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta obra? Isso não pode ser desfeito.")}</p>
-                        <div className="acoes-form">
-                          <button type="button" className="btn" onClick={() => setApagando(null)}>
-                            Cancelar
-                          </button>
-                          <button
-                            type="button"
-                            className="btn perigo"
-                            onClick={() => {
-                              setApagando(null);
-                              aoApagar(r.id);
-                            }}
-                          >
-                            Apagar a obra
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <ObrasDaGaveta
+              obras={vistas}
+              anos={anos}
+              citacoes={citacoes}
+              nosBlocos={nosBlocos}
+              marcas={marcas}
+              foraDaLista={foraDaLista}
+              estilo={estilo}
+              {...(aoCitar ? { aoCitar } : {})}
+              aoEditar={(r) => setFormulario({ base: r })}
+              aoNovoCapitulo={(r) => setFormulario({ rascunho: { formulario: capituloDoLivro(r), titulo: "Novo capítulo deste livro" } })}
+              {...(aoMarcar ? { aoMarcar } : {})}
+              {...(aoForaDaLista ? { aoForaDaLista } : {})}
+              aoApagar={aoApagar}
+            />
           )}
 
           <section className="escolhas-atalho" aria-label="Escolhas do autor">
             {escolhas.length > 0 ? (
-              <button type="button" className="btn" onClick={aoAbrirEscolhas} title={`A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`}>
+              <Botao altura={28} onClick={aoAbrirEscolhas} title={`A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`}>
                 Escolhas do autor…
-              </button>
+              </Botao>
             ) : (
               <p className="dica-form">A {nomeDaNorma} não tem escolhas para o autor.</p>
             )}
           </section>
 
+          {daBiblioteca && (
+            <div className="rodape-gaveta">
+              <Botao variante="quieto" altura={28} icone="biblioteca" onClick={() => setAba("biblioteca")}>
+                Abrir a Biblioteca
+              </Botao>
+            </div>
+          )}
           <p className="dica-form rodape-gaveta">A lista muda de forma sozinha quando você troca de norma.</p>
           </>
           )}

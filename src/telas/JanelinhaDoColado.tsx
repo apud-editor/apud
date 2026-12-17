@@ -2,13 +2,15 @@
 // pronta (a mesma do pé do formulário). "Citar" salva a obra e põe a citação no lugar do "@…"; "Conferir
 // no formulário" abre a gaveta com os dados; Esc ou um erro deixam o que foi colado como texto.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
 import type { PedacoDaLista } from "../citacoes/lista";
 import type { ResolvidoDoColado } from "../referencias/buscaDeObra";
 import type { IdentificadorColado } from "../editor/arroba";
-import { ondeFica, type Posicao } from "../editor/posicao";
-import { topoLivre } from "../editor/seguir";
+import type { Posicao } from "../editor/posicao";
+import { Botao } from "../pecas/Botao";
+import { Janelinha } from "../pecas/Janelinha";
+import { noPonto } from "../pecas/posicao";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
@@ -43,7 +45,7 @@ type Estado = { tipo: "buscando" } | { tipo: "erro"; mensagem: string } | { tipo
 
 export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, aoConferir, aoFechar }: Props) {
   const [estado, setEstado] = useState<Estado>({ tipo: "buscando" });
-  const caixa = useRef<HTMLDivElement>(null);
+  const ancora = useMemo(() => noPonto(posicao.x, posicao.y - 6), [posicao]);
   const espera = useEspera(estado.tipo === "buscando");
   const aoCitarRef = useRef(aoCitar);
   aoCitarRef.current = aoCitar;
@@ -64,89 +66,53 @@ export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, 
     return () => controle.abort();
   }, [colado, cadastro]);
 
-  // Embaixo do texto digitado, ou em cima se não couber, sem sair da tela.
-  useEffect(() => {
-    const el = caixa.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const { x, y } = ondeFica(posicao, r.width, r.height, window.innerWidth, window.innerHeight, topoLivre());
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
-  }, [posicao, estado.tipo]);
-
-  // Clicar fora fecha, como o Esc; o foco vai para o botão que cita (Enter) ou, no erro, para o Fechar.
-  useEffect(() => {
-    const aoApertar = (ev: MouseEvent) => {
-      if (caixa.current && !caixa.current.contains(ev.target as Node)) aoFechar();
-    };
-    document.addEventListener("mousedown", aoApertar);
-    return () => document.removeEventListener("mousedown", aoApertar);
-  }, [aoFechar]);
-  useEffect(() => {
-    if (estado.tipo !== "buscando") caixa.current?.querySelector<HTMLElement>("[data-foco]")?.focus();
-  }, [estado.tipo]);
-
   const citar = (referencia: Referencia) => aoCitar(cadastro.salvar(referencia));
 
+  const rotulo = colado.tipo === "doi" ? "Cadastrar e citar o DOI" : colado.tipo === "isbn" ? "Cadastrar e citar o ISBN" : "Cadastrar e citar a página";
+
   return (
-    <div
-      ref={caixa}
-      className="janelinha-citacao janelinha-do-colado"
-      role="dialog"
-      aria-label={colado.tipo === "doi" ? "Cadastrar e citar o DOI" : colado.tipo === "isbn" ? "Cadastrar e citar o ISBN" : "Cadastrar e citar a página"}
-      onKeyDown={(ev) => {
-        if (ev.key !== "Escape") return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        aoFechar();
-      }}
-    >
-      {estado.tipo === "buscando" && (
-        <p className="dica-form" role="status">
-          {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
-          Buscando a obra{espera.visivel ? "" : "…"}
-        </p>
-      )}
-      {estado.tipo === "erro" && (
-        <>
-          <p className="erro-doi" role="alert">
-            {estado.mensagem}
+    <Janelinha nome={rotulo} titulo={rotulo} ancora={ancora} largura={420} aoFechar={aoFechar}>
+      <div className="citar-janelinha citar-do-colado">
+        {estado.tipo === "buscando" && (
+          <p className="citar-apoio" role="status">
+            {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
+            Buscando a obra{espera.visivel ? "" : "…"}
           </p>
-          <div className="acoes-form">
-            <button type="button" className="btn" data-foco onClick={aoFechar}>
-              Deixar como texto
-            </button>
-          </div>
-        </>
-      )}
-      {estado.tipo === "pronta" && (
-        <>
-          <p className="dica-form">{deOndeVieram(estado.origem.servico, undefined, estado.origem.doEndereco)}</p>
-          {estado.pedacos ? (
-            <p className="referencia-pronta">
-              <PedacosDaLista pedacos={estado.pedacos} />
+        )}
+        {estado.tipo === "erro" && (
+          <>
+            <p className="citar-erro" role="alert">
+              {estado.mensagem}
             </p>
-          ) : (
-            <p className="referencia-pronta">{estado.referencia.titulo}</p>
-          )}
-          {estado.avisos.length > 0 && (
-            <ul className="avisos-do-colado">
-              {estado.avisos.map((a) => (
-                <li key={a}>{a}</li>
-              ))}
-            </ul>
-          )}
-          <div className="acoes-form">
-            <button type="button" className="btn" onClick={() => aoConferir(estado.referencia, estado.origem)}>
-              Conferir no formulário
-            </button>
-            <button type="button" className="btn primario" data-foco onClick={() => citar(estado.referencia)}>
-              Citar
-            </button>
-          </div>
-          <p className="dica rodape-menu">Enter para citar · Esc para deixar como texto</p>
-        </>
-      )}
-    </div>
+            <div className="citar-acoes">
+              <Botao data-foco-inicial onClick={aoFechar}>
+                Deixar como texto
+              </Botao>
+            </div>
+          </>
+        )}
+        {estado.tipo === "pronta" && (
+          <>
+            <p className="citar-apoio">{deOndeVieram(estado.origem.servico, undefined, estado.origem.doEndereco)}</p>
+            <p className="citar-referencia">{estado.pedacos ? <PedacosDaLista pedacos={estado.pedacos} /> : estado.referencia.titulo}</p>
+            {estado.avisos.length > 0 && (
+              <ul className="citar-avisos">
+                {estado.avisos.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            )}
+            <div className="citar-acoes">
+              <Botao variante="quieto" onClick={() => aoConferir(estado.referencia, estado.origem)}>
+                Conferir no formulário
+              </Botao>
+              <Botao variante="principal" data-foco-inicial onClick={() => citar(estado.referencia)}>
+                Citar
+              </Botao>
+            </div>
+          </>
+        )}
+      </div>
+    </Janelinha>
   );
 }

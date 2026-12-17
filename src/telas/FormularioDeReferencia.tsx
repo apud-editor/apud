@@ -63,7 +63,7 @@ interface Props {
    */
   rascunho?: { formulario: Formulario; titulo: string };
   /** Uma fonte nova que já começa com o sobrenome do primeiro autor escrito (17e-B: o que a pessoa digitou depois do "@"). */
-  comecarCom?: { sobrenome: string };
+  comecarCom?: { sobrenome: string; titulo?: string; ano?: string };
   /** Os códigos que já existem, para o código novo não repetir. */
   existentes: string[];
   /** As outras obras do mesmo lugar (o trabalho, na gaveta; a biblioteca, no Painel): a chave legível não repete a delas (5f-4a). */
@@ -116,7 +116,7 @@ const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: Strin
  * raro já preenchido aparece aberto.
  */
 export default function FormularioDeReferencia({ base, origemDaBusca, origemDoArquivo, rascunho, comecarCom, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, foraDaLista, aoForaDaLista, estilo, tipoEmDestaque }: Props) {
-  const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioComSobrenome(comecarCom?.sobrenome)));
+  const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioComSobrenome(comecarCom?.sobrenome, comecarCom?.titulo, comecarCom?.ano)));
   /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
   const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);

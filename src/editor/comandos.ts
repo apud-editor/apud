@@ -14,6 +14,8 @@ export interface ComandosDoEditor {
   /** Abre o Localizar: a barrinha (Ctrl+F) ou o cartão com o Substituir (Ctrl+H), R6d. */
   localizar: (modo: "barra" | "cartao") => void;
   inserir: (o: PedidoDeInsercao) => void;
+  /** "Citar" na gaveta Referências (R6i): a citação das obras entra onde está o cursor; com várias, uma citação só. */
+  citarObras: (ids: string[]) => void;
   /** O que, entre os itens únicos da lista de inserir, já existe no trabalho (para mostrar "ir até"). */
   jaExistem: () => ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;
   /** Sem referências cadastráveis a tela não tem "Citar @". */

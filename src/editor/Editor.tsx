@@ -1,6 +1,5 @@
-import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
+import { type PreviaDaCitacao } from "./previa-da-citacao";
 import { idiomaDoTexto, seguirIdiomaDoTexto } from "./idioma-do-texto";
-import { Teclas } from "./Teclas";
 import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
@@ -9,7 +8,8 @@ import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/r
 import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
-import type { Bloco, Citacao, Referencia, Remissiva } from "../documento/modelo";
+import { novoIdDeReferencia, type Bloco, type Citacao, type Referencia, type Remissiva } from "../documento/modelo";
+import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { ligarOAvisoDoTipo } from "./aviso-do-tipo";
 import { centralizarOCursor, deslizarOCursor, ligarOFoco, topoDoCursorNaTela } from "./modo-foco";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
@@ -27,12 +27,16 @@ import { ControleDaObraNoBloco, ControleDaReferenciaNaLista, ListasNoTexto } fro
 import JanelinhaDaObraNoBloco from "./JanelinhaDaObraNoBloco";
 import { BlocosDaObra } from "../telas/ReferenciaDaObraNoTexto";
 import { posicaoDoRetangulo } from "./seguir";
+import { Botao } from "../pecas/Botao";
 import JanelinhaDaReferenciaNaLista from "./JanelinhaDaReferencia";
 import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
 import { escreverArroba, inserirCitacao, lugarDaPrevia, trocarCitacao, type OndeEntraACitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
+import { acrescentarObra } from "../citacoes/leve";
 import JanelaDeCitacao from "./JanelaDeCitacao";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
+import { ListaDoArroba } from "./ListaDoArroba";
+import JanelinhaDaObraNova from "./JanelinhaDaObraNova";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
 import JanelinhaDoTermo from "./JanelinhaDoTermo";
@@ -42,7 +46,6 @@ import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
 import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
-import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
 import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
 import JanelaDoCronograma from "./JanelaDoCronograma";
@@ -57,7 +60,7 @@ import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fechar
 import { contarTexto } from "../documento/contagem";
 import { textoDaCitacao } from "../citacoes/todas";
 import { Icone } from "./icones";
-import { citacaoDoCadastro, ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type CadastroNaGaveta, type EstadoDoArroba, type ItemDoArroba, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
+import { citacaoDoCadastro, ControleDoArroba, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
 import { botaoDoColar, fraseDoColar } from "../trazer/texto/conferencia";
@@ -65,7 +68,6 @@ import type { SugestaoDaConferencia } from "../trazer/texto/reconhecer";
 import { aplicarNoColado, colarPeloMenu, lerAreaDeTransferencia, type ColagemComSugestoes } from "./colar";
 import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Conferencia } from "../trazer/texto/tradutor";
-import { resumoDaReferencia } from "../referencias/lista";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
@@ -80,7 +82,6 @@ import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
 import { TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
 import { destacar } from "./destaque";
 import { AjustesDoBloco, ControleDosAjustes, type MudarTodos } from "./Ajustes";
-import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
 
 interface Props {
   /** Os blocos do texto. As referências não passam pelo editor: a tela do trabalho as guarda. */
@@ -119,8 +120,12 @@ interface Props {
   listas?: ListasNoTexto;
   /** As referências do trabalho, para a janela da citação. Sem isto, não há "@" nem "Citar @". */
   lerReferencias?: () => Referencia[];
-  /** As obras da biblioteca da pessoa, para as citações escritas à mão num trecho colado (16f-2). */
+  /** As obras da biblioteca da pessoa, para as citações escritas à mão num trecho colado (16f-2) e para a lista do "@" (R6i). */
   lerBiblioteca?: () => readonly ObraDaBiblioteca[];
+  /** O ano com a letra das obras que a têm ("2025a"), para a lista do "@" distinguir obras do mesmo autor (R6i, M-21). */
+  lerAnosComLetra?: () => Record<string, string>;
+  /** O nome da norma do trabalho ("ABNT"), para "Na norma · ABNT" no pé da lista do "@" (R6i). */
+  nomeDaNorma?: string;
   /** As obras da biblioteca que as citações confirmadas no colar usam entram no trabalho (16f-2). */
   aoTrazerObras?: (obras: Referencia[]) => void;
   /** Como uma citação ficaria na norma, para a janela. */
@@ -129,6 +134,8 @@ interface Props {
   citacaoEmNotas?: boolean;
   /** A janela da citação pede para cadastrar uma referência: abre a gaveta. O "@" manda também o que fazer ao salvar (17e-B). */
   aoCadastrarReferencia?: (pedido?: CadastroNaGaveta) => void;
+  /** "Editar a obra" na janelinha da citação: abre a obra no formulário da gaveta (R6i, M-25). */
+  aoEditarReferencia?: (obra: Referencia) => void;
   /** As obras citadas fora da lista de referências e como mudar isso: a marca na janelinha da citação (5f-4c). */
   foraDaLista?: string[];
   aoForaDaLista?: (id: string, fora: boolean) => void;
@@ -163,10 +170,13 @@ export default function Editor({
   listas: listasDadas,
   lerReferencias,
   lerBiblioteca,
+  lerAnosComLetra,
+  nomeDaNorma,
   aoTrazerObras,
   previaDaCitacao,
   citacaoEmNotas,
   aoCadastrarReferencia,
+  aoEditarReferencia,
   cadastro,
   foraDaLista,
   aoForaDaLista,
@@ -228,6 +238,10 @@ export default function Editor({
   const podeCitar = !!lerReferencias;
   /** O DOI ou ISBN colado no "@" que a janelinha está buscando, e onde ela aparece (5f-4c). */
   const [colar, setColar] = useState<{ pedido: PedidoDeColar; posicao: Posicao } | null>(null);
+  /** O formulário curto da "Nova obra" do "@" (R6i). */
+  const [novaObra, setNovaObra] = useState<{ pedido: PedidoDeCadastro; posicao: Posicao } | null>(null);
+  /** O "+ outra obra" que fica embaixo da citação que acabou de entrar pelo "@" (R6i, M-22). Some na próxima tecla ou ao mover o cursor. */
+  const [dicaOutraObra, setDicaOutraObra] = useState<{ pos: number; citacao: Citacao; posicao: Posicao } | null>(null);
   const notaCtl = useMemo(() => new ControleDaNota(), []);
   /** A janela do cronograma (3n-4a): a chave da abertura de agora (ela nasce do zero a cada vez), ou null se fechada. */
   const [cronograma, setCronograma] = useState<number | null>(null);
@@ -265,6 +279,21 @@ export default function Editor({
   reconhecimento.ativo = podeCitar;
   arroba.lerReferencias = lerReferencias ?? (() => []);
   outraObra.lerReferencias = lerReferencias ?? (() => []);
+  // A lista do "@" também oferece as obras da biblioteca; escolher uma a traz para o trabalho (R6i, M-23).
+  const aoTrazerObrasRef = useRef(aoTrazerObras);
+  aoTrazerObrasRef.current = aoTrazerObras;
+  for (const c of [arroba, outraObra]) {
+    c.lerBiblioteca = lerBiblioteca ?? (() => []);
+    c.lerAnosComLetra = lerAnosComLetra ?? (() => ({}));
+    c.trazerDaBiblioteca =
+      lerBiblioteca && aoTrazerObras
+        ? (o) => {
+            const { obra, nova } = trazerParaOTrabalho(o, lerReferencias?.() ?? [], (existentes) => novoIdDeReferencia(existentes));
+            if (nova) aoTrazerObrasRef.current?.([obra]);
+            return obra;
+          }
+        : null;
+  }
   reconhecimento.lerReferencias = lerReferencias ?? (() => []);
 
   const editor = useEditor({
@@ -337,24 +366,53 @@ export default function Editor({
         setColar({ pedido, posicao: posicaoDoRetangulo(c) });
       }
     : null;
-  // "Cadastrar uma obra…" no "@": a gaveta abre no formulário de obra nova; salvar cita onde o "@" estava (17e-B).
+  // "Nova obra" no "@" (R6i, M-24): o formulário curto numa janelinha, sem sair da frase. Sem o cadastro da tela (os testes), vale o
+  // formulário da gaveta, como antes (17e-B). "Mais dados…" também abre a gaveta, com o que já foi escrito.
+  const abrirOFormularioCompleto = (pedido: PedidoDeCadastro, extras?: { sobrenome: string; titulo: string; ano: string }) =>
+    aoCadastrarReferencia?.({
+      sobrenome: extras?.sobrenome ?? pedido.sobrenome,
+      ...(extras?.titulo ? { titulo: extras.titulo } : {}),
+      ...(extras?.ano ? { ano: extras.ano } : {}),
+      aoSalvar: (obra) => {
+        const a = alvo();
+        if (!a) return;
+        const e = a.editor;
+        const trecho = trechoDoColado(e.state.doc, pedido);
+        const { from, to } = e.state.selection;
+        e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(obra, pedido)));
+        e.commands.focus();
+        a.citacoes.agendar(0);
+      },
+      aoCancelar: () => alvo()?.editor.commands.focus(),
+    });
   arroba.aoCadastrar = aoCadastrarReferencia
-    ? (pedido: PedidoDeCadastro) =>
-        aoCadastrarReferencia({
-          sobrenome: pedido.sobrenome,
-          aoSalvar: (obra) => {
-            const a = alvo();
-            if (!a) return;
-            const e = a.editor;
-            const trecho = trechoDoColado(e.state.doc, pedido);
-            const { from, to } = e.state.selection;
-            e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(obra, pedido)));
-            e.commands.focus();
-            a.citacoes.agendar(0);
-          },
-          aoCancelar: () => alvo()?.editor.commands.focus(),
-        })
+    ? (pedido: PedidoDeCadastro) => {
+        const e = alvo()?.editor;
+        if (cadastro && e) setNovaObra({ pedido, posicao: posicaoDoRetangulo(e.view.coordsAtPos(pedido.ate)) });
+        else abrirOFormularioCompleto(pedido);
+      }
     : null;
+  // Depois de citar pelo "@", a dica "+ outra obra" aparece embaixo da citação (só quando há outra obra para juntar).
+  arroba.aoCitar = (pos, citacao) => {
+    const e = alvo()?.editor;
+    if (!e || citacao.tipo !== "parenteses" || (lerReferencias?.().length ?? 0) < 2) return;
+    const dom = e.view.nodeDOM(pos);
+    if (!(dom instanceof HTMLElement)) return;
+    setDicaOutraObra({ pos, citacao, posicao: posicaoDoRetangulo(dom.getBoundingClientRect()) });
+  };
+  useEffect(() => {
+    if (!dicaOutraObra || !editor) return;
+    const sumir = () => setDicaOutraObra(null);
+    const dom = editor.view.dom;
+    editor.on("selectionUpdate", sumir);
+    dom.addEventListener("keydown", sumir);
+    dom.addEventListener("mousedown", sumir);
+    return () => {
+      editor.off("selectionUpdate", sumir);
+      dom.removeEventListener("keydown", sumir);
+      dom.removeEventListener("mousedown", sumir);
+    };
+  }, [dicaOutraObra, editor]);
   /** A citação entra no lugar do trecho "@…" (ou onde está o cursor, se o texto mudou). */
   const citarColado = (pedido: PedidoDeColar, obra: Referencia) => {
     const a = alvo();
@@ -731,6 +789,19 @@ export default function Editor({
         });
       },
       inserir: (o) => insercaoDoEditor.current?.(o),
+      citarObras: (ids) => {
+        const primeira = ids[0];
+        if (!primeira) return;
+        let citacao: Citacao = citacaoRapida(primeira);
+        for (const id of ids.slice(1)) {
+          const r = acrescentarObra(citacao, id);
+          if (r.ok) citacao = r.citacao;
+        }
+        const { from, to } = editor.state.selection;
+        editor.view.dispatch(inserirCitacao(editor.state, from, to, citacao));
+        editor.commands.focus();
+        citacoes.agendar(0);
+      },
       jaExistem: () => jaExistem(editor.state),
       podeCitar,
       irParaBloco: (indice) => {
@@ -861,14 +932,23 @@ export default function Editor({
         {colunaDeIcones}
       </div>
       <MenuDeBlocos controle={controle} editor={editor} />
-      <MenuDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} />
-      <MenuDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} />
+      <ListaDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} nomeDaNorma={nomeDaNorma} />
+      <ListaDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} nomeDaNorma={nomeDaNorma} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
       <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} />
       <BlocosDaObra listas={listas} editor={editor} controle={obraNoBloco} />
       <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} />
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} aoFechar={() => editor?.commands.focus()} />
       <AvisoDeCitacao controle={reconhecimento} />
+      {podeCitar && dicaOutraObra && !estadoDaEdicao.aberta && (
+        <DicaOutraObra
+          posicao={dicaOutraObra.posicao}
+          aoClicar={() => {
+            edicao.abrir(dicaOutraObra.pos, dicaOutraObra.citacao, dicaOutraObra.posicao, true);
+            setDicaOutraObra(null);
+          }}
+        />
+      )}
       {cronograma !== null && (
         <JanelaDoCronograma
           key={`cronograma-${cronograma}`}
@@ -931,6 +1011,35 @@ export default function Editor({
             if (tr) editor.view.dispatch(tr);
             notaCtl.fechar();
             editor.commands.focus();
+          }}
+        />
+      )}
+      {podeCitar && cadastro && novaObra && (
+        <JanelinhaDaObraNova
+          sobrenome={novaObra.pedido.sobrenome}
+          posicao={novaObra.posicao}
+          existentes={(lerReferencias?.() ?? []).map((r) => r.id)}
+          aoCitar={(obra) => {
+            const pedido = novaObra.pedido;
+            setNovaObra(null);
+            const salva = cadastro.salvar(obra);
+            const a = alvo();
+            if (!a) return;
+            const e = a.editor;
+            const trecho = trechoDoColado(e.state.doc, pedido);
+            const { from, to } = e.state.selection;
+            e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(salva, pedido)));
+            e.commands.focus();
+            a.citacoes.agendar(0);
+          }}
+          aoMaisDados={(dados) => {
+            const pedido = novaObra.pedido;
+            setNovaObra(null);
+            abrirOFormularioCompleto(pedido, dados);
+          }}
+          aoFechar={() => {
+            setNovaObra(null);
+            editor?.commands.focus();
           }}
         />
       )}
@@ -1020,6 +1129,11 @@ export default function Editor({
           referenciaDaNota={listas.referenciaDaNota}
           foraDaLista={foraDaLista}
           aoForaDaLista={aoForaDaLista}
+          biblioteca={lerBiblioteca?.() ?? []}
+          anosComLetra={lerAnosComLetra?.() ?? {}}
+          trazerDaBiblioteca={arroba.trazerDaBiblioteca ?? undefined}
+          {...(aoEditarReferencia ? { aoEditarObra: aoEditarReferencia } : {})}
+          comecarPorOutraObra={!!estadoDaEdicao.outraObra}
           aoFechar={fecharEdicao}
           aoCadastrar={
             aoCadastrarReferencia &&
@@ -1172,147 +1286,6 @@ function itensDaBarra(tipos: TipoDeBloco[], marcado: string | null, aoEscolher: 
 }
 
 // ---------------------------------------------------------------------------
-// A lista do "@": as obras que combinam com o que foi digitado, embaixo do cursor.
-
-function MenuDoArroba({ controle, previa, referenciaDaNota }: { controle: ControleDoArroba; previa?: PreviaDaCitacao; referenciaDaNota?: ReferenciasDasNotas }) {
-  const estado = useSyncExternalStore(controle.ouvir, controle.ler);
-  const caixa = useRef<HTMLDivElement>(null);
-  useDentroDaTela(caixa, estado.aberta ? estado.posicao : null, estado);
-  const aberta = estado.aberta && !!estado.posicao;
-  const { idDaLista, idDaLinha } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1);
-  if (!aberta) return null;
-  const haObras = estado.itens.some((i) => i.tipo === "obra" || i.tipo === "identificador");
-
-  return (
-    <div ref={caixa} id={idDaLista} className="menu-arroba" role="listbox" aria-label={controle.modo === "outra-obra" ? "Acrescentar outra obra à citação" : "Citar uma obra"}>
-      {!haObras && (
-        <p className="dica com-margem">
-          {estado.totalDeObras === 0 ? "Você ainda não cadastrou nenhuma obra." : "Nenhuma obra com esse nome. Continue escrevendo para seguir como texto."}
-        </p>
-      )}
-      {estado.itens.map((item, i) => (
-        <LinhaDoArroba
-          key={chaveDoItem(item, i)}
-          id={idDaLinha(i)}
-          item={item}
-          escolhido={i === estado.selecionado}
-          previa={i === estado.selecionado && item.tipo === "obra" ? () => textoDaPrevia(item, estado.consulta.localizador, estado.consulta.depois, previa, estado.base, estado.soOAno) : null}
-          referenciaDaNota={referenciaDaNota}
-          chaveDaPrevia={item.tipo === "obra" ? JSON.stringify([item.referencia.id, estado.consulta.localizador, estado.consulta.depois, estado.base, estado.soOAno]) : ""}
-          aoEscolher={() => controle.confirmar(i)}
-        />
-      ))}
-      <Teclas
-        className="rodape-menu"
-        dicas={
-          controle.modo === "outra-obra"
-            ? [["↑ ↓", "escolher"], ["Enter", "acrescentar"], ["Esc", "fechar"]]
-            : estado.soOAno
-              ? [["↑ ↓", "escolher"], ["Enter", "inserir só o ano"], ["Esc", "fechar"]]
-              : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", nomeCompletoDigitado(estado) ? "nome completo no texto" : "autor no texto"], ["-@", "só o ano"], ["Esc", "fechar"]]
-        }
-      />
-    </div>
-  );
-}
-
-/** A busca do "@" é o nome completo de quem escreveu a obra escolhida (5g-2): o Shift+Enter põe o nome como foi digitado. */
-function nomeCompletoDigitado(estado: EstadoDoArroba): boolean {
-  const item = estado.itens[estado.selecionado];
-  return item?.tipo === "obra" && !!formaDoNomeDigitado(item.referencia, estado.consulta.busca);
-}
-
-const chaveDoItem = (i: ItemDoArroba, k: number) => (i.tipo === "obra" ? i.referencia.id : `${i.tipo}-${k}`);
-
-/** O endereço sem o "https://", cortado para caber na linha da lista. */
-const enderecoCurto = (e: string) => {
-  const limpo = e.replace(/^https?:\/\//i, "").replace(/\/$/, "");
-  return limpo.length > 48 ? `${limpo.slice(0, 47)}…` : limpo;
-};
-
-const rotuloDoIdentificador = (i: Extract<ItemDoArroba, { tipo: "identificador" }>) => {
-  if (i.existente) {
-    const r = resumoDaReferencia(i.existente);
-    return `Citar ${r.autores} (${r.ano}), já no trabalho`;
-  }
-  return i.colado.tipo === "doi" ? `Cadastrar e citar o DOI ${i.colado.doi}` : i.colado.tipo === "isbn" ? `Cadastrar e citar o ISBN ${i.colado.isbn}` : `Cadastrar e citar a página ${enderecoCurto(i.colado.endereco)}`;
-};
-
-function textoDaPrevia(
-  item: Extract<ItemDoArroba, { tipo: "obra" }>,
-  localizador: Parameters<typeof citacaoRapida>[1],
-  depois: string | undefined,
-  previa?: PreviaDaCitacao,
-  base?: Citacao | null,
-  soOAno = false,
-): ReturnType<PreviaDaCitacao> {
-  // No ";": como a citação fica com a obra acrescentada.
-  if (base) {
-    const nova = acrescentarObra(base, item.referencia.id, localizador, depois);
-    return nova.ok ? (previa?.(nova.citacao) ?? null) : null;
-  }
-  return previa?.(citacaoRapida(item.referencia.id, localizador, soOAno, soOAno ? "só o ano" : undefined, depois)) ?? null;
-}
-
-function LinhaDoArroba({
-  id,
-  item,
-  escolhido,
-  previa: calcularPrevia,
-  chaveDaPrevia,
-  referenciaDaNota,
-  aoEscolher,
-}: {
-  /** O id da linha: o texto aponta para ele enquanto ela está marcada (M-69). */
-  id: string;
-  item: ItemDoArroba;
-  escolhido: boolean;
-  /** Como a citação ficaria (só na obra escolhida); num estilo importado, chega do worker. */
-  previa: (() => ReturnType<PreviaDaCitacao>) | null;
-  chaveDaPrevia: string;
-  referenciaDaNota?: ReferenciasDasNotas;
-  aoEscolher: () => void;
-}) {
-  const previa = usePrevia(() => (calcularPrevia ? calcularPrevia() : null), `${calcularPrevia ? "sim" : "não"}${chaveDaPrevia}`);
-  if (item.tipo === "restantes") {
-    return <p className="dica linha-restantes">e mais {item.quantas}: continue digitando para achar a obra</p>;
-  }
-  const classe = `opcao ${escolhido ? "quente" : ""}`;
-  const mouse = (ev: React.MouseEvent) => {
-    ev.preventDefault();
-    aoEscolher();
-  };
-  if (item.tipo === "obra") {
-    const r = item.resumo;
-    return (
-      <button type="button" id={id} role="option" aria-selected={escolhido} className={`${classe} opcao-obra`} onMouseDown={mouse}>
-        <span className="obra-autores">
-          {r.autores} <span className="obra-ano">({r.ano})</span>
-        </span>
-        <span className="obra-titulo">{r.titulo}</span>
-        {previa && (
-          <span className="obra-previa">
-            <PedacosDaCitacao pedacos={chamadaComANota(previa, referenciaDaNota)} />
-          </span>
-        )}
-      </button>
-    );
-  }
-  if (item.tipo === "identificador") {
-    return (
-      <button type="button" id={id} role="option" aria-selected={escolhido} className={`${classe} opcao-fixa opcao-identificador`} onMouseDown={mouse}>
-        {rotuloDoIdentificador(item)}
-      </button>
-    );
-  }
-  return (
-    <button type="button" id={id} role="option" aria-selected={escolhido} className={`${classe} opcao-fixa`} onMouseDown={mouse}>
-      {item.tipo === "janela" ? "Mais opções…" : "Cadastrar uma obra…"}
-    </button>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // A lista da referência cruzada: as figuras e tabelas do texto, embaixo do cursor.
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
@@ -1371,18 +1344,38 @@ function AvisoDeCitacao({ controle }: { controle: ControleDoReconhecimento }) {
   if (!estado.visivel || !estado.posicao || !estado.trecho) return null;
   const t = estado.trecho;
   return (
-    <div ref={caixa} className="aviso-citacao">
-      <button
-        type="button"
-        className="btn"
+    <div ref={caixa} className="citar-dica" role="status">
+      {/* O clique não tira o foco do texto: o cursor continua onde estava. */}
+      <span
         onMouseDown={(ev) => {
           ev.preventDefault();
           controle.aoTransformar?.(t);
         }}
       >
-        <kbd>Tab</kbd> transformar em citação
-      </button>
-      <span className="dica">Esc deixa como texto</span>
+        <Botao variante="comum" altura={28} tabIndex={-1}>
+          <kbd className="citar-dica__tecla">Tab</kbd> transformar em citação
+        </Botao>
+      </span>
+      <span className="citar-dica__apoio">Esc deixa como texto</span>
+    </div>
+  );
+}
+
+/** O "+ outra obra" embaixo da citação que acabou de entrar pelo "@" (R6i, M-22): um clique abre a janelinha já na lista de obras. */
+function DicaOutraObra({ posicao, aoClicar }: { posicao: Posicao; aoClicar: () => void }) {
+  const caixa = useRef<HTMLDivElement>(null);
+  useDentroDaTela(caixa, posicao, posicao);
+  return (
+    <div ref={caixa} className="citar-dica" role="status">
+      {/* O clique não tira o foco do texto até a janelinha abrir. */}
+      <span onMouseDown={(ev) => ev.preventDefault()}>
+        <Botao variante="comum" altura={28} icone="novo" tabIndex={-1} onClick={aoClicar}>
+          outra obra
+        </Botao>
+      </span>
+      <span className="citar-dica__apoio">
+        ou digite <kbd className="citar-dica__tecla">;</kbd>
+      </span>
     </div>
   );
 }

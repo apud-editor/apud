@@ -1,0 +1,752 @@
+/* Citar (R6i): a lista do "@", "+ outra obra", a janelinha da citação e a gaveta Referências, com as peças de
+   src/pecas/ e só as variáveis do sistema de design. Regras: documentos/consulta/sistema-de-design.md, seção 5. */
+
+/* O pé da lista do "@": como a citação sai na norma, e as teclas. */
+.arroba-na-norma {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding-bottom: var(--esp-6);
+  color: var(--destaque);
+  font-weight: 600;
+}
+.arroba-na-norma__rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.arroba-aviso {
+  margin: 0 0 var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.arroba-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4) var(--esp-12);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.arroba-teclas .teclas-par {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  white-space: nowrap;
+}
+.arroba-teclas kbd {
+  padding: 0 var(--esp-6);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-6);
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-etiqueta);
+  font-weight: 600;
+}
+
+/* As janelinhas do "@" (a Nova obra e o DOI colado): o miolo, na peça Janelinha. */
+.citar-janelinha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-4) var(--esp-4);
+}
+.citar-apoio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.citar-erro {
+  margin: 0;
+  color: var(--perigo);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.citar-referencia {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--citacao);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.citar-avisos {
+  margin: 0;
+  padding-left: var(--esp-16);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.citar-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-6);
+}
+.citar-obra-nova__linha {
+  display: flex;
+  gap: var(--esp-8);
+}
+.citar-campo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+.citar-campo--ano {
+  flex: none;
+  width: 80px;
+}
+.citar-campo__nome {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
+/* A janelinha da citação (R6i, M-22, M-25): a obra, a página, "Outra obra", como entra no texto e a prévia. */
+.citar-da-citacao {
+  gap: var(--esp-12);
+}
+.citar-obras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.citar-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.citar-obra__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+/* O nome da obra: um botão que troca a obra. */
+.citar-obra__nome {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+  padding: var(--esp-4) var(--esp-8);
+  border: 1px solid transparent;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.citar-obra__nome:hover {
+  background: var(--hover);
+}
+.citar-obra__nome:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.citar-obra__nome > svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--icone);
+}
+.citar-obra__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.citar-obra__autor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.citar-obra__titulo {
+  overflow: hidden;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.citar-obra__pagina {
+  flex: none;
+  width: 84px;
+}
+.citar-obra__mais,
+.citar-outra-obra {
+  display: flex;
+  align-self: flex-start;
+}
+.citar-texto-livre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.citar-troca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+/* A lista de obras dentro da janelinha: sem o cartão em volta (a janelinha já é o cartão). */
+.citar-troca .ap-menu[data-em-palco] {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.citar-da-citacao__previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.citar-da-citacao__texto {
+  color: var(--destaque);
+  font-weight: 600;
+}
+.citar-acoes--varias {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+/* Como entra no texto (5c-2): as formas do nome da autora ou do autor, num grupo de opções que quebra de linha. */
+.formas-do-autor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.formas-rotulo {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.formas-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
+.formas-opcoes button {
+  max-width: 100%;
+  min-height: var(--altura-28);
+  padding: var(--esp-2) var(--esp-10);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--campo);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  text-align: left;
+  cursor: pointer;
+}
+.formas-opcoes button:hover {
+  background: var(--hover);
+}
+.formas-opcoes button:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.formas-opcoes button.on {
+  border-color: var(--destaque);
+  background: var(--marcado);
+  color: var(--destaque);
+  font-weight: 600;
+}
+.formas-opcoes button.on:hover {
+  background: var(--hover-marcado);
+}
+
+/* Os avisos soltos embaixo da citação: o "Tab transformar em citação" e o "+ outra obra" depois do "@". */
+.citar-dica {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9; /* a camada do aviso: abaixo dos menus e das janelinhas (20) */
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-10) var(--esp-4) var(--esp-4);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.citar-dica__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  white-space: nowrap;
+}
+.citar-dica__tecla {
+  padding: 0 var(--esp-6);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-6);
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-etiqueta);
+  font-weight: 600;
+}
+
+/* A gaveta Referências (R6i, M-27, M-47). O casco `.gaveta` também é das outras gavetas (Configurações, Conferência, Trazer),
+   que ainda não foram refeitas: por isso o visual novo vem do `.gaveta-referencias`, e só dele. */
+.gaveta.gaveta-referencias {
+  background: var(--superficie);
+  color: var(--texto);
+}
+/* Só dentro do que a R6i refez (o alto e a aba "Neste trabalho"): a aba Biblioteca e o formulário da obra são da R6j e
+   ficam como estavam. */
+.gaveta-referencias .gaveta-secao-topo .gaveta-rotulo,
+.gaveta-referencias .gaveta-rotulo:not(label) {
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+}
+.gaveta-referencias #painel-da-gaveta-trabalho .dica-form,
+.gaveta-referencias .rodape-gaveta {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.gaveta-referencias .busca-e-ordem {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-8);
+}
+.gaveta-referencias .busca-e-ordem > .ap-campo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.obras-da-gaveta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.obras-da-gaveta__selecionar {
+  display: flex;
+  justify-content: flex-end;
+}
+.obras-da-gaveta__lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.obra-da-gaveta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: var(--esp-4) 0;
+  border-bottom: 1px solid var(--linha-leve);
+}
+.obra-da-gaveta__linha {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-6);
+}
+.obra-da-gaveta__resumo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+  padding: var(--esp-6) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.obra-da-gaveta__resumo:hover {
+  background: var(--hover);
+}
+.obra-da-gaveta__resumo:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.obra-da-gaveta[data-aberta] .obra-da-gaveta__resumo {
+  background: var(--marcado);
+}
+.obra-da-gaveta[data-aberta] .obra-da-gaveta__resumo:hover {
+  background: var(--hover-marcado);
+}
+.obra-da-gaveta[data-escolhida] .obra-da-gaveta__resumo {
+  background: var(--marcado);
+}
+.obra-da-gaveta__titulo {
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.obra-da-gaveta__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.obra-da-gaveta__cadeado {
+  display: inline-flex;
+  flex: none;
+  padding: var(--esp-8) var(--esp-4) 0 0;
+  color: var(--texto-2);
+}
+.obra-da-gaveta__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+  padding: 0 var(--esp-8);
+}
+.obra-da-gaveta__aberta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding: var(--esp-4) var(--esp-8) var(--esp-6);
+}
+.obra-da-gaveta__referencia {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--tabela-cabecalho);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  overflow-wrap: anywhere;
+}
+.obra-da-gaveta__acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+.obra-da-gaveta__apagar {
+  margin: var(--esp-4) var(--esp-8) 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--hover-perigo);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.obra-da-gaveta__apagar p {
+  margin: 0 0 var(--esp-8);
+}
+.obra-da-gaveta__apagar .obra-da-gaveta__acoes {
+  justify-content: flex-end;
+}
+/* "Selecionar": o cartão das ações, parado no pé da lista. */
+.obras-da-gaveta__cartao {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-top: var(--esp-8);
+  padding: var(--esp-6) var(--esp-8);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+}
+.obras-da-gaveta__quantas {
+  flex: 1 1 auto;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* Na coluna estreita (a 1000 px), "Selecionar" fica só com o ícone. */
+@media (max-width: 1100px) {
+  .obras-da-gaveta__selecionar .ap-botao__texto {
+    display: none;
+  }
+}
+.gaveta-referencias .gaveta-secao-topo {
+  flex-wrap: wrap;
+}
+.gaveta-referencias .gaveta-secao-topo .gaveta-rotulo {
+  flex: 1 0 100%;
+}
+.gaveta-referencias .gaveta-secao-topo > span[style] {
+  display: none;
+}
+
+/* A janela completa da citação (R6i, refeita na peça Janela; prévia aprovada pelo Francisco em 17/12/2026).
+   Tudo com prefixo cj- para não tocar nas outras janelas. */
+.cj {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-20);
+  margin: 0;
+}
+.cj-secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  margin: 0;
+}
+.cj-rotulo {
+  margin: 0;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+}
+.cj-apoio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.cj-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-16);
+}
+/* A fonte ocupa a largura toda, com as três opções do mesmo tamanho. */
+.cj-cheia .ap-escolha {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.cj-cheia .ap-escolha__opcao {
+  justify-content: center;
+}
+
+/* O cartão de cada obra. */
+.cj-obras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cj-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: var(--esp-8) var(--esp-8) var(--esp-8) var(--esp-4);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+}
+.cj-obra__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.cj-obra .cj-obra__nome {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: auto;
+}
+.cj-obra .cj-obra__nome > svg {
+  margin-left: var(--esp-4);
+}
+.cj-obra__erro {
+  padding-left: var(--esp-8);
+}
+.cj-onde {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.cj-onde .ap-botao {
+  color: var(--texto-2);
+}
+.cj-onde__campo {
+  width: 96px;
+}
+.cj-onde__tipo {
+  width: 64px;
+}
+.cj-obra__abrir,
+.cj-outra {
+  display: flex;
+  align-self: flex-start;
+}
+.cj-obra__abrir {
+  padding-left: var(--esp-2);
+}
+.cj-outra {
+  margin-top: calc(var(--esp-2) * -1);
+}
+.cj-obra__abrir .ap-botao,
+.cj-outra .ap-botao {
+  color: var(--texto-2);
+}
+.cj-obra__detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-4) var(--esp-2) var(--esp-8);
+}
+.cj-dois {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-8);
+}
+.cj-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.cj-campo__nome {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.cj-interruptores {
+  display: flex;
+  gap: var(--esp-24);
+  margin-left: calc(var(--esp-8) * -1);
+}
+.cj-interruptores .ap-interruptor {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: var(--esp-8);
+}
+.cj-troca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  padding: 0 var(--esp-4) 0 var(--esp-8);
+}
+/* A lista de obras no lugar do cartão: sem outro cartão em volta, e baixa, para a janela caber na tela. */
+.cj-troca .ap-menu[data-em-palco] {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  max-height: 216px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cj-vazio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+}
+
+/* Cf., passim e et seq. (quando a citação vai em nota). */
+.cj-expressoes {
+  display: flex;
+  gap: var(--esp-6);
+  padding-left: var(--esp-8);
+}
+.cj-expressao {
+  min-height: var(--altura-24);
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-redondo);
+  background: transparent;
+  color: var(--texto-2);
+  font: inherit;
+  font-size: var(--letra-apoio);
+  cursor: pointer;
+}
+.cj-expressao:hover:not(:disabled) {
+  background: var(--hover);
+}
+.cj-expressao[aria-pressed="true"] {
+  border-color: var(--destaque);
+  background: var(--marcado);
+  color: var(--destaque);
+  font-weight: 600;
+}
+.cj-expressao:disabled {
+  color: var(--apagado);
+  border-color: var(--linha);
+  cursor: not-allowed;
+}
+.cj-expressao:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+
+/* A obra original, na citação de citação. */
+.cj-original {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.cj-original__campo,
+.cj-original__obra {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Como fica na norma. */
+.cj-norma {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-10) var(--esp-8) var(--esp-10) var(--esp-16);
+  border-radius: var(--canto-10);
+  background: var(--marcado);
+}
+.cj-norma__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12);
+  min-height: var(--altura-24);
+}
+.cj-norma__linha .ap-botao {
+  margin-right: calc(var(--esp-4) * -1);
+}
+.cj-norma__rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.cj-norma__texto {
+  color: var(--destaque);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+}
+.cj-aviso {
+  margin: calc(var(--esp-12) * -1) 0 0;
+  padding-left: var(--esp-16);
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
+/* "Remover citação", no rodapé à esquerda: botão quieto em vermelho, alinhado ao texto da janela. */
+.cj-remover .ap-botao {
+  margin-left: calc(var(--esp-10) * -1);
+  color: var(--perigo);
+}
+.cj-remover .ap-botao:hover {
+  background: var(--hover-perigo);
+}

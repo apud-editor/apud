@@ -186,31 +186,6 @@
   font-size: var(--letra-12);
   font-weight: 600;
 }
-.janelinha-do-colado {
-  gap: var(--esp-8);
-}
-.janelinha-do-colado .dica-form,
-.janelinha-do-colado .erro-doi {
-  margin: 0;
-}
-.referencia-pronta {
-  margin: 0;
-  font-size: var(--letra-13-5);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.avisos-do-colado {
-  margin: 0;
-  padding-left: var(--esp-18);
-  font-size: var(--letra-12-5);
-  line-height: 1.45;
-  color: var(--tinta-suave);
-}
-.opcao-identificador {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-  text-align: left;
-}
 
 /* Lista de fontes */
 .fontes {

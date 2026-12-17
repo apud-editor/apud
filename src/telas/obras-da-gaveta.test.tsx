@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+// A lista de obras da gaveta Referências (R6i, M-27, M-47): abrir a obra no lugar, "Selecionar", as marcas.
+
+import { act } from "react";
+import { describe, expect, it, vi } from "vitest";
+import type { Referencia } from "../documento/modelo";
+import { montagem } from "../pecas/montar-no-teste";
+import type { EstiloDoFormulario } from "./estilo-do-formulario";
+import ObrasDaGaveta from "./ObrasDaGaveta";
+
+const livro = (id: string, sobrenome: string, ano: number, extra: Partial<Referencia> = {}): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "Ana" }], titulo: `Obra de ${sobrenome}`, data: { ano }, ...extra }) as Referencia;
+const silva = livro("silva", "Silva", 2019);
+const lima = livro("lima", "Lima", 2018, { biblioteca: { codigo: "b1", revisao: 1, travada: true } });
+const costa = livro("costa", "Costa", 2020, { biblioteca: { codigo: "b2", revisao: 1, soNesteTrabalho: true } });
+const estilo = { montar: async () => [[{ texto: "SILVA, Ana. Obra de Silva. 2019." }]], camposMostrados: async () => new Set(["editora"]) } as unknown as EstiloDoFormulario;
+
+function Lista(props: Partial<React.ComponentProps<typeof ObrasDaGaveta>>) {
+  return (
+    <ObrasDaGaveta
+      obras={[silva, lima, costa]}
+      anos={{}}
+      citacoes={new Map()}
+      nosBlocos={new Map()}
+      marcas={{}}
+      foraDaLista={[]}
+      aoCitar={() => {}}
+      aoEditar={() => {}}
+      aoNovoCapitulo={() => {}}
+      aoApagar={() => {}}
+      {...props}
+    />
+  );
+}
+const resumos = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>(".obra-da-gaveta__resumo"));
+const botao = (nome: string) => Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === nome || b.getAttribute("aria-label") === nome)!;
+
+describe("a lista de obras da gaveta (R6i)", () => {
+  const m = montagem();
+
+  it("clicar numa obra a abre no lugar, com a referência e as ações; clicar de novo fecha; só uma aberta", async () => {
+    await m.desenhar(<Lista estilo={estilo} />);
+    expect(document.body.querySelector(".obra-da-gaveta__aberta")).toBeNull();
+    await m.clicar(resumos()[0]);
+    await act(async () => {});
+    expect(document.body.querySelectorAll(".obra-da-gaveta__aberta")).toHaveLength(1);
+    expect(document.body.querySelector(".obra-da-gaveta__referencia")?.textContent).toContain("SILVA, Ana");
+    expect(botao("Citar")).toBeDefined();
+    expect(botao("Editar")).toBeDefined();
+    await m.clicar(resumos()[1]);
+    expect(document.body.querySelectorAll(".obra-da-gaveta__aberta")).toHaveLength(1);
+    expect(resumos()[0].getAttribute("aria-expanded")).toBe("false");
+    expect(resumos()[1].getAttribute("aria-expanded")).toBe("true");
+    await m.clicar(resumos()[1]);
+    expect(document.body.querySelector(".obra-da-gaveta__aberta")).toBeNull();
+  });
+
+  it("“Citar” e “Editar” da obra aberta chamam a tela com a obra", async () => {
+    const aoCitar = vi.fn();
+    const aoEditar = vi.fn();
+    await m.desenhar(<Lista aoCitar={aoCitar} aoEditar={aoEditar} />);
+    await m.clicar(resumos()[0]);
+    await m.clicar(botao("Citar"));
+    expect(aoCitar).toHaveBeenCalledWith([silva]);
+    await m.clicar(botao("Editar"));
+    expect(aoEditar).toHaveBeenCalledWith(silva);
+  });
+
+  it("“Selecionar” põe um círculo em cada obra, e “Citar” faz uma citação só com as escolhidas", async () => {
+    const aoCitar = vi.fn();
+    await m.desenhar(<Lista aoCitar={aoCitar} />);
+    expect(document.body.querySelectorAll('[role="checkbox"]')).toHaveLength(0);
+    await m.clicar(botao("Selecionar obras"));
+    expect(document.body.querySelectorAll('[role="checkbox"]')).toHaveLength(3);
+    await m.clicar(resumos()[0]);
+    await m.clicar(resumos()[2]);
+    expect(document.body.querySelector(".obras-da-gaveta__quantas")?.textContent).toBe("2 obras escolhidas");
+    await m.clicar(Array.from(document.body.querySelectorAll<HTMLButtonElement>(".obras-da-gaveta__cartao button")).find((b) => b.textContent?.includes("Citar"))!);
+    expect(aoCitar).toHaveBeenCalledTimes(1);
+    expect(aoCitar.mock.calls[0][0].map((o: Referencia) => o.id)).toEqual(["silva", "costa"]);
+    // Depois de citar, a escolha acaba.
+    expect(document.body.querySelector(".obras-da-gaveta__cartao")).toBeNull();
+  });
+
+  it("Ctrl+clique escolhe a obra sem abri-la e liga o Selecionar", async () => {
+    await m.desenhar(<Lista />);
+    await act(async () => void resumos()[1].dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true })));
+    expect(document.body.querySelectorAll('[role="checkbox"]')).toHaveLength(3);
+    expect(document.body.querySelector('[role="checkbox"][aria-checked="true"]')).not.toBeNull();
+    expect(document.body.querySelector(".obra-da-gaveta__aberta")).toBeNull();
+  });
+
+  it("o Selecionar fecha a obra que estava aberta", async () => {
+    await m.desenhar(<Lista />);
+    await m.clicar(resumos()[0]);
+    await m.clicar(botao("Selecionar obras"));
+    expect(document.body.querySelector(".obra-da-gaveta__aberta")).toBeNull();
+  });
+
+  it("sem “Citar” na tela (o documento de exemplo), não há Selecionar nem o botão Citar", async () => {
+    await m.desenhar(<Lista aoCitar={undefined} />);
+    expect(document.body.querySelector(".obras-da-gaveta__selecionar")).toBeNull();
+    await m.clicar(resumos()[0]);
+    expect(Array.from(document.body.querySelectorAll("button")).some((b) => b.textContent?.trim() === "Citar")).toBe(false);
+  });
+
+  it("o cadeado cinza marca a obra travada e “só neste trabalho” é uma etiqueta; “faltam dados” vem do modelo", async () => {
+    await m.desenhar(<Lista estilo={estilo} />);
+    await act(async () => {});
+    const linhas = Array.from(document.body.querySelectorAll<HTMLElement>(".obra-da-gaveta"));
+    expect(linhas[1].querySelector(".obra-da-gaveta__cadeado")).not.toBeNull();
+    expect(linhas[0].querySelector(".obra-da-gaveta__cadeado")).toBeNull();
+    expect(linhas[2].textContent).toContain("só neste trabalho");
+    // O modelo mostra a editora e nenhuma das três tem: as três faltam dados.
+    expect(linhas.every((l) => l.textContent?.includes("faltam dados"))).toBe(true);
+  });
+
+  it("apagar pede confirmação antes, e só depois a obra sai", async () => {
+    const aoApagar = vi.fn();
+    await m.desenhar(<Lista aoApagar={aoApagar} />);
+    await m.clicar(resumos()[0]);
+    await m.clicar(botao("Mais ações de Obra de Silva"));
+    await m.clicar(Array.from(document.body.querySelectorAll<HTMLElement>("[data-linha]")).find((l) => l.textContent?.includes("Apagar"))!);
+    expect(aoApagar).not.toHaveBeenCalled();
+    expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
+    await m.clicar(botao("Apagar a obra"));
+    expect(aoApagar).toHaveBeenCalledWith("silva");
+  });
+});

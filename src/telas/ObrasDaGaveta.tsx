@@ -1,0 +1,246 @@
+// A lista de obras da gaveta Referências (R6i, M-27, M-47), refeita nas peças. É o "jeito B" da R3c: a obra é uma linha;
+// clicar nela abre a obra no lugar, com a referência como sai na norma e as ações (Citar, Editar, ⋯); clicar de novo
+// fecha; uma só aberta por vez. "Selecionar" põe um círculo em cada obra e, embaixo, o cartão das ações (Citar com várias
+// obras faz uma citação só). Com Ctrl ou Shift, o clique na obra a escolhe sem abrir. O cadeado cinza, "faltam dados"
+// e "só neste trabalho" são só marcas: o que travar faz é da R6j.
+
+import { useEffect, useMemo, useState } from "react";
+import type { Referencia } from "../documento/modelo";
+import type { MarcasDasObras } from "../referencias/marcas";
+import { NOME_DA_MARCA, situacaoDaObra } from "../referencias/marcas";
+import { avisoDeApagar, resumoDaReferencia } from "../referencias/lista";
+import { faltamDadosDaObra } from "../referencias/faltam";
+import type { ObraSemCitacao } from "../documento/modelo";
+import type { PedacoDaLista } from "../citacoes/lista";
+import { Botao } from "../pecas/Botao";
+import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
+import { Etiqueta } from "../pecas/Etiqueta";
+import Icone from "../pecas/Icone";
+import { Selecionar } from "../pecas/Selecionar";
+import { itensDoMenuDaObra } from "./menu-da-obra";
+import type { EstiloDoFormulario } from "./estilo-do-formulario";
+import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
+
+interface Props {
+  obras: Referencia[];
+  /** O ano com a letra, das obras que a têm ("2025a"). */
+  anos: Record<string, string>;
+  citacoes: ReadonlyMap<string, number>;
+  nosBlocos: ReadonlyMap<string, number>;
+  marcas: MarcasDasObras;
+  foraDaLista: string[];
+  estilo?: EstiloDoFormulario;
+  /** "Citar": a citação entra no texto, onde está o cursor; com várias obras, uma citação só. Sem isto, não há "Citar". */
+  aoCitar?: (obras: Referencia[]) => void;
+  aoEditar: (obra: Referencia) => void;
+  aoNovoCapitulo: (obra: Referencia) => void;
+  aoMarcar?: (id: string, marca: ObraSemCitacao | null) => void;
+  aoForaDaLista?: (id: string, fora: boolean) => void;
+  aoApagar: (id: string) => void;
+}
+
+/** A referência da obra como sai na lista do modelo (nula enquanto não chega, ou sem estilo). */
+function useReferenciaPronta(obra: Referencia, estilo?: EstiloDoFormulario): PedacoDaLista[] | null {
+  const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
+  useEffect(() => {
+    if (!estilo) return;
+    let viva = true;
+    estilo.montar([obra]).then(
+      ([pedacos]) => viva && setPronta(pedacos?.length ? pedacos : null),
+      () => viva && setPronta(null),
+    );
+    return () => {
+      viva = false;
+    };
+  }, [obra, estilo]);
+  return pronta;
+}
+
+/** Quais obras faltam dados (a conta é assíncrona: o estilo do trabalho é quem diz o que o modelo usa). */
+function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlySet<string> {
+  const [faltam, setFaltam] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!estilo) return setFaltam(new Set());
+    let viva = true;
+    Promise.all(obras.map((o) => faltamDadosDaObra(o, estilo).then((f) => (f ? o.id : null)))).then(
+      (ids) => viva && setFaltam(new Set(ids.filter((i): i is string => i !== null))),
+      () => viva && setFaltam(new Set()),
+    );
+    return () => {
+      viva = false;
+    };
+  }, [obras, estilo]);
+  return faltam;
+}
+
+function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais }: { obra: Referencia; estilo?: EstiloDoFormulario; aoCitar?: () => void; aoEditar: () => void; itensDoMais: ItemDoMenu[] }) {
+  const pronta = useReferenciaPronta(obra, estilo);
+  return (
+    <div className="obra-da-gaveta__aberta">
+      {pronta ? (
+        <p className="obra-da-gaveta__referencia">
+          <PedacosDaLista pedacos={pronta} />
+        </p>
+      ) : null}
+      <div className="obra-da-gaveta__acoes">
+        {aoCitar && (
+          <Botao variante="principal" altura={28} icone="citar" onClick={aoCitar}>
+            Citar
+          </Botao>
+        )}
+        <Botao altura={28} icone="renomear" onClick={aoEditar}>
+          Editar
+        </Botao>
+        <BotaoDeMenu nome={`Mais ações de ${resumoDaReferencia(obra).titulo}`} itens={itensDoMais} />
+      </div>
+    </div>
+  );
+}
+
+export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar }: Props) {
+  const [aberta, setAberta] = useState<string | null>(null);
+  const [selecionando, setSelecionando] = useState(false);
+  const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
+  const [apagando, setApagando] = useState<string | null>(null);
+  const faltam = useFaltam(obras, estilo);
+  const porId = useMemo(() => new Map(obras.map((o) => [o.id, o])), [obras]);
+
+  // Uma obra apagada ou que a busca escondeu sai da escolha.
+  useEffect(() => {
+    setEscolhidas((antes) => {
+      const resto = new Set([...antes].filter((id) => porId.has(id)));
+      return resto.size === antes.size ? antes : resto;
+    });
+  }, [porId]);
+
+  const alternar = (id: string, marcada: boolean) =>
+    setEscolhidas((antes) => {
+      const novo = new Set(antes);
+      if (marcada) novo.add(id);
+      else novo.delete(id);
+      return novo;
+    });
+
+  const sairDaEscolha = () => {
+    setSelecionando(false);
+    setEscolhidas(new Set());
+  };
+
+  const citarEscolhidas = () => {
+    const lista = obras.filter((o) => escolhidas.has(o.id));
+    if (lista.length) aoCitar?.(lista);
+    sairDaEscolha();
+  };
+
+  return (
+    <div className="obras-da-gaveta">
+      {aoCitar && obras.length > 0 && (
+        <div className="obras-da-gaveta__selecionar">
+          <Botao variante="quieto" altura={28} icone="selecionar" aria-pressed={selecionando} aria-label="Selecionar obras" onClick={() => {
+              if (selecionando) return sairDaEscolha();
+              setAberta(null);
+              setSelecionando(true);
+            }}>
+            Selecionar
+          </Botao>
+        </div>
+      )}
+      <ul className="obras-da-gaveta__lista">
+        {obras.map((r) => {
+          const resumo = resumoDaReferencia(r);
+          const vezes = citacoes.get(r.id) ?? 0;
+          const estaAberta = aberta === r.id;
+          const marca = vezes === 0 ? marcas[r.id] : null;
+          const fora = vezes > 0 && foraDaLista.includes(r.id);
+          const itensDoMais = itensDoMenuDaObra({
+            ...(r.tipo === "livro" ? { aoNovoCapitulo: () => aoNovoCapitulo(r) } : {}),
+            ...(aoMarcar && vezes === 0 ? { marca: { atual: marcas[r.id], aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(r.id, m) } } : {}),
+            ...(aoForaDaLista && vezes > 0 ? { foraDaLista: { fora: foraDaLista.includes(r.id), aoMudar: (f: boolean) => aoForaDaLista(r.id, f) } } : {}),
+            aoApagar: () => setApagando(r.id),
+          }).flatMap((i): ItemDoMenu[] => {
+            if (i.tipo === "separador") return [{ tipo: "separador", id: i.id }];
+            if (i.tipo !== "acao") return [];
+            return [{ tipo: "item", id: i.id, rotulo: i.rotulo, ...(i.perigo ? { perigoso: true } : {}), ...(i.desativado ? { desativado: true } : {}), ...(i.dica ? { dica: i.dica } : {}), aoEscolher: i.aoEscolher }];
+          });
+          return (
+            <li key={r.id} className="obra-da-gaveta" data-aberta={estaAberta ? "" : undefined} data-escolhida={escolhidas.has(r.id) ? "" : undefined}>
+              <div className="obra-da-gaveta__linha">
+                {selecionando && <Selecionar nome={`Escolher ${resumo.autores} (${anos[r.id] ?? resumo.ano})`} marcado={escolhidas.has(r.id)} aoMudar={(m) => alternar(r.id, m)} />}
+                <button
+                  type="button"
+                  className="obra-da-gaveta__resumo"
+                  aria-expanded={estaAberta}
+                  onClick={(ev) => {
+                    // Ctrl ou Shift: escolhe a obra sem abri-la (e liga a escolha).
+                    if ((ev.ctrlKey || ev.metaKey || ev.shiftKey) && aoCitar) {
+                      setAberta(null);
+                      setSelecionando(true);
+                      alternar(r.id, !escolhidas.has(r.id));
+                      return;
+                    }
+                    if (selecionando) return alternar(r.id, !escolhidas.has(r.id));
+                    setAberta(estaAberta ? null : r.id);
+                  }}
+                >
+                  <span className="obra-da-gaveta__nome">
+                    <b>{resumo.autores}</b> ({anos[r.id] ?? resumo.ano})
+                  </span>
+                  <span className="obra-da-gaveta__titulo">{resumo.titulo}</span>
+                  <span className="obra-da-gaveta__apoio">
+                    {resumo.tipo}
+                    {situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0) ? ` · ${situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0)}` : ""}
+                  </span>
+                </button>
+                {r.biblioteca?.travada && (
+                  <span className="obra-da-gaveta__cadeado" title="Travada: este trabalho guarda a cópia da obra, e a biblioteca não a muda">
+                    <Icone nome="obra-travada" tamanho={15} />
+                  </span>
+                )}
+              </div>
+              {(faltam.has(r.id) || r.biblioteca?.soNesteTrabalho || marca || fora) && (
+                <div className="obra-da-gaveta__marcas">
+                  {faltam.has(r.id) && <Etiqueta tom="amarela">faltam dados</Etiqueta>}
+                  {r.biblioteca?.soNesteTrabalho && <Etiqueta>só neste trabalho</Etiqueta>}
+                  {marca && <Etiqueta>{NOME_DA_MARCA[marca]}</Etiqueta>}
+                  {fora && <Etiqueta>fora da lista</Etiqueta>}
+                </div>
+              )}
+              {estaAberta && !selecionando && <ObraAberta obra={r} estilo={estilo} {...(aoCitar ? { aoCitar: () => aoCitar([r]) } : {})} aoEditar={() => aoEditar(r)} itensDoMais={itensDoMais} />}
+              {apagando === r.id && (
+                <div className="obra-da-gaveta__apagar" role="alertdialog" aria-label="Confirmar que vai apagar a obra">
+                  <p>{avisoDeApagar(vezes, nosBlocos.get(r.id) ?? 0) ?? (marcas[r.id] ? `Esta obra está marcada como ${NOME_DA_MARCA[marcas[r.id]!]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta obra? Isso não pode ser desfeito.")}</p>
+                  <div className="obra-da-gaveta__acoes">
+                    <Botao variante="quieto" altura={28} onClick={() => setApagando(null)}>
+                      Cancelar
+                    </Botao>
+                    <Botao
+                      variante="perigoso"
+                      altura={28}
+                      onClick={() => {
+                        setApagando(null);
+                        aoApagar(r.id);
+                      }}
+                    >
+                      Apagar a obra
+                    </Botao>
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {selecionando && (
+        <div className="obras-da-gaveta__cartao" role="group" aria-label="O que fazer com as obras escolhidas">
+          <span className="obras-da-gaveta__quantas">{escolhidas.size === 0 ? "Escolha as obras" : escolhidas.size === 1 ? "1 obra escolhida" : `${escolhidas.size} obras escolhidas`}</span>
+          <Botao variante="quieto" altura={28} onClick={sairDaEscolha}>
+            Cancelar
+          </Botao>
+          <Botao variante="principal" altura={28} icone="citar" disabled={escolhidas.size === 0} onClick={citarEscolhidas}>
+            Citar
+          </Botao>
+        </div>
+      )}
+    </div>
+  );
+}

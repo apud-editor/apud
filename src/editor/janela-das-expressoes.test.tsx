@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// Passim, Cf. e et seq. na janela da citação (14e): os três botões ao lado da página, só em citação em nota.
+// Passim, Cf. e et seq. na janela da citação (14e): os três botões no cartão da obra, só em citação em nota.
+// A janela é a peça Janela, que vai num portal em document.body: os testes procuram no documento, não no div.
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -34,10 +35,10 @@ describe("os botões passim, Cf. e et seq. na janela da citação", () => {
   });
   const abrir = async (citacao: Citacao | null, emNotas = true) =>
     act(async () => raiz.render(<JanelaDeCitacao estado={estado(citacao)} referencias={refs} previa={() => montada} citacaoEmNotas={emNotas} aoConfirmar={(c) => (confirmada = c)} aoRemover={() => {}} aoFechar={() => {}} aoEscreverArroba={() => {}} />));
-  const botao = (nome: string, i = 0) => Array.from(div.querySelectorAll(".jc-expressoes"))[i].querySelector<HTMLButtonElement>(`button:nth-child(${["Cf.", "passim", "et seq."].indexOf(nome) + 1})`)!;
+  const botao = (nome: string, i = 0) => Array.from(document.querySelectorAll(".cj-expressoes"))[i].querySelector<HTMLButtonElement>(`button:nth-child(${["Cf.", "passim", "et seq."].indexOf(nome) + 1})`)!;
   const clicar = (b: HTMLElement) => act(async () => void b.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-  const confirmar = () => act(async () => void div.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-  const pagina = (i = 0) => div.querySelector<HTMLInputElement>(`#citacao-pagina-${i}`)!;
+  const confirmar = () => act(async () => void document.querySelector("#formulario-da-citacao")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  const pagina = (i = 0) => document.querySelector<HTMLInputElement>(`#citacao-pagina-${i}`)!;
   const escrever = (campo: HTMLInputElement, valor: string) =>
     act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, valor);
@@ -46,9 +47,9 @@ describe("os botões passim, Cf. e et seq. na janela da citação", () => {
 
   it("só aparecem na citação em nota", async () => {
     await abrir({ tipo: "parenteses", obras: [{ referencia: "silva" }] }, false);
-    expect(div.querySelector(".jc-expressoes")).toBeNull();
+    expect(document.querySelector(".cj-expressoes")).toBeNull();
     await abrir({ tipo: "parenteses", obras: [{ referencia: "silva" }] }, true);
-    expect(div.querySelectorAll(".jc-expressoes")).toHaveLength(1);
+    expect(document.querySelectorAll(".cj-expressoes")).toHaveLength(1);
   });
 
   it("passim fica no lugar da página: o campo esvazia e desativa; desligar devolve o campo", async () => {
@@ -88,7 +89,7 @@ describe("os botões passim, Cf. e et seq. na janela da citação", () => {
 
   it("com duas obras, cada uma tem os seus três botões", async () => {
     await abrir({ tipo: "parenteses", obras: [{ referencia: "silva", localizador: { tipo: "pagina", valor: "15" } }, { referencia: "lima" }] });
-    expect(div.querySelectorAll(".jc-expressoes")).toHaveLength(2);
+    expect(document.querySelectorAll(".cj-expressoes")).toHaveLength(2);
     await clicar(botao("et seq.", 0));
     await clicar(botao("passim", 1));
     await confirmar();
