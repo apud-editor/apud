@@ -423,8 +423,9 @@ const Grade = Table.extend({
 
 /**
  * O alinhamento escolhido na célula (etapa 3f), além das junções (colspan e
- * rowspan, do próprio TipTap). O editor não mostra o alinhamento (decisão 12:
- * ele só aparece na Prévia e no PDF); fica no HTML como data-alinhamento.
+ * rowspan, do próprio TipTap). Fica no HTML como data-alinhamento; desde a
+ * revisão da R6c, o editor mostra o alinhamento (tabela-e-figura.css), a
+ * exceção à regra de que o editor não imita o PDF (pedido do Francisco).
  */
 const alinhamentoDaCelula = {
   alinhamento: {
