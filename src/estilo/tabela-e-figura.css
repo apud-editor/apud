@@ -118,6 +118,20 @@
 .texto .tabela th > p {
   margin: 0;
 }
+/* O alinhamento escolhido na célula aparece no texto (pedido do Francisco depois da R6c: é o ponto em que mostrar a
+   formatação ajuda a ver o que foi aplicado). "Como o modelo" não tem data-alinhamento: a célula fica como antes. */
+.texto .tabela td[data-alinhamento="à esquerda"],
+.texto .tabela th[data-alinhamento="à esquerda"] {
+  text-align: left;
+}
+.texto .tabela td[data-alinhamento="centralizado"],
+.texto .tabela th[data-alinhamento="centralizado"] {
+  text-align: center;
+}
+.texto .tabela td[data-alinhamento="à direita"],
+.texto .tabela th[data-alinhamento="à direita"] {
+  text-align: right;
+}
 /* A célula do cursor: o contorno interno de 2 px em `destaque` (enquanto o texto tem o foco). */
 .texto.ProseMirror-focused .tabela .celula-do-cursor {
   outline: 2px solid var(--destaque);

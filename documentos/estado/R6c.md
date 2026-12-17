@@ -68,11 +68,14 @@ Novos: `src/editor/selecao-da-tabela.test.ts` (o que a seleção é, o nome da c
 
 **O PDF, o Word e o Markdown não mudam:** a parte não mexe no conversor; os gabaritos do `npm run conferir-tudo` passaram.
 
+## Depois do merge: o alinhamento das células no texto (17/12/2026)
+Com o botão de alinhar à vista na barra da tabela, escolher "Ao centro" e não ver o texto mudar confundia. O Francisco decidiu que o alinhamento escolhido na célula aparece no texto: é "talvez o único ponto em que mostrar a formatação ajuda a entender quais configurações foram aplicadas" (a decisão 12, em `documentos/consulta/v2-decisoes.md`, ganhou a exceção). A célula já levava o alinhamento em `data-alinhamento`; o `src/estilo/tabela-e-figura.css` agora alinha o texto dela. "Como o modelo" fica como antes (à esquerda no editor; o do modelo só na Prévia e no PDF). O PDF, o Word e o Markdown não mudam. Teste: `src/editor/alinhamento-na-tela.test.ts`.
+
 ## A conferir no Windows
 1. **Montar uma Abertura do zero:** num trabalho novo em ABNT, use "+ Adicionar" para pôr a capa e a folha de rosto. Passe o mouse entre os dois cartões: aparece o "+". Clique nele e ponha uma Dedicatória: ela entra no lugar da norma. Passe o mouse entre duas linhas da capa e ponha o "Orientador".
 2. **A quebra de página:** ponha um Resumo em inglês depois do Resumo em português. Clique no ✕ da quebra entre os dois: ela some. Clique no "+" entre eles e escolha "Quebra de página": ela volta. Entre a capa e a folha de rosto, a quebra tem o cadeado e não sai.
 3. **Delete num cartão:** clique no nome de um cartão (ele fica com o contorno azul) e aperte Delete: ele sai, e o aviso tem "Desfazer". Clique em "Desfazer": ele volta com o texto.
 4. **A barra segue o cursor:** clique dentro da Dedicatória: o campo do tipo diz "Dedicatória"; selecione uma palavra e clique no negrito.
 5. **O sumário:** clique num título do sumário: o cursor vai até ele, no texto.
-6. **A tabela:** clique numa célula. O "Tabela ▾" aparece no lugar do campo do tipo, e as listas somem. Clique no "⋯": a janelinha mostra "Tabela toda", "Esta coluna", "Esta linha" e "Fonte". Passe o mouse em "Esta coluna": a coluna fica marcada na tabela. Feche, arraste o mouse de cima a baixo por uma coluna de números e abra o "⋯" de novo: a parte da linha some. Ligue "Borda inferior" numa linha e confira o traço no PDF. Deixe a janela estreita: Juntar e Separar vão para o "Tabela ▾".
+6. **A tabela:** clique numa célula. O "Tabela ▾" aparece no lugar do campo do tipo, e as listas somem. Clique no "⋯": a janelinha mostra "Tabela toda", "Esta coluna", "Esta linha" e "Fonte". Passe o mouse em "Esta coluna": a coluna fica marcada na tabela. Feche, arraste o mouse de cima a baixo por uma coluna de números e abra o "⋯" de novo: a parte da linha some. Ligue "Borda inferior" numa linha e confira o traço no PDF. Alinhe uma coluna "Ao centro" pelo botão de alinhar da barra: o texto da coluna vai para o meio na hora. Deixe a janela estreita: Juntar e Separar vão para o "Tabela ▾".
 7. **O PDF não mudou:** exporte o PDF de um trabalho seu de antes (em ABNT e em APA) e compare com o de antes: deve sair igual.
