@@ -124,5 +124,36 @@ describe("o Aviso", () => {
       await m.clicar(aviso()!.querySelector('button[aria-label="Fechar o aviso"]')!);
       expect(aviso()).toBeNull();
     });
+
+    it("um erro fica: o aviso comum que chega espera atrás dele e aparece quando o erro sai pelo ✕ (R6a)", async () => {
+      await m.desenhar(<LugarDosAvisos />);
+      const sumiu = vi.fn();
+      await act(async () => void avisar({ texto: "Não consegui salvar.", erro: true, aoSumir: sumiu }));
+      await act(async () => void avisar({ texto: "Preparando a imagem" }));
+      expect(aviso()!.textContent).toContain("Não consegui salvar.");
+      expect(sumiu).not.toHaveBeenCalled();
+      await m.clicar(aviso()!.querySelector('button[aria-label="Fechar o aviso"]')!);
+      expect(sumiu).toHaveBeenCalledTimes(1);
+      expect(aviso()!.textContent).toContain("Preparando a imagem");
+    });
+
+    it("um erro novo toma o lugar do erro de antes", async () => {
+      await m.desenhar(<LugarDosAvisos />);
+      const sumiu = vi.fn();
+      await act(async () => void avisar({ texto: "Erro 1", erro: true, aoSumir: sumiu }));
+      await act(async () => void avisar({ texto: "Erro 2", erro: true }));
+      expect(aviso()!.textContent).toContain("Erro 2");
+      expect(sumiu).toHaveBeenCalledTimes(1);
+    });
+
+    it("quem mostrou e tira o aviso não recebe o aoSumir (o efeito que se desfaz não apaga o que guardava)", async () => {
+      await m.desenhar(<LugarDosAvisos />);
+      const sumiu = vi.fn();
+      let tirar = () => {};
+      await act(async () => void (tirar = avisar({ texto: "Exportado", aoSumir: sumiu })));
+      await act(async () => tirar());
+      expect(aviso()).toBeNull();
+      expect(sumiu).not.toHaveBeenCalled();
+    });
   });
 });

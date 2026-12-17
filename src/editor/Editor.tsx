@@ -98,6 +98,9 @@ interface Props {
   lateral?: React.ReactNode | ((editor: EditorTipTap | null) => React.ReactNode);
   /** A janelinha do ⚙ pede o painel completo ("Mais opções…"), no modo que estava aberto. */
   aoAbrirPainel?: (modo: "todos" | "este") => void;
+  /** Depois de um colar com o que não veio (R6a): o que abre a janela do que não veio (null quando não há). A tela põe
+   *  "Ver o que não veio do colar…" no menu Editar, porque o aviso some em 8 s. */
+  aoMudarOColado?: (abrir: (() => void) | null) => void;
   /** O que vem acima do texto, dentro da folha (a Abertura, em blocos). */
   antes?: React.ReactNode;
   /** O que depende da norma do trabalho (o título da lista de referências). */
@@ -147,6 +150,7 @@ export default function Editor({
   direita,
   lateral,
   aoAbrirPainel,
+  aoMudarOColado,
   antes,
   aparencia: aparenciaDada,
   titulos: titulosDados,
@@ -431,6 +435,12 @@ export default function Editor({
   useEffect(() => {
     if (!colado) return;
     return avisar({ texto: fraseDoColar(colado) ?? "", acoes: [{ rotulo: botaoDoColar(colado), aoClicar: () => setVendoColado(true) }] });
+  }, [colado]);
+  // O aviso some em 8 s; o menu Editar continua levando à janela enquanto o colado estiver guardado.
+  const aoMudarOColadoRef = useRef(aoMudarOColado);
+  aoMudarOColadoRef.current = aoMudarOColado;
+  useEffect(() => {
+    aoMudarOColadoRef.current?.(colado ? () => setVendoColado(true) : null);
   }, [colado]);
   // F6 de área em área e o Esc da moldura, que volta ao texto (R6a; M-39, M-70).
   const editorDoTeclado = useRef(editor);

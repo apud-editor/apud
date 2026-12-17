@@ -469,8 +469,23 @@
   color: var(--perigo);
 }
 
-/* Quando a margem à esquerda do texto não cabe a etiqueta do tipo ("Parágrafo", "Título 1"), ela sai, como saía com a
-   Prévia aberta (3h-2): o tipo continua no campo da barra e no ⚙. O lugar dela é da R6b. */
-.md-colunas > .folha[data-sem-etiqueta] .texto > *::after {
+/* Quando a margem à esquerda do texto não cabe a etiqueta do tipo ("Parágrafo", "Título 1"; a Estrutura ou uma coluna
+   aberta, a janela de 1000 px):
+   - a do bloco do cursor e a do mouse saem, como saíam com a Prévia aberta (3h-2): o tipo continua no campo da barra;
+   - com "Ver elementos", a etiqueta sobe para cima do bloco, à esquerda, e os blocos ganham 20 px entre si
+     (reforma-decisoes-visual.md, seção 7, "A moldura"). O desenho final dela é da R6b. */
+.md-colunas > .folha[data-sem-etiqueta] .texto:not(.ver-elementos) > *::after {
   display: none;
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > * {
+  margin-top: calc(var(--esp-16) + var(--esp-2) + var(--esp-20));
+}
+.md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > *::after {
+  top: auto;
+  bottom: 100%;
+  left: 0;
+  width: auto;
+  margin-bottom: var(--esp-2);
+  text-align: left;
+  white-space: nowrap;
 }

@@ -133,6 +133,8 @@ export interface ContextoDosMenus {
   aoImportar?: () => void;
   /** O modelo mudou desde que o trabalho foi feito (R6a): Modelo › Ver o que mudou…, enquanto a marca de estado não chega (R6j). */
   aoVerOQueMudou?: () => void;
+  /** Depois de um colar com o que não veio (R6a): Editar › Ver o que não veio do colar…, porque o aviso some em 8 s. */
+  aoVerOQueNaoVeio?: () => void;
   aoExportar: () => void;
   /** Abre a janela de configurações num assunto; `buscar` põe o cursor na busca (o caminho do Arquivo e o Ctrl+,). */
   aoAbrirConfiguracoes: (assunto: AssuntoDasConfiguracoes, buscar?: boolean) => void;
@@ -241,6 +243,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           atalho: ATALHOS_DO_COLAR.soOTexto,
           aoEscolher: () => c.colar(true),
         },
+        ...(c.aoVerOQueNaoVeio ? [{ tipo: "acao" as const, id: "ver-o-que-nao-veio", rotulo: "Ver o que não veio do colar…", aoEscolher: c.aoVerOQueNaoVeio }] : []),
       ],
     },
     {

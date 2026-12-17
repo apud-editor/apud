@@ -157,6 +157,8 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, titulos,
         icone={ICONE_DO_ALINHAMENTO[valores.alinhamento ?? "justificado"]}
         disabled={!valores.alinhamento}
         aria-haspopup="dialog"
+        // Como os campos de valor: o clique aqui não conta como "clique fora" dos ajustes, e o botão abre e fecha.
+        data-ajustes=""
         onMouseDown={semTirarOFoco}
         onClick={abrirOsAjustes}
       />
@@ -202,7 +204,8 @@ function Separador() {
  */
 function CampoDeValor({ rotulo, valor, largura, aoAbrir }: { rotulo: string; valor?: string; largura: number; aoAbrir: () => void }) {
   return (
-    <span className="md-barra__campo" style={{ width: largura }}>
+    // data-ajustes: o clique aqui não conta como "clique fora" dos ajustes (senão o mesmo mousedown os abria e fechava).
+    <span className="md-barra__campo" style={{ width: largura }} data-ajustes="">
       <CampoComLista
         rotulo={rotulo}
         title={valor ? `${rotulo}: ${valor}. Abre os ajustes do bloco (${ATALHO_DOS_AJUSTES.texto})` : rotulo}

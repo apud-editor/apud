@@ -113,4 +113,11 @@ describe("os menus do cabeçalho na peça Menu (R6a; M-18)", () => {
     act(() => importar!.click());
     expect(aoImportar).toHaveBeenCalledTimes(1);
   });
+
+  it("depois de um colar com o que não veio, Editar tem “Ver o que não veio do colar…” (o aviso some em 8 s)", () => {
+    const ver = vi.fn();
+    const itensDoEditar = (ctx: Parameters<typeof contexto>[0]) => montarMenus(contexto(ctx)).find((m) => m.id === "editar")!.itens.map((i) => ("rotulo" in i ? i.rotulo : ""));
+    expect(itensDoEditar({})).not.toContain("Ver o que não veio do colar…");
+    expect(itensDoEditar({ aoVerOQueNaoVeio: ver })).toContain("Ver o que não veio do colar…");
+  });
 });

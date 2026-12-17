@@ -653,6 +653,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   // "O modelo mudou" (4b-3): a pergunta que veio ao abrir, a janela aberta e o aviso do que foi decidido.
   const [modeloMudou, setModeloMudou] = useState(perguntaDoModelo);
   const [mudouAberta, setMudouAberta] = useState(false);
+  /** Depois de um colar com o que não veio: abre a janela do que não veio (o menu Editar a oferece; R6a). */
+  const [verOQueNaoVeio, setVerOQueNaoVeio] = useState<(() => void) | null>(null);
   const [avisoDoModelo, setAvisoDoModelo] = useState<string | null>(null);
 
   const trocarNorma = (id: string) => {
@@ -1107,6 +1109,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
               aoVoltar: () => voltar(),
               ...(aoImportar ? { aoImportar: importar } : {}),
               ...(modeloMudou ? { aoVerOQueMudou: () => setMudouAberta(true) } : {}),
+              ...(verOQueNaoVeio ? { aoVerOQueNaoVeio: verOQueNaoVeio } : {}),
               aoExportar: abrirExportar,
               aoAbrirConfiguracoes: (assunto, buscar = false) => setConfiguracoes({ assunto, buscar }),
               aoAdicionarAAbertura: () => setPedidoDeAdicionar((n) => n + 1),
@@ -1250,6 +1253,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
           ) : null
         }
         aoAbrirPainel={abrirPainelDeOpcoes}
+        aoMudarOColado={(abrir) => setVerOQueNaoVeio(() => abrir)}
       />
       {!edicao && (
         <BarraDeStatus

@@ -30,6 +30,9 @@ export function proximaArea(existentes: readonly boolean[], atual: number, passo
   return -1;
 }
 
+/** Está desenhada na tela (o jsdom, sem `checkVisibility`, conta tudo como à mostra). */
+const aMostra = (el: HTMLElement): boolean => (typeof el.checkVisibility === "function" ? el.checkVisibility() : true);
+
 const focavel = "[tabindex='0'], button:not([disabled]):not([tabindex='-1']), input:not([disabled]):not([tabindex='-1']), [contenteditable='true'], a[href]";
 
 /** Põe o foco na área: no controle dela que está no Tab (o último usado) ou, no texto, no editor. */
@@ -46,7 +49,8 @@ export function ligarOTecladoDaMoldura(focarOTexto: () => void, doc: Document = 
     if (ev.key === "F6" && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
       if (doc.querySelector('[aria-modal="true"]')) return;
       const els = AREAS.map((a) => doc.querySelector<HTMLElement>(a.seletor));
-      const existentes = els.map((el) => !!el);
+      // Só as que estão à mostra: no modo foco, a coluna e a tira continuam na página, escondidas.
+      const existentes = els.map((el) => !!el && aMostra(el));
       const ativo = doc.activeElement;
       const atual = els.findIndex((el) => !!el && !!ativo && el.contains(ativo));
       const ir = proximaArea(existentes, atual, ev.shiftKey ? -1 : 1);

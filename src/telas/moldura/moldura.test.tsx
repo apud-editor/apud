@@ -70,6 +70,26 @@ describe("F6: de área em área (M-39)", () => {
     expect(focarOTexto).toHaveBeenCalledTimes(2);
     desligar();
   });
+
+  it("pula a área escondida (no modo foco, a tira fica na página mas não aparece)", () => {
+    const { container } = render(
+      <div>
+        <div className="md-cabecalho"><button>Arquivo</button></div>
+        <main className="folha" />
+        <div className="md-tira"><button>Referências</button></div>
+      </div>,
+    );
+    const tira = container.querySelector<HTMLElement>(".md-tira")!;
+    tira.checkVisibility = () => false;
+    const focarOTexto = vi.fn();
+    const desligar = ligarOTecladoDaMoldura(focarOTexto);
+    // Sem nada com o foco, o F6 vai ao cabeçalho; do cabeçalho, ao texto; do texto, pula a tira e volta ao cabeçalho.
+    container.querySelector<HTMLButtonElement>(".md-cabecalho button")!.focus();
+    fireEvent.keyDown(document, { key: "F6", shiftKey: true });
+    expect(focarOTexto).toHaveBeenCalledTimes(1);
+    expect(document.activeElement?.textContent).not.toBe("Referências");
+    desligar();
+  });
 });
 
 function Barra() {

@@ -27,18 +27,26 @@ Para o Francisco conferir nas fotos.
 4. **A barra encolhe em dois degraus:** abaixo de 1360 px, o "Inserir ▾"; abaixo de 1100 px, o ⋯ com três botões de formatação. Os campos ficam: tipo 150 (112 abaixo de 1100), letra 176 (150), tamanho 76, entrelinha 88 (80).
 5. **O tipo do bloco** mostra, ao passar o mouse, o resumo do que vale no PDF para o bloco (o antigo quadro de valores da barra, que saiu): ele não tinha lugar na barra nova.
 6. **O selo do modelo** abre o mesmo menu Modelo do cabeçalho.
-7. **Os nomes das etiquetas do "Ver elementos"** somem quando não cabem na margem do texto (janela estreita com uma coluna aberta); o desenho delas é da R6b.
+7. **As etiquetas do "Ver elementos" sem espaço à esquerda** (a Estrutura aberta a 1000 px, ou a Estrutura e uma coluna a 1400 px): elas sobem para cima do bloco, à esquerda, e os blocos ganham 20 px entre si, como a seção 7 de `reforma-decisoes-visual.md` pede. A etiqueta do bloco do cursor e a do mouse (sem "Ver elementos") saem nesse caso, como saíam com a Prévia. O desenho final é da R6b.
 8. **Nas gavetas de hoje** (Referências, Opções do bloco e Prévia), só troquei o ✕ pelo `BotaoDeIcone` de 28 px e prendi o cabeçalho de 40 px no alto; o resto é das partes delas.
 9. **A Estrutura no Tab** começa no primeiro título, e não no ✕ (que fica nas setas, para cima).
 10. **Os avisos do texto** (as palavras que fazem a norma reclamar, como as exceções) viram um aviso de 8 s, e não uma faixa parada.
 
 ## As peças que mudaram (sem mudar o que fazem na galeria)
 - `Menu`: a linha aceita `dica` (o texto ao passar o mouse) e `chave` (vira `menuitemcheckbox`), e mostra o atalho para o leitor de tela (`aria-keyshortcuts`). `BotaoDeMenu` mostra o ícone também quando tem texto.
-- `Aviso`: `aoSumir`, chamado quando o aviso é dispensado ou trocado por outro.
+- `Aviso`: `aoSumir`, chamado quando o aviso sai da tela (o ✕, os 8 s, uma ação ou um aviso novo no lugar), mas não quando quem o mostrou o tira. **Um erro não é trocado por um aviso comum:** o aviso comum espera atrás dele e aparece quando o erro sai (antes, o "Não consegui salvar… Tentar de novo" sumia quando outro aviso chegava). Na galeria, nada muda.
 - `CampoComLista` e `Campo`: o fundo da entrada ficou transparente de verdade. A regra geral dos campos de antes da reforma (`base.css`) pintava a entrada com `--cab` e cortava os cantos redondos da esquerda (o Francisco viu nas fotos). Vale também na galeria, onde o defeito existia sem ninguém ter notado.
 - `Botao`: o texto e o ícone ficam na mesma linha (`.ap-botao__texto` em `inline-flex`). **Erro corrigido:** o "Inserir ▾" quebrava em duas linhas; o teste está em `src/pecas/Botao.test.tsx`.
 
 ## Erros corrigidos, cada um com o teste
+Achados na revisão pedida pelo Francisco depois das primeiras fotos (o Chrome, estado por estado, e uma leitura do código):
+- **Os campos da letra, do tamanho e da entrelinha não abriam os ajustes:** o mesmo clique abria e fechava a janelinha, porque o "clique fora" dela ouvia o clique que a abriu. O botão do alinhamento não fechava a janelinha (`src/editor/foco-no-ajustes.test.tsx`).
+- **O erro ao salvar sumia quando chegava outro aviso**, levando o "Tentar de novo" (`src/pecas/Aviso.test.tsx`).
+- **O F6 travava no modo foco:** ele ia para a coluna e a tira, que estão escondidas (`src/telas/moldura/moldura.test.tsx`).
+- **O "Ver o que não veio" do colar sumia com o aviso,** em 8 s: agora fica também no menu Editar, como "Ver o que não veio do colar…", enquanto houver o que ver (`src/telas/menu-exibir.test.tsx`).
+- **O "Ver elementos" não mostrava nada com a Estrutura aberta a 1000 px** (e com a Estrutura e uma coluna a 1400 px); ver a decisão 7, acima (`src/telas/moldura/moldura-css.test.ts`).
+
+Achados antes:
 - **M-77:** a aba sem painel apontava para um painel que não existe (`src/telas/abas-da-gaveta.test.tsx`).
 - **O botão com texto e ícone quebrava a linha** (`src/pecas/Botao.test.tsx`).
 - **Os cantos da esquerda dos campos da barra apareciam cortados** (`src/pecas/campo-cantos.test.ts`).
