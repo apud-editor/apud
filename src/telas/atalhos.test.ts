@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATALHO_DAS_CONFIGURACOES, ehAtalhoDasConfiguracoes, ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
+import { ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 
 const tecla = (code: string, extra: Partial<Tecla> = {}): Tecla => ({ code, altKey: true, ctrlKey: false, shiftKey: false, metaKey: false, ...extra });
@@ -152,5 +152,13 @@ describe("Ctrl+, abre as Configurações do trabalho (17d-1)", () => {
     expect(ehAtalhoDasConfiguracoes(tecla("Comma", { altKey: false, ctrlKey: true, shiftKey: true }))).toBe(false);
     expect(ehAtalhoDasConfiguracoes(tecla("Comma", { altKey: false, ctrlKey: true, repeat: true }))).toBe(false);
     expect(ehAtalhoDasConfiguracoes(tecla("KeyP", { altKey: false, ctrlKey: true }))).toBe(false);
+  });
+
+  it("Ctrl+Shift+, abre as Preferências do programa (R6h); sem o Shift são as configurações do trabalho", () => {
+    expect(ATALHO_DAS_PREFERENCIAS.texto).toBe("Ctrl+Shift+,");
+    expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true, shiftKey: true }))).toBe(true);
+    expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true }))).toBe(false);
+    expect(ehAtalhoDasPreferencias(tecla("Comma", { ctrlKey: true, shiftKey: true }))).toBe(false); // com Alt (AltGr)
+    expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true, shiftKey: true, repeat: true }))).toBe(false);
   });
 });

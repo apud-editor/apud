@@ -13,7 +13,7 @@ import { Escrevendo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { dividirPaginas, paginasParaMontar } from "./paginas-do-svg";
 import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
-import { aoMudarOTexto, gravarPreviaAutomatica, lerPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
+import { aoMudarOTexto, escolherPreviaAutomatica, lerPreviaAutomatica, ouvirPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
 interface Props {
   lerTexto: React.MutableRefObject<(() => Documento) | null>;
@@ -241,10 +241,10 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     void montarAtual.current?.();
   };
 
-  const escolherAutomatica = (valor: boolean) => {
+  const aplicarAutomatica = (valor: boolean) => {
+    if (automaticaRef.current === valor) return;
     setAutomatica(valor);
     automaticaRef.current = valor;
-    gravarPreviaAutomatica(valor);
     if (valor) {
       // Ligou: se o texto mudou enquanto estava desligada, refaz já.
       if (desatualizada || relogio.current !== undefined) atualizar();
@@ -254,6 +254,15 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       relogio.current = undefined;
       setDesatualizada(true);
     }
+  };
+  const aplicarRef = useRef(aplicarAutomatica);
+  aplicarRef.current = aplicarAutomatica;
+  // A escolha também muda nas Preferências (R6h): a Prévia aberta acompanha.
+  useEffect(() => ouvirPreviaAutomatica((valor) => aplicarRef.current(valor)), []);
+
+  const escolherAutomatica = (valor: boolean) => {
+    aplicarAutomatica(valor);
+    escolherPreviaAutomatica(valor);
   };
 
   const topo = topoDaPrevia({ automatica, desatualizada, montando: atualizando });

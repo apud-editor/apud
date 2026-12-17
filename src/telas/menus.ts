@@ -2,9 +2,8 @@
 // Aqui fica só a lógica, sem tela: o que cada menu tem e como o teclado anda
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
-import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
-import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
 import type { PedidoDeInsercao } from "../editor/comandos";
 import { GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, type ItemDeInserir } from "../editor/lista-de-inserir";
 import type { NomeDeIcone } from "../pecas/funcoes";
@@ -124,7 +123,6 @@ export interface ContextoDosMenus {
   /** O código do modelo do trabalho e os modelos que ele pode usar (os do Apud e os da pessoa, 4b-1). */
   norma: string;
   modelos: Array<{ id: string; nome: string; grupo: "apud" | "pessoa" }>;
-  temaEscolhido: EscolhaDeTema;
   /** O painel que está aberto, para o texto do item (abrir ou fechar). */
   painelAberto: Painel | null;
   /** O que o menu Exibir mostra marcado (17c): a Estrutura escondida, o "Ver elementos" e o modo foco. */
@@ -150,10 +148,8 @@ export interface ContextoDosMenus {
   /** Abre a lista "Adicionar à abertura", no alto do texto. */
   aoAdicionarAAbertura: () => void;
   /** Abre o painel da página: papel, frente e verso, margens e numeração (etapa 3k-2). */
-  aoEscolherTema: (e: EscolhaDeTema) => void;
-  /** O corretor ortográfico (Preferências, 02/12/2026): ligado ou não, e como trocar. */
-  corretorLigado?: boolean;
-  aoAlternarCorretor?: () => void;
+  /** Arquivo › "Preferências…" (R6h): a janela do programa, com o tema, o corretor e o resto (R3d). */
+  aoAbrirPreferencias: () => void;
   /** Troca o modelo do trabalho (pelo código). */
   aoTrocarNorma: (id: string) => void;
   /** "Salvar como modelo…" (4b-1). */
@@ -193,13 +189,6 @@ function itensDoInserir(c: ContextoDosMenus): ItemDeMenu[] {
 
 /** Só o que o programa faz hoje: cada item já existia, em botão, atalho ou tela. */
 export function montarMenus(c: ContextoDosMenus): Menu[] {
-  const temas = ESCOLHAS_DE_TEMA.map<ItemDeMenu>((e) => ({
-    tipo: "opcao",
-    id: `tema-${e.valor}`,
-    rotulo: e.rotulo,
-    marcado: e.valor === c.temaEscolhido,
-    aoEscolher: () => c.aoEscolherTema(e.valor),
-  }));
   return [
     {
       id: "arquivo",
@@ -229,19 +218,14 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           atalho: ATALHO_DAS_CONFIGURACOES.texto,
           aoEscolher: () => c.aoAbrirConfiguracoes("mais-usadas", true),
         },
-        { tipo: "separador", id: "sep-pref" },
         {
-          tipo: "titulo",
-          id: "pref-tema",
-          rotulo: "Preferências · Tema do programa",
+          tipo: "acao",
+          id: "preferencias",
+          // R6h: o tema e o corretor saíram daqui para a janela Preferências (R3d), que vale para o Apud inteiro.
+          rotulo: "Preferências…",
+          atalho: ATALHO_DAS_PREFERENCIAS.texto,
+          aoEscolher: c.aoAbrirPreferencias,
         },
-        ...temas,
-        ...(c.aoAlternarCorretor
-          ? ([
-              { tipo: "titulo", id: "pref-texto", rotulo: "Preferências · Texto" },
-              { tipo: "opcao", id: "corretor", rotulo: "Corretor ortográfico", marcado: !!c.corretorLigado, aoEscolher: c.aoAlternarCorretor },
-            ] as ItemDeMenu[])
-          : []),
       ],
     },
     {

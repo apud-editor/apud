@@ -24,7 +24,7 @@ import { estilosEmbutidos, modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { comoCitarNoEditor, grupoDasNotasNoEditor, linhasDaParte, modeloComComoCitar } from "../referencias/como-citar";
-import { EscolhaDoEstilo } from "./JanelaDoNovoModelo";
+import { EscolhaDoEstilo } from "./EscolhaDoEstilo";
 import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { EstiloEscolhido } from "./estilo-da-revista";
 import { porCimaDe } from "../modelos/herdar";

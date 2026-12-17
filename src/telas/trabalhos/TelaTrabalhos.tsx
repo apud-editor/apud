@@ -7,7 +7,7 @@
 // src/estilo/trabalhos.css.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
-import { armazenamento, guardaDaTelaTrabalhos, partesDoArquivo, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
+import { armazenamento, caminhoNaPasta, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 import { escreverConferido, lerArquivo, lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
 import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
@@ -29,6 +29,7 @@ import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "../
 import { contagemDasPastas, lembrarPasta, nomeLimpoDaPasta, pastaLembrada, problemaDoNomeDaPasta, quantosTrabalhos, trabalhosDaPasta } from "../pastas";
 import { colunasDaGrade, proximoIndice } from "./andar";
 import { apagarDepois } from "./apagar-depois";
+import { ExportarSemAbrir } from "./ExportarSemAbrir";
 import { comCor, corDaPasta, CORES_DAS_PASTAS, escreverDadosDasPastas, lerDadosDasPastas, NOME_DA_COR, pastaApagada, pastaRenomeada, type CorDaPasta, type DadosDasPastas } from "./dados-das-pastas";
 import { JanelaDeApagarPasta, JanelaDoNome } from "./JanelasDaTela";
 import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lembrarAberto, lerAbertos, lerOrdem, lerVista, nomeDaLinha, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
@@ -46,6 +47,10 @@ export interface PropsDaTelaTrabalhos {
   /** Só para os testes: as peças das prévias e da guarda. */
   pecasDasPrevias?: Partial<PecasDasPrevias>;
   guarda?: GuardaDaTelaTrabalhos;
+  /** No programa instalado ("Mostrar na pasta" no ⋯). Os testes ligam. */
+  noPrograma?: boolean;
+  /** Só para os testes: o "Exportar…" do ⋯ sem ler nem montar de verdade. */
+  pecasDoExportar?: Pick<React.ComponentProps<typeof ExportarSemAbrir>, "carregar" | "montar">;
 }
 
 /** As janelas da tela. */
@@ -63,7 +68,9 @@ type MenuAberto =
 
 const tomDaPasta = (cor: CorDaPasta): TomDaEtiqueta => `pasta-${cor}`;
 
-export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, trabalhoDeOndeVeio, pecasDasPrevias, guarda = guardaDaTelaTrabalhos }: PropsDaTelaTrabalhos) {
+export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, trabalhoDeOndeVeio, pecasDasPrevias, guarda = guardaDaTelaTrabalhos, noPrograma = rodandoNoPrograma, pecasDoExportar }: PropsDaTelaTrabalhos) {
+  // O "Exportar…" do ⋯ (R6h): o arquivo do trabalho, enquanto a janela está aberta.
+  const [exportarDe, setExportarDe] = useState<string | null>(null);
   const [linhasLidas, setLinhas] = useState<Linha[] | null>(null);
   const esperaDosTrabalhos = useEspera(linhasLidas === null);
   const [pastas, setPastas] = useState<string[]>([]);
@@ -258,6 +265,15 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   };
 
   // ---- as ações --------------------------------------------------------------------------------------------------
+
+  /** "Mostrar na pasta" (R6h): o Explorador de Arquivos, com o trabalho já escolhido. */
+  const mostrarNaPasta = async (arquivo: string) => {
+    try {
+      await armazenamento.mostrarArquivo(caminhoNaPasta(await armazenamento.pasta(), arquivo));
+    } catch (e) {
+      avisar({ texto: `Não consegui mostrar ${arquivo} na pasta: ${(e as Error).message}.`, erro: true });
+    }
+  };
 
   /** Um erro de uma ação vira aviso de erro (só some pelo ✕), e a lista é lida de novo. */
   const fazer = async (f: () => Promise<unknown>, quandoFalha: string) => {
@@ -497,7 +513,10 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   const itensDoTrabalho = (l: Linha): ItemDoMenu[] => {
     const legivel = !!l.trabalho;
     return [
-      { tipo: "item", id: "abrir", rotulo: "Abrir", icone: "abrir-trabalho", atalho: "Enter", aoEscolher: () => void abrir(l) },
+      // R6h (pendência 27): "Abrir" saiu do ⋯ (o clique no cartão e o Enter abrem); entram "Mostrar na pasta" e "Exportar…".
+      ...(noPrograma ? [{ tipo: "item" as const, id: "mostrar", rotulo: "Mostrar na pasta", icone: "mostrar-na-pasta" as const, aoEscolher: () => void mostrarNaPasta(l.arquivo) }] : []),
+      { tipo: "item", id: "exportar", rotulo: "Exportar…", icone: "exportar", desativado: !legivel, aoEscolher: () => setExportarDe(l.arquivo) },
+      { tipo: "separador", id: "s0" },
       { tipo: "item", id: "renomear", rotulo: "Renomear…", icone: "renomear", atalho: "F2", desativado: !legivel, aoEscolher: () => setJanela({ tipo: "renomear-trabalho", linha: l }) },
       { tipo: "item", id: "duplicar", rotulo: "Duplicar", icone: "duplicar", desativado: !legivel, aoEscolher: () => void duplicar(l) },
       { tipo: "item", id: "mover", rotulo: "Mover para…", icone: "pasta", aoEscolher: () => abrirMover([l.arquivo]) },
@@ -1023,6 +1042,15 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
         <JanelaDoNome titulo="Renomear o trabalho" rotuloDoCampo="Nome do trabalho" inicial={janela.linha.trabalho?.nome ?? ""} botao="Renomear" aoConfirmar={(n) => renomearTrabalho(janela.linha, n)} aoCancelar={() => setJanela(null)} />
       ) : janela?.tipo === "apagar-pasta" ? (
         <JanelaDeApagarPasta pasta={janela.pasta} quantos={trabalhosDaPasta(linhas, janela.pasta).length} aoConfirmar={() => void apagarAPasta(janela.pasta)} aoCancelar={() => setJanela(null)} />
+      ) : null}
+      {exportarDe ? (
+        <ExportarSemAbrir
+          key={exportarDe}
+          arquivo={exportarDe}
+          aoFechar={() => setExportarDe(null)}
+          aoTentarDeNovo={() => setExportarDe(exportarDe)}
+          {...pecasDoExportar}
+        />
       ) : null}
     </div>
   );

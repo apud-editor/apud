@@ -307,6 +307,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Confirmação de perda:** só para o que não tem volta. O foco começa em "Cancelar"; só o botão perigoso age. A frase do pé diz a consequência.
 
 - **Duas opções da `Janela` (R6g):** `semFolga` tira a folga do miolo (a janela "Novo trabalho" tem a folha encostada nas bordas) e `focoInicial` diz, com um seletor, onde o foco começa (Exportar: no formato escolhido).
+- **Uma opção da `Janela` (R6h):** `semFechar` tira o ✕, e o Esc não faz nada: só para uma espera que não dá para interromper no meio (a troca da pasta dos trabalhos, enquanto os arquivos são copiados). A janela fecha sozinha quando a espera acaba.
 - **No código (R5e-2):** `src/pecas/Janela.tsx` (`Janela` e `ConfirmacaoDePerda`), estilo em `src/estilo/pecas-janela.css`.
 
 ### Gaveta

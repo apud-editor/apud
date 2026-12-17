@@ -23,6 +23,8 @@ const TELAS_REFEITAS = [
   "exportar.css",
   "tabela-e-figura.css",
   "abertura.css",
+  "preferencias.css",
+  "modelos.css",
   "modo-foco.css",
   "localizar.css",
 ];

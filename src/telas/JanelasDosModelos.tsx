@@ -1,6 +1,6 @@
-// As janelas pequenas da galeria dos modelos (parte 4b-1): o nome de um modelo
-// (salvar como modelo, novo modelo, duplicar, renomear) e a confirmação de
-// apagar. A conta (o que pode, o que não pode) fica em modelos/galeria.ts.
+// A janela do nome de um modelo (parte 4b-1), que o Editor de modelo e "Salvar como modelo…" usam até a R6l, e a frase
+// de quem vem de um modelo apagado. A tela Modelos foi refeita na R6h (telas/modelos/), com as peças: lá, renomear usa
+// a janela do nome da tela Trabalhos e apagar usa a confirmação de perda. A conta fica em modelos/galeria.ts.
 
 import { useState, type ReactNode } from "react";
 import { listarComE } from "../perfis/texto";
@@ -101,60 +101,10 @@ export function JanelaDoNome({ titulo, explicacao, inicial, problema, botao, out
   );
 }
 
-interface PropsDeApagar {
-  nome: string;
-  /** Os modelos da pessoa que vêm deste (herdam dele ou tiram dele as citações): passam a valer sozinhos. */
-  vemDele?: string[];
-  aoConfirmar: () => Promise<void>;
-  aoCancelar: () => void;
-}
-
 /** O que acontece com os modelos que vêm do apagado, numa frase (ou nada, se nenhum vem dele). */
 export function fraseDeQuemVemDele(nome: string, vemDele: string[]): string | undefined {
   if (!vemDele.length) return undefined;
   return vemDele.length === 1
     ? `O modelo ${listarComE(vemDele)} vem dele e passa a valer sozinho, com tudo o que tirava de ${nomeEntreAspas(nome)}.`
     : `Os modelos ${listarComE(vemDele)} vêm dele e passam a valer sozinhos, com tudo o que tiravam de ${nomeEntreAspas(nome)}.`;
-}
-
-/** "Apagar o modelo?", com o que acontece com os trabalhos e com os modelos que vêm dele. */
-export function JanelaDeApagar({ nome, vemDele = [], aoConfirmar, aoCancelar }: PropsDeApagar) {
-  const frase = fraseDeQuemVemDele(nome, vemDele);
-  const [erro, setErro] = useState<string | null>(null);
-  const [fazendo, setFazendo] = useState(false);
-  return (
-    <Janela idDoTitulo="titulo-de-apagar" titulo={`Apagar o modelo ${nomeEntreAspas(nome)}?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
-      <p className="dica-form">
-        O arquivo do modelo sai da pasta, e não dá para desfazer. Os trabalhos feitos com ele continuam abrindo iguais: cada um leva uma cópia do modelo dentro do arquivo.
-      </p>
-      {frase && <p className="dica-form">{frase}</p>}
-      {erro && (
-        <p className="erro-form" role="alert">
-          {erro}
-        </p>
-      )}
-      <div className="troca-botoes">
-        <button type="button" className="btn" onClick={aoCancelar}>
-          Cancelar
-        </button>
-        <button
-          type="button"
-          className="btn perigo"
-          disabled={fazendo}
-          onClick={async () => {
-            setFazendo(true);
-            setErro(null);
-            try {
-              await aoConfirmar();
-            } catch (e) {
-              setErro((e as Error).message);
-              setFazendo(false);
-            }
-          }}
-        >
-          Apagar
-        </button>
-      </div>
-    </Janela>
-  );
 }

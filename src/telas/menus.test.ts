@@ -18,7 +18,6 @@ function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
       { id: "abnt", nome: "ABNT", grupo: "apud" },
       { id: "apa", nome: "APA", grupo: "apud" },
     ],
-    temaEscolhido: "sistema",
     painelAberto: null,
     estruturaRecolhida: false,
     verElementos: false,
@@ -33,7 +32,7 @@ function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
     aoExportar: nada,
     aoAbrirConfiguracoes: nada,
     aoAdicionarAAbertura: nada,
-    aoEscolherTema: nada,
+    aoAbrirPreferencias: nada,
     aoTrocarNorma: nada,
     aoAlternarPainel: nada,
     desfazer: nada,
@@ -51,20 +50,16 @@ describe("menus do cabeçalho", () => {
     expect(montarMenus(contexto()).map((m) => m.rotulo)).toEqual(["Arquivo", "Editar", "Exibir", "Inserir", "Modelo", "Referências"]);
   });
 
-  it("o tema mora em Arquivo › Preferências e marca o escolhido", () => {
-    const arquivo = montarMenus(contexto({ temaEscolhido: "escuro" }))[0];
-    const temas = arquivo.itens.filter((i) => i.id.startsWith("tema-"));
-    expect(temas.map((t) => (t as { rotulo: string }).rotulo)).toEqual(["Claro", "Escuro", "Sistema"]);
-    expect(temas.map((t) => (t as { marcado: boolean }).marcado)).toEqual([false, true, false]);
-    expect(arquivo.itens.some((i) => i.tipo === "titulo" && i.rotulo.includes("Preferências"))).toBe(true);
-  });
-
-  it("escolher um tema chama a troca com o valor certo", () => {
-    const aoEscolherTema = vi.fn();
-    const tema = montarMenus(contexto({ aoEscolherTema }))[0].itens.find((i) => i.id === "tema-claro");
-    if (tema?.tipo !== "opcao") throw new Error("falta o item de tema");
-    tema.aoEscolher();
-    expect(aoEscolherTema).toHaveBeenCalledWith("claro");
+  it("Arquivo › Preferências… abre a janela do programa, com Ctrl+Shift+, ao lado (R6h); o tema e o corretor saíram do menu", () => {
+    const aoAbrirPreferencias = vi.fn();
+    const arquivo = montarMenus(contexto({ aoAbrirPreferencias }))[0];
+    const item = arquivo.itens.find((i) => i.id === "preferencias");
+    if (item?.tipo !== "acao") throw new Error("falta o item Preferências…");
+    expect(item.rotulo).toBe("Preferências…");
+    expect(item.atalho).toBe("Ctrl+Shift+,");
+    item.aoEscolher();
+    expect(aoAbrirPreferencias).toHaveBeenCalledOnce();
+    expect(arquivo.itens.some((i) => i.id.startsWith("tema-") || i.id === "corretor")).toBe(false);
   });
 
   it("Arquivo: voltar, exportar e as configurações do trabalho", () => {
@@ -232,8 +227,7 @@ describe("andar pelos itens com o teclado", () => {
       visitados.push(itens[i].id);
       i = proximoItem(itens, i, 1);
     }
-    expect(visitados.slice(0, 4)).toEqual(["voltar", "exportar", "configuracoes", "tema-claro"]);
-    expect(visitados.slice(0, 8)).toContain("tema-sistema");
+    expect(visitados.slice(0, 4)).toEqual(["voltar", "exportar", "configuracoes", "preferencias"]);
     expect(proximoItem(itens, ultimoItem(itens), 1)).toBe(primeiroItem(itens));
   });
 
@@ -274,15 +268,6 @@ describe("a barra de menus fechada", () => {
     expect((html.match(/tabindex="0"/g) ?? []).length).toBe(1);
     expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(6);
     expect(html).not.toContain('role="menu"');
-  });
-});
-
-describe("o corretor ortográfico no menu Arquivo (02/12/2026)", () => {
-  it("aparece nas Preferências, marcado quando está ligado", () => {
-    const arquivo = (ligado: boolean) => montarMenus(contexto({ corretorLigado: ligado, aoAlternarCorretor: () => {} })).find((m) => m.id === "arquivo")!;
-    const item = (ligado: boolean) => arquivo(ligado).itens.find((i) => i.id === "corretor");
-    expect(item(true)).toMatchObject({ tipo: "opcao", rotulo: "Corretor ortográfico", marcado: true });
-    expect(item(false)).toMatchObject({ marcado: false });
   });
 });
 

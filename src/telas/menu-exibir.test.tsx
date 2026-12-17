@@ -14,7 +14,6 @@ const nada = () => {};
 const contexto = (p: Partial<ContextoDosMenus> = {}): ContextoDosMenus => ({
   norma: "abnt",
   modelos: [{ id: "abnt", nome: "ABNT", grupo: "apud" }],
-  temaEscolhido: "sistema",
   painelAberto: "previa",
   estruturaRecolhida: false,
   verElementos: false,
@@ -29,7 +28,7 @@ const contexto = (p: Partial<ContextoDosMenus> = {}): ContextoDosMenus => ({
   aoExportar: nada,
   aoAbrirConfiguracoes: nada,
   aoAdicionarAAbertura: nada,
-  aoEscolherTema: nada,
+  aoAbrirPreferencias: nada,
   aoTrocarNorma: nada,
   aoAlternarPainel: nada,
   desfazer: nada,

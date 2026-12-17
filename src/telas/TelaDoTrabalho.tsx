@@ -24,15 +24,12 @@ import { avisar } from "../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import SeloDoModelo from "./moldura/SeloDoModelo";
 import { separarAEscolha } from "../trazer/texto/abrir";
-import { armazenamento, arquivosDeFora, nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, rodandoNoPrograma } from "../arquivos/armazenamento";
-import { motorDoWord } from "../word/motor-do-word";
+import { armazenamento, arquivosDeFora, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, type Trabalho } from "../arquivos/formato";
 import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
-import { escolherCorretor, useCorretor } from "../tema/corretor";
 import Previa from "./Previa";
-import { documentoParaTypst } from "../conversor/typst";
 import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
 import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
@@ -46,8 +43,6 @@ import { ListasNoTexto } from "../editor/listas-no-texto";
 import { citacoesDoEstiloNoWorker, doProcessadorNoWorker, motorDaLista } from "../citacoes/lista-no-worker";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { numericoSemNotas } from "../citacoes/numerico";
-import { arquivosDasImagens } from "../conversor/elementos";
-import { motor } from "../conversor/motor";
 import { estilosEmbutidos, textoNoModelo } from "../modelos/embutidos";
 import { opcoesDeModelo, problemaDoNome } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -74,7 +69,7 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
@@ -86,15 +81,12 @@ import { useFocoNaTela } from "./moldura/useFocoNaTela";
 import { alternarEstrutura, alternarModoFoco, alternarVerElementos, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, useExibicao } from "./exibicao";
 import JanelaDeExportar from "./exportar/JanelaDeExportar";
 import { avisosDoFormato, descricaoDoFormato, type FormatoDeExportacao } from "../exportar/formatos";
-import { trabalhoDesenhadoParaPdfa } from "../exportar/pdfa";
-import { desenharNoWorker } from "../pdf/motor-do-desenho";
-import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
 import { arquivosDoMarkdown } from "../exportar/do-markdown";
 import { lerLembrancaDeExportar, lembrarExportado, nomeDoCaminho, type ExportadoUmaVez } from "../exportar/lembrancas";
 import { mensagemDoErroDeExportar } from "../exportar/erro";
+import { montarESalvar } from "../exportar/exportar-trabalho";
 import { lembrancaMovida } from "./trabalhos/lembrancas";
 import { gravarFormatoDeExportacao, gravarOpcoesDoMarkdown, lerFormatoDeExportacao, lerOpcoesDoMarkdown, type OpcoesDoMarkdownNaJanela } from "../exportar/preferencia";
-import { pacoteDoMarkdown } from "../markdown/pacote";
 import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
 import type { PedidoDoPainel } from "../editor/PainelCompleto";
@@ -111,6 +103,8 @@ import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
 import { itensDosModelos, montarMenus } from "./menus";
+import { JanelaPreferencias } from "./preferencias/JanelaPreferencias";
+import { JanelaSobre } from "./Sobre";
 import { Simbolo } from "../marca/Marca";
 import type { EscolhaDeTema } from "../tema/tema";
 import { EdicaoDoModeloContexto, type EdicaoDoModelo } from "../editor/edicao-do-modelo";
@@ -474,6 +468,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
   }, [edicao]);
+  // Ctrl+Shift+, : as Preferências do programa (R3d; R6h). Espera se há uma janela aberta na frente.
+  useEffect(() => {
+    if (edicao) return;
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDasPreferencias(ev) || document.querySelector('[aria-modal="true"]')) return;
+      ev.preventDefault();
+      setPreferencias(true);
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [edicao]);
   const abrirExportarRef = useRef<() => void>(() => {});
   // Alt+E: a janela Exportar (6e), igual aos outros: espera se há uma janela aberta na frente.
   useEffect(() => {
@@ -495,8 +500,22 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   // A janela de configurações (17d-1): o assunto aberto e se o cursor começa na busca.
   const [configuracoes, setConfiguracoes] = useState<{ assunto: AssuntoDasConfiguracoes; buscar: boolean } | null>(null);
+  // Arquivo › "Preferências…" (R6h): a mesma janela do ícone da tela Trabalhos; "Sobre o Apud" abre dali.
+  const [preferencias, setPreferencias] = useState(false);
+  const [sobre, setSobre] = useState(false);
+  const [pastaDosTrabalhos, setPastaDosTrabalhos] = useState("");
+  useEffect(() => {
+    if (!preferencias) return;
+    let vivo = true;
+    armazenamento.pasta().then(
+      (p) => vivo && setPastaDosTrabalhos(p),
+      () => {},
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [preferencias]);
   const [exportando, setExportando] = useState(false);
-  const corretor = useCorretor();
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
   // A janela Exportar (6e): aberta ou não; "concluida" fecha a janela quando o arquivo foi salvo.
   const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao; markdownInicial: OpcoesDoMarkdownNaJanela; ultimos: Partial<Record<FormatoDeExportacao, ExportadoUmaVez>> } | null>(null);
@@ -616,31 +635,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
       setExportacaoConcluida(true);
     };
     try {
-      const { modelo, csl } = lerNorma.current();
-      const doc = lerDocumento.current();
-      // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
-      const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
-      if (formato === "docx") {
-        // O Word (6a-2) é montado no worker dele, com a mesma lista e as mesmas citações do PDF.
-        const { bytes } = await motorDoWord.montar(doc, modelo, { titulo: nomeSalvo.current, listas, citacoes });
-        salvou(await armazenamento.exportarDocx(nomeDoDocx(nomeSalvo.current), bytes, pasta));
-        return;
-      }
-      if (formato === "md") {
-        // O Markdown (6d) é montado aqui mesmo: é só texto, sem paginar. As citações e os arquivos vêm da escolha da janela.
-        const opcoes = markdown ?? lerOpcoesDoMarkdown();
-        const nomeBase = nomeDoMarkdown(nomeSalvo.current).replace(/\.md$/, "");
-        const pacote = await pacoteDoMarkdown(doc, modelo, { nomeBase, listas, citacoes, citacoesComo: opcoes.citacoes, arquivos: opcoes.arquivos });
-        salvou(await armazenamento.exportarMarkdown((pacote.tipo === "zip" ? nomeDoZipDoMarkdown : nomeDoMarkdown)(nomeSalvo.current), pacote, pasta));
-        return;
-      }
-      // O PDF/A (6e): as imagens em PDF viram o desenho da primeira página delas (6b-1c; o PDF/A não aceita PDF dentro
-      // dele), e as propriedades levam o título e os autores.
-      const pdfa = formato === "pdfa";
-      const t = pdfa ? await trabalhoDesenhadoParaPdfa(doc, modelo, desenharNoWorker) : { doc, modelo };
-      const typst = documentoParaTypst(t.doc, t.modelo, { titulo: nomeSalvo.current, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) });
-      const pdf = await motor.pdf(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
-      salvou(await armazenamento.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(nomeSalvo.current), pdf, pasta));
+      // O mesmo caminho do "Exportar…" do ⋯ da tela Trabalhos (R6h): o arquivo sai igual pelos dois.
+      salvou(await montarESalvar({ formato, doc: lerDocumento.current(), norma: lerNorma.current(), titulo: nomeSalvo.current, ...(markdown ? { markdown } : {}), pasta }, armazenamento));
     } catch (e) {
       // Um arquivo aberto no Word, por exemplo: o aviso diz o que fazer e só some pelo ✕.
       setErroDeExportar({ texto: mensagemDoErroDeExportar(formato, e), tentar: { formato, ...(markdown ? { markdown } : {}) } });
@@ -1123,12 +1119,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         <div className="md-cabecalho__linha md-cabecalho__linha--menus" data-tauri-drag-region>
           <BarraDeMenus
             menus={montarMenus({
-              corretorLigado: corretor,
-              aoAlternarCorretor: () => escolherCorretor(!corretor),
               norma: modeloAtual.current.identificacao.id,
               modelos: opcoes,
               aoSalvarComoModelo: () => setSalvarComoModelo(true),
-              temaEscolhido,
               painelAberto: painel,
               estruturaRecolhida: exibicao.estruturaRecolhida,
               verElementos: exibicao.verElementos,
@@ -1146,7 +1139,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
               aoExportar: abrirExportar,
               aoAbrirConfiguracoes: (assunto, buscar = false) => setConfiguracoes({ assunto, buscar }),
               aoAdicionarAAbertura: () => setPedidoDeAdicionar((n) => n + 1),
-              aoEscolherTema,
+              aoAbrirPreferencias: () => setPreferencias(true),
               aoTrocarNorma: trocarNorma,
               aoAlternarPainel: alternarPainel,
               desfazer: () => comandos.current?.desfazer(),
@@ -1370,6 +1363,23 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
           }}
         />
       )}
+      {preferencias && (
+        <JanelaPreferencias
+          temaEscolhido={temaEscolhido}
+          aoEscolherTema={aoEscolherTema}
+          pasta={pastaDosTrabalhos}
+          aoMostrarAPasta={() => void armazenamento.mostrarPasta().catch(() => {})}
+          aoAbrirSobre={() => {
+            setPreferencias(false);
+            setSobre(true);
+          }}
+          aoFechar={() => setPreferencias(false)}
+          aoTrocarAPasta={setPastaDosTrabalhos}
+          // O trabalho aberto vai junto: antes de levar os arquivos, ele é gravado como está.
+          antesDeTrocar={() => salvamento.salvarAgora()}
+        />
+      )}
+      {sobre && <JanelaSobre aoFechar={() => setSobre(false)} />}
       {configuracoes && (
         <Configuracoes
           assunto={configuracoes.assunto}

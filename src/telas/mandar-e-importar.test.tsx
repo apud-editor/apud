@@ -11,7 +11,6 @@ import { escreverArquivoDeModelo, lerArquivoDeModelo, modeloAPartirDe, novaRevis
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import { arquivoParaMandar, conferirModelosDaPessoa } from "../modelos/da-pessoa";
 import { importarModelo } from "../modelos/importar";
-import JanelaDeImportar from "./JanelaDeImportar";
 import JanelaOModeloMudou from "./JanelaOModeloMudou";
 import { avisoDeImportado, avisoDeMandado, ehArquivoDeModelo, mandarModelo, planoDaImportacao, resumoDoPlano } from "./mandar-e-importar";
 import { oQueMudou } from "../modelos/mudou";
@@ -126,43 +125,9 @@ describe("importar o arquivo que alguém mandou", () => {
   });
 });
 
+// A janela de importar (refeita na R6h) é testada em modelos/tela-modelos.test.tsx.
 describe("as janelas", () => {
   const html = (e: React.ReactElement) => renderToStaticMarkup(e);
-
-  it("importar: diz o que entra, mostra a pergunta quando há um modelo mais velho e os avisos", () => {
-    const r = planoDaImportacao(arquivoParaMandar(curso, daPessoa), doApud, naPastaVazia, true);
-    if (!r.ok) throw new Error(r.erro);
-    const s = html(<JanelaDeImportar arquivo="Curso.apudmodelo" plano={r.plano} planoSeAtualizar={r.plano} atualizar aoMudarAtualizar={() => {}} aoImportar={async () => {}} aoCancelar={() => {}} />);
-    expect(s).toContain("Importar o modelo “Curso de Psicologia”");
-    expect(s).toContain("Curso.apudmodelo");
-    expect(s).toContain("Vão entrar nos seus modelos");
-    expect(s).not.toContain("revisão mais velha");
-    expect(s).toContain("Importar</button>");
-  });
-
-  it("importar: com \"guardar como cópia\" marcado, a pergunta continua na janela (dá para voltar atrás)", () => {
-    const fonte: ValorNoModelo = { valor: { tipo: "texto", valor: "Arial" }, texto: "Arial", origem: "Normas da revista", situacao: { tipo: "ajustavel" }, de: "Curso de Psicologia" };
-    const maisNovo = novaRevisao({ ...curso, diferencas: new Map([["texto", new Map([["fonte", fonte]])]]) }, "O curso pede Arial.");
-    const recebido = arquivoParaMandar(maisNovo, conferirModelosDaPessoa(doApud, [arquivoDe(universidade, 0), arquivoDe(maisNovo, 1)]));
-    const pasta = { arquivos: [arquivoDe(universidade, 0), arquivoDe(curso, 1)] };
-    const copia = planoDaImportacao(recebido, doApud, pasta, false);
-    const seAtualizar = planoDaImportacao(recebido, doApud, pasta, true);
-    if (!copia.ok || !seAtualizar.ok) throw new Error("plano");
-    expect(copia.plano.atualiza).toBe(false);
-    const s = html(<JanelaDeImportar arquivo="Curso.apudmodelo" plano={copia.plano} planoSeAtualizar={seAtualizar.plano} atualizar={false} aoMudarAtualizar={() => {}} aoImportar={async () => {}} aoCancelar={() => {}} />);
-    expect(s).toContain("numa revisão mais velha");
-    expect(s).toContain("revisão 1 → 2");
-    expect(s).toContain("Curso de Psicologia (recebido)");
-  });
-
-  it("importar, quando nada muda: só o botão Fechar", () => {
-    const r = planoDaImportacao(arquivoParaMandar(curso, daPessoa), doApud, { arquivos: [arquivoDe(universidade, 0), arquivoDe(curso, 1)] }, true);
-    if (!r.ok) throw new Error(r.erro);
-    const s = html(<JanelaDeImportar arquivo="Curso.apudmodelo" plano={r.plano} planoSeAtualizar={r.plano} atualizar aoMudarAtualizar={() => {}} aoImportar={async () => {}} aoCancelar={() => {}} />);
-    expect(s).toContain("Fechar</button>");
-    expect(s).not.toContain("Importar</button>");
-    expect(s).toContain("nada muda na sua pasta");
-  });
 
   it("o modelo mudou: uma linha por mudança, com a caixa marcada, os botões e a nota da revisão", () => {
     const arquivosNovos = doApud.map((a) =>

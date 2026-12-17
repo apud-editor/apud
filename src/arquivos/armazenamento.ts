@@ -385,6 +385,17 @@ export function partesDoArquivo(arquivo: string): { pasta: string | null; nome: 
   return i < 0 ? { pasta: null, nome: arquivo } : { pasta: arquivo.slice(0, i), nome: arquivo.slice(i + 1) };
 }
 
+/**
+ * O caminho inteiro de um trabalho no computador, para "Mostrar na pasta" (R6h): a pasta dos trabalhos (como o programa
+ * a diz) e o arquivo como a lista o conhece ("Pasta/Trabalho.apud"), com a barra do sistema (a do Windows, se a pasta
+ * dos trabalhos usa a dela).
+ */
+export function caminhoNaPasta(raiz: string, arquivo: string): string {
+  const barra = raiz.includes("\\") ? "\\" : "/";
+  const base = raiz.endsWith(barra) ? raiz.slice(0, -1) : raiz;
+  return `${base}${barra}${arquivo.split("/").join(barra)}`;
+}
+
 /** "Pasta/Trabalho.apud", ou só "Trabalho.apud" fora de todas as pastas. */
 export function arquivoNaPasta(pasta: string | null, nome: string): string {
   return pasta === null ? nome : `${pasta}/${nome}`;
@@ -743,3 +754,62 @@ export const arquivosDeFora: ArquivosDeFora = rodandoNoPrograma ? deForaNoProgra
 
 /** Os arquivos de obras (5f-4b): as janelas do Windows no programa, o navegador na prévia. */
 export const arquivosDeObras: ArquivosDeObras = rodandoNoPrograma ? obrasNoPrograma : obrasDoNavegador();
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Trocar a pasta dos trabalhos (R6h, pendência 11): o "Trocar…" das Preferências. O programa leva tudo para a pasta nova
+// (os trabalhos, as pastas e a subpasta "Arquivos do Apud"), conferindo cada cópia antes de tirar da antiga
+// (src-tauri/arquivos/src/troca.rs). Só existe no programa instalado: na prévia do navegador não há pasta.
+
+/** O que a troca vai fazer, para a janela dizer antes de começar. */
+export interface TrocaDaPasta {
+  antiga: string;
+  nova: string;
+  trabalhos: number;
+  pastas: number;
+  /** A subpasta "Arquivos do Apud" (a biblioteca e os modelos) vai junto. */
+  arquivosDoApud: boolean;
+  /** Os arquivos soltos que não são trabalhos (um PDF exportado): ficam na pasta antiga. */
+  ficam: string[];
+  /** Os nomes que já existem na pasta nova: com eles, a troca não começa. */
+  conflitos: string[];
+  /** Por que a pasta escolhida não serve. */
+  recusa: string | null;
+}
+
+/** O arquivo da vez, para o carregando. */
+export interface AndamentoDaTroca {
+  /** Copiando e conferindo (false) ou tirando da pasta antiga (true). */
+  tirando: boolean;
+  arquivo: string;
+  feitos: number;
+  total: number;
+}
+
+export interface TrocaDaPastaDosTrabalhos {
+  /** A janela do Windows para escolher a pasta; null se a pessoa cancelou. */
+  escolher(): Promise<string | null>;
+  /** O que a troca vai fazer (só lê). */
+  conferir(nova: string): Promise<TrocaDaPasta>;
+  /** Leva tudo e passa a usar a pasta nova. Devolve o que não saiu da antiga (a nova tem tudo). */
+  trocar(nova: string, aoAndar: (a: AndamentoDaTroca) => void): Promise<string[]>;
+}
+
+/** O nome do aviso que o programa manda a cada arquivo (src-tauri/src/lib.rs, AVISO_DA_TROCA). */
+export const AVISO_DA_TROCA = "apud://troca-da-pasta";
+
+const trocaNoPrograma: TrocaDaPastaDosTrabalhos = {
+  escolher: () => chamar("escolher_pasta_nova"),
+  conferir: (nova) => chamar("conferir_pasta_nova", { nova }),
+  trocar: async (nova, aoAndar) => {
+    const { listen } = await import("@tauri-apps/api/event");
+    const parar = await listen<AndamentoDaTroca>(AVISO_DA_TROCA, (e) => aoAndar(e.payload));
+    try {
+      return await chamar<string[]>("trocar_pasta_dos_trabalhos", { nova });
+    } finally {
+      parar();
+    }
+  },
+};
+
+/** A troca da pasta, ou null na prévia do navegador (lá o "Trocar…" não aparece). */
+export const trocaDaPasta: TrocaDaPastaDosTrabalhos | null = rodandoNoPrograma ? trocaNoPrograma : null;

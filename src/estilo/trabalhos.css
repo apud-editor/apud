@@ -1,5 +1,5 @@
 /* A tela Trabalhos (R6f): a barra do alto (com as abas, que valem também para Modelos e Biblioteca), as pastas em
-   cartões, os trabalhos com a prévia da primeira página ou em lista, o cartão de Selecionar e as Preferências de agora.
+   cartões, os trabalhos com a prévia da primeira página ou em lista e o cartão de Selecionar (as Preferências são da R6h, em preferencias.css).
    Medidas: documentos/consulta/reforma-decisoes-visual.md, seções 6 e 7; cores: sistema-de-design.md, seção 2. Só as
    variáveis do sistema de design; a letra é a da interface (IBM Plex Sans). */
 
@@ -74,41 +74,6 @@
 .tt-etiqueta-da-pasta:focus-visible {
   outline: var(--contorno-foco);
   outline-offset: var(--contorno-foco-folga);
-}
-
-/* As Preferências de agora (a janela delas é da R6h). */
-.tt-preferencias {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-16);
-  font-size: var(--letra-base);
-}
-.tt-preferencias__linha {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-12);
-}
-.tt-preferencias__bloco {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-6);
-}
-.tt-preferencias__nome {
-  color: var(--texto-2);
-  font-size: var(--letra-apoio);
-}
-.tt-preferencias__pasta {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  color: var(--texto);
-}
-.tt-preferencias__pe {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: var(--esp-8);
-  border-top: 1px solid var(--linha-leve);
 }
 
 /* ---------- O conteúdo: só ele rola, e só na vertical ---------- */
@@ -692,4 +657,15 @@
 }
 .tt-secao__cabeca > .ap-botao[data-variante="quieto"][aria-pressed="true"]:hover {
   background: var(--hover-marcado);
+}
+
+/* "Exportar…" no ⋯ de um trabalho (R6h): o carregando pequeno enquanto o trabalho é lido, se a leitura demora. */
+.tt-exportar-espera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
 }

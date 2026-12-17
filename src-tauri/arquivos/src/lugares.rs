@@ -152,7 +152,7 @@ fn nome_da_pasta_do_apud(numero: u32) -> String {
 
 /// O número do nome ("Arquivos do Apud" é 1, "Arquivos do Apud (2)" é 2), ou nada se o nome não é um deles. Maiúsculas e
 /// minúsculas não contam, como no Windows.
-fn numero_da_pasta_do_apud(nome: &str) -> Option<u32> {
+pub(crate) fn numero_da_pasta_do_apud(nome: &str) -> Option<u32> {
     let base = PASTA_DO_APUD.len();
     if nome.len() < base || !nome.is_char_boundary(base) || !nome[..base].eq_ignore_ascii_case(PASTA_DO_APUD) {
         return None;
@@ -198,12 +198,12 @@ fn achar_ou_criar_a_pasta_do_apud(trabalhos: &Path) -> Result<PathBuf, String> {
 /// Uma pasta com o nome da do Apud é dele se tem uma das duas marcas, que só o Apud grava: a da pasta ou, se ela se
 /// perdeu, a da mudança. O que mais houver dentro (uma biblioteca, uma pasta "Modelos") não basta: a pessoa pode ter
 /// posto ali.
-fn e_a_pasta_do_apud(pasta: &Path) -> bool {
+pub(crate) fn e_a_pasta_do_apud(pasta: &Path) -> bool {
     pasta.join(MARCA_DA_PASTA_DO_APUD).is_file() || pasta.join(MARCA_DA_MUDANCA).is_file()
 }
 
 /// Grava uma marca (um arquivo pequeno, escondido no Windows). Se ela já existe, fica como está.
-fn gravar_marca(caminho: &Path, texto: &str) -> Result<(), String> {
+pub(crate) fn gravar_marca(caminho: &Path, texto: &str) -> Result<(), String> {
     let mut opcoes = OpenOptions::new();
     opcoes.write(true).create_new(true);
     #[cfg(windows)]
@@ -336,7 +336,7 @@ fn com_numero(caminho: &Path, numero: u32) -> PathBuf {
 }
 
 /// Grava o arquivo inteiro (criando as pastas que faltam) e confere a cópia, lendo de volta o que ficou no disco.
-fn gravar_e_conferir(para: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn gravar_e_conferir(para: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(mae) = para.parent() {
         fs::create_dir_all(mae).map_err(|e| format!("não consegui criar a pasta {}: {}", mae.display(), traduzir(&e)))?;
     }
@@ -364,17 +364,17 @@ fn com_tentativas<T>(mut fazer: impl FnMut() -> io::Result<T>) -> io::Result<T> 
     Err(ultimo.unwrap())
 }
 
-fn ler_com_tentativas(de: &Path) -> Result<Vec<u8>, String> {
+pub(crate) fn ler_com_tentativas(de: &Path) -> Result<Vec<u8>, String> {
     com_tentativas(|| fs::read(de)).map_err(|e| format!("não consegui ler {}: {}", de.display(), traduzir(&e)))
 }
 
-fn remover_com_tentativas(de: &Path) -> Result<(), String> {
+pub(crate) fn remover_com_tentativas(de: &Path) -> Result<(), String> {
     com_tentativas(|| fs::remove_file(de)).map_err(|e| format!("não consegui tirar {} do lugar antigo: {}", de.display(), traduzir(&e)))
 }
 
 /// Apaga a pasta e as de dentro dela, de baixo para cima, só as que estão vazias. Uma com qualquer coisa dentro fica, e
 /// um atalho nunca é seguido nem apagado.
-fn apagar_se_vazia(pasta: &Path) {
+pub(crate) fn apagar_se_vazia(pasta: &Path) {
     if !fs::symlink_metadata(pasta).map_or(false, |m| m.is_dir() && !m.file_type().is_symlink()) {
         return;
     }

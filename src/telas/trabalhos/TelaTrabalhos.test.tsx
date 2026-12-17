@@ -39,7 +39,7 @@ describe("a tela Trabalhos", () => {
   const aoImportar = vi.fn();
   let nomes: { solto: string; dentro: string; outro: string; pasta: string };
 
-  const desenhar = async (extra: { trabalhoDeOndeVeio?: string } = {}) => {
+  const desenhar = async (extra: Partial<React.ComponentProps<typeof TelaTrabalhos>> = {}) => {
     await act(async () =>
       raiz.render(
         <>
@@ -134,18 +134,87 @@ describe("a tela Trabalhos", () => {
     expect(aoAbrir.mock.calls[0][0]).toBe(`${nomes.solto}.apud`);
   });
 
-  it("o ⋯ de um trabalho: Abrir, Renomear…, Duplicar, Mover para… e Apagar, em vermelho; Esc fecha e o foco volta ao ⋯", async () => {
+  const rotulosDoMenu = () => Array.from(document.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')).map((l) => l.querySelector(".ap-menu__rotulo")?.textContent);
+
+  it("o ⋯ de um trabalho (R6h): Mostrar na pasta, Exportar…, Renomear…, Duplicar, Mover para… e Apagar, em vermelho; sem “Abrir”; Esc fecha e o foco volta ao ⋯", async () => {
     await semear();
-    await desenhar();
+    await desenhar({ noPrograma: true });
     const mais = porRotulo(`Mais opções de ${nomes.solto}`)!;
     await clicar(mais);
-    const linhas = Array.from(document.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]'));
-    expect(linhas.map((l) => l.querySelector(".ap-menu__rotulo")?.textContent)).toEqual(["Abrir", "Renomear…", "Duplicar", "Mover para…", "Apagar"]);
+    expect(rotulosDoMenu()).toEqual(["Mostrar na pasta", "Exportar…", "Renomear…", "Duplicar", "Mover para…", "Apagar"]);
     expect(linhaDoMenu("Apagar")!.hasAttribute("data-perigoso")).toBe(true);
     expect(mais.getAttribute("aria-expanded")).toBe("true");
     await tecla(document.activeElement!, "Escape");
     expect(document.querySelector('[role="menu"]')).toBeNull();
     expect(document.activeElement).toBe(mais);
+  });
+
+  it("na prévia do navegador não há pasta: o ⋯ não tem “Mostrar na pasta”", async () => {
+    await semear();
+    await desenhar({ noPrograma: false });
+    await clicar(porRotulo(`Mais opções de ${nomes.solto}`));
+    expect(rotulosDoMenu()).toEqual(["Exportar…", "Renomear…", "Duplicar", "Mover para…", "Apagar"]);
+  });
+
+  it("o ⋯ pelo teclado: abre com o foco no primeiro item, e a seta para baixo anda na ordem nova", async () => {
+    await semear();
+    await desenhar({ noPrograma: true });
+    const mais = porRotulo(`Mais opções de ${nomes.solto}`)!;
+    await clicar(mais);
+    expect(document.activeElement?.textContent).toContain("Mostrar na pasta");
+    await tecla(document.activeElement!, "ArrowDown");
+    expect(document.activeElement?.textContent).toContain("Exportar…");
+    await tecla(document.activeElement!, "ArrowDown");
+    expect(document.activeElement?.textContent).toContain("Renomear…");
+    await tecla(document.activeElement!, "End");
+    expect(document.activeElement?.textContent).toContain("Apagar");
+  });
+
+  it("“Mostrar na pasta” mostra o arquivo do trabalho, com o caminho inteiro", async () => {
+    await semear();
+    const mostrar = vi.spyOn(armazenamento, "mostrarArquivo").mockResolvedValue();
+    const pasta = vi.spyOn(armazenamento, "pasta").mockResolvedValue("C:\\Users\\Ana\\Documents\\Apud");
+    await desenhar({ noPrograma: true });
+    await clicar(porRotulo(`Mais opções de ${nomes.dentro}`));
+    await clicar(linhaDoMenu("Mostrar na pasta"));
+    await esperar();
+    expect(mostrar).toHaveBeenCalledWith(`C:\\Users\\Ana\\Documents\\Apud\\${nomes.pasta}\\${nomes.dentro}.apud`);
+    mostrar.mockRestore();
+    pasta.mockRestore();
+  });
+
+  it("“Exportar…” abre a janela Exportar sem abrir o trabalho; salvar monta o arquivo, o Apud lembra, e o foco volta ao ⋯", async () => {
+    await semear();
+    const carregar = vi.fn(async (arquivo: string) => {
+      const r = lerArquivo(await armazenamento.ler(arquivo));
+      if (!r.ok) throw new Error(r.erro);
+      return r.trabalho;
+    });
+    const montar = vi.fn(async (_pedido: { formato: string; titulo: string }) => "C:\\Saida\\Artigo.pdf");
+    await desenhar({ noPrograma: true, pecasDoExportar: { carregar, montar } });
+    const mais = porRotulo(`Mais opções de ${nomes.solto}`)!;
+    await clicar(mais);
+    await clicar(linhaDoMenu("Exportar…"));
+    await esperar();
+    expect(carregar).toHaveBeenCalledWith(`${nomes.solto}.apud`);
+    expect(aoAbrir).not.toHaveBeenCalled();
+    expect(document.querySelector(".ap-janela__titulo")?.textContent).toBe("Exportar");
+    await act(async () => void document.querySelector("#ex-formulario")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    await esperar();
+    expect(montar).toHaveBeenCalledOnce();
+    expect(montar.mock.calls[0][0]).toMatchObject({ formato: "pdf", titulo: nomes.solto });
+    expect(document.querySelector(".ap-janela")).toBeNull();
+    expect(document.querySelector(".ap-aviso")?.textContent).toContain("PDF salvo: Artigo.pdf");
+    expect(JSON.parse(localStorage.getItem("apud:exportar-lembrancas") ?? "{}")[`${nomes.solto}.apud`]?.ultimo?.pdf?.caminho).toBe("C:\\Saida\\Artigo.pdf");
+    expect(document.activeElement).toBe(mais);
+  });
+
+  it("“Exportar…” de um trabalho que não abre fica desativado", async () => {
+    await semear();
+    await armazenamento.criar(`Quebrado ${n}`, "isto não é um trabalho");
+    await desenhar({ noPrograma: true });
+    await clicar(porRotulo(`Mais opções de Quebrado ${n}`) ?? porRotulo(`Mais opções de Quebrado ${n}.apud`));
+    expect(linhaDoMenu("Exportar…")?.getAttribute("aria-disabled") ?? (linhaDoMenu("Exportar…") as HTMLButtonElement | undefined)?.disabled?.toString()).toMatch(/true/);
   });
 
   it("apagar não pergunta: o trabalho sai da lista, e o aviso traz “Desfazer”, que o devolve sem tocar no arquivo", async () => {

@@ -700,3 +700,11 @@ Eram os itens 8 (onde a frase começa e acaba) e 17 (os cinco comportamentos do 
 - **Os cinco comportamentos** (item 17): a linha do cursor um pouco acima do meio da tela, o texto sumindo no alto e embaixo, as citações só na cor, nada na tela ao digitar, e "Sair do foco", as palavras e "Salvo" ao mexer o mouse.
 - **O Localizar e substituir** (item 20): a barrinha do Ctrl+F e o cartão do Ctrl+H, com "Substituir" e "Substituir todos".
 
+## Resolvidas na R6h, as Preferências e a tela Modelos (17/12/2026)
+Eram os itens 2, 11, 26 e 27 do grupo "Etapa 6" em `pendencias.md`, a parte "Preferências", "Exportar…" e "Mostrar na pasta" do item 25 e a parte "janela de importar dos modelos" do item 28, mais os itens M-44, M-65, M-66 e M-67 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6h.md`.
+- **Onde o e-mail para o Crossref é guardado** (item 2): já era uma preferência do programa (`apud:email-do-crossref`, neste computador), e não de uma obra ou de um trabalho; nada a converter. A janela Preferências lê e grava o mesmo lugar, então quem já o preencheu o encontra lá.
+- **A pasta dos trabalhos trocada nas Preferências** (item 11): "Trocar…" leva tudo (os trabalhos, as pastas e a subpasta "Arquivos do Apud"): cada arquivo é copiado e conferido, e só depois que tudo chegou o Apud tira da pasta antiga. Se algo falha no meio, nada sai da antiga e ela continua valendo. Antes de copiar, o Apud confere se a pasta nova serve (vazia, ou uma pasta do Apud sem nomes repetidos) e para, dizendo quais nomes se repetem.
+- **"Salvar" sem a janela do Windows** (item 26): decisão do Francisco (17/12/2026): fica como está. Toda exportação abre o "Salvar como", na pasta da última exportação do trabalho (registrado na seção 3.5 de `reforma-decisoes-ux.md`).
+- **"Exportar…" e "Mostrar na pasta" no ⋯ do trabalho** (item 27 e parte do 25): o ⋯ ficou Mostrar na pasta · Exportar… · Renomear… · Duplicar · Mover para… · Apagar. "Exportar…" abre a janela Exportar sem abrir o trabalho no editor. "Travar as obras" vai para a R6j, junto com "Destravar" (decisão do Francisco).
+- **A janela Preferências de verdade** (parte do item 25): no lugar da janelinha provisória da R6f.
+- **A janela "Importar" dos modelos** (parte do item 28): refeita com as peças, sem as frases de explicação.
