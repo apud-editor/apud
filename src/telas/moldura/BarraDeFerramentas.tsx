@@ -7,7 +7,10 @@
 // escrito à mão, o menu que abre junto) é da R6k; até lá, abrir um campo abre o ⚙ do bloco, como o selo fazia.
 //
 // A barra de contexto (R6c, M-14): com o cursor numa tabela ou numa figura (ou a página em branco e o índice selecionados),
-// as opções do bloco tomam o lugar dos botões de inserir, e "Ver elementos" fica só com o ícone, para caber. Na Abertura
+// as opções do bloco tomam o lugar dos botões de inserir, e "Ver elementos" fica só com o ícone, para caber. Na tabela e na
+// figura (revisão das fotos da R6c, como no Google Docs), o que não vale ali sai da barra e dá lugar ao que vale: o "Tabela ▾"
+// (ou o "Figura ▾") fica no lugar do campo do tipo; numa tabela, os botões de lista saem (a célula não tem lista) e o botão
+// do alinhamento alinha o texto das células do cursor ou da seleção. Na Abertura
 // (M-10), o campo do tipo diz em que elemento o cursor está, e o negrito, o itálico, o sobrescrito e o desfazer valem nela.
 //
 // Na janela estreita (abaixo de 1360 px; reforma-decisoes-visual.md, seção 7, "A janela de 1000 px"): os cinco botões de
@@ -20,6 +23,8 @@ import type { ChainedCommands, Editor as CampoDaAbertura } from "@tiptap/core";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { haBarraDeContexto } from "../../editor/barra-de-contexto";
 import { focoNaAbertura } from "../../editor/foco-na-abertura";
+import { alinhamentoDaSelecao, alinharCelulas } from "../../editor/tabela";
+import type { AlinhamentoDaCelula } from "../../documento/modelo";
 import { BotaoDeIcone, Botao } from "../../pecas/Botao";
 import { CampoComLista } from "../../pecas/Campo";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
@@ -41,6 +46,13 @@ import { JANELA_ESTREITA } from "./lugar-do-texto";
 
 /** Abaixo desta janela, o sobrescrito e as listas também vão para o ⋯. */
 export const JANELA_MUITO_ESTREITA = 1100;
+
+/** O ícone do alinhamento de uma célula da tabela. */
+const ICONE_DA_CELULA: Record<AlinhamentoDaCelula, NomeDeIcone> = {
+  "à esquerda": "alinhar-esquerda",
+  centralizado: "alinhar-centro",
+  "à direita": "alinhar-direita",
+};
 
 const ICONE_DO_ALINHAMENTO: Record<Alinhamento, NomeDeIcone> = {
   justificado: "alinhar-justificado",
@@ -72,6 +84,8 @@ interface Props {
   estrutura?: { aberta: boolean; aoAlternar: () => void };
   /** As barras de contexto (a da tabela e da figura, a da página em branco, a do índice): cada uma só aparece no bloco dela. */
   contexto?: ReactNode;
+  /** O "Tabela ▾" ou o "Figura ▾": no lugar do campo do tipo, com o cursor numa tabela ou numa figura. */
+  contextoNoTipo?: ReactNode;
 }
 
 /** Mousedown sem foco: assim o editor não perde a seleção quando se clica num botão da barra. */
@@ -83,7 +97,7 @@ function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: 
   return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sobrescrito: e.isActive("superscript") };
 }
 
-export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, ajustes, aoAbrirPainel, verElementos, aoAlternarVerElementos, estrutura, contexto }: Props) {
+export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, ajustes, aoAbrirPainel, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const teclado = useParadaUnica(raiz);
   const largura = useLarguraDaJanela();
@@ -109,6 +123,9 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         podeMudarDeTipo: ehTransformavel(no),
         // Numa célula, o tipo do parágrafo não vale (a tabela tem o dela): o campo, apagado, diz onde o cursor está (17e-A, 7c).
         naTabela: rotuloDaTabela(no),
+        emTabela: no?.type.name === NO_DA_TABELA,
+        // O alinhamento das células do cursor ou da seleção (o botão do alinhamento, numa tabela).
+        alinhamentoDaCelula: no?.type.name === NO_DA_TABELA ? alinhamentoDaSelecao(e.state) : null,
         ajustavel: JSON.stringify(nota ? blocoDaNota(nota.nota) : blocoAjustavel(no)),
         ehNota: !!nota,
         negrito: e.isActive("bold"),
@@ -168,9 +185,14 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         { id: "negrito", icone: "negrito" as const, nome: "Negrito (Ctrl+B)", ligado: estado.negrito, apagado: false, fazer: cmd((c) => c.toggleBold()) },
         { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: estado.italico, apagado: false, fazer: cmd((c) => c.toggleItalic()) },
         { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: estado.sobrescrito, apagado: false, fazer: cmd((c) => c.toggleSuperscript()), some: muitoEstreita },
-        { id: "lista", icone: "lista" as const, nome: "Lista", ligado: estado.lista, apagado: false, fazer: cmd((c) => (c.toggleBulletList as () => ChainedCommands)()), some: muitoEstreita },
-        { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: estado.listaEmSequencia, apagado: false, fazer: cmd((c) => (c.toggleOrderedList as () => ChainedCommands)()), some: muitoEstreita },
-      ];
+        // Numa tabela, os botões de lista saem: a célula não aceita lista.
+        ...(estado.emTabela
+          ? []
+          : [
+              { id: "lista", icone: "lista" as const, nome: "Lista", ligado: estado.lista, apagado: false, fazer: cmd((c) => (c.toggleBulletList as () => ChainedCommands)()), some: muitoEstreita },
+              { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: estado.listaEmSequencia, apagado: false, fazer: cmd((c) => (c.toggleOrderedList as () => ChainedCommands)()), some: muitoEstreita },
+            ]),
+      ].map((f) => (estado.emTabela && f.id === "sobrescrito" ? { ...f, some: false } : f));
   // A barra de contexto toma o lugar dos botões de inserir (M-14); na Abertura, nem uma nem outros (ela tem o "+ Adicionar").
   const comContexto = !naAbertura && estado.contexto && !!contexto;
   const verSoIcone = estreita || comContexto;
@@ -189,27 +211,61 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
       <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={!naAbertura && !estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.desfazer : cmd((c) => c.undo())} />
       <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={!naAbertura && !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : cmd((c) => c.redo())} />
       <Separador />
-      <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
+      {!naAbertura && estado.naTabela && contextoNoTipo ? (
+        contextoNoTipo
+      ) : (
+        <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
+      )}
       <CampoDeValor rotulo="Letra" valor={naAbertura ? undefined : valores.letra} largura={estreita ? 150 : 176} aoAbrir={abrirOsAjustes} />
       <CampoDeValor rotulo="Tamanho" valor={naAbertura ? undefined : valores.tamanho} largura={76} aoAbrir={abrirOsAjustes} />
       <CampoDeValor rotulo="Entrelinha" valor={naAbertura ? undefined : valores.entrelinha} largura={estreita ? 80 : 88} aoAbrir={abrirOsAjustes} />
-      <BotaoDeIcone
-        nome={valores.textoDoAlinhamento && !naAbertura ? `Alinhamento: ${valores.textoDoAlinhamento} (${ATALHO_DOS_AJUSTES.texto})` : "Alinhamento"}
-        icone={ICONE_DO_ALINHAMENTO[valores.alinhamento ?? "justificado"]}
-        disabled={!valores.alinhamento || !!naAbertura}
-        aria-haspopup="dialog"
-        // Como os campos de valor: o clique aqui não conta como "clique fora" dos ajustes, e o botão abre e fecha.
-        data-ajustes=""
-        onMouseDown={semTirarOFoco}
-        onClick={abrirOsAjustes}
-      />
+      {estado.emTabela && !naAbertura ? (
+        // Numa tabela, o alinhamento é o das células do cursor ou da seleção, como no Word e no Google Docs.
+        <BotaoDeMenu
+          nome="Alinhar o texto das células"
+          icone={estado.alinhamentoDaCelula && estado.alinhamentoDaCelula !== "misto" ? ICONE_DA_CELULA[estado.alinhamentoDaCelula] : ICONE_DO_ALINHAMENTO[valores.alinhamento ?? "esquerda"]}
+          largura={232}
+          itens={() =>
+            (
+              [
+                ["modelo", "Como o modelo", null],
+                ["esq", "À esquerda", "à esquerda"],
+                ["cen", "Ao centro", "centralizado"],
+                ["dir", "À direita", "à direita"],
+              ] as const
+            ).map<ItemDoMenu>(([id, rotulo, a]) => ({
+              tipo: "item",
+              id,
+              rotulo,
+              icone: a ? ICONE_DA_CELULA[a] : undefined,
+              marcado: estado.alinhamentoDaCelula === a,
+              aoEscolher: () => {
+                const tr = alinharCelulas(editor.state, a);
+                if (tr) editor.view.dispatch(tr);
+                editor.commands.focus();
+              },
+            }))
+          }
+        />
+      ) : (
+        <BotaoDeIcone
+          nome={valores.textoDoAlinhamento && !naAbertura ? `Alinhamento: ${valores.textoDoAlinhamento} (${ATALHO_DOS_AJUSTES.texto})` : "Alinhamento"}
+          icone={ICONE_DO_ALINHAMENTO[valores.alinhamento ?? "justificado"]}
+          disabled={!valores.alinhamento || !!naAbertura}
+          aria-haspopup="dialog"
+          // Como os campos de valor: o clique aqui não conta como "clique fora" dos ajustes, e o botão abre e fecha.
+          data-ajustes=""
+          onMouseDown={semTirarOFoco}
+          onClick={abrirOsAjustes}
+        />
+      )}
       <Separador />
       {formatar
         .filter((f) => !f.some)
         .map((f) => (
           <BotaoDeIcone key={f.id} nome={f.nome} icone={f.icone} ligado={f.ligado} disabled={f.apagado} onMouseDown={semTirarOFoco} onClick={f.fazer} />
         ))}
-      {muitoEstreita ? (
+      {muitoEstreita && formatar.some((f) => f.some) ? (
         <BotaoDeMenu
           nome="Mais formatação"
           itens={() => formatar.filter((f) => f.some).map<ItemDoMenu>((f) => ({ tipo: "item", id: f.id, rotulo: f.nome, icone: f.icone, marcado: f.ligado, chave: true, desativado: f.apagado, aoEscolher: f.fazer }))}

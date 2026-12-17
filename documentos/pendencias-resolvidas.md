@@ -691,6 +691,6 @@ Eram os itens 5 e 10 do grupo "Etapa 6" em `pendencias.md`. O detalhe está em `
 
 ## Resolvidas na R6c, a Abertura, a tabela e as figuras (17/12/2026)
 Eram a parte "a barra da tabela encolhendo" do item 19 e a parte "Tabela ▾" do item 24 do grupo "Etapa 6" em `pendencias.md`, mais os itens M-10, M-13, M-14 e M-29 a M-35 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6c.md`.
-- **A barra da tabela a 1000 px** (item 19): abaixo de 1360 px, a barra mostra "Tabela ▾", "Linha abaixo", "Coluna à direita" e "Apagar"; o resto vai para o "Tabela ▾". A da figura fica só com "Figura ▾" e "Apagar".
-- **O "Tabela ▾"** (item 24): ligado ao motor, com Tabela ou Quadro, o alinhamento das células, o fio embaixo, a primeira linha como cabeçalho, a fonte da obra e as larguras das colunas.
+- **A barra da tabela a 1000 px** (item 19): abaixo de 1360 px, Juntar e Separar vão para o "Tabela ▾", e o "Tabela ▾" fica no lugar do campo do tipo. A da figura fica só com "Figura ▾" e "Apagar".
+- **O "Tabela ▾"** (item 24): ligado ao motor (troca Tabela por Quadro); o alinhamento das células, a borda inferior, a primeira linha como cabeçalho, a fonte da obra e as larguras das colunas moram na janelinha do "⋯", que segue a seleção.
 

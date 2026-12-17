@@ -732,10 +732,14 @@ export default function Editor({
         verElementos={verElementos}
         aoAlternarVerElementos={alternarVerElementos}
         {...(esquerda ? {} : { estrutura: { aberta: estruturaAberta, aoAlternar: alternarEstrutura } })}
+        contextoNoTipo={
+          // Revisão das fotos da R6c: o "Tabela ▾" (ou o "Figura ▾") no lugar do campo do tipo.
+          <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} parte="menu" {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+        }
         contexto={
           // R6c (M-14): as barras do bloco onde o cursor está moram na barra de ferramentas, no lugar dos botões de inserir.
           <>
-            <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+            <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} parte="barra" {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
             <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
             <BarraDoIndice editor={editor} aoAbrirRemissivas={setRemissivasDoBloco} />
           </>

@@ -46,6 +46,7 @@ import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { nosDaEpigrafe } from "./epigrafe";
+import { DestaqueNaTabela } from "./destaque-na-tabela";
 import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
@@ -928,6 +929,7 @@ export function extensoesDoApud(
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),
     CelulaDoCursor,
+    DestaqueNaTabela,
   ];
 }
 

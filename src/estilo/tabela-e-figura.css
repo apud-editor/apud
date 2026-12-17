@@ -130,6 +130,10 @@
 .texto .tabela .selectedCell::after {
   display: none;
 }
+/* O que uma parte da janelinha "⋯" muda (com o mouse ou o foco nela): o fundo `marcado`. */
+.texto .tabela .celula-em-destaque {
+  background: var(--marcado);
+}
 /* "Fio embaixo" da linha (3f): no editor, uma linha mais escura embaixo da linha da tabela. */
 .texto .tabela tr[data-fio] > td,
 .texto .tabela tr[data-fio] > th {

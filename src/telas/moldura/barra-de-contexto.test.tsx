@@ -89,6 +89,50 @@ describe("a barra de contexto na barra de ferramentas", () => {
     expect(div.querySelector('.md-barra [data-testid="contexto"]')).not.toBeNull();
   });
 
+  it("numa tabela, o “Tabela ▾” toma o lugar do campo do tipo, as listas saem e o alinhamento é o das células", async () => {
+    const desenharComTipo = async () =>
+      act(async () =>
+        raiz.render(
+          <BarraDeFerramentas
+            editor={editor as never}
+            aoInserir={() => {}}
+            aoInserirDaLista={() => {}}
+            titulos={new TitulosDoTrabalho()}
+            ajustes={new ControleDosAjustes()}
+            verElementos={false}
+            aoAlternarVerElementos={() => {}}
+            contexto={<span data-testid="contexto">Opções da tabela</span>}
+            contextoNoTipo={<span data-testid="no-tipo">Tabela ▾</span>}
+          />,
+        ),
+      );
+    cursorEm(2);
+    await desenharComTipo();
+    // No texto comum: o campo do tipo, as listas e o alinhamento do parágrafo.
+    expect(div.querySelector('[data-testid="no-tipo"]')).toBeNull();
+    expect(nomes()).toContain("Lista");
+    expect(nomes()).not.toContain("Alinhar o texto das células");
+    cursorEm(naTabela());
+    await desenharComTipo();
+    expect(div.querySelector('[data-testid="no-tipo"]')).not.toBeNull();
+    expect(nomes()).not.toContain("Lista");
+    expect(nomes()).not.toContain("Lista em sequência");
+    // O sobrescrito fica à vista (sobra lugar sem as listas).
+    expect(nomes()).toContain("Sobrescrito (Ctrl+.)");
+    const alinhar = Array.from(div.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === "Alinhar o texto das células")!;
+    expect(alinhar.getAttribute("aria-haspopup")).toBe("menu");
+    await act(async () => alinhar.click());
+    const item = (r: string) => Array.from(document.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')).find((e) => e.textContent?.trim() === r)!;
+    expect(item("Como o modelo").getAttribute("aria-checked")).toBe("true");
+    await act(async () => item("Ao centro").click());
+    let alinhamento: unknown = null;
+    editor.state.doc.descendants((no) => {
+      if (alinhamento === null && (no.type.name === "tableCell" || no.type.name === "tableHeader")) alinhamento = no.attrs.alinhamento;
+      return alinhamento === null;
+    });
+    expect(alinhamento).toBe("centralizado");
+  });
+
   it("na Abertura, nem inserir nem contexto: o campo do tipo diz o elemento, e o Desfazer é o da Abertura", async () => {
     cursorEm(naTabela());
     await desenhar();

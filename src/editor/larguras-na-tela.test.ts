@@ -22,6 +22,7 @@ import {
   largurasDaGrade,
   lerPorcentagem,
   mudarATabela,
+  mudarColunas,
   mudarUmaColuna,
   porLarguras,
   porcentagemEscrita,
@@ -67,6 +68,32 @@ describe("as contas da largura pela tela", () => {
     expect(tudo).toEqual([98, 1, 1]);
     expect(conferirLarguras(tudo, 3)).toBeNull();
     expect(mudarUmaColuna([60], 0, 80)).toEqual([80]);
+  });
+
+  it("“Colunas selecionadas” dá o valor a cada uma, e as outras dividem o resto: a tabela fica da mesma largura", () => {
+    // Duas de quatro colunas a 30%: as outras duas dividem os 40% que sobram, na proporção que tinham.
+    const r = mudarColunas([10, 20, 30, 40], [1, 2], 30);
+    expect(r[1]).toBe(30);
+    expect(r[2]).toBe(30);
+    expect(r[0]).toBeCloseTo(40 * (10 / 50), 1);
+    expect(soma(r)).toBeCloseTo(100, 6);
+    // Numa tabela de 80%, continua 80%.
+    expect(soma(mudarColunas([20, 20, 20, 20], [0, 3], 30))).toBeCloseTo(80, 6);
+    // Uma coluna só: o mesmo que mudarUmaColuna.
+    expect(mudarColunas([30, 70], [0], 40)).toEqual(mudarUmaColuna([30, 70], 0, 40));
+    // Nenhuma (ou fora da tabela): nada muda.
+    expect(mudarColunas([30, 70], [], 40)).toEqual([30, 70]);
+    expect(mudarColunas([30, 70], [5], 40)).toEqual([30, 70]);
+  });
+
+  it("“Colunas selecionadas” largas demais: as outras ficam com o mínimo, e a tabela não passa da largura do texto", () => {
+    const r = mudarColunas([25, 25, 25, 25], [0, 1], 60);
+    expect(r).toEqual([49, 49, 1, 1]);
+    expect(conferirLarguras(r, 4)).toBeNull();
+    // Todas as colunas: cada uma com o valor, até caberem nos 100%.
+    expect(mudarColunas([30, 70], [0, 1], 20)).toEqual([20, 20]);
+    expect(mudarColunas([30, 70], [0, 1], 80)).toEqual([50, 50]);
+    expect(mudarColunas([20, 20, 20], [0, 1, 2], 40)).toEqual([33.3, 33.3, 33.3]);
   });
 
   it("“A tabela” muda todas na mesma proporção, entre o mínimo e 100%", () => {

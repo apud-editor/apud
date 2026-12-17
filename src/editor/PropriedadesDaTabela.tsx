@@ -1,23 +1,32 @@
-// "Propriedades da tabela" (revisão das fotos da R6c): o Francisco achou o "Tabela ▾" com as opções da tabela "mal acabado"
-// (uma lista comprida, várias linhas acesas ao mesmo tempo) e pediu "algo mais parecido com o que o Word e o Google Docs
-// fazem". Os dois juntam essas opções numa janela de propriedades da tabela, em seções: o Word, em "Propriedades da tabela"
-// (Tabela, Linha, Coluna, Célula); o Google Docs, num painel com Linhas, Colunas, Alinhamento e Cor. Aqui é uma janelinha
-// (a peça comum), aberta por "Propriedades…" na barra da tabela, com as peças comuns e quatro seções:
-//   - Colunas: as larguras (a janelinha "Larguras das colunas" de antes, inteira);
-//   - Células: o alinhamento do texto das células do cursor ou da seleção (Modelo, Esquerda, Centro, Direita);
-//   - Linhas: a primeira linha como cabeçalho e o fio embaixo da linha do cursor;
-//   - Fonte: "Elaborado pelo próprio autor" e a obra da fonte;
-// e, num trabalho em duas colunas, "Ocupar as duas colunas". Tudo vale na hora, sem "OK", e o Ctrl+Z desfaz.
+// "Propriedades da tabela" (revisão das fotos da R6c). O Francisco achou o "Tabela ▾" com todas as opções "mal acabado" e
+// pediu algo mais parecido com o Word e o Google Docs, que juntam essas opções numa janela de propriedades. Depois, pediu
+// que ela fosse "dinâmica com base no que está selecionado" e que ficasse claro, "sem o usuário ter que pensar muito", o que
+// muda a tabela toda e o que muda cada coluna. A janelinha (a peça comum), aberta pelo "⋯" da barra da tabela, tem:
+//   - Tabela toda (sempre): a largura, "Distribuir as colunas", "Largura automática", a primeira linha como cabeçalho e, num
+//     trabalho em duas colunas, "Ocupar as duas colunas";
+//   - e o que vale para a seleção (selecao-da-tabela.ts):
+//       o cursor numa célula: "Esta coluna" (largura e alinhamento) e "Esta linha" (a borda inferior);
+//       colunas inteiras: "Esta coluna" ou "Colunas selecionadas" (largura e alinhamento);
+//       linhas inteiras: "Esta linha" ou "Linhas selecionadas" (a borda inferior e o alinhamento);
+//       algumas células: "Células selecionadas" (o alinhamento);
+//       a tabela inteira: o alinhamento vai para "Tabela toda";
+//   - Fonte (sempre): "Elaborado pelo próprio autor" e "Fonte da obra…".
+// Com o mouse ou o foco numa parte, as células que ela muda ganham o fundo marcado na tabela (destaque-na-tabela.ts). O nome
+// da coluna (o texto do cabeçalho em cima dela) e o da linha (o da primeira célula) vêm no nome da parte. Tudo vale na hora,
+// sem "OK", e o Ctrl+Z desfaz.
 
-import type { ReactNode } from "react";
-import type { Editor as EditorTipTap } from "@tiptap/react";
+import { useEffect, type ReactNode } from "react";
+import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import type { AlinhamentoDaCelula } from "../documento/modelo";
 import { Botao } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { Interruptor } from "../pecas/Interruptor";
 import { Janelinha } from "../pecas/Janelinha";
 import type { Ancora } from "../pecas/useFlutuar";
-import { LargurasDaTabela } from "./LarguraDaTabela";
+import { destacarNaTabela } from "./destaque-na-tabela";
+import { LarguraDaTabelaToda, LarguraDasColunas } from "./LarguraDaTabela";
+import { alinhamentoDasCelulas, alinharAsCelulas, bordaInferiorDasLinhas, celulasDaParte, porBordaInferior, selecaoNaTabela, type ParteDaTabela } from "./selecao-da-tabela";
+import { gradeDoBloco } from "./tabela";
 
 /** A largura da janelinha: cabe a escolha das quatro opções do alinhamento e os campos das larguras. */
 export const LARGURA_DAS_PROPRIEDADES = 340;
@@ -29,10 +38,6 @@ export interface EstadoDaTabela {
   pos: number;
   /** As larguras das colunas, em texto (JSON), como a barra as guarda. */
   larguras: string;
-  coluna: number | null;
-  /** O alinhamento das células da seleção: null é o do modelo; "misto", quando elas diferem. */
-  alinhamento: AlinhamentoDaCelula | null | "misto";
-  fio: boolean;
   cabecalho: boolean;
   fontePropria: boolean;
   duasColunas: boolean;
@@ -45,57 +50,135 @@ interface Props {
   nome: "tabela" | "quadro";
   /** O modelo põe o texto em duas colunas: só então "Ocupar as duas colunas" aparece (ou quando já está ligado). */
   emDuasColunas: boolean;
-  aoAlinhar: (a: AlinhamentoDaCelula | null) => void;
   aoMudarCabecalho: () => void;
-  aoMudarFio: () => void;
   aoMudar: (parcial: { fontePropria?: boolean; duasColunas?: boolean }) => void;
   /** Abre a janelinha "Fonte da obra" (sem isto, o documento de exemplo, não há obras para escolher). */
   aoEscolherAFonte?: () => void;
 }
 
-function Secao({ nome, children }: { nome: string; children: ReactNode }) {
+/** Uma parte da janelinha. Com o mouse ou o foco nela, as células que ela muda ficam em destaque na tabela. */
+function Parte({ nome, celulas, editor, children }: { nome: string; celulas: readonly number[]; editor: EditorTipTap; children: ReactNode }) {
+  const acender = () => destacarNaTabela(editor.view, celulas);
+  const apagar = () => destacarNaTabela(editor.view, []);
   return (
-    <section className="tb-propriedades__secao" aria-label={nome}>
+    <section className="tb-propriedades__secao" aria-label={nome} onMouseEnter={acender} onMouseLeave={apagar} onFocus={acender} onBlur={apagar}>
       <h3 className="tb-propriedades__nome">{nome}</h3>
       {children}
     </section>
   );
 }
 
-/** O miolo da janelinha. Fica à parte para o teste o desenhar sem a janelinha. */
-export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoAlinhar, aoMudarCabecalho, aoMudarFio, aoMudar, aoEscolherAFonte }: Props) {
+/** A escolha do alinhamento do texto das células da parte. */
+function AlinharAsCelulas({ editor, celulas, rotulo }: { editor: EditorTipTap; celulas: readonly number[]; rotulo: string }) {
+  const agora = alinhamentoDasCelulas(editor.state, celulas);
+  return (
+    <div className="tb-propriedades__linha" title="“Modelo” segue o modelo do trabalho. O alinhamento aparece na Prévia e no PDF.">
+      <span className="tb-propriedades__rotulo">Alinhar o texto</span>
+      <EscolhaEntrePoucas<Alinhar>
+        rotulo={rotulo}
+        opcoes={[
+          { valor: "modelo", rotulo: "Modelo" },
+          { valor: "à esquerda", rotulo: "Esquerda" },
+          { valor: "centralizado", rotulo: "Centro" },
+          { valor: "à direita", rotulo: "Direita" },
+        ]}
+        valor={agora === "misto" ? undefined : (agora ?? "modelo")}
+        aoMudar={(v) => {
+          const tr = alinharAsCelulas(editor.state, celulas, v === "modelo" ? null : v);
+          if (tr) editor.view.dispatch(tr);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Um número para cada versão do documento (cada mudança faz um documento novo): a janelinha se redesenha quando ele muda. */
+const versoes = new WeakMap<object, number>();
+let ultimaVersao = 0;
+function versaoDo(doc: object): number {
+  let v = versoes.get(doc);
+  if (v === undefined) versoes.set(doc, (v = ++ultimaVersao));
+  return v;
+}
+
+const entreAspas = (t: string | null) => (t ? ` · “${t}”` : "");
+
+/** O miolo da janelinha. */
+export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCabecalho, aoMudar, aoEscolherAFonte }: Props) {
+  // Relê a cada mudança no texto ou na seleção: a janelinha acompanha o que está selecionado.
+  useEditorState({ editor, selector: ({ editor: e }) => `${JSON.stringify(e.state.selection.toJSON())}|${versaoDo(e.state.doc)}` });
+  // Ao fechar, o destaque sai da tabela.
+  useEffect(() => () => destacarNaTabela(editor.view, []), [editor]);
+
+  const sel = selecaoNaTabela(editor.state);
+  const grade = gradeDoBloco(editor.state, estado.pos);
   const artigo = nome === "quadro" ? "o" : "a";
-  const alinhamento: Alinhar | undefined = estado.alinhamento === "misto" ? undefined : (estado.alinhamento ?? "modelo");
+  const larguras = JSON.parse(estado.larguras) as (number | null)[];
+  const celulas = (parte: ParteDaTabela) => (grade ? celulasDaParte(editor.state, grade.pos, parte) : []);
+  const todas = celulas({ colunas: null, linhas: null });
+  const daSelecao = sel && grade && sel.posDaGrade === grade.pos ? sel : null;
+
+  const partes: ReactNode[] = [];
+  if (daSelecao) {
+    const { tipo, colunas, linhas } = daSelecao;
+    const uma = (n: number, singular: string, plural: string) => (n === 1 ? singular : `${plural} (${n})`);
+    if (tipo === "cursor" || tipo === "colunas") {
+      const nomeDaParte = `${uma(colunas.length, "Esta coluna", "Colunas selecionadas")}${colunas.length === 1 ? entreAspas(daSelecao.nomeDaColuna) : ""}`;
+      const daParte = celulas({ colunas, linhas: null });
+      partes.push(
+        <Parte key="colunas" nome={nomeDaParte} celulas={daParte} editor={editor}>
+          <LarguraDasColunas editor={editor} posDoBloco={estado.pos} larguras={larguras} colunas={colunas} />
+          <AlinharAsCelulas editor={editor} celulas={daParte} rotulo={`Alinhar o texto ${colunas.length === 1 ? "desta coluna" : "das colunas selecionadas"}`} />
+        </Parte>,
+      );
+    }
+    if (tipo === "cursor" || tipo === "linhas") {
+      const nomeDaParte = `${uma(linhas.length, "Esta linha", "Linhas selecionadas")}${linhas.length === 1 ? entreAspas(daSelecao.nomeDaLinha) : ""}`;
+      const daParte = celulas({ colunas: null, linhas });
+      const borda = bordaInferiorDasLinhas(editor.state, daSelecao.posDaGrade, linhas);
+      partes.push(
+        <Parte key="linhas" nome={nomeDaParte} celulas={daParte} editor={editor}>
+          <Interruptor
+            ligado={borda}
+            aoMudar={(v) => {
+              const tr = porBordaInferior(editor.state, daSelecao.posDaGrade, linhas, v);
+              if (tr) editor.view.dispatch(tr);
+            }}
+            title={linhas.length === 1 ? "Um traço embaixo desta linha, como o que separa o total das outras linhas." : "Um traço embaixo de cada linha selecionada."}
+          >
+            Borda inferior
+          </Interruptor>
+          {tipo === "linhas" ? <AlinharAsCelulas editor={editor} celulas={daParte} rotulo={`Alinhar o texto ${linhas.length === 1 ? "desta linha" : "das linhas selecionadas"}`} /> : null}
+        </Parte>,
+      );
+    }
+    if (tipo === "celulas") {
+      const daParte = celulas({ colunas, linhas });
+      partes.push(
+        <Parte key="celulas" nome={`Células selecionadas (${daParte.length})`} celulas={daParte} editor={editor}>
+          <AlinharAsCelulas editor={editor} celulas={daParte} rotulo="Alinhar o texto das células selecionadas" />
+        </Parte>,
+      );
+    }
+  }
+
   return (
     <div className="tb-propriedades">
-      <Secao nome="Colunas">
-        <LargurasDaTabela editor={editor} posDoBloco={estado.pos} larguras={JSON.parse(estado.larguras)} coluna={estado.coluna} nome={nome} />
-      </Secao>
-      <Secao nome="Células">
-        <div className="tb-propriedades__linha" title="O alinhamento do texto das células do cursor ou da seleção. “Modelo” segue o modelo do trabalho. O alinhamento aparece na Prévia e no PDF.">
-          <span className="tb-propriedades__rotulo">Alinhar o texto</span>
-          <EscolhaEntrePoucas<Alinhar>
-            rotulo="Alinhar o texto das células"
-            opcoes={[
-              { valor: "modelo", rotulo: "Modelo" },
-              { valor: "à esquerda", rotulo: "Esquerda" },
-              { valor: "centralizado", rotulo: "Centro" },
-              { valor: "à direita", rotulo: "Direita" },
-            ]}
-            valor={alinhamento}
-            aoMudar={(v) => aoAlinhar(v === "modelo" ? null : v)}
-          />
-        </div>
-      </Secao>
-      <Secao nome="Linhas">
+      <Parte nome={nome === "quadro" ? "Quadro todo" : "Tabela toda"} celulas={todas} editor={editor}>
+        <LarguraDaTabelaToda editor={editor} posDoBloco={estado.pos} larguras={larguras} />
         <Interruptor ligado={estado.cabecalho} aoMudar={aoMudarCabecalho} title="A primeira linha vira o cabeçalho (os nomes das colunas), em negrito.">
           Primeira linha é o cabeçalho
         </Interruptor>
-        <Interruptor ligado={estado.fio} aoMudar={aoMudarFio} title="Um fio (uma linha) embaixo da linha do cursor, como o que separa o total.">
-          Fio embaixo da linha do cursor
-        </Interruptor>
-      </Secao>
-      <Secao nome="Fonte">
+        {emDuasColunas || estado.duasColunas ? (
+          <Interruptor ligado={estado.duasColunas} aoMudar={(v) => aoMudar({ duasColunas: v })} title="Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.">
+            Ocupar as duas colunas
+          </Interruptor>
+        ) : null}
+        {daSelecao?.tipo === "tabela" ? <AlinharAsCelulas editor={editor} celulas={todas} rotulo={`Alinhar o texto d${artigo} ${nome} tod${artigo}`} /> : null}
+      </Parte>
+      {partes}
+      <section className="tb-propriedades__secao" aria-label="Fonte">
+        <h3 className="tb-propriedades__nome">Fonte</h3>
         <Interruptor
           ligado={estado.fontePropria}
           aoMudar={(v) => aoMudar({ fontePropria: v })}
@@ -110,22 +193,16 @@ export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoAlinhar,
             </Botao>
           </div>
         ) : null}
-      </Secao>
-      {emDuasColunas || estado.duasColunas ? (
-        <Secao nome="Página">
-          <Interruptor ligado={estado.duasColunas} aoMudar={(v) => aoMudar({ duasColunas: v })} title="Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.">
-            Ocupar as duas colunas
-          </Interruptor>
-        </Secao>
-      ) : null}
+      </section>
     </div>
   );
 }
 
 /** A janelinha "Propriedades da tabela", embaixo de quem a abriu. */
 export function JanelinhaDasPropriedades({ ancora, aoFechar, ...props }: Props & { ancora: Ancora; aoFechar: () => void }) {
+  const titulo = `Propriedades d${props.nome === "quadro" ? "o quadro" : "a tabela"}`;
   return (
-    <Janelinha nome={`Propriedades d${props.nome === "quadro" ? "o quadro" : "a tabela"}`} titulo={`Propriedades d${props.nome === "quadro" ? "o quadro" : "a tabela"}`} ancora={ancora} largura={LARGURA_DAS_PROPRIEDADES} aoFechar={aoFechar}>
+    <Janelinha nome={titulo} titulo={titulo} ancora={ancora} largura={LARGURA_DAS_PROPRIEDADES} aoFechar={aoFechar}>
       <OpcoesDaTabela {...props} />
     </Janelinha>
   );
