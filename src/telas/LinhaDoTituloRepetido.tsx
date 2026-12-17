@@ -3,6 +3,7 @@ import { listaDaAbertura } from "../forma/abertura-na-lista";
 import type { Abertura, Bloco, DadosDoTrabalho } from "../documento/modelo";
 import { tituloRepetido } from "../forma/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { Botao } from "../pecas/Botao";
 import { HistoricoDoTituloRepetido, naoRepetirAqui, repetirAqui, type TituloRepetidoDoDocumento } from "./titulo-repetido";
 
 interface Props {
@@ -20,14 +21,15 @@ interface Props {
 }
 
 /**
- * A linha fina do título repetido, no alto do texto (decisão 19, etapa 3j-2):
- * tudo o que sai no PDF aparece no editor. Na APA, o título do trabalho se
- * repete no começo do texto; aqui ele aparece como a linha "Página nova", em
- * cinza, sem ser um bloco do texto (o que a pessoa escreve não muda).
+ * O título repetido, no alto do texto (decisão 19, etapa 3j-2): tudo o que sai
+ * no PDF aparece no editor. Na APA, o título do trabalho se repete no começo do
+ * texto; desde a R6c (M-35) ele aparece como um título comum, e não como um
+ * botão, sem ser um bloco do texto (o que a pessoa escreve não muda).
  *
  *  - Clicar e apertar Delete: "só este: não repetir". A linha fica apagada, com
  *    o botão "Repetir aqui" para voltar; o Ctrl+Z (Ctrl+Y refaz) também volta.
- *  - O texto já começa pelo título: a linha só avisa, em cinza.
+ *  - O texto já começa pelo título (ou a página de título fica no alto do
+ *    texto): nada aparece, porque nada sai no PDF (M-33: sem frase de aviso).
  */
 export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, lerBlocos, mudancas, abertura }: Props) {
   const [blocos, setBlocos] = useState<Bloco[]>(() => lerBlocos?.() ?? []);
@@ -98,7 +100,6 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
             mudar(naoRepetirAqui(modelo, valor));
           }}
         >
-          <span className="ab-titulo-repetido-rotulo">Título repetido</span>
           <span className="ab-titulo-repetido-texto">{linha.texto}</span>
         </button>
       </div>
@@ -109,30 +110,17 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
     return (
       <div ref={raiz} className="ab-titulo-repetido-lugar" onKeyDown={teclas}>
         <div className="ab-titulo-repetido apagada" role="group" aria-label={`Título não repetido neste trabalho: ${linha.texto}`}>
-          <span className="ab-titulo-repetido-rotulo">Título não repetido</span>
           <span className="ab-titulo-repetido-texto">{linha.texto}</span>
-          <button type="button" className="ab-titulo-repetido-volta" title="Volta a repetir o título no começo do texto (Ctrl+Z também)" onClick={() => mudar(repetirAqui(modelo, valor))}>
-            Repetir aqui
-          </button>
+          <span className="ab-titulo-repetido-volta">
+            <Botao variante="quieto" altura={28} title="Volta a repetir o título no começo do texto (Ctrl+Z também)" onClick={() => mudar(repetirAqui(modelo, valor))}>
+              Repetir aqui
+            </Botao>
+          </span>
         </div>
       </div>
     );
   }
 
-  // Etapa 3k-1b: a página de título no alto do texto (MLA) já tem o título.
-  const noAlto = linha.motivo === "a página de título fica no alto do texto";
-  return (
-    <div ref={raiz} className="ab-titulo-repetido-lugar">
-      <div
-        className="ab-titulo-repetido fixa"
-        role="note"
-        title={noAlto ? "A página de título fica no alto do texto, com o título: o PDF não o repete." : "O primeiro título do texto já é o título do trabalho: o PDF não o repete."}
-      >
-        <span className="ab-titulo-repetido-rotulo">Título repetido</span>
-        <span className="ab-titulo-repetido-texto">
-          {noAlto ? "A página de título está no alto do texto: o Apud não repete o título." : "O texto já começa pelo título: o Apud não o repete."}
-        </span>
-      </div>
-    </div>
-  );
+  // O texto já começa pelo título, ou a página de título (MLA, etapa 3k-1b) fica no alto do texto: o PDF não repete.
+  return null;
 }

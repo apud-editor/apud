@@ -1,4 +1,14 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { Editor as EditorTipTap } from "@tiptap/core";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { Etiqueta } from "../pecas/Etiqueta";
+import { Menu, type ItemDoMenu } from "../pecas/Menu";
+import IconeDaPeca from "../pecas/Icone";
+import { avisar } from "../pecas/Aviso";
+import { focoNaAbertura } from "../editor/foco-na-abertura";
+import { estrutura } from "../documento/estrutura";
+import type { TitulosDoTrabalho } from "../editor/titulos";
+import { opcoesEntreOsCartoes, type OpcaoEntre } from "./mais-da-abertura";
 import { lugarDoMenuAltoDemais } from "./menus";
 import { AbelhaDaEspera } from "../marca/Marca";
 import MiniaturaDoPdf from "./MiniaturaDoPdf";
@@ -26,7 +36,6 @@ import {
   IDIOMA_OUTRO,
 } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
-import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, lerFolhaProntaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
 import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, paginaDeTituloPropria, rotulosDoResumo } from "../forma/abertura";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
@@ -113,6 +122,12 @@ interface Props {
   aoMudarAberta?: (aberta: boolean) => void;
   /** "Ir ao bloco" (a lista de fora da norma, a Estrutura): abre a Abertura e leva ao bloco `bloco`. `n` muda a cada pedido. */
   pedidoDeIr?: { bloco: number; n: number } | null;
+  /** O sumário na tela (M-34): clicar num título leva o cursor até ele, no texto (o índice do bloco no texto). */
+  aoIrAoTitulo?: (indice: number) => void;
+  /** O número de cada título, como o modelo põe (o mesmo da Estrutura). */
+  titulos?: TitulosDoTrabalho;
+  /** O nome da lista de referências, como a norma a chama. */
+  rotuloDasReferencias?: string;
 }
 
 /**
@@ -122,7 +137,7 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar: aoMudarDeFora, aoMudarDados: aoMudarDadosDeFora, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar: aoMudarDeFora, aoMudarDados: aoMudarDadosDeFora, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr, aoIrAoTitulo, titulos, rotuloDasReferencias }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(abertaDeInicio);
@@ -357,41 +372,106 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     aoMudar((a) => ({ ...a, blocos: a.blocos.map((b, i) => (i === indice ? fazer(b) : b)) }), redesenhar, redesenhar ? undefined : `bloco:${indice}`);
 
   const linhas = linhasDePaginaNova(blocos, modelo);
-  
+  const vaos = aberta ? opcoesEntreOsCartoes(abertura, modelo) : [];
+
+  // O cartão selecionado (R6c): o que tem o foco ou o clique. Leva o contorno do bloco selecionado, e o Delete o tira.
+  const [selecionado, setSelecionado] = useState<string | null>(null);
+  // M-10: a barra de cima acompanha o cursor na Abertura. O desfazer e o refazer passam por aqui (sempre os de agora).
+  const historicoDeAgora = useRef({ desfazer, refazer });
+  historicoDeAgora.current = { desfazer, refazer };
+  const desfazerDaBarra = useCallback(() => historicoDeAgora.current.desfazer(), []);
+  const refazerDaBarra = useCallback(() => historicoDeAgora.current.refazer(), []);
+  useEffect(() => {
+    const aoFocar = (ev: FocusEvent) => {
+      const alvo = ev.target as HTMLElement | null;
+      const sec = secao.current;
+      if (!alvo || !sec || !alvo.closest) return;
+      if (sec.contains(alvo)) {
+        const cartao = alvo.closest<HTMLElement>("[data-chave]");
+        // O TipTap guarda o editor no elemento do campo: o negrito e o itálico da barra valem nele.
+        const campo = (alvo.closest(".ProseMirror") as (HTMLElement & { editor?: EditorTipTap }) | null)?.editor ?? null;
+        focoNaAbertura.pôr({ nome: cartao?.dataset.etiqueta ?? "Abertura", campo, desfazer: desfazerDaBarra, refazer: refazerDaBarra });
+        setSelecionado(cartao?.dataset.chave ?? null);
+      } else if (alvo.closest(".folha")) {
+        // O foco voltou ao texto: a barra volta a ser a do texto.
+        focoNaAbertura.pôr(null);
+        setSelecionado(null);
+      }
+    };
+    const aoClicar = (ev: MouseEvent) => {
+      const alvo = ev.target as HTMLElement | null;
+      if (!alvo?.closest) return;
+      const cartao = secao.current?.contains(alvo) ? alvo.closest<HTMLElement>("[data-chave]") : null;
+      // Um clique num menu ou numa janelinha (fora da Abertura, por cima) não tira a seleção.
+      if (!cartao && alvo.closest(".ap-menu, .ap-janelinha, [role='dialog']")) return;
+      setSelecionado(cartao?.dataset.chave ?? null);
+    };
+    document.addEventListener("focusin", aoFocar);
+    document.addEventListener("mousedown", aoClicar);
+    return () => {
+      document.removeEventListener("focusin", aoFocar);
+      document.removeEventListener("mousedown", aoClicar);
+      focoNaAbertura.pôr(null);
+    };
+  }, [desfazerDaBarra, refazerDaBarra]);
+
+  /** Delete no cartão selecionado: ele sai da abertura, com o aviso e o "Desfazer" (o texto fica guardado). */
+  const tirarComAviso = (indice: number) => {
+    const nome = nomeDoBlocoDaAbertura(blocos[indice]);
+    tirar(indice);
+    setSelecionado(null);
+    avisar({ texto: `${nome} saiu da abertura.`, acoes: [{ rotulo: "Desfazer", aoClicar: desfazer }] });
+    requestAnimationFrame(() => secao.current?.focus({ preventScroll: true }));
+  };
+
+  /** O que o "+" de um vão faz. */
+  const escolherNoVao = (o: OpcaoEntre) => {
+    if (o.tipo === "elemento") return adicionar(o.elemento, o.idioma, o.rotulos, o.especie);
+    if (o.tipo === "quebra") return mudarBloco(o.antesDe, (x) => comPaginaNova(x, modelo, true), true);
+    // A página em branco: entra no lugar de sempre (depois da capa) e vai para depois do cartão do vão.
+    setAberta(true);
+    aoMudar((a) => {
+      const nova = adicionarAAbertura(a, "paginaEmBranco");
+      const k = nova.blocos.findIndex((b, i) => b !== a.blocos[i]);
+      const ancora = nova.blocos.indexOf(a.blocos[o.depoisDe]);
+      if (k < 0 || ancora < 0) return nova;
+      const blocosNovos = moverSolto(nova.blocos, k, ancora);
+      focarDepois.current = chaveDoBloco(blocosNovos, blocosNovos.indexOf(nova.blocos[k]));
+      return { ...nova, blocos: blocosNovos };
+    }, true);
+  };
+  const maisDoVao = (k: number) => {
+    const vao = vaos[k];
+    if (!vao?.length) return <div className="ab-vao" aria-hidden="true" />;
+    const nomeDoVao = k === 0 ? "antes do primeiro elemento" : `depois de ${nomeDoBlocoDaAbertura(blocos[k - 1])}`;
+    return <MaisEntre nome={`Pôr ${nomeDoVao}`} itens={() => itensDoVao(vao, escolherNoVao)} />;
+  };
+
   return (
     <section ref={secao} className={`ab ${aberta ? "" : "recolhida"}`} aria-label="Abertura do trabalho" tabIndex={-1} onKeyDown={teclasDoHistorico}>
-      {aberta ? (
-        <div className="ab-divisor">
-          <button type="button" className="ab-recolher" aria-expanded={true} title="Recolher a abertura numa linha só" onClick={() => setAberta(false)}>
-            <span className="ab-seta" aria-hidden="true">
-              <Icone nome="baixo" tamanho={14} />
-            </span>
-            <span className="ab-divisor-nome">Abertura</span>
-          </button>
-          <span className="ab-divisor-linha" aria-hidden="true" />
-          <MenuDeAdicionar
-            aberto={menuAberto}
-            aoAlternar={setMenuAberto}
-            opcoes={opcoes}
-            nomeDaNorma={nomeDaNorma}
-            aoEscolher={adicionar}
-            aoIrA={irA}
-            problemaDoOutro={(r) => problemaDoOutroIdioma(abertura, r)}
-          />
-        </div>
-      ) : (
-        <div className="ab-divisor ab-divisor-recolhido">
-          <button type="button" className="ab-recolher ab-recolhida" aria-expanded={false} title="Mostrar a abertura" onClick={() => setAberta(true)}>
-            <span className="ab-seta fechada" aria-hidden="true">
-              <Icone nome="baixo" tamanho={14} />
-            </span>
-            <span className="ab-divisor-nome">Abertura:</span>
-            <span className="ab-recolhida-nomes">{resumoDaAbertura(blocos)}</span>
-            <span className="ab-recolhida-editar">· Editar</span>
-          </button>
-        </div>
-      )}
-      {aberta && blocos.length === 0 && <p className="ab-vazia">Nada antes do texto. A capa, os resumos e o resto entram por “Adicionar à abertura”.</p>}
+      {/* A linha "Abertura" (R6c): a mesma aberta ou recolhida, com o que ela tem e o "+ Adicionar" à direita. */}
+      <div className="ab-divisor">
+        <button type="button" className={`ab-recolher ${aberta ? "" : "ab-recolhida"}`} aria-expanded={aberta} title={aberta ? "Recolher a abertura numa linha só" : "Mostrar a abertura"} onClick={() => setAberta(!aberta)}>
+          <span className={`ab-seta ${aberta ? "" : "fechada"}`} aria-hidden="true">
+            <IconeDaPeca nome="abrir-lista" tamanho={18} />
+          </span>
+          <span className="ab-divisor-nome">Abertura</span>
+          <span className="ab-recolhida-nomes">{resumoDaAbertura(blocos)}</span>
+        </button>
+        <MenuDeAdicionar
+          aberto={menuAberto}
+          aoAlternar={(x) => {
+            if (x) setAberta(true);
+            setMenuAberto(x);
+          }}
+          opcoes={opcoes}
+          nomeDaNorma={nomeDaNorma}
+          aoEscolher={adicionar}
+          aoIrA={irA}
+          problemaDoOutro={(r) => problemaDoOutroIdioma(abertura, r)}
+        />
+      </div>
+      {aberta && blocos.length > 0 && maisDoVao(0)}
       {aberta &&
         blocos.map((b, i) => {
           const chave = chaveDoBloco(blocos, i);
@@ -408,6 +488,8 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                 modelo={modelo}
                 nomeDaNorma={nomeDaNorma}
                 semIdentificacao={abertura.semIdentificacao}
+                selecionado={selecionado === chave}
+                aoApagar={() => tirarComAviso(i)}
                 ajustesAbertos={ajustes === chave}
                 aoAlternarAjustes={() => setAjustes((x) => (x === chave ? null : chave))}
                 aoFecharAjustes={() => setAjustes(null)}
@@ -440,46 +522,84 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                 aoTrocarLogo={trocarLogo}
                 lerBlocos={lerBlocos}
                 mudancas={mudancas}
+                aoIrAoTitulo={aoIrAoTitulo}
+                titulos={titulos}
+                rotuloDasReferencias={rotuloDasReferencias}
               />
+              {maisDoVao(i + 1)}
             </div>
           );
         })}
-      <div className="ab-divisor ab-divisor-texto">
-        <span className="ab-divisor-nome">Texto</span>
-        <span className="ab-divisor-linha" aria-hidden="true" />
-      </div>
     </section>
   );
 }
 
+/** As escolhas do "+" de um vão, no Menu: os elementos da norma, a página em branco e a quebra de página. */
+function itensDoVao(vao: OpcaoEntre[], escolher: (o: OpcaoEntre) => void): ItemDoMenu[] {
+  const daNorma = vao.filter((o) => o.tipo === "elemento");
+  const outros = vao.filter((o) => o.tipo !== "elemento");
+  return [
+    ...daNorma.map<ItemDoMenu>((o, n) => ({ tipo: "item", id: `e${n}`, rotulo: o.rotulo, ...(o.guardado ? { dica: "Volta com o texto guardado" } : {}), aoEscolher: () => escolher(o) })),
+    ...(daNorma.length && outros.length ? [{ tipo: "separador", id: "sep" } as ItemDoMenu] : []),
+    ...outros.map<ItemDoMenu>((o, n) => ({
+      tipo: "item",
+      id: `o${n}`,
+      rotulo: o.rotulo,
+      icone: o.tipo === "quebra" ? "quebra-de-pagina" : "pagina-em-branco",
+      dica: o.tipo === "quebra" ? "O elemento de baixo começa numa página nova" : "Uma página sem nada; a alça muda o lugar dela",
+      aoEscolher: () => escolher(o),
+    })),
+  ];
+}
+
 /**
- * A linha "Página nova" acima do bloco, como a dos títulos: clicar e apertar
- * Delete (ou Backspace) tira a página nova só deste bloco. Depois de um
- * elemento que ocupa a folha inteira, ela só mostra (não dá para tirar).
+ * O "+" entre os elementos (R4b-2): uma linha de 1 px em `linha-mais` com o círculo de 20 px em `destaque` e o "+" branco,
+ * visível ao passar o mouse (e com o foco do teclado). Abre o Menu com o que cabe naquele lugar.
+ */
+export function MaisEntre({ nome, itens }: { nome: string; itens: () => ItemDoMenu[] }) {
+  const [lista, setLista] = useState<ItemDoMenu[] | null>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  return (
+    <div className={`ab-vao ab-mais ${lista ? "aberto" : ""}`}>
+      <span className="ab-mais__linha" aria-hidden="true" />
+      <button ref={botao} type="button" className="ab-mais__botao" aria-label={nome} title={nome} aria-haspopup="menu" aria-expanded={!!lista} onClick={() => setLista(lista ? null : itens())}>
+        <IconeDaPeca nome="novo" tamanho={15} />
+      </button>
+      {lista ? <Menu rotulo={nome} itens={lista} ancora={botao} largura={248} aoFechar={() => setLista(null)} /> : null}
+    </div>
+  );
+}
+
+/**
+ * A quebra de página entre dois cartões (R4b-2): uma linha tracejada em `quebra`, com "quebra de página" no meio. A fixa
+ * (depois de um elemento que ocupa a folha inteira) leva o cadeado; a que se tira leva o ✕ (e o Delete, com o foco nela).
  */
 function LinhaDePaginaNova({ podeSair, nome, aoTirar }: { podeSair: boolean; nome: string; aoTirar: () => void }) {
   if (!podeSair) {
     return (
-      <div className="ab-pagina-nova fixa" title="Começa numa página nova: o elemento de cima ocupa a folha inteira.">
-        <span>Página nova</span>
+      <div className="ab-pagina-nova fixa" title={`${nome} começa numa página nova: o elemento de cima ocupa a folha inteira.`}>
+        <span className="ab-pagina-nova__texto">quebra de página</span>
+        <IconeDaPeca nome="travado" tamanho={15} />
       </div>
     );
   }
   return (
-    <button
-      type="button"
+    <div
       className="ab-pagina-nova"
-      aria-label={`Página nova antes de ${nome}. Aperte Delete para tirar.`}
-      title="Clique e aperte Delete para tirar a página nova só deste bloco (ele fica na mesma página do anterior). Para pôr de volta, use o ⚙."
+      tabIndex={0}
+      role="group"
+      aria-label={`Quebra de página antes de ${nome}. Aperte Delete para tirar.`}
       onKeyDown={(ev) => {
+        if (ev.target !== ev.currentTarget) return;
         if (ev.key === "Delete" || ev.key === "Backspace") {
           ev.preventDefault();
           aoTirar();
         }
       }}
     >
-      <span>Página nova</span>
-    </button>
+      <span className="ab-pagina-nova__texto">quebra de página</span>
+      <BotaoDeIcone nome={`Tirar a quebra de página antes de ${nome}`} icone="fechar" altura={24} onClick={aoTirar} />
+    </div>
   );
 }
 
@@ -586,8 +706,8 @@ function MenuDeAdicionar({
 
   return (
     <div className="ab-menu" ref={caixa}>
-      <button type="button" className="ab-adicionar" aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => aoAlternar(!aberto)}>
-        <Icone nome="mais" tamanho={15} /> Adicionar à abertura
+      <button type="button" className="ab-adicionar" aria-label="Adicionar à abertura" aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => aoAlternar(!aberto)}>
+        <IconeDaPeca nome="novo" tamanho={15} /> Adicionar
       </button>
       {aberto && (
         <div
@@ -680,9 +800,9 @@ function MenuDeAdicionar({
                                   {erroDoOutro}
                                 </span>
                               )}
-                              <button type="submit" className="btn">
+                              <Botao type="submit" altura={28} variante="principal">
                                 Pôr na abertura
-                              </button>
+                              </Botao>
                             </form>
                           )}
                         </div>
@@ -745,6 +865,13 @@ interface PropsDoBloco {
   aoTrocarLogo: (imagem: string) => void;
   lerBlocos?: () => Bloco[];
   mudancas?: EventTarget;
+  /** O cartão selecionado: o contorno do bloco selecionado, e o nome em `destaque`. */
+  selecionado: boolean;
+  /** Delete no cartão (fora de um campo): ele sai da abertura, com o aviso e o "Desfazer". */
+  aoApagar: () => void;
+  aoIrAoTitulo?: (indice: number) => void;
+  titulos?: TitulosDoTrabalho;
+  rotuloDasReferencias?: string;
 }
 
 function BlocoNaTela(p: PropsDoBloco) {
@@ -755,38 +882,84 @@ function BlocoNaTela(p: PropsDoBloco) {
   const base = useId();
   const pdf = usePdfPronto(b, p.imagens, p.aoMudar);
 
+  // M-33: nenhuma frase de explicação no cartão. O que era frase vira etiqueta no alto, com a frase inteira na dica.
+  const etiquetas: { texto: string; dica: string }[] = [
+    ...(situacao ? [{ texto: "vazio", dica: situacao }] : []),
+    ...(b.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(p.modelo) ? [{ texto: "no alto da primeira página", dica: "Fica no alto da primeira página, sem página própria: o que vem depois começa logo abaixo (muda no ⚙)." }] : []),
+    ...(nota ? [{ texto: `${quemPede(p.nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede`, dica: nota }] : []),
+  ];
+  // "Usar um PDF…" à vista no alto da capa e da folha de rosto (R3b, M-29); na página em branco, no ⚙, como antes.
+  const pdfNoAlto = pdf.aceita && !pdf.emBranco && !pdf.imagem && !pdf.faltaNoArquivo;
+  const teclas = (ev: React.KeyboardEvent<HTMLDivElement>) => {
+    if (ev.target !== ev.currentTarget || (ev.key !== "Delete" && ev.key !== "Backspace")) return;
+    ev.preventDefault();
+    p.aoApagar();
+  };
+  // Um clique no cartão fora de um campo ou de um botão o seleciona (o foco vai para ele, para o Delete).
+  const selecionar = (ev: React.MouseEvent<HTMLDivElement>) => {
+    const alvo = ev.target as HTMLElement;
+    if (alvo.closest("button, input, textarea, select, a, [contenteditable='true'], .ab-peca, .ab-tabela")) return;
+    ev.preventDefault();
+    ev.currentTarget.focus({ preventScroll: true });
+  };
+
   return (
-    <div className={`ab-bloco ${p.ajustesAbertos ? "com-ajustes" : ""}`} data-etiqueta={nome} data-chave={p.chave} role="group" aria-label={nome}>
-      {/* 17e-C (item 11): o nome da folha sempre à vista, no alto do quadro dela, discreto como a linha "Página nova". */}
-      <div className="ab-nome-da-folha" aria-hidden="true">
-        <span>{nome}</span>
+    <div
+      className={`ab-bloco ${p.ajustesAbertos ? "com-ajustes" : ""} ${p.selecionado ? "selecionado" : ""}`}
+      data-etiqueta={nome}
+      data-chave={p.chave}
+      role="group"
+      aria-label={nome}
+      tabIndex={-1}
+      onKeyDown={teclas}
+      onMouseDown={selecionar}
+    >
+      {/* A margem: o ⚙ e, na página em branco (o bloco solto), a alça. Os outros cartões não se arrastam: a ordem é da norma. */}
+      <span className="ab-margem">
+        <span className="ab-engrenagem">
+          <BotaoDeIcone nome={`Ajustes: ${nome}`} icone="configurar" altura={28} ligado={p.ajustesAbertos} aria-expanded={p.ajustesAbertos} onClick={p.aoAlternarAjustes} />
+        </span>
+        {p.solto && (
+          <button
+            type="button"
+            className="ab-alca ab-alca-do-bloco"
+            aria-label="Mover a página em branco para outro lugar"
+            title="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ movem."
+            onMouseDown={p.solto.aoArrastar}
+            onKeyDown={(ev) => {
+              if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
+              ev.preventDefault();
+              p.solto?.aoMover(ev.key === "ArrowUp" ? "cima" : "baixo");
+            }}
+          >
+            <IconeDaPeca nome="mover" tamanho={18} />
+          </button>
+        )}
+      </span>
+      {/* O alto do cartão (R4b-2): o nome em maiúsculas pequenas e, à direita, as etiquetas e o "Usar um PDF…". */}
+      <div className="ab-cabeca-do-cartao">
+        <span className="ab-nome-da-folha" aria-hidden="true">{nome}</span>
+        {etiquetas.map((e) => (
+          <span key={e.texto} className="ab-etiqueta-do-cartao" title={e.dica}>
+            <Etiqueta>{e.texto}</Etiqueta>
+          </span>
+        ))}
+        {pdfNoAlto && (
+          <span className="ab-pdf-no-alto">
+            <Botao altura={28} disabled={pdf.lendo || pdf.espera.visivel} title="Um PDF pronto (vale a primeira página) ou uma imagem, que sai na página inteira no lugar das linhas" onClick={() => void pdf.escolher()}>
+              {pdf.lendo || pdf.espera.visivel ? (
+                <>
+                  {pdf.espera.visivel && <AbelhaDaEspera pronto={pdf.espera.pronto} aoTerminar={pdf.espera.terminou} />}
+                  Lendo o arquivo{pdf.espera.visivel ? "" : "…"}
+                </>
+              ) : (
+                "Usar um PDF…"
+              )}
+            </Botao>
+          </span>
+        )}
       </div>
-      <button
-        type="button"
-        className="engrenagem ab-engrenagem"
-        aria-label={`Ajustes: ${nome}`}
-        aria-expanded={p.ajustesAbertos}
-        title={`Ajustes: ${nome}`}
-        onClick={p.aoAlternarAjustes}
-      >
-        <Icone nome="engrenagem" tamanho={16} />
-      </button>
-      {p.solto && (
-        <button
-          type="button"
-          className="ab-alca ab-alca-do-bloco"
-          aria-label="Mover a página em branco para outro lugar"
-          title="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ movem."
-          onMouseDown={p.solto.aoArrastar}
-          onKeyDown={(ev) => {
-            if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
-            ev.preventDefault();
-            p.solto?.aoMover(ev.key === "ArrowUp" ? "cima" : "baixo");
-          }}
-        >
-          <Icone nome="alca" tamanho={15} />
-        </button>
-      )}
+      <div className="ab-corpo">
       {pdf.aceita && <PdfProntoNaTela pdf={pdf} />}
       {(((b.tipo === "capa" || b.tipo === "folhaDeRosto") && !b.pdf) || b.tipo === "paginaDeTitulo" || b.tipo === "folhaDeAprovacao") && (
         <FolhaEmFaixas
@@ -809,7 +982,7 @@ function BlocoNaTela(p: PropsDoBloco) {
           aoTrocarLogo={p.aoTrocarLogo}
         />
       )}
-      {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
+      {b.tipo === "sumario" && <SumarioNaTela lerBlocos={p.lerBlocos} mudancas={p.mudancas} titulos={p.titulos} rotuloDasReferencias={p.rotuloDasReferencias} aoIrAoTitulo={p.aoIrAoTitulo} />}
       {b.tipo === "errata" && <ErrataNaTela bloco={b} base={base} aoMudar={p.aoMudar} />}
       {(b.tipo === "listaDeSiglas" || b.tipo === "listaDeSimbolos") && <ListaDeParesNaTela bloco={b} modelo={p.modelo} aoMudar={p.aoMudar} />}
       {b.tipo === "fichaCatalografica" && <FichaNaTela bloco={b} modelo={p.modelo} imagens={p.imagens} aoMudar={p.aoMudar} />}
@@ -846,9 +1019,7 @@ function BlocoNaTela(p: PropsDoBloco) {
         </>
       )}
       {b.tipo === "resumo" && <ResumoNaTela bloco={b} base={base} dados={p.dados} modelo={p.modelo} aoMudar={p.aoMudar} />}
-      {situacao && <p className="ab-situacao">{situacao}</p>}
-      {b.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(p.modelo) && <p className="ab-situacao">Fica no alto da primeira página, sem página própria: o que vem depois começa logo abaixo (muda no ⚙).</p>}
-      {nota && <p className="ab-situacao ab-nota-da-norma">{nota}</p>}
+      </div>
       {p.ajustesAbertos && <AjustesDoBlocoDaAbertura {...p} nome={nome} pdf={pdf} />}
     </div>
   );
@@ -877,6 +1048,7 @@ function ErrataNaTela({ bloco, base, aoMudar }: { bloco: Errata; base: string; a
       </div>
       <TabelaDaAbertura
         rotulo="Correções da errata"
+        dica="Linha em branco não sai no PDF. Sem referência, sai só a tabela. Enter passa para a célula seguinte; na última, abre uma linha nova."
         nomeDoItem="Correção"
         vazia="Nenhuma correção ainda. “+ Correção” põe a primeira."
         colunas={CELULAS_DA_ERRATA.map((c) => ({ ...c, estreita: c.chave === "folha" || c.chave === "linha" }))}
@@ -885,7 +1057,6 @@ function ErrataNaTela({ bloco, base, aoMudar }: { bloco: Errata; base: string; a
         aoAcrescentar={() => aoMudar((x) => comLinhaNaErrata(x as Errata), true)}
         aoTirar={(i) => aoMudar((x) => semLinhaNaErrata(x as Errata, i), true)}
       />
-      <p className="dica">Linha em branco não sai no PDF. Sem referência, sai só a tabela. Enter passa para a célula seguinte; na última, abre uma linha nova.</p>
     </>
   );
 }
@@ -898,10 +1069,11 @@ function ListaDeParesNaTela({ bloco, modelo, aoMudar }: { bloco: ListaDeSiglas; 
     <>
       <TabelaDaAbertura
         rotulo={siglas ? "Siglas e abreviaturas" : "Símbolos"}
+        dica={dicaDaOrdemDaLista(modelo, bloco.tipo)}
         nomeDoItem={t.mais}
         vazia={t.convite}
         colunas={[
-          { chave: "termo", rotulo: t.termo, simples: false, dica: siglas ? "ABNT" : "ω", estreita: true },
+          { chave: "termo", rotulo: t.termo, simples: false, dica: siglas ? "ABNT" : "ω", curta: true },
           { chave: "significado", rotulo: t.significado, simples: false, dica: siglas ? "Associação Brasileira de Normas Técnicas" : "Frequência angular" },
         ]}
         linhas={bloco.itens.map((x) => ({ ...x }))}
@@ -909,7 +1081,6 @@ function ListaDeParesNaTela({ bloco, modelo, aoMudar }: { bloco: ListaDeSiglas; 
         aoAcrescentar={() => aoMudar((x) => comParNaLista(x as ListaDeSiglas), true)}
         aoTirar={(i) => aoMudar((x) => semParNaLista(x as ListaDeSiglas, i), true)}
       />
-      <p className="dica">{dicaDaOrdemDaLista(modelo, bloco.tipo)}</p>
     </>
   );
 }
@@ -952,7 +1123,7 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
   const forma = formaDaFicha(modelo);
 
   return (
-    <div className="ab-ficha">
+    <div className="ab-ficha" title={forma ? `${forma}. Para mudar, use o ⚙ › Mais opções…` : undefined}>
       {imagem ? (
         <div className="ab-ficha-posta">
           {imagem.formato === "pdf" ? (
@@ -960,20 +1131,18 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
           ) : (
             <img className="ab-ficha-miniatura" src={enderecoDaImagem(imagem)} alt="Miniatura da ficha catalográfica" />
           )}
-          <div className="ab-ficha-info">
-            <p className="ab-ficha-nome">{descricaoDaFicha(imagem)}</p>
-            <p className="ab-montado">Página reservada, com a ficha da biblioteca no pé da página.</p>
-          </div>
+          <p className="ab-ficha-nome">{descricaoDaFicha(imagem)}</p>
         </div>
-      ) : (
-        <p className="ab-montado">
-          {faltaNoArquivo
-            ? "A ficha que estava aqui não está no arquivo do trabalho. Ponha a ficha de novo."
-            : "Página reservada para a ficha da biblioteca, logo depois da folha de rosto. Fica em branco até a ficha ser posta."}
-        </p>
-      )}
+      ) : faltaNoArquivo ? (
+        <p className="ab-montado">A ficha que estava aqui não está no arquivo do trabalho. Ponha a ficha de novo.</p>
+      ) : null}
       <div className="ab-ficha-botoes">
-        <button type="button" className="btn" disabled={lendo || esperaDaFicha.visivel} onClick={escolher} title="Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou">
+        <Botao
+          altura={28}
+          disabled={lendo || esperaDaFicha.visivel}
+          onClick={escolher}
+          title="Página reservada para a ficha da biblioteca, logo depois da folha de rosto: fica em branco até a ficha ser posta. Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou."
+        >
           {lendo || esperaDaFicha.visivel ? (
             <>
               {esperaDaFicha.visivel && <AbelhaDaEspera pronto={esperaDaFicha.pronto} aoTerminar={esperaDaFicha.terminou} />}
@@ -984,11 +1153,11 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
           ) : (
             "Pôr a ficha da biblioteca…"
           )}
-        </button>
+        </Botao>
         {(imagem || faltaNoArquivo) && (
-          <button type="button" className="btn" onClick={tirar} title="A página fica reservada, em branco">
+          <Botao altura={28} variante="quieto" onClick={tirar} title="A página fica reservada, em branco">
             Tirar a ficha
-          </button>
+          </Botao>
         )}
       </div>
       {problema && (
@@ -996,7 +1165,6 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
           {problema}
         </p>
       )}
-      {forma && <p className="dica ab-ficha-forma">{forma}. Para mudar, use o ⚙ › Mais opções…</p>}
     </div>
   );
 }
@@ -1006,9 +1174,9 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
  * numa imagem) pronto, que sai na página inteira no lugar das peças. As peças da
  * capa e da folha de rosto ficam guardadas: "Tirar o PDF" volta a elas.
  *
- * 17e-C (item 11): "Usar um PDF pronto no lugar…" saiu do quadro da folha (era um botão grande em todas, para uma
- * coisa que quase ninguém faz) e foi para o ⚙ dela. O estado fica aqui, num gancho que o quadro e o ⚙ dividem:
- * o quadro mostra o PDF em uso (com "Trocar" e "Tirar") e o erro; o ⚙ tem o botão de escolher.
+ * R6c (R3b): "Usar um PDF…" fica à vista no alto do cartão da capa e da folha de rosto (na página em branco, no ⚙).
+ * O estado fica aqui, num gancho que o cartão e o ⚙ dividem: o cartão mostra o PDF em uso (com "Trocar" e "Tirar")
+ * e o erro.
  */
 interface PdfPronto {
   /** A folha aceita um PDF pronto (capa, folha de rosto ou página em branco). */
@@ -1061,27 +1229,20 @@ function usePdfPronto(bloco: BlocoDaAbertura, imagens: ImagensNoEditor, aoMudar:
 /** O que o quadro da folha diz do PDF pronto: o PDF em uso (com "Trocar" e "Tirar"), o que falta e o erro. Sem PDF, nada. */
 function PdfProntoNaTela({ pdf }: { pdf: PdfPronto }) {
   const { imagem, faltaNoArquivo, emBranco, lendo, espera, problema } = pdf;
-  if (!imagem && !faltaNoArquivo && !emBranco && !problema) return null;
+  if (!imagem && !faltaNoArquivo && !problema) return null;
   return (
     <div className="ab-ficha">
       {imagem ? (
-        <div className="ab-ficha-posta">
+        <div className="ab-ficha-posta" title={`Sai na página inteira${emBranco ? "." : ", no lugar das linhas."}`}>
           {imagem.formato === "pdf" ? <MiniaturaDoPdf imagem={imagem} /> : <img className="ab-ficha-miniatura" src={enderecoDaImagem(imagem)} alt="" />}
-          <div className="ab-ficha-info">
-            <p className="ab-ficha-nome">{descricaoDaFicha(imagem)}</p>
-            <p className="ab-montado">Sai na página inteira{emBranco ? "." : ", no lugar das peças."}</p>
-          </div>
+          <p className="ab-ficha-nome">{descricaoDaFicha(imagem)}</p>
         </div>
       ) : (
-        (emBranco || faltaNoArquivo) && (
-          <p className="ab-montado">
-            {faltaNoArquivo ? "O PDF que estava aqui não está no arquivo do trabalho. Ponha de novo." : "Uma página em branco, sem o número. Antes da folha de rosto, não conta."}
-          </p>
-        )
+        faltaNoArquivo && <p className="ab-montado">O PDF que estava aqui não está no arquivo do trabalho. Ponha de novo.</p>
       )}
       {(imagem || faltaNoArquivo) && (
         <div className="ab-ficha-botoes">
-          <button type="button" className="btn" disabled={lendo || espera.visivel} onClick={() => void pdf.escolher()} title="Um PDF (vale a primeira página) ou uma imagem">
+          <Botao altura={28} disabled={lendo || espera.visivel} onClick={() => void pdf.escolher()} title="Um PDF (vale a primeira página) ou uma imagem">
             {lendo || espera.visivel ? (
               <>
                 {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
@@ -1090,10 +1251,10 @@ function PdfProntoNaTela({ pdf }: { pdf: PdfPronto }) {
             ) : (
               "Trocar o PDF…"
             )}
-          </button>
-          <button type="button" className="btn" onClick={pdf.tirar} title={emBranco ? "A página fica em branco" : "As peças voltam"}>
+          </Botao>
+          <Botao altura={28} variante="quieto" onClick={pdf.tirar} title={emBranco ? "A página fica em branco" : "As linhas voltam"}>
             Tirar o PDF
-          </button>
+          </Botao>
         </div>
       )}
       {problema && (
@@ -1142,15 +1303,79 @@ export function LinhasDaLista({
   if (linhas.length === 0) return <p className="ab-montado">{listaSemNada(qual, especie)}</p>;
   return (
     <>
-      <ul className="ab-linhas-da-lista" aria-label={qual === "tabelas" ? "Linhas da lista de tabelas" : "Linhas da lista de ilustrações"}>
+      <ul
+        className="ab-linhas-da-lista"
+        aria-label={qual === "tabelas" ? "Linhas da lista de tabelas" : "Linhas da lista de ilustrações"}
+        title="Montada pelo Apud na ordem do texto. A página de cada uma aparece na Prévia e no PDF."
+      >
         {linhas.map((l, i) => (
           <li key={i}>
             <span className="ab-prefixo">{l.prefixo}</span> {l.titulo || <span className="dica">(sem título ainda)</span>}
           </li>
         ))}
       </ul>
-      <p className="dica">Montada pelo Apud na ordem do texto. A página de cada uma aparece na Prévia e no PDF.</p>
     </>
+  );
+}
+
+/**
+ * O sumário na tela (M-34): os títulos do texto, na ordem, com o número que o modelo põe e um degrau por nível (sem a
+ * página, que fica na Prévia e no PDF). Clicar num título leva o cursor até ele. Se refaz depois de uma pausa na escrita.
+ */
+export function SumarioNaTela({
+  lerBlocos,
+  mudancas,
+  titulos,
+  rotuloDasReferencias,
+  aoIrAoTitulo,
+}: {
+  lerBlocos?: () => Bloco[];
+  mudancas?: EventTarget;
+  titulos?: TitulosDoTrabalho;
+  rotuloDasReferencias?: string;
+  aoIrAoTitulo?: (indice: number) => void;
+}) {
+  const [blocos, setBlocos] = useState<Bloco[]>(() => lerBlocos?.() ?? []);
+  useEffect(() => {
+    if (!lerBlocos || !mudancas) return;
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    const atualizar = () => {
+      clearTimeout(relogio);
+      relogio = setTimeout(() => setBlocos(lerBlocos()), 300);
+    };
+    mudancas.addEventListener("mudou", atualizar);
+    return () => {
+      clearTimeout(relogio);
+      mudancas.removeEventListener("mudou", atualizar);
+    };
+  }, [lerBlocos, mudancas]);
+  // Os títulos de dentro de um apêndice ou anexo não entram no sumário.
+  const entradas = estrutura(blocos).filter((t) => !t.dentroDeParte);
+  const formas = titulos?.formasDosBlocos(blocos);
+  if (!entradas.length) return <p className="ab-montado">Nenhum título no texto ainda.</p>;
+  return (
+    <ul className="ab-sumario" aria-label="Títulos do sumário">
+      {entradas.map((t) => {
+        const texto = t.referencias
+          ? (rotuloDasReferencias ?? "Referências")
+          : t.glossario
+            ? "Glossário"
+            : t.indiceRemissivo
+              ? "Índice"
+              : t.parte
+                ? `${t.parte.tipo === "anexo" ? "Anexo" : "Apêndice"} ${t.parte.letra}${t.texto ? ` – ${t.texto}` : ""}`
+                : t.texto;
+        const numero = formas?.get(t.indice)?.numero;
+        return (
+          <li key={t.indice} data-nivel={Math.min(5, t.nivel)}>
+            <button type="button" className="ab-sumario__titulo" disabled={!aoIrAoTitulo} onClick={() => aoIrAoTitulo?.(t.indice)}>
+              {numero ? <span className="ab-sumario__numero">{numero}</span> : null}
+              {texto || <span className="ab-sumario__vazio">(título vazio)</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -1312,8 +1537,9 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPron
       {temEscolhaDePaginaNova(b) && (
         <PaginaNovaNoAjuste bloco={b} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer), true)} />
       )}
-      {/* 17e-C (item 11): o "PDF pronto" mora aqui; com um PDF já em uso, o quadro da folha tem o "Trocar" e o "Tirar". */}
-      {p.pdf.aceita && !p.pdf.imagem && !p.pdf.faltaNoArquivo && (
+      {/* O "PDF pronto" da página em branco mora aqui (o da capa e o da folha de rosto, no alto do cartão, R6c); com um
+          PDF já em uso, o cartão tem o "Trocar" e o "Tirar". */}
+      {p.pdf.aceita && p.pdf.emBranco && !p.pdf.imagem && !p.pdf.faltaNoArquivo && (
         <button
           type="button"
           className="btn ab-pdf-pronto"

@@ -46,17 +46,17 @@ function area(a: Abertura, norma: "ABNT" | "APA" = "ABNT", d = dados(), abertaDe
 }
 
 describe("a Abertura recolhida (decisão 32)", () => {
-  it("começa numa linha só, com os nomes dos elementos e o “Editar”", () => {
+  it("começa numa linha só, com os nomes dos elementos; a linha continua com o “+ Adicionar” (R6c, quadro da R4b-2)", () => {
     const html = area(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "sumario" }] }), "ABNT", dados(), false);
-    expect(html).toContain("Abertura:");
+    expect(html).toContain(">Abertura<");
     expect(html).toContain("capa, folha de rosto, sumário");
-    expect(html).toContain("Editar");
     expect(html).toContain('aria-expanded="false"');
-    // Nada dos blocos aparece, nem o botão de adicionar: a linha é só a linha.
+    // Nada dos blocos aparece; a linha é a mesma aberta ou fechada, com o "+ Adicionar" à direita.
     expect(html).not.toContain("ab-bloco");
-    expect(html).not.toContain("Adicionar à abertura");
-    // O divisor do texto continua, para a pessoa saber onde o texto começa.
-    expect(html).toContain("Texto");
+    expect(html).toContain('aria-label="Adicionar à abertura"');
+    // Sem o "· Editar" (a seta abre) e sem o divisor "Texto" (o texto começa logo abaixo da linha).
+    expect(html).not.toContain("Editar");
+    expect(html).not.toContain("ab-divisor-texto");
   });
 
   it("aberta, mostra os blocos e o botão de adicionar", () => {
@@ -135,31 +135,37 @@ describe("a errata, as siglas e os símbolos na Abertura", () => {
     for (const coluna of ["Folha", "Linha", "Onde se lê", "Leia-se"]) expect(html).toContain(`>${coluna}</th>`);
     expect(html).toContain('value="16"');
     expect(html).toContain("<em>erro</em>");
-    expect(html).toContain("+ Correção");
+    expect(html).toMatch(/ab-mais-linha.*?>Correção</);
     expect(html).toContain("Tirar");
   });
 
   it("a errata sem linhas convida a pôr a primeira", () => {
     const html = area(abertura({ blocos: [{ tipo: "errata", referencia: [], linhas: [] }] }));
     expect(html).toContain("Nenhuma correção ainda");
-    expect(html).toContain("+ Correção");
+    expect(html).toMatch(/ab-mais-linha.*?>Correção</);
   });
 
   it("as siglas dizem que o PDF as põe em ordem alfabética (ABNT); os símbolos, na ordem escrita", () => {
     const html = area(
       abertura({ blocos: [{ tipo: "listaDeSiglas", itens: [{ termo: t("ABNT"), significado: t("Associação Brasileira de Normas Técnicas") }] }, { tipo: "listaDeSimbolos", itens: [] }] }),
     );
-    expect(html).toContain("+ Sigla");
+    expect(html).toMatch(/ab-mais-linha.*?>Sigla</);
     expect(html).toContain("ordem alfabética");
-    expect(html).toContain("+ Símbolo");
+    expect(html).toMatch(/ab-mais-linha.*?>Símbolo</);
     expect(html).toContain("Escreva o símbolo e o que ele quer dizer");
     expect(html).toContain("ordem em que você escrever os símbolos");
+    // M-32 (R6c): a coluna da sigla e a do símbolo são "curtas", com lugar para a palavra do cabeçalho; antes, "estreitas"
+    // (as de Folha e Linha), "RAPS" quebrava e "Símbolo" passava por cima de "Significado".
+    expect(html).toMatch(/<th scope="col" class="curta">Sigla<\/th>/);
+    expect(html).not.toMatch(/class="estreita">Sigla/);
+    // A explicação fica na dica do mouse, não numa linha a mais na tela (M-33).
+    expect(html).toMatch(/title="[^"]*ordem alfabética[^"]*"/);
   });
 
   it("nas duas normas a lista de siglas é a mesma tela", () => {
     const b = abertura({ blocos: [{ tipo: "listaDeSiglas", itens: [] }] });
-    expect(area(b, "APA")).toContain("+ Sigla");
-    expect(area(b, "ABNT")).toContain("+ Sigla");
+    expect(area(b, "APA")).toMatch(/ab-mais-linha.*?>Sigla</);
+    expect(area(b, "ABNT")).toMatch(/ab-mais-linha.*?>Sigla</);
   });
 
   it("a tabelinha desenha cada coluna e põe o nome acessível em cada célula", () => {
@@ -234,11 +240,9 @@ describe("o título repetido no alto do texto", () => {
     expect(html).toContain("apagada");
   });
 
-  it("quando o texto já começa pelo título, só avisa, em cinza", () => {
+  it("quando o texto já começa pelo título, não mostra nada: o título do texto já está ali (R6c, M-33)", () => {
     const html = linha("APA", undefined, [{ tipo: "titulo", nivel: 1, trechos: t("Meu trabalho: e o subtítulo") }]);
-    expect(html).toContain("O texto já começa pelo título");
-    expect(html).not.toContain("Repetir aqui");
-    expect(html).not.toContain("<button");
+    expect(html).toBe("");
   });
 });
 

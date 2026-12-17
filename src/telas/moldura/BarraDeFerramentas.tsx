@@ -16,7 +16,7 @@
 
 import { itensDoMenuDeInserir, jaExistem, type OpcaoDeInserir } from "../../editor/lista-de-inserir";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { ChainedCommands } from "@tiptap/core";
+import type { ChainedCommands, Editor as CampoDaAbertura } from "@tiptap/core";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { haBarraDeContexto } from "../../editor/barra-de-contexto";
 import { focoNaAbertura } from "../../editor/foco-na-abertura";
@@ -77,6 +77,12 @@ interface Props {
 /** Mousedown sem foco: assim o editor não perde a seleção quando se clica num botão da barra. */
 const semTirarOFoco = (ev: React.MouseEvent) => ev.preventDefault();
 
+/** O negrito, o itálico e o sobrescrito no cursor de um campo da Abertura (M-10), ou nada sem campo. */
+function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: boolean; sobrescrito: boolean } | null {
+  if (!e || e.isDestroyed) return null;
+  return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sobrescrito: e.isActive("superscript") };
+}
+
 export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, ajustes, aoAbrirPainel, verElementos, aoAlternarVerElementos, estrutura, contexto }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const teclado = useParadaUnica(raiz);
@@ -86,10 +92,10 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
   useSyncExternalStore(titulos.ouvir, () => titulos.versao);
   // M-10: o cursor está na Abertura? (Ela fica fora do editor do texto.)
   const naAbertura = useSyncExternalStore(focoNaAbertura.ouvir, focoNaAbertura.ler, () => null);
-  const campo = useEditorState({
-    editor: naAbertura?.campo ?? null,
-    selector: ({ editor: e }) => (e ? { negrito: e.isActive("bold"), italico: e.isActive("italic"), sobrescrito: e.isActive("superscript") } : null),
-  });
+  // As marcas do campo são lidas a cada desenho: o useEditorState só avisa quando o campo muda. Ele guarda a última leitura e
+  // não relê quando o campo do foco troca, e o negrito ficava apagado até a primeira tecla no campo novo.
+  useEditorState({ editor: naAbertura?.campo ?? null, selector: ({ editor: e }) => marcasDoCampo(e) });
+  const campo = marcasDoCampo(naAbertura?.campo ?? null);
 
   const estado = useEditorState({
     editor,

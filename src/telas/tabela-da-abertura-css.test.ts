@@ -18,11 +18,17 @@ describe("a tabelinha da Abertura (a errata, as siglas, os símbolos) numa colun
   it("Folha e Linha ficam estreitas, para as colunas de texto terem a largura que sobra", () => {
     expect(largura(regra(".ab-tabela th.estreita,\n.ab-tabela td.estreita"))).toBeLessThanOrEqual(56);
   });
+  it("a coluna curta (a sigla, o símbolo) cabe o nome do cabeçalho e uma sigla de cinco letras, sem cobrir a coluna do lado (M-32, R6c)", () => {
+    // Antes, a coluna da sigla era "estreita" (40 px): "RAPS" quebrava e "Símbolo" passava por cima de "Significado".
+    expect(largura(regra(".ab-tabela th.curta,\n.ab-tabela td.curta"))).toBeGreaterThanOrEqual(112);
+    const th = regra(".ab-tabela th");
+    expect(th).toMatch(/overflow-wrap:\s*break-word/);
+  });
   it("a coluna do “Tirar” é pequena", () => {
     expect(largura(regra(".ab-tabela .ab-tabela-acao"))).toBeLessThanOrEqual(48);
   });
   it("as células quebram só entre palavras; a palavra que não cabe sozinha na linha é a única que se parte", () => {
-    const celulas = regra(".ab-tabela input,\n.ab-celula-estatica,\n.ab-celula-campo .area-da-abertura");
+    const celulas = regra(".ab .ab-tabela input,\n.ab-celula-estatica,\n.ab-celula-campo .area-da-abertura");
     expect(celulas).not.toMatch(/overflow-wrap:\s*anywhere/);
     expect(celulas).toMatch(/overflow-wrap:\s*break-word/);
   });

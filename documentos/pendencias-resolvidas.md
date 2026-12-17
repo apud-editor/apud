@@ -683,3 +683,9 @@ Eram os itens 4 e 6 do grupo "Etapa 6" em `pendencias.md`, a parte da cor da pas
 - **A prévia da primeira página** (item 6): medida no Chrome, custa de 20 a 350 ms por trabalho (o PDF inteiro é montado) mais uns 20 ms para desenhar; por isso não é feita a cada gravação, e sim na tela Trabalhos, uma por vez, para as que faltam ou ficaram mais velhas que o arquivo. Mora em "Arquivos do Apud/Prévias". Sem prévia, o cartão mostra a folha em branco com o nome.
 - **A cor da pasta** (parte do item 20): uma de seis, no ⋯ da pasta, guardada em "Arquivos do Apud/Pastas.json" (versão 1, o exemplo em `src/arquivos/exemplos/pastas-versao-1.json`); renomear no Apud leva a cor; sem cor, azul.
 - **Quando o trabalho foi aberto** (parte do item 10): lembrado com as preferências do programa, fora do .apud, para a ordem "Aberto por último".
+
+## Resolvidas na R6c, a Abertura, a tabela e as figuras (17/12/2026)
+Eram a parte "a barra da tabela encolhendo" do item 19 e a parte "Tabela ▾" do item 24 do grupo "Etapa 6" em `pendencias.md`, mais os itens M-10, M-13, M-14 e M-29 a M-35 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6c.md`.
+- **A barra da tabela a 1000 px** (item 19): abaixo de 1360 px, a barra mostra "Tabela ▾", "Linha abaixo", "Coluna à direita" e "Apagar"; o resto vai para o "Tabela ▾". A da figura fica só com "Figura ▾" e "Apagar".
+- **O "Tabela ▾"** (item 24): ligado ao motor, com Tabela ou Quadro, o alinhamento das células, o fio embaixo, a primeira linha como cabeçalho, a fonte da obra e as larguras das colunas.
+

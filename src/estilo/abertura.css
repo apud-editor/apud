@@ -1,0 +1,1177 @@
+/* A Abertura (R6c): a linha "Abertura" com "+ Adicionar", cada página num cartão, o "+" entre os elementos, a quebra de
+   página com o cadeado e o título repetido como um título do texto (M-29 a M-35). Só usa as variáveis do sistema de
+   design (documentos/consulta/sistema-de-design.md); as medidas do desenho estão em reforma-decisoes-visual.md, seção 7,
+   "A Abertura" (R4b-2). A largura e as margens da coluna vêm da moldura (moldura.css, `.md-colunas > .folha .ab`): o
+   ⚙ e a alça moram na margem de 64 px, fora do cartão. O conteúdo da janelinha do ⚙ é da R6k e não mora aqui. */
+
+.ab {
+  padding-top: var(--esp-28);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A linha "Abertura": 38 px, superficie, canto de 10 px, a seta, o nome, o resumo e "+ Adicionar" à direita. */
+
+.ab-divisor {
+  display: flex;
+  align-items: stretch;
+  height: 38px;
+  box-sizing: border-box;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+}
+.ab-recolher {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--esp-8);
+  min-width: 0;
+  padding: 0 var(--esp-12);
+  border: 0;
+  border-radius: var(--canto-10) 0 0 var(--canto-10);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ab-recolher:hover {
+  background: var(--hover);
+}
+.ab-recolher:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-seta {
+  display: inline-flex;
+  flex: none;
+  color: var(--icone);
+}
+.ab-seta.fechada {
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ab-seta {
+    transition: transform var(--tempo-gaveta) var(--curva);
+  }
+}
+.ab-divisor-nome {
+  flex: none;
+  font-weight: 600;
+}
+.ab-recolhida-nomes {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--texto-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "+ Adicionar": em destaque, separado do resto da linha por um fio. */
+.ab-menu {
+  position: relative;
+  display: flex;
+  flex: none;
+  border-left: 1px solid var(--linha);
+}
+.ab-adicionar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  padding: 0 var(--esp-14);
+  border: 0;
+  border-radius: 0 var(--canto-10) var(--canto-10) 0;
+  background: none;
+  color: var(--destaque);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ab-adicionar:hover,
+.ab-adicionar[aria-expanded="true"] {
+  background: var(--hover);
+}
+.ab-adicionar:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+
+/* A lista do "+ Adicionar", com a cara do Menu (pecas-menu.css). Ela tem o Resumo com os idiomas e "Outro idioma", que o
+   Menu não tem; por isso continua aqui. */
+.ab-opcoes {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--esp-6));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 264px;
+  padding: var(--esp-6);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  /* R2d-2 (M-31): o que não cabe na tela rola por dentro (só na vertical); o AberturaEmBlocos põe a altura máxima. */
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.ab-opcoes.ab-opcoes-cima {
+  top: auto;
+  bottom: calc(100% + var(--esp-6));
+}
+.ab-opcao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-8);
+  min-height: var(--altura-32);
+  box-sizing: border-box;
+  padding: var(--esp-6) var(--esp-10);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ab-opcao:hover,
+.ab-opcao:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+.ab-opcao > span:first-child {
+  flex: 1;
+}
+.ab-opcao-dica {
+  order: 3;
+  flex-basis: 100%;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ab-opcao-grupo {
+  display: flex;
+  flex-direction: column;
+}
+.ab-opcao-seta {
+  display: inline-flex;
+  flex: none;
+  color: var(--icone);
+}
+.ab-subopcoes {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--esp-4) var(--esp-14);
+  padding-left: var(--esp-8);
+  border-left: 1px solid var(--linha);
+}
+.ab-subopcao {
+  min-height: var(--altura-28);
+  padding-block: var(--esp-4);
+}
+.ab-etiqueta {
+  padding: 0 var(--esp-6);
+  border-radius: var(--canto-redondo);
+  background: var(--etiqueta);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  font-weight: var(--letra-etiqueta-peso);
+  line-height: var(--letra-etiqueta-linha);
+  white-space: nowrap;
+}
+/* "a APA não pede": só informa; o elemento entra e sai no PDF do mesmo jeito (paridade entre as normas). */
+.ab-etiqueta-nota {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--linha);
+}
+.ab-opcoes-vazio {
+  margin: var(--esp-6) var(--esp-8);
+  color: var(--texto-2);
+}
+.ab-outro-idioma {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  margin: var(--esp-2) var(--esp-4) var(--esp-6) var(--esp-10);
+  padding: var(--esp-8);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--fundo);
+}
+.ab-outro-idioma label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ab .ab-outro-idioma input {
+  height: var(--altura-28);
+  box-sizing: border-box;
+  padding: 0 var(--esp-8);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-6);
+  background: var(--campo);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-base);
+}
+.ab .ab-outro-idioma input:focus {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-outro-idioma .ap-botao {
+  align-self: flex-start;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Os cartões: cada página (ou peça) num cartão superficie, com a faixa de 42 px do nome no alto. */
+
+.ab-lugar {
+  position: relative;
+}
+.ab-lugar.arrastada {
+  opacity: 0.5;
+}
+.ab-lugar.soltar-depois {
+  box-shadow: 0 3px 0 0 var(--destaque);
+}
+.ab-bloco {
+  position: relative;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+}
+.ab-bloco:focus {
+  outline: none;
+}
+/* O cartão selecionado (o clique nele, o foco dentro dele, o ⚙ aberto): o contorno do bloco selecionado, e o nome em
+   destaque. */
+.ab-bloco.selecionado,
+.ab-bloco.com-ajustes {
+  border-color: var(--destaque);
+  box-shadow: var(--contorno-selecao);
+}
+.ab-bloco.selecionado .ab-nome-da-folha,
+.ab-bloco.com-ajustes .ab-nome-da-folha {
+  color: var(--destaque);
+}
+.ab-bloco:focus-visible {
+  border-color: var(--destaque);
+  box-shadow: var(--contorno-selecao);
+}
+
+/* O ⚙ e a alça, na margem à esquerda do cartão, à altura do nome; só com o mouse em cima, o foco dentro ou o cartão
+   selecionado. */
+.ab-margem {
+  position: absolute;
+  top: var(--esp-6);
+  right: calc(100% + var(--esp-8));
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--esp-2);
+  opacity: 0;
+}
+.ab-bloco:hover > .ab-margem,
+.ab-bloco:focus-within > .ab-margem,
+.ab-bloco.selecionado > .ab-margem,
+.ab-bloco.com-ajustes > .ab-margem,
+.ab-lugar.arrastada .ab-margem {
+  opacity: 1;
+}
+.ab-engrenagem {
+  position: static;
+  display: inline-flex;
+  margin: 0;
+}
+
+/* As alças (do cartão solto e de cada peça da folha): ⋮ em `icone`, 24 × 28. */
+.ab-alca,
+.ab-peca-engrenagem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--altura-24);
+  height: var(--altura-28);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--icone);
+  cursor: pointer;
+}
+.ab-alca {
+  cursor: grab;
+}
+.ab-alca:hover,
+.ab-peca-engrenagem:hover,
+.ab-peca-engrenagem[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--texto);
+}
+.ab-alca:focus-visible,
+.ab-peca-engrenagem:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+
+.ab-cabeca-do-cartao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-8);
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: var(--esp-6) var(--esp-8) var(--esp-6) var(--esp-16);
+}
+.ab-nome-da-folha {
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  font-weight: var(--letra-etiqueta-peso);
+  line-height: var(--letra-etiqueta-linha);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  user-select: none;
+}
+.ab-etiqueta-do-cartao {
+  display: inline-flex;
+}
+.ab-pdf-no-alto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin-left: auto;
+}
+
+.ab-corpo {
+  padding: var(--esp-8) var(--esp-16) var(--esp-12);
+  border-top: 1px solid var(--linha-leve);
+  font-size: var(--texto-citacao-longa);
+  line-height: var(--texto-citacao-longa-linha);
+}
+.ab-corpo:empty {
+  display: none;
+}
+.ab-montado {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* O "+" entre os elementos: o vão entre dois cartões, com a linha de 1 px em `linha-mais` e o círculo de 20 px em
+   destaque. Aparece com o mouse em cima, com o foco do teclado e com o menu aberto. */
+
+.ab-vao {
+  position: relative;
+  height: var(--esp-16);
+}
+.ab-mais__linha {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--linha-mais);
+  opacity: 0;
+}
+.ab-mais__botao {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-redondo);
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+  cursor: pointer;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+.ab-mais:hover > .ab-mais__linha,
+.ab-mais:hover > .ab-mais__botao,
+.ab-mais:focus-within > .ab-mais__linha,
+.ab-mais:focus-within > .ab-mais__botao,
+.ab-mais.aberto > .ab-mais__linha,
+.ab-mais.aberto > .ab-mais__botao {
+  opacity: 1;
+}
+.ab-mais__botao:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ab-mais__linha,
+  .ab-mais__botao {
+    transition: opacity var(--tempo-foco) var(--curva);
+  }
+}
+
+/* Dentro da folha (entre as linhas da capa, da folha de rosto, da página de título): o vão não ocupa lugar; ele cai em
+   cima da divisa entre duas linhas. */
+.ab-pecas {
+  position: relative;
+}
+.ab-pecas > .ab-vao,
+.ab-peca-lugar > .ab-vao {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: var(--esp-10);
+}
+.ab-pecas > .ab-vao {
+  top: calc(var(--esp-10) / -2);
+}
+.ab-peca-lugar > .ab-vao {
+  bottom: calc(var(--esp-10) / -2);
+}
+/* A faixa vazia: o "+" fica no lugar da linha que falta. */
+.ab-faixa.vazia .ab-pecas > .ab-vao {
+  position: relative;
+  top: auto;
+  height: var(--esp-16);
+}
+.ab-folha.com-arrasto .ab-vao {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A quebra de página entre dois cartões: tracejada em `quebra`, com "quebra de página" no meio. A fixa leva o cadeado;
+   a que se tira leva o ✕ (e o Delete, com o foco nela). */
+
+.ab-pagina-nova {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-height: var(--altura-24);
+  margin: 0 0 var(--esp-8);
+  border-radius: var(--canto-6);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  user-select: none;
+}
+.ab-pagina-nova::before,
+.ab-pagina-nova::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--quebra);
+}
+.ab-pagina-nova svg {
+  flex: none;
+  color: var(--icone);
+}
+/* Selecionada, para o Delete: acende também com o clique do mouse (:focus, e não só :focus-visible), como o título
+   repetido (R0c-12, percepção 9). */
+.ab-pagina-nova:focus {
+  outline: none;
+  color: var(--destaque);
+  box-shadow: var(--contorno-selecao);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A folha em faixas (a capa, a folha de rosto, a página de título): uma linha por peça, o nome do campo à esquerda
+   (132 px) e o valor em `texto-citacao-longa`; o título em negrito. As três faixas (alto, meio e pé) se separam por um
+   fio; o nome delas fica para o leitor de tela. */
+
+.ab-folha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.ab-folha:focus {
+  outline: none;
+}
+.ab-faixa {
+  display: flex;
+  flex-direction: column;
+  padding: var(--esp-4) 0;
+}
+.ab-faixa + .ab-faixa {
+  border-top: 1px solid var(--linha-leve);
+}
+.ab-faixa-nome {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ab-pecas {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ab-peca-lugar {
+  position: relative;
+  border-radius: var(--canto-6);
+}
+.ab-peca-lugar.arrastada {
+  opacity: 0.45;
+}
+/* A alça e o ⚙ da peça: fora do cartão, na margem, à altura da linha. */
+.ab-peca-margem {
+  position: absolute;
+  top: var(--esp-4);
+  right: calc(100% + var(--esp-16) + var(--esp-8));
+  display: flex;
+  gap: var(--esp-2);
+  opacity: 0;
+}
+.ab-peca-lugar:hover > .ab-peca-margem,
+.ab-peca-lugar:focus-within > .ab-peca-margem,
+.ab-peca-lugar.com-ajustes > .ab-peca-margem,
+.ab-folha.com-arrasto .ab-peca-lugar.arrastada > .ab-peca-margem {
+  opacity: 1;
+}
+.ab-folha.com-arrasto .ab-peca-lugar:not(.arrastada) > .ab-peca-margem {
+  opacity: 0;
+}
+
+.ab-peca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--esp-12);
+  width: calc(100% + 2 * var(--esp-8));
+  min-height: var(--altura-36);
+  box-sizing: border-box;
+  margin: 0 calc(var(--esp-8) * -1);
+  padding: var(--esp-6) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+.ab-peca:hover {
+  background: var(--hover);
+}
+.ab-peca:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-folha.com-arrasto .ab-peca:hover {
+  background: none;
+}
+.ab-peca-rotulo {
+  flex: none;
+  width: 132px;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ab-peca-valor {
+  flex: 1 1 200px;
+  min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ab-peca[data-campo="titulo"] .ab-peca-valor {
+  font-weight: 600;
+}
+.ab-peca.vazia .ab-peca-valor {
+  color: var(--texto-2);
+  font-style: italic;
+}
+.ab-peca-nota {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ab-peca-nota.aviso {
+  color: var(--falta-letra);
+}
+.ab-peca-linhas {
+  display: flex;
+  flex-direction: column;
+}
+.ab-peca-linha {
+  display: block;
+}
+.ab-selo-peca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  margin-left: var(--esp-8);
+  padding: 0 var(--esp-6);
+  border-radius: var(--canto-redondo);
+  background: var(--etiqueta);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  font-weight: var(--letra-etiqueta-peso);
+  line-height: var(--letra-etiqueta-linha);
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+/* A exceção: sem fundo; a bolinha âmbar marca. */
+.ab-selo-peca.excecao {
+  background: none;
+}
+.ab-selo-peca.excecao::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--canto-redondo);
+  background: var(--falta-faixa);
+}
+
+/* A peça aberta para escrever: o campo ocupa o lugar do valor. */
+.ab-peca.editando {
+  background: var(--fundo);
+  cursor: default;
+}
+.ab .ab-peca.editando input,
+.ab .ab-peca.editando textarea {
+  flex: 1 1 200px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--esp-4) var(--esp-8);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-6);
+  background: var(--campo);
+  color: var(--texto);
+  font: inherit;
+}
+.ab .ab-peca.editando input:focus,
+.ab .ab-peca.editando textarea:focus {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-peca.editando > .dica,
+.ab-peca.editando > .erro-campo {
+  flex-basis: 100%;
+  margin: var(--esp-2) 0 0 calc(132px + var(--esp-12));
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ab-peca.editando > .dica {
+  color: var(--texto-2);
+}
+
+/* A logo: uma miniatura sobre o papel (as logos são feitas para o papel branco, também no tema escuro). */
+.ab-peca.logo {
+  align-items: center;
+  cursor: pointer;
+}
+.ab-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-10);
+  min-width: 0;
+}
+.ab-logo-miniatura {
+  flex: none;
+  max-width: 120px;
+  max-height: 44px;
+  padding: var(--esp-2);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-6);
+  background: var(--folha);
+  object-fit: contain;
+}
+.ab-lendo-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: var(--esp-6) 0 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ab-problema-logo {
+  margin: var(--esp-4) 0 0;
+  font-size: var(--letra-apoio);
+}
+
+/* As peças de vários campos (a afiliação e a nota do autor) e a linha da banca da folha de aprovação (a banca por dentro
+   também mora em Configurações › Dados e segue o estilo de lá: abertura-recolhida.css). */
+.ab-peca-partes {
+  align-items: flex-start;
+}
+.ab-partes {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: var(--esp-8);
+  min-width: 0;
+}
+.ab-parte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.ab-partes .ab-parte-rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ab-partes .ab-parte-dica {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ab-partes-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-8);
+}
+.ab-partes-botoes {
+  flex-basis: 100%;
+  margin: var(--esp-4) 0 0 calc(132px + var(--esp-12));
+}
+.ab-peca-banca {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-8);
+}
+.ab-peca-banca > .ab-peca-rotulo {
+  width: auto;
+}
+.ab-peca.editando.ab-peca-banca > .dica {
+  margin-left: 0;
+}
+
+/* A linha "Cabeçalho: título curto", no alto da página de título (APA). */
+.ab-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-6) var(--esp-8);
+  padding: 0 0 var(--esp-6);
+  border-bottom: 1px solid var(--linha-leve);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ab-cabecalho-rotulo {
+  flex: none;
+  width: 132px;
+}
+.ab .ab-cabecalho-campo {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: var(--altura-28);
+  box-sizing: border-box;
+  padding: 0 var(--esp-6);
+  border: 1px solid transparent;
+  border-radius: var(--canto-6);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-base);
+}
+.ab .ab-cabecalho-campo::placeholder {
+  color: var(--texto-2);
+}
+.ab .ab-cabecalho-campo:hover {
+  background: var(--hover);
+}
+.ab .ab-cabecalho-campo:focus {
+  border-color: var(--borda);
+  background: var(--campo);
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-cabecalho-nota:empty {
+  display: none;
+}
+.ab-cabecalho-conta {
+  font-variant-numeric: tabular-nums;
+}
+.ab-cabecalho-conta.passou {
+  color: var(--falta-letra);
+  font-weight: 600;
+}
+.ab-cabecalho-engrenagem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--altura-24);
+  height: var(--altura-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--icone);
+  cursor: pointer;
+}
+.ab-cabecalho-engrenagem:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--texto);
+}
+.ab-cabecalho-engrenagem:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-cabecalho-engrenagem:disabled {
+  color: var(--apagado);
+  cursor: default;
+}
+.ab-cabecalho-aviso {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--falta-letra);
+}
+.ab-cabecalho.desligado .ab-cabecalho-nota {
+  flex: 1;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Os textos da Abertura (o resumo, a dedicatória…), direto no cartão, e as linhas de um campo só. */
+
+.campo-da-abertura {
+  outline: none;
+}
+.campo-da-abertura p {
+  margin: 0 0 var(--esp-8);
+}
+.campo-da-abertura p:last-child {
+  margin-bottom: 0;
+}
+/* R2d-2 (M-32): o texto-guia fica no lugar do campo vazio, na mesma célula do cursor (uma grade de uma célula só), e não
+   flutua com altura zero: numa coluna estreita ele passa a ter duas linhas, e o campo cresce com ele em vez de deixá-lo
+   por cima do que vem abaixo. */
+.campo-da-abertura p.is-editor-empty:first-child {
+  display: grid;
+}
+.campo-da-abertura p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  grid-area: 1 / 1;
+  color: var(--texto-2);
+  pointer-events: none;
+}
+.campo-da-abertura p.is-editor-empty:first-child > br {
+  grid-area: 1 / 1;
+}
+.ab-corpo .ab-linha {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-12);
+  min-height: var(--altura-36);
+  box-sizing: border-box;
+  padding: var(--esp-4) 0;
+}
+.ab-corpo .ab-linha + .ab-linha {
+  border-top: 1px solid var(--linha-leve);
+}
+.ab-corpo .ab-linha > .ab-linha-rotulo {
+  flex: none;
+  width: 132px;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ab-corpo .ab-linha input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--esp-2) var(--esp-6);
+  border: 1px solid transparent;
+  border-radius: var(--canto-6);
+  background-color: transparent;
+  color: var(--texto);
+  font: inherit;
+}
+.ab-corpo .ab-linha input:hover {
+  background-color: var(--hover);
+}
+.ab-corpo .ab-linha input:focus {
+  border-color: var(--borda);
+  background-color: var(--campo);
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-autoria {
+  justify-content: flex-end;
+}
+.ab-corpo .ab-autoria > .ab-linha-rotulo {
+  width: auto;
+}
+.ab-corpo .ab-autoria input {
+  flex: 0 1 260px;
+  text-align: right;
+}
+.ab-referencia {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-2);
+}
+.ab-corpo .ab-referencia > .ab-linha-rotulo {
+  width: auto;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* As tabelinhas da errata e das listas de siglas e de símbolos. A coluna curta (a sigla, o símbolo) tem largura para a
+   palavra do cabeçalho e para uma sigla de cinco letras, sem quebrar nem cobrir a coluna do lado (M-32). */
+
+.ab-tabela-caixa {
+  margin-top: var(--esp-8);
+}
+.ab-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--texto-tabela);
+  line-height: var(--texto-tabela-linha);
+}
+.ab-tabela th {
+  padding: var(--esp-2) var(--esp-6) var(--esp-4);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-weight: 600;
+  line-height: var(--letra-apoio-linha);
+  text-align: left;
+  overflow-wrap: break-word;
+}
+.ab-tabela th.estreita,
+.ab-tabela td.estreita {
+  width: 48px;
+}
+.ab-tabela th.curta,
+.ab-tabela td.curta {
+  width: 120px;
+}
+.ab-tabela td {
+  padding: var(--esp-2);
+  vertical-align: top;
+}
+.ab-tabela tbody tr + tr td {
+  border-top: 1px solid var(--linha-leve);
+}
+.ab-tabela .ab-tabela-acao {
+  width: 48px;
+  text-align: right;
+}
+.ab-tabela .ab-tabela-acao .ap-botao {
+  opacity: 0;
+}
+.ab-tabela tbody tr:hover .ab-tabela-acao .ap-botao,
+.ab-tabela tbody tr:focus-within .ab-tabela-acao .ap-botao {
+  opacity: 1;
+}
+.ab .ab-tabela input,
+.ab-celula-estatica,
+.ab-celula-campo .area-da-abertura {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--altura-28);
+  padding: var(--esp-2) var(--esp-4);
+  border: 1px solid transparent;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  /* Só a palavra que não cabe sozinha na linha se parte; as outras quebram entre palavras (R0d-4). */
+  overflow-wrap: break-word;
+}
+.ab-celula-estatica {
+  cursor: text;
+}
+.ab-celula-estatica.vazia,
+.ab .ab-tabela input::placeholder {
+  color: var(--texto-2);
+  font-style: italic;
+}
+.ab .ab-tabela input:hover,
+.ab-celula-estatica:hover {
+  background: var(--hover);
+}
+.ab .ab-tabela input:focus,
+.ab-celula-estatica:focus,
+.ab-celula-campo:focus-within .area-da-abertura {
+  border-color: var(--borda);
+  background: var(--campo);
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-celula-campo .campo-da-abertura {
+  min-height: 0;
+  outline: none;
+}
+.ab-celula-campo .campo-da-abertura p {
+  margin: 0;
+}
+.ab-mais-linha {
+  display: inline-flex;
+  margin-top: var(--esp-6);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* O sumário e as listas (de ilustrações, de tabelas…): as linhas como o PDF vai mostrar. Cada título do sumário leva ao
+   título no texto. */
+
+.ab-sumario,
+.ab-linhas-da-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ab-sumario li[data-nivel="2"] {
+  padding-left: var(--esp-16);
+}
+.ab-sumario li[data-nivel="3"] {
+  padding-left: var(--esp-28);
+}
+.ab-sumario li[data-nivel="4"],
+.ab-sumario li[data-nivel="5"] {
+  padding-left: calc(var(--esp-28) + var(--esp-12));
+}
+.ab-sumario__titulo {
+  display: flex;
+  gap: var(--esp-8);
+  width: calc(100% + 2 * var(--esp-8));
+  box-sizing: border-box;
+  margin: 0 calc(var(--esp-8) * -1);
+  padding: var(--esp-2) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ab-sumario li[data-nivel="1"] > .ab-sumario__titulo {
+  font-weight: 600;
+}
+.ab-sumario__titulo:hover {
+  background: var(--hover);
+  color: var(--destaque);
+}
+.ab-sumario__titulo:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+.ab-sumario__numero {
+  flex: none;
+  min-width: 2.2em;
+  color: var(--texto-2);
+}
+.ab-sumario__vazio {
+  color: var(--texto-2);
+  font-style: italic;
+}
+.ab-linhas-da-lista .ab-prefixo {
+  color: var(--texto-2);
+}
+
+/* A ficha catalográfica: a miniatura (ou o selo do PDF), o nome e os botões. */
+.ab-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.ab-ficha-posta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-12);
+}
+.ab-ficha-miniatura {
+  flex: none;
+  max-width: 84px;
+  max-height: 84px;
+  padding: var(--esp-2);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-6);
+  background: var(--folha);
+  object-fit: contain;
+}
+.ab-ficha-pdf {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  width: 64px;
+  padding: var(--esp-8) var(--esp-4);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-6);
+  background: var(--fundo);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  font-weight: 700;
+}
+.ab-ficha-nome {
+  margin: 0;
+  font-size: var(--letra-base);
+  overflow-wrap: anywhere;
+}
+.ab-ficha-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-8);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* O título repetido (APA, M-35): no alto do texto, como um título do texto. Delete com ele selecionado tira; "só este"
+   deixa o título riscado, com "Repetir aqui". */
+
+.ab-titulo-repetido-lugar {
+  padding-top: var(--esp-16);
+}
+.ab-titulo-repetido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-4) var(--esp-12);
+  width: calc(100% + 2 * var(--esp-8));
+  box-sizing: border-box;
+  margin: 0 calc(var(--esp-8) * -1);
+  padding: var(--esp-2) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: calc(var(--texto-paragrafo) * 1.3);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  user-select: none;
+}
+button.ab-titulo-repetido {
+  justify-content: center;
+  cursor: pointer;
+}
+.ab-titulo-repetido-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+button.ab-titulo-repetido:hover {
+  background: var(--hover);
+}
+/* Selecionado, para o Delete (R0c-12, percepção 9): acende também com o clique do mouse, como a quebra de página. */
+button.ab-titulo-repetido:focus {
+  outline: none;
+  color: var(--destaque);
+  box-shadow: var(--contorno-selecao);
+}
+.ab-titulo-repetido.apagada {
+  justify-content: center;
+}
+.ab-titulo-repetido.apagada .ab-titulo-repetido-texto {
+  color: var(--texto-2);
+  text-decoration: line-through;
+}
+.ab-titulo-repetido-volta {
+  display: inline-flex;
+  font-size: var(--letra-base);
+  font-weight: 400;
+}

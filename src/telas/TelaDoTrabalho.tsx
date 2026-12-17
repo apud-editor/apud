@@ -1178,6 +1178,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
             abertaDeInicio={aberturaAberta.current}
             aoMudarAberta={mudarAberturaAberta}
             pedidoDeIr={pedidoDeIr}
+            aoIrAoTitulo={(indice) => comandos.current?.irParaBloco(indice)}
+            titulos={titulos}
+            rotuloDasReferencias={aparencia.rotuloDasReferencias}
           />
           <LinhaDoTituloRepetido
             modelo={lerNorma.current().modelo}

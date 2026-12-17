@@ -112,4 +112,21 @@ describe("a barra de contexto na barra de ferramentas", () => {
     await act(async () => focoNaAbertura.pôr(null));
     expect(div.querySelector('[data-testid="contexto"]')).not.toBeNull();
   });
+
+  it("com o cursor num campo da Abertura, o negrito acende na hora (antes da primeira tecla) e vale no campo", async () => {
+    cursorEm(2);
+    await desenhar();
+    const campo = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: "<p>Dedicatória</p>" });
+    try {
+      await act(async () => focoNaAbertura.pôr({ nome: "Dedicatória", campo, desfazer: () => {}, refazer: () => {} }));
+      const negrito = Array.from(div.querySelectorAll("button")).find((b) => b.getAttribute("aria-label")?.startsWith("Negrito"))!;
+      expect(negrito.disabled).toBe(false);
+      await act(async () => void campo.commands.selectAll());
+      await act(async () => negrito.click());
+      expect(campo.getHTML()).toContain("<strong>Dedicatória</strong>");
+      expect(negrito.getAttribute("aria-pressed") ?? negrito.className).toMatch(/true|ligado/);
+    } finally {
+      campo.destroy();
+    }
+  });
 });

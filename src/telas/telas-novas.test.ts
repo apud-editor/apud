@@ -178,12 +178,12 @@ describe("Configurações do trabalho", () => {
 });
 
 describe("Abertura em blocos no editor", () => {
-  it("sem blocos: o divisor Abertura, o botão de adicionar e o divisor Texto", () => {
+  it("sem blocos: a linha Abertura, com “nada antes do texto” e o botão de adicionar (sem o divisor Texto, desde a R6c)", () => {
     const html = areaDaAbertura(abertura(), "ABNT");
-    expect(html).toContain("Abertura");
+    expect(html).toContain(">Abertura<");
     expect(html).toContain("Adicionar à abertura");
-    expect(html).toContain("Nada antes do texto");
-    expect(html).toContain(">Texto<");
+    expect(html).toContain("nada antes do texto");
+    expect(html).not.toContain(">Texto<");
     expect(html).not.toContain("ab-bloco");
   });
 
@@ -204,42 +204,42 @@ describe("Abertura em blocos no editor", () => {
     expect(html).toContain("2026");
     // A peça vazia convida a preencher.
     expect(html).toContain("clique para preencher");
-    expect(html).toContain("Montado pelo Apud com os títulos do texto");
-    // Desde a 3c-2, cada peça da capa e da folha de rosto tem a alça e o ⚙; cada faixa, "+ Peça" e "+ Texto".
+    // O sumário mostra os títulos do texto (R6c); sem texto, diz que não há nenhum.
+    expect(html).toContain("Nenhum título no texto ainda.");
+    // Desde a 3c-2, cada peça da capa e da folha de rosto tem a alça e o ⚙; desde a R6c, cada faixa tem o "+" no começo
+    // e depois de cada linha (no lugar do "+ Peça" e do "+ Texto" no fim).
     expect(html).toContain('aria-label="Arrastar a peça Instituição para outro lugar"');
     expect(html).toContain('aria-label="Ajustes da peça Título"');
-    expect(html.match(/class="ab-faixa-acoes/g)).toHaveLength(6);
+    expect(html.match(/aria-label="Pôr uma linha [^"]*, no começo"/g)).toHaveLength(6);
+    expect(html).toContain('aria-label="Pôr uma linha depois de Instituição"');
+    expect(html).not.toContain("ab-faixa-acoes");
   });
 
   it("na APA, a capa que está no trabalho é uma capa como outra qualquer, com a nota discreta de que a APA não a pede (paridade)", () => {
     const html = areaDaAbertura(abertura({ blocos: [{ tipo: "capa" }, { tipo: "paginaDeTitulo" }] }), "APA");
-    expect(html).toContain("A APA não pede capa: sai no PDF do mesmo jeito.");
-    expect(html).toContain("ab-nota-da-norma");
+    // A nota é uma etiqueta no alto do cartão, com a frase inteira na dica do mouse (R6c, M-33).
+    expect(html).toMatch(/title="A APA não pede capa: sai no PDF do mesmo jeito\."[^>]*>.*?a APA não pede</);
     expect(html).not.toContain("fora-da-norma");
     // A capa tem a alça e o ⚙ das peças, como na ABNT.
     expect(html).toContain('aria-label="Ajustes da peça Título"');
     expect(html).toContain('data-etiqueta="Página de título"');
   });
 
-  it("a logo aparece com a miniatura e o nome; sem a imagem no arquivo, avisa; uma folha com logo não oferece “+ Logo”", () => {
+  it("a logo aparece com a miniatura e o nome; sem a imagem no arquivo, avisa", () => {
     const logo: Imagem = { id: "abc", formato: "png", dados: "iVBORw0KGgo=", nome: "logo-univali.png" };
     const faixas = { topo: [{ tipo: "logo" as const, imagem: "abc" }], meio: [], pe: [] };
     const html = areaDaAbertura(abertura({ blocos: [{ tipo: "capa", faixas }, { tipo: "folhaDeRosto" }] }), "ABNT", dados, [logo]);
     expect(html).toContain('src="data:image/png;base64,iVBORw0KGgo="');
     expect(html).toContain("logo-univali.png");
-    // A capa já tem logo: só a folha de rosto oferece "+ Logo" (nas três faixas dela).
-    expect(html.match(/> Logo</g)).toHaveLength(3);
     expect(areaDaAbertura(abertura({ blocos: [{ tipo: "capa", faixas }] }), "ABNT")).toContain("A imagem não está no arquivo");
   });
 
-  it("a página de título da APA se arruma como a capa: alça, ⚙ por peça, + Peça, + Texto e + Logo nas três faixas", () => {
+  it("a página de título da APA se arruma como a capa: alça, ⚙ por peça e o “+” nas três faixas", () => {
     const html = areaDaAbertura(abertura({ blocos: [{ tipo: "paginaDeTitulo" }] }), "APA");
     for (const faixa of ["Topo", "Meio", "Pé"]) expect(html).toContain(`>${faixa}<`);
     expect(html).toContain("ab-alca");
     expect(html).toContain("Ajustes da peça Título");
-    expect(html.match(/> Peça</g)).toHaveLength(3);
-    expect(html.match(/> Texto</g)).toHaveLength(3);
-    expect(html.match(/> Logo</g)).toHaveLength(3);
+    expect(html.match(/aria-label="Pôr uma linha [^"]*, no começo"/g)).toHaveLength(3);
     // No modo estudante não há linha de cabeçalho nem nota do autor.
     expect(html).not.toContain("ab-cabecalho");
     expect(html).not.toContain("Nota do autor");

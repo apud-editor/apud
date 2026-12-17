@@ -67,6 +67,10 @@ const TEXTO: [Lado, Lado][] = [
   // fonte (texto e texto-2 sobre superficie), a célula selecionada (texto sobre marcado), a figura sem imagem (falta-letra
   // sobre falta-fundo) e o número errado da janelinha das larguras (perigo sobre superficie) já estão acima.
   ["texto", "tabela-cabecalho"],
+  // A Abertura (R6c, abertura.css): os cartões em superficie (texto, texto-2 e o nome selecionado em destaque, acima), o
+  // "+" (sobre-destaque sobre destaque, acima), a etiqueta do cartão (texto-2 sobre etiqueta, acima) e o aviso da logo
+  // que falta e do título curto que passou do limite, em falta-letra direto no cartão.
+  ["falta-letra", "superficie"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
