@@ -53,6 +53,7 @@ function desenhar(estado: EditorState, titulos: TitulosDoTrabalho): DecorationSe
     const atributos: Record<string, string> = {};
     if (avisos.length) Object.assign(atributos, { "data-fora-da-norma": "", title: avisos.join("\n") });
     if (mudou) atributos["data-diferente"] = mudou;
+    if (mudou && !atributos.title) atributos.title = mudou;
     if (Object.keys(atributos).length) marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });
   return DecorationSet.create(estado.doc, marcas);

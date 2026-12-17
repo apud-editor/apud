@@ -54,7 +54,7 @@
   position: absolute;
   top: 0.35em;
   right: calc(100% + 62px);
-  width: 72px;
+  width: 80px;
   opacity: 0;
   text-align: right;
   white-space: pre-line;
@@ -77,8 +77,13 @@
 .texto > *::after {
   content: var(--etiqueta-do-bloco, "");
 }
+/* Com a segunda linha ("na APA: 2"), cada linha fica numa linha só, com reticências: a etiqueta nunca passa de duas
+   linhas e não cobre a do bloco de baixo. O texto inteiro está no title do bloco. */
 .texto > [data-diferente]::after {
   content: var(--etiqueta-do-bloco, "") "\A" attr(data-diferente);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .texto > p {
   --etiqueta-do-bloco: "Parágrafo";

@@ -42,8 +42,14 @@
 .texto .titulo-da-ilustracao,
 .texto .fonte-da-ilustracao,
 .texto .nota-da-ilustracao {
-  font-size: var(--letra-13-5);
-  line-height: 1.45;
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-fonte);
+  line-height: var(--texto-fonte-linha);
+}
+/* O título da ilustração é a legenda: a letra da tabela. */
+.texto .titulo-da-ilustracao {
+  font-size: var(--texto-tabela);
+  line-height: var(--texto-tabela-linha);
   min-height: 1.45em;
 }
 .texto .titulo-da-ilustracao {
@@ -76,7 +82,9 @@
   border: 1px solid var(--borda-forte);
   background: var(--folha-antes);
   vertical-align: top;
-  font-size: var(--letra-13-5);
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-tabela);
+  line-height: var(--texto-tabela-linha);
 }
 .texto .tabela th {
   background: var(--hov);
