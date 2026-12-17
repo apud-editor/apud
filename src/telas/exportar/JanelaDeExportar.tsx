@@ -72,18 +72,15 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
 
   const opcoes: OpcaoComDescricao<FormatoDeExportacao>[] = FORMATOS_DE_EXPORTACAO.map((f) => {
     const ultimo = ultimos[f.id];
+    // O "?" fica colado ao nome; "Mostrar na pasta", à direita da linha.
+    const junto = f.id === "pdfa" ? <Ajuda nome="O que é PDF/A" frase={FRASE_DO_PDFA} /> : undefined;
     const acoes =
-      f.id === "pdfa" || (ultimo && aoMostrar) ? (
-        <>
-          {f.id === "pdfa" ? <Ajuda nome="O que é PDF/A" frase={FRASE_DO_PDFA} /> : null}
-          {ultimo && aoMostrar ? (
-            <Botao variante="quieto" altura={28} icone="mostrar-na-pasta" disabled={ocupada} onClick={() => aoMostrar(ultimo.caminho)} aria-label={`Mostrar na pasta o último ${f.rotulo}`}>
-              Mostrar na pasta
-            </Botao>
-          ) : null}
-        </>
+      ultimo && aoMostrar ? (
+        <Botao variante="quieto" altura={28} icone="mostrar-na-pasta" disabled={ocupada} onClick={() => aoMostrar(ultimo.caminho)} aria-label={`Mostrar na pasta o último ${f.rotulo}`}>
+          Mostrar na pasta
+        </Botao>
       ) : undefined;
-    return { valor: f.id, rotulo: f.rotulo, ...(ultimo ? { descricao: `${nomeDoCaminho(ultimo.caminho)} · ${quando(ultimo.quando)}` } : {}), ...(acoes ? { acoes } : {}) };
+    return { valor: f.id, rotulo: f.rotulo, ...(ultimo ? { descricao: `${nomeDoCaminho(ultimo.caminho)} · ${quando(ultimo.quando)}` } : {}), ...(junto ? { junto } : {}), ...(acoes ? { acoes } : {}) };
   });
 
   return (

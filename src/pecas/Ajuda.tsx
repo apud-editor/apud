@@ -30,6 +30,14 @@ export function Ajuda({ nome, frase, abertaDeInicio, emPalco }: Props) {
         aria-describedby={aberta ? id : undefined}
         data-aceso={aberta ? "" : undefined}
         onClick={() => setAberta((a) => !a)}
+        onKeyDown={(e) => {
+          // O foco fica no "?": com o cartão aberto, o Esc é dele e não sobe para a janela que o contém (R6g).
+          if (e.key === "Escape" && aberta) {
+            e.preventDefault();
+            e.stopPropagation();
+            setAberta(false);
+          }
+        }}
       >
         <span aria-hidden="true">?</span>
       </button>

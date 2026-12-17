@@ -1,4 +1,4 @@
-/* 16a: a conferência do que veio de fora (o colar e "Novo trabalho a partir de um arquivo"). A lista rola dentro da
+/* 16a: a conferência do que veio de fora (as listas do colar, que a janela Importar também usa, R6g). A lista rola dentro da
    janela quando é longa. (O aviso do colar, desde a R6a, é o aviso do canto de baixo.) */
 .janela-conferencia {
   width: min(600px, 100%);
@@ -15,22 +15,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--esp-6);
-}
-.conferencia-numeros {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-6);
-}
-.conferencia-numeros li {
-  padding: var(--esp-2) var(--esp-10);
-  border: 1px solid var(--chip-borda);
-  border-radius: var(--canto-10);
-  background: var(--destaque-claro);
-  color: var(--destaque-escuro);
-  font-size: var(--letra-13);
 }
 .conferencia-linhas {
   margin: 0;

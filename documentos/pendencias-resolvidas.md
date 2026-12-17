@@ -683,3 +683,9 @@ Eram os itens 4 e 6 do grupo "Etapa 6" em `pendencias.md`, a parte da cor da pas
 - **A prévia da primeira página** (item 6): medida no Chrome, custa de 20 a 350 ms por trabalho (o PDF inteiro é montado) mais uns 20 ms para desenhar; por isso não é feita a cada gravação, e sim na tela Trabalhos, uma por vez, para as que faltam ou ficaram mais velhas que o arquivo. Mora em "Arquivos do Apud/Prévias". Sem prévia, o cartão mostra a folha em branco com o nome.
 - **A cor da pasta** (parte do item 20): uma de seis, no ⋯ da pasta, guardada em "Arquivos do Apud/Pastas.json" (versão 1, o exemplo em `src/arquivos/exemplos/pastas-versao-1.json`); renomear no Apud leva a cor; sem cor, azul.
 - **Quando o trabalho foi aberto** (parte do item 10): lembrado com as preferências do programa, fora do .apud, para a ordem "Aberto por último".
+
+## Resolvidas na R6g, Novo trabalho, Importar e Exportar (17/12/2026)
+Eram os itens 5 e 10 do grupo "Etapa 6" em `pendencias.md`. O detalhe está em `documentos/estado/R6g.md`.
+- **Salvar por cima de um arquivo aberto no Word** (item 5): o Windows recusa gravar; o programa agora reconhece o erro ("o arquivo está aberto em outro programa, como o Word") e o aviso diz o que fazer: "Não consegui salvar o documento do Word: ele está aberto no Word. Feche-o lá e tente de novo." Com "Tentar de novo", e só some pelo ✕. (Antes, o erro de exportar reaproveitava o aviso de salvar o trabalho e dizia "O texto continua aqui na tela".)
+- **O que o Apud lembra** (item 10): a pasta onde se exportou por último e o último arquivo de cada formato, por trabalho, moram com as preferências do programa (`apud:exportar-lembrancas`, no armazenamento do navegador do programa), e não dentro do .apud; renomear ou mover o trabalho no Apud leva a lembrança junto. A janela "Salvar como" abre na pasta lembrada; a janela Exportar mostra o último arquivo de cada formato, com "Mostrar na pasta".
+

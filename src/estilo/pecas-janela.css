@@ -4,7 +4,7 @@
 .ap-janela-veu {
   position: fixed;
   inset: 0;
-  z-index: 10; /* abaixo do menu e da janelinha (20), acima do aviso (5) */
+  z-index: 10; /* abaixo do menu e da janelinha (20), acima do aviso (9) */
   box-sizing: border-box;
   display: flex;
   align-items: center;

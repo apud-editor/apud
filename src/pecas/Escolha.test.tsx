@@ -117,4 +117,15 @@ describe("a EscolhaComDescricao", () => {
     const linhas = Array.from(m.div.querySelectorAll(".ap-escolha-descrita__linha"));
     expect(linhas.map((l) => l.hasAttribute("data-acoes"))).toEqual([false, true]);
   });
+  it("o que fica junto do nome (o “?”) também fica fora do botão que escolhe, e não escolhe ao ser apertado", async () => {
+    const f = vi.fn();
+    const acao = vi.fn();
+    await m.desenhar(<EscolhaComDescricao rotulo="Formato" opcoes={[{ valor: "pdf", rotulo: "PDF" }, { valor: "pdfa", rotulo: "PDF/A", junto: <button type="button" onClick={acao}>Ajuda</button> }]} valor="pdf" aoMudar={f} />);
+    const ajuda = Array.from(m.div.querySelectorAll("button")).find((b) => b.textContent === "Ajuda")!;
+    expect(ajuda.closest('[role="radio"]')).toBeNull();
+    expect(ajuda.closest(".ap-escolha-descrita__junto")).toBeTruthy();
+    await m.clicar(ajuda);
+    expect(acao).toHaveBeenCalledTimes(1);
+    expect(f).not.toHaveBeenCalled();
+  });
 });

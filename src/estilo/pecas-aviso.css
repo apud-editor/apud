@@ -5,7 +5,7 @@
   position: fixed;
   right: var(--esp-16);
   bottom: calc(var(--esp-16) + 30px); /* 30 px: a barra de estado */
-  z-index: 5; /* abaixo da janela (10): com uma janela aberta, o véu cobre o aviso */
+  z-index: 9; /* abaixo da janela (10): com uma janela aberta, o véu cobre o aviso; acima da tira de ícones (6) e da gaveta (5) da moldura, que ficam no mesmo canto */
   box-sizing: border-box;
   display: flex;
   align-items: center;

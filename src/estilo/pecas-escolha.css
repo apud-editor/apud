@@ -74,6 +74,16 @@
   gap: var(--esp-2);
   transform: translateY(-50%);
 }
+/* O que fica colado ao nome (o "?"): a posição (left e top) vem da medida do nome (Escolha.tsx). */
+.ap-escolha-descrita__junto {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-left: var(--esp-4);
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+}
 .ap-escolha-descrita__linha[data-acoes] > .ap-escolha-descrita__opcao {
   padding-right: 168px;
 }

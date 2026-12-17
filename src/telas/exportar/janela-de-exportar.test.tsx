@@ -58,6 +58,19 @@ describe("a janela Exportar", () => {
     expect(escolheu).not.toHaveBeenCalled();
   });
 
+  it("Esc com o “?” aberto (e o foco nele) fecha só o cartão: a janela fica", async () => {
+    await abrir();
+    const ajuda = doc().querySelector<HTMLElement>(".ap-ajuda")!;
+    await m.clicar(ajuda);
+    expect(doc().querySelector(".ap-ajuda-cartao")).toBeTruthy();
+    await m.tecla(ajuda, "Escape");
+    expect(doc().querySelector(".ap-ajuda-cartao")).toBeNull();
+    expect(fechar).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(ajuda);
+    await m.tecla(ajuda, "Escape");
+    expect(fechar).toHaveBeenCalledTimes(1);
+  });
+
   it("escolher um formato avisa quem guarda a preferência, e Salvar pede o arquivo no formato escolhido", async () => {
     await abrir();
     await m.clicar(formatos()[1]);
