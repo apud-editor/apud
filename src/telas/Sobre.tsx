@@ -18,6 +18,7 @@ import fonteDoCatalogo from "../citacoes/catalogo-fonte.json";
 import cpal from "../licencas/citeproc-js-CPAL-1.0.txt?raw";
 import avisoDoCiteproc from "../licencas/citeproc-js-LICENSE.txt?raw";
 import licencaDoPdfjs from "../licencas/pdfjs-LICENSE-Apache-2.0.txt?raw";
+import licencasDosIcones from "../pecas/LICENCAS-DOS-ICONES.txt?raw";
 
 /** O crédito que a CPAL pede (Exhibit B do citeproc-js), sem tradução: é o texto do autor. */
 export const CREDITO_DO_CITEPROC = "(c) Frank Bennett · citeproc-js implements the Citation Style Language · citationstyles.org";
@@ -45,8 +46,11 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "Typst", papel: "monta as páginas do PDF", licenca: "Apache-2.0", endereco: "https://typst.app" },
   { nome: "docx, fflate e nanoid", papel: "montam o documento do Word", licenca: "MIT", endereco: "https://github.com/dolanmiu/docx" },
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
-  { nome: "Open Sans", papel: "a fonte da tela", licenca: "OFL-1.1", endereco: "https://fonts.google.com/specimen/Open+Sans" },
-  { nome: "Ícones Tabler", papel: "os ícones da tela", licenca: "MIT", endereco: "https://tabler.io/icons" },
+  { nome: "IBM Plex Sans", papel: "a letra da tela de escrita", licenca: "OFL-1.1", endereco: "https://github.com/IBM/plex" },
+  { nome: "Open Sans", papel: "a letra das telas que ainda não foram refeitas", licenca: "OFL-1.1", endereco: "https://fonts.google.com/specimen/Open+Sans" },
+  { nome: "Ícones Iconoir", papel: "os ícones da tela", licenca: "MIT", endereco: "https://iconoir.com" },
+  { nome: "Ícones Lucide", papel: "os ícones da barra da tabela", licenca: "ISC", endereco: "https://lucide.dev" },
+  { nome: "Ícones Tabler", papel: "os ícones das telas que ainda não foram refeitas", licenca: "MIT", endereco: "https://tabler.io/icons" },
   { nome: "Plugin opener do Tauri", papel: "abre os endereços desta janela no navegador", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
   { nome: "Plugin single-instance do Tauri", papel: "deixa o Apud aberto numa janela só: abrir de novo traz a que já está aberta", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
   { nome: "trash", papel: "manda para a Lixeira do Windows o trabalho apagado, de onde ele volta", licenca: "MIT", endereco: "https://github.com/ArturKovacs/trash" },
@@ -134,6 +138,10 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
         <details className="sobre-licenca-inteira">
           <summary>Ler a licença do pdf.js (Apache-2.0)</summary>
           <pre>{licencaDoPdfjs.trim()}</pre>
+        </details>
+        <details className="sobre-licenca-inteira">
+          <summary>Ler as licenças dos ícones Iconoir (MIT) e Lucide (ISC)</summary>
+          <pre>{licencasDosIcones.trim()}</pre>
         </details>
         <div className="troca-botoes">
           <button type="button" className="btn primario" onClick={aoFechar}>
