@@ -124,6 +124,16 @@ Recusados: três famílias desenhadas do zero pelo Claude (ícones com o ponto d
 
 A Lista de referências usa o `book`, como as Referências. Os ícones só entram no código na R5e-1.
 
+**Nota de 16/12/2026 (R6a): os cinco da barra de ferramentas** (a tabela não os tinha; o Francisco aprovou a proposta, pedindo o B "em negrito"):
+
+| Função no Apud | Ícone |
+| --- | --- |
+| Negrito | `bold`, desenhado com o traço de 2,5 (para parecer negrito) |
+| Itálico | `italic` |
+| Sobrescrito | desenhado (um x com o 2 em cima, no mesmo traço; a Iconoir não tem) |
+| Lista em sequência | `numbered-list-left` (o mesmo do Sumário) |
+| Citar | `at-sign` (o @, que já é o jeito de citar no texto) |
+
 ## 5. A tabela de cores dos dois temas (completa)
 
 Cores da R4a, mais as novas e as trocadas da R4b-1 à R4b-6. Onde uma cor mudou de uma parte para outra, aqui está só o valor final.

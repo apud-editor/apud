@@ -5,7 +5,8 @@
 //  - "lucide:*"   Lucide (lucide-static 1.92.0, https://lucide.dev), licença ISC. Os quatro da barra da tabela.
 //                 Na Lucide o traço é 2: aqui ele é desenhado com 1,5, como os outros (reforma-decisoes-visual.md, seção 4).
 //                 Os dois "/sem-haste" são o mesmo desenho sem a haste do "+" (Tirar a linha, Tirar a coluna).
-//  - "desenhado:*" os quatro do Apud (Destravado, Preferências, Juntar células, Separar células), no mesmo traço.
+//  - "desenhado:*" os do Apud (Destravado, Preferências, Juntar células, Separar células; na R6a, o Sobrescrito e o
+//                 Negrito, que é o `bold` da Iconoir com o traço de 2,5), no mesmo traço.
 // O texto das duas licenças está em LICENCAS-DOS-ICONES.txt, ao lado deste arquivo.
 // Quem desenha: o componente Icone (Icone.tsx), com stroke="currentColor", pontas e cantos redondos, sem preenchimento.
 
@@ -21,6 +22,8 @@ export type Traco = {
   height?: string;
   rx?: string;
   fill?: string;
+  /** Só no negrito (R6a): o traço mais grosso, para o B parecer negrito (pedido do Francisco, 16/12/2026). */
+  strokeWidth?: string;
 };
 
 export const TRACOS: Record<string, readonly Traco[]> = {
@@ -78,6 +81,10 @@ export const TRACOS: Record<string, readonly Traco[]> = {
   "iconoir:attachment": [{ t: "path", d: "M21.4383 11.6622L12.2483 20.8522C11.1225 21.9781 9.59552 22.6106 8.00334 22.6106C6.41115 22.6106 4.88418 21.9781 3.75834 20.8522C2.63249 19.7264 2 18.1994 2 16.6072C2 15.015 2.63249 13.4881 3.75834 12.3622L12.9483 3.17222C13.6989 2.42166 14.7169 2 15.7783 2C16.8398 2 17.8578 2.42166 18.6083 3.17222C19.3589 3.92279 19.7806 4.94077 19.7806 6.00222C19.7806 7.06368 19.3589 8.08166 18.6083 8.83222L9.40834 18.0222C9.03306 18.3975 8.52406 18.6083 7.99334 18.6083C7.46261 18.6083 6.95362 18.3975 6.57834 18.0222C6.20306 17.6469 5.99222 17.138 5.99222 16.6072C5.99222 16.0765 6.20306 15.5675 6.57834 15.1922L15.0683 6.71222" }],
   "iconoir:page-search": [{ t: "path", d: "M20 12V5.74853C20 5.5894 19.9368 5.43679 19.8243 5.32426L16.6757 2.17574C16.5632 2.06321 16.4106 2 16.2515 2H4.6C4.26863 2 4 2.26863 4 2.6V21.4C4 21.7314 4.26863 22 4.6 22H11" },{ t: "path", d: "M8 10H16M8 6H12M8 14H11" },{ t: "path", d: "M20.5 20.5L22 22" },{ t: "path", d: "M15 18C15 19.6569 16.3431 21 18 21C18.8299 21 19.581 20.663 20.1241 20.1185C20.6654 19.5758 21 18.827 21 18C21 16.3431 19.6569 15 18 15C16.3431 15 15 16.3431 15 18Z" },{ t: "path", d: "M16 2V5.4C16 5.73137 16.2686 6 16.6 6H20" }],
   "iconoir:check": [{ t: "path", d: "M5 13L9 17L19 7" }],
+  "iconoir:italic": [{ t: "path", d: "M11 5L14 5M17 5L14 5M14 5L10 19M10 19L7 19M10 19L13 19" }],
+  "iconoir:at-sign": [{ t: "path", d: "M17.5 19.1245C15.9791 20.3003 14.0712 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 17.5 15 17.5 15 14C15 12 15 8 15 8" },{ t: "path", d: "M15 12V10.5C15 9.11929 13.6569 8 12 8C10.3431 8 9 9.11929 9 10.5V12" },{ t: "path", d: "M15 12V13.5C15 14.8807 13.6569 16 12 16C10.3431 16 9 14.8807 9 13.5V12" }],
+  "desenhado:negrito": [{ t: "path", strokeWidth: "2.5", d: "M12 11.6667H8M12 11.6667C12 11.6667 15.3333 11.6667 15.3333 8.33333C15.3333 5.00002 12 5 12 5C12 5 12 5 12 5H8.6C8.26863 5 8 5.26863 8 5.6V11.6667M12 11.6667C12 11.6667 16 11.6667 16 15.3333C16 19 12 19 12 19C12 19 12 19 12 19H8.6C8.26863 19 8 18.7314 8 18.4V11.6667" }],
+  "desenhado:sobrescrito": [{ t: "path", d: "M4 9L11 19M11 9L4 19" },{ t: "path", d: "M14.5 6.2C14.5 5.2 15.3 4.5 16.3 4.5C17.3 4.5 18 5.2 18 6C18 7.3 14.5 9 14.5 10.5H18.5" }],
   "lucide:rows-2-plus-bottom": [{ t: "path", d: "M12 22v-6" },{ t: "path", d: "M18.464 21H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h.535" },{ t: "path", d: "M21 12H3" },{ t: "path", d: "M9 19h6" }],
   "lucide:columns-2-plus-right": [{ t: "path", d: "M12 3v18" },{ t: "path", d: "M16 12h6" },{ t: "path", d: "M19 15V9" },{ t: "path", d: "M21 5.536V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-.535" }],
   "lucide:rows-2-plus-bottom/sem-haste": [{ t: "path", d: "M18.464 21H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h.535" },{ t: "path", d: "M21 12H3" },{ t: "path", d: "M9 19h6" }],
