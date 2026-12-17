@@ -11,6 +11,7 @@ import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 import type { Bloco, Citacao, Referencia, Remissiva } from "../documento/modelo";
 import { ligarOAvisoDoTipo } from "./aviso-do-tipo";
+import { centralizarOCursor, deslizarOCursor, ligarOFoco, topoDoCursorNaTela } from "./modo-foco";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { posicoesDasListasQueFaltam } from "./listas-que-faltam";
@@ -50,8 +51,9 @@ import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } fr
 import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor, PedidoDeInsercao } from "./comandos";
+import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
-import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, useExibicao } from "../telas/exibicao";
+import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { textoDaCitacao } from "../citacoes/todas";
 import { Icone } from "./icones";
@@ -386,9 +388,29 @@ export default function Editor({
   useEffect(() => {
     if (editor && !editor.isDestroyed) destacar(editor.view, { verTudo: verElementos });
   }, [editor, verElementos]);
-  // Entrando no modo foco, o cursor vai para o texto: o que tinha o foco (a gaveta, a Estrutura) acabou de sumir.
+  // O modo foco no texto (R6d). Onde a linha do cursor estava na tela é lido antes de a tela mudar (o React ainda não
+  // pôs o modo foco novo no DOM): ao entrar ela desliza até a altura do foco, ao sair ela fica onde estava.
+  const modoFocoAntes = useRef(modoFoco);
+  const topoAntesDoFoco = useRef<number | null>(null);
+  if (modoFoco !== modoFocoAntes.current) topoAntesDoFoco.current = editor && !editor.isDestroyed ? topoDoCursorNaTela(editor.view) : null;
+  useLayoutEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    ligarOFoco(editor.view, modoFoco);
+    const anterior = modoFocoAntes.current;
+    modoFocoAntes.current = modoFoco;
+    if (modoFoco === anterior) return;
+    // Entrando no modo foco, o cursor vai para o texto: o que tinha o foco (a gaveta, a Estrutura) acabou de sumir.
+    if (modoFoco && !folha.current?.contains(document.activeElement)) editor.commands.focus();
+    return deslizarOCursor(editor.view, modoFoco, topoAntesDoFoco.current);
+  }, [editor, modoFoco]);
+  // Com a janela mudando de tamanho, a linha do cursor continua na altura do foco.
   useEffect(() => {
-    if (modoFoco && editor && !editor.isDestroyed && !folha.current?.contains(document.activeElement)) editor.commands.focus();
+    if (!modoFoco || !editor) return;
+    const aoMudar = () => {
+      if (!editor.isDestroyed) centralizarOCursor(editor.view, false);
+    };
+    window.addEventListener("resize", aoMudar);
+    return () => window.removeEventListener("resize", aoMudar);
   }, [editor, modoFoco]);
 
   // Com a numeração automática, o número escrito à mão nos títulos sai do texto:
@@ -541,6 +563,33 @@ export default function Editor({
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // O Localizar e substituir (R6d): Ctrl+F abre a barrinha; Ctrl+H, o cartão. `vez` sobe a cada pedido.
+  const [localizando, setLocalizando] = useState<{ modo: ModoDoLocalizar; vez: number; texto: string } | null>(null);
+  const abrirOLocalizar = (modo: ModoDoLocalizar) => {
+    if (!editor || editor.isDestroyed) return;
+    // O Localizar mora no texto: no modo foco, sai-se dele primeiro.
+    if (modoFoco) sairDoModoFoco();
+    setLocalizando((antes) => ({ modo, vez: (antes?.vez ?? 0) + 1, texto: antes ? "" : buscaDaSelecao(editor) }));
+  };
+  const abrirOLocalizarRef = useRef(abrirOLocalizar);
+  abrirOLocalizarRef.current = abrirOLocalizar;
+  const raizDaArea = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
+      const tecla = ev.key.toLowerCase();
+      if (tecla !== "f" && tecla !== "h") return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      // Só quando a pessoa está no texto ou nas barras da área do texto (ou em lugar nenhum): nos campos de fora, o campo manda.
+      const ativo = document.activeElement;
+      const dentro = !ativo || ativo === document.body || !!raizDaArea.current?.contains(ativo);
+      if (!dentro) return;
+      ev.preventDefault();
+      abrirOLocalizarRef.current(tecla === "f" ? "barra" : "cartao");
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
   }, []);
   // As remissivas de um bloco do índice: a posição do bloco enquanto a janela está aberta.
   const [remissivasDoBloco, setRemissivasDoBloco] = useState<number | null>(null);
@@ -696,6 +745,7 @@ export default function Editor({
       devolverOCursor: () => {
         if (!editor.isDestroyed) editor.commands.focus();
       },
+      localizar: (modo) => abrirOLocalizarRef.current(modo),
     };
     return () => {
       comandos.current = null;
@@ -720,7 +770,7 @@ export default function Editor({
   const conteudoDaDireita = direita ? ((typeof lateral === "function" ? lateral(editor) : lateral) ?? null) : null;
 
   return (
-    <div className="area md-area">
+    <div className="area md-area" ref={raizDaArea}>
       <BarraDeFerramentas
         editor={editor}
         janela={podeCitar ? janela : undefined}
@@ -792,6 +842,19 @@ export default function Editor({
             />
           )}
         </main>
+        {localizando && editor && (
+          // Um ponto sem largura entre o texto e a gaveta da direita: a barrinha se prende à borda direita do texto.
+          <div className="localizar-lugar">
+            <Localizar
+              editor={editor}
+              modo={localizando.modo}
+              vez={localizando.vez}
+              textoInicial={localizando.texto}
+              aoMudarModo={(modo) => setLocalizando((l) => (l ? { ...l, modo, vez: l.vez + 1 } : l))}
+              aoFechar={() => setLocalizando(null)}
+            />
+          </div>
+        )}
         <GavetaDaMoldura lado="direita" largura={larguraDaDireita.current} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
           {conteudoDaDireita}
         </GavetaDaMoldura>

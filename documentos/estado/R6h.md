@@ -3,7 +3,7 @@
 Modelo: o prompt pede **Opus** (trocar a pasta dos trabalhos move os arquivos da pessoa), e a sessão rodou no Opus 5.5. Trilha B da etapa 6, depois da R6g. **A trilha B acabou.** Quando as trilhas A e B estiverem no `main`, começam juntas a R6i e a R6k.
 
 ## O que mudou
-As Preferências, a tela Modelos e o ⋯ de um trabalho foram refeitos com as peças de `src/pecas/` e o estilo novo em `src/estilo/preferencias.css` e `src/estilo/modelos.css` (os dois últimos arquivos de `TELAS_REFEITAS`). O código está em `src/telas/preferencias/` e `src/telas/modelos/`.
+As Preferências, a tela Modelos e o ⋯ de um trabalho foram refeitos com as peças de `src/pecas/` e o estilo novo em `src/estilo/preferencias.css` e `src/estilo/modelos.css` (dois arquivos de `TELAS_REFEITAS`, antes dos da R6d, que precisam ficar no fim do índice). O código está em `src/telas/preferencias/` e `src/telas/modelos/`.
 
 1. **A janela Preferências** (600 px; M-44) abre pelo ícone do canto da barra do alto (no lugar da janelinha provisória da R6f) e, dentro de um trabalho, por Arquivo › "Preferências…" (Ctrl+Shift+,). Os assuntos têm ícone e título, e as linhas ficam sem caixa, como a janela de configurações: **Aparência** (o tema: Claro, Escuro, Sistema), **Escrever** (o corretor ortográfico e "Prévia atualiza sozinha", em interruptores), **Arquivos** (a pasta dos trabalhos, com "Mostrar na pasta" e "Trocar…", só no programa instalado) e **Obras** (o e-mail para o Crossref, com um "?" no lugar da frase; grava ao sair do campo ou com Enter). No pé, "Sobre o Apud" à esquerda e "Fechar".
 2. **O menu Arquivo do editor** perdeu o tema e o corretor (agora moram nas Preferências) e ganhou "Preferências…", embaixo de "Configurações do trabalho…".

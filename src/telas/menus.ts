@@ -159,6 +159,8 @@ export interface ContextoDosMenus {
   refazer: () => void;
   /** Colar com a estrutura (Ctrl+V) ou só o texto (Ctrl+Shift+V), 16a. */
   colar: (soTexto: boolean) => void;
+  /** Editar › Localizar… (Ctrl+F: a barrinha) e Localizar e substituir… (Ctrl+H: o cartão), R6d. */
+  localizar?: (modo: "barra" | "cartao") => void;
   inserir: (o: PedidoDeInsercao) => void;
   /** O que, entre os itens únicos do Inserir, já existe no trabalho (a lista de referências, o glossário): mostra "ir até". */
   jaExistem?: () => ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;
@@ -260,6 +262,13 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           aoEscolher: () => c.colar(true),
         },
         ...(c.aoVerOQueNaoVeio ? [{ tipo: "acao" as const, id: "ver-o-que-nao-veio", rotulo: "Ver o que não veio do colar…", aoEscolher: c.aoVerOQueNaoVeio }] : []),
+        ...(c.localizar
+          ? ([
+              { tipo: "separador", id: "sep-localizar" },
+              { tipo: "acao", id: "localizar", rotulo: "Localizar…", atalho: "Ctrl+F", aoEscolher: () => c.localizar?.("barra") },
+              { tipo: "acao", id: "localizar-e-substituir", rotulo: "Localizar e substituir…", atalho: "Ctrl+H", aoEscolher: () => c.localizar?.("cartao") },
+            ] as ItemDeMenu[])
+          : []),
       ],
     },
     {

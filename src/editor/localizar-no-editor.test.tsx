@@ -1,0 +1,206 @@
+// @vitest-environment jsdom
+// O Localizar e substituir de verdade (R6d): a barrinha do Ctrl+F, o cartão do Ctrl+H, as palavras marcadas no texto,
+// o Esc, o "Substituir" e o "Substituir todos" (um Ctrl+Z só).
+
+import { Editor } from "@tiptap/core";
+import { act, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Bloco } from "../documento/modelo";
+import { editorDosBlocos } from "../documento/tiptap";
+import { ControleDaBarra, extensoesDoApud } from "./extensoes";
+import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
+import { TextSelection } from "@tiptap/pm/state";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const blocos: Bloco[] = [
+  { tipo: "paragrafo", trechos: [{ texto: "A casa é velha. Uma casa antiga, casa grande." }] },
+  { tipo: "paragrafo", trechos: [{ texto: "Outra linha com a Casa de novo." }] },
+];
+
+function Casca({ editor, inicial, aoFechado }: { editor: Editor; inicial: ModoDoLocalizar; aoFechado: () => void }) {
+  const [modo, setModo] = useState<ModoDoLocalizar>(inicial);
+  return <Localizar editor={editor} modo={modo} vez={0} textoInicial="" aoMudarModo={setModo} aoFechar={aoFechado} />;
+}
+
+describe("o Localizar e substituir no editor", () => {
+  let raiz: Root;
+  let div: HTMLDivElement;
+  let editor: Editor;
+  let fechou: number;
+  const abrir = async (modo: ModoDoLocalizar = "barra") => {
+    await act(async () => raiz.render(<Casca editor={editor} inicial={modo} aoFechado={() => void fechou++} />));
+  };
+  beforeEach(() => {
+    fechou = 0;
+    div = document.createElement("div");
+    document.body.appendChild(div);
+    raiz = createRoot(div);
+    editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) });
+  });
+  afterEach(() => {
+    act(() => raiz.unmount());
+    editor.destroy();
+    div.remove();
+  });
+
+  const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
+  const escrever = async (el: HTMLInputElement, valor: string) => {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  const tecla = async (el: Element, key: string, extra: KeyboardEventInit = {}) =>
+    act(async () => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra })));
+  const botao = (nome: string) => div.querySelector<HTMLButtonElement>(`button[aria-label^="${nome}"]`) ?? Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.includes(nome))!;
+  const achadas = () => Array.from(editor.view.dom.querySelectorAll(".achado")).map((e) => e.textContent);
+  const atual = () => Array.from(editor.view.dom.querySelectorAll(".achado-atual")).map((e) => e.textContent);
+  const conta = () => div.querySelector(".localizar__conta")?.textContent;
+  const texto = () => editor.state.doc.textContent;
+
+  it("a barrinha tem o campo 'Localizar no texto', as setas, o ⋯ e o ✕; o campo recebe o foco", async () => {
+    await abrir();
+    expect(div.querySelector('[role="search"]')).not.toBeNull();
+    expect(campo("Localizar no texto")).not.toBeNull();
+    for (const nome of ["Anterior", "Próximo", "Substituir e mais opções", "Fechar"]) expect(botao(nome), nome).toBeTruthy();
+    expect(document.activeElement).toBe(campo("Localizar no texto"));
+    expect(div.querySelector(".localizar--cartao")).toBeNull();
+  });
+
+  it("escrever marca as palavras no texto, a atual com a marca forte, e conta '1 de 4'", async () => {
+    await abrir();
+    await escrever(campo("Localizar no texto"), "casa");
+    expect(achadas()).toEqual(["casa", "casa", "casa", "Casa"]);
+    expect(atual()).toEqual(["casa"]);
+    expect(conta()).toBe("1 de 4");
+  });
+
+  it("Enter vai para a seguinte, Shift+Enter para a anterior, e dá a volta", async () => {
+    await abrir();
+    const c = campo("Localizar no texto");
+    await escrever(c, "casa");
+    await tecla(c, "Enter");
+    expect(conta()).toBe("2 de 4");
+    await tecla(c, "Enter", { shiftKey: true });
+    await tecla(c, "Enter", { shiftKey: true });
+    expect(conta()).toBe("4 de 4");
+    await tecla(c, "Enter");
+    expect(conta()).toBe("1 de 4");
+  });
+
+  it("sem achado, mostra '0 de 0' e as setas ficam paradas", async () => {
+    await abrir();
+    await escrever(campo("Localizar no texto"), "xyz");
+    expect(conta()).toBe("0 de 0");
+    expect(achadas()).toEqual([]);
+    expect(botao("Próximo").disabled).toBe(true);
+  });
+
+  it("Esc fecha: a palavra atual fica selecionada no texto, o foco volta ao texto e as marcas saem", async () => {
+    await abrir();
+    const c = campo("Localizar no texto");
+    await escrever(c, "casa");
+    await tecla(c, "Enter");
+    await tecla(c, "Escape");
+    expect(fechou).toBe(1);
+    const { from, to } = editor.state.selection;
+    expect(editor.state.doc.textBetween(from, to)).toBe("casa");
+    expect(from).toBeGreaterThan(14);
+    await act(async () => raiz.render(<div />));
+    expect(achadas()).toEqual([]);
+  });
+
+  it("o Esc fecha também com o foco fora do cartão (no corpo da página)", async () => {
+    await abrir("cartao");
+    await escrever(campo("Localizar"), "casa");
+    (document.activeElement as HTMLElement | null)?.blur();
+    await act(async () => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    expect(fechou).toBe(1);
+  });
+
+  it("depois de 'Substituir todos' o foco volta ao campo (o botão sem achados fica parado) e o Esc fecha", async () => {
+    await abrir("cartao");
+    await escrever(campo("Localizar"), "casa");
+    await act(async () => void botao("Substituir todos").click());
+    expect(document.activeElement).toBe(campo("Localizar"));
+    await tecla(document.activeElement!, "Escape");
+    expect(fechou).toBe(1);
+  });
+
+  it("o ⋯ e o Ctrl+H abrem o cartão com 'Substituir por', os dois interruptores e os dois botões, guardando a busca", async () => {
+    await abrir();
+    await escrever(campo("Localizar no texto"), "casa");
+    await act(async () => botao("Substituir e mais opções").click());
+    expect(div.querySelector(".localizar--cartao")).not.toBeNull();
+    expect(div.querySelector("h2")?.textContent).toBe("Localizar e substituir");
+    expect(campo("Localizar").value).toBe("casa");
+    expect(campo("Substituir por")).not.toBeNull();
+    const nomes = Array.from(div.querySelectorAll(".ap-interruptor__nome")).map((e) => e.textContent);
+    expect(nomes).toEqual(["Diferenciar maiúsculas e minúsculas", "Ignorar acentos"]);
+    expect(botao("Substituir").textContent).toContain("Substituir");
+    expect(botao("Substituir todos")).toBeTruthy();
+    expect(conta()).toBe("1 de 4");
+  });
+
+  it("os interruptores mudam o que é achado", async () => {
+    await abrir("cartao");
+    await escrever(campo("Localizar"), "casa");
+    expect(achadas().length).toBe(4);
+    const liga = (n: number) => act(async () => void div.querySelectorAll<HTMLInputElement>(".ap-interruptor__entrada")[n]!.click());
+    await liga(0);
+    expect(achadas()).toEqual(["casa", "casa", "casa"]);
+    await liga(0);
+    await escrever(campo("Localizar"), "é");
+    await liga(1);
+    expect(achadas().length).toBeGreaterThan(0);
+  });
+
+  it("'Substituir' troca só a atual e passa para a seguinte", async () => {
+    await abrir("cartao");
+    await escrever(campo("Localizar"), "casa");
+    await escrever(campo("Substituir por"), "rua");
+    await act(async () => void botao("Substituir").click());
+    expect(texto()).toBe("A rua é velha. Uma casa antiga, casa grande.Outra linha com a Casa de novo.");
+    expect(conta()).toBe("1 de 3");
+  });
+
+  it("Enter no campo 'Substituir por' também troca a atual", async () => {
+    await abrir("cartao");
+    await escrever(campo("Localizar"), "velha");
+    const por = campo("Substituir por");
+    await escrever(por, "nova");
+    await tecla(por, "Enter");
+    expect(texto()).toContain("A casa é nova.");
+  });
+
+  it("'Substituir todos' troca todas, avisa e um Ctrl+Z só desfaz tudo", async () => {
+    await abrir("cartao");
+    // Texto escrito um instante antes não pode se juntar à troca no histórico.
+    act(() => void editor.chain().setTextSelection(3).insertContent("Oi ").run());
+    await escrever(campo("Localizar"), "casa");
+    await escrever(campo("Substituir por"), "rua");
+    const antes = texto();
+    await act(async () => void botao("Substituir todos").click());
+    expect(texto()).toBe(antes.replace(/casa/gi, "rua"));
+    expect(achadas()).toEqual([]);
+    act(() => void editor.commands.undo());
+    expect(texto()).toBe(antes);
+    expect(texto().startsWith("A Oi casa")).toBe(true);
+  });
+
+  it("'Substituir todos' deixa o campo de troca vazio apagar as palavras", async () => {
+    await abrir("cartao");
+    await escrever(campo("Localizar"), " antiga");
+    await act(async () => void botao("Substituir todos").click());
+    expect(texto()).toContain("Uma casa, casa grande.");
+  });
+
+  it("a busca pega o que está selecionado quando cabe numa linha curta", () => {
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 3, 7)));
+    expect(buscaDaSelecao(editor)).toBe("casa");
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 3, 3)));
+    expect(buscaDaSelecao(editor)).toBe("");
+  });
+});

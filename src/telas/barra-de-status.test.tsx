@@ -1,4 +1,4 @@
-// 17c: a barra de status, a janela da contagem por parte e o CSS do modo foco.
+// 17c: a barra de status e a janela da contagem por parte. (O CSS do modo foco é testado em src/estilo/modo-foco-css.test.ts.)
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,6 @@ import type { Bloco } from "../documento/modelo";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
 import { Situacao } from "./TelaDoTrabalho";
-import { lerOEstilo } from "../estilo/ler-o-estilo";
 
 const desenhar = (palavras: number | null, selecionadas: number | null = null) =>
   renderToStaticMarkup(
@@ -60,23 +59,5 @@ describe("a janela da contagem por parte", () => {
     expect(html).toContain('<tr class="recuada"><th scope="row">Introdução</th>');
     expect(html).toContain('<td colSpan="3" class="sem-dados">');
     expect(html).toContain('<tr class=" total"><th scope="row">Total</th><td>6</td>');
-  });
-});
-
-describe("o CSS do modo foco", () => {
-  const css = lerOEstilo();
-
-  it("esconde tudo que não é a folha, sem desmontar nada (as barras do bloco, que flutuavam sobre o texto, moram na barra de ferramentas desde a R6c)", () => {
-    expect(css).toMatch(/\.colunas\.modo-foco > :not\(\.folha\)\s*\{\s*display: none;/);
-  });
-
-  it("esmaece os blocos que não têm o cursor e a Abertura quando o cursor não está nela", () => {
-    expect(css).toMatch(/\.folha\.modo-foco \.texto > :not\(\.bloco-selecionado\),\s*\.folha\.modo-foco \.ab:not\(:focus-within\)\s*\{\s*opacity:/);
-  });
-
-  it("só anima o esmaecer sem a preferência por movimento reduzido", () => {
-    const bloco = css.match(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.folha\.modo-foco \.texto > \*[^}]*\}/)?.[0];
-    expect(bloco).toContain("transition: opacity");
-    expect(css.replace(bloco ?? "", "")).not.toMatch(/\.folha\.modo-foco[^{]*\{[^}]*transition/);
   });
 });
