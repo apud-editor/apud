@@ -11,7 +11,6 @@ import { ImagensNoEditor } from "../editor/imagens";
 import { escolhasDoAutor } from "../referencias/escolhas";
 import AberturaEmBlocos from "./AberturaEmBlocos";
 import { situacaoDaPaginaDeTitulo } from "./abertura";
-import Assistente from "./Assistente";
 import Configuracoes from "./Configuracoes";
 import { ASSUNTOS, type AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
 
@@ -55,26 +54,6 @@ function configuracoes(assunto: AssuntoDasConfiguracoes, norma: "ABNT" | "APA" =
     }),
   );
 }
-
-describe("assistente de novo trabalho", () => {
-  it("começa pelo passo 1: tipo e modelo, sem criar nada", () => {
-    const html = renderToStaticMarkup(createElement(Assistente, { aoCriar: nada, aoCancelar: nada }));
-    expect(html).toContain("Que trabalho é este?");
-    for (const t of ["Sem tipo", "Trabalho de disciplina", "Relatório de estágio", "Artigo", "TCC (monografia)"]) expect(html).toContain(t);
-    expect(html).toContain("ABNT");
-    expect(html).toContain("APA");
-    expect(html).toContain("Tipo e modelo");
-    expect(html).toContain("Continuar");
-  });
-
-  it("o passo 1 também escolhe o idioma, com o português marcado (3n-4d)", () => {
-    const html = renderToStaticMarkup(createElement(Assistente, { aoCriar: nada, aoCancelar: nada }));
-    expect(html).toContain("Em que idioma?");
-    expect(html).toMatch(/aria-label="Idioma do trabalho"/);
-    expect(html).toMatch(/<option value="pt-BR" selected="">Português<\/option>/);
-    for (const nome of ["Inglês", "Espanhol", "Francês", "Italiano", "Alemão"]) expect(html).toContain(`>${nome}</option>`);
-  });
-});
 
 describe("Configurações do trabalho", () => {
   it("tem a lista de assuntos (17d-1), com o escolhido marcado e os dois de baixo separados", () => {

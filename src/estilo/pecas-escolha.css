@@ -61,6 +61,32 @@
   flex-direction: column;
   gap: var(--esp-2);
 }
+.ap-escolha-descrita__linha {
+  position: relative;
+}
+/* Os botões da linha (o "?", "Mostrar na pasta"): por cima, à direita, no meio da linha. */
+.ap-escolha-descrita__acoes {
+  position: absolute;
+  top: 50%;
+  right: var(--esp-6);
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  transform: translateY(-50%);
+}
+/* O que fica colado ao nome (o "?"): a posição (left e top) vem da medida do nome (Escolha.tsx). */
+.ap-escolha-descrita__junto {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-left: var(--esp-4);
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+}
+.ap-escolha-descrita__linha[data-acoes] > .ap-escolha-descrita__opcao {
+  padding-right: 168px;
+}
 .ap-escolha-descrita__opcao {
   box-sizing: border-box;
   display: flex;

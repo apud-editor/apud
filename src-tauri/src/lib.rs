@@ -5,7 +5,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
+use apud_arquivos::{onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -440,9 +440,14 @@ fn janela_de_arquivo(app: &AppHandle) -> FileDialogBuilder<tauri::Wry> {
 
 /// Onde a janela "Salvar como" de uma exportação começa: na pasta da última exportação (enquanto o Apud está aberto)
 /// e, sem nenhuma, em Documentos\Apud (R0d-4, item 76). As janelas de trazer, levar e do modelo ficam como estão.
-fn pasta_da_janela_de_exportar(estado: &Estado) -> Option<PathBuf> {
+fn pasta_da_janela_de_exportar(estado: &Estado, lembrada: Option<PathBuf>) -> Option<PathBuf> {
     let ultimo = estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    pasta_da_janela_de_exportar_de(ultimo.as_deref(), estado.raiz.as_ref().ok().map(PathBuf::as_path))
+    pasta_da_exportacao(lembrada.as_deref(), ultimo.as_deref(), estado.raiz.as_ref().ok().map(PathBuf::as_path))
+}
+
+/// A pasta onde o Apud lembra que este trabalho foi exportado por último (R6g): vem no cabeçalho "pasta", como o nome.
+fn pasta_lembrada(request: &Request<'_>) -> Option<PathBuf> {
+    request.headers().get("pasta").and_then(|v| v.to_str().ok()).map(|v| PathBuf::from(percent_decode(v))).filter(|p| !p.as_os_str().is_empty())
 }
 
 /// Pergunta onde salvar e grava o arquivo exportado. Ele chega em bytes; o nome sugerido, no
@@ -459,7 +464,7 @@ async fn exportar_arquivo(app: AppHandle, estado: State<'_, Estado>, request: Re
         .unwrap_or_else(|| e.sem_nome.into());
     let nome = nome_sugerido(&nome, e.sem_nome);
     let mut janela = janela_de_arquivo(&app).set_title(e.titulo).set_file_name(&nome).add_filter(e.filtro, &[e.extensao]);
-    if let Some(pasta) = pasta_da_janela_de_exportar(&estado) {
+    if let Some(pasta) = pasta_da_janela_de_exportar(&estado, pasta_lembrada(&request)) {
         janela = janela.set_directory(pasta);
     }
     let Some(escolhido) = janela.blocking_save_file() else {
@@ -514,7 +519,7 @@ async fn exportar_markdown_pasta(app: AppHandle, estado: State<'_, Estado>, requ
     let nome = request.headers().get("nome").and_then(|v| v.to_str().ok()).map(|v| percent_decode(v)).unwrap_or_else(|| "Trabalho sem título.md".into());
     let nome = nome_sugerido(&nome, "Trabalho sem título.md");
     let mut janela = janela_de_arquivo(&app).set_title("Salvar o Markdown e os arquivos dele").set_file_name(&nome).add_filter("Markdown", &["md"]);
-    if let Some(pasta) = pasta_da_janela_de_exportar(&estado) {
+    if let Some(pasta) = pasta_da_janela_de_exportar(&estado, pasta_lembrada(&request)) {
         janela = janela.set_directory(pasta);
     }
     let Some(escolhido) = janela.blocking_save_file() else {
@@ -675,6 +680,22 @@ async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>, filtro: Strin
     Ok(Response::new(empacotar_escolha(&arquivos)))
 }
 
+/// Mostra um arquivo exportado no Explorador de Arquivos, já escolhido; se ele não está mais lá, abre a pasta dele (R6g).
+#[tauri::command]
+async fn mostrar_arquivo(caminho: String) -> Result<(), String> {
+    no_fundo(move || {
+        let (alvo, escolher) = onde_mostrar(std::path::Path::new(&caminho))?;
+        if escolher && cfg!(windows) {
+            std::process::Command::new("explorer").arg(format!("/select,{}", alvo.display())).spawn().map(|_| ()).map_err(|e| format!("não consegui abrir: {e}"))
+        } else if escolher {
+            abrir_com_o_sistema(alvo.parent().unwrap_or(&alvo))
+        } else {
+            abrir_com_o_sistema(&alvo)
+        }
+    })
+    .await
+}
+
 #[tauri::command]
 async fn abrir_exportado(estado: State<'_, Estado>) -> Result<(), String> {
     let caminho = estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()).clone();
@@ -809,6 +830,7 @@ pub fn run() {
             escolher_obras,
             escolher_arquivos_para_abrir,
             abrir_exportado,
+            mostrar_arquivo,
             ler_pagina
         ])
         .run(tauri::generate_context!())

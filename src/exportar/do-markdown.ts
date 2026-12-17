@@ -1,8 +1,8 @@
-// O que o Markdown (6d) pede da janela Exportar: se o trabalho tem citações
-// (então a escolha do jeito de citar faz sentido) e quais arquivos vão junto
-// do .md (então a escolha entre o .zip e a pasta faz sentido). Sem
-// citações, a primeira escolha não aparece; sem imagem e sem obras para o
-// .bib, a segunda também não: o trabalho sai num .md só.
+// O que o Markdown (6d) pede da janela Exportar: se o trabalho tem citações e quais
+// arquivos vão junto do .md (então a escolha entre o .zip e a pasta faz sentido). A
+// escolha do jeito de citar ("Texto pronto" × "Para o Pandoc") fica sempre à vista
+// (R6g, M-56); sem imagem e sem obras para o .bib, a escolha entre o .zip e a pasta
+// não aparece: o trabalho sai num .md só.
 
 import { textoDe } from "../documento/lista";
 import { ehCitacao, trechosNaOrdemDeLeitura, textosDosBlocos, type Documento } from "../documento/modelo";

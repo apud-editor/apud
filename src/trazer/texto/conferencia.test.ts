@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { botaoDoColar, fraseDoColar, numerosDoReconhecido, textoDaOcorrencia } from "./conferencia";
+import { botaoDoColar, fraseDoColar, itensDoReconhecido, numerosDoReconhecido, textoDaOcorrencia } from "./conferencia";
 import type { SugestaoDaConferencia } from "./reconhecer";
 import type { Conferencia } from "./tradutor";
 
@@ -15,6 +15,17 @@ describe("as frases da conferência", () => {
     const c = vazia();
     c.reconhecido = { ...c.reconhecido, titulos: 3, paragrafos: 1, notas: 2, citacoesLongas: 1 };
     expect(numerosDoReconhecido(c.reconhecido)).toEqual(["3 títulos", "1 parágrafo", "1 citação longa", "2 notas"]);
+  });
+
+  it("os itens do “O que veio” trazem a chave (para o ícone), o número e o nome, na mesma ordem dos números (R6g)", () => {
+    const c = vazia();
+    c.reconhecido = { ...c.reconhecido, titulos: 3, paragrafos: 1, notas: 2 };
+    expect(itensDoReconhecido(c.reconhecido)).toEqual([
+      { chave: "titulos", numero: 3, nome: "títulos" },
+      { chave: "paragrafos", numero: 1, nome: "parágrafo" },
+      { chave: "notas", numero: 2, nome: "notas" },
+    ]);
+    expect(itensDoReconhecido(vazia().reconhecido)).toEqual([]);
   });
 
   it("o colar só avisa quando algo não veio ou ficou como texto simples", () => {

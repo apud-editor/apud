@@ -13,7 +13,7 @@
 /* ---------- A barra do alto: 60 px ---------- */
 .tt-barra {
   position: relative;
-  z-index: 20;
+  z-index: 8; /* acima do conteúdo (até 6) e abaixo da janela (10): o véu das janelas cobre a barra */
   flex: none;
   box-sizing: border-box;
   height: 60px;

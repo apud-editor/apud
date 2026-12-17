@@ -267,6 +267,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Cinco ou mais: lista.
 - Uma escolha só, com descrição (os formatos em Exportar, os campos em Juntar obras): o círculo de 18 px com borda `borda`; escolhido, anel de 5 px em `destaque`.
 
+- **Botões na linha (R6g):** a linha da escolha com descrição aceita `junto` (colado depois do nome: o "?" do PDF/A) e `acoes` (na ponta direita da linha: "Mostrar na pasta"). Os dois ficam fora do botão que escolhe (não há botão dentro de botão): apertá-los não escolhe, e as setas neles não trocam a escolha.
 - **No código (R5e-1):** `src/pecas/Escolha.tsx` (`EscolhaEntrePoucas` e `EscolhaComDescricao`), estilo em `src/estilo/pecas-escolha.css`.
 
 ### Interruptor
@@ -305,6 +306,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - `superficie`, borda `linha`, `canto-12`, `sombra-janela`. Título numa faixa de 52 px (`letra-titulo`), com o ✕. Pé de 60 px, com os botões à direita (`altura-36`).
 - **Confirmação de perda:** só para o que não tem volta. O foco começa em "Cancelar"; só o botão perigoso age. A frase do pé diz a consequência.
 
+- **Duas opções da `Janela` (R6g):** `semFolga` tira a folga do miolo (a janela "Novo trabalho" tem a folha encostada nas bordas) e `focoInicial` diz, com um seletor, onde o foco começa (Exportar: no formato escolhido).
 - **No código (R5e-2):** `src/pecas/Janela.tsx` (`Janela` e `ConfirmacaoDePerda`), estilo em `src/estilo/pecas-janela.css`.
 
 ### Gaveta
@@ -318,6 +320,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Um cartão no canto de baixo, à direita, 16 px acima da barra de estado: `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, 44 px de altura.
 - O texto, a ação em `destaque` e peso 600, e o ✕. No máximo duas ações.
 - Some em 8 s; espera com o mouse ou o foco nele. Um erro só some pelo ✕.
+- Fica acima da tira de ícones e das gavetas da tela de escrita (`z-index` 9; a janela, 10): na R6g se viu que a tira (6) escondia o ✕ do aviso.
 
 - **No código (R5e-2):** `src/pecas/Aviso.tsx` (`Aviso`, `avisar()` e `LugarDosAvisos`), estilo em `src/estilo/pecas-aviso.css`.
 

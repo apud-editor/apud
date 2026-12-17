@@ -21,9 +21,14 @@ const NOMES: Array<[keyof Reconhecido, string, string]> = [
   ["textosDaAbertura", "texto da Abertura", "textos da Abertura"],
 ];
 
+/** O que foi reconhecido, só o que apareceu: a chave (para o ícone), o número e o nome ("titulos", 3, "títulos"). */
+export function itensDoReconhecido(r: Reconhecido): { chave: keyof Reconhecido; numero: number; nome: string }[] {
+  return NOMES.filter(([k]) => (r[k] ?? 0) > 0).map(([k, um, varios]) => ({ chave: k, numero: r[k] ?? 0, nome: (r[k] ?? 0) === 1 ? um : varios }));
+}
+
 /** O que foi reconhecido, em números ("3 títulos", "12 parágrafos"), só o que apareceu. */
 export function numerosDoReconhecido(r: Reconhecido): string[] {
-  return NOMES.filter(([k]) => (r[k] ?? 0) > 0).map(([k, um, varios]) => plural(r[k] ?? 0, um, varios));
+  return itensDoReconhecido(r).map((i) => `${i.numero} ${i.nome}`);
 }
 
 /** A frase do aviso do colar; nula quando tudo veio e não há sugestão (aí não há aviso). */

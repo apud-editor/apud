@@ -2323,6 +2323,7 @@ function falso() {
     exportarDocx: async () => null,
     exportarMarkdown: async () => null,
     abrirExportado: async () => {},
+    mostrarArquivo: async () => {},
   };
   return { arm, gravados, falharProximas: (n: number) => (falhar = n) };
 }

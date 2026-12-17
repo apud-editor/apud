@@ -15,7 +15,7 @@ const estiloDasPecas = arquivosDeEstilo.map((n) => ({ nome: `src/estilo/${n}`, c
 const galeriaCss = { nome: "src/pecas/galeria/galeria.css", css: readFileSync("src/pecas/galeria/galeria.css", "utf-8") };
 /** As telas refeitas na etapa 6, no fim do índice, depois das peças: valem as mesmas regras de cor, medida, variável e letra
  *  (CLAUDE.md, "A regra das variáveis"). Cada parte que refaz uma tela põe o arquivo dela aqui. */
-const TELAS_REFEITAS = ["moldura.css", "texto-do-editor.css", "trabalhos.css"];
+const TELAS_REFEITAS = ["moldura.css", "texto-do-editor.css", "trabalhos.css", "comecar.css", "exportar.css"];
 const estiloDasTelas = TELAS_REFEITAS.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
 
 /** Os .ts e .tsx de src/pecas (sem os testes e as ajudas dos testes). */

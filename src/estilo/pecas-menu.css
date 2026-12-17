@@ -5,7 +5,7 @@
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 20; /* acima da janela (10) e do aviso (5) */
+  z-index: 20; /* acima da janela (10) e do aviso (9) */
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
