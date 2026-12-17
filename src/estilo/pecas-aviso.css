@@ -1,0 +1,40 @@
+/* O aviso (R5e-2): o cartão do canto de baixo, 16 px acima da barra de estado.
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Aviso". */
+
+.ap-aviso {
+  position: fixed;
+  right: var(--esp-16);
+  bottom: calc(var(--esp-16) + 30px); /* 30 px: a barra de estado */
+  z-index: 5; /* abaixo da janela (10): com uma janela aberta, o véu cobre o aviso */
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-height: 44px;
+  max-width: calc(100vw - 2 * var(--esp-16));
+  padding: var(--esp-6) var(--esp-8) var(--esp-6) var(--esp-14);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ap-aviso[data-em-palco] {
+  position: relative;
+  right: auto;
+  bottom: auto;
+}
+.ap-aviso__texto {
+  min-width: 0;
+  margin-right: var(--esp-6);
+}
+
+/* A ação: letra em destaque, peso 600, sem fundo (o botão quieto, com a letra trocada). */
+.ap-aviso .ap-botao[data-variante="quieto"],
+.ap-aviso .ap-botao[data-variante="quieto"]:is(:hover, :active):not(:disabled) {
+  color: var(--destaque);
+  font-weight: 600;
+}

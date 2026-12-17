@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { useState } from "react";
+import { act } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { Botao } from "./Botao";
+import { BotaoDeMenu } from "./Menu";
+import { ConfirmacaoDePerda, Janela } from "./Janela";
+import { montagem } from "./montar-no-teste";
+
+const foco = () => document.activeElement as HTMLElement | null;
+const janela = () => document.body.querySelector<HTMLElement>(".ap-janela");
+const tab = (shift = false) =>
+  act(async () => {
+    (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: shift, bubbles: true, cancelable: true }));
+  });
+
+function Exemplo({ aoFechar = () => {} }: { aoFechar?: () => void }) {
+  const [aberta, setAberta] = useState(false);
+  return (
+    <>
+      <Botao onClick={() => setAberta(true)}>Juntar…</Botao>
+      <Botao>Outro botão atrás</Botao>
+      {aberta ? (
+        <Janela
+          titulo="Juntar obras"
+          largura={680}
+          aoFechar={() => {
+            aoFechar();
+            setAberta(false);
+          }}
+          frase="Os 3 trabalhos passam a usar esta obra. Não dá para desfazer."
+          acoes={
+            <>
+              <Botao altura={36}>Cancelar</Botao>
+              <Botao altura={36} variante="principal">
+                Juntar
+              </Botao>
+            </>
+          }
+        >
+          <input aria-label="Campo do miolo" />
+          <BotaoDeMenu texto="Campo" nome="Campo" itens={[{ tipo: "item", id: "a", rotulo: "Autor", aoEscolher() {} }]} />
+        </Janela>
+      ) : null}
+    </>
+  );
+}
+
+describe("a Janela", () => {
+  const m = montagem();
+  const abrir = async () => {
+    await m.desenhar(<Exemplo />);
+    const gatilho = m.div.querySelector<HTMLButtonElement>("button")!;
+    gatilho.focus();
+    await m.clicar(gatilho);
+    return gatilho;
+  };
+
+  it("é um diálogo modal com título, faixa do título com o ✕, miolo e pé com a frase e os botões", async () => {
+    await abrir();
+    const j = janela()!;
+    expect(j.getAttribute("role")).toBe("dialog");
+    expect(j.getAttribute("aria-modal")).toBe("true");
+    expect(j.getAttribute("aria-labelledby")).toBe(j.querySelector("h2")!.id);
+    expect(j.querySelector(".ap-janela__topo button")?.getAttribute("aria-label")).toBe("Fechar");
+    expect(j.querySelector(".ap-janela__miolo")).not.toBeNull();
+    expect(j.querySelector(".ap-janela__frase")?.textContent).toContain("Não dá para desfazer");
+    expect(Array.from(j.querySelectorAll(".ap-janela__pe button")).map((b) => b.textContent)).toEqual(["Cancelar", "Juntar"]);
+    expect(j.style.width).toBe("680px");
+    // o véu está atrás dela, cobrindo a tela
+    expect(document.body.querySelector(".ap-janela-veu")?.contains(j)).toBe(true);
+  });
+
+  it("o foco entra no primeiro controle do miolo", async () => {
+    await abrir();
+    expect(foco()?.getAttribute("aria-label")).toBe("Campo do miolo");
+  });
+
+  it("clicar fora (no véu) não fecha", async () => {
+    const aoFechar = vi.fn();
+    await m.desenhar(<Exemplo aoFechar={aoFechar} />);
+    await m.clicar(m.div.querySelector("button")!);
+    const veu = document.body.querySelector(".ap-janela-veu")!;
+    await act(async () => {
+      veu.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      (veu as HTMLElement).click();
+    });
+    expect(aoFechar).not.toHaveBeenCalled();
+    expect(janela()).not.toBeNull();
+  });
+
+  it("o foco fica preso: Tab na última parada volta à primeira, Shift+Tab na primeira vai à última", async () => {
+    await abrir();
+    const paradas = Array.from(janela()!.querySelectorAll<HTMLElement>("button, input")).filter((e) => !e.closest(".ap-menu"));
+    // a ordem do Tab: ✕, campo, botão do menu, Cancelar, Juntar
+    const ultima = paradas[paradas.length - 1];
+    ultima.focus();
+    await tab();
+    expect(foco()).toBe(paradas[0]);
+    await tab(true);
+    expect(foco()).toBe(ultima);
+  });
+
+  it("com o foco no corpo da página (depois de clicar num texto), o Tab traz o foco de volta para dentro", async () => {
+    await abrir();
+    (document.activeElement as HTMLElement).blur();
+    expect(foco()).toBe(document.body);
+    await tab();
+    expect(janela()!.contains(foco())).toBe(true);
+  });
+
+  it("o Esc fecha e o foco volta para onde estava", async () => {
+    const aoFechar = vi.fn();
+    await m.desenhar(<Exemplo aoFechar={aoFechar} />);
+    const gatilho = m.div.querySelector<HTMLButtonElement>("button")!;
+    gatilho.focus();
+    await m.clicar(gatilho);
+    await m.tecla(foco()!, "Escape");
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+    expect(janela()).toBeNull();
+    expect(foco()).toBe(gatilho);
+  });
+
+  it("o ✕ fecha", async () => {
+    await abrir();
+    await m.clicar(janela()!.querySelector(".ap-janela__topo button")!);
+    expect(janela()).toBeNull();
+  });
+
+  it("com um menu aberto dentro da janela, o Esc fecha só o menu; o seguinte fecha a janela", async () => {
+    await abrir();
+    const botaoDoMenu = Array.from(janela()!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Campo")!;
+    botaoDoMenu.focus();
+    await m.clicar(botaoDoMenu);
+    expect(document.body.querySelector(".ap-menu")).not.toBeNull();
+    await m.tecla(foco()!, "Escape");
+    expect(document.body.querySelector(".ap-menu")).toBeNull();
+    expect(janela()).not.toBeNull();
+    expect(foco()).toBe(botaoDoMenu);
+    await m.tecla(foco()!, "Escape");
+    expect(janela()).toBeNull();
+  });
+
+  it("o Tab dentro do menu de uma janela fecha o menu e não é roubado pelo foco preso", async () => {
+    await abrir();
+    const botaoDoMenu = Array.from(janela()!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Campo")!;
+    botaoDoMenu.focus();
+    await m.clicar(botaoDoMenu);
+    const linha = document.body.querySelector<HTMLElement>("[data-linha]")!;
+    expect(foco()).toBe(linha);
+    await tab();
+    expect(document.body.querySelector(".ap-menu")).toBeNull();
+    expect(janela()).not.toBeNull();
+  });
+
+  it("só o miolo rola (CSS): o miolo tem overflow-y auto, e a faixa do título e o pé ficam parados", () => {
+    const css = readFileSync("src/estilo/pecas-janela.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const regra = (sel: string) => new RegExp(`${sel.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    expect(regra(".ap-janela__miolo")).toMatch(/overflow-y:\s*auto/);
+    expect(regra(".ap-janela__miolo")).toMatch(/overflow-x:\s*hidden/);
+    expect(regra(".ap-janela__topo")).toMatch(/flex:\s*none/);
+    expect(regra(".ap-janela__pe")).toMatch(/flex:\s*none/);
+    // a janela nunca passa da tela: o miolo maior que ela rola por dentro
+    expect(regra(".ap-janela")).toMatch(/max-height:\s*100%/);
+  });
+});
+
+describe("a confirmação de perda", () => {
+  const m = montagem();
+
+  it("o foco começa em 'Cancelar', e só o botão perigoso age", async () => {
+    const aoConfirmar = vi.fn();
+    const aoCancelar = vi.fn();
+    await m.desenhar(<ConfirmacaoDePerda titulo="Juntar estas obras?" frase="Os 3 trabalhos passam a usar esta obra. Não dá para desfazer." rotuloDoPerigo="Juntar" aoConfirmar={aoConfirmar} aoCancelar={aoCancelar} />);
+    expect(foco()?.textContent).toBe("Cancelar");
+    const perigoso = document.body.querySelector<HTMLElement>('.ap-botao[data-variante="perigoso"]')!;
+    expect(perigoso.textContent).toBe("Juntar");
+    // o Enter no foco inicial é o clique em "Cancelar": nada é confirmado
+    await m.clicar(foco()!);
+    expect(aoCancelar).toHaveBeenCalledTimes(1);
+    expect(aoConfirmar).not.toHaveBeenCalled();
+    await m.clicar(perigoso);
+    expect(aoConfirmar).toHaveBeenCalledTimes(1);
+  });
+
+  it("o Esc cancela, e o ✕ também; só um botão da janela é perigoso", async () => {
+    const aoConfirmar = vi.fn();
+    const aoCancelar = vi.fn();
+    await m.desenhar(<ConfirmacaoDePerda titulo="Apagar?" frase="Não dá para desfazer." rotuloDoPerigo="Apagar" aoConfirmar={aoConfirmar} aoCancelar={aoCancelar} />);
+    expect(document.body.querySelectorAll('.ap-botao[data-variante="perigoso"]').length).toBe(1);
+    await m.tecla(foco()!, "Escape");
+    expect(aoCancelar).toHaveBeenCalledTimes(1);
+    await m.clicar(document.body.querySelector(".ap-janela__topo button")!);
+    expect(aoCancelar).toHaveBeenCalledTimes(2);
+    expect(aoConfirmar).not.toHaveBeenCalled();
+  });
+});

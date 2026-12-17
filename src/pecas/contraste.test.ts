@@ -3,6 +3,9 @@ import { CORES, contraste, misturar, type Tema } from "./contraste";
 
 // O contraste dos pares de cor que as peças usam, nos dois temas: o texto fica em 4,5:1 ou mais, e a borda de controle
 // (e o ícone, e o contorno de foco) em 3:1 ou mais. Cada par vem de um arquivo de src/estilo/pecas-*.css.
+// Fica de fora, por ser da ficha (R5e-2): no tema escuro, a linha marcada do menu com o mouse em cima (fundo hover-marcado)
+// tem a letra em destaque a 4,38:1 e o atalho em texto-2 a 4,45:1, um pouco abaixo de 4,5:1; no claro passam. É a cor da
+// ficha; o registro da R5e-2 leva o caso ao Francisco.
 // Ficam de fora, de propósito: a peça sem poder mexer (apagado), que o WCAG isenta; e as linhas que só separam
 // (linha, linha-leve), que a ficha deixa abaixo de 3:1.
 
@@ -35,6 +38,12 @@ const TEXTO: [Lado, Lado][] = [
   ["sobre-perigo", { mistura: ["perigo", 88, "texto"] }], // com o mouse
   ["sobre-perigo", { mistura: ["perigo", 76, "texto"] }], // apertado
   ["falta-letra", "falta-fundo"], // a etiqueta amarela
+  // As peças que flutuam (R5e-2): o menu, a janelinha, a janela, o aviso, a dica e o "?"
+  ["perigo", "superficie"], // a linha perigosa do menu
+  ["perigo", "hover-perigo"], // com o mouse
+  ["destaque", "hover"], // o "ir até", a ação do aviso e o botão aceso, com o mouse em cima
+  ["texto-2", "marcado"], // o atalho na linha marcada
+  ["texto", "marcado"],
   ["texto", { mistura: ["superficie", 88, "texto"] }], // a opção escolhida na faixa, no escuro (no claro vale texto sobre superficie)
   ...PASTAS.map((p): [Lado, Lado] => [`pasta-${p}`, `pasta-${p}-fundo`]), // a etiqueta da pasta
 ];

@@ -1,0 +1,72 @@
+/* A dica do mouse e a ajuda, o "?" (R5e-2): o mesmo cartão pequeno e leve.
+   Regra das peças: documentos/consulta/sistema-de-design.md, seção 5, "Dica do mouse" e "A ajuda, o ?". */
+
+.ap-dica-alvo {
+  display: inline-flex;
+}
+
+.ap-dica,
+.ap-ajuda-cartao {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20; /* acima da janela (10) e do aviso (5) */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 292px;
+  padding: var(--esp-6) var(--esp-10);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  pointer-events: none; /* a dica não tira o mouse do que ela explica */
+}
+/* O cartão do "?" tem 292 px e a letra da interface; o clique fora o fecha. */
+.ap-ajuda-cartao {
+  width: 292px;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  pointer-events: auto;
+}
+.ap-dica[data-em-palco],
+.ap-ajuda-cartao[data-em-palco] {
+  position: relative;
+}
+
+/* O "?": um botão redondo de 24 px, colado ao nome. Aceso, em destaque com o fundo marcado. */
+.ap-ajuda {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--altura-24);
+  height: var(--altura-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-redondo);
+  background: transparent;
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  line-height: 1;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ap-ajuda:is(:hover, [data-forcar~="hover"]) {
+  background: var(--hover);
+  color: var(--texto);
+}
+.ap-ajuda[data-aceso],
+.ap-ajuda[data-aceso]:hover {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.ap-ajuda:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}

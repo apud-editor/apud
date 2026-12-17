@@ -112,3 +112,190 @@
 .ap-galeria__linha > :not(h3) {
   justify-self: start;
 }
+
+/* As peças que flutuam (R5e-2): os palcos onde cada peça fica parada para a foto, e os dados de exemplo das seis da R5a. */
+.ap-galeria__palco {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--esp-12);
+  border: 1px dashed var(--linha);
+  border-radius: var(--canto-12);
+  background: var(--fundo);
+  overflow: hidden;
+}
+.ap-galeria__palco[data-palco="menu"] {
+  width: 300px;
+}
+.ap-galeria__palco[data-palco="menu-alto"] {
+  width: 320px;
+}
+.ap-galeria__palco[data-palco="lista"] {
+  width: 300px;
+  height: 180px;
+}
+.ap-galeria__palco[data-palco="janelinha"] {
+  width: 380px;
+}
+.ap-galeria__palco[data-palco="janelinha-grande"] {
+  width: 520px;
+}
+.ap-galeria__palco[data-palco="janela"] {
+  width: 640px;
+  height: 340px;
+}
+.ap-galeria__palco[data-palco="janela-alta"] {
+  width: 720px;
+  height: 560px;
+}
+.ap-galeria__palco[data-palco="aviso"],
+.ap-galeria__palco[data-palco="dica"] {
+  width: auto;
+}
+.ap-galeria__palco[data-palco="ajuda"] {
+  width: 520px;
+  height: 100px;
+}
+.ap-galeria__empurra {
+  margin-left: auto;
+}
+/* Dois botões presos ao pé da janela do navegador, para a foto do menu que abre para cima. */
+.ap-galeria__rodape {
+  position: fixed;
+  right: var(--esp-28);
+  bottom: var(--esp-12);
+  left: var(--esp-28);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.ap-galeria__rodape > * {
+  pointer-events: auto;
+}
+.ap-galeria__paragrafo {
+  margin: 0 0 var(--esp-12);
+}
+.ap-galeria__com-ajuda {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+.ap-galeria__cabecalho-de-exemplo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-8);
+}
+
+/* "Modelo mudou" */
+.ap-galeria__mudancas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.ap-galeria__mudanca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: var(--esp-6) var(--esp-4);
+  border-bottom: 1px solid var(--linha-leve);
+}
+.ap-galeria__mudanca-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ap-galeria__antes-depois {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ap-galeria__antes-depois strong {
+  color: var(--texto);
+  font-weight: 500;
+}
+.ap-galeria__pe-da-janelinha {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-8);
+  padding-top: var(--esp-4);
+}
+
+/* "Juntar obras" */
+.ap-galeria__juntar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+}
+.ap-galeria__juntar-cabecalho,
+.ap-galeria__juntar-linha {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr;
+  gap: var(--esp-12);
+  align-items: start;
+}
+.ap-galeria__juntar-cabecalho small {
+  display: block;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-weight: 400;
+}
+.ap-galeria__juntar-cabecalho > span {
+  font-weight: 600;
+}
+.ap-galeria__juntar-campo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  padding-top: var(--esp-8);
+}
+.ap-galeria__juntar-linha > .ap-escolha-descrita {
+  display: grid;
+  grid-column: 2 / span 2;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-12);
+}
+.ap-galeria__juntar-linha .ap-escolha-descrita__opcao[aria-checked="true"] {
+  background: var(--marcado);
+}
+.ap-galeria__como-fica {
+  padding: var(--esp-12);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--tabela-cabecalho);
+  color: var(--texto);
+}
+.ap-galeria__como-fica > span {
+  display: block;
+  margin-bottom: var(--esp-4);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  font-weight: var(--letra-etiqueta-peso);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* "Destravar as obras" */
+.ap-galeria__destravar {
+  display: flex;
+  flex-direction: column;
+}
+.ap-galeria__destravar-linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-16);
+  padding: var(--esp-12) 0;
+  border-bottom: 1px solid var(--linha-leve);
+}
+.ap-galeria__destravar-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ap-galeria__destravar-textos span {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}

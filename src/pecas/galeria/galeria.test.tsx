@@ -16,10 +16,23 @@ describe("a galeria das peças", () => {
 
   it("mostra todos os grupos de peças e todos os ícones, sem erro", async () => {
     await m.desenhar(<GaleriaDasPecas />);
-    for (const g of ["icones", "botoes", "campos", "escolhas", "etiquetas", "vazio"]) expect(m.div.querySelector(`[data-grupo="${g}"]`), g).not.toBeNull();
+    for (const g of ["icones", "botoes", "campos", "escolhas", "etiquetas", "vazio", "menus", "janelinhas", "janelas", "avisos", "r5a"]) expect(m.div.querySelector(`[data-grupo="${g}"]`), g).not.toBeNull();
     expect(m.div.querySelectorAll(".ap-galeria__icone").length).toBeGreaterThan(60);
     // os estados forçados: o mouse, o foco e o apertado aparecem em fotos paradas
     for (const f of ["hover", "foco", "apertado"]) expect(m.div.querySelector(`[data-forcar="${f}"]`), f).not.toBeNull();
+  });
+
+  it("as peças que flutuam aparecem paradas no palco e sem erro: as seis da R5a, com a busca, as larguras e os dados de exemplo", async () => {
+    await m.desenhar(<GaleriaDasPecas />);
+    const r5a = m.div.querySelector('[data-grupo="r5a"]')!;
+    expect(r5a.querySelectorAll(".ap-galeria__linha").length).toBeGreaterThanOrEqual(7);
+    expect(r5a.textContent).toContain("Juntar obras");
+    expect(r5a.textContent).toContain("Destravar as obras");
+    expect(r5a.textContent).toContain("O modelo APA mudou");
+    expect(r5a.textContent).toContain("Um PDF feito para ser guardado por muitos anos");
+    expect(r5a.querySelector('[role="menu"][aria-label="Inserir"]')).not.toBeNull();
+    // nenhuma peça de verdade fica aberta ao carregar a galeria: só as paradas no palco
+    expect(document.body.querySelectorAll(":scope > .ap-menu, :scope > .ap-janela-veu, :scope > .ap-janelinha").length).toBe(0);
   });
 
   it("o seletor de tema troca o tema da página", async () => {

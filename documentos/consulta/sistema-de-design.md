@@ -62,6 +62,7 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | `hover-linha` | #fafbfe | #2b2c2f | Passar o mouse numa linha de lista; o quadro do arquivo em Importar. |
 | `etiqueta` | #eaeef6 | #34363b | Fundo da etiqueta cinza e da marca de estado (letra em texto-2). |
 | `halo` | rgba(18,72,210,0.09) | rgba(142,171,255,0.16) | Halo de 3 px do contorno de seleção. |
+| `veu-janela` | rgba(30,32,40,0.35) | rgba(0,0,0,0.6) | O véu escuro atrás das janelas (R5e-2: a ficha não dava a cor; é a do véu de hoje). |
 | `previa-fundo` | #dfe7fa | #2a3046 | Fundo das prévias, na tela Trabalhos. |
 | `previa-escolhida` | #d3def8 | #34406a | Prévia do cartão escolhido, em Selecionar. |
 | `moldura-previa` | #e9edf5 | #17181a | Moldura em volta da página, na Prévia. |
@@ -286,17 +287,23 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **O menu de um campo da barra:** no topo, "Todos os iguais · Só este"; o valor do modelo traz o nome da norma em `texto-2` ("1,5 ABNT").
 - **O menu Inserir:** a busca no alto, com o foco; o que já existe e é único mostra "ir até" em `destaque`, no lugar do atalho. É a mesma lista da "/".
 
+- **No código (R5e-2):** `src/pecas/Menu.tsx` (`Menu` e `BotaoDeMenu`; `papel="lista"` é a lista do campo com lista), a posição em `src/pecas/posicao.ts` e `useFlutuar.ts`, estilo em `src/estilo/pecas-menu.css`.
+
 ### Janelinha
 
 - Abre embaixo do que foi clicado (o ⚙, a citação, a marca de estado), sem ponta.
 - Cartão `superficie`, borda `linha`, `canto-12`, `sombra-flutua`, 8 px de folga.
 - Não há "OK": toda mudança vale na hora, e o Ctrl+Z desfaz. Fecha com Esc, ✕ ou clique fora.
 
+- **No código (R5e-2):** `src/pecas/Janelinha.tsx`, estilo em `src/estilo/pecas-janelinha.css`.
+
 ### Janela
 
 - No meio da tela, sobre um véu escuro. Clicar fora não fecha.
 - `superficie`, borda `linha`, `canto-12`, `sombra-janela`. Título numa faixa de 52 px (`letra-titulo`), com o ✕. Pé de 60 px, com os botões à direita (`altura-36`).
 - **Confirmação de perda:** só para o que não tem volta. O foco começa em "Cancelar"; só o botão perigoso age. A frase do pé diz a consequência.
+
+- **No código (R5e-2):** `src/pecas/Janela.tsx` (`Janela` e `ConfirmacaoDePerda`), estilo em `src/estilo/pecas-janela.css`.
 
 ### Gaveta
 
@@ -309,6 +316,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Um cartão no canto de baixo, à direita, 16 px acima da barra de estado: `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, 44 px de altura.
 - O texto, a ação em `destaque` e peso 600, e o ✕. No máximo duas ações.
 - Some em 8 s; espera com o mouse ou o foco nele. Um erro só some pelo ✕.
+
+- **No código (R5e-2):** `src/pecas/Aviso.tsx` (`Aviso`, `avisar()` e `LugarDosAvisos`), estilo em `src/estilo/pecas-aviso.css`.
 
 ### Marca de estado
 
@@ -329,9 +338,13 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Colado ao nome da coisa que pede explicação. Aceso, fica em `destaque` com um fundo redondo `marcado`.
 - Abre um cartão como a dica do mouse, com uma frase curta, sem botões. O foco fica no "?".
 
+- **No código (R5e-2):** `src/pecas/Ajuda.tsx`, estilo em `src/estilo/pecas-dica.css`.
+
 ### Dica do mouse
 
 - Cartão `superficie`, letra `texto-2`, borda `linha`, `canto-8`, `sombra-flutua`, 6 × 10 px de folga.
+
+- **No código (R5e-2):** `src/pecas/DicaDoMouse.tsx` e `CartaoFlutuante.tsx`, estilo em `src/estilo/pecas-dica.css`.
 
 ### Bloco do editor
 
@@ -353,7 +366,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - **No código (R5e-1):** `src/pecas/Vazio.tsx` (os dois desenhos estão copiados em `src/pecas/vazio/`, e um teste confere que são iguais aos de `reforma-visual/`), estilo em `src/estilo/pecas-vazio.css`.
 
-**A galeria das peças (R5e-1):** `npm run dev` e o endereço `http://localhost:1420/#/galeria-das-pecas` mostram cada peça em todos os estados, nos dois temas (o seletor do alto troca o tema). Só existe no `npm run dev`; o programa montado não a leva. As peças que flutuam (menu, janelinha, janela, aviso, dica, o "?") e as seis da seção 6 entram na R5e-2.
+**A galeria das peças (R5e-1):** `npm run dev` e o endereço `http://localhost:1420/#/galeria-das-pecas` mostram cada peça em todos os estados, nos dois temas (o seletor do alto troca o tema). Só existe no `npm run dev`; o programa montado não a leva. As peças que flutuam (menu, janelinha, janela, aviso, dica, o "?") e as seis da seção 6 entraram na R5e-2: a galeria as mostra paradas num palco (para a foto) e de verdade (o botão abre a peça).
 
 ## 6. As seis peças da R5a (decisões)
 
@@ -402,3 +415,15 @@ O mesmo cartão do ⋯ de um trabalho (R4b-4): superfície, linha, canto de 10 p
 ## 7. O que fica para a etapa 6
 
 Tudo o que `reforma-decisoes-visual.md` lista na seção 13, agora com os nomes e a escala deste documento: cada tela troca as variáveis antigas pelas novas, a letra pela IBM Plex Sans, os ícones pela Iconoir e as peças de hoje pelas peças comuns. As licenças novas (Iconoir MIT, Lucide ISC, IBM Plex OFL) entram na janela "Sobre o Apud" quando a primeira tela as usar.
+
+## 8. Como usar na etapa 6 (R5e-2)
+
+A ordem para refazer uma tela, uma parte por vez:
+1. **Abrir o quadro da tela** (`reforma-decisoes-visual.md`, seção 1) e esta ficha. O quadro manda na estrutura e no desenho da tela; a ficha, nos nomes e nas medidas.
+2. **Trocar as variáveis antigas pelas do sistema:** cada cor, letra (`--letra-*`), canto (`--canto-*`), espaço (`--esp-*`), altura (`--altura-*`) e sombra pelo nome desta ficha. Nenhuma cor nem medida solta. A letra da tela passa a ser a IBM Plex Sans (`var(--fonte-interface)`).
+3. **Trocar os ícones pela peça `Icone`,** pelo nome da função (`src/pecas/funcoes.ts`).
+4. **Trocar as peças de hoje pelas comuns de `src/pecas/`:** botões por `Botao` e `BotaoDeIcone`; campos por `CampoDeTexto` e `CampoComLista` (a lista é o `Menu` com `papel="lista"`); escolhas por `EscolhaEntrePoucas` e `EscolhaComDescricao`; o menu por `BotaoDeMenu` ou `Menu`; a janelinha por `Janelinha`; a janela por `Janela` (ou `ConfirmacaoDePerda`); o aviso por `avisar()`; a dica do mouse por `DicaDoMouse`; o "?" por `Ajuda`. **Peça nova só entra se nenhuma serve, e com o aval do Francisco.**
+5. **Apagar o estilo antigo da tela** (e as variáveis de antes da reforma que só ela usava).
+6. **Conferir:** contra o quadro e este documento; num Chrome de verdade, nos dois temas, a 1400 e a 1000 px, com e sem movimento reduzido, pelo teclado, sem erros no console; e com os testes de estilo e de contraste de `src/pecas/` (cada arquivo de estilo novo ganha os pares dele em `contraste.test.ts`).
+
+**Como as peças que flutuam se comportam** (valem para todas as telas): abrir um menu, uma janelinha, uma dica ou o "?" fecha a anterior (`src/pecas/camadas.ts`); o Esc fecha só a peça da frente, e devolve o foco a onde estava; clicar fora fecha as leves, e não fecha a janela; o foco fica preso na janela; só o miolo rola. O botão de onde um menu ou uma janelinha abre é passado por `ref` (`Botao`, `BotaoDeIcone` e `MarcaDeEstado` aceitam), e o clique nele alterna.

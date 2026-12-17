@@ -1,0 +1,187 @@
+/* O menu (R5e-2): o cartão que abre embaixo do botão ou do cursor. Também é a lista do campo com lista.
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Menu". */
+
+.ap-menu {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20; /* acima da janela (10) e do aviso (5) */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 140px;
+  max-width: calc(100vw - 2 * var(--esp-8));
+  padding: var(--esp-6);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+/* Na galeria: parado no palco, no fluxo (ou, no campo com lista, no lugar da lista). */
+.ap-menu[data-em-palco] {
+  position: relative;
+}
+.ap-campo__lugar-da-lista > .ap-menu[data-em-palco] {
+  width: auto;
+  min-width: 0;
+}
+
+/* Só a lista rola, por dentro; a busca e o "Todos os iguais · Só este" ficam parados no alto. */
+.ap-menu__lista {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ap-menu__escopo {
+  padding: 0 0 var(--esp-6);
+}
+.ap-menu__escopo .ap-escolha {
+  display: flex;
+}
+.ap-menu__escopo .ap-escolha__opcao {
+  flex: 1;
+}
+.ap-menu__busca {
+  padding: 0 0 var(--esp-6);
+}
+.ap-menu__busca .ap-campo {
+  width: 100%;
+}
+
+/* A linha: 32 px, canto de 8 px, ícone de 18 px em --icone, atalho à direita. */
+.ap-menu__linha {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--esp-10);
+  width: 100%;
+  height: var(--altura-32);
+  padding: 0 var(--esp-10);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ap-menu__linha > .ap-icone {
+  color: var(--icone);
+}
+.ap-menu__sem-icone {
+  flex: none;
+  width: 18px;
+}
+.ap-menu__rotulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-menu__atalho {
+  flex: none;
+  margin-left: var(--esp-10);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ap-menu__ir-ate {
+  flex: none;
+  margin-left: var(--esp-10);
+  color: var(--destaque);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ap-menu__linha > .ap-menu__marca {
+  color: var(--destaque);
+}
+
+/* Com o mouse, e com o foco do teclado dentro da lista (o contorno vai por dentro da linha, para a lista que rola não o cortar). */
+.ap-menu__linha:is(:hover, :focus-visible, [data-forcar~="hover"]):not([aria-disabled]) {
+  background: var(--hover);
+}
+.ap-menu__linha:is(:focus-visible, [data-forcar~="foco"]) {
+  outline: var(--contorno-foco);
+  outline-offset: calc(-1 * var(--contorno-foco-folga));
+}
+
+/* Marcada: fundo marcado, letra e ícone em destaque, peso 600, e o ✓ à direita. */
+.ap-menu__linha[data-marcado] {
+  background: var(--marcado);
+  color: var(--destaque);
+  font-weight: 600;
+}
+.ap-menu__linha[data-marcado] > .ap-icone {
+  color: var(--destaque);
+}
+.ap-menu__linha[data-marcado]:is(:hover, :focus-visible, [data-forcar~="hover"]):not([aria-disabled]) {
+  background: var(--hover-marcado);
+}
+.ap-menu__linha[data-marcado] .ap-menu__atalho {
+  color: var(--texto-2);
+}
+
+/* Perigosa: só o que apaga ou não tem volta. */
+.ap-menu__linha[data-perigoso],
+.ap-menu__linha[data-perigoso] > .ap-icone {
+  color: var(--perigo);
+}
+.ap-menu__linha[data-perigoso]:is(:hover, :focus-visible, [data-forcar~="hover"]):not([aria-disabled]) {
+  background: var(--hover-perigo);
+}
+
+/* Sem poder escolher. */
+.ap-menu__linha[aria-disabled] {
+  color: var(--apagado);
+  cursor: not-allowed;
+}
+.ap-menu__linha[aria-disabled] > .ap-icone {
+  color: inherit;
+}
+
+/* O nome de um grupo, em maiúsculas pequenas; a linha fina entre dois grupos. */
+.ap-menu__grupo {
+  flex: none;
+  padding: var(--esp-8) var(--esp-10) var(--esp-4);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ap-menu__separador {
+  flex: none;
+  height: 1px;
+  margin: var(--esp-6) var(--esp-4);
+  background: var(--linha);
+}
+.ap-menu__nada {
+  padding: var(--esp-8) var(--esp-10);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
+/* O botão que abre o menu fica aceso (fundo marcado, letra e ícone em destaque) enquanto o menu está aberto. */
+.ap-botao[data-aceso]:not(:disabled),
+.ap-botao-de-icone[data-aceso]:not(:disabled),
+.ap-botao[data-variante][data-aceso]:is(:hover, :active):not(:disabled),
+.ap-botao-de-icone[data-aceso]:is(:hover, :active):not(:disabled) {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.ap-botao[data-aceso] > .ap-icone {
+  color: inherit;
+}

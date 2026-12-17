@@ -1,0 +1,144 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Botao, BotaoDeIcone } from "./Botao";
+import { registrarEsc } from "./camadas";
+import { SELETOR_DE_FOCO, prenderTab } from "./foco";
+
+type Props = {
+  /** O título, na faixa do alto, ao lado do ✕. */
+  titulo: string;
+  aoFechar: () => void;
+  /** A largura, em px (680 em Juntar e Destravar). A janela nunca passa da tela. */
+  largura?: number;
+  /** A frase do pé, à esquerda ("Os 3 trabalhos passam a usar esta obra. Não dá para desfazer."). */
+  frase?: ReactNode;
+  /** Os botões do pé, à direita (`altura` 36): o principal por último. */
+  acoes?: ReactNode;
+  /** Só para a galeria das peças: a janela fica parada no palco (o véu cobre só o palco), sem pegar o foco. */
+  emPalco?: boolean;
+  children: ReactNode;
+};
+
+/** A janela: no meio da tela, sobre o véu. Clicar fora não fecha. O foco fica preso dentro dela, e volta para onde estava
+ * ao fechar. A faixa do título (com o ✕) e o pé (com os botões) ficam parados; só o miolo rola. */
+export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, children }: Props) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const miolo = useRef<HTMLDivElement>(null);
+  const idDoTitulo = useId();
+  const fecharRef = useRef(aoFechar);
+  fecharRef.current = aoFechar;
+  const [origem] = useState<Element | null>(() => (typeof document === "undefined" ? null : document.activeElement));
+
+  // A largura é dado de cada janela (680 em Juntar e Destravar), por isso não está no CSS.
+  useEffect(() => {
+    if (largura) raiz.current?.style.setProperty("width", `${largura}px`);
+  }, [largura]);
+
+  useEffect(() => {
+    if (emPalco || !raiz.current) return;
+    const el = raiz.current;
+    // O foco entra: no que o conteúdo marcou (data-foco-inicial: o "Cancelar" da confirmação), senão no primeiro
+    // controle do miolo, do pé ou, por fim, o ✕.
+    const inicial = el.querySelector<HTMLElement>("[data-foco-inicial]") ?? miolo.current?.querySelector<HTMLElement>(SELETOR_DE_FOCO) ?? el.querySelector<HTMLElement>(".ap-janela__pe button:not([disabled])") ?? el.querySelector<HTMLElement>(".ap-janela__fechar button");
+    inicial?.focus();
+    const soltarEsc = registrarEsc(() => fecharRef.current());
+    const aoTab = (ev: KeyboardEvent) => {
+      if (ev.key !== "Tab" || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const ativo = document.activeElement;
+      // Foco numa peça leve aberta de dentro da janela (um menu): quem a trata é ela.
+      if (ativo && ativo !== document.body && !el.contains(ativo)) return;
+      if (prenderTab(el, ev.shiftKey)) ev.preventDefault();
+    };
+    document.addEventListener("keydown", aoTab, true);
+    return () => {
+      soltarEsc();
+      document.removeEventListener("keydown", aoTab, true);
+      if (origem instanceof HTMLElement && document.contains(origem)) origem.focus();
+    };
+    // só ao abrir e ao fechar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emPalco]);
+
+  const janela = (
+    <div
+      className="ap-janela-veu"
+      data-em-palco={emPalco ? "" : undefined}
+      // Clicar fora não fecha. E o clique no véu não tira o foco de dentro da janela.
+      onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}
+    >
+      <div
+        ref={raiz}
+        className="ap-janela"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={idDoTitulo}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            aoFechar();
+          }
+        }}
+      >
+        <div className="ap-janela__topo">
+          <h2 id={idDoTitulo} className="ap-janela__titulo">
+            {titulo}
+          </h2>
+          <span className="ap-janela__fechar">
+            <BotaoDeIcone nome="Fechar" icone="fechar" onClick={aoFechar} />
+          </span>
+        </div>
+        {children ? (
+          <div ref={miolo} className="ap-janela__miolo">
+            {children}
+          </div>
+        ) : null}
+        {frase || acoes ? (
+          <div className="ap-janela__pe">
+            {frase ? <p className="ap-janela__frase">{frase}</p> : null}
+            {acoes ? <div className="ap-janela__acoes">{acoes}</div> : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+  return emPalco || typeof document === "undefined" ? janela : createPortal(janela, document.body);
+}
+
+type PropsDaConfirmacao = {
+  titulo: string;
+  /** A frase diz a consequência: "Os 3 trabalhos passam a usar esta obra. Não dá para desfazer." */
+  frase: string;
+  /** O nome do botão perigoso ("Juntar", "Apagar"). */
+  rotuloDoPerigo: string;
+  aoConfirmar: () => void;
+  aoCancelar: () => void;
+  emPalco?: boolean;
+  children?: ReactNode;
+};
+
+/** A confirmação de perda: só para o que não tem volta. O foco começa em "Cancelar", e só o botão perigoso age
+ * (Enter e Espaço agem no botão que tem o foco; o Esc cancela). */
+export function ConfirmacaoDePerda({ titulo, frase, rotuloDoPerigo, aoConfirmar, aoCancelar, emPalco, children }: PropsDaConfirmacao) {
+  return (
+    <Janela
+      titulo={titulo}
+      aoFechar={aoCancelar}
+      largura={480}
+      emPalco={emPalco}
+      frase={frase}
+      acoes={
+        <>
+          <Botao altura={36} data-foco-inicial onClick={aoCancelar}>
+            Cancelar
+          </Botao>
+          <Botao altura={36} variante="perigoso" onClick={aoConfirmar}>
+            {rotuloDoPerigo}
+          </Botao>
+        </>
+      }
+    >
+      {children}
+    </Janela>
+  );
+}

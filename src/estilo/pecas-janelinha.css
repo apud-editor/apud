@@ -1,0 +1,63 @@
+/* A janelinha (R5e-2): abre embaixo do que foi clicado, sem ponta e sem "OK".
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Janelinha". */
+
+.ap-janelinha {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20; /* acima da janela (10) e do aviso (5) */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--esp-8));
+  padding: var(--esp-8);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-12);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ap-janelinha[data-em-palco] {
+  position: relative;
+}
+
+/* O alto: o título, o apoio e o ✕. Sem título, só o ✕, à direita. */
+.ap-janelinha__topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--esp-8);
+  padding-left: var(--esp-4);
+}
+.ap-janelinha__titulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
+}
+.ap-janelinha__apoio {
+  flex: none;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ap-janelinha__fechar {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+}
+
+/* Só o miolo rola. */
+.ap-janelinha__corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
