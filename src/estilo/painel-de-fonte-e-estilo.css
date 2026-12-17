@@ -2,7 +2,7 @@
 .janelinha-trabalho {
   margin-top: var(--esp-14);
   padding-top: var(--esp-10);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .janelinha-secao {
   margin: 0;
@@ -12,7 +12,7 @@
 .janelinha-secao.janelinha-grupo {
   margin-top: var(--esp-14);
   padding-top: var(--esp-10);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .janelinha-seg.janelinha-grade {
   display: grid;
@@ -155,7 +155,7 @@
   padding: 0 var(--esp-8);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-6);
-  background: var(--fundo);
+  background: var(--fundo-antes);
   color: var(--tinta);
   font: inherit;
   font-size: var(--letra-13);

@@ -64,7 +64,7 @@
   flex-direction: column;
   min-width: 260px;
   padding: var(--esp-6);
-  background: var(--folha);
+  background: var(--folha-antes);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-12);
   box-shadow: var(--sombra);
@@ -146,7 +146,7 @@
 .ab-nome-da-folha::after {
   content: "";
   flex: 1;
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 /* O contorno: tracejado ao passar o mouse, contínuo em cobalto com o foco dentro (como no texto). */
 .ab-bloco:hover {
@@ -253,7 +253,7 @@
   font: inherit;
 }
 .ab .ab-linha input:hover {
-  border-color: var(--borda);
+  border-color: var(--borda-antes);
 }
 .ab .ab-linha input:focus {
   border-color: var(--destaque);

@@ -60,7 +60,7 @@
 .grupo-form {
   margin: 0;
   padding: var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
   display: flex;
   flex-direction: column;
@@ -188,7 +188,7 @@
   padding: var(--esp-14) var(--esp-16);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-12);
-  background: var(--folha);
+  background: var(--folha-antes);
   box-shadow: var(--sombra);
 }
 .menu-dos-tipos-grupo h4 {

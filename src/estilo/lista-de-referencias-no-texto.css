@@ -4,7 +4,7 @@
   padding: var(--esp-12) var(--esp-14);
   border: 1px dashed var(--borda-forte);
   border-radius: var(--canto-8);
-  background: var(--fundo);
+  background: var(--fundo-antes);
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);

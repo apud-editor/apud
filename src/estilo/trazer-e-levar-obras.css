@@ -70,9 +70,9 @@
   min-width: 250px;
   margin-top: var(--esp-4);
   padding: var(--esp-4);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
-  background: var(--folha);
+  background: var(--folha-antes);
   box-shadow: var(--sombra);
 }
 .menu-levar-item {

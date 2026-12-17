@@ -5,8 +5,8 @@
   overflow: auto;
   overflow-x: clip;
   padding: var(--esp-16) var(--esp-24) var(--esp-24);
-  background: var(--folha);
-  border-left: 1px solid var(--borda);
+  background: var(--folha-antes);
+  border-left: 1px solid var(--borda-antes);
 }
 .gaveta-topo,
 .gaveta-secao-topo {
@@ -219,7 +219,7 @@
   padding: 0;
 }
 .fonte {
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda-antes);
   padding: var(--esp-10) 0;
   font-size: var(--letra-13-5);
   line-height: 1.45;
@@ -284,7 +284,7 @@
 /* A pergunta de refazer não apaga nada (o arquivo de antes fica guardado): sem o vermelho de "apagar". */
 .confirmar-refazer {
   padding: var(--esp-10) var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   background: var(--cab);
   font-size: var(--letra-13-5);
@@ -313,8 +313,8 @@
   gap: var(--esp-10);
   margin: 0 calc(var(--esp-24) * -1) calc(var(--esp-24) * -1);
   padding: var(--esp-12) var(--esp-24) var(--esp-16);
-  background: var(--folha);
-  border-top: 1px solid var(--borda);
+  background: var(--folha-antes);
+  border-top: 1px solid var(--borda-antes);
 }
 .ref-pronta {
   display: flex;
@@ -370,7 +370,7 @@
   width: max-content;
   max-width: 340px;
   padding: var(--esp-10) var(--esp-12);
-  background: var(--folha);
+  background: var(--folha-antes);
   color: var(--tinta);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-10);
@@ -411,7 +411,7 @@
 /* A nota do Apud (14d), como sai no rodapé: separada da obra por um fio. */
 .cartao-nota {
   padding-top: var(--esp-6);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
   font-size: var(--letra-12-5);
 }
 .cartao-aviso {

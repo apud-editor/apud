@@ -5,7 +5,7 @@
 .pc-grupo-nome {
   margin: var(--esp-16) 0 0;
   padding-top: var(--esp-10);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
   font-size: var(--letra-13);
   font-weight: 700;
 }
@@ -19,7 +19,7 @@
 .pc-secao-nome {
   margin: var(--esp-16) 0 0;
   padding-top: var(--esp-10);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
   color: var(--tinta-suave);
   font-size: var(--letra-11);
   font-weight: 700;
@@ -28,7 +28,7 @@
 }
 .pc-linha {
   padding: var(--esp-10) 0;
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda-antes);
 }
 .pc-linha:last-child {
   border-bottom: 0;
@@ -161,7 +161,7 @@
 .pc-norma {
   margin-top: var(--esp-18);
   padding-top: var(--esp-10);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .pc-norma summary {
   cursor: pointer;
@@ -201,7 +201,7 @@
   align-items: flex-start;
   gap: var(--esp-2);
   padding-bottom: var(--esp-10);
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda-antes);
 }
 .fora-itens > li:last-child {
   border-bottom: 0;

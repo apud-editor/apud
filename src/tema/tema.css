@@ -1,4 +1,8 @@
 /* A base visual do Apud: a fonte e as cores dos dois temas (Claro e Escuro).
+   Desde a R5d (etapa 5) este arquivo guarda também o sistema de design (documentos/consulta/sistema-de-design.md):
+   as cores novas, a escala, as sombras e o movimento, ao lado das variáveis de antes da reforma, que as telas de hoje
+   ainda usam. Regra: tela nova ou refeita usa só as variáveis do sistema de design; as de antes da reforma servem só
+   às telas que ainda não foram refeitas.
    As cores e as medidas só existem aqui; o resto dos estilos usa as variáveis (var(--nome)).
    Os valores vêm da tabela de claude/v2-identidade-visual.md. A Prévia do PDF
    fica sempre branca (--papel), porque é o PDF como sairá impresso. */
@@ -47,6 +51,65 @@
   src: url("/fontes/open-sans/OpenSans-700-italic.woff2") format("woff2");
 }
 
+/* IBM Plex Sans também vem dentro do programa (licença OFL, em public/fontes/ibm-plex-sans). Ainda não é a letra de nenhuma tela:
+   só as peças novas da R5e a usam (var(--fonte-interface)); a Open Sans segue valendo no resto até a etapa 6. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fontes/ibm-plex-sans/IBMPlexSans-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fontes/ibm-plex-sans/IBMPlexSans-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fontes/ibm-plex-sans/IBMPlexSans-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fontes/ibm-plex-sans/IBMPlexSans-500-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fontes/ibm-plex-sans/IBMPlexSans-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fontes/ibm-plex-sans/IBMPlexSans-600-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fontes/ibm-plex-sans/IBMPlexSans-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fontes/ibm-plex-sans/IBMPlexSans-700-italic.woff2") format("woff2");
+}
+
 /* Medidas: o tamanho da letra, os cantos arredondados e os espaços (padding, margin e gap
    de 1 a 28 px). Valem para os dois temas, por isso estão uma vez só.
    Os valores são os de hoje, sem escala. A escala é do redesenho, depois da V2.
@@ -56,7 +119,9 @@
    Ficam de fora e continuam escritas onde estão: as alturas de linha, os pesos da letra, as larguras
    e alturas de peças, as bordas de 1 px, os valores acima de 28 px (medidas de uma peça só), os
    valores em em, rem, % e vh, e o que as animações da marca usam. Um recuo negativo é
-   calc(var(--esp-N) * -1). Comentário de cada uma: onde ela mais aparece. */
+   calc(var(--esp-N) * -1). Comentário de cada uma: onde ela mais aparece.
+   Os degraus da escala do sistema de design (R5b) são os --canto-4, 6, 8, 10, 12 e redondo e os --esp-2, 4, 6, 8, 10, 12,
+   14, 16, 20, 24 e 28 (marcados com [escala] abaixo); os outros continuam valendo até a etapa 6 trocar cada tela. */
 :root {
   /* O tamanho da letra. */
   --letra-10: 10px; /* o número pequeno do botão (sup) e a seta do seletor de norma */
@@ -79,40 +144,98 @@
   /* Os cantos arredondados. O 50% do círculo e o 0 ficam escritos onde estão. */
   --canto-2: 2px; /* marcas pequenas: a linha de soltura, a divisa da coluna, o botão de texto */
   --canto-3: 3px; /* a opção de obra e a escolha da fonte */
-  --canto-4: 4px; /* a seleção, as quebras, a nota de rodapé e as peças da Abertura */
+  --canto-4: 4px; /* [escala] a seleção, as quebras, a nota de rodapé e as peças da Abertura */
   --canto-5: 5px; /* o número do cartão e as teclas */
-  --canto-6: 6px; /* itens pequenos: o texto selecionado, a estrutura (.nav), os botões do tamanho do espaço */
+  --canto-6: 6px; /* [escala] itens pequenos: o texto selecionado, a estrutura (.nav), os botões do tamanho do espaço */
   --canto-7: 7px; /* itens de lista de tipos e os botões pequenos da Abertura */
-  --canto-8: 8px; /* campos de formulário, linhas de autor e as caixas pequenas (o canto mais usado) */
+  --canto-8: 8px; /* [escala] campos de formulário, linhas de autor e as caixas pequenas (o canto mais usado) */
   --canto-9: 9px; /* a escolha segmentada e a caixa de busca */
-  --canto-10: 10px; /* caixas e cartões: a lista de tipos, o aviso do tipo, o cartão da citação */
-  --canto-12: 12px; /* os menus de blocos e de tipos, a tabela e os grupos de escolhas */
+  --canto-10: 10px; /* [escala] caixas e cartões: a lista de tipos, o aviso do tipo, o cartão da citação */
+  --canto-12: 12px; /* [escala] os menus de blocos e de tipos, a tabela e os grupos de escolhas */
   --canto-14: 14px; /* as janelinhas (citação, Ajustes) e o cartão da galeria */
   --canto-16: 16px; /* o quadro de valores */
   --canto-18: 18px; /* o botão de tipo (.tipo-botao) */
-  --canto-redondo: 999px; /* o canto todo redondo: as pílulas (selo da norma, seletor de norma, resumo da janela) */
+  --canto-redondo: 999px; /* [escala] o canto todo redondo: as pílulas (selo da norma, seletor de norma, resumo da janela) */
 
   /* Os espaços (padding, margin e gap). */
   --esp-1: 1px; /* um fio de ar: o texto, a citação e os selos */
-  --esp-2: 2px; /* entre linhas coladas: o menu do rodapé, as dicas, a Abertura */
+  --esp-2: 2px; /* [escala] entre linhas coladas: o menu do rodapé, as dicas, a Abertura */
   --esp-3: 3px; /* ajustes finos em peças da Abertura, tabelas e notas */
-  --esp-4: 4px; /* entre o rótulo e o campo; dentro do texto, das tabelas e das janelinhas */
+  --esp-4: 4px; /* [escala] entre o rótulo e o campo; dentro do texto, das tabelas e das janelinhas */
   --esp-5: 5px; /* o recuo das ferramentas, do cartão de número e dos itens de tipo */
-  --esp-6: 6px; /* entre botões e dentro de grupos de formulário */
+  --esp-6: 6px; /* [escala] entre botões e dentro de grupos de formulário */
   --esp-7: 7px; /* o recuo de botões de tipo, da estrutura e dos avisos com ponto */
-  --esp-8: 8px; /* o espaço de todo dia: tabelas, rótulos, ações de formulário (o mais usado) */
+  --esp-8: 8px; /* [escala] o espaço de todo dia: tabelas, rótulos, ações de formulário (o mais usado) */
   --esp-9: 9px; /* selos e resumos de janela */
-  --esp-10: 10px; /* campos e linhas de formulário, itens de janela */
+  --esp-10: 10px; /* [escala] campos e linhas de formulário, itens de janela */
   --esp-11: 11px; /* o texto e as opções de forma */
-  --esp-12: 12px; /* entre grupos: o transformar-em, a estrutura, os ícones */
-  --esp-14: 14px; /* o topo, a barra de ferramentas e os botões */
-  --esp-16: 16px; /* a tira da estrutura, o espaço, as caixas */
+  --esp-12: 12px; /* [escala] entre grupos: o transformar-em, a estrutura, os ícones */
+  --esp-14: 14px; /* [escala] o topo, a barra de ferramentas e os botões */
+  --esp-16: 16px; /* [escala] a tira da estrutura, o espaço, as caixas */
   --esp-18: 18px; /* o painel da norma, listas de referências */
-  --esp-20: 20px; /* o topo, a estrutura e as faixas de aviso */
+  --esp-20: 20px; /* [escala] o topo, a estrutura e as faixas de aviso */
   --esp-22: 22px; /* grupos de escolhas e a Abertura */
-  --esp-24: 24px; /* o texto, as quebras e o painel (cabeçalho e conteúdo) */
+  --esp-24: 24px; /* [escala] o texto, as quebras e o painel (cabeçalho e conteúdo) */
   --esp-26: 26px; /* o divisor da Abertura e o título do menu */
-  --esp-28: 28px; /* as seções da galeria e o nome no Painel */
+  --esp-28: 28px; /* [escala] as seções da galeria e o nome no Painel */
+
+  /* ── O sistema de design (documentos/consulta/sistema-de-design.md, R5d) ──
+     Os nomes e os valores abaixo são os da ficha do sistema de design, e o teste
+     src/tema/sistema-de-design.test.ts confere cada um contra ela. Nenhuma tela de hoje usa
+     estas variáveis ainda: cada tela passa a usá-las na etapa 6. */
+
+  /* A letra da interface (seção 3 da ficha). Cada degrau tem três variáveis: o tamanho (--letra-base),
+     a entrelinha (--letra-base-linha) e o peso (--letra-base-peso). O texto do trabalho (--texto-*) é igual. */
+  --letra-etiqueta: 11.5px; /* Etiquetas, selos, marcas de estado, nomes de grupo. */
+  --letra-etiqueta-linha: 1.3; /* a entrelinha de letra-etiqueta */
+  --letra-etiqueta-peso: 600; /* o peso de letra-etiqueta */
+  --letra-apoio: 12.5px; /* Texto de apoio, atalhos, datas, nomes de campo. */
+  --letra-apoio-linha: 1.3; /* a entrelinha de letra-apoio */
+  --letra-apoio-peso: 400; /* o peso de letra-apoio */
+  --letra-base: 13.5px; /* A interface: botões, menus, campos, listas. */
+  --letra-base-linha: 1.3; /* a entrelinha de letra-base */
+  --letra-base-peso: 400; /* o peso de letra-base */
+  --letra-titulo: 15px; /* Título de janela e de coluna. */
+  --letra-titulo-linha: 1.3; /* a entrelinha de letra-titulo */
+  --letra-titulo-peso: 600; /* o peso de letra-titulo */
+  --letra-nome: 18px; /* Nome do trabalho no cabeçalho; título do vazio. */
+  --letra-nome-linha: 1.25; /* a entrelinha de letra-nome */
+  --letra-nome-peso: 600; /* o peso de letra-nome */
+  --letra-grande: 22px; /* Títulos grandes, raros. */
+  --letra-grande-linha: 1.2; /* a entrelinha de letra-grande */
+  --letra-grande-peso: 600; /* o peso de letra-grande */
+  --texto-paragrafo: 18px; /* Parágrafo no editor: coluna de 580 px, uns 70 caracteres por linha. */
+  --texto-paragrafo-linha: 1.7; /* a entrelinha de texto-paragrafo */
+  --texto-paragrafo-peso: 400; /* o peso de texto-paragrafo */
+  --texto-citacao-longa: 17px; /* Citação longa; os valores da Abertura. */
+  --texto-citacao-longa-linha: 1.6; /* a entrelinha de texto-citacao-longa */
+  --texto-citacao-longa-peso: 400; /* o peso de texto-citacao-longa */
+  --texto-tabela: 16px; /* Tabela e legenda, no editor. */
+  --texto-tabela-linha: 1.45; /* a entrelinha de texto-tabela */
+  --texto-tabela-peso: 400; /* o peso de texto-tabela */
+  --texto-fonte: 14px; /* A fonte da ilustração, no editor. */
+  --texto-fonte-linha: 1.45; /* a entrelinha de texto-fonte */
+  --texto-fonte-peso: 400; /* o peso de texto-fonte */
+
+  /* As alturas de botão. */
+  --altura-24: 24px; /* Os menores: o ✕ da etiqueta, as setas. */
+  --altura-28: 28px; /* Pequeno: dentro de cartões e janelinhas. */
+  --altura-32: 32px; /* O padrão: barras, menus, campos. */
+  --altura-36: 36px; /* Principal: pé de janela, barra do alto, Exportar… */
+
+  /* A família da letra nova (licença OFL, em public/fontes/ibm-plex-sans). A interface de hoje ainda usa a
+     Open Sans; a IBM Plex Sans só entra nas telas refeitas. */
+  --fonte-interface: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+
+  /* O movimento (seção 4 da ficha): as gavetas, o modo foco e a curva das duas. */
+  --tempo-gaveta: 0.24s; /* abrir e fechar as gavetas */
+  --tempo-foco: 0.36s; /* entrar e sair do modo foco */
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1); /* sai rápido, chega macio */
+
+  /* Os dois contornos (seção 3 da ficha). Valem para os dois temas: usam as cores --destaque e --halo. */
+  --contorno-selecao: 0 0 0 1px var(--destaque), 0 0 0 4px var(--halo); /* a borda de 1 px em destaque, com o halo de 3 px (use em box-shadow) */
+  --contorno-foco: 2px solid var(--destaque); /* o foco do teclado (use em outline) */
+  --contorno-foco-folga: 2px; /* a folga do contorno de foco (outline-offset) */
 }
 
 /* Tema Claro (também vale antes de o tema ser escolhido). */
@@ -120,16 +243,84 @@
 :root[data-tema="claro"] {
   color-scheme: light;
 
-  --fundo: #f6f8fc; /* fundo da tela, inclusive a área de escrita */
+  /* As cores do sistema de design (seção 2 da ficha) e as sombras (seção 3). */
+  --fundo: #f9fafd; /* Fundo do editor e da tela Trabalhos. Só na área do texto e do conteúdo. */
+  --superficie: #ffffff; /* Barras, gavetas, cartões, menus, janelas e a dica do mouse. */
+  --campo: #ffffff; /* Fundo de campo de texto e do interruptor desligado. */
+  --linha: #e3e7f0; /* Divisórias. Abaixo de 3:1 de propósito: separa, não marca controle. */
+  --linha-leve: #edf0f6; /* Divisória entre linhas de uma mesma lista ou janela. */
+  --borda: #7f89a1; /* Borda de campo, de botão e de círculo (M-75): 3,5:1 no claro, 4,0:1 no escuro. */
+  --texto: #262626; /* Texto principal, sobre fundo e superficie. */
+  --texto-2: #5a6072; /* Texto de apoio, atalhos, datas, nomes de campo. Sobre fundo, superficie e marcado. */
+  --icone: #69708a; /* Ícone parado, sobre superficie e fundo. */
+  --destaque: #1248d2; /* Cobalto. Ação (letra sem fundo), botão principal (um por peça), o que você mudou, citação. */
+  --sobre-destaque: #ffffff; /* Letra sobre o botão em destaque. */
+  --marcado: #e6ecfb; /* Fundo do item marcado ou de onde você está (com a letra em destaque). */
+  --citacao: #e9eefc; /* Fundo da citação no texto (com a letra em destaque). */
+  --hover: #eef1f8; /* Passar o mouse, geral. Também a faixa cinza da escolha entre poucas. */
+  --hover-marcado: #d6e0f8; /* Passar o mouse sobre o item marcado. */
+  --hover-linha: #fafbfe; /* Passar o mouse numa linha de lista; o quadro do arquivo em Importar. */
+  --etiqueta: #eaeef6; /* Fundo da etiqueta cinza e da marca de estado (letra em texto-2). */
+  --halo: rgba(18,72,210,0.09); /* Halo de 3 px do contorno de seleção. */
+  --previa-fundo: #dfe7fa; /* Fundo das prévias, na tela Trabalhos. */
+  --previa-escolhida: #d3def8; /* Prévia do cartão escolhido, em Selecionar. */
+  --moldura-previa: #e9edf5; /* Moldura em volta da página, na Prévia. */
+  --atras-da-folha: #eef2fa; /* Atrás da folha, em Novo trabalho. */
+  --folha: #ffffff; /* A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. */
+  --tabela-cabecalho: #f4f6fb; /* Cabeçalho da tabela, no editor; a caixa da referência no formulário da obra. */
+  --tabela-linha: #d5dbe8; /* Linhas da tabela, no editor; o fio em volta da folha. */
+  --quebra: #b3bccd; /* Linha tracejada da quebra de página. */
+  --linha-mais: #b9c8f2; /* Linha do "+" entre elementos; borda do cartão escolhido, em Trabalhos. */
+  --foco-outros: #a6adbd; /* Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. */
+  --foco-citacao-fora: #93a5dc; /* Modo foco: a citação fora da frase do cursor. Abaixo de 4,5:1 de propósito. */
+  --perigo: #c83c3c; /* Vermelho. Só o que apaga ou não tem volta: letra, ícone e botão. */
+  --sobre-perigo: #ffffff; /* Letra sobre o botão vermelho. */
+  --hover-perigo: #fef3f2; /* Passar o mouse numa ação perigosa. */
+  --falta-fundo: #fff4d1; /* Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". */
+  --falta-letra: #6b5200; /* Letra sobre falta-fundo. */
+  --falta-faixa: #e3ad1a; /* Faixa de 4 px na borda esquerda do campo que falta. */
+  --achado: #fdeeb5; /* Localizar: as palavras achadas (no escuro, com letra branca). */
+  --achado-atual: #ffd34d; /* Localizar: a palavra atual. */
+  --achado-contorno: #c79a12; /* Contorno da palavra atual, no Localizar. */
+  --vazio-favo: #cdd8f5; /* O vazio: o favo apagado. */
+  --vazio-voo-inicio: #c6d2f4; /* O vazio: o começo do voo e o anel de pontos. */
+  --vazio-voo-fim: #86a0ea; /* O vazio: o fim do voo. */
+  --interruptor-hover: #0f3db4; /* O interruptor ligado, com o mouse em cima. */
+  --apagado: #c3c9d6; /* Peça sem poder mexer: borda e bolinha do interruptor. */
+  --apagado-fundo: #f1f3f8; /* Fundo da peça sem poder mexer. */
+  --pasta-azul: #1248d2; /* Cor forte da pasta azul: o desenho do ícone e a letra do rótulo, sobre pasta-azul-fundo. */
+  --pasta-azul-fundo: #e6ecfb; /* Fundo do ícone e do rótulo da pasta azul. */
+  --pasta-verde: #276f44; /* Cor forte da pasta verde: o desenho do ícone e a letra do rótulo, sobre pasta-verde-fundo. */
+  --pasta-verde-fundo: #e2f2e8; /* Fundo do ícone e do rótulo da pasta verde. */
+  --pasta-ambar: #985800; /* Cor forte da pasta ambar: o desenho do ícone e a letra do rótulo, sobre pasta-ambar-fundo. */
+  --pasta-ambar-fundo: #fbeed8; /* Fundo do ícone e do rótulo da pasta ambar. */
+  --pasta-rosa: #b5306a; /* Cor forte da pasta rosa: o desenho do ícone e a letra do rótulo, sobre pasta-rosa-fundo. */
+  --pasta-rosa-fundo: #fae3ed; /* Fundo do ícone e do rótulo da pasta rosa. */
+  --pasta-violeta: #6a47c2; /* Cor forte da pasta violeta: o desenho do ícone e a letra do rótulo, sobre pasta-violeta-fundo. */
+  --pasta-violeta-fundo: #ece6fa; /* Fundo do ícone e do rótulo da pasta violeta. */
+  --pasta-petroleo: #0c7480; /* Cor forte da pasta petroleo: o desenho do ícone e a letra do rótulo, sobre pasta-petroleo-fundo. */
+  --pasta-petroleo-fundo: #ddf0f2; /* Fundo do ícone e do rótulo da pasta petroleo. */
+
+  --sombra-relevo: 0 1px 2px rgba(18,40,90,0.14); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
+  --sombra-topo: 0 1px 0 #e3e7f0, 0 6px 16px -6px rgba(18,40,90,0.12); /* O cabeçalho com a barra de ferramentas, uma peça só. */
+  --sombra-folha: 0 0 0 1px #d5dbe8, 0 2px 8px rgba(18,40,90,0.08); /* A página do PDF, as prévias, a folha de Novo trabalho. */
+  --sombra-flutua: 0 12px 32px -8px rgba(18,40,90,0.24), 0 1px 2px rgba(18,40,90,0.06); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
+  --sombra-janela: 0 24px 60px -12px rgba(18,40,90,0.30); /* As janelas. */
+
+  /* As cores de antes da reforma. Cada tela as troca pelas novas na etapa 6; no fim da etapa 6, este bloco sai.
+     As que ganharam outro papel no sistema de design ficam com o sufixo -antes (--fundo-antes, --folha-antes,
+     --borda-antes e --previa-fundo-antes); o nome limpo é o da cor nova, acima.
+     O --destaque tem o mesmo valor nos dois lados: é uma variável só (a de cima), e as telas de hoje seguem usando ela. */
+  --fundo-antes: #f6f8fc; /* fundo da tela, inclusive a área de escrita */
   --cab: #ffffff; /* cabeçalho, barras e campos */
   --fundo-claro: #ffffff; /* barra de ferramentas e cabeçalho de tabela */
-  --folha: #ffffff; /* cartões, janelas, gaveta */
+  --folha-antes: #ffffff; /* cartões, janelas, gaveta */
   --papel: #ffffff; /* o papel da Prévia: branco nos dois temas */
   --papel-linha: #c9ced8; /* as linhas da página pequena dos cartões de modelo (4b-1), sobre o papel */
   --papel-titulo: #262626;
-  --previa-fundo: #e3e7f0; /* o que fica em volta do papel da Prévia */
+  --previa-fundo-antes: #e3e7f0; /* o que fica em volta do papel da Prévia */
 
-  --borda: #e3e7f0;
+  --borda-antes: #e3e7f0;
   --borda-forte: #c9d1e3;
 
   --tinta: #262626; /* texto: grafite, nunca preto puro */
@@ -137,7 +328,6 @@
   --tinta-suave: #5f6573; /* texto de apoio */
   --discreto: #6b7280; /* texto discreto */
 
-  --destaque: #1248d2; /* links, foco, citação, ponto */
   --destaque-escuro: #1248d2; /* texto de destaque sobre --destaque-claro */
   --destaque-claro: #e8eefd; /* selecionado e citação (fundo) */
   --botao: #1248d2;
@@ -177,16 +367,84 @@
 :root[data-tema="escuro"] {
   color-scheme: dark;
 
-  --fundo: #1a1b1e;
+  /* As cores do sistema de design (seção 2 da ficha) e as sombras (seção 3). */
+  --fundo: #1b1c1f; /* Fundo do editor e da tela Trabalhos. Só na área do texto e do conteúdo. */
+  --superficie: #262626; /* Barras, gavetas, cartões, menus, janelas e a dica do mouse. */
+  --campo: #1e1f22; /* Fundo de campo de texto e do interruptor desligado. */
+  --linha: #383a40; /* Divisórias. Abaixo de 3:1 de propósito: separa, não marca controle. */
+  --linha-leve: #303237; /* Divisória entre linhas de uma mesma lista ou janela. */
+  --borda: #7d8393; /* Borda de campo, de botão e de círculo (M-75): 3,5:1 no claro, 4,0:1 no escuro. */
+  --texto: #ecedef; /* Texto principal, sobre fundo e superficie. */
+  --texto-2: #a9afbd; /* Texto de apoio, atalhos, datas, nomes de campo. Sobre fundo, superficie e marcado. */
+  --icone: #9aa0b0; /* Ícone parado, sobre superficie e fundo. */
+  --destaque: #8eabff; /* Cobalto. Ação (letra sem fundo), botão principal (um por peça), o que você mudou, citação. */
+  --sobre-destaque: #0b1a4a; /* Letra sobre o botão em destaque. */
+  --marcado: #2b3555; /* Fundo do item marcado ou de onde você está (com a letra em destaque). */
+  --citacao: #273052; /* Fundo da citação no texto (com a letra em destaque). */
+  --hover: #34363b; /* Passar o mouse, geral. Também a faixa cinza da escolha entre poucas. */
+  --hover-marcado: #36426b; /* Passar o mouse sobre o item marcado. */
+  --hover-linha: #2b2c2f; /* Passar o mouse numa linha de lista; o quadro do arquivo em Importar. */
+  --etiqueta: #34363b; /* Fundo da etiqueta cinza e da marca de estado (letra em texto-2). */
+  --halo: rgba(142,171,255,0.16); /* Halo de 3 px do contorno de seleção. */
+  --previa-fundo: #2a3046; /* Fundo das prévias, na tela Trabalhos. */
+  --previa-escolhida: #34406a; /* Prévia do cartão escolhido, em Selecionar. */
+  --moldura-previa: #17181a; /* Moldura em volta da página, na Prévia. */
+  --atras-da-folha: #1f2023; /* Atrás da folha, em Novo trabalho. */
+  --folha: #ffffff; /* A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. */
+  --tabela-cabecalho: #26272b; /* Cabeçalho da tabela, no editor; a caixa da referência no formulário da obra. */
+  --tabela-linha: #44474f; /* Linhas da tabela, no editor; o fio em volta da folha. */
+  --quebra: #5d6270; /* Linha tracejada da quebra de página. */
+  --linha-mais: #4d5f99; /* Linha do "+" entre elementos; borda do cartão escolhido, em Trabalhos. */
+  --foco-outros: #555962; /* Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. */
+  --foco-citacao-fora: #4c5c90; /* Modo foco: a citação fora da frase do cursor. Abaixo de 4,5:1 de propósito. */
+  --perigo: #f28b82; /* Vermelho. Só o que apaga ou não tem volta: letra, ícone e botão. */
+  --sobre-perigo: #3b0a0a; /* Letra sobre o botão vermelho. */
+  --hover-perigo: #3d2a2b; /* Passar o mouse numa ação perigosa. */
+  --falta-fundo: #4d3d10; /* Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". */
+  --falta-letra: #f5d77a; /* Letra sobre falta-fundo. */
+  --falta-faixa: #e8c35a; /* Faixa de 4 px na borda esquerda do campo que falta. */
+  --achado: #4f3f12; /* Localizar: as palavras achadas (no escuro, com letra branca). */
+  --achado-atual: #8a6a12; /* Localizar: a palavra atual. */
+  --achado-contorno: #e8c35a; /* Contorno da palavra atual, no Localizar. */
+  --vazio-favo: #363d54; /* O vazio: o favo apagado. */
+  --vazio-voo-inicio: #3a4260; /* O vazio: o começo do voo e o anel de pontos. */
+  --vazio-voo-fim: #6076b4; /* O vazio: o fim do voo. */
+  --interruptor-hover: #a8beff; /* O interruptor ligado, com o mouse em cima. */
+  --apagado: #4a4d55; /* Peça sem poder mexer: borda e bolinha do interruptor. */
+  --apagado-fundo: #2b2c2f; /* Fundo da peça sem poder mexer. */
+  --pasta-azul: #8eabff; /* Cor forte da pasta azul: o desenho do ícone e a letra do rótulo, sobre pasta-azul-fundo. */
+  --pasta-azul-fundo: #24304d; /* Fundo do ícone e do rótulo da pasta azul. */
+  --pasta-verde: #7fd1a0; /* Cor forte da pasta verde: o desenho do ícone e a letra do rótulo, sobre pasta-verde-fundo. */
+  --pasta-verde-fundo: #1f3a2a; /* Fundo do ícone e do rótulo da pasta verde. */
+  --pasta-ambar: #f2b866; /* Cor forte da pasta ambar: o desenho do ícone e a letra do rótulo, sobre pasta-ambar-fundo. */
+  --pasta-ambar-fundo: #3d2f17; /* Fundo do ícone e do rótulo da pasta ambar. */
+  --pasta-rosa: #f59ac0; /* Cor forte da pasta rosa: o desenho do ícone e a letra do rótulo, sobre pasta-rosa-fundo. */
+  --pasta-rosa-fundo: #43202f; /* Fundo do ícone e do rótulo da pasta rosa. */
+  --pasta-violeta: #b9a3f5; /* Cor forte da pasta violeta: o desenho do ícone e a letra do rótulo, sobre pasta-violeta-fundo. */
+  --pasta-violeta-fundo: #2f2647; /* Fundo do ícone e do rótulo da pasta violeta. */
+  --pasta-petroleo: #77cdd6; /* Cor forte da pasta petroleo: o desenho do ícone e a letra do rótulo, sobre pasta-petroleo-fundo. */
+  --pasta-petroleo-fundo: #183a3e; /* Fundo do ícone e do rótulo da pasta petroleo. */
+
+  --sombra-relevo: 0 1px 2px rgba(0,0,0,0.30); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
+  --sombra-topo: 0 1px 0 #383a40, 0 6px 16px -6px rgba(0,0,0,0.31); /* O cabeçalho com a barra de ferramentas, uma peça só. */
+  --sombra-folha: 0 0 0 1px #44474f, 0 2px 8px rgba(0,0,0,0.30); /* A página do PDF, as prévias, a folha de Novo trabalho. */
+  --sombra-flutua: 0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
+  --sombra-janela: 0 24px 60px -12px rgba(0,0,0,0.72); /* As janelas. */
+
+  /* As cores de antes da reforma. Cada tela as troca pelas novas na etapa 6; no fim da etapa 6, este bloco sai.
+     As que ganharam outro papel no sistema de design ficam com o sufixo -antes (--fundo-antes, --folha-antes,
+     --borda-antes e --previa-fundo-antes); o nome limpo é o da cor nova, acima.
+     O --destaque tem o mesmo valor nos dois lados: é uma variável só (a de cima), e as telas de hoje seguem usando ela. */
+  --fundo-antes: #1a1b1e;
   --cab: #262626; /* o grafite da marca */
   --fundo-claro: #262626;
-  --folha: #2d2e31;
+  --folha-antes: #2d2e31;
   --papel: #ffffff;
   --papel-linha: #c9ced8;
   --papel-titulo: #262626;
-  --previa-fundo: #2d2e31;
+  --previa-fundo-antes: #2d2e31;
 
-  --borda: #3a3c42;
+  --borda-antes: #3a3c42;
   --borda-forte: #4a4d56;
 
   --tinta: #ecedef;
@@ -194,7 +452,6 @@
   --tinta-suave: #a9afbd;
   --discreto: #8b90a0;
 
-  --destaque: #8eabff; /* o azul claro da marca, só em fundo escuro */
   --destaque-escuro: #8eabff;
   --destaque-claro: #2b3555;
   --botao: #8eabff;
@@ -233,5 +490,5 @@
   font-family: "Open Sans", "Segoe UI", system-ui, sans-serif;
   font-size: var(--letra-14);
   color: var(--tinta);
-  background: var(--fundo);
+  background: var(--fundo-antes);
 }

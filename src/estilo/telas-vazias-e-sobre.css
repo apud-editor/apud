@@ -83,8 +83,8 @@
   overflow: auto;
   white-space: pre-wrap;
   font-size: var(--letra-12);
-  background: var(--fundo);
-  border: 1px solid var(--borda);
+  background: var(--fundo-antes);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-6);
   padding: var(--esp-8) var(--esp-10);
 }

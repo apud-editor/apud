@@ -92,13 +92,11 @@ O que a etapa 3 desenhou e ainda não está no código continua aberto aqui, apo
 20. **O que a R4b-6 deixou pronto para desenhar em código:** as correções da revisão (a dica do mouse como cartão, o ícone das Preferências na Biblioteca, o círculo único de "Selecionar", a lista da Biblioteca com o ⋯, o canto de 6 px nas etiquetas); a Prévia redesenhada e os dois carregandos (o grande e o pequeno) nos lugares decididos; o Localizar e substituir novo (a barrinha do Ctrl+F, o cartão do Ctrl+H); o formulário da obra com o que falta marcado em amarelo; o Editor de modelo como lugar próprio, com o índice que recolhe e o filtro "Só o que mudou"; a cor da pasta (um dado novo nela, escolhido entre seis).
 
 ## Etapa 5, o sistema de design
-**A R5c resolveu a base para as partes seguintes: feita em 16/12/2026** (`documentos/estado/R5c.md`): o estilo dividido por peça (`src/App.css` virou 38 arquivos em `src/estilo/`, sem mudar nenhuma regra). A próxima é a R5d.
+**A R5c e a R5d resolveram a base para as partes seguintes: feitas em 16/12/2026** (`documentos/estado/R5c.md` e `R5d.md`): o estilo dividido por peça em `src/estilo/`, e o tema novo (as variáveis do sistema de design, ao lado das de hoje, e a letra IBM Plex Sans dentro do programa). A próxima é a R5e-1.
 
-O que a etapa 5 parte, com a direção visual aprovada (`documentos/consulta/reforma-decisoes-visual.md`):
-1. A tabela de cores dos dois temas, as medidas e as peças desenhadas na etapa 4 viram as variáveis de `src/tema/tema.css` e o artefato Design System.
-2. A escala que junta as medidas soltas: a R4b-6 contou, nas telas do tema claro, 12 tamanhos de letra, 7 cantos, 9 alturas de botão e 16 sombras diferentes.
-3. As peças ainda não desenhadas: os menus "Inserir ▾" e "Tabela ▾" abertos, o "?", a faixa "Modelo mudou", as janelas de juntar obras e de destravar.
-4. O interruptor, peça nova da R4b-6 (34 × 20 px, para "Só o que mudou" no Editor de modelo).
+O que a etapa 5 ainda faz:
+1. **As peças comuns, em código** (R5e-1 e R5e-2): o botão, o campo, a escolha entre poucas, o interruptor, o menu, a janelinha, a janela, o aviso, a marca de estado, a etiqueta, o "?" e as seis peças que a R5a desenhou (os menus "Inserir ▾" e "Tabela ▾", "Modelo mudou", Juntar obras e Destravar as obras), com os ícones da Iconoir. Elas usam só as variáveis do sistema de design.
+2. **A licença da IBM Plex Sans na janela "Sobre o Apud"** entra quando a primeira tela usar a letra (etapa 6; a das peças da R5e conta). O arquivo da licença já está em `public/fontes/ibm-plex-sans/`.
 
 ## Em aberto, sem etapa
 - **Os detalhes de abelha e colmeia** (R4a): o Francisco quer detalhes sutis que deem mais personalidade ao Apud, mas nenhuma proposta serviu (o ponto em cada ícone, o voo como divisória, a "dança" no carregando, as cores em favo foram recusados). O vazio ("a abelha saiu de casa", `documentos/consulta/reforma-decisoes-visual.md`, seção 8) foi a única ideia de abelha que deu certo na etapa 4. Sem prazo.

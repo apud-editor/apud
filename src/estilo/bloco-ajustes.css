@@ -93,7 +93,7 @@
 .janelinha {
   width: 340px;
   padding: var(--esp-14);
-  background: var(--folha);
+  background: var(--folha-antes);
   color: var(--tinta);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-14);
@@ -129,7 +129,7 @@
   flex: none;
   margin-top: 0;
   padding: var(--esp-10) var(--esp-14) var(--esp-14);
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid var(--borda-antes);
 }
 .janelinha-origem {
   margin: 0;

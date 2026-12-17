@@ -450,7 +450,7 @@
 .mk-a-linha {
   /* Um tom bem claro do destaque; a segunda linha é para o navegador sem color-mix. */
   fill: var(--destaque-claro);
-  fill: color-mix(in srgb, var(--destaque) 20%, var(--folha, var(--fundo)));
+  fill: color-mix(in srgb, var(--destaque) 20%, var(--folha-antes, var(--fundo-antes)));
 }
 .mk-a-abelha {
   fill: var(--destaque);

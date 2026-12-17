@@ -41,7 +41,7 @@
   width: 250px;
   flex: none;
   padding: var(--esp-14) var(--esp-12) var(--esp-24);
-  border-right: 1px solid var(--borda);
+  border-right: 1px solid var(--borda-antes);
   background: var(--cab);
   overflow: auto;
 }
@@ -53,7 +53,7 @@
   padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-9);
-  background: var(--fundo);
+  background: var(--fundo-antes);
   color: var(--tinta-suave);
 }
 .em-busca:focus-within {
@@ -180,9 +180,9 @@
 .em-estilo {
   margin: var(--esp-4) 0 var(--esp-10);
   padding: var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
-  background: var(--fundo);
+  background: var(--fundo-antes);
 }
 .em-estilo .pc-rotulo {
   display: block;
@@ -203,7 +203,7 @@
 .em-nota-do-estilo {
   padding: var(--esp-10) var(--esp-12);
   border-radius: var(--canto-8);
-  background: var(--fundo);
+  background: var(--fundo-antes);
 }
 
 /* 4b-6c: o nome, o curso, a cidade e a logo da instituição no Editor de modelo. */
@@ -213,9 +213,9 @@
   gap: var(--esp-10);
   margin: var(--esp-4) 0 var(--esp-10);
   padding: var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
-  background: var(--fundo);
+  background: var(--fundo-antes);
 }
 .em-instituicao .pc-nota {
   margin: 0;
@@ -242,7 +242,7 @@
   height: 72px;
   object-fit: contain;
   padding: var(--esp-6);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   background: var(--papel);
 }
@@ -261,7 +261,7 @@
   height: 72px;
   padding: var(--esp-6);
   overflow: hidden;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-8);
   background: var(--papel);
   /* O quadro é papel branco nos dois temas: a letra é a do papel, não a da tela. */
@@ -280,9 +280,9 @@
   gap: var(--esp-10);
   margin: var(--esp-4) 0 var(--esp-10);
   padding: var(--esp-12);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-antes);
   border-radius: var(--canto-10);
-  background: var(--fundo);
+  background: var(--fundo-antes);
 }
 .em-fundo .pc-nota {
   margin: 0;

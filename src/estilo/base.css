@@ -70,7 +70,7 @@ textarea {
   gap: var(--esp-14);
   padding: 0 var(--esp-20);
   background: var(--cab);
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda-antes);
 }
 
 .ab:focus {
