@@ -35,6 +35,8 @@ As três janelas que começam e terminam um trabalho foram refeitas com as peça
 - **O aviso do canto ficava por baixo da tira de ícones da direita** da tela de escrita (`z-index` 5 contra 6), e o ✕, a única saída do aviso de erro, ficava escondido. Achado nas fotos; já era assim no `main` (`aviso-sobre-a-moldura.test.ts`). O aviso passou para `z-index` 9, abaixo da janela (10).
 - **O erro de exportar reaproveitava o aviso de salvar o trabalho** ("O texto continua aqui na tela", e "Tentar de novo" salvava o trabalho em vez de exportar): agora tem aviso e retentativa próprios (`erro.test.ts`).
 
+- **A janela "Novo trabalho" ficava colada no cabeçalho** (comentário do Francisco na foto): a folha crescia com as seções (o TCC tem mais de dez), a janela ocupava a altura toda, e a barra do alto da tela Trabalhos (R6f, `z-index` 20) ficava por cima do véu e escondia o título da janela. A folha agora tem 560 px de altura (o resto some no degradê), e a barra passou para `z-index` 8, abaixo do véu (10): o véu agora escurece a barra também, em qualquer janela da tela Trabalhos (`aviso-sobre-a-moldura.test.ts`). **O cabeçalho da tela de escrita (R6a, `z-index` 20) tem a mesma coisa** (o véu não o escurece); não mexi, é da R6a: ver a pendência 30.
+
 ## Os testes
 - `src/telas/comecar/novo-trabalho.test.tsx` (14): a lista de tipos e a ordem, a folha com as seções, o trabalho criado com as seções como títulos, "Página em branco", só o título obrigatório, vários autores, Enter, as lembranças, o modelo da galeria.
 - `src/telas/comecar/importar.test.tsx` (9), `src/telas/comecar/lembrancas.test.ts` (3).

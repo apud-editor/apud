@@ -86,6 +86,9 @@
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
+  /* A folha não cresce com as seções (o TCC tem mais de dez): a janela fica com 560 px de miolo e margem em volta, e o resto
+     some por baixo no degradê. */
+  height: 560px;
   display: flex;
   justify-content: center;
   padding: calc(var(--esp-24) + var(--esp-2)) var(--esp-24) 0;
@@ -106,7 +109,7 @@
   box-sizing: border-box;
   width: 396px;
   max-width: 100%;
-  min-height: 640px;
+  min-height: 100%;
   padding: 36px 40px;
   background: var(--folha);
   box-shadow: var(--sombra-folha);

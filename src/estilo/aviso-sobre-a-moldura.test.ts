@@ -20,4 +20,9 @@ describe("o aviso e a moldura da tela de escrita", () => {
     expect(aviso).toBeGreaterThan(zDe("moldura.css", ".md-gaveta"));
     expect(aviso).toBeLessThan(zDe("pecas-janela.css", ".ap-janela-veu"));
   });
+
+  it("a barra do alto da tela Trabalhos fica abaixo do véu das janelas: uma janela alta (Novo trabalho) não some por baixo dela", () => {
+    expect(zDe("trabalhos.css", ".tt-barra")).toBeLessThan(zDe("pecas-janela.css", ".ap-janela-veu"));
+    expect(zDe("trabalhos.css", ".tt-barra")).toBeGreaterThan(zDe("trabalhos.css", ".tt-selecionar"));
+  });
 });
