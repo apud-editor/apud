@@ -16,7 +16,7 @@ import { buscarBlocos } from "./blocos";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { ilustracaoDoCursor, inserirQuadro, mudarIlustracao } from "./ilustracoes";
 import { blocoAjustavel, desteBloco, ehFeminino, nomeDoBloco, origemDaJanelinha, quadroDosValores, type BlocoAjustavel } from "./janelinha";
-import { LarguraDaTabela, rotuloDaLargura } from "./LarguraDaTabela";
+import { LarguraDaTabelaToda, LarguraDasColunas } from "./LarguraDaTabela";
 import { notasDosQuadros } from "./nota-do-quadro";
 
 const abnt = carregarModelo("abnt.txt");
@@ -122,39 +122,36 @@ describe("a nota discreta do quadro", () => {
   });
 });
 
-describe("o botão “Largura”", () => {
-  it("diz a largura da tabela, ou “automática”", () => {
-    expect(rotuloDaLargura([null, null])).toBe("Largura: automática");
-    expect(rotuloDaLargura([30, 70])).toBe("Largura: 100%");
-    expect(rotuloDaLargura([33.3, 46.7])).toBe("Largura: 80%");
-    expect(rotuloDaLargura([28.4, 28.3, 28.3])).toBe("Largura: 85%");
-  });
+describe("as larguras na janelinha “Propriedades da tabela”", () => {
+  const base = { editor: {} as EditorTipTap, posDoBloco: 0, larguras: [30, 70] as (number | null)[] };
+  const daTabela = (p: Partial<typeof base> = {}) => renderToStaticMarkup(createElement(LarguraDaTabelaToda, { ...base, ...p }));
+  const dasColunas = (colunas: number[], p: Partial<typeof base> = {}) => renderToStaticMarkup(createElement(LarguraDasColunas, { ...base, colunas, ...p }));
 
-  const desenhar = (p: Partial<Parameters<typeof LarguraDaTabela>[0]>) =>
-    renderToStaticMarkup(createElement(LarguraDaTabela, { editor: {} as EditorTipTap, posDoBloco: 0, larguras: [30, 70], coluna: 0, nome: "tabela", abertoDeInicio: true, ...p }));
-
-  it("o menu tem a coluna do cursor, a tabela, distribuir e automática", () => {
-    const html = desenhar({});
-    expect(html).toContain("Esta coluna");
-    expect(html).toContain('value="30"');
-    expect(html).toContain("A tabela");
-    expect(html).toContain('value="100"');
+  it("“Tabela toda”: a largura da tabela, distribuir e automática", () => {
+    const html = daTabela({ larguras: [33.3, 46.7] });
+    expect(html).toContain('aria-label="Largura da tabela toda, em porcentagem da largura do texto"');
+    expect(html).toContain('value="80"');
     expect(html).toContain("Distribuir as colunas");
     expect(html).toContain("Largura automática");
+  });
+
+  it("“Esta coluna”: a largura da coluna, e a dica fala da divisa", () => {
+    const html = dasColunas([0]);
+    expect(html).toContain('aria-label="Largura desta coluna, em porcentagem da largura do texto"');
+    expect(html).toContain('value="30"');
     expect(html).toContain("arrastar a divisa");
   });
 
-  it("num quadro, “O quadro”; sem o cursor numa célula, o campo da coluna fica apagado", () => {
-    const html = desenhar({ nome: "quadro", coluna: null });
-    expect(html).toContain("O quadro");
-    expect(html).toMatch(/aria-label="Esta coluna[^"]*"[^>]*disabled=""|disabled=""[^>]*aria-label="Esta coluna/);
-    expect(html).toContain("Ponha o cursor numa célula");
+  it("“Colunas selecionadas”: o número aparece só quando todas têm a mesma largura", () => {
+    expect(dasColunas([0, 1])).toContain('aria-label="Largura de cada coluna selecionada, em porcentagem da largura do texto"');
+    expect(dasColunas([0, 1])).toContain('value=""');
+    expect(dasColunas([0, 1], { larguras: [40, 40] })).toContain('value="40"');
   });
 
   it("numa tabela automática, “Largura automática” fica apagado e os campos mostram “auto”", () => {
-    const html = desenhar({ larguras: [null, null] });
-    expect(html).toContain("Largura: automática");
-    expect(html).toMatch(/disabled=""[^>]*>Largura automática/);
+    const html = daTabela({ larguras: [null, null] });
+    expect(html).toMatch(/disabled=""[^>]*><span class="ap-botao__texto">Largura automática/);
     expect(html).toContain('placeholder="auto"');
+    expect(dasColunas([0], { larguras: [null, null] })).toContain('placeholder="auto"');
   });
 });

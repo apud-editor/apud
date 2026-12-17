@@ -73,6 +73,8 @@ describe("o menu de estilo numa célula (pendência 7c)", () => {
     expect(rotuloDaTabela(no("tabela"))).toBe("Célula da tabela");
     expect(rotuloDaTabela(no("tabela", { especie: "quadro" }))).toBe("Quadro");
     expect(rotuloDaTabela(no("paragraph"))).toBeNull();
+    // R6c: na figura, o campo diz "Figura" (antes dizia "Parágrafo", o tipo da legenda).
+    expect(rotuloDaTabela(no("figura"))).toBe("Figura");
     expect(rotuloDaTabela(null)).toBeNull();
   });
 });

@@ -18,8 +18,6 @@
 @import "./janela-da-citacao.css";
 @import "./citacao-longa-nota-figura-tabela.css";
 @import "./configuracoes-do-trabalho.css";
-@import "./abertura-em-blocos.css";
-@import "./capa-e-folha-de-rosto.css";
 @import "./dados-do-trabalho.css";
 @import "./cabecalho-do-editor.css";
 @import "./citar-no-texto.css";
@@ -65,3 +63,5 @@
 @import "./trabalhos.css";
 @import "./comecar.css";
 @import "./exportar.css";
+@import "./tabela-e-figura.css";
+@import "./abertura.css";

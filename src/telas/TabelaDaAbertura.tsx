@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { TrechoDeTexto } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
+import { Botao } from "../pecas/Botao";
 
 /**
  * Uma tabelinha da Abertura (etapa 3j-2): a errata (folha, linha, onde se lê,
@@ -26,6 +27,8 @@ export interface Coluna {
   dica?: string;
   /** Uma coluna estreita (folha e linha). */
   estreita?: boolean;
+  /** Uma coluna curta, para uma palavra só (a sigla, o símbolo): cabe "RAPS" numa linha e o nome "Símbolo" (M-32). */
+  curta?: boolean;
 }
 
 export type ValorDaCelula = string | TrechoDeTexto[];
@@ -33,6 +36,8 @@ export type ValorDaCelula = string | TrechoDeTexto[];
 interface Props {
   /** O nome da tabela, para quem usa leitor de tela ("Correções da errata"). */
   rotulo: string;
+  /** Como a tabela funciona, na dica do mouse (M-33: nenhuma frase de explicação à vista). */
+  dica?: string;
   colunas: Coluna[];
   /** As linhas como estão agora (a tela só as lê ao abrir e quando uma linha entra ou sai). */
   linhas: Array<Record<string, ValorDaCelula>>;
@@ -101,13 +106,13 @@ export default function TabelaDaAbertura(p: Props) {
   return (
     <div className="ab-tabela-caixa">
       {p.linhas.length === 0 ? (
-        <p className="ab-montado">{p.vazia}</p>
+        <p className="ab-montado" title={p.dica}>{p.vazia}</p>
       ) : (
-        <table className="ab-tabela" ref={tabela} aria-label={p.rotulo}>
+        <table className="ab-tabela" ref={tabela} aria-label={p.rotulo} title={p.dica}>
           <thead>
             <tr>
               {p.colunas.map((c) => (
-                <th key={c.chave} scope="col" className={c.estreita ? "estreita" : undefined}>
+                <th key={c.chave} scope="col" className={c.estreita ? "estreita" : c.curta ? "curta" : undefined}>
                   {c.rotulo}
                 </th>
               ))}
@@ -124,7 +129,7 @@ export default function TabelaDaAbertura(p: Props) {
                     const rotuloDaCelula = `${c.rotulo}, ${p.nomeDoItem.toLowerCase()} ${i + 1}`;
                     const primeira = j === 0 && nova === chave;
                     return (
-                      <td key={c.chave} className={`ab-celula ${c.estreita ? "estreita" : ""}`}>
+                      <td key={c.chave} className={`ab-celula ${c.estreita ? "estreita" : c.curta ? "curta" : ""}`}>
                         {c.simples ? (
                           <input
                             id={id}
@@ -155,9 +160,9 @@ export default function TabelaDaAbertura(p: Props) {
                     );
                   })}
                   <td className="ab-tabela-acao">
-                    <button type="button" className="mini" aria-label={`Tirar ${p.nomeDoItem.toLowerCase()} ${i + 1}`} onClick={() => tirar(i)}>
+                    <Botao variante="quieto" altura={24} aria-label={`Tirar ${p.nomeDoItem.toLowerCase()} ${i + 1}`} onClick={() => tirar(i)}>
                       Tirar
-                    </button>
+                    </Botao>
                   </td>
                 </tr>
               );
@@ -165,9 +170,11 @@ export default function TabelaDaAbertura(p: Props) {
           </tbody>
         </table>
       )}
-      <button type="button" className="ab-mais-peca ab-mais-linha" onClick={acrescentar}>
-        + {p.nomeDoItem}
-      </button>
+      <span className="ab-mais-linha">
+        <Botao variante="quieto" altura={28} icone="novo" onClick={acrescentar}>
+          {p.nomeDoItem}
+        </Botao>
+      </span>
     </div>
   );
 }

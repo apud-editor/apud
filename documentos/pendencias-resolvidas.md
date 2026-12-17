@@ -689,3 +689,8 @@ Eram os itens 5 e 10 do grupo "Etapa 6" em `pendencias.md`. O detalhe está em `
 - **Salvar por cima de um arquivo aberto no Word** (item 5): o Windows recusa gravar; o programa agora reconhece o erro ("o arquivo está aberto em outro programa, como o Word") e o aviso diz o que fazer: "Não consegui salvar o documento do Word: ele está aberto no Word. Feche-o lá e tente de novo." Com "Tentar de novo", e só some pelo ✕. (Antes, o erro de exportar reaproveitava o aviso de salvar o trabalho e dizia "O texto continua aqui na tela".)
 - **O que o Apud lembra** (item 10): a pasta onde se exportou por último e o último arquivo de cada formato, por trabalho, moram com as preferências do programa (`apud:exportar-lembrancas`, no armazenamento do navegador do programa), e não dentro do .apud; renomear ou mover o trabalho no Apud leva a lembrança junto. A janela "Salvar como" abre na pasta lembrada; a janela Exportar mostra o último arquivo de cada formato, com "Mostrar na pasta".
 
+## Resolvidas na R6c, a Abertura, a tabela e as figuras (17/12/2026)
+Eram a parte "a barra da tabela encolhendo" do item 19 e a parte "Tabela ▾" do item 24 do grupo "Etapa 6" em `pendencias.md`, mais os itens M-10, M-13, M-14 e M-29 a M-35 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6c.md`.
+- **A barra da tabela a 1000 px** (item 19): abaixo de 1360 px, Juntar e Separar vão para o "Tabela ▾", e o "Tabela ▾" fica no lugar do campo do tipo. A da figura fica só com "Figura ▾" e "Apagar".
+- **O "Tabela ▾"** (item 24): ligado ao motor (troca Tabela por Quadro); o alinhamento das células, a borda inferior, a primeira linha como cabeçalho, a fonte da obra e as larguras das colunas moram na janelinha do "⋯", que segue a seleção.
+

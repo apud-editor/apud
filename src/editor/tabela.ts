@@ -381,6 +381,27 @@ export function mudarUmaColuna(larguras: readonly number[], coluna: number, valo
   return saida;
 }
 
+/**
+ * As colunas selecionadas (revisão das fotos da R6c): cada uma fica com o valor, e as outras dividem o resto na proporção que
+ * tinham, como em mudarUmaColuna. Com todas as colunas, cada uma fica com o valor (até caberem nos 100%).
+ */
+export function mudarColunas(larguras: readonly number[], colunas: readonly number[], valor: number): number[] {
+  const n = larguras.length;
+  const escolhidas = new Set(colunas.filter((c) => c >= 0 && c < n));
+  const k = escolhidas.size;
+  if (!k) return [...larguras];
+  if (k === 1) return mudarUmaColuna(larguras, [...escolhidas][0], valor);
+  if (k === n) return larguras.map(() => casa(entre(valor, LARGURA_MINIMA_DA_COLUNA, Math.floor((100 / n) * 10) / 10)));
+  const v = casa(entre(valor, LARGURA_MINIMA_DA_COLUNA, Math.floor(((100 - (n - k) * LARGURA_MINIMA_DA_COLUNA) / k) * 10) / 10));
+  const total = Math.min(100, Math.max(larguraDaTabela(larguras), k * v + (n - k) * LARGURA_MINIMA_DA_COLUNA));
+  const repartidas = repartir(
+    larguras.filter((_, i) => !escolhidas.has(i)),
+    casa(total - k * v),
+  );
+  let j = 0;
+  return larguras.map((_, i) => (escolhidas.has(i) ? v : repartidas[j++]));
+}
+
 /** "A tabela: 85%": todas as colunas crescem ou encolhem na mesma proporção. */
 export function mudarATabela(larguras: readonly number[], total: number): number[] {
   const n = larguras.length;

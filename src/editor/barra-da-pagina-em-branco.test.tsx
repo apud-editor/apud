@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // As escolhas da página em branco do texto (3n-4b): "mostrar o número" e "não contar", e quando cada uma aparece.
+// Desde a R6c são botões que ligam e desligam (aria-pressed), na barra de ferramentas, no lugar do Inserir.
 
 import { Editor } from "@tiptap/core";
 import { act } from "react";
@@ -31,37 +32,40 @@ describe("a barra da página em branco", () => {
     editor?.destroy();
     div.remove();
   });
-  const caixa = (texto: string) => Array.from(div.querySelectorAll("label")).find((l) => l.textContent?.includes(texto))?.querySelector("input") ?? null;
+  const botao = (texto: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.includes(texto)) ?? null;
+  const ligado = (texto: string) => botao(texto)!.getAttribute("aria-pressed") === "true";
   // O editor põe um parágrafo vazio depois de um bloco que não se escreve: só o primeiro bloco interessa.
   const blocos = () => blocosDoEditor(editor.getJSON()).slice(0, 1);
 
   it("só aparece com a página em branco selecionada", async () => {
     await abrir([{ tipo: "paragrafo", trechos: [{ texto: "Texto" }] }, { tipo: "paginaEmBranco" }], true, false);
-    expect(div.querySelector("[role=toolbar]")).toBeNull();
+    expect(div.querySelector("[role=group]")).toBeNull();
     act(() => void editor.commands.setNodeSelection(editor.state.doc.child(0).nodeSize));
     await act(async () => raiz.render(<BarraDaPaginaEmBranco editor={editor} soDeFrente />));
-    expect(div.querySelector("[role=toolbar]")?.getAttribute("aria-label")).toBe("Opções da página em branco");
+    expect(div.querySelector("[role=group]")?.getAttribute("aria-label")).toBe("Opções da página em branco");
   });
 
-  it("“Mostrar o número” e “Não contar” gravam no bloco (só de frente)", async () => {
+  it("“Com número” e “Não contar” gravam no bloco (só de frente)", async () => {
     await abrir([{ tipo: "paginaEmBranco" }], true);
-    expect(caixa("Mostrar o número")!.checked).toBe(false);
-    expect(caixa("Não contar")!.checked).toBe(false);
-    await act(async () => caixa("Mostrar o número")!.click());
-    await act(async () => caixa("Não contar")!.click());
+    expect(ligado("Com número")).toBe(false);
+    expect(ligado("Não contar")).toBe(false);
+    await act(async () => botao("Com número")!.click());
+    await act(async () => botao("Não contar")!.click());
+    expect(ligado("Com número")).toBe(true);
+    expect(ligado("Não contar")).toBe(true);
     expect(blocos()).toEqual([{ tipo: "paginaEmBranco", contar: false, mostrarNumero: true }]);
-    await act(async () => caixa("Não contar")!.click());
+    await act(async () => botao("Não contar")!.click());
     expect(blocos()).toEqual([{ tipo: "paginaEmBranco", mostrarNumero: true }]);
   });
 
   it("em frente e verso, “Não contar” não aparece (toda folha conta); se o bloco já a tem ligada, aparece para desligar", async () => {
     await abrir([{ tipo: "paginaEmBranco" }], false);
-    expect(caixa("Mostrar o número")).not.toBeNull();
-    expect(caixa("Não contar")).toBeNull();
+    expect(botao("Com número")).not.toBeNull();
+    expect(botao("Não contar")).toBeNull();
     act(() => raiz.unmount());
     raiz = createRoot(div);
     editor.destroy();
     await abrir([{ tipo: "paginaEmBranco", contar: false }], false);
-    expect(caixa("Não contar")!.checked).toBe(true);
+    expect(ligado("Não contar")).toBe(true);
   });
 });

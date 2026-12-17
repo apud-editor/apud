@@ -65,6 +65,14 @@ const TEXTO: [Lado, Lado][] = [
   ["texto-2", "hover-linha"],
   // Novo trabalho, Importar e Exportar (R6g, comecar.css e exportar.css): o quadro do arquivo e as linhas do "O que veio"
   // (texto e texto-2 sobre hover-linha e superficie, já acima), o título e as seções da folha (folha-letra sobre folha, acima).
+  // A tabela e a figura (R6c, tabela-e-figura.css): a letra da célula do cabeçalho; a das outras células, a legenda e a
+  // fonte (texto e texto-2 sobre superficie), a célula selecionada (texto sobre marcado), a figura sem imagem (falta-letra
+  // sobre falta-fundo) e o número errado da janelinha das larguras (perigo sobre superficie) já estão acima.
+  ["texto", "tabela-cabecalho"],
+  // A Abertura (R6c, abertura.css): os cartões em superficie (texto, texto-2 e o nome selecionado em destaque, acima), o
+  // "+" (sobre-destaque sobre destaque, acima), a etiqueta do cartão (texto-2 sobre etiqueta, acima) e o aviso da logo
+  // que falta e do título curto que passou do limite, em falta-letra direto no cartão.
+  ["falta-letra", "superficie"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
@@ -96,6 +104,9 @@ const CONTROLE: [Lado, Lado][] = [
   // destaque sobre superficie (acima), e não sobre a folha, que no escuro ficaria abaixo de 3:1.
   ["icone", "campo"],
   ["icone", "hover-linha"], // o ícone do arquivo, em Importar (R6g)
+  // A célula do cursor (R6c): o contorno de 2 px em destaque, na célula comum (destaque sobre superficie, acima) e na do
+  // cabeçalho.
+  ["destaque", "tabela-cabecalho"],
 ];
 
 describe("o contraste das cores das peças comuns (R5e-1)", () => {

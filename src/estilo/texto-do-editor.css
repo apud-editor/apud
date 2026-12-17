@@ -2,7 +2,7 @@
    a letra (IBM Plex Sans nos degraus `texto-*` da ficha), o bloco (o contorno de seleção, a alça e o ⚙), as etiquetas do
    "Ver elementos", as quebras, a citação e a nota no texto, a citação longa, a epígrafe e as partes do trabalho.
    Só usa as variáveis do sistema de design (documentos/consulta/sistema-de-design.md). O que é da tabela e da figura
-   (a barra, as células, a legenda) continua nos arquivos de antes até a R6c. O texto do editor não muda com a entrelinha
+   (a barra, as células, a legenda) mora em tabela-e-figura.css (R6c). O texto do editor não muda com a entrelinha
    nem com o tamanho do modelo: isso é só da Prévia (R3a). */
 
 /* ---------------------------------------------------------------------------------------------------------------- */

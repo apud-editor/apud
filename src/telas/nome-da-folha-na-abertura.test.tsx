@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// A Abertura no texto (17e-C, item 11): o nome de cada folha sempre à vista, no alto do quadro dela, e o "Usar um PDF pronto no
-// lugar…" no ⚙ da folha (e não mais num botão grande dentro de cada uma).
+// A Abertura no texto (17e-C, item 11; R6c, o quadro da R4b-2): cada folha é um cartão com o nome no alto, em maiúsculas
+// pequenas, e o "Usar um PDF…" à direita do nome (a capa e a folha de rosto); a página em branco tem o dela no ⚙.
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -37,12 +37,12 @@ describe("a Abertura no texto", () => {
       ),
     );
   const bloco = (nome: string) => div.querySelector<HTMLElement>(`.ab-bloco[data-etiqueta="${nome}"]`)!;
-  const abrirOEngrenagem = async (nome: string) => act(async () => bloco(nome).querySelector<HTMLButtonElement>(".ab-engrenagem")!.click());
+  const abrirOEngrenagem = async (nome: string) => act(async () => bloco(nome).querySelector<HTMLButtonElement>(".ab-engrenagem button")!.click());
 
-  it("cada folha tem o nome no alto do quadro, antes de tudo o mais, e o nome não é lido duas vezes (o grupo já se chama assim)", async () => {
+  it("cada folha tem o nome no alto do cartão, antes de tudo o mais, e o nome não é lido duas vezes (o grupo já se chama assim)", async () => {
     await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "sumario" }, { tipo: "paginaEmBranco" }] }));
     for (const nome of ["Capa", "Folha de rosto", "Sumário"]) {
-      const nomeNoAlto = bloco(nome).firstElementChild!;
+      const nomeNoAlto = bloco(nome).querySelector(".ab-cabeca-do-cartao")!.firstElementChild!;
       expect(nomeNoAlto.className).toBe("ab-nome-da-folha");
       expect(nomeNoAlto.textContent).toBe(nome);
       expect(nomeNoAlto.getAttribute("aria-hidden")).toBe("true");
@@ -51,36 +51,35 @@ describe("a Abertura no texto", () => {
     expect(div.querySelectorAll(".ab-nome-da-folha")).toHaveLength(4);
   });
 
-  it("o quadro da capa, da folha de rosto e da página em branco não traz mais o botão grande “Usar um PDF pronto no lugar…”", async () => {
-    await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] }));
-    expect(div.textContent).not.toContain("Usar um PDF pronto");
-    expect(div.querySelector(".ab-ficha-botoes")).toBeNull();
-    await montar(abertura({ blocos: [{ tipo: "paginaEmBranco" } as never] }));
-    expect(div.textContent).not.toContain("Pôr um PDF pronto");
-    // A página em branco continua dizendo o que ela é.
-    expect(div.textContent).toContain("Uma página em branco, sem o número.");
+  it("a capa e a folha de rosto têm o “Usar um PDF…” no alto do cartão; a página em branco e as outras folhas, não", async () => {
+    await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "sumario" }, { tipo: "paginaEmBranco" } as never] }));
+    for (const nome of ["Capa", "Folha de rosto"]) {
+      const botao = bloco(nome).querySelector(".ab-cabeca-do-cartao .ab-pdf-no-alto button");
+      expect(botao?.textContent, nome).toBe("Usar um PDF…");
+    }
+    for (const nome of ["Sumário", "Página em branco"]) expect(bloco(nome).querySelector(".ab-pdf-no-alto"), nome).toBeNull();
+    // Nada de explicação solta dentro do cartão (M-33): a página em branco é só o nome.
+    expect(bloco("Página em branco").querySelector(".ab-corpo")!.textContent).toBe("");
   });
 
-  it("o ⚙ da folha tem o “Usar um PDF pronto no lugar…”; o da página em branco, “Pôr um PDF pronto…”", async () => {
+  it("o ⚙ da capa não repete o PDF; o da página em branco tem o “Pôr um PDF pronto…”", async () => {
     await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "paginaEmBranco" } as never] }));
     await abrirOEngrenagem("Capa");
-    const botao = Array.from(div.querySelectorAll<HTMLButtonElement>(".ab-janelinha button")).find((b) => b.textContent?.includes("PDF pronto"));
-    expect(botao?.textContent).toBe("Usar um PDF pronto no lugar…");
-    expect(botao?.className).toContain("ab-pdf-pronto");
-    // Fecha e abre o da folha de rosto, que também tem; o ⚙ da página em branco muda o verbo.
+    expect(div.querySelector(".ab-janelinha")?.textContent).not.toContain("PDF pronto");
     await abrirOEngrenagem("Capa");
     await abrirOEngrenagem("Página em branco");
-    expect(Array.from(div.querySelectorAll(".ab-janelinha button")).map((b) => b.textContent)).toContain("Pôr um PDF pronto…");
+    const botao = Array.from(div.querySelectorAll<HTMLButtonElement>(".ab-janelinha button")).find((b) => b.textContent?.includes("PDF pronto"));
+    expect(botao?.textContent).toBe("Pôr um PDF pronto…");
+    expect(botao?.className).toContain("ab-pdf-pronto");
   });
 
-  it("uma folha que já usa um PDF mostra, no quadro, o PDF com “Trocar” e “Tirar”; o ⚙ não repete o “Usar…”", async () => {
+  it("uma folha que já usa um PDF mostra, no cartão, o PDF com “Trocar” e “Tirar”; o alto não repete o “Usar…”", async () => {
     const pdf: Imagem = { id: "pdf1", formato: "png", dados: "iVBORw0KGgo=", nome: "capa-pronta.png" };
     await montar(abertura({ blocos: [{ tipo: "capa", pdf: "pdf1" } as never] }), [pdf]);
-    expect(div.textContent).toContain("Sai na página inteira, no lugar das peças.");
+    expect(bloco("Capa").querySelector(".ab-ficha-posta")?.getAttribute("title")).toContain("Sai na página inteira");
     const botoes = Array.from(div.querySelectorAll(".ab-ficha-botoes button")).map((b) => b.textContent);
     expect(botoes).toEqual(["Trocar o PDF…", "Tirar o PDF"]);
-    await abrirOEngrenagem("Capa");
-    expect(Array.from(div.querySelectorAll(".ab-janelinha button")).map((b) => b.textContent)).not.toContain("Usar um PDF pronto no lugar…");
+    expect(bloco("Capa").querySelector(".ab-pdf-no-alto")).toBeNull();
   });
 
   it("as outras folhas (resumo, sumário) não oferecem PDF pronto", async () => {

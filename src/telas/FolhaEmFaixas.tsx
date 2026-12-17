@@ -9,7 +9,10 @@
 // - O ⚙ da peça: "Todos os iguais" (as escolhas do trabalho, nas duas folhas)
 //   ou "Só esta" (a exceção da peça); mudar de lugar, escrever diferente só
 //   aqui, voltar ao do modelo e apagar.
-// - "+ Peça", "+ Texto" e "+ Logo" em cada faixa, ao passar o mouse na folha.
+// - R6c: o "+" entre as linhas (e no começo de cada faixa) põe ali um dado do
+//   trabalho que a folha ainda não tem, um texto só desta folha ou a logo. As
+//   faixas não levam nome à vista: a pessoa escreve as linhas na ordem e o
+//   modelo põe cada uma no lugar da norma (o nome fica para o leitor de tela).
 // - Ctrl+Z e Ctrl+Y, com o foco na folha (fora de um campo), desfazem e refazem
 //   a arrumação (só as faixas; o texto dos outros blocos não volta).
 //
@@ -17,6 +20,8 @@
 // fina e editável ali mesmo (o título curto é um dado do trabalho).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as MouseDoReact } from "react";
+import type { ItemDoMenu } from "../pecas/Menu";
+import { MaisEntre } from "./AberturaEmBlocos";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { FAIXAS, type Abertura, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
@@ -208,13 +213,69 @@ export default function FolhaEmFaixas(p: Props) {
       setLendoLogo(false);
     }
   };
-  const porLogo = async (faixa: NomeDaFaixa) => {
+  const porLogo = async (faixa: NomeDaFaixa, indice: number) => {
     const imagem = noModelo ? (modelo.dadosDaInstituicao?.logo?.id ?? (await lerLogoDoModelo())) : (p.logoDoTrabalho ?? (await lerLogo()));
     if (!imagem) return;
-    // A logo entra no começo da faixa (o lugar de costume: no alto, antes do nome da instituição).
-    const lugar = { faixa, indice: 0 };
-    arrumar((fx) => porPeca(fx, faixa, { tipo: "logo", imagem }, 0).faixas, { lugar, alvo: "peca" });
+    // A logo entra onde o "+" foi clicado.
+    const lugar = { faixa, indice };
+    arrumar((fx) => porPeca(fx, faixa, { tipo: "logo", imagem }, indice).faixas, { lugar, alvo: "peca" });
   };
+  // O texto novo, só desta folha: o campo abre no lugar do "+" que foi clicado.
+  const [novoTexto, setNovoTexto] = useState<LugarDaPeca | null>(null);
+  const esperaDaLogo = useEspera(lendoLogo);
+  /** O "+" de um lugar da faixa: as escolhas do Menu (os dados que faltam, um texto, a logo). */
+  const maisNaFaixa = (faixa: NomeDaFaixa, indice: number, depoisDe: string | null) => {
+    if (!arrumavel || !noDocumento || (edicao && !noModelo)) return null;
+    const faltam = camposQueFaltam(noDocumento, tipo);
+    const comLogo = !temLogo(noDocumento);
+    const itens = (): ItemDoMenu[] => [
+      ...(faltam.length ? [{ tipo: "grupo", id: "g-dados", rotulo: "Dados do trabalho" } as ItemDoMenu] : []),
+      ...faltam.map<ItemDoMenu>((c) => ({
+        tipo: "item",
+        id: `dado-${c}`,
+        rotulo: nomeDoCampo(c, tipo),
+        aoEscolher: () => {
+          const peca: PecaDaFolha = { tipo: "dado", campo: c };
+          // Um dado ainda vazio no trabalho já abre o campo, para preencher.
+          const vazio = !linhasDoDado(c, dados, modelo, tipo).length;
+          arrumar((fx) => porPeca(fx, faixa, peca, indice).faixas, { lugar: { faixa, indice }, alvo: vazio ? "editar" : "peca" });
+        },
+      })),
+      ...(faltam.length && (!edicao || comLogo) ? [{ tipo: "separador", id: "sep" } as ItemDoMenu] : []),
+      ...(!edicao ? [{ tipo: "item", id: "texto", rotulo: "Texto só nesta folha", dica: "O programa de pós-graduação, o volume…", aoEscolher: () => setNovoTexto({ faixa, indice }) } as ItemDoMenu] : []),
+      ...(comLogo
+        ? [
+            {
+              tipo: "item",
+              id: "logo",
+              rotulo: "Logo",
+              dica: (noModelo ? !!modelo.dadosDaInstituicao?.logo : !!p.logoDoTrabalho)
+                ? "A logo do trabalho (a mesma imagem das outras folhas)"
+                : "Escolha a imagem no computador (PNG, JPEG, GIF, WebP ou SVG). Ela fica guardada no trabalho e vale para todas as folhas.",
+              desativado: lendoLogo || esperaDaLogo.visivel,
+              aoEscolher: () => void porLogo(faixa, indice),
+            } as ItemDoMenu,
+          ]
+        : []),
+    ];
+    const onde = depoisDe ? `depois de ${depoisDe}` : `${EM_UMA[faixa]}, no começo`;
+    return <MaisEntre key={`mais-${faixa}-${indice}`} nome={`Pôr uma linha ${onde}`} itens={itens} />;
+  };
+  const campoDoTextoNovo = (faixa: NomeDaFaixa, indice: number) =>
+    novoTexto && novoTexto.faixa === faixa && novoTexto.indice === indice ? (
+      <PecaNaTela
+        peca={{ tipo: "texto", rotulo: "Texto a mais", valor: "", editavel: "", linhas: true, dica: "Só nesta folha (o programa de pós-graduação, o volume…)." }}
+        dados={{} as DadosDoTrabalho}
+        aoMudarDados={() => undefined}
+        abrirAgora
+        aoEscrever={(t) => {
+          setNovoTexto(null);
+          const nova = escreverNaPeca({ tipo: "texto", texto: "" }, t);
+          if (nova) arrumar((fx) => porPeca(fx, faixa, nova, indice).faixas, { lugar: { faixa, indice }, alvo: "peca" });
+        }}
+        aoFimDoSoAqui={() => setNovoTexto(null)}
+      />
+    ) : null;
   const trocarLogo = async () => {
     if (edicao) return void (await lerLogoDoModelo());
     const imagem = await lerLogo();
@@ -337,9 +398,11 @@ export default function FolhaEmFaixas(p: Props) {
     <div ref={folha} className={`ab-folha ${arrumavel ? "arrumavel" : ""} ${arrasto ? "com-arrasto" : ""}`} onKeyDown={teclas} tabIndex={arrumavel ? -1 : undefined}>
       {cabecalho && <LinhaDoCabecalho modelo={modelo} dados={dados} aoMudarDados={p.aoMudarDados} aoAbrirCabecalho={p.aoAbrirCabecalho} />}
       {faixas.map((f) => (
-        <div key={f.nome} className={`ab-faixa ${f.pecas.length ? "" : "vazia"}`} data-faixa={f.chave}>
+        <div key={f.nome} className={`ab-faixa ${f.pecas.length ? "" : "vazia"}`} data-faixa={f.chave} role="group" aria-label={f.nome}>
           <span className="ab-faixa-nome">{f.nome}</span>
           <div className="ab-pecas">
+            {f.chave && maisNaFaixa(f.chave, 0, null)}
+            {f.chave && campoDoTextoNovo(f.chave, 0)}
             {f.pecas.map((peca, i) => {
               const lugar = peca.lugar;
               if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} formaDasAfiliacoes={formaDaAfiliacao} />;
@@ -420,28 +483,19 @@ export default function FolhaEmFaixas(p: Props) {
                       lendoImagem={lendoLogo}
                     />
                   )}
+                  {maisNaFaixa(lugar.faixa, lugar.indice + 1, peca.rotulo)}
+                  {campoDoTextoNovo(lugar.faixa, lugar.indice + 1)}
                 </div>
               );
             })}
-            {arrumavel && noDocumento && f.chave && (!edicao || noModelo) && (
-              <AcoesDaFaixa
-                semTexto={!!edicao}
-                faixa={f.chave}
-                vazia={!f.pecas.length}
-                faltam={camposQueFaltam(noDocumento, tipo)}
-                folha={tipo}
-                logo={temLogo(noDocumento) ? null : { mesmaDaOutraFolha: noModelo ? !!modelo.dadosDaInstituicao?.logo : !!p.logoDoTrabalho, lendo: lendoLogo, aoPor: () => void porLogo(f.chave!) }}
-                aoPor={(peca) => {
-                  const lugar = { faixa: f.chave!, indice: noDocumento[f.chave!].length };
-                  // Um dado ainda vazio no trabalho já abre o campo, para preencher.
-                  const vazio = peca.tipo === "dado" && !linhasDoDado(peca.campo, dados, modelo, tipo).length;
-                  arrumar((fx) => porPeca(fx, f.chave!, peca).faixas, { lugar, alvo: vazio ? "editar" : "peca" });
-                }}
-              />
-            )}
           </div>
         </div>
       ))}
+      {(lendoLogo || esperaDaLogo.visivel) && (
+        <p className="ab-lendo-logo" role="status">
+          {esperaDaLogo.visivel ? <AbelhaDaEspera pronto={esperaDaLogo.pronto} aoTerminar={esperaDaLogo.terminou} /> : null} Lendo a imagem{esperaDaLogo.visivel ? "" : "…"}
+        </p>
+      )}
       {problemaDaLogo && (
         <p className="erro-campo ab-problema-logo" role="alert">
           {problemaDaLogo}
@@ -449,146 +503,6 @@ export default function FolhaEmFaixas(p: Props) {
       )}
       {arrasto?.linha && <div className="linha-de-soltura" aria-hidden="true" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} />}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// "+ Peça" e "+ Texto" no fim de cada faixa
-
-interface LogoNaFaixa {
-  /** A outra folha já tem logo: "+ Logo" usa a mesma imagem, sem abrir a janela de arquivo. */
-  mesmaDaOutraFolha: boolean;
-  lendo: boolean;
-  aoPor: () => void;
-}
-
-function AcoesDaFaixa({
-  faixa,
-  vazia,
-  faltam,
-  folha,
-  aoPor,
-  logo,
-  semTexto,
-}: {
-  /** Sem "+ Texto" (no Editor de modelo, um texto só da folha é do trabalho). */
-  semTexto?: boolean;
-  faixa: NomeDaFaixa;
-  vazia: boolean;
-  faltam: ReturnType<typeof camposQueFaltam>;
-  folha: FolhaComPecas;
-  aoPor: (p: PecaDaFolha) => void;
-  /** Null: a folha já tem logo (uma por folha). */
-  logo: LogoNaFaixa | null;
-}) {
-  const [menu, setMenu] = useState(false);
-  const [novoTexto, setNovoTexto] = useState(false);
-  const esperaDaLogo = useEspera(Boolean(logo?.lendo));
-  const caixa = useRef<HTMLDivElement>(null);
-  const id = useId();
-  useEffect(() => {
-    if (!menu) return;
-    const fora = (ev: MouseEvent) => {
-      if (!caixa.current?.contains(ev.target as Node)) setMenu(false);
-    };
-    document.addEventListener("mousedown", fora);
-    caixa.current?.querySelector<HTMLElement>(".ab-opcao")?.focus();
-    return () => document.removeEventListener("mousedown", fora);
-  }, [menu]);
-
-  const andar = (ev: React.KeyboardEvent) => {
-    if (ev.key === "Escape") {
-      ev.preventDefault();
-      ev.stopPropagation();
-      setMenu(false);
-      caixa.current?.querySelector<HTMLElement>(".ab-mais-peca")?.focus();
-      return;
-    }
-    if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
-    ev.preventDefault();
-    const itens = Array.from(caixa.current?.querySelectorAll<HTMLElement>(".ab-opcao") ?? []);
-    const atual = itens.indexOf(document.activeElement as HTMLElement);
-    itens[(atual + (ev.key === "ArrowDown" ? 1 : -1) + itens.length) % itens.length]?.focus();
-  };
-
-  return (
-    <>
-      {novoTexto && (
-        <PecaNaTela
-          peca={{ tipo: "texto", rotulo: "Texto a mais", valor: "", editavel: "", linhas: true, dica: "Só nesta folha (o programa de pós-graduação, o volume…)." }}
-          dados={{} as DadosDoTrabalho}
-          aoMudarDados={() => undefined}
-          abrirAgora
-          aoEscrever={(t) => {
-            setNovoTexto(false);
-            const nova = escreverNaPeca({ tipo: "texto", texto: "" }, t);
-            if (nova) aoPor(nova);
-          }}
-          aoFimDoSoAqui={() => setNovoTexto(false)}
-        />
-      )}
-      <div className={`ab-faixa-acoes ${vazia ? "vazia" : ""}`} ref={caixa}>
-        {vazia && !novoTexto && <span className="ab-faixa-vazia">Nenhuma peça {EM_UMA[faixa]}.</span>}
-        <button
-          type="button"
-          className="ab-mais-peca"
-          aria-expanded={menu}
-          aria-controls={menu ? id : undefined}
-          disabled={!faltam.length}
-          title={faltam.length ? "Põe nesta faixa um dado do trabalho que a folha ainda não tem" : "Todos os dados do trabalho já estão nesta folha"}
-          onClick={() => setMenu(!menu)}
-        >
-          <Icone nome="mais" tamanho={13} /> Peça
-        </button>
-        {!semTexto && (
-          <button type="button" className="ab-mais-peca" title="Um texto só nesta folha (o programa de pós-graduação, o volume…)" onClick={() => setNovoTexto(true)}>
-            <Icone nome="mais" tamanho={13} /> Texto
-          </button>
-        )}
-        {logo && (
-          <button
-            type="button"
-            className="ab-mais-peca"
-            disabled={logo.lendo || esperaDaLogo.visivel}
-            title={
-              logo.mesmaDaOutraFolha
-                ? "Põe nesta faixa a logo do trabalho (a mesma imagem das outras folhas)"
-                : "Escolhe a imagem da logo no computador (PNG, JPEG, GIF, WebP ou SVG). Ela fica guardada no trabalho e vale para todas as folhas."
-            }
-            onClick={logo.aoPor}
-          >
-            {logo.lendo || esperaDaLogo.visivel ? (
-              <>
-                {esperaDaLogo.visivel ? <AbelhaDaEspera pronto={esperaDaLogo.pronto} aoTerminar={esperaDaLogo.terminou} /> : <Icone nome="mais" tamanho={13} />} Lendo a imagem
-                {esperaDaLogo.visivel ? "" : "…"}
-              </>
-            ) : (
-              <>
-                <Icone nome="mais" tamanho={13} /> Logo
-              </>
-            )}
-          </button>
-        )}
-        {menu && (
-          <div id={id} className="ab-opcoes ab-opcoes-peca" role="menu" aria-label={`Pôr uma peça ${EM_UMA[faixa]}`} onKeyDown={andar}>
-            {faltam.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="menuitem"
-                className="ab-opcao"
-                onClick={() => {
-                  setMenu(false);
-                  aoPor({ tipo: "dado", campo: c });
-                }}
-              >
-                <span>{nomeDoCampo(c, folha)}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </>
   );
 }
 
@@ -698,6 +612,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
         ref={botao}
         type="button"
         className={`ab-peca ${vazio ? "vazia" : ""} ${peca.tipo === "logo" ? "logo" : ""}`}
+        data-campo={peca.campo}
         onClick={abrir}
         title={peca.tipo === "logo" ? "Abre os ajustes da logo" : "Clique para editar"}
       >

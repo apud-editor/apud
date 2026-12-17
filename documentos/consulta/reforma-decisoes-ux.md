@@ -113,6 +113,7 @@ Onde duas partes discordam, vale a mais nova. As trocas, para ninguém ler a dec
 - **A barra da tabela e da figura mostra o que importa** (Francisco): nada de importante no ⋯ (larguras, juntar, separar, apagar), e some dali o que não serve para aquele bloco. **Ícone no lugar de texto, onde dá** (Francisco): os seis botões da tabela viraram ícones; nas outras barras, texto mais curto ou ícone com texto.
 - **Tabela:** "Tabela ▾" (troca para Quadro), seis ícones em pares (linha, coluna, células), "Larguras…", "Apagar". Saíram dali o sobrescrito e a entrelinha (a R3d confirmou: já estão nos campos da barra geral). **Figura:** "Figura ▾", "Trocar…", "Largura 80%", "Fonte…", "Apagar". **Índice:** "Assuntos e nomes ▾", "Remissivas…". **Página em branco:** "Com número", "Não contar" (Claude).
 - Só viraram ícone as ações para as quais o Apud já tem ícone: "Apagar" e "Larguras…" continuam escritos. Na janela de 1000 px, os ícones da tabela ficam na barra e o resto vai para o menu "Tabela ▾" (Claude).
+- **R6c, revisão das fotos (Francisco, 17/12/2026):** "Larguras…" virou o "⋯", que abre a janelinha "Propriedades da tabela", como no Word e no Google Docs, e as partes dela seguem a seleção ("dinâmica com base no que está selecionado"): sempre "Tabela toda" e "Fonte"; com o cursor, "Esta coluna" e "Esta linha"; com colunas, linhas ou células selecionadas, só a parte delas. Com o mouse numa parte, as células que ela muda ficam marcadas. "Fio embaixo" virou "Borda inferior". Numa tabela, o "Tabela ▾" fica no lugar do campo do tipo e só troca Tabela por Quadro (a 1000 px, leva Juntar e Separar), as listas saem da barra e o alinhamento alinha as células. O título repetido ficou igual a um Título 1 do texto, com o jeito de um bloco.
 - Cada botão de ícone tem nome para o mouse e para o leitor de tela (M-72, nas barras).
 
 **O modo foco, o Localizar e o importar**
@@ -284,11 +285,11 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-7 | Trazer o texto de um arquivo, só pelo Painel | Resolvido no desenho: R3a (o item no menu Arquivo), R3b (importar para dentro do trabalho) e R3e (a janela do que veio) | Etapa 6: **feito na R6g** (a mesma janela "Importar" pela tela Trabalhos e pelo menu Arquivo) |
 | M-8 | As janelas do Windows abrem pequenas, no canto da tela | Já no código: R2d-2 | — |
 | M-9 | No assistente, o passo 2 abre rolado | Já no código: R2d-1 (o passo 2 abre no alto); o assistente sai de vez com a janela única da R3e. **Não aparece nos cinco textos** | — |
-| M-10 | A barra de cima não acompanha o cursor na Abertura | Resolvido no desenho: R3b | Etapa 6, sobre a parte 1 (Abertura em blocos) |
+| M-10 | A barra de cima não acompanha o cursor na Abertura | Resolvido no desenho: R3b | Etapa 6: **feito na R6c** (com o cursor na Abertura, o campo do tipo diz o elemento, o Desfazer é o da Abertura e o negrito, o itálico e o sobrescrito valem no campo) |
 | M-11 | Mover e apagar um bloco: sem atalho, um por vez | Resolvido no desenho: R3b | Etapa 6: **feito na R6b** (Alt+↑ e Alt+↓ levam os blocos selecionados juntos; apagar vários já era o Delete da seleção) |
 | M-12 | Ao arrastar um bloco, a rolagem automática corre rápido demais | Já no código: R2d-2. **Não aparece nos cinco textos** (a R3b diz que arrastar pela alça não foi desenhado) | — |
-| M-13 | A tabela: o tamanho, a barra e o "− Coluna" calado | Resolvido no desenho: R3b (a R3a passou para ela) | Etapa 6 |
-| M-14 | Uma barra de contexto fica presa no alto e tapa o "Adicionar à abertura" | Resolvido no desenho: R3a e R3b (a barra mora na barra de ferramentas); R2d-2 já tirou o caso da Abertura aberta | Etapa 6 |
+| M-13 | A tabela: o tamanho, a barra e o "− Coluna" calado | Resolvido no desenho: R3b (a R3a passou para ela) | Etapa 6: **feito na R6c** (os oito ícones com nome para o mouse e o leitor de tela; o apagado diz por quê; "Tabela ▾" a 1000 px; as larguras numa janelinha) |
+| M-14 | Uma barra de contexto fica presa no alto e tapa o "Adicionar à abertura" | Resolvido no desenho: R3a e R3b (a barra mora na barra de ferramentas); R2d-2 já tirou o caso da Abertura aberta | Etapa 6: **feito na R6c** (a barra da tabela, da figura, da página em branco e do índice moram na barra de ferramentas, no lugar dos botões de inserir; as barras que flutuavam saíram) |
 | M-15 | O modo foco | Resolvido no desenho: R3a (o botão e o texto que não pula) e R3b (o modo foco inteiro). O esmaecido: etapa 4 (a cor dos três tons) | Etapa 6 |
 | M-16 | O texto pula quando uma coluna abre | Resolvido no desenho: R3a | Etapa 6: **feito na R6a** |
 | M-17 | Colar: a citação de outro trabalho vira texto, sem aviso | Resolvido no desenho: R3c | Etapa 6 (copiar e colar levando os dados da obra) |
@@ -303,13 +304,13 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-26 | A janela "Editar citação" é mais alta que a tela | Resolvido no desenho: R3c | Etapa 6 |
 | M-27 | A gaveta vista do texto | Resolvido no desenho: R3c (o "Citar" a partir da lista). A Estrutura que leva ao começo da lista: já no código, R2d-2 | Etapa 6 |
 | M-28 | Um espaço antes da pontuação, na tela | Etapa 4 (com "a citação mais quieta no texto") | Etapa 6: **feito na R6b** |
-| M-29 | A Abertura é um mundo à parte | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos); telas na etapa 6 |
-| M-30 | "Tirar da abertura" não tem volta | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos) (o desfazer único); etapa 6 |
-| M-31 | O menu "Adicionar à abertura" passa da tela e não rola | Resolvido no desenho: R3b (o menu que passava da tela deixa de existir); R2d-2 já o fez rolar por dentro | Etapa 6 |
-| M-32 | Texto desenhado por cima de texto | Já no código: R2d-2 (o texto-guia). A errata numa coluna estreita: o desenho da R3a nunca deixa o texto com menos de 500 px, e a R3b põe a Abertura no texto. **Não aparece nos cinco textos; a leitura é do Claude** | Etapa 6 |
-| M-33 | Explicações por toda a Abertura | Resolvido no desenho: R3b | Etapa 6 |
-| M-34 | O sumário na tela não mostra o sumário | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos); etapa 6 |
-| M-35 | O título repetido é um botão, e não um título | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos); etapa 6 |
+| M-29 | A Abertura é um mundo à parte | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos); etapa 6: **feito na R6c** (cada página num cartão, na coluna do texto, com o "+" entre os elementos e a seleção como a do bloco) |
+| M-30 | "Tirar da abertura" não tem volta | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos) (o desfazer único); etapa 6: **feito na R6c** (Delete no cartão selecionado tira, com o aviso e o "Desfazer") |
+| M-31 | O menu "Adicionar à abertura" passa da tela e não rola | Resolvido no desenho: R3b (o menu que passava da tela deixa de existir); R2d-2 já o fez rolar por dentro | Etapa 6: **feito na R6c** (o "+" de cada lugar só oferece o que a norma põe ali; o "+ Adicionar" continua, rolando por dentro) |
+| M-32 | Texto desenhado por cima de texto | Já no código: R2d-2 (o texto-guia). A errata numa coluna estreita: o desenho da R3a nunca deixa o texto com menos de 500 px, e a R3b põe a Abertura no texto. **Não aparece nos cinco textos; a leitura é do Claude** | Etapa 6: **feito na R6c** (a coluna da sigla e a do símbolo ganharam lugar para o cabeçalho: "Símbolo" não cobre mais "Significado") |
+| M-33 | Explicações por toda a Abertura | Resolvido no desenho: R3b | Etapa 6: **feito na R6c** (as frases viraram etiquetas no alto do cartão ou a dica do mouse) |
+| M-34 | O sumário na tela não mostra o sumário | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos); etapa 6: **feito na R6c** (os títulos do texto, com o número e um degrau por nível; o clique leva ao título) |
+| M-35 | O título repetido é um botão, e não um título | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos); etapa 6: **feito na R6c** (no tamanho de um título do texto, centrado; selecionado, Delete tira) |
 | M-36 | O mesmo valor se escolhe com controles, opções e nomes diferentes | Resolvido no desenho: R3d | Etapa 6 (uma fonte só para as linhas de configuração) |
 | M-37 | "Todos os iguais" vem marcado, e a janelinha mistura três alcances | Resolvido no desenho: R3d | Etapa 6 |
 | M-38 | O aviso de "fora da norma" assusta e aparece fora da vista | Resolvido no desenho: R3d (a cor e o tamanho do ponto: etapa 4) | Etapa 6 |
