@@ -101,28 +101,6 @@
   margin-top: var(--esp-2);
 }
 
-/* O aviso das exceções "só este" que saem ao mudar o tipo do bloco (etapa 3m-2; 17e-B): junto do bloco que mudou, embaixo
-   dele, como a janelinha da citação. Anda com o bloco e some quando a pessoa volta a escrever. */
-.aviso-das-excecoes {
-  position: fixed;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: var(--esp-10);
-  max-width: min(560px, calc(100vw - 32px));
-  padding: var(--esp-6) var(--esp-8) var(--esp-6) var(--esp-14);
-  background: var(--destaque-claro);
-  color: var(--destaque-escuro);
-  border: 1px solid var(--chip-borda);
-  border-radius: var(--canto-10);
-  box-shadow: var(--sombra);
-  font-size: var(--letra-13);
-}
-.aviso-das-excecoes > .btn {
-  flex: none;
-  min-height: 28px;
-}
-
 .ic {
   flex: none;
 }

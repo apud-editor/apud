@@ -12,7 +12,7 @@
 // Tudo o que depende da ordem (numeração dos títulos, citações numéricas, Estrutura, Prévia)
 // se refaz sozinho, porque mover é uma mudança comum no texto.
 
-import { Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
 
@@ -85,4 +85,38 @@ export function moverBloco(estado: EditorState, de: number, lacuna: number): Tra
   // O cursor vai para dentro do bloco movido, que continua sendo o bloco ativo.
   tr.setSelection(Selection.near(tr.doc.resolve(Math.min(novaPos + 1, tr.doc.content.size)), 1));
   return tr.scrollIntoView();
+}
+
+/** Os blocos de cima que a seleção toca (do primeiro ao último), na ordem do texto. */
+export function indicesDosBlocosDaSelecao(estado: EditorState): { primeiro: number; ultimo: number } {
+  const { from, to } = estado.selection;
+  const doc = estado.doc;
+  return { primeiro: doc.resolve(from).index(0), ultimo: doc.resolve(Math.max(from, to)).index(0) };
+}
+
+/**
+ * Sobe ou desce de um lugar o bloco do cursor ou todos os blocos selecionados juntos (M-11): quem está do lado de
+ * fora passa para o outro lado do grupo. Uma só mudança no texto (o Ctrl+Z desfaz tudo); a seleção continua nos
+ * mesmos blocos. Nulo se o grupo já está na ponta ou se algum bloco não pode ser movido.
+ */
+export function moverSelecao(estado: EditorState, sentido: "cima" | "baixo"): Transaction | null {
+  const doc = estado.doc;
+  const { primeiro, ultimo } = indicesDosBlocosDaSelecao(estado);
+  for (let i = primeiro; i <= ultimo; i++) if (!podeMover(doc.child(i))) return null;
+  const vizinho = sentido === "cima" ? primeiro - 1 : ultimo + 1;
+  if (vizinho < 0 || vizinho >= doc.childCount || !podeMover(doc.child(vizinho))) return null;
+  const tr = moverBloco(estado, vizinho, sentido === "cima" ? ultimo + 1 : primeiro);
+  if (!tr) return null;
+  // O grupo andou um lugar: a seleção cobre os mesmos blocos, agora um índice para o lado.
+  const passo = sentido === "cima" ? -1 : 1;
+  const novo = tr.doc;
+  const inicio = (indice: number) => {
+    let pos = 0;
+    for (let i = 0; i < indice; i++) pos += novo.child(i).nodeSize;
+    return pos;
+  };
+  const de = Math.min(inicio(primeiro + passo) + 1, novo.content.size);
+  const ate = Math.min(inicio(ultimo + passo + 1) - 1, novo.content.size);
+  const resolvido = TextSelection.between(novo.resolve(de), novo.resolve(Math.max(de, ate)));
+  return tr.setSelection(resolvido);
 }

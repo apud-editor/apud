@@ -24,12 +24,37 @@ export function avisosDoBloco(titulos: Pick<TitulosDoTrabalho, "base" | "modelo"
   return foraDaNormaNoBloco(titulos.base, titulos.modelo, elemento, excecoes).map((i) => i.aviso);
 }
 
+/**
+ * A segunda linha da etiqueta do "Ver elementos" (R6b): o que está diferente do modelo neste bloco, curta, no jeito "na
+ * APA: 2". Sai da conta de modelos/fora-da-norma.ts. O que é "só este" mas cabe na norma diz só "só este" e o nome da
+ * propriedade. Mais de uma coisa: a primeira e "+N". Sem nada diferente, vazio.
+ */
+export function oQueMudouNoBloco(titulos: Pick<TitulosDoTrabalho, "base" | "modelo">, tipoDoNo: string, nivel: unknown, excecoes: Excecoes | null | undefined): string {
+  if (!excecoes) return "";
+  const chaves = Object.keys(excecoes);
+  if (!chaves.length) return "";
+  const elemento = elementoDoNo(tipoDoNo, nivel);
+  const fora = elemento && titulos.base && titulos.modelo ? foraDaNormaNoBloco(titulos.base, titulos.modelo, elemento, excecoes) : [];
+  const resto = (n: number) => (n > 1 ? ` (+${n - 1})` : "");
+  if (fora.length) {
+    const p = fora[0]!;
+    return `na ${p.norma}: ${p.pedido}${resto(fora.length)}`;
+  }
+  return `só este: ${chaves[0]}${resto(chaves.length)}`;
+}
+
 function desenhar(estado: EditorState, titulos: TitulosDoTrabalho): DecorationSet {
   const marcas: Decoration[] = [];
   estado.doc.forEach((no, inicio) => {
     if (!no.attrs.excecoes) return;
-    const avisos = avisosDoBloco(titulos, no.type.name, no.type.name === NO_DA_PARTE ? no.attrs.tipo : no.attrs.level, no.attrs.excecoes as Excecoes);
-    if (avisos.length) marcas.push(Decoration.node(inicio, inicio + no.nodeSize, { "data-fora-da-norma": "", title: avisos.join("\n") }));
+    const nivel = no.type.name === NO_DA_PARTE ? no.attrs.tipo : no.attrs.level;
+    const avisos = avisosDoBloco(titulos, no.type.name, nivel, no.attrs.excecoes as Excecoes);
+    const mudou = oQueMudouNoBloco(titulos, no.type.name, nivel, no.attrs.excecoes as Excecoes);
+    const atributos: Record<string, string> = {};
+    if (avisos.length) Object.assign(atributos, { "data-fora-da-norma": "", title: avisos.join("\n") });
+    if (mudou) atributos["data-diferente"] = mudou;
+    if (mudou && !atributos.title) atributos.title = mudou;
+    if (Object.keys(atributos).length) marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });
   return DecorationSet.create(estado.doc, marcas);
 }

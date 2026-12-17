@@ -1,105 +1,4 @@
 /* Fase 3, parte 3: citação longa, nota de rodapé, figura e tabela no editor. */
-
-/* O número da nota é contado pelo navegador, na ordem do texto: apagar ou mover uma nota renumera as outras. */
-.texto {
-  counter-reset: nota-de-rodape;
-}
-.texto .nota-de-rodape {
-  counter-increment: nota-de-rodape;
-  display: inline-block;
-  min-width: 1.1em;
-  margin: 0 var(--esp-1);
-  padding: 0 var(--esp-3);
-  border-radius: var(--canto-4);
-  background: var(--destaque-claro);
-  color: var(--destaque-escuro);
-  font-size: 0.72em;
-  font-weight: 600;
-  line-height: 1.5;
-  text-align: center;
-  vertical-align: super;
-  cursor: pointer;
-}
-.texto .nota-de-rodape::before {
-  content: counter(nota-de-rodape);
-}
-/* A nota do Apud (14d): o número dela, dentro da citação, conta com as notas da pessoa (uma numeração só, como no PDF). */
-.texto .citacao .nota-do-apud {
-  counter-increment: nota-de-rodape;
-}
-.texto .citacao .nota-do-apud::before {
-  content: counter(nota-de-rodape);
-}
-/* As notas que recomeçam a cada capítulo (14d-2): o título de nível 1 zera a contagem para o que vem depois dele
-   (counter-set, e não counter-reset: no Chrome, o reset num título valeria só dentro dele). */
-.notas-por-capitulo .texto h1 {
-  counter-set: nota-de-rodape 0;
-}
-.texto .nota-de-rodape:hover,
-.texto .nota-de-rodape.ProseMirror-selectednode {
-  background: var(--destaque);
-  color: var(--botao-texto);
-}
-/* Uma citação ou referência cruzada de dentro da nota tem aviso (14c): o número toma a cor dela, como a citação no texto. */
-.texto .nota-de-rodape.aviso {
-  background: var(--aviso-fundo);
-  color: var(--aviso-texto);
-  box-shadow: inset 0 -2px 0 var(--aviso-realce);
-}
-.texto .nota-de-rodape.aviso-grave {
-  background: var(--erro-citacao);
-  color: var(--erro-citacao-texto);
-  box-shadow: inset 0 -2px 0 var(--erro-realce);
-}
-
-/* Citação longa: recuada, sem aspas, como sai no PDF. */
-.texto > blockquote.citacao-longa {
-  margin: 0 0 var(--esp-18) 48px;
-  padding-left: var(--esp-12);
-  border-left: 3px solid var(--borda-forte);
-  font-size: var(--letra-14);
-  line-height: 1.5;
-}
-.texto > blockquote.citacao-longa::after {
-  content: "Citação longa";
-}
-/* Etapa 3m-1: os parágrafos da citação (Shift+Enter), juntos, com um respiro pequeno entre eles. */
-.texto > blockquote.citacao-longa > p {
-  margin: 0 0 var(--esp-6);
-}
-.texto > blockquote.citacao-longa > p:last-child {
-  margin-bottom: 0;
-}
-
-/* Etapa 3n-4b: a epígrafe no começo de um capítulo, como sai no PDF: recuada do meio para a direita, com a autoria à direita. */
-.texto > .epigrafe-no-texto {
-  /* O recuo é padding, e não margin: a etiqueta da margem esquerda fica onde está. */
-  padding-left: 50%;
-  font-size: var(--letra-14);
-  line-height: 1.5;
-}
-.texto > .epigrafe-no-texto::after {
-  content: "Epígrafe";
-}
-.texto > .epigrafe-no-texto > p {
-  margin: 0 0 var(--esp-6);
-}
-.texto .autoria-da-epigrafe {
-  text-align: right;
-}
-/* Frase e autoria vazias mostram a dica, mesmo sem o cursor (como o termo e a definição do glossário). */
-.texto .epigrafe-no-texto > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before,
-.texto .autoria-da-epigrafe:has(> br.ProseMirror-trailingBreak:only-child)::before {
-  color: var(--tinta-suave);
-  pointer-events: none;
-}
-.texto .epigrafe-no-texto > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before {
-  content: "Escreva a epígrafe (Enter vai para a autoria)";
-}
-.texto .autoria-da-epigrafe:has(> br.ProseMirror-trailingBreak:only-child)::before {
-  content: attr(data-dica);
-}
-
 /* Figura: a imagem em cima; título, fonte e nota embaixo. */
 .texto > figure.figura {
   margin: 0 0 var(--esp-18);
@@ -108,8 +7,13 @@
   border-radius: var(--canto-8);
   background: var(--fundo-claro);
 }
-.texto > figure.figura::after {
-  content: "Figura";
+.texto > div.tabela {
+  margin: 0 0 var(--esp-18);
+  padding: var(--esp-10) var(--esp-12);
+  border: 1px solid var(--borda-antes);
+  border-radius: var(--canto-8);
+  background: var(--fundo-claro);
+  overflow-x: auto;
 }
 .figura-imagem {
   text-align: center;
@@ -134,13 +38,18 @@
   gap: var(--esp-4);
   margin-top: var(--esp-8);
 }
-
 /* As três partes de texto (título, fonte, nota). A dica aparece quando a parte está vazia. */
 .texto .titulo-da-ilustracao,
 .texto .fonte-da-ilustracao,
 .texto .nota-da-ilustracao {
-  font-size: var(--letra-13-5);
-  line-height: 1.45;
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-fonte);
+  line-height: var(--texto-fonte-linha);
+}
+/* O título da ilustração é a legenda: a letra da tabela. */
+.texto .titulo-da-ilustracao {
+  font-size: var(--texto-tabela);
+  line-height: var(--texto-tabela-linha);
   min-height: 1.45em;
 }
 .texto .titulo-da-ilustracao {
@@ -160,23 +69,6 @@
 .texto .nota-da-ilustracao::first-line {
   color: var(--tinta);
 }
-
-/* Tabela: título, grade, fonte e nota. */
-.texto > div.tabela {
-  margin: 0 0 var(--esp-18);
-  padding: var(--esp-10) var(--esp-12);
-  border: 1px solid var(--borda-antes);
-  border-radius: var(--canto-8);
-  background: var(--fundo-claro);
-  overflow-x: auto;
-}
-.texto > div.tabela::after {
-  content: "Tabela";
-}
-/* Etapa 3l-1: o Quadro feito como tabela. */
-.texto > div.tabela[data-especie="quadro"]::after {
-  content: "Quadro";
-}
 .texto .tabela table {
   width: 100%;
   margin: var(--esp-8) 0;
@@ -190,7 +82,9 @@
   border: 1px solid var(--borda-forte);
   background: var(--folha-antes);
   vertical-align: top;
-  font-size: var(--letra-13-5);
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-tabela);
+  line-height: var(--texto-tabela-linha);
 }
 .texto .tabela th {
   background: var(--hov);
@@ -209,7 +103,6 @@
 .texto .tabela tr[data-fio] > th {
   border-bottom: 2px solid var(--tinta-suave);
 }
-
 /* 17e-C (item 3): as barras do bloco flutuam sobre o alto da área de trabalho (um quadro solto, de altura zero quando vazio), e
    o texto não pula ao entrar e sair de uma tabela. A borda de direita é a do texto (o BarrasDoBloco a ajusta). Dentro, a barra é
    uma linha só; num quadro estreito ela encolhe (o container query olha a largura do quadro, e não a da janela, que muda com a
@@ -246,7 +139,6 @@
 .ic.so-na-estreita {
   display: none;
 }
-
 /* Barra de opções da figura ou da tabela (aparece quando o cursor está nela). */
 .ferramentas.contexto {
   gap: var(--esp-8);
@@ -275,18 +167,6 @@
 .campo-simples .seletor {
   min-width: 0;
 }
-
-/* Janela da nota de rodapé. */
-.ferramentas-da-nota {
-  display: flex;
-  gap: var(--esp-6);
-}
-.area-da-nota {
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--canto-8);
-  padding: var(--esp-8) var(--esp-10);
-  min-height: 72px;
-}
 /* O que não veio ao colar na nota (16f-2): uma linha embaixo do campo e, aberta, a lista. */
 .colado-no-campo .janelinha-aviso {
   display: flex;
@@ -298,16 +178,3 @@
   max-height: 160px;
   margin-top: var(--esp-8);
 }
-.campo-da-nota {
-  outline: none;
-  min-height: 56px;
-  line-height: 1.5;
-}
-.campo-da-nota p {
-  margin: 0;
-}
-/* Com a janela da nota aberta (14c), a lista do "@" e do "#", o aviso do Tab e as janelinhas da citação ficam por cima dela. */
-body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) {
-  z-index: 60;
-}
-

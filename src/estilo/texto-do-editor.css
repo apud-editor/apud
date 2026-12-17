@@ -1,0 +1,765 @@
+/* O texto do trabalho no editor e os blocos (R6b). É a primeira tela refeita da etapa 6 que mora na coluna do texto:
+   a letra (IBM Plex Sans nos degraus `texto-*` da ficha), o bloco (o contorno de seleção, a alça e o ⚙), as etiquetas do
+   "Ver elementos", as quebras, a citação e a nota no texto, a citação longa, a epígrafe e as partes do trabalho.
+   Só usa as variáveis do sistema de design (documentos/consulta/sistema-de-design.md). O que é da tabela e da figura
+   (a barra, as células, a legenda) continua nos arquivos de antes até a R6c. O texto do editor não muda com a entrelinha
+   nem com o tamanho do modelo: isso é só da Prévia (R3a). */
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* O texto: a letra e o ritmo. A largura da coluna e a margem moram em moldura.css (580 px numa área de 708 px). */
+
+.texto {
+  min-height: 100%;
+  padding-top: 32px;
+  padding-bottom: 320px;
+  outline: none;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-paragrafo);
+  font-weight: var(--texto-paragrafo-peso);
+  line-height: var(--texto-paragrafo-linha);
+  /* O número da nota é contado pelo navegador, na ordem do texto: apagar ou mover uma nota renumera as outras. */
+  counter-reset: nota-de-rodape;
+}
+
+/* Cada bloco do topo. O contorno de seleção é uma sombra na borda do bloco; por isso os blocos de texto ganham 8 px de
+   folga dos lados (com a margem negativa igual, a coluna continua com os 580 px). */
+.texto > * {
+  position: relative;
+  margin: 0 0 var(--esp-16);
+}
+.texto > :is(p, h1, h2, h3, h4, h5, ul, ol, blockquote) {
+  margin-inline: calc(var(--esp-8) * -1);
+  padding-inline: var(--esp-8);
+  border-radius: var(--canto-6);
+}
+.texto > :is(ul, ol) {
+  padding-left: calc(var(--esp-24) + var(--esp-8));
+}
+
+/* O bloco selecionado (o do cursor, ou cada um dos que a seleção toca): a borda de 1 px em destaque com o halo de 3 px. */
+.texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
+  box-shadow: var(--contorno-selecao);
+}
+.texto > .bloco-arrastado {
+  opacity: 0.45;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A etiqueta do tipo, na margem: só texto, à direita da margem e a 66 px do texto (o espaço da alça e do ⚙: a etiqueta termina 62 px antes da caixa do bloco, que tem 8 px de folga). Aparece no
+   bloco sob o mouse, no do cursor, ou em todos com "Ver elementos". A segunda linha, o que está diferente do modelo
+   ("na APA: 2"), vem do atributo data-diferente (fora-da-norma.ts). */
+
+.texto > *::after {
+  position: absolute;
+  top: 0.35em;
+  right: calc(100% + 62px);
+  width: 80px;
+  opacity: 0;
+  text-align: right;
+  white-space: pre-line;
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-etiqueta);
+  font-style: normal;
+  font-weight: 400;
+  line-height: var(--letra-etiqueta-linha);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--texto-2);
+  pointer-events: none;
+}
+.texto > .bloco-sobre::after,
+.texto.ver-elementos > *::after,
+.texto.ProseMirror-focused > .bloco-selecionado::after {
+  opacity: 1;
+}
+/* Com uma segunda linha (o que está diferente do modelo), ela vem na mesma etiqueta. */
+.texto > *::after {
+  content: var(--etiqueta-do-bloco, "");
+}
+/* Com a segunda linha ("na APA: 2"), cada linha fica numa linha só, com reticências: a etiqueta nunca passa de duas
+   linhas e não cobre a do bloco de baixo. O texto inteiro está no title do bloco. */
+.texto > [data-diferente]::after {
+  content: var(--etiqueta-do-bloco, "") "\A" attr(data-diferente);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.texto > p {
+  --etiqueta-do-bloco: "Parágrafo";
+}
+.texto > h1 {
+  --etiqueta-do-bloco: "Título 1";
+}
+.texto > h2 {
+  --etiqueta-do-bloco: "Título 2";
+}
+.texto > h3 {
+  --etiqueta-do-bloco: "Título 3";
+}
+.texto > h4 {
+  --etiqueta-do-bloco: "Título 4";
+}
+.texto > h5 {
+  --etiqueta-do-bloco: "Título 5";
+}
+.texto > ul {
+  --etiqueta-do-bloco: "Lista";
+}
+.texto > ol {
+  --etiqueta-do-bloco: "Lista em sequência";
+}
+.texto > figure.figura {
+  --etiqueta-do-bloco: "Figura";
+}
+.texto > div.tabela {
+  --etiqueta-do-bloco: "Tabela";
+}
+.texto > div.tabela[data-especie="quadro"] {
+  --etiqueta-do-bloco: "Quadro";
+}
+
+/* O número de palavras, só no bloco selecionado, em cima à direita, na moldura dele. */
+.texto.ProseMirror-focused > .bloco-selecionado[data-palavras]::before {
+  content: attr(data-palavras);
+  position: absolute;
+  top: calc(var(--esp-2) * -1);
+  right: var(--esp-8);
+  transform: translateY(-100%);
+  padding: 0 var(--esp-4);
+  border-radius: var(--canto-4);
+  background: var(--fundo);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-etiqueta);
+  font-weight: 400;
+  line-height: var(--letra-etiqueta-linha);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A alça de mover e o ⚙, à esquerda do bloco (Ajustes.tsx). O ⚙ de um bloco diferente do modelo fica em destaque, sem
+   fundo e sem ponto. O que abre no ⚙ é da R6k. */
+
+.alca,
+.engrenagem {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--altura-28);
+  margin-top: var(--esp-4);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--icone);
+  font-family: var(--fonte-interface);
+}
+.alca {
+  width: 24px;
+  cursor: grab;
+}
+.engrenagem {
+  width: var(--altura-28);
+  cursor: pointer;
+}
+.alca:hover,
+.engrenagem:hover {
+  background: var(--hover);
+  color: var(--texto);
+}
+.alca:focus-visible,
+.engrenagem:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.engrenagem[data-diferente] {
+  color: var(--destaque);
+}
+.engrenagem[data-diferente]:hover {
+  background: var(--hover);
+  color: var(--destaque);
+}
+body.arrastando-bloco,
+body.arrastando-bloco * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+/* Onde o bloco vai cair. */
+.linha-de-soltura {
+  position: absolute;
+  z-index: 5;
+  height: 0;
+  margin-top: calc(var(--esp-2) * -1);
+  border-top: 2px solid var(--destaque);
+  border-radius: var(--canto-4);
+  pointer-events: none;
+}
+.linha-de-soltura::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--esp-4) * -1);
+  top: calc(var(--esp-6) * -1);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--canto-redondo);
+  background: var(--destaque);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* Os títulos, as listas e o resto do texto corrido. O editor mostra só a hierarquia; a aparência final vem da norma. */
+
+.texto h1,
+.texto h2,
+.texto h3,
+.texto h4,
+.texto h5 {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.texto h1 {
+  font-size: 1.3em;
+}
+.texto h2 {
+  font-size: 1.15em;
+}
+.texto h3 {
+  font-size: 1.05em;
+}
+.texto h4 {
+  font-size: 1em;
+}
+.texto h5 {
+  font-size: 1em;
+  color: var(--texto-2);
+}
+.texto .titulo-numero {
+  margin-right: 0.6em;
+  color: var(--texto-2);
+  font-weight: 400;
+  user-select: none;
+}
+.texto li > p {
+  margin: 0 0 var(--esp-4);
+}
+.texto li > :is(ul, ol) {
+  margin: var(--esp-4) 0 0;
+  padding-left: var(--esp-24);
+}
+.texto sup {
+  font-size: 0.72em;
+}
+/* Texto de ajuda nos blocos vazios. */
+.texto .is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--texto-2);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* As quebras: uma linha fina tracejada (`quebra`) com o nome. A que o modelo põe ("Página nova") e a que a pessoa põe
+   são a mesma linha; clicar e apertar Delete tira. O cadeado das quebras fixas é da Abertura (R6c): no texto, nenhuma é fixa. */
+
+.texto > .quebra,
+.texto > .pagina-nova {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  margin: var(--esp-6) 0 var(--esp-24);
+  padding: 0;
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  cursor: pointer;
+  user-select: none;
+}
+.texto > .pagina-nova {
+  margin-bottom: var(--esp-16);
+}
+.texto > .quebra::before,
+.texto > .pagina-nova::before {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--quebra);
+}
+.texto > .quebra > span {
+  order: -1;
+}
+.texto > .pagina-nova::before {
+  order: 1;
+}
+.texto > .quebra::after {
+  content: "";
+}
+.texto > .quebra.ProseMirror-selectednode,
+.texto > .pagina-nova.selecionada {
+  color: var(--destaque);
+  box-shadow: var(--contorno-selecao);
+  border-radius: var(--canto-4);
+}
+.texto > .quebra:hover,
+.texto > .pagina-nova:hover {
+  color: var(--texto);
+}
+
+/* O Espaço entre blocos: como a quebra, com a linha pontilhada; a altura cresce com as linhas. */
+.texto > .quebra.espaco {
+  margin: var(--esp-4) 0 var(--esp-16);
+}
+.texto > .quebra.espaco::before {
+  border-top-style: dotted;
+}
+.texto > .quebra.espaco.linhas-2 {
+  padding: var(--esp-4) 0;
+}
+.texto > .quebra.espaco.linhas-3 {
+  padding: var(--esp-8) 0;
+}
+.texto > .quebra.espaco.linhas-4 {
+  padding: var(--esp-12) 0;
+}
+.texto > .quebra.espaco.linhas-5 {
+  padding: var(--esp-16) 0;
+}
+/* Com o Espaço selecionado, os cinco tamanhos aparecem à direita, com as teclas 1 a 5 escritas ao lado. */
+.texto > .quebra.espaco > span {
+  white-space: nowrap;
+}
+.texto > .quebra.espaco .espaco-tamanhos {
+  display: none;
+  order: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--esp-4);
+}
+.texto > .quebra.espaco.ProseMirror-selectednode .espaco-tamanhos {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+.espaco-tamanhos button {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--altura-24);
+  height: var(--altura-24);
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-6);
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  font-weight: 600;
+  cursor: pointer;
+}
+.espaco-tamanhos button:hover {
+  background: var(--hover);
+}
+.espaco-tamanhos button.on {
+  border-color: var(--destaque);
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.espaco-tamanhos button.espaco-outro,
+.espaco-tamanhos button.espaco-outro-aplicar {
+  width: auto;
+  padding: 0 var(--esp-8);
+  font-weight: 500;
+}
+.espaco-outro-campo {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+}
+.espaco-outro-campo[hidden] {
+  display: none;
+}
+.espaco-outro-entrada {
+  box-sizing: border-box;
+  width: 120px;
+  height: var(--altura-24);
+  padding: 0 var(--esp-6);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-6);
+  background: var(--campo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+}
+.espaco-outro-erro {
+  flex: 1 1 100%;
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+}
+.espaco-outro-erro[hidden] {
+  display: none;
+}
+.espaco-tamanhos .espaco-teclas {
+  margin-left: var(--esp-4);
+  white-space: nowrap;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* As marcas dentro do texto: a citação, a referência cruzada e a nota. Fundo `citacao`, letra em `destaque`, `canto-4`.
+   M-28: o fundo não ocupa lugar no texto (a margem lateral compensa o respiro de dentro) e o ponto final encosta no
+   parêntese. Selecionada (com a janelinha aberta), ganha o contorno de 1,5 px em `destaque`. */
+
+:is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada) {
+  margin-inline: calc(var(--esp-4) * -1);
+  padding: 0 var(--esp-4);
+  border-radius: var(--canto-4);
+  background: var(--citacao);
+  color: var(--destaque);
+  font-weight: 600;
+  white-space: nowrap;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+:is(.texto, .campo-da-nota) .citacao {
+  cursor: pointer;
+}
+/* A citação com aviso (falta a página, obra sem data…): o amarelo do que falta. */
+:is(.texto, .campo-da-nota) .citacao.aviso {
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+  box-shadow: inset 0 -2px 0 var(--falta-faixa);
+}
+/* A citação aponta para uma referência que não existe mais: o vermelho, só para o que não tem volta. */
+:is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada).aviso-grave {
+  background: var(--hover-perigo);
+  color: var(--perigo);
+  box-shadow: inset 0 -2px 0 var(--perigo);
+}
+/* A chamada que começa sobrescrita (o número, 14a) cola na palavra de antes, como no PDF. */
+:is(.texto, .campo-da-nota) .citacao.cola {
+  margin-left: -0.28em;
+}
+:is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada).ProseMirror-selectednode {
+  outline: 1.5px solid var(--destaque);
+  outline-offset: 0;
+}
+
+/* A nota de rodapé: o número em sobrescrito, a mesma marca. A nota abre numa janelinha embaixo dele (JanelaDaNota.tsx). */
+.texto .nota-de-rodape {
+  counter-increment: nota-de-rodape;
+  display: inline-block;
+  min-width: 1.1em;
+  margin: 0 var(--esp-2);
+  padding: 0 var(--esp-2);
+  border-radius: var(--canto-4);
+  background: var(--citacao);
+  color: var(--destaque);
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  vertical-align: super;
+  cursor: pointer;
+}
+.texto .nota-de-rodape::before {
+  content: counter(nota-de-rodape);
+}
+/* A nota do Apud (14d): o número dela, dentro da citação, conta com as notas da pessoa (uma numeração só, como no PDF). */
+.texto .citacao .nota-do-apud {
+  counter-increment: nota-de-rodape;
+}
+.texto .citacao .nota-do-apud::before {
+  content: counter(nota-de-rodape);
+}
+/* As notas que recomeçam a cada capítulo (14d-2): o título de nível 1 zera a contagem para o que vem depois dele
+   (counter-set, e não counter-reset: no Chrome, o reset num título valeria só dentro dele). */
+.notas-por-capitulo .texto h1 {
+  counter-set: nota-de-rodape 0;
+}
+.texto .nota-de-rodape:hover,
+.texto .nota-de-rodape.ProseMirror-selectednode {
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+}
+.texto .nota-de-rodape.aviso {
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+  box-shadow: inset 0 -2px 0 var(--falta-faixa);
+}
+.texto .nota-de-rodape.aviso-grave {
+  background: var(--hover-perigo);
+  color: var(--perigo);
+  box-shadow: inset 0 -2px 0 var(--perigo);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A citação longa e a epígrafe: recuadas, sem aspas, como saem no PDF. */
+
+.texto > blockquote.citacao-longa {
+  margin: 0 0 var(--esp-16) 48px;
+  padding-left: var(--esp-12);
+  border-radius: 0;
+  border-left: 3px solid var(--borda);
+  font-size: var(--texto-citacao-longa);
+  line-height: var(--texto-citacao-longa-linha);
+  --etiqueta-do-bloco: "Citação longa";
+}
+.texto > blockquote.citacao-longa::after {
+  right: calc(100% + 118px);
+}
+.texto > blockquote.citacao-longa > p {
+  margin: 0 0 var(--esp-6);
+}
+.texto > blockquote.citacao-longa > p:last-child {
+  margin-bottom: 0;
+}
+.texto > .epigrafe-no-texto {
+  /* O recuo é padding, e não margin: a etiqueta da margem esquerda fica onde está. */
+  padding-left: 50%;
+  font-size: var(--texto-citacao-longa);
+  line-height: var(--texto-citacao-longa-linha);
+  --etiqueta-do-bloco: "Epígrafe";
+}
+.texto > .epigrafe-no-texto > p {
+  margin: 0 0 var(--esp-6);
+}
+.texto .autoria-da-epigrafe {
+  text-align: right;
+}
+/* Frase e autoria vazias mostram a dica, mesmo sem o cursor (como o termo e a definição do glossário). */
+.texto .epigrafe-no-texto > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.texto .autoria-da-epigrafe:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  color: var(--texto-2);
+  pointer-events: none;
+}
+.texto .epigrafe-no-texto > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: "Escreva a epígrafe (Enter vai para a autoria)";
+}
+.texto .autoria-da-epigrafe:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: attr(data-dica);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* As partes do trabalho no editor: o divisor do apêndice e do anexo, o glossário e a lista de referências. O editor não
+   imita o PDF: só a estrutura (letra, página nova). */
+
+.texto > .parte-depois {
+  margin: var(--esp-28) 0 var(--esp-12);
+  padding-block: var(--esp-6);
+  font-weight: 600;
+}
+.texto > .parte-depois::after {
+  content: attr(data-etiqueta);
+}
+.texto .parte-rotulo {
+  margin-right: 0.5em;
+  color: var(--texto-2);
+  font-weight: 400;
+  user-select: none;
+}
+/* R2d-2 (M-32): o título vazio do apêndice ou do anexo mostra o texto-guia depois do rótulo (que o modelo põe), e não por cima dele. */
+.texto > .parte-depois.is-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.texto > .parte-depois.is-empty::before {
+  order: 2;
+  float: none;
+  height: auto;
+}
+.texto > .parte-depois.is-empty[data-titulo-embaixo] {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.texto > .parte-depois[data-titulo-embaixo] .parte-rotulo {
+  display: block;
+  margin-right: 0;
+}
+.texto > .glossario {
+  margin: var(--esp-16) 0;
+  padding: var(--esp-10) var(--esp-12);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  --etiqueta-do-bloco: "Glossário";
+}
+.texto .glossario-dica {
+  margin: 0 0 var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  user-select: none;
+}
+.texto .glossario-novo {
+  margin: var(--esp-6) 0 0;
+  padding: var(--esp-2) var(--esp-8);
+  border: 1px dashed var(--borda);
+  border-radius: var(--canto-6);
+  background: transparent;
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  cursor: pointer;
+}
+.texto .glossario-novo:hover,
+.texto .glossario-novo:focus-visible {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
+.texto .termo-do-glossario {
+  margin: var(--esp-2) 0;
+}
+.texto .palavra-do-termo {
+  font-weight: 600;
+}
+.texto .palavra-do-termo::after {
+  content: ": ";
+  color: var(--texto-2);
+  font-weight: 400;
+}
+/* Termo e definição vazios mostram a dica ("Termo", "Definição"), mesmo sem o cursor. */
+.texto .palavra-do-termo:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.texto .definicao-do-termo:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: attr(data-dica);
+  color: var(--texto-2);
+  font-weight: 400;
+  pointer-events: none;
+}
+
+/* A lista de referências no texto: um bloco que mostra o título da norma e as referências montadas, uma por linha (M-71:
+   o leitor de tela a lê como lista; ver ListaDeReferenciasNoTexto.tsx). */
+.texto .lista-referencias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin: var(--esp-16) 0;
+  padding: var(--esp-12) var(--esp-14);
+  border: 1px dashed var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  text-align: center;
+  user-select: none;
+}
+.texto .lista-referencias.ProseMirror-selectednode {
+  border-style: solid;
+  border-color: var(--destaque);
+  box-shadow: var(--contorno-selecao);
+}
+.texto .lista-referencias-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  text-align: left;
+}
+.lr-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin: var(--esp-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.texto .lr-ref {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-8);
+  border-radius: var(--canto-6);
+  font-size: 0.95em;
+  line-height: 1.45;
+  cursor: pointer;
+  user-select: text;
+}
+.texto .lr-ref:hover {
+  background: var(--hover);
+}
+.texto .lr-ref:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.lr-texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.texto .lr-selos {
+  display: inline-flex;
+  flex: none;
+  gap: var(--esp-4);
+}
+.texto .lr-selo {
+  padding: var(--esp-2) var(--esp-6);
+  border-radius: var(--canto-6);
+  background: var(--etiqueta);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-etiqueta);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.texto .lr-selo-aviso {
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+}
+.lr-subtitulo {
+  margin-top: var(--esp-6);
+}
+.lr-aviso-geral {
+  font-size: var(--letra-apoio);
+  color: var(--texto-2);
+}
+
+/* A nota de rodapé na janelinha (R6b): abre embaixo da marca da nota e não cobre o texto. */
+.janelinha-da-nota {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  min-width: 0;
+}
+.janelinha-da-nota .ferramentas-da-nota {
+  display: flex;
+  gap: var(--esp-4);
+}
+.janelinha-da-nota .area-da-nota {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  padding: var(--esp-8) var(--esp-12);
+  background: var(--fundo);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  color: var(--texto);
+}
+.janelinha-da-nota .area-da-nota:focus-within {
+  outline: 2px solid var(--contorno-foco);
+  outline-offset: 0;
+}
+.campo-da-nota {
+  outline: none;
+  min-height: 56px;
+  line-height: 1.5;
+}
+.campo-da-nota p {
+  margin: 0;
+}
+/* O pé fica à vista: só o meio da janelinha rola. */
+.janelinha-da-nota__pe {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding-top: var(--esp-8);
+  background: var(--superficie);
+}
+.janelinha-da-nota__vao {
+  flex: 1;
+}
+/* Com a nota aberta, a lista do "@" e do "#", o aviso do Tab e as janelinhas da citação ficam por cima dela. */
+body:has(.janelinha-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) {
+  z-index: 60;
+}

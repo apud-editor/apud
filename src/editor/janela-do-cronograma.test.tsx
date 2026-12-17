@@ -12,7 +12,7 @@ import { buscarBlocos } from "./blocos";
 
 describe("o “/” e o menu", () => {
   it("o “/” acha o Cronograma por palavras parecidas, e ele pede à tela, como o Quadro", () => {
-    expect(buscarBlocos("cronograma")[0]).toMatchObject({ id: "cronograma", rotulo: "Cronograma", pedir: "cronograma" });
+    expect(buscarBlocos("cronograma")[0]).toMatchObject({ id: "cronograma", rotulo: "Cronograma…", pedir: "cronograma" });
     expect(buscarBlocos("etapas").map((b) => b.id)).toContain("cronograma");
     expect(buscarBlocos("calendario").map((b) => b.id)).toContain("cronograma");
   });

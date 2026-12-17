@@ -65,7 +65,7 @@ describe("o índice remissivo na tela (3n-4c-2)", () => {
   it("o “/” acha o índice, e ele entra com a lista “todos” e sem remissivas; pode entrar dois", () => {
     const editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos([{ tipo: "paragrafo", trechos: [] }]) });
     try {
-      const bloco = buscarBlocos("indice")[0]!;
+      const bloco = buscarBlocos("indice").find((b) => b.id === "indice-remissivo")!;
       expect(bloco).toMatchObject({ id: "indice-remissivo", rotulo: "Índice remissivo", soNaBarra: true });
       bloco.aplicar(editor.chain().focus()).run();
       // O segundo, num parágrafo novo depois do primeiro (o de nomes, por exemplo).

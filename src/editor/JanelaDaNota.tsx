@@ -12,7 +12,10 @@ import type { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import type { AlvosDeFora, ControleDaReferenciaCruzada } from "./referencia-cruzada";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { aoApertarEnter } from "./localizador-digitado";
-import { Icone } from "./icones";
+import { Janelinha } from "../pecas/Janelinha";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { noPonto } from "../pecas/posicao";
+import type { Ancora } from "../pecas/useFlutuar";
 import { campoParaNota, notaParaCampo, oQueFazOEsc, type EstadoDaJanelaDaNota } from "./notas";
 import { prenderTab } from "./foco";
 import { ErroDaJanelinha, LinhasDaJanelinha, type MudarTodos } from "./Ajustes";
@@ -58,11 +61,13 @@ interface Props {
   aoMudarTodos?: MudarTodos;
   /** Citar dentro da nota (14c). Sem isto (nos testes), o campo não monta as citações na norma. */
   citar?: CitarNaNota | null;
+  /** Onde a nota abre: embaixo da marca da nota (ou do cursor, numa nota nova). Sem isto, num canto de teste. */
+  ancora?: Ancora;
 }
 
 
 /** A janela da nota de rodapé: abre pela barra "/", pelo botão "Nota de rodapé" ou ao clicar no número de uma nota. */
-export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar, titulos, aoMudarTodos, citar }: Props) {
+export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar, titulos, aoMudarTodos, citar, ancora }: Props) {
   const [erro, setErro] = useState<string | null>(null);
   // Os ajustes desta nota no PDF: "só esta" fica aqui até Salvar; "todos os iguais" vale na hora.
   const [excecoes, setExcecoes] = useState<Excecoes | undefined>(estado.nota?.excecoes ?? undefined);
@@ -183,10 +188,16 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   // O Esc fecha a nota, a não ser que seja de outra coisa: a lista do "@" ou do "#", o aviso do Tab, a janela da
   // citação por cima. Ouve antes de todos (captura), para ver o que estava aberto antes de a tecla fechar.
   // Com texto escrito, o Esc guarda a nota (17e-B); "Cancelar" é que descarta.
+  const escDecidido = useRef(false);
   const mudouExcecoesAgora = useRef(false);
   mudouExcecoesAgora.current = mudouExcecoes;
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
+      // Este Esc é decidido aqui: a janelinha não o trata de novo (nem fecha a nota por baixo da lista do "@").
+      if (ev.key === "Escape") {
+        escDecidido.current = true;
+        setTimeout(() => (escDecidido.current = false), 0);
+      }
       if (ev.key !== "Escape" || !escFechaANota(abertas(), !!janela.current?.contains(document.activeElement))) return;
       ev.preventDefault();
       const escrita = campoAgora.current ? campoParaNota(campoAgora.current.getJSON()) : null;
@@ -198,6 +209,19 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
     // abertas() lê os controles na hora.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aoFechar]);
+
+  // Fechar pela janelinha (✕, clique fora): o mesmo que o Esc, guarda o que foi escrito. Com a lista do "@", a
+  // janela da citação ou o aviso do Tab por cima, o clique é deles e a nota fica.
+  const fecharPelaJanelinha = () => {
+    if (escDecidido.current) return;
+    const l = abertas();
+    if (l.arroba || l.referencia || l.reconhecimento || document.querySelector(".janela-citacao, .janelinha-citacao, .menu-arroba, .aviso-citacao")) return;
+    const escrita = campoAgora.current ? campoParaNota(campoAgora.current.getJSON()) : null;
+    if (oQueFazOEsc(escrita, estado.nota, mudouExcecoesAgora.current) === "guardar") confirmarRef.current();
+    else aoFechar();
+  };
+  const fecharPelaJanelinhaRef = useRef(fecharPelaJanelinha);
+  fecharPelaJanelinhaRef.current = fecharPelaJanelinha;
 
   // O Tab dá a volta dentro da janela (mesma regra da janela da citação). Com a lista do "@" ou do "#", ou com
   // o aviso "Tab transforma em citação", ele é do campo, como no texto.
@@ -217,58 +241,33 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const botao = (rotulo: string, titulo: string, ativo: boolean, fazer: () => void, conteudo: React.ReactNode) => (
-    <button
-      type="button"
-      className={`btn quadrado ${ativo ? "on" : ""}`}
-      aria-label={rotulo}
-      title={titulo}
-      aria-pressed={ativo}
-      onMouseDown={(ev) => {
-        ev.preventDefault();
-        fazer();
-      }}
-      onKeyDown={(ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          ev.stopPropagation();
-          fazer();
-        }
-      }}
-    >
-      {conteudo}
-    </button>
+  const botao = (rotulo: string, _atalho: string, ativo: boolean, fazer: () => void, icone: "negrito" | "italico" | "sobrescrito" | "citar") => (
+    <BotaoDeIcone
+      nome={rotulo}
+      icone={icone}
+      altura={28}
+      ligado={ativo}
+      // O mouse não tira o foco do campo.
+      onMouseDown={(ev) => ev.preventDefault()}
+      onClick={fazer}
+    />
   );
 
   return (
-    <div className="janela-fundo janela-da-nota">
+    <Janelinha nome={editando ? "Editar nota de rodapé" : "Nota de rodapé"} titulo={editando ? "Editar nota de rodapé" : "Nota de rodapé"} ancora={ancora ?? noPonto(200, 200)} largura={380} aoFechar={() => fecharPelaJanelinhaRef.current()}>
       <form
         ref={janela}
-        className="janela-citacao"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-da-nota"
+        className="janelinha-da-nota"
         onSubmit={(ev) => {
           ev.preventDefault();
           confirmar();
         }}
       >
-        <h2 id="titulo-da-nota">{editando ? "Editar nota de rodapé" : "Nota de rodapé"}</h2>
-        <p className="dica sem-margem">O Apud numera as notas sozinho, na ordem do texto.</p>
         <div className="ferramentas-da-nota" role="toolbar" aria-label="Formatação da nota">
-          {botao("Negrito", "Negrito (Ctrl+B)", !!campo?.isActive("bold"), () => campo?.chain().focus().toggleBold().run(), <b>B</b>)}
-          {botao("Itálico", "Itálico (Ctrl+I)", !!campo?.isActive("italic"), () => campo?.chain().focus().toggleItalic().run(), <i>I</i>)}
-          {botao(
-            "Sobrescrito",
-            "Sobrescrito",
-            !!campo?.isActive("superscript"),
-            () => campo?.chain().focus().toggleSuperscript().run(),
-            <span>
-              x<sup>2</sup>
-            </span>,
-          )}
-          {citar?.podeCitar &&
-            botao("Citar", "Citar (@)", false, () => campo && citar.janela.abrirParaInserir("botao", campo.state.selection.to), <Icone nome="citar" tamanho={16} />)}
+          {botao("Negrito", "Negrito (Ctrl+B)", !!campo?.isActive("bold"), () => campo?.chain().focus().toggleBold().run(), "negrito")}
+          {botao("Itálico", "Itálico (Ctrl+I)", !!campo?.isActive("italic"), () => campo?.chain().focus().toggleItalic().run(), "italico")}
+          {botao("Sobrescrito", "Sobrescrito", !!campo?.isActive("superscript"), () => campo?.chain().focus().toggleSuperscript().run(), "sobrescrito")}
+          {citar?.podeCitar && botao("Citar", "Citar (@)", false, () => campo && citar.janela.abrirParaInserir("botao", campo.state.selection.to), "citar")}
         </div>
         <EditorContent editor={campo} className="area-da-nota" />
         {colado && (
@@ -329,21 +328,21 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
             </div>
           </div>
         )}
-        <div className="acoes-form janela-acoes">
+        <div className="janelinha-da-nota__pe">
           {editando && (
-            <button type="button" className="btn perigo" onClick={aoRemover}>
+            <Botao variante="perigoso" altura={28} onClick={aoRemover}>
               Remover nota
-            </button>
+            </Botao>
           )}
-          <span style={{ flex: 1 }} />
-          <button type="button" className="btn" onClick={aoFechar}>
+          <span className="janelinha-da-nota__vao" />
+          <Botao altura={28} onClick={aoFechar}>
             Cancelar
-          </button>
-          <button type="submit" className="btn primario">
+          </Botao>
+          <Botao variante="principal" altura={28} type="submit">
             {editando ? "Salvar" : "Inserir nota"}
-          </button>
+          </Botao>
         </div>
       </form>
-    </div>
+    </Janelinha>
   );
 }

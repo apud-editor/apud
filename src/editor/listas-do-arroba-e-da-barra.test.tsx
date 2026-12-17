@@ -70,7 +70,7 @@ describe("as listas do @ e da / ligadas ao texto (M-69)", () => {
   it("a lista da “/”: o texto aponta para a linha marcada e acompanha as setas", async () => {
     const { texto, editor } = await abrirOTexto();
     await digitar(editor, "/");
-    const lista = div.ownerDocument.querySelector<HTMLElement>(".menu-blocos[role=listbox]");
+    const lista = div.ownerDocument.querySelector<HTMLElement>("[role=listbox].ap-menu__lista");
     expect(lista).not.toBeNull();
     const linhas = Array.from(lista!.querySelectorAll<HTMLElement>("[role=option]"));
     expect(linhas.length).toBeGreaterThan(2);
@@ -84,14 +84,14 @@ describe("as listas do @ e da / ligadas ao texto (M-69)", () => {
     expect(texto.hasAttribute("aria-expanded")).toBe(false);
     // A seta para baixo muda a linha marcada, e o texto a acompanha (o foco continua no texto).
     await apertar(texto, "ArrowDown");
-    const depois = Array.from(div.ownerDocument.querySelectorAll<HTMLElement>(".menu-blocos [role=option]"));
+    const depois = Array.from(div.ownerDocument.querySelectorAll<HTMLElement>("[role=listbox].ap-menu__lista [role=option]"));
     const nova = depois.findIndex((l) => l.getAttribute("aria-selected") === "true");
     expect(nova).not.toBe(marcada);
     expect(texto.getAttribute("aria-activedescendant")).toBe(depois[nova].id);
     expect(document.activeElement).toBe(texto);
     // Fechada a lista, o texto deixa de apontar.
     await apertar(texto, "Escape");
-    expect(div.ownerDocument.querySelector(".menu-blocos")).toBeNull();
+    expect(div.ownerDocument.querySelector("[role=listbox].ap-menu__lista")).toBeNull();
     expect(texto.hasAttribute("aria-activedescendant")).toBe(false);
     expect(texto.hasAttribute("aria-controls")).toBe(false);
     expect(texto.hasAttribute("aria-haspopup")).toBe(false);
