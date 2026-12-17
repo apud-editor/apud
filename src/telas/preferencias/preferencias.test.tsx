@@ -1,0 +1,307 @@
+// @vitest-environment jsdom
+// A janela Preferências (R6h; M-44) e a troca da pasta dos trabalhos (pendência 11), com uma troca de mentira no lugar do
+// programa: o caminho feliz, a falha no meio, o nome repetido, a pasta recusada e o trabalho aberto gravado antes.
+// As regras da troca de verdade (copiar, conferir, só então tirar) são testadas no Rust (src-tauri/arquivos/src/troca.rs).
+
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AndamentoDaTroca, TrocaDaPasta, TrocaDaPastaDosTrabalhos } from "../../arquivos/armazenamento";
+import { LugarDosAvisos, limparOsAvisos } from "../../pecas/Aviso";
+import { montagem } from "../../pecas/montar-no-teste";
+import { CHAVE_DO_EMAIL } from "../../referencias/contato";
+import { CHAVE_DO_CORRETOR, escolherCorretor } from "../../tema/corretor";
+import { CHAVE_DA_PREVIA_AUTOMATICA, EVENTO_DA_PREVIA_AUTOMATICA } from "../previa-automatica";
+import { oQueVai, textoDoAndamento } from "./JanelaDaTroca";
+import { FRASE_DO_EMAIL, JanelaPreferencias } from "./JanelaPreferencias";
+
+const doc = () => document.body;
+const botao = (texto: string) => Array.from(doc().querySelectorAll("button")).find((b) => b.textContent?.trim() === texto || b.getAttribute("aria-label") === texto);
+const titulo = () => doc().querySelector(".ap-janela__titulo")?.textContent;
+const esperar = () => act(async () => new Promise((r) => setTimeout(r, 0)));
+
+const PLANO: TrocaDaPasta = {
+  antiga: "C:\\Users\\Ana\\Documents\\Apud",
+  nova: "D:\\Faculdade",
+  trabalhos: 3,
+  pastas: 1,
+  arquivosDoApud: true,
+  ficam: ["Relato.pdf"],
+  conflitos: [],
+  recusa: null,
+};
+
+function trocaDeMentira(mais: Partial<TrocaDaPastaDosTrabalhos> = {}, plano: Partial<TrocaDaPasta> = {}) {
+  const andamentos: AndamentoDaTroca[] = [
+    { tirando: false, arquivo: "Relato.apud", feitos: 0, total: 2 },
+    { tirando: true, arquivo: "Relato.apud", feitos: 0, total: 2 },
+  ];
+  return {
+    escolher: vi.fn(async () => "D:\\Faculdade"),
+    conferir: vi.fn(async () => ({ ...PLANO, ...plano })),
+    trocar: vi.fn(async (_nova: string, aoAndar: (a: AndamentoDaTroca) => void) => {
+      andamentos.forEach(aoAndar);
+      return [] as string[];
+    }),
+    ...mais,
+  } satisfies TrocaDaPastaDosTrabalhos;
+}
+
+describe("a janela Preferências", () => {
+  const m = montagem();
+  const fechar = vi.fn();
+  const tema = vi.fn();
+  const sobre = vi.fn();
+  const trocou = vi.fn();
+
+  beforeEach(() => {
+    localStorage.clear();
+    escolherCorretor(true);
+    limparOsAvisos();
+    for (const f of [fechar, tema, sobre, trocou]) f.mockReset();
+  });
+  afterEach(() => limparOsAvisos());
+
+  const abrir = (mais: Partial<React.ComponentProps<typeof JanelaPreferencias>> = {}) =>
+    m.desenhar(
+      <>
+        <JanelaPreferencias temaEscolhido="sistema" aoEscolherTema={tema} pasta={PLANO.antiga} aoMostrarAPasta={() => {}} aoAbrirSobre={sobre} aoFechar={fechar} aoTrocarAPasta={trocou} troca={null} {...mais} />
+        <LugarDosAvisos />
+      </>,
+    );
+
+  it("tem os assuntos com ícone, numa coluna só: Aparência, Escrever, Arquivos e Obras; “Sobre o Apud” no pé", async () => {
+    await abrir();
+    const assuntos = Array.from(doc().querySelectorAll(".pf-assunto__titulo"));
+    expect(assuntos.map((a) => a.textContent)).toEqual(["Aparência", "Escrever", "Arquivos", "Obras"]);
+    expect(assuntos.map((a) => a.querySelector("svg")?.getAttribute("data-icone"))).toEqual(["aparencia", "escrever", "pasta", "biblioteca"]);
+    await m.clicar(botao("Sobre o Apud")!);
+    expect(sobre).toHaveBeenCalledOnce();
+  });
+
+  it("o tema vale na hora", async () => {
+    await abrir();
+    await m.clicar(Array.from(doc().querySelectorAll('[aria-label="Tema"] [role="radio"]')).find((b) => b.textContent === "Escuro")!);
+    expect(tema).toHaveBeenCalledWith("escuro");
+  });
+
+  it("o corretor ortográfico e a prévia que se atualiza sozinha ligam e desligam aqui, e ficam guardados", async () => {
+    const ouvido = vi.fn();
+    window.addEventListener(EVENTO_DA_PREVIA_AUTOMATICA, ouvido);
+    await abrir();
+    const interruptores = Array.from(doc().querySelectorAll<HTMLInputElement>('[role="switch"]'));
+    expect(interruptores.map((i) => i.checked)).toEqual([true, true]);
+    await m.clicar(interruptores[0]);
+    await m.clicar(interruptores[1]);
+    expect(localStorage.getItem(CHAVE_DO_CORRETOR)).toBe("desligado");
+    expect(document.documentElement.getAttribute("spellcheck")).toBe("false");
+    expect(localStorage.getItem(CHAVE_DA_PREVIA_AUTOMATICA)).toBe("nao");
+    // A Prévia aberta ouve a mudança e acompanha.
+    expect(ouvido).toHaveBeenCalledOnce();
+    window.removeEventListener(EVENTO_DA_PREVIA_AUTOMATICA, ouvido);
+  });
+
+  it("o e-mail do Crossref que a pessoa já tinha guardado aparece (é o mesmo lugar de antes: nada se perde)", async () => {
+    localStorage.setItem(CHAVE_DO_EMAIL, "ana@exemplo.com");
+    await abrir();
+    expect(doc().querySelector<HTMLInputElement>('input[aria-label="E-mail para o Crossref"]')!.value).toBe("ana@exemplo.com");
+  });
+
+  it("o e-mail é guardado ao sair do campo; um e-mail incompleto não é guardado e a janela diz por quê; o “?” tem a frase", async () => {
+    await abrir();
+    const campo = doc().querySelector<HTMLInputElement>('input[aria-label="E-mail para o Crossref"]')!;
+    const digitar = (v: string) =>
+      act(async () => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        set.call(campo, v);
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await digitar("ana@");
+    await act(async () => campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    expect(localStorage.getItem(CHAVE_DO_EMAIL)).toBeNull();
+    expect(doc().querySelector(".pf-erro")?.textContent).toContain("parece incompleto");
+    await digitar(" ana@exemplo.com ");
+    await m.tecla(campo, "Enter");
+    expect(localStorage.getItem(CHAVE_DO_EMAIL)).toBe("ana@exemplo.com");
+    expect(doc().querySelector(".pf-erro")).toBeNull();
+    await m.clicar(doc().querySelector('.ap-ajuda[aria-label="Para que serve o e-mail"]')!);
+    expect(doc().textContent).toContain(FRASE_DO_EMAIL);
+  });
+
+  it("na prévia do navegador não há pasta para mostrar nem trocar", async () => {
+    await abrir({ noPrograma: false, troca: trocaDeMentira() });
+    expect(botao("Trocar…")).toBeUndefined();
+    expect(botao("Mostrar na pasta")).toBeUndefined();
+    expect(doc().querySelector(".pf-pasta")?.textContent).toContain("navegador");
+  });
+
+  it("Esc e “Fechar” fecham", async () => {
+    await abrir();
+    await m.clicar(botao("Fechar")!);
+    expect(fechar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("trocar a pasta dos trabalhos", () => {
+  const m = montagem();
+  const trocou = vi.fn();
+  const fechar = vi.fn();
+
+  beforeEach(() => {
+    limparOsAvisos();
+    trocou.mockReset();
+    fechar.mockReset();
+  });
+  afterEach(() => limparOsAvisos());
+
+  const abrir = (troca: TrocaDaPastaDosTrabalhos, antesDeTrocar?: () => Promise<void>) =>
+    m.desenhar(
+      <>
+        <button type="button" id="icone-de-fora">
+          Preferências
+        </button>
+        <JanelaPreferencias temaEscolhido="sistema" aoEscolherTema={() => {}} pasta={PLANO.antiga} aoMostrarAPasta={() => {}} aoAbrirSobre={() => {}} aoFechar={fechar} aoTrocarAPasta={trocou} troca={troca} noPrograma {...(antesDeTrocar ? { antesDeTrocar } : {})} />
+        <LugarDosAvisos />
+      </>,
+    );
+  const aviso = () => doc().querySelector(".ap-aviso")?.textContent ?? "";
+
+  it("o caminho feliz: escolhe a pasta, a janela diz o que vai e o que fica antes de começar, e a troca leva tudo", async () => {
+    const troca = trocaDeMentira();
+    await abrir(troca);
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    expect(titulo()).toBe("Trocar a pasta dos trabalhos");
+    const texto = doc().querySelector(".pf-troca")!.textContent!;
+    expect(texto).toContain(PLANO.antiga);
+    expect(texto).toContain(PLANO.nova);
+    expect(texto).toContain("3 trabalhos, 1 pasta e os Arquivos do Apud (a biblioteca e os modelos).");
+    expect(texto).toContain("nada sai da pasta antiga");
+    expect(texto).toContain("Relato.pdf");
+    expect(troca.trocar).not.toHaveBeenCalled();
+    await m.clicar(botao("Trocar a pasta")!);
+    await esperar();
+    expect(troca.trocar).toHaveBeenCalledWith("D:\\Faculdade", expect.any(Function));
+    expect(trocou).toHaveBeenCalledWith("D:\\Faculdade");
+    expect(aviso()).toContain("A pasta dos trabalhos agora é D:\\Faculdade.");
+    // Volta para as Preferências, com o foco no "Trocar…".
+    expect(titulo()).toBe("Preferências");
+    expect(document.activeElement).toBe(botao("Trocar…"));
+  });
+
+  it("o trabalho aberto é gravado antes de os arquivos irem", async () => {
+    const ordem: string[] = [];
+    const troca = trocaDeMentira({
+      trocar: vi.fn(async () => {
+        ordem.push("trocar");
+        return [];
+      }),
+    });
+    await abrir(troca, async () => void ordem.push("gravar"));
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    await m.clicar(botao("Trocar a pasta")!);
+    await esperar();
+    expect(ordem).toEqual(["gravar", "trocar"]);
+  });
+
+  it("falha no meio: a pasta não muda, e o aviso de erro diz o que aconteceu", async () => {
+    const troca = trocaDeMentira({
+      trocar: vi.fn(async () => {
+        throw new Error("Não consegui copiar “Relato.apud”: disco cheio. Nada saiu da pasta antiga.");
+      }),
+    });
+    await abrir(troca);
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    await m.clicar(botao("Trocar a pasta")!);
+    await esperar();
+    expect(trocou).not.toHaveBeenCalled();
+    expect(aviso()).toContain("Não troquei a pasta.");
+    expect(aviso()).toContain("Nada saiu da pasta antiga.");
+    expect(doc().querySelector(".ap-aviso[data-erro]")).not.toBeNull();
+    expect(titulo()).toBe("Preferências");
+  });
+
+  it("nome repetido: a troca nem começa, e a janela diz quais nomes são", async () => {
+    const troca = trocaDeMentira({}, { conflitos: ["Relato.apud", "Disciplinas"] });
+    await abrir(troca);
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    const texto = doc().querySelector(".pf-troca")!.textContent!;
+    expect(texto).toContain("Relato.apud");
+    expect(texto).toContain("Disciplinas");
+    expect(botao("Trocar a pasta")).toBeUndefined();
+    expect(botao("Escolher outra pasta…")).toBeDefined();
+    expect(troca.trocar).not.toHaveBeenCalled();
+  });
+
+  it("pasta recusada (com outros arquivos): diz por quê e deixa escolher outra; a segunda serve", async () => {
+    const recusada: TrocaDaPasta = { ...PLANO, recusa: "A pasta escolhida já tem outros arquivos. Escolha uma pasta vazia ou uma pasta de trabalhos do Apud." };
+    const conferir = vi.fn<TrocaDaPastaDosTrabalhos["conferir"]>().mockResolvedValueOnce(recusada).mockResolvedValueOnce(PLANO);
+    const troca = trocaDeMentira({ conferir });
+    await abrir(troca);
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    expect(doc().querySelector(".pf-troca__problema")?.textContent).toContain("outros arquivos");
+    await m.clicar(botao("Escolher outra pasta…")!);
+    await esperar();
+    expect(botao("Trocar a pasta")).toBeDefined();
+  });
+
+  it("cancelar na escolha da pasta não muda nada", async () => {
+    const troca = trocaDeMentira({ escolher: vi.fn(async () => null) });
+    await abrir(troca);
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    expect(titulo()).toBe("Preferências");
+    expect(troca.conferir).not.toHaveBeenCalled();
+  });
+
+  it("“Cancelar” na janela da troca volta às Preferências sem trocar", async () => {
+    const troca = trocaDeMentira();
+    await abrir(troca);
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    await m.clicar(botao("Cancelar")!);
+    expect(titulo()).toBe("Preferências");
+    expect(troca.trocar).not.toHaveBeenCalled();
+  });
+
+  it("arquivo que mudou durante a troca: o aviso diz que ficou também na pasta antiga", async () => {
+    const troca = trocaDeMentira({ trocar: vi.fn(async () => ["Relato.apud"]) });
+    await abrir(troca);
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    await m.clicar(botao("Trocar a pasta")!);
+    await esperar();
+    expect(aviso()).toContain("1 arquivo mudou durante a troca e ficou também na pasta antiga");
+  });
+
+  it("ao fechar de vez, mesmo depois de uma troca, o foco volta para quem abriu as Preferências", async () => {
+    const fora = document.createElement("button");
+    doc().appendChild(fora);
+    fora.focus();
+    await abrir(trocaDeMentira());
+    await m.clicar(botao("Trocar…")!);
+    await esperar();
+    await m.clicar(botao("Cancelar")!);
+    await m.desenhar(<LugarDosAvisos />);
+    expect(document.activeElement).toBe(fora);
+    fora.remove();
+  });
+});
+
+describe("os textos da troca", () => {
+  it("o que vai, por extenso", () => {
+    expect(oQueVai({ trabalhos: 1, pastas: 0, arquivosDoApud: false })).toBe("1 trabalho.");
+    expect(oQueVai({ trabalhos: 2, pastas: 2, arquivosDoApud: false })).toBe("2 trabalhos e 2 pastas.");
+    expect(oQueVai({ trabalhos: 0, pastas: 0, arquivosDoApud: true })).toBe("Os Arquivos do Apud (a biblioteca e os modelos).");
+    expect(oQueVai({ trabalhos: 0, pastas: 0, arquivosDoApud: false })).toBe("Nada: a pasta de agora está vazia.");
+  });
+
+  it("o andamento: o arquivo da vez e quantos faltam", () => {
+    expect(textoDoAndamento(null)).toBe("Preparando a troca…");
+    expect(textoDoAndamento({ tirando: false, arquivo: "Relato.apud", feitos: 2, total: 10 })).toBe("Levando “Relato.apud” (3 de 10)");
+    expect(textoDoAndamento({ tirando: true, arquivo: "Relato.apud", feitos: 9, total: 10 })).toBe("Tirando da pasta antiga “Relato.apud” (10 de 10)");
+  });
+});

@@ -17,7 +17,9 @@
 
 mod da_tela_trabalhos;
 mod lugares;
+mod troca;
 pub use da_tela_trabalhos::{ler_dados_das_pastas, salvar_dados_das_pastas, PreviaFeita, Previas, ARQUIVO_DOS_DADOS_DAS_PASTAS, PASTA_DAS_PREVIAS};
+pub use troca::{gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Andamento, Fase, ItemDaTroca, PlanoDaTroca, ResultadoDaTroca, TipoDoItem, ARQUIVO_DA_PASTA_ESCOLHIDA, PASTA_DA_TROCA};
 pub use lugares::{Lugares, Mudanca, MARCA_DA_MUDANCA, MARCA_DA_PASTA_DO_APUD, PASTA_DAS_COPIAS, PASTA_DAS_COPIAS_ANTIGA, PASTA_DO_APUD};
 
 use std::fs::{self, OpenOptions};

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { armazenamento, arquivosDeFora, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { armazenamento, arquivosDeFora } from "../arquivos/armazenamento";
 import { escreverConferido, type Trabalho } from "../arquivos/formato";
 import JanelaNovoTrabalho from "./comecar/JanelaNovoTrabalho";
 import JanelaDeImportarArquivo from "./comecar/JanelaDeImportarArquivo";
@@ -18,6 +18,7 @@ import { registrarAvisoAoSair } from "./sair";
 import { lembrarPasta, pastaLembrada } from "./pastas";
 import { avisar } from "../pecas/Aviso";
 import { BarraDoAlto, type Aba } from "./trabalhos/BarraDoAlto";
+import { JanelaPreferencias } from "./preferencias/JanelaPreferencias";
 import TelaTrabalhos from "./trabalhos/TelaTrabalhos";
 import { lembrarAberto } from "./trabalhos/lembrancas";
 
@@ -45,6 +46,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   // O que a pessoa escolheu em "Importar…" (16a; R3e): o texto e, se escolheu, as imagens e o .bib que vão com ele.
   const [arquivoDeFora, setArquivoDeFora] = useState<{ principal: File; apoio: File[] } | null>(arquivoDeForaInicial ?? null);
   const [sobre, setSobre] = useState(false);
+  const [preferencias, setPreferencias] = useState(false);
   const [pasta, setPasta] = useState("");
   // As abas do alto (4b-1): os trabalhos, a galeria dos modelos e a biblioteca.
   const [aba, setAba] = useState<Aba>(abaInicial ?? "trabalhos");
@@ -104,11 +106,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
           lembrarPasta(null);
           setInicio((n) => n + 1);
         }}
-        temaEscolhido={temaEscolhido}
-        aoEscolherTema={aoEscolherTema}
-        pasta={rodandoNoPrograma ? pasta : "a memória do navegador (prévia)"}
-        aoMostrarAPasta={() => armazenamento.mostrarPasta().catch(() => {})}
-        aoAbrirSobre={() => setSobre(true)}
+        preferencias={preferencias}
+        aoAbrirPreferencias={() => setPreferencias(true)}
       />
       <main className={aba === "trabalhos" ? "tt-conteudo" : "painel"}>
         <div className={aba === "trabalhos" ? "tt-conteudo__miolo" : "painel-conteudo"}>
@@ -125,6 +124,25 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
           <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
         </div>
       </main>
+      {preferencias && (
+        <JanelaPreferencias
+          temaEscolhido={temaEscolhido}
+          aoEscolherTema={aoEscolherTema}
+          pasta={pasta}
+          aoMostrarAPasta={() => void armazenamento.mostrarPasta().catch(() => {})}
+          aoAbrirSobre={() => {
+            setPreferencias(false);
+            setSobre(true);
+          }}
+          aoFechar={() => setPreferencias(false)}
+          aoTrocarAPasta={(nova) => {
+            // A lista e a biblioteca passam a ler da pasta nova: a tela Trabalhos começa de novo, fora das pastas.
+            setPasta(nova);
+            lembrarPasta(null);
+            setInicio((n) => n + 1);
+          }}
+        />
+      )}
       {sobre && <JanelaSobre aoFechar={() => setSobre(false)} />}
     </div>
   );

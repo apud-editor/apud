@@ -1,0 +1,56 @@
+// Montar e salvar o arquivo exportado de um trabalho: o PDF, o PDF/A, o Word e o Markdown (6a a 6e). Antes da R6h isto
+// morava dentro da tela do trabalho; agora a tela do trabalho e o "Exportar…" do ⋯ da tela Trabalhos (pendência 27, que
+// exporta sem abrir o trabalho) usam o mesmo caminho, e o arquivo sai igual pelos dois.
+
+import { nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, type Armazenamento } from "../arquivos/armazenamento";
+import { doProcessadorNoWorker } from "../citacoes/lista-no-worker";
+import { arquivosDasImagens } from "../conversor/elementos";
+import { motor } from "../conversor/motor";
+import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
+import { documentoParaTypst } from "../conversor/typst";
+import type { Documento } from "../documento/modelo";
+import { pacoteDoMarkdown } from "../markdown/pacote";
+import type { NormaDoTrabalho } from "../modelos/norma";
+import { desenharNoWorker } from "../pdf/motor-do-desenho";
+import { motorDoWord } from "../word/motor-do-word";
+import type { FormatoDeExportacao } from "./formatos";
+import { trabalhoDesenhadoParaPdfa } from "./pdfa";
+import { lerOpcoesDoMarkdown, type OpcoesDoMarkdownNaJanela } from "./preferencia";
+
+export interface PedidoDeExportar {
+  formato: FormatoDeExportacao;
+  doc: Documento;
+  norma: Pick<NormaDoTrabalho, "modelo" | "csl">;
+  /** O nome do trabalho: o título das propriedades do arquivo e o nome sugerido no "Salvar como". */
+  titulo: string;
+  /** As escolhas do Markdown na janela (sem elas, as da última vez). */
+  markdown?: OpcoesDoMarkdownNaJanela;
+  /** Onde o "Salvar como" começa (a pasta da última exportação deste trabalho). */
+  pasta?: string;
+}
+
+/** Monta o arquivo e abre o "Salvar como". Devolve onde ficou, ou null se a pessoa cancelou. Lança se algo deu errado. */
+export async function montarESalvar({ formato, doc, norma, titulo, markdown, pasta }: PedidoDeExportar, guardar: Pick<Armazenamento, "exportarPdf" | "exportarDocx" | "exportarMarkdown">): Promise<string | null> {
+  const { modelo, csl } = norma;
+  // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
+  const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
+  if (formato === "docx") {
+    // O Word (6a-2) é montado no worker dele, com a mesma lista e as mesmas citações do PDF.
+    const { bytes } = await motorDoWord.montar(doc, modelo, { titulo, listas, citacoes });
+    return guardar.exportarDocx(nomeDoDocx(titulo), bytes, pasta);
+  }
+  if (formato === "md") {
+    // O Markdown (6d) é montado aqui mesmo: é só texto, sem paginar. As citações e os arquivos vêm da escolha da janela.
+    const opcoes = markdown ?? lerOpcoesDoMarkdown();
+    const nomeBase = nomeDoMarkdown(titulo).replace(/\.md$/, "");
+    const pacote = await pacoteDoMarkdown(doc, modelo, { nomeBase, listas, citacoes, citacoesComo: opcoes.citacoes, arquivos: opcoes.arquivos });
+    return guardar.exportarMarkdown((pacote.tipo === "zip" ? nomeDoZipDoMarkdown : nomeDoMarkdown)(titulo), pacote, pasta);
+  }
+  // O PDF/A (6e): as imagens em PDF viram o desenho da primeira página delas (6b-1c; o PDF/A não aceita PDF dentro
+  // dele), e as propriedades levam o título e os autores.
+  const pdfa = formato === "pdfa";
+  const t = pdfa ? await trabalhoDesenhadoParaPdfa(doc, modelo, desenharNoWorker) : { doc, modelo };
+  const typst = documentoParaTypst(t.doc, t.modelo, { titulo, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) });
+  const pdf = await motor.pdf(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
+  return guardar.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(titulo), pdf, pasta);
+}

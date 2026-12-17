@@ -72,6 +72,10 @@ export const FUNCOES = {
   "referencias-assunto": f("Referências (assunto)", "iconoir:book"),
   "diferente-da-norma": f("Diferente da norma", "iconoir:edit-pencil"),
   "dados-do-trabalho": f("Dados do trabalho", "iconoir:info-circle"),
+  // R6h: os assuntos das Preferências (Arquivos usa a pasta; Obras, a biblioteca)
+  aparencia: f("Aparência (Preferências)", "iconoir:half-moon"),
+  escrever: f("Escrever (Preferências)", "iconoir:edit-pencil"),
+  "sobre-o-apud": f("Sobre o Apud (Preferências)", "iconoir:info-circle"),
   // Os quatro da Lucide (a barra da tabela)
   "linha-abaixo": f("Linha abaixo", "lucide:rows-2-plus-bottom"),
   "tirar-a-linha": f("Tirar a linha", "lucide:rows-2-plus-bottom/sem-haste"),

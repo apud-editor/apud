@@ -95,3 +95,13 @@ export const ATALHO_DAS_CONFIGURACOES = { codigo: "Comma", texto: "Ctrl+," };
 export function ehAtalhoDasConfiguracoes(t: Tecla): boolean {
   return (t.ctrlKey || t.metaKey) && !t.altKey && !t.shiftKey && !t.repeat && t.code === ATALHO_DAS_CONFIGURACOES.codigo;
 }
+
+/**
+ * Ctrl+Shift+, abre as Preferências do programa (R3d; R6h): o mesmo Ctrl+, das configurações do trabalho, com o Shift,
+ * porque as Preferências valem para o Apud inteiro e as configurações, só para o trabalho.
+ */
+export const ATALHO_DAS_PREFERENCIAS = { codigo: "Comma", texto: "Ctrl+Shift+," };
+
+export function ehAtalhoDasPreferencias(t: Tecla): boolean {
+  return (t.ctrlKey || t.metaKey) && !t.altKey && t.shiftKey && !t.repeat && t.code === ATALHO_DAS_PREFERENCIAS.codigo;
+}

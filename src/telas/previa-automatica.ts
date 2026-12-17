@@ -66,3 +66,19 @@ export function topoDaPrevia(p: { automatica: boolean; desatualizada: boolean; m
   const defasada = !p.automatica && p.desatualizada;
   return { faixa: defasada, botaoEmDestaque: defasada, botaoDesligado: p.montando };
 }
+
+/** O aviso de que a escolha mudou (nas Preferências, R6h, ou no cabeçalho da Prévia): a Prévia aberta acompanha. */
+export const EVENTO_DA_PREVIA_AUTOMATICA = "apud:previa-automatica-mudou";
+
+/** Guarda a escolha e avisa quem está aberto. */
+export function escolherPreviaAutomatica(automatica: boolean): void {
+  gravarPreviaAutomatica(automatica);
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent<boolean>(EVENTO_DA_PREVIA_AUTOMATICA, { detail: automatica }));
+}
+
+/** Acompanha a escolha; devolve como parar. */
+export function ouvirPreviaAutomatica(aoMudar: (automatica: boolean) => void): () => void {
+  const f = (e: Event) => aoMudar((e as CustomEvent<boolean>).detail);
+  window.addEventListener(EVENTO_DA_PREVIA_AUTOMATICA, f);
+  return () => window.removeEventListener(EVENTO_DA_PREVIA_AUTOMATICA, f);
+}

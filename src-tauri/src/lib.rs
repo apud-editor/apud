@@ -5,21 +5,27 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
+use apud_arquivos::{gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, RwLock};
 use tauri::ipc::{InvokeBody, Request, Response};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 
 /// A pasta dos trabalhos, os lugares do Apud e a fila, para duas gravações nunca acontecerem ao mesmo tempo.
 struct Estado {
-    /// A pasta dos trabalhos (Documentos\Apud): todos os lugares saem dela (R3g-3).
-    raiz: Result<PathBuf, String>,
-    /// As pastas e o arquivo da biblioteca, abertos uma vez, na fila, depois da mudança dos arquivos de antes (R3g-3).
-    lugares: OnceLock<Abertos>,
+    /// A pasta dos trabalhos (Documentos\Apud, ou a que a pessoa escolheu nas Preferências, R6h): todos os lugares
+    /// saem dela (R3g-3). Só muda na fila, pelo "Trocar…" (`trocar_pasta_dos_trabalhos`).
+    raiz: RwLock<Result<PathBuf, String>>,
+    /// A pasta de sempre (Documentos\Apud): a troca aceita voltar para ela mesmo com arquivos soltos.
+    padrao: Option<PathBuf>,
+    /// Onde a pasta escolhida fica guardada (na pasta de configuração do programa).
+    escolha: Option<PathBuf>,
+    /// As pastas e o arquivo da biblioteca, abertos na fila, depois da mudança dos arquivos de antes (R3g-3); abertos
+    /// de novo depois de uma troca da pasta.
+    lugares: RwLock<Option<Arc<Abertos>>>,
     /// Um pedido de arquivo por vez (R0c-12): os comandos rodam fora do fio da janela e podem chegar juntos.
     fila: Fila,
     /// O último arquivo exportado (o PDF ou o Word), para o botão "Abrir".
@@ -72,8 +78,18 @@ fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
 impl Estado {
     /// Os lugares, abertos no primeiro pedido. Só dentro da fila: a mudança dos arquivos de antes não pode correr junto
     /// com uma gravação.
-    fn abertos(&self) -> &Abertos {
-        self.lugares.get_or_init(|| abrir_os_lugares(&self.raiz))
+    fn abertos(&self) -> Arc<Abertos> {
+        if let Some(a) = self.lugares.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            return a.clone();
+        }
+        let a = Arc::new(abrir_os_lugares(&self.raiz()));
+        *self.lugares.write().unwrap_or_else(|e| e.into_inner()) = Some(a.clone());
+        a
+    }
+
+    /// A pasta dos trabalhos de agora.
+    fn raiz(&self) -> Result<PathBuf, String> {
+        self.raiz.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     fn usar<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
@@ -365,6 +381,113 @@ async fn mostrar_pasta(app: AppHandle) -> Result<(), String> {
     .await
 }
 
+/// O que a janela de trocar a pasta mostra antes de começar (R6h).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TrocaParaATela {
+    antiga: String,
+    nova: String,
+    trabalhos: usize,
+    pastas: usize,
+    arquivos_do_apud: bool,
+    ficam: Vec<String>,
+    conflitos: Vec<String>,
+    recusa: Option<String>,
+}
+
+impl From<&PlanoDaTroca> for TrocaParaATela {
+    fn from(p: &PlanoDaTroca) -> Self {
+        TrocaParaATela {
+            antiga: p.antiga.display().to_string(),
+            nova: p.nova.display().to_string(),
+            trabalhos: p.trabalhos,
+            pastas: p.pastas,
+            arquivos_do_apud: p.arquivos_do_apud,
+            ficam: p.ficam.clone(),
+            conflitos: p.conflitos.clone(),
+            recusa: p.recusa.clone(),
+        }
+    }
+}
+
+/// O que o carregando mostra durante a troca: o arquivo da vez.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct AndamentoDaTroca {
+    tirando: bool,
+    arquivo: String,
+    feitos: usize,
+    total: usize,
+}
+
+/// O nome do aviso que a troca manda à janela a cada arquivo.
+const AVISO_DA_TROCA: &str = "apud://troca-da-pasta";
+
+/// "Trocar…" (R6h): a janela do Windows para escolher a pasta nova, começando ao lado da de agora. Nada se a pessoa cancelou.
+#[tauri::command]
+async fn escolher_pasta_nova(app: AppHandle, estado: State<'_, Estado>) -> Result<Option<String>, String> {
+    let mut janela = janela_de_arquivo(&app).set_title("Escolher a pasta dos trabalhos");
+    if let Some(mae) = estado.raiz().ok().and_then(|r| r.parent().map(PathBuf::from)) {
+        janela = janela.set_directory(mae);
+    }
+    let Some(escolhida) = janela.blocking_pick_folder() else {
+        return Ok(None); // a pessoa cancelou
+    };
+    Ok(Some(escolhida.into_path().map_err(|e| format!("caminho inválido: {e}"))?.display().to_string()))
+}
+
+/// O que a troca para `nova` vai fazer, ou por que não pode (só lê; nada muda).
+#[tauri::command]
+async fn conferir_pasta_nova(app: AppHandle, nova: String) -> Result<TrocaParaATela, String> {
+    no_fundo(move || {
+        let e = estado(&app);
+        e.fila.na_vez(|| {
+            let antiga = e.raiz()?;
+            if e.abertos().biblioteca_no_lugar_de_antes {
+                return Err(MUDANCA_PENDENTE.into());
+            }
+            Ok(TrocaParaATela::from(&planejar_a_troca(&antiga, &PathBuf::from(&nova), e.padrao.as_deref())))
+        })
+    })
+    .await
+}
+
+const MUDANCA_PENDENTE: &str = "os arquivos do Apud ainda estão mudando para a pasta “Arquivos do Apud” (R3g-3). Feche e abra o Apud, e tente de novo";
+
+/// Leva tudo para a pasta nova (apud_arquivos::trocar_a_pasta) e passa a usá-la. Roda inteira na fila: nenhuma gravação
+/// acontece no meio (a de um trabalho aberto espera, e grava depois na pasta nova). Devolve a pasta nova e o que ficou na
+/// antiga (o que não deu para tirar de lá; a pasta nova tem tudo).
+#[tauri::command]
+async fn trocar_pasta_dos_trabalhos(app: AppHandle, nova: String) -> Result<Vec<String>, String> {
+    no_fundo(move || {
+        let e = estado(&app);
+        e.fila.na_vez(|| {
+            let antiga = e.raiz()?;
+            if e.abertos().biblioteca_no_lugar_de_antes {
+                return Err(MUDANCA_PENDENTE.into());
+            }
+            let nova = PathBuf::from(&nova);
+            // Conferida de novo aqui: entre a janela e o "Levar", algo pode ter aparecido na pasta nova.
+            let plano = planejar_a_troca(&antiga, &nova, e.padrao.as_deref());
+            let resultado = trocar_a_pasta(
+                &plano,
+                &mut |a| {
+                    let _ = app.emit(AVISO_DA_TROCA, AndamentoDaTroca { tirando: a.fase == Fase::Tirando, arquivo: a.arquivo.to_string(), feitos: a.feitos, total: a.total });
+                },
+                &mut || {
+                    let escolha = e.escolha.as_deref().ok_or("não achei a pasta de configuração do programa para guardar a escolha")?;
+                    gravar_pasta_escolhida(escolha, &nova)?;
+                    *e.raiz.write().unwrap_or_else(|x| x.into_inner()) = Ok(nova.clone());
+                    *e.lugares.write().unwrap_or_else(|x| x.into_inner()) = Some(Arc::new(abrir_os_lugares(&Ok(nova.clone()))));
+                    Ok(())
+                },
+            )?;
+            Ok(resultado.ficaram)
+        })
+    })
+    .await
+}
+
 /// Abre uma pasta (no Explorador) ou um arquivo (no programa padrão, como o leitor de PDF).
 fn abrir_com_o_sistema(caminho: &std::path::Path) -> Result<(), String> {
     let programa = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
@@ -442,7 +565,8 @@ fn janela_de_arquivo(app: &AppHandle) -> FileDialogBuilder<tauri::Wry> {
 /// e, sem nenhuma, em Documentos\Apud (R0d-4, item 76). As janelas de trazer, levar e do modelo ficam como estão.
 fn pasta_da_janela_de_exportar(estado: &Estado, lembrada: Option<PathBuf>) -> Option<PathBuf> {
     let ultimo = estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    pasta_da_exportacao(lembrada.as_deref(), ultimo.as_deref(), estado.raiz.as_ref().ok().map(PathBuf::as_path))
+    let raiz = estado.raiz().ok();
+    pasta_da_exportacao(lembrada.as_deref(), ultimo.as_deref(), raiz.as_deref())
 }
 
 /// A pasta onde o Apud lembra que este trabalho foi exportado por último (R6g): vem no cabeçalho "pasta", como o nome.
@@ -548,7 +672,7 @@ async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Reque
         .unwrap_or_else(|| format!("Modelo{EXTENSAO_DO_MODELO}"));
     let nome = nome_sugerido(&nome, &format!("Modelo{EXTENSAO_DO_MODELO}"));
     let mut janela = janela_de_arquivo(&app).set_title("Mandar o modelo").set_file_name(&nome).add_filter("Modelo do Apud", &["apudmodelo"]);
-    if let Ok(raiz) = &estado.raiz {
+    if let Ok(raiz) = estado.raiz() {
         janela = janela.set_directory(raiz);
     }
     let Some(escolhido) = janela.blocking_save_file() else {
@@ -576,7 +700,7 @@ struct ModeloEscolhido {
 #[tauri::command]
 async fn escolher_modelo(app: AppHandle, estado: State<'_, Estado>) -> Result<Option<ModeloEscolhido>, String> {
     let mut janela = janela_de_arquivo(&app).set_title("Importar um modelo").add_filter("Modelo do Apud", &["apudmodelo"]);
-    if let Ok(raiz) = &estado.raiz {
+    if let Ok(raiz) = estado.raiz() {
         janela = janela.set_directory(raiz);
     }
     let Some(escolhido) = janela.blocking_pick_file() else {
@@ -611,7 +735,7 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
     };
     let refs: Vec<&str> = extensoes.iter().map(String::as_str).collect();
     let mut janela = janela_de_arquivo(&app).set_title("Levar as obras").set_file_name(&nome).add_filter(&nome_do_filtro, &refs);
-    if let Ok(raiz) = &estado.raiz {
+    if let Ok(raiz) = estado.raiz() {
         janela = janela.set_directory(raiz);
     }
     let Some(escolhido) = janela.blocking_save_file() else {
@@ -639,7 +763,7 @@ async fn escolher_arquivos_para_abrir(app: AppHandle, estado: State<'_, Estado>,
     }
     let refs: Vec<&str> = extensoes.iter().map(String::as_str).collect();
     let mut janela = janela_de_arquivo(&app).set_title(&titulo).add_filter(&filtro, &refs);
-    if let Ok(raiz) = &estado.raiz {
+    if let Ok(raiz) = estado.raiz() {
         janela = janela.set_directory(raiz);
     }
     let Some(escolhidos) = janela.blocking_pick_files() else {
@@ -666,7 +790,7 @@ async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>, filtro: Strin
     let mut todas: Vec<&str> = extensoes.iter().map(String::as_str).collect();
     todas.push("pdf");
     let mut janela = janela_de_arquivo(&app).set_title("Trazer obras ou PDFs").add_filter(&filtro, &todas);
-    if let Ok(raiz) = &estado.raiz {
+    if let Ok(raiz) = estado.raiz() {
         janela = janela.set_directory(raiz);
     }
     let Some(escolhidos) = janela.blocking_pick_files() else {
@@ -771,15 +895,21 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             // A pasta dos trabalhos: no Windows, Documentos\Apud. Os outros lugares saem dela (R3g-3).
-            let raiz = app.path().document_dir().map(|d| d.join("Apud")).map_err(|e| format!("não encontrei a pasta Documentos: {e}"));
-            app.manage(Estado { raiz, lugares: OnceLock::new(), fila: Fila::default(), ultimo_exportado: Mutex::new(None) });
+            // Se a pessoa trocou a pasta nas Preferências (R6h), a escolhida, guardada na pasta de configuração do programa.
+            let padrao = app.path().document_dir().map(|d| d.join("Apud")).map_err(|e| format!("não encontrei a pasta Documentos: {e}"));
+            let escolha = app.path().app_config_dir().ok().map(|d| d.join(ARQUIVO_DA_PASTA_ESCOLHIDA));
+            let raiz = match escolha.as_deref().and_then(ler_pasta_escolhida) {
+                Some(escolhida) => Ok(escolhida),
+                None => padrao.clone(),
+            };
+            app.manage(Estado { raiz: RwLock::new(raiz), padrao: padrao.ok(), escolha, lugares: RwLock::new(None), fila: Fila::default(), ultimo_exportado: Mutex::new(None) });
             // Os lugares abrem já, longe do fio da janela: a janela aparece sem esperar a mudança dos arquivos de antes, e
             // o primeiro pedido de arquivo espera na fila até ela terminar.
             let app = app.handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
                 let e = estado(&app);
                 e.fila.na_vez(|| {
-                    e.abertos();
+                    let _ = e.abertos();
                 })
             });
             Ok(())
@@ -817,6 +947,9 @@ pub fn run() {
             ler_dados_das_pastas,
             salvar_dados_das_pastas,
             mostrar_pasta,
+            escolher_pasta_nova,
+            conferir_pasta_nova,
+            trocar_pasta_dos_trabalhos,
             ler_fonte,
             ler_imagem_colada,
             exportar_pdf,

@@ -373,6 +373,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["Previa.tsx", "Montando as páginas…"],
     // A janela Exportar (6e): o texto vem da lista de formatos ("Montando o PDF…", "Montando o PDF/A…").
     ["exportar/JanelaDeExportar.tsx", "descricaoDoFormato(formato).montando"],
+    // R6h: trocar a pasta dos trabalhos (o arquivo da vez e quantos faltam).
+    ["preferencias/JanelaDaTroca.tsx", "textoDoAndamento(andamento)"],
   ];
   // As pequenas, a abelha das palavrinhas antes do texto (no código o texto vem sem "…": as reticências voltam enquanto a abelha não aparece).
   const pequenas: [string, string][] = [
@@ -399,6 +401,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["comecar/JanelaDeImportarArquivo.tsx", "Lendo o arquivo"],
     ["TrazerPdfs.tsx", "Lendo o PDF"],
     ["LevarObras.tsx", "Preparando o arquivo"],
+    // R6h: "Exportar…" no ⋯ de um trabalho, enquanto o trabalho é lido.
+    ["trabalhos/ExportarSemAbrir.tsx", "Abrindo o trabalho"],
     // 17b: a miniatura da primeira página do PDF da capa, da folha de rosto, da página em branco e da ficha.
     ["MiniaturaDoPdf.tsx", "Desenhando"],
   ];

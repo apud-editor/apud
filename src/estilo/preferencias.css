@@ -1,0 +1,166 @@
+/* A janela "Preferências" e a troca da pasta dos trabalhos (R6h). Os assuntos com o ícone e as linhas sem caixa, como na
+   janela de configurações (R4b-3); 600 px, numa coluna só (R4b-4). Só as variáveis do sistema de design. */
+.pf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-24);
+  font-family: var(--fonte-interface);
+  color: var(--texto);
+}
+.pf-assunto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.pf-assunto__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0;
+  color: var(--texto);
+  font-size: var(--letra-nome);
+  line-height: var(--letra-nome-linha);
+  font-weight: 600;
+}
+.pf-assunto__titulo .ap-icone {
+  color: var(--icone);
+}
+/* As linhas, sem caixa: só a divisória leve entre elas, alinhadas com o texto do título (depois do ícone). */
+.pf-assunto__linhas {
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--esp-28);
+}
+.pf-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-16);
+  min-height: 44px;
+  padding: var(--esp-6) 0;
+}
+.pf-linha + .pf-linha {
+  border-top: 1px solid var(--linha-leve);
+}
+.pf-linha__nome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  flex: none;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.pf-linha--interruptor {
+  display: block;
+}
+.pf-linha--pasta {
+  flex-wrap: wrap;
+  row-gap: var(--esp-6);
+}
+.pf-pasta {
+  flex: 1 1 160px;
+  min-width: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.pf-linha__acoes {
+  display: flex;
+  gap: var(--esp-8);
+  margin-left: auto;
+}
+.pf-linha--email {
+  align-items: flex-start;
+}
+.pf-linha--email .pf-linha__nome {
+  min-height: 32px;
+}
+.pf-email {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  width: 280px;
+  max-width: 100%;
+}
+.pf-email .ap-campo {
+  width: 100%;
+}
+.pf-erro {
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
+/* A troca da pasta: de onde, para onde, o que vai e o que fica. */
+.pf-troca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-14);
+  font-family: var(--fonte-interface);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.pf-troca p {
+  margin: 0;
+}
+.pf-troca__lugares {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--esp-6) var(--esp-12);
+  margin: 0;
+  padding: var(--esp-12) var(--esp-14);
+  border-radius: var(--canto-8);
+  background: var(--hover-linha);
+  border: 1px solid var(--linha);
+}
+.pf-troca__lugares dt {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-base-linha);
+}
+.pf-troca__lugares dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pf-troca__bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.pf-troca__rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.pf-troca__lista {
+  margin: 0;
+  padding-left: var(--esp-20);
+  overflow-wrap: anywhere;
+}
+.pf-troca__problema {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  color: var(--perigo);
+}
+.pf-troca--levando {
+  align-items: center;
+  padding: var(--esp-20) 0 var(--esp-12);
+  text-align: center;
+}
+.pf-troca__andamento {
+  min-height: calc(var(--letra-base) * 2 * var(--letra-base-linha));
+  overflow-wrap: anywhere;
+}
+.pf-troca__de-para {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  overflow-wrap: anywhere;
+}
