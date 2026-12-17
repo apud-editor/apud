@@ -119,26 +119,6 @@ body.arrastando-bloco * {
   cursor: default;
 }
 
-/* "Ver elementos": o último botão da barra, à direita. */
-.fb-resto {
-  flex: 1 1 0;
-}
-.fb.fb-texto {
-  width: auto;
-  gap: var(--esp-6);
-  padding: 0 var(--esp-10);
-  font-size: var(--letra-13);
-}
-@media (max-width: 1180px) {
-  .fb-rotulo {
-    display: none;
-  }
-  .fb.fb-texto {
-    width: 36px;
-    padding: 0;
-  }
-}
-
 /* Prévia: "Atualizar sozinha" e a faixa de prévia desatualizada. */
 .previa-chave {
   display: flex;

@@ -61,15 +61,3 @@
   }
 }
 
-/* Faixa de avisos sobre o texto (falta a lista de referências, ou ela repetida). */
-.faixa-aviso {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-  padding: var(--esp-8) var(--esp-16);
-  background: var(--aviso-fundo);
-  color: var(--aviso-texto);
-  border-bottom: 1px solid var(--aviso-borda);
-  font-size: var(--letra-14);
-}
-

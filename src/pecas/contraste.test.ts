@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CORES, contraste, misturar, type Tema } from "./contraste";
 
 // O contraste dos pares de cor que as peças usam, nos dois temas: o texto fica em 4,5:1 ou mais, e a borda de controle
-// (e o ícone, e o contorno de foco) em 3:1 ou mais. Cada par vem de um arquivo de src/estilo/pecas-*.css.
+// (e o ícone, e o contorno de foco) em 3:1 ou mais. Cada par vem de um arquivo de src/estilo/pecas-*.css ou de uma tela
+// refeita na etapa 6 (moldura.css, R6a).
 // A faixa amarela do campo que falta (falta-faixa) fica abaixo de 3:1 no claro de propósito, decisão do Francisco
 // (16/12/2026): ela não é borda de controle, e o "[revista]" e a linha "Faltam: …" dizem o que falta.
 // Ficam de fora, de propósito: a peça sem poder mexer (apagado), que o WCAG isenta; e as linhas que só separam
@@ -47,6 +48,11 @@ const TEXTO: [Lado, Lado][] = [
   ["destaque", "hover-marcado"], // a linha marcada do menu com o mouse em cima (R6a: o hover-marcado do escuro mudou para passar)
   ["texto-2", "hover-marcado"], // o atalho nela
   ...PASTAS.map((p): [Lado, Lado] => [`pasta-${p}`, `pasta-${p}-fundo`]), // a etiqueta da pasta
+  // A moldura da tela de escrita (R6a, moldura.css): o selo do modelo e o título marcado da Estrutura (destaque sobre
+  // marcado e hover-marcado, já acima), o nome do trabalho e os menus (texto sobre superficie, hover e marcado), a barra de
+  // estado (texto-2 sobre superficie, perigo no "Não salvo") e o que fica sobre a moldura da Prévia.
+  ["texto", "moldura-previa"],
+  ["texto-2", "moldura-previa"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
@@ -69,6 +75,7 @@ const CONTROLE: [Lado, Lado][] = [
   ["perigo", "hover-perigo"],
   ["texto-2", "campo"], // a borda do interruptor desligado, com o mouse
   ["destaque", "campo"], // o interruptor ligado sobre o campo em volta
+  ["icone", "moldura-previa"], // os botões de ícone sobre a moldura da Prévia (R6a)
 ];
 
 describe("o contraste das cores das peças comuns (R5e-1)", () => {

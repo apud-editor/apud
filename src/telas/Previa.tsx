@@ -1,3 +1,4 @@
+import { BotaoDeIcone } from "../pecas/Botao";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Documento } from "../documento/modelo";
 import { documentoParaTypst } from "../conversor/typst";
@@ -279,9 +280,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         >
           Atualizar
         </button>
-        <button type="button" className="btn" style={{ minHeight: 32 }} onClick={aoFechar}>
-          Fechar
-        </button>
+        <BotaoDeIcone nome="Fechar a Prévia" icone="fechar" altura={28} onClick={aoFechar} />
       </div>
       <button
         type="button"

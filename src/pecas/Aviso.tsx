@@ -12,6 +12,9 @@ export type DadosDoAviso = {
   acoes?: AcaoDoAviso[];
   /** Um erro só some pelo ✕. */
   erro?: boolean;
+  /** Chamado quando o aviso sai da tela (o ✕, os 8 s, uma ação ou um aviso novo no lugar). Quem guarda o que o aviso
+   *  diz (a tela do trabalho, R6a) fica sabendo que ele saiu. */
+  aoSumir?: () => void;
 };
 
 type Props = DadosDoAviso & {
@@ -77,14 +80,18 @@ const mudou = () => ouvintes.forEach((o) => o());
 /** Mostra um aviso no canto de baixo. O que estava ali sai. Devolve a função que o tira. */
 export function avisar(dados: DadosDoAviso): () => void {
   const numero = ++contador;
+  const antes = atual;
   atual = { ...dados, numero };
+  antes?.aoSumir?.();
   mudou();
   return () => dispensar(numero);
 }
 
 function dispensar(numero: number) {
   if (atual?.numero === numero) {
+    const saiu = atual;
     atual = null;
+    saiu.aoSumir?.();
     mudou();
   }
 }

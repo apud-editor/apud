@@ -20,7 +20,7 @@ import { Linha } from "./LinhaNaTela";
 import { MARCA_DO_ESC } from "../telas/foco-dos-paineis";
 import { MARCA_DO_FECHAR } from "../telas/foco-na-peca";
 
-import { Icone } from "./icones";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import type { Escrita } from "./janelinha";
 import {
   completarValor,
@@ -216,12 +216,10 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     <div className="pc-topo">
       <strong className="pc-titulo">{alvo ? `${edicao ? "Regras" : "Opções"}: ${alvo.nome}` : edicao ? "Regras do modelo" : "Opções do bloco"}</strong>
       <span style={{ flex: 1 }} />
-      <button type="button" className="btn" style={{ minHeight: 32 }} onClick={aoAbrirPrevia} title="Mostra a Prévia do PDF, no lugar deste painel (Alt+P)">
+      <Botao variante="quieto" altura={28} onClick={aoAbrirPrevia} title="Mostra a Prévia do PDF, no lugar deste painel (Alt+P)">
         Prévia
-      </button>
-      <button type="button" className="fb" aria-label="Fechar o painel" title="Fechar" {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar}>
-        <Icone nome="fechar" tamanho={16} />
-      </button>
+      </Botao>
+      <BotaoDeIcone nome="Fechar o painel" icone="fechar" altura={28} {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar} />
     </div>
   );
 

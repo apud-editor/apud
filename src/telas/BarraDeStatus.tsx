@@ -13,18 +13,19 @@ interface Props {
 }
 
 /**
- * A barra de status discreta (17c; decisão 32; iA Writer e Ulysses), embaixo da tela do trabalho: as palavras e o
- * "Salvo". Clicar nas palavras abre a contagem por parte. Fica também no modo foco.
+ * A barra de estado discreta (17c; decisão 32; iA Writer e Ulysses), embaixo da tela do trabalho: as palavras e o
+ * "Salvo", com o ponto (a abelha). Clicar nas palavras abre a contagem por parte. Fica também no modo foco.
+ * Desde a R6a: 30 px, `superficie`, a letra da interface (sistema-de-design.md, seção 4).
  */
 export default function BarraDeStatus({ palavras, selecionadas, aoAbrirContagem, children }: Props) {
   return (
-    <footer className="bs" aria-label="Estado do trabalho">
+    <footer className="md-estado" aria-label="Estado do trabalho">
       {palavras !== null && (
-        <button type="button" className="bs-palavras" onClick={aoAbrirContagem} title="Ver a contagem por parte" aria-haspopup="dialog">
+        <button type="button" className="md-estado__palavras" onClick={aoAbrirContagem} title="Ver a contagem por parte" aria-haspopup="dialog">
           {textoDaBarra(palavras, selecionadas)}
         </button>
       )}
-      <span className="bs-resto">{children}</span>
+      <span className="md-estado__resto">{children}</span>
     </footer>
   );
 }

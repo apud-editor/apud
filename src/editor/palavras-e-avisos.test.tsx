@@ -9,9 +9,8 @@ import { carregarModelo, carregarPerfil } from "../../scripts/prova-lib";
 import { escolhasDoAutor } from "../referencias/escolhas";
 import EscolhasDoAutor from "../telas/EscolhasDoAutor";
 import { Ajuda, AjudaSeLonga, EXPLICACAO_CURTA } from "./Ajuda";
-import { QuadroDosValores } from "./Ajustes";
-import { rotuloDaTabela } from "./Editor";
-import { faixaCurta, LARGURA_DA_FAIXA_CURTA, linhasDaJanelinha, quadroDosValores } from "./janelinha";
+import { rotuloDaTabela } from "../telas/moldura/BarraDeFerramentas";
+import { linhasDaJanelinha } from "./janelinha";
 
 const abnt = carregarModelo("abnt.txt");
 
@@ -65,27 +64,6 @@ describe("o “?” das explicações longas (item 7)", () => {
     // A explicação longa não está escrita embaixo da escolha (só no “?”): o texto aparece uma vez, dentro do atributo.
     expect(html.split(longa.explicacao.slice(0, 40)).length - 1).toBe(2); // title + aria-label
     expect(html).not.toContain(`<p class="dica-form">${longa.explicacao}`);
-  });
-});
-
-describe("a faixa “No PDF: …” curta numa janela estreita (pendência 7d)", () => {
-  it("tira o “No PDF:” e fica com os dois primeiros valores", () => {
-    expect(faixaCurta("No PDF: Times New Roman · 12 · esp. 1,5 · Justificado")).toBe("Times New Roman · 12");
-    expect(faixaCurta("No PDF: Título 1 · negrito, maiúsculas · numerado · página nova")).toBe("Título 1 · negrito, maiúsculas");
-    expect(faixaCurta("No PDF: Apêndice")).toBe("Apêndice");
-    expect(LARGURA_DA_FAIXA_CURTA).toBe(1180);
-  });
-
-  it("o botão mostra a faixa curta e guarda o texto inteiro para ao passar o mouse; larga, mostra tudo", () => {
-    const texto = quadroDosValores(abnt, "tcc", { elemento: "paragrafo", tipo: "parágrafo" })!;
-    expect(texto.startsWith("No PDF:")).toBe(true);
-    const estreito = renderToStaticMarkup(<QuadroDosValores texto={texto} curto aoAbrir={() => {}} />);
-    expect(estreito).not.toContain("<span>No PDF");
-    expect(estreito).toContain(`<span>${faixaCurta(texto)}</span>`);
-    expect(estreito).toContain(`title="${texto}.`);
-    const largo = renderToStaticMarkup(<QuadroDosValores texto={texto} aoAbrir={() => {}} />);
-    expect(largo).toContain(`<span>${texto}</span>`);
-    expect(largo).not.toContain(`title="${texto}`);
   });
 });
 

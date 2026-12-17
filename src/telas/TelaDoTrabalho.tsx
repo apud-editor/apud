@@ -20,7 +20,11 @@ import {
   type ObraSemCitacao,
   type Referencia,
 } from "../documento/modelo";
-import { armazenamento, nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { avisar } from "../pecas/Aviso";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import SeloDoModelo from "./moldura/SeloDoModelo";
+import { separarAEscolha } from "../trazer/texto/abrir";
+import { armazenamento, arquivosDeFora, nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { motorDoWord } from "../word/motor-do-word";
 import { escreverConferido, type Trabalho } from "../arquivos/formato";
 import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
@@ -52,7 +56,6 @@ import JanelaOModeloMudou from "./JanelaOModeloMudou";
 import { frasePorQuantidade, linhasDoModeloMudou } from "./o-modelo-mudou";
 import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { trabalhoComModeloNovo } from "../modelos/mudou";
-import MenuSuspenso from "./MenuSuspenso";
 import { JanelaDoNome } from "./JanelasDosModelos";
 import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
 import { normaDoTrabalho, nomeDoModelo, trocarOModelo } from "../modelos/norma";
@@ -71,7 +74,7 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ehAtalhoDasConfiguracoes, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
@@ -140,6 +143,8 @@ interface Props {
   /** O trabalho acabou de ser criado: o nome já vem selecionado para trocar. */
   novo?: boolean;
   aoVoltar: () => void;
+  /** Arquivo › Importar… (R6a): o arquivo escolhido vai para a tela Trabalhos, que abre a conferência dele. */
+  aoImportar?: (deFora: { principal: File; apoio: File[] }) => void;
   /** O tema escolhido e como trocá-lo: fica em Arquivo › Preferências. */
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
@@ -156,7 +161,7 @@ interface Props {
   convertidoDaVersao?: number;
 }
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -974,27 +979,85 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     setPainel("ajustes");
   };
 
+  // Os avisos da tela (R6a; M-55): no canto de baixo, sem empurrar o texto. O que cada um diz continua guardado aqui até
+  // ele sair da tela.
+  useEffect(() => {
+    if (!problema) return;
+    return avisar({
+      texto: `${problema} O texto continua aqui na tela.`,
+      erro: true,
+      acoes: [
+        {
+          rotulo: "Tentar de novo",
+          aoClicar: () => {
+            setProblema(null);
+            salvamento.salvarAgora().catch((e: unknown) => setProblema(`Não consegui salvar: ${(e as Error).message}.`));
+          },
+        },
+      ],
+      aoSumir: () => setProblema((atual) => (atual === problema ? null : atual)),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [problema]);
+  useEffect(() => {
+    if (!avisoDoModelo) return;
+    return avisar({ texto: avisoDoModelo, aoSumir: () => setAvisoDoModelo((atual) => (atual === avisoDoModelo ? null : atual)) });
+  }, [avisoDoModelo]);
+  useEffect(() => {
+    if (!exportado) return;
+    return avisar({
+      texto: `${exportado.salvo} ${exportado.onde}`,
+      ...(rodandoNoPrograma ? { acoes: [{ rotulo: exportado.abrir, aoClicar: () => void armazenamento.abrirExportado().catch((e) => setProblema((e as Error).message)) }] } : {}),
+      aoSumir: () => setExportado((atual) => (atual === exportado ? null : atual)),
+    });
+  }, [exportado]);
+  // O modelo mudou desde que o trabalho foi feito: o aviso ao abrir, e Modelo › Ver o que mudou… enquanto durar (a marca
+  // de estado no cabeçalho é da R6j).
+  useEffect(() => {
+    if (!modeloMudou || edicao) return;
+    return avisar({
+      texto: `O modelo ${modeloMudou.atual.identificacao.nome} mudou desde que este trabalho foi feito: ${frasePorQuantidade(linhasDoModeloMudou(modeloMudou.mudou).length)} para você decidir.`,
+      acoes: [{ rotulo: "Ver o que mudou", aoClicar: () => setMudouAberta(true) }],
+    });
+    // Só uma vez, ao abrir (ou quando o modelo muda de novo).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modeloMudou]);
+
+  /** Arquivo › Importar… (R6a): a mesma janela da tela Trabalhos. Salva o trabalho e vai para lá, com o arquivo escolhido. */
+  const importar = () => {
+    if (!aoImportar) return;
+    arquivosDeFora.escolher().then(
+      async (escolha) => {
+        if (!escolha) return;
+        const separada = separarAEscolha(escolha);
+        if ("erro" in separada) return void avisar({ texto: separada.erro, erro: true });
+        try {
+          await salvamento.salvarAgora();
+        } catch (e) {
+          setProblema(`Não consegui salvar: ${(e as Error).message}.`);
+          return;
+        }
+        aoImportar(separada);
+      },
+      (e: unknown) => avisar({ texto: e instanceof Error ? e.message : "Não consegui abrir o arquivo.", erro: true }),
+    );
+  };
+
   const tela = (
     <div className={`tela ${edicao ? "tela-do-editor-de-modelo" : ""}`}>
       {edicao ? edicao.cabecalho : (
-      <header className="cab" data-tauri-drag-region>
-        <button
-          type="button"
-          className="cab-simbolo mk-gatilho"
-          onClick={() => voltar(false, true)}
-          aria-label="Voltar para o início"
-          title="Voltar para o início"
-        >
+      <header className="md-cabecalho" data-tauri-drag-region>
+        <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={() => voltar(false, true)} aria-label="Voltar para o início" title="Voltar para o início">
           <Simbolo altura={34} titulo="" />
         </button>
-        <div className="cab-andar1" data-tauri-drag-region>
+        <div className="md-cabecalho__linha" data-tauri-drag-region>
           <label className="oculto" htmlFor="nome-do-trabalho">
             Nome do trabalho
           </label>
           <input
             id="nome-do-trabalho"
             ref={campoDoNome}
-            className="campo-nome"
+            className="md-cabecalho__nome"
             value={nome}
             size={Math.max(12, Math.min(nome.length + 1, 60))}
             onChange={(e) => setNome(e.target.value)}
@@ -1002,31 +1065,27 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
               if (e.key === "Escape") {
+                // O Esc do nome desfaz o que se escreveu (e não volta ao texto, como o resto da moldura).
+                e.preventDefault();
                 setNome(nomeSalvo.current);
                 setTimeout(() => campoDoNome.current?.blur());
               }
             }}
           />
-          <MenuSuspenso
-            rotulo={
-              <>
-                {nomeDaNorma}
-                <span className="cab-norma-seta" aria-hidden="true">
-                  ▾
-                </span>
-              </>
-            }
-            rotuloAcessivel={`Modelo do trabalho: ${nomeDaNorma}`}
-            titulo={`${nomeDoModelo(modeloAtual.current)} · trocar o modelo`}
-            classeDoBotao="cab-norma cab-seletor"
+          <SeloDoModelo
+            nome={nomeDaNorma}
+            dica={`${nomeDoModelo(modeloAtual.current)} · trocar o modelo`}
             itens={() => itensDosModelos({ norma: modeloAtual.current.identificacao.id, modelos: opcoes, aoTrocarNorma: trocarNorma, aoSalvarComoModelo: () => setSalvarComoModelo(true) }).filter((i) => i.tipo !== "separador" || i.id !== "sep-modelos")}
           />
-          <span style={{ flex: 1, alignSelf: "stretch" }} data-tauri-drag-region />
-          <button type="button" className="btn primario" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
+          {/* O lugar das marcas de estado ("Modelo mudou", "Obras travadas"), que chegam na R6j e na R6k. */}
+          <span className="md-cabecalho__marcas" />
+          <span className="md-cabecalho__resto" data-tauri-drag-region />
+          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
-          </button>
+          </Botao>
+          <BotaoDeIcone nome={`Modo foco (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />
         </div>
-        <div className="cab-andar2" data-tauri-drag-region>
+        <div className="md-cabecalho__linha md-cabecalho__linha--menus" data-tauri-drag-region>
           <BarraDeMenus
             menus={montarMenus({
               corretorLigado: corretor,
@@ -1046,6 +1105,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               exportando,
               temEscolhasDoAutor: escolhas.length > 0,
               aoVoltar: () => voltar(),
+              ...(aoImportar ? { aoImportar: importar } : {}),
+              ...(modeloMudou ? { aoVerOQueMudou: () => setMudouAberta(true) } : {}),
               aoExportar: abrirExportar,
               aoAbrirConfiguracoes: (assunto, buscar = false) => setConfiguracoes({ assunto, buscar }),
               aoAdicionarAAbertura: () => setPedidoDeAdicionar((n) => n + 1),
@@ -1060,64 +1121,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           />
         </div>
       </header>
-      )}
-      {modeloMudou && (
-        <div className="faixa-aviso faixa-info faixa-do-modelo" role="status">
-          <span>
-            O modelo <b>{modeloMudou.atual.identificacao.nome}</b> mudou desde que este trabalho foi feito: {frasePorQuantidade(linhasDoModeloMudou(modeloMudou.mudou).length)} para você decidir.
-          </span>
-          <button type="button" className="btn" onClick={() => setMudouAberta(true)}>
-            Ver o que mudou
-          </button>
-        </div>
-      )}
-      {avisoDoModelo && (
-        <div className="faixa-ok" role="status">
-          <span>{avisoDoModelo}</span>
-          <span style={{ flex: 1 }} />
-          <button type="button" className="btn" onClick={() => setAvisoDoModelo(null)}>
-            Fechar aviso
-          </button>
-        </div>
-      )}
-      {exportado && (
-        <div className="faixa-ok" role="status">
-          <span>
-            {exportado.salvo} <b>{exportado.onde}</b>
-          </span>
-          <span style={{ flex: 1 }} />
-          {rodandoNoPrograma && (
-            <button type="button" className="btn" onClick={() => armazenamento.abrirExportado().catch((e) => setProblema((e as Error).message))}>
-              {exportado.abrir}
-            </button>
-          )}
-          <button type="button" className="btn" onClick={() => setExportado(null)}>
-            Fechar aviso
-          </button>
-        </div>
-      )}
-      {problema && (
-        <div className="faixa-erro" role="alert">
-          <span>{problema} O texto continua aqui na tela.</span>
-          <span style={{ flex: 1 }} />
-          <button
-            type="button"
-            className="btn"
-            onClick={async () => {
-              setProblema(null);
-              try {
-                await salvamento.salvarAgora();
-              } catch (e) {
-                setProblema(`Não consegui salvar: ${(e as Error).message}.`);
-              }
-            }}
-          >
-            Tentar de novo
-          </button>
-          <button type="button" className="btn" onClick={() => setProblema(null)}>
-            Fechar aviso
-          </button>
-        </div>
       )}
       <Editor
         focarAoAbrir={!edicao}
@@ -1181,6 +1184,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           />
           </>
         }
+        direita={painel === "previa" ? "previa" : painel ? "coluna" : null}
         colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do modelo" } : {})} />}
         lateral={
           painel === "previa" ? (

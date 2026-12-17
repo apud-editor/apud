@@ -1,10 +1,8 @@
 // Etapa 3m-2: o menu de estilo do Apud (decisão 25) e o "Transformar em…" do ⚙.
 //
-// Uma lista só (`ListaDeTipos`) serve aos dois: o nome do tipo à esquerda e o
-// atalho à direita, como o "Turn into" do Notion. Na barra, ela abre embaixo do
-// botão do tipo (o lugar e o tamanho da lista do sistema que havia antes); no ⚙,
-// abre dentro da janelinha. O desenho segue o protótipo: o seletor é uma pílula
-// com o nome e uma seta, e o menu tem as mesmas linhas dos menus do cabeçalho.
+// A lista (`ListaDeTipos`): o nome do tipo à esquerda e o atalho à direita, como o
+// "Turn into" do Notion. Abre dentro da janelinha do ⚙. (O campo do tipo da barra,
+// desde a R6a, abre a mesma lista na peça `Menu`: telas/moldura/BarraDeFerramentas.tsx.)
 //
 // Teclado: Enter, Espaço ou Seta para baixo abrem o menu do botão e põem o foco
 // no tipo de agora; setas, Home e End andam; Enter escolhe; Esc fecha. Com o
@@ -12,7 +10,6 @@
 // ou fechar, o foco volta para o texto, para a escrita não parar.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Editor as EditorTipTap } from "@tiptap/react";
 import { TIPOS_DO_MENU } from "./blocos";
 import { Icone } from "./icones";
 import type { TipoDoTransformar } from "./transformar";
@@ -97,84 +94,6 @@ export function ListaDeTipos({ tipoAtual, aoEscolher, aoFechar, comFoco, classe 
         </button>
       ))}
     </div>
-  );
-}
-
-/**
- * O botão do tipo do bloco na barra (no lugar da lista do sistema): mostra o
- * tipo de agora e abre a lista. Apagado quando o bloco do cursor não muda de tipo
- * (figura, tabela, Espaço).
- */
-export function MenuDoTipoNaBarra({ editor, rotulo, tipoAtual, podeMudar }: { editor: EditorTipTap; rotulo: string; tipoAtual: TipoDoTransformar | null; podeMudar: boolean }) {
-  const [aberto, setAberto] = useState(false);
-  const [comFoco, setComFoco] = useState(false);
-  const raiz = useRef<HTMLSpanElement>(null);
-
-  // Clicar fora fecha.
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (ev: MouseEvent) => {
-      if (raiz.current && !raiz.current.contains(ev.target as Node)) setAberto(false);
-    };
-    document.addEventListener("mousedown", fora);
-    return () => document.removeEventListener("mousedown", fora);
-  }, [aberto]);
-
-  // O bloco do cursor deixou de poder mudar: o menu se fecha.
-  useEffect(() => {
-    if (!podeMudar) setAberto(false);
-  }, [podeMudar]);
-
-  const abrir = (porTeclado: boolean) => {
-    setComFoco(porTeclado);
-    setAberto(true);
-  };
-  const fechar = () => {
-    setAberto(false);
-    editor.commands.focus();
-  };
-
-  return (
-    <span className="menu-do-tipo" ref={raiz}>
-      <button
-        type="button"
-        id="tipo-de-bloco"
-        className="fb-bloco"
-        aria-haspopup="menu"
-        aria-expanded={aberto}
-        aria-label={`Tipo do bloco: ${rotulo}`}
-        title={podeMudar ? "Muda o tipo do bloco, sem perder o texto" : "Este bloco não muda de tipo"}
-        disabled={!podeMudar}
-        // mousedown, e não click: assim o editor não perde a seleção.
-        onMouseDown={(ev) => {
-          ev.preventDefault();
-          if (!podeMudar) return;
-          if (aberto) setAberto(false);
-          else abrir(false);
-        }}
-        onKeyDown={(ev) => {
-          if (ev.key === "Enter" || ev.key === " " || ev.key === "ArrowDown") {
-            ev.preventDefault();
-            abrir(true);
-          }
-        }}
-      >
-        <span className="fb-bloco-nome">{rotulo}</span>
-        <Icone nome="chevronBaixo" tamanho={14} />
-      </button>
-      {aberto && (
-        <ListaDeTipos
-          rotulo="Tipo do bloco"
-          tipoAtual={tipoAtual}
-          comFoco={comFoco}
-          aoFechar={fechar}
-          aoEscolher={(para) => {
-            setAberto(false);
-            editor.chain().focus().transformarBloco(para).run();
-          }}
-        />
-      )}
-    </span>
   );
 }
 

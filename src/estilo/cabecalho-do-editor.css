@@ -33,51 +33,17 @@
   gap: var(--esp-12);
 }
 .cab-andar1 > .btn,
-.cab-andar1 > .aviso,
-.cab-andar1 > .cab-norma {
+.cab-andar1 > .aviso {
   flex: none;
 }
 .cab-andar2 {
   min-width: 0;
 }
-.cab-norma {
-  padding: var(--esp-2) var(--esp-10);
-  border: 1px solid var(--chip-borda);
-  border-radius: var(--canto-redondo);
-  background: var(--chip);
-  color: var(--tinta-suave);
-  font-size: var(--letra-12-5);
-  font-weight: 600;
-}
 
-/* Barra de menus (BarraDeMenus.tsx) */
-.mn-barra {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
-  margin-left: calc(var(--esp-4) * -1);
-}
 .mn-menu {
   position: relative;
 }
-.mn-botao {
-  height: 28px;
-  padding: 0 var(--esp-10);
-  border: 0;
-  border-radius: var(--canto-6);
-  background: transparent;
-  color: var(--tinta);
-  font: inherit;
-  font-size: var(--letra-13);
-  cursor: pointer;
-}
-.mn-botao:hover {
-  background: var(--hov);
-}
-.mn-botao.on {
-  background: var(--destaque-claro);
-  color: var(--destaque-escuro);
-}
+
 .mn-lista {
   position: absolute;
   top: calc(100% + 4px);

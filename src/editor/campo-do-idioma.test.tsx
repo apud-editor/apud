@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TrechoDeTexto } from "../documento/modelo";
 import CampoDeParagrafos from "./CampoDeParagrafos";
+import { limparOsAvisos, LugarDosAvisos } from "../pecas/Aviso";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -26,6 +27,7 @@ describe("Alt+L num texto da Abertura", () => {
     ultimo = null;
   });
   afterEach(() => {
+    act(() => limparOsAvisos());
     act(() => raiz.unmount());
     div.remove();
   });
@@ -47,11 +49,18 @@ describe("Alt+L num texto da Abertura", () => {
     expect(ultimo).toEqual([[{ texto: "Nothing", idioma: "en" }]]);
   });
 
-  it("sem palavra no cursor, um aviso diz o que fazer, e a janelinha não abre", async () => {
-    await act(async () => raiz.render(<CampoDeParagrafos id="epigrafe" rotulo="Epígrafe" inicial={[[{ texto: "Um " }]]} aoMudar={(p) => (ultimo = p)} autoFocar />));
+  it("sem palavra no cursor, um aviso diz o que fazer (no canto de baixo, R6a), e a janelinha não abre", async () => {
+    await act(async () =>
+      raiz.render(
+        <>
+          <CampoDeParagrafos id="epigrafe" rotulo="Epígrafe" inicial={[[{ texto: "Um " }]]} aoMudar={(p) => (ultimo = p)} autoFocar />
+          <LugarDosAvisos />
+        </>,
+      ),
+    );
     const campo = div.querySelector<HTMLElement>(".campo-da-abertura")!;
     await act(async () => campo.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyL", altKey: true, bubbles: true })));
     expect(document.querySelector(".janelinha-idioma")).toBeNull();
-    expect(document.querySelector('[role="status"]')?.textContent).toMatch(/cursor numa palavra/);
+    expect(document.querySelector('.ap-aviso[role="status"]')?.textContent).toMatch(/cursor numa palavra/);
   });
 });

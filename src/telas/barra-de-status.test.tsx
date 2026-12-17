@@ -35,8 +35,8 @@ describe("a barra de status", () => {
 
   it("é um rodapé nomeado, e a contagem abre a janela (é um botão)", () => {
     const html = desenhar(10);
-    expect(html).toContain('<footer class="bs" aria-label="Estado do trabalho">');
-    expect(html).toContain('class="bs-palavras"');
+    expect(html).toContain('<footer class="md-estado" aria-label="Estado do trabalho">');
+    expect(html).toContain('class="md-estado__palavras"');
   });
 });
 

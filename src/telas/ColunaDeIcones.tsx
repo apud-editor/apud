@@ -1,17 +1,17 @@
-// Coluna estreita de ícones, na direita da tela de escrita: abre e fecha a
-// Prévia, as Referências e as Opções do bloco (os mesmos painéis dos menus e dos atalhos).
+// A tira de ícones da direita da tela de escrita (R6a): 48 px, `superficie`, parada, sempre no mesmo lugar. Abre e fecha
+// as Referências, a Prévia e as Opções do bloco (os mesmos painéis dos menus e dos atalhos). É uma parada só do Tab;
+// dentro dela andam ↑ e ↓ (reforma-decisoes-ux.md, seção 3.1).
 
-import { Icone } from "../editor/icones";
+import { useRef } from "react";
+import { BotaoDeIcone } from "../pecas/Botao";
+import type { NomeDeIcone } from "../pecas/funcoes";
 import { ATALHOS_DOS_PAINEIS, type Painel } from "./atalhos";
+import { useParadaUnica } from "./moldura/paradas";
 
-const BOTOES: {
-  painel: Painel;
-  icone: "previa" | "referencias" | "ajustes";
-  rotulo: string;
-}[] = [
-  { painel: "previa", icone: "previa", rotulo: "Prévia" },
+const BOTOES: { painel: Painel; icone: NomeDeIcone; rotulo: string }[] = [
   { painel: "referencias", icone: "referencias", rotulo: "Referências" },
-  { painel: "ajustes", icone: "ajustes", rotulo: "Opções do bloco" },
+  { painel: "previa", icone: "previa", rotulo: "Prévia" },
+  { painel: "ajustes", icone: "opcoes-do-bloco", rotulo: "Opções do bloco" },
 ];
 
 export default function ColunaDeIcones({
@@ -28,29 +28,22 @@ export default function ColunaDeIcones({
   /** Outro nome para as Opções do bloco ("Regras do modelo"). */
   rotuloDasOpcoes?: string;
 }) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const teclado = useParadaUnica(raiz, true);
   return (
-    <div
-      className="colicones"
-      role="toolbar"
-      aria-label="Painéis"
-      aria-orientation="vertical"
-    >
-      {BOTOES.filter((b) => !paineis || paineis.includes(b.painel)).map((b0) => {
-        const b = b0.painel === "ajustes" && rotuloDasOpcoes ? { ...b0, rotulo: rotuloDasOpcoes } : b0;
+    <div ref={raiz} className="md-tira" role="toolbar" aria-label="Painéis" aria-orientation="vertical" data-area="Painéis" {...teclado}>
+      {BOTOES.filter((b) => !paineis || paineis.includes(b.painel)).map((b) => {
+        const rotulo = b.painel === "ajustes" && rotuloDasOpcoes ? rotuloDasOpcoes : b.rotulo;
         const atalho = ATALHOS_DOS_PAINEIS[b.painel].texto;
         return (
-          <button
+          <BotaoDeIcone
             key={b.painel}
-            type="button"
-            className={`fb colicones-botao ${aberto === b.painel ? "on" : ""}`}
-            aria-label={b.rotulo}
-            aria-pressed={aberto === b.painel}
+            nome={`${rotulo} (${atalho})`}
+            icone={b.icone}
+            ligado={aberto === b.painel}
             aria-keyshortcuts={atalho}
-            title={`${b.rotulo} (${atalho})`}
             onClick={() => aoAlternar(b.painel)}
-          >
-            <Icone nome={b.icone} tamanho={20} />
-          </button>
+          />
         );
       })}
     </div>

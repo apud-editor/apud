@@ -71,12 +71,6 @@
   line-height: 1.45;
 }
 
-/* A faixa no alto do trabalho: fica até a pessoa decidir. */
-.faixa-do-modelo {
-  flex: none;
-  gap: var(--esp-12);
-}
-
 /* A janela "o modelo mudou". A lista de mudanças rola dentro da janela quando é longa. */
 .janela-do-modelo-mudou {
   width: min(640px, 100%);

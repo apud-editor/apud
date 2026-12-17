@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CHAVE_DA_ESTRUTURA_RECOLHIDA } from "../editor/estrutura-recolhida";
-import { alternarEstrutura, alternarModoFoco, alternarVerElementos, haAlgoAbertoNaFrente, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, zerarExibicao } from "./exibicao";
+import { alternarEstrutura, alternarModoFoco, definirEstruturaTirada, alternarVerElementos, haAlgoAbertoNaFrente, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, zerarExibicao } from "./exibicao";
 
 beforeEach(() => {
   localStorage.clear();
@@ -11,7 +11,7 @@ afterEach(() => localStorage.clear());
 
 describe("o que a tela do trabalho mostra", () => {
   it("começa com a Estrutura à mostra, sem Ver elementos e fora do modo foco", () => {
-    expect(lerExibicao()).toEqual({ estruturaRecolhida: false, verElementos: false, modoFoco: false });
+    expect(lerExibicao()).toEqual({ estruturaRecolhida: false, verElementos: false, modoFoco: false, estruturaPorCima: false });
   });
 
   it("alterna o modo foco e o Ver elementos", () => {
@@ -31,7 +31,7 @@ describe("o que a tela do trabalho mostra", () => {
     expect(localStorage.getItem(CHAVE_DA_ESTRUTURA_RECOLHIDA)).toBe("sim");
     expect(localStorage.length).toBe(1);
     zerarExibicao();
-    expect(lerExibicao()).toEqual({ estruturaRecolhida: true, verElementos: false, modoFoco: false });
+    expect(lerExibicao()).toEqual({ estruturaRecolhida: true, verElementos: false, modoFoco: false, estruturaPorCima: false });
   });
 
   it("o modo foco não mexe na escolha da Estrutura", () => {
@@ -60,7 +60,7 @@ describe("o que a tela do trabalho mostra", () => {
     alternarModoFoco();
     alternarVerElementos();
     restaurarExibicao();
-    expect(lerExibicao()).toEqual({ estruturaRecolhida: true, verElementos: false, modoFoco: false });
+    expect(lerExibicao()).toEqual({ estruturaRecolhida: true, verElementos: false, modoFoco: false, estruturaPorCima: false });
   });
 
   it("a foto só muda quando algo muda (a tela não se redesenha à toa)", () => {
@@ -127,5 +127,25 @@ describe("o Esc tira do modo foco mesmo com o cursor no editor", () => {
     document.querySelector(".menu-arroba")!.remove();
     document.querySelector(".texto")!.dispatchEvent(esc());
     expect(lerExibicao().modoFoco).toBe(false);
+  });
+});
+
+describe("a Estrutura por cima do texto (R6a)", () => {
+  it("com uma coluna à direita na janela estreita, pedir a Estrutura a abre por cima, sem mudar a escolha guardada", () => {
+    definirEstruturaTirada(true);
+    alternarEstrutura();
+    expect(lerExibicao()).toMatchObject({ estruturaPorCima: true, estruturaRecolhida: false });
+    expect(localStorage.getItem(CHAVE_DA_ESTRUTURA_RECOLHIDA)).toBeNull();
+    alternarEstrutura();
+    expect(lerExibicao().estruturaPorCima).toBe(false);
+  });
+
+  it("a camada some quando a coluna fecha, e a Estrutura volta a ser a de sempre", () => {
+    definirEstruturaTirada(true);
+    alternarEstrutura();
+    definirEstruturaTirada(false);
+    expect(lerExibicao().estruturaPorCima).toBe(false);
+    alternarEstrutura();
+    expect(lerExibicao().estruturaRecolhida).toBe(true);
   });
 });

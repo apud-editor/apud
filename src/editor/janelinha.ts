@@ -673,19 +673,8 @@ export function escreverTodos(base: ModeloResolvido, ajustes: Record<string, str
 }
 
 // ---------------------------------------------------------------------------
-// O quadro de valores da barra
-
-/** Abaixo desta largura (px) a faixa "No PDF: …" fica curta: o nome do estilo comprido a cortava a 1000 px (pendência 7d). */
-export const LARGURA_DA_FAIXA_CURTA = 1180;
-
-/** A faixa curta: sem o "No PDF:", só os dois primeiros valores ("Times New Roman · 12"). O texto inteiro vai ao passar o mouse. */
-export function faixaCurta(texto: string): string {
-  return texto
-    .replace(/^No PDF:\s*/, "")
-    .split(" · ")
-    .slice(0, 2)
-    .join(" · ");
-}
+// O resumo do que vale no PDF para o bloco ("No PDF: …"). Até a R6a era o quadro da barra; desde a R6a (R3a: cada valor
+// no seu campo) é a dica do campo do tipo do bloco, ao passar o mouse.
 
 const primeiraMaiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -745,4 +734,39 @@ export function quadroDosValores(modelo: ModeloResolvido, tipoDeTrabalho: TipoDe
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+// ---------------------------------------------------------------------------
+// Os campos de valor da barra (R6a): a letra, o tamanho, a entrelinha e o alinhamento do bloco do cursor, cada um no seu
+// campo (R3a: sai o selo "No PDF: …"). Na R6a os campos só mostram o valor; escrever e escolher nele é da R6k.
+
+export type Alinhamento = "justificado" | "esquerda" | "centro" | "direita";
+
+export interface ValoresDaBarra {
+  letra?: string;
+  tamanho?: string;
+  entrelinha?: string;
+  alinhamento?: Alinhamento;
+  /** O texto do alinhamento, como o modelo o escreve ("justificado"). */
+  textoDoAlinhamento?: string;
+}
+
+const ALINHAMENTOS: Record<string, Alinhamento> = { justificado: "justificado", "à esquerda": "esquerda", centralizado: "centro", "ao centro": "centro", "à direita": "direita" };
+
+/** Os valores que a barra mostra para o bloco do cursor. O que o bloco não tem fica de fora (o campo fica apagado). */
+export function valoresDaBarra(modelo: ModeloResolvido, bloco: BlocoAjustavel | null): ValoresDaBarra {
+  if (!bloco) return {};
+  const ex = bloco.excecoes;
+  const tem = (p: string) => valorNoBloco(modelo, bloco.elemento, p, ex)?.texto;
+  const letra = valorEfetivo(modelo, bloco.elemento, "fonte")?.texto;
+  const tamanho = tem("tamanho")?.replace(/\s*pt$/, "");
+  const entrelinha = tem("entrelinha");
+  const textoDoAlinhamento = tem("alinhamento");
+  const alinhamento = textoDoAlinhamento ? ALINHAMENTOS[textoDoAlinhamento] : undefined;
+  return {
+    ...(letra ? { letra } : {}),
+    ...(tamanho ? { tamanho } : {}),
+    ...(entrelinha ? { entrelinha } : {}),
+    ...(alinhamento ? { alinhamento, textoDoAlinhamento } : {}),
+  };
 }

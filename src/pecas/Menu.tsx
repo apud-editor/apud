@@ -22,9 +22,14 @@ export type ItemDoMenu =
       /** Uma escolha entre várias: `true` é a linha marcada (fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à
        * direita); `false` é uma das outras. Sem isto, a linha é uma ação. */
       marcado?: boolean;
+      /** Com `marcado`: a linha liga e desliga (o menu Exibir), e não é uma entre várias. O leitor de tela a lê como caixa
+       * de marcar (R6a). */
+      chave?: boolean;
       /** Só para o que apaga ou não tem volta: texto e ícone em `perigo`. */
       perigoso?: boolean;
       desativado?: boolean;
+      /** O que se diz ao passar o mouse (por que a linha está apagada, por exemplo), como nos menus de antes (R6a). */
+      dica?: string;
       aoEscolher: () => void;
       /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
       forcar?: string;
@@ -206,7 +211,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
                 {it.rotulo}
               </div>
             );
-          const papelDaLinha = papel === "lista" ? "option" : it.marcado !== undefined ? "menuitemradio" : "menuitem";
+          const papelDaLinha = papel === "lista" ? "option" : it.marcado !== undefined ? (it.chave ? "menuitemcheckbox" : "menuitemradio") : "menuitem";
           return (
             <button
               key={it.id}
@@ -217,6 +222,8 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
               aria-checked={papel !== "lista" && it.marcado !== undefined ? it.marcado : undefined}
               aria-selected={papel === "lista" ? !!it.marcado : undefined}
               aria-disabled={it.desativado || undefined}
+              aria-keyshortcuts={it.atalho}
+              title={it.dica}
               data-marcado={it.marcado ? "" : undefined}
               data-perigoso={it.perigoso ? "" : undefined}
               data-forcar={it.forcar}
@@ -242,7 +249,7 @@ type PropsDoBotaoDeMenu = Pick<PropsDoMenu, "largura" | "busca" | "escopo"> & {
   texto?: string;
   /** O nome do menu e do botão para o leitor de tela. */
   nome: string;
-  /** O ícone do botão sem texto (o padrão é o ⋯). */
+  /** O ícone do botão sem texto (o padrão é o ⋯); com texto, o ícone vai antes dele ("+ Inserir ▾", R6a). */
   icone?: NomeDeIcone;
   /** Os itens já prontos, ou uma função que os monta na hora de abrir (a lista pode mudar). */
   itens: ItemDoMenu[] | (() => ItemDoMenu[]);
@@ -265,7 +272,7 @@ export function BotaoDeMenu({ texto, nome, icone, itens, ...menu }: PropsDoBotao
   return (
     <>
       {texto ? (
-        <Botao variante="quieto" {...comum}>
+        <Botao variante="quieto" icone={icone} {...comum}>
           {texto}
           <Icone nome="abrir-lista" tamanho={18} />
         </Botao>
