@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 /** Cinza ("só neste trabalho"), amarela ("faltam dados") e a da pasta, nas seis cores (a cor da pasta do cartão do trabalho). */
 export type TomDaEtiqueta = "cinza" | "amarela" | "pasta-azul" | "pasta-verde" | "pasta-ambar" | "pasta-rosa" | "pasta-violeta" | "pasta-petroleo";
@@ -24,10 +24,12 @@ type PropsDaMarca = {
   nome?: string;
   /** Só para a galeria das peças: força um estado parado ("hover", "foco" ou "apertado"). */
   forcar?: string;
+  /** O botão em mãos: a janelinha dela abre embaixo dele e devolve o foco a ele. */
+  ref?: Ref<HTMLButtonElement>;
 };
 
 /** A marca de estado ("Modelo mudou", "Obras travadas"): etiqueta redonda de 22 px, cinza; aberta, `marcado` e `destaque`. */
-export function MarcaDeEstado({ children, aoClicar, aberta, nome, forcar }: PropsDaMarca) {
+export function MarcaDeEstado({ children, aoClicar, aberta, nome, forcar, ref }: PropsDaMarca) {
   if (!aoClicar) {
     return (
       <span className="ap-marca-de-estado" aria-label={nome}>
@@ -36,7 +38,7 @@ export function MarcaDeEstado({ children, aoClicar, aberta, nome, forcar }: Prop
     );
   }
   return (
-    <button type="button" className="ap-marca-de-estado" aria-haspopup="dialog" aria-expanded={!!aberta} aria-label={nome} data-forcar={forcar} onClick={aoClicar}>
+    <button ref={ref} type="button" className="ap-marca-de-estado" aria-haspopup="dialog" aria-expanded={!!aberta} aria-label={nome} data-forcar={forcar} onClick={aoClicar}>
       {children}
     </button>
   );

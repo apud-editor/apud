@@ -306,6 +306,7 @@
   --sombra-folha: 0 0 0 1px #d5dbe8, 0 2px 8px rgba(18,40,90,0.08); /* A página do PDF, as prévias, a folha de Novo trabalho. */
   --sombra-flutua: 0 12px 32px -8px rgba(18,40,90,0.24), 0 1px 2px rgba(18,40,90,0.06); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
   --sombra-janela: 0 24px 60px -12px rgba(18,40,90,0.30); /* As janelas. */
+  --veu-janela: rgba(30,32,40,0.35); /* O véu escuro atrás das janelas. */
 
   /* As cores de antes da reforma. Cada tela as troca pelas novas na etapa 6; no fim da etapa 6, este bloco sai.
      As que ganharam outro papel no sistema de design ficam com o sufixo -antes (--fundo-antes, --folha-antes,
@@ -430,6 +431,7 @@
   --sombra-folha: 0 0 0 1px #44474f, 0 2px 8px rgba(0,0,0,0.30); /* A página do PDF, as prévias, a folha de Novo trabalho. */
   --sombra-flutua: 0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
   --sombra-janela: 0 24px 60px -12px rgba(0,0,0,0.72); /* As janelas. */
+  --veu-janela: rgba(0,0,0,0.6); /* O véu escuro atrás das janelas. */
 
   /* As cores de antes da reforma. Cada tela as troca pelas novas na etapa 6; no fim da etapa 6, este bloco sai.
      As que ganharam outro papel no sistema de design ficam com o sufixo -antes (--fundo-antes, --folha-antes,

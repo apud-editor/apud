@@ -9,6 +9,7 @@ import Icone from "../Icone";
 import { Interruptor } from "../Interruptor";
 import { Selecionar } from "../Selecionar";
 import { Vazio } from "../Vazio";
+import GaleriaDasPecasQueFlutuam from "./GaleriaDasPecasQueFlutuam";
 import "./galeria.css";
 
 // A galeria das peças comuns (R5e-1). Só abre no `npm run dev`, em /#/galeria-das-pecas (main.tsx): não está em nenhum
@@ -361,7 +362,7 @@ export default function GaleriaDasPecas() {
   return (
     <main className="ap-galeria">
       <header className="ap-galeria__topo">
-        <h1>Galeria das peças (R5e-1)</h1>
+        <h1>Galeria das peças (R5e-1 e R5e-2)</h1>
         <EscolhaEntrePoucas
           rotulo="Tema"
           valor={tema}
@@ -373,7 +374,7 @@ export default function GaleriaDasPecas() {
         />
       </header>
       <nav className="ap-galeria__indice" aria-label="Grupos de peças">
-        {["icones", "botoes", "campos", "escolhas", "etiquetas", "vazio"].map((g) => (
+        {["icones", "botoes", "campos", "escolhas", "etiquetas", "vazio", "menus", "janelinhas", "janelas", "avisos", "r5a"].map((g) => (
           <a key={g} href={`#${g}`} onClick={(e) => { e.preventDefault(); document.getElementById(g)?.scrollIntoView(); }}>
             {g}
           </a>
@@ -385,6 +386,7 @@ export default function GaleriaDasPecas() {
       <GrupoDasEscolhas />
       <GrupoDasEtiquetas />
       <GrupoDosVazios />
+      <GaleriaDasPecasQueFlutuam />
     </main>
   );
 }

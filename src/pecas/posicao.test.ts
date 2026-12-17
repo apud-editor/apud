@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { noPonto, posicionar } from "./posicao";
+
+const janela = { largura: 1000, altura: 700 };
+const botao = { left: 100, top: 100, right: 180, bottom: 132 };
+const base = { janela, folga: 4, margem: 8 };
+
+describe("onde uma peça que flutua se põe", () => {
+  it("abre embaixo do botão, alinhada pela esquerda dele", () => {
+    const p = posicionar({ ...base, ancora: botao, peca: { largura: 200, altura: 300 } });
+    expect(p).toMatchObject({ left: 100, top: 136, paraCima: false, alinhadaADireita: false });
+    expect(p.alturaMaxima).toBe(700 - 8 - 136);
+  });
+
+  it("se não couber à direita, alinha pela borda direita do botão", () => {
+    const perto = { left: 900, top: 100, right: 980, bottom: 132 };
+    const p = posicionar({ ...base, ancora: perto, peca: { largura: 272, altura: 200 } });
+    expect(p.alinhadaADireita).toBe(true);
+    expect(p.left).toBe(980 - 272);
+  });
+
+  it("nunca sai pela esquerda: numa janela mais estreita que a peça, vale a margem", () => {
+    const p = posicionar({ ...base, ancora: botao, peca: { largura: 400, altura: 100 }, janela: { largura: 300, altura: 700 } });
+    expect(p.left).toBe(8);
+  });
+
+  it("se não couber embaixo e couber em cima, abre para cima, com a folga", () => {
+    const baixo = { left: 100, top: 600, right: 180, bottom: 632 };
+    const p = posicionar({ ...base, ancora: baixo, peca: { largura: 200, altura: 300 } });
+    expect(p.paraCima).toBe(true);
+    expect(p.top).toBe(600 - 4 - 300);
+  });
+
+  it("se não couber em nenhum lado, fica do lado com mais espaço, com a altura limitada (a lista rola por dentro)", () => {
+    const meio = { left: 100, top: 300, right: 180, bottom: 332 };
+    const p = posicionar({ ...base, ancora: meio, peca: { largura: 200, altura: 900 } });
+    // embaixo: 700 - 8 - 336 = 356; em cima: 300 - 4 - 8 = 288
+    expect(p.paraCima).toBe(false);
+    expect(p.alturaMaxima).toBe(356);
+    expect(p.top).toBe(336);
+  });
+
+  it("o cursor é um âncora sem tamanho: a peça abre embaixo e à direita dele, ou à esquerda se não couber", () => {
+    const a = posicionar({ ...base, ancora: noPonto(200, 200), peca: { largura: 160, altura: 120 } });
+    expect(a).toMatchObject({ left: 200, top: 204 });
+    const b = posicionar({ ...base, ancora: noPonto(950, 200), peca: { largura: 160, altura: 120 } });
+    expect(b.left).toBe(950 - 160);
+  });
+});

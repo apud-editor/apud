@@ -51,3 +51,10 @@
 @import "./pecas-etiqueta.css";
 @import "./pecas-selecionar.css";
 @import "./pecas-vazio.css";
+
+/* As peças que flutuam da R5e-2. */
+@import "./pecas-menu.css";
+@import "./pecas-janelinha.css";
+@import "./pecas-janela.css";
+@import "./pecas-aviso.css";
+@import "./pecas-dica.css";

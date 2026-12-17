@@ -1,0 +1,56 @@
+// Onde uma peça que flutua (menu, janelinha, dica, "?") se põe, sem sair da janela. Só a conta, sem tela.
+//
+// Regras (sistema-de-design.md, seção 5, Menu): abre embaixo do botão ou do cursor; se não couber à direita, alinha
+// pela borda direita do botão; se não couber embaixo, abre para cima; e se não couber em nenhum dos dois lados, fica
+// do lado que tem mais espaço, com a altura limitada (o miolo da peça rola por dentro).
+
+export type Retangulo = { left: number; top: number; right: number; bottom: number };
+export type Tamanho = { largura: number; altura: number };
+
+export type Posicao = {
+  left: number;
+  top: number;
+  /** A altura máxima que a peça pode ter ali; a peça passa disso rolando por dentro. */
+  alturaMaxima: number;
+  /** Abriu para cima do âncora? */
+  paraCima: boolean;
+  /** Ficou alinhada pela borda direita do âncora? */
+  alinhadaADireita: boolean;
+};
+
+/** O cursor é um âncora sem tamanho. */
+export const noPonto = (x: number, y: number): Retangulo => ({ left: x, top: y, right: x, bottom: y });
+
+export function posicionar(opcoes: {
+  ancora: Retangulo;
+  peca: Tamanho;
+  janela: Tamanho;
+  /** A folga entre o âncora e a peça (8 px na janelinha, 4 px no menu). */
+  folga: number;
+  /** A distância mínima da borda da janela. */
+  margem: number;
+}): Posicao {
+  const { ancora, peca, janela, folga, margem } = opcoes;
+
+  // Para o lado: alinhada pela esquerda do âncora; se passar da borda direita, pela borda direita do âncora.
+  let left = ancora.left;
+  let alinhadaADireita = false;
+  if (left + peca.largura > janela.largura - margem) {
+    left = ancora.right - peca.largura;
+    alinhadaADireita = true;
+  }
+  // Nunca sai pela esquerda nem pela direita (numa janela mais estreita que a peça, vale a esquerda).
+  left = Math.min(left, janela.largura - margem - peca.largura);
+  left = Math.max(left, margem);
+
+  // Para baixo ou para cima.
+  const embaixo = janela.altura - margem - (ancora.bottom + folga);
+  const emCima = ancora.top - folga - margem;
+  const cabeEmbaixo = peca.altura <= embaixo;
+  const paraCima = !cabeEmbaixo && emCima > embaixo;
+  const espaco = Math.max(paraCima ? emCima : embaixo, 0);
+  const altura = Math.min(peca.altura, espaco);
+  const top = paraCima ? ancora.top - folga - altura : ancora.bottom + folga;
+
+  return { left, top, alturaMaxima: espaco, paraCima, alinhadaADireita };
+}

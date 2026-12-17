@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { BotaoDeIcone } from "./Botao";
 
 type EntradaBase = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style" | "size" | "value" | "onChange" | "defaultValue">;
@@ -52,8 +52,9 @@ export type PropsDoCampoComLista = EntradaBase & {
   /** Na janela de configurações a lista fica sem caixa: só o valor e a setinha. */
   semCaixa?: boolean;
   falta?: boolean;
-  /** O lugar da lista: recebe o id que o campo aponta com aria-controls, e só é desenhado com a lista aberta. */
-  lista?: (idDaLista: string) => ReactNode;
+  /** O lugar da lista: recebe o id que o campo aponta com aria-controls e o campo, de onde a lista abre; só é desenhado
+   * com a lista aberta. É o Menu (`papel="lista"`, `id`, `ancora`): ver Menu.tsx. */
+  lista?: (idDaLista: string, ancora: RefObject<HTMLElement | null>) => ReactNode;
   /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
   "data-forcar"?: string;
 };
@@ -62,6 +63,7 @@ export type PropsDoCampoComLista = EntradaBase & {
 export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, aoAlternar, semCaixa, falta, lista, "data-forcar": forcar, ...resto }: PropsDoCampoComLista) {
   const idDaLista = useId();
   const idDoAviso = useId();
+  const caixa = useRef<HTMLSpanElement>(null);
 
   const aoTeclar = (e: KeyboardEvent<HTMLInputElement>) => {
     resto.onKeyDown?.(e);
@@ -72,6 +74,13 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
     } else if (e.key === "ArrowDown" && !aberta) {
       e.preventDefault();
       aoAlternar(true);
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && aberta) {
+      // Com a lista aberta, as setas entram nela (o foco passa para a linha); a ↑ na primeira linha volta para o campo.
+      const linhas = document.getElementById(idDaLista)?.querySelectorAll<HTMLElement>("[data-linha]:not([aria-disabled])");
+      if (linhas?.length) {
+        e.preventDefault();
+        linhas[e.key === "ArrowDown" ? 0 : linhas.length - 1].focus();
+      }
     } else if (e.key === "Escape" && aberta) {
       // Esc fecha a peça da frente: aqui, a lista; o que está atrás só fecha no Esc seguinte.
       e.preventDefault();
@@ -81,7 +90,7 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
   };
 
   return (
-    <span className="ap-campo ap-campo--lista" data-sem-caixa={semCaixa ? "" : undefined} data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
+    <span ref={caixa} className="ap-campo ap-campo--lista" data-sem-caixa={semCaixa ? "" : undefined} data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
       <input
         {...resto}
         className="ap-campo__entrada"
@@ -104,7 +113,7 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
       ) : null}
       {/* A setinha é para o mouse; o teclado abre pela seta para baixo, por isso fica fora da ordem do Tab. */}
       <BotaoDeIcone nome={aberta ? "Fechar a lista" : "Abrir a lista"} icone="abrir-lista" altura={24} tabIndex={-1} disabled={resto.disabled} ligado={aberta} onClick={() => aoAlternar(!aberta)} />
-      {aberta && lista ? <span className="ap-campo__lugar-da-lista">{lista(idDaLista)}</span> : null}
+      {aberta && lista ? <span className="ap-campo__lugar-da-lista">{lista(idDaLista, caixa)}</span> : null}
     </span>
   );
 }

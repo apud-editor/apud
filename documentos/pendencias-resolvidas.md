@@ -654,3 +654,10 @@ Eram os itens 1 a 4 do grupo "Etapa 5" em `pendencias.md`. O desenho está em `d
 ## Resolvidas na R5e-1, as peças comuns de base (17/12/2026)
 Era parte do item 1 do grupo "Etapa 5" em `pendencias.md`. O detalhe está em `documentos/estado/R5e-1.md`.
 - **As peças comuns de base, em código:** o ícone (pelo nome da função, com os traços da Iconoir, da Lucide e os quatro desenhados), o botão e o botão de ícone, o campo de texto, o campo com lista e o campo que falta, a escolha entre poucas e o círculo de escolha, o interruptor, a etiqueta, a marca de estado, o Selecionar e o vazio, em `src/pecas/`, com a galeria do `npm run dev`. Nenhuma tela de hoje as usa; o que falta (o menu, a janelinha, a janela, o aviso, a dica, o "?" e as seis da R5a) é a R5e-2.
+
+## Resolvidas na R5e-2, as peças que flutuam e o fecho da etapa 5 (17/12/2026)
+Era o grupo "Etapa 5" de `pendencias.md`, que saiu inteiro. O detalhe está em `documentos/estado/R5e-2.md`.
+- **As peças que flutuam, em código:** o menu (e a lista do campo com lista, no lugar que a R5e-1 deixou), a janelinha, a janela (com a confirmação de perda), o aviso, a dica do mouse e o "?", em `src/pecas/`, com a regra "uma peça leve por vez" num lugar só (`src/pecas/camadas.ts`).
+- **As seis peças da R5a na galeria,** com dados de mentira: "Inserir ▾", "Tabela ▾" (a 1400 e a 1000 px), o "?" do PDF/A, "Modelo mudou", Juntar obras e Destravar as obras. Ligá-las ao motor ficou para a etapa 6 (item 24 do grupo "Etapa 6").
+- **Os itens 2, 3 e 4 do grupo** (as licenças, a faixa amarela e o "um passo mais claro") foram para o grupo "Etapa 6" (itens 23 e 26).
+
