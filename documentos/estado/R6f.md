@@ -28,7 +28,7 @@ A tela que abre o Apud foi refeita com as peças de `src/pecas/` e o estilo novo
 
 ## O que a sessão decidiu sozinha (pequenos ajustes)
 - O círculo de Selecionar fica no canto de cima, à esquerda, da prévia; o ⋯ no canto de baixo, à direita, do cartão.
-- A prévia ocupa 168 px de altura no cartão, com a folha em 62% da largura, cortada embaixo (o alto da página é o que diz qual trabalho é).
+- **A prévia como no Google Docs** (pedido do Francisco, 17/12/2026, depois das primeiras fotos): a folha ocupa o alto inteiro do cartão (200 px), na largura dele, cortada embaixo, sem o fundo azul em volta (as cores `previa-fundo` e `previa-escolhida` não são mais usadas nesta tela). O cartão se destaca do fundo pela linha e pela sombra leve (`sombra-relevo`; com o mouse, `sombra-folha`). O escolhido ganha a borda em `destaque` e o nome e o pé em `marcado`. O círculo de Selecionar, sobre a folha branca, leva um anel na cor do cartão (no escuro, o cobalto claro não se destacaria do branco). A prévia passou a ser desenhada com 640 px de largura (era 480), para ficar nítida no cartão maior.
 - Na lista, o rótulo da pasta e as marcas ficam na ponta direita da coluna do nome.
 - A tela tem 40 px de margem dos lados e 36 px entre as seções; o conteúdo vai até 1840 px de largura.
 - O crédito do citeproc-js fica no pé, em letra de apoio.

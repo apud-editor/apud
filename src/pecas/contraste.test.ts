@@ -87,11 +87,11 @@ const CONTROLE: [Lado, Lado][] = [
   ["destaque", "campo"], // o interruptor ligado sobre o campo em volta
   ["icone", "moldura-previa"], // os botões de ícone sobre a moldura da Prévia (R6a)
   // A tela Trabalhos (R6f): o quadrado da pasta (no claro, o desenho forte sobre o fundo suave; no escuro, o desenho na
-  // cor do fundo sobre a cor cheia); o círculo de Selecionar escolhido sobre a prévia; a lupa da busca.
+  // cor do fundo sobre a cor cheia); o círculo de Selecionar sobre a prévia; a lupa da busca.
   ...PASTAS.map((p): [Lado, Lado] => [`pasta-${p}`, `pasta-${p}-fundo`]),
   ...PASTAS.map((p): [Lado, Lado] => ["fundo", `pasta-${p}`]),
-  ["destaque", "previa-fundo"],
-  ["destaque", "previa-escolhida"],
+  // O círculo sobre a prévia (a folha branca, nos dois temas) leva um anel de 2 px em superficie: o par que conta é o
+  // destaque sobre superficie (acima), e não sobre a folha, que no escuro ficaria abaixo de 3:1.
   ["icone", "campo"],
 ];
 

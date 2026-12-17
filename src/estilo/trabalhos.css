@@ -384,6 +384,8 @@
   padding: 0;
   list-style: none;
 }
+/* O cartão do trabalho, como no Google Docs (pedido do Francisco, 17/12/2026): a prévia ocupa o alto inteiro do cartão,
+   sem moldura em volta; o cartão se destaca do fundo pela linha e por uma sombra leve, que cresce um pouco com o mouse. */
 .tt-cartao {
   position: relative;
   display: flex;
@@ -391,12 +393,22 @@
   border: 1px solid var(--linha);
   border-radius: var(--canto-10);
   background: var(--superficie);
+  box-shadow: var(--sombra-relevo);
 }
 .tt-cartao:hover {
   border-color: var(--linha-mais);
+  box-shadow: var(--sombra-folha);
 }
 .tt-cartao[data-escolhido] {
-  border-color: var(--linha-mais);
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+.tt-cartao[data-escolhido] .tt-cartao__pe,
+.tt-cartao[data-escolhido] .tt-item {
+  background: var(--marcado);
+}
+.tt-cartao[data-escolhido] .tt-cartao__pe {
+  border-radius: 0 0 var(--canto-10) var(--canto-10);
 }
 .tt-cartao[data-de-onde-veio] {
   border-color: var(--destaque);
@@ -419,27 +431,20 @@
   text-align: left;
   cursor: pointer;
 }
+/* A prévia: a folha inteira na largura do cartão, cortada embaixo (o alto da primeira página é o que diz qual trabalho é). */
 .tt-cartao__previa {
   position: relative;
-  display: flex;
-  justify-content: center;
-  height: 168px;
-  padding-top: calc(var(--esp-16) + var(--esp-2));
+  display: block;
+  height: 200px;
   overflow: hidden;
+  border-bottom: 1px solid var(--linha);
   border-radius: var(--canto-10) var(--canto-10) 0 0;
-  background: var(--previa-fundo);
-}
-.tt-cartao[data-escolhido] .tt-cartao__previa {
-  background: var(--previa-escolhida);
+  background: var(--folha);
 }
 .tt-folha {
-  box-sizing: border-box;
-  width: 62%;
-  aspect-ratio: 210 / 297;
-  flex: none;
-  overflow: hidden;
+  display: block;
+  width: 100%;
   background: var(--folha);
-  box-shadow: var(--sombra-folha);
 }
 .tt-folha__imagem {
   display: block;
@@ -448,9 +453,9 @@
 }
 .tt-folha__nome {
   display: block;
-  padding: 22% 12% 0;
+  padding: 64px var(--esp-24) 0;
   color: var(--folha-letra);
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-base);
   font-weight: 600;
   line-height: 1.35;
   text-align: center;
@@ -493,6 +498,12 @@
   position: absolute;
   top: var(--esp-8);
   left: var(--esp-8);
+}
+
+/* Sobre a prévia (a folha é branca nos dois temas), o círculo leva um anel na cor do cartão: no escuro, o cobalto claro
+   não se destacaria do branco. */
+.tt-cartao > .tt-circulo .ap-selecionar__circulo {
+  box-shadow: 0 0 0 2px var(--superficie);
 }
 
 /* O círculo de Selecionar aparece com o mouse, com o foco e no modo de escolher. */
