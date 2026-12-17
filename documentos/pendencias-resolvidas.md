@@ -708,3 +708,14 @@ Eram os itens 2, 11, 26 e 27 do grupo "Etapa 6" em `pendencias.md`, a parte "Pre
 - **"Exportar…" e "Mostrar na pasta" no ⋯ do trabalho** (item 27 e parte do 25): o ⋯ ficou Mostrar na pasta · Exportar… · Renomear… · Duplicar · Mover para… · Apagar. "Exportar…" abre a janela Exportar sem abrir o trabalho no editor. "Travar as obras" vai para a R6j, junto com "Destravar" (decisão do Francisco).
 - **A janela Preferências de verdade** (parte do item 25): no lugar da janelinha provisória da R6f.
 - **A janela "Importar" dos modelos** (parte do item 28): refeita com as peças, sem as frases de explicação.
+
+## Resolvidas na R6i, citar (17/12/2026)
+Eram os itens M-21 a M-27, M-47 e M-74 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5), a parte "Selecionar como ícone" do item 19 e a parte "o círculo único de Selecionar" do item 20 do grupo "Etapa 6" em `pendencias.md`, e a parte da `JanelinhaDaCitacao.tsx` do item 22.
+- **O "@" procura no trabalho e na biblioteca** (M-23, M-24, M-69): a lista abre sob o cursor na peça `Menu`, com "Neste trabalho" e "Na biblioteca", a linha marcada sempre à vista; uma obra da biblioteca entra no trabalho ao ser citada; "Nova obra" abre um formulário curto (sobrenome, título, ano) sem sair da frase; colar um DOI traz a obra.
+- **Várias obras numa citação** (M-22): "Outra obra" na janelinha (e o cartãozinho "outra obra · ou digite ;" logo depois de citar), com a página e o antes/depois de cada obra.
+- **A janelinha da citação** (M-25, M-21): abre ao lado ou acima da citação sem cobrir o texto citado, com o mesmo jeito da janela; autores de mesmo sobrenome se distinguem pelo ano, pela letra e pelo título; o lápis leva a editar a obra.
+- **A janela "Editar citação" cabe na tela** (M-26): rola por dentro e os botões ficam fixos embaixo.
+- **A gaveta Referências** (M-27, M-47): lista com busca e ordem; a obra abre no lugar, com a referência e as ações; "Selecionar" (ícone a 1000 px), círculo nas obras e as ações num cartão no pé; cadeado cinza na obra travada; etiquetas "só neste trabalho" (cinza) e "faltam dados" (amarela).
+- **O cartão da citação pelo teclado** (M-74): as setas até a citação abrem o cartão, como o mouse.
+- **O aviso "Tab transformar em citação"**: virou o cartãozinho junto da frase (a mesma peça do "outra obra").
+

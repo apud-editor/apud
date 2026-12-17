@@ -297,13 +297,13 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-18 | Os menus da barra | Resolvido no desenho: R3a (o Esc do menu devolve o foco) e R3b (os itens dos menus Editar e Inserir). A busca geral (Ctrl+K): depois da V2 | Etapa 6: **feito na R6a** (os menus do cabeçalho na peça Menu) |
 | M-19 | A janela da nota cobre o texto | Resolvido no desenho: R3b (a nota abre embaixo da linha, sem janela, Alt+N). **Não aparece com este número nos cinco textos.** Escrever no pé da página: depois da V2 | Etapa 6: **feito na R6b** (a nota abre numa janelinha embaixo da marca; o Alt+N não existe no código e não foi criado) |
 | M-20 | Três jeitos de inserir, com listas diferentes | Resolvido no desenho: R3b | Etapa 6: **feito na R6b** (a lista única do Inserir ▾, do menu Inserir e da "/") |
-| M-21 | Autores com o mesmo sobrenome não se distinguem | Resolvido no desenho: R3c | Etapa 6 |
-| M-22 | Citar várias obras: o caminho existe, mas não se vê | Resolvido no desenho: R3c | Etapa 6 |
-| M-23 | O "@" não procura na biblioteca | Resolvido no desenho: R3c | Etapa 6 |
-| M-24 | Inserir uma citação ainda interrompe, fora do DOI | Resolvido no desenho: R3c | Etapa 6 |
-| M-25 | A janelinha da citação cobre o texto que se cita, e fala outra língua que a janela | Resolvido no desenho: R3c (a R3a deu a regra; a R3b e a R3d mandaram para ela) | Etapa 6 |
-| M-26 | A janela "Editar citação" é mais alta que a tela | Resolvido no desenho: R3c | Etapa 6 |
-| M-27 | A gaveta vista do texto | Resolvido no desenho: R3c (o "Citar" a partir da lista). A Estrutura que leva ao começo da lista: já no código, R2d-2 | Etapa 6 |
+| M-21 | Autores com o mesmo sobrenome não se distinguem | Resolvido no desenho: R3c | Etapa 6: **feito na R6i** |
+| M-22 | Citar várias obras: o caminho existe, mas não se vê | Resolvido no desenho: R3c | Etapa 6: **feito na R6i** |
+| M-23 | O "@" não procura na biblioteca | Resolvido no desenho: R3c | Etapa 6: **feito na R6i** |
+| M-24 | Inserir uma citação ainda interrompe, fora do DOI | Resolvido no desenho: R3c | Etapa 6: **feito na R6i** |
+| M-25 | A janelinha da citação cobre o texto que se cita, e fala outra língua que a janela | Resolvido no desenho: R3c (a R3a deu a regra; a R3b e a R3d mandaram para ela) | Etapa 6: **feito na R6i** |
+| M-26 | A janela "Editar citação" é mais alta que a tela | Resolvido no desenho: R3c | Etapa 6: **feito na R6i** |
+| M-27 | A gaveta vista do texto | Resolvido no desenho: R3c (o "Citar" a partir da lista). A Estrutura que leva ao começo da lista: já no código, R2d-2 | Etapa 6: **feito na R6i** |
 | M-28 | Um espaço antes da pontuação, na tela | Etapa 4 (com "a citação mais quieta no texto") | Etapa 6: **feito na R6b** |
 | M-29 | A Abertura é um mundo à parte | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos); etapa 6: **feito na R6c** (cada página num cartão, na coluna do texto, com o "+" entre os elementos e a seleção como a do bloco) |
 | M-30 | "Tirar da abertura" não tem volta | Resolvido no desenho: R3b | Parte 1 (Abertura em blocos) (o desfazer único); etapa 6: **feito na R6c** (Delete no cartão selecionado tira, com o aviso e o "Desfazer") |
@@ -323,7 +323,7 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-44 | As preferências do programa não têm lugar | Resolvido no desenho: R3d (a janela) e R3e (o ícone no Painel e a pasta dos trabalhos) | Etapa 6: **feito na R6h** (a janela Preferências, pelo ícone do canto e por Arquivo › "Preferências…", com a troca da pasta dos trabalhos) |
 | M-45 | Não dá para apagar uma obra em uso, e o app não diz por quê nem como | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda) (a cópia fica "só neste trabalho"); etapa 6 |
 | M-46 | A mesma obra aparece duas ou mais vezes na biblioteca | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda) (a biblioteca lembra as obras juntadas); etapa 6 |
-| M-47 | Três listas de obras, cada uma com o seu jeito | Resolvido no desenho: R3c | Etapa 6 |
+| M-47 | Três listas de obras, cada uma com o seu jeito | Resolvido no desenho: R3c | Etapa 6: **feito na R6i** |
 | M-48 | Levar as obras de um trabalho para outro, só uma por vez ou por um arquivo | Resolvido no desenho: R3c | Etapa 6 |
 | M-49 | Editar uma obra muda outros trabalhos, sem dizer na hora | Resolvido no desenho: R3c | Parte 2 (a biblioteca manda); etapa 6 |
 | M-50 | Na lista "Trazer obras", os volumes de uma obra aparecem iguais | Resolvido no desenho: R3c | Etapa 6 |
@@ -345,12 +345,12 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-66 | O "Em branco" aparece para quem faz um modelo | Resolvido no desenho: R3e (o "Em branco" de quem partiu da ABNT sai) | Etapa 6: **feito na R6h** ("Novo modelo" abre o Editor de modelo direto, a partir da ABNT, sem o "Em branco") |
 | M-67 | A etiqueta "Modelo novo" e a faixa "O modelo mudou" | Resolvido no desenho: R3a (na tela do trabalho: aviso e marca "Modelo mudou") e R3e (na lista dos trabalhos) | Etapa 6: **feito na R6h** na lista dos trabalhos (a etiqueta cinza "Modelo mudou", desde a R6f; o selo azul "Modelo novo" de antes saiu); na tela do trabalho, com a R6k |
 | M-68 | Depois de apagar um trabalho, nada avisa nem desfaz | Resolvido no desenho: R3a (o aviso com "Desfazer") e R3e (apagar um trabalho vai para a Lixeira, com "Desfazer") | Etapa 6: **feito na R6f** (o Apud não tira da Lixeira: o trabalho espera o aviso sair antes de ir para lá) |
-| M-69 | As listas do "@" e da "/" não dizem qual linha está marcada | Resolvido no desenho: R3c; R2d-1 já fez as listas dizerem a linha marcada | Etapa 6: **feito na R6b** (a "/" na peça Menu, com a linha marcada sempre à vista) |
+| M-69 | As listas do "@" e da "/" não dizem qual linha está marcada | Resolvido no desenho: R3c; R2d-1 já fez as listas dizerem a linha marcada | Etapa 6: **feito na R6b** (a "/" na peça Menu, com a linha marcada sempre à vista) e **na R6i** (o "@") |
 | M-70 | Não há atalho para pular até o texto | Resolvido no desenho: R3a (do começo até o texto, 8 paradas do Tab em vez de 23) | Etapa 6: **feito na R6a** (8 paradas do Tab até o texto, e o F6) |
 | M-71 | A lista de referências no texto, para o leitor de tela | Resolvido em parte no desenho: R3b (a lista de referências é um bloco que se lê) e R3c (o clique numa referência abre uma janelinha); R2d-1 já fez cada referência se ler | Etapa 6: **feito na R6b** (cada referência é um botão lido pelo próprio texto; conferência com leitor de tela: R6n) |
 | M-72 | Nomes que não batem com a tela, ou que confundem | Resolvido em parte no desenho: R3b (o botão de ícone tem nome). O resto, como o mapa pedia: etapas 5 e 6 | Etapa 6: **feito na R6b** nas peças desta parte (o rótulo do bloco, o Inserir e a nota usam os mesmos nomes da barra); o resto fica para as outras partes |
 | M-73 | As listas do Painel e da Biblioteca não andam pelas setas | Resolvido no desenho: R3c (a lista de obras) e R3e (as listas do Painel) | Etapa 6: **feito na R6f** na tela Trabalhos (a lista de obras é da R6i) |
-| M-74 | O cartão da citação só existe para o mouse | Resolvido no desenho: R3c (a janelinha também abre pelo teclado) | Etapa 6 |
+| M-74 | O cartão da citação só existe para o mouse | Resolvido no desenho: R3c (a janelinha também abre pelo teclado) | Etapa 6: **feito na R6i** |
 | M-75 | As bordas dos campos e dos cartões quase não se veem | Etapa 4 (cor é decisão do Francisco). **Não aparece nos cinco textos; o destino é o do mapa** | — |
 | M-76 | Alvos pequenos | Etapa 4. **Não aparece nos cinco textos; o destino é o do mapa** | — |
 | M-77 | A aba da gaveta aponta para um painel que não existe | Resolvido no desenho: R3c; R2d-1 já fez a aba apontar para um painel que existe | Etapa 6: **feito na R6a** |
