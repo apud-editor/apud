@@ -741,10 +741,15 @@ body.arrastando-bloco * {
 .campo-da-nota p {
   margin: 0;
 }
+/* O pé fica à vista: só o meio da janelinha rola. */
 .janelinha-da-nota__pe {
+  position: sticky;
+  bottom: 0;
   display: flex;
   align-items: center;
   gap: var(--esp-8);
+  padding-top: var(--esp-8);
+  background: var(--superficie);
 }
 .janelinha-da-nota__vao {
   flex: 1;

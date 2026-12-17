@@ -53,6 +53,11 @@ const TEXTO: [Lado, Lado][] = [
   // estado (texto-2 sobre superficie, perigo no "Não salvo") e o que fica sobre a moldura da Prévia.
   ["texto", "moldura-previa"],
   ["texto-2", "moldura-previa"],
+  // O texto e os blocos (R6b, texto-do-editor.css): a citação no texto (letra destaque no fundo citacao), o rótulo do bloco
+  // na margem e a contagem de palavras (texto-2 sobre fundo, já acima), a nota que falta dado (falta-letra sobre
+  // falta-fundo, já acima) e a citação com aviso grave (perigo sobre hover-perigo, já acima).
+  ["destaque", "citacao"],
+  ["texto", "citacao"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */

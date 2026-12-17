@@ -1,6 +1,7 @@
 // As peças do editor: o que ele aceita (títulos, parágrafos, listas, negrito,
 // itálico, sobrescrito) e o que ele recusa de propósito.
 
+import { moverSelecao } from "./mover";
 import { pedacosNoDom } from "./previa-da-citacao";
 import { Extension, Mark, Node, type Editor, type Range } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -148,6 +149,19 @@ const ListasFaceis = Extension.create({
         return true;
       },
       // Sai do bloco e vai para o parágrafo de baixo (ou cria um), com a mão no teclado.
+      // M-11: Alt+↑ e Alt+↓ levam o bloco (ou os blocos selecionados juntos) um lugar para cima ou para baixo.
+      "Alt-ArrowUp": ({ editor }) => {
+        const tr = moverSelecao(editor.state, "cima");
+        if (!tr) return false;
+        editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+      "Alt-ArrowDown": ({ editor }) => {
+        const tr = moverSelecao(editor.state, "baixo");
+        if (!tr) return false;
+        editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      },
       "Alt-Enter": ({ editor }) => {
         const tr = sairParaOProximo(editor.state);
         if (!tr) return false;
