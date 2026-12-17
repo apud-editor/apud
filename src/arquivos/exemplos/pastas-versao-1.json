@@ -1,0 +1,15 @@
+{
+  "formato": "apud-pastas",
+  "versao": 1,
+  "pastas": {
+    "Disciplinas": {
+      "cor": "violeta"
+    },
+    "Estágio": {
+      "cor": "verde"
+    },
+    "TCC": {
+      "cor": "ambar"
+    }
+  }
+}

@@ -53,6 +53,11 @@ const TEXTO: [Lado, Lado][] = [
   // estado (texto-2 sobre superficie, perigo no "Não salvo") e o que fica sobre a moldura da Prévia.
   ["texto", "moldura-previa"],
   ["texto-2", "moldura-previa"],
+  // A tela Trabalhos (R6f, trabalhos.css): o nome na folha em branco; a linha da lista com o mouse e a escolhida (texto e
+  // texto-2 sobre hover-linha e marcado); a aba aberta e "Selecionar" aceso (destaque sobre marcado, acima).
+  ["folha-letra", "folha"],
+  ["texto", "hover-linha"],
+  ["texto-2", "hover-linha"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
@@ -76,6 +81,13 @@ const CONTROLE: [Lado, Lado][] = [
   ["texto-2", "campo"], // a borda do interruptor desligado, com o mouse
   ["destaque", "campo"], // o interruptor ligado sobre o campo em volta
   ["icone", "moldura-previa"], // os botões de ícone sobre a moldura da Prévia (R6a)
+  // A tela Trabalhos (R6f): o quadrado da pasta (no claro, o desenho forte sobre o fundo suave; no escuro, o desenho na
+  // cor do fundo sobre a cor cheia); o círculo de Selecionar escolhido sobre a prévia; a lupa da busca.
+  ...PASTAS.map((p): [Lado, Lado] => [`pasta-${p}`, `pasta-${p}-fundo`]),
+  ...PASTAS.map((p): [Lado, Lado] => ["fundo", `pasta-${p}`]),
+  ["destaque", "previa-fundo"],
+  ["destaque", "previa-escolhida"],
+  ["icone", "campo"],
 ];
 
 describe("o contraste das cores das peças comuns (R5e-1)", () => {

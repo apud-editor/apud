@@ -15,7 +15,9 @@
 //! Desde a R3g-3, o que é do Apud (a biblioteca, os modelos e as cópias de segurança) mora na subpasta
 //! "Arquivos do Apud"; onde fica cada coisa, e a mudança dos arquivos de antes, estão no módulo `lugares`.
 
+mod da_tela_trabalhos;
 mod lugares;
+pub use da_tela_trabalhos::{ler_dados_das_pastas, salvar_dados_das_pastas, PreviaFeita, Previas, ARQUIVO_DOS_DADOS_DAS_PASTAS, PASTA_DAS_PREVIAS};
 pub use lugares::{Lugares, Mudanca, MARCA_DA_MUDANCA, MARCA_DA_PASTA_DO_APUD, PASTA_DAS_COPIAS, PASTA_DAS_COPIAS_ANTIGA, PASTA_DO_APUD};
 
 use std::fs::{self, OpenOptions};

@@ -69,6 +69,7 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | `moldura-previa` | #e9edf5 | #17181a | Moldura em volta da página, na Prévia. |
 | `atras-da-folha` | #eef2fa | #1f2023 | Atrás da folha, em Novo trabalho. |
 | `folha` | #ffffff | #ffffff | A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. |
+| `folha-letra` | #262626 | #262626 | A letra sobre a folha: o nome na folha em branco do trabalho que ainda não tem prévia, na tela Trabalhos (R6f). Escura nos dois temas, como a folha é branca nos dois. |
 | `tabela-cabecalho` | #f4f6fb | #26272b | Cabeçalho da tabela, no editor; a caixa da referência no formulário da obra. |
 | `tabela-linha` | #d5dbe8 | #44474f | Linhas da tabela, no editor; o fio em volta da folha. |
 | `quebra` | #b3bccd | #5d6270 | Linha tracejada da quebra de página. |

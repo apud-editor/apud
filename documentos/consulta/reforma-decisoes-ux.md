@@ -333,21 +333,21 @@ Fora esses, **nenhum item ficou sem destino.**
 | M-56 | O Markdown esconde a escolha "Texto pronto" × "Para o Pandoc" quando não há citação | Resolvido no desenho: R3e | Etapa 6 |
 | M-57 | Uma frase de explicação em cada formato | Resolvido no desenho: R3e | Etapa 6 |
 | M-58 | A pasta dos trabalhos mistura tudo | Resolvido no desenho: R3e | Parte 3 (subpasta) |
-| M-59 | "Seus trabalhos" esconde os trabalhos das pastas e não tem os recentes | Resolvido no desenho: R3e | Etapa 6 |
+| M-59 | "Seus trabalhos" esconde os trabalhos das pastas e não tem os recentes | Resolvido no desenho: R3e | Etapa 6: **feito na R6f** |
 | M-60 | Apagar uma pasta se chama "Desfazer a pasta…" | Já no código: R2d-2 | — |
-| M-61 | A lista se ordena por uma data e mostra outra | Resolvido no desenho: R3e | Etapa 6 |
-| M-62 | A tela "Trabalhos" não se organiza à vista | Resolvido no desenho: R3e (as três abas do Painel no mesmo jeito). O desenho dos cartões: etapa 4 | Etapa 6 |
-| M-63 | O trabalho não se renomeia, não se duplica e não se abre pelo ⋯ | Resolvido no desenho: R3e | Etapa 6 |
-| M-64 | Pôr vários trabalhos numa pasta é um por um, e só há um nível | Resolvido no desenho: R3e (vários de uma vez; uma pasta dentro de outra continua fora) | Etapa 6 |
+| M-61 | A lista se ordena por uma data e mostra outra | Resolvido no desenho: R3e | Etapa 6: **feito na R6f** |
+| M-62 | A tela "Trabalhos" não se organiza à vista | Resolvido no desenho: R3e (as três abas do Painel no mesmo jeito). O desenho dos cartões: etapa 4 | Etapa 6: **feito na R6f** (a tela Trabalhos; Modelos e Biblioteca ganharam a barra do alto nova) |
+| M-63 | O trabalho não se renomeia, não se duplica e não se abre pelo ⋯ | Resolvido no desenho: R3e | Etapa 6: **feito na R6f** |
+| M-64 | Pôr vários trabalhos numa pasta é um por um, e só há um nível | Resolvido no desenho: R3e (vários de uma vez; uma pasta dentro de outra continua fora) | Etapa 6: **feito na R6f** |
 | M-65 | As explicações das janelas do Painel | Resolvido no desenho: R3e | Etapa 6 |
 | M-66 | O "Em branco" aparece para quem faz um modelo | Resolvido no desenho: R3e (o "Em branco" de quem partiu da ABNT sai) | Etapa 6 |
 | M-67 | A etiqueta "Modelo novo" e a faixa "O modelo mudou" | Resolvido no desenho: R3a (na tela do trabalho: aviso e marca "Modelo mudou") e R3e (na lista dos trabalhos) | Etapa 6 |
-| M-68 | Depois de apagar um trabalho, nada avisa nem desfaz | Resolvido no desenho: R3a (o aviso com "Desfazer") e R3e (apagar um trabalho vai para a Lixeira, com "Desfazer") | Etapa 6 (conferir se o Apud tira da Lixeira) |
+| M-68 | Depois de apagar um trabalho, nada avisa nem desfaz | Resolvido no desenho: R3a (o aviso com "Desfazer") e R3e (apagar um trabalho vai para a Lixeira, com "Desfazer") | Etapa 6: **feito na R6f** (o Apud não tira da Lixeira: o trabalho espera o aviso sair antes de ir para lá) |
 | M-69 | As listas do "@" e da "/" não dizem qual linha está marcada | Resolvido no desenho: R3c; R2d-1 já fez as listas dizerem a linha marcada | Etapa 6 |
 | M-70 | Não há atalho para pular até o texto | Resolvido no desenho: R3a (do começo até o texto, 8 paradas do Tab em vez de 23) | Etapa 6: **feito na R6a** (8 paradas do Tab até o texto, e o F6) |
 | M-71 | A lista de referências no texto, para o leitor de tela | Resolvido em parte no desenho: R3b (a lista de referências é um bloco que se lê) e R3c (o clique numa referência abre uma janelinha); R2d-1 já fez cada referência se ler | Etapa 6 |
 | M-72 | Nomes que não batem com a tela, ou que confundem | Resolvido em parte no desenho: R3b (o botão de ícone tem nome). O resto, como o mapa pedia: etapas 5 e 6 | Etapa 6 |
-| M-73 | As listas do Painel e da Biblioteca não andam pelas setas | Resolvido no desenho: R3c (a lista de obras) e R3e (as listas do Painel) | Etapa 6 |
+| M-73 | As listas do Painel e da Biblioteca não andam pelas setas | Resolvido no desenho: R3c (a lista de obras) e R3e (as listas do Painel) | Etapa 6: **feito na R6f** na tela Trabalhos (a lista de obras é da R6i) |
 | M-74 | O cartão da citação só existe para o mouse | Resolvido no desenho: R3c (a janelinha também abre pelo teclado) | Etapa 6 |
 | M-75 | As bordas dos campos e dos cartões quase não se veem | Etapa 4 (cor é decisão do Francisco). **Não aparece nos cinco textos; o destino é o do mapa** | — |
 | M-76 | Alvos pequenos | Etapa 4. **Não aparece nos cinco textos; o destino é o do mapa** | — |

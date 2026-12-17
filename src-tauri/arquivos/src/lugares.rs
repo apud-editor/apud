@@ -117,6 +117,17 @@ impl Lugares {
         }
     }
 
+    /// A pasta das prévias da tela Trabalhos (R6f), na subpasta do Apud; sem a subpasta, nenhuma (a tela mostra a folha
+    /// em branco com o nome).
+    pub fn previas(&self) -> Option<PathBuf> {
+        self.pasta_do_apud.as_ref().map(|p| p.join(crate::PASTA_DAS_PREVIAS))
+    }
+
+    /// O arquivo dos dados das pastas da tela Trabalhos (a cor de cada uma, R6f), na subpasta do Apud.
+    pub fn dados_das_pastas(&self) -> Option<PathBuf> {
+        self.pasta_do_apud.as_ref().map(|p| p.join(crate::ARQUIVO_DOS_DADOS_DAS_PASTAS))
+    }
+
     /// Os lugares de antes da R3g-3, na pasta dos trabalhos: valem enquanto a mudança não termina.
     fn antigos(trabalhos: &Path, pasta: Option<PathBuf>, motivo: String) -> Lugares {
         Lugares {

@@ -10,7 +10,7 @@ type Props = {
   /** Os botões, depois do título (`Botao` de 36 px na tela inteira, de 32 px na coluna). Pode não ter nenhum. */
   children?: ReactNode;
   /** Qual título de seção é este na tela (2 por padrão). */
-  nivel?: 2 | 3 | 4;
+  nivel?: 1 | 2 | 3 | 4;
 };
 
 /** O vazio ("a abelha saiu de casa"): o desenho parado, o título e os botões. Os dois arquivos são os de

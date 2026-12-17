@@ -670,3 +670,10 @@ Eram os itens 23, 25, 26, 27 e 28 do grupo "Etapa 6" em `pendencias.md`, a segun
 - **As duas cores que pediam decisão** (item 26): a faixa amarela do campo que falta fica como está (abaixo de 3:1 no claro de propósito, decisão do Francisco de 16/12/2026); o escolhido da escolha entre poucas virou a cor `escolhida` (#FFFFFF no claro, #3E3E3E no escuro).
 - **O contraste da linha marcada do menu no escuro** (item 27): `hover-marcado` passou de #36426B para #323D63, e a letra (4,75:1) e o atalho (4,82:1) passam de 4,5:1; a exceção saiu do teste de contraste.
 - **A cor do véu das janelas** (item 28): o Francisco confirmou `veu-janela` como está (16/12/2026).
+
+## Resolvidas na R6f, a tela Trabalhos (17/12/2026)
+Eram os itens 4 e 6 do grupo "Etapa 6" em `pendencias.md`, a parte da cor da pasta do item 20 e a parte "quando o trabalho foi aberto" do item 10. O detalhe está em `documentos/estado/R6f.md`.
+- **O "Desfazer" de apagar um trabalho** (item 4): o Apud não tira um arquivo da Lixeira do Windows (achar o arquivo certo lá, pelo nome e pela hora, não dá para conferir daqui). O trabalho fica escondido enquanto o aviso com "Desfazer" está na tela e vai para a Lixeira quando o aviso sai; se o Apud fechar antes, vai na hora (`src/telas/trabalhos/apagar-depois.ts`).
+- **A prévia da primeira página** (item 6): medida no Chrome, custa de 20 a 350 ms por trabalho (o PDF inteiro é montado) mais uns 20 ms para desenhar; por isso não é feita a cada gravação, e sim na tela Trabalhos, uma por vez, para as que faltam ou ficaram mais velhas que o arquivo. Mora em "Arquivos do Apud/Prévias". Sem prévia, o cartão mostra a folha em branco com o nome.
+- **A cor da pasta** (parte do item 20): uma de seis, no ⋯ da pasta, guardada em "Arquivos do Apud/Pastas.json" (versão 1, o exemplo em `src/arquivos/exemplos/pastas-versao-1.json`); renomear no Apud leva a cor; sem cor, azul.
+- **Quando o trabalho foi aberto** (parte do item 10): lembrado com as preferências do programa, fora do .apud, para a ordem "Aberto por último".
