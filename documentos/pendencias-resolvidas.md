@@ -670,3 +670,9 @@ Eram os itens 23, 25, 26, 27 e 28 do grupo "Etapa 6" em `pendencias.md`, a segun
 - **As duas cores que pediam decisão** (item 26): a faixa amarela do campo que falta fica como está (abaixo de 3:1 no claro de propósito, decisão do Francisco de 16/12/2026); o escolhido da escolha entre poucas virou a cor `escolhida` (#FFFFFF no claro, #3E3E3E no escuro).
 - **O contraste da linha marcada do menu no escuro** (item 27): `hover-marcado` passou de #36426B para #323D63, e a letra (4,75:1) e o atalho (4,82:1) passam de 4,5:1; a exceção saiu do teste de contraste.
 - **A cor do véu das janelas** (item 28): o Francisco confirmou `veu-janela` como está (16/12/2026).
+
+## Resolvidas na R6b, o texto e os blocos (17/12/2026)
+Eram o item 15 (a parte do texto do editor), o item 18 e a parte "Inserir ▾" do item 24 do grupo "Etapa 6" em `pendencias.md`. O detalhe está em `documentos/estado/R6b.md`.
+- **A letra do texto** (item 15, a parte do texto): o texto do trabalho, os títulos, a citação longa, a tabela, a legenda e a fonte da figura usam a IBM Plex Sans nos passos `texto-*`. A entrelinha e o tamanho do modelo só valem na Prévia e no PDF; o texto da tela não muda com eles.
+- **M-28, o espaço antes da pontuação** (item 18): o fundo da citação no texto não ocupa lugar, e o ponto final encosta no parêntese.
+- **O "Inserir ▾"** (item 24, a parte do Inserir): o botão da barra, o menu Inserir do cabeçalho e a "/" mostram a mesma lista (`src/editor/lista-de-inserir.ts`), com busca, três grupos, ícone, atalho e "ir até" para o que já existe e é único.

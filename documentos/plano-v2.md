@@ -1176,7 +1176,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | Parte | O que refaz | Modelo | Roda |
         | --- | --- | --- | --- |
         | R6a, a moldura da tela de escrita: **feita em 17/12/2026** (documentos/estado/R6a.md) | O cabeçalho e a barra de ferramentas numa peça só, os menus do cabeçalho na peça `Menu` (com "Importar…"), as gavetas (a Estrutura, a lista dela, as Referências, as Opções do bloco e a Prévia) com o cabeçalho de 40 px e o ✕, a tira de ícones, o texto no lugar (centrado, deslizando, com a linha do cursor parada), a barra de estado, a janela de 1000 px, o teclado (uma parada por área, F6 e Esc), os avisos (`LugarDosAvisos` na raiz), a letra IBM Plex Sans na moldura, as licenças no "Sobre o Apud" e as quatro cores | Sonnet | Sozinha, primeiro |
-        | R6b | O texto e os blocos: a letra do texto, o bloco selecionado, o ⚙ na margem, "Inserir ▾" e a "/", a citação no texto, a nota, as quebras e o "+", "Ver elementos" | Sonnet | Trilha A, depois da R6a (junto com a R6f) |
+        | R6b, o texto e os blocos: **feita em 17/12/2026** (documentos/estado/R6b.md) | O texto e os blocos: a letra do texto, o bloco selecionado, o ⚙ na margem, "Inserir ▾" e a "/", a citação no texto, a nota, as quebras e o "+", "Ver elementos" | Sonnet | Trilha A, depois da R6a (junto com a R6f); a próxima da trilha é a R6c |
         | R6c | A Abertura, a tabela ("Tabela ▾" e a barra) e as figuras | Sonnet | Trilha A, depois da R6b |
         | R6d | O modo foco e o Localizar e substituir | Sonnet | Trilha A, depois da R6c |
         | R6e | A Prévia | Sonnet | Trilha A, depois da R6d |
@@ -1190,7 +1190,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R6m | As telas que sobraram | Sonnet | Sozinha, depois das trilhas C e D |
         | R6n | O fecho: tirar o que é de antes da reforma, conferir as nove regras, o roteiro do Francisco | Sonnet | Sozinha, por último |
 
-        A próxima: as trilhas A e B começam juntas, a R6b e a R6f, em duas sessões.
+        A próxima: a R6c (trilha A); a R6f (trilha B) roda em paralelo.
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |
