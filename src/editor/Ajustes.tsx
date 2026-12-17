@@ -582,6 +582,8 @@ export function AjustesDoBloco({
   const alvo = arrasto?.de ?? (passando !== null && podeMover(doc.maybeChild(passando)) ? passando : doCursor());
   const blocoDoAlvo = blocoAjustavel(doc.maybeChild(alvo));
   const lugarDoAlvo = folha.current && podeMover(doc.maybeChild(alvo)) ? medirBloco(editor, folha.current, alvo) : null;
+  // O ⚙ de um bloco diferente do modelo (com um "só este") fica em destaque, sem fundo e sem ponto (R6b).
+  const blocoDiferente = Object.keys((doc.maybeChild(alvo)?.attrs.excecoes as Record<string, string> | null | undefined) ?? {}).length > 0;
   const lugarDaJanela = folha.current && janela && bloco ? medirBloco(editor, folha.current, janela.indice) : null;
 
   // A janelinha inteira à vista e sem cobrir o que a pessoa está ajustando (17e-B): embaixo do bloco; se não couber, em
@@ -686,6 +688,7 @@ export function AjustesDoBloco({
           type="button"
           className="engrenagem"
           data-ajustes=""
+          data-diferente={blocoDiferente ? "" : undefined}
           style={{ top: lugarDoAlvo.top, left: Math.max(4, lugarDoAlvo.left - 34) }}
           aria-label={`Ajustes: ${nomeDoBloco(blocoDoAlvo)} (${ATALHO_DOS_AJUSTES.texto})`}
           title={`Ajustes ${desteBloco(blocoDoAlvo)} (${ATALHO_DOS_AJUSTES.texto})`}

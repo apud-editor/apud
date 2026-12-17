@@ -15,7 +15,7 @@ const estiloDasPecas = arquivosDeEstilo.map((n) => ({ nome: `src/estilo/${n}`, c
 const galeriaCss = { nome: "src/pecas/galeria/galeria.css", css: readFileSync("src/pecas/galeria/galeria.css", "utf-8") };
 /** As telas refeitas na etapa 6, no fim do índice, depois das peças: valem as mesmas regras de cor, medida, variável e letra
  *  (CLAUDE.md, "A regra das variáveis"). Cada parte que refaz uma tela põe o arquivo dela aqui. */
-const TELAS_REFEITAS = ["moldura.css", "trabalhos.css"];
+const TELAS_REFEITAS = ["moldura.css", "texto-do-editor.css", "trabalhos.css"];
 const estiloDasTelas = TELAS_REFEITAS.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
 
 /** Os .ts e .tsx de src/pecas (sem os testes e as ajudas dos testes). */
@@ -96,7 +96,11 @@ describe("o estilo das peças comuns (R5e-1)", () => {
     const deAntes = [...usadas].filter(([v]) => antes.has(v)).map(([v, onde]) => `${onde}: ${v}`);
     expect(deAntes).toEqual([]);
     // As --md-* são as medidas que a moldura calcula na hora (o lugar do texto, useTextoNoLugar.ts): não moram no tema.
-    const faltam = [...usadas].filter(([v]) => !v.startsWith("--md-") && !new RegExp(`${v}\\s*:`).test(tema)).map(([v, onde]) => `${onde}: ${v}`);
+    // Uma variável que o próprio arquivo declara (--etiqueta-do-bloco, em texto-do-editor.css, R6b) também existe.
+    const textoDe = (nome: string) => [...estiloDasPecas, galeriaCss, ...estiloDasTelas].find((a) => a.nome === nome)?.css ?? "";
+    const faltam = [...usadas]
+      .filter(([v, onde]) => !v.startsWith("--md-") && !new RegExp(`${v}\\s*:`).test(tema) && !new RegExp(`${v}\\s*:`).test(semComentarios(textoDe(onde))))
+      .map(([v, onde]) => `${onde}: ${v}`);
     expect(faltam).toEqual([]);
   });
 

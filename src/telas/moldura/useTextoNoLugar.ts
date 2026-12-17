@@ -9,8 +9,8 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { rolagemParaManterOCursor, type Lugar } from "./lugar-do-texto";
 
-/** O espaço que a etiqueta do tipo do bloco pede à esquerda do texto (editor-barra-superior.css: left -134 px). */
-const ESPACO_DA_ETIQUETA = 134;
+/** O espaço que a etiqueta do tipo do bloco pede à esquerda do texto (texto-do-editor.css: 62 px da caixa do bloco mais 80 px de largura). */
+const ESPACO_DA_ETIQUETA = 142;
 
 /** Quanto a área do texto anda para a direita, dentro da folha: o bastante para o centro dela cair no centro da janela,
  *  sem passar da borda direita da folha nem da esquerda. */
@@ -49,7 +49,7 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, lugar: Lug
     const caixa = el.getBoundingClientRect();
     const deslocar = Math.round(deslocamentoDoTexto(window.innerWidth, caixa.left, el.clientWidth, area));
     el.style.setProperty("--md-deslocar", `${deslocar}px`);
-    // A etiqueta do tipo mora 134 px à esquerda do bloco: sem esse espaço, ela sai (moldura.css).
+    // A etiqueta do tipo mora 142 px à esquerda do bloco: sem esse espaço, ela sai (moldura.css).
     el.toggleAttribute("data-sem-etiqueta", deslocar + margem < ESPACO_DA_ETIQUETA);
     if (antes === null) return;
     const depois = topoDoCursor(editorAtual.current, el);

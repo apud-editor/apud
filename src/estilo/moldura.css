@@ -483,6 +483,7 @@
 .md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > *::after {
   top: auto;
   bottom: 100%;
+  right: auto;
   left: 0;
   width: auto;
   margin-bottom: var(--esp-2);

@@ -1,70 +1,3 @@
-/* Etapa 2d: contorno do bloco, alça de arrastar e linha cobalto. */
-
-/* Tracejado fino ao passar o mouse; contínuo em cobalto no bloco do cursor (só com o editor em foco). */
-.texto > .bloco-sobre:not(.quebra) {
-  outline: 1px dashed var(--borda-forte);
-  outline-offset: 6px;
-  border-radius: var(--canto-4);
-}
-.texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
-  outline: 1.5px solid var(--destaque);
-  outline-offset: 6px;
-  border-radius: var(--canto-4);
-}
-.texto > .bloco-arrastado {
-  opacity: 0.45;
-}
-
-/* A alça ⋮⋮ fica entre a etiqueta e o ⚙. */
-.alca {
-  position: absolute;
-  z-index: 4;
-  width: 20px;
-  height: 28px;
-  margin-top: var(--esp-4);
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: var(--canto-6);
-  background: none;
-  color: var(--tinta-suave);
-  cursor: grab;
-}
-.alca:hover,
-.alca:focus-visible {
-  background: var(--cab);
-  color: var(--destaque);
-  border-color: var(--destaque);
-}
-body.arrastando-bloco,
-body.arrastando-bloco * {
-  cursor: grabbing !important;
-  user-select: none;
-}
-
-/* Onde o bloco vai cair. */
-.linha-de-soltura {
-  position: absolute;
-  z-index: 5;
-  height: 0;
-  margin-top: calc(var(--esp-1) * -1);
-  border-top: 2px solid var(--destaque);
-  border-radius: var(--canto-2);
-  pointer-events: none;
-}
-.linha-de-soltura::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: -5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--destaque);
-}
-
 /* "Mover para cima / para baixo" na janelinha. */
 .janelinha-mover {
   display: flex;
@@ -83,7 +16,6 @@ body.arrastando-bloco * {
   opacity: 0.55;
   cursor: default;
 }
-
 /* Prévia: "Atualizar sozinha" e a faixa de prévia desatualizada. */
 .previa-chave {
   display: flex;
@@ -129,7 +61,6 @@ body.arrastando-bloco * {
   opacity: 0.55;
   cursor: default;
 }
-
 /* O painel completo das opções do bloco (etapa 3e). */
 .pc {
   width: 440px;

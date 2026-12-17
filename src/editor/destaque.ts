@@ -47,6 +47,12 @@ export function blocosDaSelecao(estado: EditorState): number[] {
   return indices;
 }
 
+/** "1 palavra", "18 palavras". */
+export function rotuloDasPalavras(texto: string): string {
+  const n = texto.trim() ? texto.trim().split(/\s+/).length : 0;
+  return `${n} ${n === 1 ? "palavra" : "palavras"}`;
+}
+
 function desenhar(estado: EditorState): DecorationSet {
   const { sobre, arrastando } = destaqueAtual(estado);
   const selecionados = new Set(blocosDaSelecao(estado));
@@ -56,7 +62,11 @@ function desenhar(estado: EditorState): DecorationSet {
     if (selecionados.has(indice)) classes.push("bloco-selecionado");
     else if (indice === sobre) classes.push("bloco-sobre");
     if (indice === arrastando) classes.push("bloco-arrastado");
-    if (classes.length) marcas.push(Decoration.node(inicio, inicio + no.nodeSize, { class: classes.join(" ") }));
+    if (!classes.length) return;
+    // O número de palavras só no bloco selecionado (quando é um só), em cima à direita (R6b).
+    const atributos: Record<string, string> = { class: classes.join(" ") };
+    if (selecionados.size === 1 && selecionados.has(indice)) atributos["data-palavras"] = rotuloDasPalavras(no.textContent);
+    marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });
   return DecorationSet.create(estado.doc, marcas);
 }

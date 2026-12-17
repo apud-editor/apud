@@ -113,6 +113,13 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A lista de um campo (a "/") marca a linha pelas setas do campo: a linha marcada fica à vista.
+  const marcadaAgora = visiveis.find((i) => i.tipo === "item" && i.marcado)?.id;
+  useEffect(() => {
+    if (papel !== "lista" || !marcadaAgora) return;
+    caixa.current?.querySelector<HTMLElement>("[data-marcado]")?.scrollIntoView?.({ block: "nearest" });
+  }, [papel, marcadaAgora]);
+
   const andar = (de: number, passo: 1 | -1) => {
     const l = linhas();
     if (!l.length) return;
@@ -217,6 +224,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
               key={it.id}
               type="button"
               data-linha
+              id={id ? `${id}-${it.id}` : undefined}
               className="ap-menu__linha"
               role={papelDaLinha}
               aria-checked={papel !== "lista" && it.marcado !== undefined ? it.marcado : undefined}
@@ -228,6 +236,8 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
               data-perigoso={it.perigoso ? "" : undefined}
               data-forcar={it.forcar}
               tabIndex={-1}
+              // A lista de um campo não tira o foco dele (o texto continua com o cursor enquanto se escolhe).
+              onMouseDown={papel === "lista" ? (e) => e.preventDefault() : undefined}
               onClick={() => escolher(it)}
             >
               {it.icone ? <Icone nome={it.icone} tamanho={18} /> : algumIcone ? <span className="ap-menu__sem-icone" aria-hidden="true" /> : null}

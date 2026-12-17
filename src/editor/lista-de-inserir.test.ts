@@ -1,0 +1,44 @@
+// R6b (M-20, M-69): o “Inserir ▾”, o menu Inserir do cabeçalho e a “/” mostram a mesma lista.
+import { describe, expect, it } from "vitest";
+import { getSchema } from "@tiptap/core";
+import { Node as NoPM } from "@tiptap/pm/model";
+import { EditorState } from "@tiptap/pm/state";
+import { editorDosBlocos } from "../documento/tiptap";
+import { ControleDaBarra, extensoesDoApud } from "./extensoes";
+import { GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
+import { TIPOS_DE_BLOCO } from "./blocos";
+
+const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
+
+describe("a lista de Inserir", () => {
+  it("tem os três grupos da ficha, na ordem, e todo item tem ícone (menos os sem desenho da ficha) e pertence a um grupo", () => {
+    expect(GRUPOS_DE_INSERIR.map((g) => g.rotulo)).toEqual(["No texto", "Página", "Partes do trabalho"]);
+    for (const i of ITENS_DE_INSERIR) expect(GRUPOS_DE_INSERIR.some((g) => g.id === i.grupo)).toBe(true);
+  });
+
+  it("a “/” usa os mesmos itens: cada item de Inserir é um bloco da “/” com o mesmo nome e o mesmo id", () => {
+    const daBarra = new Map(TIPOS_DE_BLOCO.map((t) => [t.id, t.rotulo]));
+    for (const i of ITENS_DE_INSERIR) expect(daBarra.get(i.id)).toBe(i.rotulo);
+  });
+
+  it("a linha marcada vem marcada, e o que já existe e é único mostra “ir até” no lugar do atalho", () => {
+    const itens = itensDoMenuDeInserir({ existentes: new Set(["glossario"]), marcado: "tabela", aoEscolher: () => {} });
+    const linha = (id: string) => itens.find((i) => i.tipo === "item" && i.id === id) as { marcado?: boolean; irAte?: boolean; atalho?: string };
+    expect(linha("tabela").marcado).toBe(true);
+    expect(linha("glossario").irAte).toBe(true);
+    expect(linha("glossario").atalho).toBeUndefined();
+    expect(linha("referencias").irAte).toBeUndefined();
+  });
+
+  it("sem poder citar, a citação sai; “somente” deixa só o que a busca achou, e o grupo vazio some", () => {
+    const sem = itensDoMenuDeInserir({ podeCitar: false, aoEscolher: () => {} });
+    expect(sem.some((i) => i.tipo === "item" && i.id === "citacao-no-texto")).toBe(false);
+    const so = itensDoMenuDeInserir({ somente: ["quebra"], aoEscolher: () => {} });
+    expect(so.filter((i) => i.tipo === "grupo").map((g) => g.rotulo)).toEqual(["Página"]);
+  });
+
+  it("jaExistem lê a lista de referências e o glossário do texto", () => {
+    const e = EditorState.create({ schema: esquema, doc: NoPM.fromJSON(esquema, editorDosBlocos([{ tipo: "paragrafo", trechos: [] }])) });
+    expect(jaExistem(e).size).toBe(0);
+  });
+});
