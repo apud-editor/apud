@@ -107,6 +107,48 @@
   color: var(--destaque);
 }
 
+/* A linha com uma segunda linha (a obra na lista do "@", R6i): o nome em cima, o detalhe embaixo em texto-2. */
+.ap-menu__linha:has(.ap-menu__detalhe) {
+  height: auto;
+  min-height: var(--altura-32);
+  padding-top: var(--esp-6);
+  padding-bottom: var(--esp-6);
+}
+.ap-menu__texto {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ap-menu__forte {
+  font-weight: 600;
+}
+.ap-menu__detalhe {
+  overflow: hidden;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.ap-menu__marca-da-linha {
+  display: inline-flex;
+  flex: none;
+  color: var(--texto-2);
+}
+.ap-menu__linha[data-marcado] .ap-menu__marca-da-linha,
+.ap-menu__linha[data-marcado] .ap-menu__detalhe {
+  color: var(--texto-2);
+}
+
+/* O que fica embaixo da lista, parado (o rodapé do "@"). */
+.ap-menu__rodape {
+  flex: none;
+  margin-top: var(--esp-6);
+  padding: var(--esp-8) var(--esp-10) var(--esp-4);
+  border-top: 1px solid var(--linha);
+}
+
 /* Com o mouse, e com o foco do teclado dentro da lista (o contorno vai por dentro da linha, para a lista que rola não o cortar). */
 .ap-menu__linha:is(:hover, :focus-visible, [data-forcar~="hover"]):not([aria-disabled]) {
   background: var(--hover);

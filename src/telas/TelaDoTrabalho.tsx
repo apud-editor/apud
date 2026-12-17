@@ -1163,6 +1163,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         listas={listasNoTexto}
         lerReferencias={lerReferencias}
         lerBiblioteca={() => (edicao ? [] : (bibliotecaDaPessoa.atual()?.obras ?? []))}
+        lerAnosComLetra={lerAnosComLetra}
+        nomeDaNorma={nomeDaNorma}
         aoTrazerObras={trazerVariasDaBiblioteca}
         previaDaCitacao={previa}
         citacaoEmNotas={citacoesEmNotas(lerNorma.current().perfil)}

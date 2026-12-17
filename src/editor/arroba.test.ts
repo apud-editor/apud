@@ -38,10 +38,11 @@ describe("a lista do @", () => {
     expect(obras.slice(0, 2)).toEqual([b.id, a.id]);
   });
 
-  it("mostra as obras que combinam e sempre as duas saídas fixas", () => {
+  it("mostra as obras que combinam e, por último, \"Nova obra\" (R6i: a janela completa saiu da lista)", () => {
     const itens = itensDoArroba(referencias, consultaRapida("costa"));
     expect(itens.filter((i) => i.tipo === "obra").length).toBeGreaterThan(0);
-    expect(itens.slice(-2).map((i) => i.tipo)).toEqual(["janela", "cadastrar"]);
+    expect(itens.at(-1)?.tipo).toBe("cadastrar");
+    expect(itens.some((i) => i.tipo === "janela")).toBe(false);
   });
 
   it("com muita obra, mostra algumas e diz quantas faltam (sem ser escolhível)", () => {
@@ -51,9 +52,9 @@ describe("a lista do @", () => {
     expect(resto).toEqual({ tipo: "restantes", quantas: referencias.length - MAXIMO_NA_LISTA });
   });
 
-  it("sem nenhuma obra que combine, sobram só as saídas fixas", () => {
+  it("sem nenhuma obra que combine, sobra só \"Nova obra\"", () => {
     const itens = itensDoArroba(referencias, consultaRapida("zzzzzz"));
-    expect(itens.map((i) => i.tipo)).toEqual(["janela", "cadastrar"]);
+    expect(itens.map((i) => i.tipo)).toEqual(["cadastrar"]);
   });
 });
 
@@ -118,7 +119,7 @@ describe("as teclas da lista", () => {
     for (let k = 0; k < MAXIMO_NA_LISTA - 1; k++) a.c.tecla(tecla("ArrowDown"));
     expect(a.c.ler().selecionado).toBe(MAXIMO_NA_LISTA - 1);
     a.c.tecla(tecla("ArrowDown"));
-    expect(a.itens[a.c.ler().selecionado].tipo).toBe("janela");
+    expect(a.itens[a.c.ler().selecionado].tipo).toBe("cadastrar");
     a.c.tecla(tecla("ArrowUp"));
     expect(a.c.ler().selecionado).toBe(MAXIMO_NA_LISTA - 1);
   });
@@ -244,10 +245,10 @@ describe("colar um DOI ou ISBN no @ (5f-4c)", () => {
     expect(consultaRapida("silva 15").localizador).toEqual({ tipo: "pagina", valor: "15" });
   });
 
-  it("o DOI colado, com o endereço do doi.org, abre a linha de cadastrar e citar, antes das saídas fixas", () => {
+  it("o DOI colado, com o endereço do doi.org, abre a linha de cadastrar e citar, antes de \"Nova obra\"", () => {
     const colado = identificadorNoTexto("https://doi.org/10.1590/S1517-97022003000100005")!;
     const itens = itensDoArroba([], consultaRapida("https://doi.org/10.1590/S1517-97022003000100005"), undefined, colado);
-    expect(itens.map((i) => i.tipo)).toEqual(["identificador", "janela", "cadastrar"]);
+    expect(itens.map((i) => i.tipo)).toEqual(["identificador", "cadastrar"]);
     expect(itens[0]).toMatchObject({ colado: { tipo: "doi", doi: "10.1590/s1517-97022003000100005" } });
   });
 

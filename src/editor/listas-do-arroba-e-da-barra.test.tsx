@@ -100,7 +100,7 @@ describe("as listas do @ e da / ligadas ao texto (M-69)", () => {
   it("a lista do “@”: o texto aponta para a obra marcada e acompanha as setas", async () => {
     const { texto, editor } = await abrirOTexto();
     await digitar(editor, "@");
-    const lista = div.ownerDocument.querySelector<HTMLElement>(".menu-arroba[role=listbox]");
+    const lista = div.ownerDocument.querySelector<HTMLElement>("[role=listbox].ap-menu__lista");
     expect(lista).not.toBeNull();
     const linhas = Array.from(lista!.querySelectorAll<HTMLElement>("[role=option]"));
     expect(linhas.length).toBeGreaterThanOrEqual(2);
@@ -109,7 +109,7 @@ describe("as listas do @ e da / ligadas ao texto (M-69)", () => {
     expect(texto.getAttribute("aria-activedescendant")).toBe(linhas[marcada].id);
     expect(texto.getAttribute("aria-controls")).toBe(lista!.id);
     await apertar(texto, "ArrowDown");
-    const depois = Array.from(div.ownerDocument.querySelectorAll<HTMLElement>(".menu-arroba [role=option]"));
+    const depois = Array.from(div.ownerDocument.querySelectorAll<HTMLElement>("[role=listbox].ap-menu__lista [role=option]"));
     const nova = depois.findIndex((l) => l.getAttribute("aria-selected") === "true");
     expect(nova).not.toBe(marcada);
     expect(texto.getAttribute("aria-activedescendant")).toBe(depois[nova].id);

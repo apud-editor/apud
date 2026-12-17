@@ -26,6 +26,7 @@ import { obrasDaCitacao, type Citacao, type Localizador, type NotaDeRodape, type
 import { formaDosNomesEscritos, nomesDoAutor, type FormaDoNomeCompleto } from "../citacoes/nome-completo";
 import { NO_DA_CITACAO, NO_DA_NOTA } from "../documento/tiptap";
 import { acrescentarObra } from "../citacoes/leve";
+import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { acharPorDoi } from "../referencias/doi";
 import { acharPorIsbn } from "../referencias/isbn";
 import { mesmoEndereco } from "../referencias/pagina";
@@ -38,9 +39,11 @@ import type { Posicao } from "./posicao";
 
 /** Quantas obras a lista mostra de uma vez; as outras aparecem ao digitar mais. */
 export const MAXIMO_NA_LISTA = 6;
+/** Quantas obras da biblioteca (que o trabalho ainda não tem) a lista mostra, embaixo das do trabalho (R6i). */
+export const MAXIMO_DA_BIBLIOTECA = 4;
 
 export type ItemDoArroba =
-  | { tipo: "obra"; referencia: Referencia; resumo: ResumoDaReferencia }
+  | { tipo: "obra"; referencia: Referencia; resumo: ResumoDaReferencia; /** A obra só está na biblioteca: escolhê-la a traz para o trabalho (R6i). */ daBiblioteca?: ObraDaBiblioteca }
   /** Só informa que há mais obras; não se escolhe. */
   | { tipo: "restantes"; quantas: number }
   /** Abre a janela completa. */
@@ -77,6 +80,9 @@ export interface PedidoDeCadastro {
   texto: string;
   /** O que foi digitado para achar a obra: vai para o campo do sobrenome do formulário. */
   sobrenome: string;
+  /** O título e o ano que a pessoa já escreveu no formulário curto, quando ela pede "Mais dados…" (R6i). */
+  titulo?: string;
+  ano?: string;
   autorNoTexto: boolean;
   soOAno: boolean;
   localizador?: Localizador;
@@ -86,6 +92,8 @@ export interface PedidoDeCadastro {
 /** O que o "@" pede à gaveta (17e-B): o formulário de obra nova com o sobrenome já escrito, e o que fazer ao salvar ou cancelar. */
 export interface CadastroNaGaveta {
   sobrenome: string;
+  titulo?: string;
+  ano?: string;
   /** A obra foi salva: a citação entra no lugar do "@…" e o cursor volta ao texto. */
   aoSalvar: (obra: Referencia) => void;
   /** Cancelou: o cursor volta ao texto, sem citação. */
@@ -142,17 +150,34 @@ export function citacoesDoEditor(doc: NoDoEditor): Citacao[] {
 }
 
 /** As linhas da lista para o que foi digitado depois do "@" (com `vezes`, as obras mais citadas primeiro). */
-export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapida, vezes?: ReadonlyMap<string, number>, colado?: IdentificadorColado | null): ItemDoArroba[] {
+export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapida, vezes?: ReadonlyMap<string, number>, colado?: IdentificadorColado | null, biblioteca: readonly ObraDaBiblioteca[] = []): ItemDoArroba[] {
   // Um DOI ou ISBN colado: a linha de cadastrar e citar vem no alto, e a lista de obras não tem o que procurar.
   if (colado) {
     const existente = colado.tipo === "doi" ? acharPorDoi(referencias, colado.doi) : colado.tipo === "isbn" ? acharPorIsbn(referencias, colado.isbn) : referencias.find((r) => mesmoEndereco(r.url, colado.endereco));
-    return [{ tipo: "identificador", colado, ...(existente ? { existente } : {}) }, { tipo: "janela" }, { tipo: "cadastrar" }];
+    return [{ tipo: "identificador", colado, ...(existente ? { existente } : {}) }, { tipo: "cadastrar" }];
   }
   const obras = obrasDoArroba(referencias, consulta.busca, vezes);
   const itens: ItemDoArroba[] = obras.slice(0, MAXIMO_NA_LISTA).map((r) => ({ tipo: "obra", referencia: r, resumo: resumoDaReferencia(r) }));
-  if (obras.length > MAXIMO_NA_LISTA) itens.push({ tipo: "restantes", quantas: obras.length - MAXIMO_NA_LISTA });
-  itens.push({ tipo: "janela" }, { tipo: "cadastrar" });
+  // Depois das do trabalho, as da biblioteca que o trabalho ainda não tem (R6i, M-23): a mesma busca.
+  const daBiblioteca = obrasDaBibliotecaNoArroba(biblioteca, referencias, consulta.busca);
+  itens.push(...daBiblioteca.slice(0, MAXIMO_DA_BIBLIOTECA).map((o): ItemDoArroba => ({ tipo: "obra", referencia: o.obra, resumo: resumoDaReferencia(o.obra), daBiblioteca: o })));
+  const restantes = Math.max(0, obras.length - MAXIMO_NA_LISTA) + Math.max(0, daBiblioteca.length - MAXIMO_DA_BIBLIOTECA);
+  if (restantes > 0) itens.push({ tipo: "restantes", quantas: restantes });
+  itens.push({ tipo: "cadastrar" });
   return itens;
+}
+
+/**
+ * As obras da biblioteca que combinam com a busca e que o trabalho ainda não tem (R6i, M-23). O trabalho "tem" a obra
+ * quando uma das dele está ligada ao mesmo código da biblioteca (e não é "só neste trabalho"); a que só tem os mesmos
+ * dados, sem a ligação, também conta como já tida. Na ordem da gaveta.
+ */
+export function obrasDaBibliotecaNoArroba(biblioteca: readonly ObraDaBiblioteca[], doTrabalho: readonly Referencia[], busca: string): ObraDaBiblioteca[] {
+  if (biblioteca.length === 0) return [];
+  const ligadas = new Set(doTrabalho.filter((r) => r.biblioteca && !r.biblioteca.soNesteTrabalho).map((r) => r.biblioteca!.codigo));
+  const foraDoTrabalho = biblioteca.filter((o) => !ligadas.has(o.codigo) && !doTrabalho.some((r) => r.id === o.obra.id && !r.biblioteca));
+  const porId = new Map(foraDoTrabalho.map((o) => [o.obra.id, o]));
+  return ordenarParaGaveta(buscarReferencias(foraDoTrabalho.map((o) => o.obra), busca)).flatMap((r) => porId.get(r.id) ?? []);
 }
 
 /**
@@ -207,6 +232,12 @@ export class ControleDoArroba {
   /** Ligado quando o editor tem obras para citar (sem isso, o "@" é só um @). */
   ativo = false;
   lerReferencias: () => Referencia[] = () => [];
+  /** As obras da biblioteca da pessoa (R6i, M-23): a lista as oferece embaixo das do trabalho. */
+  lerBiblioteca: () => readonly ObraDaBiblioteca[] = () => [];
+  /** Uma obra só da biblioteca foi escolhida: entra no trabalho e devolve a obra como ficou nele (R6i). Sem isto, ela não se oferece. */
+  trazerDaBiblioteca: ((obra: ObraDaBiblioteca) => Referencia) | null = null;
+  /** O ano com a letra das obras que a têm ("2025a"): a lista o mostra no lugar do ano (M-21). */
+  lerAnosComLetra: () => Record<string, string> = () => ({});
   /** A lista pede para cadastrar uma obra: a tela abre a gaveta, no formulário de obra nova (17e-B). */
   aoCadastrar: ((pedido: PedidoDeCadastro) => void) | null = null;
   /** Um DOI ou ISBN foi escolhido na lista (5f-4c): a tela busca a obra e abre a janelinha. */
@@ -344,7 +375,14 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
           },
           // As obras mais citadas no trabalho primeiro (decisão 32).
           // Na janela da nota (14c), as vezes são as do trabalho todo (docDoTrabalho), e não só as da nota.
-          items: ({ query, editor }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query), vezesDasObras(citacoesDoEditor(controle.docDoTrabalho?.() ?? editor.state.doc)), identificadorNoTexto(query)),
+          items: ({ query, editor }) =>
+            itensDoArroba(
+              controle.lerReferencias(),
+              consultaRapida(query),
+              vezesDasObras(citacoesDoEditor(controle.docDoTrabalho?.() ?? editor.state.doc)),
+              identificadorNoTexto(query),
+              controle.trazerDaBiblioteca ? controle.lerBiblioteca() : [],
+            ),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
             const { item, autorNoTexto, localizador, depois, busca } = props;
             if (item.tipo === "identificador") {
@@ -362,7 +400,9 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
               // "-@silva": o traço sai junto, e a citação entra com só o ano.
               const soOAno = tracoDoSoOAno(editor.state, range.from);
               const de = soOAno ? range.from - 1 : range.from;
-              const citacao = citacaoDaObraEscolhida(item.referencia, { autorNoTexto, localizador, depois, busca }, soOAno);
+              // Uma obra só da biblioteca entra no trabalho (ligada a ela, sem pergunta) antes de ser citada.
+              const obra = item.daBiblioteca ? (controle.trazerDaBiblioteca?.(item.daBiblioteca) ?? item.referencia) : item.referencia;
+              const citacao = citacaoDaObraEscolhida(obra, { autorNoTexto, localizador, depois, busca }, soOAno);
               editor.view.dispatch(inserirCitacao(editor.state, de, range.to, citacao));
               return;
             }
@@ -430,7 +470,6 @@ export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: Contro
             const obras = obrasDoPontoEVirgula(controle.lerReferencias(), consulta.busca);
             const itens: ItemDoArroba[] = obras.slice(0, MAXIMO_NA_LISTA).map((r) => ({ tipo: "obra", referencia: r, resumo: resumoDaReferencia(r) }));
             if (obras.length > MAXIMO_NA_LISTA) itens.push({ tipo: "restantes", quantas: obras.length - MAXIMO_NA_LISTA });
-            itens.push({ tipo: "janela" });
             return itens;
           },
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {

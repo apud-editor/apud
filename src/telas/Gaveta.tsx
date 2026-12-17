@@ -98,7 +98,7 @@ interface Props {
  */
 export type PedidoDeFormulario = { chave: number; aoSalvar: (obra: Referencia) => void; aoCancelar?: () => void } & (
   | { base: Referencia; origem: OrigemDaBuscaNaTela; novo?: undefined }
-  | { novo: { sobrenome: string }; base?: undefined; origem?: undefined }
+  | { novo: { sobrenome: string; titulo?: string; ano?: string }; base?: undefined; origem?: undefined }
 );
 
 type AbaDaGaveta = "trabalho" | "biblioteca";
@@ -121,7 +121,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   /** A lista de obras da busca por título está aberta: ela ocupa o lugar das fontes cadastradas (5f-4c). */
   const [listaAberta, setListaAberta] = useState(false);
   /** `novo`: o formulário de obra nova que o "@" pediu (17e-B): com a busca pelo DOI no alto e o sobrenome escrito. */
-  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDaBusca?: OrigemDaBuscaNaTela; rascunho?: { formulario: Formulario; titulo: string }; novo?: { sobrenome: string } } | null>(null);
+  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDaBusca?: OrigemDaBuscaNaTela; rascunho?: { formulario: Formulario; titulo: string }; novo?: { sobrenome: string; titulo?: string; ano?: string } } | null>(null);
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
   const [apagando, setApagando] = useState<string | null>(null);
   const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
