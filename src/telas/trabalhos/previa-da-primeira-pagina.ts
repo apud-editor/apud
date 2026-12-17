@@ -21,7 +21,7 @@ import { desenharNoWorker } from "../../pdf/motor-do-desenho";
  * A largura da imagem, em pixels. O cartão tem no mínimo 236 px (a prévia, uns 200 px de folha); a imagem tem o dobro,
  * para ficar nítida nas telas de alta densidade.
  */
-export const LARGURA_DA_PREVIA = 640;
+export const LARGURA_DA_PREVIA = 960;
 
 /** O que a prévia precisa de fora (os testes passam os de mentira). */
 export interface PecasDaPrevia {
