@@ -63,6 +63,10 @@ const TEXTO: [Lado, Lado][] = [
   ["folha-letra", "folha"],
   ["texto", "hover-linha"],
   ["texto-2", "hover-linha"],
+  // A tabela e a figura (R6c, tabela-e-figura.css): a letra da célula do cabeçalho; a das outras células, a legenda e a
+  // fonte (texto e texto-2 sobre superficie), a célula selecionada (texto sobre marcado), a figura sem imagem (falta-letra
+  // sobre falta-fundo) e o número errado da janelinha das larguras (perigo sobre superficie) já estão acima.
+  ["texto", "tabela-cabecalho"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
@@ -93,6 +97,9 @@ const CONTROLE: [Lado, Lado][] = [
   // O círculo sobre a prévia (a folha branca, nos dois temas) leva um anel de 2 px em superficie: o par que conta é o
   // destaque sobre superficie (acima), e não sobre a folha, que no escuro ficaria abaixo de 3:1.
   ["icone", "campo"],
+  // A célula do cursor (R6c): o contorno de 2 px em destaque, na célula comum (destaque sobre superficie, acima) e na do
+  // cabeçalho.
+  ["destaque", "tabela-cabecalho"],
 ];
 
 describe("o contraste das cores das peças comuns (R5e-1)", () => {

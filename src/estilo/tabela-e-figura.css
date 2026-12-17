@@ -1,0 +1,327 @@
+/* A tabela e a figura (R6c): a barra de contexto dentro da barra de ferramentas (M-14), a tabela e a figura no texto, a
+   legenda e a fonte, e as janelinhas "Larguras das colunas" e "Fonte da obra". Só usa as variáveis do sistema de design
+   (documentos/consulta/sistema-de-design.md); os valores do desenho estão em reforma-decisoes-visual.md, seção 7,
+   "Escrever" (a barra da tabela; a tabela no editor). */
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A barra de contexto: no lugar dos botões de inserir, na mesma linha da barra de ferramentas (BarraDeFerramentas.tsx). */
+
+.md-contexto {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.md-contexto__menu {
+  display: inline-flex;
+}
+/* Os botões que ligam e desligam (a página em branco: "Com número", "Não contar"), como "Ver elementos" ligado. */
+.md-contexto .ap-botao[aria-pressed="true"] {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A tabela e a figura no texto: um cartão na cor `superficie`, com a legenda em cima e a fonte embaixo. */
+
+.texto > figure.figura,
+.texto > div.tabela {
+  padding: var(--esp-12) var(--esp-12) var(--esp-10);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+}
+.texto > div.tabela {
+  overflow-x: auto;
+}
+.figura-imagem {
+  text-align: center;
+  cursor: pointer;
+}
+.figura-imagem img {
+  max-width: 100%;
+  height: auto;
+}
+/* A figura sem a imagem no arquivo: o lugar dela, em amarelo, como o que falta numa obra. */
+.figura-imagem.sem-imagem {
+  padding: var(--esp-16) var(--esp-12);
+  border: 1px dashed var(--falta-faixa);
+  border-radius: var(--canto-8);
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+  font-size: var(--letra-base);
+  text-align: left;
+}
+.figura-partes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin-top: var(--esp-8);
+}
+
+/* As três partes de texto (a legenda, a fonte e a nota). A dica aparece quando a parte está vazia. */
+.texto .titulo-da-ilustracao,
+.texto .fonte-da-ilustracao,
+.texto .nota-da-ilustracao {
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-fonte);
+  font-weight: var(--texto-fonte-peso);
+  line-height: var(--texto-fonte-linha);
+  color: var(--texto-2);
+}
+/* A legenda (o título da ilustração): a letra da tabela, em negrito. */
+.texto .titulo-da-ilustracao {
+  min-height: 1.45em;
+  color: var(--texto);
+  font-size: var(--texto-tabela);
+  font-weight: 600;
+  line-height: var(--texto-tabela-linha);
+}
+.texto .titulo-da-ilustracao:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.texto .fonte-da-ilustracao:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.texto .nota-da-ilustracao:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: attr(data-dica);
+  float: left;
+  height: 0;
+  color: var(--texto-2);
+  font-weight: 400;
+  pointer-events: none;
+}
+
+/* A grade: linhas de 1 px em `tabela-linha`, o cabeçalho em negrito sobre `tabela-cabecalho`. */
+.texto .tabela table {
+  width: 100%;
+  margin: var(--esp-8) 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.texto .tabela th,
+.texto .tabela td {
+  position: relative;
+  min-width: 60px;
+  padding: var(--esp-4) var(--esp-8);
+  border: 1px solid var(--tabela-linha);
+  background: var(--superficie);
+  color: var(--texto);
+  vertical-align: top;
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-tabela);
+  font-weight: var(--texto-tabela-peso);
+  line-height: var(--texto-tabela-linha);
+}
+.texto .tabela th {
+  background: var(--tabela-cabecalho);
+  font-weight: 600;
+  text-align: left;
+}
+.texto .tabela td > p,
+.texto .tabela th > p {
+  margin: 0;
+}
+/* A célula do cursor: o contorno interno de 2 px em `destaque` (enquanto o texto tem o foco). */
+.texto.ProseMirror-focused .tabela .celula-do-cursor {
+  outline: 2px solid var(--destaque);
+  outline-offset: -2px;
+}
+/* Várias células selecionadas: o fundo `marcado`. */
+.texto .tabela .selectedCell {
+  background: var(--marcado);
+}
+.texto .tabela .selectedCell::after {
+  display: none;
+}
+/* "Fio embaixo" da linha (3f): no editor, uma linha mais escura embaixo da linha da tabela. */
+.texto .tabela tr[data-fio] > td,
+.texto .tabela tr[data-fio] > th {
+  border-bottom: 2px solid var(--texto-2);
+}
+.texto .tabela table.com-larguras {
+  table-layout: auto;
+}
+.texto .tabela table.com-larguras td,
+.texto .tabela table.com-larguras th {
+  min-width: 0;
+}
+/* A nota discreta do quadro numa norma sem quadro (a APA), embaixo da tabela (3l-2). */
+.texto .tabela .nota-do-quadro {
+  margin: var(--esp-6) 0 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-style: italic;
+  text-indent: 0;
+  user-select: none;
+}
+
+/* A divisa entre as colunas, que se arrasta (3l-2): só aparece com o mouse perto da borda; o balão mostra os números
+   durante o arrasto. */
+.texto .tabela .tableWrapper {
+  position: relative;
+}
+.divisa-da-coluna {
+  display: none;
+  position: absolute;
+  width: 11px;
+  transform: translateX(-5px);
+  cursor: col-resize;
+  z-index: 2;
+}
+.divisa-da-coluna::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 3px;
+  border-radius: var(--canto-4);
+  background: var(--destaque);
+}
+.com-divisa > .divisa-da-coluna {
+  display: block;
+}
+.balao-da-divisa {
+  display: none;
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: var(--esp-2) var(--esp-8);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+.arrastando > .balao-da-divisa {
+  display: block;
+}
+body.arrastando-divisa,
+body.arrastando-divisa * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A janelinha "Larguras das colunas" (LarguraDaTabela.tsx). */
+
+.tb-largura {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  font-size: var(--letra-base);
+}
+.tb-largura__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-10);
+}
+.tb-largura__nome {
+  font-weight: 600;
+}
+.tb-largura__numero {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  color: var(--texto-2);
+}
+.tb-largura__numero > .ap-campo {
+  width: 72px;
+}
+.tb-largura__numero .ap-campo__entrada {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tb-largura__problema {
+  margin: 0;
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+}
+.tb-largura__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--linha);
+}
+.tb-largura__acoes > .ap-botao {
+  flex: 1 1 auto;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* A janelinha "Fonte da obra" (FonteDaObra.tsx). */
+
+.fo-fonte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  font-size: var(--letra-base);
+}
+.fo-fonte > .ap-campo {
+  width: 100%;
+}
+.fo-fonte__lista {
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+.fo-fonte__obra {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--esp-6) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.fo-fonte__obra:hover {
+  background: var(--hover);
+}
+.fo-fonte__obra:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: -2px;
+}
+.fo-fonte__titulo {
+  display: block;
+  margin-top: var(--esp-2);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.fo-fonte__escolhida {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  overflow-wrap: anywhere;
+}
+.fo-fonte__linha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.fo-fonte__nome {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.fo-fonte__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-8);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--linha);
+}
+.fo-fonte__vazio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}

@@ -6,6 +6,10 @@
 // cada valor no seu campo (R3a: sai o selo "No PDF: …"). O comportamento deles ("Todos os iguais · Só este", o valor
 // escrito à mão, o menu que abre junto) é da R6k; até lá, abrir um campo abre o ⚙ do bloco, como o selo fazia.
 //
+// A barra de contexto (R6c, M-14): com o cursor numa tabela ou numa figura (ou a página em branco e o índice selecionados),
+// as opções do bloco tomam o lugar dos botões de inserir, e "Ver elementos" fica só com o ícone, para caber. Na Abertura
+// (M-10), o campo do tipo diz em que elemento o cursor está, e o negrito, o itálico, o sobrescrito e o desfazer valem nela.
+//
 // Na janela estreita (abaixo de 1360 px; reforma-decisoes-visual.md, seção 7, "A janela de 1000 px"): os cinco botões de
 // inserir viram "+ Inserir ▾", "Ver elementos" vira só o ícone, o tipo do bloco fica com 112 px e a letra com 150 px. Abaixo
 // de 1100 px, o sobrescrito e as listas também vão para o ⋯.
@@ -14,6 +18,8 @@ import { itensDoMenuDeInserir, jaExistem, type OpcaoDeInserir } from "../../edit
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
+import { haBarraDeContexto } from "../../editor/barra-de-contexto";
+import { focoNaAbertura } from "../../editor/foco-na-abertura";
 import { BotaoDeIcone, Botao } from "../../pecas/Botao";
 import { CampoComLista } from "../../pecas/Campo";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
@@ -26,7 +32,7 @@ import type { ControleDosAjustes } from "../../editor/Ajustes";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
 import { blocoAjustavel, blocoDaNota, quadroDosValores, valoresDaBarra, type Alinhamento } from "../../editor/janelinha";
 import { notaSelecionada } from "../../editor/notas";
-import { NO_DA_TABELA } from "../../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_TABELA } from "../../documento/tiptap";
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
 import { ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_AJUSTES } from "../atalhos";
 import { useParadaUnica } from "./paradas";
@@ -43,8 +49,10 @@ const ICONE_DO_ALINHAMENTO: Record<Alinhamento, NomeDeIcone> = {
   direita: "alinhar-direita",
 };
 
-/** O nome que o campo do tipo mostra com o cursor numa tabela: "Célula da tabela" ou, no quadro, "Quadro". Fora de tabela, nada. */
+/** O nome que o campo do tipo mostra com o cursor numa tabela: "Célula da tabela" ou, no quadro, "Quadro"; numa figura,
+ * "Figura" (R6c; antes dizia "Parágrafo", o tipo da legenda). Fora delas, nada. */
 export function rotuloDaTabela(no: { type: { name: string }; attrs: Record<string, unknown> } | null | undefined): string | null {
+  if (no?.type.name === NO_DA_FIGURA) return "Figura";
   if (!no || no.type.name !== NO_DA_TABELA) return null;
   return no.attrs.especie === "quadro" ? "Quadro" : "Célula da tabela";
 }
@@ -62,18 +70,26 @@ interface Props {
   aoAlternarVerElementos: () => void;
   /** A Estrutura está à mostra (ao lado ou por cima do texto)? E como pedi-la. Sem isto (o Editor de modelo), não há botão. */
   estrutura?: { aberta: boolean; aoAlternar: () => void };
+  /** As barras de contexto (a da tabela e da figura, a da página em branco, a do índice): cada uma só aparece no bloco dela. */
+  contexto?: ReactNode;
 }
 
 /** Mousedown sem foco: assim o editor não perde a seleção quando se clica num botão da barra. */
 const semTirarOFoco = (ev: React.MouseEvent) => ev.preventDefault();
 
-export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, ajustes, aoAbrirPainel, verElementos, aoAlternarVerElementos, estrutura }: Props) {
+export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, ajustes, aoAbrirPainel, verElementos, aoAlternarVerElementos, estrutura, contexto }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const teclado = useParadaUnica(raiz);
   const largura = useLarguraDaJanela();
   const estreita = largura < JANELA_ESTREITA;
   const muitoEstreita = largura < JANELA_MUITO_ESTREITA;
   useSyncExternalStore(titulos.ouvir, () => titulos.versao);
+  // M-10: o cursor está na Abertura? (Ela fica fora do editor do texto.)
+  const naAbertura = useSyncExternalStore(focoNaAbertura.ouvir, focoNaAbertura.ler, () => null);
+  const campo = useEditorState({
+    editor: naAbertura?.campo ?? null,
+    selector: ({ editor: e }) => (e ? { negrito: e.isActive("bold"), italico: e.isActive("italic"), sobrescrito: e.isActive("superscript") } : null),
+  });
 
   const estado = useEditorState({
     editor,
@@ -96,6 +112,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         listaEmSequencia: e.isActive("orderedList"),
         podeDesfazer: e.can().undo(),
         podeRefazer: e.can().redo(),
+        contexto: haBarraDeContexto(e.state),
       };
     },
   });
@@ -129,13 +146,28 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
   const tipoAtual = TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco)?.para ?? null;
 
   const cmd = (fazer: (c: ChainedCommands) => ChainedCommands) => () => fazer(editor.chain().focus()).run();
-  const formatar = [
-    { id: "negrito", icone: "negrito" as const, nome: "Negrito (Ctrl+B)", ligado: estado.negrito, fazer: cmd((c) => c.toggleBold()) },
-    { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: estado.italico, fazer: cmd((c) => c.toggleItalic()) },
-    { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: estado.sobrescrito, fazer: cmd((c) => c.toggleSuperscript()), some: muitoEstreita },
-    { id: "lista", icone: "lista" as const, nome: "Lista", ligado: estado.lista, fazer: cmd((c) => (c.toggleBulletList as () => ChainedCommands)()), some: muitoEstreita },
-    { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: estado.listaEmSequencia, fazer: cmd((c) => (c.toggleOrderedList as () => ChainedCommands)()), some: muitoEstreita },
-  ];
+  // Na Abertura (M-10), o negrito, o itálico e o sobrescrito valem no campo do foco; a lista não existe lá.
+  const noCampo = (fazer: (c: ChainedCommands) => ChainedCommands) => () => {
+    if (naAbertura?.campo) fazer(naAbertura.campo.chain().focus()).run();
+  };
+  const formatar = naAbertura
+    ? [
+        { id: "negrito", icone: "negrito" as const, nome: "Negrito (Ctrl+B)", ligado: !!campo?.negrito, apagado: !campo, fazer: noCampo((c) => c.toggleBold()) },
+        { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: !!campo?.italico, apagado: !campo, fazer: noCampo((c) => c.toggleItalic()) },
+        { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: !!campo?.sobrescrito, apagado: !campo, fazer: noCampo((c) => c.toggleSuperscript()), some: muitoEstreita },
+        { id: "lista", icone: "lista" as const, nome: "Lista", ligado: false, apagado: true, fazer: () => {}, some: muitoEstreita },
+        { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: false, apagado: true, fazer: () => {}, some: muitoEstreita },
+      ]
+    : [
+        { id: "negrito", icone: "negrito" as const, nome: "Negrito (Ctrl+B)", ligado: estado.negrito, apagado: false, fazer: cmd((c) => c.toggleBold()) },
+        { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: estado.italico, apagado: false, fazer: cmd((c) => c.toggleItalic()) },
+        { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: estado.sobrescrito, apagado: false, fazer: cmd((c) => c.toggleSuperscript()), some: muitoEstreita },
+        { id: "lista", icone: "lista" as const, nome: "Lista", ligado: estado.lista, apagado: false, fazer: cmd((c) => (c.toggleBulletList as () => ChainedCommands)()), some: muitoEstreita },
+        { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: estado.listaEmSequencia, apagado: false, fazer: cmd((c) => (c.toggleOrderedList as () => ChainedCommands)()), some: muitoEstreita },
+      ];
+  // A barra de contexto toma o lugar dos botões de inserir (M-14); na Abertura, nem uma nem outros (ela tem o "+ Adicionar").
+  const comContexto = !naAbertura && estado.contexto && !!contexto;
+  const verSoIcone = estreita || comContexto;
   const inserir: { id: string; icone: NomeDeIcone; nome: string; fazer: () => void }[] = [
     ...(janela ? [{ id: "citar", icone: "citar" as const, nome: "Citar (ou digite @ no texto)", fazer: () => janela.abrirParaInserir("botao", editor.state.selection.to) }] : []),
     { id: "tabela", icone: "tabela", nome: "Tabela (dá para colar da planilha)", fazer: () => aoInserir("tabela") },
@@ -148,17 +180,17 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
     <div ref={raiz} className="md-barra" role="toolbar" aria-label="Formatação do texto" data-estreita={estreita ? "" : undefined} {...teclado}>
       {botaoDaEstrutura}
       {botaoDaEstrutura ? <Separador /> : null}
-      <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={!estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={cmd((c) => c.undo())} />
-      <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={!estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={cmd((c) => c.redo())} />
+      <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={!naAbertura && !estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.desfazer : cmd((c) => c.undo())} />
+      <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={!naAbertura && !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : cmd((c) => c.redo())} />
       <Separador />
-      <CampoDoTipo editor={editor} rotulo={rotuloDoTipo} tipoAtual={tipoAtual} podeMudar={estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={resumo} />
-      <CampoDeValor rotulo="Letra" valor={valores.letra} largura={estreita ? 150 : 176} aoAbrir={abrirOsAjustes} />
-      <CampoDeValor rotulo="Tamanho" valor={valores.tamanho} largura={76} aoAbrir={abrirOsAjustes} />
-      <CampoDeValor rotulo="Entrelinha" valor={valores.entrelinha} largura={estreita ? 80 : 88} aoAbrir={abrirOsAjustes} />
+      <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
+      <CampoDeValor rotulo="Letra" valor={naAbertura ? undefined : valores.letra} largura={estreita ? 150 : 176} aoAbrir={abrirOsAjustes} />
+      <CampoDeValor rotulo="Tamanho" valor={naAbertura ? undefined : valores.tamanho} largura={76} aoAbrir={abrirOsAjustes} />
+      <CampoDeValor rotulo="Entrelinha" valor={naAbertura ? undefined : valores.entrelinha} largura={estreita ? 80 : 88} aoAbrir={abrirOsAjustes} />
       <BotaoDeIcone
-        nome={valores.textoDoAlinhamento ? `Alinhamento: ${valores.textoDoAlinhamento} (${ATALHO_DOS_AJUSTES.texto})` : "Alinhamento"}
+        nome={valores.textoDoAlinhamento && !naAbertura ? `Alinhamento: ${valores.textoDoAlinhamento} (${ATALHO_DOS_AJUSTES.texto})` : "Alinhamento"}
         icone={ICONE_DO_ALINHAMENTO[valores.alinhamento ?? "justificado"]}
-        disabled={!valores.alinhamento}
+        disabled={!valores.alinhamento || !!naAbertura}
         aria-haspopup="dialog"
         // Como os campos de valor: o clique aqui não conta como "clique fora" dos ajustes, e o botão abre e fecha.
         data-ajustes=""
@@ -169,27 +201,33 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
       {formatar
         .filter((f) => !f.some)
         .map((f) => (
-          <BotaoDeIcone key={f.id} nome={f.nome} icone={f.icone} ligado={f.ligado} onMouseDown={semTirarOFoco} onClick={f.fazer} />
+          <BotaoDeIcone key={f.id} nome={f.nome} icone={f.icone} ligado={f.ligado} disabled={f.apagado} onMouseDown={semTirarOFoco} onClick={f.fazer} />
         ))}
       {muitoEstreita ? (
         <BotaoDeMenu
           nome="Mais formatação"
-          itens={() => formatar.filter((f) => f.some).map<ItemDoMenu>((f) => ({ tipo: "item", id: f.id, rotulo: f.nome, icone: f.icone, marcado: f.ligado, chave: true, aoEscolher: f.fazer }))}
+          itens={() => formatar.filter((f) => f.some).map<ItemDoMenu>((f) => ({ tipo: "item", id: f.id, rotulo: f.nome, icone: f.icone, marcado: f.ligado, chave: true, desativado: f.apagado, aoEscolher: f.fazer }))}
         />
       ) : null}
-      <Separador />
-      {/* Os cinco botões ficam à vista como atalhos (a 1360 px ou mais); o "Inserir ▾" mostra a lista inteira, a mesma do menu Inserir e da "/". */}
-      {estreita ? null : inserir.map((i) => <BotaoDeIcone key={i.id} nome={i.nome} icone={i.icone} onMouseDown={semTirarOFoco} onClick={i.fazer} />)}
-      <BotaoDeMenu
-        texto="Inserir"
-        icone="novo"
-        nome="Inserir"
-        largura={272}
-        busca={{ rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" }}
-        itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao) })}
-      />
+      {naAbertura ? null : <Separador />}
+      {naAbertura ? null : comContexto ? (
+        contexto
+      ) : (
+        <>
+          {/* Os cinco botões ficam à vista como atalhos (a 1360 px ou mais); o "Inserir ▾" mostra a lista inteira, a mesma do menu Inserir e da "/". */}
+          {estreita ? null : inserir.map((i) => <BotaoDeIcone key={i.id} nome={i.nome} icone={i.icone} onMouseDown={semTirarOFoco} onClick={i.fazer} />)}
+          <BotaoDeMenu
+            texto="Inserir"
+            icone="novo"
+            nome="Inserir"
+            largura={272}
+            busca={{ rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" }}
+            itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao) })}
+          />
+        </>
+      )}
       <span className="md-barra__resto" />
-      {estreita ? (
+      {verSoIcone ? (
         <BotaoDeIcone nome={`Ver elementos (${ATALHO_DE_VER_ELEMENTOS.texto})`} icone="ver-elementos" ligado={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos} />
       ) : (
         <span className="md-barra__ver" data-ligado={verElementos ? "" : undefined}>

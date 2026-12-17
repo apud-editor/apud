@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+// R6c: a barra de contexto mora dentro da barra de ferramentas (M-14), e a barra acompanha o cursor na Abertura (M-10).
+//  - Com o cursor no texto comum, os botões de inserir; numa tabela, figura, página em branco ou índice, a barra de contexto
+//    toma o lugar deles, e o "Ver elementos" fica só com o ícone (para caber).
+//  - Na Abertura, nem inserir nem contexto: o campo do tipo diz o elemento ("Capa"), e o Ctrl+Z da barra é o da Abertura.
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { Editor } from "@tiptap/core";
+import { TextSelection } from "@tiptap/pm/state";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { editorDosBlocos } from "../../documento/tiptap";
+import type { Bloco } from "../../documento/modelo";
+import { ControleDosAjustes } from "../../editor/Ajustes";
+import { ControleDaBarra, extensoesDoApud } from "../../editor/extensoes";
+import { focoNaAbertura } from "../../editor/foco-na-abertura";
+import { tabelaNova } from "../../editor/ilustracoes";
+import { TitulosDoTrabalho } from "../../editor/titulos";
+import BarraDeFerramentas from "./BarraDeFerramentas";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe("a barra de contexto na barra de ferramentas", () => {
+  let raiz: Root;
+  let div: HTMLDivElement;
+  let editor: Editor;
+  const blocos: Bloco[] = [{ tipo: "paragrafo", trechos: [{ texto: "Texto comum" }] }, tabelaNova(2, 2)];
+
+  beforeEach(() => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1400 });
+    div = document.createElement("div");
+    document.body.append(div);
+    raiz = createRoot(div);
+    editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) });
+  });
+  afterEach(() => {
+    act(() => focoNaAbertura.pôr(null));
+    act(() => raiz.unmount());
+    editor.destroy();
+    div.remove();
+  });
+
+  const desenhar = async () =>
+    act(async () =>
+      raiz.render(
+        <BarraDeFerramentas
+          editor={editor as never}
+          aoInserir={() => {}}
+          aoInserirDaLista={() => {}}
+          titulos={new TitulosDoTrabalho()}
+          ajustes={new ControleDosAjustes()}
+          verElementos={false}
+          aoAlternarVerElementos={() => {}}
+          contexto={<span data-testid="contexto">Opções da tabela</span>}
+        />,
+      ),
+    );
+  const cursorEm = (pos: number) => act(() => void editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(pos)))));
+  /** Onde fica a primeira célula da tabela. */
+  const naTabela = () => {
+    let achada = 0;
+    editor.state.doc.descendants((no, pos) => {
+      if (!achada && (no.type.name === "tableCell" || no.type.name === "tableHeader")) achada = pos + 2;
+      return !achada;
+    });
+    return achada;
+  };
+  const nomes = () => Array.from(div.querySelectorAll("button")).map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim());
+
+  it("no texto comum, os botões de inserir e o “Ver elementos” com o nome", async () => {
+    cursorEm(2);
+    await desenhar();
+    expect(div.querySelector('[data-testid="contexto"]')).toBeNull();
+    expect(nomes()).toContain("Tabela (dá para colar da planilha)");
+    expect(nomes()).toContain("Inserir");
+    expect(nomes()).toContain("Ver elementos");
+  });
+
+  it("numa tabela, a barra de contexto toma o lugar dos botões de inserir, e o “Ver elementos” fica só com o ícone", async () => {
+    cursorEm(2);
+    await desenhar();
+    cursorEm(naTabela());
+    await desenhar();
+    expect(div.querySelector('[data-testid="contexto"]')).not.toBeNull();
+    expect(nomes()).not.toContain("Tabela (dá para colar da planilha)");
+    expect(nomes()).not.toContain("Inserir");
+    expect(nomes().some((n) => n?.startsWith("Ver elementos ("))).toBe(true);
+    // A barra de contexto fica dentro da barra de ferramentas, e não flutua sobre o texto.
+    expect(div.querySelector('.md-barra [data-testid="contexto"]')).not.toBeNull();
+  });
+
+  it("na Abertura, nem inserir nem contexto: o campo do tipo diz o elemento, e o Desfazer é o da Abertura", async () => {
+    cursorEm(naTabela());
+    await desenhar();
+    const desfazer = vi.fn();
+    const refazer = vi.fn();
+    await act(async () => focoNaAbertura.pôr({ nome: "Capa", campo: null, desfazer, refazer }));
+    expect(div.querySelector('[data-testid="contexto"]')).toBeNull();
+    expect(nomes()).not.toContain("Inserir");
+    const tipo = div.querySelector<HTMLInputElement>('input[aria-label="Tipo do bloco"]')!;
+    expect(tipo.value).toBe("Capa");
+    expect(tipo.disabled).toBe(true);
+    // Sem campo de texto no foco, o negrito fica apagado; a lista não existe na Abertura.
+    const botao = (nome: string) => Array.from(div.querySelectorAll("button")).find((b) => b.getAttribute("aria-label")?.startsWith(nome))!;
+    expect(botao("Negrito").disabled).toBe(true);
+    expect(botao("Lista").disabled).toBe(true);
+    await act(async () => botao("Desfazer").click());
+    await act(async () => botao("Refazer").click());
+    expect(desfazer).toHaveBeenCalledTimes(1);
+    expect(refazer).toHaveBeenCalledTimes(1);
+    // O foco volta ao texto: a barra volta a ser a do texto.
+    await act(async () => focoNaAbertura.pôr(null));
+    expect(div.querySelector('[data-testid="contexto"]')).not.toBeNull();
+  });
+});

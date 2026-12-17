@@ -37,7 +37,6 @@ import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
 import JanelinhaDoTermo from "./JanelinhaDoTermo";
 import BarraDaIlustracao from "./BarraDaIlustracao";
 import BarraDoIndice from "./BarraDoIndice";
-import BarrasDoBloco from "./BarrasDoBloco";
 import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
 import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
@@ -733,6 +732,14 @@ export default function Editor({
         verElementos={verElementos}
         aoAlternarVerElementos={alternarVerElementos}
         {...(esquerda ? {} : { estrutura: { aberta: estruturaAberta, aoAlternar: alternarEstrutura } })}
+        contexto={
+          // R6c (M-14): as barras do bloco onde o cursor está moram na barra de ferramentas, no lugar dos botões de inserir.
+          <>
+            <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+            <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
+            <BarraDoIndice editor={editor} aoAbrirRemissivas={setRemissivasDoBloco} />
+          </>
+        }
       />
       {colado && vendoColado && (
         <JanelaDoQueNaoVeio
@@ -747,13 +754,6 @@ export default function Editor({
       )}
       <AvisosDoTexto citacoes={citacoes} editor={editor} />
       <div className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`}>
-        {/* 17e-C (item 3): as barras do bloco onde o cursor está flutuam sobre o alto do texto, sem empurrá-lo: o texto não pula
-          ao entrar e sair de uma tabela. */}
-        <BarrasDoBloco editor={editor}>
-          <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
-          <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
-          <BarraDoIndice editor={editor} aoAbrirRemissivas={setRemissivasDoBloco} />
-        </BarrasDoBloco>
         {esquerda ?? (
           <GavetaDaMoldura lado="esquerda" largura={LARGURA_DA_ESTRUTURA} porCima={porCima} rotulo="Estrutura">
             {estruturaAberta ? (

@@ -10,6 +10,7 @@ import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import Placeholder from "@tiptap/extension-placeholder";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
 import type { OpcaoDeInserir } from "./lista-de-inserir";
 import {
@@ -926,7 +927,43 @@ export function extensoesDoApud(
     ...nosDaFase3(controles, { citacoes, referencias }),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),
+    CelulaDoCursor,
   ];
+}
+
+/**
+ * A célula do cursor (R6c, reforma-decisoes-visual.md, seção 7, "Escrever"): ganha a classe `celula-do-cursor`, e o estilo
+ * a desenha com o contorno interno de 2 px em `destaque` enquanto o texto tem o foco. Com várias células selecionadas, quem
+ * marca é a seleção da tabela (`selectedCell`).
+ */
+export const CelulaDoCursor = Extension.create({
+  name: "celulaDoCursor",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("celulaDoCursor"),
+        props: {
+          decorations: (state) => {
+            const pos = posDaCelulaDoCursor(state);
+            if (pos === null) return null;
+            const celula = state.doc.nodeAt(pos);
+            return celula ? DecorationSet.create(state.doc, [Decoration.node(pos, pos + celula.nodeSize, { class: "celula-do-cursor" })]) : null;
+          },
+        },
+      }),
+    ];
+  },
+});
+
+/** Onde começa a célula do cursor, ou null fora de tabela (e com a seleção de várias células). */
+export function posDaCelulaDoCursor(state: EditorState): number | null {
+  if (!(state.selection instanceof TextSelection)) return null;
+  const { $from } = state.selection;
+  for (let d = $from.depth; d >= 1; d--) {
+    const tipo = $from.node(d).type.name;
+    if (tipo === "tableCell" || tipo === "tableHeader") return $from.before(d);
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------

@@ -16,7 +16,7 @@ import { buscarBlocos } from "./blocos";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { ilustracaoDoCursor, inserirQuadro, mudarIlustracao } from "./ilustracoes";
 import { blocoAjustavel, desteBloco, ehFeminino, nomeDoBloco, origemDaJanelinha, quadroDosValores, type BlocoAjustavel } from "./janelinha";
-import { LarguraDaTabela, rotuloDaLargura } from "./LarguraDaTabela";
+import { LargurasDaTabela, rotuloDaLargura } from "./LarguraDaTabela";
 import { notasDosQuadros } from "./nota-do-quadro";
 
 const abnt = carregarModelo("abnt.txt");
@@ -122,7 +122,7 @@ describe("a nota discreta do quadro", () => {
   });
 });
 
-describe("o botão “Largura”", () => {
+describe("a janelinha “Larguras das colunas”", () => {
   it("diz a largura da tabela, ou “automática”", () => {
     expect(rotuloDaLargura([null, null])).toBe("Largura: automática");
     expect(rotuloDaLargura([30, 70])).toBe("Largura: 100%");
@@ -130,10 +130,10 @@ describe("o botão “Largura”", () => {
     expect(rotuloDaLargura([28.4, 28.3, 28.3])).toBe("Largura: 85%");
   });
 
-  const desenhar = (p: Partial<Parameters<typeof LarguraDaTabela>[0]>) =>
-    renderToStaticMarkup(createElement(LarguraDaTabela, { editor: {} as EditorTipTap, posDoBloco: 0, larguras: [30, 70], coluna: 0, nome: "tabela", abertoDeInicio: true, ...p }));
+  const desenhar = (p: Partial<Parameters<typeof LargurasDaTabela>[0]>) =>
+    renderToStaticMarkup(createElement(LargurasDaTabela, { editor: {} as EditorTipTap, posDoBloco: 0, larguras: [30, 70], coluna: 0, nome: "tabela", ...p }));
 
-  it("o menu tem a coluna do cursor, a tabela, distribuir e automática", () => {
+  it("a janelinha tem a coluna do cursor, a tabela, distribuir e automática", () => {
     const html = desenhar({});
     expect(html).toContain("Esta coluna");
     expect(html).toContain('value="30"');
@@ -152,9 +152,9 @@ describe("o botão “Largura”", () => {
   });
 
   it("numa tabela automática, “Largura automática” fica apagado e os campos mostram “auto”", () => {
+    expect(rotuloDaLargura([null, null])).toBe("Largura: automática");
     const html = desenhar({ larguras: [null, null] });
-    expect(html).toContain("Largura: automática");
-    expect(html).toMatch(/disabled=""[^>]*>Largura automática/);
+    expect(html).toMatch(/disabled=""[^>]*><span class="ap-botao__texto">Largura automática/);
     expect(html).toContain('placeholder="auto"');
   });
 });
