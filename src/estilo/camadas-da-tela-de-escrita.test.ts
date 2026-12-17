@@ -59,6 +59,8 @@ describe("as camadas da tela de escrita (R6e, pendência 30)", () => {
       ["moldura.css", ".md-barra", "barra"],
       ["moldura.css", ".md-cabecalho", "cabecalho"],
       ["pecas-aviso.css", ".ap-aviso", "aviso"],
+      // R6i: o cartãozinho "Tab transformar em citação" e "+ outra obra" embaixo da citação é um aviso.
+      ["citar.css", ".citar-dica", "aviso"],
       ["pecas-janela.css", ".ap-janela-veu", "janela"],
       ["pecas-menu.css", ".ap-menu", "flutua"],
       ["pecas-janelinha.css", ".ap-janelinha", "flutua"],
@@ -70,7 +72,7 @@ describe("as camadas da tela de escrita (R6e, pendência 30)", () => {
   });
 
   it("nenhum z-index solto nos estilos da moldura e das peças (só os de 1 a 3, de dentro de uma peça)", () => {
-    for (const arquivo of ["moldura.css", "localizar.css", "pecas-aviso.css", "pecas-janela.css", "pecas-janelinha.css", "pecas-menu.css", "pecas-dica.css", "previa.css"]) {
+    for (const arquivo of ["moldura.css", "localizar.css", "pecas-aviso.css", "pecas-janela.css", "pecas-janelinha.css", "pecas-menu.css", "pecas-dica.css", "previa.css", "citar.css"]) {
       let css: string;
       try {
         css = estilo(arquivo);
