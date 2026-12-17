@@ -211,7 +211,12 @@ describe("o Resumo e seus rótulos", () => {
 });
 
 describe("o título repetido no alto do texto", () => {
-  const linha = (norma: "ABNT" | "APA", valor: ComponentProps<typeof LinhaDoTituloRepetido>["valor"], blocos: Bloco[] = [{ tipo: "paragrafo", trechos: t("Texto.") }]) =>
+  const linha = (
+    norma: "ABNT" | "APA",
+    valor: ComponentProps<typeof LinhaDoTituloRepetido>["valor"],
+    blocos: Bloco[] = [{ tipo: "paragrafo", trechos: t("Texto.") }],
+    verElementos = false,
+  ) =>
     renderToStaticMarkup(
       createElement(LinhaDoTituloRepetido, {
         modelo: (norma === "ABNT" ? abnt : apa).modelo,
@@ -219,6 +224,7 @@ describe("o título repetido no alto do texto", () => {
         valor,
         aoMudar: nada,
         lerBlocos: () => blocos,
+        verElementos,
       }),
     );
 
@@ -227,6 +233,12 @@ describe("o título repetido no alto do texto", () => {
     expect(html).toContain("Título repetido");
     expect(html).toContain("Meu trabalho: e o subtítulo");
     expect(html).toContain("Delete");
+  });
+
+  it("com “Ver elementos”, o nome “Título repetido” fica à vista na margem, como a etiqueta dos blocos (revisão das fotos da R6c)", () => {
+    expect(linha("APA", undefined)).not.toContain("ver-elementos");
+    expect(linha("APA", undefined, undefined, true)).toContain('class="ab-titulo-repetido-lugar ver-elementos"');
+    expect(linha("APA", naoRepetirAqui(apa.modelo, undefined), undefined, true)).toContain('class="ab-titulo-repetido-lugar ver-elementos"');
   });
 
   it("na ABNT, não há linha", () => {

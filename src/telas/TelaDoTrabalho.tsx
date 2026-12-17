@@ -1216,6 +1216,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
             lerBlocos={lerBlocos}
             mudancas={mudancas}
             abertura={abertura.current}
+            verElementos={exibicao.verElementos}
           />
           </>
         }

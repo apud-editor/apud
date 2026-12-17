@@ -18,20 +18,24 @@ interface Props {
   mudancas?: EventTarget;
   /** A abertura: a página de título no alto do texto (etapa 3k-1b) já mostra o título, e ele não se repete. */
   abertura?: Abertura;
+  /** "Ver elementos" ligado: o nome "Título repetido" fica à vista na margem, como a etiqueta dos blocos do texto. */
+  verElementos?: boolean;
 }
 
 /**
  * O título repetido, no alto do texto (decisão 19, etapa 3j-2): tudo o que sai
  * no PDF aparece no editor. Na APA, o título do trabalho se repete no começo do
- * texto; desde a R6c (M-35) ele aparece como um título comum, e não como um
- * botão, sem ser um bloco do texto (o que a pessoa escreve não muda).
+ * texto; desde a R6c (M-35) ele aparece como um Título 1 do texto (a mesma
+ * letra, à esquerda) e se porta como um bloco: o contorno do bloco selecionado e
+ * o nome "Título repetido" na margem. Não é um bloco do texto (o que a pessoa
+ * escreve não muda).
  *
  *  - Clicar e apertar Delete: "só este: não repetir". A linha fica apagada, com
  *    o botão "Repetir aqui" para voltar; o Ctrl+Z (Ctrl+Y refaz) também volta.
  *  - O texto já começa pelo título (ou a página de título fica no alto do
  *    texto): nada aparece, porque nada sai no PDF (M-33: sem frase de aviso).
  */
-export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, lerBlocos, mudancas, abertura }: Props) {
+export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, lerBlocos, mudancas, abertura, verElementos = false }: Props) {
   const [blocos, setBlocos] = useState<Bloco[]>(() => lerBlocos?.() ?? []);
   useEffect(() => {
     if (!lerBlocos || !mudancas) return;
@@ -65,6 +69,7 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
     focarDepois.current = true;
     aoMudar(novo);
   };
+  const lugar = verElementos ? "ab-titulo-repetido-lugar ver-elementos" : "ab-titulo-repetido-lugar";
   const desfazer = () => {
     const r = historico.current.desfazer(valor);
     if (!r) return;
@@ -88,7 +93,7 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
 
   if (linha.sai) {
     return (
-      <div ref={raiz} className="ab-titulo-repetido-lugar" onKeyDown={teclas}>
+      <div ref={raiz} className={lugar} onKeyDown={teclas}>
         <button
           type="button"
           className="ab-titulo-repetido"
@@ -108,7 +113,7 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
 
   if (linha.motivo === "só este") {
     return (
-      <div ref={raiz} className="ab-titulo-repetido-lugar" onKeyDown={teclas}>
+      <div ref={raiz} className={lugar} onKeyDown={teclas}>
         <div className="ab-titulo-repetido apagada" role="group" aria-label={`Título não repetido neste trabalho: ${linha.texto}`}>
           <span className="ab-titulo-repetido-texto">{linha.texto}</span>
           <span className="ab-titulo-repetido-volta">
