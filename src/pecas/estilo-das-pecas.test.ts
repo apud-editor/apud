@@ -1,0 +1,133 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { nomesDoIndice } from "../estilo/ler-o-estilo";
+
+// R5e-1: as peças novas usam só as variáveis do sistema de design (documentos/consulta/sistema-de-design.md) e a letra
+// IBM Plex Sans. Nenhuma cor nem medida solta, e nenhuma variável "de antes da reforma". A divisão entre as duas
+// listas vem do próprio tema.css (o bloco "As cores de antes da reforma" e a marca [escala]), e não de uma lista à mão.
+
+const temaComComentarios = readFileSync("src/tema/tema.css", "utf-8");
+const semComentarios = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+const arquivosDeEstilo = nomesDoIndice().filter((n) => n.startsWith("pecas-"));
+const estiloDasPecas = arquivosDeEstilo.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
+const galeriaCss = { nome: "src/pecas/galeria/galeria.css", css: readFileSync("src/pecas/galeria/galeria.css", "utf-8") };
+
+/** Os .ts e .tsx de src/pecas (sem os testes e as ajudas dos testes). */
+function codigoDasPecas(pasta = "src/pecas"): { nome: string; texto: string }[] {
+  return readdirSync(pasta, { withFileTypes: true }).flatMap((e) => {
+    const caminho = join(pasta, e.name);
+    if (e.isDirectory()) return codigoDasPecas(caminho);
+    if (!/\.tsx?$/.test(e.name) || /\.test\.tsx?$/.test(e.name) || ["montar-no-teste.tsx", "contraste.ts"].includes(e.name)) return [];
+    return [{ nome: caminho, texto: readFileSync(caminho, "utf-8") }];
+  });
+}
+
+/** Os nomes das variáveis "de antes da reforma", como o tema.css as marca. */
+function variaveisDeAntes(): Set<string> {
+  const antes = new Set<string>();
+  // 1. o bloco "As cores de antes da reforma", em cada tema, até o fim do bloco do tema
+  for (const m of temaComComentarios.matchAll(/\/\* As cores de antes da reforma[\s\S]*?\*\/([\s\S]*?)\n\}/g)) {
+    for (const v of m[1].matchAll(/(--[a-z0-9-]+)\s*:/g)) antes.add(v[1]);
+  }
+  // 2. as medidas numéricas (--letra-12-5, --canto-7, --esp-3…) que não levam a marca [escala]
+  for (const linha of temaComComentarios.split("\n")) {
+    const m = /^\s*(--(?:letra|canto|esp)-\d[a-z0-9-]*)\s*:[^;]*;(.*)$/.exec(linha);
+    if (m && !m[2].includes("[escala]")) antes.add(m[1]);
+  }
+  return antes;
+}
+
+describe("o estilo das peças comuns (R5e-1)", () => {
+  const antes = variaveisDeAntes();
+
+  it("o teste achou as variáveis de antes da reforma (as quatro com -antes e as medidas sem [escala])", () => {
+    for (const v of ["--fundo-antes", "--folha-antes", "--borda-antes", "--previa-fundo-antes", "--letra-12-5", "--letra-13", "--canto-7", "--esp-3"]) expect(antes.has(v), v).toBe(true);
+    // as da escala não estão na lista
+    for (const v of ["--canto-8", "--esp-8", "--letra-base", "--fundo", "--destaque", "--altura-32", "--sombra-relevo"]) expect(antes.has(v), v).toBe(false);
+    expect(antes.size).toBeGreaterThan(60);
+  });
+
+  it("as peças ficam no índice do estilo, depois das telas de hoje, com o prefixo pecas-", () => {
+    expect(arquivosDeEstilo.length).toBeGreaterThanOrEqual(8);
+    const indice = nomesDoIndice();
+    const primeira = indice.findIndex((n) => n.startsWith("pecas-"));
+    expect(indice.slice(primeira).every((n) => n.startsWith("pecas-"))).toBe(true);
+    expect(arquivosDeEstilo.length).toBe(indice.length - primeira);
+  });
+
+  it("nenhuma cor solta: tudo vem de var(--nome)", () => {
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) {
+      const sem = semComentarios(css);
+      expect(sem.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], `${nome}: hexadecimal`).toEqual([]);
+      expect(sem.match(/\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/g) ?? [], `${nome}: rgb/hsl`).toEqual([]);
+    }
+  });
+
+  it("nenhuma medida solta de letra, canto ou espaço (de 1 a 28 px): vem das variáveis; os valores maiores e as larguras ficam", () => {
+    const letra = /^font-size$/;
+    const canto = /^border(-(top|bottom)-(left|right))?-radius$/;
+    const espaco = /^(padding|margin|gap|row-gap|column-gap)(-(top|right|bottom|left|inline|block))?$/;
+    const pixels = (v: string) => [...v.matchAll(/(?<![\w.-])-?\d+(?:\.\d+)?px(?![\w-])/g)].map((m) => m[0]);
+    const soltos: string[] = [];
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) {
+      for (const m of semComentarios(css).matchAll(/([a-z-]+)\s*:\s*([^;{}]*)(?=[;}])/g)) {
+        const [, propriedade, valor] = m;
+        const px = pixels(valor);
+        if (letra.test(propriedade) && px.length) soltos.push(`${nome}: ${propriedade}: ${valor}`);
+        if (canto.test(propriedade) && px.length) soltos.push(`${nome}: ${propriedade}: ${valor}`);
+        if (espaco.test(propriedade) && px.some((p) => Math.abs(parseFloat(p)) <= 28)) soltos.push(`${nome}: ${propriedade}: ${valor}`);
+      }
+    }
+    expect(soltos).toEqual([]);
+  });
+
+  it("nenhuma variável de antes da reforma, e toda variável usada existe", () => {
+    const tema = semComentarios(temaComComentarios);
+    const usadas = new Map<string, string>();
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) for (const m of css.matchAll(/var\((--[a-z0-9-]+)/g)) usadas.set(m[1], nome);
+    expect(usadas.size).toBeGreaterThan(30);
+    const deAntes = [...usadas].filter(([v]) => antes.has(v)).map(([v, onde]) => `${onde}: ${v}`);
+    expect(deAntes).toEqual([]);
+    const faltam = [...usadas].filter(([v]) => !new RegExp(`${v}\\s*:`).test(tema)).map(([v, onde]) => `${onde}: ${v}`);
+    expect(faltam).toEqual([]);
+  });
+
+  it("a letra é a IBM Plex Sans (var(--fonte-interface)): nenhuma outra família escrita nas peças", () => {
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) {
+      const familias = [...semComentarios(css).matchAll(/font-family\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
+      expect(familias.filter((f) => f !== "var(--fonte-interface)"), nome).toEqual([]);
+    }
+    expect(semComentarios(temaComComentarios)).toContain('--fonte-interface: "IBM Plex Sans"');
+  });
+
+  it("toda classe das peças leva o prefixo ap-, e nenhuma classe de hoje é tocada", () => {
+    for (const { nome, css } of [...estiloDasPecas, galeriaCss]) {
+      const classes = [...semComentarios(css).matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((m) => m[1]).filter((c) => !/^\d/.test(c));
+      expect(classes.filter((c) => !c.startsWith("ap-")), nome).toEqual([]);
+    }
+  });
+});
+
+describe("o código das peças comuns (R5e-1)", () => {
+  const arquivos = codigoDasPecas();
+
+  it("achou o código das peças", () => {
+    expect(arquivos.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("nenhuma cor nem medida escrita no código (nada de style={{…}}), e nenhuma variável de antes da reforma", () => {
+    const antes = variaveisDeAntes();
+    for (const { nome, texto } of arquivos) {
+      const semComent = texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      expect(semComent, `${nome}: style`).not.toMatch(/style=\{/);
+      expect(semComent.match(/#[0-9a-fA-F]{6}\b/g) ?? [], `${nome}: cor`).toEqual([]);
+      for (const m of semComent.matchAll(/var\((--[a-z0-9-]+)/g)) expect(antes.has(m[1]), `${nome}: ${m[1]}`).toBe(false);
+    }
+  });
+
+  it("nada das telas de hoje: as peças não importam de src/telas nem de src/editor", () => {
+    for (const { nome, texto } of arquivos) expect(texto, nome).not.toMatch(/from\s+["']\.\.\/(?:\.\.\/)?(telas|editor)\//);
+  });
+});

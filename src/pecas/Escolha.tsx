@@ -1,0 +1,91 @@
+import { useId } from "react";
+import { aoTeclarNoGrupo, entraNoTab } from "./grupo-de-opcoes";
+import Icone from "./Icone";
+import type { NomeDeIcone } from "./funcoes";
+
+export type OpcaoDaEscolha<V extends string> = { valor: V; rotulo: string; icone?: NomeDeIcone; desabilitada?: boolean; /** Só para a galeria das peças: força um estado parado ("hover", "foco" ou "apertado"). */ forcar?: string };
+
+type Props<V extends string> = {
+  /** O nome do grupo, para o leitor de tela ("Alinhamento", "Tema"). */
+  rotulo: string;
+  /** De duas a quatro opções de nome curto. Com cinco ou mais, o certo é uma lista. */
+  opcoes: OpcaoDaEscolha<V>[];
+  valor: V | undefined;
+  aoMudar: (valor: V) => void;
+};
+
+/** Escolha entre poucas: botões lado a lado dentro da faixa cinza; o escolhido é branco, em relevo, peso 600.
+ * É um grupo de escolha única: o Tab entra no escolhido e as setas andam entre as opções. */
+export function EscolhaEntrePoucas<V extends string>({ rotulo, opcoes, valor, aoMudar }: Props<V>) {
+  if (import.meta.env.DEV && (opcoes.length < 2 || opcoes.length > 4)) throw new Error("EscolhaEntrePoucas pede de duas a quatro opções; com mais, use uma lista.");
+  const valores = opcoes.map((o) => o.valor);
+  const desabilitados = opcoes.filter((o) => o.desabilitada).map((o) => o.valor);
+  return (
+    <div className="ap-escolha" role="radiogroup" aria-label={rotulo} onKeyDown={(e) => aoTeclarNoGrupo(e, valores, valor, aoMudar, desabilitados)}>
+      {opcoes.map((o) => (
+        <button
+          key={o.valor}
+          type="button"
+          role="radio"
+          className="ap-escolha__opcao"
+          aria-checked={o.valor === valor}
+          disabled={o.desabilitada}
+          data-forcar={o.forcar}
+          tabIndex={entraNoTab(o.valor, valores, valor, desabilitados) ? 0 : -1}
+          onClick={() => aoMudar(o.valor)}
+        >
+          {o.icone ? <Icone nome={o.icone} tamanho={18} /> : null}
+          {o.rotulo}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export type OpcaoComDescricao<V extends string> = { valor: V; rotulo: string; descricao?: string; desabilitada?: boolean; /** Só para a galeria das peças. */ forcar?: string };
+
+type PropsComDescricao<V extends string> = {
+  rotulo: string;
+  opcoes: OpcaoComDescricao<V>[];
+  valor: V | undefined;
+  aoMudar: (valor: V) => void;
+};
+
+/** Uma escolha só, com descrição (os formatos em Exportar, os campos em Juntar obras): o círculo de 18 px com borda
+ * `borda`; escolhido, anel de 5 px em `destaque`. A linha inteira escolhe. */
+export function EscolhaComDescricao<V extends string>({ rotulo, opcoes, valor, aoMudar }: PropsComDescricao<V>) {
+  const idBase = useId();
+  const valores = opcoes.map((o) => o.valor);
+  const desabilitados = opcoes.filter((o) => o.desabilitada).map((o) => o.valor);
+  return (
+    <div className="ap-escolha-descrita" role="radiogroup" aria-label={rotulo} onKeyDown={(e) => aoTeclarNoGrupo(e, valores, valor, aoMudar, desabilitados)}>
+      {opcoes.map((o, i) => (
+        <button
+          key={o.valor}
+          type="button"
+          role="radio"
+          className="ap-escolha-descrita__opcao"
+          aria-checked={o.valor === valor}
+          aria-labelledby={`${idBase}-n${i}`}
+          aria-describedby={o.descricao ? `${idBase}-d${i}` : undefined}
+          disabled={o.desabilitada}
+          data-forcar={o.forcar}
+          tabIndex={entraNoTab(o.valor, valores, valor, desabilitados) ? 0 : -1}
+          onClick={() => aoMudar(o.valor)}
+        >
+          <span className="ap-escolha-descrita__circulo" aria-hidden="true" />
+          <span className="ap-escolha-descrita__textos">
+            <span id={`${idBase}-n${i}`} className="ap-escolha-descrita__nome">
+              {o.rotulo}
+            </span>
+            {o.descricao ? (
+              <span id={`${idBase}-d${i}`} className="ap-escolha-descrita__descricao">
+                {o.descricao}
+              </span>
+            ) : null}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}

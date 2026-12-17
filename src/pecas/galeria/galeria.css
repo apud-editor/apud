@@ -1,0 +1,114 @@
+/* A galeria das peças (R5e-1): só para quem desenvolve, só no `npm run dev`. Usa as mesmas variáveis do sistema de
+   design das peças. Não faz parte do programa instalado e não entra em nenhum menu. */
+
+.ap-galeria {
+  box-sizing: border-box;
+  height: 100vh;
+  overflow-y: auto; /* a moldura do app nunca rola: só a área de conteúdo, e só na vertical */
+  overflow-x: hidden;
+  padding: var(--esp-24) var(--esp-28);
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ap-galeria__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-16);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-24);
+}
+.ap-galeria__topo h1 {
+  margin: 0;
+  font-size: var(--letra-grande);
+  line-height: var(--letra-grande-linha);
+  font-weight: var(--letra-grande-peso);
+}
+.ap-galeria__indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-24);
+}
+.ap-galeria__indice a {
+  color: var(--destaque);
+  text-decoration: none;
+}
+.ap-galeria__grupo {
+  margin-bottom: var(--esp-28);
+  padding: var(--esp-20);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-12);
+  background: var(--superficie);
+}
+.ap-galeria__grupo > h2 {
+  margin: 0 0 var(--esp-16);
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
+}
+.ap-galeria__linha {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: var(--esp-12);
+  align-items: center;
+  padding: var(--esp-8) 0;
+  border-top: 1px solid var(--linha-leve);
+}
+.ap-galeria__linha > h3 {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: var(--letra-apoio-peso);
+}
+.ap-galeria__estados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-20);
+}
+.ap-galeria__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-6);
+}
+.ap-galeria__estado > span:first-child {
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+}
+.ap-galeria__icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 150px);
+  gap: var(--esp-12);
+}
+.ap-galeria__icone {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  color: var(--icone);
+}
+.ap-galeria__icone > span {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ap-galeria__largo {
+  width: 260px;
+}
+.ap-galeria__vazios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-28);
+}
+.ap-galeria__linha > .ap-escolha {
+  justify-self: start;
+}
+.ap-galeria__linha > :not(h3) {
+  justify-self: start;
+}

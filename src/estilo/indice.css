@@ -41,3 +41,13 @@
 @import "./importar-colar.css";
 @import "./barra-de-status.css";
 @import "./ajuda.css";
+
+/* As peças comuns da R5e-1 (src/pecas/): ao lado das de hoje, no fim. */
+@import "./pecas-base.css";
+@import "./pecas-botao.css";
+@import "./pecas-campo.css";
+@import "./pecas-escolha.css";
+@import "./pecas-interruptor.css";
+@import "./pecas-etiqueta.css";
+@import "./pecas-selecionar.css";
+@import "./pecas-vazio.css";

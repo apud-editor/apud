@@ -26,8 +26,16 @@ window.addEventListener("drop", (e) => {
   if (comArquivos(e)) e.preventDefault();
 });
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+const raiz = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
+
+// A galeria das peças comuns (R5e-1) é só para quem desenvolve: abre no `npm run dev`, em /#/galeria-das-pecas. No
+// programa montado (npm run build) o `import.meta.env.DEV` vira `false` e este trecho inteiro, com a galeria, sai do pacote.
+if (import.meta.env.DEV && window.location.hash === "#/galeria-das-pecas") {
+  void import("./pecas/galeria/GaleriaDasPecas").then(({ default: GaleriaDasPecas }) => raiz.render(<GaleriaDasPecas />));
+} else {
+  raiz.render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  );
+}

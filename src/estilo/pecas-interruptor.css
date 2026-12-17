@@ -1,0 +1,110 @@
+/* O interruptor (R5e-1): 34 × 20 px, a linha inteira liga e desliga.
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "interruptor". */
+
+.ap-interruptor {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12);
+  min-height: var(--altura-32);
+  padding: 0 var(--esp-8);
+  border-radius: var(--canto-8);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: var(--letra-base-peso);
+  cursor: pointer;
+}
+/* A caixa de marcar de verdade cobre a linha inteira, sem se ver: é ela que recebe o clique, o Espaço e o foco. */
+.ap-interruptor__entrada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.ap-interruptor__trilho {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-redondo);
+  background: var(--campo);
+}
+.ap-interruptor__bolinha {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--canto-redondo);
+  background: var(--borda);
+  transition: left var(--tempo-gaveta) var(--curva);
+}
+
+/* Ligado: destaque cheio, a bolinha em superficie e do outro lado. */
+.ap-interruptor__entrada:checked ~ .ap-interruptor__trilho {
+  border-color: var(--destaque);
+  background: var(--destaque);
+}
+.ap-interruptor__entrada:checked ~ .ap-interruptor__trilho .ap-interruptor__bolinha {
+  left: 17px;
+  background: var(--superficie);
+}
+
+/* Com o mouse: desligado, a borda e a bolinha escurecem para texto-2; ligado, o destaque um passo mais forte. */
+.ap-interruptor:is(:hover, [data-forcar~="hover"]):not([data-desabilitado]) .ap-interruptor__entrada:not(:checked) ~ .ap-interruptor__trilho {
+  border-color: var(--texto-2);
+}
+.ap-interruptor:is(:hover, [data-forcar~="hover"]):not([data-desabilitado]) .ap-interruptor__entrada:not(:checked) ~ .ap-interruptor__trilho .ap-interruptor__bolinha {
+  background: var(--texto-2);
+}
+.ap-interruptor:is(:hover, [data-forcar~="hover"]):not([data-desabilitado]) .ap-interruptor__entrada:checked ~ .ap-interruptor__trilho {
+  border-color: var(--interruptor-hover);
+  background: var(--interruptor-hover);
+}
+/* Apertado (a regra não diz): o mesmo do mouse, um pouco mais fundo. */
+.ap-interruptor:is(:active, [data-forcar~="apertado"]):not([data-desabilitado]) .ap-interruptor__entrada:not(:checked) ~ .ap-interruptor__trilho {
+  border-color: var(--texto-2);
+  background: var(--hover);
+}
+.ap-interruptor:is(:active, [data-forcar~="apertado"]):not([data-desabilitado]) .ap-interruptor__entrada:checked ~ .ap-interruptor__trilho {
+  border-color: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+  background: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+}
+
+/* Com o foco do teclado: o contorno de foco, a 2 px do interruptor. */
+.ap-interruptor__entrada:focus-visible ~ .ap-interruptor__trilho,
+.ap-interruptor[data-forcar~="foco"] .ap-interruptor__trilho {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+
+/* Sem poder mexer: tudo num cinza apagado, e o nome da linha em texto-2. */
+.ap-interruptor[data-desabilitado] {
+  color: var(--texto-2);
+  cursor: not-allowed;
+}
+.ap-interruptor[data-desabilitado] .ap-interruptor__trilho,
+.ap-interruptor[data-desabilitado] .ap-interruptor__entrada:checked ~ .ap-interruptor__trilho {
+  border-color: var(--apagado);
+  background: var(--apagado-fundo);
+}
+.ap-interruptor[data-desabilitado] .ap-interruptor__bolinha,
+.ap-interruptor[data-desabilitado] .ap-interruptor__entrada:checked ~ .ap-interruptor__trilho .ap-interruptor__bolinha {
+  background: var(--apagado);
+}
+
+/* Com "reduzir movimento", a bolinha só troca de lado. */
+@media (prefers-reduced-motion: reduce) {
+  .ap-interruptor__bolinha {
+    transition: none;
+  }
+}

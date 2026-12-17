@@ -216,6 +216,8 @@ Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas j
 
 **Iconoir** (pacote `iconoir`, licença MIT; estilo normal, traço 1,5 numa grade de 24, pontas e cantos redondos, sem preenchimento). Item marcado: fundo `marcado` e ícone em `destaque`. Quatro ícones vêm da **Lucide** (licença ISC), só na barra da tabela, e quatro são desenhados no mesmo traço (Destravado, Preferências, Juntar células, Separar células). A tabela completa de função → ícone está em `documentos/consulta/reforma-decisoes-visual.md`, seção 4, mais os sete do menu Inserir (etapa 5): Quebra de página `page-flip`; Página em branco `empty-page`; Sumário `numbered-list-left`; Glossário `open-book`; Apêndice `page-plus`; Anexo `attachment`; Índice remissivo `page-search`.
 
+- **No código (R5e-1):** `src/pecas/Icone.tsx` (a peça `Icone`, pelo nome da função: `<Icone nome="estrutura" />`), `src/pecas/funcoes.ts` (a tabela função → ícone, com o texto da função como esta tabela o escreve) e `src/pecas/tracos.ts` (os traços copiados, com a origem e a licença anotadas; o texto das licenças está em `src/pecas/LICENCAS-DOS-ICONES.txt`).
+
 Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
 
 ### O movimento
@@ -245,6 +247,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Perigoso:** fundo `perigo`, letra `sobre-perigo`, peso 600. Só para o que apaga ou não tem volta. No menu e no botão de ícone, o texto e o ícone em `perigo` e, ao passar o mouse, fundo `hover-perigo`.
 - **De ícone:** 32 × 32 px, ícone de 20 px em `icone`. Ligado: fundo `marcado`, ícone em `destaque`.
 
+- **No código (R5e-1):** `src/pecas/Botao.tsx` (`Botao` e `BotaoDeIcone`), estilo em `src/estilo/pecas-botao.css`.
+
 ### Campo
 
 - Caixa com borda `borda`, canto `canto-8`, fundo `campo`. Com o foco: borda `destaque` e mais 1 px de `destaque` em volta.
@@ -252,11 +256,15 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Num formulário curto, todos os campos têm caixa. Na janela de configurações, as listas ficam sem caixa (só o valor e a setinha); a caixa fica onde se escreve.
 - O campo que falta numa obra ganha a faixa `falta-faixa` de 4 px na borda esquerda, sem texto dentro.
 
+- **No código (R5e-1):** `src/pecas/Campo.tsx` (`CampoDeTexto`, com o campo que falta, e `CampoComLista`, com o lugar da lista para o Menu da R5e-2), estilo em `src/estilo/pecas-campo.css`.
+
 ### Escolha entre poucas
 
 - Duas a quatro opções de nome curto: botões lado a lado dentro de uma faixa `hover` (canto `canto-10`, 3 px de folga); o escolhido é branco (`superficie`; no escuro, um passo mais claro), em `sombra-relevo`, peso 600.
 - Cinco ou mais: lista.
 - Uma escolha só, com descrição (os formatos em Exportar, os campos em Juntar obras): o círculo de 18 px com borda `borda`; escolhido, anel de 5 px em `destaque`.
+
+- **No código (R5e-1):** `src/pecas/Escolha.tsx` (`EscolhaEntrePoucas` e `EscolhaComDescricao`), estilo em `src/estilo/pecas-escolha.css`.
 
 ### Interruptor
 
@@ -265,6 +273,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Com o mouse: desligado, borda e bolinha em `texto-2`; ligado, `interruptor-hover`.
 - Sem poder mexer: `apagado` sobre `apagado-fundo`.
 - A linha inteira liga e desliga.
+
+- **No código (R5e-1):** `src/pecas/Interruptor.tsx`, estilo em `src/estilo/pecas-interruptor.css`.
 
 ### Menu
 
@@ -305,10 +315,14 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - No cabeçalho, ao lado do selo do modelo, enquanto o estado durar ("Modelo mudou", "Obras travadas").
 - Etiqueta `canto-redondo`, 22 px de altura, fundo `etiqueta`, letra `texto-2` em `letra-etiqueta`. O clique abre a janelinha dela; aberta, fundo `marcado` e letra em `destaque`.
 
+- **No código (R5e-1):** `src/pecas/Etiqueta.tsx` (`MarcaDeEstado`), estilo em `src/estilo/pecas-etiqueta.css`.
+
 ### Etiqueta
 
 - 20 px de altura, `canto-6`, `letra-etiqueta`, peso 500.
 - Cinza ("só neste trabalho"): fundo `etiqueta`, letra `texto-2`. Amarela ("faltam dados"): `falta-fundo` e `falta-letra`. A pasta, no cartão do trabalho: o fundo e a cor forte da pasta, peso 600.
+
+- **No código (R5e-1):** `src/pecas/Etiqueta.tsx` (`Etiqueta`, com os oito tons), estilo em `src/estilo/pecas-etiqueta.css`.
 
 ### A ajuda, o "?"
 
@@ -330,10 +344,16 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - O círculo é um só em todo lugar: 20 px; vazio, borda `borda` de 1,5 px e fundo `superficie`; escolhido, `destaque` cheio com o ✓.
 - As ações ficam num cartão flutuante no pé da coluna ou da tela, igual ao do aviso.
 
+- **No código (R5e-1):** `src/pecas/Selecionar.tsx`, estilo em `src/estilo/pecas-selecionar.css`.
+
 ### O vazio
 
 - "A abelha saiu de casa": o favo apagado, um anel de pontos no lugar da abelha e o voo pontilhado com a voltinha. Parado.
 - 96 px nas telas inteiras, 64 px em colunas e janelas. Os arquivos estão em Assets › Vazio.
+
+- **No código (R5e-1):** `src/pecas/Vazio.tsx` (os dois desenhos estão copiados em `src/pecas/vazio/`, e um teste confere que são iguais aos de `reforma-visual/`), estilo em `src/estilo/pecas-vazio.css`.
+
+**A galeria das peças (R5e-1):** `npm run dev` e o endereço `http://localhost:1420/#/galeria-das-pecas` mostram cada peça em todos os estados, nos dois temas (o seletor do alto troca o tema). Só existe no `npm run dev`; o programa montado não a leva. As peças que flutuam (menu, janelinha, janela, aviso, dica, o "?") e as seis da seção 6 entram na R5e-2.
 
 ## 6. As seis peças da R5a (decisões)
 

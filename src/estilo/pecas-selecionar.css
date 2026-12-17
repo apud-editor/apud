@@ -1,0 +1,57 @@
+/* Selecionar (R5e-1): o círculo de 20 px, um só em todo lugar.
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Selecionar". */
+
+.ap-selecionar {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--altura-24);
+  height: var(--altura-24);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.ap-selecionar__circulo {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--canto-redondo);
+  background: var(--superficie);
+  color: var(--sobre-destaque);
+}
+.ap-selecionar[aria-checked="true"] .ap-selecionar__circulo {
+  border-color: var(--destaque);
+  background: var(--destaque);
+}
+.ap-selecionar:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-selecionar__circulo {
+  background: var(--hover);
+}
+.ap-selecionar[aria-checked="true"]:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-selecionar__circulo {
+  border-color: var(--interruptor-hover);
+  background: var(--interruptor-hover);
+}
+.ap-selecionar:is(:active, [data-forcar~="apertado"]):not(:disabled) .ap-selecionar__circulo {
+  background: var(--hover-marcado);
+}
+.ap-selecionar[aria-checked="true"]:is(:active, [data-forcar~="apertado"]):not(:disabled) .ap-selecionar__circulo {
+  border-color: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+  background: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+}
+.ap-selecionar:disabled {
+  cursor: not-allowed;
+}
+.ap-selecionar:disabled .ap-selecionar__circulo {
+  border-color: var(--apagado);
+  background: var(--apagado-fundo);
+  color: var(--apagado);
+}
+.ap-selecionar:is(:focus-visible, [data-forcar~="foco"]) {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+  border-radius: var(--canto-redondo);
+}

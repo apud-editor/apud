@@ -89,7 +89,8 @@ describe("seletor de tema (tela)", () => {
   });
 });
 
-const ehMedida = (v: string) => /^--(letra|canto|esp)-/.test(v);
+// Valem para os dois temas, declaradas uma vez no :root: as medidas, as alturas de botão (R5d), a letra, o movimento e os contornos.
+const ehMedida = (v: string) => /^--(letra|canto|esp|altura|texto-(paragrafo|citacao-longa|tabela|fonte)|fonte-interface|tempo|curva|contorno)(-|$)/.test(v);
 
 describe("CSS: cores só nas variáveis dos temas", () => {
   const app = lerOEstilo();
