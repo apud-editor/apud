@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // M-60 (R2d-2): "Desfazer a pasta…" passa a "Apagar a pasta…" (decisão do Francisco, 13/12/2026, como o "Excluir coleção" do
-// Zotero). O que a ação faz não muda: os trabalhos voltam para a lista geral e só a pasta sai.
+// Zotero). O que a ação faz não muda: os trabalhos voltam para a lista geral e só a pasta sai. Desde a R6f, na tela
+// Trabalhos: a janela é a ConfirmacaoDePerda (o foco em Cancelar, o botão vermelho).
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -51,8 +52,6 @@ describe("apagar a pasta (o que se chamava “desfazer a pasta”)", () => {
 
   const botao = (texto: string) => Array.from(document.querySelectorAll<HTMLElement>("button, [role=menuitem]")).find((b) => b.textContent?.trim() === texto);
   const abrirOMenuDaPasta = async () => {
-    await act(async () => Array.from(div.querySelectorAll<HTMLElement>("button, [role=button]")).find((b) => b.textContent?.includes(pasta))!.click());
-    await esperar();
     await act(async () => div.querySelector<HTMLButtonElement>(`button[aria-label="Mais opções da pasta ${pasta}"]`)!.click());
   };
 
@@ -68,18 +67,19 @@ describe("apagar a pasta (o que se chamava “desfazer a pasta”)", () => {
     await esperar();
     const janela = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(janela.textContent).toContain(`Apagar a pasta “${pasta}”?`);
-    expect(janela.textContent).toMatch(/2 trabalhos voltam para a lista geral/);
+    expect(janela.textContent).toMatch(/2 trabalhos saem da pasta e ficam em Trabalhos/);
     expect(janela.textContent).toMatch(/nenhum é apagado/i);
     expect(janela.textContent).not.toContain("Desfazer");
-    const perigo = janela.querySelector<HTMLButtonElement>("button.perigo")!;
+    const perigo = janela.querySelector<HTMLButtonElement>('button[data-variante="perigoso"]')!;
     expect(perigo.textContent).toBe("Apagar a pasta");
+    expect(document.activeElement?.textContent).toBe("Cancelar");
   });
 
   it("confirmar apaga só a pasta: os trabalhos voltam para a lista geral", async () => {
     await abrirOMenuDaPasta();
     await act(async () => botao("Apagar a pasta…")!.click());
     await esperar();
-    await act(async () => document.querySelector<HTMLButtonElement>('[role="dialog"] button.perigo')!.click());
+    await act(async () => document.querySelector<HTMLButtonElement>('[role="dialog"] button[data-variante="perigoso"]')!.click());
     await esperar();
     expect(await armazenamento.pastas()).not.toContain(pasta);
     const arquivos = (await armazenamento.listar()).map((a) => a.arquivo).sort();

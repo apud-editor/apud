@@ -142,7 +142,8 @@ interface Props {
   trabalho: Trabalho;
   /** O trabalho acabou de ser criado: o nome já vem selecionado para trocar. */
   novo?: boolean;
-  aoVoltar: () => void;
+  /** Volta à tela Trabalhos; `arquivo`: o trabalho de onde se saiu (o nome de agora), que fica marcado lá (R6f). */
+  aoVoltar: (arquivo?: string) => void;
   /** Arquivo › Importar… (R6a): o arquivo escolhido vai para a tela Trabalhos, que abre a conferência dele. */
   aoImportar?: (deFora: { principal: File; apoio: File[] }) => void;
   /** O tema escolhido e como trocá-lo: fica em Arquivo › Preferências. */
@@ -968,7 +969,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
       }
     }
     if (paraOInicio) lembrarPasta(null);
-    aoVoltar();
+    // A tela Trabalhos marca o trabalho de onde se saiu (R6f), com o nome do arquivo de agora (pode ter mudado).
+    aoVoltar(salvamento.arquivo);
   };
 
   // O índice do Editor de modelo pediu as regras de um elemento: o painel mostra ele (até a pessoa clicar no texto).

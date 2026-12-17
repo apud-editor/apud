@@ -1180,7 +1180,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R6c | A Abertura, a tabela ("Tabela ▾" e a barra) e as figuras | Sonnet | Trilha A, depois da R6b |
         | R6d | O modo foco e o Localizar e substituir | Sonnet | Trilha A, depois da R6c |
         | R6e | A Prévia | Sonnet | Trilha A, depois da R6d |
-        | R6f | A tela Trabalhos (pastas com cor, prévias, lista, classificar, Selecionar, apagar e desfazer) | Sonnet | Trilha B, depois da R6a (junto com a R6b) |
+        | R6f, a tela Trabalhos: **feita em 17/12/2026** (documentos/estado/R6f.md) | A barra do alto de 60 px (abas e Preferências no canto), as pastas em cartões com a cor (uma de seis, guardada em "Arquivos do Apud/Pastas.json"), os trabalhos de todas as pastas com a prévia da primeira página (feita na tela Trabalhos, guardada em "Arquivos do Apud/Prévias") ou em lista, a ordem (última edição, aberto por último, nome), o ⋯ do trabalho e da pasta, Selecionar e mover vários, arrastar para uma pasta, as setas, apagar com "Desfazer" (o trabalho espera o aviso sair antes de ir para a Lixeira) e o vazio | Sonnet | Trilha B, depois da R6a (junto com a R6b) |
         | R6g | Novo trabalho, Importar e Exportar | Sonnet | Trilha B, depois da R6f |
         | R6h | As Preferências (com trocar a pasta dos trabalhos) e a tela Modelos | Opus | Trilha B, depois da R6g |
         | R6i | Citar: a gaveta Referências, o "@", "+ outra obra", a janelinha da citação | Sonnet | Trilha C, depois das trilhas A e B (junto com a R6k) |
@@ -1190,7 +1190,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R6m | As telas que sobraram | Sonnet | Sozinha, depois das trilhas C e D |
         | R6n | O fecho: tirar o que é de antes da reforma, conferir as nove regras, o roteiro do Francisco | Sonnet | Sozinha, por último |
 
-        A próxima: a R6c (trilha A); a R6f (trilha B) roda em paralelo.
+        A próxima: a R6c (trilha A) e a R6g (trilha B, depois da R6f).
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

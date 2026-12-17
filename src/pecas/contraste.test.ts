@@ -58,6 +58,11 @@ const TEXTO: [Lado, Lado][] = [
   // falta-fundo, já acima) e a citação com aviso grave (perigo sobre hover-perigo, já acima).
   ["destaque", "citacao"],
   ["texto", "citacao"],
+  // A tela Trabalhos (R6f, trabalhos.css): o nome na folha em branco; a linha da lista com o mouse e a escolhida (texto e
+  // texto-2 sobre hover-linha e marcado); a aba aberta e "Selecionar" aceso (destaque sobre marcado, acima).
+  ["folha-letra", "folha"],
+  ["texto", "hover-linha"],
+  ["texto-2", "hover-linha"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
@@ -81,6 +86,13 @@ const CONTROLE: [Lado, Lado][] = [
   ["texto-2", "campo"], // a borda do interruptor desligado, com o mouse
   ["destaque", "campo"], // o interruptor ligado sobre o campo em volta
   ["icone", "moldura-previa"], // os botões de ícone sobre a moldura da Prévia (R6a)
+  // A tela Trabalhos (R6f): o quadrado da pasta (no claro, o desenho forte sobre o fundo suave; no escuro, o desenho na
+  // cor do fundo sobre a cor cheia); o círculo de Selecionar sobre a prévia; a lupa da busca.
+  ...PASTAS.map((p): [Lado, Lado] => [`pasta-${p}`, `pasta-${p}-fundo`]),
+  ...PASTAS.map((p): [Lado, Lado] => ["fundo", `pasta-${p}`]),
+  // O círculo sobre a prévia (a folha branca, nos dois temas) leva um anel de 2 px em superficie: o par que conta é o
+  // destaque sobre superficie (acima), e não sobre a folha, que no escuro ficaria abaixo de 3:1.
+  ["icone", "campo"],
 ];
 
 describe("o contraste das cores das peças comuns (R5e-1)", () => {

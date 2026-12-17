@@ -21,6 +21,9 @@ export interface ResumoDoTrabalho {
   modificadoEm: string;
   /** As obras do trabalho: a biblioteca as lê (a primeira abertura com a biblioteca e a gaveta, 5e). */
   referencias: Trabalho["documento"]["referencias"];
+  /** O tipo do trabalho e se as obras estão travadas: a lista da tela Trabalhos os mostra (R6f). */
+  tipo: Trabalho["documento"]["dados"]["tipo"];
+  obrasTravadas: boolean;
 }
 
 /** Um trabalho na lista: o resumo dele, ou o motivo de não abrir. */
@@ -33,7 +36,16 @@ export interface LinhaDoPainel {
 
 /** O resumo de um trabalho lido. */
 export function resumoDoTrabalho(t: Trabalho): ResumoDoTrabalho {
-  return { nome: t.nome, modelo: t.modelo, ajustes: t.ajustes, criadoEm: t.criadoEm, modificadoEm: t.modificadoEm, referencias: t.documento.referencias };
+  return {
+    nome: t.nome,
+    modelo: t.modelo,
+    ajustes: t.ajustes,
+    criadoEm: t.criadoEm,
+    modificadoEm: t.modificadoEm,
+    referencias: t.documento.referencias,
+    tipo: t.documento.dados.tipo,
+    obrasTravadas: !!t.documento.obrasTravadasEm,
+  };
 }
 
 /** O que a lista precisa da pasta: a lista sem o texto e o texto de um arquivo. */

@@ -622,6 +622,78 @@ export const pastaDeModelos: PastaDeModelos = rodandoNoPrograma ? modelosNoProgr
 export const guardaDaBiblioteca: GuardaDaBiblioteca = rodandoNoPrograma ? bibliotecaNoPrograma : bibliotecaDoNavegador();
 
 /**
+ * O que a tela Trabalhos guarda na subpasta do Apud (R6f): as prévias da primeira página e os dados das pastas (a cor
+ * de cada uma). No programa, em Documentos\Apud\Arquivos do Apud (as prévias em "Prévias", com o caminho do trabalho;
+ * os dados em "Pastas.json"); na prévia no navegador, na memória da página (as prévias) e do navegador (os dados).
+ */
+export interface GuardaDaTelaTrabalhos {
+  /** As prévias guardadas, com quando cada uma foi feita (em ms): a tela refaz as que faltam ou ficaram velhas. */
+  previasFeitas(): Promise<Array<{ arquivo: string; feitaEm: number }>>;
+  /** A imagem PNG da prévia de um trabalho, ou nulo quando ele ainda não tem uma. */
+  lerPrevia(arquivo: string): Promise<Uint8Array | null>;
+  guardarPrevia(arquivo: string, png: Uint8Array): Promise<void>;
+  /** O trabalho mudou de nome ou de pasta no Apud: a prévia vai junto. */
+  moverPrevia(de: string, para: string): Promise<void>;
+  /** A pasta mudou de nome no Apud: as prévias dela vão junto. */
+  moverPreviasDaPasta(de: string, para: string): Promise<void>;
+  /** O texto dos dados das pastas, ou nulo quando ainda não existe. */
+  lerDadosDasPastas(): Promise<string | null>;
+  salvarDadosDasPastas(conteudo: string): Promise<void>;
+}
+
+const telaTrabalhosNoPrograma: GuardaDaTelaTrabalhos = {
+  previasFeitas: () => chamar("listar_previas"),
+  lerPrevia: async (arquivo) => {
+    const bytes = new Uint8Array(await chamar<ArrayBuffer>("ler_previa", { arquivo }));
+    return bytes.length ? bytes : null;
+  },
+  guardarPrevia: async (arquivo, png) => {
+    try {
+      await invoke("guardar_previa", png, { headers: { arquivo: encodeURIComponent(arquivo) } });
+    } catch (e) {
+      throw erro(e);
+    }
+  },
+  moverPrevia: (de, para) => chamar("mover_previa", { de, para }),
+  moverPreviasDaPasta: (de, para) => chamar("mover_previas_da_pasta", { de, para }),
+  lerDadosDasPastas: () => chamar<string | null>("ler_dados_das_pastas"),
+  salvarDadosDasPastas: (conteudo) => chamar("salvar_dados_das_pastas", { conteudo }),
+};
+
+/** Os dados das pastas na prévia do navegador: uma chave que não começa com a dos trabalhos. */
+const CHAVE_DOS_DADOS_DAS_PASTAS = "apud:dados-das-pastas-da-previa";
+
+/** Na prévia no navegador: as prévias ficam na memória da página (somem ao recarregar), e os dados das pastas, no navegador. */
+export function telaTrabalhosDoNavegador(): GuardaDaTelaTrabalhos {
+  const previas = new Map<string, { png: Uint8Array; feitaEm: number }>();
+  return {
+    previasFeitas: async () => [...previas].map(([arquivo, p]) => ({ arquivo, feitaEm: p.feitaEm })),
+    lerPrevia: async (arquivo) => previas.get(arquivo)?.png ?? null,
+    guardarPrevia: async (arquivo, png) => {
+      previas.set(arquivo, { png, feitaEm: Date.now() });
+    },
+    moverPrevia: async (de, para) => {
+      const p = previas.get(de);
+      if (!p || de === para) return;
+      previas.set(para, p);
+      previas.delete(de);
+    },
+    moverPreviasDaPasta: async (de, para) => {
+      if (de === para || [...previas.keys()].some((a) => a.startsWith(`${para}/`))) return;
+      for (const [a, p] of [...previas]) {
+        if (!a.startsWith(`${de}/`)) continue;
+        previas.set(`${para}/${a.slice(de.length + 1)}`, p);
+        previas.delete(a);
+      }
+    },
+    lerDadosDasPastas: async () => localStorage.getItem(CHAVE_DOS_DADOS_DAS_PASTAS),
+    salvarDadosDasPastas: async (conteudo) => localStorage.setItem(CHAVE_DOS_DADOS_DAS_PASTAS, conteudo),
+  };
+}
+
+export const guardaDaTelaTrabalhos: GuardaDaTelaTrabalhos = rodandoNoPrograma ? telaTrabalhosNoPrograma : telaTrabalhosDoNavegador();
+
+/**
  * "A partir de um arquivo…" (R2d-2, M-6): a janela de escolher o texto (e o que vai com ele: as imagens e o .bib). No programa,
  * a janela do sistema, com o título e o filtro que dizem o que ela faz; na prévia no navegador, a janela do navegador.
  */

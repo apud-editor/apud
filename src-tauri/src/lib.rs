@@ -5,7 +5,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD};
+use apud_arquivos::{pasta_da_janela_de_exportar as pasta_da_janela_de_exportar_de, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -37,6 +37,10 @@ struct Abertos {
     /// A mudança da R3g-3 não terminou, e a biblioteca está no lugar de antes (Documentos\Apud): a conversão dela (R3g-2)
     /// não grava ali.
     biblioteca_no_lugar_de_antes: bool,
+    /// As prévias da primeira página, para a tela Trabalhos (R6f): Documentos\Apud\Arquivos do Apud\Prévias.
+    previas: Option<Previas>,
+    /// A cor de cada pasta (R6f): Documentos\Apud\Arquivos do Apud\Pastas.json.
+    dados_das_pastas: Option<PathBuf>,
 }
 
 /// Abre a pasta dos trabalhos e os lugares do Apud. Na primeira abertura depois da R3g-3, é aqui que os arquivos de antes
@@ -51,7 +55,10 @@ fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
         Mudanca::Indisponivel(motivo) => Err(format!("Não consegui abrir a pasta “{PASTA_DO_APUD}”: {motivo}")),
         _ => Ok(l),
     });
+    let da_tela = lugares.as_ref().ok();
     Abertos {
+        previas: da_tela.and_then(|l| l.previas()).map(Previas::em),
+        dados_das_pastas: da_tela.and_then(|l| l.dados_das_pastas()),
         modelos: dos_arquivos.clone().and_then(|l| Pasta::abrir_modelos(&l.modelos)),
         biblioteca_no_lugar_de_antes: matches!(dos_arquivos.as_ref().map(|l| &l.mudanca), Ok(Mudanca::Pendente(_))),
         biblioteca: dos_arquivos.map(|l| l.biblioteca.clone()),
@@ -75,6 +82,15 @@ impl Estado {
 
     fn usar_modelos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
         self.fila.na_vez(|| f(self.abertos().modelos.as_ref().map_err(|e| e.clone())?))
+    }
+
+    /// As prévias da tela Trabalhos. Sem a subpasta do Apud, não há prévias (a tela mostra a folha com o nome).
+    fn usar_previas<T>(&self, f: impl FnOnce(&Previas) -> Result<T, String>) -> Result<T, String> {
+        self.fila.na_vez(|| f(self.abertos().previas.as_ref().ok_or_else(|| format!("a pasta “{PASTA_DO_APUD}” não está disponível"))?))
+    }
+
+    fn usar_dados_das_pastas<T>(&self, f: impl FnOnce(&PathBuf) -> Result<T, String>) -> Result<T, String> {
+        self.fila.na_vez(|| f(self.abertos().dados_das_pastas.as_ref().ok_or_else(|| format!("a pasta “{PASTA_DO_APUD}” não está disponível"))?))
     }
 
     fn usar_biblioteca<T>(&self, f: impl FnOnce(&PathBuf) -> Result<T, String>) -> Result<T, String> {
@@ -286,6 +302,57 @@ async fn biblioteca_no_lugar_de_antes(app: AppHandle) -> Result<bool, String> {
 #[tauri::command]
 async fn guardar_biblioteca_estragada(app: AppHandle) -> Result<String, String> {
     no_fundo(move || estado(&app).usar_biblioteca(|c| guardar_arquivo_da_biblioteca_estragada(c))).await
+}
+
+// O que a tela Trabalhos guarda na subpasta do Apud (R6f): as prévias da primeira página e a cor das pastas.
+
+/// Uma prévia guardada, para a tela saber quais faltam ou ficaram velhas.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PreviaGuardada {
+    arquivo: String,
+    feita_em: u64,
+}
+
+#[tauri::command]
+async fn listar_previas(app: AppHandle) -> Result<Vec<PreviaGuardada>, String> {
+    no_fundo(move || estado(&app).usar_previas(|p| Ok(p.listar()?.into_iter().map(|f| PreviaGuardada { arquivo: f.arquivo, feita_em: f.feita_em }).collect()))).await
+}
+
+/// A imagem da prévia, em bytes; vazia quando o trabalho ainda não tem uma.
+#[tauri::command]
+async fn ler_previa(app: AppHandle, arquivo: String) -> Result<Response, String> {
+    no_fundo(move || estado(&app).usar_previas(|p| p.ler(&arquivo)).map(|b| Response::new(b.unwrap_or_default()))).await
+}
+
+/// Guarda a prévia de um trabalho: a imagem chega em bytes, e o nome do trabalho no cabeçalho "arquivo".
+#[tauri::command]
+async fn guardar_previa(app: AppHandle, request: Request<'_>) -> Result<(), String> {
+    let (png, arquivo) = texto_e_arquivo(&request, "a prévia")?;
+    no_fundo(move || estado(&app).usar_previas(|p| p.guardar(&arquivo, &png))).await
+}
+
+/// Leva a prévia de um trabalho que mudou de nome ou de pasta.
+#[tauri::command]
+async fn mover_previa(app: AppHandle, de: String, para: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_previas(|p| p.mover(&de, &para))).await
+}
+
+/// Leva as prévias de uma pasta que mudou de nome.
+#[tauri::command]
+async fn mover_previas_da_pasta(app: AppHandle, de: String, para: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_previas(|p| p.mover_pasta(&de, &para))).await
+}
+
+/// O texto dos dados das pastas, ou nada quando ainda não existe.
+#[tauri::command]
+async fn ler_dados_das_pastas(app: AppHandle) -> Result<Option<String>, String> {
+    no_fundo(move || estado(&app).usar_dados_das_pastas(|c| ler_arquivo_dos_dados_das_pastas(c))).await
+}
+
+#[tauri::command]
+async fn salvar_dados_das_pastas(app: AppHandle, conteudo: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_dados_das_pastas(|c| salvar_arquivo_dos_dados_das_pastas(c, &conteudo))).await
 }
 
 /// Abre a pasta dos trabalhos no Explorador de Arquivos.
@@ -721,6 +788,13 @@ pub fn run() {
             salvar_biblioteca,
             guardar_biblioteca_estragada,
             biblioteca_no_lugar_de_antes,
+            listar_previas,
+            ler_previa,
+            guardar_previa,
+            mover_previa,
+            mover_previas_da_pasta,
+            ler_dados_das_pastas,
+            salvar_dados_das_pastas,
             mostrar_pasta,
             ler_fonte,
             ler_imagem_colada,

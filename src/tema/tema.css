@@ -268,6 +268,7 @@
   --moldura-previa: #e9edf5; /* Moldura em volta da página, na Prévia. */
   --atras-da-folha: #eef2fa; /* Atrás da folha, em Novo trabalho. */
   --folha: #ffffff; /* A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. */
+  --folha-letra: #262626; /* A letra sobre a folha (o nome na folha em branco, na tela Trabalhos; R6f): escura nos dois temas. */
   --tabela-cabecalho: #f4f6fb; /* Cabeçalho da tabela, no editor; a caixa da referência no formulário da obra. */
   --tabela-linha: #d5dbe8; /* Linhas da tabela, no editor; o fio em volta da folha. */
   --quebra: #b3bccd; /* Linha tracejada da quebra de página. */
@@ -394,6 +395,7 @@
   --moldura-previa: #17181a; /* Moldura em volta da página, na Prévia. */
   --atras-da-folha: #1f2023; /* Atrás da folha, em Novo trabalho. */
   --folha: #ffffff; /* A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. */
+  --folha-letra: #262626; /* A letra sobre a folha (o nome na folha em branco, na tela Trabalhos; R6f): escura nos dois temas. */
   --tabela-cabecalho: #26272b; /* Cabeçalho da tabela, no editor; a caixa da referência no formulário da obra. */
   --tabela-linha: #44474f; /* Linhas da tabela, no editor; o fio em volta da folha. */
   --quebra: #5d6270; /* Linha tracejada da quebra de página. */

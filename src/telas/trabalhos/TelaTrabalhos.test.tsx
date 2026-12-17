@@ -1,0 +1,406 @@
+// @vitest-environment jsdom
+// A tela Trabalhos (R6f): o comportamento, com a pasta dos trabalhos do navegador (a mesma da prévia). O que se vê é
+// conferido no Chrome (documentos/estado/R6f.md); aqui, o clique, o teclado, o foco que volta e o que fica gravado.
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { armazenamento, telaTrabalhosDoNavegador, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
+import { escreverArquivo, lerArquivo, type Trabalho } from "../../arquivos/formato";
+import { documentoVazio } from "../../documento/modelo";
+import { modeloEmbutido } from "../../modelos/embutidos";
+import { LugarDosAvisos, limparOsAvisos } from "../../pecas/Aviso";
+import { lembrarPasta } from "../pastas";
+import TelaTrabalhos from "./TelaTrabalhos";
+import Painel from "../Painel";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const trabalho = (nome: string, modificadoEm = "2026-12-01T10:00:00.000Z"): Trabalho => ({
+  nome,
+  modelo: modeloEmbutido("ABNT")!,
+  ajustes: {},
+  criadoEm: "2026-12-01T10:00:00.000Z",
+  modificadoEm,
+  documento: documentoVazio(),
+});
+
+const esperar = (ms = 30) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+
+// Um nome diferente em cada teste: a lista dos trabalhos guarda o que leu entre um teste e outro.
+let n = 0;
+
+describe("a tela Trabalhos", () => {
+  let raiz: Root;
+  let div: HTMLDivElement;
+  let guarda: GuardaDaTelaTrabalhos;
+  const aoAbrir = vi.fn();
+  const aoNovoTrabalho = vi.fn();
+  const aoImportar = vi.fn();
+  let nomes: { solto: string; dentro: string; outro: string; pasta: string };
+
+  const desenhar = async (extra: { trabalhoDeOndeVeio?: string } = {}) => {
+    await act(async () =>
+      raiz.render(
+        <>
+          <TelaTrabalhos aoAbrir={aoAbrir} aoNovoTrabalho={aoNovoTrabalho} aoImportar={aoImportar} guarda={guarda} pecasDasPrevias={{ guarda, fazer: async () => undefined, esperaAntes: 0 }} {...extra} />
+          <LugarDosAvisos />
+        </>,
+      ),
+    );
+    await esperar();
+  };
+
+  const semear = async () => {
+    n++;
+    nomes = { solto: `Artigo ${n}`, dentro: `Relatório ${n}`, outro: `Diário ${n}`, pasta: `Estágio ${n}` };
+    await armazenamento.criarPasta(nomes.pasta);
+    await armazenamento.criar(nomes.solto, escreverArquivo(trabalho(nomes.solto, "2026-12-03T10:00:00.000Z")));
+    await armazenamento.criar(nomes.dentro, escreverArquivo(trabalho(nomes.dentro, "2026-12-02T10:00:00.000Z")), nomes.pasta);
+    await armazenamento.criar(nomes.outro, escreverArquivo(trabalho(nomes.outro)));
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    lembrarPasta(null);
+    guarda = telaTrabalhosDoNavegador();
+    aoAbrir.mockReset();
+    aoNovoTrabalho.mockReset();
+    aoImportar.mockReset();
+    div = document.createElement("div");
+    document.body.appendChild(div);
+    raiz = createRoot(div);
+  });
+  afterEach(() => {
+    act(() => raiz.unmount());
+    div.remove();
+    limparOsAvisos();
+    localStorage.clear();
+  });
+
+  const porRotulo = (rotulo: string) => document.querySelector<HTMLElement>(`[aria-label="${rotulo}"]`);
+  const linhaDoMenu = (texto: string) => Array.from(document.querySelectorAll<HTMLElement>('[role^="menuitem"]')).find((b) => b.textContent?.includes(texto));
+  const itemDoTrabalho = (nome: string) => div.querySelector<HTMLButtonElement>(`.tt-item[aria-label^="${nome},"]`);
+  const clicar = (el: Element | null | undefined) => act(async () => (el as HTMLElement).click());
+  const tecla = (el: Element, key: string, mais: KeyboardEventInit = {}) =>
+    act(async () => {
+      (el as HTMLElement).focus();
+      el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mais }));
+    });
+
+  it("sem trabalho nenhum: o vazio, com Novo trabalho e Importar…", async () => {
+    await desenhar();
+    expect(div.querySelector("h1")?.textContent).toBe("Nenhum trabalho ainda");
+    const botoes = Array.from(div.querySelectorAll<HTMLButtonElement>(".ap-vazio button"));
+    expect(botoes.map((b) => b.textContent)).toEqual(["Novo trabalho", "Importar…"]);
+    await clicar(botoes[0]);
+    await clicar(botoes[1]);
+    expect(aoNovoTrabalho).toHaveBeenCalledTimes(1);
+    expect(aoImportar).toHaveBeenCalledTimes(1);
+  });
+
+  it("os trabalhos de todas as pastas, o mais recente primeiro, com o rótulo da pasta; o rótulo abre a pasta", async () => {
+    await semear();
+    await desenhar();
+    const nomesNaTela = Array.from(div.querySelectorAll(".tt-cartao__nome")).map((e) => e.textContent);
+    expect(nomesNaTela.slice(0, 3)).toEqual([nomes.solto, nomes.dentro, nomes.outro]);
+    const cartao = itemDoTrabalho(nomes.dentro)!.closest("li")!;
+    const rotulo = cartao.querySelector<HTMLButtonElement>(".tt-etiqueta-da-pasta")!;
+    expect(rotulo.textContent).toBe(nomes.pasta);
+    await clicar(rotulo);
+    await esperar();
+    expect(div.querySelector("h1")?.textContent).toBe(nomes.pasta);
+    expect(div.querySelector(".tt-caminho__inicio")?.textContent).toBe("Trabalhos");
+    expect(itemDoTrabalho(nomes.solto)).toBeNull();
+    expect(itemDoTrabalho(nomes.dentro)).not.toBeNull();
+  });
+
+  it("a pasta vazia mostra o vazio, com Novo trabalho", async () => {
+    await armazenamento.criarPasta(`Mestrado ${++n}`);
+    await armazenamento.criar(`Solto ${n}`, escreverArquivo(trabalho(`Solto ${n}`)));
+    await desenhar();
+    await clicar(div.querySelector(`.tt-pasta__abrir[data-item="Mestrado ${n}"]`));
+    await esperar();
+    expect(div.querySelector(".ap-vazio")?.textContent).toContain("Esta pasta está vazia");
+    expect(div.querySelector(".ap-vazio button")?.textContent).toBe("Novo trabalho");
+  });
+
+  it("clicar num trabalho abre o trabalho", async () => {
+    await semear();
+    await desenhar();
+    await clicar(itemDoTrabalho(nomes.solto));
+    await esperar();
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+    expect(aoAbrir.mock.calls[0][0]).toBe(`${nomes.solto}.apud`);
+  });
+
+  it("o ⋯ de um trabalho: Abrir, Renomear…, Duplicar, Mover para… e Apagar, em vermelho; Esc fecha e o foco volta ao ⋯", async () => {
+    await semear();
+    await desenhar();
+    const mais = porRotulo(`Mais opções de ${nomes.solto}`)!;
+    await clicar(mais);
+    const linhas = Array.from(document.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]'));
+    expect(linhas.map((l) => l.querySelector(".ap-menu__rotulo")?.textContent)).toEqual(["Abrir", "Renomear…", "Duplicar", "Mover para…", "Apagar"]);
+    expect(linhaDoMenu("Apagar")!.hasAttribute("data-perigoso")).toBe(true);
+    expect(mais.getAttribute("aria-expanded")).toBe("true");
+    await tecla(document.activeElement!, "Escape");
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(mais);
+  });
+
+  it("apagar não pergunta: o trabalho sai da lista, e o aviso traz “Desfazer”, que o devolve sem tocar no arquivo", async () => {
+    await semear();
+    await desenhar();
+    await clicar(porRotulo(`Mais opções de ${nomes.solto}`));
+    await clicar(linhaDoMenu("Apagar"));
+    await esperar();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(itemDoTrabalho(nomes.solto)).toBeNull();
+    const aviso = document.querySelector<HTMLElement>(".ap-aviso")!;
+    expect(aviso.textContent).toContain(`“${nomes.solto}” foi para a Lixeira.`);
+    // Enquanto o aviso está na tela, o arquivo continua na pasta.
+    expect((await armazenamento.listar()).map((a) => a.arquivo)).toContain(`${nomes.solto}.apud`);
+    await clicar(Array.from(aviso.querySelectorAll("button")).find((b) => b.textContent === "Desfazer")!);
+    await esperar();
+    expect(itemDoTrabalho(nomes.solto)).not.toBeNull();
+    expect((await armazenamento.listar()).map((a) => a.arquivo)).toContain(`${nomes.solto}.apud`);
+  });
+
+  it("quando o aviso sai sem “Desfazer”, o trabalho vai (na prévia do navegador, sai da memória)", async () => {
+    await semear();
+    await desenhar();
+    await clicar(porRotulo(`Mais opções de ${nomes.outro}`));
+    await clicar(linhaDoMenu("Apagar"));
+    await esperar();
+    await clicar(porRotulo("Fechar o aviso"));
+    await esperar();
+    expect((await armazenamento.listar()).map((a) => a.arquivo)).not.toContain(`${nomes.outro}.apud`);
+    expect(itemDoTrabalho(nomes.outro)).toBeNull();
+  });
+
+  it("a cor da pasta: uma de seis, no ⋯ dela; fica gravada fora da pasta da pessoa e acompanha a pasta renomeada", async () => {
+    await semear();
+    await desenhar();
+    const icone = () => div.querySelector<HTMLElement>(`.tt-pasta__abrir[data-item^="Est"] .tt-pasta__icone, .tt-caminho .tt-pasta__icone`);
+    expect(icone()?.dataset.cor).toBe("azul");
+    await clicar(porRotulo(`Mais opções da pasta ${nomes.pasta}`));
+    const cores = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')).map((l) => l.textContent);
+    expect(cores).toEqual(["Azul", "Verde", "Âmbar", "Rosa", "Violeta", "Petróleo"]);
+    await clicar(linhaDoMenu("Verde"));
+    await esperar();
+    expect(icone()?.dataset.cor).toBe("verde");
+    expect(JSON.parse((await guarda.lerDadosDasPastas())!).pastas[nomes.pasta]).toEqual({ cor: "verde" });
+    // Renomear a pasta no Apud: a cor vai junto.
+    await clicar(porRotulo(`Mais opções da pasta ${nomes.pasta}`));
+    await clicar(linhaDoMenu("Renomear…"));
+    await esperar();
+    const campo = document.querySelector<HTMLInputElement>("#tt-campo-do-nome")!;
+    expect(document.activeElement).toBe(campo);
+    await act(async () => {
+      const definir = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      definir.call(campo, `Prática ${n}`);
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await clicar(Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find((b) => b.textContent === "Renomear")!);
+    await esperar(60);
+    expect(await armazenamento.pastas()).toContain(`Prática ${n}`);
+    const dados = JSON.parse((await guarda.lerDadosDasPastas())!).pastas;
+    expect(dados[`Prática ${n}`]).toEqual({ cor: "verde" });
+    expect(dados[nomes.pasta]).toBeUndefined();
+  });
+
+  it("Selecionar: o círculo escolhe, o cartão no pé conta e move os escolhidos para uma pasta", async () => {
+    await semear();
+    await desenhar();
+    await clicar(Array.from(div.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Selecionar")!);
+    expect(div.querySelector(".tt-selecionar")?.textContent).toContain("Nenhum escolhido");
+    await clicar(porRotulo(`Escolher ${nomes.solto}`));
+    await clicar(porRotulo(`Escolher ${nomes.outro}`));
+    expect(div.querySelector(".tt-selecionar__quantos")?.textContent).toBe("2 escolhidos");
+    expect(itemDoTrabalho(nomes.solto)!.closest("li")!.hasAttribute("data-escolhido")).toBe(true);
+    await clicar(Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-selecionar button")).find((b) => b.textContent === "Mover para")!);
+    await clicar(linhaDoMenu(nomes.pasta));
+    await esperar(60);
+    const arquivos = (await armazenamento.listar()).map((a) => a.arquivo).sort();
+    expect(arquivos).toContain(`${nomes.pasta}/${nomes.solto}.apud`);
+    expect(arquivos).toContain(`${nomes.pasta}/${nomes.outro}.apud`);
+    expect(div.querySelector(".tt-selecionar")).toBeNull();
+    expect(document.querySelector(".ap-aviso")?.textContent).toContain("Desfazer");
+  });
+
+  // O Menu fecha antes de chamar a escolha: "Mover para…" lia a âncora do menu já fechado, e a lista não abria.
+  it("“Mover para…” no ⋯ de um trabalho abre a lista das pastas no mesmo lugar, e mover tira de uma pasta também", async () => {
+    await semear();
+    await desenhar();
+    await clicar(porRotulo(`Mais opções de ${nomes.solto}`));
+    await clicar(linhaDoMenu("Mover para…"));
+    await esperar();
+    expect(document.querySelector('[role="menu"]')?.getAttribute("aria-label")).toBe("Mover para");
+    await clicar(linhaDoMenu(nomes.pasta));
+    await esperar(60);
+    expect((await armazenamento.listar()).map((a) => a.arquivo)).toContain(`${nomes.pasta}/${nomes.solto}.apud`);
+    await clicar(porRotulo(`Mais opções de ${nomes.dentro}`));
+    await clicar(linhaDoMenu("Mover para…"));
+    await esperar();
+    await clicar(linhaDoMenu("Tirar da pasta"));
+    await esperar(60);
+    expect((await armazenamento.listar()).map((a) => a.arquivo)).toContain(`${nomes.dentro}.apud`);
+  });
+
+  it("arrastar um trabalho até o cartão de uma pasta o move para ela; com vários escolhidos, leva todos", async () => {
+    await semear();
+    await desenhar();
+    const dados = { setData: () => {}, effectAllowed: "", dropEffect: "" };
+    const soltar = async (de: Element, para: Element) => {
+      for (const [alvo, tipo] of [[de, "dragstart"], [para, "dragover"], [para, "drop"], [de, "dragend"]] as const) {
+        await act(async () => {
+          const ev = new Event(tipo, { bubbles: true, cancelable: true });
+          Object.defineProperty(ev, "dataTransfer", { value: dados });
+          alvo.dispatchEvent(ev);
+        });
+        if (tipo === "dragover") expect(para.hasAttribute("data-alvo")).toBe(true);
+      }
+      await esperar(60);
+    };
+    const pastaAlvo = div.querySelector(`li.tt-pasta:has([data-item="${nomes.pasta}"])`)!;
+    await act(async () => itemDoTrabalho(nomes.solto)!.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true })));
+    await act(async () => itemDoTrabalho(nomes.outro)!.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true })));
+    await soltar(itemDoTrabalho(nomes.solto)!.closest("li")!, pastaAlvo);
+    const arquivos = (await armazenamento.listar()).map((a) => a.arquivo);
+    expect(arquivos).toContain(`${nomes.pasta}/${nomes.solto}.apud`);
+    expect(arquivos).toContain(`${nomes.pasta}/${nomes.outro}.apud`);
+  });
+
+  it("Ctrl+clique escolhe sem abrir; Esc sai do modo de escolher", async () => {
+    await semear();
+    await desenhar();
+    await act(async () => itemDoTrabalho(nomes.solto)!.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true })));
+    expect(aoAbrir).not.toHaveBeenCalled();
+    expect(div.querySelector(".tt-selecionar__quantos")?.textContent).toBe("1 escolhido");
+    await tecla(itemDoTrabalho(nomes.solto)!, "Escape");
+    expect(div.querySelector(".tt-selecionar")).toBeNull();
+  });
+
+  it("o teclado: as setas andam pelos trabalhos, F2 renomeia, Delete apaga e o foco fica na lista", async () => {
+    await semear();
+    await desenhar();
+    const primeiro = itemDoTrabalho(nomes.solto)!;
+    expect(primeiro.tabIndex).toBe(0);
+    await tecla(primeiro, "ArrowRight");
+    expect(document.activeElement).toBe(itemDoTrabalho(nomes.dentro));
+    await tecla(document.activeElement!, "End");
+    expect(document.activeElement).toBe(itemDoTrabalho(nomes.outro));
+    await tecla(document.activeElement!, "F2");
+    await esperar();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Renomear o trabalho");
+    await tecla(document.querySelector("#tt-campo-do-nome")!, "Escape");
+    await esperar();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await tecla(itemDoTrabalho(nomes.outro)!, "Delete");
+    await esperar();
+    expect(itemDoTrabalho(nomes.outro)).toBeNull();
+    expect(document.activeElement?.closest(".tt-cartoes")).not.toBeNull();
+  });
+
+  it("Ctrl+N abre “Novo trabalho”", async () => {
+    await semear();
+    await desenhar();
+    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", ctrlKey: true, bubbles: true, cancelable: true })));
+    expect(aoNovoTrabalho).toHaveBeenCalledTimes(1);
+  });
+
+  it("ao voltar de um trabalho, ele fica marcado e com o foco", async () => {
+    await semear();
+    await desenhar({ trabalhoDeOndeVeio: `${nomes.pasta}/${nomes.dentro}.apud` });
+    await esperar();
+    const item = itemDoTrabalho(nomes.dentro)!;
+    expect(item.closest("li")!.hasAttribute("data-de-onde-veio")).toBe(true);
+    expect(document.activeElement).toBe(item);
+  });
+
+  it("renomear um trabalho muda o nome dentro do arquivo e o nome do arquivo, com Desfazer", async () => {
+    await semear();
+    await desenhar();
+    await clicar(porRotulo(`Mais opções de ${nomes.outro}`));
+    await clicar(linhaDoMenu("Renomear…"));
+    await esperar();
+    const campo = document.querySelector<HTMLInputElement>("#tt-campo-do-nome")!;
+    expect(campo.value).toBe(nomes.outro);
+    await act(async () => {
+      const definir = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      definir.call(campo, `Caderno ${n}`);
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await clicar(Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find((b) => b.textContent === "Renomear")!);
+    await esperar(60);
+    const r = lerArquivo(await armazenamento.ler(`Caderno ${n}.apud`));
+    expect(r.ok && r.trabalho.nome).toBe(`Caderno ${n}`);
+    expect(document.querySelector(".ap-aviso")?.textContent).toContain("Desfazer");
+  });
+
+  it("a prévia da primeira página: a folha em branco com o nome até ela ficar pronta; depois, guardada e usada de novo", async () => {
+    const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const criar = vi.spyOn(URL, "createObjectURL").mockImplementation(() => `blob:previa-${Math.random()}`);
+    const revogar = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    try {
+      n++;
+      await armazenamento.criar(`Com prévia ${n}`, escreverArquivo(trabalho(`Com prévia ${n}`)));
+      let soltar: () => void = () => {};
+      const fazer = vi.fn(() => new Promise<Uint8Array>((r) => (soltar = () => r(PNG))));
+      await act(async () => raiz.render(<TelaTrabalhos aoAbrir={aoAbrir} aoNovoTrabalho={aoNovoTrabalho} aoImportar={aoImportar} guarda={guarda} pecasDasPrevias={{ guarda, fazer, esperaAntes: 0 }} />));
+      await esperar();
+      const cartao = () => itemDoTrabalho(`Com prévia ${n}`)!.closest("li")!;
+      expect(cartao().querySelector(".tt-folha__nome")?.textContent).toBe(`Com prévia ${n}`);
+      expect(cartao().querySelector("img")).toBeNull();
+      await act(async () => soltar());
+      await esperar();
+      expect(cartao().querySelector("img.tt-folha__imagem")).not.toBeNull();
+      expect((await guarda.previasFeitas()).map((f) => f.arquivo)).toContain(`Com prévia ${n}.apud`);
+      // Desenhada de novo (a pessoa voltou à tela): a guardada aparece, e nada é refeito.
+      act(() => raiz.unmount());
+      raiz = createRoot(div);
+      fazer.mockClear();
+      await act(async () => raiz.render(<TelaTrabalhos aoAbrir={aoAbrir} aoNovoTrabalho={aoNovoTrabalho} aoImportar={aoImportar} guarda={guarda} pecasDasPrevias={{ guarda, fazer, esperaAntes: 0 }} />));
+      await esperar();
+      expect(cartao().querySelector("img.tt-folha__imagem")).not.toBeNull();
+      expect(fazer).not.toHaveBeenCalled();
+    } finally {
+      criar.mockRestore();
+      revogar.mockRestore();
+    }
+  });
+
+  it("duplicar faz “(cópia)” ao lado, na mesma pasta", async () => {
+    await semear();
+    await desenhar();
+    await clicar(porRotulo(`Mais opções de ${nomes.dentro}`));
+    await clicar(linhaDoMenu("Duplicar"));
+    await esperar(60);
+    const arquivos = (await armazenamento.listar()).map((a) => a.arquivo);
+    expect(arquivos).toContain(`${nomes.pasta}/${nomes.dentro} (cópia).apud`);
+  });
+});
+
+describe("a colmeia volta para a tela Trabalhos, fora das pastas", () => {
+  it("de dentro de uma pasta, ou de outra aba, a colmeia leva ao início", async () => {
+    localStorage.clear();
+    const pasta = `Coleção ${++n}`;
+    await armazenamento.criarPasta(pasta);
+    await armazenamento.criar(`Dentro ${n}`, escreverArquivo(trabalho(`Dentro ${n}`)), pasta);
+    lembrarPasta(pasta);
+    const div = document.createElement("div");
+    document.body.appendChild(div);
+    const raiz = createRoot(div);
+    await act(async () => raiz.render(<Painel aoAbrir={() => {}} temaEscolhido="claro" aoEscolherTema={() => {}} />));
+    await esperar();
+    expect(div.querySelector("h1")?.textContent).toBe(pasta);
+    await act(async () => Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-barra__aba")).find((b) => b.textContent === "Modelos")!.click());
+    await act(async () => div.querySelector<HTMLButtonElement>('[aria-label="Ir para o início"]')!.click());
+    await esperar();
+    expect(div.querySelector('.tt-barra__aba[aria-current="page"]')?.textContent).toBe("Trabalhos");
+    expect(div.querySelector("h1")?.textContent).toBe("Trabalhos");
+    act(() => raiz.unmount());
+    div.remove();
+    localStorage.clear();
+  });
+});

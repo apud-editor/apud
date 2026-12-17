@@ -10,7 +10,7 @@ import type { TrabalhoAoAbrir } from "./telas/modelo-ao-abrir";
 import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
 
 type Tela =
-  | { tipo: "painel"; aba?: "trabalhos" | "modelos"; deFora?: { principal: File; apoio: File[] } }
+  | { tipo: "painel"; aba?: "trabalhos" | "modelos"; deFora?: { principal: File; apoio: File[] }; deOndeVeio?: string }
   | { tipo: "modelo"; alvo: ModeloParaEditar }
   | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"]; convertidoDaVersao?: number };
 
@@ -38,7 +38,7 @@ export default function App() {
           atualizadoAoAbrir={tela.atualizado}
           perguntaDoModelo={tela.aPerguntar}
           convertidoDaVersao={tela.convertidoDaVersao}
-          aoVoltar={() => setTela({ tipo: "painel" })}
+          aoVoltar={(deOndeVeio) => setTela({ tipo: "painel", deOndeVeio })}
           aoImportar={(deFora) => setTela({ tipo: "painel", deFora })}
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}
@@ -52,6 +52,7 @@ export default function App() {
           aoEscolherTema={tema.escolher}
           aoEditarModelo={(alvo) => setTela({ tipo: "modelo", alvo })}
           abaInicial={tela.aba}
+          trabalhoDeOndeVeio={tela.deOndeVeio}
           {...(tela.deFora ? { arquivoDeForaInicial: tela.deFora } : {})}
         />
       )}

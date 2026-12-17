@@ -8,6 +8,7 @@
 
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { bibliotecaDaPessoa, type LojaDaBiblioteca } from "../biblioteca/guardada";
+import { apagarDepois, type ApagarDepois } from "./trabalhos/apagar-depois";
 
 /** Grava o trabalho aberto. Devolve nulo se deu certo, ou o motivo de não ter gravado. */
 type AntesDeSair = () => Promise<string | null>;
@@ -45,7 +46,9 @@ export function avisoAoFechar(trabalho: string | null, biblioteca: string | null
  * que falta. Se um deles não gravar, a tela aberta avisa, e a janela fica. Fechar de novo tenta mais uma vez
  * (a pessoa pode ter soltado o arquivo nesse meio-tempo) e sai mesmo assim.
  */
-export async function podeFechar(loja: LojaDaBiblioteca = bibliotecaDaPessoa): Promise<boolean> {
+export async function podeFechar(loja: LojaDaBiblioteca = bibliotecaDaPessoa, apagando: Pick<ApagarDepois, "mandarTudo"> = apagarDepois): Promise<boolean> {
+  // Os trabalhos apagados que ainda esperavam o aviso sair (R6f) vão para a Lixeira agora.
+  await apagando.mandarTudo().catch(() => {});
   const biblioteca = await loja.gravarAoSair();
   const trabalho = atual ? await atual() : null;
   if (jaAvisou || (!biblioteca && !trabalho) || !avisar) return true;

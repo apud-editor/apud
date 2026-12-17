@@ -1,16 +1,15 @@
 // Apagar um trabalho (R0c-12, percepção 11 do Francisco; regra 1 da reforma: tudo o que se cria se apaga). No
-// Painel, pelo ⋯ do trabalho, com confirmação; no programa, o arquivo vai para a Lixeira do Windows (o Rust confere
-// o nome e que o arquivo saiu: src-tauri/arquivos, `mandar_para_a_lixeira`).
+// programa, o arquivo vai para a Lixeira do Windows (o Rust confere o nome e que o arquivo saiu: src-tauri/arquivos,
+// `mandar_para_a_lixeira`). Desde a R6f (M-68), sem janela de confirmação: o aviso traz "Desfazer", e o arquivo espera o
+// aviso sair antes de ir para a Lixeira (src/telas/trabalhos/apagar-depois.ts; o comportamento na tela, em
+// src/telas/trabalhos/TelaTrabalhos.test.tsx).
 
-import { readFileSync } from "node:fs";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { armazenamentoDoNavegador } from "../arquivos/armazenamento";
 import { ListaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { documentoVazio } from "../documento/modelo";
 import { modeloEmbutido } from "../modelos/embutidos";
-import { JanelaDeApagarTrabalho } from "./JanelasDasPastas";
 import { lerOEstilo } from "../estilo/ler-o-estilo";
 
 const invocar = vi.fn();
@@ -24,36 +23,6 @@ const trabalho: Trabalho = {
   modificadoEm: "2026-12-01T10:00:00.000Z",
   documento: documentoVazio(),
 };
-
-describe("a janela de apagar um trabalho", () => {
-  it("no programa, diz que o trabalho vai para a Lixeira do Windows, de onde volta", () => {
-    const html = renderToStaticMarkup(<JanelaDeApagarTrabalho nome="Relato" naLixeira aoConfirmar={async () => {}} aoCancelar={() => {}} />);
-    expect(html).toContain("Apagar o trabalho “Relato”?");
-    expect(html).toContain("Lixeira do Windows");
-    expect(html).toContain(">Cancelar</button>");
-    expect(html).toContain(">Apagar</button>");
-  });
-
-  // R0d-4, item 104 do roteiro: com aspas retas no título, a janela misturava as curvas dela com as retas do nome.
-  it("o nome com aspas retas sai com as curvas, as de dentro como aspas de dentro", () => {
-    const html = renderToStaticMarkup(<JanelaDeApagarTrabalho nome={'Roteiro Claude: o "acolhimento" no SUS'} naLixeira aoConfirmar={async () => {}} aoCancelar={() => {}} />);
-    expect(html).toContain("Apagar o trabalho “Roteiro Claude: o ‘acolhimento’ no SUS”?");
-    expect(html).not.toContain('"acolhimento"');
-  });
-
-  it("na prévia no navegador, não promete a Lixeira", () => {
-    const html = renderToStaticMarkup(<JanelaDeApagarTrabalho nome="Relato" naLixeira={false} aoConfirmar={async () => {}} aoCancelar={() => {}} />);
-    expect(html).not.toContain("Lixeira");
-    expect(html).toContain("não dá para desfazer");
-  });
-
-  it("o Painel oferece “Apagar…” no ⋯ de cada trabalho, também do que não abre", () => {
-    const painel = readFileSync(new URL("./Painel.tsx", import.meta.url), "utf8");
-    const itens = painel.split("const itensDoTrabalho")[1].split("];")[0];
-    expect(itens).toMatch(/rotulo: "Apagar…"/);
-    expect(painel).toMatch(/<JanelaDeApagarTrabalho[\s\S]*?naLixeira=\{rodandoNoPrograma\}/);
-  });
-});
 
 describe("o menu ⋯ das últimas linhas", () => {
   it("abre inteiro: a tabela dos trabalhos não recorta o que passa da borda (o “Apagar…” ficava escondido)", () => {
