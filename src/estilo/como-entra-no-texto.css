@@ -1,54 +1,5 @@
-/* A linha "Como entra no texto" (5c-2): as formas da citação de uma obra só,
-   na janelinha e na janela de citar. Botões que quebram de linha, porque o
-   nome completo de três autores é comprido. */
-.formas-do-autor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-5);
-}
-.formas-rotulo {
-  margin: 0;
-  color: var(--tinta-suave);
-  font-size: var(--letra-12);
-  font-weight: 600;
-}
-.formas-opcoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-6);
-}
-.formas-opcoes button {
-  max-width: 100%;
-  padding: var(--esp-4) var(--esp-11);
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--canto-redondo);
-  background: var(--cab);
-  color: var(--tinta);
-  font: inherit;
-  font-size: var(--letra-13-5);
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.12s, background 0.12s;
-}
-.formas-opcoes button:hover {
-  border-color: var(--destaque);
-}
-.formas-opcoes button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--destaque-claro);
-}
-.formas-opcoes button.on {
-  border-color: var(--destaque);
-  background: var(--destaque-claro);
-  color: var(--destaque-escuro);
-  font-weight: 600;
-}
-@media (prefers-reduced-motion: reduce) {
-  .formas-opcoes button {
-    transition: none;
-  }
-}
+/* A linha "Como entra no texto" (5c-2) mora em citar.css desde a R6i. Aqui ficam o espaço dela na janela de citar e a prévia
+   e as ações das janelinhas que ainda não foram refeitas. */
 .janela-secao-corpo .formas-do-autor {
   margin-top: var(--esp-4);
 }

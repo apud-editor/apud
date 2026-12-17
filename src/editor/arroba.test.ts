@@ -11,7 +11,8 @@ import { consultaRapida, criarReconhecedor } from "../citacoes/rapida";
 import { identificadorNoTexto } from "../referencias/buscaDeObra";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import { citacaoDaObraEscolhida, citacoesDoEditor, ControleDoArroba, formaDoNomeDigitado, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
+import { citacaoDaObraEscolhida, citacoesDoEditor, ControleDoArroba, formaDoNomeDigitado, itensDoArroba, MAXIMO_DA_BIBLIOTECA, MAXIMO_NA_LISTA, obrasDaBibliotecaNoArroba, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
+import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { contarCitacoes, vezesDasObras } from "../referencias/lista";
 import { citacaoRapida } from "../citacoes/rapida";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
@@ -55,6 +56,32 @@ describe("a lista do @", () => {
   it("sem nenhuma obra que combine, sobra só \"Nova obra\"", () => {
     const itens = itensDoArroba(referencias, consultaRapida("zzzzzz"));
     expect(itens.map((i) => i.tipo)).toEqual(["cadastrar"]);
+  });
+});
+
+describe("as obras da biblioteca na lista do @ (R6i, M-23)", () => {
+  const daBib = (codigo: string, obra: Referencia): ObraDaBiblioteca => ({ codigo, revisao: 1, obra }) as unknown as ObraDaBiblioteca;
+  const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "Ana" }], titulo, data: { ano: 2020 } }) as Referencia;
+
+  it("vêm depois das obras do trabalho, e só as que o trabalho ainda não tem", () => {
+    const doTrabalho = [livro("t1", "Pavan", "No trabalho")];
+    const biblioteca = [daBib("b1", livro("x1", "Pavan", "Só na biblioteca")), daBib("b2", { ...livro("x2", "Pavan", "Já no trabalho"), id: "x2" })];
+    // A obra do trabalho ligada ao código b2 conta como "já tida".
+    doTrabalho.push({ ...livro("t2", "Pavan", "Já no trabalho"), biblioteca: { codigo: "b2", revisao: 1 } } as Referencia);
+    const itens = itensDoArroba(doTrabalho, consultaRapida("pavan"), undefined, null, biblioteca);
+    const obras = itens.filter((i) => i.tipo === "obra");
+    expect(obras.map((i) => (i.tipo === "obra" ? [i.referencia.id, !!i.daBiblioteca] : null))).toEqual([["t2", false], ["t1", false], ["x1", true]]);
+  });
+
+  it("no máximo algumas da biblioteca, e o que sobra entra na conta do “e mais N”", () => {
+    const biblioteca = Array.from({ length: MAXIMO_DA_BIBLIOTECA + 3 }, (_, i) => daBib(`b${i}`, livro(`x${i}`, "Lima", `Livro ${i}`)));
+    const itens = itensDoArroba([], consultaRapida("lima"), undefined, null, biblioteca);
+    expect(itens.filter((i) => i.tipo === "obra")).toHaveLength(MAXIMO_DA_BIBLIOTECA);
+    expect(itens.find((i) => i.tipo === "restantes")).toMatchObject({ quantas: 3 });
+  });
+
+  it("sem biblioteca, a lista é a de antes", () => {
+    expect(obrasDaBibliotecaNoArroba([], referencias, "silva")).toEqual([]);
   });
 });
 

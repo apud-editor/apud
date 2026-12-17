@@ -3,6 +3,8 @@
 // sem citação: numa obra citada, a marca não faz sentido (escolha do Francisco,
 // 02/12/2026). Com a marca posta, vira um selo discreto com "tirar".
 
+import { Botao } from "../pecas/Botao";
+import { Etiqueta } from "../pecas/Etiqueta";
 import type { ObraSemCitacao } from "../documento/modelo";
 import { EXPLICACAO_DA_MARCA, NOME_DA_MARCA } from "../referencias/marcas";
 
@@ -42,20 +44,20 @@ export function ForaDaListaDaObra({ fora, aoMudar }: { fora: boolean; aoMudar: (
   if (fora) {
     return (
       <div className="marcas-da-obra">
-        <span className="lr-selo" title={EXPLICACAO_DE_FORA_DA_LISTA}>
-          fora da lista
+        <span title={EXPLICACAO_DE_FORA_DA_LISTA}>
+          <Etiqueta>fora da lista</Etiqueta>
         </span>
-        <button type="button" className="mini" onClick={() => aoMudar(false)} aria-label="Pôr a obra de volta na lista de referências">
+        <Botao variante="quieto" altura={24} onClick={() => aoMudar(false)} aria-label="Pôr a obra de volta na lista de referências">
           pôr na lista
-        </button>
+        </Botao>
       </div>
     );
   }
   return (
     <div className="marcas-da-obra">
-      <button type="button" className="mini" onClick={() => aoMudar(true)} title={EXPLICACAO_DE_FORA_DA_LISTA}>
+      <Botao variante="quieto" altura={24} onClick={() => aoMudar(true)} title={EXPLICACAO_DE_FORA_DA_LISTA}>
         tirar da lista de referências
-      </button>
+      </Botao>
     </div>
   );
 }

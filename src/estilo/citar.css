@@ -111,3 +111,390 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
+
+/* A janelinha da citação (R6i, M-22, M-25): a obra, a página, "Outra obra", como entra no texto e a prévia. */
+.citar-da-citacao {
+  gap: var(--esp-12);
+}
+.citar-obras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.citar-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.citar-obra__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+/* O nome da obra: um botão que troca a obra. */
+.citar-obra__nome {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+  padding: var(--esp-4) var(--esp-8);
+  border: 1px solid transparent;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.citar-obra__nome:hover {
+  background: var(--hover);
+}
+.citar-obra__nome:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.citar-obra__nome > svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--icone);
+}
+.citar-obra__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.citar-obra__autor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.citar-obra__titulo {
+  overflow: hidden;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.citar-obra__pagina {
+  flex: none;
+  width: 84px;
+}
+.citar-obra__mais,
+.citar-outra-obra {
+  display: flex;
+  align-self: flex-start;
+}
+.citar-texto-livre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.citar-troca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+/* A lista de obras dentro da janelinha: sem o cartão em volta (a janelinha já é o cartão). */
+.citar-troca .ap-menu[data-em-palco] {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.citar-da-citacao__previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.citar-da-citacao__texto {
+  color: var(--destaque);
+  font-weight: 600;
+}
+.citar-acoes--varias {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+/* Como entra no texto (5c-2): as formas do nome da autora ou do autor, num grupo de opções que quebra de linha. */
+.formas-do-autor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.formas-rotulo {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.formas-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
+.formas-opcoes button {
+  max-width: 100%;
+  min-height: var(--altura-28);
+  padding: var(--esp-2) var(--esp-10);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--campo);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  text-align: left;
+  cursor: pointer;
+}
+.formas-opcoes button:hover {
+  background: var(--hover);
+}
+.formas-opcoes button:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.formas-opcoes button.on {
+  border-color: var(--destaque);
+  background: var(--marcado);
+  color: var(--destaque);
+  font-weight: 600;
+}
+.formas-opcoes button.on:hover {
+  background: var(--hover-marcado);
+}
+
+/* Os avisos soltos embaixo da citação: o "Tab transformar em citação" e o "+ outra obra" depois do "@". */
+.citar-dica {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9; /* a camada do aviso: abaixo dos menus e das janelinhas (20) */
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-10) var(--esp-4) var(--esp-4);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.citar-dica__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  white-space: nowrap;
+}
+.citar-dica__tecla {
+  padding: 0 var(--esp-6);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-6);
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-etiqueta);
+  font-weight: 600;
+}
+
+/* A gaveta Referências (R6i, M-27, M-47). O casco `.gaveta` também é das outras gavetas (Configurações, Conferência, Trazer),
+   que ainda não foram refeitas: por isso o visual novo vem do `.gaveta-referencias`, e só dele. */
+.gaveta.gaveta-referencias {
+  background: var(--superficie);
+  border-left: 1px solid var(--linha);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.gaveta-referencias .gaveta-titulo {
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
+}
+.gaveta-referencias .gaveta-rotulo {
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+}
+.gaveta-referencias .dica-form {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.gaveta-referencias .busca-e-ordem {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-8);
+}
+.gaveta-referencias .busca-e-ordem > .ap-campo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.obras-da-gaveta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.obras-da-gaveta__selecionar {
+  display: flex;
+  justify-content: flex-end;
+}
+.obras-da-gaveta__lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.obra-da-gaveta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: var(--esp-4) 0;
+  border-bottom: 1px solid var(--linha-leve);
+}
+.obra-da-gaveta__linha {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-6);
+}
+.obra-da-gaveta__resumo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+  padding: var(--esp-6) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.obra-da-gaveta__resumo:hover {
+  background: var(--hover);
+}
+.obra-da-gaveta__resumo:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.obra-da-gaveta[data-aberta] .obra-da-gaveta__resumo {
+  background: var(--marcado);
+}
+.obra-da-gaveta[data-aberta] .obra-da-gaveta__resumo:hover {
+  background: var(--hover-marcado);
+}
+.obra-da-gaveta[data-escolhida] .obra-da-gaveta__resumo {
+  background: var(--marcado);
+}
+.obra-da-gaveta__titulo {
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.obra-da-gaveta__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.obra-da-gaveta__cadeado {
+  display: inline-flex;
+  flex: none;
+  padding: var(--esp-8) var(--esp-4) 0 0;
+  color: var(--texto-2);
+}
+.obra-da-gaveta__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+  padding: 0 var(--esp-8);
+}
+.obra-da-gaveta__aberta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding: var(--esp-4) var(--esp-8) var(--esp-6);
+}
+.obra-da-gaveta__referencia {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--tabela-cabecalho);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  overflow-wrap: anywhere;
+}
+.obra-da-gaveta__acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+.obra-da-gaveta__apagar {
+  margin: var(--esp-4) var(--esp-8) 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--hover-perigo);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.obra-da-gaveta__apagar p {
+  margin: 0 0 var(--esp-8);
+}
+.obra-da-gaveta__apagar .obra-da-gaveta__acoes {
+  justify-content: flex-end;
+}
+/* "Selecionar": o cartão das ações, parado no pé da lista. */
+.obras-da-gaveta__cartao {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-top: var(--esp-8);
+  padding: var(--esp-6) var(--esp-8);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+}
+.obras-da-gaveta__quantas {
+  flex: 1 1 auto;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* Na coluna estreita (a 1000 px), "Selecionar" fica só com o ícone. */
+@media (max-width: 1100px) {
+  .obras-da-gaveta__selecionar .ap-botao__texto {
+    display: none;
+  }
+}
+.gaveta-referencias .gaveta-secao-topo {
+  flex-wrap: wrap;
+}
+.gaveta-referencias .gaveta-secao-topo .gaveta-rotulo {
+  flex: 1 0 100%;
+}
+.gaveta-referencias .gaveta-secao-topo > span[style] {
+  display: none;
+}

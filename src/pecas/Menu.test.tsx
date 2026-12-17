@@ -375,3 +375,32 @@ describe("o Menu como a lista do campo com lista", () => {
     expect(menu()).not.toBeNull();
   });
 });
+
+describe("o Menu com linhas de duas linhas, marca, busca por outro texto e rodapé (R6i)", () => {
+  const m = montagem();
+  const obras = (): ItemDoMenu[] => [
+    { tipo: "item", id: "a", forte: "Silva", rotulo: "(2019)", detalhe: "A escrita científica", textoDeBusca: "Silva 2019 A escrita científica", marca: "biblioteca", marcaDica: "Está na biblioteca", aoEscolher: () => {} },
+    { tipo: "item", id: "b", forte: "Pavan", rotulo: "(2025)", detalhe: "Quando o texto muda", textoDeBusca: "Pavan 2025 Quando o texto muda", aoEscolher: () => {} },
+  ];
+
+  it("a linha mostra o nome em negrito, o detalhe embaixo e a marca à direita com a dica", async () => {
+    await m.desenhar(<Menu rotulo="Obras" itens={obras()} ancora={{ left: 10, top: 10, right: 20, bottom: 20 }} aoFechar={() => {}} emPalco />);
+    const primeira = document.body.querySelector<HTMLElement>("[data-linha]")!;
+    expect(primeira.querySelector(".ap-menu__forte")?.textContent).toBe("Silva");
+    expect(primeira.querySelector(".ap-menu__detalhe")?.textContent).toBe("A escrita científica");
+    expect(primeira.querySelector(".ap-menu__marca-da-linha")?.getAttribute("title")).toBe("Está na biblioteca");
+  });
+
+  it("a busca procura no textoDeBusca da linha, e não só no nome", () => {
+    expect(filtrarItens(obras(), "científica").map((i) => i.id)).toEqual(["a"]);
+    expect(filtrarItens(obras(), "pavan 2025").map((i) => i.id)).toEqual(["b"]);
+    expect(filtrarItens(obras(), "").length).toBe(2);
+  });
+
+  it("o rodapé fica embaixo da lista, fora das linhas", async () => {
+    await m.desenhar(<Menu rotulo="Obras" itens={obras()} ancora={{ left: 10, top: 10, right: 20, bottom: 20 }} aoFechar={() => {}} rodape={<span id="r">Teclas</span>} emPalco />);
+    const rodape = document.body.querySelector(".ap-menu__rodape");
+    expect(rodape?.textContent).toBe("Teclas");
+    expect(rodape?.closest("[data-linha]")).toBeNull();
+  });
+});

@@ -24,6 +24,8 @@ export type ItemDoMenu =
       /** Um ícone pequeno à direita, em `texto-2` (a estante: a obra é da biblioteca; R6i). Com `marcaDica`, o que ele quer dizer. */
       marca?: NomeDeIcone;
       marcaDica?: string;
+      /** O que a busca do menu procura nesta linha, no lugar do `rotulo` (o autor e o título da obra; R6i). */
+      textoDeBusca?: string;
       /** "ir até", à direita, em `destaque`, no lugar do atalho: o que já existe e é único no trabalho. */
       irAte?: boolean;
       /** Uma escolha entre várias: `true` é a linha marcada (fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à
@@ -89,7 +91,7 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
       cabecalho = it;
       continue;
     }
-    if (!semAcento(it.rotulo).includes(q)) continue;
+    if (!semAcento(it.textoDeBusca ?? it.rotulo).includes(q)) continue;
     if (cabecalho) {
       // A linha fina só entra entre dois grupos de linhas; o nome do grupo entra sempre.
       if (cabecalho.tipo === "grupo" || sobra.length) sobra.push(cabecalho);

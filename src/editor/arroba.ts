@@ -240,6 +240,8 @@ export class ControleDoArroba {
   lerAnosComLetra: () => Record<string, string> = () => ({});
   /** A lista pede para cadastrar uma obra: a tela abre a gaveta, no formulário de obra nova (17e-B). */
   aoCadastrar: ((pedido: PedidoDeCadastro) => void) | null = null;
+  /** Uma citação entrou no texto pela lista, na posição `pos`: a tela oferece o "+ outra obra" embaixo dela (R6i, M-22). */
+  aoCitar: ((pos: number, citacao: Citacao) => void) | null = null;
   /** Um DOI ou ISBN foi escolhido na lista (5f-4c): a tela busca a obra e abre a janelinha. */
   aoColar: ((pedido: PedidoDeColar) => void) | null = null;
   /** O texto do trabalho, para contar as obras mais citadas também de dentro da janela da nota (14c). Sem isto, o do editor da lista. */
@@ -404,6 +406,7 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
               const obra = item.daBiblioteca ? (controle.trazerDaBiblioteca?.(item.daBiblioteca) ?? item.referencia) : item.referencia;
               const citacao = citacaoDaObraEscolhida(obra, { autorNoTexto, localizador, depois, busca }, soOAno);
               editor.view.dispatch(inserirCitacao(editor.state, de, range.to, citacao));
+              controle.aoCitar?.(de, citacao);
               return;
             }
             const soOAno = tracoDoSoOAno(editor.state, range.from);

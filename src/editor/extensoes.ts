@@ -668,7 +668,35 @@ export function citacaoNoEditor(
     // O localizador digitado depois da citação (decisão 24): ", 15" + espaço vira a página dela.
     // O caractere que fecha entra como foi escrito; a juntada vem à parte, para o Ctrl+Z desfazê-la sozinha.
     addProseMirrorPlugins() {
+      // O cartão da citação também vem pelo teclado (R6i, M-74): chegando nela com as setas, e esperando um instante,
+      // o cartão aparece como no mouse. Só para o teclado: o clique abre a janelinha, e o cartão não vem junto.
+      let peloTeclado = false;
       return [
+        new Plugin({
+          key: new PluginKey("cartaoPeloTeclado"),
+          props: {
+            handleKeyDown: () => {
+              peloTeclado = true;
+              return false;
+            },
+            handleDOMEvents: {
+              mousedown: () => {
+                peloTeclado = false;
+                return false;
+              },
+            },
+          },
+          view: () => ({
+            update: (view, anterior) => {
+              if (!peloTeclado || view.state.selection.eq(anterior.selection)) return;
+              const sel = citacaoSelecionada(view.state);
+              if (!sel) return;
+              const dom = view.nodeDOM(sel.pos);
+              const no = view.state.doc.nodeAt(sel.pos);
+              if (dom instanceof HTMLElement && no) agendarOCartao(dom, () => conteudoDoCartao(citacoes.textoDe(no), citacoes.referencias(), referenciaDaNota));
+            },
+          }),
+        }),
         new Plugin({
           key: new PluginKey("localizadorDigitado"),
           props: {

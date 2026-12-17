@@ -8,7 +8,7 @@ import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/r
 import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
-import { novoIdDeReferencia, type Bloco, type Referencia, type Remissiva } from "../documento/modelo";
+import { novoIdDeReferencia, type Bloco, type Citacao, type Referencia, type Remissiva } from "../documento/modelo";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { ligarOAvisoDoTipo } from "./aviso-do-tipo";
 import { centralizarOCursor, deslizarOCursor, ligarOFoco, topoDoCursorNaTela } from "./modo-foco";
@@ -27,10 +27,12 @@ import { ControleDaObraNoBloco, ControleDaReferenciaNaLista, ListasNoTexto } fro
 import JanelinhaDaObraNoBloco from "./JanelinhaDaObraNoBloco";
 import { BlocosDaObra } from "../telas/ReferenciaDaObraNoTexto";
 import { posicaoDoRetangulo } from "./seguir";
+import { Botao } from "../pecas/Botao";
 import JanelinhaDaReferenciaNaLista from "./JanelinhaDaReferencia";
 import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
 import { escreverArroba, inserirCitacao, lugarDaPrevia, trocarCitacao, type OndeEntraACitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
+import { acrescentarObra } from "../citacoes/leve";
 import JanelaDeCitacao from "./JanelaDeCitacao";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 import { ListaDoArroba } from "./ListaDoArroba";
@@ -132,6 +134,8 @@ interface Props {
   citacaoEmNotas?: boolean;
   /** A janela da citação pede para cadastrar uma referência: abre a gaveta. O "@" manda também o que fazer ao salvar (17e-B). */
   aoCadastrarReferencia?: (pedido?: CadastroNaGaveta) => void;
+  /** "Editar a obra" na janelinha da citação: abre a obra no formulário da gaveta (R6i, M-25). */
+  aoEditarReferencia?: (obra: Referencia) => void;
   /** As obras citadas fora da lista de referências e como mudar isso: a marca na janelinha da citação (5f-4c). */
   foraDaLista?: string[];
   aoForaDaLista?: (id: string, fora: boolean) => void;
@@ -172,6 +176,7 @@ export default function Editor({
   previaDaCitacao,
   citacaoEmNotas,
   aoCadastrarReferencia,
+  aoEditarReferencia,
   cadastro,
   foraDaLista,
   aoForaDaLista,
@@ -235,6 +240,8 @@ export default function Editor({
   const [colar, setColar] = useState<{ pedido: PedidoDeColar; posicao: Posicao } | null>(null);
   /** O formulário curto da "Nova obra" do "@" (R6i). */
   const [novaObra, setNovaObra] = useState<{ pedido: PedidoDeCadastro; posicao: Posicao } | null>(null);
+  /** O "+ outra obra" que fica embaixo da citação que acabou de entrar pelo "@" (R6i, M-22). Some na próxima tecla ou ao mover o cursor. */
+  const [dicaOutraObra, setDicaOutraObra] = useState<{ pos: number; citacao: Citacao; posicao: Posicao } | null>(null);
   const notaCtl = useMemo(() => new ControleDaNota(), []);
   /** A janela do cronograma (3n-4a): a chave da abertura de agora (ela nasce do zero a cada vez), ou null se fechada. */
   const [cronograma, setCronograma] = useState<number | null>(null);
@@ -385,6 +392,27 @@ export default function Editor({
         else abrirOFormularioCompleto(pedido);
       }
     : null;
+  // Depois de citar pelo "@", a dica "+ outra obra" aparece embaixo da citação (só quando há outra obra para juntar).
+  arroba.aoCitar = (pos, citacao) => {
+    const e = alvo()?.editor;
+    if (!e || citacao.tipo !== "parenteses" || (lerReferencias?.().length ?? 0) < 2) return;
+    const dom = e.view.nodeDOM(pos);
+    if (!(dom instanceof HTMLElement)) return;
+    setDicaOutraObra({ pos, citacao, posicao: posicaoDoRetangulo(dom.getBoundingClientRect()) });
+  };
+  useEffect(() => {
+    if (!dicaOutraObra || !editor) return;
+    const sumir = () => setDicaOutraObra(null);
+    const dom = editor.view.dom;
+    editor.on("selectionUpdate", sumir);
+    dom.addEventListener("keydown", sumir);
+    dom.addEventListener("mousedown", sumir);
+    return () => {
+      editor.off("selectionUpdate", sumir);
+      dom.removeEventListener("keydown", sumir);
+      dom.removeEventListener("mousedown", sumir);
+    };
+  }, [dicaOutraObra, editor]);
   /** A citação entra no lugar do trecho "@…" (ou onde está o cursor, se o texto mudou). */
   const citarColado = (pedido: PedidoDeColar, obra: Referencia) => {
     const a = alvo();
@@ -761,6 +789,19 @@ export default function Editor({
         });
       },
       inserir: (o) => insercaoDoEditor.current?.(o),
+      citarObras: (ids) => {
+        const primeira = ids[0];
+        if (!primeira) return;
+        let citacao: Citacao = citacaoRapida(primeira);
+        for (const id of ids.slice(1)) {
+          const r = acrescentarObra(citacao, id);
+          if (r.ok) citacao = r.citacao;
+        }
+        const { from, to } = editor.state.selection;
+        editor.view.dispatch(inserirCitacao(editor.state, from, to, citacao));
+        editor.commands.focus();
+        citacoes.agendar(0);
+      },
       jaExistem: () => jaExistem(editor.state),
       podeCitar,
       irParaBloco: (indice) => {
@@ -899,6 +940,15 @@ export default function Editor({
       <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} />
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} aoFechar={() => editor?.commands.focus()} />
       <AvisoDeCitacao controle={reconhecimento} />
+      {podeCitar && dicaOutraObra && !estadoDaEdicao.aberta && (
+        <DicaOutraObra
+          posicao={dicaOutraObra.posicao}
+          aoClicar={() => {
+            edicao.abrir(dicaOutraObra.pos, dicaOutraObra.citacao, dicaOutraObra.posicao, true);
+            setDicaOutraObra(null);
+          }}
+        />
+      )}
       {cronograma !== null && (
         <JanelaDoCronograma
           key={`cronograma-${cronograma}`}
@@ -1079,6 +1129,11 @@ export default function Editor({
           referenciaDaNota={listas.referenciaDaNota}
           foraDaLista={foraDaLista}
           aoForaDaLista={aoForaDaLista}
+          biblioteca={lerBiblioteca?.() ?? []}
+          anosComLetra={lerAnosComLetra?.() ?? {}}
+          trazerDaBiblioteca={arroba.trazerDaBiblioteca ?? undefined}
+          {...(aoEditarReferencia ? { aoEditarObra: aoEditarReferencia } : {})}
+          comecarPorOutraObra={!!estadoDaEdicao.outraObra}
           aoFechar={fecharEdicao}
           aoCadastrar={
             aoCadastrarReferencia &&
@@ -1289,18 +1344,38 @@ function AvisoDeCitacao({ controle }: { controle: ControleDoReconhecimento }) {
   if (!estado.visivel || !estado.posicao || !estado.trecho) return null;
   const t = estado.trecho;
   return (
-    <div ref={caixa} className="aviso-citacao">
-      <button
-        type="button"
-        className="btn"
+    <div ref={caixa} className="citar-dica" role="status">
+      {/* O clique não tira o foco do texto: o cursor continua onde estava. */}
+      <span
         onMouseDown={(ev) => {
           ev.preventDefault();
           controle.aoTransformar?.(t);
         }}
       >
-        <kbd>Tab</kbd> transformar em citação
-      </button>
-      <span className="dica">Esc deixa como texto</span>
+        <Botao variante="comum" altura={28} tabIndex={-1}>
+          <kbd className="citar-dica__tecla">Tab</kbd> transformar em citação
+        </Botao>
+      </span>
+      <span className="citar-dica__apoio">Esc deixa como texto</span>
+    </div>
+  );
+}
+
+/** O "+ outra obra" embaixo da citação que acabou de entrar pelo "@" (R6i, M-22): um clique abre a janelinha já na lista de obras. */
+function DicaOutraObra({ posicao, aoClicar }: { posicao: Posicao; aoClicar: () => void }) {
+  const caixa = useRef<HTMLDivElement>(null);
+  useDentroDaTela(caixa, posicao, posicao);
+  return (
+    <div ref={caixa} className="citar-dica" role="status">
+      {/* O clique não tira o foco do texto até a janelinha abrir. */}
+      <span onMouseDown={(ev) => ev.preventDefault()}>
+        <Botao variante="comum" altura={28} icone="novo" tabIndex={-1} onClick={aoClicar}>
+          outra obra
+        </Botao>
+      </span>
+      <span className="citar-dica__apoio">
+        ou digite <kbd className="citar-dica__tecla">;</kbd>
+      </span>
     </div>
   );
 }
