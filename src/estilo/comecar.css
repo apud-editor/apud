@@ -1,0 +1,250 @@
+/* Começar um trabalho (R6g): as janelas "Novo trabalho" e "Importar". O formulário (título, tipo, autores, modelo e idioma) é
+   o mesmo nas duas; a folha de "Novo trabalho" fica à direita dele. Medidas: documentos/consulta/reforma-decisoes-visual.md,
+   seção 7 ("Novo trabalho" com 880 px, o formulário com 392 px, a folha com 396 px; "Importar" com 600 px); cores:
+   sistema-de-design.md, seção 2. Só as variáveis do sistema de design; a letra é a da interface (IBM Plex Sans). */
+
+/* ---------- O formulário ---------- */
+.cm-campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+  font-family: var(--fonte-interface);
+}
+.cm-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+.cm-campo__rotulo {
+  padding: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.cm-campo__erro {
+  margin: 0;
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.cm-autores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cm-autores > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--esp-6);
+}
+.cm-autores > legend + * {
+  clear: both;
+}
+.cm-autor {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+.cm-autor > .ap-campo {
+  flex: 1;
+}
+.cm-autores__mais {
+  display: flex;
+  margin-left: calc(var(--esp-8) * -1);
+}
+/* O modelo e o idioma lado a lado. */
+.cm-par {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--esp-12);
+}
+
+/* ---------- Novo trabalho: o formulário à esquerda, a folha à direita ---------- */
+.cm-novo {
+  display: flex;
+  align-items: stretch;
+  min-height: 480px;
+}
+.cm-novo__formulario {
+  flex: none;
+  box-sizing: border-box;
+  width: 392px;
+  padding: var(--esp-24);
+}
+.cm-novo__formulario > .cm-campo__erro {
+  margin-top: var(--esp-12);
+}
+
+/* A folha: sobre o fundo `atras-da-folha`, 26 px abaixo do topo; some por baixo da janela num degradê. Branca nos dois temas. */
+.cm-folha-palco {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--esp-24) + var(--esp-2)) var(--esp-24) 0;
+  overflow: hidden;
+  background: var(--atras-da-folha);
+  border-bottom-right-radius: var(--canto-12);
+  font-family: var(--fonte-interface);
+}
+.cm-folha-palco::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 96px;
+  background: linear-gradient(to bottom, transparent, var(--atras-da-folha));
+  pointer-events: none;
+}
+.cm-folha {
+  box-sizing: border-box;
+  width: 396px;
+  max-width: 100%;
+  min-height: 640px;
+  padding: 36px 40px;
+  background: var(--folha);
+  box-shadow: var(--sombra-folha);
+  color: var(--folha-letra);
+}
+.cm-folha__titulo {
+  margin: 0 0 var(--esp-24);
+  font-size: var(--letra-nome);
+  line-height: var(--letra-nome-linha);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.cm-folha__titulo[data-vazio] {
+  font-weight: 400;
+  color: color-mix(in srgb, var(--folha-letra) 45%, var(--folha));
+}
+.cm-folha__secao {
+  margin-top: var(--esp-16);
+}
+.cm-folha__nome {
+  margin: 0 0 var(--esp-6);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+}
+.cm-folha__nome[data-nivel="1"] {
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+}
+.cm-folha__nome:is([data-nivel="3"], [data-nivel="4"], [data-nivel="5"]) {
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.cm-folha__linhas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  margin-bottom: var(--esp-14);
+}
+.cm-folha__linha {
+  display: block;
+  height: var(--esp-6);
+  border-radius: var(--canto-redondo);
+  background: color-mix(in srgb, var(--folha-letra) 14%, var(--folha));
+}
+
+/* ---------- Importar ---------- */
+.cm-importar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-20);
+  font-family: var(--fonte-interface);
+}
+.cm-importar__formulario {
+  margin: 0;
+}
+/* O quadro do arquivo: o nome sem o caminho, e o tamanho. */
+.cm-arquivo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-12);
+  padding: var(--esp-12) var(--esp-14);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--hover-linha);
+}
+.cm-arquivo__icone {
+  display: inline-flex;
+  flex: none;
+  color: var(--icone);
+}
+.cm-arquivo__textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cm-arquivo__nome {
+  overflow: hidden;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-arquivo__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.cm-lendo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0;
+  color: var(--texto-2);
+}
+/* O que veio: uma linha por item, com o ícone e o número. */
+.cm-veio__titulo {
+  margin: 0 0 var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cm-veio__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-2) var(--esp-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-veio__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-height: var(--altura-28);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.cm-veio__linha > .ap-icone {
+  color: var(--icone);
+}
+.cm-veio__numero {
+  font-weight: 600;
+}
+.cm-veio__nada {
+  margin: 0;
+  color: var(--texto-2);
+}
+/* As listas da conferência (as sugestões, o que não veio, o que ficou como texto simples) ainda são as de antes: a janela
+   do colar, no editor, as usa também, e é de quem refizer aquela janela. */
+.cm-conferir {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-14);
+}

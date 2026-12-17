@@ -74,18 +74,23 @@ export interface Armazenamento {
    * programa instalado a lê (e só dentro da pasta temporária do sistema); na prévia no navegador, não existe.
    */
   lerImagemColada?(caminho: string): Promise<Uint8Array>;
-  /** Pergunta onde salvar e grava o PDF. Devolve onde ficou, ou null se a pessoa cancelou. */
-  exportarPdf(nomeSugerido: string, pdf: Uint8Array): Promise<string | null>;
+  /**
+   * Pergunta onde salvar e grava o PDF. Devolve onde ficou, ou null se a pessoa cancelou. `pasta`: onde a janela "Salvar
+   * como" começa (a pasta da última exportação deste trabalho, R6g); sem ela ou se não existe mais, o Apud escolhe.
+   */
+  exportarPdf(nomeSugerido: string, pdf: Uint8Array, pasta?: string): Promise<string | null>;
   /** Pergunta onde salvar e grava o documento do Word (6a-2). Devolve onde ficou, ou null se a pessoa cancelou. */
-  exportarDocx(nomeSugerido: string, docx: Uint8Array): Promise<string | null>;
+  exportarDocx(nomeSugerido: string, docx: Uint8Array, pasta?: string): Promise<string | null>;
   /**
    * Pergunta onde salvar e grava o Markdown (6d): o .md sozinho, um .zip com tudo, ou o .md e os arquivos dele
    * lado a lado. `nomeSugerido` termina em .md (o .md e a pasta) ou em .zip. Devolve onde ficou, ou null se a
    * pessoa cancelou.
    */
-  exportarMarkdown(nomeSugerido: string, pacote: PacoteDoMarkdown): Promise<string | null>;
+  exportarMarkdown(nomeSugerido: string, pacote: PacoteDoMarkdown, pasta?: string): Promise<string | null>;
   /** Abre o último arquivo exportado (o PDF, o Word ou o Markdown) no programa do computador. */
   abrirExportado(): Promise<void>;
+  /** Mostra um arquivo exportado no Explorador de Arquivos, já escolhido; se ele não está mais lá, abre a pasta dele (R6g). */
+  mostrarArquivo(caminho: string): Promise<void>;
 }
 
 /**
@@ -200,6 +205,11 @@ const chamar = async <T>(comando: string, args?: Record<string, unknown>): Promi
   }
 };
 
+/** Os cabeçalhos de uma exportação: o nome sugerido e, quando há, a pasta onde a janela "Salvar como" começa (R6g). */
+export function cabecalhosDaExportacao(nomeSugerido: string, pasta?: string): Record<string, string> {
+  return { nome: encodeURIComponent(nomeSugerido), ...(pasta ? { pasta: encodeURIComponent(pasta) } : {}) };
+}
+
 const noPrograma: Armazenamento = {
   pasta: () => chamar("pasta_dos_trabalhos"),
   listar: () => chamar<ArquivoListado[]>("listar_trabalhos"),
@@ -237,29 +247,30 @@ const noPrograma: Armazenamento = {
     return lidas.filter((f): f is { nome: string; dados: Uint8Array } => f !== null);
   },
   lerImagemColada: async (caminho) => new Uint8Array(await chamar<ArrayBuffer>("ler_imagem_colada", { caminho })),
-  exportarPdf: async (nomeSugerido, pdf) => {
+  exportarPdf: async (nomeSugerido, pdf, pasta) => {
     try {
-      return await invoke<string | null>("exportar_pdf", pdf, { headers: { nome: encodeURIComponent(nomeSugerido) } });
+      return await invoke<string | null>("exportar_pdf", pdf, { headers: cabecalhosDaExportacao(nomeSugerido, pasta) });
     } catch (e) {
       throw erro(e);
     }
   },
-  exportarDocx: async (nomeSugerido, docx) => {
+  exportarDocx: async (nomeSugerido, docx, pasta) => {
     try {
-      return await invoke<string | null>("exportar_docx", docx, { headers: { nome: encodeURIComponent(nomeSugerido) } });
+      return await invoke<string | null>("exportar_docx", docx, { headers: cabecalhosDaExportacao(nomeSugerido, pasta) });
     } catch (e) {
       throw erro(e);
     }
   },
-  exportarMarkdown: async (nomeSugerido, pacote) => {
+  exportarMarkdown: async (nomeSugerido, pacote, pasta) => {
     const [comando, bytes] = pacote.tipo === "md" ? (["exportar_markdown", pacote.bytes] as const) : pacote.tipo === "zip" ? (["exportar_markdown_zip", pacote.bytes] as const) : (["exportar_markdown_pasta", empacotarArquivos(pacote.arquivos)] as const);
     try {
-      return await invoke<string | null>(comando, bytes, { headers: { nome: encodeURIComponent(nomeSugerido) } });
+      return await invoke<string | null>(comando, bytes, { headers: cabecalhosDaExportacao(nomeSugerido, pasta) });
     } catch (e) {
       throw erro(e);
     }
   },
   abrirExportado: () => chamar("abrir_exportado"),
+  mostrarArquivo: (caminho) => chamar("mostrar_arquivo", { caminho }),
 };
 
 const modelosNoPrograma: PastaDeModelos = {
@@ -610,6 +621,7 @@ export function armazenamentoDoNavegador(): Armazenamento {
       return baixar(`${base}.zip`, zip, "application/zip");
     },
     abrirExportado: async () => {},
+    mostrarArquivo: async () => {},
   };
 }
 

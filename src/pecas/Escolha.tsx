@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { aoTeclarNoGrupo, entraNoTab } from "./grupo-de-opcoes";
 import Icone from "./Icone";
 import type { NomeDeIcone } from "./funcoes";
@@ -42,7 +42,17 @@ export function EscolhaEntrePoucas<V extends string>({ rotulo, opcoes, valor, ao
   );
 }
 
-export type OpcaoComDescricao<V extends string> = { valor: V; rotulo: string; descricao?: string; desabilitada?: boolean; /** Só para a galeria das peças. */ forcar?: string };
+export type OpcaoComDescricao<V extends string> = {
+  valor: V;
+  rotulo: string;
+  descricao?: string;
+  desabilitada?: boolean;
+  /** Botões da própria linha, à direita (o "?" do PDF/A, "Mostrar na pasta" em Exportar): ficam por cima da linha, fora do botão
+   * que escolhe, para não haver botão dentro de botão. A linha inteira continua escolhendo, menos onde eles estão. */
+  acoes?: ReactNode;
+  /** Só para a galeria das peças. */
+  forcar?: string;
+};
 
 type PropsComDescricao<V extends string> = {
   rotulo: string;
@@ -60,31 +70,38 @@ export function EscolhaComDescricao<V extends string>({ rotulo, opcoes, valor, a
   return (
     <div className="ap-escolha-descrita" role="radiogroup" aria-label={rotulo} onKeyDown={(e) => aoTeclarNoGrupo(e, valores, valor, aoMudar, desabilitados)}>
       {opcoes.map((o, i) => (
-        <button
-          key={o.valor}
-          type="button"
-          role="radio"
-          className="ap-escolha-descrita__opcao"
-          aria-checked={o.valor === valor}
-          aria-labelledby={`${idBase}-n${i}`}
-          aria-describedby={o.descricao ? `${idBase}-d${i}` : undefined}
-          disabled={o.desabilitada}
-          data-forcar={o.forcar}
-          tabIndex={entraNoTab(o.valor, valores, valor, desabilitados) ? 0 : -1}
-          onClick={() => aoMudar(o.valor)}
-        >
-          <span className="ap-escolha-descrita__circulo" aria-hidden="true" />
-          <span className="ap-escolha-descrita__textos">
-            <span id={`${idBase}-n${i}`} className="ap-escolha-descrita__nome">
-              {o.rotulo}
-            </span>
-            {o.descricao ? (
-              <span id={`${idBase}-d${i}`} className="ap-escolha-descrita__descricao">
-                {o.descricao}
+        <div key={o.valor} className="ap-escolha-descrita__linha" data-acoes={o.acoes ? "" : undefined}>
+          <button
+            type="button"
+            role="radio"
+            className="ap-escolha-descrita__opcao"
+            aria-checked={o.valor === valor}
+            aria-labelledby={`${idBase}-n${i}`}
+            aria-describedby={o.descricao ? `${idBase}-d${i}` : undefined}
+            disabled={o.desabilitada}
+            data-forcar={o.forcar}
+            tabIndex={entraNoTab(o.valor, valores, valor, desabilitados) ? 0 : -1}
+            onClick={() => aoMudar(o.valor)}
+          >
+            <span className="ap-escolha-descrita__circulo" aria-hidden="true" />
+            <span className="ap-escolha-descrita__textos">
+              <span id={`${idBase}-n${i}`} className="ap-escolha-descrita__nome">
+                {o.rotulo}
               </span>
-            ) : null}
-          </span>
-        </button>
+              {o.descricao ? (
+                <span id={`${idBase}-d${i}`} className="ap-escolha-descrita__descricao">
+                  {o.descricao}
+                </span>
+              ) : null}
+            </span>
+          </button>
+          {o.acoes ? (
+            // As setas dentro dos botões da linha não trocam a escolha (são do grupo, e não deles).
+            <span className="ap-escolha-descrita__acoes" onKeyDown={(e) => e.key.startsWith("Arrow") && e.stopPropagation()}>
+              {o.acoes}
+            </span>
+          ) : null}
+        </div>
       ))}
     </div>
   );

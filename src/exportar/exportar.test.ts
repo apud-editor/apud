@@ -16,7 +16,7 @@ import { propriedadesDoPdf } from "../conversor/typst";
 import type { Documento, Imagem } from "../documento/modelo";
 import { aberturaDe, pecasDe, textoDe } from "../documento/lista";
 import { pdfDeProva } from "../pdf/pdf-de-prova";
-import { avisosDoFormato, descricaoDoFormato, FORMATO_PADRAO, FORMATOS_DE_EXPORTACAO } from "./formatos";
+import { avisosDoFormato, descricaoDoFormato, FORMATO_PADRAO, FORMATOS_DE_EXPORTACAO, FRASE_DO_PDFA } from "./formatos";
 import { imagensEmPdfUsadas, PNG_EM_BRANCO, trabalhoParaPdfa } from "./pdfa";
 import { CHAVE_DAS_CITACOES_DO_MARKDOWN, CHAVE_DO_FORMATO, CHAVE_DOS_ARQUIVOS_DO_MARKDOWN, gravarFormatoDeExportacao, gravarOpcoesDoMarkdown, lerFormatoDeExportacao, lerOpcoesDoMarkdown } from "./preferencia";
 
@@ -38,13 +38,16 @@ function trabalhoComFichaEmPdf(): Documento {
 }
 
 describe("a lista de formatos da janela Exportar", () => {
-  it("tem o PDF, o Word (6a-2), o Markdown (6d) e o PDF para o repositório (PDF/A)", () => {
+  it("tem o PDF, o PDF/A, o Word (6a-2) e o Markdown (6d), nesta ordem, sem frase de explicação em cada um (R6g, M-57)", () => {
     expect(FORMATOS_DE_EXPORTACAO.map((f) => [f.id, f.rotulo])).toEqual([
       ["pdf", "PDF"],
+      ["pdfa", "PDF/A"],
       ["docx", "Word (.docx)"],
       ["md", "Markdown (.md)"],
-      ["pdfa", "PDF para o repositório (PDF/A)"],
     ]);
+    expect(FORMATOS_DE_EXPORTACAO.every((f) => !("para" in f))).toBe(true);
+    // A frase do "?" é a que o Francisco aprovou (ficha, seção 6).
+    expect(FRASE_DO_PDFA).toBe("Um PDF feito para ser guardado por muitos anos. É o formato que os repositórios das universidades costumam pedir.");
     expect(FORMATO_PADRAO).toBe("pdf");
   });
 

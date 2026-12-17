@@ -3,6 +3,7 @@
 // armazenamento do navegador do programa, e não dentro do .apud (abrir um trabalho sem mexer nele não muda o arquivo).
 
 import type { LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
+import { lembrancaDeExportarMovida } from "../../exportar/lembrancas";
 
 export const CHAVE_DA_VISTA = "apud:trabalhos-vista";
 export const CHAVE_DA_ORDEM = "apud:trabalhos-ordem";
@@ -85,6 +86,8 @@ export function lembrarAberto(arquivo: string, quando = Date.now(), armazem = ar
 
 /** O trabalho mudou de nome ou de pasta no Apud: a lembrança vai junto. */
 export function lembrancaMovida(de: string, para: string, armazem = armazemPadrao()) {
+  // O que o Exportar lembra do trabalho (a pasta e o último arquivo de cada formato; R6g) vai junto.
+  lembrancaDeExportarMovida(de, para, armazem);
   const abertos = lerAbertos(armazem);
   if (de === para || abertos[de] === undefined) return;
   const { [de]: quando, ...resto } = abertos;

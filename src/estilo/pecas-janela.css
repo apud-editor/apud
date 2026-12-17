@@ -71,6 +71,11 @@
   overscroll-behavior: contain;
 }
 
+/* Sem folga: quem usa desenha até a borda (a folha de Novo trabalho, R6g). Nenhuma janela de antes usa. */
+.ap-janela__miolo[data-sem-folga] {
+  padding: 0;
+}
+
 /* O pé: 60 px, a frase da consequência à esquerda e os botões à direita (altura 36). */
 .ap-janela__pe {
   box-sizing: border-box;

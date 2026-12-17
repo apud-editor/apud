@@ -1,0 +1,50 @@
+/* A janela "Exportar" (R6g). Os formatos são a escolha com descrição (peça); aqui ficam só a disposição do formulário, as
+   duas escolhas do Markdown e a lista "Sai simplificado". Só as variáveis do sistema de design. */
+.ex-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+  font-family: var(--fonte-interface);
+}
+.ex-grupo,
+.ex-markdown {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ex-markdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  padding: var(--esp-12) var(--esp-10) 0;
+  border-top: 1px solid var(--linha);
+}
+.ex-markdown__campo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-6);
+}
+.ex-markdown__rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.ex-simplificado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-6);
+}
+.ex-simplificado__lista {
+  margin: 0;
+  padding: 0 var(--esp-10) 0 var(--esp-24);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ex-simplificado__lista li + li {
+  margin-top: var(--esp-4);
+}
