@@ -8,10 +8,9 @@ import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
 import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
-import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 import type { Bloco, Citacao, Referencia, Remissiva } from "../documento/modelo";
-import { META_DO_TRANSFORMAR, type MarcaDoTransformar } from "./transformar";
-import { fraseDoQueSaiu } from "./atalhos-do-tipo";
+import { ligarOAvisoDoTipo } from "./aviso-do-tipo";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { posicoesDasListasQueFaltam } from "./listas-que-faltam";
@@ -45,7 +44,6 @@ import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
-import { AvisoDasExcecoes, posDoBlocoDaSelecao, type AvisoDoTipo } from "./AvisoDasExcecoes";
 import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
 import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
@@ -376,23 +374,10 @@ export default function Editor({
   // 3n-3a: o lang do texto segue o idioma do trabalho (a revisão ortográfica do programa acompanha).
   useEffect(() => (editor ? seguirIdiomaDoTexto(editor.view.dom) : undefined), [editor]);
 
-  // Etapa 3m-2: ao mudar o tipo do bloco, as exceções "só este" que não valem no tipo novo saem. Uma frase curta, junto
-  // do bloco que mudou (17e-B), diz o que saiu, com "Desfazer (Ctrl+Z)" ao lado. Ela some ao fechar ou quando a pessoa
-  // volta a escrever (inclusive ao desfazer), e não por tempo.
-  const [avisoDoTipo, setAvisoDoTipo] = useState<AvisoDoTipo | null>(null);
-  useEffect(() => {
-    if (!editor) return;
-    const aoMudar = ({ transaction }: { transaction: Transaction }) => {
-      const marca = transaction.getMeta(META_DO_TRANSFORMAR) as MarcaDoTransformar | undefined;
-      if (!marca && !transaction.docChanged) return;
-      const frase = marca ? fraseDoQueSaiu(marca.saiu, marca.para) : "";
-      setAvisoDoTipo(frase ? { frase, pos: posDoBlocoDaSelecao({ selection: transaction.selection }) } : null);
-    };
-    editor.on("transaction", aoMudar);
-    return () => {
-      editor.off("transaction", aoMudar);
-    };
-  }, [editor]);
+  // Etapa 3m-2: ao mudar o tipo do bloco, as exceções "só este" que não valem no tipo novo saem. Uma frase curta diz o que
+  // saiu, com "Desfazer" ao lado (R6b: é um aviso comum, no canto, e não mais uma faixa junto do bloco). Ele sai quando a
+  // pessoa volta a escrever (inclusive ao desfazer) ou em 8 s.
+  useEffect(() => (editor ? ligarOAvisoDoTipo(editor) : undefined), [editor]);
 
   useEffect(() => {
     if (editor && !editor.isDestroyed) destacar(editor.view, { verTudo: verElementos });
@@ -783,7 +768,6 @@ export default function Editor({
         {colunaDeIcones}
       </div>
       <MenuDeBlocos controle={controle} />
-      {avisoDoTipo && editor && <AvisoDasExcecoes key={`${avisoDoTipo.pos}-${avisoDoTipo.frase}`} editor={editor} aviso={avisoDoTipo} aoFechar={() => setAvisoDoTipo(null)} />}
       <MenuDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} />
       <MenuDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
