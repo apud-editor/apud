@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_INDICE } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 import type { Bloco, Citacao, Referencia, Remissiva } from "../documento/modelo";
@@ -50,7 +50,7 @@ import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
 import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import type { ControlesDosNos } from "./nos";
-import type { ComandosDoEditor } from "./comandos";
+import type { ComandosDoEditor, PedidoDeInsercao } from "./comandos";
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
@@ -68,6 +68,11 @@ import { resumoDaReferencia } from "../referencias/lista";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
+import { ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
+import { Menu, type ItemDoMenu } from "../pecas/Menu";
+import { noPonto } from "../pecas/posicao";
+import type { Ancora } from "../pecas/useFlutuar";
+import type { TipoDeBloco } from "./blocos";
 import { ondeFica, type Posicao } from "./posicao";
 import { topoLivre } from "./seguir";
 import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
@@ -554,6 +559,12 @@ export default function Editor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const estadoDaNota = useSyncExternalStore(notaCtl.ouvir, notaCtl.ler);
+  // A janelinha da nota guarda o lugar em que abriu: uma medida por abertura (a chave muda a cada uma).
+  const ancoraDaNota = useRef<{ chave: number; ancora: Ancora } | null>(null);
+  const ancoraDaNotaAberta = (chave: number, de: number): Ancora => {
+    if (ancoraDaNota.current?.chave !== chave) ancoraDaNota.current = { chave, ancora: medirOLugarDaNota(editor, de) };
+    return ancoraDaNota.current.ancora;
+  };
 
   /**
    * Abre o seletor de arquivo e coloca a imagem: numa figura nova (sem `pos`) ou
@@ -616,6 +627,45 @@ export default function Editor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, controle, notaCtl, imagens, listaDaReferencia, titulos]);
 
+  const insercaoDoEditor = useRef<((o: PedidoDeInsercao) => void) | null>(null);
+  // O que a lista de inserir pede, num só lugar: o menu Inserir do cabeçalho, o "Inserir ▾" da barra e a "/" fazem o mesmo (R6b).
+  useEffect(() => {
+    if (!editor) return;
+    const inserir = (o: PedidoDeInsercao) => {
+      if (editor.isDestroyed) return;
+      if (o === "quebra") inserirQuebra(editor);
+      else if (o === "espaco") editor.chain().focus().inserirEspaco().run();
+      else if (o === "glossario" && irAteOBloco(editor, NO_DO_GLOSSARIO)) return;
+      else if (o === "apendice" || o === "anexo" || o === "glossario") {
+        const tr = inserirParteDoTrabalho(editor.state, o);
+        if (tr) editor.view.dispatch(tr);
+        editor.commands.focus();
+      } else if (o === "lista-de-referencias") {
+        // Um trabalho tem uma lista só: se já existe, o menu leva até ela em vez de pôr outra.
+        if (!irAteOBloco(editor, NO_DA_LISTA_DE_REFERENCIAS)) editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
+      } else if (o === "epigrafe") inserirEpigrafe(editor.chain().focus()).run();
+      else if (o === "pagina-em-branco") editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run();
+      else if (o === "indice-remissivo") editor.chain().focus().insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }).run();
+      else if (o === "marcar-no-indice") marcarNoIndiceRef.current();
+      else if (o === "marcar-idioma") marcarIdiomaRef.current();
+      else if (o === "referencia") controle.aoPedir?.("referencia");
+      else if (o === "referencia-da-obra") pedirReferenciaDaObra();
+      else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
+      else if (o === "lista") editor.chain().focus().toggleBulletList().run();
+      else if (o === "lista-em-sequencia") editor.chain().focus().toggleOrderedList().run();
+      else if (o === "citacao-longa") editor.chain().focus().transformarBloco("citacao").run();
+      else controle.aoPedir?.(o);
+    };
+    controle.aoInserir = inserir;
+    insercaoDoEditor.current = inserir;
+    return () => {
+      controle.aoInserir = null;
+      insercaoDoEditor.current = null;
+    };
+    // as mesmas dependências do controle remoto, abaixo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, controle, janela]);
+
   // O controle remoto para os menus do cabeçalho: faz o mesmo que os botões da barra.
   useEffect(() => {
     if (!comandos || !editor) return;
@@ -632,33 +682,8 @@ export default function Editor({
           if (!colou) setProblemaDaImagem("O Apud não conseguiu colar pelo menu o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
         });
       },
-      inserir: (o) => {
-        if (o === "quebra") inserirQuebra(editor);
-        else if (o === "espaco") editor.chain().focus().inserirEspaco().run();
-        else if (o === "apendice" || o === "anexo" || o === "glossario") {
-          const tr = inserirParteDoTrabalho(editor.state, o);
-          if (tr) editor.view.dispatch(tr);
-          editor.commands.focus();
-        } else if (o === "lista-de-referencias") {
-          // Um trabalho tem uma lista só: se já existe, o menu leva até ela em vez de pôr outra.
-          let onde = -1;
-          editor.state.doc.forEach((no, pos) => {
-            if (onde < 0 && no.type.name === NO_DA_LISTA_DE_REFERENCIAS) onde = pos;
-          });
-          if (onde >= 0) {
-            editor.chain().focus().setNodeSelection(onde).run();
-            (editor.view.nodeDOM(onde) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
-          } else editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
-        } else if (o === "epigrafe") inserirEpigrafe(editor.chain().focus()).run();
-        else if (o === "pagina-em-branco") editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run();
-        else if (o === "indice-remissivo") editor.chain().focus().insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }).run();
-        else if (o === "marcar-no-indice") marcarNoIndiceRef.current();
-        else if (o === "marcar-idioma") marcarIdiomaRef.current();
-        else if (o === "referencia") controle.aoPedir?.("referencia");
-        else if (o === "referencia-da-obra") pedirReferenciaDaObra();
-        else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
-        else controle.aoPedir?.(o);
-      },
+      inserir: (o) => insercaoDoEditor.current?.(o),
+      jaExistem: () => jaExistem(editor.state),
       podeCitar,
       irParaBloco: (indice) => {
         const doc = editor.state.doc;
@@ -701,6 +726,7 @@ export default function Editor({
         editor={editor}
         janela={podeCitar ? janela : undefined}
         aoInserir={(o) => controle.aoPedir?.(o)}
+        aoInserirDaLista={(o) => insercaoDoEditor.current?.(o)}
         titulos={titulos}
         ajustes={ajustesCtl}
         aoAbrirPainel={aoAbrirPainel}
@@ -767,7 +793,7 @@ export default function Editor({
         </GavetaDaMoldura>
         {colunaDeIcones}
       </div>
-      <MenuDeBlocos controle={controle} />
+      <MenuDeBlocos controle={controle} editor={editor} />
       <MenuDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} />
       <MenuDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
@@ -794,6 +820,7 @@ export default function Editor({
         <JanelaDaNota
           key={`nota-${estadoDaNota.chave}`}
           estado={estadoDaNota}
+          ancora={ancoraDaNotaAberta(estadoDaNota.chave, estadoDaNota.de)}
           titulos={titulos}
           aoMudarTodos={aoMudarTodos}
           citar={
@@ -1028,46 +1055,53 @@ export { rotuloDaTabela } from "../telas/moldura/BarraDeFerramentas";
 
 // ---------------------------------------------------------------------------
 
-function MenuDeBlocos({ controle }: { controle: ControleDaBarra }) {
+/** Leva o cursor ao bloco que já existe e é único (a lista de referências, o glossário), no meio da tela. Devolve se ele existia. */
+function irAteOBloco(editor: EditorTipTap, nome: string): boolean {
+  let onde = -1;
+  editor.state.doc.forEach((no, pos) => {
+    if (onde < 0 && no.type.name === nome) onde = pos;
+  });
+  if (onde < 0) return false;
+  editor.chain().focus().setNodeSelection(onde).run();
+  (editor.view.nodeDOM(onde) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
+  return true;
+}
+
+/** A "/": a mesma lista do menu Inserir e do "Inserir ▾" (R6b), na peça `Menu`. O texto fica com o foco; as setas e o Enter são do
+ * `ControleDaBarra`, e a linha marcada se vê (✓ e fundo). */
+/** Onde a nota abre (R6b): embaixo da marca da nota, ou do cursor numa nota nova. */
+function medirOLugarDaNota(editor: EditorTipTap | null, de: number): Ancora {
+  try {
+    const c = editor?.view.coordsAtPos(de);
+    if (c) return { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
+  } catch {
+    // Sem medida (testes), a janelinha abre num canto.
+  }
+  return noPonto(200, 200);
+}
+
+function MenuDeBlocos({ controle, editor }: { controle: ControleDaBarra; editor: EditorTipTap | null }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const aberta = estado.aberta && !!estado.posicao;
-  const { idDaLista, idDaLinha } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1);
-  if (!aberta) return null;
+  const { idDaLista } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1, (lista, i) => `${lista}-${estado.itens[i]?.id}`);
+  const ancora = useMemo(() => (estado.posicao ? noPonto(estado.posicao.x, estado.posicao.y - 6) : null), [estado.posicao]);
+  if (!aberta || !ancora) return null;
+  const marcado = estado.itens[estado.selecionado]?.id ?? null;
+  const itens = itensDaBarra(estado.itens, marcado, (t) => controle.confirmar(estado.itens.findIndex((x) => x.id === t)), editor ? jaExistem(editor.state) : undefined);
+  return <Menu papel="lista" id={idDaLista} rotulo="Escolha o tipo de bloco" itens={itens} ancora={ancora} aoFechar={() => controle.fechar()} largura={272} />;
+}
 
-  return (
-    <div
-      id={idDaLista}
-      className="menu-blocos"
-      role="listbox"
-      aria-label="Escolha o tipo de bloco"
-      style={{ left: estado.posicao!.x, top: estado.posicao!.y }}
-    >
-      {estado.itens.length === 0 ? (
-        <p className="dica com-margem">
-          Nenhum bloco com esse nome.
-        </p>
-      ) : (
-        estado.itens.map((t, i) => (
-          <button
-            key={t.id}
-            id={idDaLinha(i)}
-            type="button"
-            role="option"
-            aria-selected={i === estado.selecionado}
-            className={`opcao ${i === estado.selecionado ? "quente" : ""}`}
-            onMouseDown={(ev) => {
-              ev.preventDefault();
-              controle.confirmar(i);
-            }}
-          >
-            <span>{t.rotulo}</span>
-            {t.atalho && <span className="opcao-atalho">{t.atalho}</span>}
-          </button>
-        ))
-      )}
-      <p className="dica rodape-menu">↑ ↓ para escolher · Enter para inserir · Esc para fechar</p>
-    </div>
-  );
+/** As linhas da "/": os tipos que só mudam o bloco (Parágrafo e os Títulos) e, em seguida, a lista de inserir, só o que a busca deixou. */
+function itensDaBarra(tipos: TipoDeBloco[], marcado: string | null, aoEscolher: (id: string) => void, existentes?: ReturnType<typeof jaExistem>): ItemDoMenu[] {
+  const daLista = new Set(ITENS_DE_INSERIR.map((i) => i.id));
+  const deEstilo = tipos.filter((t) => !daLista.has(t.id));
+  const saida: ItemDoMenu[] = [];
+  if (deEstilo.length) {
+    saida.push({ tipo: "grupo", id: "grupo-tipo", rotulo: "Tipo do bloco" });
+    for (const t of deEstilo) saida.push({ tipo: "item", id: t.id, rotulo: t.rotulo, ...(t.atalho ? { atalho: t.atalho } : {}), ...(marcado === t.id ? { marcado: true } : {}), aoEscolher: () => aoEscolher(t.id) });
+  }
+  saida.push(...itensDoMenuDeInserir({ somente: tipos.map((t) => t.id), marcado, existentes, aoEscolher: (i) => aoEscolher(i.id) }));
+  return saida;
 }
 
 // ---------------------------------------------------------------------------

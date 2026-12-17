@@ -10,6 +10,7 @@
 // inserir viram "+ Inserir ▾", "Ver elementos" vira só o ícone, o tipo do bloco fica com 112 px e a letra com 150 px. Abaixo
 // de 1100 px, o sobrescrito e as listas também vão para o ⋯.
 
+import { itensDoMenuDeInserir, jaExistem, type OpcaoDeInserir } from "../../editor/lista-de-inserir";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
@@ -52,6 +53,8 @@ interface Props {
   editor: EditorTipTap | null;
   janela?: ControleDaJanela;
   aoInserir: (o: "imagem" | "tabela" | "nota") => void;
+  /** A lista de inserir inteira (o "Inserir ▾", R6b): o mesmo que o menu Inserir do cabeçalho e a "/" fazem. */
+  aoInserirDaLista: (o: OpcaoDeInserir) => void;
   titulos: TitulosDoTrabalho;
   ajustes: ControleDosAjustes;
   aoAbrirPainel?: (modo: "todos" | "este") => void;
@@ -64,7 +67,7 @@ interface Props {
 /** Mousedown sem foco: assim o editor não perde a seleção quando se clica num botão da barra. */
 const semTirarOFoco = (ev: React.MouseEvent) => ev.preventDefault();
 
-export default function BarraDeFerramentas({ editor, janela, aoInserir, titulos, ajustes, aoAbrirPainel, verElementos, aoAlternarVerElementos, estrutura }: Props) {
+export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, ajustes, aoAbrirPainel, verElementos, aoAlternarVerElementos, estrutura }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const teclado = useParadaUnica(raiz);
   const largura = useLarguraDaJanela();
@@ -175,11 +178,16 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, titulos,
         />
       ) : null}
       <Separador />
-      {estreita ? (
-        <BotaoDeMenu texto="Inserir" icone="novo" nome="Inserir" itens={() => inserir.map<ItemDoMenu>((i) => ({ tipo: "item", id: i.id, rotulo: i.nome, icone: i.icone, aoEscolher: i.fazer }))} />
-      ) : (
-        inserir.map((i) => <BotaoDeIcone key={i.id} nome={i.nome} icone={i.icone} onMouseDown={semTirarOFoco} onClick={i.fazer} />)
-      )}
+      {/* Os cinco botões ficam à vista como atalhos (a 1360 px ou mais); o "Inserir ▾" mostra a lista inteira, a mesma do menu Inserir e da "/". */}
+      {estreita ? null : inserir.map((i) => <BotaoDeIcone key={i.id} nome={i.nome} icone={i.icone} onMouseDown={semTirarOFoco} onClick={i.fazer} />)}
+      <BotaoDeMenu
+        texto="Inserir"
+        icone="novo"
+        nome="Inserir"
+        largura={272}
+        busca={{ rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" }}
+        itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao) })}
+      />
       <span className="md-barra__resto" />
       {estreita ? (
         <BotaoDeIcone nome={`Ver elementos (${ATALHO_DE_VER_ELEMENTOS.texto})`} icone="ver-elementos" ligado={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos} />

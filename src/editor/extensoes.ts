@@ -10,6 +10,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
+import type { OpcaoDeInserir } from "./lista-de-inserir";
 import {
   NO_DA_CITACAO,
   NO_DA_DEFINICAO,
@@ -193,6 +194,8 @@ export class ControleDaBarra {
   private escolher: ((t: TipoDeBloco) => void) | null = null;
   /** Quem atende os blocos que precisam de uma pergunta (a tela do editor). */
   aoPedir: ((o: NonNullable<TipoDeBloco["pedir"]>) => void) | null = null;
+  /** Quem faz o que a lista de inserir pede (a "/" e a barra: a tela do editor; R6b). É o mesmo do menu Inserir. */
+  aoInserir: ((o: OpcaoDeInserir) => void) | null = null;
   /** Quem mostra o aviso do que não veio ao colar (16a; a tela do editor) e as sugestões do trecho colado (16f-2). */
   aoColar: ((c: Conferencia, colagem?: ColagemComSugestoes) => void) | null = null;
   /** As obras do trabalho e as da biblioteca, para o reconhecimento do colar (16f-2; a tela do editor). */
@@ -246,6 +249,9 @@ export class ControleDaBarra {
   }
 }
 
+/** Os itens da lista de inserir que mudam o tipo do bloco do cursor, e não põem um bloco novo. */
+const MUDAM_O_TIPO: ReadonlySet<OpcaoDeInserir> = new Set(["lista", "lista-em-sequencia", "citacao-longa"]);
+
 function barraDeBlocos(controle: ControleDaBarra) {
   return Extension.create({
     name: "barraDeBlocos",
@@ -260,6 +266,12 @@ function barraDeBlocos(controle: ControleDaBarra) {
           allowedPrefixes: [" "],
           items: ({ query }) => buscarBlocos(query),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: TipoDeBloco }) => {
+            // R6b: o que a lista de inserir pede passa pelo mesmo caminho do menu Inserir (menos os que só mudam o tipo do bloco).
+            if (props.inserir && !MUDAM_O_TIPO.has(props.inserir)) {
+              editor.chain().focus().deleteRange(range).run();
+              controle.aoInserir?.(props.inserir);
+              return;
+            }
             props.aplicar(editor.chain().focus().deleteRange(range)).run();
             if (props.pedir) controle.aoPedir?.(props.pedir);
           },

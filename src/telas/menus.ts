@@ -4,7 +4,10 @@
 
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
-import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
+import type { PedidoDeInsercao } from "../editor/comandos";
+import { GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, type ItemDeInserir } from "../editor/lista-de-inserir";
+import type { NomeDeIcone } from "../pecas/funcoes";
 import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
 
 export type ItemDeMenu =
@@ -18,6 +21,10 @@ export type ItemDeMenu =
       dica?: string;
       /** Uma ação que não se desfaz (apagar): a cor de perigo. */
       perigo?: true;
+      /** O ícone da função, na linha do menu (o menu Inserir, R6b). */
+      icone?: NomeDeIcone;
+      /** "ir até", no lugar do atalho: o que já existe e é único (o menu Inserir, R6b). */
+      irAte?: true;
       aoEscolher: () => void;
     }
   /**
@@ -43,6 +50,8 @@ export interface Menu {
   id: string;
   rotulo: string;
   itens: ItemDeMenu[];
+  /** A busca no alto do menu (o menu Inserir, R6b). */
+  busca?: { rotulo: string; dica: string };
 }
 
 /** O item pode ser escolhido (e recebe o foco do teclado)? */
@@ -154,7 +163,30 @@ export interface ContextoDosMenus {
   refazer: () => void;
   /** Colar com a estrutura (Ctrl+V) ou só o texto (Ctrl+Shift+V), 16a. */
   colar: (soTexto: boolean) => void;
-  inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra" | "epigrafe" | "pagina-em-branco" | "indice-remissivo" | "marcar-no-indice" | "marcar-idioma") => void;
+  inserir: (o: PedidoDeInsercao) => void;
+  /** O que, entre os itens únicos do Inserir, já existe no trabalho (a lista de referências, o glossário): mostra "ir até". */
+  jaExistem?: () => ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;
+}
+
+/** A lista de inserir no menu do cabeçalho: os três grupos, o ícone, o atalho (ou o "ir até") e a citação só se puder citar. */
+function itensDoInserir(c: ContextoDosMenus): ItemDeMenu[] {
+  const existentes = c.jaExistem?.();
+  const itens: ItemDeMenu[] = [];
+  for (const grupo of GRUPOS_DE_INSERIR) {
+    itens.push({ tipo: "titulo", id: `grupo-${grupo.id}`, rotulo: grupo.rotulo });
+    for (const i of ITENS_DE_INSERIR.filter((x) => x.grupo === grupo.id && (c.podeCitar || x.opcao !== "citacao"))) {
+      const jaTem = !!i.unico && !!existentes?.has(i.unico);
+      itens.push({
+        tipo: "acao",
+        id: i.id,
+        rotulo: i.rotulo,
+        ...(i.icone ? { icone: i.icone } : {}),
+        ...(jaTem ? { irAte: true as const } : i.atalho ? { atalho: i.atalho } : {}),
+        aoEscolher: () => c.inserir(i.opcao),
+      });
+    }
+  }
+  return itens;
 }
 
 /** Só o que o programa faz hoje: cada item já existia, em botão, atalho ou tela. */
@@ -264,144 +296,9 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
     {
       id: "inserir",
       rotulo: "Inserir",
-      itens: [
-        // 17e-C (item 9 da revisão): os itens em grupos, na ordem de quem escreve. Cada título de grupo é só um rótulo (não se escolhe).
-        { tipo: "titulo", id: "grupo-no-texto", rotulo: "No texto" },
-        {
-          tipo: "acao",
-          id: "figura",
-          rotulo: "Figura…",
-          aoEscolher: () => c.inserir("imagem"),
-        },
-        {
-          tipo: "acao",
-          id: "tabela",
-          rotulo: "Tabela",
-          aoEscolher: () => c.inserir("tabela"),
-        },
-        {
-          // Etapa 3l-2: o Quadro feito como tabela (texto em linhas e colunas, com todos os fios).
-          tipo: "acao",
-          id: "quadro",
-          rotulo: "Quadro",
-          aoEscolher: () => c.inserir("quadro"),
-        },
-        {
-          // Etapa 3n-4a: pergunta as etapas e os meses e monta um Quadro pronto.
-          tipo: "acao",
-          id: "cronograma",
-          rotulo: "Cronograma…",
-          aoEscolher: () => c.inserir("cronograma"),
-        },
-        {
-          tipo: "acao",
-          id: "nota",
-          rotulo: "Nota de rodapé",
-          aoEscolher: () => c.inserir("nota"),
-        },
-        {
-          // Etapa 3n-4b: a epígrafe no começo de um capítulo, escrita no próprio lugar.
-          tipo: "acao",
-          id: "epigrafe",
-          rotulo: "Epígrafe",
-          aoEscolher: () => c.inserir("epigrafe"),
-        },
-        { tipo: "titulo", id: "grupo-citacoes", rotulo: "Citações" },
-        ...(c.podeCitar
-          ? [
-              {
-                tipo: "acao",
-                id: "citar",
-                rotulo: "Citação (@)",
-                aoEscolher: () => c.inserir("citacao"),
-              } as ItemDeMenu,
-            ]
-          : []),
-        {
-          tipo: "acao",
-          id: "referencia-cruzada",
-          rotulo: "Referência cruzada…",
-          aoEscolher: () => c.inserir("referencia"),
-        },
-        {
-          tipo: "acao",
-          id: "referencia-da-obra",
-          rotulo: "Referência da obra…",
-          aoEscolher: () => c.inserir("referencia-da-obra"),
-        },
-        {
-          tipo: "acao",
-          id: "lista-de-referencias",
-          rotulo: "Lista de referências",
-          aoEscolher: () => c.inserir("lista-de-referencias"),
-        },
-        { tipo: "titulo", id: "grupo-indice-e-idioma", rotulo: "Índice e idioma" },
-        {
-          // Etapa 3n-4c-2: o termo do texto que entra no índice (a palavra do cursor ou o trecho selecionado).
-          tipo: "acao",
-          id: "marcar-no-indice",
-          rotulo: "Marcar no índice…",
-          atalho: ATALHO_DO_TERMO.texto,
-          aoEscolher: () => c.inserir("marcar-no-indice"),
-        },
-        {
-          // Etapa 3n-4d: o idioma do trecho (uma palavra ou um trecho em outro idioma, com as aspas e a hifenização dele).
-          tipo: "acao",
-          id: "marcar-idioma",
-          rotulo: "Idioma do trecho…",
-          atalho: ATALHO_DO_IDIOMA.texto,
-          aoEscolher: () => c.inserir("marcar-idioma"),
-        },
-        {
-          // Etapa 3n-4c-2: o bloco do índice remissivo, depois do texto (a lista e as remissivas se escolhem na barra dele).
-          tipo: "acao",
-          id: "indice-remissivo",
-          rotulo: "Índice remissivo",
-          aoEscolher: () => c.inserir("indice-remissivo"),
-        },
-        { tipo: "titulo", id: "grupo-pagina", rotulo: "Página" },
-        {
-          tipo: "acao",
-          id: "quebra",
-          rotulo: "Quebra de página",
-          atalho: "Ctrl+Enter",
-          aoEscolher: () => c.inserir("quebra"),
-        },
-        {
-          // Etapa 3n-4b: uma página vazia de verdade (a quebra só muda de página).
-          tipo: "acao",
-          id: "pagina-em-branco",
-          rotulo: "Página em branco",
-          aoEscolher: () => c.inserir("pagina-em-branco"),
-        },
-        // Etapa 3m-1 (decisão 20): o espaço entre blocos, visível e apagável.
-        {
-          tipo: "acao",
-          id: "espaco",
-          rotulo: "Espaço",
-          atalho: "Ctrl+Shift+Enter",
-          aoEscolher: () => c.inserir("espaco"),
-        },
-        { tipo: "titulo", id: "grupo-depois-do-texto", rotulo: "Depois do texto" },
-        {
-          tipo: "acao",
-          id: "apendice",
-          rotulo: "Apêndice",
-          aoEscolher: () => c.inserir("apendice"),
-        },
-        {
-          tipo: "acao",
-          id: "anexo",
-          rotulo: "Anexo",
-          aoEscolher: () => c.inserir("anexo"),
-        },
-        {
-          tipo: "acao",
-          id: "glossario",
-          rotulo: "Glossário",
-          aoEscolher: () => c.inserir("glossario"),
-        },
-      ],
+      busca: { rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" },
+      // R6b: a mesma lista do "Inserir ▾" da barra e da "/" (src/editor/lista-de-inserir.ts), com a busca no alto.
+      itens: itensDoInserir(c),
     },
     {
       id: "modelo",
@@ -505,6 +402,8 @@ export function itensNaPeca(itens: ItemDeMenu[]): import("../pecas/Menu").ItemDo
       ...(it.desativado ? { desativado: true } : {}),
       ...(it.perigo ? { perigoso: true } : {}),
       ...(it.dica ? { dica: it.dica } : {}),
+      ...(it.icone ? { icone: it.icone } : {}),
+      ...(it.irAte ? { irAte: true } : {}),
       aoEscolher: it.aoEscolher,
     };
   });

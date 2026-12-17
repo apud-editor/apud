@@ -6,6 +6,7 @@ import { inserirEpigrafe } from "./epigrafe";
 import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DO_INDICE, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PAGINA_EM_BRANCO, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
 import { ATALHO_DO_TIPO, TIPOS_POR_NUMERO } from "./atalhos-do-tipo";
 import type { TipoDoTransformar } from "./transformar";
+import { ITENS_DE_INSERIR, type OpcaoDeInserir } from "./lista-de-inserir";
 
 export interface TipoDeBloco {
   id: string;
@@ -27,6 +28,11 @@ export interface TipoDeBloco {
    * apaga o "/..." e pede à tela (Editor.tsx); `aplicar` não faz nada.
    */
   pedir?: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "referencia" | "referencia-da-obra";
+  /**
+   * R6b: o que o editor faz quando a pessoa escolhe este item na "/" (o mesmo que no menu Inserir do cabeçalho e no
+   * "Inserir ▾": `comandos.inserir`, em Editor.tsx). Só os itens da lista de inserir (`lista-de-inserir.ts`) têm.
+   */
+  inserir?: OpcaoDeInserir;
 }
 
 const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
@@ -39,7 +45,7 @@ const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
   atalho: ATALHO_DO_TIPO[`titulo${nivel}`],
 });
 
-export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
+const TIPOS_SEM_ORDEM: TipoDeBloco[] = [
   {
     id: "paragrafo",
     rotulo: "Parágrafo",
@@ -226,6 +232,47 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     ativo: () => false,
     soNaBarra: true,
   },
+  {
+    // R6b: a citação de uma obra (a mesma do "@" e do botão da barra).
+    id: "citacao-no-texto",
+    rotulo: "Citação (@)",
+    buscas: ["citar", "citacao", "citação", "obra", "autor", "arroba"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+  },
+  {
+    // R6b: o termo do texto que entra no índice remissivo (a palavra do cursor ou o trecho selecionado).
+    id: "marcar-no-indice",
+    rotulo: "Marcar no índice",
+    buscas: ["indice", "índice", "termo", "assunto", "remissivo"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+  },
+  {
+    // R6b: o idioma de um trecho (as aspas e a hifenização dele).
+    id: "marcar-idioma",
+    rotulo: "Idioma do trecho",
+    buscas: ["idioma", "lingua", "língua", "estrangeiro", "outro idioma"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+  },
+];
+
+/**
+ * Os tipos da "/", na ordem da lista de inserir (R6b): primeiro os que só mudam o tipo do bloco (Parágrafo e os cinco
+ * Títulos, que também estão no campo do tipo na barra), depois os três grupos da lista de inserir, que são os mesmos do
+ * "Inserir ▾" e do menu Inserir do cabeçalho.
+ */
+export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
+  ...TIPOS_SEM_ORDEM.filter((t) => !ITENS_DE_INSERIR.some((i) => i.id === t.id)),
+  ...ITENS_DE_INSERIR.map((i) => {
+    const t = TIPOS_SEM_ORDEM.find((x) => x.id === i.id);
+    if (!t) throw new Error(`A lista de inserir tem "${i.id}", que a "/" não conhece.`);
+    return { ...t, rotulo: i.rotulo, inserir: i.opcao, ...(i.atalho ? { atalho: i.atalho } : {}) } satisfies TipoDeBloco;
+  }),
 ];
 
 /**

@@ -1,7 +1,10 @@
 // O que a tela do trabalho pode pedir ao editor (os menus do cabeçalho usam isto).
 // O editor preenche este "controle remoto" quando fica pronto.
 
-export type PedidoDeInsercao = "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra" | "epigrafe" | "pagina-em-branco" | "indice-remissivo" | "marcar-no-indice" | "marcar-idioma";
+import type { ItemDeInserir, OpcaoDeInserir } from "./lista-de-inserir";
+
+/** O que a lista de inserir pede ao editor (R6b: a mesma para a "/", o "Inserir ▾" e o menu Inserir). */
+export type PedidoDeInsercao = OpcaoDeInserir;
 
 export interface ComandosDoEditor {
   desfazer: () => void;
@@ -9,6 +12,8 @@ export interface ComandosDoEditor {
   /** Cola o que está na área de transferência (16a): com a estrutura ou só o texto. */
   colar: (soTexto: boolean) => void;
   inserir: (o: PedidoDeInsercao) => void;
+  /** O que, entre os itens únicos da lista de inserir, já existe no trabalho (para mostrar "ir até"). */
+  jaExistem: () => ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;
   /** Sem referências cadastráveis a tela não tem "Citar @". */
   podeCitar: boolean;
   /** Leva o cursor ao bloco número `indice` do texto e o põe no meio da tela. */

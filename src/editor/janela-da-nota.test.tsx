@@ -54,18 +54,18 @@ describe("a janela da nota", () => {
     const aoFechar = vi.fn();
     await act(async () => raiz.render(<JanelaDaNota estado={estado(modo, n)} aoConfirmar={aoConfirmar} aoRemover={() => {}} aoFechar={aoFechar} />));
     // O foco fica dentro da janela (o campo da nota recebe o foco ao abrir; no jsdom, o botão).
-    div.querySelector<HTMLButtonElement>("button[type=submit]")!.focus();
+    document.querySelector<HTMLButtonElement>("button[type=submit]")!.focus();
     return { aoConfirmar, aoFechar };
   }
   const esc = () => act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
   /** Escreve no campo da nota como a pessoa escreveria: o ProseMirror lê a mudança do que apareceu na página. */
   const escrever = async (texto: string) => {
-    const campo = div.querySelector<HTMLElement>(".campo-da-nota")!;
+    const campo = document.querySelector<HTMLElement>(".campo-da-nota")!;
     await act(async () => {
       campo.textContent = texto;
       await new Promise((r) => setTimeout(r, 30));
     });
-    div.querySelector<HTMLButtonElement>("button[type=submit]")!.focus();
+    document.querySelector<HTMLButtonElement>("button[type=submit]")!.focus();
   };
 
   it("nota nova com texto: o Esc guarda a nota e não chama o fechar de descartar", async () => {
@@ -103,7 +103,7 @@ describe("a janela da nota", () => {
   it("“Cancelar” descarta o que foi escrito, e o Esc guardou só por ser outra tecla", async () => {
     const { aoConfirmar, aoFechar } = await abrir("inserir", null);
     await escrever("Texto que a pessoa quer jogar fora.");
-    const cancelar = Array.from(div.querySelectorAll("button")).find((b) => b.textContent === "Cancelar")!;
+    const cancelar = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Cancelar")!;
     await act(async () => cancelar.click());
     expect(aoFechar).toHaveBeenCalledTimes(1);
     expect(aoConfirmar).not.toHaveBeenCalled();

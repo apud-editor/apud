@@ -77,6 +77,7 @@ export default function BarraDeMenus({ menus }: Props) {
           key={menus[aberto].id}
           rotulo={menus[aberto].rotulo}
           itens={itensNaPeca(menus[aberto].itens)}
+          busca={menus[aberto].busca}
           ancora={ancora}
           devolverFoco={ancora}
           aoFechar={() => setAberto(null)}

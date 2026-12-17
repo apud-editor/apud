@@ -13,12 +13,13 @@ const ATRIBUTOS = ["aria-controls", "aria-haspopup", "aria-activedescendant"] as
 
 /**
  * Liga o campo que tem o foco à lista aberta. `idDaLinha(i)` é o id que a linha i da lista usa; `marcada` é a linha
- * marcada (ou -1). Devolve o id da lista e a conta dos ids, para quem desenha pôr nos elementos.
+ * marcada (ou -1). Devolve o id da lista e a conta dos ids, para quem desenha pôr nos elementos. Uma lista que dá o id
+ * às linhas por conta própria (a peça `Menu`: `${idDaLista}-${id do item}`) diz como em `idDaLinhaDaLista`.
  */
-export function useListaLigadaAoCampo(aberta: boolean, marcada: number) {
+export function useListaLigadaAoCampo(aberta: boolean, marcada: number, idDaLinhaDaLista?: (idDaLista: string, i: number) => string) {
   const base = useId().replace(/:/g, "");
   const idDaLista = `${base}-lista`;
-  const idDaLinha = (i: number) => `${base}-linha-${i}`;
+  const idDaLinha = (i: number) => (idDaLinhaDaLista ? idDaLinhaDaLista(idDaLista, i) : `${base}-linha-${i}`);
   const campo = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export function useListaLigadaAoCampo(aberta: boolean, marcada: number) {
     else el.removeAttribute("aria-activedescendant");
     // idDaLinha só depende de `base`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aberta, marcada, base]);
+  }, [aberta, marcada, base, idDaLinhaDaLista]);
 
   return { idDaLista, idDaLinha };
 }

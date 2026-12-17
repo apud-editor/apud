@@ -98,36 +98,37 @@ describe("menus do cabeçalho", () => {
     expect(colar.mock.calls).toEqual([[false], [true]]);
   });
 
-  it("Inserir: figura, tabela, quadro (3l-2), cronograma (3n-4a), nota, referência cruzada, lista de referências, índice remissivo (3n-4c-2), o idioma do trecho (3n-4d), quebra e as partes; a citação só se puder citar", () => {
-    const com = rotulos(menu("inserir").itens);
-    expect(com).toEqual(["Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Epígrafe", "Citação (@)", "Referência cruzada…", "Referência da obra…", "Lista de referências", "Marcar no índice…", "Idioma do trecho…", "Índice remissivo", "Quebra de página", "Página em branco", "Espaço", "Apêndice", "Anexo", "Glossário"]);
-    const sem = rotulos(menu("inserir", { podeCitar: false }).itens);
-    expect(sem).not.toContain("Citação (@)");
-  });
-
-  it("Inserir em grupos (17e-C, item 9): cada grupo com o seu título pequeno, na ordem de quem escreve; o Esqueleto saiu (R3g-4)", () => {
+  it("Inserir (R6b): a mesma lista da “/” e do “Inserir ▾”, em três grupos (No texto, Página, Partes do trabalho); a citação só se puder citar", () => {
     const grupos = (itens: ItemDeMenu[]) => {
       const feito: Array<[string, string[]]> = [];
       for (const i of itens) {
         if (i.tipo === "titulo") feito.push([i.rotulo, []]);
-        else if (i.tipo === "separador") feito.push(["—", []]);
         else if (i.tipo === "acao") feito[feito.length - 1]?.[1].push(i.rotulo);
       }
       return feito;
     };
     const itens = menu("inserir").itens;
     expect(grupos(itens)).toEqual([
-      ["No texto", ["Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Epígrafe"]],
-      ["Citações", ["Citação (@)", "Referência cruzada…", "Referência da obra…", "Lista de referências"]],
-      ["Índice e idioma", ["Marcar no índice…", "Idioma do trecho…", "Índice remissivo"]],
+      ["No texto", ["Lista", "Lista em sequência", "Citação longa", "Citação (@)", "Tabela", "Quadro", "Figura", "Nota de rodapé", "Cronograma…", "Epígrafe", "Referência cruzada…", "Referência da obra…", "Marcar no índice…", "Idioma do trecho…"]],
       ["Página", ["Quebra de página", "Página em branco", "Espaço"]],
-      ["Depois do texto", ["Apêndice", "Anexo", "Glossário"]],
+      ["Partes do trabalho", ["Lista de referências", "Glossário", "Apêndice", "Anexo", "Índice remissivo"]],
     ]);
+    // Sem poder citar, só a citação sai.
+    expect(rotulos(menu("inserir", { podeCitar: false }).itens)).not.toContain("Citação (@)");
+    // O menu do cabeçalho tem a busca no alto, como o “Inserir ▾”.
+    expect(montarMenus(contexto()).find((m) => m.id === "inserir")?.busca?.rotulo).toBe("Buscar o que inserir");
     // R3g-4 (Francisco, 14/12/2026, à noite: a leitura B): as seções de um tipo só entram ao criar o trabalho.
-    // Nem "Esqueleto…", nem "Salvar como esqueleto…", nem "Seções de um tipo de trabalho…".
     expect(JSON.stringify(montarMenus(contexto()))).not.toMatch(/squeleto|Seções de um tipo/);
-    // Sem poder citar, o grupo "Citações" continua (com a referência cruzada), só sem a citação.
-    expect(grupos(menu("inserir", { podeCitar: false }).itens)[1]).toEqual(["Citações", ["Referência cruzada…", "Referência da obra…", "Lista de referências"]]);
+  });
+
+  it("Inserir: o que já existe e é único mostra “ir até” no lugar do atalho; os outros itens, o ícone e o atalho de sempre", () => {
+    const sem = menu("inserir").itens;
+    expect(sem.find((i) => i.id === "referencias")).not.toHaveProperty("irAte");
+    const com = montarMenus(contexto({ jaExistem: () => new Set(["lista-de-referencias", "glossario"] as const) })).find((m) => m.id === "inserir")!.itens;
+    expect(com.find((i) => i.id === "referencias")).toMatchObject({ irAte: true });
+    expect(com.find((i) => i.id === "glossario")).toMatchObject({ irAte: true });
+    expect(com.find((i) => i.id === "apendice")).not.toHaveProperty("irAte");
+    expect(com.find((i) => i.id === "quebra")).toMatchObject({ icone: "quebra-de-pagina", atalho: "Ctrl+Enter" });
   });
 
   it("Inserir › Idioma do trecho… mostra o atalho Alt+L (3n-4d)", () => {
@@ -138,7 +139,11 @@ describe("menus do cabeçalho", () => {
   it("Inserir chama o pedido certo para cada item", () => {
     const inserir = vi.fn();
     for (const i of menu("inserir", { inserir }).itens) if (i.tipo === "acao") i.aoEscolher();
-    expect(inserir.mock.calls.map((c) => c[0])).toEqual(["imagem", "tabela", "quadro", "cronograma", "nota", "epigrafe", "citacao", "referencia", "referencia-da-obra", "lista-de-referencias", "marcar-no-indice", "marcar-idioma", "indice-remissivo", "quebra", "pagina-em-branco", "espaco", "apendice", "anexo", "glossario"]);
+    expect(inserir.mock.calls.map((c) => c[0])).toEqual([
+      "lista", "lista-em-sequencia", "citacao-longa", "citacao", "tabela", "quadro", "imagem", "nota", "cronograma", "epigrafe", "referencia", "referencia-da-obra", "marcar-no-indice", "marcar-idioma",
+      "quebra", "pagina-em-branco", "espaco",
+      "lista-de-referencias", "glossario", "apendice", "anexo", "indice-remissivo",
+    ]);
   });
 
   it("Modelo: a norma do trabalho vem marcada e trocar chama a troca", () => {

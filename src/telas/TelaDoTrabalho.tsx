@@ -1120,6 +1120,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
               refazer: () => comandos.current?.refazer(),
               colar: (soTexto) => comandos.current?.colar(soTexto),
               inserir: (o) => comandos.current?.inserir(o),
+              jaExistem: () => comandos.current?.jaExistem() ?? new Set(),
             })}
           />
         </div>
