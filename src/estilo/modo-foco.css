@@ -9,8 +9,8 @@
    2. o texto some aos poucos no alto e embaixo (o degradê para o fundo);
    3. três tons: a frase do cursor em `texto`, o resto do parágrafo em `texto-2`, os outros parágrafos em `foco-outros`;
    4. as citações sem fundo, só a cor: `destaque` na frase do cursor, `foco-citacao-fora` no resto;
-   5. nada na tela ao digitar (a alça, o ⚙, o contorno do bloco e o mouse somem); ao mexer o mouse aparecem, e somem de novo
-      ao digitar, "Sair do foco" (no alto, à direita), o número de palavras (embaixo, à esquerda) e "Salvo" (embaixo, à direita).
+   5. nada na tela ao digitar (a alça, o ⚙, o contorno do bloco e o mouse somem); o contorno, a alça e o ⚙ não voltam com o mouse (o modo é fechado, sem opções); ao mexer o mouse
+      aparecem, e somem de novo ao digitar, "Sair do foco" (no alto, à direita), o número de palavras (embaixo, à esquerda) e "Salvo" (embaixo, à direita).
    Quem diz se o mouse mexeu ou se a pessoa digitou é o atributo `data-foco-mouse` da tela ("1" ou "0"; useFocoNaTela.ts). */
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -149,14 +149,14 @@
 .tela.em-foco[data-foco-mouse="0"] * {
   cursor: none;
 }
-.tela.em-foco[data-foco-mouse="0"] :is(.alca, .engrenagem) {
+.tela.em-foco :is(.alca, .engrenagem) {
   visibility: hidden;
 }
-.tela.em-foco[data-foco-mouse="0"] .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
+.tela.em-foco .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
   box-shadow: none;
 }
-.tela.em-foco[data-foco-mouse="0"] .texto > *::after,
-.tela.em-foco[data-foco-mouse="0"] .texto > *::before {
+.tela.em-foco .texto > *::after,
+.tela.em-foco .texto > *::before {
   opacity: 0;
 }
 
