@@ -49,3 +49,65 @@
   font-size: var(--letra-etiqueta);
   font-weight: 600;
 }
+
+/* As janelinhas do "@" (a Nova obra e o DOI colado): o miolo, na peça Janelinha. */
+.citar-janelinha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-4) var(--esp-4);
+}
+.citar-apoio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.citar-erro {
+  margin: 0;
+  color: var(--perigo);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.citar-referencia {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--citacao);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.citar-avisos {
+  margin: 0;
+  padding-left: var(--esp-16);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.citar-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-6);
+}
+.citar-obra-nova__linha {
+  display: flex;
+  gap: var(--esp-8);
+}
+.citar-campo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+.citar-campo--ano {
+  flex: none;
+  width: 80px;
+}
+.citar-campo__nome {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}

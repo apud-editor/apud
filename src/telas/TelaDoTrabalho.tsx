@@ -1170,7 +1170,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         citacaoEmNotas={citacoesEmNotas(lerNorma.current().perfil)}
         aoCadastrarReferencia={(pedido) => {
           // Pelo "@": a gaveta abre no formulário de obra nova (17e-B). Pela janela da citação: só abre a gaveta.
-          if (pedido) setPedidoDeFormulario({ chave: Date.now(), novo: { sobrenome: pedido.sobrenome }, aoSalvar: pedido.aoSalvar, aoCancelar: pedido.aoCancelar });
+          if (pedido) setPedidoDeFormulario({ chave: Date.now(), novo: { sobrenome: pedido.sobrenome, titulo: pedido.titulo, ano: pedido.ano }, aoSalvar: pedido.aoSalvar, aoCancelar: pedido.aoCancelar });
           setPainel("referencias");
         }}
         cadastro={cadastroDoArroba}

@@ -34,6 +34,7 @@ import { citacaoRapida } from "../citacoes/rapida";
 import JanelaDeCitacao from "./JanelaDeCitacao";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 import { ListaDoArroba } from "./ListaDoArroba";
+import JanelinhaDaObraNova from "./JanelinhaDaObraNova";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
 import JanelinhaDoTermo from "./JanelinhaDoTermo";
@@ -232,6 +233,8 @@ export default function Editor({
   const podeCitar = !!lerReferencias;
   /** O DOI ou ISBN colado no "@" que a janelinha está buscando, e onde ela aparece (5f-4c). */
   const [colar, setColar] = useState<{ pedido: PedidoDeColar; posicao: Posicao } | null>(null);
+  /** O formulário curto da "Nova obra" do "@" (R6i). */
+  const [novaObra, setNovaObra] = useState<{ pedido: PedidoDeCadastro; posicao: Posicao } | null>(null);
   const notaCtl = useMemo(() => new ControleDaNota(), []);
   /** A janela do cronograma (3n-4a): a chave da abertura de agora (ela nasce do zero a cada vez), ou null se fechada. */
   const [cronograma, setCronograma] = useState<number | null>(null);
@@ -356,23 +359,31 @@ export default function Editor({
         setColar({ pedido, posicao: posicaoDoRetangulo(c) });
       }
     : null;
-  // "Cadastrar uma obra…" no "@": a gaveta abre no formulário de obra nova; salvar cita onde o "@" estava (17e-B).
+  // "Nova obra" no "@" (R6i, M-24): o formulário curto numa janelinha, sem sair da frase. Sem o cadastro da tela (os testes), vale o
+  // formulário da gaveta, como antes (17e-B). "Mais dados…" também abre a gaveta, com o que já foi escrito.
+  const abrirOFormularioCompleto = (pedido: PedidoDeCadastro, extras?: { sobrenome: string; titulo: string; ano: string }) =>
+    aoCadastrarReferencia?.({
+      sobrenome: extras?.sobrenome ?? pedido.sobrenome,
+      ...(extras?.titulo ? { titulo: extras.titulo } : {}),
+      ...(extras?.ano ? { ano: extras.ano } : {}),
+      aoSalvar: (obra) => {
+        const a = alvo();
+        if (!a) return;
+        const e = a.editor;
+        const trecho = trechoDoColado(e.state.doc, pedido);
+        const { from, to } = e.state.selection;
+        e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(obra, pedido)));
+        e.commands.focus();
+        a.citacoes.agendar(0);
+      },
+      aoCancelar: () => alvo()?.editor.commands.focus(),
+    });
   arroba.aoCadastrar = aoCadastrarReferencia
-    ? (pedido: PedidoDeCadastro) =>
-        aoCadastrarReferencia({
-          sobrenome: pedido.sobrenome,
-          aoSalvar: (obra) => {
-            const a = alvo();
-            if (!a) return;
-            const e = a.editor;
-            const trecho = trechoDoColado(e.state.doc, pedido);
-            const { from, to } = e.state.selection;
-            e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(obra, pedido)));
-            e.commands.focus();
-            a.citacoes.agendar(0);
-          },
-          aoCancelar: () => alvo()?.editor.commands.focus(),
-        })
+    ? (pedido: PedidoDeCadastro) => {
+        const e = alvo()?.editor;
+        if (cadastro && e) setNovaObra({ pedido, posicao: posicaoDoRetangulo(e.view.coordsAtPos(pedido.ate)) });
+        else abrirOFormularioCompleto(pedido);
+      }
     : null;
   /** A citação entra no lugar do trecho "@…" (ou onde está o cursor, se o texto mudou). */
   const citarColado = (pedido: PedidoDeColar, obra: Referencia) => {
@@ -950,6 +961,35 @@ export default function Editor({
             if (tr) editor.view.dispatch(tr);
             notaCtl.fechar();
             editor.commands.focus();
+          }}
+        />
+      )}
+      {podeCitar && cadastro && novaObra && (
+        <JanelinhaDaObraNova
+          sobrenome={novaObra.pedido.sobrenome}
+          posicao={novaObra.posicao}
+          existentes={(lerReferencias?.() ?? []).map((r) => r.id)}
+          aoCitar={(obra) => {
+            const pedido = novaObra.pedido;
+            setNovaObra(null);
+            const salva = cadastro.salvar(obra);
+            const a = alvo();
+            if (!a) return;
+            const e = a.editor;
+            const trecho = trechoDoColado(e.state.doc, pedido);
+            const { from, to } = e.state.selection;
+            e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(salva, pedido)));
+            e.commands.focus();
+            a.citacoes.agendar(0);
+          }}
+          aoMaisDados={(dados) => {
+            const pedido = novaObra.pedido;
+            setNovaObra(null);
+            abrirOFormularioCompleto(pedido, dados);
+          }}
+          aoFechar={() => {
+            setNovaObra(null);
+            editor?.commands.focus();
           }}
         />
       )}
