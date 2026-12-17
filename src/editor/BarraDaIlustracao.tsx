@@ -26,6 +26,8 @@ import { alinhamentoDaSelecao, alinharCelulas, colunaDoCursor, fioDaSelecao, gra
 import type { TitulosDoTrabalho } from "./titulos";
 
 const LARGURAS_DA_FIGURA = [100, 80, 60, 50, 40, 30];
+/** A largura do "Tabela ▾" e do "Figura ▾": cabe "Primeira linha é o cabeçalho" com a marca, sem reticências. */
+export const LARGURA_DO_MENU = 304;
 
 /** As espécies quando não há modelo (o documento de exemplo): as da ABNT de antes da 3n-2a. */
 const ESPECIES_SEM_MODELO = ["Figura", "Gráfico", "Quadro"];
@@ -169,7 +171,7 @@ export default function BarraDaIlustracao({
     return (
       <span className="md-contexto" role="group" aria-label="Opções da figura">
         <span ref={ancoraDoMenu} className="md-contexto__menu">
-          <BotaoDeMenu texto={escolhida} nome="Figura: como chamar e mais opções" largura={264} itens={itensDaFigura} />
+          <BotaoDeMenu texto={escolhida} nome="Figura: como chamar e mais opções" largura={LARGURA_DO_MENU} itens={itensDaFigura} />
         </span>
         {estreita ? null : (
           <Botao variante="quieto" title="Escolher outra imagem do computador" onMouseDown={semTirarOFoco} onClick={() => aoEscolherImagem(estado.pos)}>
@@ -248,7 +250,7 @@ export default function BarraDaIlustracao({
   return (
     <span className="md-contexto" role="group" aria-label={quadro ? "Opções do quadro" : "Opções da tabela"}>
       <span ref={ancoraDoMenu} className="md-contexto__menu">
-        <BotaoDeMenu texto={quadro ? "Quadro" : "Tabela"} nome={`${quadro ? "Quadro" : "Tabela"}: trocar e mais opções`} largura={264} itens={itensDaTabela} />
+        <BotaoDeMenu texto={quadro ? "Quadro" : "Tabela"} nome={`${quadro ? "Quadro" : "Tabela"}: trocar e mais opções`} largura={LARGURA_DO_MENU} itens={itensDaTabela} />
       </span>
       {acoes
         .filter((a) => !estreita || a.naEstreita)

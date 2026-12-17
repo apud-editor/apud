@@ -11,7 +11,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import type { Bloco, Referencia, Tabela } from "../documento/modelo";
-import BarraDaIlustracao from "./BarraDaIlustracao";
+import BarraDaIlustracao, { LARGURA_DO_MENU } from "./BarraDaIlustracao";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { figuraNova, tabelaNova } from "./ilustracoes";
 import { TitulosDoTrabalho } from "./titulos";
@@ -106,6 +106,9 @@ describe("a barra da figura e da tabela", () => {
     expect(itensDoMenu()).toEqual(["Tabela", "Quadro", "À esquerda", "Ao centro", "À direita", "Como o modelo", "Fio embaixo", "Primeira linha é o cabeçalho", "Fonte da obra…", "Elaborado pelo próprio autor"]);
     expect(item("Tabela")?.getAttribute("aria-checked")).toBe("true");
     expect(item("Fio embaixo")?.getAttribute("role")).toBe("menuitemcheckbox");
+    // A 264 px, "Primeira linha é o cabeçalho" saía com reticências (visto no Chrome): o menu tem a largura dela.
+    expect(document.querySelector<HTMLElement>(".ap-menu")!.style.width).toBe(`${LARGURA_DO_MENU}px`);
+    expect(LARGURA_DO_MENU).toBeGreaterThanOrEqual(296);
   });
 
   it("na janela estreita (1000 px), a barra fica com “Tabela ▾”, linha, coluna e apagar; o resto vai para o “Tabela ▾”", async () => {

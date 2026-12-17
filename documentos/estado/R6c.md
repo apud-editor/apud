@@ -41,6 +41,7 @@ Para o Francisco conferir nas fotos.
 - **"Símbolo" passava por cima de "Significado" e "RAPS" quebrava** na lista de siglas e na de símbolos (M-32): a coluna era a estreita, a mesma de "Folha" e "Linha" (`src/telas/telas-3j2.test.ts`, `src/telas/tabela-da-abertura-css.test.ts`).
 - **Com o cursor num campo da Abertura, o negrito ficava apagado até a primeira tecla** (achado no Chrome): a barra lia as marcas do campo só quando ele mudava (`src/telas/moldura/barra-de-contexto.test.tsx`).
 - **O campo do tipo dizia "Parágrafo" com o cursor numa figura** (`src/editor/barra-da-ilustracao.test.tsx`).
+- **O "Tabela ▾" cortava "Primeira linha é o cabeçalho" com reticências** (achado nas fotos): o menu passou de 264 para 304 px (`src/editor/barra-da-ilustracao.test.tsx`).
 
 ## As variáveis de antes da reforma (para a R6n)
 Nenhuma saiu do `tema.css` nesta parte, e nenhuma perdeu todo o uso: as que as regras removidas usavam (`--tinta`, `--tinta-suave`, `--borda-forte`, `--borda-antes`, `--folha-antes`, `--cab`, `--hov`, `--chip`, `--chip-borda`, `--destaque-claro`, `--aviso-texto`, `--aviso-realce`, `--papel` e as medidas sem `[escala]`) seguem usadas por outras telas.
