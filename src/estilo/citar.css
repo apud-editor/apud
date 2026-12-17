@@ -313,23 +313,18 @@
    que ainda não foram refeitas: por isso o visual novo vem do `.gaveta-referencias`, e só dele. */
 .gaveta.gaveta-referencias {
   background: var(--superficie);
-  border-left: 1px solid var(--linha);
   color: var(--texto);
-  font-family: var(--fonte-interface);
-  font-size: var(--letra-base);
-  line-height: var(--letra-base-linha);
 }
-.gaveta-referencias .gaveta-titulo {
-  font-size: var(--letra-titulo);
-  line-height: var(--letra-titulo-linha);
-  font-weight: var(--letra-titulo-peso);
-}
-.gaveta-referencias .gaveta-rotulo {
+/* Só dentro do que a R6i refez (o alto e a aba "Neste trabalho"): a aba Biblioteca e o formulário da obra são da R6j e
+   ficam como estavam. */
+.gaveta-referencias .gaveta-secao-topo .gaveta-rotulo,
+.gaveta-referencias .gaveta-rotulo:not(label) {
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
   font-weight: 600;
 }
-.gaveta-referencias .dica-form {
+.gaveta-referencias #painel-da-gaveta-trabalho .dica-form,
+.gaveta-referencias .rodape-gaveta {
   color: var(--texto-2);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);

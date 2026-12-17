@@ -1,0 +1,25 @@
+// A gaveta Referências refeita (R6i) divide o casco `.gaveta` com a aba Biblioteca e o formulário da obra, que são da R6j.
+// O estilo novo não pode mexer neles: a comparação com o `main`, pixel a pixel, achou três diferenças (a borda da
+// esquerda, o tamanho e a altura da letra do casco e o `.dica-form` de toda a gaveta). Este teste barra as três.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const css = readFileSync(new URL("../estilo/citar.css", import.meta.url), "utf8");
+const regras = Array.from(css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)).map((m) => ({ seletor: m[1].trim(), corpo: m[2] }));
+const doCasco = regras.find((r) => r.seletor === ".gaveta.gaveta-referencias")!;
+
+describe("o estilo novo da gaveta Referências fica no que a R6i refez", () => {
+  it("o casco não ganha borda, família, tamanho nem altura da letra (a moldura e a aba Biblioteca já têm os deles)", () => {
+    expect(doCasco).toBeDefined();
+    for (const propriedade of ["border", "font-family", "font-size", "line-height"]) expect(doCasco.corpo, propriedade).not.toContain(propriedade);
+  });
+
+  it("o .dica-form só muda dentro da aba Neste trabalho", () => {
+    const soltas = regras.filter((r) => r.seletor.split(",").some((s) => s.includes(".dica-form") && !s.includes("#painel-da-gaveta-trabalho")));
+    expect(soltas.map((r) => r.seletor)).toEqual([]);
+  });
+
+  it("o .gaveta-titulo, que a moldura (R6a) já estiliza, não é refeito aqui", () => {
+    expect(regras.filter((r) => r.seletor.includes(".gaveta-titulo"))).toEqual([]);
+  });
+});
