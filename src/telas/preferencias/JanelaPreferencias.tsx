@@ -76,7 +76,7 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
     [origem],
   );
 
-  // A Prévia aberta também muda a escolha (o "Atualizar sozinha" do alto dela).
+  // A Prévia aberta também muda a escolha (o "Atualizar automaticamente" da setinha do "Atualizar" dela).
   useEffect(() => ouvirPreviaAutomatica(setPrevia), []);
 
   const guardarEmail = () => {
@@ -152,7 +152,7 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
                 escolherPreviaAutomatica(v);
               }}
             >
-              Prévia atualiza sozinha
+              Prévia atualiza automaticamente
             </Interruptor>
           </div>
         </Assunto>

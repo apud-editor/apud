@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// R6e: a Prévia refeita: o alto (título, página, Atualizar, Ampliar, ✕), "Atualizar sozinha" com o "?", as folhas brancas
+// R6e: a Prévia refeita: o alto (título, página, Atualizar, Ampliar, ✕), "Atualizar ▾" com "Atualizar automaticamente" e o "?" na janelinha, as folhas brancas
 // atrás das páginas e o miolo que rola.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, type ReactNode } from "react";
@@ -88,13 +88,23 @@ describe("a Prévia refeita (R6e)", () => {
     expect(botao(container, "Ampliar")).toBeUndefined();
   });
 
-  it("\"Atualizar sozinha\" é um interruptor, ligado de começo, com o \"?\"; o selo do modelo saiu daqui (está no cabeçalho do trabalho)", async () => {
+  it("\"Atualizar ▾\": a setinha abre a janelinha com \"Atualizar automaticamente\" (ligado de começo) e o \"?\"; não há mais a linha embaixo do cabeçalho nem o selo do modelo", async () => {
     const { container } = await render(<Previa {...props()} />);
-    const chave = container.querySelector<HTMLInputElement>('.previa-faixa input[role="switch"]')!;
-    expect(chave.checked).toBe(true);
-    expect(container.querySelector(".previa-faixa")?.textContent).toContain("Atualizar sozinha");
-    expect(botao(container, "Para que serve “Atualizar sozinha”")).toBeTruthy();
+    expect(container.querySelector(".previa-faixa")).toBeNull();
     expect(container.querySelector(".selo-norma")).toBeNull();
+    expect(document.querySelector('input[role="switch"]')).toBeNull();
+    const setinha = botao(container, "Como a Prévia se atualiza")!;
+    expect(setinha.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => setinha.click());
+    expect(setinha.getAttribute("aria-expanded")).toBe("true");
+    // A janelinha vai num portal em document.body.
+    const chave = document.querySelector<HTMLInputElement>('.previa-automatica input[role="switch"]')!;
+    expect(chave.checked).toBe(true);
+    expect(document.querySelector(".ap-janelinha")?.textContent).toContain("Atualizar a Prévia");
+    expect(document.querySelector(".previa-automatica")?.textContent).toContain("Automaticamente");
+    expect(Array.from(document.querySelectorAll("button")).some((b) => b.getAttribute("aria-label") === "Para que serve “Atualizar automaticamente”")).toBe(true);
+    await act(async () => chave.click());
+    expect(chave.checked).toBe(false);
   });
 
   it("enquanto a primeira montagem não chega, o carregando grande no meio, sem páginas", async () => {

@@ -66,7 +66,8 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 | Grade | `view-grid` |
 | Mais (⋯) | `more-horiz` |
 | Mover (a alça) | `more-vert` |
-| Ampliar | `expand` |
+| Ampliar e reduzir (a Prévia) | `expand`, `collapse` |
+| Atualizar (a Prévia) | `refresh` |
 | Abrir (a seta do campo) | `nav-arrow-down` |
 | Setas para os lados | `nav-arrow-left`, `nav-arrow-right` |
 | Recolher e abrir a gaveta | `fast-arrow-left`, `fast-arrow-right` |

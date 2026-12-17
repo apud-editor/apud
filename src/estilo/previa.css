@@ -1,5 +1,5 @@
 /* A Prévia (R6e): a gaveta da direita que mostra as páginas do PDF, montadas pelo mesmo motor da exportação.
-   O alto (o título, a página, "Atualizar", "Ampliar" e o ✕) é o cabeçalho de 40 px das gavetas (moldura.css) e fica parado;
+   O alto (o título, a página, "Atualizar ▾", "Ampliar" e o ✕) é o cabeçalho de 40 px das gavetas (moldura.css) e fica parado;
    só o miolo rola. A moldura em volta da página (`moldura-previa`) é fina: a página ocupa a maior parte do espaço (R4a).
    Onde a gaveta fica (ao lado do texto, ou por cima dele como camada) e o "Ampliar" são da moldura.css e do lugar-do-texto.ts.
    Medidas e cores: documentos/consulta/sistema-de-design.md, seções 2 a 4. */
@@ -16,18 +16,38 @@
   font-family: var(--fonte-interface);
 }
 
-/* "Atualizar sozinha" e o "?" dele, numa linha embaixo do cabeçalho. */
-.previa-faixa {
-  flex: none;
-  box-sizing: border-box;
+/* "Atualizar ▾" (escolha do Francisco, 17/12/2026, como o "Recompilar" do Overleaf): o botão e a setinha colados, num
+   contorno só. Com a Prévia desatualizada, os dois ficam em destaque. */
+.previa-atualizar {
+  display: inline-flex;
+}
+.previa-atualizar > .ap-botao {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.previa-atualizar > .ap-botao-de-icone {
+  border: 1px solid var(--borda);
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.previa-atualizar[data-destaque] > .ap-botao-de-icone {
+  border-color: var(--destaque);
+  background: var(--destaque);
+  box-shadow: inset 1px 0 0 var(--sobre-destaque);
+}
+.previa-atualizar[data-destaque] > .ap-botao-de-icone .ap-icone {
+  color: var(--sobre-destaque);
+}
+
+/* A janelinha da setinha: "Atualizar automaticamente" e o "?" dele. */
+.previa-automatica {
   display: flex;
   align-items: center;
   gap: var(--esp-4);
-  padding: var(--esp-4) var(--esp-8);
-  border-bottom: 1px solid var(--linha);
 }
-.previa-faixa > .ap-interruptor {
-  flex: none;
+.previa-automatica > .ap-interruptor {
+  flex: 1 1 auto;
 }
 
 /* O "atualizando" do alto: o carregando pequeno na frente (as três palavrinhas e a abelha). */
@@ -37,7 +57,7 @@
   gap: var(--esp-6);
 }
 
-/* O que a Prévia tem a dizer: a prévia desatualizada (atualização sozinha desligada), a fonte que o computador não tem e o erro. */
+/* O que a Prévia tem a dizer: a prévia desatualizada (com a atualização automática desligada), a fonte que o computador não tem e o erro. */
 .previa-aviso {
   flex: none;
   margin: 0;

@@ -1,4 +1,5 @@
-import { Botao } from "../pecas/Botao";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { Janelinha } from "../pecas/Janelinha";
 import { Ajuda } from "../pecas/Ajuda";
 import { Interruptor } from "../pecas/Interruptor";
 import { CabecalhoDaGaveta } from "./moldura/GavetaDaMoldura";
@@ -36,8 +37,8 @@ interface Props {
   aoAmpliar?: () => void;
 }
 
-/** A frase do "?" ao lado de "Atualizar sozinha". */
-const FRASE_DA_ATUALIZACAO = "Ligada, a prévia se refaz sozinha quando você para de digitar. Desligada, só muda quando você aperta Atualizar.";
+/** A frase do "?" ao lado de "Atualizar automaticamente". */
+const FRASE_DA_ATUALIZACAO = "Ligado, a Prévia se refaz quando você para de digitar. Desligado, ela só muda quando você aperta Atualizar.";
 
 /** A prévia do PDF: as páginas de verdade, montadas pelo mesmo motor da exportação. */
 /** O espaço entre as folhas na prévia, em pt (as medidas do desenho do Typst). */
@@ -49,12 +50,14 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   const [erro, setErro] = useState("");
   /** Em que página a pessoa está olhando, e quantas há ("Página 3 de 12" no alto). */
   const [pagina, setPagina] = useState({ atual: 0, total: 0 });
+  const [menuAberto, setMenuAberto] = useState(false);
+  const ancoraDoMenu = useRef<HTMLButtonElement>(null);
   const [avisoDaFonte, setAvisoDaFonte] = useState<string | null>(null);
-  /** "Atualizar sozinha": escolha do programa (como o tema), guardada neste computador. */
+  /** "Atualizar automaticamente" (na janelinha da setinha do "Atualizar"): escolha do programa (como o tema), guardada neste computador. */
   const [automatica, setAutomatica] = useState(() => lerPreviaAutomatica());
   const automaticaRef = useRef(automatica);
   automaticaRef.current = automatica;
-  /** O texto mudou depois da última montagem (só importa com a atualização sozinha desligada). */
+  /** O texto mudou depois da última montagem (só importa com a atualização automática desligada). */
   const [desatualizada, setDesatualizada] = useState(false);
   /** Há uma montagem em andamento (a de agora ou a que "Atualizar" pediu). */
   const [atualizando, setAtualizando] = useState(false);
@@ -336,21 +339,30 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         aoFechar={aoFechar}
         nomeDoFechar="Fechar a Prévia"
       >
-        <Botao altura={28} variante={topo.botaoEmDestaque ? "principal" : "comum"} disabled={topo.botaoDesligado} onClick={atualizar} title="Refaz a prévia agora, com o texto como está">
-          Atualizar
-        </Botao>
+        {/* "Atualizar ▾" (escolha do Francisco, 17/12/2026, como o "Recompilar" do Overleaf): o botão refaz agora; a setinha
+            abre a janelinha com "Atualizar automaticamente". Fica em destaque quando a Prévia está desatualizada. */}
+        <span className="previa-atualizar" data-destaque={topo.botaoEmDestaque ? "" : undefined}>
+          <Botao altura={28} icone="atualizar" variante={topo.botaoEmDestaque ? "principal" : "comum"} disabled={topo.botaoDesligado} onClick={atualizar} title="Refaz a prévia agora, com o texto como está">
+            Atualizar
+          </Botao>
+          <BotaoDeIcone ref={ancoraDoMenu} altura={28} icone="abrir-lista" nome="Como a Prévia se atualiza" ligado={menuAberto} aria-haspopup="dialog" aria-expanded={menuAberto} onClick={() => setMenuAberto((v) => !v)} />
+        </span>
         {aoAmpliar ? (
-          <Botao altura={28} variante="quieto" icone={ampliada ? undefined : "ampliar"} aria-pressed={!!ampliada} onClick={aoAmpliar} title={ampliada ? "Volta a Prévia ao tamanho de antes" : "Mostra a página maior"}>
+          <Botao altura={28} variante="quieto" icone={ampliada ? "reduzir" : "ampliar"} aria-pressed={!!ampliada} onClick={aoAmpliar} title={ampliada ? "Volta a Prévia ao tamanho de antes" : "Mostra a página maior"}>
             {ampliada ? "Reduzir" : "Ampliar"}
           </Botao>
         ) : null}
       </CabecalhoDaGaveta>
-      <div className="previa-faixa">
-        <Interruptor ligado={automatica} aoMudar={escolherAutomatica}>
-          Atualizar sozinha
-        </Interruptor>
-        <Ajuda nome="Para que serve “Atualizar sozinha”" frase={FRASE_DA_ATUALIZACAO} />
-      </div>
+      {menuAberto ? (
+        <Janelinha nome="Como a Prévia se atualiza" titulo="Atualizar a Prévia" ancora={ancoraDoMenu} largura={264} aoFechar={() => setMenuAberto(false)} devolverFoco={ancoraDoMenu}>
+          <div className="previa-automatica">
+            <Interruptor ligado={automatica} aoMudar={escolherAutomatica}>
+              Automaticamente
+            </Interruptor>
+            <Ajuda nome="Para que serve “Atualizar automaticamente”" frase={FRASE_DA_ATUALIZACAO} />
+          </div>
+        </Janelinha>
+      ) : null}
       {topo.faixa && (
         <p className="previa-aviso" role="status">
           Prévia desatualizada: o texto mudou depois desta montagem. Aperte <strong>Atualizar</strong> para ver o PDF como está agora.
