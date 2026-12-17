@@ -58,6 +58,8 @@ import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
 import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
 import { destaqueDosBlocos } from "./destaque";
+import { modoFocoNoTexto } from "./modo-foco";
+import { localizarNoTexto } from "./localizar";
 import { agendarOCartao, conteudoDoCartao, esconderOCartao } from "./cartao-da-citacao";
 
 // O colar (16a) mora em colar.ts: o Ctrl+V traz a estrutura, e o Ctrl+Shift+V cola só o texto.
@@ -887,6 +889,8 @@ export function extensoesDoApud(
     foraDaNormaNosBlocos(titulos),
     notaDoQuadroNoTexto(titulos),
     destaqueDosBlocos,
+    modoFocoNoTexto,
+    localizarNoTexto,
     Placeholder.configure({
       placeholder: ({ node, pos, editor }) => {
         switch (node.type.name) {

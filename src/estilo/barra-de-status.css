@@ -82,20 +82,3 @@
   text-align: center;
   color: var(--tinta-suave);
 }
-
-/* 17c: o modo foco. A Estrutura, a coluna da direita e os painéis somem (ficam montados: o que estava escrito numa
-   gaveta aberta não se perde) e os outros blocos esmaecem; o do cursor fica como está. A barra de status fica. */
-.colunas.modo-foco > :not(.folha) {
-  display: none;
-}
-.folha.modo-foco .texto > :not(.bloco-selecionado),
-.folha.modo-foco .ab:not(:focus-within) {
-  opacity: 0.35;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .folha.modo-foco .texto > *,
-  .folha.modo-foco .ab {
-    transition: opacity 0.2s ease;
-  }
-}
-

@@ -82,6 +82,7 @@ import { contagemDaTela } from "./contagem-na-tela";
 import type { Contagem } from "../documento/contagem";
 import { ilustracoesPeloId, numerarIlustracoes, REFERENCIA_SEM_ALVO, textoDaReferencia as textoDaIlustracao } from "../modelos/ilustracoes";
 import { rotulosDoResumo } from "../forma/abertura";
+import { useFocoNaTela } from "./moldura/useFocoNaTela";
 import { alternarEstrutura, alternarModoFoco, alternarVerElementos, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, useExibicao } from "./exibicao";
 import JanelaDeExportar from "./exportar/JanelaDeExportar";
 import { avisosDoFormato, descricaoDoFormato, type FormatoDeExportacao } from "../exportar/formatos";
@@ -350,6 +351,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   };
   alternarPainelRef.current = alternarPainel;
   const exibicao = useExibicao();
+  // O modo foco (R6d): a tela inteira vira o texto; o mouse e o teclado dizem o que aparece (useFocoNaTela.ts).
+  const emFoco = exibicao.modoFoco && !edicao;
+  const raizDaTela = useRef<HTMLDivElement>(null);
+  useFocoNaTela(emFoco, raizDaTela);
   // Ao fechar o trabalho, o modo foco e o "Ver elementos" voltam a desligados.
   useEffect(() => restaurarExibicao, []);
 
@@ -1074,7 +1079,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   };
 
   const tela = (
-    <div className={`tela ${edicao ? "tela-do-editor-de-modelo" : ""}`}>
+    <div ref={raizDaTela} className={`tela ${edicao ? "tela-do-editor-de-modelo" : ""}${emFoco ? " em-foco" : ""}`}>
       {edicao ? edicao.cabecalho : (
       <header className="md-cabecalho" data-tauri-drag-region>
         <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={() => voltar(false, true)} aria-label="Voltar para o início" title="Voltar para o início">
@@ -1113,7 +1118,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
           <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
           </Botao>
-          <BotaoDeIcone nome={`Modo foco (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />
+          <BotaoDeIcone nome={`${exibicao.modoFoco ? "Sair do foco" : "Modo foco"} (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />
         </div>
         <div className="md-cabecalho__linha md-cabecalho__linha--menus" data-tauri-drag-region>
           <BarraDeMenus
@@ -1147,6 +1152,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
               desfazer: () => comandos.current?.desfazer(),
               refazer: () => comandos.current?.refazer(),
               colar: (soTexto) => comandos.current?.colar(soTexto),
+              localizar: (modo) => comandos.current?.localizar(modo),
               inserir: (o) => comandos.current?.inserir(o),
               jaExistem: () => comandos.current?.jaExistem() ?? new Set(),
             })}
@@ -1299,6 +1305,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         >
           <Situacao s={situacao} />
         </BarraDeStatus>
+      )}
+      {emFoco && (
+        <>
+          {/* O alto da tela ainda arrasta a janela: o cabeçalho que a arrastava sumiu. */}
+          <div className="foco-arrastar" data-tauri-drag-region />
+          <div className="foco-sair">
+            <Botao icone="modo-foco" onClick={sairDoModoFoco} title={`Sair do modo foco (Esc ou ${ATALHO_DO_FOCO.texto})`} aria-keyshortcuts={`Escape ${ATALHO_DO_FOCO.texto}`}>
+              Sair do foco
+            </Botao>
+          </div>
+        </>
       )}
       {contagemAberta && contagem && <JanelaDaContagem contagem={contagem} aoFechar={() => setContagemAberta(false)} />}
       {trocaDeNorma && (
