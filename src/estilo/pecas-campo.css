@@ -1,0 +1,79 @@
+/* O campo (R5e-1): o de texto, o campo com lista (o lugar da lista; a lista é o Menu, da R5e-2) e o campo que falta.
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Campo". */
+
+.ap-campo {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  height: var(--altura-32);
+  min-width: 0;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--campo);
+  color: var(--texto);
+}
+.ap-campo__entrada {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--esp-12);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: var(--letra-base-peso);
+}
+.ap-campo__entrada::placeholder {
+  color: var(--texto-2);
+}
+.ap-campo--lista {
+  padding-right: var(--esp-4);
+}
+
+/* Com o foco: a borda em destaque e mais 1 px de destaque em volta. */
+.ap-campo:is(:focus-within, [data-forcar~="foco"]) {
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+
+/* O que falta numa obra: a faixa amarela de 4 px na borda esquerda, sem texto dentro. */
+.ap-campo[data-falta] {
+  border-left: 4px solid var(--falta-faixa);
+}
+
+/* Na janela de configurações a lista fica sem caixa: só o valor e a setinha. A caixa aparece com o mouse e com o foco. */
+.ap-campo[data-sem-caixa]:not(:focus-within, [data-forcar~="foco"]) {
+  border-color: transparent;
+  background: transparent;
+}
+.ap-campo[data-sem-caixa]:is(:hover, [data-forcar~="hover"]):not(:focus-within, [data-desabilitado]) {
+  background: var(--hover);
+}
+
+/* Sem poder mexer. */
+.ap-campo[data-desabilitado] {
+  border-color: var(--apagado);
+  background: var(--apagado-fundo);
+  color: var(--apagado);
+}
+.ap-campo[data-desabilitado] .ap-campo__entrada {
+  cursor: not-allowed;
+}
+.ap-campo[data-desabilitado] .ap-campo__entrada::placeholder {
+  color: var(--apagado);
+}
+
+/* O lugar da lista: logo embaixo do campo, na largura dele. */
+.ap-campo__lugar-da-lista {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  margin-top: var(--esp-4);
+}

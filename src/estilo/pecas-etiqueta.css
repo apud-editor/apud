@@ -1,0 +1,91 @@
+/* A etiqueta e a marca de estado (R5e-1).
+   Regras das peças: documentos/consulta/sistema-de-design.md, seção 5, "Etiqueta" e "Marca de estado". */
+
+.ap-etiqueta {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--esp-8);
+  border-radius: var(--canto-6);
+  background: var(--etiqueta);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ap-etiqueta[data-tom="amarela"] {
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+}
+/* A da pasta, no cartão do trabalho: o fundo e a cor forte da pasta, peso 600. */
+.ap-etiqueta[data-tom^="pasta-"] {
+  font-weight: 600;
+}
+.ap-etiqueta[data-tom="pasta-azul"] {
+  background: var(--pasta-azul-fundo);
+  color: var(--pasta-azul);
+}
+.ap-etiqueta[data-tom="pasta-verde"] {
+  background: var(--pasta-verde-fundo);
+  color: var(--pasta-verde);
+}
+.ap-etiqueta[data-tom="pasta-ambar"] {
+  background: var(--pasta-ambar-fundo);
+  color: var(--pasta-ambar);
+}
+.ap-etiqueta[data-tom="pasta-rosa"] {
+  background: var(--pasta-rosa-fundo);
+  color: var(--pasta-rosa);
+}
+.ap-etiqueta[data-tom="pasta-violeta"] {
+  background: var(--pasta-violeta-fundo);
+  color: var(--pasta-violeta);
+}
+.ap-etiqueta[data-tom="pasta-petroleo"] {
+  background: var(--pasta-petroleo-fundo);
+  color: var(--pasta-petroleo);
+}
+
+/* A marca de estado: redonda, 22 px, cinza; com a janelinha aberta, marcado e destaque. */
+.ap-marca-de-estado {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--esp-10);
+  border: 0;
+  border-radius: var(--canto-redondo);
+  background: var(--etiqueta);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  white-space: nowrap;
+}
+button.ap-marca-de-estado {
+  position: relative;
+  min-width: var(--altura-24);
+  cursor: pointer;
+}
+/* O desenho tem 22 px, mas a área de clique nunca tem menos de 24 × 24 px (M-76): 1 px a mais em cima e embaixo. */
+button.ap-marca-de-estado::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0;
+}
+button.ap-marca-de-estado:is(:hover, [data-forcar~="hover"]) {
+  color: var(--texto);
+}
+button.ap-marca-de-estado:is(:active, [data-forcar~="apertado"]),
+button.ap-marca-de-estado[aria-expanded="true"] {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+button.ap-marca-de-estado:is(:focus-visible, [data-forcar~="foco"]) {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}

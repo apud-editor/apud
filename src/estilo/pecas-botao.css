@@ -1,0 +1,174 @@
+/* O botão (R5e-1): comum, principal, quieto, perigoso e o de ícone, nas quatro alturas.
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Botão". */
+
+.ap-botao {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-6);
+  height: var(--altura-32);
+  min-width: var(--altura-24);
+  padding: 0 var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ap-botao[data-altura="24"] {
+  height: var(--altura-24);
+  padding: 0 var(--esp-8);
+}
+.ap-botao[data-altura="28"] {
+  height: var(--altura-28);
+  padding: 0 var(--esp-10);
+}
+.ap-botao[data-altura="36"] {
+  height: var(--altura-36);
+  padding: 0 var(--esp-16);
+}
+.ap-botao > .ap-icone {
+  color: var(--icone);
+}
+
+/* Comum: o fundo muda com o mouse e com o aperto. */
+.ap-botao:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  background: var(--hover);
+}
+.ap-botao:is(:active, [data-forcar~="apertado"]):not(:disabled) {
+  background: var(--hover-marcado);
+}
+
+/* Principal: um só por peça. */
+.ap-botao[data-variante="principal"] {
+  border-color: var(--destaque);
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+  font-weight: 600;
+}
+.ap-botao[data-variante="principal"] > .ap-icone {
+  color: inherit;
+}
+.ap-botao[data-variante="principal"]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  border-color: var(--interruptor-hover);
+  background: var(--interruptor-hover);
+}
+.ap-botao[data-variante="principal"]:is(:active, [data-forcar~="apertado"]):not(:disabled) {
+  border-color: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+  background: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+}
+
+/* Quieto: sem borda nem fundo. */
+.ap-botao[data-variante="quieto"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--texto-2);
+}
+.ap-botao[data-variante="quieto"]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  background: var(--hover);
+  color: var(--texto);
+}
+
+/* Perigoso: só para o que apaga ou não tem volta. */
+.ap-botao[data-variante="perigoso"] {
+  border-color: var(--perigo);
+  background: var(--perigo);
+  color: var(--sobre-perigo);
+  font-weight: 600;
+}
+.ap-botao[data-variante="perigoso"] > .ap-icone {
+  color: inherit;
+}
+.ap-botao[data-variante="perigoso"]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  border-color: color-mix(in srgb, var(--perigo) 88%, var(--texto));
+  background: color-mix(in srgb, var(--perigo) 88%, var(--texto));
+}
+.ap-botao[data-variante="perigoso"]:is(:active, [data-forcar~="apertado"]):not(:disabled) {
+  border-color: color-mix(in srgb, var(--perigo) 76%, var(--texto));
+  background: color-mix(in srgb, var(--perigo) 76%, var(--texto));
+}
+
+/* Sem poder mexer: o cinza apagado, igual ao do interruptor. */
+.ap-botao:disabled {
+  border-color: var(--apagado);
+  background: var(--apagado-fundo);
+  color: var(--apagado);
+  cursor: not-allowed;
+}
+.ap-botao[data-variante="quieto"]:disabled {
+  border-color: transparent;
+  background: transparent;
+}
+.ap-botao:disabled > .ap-icone {
+  color: inherit;
+}
+
+/* O de ícone: quadrado, 32 × 32 px; o ícone de 20 px em --icone. A área de clique nunca tem menos de 24 × 24 px. */
+.ap-botao-de-icone {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--altura-32);
+  height: var(--altura-32);
+  min-width: var(--altura-24);
+  min-height: var(--altura-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--icone);
+  cursor: pointer;
+}
+.ap-botao-de-icone[data-altura="24"] {
+  width: var(--altura-24);
+  height: var(--altura-24);
+}
+.ap-botao-de-icone[data-altura="28"] {
+  width: var(--altura-28);
+  height: var(--altura-28);
+}
+.ap-botao-de-icone[data-altura="36"] {
+  width: var(--altura-36);
+  height: var(--altura-36);
+}
+.ap-botao-de-icone:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  background: var(--hover);
+}
+.ap-botao-de-icone:is(:active, [data-forcar~="apertado"]):not(:disabled) {
+  background: var(--hover-marcado);
+}
+/* Ligado: fundo marcado e ícone em destaque. */
+.ap-botao-de-icone[aria-pressed="true"] {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.ap-botao-de-icone[aria-pressed="true"]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  background: var(--hover-marcado);
+}
+/* Perigoso: o ícone em perigo; com o mouse, o fundo avermelhado claro. */
+.ap-botao-de-icone[data-perigoso] {
+  color: var(--perigo);
+}
+.ap-botao-de-icone[data-perigoso]:is(:hover, [data-forcar~="hover"]):not(:disabled),
+.ap-botao-de-icone[data-perigoso]:is(:active, [data-forcar~="apertado"]):not(:disabled) {
+  background: var(--hover-perigo);
+}
+.ap-botao-de-icone:disabled {
+  color: var(--apagado);
+  cursor: not-allowed;
+}
+
+/* O foco do teclado: o mesmo contorno em todas as peças. */
+.ap-botao:is(:focus-visible, [data-forcar~="foco"]),
+.ap-botao-de-icone:is(:focus-visible, [data-forcar~="foco"]) {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}

@@ -1,0 +1,19 @@
+/* As peças comuns (R5e-1): o que todas dividem. Só variáveis do sistema de design (src/tema/tema.css) e a letra
+   IBM Plex Sans (--fonte-interface). As classes levam o prefixo ap-, para não se misturarem com as telas de hoje.
+   Os estados que o mouse e o teclado causam também podem ser forçados por data-forcar="hover|foco|apertado":
+   é como a galeria das peças (src/pecas/galeria/) mostra todos os estados parados numa foto. */
+
+.ap-icone {
+  display: block;
+  flex: none;
+}
+
+/* O texto que só o leitor de tela ouve (o "Falta preencher" do campo). */
+.ap-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

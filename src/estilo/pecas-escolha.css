@@ -1,0 +1,138 @@
+/* A escolha entre poucas (R5e-1): os botões lado a lado na faixa cinza, e o círculo de escolha com descrição.
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Escolha entre poucas". */
+
+/* A faixa: fundo --hover, canto de 10 px e 3 px de folga (a folga é a borda, na mesma cor da faixa). */
+.ap-escolha {
+  box-sizing: border-box;
+  display: inline-flex;
+  border: 3px solid var(--hover);
+  border-radius: var(--canto-10);
+  background: var(--hover);
+}
+.ap-escolha__opcao {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-6);
+  height: calc(var(--altura-32) - 6px);
+  min-width: var(--altura-24);
+  padding: 0 var(--esp-12);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ap-escolha__opcao:is(:hover, [data-forcar~="hover"]):not(:disabled, [aria-checked="true"]) {
+  color: var(--texto);
+}
+.ap-escolha__opcao:is(:active, [data-forcar~="apertado"]):not(:disabled, [aria-checked="true"]) {
+  background: var(--hover-marcado);
+  color: var(--texto);
+}
+/* O escolhido: branco (superficie), em relevo, peso 600. */
+.ap-escolha__opcao[aria-checked="true"] {
+  background: var(--superficie);
+  box-shadow: var(--sombra-relevo);
+  color: var(--texto);
+  font-weight: 600;
+}
+.ap-escolha__opcao[aria-checked="true"] > .ap-icone {
+  color: var(--destaque);
+}
+/* No escuro o escolhido é "um passo mais claro" que a faixa; nenhuma cor do tema tem esse passo, então vem de uma mistura. */
+:root[data-tema="escuro"] .ap-escolha__opcao[aria-checked="true"] {
+  background: color-mix(in srgb, var(--superficie) 88%, var(--texto));
+}
+.ap-escolha__opcao:disabled {
+  color: var(--apagado);
+  cursor: not-allowed;
+}
+.ap-escolha__opcao:is(:focus-visible, [data-forcar~="foco"]) {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+
+/* Uma escolha só, com descrição: uma linha por opção, o círculo de 18 px à esquerda. */
+.ap-escolha-descrita {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.ap-escolha-descrita__opcao {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-10);
+  width: 100%;
+  min-height: var(--altura-32);
+  padding: var(--esp-6) var(--esp-10);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  text-align: left;
+  cursor: pointer;
+}
+.ap-escolha-descrita__opcao:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  background: var(--hover);
+}
+.ap-escolha-descrita__opcao:is(:active, [data-forcar~="apertado"]):not(:disabled) {
+  background: var(--hover-marcado);
+}
+.ap-escolha-descrita__circulo {
+  box-sizing: border-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--canto-redondo);
+  background: var(--superficie);
+}
+/* Escolhido: o anel de 5 px em destaque. */
+.ap-escolha-descrita__opcao[aria-checked="true"] .ap-escolha-descrita__circulo {
+  border: 5px solid var(--destaque);
+}
+.ap-escolha-descrita__textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+.ap-escolha-descrita__nome {
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 500;
+}
+.ap-escolha-descrita__descricao {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: var(--letra-apoio-peso);
+}
+.ap-escolha-descrita__opcao:disabled {
+  color: var(--apagado);
+  cursor: not-allowed;
+}
+.ap-escolha-descrita__opcao:disabled .ap-escolha-descrita__descricao {
+  color: inherit;
+}
+.ap-escolha-descrita__opcao:disabled .ap-escolha-descrita__circulo {
+  border-color: var(--apagado);
+  background: var(--apagado-fundo);
+}
+.ap-escolha-descrita__opcao[aria-checked="true"]:disabled .ap-escolha-descrita__circulo {
+  border-color: var(--apagado);
+  background: var(--apagado-fundo);
+}
+.ap-escolha-descrita__opcao:is(:focus-visible, [data-forcar~="foco"]) {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}

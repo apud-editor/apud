@@ -1,0 +1,110 @@
+import { useId, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { BotaoDeIcone } from "./Botao";
+
+type EntradaBase = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style" | "size" | "value" | "onChange" | "defaultValue">;
+
+export type PropsDoCampo = EntradaBase & {
+  /** O nome do campo para o leitor de tela (e a pessoa vê o nome na linha ao lado, como a tela decidir). */
+  rotulo: string;
+  value: string;
+  onChange: (valor: string) => void;
+  /** O campo que falta numa obra: a faixa amarela de 4 px na borda esquerda, sem texto dentro. */
+  falta?: boolean;
+  /** Só para a galeria das peças: força um estado parado ("foco"). */
+  "data-forcar"?: string;
+};
+
+const TEXTO_DO_QUE_FALTA = "Falta preencher";
+
+/** O campo de texto: caixa com borda `borda`, canto de 8 px e fundo `campo`; com o foco, borda e mais 1 px em `destaque`. */
+export function CampoDeTexto({ rotulo, value, onChange, falta, "data-forcar": forcar, ...resto }: PropsDoCampo) {
+  const idDoAviso = useId();
+  return (
+    <span className="ap-campo" data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
+      <input
+        {...resto}
+        className="ap-campo__entrada"
+        type={resto.type ?? "text"}
+        aria-label={rotulo}
+        aria-describedby={falta ? idDoAviso : resto["aria-describedby"]}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {/* A faixa amarela não leva texto à vista; o leitor de tela ouve que falta. */}
+      {falta ? (
+        <span id={idDoAviso} className="ap-so-leitor">
+          {TEXTO_DO_QUE_FALTA}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export type PropsDoCampoComLista = EntradaBase & {
+  rotulo: string;
+  value: string;
+  onChange: (valor: string) => void;
+  /** Enter: a pessoa escreveu o valor e confirmou. (Escolher na lista é da lista, que chama `onChange` e fecha.) */
+  aoConfirmar?: (valor: string) => void;
+  /** A lista está aberta? Quem usa o campo decide (a lista em si é o Menu, da R5e-2). */
+  aberta: boolean;
+  aoAlternar: (aberta: boolean) => void;
+  /** Na janela de configurações a lista fica sem caixa: só o valor e a setinha. */
+  semCaixa?: boolean;
+  falta?: boolean;
+  /** O lugar da lista: recebe o id que o campo aponta com aria-controls, e só é desenhado com a lista aberta. */
+  lista?: (idDaLista: string) => ReactNode;
+  /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
+  "data-forcar"?: string;
+};
+
+/** O campo com lista: escreve-se o valor e Enter, ou escolhe-se. Seta para baixo ou o clique na setinha abre; Esc fecha. */
+export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, aoAlternar, semCaixa, falta, lista, "data-forcar": forcar, ...resto }: PropsDoCampoComLista) {
+  const idDaLista = useId();
+  const idDoAviso = useId();
+
+  const aoTeclar = (e: KeyboardEvent<HTMLInputElement>) => {
+    resto.onKeyDown?.(e);
+    if (e.defaultPrevented) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      aoConfirmar?.(value);
+    } else if (e.key === "ArrowDown" && !aberta) {
+      e.preventDefault();
+      aoAlternar(true);
+    } else if (e.key === "Escape" && aberta) {
+      // Esc fecha a peça da frente: aqui, a lista; o que está atrás só fecha no Esc seguinte.
+      e.preventDefault();
+      e.stopPropagation();
+      aoAlternar(false);
+    }
+  };
+
+  return (
+    <span className="ap-campo ap-campo--lista" data-sem-caixa={semCaixa ? "" : undefined} data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
+      <input
+        {...resto}
+        className="ap-campo__entrada"
+        type="text"
+        role="combobox"
+        aria-label={rotulo}
+        aria-expanded={aberta}
+        aria-haspopup="listbox"
+        aria-controls={aberta ? idDaLista : undefined}
+        aria-autocomplete="none"
+        aria-describedby={falta ? idDoAviso : resto["aria-describedby"]}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={aoTeclar}
+      />
+      {falta ? (
+        <span id={idDoAviso} className="ap-so-leitor">
+          {TEXTO_DO_QUE_FALTA}
+        </span>
+      ) : null}
+      {/* A setinha é para o mouse; o teclado abre pela seta para baixo, por isso fica fora da ordem do Tab. */}
+      <BotaoDeIcone nome={aberta ? "Fechar a lista" : "Abrir a lista"} icone="abrir-lista" altura={24} tabIndex={-1} disabled={resto.disabled} ligado={aberta} onClick={() => aoAlternar(!aberta)} />
+      {aberta && lista ? <span className="ap-campo__lugar-da-lista">{lista(idDaLista)}</span> : null}
+    </span>
+  );
+}
