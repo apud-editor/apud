@@ -246,20 +246,45 @@
 /* O menu de um campo da barra (R6k-4): o alcance no alto, a frase, a fileira de valores e o pé. É um painel (role
    "dialog"); a regra da peça está em documentos/consulta/sistema-de-design.md, seção 5, "Menu". */
 
-/* O painel: uma margem só (12 px) para o alcance, a frase, a faixa de valores e o pé. */
+/* O painel: 320 px (também parado na galeria) e uma margem só (12 px) para o alcance, a frase, a lista de valores e o
+   pé. */
 .ap-menu[data-painel] {
-  width: 296px;
+  width: 320px;
   padding: var(--esp-12);
 }
 .ap-menu[data-painel] .ap-menu__escopo {
   padding-bottom: var(--esp-10);
 }
+/* O alcance no alto (revisão do Francisco, 18/12/2026): as três opções com a mesma largura, um contorno fino, e a
+   escolhida no mesmo azul da linha marcada da lista (fundo `marcado`, letra `destaque`). */
+.ap-menu__escopo[data-alcance] .ap-escolha {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--esp-2);
+  padding: var(--esp-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: transparent;
+}
+.ap-menu__escopo[data-alcance] .ap-escolha__opcao {
+  height: var(--altura-28);
+  padding: 0 var(--esp-4);
+  border-radius: var(--canto-6);
+}
+.ap-menu__escopo[data-alcance] .ap-escolha__opcao:is(:hover, [data-forcar~="hover"]):not(:disabled, [aria-checked="true"]) {
+  background: var(--hover);
+}
+.ap-menu__escopo[data-alcance] .ap-escolha__opcao[aria-checked="true"] {
+  background: var(--marcado);
+  box-shadow: none;
+  color: var(--destaque);
+}
 
-/* A frase: o que vai mudar. Sempre duas linhas de altura, para o menu não pular quando ela muda. */
+/* A frase: o que vai mudar, logo acima da lista (uma ou duas linhas; o alcance, no alto, não sai do lugar). */
 .ap-menu__frase {
   box-sizing: content-box;
   flex: none;
-  min-height: calc(2 * var(--letra-apoio) * var(--letra-apoio-linha));
   padding: 0 0 var(--esp-10);
   color: var(--texto-2);
   font-size: var(--letra-apoio);
@@ -270,66 +295,55 @@
   color: var(--texto);
 }
 
-/* Os valores: uma faixa só, com um contorno e linhas finas entre os valores (como um seletor de poucas opções); o
-   "Outro" é um pouco mais largo. Quando um valor leva o nome do modelo embaixo, todos os números sobem juntos, para
-   ficarem na mesma linha. */
+/* Os valores: uma lista, como no Word (revisão do Francisco, 18/12/2026). Cada valor numa linha de 32 px, como as linhas
+   do menu; o nome do modelo à direita, em `texto-2`; o de agora com fundo `marcado`, letra em `destaque`, peso 600 e o ✓.
+   No fim, o "Outro…", que vira um campo no lugar. */
 .ap-menu__fileira {
   display: flex;
   flex: none;
-  border: 1px solid var(--borda);
-  border-radius: var(--canto-8);
-  overflow: hidden;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0 calc(-1 * var(--esp-8));
 }
 .ap-menu__valor {
   box-sizing: border-box;
   display: flex;
   flex: none;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  position: relative;
-  flex: 1 1 0;
-  min-width: 42px;
-  height: 44px;
-  padding: 0;
+  gap: var(--esp-10);
+  width: 100%;
+  height: var(--altura-32);
+  padding: 0 var(--esp-10);
   border: 0;
-  border-right: 1px solid var(--linha);
-  border-radius: 0;
+  border-radius: var(--canto-8);
   background: transparent;
   color: var(--texto);
   font: inherit;
+  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
-.ap-menu__valor:last-child {
-  border-right: 0;
-}
-.ap-menu__valor--outro {
-  flex-grow: 1.4;
-}
 .ap-menu__valor-numero {
-  font-size: var(--letra-base);
-  line-height: var(--letra-base-linha);
-}
-/* O nome do modelo embaixo do valor que ele pede: uma linha só; o nome comprido (o modelo da pessoa) termina em "…" e
-   aparece inteiro na dica. */
-.ap-menu__fileira:has(.ap-menu__valor-nota) .ap-menu__valor-numero {
-  translate: 0 calc(-1 * var(--esp-6));
-}
-.ap-menu__valor-nota {
-  position: absolute;
-  bottom: var(--esp-2);
-  left: 0;
-  right: 0;
-  text-align: center;
-  padding: 0 var(--esp-2);
-  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* O nome do modelo ao lado do valor que ele pede; o nome comprido (o modelo da pessoa) termina em "…" e aparece inteiro
+   na dica. */
+.ap-menu__valor-nota {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
   text-overflow: ellipsis;
   color: var(--texto-2);
-  font-size: var(--letra-etiqueta);
-  line-height: var(--letra-etiqueta-linha);
-  font-weight: 400;
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ap-menu__valor > .ap-menu__marca {
+  flex: none;
+  color: var(--destaque);
 }
 .ap-menu__valor:is(:hover, [data-forcar~="hover"]):not(:disabled) {
   background: var(--hover);
@@ -338,7 +352,6 @@
   outline: var(--contorno-foco);
   outline-offset: calc(-1 * var(--contorno-foco-folga));
 }
-/* O valor de agora: fundo marcado, letra em destaque, peso 600. */
 .ap-menu__valor[data-marcado] {
   background: var(--marcado);
   color: var(--destaque);
@@ -351,23 +364,22 @@
   color: var(--apagado);
   cursor: not-allowed;
 }
-/* O "Outro" vira um campo no lugar dele. */
+/* O "Outro…" vira um campo no lugar dele, na altura da linha. */
 .ap-menu__outro {
   display: flex;
-  flex: 1 1 auto;
+  flex: none;
   min-width: 0;
 }
 .ap-menu__outro-campo {
   box-sizing: border-box;
   width: 100%;
-  height: 44px;
-  padding: 0 var(--esp-8);
-  border: 0;
-  border-radius: 0;
+  height: var(--altura-32);
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
   background: var(--campo);
   color: var(--texto);
   font: inherit;
-  text-align: center;
 }
 .ap-menu__outro-campo:focus-visible {
   outline: var(--contorno-foco);

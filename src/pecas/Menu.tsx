@@ -71,7 +71,8 @@ export interface ValorDaFileira {
   forcar?: string;
 }
 
-/** A fileira de valores (R6k-4): botões de 42 px lado a lado e, no fim, o "Outro", que vira um campo no lugar. */
+/** A fileira de valores (R6k-4): uma lista, como no Word (uma linha por valor, o nome do modelo e o ✓ à direita) e, no
+ * fim, o "Outro…", que vira um campo no lugar. */
 export interface FileiraDoMenu {
   rotulo: string;
   valores: ValorDaFileira[];
@@ -252,13 +253,15 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
       return;
     }
     if (alvo.closest("[data-alcance]")) return; // as setas da escolha entre poucas são dela
-    if (alvo.closest("[data-fileira]") && (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End")) {
+    // A lista de valores: as setas para cima e para baixo (e as dos lados, que fazem o mesmo).
+    if (alvo.closest("[data-fileira]") && ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) {
       if (alvo.tagName === "INPUT") return;
       const botoes = Array.from(caixa.current?.querySelectorAll<HTMLElement>("[data-fileira] [data-valor]:not(:disabled)") ?? []);
       const i = botoes.indexOf(alvo);
       if (i < 0) return;
       e.preventDefault();
-      const j = e.key === "Home" ? 0 : e.key === "End" ? botoes.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + botoes.length) % botoes.length;
+      const frente = e.key === "ArrowDown" || e.key === "ArrowRight";
+      const j = e.key === "Home" ? 0 : e.key === "End" ? botoes.length - 1 : (i + (frente ? 1 : -1) + botoes.length) % botoes.length;
       botoes[j].focus();
       return;
     }
@@ -425,7 +428,7 @@ const mesmaParada = (a: HTMLElement, b: HTMLElement) => {
   return !!grupo(a) && grupo(a) === grupo(b);
 };
 
-/** A fileira de valores do painel: botões de 42 px, o valor de agora marcado, o "Outro" que vira campo. */
+/** A lista de valores do painel: uma linha por valor, o de agora marcado (com o ✓), o "Outro…" que vira campo. */
 function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro: string | null) => void }) {
   const [escrevendo, setEscrevendo] = useState(false);
   const [texto, setTexto] = useState("");
@@ -462,6 +465,7 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
         >
           <span className="ap-menu__valor-numero">{v.rotulo}</span>
           {v.nota ? <span className="ap-menu__valor-nota">{v.nota}</span> : null}
+          {v.marcado ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
         </button>
       ))}
       {outro ? (
@@ -507,7 +511,8 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
               setEscrevendo(true);
             }}
           >
-            <span className="ap-menu__valor-numero">{outro.valor ?? "Outro"}</span>
+            <span className="ap-menu__valor-numero">{outro.valor ?? "Outro…"}</span>
+            {marcadoFora ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
           </button>
         )
       ) : null}

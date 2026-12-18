@@ -76,7 +76,7 @@ describe("o Menu de um campo da barra (painel)", () => {
     paradas[0].focus();
     await teclar(foco()!, "Tab");
     expect(foco()?.textContent).toBe("12ABNT");
-    await teclar(foco()!, "ArrowRight");
+    await teclar(foco()!, "ArrowDown");
     expect(foco()?.textContent).toBe("13");
     await teclar(foco()!, "Tab");
     expect(foco()?.getAttribute("role")).toBe("switch");
@@ -90,7 +90,7 @@ describe("o Menu de um campo da barra (painel)", () => {
 
   it("o “Outro” vira campo; fora do limite, a frase curta fica no lugar da frase e nada muda; Enter aplica", async () => {
     const f = await abrir();
-    await m.clicar(Array.from(painel()!.querySelectorAll("[data-valor]")).find((b) => b.textContent === "Outro")!);
+    await m.clicar(Array.from(painel()!.querySelectorAll("[data-valor]")).find((b) => b.textContent === "Outro…")!);
     const campo = painel()!.querySelector<HTMLInputElement>("[data-outro] input")!;
     expect(foco()).toBe(campo);
     await act(async () => {

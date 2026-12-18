@@ -244,7 +244,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
     const comum = {
       rotulo: campo.rotulo,
       ancora,
-      largura: 296,
+      largura: 320,
       aoFechar: fechar,
       devolverFoco,
       ...(id_ ? { id: id_ } : {}),

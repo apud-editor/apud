@@ -119,7 +119,7 @@ function GrupoDoMenuDoCampo() {
           <Menu
             rotulo="Tamanho"
             itens={[]}
-            largura={296}
+            largura={320}
             alcance={{ opcoes: ALCANCES_DE_EXEMPLO, valor: alcance, aoMudar: setAlcance }}
             frase={FRASE_DO_ALCANCE[alcance]}
             fileira={{ rotulo: "Tamanho", valores: TAMANHOS_DE_EXEMPLO(tamanho, setTamanho), outro: { ...outro, valor: ["10", "11", "12", "13", "14"].includes(tamanho) ? undefined : tamanho } }}
@@ -135,7 +135,7 @@ function GrupoDoMenuDoCampo() {
           <Menu
             rotulo="Entrelinha"
             itens={[]}
-            largura={296}
+            largura={320}
             alcance={{ opcoes: ALCANCES_DE_EXEMPLO, valor: "todo", aoMudar: NADA }}
             frase="Muda o texto, menos a citação longa, as referências e as tabelas"
             fileira={{ rotulo: "Tamanho", valores: TAMANHOS_DE_EXEMPLO("", NADA, { "11": "hover", "13": "foco" }), outro: { valor: "10,5", aoConfirmar: () => null } }}
@@ -151,7 +151,7 @@ function GrupoDoMenuDoCampo() {
           <Menu
             rotulo="Tamanho"
             itens={[]}
-            largura={296}
+            largura={320}
             alcance={{ titulo: "Trabalho todo" }}
             frase="Muda todo o texto"
             fileira={{ rotulo: "Tamanho", valores: TAMANHOS_DE_EXEMPLO("12", NADA), outro: { aoConfirmar: () => null } }}
@@ -166,7 +166,7 @@ function GrupoDoMenuDoCampo() {
         <Palco tamanho="menu-alto">
           <Menu
             rotulo="Alinhamento"
-            largura={296}
+            largura={320}
             alcance={{ opcoes: ALCANCES_DE_EXEMPLO, valor: "todo", aoMudar: NADA }}
             frase="Muda o texto, menos as referências"
             itens={[
