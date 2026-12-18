@@ -13,3 +13,78 @@
 .pc-fora {
   color: var(--texto);
 }
+
+/* Fora da norma, polimento (R6m-1): um cartão de linhas por bloco; "Propriedade · o que a norma pede → o que o trabalho tem · fonte". */
+.fn-resumo {
+  margin: 0;
+}
+.fn-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-10) var(--esp-16);
+  border-top: 1px solid var(--linha-leve);
+}
+.fn-bloco:first-child {
+  border-top: 0;
+}
+.fn-cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12);
+  min-height: var(--altura-28);
+}
+.fn-titulo {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fn-item {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 220px);
+  align-items: center;
+  gap: var(--esp-12);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.fn-item__troca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-width: 0;
+}
+.fn-item__pedido {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fn-item__troca > .ap-icone {
+  flex: none;
+}
+.fn-item__valor {
+  flex: none;
+  color: var(--destaque);
+  font-weight: 600;
+}
+.fn-item__origem {
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fn-item__nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

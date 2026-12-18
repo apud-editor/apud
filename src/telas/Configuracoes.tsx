@@ -492,7 +492,7 @@ export default function Configuracoes(p: Props) {
           </div>
 
           <div ref={conteudo} id="cfg-painel" role="tabpanel" aria-label={procurando ? "Resultados da busca" : nomeDoAssunto(assunto)} className="cfg-conteudo">
-            {!procurando && !folhaAberta && assunto !== "mais-usadas" && assunto !== "trabalho" && assunto !== "dados" && assunto !== "fora-da-norma" && <h3 className="cfg-assunto-titulo">{nomeDoAssunto(assunto)}</h3>}
+            {!procurando && !folhaAberta && assunto !== "mais-usadas" && assunto !== "trabalho" && <h3 className="cfg-assunto-titulo">{nomeDoAssunto(assunto)}</h3>}
             {procurando ? (
               desenharResultados()
             ) : p.bloco ? (
