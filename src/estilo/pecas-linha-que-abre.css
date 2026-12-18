@@ -36,6 +36,11 @@
   flex: 0 0 160px;
   font-weight: 600;
 }
+/* Sem resumo nem selo, o nome ocupa a linha (“Todas as configurações de citações (12)”). */
+.ap-linha-que-abre__titulo[data-livre] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .ap-linha-que-abre__resumo {
   flex: 1 1 auto;
   min-width: 0;

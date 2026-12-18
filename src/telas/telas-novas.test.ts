@@ -111,13 +111,16 @@ describe("Configurações do trabalho", () => {
 
   it("Citações: as escolhas do autor mais usadas, com o padrão marcado; as de expressão ficam para “Mostrar todas”", () => {
     const abnt = configuracoes("citacoes");
-    expect(abnt).toContain("Prenomes na lista de referências");
+    // R6m-1, polimento: o destaque do título e os prenomes (da lista de referências) moram em Referências.
+    expect(abnt).not.toContain("Prenomes na lista de referências");
+    expect(configuracoes("referencias")).toContain("Prenomes na lista de referências");
+    expect(abnt).toContain("Citação no texto");
     expect(abnt).toContain("Obras com quatro ou mais autores");
     // Cada escolha é uma linha; o padrão da norma vem marcado na lista dela (e, quando a pessoa muda, aparece ao lado do nome).
     expect(abnt).toContain('data-escolha="');
     expect(abnt).not.toContain("Voltar ao padrão");
     expect(abnt).not.toContain("Aviso de grifo seu na citação");
-    expect(configuracoes("citacoes", "APA")).toContain("Cidade da editora na lista");
+    expect(configuracoes("referencias", "APA")).toContain("Cidade da editora na lista");
   });
 
   it("Trabalho: tipo, modelo, idioma e versão sem identificação (sem a fonte, que está em Página e texto)", () => {

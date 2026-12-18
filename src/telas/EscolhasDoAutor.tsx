@@ -1,10 +1,10 @@
 // As escolhas do autor (5c-2, 14e), nas Configurações: os pontos em que a norma aceita mais de uma forma. Cada escolha é uma
 // linha de um cartão (R6m-1): o nome à esquerda e o controle à direita (botões lado a lado se são poucas e curtas, senão uma
-// lista); o "?" do nome diz a explicação longa, e a curta fica embaixo, pequena.
+// lista); a explicação, curta ou longa, mora sempre no "?" do nome (R6m-1, polimento: nenhuma linha de explicação embaixo).
 
 import { useEffect, useState } from "react";
 import type { Referencia } from "../documento/modelo";
-import { Ajuda, EXPLICACAO_CURTA } from "../editor/Ajuda";
+import { Ajuda } from "../pecas/Ajuda";
 import { avisoDosDados } from "../modelos/notas-das-regras";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
@@ -20,16 +20,17 @@ interface Props {
   aoEscolher: (e: EscolhaDoAutor, valor: string) => void;
   /** As obras do trabalho, para o aviso de quando a escolha ainda não muda nada (5c-2: a sigla sem nenhuma sigla no cadastro). */
   referencias?: readonly Referencia[];
+  /** O nome do primeiro cartão, quando as escolhas não vêm em grupos com nome ("Citação no texto"). */
+  tituloDoPrimeiro?: string;
 }
 
 /** As escolhas do autor: os pontos em que a norma aceita mais de uma forma. Ficam nas Configurações do trabalho. */
-export default function EscolhasDoAutor({ escolhas, nomeDaNorma, aoEscolher, referencias = [] }: Props) {
+export default function EscolhasDoAutor({ escolhas, nomeDaNorma, aoEscolher, referencias = [], tituloDoPrimeiro }: Props) {
   if (escolhas.length === 0) return <p className="pc-nota">A {nomeDaNorma} não tem escolhas para o autor neste ponto.</p>;
   return (
     <section className="ed" aria-label="Escolhas do autor">
-      <p className="pc-nota">A {nomeDaNorma} aceita mais de uma forma nestes pontos. A escolha vale só para este trabalho.</p>
       {agrupar(escolhas).map((g, i) => (
-        <CartaoDeLinhas key={g.nome ?? `solto-${i}`} {...(g.nome ? { titulo: g.nome } : {})} {...(g.nome ? {} : { "aria-label": "Escolhas" })}>
+        <CartaoDeLinhas key={g.nome ?? `solto-${i}`} {...(g.nome ? { titulo: g.nome } : i === 0 && tituloDoPrimeiro ? { titulo: tituloDoPrimeiro } : { "aria-label": "Escolhas" })}>
           {g.escolhas.map((e) => (
             <Escolha key={e.chave} e={e} aoEscolher={aoEscolher} referencias={referencias} />
           ))}
@@ -55,8 +56,8 @@ export function opcoesDaEscolha(e: EscolhaDoAutor): { valor: string; rotulo: str
   return e.opcoes.map((o) => ({ valor: o, rotulo: e.rotulos?.[o] ?? comInicialMaiuscula(o) }));
 }
 
-/** Poucas e curtas (até três, e 32 letras ao todo): botões lado a lado. Senão, uma lista. */
-const cabemLadoALado = (opcoes: { rotulo: string }[]) => opcoes.length >= 2 && opcoes.length <= 3 && opcoes.reduce((n, o) => n + o.rotulo.length, 0) <= 32;
+/** Poucas e curtas (até três, e 36 letras ao todo): botões lado a lado. Senão, uma lista. */
+const cabemLadoALado = (opcoes: { rotulo: string }[]) => opcoes.length >= 2 && opcoes.length <= 3 && opcoes.reduce((n, o) => n + o.rotulo.length, 0) <= 36;
 
 export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoEscolher: Props["aoEscolher"]; referencias: readonly Referencia[] }) {
   const aviso = avisoDosDados(e.chave, e.atual, referencias);
@@ -66,7 +67,8 @@ export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoE
   const lado = !texto && cabemLadoALado(opcoes);
   const mudou = e.atual !== e.padrao;
   const rotuloDoPadrao = opcoes.find((o) => o.valor === e.padrao)?.rotulo ?? e.padrao;
-  const explicacaoCurta = e.explicacao && e.explicacao.length <= EXPLICACAO_CURTA ? e.explicacao : "";
+  // A explicação e a nota da norma moram no "?" do nome (R6m-1, polimento): nenhuma linha de explicação embaixo da escolha.
+  const ajuda = [e.explicacao, e.nota].filter(Boolean).join(" ");
   const itens: ItemDoMenu[] = opcoes.map((o) => ({
     tipo: "item",
     id: o.valor,
@@ -85,7 +87,7 @@ export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoE
             {e.nome}
           </label>
         )}
-        {e.explicacao && !explicacaoCurta && <Ajuda texto={e.explicacao} />}
+        {ajuda && <Ajuda nome={`Sobre ${e.nome}`} frase={ajuda} />}
         {mudou && !texto && <span className="pc-origem">Padrão da norma: {rotuloDoPadrao}</span>}
       </div>
       {mudou && (
@@ -102,8 +104,6 @@ export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoE
           <ListaDaJanela id={id} rotulo={e.nome} valor={rotuloDoValor(opcoes, e.atual)} itens={itens} />
         )}
       </div>
-      {explicacaoCurta && <p className="pc-nota">{explicacaoCurta}</p>}
-      {e.nota && <p className="pc-nota">{e.nota}</p>}
       {aviso && (
         <p className="pc-fora" role="note">
           {aviso}

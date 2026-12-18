@@ -34,8 +34,12 @@ describe("o grupo “Notas” na tela", () => {
     expect(h).toContain('value="Notas"');
   });
 
-  it("a nota da numeração diz quando vale (“a cada página” só no pé da página)", () => {
-    expect(html(emNotas)).toContain("Recomeça a cada página");
+  it("a nota da numeração diz quando vale (“a cada página” só no pé da página), no “?” da linha", () => {
+    // R6m-1, polimento: a explicação e a nota moram no “?” do nome (nenhuma linha de explicação embaixo).
+    const numeracao = escolhasDoTrabalho(abnt, emNotas).find((e) => e.nome === "Numeração das notas")!;
+    expect(`${numeracao.explicacao ?? ""} ${numeracao.nota ?? ""}`).toContain("Recomeça a cada página");
+    expect(html(emNotas)).toContain('aria-label="Sobre Numeração das notas"');
+    expect(html(emNotas)).not.toContain("Recomeça a cada página");
   });
 });
 

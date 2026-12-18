@@ -15,7 +15,11 @@ describe("as Escolhas do autor", () => {
   it("o sobrenome entre parênteses, com o texto combinado com o Francisco, primeiro da lista", () => {
     const html = renderToStaticMarkup(<EscolhasDoAutor escolhas={escolhasDoAutor(carregarPerfil("abnt.txt").perfil)} nomeDaNorma="ABNT" aoEscolher={() => {}} />);
     expect(html.indexOf("Sobrenome entre parênteses")).toBeLessThan(html.indexOf("Obras com quatro ou mais autores"));
-    expect(html).toContain("(Silva, 2019), como a NBR 10520:2023 pede, ou (SILVA, 2019), como a ABNT pedia até 2022. Na frase, continua Silva (2019).");
+    // O texto combinado com o Francisco mora no “?” do nome (R6m-1, polimento), não numa linha embaixo.
+    const sobrenome = escolhasDoAutor(carregarPerfil("abnt.txt").perfil).find((e) => e.nome === "Sobrenome entre parênteses")!;
+    expect(`${sobrenome.explicacao ?? ""} ${sobrenome.nota ?? ""}`).toContain("(Silva, 2019), como a NBR 10520:2023 pede, ou (SILVA, 2019), como a ABNT pedia até 2022. Na frase, continua Silva (2019).");
+    expect(html).toContain('aria-label="Sobre Sobrenome entre parênteses"');
+    expect(html).not.toContain("como a NBR 10520:2023 pede");
     // A linha traz o nome da escolha; o padrão da norma aparece na lista dela.
     expect(html).toContain("Maiúsculas e minúsculas");
   });

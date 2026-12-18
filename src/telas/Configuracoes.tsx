@@ -3,6 +3,7 @@ import type { Abertura, DadosDoTrabalho, Documento, Referencia, TipoDeTrabalho }
 import type { MudarTodos } from "../editor/Ajustes";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { Linha } from "../editor/LinhaNaTela";
+import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
 import { Botao } from "../pecas/Botao";
 import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
 import type { NomeDeIcone } from "../pecas/funcoes";
@@ -32,6 +33,7 @@ import {
   ehFolha,
   entradasDaBusca,
   escolhasComuns,
+  escolhasDeReferencias,
   escolhasDoResto,
   ligadasNoTrabalho,
   linhasDoResto,
@@ -260,21 +262,22 @@ export default function Configuracoes(p: Props) {
     const id = `cfg-resto-${a}`;
     return (
       <div className="cfg-resto">
-        <Botao variante="quieto" altura={28} aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => alternarTodas(a)}>
-          {aberto ? "Mostrar só as mais usadas" : `Mostrar todas (${n})`}
-        </Botao>
-        {aberto && (
-          <div id={id} className="cfg-resto-linhas">
-            {dasEscolhas.length > 0 && (
-              <CartaoDeLinhas titulo="Escolhas do autor">
-                {dasEscolhas.map((e) => (
-                  <Escolha key={e.chave} e={e} aoEscolher={p.aoEscolher} referencias={p.referencias ?? []} />
-                ))}
-              </CartaoDeLinhas>
+        <div className="cfg-cartao">
+          <LinhaQueAbre titulo={`Todas as configurações de ${nomeDoAssunto(a).toLowerCase()} (${n})`} aberta={aberto} aoAlternar={() => alternarTodas(a)}>
+            {aberto && (
+              <div id={id} className="cfg-resto-linhas">
+                {dasEscolhas.length > 0 && (
+                  <CartaoDeLinhas titulo="Escolhas do autor">
+                    {dasEscolhas.map((e) => (
+                      <Escolha key={e.chave} e={e} aoEscolher={p.aoEscolher} referencias={p.referencias ?? []} />
+                    ))}
+                  </CartaoDeLinhas>
+                )}
+                {grupos.map((g) => desenharGrupo(g))}
+              </div>
             )}
-            {grupos.map((g) => desenharGrupo(g))}
-          </div>
-        )}
+          </LinhaQueAbre>
+        </div>
       </div>
     );
   };
@@ -282,10 +285,12 @@ export default function Configuracoes(p: Props) {
   /** O que um assunto com linhas mostra: as comuns dele (as Escolhas do autor, em Citações, e a Abertura, com o que está ligado) e, nele, o "Mostrar todas". */
   const desenharAssunto = (a: AssuntoComLinhas, comTodas = true) => {
     const comuns = escolhasComuns(p.escolhas);
+    const daLista = escolhasDeReferencias(p.escolhas);
     const grupos = lido[a].map((g) => desenharGrupo(g));
     return (
       <>
-        {a === "citacoes" && comuns.length > 0 && <EscolhasDoAutor escolhas={comuns} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} />}
+        {a === "citacoes" && comuns.length > 0 && <EscolhasDoAutor escolhas={comuns} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} tituloDoPrimeiro="Citação no texto" />}
+        {a === "referencias" && daLista.length > 0 && <EscolhasDoAutor escolhas={daLista} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} tituloDoPrimeiro="Lista de referências" />}
         {a === "abertura" && (
           <div className="cfg-abertura">
             <p className="cfg-abertura-texto">
@@ -388,7 +393,7 @@ export default function Configuracoes(p: Props) {
   const desenharMaisUsadas = () => (
     <>
       {ASSUNTOS_COM_LINHAS.map((a) => {
-        const temEscolhas = a === "citacoes" && escolhasComuns(p.escolhas).length > 0;
+        const temEscolhas = (a === "citacoes" && escolhasComuns(p.escolhas).length > 0) || (a === "referencias" && escolhasDeReferencias(p.escolhas).length > 0);
         if (lido[a].length === 0 && !temEscolhas && a !== "abertura") return null;
         return (
           <section key={a} className="cfg-assunto-secao" aria-label={nomeDoAssunto(a)}>

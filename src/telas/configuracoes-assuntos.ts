@@ -127,7 +127,18 @@ export const ESCOLHAS_COMUNS: readonly string[] = [
   "referências, cidade da editora",
 ];
 
-export const escolhasComuns = (escolhas: readonly EscolhaDoAutor[]) => escolhas.filter((e) => ESCOLHAS_COMUNS.includes(e.chave));
+/**
+ * As escolhas comuns que falam da lista de referências, e não da citação no texto (R6m-1, polimento; o Francisco aprovou em
+ * 18/12/2026): moram em Referências, e não em Citações.
+ */
+export const ESCOLHAS_DE_REFERENCIAS: readonly string[] = ["referências, destaque do título", "estilo, prenomes", "referências, cidade da editora"];
+
+/** As escolhas comuns da citação no texto (Citações). */
+export const escolhasComuns = (escolhas: readonly EscolhaDoAutor[]) => escolhas.filter((e) => ESCOLHAS_COMUNS.includes(e.chave) && !ESCOLHAS_DE_REFERENCIAS.includes(e.chave));
+/** As escolhas comuns da lista de referências (Referências). */
+export const escolhasDeReferencias = (escolhas: readonly EscolhaDoAutor[]) => escolhas.filter((e) => ESCOLHAS_DE_REFERENCIAS.includes(e.chave));
+/** O assunto em que mora uma escolha do autor. */
+export const assuntoDaEscolha = (e: EscolhaDoAutor): "citacoes" | "referencias" => (ESCOLHAS_DE_REFERENCIAS.includes(e.chave) ? "referencias" : "citacoes");
 
 /** As linhas de um grupo, já lidas do painel. */
 export interface GrupoLido {
@@ -298,7 +309,7 @@ export function assuntosComMudanca(
   const saida = new Set<AssuntoDasConfiguracoes>();
   const mudou = (grupos: readonly GrupoLido[]) => grupos.some((g) => g.linhas.some(linhaMudou));
   for (const assunto of ASSUNTOS_COM_LINHAS) if (mudou(lido[assunto]) || (doResto && mudou(doResto.resto[assunto]))) saida.add(assunto);
-  if (escolhas.some(escolhaMudou)) saida.add("citacoes");
+  for (const e of escolhas) if (escolhaMudou(e)) saida.add(assuntoDaEscolha(e));
   for (const folha of doResto?.folhas ?? []) {
     if (mudou(folha.grupos)) {
       saida.add(folha.id);
@@ -314,7 +325,7 @@ export function assuntosComMudanca(
 /** O que a busca acha: uma linha do painel, uma Escolha do autor ou um assunto inteiro (os que só têm conteúdo próprio). */
 export type ResultadoDaBusca =
   | { tipo: "linha"; assunto: AssuntoComLinhas | FolhaDaLista; caminho: string[]; grupo: GrupoLido; linha: LinhaDoPainel }
-  | { tipo: "escolha"; assunto: "citacoes"; caminho: string[]; escolha: EscolhaDoAutor }
+  | { tipo: "escolha"; assunto: "citacoes" | "referencias"; caminho: string[]; escolha: EscolhaDoAutor }
   | { tipo: "assunto"; assunto: AssuntoDasConfiguracoes; caminho: string[] };
 
 /** Minúsculas e sem acento: "margem" acha "Margem superior" e "numeracao" acha "Numeração". */
@@ -348,10 +359,11 @@ export function entradasDaBusca(
     const antes = ehFolha(assunto) ? ["Abertura", nomeAssunto, ...(grupo.de ? [grupo.titulo ?? ""] : [])] : [nomeAssunto, ...(grupo.titulo ? [grupo.titulo] : [])];
     for (const t of linhasNaTela(grupo.linhas)) saida.push({ tipo: "linha", assunto, caminho: [...antes, t.rotulo], grupo, linha: t.linha });
   };
-  const escolhasOrdenadas = [...escolhasComuns(escolhas), ...escolhasDoResto(escolhas)];
+  const escolhasOrdenadas = [...escolhasComuns(escolhas), ...escolhasDeReferencias(escolhas), ...escolhasDoResto(escolhas)];
   for (const assunto of ASSUNTOS_COM_LINHAS) {
     const doAssunto = nomeDoAssunto(assunto);
-    if (assunto === "citacoes") for (const e of escolhasOrdenadas) saida.push({ tipo: "escolha", assunto, caminho: [doAssunto, e.nome], escolha: e });
+    // Cada escolha vai para o assunto dela: a citação no texto fica em Citações, e a lista de referências, em Referências.
+    for (const e of escolhasOrdenadas) if (assuntoDaEscolha(e) === assunto) saida.push({ tipo: "escolha", assunto, caminho: [doAssunto, e.nome], escolha: e });
     for (const grupo of lido[assunto]) daLinha(assunto, grupo);
     // A Abertura: o resto fica nas folhas (abaixo), para cada linha aparecer uma vez só.
     if (assunto !== "abertura") for (const grupo of doResto?.resto[assunto] ?? []) daLinha(assunto, grupo);
