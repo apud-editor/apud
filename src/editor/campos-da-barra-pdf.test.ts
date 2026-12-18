@@ -93,7 +93,7 @@ async function compilar(m: ModeloDeTeste, ajustes: Record<string, string>, mudar
   const lido = await lerPdf({ doc, modelo: norma.modelo, typst });
   // O texto e o lugar de cada pedaço, e o PDF inteiro: uma imagem que só muda de lugar (a figura da APA) não tem texto.
   const r = compilador.compile({ mainFileContent: typst });
-  const bytes = r.result ? createHash("sha1").update(compilador.pdf(r.result)).digest("hex") : "";
+  const bytes = r.result ? createHash("sha1").update(compilador.pdf(r.result, { creationTimestamp: 0 })).digest("hex") : "";
   return IMPRESSAO(lido) + bytes;
 }
 
@@ -199,6 +199,12 @@ describe.each(MODELOS)("a barra de ferramentas e o PDF: $nome", (m) => {
     const r = mudarTodos(m.modelo, {}, elemento, propriedade, valor);
     if (!r.ok) return; // o motor nem aceita: a barra também não escreveria
     expect(await compilar(m, r.resultado), `${elemento} › ${propriedade}`).toBe(base);
+  });
+
+  it("o PDF compilado duas vezes, com segundos entre elas, é o mesmo (a data de criação não entra na conta)", async () => {
+    const a = await compilar(m, {});
+    await new Promise((r) => setTimeout(r, 1100));
+    expect(await compilar(m, {})).toBe(a);
   });
 
   it("a chave de uma escolha do trabalho é a do motor", () => {

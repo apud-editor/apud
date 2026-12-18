@@ -60,7 +60,8 @@
   border-bottom: 1px solid var(--linha);
 }
 .pc-abas button {
-  margin-bottom: -1px;
+  position: relative;
+  top: 1px;
   padding: var(--esp-6) var(--esp-10);
   border: 0;
   border-bottom: 2px solid transparent;
@@ -184,8 +185,8 @@
   margin: var(--esp-8) 0 0;
   padding: var(--esp-8) var(--esp-10);
   border-radius: var(--canto-8);
-  background: var(--aviso-fundo);
-  color: var(--aviso-texto);
+  background: var(--marcado);
+  color: var(--texto);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }

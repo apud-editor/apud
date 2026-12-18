@@ -1,9 +1,16 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Abertura, DadosDoTrabalho, Documento, Referencia, TipoDeTrabalho } from "../documento/modelo";
 import type { MudarTodos } from "../editor/Ajustes";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
-import { prenderTab } from "../editor/foco";
 import { Linha } from "../editor/LinhaNaTela";
+import { Botao } from "../pecas/Botao";
+import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
+import { EscolhaComDescricao } from "../pecas/Escolha";
+import type { NomeDeIcone } from "../pecas/funcoes";
+import Icone from "../pecas/Icone";
+import { Interruptor } from "../pecas/Interruptor";
+import { Janela } from "../pecas/Janela";
+import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, valorNaTela } from "../editor/painel-controles";
 import { ELEMENTO_DA_ABERTURA, pedidoNoModelo } from "../forma/abertura";
 import type { ForaDaNormaNoTrabalho, LugarDoBloco } from "../modelos/fora-da-norma";
@@ -36,7 +43,7 @@ import {
 import EscolhasDoAutor, { Escolha } from "./EscolhasDoAutor";
 import ForaDaNormaDoTrabalho from "./ForaDaNormaDoTrabalho";
 import type { FormaNaTela } from "./ListaDeAfiliacoes";
-import SeletorDoIdioma from "./SeletorDoIdioma";
+import { IDIOMAS_DO_APUD, idiomaDoApud } from "../modelos/idiomas";
 import { TIPOS } from "./trabalho";
 
 export type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
@@ -48,6 +55,21 @@ interface ItemDaLista {
   embaixo?: true;
   folha?: true;
 }
+
+/** O ícone de cada assunto, na lista da esquerda (a tabela de ícones aprovada: funcoes.ts). As folhas da Abertura não levam. */
+const ICONE_DO_ASSUNTO: Record<string, NomeDeIcone> = {
+  "mais-usadas": "geral",
+  trabalho: "trabalho",
+  "pagina-e-texto": "pagina-e-texto",
+  titulos: "titulos",
+  abertura: "abertura",
+  citacoes: "citacoes",
+  ilustracoes: "ilustracoes",
+  notas: "notas",
+  referencias: "referencias-assunto",
+  "fora-da-norma": "diferente-da-norma",
+  dados: "dados-do-trabalho",
+};
 
 interface Props {
   /** O assunto aberto, na lista da esquerda. */
@@ -101,8 +123,8 @@ interface Props {
  * grava como o "Todos os iguais". Os elementos antes do texto (capa, resumos...) ficam na Abertura, no alto do texto.
  */
 export default function Configuracoes(p: Props) {
-  const janela = useRef<HTMLDivElement>(null);
-  const busca = useRef<HTMLInputElement>(null);
+  const buscaRef = useRef<HTMLDivElement>(null);
+  const campoDaBusca = () => buscaRef.current?.querySelector<HTMLInputElement>("input") ?? null;
   const conteudo = useRef<HTMLDivElement>(null);
   const [consulta, setConsulta] = useState("");
   const [mensagem, setMensagem] = useState<{ chave: string; erro?: string; avisos: string[] } | null>(null);
@@ -132,28 +154,10 @@ export default function Configuracoes(p: Props) {
   const resultados = useMemo(() => buscar(consulta, entradas), [consulta, entradas]);
 
   useEffect(() => {
-    if (p.focarNaBusca) busca.current?.focus();
-    else (document.getElementById(`cfg-aba-${p.assunto}`) ?? janela.current?.querySelector<HTMLElement>("select"))?.focus();
+    if (p.focarNaBusca) campoDaBusca()?.focus();
+    else document.getElementById(`cfg-aba-${p.assunto}`)?.focus();
     // Só ao abrir: depois, quem escolhe o assunto é a pessoa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const aoApertar = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        ev.stopPropagation();
-        // Na busca com texto, o Esc limpa a busca; com ela vazia (ou fora dela), fecha a janela.
-        if (document.activeElement === busca.current && busca.current?.value) setConsulta("");
-        else fechar.current();
-      }
-      if (ev.key === "Tab" && !ev.altKey && !ev.ctrlKey && !ev.metaKey && janela.current && prenderTab(janela.current, ev.shiftKey)) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-    };
-    document.addEventListener("keydown", aoApertar, true);
-    return () => document.removeEventListener("keydown", aoApertar, true);
   }, []);
 
   // Outro assunto: o conteúdo volta ao alto.
@@ -211,11 +215,12 @@ export default function Configuracoes(p: Props) {
           modo="todos"
           frase=""
           edicao={null}
+          semCaixa
           aoEscrever={(texto) => resultadoDaEscrita(t.linha, p.aoMudarTodos(t.linha.todosEm, escritaDaLinha(t.linha, completarValor(t.linha, texto))), true)}
           aoVoltar={() => voltarAoDoModelo(t.linha)}
         />
         {minha?.erro && (
-          <p className="janelinha-erro" role="alert">
+          <p className="pc-erro" role="alert">
             {minha.erro}
           </p>
         )}
@@ -248,9 +253,9 @@ export default function Configuracoes(p: Props) {
     const id = `cfg-resto-${a}`;
     return (
       <div className="cfg-resto">
-        <button type="button" className="cfg-mostrar-todas" aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => alternarTodas(a)}>
+        <Botao variante="quieto" altura={28} aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => alternarTodas(a)}>
           {aberto ? "Mostrar só as mais usadas" : `Mostrar todas (${n})`}
-        </button>
+        </Botao>
         {aberto && (
           <div id={id} className="cfg-resto-linhas">
             {dasEscolhas.length > 0 && (
@@ -282,9 +287,9 @@ export default function Configuracoes(p: Props) {
               <span className="dica-form">{p.abertura.blocos.length ? resumoDaAbertura(p.abertura.blocos, 8) : "nada antes do texto"}</span>
             </p>
             {p.aoEditarNaAbertura && (
-              <button type="button" className="btn" onClick={() => p.aoEditarNaAbertura?.()}>
+              <Botao altura={28} onClick={() => p.aoEditarNaAbertura?.()}>
                 Editar na Abertura
-              </button>
+              </Botao>
             )}
           </div>
         )}
@@ -302,9 +307,9 @@ export default function Configuracoes(p: Props) {
         <div className="cfg-assunto-cabeca">
           <h3 className="cfg-assunto-titulo">{f.nome}</h3>
           {p.aoEditarNaAbertura && (
-            <button type="button" className="btn" onClick={() => p.aoEditarNaAbertura?.(Math.max(primeiro, 0))}>
+            <Botao altura={28} onClick={() => p.aoEditarNaAbertura?.(Math.max(primeiro, 0))}>
               Editar na Abertura
-            </button>
+            </Botao>
           )}
         </div>
         {f.grupos.map((g) => desenharGrupo(g, f.grupos.length === 1))}
@@ -317,7 +322,7 @@ export default function Configuracoes(p: Props) {
     r.tipo === "linha" && !ehFolha(r.assunto) ? doResto.resto[r.assunto].includes(r.grupo) : r.tipo === "escolha" ? escolhasDoResto(p.escolhas).includes(r.escolha) : false;
   const desenharResultados = () => (
     <>
-      <p className="dica-form cfg-contagem" role="status">
+      <p className="cfg-contagem" role="status">
         {resultados.length === 0 ? `Nada encontrado para “${consulta.trim()}”.` : resultados.length === 1 ? "1 resultado" : `${resultados.length} resultados`}
       </p>
       {resultados.map((r, i) => (
@@ -336,62 +341,40 @@ export default function Configuracoes(p: Props) {
   );
 
   const desenharTrabalho = () => (
-    <>
-      <fieldset className="grupo-form">
-        <legend>Tipo de trabalho</legend>
-        {TIPOS.map((t) => (
-          <label key={t.tipo} className="opcao-escolha">
-            <input type="radio" name="config-tipo" checked={p.dados.tipo === t.tipo} onChange={() => p.aoMudarDados({ ...p.dados, tipo: t.tipo as TipoDeTrabalho })} />
-            <span>
-              {t.nome}
-              <span className="dica-form"> — {t.explicacao}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <fieldset className="grupo-form">
-        <legend>Modelo</legend>
-        <div className="seletor-norma" role="group" aria-label="Modelo do trabalho">
-          {p.modelos
-            .filter((m) => m.grupo === "apud")
-            .map((m) => {
-              const on = m.id === p.modelo.identificacao.id;
-              return (
-                <button key={m.id} type="button" className={`seg ${on ? "on" : ""}`} aria-pressed={on} onClick={() => p.aoTrocarNorma(m.id)}>
-                  {m.nome}
-                </button>
-              );
-            })}
-        </div>
-        {p.modelos.some((m) => m.grupo === "pessoa") && (
-          <div className="modelos-da-pessoa" role="group" aria-label="Seus modelos">
-            <span className="dica-form">Seus modelos:</span>
-            {p.modelos
-              .filter((m) => m.grupo === "pessoa")
-              .map((m) => (
-                <label key={m.id} className="opcao-escolha">
-                  <input type="radio" name="modelo-da-pessoa" checked={m.id === p.modelo.identificacao.id} onChange={() => p.aoTrocarNorma(m.id)} />
-                  <span>{m.nome}</span>
-                </label>
-              ))}
-          </div>
-        )}
-        <p className="dica-form">Trocar de modelo não apaga nada: só o PDF muda de forma.</p>
-      </fieldset>
+    <section className="cfg-assunto-secao" aria-label="Trabalho">
+      <h3 className="cfg-assunto-titulo">Trabalho</h3>
+      <LinhaDaJanela id="cfg-tipo" rotulo="Tipo de trabalho">
+        <ListaDaJanela
+          id="cfg-tipo"
+          rotulo="Tipo de trabalho"
+          valor={TIPOS.find((t) => t.tipo === p.dados.tipo)?.nome ?? ""}
+          itens={TIPOS.map((t) => ({ tipo: "item" as const, id: t.tipo, rotulo: t.nome, detalhe: t.explicacao, marcado: p.dados.tipo === t.tipo, aoEscolher: () => p.aoMudarDados({ ...p.dados, tipo: t.tipo as TipoDeTrabalho }) }))}
+        />
+      </LinhaDaJanela>
+      {/* M-40: todos os modelos que o trabalho pode usar, os do Apud e os da pessoa, numa lista só. */}
+      <LinhaDaJanela id="cfg-modelo" rotulo="Modelo">
+        <EscolhaComDescricao
+          rotulo="Modelo do trabalho"
+          valor={p.modelo.identificacao.id}
+          aoMudar={p.aoTrocarNorma}
+          opcoes={[...p.modelos.filter((m) => m.grupo === "apud"), ...p.modelos.filter((m) => m.grupo === "pessoa")].map((m) => ({ valor: m.id, rotulo: m.nome, ...(m.grupo === "pessoa" ? { descricao: "Seu modelo" } : {}) }))}
+        />
+      </LinhaDaJanela>
       {/* 3n-3a: o idioma do trabalho, que vale para o texto todo (a hifenização, as aspas e as palavras do modelo). */}
-      <fieldset className="grupo-form">
-        <legend>Idioma do trabalho</legend>
-        <SeletorDoIdioma codigo={p.dados.idioma} aoMudar={(idioma) => p.aoMudarDados({ ...p.dados, idioma })} />
-      </fieldset>
-      <fieldset className="grupo-form">
-        <legend>Avaliação cega</legend>
-        <label className="marcar-form">
-          <input type="checkbox" checked={p.abertura.semIdentificacao} onChange={(e) => p.aoMudarAbertura((a) => ({ ...a, semIdentificacao: e.target.checked }))} />
-          <span>Versão sem identificação</span>
-        </label>
-        <p className="dica-form">Os nomes dos autores e do orientador e as afiliações ficam guardados, mas não saem no PDF.</p>
-      </fieldset>
-    </>
+      <LinhaDaJanela id="cfg-idioma" rotulo="Idioma do trabalho">
+        <ListaDaJanela
+          id="cfg-idioma"
+          rotulo="Idioma do trabalho"
+          valor={idiomaDoApud(p.dados.idioma).nome}
+          itens={IDIOMAS_DO_APUD.map((i) => ({ tipo: "item" as const, id: i.codigo, rotulo: i.nome, marcado: i.codigo === idiomaDoApud(p.dados.idioma).codigo, aoEscolher: () => p.aoMudarDados({ ...p.dados, idioma: i.codigo }) }))}
+        />
+      </LinhaDaJanela>
+      <LinhaDaJanela id="cfg-cega" rotulo="Avaliação cega">
+        <Interruptor id="cfg-cega" ligado={p.abertura.semIdentificacao} aoMudar={(ligado) => p.aoMudarAbertura((a) => ({ ...a, semIdentificacao: ligado }))} title="Os nomes dos autores e do orientador e as afiliações ficam guardados, mas não saem no PDF.">
+          Versão sem identificação
+        </Interruptor>
+      </LinhaDaJanela>
+    </section>
   );
 
   const desenharMaisUsadas = () => (
@@ -427,38 +410,48 @@ export default function Configuracoes(p: Props) {
     }
   };
 
-  const rotuloNoMenu = (id: AssuntoDasConfiguracoes) => `${ehFolha(id) ? "\u00A0\u00A0\u00A0" : ""}${nomeDoAssunto(id)}${id === "fora-da-norma" && totalFora > 0 ? ` (${totalFora})` : ""}${comMudanca.has(id) ? " •" : ""}`;
   const primeiroDeBaixo = itens.findIndex((a) => a.embaixo);
+  const marcaDoAssunto = (id: AssuntoDasConfiguracoes) => `${id === "fora-da-norma" && totalFora > 0 ? ` (${totalFora})` : ""}${comMudanca.has(id) ? " •" : ""}`;
+  const [menuDeAssuntos, setMenuDeAssuntos] = useState(false);
+
+  // Esc: na busca com texto, limpa a busca; com ela vazia (ou fora dela), a Janela fecha tudo.
+  const fecharOuLimpar = () => {
+    if (document.activeElement === campoDaBusca() && campoDaBusca()?.value) setConsulta("");
+    else fechar.current();
+  };
 
   return (
-    <div className="janela-fundo">
-      <div ref={janela} className="janela-citacao janela-configuracoes" role="dialog" aria-modal="true" aria-labelledby="titulo-das-configuracoes">
-        <div className="gaveta-topo cfg-topo">
-          <h2 id="titulo-das-configuracoes">Configurações do trabalho</h2>
-          <span style={{ flex: 1 }} />
-          <input
-            ref={busca}
-            type="search"
-            className="cfg-busca"
-            placeholder="Procurar configuração (ex.: margem)"
-            aria-label="Procurar configuração"
-            value={consulta}
-            onChange={(ev) => setConsulta(ev.target.value)}
-          />
-          <button type="button" className="btn" onClick={p.aoFechar}>
-            Fechar
-          </button>
+    <Janela titulo="Configurações do trabalho" aoFechar={fecharOuLimpar} largura={960} semFolga>
+      <div className="cfg-janela">
+        <div ref={buscaRef} className="cfg-busca">
+          <CampoDeTexto type="search" rotulo="Procurar configuração" placeholder="Procurar configuração (ex.: margem)" value={consulta} onChange={setConsulta} />
         </div>
-
         <div className="cfg-corpo">
-          {/* A 1000 px ou menos, a lista vira este menu suspenso no alto. */}
-          <select className="cfg-menu pc-select" aria-label="Assunto" value={assunto} onChange={(ev) => abrirAssunto(ev.target.value as AssuntoDasConfiguracoes)}>
-            {itens.map((a) => (
-              <option key={a.id} value={a.id}>
-                {rotuloNoMenu(a.id)}
-              </option>
-            ))}
-          </select>
+          {/* A 1000 px ou menos, a lista vira esta lista suspensa no alto. */}
+          <div className="cfg-menu">
+            <CampoComLista
+              rotulo="Assunto"
+              value={`${nomeDoAssunto(assunto)}${marcaDoAssunto(assunto)}`}
+              readOnly
+              onChange={() => {}}
+              aberta={menuDeAssuntos}
+              aoAlternar={setMenuDeAssuntos}
+              onMouseDown={(ev) => {
+                ev.preventDefault();
+                setMenuDeAssuntos(!menuDeAssuntos);
+              }}
+              lista={(idDaLista, ancora) => (
+                <Menu
+                  papel="lista"
+                  id={idDaLista}
+                  rotulo="Assunto"
+                  ancora={ancora}
+                  aoFechar={() => setMenuDeAssuntos(false)}
+                  itens={itens.map<ItemDoMenu>((a) => ({ tipo: "item", id: a.id, rotulo: `${a.folha ? "\u00A0\u00A0\u00A0" : ""}${nomeDoAssunto(a.id)}${marcaDoAssunto(a.id)}`, marcado: a.id === assunto, aoEscolher: () => abrirAssunto(a.id) }))}
+                />
+              )}
+            />
+          </div>
           <div className="cfg-lista" role="tablist" aria-orientation="vertical" aria-label="Assuntos">
             {itens.map((a, i) => {
               const aberto = !procurando && assunto === a.id;
@@ -472,10 +465,12 @@ export default function Configuracoes(p: Props) {
                   aria-controls="cfg-painel"
                   aria-expanded={a.id === "abertura" && doResto.folhas.length > 0 ? assunto === "abertura" || ehFolha(assunto) : undefined}
                   tabIndex={assunto === a.id ? 0 : -1}
-                  className={`cfg-assunto ${aberto ? "on" : ""} ${a.folha ? "cfg-folha" : ""} ${i === primeiroDeBaixo ? "primeiro-de-baixo" : ""}`}
+                  className={`cfg-assunto ${a.folha ? "cfg-folha" : ""} ${i === primeiroDeBaixo ? "primeiro-de-baixo" : ""}`}
+                  data-aberto={aberto ? "" : undefined}
                   onClick={() => abrirAssunto(a.id)}
                   onKeyDown={(ev) => moverAssunto(ev, i)}
                 >
+                  {!a.folha && ICONE_DO_ASSUNTO[a.id] && <Icone nome={ICONE_DO_ASSUNTO[a.id]} tamanho={18} />}
                   <span>{a.nome}</span>
                   {a.id === "fora-da-norma" && totalFora > 0 && (
                     <span className="cfg-numero" role="img" aria-label={`${totalFora} fora da norma`}>
@@ -494,6 +489,44 @@ export default function Configuracoes(p: Props) {
           </div>
         </div>
       </div>
+    </Janela>
+  );
+}
+
+/** Uma linha da janela fora do painel (o tipo, o modelo, o idioma): o nome à esquerda e o controle à direita, como as outras. */
+function LinhaDaJanela({ id, rotulo, children }: { id: string; rotulo: string; children: React.ReactNode }) {
+  return (
+    <div className="pc-linha cfg-linha">
+      <div className="pc-rotulo-linha">
+        <label htmlFor={id} className="pc-rotulo">
+          {rotulo}
+        </label>
+      </div>
+      <div className="pc-controle">{children}</div>
     </div>
+  );
+}
+
+/** Uma lista de valores sem a caixa (só o valor e a setinha), com os itens que o Menu mostra. */
+function ListaDaJanela({ id, rotulo, valor, itens }: { id: string; rotulo: string; valor: string; itens: ItemDoMenu[] }) {
+  const [aberta, setAberta] = useState(false);
+  const idDaLista = useId();
+  void idDaLista;
+  return (
+    <CampoComLista
+      id={id}
+      rotulo={rotulo}
+      value={valor}
+      readOnly
+      semCaixa
+      onChange={() => {}}
+      aberta={aberta}
+      aoAlternar={setAberta}
+      onMouseDown={(ev) => {
+        ev.preventDefault();
+        setAberta(!aberta);
+      }}
+      lista={(idDaLista, ancora) => <Menu papel="lista" id={idDaLista} rotulo={rotulo} ancora={ancora} aoFechar={() => setAberta(false)} itens={itens} />}
+    />
   );
 }

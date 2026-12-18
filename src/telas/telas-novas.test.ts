@@ -28,6 +28,13 @@ function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados, imagens: 
   );
 }
 
+/** O interruptor com este nome está ligado? */
+const interruptorLigado = (html: string, nome: string) => {
+  const m = new RegExp(`${nome}</span><input([^>]*)/>`).exec(html);
+  if (!m) throw new Error(`não achei o interruptor “${nome}”`);
+  return m[1].includes('checked=""');
+};
+
 function configuracoes(assunto: AssuntoDasConfiguracoes, norma: "ABNT" | "APA" = "ABNT", a = abertura(), d = dados) {
   const { modelo, perfil } = norma === "ABNT" ? abnt : apa;
   return renderToStaticMarkup(
@@ -58,15 +65,15 @@ function configuracoes(assunto: AssuntoDasConfiguracoes, norma: "ABNT" | "APA" =
 describe("Configurações do trabalho", () => {
   it("tem a lista de assuntos (17d-1), com o escolhido marcado e os dois de baixo separados", () => {
     const html = configuracoes("dados");
-    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Trabalho", "Mais usadas", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Fora da norma", "Dados do trabalho"]);
+    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Fora da norma", "Dados do trabalho"]);
     for (const a of ASSUNTOS) expect(html).toContain(`>${a.nome}</span>`);
     expect(html).toContain('role="tablist"');
     expect(html).toMatch(/id="cfg-aba-dados"[^>]*aria-selected="true"/);
     expect(html).toMatch(/id="cfg-aba-mais-usadas"[^>]*aria-selected="false"/);
-    expect(html).toMatch(/class="cfg-assunto  primeiro-de-baixo"[^>]*>|primeiro-de-baixo[^>]*>\s*<span>Fora da norma/);
+    expect(html).toMatch(/primeiro-de-baixo[^>]*>(<svg[^>]*>.*?<\/svg>)?<span>Fora da norma/);
     // A busca no alto e o menu suspenso que a lista vira a 1000 px.
     expect(html).toContain('placeholder="Procurar configuração (ex.: margem)"');
-    expect(html).toContain('class="cfg-menu pc-select"');
+    expect(html).toContain('class="cfg-menu"');
   });
 
   it("Dados do trabalho: os campos do trabalho", () => {
@@ -114,15 +121,16 @@ describe("Configurações do trabalho", () => {
   it("Trabalho: tipo, modelo, idioma e versão sem identificação (sem a fonte, que está em Página e texto)", () => {
     const html = configuracoes("trabalho");
     expect(html).toContain("Versão sem identificação");
-    expect(configuracoes("trabalho", "ABNT", abertura({ semIdentificacao: true }))).toMatch(/checked=""[^>]*\/?><span>Versão sem identificação/);
+    expect(interruptorLigado(html, "Versão sem identificação")).toBe(false);
+    expect(interruptorLigado(configuracoes("trabalho", "ABNT", abertura({ semIdentificacao: true })), "Versão sem identificação")).toBe(true);
     expect(html).toContain("Tipo de trabalho");
-    expect(html).toContain("Trabalho de disciplina");
-    expect(html).toContain('aria-pressed="true"');
-    // 3n-3a: a lista do idioma do trabalho, com os seis e o do trabalho marcado.
-    expect(html).toContain("<legend>Idioma do trabalho</legend>");
-    expect(html).toMatch(/<option value="pt-BR" selected="">Português<\/option>/);
-    for (const nome of ["Inglês", "Espanhol", "Francês", "Italiano", "Alemão"]) expect(html).toContain(`>${nome}</option>`);
-    expect(html).not.toContain("português do Brasil");
+    expect(html).toContain('value="Trabalho de disciplina"');
+    // M-40: todos os modelos que o trabalho pode usar, numa lista só, com o do trabalho marcado.
+    expect(html).toMatch(/role="radio"[^>]*aria-checked="true"[^>]*>[\s\S]*?ABNT/);
+    expect(html).toContain("APA");
+    // 3n-3a: o idioma do trabalho (a lista dos seis está em configuracoes.test.tsx).
+    expect(html).toContain('value="Português"');
+    expect(html).not.toContain("<select");
     expect(html).not.toContain("Fonte e tamanho");
   });
 
@@ -130,8 +138,8 @@ describe("Configurações do trabalho", () => {
     const html = configuracoes("mais-usadas");
     for (const rotulo of ["Fonte", "Tamanho", "Entrelinha", "Margem superior", "Papel", "Impressão", "Posição"]) expect(html).toContain(`>${rotulo}</label>`);
     // É a mesma linha do painel, mas sem ruído: o valor do modelo não leva "Do modelo ABNT" embaixo, e o "padrão" fica ao lado do valor (17d-1).
-    expect(html).toMatch(/<option value="Times New Roman"[^>]*>Times New Roman<\/option>/);
-    expect(html).toContain('<span class="pc-padrao"');
+    expect(html).toMatch(/id="pc-texto-fonte"[^>]*value="Times New Roman"/);
+    expect(html).not.toContain("pc-padrao");
     expect(html).not.toContain("Do modelo ABNT");
     expect(html).not.toContain(" · ABNT");
     for (const secao of ["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências"]) expect(html).toContain(`<h3 class="cfg-assunto-titulo">${secao}</h3>`);

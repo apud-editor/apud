@@ -46,8 +46,8 @@ export interface Assunto {
 
 /** A lista da esquerda, na ordem da tela. */
 export const ASSUNTOS: readonly Assunto[] = [
+  { id: "mais-usadas", nome: "Geral" },
   { id: "trabalho", nome: "Trabalho" },
-  { id: "mais-usadas", nome: "Mais usadas" },
   { id: "pagina-e-texto", nome: "Página e texto" },
   { id: "titulos", nome: "Títulos" },
   { id: "abertura", nome: "Abertura" },

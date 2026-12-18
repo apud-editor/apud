@@ -40,6 +40,7 @@ export function Linha({
   modo,
   frase,
   edicao,
+  semCaixa,
   aoEscrever,
   aoVoltar,
 }: {
@@ -53,6 +54,8 @@ export function Linha({
   frase: string;
   /** No Editor de modelo: o que o modelo escreve é "Alterado", e Voltar volta ao de cima. */
   edicao?: EdicaoDoModelo | null;
+  /** As listas sem a caixa: só o valor e a setinha (a janela de configurações). O campo onde se escreve continua com caixa. */
+  semCaixa?: boolean;
   aoEscrever: (texto: string) => void;
   aoVoltar: () => void;
 }) {
@@ -110,7 +113,7 @@ export function Linha({
         )}
       </div>
       <div className="pc-controle">
-        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} aoEscrever={aoEscrever} />
+        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} semCaixa={semCaixa} aoEscrever={aoEscrever} />
       </div>
       {edicao && exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {edicao && l.nota && <p className="pc-nota pc-nota-da-regra">{l.nota}</p>}
@@ -144,6 +147,7 @@ function Controle({
   valor,
   desligado,
   diferente,
+  semCaixa,
   aoEscrever,
 }: {
   l: LinhaDoPainel;
@@ -152,6 +156,7 @@ function Controle({
   valor: string;
   desligado: boolean;
   diferente: boolean;
+  semCaixa?: boolean;
   aoEscrever: (texto: string) => void;
 }) {
   switch (controle) {
@@ -165,10 +170,10 @@ function Controle({
     }
     case "espaçamento":
       // Como no Word: uma lista com os espaçamentos comuns e o "Personalizar…" para os outros múltiplos (1,25, 1,75…).
-      return <ListaDeValores id={id} l={l} valores={ESPACAMENTOS_COMUNS} valor={valor} desligado={desligado} diferente={diferente} comPersonalizar aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={ESPACAMENTOS_COMUNS} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar aoEscrever={aoEscrever} />;
     case "botões":
     case "opções":
-      return <ListaDeValores id={id} l={l} valores={[...opcoesDaLinha(l)]} valor={valor} desligado={desligado} diferente={diferente} aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={[...opcoesDaLinha(l)]} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} aoEscrever={aoEscrever} />;
     case "destaque": {
       const partes = partesDoDestaqueNaLinha(l);
       // 3n-4c: o destaque do sumário aceita "como no título" (3n-2b): um a mais, que desliga os outros.
@@ -191,7 +196,7 @@ function Controle({
     }
     default: {
       const comuns = valoresComuns(l);
-      if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} comPersonalizar aoEscrever={aoEscrever} />;
+      if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar aoEscrever={aoEscrever} />;
       return <Campo id={id} l={l} valor={valor} desligado={desligado} diferente={diferente} aoEscrever={aoEscrever} />;
     }
   }
@@ -205,7 +210,7 @@ const ESPACAMENTOS_COMUNS = ["simples", "1,15", "1,5", "duplo"] as const;
  * medida e espaço ganham, no fim, "Personalizar…", que abre o campo para qualquer valor que o modelo aceite (4b-5, decisão 18).
  * O valor que não está na lista aparece como o que vale, para não sumir.
  */
-function ListaDeValores({ id, l, valores, valor, desligado, diferente, comPersonalizar, aoEscrever }: { id: string; l: LinhaDoPainel; valores: readonly string[]; valor: string; desligado: boolean; diferente: boolean; comPersonalizar?: boolean; aoEscrever: (texto: string) => void }) {
+function ListaDeValores({ id, l, valores, valor, desligado, diferente, semCaixa, comPersonalizar, aoEscrever }: { id: string; l: LinhaDoPainel; valores: readonly string[]; valor: string; desligado: boolean; diferente: boolean; semCaixa?: boolean; comPersonalizar?: boolean; aoEscrever: (texto: string) => void }) {
   const [aberta, setAberta] = useState(false);
   const [personalizando, setPersonalizando] = useState(false);
   // O campo fecha quando o valor mudou (o modelo aceitou); se o modelo recusou, fica aberto com o que a pessoa escreveu.
@@ -234,6 +239,7 @@ function ListaDeValores({ id, l, valores, valor, desligado, diferente, comPerson
         rotulo={l.rotulo}
         value={valor}
         readOnly
+        semCaixa={semCaixa}
         disabled={desligado}
         data-diferente={diferente ? "" : undefined}
         onChange={() => {}}

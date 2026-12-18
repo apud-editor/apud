@@ -10,6 +10,7 @@ import { escreverTodos, type Escrita } from "../editor/janelinha";
 import { aplicarAjustes } from "../modelos/ajustes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { escolhasDoTrabalho } from "../referencias/como-citar";
+import { abrirALista, escolherNaLista, linhasDaLista } from "../editor/teste-de-lista";
 import Configuracoes from "./Configuracoes";
 import {
   ASSUNTOS,
@@ -350,12 +351,6 @@ function abrir(
 }
 
 const aba = (id: string) => document.getElementById(`cfg-aba-${id}`) as HTMLButtonElement;
-const mudarSelect = (select: HTMLSelectElement, valor: string) =>
-  act(() => {
-    // O React escuta o evento de mudança; o jsdom só o dispara se o valor for posto pelo setter nativo.
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, valor);
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
 const digitar = (campo: HTMLInputElement, texto: string) =>
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, texto);
@@ -364,16 +359,19 @@ const digitar = (campo: HTMLInputElement, texto: string) =>
 const apertar = (tecla: string, alvo: EventTarget = document.body) => act(() => void alvo.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })));
 
 describe("a janela aberta", () => {
-  it("abre em Mais usadas, com a lista de assuntos e o assunto aberto marcado", () => {
+  it("abre em Geral, com a lista de assuntos e o assunto aberto marcado", () => {
     abrir();
-    expect(Array.from(div.querySelectorAll('[role="tablist"] [role="tab"]')).map((b) => b.querySelector("span")?.textContent)).toEqual(ASSUNTOS.map((a) => a.nome));
+    expect(Array.from(document.body.querySelectorAll('[role="tablist"] [role="tab"]')).map((b) => b.querySelector("span")?.textContent)).toEqual(ASSUNTOS.map((a) => a.nome));
     expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
-    expect(div.querySelector('[role="tabpanel"]')?.getAttribute("aria-label")).toBe("Mais usadas");
+    expect(document.body.querySelector('[role="tabpanel"]')?.getAttribute("aria-label")).toBe("Geral");
+    // “Geral” vem primeiro; cada assunto leva o ícone dele (as folhas da Abertura, não).
+    expect(ASSUNTOS[0].id).toBe("mais-usadas");
+    expect(document.body.querySelectorAll('[role="tablist"] [role="tab"] .ap-icone')).toHaveLength(ASSUNTOS.length);
   });
 
   it("com focarNaBusca, o cursor começa na busca; sem ele, no assunto aberto", () => {
     abrir({ focarNaBusca: true });
-    expect(document.activeElement).toBe(div.querySelector(".cfg-busca"));
+    expect(document.activeElement).toBe(document.body.querySelector(".cfg-busca input"));
     act(() => raiz.unmount());
     raiz = createRoot(div);
     abrir({ assunto: "titulos" });
@@ -382,13 +380,13 @@ describe("a janela aberta", () => {
 
   it("mudar a fonte em Mais usadas grava como o “Todos os iguais” (no Texto), nunca “só este”", () => {
     const { gravacoes } = abrir();
-    const fonte = div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!;
+    const fonte = document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!;
     expect(fonte.value).toBe("Times New Roman");
-    mudarSelect(fonte, "Arial");
+    escolherNaLista(fonte, "Arial");
     expect(gravacoes).toEqual([["texto", [["fonte", "Arial"]]]]);
     // A linha mostra o que vale agora, com o selo do trabalho e o “Voltar ao do modelo”.
-    expect(div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!.value).toBe("Arial");
-    const linha = div.querySelector('.pc-linha[data-propriedade="fonte"]')!;
+    expect(document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!.value).toBe("Arial");
+    const linha = document.body.querySelector('.pc-linha[data-propriedade="fonte"]')!;
     expect(linha.textContent).toContain("Deste trabalho");
     expect(linha.textContent).toContain("Voltar ao do modelo");
     // O ponto aparece em Página e texto (e só nele).
@@ -396,19 +394,21 @@ describe("a janela aberta", () => {
     expect(aba("titulos").querySelector(".cfg-ponto")).toBeNull();
   });
 
-  it("os valores são listas com “Personalizar…”, como no Word: a entrelinha, o alinhamento, o papel e as margens", () => {
+  it("os valores são listas sem caixa, com “Personalizar…”, como no Word: a entrelinha, o alinhamento, o papel e as margens", () => {
     const { gravacoes } = abrir();
-    expect(div.querySelector(".pc-botoes")).toBeNull();
+    expect(document.body.querySelector(".pc-botoes")).toBeNull();
+    expect(document.body.querySelector("select:not([hidden])")).toBeNull();
     for (const propriedade of ["entrelinha", "alinhamento", "papel", "margem superior", "margem esquerda"]) {
-      const lista = div.querySelector<HTMLSelectElement>(`.pc-linha[data-propriedade="${propriedade}"] select`);
+      const lista = document.body.querySelector<HTMLInputElement>(`.pc-linha[data-propriedade="${propriedade}"] .ap-campo--lista[data-sem-caixa] input`);
       expect(lista, propriedade).not.toBeNull();
     }
-    const margem = div.querySelector<HTMLSelectElement>('.pc-linha[data-propriedade="margem superior"] select')!;
+    const margem = document.body.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="margem superior"] input')!;
     expect(margem.value).toBe("3 cm");
-    expect(Array.from(margem.options).map((o) => o.value)).toContain("__personalizar__");
-    // Escolher “Personalizar…” abre o campo; escrever 2,2 grava “2,2 cm”.
-    mudarSelect(margem, "__personalizar__");
-    const campo = div.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="margem superior"] input.pc-campo')!;
+    abrirALista(margem);
+    expect(linhasDaLista()).toContain("Personalizar…");
+    act(() => document.body.querySelector<HTMLElement>('[role="option"][id$="__personalizar__"]')!.click());
+    // Escolher “Personalizar…” abre o campo (esse tem caixa: é onde se escreve); escrever 2,2 grava “2,2 cm”.
+    const campo = document.body.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="margem superior"] input[id$="-personalizar"]')!;
     digitar(campo, "2,2");
     act(() => campo.blur());
     expect(gravacoes.at(-1)?.[1]).toEqual([["margem superior", "2,2 cm"]]);
@@ -416,95 +416,103 @@ describe("a janela aberta", () => {
 
   it("nenhuma linha tem cadeado; o que ele dizia vai na dica do nome da linha (a norma fixa, mas dá para mudar)", () => {
     abrir();
-    expect(div.querySelector(".pc-cadeado")).toBeNull();
-    const nome = div.querySelector<HTMLElement>('.pc-linha[data-propriedade="tamanho"] .pc-rotulo')!;
+    expect(document.body.querySelector(".pc-cadeado")).toBeNull();
+    const nome = document.body.querySelector<HTMLElement>('.pc-linha[data-propriedade="tamanho"] .pc-rotulo')!;
     expect(nome.getAttribute("title")).toContain("Você pode mudar");
   });
 
-  it("o valor do modelo não leva “Do modelo ABNT” embaixo: leva “padrão” em cinza claro ao lado; mudar traz “Deste trabalho”", () => {
+  it("o valor do modelo não leva “Do modelo ABNT” nem “padrão” embaixo; o nome da norma fica na lista; mudar traz “Deste trabalho” e “na ABNT: …”", () => {
     abrir();
-    expect(div.textContent).not.toContain("Do modelo ABNT");
-    expect(div.querySelector(".pc-origem")).toBeNull();
-    const fonte = () => div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!;
-    const padrao = () => fonte().closest(".pc-select-caixa")!.querySelector(".pc-padrao");
-    expect(padrao()?.textContent).toBe("padrão");
-    expect(Array.from(fonte().options).some((o) => o.textContent?.includes("· padrão"))).toBe(false);
-    mudarSelect(fonte(), "Arial");
-    expect(div.querySelector('.pc-linha[data-propriedade="fonte"] .pc-origem')?.textContent).toBe("Deste trabalho");
-    expect(padrao()).toBeNull();
-    expect(Array.from(fonte().options).find((o) => o.value === "Times New Roman")?.textContent).toBe("Times New Roman · padrão");
+    expect(document.body.textContent).not.toContain("Do modelo ABNT");
+    expect(document.body.querySelector(".pc-origem")).toBeNull();
+    expect(document.body.querySelector(".pc-padrao")).toBeNull();
+    const fonte = () => document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!;
+    abrirALista(fonte());
+    expect(linhasDaLista()).toContain("Times New RomanABNT");
+    act(() => fonte().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    escolherNaLista(fonte(), "Arial");
+    const linha = () => document.body.querySelector('.pc-linha[data-propriedade="fonte"]')!;
+    expect(linha().querySelector(".pc-origem")?.textContent).toBe("Deste trabalho");
+    // “Diferente da norma” (M-38): a linha e o campo ficam marcados, e as palavras dizem o que a norma pede.
+    expect(linha().hasAttribute("data-diferente")).toBe(true);
+    expect(fonte().hasAttribute("data-diferente")).toBe(true);
+    expect(linha().querySelector(".pc-fora-na-norma")?.textContent).toBe("na ABNT: Times New Roman");
   });
 
-  it("o aviso de fora da norma aparece uma vez só: na linha, sem a faixa repetida embaixo", () => {
+  it("o aviso de fora da norma aparece uma vez só: na linha (“na ABNT: 12 pt”, com a frase na dica), sem a faixa repetida embaixo", () => {
     abrir();
-    mudarSelect(div.querySelector<HTMLSelectElement>("select#pc-texto-tamanho")!, "14 pt");
-    expect(div.querySelector("#pc-texto-tamanho")!.closest(".pc-linha")!.querySelector(".pc-fora")?.textContent).toContain("sai da norma");
-    expect(div.querySelector(".pc-aviso")).toBeNull();
+    escolherNaLista(document.body.querySelector<HTMLInputElement>("input#pc-texto-tamanho")!, "14 pt");
+    const linha = document.body.querySelector("#pc-texto-tamanho")!.closest(".pc-linha")!;
+    expect(linha.querySelector(".pc-fora-na-norma")?.textContent).toBe("na ABNT: 12 pt");
+    expect(linha.querySelector(".pc-fora-na-norma")?.getAttribute("title")).toContain("sai da norma");
+    expect(document.body.textContent!.split("sai da norma").length - 1).toBe(0);
+    expect(document.body.querySelector(".pc-aviso")).toBeNull();
   });
 
   it("“Voltar ao do modelo” grava o valor do modelo e o ponto some", () => {
     const { gravacoes } = abrir();
-    mudarSelect(div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!, "Arial");
-    const voltar = div.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="fonte"] .pc-voltar')!;
+    escolherNaLista(document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!, "Arial");
+    const voltar = document.body.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="fonte"] [data-voltar]')!;
     act(() => voltar.click());
     expect(gravacoes.at(-1)).toEqual(["texto", [["fonte", "Times New Roman"]]]);
-    expect(div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!.value).toBe("Times New Roman");
+    expect(document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!.value).toBe("Times New Roman");
   });
 
   it("um valor que o modelo recusa mostra o erro junto da linha", () => {
     abrir({ erroAoMudar: "O modelo não aceita essa fonte." });
-    mudarSelect(div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!, "Arial");
-    expect(div.querySelector('[role="alert"]')?.textContent).toBe("O modelo não aceita essa fonte.");
+    escolherNaLista(document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!, "Arial");
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toBe("O modelo não aceita essa fonte.");
     // A linha continua com o valor de antes.
-    expect(div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!.value).toBe("Times New Roman");
+    expect(document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!.value).toBe("Times New Roman");
   });
 
   it("escolher outro assunto na lista mostra as linhas dele, com o título", () => {
     abrir();
     act(() => aba("titulos").click());
     expect(aba("titulos").getAttribute("aria-selected")).toBe("true");
-    expect(div.querySelector(".cfg-assunto-titulo")?.textContent).toBe("Títulos");
-    expect(div.querySelectorAll('.pc-linha[data-propriedade="posição"]')).toHaveLength(5);
+    expect(document.body.querySelector(".cfg-assunto-titulo")?.textContent).toBe("Títulos");
+    expect(document.body.querySelectorAll('.pc-linha[data-propriedade="posição"]')).toHaveLength(5);
   });
 
   it("as setas andam pela lista de assuntos", () => {
     abrir({ assunto: "trabalho" });
-    apertar("ArrowDown", aba("trabalho"));
+    apertar("ArrowUp", aba("trabalho"));
     expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
     apertar("ArrowUp", aba("mais-usadas"));
-    apertar("ArrowUp", aba("trabalho"));
-    // Dá a volta: de Trabalho, para cima, vai ao último.
+    // Dá a volta: de Geral, para cima, vai ao último.
     expect(aba("dados").getAttribute("aria-selected")).toBe("true");
+    apertar("ArrowDown", aba("dados"));
+    expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
   });
 
   it("a busca procura em todos os assuntos e mostra o caminho; clicar nele abre o assunto", () => {
     abrir();
-    digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "xyzzy");
-    expect(div.querySelector(".cfg-contagem")?.textContent).toMatch(/Nada encontrado/);
-    digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "tamanho");
-    const caminhos = Array.from(div.querySelectorAll(".cfg-caminho")).map((b) => b.textContent);
+    digitar(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!, "xyzzy");
+    expect(document.body.querySelector(".cfg-contagem")?.textContent).toMatch(/Nada encontrado/);
+    digitar(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!, "tamanho");
+    const caminhos = Array.from(document.body.querySelectorAll(".cfg-caminho")).map((b) => b.textContent);
     expect(caminhos).toEqual(expect.arrayContaining(["Página e texto › Texto", "Títulos › Nível 2", "Citações › Citação longa"]));
     // Cada resultado é a linha de verdade: dá para mudar ali.
-    expect(div.querySelector('.pc-linha[data-propriedade="tamanho"]')).not.toBeNull();
-    const nivel2 = Array.from(div.querySelectorAll<HTMLButtonElement>(".cfg-caminho")).find((b) => b.textContent === "Títulos › Nível 2")!;
+    expect(document.body.querySelector('.pc-linha[data-propriedade="tamanho"]')).not.toBeNull();
+    const nivel2 = Array.from(document.body.querySelectorAll<HTMLButtonElement>(".cfg-caminho")).find((b) => b.textContent === "Títulos › Nível 2")!;
     act(() => nivel2.click());
     expect(aba("titulos").getAttribute("aria-selected")).toBe("true");
-    expect(div.querySelector<HTMLInputElement>(".cfg-busca")!.value).toBe("");
+    expect(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!.value).toBe("");
   });
 
   it("os resultados do mesmo lugar dividem um caminho só (as linhas do Nível 2)", () => {
     abrir();
-    digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "nivel 2");
-    const caminhos = Array.from(div.querySelectorAll(".cfg-caminho")).map((b) => b.textContent);
+    digitar(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!, "nivel 2");
+    const caminhos = Array.from(document.body.querySelectorAll(".cfg-caminho")).map((b) => b.textContent);
     expect(caminhos).toEqual(["Títulos › Nível 2"]);
     // As quatro mais usadas e as outras do nível (o resto também se acha, mesmo com "Mostrar todas" fechado).
-    expect(div.querySelectorAll(".pc-linha").length).toBeGreaterThan(4);
-    expect(Array.from(div.querySelectorAll<HTMLElement>(".pc-linha")).map((l) => l.dataset.propriedade)).toEqual(expect.arrayContaining(["destaque", "posição", "tamanho", "página nova", "espaço antes"]));
+    expect(document.body.querySelectorAll(".pc-linha").length).toBeGreaterThan(4);
+    expect(Array.from(document.body.querySelectorAll<HTMLElement>(".pc-linha")).map((l) => l.dataset.propriedade)).toEqual(expect.arrayContaining(["destaque", "posição", "tamanho", "página nova", "espaço antes"]));
   });
 
   it("Esc limpa a busca quando há texto nela; sem texto, fecha a janela", () => {
     const { aoFechar } = abrir({ focarNaBusca: true });
-    const campo = div.querySelector<HTMLInputElement>(".cfg-busca")!;
+    const campo = document.body.querySelector<HTMLInputElement>(".cfg-busca input")!;
     digitar(campo, "fonte");
     apertar("Escape", campo);
     expect(campo.value).toBe("");
@@ -515,9 +523,11 @@ describe("a janela aberta", () => {
 
   it("o menu suspenso (a 1000 px) tem os mesmos assuntos e troca de assunto", () => {
     abrir();
-    const menu = div.querySelector<HTMLSelectElement>("select.cfg-menu")!;
-    expect(Array.from(menu.options).map((o) => o.value)).toEqual(ASSUNTOS.map((a) => a.id));
-    mudarSelect(menu, "notas");
+    const menu = document.body.querySelector<HTMLInputElement>('.cfg-menu input[aria-label="Assunto"]')!;
+    expect(menu.value).toBe("Geral");
+    abrirALista(menu);
+    expect(linhasDaLista()).toEqual(ASSUNTOS.map((a) => a.nome));
+    act(() => document.body.querySelector<HTMLElement>('[role="option"][id$="-notas"]')!.click());
     expect(aba("notas").getAttribute("aria-selected")).toBe("true");
   });
 
@@ -551,13 +561,14 @@ describe("a janela aberta", () => {
       ),
     );
     expect(aba("fora-da-norma").querySelector(".cfg-numero")?.textContent).toBe("1");
-    expect(div.querySelector<HTMLOptionElement>('select.cfg-menu option[value="fora-da-norma"]')?.textContent).toBe("Fora da norma (1)");
+    abrirALista(document.body.querySelector<HTMLInputElement>('.cfg-menu input[aria-label="Assunto"]')!);
+    expect(linhasDaLista()).toContain("Fora da norma (1)");
   });
 });
 
 describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)", () => {
-  const botaoTodas = () => div.querySelector<HTMLButtonElement>(".cfg-mostrar-todas");
-  const propriedades = () => Array.from(div.querySelectorAll<HTMLElement>(".pc-linha")).map((l) => l.dataset.propriedade);
+  const botaoTodas = () => document.body.querySelector<HTMLButtonElement>(".cfg-resto > .ap-botao");
+  const propriedades = () => Array.from(document.body.querySelectorAll<HTMLElement>(".pc-linha")).map((l) => l.dataset.propriedade);
 
   it("Mais usadas não tem “Mostrar todas”; cada assunto tem, no fim, com o número de linhas", () => {
     abrir();
@@ -575,7 +586,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     expect(botaoTodas()?.textContent).toBe("Mostrar só as mais usadas");
     expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("true");
     expect(propriedades()).toEqual(expect.arrayContaining(["lugar das notas", "numeração das notas", "tamanho", "entrelinha"]));
-    expect(Array.from(div.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(["Nota de rodapé"]);
+    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(["Nota de rodapé"]);
     act(() => botaoTodas()!.click());
     expect(propriedades()).toEqual(["lugar das notas", "numeração das notas"]);
   });
@@ -583,7 +594,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
   it("o resto grava como as outras linhas: “Todos os iguais”, no elemento dela, nunca “só este”", () => {
     const { gravacoes } = abrir({ assunto: "pagina-e-texto" });
     act(() => botaoTodas()!.click());
-    const hifen = div.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="hifenização"] [role="switch"]')!;
+    const hifen = document.body.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="hifenização"] [role="switch"]')!;
     act(() => hifen.click());
     expect(gravacoes).toEqual([["texto", [["hifenização", "sim"]]]]);
     expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).not.toBeNull();
@@ -591,16 +602,16 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
 
   it("Citações: o resto traz as Escolhas do autor de expressão e a Citação longa", () => {
     abrir({ assunto: "citacoes" });
-    const antes = div.querySelectorAll("fieldset.escolha").length;
+    const antes = document.body.querySelectorAll("fieldset.escolha").length;
     act(() => botaoTodas()!.click());
-    expect(div.querySelectorAll("fieldset.escolha").length).toBeGreaterThan(antes);
-    expect(Array.from(div.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação longa"]);
+    expect(document.body.querySelectorAll("fieldset.escolha").length).toBeGreaterThan(antes);
+    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação longa"]);
   });
 
   it("o caminho de um resultado do resto abre o assunto já com “Mostrar todas” aberto", () => {
     abrir();
-    digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "hifenizacao");
-    act(() => div.querySelector<HTMLButtonElement>(".cfg-caminho")!.click());
+    digitar(document.body.querySelector<HTMLInputElement>(".cfg-busca input")!, "hifenizacao");
+    act(() => document.body.querySelector<HTMLButtonElement>(".cfg-caminho")!.click());
     expect(aba("pagina-e-texto").getAttribute("aria-selected")).toBe("true");
     expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("true");
     expect(propriedades()).toContain("hifenização");
@@ -609,17 +620,17 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
   it("a Abertura mostra, recuadas embaixo dela, as folhas ligadas; as desligadas não aparecem", () => {
     abrir({ blocos: capaEResumos });
     // Fora da Abertura, a lista é a de sempre.
-    expect(div.querySelector(".cfg-folha")).toBeNull();
+    expect(document.body.querySelector(".cfg-folha")).toBeNull();
     act(() => aba("abertura").click());
-    const folhas = Array.from(div.querySelectorAll(".cfg-folha")).map((b) => b.textContent);
+    const folhas = Array.from(document.body.querySelectorAll(".cfg-folha")).map((b) => b.textContent);
     expect(folhas).toEqual(["Capa", "Resumo", "Sumário"]);
     // Elas ficam logo embaixo da Abertura.
-    const ordem = Array.from(div.querySelectorAll('[role="tablist"] [role="tab"]')).map((b) => b.id);
+    const ordem = Array.from(document.body.querySelectorAll('[role="tablist"] [role="tab"]')).map((b) => b.id);
     expect(ordem.slice(ordem.indexOf("cfg-aba-abertura"), ordem.indexOf("cfg-aba-abertura") + 4)).toEqual(["cfg-aba-abertura", "cfg-aba-folha:abertura.capa", "cfg-aba-folha:abertura.resumo", "cfg-aba-folha:abertura.sumario"]);
     expect(aba("abertura").getAttribute("aria-expanded")).toBe("true");
     // Outro assunto: as folhas se recolhem.
     act(() => aba("titulos").click());
-    expect(div.querySelector(".cfg-folha")).toBeNull();
+    expect(document.body.querySelector(".cfg-folha")).toBeNull();
   });
 
   it("clicar numa folha abre as escolhas dela; “Editar na Abertura” leva ao bloco dela", () => {
@@ -627,27 +638,27 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     abrir({ blocos: capaEResumos, assunto: "abertura", aoEditarNaAbertura });
     act(() => aba("folha:abertura.sumario").click());
     expect(aba("folha:abertura.sumario").getAttribute("aria-selected")).toBe("true");
-    expect(div.querySelector(".cfg-assunto-titulo")?.textContent).toBe("Sumário");
+    expect(document.body.querySelector(".cfg-assunto-titulo")?.textContent).toBe("Sumário");
     expect(propriedades()[0]).toBe("níveis");
     expect(propriedades().length).toBeGreaterThan(5);
     expect(botaoTodas()).toBeNull();
-    act(() => Array.from(div.querySelectorAll<HTMLButtonElement>(".cfg-assunto-cabeca .btn")).find((b) => b.textContent === "Editar na Abertura")!.click());
+    act(() => Array.from(document.body.querySelectorAll<HTMLButtonElement>(".cfg-assunto-cabeca .ap-botao")).find((b) => b.textContent === "Editar na Abertura")!.click());
     expect(aoEditarNaAbertura).toHaveBeenCalledWith(3);
   });
 
   it("a página da Abertura traz “Editar na Abertura” (no primeiro bloco) e, em “Mostrar todas”, o resto das folhas ligadas", () => {
     const aoEditarNaAbertura = vi.fn();
     abrir({ blocos: capaEResumos, assunto: "abertura", aoEditarNaAbertura, tiposNoTexto: ["glossario"] });
-    act(() => div.querySelector<HTMLButtonElement>(".cfg-abertura .btn")!.click());
+    act(() => document.body.querySelector<HTMLButtonElement>(".cfg-abertura .ap-botao")!.click());
     expect(aoEditarNaAbertura).toHaveBeenCalledWith();
     act(() => botaoTodas()!.click());
-    expect(Array.from(div.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(expect.arrayContaining(["Capa", "Resumo", "Palavras-chave", "Sumário", "Glossário"]));
+    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(expect.arrayContaining(["Capa", "Resumo", "Palavras-chave", "Sumário", "Glossário"]));
   });
 
   it("a folha com linha diferente do modelo leva o ponto, e a Abertura também", () => {
     abrir({ blocos: capaEResumos, assunto: "folha:abertura.sumario" });
     expect(aba("folha:abertura.sumario").querySelector(".cfg-ponto")).toBeNull();
-    const campo = div.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="níveis"] input.pc-campo')!;
+    const campo = document.body.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="níveis"] input')!;
     act(() => campo.focus());
     digitar(campo, "2");
     act(() => campo.blur());
@@ -658,14 +669,15 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
 
   it("uma folha que já não está ligada volta para a Abertura", () => {
     abrir({ assunto: "folha:abertura.errata", blocos: capaEResumos });
-    expect(div.querySelector('[role="tabpanel"]')?.getAttribute("aria-label")).toBe("Abertura");
+    expect(document.body.querySelector('[role="tabpanel"]')?.getAttribute("aria-label")).toBe("Abertura");
   });
 
   it("as setas andam também pelas folhas, e o menu suspenso (1000 px) as traz recuadas", () => {
     abrir({ blocos: capaEResumos, assunto: "abertura" });
     apertar("ArrowDown", aba("abertura"));
     expect(aba("folha:abertura.capa").getAttribute("aria-selected")).toBe("true");
-    const opcoes = Array.from(div.querySelectorAll<HTMLOptionElement>(".cfg-menu option")).map((o) => o.textContent);
+    abrirALista(document.body.querySelector<HTMLInputElement>('.cfg-menu input[aria-label="Assunto"]')!);
+    const opcoes = Array.from(document.body.querySelectorAll('[role="option"] .ap-menu__rotulo')).map((o) => o.textContent);
     expect(opcoes).toEqual(expect.arrayContaining(["\u00A0\u00A0\u00A0Capa", "\u00A0\u00A0\u00A0Sumário"]));
   });
 });
