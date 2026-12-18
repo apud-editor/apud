@@ -62,11 +62,12 @@
   align-items: center;
 }
 
-/* Uma remissiva: ver ou ver também, o termo, a seta, o outro termo, e o ✕ da linha. */
+/* Uma remissiva: ver ou ver também, o termo, a seta, o outro termo, e o ✕ da linha. As colunas têm largura fixa
+   para o cabeçalho ("Tipo · Termo · Remete a") cair em cima dos campos. */
 .je-remissiva,
 .je-cabeca--remissiva {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  grid-template-columns: 156px minmax(0, 1fr) var(--altura-24) minmax(0, 1fr) var(--altura-28);
   gap: var(--esp-8);
   align-items: center;
 }

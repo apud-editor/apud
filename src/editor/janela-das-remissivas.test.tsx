@@ -113,3 +113,14 @@ describe("a janela das remissivas", () => {
     expect(confirmado).toBeNull();
   });
 });
+
+describe("o cabeçalho das remissivas", () => {
+  it("usa as mesmas colunas da linha, para cada rótulo cair em cima do seu campo", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/estilo/janelas-da-escrita.css", "utf8");
+    const bloco = css.match(/\.je-remissiva,\s*\.je-cabeca--remissiva \{([^}]*)\}/);
+    expect(bloco).not.toBeNull();
+    // Largura fixa na primeira coluna (nada de `auto`, que muda de uma linha para o cabeçalho).
+    expect(bloco![1]).toMatch(/grid-template-columns: 156px minmax\(0, 1fr\)/);
+  });
+});
