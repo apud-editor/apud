@@ -44,6 +44,16 @@
 .ap-menu__escopo {
   padding: 0 0 var(--esp-6);
 }
+/* Só "todos" existe: o alto diz o que vale (a etiqueta pequena, como o nome de um grupo), sem escolha. */
+.ap-menu__escopo--so {
+  padding: var(--esp-4) var(--esp-10) var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 .ap-menu__escopo .ap-escolha {
   display: flex;
 }

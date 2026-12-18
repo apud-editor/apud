@@ -88,6 +88,8 @@ export interface CampoDoBloco {
   rotulo: string;
   /** O valor que vale para o bloco, como a tela o mostra. Vazio: o bloco não tem este valor. */
   valor: string;
+  /** O mesmo valor como o modelo o escreve ("12 pt", "à esquerda"): o que o "Desfazer" do aviso escreve de volta. */
+  valorEscrito: string;
   /** O campo está apagado: o bloco não tem este campo, ou ele não muda o PDF ali. */
   apagado: boolean;
   /** Por que está apagado (a dica do mouse), com de onde o valor vem. */
@@ -165,12 +167,13 @@ const mesmoValor = (campo: CampoDaBarra, a: string, b: string) =>
  * Os quatro campos da barra para o bloco do cursor. `modelo` é o do trabalho com as escolhas dele (o do PDF); `base`, o
  * modelo sem elas (a norma, para dizer o que mudou). Sem bloco ajustável (a Abertura), todos ficam apagados.
  */
-export function camposDoBloco(modelo: ModeloResolvido, base: ModeloResolvido | null, bloco: BlocoAjustavel | null): Record<CampoDaBarra, CampoDoBloco> {
-  const norma = base?.identificacao.nome ?? modelo.identificacao.nome;
+export function camposDoBloco(modelo: ModeloResolvido | null, base: ModeloResolvido | null, bloco: BlocoAjustavel | null): Record<CampoDaBarra, CampoDoBloco> {
+  const norma = base?.identificacao.nome ?? modelo?.identificacao.nome ?? "";
   const vazio = (id: CampoDaBarra, porque: string): CampoDoBloco => ({
     id,
     rotulo: ROTULOS[id],
     valor: "",
+    valorEscrito: "",
     apagado: true,
     porque,
     alcance: { todos: null, soEste: false },
@@ -181,7 +184,7 @@ export function camposDoBloco(modelo: ModeloResolvido, base: ModeloResolvido | n
     aceitaEscrever: false,
     diferenca: null,
   });
-  if (!bloco) return { letra: vazio("letra", "Letra"), tamanho: vazio("tamanho", "Tamanho"), entrelinha: vazio("entrelinha", "Entrelinha"), alinhamento: vazio("alinhamento", "Alinhamento") };
+  if (!bloco || !modelo) return { letra: vazio("letra", "Letra"), tamanho: vazio("tamanho", "Tamanho"), entrelinha: vazio("entrelinha", "Entrelinha"), alinhamento: vazio("alinhamento", "Alinhamento") };
 
   const letra = montarLetra(modelo, base, bloco, norma);
   const tabela = DESTINOS[bloco.tipo];
@@ -203,6 +206,7 @@ function montarLetra(modelo: ModeloResolvido, base: ModeloResolvido | null, bloc
     id: "letra",
     rotulo: ROTULOS.letra,
     valor,
+    valorEscrito: valor,
     apagado: !valor,
     alcance: { todos: "trabalho", soEste: false },
     elementoDeTodos: "texto",
@@ -245,6 +249,7 @@ function montar(id: Exclude<CampoDaBarra, "letra">, d: Destino, modelo: ModeloRe
     id,
     rotulo: d.rotulo ?? ROTULOS[id],
     valor,
+    valorEscrito: v?.texto ?? "",
     apagado: !v,
     ...(v ? {} : { porque: `${d.rotulo ?? ROTULOS[id]}: este bloco não tem.` }),
     alcance: { todos: doTrabalho ? "trabalho" : "iguais", soEste: aceitaSoEste },

@@ -855,8 +855,7 @@ export default function Editor({
         aoInserir={(o) => controle.aoPedir?.(o)}
         aoInserirDaLista={(o) => insercaoDoEditor.current?.(o)}
         titulos={titulos}
-        ajustes={ajustesCtl}
-        aoAbrirPainel={aoAbrirPainel}
+        aoMudarTodos={aoMudarTodos}
         verElementos={verElementos}
         aoAlternarVerElementos={alternarVerElementos}
         {...(esquerda ? {} : { estrutura: { aberta: estruturaAberta, aoAlternar: alternarEstrutura } })}
