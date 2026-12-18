@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Botao } from "../pecas/Botao";
-import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { Icone as IconeDoEditor } from "../editor/icones";
 import { PontoQueFalta } from "../pecas/Campo";
 import { Etiqueta } from "../pecas/Etiqueta";
 import Icone from "../pecas/Icone";
@@ -877,212 +877,199 @@ function Autores(p: {
   /** O texto de leitor de tela de uma linha: "Sobrenome do autor 1", ou "Sobrenome (tradutor) 1" nas outras pessoas da obra. */
   const nomeDe = (antes: string, depois: string, i: number) => (p.termo ? `${antes} (${p.termo}) ${i + 1}` : `${antes} ${depois} ${i + 1}`);
   const trocar = (i: number, nova: AutorNoFormulario) => aoMudar(linhas.map((l, j) => (j === i ? nova : l)));
-  const mover = (i: number, passo: -1 | 1) => {
-    const copia = [...linhas];
-    [copia[i], copia[i + passo]] = [copia[i + passo], copia[i]];
+  /** As linhas de agora, para o arrasto (que muda a ordem várias vezes antes de a tela se refazer). */
+  const atuais = useRef(linhas);
+  atuais.current = linhas;
+  const lista = useRef<HTMLDivElement>(null);
+  const [arrastada, setArrastada] = useState<number | null>(null);
+  const moverPara = (de: number, para: number) => {
+    const copia = [...atuais.current];
+    const [linha] = copia.splice(de, 1);
+    copia.splice(para, 0, linha);
+    atuais.current = copia;
     aoMudar(copia);
   };
+  const idDaAlca = (i: number) => p.id(`${p.prefixo}.${i}.alca`);
 
-  /** O ⋯ de cada linha (R6j, prévia aprovada pelo Francisco): trocar entre pessoa e instituição, o dado raro do nome, subir,
-   * descer e tirar. Antes, uma lista do sistema ("Pessoa ▾") e cinco botões soltos em cada linha. */
-  const opcoesDaLinha = (a: AutorNoFormulario, i: number): ItemDoMenu[] => {
-    const itens: ItemDoMenu[] = [
-      a.tipo === "pessoa"
-        ? {
-            tipo: "item",
-            id: "instituicao",
-            rotulo: "Trocar por instituição",
-            aoEscolher: () => trocar(i, instituicaoVazia()),
-          }
-        : {
-            tipo: "item",
-            id: "pessoa",
-            rotulo: "Trocar por pessoa",
-            aoEscolher: () => trocar(i, pessoaVazia()),
-          },
-    ];
-    if (
-      p.comPartes &&
-      (a.tipo === "pessoa"
-        ? a.conhecido === undefined
-        : a.sigla === undefined && a.jurisdicao === undefined)
-    ) {
-      itens.push({
-        tipo: "item",
-        id: "partes",
-        rotulo:
-          a.tipo === "pessoa"
-            ? "Nome pelo qual é conhecida"
-            : "Sigla e jurisdição",
-        aoEscolher: () => {
-          trocar(
-            i,
-            a.tipo === "pessoa"
-              ? { ...a, conhecido: "" }
-              : { ...a, sigla: "", jurisdicao: "" },
-          );
-          setTimeout(() =>
-            document
-              .getElementById(
-                p.id(
-                  `${p.prefixo}.${i}.${a.tipo === "pessoa" ? "conhecido" : "sigla"}`,
-                ),
-              )
-              ?.focus(),
-          );
-        },
+  /** A alça (R6j, prévia aprovada pelo Francisco): arrastar com o mouse muda a ordem; com o teclado, as setas para cima e
+   * para baixo. Antes, "↑" e "↓" em cada linha. */
+  const arrastar = (i: number, ev: React.PointerEvent<HTMLButtonElement>) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    let atual = i;
+    setArrastada(i);
+    const mexer = (e: PointerEvent) => {
+      const blocos = Array.from(lista.current?.querySelectorAll<HTMLElement>(":scope > .autor") ?? []);
+      const abaixo = blocos.findIndex((b) => {
+        const r = b.getBoundingClientRect();
+        return e.clientY < r.top + r.height / 2;
       });
-    }
-    if (linhas.length > 1) {
-      itens.push(
-        { tipo: "separador", id: "s1" },
-        {
-          tipo: "item",
-          id: "subir",
-          rotulo: "Subir",
-          desativado: i === 0,
-          aoEscolher: () => mover(i, -1),
-        },
-        {
-          tipo: "item",
-          id: "descer",
-          rotulo: "Descer",
-          desativado: i === linhas.length - 1,
-          aoEscolher: () => mover(i, 1),
-        },
-      );
-    }
-    itens.push(
-      { tipo: "separador", id: "s2" },
-      {
-        tipo: "item",
-        id: "tirar",
-        rotulo: "Tirar",
-        icone: "apagar",
-        perigoso: true,
-        aoEscolher: () => aoMudar(linhas.filter((_, j) => j !== i)),
-      },
-    );
-    return itens;
+      const destino = abaixo === -1 ? blocos.length - 1 : abaixo > atual ? abaixo - 1 : abaixo;
+      if (destino !== atual) {
+        moverPara(atual, destino);
+        atual = destino;
+        setArrastada(destino);
+      }
+    };
+    const soltar = () => {
+      document.removeEventListener("pointermove", mexer);
+      document.removeEventListener("pointerup", soltar);
+      document.removeEventListener("pointercancel", soltar);
+      setArrastada(null);
+    };
+    document.addEventListener("pointermove", mexer);
+    document.addEventListener("pointerup", soltar);
+    document.addEventListener("pointercancel", soltar);
   };
+  const teclarNaAlca = (i: number, ev: React.KeyboardEvent<HTMLButtonElement>) => {
+    const para = ev.key === "ArrowUp" ? i - 1 : ev.key === "ArrowDown" ? i + 1 : null;
+    if (para === null) return;
+    ev.preventDefault();
+    if (para < 0 || para >= linhas.length) return;
+    moverPara(i, para);
+    setTimeout(() => document.getElementById(idDaAlca(para))?.focus());
+  };
+
+  const abrirPartes = (a: AutorNoFormulario, i: number) => {
+    trocar(i, a.tipo === "pessoa" ? { ...a, conhecido: "" } : { ...a, sigla: "", jurisdicao: "" });
+    setTimeout(() => document.getElementById(p.id(`${p.prefixo}.${i}.${a.tipo === "pessoa" ? "conhecido" : "sigla"}`))?.focus());
+  };
+  const fecharPartes = (a: AutorNoFormulario, i: number) => {
+    if (a.tipo === "pessoa") trocar(i, { ...a, conhecido: undefined });
+    else trocar(i, { ...a, sigla: undefined, jurisdicao: undefined });
+    setTimeout(() => document.getElementById(p.id(`${p.prefixo}.${i}.mais`))?.focus());
+  };
+  const partesAbertas = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? a.conhecido !== undefined : a.sigla !== undefined || a.jurisdicao !== undefined);
+
   // O nome do botão que põe mais uma linha: "Autor", "Organizador", "Tradutor".
-  const singular =
-    p.termo ?? (p.prefixo === "organizadores" ? "organizador" : "autor");
+  const singular = p.termo ?? (p.prefixo === "organizadores" ? "organizador" : "autor");
 
   return (
-    <fieldset
-      className={`grupo-form ${p.falta ? "falta" : ""}`}
-      title={p.falta ? "Vazio: o modelo mostra este dado" : undefined}
-    >
+    <fieldset className={`grupo-form ${p.falta ? "falta" : ""}`} title={p.falta ? "Vazio: o modelo mostra este dado" : undefined}>
       <legend>
         {p.rotulo}
         {p.falta && <PontoQueFalta />}
       </legend>
       {linhas.some((a) => a.tipo === "pessoa") ? (
-        <div className="linha-autor linha-autor__nomes" aria-hidden="true">
-          <span>Sobrenome</span>
-          <span>Prenomes</span>
+        <div className="autor__nomes" aria-hidden="true">
+          <span className="autor__nome-sobrenome">Sobrenome</span>
+          <span className="autor__nome-prenomes">Prenomes</span>
         </div>
       ) : null}
-      {linhas.map((a, i) => (
-        <div key={i} className="linha-autor">
-          {a.tipo === "pessoa" ? (
-            <>
-              <input
-                id={p.id(`${p.prefixo}.${i}.sobrenome`)}
-                aria-label={nomeDe("Sobrenome", "do autor", i)}
-                aria-invalid={p.erroDe(`${p.prefixo}.${i}.sobrenome`) ? true : undefined}
-                placeholder="Sobrenome"
-                value={a.sobrenome}
-                onChange={(ev) => trocar(i, { ...a, sobrenome: ev.target.value })}
-              />
-              <input
-                id={p.id(`${p.prefixo}.${i}.prenomes`)}
-                aria-label={nomeDe("Prenomes", "do autor", i)}
-                placeholder="Prenomes"
-                value={a.prenomes}
-                onChange={(ev) => trocar(i, { ...a, prenomes: ev.target.value })}
-              />
-            </>
-          ) : (
-            <input
-              id={p.id(`${p.prefixo}.${i}.nome`)}
-              aria-label={p.termo ? nomeDe("Nome da instituição", "", i) : `Nome da instituição ${i + 1}`}
-              aria-invalid={p.erroDe(`${p.prefixo}.${i}.nome`) ? true : undefined}
-              className="dobro"
-              placeholder={p.exemplo ?? "Nome da instituição, ou a sigla"}
-              value={a.nome}
-              onChange={(ev) => trocar(i, { ...a, nome: ev.target.value })}
-            />
-          )}
-          <BotaoDeMenu
-            nome={nomeDe("Mais opções", "do autor", i)}
-            itens={() => opcoesDaLinha(a, i)}
-          />
-          {p.comPartes && a.tipo === "pessoa" && a.conhecido !== undefined && (
-            <label className="campo-form linha-inteira" htmlFor={p.id(`${p.prefixo}.${i}.conhecido`)}>
-              Nome pelo qual é conhecida
-              <input
-                id={p.id(`${p.prefixo}.${i}.conhecido`)}
-                placeholder="Francisco Castro"
-                value={a.conhecido}
-                onChange={(ev) => trocar(i, { ...a, conhecido: ev.target.value })}
-              />
-            </label>
-          )}
-          {p.comPartes &&
-            a.tipo === "instituicao" &&
-            (a.sigla !== undefined || a.jurisdicao !== undefined) && (
-              <div className="partes-da-instituicao">
-                <label
-                  className="campo-form"
-                  htmlFor={p.id(`${p.prefixo}.${i}.sigla`)}
+      <div className="autores" ref={lista}>
+        {linhas.map((a, i) => (
+          <div key={i} className="autor" data-arrastada={arrastada === i ? "" : undefined}>
+            <div className={`autor__linha autor__linha--${a.tipo}`}>
+              {linhas.length > 1 ? (
+                <button
+                  type="button"
+                  id={idDaAlca(i)}
+                  className="autor__alca"
+                  aria-label={`${nomeDe("Mudar a ordem", "do autor", i)}: setas para cima e para baixo`}
+                  title="Arraste para mudar a ordem"
+                  onPointerDown={(ev) => arrastar(i, ev)}
+                  onKeyDown={(ev) => teclarNaAlca(i, ev)}
                 >
-                  Sigla
+                  <IconeDoEditor nome="alca" tamanho={16} />
+                </button>
+              ) : null}
+              {/* Pessoa ou instituição: a lista com caixa (escolha do Francisco em 18/12/2026, a partir do protótipo). */}
+              <span className="autor__tipo">
+                <select aria-label={nomeDe("Tipo", "do autor", i)} value={a.tipo} onChange={(ev) => trocar(i, ev.target.value === "pessoa" ? pessoaVazia() : instituicaoVazia())}>
+                  <option value="pessoa">Pessoa</option>
+                  <option value="instituicao">Instituição</option>
+                </select>
+                <Icone nome="abrir-lista" tamanho={15} />
+              </span>
+              {a.tipo === "pessoa" ? (
+                <>
                   <input
-                    id={p.id(`${p.prefixo}.${i}.sigla`)}
-                    placeholder="IBGE"
-                    value={a.sigla ?? ""}
-                    onChange={(ev) =>
-                      trocar(i, { ...a, sigla: ev.target.value })
-                    }
+                    id={p.id(`${p.prefixo}.${i}.sobrenome`)}
+                    className="autor__sobrenome"
+                    aria-label={nomeDe("Sobrenome", "do autor", i)}
+                    aria-invalid={p.erroDe(`${p.prefixo}.${i}.sobrenome`) ? true : undefined}
+                    placeholder="Sobrenome"
+                    value={a.sobrenome}
+                    onChange={(ev) => trocar(i, { ...a, sobrenome: ev.target.value })}
                   />
-                </label>
-                <label
-                  className="campo-form"
-                  htmlFor={p.id(`${p.prefixo}.${i}.jurisdicao`)}
-                >
-                  Jurisdição (órgão de governo)
                   <input
-                    id={p.id(`${p.prefixo}.${i}.jurisdicao`)}
-                    placeholder="Brasil"
-                    value={a.jurisdicao ?? ""}
-                    onChange={(ev) =>
-                      trocar(i, { ...a, jurisdicao: ev.target.value })
-                    }
+                    id={p.id(`${p.prefixo}.${i}.prenomes`)}
+                    className="autor__prenomes"
+                    aria-label={nomeDe("Prenomes", "do autor", i)}
+                    placeholder="Prenomes"
+                    value={a.prenomes}
+                    onChange={(ev) => trocar(i, { ...a, prenomes: ev.target.value })}
                   />
-                </label>
+                </>
+              ) : (
+                <input
+                  id={p.id(`${p.prefixo}.${i}.nome`)}
+                  className="autor__instituicao"
+                  aria-label={p.termo ? nomeDe("Nome da instituição", "", i) : `Nome da instituição ${i + 1}`}
+                  aria-invalid={p.erroDe(`${p.prefixo}.${i}.nome`) ? true : undefined}
+                  placeholder={p.exemplo ?? "Nome da instituição, ou a sigla"}
+                  value={a.nome}
+                  onChange={(ev) => trocar(i, { ...a, nome: ev.target.value })}
+                />
+              )}
+              <span className="autor__tirar">
+                <BotaoDeIcone nome={nomeDe("Tirar", "o autor", i)} icone="apagar" altura={28} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))} />
+              </span>
+            </div>
+            {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && <span className="erro-campo autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.sobrenome`)}</span>}
+            {p.erroDe(`${p.prefixo}.${i}.nome`) && <span className="erro-campo autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.nome`)}</span>}
+            {/* O dado raro do nome (5c-2): embaixo da linha, alinhado ao nome; aberto, vira campo com o × para fechar. */}
+            {p.comPartes && !partesAbertas(a) ? (
+              <span className="autor__abaixo autor__mais">
+                <Botao variante="quieto" altura={24} icone="novo" id={p.id(`${p.prefixo}.${i}.mais`)} onClick={() => abrirPartes(a, i)}>
+                  {a.tipo === "pessoa" ? "Nome pelo qual é conhecido" : "Sigla e jurisdição"}
+                </Botao>
+              </span>
+            ) : null}
+            {p.comPartes && partesAbertas(a) ? (
+              <div className="autor__abaixo autor__partes">
+                {a.tipo === "pessoa" ? (
+                  <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.conhecido`)}>
+                    Nome pelo qual é conhecido
+                    <input
+                      id={p.id(`${p.prefixo}.${i}.conhecido`)}
+                      placeholder="Francisco Castro"
+                      value={a.conhecido}
+                      onChange={(ev) => trocar(i, { ...a, conhecido: ev.target.value })}
+                    />
+                  </label>
+                ) : (
+                  <>
+                    <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.sigla`)}>
+                      Sigla
+                      <input id={p.id(`${p.prefixo}.${i}.sigla`)} placeholder="IBGE" value={a.sigla ?? ""} onChange={(ev) => trocar(i, { ...a, sigla: ev.target.value })} />
+                    </label>
+                    <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.jurisdicao`)}>
+                      Jurisdição (órgão de governo)
+                      <input
+                        id={p.id(`${p.prefixo}.${i}.jurisdicao`)}
+                        placeholder="Brasil"
+                        value={a.jurisdicao ?? ""}
+                        onChange={(ev) => trocar(i, { ...a, jurisdicao: ev.target.value })}
+                      />
+                    </label>
+                  </>
+                )}
+                <span className="autor__fechar">
+                  <BotaoDeIcone
+                    nome={`${a.tipo === "pessoa" ? "Tirar o nome pelo qual é conhecido" : "Tirar a sigla e a jurisdição"}: ${nomeDe("", "autor", i).trim()}`}
+                    icone="fechar"
+                    altura={28}
+                    onClick={() => fecharPartes(a, i)}
+                  />
+                </span>
               </div>
-            )}
-          {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && (
-            <span className="erro-campo">
-              {p.erroDe(`${p.prefixo}.${i}.sobrenome`)}
-            </span>
-          )}
-          {p.erroDe(`${p.prefixo}.${i}.nome`) && (
-            <span className="erro-campo">
-              {p.erroDe(`${p.prefixo}.${i}.nome`)}
-            </span>
-          )}
-        </div>
-      ))}
+            ) : null}
+          </div>
+        ))}
+      </div>
       <div className="adicionar-autor">
-        <Botao
-          variante="quieto"
-          altura={28}
-          icone="novo"
-          onClick={() => aoMudar([...linhas, pessoaVazia()])}
-        >
+        <Botao variante="quieto" altura={28} icone="novo" onClick={() => aoMudar([...linhas, pessoaVazia()])}>
           {singular.charAt(0).toUpperCase() + singular.slice(1)}
         </Botao>
       </div>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // O formulário da obra refeito na R6j (prévias aprovadas pelo Francisco em 18/12/2026): o tipo numa lista, os autores com
-// o ⋯ de cada linha e um só "+ Autor", as seções "A obra" e "Onde saiu", a referência pronta fora do formulário (na
+// “Pessoa ▾”, a alça, a lixeira e um só "+ Autor", as seções "A obra" e "Onde saiu", a referência pronta fora do formulário (na
 // coluna da direita da janela) e o "+ Tradutor" atrás de "Mais dados ›".
 import { act } from "react";
 import { describe, expect, it } from "vitest";
@@ -18,7 +18,6 @@ const estilo: EstiloDoFormulario = {
 const artigo = (autores: Referencia["autores"]): Referencia => ({ id: "a", tipo: "artigo", autores, titulo: "O ato de cuidar", data: { ano: 2004 } }) as Referencia;
 
 const porNome = (nome: string) => document.querySelector<HTMLElement>(`[aria-label="${nome}"]`);
-const itemDoMenu = (rotulo: string) => Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((b) => b.textContent?.trim() === rotulo);
 const botaoComTexto = (raiz: ParentNode, texto: RegExp) => Array.from(raiz.querySelectorAll<HTMLButtonElement>("button")).find((b) => texto.test(b.textContent ?? ""));
 const valores = (div: HTMLElement, nome: RegExp) =>
   Array.from(div.querySelectorAll<HTMLInputElement>("input"))
@@ -60,45 +59,58 @@ describe("o formulário da obra (R6j)", () => {
     expect(m.div.querySelector(".tipo-lista__nome")?.textContent).toBe("Artigo de revista");
   });
 
-  it("os autores: um só “+ Autor” no fim, e as outras ações no ⋯ de cada linha", async () => {
+  it("os autores: “Pessoa ▾”, a lixeira à vista e um só “+ Autor” no fim, sem o ⋯", async () => {
     await abrir(artigo([{ sobrenome: "Merhy", prenomes: "Emerson Elias" }]));
-    // Sem a lista "Pessoa/Instituição" e sem os botões de antes na linha.
-    expect(m.div.querySelector("select")?.getAttribute("aria-label") ?? "").not.toMatch(/Tipo do autor/);
+    expect(porNome("Mais opções do autor 1")).toBeNull();
     expect(botaoComTexto(m.div, /^\+ Pessoa$|^\+ Instituição$|^Tirar$|^↑$|^↓$/)).toBeUndefined();
-    const mais = botaoComTexto(m.div, /^Autor$/)!;
-    expect(mais).toBeDefined();
-    await m.clicar(mais);
+    expect((porNome("Tipo do autor 1") as HTMLSelectElement).value).toBe("pessoa");
+    // Uma linha só: sem a alça (não há ordem a mudar).
+    expect(porNome("Mudar a ordem do autor 1: setas para cima e para baixo")).toBeNull();
+    await m.clicar(botaoComTexto(m.div, /^Autor$/)!);
     expect(valores(m.div, /^Sobrenome do autor/)).toEqual(["Merhy", ""]);
-
-    // Com uma linha só, o ⋯ não oferece subir nem descer.
-    await m.clicar(porNome("Mais opções do autor 1")!);
-    expect(itemDoMenu("Subir")).toBeDefined();
-    expect(itemDoMenu("Descer")).toBeDefined();
-    await m.clicar(itemDoMenu("Descer")!);
-    expect(valores(m.div, /^Sobrenome do autor/)).toEqual(["", "Merhy"]);
-
-    await m.clicar(porNome("Mais opções do autor 1")!);
-    await m.clicar(itemDoMenu("Tirar")!);
-    expect(valores(m.div, /^Sobrenome do autor/)).toEqual(["Merhy"]);
-    await m.clicar(porNome("Mais opções do autor 1")!);
-    expect(itemDoMenu("Subir")).toBeUndefined();
-    expect(itemDoMenu("Descer")).toBeUndefined();
+    expect(porNome("Mudar a ordem do autor 1: setas para cima e para baixo")).not.toBeNull();
+    await m.clicar(porNome("Tirar o autor 1")!);
+    expect(valores(m.div, /^Sobrenome do autor/)).toEqual([""]);
   });
 
-  it("os autores: “Trocar por instituição” e “Nome pelo qual é conhecida” pelo ⋯", async () => {
+  it("os autores: a alça muda a ordem pelo teclado, e o foco acompanha a linha", async () => {
+    await abrir(artigo([{ sobrenome: "Merhy" }, { sobrenome: "Franco" }, { sobrenome: "Lima" }]));
+    await m.tecla(porNome("Mudar a ordem do autor 1: setas para cima e para baixo")!, "ArrowDown");
+    expect(valores(m.div, /^Sobrenome do autor/)).toEqual(["Franco", "Merhy", "Lima"]);
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Mudar a ordem do autor 2: setas para cima e para baixo");
+    await m.tecla(document.activeElement!, "ArrowUp");
+    expect(valores(m.div, /^Sobrenome do autor/)).toEqual(["Merhy", "Franco", "Lima"]);
+    // Na primeira linha, a seta para cima não faz nada.
+    await m.tecla(porNome("Mudar a ordem do autor 1: setas para cima e para baixo")!, "ArrowUp");
+    expect(valores(m.div, /^Sobrenome do autor/)).toEqual(["Merhy", "Franco", "Lima"]);
+  });
+
+  it("os autores: “+ Nome pelo qual é conhecido” abre o campo embaixo; o × fecha e tira o dado", async () => {
     await abrir(artigo([{ sobrenome: "Castro", prenomes: "Francisco" }]));
     expect(m.div.querySelector('[id$="autores.0.conhecido"]')).toBeNull();
-    await m.clicar(porNome("Mais opções do autor 1")!);
-    await m.clicar(itemDoMenu("Nome pelo qual é conhecida")!);
-    expect(m.div.querySelector('[id$="autores.0.conhecido"]')).not.toBeNull();
-    // Aberto, o item sai do ⋯.
-    await m.clicar(porNome("Mais opções do autor 1")!);
-    expect(itemDoMenu("Nome pelo qual é conhecida")).toBeUndefined();
-    await m.clicar(itemDoMenu("Trocar por instituição")!);
+    await m.clicar(botaoComTexto(m.div, /Nome pelo qual é conhecido/)!);
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
+    const campo = m.div.querySelector<HTMLInputElement>('[id$="autores.0.conhecido"]')!;
+    expect(document.activeElement).toBe(campo);
+    expect(botaoComTexto(m.div, /Nome pelo qual é conhecido/)).toBeUndefined();
+    await m.clicar(porNome("Tirar o nome pelo qual é conhecido: autor 1")!);
+    expect(m.div.querySelector('[id$="autores.0.conhecido"]')).toBeNull();
+    expect(botaoComTexto(m.div, /Nome pelo qual é conhecido/)).toBeDefined();
+  });
+
+  it("os autores: “Pessoa ▾” troca por instituição, que tem “+ Sigla e jurisdição”", async () => {
+    await abrir(artigo([{ sobrenome: "Castro", prenomes: "Francisco" }]));
+    const tipo = porNome("Tipo do autor 1") as HTMLSelectElement;
+    await act(async () => {
+      tipo.value = "instituicao";
+      tipo.dispatchEvent(new Event("change", { bubbles: true }));
+    });
     expect(m.div.querySelector('[id$="autores.0.nome"]')).not.toBeNull();
-    await m.clicar(porNome("Mais opções do autor 1")!);
-    expect(itemDoMenu("Trocar por pessoa")).toBeDefined();
-    expect(itemDoMenu("Sigla e jurisdição")).toBeDefined();
+    expect(m.div.querySelector('[id$="autores.0.sobrenome"]')).toBeNull();
+    await m.clicar(botaoComTexto(m.div, /Sigla e jurisdição/)!);
+    expect(m.div.querySelector('[id$="autores.0.sigla"]')).not.toBeNull();
+    expect(m.div.querySelector('[id$="autores.0.jurisdicao"]')).not.toBeNull();
   });
 
   it("as seções “A obra” e “Onde saiu”, com o título numa e a revista na outra", async () => {

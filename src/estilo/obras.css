@@ -286,6 +286,8 @@
 .form-ref .campo-form select,
 .form-ref .linha-autor input,
 .form-ref .linha-autor select,
+.form-ref .autor__linha input,
+.form-ref .autor__linha select,
 .form-ref .data-form input,
 .form-ref .data-form select,
 .form-ref .campo-form textarea {
@@ -308,6 +310,8 @@
 .form-ref .campo-form select:focus,
 .form-ref .linha-autor input:focus,
 .form-ref .linha-autor select:focus,
+.form-ref .autor__linha input:focus,
+.form-ref .autor__linha select:focus,
 .form-ref .data-form input:focus,
 .form-ref .data-form select:focus,
 .form-ref .campo-form textarea:focus {
@@ -876,23 +880,177 @@
   align-items: center;
 }
 
-/* ── Os autores (R6j, prévia aprovada): Sobrenome e Prenomes lado a lado, e o ⋯ de cada linha ── */
-.form-ref .linha-autor {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--altura-32);
-  gap: var(--esp-8);
+/* ── Os autores (R6j, prévias aprovadas pelo Francisco em 18/12/2026) ──────────────────────────────────────────────
+   Cada linha: a alça (arrastar), "Pessoa ▾" (a lista com caixa, do protótipo), os nomes e a lixeira. Embaixo, alinhado ao
+   nome, "+ Nome pelo qual é conhecido" (ou "+ Sigla e jurisdição"); aberto, o campo com o × para fechar. Na gaveta (uma
+   coluna estreita), "Pessoa ▾" fica no alto da linha e os nomes embaixo; na janela da Biblioteca, tudo numa linha. */
+/* A alça fica na folga da esquerda: "Pessoa ▾" e os nomes alinham com os outros campos. */
+.form-ref .autores,
+.form-ref .autor__nomes {
+  margin-left: calc((var(--esp-16) + var(--esp-8)) * -1);
 }
-.form-ref .linha-autor__nomes {
-  margin-bottom: calc(var(--esp-6) * -1);
+.form-ref .autores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+}
+.form-ref .autor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  border-radius: var(--canto-8);
+}
+.form-ref .autor[data-arrastada] {
+  background: var(--hover);
+  box-shadow: 0 0 0 var(--esp-4) var(--hover);
+}
+.form-ref .autor__nomes,
+.form-ref .autor__linha {
+  display: grid;
+  grid-template-columns: var(--esp-16) minmax(0, 1fr) minmax(0, 1fr) var(--altura-28);
+  grid-template-areas:
+    "alca tipo tipo tirar"
+    ". sobrenome prenomes .";
+  column-gap: var(--esp-8);
+  row-gap: var(--esp-6);
+  align-items: center;
+}
+.form-ref .autor__linha--instituicao {
+  grid-template-areas:
+    "alca tipo tipo tirar"
+    ". nome nome .";
+}
+.form-ref .autor__nomes {
+  display: none;
+}
+.form-ref .autor__alca {
+  grid-area: alca;
+  display: grid;
+  place-items: center;
+  width: var(--esp-16);
+  height: var(--altura-32);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-6);
+  background: transparent;
+  color: var(--icone);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+}
+.form-ref .autor:is(:hover, :focus-within, [data-arrastada]) .autor__alca {
+  opacity: 1;
+}
+.form-ref .autor__alca:hover {
+  background: var(--hover);
   color: var(--texto);
+}
+.form-ref .autor__alca:focus-visible {
+  opacity: 1;
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.form-ref .autor[data-arrastada] .autor__alca {
+  cursor: grabbing;
+}
+.form-ref .autor__tipo {
+  grid-area: tipo;
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 140px;
+}
+.form-ref .autor__linha .autor__tipo select {
+  width: 100%;
+  padding-right: var(--esp-28);
+  appearance: none;
+  cursor: pointer;
+}
+.form-ref .autor__tipo > .ap-icone {
+  position: absolute;
+  right: var(--esp-10);
+  color: var(--icone);
+  pointer-events: none;
+}
+.form-ref .autor__sobrenome {
+  grid-area: sobrenome;
+}
+.form-ref .autor__prenomes {
+  grid-area: prenomes;
+}
+.form-ref .autor__instituicao {
+  grid-area: nome;
+}
+.form-ref .autor__tirar {
+  grid-area: tirar;
+  display: flex;
+  justify-content: center;
+}
+.form-ref .autor__abaixo {
+  margin-left: calc(var(--esp-16) + var(--esp-8));
+}
+.form-ref .autor__mais {
+  display: flex;
+}
+.form-ref .autor__mais .ap-botao {
+  margin-left: calc(var(--esp-6) * -1);
+  padding: 0 var(--esp-6);
+  color: var(--destaque);
   font-size: var(--letra-apoio);
-  line-height: var(--letra-apoio-linha);
-  font-weight: 500;
+}
+.form-ref .autor__partes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--altura-28);
+  column-gap: var(--esp-8);
+  row-gap: var(--esp-10);
+  align-items: end;
+  margin-top: var(--esp-4);
+}
+.form-ref .autor__partes:has(> :nth-child(3)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--altura-28);
+}
+.form-ref .autor__partes .campo-form {
+  color: var(--texto-2);
+}
+.form-ref .autor__fechar {
+  display: flex;
+  justify-content: center;
+  padding-bottom: var(--esp-2);
 }
 .form-ref .adicionar-autor {
   margin-left: calc(var(--esp-8) * -1);
 }
 .form-ref .adicionar-autor .ap-botao {
   color: var(--destaque);
+}
+/* Na janela da Biblioteca, larga: "Pessoa ▾", os nomes e a lixeira numa linha só, com os nomes das colunas no alto. */
+.ob-janela-da-obra .form-ref .autor__nomes,
+.ob-janela-da-obra .form-ref .autor__linha {
+  grid-template-columns: var(--esp-16) 112px minmax(0, 1fr) minmax(0, 1fr) var(--altura-28);
+  grid-template-areas: "alca tipo sobrenome prenomes tirar";
+}
+.ob-janela-da-obra .form-ref .autor__linha--instituicao {
+  grid-template-areas: "alca tipo nome nome tirar";
+}
+.ob-janela-da-obra .form-ref .autor__nomes {
+  display: grid;
+  margin-bottom: calc(var(--esp-4) * -1);
+  color: var(--texto);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.ob-janela-da-obra .form-ref .autor__nome-sobrenome {
+  grid-area: sobrenome;
+}
+.ob-janela-da-obra .form-ref .autor__nome-prenomes {
+  grid-area: prenomes;
+}
+.ob-janela-da-obra .form-ref .autor__tipo {
+  max-width: none;
+}
+.ob-janela-da-obra .form-ref .autor__abaixo {
+  margin-left: calc(var(--esp-16) + 112px + var(--esp-8) * 2);
 }
 
 /* ── A janela da obra, na Biblioteca (R6j): duas colunas, como o "Novo trabalho" ── */
