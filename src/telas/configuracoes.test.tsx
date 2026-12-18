@@ -384,10 +384,11 @@ describe("a janela aberta", () => {
     expect(fonte.value).toBe("Times New Roman");
     escolherNaLista(fonte, "Arial");
     expect(gravacoes).toEqual([["texto", [["fonte", "Arial"]]]]);
-    // A linha mostra o que vale agora, com o selo do trabalho e o “Voltar ao do modelo”.
+    // A linha mostra o que vale agora, com “na ABNT: …” (sem repetir “Deste trabalho”) e o “Voltar ao do modelo”.
     expect(document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!.value).toBe("Arial");
     const linha = document.body.querySelector('.pc-linha[data-propriedade="fonte"]')!;
-    expect(linha.textContent).toContain("Deste trabalho");
+    expect(linha.textContent).toContain("na ABNT: Times New Roman");
+    expect(linha.textContent).not.toContain("Deste trabalho");
     expect(linha.textContent).toContain("Voltar ao do modelo");
     // O ponto aparece em Página e texto (e só nele).
     expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).not.toBeNull();
@@ -421,7 +422,7 @@ describe("a janela aberta", () => {
     expect(nome.getAttribute("title")).toContain("Você pode mudar");
   });
 
-  it("o valor do modelo não leva “Do modelo ABNT” nem “padrão” embaixo; o nome da norma fica na lista; mudar traz “Deste trabalho” e “na ABNT: …”", () => {
+  it("o valor do modelo não leva “Do modelo ABNT” nem “padrão” embaixo; o nome da norma fica na lista; mudar traz só “na ABNT: …”", () => {
     abrir();
     expect(document.body.textContent).not.toContain("Do modelo ABNT");
     expect(document.body.querySelector(".pc-origem")).toBeNull();
@@ -432,7 +433,7 @@ describe("a janela aberta", () => {
     act(() => fonte().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
     escolherNaLista(fonte(), "Arial");
     const linha = () => document.body.querySelector('.pc-linha[data-propriedade="fonte"]')!;
-    expect(linha().querySelector(".pc-origem")?.textContent).toBe("Deste trabalho");
+    expect(linha().querySelector(".pc-origem")).toBeNull();
     // “Diferente da norma” (M-38): a linha e o campo ficam marcados, e as palavras dizem o que a norma pede.
     expect(linha().hasAttribute("data-diferente")).toBe(true);
     expect(fonte().hasAttribute("data-diferente")).toBe(true);
