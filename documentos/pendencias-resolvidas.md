@@ -747,3 +747,7 @@ Eram os itens 1, 3 e 9 do grupo "Etapa 6" em `pendencias.md`, a parte "Modelo mu
 ## Resolvidas na R6k-3, o motor do tamanho e do "como no texto" (18/12/2026)
 Era a parte do motor do item 37a (o menu fica para a R6k-4). O detalhe está em `documentos/estado/R6k-3.md`.
 - **O tamanho no "só este" de um parágrafo e de uma lista, e o parágrafo da APA que continua um título de nível 4 ou 5**: o motor aceita o tamanho no Parágrafo e nas Listas (no elemento e no "só este", de 6 a 72 pt) e o leva ao PDF e ao Word, cada linha no mesmo lugar nos dois; o "só este" (e o Parágrafo mudado em "Iguais") do parágrafo que continua o título chega ao PDF. O menu fica para a R6k-4.
+
+## Resolvidas na R6k-2, um desfazer só (18/12/2026)
+Era a parte do Ctrl+Z do item 37b em `pendencias.md`.
+- **O Ctrl+Z não alcançava "O modelo mudou"** (item 37b): as decisões, como toda mudança de configuração, entram no histórico único, na ordem, junto com o texto; desfazer uma decisão traz de volta a pergunta e a marca do cabeçalho (`src/telas/desfazer-unico.test.tsx`).

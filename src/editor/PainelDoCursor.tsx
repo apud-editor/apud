@@ -1,6 +1,7 @@
 // Liga o painel completo ao editor: o alvo é o bloco do topo onde está o cursor (ou a
 // nota selecionada), e escrever uma exceção "só este" é gravar o atributo do bloco.
 
+import { despacharComoPasso } from "./historico-unico";
 import { useEffect, useSyncExternalStore } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -65,14 +66,15 @@ export function gravarExcecoes(editor: EditorTipTap, sel: SelecaoDoPainel, excec
     if (no?.type.name !== NO_DA_NOTA) return;
     const { excecoes: _antigas, ...resto } = (no.attrs.dados as NotaDeRodape) ?? { trechos: [] };
     const dados: NotaDeRodape = excecoes ? { ...resto, excecoes } : resto;
-    editor.view.dispatch(editor.state.tr.setNodeMarkup(sel.onde, undefined, { dados }));
+    despacharComoPasso(editor.view, editor.state.tr.setNodeMarkup(sel.onde, undefined, { dados }));
     return;
   }
   const no = doc.maybeChild(sel.onde);
   if (!no) return;
   let pos = 0;
   for (let i = 0; i < sel.onde; i++) pos += doc.child(i).nodeSize;
-  editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...no.attrs, excecoes: excecoes ?? null }));
+  // Um passo sozinho no Ctrl+Z (R6k-2): na janela Configurações, o Ctrl+Z o acha pela marca.
+  despacharComoPasso(editor.view, editor.state.tr.setNodeMarkup(pos, undefined, { ...no.attrs, excecoes: excecoes ?? null }));
 }
 
 export default function PainelDoCursor({

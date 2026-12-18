@@ -9,6 +9,7 @@ import type { Editor as EditorTipTap } from "@tiptap/core";
 import type { Referencia } from "../documento/modelo";
 import Editor from "./Editor";
 import { LugarDosAvisos, limparOsAvisos } from "../pecas/Aviso";
+import { mudarConfiguracao } from "./historico-unico";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -77,6 +78,16 @@ describe("o Desfazer do colar que trouxe obras (R6j)", () => {
   it("se o texto mudou depois do colar, o Desfazer não mexe nele nem tira as obras", async () => {
     const { editor, obras, desfazer } = await abrir();
     await act(async () => void editor.view.dispatch(editor.state.tr.insertText(" mais")));
+    await act(async () => botao("Desfazer")!.click());
+    expect(citacoes(editor)).toBe(1);
+    expect(desfazer).not.toHaveBeenCalled();
+    expect(obras).toHaveLength(1);
+    expect(div.textContent).toContain("Use Ctrl+Z");
+  });
+
+  it("se a configuração mudou depois do colar, o Desfazer recusa em vez de desfazê-la (R6k-2)", async () => {
+    const { editor, obras, desfazer } = await abrir();
+    await act(async () => void mudarConfiguracao(editor.view, 12, () => 14));
     await act(async () => botao("Desfazer")!.click());
     expect(citacoes(editor)).toBe(1);
     expect(desfazer).not.toHaveBeenCalled();

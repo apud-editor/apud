@@ -157,6 +157,14 @@ function EditorAberto({
 
   const [janela, setJanela] = useState<"salvar" | "sair" | "estilo" | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Sobe a cada "Descartar" e "Salvar": o Ctrl+Z das regras recomeça dali (R6k-2).
+  const [marco, setMarco] = useState(0);
+  /** O Ctrl+Z (R6k-2) devolve o modelo de antes. */
+  const porModelo = (m: Modelo): ModeloResolvido => {
+    atualAgora.current = m;
+    setAtual(m);
+    return somar(m);
+  };
 
   const mudar = (elemento: string, escrita: Escrita): ReturnType<EdicaoNaTela["mudar"]> => {
     const r = mudarNoModelo(deCima, atualAgora.current, elemento, escrita);
@@ -172,6 +180,13 @@ function EditorAberto({
     }
   };
 
+  /** "Descartar" e "Salvar": a tela recomeça do modelo salvo, e o Ctrl+Z não volta às regras de antes (R6k-2). */
+  const recomecar = (m: Modelo) => {
+    atualAgora.current = m;
+    setAtual(m);
+    setMarco((n) => n + 1);
+  };
+
   /** Grava o modelo da pessoa numa revisão nova, ou a cópia de um modelo do Apud como um modelo novo. */
   const gravar = async (texto: string) => {
     const loja = lojaDeModelos();
@@ -179,11 +194,13 @@ function EditorAberto({
     if (daPessoa) {
       const novo = novaRevisao(semPeca, texto || "Mudado no Editor de modelo.");
       const gravado = await loja.salvarRevisao(daPessoa, novo);
+      recomecar(gravado.modelo!);
       aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
       setAviso(`Modelo salvo (revisão ${novo.identificacao.revisao}). Os trabalhos que usam ${novo.identificacao.nome} vão mostrar o que mudou, para cada um decidir.`);
     } else {
       const novo = { ...renomearModelo(semPeca, texto), identificacao: { ...renomearModelo(semPeca, texto).identificacao, id: novoCodigoDeModelo() } };
       const gravado = await loja.criar(novo);
+      recomecar(gravado.modelo!);
       aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
       setAviso(`O modelo “${texto}” foi criado em Seus modelos. Daqui em diante, “Salvar modelo” grava nele.`);
     }
@@ -210,7 +227,7 @@ function EditorAberto({
           </p>
         </div>
         <span style={{ flex: 1, alignSelf: "stretch" }} data-tauri-drag-region />
-        <button type="button" className="btn" disabled={!naoSalvas.length} onClick={() => setAtual(edicao.salvo)} title="Desfaz as mudanças desde a última vez que o modelo foi salvo">
+        <button type="button" className="btn" disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} title="Desfaz as mudanças desde a última vez que o modelo foi salvo">
           Descartar
         </button>
         <button type="button" className="btn primario" disabled={!naoSalvas.length} onClick={() => setJanela("salvar")}>
@@ -421,6 +438,9 @@ function EditorAberto({
     deCima,
     modelo: resolvido,
     mudar,
+    lerModelo: () => atualAgora.current,
+    porModelo,
+    marco,
     cabecalho,
     alvoDoItem,
     indice: (abrir, atualNoPainel) => <IndiceDoModelo deCima={deCima} modelo={resolvido} alterados={alterados} atual={atualNoPainel} aoAbrir={abrir} nomeDeCima={nomeDeCima} />,

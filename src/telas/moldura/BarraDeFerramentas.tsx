@@ -17,6 +17,7 @@
 // inserir viram "+ Inserir ▾", "Ver elementos" vira só o ícone, o tipo do bloco fica com 112 px e a letra com 150 px. Abaixo
 // de 1100 px, o sobrescrito e as listas também vão para o ⋯.
 
+import { desfazer, podeDesfazer, podeRefazer, refazer } from "../../editor/historico-unico";
 import { itensDoMenuDeInserir, jaExistem, type OpcaoDeInserir } from "../../editor/lista-de-inserir";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ChainedCommands, Editor as CampoDaAbertura } from "@tiptap/core";
@@ -138,8 +139,9 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         sobrescrito: e.isActive("superscript"),
         lista: e.isActive("bulletList"),
         listaEmSequencia: e.isActive("orderedList"),
-        podeDesfazer: e.can().undo(),
-        podeRefazer: e.can().redo(),
+        // Um histórico só, de texto e de configuração (R6k-2): apagado só sem nada dos dois.
+        podeDesfazer: podeDesfazer(e.state),
+        podeRefazer: podeRefazer(e.state),
         contexto: haBarraDeContexto(e.state),
       };
     },
@@ -175,6 +177,10 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
   const tipoAtual = TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco)?.para ?? null;
 
   const cmd = (fazer: (c: ChainedCommands) => ChainedCommands) => () => fazer(editor.chain().focus()).run();
+  const andarDaBarra = (andar: (v: EditorTipTap["view"]) => boolean) => {
+    andar(editor.view);
+    editor.commands.focus();
+  };
   // Na Abertura (M-10), o negrito, o itálico e o sobrescrito valem no campo do foco; a lista não existe lá.
   const noCampo = (fazer: (c: ChainedCommands) => ChainedCommands) => () => {
     if (naAbertura?.campo) fazer(naAbertura.campo.chain().focus()).run();
@@ -214,8 +220,8 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
     <div ref={raiz} className="md-barra" role="toolbar" aria-label="Formatação do texto" data-estreita={estreita ? "" : undefined} {...teclado}>
       {botaoDaEstrutura}
       {botaoDaEstrutura ? <Separador /> : null}
-      <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={!naAbertura && !estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.desfazer : cmd((c) => c.undo())} />
-      <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={!naAbertura && !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : cmd((c) => c.redo())} />
+      <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={!naAbertura && !estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.desfazer : () => andarDaBarra(desfazer)} />
+      <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={!naAbertura && !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : () => andarDaBarra(refazer)} />
       <Separador />
       {!naAbertura && estado.naTabela && contextoNoTipo ? (
         contextoNoTipo

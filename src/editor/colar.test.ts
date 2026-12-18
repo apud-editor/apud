@@ -16,6 +16,7 @@ import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { ImagemDeFora } from "../trazer/texto/forma";
+import { desfazer } from "./historico-unico";
 
 const amostra = (nome: string) => readFileSync(`${process.cwd()}/testes/colar/${nome}`, "utf8");
 // O jsdom não abre imagens: nos testes, a imagem entra como veio.
@@ -92,7 +93,7 @@ describe("colar no editor", () => {
     // O parágrafo vazio do fim é do editor: depois de uma lista no fim do texto, sempre há uma linha para sair dela.
     expect(blocos.map((b) => b.tipo)).toEqual(["paragrafo", "titulo", "paragrafo", "lista", "paragrafo"]);
     expect(blocos[1]).toMatchObject({ tipo: "titulo", nivel: 2, trechos: [{ texto: "Método" }] });
-    editor.commands.undo();
+    desfazer(editor.view);
     expect(editor.state.doc.eq(passos)).toBe(true);
   });
 
@@ -234,7 +235,7 @@ describe("as sugestões no colar (16f-2)", () => {
     expect(blocos[3]).toMatchObject({ titulo: [{ texto: "Atendimentos" }], fonte: [{ texto: "Dados da pesquisa." }] });
     expect((blocos[2] as Extract<Bloco, { tipo: "paragrafo" }>).trechos).toContainEqual({ citacao: { tipo: "parenteses", obras: [{ referencia: "silva2019" }] } });
     // Um Ctrl+Z volta o trecho como foi colado.
-    editor.commands.undo();
+    desfazer(editor.view);
     expect(editor.state.doc.eq(depoisDoColar)).toBe(true);
   });
 

@@ -12,6 +12,7 @@ import { LugarDosAvisos, limparOsAvisos } from "../pecas/Aviso";
 import { montagem } from "../pecas/montar-no-teste";
 import { ligarOAvisoDoTipo } from "./aviso-do-tipo";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
+import { mudarConfiguracao, oTopoEPassoDoApud } from "./historico-unico";
 
 const blocos: Bloco[] = [
   { tipo: "paragrafo", trechos: [{ texto: "Primeiro parágrafo." }] },
@@ -53,6 +54,15 @@ describe("o aviso das exceções que saem", () => {
     await m.clicar(aviso()!.querySelector("button")!);
     expect(editor.state.doc.child(1).type.name).toBe("paragraph");
     expect(aviso()).toBeNull();
+  });
+
+  it("sai quando a configuração muda, e o Ctrl+Z desfaz primeiro a configuração (R6k-2)", async () => {
+    await mudarOSegundoParaCitacao();
+    expect(aviso()).not.toBeNull();
+    await act(async () => void mudarConfiguracao(editor.view, 12, () => 14));
+    expect(aviso()).toBeNull();
+    expect(oTopoEPassoDoApud(editor.state)).toBe(true);
+    expect(editor.state.doc.child(1).type.name).toBe("citacaoLonga");
   });
 
   it("sai quando a pessoa volta a escrever", async () => {

@@ -11,6 +11,8 @@ import { editorDosBlocos } from "../documento/tiptap";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
 import { TextSelection } from "@tiptap/pm/state";
+import { desfazer, mudarConfiguracao } from "./historico-unico";
+import { LugarDosAvisos, limparOsAvisos } from "../pecas/Aviso";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -185,9 +187,32 @@ describe("o Localizar e substituir no editor", () => {
     await act(async () => void botao("Substituir todos").click());
     expect(texto()).toBe(antes.replace(/casa/gi, "rua"));
     expect(achadas()).toEqual([]);
-    act(() => void editor.commands.undo());
+    act(() => void desfazer(editor.view));
     expect(texto()).toBe(antes);
     expect(texto().startsWith("A Oi casa")).toBe(true);
+  });
+
+  it("o “Desfazer” do aviso da troca recusa se a configuração mudou depois (R6k-2)", async () => {
+    const avisos = document.createElement("div");
+    document.body.appendChild(avisos);
+    const raizDosAvisos = createRoot(avisos);
+    await act(async () => raizDosAvisos.render(<LugarDosAvisos />));
+    try {
+      await abrir("cartao");
+      await escrever(campo("Localizar"), "casa");
+      await escrever(campo("Substituir por"), "rua");
+      await act(async () => void botao("Substituir todos").click());
+      const trocado = texto();
+      await act(async () => void mudarConfiguracao(editor.view, 12, () => 14));
+      const desfazerDoAviso = Array.from(avisos.querySelectorAll("button")).find((b) => b.textContent === "Desfazer")!;
+      await act(async () => desfazerDoAviso.click());
+      expect(texto()).toBe(trocado);
+      expect(avisos.textContent).toContain("Use Ctrl+Z");
+    } finally {
+      act(() => limparOsAvisos());
+      act(() => raizDosAvisos.unmount());
+      avisos.remove();
+    }
   });
 
   it("'Substituir todos' deixa o campo de troca vazio apagar as palavras", async () => {
