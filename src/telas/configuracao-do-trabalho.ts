@@ -7,6 +7,7 @@
 // a barra, a Prévia, o salvamento): `por` é o mesmo caminho para a mudança da pessoa e para a do histórico, e por isso a
 // barra, o ⚙, a Prévia, "Diferente da norma" e o arquivo salvo acompanham o Ctrl+Z na hora.
 
+import type { Transaction } from "@tiptap/pm/state";
 import type { AjustesDoTrabalho, Trabalho } from "../arquivos/formato";
 import { escreverTodos, type Escrita } from "../editor/janelinha";
 import { trabalhoComModeloNovo, type ModeloMudou } from "../modelos/mudou";
@@ -36,8 +37,11 @@ export interface EstadoDaConfiguracao {
   origem: { modelo: ModeloResolvido; ajustes: AjustesDoTrabalho } | null;
 }
 
-/** Guarda a mudança no histórico: aplica com `fazer` e devolve a marca do passo (null sem editor, ou se `fazer` falhou). */
-export type GuardarNoHistorico = (antes: unknown, fazer: () => unknown) => number | null;
+/**
+ * Guarda a mudança no histórico: aplica com `fazer` e devolve a marca do passo (null sem editor, ou se `fazer` falhou).
+ * `junto` escreve no texto, no mesmo passo, o que muda nele (R6k-4).
+ */
+export type GuardarNoHistorico = (antes: unknown, fazer: () => unknown, junto?: (tr: Transaction) => void) => number | null;
 
 export type Resultado<T = object> = ({ ok: true; marca: number | null } & T) | { ok: false; erro: string };
 
@@ -64,7 +68,10 @@ export class ConfiguracaoDoTrabalho {
   /**
    * Uma mudança: `calcular` diz como a configuração fica (ou o erro). Ela vale na tela e entra no histórico como um passo.
    */
-  mudar<T extends object>(calcular: (antes: EstadoDaConfiguracao) => ({ ok: true; estado: EstadoDaConfiguracao } & T) | { ok: false; erro: string }): Resultado<T> {
+  mudar<T extends object>(
+    calcular: (antes: EstadoDaConfiguracao) => ({ ok: true; estado: EstadoDaConfiguracao } & T) | { ok: false; erro: string },
+    junto?: (tr: Transaction) => void,
+  ): Resultado<T> {
     const antes = this.p.ler();
     let r: ReturnType<typeof calcular> | null = null;
     const fazer = () => {
@@ -74,7 +81,7 @@ export class ConfiguracaoDoTrabalho {
       return r.estado;
     };
     const guardar = this.p.historico();
-    const marca = guardar ? guardar(antes, fazer) : (fazer(), null);
+    const marca = guardar ? guardar(antes, fazer, junto) : (fazer(), null);
     const feito = r as ReturnType<typeof calcular> | null;
     if (!feito) return { ok: false, erro: "Não foi possível mudar a configuração." };
     if (!feito.ok) return feito;
@@ -110,6 +117,23 @@ export class ConfiguracaoDoTrabalho {
       if (erro) return { ok: false, erro };
       return { ok: true, estado: { ...antes, ajustes }, avisos: r.avisos };
     });
+  }
+
+  /**
+   * O menu da barra (R6k-4): as escolhas do trabalho já calculadas (pelas funções do alcance, `src/modelos/alcance.ts`)
+   * e, quando houver, o que muda no texto (`junto`: o "só este" que sai dos blocos no "Igualar" e no "Iguais"). Tudo
+   * num passo só: um Ctrl+Z desfaz tudo, e um Ctrl+Y refaz tudo.
+   */
+  mudarEscolhas(escolhas: Readonly<Record<string, string>>, junto?: (tr: Transaction) => void): Resultado {
+    return this.mudar<object>((antes) => {
+      const nome = antes.modelo.identificacao.nome;
+      const ajustes = { ...antes.ajustes };
+      if (Object.keys(escolhas).length) ajustes[nome] = { ...escolhas };
+      else delete ajustes[nome];
+      const erro = this.problema(antes.modelo, ajustes);
+      if (erro) return { ok: false, erro };
+      return { ok: true, estado: { ...antes, ajustes } };
+    }, junto);
   }
 
   /** Uma escolha do autor: grava em ajustes[norma] só o que difere do padrão do perfil. */

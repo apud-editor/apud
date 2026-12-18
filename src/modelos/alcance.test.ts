@@ -16,6 +16,7 @@ import {
   ligarCitacaoAcompanha,
   mudarOTrabalhoTodo,
   NOME_DOS_BLOCOS_COM_SO_ESTE,
+  oQueIgualar,
   oQueMuda,
   type Escolhas,
   type PropriedadeDoAlcance,
@@ -231,6 +232,41 @@ describe("e) o que muda e o que fica", () => {
     expect(oQueMuda(abnt, {}, doc, { tipo: "iguais", elemento: "titulos" }, "tamanho").mudam).toEqual([i(0), i(5), i(9)]);
     expect(oQueMuda(abnt, {}, doc, { tipo: "iguais", elemento: "titulos" }, "entrelinha").mudam).toEqual([i(0), i(5)]);
     expect(oQueMuda(abnt, {}, doc, { tipo: "só este", blocos: [i(6)] }, "tamanho")).toEqual({ mudam: [i(6)], ficam: [] });
+  });
+});
+
+describe("f) R6k-4: o que o “Igualar” desfaz, o Quadro e o que está em volta do texto", () => {
+  const doc = comOTexto(abnt, TEXTO);
+  const inicio = fimDaAbertura(doc.blocos);
+
+  it("diz os elementos pelo nome do menu (“Título 1”, não “Nível 1”) e conta os blocos com “só este” fora do grupo da citação", () => {
+    const r = oQueIgualar(abnt, { "Títulos › Nível 1 › tamanho": "14 pt", "Parágrafo › entrelinha": "simples" }, doc, "tamanho");
+    // O parágrafo B e a lista têm "só este" no tamanho; a citação longa também tem, mas é do grupo dela.
+    expect(r).toEqual({ elementos: [{ elemento: "titulos.nivel1", nome: "Título 1" }], blocosSoEste: 2, ha: true });
+  });
+
+  it("um Título 3 mudado num texto sem título 3: zero blocos, mas o botão aparece", () => {
+    const semSoEste = comOTexto(abnt, [par("A")]);
+    expect(oQueIgualar(abnt, { "Títulos › Nível 3 › tamanho": "14 pt" }, semSoEste, "tamanho")).toEqual({ elementos: [{ elemento: "titulos.nivel3", nome: "Título 3" }], blocosSoEste: 0, ha: true });
+    expect(oQueIgualar(abnt, {}, semSoEste, "tamanho").ha).toBe(false);
+  });
+
+  it("“Iguais” na Tabela: o Quadro com valor próprio fica de fora, com o nome dele", () => {
+    const tabela = (especie?: "quadro"): Bloco => ({ tipo: "tabela", linhas: [[{ trechos: [{ texto: "x" }] }]], ...(especie ? { especie } : {}) }) as unknown as Bloco;
+    const d = comOTexto(abnt, [tabela(), tabela("quadro")]);
+    const i0 = fimDaAbertura(d.blocos);
+    const r = oQueMuda(abnt, { "Ilustrações › Tabela › Quadro › tamanho": "11 pt" }, d, { tipo: "iguais", elemento: "ilustracoes.tabela" }, "tamanho");
+    expect(r.mudam).toEqual([i0]);
+    expect(r.ficam).toEqual([{ elemento: "ilustracoes.tabela.quadro", nome: expect.any(String), blocos: [i0 + 1] }]);
+    // Sem o valor próprio, o Quadro acompanha a Tabela.
+    expect(oQueMuda(abnt, {}, d, { tipo: "iguais", elemento: "ilustracoes.tabela" }, "tamanho").mudam).toEqual([i0, i0 + 1]);
+  });
+
+  it("o trabalho todo devolve as notas, o número da página e a linha da fonte em “ficam”, sem blocos (a frase olha só quem tem)", () => {
+    const r = oQueMuda(abnt, {}, doc, { tipo: "trabalho todo" }, "tamanho");
+    const semBlocos = r.ficam.filter((f) => f.blocos.length === 0).map((f) => f.elemento);
+    expect(semBlocos).toEqual(expect.arrayContaining(["nota", "pagina.numero", "ilustracoes.fonte"]));
+    expect(inicio).toBeGreaterThan(0);
   });
 });
 

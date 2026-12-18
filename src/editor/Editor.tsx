@@ -847,13 +847,15 @@ export default function Editor({
         refazer(editor.view);
         if (comFoco) editor.commands.focus();
       },
-      mudarConfiguracao: (antes, fazer, geracao) =>
+      mudarConfiguracao: (antes, fazer, geracao, junto) =>
         editor.isDestroyed
           ? (fazer(), null)
           : mudarConfiguracao(editor.view, antes, fazer, {
               ...(geracao ? { geracao } : {}),
-              // O número escrito à mão nos títulos sai com a numeração automática no mesmo passo (o modelo já é o novo).
               junto: (tr) => {
+                // O que muda no texto junto (R6k-4: o "só este" dos blocos) vem antes do corte dos números.
+                junto?.(tr);
+                // O número escrito à mão nos títulos sai com a numeração automática no mesmo passo (o modelo já é o novo).
                 if (titulos.modelo) cortarNumerosEscritos(tr, titulos.modelo);
               },
             }),

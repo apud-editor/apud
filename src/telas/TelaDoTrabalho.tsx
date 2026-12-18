@@ -792,7 +792,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   /** O histórico do editor (R6k-2): sem editor ainda, a mudança vale sem entrar no Ctrl+Z. */
   const historicoDoEditor = (): GuardarNoHistorico | null => {
     const c = comandos.current;
-    return c ? (antes, fazer) => c.mudarConfiguracao(antes, fazer, edicao ? geracaoDaEdicao.current : undefined) : null;
+    return c ? (antes, fazer, junto) => c.mudarConfiguracao(antes, fazer, edicao ? geracaoDaEdicao.current : undefined, junto) : null;
   };
   const configuracao = useMemo(
     () => new ConfiguracaoDoTrabalho({ ler: () => lerConfiguracaoRef.current(), por: (e) => porConfiguracaoRef.current(e), historico: () => historicoDoEditorRef.current(), estilos: estilosEmbutidos }),
