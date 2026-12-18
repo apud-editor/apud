@@ -64,7 +64,7 @@ export type PropsDoMenu = {
   largura?: number;
   /** A busca no alto (opcional), com o foco ao abrir. */
   busca?: { rotulo: string; dica?: string };
-  /** "Todos os iguais · Só este", no topo, nos campos da barra do modelo. `rotuloDeTodos` troca o primeiro botão ("O trabalho
+  /** "Todos os iguais · Só este", no topo, nos campos da barra do modelo. `rotuloDeTodos` troca o primeiro botão ("Todos os parágrafos", "O trabalho
    * todo": o tamanho do parágrafo vale para o texto inteiro, R6k). `soTodos`: só existe "todos" (a lista de referências, o
    * tamanho de um parágrafo ainda sem exceção): o alto diz o que vale, sem escolha. */
   escopo?: { valor: EscopoDoMenu; aoMudar: (valor: EscopoDoMenu) => void; rotuloDeTodos?: string; soTodos?: boolean };

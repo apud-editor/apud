@@ -100,7 +100,7 @@ function useEscreverNaBarra({ campo, bloco, editor, titulos, aoMudarTodos, emMod
       escopo={{
         valor: escopo,
         aoMudar: setEscopo,
-        ...(campo.alcance.todos === "trabalho" ? { rotuloDeTodos: "O trabalho todo" } : {}),
+        ...(campo.alcance.todos === "trabalho" ? { rotuloDeTodos: campo.id === "tamanho" ? "Todos os parágrafos" : "O trabalho todo" } : {}),
         soTodos: !soEste,
       }}
       itens={itens()}

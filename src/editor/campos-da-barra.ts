@@ -20,7 +20,8 @@
 //
 // **O "só este" sai do motor**, e não desta tabela: ele aparece quando `propriedadesComExcecao` (modelos/excecoes.ts) aceita
 // a propriedade no bloco. Quando o motor passar a aceitar o tamanho de um parágrafo e de uma lista só (R6k-2), o menu deles
-// passa a dizer "O trabalho todo · Só este" sem mexer aqui.
+// passa a dizer "Todos os parágrafos · Só este" sem mexer aqui. (O tamanho diz "Todos os parágrafos", e não "o trabalho todo", para
+// ninguém achar que mexe em títulos e tabelas; a letra continua "O trabalho todo".)
 
 import type { Excecoes } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
@@ -333,5 +334,5 @@ export function fraseDoAviso(campo: CampoDoBloco, bloco: BlocoAjustavel, escopo:
   const valor = campo.id === "tamanho" ? `${tamanhoParaATela(escrito)} pt` : campo.id === "entrelinha" ? entrelinhaParaATela(escrito) : (achado(campo, escrito)?.rotulo ?? escrito);
   const rotulo = campo.rotulo;
   if (escopo === "este") return `${rotulo} ${valor} ${soNesteBloco(bloco)}`;
-  return `${rotulo} ${valor} em ${campo.alcance.todos === "trabalho" ? "todo o trabalho" : todosDoBloco(bloco)}`;
+  return `${rotulo} ${valor} em ${campo.alcance.todos === "trabalho" ? (campo.id === "tamanho" ? "todos os parágrafos" : "todo o trabalho") : todosDoBloco(bloco)}`;
 }

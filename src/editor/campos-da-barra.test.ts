@@ -70,11 +70,11 @@ describe.each(MODELOS)("os campos da barra em %s", (nome, base) => {
     expect(f.entrelinha.apagado).toBe(true);
   });
 
-  it("o tamanho do parágrafo escreve no Texto: o menu diz “o trabalho todo”", () => {
+  it("o tamanho do parágrafo escreve no Texto: o aviso diz “todos os parágrafos”", () => {
     const c = camposDoBloco(base, base, PARAGRAFO).tamanho;
     expect(c.alcance.todos).toBe("trabalho");
     expect(c.elementoDeTodos).toBe("texto");
-    expect(fraseDoAviso(c, PARAGRAFO, "todos", "14 pt")).toBe("Tamanho 14 pt em todo o trabalho");
+    expect(fraseDoAviso(c, PARAGRAFO, "todos", "14 pt")).toBe("Tamanho 14 pt em todos os parágrafos");
   });
 
   it("o alinhamento do título e da figura é a posição deles", () => {

@@ -77,6 +77,24 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     expect(janelinha()).toBeNull();
   });
 
+  it("o menu do tamanho diz “Todos os parágrafos”, para ninguém achar que muda títulos e tabelas; o da letra segue “O trabalho todo” (R6k)", async () => {
+    await abrirOTrabalho();
+    const abrirMenu = async (id: string) => {
+      const campo = div.querySelector<HTMLInputElement>(`[data-campo-da-barra="${id}"] input`)!;
+      await act(async () => {
+        campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+        await espera(20);
+      });
+      return document.querySelector(".ap-menu__escopo")?.textContent ?? "";
+    };
+    const tamanho = await abrirMenu("tamanho");
+    expect(tamanho).toContain("Todos os parágrafos");
+    expect(tamanho).not.toContain("O trabalho todo");
+    await apertar(document.activeElement!, { key: "Escape", code: "Escape" });
+    await act(async () => void (await espera(30)));
+    expect(await abrirMenu("letra")).toContain("O trabalho todo");
+  });
+
   it("o Alt+F abre a janelinha e leva o foco para dentro dela, não para o botão Fechar", async () => {
     const texto = await abrirOTrabalho();
     await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });
