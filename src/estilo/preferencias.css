@@ -3,24 +3,36 @@
 .pf {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-24);
   font-family: var(--fonte-interface);
   color: var(--texto);
 }
+/* Os assuntos se separam por uma linha fina (R6h-2, polimento): 20 px de cada lado, e o primeiro e o último encostam no
+   miolo da janela. */
 .pf-assunto {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-6);
+  gap: var(--esp-4);
+  padding: var(--esp-20) 0;
 }
+.pf-assunto + .pf-assunto {
+  border-top: 1px solid var(--linha-leve);
+}
+.pf-assunto:first-child {
+  padding-top: var(--esp-4);
+}
+.pf-assunto:last-child {
+  padding-bottom: var(--esp-4);
+}
+/* O título do assunto é menor que o da janela (15 px, o `letra-titulo`): antes tinha 18 px e a hierarquia ficava invertida. */
 .pf-assunto__titulo {
   display: flex;
   align-items: center;
   gap: var(--esp-8);
   margin: 0;
   color: var(--texto);
-  font-size: var(--letra-nome);
-  line-height: var(--letra-nome-linha);
-  font-weight: 600;
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
 }
 .pf-assunto__titulo .ap-icone {
   color: var(--icone);
@@ -45,7 +57,7 @@
 .pf-linha__nome {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-4);
+  gap: 0;
   flex: none;
   color: var(--texto);
   font-size: var(--letra-base);
@@ -96,6 +108,12 @@
   color: var(--perigo);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
+}
+
+/* "Sobre o Apud" no pé: o botão quieto tem 14 px de folga por dentro; ela sai para fora, e o ícone fica alinhado com o texto da janela. */
+.pf-sobre {
+  display: inline-block;
+  margin-left: calc(var(--esp-14) * -1);
 }
 
 /* A troca da pasta: de onde, para onde, o que vai e o que fica. */

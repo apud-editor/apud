@@ -75,7 +75,7 @@ export const FUNCOES = {
   "diferente-da-norma": f("Diferente da norma", "iconoir:edit-pencil"),
   "dados-do-trabalho": f("Dados do trabalho", "iconoir:info-circle"),
   // R6h: os assuntos das Preferências (Arquivos usa a pasta; Obras, a biblioteca)
-  aparencia: f("Aparência (Preferências)", "iconoir:palette"),
+  aparencia: f("Aparência (Preferências)", "desenhado:paleta"),
   // R6h-2: o seletor de tema só com ícones (Sistema, Claro, Escuro)
   "tema-do-sistema": f("Tema do sistema (Preferências)", "iconoir:computer"),
   "tema-claro": f("Tema claro (Preferências)", "iconoir:sun-light"),

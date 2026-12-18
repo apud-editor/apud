@@ -3,6 +3,7 @@
 // programa: o caminho feliz, a falha no meio, o nome repetido, a pasta recusada e o trabalho aberto gravado antes.
 // As regras da troca de verdade (copiar, conferir, só então tirar) são testadas no Rust (src-tauri/arquivos/src/troca.rs).
 
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AndamentoDaTroca, TrocaDaPasta, TrocaDaPastaDosTrabalhos } from "../../arquivos/armazenamento";
@@ -80,6 +81,21 @@ describe("a janela Preferências", () => {
     expect(sobre).toHaveBeenCalledOnce();
   });
 
+  it("o acabamento (polimento da R6h-2): o título do assunto é menor que o da janela, e os assuntos se separam por uma linha fina", () => {
+    const css = readFileSync("src/estilo/preferencias.css", "utf-8");
+    const titulo = css.match(/\.pf-assunto__titulo \{([^}]*)\}/)![1];
+    expect(titulo).toContain("font-size: var(--letra-titulo)");
+    expect(titulo).not.toContain("--letra-nome");
+    expect(readFileSync("src/estilo/pecas-janela.css", "utf-8")).toMatch(/\.ap-janela__titulo \{[^}]*font-size: var\(--letra-titulo\)/);
+    expect(css).toMatch(/\.pf-assunto \+ \.pf-assunto \{[^}]*border-top: 1px solid var\(--linha-leve\)/);
+  });
+
+  it("“Sobre o Apud” no pé fica dentro do `pf-sobre`, que o alinha com o texto da janela", async () => {
+    await abrir();
+    expect(botao("Sobre o Apud")!.closest(".pf-sobre")).not.toBeNull();
+    expect(readFileSync("src/estilo/preferencias.css", "utf-8")).toMatch(/\.pf-sobre \{[^}]*margin-left: calc\(var\(--esp-14\) \* -1\)/);
+  });
+
   it("o tema vale na hora", async () => {
     await abrir();
     await m.clicar(doc().querySelector('[aria-label="Tema"] [role="radio"][aria-label="Escuro"]')!);
@@ -97,7 +113,7 @@ describe("a janela Preferências", () => {
   });
 
   it("o assunto Aparência tem a paleta de cores, e a lua ficou só no tema Escuro", () => {
-    expect(FUNCOES.aparencia.traco).toBe("iconoir:palette");
+    expect(FUNCOES.aparencia.traco).toBe("desenhado:paleta");
     expect(FUNCOES["tema-escuro"].traco).toBe("iconoir:half-moon");
   });
 

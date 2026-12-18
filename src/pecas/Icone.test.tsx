@@ -64,4 +64,15 @@ describe("o Icone", () => {
     expect(pref.querySelectorAll("circle").length).toBe(3);
     expect(juntar.querySelectorAll("rect").length).toBe(1);
   });
+
+  it("a paleta de Aparência (R6h-2) tem cinco pontos cheios, que se veem a 20 px (os de traço da Iconoir sumiam)", async () => {
+    await m.desenhar(<Icone nome="aparencia" />);
+    const pontos = Array.from(m.div.querySelectorAll("svg circle"));
+    expect(pontos.length).toBe(5);
+    // Cheios e com o traço de 1,5 em volta: o ponto inteiro tem 2,7 de largura numa grade de 24 (a Iconoir tinha 1,5).
+    for (const c of pontos) {
+      expect(c.getAttribute("fill")).toBe("currentColor");
+      expect(Number(c.getAttribute("r")) * 2 + 1.5).toBeGreaterThan(2.5);
+    }
+  });
 });

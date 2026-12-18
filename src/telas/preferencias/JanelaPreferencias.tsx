@@ -122,9 +122,11 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
       aoFechar={aoFechar}
       {...(voltouDaTroca ? { focoInicial: "[data-trocar]" } : {})}
       frase={
-        <Botao variante="quieto" altura={32} icone="sobre-o-apud" onClick={aoAbrirSobre}>
-          Sobre o Apud
-        </Botao>
+        <span className="pf-sobre">
+          <Botao variante="quieto" altura={32} icone="sobre-o-apud" onClick={aoAbrirSobre}>
+            Sobre o Apud
+          </Botao>
+        </span>
       }
       acoes={
         <Botao altura={36} variante="principal" onClick={aoFechar}>
