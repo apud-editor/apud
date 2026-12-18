@@ -14,11 +14,13 @@ import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { aoApertarEnter } from "./localizador-digitado";
 import { Janelinha } from "../pecas/Janelinha";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { noPonto } from "../pecas/posicao";
 import type { Ancora } from "../pecas/useFlutuar";
 import { campoParaNota, notaParaCampo, oQueFazOEsc, type EstadoDaJanelaDaNota } from "./notas";
 import { prenderTab } from "./foco";
-import { ErroDaJanelinha, LinhasDaJanelinha, type MudarTodos } from "./Ajustes";
+import type { MudarTodos } from "./Ajustes";
+import { LinhasDoEngrenagem, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
 import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import { linhasDaJanelinha, escreverSoEste, type AplicarA, type BlocoAjustavel, type Escrita } from "./janelinha";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
@@ -215,7 +217,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   const fecharPelaJanelinha = () => {
     if (escDecidido.current) return;
     const l = abertas();
-    if (l.arroba || l.referencia || l.reconhecimento || document.querySelector("#formulario-da-citacao, .janela-citacao, .janelinha-citacao, .menu-arroba, .aviso-citacao")) return;
+    if (l.arroba || l.referencia || l.reconhecimento || document.querySelector("#formulario-da-citacao, .janela-citacao, .aviso-citacao")) return;
     const escrita = campoAgora.current ? campoParaNota(campoAgora.current.getJSON()) : null;
     if (oQueFazOEsc(escrita, estado.nota, mudouExcecoesAgora.current) === "guardar") confirmarRef.current();
     else aoFechar();
@@ -272,11 +274,11 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
         <EditorContent editor={campo} className="area-da-nota" />
         {colado && (
           <div className="colado-no-campo" role="status">
-            <p className="janelinha-aviso">
-              {fraseDoColar(colado)}{" "}
-              <button type="button" className="mini" aria-expanded={vendoColado} onClick={() => setVendoColado((v) => !v)}>
+            <p className="jn-colado">
+              <span>{fraseDoColar(colado)}</span>
+              <Botao variante="quieto" altura={24} aria-expanded={vendoColado} onClick={() => setVendoColado((v) => !v)}>
                 {vendoColado ? "Esconder" : "Ver o que não veio"}
-              </button>
+              </Botao>
             </p>
             {vendoColado && (
               <div className="conferencia-corpo">
@@ -285,33 +287,44 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
             )}
           </div>
         )}
-        {erro && <p className="erro-form">{erro}</p>}
+        {erro && (
+          <p className="jn-erro" role="alert">
+            {erro}
+          </p>
+        )}
         {linhasDoAjuste.length > 0 && (
-          <div className="ajustes-da-nota" role="group" aria-label="Ajustes desta nota no PDF">
-            <p className="janelinha-rotulo">Ajustes desta nota no PDF</p>
-            {/* No Editor de modelo (4b-6a), tudo muda o modelo: sem "só esta". */}
-            {!edicao && (
-              <div className="janelinha-seg" role="group" aria-label="Aplicar a">
-                <button type="button" className={aplicarA === "todos" ? "on" : ""} aria-pressed={aplicarA === "todos"} onClick={() => setAplicarA("todos")}>
-                  Todas as notas
-                </button>
-                <button type="button" className={aplicarA === "este" ? "on" : ""} aria-pressed={aplicarA === "este"} onClick={() => setAplicarA("este")}>
-                  Só esta
-                </button>
-              </div>
+          <div className="jn-ajustes" role="group" aria-label="Ajustes desta nota no PDF">
+            <div className="jn-ajustes__topo">
+              <span className="jn-rotulo">Ajustes no PDF</span>
+              {/* No Editor de modelo (4b-6a), tudo muda o modelo: sem "só esta". */}
+              {!edicao && (
+                <EscolhaEntrePoucas
+                  rotulo="Vale para"
+                  opcoes={[
+                    { valor: "este", rotulo: "Só este" },
+                    { valor: "todos", rotulo: "Iguais" },
+                  ]}
+                  valor={aplicarA}
+                  aoMudar={(v) => setAplicarA(v)}
+                />
+              )}
+            </div>
+            <LinhasDoEngrenagem linhas={linhasDoEngrenagem(linhasDoAjuste, blocoDaNota)} aoEscolher={(escrita) => escolherAjuste(escrita)} />
+            {erroDoAjuste && (
+              <p className="jn-erro" role="alert">
+                {erroDoAjuste}
+              </p>
             )}
-            <LinhasDaJanelinha linhas={linhasDoAjuste} aplicarA={aplicarA} marca=" · só nesta" aoEscolher={escolherAjuste} />
-            {erroDoAjuste && <ErroDaJanelinha texto={erroDoAjuste} />}
             {avisos.map((a) => (
-              <p key={a} className="janelinha-aviso" role="status">
+              <p key={a} className="jn-aviso" role="status">
                 {a}
               </p>
             ))}
-            <div className="ajustes-da-nota-pe">
-              {excecoes && Object.keys(excecoes).length > 0 && (
-                <button
-                  type="button"
-                  className="btn"
+            <div className="jn-ajustes__pe">
+              {excecoes && Object.keys(excecoes).length > 0 ? (
+                <Botao
+                  variante="quieto"
+                  altura={28}
                   onClick={() => {
                     setExcecoes(undefined);
                     setMudouExcecoes(true);
@@ -320,11 +333,13 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
                   }}
                 >
                   Voltar ao do modelo
-                </button>
+                </Botao>
+              ) : (
+                <span />
               )}
-              <button type="button" className="btn" onClick={() => confirmar({ painel: aplicarA })} title="Salva a nota e abre o painel completo, com todas as opções dela.">
+              <Botao variante="quieto" altura={28} onClick={() => confirmar({ painel: aplicarA })} title="Salva a nota e abre o painel completo, com todas as opções dela.">
                 Mais opções…
-              </button>
+              </Botao>
             </div>
           </div>
         )}

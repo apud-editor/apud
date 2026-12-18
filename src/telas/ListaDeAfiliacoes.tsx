@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
 import type { FormaDasAfiliacoes, QuandoNumerarAsAfiliacoes } from "../forma/afiliacoes";
 import { alternarLigacao, comNovaAfiliacao, comTextoDaAfiliacao, ligado, moverAfiliacao, previaDasAfiliacoes, semAfiliacao } from "./afiliacoes";
 
@@ -63,6 +65,7 @@ export default function ListaDeAfiliacoes({
   forma,
   focarAoAbrir,
   comMarcasNosAutores,
+  previaRecolhida,
 }: {
   dados: DadosDoTrabalho;
   aoMudar: (d: DadosDoTrabalho) => void;
@@ -70,17 +73,19 @@ export default function ListaDeAfiliacoes({
   focarAoAbrir?: boolean;
   /** Na Abertura, a ligação com os autores aparece aqui, uma linha por autor (em Dados, ela fica ao lado de cada nome). */
   comMarcasNosAutores?: boolean;
+  /** A prévia de como sai fica fechada atrás de "Ver como sai" (R6m-1, polimento; em Dados). Sem isto, ela fica sempre à vista, como na Abertura. */
+  previaRecolhida?: boolean;
 }) {
+  const [previaAberta, setPreviaAberta] = useState(false);
   const base = useId();
   const lista = dados.afiliacoes ?? [];
-  const campos = useRef<Array<HTMLInputElement | null>>([]);
   const focar = useRef<number | null>(focarAoAbrir ? Math.max(0, lista.findIndex((a) => !a.texto.trim())) : null);
 
   useEffect(() => {
     if (focar.current === null) return;
     const k = focar.current;
     focar.current = null;
-    campos.current[k]?.focus();
+    document.getElementById(`${base}-afiliacao-${k}`)?.focus();
   });
 
   const previa = forma ? previaDasAfiliacoes(dados, forma.forma, forma.numeros) : null;
@@ -93,39 +98,35 @@ export default function ListaDeAfiliacoes({
           <span className="numero-da-afiliacao" aria-hidden="true">
             {k + 1}
           </span>
-          <input
-            ref={(el) => {
-              campos.current[k] = el;
-            }}
+          <CampoDeTexto
             id={`${base}-afiliacao-${k}`}
-            aria-label={`Afiliação ${k + 1}`}
+            rotulo={`Afiliação ${k + 1}`}
             placeholder="Departamento, instituição"
             value={a.texto}
             autoComplete="off"
-            onChange={(e) => aoMudar(comTextoDaAfiliacao(dados, k, e.target.value))}
+            onChange={(v) => aoMudar(comTextoDaAfiliacao(dados, k, v))}
           />
-          <button type="button" className="mini" aria-label={`Subir a afiliação ${k + 1}`} disabled={k === 0} onClick={() => aoMudar(moverAfiliacao(dados, k, k - 1))}>
-            ↑
-          </button>
-          <button type="button" className="mini" aria-label={`Descer a afiliação ${k + 1}`} disabled={k === lista.length - 1} onClick={() => aoMudar(moverAfiliacao(dados, k, k + 1))}>
-            ↓
-          </button>
-          <button type="button" className="mini" aria-label={`Apagar a afiliação ${k + 1}`} onClick={() => aoMudar(semAfiliacao(dados, k))}>
-            Apagar
-          </button>
+          <BotaoDeIcone nome={`Subir a afiliação ${k + 1}`} icone="subir" altura={28} disabled={k === 0} onClick={() => aoMudar(moverAfiliacao(dados, k, k - 1))} />
+          <BotaoDeIcone nome={`Descer a afiliação ${k + 1}`} icone="descer" altura={28} disabled={k === lista.length - 1} onClick={() => aoMudar(moverAfiliacao(dados, k, k + 1))} />
+          <BotaoDeIcone nome={`Apagar a afiliação ${k + 1}`} icone="fechar" altura={28} perigoso onClick={() => aoMudar(semAfiliacao(dados, k))} />
         </div>
       ))}
-      <div>
-        <button
-          type="button"
-          className="mini"
+      <div className="la-botoes">
+        <Botao
+          variante="quieto"
+          altura={28}
           onClick={() => {
             focar.current = lista.length;
             aoMudar(comNovaAfiliacao(dados));
           }}
         >
           + Afiliação
-        </button>
+        </Botao>
+        {previaRecolhida && previa && previa.linhas.length > 0 && (
+          <Botao variante="quieto" altura={28} icone={previaAberta ? "abrir-lista" : "seta-direita"} aria-expanded={previaAberta} onClick={() => setPreviaAberta((a) => !a)}>
+            Ver como sai
+          </Botao>
+        )}
       </div>
 
       {comMarcasNosAutores && variosAutores && lista.length > 0 && (
@@ -139,13 +140,15 @@ export default function ListaDeAfiliacoes({
         </div>
       )}
 
-      <p className="dica-form">
-        {variosAutores
-          ? "Os números ao lado de cada autor dizem de quem é cada afiliação. No PDF, os números seguem a ordem dos autores."
-          : "Uma afiliação por linha, como deve sair. Apagando todas, a afiliação volta a ser o curso e a instituição."}
-      </p>
+      {!previaRecolhida && (
+        <p className="pc-nota">
+          {variosAutores
+            ? "Os números ao lado de cada autor dizem de quem é cada afiliação. No PDF, os números seguem a ordem dos autores."
+            : "Uma afiliação por linha, como deve sair. Apagando todas, a afiliação volta a ser o curso e a instituição."}
+        </p>
+      )}
 
-      {previa && previa.linhas.length > 0 && (
+      {previa && previa.linhas.length > 0 && (!previaRecolhida || previaAberta) && (
         <div className="previa-das-afiliacoes" aria-label="Como sai no PDF">
           <span className="rotulo-da-previa">Como sai{previa.emNota ? " (as afiliações vão em nota de rodapé)" : ""}</span>
           {previa.autores && <span className="previa-autores">{previa.autores}</span>}
@@ -157,12 +160,12 @@ export default function ListaDeAfiliacoes({
         </div>
       )}
       {previa && previa.semAfiliacao.length > 0 && (
-        <p className="dica-form" role="status">
+        <p className="pc-nota" role="status">
           {previa.semAfiliacao.length === 1 ? `${previa.semAfiliacao[0]} ainda não tem afiliação` : `${previa.semAfiliacao.join(", ")} ainda não têm afiliação`}: {comMarcasNosAutores ? "marque os números ao lado do nome, acima." : "marque os números ao lado do nome, em Autores."}
         </p>
       )}
       {previa && previa.deNinguem.length > 0 && (
-        <p className="aviso-form" role="status">
+        <p className="af-aviso" role="status">
           {avisoDeNinguem(previa.deNinguem, forma?.forma === "nota de rodapé")}
         </p>
       )}

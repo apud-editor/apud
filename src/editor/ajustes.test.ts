@@ -118,16 +118,31 @@ describe("o ⚙ da peça cabe na janelinha (R6k)", () => {
     const saida = renderToStaticMarkup(createElement(JanelinhaDeAjustes, { nome: "Título", ancora, linhas, aoEscolher: nada, excecoes: [], aoVoltar: nada, aoFechar: nada }));
     return saida.includes(marca);
   };
-  it("as opções de nome comprido (“Posição na página”) vão em duas colunas, com o nome da linha em cima", () => {
+  it("o alinhamento (antes “Posição na página”) é uma fileira de três ícones, sem a opção rara “Do meio para a direita”", () => {
     const saida = renderToStaticMarkup(
       createElement(JanelinhaDeAjustes, { nome: "Título", ancora, linhas: linhasDaPeca(abnt, { tipo: "dado", campo: "titulo" } as never, "este"), aoEscolher: nada, excecoes: [], aoVoltar: nada, aoFechar: nada }),
     );
-    expect(saida).toMatch(/data-empilhada="colunas"/);
+    expect(saida).toContain(">Alinhamento</span>");
+    expect(saida).not.toContain("Posição na página");
+    expect(saida).not.toMatch(/data-empilhada="colunas"/);
+    for (const nome of ["À esquerda", "Centralizada", "À direita"]) expect(saida).toContain(`aria-label="${nome}"`);
+    expect(saida).not.toContain("Do meio para a direita");
   });
   it("as quatro opções curtas (“Espaço antes”) ficam numa linha só, com o nome em cima", () => {
     expect(html('data-empilhada=""')).toBe(true);
   });
-  it("os interruptores seguidos (Negrito, Itálico, Sublinhado, Maiúsculas) ficam juntos, em duas colunas", () => {
-    expect(html('class="aj-chaves"')).toBe(true);
+  it("Negrito, Itálico, Sublinhado e Maiúsculas são uma linha “Estilo”, com um botão de cada (B, I, U, AA)", () => {
+    expect(html('class="ap-grupo-de-ligados"')).toBe(true);
+    const linhas = linhasDaPeca(abnt, { tipo: "dado", campo: "titulo" } as never, "este");
+    const saida = renderToStaticMarkup(createElement(JanelinhaDeAjustes, { nome: "Título", ancora, linhas, aoEscolher: nada, excecoes: [], aoVoltar: nada, aoFechar: nada }));
+    for (const nome of ["Negrito", "Itálico", "Sublinhado", "Maiúsculas"]) expect(saida).toMatch(new RegExp(`aria-pressed="(true|false)" aria-label="${nome}"`));
+  });
+  it("o pé tem “Opções avançadas…” à esquerda e o “⋯” com as ações raras, fechadas", () => {
+    const saida = renderToStaticMarkup(
+      createElement(JanelinhaDeAjustes, { nome: "Título", ancora, linhas: [], aoEscolher: nada, excecoes: [], aoVoltar: nada, aoAvancadas: nada, aoFechar: nada, mais: createElement("span", null, "Apagar a peça") }),
+    );
+    expect(saida).toContain("Opções avançadas…");
+    expect(saida).toContain('aria-label="Mais ações"');
+    expect(saida).toMatch(/class="aj-mais" hidden=""/);
   });
 });

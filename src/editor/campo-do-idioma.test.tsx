@@ -35,17 +35,17 @@ describe("Alt+L num texto da Abertura", () => {
   it("abre a janelinha com a palavra do cursor, e escolher um idioma marca o trecho", async () => {
     await act(async () => raiz.render(<CampoDeParagrafos id="epigrafe" rotulo="Epígrafe" inicial={[[{ texto: "Nothing" }]]} aoMudar={(p) => (ultimo = p)} autoFocar />));
     const campo = div.querySelector<HTMLElement>(".campo-da-abertura")!;
-    expect(div.querySelector(".janelinha-idioma")).toBeNull();
+    expect(document.querySelector(".ap-janelinha")).toBeNull();
     // O Alt+L de outro jeito (com Ctrl, o AltGr) não abre nada.
     await act(async () => campo.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyL", altKey: true, ctrlKey: true, bubbles: true })));
-    expect(div.querySelector(".janelinha-idioma")).toBeNull();
+    expect(document.querySelector(".ap-janelinha")).toBeNull();
     // Cursor na palavra: o foco do campo está no fim do texto.
     await act(async () => campo.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyL", altKey: true, bubbles: true })));
-    const janelinha = document.querySelector(".janelinha-idioma");
+    const janelinha = document.querySelector(".ap-janelinha");
     expect(janelinha).not.toBeNull();
-    expect(janelinha!.querySelector(".jt-termo")?.textContent).toContain("Nothing");
-    await act(async () => Array.from(janelinha!.querySelectorAll<HTMLButtonElement>(".ji-idioma")).find((b) => b.textContent === "Inglês")!.click());
-    expect(document.querySelector(".janelinha-idioma")).toBeNull();
+    expect(janelinha!.querySelector(".jx-trecho")?.textContent).toContain("Nothing");
+    await act(async () => Array.from(janelinha!.querySelectorAll<HTMLElement>("[data-linha]")).find((b) => b.textContent === "Inglês")!.click());
+    expect(document.querySelector(".ap-janelinha")).toBeNull();
     expect(ultimo).toEqual([[{ texto: "Nothing", idioma: "en" }]]);
   });
 
@@ -60,7 +60,7 @@ describe("Alt+L num texto da Abertura", () => {
     );
     const campo = div.querySelector<HTMLElement>(".campo-da-abertura")!;
     await act(async () => campo.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyL", altKey: true, bubbles: true })));
-    expect(document.querySelector(".janelinha-idioma")).toBeNull();
+    expect(document.querySelector(".ap-janelinha")).toBeNull();
     expect(document.querySelector('.ap-aviso[role="status"]')?.textContent).toMatch(/cursor numa palavra/);
   });
 });

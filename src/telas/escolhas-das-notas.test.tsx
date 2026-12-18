@@ -34,8 +34,12 @@ describe("o grupo “Notas” na tela", () => {
     expect(h).toContain('value="Notas"');
   });
 
-  it("a nota da numeração diz quando vale (“a cada página” só no pé da página)", () => {
-    expect(html(emNotas)).toContain("Recomeça a cada página");
+  it("a nota da numeração diz quando vale (“a cada página” só no pé da página), no “?” da linha", () => {
+    // R6m-1, polimento: a explicação e a nota moram no “?” do nome (nenhuma linha de explicação embaixo).
+    const numeracao = escolhasDoTrabalho(abnt, emNotas).find((e) => e.nome === "Numeração das notas")!;
+    expect(`${numeracao.explicacao ?? ""} ${numeracao.nota ?? ""}`).toContain("Recomeça a cada página");
+    expect(html(emNotas)).toContain('aria-label="Sobre Numeração das notas"');
+    expect(html(emNotas)).not.toContain("Recomeça a cada página");
   });
 });
 
@@ -58,20 +62,20 @@ describe("o título das notas de fim grava ao sair do campo", () => {
     const desenhar = (a: Record<string, string>) =>
       raiz.render(<EscolhasDoAutor escolhas={escolhasDoTrabalho(abnt, a)} nomeDaNorma="ABNT" aoEscolher={(e: EscolhaDoAutor, v: string) => gravados.push([ajustesComEscolha({ ABNT: a }, "ABNT", e.chave, v, e.padrao).ABNT?.[e.chave] ?? "", v])} />);
     await act(async () => desenhar(ajustes));
-    const campo = div.querySelector<HTMLInputElement>("input.escolha-texto")!;
+    const campo = div.querySelector<HTMLInputElement>('input[aria-label="Título das notas de fim"]')!;
     const escreverNo = (c: HTMLInputElement, valor: string) => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(c, valor);
       c.dispatchEvent(new Event("input", { bubbles: true }));
     };
     const escrever = (valor: string) => escreverNo(campo, valor);
-    const escrever2 = (valor: string) => escreverNo(div.querySelector<HTMLInputElement>("input.escolha-texto")!, valor);
+    const escrever2 = (valor: string) => escreverNo(div.querySelector<HTMLInputElement>('input[aria-label="Título das notas de fim"]')!, valor);
     await act(async () => escrever("Anotações"));
     expect(gravados).toEqual([]);
     await act(async () => campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
     expect(gravados).toEqual([["Anotações", "Anotações"]]);
     await act(async () => desenhar({ ...ajustes, "Nota de rodapé › título das notas de fim": "Anotações" }));
     // vazio: volta ao valor do modelo ("Notas"), que não grava nada
-    const campo2 = div.querySelector<HTMLInputElement>("input.escolha-texto")!;
+    const campo2 = div.querySelector<HTMLInputElement>('input[aria-label="Título das notas de fim"]')!;
     expect(campo2.value).toBe("Anotações");
     await act(async () => escrever2("   "));
     await act(async () => campo2.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));

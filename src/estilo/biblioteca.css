@@ -9,31 +9,3 @@
   outline: 2px solid var(--destaque);
   outline-offset: 2px;
 }
-.ro-ref {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--esp-10);
-  padding: var(--esp-4) var(--esp-8);
-  border-radius: var(--canto-6);
-  cursor: pointer;
-  line-height: 1.5;
-  user-select: text;
-}
-.ro-ref:hover {
-  background: var(--destaque-claro);
-}
-.ro-ref:focus-visible {
-  outline: 2px solid var(--destaque);
-  outline-offset: 1px;
-}
-.ro-texto {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ro-ref.sem-obra .ro-texto {
-  color: var(--tinta-suave);
-  font-style: italic;
-}
-

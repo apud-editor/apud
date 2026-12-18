@@ -13,23 +13,17 @@
 @import "./lista-de-referencias-no-texto.css";
 @import "./gaveta-de-referencias.css";
 @import "./formulario-de-fonte.css";
-@import "./escolhas-do-autor.css";
 @import "./janela-da-citacao.css";
 @import "./citacao-longa-nota-figura-tabela.css";
 @import "./configuracoes-do-trabalho.css";
-@import "./dados-do-trabalho.css";
 @import "./cabecalho-do-editor.css";
 @import "./citar-no-texto.css";
 @import "./janela-de-citar.css";
-@import "./como-entra-no-texto.css";
 @import "./painel-de-fonte-e-estilo.css";
-@import "./notas-e-fora-da-norma.css";
 @import "./partes-do-trabalho.css";
-@import "./abertura-recolhida.css";
 @import "./painel-trabalhos-e-modelos.css";
 @import "./modelos-importar-exportar.css";
 @import "./biblioteca.css";
-@import "./cronograma-e-indice.css";
 @import "./importar-colar.css";
 @import "./barra-de-status.css";
 @import "./ajuda.css";
@@ -39,10 +33,12 @@
 @import "./pecas-botao.css";
 @import "./pecas-campo.css";
 @import "./pecas-escolha.css";
+@import "./pecas-grupo-de-ligados.css";
 @import "./pecas-interruptor.css";
 @import "./pecas-etiqueta.css";
 @import "./pecas-selecionar.css";
 @import "./pecas-vazio.css";
+@import "./pecas-linha-que-abre.css";
 
 /* As peças que flutuam da R5e-2. */
 @import "./pecas-menu.css";
@@ -75,3 +71,9 @@
 @import "./modo-foco.css";
 @import "./localizar.css";
 @import "./editor-de-modelo.css";
+@import "./janelas-da-escrita.css";
+@import "./janelinhas-do-texto.css";
+@import "./configuracoes-dados.css";
+@import "./notas-e-fora-da-norma.css";
+@import "./abertura-adicionar.css";
+@import "./afiliacoes.css";

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // 17c: a barra de status e a janela da contagem por parte. (O CSS do modo foco é testado em src/estilo/modo-foco-css.test.ts.)
 
 import { renderToStaticMarkup } from "react-dom/server";
@@ -56,8 +57,15 @@ describe("a janela da contagem por parte", () => {
 
   it("lista o Texto, o capítulo recuado, as notas, as referências sem dados, o apêndice e o total", () => {
     for (const parte of ["Texto", "Introdução", "Notas", "Referências", "Apêndice A: Roteiro", "Total"]) expect(html).toContain(`>${parte}</th>`);
-    expect(html).toContain('<tr class="recuada"><th scope="row">Introdução</th>');
-    expect(html).toContain('<td colSpan="3" class="sem-dados">');
-    expect(html).toContain('<tr class=" total"><th scope="row">Total</th><td>6</td>');
+    expect(html).toContain('<tr data-recuada=""><th scope="row">Introdução</th>');
+    expect(html).toContain('<td colSpan="3" class="je-contagem__sem-dados">');
+    expect(html).toContain('<tr data-total=""><th scope="row">Total</th><td>6</td>');
+  });
+
+  it("deixa o Total preso no pé da tabela, para não sumir com a rolagem", () => {
+    expect(html).toMatch(/<tfoot><tr data-total="">.*<\/tfoot>/);
+    expect(html.indexOf("<tfoot>")).toBeGreaterThan(html.indexOf("</tbody>"));
+    const css = readFileSync("src/estilo/janelas-da-escrita.css", "utf8");
+    expect(css).toMatch(/\.je-contagem[^{]*tfoot[^{]*\{[^}]*position: sticky/);
   });
 });

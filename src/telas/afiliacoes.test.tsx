@@ -137,13 +137,15 @@ describe("Configurações › Dados", () => {
     expect(tela(dados({ autores: ["Ana Souza"] }), false)).not.toContain("Várias afiliações");
   });
 
-  it("com a lista, cada autor mostra os números dele, e a prévia sai como no PDF", () => {
+  it("com a lista, cada autor mostra os números dele, e a prévia fica atrás de “Ver como sai”", () => {
     const html = tela(tres);
     expect(html).toContain('aria-label="Afiliações de Bruno Lima"');
     expect(html.match(/class="marca-do-autor on"/g)).toHaveLength(4);
-    expect(html).toContain("Ana Souza¹, Bruno Lima¹˒² e Carla Dias²");
     expect(html).toContain("+ Afiliação");
+    expect(html).toContain("Ver como sai");
     expect(html).not.toContain("Várias afiliações…");
+    // Fechada, a prévia não ocupa a tela (a Abertura, que não pede para recolher, a mostra sempre).
+    expect(html).not.toContain("previa-das-afiliacoes");
   });
 });
 

@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Abertura, DadosDoTrabalho, Documento, Referencia, TipoDeTrabalho } from "../documento/modelo";
 import type { MudarTodos } from "../editor/Ajustes";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { Linha } from "../editor/LinhaNaTela";
+import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
 import { Botao } from "../pecas/Botao";
 import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
 import type { NomeDeIcone } from "../pecas/funcoes";
@@ -32,6 +33,7 @@ import {
   ehFolha,
   entradasDaBusca,
   escolhasComuns,
+  escolhasDeReferencias,
   escolhasDoResto,
   ligadasNoTrabalho,
   linhasDoResto,
@@ -43,6 +45,7 @@ import {
   type GrupoLido,
 } from "./configuracoes-assuntos";
 import EscolhasDoAutor, { Escolha } from "./EscolhasDoAutor";
+import ListaDaJanela from "./ListaDaJanela";
 import ForaDaNormaDoTrabalho from "./ForaDaNormaDoTrabalho";
 import type { FormaNaTela } from "./ListaDeAfiliacoes";
 import { IDIOMAS_DO_APUD, idiomaDoApud } from "../modelos/idiomas";
@@ -259,21 +262,22 @@ export default function Configuracoes(p: Props) {
     const id = `cfg-resto-${a}`;
     return (
       <div className="cfg-resto">
-        <Botao variante="quieto" altura={28} aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => alternarTodas(a)}>
-          {aberto ? "Mostrar só as mais usadas" : `Mostrar todas (${n})`}
-        </Botao>
-        {aberto && (
-          <div id={id} className="cfg-resto-linhas">
-            {dasEscolhas.length > 0 && (
-              <CartaoDeLinhas titulo="Escolhas do autor">
-                {dasEscolhas.map((e) => (
-                  <Escolha key={e.chave} e={e} aoEscolher={p.aoEscolher} referencias={p.referencias ?? []} />
-                ))}
-              </CartaoDeLinhas>
+        <div className="cfg-cartao">
+          <LinhaQueAbre titulo={`Todas as configurações de ${nomeDoAssunto(a).toLowerCase()} (${n})`} aberta={aberto} aoAlternar={() => alternarTodas(a)}>
+            {aberto && (
+              <div id={id} className="cfg-resto-linhas">
+                {dasEscolhas.length > 0 && (
+                  <CartaoDeLinhas titulo="Escolhas do autor">
+                    {dasEscolhas.map((e) => (
+                      <Escolha key={e.chave} e={e} aoEscolher={p.aoEscolher} referencias={p.referencias ?? []} />
+                    ))}
+                  </CartaoDeLinhas>
+                )}
+                {grupos.map((g) => desenharGrupo(g))}
+              </div>
             )}
-            {grupos.map((g) => desenharGrupo(g))}
-          </div>
-        )}
+          </LinhaQueAbre>
+        </div>
       </div>
     );
   };
@@ -281,10 +285,12 @@ export default function Configuracoes(p: Props) {
   /** O que um assunto com linhas mostra: as comuns dele (as Escolhas do autor, em Citações, e a Abertura, com o que está ligado) e, nele, o "Mostrar todas". */
   const desenharAssunto = (a: AssuntoComLinhas, comTodas = true) => {
     const comuns = escolhasComuns(p.escolhas);
+    const daLista = escolhasDeReferencias(p.escolhas);
     const grupos = lido[a].map((g) => desenharGrupo(g));
     return (
       <>
-        {a === "citacoes" && comuns.length > 0 && <EscolhasDoAutor escolhas={comuns} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} />}
+        {a === "citacoes" && comuns.length > 0 && <EscolhasDoAutor escolhas={comuns} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} tituloDoPrimeiro="Citação no texto" />}
+        {a === "referencias" && daLista.length > 0 && <EscolhasDoAutor escolhas={daLista} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} tituloDoPrimeiro="Lista de referências" />}
         {a === "abertura" && (
           <div className="cfg-abertura">
             <p className="cfg-abertura-texto">
@@ -387,7 +393,7 @@ export default function Configuracoes(p: Props) {
   const desenharMaisUsadas = () => (
     <>
       {ASSUNTOS_COM_LINHAS.map((a) => {
-        const temEscolhas = a === "citacoes" && escolhasComuns(p.escolhas).length > 0;
+        const temEscolhas = (a === "citacoes" && escolhasComuns(p.escolhas).length > 0) || (a === "referencias" && escolhasDeReferencias(p.escolhas).length > 0);
         if (lido[a].length === 0 && !temEscolhas && a !== "abertura") return null;
         return (
           <section key={a} className="cfg-assunto-secao" aria-label={nomeDoAssunto(a)}>
@@ -491,7 +497,7 @@ export default function Configuracoes(p: Props) {
           </div>
 
           <div ref={conteudo} id="cfg-painel" role="tabpanel" aria-label={procurando ? "Resultados da busca" : nomeDoAssunto(assunto)} className="cfg-conteudo">
-            {!procurando && !folhaAberta && assunto !== "mais-usadas" && assunto !== "trabalho" && assunto !== "dados" && assunto !== "fora-da-norma" && <h3 className="cfg-assunto-titulo">{nomeDoAssunto(assunto)}</h3>}
+            {!procurando && !folhaAberta && assunto !== "mais-usadas" && assunto !== "trabalho" && <h3 className="cfg-assunto-titulo">{nomeDoAssunto(assunto)}</h3>}
             {procurando ? (
               desenharResultados()
             ) : p.bloco ? (
@@ -517,29 +523,6 @@ function LinhaDaJanela({ id, rotulo, children }: { id: string; rotulo: string; c
       </div>
       <div className="pc-controle">{children}</div>
     </div>
-  );
-}
-
-/** Uma lista de valores com os itens que o Menu mostra (com a caixa, como as listas das outras linhas da janela). */
-function ListaDaJanela({ id, rotulo, valor, itens }: { id: string; rotulo: string; valor: string; itens: ItemDoMenu[] }) {
-  const [aberta, setAberta] = useState(false);
-  const idDaLista = useId();
-  void idDaLista;
-  return (
-    <CampoComLista
-      id={id}
-      rotulo={rotulo}
-      value={valor}
-      readOnly
-      onChange={() => {}}
-      aberta={aberta}
-      aoAlternar={setAberta}
-      onMouseDown={(ev) => {
-        ev.preventDefault();
-        setAberta(!aberta);
-      }}
-      lista={(idDaLista, ancora) => <Menu papel="lista" id={idDaLista} rotulo={rotulo} ancora={ancora} aoFechar={() => setAberta(false)} itens={itens} />}
-    />
   );
 }
 

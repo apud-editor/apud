@@ -8,13 +8,22 @@
 }
 .aj-linha {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--esp-8);
+  min-height: var(--altura-36);
+}
+.aj-linha > .ap-escolha,
+.aj-linha > .ap-grupo-de-ligados {
+  justify-self: end;
 }
 .aj-linha[data-empilhada] {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--esp-4);
+  min-height: 0;
+}
+.aj-linha[data-empilhada] > .ap-escolha {
+  justify-self: stretch;
 }
 .aj-linha[data-empilhada="colunas"] .ap-escolha {
   display: grid;
@@ -36,18 +45,24 @@
 .aj-linha--chave {
   display: block;
 }
-.aj-linha .ap-escolha {
+.aj-linha[data-empilhada] .ap-escolha {
   display: flex;
 }
-.aj-linha .ap-escolha__opcao {
+.aj-linha[data-empilhada] .ap-escolha__opcao {
   flex: 1;
   padding-left: var(--esp-4);
   padding-right: var(--esp-4);
 }
 .aj-linha__rotulo {
-  color: var(--texto-2);
-  font-size: var(--letra-apoio);
-  line-height: var(--letra-apoio-linha);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.aj-letra-italico {
+  font-style: italic;
+}
+.aj-letra-sublinhado {
+  text-decoration: underline;
 }
 /* "Diferente da norma" (M-38): o nome da linha que o bloco mudou fica em `destaque` e em negrito, sem ponto. */
 .aj-linha[data-diferente] > .aj-linha__rotulo {
@@ -60,14 +75,37 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
+.aj-pe-todo {
+  margin-top: var(--esp-8);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--linha-leve);
+}
 .aj-pe {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-8);
-  margin-top: var(--esp-8);
-  padding-top: var(--esp-8);
-  border-top: 1px solid var(--linha-leve);
+}
+.aj-pe__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+  margin-left: calc(-1 * var(--esp-8));
+}
+/* O que o "⋯" abre: uma lista de ações quietas, uma por linha; a que apaga em `perigo`. */
+.aj-mais {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  margin-top: var(--esp-6);
+}
+.aj-mais[hidden] {
+  display: none;
+}
+.aj-mais [data-perigoso] .ap-botao[data-variante="quieto"]:not(:disabled) {
+  color: var(--perigo);
 }
 /* O que as peças da folha e os cartões da Abertura somam: a faixa e as ações (escrever só aqui, trocar a imagem, apagar). */
 .aj-extras {
@@ -81,4 +119,12 @@
   flex-wrap: wrap;
   gap: var(--esp-4);
   margin-left: calc(-1 * var(--esp-8));
+}
+/* Uma nota sob uma linha da janelinha (o que o interruptor faz, o que o Voltar tira). */
+.aj-nota {
+  margin: 0;
+  padding: 0 var(--esp-4);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
 }

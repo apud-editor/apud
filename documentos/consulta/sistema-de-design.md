@@ -378,6 +378,11 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 **A galeria das peças (R5e-1):** `npm run dev` e o endereço `http://localhost:1420/#/galeria-das-pecas` mostram cada peça em todos os estados, nos dois temas (o seletor do alto troca o tema). Só existe no `npm run dev`; o programa montado não a leva. As peças que flutuam (menu, janelinha, janela, aviso, dica, o "?") e as seis da seção 6 entraram na R5e-2: a galeria as mostra paradas num palco (para a foto) e de verdade (o botão abre a peça).
 
+### As duas peças da R6m-1 (polimento, 18/12/2026; aval do Francisco nas prévias)
+
+- **A linha que abre (`LinhaQueAbre`):** título à esquerda, resumo do que já está preenchido ao lado (em `--texto-2`), selo opcional (`Etiqueta`) e uma seta que gira. Abre e fecha o conteúdo sem desmontá-lo (`hidden`). Para seções raras ou longas dentro de um cartão; o que a pessoa preenche sempre fica aberto. Sem resumo e sem selo, o título ocupa a linha. `src/pecas/LinhaQueAbre.tsx`, `src/estilo/pecas-linha-que-abre.css`.
+- **O grupo de ligados (`GrupoDeLigados`):** botões B I U AA na faixa cinza da escolha entre poucas, mas cada um liga e desliga por conta própria (`aria-pressed`); o ligado é branco, em relevo, peso 600. Para vários estilos que se somam; para escolher um entre poucos continua a `EscolhaEntrePoucas`. `src/pecas/GrupoDeLigados.tsx`, `src/estilo/pecas-grupo-de-ligados.css`.
+
 ## 6. As seis peças da R5a (decisões)
 
 De quem é cada decisão: onde diz "Francisco, ok", ele aprovou a proposta do Claude; o resto é do Claude, aprovado com o quadro.

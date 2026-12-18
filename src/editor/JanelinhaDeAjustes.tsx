@@ -4,9 +4,10 @@
 // "O trabalho todo" também (é da barra de ferramentas). A lista de linhas é a mesma do painel completo (`linhasDaJanelinha`,
 // editor/janelinha.ts): a barra, o ⚙ e as Opções do bloco leem a mesma conta.
 
-import { useId, type ReactNode } from "react";
-import { Botao } from "../pecas/Botao";
+import { useId, useState, type ReactNode } from "react";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
+import { GrupoDeLigados } from "../pecas/GrupoDeLigados";
 import { Interruptor } from "../pecas/Interruptor";
 import { Janelinha } from "../pecas/Janelinha";
 import type { NomeDeIcone } from "../pecas/funcoes";
@@ -30,7 +31,7 @@ const LINHAS_DO_ENGRENAGEM: Partial<Record<BlocoAjustavel["tipo"], string[]>> = 
 };
 
 /** O nome da linha como a janelinha o diz (o "Começar em página nova" do título é a "Página nova antes"). */
-const NOME_NA_JANELINHA: Record<string, string> = { "Começar em página nova": "Página nova antes", "Espaço antes e depois": "Espaço", "Recuo da primeira linha": "Recuo da 1ª linha" };
+const NOME_NA_JANELINHA: Record<string, string> = { "Posição na página": "Alinhamento", "Começar em página nova": "Página nova antes", "Espaço antes e depois": "Espaço", "Recuo da primeira linha": "Recuo da 1ª linha" };
 
 /** Só as linhas que o ⚙ mostra, na ordem dele. */
 export function linhasDoEngrenagem(linhas: LinhaDaJanelinha[], bloco: BlocoAjustavel | null): LinhaDaJanelinha[] {
@@ -40,10 +41,22 @@ export function linhasDoEngrenagem(linhas: LinhaDaJanelinha[], bloco: BlocoAjust
   return ordem.flatMap((rotulo) => proprias.filter((l) => l.rotulo === rotulo));
 }
 
+/** A opção que fica só nas Opções avançadas: o ⚙ mostra as três de sempre (esquerda, centro, direita), a não ser que ela seja a escolhida. */
+const SO_NAS_AVANCADAS = "Do meio para a direita";
+
+/** As letras dos interruptores de estilo, como aparecem no grupo de botões (o nome inteiro vai na dica e no leitor de tela). */
+const LETRA_DO_ESTILO: Record<string, ReactNode> = {
+  Negrito: <strong>B</strong>,
+  Itálico: <em className="aj-letra-italico">I</em>,
+  Sublinhado: <span className="aj-letra-sublinhado">U</span>,
+  Maiúsculas: <span>AA</span>,
+};
+
 const ICONE_DO_ALINHAMENTO: Record<string, NomeDeIcone> = {
   "À esquerda": "alinhar-esquerda",
   Justificado: "alinhar-justificado",
   Centralizado: "alinhar-centro",
+  Centralizada: "alinhar-centro",
   "À direita": "alinhar-direita",
 };
 
@@ -65,8 +78,9 @@ function LinhaDoEngrenagem({ linha, aoEscolher }: PropsDaLinha) {
       </div>
     );
   }
-  const todasComIcone = linha.opcoes.length > 0 && linha.opcoes.every((o) => ICONE_DO_ALINHAMENTO[o.rotulo]);
-  const opcoes = linha.opcoes.slice(0, 4);
+  const todasComIcone = linha.opcoes.length > 0 && linha.opcoes.filter((o) => o.rotulo !== SO_NAS_AVANCADAS || o.ativa).every((o) => ICONE_DO_ALINHAMENTO[o.rotulo]);
+  const todas = linha.opcoes.slice(0, 4);
+  const opcoes = todas.filter((o) => o.rotulo !== SO_NAS_AVANCADAS || o.ativa);
   const ativa = opcoes.find((o) => o.ativa);
   // Opções de nome comprido não cabem ao lado do nome da linha: o nome vai em cima e as opções ocupam a largura toda.
   const letras = opcoes.reduce((n, o) => n + o.rotulo.length, 0);
@@ -112,6 +126,69 @@ function emGrupos(linhas: LinhaDaJanelinha[]): (LinhaDaJanelinha | LinhaDaJaneli
   return grupos;
 }
 
+/** As linhas de ajuste de um bloco (o ⚙ e a nota de rodapé): as opções entre poucas e os interruptores, em duas colunas quando seguidos. */
+export function LinhasDoEngrenagem({ linhas, aoEscolher }: { linhas: LinhaDaJanelinha[]; aoEscolher: (escrita: Escrita, todosEm?: string) => void }) {
+  return (
+    <div className="aj-linhas">
+      {emGrupos(linhas).map((g) =>
+        Array.isArray(g) && g.every((l) => LETRA_DO_ESTILO[l.rotulo]) ? (
+          // Negrito, Itálico, Sublinhado e Maiúsculas: uma linha "Estilo", com um botão para cada um (R6m-1, polimento).
+          <div key={g[0].rotulo} className="aj-linha" data-diferente={g.some((l) => l.deExcecao) ? "" : undefined}>
+            <span className="aj-linha__rotulo">Estilo</span>
+            <GrupoDeLigados
+              rotulo="Estilo"
+              itens={g.map((l) => ({ nome: l.rotulo, conteudo: LETRA_DO_ESTILO[l.rotulo], ligado: l.opcoes[0].ativa, aoAlternar: () => aoEscolher(l.opcoes[0].escrita, l.opcoes[0].todosEm) }))}
+            />
+          </div>
+        ) : Array.isArray(g) ? (
+          <div key={g[0].rotulo} className="aj-chaves">
+            {g.map((l) => (
+              <LinhaDoEngrenagem key={l.rotulo} linha={l} aoEscolher={aoEscolher} />
+            ))}
+          </div>
+        ) : (
+          <LinhaDoEngrenagem key={g.rotulo} linha={g} aoEscolher={aoEscolher} />
+        ),
+      )}
+    </div>
+  );
+}
+
+/**
+ * O pé do ⚙ (R6m-1, polimento): "Opções avançadas…" à esquerda (e, se o bloco tem exceções, o "Voltar ao modelo") e, à
+ * direita, o "⋯" com o que é raro ou apaga (escrever só aqui, apagar a peça, tirar da abertura). O "⋯" abre a lista aqui
+ * mesmo, embaixo do pé: a regra "uma peça leve por vez" fecharia a janelinha se ele abrisse um menu.
+ */
+export function PeDoEngrenagem({ avancadas, voltar, mais }: { avancadas?: { aoEscolher: () => void; desativado?: boolean; dica?: string }; voltar?: { texto: string; dica: string; aoEscolher: () => void }; mais?: ReactNode }) {
+  const [maisAberto, setMaisAberto] = useState(false);
+  const idDoMais = useId();
+  if (!avancadas && !voltar && !mais) return null;
+  return (
+    <div className="aj-pe-todo">
+      <div className="aj-pe">
+        <div className="aj-pe__botoes">
+          {voltar && (
+            <Botao variante="quieto" onClick={voltar.aoEscolher} title={voltar.dica}>
+              {voltar.texto}
+            </Botao>
+          )}
+          {avancadas && (
+            <Botao variante="quieto" disabled={avancadas.desativado} title={avancadas.dica} onClick={avancadas.aoEscolher}>
+              Opções avançadas…
+            </Botao>
+          )}
+        </div>
+        {mais && <BotaoDeIcone nome="Mais ações" icone="mais" altura={28} ligado={maisAberto} aria-expanded={maisAberto} aria-controls={idDoMais} onClick={() => setMaisAberto((a) => !a)} />}
+      </div>
+      {mais && (
+        <div id={idDoMais} className="aj-mais" hidden={!maisAberto}>
+          {mais}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   /** O nome do bloco ("Parágrafo", "Título 2"): o título da janelinha. */
   nome: string;
@@ -131,46 +208,25 @@ interface Props {
   extras?: ReactNode;
   /** O Editor de modelo: o que se muda é o modelo, e a volta é ao modelo de cima. */
   nomeDoQueVolta?: string;
+  /** As ações raras ou que apagam, no "⋯" do pé (as peças da folha: escrever só aqui, apagar). */
+  mais?: ReactNode;
 }
 
-export function JanelinhaDeAjustes({ nome, ancora, linhas, aoEscolher, excecoes, aoVoltar, aoAvancadas, aoFechar, erro, devolverFoco, extras, nomeDoQueVolta = "modelo" }: Props) {
+export function JanelinhaDeAjustes({ nome, ancora, linhas, aoEscolher, excecoes, aoVoltar, aoAvancadas, aoFechar, erro, devolverFoco, extras, nomeDoQueVolta = "modelo", mais }: Props) {
   return (
     <Janelinha nome={`Ajustes: ${nome}`} titulo={nome} ancora={ancora} aoFechar={aoFechar} largura={340} devolverFoco={devolverFoco}>
-      <div className="aj-linhas">
-        {emGrupos(linhas).map((g) =>
-          Array.isArray(g) ? (
-            <div key={g[0].rotulo} className="aj-chaves">
-              {g.map((l) => (
-                <LinhaDoEngrenagem key={l.rotulo} linha={l} aoEscolher={aoEscolher} />
-              ))}
-            </div>
-          ) : (
-            <LinhaDoEngrenagem key={g.rotulo} linha={g} aoEscolher={aoEscolher} />
-          ),
-        )}
-      </div>
+      <LinhasDoEngrenagem linhas={linhas} aoEscolher={aoEscolher} />
       {erro ? (
         <p className="aj-erro" role="alert">
           {erro}
         </p>
       ) : null}
       {extras}
-      {excecoes.length > 0 || aoAvancadas ? (
-        <div className="aj-pe">
-          {excecoes.length > 0 ? (
-            <Botao variante="quieto" onClick={aoVoltar} title={`Tira o que foi mudado só aqui (${excecoes.join(", ")}): volta a seguir o ${nomeDoQueVolta}.`}>
-              Voltar ao {nomeDoQueVolta}
-            </Botao>
-          ) : (
-            <span />
-          )}
-          {aoAvancadas ? (
-            <Botao variante="quieto" onClick={aoAvancadas}>
-              Opções avançadas…
-            </Botao>
-          ) : null}
-        </div>
-      ) : null}
+      <PeDoEngrenagem
+        voltar={excecoes.length > 0 ? { texto: `Voltar ao ${nomeDoQueVolta}`, dica: `Tira o que foi mudado só aqui (${excecoes.join(", ")}): volta a seguir o ${nomeDoQueVolta}.`, aoEscolher: aoVoltar } : undefined}
+        avancadas={aoAvancadas ? { aoEscolher: aoAvancadas } : undefined}
+        mais={mais}
+      />
     </Janelinha>
   );
 }

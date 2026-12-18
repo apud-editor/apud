@@ -63,9 +63,9 @@ function configuracoes(assunto: AssuntoDasConfiguracoes, norma: "ABNT" | "APA" =
 }
 
 describe("Configurações do trabalho", () => {
-  it("tem a lista de assuntos (17d-1), com o escolhido marcado e os dois de baixo separados", () => {
+  it("tem a lista de assuntos (17d-1), com o escolhido marcado e “Fora da norma” separado embaixo", () => {
     const html = configuracoes("dados");
-    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Fora da norma", "Dados do trabalho"]);
+    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Dados do trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Fora da norma"]);
     for (const a of ASSUNTOS) expect(html).toContain(`>${a.nome}</span>`);
     expect(html).toContain('role="tablist"');
     expect(html).toMatch(/id="cfg-aba-dados"[^>]*aria-selected="true"/);
@@ -111,11 +111,16 @@ describe("Configurações do trabalho", () => {
 
   it("Citações: as escolhas do autor mais usadas, com o padrão marcado; as de expressão ficam para “Mostrar todas”", () => {
     const abnt = configuracoes("citacoes");
-    expect(abnt).toContain("Prenomes na lista de referências");
+    // R6m-1, polimento: o destaque do título e os prenomes (da lista de referências) moram em Referências.
+    expect(abnt).not.toContain("Prenomes na lista de referências");
+    expect(configuracoes("referencias")).toContain("Prenomes na lista de referências");
+    expect(abnt).toContain("Citação no texto");
     expect(abnt).toContain("Obras com quatro ou mais autores");
-    expect(abnt).toContain("(padrão da norma)");
+    // Cada escolha é uma linha; o padrão da norma vem marcado na lista dela (e, quando a pessoa muda, aparece ao lado do nome).
+    expect(abnt).toContain('data-escolha="');
+    expect(abnt).not.toContain("Voltar ao padrão");
     expect(abnt).not.toContain("Aviso de grifo seu na citação");
-    expect(configuracoes("citacoes", "APA")).toContain("Cidade da editora na lista");
+    expect(configuracoes("referencias", "APA")).toContain("Cidade da editora na lista");
   });
 
   it("Trabalho: tipo, modelo, idioma e versão sem identificação (sem a fonte, que está em Página e texto)", () => {
@@ -224,7 +229,7 @@ describe("Abertura em blocos no editor", () => {
   it("a página de título da APA se arruma como a capa: alça, ⚙ por peça e o “+” nas três faixas", () => {
     const html = areaDaAbertura(abertura({ blocos: [{ tipo: "paginaDeTitulo" }] }), "APA");
     for (const faixa of ["Topo", "Meio", "Pé"]) expect(html).toContain(`>${faixa}<`);
-    expect(html).toContain("ab-alca");
+    expect(html).toContain("data-alca");
     expect(html).toContain("Ajustes da peça Título");
     expect(html.match(/aria-label="Pôr uma linha [^"]*, no começo"/g)).toHaveLength(3);
     // No modo estudante não há linha de cabeçalho nem nota do autor.

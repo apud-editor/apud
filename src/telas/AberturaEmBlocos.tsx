@@ -3,6 +3,7 @@ import type { Editor as EditorTipTap } from "@tiptap/core";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { comportamentoDaRolagem } from "../tema/movimento";
 import { Etiqueta } from "../pecas/Etiqueta";
+import { Interruptor } from "../pecas/Interruptor";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { Janelinha } from "../pecas/Janelinha";
 import IconeDaPeca from "../pecas/Icone";
@@ -11,7 +12,7 @@ import { focoNaAbertura } from "../editor/foco-na-abertura";
 import { estrutura } from "../documento/estrutura";
 import type { TitulosDoTrabalho } from "../editor/titulos";
 import { opcoesEntreOsCartoes, type OpcaoEntre } from "./mais-da-abertura";
-import { lugarDoMenuAltoDemais } from "./menus";
+import MenuDeAdicionar from "./MenuDeAdicionar";
 import { AbelhaDaEspera } from "../marca/Marca";
 import MiniaturaDoPdf from "./MiniaturaDoPdf";
 import { useEspera } from "../marca/espera";
@@ -65,7 +66,9 @@ import {
   temEscolhaDePaginaNova,
   type FolhaComPecas,
 } from "./abertura";
-import { LinhasDaJanelinha, type MudarTodos } from "../editor/Ajustes";
+import type { MudarTodos } from "../editor/Ajustes";
+import { LinhasDoEngrenagem, PeDoEngrenagem } from "../editor/JanelinhaDeAjustes";
+import ListaDaJanela from "./ListaDaJanela";
 import type { LugarNaAbertura } from "./alvo-da-abertura";
 import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
 import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
@@ -293,7 +296,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     const chave = focarAlca.current;
     if (!chave) return;
     focarAlca.current = null;
-    secao.current?.querySelector<HTMLElement>(`[data-chave="${chave}"] .ab-alca`)?.focus();
+    secao.current?.querySelector<HTMLElement>(`[data-chave="${chave}"] [data-alca]`)?.focus();
   });
   const iniciarArrasto = (de: number, ev: React.MouseEvent) => {
     const el = secao.current;
@@ -338,7 +341,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
       setArrasto(null);
       if (!comecou) {
         // Um clique na alça, sem arrastar: o foco fica nela (as setas movem).
-        el.querySelectorAll<HTMLElement>(".ab-lugar")[de]?.querySelector<HTMLElement>(".ab-alca")?.focus();
+        el.querySelectorAll<HTMLElement>(".ab-lugar")[de]?.querySelector<HTMLElement>("[data-alca]")?.focus();
         return;
       }
       if (aplicar && ancora !== null) moverParaDepoisDe(de, ancora);
@@ -606,232 +609,6 @@ function LinhaDePaginaNova({ podeSair, nome, aoTirar }: { podeSair: boolean; nom
 
 // ---------------------------------------------------------------------------
 
-function MenuDeAdicionar({
-  aberto,
-  aoAlternar,
-  opcoes,
-  nomeDaNorma,
-  aoEscolher,
-  aoIrA,
-  problemaDoOutro,
-}: {
-  aberto: boolean;
-  aoAlternar: (aberto: boolean) => void;
-  opcoes: ReturnType<typeof opcoesDeAdicionar>;
-  nomeDaNorma: string;
-  aoEscolher: (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string) => void;
-  /** Um resumo que já está na abertura foi escolhido: o cursor vai até ele. */
-  aoIrA: (indice: number) => void;
-  /** O que falta para pôr um resumo em "Outro idioma…" (null: pode). */
-  problemaDoOutro: (rotulos: RotulosDoResumo) => string | null;
-}) {
-  const id = useId();
-  const caixa = useRef<HTMLDivElement>(null);
-  // O Resumo abre a escolha do idioma, e "Outro idioma…" abre o pedido do título e das palavras-chave.
-  const [idiomasAbertos, setIdiomasAbertos] = useState(false);
-  // 3n-2a: a Lista de ilustrações abre a escolha da lista (todas juntas ou de uma espécie).
-  const [listasAbertas, setListasAbertas] = useState(false);
-  const [outroAberto, setOutroAberto] = useState(false);
-  const [tituloDoOutro, setTituloDoOutro] = useState("");
-  const [palavrasDoOutro, setPalavrasDoOutro] = useState("");
-  const [erroDoOutro, setErroDoOutro] = useState<string | null>(null);
-  // R2d-2 (M-31): o menu mede o espaço que tem em volta (a área que rola ou a janela) e abre para o lado de mais espaço; se não
-  // cabe em nenhum, rola por dentro (só na vertical).
-  const [lugar, setLugar] = useState<{ cima: boolean; alturaMaxima: number | null }>({ cima: false, alturaMaxima: null });
-  useLayoutEffect(() => {
-    const lista = caixa.current?.querySelector<HTMLElement>(".ab-opcoes");
-    const botao = caixa.current?.querySelector<HTMLElement>(".ab-adicionar");
-    if (!aberto || !lista || !botao) return;
-    const alturaMaximaDeAntes = lista.style.maxHeight;
-    lista.style.maxHeight = "";
-    const natural = lista.getBoundingClientRect().height;
-    lista.style.maxHeight = alturaMaximaDeAntes;
-    let topo = 0;
-    let pe = window.innerHeight;
-    for (let a = caixa.current?.parentElement ?? null; a; a = a.parentElement) {
-      if (getComputedStyle(a).overflowY === "visible") continue;
-      const r = a.getBoundingClientRect();
-      topo = Math.max(topo, r.top);
-      pe = Math.min(pe, r.bottom);
-    }
-    const novo = lugarDoMenuAltoDemais(botao.getBoundingClientRect(), natural, { topo, pe });
-    setLugar((antes) => (antes.cima === novo.cima && antes.alturaMaxima === novo.alturaMaxima ? antes : novo));
-  }, [aberto, idiomasAbertos, listasAbertas, outroAberto, opcoes]);
-  useEffect(() => {
-    if (aberto) return;
-    setIdiomasAbertos(false);
-    setListasAbertas(false);
-    setOutroAberto(false);
-    setErroDoOutro(null);
-  }, [aberto]);
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (ev: MouseEvent) => {
-      if (!caixa.current?.contains(ev.target as Node)) aoAlternar(false);
-    };
-    const esc = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        aoAlternar(false);
-        caixa.current?.querySelector<HTMLElement>(".ab-adicionar")?.focus();
-      }
-    };
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", esc);
-    // O foco vai para a primeira opção, para o teclado andar pela lista.
-    caixa.current?.querySelector<HTMLElement>(".ab-opcao")?.focus();
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [aberto, aoAlternar]);
-
-  const andar = (ev: React.KeyboardEvent) => {
-    if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
-    if ((ev.target as HTMLElement).tagName === "INPUT") return;
-    ev.preventDefault();
-    const itens = Array.from(caixa.current?.querySelectorAll<HTMLElement>(".ab-opcao") ?? []);
-    const atual = itens.indexOf(document.activeElement as HTMLElement);
-    const proximo = (atual + (ev.key === "ArrowDown" ? 1 : -1) + itens.length) % itens.length;
-    itens[proximo]?.focus();
-  };
-
-  const pôrOutro = () => {
-    const rotulos: RotulosDoResumo = { rotulo: tituloDoOutro.trim(), ...(palavrasDoOutro.trim() ? { rotuloDasPalavrasChave: palavrasDoOutro.trim() } : {}) };
-    const problema = problemaDoOutro(rotulos);
-    if (problema) return setErroDoOutro(problema);
-    setTituloDoOutro("");
-    setPalavrasDoOutro("");
-    aoEscolher("resumo", IDIOMA_OUTRO, rotulos);
-  };
-
-  return (
-    <div className="ab-menu" ref={caixa}>
-      <button type="button" className="ab-adicionar" aria-label="Adicionar à abertura" aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => aoAlternar(!aberto)}>
-        <IconeDaPeca nome="novo" tamanho={15} /> Adicionar
-      </button>
-      {aberto && (
-        <div
-          id={id}
-          className={`ab-opcoes${lugar.cima ? " ab-opcoes-cima" : ""}`}
-          role="menu"
-          aria-label="Adicionar à abertura"
-          onKeyDown={andar}
-          {...(lugar.alturaMaxima !== null ? { style: { maxHeight: `${lugar.alturaMaxima}px` } } : {})}
-        >
-          {opcoes.length === 0 ? (
-            <p className="dica ab-opcoes-vazio">Tudo o que o modelo {nomeDaNorma} tem já está na abertura.</p>
-          ) : (
-            opcoes.map((o) => (
-              <div key={o.tipo} className="ab-opcao-grupo">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="ab-opcao"
-                  aria-haspopup={o.idiomas || o.listas ? "menu" : undefined}
-                  aria-expanded={o.idiomas ? idiomasAbertos : o.listas ? listasAbertas : undefined}
-                  onClick={() => (o.idiomas ? setIdiomasAbertos((x) => !x) : o.listas ? setListasAbertas((x) => !x) : aoEscolher(o.tipo))}
-                >
-                  <span>{o.rotulo}</span>
-                  {(o.idiomas || o.listas) && (
-                    <span className="ab-opcao-seta" aria-hidden="true">
-                      {(o.idiomas ? idiomasAbertos : listasAbertas) ? "▾" : "▸"}
-                    </span>
-                  )}
-                  {o.dica && <span className="ab-opcao-dica">{o.dica}</span>}
-                  {o.guardado && <span className="ab-etiqueta">texto guardado</span>}
-                  {o.naoPedido && <span className="ab-etiqueta ab-etiqueta-nota">{quemPede(nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede</span>}
-                </button>
-                {o.listas && listasAbertas && (
-                  <div className="ab-subopcoes" role="group" aria-label="Qual lista de ilustrações">
-                    {o.listas.map((x) => (
-                      <button
-                        key={x.especie ?? ""}
-                        type="button"
-                        role="menuitem"
-                        className="ab-opcao ab-subopcao"
-                        onClick={() => (x.naAbertura && x.indice !== undefined ? aoIrA(x.indice) : aoEscolher(o.tipo, undefined, undefined, x.especie))}
-                      >
-                        <span>{x.rotulo}</span>
-                        {x.naAbertura && <span className="ab-etiqueta">já na abertura</span>}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {o.idiomas && idiomasAbertos && (
-                  <div className="ab-subopcoes" role="group" aria-label="Idioma do resumo">
-                    {o.idiomas.map((i) =>
-                      i.pedeRotulos ? (
-                        <div key={i.idioma} className="ab-opcao-grupo">
-                          <button type="button" role="menuitem" className="ab-opcao ab-subopcao" aria-expanded={outroAberto} onClick={() => setOutroAberto((x) => !x)}>
-                            <span>{i.rotulo}</span>
-                          </button>
-                          {outroAberto && (
-                            <form
-                              className="ab-outro-idioma"
-                              onSubmit={(ev) => {
-                                ev.preventDefault();
-                                pôrOutro();
-                              }}
-                            >
-                              <label>
-                                <span className="ab-linha-rotulo">Título do resumo</span>
-                                <input
-                                  autoFocus
-                                  autoComplete="off"
-                                  value={tituloDoOutro}
-                                  placeholder="Por exemplo, Резюме"
-                                  onChange={(e) => {
-                                    setTituloDoOutro(e.target.value);
-                                    setErroDoOutro(null);
-                                  }}
-                                />
-                              </label>
-                              <label>
-                                <span className="ab-linha-rotulo">Rótulo das palavras-chave</span>
-                                <input
-                                  autoComplete="off"
-                                  value={palavrasDoOutro}
-                                  placeholder="Por exemplo, Ключевые слова:"
-                                  onChange={(e) => setPalavrasDoOutro(e.target.value)}
-                                />
-                              </label>
-                              {erroDoOutro && (
-                                <span className="erro-campo" role="alert">
-                                  {erroDoOutro}
-                                </span>
-                              )}
-                              <Botao type="submit" altura={28} variante="principal">
-                                Pôr na abertura
-                              </Botao>
-                            </form>
-                          )}
-                        </div>
-                      ) : (
-                        <button
-                          key={`${i.idioma}-${i.rotulo}`}
-                          type="button"
-                          role="menuitem"
-                          className="ab-opcao ab-subopcao"
-                          onClick={() => (i.naAbertura && i.indice !== undefined ? aoIrA(i.indice) : aoEscolher("resumo", i.idioma, i.rotulos))}
-                        >
-                          <span>{i.rotulo}</span>
-                          {i.naAbertura && <span className="ab-etiqueta">já na abertura</span>}
-                          {!i.naAbertura && i.guardado && <span className="ab-etiqueta">texto guardado</span>}
-                        </button>
-                      ),
-                    )}
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------
 
 interface PropsDoBloco {
@@ -921,20 +698,18 @@ function BlocoNaTela(p: PropsDoBloco) {
           <BotaoDeIcone nome={`Ajustes: ${nome}`} icone="configurar" altura={28} ligado={p.ajustesAbertos} aria-expanded={p.ajustesAbertos} onClick={p.aoAlternarAjustes} />
         </span>
         {p.solto && (
-          <button
-            type="button"
-            className="ab-alca ab-alca-do-bloco"
-            aria-label="Mover a página em branco para outro lugar"
-            title="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ movem."
+          <BotaoDeIcone
+            nome="Mover a página em branco para outro lugar"
+            icone="mover"
+            altura={28}
+            data-alca=""
             onMouseDown={p.solto.aoArrastar}
             onKeyDown={(ev) => {
               if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
               ev.preventDefault();
               p.solto?.aoMover(ev.key === "ArrowUp" ? "cima" : "baixo");
             }}
-          >
-            <IconeDaPeca nome="mover" tamanho={18} />
-          </button>
+          />
         )}
       </span>
       {/* O alto do cartão (R4b-2): o nome em maiúsculas pequenas e, à direita, as etiquetas e o "Usar um PDF…". */}
@@ -1162,7 +937,7 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
         )}
       </div>
       {problema && (
-        <p className="erro-campo" role="alert">
+        <p className="ab-erro" role="alert">
           {problema}
         </p>
       )}
@@ -1259,7 +1034,7 @@ function PdfProntoNaTela({ pdf }: { pdf: PdfPronto }) {
         </div>
       )}
       {problema && (
-        <p className="erro-campo" role="alert">
+        <p className="ab-erro" role="alert">
           {problema}
         </p>
       )}
@@ -1311,7 +1086,7 @@ export function LinhasDaLista({
       >
         {linhas.map((l, i) => (
           <li key={i}>
-            <span className="ab-prefixo">{l.prefixo}</span> {l.titulo || <span className="dica">(sem título ainda)</span>}
+            <span className="ab-prefixo">{l.prefixo}</span> {l.titulo || <span className="ab-sem-titulo">(sem título ainda)</span>}
           </li>
         ))}
       </ul>
@@ -1475,96 +1250,103 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPron
   const { bloco: b, aoFecharAjustes } = p;
   // O ⚙ do cartão é a âncora da janelinha (a peça), e o foco volta a ele ao fechar.
   const engrenagem = { get current(): HTMLElement | null { return document.querySelector<HTMLElement>('.ab-engrenagem [aria-expanded="true"]'); } };
+  const idDoIdioma = useId();
+  const noModoEmBranco = p.pdf.aceita && p.pdf.emBranco && !p.pdf.imagem && !p.pdf.faltaNoArquivo;
+  const lendo = p.pdf.lendo || p.pdf.espera.visivel;
 
   return (
     <Janelinha nome={`Ajustes: ${p.nome}`} titulo={p.nome} ancora={engrenagem} devolverFoco={engrenagem} aoFechar={aoFecharAjustes} largura={340}>
-      <div className="ab-janelinha">
-      {b.tipo === "resumo" && (
-        <label className="ab-linha ab-idioma">
-          <span className="janelinha-rotulo">Idioma</span>
-          <select
-            className="seletor"
-            value={b.idioma}
-            onChange={(ev) => {
-              const idioma = ev.target.value;
-              if (idioma === b.idioma) return;
-              p.aoMudar((x) => comIdiomaDoResumo(x as Resumo, idioma), true);
-              aoFecharAjustes();
-            }}
-          >
-            {(IDIOMAS_DO_RESUMO.some((i) => i.codigo === b.idioma) ? IDIOMAS_DO_RESUMO : [{ codigo: b.idioma, nome: b.idioma === IDIOMA_OUTRO ? `Outro idioma (${b.rotulo?.trim() || "sem título"})` : b.idioma }, ...IDIOMAS_DO_RESUMO]).map((i) => (
-              <option key={i.codigo} value={i.codigo}>
-                {i.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {b.tipo === "paginaDeTitulo" && p.aoMudarTodos && <PaginaPropriaNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
-      {b.tipo === "sumario" && p.aoMudarTodos && <SumarioNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
-      {temEscolhaDePaginaNova(b) && (
-        <PaginaNovaNoAjuste bloco={b} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer), true)} />
-      )}
-      {/* O "PDF pronto" da página em branco mora aqui (o da capa e o da folha de rosto, no alto do cartão, R6c); com um
-          PDF já em uso, o cartão tem o "Trocar" e o "Tirar". */}
-      {p.pdf.aceita && p.pdf.emBranco && !p.pdf.imagem && !p.pdf.faltaNoArquivo && (
-        <button
-          type="button"
-          className="btn ab-pdf-pronto"
-          disabled={p.pdf.lendo || p.pdf.espera.visivel}
-          title="Um PDF (vale a primeira página) ou uma imagem"
-          onClick={async () => {
-            if (await p.pdf.escolher()) aoFecharAjustes();
-          }}
-        >
-          {p.pdf.lendo || p.pdf.espera.visivel ? (
-            <>
-              {p.pdf.espera.visivel && <AbelhaDaEspera pronto={p.pdf.espera.pronto} aoTerminar={p.pdf.espera.terminou} />}
-              Lendo o arquivo{p.pdf.espera.visivel ? "" : "…"}
-            </>
-          ) : p.pdf.emBranco ? (
-            "Pôr um PDF pronto…"
-          ) : (
-            "Usar um PDF pronto no lugar…"
-          )}
-        </button>
-      )}
-      {ehFolhaMontada(b) && folhaArrumada(b) && (
-        <>
-          <button type="button" className="btn ab-voltar-ao-modelo" onClick={p.aoVoltarAoModelo}>
-            Voltar às peças do modelo
-          </button>
-          <p className="dica">Você arrumou as peças desta folha. Voltar tira a arrumação (inclusive os textos a mais e a logo); o Ctrl+Z, com o foco na folha, traz de volta.</p>
-        </>
-      )}
-      {p.solto && (
-        <div className="janelinha-mover">
-          <button type="button" className="btn" disabled={!p.solto.podeCima} onClick={() => p.solto?.aoMover("cima")}>
-            Mover para cima
-          </button>
-          <button type="button" className="btn" disabled={!p.solto.podeBaixo} onClick={() => p.solto?.aoMover("baixo")}>
-            Mover para baixo
-          </button>
-        </div>
-      )}
-      <div className="janelinha-mover">
-        <button type="button" className="btn" onClick={p.aoTirar}>
-          Tirar da abertura
-        </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={!p.aoAbrirPainel}
-          title="Abre o painel completo, com todas as opções deste bloco."
-          onClick={() => {
-            p.aoAbrirPainel?.(null, b.excecoes && Object.keys(b.excecoes).length ? "este" : "todos");
-            aoFecharAjustes();
-          }}
-        >
-          Opções avançadas…
-        </button>
+      <div className="aj-extras">
+        {b.tipo === "resumo" && (
+          <div className="aj-linha">
+            <span className="aj-linha__rotulo">Idioma</span>
+            <ListaDaJanela
+              id={idDoIdioma}
+              rotulo="Idioma do resumo"
+              valor={(IDIOMAS_DO_RESUMO.find((i) => i.codigo === b.idioma)?.nome) ?? (b.idioma === IDIOMA_OUTRO ? `Outro idioma (${b.rotulo?.trim() || "sem título"})` : b.idioma)}
+              itens={(IDIOMAS_DO_RESUMO.some((i) => i.codigo === b.idioma) ? IDIOMAS_DO_RESUMO : [{ codigo: b.idioma, nome: b.idioma === IDIOMA_OUTRO ? `Outro idioma (${b.rotulo?.trim() || "sem título"})` : b.idioma }, ...IDIOMAS_DO_RESUMO]).map((i) => ({
+                tipo: "item" as const,
+                id: i.codigo,
+                rotulo: i.nome,
+                marcado: i.codigo === b.idioma,
+                aoEscolher: () => {
+                  if (i.codigo === b.idioma) return;
+                  p.aoMudar((x) => comIdiomaDoResumo(x as Resumo, i.codigo), true);
+                  aoFecharAjustes();
+                },
+              }))}
+            />
+          </div>
+        )}
+        {b.tipo === "paginaDeTitulo" && p.aoMudarTodos && <PaginaPropriaNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
+        {b.tipo === "sumario" && p.aoMudarTodos && <SumarioNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
+        {temEscolhaDePaginaNova(b) && (
+          <PaginaNovaNoAjuste bloco={b} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer), true)} />
+        )}
+        {/* O "PDF pronto" da página em branco mora aqui (o da capa e o da folha de rosto, no alto do cartão, R6c); com um
+            PDF já em uso, o cartão tem o "Trocar" e o "Tirar". */}
+        {noModoEmBranco && (
+          <div className="aj-acoes">
+            <Botao
+              variante="quieto"
+              disabled={lendo}
+              title="Um PDF (vale a primeira página) ou uma imagem"
+              onClick={async () => {
+                if (await p.pdf.escolher()) aoFecharAjustes();
+              }}
+            >
+              {lendo ? (
+                <>
+                  {p.pdf.espera.visivel && <AbelhaDaEspera pronto={p.pdf.espera.pronto} aoTerminar={p.pdf.espera.terminou} />}
+                  Lendo o arquivo{p.pdf.espera.visivel ? "" : "…"}
+                </>
+              ) : (
+                "Pôr um PDF pronto…"
+              )}
+            </Botao>
+          </div>
+        )}
+        {ehFolhaMontada(b) && folhaArrumada(b) && (
+          <>
+            <div className="aj-acoes">
+              <Botao variante="quieto" onClick={p.aoVoltarAoModelo}>
+                Voltar às peças do modelo
+              </Botao>
+            </div>
+            <p className="aj-nota">Você arrumou as peças desta folha. Voltar tira a arrumação (inclusive os textos a mais e a logo); o Ctrl+Z, com o foco na folha, traz de volta.</p>
+          </>
+        )}
+        {p.solto && (
+          <div className="aj-acoes">
+            <Botao variante="quieto" disabled={!p.solto.podeCima} onClick={() => p.solto?.aoMover("cima")}>
+              Mover para cima
+            </Botao>
+            <Botao variante="quieto" disabled={!p.solto.podeBaixo} onClick={() => p.solto?.aoMover("baixo")}>
+              Mover para baixo
+            </Botao>
+          </div>
+        )}
       </div>
-      </div>
+      <PeDoEngrenagem
+        avancadas={
+          p.aoAbrirPainel
+            ? {
+                dica: "Abre as Configurações, com todas as opções deste bloco.",
+                aoEscolher: () => {
+                  p.aoAbrirPainel?.(null, b.excecoes && Object.keys(b.excecoes).length ? "este" : "todos");
+                  aoFecharAjustes();
+                },
+              }
+            : { desativado: true, dica: "Abre as Configurações, com todas as opções deste bloco.", aoEscolher: () => {} }
+        }
+        mais={
+          <span data-perigoso="">
+            <Botao variante="quieto" onClick={p.aoTirar}>
+              Tirar da abertura
+            </Botao>
+          </span>
+        }
+      />
     </Janelinha>
   );
 }
@@ -1579,22 +1361,18 @@ function PaginaPropriaNoAjuste({ modelo, aoMudarTodos }: { modelo: ModeloResolvi
   const [erro, setErro] = useState<string | null>(null);
   return (
     <>
-      <button
-        type="button"
-        role="switch"
-        className={`janelinha-chave ${ligada ? "on" : ""}`}
-        aria-checked={ligada}
-        onClick={() => {
+      <Interruptor
+        ligado={ligada}
+        aoMudar={() => {
           const r = aoMudarTodos("abertura.paginaDeTitulo", [["ocupa uma página própria", ligada ? "não" : "sim"]]);
           setErro(r.ok ? null : r.erro);
         }}
       >
-        <span>Ocupa uma página própria</span>
-        <span className="janelinha-tg" aria-hidden="true" />
-      </button>
-      <p className="dica">{explicacaoDaLinha(modelo, "abertura.paginaDeTitulo", "ocupa uma página própria", ligada ? "sim" : "não")} Vale para o trabalho todo.</p>
+        Ocupa uma página própria
+      </Interruptor>
+      <p className="aj-nota">{explicacaoDaLinha(modelo, "abertura.paginaDeTitulo", "ocupa uma página própria", ligada ? "sim" : "não")} Vale para o trabalho todo.</p>
       {erro && (
-        <p className="janelinha-erro" role="alert">
+        <p className="aj-erro" role="alert">
           {erro}
         </p>
       )}
@@ -1604,24 +1382,22 @@ function PaginaPropriaNoAjuste({ modelo, aoMudarTodos }: { modelo: ModeloResolvi
 
 /**
  * "Entradas" e "Recuo de cada nível" no ⚙ do Sumário (3n-4c). Valem para todos os sumários (as regras não têm "só este"),
- * e a escolha vai para o trabalho; os destaques de cada nível ficam no painel completo.
+ * e a escolha vai para o trabalho; os destaques de cada nível ficam nas Configurações (o "Personalizar…" do recuo também).
  */
 export function SumarioNoAjuste({ modelo, aoMudarTodos }: { modelo: ModeloResolvido; aoMudarTodos: MudarTodos }) {
   const [erro, setErro] = useState<string | null>(null);
   return (
     <>
-      <LinhasDaJanelinha
+      <LinhasDoEngrenagem
         linhas={linhasDoSumario(modelo)}
-        aplicarA="todos"
-        marca=""
         aoEscolher={(escrita, todosEm) => {
           const r = aoMudarTodos(todosEm ?? "abertura.sumario", escrita);
           setErro(r.ok ? null : r.erro);
         }}
       />
-      <p className="dica">Vale para o sumário do trabalho todo. Os destaques de cada nível ficam em “Mais opções…”.</p>
+      <p className="aj-nota">Vale para o sumário do trabalho todo. Os destaques de cada nível ficam em “Opções avançadas…”.</p>
       {erro && (
-        <p className="janelinha-erro" role="alert">
+        <p className="aj-erro" role="alert">
           {erro}
         </p>
       )}
@@ -1635,11 +1411,10 @@ function PaginaNovaNoAjuste({ bloco, modelo, aoMudar }: { bloco: BlocoDaAbertura
   const soEste = !!bloco.excecoes?.["página nova"];
   return (
     <>
-      <button type="button" className={`janelinha-chave ${ligada ? "on" : ""}`} aria-pressed={ligada} onClick={() => aoMudar(!ligada)}>
-        <span>Começar em página nova</span>
-        <span className="janelinha-tg" aria-hidden="true" />
-      </button>
-      {soEste && <p className="dica janelinha-so-este">Só neste bloco. O modelo põe cada elemento numa página nova.</p>}
+      <Interruptor ligado={ligada} aoMudar={aoMudar}>
+        Começar em página nova
+      </Interruptor>
+      {soEste && <p className="aj-nota">Só neste bloco. O modelo põe cada elemento numa página nova.</p>}
     </>
   );
 }

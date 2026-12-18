@@ -71,6 +71,9 @@ function camadaDe(view: EditorView): HTMLElement | null {
   return camada;
 }
 
+/** A marca que a folha leva enquanto há barras na margem. */
+export const MARCA_DAS_BARRAS = "data-com-barras-do-alcance";
+
 /** A barra (3 px) e a distância dela ao texto (12 px, `--esp-12` no CSS): o quanto ela fica à esquerda do bloco. */
 const LARGURA_E_DISTANCIA = 15;
 /** A folga mínima entre a barra e o começo do que se vê. */
@@ -81,6 +84,9 @@ function desenhar(view: EditorView, camada: HTMLElement, b: BarrasDoAlcance) {
   camada.replaceChildren();
   camada.toggleAttribute("data-sumindo", b.sumindo);
   const lugar = camada.parentElement;
+  // Enquanto há barras (o menu aberto ou o piscar de depois da escolha), o ⚙ e a alça do bloco ficam escondidos: a barra
+  // azul passaria por cima deles (R6m-1; ver `.alca` e `.engrenagem` em texto-do-editor.css).
+  lugar?.toggleAttribute(MARCA_DAS_BARRAS, b.fortes.length > 0 || b.suaves.length > 0);
   if (!lugar || (!b.fortes.length && !b.suaves.length)) return;
   const base = lugar.getBoundingClientRect();
   // Em tela estreita, a margem é curta e a gaveta da esquerda (a Estrutura) pode ficar por cima da folha: a barra nunca
@@ -150,6 +156,7 @@ export const BarrasDoAlcanceNoEditor = Extension.create({
             destroy() {
               clearTimeout(relogio);
               window.removeEventListener("resize", aoMudarATela);
+              camada?.parentElement?.removeAttribute(MARCA_DAS_BARRAS);
               camada?.remove();
             },
           };

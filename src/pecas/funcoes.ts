@@ -51,6 +51,9 @@ export const FUNCOES = {
   reduzir: f("Ampliar e reduzir (a Prévia)", "iconoir:collapse"),
   atualizar: f("Atualizar (a Prévia)", "iconoir:refresh"),
   "abrir-lista": f("Abrir (a seta do campo)", "iconoir:nav-arrow-down"),
+  // R6m-1 (polimento): as setas de uma lista (autores, afiliações, banca) viram botões de ícone
+  subir: f("Subir e descer (as setas de uma lista)", "iconoir:nav-arrow-up"),
+  descer: f("Subir e descer (as setas de uma lista)", "iconoir:nav-arrow-down"),
   "seta-esquerda": f("Setas para os lados", "iconoir:nav-arrow-left"),
   "seta-direita": f("Setas para os lados", "iconoir:nav-arrow-right"),
   "recolher-gaveta": f("Recolher e abrir a gaveta", "iconoir:fast-arrow-left"),
@@ -74,6 +77,7 @@ export const FUNCOES = {
   "referencias-assunto": f("Referências (assunto)", "iconoir:book"),
   "diferente-da-norma": f("Diferente da norma", "iconoir:edit-pencil"),
   "dados-do-trabalho": f("Dados do trabalho", "iconoir:info-circle"),
+  idiomas: f("Idiomas (o índice do Editor de modelo; R6m-1)", "iconoir:language"),
   // R6h: os assuntos das Preferências (Arquivos usa a pasta; Obras, a biblioteca)
   aparencia: f("Aparência (Preferências)", "desenhado:paleta"),
   // R6h-2: o seletor de tema só com ícones (Sistema, Claro, Escuro)

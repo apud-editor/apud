@@ -36,22 +36,28 @@ describe("a janela do cronograma", () => {
     div.remove();
   });
 
-  const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
+  const campo = (rotulo: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
   const escrever = (el: HTMLInputElement, valor: string) =>
     act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
       el.dispatchEvent(new Event("input", { bubbles: true }));
     });
-  const enviar = () => act(async () => void div.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  const enviar = () => act(async () => void document.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   const apertar = (el: HTMLElement, key: string) => act(async () => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
   const clicar = (el: HTMLElement) => act(async () => void el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-  const botao = (texto: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent === texto)!;
+  const botao = (texto: string) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === texto)!;
+
+  it("o cabeçalho das colunas diz “Etapa · Do mês · Ao mês” (no lugar do “a” entre os meses)", () => {
+    const cabeca = document.querySelector(".je-cabeca--etapa")!;
+    expect(cabeca.textContent).toBe("EtapaDo mêsAo mês");
+    expect(document.querySelector(".je-a")).toBeNull();
+  });
 
   it("abre com 6 meses, três etapas vazias e o foco no nome da primeira", () => {
-    expect(div.querySelector<HTMLInputElement>('label.campo-dos-meses input')!.value).toBe("6");
-    expect(div.querySelectorAll(".etapa-do-cronograma")).toHaveLength(3);
+    expect(document.querySelector<HTMLInputElement>('label.je-campo--meses input')!.value).toBe("6");
+    expect(document.querySelectorAll(".je-etapa")).toHaveLength(3);
     expect(document.activeElement).toBe(campo("Etapa 1"));
-    expect(div.querySelector('[role="dialog"]')!.getAttribute("aria-modal")).toBe("true");
+    expect(document.querySelector('[role="dialog"]')!.getAttribute("aria-modal")).toBe("true");
   });
 
   it("confirma as etapas escritas; sem “do mês” e “até o mês”, a etapa vai do primeiro ao último mês", async () => {
@@ -71,7 +77,7 @@ describe("a janela do cronograma", () => {
   });
 
   it("muda a quantidade de meses", async () => {
-    await escrever(div.querySelector<HTMLInputElement>("label.campo-dos-meses input")!, "12");
+    await escrever(document.querySelector<HTMLInputElement>("label.je-campo--meses input")!, "12");
     await escrever(campo("Etapa 1"), "Tudo");
     await enviar();
     expect(confirmado).toMatchObject({ meses: 12, etapas: [{ nome: "Tudo", de: 1, ate: 12 }, expect.anything(), expect.anything()] });
@@ -80,35 +86,35 @@ describe("a janela do cronograma", () => {
   it("sem nenhuma etapa escrita, não confirma e diz o motivo; escrever limpa o aviso", async () => {
     await enviar();
     expect(confirmado).toBeNull();
-    expect(div.querySelector('[role="alert"]')!.textContent).toBe("Escreva ao menos uma etapa.");
+    expect(document.querySelector('[role="alert"]')!.textContent).toBe("Escreva ao menos uma etapa.");
     await escrever(campo("Etapa 1"), "Escrita");
-    expect(div.querySelector('[role="alert"]')).toBeNull();
+    expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("recusa o mês fora dos meses, o fim antes do começo e os meses fora de 1 a 24", async () => {
     await escrever(campo("Etapa 1"), "Escrita");
     await escrever(campo("Etapa 1, até o mês"), "7");
     await enviar();
-    expect(div.querySelector('[role="alert"]')!.textContent).toBe("A etapa “Escrita” precisa ficar entre o mês 1 e o mês 6.");
+    expect(document.querySelector('[role="alert"]')!.textContent).toBe("A etapa “Escrita” precisa ficar entre o mês 1 e o mês 6.");
     await escrever(campo("Etapa 1, até o mês"), "2");
     await escrever(campo("Etapa 1, do mês"), "4");
     await enviar();
-    expect(div.querySelector('[role="alert"]')!.textContent).toBe("Na etapa “Escrita”, o mês do começo vem depois do mês do fim.");
-    await escrever(div.querySelector<HTMLInputElement>("label.campo-dos-meses input")!, "30");
+    expect(document.querySelector('[role="alert"]')!.textContent).toBe("Na etapa “Escrita”, o mês do começo vem depois do mês do fim.");
+    await escrever(document.querySelector<HTMLInputElement>("label.je-campo--meses input")!, "30");
     await enviar();
-    expect(div.querySelector('[role="alert"]')!.textContent).toBe("Os meses vão de 1 a 24.");
+    expect(document.querySelector('[role="alert"]')!.textContent).toBe("Os meses vão de 1 a 24.");
     expect(confirmado).toBeNull();
   });
 
   it("“+ Etapa” acrescenta uma linha com o foco no nome; “Tirar” tira a linha, e a última não sai", async () => {
-    await clicar(botao("+ Etapa"));
-    expect(div.querySelectorAll(".etapa-do-cronograma")).toHaveLength(4);
+    await clicar(botao("Etapa"));
+    expect(document.querySelectorAll(".je-etapa")).toHaveLength(4);
     expect(document.activeElement).toBe(campo("Etapa 4"));
-    await clicar(div.querySelector<HTMLButtonElement>('button[aria-label="Tirar a etapa 4"]')!);
-    await clicar(div.querySelector<HTMLButtonElement>('button[aria-label="Tirar a etapa 3"]')!);
-    await clicar(div.querySelector<HTMLButtonElement>('button[aria-label="Tirar a etapa 2"]')!);
-    expect(div.querySelectorAll(".etapa-do-cronograma")).toHaveLength(1);
-    expect(div.querySelector<HTMLButtonElement>('button[aria-label="Tirar a etapa 1"]')!.disabled).toBe(true);
+    await clicar(document.querySelector<HTMLButtonElement>('button[aria-label="Tirar a etapa 4"]')!);
+    await clicar(document.querySelector<HTMLButtonElement>('button[aria-label="Tirar a etapa 3"]')!);
+    await clicar(document.querySelector<HTMLButtonElement>('button[aria-label="Tirar a etapa 2"]')!);
+    expect(document.querySelectorAll(".je-etapa")).toHaveLength(1);
+    expect(document.querySelector<HTMLButtonElement>('button[aria-label="Tirar a etapa 1"]')!.disabled).toBe(true);
   });
 
   it("Enter no nome de uma etapa que não é a última vai para a próxima; na última, com nome, abre outra", async () => {
@@ -117,7 +123,7 @@ describe("a janela do cronograma", () => {
     expect(document.activeElement).toBe(campo("Etapa 2"));
     await escrever(campo("Etapa 3"), "Três");
     await apertar(campo("Etapa 3"), "Enter");
-    expect(div.querySelectorAll(".etapa-do-cronograma")).toHaveLength(4);
+    expect(document.querySelectorAll(".je-etapa")).toHaveLength(4);
     expect(document.activeElement).toBe(campo("Etapa 4"));
   });
 

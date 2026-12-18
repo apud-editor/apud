@@ -35,18 +35,19 @@ describe("a janelinha do idioma", () => {
     div.remove();
   });
 
-  const botoes = () => Array.from(div.querySelectorAll<HTMLButtonElement>(".ji-idioma"));
-  const tecla = (alvo: Element, key: string) =>
+  // A janelinha (peça `Janelinha`) e a lista dela desenham num portal em `document.body`.
+  const botoes = () => Array.from(document.querySelectorAll<HTMLElement>("[data-linha]"));
+  const tecla = (alvo: EventTarget, key: string) =>
     act(async () => {
       alvo.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
     });
 
   it("mostra o trecho e os seis idiomas do Apud, nenhum marcado quando o trecho ainda não tem idioma", async () => {
     await abrir(null);
-    expect(div.querySelector(".jt-termo")?.textContent).toContain("le soin");
+    expect(document.querySelector(".jx-trecho")?.textContent).toContain("le soin");
     expect(botoes().map((b) => b.textContent)).toEqual(["Português", "Inglês", "Espanhol", "Francês", "Italiano", "Alemão"]);
-    expect(botoes().every((b) => b.getAttribute("aria-checked") === "false")).toBe(true);
-    expect(div.textContent).not.toContain("Tirar a marca");
+    expect(botoes().every((b) => !b.hasAttribute("data-marcado"))).toBe(true);
+    expect(document.body.textContent).not.toContain("Tirar a marca");
     // O foco começa no primeiro.
     expect(document.activeElement).toBe(botoes()[0]);
   });
@@ -59,9 +60,9 @@ describe("a janelinha do idioma", () => {
 
   it("num trecho já marcado, o idioma dele aparece marcado e com o foco, e há “Tirar a marca”", async () => {
     await abrir("it");
-    expect(botoes().map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "false", "false", "false", "true", "false"]);
+    expect(botoes().map((b) => b.hasAttribute("data-marcado"))).toEqual([false, false, false, false, true, false]);
     expect(document.activeElement).toBe(botoes()[4]);
-    await act(async () => Array.from(div.querySelectorAll("button")).find((b) => b.textContent === "Tirar a marca")!.click());
+    await act(async () => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Tirar a marca")!.click());
     expect(tirou).toBe(true);
   });
 
@@ -78,7 +79,7 @@ describe("a janelinha do idioma", () => {
 
   it("Esc e um clique fora fecham sem mudar nada", async () => {
     await abrir("en");
-    await tecla(botoes()[0], "Escape");
+    await tecla(document, "Escape");
     expect(fechou).toBe(true);
     expect(escolhido).toBeNull();
     fechou = false;

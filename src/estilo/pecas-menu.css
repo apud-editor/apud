@@ -118,6 +118,30 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
+/* O estado da linha (✓ Na abertura, +): à direita; com "Ir até", o mouse (ou o foco) troca o estado pelo "Ir até". */
+.ap-menu__estado {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-left: var(--esp-10);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ap-menu__linha:has(.ap-menu__estado) > .ap-menu__ir-ate {
+  display: none;
+}
+.ap-menu__linha:is(:hover, :focus-visible, [data-forcar~="hover"]):has(.ap-menu__ir-ate) > .ap-menu__estado {
+  display: none;
+}
+.ap-menu__linha:is(:hover, :focus-visible, [data-forcar~="hover"]):has(.ap-menu__estado) > .ap-menu__ir-ate {
+  display: inline;
+}
+.ap-menu__linha > .ap-menu__rotulo + .ap-etiqueta {
+  flex: none;
+  margin-left: var(--esp-8);
+}
 .ap-menu__linha > .ap-menu__marca {
   color: var(--destaque);
 }
@@ -145,6 +169,11 @@
   line-height: var(--letra-apoio-linha);
   font-weight: 400;
   text-overflow: ellipsis;
+}
+.ap-menu__detalhe[data-em-linhas] {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
 .ap-menu__marca-da-linha {
   display: inline-flex;

@@ -1,13 +1,40 @@
 // 3n-4b: Configurações › Dados. Os dados do artigo (NBR 6022) numa seção só deles, que só aparece no artigo (ou se já
 // há algo escrito); a área de concentração mora na folha de aprovação, com o texto dela.
 
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
 import CamposDosDados from "./CamposDosDados";
 
 const desenhar = (d: DadosDoTrabalho, completo = true) => renderToStaticMarkup(<CamposDosDados dados={d} aoMudar={() => {}} nomeDaNorma="ABNT" completo={completo} />);
-const secao = (html: string, titulo: string) => html.match(new RegExp(`<fieldset class="grupo-form"><legend>${titulo}</legend>.*?</fieldset>`, "s"))?.[0];
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** A linha que abre com este nome (R6m-1, polimento): do botão dela até a próxima linha que abre ou o fim da seção. */
+const secao = (html: string, titulo: string) => {
+  const inicio = html.indexOf(`<span class="ap-linha-que-abre__titulo">${titulo}</span>`);
+  if (inicio < 0) return undefined;
+  const fim = html.indexOf('<div class="ap-linha-que-abre">', inicio);
+  return html.slice(inicio, fim < 0 ? undefined : fim);
+};
+
+let raiz: ReturnType<typeof createRoot> | undefined;
+afterEach(() => {
+  act(() => raiz?.unmount());
+  raiz = undefined;
+  document.body.innerHTML = "";
+});
+/** Monta a tela de verdade, clica no “?” e devolve a frase que ele abriu. */
+function fraseDoAjuda(d: DadosDoTrabalho, nomeDoAjuda: string): string {
+  const alvo = document.body.appendChild(document.createElement("div"));
+  raiz = createRoot(alvo);
+  act(() => raiz!.render(<CamposDosDados dados={d} aoMudar={() => {}} nomeDaNorma="ABNT" completo />));
+  const botao = document.body.querySelector<HTMLButtonElement>(`button[aria-label="${nomeDoAjuda}"]`)!;
+  act(() => botao.click());
+  return document.body.querySelector('[role="tooltip"], .ap-cartao-flutuante')?.textContent ?? "";
+}
 
 describe("Configurações › Dados: a seção do artigo", () => {
   it("aparece quando o trabalho é um artigo, com a data de submissão e a identificação", () => {
@@ -45,21 +72,49 @@ describe("Configurações › Dados: a seção do artigo", () => {
 });
 
 describe("Configurações › Dados: a natureza em outro idioma (3n-4d)", () => {
-  const natureza = (d: DadosDoTrabalho) => desenhar(d).match(/<label class="campo-form inteiro" for="[^"]*natureza">.*?<\/label>/s)![0];
+  const natureza = (d: DadosDoTrabalho) => fraseDoAjuda(d, "Sobre Natureza do trabalho");
 
-  it("em português, a dica de sempre: o Apud monta a frase", () => {
-    const html = natureza({ ...dadosVazios(), tipo: "tcc" });
-    expect(html).toContain("Deixe em branco: o Apud monta a frase");
-    expect(html).not.toContain("só monta esta frase em português");
+  it("em português, a explicação de sempre: o Apud monta a frase", () => {
+    const frase = natureza({ ...dadosVazios(), tipo: "tcc" });
+    expect(frase).toContain("Deixe em branco: o Apud monta a frase");
+    expect(frase).not.toContain("só monta esta frase em português");
   });
 
-  it("em outro idioma, a dica diz que o Apud não monta a frase, no lugar da de sempre", () => {
+  it("em outro idioma, a explicação diz que o Apud não monta a frase, no lugar da de sempre", () => {
     for (const idioma of ["en", "es", "fr", "it", "de"]) {
-      const html = natureza({ ...dadosVazios(), tipo: "tcc", idioma });
-      expect(html).toContain("O Apud só monta esta frase em português. Em outro idioma, escreva a sua; em branco, ela não sai.");
-      expect(html).not.toContain("Deixe em branco: o Apud monta a frase");
-      // O texto cinza do campo não promete a frase montada.
-      expect(html).not.toContain("o Apud monta a frase.");
+      const frase = natureza({ ...dadosVazios(), tipo: "tcc", idioma });
+      expect(frase).toContain("O Apud só monta esta frase em português. Em outro idioma, escreva a sua; em branco, ela não sai.");
+      expect(frase).not.toContain("Deixe em branco: o Apud monta a frase");
+      act(() => raiz?.unmount());
+      raiz = undefined;
+      document.body.innerHTML = "";
     }
+  });
+
+  it("o texto cinza do campo, em outro idioma, não promete a frase montada", () => {
+    const html = desenhar({ ...dadosVazios(), tipo: "tcc", idioma: "en" });
+    expect(html).not.toContain("o Apud monta a frase.");
+  });
+});
+
+describe("Configurações › Dados: a tela nova (R6m-1, polimento)", () => {
+  it("abre só Identificação e Autoria; as outras partes são linhas fechadas, com o resumo do que já tem", () => {
+    const html = desenhar({ ...dadosVazios(), tipo: "tcc" });
+    expect(html).toContain('aria-label="Identificação"');
+    expect(html).toContain('aria-label="Autoria"');
+    expect(html.match(/aria-expanded="false" aria-controls/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(html).not.toContain('aria-expanded="true" aria-controls');
+  });
+
+  it("os botões de cada autor são de ícone, com os mesmos nomes de antes", () => {
+    const html = desenhar({ ...dadosVazios(), autores: ["Ana", "Bia"] });
+    for (const nome of ["Subir o autor 2", "Descer o autor 1", "Tirar o autor 2"]) expect(html).toContain(`aria-label="${nome}"`);
+    expect(html).not.toContain(">Tirar<");
+  });
+
+  it("no assistente (resumido) só vêm a identificação e a autoria", () => {
+    const html = desenhar({ ...dadosVazios(), tipo: "tcc" }, false);
+    expect(html).not.toContain("ap-linha-que-abre");
+    expect(html).not.toContain("Disciplina");
   });
 });

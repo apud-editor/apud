@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
 import { CampoDeTexto } from "./Campo";
 import { EscolhaEntrePoucas } from "./Escolha";
+import { Etiqueta } from "./Etiqueta";
 import Icone from "./Icone";
 import { Interruptor } from "./Interruptor";
 import { paradasDoPainel } from "./paradas-do-painel";
@@ -32,6 +33,13 @@ export type ItemDoMenu =
       textoDeBusca?: string;
       /** "ir até", à direita, em `destaque`, no lugar do atalho: o que já existe e é único no trabalho. */
       irAte?: boolean;
+      /** Uma etiqueta cinza curta depois do nome ("A ABNT não pede"; R6m-1, polimento): o aviso fica na mesma linha. */
+      selo?: string;
+      /** Como a coisa está, à direita, em `texto-2`, com um ícone (✓ "Na abertura", + para o que se pode pôr). Com `irAte`, o
+       * mouse troca o estado por "Ir até" (R6m-1, polimento). */
+      estado?: { icone: NomeDeIcone; texto?: string };
+      /** O detalhe quebra em até três linhas, sem reticências (a descrição da página em branco). */
+      detalheEmLinhas?: boolean;
       /** Uma escolha entre várias: `true` é a linha marcada (fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à
        * direita); `false` é uma das outras. Sem isto, a linha é uma ação. */
       marcado?: boolean;
@@ -378,17 +386,28 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
                     {it.forte ? " " : null}
                     {it.rotulo}
                   </span>
-                  {it.detalhe ? <span className="ap-menu__detalhe">{it.detalhe}</span> : null}
+                  {it.detalhe ? (
+                    <span className="ap-menu__detalhe" data-em-linhas={it.detalheEmLinhas ? "" : undefined}>
+                      {it.detalhe}
+                    </span>
+                  ) : null}
                 </span>
               ) : (
                 <span className="ap-menu__rotulo">{it.rotulo}</span>
               )}
+              {it.selo ? <Etiqueta tom="cinza">{it.selo}</Etiqueta> : null}
               {it.marca ? (
                 <span className="ap-menu__marca-da-linha" title={it.marcaDica}>
                   <Icone nome={it.marca} tamanho={15} />
                 </span>
               ) : null}
-              {it.irAte ? <span className="ap-menu__ir-ate">ir até</span> : it.atalho ? <span className="ap-menu__atalho">{it.atalho}</span> : null}
+              {it.estado ? (
+                <span className="ap-menu__estado">
+                  <Icone nome={it.estado.icone} tamanho={15} />
+                  {it.estado.texto}
+                </span>
+              ) : null}
+              {it.irAte ? <span className="ap-menu__ir-ate">{it.estado ? "Ir até" : "ir até"}</span> : it.atalho ? <span className="ap-menu__atalho">{it.atalho}</span> : null}
               {it.marcado ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
             </button>
           );

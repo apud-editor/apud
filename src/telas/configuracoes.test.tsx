@@ -85,12 +85,14 @@ describe("o ponto: o assunto tem alguma linha diferente do modelo", () => {
     expect(lido["pagina-e-texto"][0].linhas[0]).toMatchObject({ valor: "Arial", origem: "este trabalho" });
   });
 
-  it("uma Escolha do autor diferente do padrão põe o ponto em Citações", () => {
+  it("uma Escolha do autor diferente do padrão põe o ponto no assunto dela (os prenomes, em Referências)", () => {
     const escolhas = escolhasDoTrabalho(abnt, { "estilo, prenomes": "iniciais" });
     const prenomes = escolhas.find((e) => e.chave === "estilo, prenomes")!;
     expect(prenomes.atual).not.toBe(prenomes.padrao);
     const lido = linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false });
-    expect([...assuntosComMudanca(lido, escolhas)]).toEqual(["citacoes"]);
+    expect([...assuntosComMudanca(lido, escolhas)]).toEqual(["referencias"]);
+    // Uma da citação no texto fica em Citações.
+    expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, { "citação, autor na chamada": "maiúsculas" }))]).toEqual(["citacoes"]);
   });
 });
 
@@ -515,8 +517,8 @@ describe("a janela aberta", () => {
     expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
     apertar("ArrowUp", aba("mais-usadas"));
     // Dá a volta: de Geral, para cima, vai ao último.
-    expect(aba("dados").getAttribute("aria-selected")).toBe("true");
-    apertar("ArrowDown", aba("dados"));
+    expect(aba("fora-da-norma").getAttribute("aria-selected")).toBe("true");
+    apertar("ArrowDown", aba("fora-da-norma"));
     expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
   });
 
@@ -602,7 +604,8 @@ describe("a janela aberta", () => {
 });
 
 describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)", () => {
-  const botaoTodas = () => document.body.querySelector<HTMLButtonElement>(".cfg-resto > .ap-botao");
+  // R6m-1, polimento: “Mostrar todas (N)” virou a linha que abre “Todas as configurações de … (N)”, no fim do cartão.
+  const botaoTodas = () => document.body.querySelector<HTMLButtonElement>(".cfg-resto .ap-linha-que-abre__cabeca");
   const propriedades = () => Array.from(document.body.querySelectorAll<HTMLElement>(".pc-linha")).map((l) => l.dataset.propriedade);
 
   it("Mais usadas não tem “Mostrar todas”; cada assunto tem, no fim, com o número de linhas", () => {
@@ -610,7 +613,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     expect(botaoTodas()).toBeNull();
     act(() => aba("notas").click());
     const n = contarLinhas(linhasDoResto(abnt, abnt, ligadasNoTrabalho([])).resto.notas);
-    expect(botaoTodas()?.textContent).toBe(`Mostrar todas (${n})`);
+    expect(botaoTodas()?.textContent).toBe(`Todas as configurações de notas (${n})`);
     expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("false");
     expect(propriedades()).toEqual(["tamanho", "lugar das notas", "numeração das notas"]);
   });
@@ -618,7 +621,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
   it("abre o resto ali mesmo, com o nome de cada elemento como título pequeno, e fecha de novo", () => {
     abrir({ assunto: "notas" });
     act(() => botaoTodas()!.click());
-    expect(botaoTodas()?.textContent).toBe("Mostrar só as mais usadas");
+    expect(botaoTodas()?.textContent).toMatch(/^Todas as configurações de notas/);
     expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("true");
     expect(propriedades()).toEqual(expect.arrayContaining(["lugar das notas", "numeração das notas", "tamanho", "entrelinha"]));
     expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(["Nota de rodapé"]);
@@ -637,9 +640,9 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
 
   it("Citações: o resto traz as Escolhas do autor de expressão e a Citação longa", () => {
     abrir({ assunto: "citacoes" });
-    const antes = document.body.querySelectorAll("fieldset.escolha").length;
+    const antes = document.body.querySelectorAll(".ed-linha").length;
     act(() => botaoTodas()!.click());
-    expect(document.body.querySelectorAll("fieldset.escolha").length).toBeGreaterThan(antes);
+    expect(document.body.querySelectorAll(".ed-linha").length).toBeGreaterThan(antes);
     expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação longa"]);
   });
 

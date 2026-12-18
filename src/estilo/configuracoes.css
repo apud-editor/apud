@@ -251,12 +251,6 @@
 .cfg-conteudo .pc-linha > .pc-erro {
   grid-column: 1 / -1;
 }
-/* As Escolhas do autor, na janela: sem a linha e o espaço de cima que elas têm no lugar de antes. */
-.cfg-conteudo .escolhas {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
 .cfg-abertura {
   display: flex;
   align-items: center;
@@ -275,17 +269,12 @@
   color: var(--texto-2);
   font-size: var(--letra-apoio);
 }
-/* "Mostrar todas (N)": no fim do assunto, abre o resto ali mesmo. */
+/* "Todas as configurações de … (N)": a linha que abre, no fim do assunto, abre o resto ali mesmo. */
 .cfg-resto {
   display: flex;
   flex-direction: column;
   gap: var(--esp-8);
   margin-top: var(--esp-6);
-  padding-top: var(--esp-8);
-  border-top: 1px solid var(--linha-leve);
-}
-.cfg-resto > .ap-botao {
-  align-self: flex-start;
 }
 .cfg-resto-linhas {
   display: flex;

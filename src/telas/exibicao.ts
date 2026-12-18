@@ -6,7 +6,7 @@
 //   O modo foco não é gravado e não entra no arquivo nem no PDF.
 
 import { useSyncExternalStore } from "react";
-import { gravarEstruturaRecolhida, lerEstruturaRecolhida } from "../editor/estrutura-recolhida";
+import { CHAVE_DO_INDICE_RECOLHIDO, gravarEstruturaRecolhida, lerEstruturaRecolhida } from "../editor/estrutura-recolhida";
 
 export interface Exibicao {
   /** A Estrutura (barra da esquerda) está escondida pela escolha da pessoa. No modo foco ela some de qualquer jeito, sem mudar esta escolha. */
@@ -23,7 +23,23 @@ export interface Exibicao {
 let estado: Exibicao | null = null;
 const ouvintes = new Set<() => void>();
 
-export const lerExibicao = (): Exibicao => (estado ??= { estruturaRecolhida: lerEstruturaRecolhida(), verElementos: false, modoFoco: false, estruturaPorCima: false });
+/**
+ * Quem é a gaveta da esquerda agora: a Estrutura (o trabalho) ou o índice das regras (o Editor de modelo). Cada um guarda a
+ * sua escolha de esconder (R6m-1, pendência 39c): `estruturaRecolhida`, em `Exibicao`, é sempre a de quem está na esquerda.
+ */
+export type GavetaDaEsquerda = "estrutura" | "indice";
+let esquerda: GavetaDaEsquerda = "estrutura";
+const guardadas: Partial<Record<GavetaDaEsquerda, boolean>> = {};
+const recolhidaDe = (qual: GavetaDaEsquerda): boolean => (guardadas[qual] ??= qual === "indice" ? lerEstruturaRecolhida(undefined, CHAVE_DO_INDICE_RECOLHIDO) : lerEstruturaRecolhida());
+
+export const lerExibicao = (): Exibicao => (estado ??= { estruturaRecolhida: recolhidaDe(esquerda), verElementos: false, modoFoco: false, estruturaPorCima: false });
+
+/** O Editor diz quem está na gaveta da esquerda; a escolha de esconder passa a ser a dele. */
+export function definirGavetaDaEsquerda(qual: GavetaDaEsquerda) {
+  if (qual === esquerda) return;
+  esquerda = qual;
+  mudar({ estruturaRecolhida: recolhidaDe(qual) });
+}
 
 function mudar(parte: Partial<Exibicao>) {
   const antes = lerExibicao();
@@ -53,7 +69,11 @@ export function alternarEstrutura() {
     return;
   }
   const nova = modoFoco ? false : !estruturaRecolhida;
-  if (nova !== estruturaRecolhida) gravarEstruturaRecolhida(nova);
+  if (nova !== estruturaRecolhida) {
+    if (esquerda === "indice") gravarEstruturaRecolhida(nova, undefined, CHAVE_DO_INDICE_RECOLHIDO);
+    else gravarEstruturaRecolhida(nova);
+    guardadas[esquerda] = nova;
+  }
   mudar({ estruturaRecolhida: nova, modoFoco: false });
 }
 
@@ -80,6 +100,9 @@ export const restaurarExibicao = () => mudar({ verElementos: false, modoFoco: fa
 /** Só para os testes: volta ao zero, relendo a Estrutura do armazém. */
 export function zerarExibicao() {
   estado = null;
+  esquerda = "estrutura";
+  delete guardadas.estrutura;
+  delete guardadas.indice;
   estruturaTirada = false;
   ouvintes.forEach((f) => f());
 }

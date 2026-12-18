@@ -762,6 +762,16 @@ O detalhe está em `documentos/estado/R6l.md`.
 Era o item 37a em `pendencias.md`.
 - **O menu do tamanho de um parágrafo ou de uma lista** (item 37a): o menu dos campos da barra tem "Só este · Iguais · Trabalho todo", a frase do que muda, o interruptor "Citação longa acompanha o texto", o "Igualar" e as barras azuis na margem, com as funções do alcance (`src/modelos/alcance.ts`); o tamanho do Parágrafo e das Listas é deles, nas Configurações também (`src/telas/moldura/menu-da-barra.test.tsx`, `src/telas/menu-da-barra-desfazer.test.ts`, `src/modelos/alcance-pdf.test.ts`; o detalhe em `documentos/estado/R6k-4.md`).
 
+## Resolvidas na R6m-1, as janelas que sobraram na escrita (18/12/2026)
+Eram os itens 31, 34(b), 37(c)(d)(g, em parte) e 39(b)(c)(d, em parte) de `pendencias.md`; o detalhe está em `documentos/estado/R6m-1.md`.
+- **O ⚙ de uma peça da Abertura enxuto** (item 37c): posição, tamanho e destaque, e o resto em "Opções avançadas…" (`linhasDoEngrenagemDaPeca`, `src/telas/pecas.test.ts`).
+- **O resto de Configurações › Dados e o "+ Adicionar"** (itens 31 e 37d): `CamposDosDados` e `EscolhasDoAutor` em cartões; o "+ Adicionar" na peça `Menu`, com a segunda lista ao lado (`src/telas/menu-de-adicionar.test.tsx`).
+- **As janelinhas do idioma, do termo e da nota** (item 34b) e as janelas do cronograma, das remissivas, da contagem, da troca de norma e da nota de rodapé: nas peças `Janelinha` e `Janela`; um teste barra o estilo antigo nessas telas (`src/telas/escrita-sem-pecas-antigas.test.ts`).
+- **`.pc-nota`, `.pc-fora` e `.fora-*`** (item 39d): com as variáveis do sistema de design.
+- **O índice do Editor de modelo e a Estrutura** (item 39c): cada um guarda a sua escolha de recolher (`src/telas/exibicao.test.ts`, `src/editor/estrutura-recolhida.test.ts`).
+- **O ícone de "Idiomas"** (item 39b): o globo (`language`), escolha do Francisco.
+- **A barra azul do menu do tamanho passava por cima do ⚙ e da alça:** enquanto as barras estão na margem, os dois somem (`src/editor/barras-do-alcance.test.ts`).
+
 ## Resolvidas na R6m-2, as obras que sobraram, as conferências e o "Sobre" (18/12/2026)
 Eram os itens 28 e 38 em `pendencias.md`.
 - **As listas da conferência** (item 28): "Sugestões", "Não veio" e "Ficou como texto simples" e a janela "O que foi colado" com as peças comuns; o "Ignorar até" é um botão com um menu (`src/telas/ConferenciaDoTexto.tsx`, `src/telas/conferencia-sugestoes.test.tsx`, `src/telas/obras-janelas.test.tsx`).

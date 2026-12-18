@@ -211,6 +211,10 @@
   background: transparent;
   box-shadow: none;
 }
+/* A lista longa não cresce para cima nem cobre o cabeçalho: cabem 6 obras e o resto rola. */
+.citar-troca .ap-menu[data-em-palco] .ap-menu__lista {
+  max-height: 288px;
+}
 .citar-da-citacao__previa {
   display: flex;
   flex-direction: column;

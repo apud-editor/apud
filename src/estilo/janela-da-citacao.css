@@ -43,10 +43,6 @@
   font-size: var(--letra-13);
   font-weight: 600;
 }
-.janela-texto {
-  color: var(--destaque-escuro);
-  font-weight: 600;
-}
 .aviso-form {
   color: var(--aviso-texto);
   font-size: var(--letra-13);

@@ -2,10 +2,11 @@
 // R6k-4: as barras azuis na margem. Não entram no documento, nem no histórico, nem na seleção; somem depois de 1,5 s;
 // e o Ctrl+Z (e o Ctrl+Y) de uma mudança do menu as mostra de novo, nos mesmos blocos.
 
+import { readFileSync } from "node:fs";
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { editorDosBlocos } from "../documento/tiptap";
-import { barrasAgora, guardarAsBarras, mostrarAsBarras, piscarAsBarras, TEMPO_DAS_BARRAS, tirarAsBarras } from "./barras-do-alcance";
+import { MARCA_DAS_BARRAS, barrasAgora, guardarAsBarras, mostrarAsBarras, piscarAsBarras, TEMPO_DAS_BARRAS, tirarAsBarras } from "./barras-do-alcance";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { desfazer, despacharComoPasso, podeDesfazer, refazer } from "./historico-unico";
 
@@ -41,6 +42,23 @@ describe("as barras azuis (R6k-4)", () => {
     expect(podeDesfazer(ed.state)).toBe(false);
     tirarAsBarras(ed.view);
     expect(barrasAgora(ed.state).fortes).toEqual([]);
+  });
+
+  // R6m-1: a barra azul passava por cima do ⚙ e da alça do bloco (visto a 1400 px): enquanto há barras, a folha leva uma marca
+  // e o CSS esconde os dois.
+  it("enquanto há barras na margem, a folha leva a marca que esconde o ⚙ e a alça; sem barras, a marca sai", () => {
+    const { ed, div, pos } = abrir();
+    const folha = div.querySelector(".barras-do-alcance")!.parentElement!;
+    expect(folha.hasAttribute(MARCA_DAS_BARRAS)).toBe(false);
+    mostrarAsBarras(ed.view, [pos(0)], []);
+    expect(folha.hasAttribute(MARCA_DAS_BARRAS)).toBe(true);
+    tirarAsBarras(ed.view);
+    expect(folha.hasAttribute(MARCA_DAS_BARRAS)).toBe(false);
+    piscarAsBarras(ed.view, [pos(1)]);
+    expect(folha.hasAttribute(MARCA_DAS_BARRAS)).toBe(true);
+    tirarAsBarras(ed.view);
+    const css = readFileSync("src/estilo/texto-do-editor.css", "utf-8");
+    expect(css).toMatch(new RegExp(`\\[${MARCA_DAS_BARRAS}\\] > \\.alca,\\s*\\[${MARCA_DAS_BARRAS}\\] > \\.engrenagem \\{\\s*visibility: hidden;`));
   });
 
   it("uma barra para cada bloco, forte no selecionado e suave nos outros", () => {

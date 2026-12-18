@@ -6,26 +6,28 @@
 //     ("Escrever à mão…" e "Voltar ao automático", como na lista, 5d-2).
 // Tudo vale só neste bloco e fica nele (documento/tiptap.ts); o PDF sai igual
 // (citacoes/lista-a-mao.ts, referenciaDoBloco). Esc fecha e volta ao texto.
+// Na peça `Janelinha` (R6m-1); a lista de obras é a peça `Menu` com busca, parada dentro dela (como na citação).
 
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Referencia } from "../documento/modelo";
+import { ehInstituicao } from "../documento/modelo";
 import { textoDaReferencia } from "../citacoes/lista";
 import { aReferenciaAMao, textoDaReferenciaAMao } from "../citacoes/a-mao-na-tela";
 import { referenciaDoBloco } from "../citacoes/lista-a-mao";
 import { obrasDoArroba } from "../citacoes/rapida";
 import { resumoDaReferencia, vezesDasObras } from "../referencias/lista";
 import { NO_DA_REFERENCIA_DA_OBRA } from "../documento/tiptap";
+import { Botao } from "../pecas/Botao";
+import { Interruptor } from "../pecas/Interruptor";
+import { Janelinha } from "../pecas/Janelinha";
+import { Menu, type ItemDoMenu } from "../pecas/Menu";
+import { noPonto } from "../pecas/posicao";
 import { blocoDoNo, gravarNoBlocoDaObra } from "../telas/ReferenciaDaObraNoTexto";
 import { PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
 import { citacoesDoEditor } from "./arroba";
 import type { ControleDaObraNoBloco, ListasNoTexto } from "./listas-no-texto";
-import { ondeFica } from "./posicao";
-import { MARGEM_DA_TELA, topoLivre, useSeguirAAncora } from "./seguir";
 import { Teclas } from "./Teclas";
-
-/** Quantas obras a janelinha mostra de uma vez; as outras aparecem ao digitar mais. */
-export const MAXIMO_DE_OBRAS_NO_BLOCO = 6;
 
 interface Props {
   controle: ControleDaObraNoBloco;
@@ -43,13 +45,20 @@ export default function JanelinhaDaObraNoBloco({ controle, listas, editor, lerRe
   return <Aberta key={estado.chave} estado={estado} controle={controle} listas={listas} editor={editor} lerReferencias={lerReferencias} aoFechar={aoFechar} />;
 }
 
+/** O que a busca da lista de obras procura numa obra: todos os autores, o ano e o título. */
+function textoDeBuscaDaObra(r: Referencia): string {
+  const autores = r.autores.map((a) => (ehInstituicao(a) ? a.instituicao : `${a.sobrenome} ${a.prenomes ?? ""}`)).join(" ");
+  return `${autores} ${r.data?.ano ?? ""} ${r.titulo}`;
+}
+
 function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: Props & { estado: ReturnType<ControleDaObraNoBloco["ler"]>; editor: EditorTipTap }) {
   // A janelinha se refaz com a lista (o processador pode responder de novo).
   useSyncExternalStore(listas.ouvir, listas.ler);
   const [etapa, setEtapa] = useState<"ver" | "escrever" | "trocar">(estado.modo === "inserir" ? "trocar" : "ver");
   const [texto, setTexto] = useState("");
-  const [busca, setBusca] = useState("");
-  const caixa = useRef<HTMLDivElement>(null);
+  const corpo = useRef<HTMLDivElement>(null);
+  // Escolher uma obra fecha o menu da peça antes de a escolha chegar aqui: isso não é um "voltar".
+  const escolheu = useRef(false);
 
   const no = estado.modo === "bloco" ? editor.state.doc.nodeAt(estado.pos) : null;
   const bloco = no ? blocoDoNo(no.attrs) : null;
@@ -59,10 +68,6 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
 
   // As obras e a contagem das citações são lidas ao abrir (a janelinha começa do zero toda vez).
   const referencias = useMemo(() => lerReferencias?.() ?? [], [lerReferencias]);
-  const vistas = useMemo(
-    () => (etapa === "trocar" ? obrasDoArroba(referencias, busca, vezesDasObras(citacoesDoEditor(editor.state.doc))).slice(0, MAXIMO_DE_OBRAS_NO_BLOCO) : []),
-    [etapa, referencias, busca, editor],
-  );
 
   const fechar = () => {
     controle.fechar();
@@ -81,6 +86,7 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
   };
 
   const escolher = (obra: Referencia) => {
+    escolheu.current = true;
     if (estado.modo === "inserir") {
       // O bloco entra onde o cursor estava (no lugar de uma linha vazia, como a lista de referências).
       editor.chain().focus().insertContentAt(estado.pos, { type: NO_DA_REFERENCIA_DA_OBRA, attrs: { obra: obra.id } }).run();
@@ -90,9 +96,20 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
     }
     // Trocar a obra: o texto escrito à mão era da outra obra, e sai.
     gravar({ obra: obra.id, aMao: null });
-    setBusca("");
     setEtapa("ver");
   };
+
+  // As obras da lista: as mais citadas primeiro. A busca do menu filtra pelo autor, o ano e o título.
+  const itens = useMemo<ItemDoMenu[]>(() => {
+    if (etapa !== "trocar") return [];
+    const vezes = vezesDasObras(citacoesDoEditor(editor.state.doc));
+    return obrasDoArroba(referencias, "", vezes).map((r) => {
+      const resumo = resumoDaReferencia(r);
+      return { tipo: "item" as const, id: r.id, forte: resumo.autores, rotulo: `(${resumo.ano})`, detalhe: resumo.titulo, textoDeBusca: textoDeBuscaDaObra(r), aoEscolher: () => escolher(r) };
+    });
+    // `escolher` muda a cada desenho, mas só importa na hora do clique
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etapa, referencias, editor]);
 
   const guardarTexto = () => {
     if (!texto.trim() || !bloco) return;
@@ -101,179 +118,132 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
     setEtapa("ver");
   };
 
-  // Põe a janelinha embaixo da referência, ou em cima se embaixo não couber; anda com ela quando a tela rola.
-  const posicao = useSeguirAAncora(
-    estado.posicao,
-    estado.modo === "bloco" ? () => (editor.view.nodeDOM(estado.pos) as Element | null)?.querySelector("[data-obra-ref]") ?? null : undefined,
-    caixa,
-    () => controle.fechar(),
-  );
+  // Voltar da lista de obras: ao inserir, não há para onde voltar e a janelinha fecha.
+  const voltarDaLista = () =>
+    setTimeout(() => {
+      if (escolheu.current) return;
+      if (estado.modo === "inserir") fechar();
+      else setEtapa("ver");
+    });
 
-  useLayoutEffect(() => {
-    const el = caixa.current;
-    if (!el || !posicao) return;
-    const TOPO_LIVRE = topoLivre();
-    el.style.maxHeight = "";
-    const r = el.getBoundingClientRect();
-    const { x } = ondeFica(posicao, r.width, r.height, window.innerWidth, window.innerHeight);
-    const embaixo = window.innerHeight - posicao.y - MARGEM_DA_TELA;
-    const emCima = posicao.acima - TOPO_LIVRE;
-    let y = posicao.y;
-    if (r.height > embaixo) {
-      if (r.height <= emCima) y = posicao.acima - r.height;
-      else if (embaixo >= emCima) el.style.maxHeight = `${Math.max(embaixo, 160)}px`;
-      else {
-        y = TOPO_LIVRE;
-        el.style.maxHeight = `${Math.max(emCima, 160)}px`;
-      }
-    }
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
-  }, [posicao, etapa, vistas.length, avisos.length, aMao]);
-
-  // Clicar fora fecha (o que foi escrito e não guardado se descarta, como o Esc).
-  useEffect(() => {
-    const aoApertar = (ev: MouseEvent) => {
-      if (!caixa.current || caixa.current.contains(ev.target as Node)) return;
-      controle.fechar();
-    };
-    document.addEventListener("mousedown", aoApertar);
-    return () => document.removeEventListener("mousedown", aoApertar);
-  }, [controle]);
+  // A janelinha abre embaixo da referência (o elemento dela); ao inserir, no ponto que a tela deu.
+  const elemento = estado.modo === "bloco" ? ((editor.view.nodeDOM(estado.pos) as Element | null)?.querySelector("[data-obra-ref]") ?? null) : null;
+  const ancora = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
+  const devolverFoco = useMemo(() => ({ current: editor.view.dom as HTMLElement }), [editor]);
 
   useEffect(() => {
     if (etapa === "escrever") document.getElementById("ro-texto-a-mao")?.focus();
+    // A lista de obras entra com o foco na busca (a Janelinha dá o foco ao primeiro controle um pouco depois).
+    if (etapa !== "trocar") return;
+    const t = setTimeout(() => corpo.current?.querySelector<HTMLInputElement>(".ap-menu__busca input")?.focus());
+    return () => clearTimeout(t);
   }, [etapa]);
 
   return (
-    <div
-      ref={caixa}
-      className="janelinha-citacao janelinha-da-referencia"
-      role="dialog"
-      aria-label="Referência da obra"
-      style={posicao ? undefined : { visibility: "hidden" }}
-      onKeyDown={(ev) => {
-        if (ev.key !== "Escape") return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (etapa === "escrever" || (etapa === "trocar" && estado.modo === "bloco")) setEtapa("ver");
-        else fechar();
-      }}
-    >
-      {etapa === "trocar" ? (
-        referencias.length === 0 ? (
-          <p className="largura-dica">Nenhuma obra cadastrada ainda. Cadastre na gaveta de referências, e ela aparece aqui.</p>
-        ) : (
-          <>
-            <label className="oculto" htmlFor="ro-busca">
-              Buscar a obra por autor ou título
+    <Janelinha nome="Referência da obra" titulo="Referência da obra" ancora={ancora} largura={440} devolverFoco={devolverFoco} aoFechar={() => controle.fechar()}>
+      <div
+        ref={corpo}
+        className="citar-janelinha citar-da-citacao"
+        onKeyDown={(ev) => {
+          if (ev.key !== "Escape") return;
+          // Esc volta uma etapa (a lista de obras e a escrita à mão); na primeira, a janelinha mesma fecha.
+          if (etapa === "escrever" || (etapa === "trocar" && estado.modo === "bloco")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setEtapa("ver");
+          }
+        }}
+      >
+        {etapa === "trocar" ? (
+          referencias.length === 0 ? (
+            <p className="citar-apoio">Nenhuma obra cadastrada ainda. Cadastre na gaveta de referências, e ela aparece aqui.</p>
+          ) : (
+            <div className="citar-troca">
+              <Menu
+                rotulo="Obras"
+                itens={itens}
+                ancora={ancora}
+                aoFechar={voltarDaLista}
+                busca={{ rotulo: "Buscar a obra por autor ou título", dica: "Autor ou título" }}
+                emPalco
+                rodape={<Teclas className="arroba-teclas" dicas={[["↑ ↓", "escolher"], ["Enter", "escolher"], ["Esc", estado.modo === "inserir" ? "fechar" : "voltar"]]} />}
+              />
+            </div>
+          )
+        ) : etapa === "escrever" ? (
+          <div className="jx-corpo">
+            <label className="jx-rotulo" htmlFor="ro-texto-a-mao">
+              Texto da referência
             </label>
-            <input
-              id="ro-busca"
-              type="search"
-              className="campo"
-              value={busca}
-              placeholder="Buscar por autor ou título"
-              autoFocus
-              onChange={(ev) => setBusca(ev.target.value)}
+            <textarea
+              id="ro-texto-a-mao"
+              className="cx-area"
+              rows={4}
+              value={texto}
+              onChange={(ev) => setTexto(ev.target.value)}
               onKeyDown={(ev) => {
-                if (ev.key === "Enter" && vistas[0]) {
+                if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
                   ev.preventDefault();
-                  escolher(vistas[0]);
+                  guardarTexto();
                 }
               }}
             />
-            {vistas.length === 0 ? (
-              <p className="largura-dica">Nenhuma obra com essa busca.</p>
-            ) : (
-              <ul className="fonte-da-obra-lista">
-                {vistas.map((r) => {
-                  const resumo = resumoDaReferencia(r);
-                  return (
-                    <li key={r.id}>
-                      <button type="button" className="fonte-da-obra-escolha" onClick={() => escolher(r)}>
-                        <b>{resumo.autores}</b> ({resumo.ano})
-                        <span className="dica-form">{resumo.titulo}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <Teclas className="rodape-menu" dicas={[["Enter", "escolher"], ["Esc", estado.modo === "inserir" ? "fechar" : "voltar"]]} />
+            <p className="jx-dica">Itálico: *assim*. Negrito: **assim**. Este texto vale só neste bloco e não acompanha as mudanças da obra.</p>
+            <div className="jx-acoes">
+              <Botao variante="quieto" altura={28} onClick={() => setEtapa("ver")}>
+                Cancelar
+              </Botao>
+              <Botao variante="principal" altura={28} onClick={guardarTexto}>
+                Guardar
+              </Botao>
+            </div>
+            <Teclas className="arroba-teclas" dicas={[["Ctrl Enter", "guardar"], ["Esc", "voltar"]]} />
+          </div>
+        ) : (
+          <>
+            <div className="citar-referencia citar-da-citacao__previa" aria-live="polite">
+              <span className="arroba-na-norma__rotulo">{aMao ? "Escrita à mão" : "Na norma"}</span>
+              <span>{referencia ? <PedacosDaLista pedacos={referencia.pedacos} /> : "A obra foi apagada."}</span>
+              {referencia?.automatica && (
+                <span className="citar-apoio">
+                  Automático: <PedacosDaLista pedacos={referencia.automatica} />
+                </span>
+              )}
+              {avisos.map((a) => (
+                <span key={a.tipo} className="citar-apoio">
+                  Atenção: {a.mensagem}
+                </span>
+              ))}
+            </div>
+            <Interruptor ligado={!!bloco?.naLista} aoMudar={(v) => gravar({ naLista: v })} title="Por padrão, a obra aparece só neste bloco. Ligado, ela entra também na lista de referências do fim.">
+              Também na lista de referências
+            </Interruptor>
+            <div className="jx-mover">
+              <Botao variante="quieto" altura={28} onClick={() => setEtapa("trocar")}>
+                Trocar a obra…
+              </Botao>
+              {referencia && (
+                <Botao
+                  variante="quieto"
+                  altura={28}
+                  onClick={() => {
+                    setTexto(textoDaReferenciaAMao(referencia.pedacos));
+                    setEtapa("escrever");
+                  }}
+                >
+                  {aMao ? "Mudar o texto…" : "Escrever à mão…"}
+                </Botao>
+              )}
+              {aMao && (
+                <Botao variante="quieto" altura={28} onClick={() => gravar({ aMao: null })}>
+                  Voltar ao automático
+                </Botao>
+              )}
+            </div>
+            <Teclas className="arroba-teclas" dicas={[["Esc", "fechar"]]} />
           </>
-        )
-      ) : etapa === "escrever" ? (
-        <div className="campo-form">
-          <label htmlFor="ro-texto-a-mao">Texto da referência</label>
-          <textarea
-            id="ro-texto-a-mao"
-            rows={4}
-            value={texto}
-            onChange={(ev) => setTexto(ev.target.value)}
-            onKeyDown={(ev) => {
-              if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
-                ev.preventDefault();
-                guardarTexto();
-              }
-            }}
-          />
-          <span className="dica-form">Itálico: *assim*. Negrito: **assim**. Este texto vale só neste bloco e não acompanha as mudanças da obra.</span>
-          <div className="jc-acoes lr-acoes">
-            <button type="button" className="mini" onClick={guardarTexto}>
-              Guardar
-            </button>
-            <button type="button" className="mini" onClick={() => setEtapa("ver")}>
-              Cancelar
-            </button>
-          </div>
-          <Teclas className="rodape-menu" dicas={[["Ctrl Enter", "guardar"], ["Esc", "voltar"]]} />
-        </div>
-      ) : (
-        <>
-          <div className="jc-previa">
-            <span className="jc-previa-rotulo">{aMao ? "Escrita à mão" : "Na norma"}</span>
-            <span className="janela-texto">{referencia ? <PedacosDaLista pedacos={referencia.pedacos} /> : "A obra foi apagada."}</span>
-            {referencia?.automatica && (
-              <span className="jc-automatica">
-                Automático: <PedacosDaLista pedacos={referencia.automatica} />
-              </span>
-            )}
-            {avisos.map((a) => (
-              <span key={a.tipo} className="aviso-form">
-                Atenção: {a.mensagem}
-              </span>
-            ))}
-          </div>
-          <label className="marcar-simples" title="Por padrão, a obra aparece só neste bloco. Marcada, ela entra também na lista de referências do fim.">
-            <input type="checkbox" checked={!!bloco?.naLista} onChange={(ev) => gravar({ naLista: ev.target.checked })} />
-            Também na lista de referências
-          </label>
-          <div className="jc-acoes lr-acoes">
-            <button type="button" className="mini" onClick={() => setEtapa("trocar")}>
-              Trocar a obra…
-            </button>
-            {referencia && (
-              <button
-                type="button"
-                className="mini"
-                onClick={() => {
-                  setTexto(textoDaReferenciaAMao(referencia.pedacos));
-                  setEtapa("escrever");
-                }}
-              >
-                {aMao ? "Mudar o texto…" : "Escrever à mão…"}
-              </button>
-            )}
-            {aMao && (
-              <button type="button" className="mini" onClick={() => gravar({ aMao: null })}>
-                Voltar ao automático
-              </button>
-            )}
-          </div>
-          <Teclas className="rodape-menu" dicas={[["Esc", "fechar"]]} />
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </Janelinha>
   );
 }

@@ -65,7 +65,13 @@ describe("a pergunta ao trocar de norma (paridade entre as normas)", () => {
     expect(p.naoPede.find((i) => i.tipo === "folhaDeRosto")?.perde).toBeUndefined();
     const html = renderToStaticMarkup(createElement(TrocaDeNorma, { pergunta: p, aoAplicar: () => {}, aoManter: () => {} }));
     // Só a folha de rosto e a página de título vêm marcadas.
-    expect(html.match(/type="checkbox" checked=""/g)).toHaveLength(2);
+    expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
+    // Os que perdem algo ficam num grupo à parte, com um selo curto (a frase inteira vai na dica do mouse).
+    expect(html).toContain("Ficam, para não perder o que você arrumou");
+    expect(html).toContain("perde o arranjo da folha");
+    expect(html).toContain("perde a ficha posta");
+    // Duas marcadas: o botão diz quantas mudanças aplica.
+    expect(html).toContain("Aplicar 2 mudanças");
   });
 
   it("“Deixar como está” não muda nada (aplicar sem escolhas devolve a mesma Abertura)", () => {
@@ -76,9 +82,10 @@ describe("a pergunta ao trocar de norma (paridade entre as normas)", () => {
     const html = renderToStaticMarkup(createElement(TrocaDeNorma, { pergunta: perguntaDaTroca(tcc, apa, "tcc")!, aoAplicar: () => {}, aoManter: () => {} }));
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain("O trabalho agora segue a APA");
-    expect(html).toContain("A APA não pede estes elementos. Tirar da abertura?");
-    expect(html).toContain("a APA já vem com estes");
-    expect(html.match(/type="checkbox" checked=""/g)).toHaveLength(5);
+    expect(html).toMatch(/A APA não pede estes \d+ elementos/);
+    expect(html).not.toContain("Ficam, para não perder");
+    expect(html).toContain("A APA já traz, num trabalho novo");
+    expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(5);
     expect(html).toContain("Deixar como está");
     expect(html).toContain("Aplicar");
   });

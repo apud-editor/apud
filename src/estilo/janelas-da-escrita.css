@@ -1,0 +1,151 @@
+/* As janelas da tela de escrita que sobraram (R6m-1), na peça `Janela`: o Cronograma, as Remissivas do índice, a Contagem
+   de palavras e a pergunta da troca de norma. Só as variáveis do sistema de design (sistema-de-design.md, seção 3).
+   Vem depois de `pecas-janela.css` no índice. */
+
+/* O miolo de uma janela de formulário: os campos um embaixo do outro. */
+.je-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+}
+.je-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.je-campo--meses {
+  width: 140px;
+}
+.je-rotulo {
+  padding: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.je-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.je-dica,
+.je-explica {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.je-explica {
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.je-erro {
+  margin: 0;
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.je-a {
+  color: var(--texto-2);
+  text-align: center;
+}
+
+/* Uma etapa do cronograma: o nome, de que mês, "a", até que mês, e o ✕ da linha. */
+.je-etapa,
+.je-cabeca--etapa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 72px var(--altura-28);
+  gap: var(--esp-8);
+  align-items: center;
+}
+
+/* Uma remissiva: ver ou ver também, o termo, a seta, o outro termo, e o ✕ da linha. As colunas têm largura fixa
+   para o cabeçalho ("Tipo · Termo · Remete a") cair em cima dos campos. */
+.je-remissiva,
+.je-cabeca--remissiva {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr) var(--altura-24) minmax(0, 1fr) var(--altura-28);
+  gap: var(--esp-8);
+  align-items: center;
+}
+
+/* A pergunta da troca de norma: a frase de cada grupo e uma linha por elemento, com o círculo de Selecionar. */
+.je-pergunta {
+  margin-bottom: var(--esp-4);
+  padding: 0;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  font-weight: 600;
+  line-height: var(--letra-base-linha);
+}
+.je-item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  min-height: var(--altura-32);
+  font-size: var(--letra-base);
+  cursor: pointer;
+}
+.je-itens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-2) var(--esp-16);
+}
+.je-item__nome {
+  min-width: 0;
+}
+
+/* A contagem por parte: números à direita, a parte à esquerda; os capítulos recuados; o Total com uma linha em cima. */
+.je-contagem {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--letra-base);
+  font-variant-numeric: tabular-nums;
+}
+.je-contagem th,
+.je-contagem td {
+  padding: var(--esp-8);
+  border-bottom: 1px solid var(--linha-leve);
+  text-align: right;
+  font-weight: 400;
+}
+.je-contagem thead th {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  white-space: nowrap;
+}
+.je-contagem thead th {
+  position: sticky;
+  top: calc(-1 * var(--esp-24));
+  background: var(--superficie);
+}
+/* O Total preso no pé, e o alto preso no topo: só a lista no meio rola. */
+.je-contagem tfoot th,
+.je-contagem tfoot td {
+  position: sticky;
+  bottom: calc(-1 * var(--esp-24));
+  background: var(--superficie);
+}
+.je-contagem thead th:first-child,
+.je-contagem tbody th,
+.je-contagem tfoot th {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.je-contagem tr[data-recuada] th {
+  padding-left: var(--esp-24);
+  color: var(--texto-2);
+}
+.je-contagem tr[data-total] th,
+.je-contagem tr[data-total] td {
+  border-top: 1px solid var(--linha);
+  border-bottom: 0;
+  font-weight: 600;
+}
+.je-contagem__sem-dados {
+  text-align: center;
+  color: var(--texto-2);
+}

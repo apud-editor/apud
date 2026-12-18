@@ -1,52 +1,7 @@
-/* Etapa 3g-2: a lista da referência cruzada (a mesma caixa do "@"): o ícone, o número e o título. */
-.opcao-referencia {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-10);
-}
-.referencia-icone {
-  display: inline-flex;
-  flex: none;
-  color: var(--tinta-suave);
-}
-.referencia-texto {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--esp-2);
-}
-.referencia-numero {
-  font-weight: 600;
-}
-.referencia-titulo {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--letra-12-5);
-  color: var(--tinta-suave);
-}
-.referencia-atual {
-  flex: none;
-}
-/* A pergunta ao trocar a norma (paridade entre as normas). */
-.troca-de-norma .grupo-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-6);
-}
-.troca-item {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
-  font-size: var(--letra-14);
-}
+
+/* Os botões de rodapé de uma janela de antes da reforma (a janela "Sobre" ainda os usa; a R6n tira). */
 .troca-botoes {
   display: flex;
   justify-content: flex-end;
   gap: var(--esp-8);
-}
-.troca-perde {
-  color: var(--tinta-suave);
-  font-size: var(--letra-12-5);
 }

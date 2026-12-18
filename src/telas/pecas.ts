@@ -360,6 +360,19 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
   return linhas.map((l) => ({ ...l, deExcecao: l.propriedades.some((p) => comExcecao.includes(normalizar(p))) }));
 }
 
+/** As propriedades que o ⚙ da peça mostra (R6m-1): onde ela fica, o tamanho (ou a largura da logo) e o destaque. */
+const PROPRIEDADES_DO_ENGRENAGEM_DA_PECA = ["posição", "largura", "tamanho", "destaque"];
+
+/**
+ * As linhas que o ⚙ da peça mostra (R6m-1): posição, tamanho e destaque, como o ⚙ dos blocos do texto. O resto de
+ * `linhasDaPeca` (o espaço antes, "Afastar da peça de cima", o subtítulo, a cidade antes da data, a função e a
+ * instituição da banca) mora nas "Opções avançadas…", que abrem as Configurações no elemento da peça: nenhuma opção se
+ * perde, só sai da janelinha.
+ */
+export function linhasDoEngrenagemDaPeca(linhas: LinhaDaJanelinha[]): LinhaDaJanelinha[] {
+  return linhas.filter((l) => l.propriedades.every((p) => PROPRIEDADES_DO_ENGRENAGEM_DA_PECA.includes(p)));
+}
+
 /** O alto do ⚙ da peça: de onde vem a forma dela. */
 export function origemDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicarA: AplicarA, nomeDoModelo: string, folha: FolhaEmFaixas = "capa"): string {
   const propria = excecoesDaPeca(peca, folha);
