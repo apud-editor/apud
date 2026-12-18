@@ -19,7 +19,7 @@ describe("trocar a obra no texto aberto (R6j)", () => {
     const blocos: Bloco[] = [
       { tipo: "paragrafo", trechos: [{ texto: "Veja " }, { citacao: par(SAI, FICA) }, { texto: " e " }, { citacao: { tipo: "narrativa", obra: { referencia: SAI } } }, { nota: { trechos: [{ citacao: par(SAI) }] } }] },
       { tipo: "referenciaDaObra", obra: SAI },
-      { tipo: "referencias", aMao: { [SAI]: [{ texto: "à mão" }] } },
+      { tipo: "referencias", aMao: { [SAI]: { texto: [{ texto: "à mão" }], automatica: "" } } },
     ];
     editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra(), undefined, new AparenciaDaNorma()), content: editorDosBlocos(blocos) });
     editor.commands.insertContentAt(1, "x");

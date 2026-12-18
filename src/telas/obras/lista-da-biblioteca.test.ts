@@ -16,7 +16,7 @@ function montar(obras: Array<{ r: Referencia; trabalho: string }>) {
   let b: Biblioteca = BIBLIOTECA_VAZIA;
   const copias: Record<string, Referencia[]> = {};
   for (const { r, trabalho } of obras) {
-    const g = gravarNaBiblioteca(b, r, { trabalho, doTrabalho: copias[trabalho] ?? [], agora: AGORA, sorteio: proximo, cadastro: true });
+    const g = gravarNaBiblioteca(b, r, { trabalho, doTrabalho: copias[trabalho] ?? [], agora: AGORA, sorteio: proximo });
     b = g.biblioteca;
     copias[trabalho] = [...(copias[trabalho] ?? []), g.obra];
   }

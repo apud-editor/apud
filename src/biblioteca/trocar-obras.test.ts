@@ -88,7 +88,7 @@ describe("trocar a obra que sai pela que fica, no trabalho inteiro", () => {
 });
 
 describe("a citação com as duas obras (caso a)", () => {
-  const p = (obras: Array<Record<string, unknown>>) => ({ tipo: "parenteses", obras }) as Citacao;
+  const p = (obras: Array<Record<string, unknown>>) => ({ tipo: "parenteses", obras }) as unknown as Citacao;
   it("com a mesma página, ou sem nada nas duas, vira uma entrada só", () => {
     expect(trocarNaCitacao(p([{ referencia: FICA }, { referencia: SAI }]), { [SAI]: FICA })).toEqual(p([{ referencia: FICA }]));
     const pag = { tipo: "pagina", valor: "3" };
