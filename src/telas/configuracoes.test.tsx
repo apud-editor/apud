@@ -397,23 +397,28 @@ describe("a janela aberta", () => {
     expect(aba("titulos").querySelector(".cfg-ponto")).toBeNull();
   });
 
-  it("os valores são listas sem caixa, com “Personalizar…”, como no Word: a entrelinha, o alinhamento, o papel e as margens", () => {
+  it("as linhas ficam em cartões; o alinhamento é uma escolha com ícones e os outros valores aceitam o que se escreve (R6k)", () => {
     const { gravacoes } = abrir();
-    expect(document.body.querySelector(".pc-botoes")).toBeNull();
+    expect(document.body.querySelector(".cfg-cartao .pc-linha")).not.toBeNull();
     expect(document.body.querySelector("select:not([hidden])")).toBeNull();
-    for (const propriedade of ["entrelinha", "alinhamento", "papel", "margem superior", "margem esquerda"]) {
-      const lista = document.body.querySelector<HTMLInputElement>(`.pc-linha[data-propriedade="${propriedade}"] .ap-campo--lista[data-sem-caixa] input`);
+    // Quatro opções curtas cabem lado a lado: o alinhamento vira botões com ícone, como no Word.
+    const alinhamento = document.body.querySelector('.pc-linha[data-propriedade="alinhamento"] [role="radiogroup"]');
+    expect(alinhamento).not.toBeNull();
+    expect(alinhamento!.querySelectorAll('[role="radio"]').length).toBe(4);
+    for (const propriedade of ["entrelinha", "margem superior", "margem esquerda"]) {
+      const lista = document.body.querySelector<HTMLInputElement>(`.pc-linha[data-propriedade="${propriedade}"] .ap-campo--lista input[data-escrevivel]`);
       expect(lista, propriedade).not.toBeNull();
+      expect(lista!.readOnly, propriedade).toBe(false);
     }
     const margem = document.body.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="margem superior"] input')!;
     expect(margem.value).toBe("3 cm");
+    // Sem “Personalizar…”: o valor se escreve no próprio campo; a lista mostra o que se escreveu como a primeira linha.
+    digitar(margem, "2,2 cm");
     abrirALista(margem);
-    expect(linhasDaLista()).toContain("Personalizar…");
-    act(() => document.body.querySelector<HTMLElement>('[role="option"][id$="__personalizar__"]')!.click());
-    // Escolher “Personalizar…” abre o campo (esse tem caixa: é onde se escreve); escrever 2,2 grava “2,2 cm”.
-    const campo = document.body.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="margem superior"] input[id$="-personalizar"]')!;
-    digitar(campo, "2,2");
-    act(() => campo.blur());
+    expect(linhasDaLista()).not.toContain("Personalizar…");
+    expect(linhasDaLista()[0]).toContain("Usar “2,2 cm”");
+    act(() => margem.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    act(() => margem.blur());
     expect(gravacoes.at(-1)?.[1]).toEqual([["margem superior", "2,2 cm"]]);
   });
 
@@ -611,7 +616,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     expect(botaoTodas()?.textContent).toBe("Mostrar só as mais usadas");
     expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("true");
     expect(propriedades()).toEqual(expect.arrayContaining(["lugar das notas", "numeração das notas", "tamanho", "entrelinha"]));
-    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(["Nota de rodapé"]);
+    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(["Nota de rodapé"]);
     act(() => botaoTodas()!.click());
     expect(propriedades()).toEqual(["lugar das notas", "numeração das notas"]);
   });
@@ -630,7 +635,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     const antes = document.body.querySelectorAll("fieldset.escolha").length;
     act(() => botaoTodas()!.click());
     expect(document.body.querySelectorAll("fieldset.escolha").length).toBeGreaterThan(antes);
-    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação longa"]);
+    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação longa"]);
   });
 
   it("o caminho de um resultado do resto abre o assunto já com “Mostrar todas” aberto", () => {
@@ -677,7 +682,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     act(() => document.body.querySelector<HTMLButtonElement>(".cfg-abertura .ap-botao")!.click());
     expect(aoEditarNaAbertura).toHaveBeenCalledWith();
     act(() => botaoTodas()!.click());
-    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(expect.arrayContaining(["Capa", "Resumo", "Palavras-chave", "Sumário", "Glossário"]));
+    expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(expect.arrayContaining(["Capa", "Resumo", "Palavras-chave", "Sumário", "Glossário"]));
   });
 
   it("a folha com linha diferente do modelo leva o ponto, e a Abertura também", () => {

@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
 import { Botao } from "../pecas/Botao";
+import { EscolhaEntrePoucas } from "../pecas/Escolha";
+import type { NomeDeIcone } from "../pecas/funcoes";
 import { Interruptor } from "../pecas/Interruptor";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { ehDestaqueOuPalavra, type LinhaDoPainel } from "../modelos/painel";
@@ -41,6 +43,7 @@ export function Linha({
   frase,
   edicao,
   semCaixa,
+  naJanela,
   aoEscrever,
   aoVoltar,
 }: {
@@ -56,6 +59,11 @@ export function Linha({
   edicao?: EdicaoDoModelo | null;
   /** As listas sem a caixa: só o valor e a setinha (a janela de configurações). O campo onde se escreve continua com caixa. */
   semCaixa?: boolean;
+  /**
+   * Nas Configurações (R6k, aprovado em 18/12/2026): as escolhas curtas viram botões lado a lado, e as medidas aceitam o
+   * valor escrito direto no campo (a lista traz os comuns). O mesmo jeito em todas as páginas da janela.
+   */
+  naJanela?: boolean;
   aoEscrever: (texto: string) => void;
   aoVoltar: () => void;
 }) {
@@ -113,7 +121,7 @@ export function Linha({
         )}
       </div>
       <div className="pc-controle">
-        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} semCaixa={semCaixa} aoEscrever={aoEscrever} />
+        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} semCaixa={semCaixa} naJanela={naJanela} aoEscrever={aoEscrever} />
       </div>
       {edicao && exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {edicao && l.nota && <p className="pc-nota pc-nota-da-regra">{l.nota}</p>}
@@ -148,6 +156,7 @@ function Controle({
   desligado,
   diferente,
   semCaixa,
+  naJanela,
   aoEscrever,
 }: {
   l: LinhaDoPainel;
@@ -157,6 +166,7 @@ function Controle({
   desligado: boolean;
   diferente: boolean;
   semCaixa?: boolean;
+  naJanela?: boolean;
   aoEscrever: (texto: string) => void;
 }) {
   switch (controle) {
@@ -170,10 +180,13 @@ function Controle({
     }
     case "espaçamento":
       // Como no Word: uma lista com os espaçamentos comuns e o "Personalizar…" para os outros múltiplos (1,25, 1,75…).
-      return <ListaDeValores id={id} l={l} valores={ESPACAMENTOS_COMUNS} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={ESPACAMENTOS_COMUNS} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} aoEscrever={aoEscrever} />;
     case "botões":
-    case "opções":
-      return <ListaDeValores id={id} l={l} valores={[...opcoesDaLinha(l)]} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} aoEscrever={aoEscrever} />;
+    case "opções": {
+      const opcoes = [...opcoesDaLinha(l)];
+      if (naJanela && cabemLadoALado(opcoes)) return <EscolhaDaLinha l={l} opcoes={opcoes} valor={valor} desligado={desligado} aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} aoEscrever={aoEscrever} />;
+    }
     case "destaque": {
       const partes = partesDoDestaqueNaLinha(l);
       // 3n-4c: o destaque do sumário aceita "como no título" (3n-2b): um a mais, que desliga os outros.
@@ -196,10 +209,46 @@ function Controle({
     }
     default: {
       const comuns = valoresComuns(l);
-      if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar aoEscrever={aoEscrever} />;
+      if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} aoEscrever={aoEscrever} />;
       return <Campo id={id} l={l} valor={valor} desligado={desligado} diferente={diferente} aoEscrever={aoEscrever} />;
     }
   }
+}
+
+/** Até quatro opções curtas cabem em botões lado a lado, à direita da linha (o resto fica na lista). */
+export const OPCOES_LADO_A_LADO = 4;
+export const LETRAS_LADO_A_LADO = 26;
+export function cabemLadoALado(opcoes: readonly string[]): boolean {
+  if (opcoes.length < 2 || opcoes.length > OPCOES_LADO_A_LADO) return false;
+  if (opcoes.every((o) => ICONE_DO_ALINHAMENTO[o.toLocaleLowerCase("pt-BR")])) return true;
+  return opcoes.reduce((n, o) => n + o.length, 0) <= LETRAS_LADO_A_LADO;
+}
+
+/** O alinhamento vai com os ícones, como no ⚙ e na barra. */
+const ICONE_DO_ALINHAMENTO: Record<string, NomeDeIcone> = {
+  "à esquerda": "alinhar-esquerda",
+  justificado: "alinhar-justificado",
+  centralizado: "alinhar-centro",
+  "à direita": "alinhar-direita",
+};
+
+const comMaiuscula = (t: string) => t[0].toLocaleUpperCase("pt-BR") + t.slice(1);
+
+/** As poucas opções de uma linha em botões lado a lado (a peça "escolha entre poucas"). */
+function EscolhaDaLinha({ l, opcoes, valor, desligado, aoEscrever }: { l: LinhaDoPainel; opcoes: string[]; valor: string; desligado: boolean; aoEscrever: (texto: string) => void }) {
+  const comIcone = opcoes.every((o) => ICONE_DO_ALINHAMENTO[o.toLocaleLowerCase("pt-BR")]);
+  const atual = opcoes.find((o) => o.toLocaleLowerCase("pt-BR") === valor.toLocaleLowerCase("pt-BR"));
+  return (
+    <EscolhaEntrePoucas
+      rotulo={l.rotulo}
+      soIcone={comIcone}
+      opcoes={opcoes.map((o) => ({ valor: o, rotulo: comMaiuscula(o), desabilitada: desligado, ...(comIcone ? { icone: ICONE_DO_ALINHAMENTO[o.toLocaleLowerCase("pt-BR")] } : {}) }))}
+      valor={atual}
+      aoMudar={(v) => {
+        if (v !== atual) aoEscrever(v);
+      }}
+    />
+  );
 }
 
 /** Os espaçamentos entre linhas da lista (o que o modelo escreve: "simples", "1,5", "duplo"). */
@@ -210,13 +259,50 @@ const ESPACAMENTOS_COMUNS = ["simples", "1,15", "1,5", "duplo"] as const;
  * medida e espaço ganham, no fim, "Personalizar…", que abre o campo para qualquer valor que o modelo aceite (4b-5, decisão 18).
  * O valor que não está na lista aparece como o que vale, para não sumir.
  */
-function ListaDeValores({ id, l, valores, valor, desligado, diferente, semCaixa, comPersonalizar, aoEscrever }: { id: string; l: LinhaDoPainel; valores: readonly string[]; valor: string; desligado: boolean; diferente: boolean; semCaixa?: boolean; comPersonalizar?: boolean; aoEscrever: (texto: string) => void }) {
+function ListaDeValores({
+  id,
+  l,
+  valores,
+  valor,
+  desligado,
+  diferente,
+  semCaixa,
+  comPersonalizar,
+  escrevivel,
+  aoEscrever,
+}: {
+  id: string;
+  l: LinhaDoPainel;
+  valores: readonly string[];
+  valor: string;
+  desligado: boolean;
+  diferente: boolean;
+  semCaixa?: boolean;
+  comPersonalizar?: boolean;
+  /** Nas Configurações (R6k): o valor se escreve direto no campo, sem o "Personalizar…"; Enter ou sair do campo grava. */
+  escrevivel?: boolean;
+  aoEscrever: (texto: string) => void;
+}) {
   const [aberta, setAberta] = useState(false);
   const [personalizando, setPersonalizando] = useState(false);
+  const [rascunho, setRascunho] = useState(valor);
   // O campo fecha quando o valor mudou (o modelo aceitou); se o modelo recusou, fica aberto com o que a pessoa escreveu.
-  useEffect(() => setPersonalizando(false), [valor]);
+  useEffect(() => {
+    setPersonalizando(false);
+    setRascunho(valor);
+  }, [valor]);
   const minusculo = valor.toLocaleLowerCase("pt-BR");
+  const escrito = rascunho.trim();
+  const novo = !!escrevivel && escrito !== "" && escrito.toLocaleLowerCase("pt-BR") !== minusculo;
+  const gravar = () => {
+    if (novo) aoEscrever(escrito);
+    else setRascunho(valor);
+  };
   const itens: ItemDoMenu[] = [
+    // O que a pessoa escreveu e ainda não gravou: o primeiro da lista, com o Enter ao lado.
+    ...(novo && !valores.some((o) => o.toLocaleLowerCase("pt-BR") === escrito.toLocaleLowerCase("pt-BR"))
+      ? [{ tipo: "item" as const, id: "__usar__", rotulo: `Usar “${escrito}”`, atalho: "Enter", aoEscolher: () => aoEscrever(escrito) }, { tipo: "separador" as const, id: "__sep-usar__" }]
+      : []),
     ...valores.map<ItemDoMenu>((o) => ({
       tipo: "item",
       id: o,
@@ -225,31 +311,59 @@ function ListaDeValores({ id, l, valores, valor, desligado, diferente, semCaixa,
       ...(ehOPadraoDaNorma(o, l.daNorma) ? { atalho: l.daNorma!.norma } : {}),
       aoEscolher: () => {
         setPersonalizando(false);
+        setRascunho(o);
         aoEscrever(o);
       },
     })),
-    ...(comPersonalizar ? [{ tipo: "item" as const, id: "__personalizar__", rotulo: "Personalizar…", aoEscolher: () => setPersonalizando(true) }] : []),
+    ...(comPersonalizar && !escrevivel ? [{ tipo: "item" as const, id: "__personalizar__", rotulo: "Personalizar…", aoEscolher: () => setPersonalizando(true) }] : []),
   ];
   const naLista = valores.some((o) => o.toLocaleLowerCase("pt-BR") === minusculo);
-  if (!naLista && valor) itens.unshift({ tipo: "item", id: valor, rotulo: valor, marcado: true, aoEscolher: () => {} });
+  if (!naLista && valor) itens.splice(novo ? 2 : 0, 0, { tipo: "item", id: valor, rotulo: valor, marcado: true, aoEscolher: () => {} });
   return (
     <div className="pc-lista-personalizar">
       <CampoComLista
         id={id}
         rotulo={l.rotulo}
-        value={valor}
-        readOnly
+        value={escrevivel ? rascunho : valor}
+        readOnly={!escrevivel}
         semCaixa={semCaixa}
         disabled={desligado}
         data-diferente={diferente ? "" : undefined}
-        onChange={() => {}}
+        data-escrevivel={escrevivel ? "" : undefined}
+        onChange={escrevivel ? setRascunho : () => {}}
+        aoConfirmar={escrevivel ? gravar : undefined}
         aberta={aberta}
         aoAlternar={setAberta}
         lista={(idDaLista, ancora) => <Menu papel="lista" id={idDaLista} rotulo={l.rotulo} ancora={ancora} aoFechar={() => setAberta(false)} itens={itens} />}
-        onMouseDown={(ev) => {
-          ev.preventDefault();
-          if (!desligado) setAberta(!aberta);
-        }}
+        onKeyDown={
+          escrevivel
+            ? (ev) => {
+                // Esc com o texto mudado desfaz o que se escreveu; sem mudança, segue para fechar a lista ou a janela.
+                if (ev.key === "Escape" && !aberta && rascunho !== valor) {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  setRascunho(valor);
+                }
+              }
+            : undefined
+        }
+        onBlur={
+          escrevivel
+            ? (ev) => {
+                // Sair do campo para a lista dele não grava: quem grava é o item escolhido.
+                if ((ev.relatedTarget as Element | null)?.closest?.(".ap-menu")) return;
+                gravar();
+              }
+            : undefined
+        }
+        onMouseDown={
+          escrevivel
+            ? undefined
+            : (ev) => {
+                ev.preventDefault();
+                if (!desligado) setAberta(!aberta);
+              }
+        }
       />
       {personalizando && <Campo id={`${id}-personalizar`} l={l} valor={valor} desligado={desligado} diferente={diferente} aoEscrever={aoEscrever} aoFechar={() => setPersonalizando(false)} comFoco />}
     </div>

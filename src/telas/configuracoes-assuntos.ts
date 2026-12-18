@@ -61,6 +61,20 @@ export const ASSUNTOS: readonly Assunto[] = [
 
 export const nomeDoAssunto = (id: AssuntoDasConfiguracoes): string => (ehFolha(id) ? nomeNoIndice(elementoDaFolha(id)) : ASSUNTOS.find((a) => a.id === id)!.nome);
 
+/**
+ * O assunto em que mora um elemento (R6k): a página do bloco, aberta pelo "Opções avançadas…" do ⚙, acende este assunto
+ * na lista. O parágrafo, a lista e o que não tem assunto próprio ficam em "Página e texto".
+ */
+export function assuntoDoElemento(elemento: string): AssuntoComLinhas {
+  if (elemento.startsWith("titulos")) return "titulos";
+  if (elemento.startsWith("abertura") || elemento.startsWith("depois.")) return "abertura";
+  if (elemento.startsWith("citacao")) return "citacoes";
+  if (elemento.startsWith("ilustracoes")) return "ilustracoes";
+  if (elemento === "nota" || elemento.startsWith("nota.")) return "notas";
+  if (elemento.startsWith("referencias")) return "referencias";
+  return "pagina-e-texto";
+}
+
 /** Os assuntos que têm linhas do painel (os outros têm um conteúdo só deles). */
 export type AssuntoComLinhas = "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "notas" | "referencias";
 export const ASSUNTOS_COM_LINHAS: readonly AssuntoComLinhas[] = ["pagina-e-texto", "titulos", "abertura", "citacoes", "ilustracoes", "notas", "referencias"];

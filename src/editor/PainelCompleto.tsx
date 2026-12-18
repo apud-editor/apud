@@ -25,15 +25,13 @@ import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import type { Escrita } from "./janelinha";
 import {
   completarValor,
-  escreveEmTodos,
-  escreverSoEsteNoAlvo,
+  escreverNaLinha,
   escritaDaLinha,
   linhaSoParaLer,
   linhasNaTela,
   secoesDaAba,
-  valorDoModeloNaLinha,
   valorNaTela,
-  voltarSoEsteNoAlvo,
+  voltarNaLinha,
   type ModoDoPainel,
 } from "./painel-controles";
 
@@ -181,35 +179,15 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
   const escrever = (l: LinhaDoPainel, escrita: Escrita) => {
     if (!alvo) return;
-    if (escreveEmTodos(l, modo)) {
-      const r = aoMudarTodos(l.todosEm, escrita);
-      setErro(r.ok ? null : r.erro);
-      setAvisos(r.ok ? (edicao ? r.avisos.map(avisoParaOModelo) : r.avisos) : []);
-      return;
-    }
-    const r = escreverSoEsteNoAlvo(modelo, alvo, escrita);
-    if (!r.ok) {
-      setErro(r.erro);
-      setAvisos([]);
-      return;
-    }
-    alvo.escreverExcecoes(r.excecoes);
-    setErro(null);
-    setAvisos(r.avisos);
+    const r = escreverNaLinha(l, modo, escrita, alvo, modelo, aoMudarTodos);
+    setErro(r.erro);
+    setAvisos(edicao ? r.avisos.map(avisoParaOModelo) : r.avisos);
   };
 
   const voltar = (l: LinhaDoPainel) => {
     if (!alvo) return;
-    if (escreveEmTodos(l, modo)) {
-      const texto = valorDoModeloNaLinha(base, l);
-      if (texto === undefined) return;
-      const r = aoMudarTodos(l.todosEm, escritaDaLinha(l, texto));
-      setErro(r.ok ? null : r.erro);
-      setAvisos([]);
-      return;
-    }
-    alvo.escreverExcecoes(voltarSoEsteNoAlvo(alvo, l.propriedade));
-    setErro(null);
+    const r = voltarNaLinha(l, modo, base, alvo, aoMudarTodos);
+    setErro(r.erro);
     setAvisos([]);
   };
 

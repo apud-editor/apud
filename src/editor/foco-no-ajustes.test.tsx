@@ -49,10 +49,10 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     div.remove();
   });
 
-  async function abrirOTrabalho() {
+  async function abrirOTrabalho(aoAbrirPainel?: (modo: "todos" | "este") => void) {
     const titulos = new TitulosDoTrabalho();
     titulos.mudar(carregarModelo("abnt.txt"), "disciplina");
-    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} />));
+    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} aoAbrirPainel={aoAbrirPainel} />));
     const texto = div.querySelector<HTMLElement>(".ProseMirror")!;
     await act(async () => {
       texto.focus();
@@ -113,5 +113,25 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     expect(janelinha()).toBeNull();
     expect(document.activeElement).toBe(texto);
     expect(window.getSelection()!.anchorOffset).toBe(antes);
+  });
+
+  it("“Opções avançadas…” abre a janela das Configurações, e o texto não toma o foco de volta (R6k)", async () => {
+    // A janela pega o foco ao abrir; aqui, um botão fora do texto faz esse papel.
+    const daJanela = document.createElement("button");
+    document.body.appendChild(daJanela);
+    const pedidos: string[] = [];
+    const texto = await abrirOTrabalho((modo) => {
+      pedidos.push(modo);
+      daJanela.focus();
+    });
+    await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });
+    const avancadas = Array.from(janelinha()!.querySelectorAll("button")).find((b) => /Opções avançadas/.test(b.textContent ?? ""))!;
+    await act(async () => {
+      avancadas.click();
+      await espera(30);
+    });
+    expect(pedidos).toHaveLength(1);
+    expect(document.activeElement).toBe(daJanela);
+    daJanela.remove();
   });
 });

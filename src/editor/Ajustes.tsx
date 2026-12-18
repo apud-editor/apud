@@ -455,8 +455,12 @@ export function AjustesDoBloco({
           aoAvancadas={
             aoAbrirPainel
               ? () => {
-                  // O painel segue o cursor: o cursor vai para o bloco da janelinha antes de abrir.
-                  editor.chain().focus().setTextSelection(posDoBloco(editor.state.doc, janela.indice) + 1).run();
+                  // O painel segue o cursor: o cursor vai para o bloco da janelinha antes de abrir. No trabalho, as opções
+                  // avançadas abrem numa janela (R6k), que pega o foco: o texto não pode pegá-lo de volta depois (o foco do
+                  // TipTap chega um quadro mais tarde), senão o Esc não fecha a janela e as teclas vão para o texto atrás dela.
+                  const cursor = posDoBloco(editor.state.doc, janela.indice) + 1;
+                  if (edicao) editor.chain().focus().setTextSelection(cursor).run();
+                  else editor.commands.setTextSelection(cursor);
                   aoAbrirPainel(janela.aplicarA);
                   setJanela(null);
                 }

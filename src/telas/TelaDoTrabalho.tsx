@@ -104,7 +104,8 @@ import { funcaoPadraoDoOrientador, situacaoDaPaginaDeTitulo } from "./abertura";
 import TrocaDeNorma from "./TrocaDeNorma";
 import { aplicarTroca, perguntaDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
 import Configuracoes from "./Configuracoes";
-import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
+import { assuntoDoElemento, type AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
+import type { OpcoesDoBloco } from "../editor/opcoes-do-bloco";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
 import { itensDosModelos, montarMenus } from "./menus";
@@ -164,6 +165,9 @@ interface Props {
    */
   convertidoDaVersao?: number;
 }
+
+/** As gavetas da tira de ícones no trabalho: as opções do bloco moram nas Configurações (R6k), e não numa gaveta. */
+const PAINEIS_DO_TRABALHO: Painel[] = ["referencias", "previa"];
 
 export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
@@ -343,6 +347,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   // Abrir um painel pelo menu ou pelo atalho tira do modo foco (17c): o que se pediu aparece, e não fica escondido.
   const alternarPainelRef = useRef<(qual: Painel) => void>(() => {});
   const alternarPainel = (qual: Painel) => {
+    // No trabalho, as opções do bloco não são mais uma gaveta (R6k): o menu e o Alt+O abrem as Configurações na página do bloco.
+    if (qual === "ajustes" && !edicao) {
+      const alvo = comandos.current?.opcoesDoCursor() ?? null;
+      abrirOpcoesAvancadas(alvo, alvo?.excecoes && Object.keys(alvo.excecoes).length ? "este" : "todos");
+      return;
+    }
     if (lerExibicao().modoFoco) {
       sairDoModoFoco();
       setPainel(qual);
@@ -409,7 +419,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   }, [edicao, contar, citacoes, listasNoTexto, mudancas]);
   // O painel completo das opções do bloco: a janelinha do ⚙ ("Mais opções…") o abre já no modo dela.
   const [pedidoDoPainel, setPedidoDoPainel] = useState<PedidoDoPainel>({ n: 0, modo: null });
+  /** As opções avançadas de um bloco (R6k, decisão do Francisco de 18/12/2026): as Configurações, na página do bloco. */
+  const abrirOpcoesAvancadas = (alvo: OpcoesDoBloco | null, modo: "todos" | "este") => {
+    if (!alvo) return;
+    setConfiguracoes({ assunto: assuntoDoElemento(alvo.elemento), buscar: false, bloco: { alvo, modo } });
+  };
   const abrirPainelDeOpcoes = (modo: "todos" | "este") => {
+    if (!edicao) {
+      abrirOpcoesAvancadas(comandos.current?.opcoesDoCursor() ?? null, modo);
+      return;
+    }
     sairDoModoFoco();
     setPainel("ajustes");
     setPedidoDoPainel((p) => ({ n: p.n + 1, modo }));
@@ -417,6 +436,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   // O painel numa peça ou num bloco da Abertura: ele segue esse lugar até a pessoa clicar no texto (aí volta a seguir o cursor) ou fechar.
   const [lugarNaAbertura, setLugarNaAbertura] = useState<LugarNaAbertura | null>(null);
   const abrirPainelDaAbertura = (lugar: LugarNaAbertura, modo: "todos" | "este") => {
+    if (!edicao) {
+      const alvo = alvoNaAbertura(abertura.current, lerNorma.current().modelo, lugar, dados.current);
+      abrirOpcoesAvancadas(
+        alvo && {
+          chave: `abertura:${lugar.tipo}:${lugar.tipo === "cabeçalho" ? "" : lugar.bloco}:${lugar.tipo === "peça" ? `${lugar.faixa}:${lugar.peca}` : ""}:${alvo.elemento}`,
+          ...alvo,
+          escreverExcecoes: (ex) => mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, lugar, ex, dados.current), true),
+        },
+        modo,
+      );
+      return;
+    }
     setLugarNaAbertura(lugar);
     abrirPainelDeOpcoes(modo);
   };
@@ -521,7 +552,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   // "Ir ao bloco" da Abertura: ela abre (começa recolhida) e a tela leva ao bloco.
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   // A janela de configurações (17d-1): o assunto aberto e se o cursor começa na busca.
-  const [configuracoes, setConfiguracoes] = useState<{ assunto: AssuntoDasConfiguracoes; buscar: boolean } | null>(null);
+  const [configuracoes, setConfiguracoes] = useState<{ assunto: AssuntoDasConfiguracoes; buscar: boolean; bloco?: { alvo: OpcoesDoBloco; modo: "todos" | "este" } } | null>(null);
   // Arquivo › "Preferências…" (R6h): a mesma janela do ícone da tela Trabalhos; "Sobre o Apud" abre dali.
   const [preferencias, setPreferencias] = useState(false);
   const [sobre, setSobre] = useState(false);
@@ -1181,6 +1212,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
               modelos: opcoes,
               aoSalvarComoModelo: () => setSalvarComoModelo(true),
               painelAberto: painel,
+              ...(edicao ? {} : { opcoesNaJanela: true }),
               estruturaRecolhida: exibicao.estruturaRecolhida,
               verElementos: exibicao.verElementos,
               modoFoco: exibicao.modoFoco,
@@ -1292,7 +1324,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
           reduzirAPrevia();
           if (janelaEstreita(larguraDaJanela)) setPainel(null);
         }}
-        colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do modelo" } : {})} />}
+        colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do modelo" } : { paineis: PAINEIS_DO_TRABALHO })} />}
         lateral={
           painel === "previa" ? (
             <Previa
@@ -1466,6 +1498,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
       {configuracoes && (
         <Configuracoes
           assunto={configuracoes.assunto}
+          {...(configuracoes.bloco ? { bloco: configuracoes.bloco } : {})}
           focarNaBusca={configuracoes.buscar}
           aoTrocarAssunto={(assunto) => setConfiguracoes({ assunto, buscar: false })}
           dados={dados.current}

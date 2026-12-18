@@ -125,8 +125,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--esp-4);
-  padding: var(--esp-16) var(--esp-24) var(--esp-16);
+  gap: var(--esp-16);
+  padding: var(--esp-20) var(--esp-24) var(--esp-24);
 }
 /* O título de cada assunto (15 px) e a linha fina que divide os assuntos, como nas Preferências. */
 .cfg-assunto-titulo {
@@ -139,7 +139,7 @@
 .cfg-assunto-secao {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-4);
+  gap: var(--esp-12);
   padding: var(--esp-20) 0;
 }
 .cfg-assunto-secao + .cfg-assunto-secao {
@@ -157,23 +157,46 @@
   justify-content: space-between;
   gap: var(--esp-12);
 }
+/* Os grupos de linhas em cartões (R6k, aprovado em 18/12/2026): o nome do grupo em cima, pequeno, e as linhas dentro de um
+   cartão com borda. O mesmo jeito em todas as páginas da janela (e na página do bloco). */
 .cfg-grupo {
   display: flex;
   flex-direction: column;
+  gap: var(--esp-8);
 }
-.cfg-grupo .pc-secao-nome {
-  margin-top: var(--esp-8);
-  border-top: 0;
-  padding-top: 0;
+.cfg-grupo-titulo {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
-/* Cada linha do painel, na janela: o nome à esquerda e o controle à direita; a divisória leve entre elas. */
+.cfg-cartao {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--esp-16);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-12);
+  background: var(--superficie);
+}
+.cfg-cartao > .pc-erro,
+.cfg-cartao > .pc-aviso {
+  margin: 0 0 var(--esp-10);
+}
+/* Cada linha: o nome à esquerda (e embaixo dele, pequeno, "na ABNT: 12 pt"), o "Voltar ao modelo" e o controle à direita. */
 .cfg-conteudo .pc-linha {
   display: grid;
-  grid-template-columns: minmax(150px, 38%) minmax(0, 1fr);
-  column-gap: var(--esp-16);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: var(--esp-12);
   align-items: center;
-  min-height: 44px;
-  padding: var(--esp-6) 0;
+  min-height: 52px;
+  padding: var(--esp-10) 0;
+  border-bottom: 0;
+}
+.cfg-cartao > .pc-linha:not(:first-child) {
+  border-top: 1px solid var(--linha-leve);
 }
 .cfg-conteudo .pc-linha > .pc-rotulo-linha {
   grid-column: 1;
@@ -181,25 +204,49 @@
   gap: var(--esp-2) var(--esp-6);
   margin: 0;
 }
+.cfg-conteudo .pc-rotulo {
+  font-weight: 500;
+}
+.cfg-conteudo .pc-linha[data-diferente] .pc-rotulo {
+  font-weight: 600;
+}
 .cfg-conteudo .pc-linha > .pc-rotulo-linha .pc-origem,
 .cfg-conteudo .pc-linha > .pc-rotulo-linha .pc-fora-na-norma {
   flex-basis: 100%;
   margin-left: 0;
-}
-.cfg-conteudo .pc-linha > :not(.pc-rotulo-linha) {
-  grid-column: 2;
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
 }
 .cfg-conteudo .pc-linha > [data-voltar] {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--destaque);
+  font-size: var(--letra-apoio);
+  font-weight: 600;
+}
+.cfg-conteudo .pc-linha > .pc-controle {
+  grid-column: 3;
+  grid-row: 1;
   justify-self: end;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.cfg-conteudo .pc-linha > .pc-nota,
+.cfg-conteudo .pc-linha > .pc-fora {
+  grid-column: 1 / -1;
 }
 .cfg-conteudo .pc-linha[data-controle="chave"] {
   display: grid;
 }
-.cfg-conteudo .pc-controle .ap-campo--lista[data-sem-caixa] {
-  width: 100%;
+/* Os campos com lista e os campos de texto têm a mesma largura; o valor se escreve direto neles. */
+.cfg-conteudo .pc-controle .ap-campo,
+.cfg-conteudo .pc-controle .pc-lista-personalizar {
+  width: 200px;
 }
-.cfg-conteudo .ap-campo--lista[data-sem-caixa] .ap-campo__entrada {
-  text-align: right;
+.cfg-conteudo .pc-controle .pc-destaque {
+  justify-content: flex-end;
+  max-width: 360px;
 }
 .cfg-conteudo .pc-linha > .pc-erro {
   grid-column: 1 / -1;
@@ -243,7 +290,7 @@
 .cfg-resto-linhas {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-6);
+  gap: var(--esp-16);
 }
 .cfg-contagem {
   margin: 0;
@@ -269,6 +316,112 @@
   color: var(--destaque);
   text-decoration: underline;
 }
+/* A página de um bloco (R6k, aprovada em 18/12/2026): no alto, o nome do bloco, "Todos os iguais | Só este" e quantos mudam, ao
+   lado da amostra da página; embaixo, as opções em cartões. */
+.pb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+}
+.pb-alcance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  min-height: 178px;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-12);
+  background: var(--superficie);
+  overflow: hidden;
+}
+/* Sem amostra (uma peça da Abertura, uma figura sem legenda): só a escolha, numa faixa baixa e na largura toda. */
+.pb-alcance[data-sem-amostra] {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.pb-alcance[data-sem-amostra] .pb-escolha .ap-escolha {
+  max-width: 470px;
+}
+.pb-escolha {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--esp-10);
+  padding: var(--esp-16) var(--esp-20);
+}
+.pb-escolha .ap-escolha {
+  display: flex;
+  width: 100%;
+}
+.pb-escolha .ap-escolha__opcao {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pb-nome {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  font-weight: 600;
+}
+.pb-nome .ap-icone {
+  color: var(--icone);
+}
+.pb-quantos {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.pb-ponto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--canto-redondo);
+  background: var(--destaque);
+}
+/* A amostra: uma folha pequena, branca nos dois temas, sobre o fundo de trás da folha. */
+.pb-amostra {
+  display: flex;
+  align-items: center;
+  padding: var(--esp-14) var(--esp-16);
+  border-left: 1px solid var(--linha-leve);
+  background: var(--atras-da-folha);
+}
+.pb-folha {
+  width: 100%;
+  max-height: 150px;
+  overflow: hidden;
+  padding: var(--esp-14) var(--esp-16) var(--esp-6) var(--esp-24);
+  border-radius: var(--canto-6);
+  background: var(--folha);
+  box-shadow: var(--sombra-folha);
+  color: var(--folha-letra);
+}
+.pb-trecho {
+  position: relative;
+  margin: 0 0 var(--esp-6);
+  hyphens: auto;
+}
+/* O que não muda fica apagado; o que muda leva a barra na margem (forte no bloco do cursor, suave nos iguais). */
+.pb-trecho:not([data-muda]) {
+  opacity: 0.32;
+}
+.pb-barra {
+  position: absolute;
+  left: -11px;
+  top: 3px;
+  bottom: 3px;
+  width: 3px;
+  border-radius: var(--canto-redondo);
+  background: var(--destaque);
+}
+.pb-barra[data-suave] {
+  opacity: 0.4;
+}
+
 /* A 1000 px ou menos, a lista de assuntos vira uma lista suspensa no alto. */
 @media (max-width: 1000px) {
   .cfg-corpo {
@@ -285,6 +438,9 @@
   }
   .cfg-menu .ap-campo {
     width: 100%;
+  }
+  .pb-alcance:not([data-sem-amostra]) {
+    grid-template-columns: minmax(0, 1fr) 260px;
   }
 }
 

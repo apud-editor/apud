@@ -10,7 +10,10 @@ import Icone from "../pecas/Icone";
 import { Interruptor } from "../pecas/Interruptor";
 import { Janela } from "../pecas/Janela";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
-import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, valorNaTela } from "../editor/painel-controles";
+import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, valorNaTela, type ModoDoPainel } from "../editor/painel-controles";
+import type { OpcoesDoBloco } from "../editor/opcoes-do-bloco";
+import CartaoDeLinhas from "./CartaoDeLinhas";
+import PaginaDoBloco from "./PaginaDoBloco";
 import { ELEMENTO_DA_ABERTURA, pedidoNoModelo } from "../forma/abertura";
 import type { ForaDaNormaNoTrabalho, LugarDoBloco } from "../modelos/fora-da-norma";
 import type { LinhaDoPainel } from "../modelos/painel";
@@ -56,7 +59,7 @@ interface ItemDaLista {
 }
 
 /** O ícone de cada assunto, na lista da esquerda (a tabela de ícones aprovada: funcoes.ts). As folhas da Abertura não levam. */
-const ICONE_DO_ASSUNTO: Record<string, NomeDeIcone> = {
+export const ICONE_DO_ASSUNTO: Record<string, NomeDeIcone> = {
   "mais-usadas": "geral",
   trabalho: "trabalho",
   "pagina-e-texto": "pagina-e-texto",
@@ -73,6 +76,11 @@ const ICONE_DO_ASSUNTO: Record<string, NomeDeIcone> = {
 interface Props {
   /** O assunto aberto, na lista da esquerda. */
   assunto: AssuntoDasConfiguracoes;
+  /**
+   * A página de um bloco (R6k): o "Opções avançadas…" do ⚙ abre a janela aqui, com o assunto do bloco aceso na lista. Trocar
+   * de assunto sai da página do bloco.
+   */
+  bloco?: { alvo: OpcoesDoBloco; modo: ModoDoPainel };
   /** O cursor começa na busca (Ctrl+, e Arquivo › Configurações do trabalho…); nos outros caminhos, no assunto. */
   focarNaBusca?: boolean;
   aoTrocarAssunto: (a: AssuntoDasConfiguracoes) => void;
@@ -214,7 +222,7 @@ export default function Configuracoes(p: Props) {
           modo="todos"
           frase=""
           edicao={null}
-          semCaixa
+          naJanela
           aoEscrever={(texto) => resultadoDaEscrita(t.linha, p.aoMudarTodos(t.linha.todosEm, escritaDaLinha(t.linha, completarValor(t.linha, texto))), true)}
           aoVoltar={() => voltarAoDoModelo(t.linha)}
         />
@@ -233,10 +241,9 @@ export default function Configuracoes(p: Props) {
     );
   };
   const desenharGrupo = (grupo: GrupoLido, semTitulo = false) => (
-    <section key={grupo.chave} className="cfg-grupo" aria-label={grupo.titulo}>
-      {grupo.titulo && !semTitulo && <h4 className="pc-secao-nome">{grupo.titulo}</h4>}
+    <CartaoDeLinhas key={grupo.chave} titulo={semTitulo ? undefined : grupo.titulo}>
       {linhasNaTela(grupo.linhas).map((t) => desenharLinha(grupo, t))}
-    </section>
+    </CartaoDeLinhas>
   );
 
   /**
@@ -258,12 +265,11 @@ export default function Configuracoes(p: Props) {
         {aberto && (
           <div id={id} className="cfg-resto-linhas">
             {dasEscolhas.length > 0 && (
-              <section className="cfg-grupo" aria-label="Escolhas do autor">
-                <h4 className="pc-secao-nome">Escolhas do autor</h4>
+              <CartaoDeLinhas titulo="Escolhas do autor">
                 {dasEscolhas.map((e) => (
                   <Escolha key={e.chave} e={e} aoEscolher={p.aoEscolher} referencias={p.referencias ?? []} />
                 ))}
-              </section>
+              </CartaoDeLinhas>
             )}
             {grupos.map((g) => desenharGrupo(g))}
           </div>
@@ -332,7 +338,7 @@ export default function Configuracoes(p: Props) {
               {caminhoAteOGrupo(r)}
             </button>
           )}
-          {r.tipo === "linha" && linhasNaTela(r.grupo.linhas).filter((t) => t.linha === r.linha).map((t) => desenharLinha(r.grupo, t))}
+          {r.tipo === "linha" && <div className="cfg-cartao">{linhasNaTela(r.grupo.linhas).filter((t) => t.linha === r.linha).map((t) => desenharLinha(r.grupo, t))}</div>}
           {r.tipo === "escolha" && <Escolha e={r.escolha} aoEscolher={p.aoEscolher} referencias={p.referencias ?? []} />}
         </div>
       ))}
@@ -342,6 +348,7 @@ export default function Configuracoes(p: Props) {
   const desenharTrabalho = () => (
     <section className="cfg-assunto-secao" aria-label="Trabalho">
       <h3 className="cfg-assunto-titulo">Trabalho</h3>
+      <CartaoDeLinhas>
       <LinhaDaJanela id="cfg-tipo" rotulo="Tipo de trabalho">
         <ListaDaJanela
           id="cfg-tipo"
@@ -373,6 +380,7 @@ export default function Configuracoes(p: Props) {
           Versão sem identificação
         </Interruptor>
       </LinhaDaJanela>
+      </CartaoDeLinhas>
     </section>
   );
 
@@ -484,7 +492,13 @@ export default function Configuracoes(p: Props) {
 
           <div ref={conteudo} id="cfg-painel" role="tabpanel" aria-label={procurando ? "Resultados da busca" : nomeDoAssunto(assunto)} className="cfg-conteudo">
             {!procurando && !folhaAberta && assunto !== "mais-usadas" && assunto !== "trabalho" && assunto !== "dados" && assunto !== "fora-da-norma" && <h3 className="cfg-assunto-titulo">{nomeDoAssunto(assunto)}</h3>}
-            {procurando ? desenharResultados() : desenharConteudo()}
+            {procurando ? (
+              desenharResultados()
+            ) : p.bloco ? (
+              <PaginaDoBloco key={p.bloco.alvo.chave} alvo={p.bloco.alvo} modoInicial={p.bloco.modo} base={p.modelo} modelo={modeloAgora} aoMudarTodos={p.aoMudarTodos} icone={ICONE_DO_ASSUNTO[assunto]} />
+            ) : (
+              desenharConteudo()
+            )}
           </div>
         </div>
       </div>
@@ -506,7 +520,7 @@ function LinhaDaJanela({ id, rotulo, children }: { id: string; rotulo: string; c
   );
 }
 
-/** Uma lista de valores sem a caixa (só o valor e a setinha), com os itens que o Menu mostra. */
+/** Uma lista de valores com os itens que o Menu mostra (com a caixa, como as listas das outras linhas da janela). */
 function ListaDaJanela({ id, rotulo, valor, itens }: { id: string; rotulo: string; valor: string; itens: ItemDoMenu[] }) {
   const [aberta, setAberta] = useState(false);
   const idDaLista = useId();
@@ -517,7 +531,6 @@ function ListaDaJanela({ id, rotulo, valor, itens }: { id: string; rotulo: strin
       rotulo={rotulo}
       value={valor}
       readOnly
-      semCaixa
       onChange={() => {}}
       aberta={aberta}
       aoAlternar={setAberta}
