@@ -1,6 +1,0 @@
-.escolhas-atalho {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-8);
-  align-items: flex-start;
-}

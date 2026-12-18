@@ -1,4 +1,11 @@
-// A tela de trazer PDFs (5f-5a): as contas (trazer-pdfs.ts) e o que se desenha, sem navegador (renderToStaticMarkup).
+// @vitest-environment jsdom
+// A tela de importar PDFs (5f-5a): as contas (trazer-pdfs.ts) e o que se desenha. A janela vai num portal em document.body
+// (R6m-2), que a renderToStaticMarkup não desenha: as janelas são montadas de verdade, e a lista, que não é janela, continua
+// em renderToStaticMarkup.
+
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { ReactElement } from "react";
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -16,6 +23,20 @@ const artigo = (id: string, titulo: string, doi = `10.1590/${id}`): Referencia =
 const leitura = (extra: Partial<LeituraDoPdf> = {}): LeituraDoPdf => ({ nome: "a.pdf", primeiraPagina: "Pedagogia da autonomia", semTexto: false, ...extra });
 const achou = (nome: string, referencia: Referencia, avisos: string[] = [], via: "doi" | "isbn" = "doi"): DesfechoDoPdf => ({ tipo: "achou", nome, referencia, avisos, origem: via === "doi" ? "Crossref" : "BrasilAPI", via, leitura: leitura({ nome }) });
 const nada = () => {};
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** Monta o elemento (uma janela, que vai para document.body) e devolve o que ficou no documento. */
+async function janelaDesenhada(el: ReactElement, soOPrimeiroQuadro = false): Promise<string> {
+  const lugar = document.createElement("div");
+  document.body.appendChild(lugar);
+  const raiz = createRoot(lugar);
+  if (soOPrimeiroQuadro) act(() => raiz.render(el));
+  else await act(async () => raiz.render(el));
+  const html = document.body.innerHTML;
+  act(() => raiz.unmount());
+  lugar.remove();
+  return html;
+}
 
 describe("o que um PDF só deixa pronto no campo de buscar", () => {
   it("com DOI achado: o DOI no campo, a busca já roda, e o PDF vai junto para conferir o título", () => {
@@ -81,9 +102,9 @@ describe("a lista de vários PDFs", () => {
   });
 
   it("a frase do alto", () => {
-    expect(introducaoDosPdfs(4, 3)).toBe("Li 4 PDFs e achei 3 obras. Marque as que quer trazer; clique em “Conferir” para ver ou corrigir uma obra antes.");
+    expect(introducaoDosPdfs(4, 3)).toBe("Li 4 PDFs e achei 3 obras.");
     expect(introducaoDosPdfs(1, 1)).toContain("Li 1 PDF e achei 1 obra.");
-    expect(introducaoDosPdfs(2, 0)).toBe("Li 2 PDFs e não achei nenhuma obra. Use “Buscar pelo título” em cada um.");
+    expect(introducaoDosPdfs(2, 0)).toBe("Li 2 PDFs e não achei nenhuma obra.");
   });
 });
 
@@ -100,20 +121,20 @@ describe("o que se desenha", () => {
   });
 
   it("\"já está na biblioteca\" é uma etiqueta com destaque, e não só o texto cinza", () => {
-    expect(lista).toContain('<span class="marca-da-busca">já está na biblioteca</span>');
+    expect(lista).toMatch(/<span class="ap-etiqueta"[^>]*>já está na biblioteca<\/span>/);
     expect(lista.match(/já está na biblioteca/g)).toHaveLength(1);
   });
 
   it("o aviso do DOI de outra obra fica à vista na linha", () => {
-    expect(lista).toContain(`<span class="aviso-doi alerta-da-obra">${AVISO_DO_DOI_DE_OUTRA_OBRA}</span>`);
+    expect(lista).toContain(`<span class="ob-imp__alerta">${AVISO_DO_DOI_DE_OUTRA_OBRA}</span>`);
   });
 
   const semObra = [{ nome: "relatorio-final.pdf", motivo: MENSAGEM_DO_PDF_SEM_IDENTIFICADOR, titulo: "A escola" }, { nome: "escaneado.pdf", motivo: MENSAGEM_DO_PDF_SO_IMAGEM }];
-  const tela = renderToStaticMarkup(
-    <ObrasParaTrazer obras={obras} semObra={semObra} aoBuscarPeloTitulo={nada} introducao="Li 5 PDFs e achei 3 obras." existentes={[]} biblioteca={null} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />,
-  );
+  const telaDe = () =>
+    janelaDesenhada(<ObrasParaTrazer obras={obras} semObra={semObra} aoBuscarPeloTitulo={nada} introducao="Li 5 PDFs e achei 3 obras." existentes={[]} biblioteca={null} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />);
 
-  it("os PDFs sem obra ficam à parte, cada um com o nome, o motivo e o botão de buscar pelo título", () => {
+  it("os PDFs sem obra ficam à parte, cada um com o nome, o motivo e o botão de buscar pelo título", async () => {
+    const tela = await telaDe();
     expect(tela).toContain("Não achei a obra (2)");
     expect(tela).toContain("relatorio-final.pdf");
     expect(tela).toContain(MENSAGEM_DO_PDF_SO_IMAGEM);
@@ -122,32 +143,32 @@ describe("o que se desenha", () => {
     expect(tela.indexOf("Não achei a obra")).toBeGreaterThan(tela.indexOf("Letramento digital"));
   });
 
-  it("as obras achadas vêm marcadas, e o botão diz quantas", () => {
-    expect(tela).toContain("Trazer 3 obras");
+  it("as obras achadas vêm marcadas, e o botão diz quantas", async () => {
+    expect(await telaDe()).toContain("Importar 3 obras");
   });
 
-  it("sem PDF sem obra, a parte não aparece", () => {
-    expect(renderToStaticMarkup(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={null} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />)).not.toContain("Não achei a obra");
+  it("sem PDF sem obra, a parte não aparece", async () => {
+    expect(await janelaDesenhada(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={null} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />)).not.toContain("Não achei a obra");
   });
 
-  it("na gaveta, a obra já na biblioteca vem marcada para usar a que já está, com a etiqueta (R0c-3); no Painel, desmarcada", () => {
+  it("dentro de um trabalho, a obra já na biblioteca vem marcada para usar a que já está, com a etiqueta (R0c-3); na Biblioteca, desmarcada", async () => {
     const { biblioteca } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, artigo("x", "Já tenho", "10.1590/c"), "2026-12-06T10:00:00Z");
-    const t = renderToStaticMarkup(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />);
-    expect(t).toContain("Trazer 3 obras");
-    expect(t).toContain('<span class="marca-da-busca">já está na biblioteca</span>');
-    expect(t).toContain(">Trazer como obra nova<");
-    const p = renderToStaticMarkup(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho={false} aoTrazer={() => null} aoFechar={nada} />);
-    expect(p).toContain("Trazer 2 obras");
-    expect(p).not.toContain("Trazer como obra nova");
+    const t = await janelaDesenhada(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />);
+    expect(t).toContain("Importar 3 obras");
+    expect(t).toMatch(/<span class="ap-etiqueta"[^>]*>já está na biblioteca<\/span>/);
+    expect(t).toContain(">Importar como obra nova<");
+    expect(t).toContain("Usar neste trabalho");
+    const p = await janelaDesenhada(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho={false} aoTrazer={() => null} aoFechar={nada} />);
+    expect(p).toContain("Importar 2 obras");
+    expect(p).not.toContain("Importar como obra nova");
     expect(p).not.toContain("Usar a que já está");
+    expect(p).not.toContain("Usar neste trabalho");
   });
 
-  it("a tela dos PDFs começa lendo, com o botão de cancelar", () => {
-    const t = renderToStaticMarkup(
-      <TrazerPdfs pdfs={[{ nome: "a.pdf", bytes: new Uint8Array(0) }]} existentes={[]} biblioteca={null} tambemNoTrabalho aoTrazer={() => null} aoBuscar={nada} aoFechar={nada} />,
-    );
-    expect(t).toContain("Trazer obras");
-    expect(t).toContain(">Cancelar<");
+  it("a tela dos PDFs começa lendo, com o botão de cancelar", async () => {
+    const t = await janelaDesenhada(<TrazerPdfs pdfs={[{ nome: "a.pdf", bytes: new Uint8Array(0) }]} existentes={[]} biblioteca={null} tambemNoTrabalho aoTrazer={() => null} aoBuscar={nada} aoFechar={nada} />, true);
+    expect(t).toContain("Importar obras");
+    expect(t).toContain(">Cancelar</span>");
   });
 });
 

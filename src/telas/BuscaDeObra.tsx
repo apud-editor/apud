@@ -15,6 +15,9 @@ import { oQueFoiColado, type ObraEncontrada } from "../referencias/buscaIsbn";
 import type { PedidoDeEndereco } from "../referencias/rede";
 import { resumoDaReferencia } from "../referencias/lista";
 import { Botao } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
+import { Etiqueta } from "../pecas/Etiqueta";
+import Icone from "../pecas/Icone";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 
@@ -72,6 +75,27 @@ interface Props {
   aoEditarRepetida: (existente: Referencia) => void;
   /** A lista de obras abriu ou fechou: quem usa esconde o resto da tela enquanto ela está aberta. */
   aoMostrarLista?: (aberta: boolean) => void;
+  /**
+   * O campo único da gaveta (polimento da R6m-2): o mesmo campo filtra as obras de quem usa (a cada letra) e busca a obra na
+   * internet. Com isto, o campo tem a lupa e nenhum botão ao lado; com texto escrito, aparece embaixo a linha "Buscar … na
+   * internet", com o botão. Sem isto, o campo de sempre, com "Buscar" ao lado (a janela Nova obra da Biblioteca e o "@").
+   */
+  aoFiltrar?: (texto: string) => void;
+}
+
+/** O que a linha da busca na internet diz, conforme o que foi escrito ou colado. */
+export function fraseDaBuscaNaInternet(texto: string): string {
+  const t = texto.trim();
+  switch (oQueFoiColado(t).tipo) {
+    case "doi":
+      return "Buscar este DOI na internet";
+    case "isbn":
+      return "Buscar este ISBN na internet";
+    case "endereco":
+      return "Buscar a obra deste endereço";
+    default:
+      return `Buscar “${t}” na internet`;
+  }
 }
 
 /** O que a busca mostra abaixo do campo. */
@@ -85,8 +109,14 @@ type EstadoDaBusca =
   | { tipo: "lista"; obras: ObraEncontrada[] }
   | { tipo: "usada" };
 
-export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial }: Props) {
-  const [texto, setTexto] = useState("");
+export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial, aoFiltrar }: Props) {
+  const [texto, setTextoDaBusca] = useState("");
+  const junto = !!aoFiltrar;
+  /** O texto do campo; no campo único, o filtro de quem usa acompanha. */
+  const setTexto = (t: string) => {
+    setTextoDaBusca(t);
+    aoFiltrar?.(t);
+  };
   /** O PDF de onde veio o texto do campo; some quando a pessoa o muda (aí a busca já não é a do PDF). */
   const [doPdf, setDoPdf] = useState<BuscaInicial["doPdf"]>(undefined);
   const [avisoDoPdf, setAvisoDoPdf] = useState<string | null>(null);
@@ -190,29 +220,36 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           if (!buscando) void buscar(texto, doPdf);
         }}
       >
-        {/* Sem o "?" (R6j, M-53: o formulário não ensina); o nome do campo já diz o que ele aceita. */}
-        <label className="gaveta-rotulo" htmlFor="busca-de-obra">
-          Buscar por DOI, ISBN, endereço ou título
-        </label>
-        <div className="doi-linha">
-          <input
+        {/* Sem o "?" (R6j, M-53: o formulário não ensina); o nome do campo já diz o que ele aceita. No campo único, a lupa e o
+            texto de dentro bastam (o nome continua para o leitor de tela). */}
+        {junto ? null : (
+          <label className="doi-busca__rotulo" htmlFor="busca-de-obra">
+            Buscar por DOI, ISBN, endereço ou título
+          </label>
+        )}
+        <div className={junto ? "doi-linha doi-linha--junto" : "doi-linha"}>
+          {junto ? <Icone nome="buscar" /> : null}
+          <CampoDeTexto
             id="busca-de-obra"
+            rotulo={junto ? "Buscar obra, ou colar DOI, ISBN ou endereço" : "Buscar por DOI, ISBN, endereço ou título"}
             value={texto}
-            placeholder="Cole o DOI, o ISBN ou o endereço, ou escreva o título"
+            placeholder={junto ? "Buscar obra, ou colar DOI, ISBN ou endereço" : "Cole o DOI, o ISBN ou o endereço, ou escreva o título"}
             autoComplete="off"
             spellCheck={false}
             readOnly={buscando}
             aria-invalid={estado.tipo === "erro" ? true : undefined}
             aria-describedby={estado.tipo === "erro" ? "busca-de-obra-erro" : undefined}
-            onChange={(ev) => {
-              setTexto(ev.target.value);
+            onChange={(valor) => {
+              setTexto(valor);
               // Mudou o texto que o PDF deixou: a busca já não é a do PDF.
               setDoPdf(undefined);
               setAvisoDoPdf(null);
               if (estado.tipo === "erro" || estado.tipo === "repetida" || estado.tipo === "na-biblioteca" || estado.tipo === "usada") setEstado({ tipo: "parado" });
+              // No campo único, escrever outra coisa com a lista aberta é outra busca: a lista fecha e a linha de buscar volta.
+              if (junto && estado.tipo === "lista") setEstado({ tipo: "parado" });
             }}
           />
-          {buscando ? (
+          {junto ? null : buscando ? (
             <Botao key="cancelar" onClick={cancelarBusca}>
               Cancelar
             </Botao>
@@ -222,13 +259,39 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             </Botao>
           )}
         </div>
+        {/* O campo único: com texto, a linha da busca na internet (o Enter faz o mesmo). Buscando, a abelha e o Cancelar. */}
+        {junto && (buscando || espera.visivel || (texto.trim() && !listaAberta)) ? (
+          <div className="doi-internet" data-buscando={buscando || espera.visivel ? "" : undefined}>
+            {buscando || espera.visivel ? (
+              <>
+                <span className="doi-internet__frase" role="status">
+                  {espera.visivel ? <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} /> : null}
+                  Buscando a obra{espera.visivel ? "" : "…"}
+                </span>
+                {buscando ? (
+                  <Botao key="cancelar" altura={28} onClick={cancelarBusca}>
+                    Cancelar
+                  </Botao>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Icone nome="buscar" tamanho={18} />
+                <span className="doi-internet__frase">{fraseDaBuscaNaInternet(texto)}</span>
+                <Botao key="buscar" altura={28} variante="principal" type="submit">
+                  Buscar
+                </Botao>
+              </>
+            )}
+          </div>
+        ) : null}
         {estado.tipo === "parado" && !listaAberta && avisoDoPdf && (
-          <p className="aviso-doi" role="status">
+          <p className="doi-busca__aviso" role="status">
             {avisoDoPdf}
           </p>
         )}
-        {(buscando || espera.visivel) && (
-          <p className="dica-form" role="status">
+        {!junto && (buscando || espera.visivel) && (
+          <p className="doi-busca__apoio" role="status">
             {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
             Buscando a obra{espera.visivel ? "" : "…"}
           </p>
@@ -239,14 +302,14 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           </p>
         )}
         {estado.tipo === "usada" && (
-          <p className="dica-form" role="status">
+          <p className="doi-busca__apoio" role="status">
             A obra entrou neste trabalho.
           </p>
         )}
         {estado.tipo === "repetida" && (
           <div className="doi-repetida" role="status">
             <p>Esta obra já está {lugar === "trabalho" ? "nas suas obras" : "na sua biblioteca"}. Não criei outra igual:</p>
-            <p className="fonte-texto">
+            <p className="doi-repetida__obra">
               <b>{resumo(estado.existente).autores}</b> ({resumo(estado.existente).ano})
               <br />
               {resumo(estado.existente).titulo}
@@ -266,12 +329,12 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
         {estado.tipo === "na-biblioteca" && (
           <div className="doi-repetida" role="status">
             <p>Esta obra já está na sua biblioteca, e ainda não neste trabalho. Não criei outra igual:</p>
-            <p className="fonte-texto">
+            <p className="doi-repetida__obra">
               <b>{resumo(estado.obra.obra).autores}</b> ({resumo(estado.obra.obra).ano})
               <br />
               {resumo(estado.obra.obra).titulo}
             </p>
-            <div className="acoes-form">
+            <div className="doi-repetida__acoes">
               <Botao altura={28} variante="principal" onClick={() => usarNoTrabalho(estado.obra)}>
                 Usar neste trabalho
               </Botao>
@@ -292,53 +355,43 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
       </form>
 
       {estado.tipo === "lista" && (
-        <section className="resultados-da-busca" aria-label="Obras encontradas">
-          <div className="resultados-topo">
-            <button type="button" className="mini" onClick={() => setEstado({ tipo: "parado" })}>
-              ← Voltar
-            </button>
-            <span className="dica-form">{estado.obras.length === 1 ? "1 obra do Crossref" : `${estado.obras.length} obras do Crossref`}. Clique na certa.</span>
+        <section className="ob-res" aria-label="Obras encontradas">
+          <div className="ob-res__topo">
+            <Botao variante="quieto" altura={28} icone="seta-esquerda" onClick={() => setEstado({ tipo: "parado" })}>
+              Voltar
+            </Botao>
+            <span className="ob-res__apoio">{estado.obras.length === 1 ? "1 obra do Crossref" : `${estado.obras.length} obras do Crossref`}. Clique na certa.</span>
           </div>
-          <ul className="fontes">
+          <ul className="ob-res__lista">
             {estado.obras.map((o, i) => {
               const r = resumo(o.referencia);
               // Lido de novo a cada desenho: "Usar neste trabalho" muda as fontes de agora, e a linha acompanha.
               const jaNoTrabalho = igualEntre(referencias, o.referencia);
               const naBiblioteca = jaNoTrabalho ? undefined : daBiblioteca(o.referencia);
               return (
-                <li key={`${o.referencia.id}-${i}`} className="fonte obra-achada">
-                  <div className="fonte-linha">
-                    <span className="fonte-texto">
-                      <b>{r.titulo}</b>
-                      <br />
+                <li key={`${o.referencia.id}-${i}`} className="ob-res__linha">
+                  <span className="ob-res__textos">
+                    <b className="ob-res__titulo">{r.titulo}</b>
+                    <span className="ob-res__apoio">
                       {r.autores} · {r.ano} · {r.tipo}
-                      {jaNoTrabalho && (
-                        <>
-                          <br />
-                          <span className="marca-da-busca">já está {onde}</span>
-                        </>
-                      )}
-                      {naBiblioteca && (
-                        <>
-                          <br />
-                          <span className="marca-da-busca">já está na biblioteca</span>
-                        </>
-                      )}
                     </span>
+                    {jaNoTrabalho ? <Etiqueta>{`já está ${onde}`}</Etiqueta> : null}
+                    {naBiblioteca ? <Etiqueta>já está na biblioteca</Etiqueta> : null}
+                  </span>
+                  <span className="ob-res__acoes">
                     {jaNoTrabalho ? (
-                      <button type="button" className="mini" onClick={() => aoEditarRepetida(jaNoTrabalho)}>
-                        {lugar === "trabalho" ? "Editar essa obra" : "Editar essa obra"}
-                      </button>
+                      <Botao altura={28} onClick={() => aoEditarRepetida(jaNoTrabalho)}>
+                        Editar essa obra
+                      </Botao>
                     ) : (
                       <>
-                        {naBiblioteca && (
-                          <button type="button" className="mini" onClick={() => usarNoTrabalho(naBiblioteca)}>
+                        {naBiblioteca ? (
+                          <Botao altura={28} onClick={() => usarNoTrabalho(naBiblioteca)}>
                             Usar neste trabalho
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="mini"
+                          </Botao>
+                        ) : null}
+                        <Botao
+                          altura={28}
                           aria-label={`Conferir ${r.titulo}`}
                           onClick={() => {
                             aoAchar(o.referencia, { servico: "Crossref", busca: "titulo", avisos: o.avisos });
@@ -347,10 +400,10 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
                           }}
                         >
                           Conferir
-                        </button>
+                        </Botao>
                       </>
                     )}
-                  </div>
+                  </span>
                 </li>
               );
             })}

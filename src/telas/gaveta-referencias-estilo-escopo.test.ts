@@ -6,7 +6,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(new URL("../estilo/citar.css", import.meta.url), "utf8");
+// Desde a R6m-2 o casco e o resto da gaveta moram em obras.css (a gaveta de referências saiu do citar.css).
+const css = ["citar.css", "obras.css"].map((a) => readFileSync(new URL(`../estilo/${a}`, import.meta.url), "utf8")).join("\n");
 const regras = Array.from(css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)).map((m) => ({ seletor: m[1].trim(), corpo: m[2] }));
 const doCasco = regras.find((r) => r.seletor === ".gaveta.gaveta-referencias")!;
 

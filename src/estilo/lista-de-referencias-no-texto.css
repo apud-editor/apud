@@ -1,12 +1,3 @@
-
-/* As marcas de uma obra sem citação (gaveta e formulário). */
-.marcas-da-obra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-6);
-  margin-top: var(--esp-4);
-}
 .lr-espera {
   display: inline-flex;
   align-items: center;

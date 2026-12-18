@@ -14,6 +14,10 @@
 .ob-busca {
   width: 240px;
 }
+/* Sem nenhuma obra, a linha "0 obras" com os filtros some (polimento da R6m-2): o título dela continua dando nome à seção. */
+.tt-secao__cabeca[hidden] {
+  display: none;
+}
 .ob-lendo {
   display: inline-flex;
   align-items: center;
@@ -588,7 +592,7 @@
   gap: var(--esp-6);
   font-family: var(--fonte-interface);
 }
-.doi-busca > .gaveta-rotulo {
+.doi-busca__rotulo {
   color: var(--texto-2);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
@@ -598,36 +602,64 @@
   display: flex;
   gap: var(--esp-8);
 }
-.doi-linha input {
+.doi-linha > .ap-campo {
   flex: 1;
-  min-width: 0;
-  box-sizing: border-box;
-  height: var(--altura-32);
-  padding: 0 var(--esp-12);
-  border: 1px solid var(--borda);
-  border-radius: var(--canto-8);
-  background: var(--campo);
-  color: var(--texto);
-  font-family: var(--fonte-interface);
-  font-size: var(--letra-base);
-  font-weight: var(--letra-base-peso);
 }
-.doi-linha input::placeholder {
-  color: var(--texto-2);
-}
-.doi-linha input:focus {
-  outline: none;
-  border-color: var(--destaque);
-  box-shadow: 0 0 0 1px var(--destaque);
-}
-.doi-linha input[aria-invalid="true"] {
+.doi-linha > .ap-campo:has([aria-invalid="true"]) {
   border-color: var(--perigo);
 }
-.doi-linha input[readonly] {
+.doi-linha > .ap-campo:has([readonly]) {
   background: var(--apagado-fundo);
   color: var(--texto-2);
 }
-.doi-busca .dica-form {
+/* O campo único da gaveta (polimento da R6m-2): a lupa dentro do campo, e embaixo, com texto escrito, a linha da busca na
+   internet (fundo `marcado`, letra `destaque`, o botão principal na ponta). */
+.doi-linha--junto {
+  position: relative;
+  align-items: center;
+  color: var(--icone);
+}
+.doi-linha--junto > .ap-icone {
+  position: absolute;
+  z-index: 1;
+  left: var(--esp-10);
+  pointer-events: none;
+}
+.doi-linha--junto .ap-campo__entrada {
+  padding-left: 34px;
+}
+.doi-internet {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-height: var(--altura-36);
+  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--marcado);
+  color: var(--destaque);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 500;
+}
+.doi-internet > .ap-icone {
+  flex: none;
+}
+.doi-internet__frase {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doi-internet[data-buscando] {
+  background: var(--hover);
+  color: var(--texto-2);
+  font-weight: 400;
+}
+.doi-busca__apoio {
   display: flex;
   align-items: center;
   gap: var(--esp-6);
@@ -645,7 +677,8 @@
   line-height: 1.45;
 }
 .doi-repetida,
-.aviso-doi {
+.doi-busca__aviso,
+.form-ref .aviso-doi {
   margin: 0;
   padding: var(--esp-10) var(--esp-12);
   border-radius: var(--canto-8);
@@ -657,7 +690,8 @@
 .doi-repetida p {
   margin: 0 0 var(--esp-8);
 }
-.doi-repetida .acoes-form {
+.doi-repetida__acoes {
+  display: flex;
   justify-content: flex-start;
   gap: var(--esp-8);
 }
@@ -1114,7 +1148,7 @@
   background: var(--linha);
 }
 /* Na janela, o nome da busca fica só para o leitor de tela: o campo já diz o que aceita. */
-.ob-janela-da-obra .doi-busca > .gaveta-rotulo {
+.ob-janela-da-obra .doi-busca__rotulo {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1134,4 +1168,310 @@
 .form-ref .campo-form__nome {
   display: inline-flex;
   align-items: center;
+}
+
+/* ── A biblioteca que não abre (R6m-2) ──────────────────────────────────── */
+.ob-indisp {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-8);
+  max-width: 520px;
+  margin: var(--esp-24) auto 0;
+  padding: var(--esp-28) var(--esp-24);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-12);
+  background: var(--superficie);
+  font-family: var(--fonte-interface);
+  text-align: center;
+}
+/* O ícone do aviso, num círculo amarelo (as cores do que falta). */
+.ob-indisp__icone {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+}
+.ob-indisp__titulo {
+  margin: var(--esp-6) 0 0;
+  color: var(--texto);
+  font-size: var(--letra-nome);
+  line-height: var(--letra-nome-linha);
+  font-weight: 600;
+}
+.ob-indisp__texto,
+.ob-indisp__espera {
+  margin: 0 0 var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ob-indisp__apoio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ob-indisp__espera {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  font-size: var(--letra-apoio);
+}
+.ob-indisp > .erro-doi {
+  text-align: left;
+}
+
+/* ── A gaveta Referências, o que sobrou da R6i e da R6j (R6m-2) ─────────────────────────────────────────────────── */
+/* O casco: o tamanho e a posição vêm de moldura.css (`.md-gaveta .gaveta`); aqui, a folga dos lados e o que rola. */
+.gaveta {
+  overflow-x: clip;
+}
+.gaveta.gaveta-referencias {
+  padding: 0 var(--esp-24) var(--esp-24);
+  background: var(--superficie);
+  color: var(--texto);
+}
+.ob-g-quantas {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ob-g-resto {
+  flex: 1 1 0;
+}
+.ob-g-apoio {
+  margin: var(--esp-4) 0 var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* As ações da lista (polimento da R6m-2): "Nova obra" com contorno e, ao lado, Importar e Exportar discretos, numa linha só. */
+.ob-g-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+  margin: var(--esp-12) 0 var(--esp-8);
+}
+/* Na coluna estreita (a 1000 px), Importar e Exportar ficam só com o ícone, para os três caberem numa linha; o nome
+   continua na dica do mouse e no leitor de tela (o title de cada um). "Nova obra" fica com o nome. */
+@media (max-width: 1100px) {
+  .ob-g-acoes > .ap-botao[data-variante="quieto"] .ap-botao__texto {
+    display: none;
+  }
+}
+.ob-g-escolhas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-8);
+  margin-top: var(--esp-12);
+}
+.ob-g-rodape {
+  margin-top: var(--esp-16);
+}
+
+/* As duas abas ("Neste trabalho" e "Biblioteca"): onde você está fica em `marcado`, com a letra em `destaque`. */
+.ob-abas {
+  display: flex;
+  gap: var(--esp-4);
+  margin: 0 0 var(--esp-12);
+}
+.ob-aba {
+  box-sizing: border-box;
+  height: var(--altura-28);
+  padding: 0 var(--esp-12);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 500;
+  cursor: pointer;
+}
+.ob-aba:hover {
+  background: var(--hover);
+  color: var(--texto);
+}
+.ob-aba[data-aberta],
+.ob-aba[data-aberta]:hover {
+  background: var(--marcado);
+  color: var(--destaque);
+  font-weight: 600;
+}
+.ob-aba:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+
+/* As marcas de uma obra sem citação, no formulário. */
+.marcas-da-obra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-top: var(--esp-4);
+}
+
+/* O aviso do formulário (de onde vieram os dados) e a obra repetida que a busca achou. */
+.form-ref .aviso-doi p,
+.doi-repetida__obra {
+  margin: 0;
+}
+.form-ref .aviso-doi ul {
+  margin: var(--esp-8) 0 0;
+  padding-left: var(--esp-16);
+}
+.form-ref .aviso-doi li + li {
+  margin-top: var(--esp-4);
+}
+.doi-repetida__obra {
+  overflow-wrap: anywhere;
+}
+
+/* ── A lista de obras da busca por título (Crossref), na gaveta e na janela da obra ─────────────────────────────── */
+.ob-res {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-12);
+  font-family: var(--fonte-interface);
+}
+.ob-res__topo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-8);
+}
+.ob-res__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ob-res__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  overflow: hidden;
+}
+.ob-res__linha {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-8);
+  padding: var(--esp-10) var(--esp-8) var(--esp-10) var(--esp-12);
+  border-bottom: 1px solid var(--linha-leve);
+}
+.ob-res__linha:last-child {
+  border-bottom: 0;
+}
+.ob-res__linha:hover {
+  background: var(--hover-linha);
+}
+.ob-res__textos {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ob-res__titulo {
+  font-weight: 600;
+}
+.ob-res__textos > .ap-etiqueta {
+  margin-top: var(--esp-4);
+}
+.ob-res__acoes {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--esp-6);
+}
+
+/* ── O cartão da citação, ao passar o mouse (cartao-da-citacao.ts; R6m-2) ───────────────────────────────────────── */
+/* Uma espiada, sem botões: o cartão das peças que flutuam (`superficie`, `linha`, `canto-10`, `sombra-flutua`). */
+.cartao-da-citacao {
+  position: fixed;
+  z-index: var(--camada-flutua);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  width: max-content;
+  max-width: 340px;
+  padding: var(--esp-10) var(--esp-12);
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  box-shadow: var(--sombra-flutua);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  text-indent: 0;
+  text-align: left;
+  pointer-events: none;
+}
+.cartao-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.cartao-quem b {
+  font-weight: 600;
+}
+/* O número da obra, no cartão de uma citação numérica: como a citação no texto (`destaque` sobre `citacao`), antes do autor. */
+.cartao-numero {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-right: var(--esp-6);
+  padding: 0 var(--esp-4);
+  border-radius: var(--canto-4);
+  background: var(--citacao);
+  color: var(--destaque);
+  font-weight: 600;
+  text-align: center;
+}
+.cartao-titulo {
+  color: var(--texto-2);
+}
+.cartao-mais {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* A nota do Apud, como sai no rodapé: separada da obra por um fio. */
+.cartao-nota {
+  padding-top: var(--esp-6);
+  border-top: 1px solid var(--linha-leve);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* O que falta ou mudou na citação: o amarelo de "o que falta". */
+.cartao-aviso {
+  padding: var(--esp-4) var(--esp-8);
+  border-radius: var(--canto-6);
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+}
+
+/* Dois restos do formulário: o "Hoje" da data de acesso e a frase de um campo que o modelo não mostra. */
+.form-ref .hoje-do-acesso {
+  align-self: flex-start;
+}
+.form-ref .dica-campo.sem-uso {
+  font-style: italic;
 }

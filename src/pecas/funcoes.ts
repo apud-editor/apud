@@ -86,6 +86,8 @@ export const FUNCOES = {
   "tema-escuro": f("Tema escuro (Preferências)", "iconoir:half-moon"),
   escrever: f("Escrever (Preferências)", "iconoir:edit-pencil"),
   "sobre-o-apud": f("Sobre o Apud (Preferências)", "iconoir:info-circle"),
+  // R6m-2 (polimento, aprovado pelo Francisco na prévia de 18/12/2026): o aviso da biblioteca que não abre
+  aviso: f("Aviso (a biblioteca que não abre)", "iconoir:warning-triangle"),
   // Os quatro da Lucide (a barra da tabela)
   "linha-abaixo": f("Linha abaixo", "lucide:rows-2-plus-bottom"),
   "tirar-a-linha": f("Tirar a linha", "lucide:rows-2-plus-bottom/sem-haste"),

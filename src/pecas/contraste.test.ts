@@ -104,6 +104,11 @@ const TEXTO: [Lado, Lado][] = [
   // e hover; o elemento que o modelo muda e o aberto, destaque sobre superficie, hover, marcado e hover-marcado; o "Alterado",
   // destaque sobre marcado; as notas, texto-2 sobre superficie e fundo; o erro, perigo sobre superficie; o nome do arquivo no
   // quadro da imagem de fundo, folha-letra sobre folha. Todos já estão acima.
+  // As obras que sobraram, as conferências e o Sobre (R6m-2, importar-obras.css, conferencia.css, sobre.css e
+  // controles-da-janela.css): nenhum par novo. A janela Importar, as listas da conferência e o Sobre usam texto e texto-2
+  // sobre superficie; o "já está" é a Etiqueta; o alerta da obra e o aviso do cartão da citação, falta-letra sobre
+  // falta-fundo; a licença inteira do Sobre, texto sobre fundo; o endereço, destaque sobre superficie; os controles da
+  // janela, texto sobre hover e sobre-perigo sobre perigo (o Fechar com o mouse). Todos já estão acima.
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */

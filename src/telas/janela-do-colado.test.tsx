@@ -40,29 +40,34 @@ describe("a janela do que foi colado", () => {
   it("as sugestões vêm desmarcadas; o Aplicar leva só as marcadas", async () => {
     let aplicadas: SugestaoDaConferencia[] | null = null;
     await act(async () => raiz.render(<JanelaDoQueNaoVeio conferencia={conferencia()} aoFechar={() => {}} aoAplicar={(e) => ((aplicadas = e), true)} />));
-    const caixas = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    expect(caixas.map((c) => c.checked)).toEqual([false, false]);
+    const caixas = () => Array.from(document.querySelectorAll<HTMLElement>('[role="checkbox"]'));
+    expect(caixas().map((c) => c.getAttribute("aria-checked"))).toEqual(["false", "false"]);
     expect(document.body.textContent).toContain("Comentário");
-    expect(botao("Aplicar as marcadas")!.disabled).toBe(true);
-    await clicar(caixas[1]);
-    await clicar(botao("Aplicar as marcadas")!);
+    // Polimento da R6m-2: o botão diz quantas vão ser aplicadas, e o pé da janela conta as marcadas.
+    expect(botao("Aplicar")!.disabled).toBe(true);
+    expect(document.querySelector(".ap-janela__frase")?.textContent).toBe("Marque o que quer aplicar");
+    await clicar(caixas()[1]);
+    expect(document.querySelector(".ap-janela__frase")?.textContent).toBe("1 marcada");
+    await clicar(botao("Aplicar 1 sugestão")!);
     expect(aplicadas!.map((s) => s.id)).toEqual(["legenda:2"]);
     await clicar(botao("Marcar todas")!);
-    expect(caixas.map((c) => c.checked)).toEqual([true, true]);
+    expect(caixas().map((c) => c.getAttribute("aria-checked"))).toEqual(["true", "true"]);
+    expect(botao("Aplicar 2 sugestões")).toBeDefined();
+    expect(document.querySelector(".ap-janela__frase")?.textContent).toBe("2 marcadas");
   });
 
   it("o trecho que mudou: o aviso diz que as sugestões não valem mais, e o Aplicar fica apagado", async () => {
     await act(async () => raiz.render(<JanelaDoQueNaoVeio conferencia={conferencia()} aoFechar={() => {}} aoAplicar={() => false} />));
-    await clicar(document.querySelector('input[type="checkbox"]')!);
-    await clicar(botao("Aplicar as marcadas")!);
+    await clicar(document.querySelector('[role="checkbox"]')!);
+    await clicar(botao("Aplicar 1 sugestão")!);
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("as sugestões não valem mais");
-    expect(botao("Aplicar as marcadas")!.disabled).toBe(true);
+    expect(botao("Aplicar 1 sugestão")!.disabled).toBe(true);
   });
 
   it("sem sugestões (ou sem como aplicar), só o Fechar", async () => {
     await act(async () => raiz.render(<JanelaDoQueNaoVeio conferencia={conferencia([])} aoFechar={() => {}} />));
-    expect(botao("Aplicar as marcadas")).toBeUndefined();
+    expect(botao("Aplicar")).toBeUndefined();
     expect(botao("Fechar")).toBeDefined();
-    expect(document.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(document.querySelector('[role="checkbox"]')).toBeNull();
   });
 });

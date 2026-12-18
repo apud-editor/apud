@@ -49,6 +49,6 @@ export function listaDosPdfs(desfechos: readonly DesfechoDoPdf[], existentes: It
 export function introducaoDosPdfs(pdfs: number, achadas: number): string {
   const li = `Li ${pdfs === 1 ? "1 PDF" : `${pdfs} PDFs`}`;
   return achadas === 0
-    ? `${li} e não achei nenhuma obra. Use “Buscar pelo título” em cada um.`
-    : `${li} e achei ${achadas === 1 ? "1 obra" : `${achadas} obras`}. Marque as que quer trazer; clique em “Conferir” para ver ou corrigir uma obra antes.`;
+    ? `${li} e não achei nenhuma obra.`
+    : `${li} e achei ${achadas === 1 ? "1 obra" : `${achadas} obras`}.`;
 }
