@@ -35,7 +35,9 @@ import { useAmpliacaoDaPrevia } from "./moldura/useAmpliacaoDaPrevia";
 import { useLarguraDaJanela } from "./moldura/useLarguraDaJanela";
 import { ligarOEscDaPrevia } from "./moldura/esc-da-previa";
 import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
-import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
+import { bibliotecaDaPessoa, desfazerDoColar, gravarDoTrabalho, receberDoColar } from "../biblioteca/guardada";
+import { avisoDasObrasColadas } from "../biblioteca/levar-ao-colar";
+import type { ObrasDoColar } from "../editor/comandos";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { resolverIdentificador } from "../referencias/buscaDeObra";
 import type { CadastroPeloArroba } from "./JanelinhaDoColado";
@@ -800,6 +802,26 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     depoisDeMudarOsDados();
   };
 
+  /**
+   * Colar levando a obra (R6j, M-17): as obras que a citação colada de outro trabalho leva entram aqui (e na biblioteca,
+   * as que faltam), sem pergunta. O "Desfazer" do aviso as tira de novo.
+   */
+  const receberObrasDoColar = (levadas: Referencia[]): ObrasDoColar => {
+    const r = receberDoColar(edicao ? null : bibliotecaDaPessoa, levadas, referencias.current, trabalho.criadoEm);
+    if (!r.novas.length) return { trocas: r.trocas };
+    trazerVariasDaBiblioteca(r.novas);
+    const ids = new Set(r.novas.map((x) => x.id));
+    return {
+      trocas: r.trocas,
+      aviso: avisoDasObrasColadas(r.novas, r.criadasNaBiblioteca),
+      desfazer: () => {
+        referencias.current = referencias.current.filter((x) => !ids.has(x.id));
+        if (!edicao) desfazerDoColar(bibliotecaDaPessoa, r.criadasNaBiblioteca);
+        depoisDeMudarOsDados();
+      },
+    };
+  };
+
   /** O formulário que o "Conferir no formulário" do "@" pede à gaveta, e o que fazer se a pessoa salvar (5f-4c). */
   const [pedidoDeFormulario, setPedidoDeFormulario] = useState<PedidoDeFormulario | null>(null);
   /** Colar um DOI ou ISBN no "@": o editor chama estas funções (a identidade é fixa; o que elas fazem se lê na hora). */
@@ -1187,6 +1209,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         lerAnosComLetra={lerAnosComLetra}
         nomeDaNorma={nomeDaNorma}
         aoTrazerObras={trazerVariasDaBiblioteca}
+        aoColarObras={receberObrasDoColar}
         previaDaCitacao={previa}
         citacaoEmNotas={citacoesEmNotas(lerNorma.current().perfil)}
         aoCadastrarReferencia={(pedido) => {

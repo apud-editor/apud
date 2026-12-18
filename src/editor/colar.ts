@@ -34,6 +34,7 @@ import { armazenamento } from "../arquivos/armazenamento";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { BlocoDeFora, DocumentoDeFora, PedacoDeFora } from "../trazer/texto/forma";
 import { colagemDoApud } from "./citar";
+import { obrasNoHtmlColado, trocarObrasNoHtml } from "./copiar-e-colar";
 import { semControles } from "../documento/texto-limpo";
 import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
 import { lerImagemDoArquivo, tipoDoFormato, type ImagensNoEditor } from "./imagens";
@@ -328,6 +329,12 @@ export interface OpcoesDoColar {
    * onde estavam as notas do Word. Sem isto, o texto entra como veio.
    */
   lerHtml?: () => Promise<string>;
+  /**
+   * Quem recebe as obras que a citação colada de outro trabalho leva (R6j, M-17): elas entram no trabalho antes de o
+   * editor ler as citações, e os códigos que mudaram são trocados. Sem isto, a citação cuja obra não está no trabalho
+   * entra como o texto que mostrava (R0c-1).
+   */
+  levarObras?: () => ((obras: Referencia[]) => Record<string, string>) | null | undefined;
 }
 
 /** Um espaço (de qualquer tipo, ou a marca de uma nota) entre uma letra e a pontuação: pode ser o lugar de uma nota. */
@@ -495,6 +502,14 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
               const html = event.clipboardData?.getData("text/html") ?? "";
               const texto = event.clipboardData?.getData("text/plain") ?? "";
               return colarNoEditor(editor, { html, texto, soTexto }, { lerHtml: lerHtmlCopiado, ...opcoes }).tratado;
+            },
+            // O colar do próprio Apud (o ProseMirror lê o HTML): antes de ler, as obras que as citações levam entram
+            // neste trabalho (R6j, M-17), e os códigos que mudaram são trocados. O Ctrl+Shift+V não passa por aqui.
+            transformPastedHTML: (html) => {
+              if (Date.now() < soTextoAte) return html;
+              const receber = opcoes.levarObras?.();
+              const levadas = receber ? obrasNoHtmlColado(html) : [];
+              return levadas.length ? trocarObrasNoHtml(html, receber!(levadas)) : html;
             },
             // Texto arrastado de fora entra sem formatação.
             handleDrop: (_view, event, _slice, moved) => {

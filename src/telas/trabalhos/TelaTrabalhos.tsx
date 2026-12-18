@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import { armazenamento, caminhoNaPasta, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 import { escreverConferido, lerArquivo, lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
-import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
+import { bibliotecaDaPessoa, ligarAoAbrirComAsJuntadas, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
 import { nomeDoTipo } from "../../documento/tipos-de-trabalho";
 import { AbelhaDaEspera } from "../../marca/Marca";
 import { useEspera } from "../../marca/espera";
@@ -254,11 +254,14 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       const disponiveis = await lojaDeModelos().carregar().catch(() => null);
       const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
       // As obras se ligam à biblioteca da pessoa (5e), só na memória; com a biblioteca indisponível, abre como está.
-      const trabalho = await ligarOTrabalhoAoAbrir(bibliotecaDaPessoa, ao.trabalho);
-      // Um arquivo de versão antiga foi convertido agora: a primeira gravação guarda antes uma cópia dele (R0c-4, B-M4).
-      const convertido = r.versaoDoArquivo < VERSAO_DO_ARQUIVO ? r.versaoDoArquivo : undefined;
+      // As obras juntadas na Biblioteca que o trabalho usava as duas viram uma só também nele (R6j).
+      const { trabalho, juntadas } = await ligarAoAbrirComAsJuntadas(bibliotecaDaPessoa, ao.trabalho);
+      // Um arquivo de versão antiga foi convertido agora, ou o texto mudou por uma juntada: a primeira gravação guarda
+      // antes uma cópia dele (R0c-4, B-M4; R6j, caso c), e a juntada é gravada logo.
+      const convertido = r.versaoDoArquivo < VERSAO_DO_ARQUIVO || juntadas ? r.versaoDoArquivo : undefined;
       lembrarAberto(l.arquivo);
-      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined, convertido);
+      aoAbrir(l.arquivo, trabalho, false, ao.atualizado || juntadas > 0, "aPerguntar" in ao ? ao.aPerguntar : undefined, convertido);
+      if (juntadas) avisar({ texto: juntadas === 1 ? "Uma obra juntada na Biblioteca virou uma só também neste trabalho." : `${juntadas} obras juntadas na Biblioteca viraram uma só também neste trabalho.` });
     } catch (e) {
       avisar({ texto: `Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`, erro: true });
     }

@@ -25,3 +25,13 @@ export interface ComandosDoEditor {
   /** Devolve o cursor ao texto, onde estava (fechar uma janela: o Esc das Configurações, 17d-1). */
   devolverOCursor: () => void;
 }
+
+/** O que a tela do trabalho devolve quando uma citação colada leva obras (R6j, M-17). */
+export interface ObrasDoColar {
+  /** O código de cada obra levada que mudou neste trabalho. */
+  trocas: Record<string, string>;
+  /** O aviso do que entrou; sem ele, nada entrou. */
+  aviso?: string | null;
+  /** Tira as obras que entraram (o "Desfazer" do aviso; o editor desfaz o colar antes). */
+  desfazer?: () => void;
+}
