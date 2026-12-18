@@ -72,7 +72,7 @@ import {
 } from "../documento/modelo";
 import { entradasDoIndice, etiquetasDoIndice } from "../documento/indice";
 import { letrasDasPartes } from "../documento/partes";
-import { formaResolvida, mesmaMedida, type FormaResolvida } from "../forma";
+import { formaResolvida, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
 import {
   cabecalhoComTituloCurto,
   sobrenomeNoCabecalho,
@@ -93,6 +93,7 @@ import { paginaNaoContadaSai } from "../forma/pagina";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import {
   alturaDaLinhaSimplesEmPontos,
+  espacoDaEntrelinhaEmPontos,
   espacosDoParagrafo,
   formaDoParagrafo,
   mesmaFormaDoParagrafo,
@@ -151,6 +152,7 @@ import {
   meiosPontos,
   twips,
   twipsDeCm,
+  twipsDePontos,
 } from "./medidas";
 import {
   LISTA_DOS_TITULOS,
@@ -550,6 +552,9 @@ function montar(
     ...(comTituloDaSecao ? { secao: { nenhum: true as const } } : {}),
   };
   secoes.push(saida);
+  // R6k-3: os parágrafos e os itens de lista do texto, com o espaço da entrelinha embaixo deles e se têm letra própria
+  // (acertarOsVizinhos, no fim).
+  const fluxo = new Map<ParagrafoDoWord, { linha: number; propria: boolean }>();
   // O Espaço e a quebra de página ficam esperando o bloco de baixo (o Espaço vira o espaço antes dele, em pontos).
   let espacoPendente = 0;
   let quebraPendente = false;
@@ -922,6 +927,7 @@ function montar(
     };
   }
   fecharAsNotasDeFim();
+  acertarOsVizinhos(secoes, fluxo);
 
   // As notas de rodapé que recomeçam (a cada página, a cada capítulo) e as de fim, em algarismos e no fim da seção.
   const restart = continua
@@ -1083,25 +1089,31 @@ function montar(
       run: { ...(proprio ?? {}), vanish: true, specVanish: true },
       children: [...escrito, ...corrido(semPonto ?? trechos, escrita, extra)],
     };
+    // R6k-3: o ponto do título guarda o tamanho do título, mesmo num parágrafo de letra própria.
+    const doParagrafo = formaDoParagrafo(modelo, "paragrafo", seguinte.excecoes);
     const destaqueDoTitulo: IRunOptions = {
       ...marcasDoDestaque(nivel.destaque, nivel.maiusculas),
-      ...(mesmaMedida(nivel.tamanho, forma.texto.tamanho)
+      ...(mesmaMedida(nivel.tamanho, doParagrafo.tamanho)
         ? {}
         : { size: meiosPontos(nivel.tamanho) }),
     };
     const paragrafo = paragrafoParaWord(juntoCom, seguinte.excecoes);
+    // R6k-3: a linha começa no parágrafo do título (o de marca escondida), então o espaço antes do parágrafo vai nele:
+    // no parágrafo seguinte, o Word não o põe.
+    const antes = paragrafo.spacing?.before;
+    if (antes !== undefined) titulo.spacing = { ...titulo.spacing, before: antes };
     return [
       titulo,
-      {
+      noFluxo(doParagrafo, {
         ...paragrafo,
         children: [
           ...(final
             ? [new TextRun({ text: final, ...destaqueDoTitulo, ...extra })]
             : []),
-          new TextRun(" "),
+          new TextRun({ text: " ", ...letraPropria(doParagrafo.tamanho) }),
           ...((paragrafo.children as never[]) ?? []),
         ],
-      },
+      }),
     ];
   }
 
@@ -1165,9 +1177,12 @@ function montar(
       ...(semEspaco(antes) ? {} : { before: espacoEmTwips(antes, forma) }),
       ...(semEspaco(depois) ? {} : { after: espacoEmTwips(depois, forma) }),
     };
-    const propria = !mesmaFormaDoParagrafo(f, forma.texto);
-    return {
-      children: corrido(trechos, escrita),
+    // R6k-3: o tamanho próprio vai como formatação direta, nas letras e na marca do parágrafo; o resto da forma, só se mudou.
+    const letra = letraPropria(f.tamanho);
+    const propria = !mesmaFormaDoParagrafo({ ...f, tamanho: forma.texto.tamanho }, forma.texto);
+    return noFluxo(f, {
+      children: corrido(trechos, escrita, letra ?? {}),
+      ...(letra ? { run: letra } : {}),
       ...(propria
         ? {
             alignment: alinhamento(f.alinhamento),
@@ -1182,7 +1197,18 @@ function montar(
             },
           }
         : {}),
-    };
+    });
+  }
+
+  /** R6k-3: o tamanho de um bloco do texto como formatação direta, quando é outro que o do Texto. */
+  function letraPropria(tamanho: Medida): IRunOptions | undefined {
+    return mesmaMedida(tamanho, forma.texto.tamanho) ? undefined : { size: meiosPontos(tamanho) };
+  }
+
+  /** R6k-3: guarda o espaço da entrelinha do parágrafo e se ele tem letra própria, para acertar os vizinhos no fim. */
+  function noFluxo(f: { entrelinha: number; tamanho: Medida }, p: ParagrafoDoWord): ParagrafoDoWord {
+    fluxo.set(p, { linha: espacoDaEntrelinhaEmPontos(f), propria: !mesmaMedida(f.tamanho, forma.texto.tamanho) });
+    return p;
   }
 
   /** Uma lista: a numeração do Word própria dela, os itens nos níveis, os parágrafos seguintes de um item no recuo do texto dele. */
@@ -1195,12 +1221,21 @@ function montar(
       b.excecoes &&
       (f.alinhamento !== forma.listas.alinhamento ||
         f.entrelinha !== forma.listas.entrelinha);
-    const direta: ParagrafoDoWord = propria
-      ? {
-          alignment: alinhamento(f.alinhamento),
-          spacing: entrelinha(f.entrelinha),
-        }
-      : {};
+    // R6k-3: o tamanho de "só esta lista", nas letras e na marca do parágrafo (o marcador vai junto); o das Listas
+    // mudadas em "Iguais" está no estilo "Alínea".
+    const letra =
+      b.excecoes && !mesmaMedida(f.tamanho, forma.listas.tamanho)
+        ? { size: meiosPontos(f.tamanho) }
+        : undefined;
+    const direta: ParagrafoDoWord = {
+      ...(propria
+        ? {
+            alignment: alinhamento(f.alinhamento),
+            spacing: entrelinha(f.entrelinha),
+          }
+        : {}),
+      ...(letra ? { run: letra } : {}),
+    };
     const itens = (lista: ItemDeLista[], nivel: number) => {
       for (const item of lista) {
         const [primeiro, ...seguintes] = [
@@ -1208,20 +1243,24 @@ function montar(
           ...(item.maisParagrafos ?? []),
         ].filter(temConteudo);
         if (primeiro) {
-          por({
-            style: ESTILOS.alinea,
-            numbering: { reference: referencia, level: Math.min(nivel, 8) },
-            ...direta,
-            children: corrido(primeiro, escrita),
-          });
+          por(
+            noFluxo(f, {
+              style: ESTILOS.alinea,
+              numbering: { reference: referencia, level: Math.min(nivel, 8) },
+              ...direta,
+              children: corrido(primeiro, escrita, letra ?? {}),
+            }),
+          );
           const r = recuos[Math.min(nivel, 8)];
           for (const p of seguintes)
-            por({
-              style: ESTILOS.alinea,
-              ...direta,
-              indent: { left: r.texto, firstLine: 0 },
-              children: corrido(p, escrita),
-            });
+            por(
+              noFluxo(f, {
+                style: ESTILOS.alinea,
+                ...direta,
+                indent: { left: r.texto, firstLine: 0 },
+                children: corrido(p, escrita, letra ?? {}),
+              }),
+            );
         }
         if (item.subitens?.length) itens(item.subitens, nivel + 1);
       }
@@ -1572,4 +1611,36 @@ export async function documentoParaWord(
     marcas: MARCAS_PROPRIAS.get(documento) ?? [],
     itens: ITENS_DAS_LISTAS.get(documento) ?? [],
   });
+}
+
+/**
+ * R6k-3: o espaço entre um bloco de letra própria (um parágrafo ou uma lista de outro tamanho) e os vizinhos, igual
+ * ao do PDF. Entre dois parágrafos, o PDF põe o maior dos dois intervalos (o espaço que a entrelinha deixa embaixo de
+ * cada linha, na letra de cada um: `espacoDaEntrelinhaEmPontos`); o Word põe o do parágrafo de cima. A diferença vai
+ * no espaço depois do bloco de letra própria (ou no espaço antes dele, quando o de cima é do texto). Ao lado de um
+ * título, de uma citação ou de uma figura, o Word fica como está, e é o PDF que põe o mesmo espaço (a `sobra` de
+ * `linhasEmVolta`, em forma/texto.ts). Sem bloco de letra própria, nada muda.
+ */
+export function acertarOsVizinhos(
+  secoes: readonly SecaoDoWord[],
+  fluxo: ReadonlyMap<ParagrafoDoWord, { linha: number; propria: boolean }>,
+): void {
+  const espaco = (p: SecaoDoWord["paragrafos"][number] | undefined, lado: "before" | "after") => (p && !ehBlocoPronto(p) ? (p.spacing?.[lado] ?? 0) : 0);
+  // O Word não soma o espaço depois de um parágrafo ao antes do seguinte: fica o maior dos dois (como o paginador da
+  // `docx` mede). Então a diferença vai somada ao maior, no lado que muda.
+  const por = (p: ParagrafoDoWord, lado: "before" | "after", entre: number, pontos: number) => {
+    if (pontos <= 0) return;
+    p.spacing = { ...p.spacing, [lado]: entre + twipsDePontos(pontos) };
+  };
+  for (const secao of secoes) {
+    const ps = secao.paragrafos;
+    for (let k = 0; k + 1 < ps.length; k++) {
+      const [a, b] = [ps[k], ps[k + 1]];
+      const fa = ehBlocoPronto(a) ? undefined : fluxo.get(a);
+      const fb = ehBlocoPronto(b) ? undefined : fluxo.get(b);
+      const entre = Math.max(espaco(a, "after"), espaco(b, "before"));
+      if (fa?.propria && fb && !ehBlocoPronto(a)) por(a, "after", entre, Math.max(fa.linha, fb.linha) - fa.linha);
+      else if (fb?.propria && fa && !ehBlocoPronto(b)) por(b, "before", entre, fb.linha - fa.linha);
+    }
+  }
 }

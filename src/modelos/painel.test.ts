@@ -95,7 +95,10 @@ describe("as linhas de cada elemento", () => {
     for (const elemento of [...ELEMENTOS_COM_PAINEL, "abertura.pecas.logo"]) {
       const painel = painelDoElemento(abnt, abnt, elemento);
       const aceitas = ABAS.flatMap((a) => painel.secoes[0].abas[a]).filter((l) => l.aceitaSoEste).map((l) => l.propriedade);
-      expect(aceitas.sort(), elemento).toEqual([...propriedadesComExcecao(elemento)].sort());
+      // R6k-3: o motor passou a aceitar o tamanho de um parágrafo e de uma lista só; o painel (a página do bloco nas
+      // Configurações) ainda não o mostra como "só este": quem põe na tela é a R6k-4.
+      const daR6k4 = (p: string) => p === "tamanho" && (elemento === "paragrafo" || elemento === "listas");
+      expect(aceitas.sort(), elemento).toEqual([...propriedadesComExcecao(elemento)].filter((p) => !daR6k4(p)).sort());
       expect(painel.aceitaSoEste, elemento).toBe(aceitas.length > 0);
     }
   });

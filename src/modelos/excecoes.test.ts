@@ -29,7 +29,7 @@ describe("o elemento de cada bloco", () => {
     expect(elementoDoBloco({ tipo: "quebra" })).toBeUndefined();
     expect(elementoDoBloco({ tipo: "citacaoLonga", paragrafos: [[]] })).toBe("citacaoLonga");
     expect(propriedadesComExcecao("citacaoLonga")).toEqual(["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento"]);
-    expect(propriedadesComExcecao("paragrafo")).toEqual(["entrelinha", "alinhamento", "recuo da primeira linha", "espaço antes", "espaço depois"]);
+    expect(propriedadesComExcecao("paragrafo")).toEqual(["entrelinha", "alinhamento", "recuo da primeira linha", "espaço antes", "espaço depois", "tamanho"]);
     expect(propriedadesComExcecao("titulos.nivel2")).toEqual(["destaque", "posição", "numerar sozinho", "maiúsculas sozinho", "página nova", "tamanho"]);
     // Etapa 3d: lista, figura, tabela e nota.
     expect(elementoDoBloco({ tipo: "lista", sequencia: false, itens: [] })).toBe("listas");
@@ -41,7 +41,7 @@ describe("o elemento de cada bloco", () => {
     expect(elementoDoBloco({ tipo: "anexo", trechos: [] })).toBe("depois.anexo");
     expect(propriedadesComExcecao("referencias")).toEqual(["página nova"]);
     expect(propriedadesComExcecao("depois.apendice")).toEqual(["página nova"]);
-    expect(propriedadesComExcecao("listas")).toEqual(["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"]);
+    expect(propriedadesComExcecao("listas")).toEqual(["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento", "tamanho"]);
     // 3n-2a: o lugar da identificação e os alinhamentos da legenda também valem "só esta".
     const daLegenda = ["lugar da identificação", "alinhamento da identificação", "alinhamento da fonte"];
     expect(propriedadesComExcecao("ilustracoes.figura")).toEqual(["posição", "espaço antes", "espaço depois", ...daLegenda]);
@@ -144,7 +144,7 @@ describe("só este", () => {
   it("recusa o que não pode ser exceção e o valor fora do tipo", () => {
     expect(mudarSoEste(abnt, "paragrafo", undefined, "fonte", "Arial")).toEqual({
       ok: false,
-      erro: "Só este: dá para mudar “entrelinha”, “alinhamento”, “recuo da primeira linha”, “espaço antes” e “espaço depois”.",
+      erro: "Só este: dá para mudar “entrelinha”, “alinhamento”, “recuo da primeira linha”, “espaço antes”, “espaço depois” e “tamanho”.",
     });
     expect(mudarSoEste(abnt, "referencias", undefined, "alinhamento", "centralizado")).toMatchObject({ ok: false });
     expect(mudarSoEste(abnt, "ilustracoes", undefined, "posição", "à esquerda")).toEqual({ ok: false, erro: "Ilustrações ainda não aceita “só este”." });

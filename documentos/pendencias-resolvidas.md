@@ -743,3 +743,7 @@ Eram os itens 1, 3 e 9 do grupo "Etapa 6" em `pendencias.md`, a parte "Modelo mu
 - **O "Modelo mudou" na tela do trabalho** (parte do item 24): o aviso, a marca no cabeçalho e a janelinha de 468 px, ligados ao `o-modelo-mudou.ts`; a janela de antes saiu.
 - **O ⚙ de um cartão e de uma linha da Abertura** (parte do item 31): na `Janelinha`.
 - **O "Ver elementos" ligado** (parte do item 25): a barra já mostrava o `destaque`, mas o hover do botão quieto o apagava; a regra agora tem o mesmo peso (teste em `src/estilo/ver-elementos-ligado.test.ts`).
+
+## Resolvidas na R6k-3, o motor do tamanho e do "como no texto" (18/12/2026)
+Era a parte do motor do item 37a (o menu fica para a R6k-4). O detalhe está em `documentos/estado/R6k-3.md`.
+- **O tamanho no "só este" de um parágrafo e de uma lista, e o parágrafo da APA que continua um título de nível 4 ou 5**: o motor aceita o tamanho no Parágrafo e nas Listas (no elemento e no "só este", de 6 a 72 pt) e o leva ao PDF e ao Word, cada linha no mesmo lugar nos dois; o "só este" (e o Parágrafo mudado em "Iguais") do parágrafo que continua o título chega ao PDF. O menu fica para a R6k-4.

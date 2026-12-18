@@ -185,10 +185,19 @@ describe.each(MODELOS)("a barra de ferramentas e o PDF: $nome", (m) => {
   });
 
   // O contrário: onde a tabela diz "sem efeito", escrever no próprio elemento não muda o PDF. Se mudar, a tabela
-  // está escondendo um campo que funciona.
+  // está escondendo um campo que funciona. (Desde a R6k-3, o tamanho do Parágrafo e o das Listas mudam o PDF: saíram
+  // daqui. A barra continua escrevendo o "Todos os parágrafos" no Texto, e o "Só este" do tamanho aparece sozinho,
+  // pelo motor; a R6k-4 refaz o menu.)
+  it("R6k-3: o tamanho do Parágrafo e o das Listas, escritos no próprio elemento, mudam o PDF", async () => {
+    const base = await compilar(m, {});
+    for (const elemento of ["paragrafo", "listas"]) {
+      const r = mudarTodos(m.modelo, {}, elemento, "tamanho", "10 pt");
+      if (!r.ok) throw new Error(r.erro);
+      expect(await compilar(m, r.resultado), elemento).not.toBe(base);
+    }
+  });
+
   it.each([
-    ["paragrafo", "tamanho"],
-    ["listas", "tamanho"],
     ["titulos.nivel2", "entrelinha"],
     ["ilustracoes.figura", "tamanho"],
     ["ilustracoes.figura", "entrelinha"],

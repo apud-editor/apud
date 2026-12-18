@@ -498,6 +498,15 @@
 // muda), e numa 51 ela estraga o bloco. A cópia do modelo não muda, e o PDF, o
 // Word e o Markdown saem iguais (o exemplo da 50 em src/arquivos/exemplos/).
 //
+// Versão 52 (parte R6k-3): o tamanho no "só este" do Parágrafo e das Listas
+// ("excecoes.tamanho" de um parágrafo ou de uma lista, de 6 a 72 pt), e "como no
+// texto" no tamanho e na entrelinha de todo elemento menos o Texto, nas escolhas
+// do trabalho ("ajustes") e na cópia do modelo (nunca no "só este"). Não há
+// conversão: um arquivo de antes não tem nada disso e abre como está, com o
+// mesmo PDF, o mesmo Word e o mesmo Markdown (os exemplos da 51 em
+// src/arquivos/exemplos/). Um Apud de antes recusa o arquivo novo, com o aviso
+// de sempre.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -618,7 +627,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 51;
+export const VERSAO_DO_ARQUIVO = 52;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;

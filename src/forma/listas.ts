@@ -22,6 +22,8 @@ export interface FormaDaLista {
   alinhamento: string;
   /** A entrelinha da lista (1 = simples). */
   entrelinha: number;
+  /** R6k-3: o tamanho da letra da lista (o do Texto, se as Listas e o "só esta" não dizem outro). */
+  tamanho: Medida;
   /**
    * 6a-2: os moldes do marcador, como o Word os numera: o da lista em
    * sequência, o da lista sem sequência e o sinal da sub-lista (`undefined`:
@@ -96,6 +98,7 @@ export function formaDaLista(modelo: ModeloResolvido, excecoes?: Excecoes): Form
     },
     alinhamento: r.texto("listas", "alinhamento"),
     entrelinha: r.numero("listas", "entrelinha"),
+    tamanho: r.medida("listas", "tamanho"),
     moldes,
   };
 }

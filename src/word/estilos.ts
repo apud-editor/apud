@@ -293,6 +293,8 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
         name: "Alínea",
         basedOn: "Normal",
         next: ESTILOS.alinea,
+        // R6k-3: as Listas com outro tamanho que o do Texto (em "Iguais" ou no modelo).
+        ...(!mesmaMedida(listas.tamanho, texto.tamanho) ? { run: { size: meiosPontos(listas.tamanho) } } : {}),
         paragraph: {
           alignment: alinhamento(listas.alinhamento),
           spacing: entrelinha(listas.entrelinha),

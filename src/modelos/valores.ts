@@ -94,7 +94,7 @@ export function tamanhoDoValor(v: Valor, onde = "o espaço"): TamanhoDoEspaco {
 /** O espaço é zero (nenhuma linha, 0 pt). */
 export const semEspaco = (t: TamanhoDoEspaco) => ("pontos" in t ? t.pontos : t.linhas) === 0;
 
-/** A palavra que, num recuo, quer dizer "o mesmo recuo do texto". */
+/** A palavra que, num recuo (e, desde a R6k-3, no tamanho e na entrelinha), quer dizer "o mesmo do texto". */
 export const COMO_NO_TEXTO = "como no texto";
 
 /**
@@ -109,6 +109,24 @@ export function recuo(maximo = 5): TipoValor {
     palavra([COMO_NO_TEXTO], { ok: true, valor: { tipo: "opcao", valor: COMO_NO_TEXTO }, texto: COMO_NO_TEXTO }),
   );
 }
+
+/**
+ * R6k-3: o tamanho ou a entrelinha de um elemento que segue o Texto ("como no texto"), ou o valor de sempre. Fora
+ * do "como no texto", o erro é o do tipo de sempre (o limite do tamanho, por exemplo).
+ */
+export function ouComoNoTexto(tipo: TipoValor): TipoValor {
+  return {
+    descricao: `${tipo.descricao} ou “${COMO_NO_TEXTO}”`,
+    permiteEscolha: tipo.permiteEscolha,
+    ler(texto, regra) {
+      if (igual(texto, COMO_NO_TEXTO)) return { ok: true, valor: { tipo: "opcao", valor: COMO_NO_TEXTO }, texto: COMO_NO_TEXTO };
+      return tipo.ler(texto, regra);
+    },
+  };
+}
+
+/** O valor é "como no texto" (o elemento segue o Texto). */
+export const ehComoNoTexto = (v: Valor) => v.tipo === "opcao" && v.valor === COMO_NO_TEXTO;
 
 /** A palavra que, no destaque de um nível do sumário, quer dizer "o mesmo destaque do título no texto" (3n-2b). */
 export const COMO_NO_TITULO = "como no título";
