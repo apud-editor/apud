@@ -138,6 +138,8 @@ export interface ContextoDosMenus {
   aoVoltar: () => void;
   /** Arquivo › Importar…: a mesma janela de importar da tela Trabalhos (R6a). Sem isto, o item não aparece. */
   aoImportar?: () => void;
+  /** Travar e destravar as obras do trabalho (R6j): Arquivo › "Travar as obras deste trabalho" ou "Destravar as obras…". */
+  obras?: { travadas: boolean; aoTravar: () => void; aoDestravar: () => void };
   /** O modelo mudou desde que o trabalho foi feito (R6a): Modelo › Ver o que mudou…, enquanto a marca de estado não chega (R6j). */
   aoVerOQueMudou?: () => void;
   /** Depois de um colar com o que não veio (R6a): Editar › Ver o que não veio do colar…, porque o aviso some em 8 s. */
@@ -210,6 +212,14 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           desativado: c.exportando,
           aoEscolher: c.aoExportar,
         },
+        ...(c.obras
+          ? [
+              { tipo: "separador" as const, id: "sep-obras" },
+              c.obras.travadas
+                ? { tipo: "acao" as const, id: "destravar-obras", rotulo: "Destravar as obras deste trabalho…", aoEscolher: c.obras.aoDestravar }
+                : { tipo: "acao" as const, id: "travar-obras", rotulo: "Travar as obras deste trabalho", aoEscolher: c.obras.aoTravar },
+            ]
+          : []),
         { tipo: "separador", id: "sep-config" },
         {
           tipo: "acao",

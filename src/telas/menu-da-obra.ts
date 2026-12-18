@@ -12,7 +12,11 @@ export interface OpcoesDoMenuDaObra {
   marca?: { atual: ObraSemCitacao | null | undefined; aoMarcar: (m: ObraSemCitacao | null) => void };
   /** A obra que o texto cita: tirar da lista de referências, ou pôr de volta. */
   foraDaLista?: { fora: boolean; aoMudar: (fora: boolean) => void };
+  /** "Pôr na biblioteca" (R6j): a obra "só neste trabalho" volta a ela, com o código de antes. */
+  aoPorNaBiblioteca?: () => void;
   aoApagar: () => void;
+  /** O nome do apagar (R6j, R3c): "Tirar deste trabalho…" na gaveta, "Apagar da biblioteca…" na Biblioteca. */
+  rotuloDeApagar?: string;
   /** Por que a obra não se pode apagar (a Biblioteca: ela ainda é usada por um trabalho). */
   motivoDeNaoApagar?: string | null;
 }
@@ -33,7 +37,8 @@ export function itensDoMenuDaObra(o: OpcoesDoMenuDaObra): ItemDeMenu[] {
     const { fora, aoMudar } = o.foraDaLista;
     itens.push({ tipo: "acao", id: "fora-da-lista", rotulo: fora ? "Pôr de volta na lista de referências" : "Tirar da lista de referências", aoEscolher: () => aoMudar(!fora) });
   }
+  if (o.aoPorNaBiblioteca) itens.push({ tipo: "acao", id: "por-na-biblioteca", rotulo: "Pôr na biblioteca", aoEscolher: o.aoPorNaBiblioteca });
   if (itens.length > 0) itens.push({ tipo: "separador", id: "antes-de-apagar" });
-  itens.push({ tipo: "acao", id: "apagar", rotulo: "Apagar…", perigo: true, desativado: !!o.motivoDeNaoApagar, ...(o.motivoDeNaoApagar ? { dica: o.motivoDeNaoApagar } : {}), aoEscolher: o.aoApagar });
+  itens.push({ tipo: "acao", id: "apagar", rotulo: o.rotuloDeApagar ?? "Apagar…", perigo: true, desativado: !!o.motivoDeNaoApagar, ...(o.motivoDeNaoApagar ? { dica: o.motivoDeNaoApagar } : {}), aoEscolher: o.aoApagar });
   return itens;
 }

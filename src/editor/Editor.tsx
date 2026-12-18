@@ -54,6 +54,7 @@ import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } fr
 import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor, ObrasDoColar, PedidoDeInsercao } from "./comandos";
+import { trocarObrasNoTexto } from "./trocar-obras-no-texto";
 import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
@@ -858,6 +859,12 @@ export default function Editor({
       },
       devolverOCursor: () => {
         if (!editor.isDestroyed) editor.commands.focus();
+      },
+      trocarObras: (trocas) => {
+        if (editor.isDestroyed) return;
+        const tr = trocarObrasNoTexto(editor.state, trocas);
+        if (tr) editor.view.dispatch(tr);
+        citacoes.agendar(0);
       },
       localizar: (modo) => abrirOLocalizarRef.current(modo),
     };

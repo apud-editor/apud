@@ -10,7 +10,7 @@ import { itensDoMenuDaObra } from "./menu-da-obra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import Gaveta from "./Gaveta";
 import { ListaParaConferir, obrasQueJaEstao } from "./TrazerObras";
-import { MenuDeFormatos } from "./LevarObras";
+import { itensDosFormatos } from "./LevarObras";
 
 const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "A." }], titulo, data: { ano: 2020 } }) as unknown as Referencia;
 const nada = () => {};
@@ -61,14 +61,11 @@ describe("quais obras já estão na biblioteca", () => {
   });
 });
 
-describe("o menu de \"Levar…\"", () => {
+describe("o menu de \"Exportar…\"", () => {
   it("oferece os três formatos, dizendo que o CSL-JSON não perde nada", () => {
-    const html = renderToStaticMarkup(<MenuDeFormatos aoEscolher={nada} />);
-    expect(html).toContain("CSL-JSON");
-    expect(html).toContain("BibTeX");
-    expect(html).toContain("RIS");
-    expect(html).toContain("Não perde nada");
-    expect(html.match(/role="menuitem"/g)).toHaveLength(3);
+    const itens = itensDosFormatos(nada);
+    expect(itens.map((i) => (i.tipo === "item" ? i.rotulo : ""))).toEqual(["CSL-JSON", "BibTeX", "RIS"]);
+    expect(itens[0]).toMatchObject({ detalhe: expect.stringContaining("Não perde nada") });
   });
 });
 
@@ -130,12 +127,12 @@ describe("a marca \"fora da lista\"", () => {
     expect(gaveta({ aoForaDaLista: nada, foraDaLista: ["a"] })).toContain("fora da lista");
   });
 
-  it("com a biblioteca, a gaveta tem \"Trazer…\" e \"Levar…\"; sem ela (documento de exemplo), não tem", () => {
+  it("com a biblioteca, a gaveta tem \"Importar…\" e \"Exportar…\"; sem ela (documento de exemplo), não tem", () => {
     const com = gaveta();
-    expect(com).toContain("Trazer…");
-    expect(com).toContain("Levar…");
+    expect(com).toContain("Importar…");
+    expect(com).toContain("Exportar…");
     const sem = gaveta({}, false);
-    expect(sem).not.toContain("Trazer…");
-    expect(sem).not.toContain("Levar…");
+    expect(sem).not.toContain("Importar…");
+    expect(sem).not.toContain("Exportar…");
   });
 });

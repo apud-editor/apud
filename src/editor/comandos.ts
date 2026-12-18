@@ -24,6 +24,8 @@ export interface ComandosDoEditor {
   irParaBloco: (indice: number) => void;
   /** Devolve o cursor ao texto, onde estava (fechar uma janela: o Esc das Configurações, 17d-1). */
   devolverOCursor: () => void;
+  /** Troca o código das obras no texto (R6j: a juntada que esperava o destravar), sem entrar no Ctrl+Z. */
+  trocarObras: (trocas: Record<string, string>) => void;
 }
 
 /** O que a tela do trabalho devolve quando uma citação colada leva obras (R6j, M-17). */
