@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { carregarModelo } from "../../scripts/prova-lib";
-import PainelCompleto, { abasComLinhas, LINHAS_SEM_ABAS, painelTemAbas, type AlvoDoPainel } from "./PainelCompleto";
+import PainelCompleto, { type AlvoDoPainel } from "./PainelCompleto";
 import { painelDoElemento } from "../modelos/painel";
 import { EdicaoDoModeloContexto } from "./edicao-do-modelo";
 import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
@@ -37,8 +37,9 @@ describe("o painel completo", () => {
     expect(html).toContain("Parágrafo");
     expect(html).toContain("Todos os iguais");
     expect(html).toContain("Só este");
-    // Até dez linhas no elemento: sem abas, uma lista só (item 8 da revisão); o Parágrafo tem 8.
+    // R6l: sem abas; as linhas ficam em cartões, como nas Configurações.
     expect(html).not.toContain("pc-abas");
+    expect(html).toContain("cfg-cartao");
   });
 
   it("abre em “Só este” quando o bloco já tem exceção, e a mostra como exceção", () => {
@@ -174,52 +175,47 @@ describe("o painel completo", () => {
   });
 });
 
-describe("as abas do painel (17d-2, item 8 da revisão de usabilidade)", () => {
+describe("os cartões do painel (R6l: as abas viraram cartões, como nas Configurações)", () => {
   const elemento = (id: string, nome: string) => alvo({ elemento: id, nome, chave: id });
-  const secoesDe = (id: string) => painelDoElemento(abnt, abnt, id).secoes;
-  const totalDe = (id: string) => secoesDe(id).reduce((n, s) => n + Object.values(s.abas).flat().length, 0);
+  const titulos = (html: string) => [...html.matchAll(/<h4 class="cfg-grupo-titulo">([^<]+)</g)].map((m) => m[1]);
 
-  it("até dez linhas no elemento: nada de abas, uma lista só; o nome da aba vira um título pequeno quando há mais de uma", () => {
-    // O Parágrafo tem 8 linhas, em duas abas (a de Montagem está vazia).
-    expect(totalDe("paragrafo")).toBeLessThanOrEqual(LINHAS_SEM_ABAS);
+  it("o Parágrafo tem um cartão para a Aparência e outro para as Opções, com todas as linhas, na ordem de antes", () => {
     const html = desenhar(alvo());
-    expect(html).not.toContain("pc-abas");
     expect(html).not.toContain('role="tab"');
-    expect(html.match(/class="pc-grupo-aba">([^<]+)</g)?.map((m) => m.replace(/.*>([^<]+)<$/, "$1"))).toEqual(["Aparência", "Opções"]);
-    // Todas as linhas, na ordem de hoje: a Aparência primeiro, depois as Opções.
+    expect(html).not.toContain("pc-abas");
+    expect(titulos(html)).toEqual(["Aparência", "Opções"]);
     const linhas = [...html.matchAll(/data-propriedade="([^"]+)"/g)].map((m) => m[1]);
     expect(linhas.indexOf("alinhamento")).toBeLessThan(linhas.indexOf("hifenização"));
     expect(linhas).toContain("hifenização");
   });
 
-  it("um elemento com linhas numa aba só não ganha título nem abas", () => {
-    expect(abasComLinhas(secoesDe("abertura.dedicatoria"))).toEqual(["aparência"]);
+  it("um elemento com linhas numa aba só tem um cartão", () => {
     const html = desenhar(elemento("abertura.dedicatoria", "Dedicatória"));
     expect(html).not.toContain("pc-abas");
-    expect(html).not.toContain("pc-grupo-aba");
+    expect((html.match(/class="cfg-cartao"/g) ?? []).length).toBe(1);
     expect(html).toContain('data-propriedade="posição"');
   });
 
-  it("com mais de dez linhas há abas, mas só as que têm linhas: a Montagem vazia dos títulos não aparece", () => {
-    expect(totalDe("titulos.nivel1")).toBeGreaterThan(LINHAS_SEM_ABAS);
-    expect(abasComLinhas(secoesDe("titulos.nivel1"))).toEqual(["aparência", "opções"]);
+  it("a aba vazia não ganha cartão: a Montagem dos títulos não aparece", () => {
     const html = desenhar(elemento("titulos.nivel1", "Título 1"));
-    const abas = [...html.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((m) => m[1]);
-    expect(abas).toEqual(["Aparência", "Opções"]);
+    expect(titulos(html)).toEqual(["Aparência", "Opções"]);
     expect(html).not.toContain("Montagem");
     expect(html).not.toContain("Nada nesta aba");
   });
 
-  it("com mais de dez linhas e as três abas cheias, as três aparecem (a tabela)", () => {
-    expect(painelTemAbas(secoesDe("ilustracoes.tabela"))).toBe(true);
+  it("a tabela tem os três cartões: Aparência, Montagem e Opções", () => {
     const html = desenhar(elemento("ilustracoes.tabela", "Tabela"));
-    expect([...html.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(["Aparência", "Montagem", "Opções"]);
+    expect(titulos(html).slice(0, 3)).toEqual(["Aparência", "Montagem", "Opções"]);
+    expect(html).not.toContain('role="tab"');
   });
 
-  it("quem decide: mais de dez linhas e mais de uma aba com linhas", () => {
-    expect(painelTemAbas(secoesDe("paragrafo"))).toBe(false);
-    expect(painelTemAbas(secoesDe("abertura.dedicatoria"))).toBe(false);
-    expect(painelTemAbas(secoesDe("titulos.nivel2"))).toBe(true);
+  it("todas as linhas de todas as abas continuam no painel (nada se perde sem as abas)", () => {
+    for (const id of ["paragrafo", "titulos.nivel1", "titulos.nivel2", "ilustracoes.tabela", "citacaoLonga"]) {
+      const esperadas = painelDoElemento(abnt, abnt, id).secoes.flatMap((s) => Object.values(s.abas).flat().map((l) => l.propriedade));
+      const html = desenhar(elemento(id, id));
+      const vistas = new Set([...html.matchAll(/data-propriedade="([^"]+)"/g)].map((m) => m[1]));
+      for (const e of esperadas) expect(vistas.has(e), `${id}: ${e}`).toBe(true);
+    }
   });
 
   it("um elemento sem nenhuma linha diz isso, e não “nada nesta aba”", () => {

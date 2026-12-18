@@ -1,7 +1,6 @@
-// O Editor de modelo (4b-6a, decisão 2), em funções puras: o índice dos 7
-// módulos do pedido do Francisco (A página e tipografia, B abertura e
-// paginação, C títulos, D citações, E ilustrações, F notas, G referências), a
-// busca de regra, o "Alterado" de cada elemento e o documento de exemplo, que
+// O Editor de modelo (4b-6a, decisão 2), em funções puras: o índice dos assuntos
+// (Página e texto, Títulos, Abertura, Citações, Ilustrações, Notas, Referências,
+// Depois do texto e Idiomas; o desenho da R4b-6, feito na R6l), a busca de regra, o "Alterado" de cada elemento e o documento de exemplo, que
 // tem um bloco de cada tipo para a pessoa clicar e ver as regras dele.
 //
 // A tela é EditorDeModelo.tsx; a conta de escrever no modelo é
@@ -11,6 +10,7 @@
 import { listaDaAbertura } from "../forma/abertura-na-lista";
 import { documentoVazio, ordenarAbertura, VERSAO_DO_FORMATO, type Bloco, type Documento, type Imagem, type Referencia, type Trecho } from "../documento/modelo";
 import { caminho, elemento as definicaoDoElemento, elementoPeloId } from "../modelos/elementos";
+import { linhaDoModelo } from "../editor/como-no-texto-do-modelo";
 import { painelDoElemento, ABAS, type LinhaDoPainel } from "../modelos/painel";
 import { valorEfetivo } from "../modelos/herdar";
 import { regraDeCitacao } from "../modelos/citacoes";
@@ -29,12 +29,14 @@ export interface ItemDoIndice {
   linhas?: readonly string[];
 }
 
-export interface ModuloDoIndice {
-  letra: string;
+/**
+ * Um assunto do índice (R6l): o mesmo jeito das Configurações do trabalho (os mesmos nomes e os mesmos ícones). "Depois do
+ * texto" (glossário, apêndice, anexo, índice remissivo) e "Idiomas" são só do Editor de modelo.
+ */
+export interface AssuntoDoIndice {
+  id: "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "notas" | "referencias" | "depois-do-texto" | "idiomas";
   nome: string;
   itens: ItemDoIndice[];
-  /** O módulo ainda não tem regras no editor (chega na 4b-6b). */
-  depois?: string;
 }
 
 const item = (elemento: string, nome?: string): ItemDoIndice => ({ id: elemento, elemento, nome: nome ?? definicaoDoElemento(elemento).nome });
@@ -135,16 +137,21 @@ export const REGRAS_POR_CIMA_DO_ESTILO = [
 /** As partes que só o motor do Apud lê: num estilo importado, a chamada e a lista vêm do estilo, e elas não mudam nada. */
 export const PARTES_SO_DO_MOTOR_DO_APUD = new Set(["d-autores", "d-ano", "g-lista"]);
 
-/** O índice: os 7 módulos e os elementos de cada um, na ordem em que aparecem no trabalho. */
-export const MODULOS: readonly ModuloDoIndice[] = [
+/** O índice: os assuntos e os elementos de cada um, na ordem em que aparecem no trabalho. */
+export const ASSUNTOS: readonly AssuntoDoIndice[] = [
   {
-    letra: "A",
-    nome: "Página e tipografia",
-    itens: [item("pagina", "Página e margens"), fundoDaPagina, item("pagina.cabecalho", "Cabeçalho"), item("texto", "Texto"), item("paragrafo", "Parágrafo"), item("listas", "Listas"), item("citacaoLonga", "Citação longa")],
+    id: "pagina-e-texto",
+    nome: "Página e texto",
+    itens: [item("pagina", "Página e margens"), fundoDaPagina, item("pagina.cabecalho", "Cabeçalho"), item("pagina.numero", "Número da página"), item("texto", "Texto"), item("paragrafo", "Parágrafo"), item("listas", "Listas")],
   },
   {
-    letra: "B",
-    nome: "Abertura e paginação",
+    id: "titulos",
+    nome: "Títulos",
+    itens: [1, 2, 3, 4, 5].map((n) => item(`titulos.nivel${n}`, `Título ${n}`)).concat(item("titulos.repetido", "Título repetido no começo")),
+  },
+  {
+    id: "abertura",
+    nome: "Abertura",
     itens: [
       // 4b-6c: o nome, o curso, a cidade e a logo da instituição (decisão 5), com as regras da peça da logo.
       { id: "b-instituicao", elemento: "abertura.pecas.logo", nome: "Instituição e logo" },
@@ -163,20 +170,10 @@ export const MODULOS: readonly ModuloDoIndice[] = [
       item("abertura.listas.siglas", "Lista de siglas"),
       item("abertura.listas.simbolos", "Lista de símbolos"),
       item("abertura.sumario", "Sumário"),
-      item("pagina.numero", "Número da página"),
-      item("depois.glossario", "Glossário"),
-      item("depois.apendice", "Apêndice"),
-      item("depois.anexo", "Anexo"),
-      item("depois.indice", "Índice remissivo"),
     ],
   },
   {
-    letra: "C",
-    nome: "Títulos",
-    itens: [1, 2, 3, 4, 5].map((n) => item(`titulos.nivel${n}`, `Título ${n}`)).concat(item("titulos.repetido", "Título repetido no começo")),
-  },
-  {
-    letra: "D",
+    id: "citacoes",
     nome: "Citações",
     itens: [
       regras("d-sistema", "Como citar", REGRAS_DO_SISTEMA),
@@ -184,16 +181,17 @@ export const MODULOS: readonly ModuloDoIndice[] = [
       regras("d-ano", "Ano e página", REGRAS_DO_ANO_E_DA_PAGINA),
       regras("d-expressoes", "Apud, grifo e tradução", REGRAS_DAS_EXPRESSOES),
       regras("d-avisos", "Avisos", REGRAS_DOS_AVISOS),
+      item("citacaoLonga", "Citação longa"),
     ],
   },
   {
-    letra: "E",
+    id: "ilustracoes",
     nome: "Ilustrações",
     itens: [item("ilustracoes.figura", "Figura"), item("ilustracoes.tabela", "Tabela"), item("ilustracoes.tabela.quadro", "Quadro")],
   },
-  { letra: "F", nome: "Notas", itens: [item("nota", "Nota de rodapé")] },
+  { id: "notas", nome: "Notas", itens: [item("nota", "Nota de rodapé")] },
   {
-    letra: "G",
+    id: "referencias",
     nome: "Referências",
     itens: [
       regras("g-estilo", "Estilo das referências", REGRAS_POR_CIMA_DO_ESTILO),
@@ -202,19 +200,26 @@ export const MODULOS: readonly ModuloDoIndice[] = [
       regras("g-lista", "Autores e títulos na lista", REGRAS_DA_LISTA),
     ],
   },
+  // O que vem depois do texto (R6l, o desenho da R4b-6): um assunto próprio.
+  { id: "depois-do-texto", nome: "Depois do texto", itens: [item("depois.glossario", "Glossário"), item("depois.apendice", "Apêndice"), item("depois.anexo", "Anexo"), item("depois.indice", "Índice remissivo")] },
   // 3n-4d: as palavras do modelo em cada idioma (as tabelas da 3n-3a): cada palavra em português ao lado da tradução.
-  { letra: "H", nome: "Idiomas", itens: ELEMENTOS_DOS_IDIOMAS.map((e) => item(e)) },
+  { id: "idiomas", nome: "Idiomas", itens: ELEMENTOS_DOS_IDIOMAS.map((e) => item(e)) },
 ];
+
+/** O assunto do índice em que um item mora. */
+export function assuntoDoItem(id: string): AssuntoDoIndice | undefined {
+  return ASSUNTOS.find((a) => a.itens.some((i) => i.id === id));
+}
 
 /** O item do índice com esse id (um elemento, ou uma parte das regras de citação). */
 export function itemDoIndice(id: string): ItemDoIndice | undefined {
-  for (const m of MODULOS) for (const i of m.itens) if (i.id === id) return i;
+  for (const m of ASSUNTOS) for (const i of m.itens) if (i.id === id) return i;
   return undefined;
 }
 
 /** O item do índice em que a regra de citação mora ("citação, ano" → "d-ano"). */
 export function itemDaRegra(nome: string): ItemDoIndice | undefined {
-  for (const m of MODULOS) for (const i of m.itens) if (i.linhas?.includes(nome)) return i;
+  for (const m of ASSUNTOS) for (const i of m.itens) if (i.linhas?.includes(nome)) return i;
   return undefined;
 }
 
@@ -232,7 +237,7 @@ export function alvoDoElemento(id: string, linha?: string): Omit<AlvoDoPainel, "
 /** As linhas do painel de um elemento, em todas as abas e partes (Figura: também a identificação e a fonte). */
 function linhasDoPainel(deCima: ModeloResolvido, modelo: ModeloResolvido, i: ItemDoIndice, camada: string): LinhaDoPainel[] {
   try {
-    const todas = painelDoElemento(deCima, modelo, i.elemento, undefined, camada).secoes.flatMap((s) => ABAS.flatMap((a) => s.abas[a]));
+    const todas = painelDoElemento(deCima, modelo, i.elemento, undefined, camada).secoes.flatMap((s) => ABAS.flatMap((a) => s.abas[a].map((l) => linhaDoModelo(modelo, camada, l))));
     return i.linhas ? todas.filter((l) => i.linhas!.includes(l.propriedade)) : todas;
   } catch {
     return [];
@@ -249,7 +254,7 @@ export function elementosAlterados(deCima: ModeloResolvido, modelo: ModeloResolv
   const saida = new Set<string>();
   // Só o que o elemento escreve (ou o grupo dele, como Títulos), e não o que ele segue de um de cima (o Parágrafo segue o alinhamento do Texto).
   const proprio = (l: LinhaDoPainel) => l.origem === "este trabalho" && !l.doTrabalho && (!l.onde || l.onde === l.todosEm);
-  for (const m of MODULOS) for (const i of m.itens) if (linhasDoPainel(deCima, modelo, i, nome).some(proprio)) saida.add(i.id);
+  for (const m of ASSUNTOS) for (const i of m.itens) if (linhasDoPainel(deCima, modelo, i, nome).some(proprio)) saida.add(i.id);
   // As tabelas de idioma não têm linhas de painel: o idioma acende quando o modelo escreve alguma palavra dele (3n-4d).
   for (const e of ELEMENTOS_DOS_IDIOMAS) if ([...(modelo.valores.get(e)?.values() ?? [])].some((v) => v.de === nome)) saida.add(e);
   // O estilo das referências não é uma linha do painel: o modelo que escreve o dele acende "Estilo das referências".
@@ -263,14 +268,14 @@ export interface RegraAchada {
   /** A propriedade (a linha do painel); sem ela, o achado é o próprio elemento. */
   linha?: string;
   rotulo: string;
-  /** "A · Citação longa". */
+  /** "Citações · Citação longa". */
   onde: string;
 }
 
 /**
  * A busca de regra ("et al." leva à regra; "recuo" mostra todos os recuos):
  * todas as palavras, sem acento, no nome da regra, no do elemento ou no do
- * módulo. Primeiro os elementos, depois as regras, na ordem do índice.
+ * assunto. Primeiro os elementos, depois as regras, na ordem do índice.
  */
 export function buscarRegras(deCima: ModeloResolvido, modelo: ModeloResolvido, texto: string, maximo = 40): RegraAchada[] {
   const palavras = normalizar(texto).split(/\s+/).filter(Boolean);
@@ -281,10 +286,10 @@ export function buscarRegras(deCima: ModeloResolvido, modelo: ModeloResolvido, t
   };
   const elementos: RegraAchada[] = [];
   const achadas: RegraAchada[] = [];
-  for (const m of MODULOS) {
+  for (const m of ASSUNTOS) {
     for (const i of m.itens) {
-      const onde = `${m.letra} · ${i.nome}`;
-      if (casa(`${i.nome} ${m.nome}`)) elementos.push({ elemento: i.id, rotulo: i.nome, onde: `${m.letra} · ${m.nome}` });
+      const onde = `${m.nome} · ${i.nome}`;
+      if (casa(`${i.nome} ${m.nome}`)) elementos.push({ elemento: i.id, rotulo: i.nome, onde: m.nome });
       const vistas = new Set<string>();
       // A tabela de um idioma: cada palavra e cada data é uma regra que a busca acha (pela palavra ou pela tradução).
       if (ehTabelaDeIdioma(i.elemento)) {

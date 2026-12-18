@@ -9,12 +9,12 @@
 
 import { useEffect, useMemo, useState, type DragEvent, type KeyboardEvent } from "react";
 import { pastaDeModelos } from "../../arquivos/armazenamento";
-import { listaDosTrabalhos } from "../../arquivos/lista-dos-trabalhos";
 import { AbelhaDaEspera } from "../../marca/Marca";
 import { useEspera } from "../../marca/espera";
 import type { ModeloDaPessoa } from "../../modelos/da-pessoa";
 import { textosDosModelos } from "../../modelos/embutidos";
 import { nomeDaCopia, problemaDoModelo, problemaDoNome, quemDependeDe } from "../../modelos/galeria";
+import { lerOsTrabalhosDosModelos } from "../../modelos/ler-os-trabalhos";
 import { estiloDeCitacaoNaLista, trabalhosQueUsam, usadoEmNaLista, vemDeNaLista } from "../../modelos/lista-dos-modelos";
 import type { ModeloResolvido } from "../../modelos/tipos";
 import { avisar } from "../../pecas/Aviso";
@@ -54,12 +54,7 @@ type JanelaAberta = { tipo: "renomear"; m: ModeloDaPessoa } | { tipo: "apagar"; 
 
 const comPonto = (frase: string) => (/[.!?]$/.test(frase) ? frase : `${frase}.`);
 
-async function lerOsTrabalhos() {
-  const linhas = await listaDosTrabalhos.linhas();
-  return linhas.flatMap((l) => (l.trabalho ? [l.trabalho] : []));
-}
-
-export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhos }: Props) {
+export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDosModelos }: Props) {
   const modelos = useModelos();
   const espera = useEspera(!modelos);
   const loja = lojaDeModelos();

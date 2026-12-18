@@ -14,16 +14,3 @@
   cursor: progress;
 }
 
-.faixa-ok {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--esp-10);
-  padding: var(--esp-10) var(--esp-20);
-  background: var(--ok-fundo);
-  border-bottom: 1px solid var(--ok-borda);
-  color: var(--ok-texto);
-  font-size: var(--letra-13-5);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}

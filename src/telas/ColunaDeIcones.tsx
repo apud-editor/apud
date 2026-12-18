@@ -25,7 +25,7 @@ export default function ColunaDeIcones({
   aoAlternar: (p: Painel) => void;
   /** Só estes painéis (o Editor de modelo, 4b-6a: a Prévia e as regras). */
   paineis?: Painel[];
-  /** Outro nome para as Opções do bloco ("Regras do modelo"). */
+  /** Outro nome para as Opções do bloco ("Regras do elemento", no Editor de modelo). */
   rotuloDasOpcoes?: string;
 }) {
   const raiz = useRef<HTMLDivElement>(null);
