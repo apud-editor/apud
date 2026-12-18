@@ -13,6 +13,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/s
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { MARCA_DA_PECA, fraseDoCursor } from "./frases";
+import { semMovimento } from "../tema/movimento";
 
 /** Onde a linha do cursor fica na altura da folha: um pouco acima do meio (42 % de cima para baixo). */
 export const ALTURA_DO_CURSOR = 0.42;
@@ -78,8 +79,6 @@ export function marcasDoFoco(estado: EditorState): Decoration[] {
   return marcas;
 }
 
-const semMovimento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** O alto da linha do cursor na tela, ou null (sem cursor à mostra, ou fora do navegador). */
 function topoDoCursor(view: EditorView): number | null {
   try {
@@ -115,8 +114,8 @@ const rolagens = new WeakMap<HTMLElement, { destino: number; quadro: number }>()
 
 /**
  * Leva a folha até `destino` aos poucos: a cada quadro anda uma fração do que falta (sai rápido, chega macio). Um pedido
- * novo no meio da rolagem só troca o destino. É feita à mão, e não com `scrollTo({ behavior: "smooth" })`, porque o
- * navegador cancela a rolagem suave quando o texto muda a cada tecla.
+ * novo no meio da rolagem só troca o destino. É feita à mão, e não com a rolagem suave do navegador, porque ele
+ * cancela essa rolagem quando o texto muda a cada tecla.
  */
 function rolarAte(folha: HTMLElement, destino: number) {
   const andando = rolagens.get(folha);
@@ -128,7 +127,8 @@ function rolarAte(folha: HTMLElement, destino: number) {
   rolagens.set(folha, estado);
   const passo = () => {
     const falta = estado.destino - folha.scrollTop;
-    if (Math.abs(falta) < 1) {
+    // "Reduzir o movimento" ligado no meio da rolagem: chega de uma vez.
+    if (Math.abs(falta) < 1 || semMovimento()) {
       folha.scrollTop = estado.destino;
       rolagens.delete(folha);
       return;
@@ -162,7 +162,8 @@ export function deslizarOCursor(view: EditorView, entrando: boolean, topoAntes: 
   const comeco = performance.now();
   let quadro = 0;
   const passo = (agora: number) => {
-    const p = Math.min(1, (agora - comeco) / ms);
+    // "Reduzir o movimento" ligado no meio do deslizar: termina de uma vez.
+    const p = semMovimento() ? 1 : Math.min(1, (agora - comeco) / ms);
     // A curva do tema (sai rápido, chega macio), aproximada por um suavizado de grau 3.
     const e = 1 - Math.pow(1 - p, 3);
     ajustar(topoAntes + (alvoFinal() - topoAntes) * e);

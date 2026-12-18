@@ -1,11 +1,10 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import SeletorDeTema from "./SeletorDeTema";
 import { lerOEstilo } from "../estilo/ler-o-estilo";
+import { FUNCOES } from "../pecas/funcoes";
 import {
   CHAVE_DO_TEMA,
+  ESCOLHAS_DE_TEMA,
   TEMA_PADRAO,
   aplicarTema,
   gravarEscolhaDeTema,
@@ -74,18 +73,19 @@ describe("escolha de tema", () => {
   });
 });
 
-describe("seletor de tema (tela)", () => {
-  const desenhar = (escolha: "claro" | "escuro" | "sistema") =>
-    renderToStaticMarkup(createElement(SeletorDeTema, { escolha, aoEscolher: () => {} }));
+describe("as três escolhas de tema (R6h-2)", () => {
+  it("vêm na ordem Sistema, Claro, Escuro, cada uma com o seu ícone (monitor, sol, lua)", () => {
+    expect(ESCOLHAS_DE_TEMA.map((e) => [e.valor, e.rotulo, e.icone])).toEqual([
+      ["sistema", "Sistema", "tema-do-sistema"],
+      ["claro", "Claro", "tema-claro"],
+      ["escuro", "Escuro", "tema-escuro"],
+    ]);
+    expect(ESCOLHAS_DE_TEMA.map((e) => FUNCOES[e.icone].traco)).toEqual(["iconoir:computer", "iconoir:sun-light", "iconoir:half-moon"]);
+  });
 
-  it("mostra as três opções com a escolhida marcada", () => {
-    const html = desenhar("sistema");
-    expect(html).toContain("Claro");
-    expect(html).toContain("Escuro");
-    expect(html).toContain("Sistema");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Sistema</);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Claro</);
-    expect(html).toContain('aria-label="Tema do programa"');
+  it("o seletor antigo (SeletorDeTema e as regras .tema-*) saiu do programa", () => {
+    expect(existsSync("src/tema/SeletorDeTema.tsx")).toBe(false);
+    expect(lerOEstilo()).not.toMatch(/\.tema-(seletor|rotulo|opcao)/);
   });
 });
 

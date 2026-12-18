@@ -12,12 +12,16 @@ type Props<V extends string> = {
   opcoes: OpcaoDaEscolha<V>[];
   valor: V | undefined;
   aoMudar: (valor: V) => void;
+  /** Só o ícone em cada botão (o tema: Sistema, Claro, Escuro). O nome de cada opção continua no `aria-label` e na dica do mouse.
+   * Pede o `icone` em todas as opções. */
+  soIcone?: boolean;
 };
 
 /** Escolha entre poucas: botões lado a lado dentro da faixa cinza; o escolhido é branco, em relevo, peso 600.
  * É um grupo de escolha única: o Tab entra no escolhido e as setas andam entre as opções. */
-export function EscolhaEntrePoucas<V extends string>({ rotulo, opcoes, valor, aoMudar }: Props<V>) {
+export function EscolhaEntrePoucas<V extends string>({ rotulo, opcoes, valor, aoMudar, soIcone }: Props<V>) {
   if (import.meta.env.DEV && (opcoes.length < 2 || opcoes.length > 4)) throw new Error("EscolhaEntrePoucas pede de duas a quatro opções; com mais, use uma lista.");
+  if (import.meta.env.DEV && soIcone && opcoes.some((o) => !o.icone)) throw new Error("EscolhaEntrePoucas só com ícone pede o ícone em todas as opções.");
   const valores = opcoes.map((o) => o.valor);
   const desabilitados = opcoes.filter((o) => o.desabilitada).map((o) => o.valor);
   return (
@@ -31,11 +35,15 @@ export function EscolhaEntrePoucas<V extends string>({ rotulo, opcoes, valor, ao
           aria-checked={o.valor === valor}
           disabled={o.desabilitada}
           data-forcar={o.forcar}
+          data-so-icone={soIcone ? "" : undefined}
+          // Sem o texto, o nome vai para o leitor de tela e para a dica do mouse.
+          aria-label={soIcone ? o.rotulo : undefined}
+          title={soIcone ? o.rotulo : undefined}
           tabIndex={entraNoTab(o.valor, valores, valor, desabilitados) ? 0 : -1}
           onClick={() => aoMudar(o.valor)}
         >
           {o.icone ? <Icone nome={o.icone} tamanho={18} /> : null}
-          {o.rotulo}
+          {soIcone ? null : o.rotulo}
         </button>
       ))}
     </div>

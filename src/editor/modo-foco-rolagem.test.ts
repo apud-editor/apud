@@ -13,7 +13,8 @@ function folhaDe(scrollTop: number, scrollHeight = 5000) {
 function telaDe(folha: ReturnType<typeof folhaDe>, topo: () => number): EditorView {
   return { dom: { closest: () => folha }, state: { selection: { head: 7 } }, coordsAtPos: () => ({ top: topo() }) } as unknown as EditorView;
 }
-const semMovimento = (ligado: boolean) => vi.stubGlobal("matchMedia", (q: string) => ({ matches: ligado && q.includes("reduce") }));
+// O movimento reduzido está no atributo do <html> (src/tema/movimento.ts); aqui não há página, então ela é de mentira.
+const semMovimento = (ligado: boolean) => vi.stubGlobal("document", { documentElement: { getAttribute: () => (ligado ? "reduzido" : "normal") } });
 
 afterEach(() => vi.unstubAllGlobals());
 

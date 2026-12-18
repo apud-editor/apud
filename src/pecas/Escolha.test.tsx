@@ -20,6 +20,29 @@ describe("a EscolhaEntrePoucas", () => {
     expect(radios().map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
   });
 
+  it("só o ícone: o botão não escreve o nome, mas o nome fica no leitor de tela e na dica do mouse", async () => {
+    const f = vi.fn();
+    const comIcone = [
+      { valor: "sistema", rotulo: "Sistema", icone: "tema-do-sistema" as const },
+      { valor: "claro", rotulo: "Claro", icone: "tema-claro" as const },
+      { valor: "escuro", rotulo: "Escuro", icone: "tema-escuro" as const },
+    ];
+    await m.desenhar(<EscolhaEntrePoucas soIcone rotulo="Tema" opcoes={comIcone} valor="claro" aoMudar={f} />);
+    expect(radios().map((r) => r.textContent)).toEqual(["", "", ""]);
+    expect(radios().map((r) => r.getAttribute("aria-label"))).toEqual(["Sistema", "Claro", "Escuro"]);
+    expect(radios().map((r) => r.title)).toEqual(["Sistema", "Claro", "Escuro"]);
+    expect(radios().map((r) => r.querySelector("svg")?.getAttribute("data-icone"))).toEqual(["tema-do-sistema", "tema-claro", "tema-escuro"]);
+    expect(radios().map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
+    await m.clicar(radios()[2]);
+    expect(f).toHaveBeenCalledWith("escuro");
+  });
+
+  it("sem pedir só o ícone, nada muda: o nome continua escrito, sem aria-label nem dica", async () => {
+    await m.desenhar(<EscolhaEntrePoucas rotulo="Alinhar" opcoes={[{ valor: "a", rotulo: "Esquerda", icone: "alinhar-esquerda" }, { valor: "b", rotulo: "Direita", icone: "alinhar-direita" }]} valor="a" aoMudar={() => {}} />);
+    expect(radios().map((r) => r.textContent)).toEqual(["Esquerda", "Direita"]);
+    expect(radios().every((r) => !r.hasAttribute("aria-label") && !r.hasAttribute("title") && !r.hasAttribute("data-so-icone"))).toBe(true);
+  });
+
   it("o clique escolhe", async () => {
     const f = vi.fn();
     await m.desenhar(<EscolhaEntrePoucas rotulo="Alinhamento" opcoes={tres} valor="a" aoMudar={f} />);

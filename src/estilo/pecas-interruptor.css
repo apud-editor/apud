@@ -103,8 +103,6 @@
 }
 
 /* Com "reduzir movimento", a bolinha só troca de lado. */
-@media (prefers-reduced-motion: reduce) {
-  .ap-interruptor__bolinha {
-    transition: none;
-  }
+:where(html[data-movimento="reduzido"]) .ap-interruptor__bolinha {
+  transition: none;
 }

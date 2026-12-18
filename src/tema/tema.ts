@@ -5,16 +5,20 @@
 // não vai para o arquivo .apud nem muda de um trabalho para outro.
 // Aqui fica só a lógica, sem tela, para poder ser testada.
 
+import type { NomeDeIcone } from "../pecas/funcoes";
+
 export type EscolhaDeTema = "claro" | "escuro" | "sistema";
 export type TemaAplicado = "claro" | "escuro";
 
 export const CHAVE_DO_TEMA = "apud:tema";
 export const TEMA_PADRAO: EscolhaDeTema = "sistema";
 
-export const ESCOLHAS_DE_TEMA: { valor: EscolhaDeTema; rotulo: string }[] = [
-  { valor: "claro", rotulo: "Claro" },
-  { valor: "escuro", rotulo: "Escuro" },
-  { valor: "sistema", rotulo: "Sistema" },
+/** Na ordem em que aparecem em Preferências › Aparência (R6h-2): Sistema, Claro, Escuro, cada um só com o ícone. O `rotulo`
+ * é o nome que o leitor de tela diz e a dica do mouse mostra. */
+export const ESCOLHAS_DE_TEMA: { valor: EscolhaDeTema; rotulo: string; icone: NomeDeIcone }[] = [
+  { valor: "sistema", rotulo: "Sistema", icone: "tema-do-sistema" },
+  { valor: "claro", rotulo: "Claro", icone: "tema-claro" },
+  { valor: "escuro", rotulo: "Escuro", icone: "tema-escuro" },
 ];
 
 /** Onde a escolha fica guardada (o armazenamento do navegador; os testes trocam). */

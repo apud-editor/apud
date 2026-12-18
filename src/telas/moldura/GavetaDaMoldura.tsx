@@ -5,12 +5,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BotaoDeIcone } from "../../pecas/Botao";
+import { semMovimento } from "../../tema/movimento";
 import { MARCA_DO_FECHAR } from "../foco-na-peca";
 
 /** O tempo da gaveta, igual ao --tempo-gaveta do tema (0,24 s). O conteúdo de quem fechou fica até ela acabar de fechar. */
 export const TEMPO_DA_GAVETA_MS = 240;
-
-const semMovimento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 interface Props {
   lado: "esquerda" | "direita";

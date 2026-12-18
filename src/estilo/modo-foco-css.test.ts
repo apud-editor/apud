@@ -3,6 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { COM_MOVIMENTO, comMovimentoReduzido } from "../tema/movimento-css";
 import { lerOEstilo, nomesDoIndice } from "./ler-o-estilo";
 
 const css = readFileSync("src/estilo/modo-foco.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -44,11 +45,10 @@ describe("o CSS do modo foco", () => {
     const some = regra(".tela.em-foco .md-cabecalho, .tela.em-foco .md-barra") ?? "";
     expect(some).toContain("height: 0");
     expect(some).toContain("visibility: hidden");
-    const animacao = css.match(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.md-cabecalho,\s*\.md-barra \{([^}]*)\}/)?.[1] ?? "";
+    const animacao = regra(`${COM_MOVIMENTO} .md-cabecalho, ${COM_MOVIMENTO} .md-barra`) ?? "";
     expect(animacao).toContain("height var(--tempo-foco) var(--curva)");
-    // Nenhuma transição fora do bloco "sem preferência por menos movimento".
-    const semAnimacao = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}\n/g, "");
-    expect(semAnimacao).not.toContain("transition");
+    // Nenhuma transição fora das regras de quem anima (as que levam o atributo do <html> no seletor).
+    expect(comMovimentoReduzido(css)).not.toContain("transition");
   });
 
   it("o texto some aos poucos no alto e embaixo (o degradê para o fundo) e a folha ganha o espaço para a linha do cursor", () => {

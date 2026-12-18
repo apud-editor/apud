@@ -75,7 +75,11 @@ export const FUNCOES = {
   "diferente-da-norma": f("Diferente da norma", "iconoir:edit-pencil"),
   "dados-do-trabalho": f("Dados do trabalho", "iconoir:info-circle"),
   // R6h: os assuntos das Preferências (Arquivos usa a pasta; Obras, a biblioteca)
-  aparencia: f("Aparência (Preferências)", "iconoir:half-moon"),
+  aparencia: f("Aparência (Preferências)", "iconoir:palette"),
+  // R6h-2: o seletor de tema só com ícones (Sistema, Claro, Escuro)
+  "tema-do-sistema": f("Tema do sistema (Preferências)", "iconoir:computer"),
+  "tema-claro": f("Tema claro (Preferências)", "iconoir:sun-light"),
+  "tema-escuro": f("Tema escuro (Preferências)", "iconoir:half-moon"),
   escrever: f("Escrever (Preferências)", "iconoir:edit-pencil"),
   "sobre-o-apud": f("Sobre o Apud (Preferências)", "iconoir:info-circle"),
   // Os quatro da Lucide (a barra da tabela)

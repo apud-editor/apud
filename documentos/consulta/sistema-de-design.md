@@ -227,6 +227,8 @@ Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
 
 - Abrir e fechar as gavetas: 0,24 s. Entrar e sair do modo foco: 0,36 s. A curva das duas: `cubic-bezier(.2,.8,.2,1)` (sai rápido, chega macio).
 - Com "reduzir movimento", nada se mexe: a tela só troca.
+- **Quem decide se há movimento (R6h-2, 18/12/2026) é a preferência do Apud, "Reduzir o movimento" (Preferências › Aparência), que começa como o Windows** (ligada se o Windows pede menos movimento) **e, depois que a pessoa mexe no interruptor, vale a escolha dela** (guardada neste computador, como o tema; o Apud deixa de olhar o Windows). Muda na hora, em todas as telas. Um lugar só no código (`semMovimento()` e `comportamentoDaRolagem()`, em `src/tema/movimento.ts`) e um atributo só no estilo (`data-movimento="reduzido"` no `<html>`): regra que só vale com movimento começa por `:where(html:not([data-movimento="reduzido"]))`, e a que só vale sem, por `:where(html[data-movimento="reduzido"])` (o `:where()` não pesa nada, então a regra mantém o peso que teria). Ninguém pergunta ao navegador pelo `prefers-reduced-motion` nem rola com `behavior: "smooth"` à mão: um teste (`src/tema/movimento.test.ts`) barra.
+- Toda tela nova que anima segue isso: a animação mora numa regra com `:where(html:not([data-movimento="reduzido"]))` no seletor.
 - Dois carregandos, e só eles: o grande (a abelha escrevendo o favo, em `destaque`, com o texto embaixo em `texto-2`) e o pequeno (27 × 8 px, sempre antes do texto).
 - O vazio é parado.
 
@@ -268,6 +270,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Uma escolha só, com descrição (os formatos em Exportar, os campos em Juntar obras): o círculo de 18 px com borda `borda`; escolhido, anel de 5 px em `destaque`.
 
 - **Botões na linha (R6g):** a linha da escolha com descrição aceita `junto` (colado depois do nome: o "?" do PDF/A) e `acoes` (na ponta direita da linha: "Mostrar na pasta"). Os dois ficam fora do botão que escolhe (não há botão dentro de botão): apertá-los não escolhe, e as setas neles não trocam a escolha.
+- **Só o ícone (R6h-2):** a `EscolhaEntrePoucas` aceita `soIcone` (o tema: Sistema, Claro, Escuro). O botão mostra só o ícone de 18 px; o nome vai no `aria-label` e na dica do mouse (`title`). Pede o `icone` em todas as opções; as telas que não pedem não mudam.
 - **No código (R5e-1):** `src/pecas/Escolha.tsx` (`EscolhaEntrePoucas` e `EscolhaComDescricao`), estilo em `src/estilo/pecas-escolha.css`.
 
 ### Interruptor

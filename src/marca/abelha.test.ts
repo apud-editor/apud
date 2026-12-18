@@ -11,27 +11,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ACELERAR_AO_TERMINAR, FINAL_CURTO, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, AbelhaDaEspera, PULSO_DAS_PALAVRAS, RECUO, TRANCO, misturarCaminhos, terminarAEscrita, terminarAsPalavras } from "./Marca";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LINHAS_DA_PAGINA, LINHAS_DO_FAVO } from "./desenho";
 import { Situacao } from "../telas/TelaDoTrabalho";
+import { comMovimentoReduzido } from "../tema/movimento-css";
 
 const css = readFileSync(new URL("./abelha.css", import.meta.url), "utf8");
 const conta = (texto: string, parte: string) => texto.split(parte).length - 1;
-
-/** O CSS sem os blocos de `@media (prefers-reduced-motion: no-preference)`. */
-function semMovimento(texto: string): string {
-  let saida = texto;
-  const marca = "@media (prefers-reduced-motion: no-preference)";
-  for (let i = saida.indexOf(marca); i >= 0; i = saida.indexOf(marca)) {
-    let fundo = saida.indexOf("{", i);
-    let nivel = 1;
-    let j = fundo + 1;
-    while (nivel > 0 && j < saida.length) {
-      if (saida[j] === "{") nivel++;
-      if (saida[j] === "}") nivel--;
-      j++;
-    }
-    saida = saida.slice(0, i) + saida.slice(j);
-  }
-  return saida;
-}
 
 /** Os pares "x y" de cada `translate:` do quadro-chave `mk-escreve-abelha`. */
 function passosDaAbelha(): { x: number; y: number }[] {
@@ -276,7 +259,7 @@ describe("o ponto do Salvo", () => {
 
 describe("as regras do kit para a abelha na interface", () => {
   it("nada se mexe para quem pediu menos movimento", () => {
-    const parado = semMovimento(css);
+    const parado = comMovimentoReduzido(css);
     expect(parado).not.toMatch(/animation|transition|@keyframes/);
     // O favo se escrevendo e o ponto, parados, já aparecem prontos e visíveis.
     expect(parado).toMatch(/\.mk-ponto\[data-estado="salvo"\]\s*\{\s*opacity:\s*1/);
@@ -298,7 +281,7 @@ describe("as regras do kit para a abelha na interface", () => {
 describe("a abelha das esperas pequenas (0d-6, AbelhaDaEspera: as palavrinhas e o voo)", () => {
   const bloco = (nome: string) => {
     const i = css.indexOf(`@keyframes ${nome} {`);
-    return css.slice(i, css.indexOf("\n  }", i));
+    return css.slice(i, css.indexOf("\n}", i));
   };
   const quadros = (nome: string) => [...bloco(nome).matchAll(/([\d.]+)% \{([^}]*)\}/g)].map((m) => ({ pct: Number(m[1]), corpo: m[2] }));
 
@@ -314,8 +297,8 @@ describe("a abelha das esperas pequenas (0d-6, AbelhaDaEspera: as palavrinhas e 
   });
 
   it("parada (quem pediu menos movimento), mostra as palavrinhas e a abelha depois delas", () => {
-    const fora = css.slice(css.indexOf(".mk-palavras-abelha {"), css.indexOf("@media", css.indexOf(".mk-palavras-abelha {")));
-    expect(fora).toMatch(/translate: 20px 0;/);
+    const fora = comMovimentoReduzido(css);
+    expect(fora).toMatch(/\.mk-palavras-abelha \{[^}]*translate: 20px 0;/);
     expect(fora).not.toContain("animation");
   });
 

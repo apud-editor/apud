@@ -80,12 +80,6 @@
     transform: translateY(-3px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .menu-arroba,
-  .janelinha-citacao {
-    animation: none;
-  }
-}
 
 /* A janelinha sob a citação. */
 .janelinha-citacao {
@@ -122,6 +116,13 @@
   border-radius: var(--canto-14);
   box-shadow: var(--sombra);
   animation: entra-popover 0.12s ease-out;
+}
+/* "Reduzir o movimento" (R6h-2): as três janelinhas aparecem sem deslizar. Fica depois das três, de propósito: a regra tem o
+   mesmo peso das de cima, e quem vem por último ganha. */
+:where(html[data-movimento="reduzido"]) .menu-arroba,
+:where(html[data-movimento="reduzido"]) .janelinha-citacao,
+:where(html[data-movimento="reduzido"]) .janelinha-termo {
+  animation: none;
 }
 .jt-termo {
   margin: 0;

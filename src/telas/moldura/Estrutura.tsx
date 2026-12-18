@@ -5,6 +5,7 @@
 import { useRef, useSyncExternalStore } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { avisosDosTitulos, estrutura } from "../../documento/estrutura";
+import { comportamentoDaRolagem } from "../../tema/movimento";
 import type { Bloco } from "../../documento/modelo";
 import type { AparenciaDaNorma } from "../../editor/extensoes";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
@@ -73,7 +74,7 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
     const dom = editor.view.nodeDOM(pos) as HTMLElement | null;
     // Um bloco mais alto que a folha (a lista de referências) começa no alto, pelo título, e o cursor não o arrasta para o fim (M-27).
     const alinhar = alinhamentoAoIrAoBloco(dom?.getBoundingClientRect?.().height ?? 0, editor.view.dom.closest(".folha")?.getBoundingClientRect?.().height ?? Infinity);
-    dom?.scrollIntoView?.({ behavior: "smooth", block: alinhar.bloco });
+    dom?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: alinhar.bloco });
     editor.chain().focus(undefined, { scrollIntoView: alinhar.rolarAoCursor }).setTextSelection(pos + 1).run();
     aoEscolher?.();
   };

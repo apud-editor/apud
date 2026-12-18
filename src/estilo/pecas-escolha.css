@@ -29,6 +29,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* Só o ícone (o tema): o botão fica quase quadrado, com o ícone de 18 px no meio. */
+.ap-escolha__opcao[data-so-icone] {
+  padding: 0 var(--esp-8);
+}
 .ap-escolha__opcao:is(:hover, [data-forcar~="hover"]):not(:disabled, [aria-checked="true"]) {
   color: var(--texto);
 }

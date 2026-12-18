@@ -230,10 +230,8 @@
 .mn-item.perigo {
   color: var(--erro-forte);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .fonte .ms-menu {
-    transition: opacity 0.12s ease;
-  }
+:where(html:not([data-movimento="reduzido"])) .fonte .ms-menu {
+  transition: opacity 0.12s ease;
 }
 /* A aba "Biblioteca" da gaveta (5e-2). */
 .gaveta-abas {

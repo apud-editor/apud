@@ -29,22 +29,20 @@
 .tela.em-foco .md-colunas > :not(.folha, .md-gaveta) {
   display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .md-cabecalho,
-  .md-barra {
-    transition:
-      height var(--tempo-foco) var(--curva),
-      opacity var(--tempo-foco) var(--curva),
-      visibility 0s;
-  }
-  /* Entrando: o `visibility` só vira "hidden" no fim, para a barra sumir encolhendo e não de uma vez. */
-  .tela.em-foco .md-cabecalho,
-  .tela.em-foco .md-barra {
-    transition:
-      height var(--tempo-foco) var(--curva),
-      opacity var(--tempo-foco) var(--curva),
-      visibility 0s linear var(--tempo-foco);
-  }
+:where(html:not([data-movimento="reduzido"])) .md-cabecalho,
+:where(html:not([data-movimento="reduzido"])) .md-barra {
+  transition:
+    height var(--tempo-foco) var(--curva),
+    opacity var(--tempo-foco) var(--curva),
+    visibility 0s;
+}
+/* Entrando: o `visibility` só vira "hidden" no fim, para a barra sumir encolhendo e não de uma vez. */
+:where(html:not([data-movimento="reduzido"])) .tela.em-foco .md-cabecalho,
+:where(html:not([data-movimento="reduzido"])) .tela.em-foco .md-barra {
+  transition:
+    height var(--tempo-foco) var(--curva),
+    opacity var(--tempo-foco) var(--curva),
+    visibility 0s linear var(--tempo-foco);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -85,11 +83,9 @@
 .md-colunas.modo-foco::after {
   opacity: 1;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .md-colunas::before,
-  .md-colunas::after {
-    transition: opacity var(--tempo-foco) var(--curva);
-  }
+:where(html:not([data-movimento="reduzido"])) .md-colunas::before,
+:where(html:not([data-movimento="reduzido"])) .md-colunas::after {
+  transition: opacity var(--tempo-foco) var(--curva);
 }
 
 /* A Abertura (os cartões antes do texto) fica apagada, a menos que o cursor esteja nela. */
@@ -97,11 +93,9 @@
 .folha.modo-foco .ab-titulo-repetido-lugar:not(:focus-within) {
   opacity: 0.35;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .folha .ab,
-  .folha .ab-titulo-repetido-lugar {
-    transition: opacity var(--tempo-foco) var(--curva);
-  }
+:where(html:not([data-movimento="reduzido"])) .folha .ab,
+:where(html:not([data-movimento="reduzido"])) .folha .ab-titulo-repetido-lugar {
+  transition: opacity var(--tempo-foco) var(--curva);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -111,10 +105,8 @@
 .texto.modo-foco {
   color: var(--foco-outros);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .texto {
-    transition: color var(--tempo-foco) var(--curva);
-  }
+:where(html:not([data-movimento="reduzido"])) .texto {
+  transition: color var(--tempo-foco) var(--curva);
 }
 /* O que tem cor própria no modo normal (os títulos de nível 5, a legenda, a fonte, a tabela) entra nos tons também. */
 .texto.modo-foco :is(h5, .titulo-numero, .titulo-da-ilustracao, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td) {
@@ -210,9 +202,7 @@
   z-index: 7;
   height: var(--esp-24);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .tela.em-foco .md-estado,
-  .foco-sair {
-    transition: opacity var(--tempo-gaveta) var(--curva);
-  }
+:where(html:not([data-movimento="reduzido"])) .tela.em-foco .md-estado,
+:where(html:not([data-movimento="reduzido"])) .foco-sair {
+  transition: opacity var(--tempo-gaveta) var(--curva);
 }
