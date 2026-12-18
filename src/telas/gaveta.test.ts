@@ -16,7 +16,6 @@ import {
   PERGUNTA_DO_CASO,
   PERGUNTA_DO_GRUPO,
   primeiroCaso,
-  TIPOS_EM_BOTOES,
   TIPOS_NO_FORMULARIO,
 } from "../referencias/formulario";
 import FormularioDeReferencia from "./FormularioDeReferencia";
@@ -193,8 +192,9 @@ describe("formulário na tela", () => {
     expect(pagina).toContain("Jurisdição (órgão de governo)");
     expect(pagina).toContain('value="Psicol. Soc."');
     expect(pagina).not.toContain("+ Nome abreviado da revista");
-    // A terceira autora não tem nome conhecido: o "+" continua lá.
-    expect(pagina.match(/\+ Nome pelo qual é conhecida/g)).toHaveLength(1);
+    // A terceira autora não tem nome conhecido: o campo não abre (o "Nome pelo qual é conhecida" fica no ⋯ da linha, R6j).
+    expect(pagina).toMatch(/id="[^"]*autores\.0\.conhecido"/);
+    expect(pagina).not.toMatch(/id="[^"]*autores\.2\.conhecido"/);
     // A dica da decisão 23 ("escreva Brasil. Ministério da Saúde") saiu: a jurisdição tem campo próprio.
     expect(pagina).not.toContain("Brasil. Ministério da Saúde");
     const lei: Referencia = { id: "y", tipo: "lei", autores: [{ sobrenome: "Brasil" }], titulo: "Lei nº 10.406", publicacao: { titulo: "Diário Oficial da União", subtitulo: "seção 1" }, paginas: "1-74" };
@@ -208,29 +208,29 @@ describe("formulário na tela", () => {
     renderToStaticMarkup(createElement(FormularioDeReferencia, { base, existentes: [], aoSalvar: nada, aoCancelar: nada, tipoEmDestaque: tipoEmDestaque ?? { ultimo: null }, maisDadosAbertos: true }));
   const nova = (tipo: Referencia["tipo"], extra: Partial<Referencia> = {}): Referencia => ({ id: "x", tipo, autores: [], titulo: "T", ...extra });
 
-  it("os tipos: seis em botões e o resto no “Mais tipos…”, que abre os 24 por grupos (5f-4a)", () => {
+  it("o tipo numa lista (R6j): fechada, só o tipo escolhido; aberta, os 24 por grupos, com o escolhido marcado", () => {
     const fechado = abrir(nova("livro"));
-    for (const t of TIPOS_EM_BOTOES) expect(fechado, t).toContain(`${NOME_DO_TIPO_NA_TELA[t]}</button>`);
-    expect(fechado).toContain("Mais tipos…");
+    expect(fechado).toMatch(/class="tipo-lista"[^>]*aria-expanded="false"/);
+    expect(fechado).toContain('<span class="tipo-lista__nome">Livro</span>');
     expect(fechado).not.toContain("menu-dos-tipos");
     expect(fechado).not.toContain("Patente");
-    // O tipo atual está marcado.
-    expect(fechado).toMatch(/class="tipo-botao sel"[^>]*aria-pressed="true"[^>]*>(<svg.*?<\/svg>)Livro/);
+    // Os botões redondos e o "Mais tipos…" (5f-4a) saíram.
+    expect(fechado).not.toContain("tipo-botao");
+    expect(fechado).not.toContain("Mais tipos…");
 
     const aberto = abrir(nova("livro"), { ultimo: null, menuAberto: true });
+    expect(aberto).toMatch(/class="tipo-lista"[^>]*aria-expanded="true"/);
     for (const g of GRUPOS_DE_TIPOS) {
       expect(aberto, g.nome).toContain(`<h4>${g.nome}</h4>`);
       for (const t of g.tipos) expect(aberto, t).toContain(NOME_DO_TIPO_NA_TELA[t]);
     }
     expect(aberto.match(/class="tipo-item[ "]/g)).toHaveLength(24);
+    expect(aberto.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(aberto).toMatch(/class="tipo-item sel"[^>]*aria-pressed="true"[^>]*>(<svg.*?<\/svg>)Livro/);
   });
 
-  it("o tipo escolhido e o último cadastrado entram nos botões quando não são dos seis", () => {
-    const comPatente = abrir(nova("patente"), { ultimo: "mapa" });
-    expect(comPatente).toMatch(/class="tipo-botao sel"[^>]*>(<svg.*?<\/svg>)Patente/);
-    expect(comPatente).toMatch(/class="tipo-botao "[^>]*>(<svg.*?<\/svg>)Mapa/);
-    // Sem último e com um tipo dos seis, nada a mais.
-    expect(abrir(nova("livro"), { ultimo: null }).match(/class="tipo-botao[ "]/g)).toHaveLength(7);
+  it("um tipo fora dos seis de antes aparece igual na lista", () => {
+    expect(abrir(nova("patente"), { ultimo: "mapa" })).toContain('<span class="tipo-lista__nome">Patente</span>');
   });
 
   it("os tipos com casos perguntam qual é o caso; o tipo sem casos não pergunta", () => {

@@ -46,9 +46,16 @@
   box-shadow: 0 0 0 1px var(--destaque);
 }
 
-/* O que falta numa obra: a faixa amarela de 4 px na borda esquerda, sem texto dentro. */
-.ap-campo[data-falta] {
-  border-left: 4px solid var(--falta-faixa);
+/* O que falta numa obra (R6j, escolha do Francisco): um ponto amarelo depois do nome do campo; a caixa fica igual às outras. */
+.ap-ponto-que-falta {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: var(--esp-6);
+  border-radius: var(--canto-redondo);
+  background: var(--falta-faixa);
+  vertical-align: middle;
 }
 
 /* Na janela de configurações a lista fica sem caixa: só o valor e a setinha. A caixa aparece com o mouse e com o foco. */

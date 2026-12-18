@@ -217,7 +217,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
               Cancelar
             </Botao>
           ) : (
-            <Botao key="buscar" type="submit" variante="principal">
+            <Botao key="buscar" type="submit">
               Buscar
             </Botao>
           )}

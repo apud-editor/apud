@@ -267,11 +267,11 @@
   background: var(--falta-fundo);
   color: var(--falta-letra);
 }
-/* Os nomes dos campos e dos grupos: a letra de apoio. */
+/* Os nomes dos campos: a letra de apoio, na cor do texto (R6j, prévia aprovada). */
 .form-ref .janela-rotulo,
 .form-ref .campo-form,
 .form-ref .grupo-form legend {
-  color: var(--texto-2);
+  color: var(--texto);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
   font-weight: 500;
@@ -343,16 +343,44 @@
 .form-ref .grupo-form legend {
   padding: 0 var(--esp-6);
 }
-/* O campo que falta (R4b-6): a faixa amarela de 4 px na borda esquerda, sem texto dentro. */
+/* As seções do formulário (R6j, prévia aprovada pelo Francisco): "Autores", "A obra", "Onde saiu", as datas. Sem caixa:
+   o nome do grupo em maiúsculas pequenas, e uma linha fina entre uma seção e outra. Os grupos de dentro de uma seção (a
+   lei publicada noutra obra) continuam com a caixa. */
+.form-ref > fieldset.grupo-form,
+.form-ref > .form-ref__secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  margin: 0;
+  padding: var(--esp-20) 0 0;
+  border: 0;
+  border-top: 1px solid var(--linha-leve);
+  border-radius: 0;
+}
+.form-ref > fieldset.grupo-form > legend,
+.form-ref__secao-nome {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.form-ref__secao-nome {
+  float: none;
+  margin: 0;
+}
+.form-ref > fieldset.grupo-form > legend + * {
+  clear: both;
+}
+/* O campo que falta (R6j, escolha do Francisco no lugar da faixa da R4b-6): o ponto amarelo depois do nome
+   (`PontoQueFalta`, em pecas-campo.css); a caixa fica igual às outras. */
 .form-ref .campo-form.falta::before {
   content: none;
-}
-.form-ref .campo-form.falta input,
-.form-ref .campo-form.falta select {
-  border-left: 4px solid var(--falta-faixa);
-}
-.form-ref .grupo-form.falta {
-  border-left: 4px solid var(--falta-faixa);
 }
 /* Os botões pequenos do formulário ("+ Tradutor", "Hoje", "Tirar"): letra em cobalto, sem caixa. */
 .form-ref .mini {
@@ -382,7 +410,48 @@
 .form-ref .fechar-campo {
   color: var(--texto-2);
 }
-/* O tipo da obra: os mais usados em botões, e "Mais tipos…". */
+/* O tipo da obra numa lista (R6j): o campo com o ícone, o nome e a setinha; aberta, os 24 tipos por grupos, logo embaixo. */
+.form-ref .tipo-lista {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  width: 100%;
+  max-width: 300px;
+  height: var(--altura-32);
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--campo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  text-align: left;
+  cursor: pointer;
+}
+.form-ref .tipo-lista .ic,
+.form-ref .tipo-lista > svg:last-child {
+  flex: none;
+  color: var(--icone);
+}
+.form-ref .tipo-lista__nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.form-ref .tipo-lista:focus-visible,
+.form-ref .tipo-lista[aria-expanded="true"] {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+.form-ref .tipo-item:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+/* O tipo da obra: os mais usados em botões, e "Mais tipos…" (até a R6j; ficam para quem ainda os desenhe). */
 .form-ref .tipos-em-botoes {
   gap: var(--esp-6);
 }
@@ -803,6 +872,108 @@
 
 /* ── "Obras travadas", no cabeçalho do trabalho ──────────────────────────── */
 .ob-marca-travadas {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ── Os autores (R6j, prévia aprovada): Sobrenome e Prenomes lado a lado, e o ⋯ de cada linha ── */
+.form-ref .linha-autor {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--altura-32);
+  gap: var(--esp-8);
+}
+.form-ref .linha-autor__nomes {
+  margin-bottom: calc(var(--esp-6) * -1);
+  color: var(--texto);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.form-ref .adicionar-autor {
+  margin-left: calc(var(--esp-8) * -1);
+}
+.form-ref .adicionar-autor .ap-botao {
+  color: var(--destaque);
+}
+
+/* ── A janela da obra, na Biblioteca (R6j): duas colunas, como o "Novo trabalho" ── */
+.ob-janela-da-obra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  min-height: 100%;
+}
+.ob-janela-da-obra__campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+  min-width: 0;
+  padding: var(--esp-20) var(--esp-24) var(--esp-24);
+}
+.ob-janela-da-obra__lado {
+  border-left: 1px solid var(--linha);
+  background: var(--fundo);
+}
+/* A referência fica parada enquanto os campos rolam. */
+.ob-janela-da-obra__lado-dentro {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-20) var(--esp-24);
+}
+.ob-janela-da-obra__lado-nome {
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ob-janela-da-obra__lado .form-ref__pronta {
+  padding: var(--esp-16);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+}
+.ob-janela-da-obra__lado .form-ref__pronta-texto {
+  line-height: 1.65;
+}
+.ob-janela-da-obra__lado .form-ref__faltam {
+  order: 1;
+}
+.ob-janela-da-obra__ou {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ob-janela-da-obra__ou::before,
+.ob-janela-da-obra__ou::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--linha);
+}
+/* Na janela, o nome da busca fica só para o leitor de tela: o campo já diz o que aceita. */
+.ob-janela-da-obra .doi-busca > .gaveta-rotulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Na janela, os campos curtos ficam três por linha (o volume, o número e as páginas). */
+.ob-janela-da-obra .form-ref .grade-form {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.ob-janela-da-obra .form-ref .grade-form > .campo-form:not(.inteiro) {
+  grid-column: span 2;
+}
+
+/* O nome do campo e o ponto do que falta, na mesma linha. */
+.form-ref .campo-form__nome {
   display: inline-flex;
   align-items: center;
 }

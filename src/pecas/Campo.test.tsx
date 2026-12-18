@@ -40,7 +40,7 @@ describe("o CampoDeTexto", () => {
     expect(c.value).toBe("Ana");
   });
 
-  it("o que falta ganha a faixa (data-falta) e o leitor de tela ouve que falta, sem texto à vista", async () => {
+  it("o que falta fica marcado (data-falta) e o leitor de tela ouve que falta, sem texto à vista (o ponto vai no nome do campo)", async () => {
     await m.desenhar(<CampoDeTexto rotulo="Ano" value="" onChange={() => {}} falta />);
     const caixa = m.div.querySelector<HTMLElement>(".ap-campo")!;
     expect(caixa.hasAttribute("data-falta")).toBe(true);

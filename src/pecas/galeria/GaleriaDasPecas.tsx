@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { aplicarTema } from "../../tema/tema";
 import { Botao, BotaoDeIcone, type AlturaDoBotao, type VarianteDoBotao } from "../Botao";
-import { CampoComLista, CampoDeTexto } from "../Campo";
+import { CampoComLista, CampoDeTexto, PontoQueFalta } from "../Campo";
 import { EscolhaComDescricao, EscolhaEntrePoucas } from "../Escolha";
 import { Etiqueta, MarcaDeEstado, TONS_DA_ETIQUETA } from "../Etiqueta";
 import { NOMES_DE_ICONE } from "../funcoes";
@@ -145,6 +145,10 @@ function GrupoDosCampos() {
       </Linha>
       <Linha titulo="O que falta">
         <div className="ap-galeria__largo">
+          <span className="ap-galeria__rotulo-do-campo">
+            Ano
+            <PontoQueFalta />
+          </span>
           <CampoDeTexto rotulo="Ano" placeholder="Ano" value="" onChange={() => {}} falta />
         </div>
       </Linha>

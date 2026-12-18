@@ -81,7 +81,7 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | `hover-perigo` | #fef3f2 | #3d2a2b | Passar o mouse numa ação perigosa. |
 | `falta-fundo` | #fff4d1 | #4d3d10 | Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". |
 | `falta-letra` | #6b5200 | #f5d77a | Letra sobre falta-fundo. |
-| `falta-faixa` | #e3ad1a | #e8c35a | Faixa de 4 px na borda esquerda do campo que falta. Abaixo de 3:1 no claro de propósito, decisão do Francisco (16/12/2026). |
+| `falta-faixa` | #e3ad1a | #e8c35a | O ponto de 7 px depois do nome do campo que falta (R6j, escolha do Francisco, 18/12/2026; antes, a faixa de 4 px na borda esquerda). Abaixo de 3:1 no claro de propósito, decisão do Francisco (16/12/2026). |
 | `achado` | #fdeeb5 | #4f3f12 | Localizar: as palavras achadas (no escuro, com letra branca). |
 | `achado-atual` | #ffd34d | #846512 | Localizar: a palavra atual. |
 | `achado-contorno` | #c79a12 | #e8c35a | Contorno da palavra atual, no Localizar. |
@@ -259,7 +259,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Caixa com borda `borda`, canto `canto-8`, fundo `campo`. Com o foco: borda `destaque` e mais 1 px de `destaque` em volta.
 - Entrelinha, tamanho, recuos, margens e espaços: campo com lista (escreve-se o valor e Enter, ou escolhe-se).
 - Num formulário curto, todos os campos têm caixa. Na janela de configurações, as listas ficam sem caixa (só o valor e a setinha); a caixa fica onde se escreve.
-- O campo que falta numa obra ganha a faixa `falta-faixa` de 4 px na borda esquerda, sem texto dentro.
+- O campo que falta numa obra ganha um ponto `falta-faixa` de 7 px depois do nome do campo (`PontoQueFalta`); a caixa fica igual às outras, e o leitor de tela ouve "Falta preencher". (R6j, escolha do Francisco, 18/12/2026, entre três prévias; a faixa de 4 px na borda esquerda, da R4b-6, saiu: ele a achou um vício de desenho.)
 
 - **No código (R5e-1):** `src/pecas/Campo.tsx` (`CampoDeTexto`, com o campo que falta, e `CampoComLista`, com o lugar da lista para o Menu da R5e-2), estilo em `src/estilo/pecas-campo.css`.
 

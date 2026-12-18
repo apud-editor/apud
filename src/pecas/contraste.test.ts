@@ -4,8 +4,9 @@ import { CORES, contraste, misturar, type Tema } from "./contraste";
 // O contraste dos pares de cor que as peças usam, nos dois temas: o texto fica em 4,5:1 ou mais, e a borda de controle
 // (e o ícone, e o contorno de foco) em 3:1 ou mais. Cada par vem de um arquivo de src/estilo/pecas-*.css ou de uma tela
 // refeita na etapa 6 (moldura.css, R6a).
-// A faixa amarela do campo que falta (falta-faixa) fica abaixo de 3:1 no claro de propósito, decisão do Francisco
-// (16/12/2026): ela não é borda de controle, e o "[revista]" e a linha "Faltam: …" dizem o que falta.
+// O amarelo do campo que falta (falta-faixa; desde a R6j, o ponto depois do nome do campo) fica abaixo de 3:1 no claro de
+// propósito, decisão do Francisco (16/12/2026): ele não é borda de controle, e o "[revista]" e a linha "Faltam: …" dizem o
+// que falta.
 // Ficam de fora, de propósito: a peça sem poder mexer (apagado), que o WCAG isenta; e as linhas que só separam
 // (linha, linha-leve), que a ficha deixa abaixo de 3:1.
 

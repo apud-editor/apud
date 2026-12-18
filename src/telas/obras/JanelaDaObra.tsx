@@ -1,7 +1,8 @@
 // O formulário da obra numa janela, na Biblioteca (R3c: "Na Biblioteca, 'Editar' e 'Nova obra' abrem uma janela";
-// R6j, M-53). É o mesmo formulário da coluna Referências: no alto, a referência como vai sair; os campos do tipo; o resto
-// em "Mais dados". A janela dá o título e o pé ("Cancelar", "Salvar"). Em "Nova obra", a busca pelo DOI, ISBN, endereço
-// ou título fica no alto: achando, o formulário vem preenchido para conferir.
+// R6j, M-53). É o mesmo formulário da coluna Referências, em duas colunas (prévia aprovada pelo Francisco, como o "Novo
+// trabalho"): à esquerda, os campos (em "Nova obra", a busca pelo DOI, ISBN, endereço ou título no alto, e "ou preencha"
+// embaixo dela); à direita, "Como fica na lista", a referência como vai sair, sempre à vista enquanto a pessoa preenche.
+// A janela dá o título e o pé ("Cancelar", "Salvar").
 
 import { useId, useState } from "react";
 import type { Referencia } from "../../documento/modelo";
@@ -33,12 +34,15 @@ export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consul
   const [achada, setAchada] = useState<{ referencia: Referencia; origem?: OrigemDaBuscaNaTela; repetida?: boolean } | null>(null);
   const [listaAberta, setListaAberta] = useState(false);
   const [usouAInicial, setUsouAInicial] = useState(false);
+  /** A coluna da direita, onde o formulário desenha a referência pronta. */
+  const [lado, setLado] = useState<HTMLDivElement | null>(null);
   const editando = base ?? (achada?.repetida ? achada.referencia : undefined);
   const nova = !base;
   return (
     <Janela
       titulo={editando ? "Editar obra" : "Nova obra"}
-      largura={640}
+      largura={880}
+      semFolga
       aoFechar={aoCancelar}
       acoes={
         <>
@@ -52,32 +56,59 @@ export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consul
       }
     >
       <div className="ob-janela-da-obra">
-        {nova && !achada?.repetida ? (
-          <BuscaDeObra
-            inicial={usouAInicial ? null : inicial}
-            aoUsarInicial={() => setUsouAInicial(true)}
-            referencias={outras}
-            consultar={consultar}
-            pedir={pedir}
-            lugar="biblioteca"
-            aoAchar={(referencia, origem) => setAchada({ referencia, origem })}
-            aoEditarRepetida={(existente) => setAchada({ referencia: existente, repetida: true })}
-            aoMostrarLista={setListaAberta}
-          />
-        ) : null}
-        {!listaAberta ? (
-          <FormularioDeReferencia
-            key={achada ? `achada-${achada.referencia.id}-${achada.origem?.servico ?? "repetida"}` : (base?.id ?? "nova")}
-            naJanela={{ id }}
-            base={base ?? achada?.referencia}
-            origemDaBusca={achada?.origem}
-            existentes={existentes}
-            outras={outras}
-            estilo={estilo}
-            aoSalvar={(r) => aoSalvar(r, editando)}
-            aoCancelar={aoCancelar}
-          />
-        ) : null}
+        <div className="ob-janela-da-obra__campos">
+          {nova && !achada?.repetida ? (
+            <BuscaDeObra
+              inicial={usouAInicial ? null : inicial}
+              aoUsarInicial={() => setUsouAInicial(true)}
+              referencias={outras}
+              consultar={consultar}
+              pedir={pedir}
+              lugar="biblioteca"
+              aoAchar={(referencia, origem) =>
+                setAchada({ referencia, origem })
+              }
+              aoEditarRepetida={(existente) =>
+                setAchada({ referencia: existente, repetida: true })
+              }
+              aoMostrarLista={setListaAberta}
+            />
+          ) : null}
+          {nova && !achada && !listaAberta ? (
+            <div className="ob-janela-da-obra__ou">ou preencha</div>
+          ) : null}
+          {!listaAberta ? (
+            <FormularioDeReferencia
+              key={
+                achada
+                  ? `achada-${achada.referencia.id}-${achada.origem?.servico ?? "repetida"}`
+                  : (base?.id ?? "nova")
+              }
+              naJanela={{ id }}
+              base={base ?? achada?.referencia}
+              origemDaBusca={achada?.origem}
+              existentes={existentes}
+              outras={outras}
+              estilo={estilo}
+              aoSalvar={(r) => aoSalvar(r, editando)}
+              aoCancelar={aoCancelar}
+              lugarDaPronta={lado}
+            />
+          ) : null}
+        </div>
+        <aside
+          className="ob-janela-da-obra__lado"
+          aria-label="Como fica na lista"
+        >
+          <div className="ob-janela-da-obra__lado-dentro">
+            {!listaAberta ? (
+              <span className="ob-janela-da-obra__lado-nome">
+                Como fica na lista
+              </span>
+            ) : null}
+            <div ref={setLado} />
+          </div>
+        </aside>
       </div>
     </Janela>
   );
