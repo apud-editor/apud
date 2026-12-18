@@ -69,7 +69,11 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
   it("troca pelo mesmo caminho da tela: a TelaDoTrabalho usa trocarOModelo, e os modelos da tela são os da pasta", () => {
     const tela = readFileSync(new URL("../telas/TelaDoTrabalho.tsx", import.meta.url), "utf8");
     const usarModelo = tela.slice(tela.indexOf("const usarModelo"), tela.indexOf("const aplicarModeloMudou"));
-    expect(usarModelo).toContain("trocarOModelo(");
+    // Desde a R6k-2, a troca passa pela configuração do trabalho (que a guarda no histórico único).
+    expect(usarModelo).toContain("configuracao.trocarModelo(");
+    const classe = readFileSync(new URL("../telas/configuracao-do-trabalho.ts", import.meta.url), "utf8");
+    const trocarModelo = classe.slice(classe.indexOf("  trocarModelo("), classe.indexOf("  decidir("));
+    expect(trocarModelo).toContain("trocarOModelo(");
     // O gabarito também é gravado fora do Vite (npm run conferencia), com os modelos da pasta: têm de ser os mesmos.
     const pasta = modelosDaPasta();
     expect(modelos.abnt).toEqual(pasta.abnt);
