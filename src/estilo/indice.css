@@ -23,9 +23,7 @@
 @import "./citar-no-texto.css";
 @import "./janela-de-citar.css";
 @import "./como-entra-no-texto.css";
-@import "./bloco-ajustes.css";
 @import "./painel-de-fonte-e-estilo.css";
-@import "./opcoes-do-bloco.css";
 @import "./editor-de-modelo-paineis.css";
 @import "./partes-do-trabalho.css";
 @import "./abertura-recolhida.css";
@@ -69,6 +67,10 @@
 @import "./modelos.css";
 @import "./citar.css";
 @import "./previa.css";
+@import "./opcoes-do-bloco.css";
+@import "./configuracoes.css";
+@import "./modelo-mudou.css";
+@import "./janelinha-de-ajustes.css";
 @import "./obras.css";
 @import "./modo-foco.css";
 @import "./localizar.css";

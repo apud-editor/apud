@@ -2,6 +2,7 @@
 // O editor preenche este "controle remoto" quando fica pronto.
 
 import type { ItemDeInserir, OpcaoDeInserir } from "./lista-de-inserir";
+import type { OpcoesDoBloco } from "./opcoes-do-bloco";
 
 /** O que a lista de inserir pede ao editor (R6b: a mesma para a "/", o "Inserir ▾" e o menu Inserir). */
 export type PedidoDeInsercao = OpcaoDeInserir;
@@ -24,6 +25,8 @@ export interface ComandosDoEditor {
   irParaBloco: (indice: number) => void;
   /** Devolve o cursor ao texto, onde estava (fechar uma janela: o Esc das Configurações, 17d-1). */
   devolverOCursor: () => void;
+  /** O bloco do cursor para as opções avançadas (R6k): o alvo e a amostra da página. Null quando o bloco não tem opções. */
+  opcoesDoCursor: () => OpcoesDoBloco | null;
   /** Troca o código das obras no texto (R6j: a juntada que esperava o destravar), sem entrar no Ctrl+Z. */
   trocarObras: (trocas: Record<string, string>) => void;
 }

@@ -11,7 +11,6 @@ import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editorDosBlocos } from "../../documento/tiptap";
 import type { Bloco } from "../../documento/modelo";
-import { ControleDosAjustes } from "../../editor/Ajustes";
 import { ControleDaBarra, extensoesDoApud } from "../../editor/extensoes";
 import { focoNaAbertura } from "../../editor/foco-na-abertura";
 import { tabelaNova } from "../../editor/ilustracoes";
@@ -48,7 +47,6 @@ describe("a barra de contexto na barra de ferramentas", () => {
           aoInserir={() => {}}
           aoInserirDaLista={() => {}}
           titulos={new TitulosDoTrabalho()}
-          ajustes={new ControleDosAjustes()}
           verElementos={false}
           aoAlternarVerElementos={() => {}}
           contexto={<span data-testid="contexto">Opções da tabela</span>}
@@ -98,7 +96,6 @@ describe("a barra de contexto na barra de ferramentas", () => {
             aoInserir={() => {}}
             aoInserirDaLista={() => {}}
             titulos={new TitulosDoTrabalho()}
-            ajustes={new ControleDosAjustes()}
             verElementos={false}
             aoAlternarVerElementos={() => {}}
             contexto={<span data-testid="contexto">Opções da tabela</span>}

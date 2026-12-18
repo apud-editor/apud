@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
+import { opcoesDoCursor } from "./opcoes-do-bloco";
 import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
@@ -39,6 +40,7 @@ import { ListaDoArroba } from "./ListaDoArroba";
 import JanelinhaDaObraNova from "./JanelinhaDaObraNova";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
+import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import JanelinhaDoTermo from "./JanelinhaDoTermo";
 import BarraDaIlustracao from "./BarraDaIlustracao";
 import BarraDoIndice from "./BarraDoIndice";
@@ -205,6 +207,8 @@ export default function Editor({
   const outraObra = useMemo(() => new ControleDoArroba("outra-obra"), []);
   // A janelinha de editar a citação, embaixo dela (parte 3i).
   const edicao = useMemo(() => new ControleDaEdicaoDaCitacao(), []);
+  // No Editor de modelo, as opções do bloco ainda são a gaveta ao lado do texto (até a R6l).
+  const edicaoDoModelo = useEdicaoDoModelo();
   const listaDaReferencia = useMemo(() => new ControleDaReferenciaCruzada(), []);
   // Os textos das referências cruzadas ("Tabela 2"): os mesmos no texto e na janela da nota (14c).
   const referenciasCruzadas = useMemo(() => new ReferenciasCruzadasNoTexto(), []);
@@ -867,6 +871,7 @@ export default function Editor({
         citacoes.agendar(0);
       },
       localizar: (modo) => abrirOLocalizarRef.current(modo),
+      opcoesDoCursor: () => (editor.isDestroyed ? null : opcoesDoCursor(editor)),
     };
     return () => {
       comandos.current = null;
@@ -898,8 +903,7 @@ export default function Editor({
         aoInserir={(o) => controle.aoPedir?.(o)}
         aoInserirDaLista={(o) => insercaoDoEditor.current?.(o)}
         titulos={titulos}
-        ajustes={ajustesCtl}
-        aoAbrirPainel={aoAbrirPainel}
+        aoMudarTodos={aoMudarTodos}
         verElementos={verElementos}
         aoAlternarVerElementos={alternarVerElementos}
         {...(esquerda ? {} : { estrutura: { aberta: estruturaAberta, aoAlternar: alternarEstrutura } })}
@@ -1047,7 +1051,8 @@ export default function Editor({
               estadoDaNota.modo === "editar" ? trocarNota(editor.state, estadoDaNota.de, nota) : inserirNota(editor.state, estadoDaNota.de, estadoDaNota.ate, nota);
             if (tr) editor.view.dispatch(tr);
             notaCtl.fechar();
-            editor.commands.focus();
+            // "Mais opções…" no trabalho abre uma janela, que pega o foco (R6k): o texto não o toma de volta.
+            if (!(opcoes?.painel && aoAbrirPainel && !edicaoDoModelo)) editor.commands.focus();
             // "Mais opções…": a nota já está salva; o painel segue o cursor, então ele abre sobre ela.
             if (opcoes?.painel && aoAbrirPainel) {
               const no = editor.state.doc.nodeAt(estadoDaNota.de);

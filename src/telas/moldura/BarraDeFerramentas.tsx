@@ -2,9 +2,9 @@
 // `sombra-topo` embaixo). Na ponta esquerda, sempre no mesmo lugar, o botão da Estrutura; depois os grupos de botões com
 // os ícones da peça `Icone`. É uma parada só do Tab; dentro dela andam as setas (reforma-decisoes-ux.md, seção 3.1).
 //
-// Os campos de valor (o tipo do bloco, a letra, o tamanho, a entrelinha, o alinhamento) ganharam aqui só o desenho novo:
-// cada valor no seu campo (R3a: sai o selo "No PDF: …"). O comportamento deles ("Todos os iguais · Só este", o valor
-// escrito à mão, o menu que abre junto) é da R6k; até lá, abrir um campo abre o ⚙ do bloco, como o selo fazia.
+// Os campos de valor (o tipo do bloco, a letra, o tamanho, a entrelinha, o alinhamento): cada valor no seu campo (R3a:
+// sai o selo "No PDF: …"). Desde a R6k, clicar num campo abre o menu junto, com "Todos os iguais · Só este" no alto, e o
+// tamanho e a entrelinha se escrevem à mão (CamposDaBarra.tsx; a conta é de editor/campos-da-barra.ts).
 //
 // A barra de contexto (R6c, M-14): com o cursor numa tabela ou numa figura (ou a página em branco e o índice selecionados),
 // as opções do bloco tomam o lugar dos botões de inserir, e "Ver elementos" fica só com o ícone, para caber. Na tabela e na
@@ -27,19 +27,22 @@ import { alinhamentoDaSelecao, alinharCelulas } from "../../editor/tabela";
 import type { AlinhamentoDaCelula } from "../../documento/modelo";
 import { BotaoDeIcone, Botao } from "../../pecas/Botao";
 import { CampoComLista } from "../../pecas/Campo";
+import { camposDoBloco } from "../../editor/campos-da-barra";
+import type { MudarTodos } from "../../editor/Ajustes";
+import { BotaoDoAlinhamentoDaBarra, CampoDeValorDaBarra } from "./CamposDaBarra";
+import { useEdicaoDoModelo } from "../../editor/edicao-do-modelo";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
 import type { NomeDeIcone } from "../../pecas/funcoes";
 import { blocoAtual, TIPOS_DE_BLOCO, TIPOS_DO_MENU } from "../../editor/blocos";
 import { ehTransformavel } from "../../editor/transformar";
 import { inserirQuebra } from "../../editor/extensoes";
 import type { ControleDaJanela } from "../../editor/citacoes";
-import type { ControleDosAjustes } from "../../editor/Ajustes";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
-import { blocoAjustavel, blocoDaNota, quadroDosValores, valoresDaBarra, type Alinhamento } from "../../editor/janelinha";
+import { blocoAjustavel, blocoDaNota, quadroDosValores } from "../../editor/janelinha";
 import { notaSelecionada } from "../../editor/notas";
 import { NO_DA_FIGURA, NO_DA_TABELA } from "../../documento/tiptap";
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
-import { ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_AJUSTES } from "../atalhos";
+import { ATALHO_DE_VER_ELEMENTOS } from "../atalhos";
 import { useParadaUnica } from "./paradas";
 import { useLarguraDaJanela } from "./useLarguraDaJanela";
 import { JANELA_ESTREITA } from "./lugar-do-texto";
@@ -54,11 +57,13 @@ const ICONE_DA_CELULA: Record<AlinhamentoDaCelula, NomeDeIcone> = {
   "à direita": "alinhar-direita",
 };
 
-const ICONE_DO_ALINHAMENTO: Record<Alinhamento, NomeDeIcone> = {
+/** O ícone do valor que vale para o bloco (o alinhamento do texto, a posição do título e da figura). */
+const ICONE_DA_POSICAO: Record<string, NomeDeIcone> = {
   justificado: "alinhar-justificado",
-  esquerda: "alinhar-esquerda",
-  centro: "alinhar-centro",
-  direita: "alinhar-direita",
+  "à esquerda": "alinhar-esquerda",
+  centralizado: "alinhar-centro",
+  centralizada: "alinhar-centro",
+  "à direita": "alinhar-direita",
 };
 
 /** O nome que o campo do tipo mostra com o cursor numa tabela: "Célula da tabela" ou, no quadro, "Quadro"; numa figura,
@@ -76,8 +81,8 @@ interface Props {
   /** A lista de inserir inteira (o "Inserir ▾", R6b): o mesmo que o menu Inserir do cabeçalho e a "/" fazem. */
   aoInserirDaLista: (o: OpcaoDeInserir) => void;
   titulos: TitulosDoTrabalho;
-  ajustes: ControleDosAjustes;
-  aoAbrirPainel?: (modo: "todos" | "este") => void;
+  /** "Todos os iguais": o que a tela do trabalho faz com as escolhas dele (R6k). Sem isto, só o "só este" escreve. */
+  aoMudarTodos?: MudarTodos;
   verElementos: boolean;
   aoAlternarVerElementos: () => void;
   /** A Estrutura está à mostra (ao lado ou por cima do texto)? E como pedi-la. Sem isto (o Editor de modelo), não há botão. */
@@ -97,7 +102,7 @@ function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: 
   return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sobrescrito: e.isActive("superscript") };
 }
 
-export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, ajustes, aoAbrirPainel, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
+export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, aoMudarTodos, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const teclado = useParadaUnica(raiz);
   const largura = useLarguraDaJanela();
@@ -160,11 +165,12 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
   }
 
   const bloco = estado.ajustavel ? JSON.parse(estado.ajustavel) : null;
-  const valores = titulos.modelo ? valoresDaBarra(titulos.modelo, bloco) : {};
+  const emModelo = !!useEdicaoDoModelo();
+  const campos = camposDoBloco(titulos.modelo, titulos.base ?? titulos.modelo, naAbertura ? null : bloco);
   // O que vale no PDF para o bloco ("No PDF: Título 1 · negrito, maiúsculas · numerado"): a dica do campo do tipo.
   const resumo = titulos.modelo ? quadroDosValores(titulos.modelo, titulos.tipo, bloco) : null;
-  // Abrir um campo abre o ⚙ do bloco (até a R6k); na nota de rodapé, o painel completo, como o selo fazia.
-  const abrirOsAjustes = () => (estado.ehNota && aoAbrirPainel ? aoAbrirPainel("todos") : ajustes.alternar());
+  const usoDosCampos = { bloco: naAbertura ? null : bloco, editor, titulos, aoMudarTodos, emModelo };
+  const alinhamentoAtivo = campos.alinhamento.opcoes.find((o) => o.ativa)?.escrito;
   const rotuloDoTipo = estado.naTabela ?? (TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco) ?? TIPOS_DE_BLOCO[0]).rotulo;
   const tipoAtual = TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco)?.para ?? null;
 
@@ -216,14 +222,14 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
       ) : (
         <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
       )}
-      <CampoDeValor rotulo="Letra" valor={naAbertura ? undefined : valores.letra} largura={estreita ? 150 : 176} aoAbrir={abrirOsAjustes} />
-      <CampoDeValor rotulo="Tamanho" valor={naAbertura ? undefined : valores.tamanho} largura={76} aoAbrir={abrirOsAjustes} />
-      <CampoDeValor rotulo="Entrelinha" valor={naAbertura ? undefined : valores.entrelinha} largura={estreita ? 80 : 88} aoAbrir={abrirOsAjustes} />
+      <CampoDeValorDaBarra campo={campos.letra} {...usoDosCampos} largura={estreita ? 150 : 176} />
+      <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={84} />
+      <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={estreita ? 80 : 88} />
       {estado.emTabela && !naAbertura ? (
         // Numa tabela, o alinhamento é o das células do cursor ou da seleção, como no Word e no Google Docs.
         <BotaoDeMenu
           nome="Alinhar o texto das células"
-          icone={estado.alinhamentoDaCelula && estado.alinhamentoDaCelula !== "misto" ? ICONE_DA_CELULA[estado.alinhamentoDaCelula] : ICONE_DO_ALINHAMENTO[valores.alinhamento ?? "esquerda"]}
+          icone={estado.alinhamentoDaCelula && estado.alinhamentoDaCelula !== "misto" ? ICONE_DA_CELULA[estado.alinhamentoDaCelula] : ICONE_DA_POSICAO[alinhamentoAtivo ?? "justificado"] ?? "alinhar-esquerda"}
           largura={232}
           itens={() =>
             (
@@ -248,16 +254,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
           }
         />
       ) : (
-        <BotaoDeIcone
-          nome={valores.textoDoAlinhamento && !naAbertura ? `Alinhamento: ${valores.textoDoAlinhamento} (${ATALHO_DOS_AJUSTES.texto})` : "Alinhamento"}
-          icone={ICONE_DO_ALINHAMENTO[valores.alinhamento ?? "justificado"]}
-          disabled={!valores.alinhamento || !!naAbertura}
-          aria-haspopup="dialog"
-          // Como os campos de valor: o clique aqui não conta como "clique fora" dos ajustes, e o botão abre e fecha.
-          data-ajustes=""
-          onMouseDown={semTirarOFoco}
-          onClick={abrirOsAjustes}
-        />
+        <BotaoDoAlinhamentoDaBarra campo={campos.alinhamento} {...usoDosCampos} icone={ICONE_DA_POSICAO[alinhamentoAtivo ?? ""] ?? "alinhar-justificado"} />
       )}
       <Separador />
       {formatar
@@ -304,33 +301,6 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
 
 function Separador() {
   return <span className="md-barra__separador" aria-hidden="true" />;
-}
-
-/**
- * Um campo de valor da barra (a letra, o tamanho, a entrelinha): o valor do bloco do cursor, com a setinha. Na R6a só
- * mostra; o clique, a setinha e a seta para baixo abrem o ⚙ do bloco. Sem valor (o bloco não tem), fica apagado.
- */
-function CampoDeValor({ rotulo, valor, largura, aoAbrir }: { rotulo: string; valor?: string; largura: number; aoAbrir: () => void }) {
-  return (
-    // data-ajustes: o clique aqui não conta como "clique fora" dos ajustes (senão o mesmo mousedown os abria e fechava).
-    <span className="md-barra__campo" style={{ width: largura }} data-ajustes="">
-      <CampoComLista
-        rotulo={rotulo}
-        title={valor ? `${rotulo}: ${valor}. Abre os ajustes do bloco (${ATALHO_DOS_AJUSTES.texto})` : rotulo}
-        value={valor ?? ""}
-        placeholder="—"
-        readOnly
-        disabled={!valor}
-        onChange={() => {}}
-        aberta={false}
-        aoAlternar={(abrir) => abrir && aoAbrir()}
-        onMouseDown={(ev) => {
-          ev.preventDefault();
-          aoAbrir();
-        }}
-      />
-    </span>
-  );
 }
 
 /** O campo do tipo do bloco: abre a lista dos tipos (a mesma de hoje, no desenho do Menu). Apagado quando o bloco não muda de tipo. */

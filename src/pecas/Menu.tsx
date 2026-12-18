@@ -64,8 +64,10 @@ export type PropsDoMenu = {
   largura?: number;
   /** A busca no alto (opcional), com o foco ao abrir. */
   busca?: { rotulo: string; dica?: string };
-  /** "Todos os iguais · Só este", no topo, nos campos da barra do modelo. */
-  escopo?: { valor: EscopoDoMenu; aoMudar: (valor: EscopoDoMenu) => void };
+  /** "Todos os iguais · Só este", no topo, nos campos da barra do modelo. `rotuloDeTodos` troca o primeiro botão ("Todos os parágrafos", "O trabalho
+   * todo": o tamanho do parágrafo vale para o texto inteiro, R6k). `soTodos`: só existe "todos" (a lista de referências, o
+   * tamanho de um parágrafo ainda sem exceção): o alto diz o que vale, sem escolha. */
+  escopo?: { valor: EscopoDoMenu; aoMudar: (valor: EscopoDoMenu) => void; rotuloDeTodos?: string; soTodos?: boolean };
   /** `lista` é o menu do campo com lista: o foco fica no campo, e o ↓ do campo entra na lista (ver Campo.tsx). */
   papel?: "menu" | "lista";
   /** Quem recebe o foco ao fechar. Sem isto, o que tinha o foco quando o menu abriu. */
@@ -110,7 +112,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
   const visiveis = useMemo(() => filtrarItens(itens, texto), [itens, texto]);
   const algumIcone = visiveis.some((i) => i.tipo === "item" && i.icone);
 
-  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista", parada: emPalco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !escopo, parada: emPalco });
 
   const linhas = () => Array.from(caixa.current?.querySelectorAll<HTMLElement>("[data-linha]:not([aria-disabled])") ?? []);
   const { origem, fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
@@ -197,12 +199,16 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
       // O clique dentro do cartão não chega ao que está atrás dele na árvore (um cartão que abre ao ser clicado).
       onClick={(e) => e.stopPropagation()}
     >
-      {escopo ? (
+      {escopo?.soTodos ? (
+        <div className="ap-menu__escopo ap-menu__escopo--so" role="presentation">
+          {escopo.rotuloDeTodos ?? "Todos os iguais"}
+        </div>
+      ) : escopo ? (
         <div className="ap-menu__escopo" data-escopo>
           <EscolhaEntrePoucas
             rotulo="Vale para"
             opcoes={[
-              { valor: "todos", rotulo: "Todos os iguais" },
+              { valor: "todos", rotulo: escopo.rotuloDeTodos ?? "Todos os iguais" },
               { valor: "este", rotulo: "Só este" },
             ]}
             valor={escopo.valor}

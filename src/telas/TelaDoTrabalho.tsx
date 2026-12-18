@@ -23,6 +23,7 @@ import {
 import { avisar } from "../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import SeloDoModelo from "./moldura/SeloDoModelo";
+import { MarcaDeEstado } from "../pecas/Etiqueta";
 import { separarAEscolha } from "../trazer/texto/abrir";
 import { armazenamento, arquivosDeFora, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
@@ -59,8 +60,8 @@ import { estilosEmbutidos, textoNoModelo } from "../modelos/embutidos";
 import { opcoesDeModelo, problemaDoNome } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
-import JanelaOModeloMudou from "./JanelaOModeloMudou";
-import { frasePorQuantidade, linhasDoModeloMudou } from "./o-modelo-mudou";
+import JanelinhaDoModeloMudou, { type DecisaoDaMudanca } from "./moldura/JanelinhaDoModeloMudou";
+import { chavesAtualizadas, frasePorQuantidade, linhasDoModeloMudou, todasDecididas } from "./o-modelo-mudou";
 import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { trabalhoComModeloNovo } from "../modelos/mudou";
 import { JanelaDoNome } from "./JanelasDosModelos";
@@ -111,7 +112,8 @@ import { funcaoPadraoDoOrientador, situacaoDaPaginaDeTitulo } from "./abertura";
 import TrocaDeNorma from "./TrocaDeNorma";
 import { aplicarTroca, perguntaDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
 import Configuracoes from "./Configuracoes";
-import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
+import { assuntoDoElemento, type AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
+import type { OpcoesDoBloco } from "../editor/opcoes-do-bloco";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
 import { itensDosModelos, montarMenus } from "./menus";
@@ -173,6 +175,9 @@ interface Props {
    */
   convertidoDaVersao?: number;
 }
+
+/** As gavetas da tira de ícones no trabalho: as opções do bloco moram nas Configurações (R6k), e não numa gaveta. */
+const PAINEIS_DO_TRABALHO: Painel[] = ["referencias", "previa"];
 
 export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAbrirABiblioteca, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
@@ -359,6 +364,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // Abrir um painel pelo menu ou pelo atalho tira do modo foco (17c): o que se pediu aparece, e não fica escondido.
   const alternarPainelRef = useRef<(qual: Painel) => void>(() => {});
   const alternarPainel = (qual: Painel) => {
+    // No trabalho, as opções do bloco não são mais uma gaveta (R6k): o menu e o Alt+O abrem as Configurações na página do bloco.
+    if (qual === "ajustes" && !edicao) {
+      const alvo = comandos.current?.opcoesDoCursor() ?? null;
+      abrirOpcoesAvancadas(alvo, alvo?.excecoes && Object.keys(alvo.excecoes).length ? "este" : "todos");
+      return;
+    }
     if (lerExibicao().modoFoco) {
       sairDoModoFoco();
       setPainel(qual);
@@ -425,7 +436,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   }, [edicao, contar, citacoes, listasNoTexto, mudancas]);
   // O painel completo das opções do bloco: a janelinha do ⚙ ("Mais opções…") o abre já no modo dela.
   const [pedidoDoPainel, setPedidoDoPainel] = useState<PedidoDoPainel>({ n: 0, modo: null });
+  /** As opções avançadas de um bloco (R6k, decisão do Francisco de 18/12/2026): as Configurações, na página do bloco. */
+  const abrirOpcoesAvancadas = (alvo: OpcoesDoBloco | null, modo: "todos" | "este") => {
+    if (!alvo) return;
+    setConfiguracoes({ assunto: assuntoDoElemento(alvo.elemento), buscar: false, bloco: { alvo, modo } });
+  };
   const abrirPainelDeOpcoes = (modo: "todos" | "este") => {
+    if (!edicao) {
+      abrirOpcoesAvancadas(comandos.current?.opcoesDoCursor() ?? null, modo);
+      return;
+    }
     sairDoModoFoco();
     setPainel("ajustes");
     setPedidoDoPainel((p) => ({ n: p.n + 1, modo }));
@@ -433,6 +453,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // O painel numa peça ou num bloco da Abertura: ele segue esse lugar até a pessoa clicar no texto (aí volta a seguir o cursor) ou fechar.
   const [lugarNaAbertura, setLugarNaAbertura] = useState<LugarNaAbertura | null>(null);
   const abrirPainelDaAbertura = (lugar: LugarNaAbertura, modo: "todos" | "este") => {
+    if (!edicao) {
+      const alvo = alvoNaAbertura(abertura.current, lerNorma.current().modelo, lugar, dados.current);
+      abrirOpcoesAvancadas(
+        alvo && {
+          chave: `abertura:${lugar.tipo}:${lugar.tipo === "cabeçalho" ? "" : lugar.bloco}:${lugar.tipo === "peça" ? `${lugar.faixa}:${lugar.peca}` : ""}:${alvo.elemento}`,
+          ...alvo,
+          escreverExcecoes: (ex) => mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, lugar, ex, dados.current), true),
+        },
+        modo,
+      );
+      return;
+    }
     setLugarNaAbertura(lugar);
     abrirPainelDeOpcoes(modo);
   };
@@ -537,7 +569,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // "Ir ao bloco" da Abertura: ela abre (começa recolhida) e a tela leva ao bloco.
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   // A janela de configurações (17d-1): o assunto aberto e se o cursor começa na busca.
-  const [configuracoes, setConfiguracoes] = useState<{ assunto: AssuntoDasConfiguracoes; buscar: boolean } | null>(null);
+  const [configuracoes, setConfiguracoes] = useState<{ assunto: AssuntoDasConfiguracoes; buscar: boolean; bloco?: { alvo: OpcoesDoBloco; modo: "todos" | "este" } } | null>(null);
   // Arquivo › "Preferências…" (R6h): a mesma janela do ícone da tela Trabalhos; "Sobre o Apud" abre dali.
   const [preferencias, setPreferencias] = useState(false);
   const [sobre, setSobre] = useState(false);
@@ -700,6 +732,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // "O modelo mudou" (4b-3): a pergunta que veio ao abrir, a janela aberta e o aviso do que foi decidido.
   const [modeloMudou, setModeloMudou] = useState(perguntaDoModelo);
   const [mudouAberta, setMudouAberta] = useState(false);
+  // O que a pessoa já decidiu em cada linha da pergunta, e a cópia do modelo de antes da primeira decisão (as contas partem dela).
+  const [decisoesDoModelo, setDecisoesDoModelo] = useState<Record<number, DecisaoDaMudanca>>({});
+  const origemDoModelo = useRef<{ modelo: ModeloResolvido; ajustes: typeof trabalho.ajustes } | null>(null);
+  const marcaDoModelo = useRef<HTMLButtonElement>(null);
   /** Depois de um colar com o que não veio: abre a janela do que não veio (o menu Editar a oferece; R6a). */
   const [verOQueNaoVeio, setVerOQueNaoVeio] = useState<(() => void) | null>(null);
   const [avisoDoModelo, setAvisoDoModelo] = useState<string | null>(null);
@@ -733,37 +769,63 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
 
 
   /**
-   * A pessoa decidiu sobre o que o modelo mudou: aplica as mudanças marcadas na
-   * cópia do modelo do trabalho (as escolhas dele continuam por cima) e grava.
-   * O que ficou sem marca é lembrado no arquivo e não é perguntado de novo.
+   * A pessoa decidiu sobre o que o modelo mudou (R6k): uma linha de cada vez, na janelinha, e vale na hora. Cada decisão refaz a
+   * conta a partir da cópia do modelo como estava quando a pergunta chegou: as linhas em "Atualizar" entram, as outras ficam como
+   * estavam. Com todas decididas, a pergunta acaba e a marca some. O aviso traz o "Desfazer" (o que estava antes da decisão).
    */
-  const aplicarModeloMudou = (aceitas: string[]) => {
+  const decidirModeloMudou = (novas: Record<number, DecisaoDaMudanca>) => {
     if (!modeloMudou) return;
+    const antes = { modelo: modeloAtual.current, ajustes: ajustes.current, decisoes: decisoesDoModelo, pergunta: modeloMudou, origem: origemDoModelo.current };
     try {
       const { atual, mudou } = modeloMudou;
-      const feito = trabalhoComModeloNovo({ ...trabalho, modelo: modeloAtual.current, ajustes: ajustes.current }, atual, aceitas);
+      origemDoModelo.current ??= { modelo: modeloAtual.current, ajustes: ajustes.current };
+      const linhas = linhasDoModeloMudou(mudou);
+      const aceitas = chavesAtualizadas(linhas, novas);
+      const feito = trabalhoComModeloNovo({ ...trabalho, modelo: origemDoModelo.current.modelo, ajustes: origemDoModelo.current.ajustes }, atual, aceitas);
       // Antes de trocar: um modelo que não monta (com as escolhas do trabalho) não entra.
       normaDoTrabalho(feito.trabalho.modelo, estilosEmbutidos(), feito.trabalho.ajustes[feito.trabalho.modelo.identificacao.nome] ?? {});
-      const linhas = linhasDoModeloMudou(mudou);
-      const marcadas = new Set(aceitas);
-      const aplicadas = linhas.filter((l) => l.chaves.every((c) => marcadas.has(c))).length;
       ajustes.current = feito.trabalho.ajustes;
       usarModelo(feito.trabalho.modelo, false);
+      const completo = todasDecididas(linhas, novas);
+      setDecisoesDoModelo(novas);
+      if (completo) {
+        setModeloMudou(undefined);
+        setMudouAberta(false);
+        origemDoModelo.current = null;
+        setDecisoesDoModelo({});
+      }
+      const atualizadas = linhas.filter((_, i) => novas[i] === "atualizar").length;
       const saidas = feito.escolhasQueSairam.length;
-      setAvisoDoModelo(
-        (aplicadas === linhas.length
+      const frase = completo
+        ? atualizadas === linhas.length
           ? "As mudanças do modelo foram aplicadas neste trabalho."
-          : aplicadas === 0
+          : atualizadas === 0
             ? "O trabalho continua como estava. O Apud não vai perguntar de novo sobre estas mudanças."
-            : `Foram aplicadas ${aplicadas} de ${frasePorQuantidade(linhas.length)}. As outras ficam como estavam, e o Apud não vai perguntar de novo sobre elas.`) +
-          (saidas ? ` ${saidas === 1 ? "Uma escolha sua saiu" : `${saidas} escolhas suas saíram`} porque o modelo não ${saidas === 1 ? "a aceita" : "as aceita"} mais.` : ""),
-      );
-      setModeloMudou(undefined);
-      setMudouAberta(false);
+            : `Foram atualizadas ${atualizadas} de ${frasePorQuantidade(linhas.length)}. As outras ficam como estavam, e o Apud não vai perguntar de novo sobre elas.`
+        : `${atualizadas} de ${frasePorQuantidade(linhas.length)} atualizadas.`;
+      avisar({
+        texto: frase + (saidas ? ` ${saidas === 1 ? "Uma escolha sua saiu" : `${saidas} escolhas suas saíram`} porque o modelo não ${saidas === 1 ? "a aceita" : "as aceita"} mais.` : ""),
+        acoes: [
+          {
+            rotulo: "Desfazer",
+            aoClicar: () => {
+              ajustes.current = antes.ajustes;
+              usarModelo(antes.modelo, false);
+              origemDoModelo.current = antes.origem;
+              setDecisoesDoModelo(antes.decisoes);
+              setModeloMudou(antes.pergunta);
+            },
+          },
+        ],
+      });
     } catch (e) {
       setMudouAberta(false);
       setProblema(`Não consegui aplicar as mudanças do modelo: ${(e as Error).message}.`);
     }
+  };
+  const decidirTudoDoModelo = (decisao: DecisaoDaMudanca) => {
+    if (!modeloMudou) return;
+    decidirModeloMudou(Object.fromEntries(linhasDoModeloMudou(modeloMudou.mudou).map((_, i) => [i, decisao])));
   };
 
   /** No Editor de modelo: o modelo mudou (uma regra, Descartar, Salvar). O texto de exemplo se refaz com ele. */
@@ -1216,12 +1278,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [erroDeExportar]);
-  // O modelo mudou desde que o trabalho foi feito: o aviso ao abrir, e Modelo › Ver o que mudou… enquanto durar (a marca
-  // de estado no cabeçalho é da R6j).
+  // O modelo mudou desde que o trabalho foi feito: o aviso ao abrir, a marca "Modelo mudou" no cabeçalho e Modelo › Ver o que
+  // mudou… enquanto durar.
   useEffect(() => {
     if (!modeloMudou || edicao) return;
     return avisar({
-      texto: `O modelo ${modeloMudou.atual.identificacao.nome} mudou desde que este trabalho foi feito: ${frasePorQuantidade(linhasDoModeloMudou(modeloMudou.mudou).length)} para você decidir.`,
+      texto: `O modelo ${modeloMudou.atual.identificacao.nome} mudou`,
       acoes: [{ rotulo: "Ver o que mudou", aoClicar: () => setMudouAberta(true) }],
     });
     // Só uma vez, ao abrir (ou quando o modelo muda de novo).
@@ -1283,7 +1345,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             itens={() => itensDosModelos({ norma: modeloAtual.current.identificacao.id, modelos: opcoes, aoTrocarNorma: trocarNorma, aoSalvarComoModelo: () => setSalvarComoModelo(true) }).filter((i) => i.tipo !== "separador" || i.id !== "sep-modelos")}
           />
           {/* O lugar das marcas de estado: "Modelo mudou" (R6k) primeiro, depois "Obras travadas" (R6j). */}
-          <span className="md-cabecalho__marcas">{obrasTravadasEm && !edicao ? <MarcaDasObrasTravadas travadasEm={obrasTravadasEm} aoDestravar={() => pedirODestravar()} /> : null}</span>
+          <span className="md-cabecalho__marcas">
+            {modeloMudou && !edicao ? (
+              <MarcaDeEstado ref={marcaDoModelo} aoClicar={() => setMudouAberta((a) => !a)} aberta={mudouAberta} nome={`O modelo ${modeloMudou.atual.identificacao.nome} mudou: ver o que mudou`}>
+                Modelo mudou
+              </MarcaDeEstado>
+            ) : null}
+            {obrasTravadasEm && !edicao ? <MarcaDasObrasTravadas travadasEm={obrasTravadasEm} aoDestravar={() => pedirODestravar()} /> : null}
+          </span>
           <span className="md-cabecalho__resto" data-tauri-drag-region />
           <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
@@ -1297,6 +1366,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               modelos: opcoes,
               aoSalvarComoModelo: () => setSalvarComoModelo(true),
               painelAberto: painel,
+              ...(edicao ? {} : { opcoesNaJanela: true }),
               estruturaRecolhida: exibicao.estruturaRecolhida,
               verElementos: exibicao.verElementos,
               modoFoco: exibicao.modoFoco,
@@ -1410,7 +1480,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           reduzirAPrevia();
           if (janelaEstreita(larguraDaJanela)) setPainel(null);
         }}
-        colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do modelo" } : {})} />}
+        colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do modelo" } : { paineis: PAINEIS_DO_TRABALHO })} />}
         lateral={
           painel === "previa" ? (
             <Previa
@@ -1523,7 +1593,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         />
       )}
       {mudouAberta && modeloMudou && (
-        <JanelaOModeloMudou nomeDoModelo={modeloMudou.atual.identificacao.nome} mudou={modeloMudou.mudou} aoAplicar={aplicarModeloMudou} aoAdiar={() => setMudouAberta(false)} />
+        <JanelinhaDoModeloMudou
+          nomeDoModelo={modeloMudou.atual.identificacao.nome}
+          mudou={modeloMudou.mudou}
+          decisoes={decisoesDoModelo}
+          aoDecidir={(linha, decisao) => decidirModeloMudou({ ...decisoesDoModelo, [linha]: decisao })}
+          aoDecidirTudo={decidirTudoDoModelo}
+          ancora={marcaDoModelo}
+          aoFechar={() => setMudouAberta(false)}
+        />
       )}
       {janelaDeExportar && (
         <JanelaDeExportar
@@ -1593,6 +1671,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       {configuracoes && (
         <Configuracoes
           assunto={configuracoes.assunto}
+          {...(configuracoes.bloco ? { bloco: configuracoes.bloco } : {})}
           focarNaBusca={configuracoes.buscar}
           aoTrocarAssunto={(assunto) => setConfiguracoes({ assunto, buscar: false })}
           dados={dados.current}

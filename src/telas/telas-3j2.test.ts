@@ -112,7 +112,7 @@ describe("a folha de aprovação na Abertura", () => {
     expect(html).toContain('value="Marta Ribeiro"');
     expect(html).toContain("É o nome do campo Orientador");
     expect(html).toContain("Tirar da banca");
-    expect(html).toContain("Tirar</button>");
+    expect(html).toContain(">Tirar</span></button>");
     expect(html).toContain("+ Membro");
     // O orientador já está na banca: não oferece “+ Orientador”.
     expect(html).not.toContain("+ Orientador");

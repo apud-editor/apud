@@ -576,22 +576,14 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
   const fonte = valorEfetivo(modelo, "texto", "fonte")?.texto ?? "";
   const t = valorEfetivo(modelo, "texto", "tamanho")?.valor;
   const tamanho = t?.tipo === "medida" ? t.numero : undefined;
-  const par = modelo.atalhos.get("texto")?.get("fonte e tamanho");
-  const pares = par?.situacao.tipo === "escolha" ? par.situacao.opcoes : [];
-  const escritaDaFonte = (f: string): Escrita => {
-    if (!par) return [["fonte", f]];
-    const daNorma = pares.find((x) => normalizar(x).startsWith(normalizar(f) + " "));
-    return [["fonte e tamanho", daNorma ?? `${f} ${String(tamanho ?? 12).replace(".", ",")} pt`]];
-  };
-  const escritaDoTamanho = (n: number): Escrita => (par ? [["fonte e tamanho", `${fonte} ${n} pt`]] : [["tamanho", `${n} pt`]]);
-  const propriedades = par ? ["fonte e tamanho"] : ["fonte", "tamanho"];
+  const propriedades = propriedadesDaFonteDoTrabalho(modelo);
   const linhaDaFonte: LinhaDaJanelinha = {
     rotulo: "Fonte",
     forma: "opcoes",
     propriedades,
     deExcecao: false,
     doTrabalho: true,
-    opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: escritaDaFonte(f), todosEm: "texto" })),
+    opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: escritaDaFonteDoTrabalho(modelo, f), todosEm: "texto" })),
   };
   const linhaDoTamanho: LinhaDaJanelinha = {
     rotulo: "Tamanho",
@@ -599,7 +591,7 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
     propriedades,
     deExcecao: false,
     doTrabalho: true,
-    opcoes: TAMANHOS_DO_TRABALHO.map((n) => ({ rotulo: String(n), ativa: tamanho === n, escrita: escritaDoTamanho(n), todosEm: "texto" })),
+    opcoes: TAMANHOS_DO_TRABALHO.map((n) => ({ rotulo: String(n), ativa: tamanho === n, escrita: escritaDoTamanhoDoTrabalho(modelo, `${n} pt`), todosEm: "texto" })),
   };
   // O tamanho que não tem botão (10,5 pt, 13,5 pt…) vale pelo "Personalizar…"; na APA, escreve o par com a fonte de agora.
   return [
@@ -612,12 +604,43 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
           propriedade: propriedades[0],
           valor: valorEfetivo(modelo, "texto", "tamanho")?.texto ?? "",
           unidade: "pt",
-          escrever: (t) => (par ? [["fonte e tamanho", `${fonte} ${t}`]] : [["tamanho", t]]),
+          escrever: (texto) => escritaDoTamanhoDoTrabalho(modelo, texto),
         },
       ],
       "10,5 pt, 13 pt",
     ),
   ];
+}
+
+/** O par "fonte e tamanho" que a norma escolhe junto (a APA), se o modelo tem. */
+function paresDaNorma(modelo: ModeloResolvido) {
+  const par = modelo.atalhos.get("texto")?.get("fonte e tamanho");
+  return { par, pares: par?.situacao.tipo === "escolha" ? par.situacao.opcoes : [] };
+}
+
+/** As propriedades que a fonte e o tamanho do trabalho escrevem: o par na APA, cada uma sozinha na ABNT. */
+export function propriedadesDaFonteDoTrabalho(modelo: ModeloResolvido): string[] {
+  return paresDaNorma(modelo).par ? ["fonte e tamanho"] : ["fonte", "tamanho"];
+}
+
+/**
+ * O que escrever para trocar a fonte do trabalho. Na APA, a fonte leva o tamanho que a norma pede para ela
+ * ("Calibri 11 pt"); na ABNT, só a fonte.
+ */
+export function escritaDaFonteDoTrabalho(modelo: ModeloResolvido, fonte: string): Escrita {
+  const { par, pares } = paresDaNorma(modelo);
+  if (!par) return [["fonte", fonte]];
+  const t = valorEfetivo(modelo, "texto", "tamanho")?.valor;
+  const tamanho = t?.tipo === "medida" ? t.numero : undefined;
+  const daNorma = pares.find((x) => normalizar(x).startsWith(normalizar(fonte) + " "));
+  return [["fonte e tamanho", daNorma ?? `${fonte} ${String(tamanho ?? 12).replace(".", ",")} pt`]];
+}
+
+/** O que escrever para trocar o tamanho do trabalho ("12 pt"): na APA, o par com a fonte de agora. */
+export function escritaDoTamanhoDoTrabalho(modelo: ModeloResolvido, tamanho: string): Escrita {
+  const { par } = paresDaNorma(modelo);
+  const fonte = valorEfetivo(modelo, "texto", "fonte")?.texto ?? "";
+  return par ? [["fonte e tamanho", `${fonte} ${tamanho}`]] : [["tamanho", tamanho]];
 }
 
 /** As propriedades em que o bloco tem exceção, com o nome que a pessoa lê ("alinhamento", "página nova"). */

@@ -10,6 +10,7 @@ import type { ControleDaLinha, LinhaDoPainel, SecaoDoPainel } from "../modelos/p
 import type { ModeloResolvido } from "../modelos/tipos";
 import { NA_MARGEM, SEM_LIMITE, SOB_O_TEXTO_DA_ALINEA } from "../modelos/valores";
 import { alternarDestaque, FONTES_DO_TRABALHO, type Escrita, type ParteDoDestaque } from "./janelinha";
+import type { MudarTodos } from "./Ajustes";
 
 export type ModoDoPainel = "todos" | "este";
 
@@ -174,6 +175,43 @@ export function escreverSoEsteNoAlvo(modelo: ModeloResolvido, alvo: { elemento: 
   return { ok: true, excecoes, avisos };
 }
 
+/** O alvo em que a linha escreve: o elemento, as exceções de agora e quem as grava (o bloco do texto, uma peça da Abertura). */
+export interface AlvoQueEscreve {
+  elemento: string;
+  excecoes?: Excecoes;
+  escreverExcecoes: (excecoes: Excecoes | undefined) => void;
+}
+
+/** O que a tela mostra depois de escrever: o erro (o modelo recusou) ou os avisos. */
+export type DepoisDeEscrever = { erro: string | null; avisos: string[] };
+
+/**
+ * Escreve uma linha (R6k): em "todos os iguais" (ou numa linha do trabalho todo) nas escolhas do trabalho; em "só este",
+ * nas exceções do alvo. A mesma conta para o painel do Editor de modelo e para a página do bloco nas Configurações.
+ */
+export function escreverNaLinha(l: LinhaDoPainel, modo: ModoDoPainel, escrita: Escrita, alvo: AlvoQueEscreve, modelo: ModeloResolvido, aoMudarTodos: MudarTodos): DepoisDeEscrever {
+  if (escreveEmTodos(l, modo)) {
+    const r = aoMudarTodos(l.todosEm, escrita);
+    return r.ok ? { erro: null, avisos: r.avisos } : { erro: r.erro, avisos: [] };
+  }
+  const r = escreverSoEsteNoAlvo(modelo, alvo, escrita);
+  if (!r.ok) return { erro: r.erro, avisos: [] };
+  alvo.escreverExcecoes(r.excecoes);
+  return { erro: null, avisos: r.avisos };
+}
+
+/** "Voltar ao do modelo" de uma linha: o valor do modelo nas escolhas do trabalho, ou sem a exceção do alvo. */
+export function voltarNaLinha(l: LinhaDoPainel, modo: ModoDoPainel, base: ModeloResolvido, alvo: AlvoQueEscreve, aoMudarTodos: MudarTodos): DepoisDeEscrever {
+  if (escreveEmTodos(l, modo)) {
+    const texto = valorDoModeloNaLinha(base, l);
+    if (texto === undefined) return { erro: null, avisos: [] };
+    const r = aoMudarTodos(l.todosEm, escritaDaLinha(l, texto));
+    return { erro: r.ok ? null : r.erro, avisos: [] };
+  }
+  alvo.escreverExcecoes(voltarSoEsteNoAlvo(alvo, l.propriedade));
+  return { erro: null, avisos: [] };
+}
+
 /** "Voltar ao do modelo" no "só este": tira a exceção de uma propriedade. */
 export function voltarSoEsteNoAlvo(alvo: { excecoes?: Excecoes }, propriedade: string): Excecoes | undefined {
   return tirarExcecao(alvo.excecoes, propriedade);
@@ -193,6 +231,15 @@ export const PADRAO_DA_NORMA = "padrão";
 /** O valor de agora é o que a norma pede? (Sem a norma na linha, não há padrão.) */
 export function ehOPadraoDaNorma(valor: string, daNorma: LinhaDoPainel["daNorma"]): boolean {
   return !!daNorma && valor.toLocaleLowerCase("pt-BR") === daNorma.texto.toLocaleLowerCase("pt-BR");
+}
+
+/**
+ * "Diferente da norma" (M-38): o valor de agora não é o que a norma do trabalho pede, seja qual for o modelo dele (ABNT, APA,
+ * Vancouver, o da pessoa): `daNorma` é o valor do modelo de base, sem as escolhas do trabalho nem a exceção do bloco.
+ * Sem a norma na linha (o modelo não diz nada ali), não há o que comparar.
+ */
+export function diferenteDaNorma(l: LinhaDoPainel, valor: string): boolean {
+  return !!l.daNorma && !ehOPadraoDaNorma(valor, l.daNorma);
 }
 
 /**

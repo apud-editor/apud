@@ -1,5 +1,7 @@
 import { useId } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
+import { Botao } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
 import { comMembroNovo, comOrientadorNaBanca, comParteDoMembro, haOrientadorNaBanca, membrosNaTela, moverMembro, PARTES_DO_MEMBRO, ROTULO_DA_PARTE, semMembro } from "./banca";
 
 interface Props {
@@ -23,61 +25,67 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
   const membros = membrosNaTela(dados);
   const temOrientador = haOrientadorNaBanca(dados);
   return (
-    <div className="ab-banca" role="group" aria-label="Membros da banca examinadora">
-      {membros.length === 0 && <p className="dica ab-banca-vazia">Nenhum membro ainda. Ponha o orientador e os outros, na ordem em que devem sair.</p>}
+    <div className="mb" role="group" aria-label="Membros da banca examinadora">
+      {membros.length === 0 && <p className="mb-vazio">Nenhum membro ainda. Ponha o orientador e os outros, na ordem em que devem sair.</p>}
       {membros.map((m, i) => {
         const nome = m.orientador ? "Orientador(a)" : `Membro ${i + 1}`;
         return (
-          <fieldset key={i} className="ab-membro">
-            <legend>{nome}</legend>
-            <div className="ab-membro-campos">
-              {PARTES_DO_MEMBRO.map((parte, j) => {
-                const id = `${base}-${i}-${parte}`;
-                const { rotulo, exemplo } = ROTULO_DA_PARTE[parte];
-                return (
-                  <label key={parte} className={`ab-membro-campo ${parte}`} htmlFor={id}>
-                    <span className="ab-parte-rotulo">{rotulo}</span>
-                    <input
-                      id={id}
-                      value={m[parte]}
-                      autoComplete="off"
-                      autoFocus={!!focarAoAbrir && i === 0 && j === 0}
-                      placeholder={parte === "funcao" && m.orientador ? funcaoDoOrientador || exemplo : exemplo}
-                      onChange={(e) => aoMudar(comParteDoMembro(dados, i, parte, e.target.value))}
-                    />
-                    {parte === "nome" && m.orientador && <span className="dica ab-parte-dica">É o nome do campo Orientador: escrever aqui muda lá.</span>}
-                  </label>
-                );
-              })}
-            </div>
-            <div className="ab-membro-botoes">
-              <button type="button" className="mini" aria-label={`Subir ${nome.toLowerCase()}`} disabled={i === 0} onClick={() => aoMudar(moverMembro(dados, i, "cima"))}>
+          <fieldset key={i} className="mb-membro">
+            <legend className="ap-so-leitor">{nome}</legend>
+            <div className="mb-topo">
+              <span className="mb-nome" aria-hidden="true">
+                {nome}
+              </span>
+              <Botao variante="quieto" altura={24} aria-label={`Subir ${nome.toLowerCase()}`} disabled={i === 0} onClick={() => aoMudar(moverMembro(dados, i, "cima"))}>
                 ↑
-              </button>
-              <button type="button" className="mini" aria-label={`Descer ${nome.toLowerCase()}`} disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))}>
+              </Botao>
+              <Botao variante="quieto" altura={24} aria-label={`Descer ${nome.toLowerCase()}`} disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))}>
                 ↓
-              </button>
-              <button
-                type="button"
-                className="mini"
+              </Botao>
+              <Botao
+                variante="quieto"
+                altura={24}
                 aria-label={m.orientador ? "Tirar o orientador da banca" : `Tirar o membro ${i + 1}`}
                 title={m.orientador ? "Tira só da banca: o nome continua no campo Orientador." : undefined}
                 onClick={() => aoMudar(semMembro(dados, i))}
               >
                 {m.orientador ? "Tirar da banca" : "Tirar"}
-              </button>
+              </Botao>
+            </div>
+            <div className="mb-campos">
+              {PARTES_DO_MEMBRO.map((parte, j) => {
+                const id = `${base}-${i}-${parte}`;
+                const { rotulo, exemplo } = ROTULO_DA_PARTE[parte];
+                return (
+                  <div key={parte} className={`mb-campo mb-campo--${parte}`}>
+                    <label className="mb-rotulo" htmlFor={id}>
+                      {rotulo}
+                    </label>
+                    <CampoDeTexto
+                      id={id}
+                      rotulo={rotulo}
+                      value={m[parte]}
+                      autoComplete="off"
+                      autoFocus={!!focarAoAbrir && i === 0 && j === 0}
+                      placeholder={parte === "funcao" && m.orientador ? funcaoDoOrientador || exemplo : exemplo}
+                      onChange={(texto) => aoMudar(comParteDoMembro(dados, i, parte, texto))}
+                    />
+                    {parte === "nome" && m.orientador && <span className="mb-dica">É o nome do campo Orientador: escrever aqui muda lá.</span>}
+                  </div>
+                );
+              })}
             </div>
           </fieldset>
         );
       })}
-      <div className="ab-banca-botoes">
-        <button type="button" className="btn" onClick={() => aoMudar(comMembroNovo(dados))}>
+      <div className="mb-botoes">
+        <Botao altura={28} onClick={() => aoMudar(comMembroNovo(dados))}>
           + Membro
-        </button>
+        </Botao>
         {!temOrientador && (
-          <button type="button" className="btn" title="O nome vem do campo Orientador" onClick={() => aoMudar(comOrientadorNaBanca(dados))}>
+          <Botao altura={28} title="O nome vem do campo Orientador" onClick={() => aoMudar(comOrientadorNaBanca(dados))}>
             + Orientador
-          </button>
+          </Botao>
         )}
       </div>
     </div>

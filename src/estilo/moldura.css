@@ -185,10 +185,21 @@
   padding: 0 var(--esp-8);
   cursor: pointer;
 }
+/* "Diferente da norma" (M-38): o valor que a pessoa mudou fica em `destaque` e em negrito, sem ponto e sem tom de erro. */
+.md-barra__campo .ap-campo__entrada[data-diferente] {
+  color: var(--destaque);
+  font-weight: 600;
+}
+.md-barra__botao-de-valor {
+  display: inline-flex;
+}
+.md-barra__botao-de-valor[data-diferente] .ap-icone {
+  color: var(--destaque);
+}
 .md-barra__resto {
   flex: 1 1 0;
 }
-.md-barra__ver[data-ligado] > .ap-botao {
+.md-barra__ver[data-ligado] > .ap-botao:not(:disabled) {
   background: var(--marcado);
   color: var(--destaque);
 }

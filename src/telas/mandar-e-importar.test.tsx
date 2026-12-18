@@ -3,7 +3,6 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import type { PastaDeModelos } from "../arquivos/armazenamento";
@@ -11,9 +10,9 @@ import { escreverArquivoDeModelo, lerArquivoDeModelo, modeloAPartirDe, novaRevis
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import { arquivoParaMandar, conferirModelosDaPessoa } from "../modelos/da-pessoa";
 import { importarModelo } from "../modelos/importar";
-import JanelaOModeloMudou from "./JanelaOModeloMudou";
 import { avisoDeImportado, avisoDeMandado, ehArquivoDeModelo, mandarModelo, planoDaImportacao, resumoDoPlano } from "./mandar-e-importar";
 import { oQueMudou } from "../modelos/mudou";
+import { linhasDoModeloMudou } from "./o-modelo-mudou";
 import type { ValorNoModelo } from "../modelos/tipos";
 
 const raiz = join(import.meta.dirname, "..", "..");
@@ -127,21 +126,16 @@ describe("importar o arquivo que alguém mandou", () => {
 
 // A janela de importar (refeita na R6h) é testada em modelos/tela-modelos.test.tsx.
 describe("as janelas", () => {
-  const html = (e: React.ReactElement) => renderToStaticMarkup(e);
-
-  it("o modelo mudou: uma linha por mudança, com a caixa marcada, os botões e a nota da revisão", () => {
+  it("o modelo mudou: uma linha por mudança, com o lugar, o antes e o depois (a janelinha é testada em janela-o-modelo-mudou.test.tsx)", () => {
     const arquivosNovos = doApud.map((a) =>
       a.nome === "apa.txt"
         ? { ...a, conteudo: a.conteudo.replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) + 1}`).replace(/^fonte e tamanho: Times New Roman 12 pt( +\|)/m, "fonte e tamanho: Arial 11 pt$1") }
         : a,
     );
     const mudou = oQueMudou(carregarModelo("apa.txt"), resolvidoDe(arquivosNovos, "APA"))!;
-    const s = html(<JanelaOModeloMudou nomeDoModelo="APA" mudou={mudou} aoAplicar={() => {}} aoAdiar={() => {}} />);
-    expect(s).toContain("O modelo “APA” mudou");
+    const s = JSON.stringify(linhasDoModeloMudou(mudou));
     expect(s).toContain("Texto › fonte e tamanho");
     expect(s).toContain("Arial");
-    expect(s).toContain("checked");
-    for (const botao of ["Agora não", "Recusar todas", "Aplicar as marcadas"]) expect(s).toContain(botao);
   });
 });
 

@@ -735,3 +735,11 @@ Eram os itens 12 e 13 do grupo "Etapa 6" em `pendencias.md`, a parte "a lista da
 - **A dica da gaveta sem abas** (item 34c).
 - **Colar levando a obra, o aviso de correção em outros trabalhos, os volumes à vista, "Exportar…" no lugar do menu "Levar…" e a confirmação de apagar** (M-17, M-49, M-50, M-51, M-52).
 
+## Resolvidas na R6k, configurar (18/12/2026)
+Eram os itens 1, 3 e 9 do grupo "Etapa 6" em `pendencias.md`, a parte "Modelo mudou" do item 24, o ⚙ do item 31, o "Ver elementos" ligado do item 25 e os M-36, M-37, M-38, M-40, M-41, M-42 (⚙) e M-67 (tela do trabalho) do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6k.md`.
+- **O valor escrito à mão** (item 1): o motor aceita qualquer número dentro dos limites (tamanho de 6 a 72 pt, em passos de meio ponto; entrelinha de 1 a 3; recuo da primeira linha de 0 a 5 cm; recuo à esquerda de 0 a 10 cm…). Fora do limite, o campo diz o limite numa frase curta e guarda o valor de antes. A barra nunca escreve onde o PDF não muda ("sem efeito"): um teste percorre todos os blocos e campos em três modelos e compara o PDF.
+- **A APA e os outros modelos no "diferente da norma"** (item 3): vale para a ABNT, a APA, o Vancouver e o modelo da pessoa, com teste de cada um ("na APA: 2").
+- **O campo aberto com o menu junto** (item 9): o menu do campo da barra abre com "Todos os iguais · Só este" à vista.
+- **O "Modelo mudou" na tela do trabalho** (parte do item 24): o aviso, a marca no cabeçalho e a janelinha de 468 px, ligados ao `o-modelo-mudou.ts`; a janela de antes saiu.
+- **O ⚙ de um cartão e de uma linha da Abertura** (parte do item 31): na `Janelinha`.
+- **O "Ver elementos" ligado** (parte do item 25): a barra já mostrava o `destaque`, mas o hover do botão quieto o apagava; a regra agora tem o mesmo peso (teste em `src/estilo/ver-elementos-ligado.test.ts`).

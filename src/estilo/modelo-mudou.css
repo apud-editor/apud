@@ -1,0 +1,53 @@
+/* "O modelo mudou" (R6k): a janelinha que a marca do cabeçalho abre (468 px). Uma linha por mudança, com o lugar, o antes e o
+   depois; à direita, Manter e Atualizar; no pé, Manter tudo e Atualizar tudo. Só as variáveis do sistema de design. */
+.mm {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--fonte-interface);
+}
+.mm-linhas {
+  display: flex;
+  flex-direction: column;
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+}
+.mm-linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: var(--esp-8) var(--esp-4);
+  border-bottom: 1px solid var(--linha-leve);
+}
+.mm-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.mm-lugar {
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.mm-valor {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  overflow-wrap: anywhere;
+}
+.mm-valor strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+.mm-pe {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-8);
+  padding-top: var(--esp-12);
+}
+/* O que a pessoa escolheu naquela linha fica no fundo `marcado`, com a letra em `destaque`. */
+.mm-linha .ap-botao[data-escolhida] {
+  background: var(--marcado);
+  color: var(--destaque);
+  font-weight: 600;
+}

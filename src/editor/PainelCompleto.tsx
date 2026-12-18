@@ -21,18 +21,17 @@ import { MARCA_DO_ESC } from "../telas/foco-dos-paineis";
 import { MARCA_DO_FECHAR } from "../telas/foco-na-peca";
 
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import type { Escrita } from "./janelinha";
 import {
   completarValor,
-  escreveEmTodos,
-  escreverSoEsteNoAlvo,
+  escreverNaLinha,
   escritaDaLinha,
   linhaSoParaLer,
   linhasNaTela,
   secoesDaAba,
-  valorDoModeloNaLinha,
   valorNaTela,
-  voltarSoEsteNoAlvo,
+  voltarNaLinha,
   type ModoDoPainel,
 } from "./painel-controles";
 
@@ -180,35 +179,15 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
   const escrever = (l: LinhaDoPainel, escrita: Escrita) => {
     if (!alvo) return;
-    if (escreveEmTodos(l, modo)) {
-      const r = aoMudarTodos(l.todosEm, escrita);
-      setErro(r.ok ? null : r.erro);
-      setAvisos(r.ok ? (edicao ? r.avisos.map(avisoParaOModelo) : r.avisos) : []);
-      return;
-    }
-    const r = escreverSoEsteNoAlvo(modelo, alvo, escrita);
-    if (!r.ok) {
-      setErro(r.erro);
-      setAvisos([]);
-      return;
-    }
-    alvo.escreverExcecoes(r.excecoes);
-    setErro(null);
-    setAvisos(r.avisos);
+    const r = escreverNaLinha(l, modo, escrita, alvo, modelo, aoMudarTodos);
+    setErro(r.erro);
+    setAvisos(edicao ? r.avisos.map(avisoParaOModelo) : r.avisos);
   };
 
   const voltar = (l: LinhaDoPainel) => {
     if (!alvo) return;
-    if (escreveEmTodos(l, modo)) {
-      const texto = valorDoModeloNaLinha(base, l);
-      if (texto === undefined) return;
-      const r = aoMudarTodos(l.todosEm, escritaDaLinha(l, texto));
-      setErro(r.ok ? null : r.erro);
-      setAvisos([]);
-      return;
-    }
-    alvo.escreverExcecoes(voltarSoEsteNoAlvo(alvo, l.propriedade));
-    setErro(null);
+    const r = voltarNaLinha(l, modo, base, alvo, aoMudarTodos);
+    setErro(r.erro);
     setAvisos([]);
   };
 
@@ -261,7 +240,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     return (
       <section key={secao.elemento} className="pc-secao" aria-label={secao.nome}>
         {comNome && <h3 className="pc-secao-nome">{secao.nome}</h3>}
-        {explicacaoDaSecao(modelo, secao.elemento) && <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, secao.elemento)}</p>}
+        {edicao && explicacaoDaSecao(modelo, secao.elemento) && <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, secao.elemento)}</p>}
         {grupos.map((g) => (
           <Fragment key={g.aba ?? "linhas"}>
             {g.aba && grupos.length > 1 && <h4 className="pc-grupo-aba">{ROTULO_DA_ABA[g.aba]}</h4>}
@@ -300,14 +279,16 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       {edicao ? (
         <p className="dica pc-dica">Muda o modelo {edicao.nome}: vale em todo trabalho que o usa.</p>
       ) : painel.aceitaSoEste ? (
-        <div className="janelinha-seg pc-modo" role="group" aria-label="Aplicar a">
-          <button type="button" className={modo === "todos" ? "on" : ""} aria-pressed={modo === "todos"} onClick={() => setModo("todos")}>
-            Todos os iguais
-          </button>
-          <button type="button" className={modo === "este" ? "on" : ""} aria-pressed={modo === "este"} onClick={() => setModo("este")}>
-            Só {alvo.frase}
-            {temExcecoes && <span className="pc-ponto" aria-label="com exceção" />}
-          </button>
+        <div className="pc-modo" data-com-excecao={temExcecoes ? "" : undefined}>
+          <EscolhaEntrePoucas<ModoDoPainel>
+            rotulo="Aplicar a"
+            valor={modo}
+            aoMudar={setModo}
+            opcoes={[
+              { valor: "todos", rotulo: "Todos os iguais" },
+              { valor: "este", rotulo: `Só ${alvo.frase}` },
+            ]}
+          />
         </div>
       ) : null}
 
@@ -322,7 +303,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       </div>}
 
       {erro && (
-        <p className="janelinha-erro" role="alert">
+        <p className="pc-erro" role="alert">
           {erro}
         </p>
       )}

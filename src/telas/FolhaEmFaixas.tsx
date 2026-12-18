@@ -26,7 +26,10 @@ import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { FAIXAS, type Abertura, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca, linhasDoDado } from "../forma/pecas";
-import { JanelinhaDoBloco, type MudarTodos } from "../editor/Ajustes";
+import type { MudarTodos } from "../editor/Ajustes";
+import { JanelinhaDeAjustes, linhasDoEngrenagem } from "../editor/JanelinhaDeAjustes";
+import { Botao } from "../pecas/Botao";
+import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { useEdicaoDoModelo } from "../editor/edicao-do-modelo";
 import { ELEMENTO_DA_FOLHA } from "../forma/pecas";
 import { Icone } from "../editor/icones";
@@ -56,7 +59,6 @@ import {
   moverPeca,
   nomeDaPeca,
   nomeDoCampo,
-  origemDaPeca,
   pecaFicaNoMesmoLugar,
   pecaSemExcecoes,
   porPeca,
@@ -112,7 +114,6 @@ const escolherImagem = () => escolherArquivo(TIPOS_ACEITOS, lerImagemDoArquivo);
 
 const chaveDoLugar = (l: LugarDaPeca) => `${l.faixa}-${l.indice}`;
 const mesmoLugar = (a: LugarDaPeca | null | undefined, b: LugarDaPeca | null | undefined) => !!a && !!b && a.faixa === b.faixa && a.indice === b.indice;
-const DE_UMA: Record<NomeDaFaixa, string> = { topo: "o Topo", meio: "o Meio", pe: "o Pé" };
 /** "em" + a faixa: no Topo, no Meio, no Pé. */
 const EM_UMA: Record<NomeDaFaixa, string> = { topo: "no Topo", meio: "no Meio", pe: "no Pé" };
 const NOME_DA_FAIXA: Record<NomeDaFaixa, string> = { topo: "Topo", meio: "Meio", pe: "Pé" };
@@ -964,34 +965,16 @@ interface PropsDosAjustes {
 }
 
 function AjustesDaPeca(p: PropsDosAjustes) {
-  const [aplicarA, setAplicarA] = useState<AplicarA>(p.peca.excecoes ? "este" : "todos");
+  // No Editor de modelo (4b-6a), o ⚙ da peça só muda a forma (no modelo): mudar de lugar, escrever só aqui e apagar são do trabalho.
+  const edicao = useEdicaoDoModelo();
+  // O ⚙ muda só a peça dele; no Editor de modelo não há "só esta peça": tudo muda o modelo.
+  const aplicarA: AplicarA = edicao ? "todos" : "este";
   const esperaDaImagem = useEspera(Boolean(p.lendoImagem));
-  const [avisos, setAvisos] = useState<string[]>([]);
+  const [, setAvisos] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
-  const caixa = useRef<HTMLDivElement>(null);
   const { aoFechar } = p;
-
-  useEffect(() => {
-    const fora = (ev: MouseEvent) => {
-      const alvo = ev.target as Element | null;
-      if (!caixa.current?.contains(alvo) && !alvo?.closest?.(".ab-peca-engrenagem")) aoFechar();
-    };
-    // Esc fecha mesmo com o foco fora da janelinha (na peça, por exemplo); o foco volta ao ⚙ da peça.
-    const esc = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape" || ev.defaultPrevented) return;
-      ev.preventDefault();
-      const engrenagem = caixa.current?.closest(".ab-peca-lugar")?.querySelector<HTMLElement>(".ab-peca-engrenagem");
-      aoFechar();
-      engrenagem?.focus();
-    };
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", esc);
-    caixa.current?.scrollIntoView?.({ block: "nearest" });
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [aoFechar]);
+  // O ⚙ da peça é a âncora da janelinha, e o foco volta a ele ao fechar.
+  const engrenagem = { get current(): HTMLElement | null { return document.querySelector<HTMLElement>('.ab-peca-engrenagem[aria-expanded="true"]'); } };
 
   const escolher = (escrita: Escrita, todosEm?: string) => {
     setErro(null);
@@ -1009,94 +992,79 @@ function AjustesDaPeca(p: PropsDosAjustes) {
     setAvisos(r.avisos);
   };
 
-  // No Editor de modelo (4b-6a), o ⚙ da peça só muda a forma (no modelo): mudar de lugar, escrever só aqui e apagar são do trabalho.
-  const edicao = useEdicaoDoModelo();
   // Na capa, na folha de rosto e na de aprovação, mudar de lugar e apagar mudam as peças do modelo (4b-6c).
   const soAForma = !!edicao && p.folha === "paginaDeTitulo";
-  const cima = soAForma ? null : lacunaAoMoverPeca(p.faixas, p.lugar, "cima");
-  const baixo = soAForma ? null : lacunaAoMoverPeca(p.faixas, p.lugar, "baixo");
   const dado = p.peca.tipo === "dado";
   const escritoAqui = dado && p.peca.tipo === "dado" && p.peca.texto !== undefined;
 
+  const faixaDaPeca = p.lugar.faixa;
   return (
-    <div ref={caixa} className="ab-janelinha-peca">
-      <JanelinhaDoBloco
-        nome={`${nomeDaPeca(p.peca, p.folha)}${p.nome !== nomeDaPeca(p.peca, p.folha) ? ` (${p.nome})` : ""}`}
-        origem={origemDaPeca(p.modelo, p.peca, aplicarA, p.nomeDoModelo, p.folha)}
-        linhas={linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha)}
-        aplicarA={aplicarA}
-        excecoes={excecoesDaPeca(p.peca, p.folha)}
-        avisos={avisos}
-        erro={erro}
-        aoMudarAplicarA={(a) => {
-          setAplicarA(a);
-          setAvisos([]);
-          setErro(null);
-        }}
-        aoEscolher={escolher}
-        aoMaisOpcoes={p.aoMaisOpcoes && (() => {
+    <JanelinhaDeAjustes
+      nome={`${nomeDaPeca(p.peca, p.folha)}${p.nome !== nomeDaPeca(p.peca, p.folha) ? ` (${p.nome})` : ""}`}
+      ancora={engrenagem}
+      devolverFoco={engrenagem}
+      linhas={linhasDoEngrenagem(linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha), null)}
+      aoEscolher={escolher}
+      excecoes={edicao ? [] : excecoesDaPeca(p.peca, p.folha)}
+      nomeDoQueVolta={edicao ? edicao.nomeDeCima : "modelo"}
+      erro={erro}
+      aoVoltar={() => {
+        setAvisos([]);
+        p.aoTrocar(pecaSemExcecoes(p.peca, p.folha));
+      }}
+      aoFechar={aoFechar}
+      aoAvancadas={
+        p.aoMaisOpcoes &&
+        (() => {
           p.aoMaisOpcoes!(aplicarA);
           aoFechar();
-        })}
-        aoVoltar={() => {
-          setAvisos([]);
-          p.aoTrocar(pecaSemExcecoes(p.peca, p.folha));
-        }}
-        aoFechar={aoFechar}
-        podeMover={{ cima: !!cima, baixo: !!baixo }}
-        aoMover={(sentido) => p.aoMover(sentido === "cima" ? cima : baixo)}
-        soEste={{ rotulo: "Só esta", marca: " · só nesta", soNeste: "só esta" }}
-        semMover={soAForma}
-        outrosLugares={
-          <div className="ab-mover-faixa">
-            <p className="janelinha-rotulo">Mover para a faixa</p>
-            <div className="janelinha-seg" role="group" aria-label="Mover para a faixa">
-              {FAIXAS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  className={f === p.lugar.faixa ? "on" : ""}
-                  aria-pressed={f === p.lugar.faixa}
-                  aria-label={`Mover para ${DE_UMA[f]}`}
-                  onClick={() => p.aoMover(lacunaNaFaixa(p.faixas, p.lugar, f))}
-                >
-                  {NOME_DA_FAIXA[f]}
-                </button>
-              ))}
+        })
+      }
+      extras={
+        soAForma ? undefined : (
+          <div className="aj-extras">
+            {/* Mudar de faixa: Topo, Meio ou Pé. As setas de mover são da alça da peça. */}
+            <div className="aj-linha">
+              <span className="aj-linha__rotulo">Faixa</span>
+              <EscolhaEntrePoucas
+                rotulo="Mover para a faixa"
+                opcoes={FAIXAS.map((f) => ({ valor: f, rotulo: NOME_DA_FAIXA[f] }))}
+                valor={faixaDaPeca}
+                aoMudar={(f) => {
+                  if (f !== faixaDaPeca) p.aoMover(lacunaNaFaixa(p.faixas, p.lugar, f));
+                }}
+              />
+            </div>
+            <div className="aj-acoes">
+              {dado && !escritoAqui && !edicao && (
+                <Botao variante="quieto" onClick={p.aoEscreverSoAqui} title="O texto passa a ser só desta folha; o dado do trabalho não muda">
+                  Escrever diferente só aqui
+                </Botao>
+              )}
+              {escritoAqui && (
+                <Botao variante="quieto" onClick={p.aoVoltarAoDado} title="A peça volta a mostrar o dado do trabalho">
+                  Voltar ao dado do trabalho
+                </Botao>
+              )}
+              {p.peca.tipo === "logo" && (
+                <Botao variante="quieto" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
+                  {p.lendoImagem || esperaDaImagem.visivel ? (
+                    <>
+                      {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
+                      Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
+                    </>
+                  ) : (
+                    "Trocar a imagem…"
+                  )}
+                </Botao>
+              )}
+              <Botao variante="perigoso" onClick={p.aoApagar} title={dado ? "A peça sai desta folha; o dado continua nas Configurações › Dados" : "A peça sai desta folha"}>
+                Apagar a peça
+              </Botao>
             </div>
           </div>
-        }
-        classe="janelinha-da-peca"
-        extras={soAForma ? undefined : 
-          <div className="janelinha-mover ab-peca-extras">
-            {dado && !escritoAqui && !edicao && (
-              <button type="button" className="btn" onClick={p.aoEscreverSoAqui} title="O texto passa a ser só desta folha; o dado do trabalho não muda">
-                Escrever diferente só aqui
-              </button>
-            )}
-            {escritoAqui && (
-              <button type="button" className="btn" onClick={p.aoVoltarAoDado} title="A peça volta a mostrar o dado do trabalho">
-                Voltar ao dado do trabalho
-              </button>
-            )}
-            {p.peca.tipo === "logo" && (
-              <button type="button" className="btn" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
-                {p.lendoImagem || esperaDaImagem.visivel ? (
-                  <>
-                    {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
-                    Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
-                  </>
-                ) : (
-                  "Trocar a imagem…"
-                )}
-              </button>
-            )}
-            <button type="button" className="btn" onClick={p.aoApagar} title={dado ? "A peça sai desta folha; o dado continua nas Configurações › Dados" : "A peça sai desta folha"}>
-              Apagar a peça
-            </button>
-          </div>
-        }
-      />
-    </div>
+        )
+      }
+    />
   );
 }

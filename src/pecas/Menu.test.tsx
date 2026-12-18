@@ -227,6 +227,19 @@ describe("o Menu", () => {
     });
   });
 
+  describe("o alto do menu nos campos da barra (R6k)", () => {
+    it("“O trabalho todo · Só este”: o primeiro botão troca de nome", async () => {
+      await abrir({ escopo: { valor: "todos", aoMudar() {}, rotuloDeTodos: "O trabalho todo" } });
+      const radios = Array.from(document.body.querySelectorAll<HTMLElement>('[data-escopo] [role="radio"]'));
+      expect(radios.map((r) => r.textContent)).toEqual(["O trabalho todo", "Só este"]);
+    });
+    it("só “todos”: o alto diz o que vale, sem escolha", async () => {
+      await abrir({ escopo: { valor: "todos", aoMudar() {}, soTodos: true } });
+      expect(document.body.querySelectorAll('[data-escopo] [role="radio"]')).toHaveLength(0);
+      expect(document.body.querySelector(".ap-menu__escopo--so")?.textContent).toBe("Todos os iguais");
+    });
+  });
+
   describe("a posição", () => {
     it("abre embaixo do botão, alinhada pela esquerda dele", async () => {
       medidas({ left: 100, top: 40, width: 80, height: 32 });

@@ -49,10 +49,10 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     div.remove();
   });
 
-  async function abrirOTrabalho() {
+  async function abrirOTrabalho(aoAbrirPainel?: (modo: "todos" | "este") => void) {
     const titulos = new TitulosDoTrabalho();
     titulos.mudar(carregarModelo("abnt.txt"), "disciplina");
-    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} />));
+    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} aoAbrirPainel={aoAbrirPainel} />));
     const texto = div.querySelector<HTMLElement>(".ProseMirror")!;
     await act(async () => {
       texto.focus();
@@ -62,33 +62,37 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     return texto;
   }
   const apertar = (alvo: Element, tecla: Partial<KeyboardEventInit>) => act(async () => void alvo.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...tecla })));
-  const janelinha = () => div.querySelector<HTMLElement>(".janelinha-do-bloco");
+  // A janelinha é a peça: mora num portal no corpo da página.
+  const janelinha = () => document.querySelector<HTMLElement>(".ap-janelinha");
 
-  it("o clique num campo de valor da barra (a letra) abre a janelinha, e o mesmo clique não a fecha (R6a)", async () => {
+  it("o clique num campo de valor da barra abre o menu junto, com “Todos os iguais · Só este”, e não o ⚙ (R6k)", async () => {
     await abrirOTrabalho();
-    const campo = div.querySelector<HTMLInputElement>('.md-barra__campo input[aria-label="Letra"], .md-barra__campo:nth-of-type(2) input')!;
+    const campo = div.querySelector<HTMLInputElement>('[data-campo-da-barra="entrelinha"] input')!;
     expect(campo).not.toBeNull();
-    // No navegador, o React roda os efeitos do mousedown antes de ele chegar ao documento: o "clique fora" que a janelinha
-    // acabou de ligar ouvia o mesmo mousedown e a fechava na hora (o jsdom, dentro do act(), não repete essa ordem). O
-    // campo conta como "dentro" dos ajustes, como o ⚙.
-    expect(campo.closest("[data-ajustes]")).not.toBeNull();
-    // O botão do alinhamento, que também abre os ajustes, é do mesmo jeito.
-    const alinhamento = div.querySelector('.md-barra button[aria-haspopup="dialog"][aria-label^="Alinhamento"]');
-    expect(alinhamento).not.toBeNull();
-    expect(alinhamento!.closest("[data-ajustes]")).not.toBeNull();
-    await act(async () => {
-      campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-      campo.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
-      campo.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      await espera(20);
-    });
-    expect(janelinha()).not.toBeNull();
-    // Um segundo clique no campo fecha (alternar), como o Alt+F.
     await act(async () => {
       campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
       await espera(20);
     });
+    expect(document.querySelector(".ap-menu [data-escopo]")?.textContent).toContain("Só este");
     expect(janelinha()).toBeNull();
+  });
+
+  it("o menu do tamanho diz “Todos os parágrafos”, para ninguém achar que muda títulos e tabelas; o da letra segue “O trabalho todo” (R6k)", async () => {
+    await abrirOTrabalho();
+    const abrirMenu = async (id: string) => {
+      const campo = div.querySelector<HTMLInputElement>(`[data-campo-da-barra="${id}"] input`)!;
+      await act(async () => {
+        campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+        await espera(20);
+      });
+      return document.querySelector(".ap-menu__escopo")?.textContent ?? "";
+    };
+    const tamanho = await abrirMenu("tamanho");
+    expect(tamanho).toContain("Todos os parágrafos");
+    expect(tamanho).not.toContain("O trabalho todo");
+    await apertar(document.activeElement!, { key: "Escape", code: "Escape" });
+    await act(async () => void (await espera(30)));
+    expect(await abrirMenu("letra")).toContain("O trabalho todo");
   });
 
   it("o Alt+F abre a janelinha e leva o foco para dentro dela, não para o botão Fechar", async () => {
@@ -97,7 +101,7 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     expect(janelinha()).not.toBeNull();
     const foco = document.activeElement as HTMLElement;
     expect(janelinha()!.contains(foco)).toBe(true);
-    expect(foco.getAttribute("aria-label")).not.toBe("Fechar os ajustes");
+    expect(foco.getAttribute("aria-label")).not.toBe("Fechar");
   });
 
   it("o Esc fecha a janelinha e devolve o foco ao texto, no mesmo ponto", async () => {
@@ -109,5 +113,25 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     expect(janelinha()).toBeNull();
     expect(document.activeElement).toBe(texto);
     expect(window.getSelection()!.anchorOffset).toBe(antes);
+  });
+
+  it("“Opções avançadas…” abre a janela das Configurações, e o texto não toma o foco de volta (R6k)", async () => {
+    // A janela pega o foco ao abrir; aqui, um botão fora do texto faz esse papel.
+    const daJanela = document.createElement("button");
+    document.body.appendChild(daJanela);
+    const pedidos: string[] = [];
+    const texto = await abrirOTrabalho((modo) => {
+      pedidos.push(modo);
+      daJanela.focus();
+    });
+    await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });
+    const avancadas = Array.from(janelinha()!.querySelectorAll("button")).find((b) => /Opções avançadas/.test(b.textContent ?? ""))!;
+    await act(async () => {
+      avancadas.click();
+      await espera(30);
+    });
+    expect(pedidos).toHaveLength(1);
+    expect(document.activeElement).toBe(daJanela);
+    daJanela.remove();
   });
 });

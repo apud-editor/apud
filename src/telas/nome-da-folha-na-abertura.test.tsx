@@ -65,10 +65,10 @@ describe("a Abertura no texto", () => {
   it("o ⚙ da capa não repete o PDF; o da página em branco tem o “Pôr um PDF pronto…”", async () => {
     await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "paginaEmBranco" } as never] }));
     await abrirOEngrenagem("Capa");
-    expect(div.querySelector(".ab-janelinha")?.textContent).not.toContain("PDF pronto");
+    expect(document.querySelector(".ab-janelinha")?.textContent).not.toContain("PDF pronto");
     await abrirOEngrenagem("Capa");
     await abrirOEngrenagem("Página em branco");
-    const botao = Array.from(div.querySelectorAll<HTMLButtonElement>(".ab-janelinha button")).find((b) => b.textContent?.includes("PDF pronto"));
+    const botao = Array.from(document.querySelectorAll<HTMLButtonElement>(".ab-janelinha button")).find((b) => b.textContent?.includes("PDF pronto"));
     expect(botao?.textContent).toBe("Pôr um PDF pronto…");
     expect(botao?.className).toContain("ab-pdf-pronto");
   });
@@ -85,6 +85,6 @@ describe("a Abertura no texto", () => {
   it("as outras folhas (resumo, sumário) não oferecem PDF pronto", async () => {
     await montar(abertura({ blocos: [{ tipo: "sumario" }] }));
     await abrirOEngrenagem("Sumário");
-    expect(div.querySelector(".ab-janelinha")?.textContent).not.toContain("PDF pronto");
+    expect(document.querySelector(".ab-janelinha")?.textContent).not.toContain("PDF pronto");
   });
 });
