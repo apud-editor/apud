@@ -29,8 +29,8 @@ interface Props {
   problemaDoOutro: (rotulos: RotulosDoResumo) => string | null;
 }
 
-const LARGURA_DA_PRIMEIRA = 272;
-const LARGURA_DA_SEGUNDA = 240;
+const LARGURA_DA_PRIMEIRA = 300;
+const LARGURA_DA_SEGUNDA = 260;
 const VAO = 8;
 
 export default function MenuDeAdicionar({ aberto, aoAlternar, opcoes, nomeDaNorma, aoEscolher, aoIrA, problemaDoOutro }: Props) {
@@ -124,18 +124,22 @@ function ListasDoAdicionar({
     return () => clearTimeout(t);
   }, [segunda]);
 
-  const aEtiqueta = (o: Opcoes[number]) => [o.dica, o.naoPedido ? `${quemPede(nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede` : "", o.guardado ? "texto guardado" : ""].filter(Boolean).join(" · ");
+  // R6m-1, polimento: o aviso é um selo na mesma linha do nome; a descrição (só a página em branco, a ficha e a folha de aprovação
+  // têm) fica embaixo, em até três linhas. Nada disto impede de adicionar: a peça entra e sai no PDF do mesmo jeito.
+  const oSelo = (o: Opcoes[number]) => [o.naoPedido ? `${quemPede(nomeDaNorma)} não pede` : "", o.guardado ? "texto guardado" : ""].filter(Boolean).join(" · ");
+  const comMaiuscula = (t: string) => t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1);
 
   const primeira = useMemo<ItemDoMenu[]>(
     () =>
       opcoes.map((o) => {
         const abre = o.idiomas ? "idiomas" : o.listas ? "listas" : null;
-        const detalhe = aEtiqueta(o);
+        const selo = oSelo(o);
         return {
           tipo: "item" as const,
           id: o.tipo,
           rotulo: o.rotulo,
-          ...(detalhe ? { detalhe } : {}),
+          ...(selo ? { selo } : {}),
+          ...(o.dica ? { detalhe: comMaiuscula(o.dica), detalheEmLinhas: true } : {}),
           ...(abre ? { marca: "seta-direita" as const } : {}),
           // A linha da segunda lista aberta fica com o fundo de quem está em cima (o mesmo do mouse).
           ...(abre && abre === segunda ? { forcar: "hover" } : {}),
@@ -160,17 +164,21 @@ function ListasDoAdicionar({
     if (segunda === "idiomas") {
       const linhas = doResumo.filter((i) => !i.pedeRotulos);
       const outro = doResumo.find((i) => i.pedeRotulos);
-      const itens: ItemDoMenu[] = linhas.map((i) => ({
+      // "Resumo (Inglês)" vira "Inglês": o título da lista já diz "Resumo em…". O que já está na abertura mostra "✓ Na abertura"
+      // (o mouse troca por "Ir até"); o que falta mostra "+".
+      const itens: ItemDoMenu[] = [{ tipo: "grupo", id: "g-idiomas", rotulo: "Resumo em…" }];
+      itens.push(...linhas.map((i): ItemDoMenu => ({
         tipo: "item" as const,
         id: `${i.idioma}-${i.rotulo}`,
-        rotulo: i.rotulo,
-        ...(i.naAbertura ? { irAte: true } : !i.naAbertura && i.guardado ? { detalhe: "texto guardado" } : {}),
+        rotulo: i.rotulo.replace(/^Resumo \((.*)\)$/, "$1"),
+        ...(i.naAbertura ? { irAte: true, estado: { icone: "marcado" as const, texto: "Na abertura" } } : { estado: { icone: "novo" as const } }),
+        ...(!i.naAbertura && i.guardado ? { selo: "texto guardado" } : {}),
         aoEscolher: () => {
           if (i.naAbertura && i.indice !== undefined) aoIrA(i.indice);
           else aoEscolher("resumo", i.idioma, i.rotulos);
           aoFechar();
         },
-      }));
+      })));
       if (outro) itens.push({ tipo: "separador", id: "s-outro" }, { tipo: "item", id: "outro", rotulo: outro.rotulo, marca: "seta-direita", aoEscolher: () => aoPedirOutro() });
       return itens;
     }
@@ -179,7 +187,7 @@ function ListasDoAdicionar({
         tipo: "item" as const,
         id: x.especie ?? "todas",
         rotulo: x.rotulo,
-        ...(x.naAbertura ? { irAte: true } : {}),
+        ...(x.naAbertura ? { irAte: true, estado: { icone: "marcado" as const, texto: "Na abertura" } } : { estado: { icone: "novo" as const } }),
         aoEscolher: () => {
           if (x.naAbertura && x.indice !== undefined) aoIrA(x.indice);
           else aoEscolher(tipoDaLista, undefined, undefined, x.especie);

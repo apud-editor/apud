@@ -23,11 +23,11 @@
 }
 .ab-listas__a {
   flex: none;
-  width: 272px;
+  width: 300px;
 }
 .ab-listas__b {
   flex: none;
-  width: 240px;
+  width: 260px;
 }
 .ab-listas .ap-menu[data-em-palco] {
   width: 100%;

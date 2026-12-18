@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { TipoDaAbertura } from "../documento/modelo";
 import { Botao } from "../pecas/Botao";
+import { Etiqueta } from "../pecas/Etiqueta";
 import { Janela } from "../pecas/Janela";
 import { Selecionar } from "../pecas/Selecionar";
 import { quemPede } from "./abertura";
-import type { PerguntaDaTroca } from "./troca-de-norma";
+import type { ItemDaTroca, PerguntaDaTroca } from "./troca-de-norma";
 
 interface Props {
   pergunta: PerguntaDaTroca;
@@ -32,49 +33,55 @@ export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter }: Props) {
     mudar(novo);
   };
 
+  const mudancas = tirar.size + por.size;
+  const textoDoAplicar = mudancas === 0 ? "Aplicar" : mudancas === 1 ? "Aplicar 1 mudança" : `Aplicar ${mudancas} mudanças`;
+  // Os que perderiam mais que o texto vêm em outro grupo, desmarcados: o nome diz por quê.
+  const simples = pergunta.naoPede.filter((i) => !i.perde);
+  const comPerda = pergunta.naoPede.filter((i) => i.perde);
+  const linha = (i: ItemDaTroca, conjunto: Set<TipoDaAbertura>, mudar: (s: Set<TipoDaAbertura>) => void) => (
+    <label key={i.tipo} className="je-item" title={i.perde}>
+      <Selecionar nome={i.rotulo} marcado={conjunto.has(i.tipo)} aoMudar={() => alternar(conjunto, mudar, i.tipo)} />
+      <span className="je-item__nome">{i.rotulo}</span>
+      {i.perde && <Etiqueta tom="cinza">{i.perde.startsWith("a ficha") ? "perde a ficha posta" : "perde o arranjo da folha"}</Etiqueta>}
+    </label>
+  );
+
   return (
     <Janela
       titulo={`O trabalho agora segue a ${pergunta.norma}`}
       aoFechar={aoManter}
-      largura={560}
+      largura={640}
       acoes={
         <>
           <Botao altura={36} onClick={aoManter}>
             Deixar como está
           </Botao>
           <Botao altura={36} variante="principal" data-foco-inicial onClick={() => aoAplicar([...tirar], [...por])}>
-            Aplicar
+            {textoDoAplicar}
           </Botao>
         </>
       }
     >
       <div className="je-form">
-        <p className="je-explica" id="explica-a-troca">
-          A norma é um ponto de partida: o que estiver na Abertura sai no PDF em qualquer norma. Escolha o que mudar.
-        </p>
         {pergunta.naoPede.length > 0 && (
           <fieldset className="je-grupo">
-            <legend className="je-pergunta">{quem} não pede estes elementos. Tirar da abertura? O texto escrito fica guardado e volta com “Adicionar à abertura”.</legend>
-            {pergunta.naoPede.map((i) => (
-              <label key={i.tipo} className="je-item">
-                <Selecionar nome={i.rotulo} marcado={tirar.has(i.tipo)} aoMudar={() => alternar(tirar, setTirar, i.tipo)} />
-                <span>
-                  {i.rotulo}
-                  {i.perde && <span className="je-item__perde"> · {i.perde}</span>}
-                </span>
-              </label>
-            ))}
+            <legend className="je-pergunta">
+              {quem} não pede {pergunta.naoPede.length === 1 ? "este elemento" : `estes ${pergunta.naoPede.length} elementos`}
+            </legend>
+            <p className="je-dica">Os marcados saem da abertura; o texto escrito fica guardado e volta em “Adicionar à abertura”.</p>
+            {simples.length > 0 && <div className="je-itens">{simples.map((i) => linha(i, tirar, setTirar))}</div>}
+          </fieldset>
+        )}
+        {comPerda.length > 0 && (
+          <fieldset className="je-grupo">
+            <legend className="je-pergunta">Ficam, para não perder o que você arrumou</legend>
+            <div className="je-itens">{comPerda.map((i) => linha(i, tirar, setTirar))}</div>
           </fieldset>
         )}
         {pergunta.comecaCom.length > 0 && (
           <fieldset className="je-grupo">
-            <legend className="je-pergunta">Num trabalho novo deste tipo, {quem.replace(/^A /, "a ").replace(/^O /, "o ")} já vem com estes. Pôr na abertura?</legend>
-            {pergunta.comecaCom.map((i) => (
-              <label key={i.tipo} className="je-item">
-                <Selecionar nome={i.rotulo} marcado={por.has(i.tipo)} aoMudar={() => alternar(por, setPor, i.tipo)} />
-                <span>{i.rotulo}</span>
-              </label>
-            ))}
+            <legend className="je-pergunta">{quem} já traz, num trabalho novo</legend>
+            <div className="je-itens">{pergunta.comecaCom.map((i) => linha(i, por, setPor))}</div>
           </fieldset>
         )}
       </div>

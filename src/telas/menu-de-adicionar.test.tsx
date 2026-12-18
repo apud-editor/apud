@@ -94,8 +94,26 @@ describe("o + Adicionar da Abertura", () => {
     expect(document.querySelector(".ab-listas__a")).not.toBeNull();
     expect(document.querySelector(".ab-listas__b")).toBeNull();
     expect(linha("Dedicatória").textContent).toContain("texto guardado");
-    expect(linha("Epígrafe").textContent).toContain("a ABNT não pede");
+    expect(linha("Epígrafe").textContent).toContain("A ABNT não pede");
     expect(document.querySelector(".ab-adicionar")!.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("“A ABNT não pede” é um selo na mesma linha, e não impede de adicionar (R6m-1, polimento)", async () => {
+    await abrir();
+    const epigrafe = linha("Epígrafe");
+    expect(epigrafe.querySelector(".ap-etiqueta")?.textContent).toBe("A ABNT não pede");
+    await clicar(epigrafe);
+    expect(escolhas).toEqual([["epigrafe"]]);
+  });
+
+  it("a segunda lista diz “Resumo em…”, o que já está na abertura (✓ Na abertura, com “Ir até” ao passar o mouse) e o que se pode pôr (+)", async () => {
+    await abrir();
+    await clicar(linha("Resumo"));
+    expect(document.querySelector(".ab-listas__b")!.textContent).toContain("Resumo em…");
+    expect(linha("Português").querySelector(".ap-menu__estado")?.textContent).toBe("Na abertura");
+    expect(linha("Português").querySelector(".ap-menu__ir-ate")?.textContent).toBe("Ir até");
+    expect(linha("Inglês").querySelector(".ap-menu__estado")?.textContent).toBe("");
+    expect(linha("Inglês").querySelector(".ap-menu__ir-ate")).toBeNull();
   });
 
   it("uma peça simples entra na abertura e fecha a lista", async () => {
@@ -109,8 +127,8 @@ describe("o + Adicionar da Abertura", () => {
     await abrir();
     await clicar(linha("Resumo"));
     expect(document.querySelector(".ab-listas__b")).not.toBeNull();
-    expect(linha("Resumo (Inglês)").textContent).toContain("texto guardado");
-    await clicar(linha("Resumo (Inglês)"));
+    expect(linha("Inglês").textContent).toContain("texto guardado");
+    await clicar(linha("Inglês"));
     expect(escolhas[0]!.slice(0, 2)).toEqual(["resumo", "en"]);
     expect(aberto).toBe(false);
   });
@@ -118,7 +136,7 @@ describe("o + Adicionar da Abertura", () => {
   it("um resumo que já está na abertura leva até ele em vez de pôr outro", async () => {
     await abrir();
     await clicar(linha("Resumo"));
-    await clicar(linha("Resumo (Português)"));
+    await clicar(linha("Português"));
     expect(foiA).toEqual([3]);
     expect(escolhas).toEqual([]);
   });
@@ -134,7 +152,7 @@ describe("o + Adicionar da Abertura", () => {
   it("ArrowLeft na segunda lista volta à primeira sem fechar tudo", async () => {
     await abrir();
     await clicar(linha("Resumo"));
-    const naSegunda = linha("Resumo (Espanhol)");
+    const naSegunda = linha("Espanhol");
     await act(async () => {
       naSegunda.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
     });
