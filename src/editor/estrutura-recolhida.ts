@@ -6,6 +6,8 @@
 
 export const CHAVE_DA_ESTRUTURA_RECOLHIDA = "apud:estrutura-recolhida";
 export const ESTRUTURA_RECOLHIDA_PADRAO = false;
+/** O índice do Editor de modelo (a gaveta da esquerda dele) guarda a escolha dele à parte (R6m-1, pendência 39c): esconder um não esconde o outro. */
+export const CHAVE_DO_INDICE_RECOLHIDO = "apud:indice-do-modelo-recolhido";
 
 /** Onde a escolha fica guardada (o armazenamento do navegador; os testes trocam). */
 export interface ArmazemDaEstrutura {
@@ -22,9 +24,9 @@ function armazemPadrao(): ArmazemDaEstrutura | null {
 }
 
 /** A escolha guardada, ou o padrão (à mostra) se não há ou se o guardado não faz sentido. */
-export function lerEstruturaRecolhida(armazem: ArmazemDaEstrutura | null = armazemPadrao()): boolean {
+export function lerEstruturaRecolhida(armazem: ArmazemDaEstrutura | null = armazemPadrao(), chave: string = CHAVE_DA_ESTRUTURA_RECOLHIDA): boolean {
   try {
-    const guardado = armazem?.getItem(CHAVE_DA_ESTRUTURA_RECOLHIDA);
+    const guardado = armazem?.getItem(chave);
     if (guardado === "sim") return true;
     if (guardado === "nao") return false;
     return ESTRUTURA_RECOLHIDA_PADRAO;
@@ -34,10 +36,10 @@ export function lerEstruturaRecolhida(armazem: ArmazemDaEstrutura | null = armaz
 }
 
 /** Guarda a escolha. Devolve false se o computador recusou (a escolha vale até fechar o programa). */
-export function gravarEstruturaRecolhida(recolhida: boolean, armazem: ArmazemDaEstrutura | null = armazemPadrao()): boolean {
+export function gravarEstruturaRecolhida(recolhida: boolean, armazem: ArmazemDaEstrutura | null = armazemPadrao(), chave: string = CHAVE_DA_ESTRUTURA_RECOLHIDA): boolean {
   try {
     if (!armazem) return false;
-    armazem.setItem(CHAVE_DA_ESTRUTURA_RECOLHIDA, recolhida ? "sim" : "nao");
+    armazem.setItem(chave, recolhida ? "sim" : "nao");
     return true;
   } catch {
     return false;

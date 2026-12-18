@@ -61,7 +61,7 @@ import type { ComandosDoEditor, ObrasDoColar, PedidoDeInsercao } from "./comando
 import { trocarObrasNoTexto } from "./trocar-obras-no-texto";
 import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
-import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
+import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { textoDaCitacao } from "../citacoes/todas";
 import { citacaoDoCadastro, ControleDoArroba, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
@@ -236,6 +236,12 @@ export default function Editor({
   const largura = useLarguraDaJanela();
   const direitaAgora: Direita = modoFoco ? null : (direita ?? null);
   const lugar = lugarDoTexto({ janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima, previaAmpliada });
+  // A gaveta da esquerda é a Estrutura ou, no Editor de modelo, o índice das regras: cada uma guarda a sua escolha de esconder.
+  const indiceNaEsquerda = !!esquerda;
+  useLayoutEffect(() => {
+    definirGavetaDaEsquerda(indiceNaEsquerda ? "indice" : "estrutura");
+    return () => definirGavetaDaEsquerda("estrutura");
+  }, [indiceNaEsquerda]);
   const estruturaTirada = tiraAEstrutura(largura, direitaAgora);
   useLayoutEffect(() => definirEstruturaTirada(estruturaTirada), [estruturaTirada]);
   useEffect(() => () => definirEstruturaTirada(false), []);

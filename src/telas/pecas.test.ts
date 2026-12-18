@@ -23,6 +23,7 @@ import {
   lacunaDaSolturaNaFolha,
   lacunaNaFaixa,
   linhasDaPeca,
+  linhasDoEngrenagemDaPeca,
   logoDoTrabalho,
   moverPeca,
   nomeDaPeca,
@@ -190,6 +191,25 @@ describe("as peças na tela", () => {
 
 describe("o ⚙ da peça", () => {
   const titulo = d("titulo");
+
+  // R6m-1: o ⚙ da peça mostra só posição, tamanho e destaque; o resto vai para as "Opções avançadas…".
+  it("R6m-1: o ⚙ da peça fica com posição, tamanho e destaque; o resto sai da janelinha mas continua no elemento", () => {
+    const doEngrenagem = (campo: Parameters<typeof d>[0]) => linhasDoEngrenagemDaPeca(linhasDaPeca(abnt, d(campo), "este")).map((l) => l.rotulo);
+    expect(doEngrenagem("autores")).toEqual(["Posição na página", "Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho"]);
+    // O que a Univali pôs no caminho curto (subtítulo, cidade antes da data, função e instituição da banca) saiu da janelinha…
+    for (const campo of ["titulo", "dataDeAprovacao", "banca"] as const) {
+      const todas = linhasDaPeca(abnt, d(campo), "este").map((l) => l.rotulo);
+      const ficam = doEngrenagem(campo);
+      expect(ficam).not.toContain("Espaço antes");
+      expect(ficam).not.toContain("Afastar da peça de cima");
+      expect(ficam).not.toContain("Subtítulo");
+      expect(ficam).not.toContain("Cidade antes da data");
+      expect(ficam).not.toContain("Função");
+      // …mas continuam em `linhasDaPeca` (a fonte das Opções avançadas): nada se perdeu.
+      expect(todas.length).toBeGreaterThan(ficam.length);
+    }
+    expect(linhasDaPeca(abnt, d("titulo"), "este").map((l) => l.rotulo)).toEqual(expect.arrayContaining(["Espaço antes", "Afastar da peça de cima", "Subtítulo"]));
+  });
 
   it("3n-4b: o título, a data de aprovação e a banca ganham as linhas da Univali, sempre para todos os iguais", () => {
     const rotulos = (campo: Parameters<typeof d>[0]) => linhasDaPeca(abnt, d(campo), "este").map((l) => l.rotulo);

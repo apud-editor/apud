@@ -166,6 +166,12 @@
   width: var(--altura-28);
   cursor: pointer;
 }
+/* Com as barras azuis da margem (o menu do tamanho, da entrelinha ou do alinhamento aberto), a barra passaria por cima
+   do ⚙ e da alça: eles esperam (R6m-1). */
+[data-com-barras-do-alcance] > .alca,
+[data-com-barras-do-alcance] > .engrenagem {
+  visibility: hidden;
+}
 .alca:hover,
 .engrenagem:hover {
   background: var(--hover);

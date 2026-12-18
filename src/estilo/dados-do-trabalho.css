@@ -1,32 +1,6 @@
-/* O que mora dentro do ⚙ de um cartão da Abertura (a peça Janelinha põe a caixa e o título; R6k). */
-.ab-janelinha {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-6);
-  padding: var(--esp-8) var(--esp-4) var(--esp-4);
-}
-.ab-janelinha .ab-linha {
-  margin-top: var(--esp-6);
-  font-size: var(--letra-14);
-}
-.ab-idioma {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-}
-.ab-voltar-ao-modelo {
-  margin-top: var(--esp-12);
-}
-
 .escolhas-atalho {
   display: flex;
   flex-direction: column;
   gap: var(--esp-8);
   align-items: flex-start;
-}
-
-/* Aviso de número de título fora de ordem, na estrutura. */
-.aviso-de-numero {
-  color: var(--aviso-texto);
 }

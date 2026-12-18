@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { deBase64 } from "../conversor/elementos";
 import type { Imagem } from "../documento/modelo";
-import { Icone } from "../editor/icones";
+import IconeDaPeca from "../pecas/Icone";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { LARGURA_DA_MINIATURA, type DesenharPdf } from "../pdf/desenho";
@@ -52,7 +52,7 @@ export default function MiniaturaDoPdf({ imagem, alt = "", desenhar }: { imagem:
   if (miniatura && !espera.visivel) return <img className="ab-ficha-miniatura" src={miniatura} alt={alt} />;
   return (
     <span className="ab-ficha-pdf" aria-hidden="true">
-      {espera.visivel ? <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} /> : <Icone nome="arquivo" tamanho={26} />}
+      {espera.visivel ? <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} /> : <IconeDaPeca nome="trabalho" tamanho={20} />}
       <span>{desenhando ? "Desenhando" : "PDF"}</span>
     </span>
   );

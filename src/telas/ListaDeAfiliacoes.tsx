@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
+import { Botao } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
 import type { FormaDasAfiliacoes, QuandoNumerarAsAfiliacoes } from "../forma/afiliacoes";
 import { alternarLigacao, comNovaAfiliacao, comTextoDaAfiliacao, ligado, moverAfiliacao, previaDasAfiliacoes, semAfiliacao } from "./afiliacoes";
 
@@ -73,14 +75,13 @@ export default function ListaDeAfiliacoes({
 }) {
   const base = useId();
   const lista = dados.afiliacoes ?? [];
-  const campos = useRef<Array<HTMLInputElement | null>>([]);
   const focar = useRef<number | null>(focarAoAbrir ? Math.max(0, lista.findIndex((a) => !a.texto.trim())) : null);
 
   useEffect(() => {
     if (focar.current === null) return;
     const k = focar.current;
     focar.current = null;
-    campos.current[k]?.focus();
+    document.getElementById(`${base}-afiliacao-${k}`)?.focus();
   });
 
   const previa = forma ? previaDasAfiliacoes(dados, forma.forma, forma.numeros) : null;
@@ -93,39 +94,36 @@ export default function ListaDeAfiliacoes({
           <span className="numero-da-afiliacao" aria-hidden="true">
             {k + 1}
           </span>
-          <input
-            ref={(el) => {
-              campos.current[k] = el;
-            }}
+          <CampoDeTexto
             id={`${base}-afiliacao-${k}`}
-            aria-label={`Afiliação ${k + 1}`}
+            rotulo={`Afiliação ${k + 1}`}
             placeholder="Departamento, instituição"
             value={a.texto}
             autoComplete="off"
-            onChange={(e) => aoMudar(comTextoDaAfiliacao(dados, k, e.target.value))}
+            onChange={(v) => aoMudar(comTextoDaAfiliacao(dados, k, v))}
           />
-          <button type="button" className="mini" aria-label={`Subir a afiliação ${k + 1}`} disabled={k === 0} onClick={() => aoMudar(moverAfiliacao(dados, k, k - 1))}>
+          <Botao variante="quieto" altura={24} aria-label={`Subir a afiliação ${k + 1}`} disabled={k === 0} onClick={() => aoMudar(moverAfiliacao(dados, k, k - 1))}>
             ↑
-          </button>
-          <button type="button" className="mini" aria-label={`Descer a afiliação ${k + 1}`} disabled={k === lista.length - 1} onClick={() => aoMudar(moverAfiliacao(dados, k, k + 1))}>
+          </Botao>
+          <Botao variante="quieto" altura={24} aria-label={`Descer a afiliação ${k + 1}`} disabled={k === lista.length - 1} onClick={() => aoMudar(moverAfiliacao(dados, k, k + 1))}>
             ↓
-          </button>
-          <button type="button" className="mini" aria-label={`Apagar a afiliação ${k + 1}`} onClick={() => aoMudar(semAfiliacao(dados, k))}>
+          </Botao>
+          <Botao variante="quieto" altura={24} aria-label={`Apagar a afiliação ${k + 1}`} onClick={() => aoMudar(semAfiliacao(dados, k))}>
             Apagar
-          </button>
+          </Botao>
         </div>
       ))}
       <div>
-        <button
-          type="button"
-          className="mini"
+        <Botao
+          variante="quieto"
+          altura={28}
           onClick={() => {
             focar.current = lista.length;
             aoMudar(comNovaAfiliacao(dados));
           }}
         >
           + Afiliação
-        </button>
+        </Botao>
       </div>
 
       {comMarcasNosAutores && variosAutores && lista.length > 0 && (
@@ -139,7 +137,7 @@ export default function ListaDeAfiliacoes({
         </div>
       )}
 
-      <p className="dica-form">
+      <p className="pc-nota">
         {variosAutores
           ? "Os números ao lado de cada autor dizem de quem é cada afiliação. No PDF, os números seguem a ordem dos autores."
           : "Uma afiliação por linha, como deve sair. Apagando todas, a afiliação volta a ser o curso e a instituição."}
@@ -157,12 +155,12 @@ export default function ListaDeAfiliacoes({
         </div>
       )}
       {previa && previa.semAfiliacao.length > 0 && (
-        <p className="dica-form" role="status">
+        <p className="pc-nota" role="status">
           {previa.semAfiliacao.length === 1 ? `${previa.semAfiliacao[0]} ainda não tem afiliação` : `${previa.semAfiliacao.join(", ")} ainda não têm afiliação`}: {comMarcasNosAutores ? "marque os números ao lado do nome, acima." : "marque os números ao lado do nome, em Autores."}
         </p>
       )}
       {previa && previa.deNinguem.length > 0 && (
-        <p className="aviso-form" role="status">
+        <p className="af-aviso" role="status">
           {avisoDeNinguem(previa.deNinguem, forma?.forma === "nota de rodapé")}
         </p>
       )}

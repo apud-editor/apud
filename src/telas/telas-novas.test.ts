@@ -226,7 +226,7 @@ describe("Abertura em blocos no editor", () => {
   it("a página de título da APA se arruma como a capa: alça, ⚙ por peça e o “+” nas três faixas", () => {
     const html = areaDaAbertura(abertura({ blocos: [{ tipo: "paginaDeTitulo" }] }), "APA");
     for (const faixa of ["Topo", "Meio", "Pé"]) expect(html).toContain(`>${faixa}<`);
-    expect(html).toContain("ab-alca");
+    expect(html).toContain("data-alca");
     expect(html).toContain("Ajustes da peça Título");
     expect(html.match(/aria-label="Pôr uma linha [^"]*, no começo"/g)).toHaveLength(3);
     // No modo estudante não há linha de cabeçalho nem nota do autor.

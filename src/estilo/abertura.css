@@ -160,34 +160,9 @@
   margin: 0;
 }
 
-/* As alças (do cartão solto e de cada peça da folha): ⋮ em `icone`, 24 × 28. */
-.ab-alca,
-.ab-peca-engrenagem {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--altura-24);
-  height: var(--altura-28);
-  padding: 0;
-  border: 0;
-  border-radius: var(--canto-6);
-  background: none;
-  color: var(--icone);
-  cursor: pointer;
-}
-.ab-alca {
+/* A alça (do cartão solto e de cada peça da folha) é o BotaoDeIcone "mover"; ela só pede a mão de arrastar. */
+[data-alca] {
   cursor: grab;
-}
-.ab-alca:hover,
-.ab-peca-engrenagem:hover,
-.ab-peca-engrenagem[aria-expanded="true"] {
-  background: var(--hover);
-  color: var(--texto);
-}
-.ab-alca:focus-visible,
-.ab-peca-engrenagem:focus-visible {
-  outline: var(--contorno-foco);
-  outline-offset: calc(var(--contorno-foco-folga) * -1);
 }
 
 .ab-cabeca-do-cartao {
@@ -207,6 +182,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   user-select: none;
+}
+/* "(sem título ainda)" na lista montada pelo Apud. */
+.ab-sem-titulo {
+  color: var(--texto-2);
 }
 .ab-etiqueta-do-cartao {
   display: inline-flex;
@@ -519,15 +498,29 @@
   outline: var(--contorno-foco);
   outline-offset: calc(var(--contorno-foco-folga) * -1);
 }
-.ab-peca.editando > .dica,
-.ab-peca.editando > .erro-campo {
+.ab-peca.editando > .ab-nota,
+.ab-peca.editando > .ab-erro {
   flex-basis: 100%;
   margin: var(--esp-2) 0 0 calc(132px + var(--esp-12));
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
-.ab-peca.editando > .dica {
+.ab-peca.editando > .ab-nota {
   color: var(--texto-2);
+}
+.ab-peca.editando > .ab-erro {
+  color: var(--perigo);
+}
+/* A nota e o erro dos cartões da Abertura (o que o campo faz; o que falta). */
+.ab-nota {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ab-erro {
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
 }
 
 /* A logo: uma miniatura sobre o papel (as logos são feitas para o papel branco, também no tema escuro). */
@@ -565,7 +558,7 @@
 }
 
 /* As peças de vários campos (a afiliação e a nota do autor) e a linha da banca da folha de aprovação (a banca por dentro
-   também mora em Configurações › Dados e segue o estilo de lá: abertura-recolhida.css). */
+   também mora em Configurações › Dados: configuracoes.css). */
 .ab-peca-partes {
   align-items: flex-start;
 }
@@ -595,6 +588,11 @@
   flex-wrap: wrap;
   gap: var(--esp-8);
 }
+.ab-banca-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
 .ab-partes-botoes {
   flex-basis: 100%;
   margin: var(--esp-4) 0 0 calc(132px + var(--esp-12));
@@ -607,7 +605,7 @@
 .ab-peca-banca > .ab-peca-rotulo {
   width: auto;
 }
-.ab-peca.editando.ab-peca-banca > .dica {
+.ab-peca.editando.ab-peca-banca > .ab-nota {
   margin-left: 0;
 }
 
@@ -661,31 +659,6 @@
 .ab-cabecalho-conta.passou {
   color: var(--falta-letra);
   font-weight: 600;
-}
-.ab-cabecalho-engrenagem {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--altura-24);
-  height: var(--altura-24);
-  padding: 0;
-  border: 0;
-  border-radius: var(--canto-6);
-  background: none;
-  color: var(--icone);
-  cursor: pointer;
-}
-.ab-cabecalho-engrenagem:hover:not(:disabled) {
-  background: var(--hover);
-  color: var(--texto);
-}
-.ab-cabecalho-engrenagem:focus-visible {
-  outline: var(--contorno-foco);
-  outline-offset: calc(var(--contorno-foco-folga) * -1);
-}
-.ab-cabecalho-engrenagem:disabled {
-  color: var(--apagado);
-  cursor: default;
 }
 .ab-cabecalho-aviso {
   flex-basis: 100%;

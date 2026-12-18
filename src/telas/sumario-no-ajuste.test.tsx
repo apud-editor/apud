@@ -43,13 +43,13 @@ describe("as linhas do ⚙ do Sumário (3n-4c)", () => {
 describe("o ⚙ do Sumário desenhado", () => {
   const desenhar = (m: typeof abnt) => renderToStaticMarkup(<SumarioNoAjuste modelo={m} aoMudarTodos={() => ({ ok: true, avisos: [] })} />);
 
-  it("mostra as entradas, diz que vale para o trabalho todo e manda os destaques para “Mais opções…”", () => {
+  it("mostra as entradas, diz que vale para o trabalho todo e manda os destaques para “Opções avançadas…”", () => {
     const html = desenhar(abnt);
     expect(html).toContain("Entradas");
     expect(html).toContain("Alinhadas pelo número");
     expect(html).toContain("Recuadas por nível");
     expect(html).toContain("trabalho todo");
-    expect(html).toContain("Mais opções…");
+    expect(html).toContain("Opções avançadas…");
     expect(html).not.toContain("Recuo de cada nível");
   });
 

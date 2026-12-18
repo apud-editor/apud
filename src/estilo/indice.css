@@ -23,7 +23,6 @@
 @import "./janela-de-citar.css";
 @import "./painel-de-fonte-e-estilo.css";
 @import "./partes-do-trabalho.css";
-@import "./abertura-recolhida.css";
 @import "./painel-trabalhos-e-modelos.css";
 @import "./modelos-importar-exportar.css";
 @import "./biblioteca.css";
@@ -74,3 +73,4 @@
 @import "./configuracoes-dados.css";
 @import "./notas-e-fora-da-norma.css";
 @import "./abertura-adicionar.css";
+@import "./afiliacoes.css";

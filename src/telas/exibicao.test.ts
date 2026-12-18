@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CHAVE_DA_ESTRUTURA_RECOLHIDA } from "../editor/estrutura-recolhida";
-import { alternarEstrutura, alternarModoFoco, definirEstruturaTirada, alternarVerElementos, haAlgoAbertoNaFrente, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, zerarExibicao } from "./exibicao";
+import { CHAVE_DA_ESTRUTURA_RECOLHIDA, CHAVE_DO_INDICE_RECOLHIDO } from "../editor/estrutura-recolhida";
+import { alternarEstrutura, alternarModoFoco, definirEstruturaTirada, definirGavetaDaEsquerda, alternarVerElementos, haAlgoAbertoNaFrente, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, zerarExibicao } from "./exibicao";
 
 beforeEach(() => {
   localStorage.clear();
@@ -32,6 +32,33 @@ describe("o que a tela do trabalho mostra", () => {
     expect(localStorage.length).toBe(1);
     zerarExibicao();
     expect(lerExibicao()).toEqual({ estruturaRecolhida: true, verElementos: false, modoFoco: false, estruturaPorCima: false });
+  });
+
+  // R6m-1 (pendência 39c): o índice do Editor de modelo e a Estrutura dividiam a mesma escolha de esconder.
+  it("o índice do Editor de modelo e a Estrutura guardam cada um a sua escolha de esconder", () => {
+    alternarEstrutura(); // a Estrutura escondida
+    expect(localStorage.getItem(CHAVE_DA_ESTRUTURA_RECOLHIDA)).toBe("sim");
+    definirGavetaDaEsquerda("indice"); // o Editor de modelo: o índice começa à mostra, como se nunca tivesse sido escondido
+    expect(lerExibicao().estruturaRecolhida).toBe(false);
+    alternarEstrutura(); // esconde o índice
+    expect(lerExibicao().estruturaRecolhida).toBe(true);
+    expect(localStorage.getItem(CHAVE_DO_INDICE_RECOLHIDO)).toBe("sim");
+    alternarEstrutura(); // mostra o índice de novo
+    expect(localStorage.getItem(CHAVE_DO_INDICE_RECOLHIDO)).toBe("nao");
+    // De volta ao trabalho, a Estrutura segue escondida (a escolha dela não mudou).
+    definirGavetaDaEsquerda("estrutura");
+    expect(lerExibicao().estruturaRecolhida).toBe(true);
+    expect(localStorage.getItem(CHAVE_DA_ESTRUTURA_RECOLHIDA)).toBe("sim");
+  });
+
+  it("a escolha de esconder o índice também fica guardada, à parte da Estrutura", () => {
+    definirGavetaDaEsquerda("indice");
+    alternarEstrutura();
+    zerarExibicao();
+    definirGavetaDaEsquerda("indice");
+    expect(lerExibicao().estruturaRecolhida).toBe(true);
+    definirGavetaDaEsquerda("estrutura");
+    expect(lerExibicao().estruturaRecolhida).toBe(false);
   });
 
   it("o modo foco não mexe na escolha da Estrutura", () => {

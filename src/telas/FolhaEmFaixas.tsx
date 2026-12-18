@@ -27,12 +27,11 @@ import { useEspera } from "../marca/espera";
 import { FAIXAS, type Abertura, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca, linhasDoDado } from "../forma/pecas";
 import type { MudarTodos } from "../editor/Ajustes";
-import { JanelinhaDeAjustes, linhasDoEngrenagem } from "../editor/JanelinhaDeAjustes";
-import { Botao } from "../pecas/Botao";
+import { JanelinhaDeAjustes } from "../editor/JanelinhaDeAjustes";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { useEdicaoDoModelo } from "../editor/edicao-do-modelo";
 import { ELEMENTO_DA_FOLHA } from "../forma/pecas";
-import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS, type ImagensNoEditor } from "../editor/imagens";
 import type { AplicarA, Escrita } from "../editor/janelinha";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -55,6 +54,7 @@ import {
   lacunaDaSolturaNaFolha,
   lacunaNaFaixa,
   linhasDaPeca,
+  linhasDoEngrenagemDaPeca,
   lugarDepoisDeMover,
   moverPeca,
   nomeDaPeca,
@@ -170,7 +170,7 @@ export default function FolhaEmFaixas(p: Props) {
     focar.current = null;
     const lugar = folha.current?.querySelector<HTMLElement>(`[data-lugar="${chaveDoLugar(f.lugar)}"]`);
     if (!lugar) return;
-    if (f.alvo === "alca") lugar.querySelector<HTMLElement>(".ab-alca")?.focus();
+    if (f.alvo === "alca") lugar.querySelector<HTMLElement>("[data-alca]")?.focus();
     else if (f.alvo === "peca") lugar.querySelector<HTMLElement>(".ab-peca")?.focus();
     lugar.scrollIntoView?.({ block: "nearest" });
   });
@@ -416,30 +416,29 @@ export default function FolhaEmFaixas(p: Props) {
                 >
                   <span className="ab-peca-margem">
                     {/* No Editor de modelo (4b-6a), as peças não mudam de lugar no exemplo: a ordem é do modelo (Montagem). */}
-                    {(!edicao || noModelo) && <button
-                      type="button"
-                      className="ab-alca"
-                      aria-label={`Arrastar a peça ${peca.rotulo} para outro lugar`}
-                      title="Arraste para mudar de lugar (também para outra faixa). Com a alça em foco, as setas ↑ e ↓ movem."
-                      onMouseDown={(ev) => iniciarArrasto(lugar, ev)}
-                      onKeyDown={(ev) => {
-                        if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
-                        ev.preventDefault();
-                        moverPara(lugar, noDocumento && lacunaAoMoverPeca(noDocumento, lugar, ev.key === "ArrowUp" ? "cima" : "baixo"));
-                      }}
-                    >
-                      <Icone nome="alca" tamanho={15} />
-                    </button>}
-                    <button
-                      type="button"
-                      className="ab-peca-engrenagem"
-                      aria-label={`Ajustes da peça ${peca.rotulo}`}
+                    {(!edicao || noModelo) && (
+                      <BotaoDeIcone
+                        nome={`Arrastar a peça ${peca.rotulo} para outro lugar`}
+                        icone="mover"
+                        altura={28}
+                        data-alca=""
+                        onMouseDown={(ev) => iniciarArrasto(lugar, ev)}
+                        onKeyDown={(ev) => {
+                          if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
+                          ev.preventDefault();
+                          moverPara(lugar, noDocumento && lacunaAoMoverPeca(noDocumento, lugar, ev.key === "ArrowUp" ? "cima" : "baixo"));
+                        }}
+                      />
+                    )}
+                    <BotaoDeIcone
+                      nome={`Ajustes da peça ${peca.rotulo}`}
+                      icone="configurar"
+                      altura={28}
+                      data-engrenagem-da-peca=""
+                      ligado={mesmoLugar(ajustesDe, lugar)}
                       aria-expanded={mesmoLugar(ajustesDe, lugar)}
-                      title={`Ajustes da peça ${peca.rotulo}`}
                       onClick={() => setAjustesDe(mesmoLugar(ajustesDe, lugar) ? null : lugar)}
-                    >
-                      <Icone nome="engrenagem" tamanho={15} />
-                    </button>
+                    />
                   </span>
                   <PecaNaTela
                     peca={peca}
@@ -498,7 +497,7 @@ export default function FolhaEmFaixas(p: Props) {
         </p>
       )}
       {problemaDaLogo && (
-        <p className="erro-campo ab-problema-logo" role="alert">
+        <p className="ab-erro ab-problema-logo" role="alert">
           {problemaDaLogo}
         </p>
       )}
@@ -667,10 +666,12 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
       >
         <span className="ab-peca-rotulo">{peca.rotulo}</span>
         <MembrosDaBanca dados={dados} aoMudar={aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} focarAoAbrir />
-        <span className="dica">Cada letra já vale para o trabalho: são dados do trabalho (também em Configurações › Dados). Em branco, o membro não sai.</span>
-        <button type="button" className="btn ab-banca-pronto" onClick={() => fechar()}>
-          Pronto
-        </button>
+        <span className="ab-nota">Cada letra já vale para o trabalho: são dados do trabalho (também em Configurações › Dados). Em branco, o membro não sai.</span>
+        <div className="ab-banca-botoes">
+          <Botao altura={28} onClick={() => fechar()}>
+            Pronto
+          </Botao>
+        </div>
       </div>
     );
   }
@@ -688,10 +689,12 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
       >
         <span className="ab-peca-rotulo">{peca.rotulo}</span>
         <ListaDeAfiliacoes dados={dados} aoMudar={aoMudarDados} forma={formaDasAfiliacoes} focarAoAbrir comMarcasNosAutores />
-        <span className="dica">Cada letra já vale para o trabalho: são dados do trabalho (também em Configurações › Dados). Em branco, a afiliação não sai.</span>
-        <button type="button" className="btn ab-banca-pronto" onClick={() => fechar()}>
-          Pronto
-        </button>
+        <span className="ab-nota">Cada letra já vale para o trabalho: são dados do trabalho (também em Configurações › Dados). Em branco, a afiliação não sai.</span>
+        <div className="ab-banca-botoes">
+          <Botao altura={28} onClick={() => fechar()}>
+            Pronto
+          </Botao>
+        </div>
       </div>
     );
   }
@@ -753,7 +756,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
       ) : (
         <input {...comum} autoComplete="off" inputMode={peca.campo === "ano" ? "numeric" : undefined} onChange={(e) => setTexto(e.target.value)} />
       )}
-      <span id={`${id}-dica`} className={erro ? "erro-campo" : "dica"} role={erro ? "alert" : undefined}>
+      <span id={`${id}-dica`} className={erro ? "ab-erro" : "ab-nota"} role={erro ? "alert" : undefined}>
         {erro ?? `${explicacao} ${varias ? "Ctrl+Enter guarda" : "Enter guarda"}, Esc desiste.`}
       </span>
     </div>
@@ -823,22 +826,22 @@ function PartesNaTela({
             ) : (
               <input value={valores[x.chave] ?? ""} autoFocus={i === 0} autoComplete="off" aria-describedby={`${id}-${x.chave}`} onChange={(e) => aoMudar(x.chave, e.target.value)} />
             )}
-            <span id={`${id}-${x.chave}`} className="dica ab-parte-dica">
+            <span id={`${id}-${x.chave}`} className="ab-nota ab-parte-dica">
               {x.dica}
             </span>
           </label>
         ))}
       </div>
-      <span id={`${id}-dica`} className={erro ? "erro-campo" : "dica"} role={erro ? "alert" : undefined}>
+      <span id={`${id}-dica`} className={erro ? "ab-erro" : "ab-nota"} role={erro ? "alert" : undefined}>
         {erro ?? `${peca.dica ? `${peca.dica} ` : ""}São dados do trabalho: mudam em todas as folhas e nas Configurações › Dados. Ctrl+Enter guarda, Esc desiste.`}
       </span>
       <span className="ab-partes-botoes">
-        <button type="button" className="btn" onClick={() => aoGuardar()}>
+        <Botao altura={28} onClick={() => aoGuardar()}>
           Guardar
-        </button>
-        <button type="button" className="btn" onClick={aoDesistir}>
+        </Botao>
+        <Botao altura={28} variante="quieto" onClick={aoDesistir}>
           Desistir
-        </button>
+        </Botao>
       </span>
     </div>
   );
@@ -883,9 +886,7 @@ function LinhaDoCabecalho({
     if (limpo !== tituloCurtoLimpo(dados.tituloCurto ?? "")) aoMudarDados(comTituloCurto(dados, limpo));
   };
   const engrenagem = (
-    <button type="button" className="ab-cabecalho-engrenagem" aria-label="Ajustes do cabeçalho" title="Abre o painel completo, em Página › Cabeçalho" disabled={!aoAbrirCabecalho} onClick={aoAbrirCabecalho}>
-      <Icone nome="engrenagem" tamanho={14} />
-    </button>
+    <BotaoDeIcone nome="Ajustes do cabeçalho" icone="configurar" altura={24} disabled={!aoAbrirCabecalho} onClick={aoAbrirCabecalho} />
   );
   if (linha.desligado) {
     return (
@@ -974,7 +975,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
   const [erro, setErro] = useState<string | null>(null);
   const { aoFechar } = p;
   // O ⚙ da peça é a âncora da janelinha, e o foco volta a ele ao fechar.
-  const engrenagem = { get current(): HTMLElement | null { return document.querySelector<HTMLElement>('.ab-peca-engrenagem[aria-expanded="true"]'); } };
+  const engrenagem = { get current(): HTMLElement | null { return document.querySelector<HTMLElement>('[data-engrenagem-da-peca][aria-expanded="true"]'); } };
 
   const escolher = (escrita: Escrita, todosEm?: string) => {
     setErro(null);
@@ -1003,7 +1004,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
       nome={`${nomeDaPeca(p.peca, p.folha)}${p.nome !== nomeDaPeca(p.peca, p.folha) ? ` (${p.nome})` : ""}`}
       ancora={engrenagem}
       devolverFoco={engrenagem}
-      linhas={linhasDoEngrenagem(linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha), null)}
+      linhas={linhasDoEngrenagemDaPeca(linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha))}
       aoEscolher={escolher}
       excecoes={edicao ? [] : excecoesDaPeca(p.peca, p.folha)}
       nomeDoQueVolta={edicao ? edicao.nomeDeCima : "modelo"}
