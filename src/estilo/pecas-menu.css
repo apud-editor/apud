@@ -60,6 +60,11 @@
 .ap-menu__escopo .ap-escolha__opcao {
   flex: 1;
 }
+/* Os três alcances: cada um com a largura do nome ("Trabalho todo" é o maior), sem cortar. */
+.ap-menu__escopo[data-alcance] .ap-escolha__opcao {
+  flex: 1 1 auto;
+  padding: 0 var(--esp-8);
+}
 .ap-menu__busca {
   padding: 0 0 var(--esp-6);
 }
@@ -286,8 +291,15 @@
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
 }
-/* O nome do modelo embaixo do valor que ele pede. */
+/* O nome do modelo embaixo do valor que ele pede: uma linha só; o nome comprido (o modelo da pessoa) termina em "…" e
+   aparece inteiro na dica. */
 .ap-menu__valor-nota {
+  max-width: 100%;
+  padding: 0 var(--esp-2);
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--texto-2);
   font-size: var(--letra-etiqueta);
   line-height: var(--letra-etiqueta-linha);

@@ -751,3 +751,7 @@ Era a parte do motor do item 37a (o menu fica para a R6k-4). O detalhe está em 
 ## Resolvidas na R6k-2, um desfazer só (18/12/2026)
 Era a parte do Ctrl+Z do item 37b em `pendencias.md`.
 - **O Ctrl+Z não alcançava "O modelo mudou"** (item 37b): as decisões, como toda mudança de configuração, entram no histórico único, na ordem, junto com o texto; desfazer uma decisão traz de volta a pergunta e a marca do cabeçalho (`src/telas/desfazer-unico.test.tsx`).
+
+## Resolvidas na R6k-4, o menu do tamanho, da entrelinha e do alinhamento (18/12/2026)
+Era o item 37a em `pendencias.md`.
+- **O menu do tamanho de um parágrafo ou de uma lista** (item 37a): o menu dos campos da barra tem "Só este · Iguais · Trabalho todo", a frase do que muda, o interruptor "Citação longa acompanha o texto", o "Igualar" e as barras azuis na margem, com as funções do alcance (`src/modelos/alcance.ts`); o tamanho do Parágrafo e das Listas é deles, nas Configurações também (`src/telas/moldura/menu-da-barra.test.tsx`, `src/telas/menu-da-barra-desfazer.test.ts`, `src/modelos/alcance-pdf.test.ts`; o detalhe em `documentos/estado/R6k-4.md`).

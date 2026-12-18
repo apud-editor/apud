@@ -136,7 +136,7 @@ export class ConfiguracaoDoTrabalho {
       else delete ajustes[nome];
       const erro = this.problema(antes.modelo, ajustes);
       if (erro) return { ok: false, erro };
-      return { ok: true, estado: { ...antes, ajustes }, avisos: [] };
+      return { ok: true, estado: { ...antes, ajustes }, avisos: r.aviso ? [r.aviso] : [] };
     });
   }
 

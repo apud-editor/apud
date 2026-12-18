@@ -71,6 +71,11 @@ function camadaDe(view: EditorView): HTMLElement | null {
   return camada;
 }
 
+/** A barra (3 px) e a distância dela ao texto (12 px, `--esp-12` no CSS): o quanto ela fica à esquerda do bloco. */
+const LARGURA_E_DISTANCIA = 15;
+/** A folga mínima entre a barra e o começo do que se vê. */
+const DA_BORDA = 2;
+
 /** Desenha as barras: uma por bloco, medida pelo nó do editor (a altura do bloco, a 12 px da borda dele). */
 function desenhar(view: EditorView, camada: HTMLElement, b: BarrasDoAlcance) {
   camada.replaceChildren();
@@ -78,6 +83,10 @@ function desenhar(view: EditorView, camada: HTMLElement, b: BarrasDoAlcance) {
   const lugar = camada.parentElement;
   if (!lugar || (!b.fortes.length && !b.suaves.length)) return;
   const base = lugar.getBoundingClientRect();
+  // Em tela estreita, a margem é curta e a gaveta da esquerda (a Estrutura) pode ficar por cima da folha: a barra nunca
+  // fica escondida, encosta no começo do que se vê (a 15 px do texto quando há lugar; a 3 px, no mínimo).
+  const gaveta = document.querySelector('.md-gaveta[data-lado="esquerda"][data-aberta]')?.getBoundingClientRect();
+  const visivel = Math.max(base.left, gaveta && gaveta.right > base.left ? gaveta.right : base.left) + DA_BORDA;
   const fortes = new Set(b.fortes);
   for (const pos of [...b.fortes, ...b.suaves.filter((p) => !fortes.has(p))]) {
     const el = view.nodeDOM(pos) as HTMLElement | null;
@@ -87,7 +96,7 @@ function desenhar(view: EditorView, camada: HTMLElement, b: BarrasDoAlcance) {
     barra.className = "barras-do-alcance__barra";
     if (!fortes.has(pos)) barra.setAttribute("data-suave", "");
     barra.style.top = `${r.top - base.top + lugar.scrollTop}px`;
-    barra.style.left = `${r.left - base.left + lugar.scrollLeft}px`;
+    barra.style.left = `${Math.max(r.left, visivel + LARGURA_E_DISTANCIA) - base.left + lugar.scrollLeft}px`;
     barra.style.height = `${r.height}px`;
     camada.appendChild(barra);
   }

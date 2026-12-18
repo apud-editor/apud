@@ -454,7 +454,7 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
           data-forcar={v.forcar}
           aria-pressed={v.marcado}
           aria-label={v.nota ? `${v.rotulo}, ${v.nota}` : undefined}
-          title={v.dica}
+          title={v.dica ?? (v.nota ? `${v.rotulo} · ${v.nota}` : undefined)}
           disabled={v.desativado}
           tabIndex={v.id === entrada && !escrevendo ? 0 : -1}
           onMouseDown={(e) => e.preventDefault()}
