@@ -10,6 +10,7 @@
 // Não há mais aviso depois de mudar: o Ctrl+Z e o botão Desfazer desfazem, as barras mostram onde mudou e o leitor de
 // tela ouve o que foi feito ("Tamanho 11: 14 parágrafos"). O aviso fica só para o erro, que a pessoa não veria.
 
+import { useEdicaoDoModelo } from "../../editor/edicao-do-modelo";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import type { Excecoes } from "../../documento/modelo";
@@ -361,6 +362,8 @@ export function CampoDeValorDaBarra(props: PropsDoUso & { largura: number }) {
 /** A letra: só no trabalho todo, com o menu de sempre ("Trabalho todo" no alto). */
 export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anunciar, largura }: PropsDoUso & { largura: number }) {
   const [aberta, setAberta] = useState(false);
+  // No Editor de modelo, o alto diz "Modelo todo" (como o menu do tamanho).
+  const emModelo = !!useEdicaoDoModelo();
   useEffect(() => {
     if (campo.apagado) setAberta(false);
   }, [campo.apagado]);
@@ -400,7 +403,7 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
             largura={232}
             aoFechar={() => setAberta(false)}
             devolverFoco={{ current: editor.view.dom as HTMLElement }}
-            escopo={{ valor: "todos", aoMudar: () => {}, rotuloDeTodos: "Trabalho todo", soTodos: true }}
+            escopo={{ valor: "todos", aoMudar: () => {}, rotuloDeTodos: emModelo ? "Modelo todo" : "Trabalho todo", soTodos: true }}
             itens={itens()}
           />
         )}

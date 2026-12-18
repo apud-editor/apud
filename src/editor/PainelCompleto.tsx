@@ -285,8 +285,8 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
             valor={modo}
             aoMudar={setModo}
             opcoes={[
-              { valor: "todos", rotulo: "Todos os iguais" },
               { valor: "este", rotulo: `Só ${alvo.frase}` },
+              { valor: "todos", rotulo: "Iguais" },
             ]}
           />
         </div>

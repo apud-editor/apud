@@ -13,7 +13,9 @@ import { escreverExcecoesNosBlocos, excecoesQueMudaram, indicesNaSelecao, posico
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { desfazer, ligarAConfiguracao, mudarConfiguracao, refazer } from "../editor/historico-unico";
 import { estilosEmbutidos } from "../modelos/embutidos";
-import { igualar, iguaisAPartirDoSoEste, oQueMuda } from "../modelos/alcance";
+import { igualar, iguaisAPartirDoSoEste, mudarOTrabalhoTodo, oQueMuda } from "../modelos/alcance";
+import { opcoesDaLinha, valoresComuns } from "../editor/painel-controles";
+import { ABAS, painelDoElemento } from "../modelos/painel";
 import { aplicarNoMenu, type ContextoDoMenu } from "../editor/menu-do-campo";
 import { ConfiguracaoDoTrabalho, type EstadoDaConfiguracao } from "./configuracao-do-trabalho";
 
@@ -151,5 +153,40 @@ describe("um passo só: as escolhas e o “só este” dos blocos", () => {
     expect(soEste().slice(inicio + 1, inicio + 3)).toEqual([{ entrelinha: "duplo" }, { tamanho: "10 pt", entrelinha: "duplo" }]);
     desfazer(ed.view);
     expect(soEste()).toEqual(antes);
+  });
+});
+
+describe("as Configurações e o menu da barra fazem a mesma conta (R6k-4)", () => {
+  it.each([
+    ["tamanho", "14 pt"],
+    ["entrelinha", "duplo"],
+    ["alinhamento", "à esquerda"],
+  ] as const)("Texto › %s nas Configurações grava o mesmo que o “Trabalho todo” do menu", (propriedade, valor) => {
+    const { configuracao, escolhasAgora } = abrir();
+    const doMenu = mudarOTrabalhoTodo(abnt, {}, propriedade, valor);
+    if (!doMenu.ok) throw new Error(doMenu.erro);
+    expect(configuracao.mudarTodos("texto", [[propriedade, valor]]).ok).toBe(true);
+    expect(escolhasAgora()).toEqual(doMenu.resultado);
+  });
+
+  it("o alinhamento do Texto só tem “À esquerda” e “Justificado”; o centralizado é recusado, e o trabalho que já o tem continua a mostrá-lo", () => {
+    const { configuracao, escolhasAgora } = abrir();
+    const linha = (m = abnt) => ABAS.flatMap((a) => painelDoElemento(abnt, m, "texto").secoes[0].abas[a]).find((l) => l.propriedade === "alinhamento")!;
+    expect(opcoesDaLinha(linha())).toEqual(["à esquerda", "justificado"]);
+    const r = configuracao.mudarTodos("texto", [["alinhamento", "centralizado"]]);
+    expect(r).toEqual({ ok: false, erro: "Só para um bloco ou para um tipo." });
+    expect(escolhasAgora()).toEqual({});
+    // Um trabalho antigo com o texto todo centralizado: a linha mostra o valor dele.
+    const antigo = { ...linha(), valor: "centralizado" };
+    expect(opcoesDaLinha(antigo)).toEqual(["à esquerda", "justificado", "centralizado"]);
+  });
+
+  it("o tamanho e a entrelinha de cada parte têm “Como no texto” (o Texto, não)", () => {
+    const linhaDe = (elemento: string, propriedade: string) => ABAS.flatMap((a) => painelDoElemento(abnt, abnt, elemento).secoes[0].abas[a]).find((l) => l.propriedade === propriedade && l.todosEm === elemento)!;
+    for (const elemento of ["paragrafo", "listas", "citacaoLonga", "nota"]) {
+      expect(valoresComuns(linhaDe(elemento, "tamanho")), elemento).toContain("como no texto");
+      expect(linhaDe(elemento, "entrelinha").tipo, elemento).toContain("“como no texto”");
+    }
+    expect(valoresComuns(linhaDe("texto", "tamanho"))).not.toContain("como no texto");
   });
 });

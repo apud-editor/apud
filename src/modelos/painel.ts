@@ -178,7 +178,7 @@ export interface Painel {
 // As propriedades de cada elemento que o PDF usa
 
 /** Uma linha: a propriedade e, quando o PDF a lê num elemento de cima, qual ("titulos", "texto", "ilustracoes"). */
-type Linha = string | { p: string; em: string; doTrabalho?: true };
+type Linha = string | { p: string; em: string; doTrabalho?: true; soEmPar?: true };
 
 const DOS_TITULOS: Linha[] = [
   "destaque",
@@ -271,9 +271,21 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "pagina.cabecalho": ["título curto", "título da seção", "posição", "destaque", "tamanho", "sobrenome do autor"],
   // Etapa 3k-2: a hifenização é do documento inteiro, como a fonte e o tamanho (o parágrafo mostra as três).
   // 3n-2c (ideia 15): o espaço antes e depois, do Texto, com "só este" no parágrafo.
-  paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", "espaço antes", "espaço depois", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }, { p: "hifenização", em: "texto", doTrabalho: true }],
+  // R6k-4: o tamanho é do próprio parágrafo ("Só este" e "Iguais"); a letra e a hifenização seguem do Texto.
+  // Na APA, a letra e o tamanho do Texto são uma escolha em par ("Times New Roman 12 pt"): a linha do par fica (`soEmPar`).
+  paragrafo: [
+    "alinhamento",
+    "tamanho",
+    "entrelinha",
+    "recuo da primeira linha",
+    "espaço antes",
+    "espaço depois",
+    { p: "fonte", em: "texto", doTrabalho: true },
+    { p: "tamanho", em: "texto", doTrabalho: true, soEmPar: true },
+    { p: "hifenização", em: "texto", doTrabalho: true },
+  ],
   titulos: DOS_TITULOS,
-  listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
+  listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "tamanho", "entrelinha", "alinhamento"],
   citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
   nota: ["tamanho", "entrelinha", "filete", "linhas seguintes", "numeração das notas", "lugar das notas", "título das notas de fim"],
   "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", "lugar da identificação", "alinhamento da identificação", "alinhamento da fonte", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }],
@@ -472,7 +484,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
   const comExcecao = propriedadesComExcecao(elemento);
   const foraDoBloco = foraDaNormaNoBloco(base, modelo, elemento, excecoes);
   for (const linha of linhasDoElemento(elemento) ?? []) {
-    const { p, em, doTrabalho } = typeof linha === "string" ? { p: linha, em: elemento, doTrabalho: undefined } : linha;
+    const { p, em, doTrabalho, soEmPar } = typeof linha === "string" ? { p: linha, em: elemento, doTrabalho: undefined, soEmPar: undefined } : linha;
     const prop = definicaoDaPropriedade(em, p);
     const aba = prop && ABA_DO_GRUPO[prop.grupo];
     if (!prop || !aba) throw new Error(`a linha “${p}” do painel de ${elemento} não é uma propriedade de aparência, montagem ou opções`);
@@ -484,6 +496,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
     const origem: OrigemNoPainel = temExcecao ? "só este" : v.de === camada ? "este trabalho" : "modelo";
     const onde = deOndeVem(modelo, em, prop.nome);
     const { situacao, atalho } = situacaoNaNorma(base, em, prop.nome);
+    if (soEmPar && !atalho) continue;
     const doModelo = situacao.tipo === "escolha" ? undefined : valorEfetivo(base, em, prop.nome);
     const daNorma = doModelo && doModelo.de !== base.cadeia[0]?.nome ? { texto: doModelo.texto, norma: doModelo.de } : undefined;
     const fora =

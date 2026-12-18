@@ -2,6 +2,7 @@
 // a janela de configurações desenhar a mesma linha, sem copiar código: o controle, "de onde vem",
 // o aviso de fora da norma e "Voltar ao do modelo". Só desenha: quem escreve é quem usa (o painel, a janela).
 
+import { SEGUEM_O_TEXTO } from "../modelos/elementos";
 import { useEffect, useRef, useState } from "react";
 import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
 import { Botao } from "../pecas/Botao";
@@ -121,7 +122,7 @@ export function Linha({
         )}
       </div>
       <div className="pc-controle">
-        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} semCaixa={semCaixa} naJanela={naJanela} aoEscrever={aoEscrever} />
+        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} semCaixa={semCaixa} naJanela={naJanela} soNesteBloco={modo === "este"} aoEscrever={aoEscrever} />
       </div>
       {edicao && exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {edicao && l.nota && <p className="pc-nota pc-nota-da-regra">{l.nota}</p>}
@@ -157,6 +158,7 @@ function Controle({
   diferente,
   semCaixa,
   naJanela,
+  soNesteBloco,
   aoEscrever,
 }: {
   l: LinhaDoPainel;
@@ -167,6 +169,8 @@ function Controle({
   diferente: boolean;
   semCaixa?: boolean;
   naJanela?: boolean;
+  /** "Só este": o tamanho e a entrelinha não podem seguir o texto (R6k-3), então "Como no texto" sai da lista. */
+  soNesteBloco?: boolean;
   aoEscrever: (texto: string) => void;
 }) {
   switch (controle) {
@@ -180,7 +184,7 @@ function Controle({
     }
     case "espaçamento":
       // Como no Word: uma lista com os espaçamentos comuns e o "Personalizar…" para os outros múltiplos (1,25, 1,75…).
-      return <ListaDeValores id={id} l={l} valores={ESPACAMENTOS_COMUNS} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={espacamentosDaLinha(l, soNesteBloco)} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} aoEscrever={aoEscrever} />;
     case "botões":
     case "opções": {
       const opcoes = [...opcoesDaLinha(l)];
@@ -208,7 +212,8 @@ function Controle({
       );
     }
     default: {
-      const comuns = valoresComuns(l);
+      const todas = valoresComuns(l);
+      const comuns = todas && soNesteBloco && SEGUEM_O_TEXTO.has(l.propriedade) ? todas.filter((v) => v !== "como no texto") : todas;
       if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} aoEscrever={aoEscrever} />;
       return <Campo id={id} l={l} valor={valor} desligado={desligado} diferente={diferente} aoEscrever={aoEscrever} />;
     }
@@ -253,6 +258,8 @@ function EscolhaDaLinha({ l, opcoes, valor, desligado, aoEscrever }: { l: LinhaD
 
 /** Os espaçamentos entre linhas da lista (o que o modelo escreve: "simples", "1,5", "duplo"). */
 const ESPACAMENTOS_COMUNS = ["simples", "1,15", "1,5", "duplo"] as const;
+/** R6k-4: fora do Texto, a entrelinha também pode seguir o texto ("Como no texto"). */
+const espacamentosDaLinha = (l: LinhaDoPainel, soNesteBloco?: boolean): readonly string[] => (l.tipo.includes("“como no texto”") && !soNesteBloco ? [...ESPACAMENTOS_COMUNS, "como no texto"] : ESPACAMENTOS_COMUNS);
 
 /**
  * Uma lista de valores: o campo com lista (a peça) e o Menu. O valor que a norma pede leva o nome dela ao lado ("1,5 ABNT");

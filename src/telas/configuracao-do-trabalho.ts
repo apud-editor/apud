@@ -10,6 +10,7 @@
 import type { Transaction } from "@tiptap/pm/state";
 import type { AjustesDoTrabalho, Trabalho } from "../arquivos/formato";
 import { escreverTodos, type Escrita } from "../editor/janelinha";
+import { mudarOTrabalhoTodo, type PropriedadeDoAlcance } from "../modelos/alcance";
 import { trabalhoComModeloNovo, type ModeloMudou } from "../modelos/mudou";
 import { normaDoTrabalho, trocarOModelo, type Estilo } from "../modelos/norma";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -104,8 +105,13 @@ export class ConfiguracaoDoTrabalho {
     }
   }
 
-  /** "Todos os iguais" (a barra, o ⚙, a página do bloco, as linhas das Configurações): grava nas escolhas do trabalho. */
+  /**
+   * "Iguais" (o ⚙, a página do bloco, as linhas das Configurações): grava nas escolhas do trabalho. O tamanho, a
+   * entrelinha e o alinhamento do Texto são o "Trabalho todo" do menu da barra (R6k-4): passam pela mesma conta.
+   */
   mudarTodos(elemento: string, escrita: Escrita): Resultado<{ avisos: string[] }> {
+    const doTrabalhoTodo = elemento === "texto" && escrita.length === 1 ? propriedadeDoTrabalhoTodo(escrita[0][0]) : null;
+    if (doTrabalhoTodo) return this.mudarOTrabalhoTodo(doTrabalhoTodo, escrita[0][1]);
     return this.mudar<{ avisos: string[] }>((antes) => {
       const nome = antes.modelo.identificacao.nome;
       const r = escreverTodos(antes.modelo, antes.ajustes[nome] ?? {}, elemento, escrita);
@@ -116,6 +122,21 @@ export class ConfiguracaoDoTrabalho {
       const erro = this.problema(antes.modelo, ajustes);
       if (erro) return { ok: false, erro };
       return { ok: true, estado: { ...antes, ajustes }, avisos: r.avisos };
+    });
+  }
+
+  /** O "Trabalho todo" (R6k-4): a mesma conta do menu da barra (`mudarOTrabalhoTodo`), para as Configurações e a página. */
+  mudarOTrabalhoTodo(propriedade: PropriedadeDoAlcance, valor: string): Resultado<{ avisos: string[] }> {
+    return this.mudar<{ avisos: string[] }>((antes) => {
+      const nome = antes.modelo.identificacao.nome;
+      const r = mudarOTrabalhoTodo(antes.modelo, antes.ajustes[nome] ?? {}, propriedade, valor);
+      if (!r.ok) return r;
+      const ajustes = { ...antes.ajustes };
+      if (Object.keys(r.resultado).length) ajustes[nome] = { ...r.resultado };
+      else delete ajustes[nome];
+      const erro = this.problema(antes.modelo, ajustes);
+      if (erro) return { ok: false, erro };
+      return { ok: true, estado: { ...antes, ajustes }, avisos: [] };
     });
   }
 
@@ -195,4 +216,10 @@ export class ConfiguracaoDoTrabalho {
       };
     });
   }
+}
+
+/** O tamanho, a entrelinha e o alinhamento do Texto: o "Trabalho todo" do menu da barra. */
+function propriedadeDoTrabalhoTodo(propriedade: string): PropriedadeDoAlcance | null {
+  const p = propriedade.trim().toLocaleLowerCase("pt-BR");
+  return p === "tamanho" || p === "entrelinha" || p === "alinhamento" ? p : null;
 }

@@ -33,7 +33,6 @@ import type { MudarTodos } from "../../editor/Ajustes";
 import { nosTocados } from "../../editor/blocos-no-editor";
 import type { AlcanceDaTela } from "../../editor/menu-do-campo";
 import { BotaoDoAlinhamentoDaBarra, CampoDaLetraDaBarra, CampoDeValorDaBarra } from "./CamposDaBarra";
-import { useEdicaoDoModelo } from "../../editor/edicao-do-modelo";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
 import type { NomeDeIcone } from "../../pecas/funcoes";
 import { blocoAtual, TIPOS_DE_BLOCO, TIPOS_DO_MENU } from "../../editor/blocos";
@@ -180,13 +179,11 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
   }
 
   const bloco = estado.ajustavel ? JSON.parse(estado.ajustavel) : null;
-  const emModelo = !!useEdicaoDoModelo();
   const blocos: BlocoAjustavel[] = estado.ajustaveis ? JSON.parse(estado.ajustaveis) : bloco ? [bloco] : [];
   const campos = camposDosBlocos(titulos.modelo, titulos.base ?? titulos.modelo, naAbertura ? [] : blocos);
   // O que vale no PDF para o bloco ("No PDF: Título 1 · negrito, maiúsculas · numerado"): a dica do campo do tipo.
   const resumo = titulos.modelo ? quadroDosValores(titulos.modelo, titulos.tipo, bloco) : null;
   const usoDosCampos = { editor, titulos, aoMudarTodos, ...(alcanceDaTela ? { alcanceDaTela } : {}), anunciar };
-  void emModelo;
   const alinhamentoAtivo = campos.alinhamento.opcoes.find((o) => o.ativa)?.escrito;
   // Vários blocos selecionados: o campo do tipo diz quantos (R6k-4).
   const rotuloDoTipo = blocos.length > 1 && !estado.naTabela ? `${blocos.length} blocos` : (estado.naTabela ?? (TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco) ?? TIPOS_DE_BLOCO[0]).rotulo);

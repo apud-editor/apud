@@ -35,8 +35,8 @@ describe("o painel completo", () => {
   it("mostra o nome do bloco e as duas formas de aplicar", () => {
     const html = desenhar(alvo());
     expect(html).toContain("Parágrafo");
-    expect(html).toContain("Todos os iguais");
-    expect(html).toContain("Só este");
+    // R6k-4: "Só este parágrafo · Iguais", na ordem do menu da barra.
+    expect(html).toMatch(/>Só este parágrafo<\/button><button[^>]*>Iguais</);
     // Até dez linhas no elemento: sem abas, uma lista só (item 8 da revisão); o Parágrafo tem 8.
     expect(html).not.toContain("pc-abas");
   });
