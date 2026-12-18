@@ -369,7 +369,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             biblioteca={naBiblioteca.biblioteca}
             aberto={{ arquivo: daBiblioteca.arquivo, nome: daBiblioteca.nome, criadoEm: daBiblioteca.criadoEm, referencias }}
             lerTrabalhos={daBiblioteca.lerTrabalhos}
-            aoTrazer={daBiblioteca.aoTrazer}
+            aoTrazer={daBiblioteca.aoTrazerVarias}
           />
         </div>
       ) : formulario ? (

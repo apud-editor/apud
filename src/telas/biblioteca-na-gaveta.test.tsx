@@ -31,7 +31,7 @@ describe("a aba Biblioteca da gaveta", () => {
   });
 
   it("biblioteca vazia: diz que as obras entram sozinhas", () => {
-    expect(marcar(BIBLIOTECA_VAZIA)).toContain("A biblioteca ainda está vazia");
+    expect(marcar(BIBLIOTECA_VAZIA)).toContain("A Biblioteca ainda está vazia");
   });
 
   it("lista as obras que o trabalho ainda não tem, cada uma com \"Usar neste trabalho\"", () => {

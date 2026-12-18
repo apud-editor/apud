@@ -237,14 +237,6 @@
 .gaveta-abas {
   margin: calc(var(--esp-4) * -1) 0 var(--esp-12);
 }
-.biblioteca-da-gaveta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-8);
-}
-.biblioteca-da-gaveta .fontes {
-  margin-top: 0;
-}
 .biblioteca-indisponivel {
   display: flex;
   flex-direction: column;

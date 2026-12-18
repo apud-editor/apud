@@ -67,7 +67,7 @@ function useReferenciaPronta(obra: Referencia, estilo?: EstiloDoFormulario): Ped
 }
 
 /** Quais obras faltam dados (a conta é assíncrona: o estilo do trabalho é quem diz o que o modelo usa). */
-function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlySet<string> {
+export function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlySet<string> {
   const [faltam, setFaltam] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (!estilo) return setFaltam(new Set());

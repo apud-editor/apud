@@ -112,7 +112,7 @@ describe("o e-mail do Crossref saiu da busca (R6j, R6h)", () => {
     const div = document.createElement("div");
     document.body.appendChild(div);
     const raiz = createRoot(div);
-    await act(async () => raiz.render(<BuscaDeObra referencias={[]} consultar={async () => ({ ok: false, erro: "x" }) as RespostaDaConsulta} aoAchar={() => {}} aoEditarRepetida={() => {}} />));
+    await act(async () => raiz.render(<BuscaDeObra referencias={[]} consultar={async () => ({ ok: false, erro: "cancelada" }) as RespostaDaConsulta} aoAchar={() => {}} aoEditarRepetida={() => {}} />));
     expect(div.textContent).not.toMatch(/Crossref/);
     expect(div.querySelector(".email-crossref, input[type=email]")).toBeNull();
     act(() => raiz.unmount());

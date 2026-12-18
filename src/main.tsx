@@ -8,25 +8,16 @@ import "./tema/tema.css";
 import "./marca/marca.css";
 import "./marca/abelha.css";
 import "./estilo/indice.css";
+import { cuidarDoArrastar, cuidarDoSoltar } from "./janela/arrastar-arquivos";
 
 // Põe o tema antes da primeira tela, para não piscar branco no tema escuro.
 aplicarTemaInicial();
 aplicarCorretorInicial();
 aplicarMovimentoInicial();
 
-// Um arquivo solto fora da galeria dos modelos não pode ser aberto pela janela do
-// programa (ela navegaria para o arquivo e o Apud sumiria): o programa tem o
-// arrastar de arquivos do sistema desligado (4b-2), e só recebem arquivos a galeria
-// dos modelos e, na 5f-4b, a gaveta de referências e a Biblioteca do Painel (obras do Zotero).
-const comArquivos = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
-window.addEventListener("dragover", (e) => {
-  if (!comArquivos(e)) return;
-  e.preventDefault();
-  if (!document.querySelector(".galeria, .gaveta, .biblioteca-da-pessoa") && e.dataTransfer) e.dataTransfer.dropEffect = "none";
-});
-window.addEventListener("drop", (e) => {
-  if (comArquivos(e)) e.preventDefault();
-});
+// Onde um arquivo arrastado pode cair (src/janela/arrastar-arquivos.ts).
+window.addEventListener("dragover", (e) => cuidarDoArrastar(e, document));
+window.addEventListener("drop", cuidarDoSoltar);
 
 const raiz = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 

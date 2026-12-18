@@ -73,7 +73,8 @@ describe("busca pelo DOI na gaveta", () => {
     expect(html).toContain("Buscar por DOI, ISBN, endereço ou título");
     expect(html).toContain("Cole o DOI, o ISBN ou o endereço, ou escreva o título");
     expect(html).toContain(">Buscar<");
-    expect(html).toContain("Um DOI, um ISBN ou o endereço de uma página abre a obra");
+    // Sem o "?" que ensinava (R6j, M-53): o nome do campo já diz o que ele aceita.
+    expect(html).not.toContain("Um DOI, um ISBN ou o endereço de uma página abre a obra");
     expect(html.indexOf("Buscar por DOI, ISBN, endereço ou título")).toBeLessThan(html.indexOf("Obras cadastradas"));
     expect(html.indexOf("Buscar por DOI, ISBN, endereço ou título")).toBeLessThan(html.indexOf("Adicionar à mão"));
     // Parada, a busca não mostra erro, "buscando" nem fonte repetida.

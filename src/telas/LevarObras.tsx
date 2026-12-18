@@ -31,6 +31,8 @@ interface Props {
   nomeDoArquivo: string;
   /** A altura do botão: 36 no alto da Biblioteca, 28 na gaveta e no cartão de "Selecionar". */
   altura?: AlturaDoBotao;
+  /** "quieto" no cartão de "Selecionar", ao lado das outras ações sem caixa. */
+  variante?: "comum" | "quieto";
   /** O texto do botão (o padrão é "Exportar…"). */
   texto?: string;
   /** Só os testes trocam: quem grava o arquivo. */
@@ -56,7 +58,7 @@ export const fraseDoExportado = (n: number, formato: FormatoDeObras, onde: strin
 
 const ehGrupo = (x: Referencia | GrupoParaExportar): x is GrupoParaExportar => "obras" in x && "rotulo" in x;
 
-export default function LevarObras({ obras, nomeDoArquivo, altura = 28, texto = "Exportar…", levar = arquivosDeObras.levar }: Props) {
+export default function LevarObras({ obras, nomeDoArquivo, altura = 28, variante = "comum", texto = "Exportar…", levar = arquivosDeObras.levar }: Props) {
   const grupos: GrupoParaExportar[] = obras.length > 0 && ehGrupo(obras[0]) ? (obras as GrupoParaExportar[]) : [{ id: "todas", rotulo: "", obras: obras as readonly Referencia[] }];
   const [aberta, setAberta] = useState(false);
   const total = grupos[0]?.obras.length ?? 0;
@@ -66,6 +68,7 @@ export default function LevarObras({ obras, nomeDoArquivo, altura = 28, texto = 
       <Botao
         ref={botao}
         altura={altura}
+        variante={variante}
         icone="exportar"
         disabled={total === 0}
         title={total === 0 ? "Ainda não há obras para exportar" : "Exportar as obras para o Zotero, o Mendeley ou outro programa"}

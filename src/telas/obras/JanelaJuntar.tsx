@@ -118,7 +118,7 @@ export function JanelaJuntar({ fica, sai, uso, trabalhos, estilo, aoCancelar, ao
         {estilo ? (
           <div className="ob-juntar__como-fica" aria-live="polite">
             <span>Como fica</span>
-            {pronta ? <PedacosDaLista pedacos={pronta} /> : null}
+            <p>{pronta ? <PedacosDaLista pedacos={pronta} /> : null}</p>
           </div>
         ) : null}
       </div>

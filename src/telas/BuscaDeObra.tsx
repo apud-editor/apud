@@ -14,7 +14,7 @@ import { avisoDaConferenciaDoDoi } from "../pdf/achados";
 import { oQueFoiColado, type ObraEncontrada } from "../referencias/buscaIsbn";
 import type { PedidoDeEndereco } from "../referencias/rede";
 import { resumoDaReferencia } from "../referencias/lista";
-import { Ajuda } from "../editor/Ajuda";
+import { Botao } from "../pecas/Botao";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 
@@ -190,12 +190,10 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           if (!buscando) void buscar(texto, doPdf);
         }}
       >
-        <div className="rotulo-com-ajuda">
-          <label className="gaveta-rotulo" htmlFor="busca-de-obra">
-            Buscar por DOI, ISBN, endereço ou título
-          </label>
-          <Ajuda texto="Um DOI, um ISBN ou o endereço de uma página abre a obra para você conferir antes de salvar. Um título mostra as obras parecidas, e você escolhe a certa." />
-        </div>
+        {/* Sem o "?" (R6j, M-53: o formulário não ensina); o nome do campo já diz o que ele aceita. */}
+        <label className="gaveta-rotulo" htmlFor="busca-de-obra">
+          Buscar por DOI, ISBN, endereço ou título
+        </label>
         <div className="doi-linha">
           <input
             id="busca-de-obra"
@@ -215,13 +213,13 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             }}
           />
           {buscando ? (
-            <button key="cancelar" type="button" className="btn" onClick={cancelarBusca}>
+            <Botao key="cancelar" onClick={cancelarBusca}>
               Cancelar
-            </button>
+            </Botao>
           ) : (
-            <button key="buscar" type="submit" className="btn primario">
+            <Botao key="buscar" type="submit" variante="principal">
               Buscar
-            </button>
+            </Botao>
           )}
         </div>
         {estado.tipo === "parado" && !listaAberta && avisoDoPdf && (
@@ -253,17 +251,16 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
               <br />
               {resumo(estado.existente).titulo}
             </p>
-            <button
-              type="button"
-              className="btn"
+            <Botao
+              altura={28}
               onClick={() => {
                 aoEditarRepetida(estado.existente);
                 setEstado({ tipo: "parado" });
                 setTexto("");
               }}
             >
-              {lugar === "trabalho" ? "Editar essa obra" : "Editar essa obra"}
-            </button>
+              Editar essa obra
+            </Botao>
           </div>
         )}
         {estado.tipo === "na-biblioteca" && (
@@ -275,12 +272,11 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
               {resumo(estado.obra.obra).titulo}
             </p>
             <div className="acoes-form">
-              <button type="button" className="btn primario" onClick={() => usarNoTrabalho(estado.obra)}>
+              <Botao altura={28} variante="principal" onClick={() => usarNoTrabalho(estado.obra)}>
                 Usar neste trabalho
-              </button>
-              <button
-                type="button"
-                className="btn"
+              </Botao>
+              <Botao
+                altura={28}
                 title="Cadastra os dados que acabei de buscar como outra obra"
                 onClick={() => {
                   aoAchar(estado.referencia, { servico: estado.servico, busca: estado.busca, avisos: estado.avisos, ...(estado.doPdf ? { doPdf: estado.doPdf } : {}), ...(estado.doEndereco ? { doEndereco: estado.doEndereco } : {}) });
@@ -289,7 +285,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
                 }}
               >
                 Cadastrar assim mesmo
-              </button>
+              </Botao>
             </div>
           </div>
         )}

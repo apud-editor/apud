@@ -1,11 +1,3 @@
-/* A aba "Biblioteca" da tela inicial (5e-5): a mesma lista da gaveta, numa coluna mais larga. */
-.biblioteca-da-pessoa {
-  max-width: 720px;
-}
-.biblioteca-da-pessoa .fontes {
-  margin-top: var(--esp-12);
-}
-
 /* A referência da obra no texto (5f-3b): só a referência, na forma da lista, sem moldura de bloco de lista. */
 .texto .referencia-da-obra {
   margin: var(--esp-10) 0;

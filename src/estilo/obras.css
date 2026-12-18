@@ -1,0 +1,801 @@
+/* As obras (R6j): a tela Biblioteca, o formulário da obra, as janelas de juntar, destravar, exportar e da obra, e a marca
+   "Obras travadas". A lista da Biblioteca é a mesma caixa das telas Trabalhos e Modelos (cabeçalho de 34 px, linhas de
+   duas alturas: o autor e o ano em cima, o título embaixo); o alto e as seções usam as regras da tela Trabalhos (tt-cabeca,
+   tt-secao). O formulário mora na gaveta e na janela da Biblioteca; as regras dele ficam presas ao `.form-ref`, porque
+   `.campo-form` e `.grade-form` também servem à janela de configurações, que ainda não foi refeita. Só as variáveis do
+   sistema de design. */
+
+/* ── A tela Biblioteca ───────────────────────────────────────────────────── */
+.ob-tela {
+  position: relative;
+  font-family: var(--fonte-interface);
+  color: var(--texto);
+}
+.ob-busca {
+  width: 240px;
+}
+.ob-lendo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-erro {
+  margin: 0 0 var(--esp-12);
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+}
+.ob-lista {
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  overflow: hidden;
+}
+.ob-lista__cabeca,
+.ob-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 170px 36px;
+  align-items: center;
+  column-gap: var(--esp-12);
+  padding: 0 var(--esp-8) 0 var(--esp-14);
+}
+/* Em "Selecionar", o círculo ganha uma coluna à frente. */
+.ob-lista[data-escolhendo] .ob-lista__cabeca,
+.ob-lista[data-escolhendo] .ob-linha {
+  grid-template-columns: 28px minmax(0, 1fr) 190px 170px 36px;
+}
+.ob-lista__cabeca {
+  height: 34px;
+  border-bottom: 1px solid var(--linha);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-linha {
+  position: relative;
+  border-bottom: 1px solid var(--linha-leve);
+  font-size: var(--letra-base);
+}
+.ob-linha:last-child {
+  border-bottom: 0;
+}
+.ob-linha:hover {
+  background: var(--hover-linha);
+}
+/* A obra aberta no lugar (R4b-3): o fundo azul bem claro, com a referência e as ações embaixo. */
+.ob-linha[data-aberta],
+.ob-linha[data-aberta]:hover {
+  background: var(--hover);
+}
+.ob-linha[data-escolhida],
+.ob-linha[data-escolhida]:hover {
+  background: var(--marcado);
+}
+.ob-linha__escolha {
+  display: flex;
+  align-items: center;
+}
+/* O botão da linha cobre a obra e o tipo; "Usada em" e o ⋯ ficam fora dele (não há botão dentro de botão). */
+.ob-item {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  align-items: center;
+  column-gap: var(--esp-12);
+  min-height: 54px;
+  margin-left: calc(var(--esp-6) * -1);
+  padding: var(--esp-8) 0 var(--esp-8) var(--esp-6);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ob-item:focus-visible,
+.ob-usada:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.ob-col-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+.ob-linha__topo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-width: 0;
+}
+.ob-linha__topo > .ap-etiqueta {
+  flex: none;
+}
+.ob-linha__nome,
+.ob-linha__titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-linha__nome {
+  line-height: var(--letra-base-linha);
+}
+.ob-linha__nome b {
+  font-weight: 600;
+}
+.ob-linha__pista,
+.ob-linha__titulo,
+.ob-item .ob-col-tipo,
+.ob-usada-nenhum {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-item .ob-col-tipo,
+.ob-usada-nenhum {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-col-usada {
+  min-width: 0;
+}
+.ob-mais {
+  display: flex;
+}
+/* "Usada em": a ligação em cobalto (R4b-3, opção A do Francisco), como "Usado em" nos modelos. */
+.ob-usada {
+  max-width: 100%;
+  overflow: hidden;
+  padding: var(--esp-2) var(--esp-4);
+  margin-left: calc(var(--esp-4) * -1);
+  border: 0;
+  border-radius: var(--canto-4);
+  background: transparent;
+  color: var(--destaque);
+  font: inherit;
+  font-size: var(--letra-apoio);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ob-usada:hover,
+.ob-usada[aria-expanded="true"] {
+  text-decoration: underline;
+}
+.ob-usada-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-usada-lista .ob-usada {
+  margin: 0;
+  font-size: var(--letra-base);
+}
+.ob-aberta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: 0 var(--esp-14) var(--esp-14) 0;
+}
+.ob-lista[data-escolhendo] .ob-aberta {
+  padding-left: 40px;
+}
+.ob-aberta__referencia {
+  margin: 0;
+  max-width: 760px;
+  font-size: var(--letra-base);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ob-aberta__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.ob-apagar {
+  margin: 0;
+}
+
+/* ── O formulário da obra (M-53) ─────────────────────────────────────────── */
+.form-ref {
+  gap: var(--esp-16);
+  font-family: var(--fonte-interface);
+  color: var(--texto);
+}
+.form-ref__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+}
+.form-ref__topo:empty {
+  display: none;
+}
+.form-ref .form-ref-titulo {
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
+}
+.form-ref__travada {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-left: auto;
+  color: var(--icone);
+}
+/* A referência pronta, no alto, numa caixa (R4b-6): o que falta entre colchetes, num amarelo discreto. */
+.form-ref__pronta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  padding: var(--esp-12) var(--esp-14);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--tabela-cabecalho);
+}
+.form-ref__pronta-texto {
+  margin: 0;
+  font-size: var(--letra-base);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.form-ref__pronta-vazia,
+.form-ref__faltam {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.form-ref__faltam {
+  margin: 0;
+  line-height: var(--letra-apoio-linha);
+}
+.form-ref__falta {
+  padding: 0 var(--esp-2);
+  border-radius: var(--canto-4);
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+}
+/* Os nomes dos campos e dos grupos: a letra de apoio. */
+.form-ref .janela-rotulo,
+.form-ref .campo-form,
+.form-ref .grupo-form legend {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.form-ref .campo-form {
+  gap: var(--esp-4);
+}
+.form-ref .grade-form {
+  gap: var(--esp-12);
+}
+.form-ref .campo-form input,
+.form-ref .campo-form select,
+.form-ref .linha-autor input,
+.form-ref .linha-autor select,
+.form-ref .data-form input,
+.form-ref .data-form select,
+.form-ref .campo-form textarea {
+  box-sizing: border-box;
+  height: var(--altura-32);
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--campo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  font-weight: var(--letra-base-peso);
+}
+.form-ref .campo-form textarea {
+  height: auto;
+  padding: var(--esp-6) var(--esp-10);
+}
+.form-ref .campo-form input:focus,
+.form-ref .campo-form select:focus,
+.form-ref .linha-autor input:focus,
+.form-ref .linha-autor select:focus,
+.form-ref .data-form input:focus,
+.form-ref .data-form select:focus,
+.form-ref .campo-form textarea:focus {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+.form-ref [aria-invalid="true"] {
+  border-color: var(--perigo);
+}
+.form-ref .erro-campo {
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  font-weight: 400;
+}
+.form-ref .erro-form {
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--hover-perigo);
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+}
+.form-ref .dica-campo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.form-ref .grupo-form {
+  gap: var(--esp-8);
+  padding: var(--esp-12);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+}
+.form-ref .grupo-form legend {
+  padding: 0 var(--esp-6);
+}
+/* O campo que falta (R4b-6): a faixa amarela de 4 px na borda esquerda, sem texto dentro. */
+.form-ref .campo-form.falta::before {
+  content: none;
+}
+.form-ref .campo-form.falta input,
+.form-ref .campo-form.falta select {
+  border-left: 4px solid var(--falta-faixa);
+}
+.form-ref .grupo-form.falta {
+  border-left: 4px solid var(--falta-faixa);
+}
+/* Os botões pequenos do formulário ("+ Tradutor", "Hoje", "Tirar"): letra em cobalto, sem caixa. */
+.form-ref .mini {
+  height: var(--altura-24);
+  padding: 0 var(--esp-6);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: transparent;
+  color: var(--destaque);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  font-weight: 500;
+  cursor: pointer;
+}
+.form-ref .mini:hover:not(:disabled) {
+  background: var(--hover);
+}
+.form-ref .mini:disabled {
+  color: var(--apagado);
+  cursor: default;
+}
+.form-ref .mini:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.form-ref .fechar-campo {
+  color: var(--texto-2);
+}
+/* O tipo da obra: os mais usados em botões, e "Mais tipos…". */
+.form-ref .tipos-em-botoes {
+  gap: var(--esp-6);
+}
+.form-ref .tipo-botao {
+  gap: var(--esp-6);
+  height: var(--altura-28);
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-redondo);
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  font-weight: 500;
+}
+.form-ref .tipo-botao:hover {
+  background: var(--hover);
+}
+.form-ref .tipo-botao .ic {
+  color: var(--icone);
+}
+.form-ref .tipo-botao.sel,
+.form-ref .tipo-botao.sel:hover {
+  border-color: var(--destaque);
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.form-ref .tipo-botao.sel .ic,
+.form-ref .tipo-botao.mais {
+  color: var(--destaque);
+}
+.form-ref .tipo-botao.mais {
+  border-style: dashed;
+}
+.form-ref .menu-dos-tipos {
+  gap: var(--esp-14) var(--esp-20);
+  padding: var(--esp-14) var(--esp-16);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+}
+.form-ref .menu-dos-tipos-grupo h4 {
+  margin: 0 0 var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  font-weight: var(--letra-etiqueta-peso);
+}
+.form-ref .tipo-item {
+  padding: var(--esp-4) var(--esp-8);
+  border-radius: var(--canto-6);
+  color: var(--texto);
+  font-size: var(--letra-base);
+}
+.form-ref .tipo-item .ic {
+  color: var(--icone);
+}
+.form-ref .tipo-item:hover {
+  background: var(--hover);
+}
+.form-ref .tipo-item.sel {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.form-ref .tipo-item.sel .ic {
+  color: var(--destaque);
+}
+.form-ref .escolha-segmentada {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+}
+.form-ref .escolha-segmentada button {
+  padding: var(--esp-6) var(--esp-12);
+  background: var(--campo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  font-weight: 500;
+}
+.form-ref .escolha-segmentada button + button {
+  border-left: 1px solid var(--borda);
+}
+.form-ref .escolha-segmentada button:hover:not(.sel) {
+  background: var(--hover);
+}
+.form-ref .escolha-segmentada button.sel {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.form-ref .botoes-de-mais .janela-rotulo {
+  margin-right: var(--esp-4);
+}
+.form-ref .mais-dados {
+  align-items: flex-start;
+  gap: var(--esp-8);
+}
+.form-ref .mais-dados > .grade-form {
+  align-self: stretch;
+}
+.form-ref .guardados-da-obra {
+  font-size: var(--letra-apoio);
+}
+.form-ref .guardado {
+  padding-left: var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: var(--etiqueta);
+  color: var(--texto-2);
+}
+/* O pé do formulário na gaveta: os botões à direita, fixos embaixo enquanto a pessoa rola os campos. A gaveta tem 24 px de
+   respiro nas laterais e embaixo; o pé os come (margens negativas) para encostar nas bordas. */
+.form-ref .pe-do-form {
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: var(--esp-8);
+  margin: 0 calc(var(--esp-24) * -1) calc(var(--esp-24) * -1);
+  padding: var(--esp-12) var(--esp-24);
+  border-top: 1px solid var(--linha);
+  background: var(--superficie);
+}
+
+/* ── A busca da obra nova (DOI, ISBN, endereço ou título), na gaveta e na janela da Biblioteca ── */
+.doi-busca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  font-family: var(--fonte-interface);
+}
+.doi-busca > .gaveta-rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.doi-linha {
+  gap: var(--esp-8);
+  margin-top: 0;
+}
+.doi-linha input {
+  box-sizing: border-box;
+  height: var(--altura-32);
+  padding: 0 var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--campo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  font-weight: var(--letra-base-peso);
+}
+.doi-linha input::placeholder {
+  color: var(--texto-2);
+}
+.doi-linha input:focus {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+.doi-linha input[aria-invalid="true"] {
+  border-color: var(--perigo);
+}
+.doi-linha input[readonly] {
+  background: var(--apagado-fundo);
+  color: var(--texto-2);
+}
+.doi-busca .dica-form {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.erro-doi {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--hover-perigo);
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: 1.45;
+}
+.doi-repetida,
+.aviso-doi {
+  margin: 0;
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-8);
+  background: var(--marcado);
+  color: var(--texto);
+  font-size: var(--letra-apoio);
+  line-height: 1.45;
+}
+.doi-repetida p {
+  margin: 0 0 var(--esp-8);
+}
+.doi-repetida .acoes-form {
+  justify-content: flex-start;
+  gap: var(--esp-8);
+}
+
+/* ── A janela da obra (Nova obra, Editar obra, na Biblioteca) ────────────── */
+.ob-janela-da-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+}
+
+/* ── Juntar obras (680 px; R5a) ──────────────────────────────────────────── */
+.ob-juntar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.ob-juntar__cabecalho,
+.ob-juntar__linha {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  column-gap: var(--esp-12);
+  align-items: start;
+}
+.ob-juntar__cabecalho {
+  grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr);
+  padding-bottom: var(--esp-8);
+  border-bottom: 1px solid var(--linha);
+  font-size: var(--letra-base);
+  font-weight: 600;
+}
+.ob-juntar__cabecalho small {
+  display: block;
+  margin-top: var(--esp-2);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-weight: 400;
+}
+.ob-juntar__campo {
+  padding-top: var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+/* As duas escolhas lado a lado, uma coluna por obra. */
+.ob-juntar__linha .ap-escolha-descrita {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--esp-12);
+}
+.ob-juntar__linha .ap-escolha-descrita__nome {
+  overflow-wrap: anywhere;
+}
+.ob-juntar__iguais {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-juntar__como-fica {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin-top: var(--esp-8);
+  padding: var(--esp-12) var(--esp-14);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--tabela-cabecalho);
+  font-size: var(--letra-base);
+  line-height: 1.5;
+}
+.ob-juntar__como-fica > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ob-juntar__como-fica > span:first-child {
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+}
+
+/* ── Destravar as obras (680 px; R5a) ────────────────────────────────────── */
+.ob-destravar {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-destravar__linha {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-16);
+  padding: var(--esp-12) 0;
+  border-bottom: 1px solid var(--linha-leve);
+}
+.ob-destravar__linha:first-child {
+  padding-top: 0;
+}
+.ob-destravar__linha:last-child {
+  border-bottom: 0;
+}
+.ob-destravar__textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+.ob-destravar__obra {
+  font-size: var(--letra-base);
+}
+.ob-destravar__obra b {
+  font-weight: 600;
+}
+.ob-destravar__nome,
+.ob-destravar__mudanca {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-destravar__antes {
+  text-decoration: line-through;
+}
+
+/* ── Exportar obras (520 px) ─────────────────────────────────────────────── */
+.levar-obras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+}
+.levar-obras__bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-6);
+}
+.levar-obras__bloco > .ap-escolha-descrita {
+  align-self: stretch;
+}
+.levar-obras__rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-weight: 500;
+}
+.levar-obras__espera {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+
+/* ── A aba Biblioteca da gaveta (R6j) ───────────────────────────────────── */
+.bib-gaveta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  color: var(--texto);
+}
+.bib-gaveta__busca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-2);
+}
+.bib-gaveta__busca > .ap-campo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bib-gaveta__estado {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin: 0;
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.bib-gaveta__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bib-gaveta__obra {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: var(--esp-8);
+  border-bottom: 1px solid var(--linha-leve);
+}
+.bib-gaveta__obra:hover {
+  background: var(--hover-linha);
+}
+.bib-gaveta__obra[data-escolhida],
+.bib-gaveta__obra[data-escolhida]:hover {
+  background: var(--marcado);
+}
+.bib-gaveta__textos {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+.bib-gaveta__nome b {
+  font-weight: 600;
+}
+.bib-gaveta__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
+/* ── "Obras travadas", no cabeçalho do trabalho ──────────────────────────── */
+.ob-marca-travadas {
+  display: inline-flex;
+  align-items: center;
+}

@@ -28,6 +28,7 @@ import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import { CampoDeTexto } from "../../pecas/Campo";
 import Icone from "../../pecas/Icone";
 import { ConfirmacaoDePerda } from "../../pecas/Janela";
+import { Etiqueta } from "../../pecas/Etiqueta";
 import { Janelinha } from "../../pecas/Janelinha";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { Selecionar } from "../../pecas/Selecionar";
@@ -47,6 +48,7 @@ import { estiloDoFormulario, type EstiloDoFormulario } from "../estilo-do-formul
 import LevarObras from "../LevarObras";
 import { PedacosDaLista } from "../ListaDeReferenciasNoTexto";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "../ordem-da-gaveta";
+import { useFaltam } from "../ObrasDaGaveta";
 import TrazerObras from "../TrazerObras";
 import TrazerPdfs from "../TrazerPdfs";
 import { useBibliotecaDaPessoa } from "../use-biblioteca-da-pessoa";
@@ -139,6 +141,8 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
   const porCodigo = useMemo(() => new Map(todas.map((o) => [o.codigo, o])), [todas]);
   const referencias = useMemo(() => todas.map((o) => o.obra), [todas]);
   const resumos = useMemo(() => resumosComDistintivo(referencias), [referencias]);
+  // "Faltam dados" (R4b-3): a mesma conta da gaveta, com a norma da Biblioteca (a ABNT; a obra não tem trabalho aqui).
+  const faltam = useFaltam(referencias, estilo);
   const vistas = useMemo(() => {
     const filtradas = filtrarAsObras(todas, filtro, uso, repetidas);
     const achadas = new Set(buscarReferencias(filtradas.map((o) => o.obra), busca).map((r) => r.id));
@@ -353,8 +357,11 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
           onClick={(e) => clicarNaObra(o, e)}
         >
           <span className="ob-col-obra">
-            <span className="ob-linha__nome">
-              <b>{resumo?.autores}</b> ({resumo?.ano}){resumo?.pista ? <span className="ob-linha__pista"> · {resumo.pista}</span> : null}
+            <span className="ob-linha__topo">
+              <span className="ob-linha__nome">
+                <b>{resumo?.autores}</b> ({resumo?.ano}){resumo?.pista ? <span className="ob-linha__pista"> · {resumo.pista}</span> : null}
+              </span>
+              {faltam.has(o.obra.id) ? <Etiqueta tom="amarela">faltam dados</Etiqueta> : null}
             </span>
             <span className="ob-linha__titulo">{resumo?.titulo}</span>
           </span>
@@ -561,7 +568,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
               <Vazio titulo={busca.trim() ? "Nenhuma obra com essa busca" : filtro.tipo === "sem-trabalho" ? "Todas as obras estão em algum trabalho" : filtro.tipo === "repetidas" ? "Nenhuma obra repetida" : "Nenhuma obra neste filtro"} tamanho={64} nivel={3} />
             )
           ) : (
-            <div className="ob-lista">
+            <div className="ob-lista" data-escolhendo={modoDeEscolha ? "" : undefined}>
               <div className="ob-lista__cabeca" aria-hidden="true">
                 {modoDeEscolha ? <span /> : null}
                 <span className="ob-col-obra">Obra</span>
@@ -597,7 +604,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
               Juntar…
             </Botao>
           ) : null}
-          {escolhidas.size > 0 ? <LevarObras obras={escolhidasNaOrdem.map((o) => o.obra)} nomeDoArquivo="Obras escolhidas" /> : null}
+          {escolhidas.size > 0 ? <LevarObras variante="quieto" obras={escolhidasNaOrdem.map((o) => o.obra)} nomeDoArquivo="Obras escolhidas" /> : null}
           <BotaoDeIcone nome={escolhidas.size === 1 ? "Apagar a escolhida da biblioteca" : "Apagar as escolhidas da biblioteca"} icone="apagar" perigoso disabled={escolhidas.size === 0} onClick={() => setJanela({ tipo: "apagar", codigos: escolhidasNaOrdem.map((o) => o.codigo) })} />
           <Botao variante="quieto" altura={28} onClick={cancelarSelecao}>
             Cancelar
