@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 
+import { semMovimento } from "../tema/movimento";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
 
 /**
@@ -264,8 +265,7 @@ export function Escrevendo({ altura, pronto = false, aoTerminar, curto = false }
   aviso.current = aoTerminar;
   useEffect(() => {
     if (!pronto || !desenho.current) return;
-    const semMovimento = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return terminarAEscrita(desenho.current, semMovimento, () => aviso.current?.(), curto);
+    return terminarAEscrita(desenho.current, semMovimento(), () => aviso.current?.(), curto);
   }, [pronto, curto]);
   return (
     <svg ref={desenho} className="mk-escrevendo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
@@ -324,8 +324,7 @@ export function AbelhaDaEspera({ pronto = false, aoTerminar }: { pronto?: boolea
   aviso.current = aoTerminar;
   useEffect(() => {
     if (!pronto || !desenho.current) return;
-    const semMovimento = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return terminarAsPalavras(desenho.current as unknown as DesenhoAnimado, semMovimento, () => aviso.current?.());
+    return terminarAsPalavras(desenho.current as unknown as DesenhoAnimado, semMovimento(), () => aviso.current?.());
   }, [pronto]);
   return (
     <span ref={desenho} className="mk-palavras" aria-hidden="true">

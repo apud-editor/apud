@@ -3,13 +3,16 @@
 // programa: o caminho feliz, a falha no meio, o nome repetido, a pasta recusada e o trabalho aberto gravado antes.
 // As regras da troca de verdade (copiar, conferir, só então tirar) são testadas no Rust (src-tauri/arquivos/src/troca.rs).
 
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AndamentoDaTroca, TrocaDaPasta, TrocaDaPastaDosTrabalhos } from "../../arquivos/armazenamento";
 import { LugarDosAvisos, limparOsAvisos } from "../../pecas/Aviso";
 import { montagem } from "../../pecas/montar-no-teste";
 import { CHAVE_DO_EMAIL } from "../../referencias/contato";
+import { FUNCOES } from "../../pecas/funcoes";
 import { CHAVE_DO_CORRETOR, escolherCorretor } from "../../tema/corretor";
+import { CHAVE_DO_MOVIMENTO, aplicarMovimentoInicial } from "../../tema/movimento";
 import { CHAVE_DA_PREVIA_AUTOMATICA, EVENTO_DA_PREVIA_AUTOMATICA } from "../previa-automatica";
 import { oQueVai, textoDoAndamento } from "./JanelaDaTroca";
 import { FRASE_DO_EMAIL, JanelaPreferencias } from "./JanelaPreferencias";
@@ -78,17 +81,78 @@ describe("a janela Preferências", () => {
     expect(sobre).toHaveBeenCalledOnce();
   });
 
+  it("o acabamento (polimento da R6h-2): o título do assunto é menor que o da janela, e os assuntos se separam por uma linha fina", () => {
+    const css = readFileSync("src/estilo/preferencias.css", "utf-8");
+    const titulo = css.match(/\.pf-assunto__titulo \{([^}]*)\}/)![1];
+    expect(titulo).toContain("font-size: var(--letra-titulo)");
+    expect(titulo).not.toContain("--letra-nome");
+    expect(readFileSync("src/estilo/pecas-janela.css", "utf-8")).toMatch(/\.ap-janela__titulo \{[^}]*font-size: var\(--letra-titulo\)/);
+    expect(css).toMatch(/\.pf-assunto \+ \.pf-assunto \{[^}]*border-top: 1px solid var\(--linha-leve\)/);
+  });
+
+  it("“Sobre o Apud” no pé fica dentro do `pf-sobre`, que o alinha com o texto da janela", async () => {
+    await abrir();
+    expect(botao("Sobre o Apud")!.closest(".pf-sobre")).not.toBeNull();
+    expect(readFileSync("src/estilo/preferencias.css", "utf-8")).toMatch(/\.pf-sobre \{[^}]*margin-left: calc\(var\(--esp-14\) \* -1\)/);
+  });
+
   it("o tema vale na hora", async () => {
     await abrir();
-    await m.clicar(Array.from(doc().querySelectorAll('[aria-label="Tema"] [role="radio"]')).find((b) => b.textContent === "Escuro")!);
+    await m.clicar(doc().querySelector('[aria-label="Tema"] [role="radio"][aria-label="Escuro"]')!);
     expect(tema).toHaveBeenCalledWith("escuro");
+  });
+
+  it("o tema são três botões só com ícone, nesta ordem: Sistema (monitor), Claro (sol) e Escuro (lua); o escolhido fica marcado", async () => {
+    await abrir({ temaEscolhido: "escuro" });
+    const botoes = Array.from(doc().querySelectorAll<HTMLElement>('[aria-label="Tema"] [role="radio"]'));
+    expect(botoes.map((b) => b.getAttribute("aria-label"))).toEqual(["Sistema", "Claro", "Escuro"]);
+    expect(botoes.map((b) => b.title)).toEqual(["Sistema", "Claro", "Escuro"]);
+    expect(botoes.map((b) => b.textContent)).toEqual(["", "", ""]);
+    expect(botoes.map((b) => b.querySelector("svg")?.getAttribute("data-icone"))).toEqual(["tema-do-sistema", "tema-claro", "tema-escuro"]);
+    expect(botoes.map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "false", "true"]);
+  });
+
+  it("o assunto Aparência tem a paleta de cores, e a lua ficou só no tema Escuro", () => {
+    expect(FUNCOES.aparencia.traco).toBe("desenhado:paleta");
+    expect(FUNCOES["tema-escuro"].traco).toBe("iconoir:half-moon");
+  });
+
+  it("“Reduzir o movimento” fica em Aparência, embaixo do Tema, e começa como o Windows está", async () => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes("reduce"), addEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    aplicarMovimentoInicial();
+    await abrir();
+    const aparencia = doc().querySelector(".pf-assunto")!;
+    const linhas = Array.from(aparencia.querySelectorAll(".pf-linha"));
+    expect(linhas[0].querySelector('[aria-label="Tema"]')).not.toBeNull();
+    const interruptor = linhas[1].querySelector<HTMLInputElement>('[role="switch"]')!;
+    expect(linhas[1].textContent).toBe("Reduzir o movimento");
+    expect(interruptor.checked).toBe(true);
+    expect(document.documentElement.getAttribute("data-movimento")).toBe("reduzido");
+  });
+
+  it("o interruptor do movimento liga e desliga o atributo na hora, sem reabrir o Apud, e fica guardado", async () => {
+    window.matchMedia = (() => ({ matches: false, addEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    aplicarMovimentoInicial();
+    await abrir();
+    const interruptor = () => doc().querySelector<HTMLInputElement>('.pf-assunto [role="switch"]')!;
+    expect(interruptor().checked).toBe(false);
+    expect(document.documentElement.getAttribute("data-movimento")).toBe("normal");
+    await m.clicar(interruptor());
+    expect(interruptor().checked).toBe(true);
+    expect(document.documentElement.getAttribute("data-movimento")).toBe("reduzido");
+    expect(localStorage.getItem(CHAVE_DO_MOVIMENTO)).toBe("reduzido");
+    await m.clicar(interruptor());
+    expect(interruptor().checked).toBe(false);
+    expect(document.documentElement.getAttribute("data-movimento")).toBe("normal");
+    expect(localStorage.getItem(CHAVE_DO_MOVIMENTO)).toBe("normal");
   });
 
   it("o corretor ortográfico e a prévia que se atualiza sozinha ligam e desligam aqui, e ficam guardados", async () => {
     const ouvido = vi.fn();
     window.addEventListener(EVENTO_DA_PREVIA_AUTOMATICA, ouvido);
     await abrir();
-    const interruptores = Array.from(doc().querySelectorAll<HTMLInputElement>('[role="switch"]'));
+    // Os dois do assunto Escrever (o de "Reduzir o movimento" é de Aparência).
+    const interruptores = Array.from(doc().querySelectorAll<HTMLInputElement>('.pf-assunto:nth-of-type(2) [role="switch"]'));
     expect(interruptores.map((i) => i.checked)).toEqual([true, true]);
     await m.clicar(interruptores[0]);
     await m.clicar(interruptores[1]);

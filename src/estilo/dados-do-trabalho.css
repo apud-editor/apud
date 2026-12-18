@@ -85,35 +85,3 @@
   gap: var(--esp-6);
   margin-top: var(--esp-6);
 }
-
-/* Seletor de tema (Claro / Escuro / Sistema), no topo do Painel. */
-.tema-seletor {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-8);
-  font-size: var(--letra-13);
-}
-.tema-rotulo {
-  color: var(--tinta-suave);
-  font-weight: 600;
-}
-.tema-opcao {
-  height: 32px;
-  padding: 0 var(--esp-12);
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--canto-8);
-  background: var(--cab);
-  font-size: var(--letra-13);
-  font-weight: 600;
-  color: var(--tinta-suave);
-  cursor: pointer;
-}
-.tema-opcao:hover {
-  background: var(--hov);
-}
-.tema-opcao.on {
-  background: var(--destaque-claro);
-  border-color: var(--destaque);
-  color: var(--destaque);
-}
-

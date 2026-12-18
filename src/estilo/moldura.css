@@ -238,10 +238,8 @@
 .md-gaveta[data-lado="direita"][data-aberta] {
   border-left: 1px solid var(--linha);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .md-gaveta {
-    transition: width var(--tempo-gaveta) var(--curva);
-  }
+:where(html:not([data-movimento="reduzido"])) .md-gaveta {
+  transition: width var(--tempo-gaveta) var(--curva);
 }
 .md-gaveta__dentro {
   height: 100%;
@@ -283,19 +281,17 @@
   background: var(--superficie);
   box-shadow: var(--sombra-flutua);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .md-gaveta[data-camada] > .md-gaveta__dentro {
-    transition:
-      width var(--tempo-gaveta) var(--curva),
-      transform var(--tempo-gaveta) var(--curva);
-  }
-  /* A camada que não ocupa lugar nenhum (abaixo de 1360 px) entra e sai deslizando pela direita. */
-  .md-gaveta[data-solta] > .md-gaveta__dentro {
-    animation: md-camada-entra var(--tempo-gaveta) var(--curva);
-  }
-  .md-gaveta[data-solta]:not([data-aberta]) > .md-gaveta__dentro {
-    transform: translateX(100%);
-  }
+:where(html:not([data-movimento="reduzido"])) .md-gaveta[data-camada] > .md-gaveta__dentro {
+  transition:
+    width var(--tempo-gaveta) var(--curva),
+    transform var(--tempo-gaveta) var(--curva);
+}
+/* A camada que não ocupa lugar nenhum (abaixo de 1360 px) entra e sai deslizando pela direita. */
+:where(html:not([data-movimento="reduzido"])) .md-gaveta[data-solta] > .md-gaveta__dentro {
+  animation: md-camada-entra var(--tempo-gaveta) var(--curva);
+}
+:where(html:not([data-movimento="reduzido"])) .md-gaveta[data-solta]:not([data-aberta]) > .md-gaveta__dentro {
+  transform: translateX(100%);
 }
 @keyframes md-camada-entra {
   from {

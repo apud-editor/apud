@@ -281,10 +281,8 @@
   flex-direction: column;
   gap: var(--esp-6);
 }
-@media (prefers-reduced-motion: reduce) {
-  .cfg-mostrar-todas::before {
-    transition: none;
-  }
+:where(html[data-movimento="reduzido"]) .cfg-mostrar-todas::before {
+  transition: none;
 }
 .cfg-contagem {
   margin: 0;

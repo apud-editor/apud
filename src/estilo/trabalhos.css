@@ -643,10 +643,8 @@
   font-size: var(--letra-apoio);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .tt-circulo {
-    transition: opacity 0.12s var(--curva);
-  }
+:where(html:not([data-movimento="reduzido"])) .tt-circulo {
+  transition: opacity 0.12s var(--curva);
 }
 
 /* "Selecionar" aceso no modo de escolher: como o botão de ícone ligado (fundo marcado, letra em destaque). Só nesta tela:

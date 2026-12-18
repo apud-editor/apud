@@ -175,6 +175,7 @@ function GrupoDosCampos() {
 function GrupoDasEscolhas() {
   const [alinha, setAlinha] = useState("esquerda");
   const [formato, setFormato] = useState("pdf");
+  const [temaDaGaleria, setTemaDaGaleria] = useState("claro");
   return (
     <section className="ap-galeria__grupo" id="escolhas" data-grupo="escolhas">
       <h2>Escolha entre poucas, interruptor e selecionar</h2>
@@ -214,6 +215,19 @@ function GrupoDasEscolhas() {
             { valor: "esquerda", rotulo: "Esquerda", icone: "alinhar-esquerda" },
             { valor: "centro", rotulo: "Centro", icone: "alinhar-centro" },
             { valor: "direita", rotulo: "Direita", icone: "alinhar-direita" },
+          ]}
+        />
+      </Linha>
+      <Linha titulo="Só o ícone (o tema, em Preferências)">
+        <EscolhaEntrePoucas
+          soIcone
+          rotulo="Tema do programa"
+          valor={temaDaGaleria}
+          aoMudar={setTemaDaGaleria}
+          opcoes={[
+            { valor: "sistema", rotulo: "Sistema", icone: "tema-do-sistema" },
+            { valor: "claro", rotulo: "Claro", icone: "tema-claro" },
+            { valor: "escuro", rotulo: "Escuro", icone: "tema-escuro" },
           ]}
         />
       </Linha>

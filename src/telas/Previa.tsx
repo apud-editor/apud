@@ -1,4 +1,5 @@
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { comportamentoDaRolagem } from "../tema/movimento";
 import { Janelinha } from "../pecas/Janelinha";
 import { Ajuda } from "../pecas/Ajuda";
 import { Interruptor } from "../pecas/Interruptor";
@@ -132,7 +133,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     const topoDoDesenho = doc.getBoundingClientRect().top - painel.getBoundingClientRect().top + painel.scrollTop;
     const alvo = topoDoDesenho + alturaNaPrevia(alturas.current, ESPACO, lugar.pagina, lugar.y) * escala;
     const destino = rolagemPara(alvo, painel.scrollTop, painel.clientHeight);
-    if (destino !== null) painel.scrollTo({ top: destino, behavior: "smooth" });
+    if (destino !== null) painel.scrollTo({ top: destino, behavior: comportamentoDaRolagem() });
   };
 
   // O Typst entrega as páginas coladas umas nas outras. Aqui cada página ganha um espaço entre ela e a próxima, e uma folha

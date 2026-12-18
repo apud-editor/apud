@@ -34,38 +34,36 @@
    só mudam de largura, nunca de altura (viraria um equalizador de som), e começam
    com um pequeno atraso uma da outra. Sai rápido e chega macio.
    Cada linha traz a sua forma de página em --mk-pagina (Marca.tsx). */
-/* Só para quem não pediu menos movimento no sistema. Quem pediu vê o favo parado,
+/* Só para quem não pediu menos movimento (src/tema/movimento.ts). Quem pediu vê o favo parado,
    pronto, com a abelha no lugar (nada disto vale para ele). */
-@media (prefers-reduced-motion: no-preference) {
-  .mk-linha {
-    transition: d 0.45s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--i) * 35ms);
-  }
-  .mk-abelha {
-    transition: translate 0.45s cubic-bezier(0.3, 0, 0.2, 1) 0.14s;
-  }
-  .mk-gatilho:hover .mk-linha,
-  .mk-gatilho:focus-visible .mk-linha {
-    d: var(--mk-pagina);
-  }
-  .mk-gatilho:hover .mk-abelha,
-  .mk-gatilho:focus-visible .mk-abelha {
-    translate: var(--mk-passo) 0;
-    animation: mk-quique 0.8s linear 1;
-  }
+:where(html:not([data-movimento="reduzido"])) .mk-linha {
+  transition: d 0.45s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--i) * 35ms);
+}
+:where(html:not([data-movimento="reduzido"])) .mk-abelha {
+  transition: translate 0.45s cubic-bezier(0.3, 0, 0.2, 1) 0.14s;
+}
+:where(html:not([data-movimento="reduzido"])) .mk-gatilho:hover .mk-linha,
+:where(html:not([data-movimento="reduzido"])) .mk-gatilho:focus-visible .mk-linha {
+  d: var(--mk-pagina);
+}
+:where(html:not([data-movimento="reduzido"])) .mk-gatilho:hover .mk-abelha,
+:where(html:not([data-movimento="reduzido"])) .mk-gatilho:focus-visible .mk-abelha {
+  translate: var(--mk-passo) 0;
+  animation: mk-quique 0.8s linear 1;
+}
 
-  /* O quique da abelha ao chegar no fim da linha (uma vez cada vez que o mouse entra). */
-  @keyframes mk-quique {
-    0%,
-    62% {
-      scale: 1;
-      animation-timing-function: ease-out;
-    }
-    76% {
-      scale: 1.22;
-      animation-timing-function: ease-in-out;
-    }
-    100% {
-      scale: 1;
-    }
+/* O quique da abelha ao chegar no fim da linha (uma vez cada vez que o mouse entra). */
+@keyframes mk-quique {
+  0%,
+  62% {
+    scale: 1;
+    animation-timing-function: ease-out;
+  }
+  76% {
+    scale: 1.22;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    scale: 1;
   }
 }

@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Logo, Simbolo } from "./Marca";
+import { comMovimentoReduzido } from "../tema/movimento-css";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
 
 const css = readFileSync(new URL("./marca.css", import.meta.url), "utf8");
@@ -125,10 +126,11 @@ describe("a animação \"o favo vira página\"", () => {
   });
 
   it("quem pediu menos movimento vê o favo parado, pronto", () => {
-    const i = css.indexOf("@media (prefers-reduced-motion: no-preference)");
-    expect(i).toBeGreaterThan(0);
-    for (const regra of [".mk-gatilho:hover", "transition:", "animation:", "d: var(--mk-pagina)"]) {
-      expect(css.indexOf(regra)).toBeGreaterThan(i);
+    // Tudo o que se mexe está em regras de quem anima; para quem pediu menos movimento, o favo fica parado.
+    const parado = comMovimentoReduzido(css);
+    for (const regra of [".mk-gatilho:hover", "transition:", "animation:", "d: var(--mk-pagina)", "translate: var(--mk-passo) 0"]) {
+      expect(css).toContain(regra);
+      expect(parado, regra).not.toContain(regra);
     }
   });
 });

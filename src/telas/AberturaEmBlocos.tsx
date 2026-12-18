@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/core";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { comportamentoDaRolagem } from "../tema/movimento";
 import { Etiqueta } from "../pecas/Etiqueta";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import IconeDaPeca from "../pecas/Icone";
@@ -212,14 +213,14 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     if (!pedidoDeAdicionar) return;
     setAberta(true);
     setMenuAberto(true);
-    secao.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    secao.current?.scrollIntoView?.({ block: "start", behavior: comportamentoDaRolagem() });
   }, [pedidoDeAdicionar]);
 
   // "Ir ao bloco": abre a Abertura (se estava numa linha só) e leva até o bloco.
   useEffect(() => {
     if (!pedidoDeIr) return;
     setAberta(true);
-    const frame = requestAnimationFrame(() => secao.current?.querySelectorAll<HTMLElement>(".ab-lugar")[pedidoDeIr.bloco]?.scrollIntoView?.({ behavior: "smooth", block: "center" }));
+    const frame = requestAnimationFrame(() => secao.current?.querySelectorAll<HTMLElement>(".ab-lugar")[pedidoDeIr.bloco]?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: "center" }));
     return () => cancelAnimationFrame(frame);
   }, [pedidoDeIr]);
 

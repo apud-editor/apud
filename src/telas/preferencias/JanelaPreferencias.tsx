@@ -3,7 +3,7 @@
 // trabalho, por Arquivo › "Preferências…". 600 px, numa coluna só, sem a lista de assuntos: os assuntos têm ícone e as
 // linhas são listas sem caixa, como na janela de configurações (R4b-3).
 //
-// Tudo vale na hora (não há "OK"): o tema, o corretor, a prévia, o e-mail (guardado ao sair do campo ou no Enter) e a
+// Tudo vale na hora (não há "OK"): o tema (três botões só com ícone: Sistema, Claro, Escuro), "Reduzir o movimento" (R6h-2), o corretor, a prévia, o e-mail (guardado ao sair do campo ou no Enter) e a
 // pasta dos trabalhos (o "Trocar…" abre a janela da troca, que diz o que vai acontecer antes de começar).
 
 import { useEffect, useId, useState } from "react";
@@ -18,6 +18,7 @@ import { Janela } from "../../pecas/Janela";
 import type { NomeDeIcone } from "../../pecas/funcoes";
 import { gravarEmailDeContato, lerEmailDeContato } from "../../referencias/contato";
 import { escolherCorretor, useCorretor } from "../../tema/corretor";
+import { escolherMovimento, useMovimentoReduzido } from "../../tema/movimento";
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../../tema/tema";
 import { escolherPreviaAutomatica, lerPreviaAutomatica, ouvirPreviaAutomatica } from "../previa-automatica";
 import { JanelaDaTroca, escolherAPastaNova } from "./JanelaDaTroca";
@@ -59,6 +60,7 @@ function Assunto({ icone, titulo, children }: { icone: NomeDeIcone; titulo: stri
 
 export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMostrarAPasta, aoAbrirSobre, aoFechar, aoTrocarAPasta, antesDeTrocar, troca = trocaDoPrograma, noPrograma = rodandoNoPrograma }: Props) {
   const corretor = useCorretor();
+  const movimentoReduzido = useMovimentoReduzido();
   const [previa, setPrevia] = useState(() => lerPreviaAutomatica());
   const [email, setEmail] = useState(() => lerEmailDeContato());
   const [erroDoEmail, setErroDoEmail] = useState<string | null>(null);
@@ -120,9 +122,11 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
       aoFechar={aoFechar}
       {...(voltouDaTroca ? { focoInicial: "[data-trocar]" } : {})}
       frase={
-        <Botao variante="quieto" altura={32} icone="sobre-o-apud" onClick={aoAbrirSobre}>
-          Sobre o Apud
-        </Botao>
+        <span className="pf-sobre">
+          <Botao variante="quieto" altura={32} icone="sobre-o-apud" onClick={aoAbrirSobre}>
+            Sobre o Apud
+          </Botao>
+        </span>
       }
       acoes={
         <Botao altura={36} variante="principal" onClick={aoFechar}>
@@ -134,7 +138,12 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
         <Assunto icone="aparencia" titulo="Aparência">
           <div className="pf-linha">
             <span className="pf-linha__nome">Tema</span>
-            <EscolhaEntrePoucas rotulo="Tema" opcoes={ESCOLHAS_DE_TEMA.map((e) => ({ valor: e.valor, rotulo: e.rotulo }))} valor={temaEscolhido} aoMudar={aoEscolherTema} />
+            <EscolhaEntrePoucas soIcone rotulo="Tema" opcoes={ESCOLHAS_DE_TEMA.map((e) => ({ valor: e.valor, rotulo: e.rotulo, icone: e.icone }))} valor={temaEscolhido} aoMudar={aoEscolherTema} />
+          </div>
+          <div className="pf-linha pf-linha--interruptor">
+            <Interruptor ligado={movimentoReduzido} aoMudar={escolherMovimento}>
+              Reduzir o movimento
+            </Interruptor>
           </div>
         </Assunto>
 

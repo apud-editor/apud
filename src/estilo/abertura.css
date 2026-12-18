@@ -54,10 +54,8 @@
 .ab-seta.fechada {
   transform: rotate(-90deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ab-seta {
-    transition: transform var(--tempo-gaveta) var(--curva);
-  }
+:where(html:not([data-movimento="reduzido"])) .ab-seta {
+  transition: transform var(--tempo-gaveta) var(--curva);
 }
 .ab-divisor-nome {
   flex: none;
@@ -415,11 +413,9 @@
   outline: var(--contorno-foco);
   outline-offset: var(--contorno-foco-folga);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ab-mais__linha,
-  .ab-mais__botao {
-    transition: opacity var(--tempo-foco) var(--curva);
-  }
+:where(html:not([data-movimento="reduzido"])) .ab-mais__linha,
+:where(html:not([data-movimento="reduzido"])) .ab-mais__botao {
+  transition: opacity var(--tempo-foco) var(--curva);
 }
 
 /* Dentro da folha (entre as linhas da capa, da folha de rosto, da página de título): o vão não ocupa lugar; ele cai em
