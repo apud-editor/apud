@@ -48,11 +48,11 @@ const TEXTO: Bloco[] = [
   par("A"),
   par("B", { tamanho: "10 pt", entrelinha: "simples" }),
   { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "Item" }] }], excecoes: { tamanho: "14 pt" } },
-  { tipo: "citacaoLonga", trechos: [{ texto: "Uma citação longa." }], excecoes: { tamanho: "11 pt" } },
+  { tipo: "citacaoLonga", paragrafos: [[{ texto: "Uma citação longa." }]], excecoes: { tamanho: "11 pt" } },
   { tipo: "titulo", nivel: 2, trechos: [{ texto: "Meio" }] },
   par("C"),
   { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "Item" }] }] },
-  { tipo: "citacaoLonga", trechos: [{ texto: "Outra citação longa." }] },
+  { tipo: "citacaoLonga", paragrafos: [[{ texto: "Outra citação longa." }]] },
   { tipo: "referencias" },
 ];
 
