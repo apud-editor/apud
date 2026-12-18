@@ -112,11 +112,18 @@ describe("a) o trabalho todo", () => {
     const base = normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [["referencias", "alinhamento", "justificado"]])).modelo;
     const esquerda = ok(mudarOTrabalhoTodo(base, {}, "alinhamento", "à esquerda"));
     expect(esquerda).toEqual({ "Texto › alinhamento": "à esquerda", "Lista de referências › alinhamento": "à esquerda" });
-    const centro = ok(mudarOTrabalhoTodo(base, esquerda, "alinhamento", "centralizado"));
-    expect(centro).toEqual({ "Texto › alinhamento": "centralizado", "Lista de referências › alinhamento": "centralizado" });
-    expect(ok(mudarOTrabalhoTodo(base, centro, "alinhamento", "justificado"))).toEqual({});
+    expect(ok(mudarOTrabalhoTodo(base, esquerda, "alinhamento", "justificado"))).toEqual({});
     // O título sem número (centralizado no modelo) fica.
-    expect(vale(base, centro, "titulos.semNumero", "alinhamento")).toBe("centralizado");
+    expect(vale(base, esquerda, "titulos.semNumero", "alinhamento")).toBe("centralizado");
+  });
+
+  it("R6k-4: “ao centro” e “à direita” não valem no trabalho todo (o PDF põe o texto à esquerda); voltar ao do modelo vale", () => {
+    expect(mudarOTrabalhoTodo(abnt, {}, "alinhamento", "centralizado")).toEqual({ ok: false, erro: "Só para um bloco ou para um tipo." });
+    expect(mudarOTrabalhoTodo(abnt, {}, "alinhamento", "à direita")).toMatchObject({ ok: false });
+    // Um modelo da pessoa com o texto ao centro: voltar a ele vale (é o valor do modelo).
+    const centro = normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo ao centro", [["texto", "alinhamento", "centralizado"]])).modelo;
+    const esquerda = ok(mudarOTrabalhoTodo(centro, {}, "alinhamento", "à esquerda"));
+    expect(ok(mudarOTrabalhoTodo(centro, esquerda, "alinhamento", "centralizado"))).toEqual({});
   });
 
   it("um valor que não vale volta com o erro", () => {
@@ -214,13 +221,15 @@ describe("e) o que muda e o que fica", () => {
 
   it("igualar: mudam os blocos com “só este” e os do que a pessoa mudou; fica o grupo da citação longa", () => {
     const r = oQueMuda(abnt, { "Títulos › tamanho": "14 pt" }, doc, { tipo: "igualar" }, "tamanho");
-    expect(r.mudam).toEqual([i(0), i(2), i(3), i(5)]);
+    // A lista de referências (i(9)) muda porque o título dela é um título de nível 1 sem número (conferido no PDF).
+    expect(r.mudam).toEqual([i(0), i(2), i(3), i(5), i(9)]);
     expect(r.ficam).toEqual([{ elemento: "citacaoLonga", nome: "Citação longa", blocos: [i(4), i(8)] }]);
   });
 
   it("“Iguais” num elemento: mudam os blocos dele sem “só este”; “só este”: só os escolhidos", () => {
     expect(oQueMuda(abnt, {}, doc, { tipo: "iguais", elemento: "paragrafo" }, "tamanho")).toEqual({ mudam: [i(1), i(6)], ficam: [{ elemento: "só este", nome: NOME_DOS_BLOCOS_COM_SO_ESTE, blocos: [i(2)] }] });
-    expect(oQueMuda(abnt, {}, doc, { tipo: "iguais", elemento: "titulos" }, "tamanho").mudam).toEqual([i(0), i(5)]);
+    expect(oQueMuda(abnt, {}, doc, { tipo: "iguais", elemento: "titulos" }, "tamanho").mudam).toEqual([i(0), i(5), i(9)]);
+    expect(oQueMuda(abnt, {}, doc, { tipo: "iguais", elemento: "titulos" }, "entrelinha").mudam).toEqual([i(0), i(5)]);
     expect(oQueMuda(abnt, {}, doc, { tipo: "só este", blocos: [i(6)] }, "tamanho")).toEqual({ mudam: [i(6)], ficam: [] });
   });
 });
@@ -274,10 +283,11 @@ describe("os princípios: nenhum modelo tem regra só dele", () => {
   it.each(modelos)("%s: as funções rodam, e o trabalho todo segue a regra pelos valores", (_nome, carregar) => {
     const base = carregar();
     const doc = comOTexto(base, TEXTO);
-    const valores: Record<PropriedadeDoAlcance, [string, string]> = { tamanho: ["14 pt", "11 pt"], entrelinha: ["duplo", "simples"], alinhamento: ["centralizado", "à direita"] };
+    const valores: Record<PropriedadeDoAlcance, [string, string]> = { tamanho: ["14 pt", "11 pt"], entrelinha: ["duplo", "simples"], alinhamento: ["à esquerda", "justificado"] };
     for (const p of ["tamanho", "entrelinha", "alinhamento"] as const) {
       const doTexto = valorEfetivo(base, "texto", p)!.texto;
       for (const valor of valores[p]) {
+        if (valor === doTexto) continue;
         const novas = ok(mudarOTrabalhoTodo(base, {}, p, valor));
         expect(vale(base, novas, "texto", p), p).toBe(valor);
         expect(vale(base, novas, "paragrafo", p), p).toBe(valor);

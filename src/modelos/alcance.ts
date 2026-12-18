@@ -14,6 +14,11 @@
 //   c) `igualar`: tira as mudanças da pessoa naquela propriedade, no texto.
 //   d) `iguaisAPartirDoSoEste`: "Iguais" a partir de um bloco com "só este".
 //   e) `oQueMuda`: o que muda e o que fica, com os nomes (para a barra azul na margem e a frase do menu).
+//   f) `oQueIgualar`: o que o "Igualar" desfaz, com os nomes (o botão do menu) (R6k-4).
+//
+// O alinhamento (R6k-4, conferido no PDF): o título e a figura têm a posição deles, e a tabela o alinhamento das células
+// e o da identificação; nenhum segue o alinhamento do texto. E o texto inteiro só vai ao PDF à esquerda ou justificado:
+// "Ao centro" e "À direita" valem para um bloco ou para um tipo, mas não para o trabalho todo (`ALINHAMENTOS_DO_TRABALHO_TODO`).
 
 import { fimDaAbertura } from "../documento/lista";
 import type { BlocoDoTrabalho, Documento, Excecoes } from "../documento/modelo";
@@ -59,6 +64,21 @@ function lido(elemento: string, propriedade: string, escrito: string): Valor | u
 
 /** O modelo com as escolhas (as que não se aplicam deixam o modelo como está). */
 const comAsEscolhas = (base: ModeloResolvido, escolhas: Escolhas) => aplicarAjustes(base, escolhas).modelo ?? base;
+
+/** O alinhamento do texto não chega ao título, à figura e à tabela: eles têm a posição deles (e a tabela, o das células). */
+const semOAlinhamentoDoTexto = (elemento: string) => linhagem(elemento).some((e) => e.id === "titulos" || e.id === "ilustracoes");
+
+/**
+ * Os alinhamentos que o texto inteiro aceita: o PDF põe o texto todo "ao centro" ou "à direita" à esquerda (medido na
+ * ABNT e na APA), e o Word leva o valor; os dois ficariam diferentes. Para um bloco ou para um tipo, os quatro valem.
+ */
+export const ALINHAMENTOS_DO_TRABALHO_TODO = ["à esquerda", "justificado"] as const;
+
+/** A frase de quando o alinhamento pedido não vale no trabalho todo. */
+export const SO_PARA_UM_BLOCO_OU_UM_TIPO = "Só para um bloco ou para um tipo";
+
+/** O alinhamento vale para o texto inteiro? */
+export const alinhamentoDoTrabalhoTodo = (valor: string) => ALINHAMENTOS_DO_TRABALHO_TODO.some((a) => normalizar(a) === normalizar(valor));
 
 /** Escreve uma escolha pelo caminho de sempre (`mudarTodos`): confere o valor e apaga a escolha igual ao modelo. */
 function escrever(base: ModeloResolvido, escolhas: Escolhas, elemento: string, propriedade: string, escrito: string): Escolhas {
@@ -137,6 +157,9 @@ function escritaDoTexto(base: ModeloResolvido, agora: ModeloResolvido, proprieda
  * tudo o que esta função escreveu.
  */
 export function mudarOTrabalhoTodo(base: ModeloResolvido, escolhas: Escolhas, propriedade: PropriedadeDoAlcance, valor: string): Mudanca<Escolhas> {
+  if (propriedade === "alinhamento" && !alinhamentoDoTrabalhoTodo(valor) && !mesmoValor(lido("texto", "alinhamento", valor), valorEfetivo(base, "texto", "alinhamento")?.valor)) {
+    return { ok: false, erro: `${SO_PARA_UM_BLOCO_OU_UM_TIPO}.` };
+  }
   const agora = comAsEscolhas(base, escolhas);
   const textoAgora = valorEfetivo(agora, "texto", propriedade);
   const [nome, escrito] = escritaDoTexto(base, agora, propriedade, valor);
@@ -303,8 +326,18 @@ export interface OQueMuda {
 
 export const NOME_DOS_BLOCOS_COM_SO_ESTE = "Blocos com “só este”";
 
-/** O que muda e o que fica numa mudança da propriedade, pelo alcance escolhido. */
-export function oQueMuda(base: ModeloResolvido, escolhas: Escolhas, documento: Documento, alcance: Alcance, propriedade: PropriedadeDoAlcance): OQueMuda {
+/** Os blocos que começam com um título de nível 1 sem número. */
+const COM_TITULO_SEM_NUMERO = ["referencias", "depois.glossario", "depois.indice", "depois.apendice", "depois.anexo"];
+
+/** O elemento tem valor próprio na propriedade (no modelo ou nas escolhas), mesmo "como no texto". */
+const temValorProprio = (base: ModeloResolvido, escolhas: Escolhas, elemento: string, propriedade: string) => base.valores.get(elemento)?.has(propriedade) || chaveNoElemento(escolhas, elemento, propriedade) !== undefined;
+
+/**
+ * O que muda e o que fica numa mudança da propriedade, pelo alcance escolhido. `ficam` traz também o que está em volta
+ * do texto e não é bloco (as notas, o número da página, a linha da fonte), com `blocos` vazio: a frase do menu olha só
+ * quem tem blocos no texto. "Iguais" e "só este" também valem para a posição do título e da figura.
+ */
+export function oQueMuda(base: ModeloResolvido, escolhas: Escolhas, documento: Documento, alcance: Alcance, propriedade: PropriedadeDoAlcance | "posição"): OQueMuda {
   if (alcance.tipo === "só este") return { mudam: [...alcance.blocos], ficam: [] };
   const inicio = fimDaAbertura(documento.blocos);
   const doTexto: Array<{ i: number; elemento: string; soEste: boolean }> = [];
@@ -318,11 +351,36 @@ export function oQueMuda(base: ModeloResolvido, escolhas: Escolhas, documento: D
     if (i !== undefined) ficam.get(elemento)!.blocos.push(i);
   };
   const mudam: number[] = [];
+
+  if (alcance.tipo === "iguais") {
+    for (const { i, elemento, soEste } of doTexto) {
+      const linha = linhagem(elemento).map((e) => e.id);
+      const ate = linha.indexOf(alcance.elemento);
+      if (ate < 0) continue;
+      // Um elemento de baixo com valor próprio (o Quadro, na tabela) não acompanha o de cima.
+      const proprio = linha.slice(0, ate).find((e) => temValorProprio(base, escolhas, e, propriedade));
+      if (soEste) ficar("só este", NOME_DOS_BLOCOS_COM_SO_ESTE, i);
+      else if (proprio) ficar(proprio, nomeDe(proprio), i);
+      else mudam.push(i);
+    }
+    // O título da lista de referências (e o do glossário, do índice, do apêndice e do anexo) é um título de nível 1 sem
+    // número: o tamanho do Título 1 chega a ele (conferido no PDF).
+    if (propriedade === "tamanho" && (alcance.elemento === "titulos" || alcance.elemento === "titulos.nivel1")) {
+      for (const { i, elemento } of doTexto) if (COM_TITULO_SEM_NUMERO.includes(elemento)) mudam.push(i);
+      mudam.sort((a, b) => a - b);
+    }
+    return { mudam, ficam: [...ficam.values()] };
+  }
+  if (propriedade === "posição") return { mudam, ficam: [] };
+
   const agora = comAsEscolhas(base, escolhas);
   const textoAgora = valorEfetivo(agora, "texto", propriedade);
+  // No alinhamento, o título, a figura e a tabela não contam: o alinhamento do texto não chega a eles.
+  const conta = (elemento: string) => propriedade !== "alinhamento" || !semOAlinhamentoDoTexto(elemento);
 
   if (alcance.tipo === "trabalho todo") {
     for (const { i, elemento, soEste } of doTexto) {
+      if (!conta(elemento)) continue;
       if (soEste) ficar("só este", NOME_DOS_BLOCOS_COM_SO_ESTE, i);
       else {
         const q = quemManda(base, escolhas, propriedade, elemento, textoAgora);
@@ -331,6 +389,7 @@ export function oQueMuda(base: ModeloResolvido, escolhas: Escolhas, documento: D
       }
     }
     for (const elemento of elementosComValor(base, escolhas, propriedade)) {
+      if (!conta(elemento)) continue;
       const estado = estadoNoElemento(base, escolhas, propriedade, elemento, textoAgora);
       if (estado && estado !== "segue") ficar(elemento, nomeDe(elemento));
     }
@@ -344,25 +403,65 @@ export function oQueMuda(base: ModeloResolvido, escolhas: Escolhas, documento: D
       }
     }
     for (const f of FORA_DO_GRUPO) ficar(f, nomeDe(f));
-  } else if (alcance.tipo === "igualar") {
+  } else {
     const grupo = new Set<string>(grupoDaCitacao(base, propriedade));
-    const daPessoa = new Set(
-      Object.keys(escolhas)
-        .map(destinoDaEscolha)
-        .filter((d) => d && normalizar(d.propriedade) === normalizar(propriedade) && elementoPeloId(d.elemento) && igualaveis(d.elemento))
-        .map((d) => d!.elemento),
-    );
+    const daPessoa = elementosIgualaveis(escolhas, propriedade);
+    const comOTitulo1 = propriedade === "tamanho" && daPessoa.some((e) => e === "titulos" || e === "titulos.nivel1");
     for (const { i, elemento, soEste } of doTexto) {
-      if (grupo.has(elemento)) ficar(elemento, nomeDe(elemento), i);
-      else if (soEste || linhagem(elemento).some((e) => daPessoa.has(e.id))) mudam.push(i);
+      // O título de nível 1 sem número (o da lista de referências) muda com o Título 1, mesmo que a lista fique.
+      if (comOTitulo1 && COM_TITULO_SEM_NUMERO.includes(elemento)) mudam.push(i);
+      else if (grupo.has(elemento)) ficar(elemento, nomeDe(elemento), i);
+      else if (soEste || linhagem(elemento).some((e) => daPessoa.includes(e.id))) mudam.push(i);
     }
     for (const e of grupo) ficar(e, nomeDe(e));
-  } else {
-    for (const { i, elemento, soEste } of doTexto) {
-      if (!linhagem(elemento).some((e) => e.id === alcance.elemento)) continue;
-      if (soEste) ficar("só este", NOME_DOS_BLOCOS_COM_SO_ESTE, i);
-      else mudam.push(i);
-    }
   }
   return { mudam, ficam: [...ficam.values()] };
+}
+
+/** Os elementos que a pessoa mudou em "Iguais" na propriedade e que o "Igualar" desfaz, na ordem das escolhas. */
+function elementosIgualaveis(escolhas: Escolhas, propriedade: string): string[] {
+  const saida: string[] = [];
+  for (const k of Object.keys(escolhas)) {
+    const d = destinoDaEscolha(k);
+    if (d && normalizar(d.propriedade) === normalizar(propriedade) && elementoPeloId(d.elemento) && igualaveis(d.elemento) && !saida.includes(d.elemento)) saida.push(d.elemento);
+  }
+  return saida;
+}
+
+// ---------------------------------------------------------------------------
+// f) O que o "Igualar" desfaz
+
+/** O nome do elemento no menu: os níveis de título se chamam "Título 1", como no campo do tipo (no modelo, "Nível 1"). */
+export function nomeNoMenu(elemento: string): string {
+  const nivel = /^titulos\.nivel(\d)$/.exec(elemento)?.[1];
+  if (nivel) return `Título ${nivel}`;
+  if (elemento === "titulos") return "Títulos";
+  if (elemento === "ilustracoes.tabela") return "Tabela";
+  if (elemento === "ilustracoes.tabela.quadro") return "Quadro";
+  return nomeDe(elemento);
+}
+
+export interface OQueIgualar {
+  /** Os elementos que a pessoa mudou em "Iguais" ("Título 1"), mesmo sem bloco no texto ainda. */
+  elementos: Array<{ elemento: string; nome: string }>;
+  /** Quantos blocos do texto têm "só este" na propriedade (fora do grupo da citação longa). */
+  blocosSoEste: number;
+  /** Há o que igualar (o botão aparece). */
+  ha: boolean;
+}
+
+/**
+ * O que o "Igualar" desfaz: os elementos mudados em "Iguais" (pelo nome do menu) e quantos blocos têm "só este". Um
+ * Título 1 mudado num texto que ainda não tem título 1 dá zero blocos, mas há o que igualar.
+ */
+export function oQueIgualar(base: ModeloResolvido, escolhas: Escolhas, documento: Documento, propriedade: PropriedadeDoAlcance): OQueIgualar {
+  const grupo = new Set<string>(grupoDaCitacao(base, propriedade));
+  const elementos = elementosIgualaveis(escolhas, propriedade).map((elemento) => ({ elemento, nome: nomeNoMenu(elemento) }));
+  const inicio = fimDaAbertura(documento.blocos);
+  let blocosSoEste = 0;
+  documento.blocos.forEach((b, i) => {
+    const elemento = i >= inicio ? elementoDoBloco(b as never) : undefined;
+    if (elemento && !grupo.has(elemento) && temNoBloco(excecoesDe(b), propriedade)) blocosSoEste++;
+  });
+  return { elementos, blocosSoEste, ha: elementos.length > 0 || blocosSoEste > 0 };
 }
