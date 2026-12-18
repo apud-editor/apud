@@ -1,0 +1,47 @@
+/* A lista do "+ Adicionar" (R6m-1): a lista de peças e, ao lado, a segunda (os idiomas do Resumo ou as listas de ilustrações).
+   Cada lista é um Menu parado ("emPalco"); a caixa que as segura flutua com os mesmos hooks da peça (useFlutuar e
+   useCamadaLeve), porque a regra "uma peça leve por vez" não deixa abrir dois Menus. */
+
+.ab-listas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--camada-flutua);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-8);
+  box-sizing: border-box;
+  /* O useFlutuar põe a largura e a altura máxima; as listas dentro rolam por dentro. */
+  max-width: calc(100vw - 2 * var(--esp-8));
+}
+.ab-listas__a,
+.ab-listas__b {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+.ab-listas__a {
+  flex: none;
+  width: 272px;
+}
+.ab-listas__b {
+  flex: none;
+  width: 240px;
+}
+.ab-listas .ap-menu[data-em-palco] {
+  width: 100%;
+  min-width: 0;
+  max-height: inherit;
+}
+.ab-listas__vazio {
+  margin: 0;
+  padding: var(--esp-10) var(--esp-12);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
