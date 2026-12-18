@@ -33,7 +33,7 @@ describe("GrupoDeLigados", () => {
     );
     const grupo = alvo.querySelector('[role="group"]')!;
     expect(grupo.getAttribute("aria-label")).toBe("Estilo");
-    const [negrito, italico] = [...grupo.querySelectorAll("button")];
+    const [negrito, italico] = Array.from(grupo.querySelectorAll("button"));
     expect(negrito.getAttribute("aria-label")).toBe("Negrito");
     expect(negrito.getAttribute("aria-pressed")).toBe("true");
     expect(italico.getAttribute("aria-pressed")).toBe("false");
