@@ -761,3 +761,10 @@ O detalhe está em `documentos/estado/R6l.md`.
 ## Resolvidas na R6k-4, o menu do tamanho, da entrelinha e do alinhamento (18/12/2026)
 Era o item 37a em `pendencias.md`.
 - **O menu do tamanho de um parágrafo ou de uma lista** (item 37a): o menu dos campos da barra tem "Só este · Iguais · Trabalho todo", a frase do que muda, o interruptor "Citação longa acompanha o texto", o "Igualar" e as barras azuis na margem, com as funções do alcance (`src/modelos/alcance.ts`); o tamanho do Parágrafo e das Listas é deles, nas Configurações também (`src/telas/moldura/menu-da-barra.test.tsx`, `src/telas/menu-da-barra-desfazer.test.ts`, `src/modelos/alcance-pdf.test.ts`; o detalhe em `documentos/estado/R6k-4.md`).
+
+## Resolvidas na R6m-2, as obras que sobraram, as conferências e o "Sobre" (18/12/2026)
+Eram os itens 28 e 38 em `pendencias.md`.
+- **As listas da conferência** (item 28): "Sugestões", "Não veio" e "Ficou como texto simples" e a janela "O que foi colado" com as peças comuns; o "Ignorar até" é um botão com um menu (`src/telas/ConferenciaDoTexto.tsx`, `src/telas/conferencia-sugestoes.test.tsx`, `src/telas/obras-janelas.test.tsx`).
+- **"Importar obras" numa janela** (item 38a): a janela, irmã de "Exportar obras", com o resumo de uma linha, o aviso depois de importar, "Usar neste trabalho" e "Conferir" na mesma janela; arrastar um arquivo abre a mesma janela (`src/telas/TrazerObras.tsx`, `src/telas/trazer-ligar.test.tsx`, `src/telas/obras/tela-biblioteca.test.tsx`).
+- **O último tipo** (item 38b): saiu (`src/telas/obras-sem-pecas-antigas.test.ts`).
+- **O crédito do citeproc-js** deixou de flutuar sob a lista vazia: fica no pé das três abas (`src/telas/sobre.test.tsx`, `src/telas/obras-sem-pecas-antigas.test.ts`).

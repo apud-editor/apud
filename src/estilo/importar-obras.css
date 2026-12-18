@@ -1,0 +1,173 @@
+/* A janela "Importar obras" (R6m-2), irmã da "Exportar obras": o resumo no alto, a lista com o círculo de escolha em cada obra, a
+   caixa "Usar neste trabalho" no pé (dentro de um trabalho) e as obras que a busca não achou (PDFs). O "Conferir" abre o
+   formulário da obra na mesma janela. Só as variáveis do sistema de design. */
+
+.ob-imp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+}
+
+/* A linha do alto: quantas obras vieram e de onde; "Marcar todas" na ponta. */
+.ob-imp__resumo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+}
+.ob-imp__resumo > p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ob-imp__espera {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-imp__erro {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--hover-perigo);
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: 1.45;
+}
+
+/* A lista: a mesma caixa da Biblioteca. */
+.ob-imp__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  overflow: hidden;
+}
+.ob-imp__linha {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-10);
+  padding: var(--esp-10) var(--esp-8) var(--esp-10) var(--esp-12);
+  border-bottom: 1px solid var(--linha-leve);
+}
+.ob-imp__linha:last-child {
+  border-bottom: 0;
+}
+.ob-imp__linha:hover {
+  background: var(--hover-linha);
+}
+/* O círculo alinhado com a primeira linha de texto. */
+.ob-imp__linha > .ap-selecionar {
+  flex: none;
+  margin-top: calc(var(--esp-2) * -1);
+}
+.ob-imp__linha > .ap-botao {
+  flex: none;
+}
+.ob-imp__obra {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ob-imp__nome {
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ob-imp__nome b {
+  font-weight: 600;
+}
+.ob-imp__nome-do-pdf {
+  font-weight: 600;
+}
+.ob-imp__titulo {
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ob-imp__apoio {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ob-imp__ja-esta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-6);
+  margin-top: var(--esp-4);
+}
+
+/* O aviso à vista na linha: o DOI achado no PDF pode ser de outra obra (5f-5a). */
+.ob-imp__alerta {
+  display: block;
+  margin-top: var(--esp-6);
+  padding: var(--esp-6) var(--esp-8);
+  border-radius: var(--canto-8);
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+  font-size: var(--letra-apoio);
+  line-height: 1.45;
+}
+
+/* "O que não coube" e as obras que não deram para ler: recolhidos. */
+.ob-imp__perdas {
+  margin-top: var(--esp-4);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-imp__perdas > summary {
+  width: max-content;
+  border-radius: var(--canto-4);
+  cursor: pointer;
+}
+.ob-imp__perdas > summary:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.ob-imp__perdas > ul {
+  margin: var(--esp-4) 0 0;
+  padding-left: var(--esp-16);
+}
+.ob-imp__erros {
+  margin-top: 0;
+}
+
+/* Os PDFs em que o Apud não achou a obra. */
+.ob-imp__sem-obra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.ob-imp__rotulo {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ob-imp__linha--pdf {
+  align-items: center;
+}
+
+/* No pé, dentro de um trabalho: a caixa "Usar neste trabalho", já marcada. */
+.ob-imp__usar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  cursor: pointer;
+}

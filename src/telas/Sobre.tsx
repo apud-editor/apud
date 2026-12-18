@@ -4,14 +4,16 @@
 // referências) entra no Apud pela licença CPAL-1.0, escolhida pelo Francisco em
 // 30/11/2026 (decisão 9). A CPAL pede, toda vez que o programa abre, o crédito
 // do autor original em lugar visível, nunca menos visível que outros créditos:
-// a linha fica no pé da tela "Seus trabalhos", a primeira que o Apud mostra. A
-// janela "Sobre" diz onde está o código do citeproc-js e traz a licença.
+// a linha fica no pé das três abas da tela de início (Trabalhos, Modelos e
+// Biblioteca; a primeira que o Apud mostra é a dos Trabalhos): no pé do que
+// rola, descendo junto quando a lista é longa (R6m-2). A janela "Sobre" diz onde
+// está o código do citeproc-js e traz a licença.
 //
 // Os endereços abrem o navegador (17b): no programa, pelo plugin "opener" do
 // Tauri; na prévia do navegador, numa aba nova.
 
-import { useEffect, useRef } from "react";
-import { prenderTab } from "../editor/foco";
+import { Botao } from "../pecas/Botao";
+import { Janela } from "../pecas/Janela";
 import { abrirNoNavegadorDoSistema } from "../janela/abrir-endereco";
 import { Logo } from "../marca/Marca";
 import fonteDoCatalogo from "../citacoes/catalogo-fonte.json";
@@ -61,7 +63,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
 export function Endereco({ url }: { url: string }) {
   return (
     <a
-      className="sobre-endereco"
+      className="sb-endereco"
       href={url}
       target="_blank"
       rel="noopener noreferrer"
@@ -78,77 +80,63 @@ export function Endereco({ url }: { url: string }) {
   );
 }
 
-/** A linha do crédito no pé da tela de início, com a entrada para a janela "Sobre". */
+/** A linha do crédito no pé da tela de início (nas três abas), com a entrada para a janela "Sobre". */
 export function CreditoDoCiteproc({ aoAbrirSobre }: { aoAbrirSobre: () => void }) {
   return (
-    <p className="dica-grande rodape-painel credito-citeproc">
-      Referências: {CREDITO_DO_CITEPROC} ·{" "}
-      <button type="button" className="botao-texto" onClick={aoAbrirSobre}>
+    <p className="sb-credito">
+      <span>Referências: {CREDITO_DO_CITEPROC} ·</span>
+      <Botao variante="quieto" altura={24} onClick={aoAbrirSobre}>
         Sobre o Apud
-      </button>
+      </Botao>
     </p>
   );
 }
 
 /** A janela "Sobre o Apud": as peças de outros, com a licença, e o texto da CPAL do citeproc-js. */
 export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
-  const janela = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    janela.current?.querySelector<HTMLElement>("button.primario")?.focus();
-    const aoApertar = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        aoFechar();
-      }
-      if (ev.key === "Tab" && !ev.altKey && !ev.ctrlKey && !ev.metaKey && janela.current && prenderTab(janela.current, ev.shiftKey)) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-    };
-    document.addEventListener("keydown", aoApertar, true);
-    return () => document.removeEventListener("keydown", aoApertar, true);
-  }, [aoFechar]);
-
   return (
-    <div className="janela-fundo" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
-      <div ref={janela} className="janela-citacao janela-sobre" role="dialog" aria-modal="true" aria-labelledby="titulo-do-sobre">
-        <div className="sobre-marca">
+    <Janela
+      titulo="Sobre o Apud"
+      aoFechar={aoFechar}
+      largura={640}
+      acoes={
+        <Botao altura={36} variante="principal" data-foco-inicial onClick={aoFechar}>
+          Fechar
+        </Botao>
+      }
+    >
+      <div className="sb">
+        <div className="sb-marca">
           <Logo altura={34} titulo="apud" />
         </div>
-        <h2 id="titulo-do-sobre">Sobre o Apud</h2>
-        <p className="dica-form">Editor de texto acadêmico: você escreve o conteúdo, e o modelo aplica a norma. Estas são as peças de outros que vêm nele:</p>
-        <ul className="sobre-pecas">
+        <p className="sb-apoio">Editor de texto acadêmico: você escreve o conteúdo, e o modelo aplica a norma. Estas são as peças de outros que vêm nele:</p>
+        <ul className="sb-pecas">
           {PECAS_DE_OUTROS.map((p) => (
             <li key={p.nome}>
-              <b>{p.nome}</b> <span className="sobre-papel">· {p.papel}</span>
-              <span className="sobre-licenca">
+              <b>{p.nome}</b> <span className="sb-papel">· {p.papel}</span>
+              <span className="sb-licenca">
                 {p.licenca} · <Endereco url={p.endereco} />
               </span>
             </li>
           ))}
         </ul>
-        <p className="dica-form">
+        <p className="sb-apoio">
           {CREDITO_DO_CITEPROC}. O código do citeproc-js está disponível, com a licença dele, em <Endereco url={CODIGO_DO_CITEPROC} />.
         </p>
-        <details className="sobre-licenca-inteira">
+        <details className="sb-licenca-inteira">
           <summary>Ler a licença do citeproc-js (CPAL-1.0)</summary>
           <pre>{avisoDoCiteproc.trim()}</pre>
           <pre>{cpal.trim()}</pre>
         </details>
-        <details className="sobre-licenca-inteira">
+        <details className="sb-licenca-inteira">
           <summary>Ler a licença do pdf.js (Apache-2.0)</summary>
           <pre>{licencaDoPdfjs.trim()}</pre>
         </details>
-        <details className="sobre-licenca-inteira">
+        <details className="sb-licenca-inteira">
           <summary>Ler as licenças dos ícones Iconoir (MIT) e Lucide (ISC)</summary>
           <pre>{licencasDosIcones.trim()}</pre>
         </details>
-        <div className="troca-botoes">
-          <button type="button" className="btn primario" onClick={aoFechar}>
-            Fechar
-          </button>
-        </div>
       </div>
-    </div>
+    </Janela>
   );
 }

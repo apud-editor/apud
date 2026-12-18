@@ -12,23 +12,23 @@ export function MarcasDaObra({ marca, aoMarcar }: { marca: ObraSemCitacao | null
   if (marca) {
     return (
       <div className="marcas-da-obra">
-        <span className="lr-selo" title={EXPLICACAO_DA_MARCA[marca]}>
-          {NOME_DA_MARCA[marca]}
+        <span title={EXPLICACAO_DA_MARCA[marca]}>
+          <Etiqueta>{NOME_DA_MARCA[marca]}</Etiqueta>
         </span>
-        <button type="button" className="mini" onClick={() => aoMarcar(null)} aria-label={`Tirar a marca “${NOME_DA_MARCA[marca]}”`}>
+        <Botao variante="quieto" altura={24} onClick={() => aoMarcar(null)} aria-label={`Tirar a marca “${NOME_DA_MARCA[marca]}”`}>
           tirar
-        </button>
+        </Botao>
       </div>
     );
   }
   return (
     <div className="marcas-da-obra">
-      <button type="button" className="mini" onClick={() => aoMarcar("nas referências")} title={EXPLICACAO_DA_MARCA["nas referências"]}>
+      <Botao variante="quieto" altura={24} onClick={() => aoMarcar("nas referências")} title={EXPLICACAO_DA_MARCA["nas referências"]}>
         adicionar nas referências
-      </button>
-      <button type="button" className="mini" onClick={() => aoMarcar("consultada")} title={EXPLICACAO_DA_MARCA.consultada}>
+      </Botao>
+      <Botao variante="quieto" altura={24} onClick={() => aoMarcar("consultada")} title={EXPLICACAO_DA_MARCA.consultada}>
         marcar como consultada
-      </button>
+      </Botao>
     </div>
   );
 }
@@ -58,28 +58,6 @@ export function ForaDaListaDaObra({ fora, aoMudar }: { fora: boolean; aoMudar: (
       <Botao variante="quieto" altura={24} onClick={() => aoMudar(true)} title={EXPLICACAO_DE_FORA_DA_LISTA}>
         tirar da lista de referências
       </Botao>
-    </div>
-  );
-}
-
-/**
- * O que a obra tem de marca, só como selo (17e-B): na lista da gaveta, o "consultada" e o "fora da lista" ficam à vista
- * como estado; mudá-los mora no "⋯" da obra (`menu-da-obra.ts`). Sem marca, não desenha nada.
- */
-export function SelosDaObra({ marca, fora }: { marca?: ObraSemCitacao | null; fora?: boolean }) {
-  if (!marca && !fora) return null;
-  return (
-    <div className="marcas-da-obra">
-      {marca && (
-        <span className="lr-selo" title={EXPLICACAO_DA_MARCA[marca]}>
-          {NOME_DA_MARCA[marca]}
-        </span>
-      )}
-      {fora && (
-        <span className="lr-selo" title={EXPLICACAO_DE_FORA_DA_LISTA}>
-          fora da lista
-        </span>
-      )}
     </div>
   );
 }

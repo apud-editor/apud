@@ -309,37 +309,7 @@
   font-weight: 600;
 }
 
-/* A gaveta Referências (R6i, M-27, M-47). O casco `.gaveta` também é das outras gavetas (Configurações, Conferência, Trazer),
-   que ainda não foram refeitas: por isso o visual novo vem do `.gaveta-referencias`, e só dele. */
-.gaveta.gaveta-referencias {
-  background: var(--superficie);
-  color: var(--texto);
-}
-/* Só dentro do que a R6i refez (o alto e a aba "Neste trabalho"): a aba Biblioteca e o formulário da obra são da R6j e
-   ficam como estavam. */
-.gaveta-referencias .gaveta-secao-topo .gaveta-rotulo,
-.gaveta-referencias .gaveta-rotulo:not(label) {
-  font-size: var(--letra-base);
-  line-height: var(--letra-base-linha);
-  font-weight: 600;
-}
-.gaveta-referencias #painel-da-gaveta-trabalho .dica-form,
-.gaveta-referencias .rodape-gaveta {
-  color: var(--texto-2);
-  font-size: var(--letra-apoio);
-  line-height: var(--letra-apoio-linha);
-}
-.gaveta-referencias .busca-e-ordem {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
-  margin-bottom: var(--esp-8);
-}
-.gaveta-referencias .busca-e-ordem > .ap-campo {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
+/* O casco da gaveta Referências, o alto, as abas, a busca e a ordem estão em obras.css (R6m-2). */
 .obras-da-gaveta {
   display: flex;
   flex-direction: column;
@@ -484,16 +454,6 @@
     display: none;
   }
 }
-.gaveta-referencias .gaveta-secao-topo {
-  flex-wrap: wrap;
-}
-.gaveta-referencias .gaveta-secao-topo .gaveta-rotulo {
-  flex: 1 0 100%;
-}
-.gaveta-referencias .gaveta-secao-topo > span[style] {
-  display: none;
-}
-
 /* A janela completa da citação (R6i, refeita na peça Janela; prévia aprovada pelo Francisco em 17/12/2026).
    Tudo com prefixo cj- para não tocar nas outras janelas. */
 .cj {

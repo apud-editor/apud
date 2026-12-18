@@ -4,6 +4,7 @@ import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { Icone as IconeDoEditor } from "../editor/icones";
 import { PontoQueFalta } from "../pecas/Campo";
 import { Etiqueta } from "../pecas/Etiqueta";
+import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import Icone from "../pecas/Icone";
 import { comAsFaltas, fraseDasFaltas, MarcaDaFalta } from "./obras/faltas-na-referencia";
 import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
@@ -12,7 +13,6 @@ import type { PedacoDaLista } from "../citacoes/lista";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { deOndeVieram, fraseDaOrigem, TITULO_DA_CONFERENCIA_DO_PDF, tituloDaConferencia } from "../referencias/buscaDeObra";
 import { EscolhaDoTipo } from "./EscolhaDoTipo";
-import { gravarUltimoTipo, lerUltimoTipo } from "./ultimo-tipo";
 import { esbocoDaReferencia, fazFalta, type ChaveMostrada } from "../referencias/previa-do-formulario";
 import { chaveSemLetra } from "../referencias/chave";
 import { paraMinusculas, pedeMinusculas } from "../referencias/minusculas";
@@ -95,8 +95,8 @@ interface Props {
   estilo?: EstiloDoFormulario;
   /** Onde desenhar a referência pronta, fora do formulário (a coluna da direita da janela da Biblioteca, R6j); sem ele, no alto. */
   lugarDaPronta?: HTMLElement | null;
-  /** Só para os testes: o último tipo cadastrado (sem ele, vale o que está guardado neste computador) e o menu "Mais tipos…" aberto. */
-  tipoEmDestaque?: { ultimo?: TipoDeReferencia | null; menuAberto?: boolean };
+  /** Só para os testes: a lista dos tipos já aberta. */
+  tipoEmDestaque?: { menuAberto?: boolean };
   /** A obra está travada neste trabalho (R6j): o formulário diz "Travada", e o que se mudar fica só nele. */
   travada?: boolean;
   /**
@@ -184,8 +184,6 @@ export default function FormularioDeReferencia({
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
   const id = (campo: string) => `${prefixo}-${campo}`;
-  /** O último tipo cadastrado entra nos botões do alto (guardado neste computador). */
-  const [ultimo] = useState(() => (tipoEmDestaque && "ultimo" in tipoEmDestaque ? tipoEmDestaque.ultimo : lerUltimoTipo()));
   const casos = casosDoTipo(f.tipo);
   const papeis = papeisNaTela(f);
   // Os papéis essenciais do tipo (o depositante da patente, a direção do filme) já aparecem abertos, mesmo vazios.
@@ -452,7 +450,6 @@ export default function FormularioDeReferencia({
   const salvar = () => {
     const r = formularioParaReferencia(f, opcoesDoFormulario);
     if (r.ok) {
-      gravarUltimoTipo(f.tipo);
       aoSalvar(r.referencia);
     }
     else {
@@ -526,7 +523,6 @@ export default function FormularioDeReferencia({
       )}
       <EscolhaDoTipo
         tipo={f.tipo}
-        ultimo={ultimo}
         abertoDeInicio={tipoEmDestaque?.menuAberto}
         aoEscolher={(tipo) => {
           setF(trocarDeTipo(f, tipo));
@@ -538,13 +534,7 @@ export default function FormularioDeReferencia({
       {casos.length > 0 && (
         <div className="pergunta-do-caso" role="radiogroup" aria-label={PERGUNTA_DO_CASO[f.tipo]}>
           <span className="janela-rotulo">{PERGUNTA_DO_CASO[f.tipo]}</span>
-          <div className="escolha-segmentada">
-            {casos.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={c === f.subtipo} className={c === f.subtipo ? "sel" : ""} onClick={() => setF(comOCaso(f, c))}>
-                {rotuloDoCaso(c)}
-              </button>
-            ))}
-          </div>
+          <EscolhaEntrePoucas rotulo={PERGUNTA_DO_CASO[f.tipo] ?? "Caso"} valor={f.subtipo} aoMudar={(c) => setF(comOCaso(f, c))} opcoes={casos.map((c) => ({ valor: c, rotulo: rotuloDoCaso(c) }))} />
           {comecou && semUso("caso") && dicaSemUso}
         </div>
       )}
@@ -645,14 +635,15 @@ export default function FormularioDeReferencia({
           <>
             <div className="pergunta-do-caso" role="radiogroup" aria-label="O livro é de">
               <span className="janela-rotulo">{f.tipo === "capitulo" ? "O livro é de" : "O dicionário ou a enciclopédia é de"}</span>
-              <div className="escolha-segmentada">
-                <button type="button" role="radio" aria-checked={!f.livroDeAutores} className={!f.livroDeAutores ? "sel" : ""} onClick={() => setF({ ...f, livroDeAutores: false })}>
-                  Organizadores
-                </button>
-                <button type="button" role="radio" aria-checked={f.livroDeAutores} className={f.livroDeAutores ? "sel" : ""} onClick={() => setF({ ...f, livroDeAutores: true })}>
-                  Autores
-                </button>
-              </div>
+              <EscolhaEntrePoucas
+                rotulo="O livro é de"
+                valor={f.livroDeAutores ? "autores" : "organizadores"}
+                aoMudar={(v) => setF({ ...f, livroDeAutores: v === "autores" })}
+                opcoes={[
+                  { valor: "organizadores", rotulo: "Organizadores" },
+                  { valor: "autores", rotulo: "Autores" },
+                ]}
+              />
             </div>
             {f.livroDeAutores ? (
               <Autores

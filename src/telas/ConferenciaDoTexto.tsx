@@ -1,11 +1,16 @@
 // A conferência do que veio de fora (16a): o que ficou como texto simples e o que não veio, com o lugar
 // de cada coisa. Serve ao colar ("Ver o que não veio") e à janela de "Novo trabalho a partir de um arquivo".
+// Refeita na R6m-2 com as peças (Janela, Selecionar, Botao, menu): a lógica (as sugestões, o ponto do "ignorar até") é a de
+// antes; mudou só o desenho. A nota (R6m-1) usa `ListasDaConferencia` dentro do `.conferencia-corpo`, que continua.
 
 import { useState } from "react";
 import type { Conferencia, LinhaDaConferencia } from "../trazer/texto/tradutor";
 import { sugestaoNaTela, textoDaOcorrencia } from "../trazer/texto/conferencia";
 import type { SugestaoDaConferencia } from "../trazer/texto/reconhecer";
-import Janela from "./Janela";
+import { Botao } from "../pecas/Botao";
+import { BotaoDeMenu } from "../pecas/Menu";
+import { Janela } from "../pecas/Janela";
+import { Selecionar } from "../pecas/Selecionar";
 
 /** Quantas ocorrências de uma mesma coisa a lista mostra; o resto vira "e mais N". */
 const MOSTRAR = 12;
@@ -13,20 +18,20 @@ const MOSTRAR = 12;
 function Linhas({ titulo, linhas }: { titulo: string; linhas: LinhaDaConferencia[] }) {
   if (!linhas.length) return null;
   return (
-    <section className="conferencia-grupo">
-      <h3 className="gaveta-rotulo">{titulo}</h3>
-      <ul className="conferencia-linhas">
+    <section className="cf-grupo">
+      <h3 className="cf-rotulo">{titulo}</h3>
+      <ul className="cf-linhas">
         {linhas.map((l) => {
           const textos = l.ocorrencias.map(textoDaOcorrencia).filter(Boolean);
           const n = l.ocorrencias.length;
           return (
             <li key={l.rotulo}>
-              <span className="conferencia-rotulo">
+              <span className="cf-nome">
                 {l.rotulo}
-                {n > 1 && <span className="conferencia-quantas">{` · ${n}`}</span>}
+                {n > 1 && <span className="cf-quantas">{` · ${n}`}</span>}
               </span>
               {textos.length > 0 && (
-                <ul className="conferencia-ocorrencias">
+                <ul className="cf-ocorrencias">
                   {textos.slice(0, MOSTRAR).map((t, i) => (
                     <li key={i}>{t}</li>
                   ))}
@@ -66,44 +71,30 @@ function Sugestoes({ sugestoes, escolha }: { sugestoes: readonly SugestaoDaConfe
     escolha.aoMudar(novas, escolha.ate);
   };
   return (
-    <section className="conferencia-grupo">
-      <div className="conferencia-topo">
-        <h3 className="gaveta-rotulo">{`Sugestões (${sugestoes.length})`}</h3>
+    <section className="cf-grupo">
+      <div className="cf-topo">
+        <h3 className="cf-rotulo">{`Sugestões (${sugestoes.length})`}</h3>
         {escolha && (
-          <button type="button" className="mini" onClick={() => escolha.aoMudar(todas ? new Set() : new Set(sugestoes.map((s) => s.id)), escolha.ate)}>
+          <Botao variante="quieto" altura={24} onClick={() => escolha.aoMudar(todas ? new Set() : new Set(sugestoes.map((s) => s.id)), escolha.ate)}>
             {todas ? "Desmarcar todas" : "Marcar todas"}
-          </button>
+          </Botao>
         )}
       </div>
-      <ul className="conferencia-linhas">
+      <ul className="cf-linhas">
         {sugestoes.map((s) => {
           const tela = sugestaoNaTela(s);
-          const idDaCaixa = `sugestao-${s.id}`;
           return (
-            <li key={s.id} className="conferencia-sugestao">
-              {escolha && <input id={idDaCaixa} type="checkbox" className="trazer-caixa" checked={escolha.marcadas.has(s.id)} onChange={(ev) => marcar(s.id, ev.target.checked)} />}
-              <span className="conferencia-sugestao-texto">
-                <label htmlFor={escolha ? idDaCaixa : undefined} className="conferencia-rotulo">
-                  {tela.rotulo}
-                </label>
+            <li key={s.id} className="cf-sugestao">
+              {escolha && <Selecionar nome={tela.rotulo} marcado={escolha.marcadas.has(s.id)} aoMudar={(m) => marcar(s.id, m)} />}
+              <span className="cf-sugestao__texto">
+                <span className="cf-nome">{tela.rotulo}</span>
                 {s.tipo === "ignorar" && escolha ? (
-                  <select
-                    className="conferencia-ate"
-                    aria-label="Ignorar até"
-                    value={escolha.ate ?? s.ate}
-                    onChange={(ev) => escolha.aoMudar(new Set([...escolha.marcadas, s.id]), Number(ev.target.value))}
-                  >
-                    {s.pontos.map((p) => (
-                      <option key={p.ate} value={p.ate}>
-                        {`“${p.texto}”`}
-                      </option>
-                    ))}
-                  </select>
+                  <PontoDoIgnorar sugestao={s} ate={escolha.ate ?? s.ate} aoEscolher={(p) => escolha.aoMudar(new Set([...escolha.marcadas, s.id]), p)} />
                 ) : (
-                  tela.texto && <span className="conferencia-texto-sugerido">{`“${tela.texto}”`}</span>
+                  tela.texto && <span className="cf-sugerido">{`“${tela.texto}”`}</span>
                 )}
                 {(tela.detalhes?.length || s.perto) && (
-                  <ul className="conferencia-ocorrencias">
+                  <ul className="cf-ocorrencias">
                     {tela.detalhes?.slice(0, MOSTRAR).map((d) => <li key={d}>{d}</li>)}
                     {(tela.detalhes?.length ?? 0) > MOSTRAR && <li>{`e mais ${tela.detalhes!.length - MOSTRAR}`}</li>}
                     {!tela.detalhes && s.perto && <li>{`antes de “${s.perto}”`}</li>}
@@ -115,6 +106,20 @@ function Sugestoes({ sugestoes, escolha }: { sugestoes: readonly SugestaoDaConfe
         })}
       </ul>
     </section>
+  );
+}
+
+/** O ponto do "ignorar até" (o nome da sugestão já termina em "até"): o botão mostra o ponto de agora e abre a lista dos pontos (o marcado leva o ✓). */
+function PontoDoIgnorar({ sugestao, ate, aoEscolher }: { sugestao: Extract<SugestaoDaConferencia, { tipo: "ignorar" }>; ate: number; aoEscolher: (ate: number) => void }) {
+  const agora = sugestao.pontos.find((p) => p.ate === ate) ?? sugestao.pontos[0];
+  return (
+    <span className="cf-ate">
+      <BotaoDeMenu
+        texto={agora ? `“${agora.texto}”` : "Escolher"}
+        nome="Ignorar até"
+        itens={() => sugestao.pontos.map((p) => ({ tipo: "item" as const, id: String(p.ate), rotulo: `“${p.texto}”`, marcado: p.ate === ate, aoEscolher: () => aoEscolher(p.ate) }))}
+      />
+    </span>
   );
 }
 
@@ -154,29 +159,33 @@ export function JanelaDoQueNaoVeio({ conferencia, aoFechar, aoAplicar }: { confe
     if (!aoAplicar(sugestoesEscolhidas(conferencia.sugestoes, { marcadas, ate }))) setMudou(true);
   };
   return (
-    <Janela idDoTitulo="titulo-do-que-nao-veio" titulo="O que foi colado" aoFechar={aoFechar} classe="janela-conferencia">
-      <div className="conferencia-corpo">
-        <ListasDaConferencia conferencia={comSugestoes ? conferencia : { ...conferencia, sugestoes: [] }} escolha={escolha} />
-      </div>
-      {mudou && (
-        <p className="erro-campo" role="alert">
-          O trecho colado mudou depois do colar: as sugestões não valem mais.
-        </p>
-      )}
-      <div className="acoes-form">
-        {comSugestoes ? (
+    <Janela
+      titulo="O que foi colado"
+      aoFechar={aoFechar}
+      largura={560}
+      acoes={
+        comSugestoes ? (
           <>
-            <button type="button" className="btn" onClick={aoFechar}>
+            <Botao altura={36} onClick={aoFechar}>
               Fechar
-            </button>
-            <button type="button" className="btn primario" disabled={!marcadas.size || mudou} onClick={aplicar}>
+            </Botao>
+            <Botao altura={36} variante="principal" disabled={!marcadas.size || mudou} onClick={aplicar}>
               Aplicar as marcadas
-            </button>
+            </Botao>
           </>
         ) : (
-          <button type="button" className="btn primario" onClick={aoFechar}>
+          <Botao altura={36} variante="principal" onClick={aoFechar}>
             Fechar
-          </button>
+          </Botao>
+        )
+      }
+    >
+      <div className="conferencia-corpo cf-corpo">
+        <ListasDaConferencia conferencia={comSugestoes ? conferencia : { ...conferencia, sugestoes: [] }} escolha={escolha} />
+        {mudou && (
+          <p className="cf-erro" role="alert">
+            O trecho colado mudou depois do colar: as sugestões não valem mais.
+          </p>
         )}
       </div>
     </Janela>

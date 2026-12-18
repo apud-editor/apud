@@ -4,7 +4,7 @@
 // - Um PDF só: depois de lido, a busca da 5f-4c assume (BuscaDeObra, com o DOI ou ISBN achado e a busca rodando; ou,
 //   sem eles, o título que se leu no campo, para a pessoa conferir e escolher na lista). O formulário diz de onde
 //   vieram os dados.
-// - Vários PDFs: a lista com caixinhas do "Trazer…" (ObrasParaTrazer, 5f-4b), as obras achadas marcadas e, à parte, os
+// - Vários PDFs: a lista com círculos do "Importar…" (ObrasParaTrazer, 5f-4b; R6m-2: a janela "Importar obras"), as obras achadas marcadas e, à parte, os
 //   PDFs em que o Apud não achou a obra, cada um com "Buscar pelo título".
 //
 // O Apud lê o PDF, mas não guarda o arquivo junto da obra (como o Zotero faz; guardar o PDF fica para depois da V2).
@@ -21,7 +21,9 @@ import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { BuscaInicial } from "./BuscaDeObra";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
-import { cabecalhoDeTrazer, ObrasParaTrazer, type FeitoAoTrazer, type ObraDaLista, type PdfSemObra } from "./TrazerObras";
+import { Botao } from "../pecas/Botao";
+import { Janela } from "../pecas/Janela";
+import { ObrasParaTrazer, type AoTrazer, type ObraDaLista, type PdfSemObra } from "./TrazerObras";
 import { buscaDeUmPdf, buscaPeloTituloDe, introducaoDosPdfs, listaDosPdfs } from "./trazer-pdfs";
 
 interface Props {
@@ -35,7 +37,7 @@ interface Props {
   tambemNoTrabalho: boolean;
   /** As obras do trabalho aberto (na gaveta), para dizer as que ele já tem. */
   doTrabalho?: readonly Referencia[];
-  aoTrazer: (obras: Referencia[], tambem: ReadonlySet<number>) => FeitoAoTrazer | null;
+  aoTrazer: AoTrazer;
   /** Deixa a busca por DOI, ISBN ou título pronta no campo da gaveta ou do Painel (um PDF só, ou "Buscar pelo título" de um da lista). */
   aoBuscar: (busca: Omit<BuscaInicial, "chave">) => void;
   aoFechar: () => void;
@@ -85,39 +87,49 @@ export default function TrazerPdfs({ pdfs, existentes, outras, biblioteca, estil
 
   if (fase.tipo === "lendo") {
     return (
-      <div className="trazer-obras">
-        {cabecalhoDeTrazer}
-        {espera.visivel && (
-          <p className="dica-form" role="status">
-            <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />
-            {pdfs.length === 1 ? "Lendo o PDF" : `Lendo os PDFs (${fase.prontos} de ${pdfs.length})`}
-          </p>
-        )}
-        <div className="acoes-form">
-          <button type="button" className="btn" onClick={aoFechar}>
+      <Janela
+        titulo="Importar obras"
+        largura={640}
+        aoFechar={aoFechar}
+        acoes={
+          <Botao altura={36} onClick={aoFechar}>
             Cancelar
-          </button>
+          </Botao>
+        }
+      >
+        <div className="ob-imp">
+          {espera.visivel ? (
+            <p className="ob-imp__espera" role="status">
+              <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />
+              {pdfs.length === 1 ? "Lendo o PDF" : `Lendo os PDFs (${fase.prontos} de ${pdfs.length})`}
+            </p>
+          ) : null}
         </div>
-      </div>
+      </Janela>
     );
   }
 
   if (fase.tipo === "erro") {
     return (
-      <div className="trazer-obras">
-        {cabecalhoDeTrazer}
-        <p className="erro-doi" role="alert">
+      <Janela
+        titulo="Importar obras"
+        largura={640}
+        aoFechar={aoFechar}
+        acoes={
+          <>
+            <Botao altura={36} onClick={aoFechar}>
+              Fechar
+            </Botao>
+            <Botao altura={36} variante="principal" onClick={() => aoBuscar({ texto: "", buscarJa: false })}>
+              Buscar pelo título
+            </Botao>
+          </>
+        }
+      >
+        <p className="ob-imp__erro" role="alert">
           {fase.mensagem}
         </p>
-        <div className="acoes-form">
-          <button type="button" className="btn" onClick={aoFechar}>
-            Fechar
-          </button>
-          <button type="button" className="btn primario" onClick={() => aoBuscar({ texto: "", buscarJa: false })}>
-            Buscar pelo título
-          </button>
-        </div>
-      </div>
+      </Janela>
     );
   }
 

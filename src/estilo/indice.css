@@ -7,7 +7,6 @@
 @import "./editor-barra-superior.css";
 @import "./estrutura-barra-esquerda.css";
 @import "./topo-e-painel-do-trabalho.css";
-@import "./telas-vazias-e-sobre.css";
 @import "./exportacao-e-previa.css";
 @import "./marcas-no-texto.css";
 @import "./norma-e-fonte.css";
@@ -30,7 +29,6 @@
 @import "./painel-trabalhos-e-modelos.css";
 @import "./modelos-importar-exportar.css";
 @import "./biblioteca.css";
-@import "./trazer-e-levar-obras.css";
 @import "./cronograma-e-indice.css";
 @import "./importar-colar.css";
 @import "./barra-de-status.css";
@@ -70,6 +68,10 @@
 @import "./modelo-mudou.css";
 @import "./janelinha-de-ajustes.css";
 @import "./obras.css";
+@import "./importar-obras.css";
+@import "./conferencia.css";
+@import "./sobre.css";
+@import "./controles-da-janela.css";
 @import "./modo-foco.css";
 @import "./localizar.css";
 @import "./editor-de-modelo.css";

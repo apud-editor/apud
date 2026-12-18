@@ -4,6 +4,7 @@ import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
+import { Vazio } from "../pecas/Vazio";
 import ObrasDaGaveta from "./ObrasDaGaveta";
 import type { MarcasDasObras } from "../referencias/marcas";
 import type { ObraSemCitacao } from "../documento/modelo";
@@ -20,13 +21,12 @@ import BibliotecaNaGaveta from "./BibliotecaNaGaveta";
 import { useBibliotecaDaPessoa } from "./use-biblioteca-da-pessoa";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import type { TrabalhoDaPasta } from "../biblioteca/dos-trabalhos";
-import { FavoApagado } from "../marca/Marca";
 import type { ArquivoEscolhido } from "../arquivos/armazenamento";
 import { arquivosDeObras } from "../arquivos/armazenamento";
 import { trazerParaALoja } from "../trazer/biblioteca";
 import { escolhaDeArquivos, type EscolhaDeObras } from "../trazer/arquivos-soltos";
 import type { PdfParaLer } from "../pdf/obra-do-pdf";
-import TrazerObras from "./TrazerObras";
+import TrazerObras, { type AoTrazer } from "./TrazerObras";
 import TrazerPdfs from "./TrazerPdfs";
 import { useBuscaInicial } from "./busca-inicial";
 import LevarObras from "./LevarObras";
@@ -201,7 +201,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     else setPdfs(escolha.pdfs);
   };
 
-  /** "Trazer…": a janela "Abrir" e, escolhido o arquivo (ou os PDFs), a lista para conferir. */
+  /** "Importar…": a janela "Abrir" e, escolhido o arquivo (ou os PDFs), a janela "Importar obras". */
   const escolherObras = async () => {
     setAvisoDeObras(null);
     try {
@@ -246,6 +246,17 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     />
   );
 
+  /** Os códigos que já existem (no trabalho e na biblioteca): o código de uma obra importada não repete nenhum. */
+  const existentesDaImportacao = [...referencias.map((r) => r.id), ...(naBiblioteca.biblioteca?.obras.map((o) => o.codigo) ?? [])];
+  /** Importar: a biblioteca sempre; o trabalho, quando a caixa "Usar neste trabalho" da janela está marcada. */
+  const aoTrazer: AoTrazer = (obras, tambem, noTrabalho) => {
+    if (!daBiblioteca) return null;
+    const r = trazerParaALoja(daBiblioteca.loja, obras, tambem, noTrabalho ? referencias : undefined);
+    if (!r) return null;
+    if (r.noTrabalho.length) daBiblioteca.aoTrazerVarias(r.noTrabalho);
+    return { entraram: r.entraram, ligadas: r.ligadas, jaEstavam: r.jaEstavam };
+  };
+
   return (
     <aside
       className="gaveta gaveta-referencias"
@@ -267,8 +278,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     >
       <div className="gaveta-topo">
         <span className="gaveta-titulo">Referências</span>
-        <span className="dica-form">{referencias.length === 1 ? "1 obra" : `${referencias.length} obras`}</span>
-        <span style={{ flex: 1 }} />
+        <span className="ob-g-quantas">{referencias.length === 1 ? "1 obra" : `${referencias.length} obras`}</span>
+        <span className="ob-g-resto" />
         {trava && referencias.some((r) => r.biblioteca && !r.biblioteca.soNesteTrabalho) ? (
           <BotaoDeIcone
             nome={trava.travado ? "Destravar as obras deste trabalho…" : "Travar as obras deste trabalho"}
@@ -281,8 +292,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         <BotaoDeIcone nome="Fechar as Referências" icone="fechar" altura={28} {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar} />
       </div>
 
-      {daBiblioteca && !formulario && !trazendo && !pdfs && (
-        <div className="abas gaveta-abas" role="tablist" aria-label="Onde procurar as obras">
+      {daBiblioteca && !formulario && (
+        <div className="ob-abas" role="tablist" aria-label="Onde procurar as obras">
           {(
             [
               ["trabalho", "Neste trabalho"],
@@ -298,7 +309,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               // Só a aba escolhida aponta para o painel: o da outra não existe na página (M-77, R6a).
               aria-controls={aba === id ? `painel-da-gaveta-${id}` : undefined}
               tabIndex={aba === id ? 0 : -1}
-              className={`aba ${aba === id ? "on" : ""}`}
+              className="ob-aba"
+              data-aberta={aba === id ? "" : undefined}
               onClick={() => setAba(id)}
               onKeyDown={(ev) => {
                 // As setas passam de uma aba para a outra, como nas Configurações.
@@ -314,55 +326,13 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           ))}
         </div>
       )}
-      {naBiblioteca.erroAoGravar && !formulario && !trazendo && !pdfs && (
+      {naBiblioteca.erroAoGravar && !formulario && (
         <p className="erro-doi" role="status">
           {naBiblioteca.erroAoGravar.charAt(0).toUpperCase() + naBiblioteca.erroAoGravar.slice(1)}. O Apud tenta de novo na próxima mudança.
         </p>
       )}
 
-      {daBiblioteca && pdfs ? (
-        <TrazerPdfs
-          pdfs={pdfs}
-          existentes={[...referencias.map((r) => r.id), ...(naBiblioteca.biblioteca?.obras.map((o) => o.codigo) ?? [])]}
-          outras={referencias}
-          biblioteca={naBiblioteca.biblioteca}
-          estilo={estilo}
-          tambemNoTrabalho
-          doTrabalho={referencias}
-          aoTrazer={(obras, tambem) => {
-            const r = trazerParaALoja(daBiblioteca.loja, obras, tambem, referencias);
-            if (!r) return null;
-            if (r.noTrabalho.length) daBiblioteca.aoTrazerVarias(r.noTrabalho);
-            return { entraram: r.entraram, ligadas: r.ligadas, jaEstavam: r.jaEstavam };
-          }}
-          aoBuscar={(busca) => {
-            // A busca (pelo título, ou pelo DOI achado) é do trabalho: a gaveta volta para essa aba.
-            setAba("trabalho");
-            setPdfs(null);
-            deixarPronta(busca);
-          }}
-          aoFechar={() => setPdfs(null)}
-          consultar={consultar}
-          pedir={pedir}
-        />
-      ) : daBiblioteca && trazendo ? (
-        <TrazerObras
-          arquivo={trazendo}
-          existentes={[...referencias.map((r) => r.id), ...(naBiblioteca.biblioteca?.obras.map((o) => o.codigo) ?? [])]}
-          outras={referencias}
-          biblioteca={naBiblioteca.biblioteca}
-          estilo={estilo}
-          tambemNoTrabalho
-          doTrabalho={referencias}
-          aoTrazer={(obras, tambem) => {
-            const r = trazerParaALoja(daBiblioteca.loja, obras, tambem, referencias);
-            if (!r) return null;
-            if (r.noTrabalho.length) daBiblioteca.aoTrazerVarias(r.noTrabalho);
-            return { entraram: r.entraram, ligadas: r.ligadas, jaEstavam: r.jaEstavam };
-          }}
-          aoFechar={() => setTrazendo(null)}
-        />
-      ) : daBiblioteca && aba === "biblioteca" && !formulario ? (
+      {daBiblioteca && aba === "biblioteca" && !formulario ? (
         <div id="painel-da-gaveta-biblioteca" role="tabpanel" aria-labelledby="aba-da-gaveta-biblioteca">
           <BibliotecaNaGaveta
             loja={daBiblioteca.loja}
@@ -416,9 +386,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
           {!listaAberta && (
           <>
-          <div className="gaveta-secao-topo">
-            <span className="gaveta-rotulo">Obras cadastradas</span>
-            <span style={{ flex: 1 }} />
+          <div className="ob-g-secao">
+            <span className="ob-g-secao__rotulo">Obras cadastradas</span>
             {daBiblioteca && (
               <>
                 <Botao altura={28} icone="importar" onClick={() => void escolherObras()} title="Importar obras do Zotero, do Mendeley ou de outro programa">
@@ -432,12 +401,12 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             </Botao>
           </div>
           {avisoDeObras && (
-            <p className={avisoDeObras.tipo === "erro" ? "erro-doi" : "dica-form"} role="status">
+            <p className={avisoDeObras.tipo === "erro" ? "erro-doi" : "ob-g-apoio"} role="status">
               {avisoDeObras.texto}
             </p>
           )}
 
-          <div className="busca-e-ordem">
+          <div className="ob-g-busca">
             <CampoDeTexto rotulo="Buscar por autor ou título" placeholder="Autor ou título" type="search" id="busca-de-fontes" value={busca} onChange={setBusca} autoComplete="off" />
             {referencias.length > 1 && (
               <BotaoDeMenu
@@ -462,12 +431,11 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           </div>
 
           {referencias.length === 0 ? (
-            <div className="vazio-com-favo vazio-da-gaveta">
-              <FavoApagado altura={56} />
-              <p className="dica-form">Nenhuma obra ainda. Use “Adicionar à mão” para cadastrar a primeira. Você cadastra cada obra uma vez, e ela serve nas duas normas.</p>
-            </div>
+            <Vazio titulo="Nenhuma obra ainda" tamanho={64} nivel={3}>
+              Use “Adicionar à mão” para cadastrar a primeira.
+            </Vazio>
           ) : vistas.length === 0 ? (
-            <p className="dica-form">Nenhuma obra com essa busca.</p>
+            <p className="ob-g-apoio">Nenhuma obra com essa busca.</p>
           ) : (
             <ObrasDaGaveta
               obras={vistas}
@@ -487,28 +455,61 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             />
           )}
 
-          <section className="escolhas-atalho" aria-label="Escolhas do autor">
+          <section className="ob-g-escolhas" aria-label="Escolhas do autor">
             {escolhas.length > 0 ? (
               <Botao altura={28} onClick={aoAbrirEscolhas} title={`A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`}>
                 Escolhas do autor…
               </Botao>
             ) : (
-              <p className="dica-form">A {nomeDaNorma} não tem escolhas para o autor.</p>
+              <p className="ob-g-apoio">A {nomeDaNorma} não tem escolhas para o autor.</p>
             )}
           </section>
 
           {daBiblioteca && (
-            <div className="rodape-gaveta">
+            <div className="ob-g-rodape">
               <Botao variante="quieto" altura={28} icone="biblioteca" onClick={() => (daBiblioteca.aoAbrirABiblioteca ? daBiblioteca.aoAbrirABiblioteca() : setAba("biblioteca"))}>
                 Abrir a Biblioteca
               </Botao>
             </div>
           )}
-          <p className="dica-form rodape-gaveta">A lista muda de forma sozinha quando você troca de norma.</p>
           </>
           )}
         </PainelDaAba>
       )}
+      {daBiblioteca && pdfs ? (
+        <TrazerPdfs
+          pdfs={pdfs}
+          existentes={existentesDaImportacao}
+          outras={referencias}
+          biblioteca={naBiblioteca.biblioteca}
+          estilo={estilo}
+          tambemNoTrabalho
+          doTrabalho={referencias}
+          aoTrazer={aoTrazer}
+          aoBuscar={(busca) => {
+            // A busca (pelo título, ou pelo DOI achado) é do trabalho: a gaveta volta para essa aba.
+            setAba("trabalho");
+            setPdfs(null);
+            deixarPronta(busca);
+          }}
+          aoFechar={() => setPdfs(null)}
+          consultar={consultar}
+          pedir={pedir}
+        />
+      ) : null}
+      {daBiblioteca && trazendo ? (
+        <TrazerObras
+          arquivo={trazendo}
+          existentes={existentesDaImportacao}
+          outras={referencias}
+          biblioteca={naBiblioteca.biblioteca}
+          estilo={estilo}
+          tambemNoTrabalho
+          doTrabalho={referencias}
+          aoTrazer={aoTrazer}
+          aoFechar={() => setTrazendo(null)}
+        />
+      ) : null}
     </aside>
   );
 }

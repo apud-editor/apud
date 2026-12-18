@@ -1,0 +1,83 @@
+/* O Sobre o Apud e o crédito do citeproc-js (R6m-2). O crédito (a licença CPAL pede que apareça toda vez que o Apud abre)
+   fica no pé do que rola, nas três abas da tela de início: com a lista curta, no pé da tela; com a lista longa, desce junto.
+   Só as variáveis do sistema de design. */
+.tt-conteudo__miolo > .sb-credito {
+  margin: auto 0 0;
+  padding-top: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--esp-4);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.sb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+}
+.sb-marca {
+  display: flex;
+}
+.sb-apoio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.sb-pecas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.sb-papel {
+  color: var(--texto-2);
+}
+.sb-licenca {
+  display: block;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* O endereço é um link (17b): abre o navegador, no programa e na prévia. */
+.sb-endereco {
+  overflow-wrap: anywhere;
+  color: var(--destaque);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sb-endereco:hover {
+  text-decoration-thickness: 2px;
+}
+.sb-endereco:focus-visible,
+.sb-licenca-inteira summary:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+  border-radius: var(--canto-4);
+}
+.sb-licenca-inteira summary {
+  cursor: pointer;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.sb-licenca-inteira pre {
+  max-height: 240px;
+  overflow: auto;
+  margin: var(--esp-8) 0 0;
+  padding: var(--esp-8) var(--esp-10);
+  white-space: pre-wrap;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-6);
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}

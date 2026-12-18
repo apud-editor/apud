@@ -7,6 +7,8 @@ import type { TrabalhoParaABiblioteca } from "../biblioteca/biblioteca";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
+import { Botao } from "../pecas/Botao";
+import { ConfirmacaoDePerda } from "../pecas/Janela";
 
 interface Props {
   /** Por que a biblioteca não abre, como a loja disse. */
@@ -41,38 +43,35 @@ export default function BibliotecaIndisponivel({ erro, esperaAMudanca, loja, ler
   };
 
   return (
-    <div className="biblioteca-indisponivel">
-      <p className="dica-form">{erro.charAt(0).toUpperCase() + erro.slice(1)}. Os seus trabalhos continuam funcionando como sempre.</p>
-      {esperaAMudanca ? null : confirmando ? (
-        <div className="confirmar-refazer" role="alertdialog" aria-label="Confirmar que vai refazer a biblioteca">
-          <p>O arquivo atual fica guardado com outro nome, e uma biblioteca nova é feita com as obras dos seus trabalhos.</p>
-          <div className="acoes-form">
-            <button type="button" className="btn" onClick={() => setConfirmando(false)}>
-              Cancelar
-            </button>
-            <button type="button" className="btn primario" onClick={() => void refazer()}>
-              Refazer a biblioteca
-            </button>
-          </div>
-        </div>
-      ) : (
-        !refazendo && (
-          <button type="button" className="btn" onClick={() => setConfirmando(true)}>
-            Refazer a biblioteca a partir dos trabalhos
-          </button>
-        )
+    <div className="ob-indisp">
+      <p className="ob-indisp__texto">{erro.charAt(0).toUpperCase() + erro.slice(1)}. Os seus trabalhos continuam funcionando como sempre.</p>
+      {esperaAMudanca || refazendo ? null : (
+        <Botao onClick={() => setConfirmando(true)}>
+          Refazer a biblioteca a partir dos trabalhos
+        </Botao>
       )}
-      {(refazendo || esperaDaBiblioteca.visivel) && (
-        <p className="dica-form" role="status">
-          {esperaDaBiblioteca.visivel && <AbelhaDaEspera pronto={esperaDaBiblioteca.pronto} aoTerminar={esperaDaBiblioteca.terminou} />}
+      {confirmando ? (
+        // Refazer troca a biblioteca por uma feita só com as obras dos trabalhos: a pergunta é a das ações perigosas. O arquivo de
+        // agora fica guardado com outro nome.
+        <ConfirmacaoDePerda
+          titulo="Refazer a biblioteca?"
+          frase="O arquivo de agora fica guardado com outro nome, e uma biblioteca nova é feita só com as obras dos seus trabalhos."
+          rotuloDoPerigo="Refazer a biblioteca"
+          aoConfirmar={() => void refazer()}
+          aoCancelar={() => setConfirmando(false)}
+        />
+      ) : null}
+      {refazendo || esperaDaBiblioteca.visivel ? (
+        <p className="ob-indisp__espera" role="status">
+          {esperaDaBiblioteca.visivel ? <AbelhaDaEspera pronto={esperaDaBiblioteca.pronto} aoTerminar={esperaDaBiblioteca.terminou} /> : null}
           Refazendo a biblioteca{esperaDaBiblioteca.visivel ? "" : "…"}
         </p>
-      )}
-      {problema && (
+      ) : null}
+      {problema ? (
         <p className="erro-doi" role="alert">
           {problema}
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

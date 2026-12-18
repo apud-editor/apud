@@ -13,8 +13,6 @@ import { IconeDoTipo } from "./IconeDoTipo";
 export function EscolhaDoTipo(p: {
   tipo: TipoDeReferencia;
   aoEscolher: (tipo: TipoDeReferencia) => void;
-  /** O último tipo cadastrado (guardado neste computador): entrava nos botões do alto até a R6j; a lista mostra os 24. */
-  ultimo?: TipoDeReferencia | null;
   /** Só para os testes: o menu já aberto. */
   abertoDeInicio?: boolean;
 }) {

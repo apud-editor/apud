@@ -19,8 +19,8 @@ describe("os volumes de uma obra na lista de importar (R6j, M-50)", () => {
     const v = (id: string, volume: string) => ({ referencia: { ...livro(id, "Foucault", "História da sexualidade"), volume } as Referencia, perdas: [] });
     const html = renderToStaticMarkup(<ListaParaConferir obras={[v("a", "1"), v("b", "2")]} marcadas={new Set([0, 1])} repetidas={new Map()} aoMarcar={nada} aoConferir={nada} />);
     const [um, dois] = html.split("<li ").slice(1);
-    expect(um).toContain("Livro · v. 1");
-    expect(dois).toContain("Livro · v. 2");
+    expect(um).toContain("(2020) · v. 1");
+    expect(dois).toContain("(2020) · v. 2");
   });
 });
 
@@ -33,15 +33,15 @@ describe("a lista para conferir ao trazer", () => {
 
   it("a obra nova vem marcada, e a repetida (no Painel) desmarcada, com o aviso de que já está na biblioteca", () => {
     const [primeira, segunda] = html.split("<li ").slice(1);
-    expect(primeira).toMatch(/<input[^>]*type="checkbox"[^>]*checked=""/);
+    expect(primeira).toContain('aria-checked="true"');
     expect(primeira).not.toContain("já está na biblioteca");
-    expect(segunda).not.toMatch(/checked=""/);
+    expect(segunda).toContain('aria-checked="false"');
     expect(segunda).toContain("já está na biblioteca");
-    expect(segunda).not.toContain("Trazer como obra nova");
+    expect(segunda).not.toContain("Importar como obra nova");
   });
 
   it("cada caixinha diz a obra, e há um \"Conferir\" por obra", () => {
-    expect(html).toContain('aria-label="Trazer ');
+    expect(html).toContain('aria-label="Importar ');
     expect(html.match(/>Conferir</g)).toHaveLength(2);
   });
 

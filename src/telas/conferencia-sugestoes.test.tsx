@@ -20,18 +20,20 @@ describe("as sugestões na conferência (16f)", () => {
     const html = desenhar([]);
     expect(html).toContain("Sugestões (3)");
     expect(html).toContain("Marcar todas");
-    expect(html.match(/type="checkbox"/g)).toHaveLength(3);
-    expect(html).not.toContain("checked");
+    expect(html.match(/role="checkbox"/g)).toHaveLength(3);
+    expect(html).not.toContain('aria-checked="true"');
     expect(html).toContain("Título de nível 1");
     expect(html).toContain("Título da tabela");
-    expect(html).toContain('aria-label="Ignorar até"');
+    // O ponto do "ignorar até" é um botão que abre a lista, e mostra o ponto de agora.
+    expect(html).toContain("“Orientador”");
+    expect(html).not.toContain(">até<");
     expect(html).toContain("antes de “A escuta é”");
   });
 
   it("com todas marcadas, o botão vira Desmarcar todas", () => {
     const html = desenhar(SUGESTOES.map((s) => s.id));
     expect(html).toContain("Desmarcar todas");
-    expect(html.match(/checked=""/g)).toHaveLength(3);
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(3);
   });
 
   it("só o que a pessoa marcou segue, com o ponto do ignorar que ela escolheu", () => {

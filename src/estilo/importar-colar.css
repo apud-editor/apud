@@ -1,9 +1,5 @@
-/* 16a: a conferência do que veio de fora (as listas do colar, que a janela Importar também usa, R6g). A lista rola dentro da
+/* 16a: o corpo da conferência do que veio de fora; as listas dele são de conferencia.css (R6m-2). A lista rola dentro da
    janela quando é longa. (O aviso do colar, desde a R6a, é o aviso do canto de baixo.) */
-.janela-conferencia {
-  width: min(600px, 100%);
-  max-height: calc(100vh - 10vh);
-}
 .conferencia-corpo {
   display: flex;
   flex-direction: column;
@@ -11,55 +7,3 @@
   min-height: 0;
   overflow-y: auto;
 }
-.conferencia-grupo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-6);
-}
-.conferencia-linhas {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-8);
-  font-size: var(--letra-13-5);
-}
-.conferencia-quantas {
-  color: var(--tinta-suave);
-}
-/* As sugestões a confirmar (16f): a caixinha à esquerda, como na lista de obras trazidas. */
-.conferencia-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-8);
-}
-.conferencia-sugestao {
-  display: flex;
-  align-items: flex-start;
-}
-.conferencia-sugestao-texto {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-  min-width: 0;
-}
-.conferencia-sugestao-texto .conferencia-rotulo {
-  cursor: pointer;
-}
-.conferencia-texto-sugerido {
-  overflow-wrap: anywhere;
-}
-.conferencia-ate {
-  max-width: 100%;
-  font: inherit;
-  font-size: var(--letra-13);
-}
-.conferencia-ocorrencias {
-  margin: var(--esp-2) 0 0;
-  padding-left: var(--esp-18);
-  color: var(--tinta-suave);
-  font-size: var(--letra-12-5);
-}
-

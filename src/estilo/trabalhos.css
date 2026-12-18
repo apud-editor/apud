@@ -86,8 +86,15 @@
 .tt-conteudo__miolo {
   box-sizing: border-box;
   max-width: 1840px;
+  min-height: 100%;
   margin: 0 auto;
   padding: 36px 40px 96px;
+  /* Uma coluna: o crédito do citeproc-js (sobre.css) fica no pé, mesmo com a lista curta. */
+  display: flex;
+  flex-direction: column;
+}
+.tt-conteudo__miolo > :not(.sb-credito) {
+  flex: none;
 }
 .tt-tela {
   display: flex;
@@ -95,13 +102,7 @@
   gap: 36px;
 }
 
-/* O crédito do citeproc-js (a licença pede que apareça): no pé, discreto. */
-.tt-conteudo__miolo > .credito-citeproc {
-  margin: 64px 0 0;
-  color: var(--texto-2);
-  font-size: var(--letra-apoio);
-  line-height: var(--letra-apoio-linha);
-}
+/* O crédito do citeproc-js (a licença pede que apareça) é de sobre.css. */
 
 /* O vazio: dentro de uma seção (a pasta vazia), com folga em cima e embaixo; sem trabalho nenhum, no meio da tela. */
 .tt-secao > .ap-vazio {

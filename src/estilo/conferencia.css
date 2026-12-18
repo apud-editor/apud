@@ -1,0 +1,74 @@
+/* A conferência do que veio de fora (R6m-2): as listas "Sugestões", "Não veio" e "Ficou como texto simples", que moram na
+   janela "O que foi colado" e na janela Importar. O corpo (`.conferencia-corpo`, de importar-colar.css) é do colar e da nota.
+   Só as variáveis do sistema de design. */
+.cf-corpo,
+.conferencia-corpo {
+  font-family: var(--fonte-interface);
+  color: var(--texto);
+}
+.cf-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.cf-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+}
+.cf-rotulo {
+  margin: 0;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+}
+.cf-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.cf-quantas {
+  color: var(--texto-2);
+}
+.cf-ocorrencias {
+  margin: var(--esp-2) 0 0;
+  padding-left: var(--esp-16);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* As sugestões: o círculo à esquerda, e à direita o nome, o trecho e o ponto do "ignorar até". */
+.cf-sugestao {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-8);
+}
+.cf-sugestao__texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+.cf-sugerido {
+  overflow-wrap: anywhere;
+  color: var(--texto-2);
+}
+.cf-ate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+.cf-erro {
+  margin: 0;
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
