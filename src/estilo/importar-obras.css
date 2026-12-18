@@ -8,13 +8,24 @@
   gap: var(--esp-12);
 }
 
-/* A linha do alto: quantas obras vieram e de onde; "Marcar todas" na ponta. */
+/* A linha do alto (polimento da R6m-2): a caixa-mestra, alinhada com os círculos da lista, quantas vão e de onde vieram. */
 .ob-imp__resumo {
   display: flex;
   align-items: center;
   gap: var(--esp-8);
+  padding-left: var(--esp-12);
   color: var(--texto-2);
   font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ob-imp__resumo > .ap-selecionar {
+  flex: none;
+  margin-right: var(--esp-4);
+}
+.ob-imp__quantas {
+  flex: none;
+  color: var(--texto);
+  font-weight: 600;
 }
 .ob-imp__resumo > p {
   flex: 1 1 auto;
@@ -53,10 +64,17 @@
 }
 .ob-imp__linha {
   display: flex;
-  align-items: flex-start;
-  gap: var(--esp-10);
-  padding: var(--esp-10) var(--esp-8) var(--esp-10) var(--esp-12);
+  align-items: center;
+  gap: var(--esp-12);
+  padding: var(--esp-8) var(--esp-6) var(--esp-8) var(--esp-12);
   border-bottom: 1px solid var(--linha-leve);
+}
+/* A que já está e não vai (polimento da R6m-2): esmaecida, sem sumir. */
+.ob-imp__linha[data-ja-esta] .ob-imp__obra {
+  color: var(--texto-2);
+}
+.ob-imp__linha[data-ja-esta] .ob-imp__nome {
+  color: var(--texto-2);
 }
 .ob-imp__linha:last-child {
   border-bottom: 0;
@@ -64,13 +82,19 @@
 .ob-imp__linha:hover {
   background: var(--hover-linha);
 }
-/* O círculo alinhado com a primeira linha de texto. */
 .ob-imp__linha > .ap-selecionar {
   flex: none;
-  margin-top: calc(var(--esp-2) * -1);
 }
-.ob-imp__linha > .ap-botao {
+/* "Conferir ›" em destaque: a letra da ação, com a seta que diz que abre a obra. */
+.ob-imp__conferir {
+  display: flex;
   flex: none;
+  align-self: center;
+  color: var(--destaque);
+}
+.ob-imp__conferir > .ap-botao {
+  color: inherit;
+  gap: var(--esp-2);
 }
 .ob-imp__obra {
   display: flex;
@@ -80,7 +104,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* A primeira linha: o nome e o ano em peso 600, e o tipo ao lado, em apoio. */
 .ob-imp__nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--esp-8);
   color: var(--texto);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
@@ -92,9 +121,20 @@
   font-weight: 600;
 }
 .ob-imp__titulo {
-  color: var(--texto);
+  color: var(--texto-2);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
+}
+/* Todas já estão: uma faixa só, no alto (polimento da R6m-2). */
+.ob-imp__nada {
+  margin: 0;
+  padding: var(--esp-10) var(--esp-14);
+  border-radius: var(--canto-8);
+  background: var(--marcado);
+  color: var(--destaque);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 500;
 }
 .ob-imp__apoio {
   color: var(--texto-2);

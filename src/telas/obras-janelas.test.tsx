@@ -22,14 +22,14 @@ describe("Refazer a biblioteca pede confirmação (é uma ação perigosa)", () 
     const l = loja();
     const aoRefazer = vi.fn();
     await m.desenhar(<BibliotecaIndisponivel erro="o arquivo está estragado" loja={l} lerTrabalhos={async () => []} aoRefazer={aoRefazer} />);
-    await m.clicar(botao("Refazer a biblioteca a partir dos trabalhos")!);
+    await m.clicar(botao("Refazer a biblioteca…")!);
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Refazer a biblioteca?");
     expect(l.refazer).not.toHaveBeenCalled();
     expect((document.activeElement as HTMLElement).textContent).toBe("Cancelar");
     await m.clicar(botao("Cancelar")!);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(l.refazer).not.toHaveBeenCalled();
-    await m.clicar(botao("Refazer a biblioteca a partir dos trabalhos")!);
+    await m.clicar(botao("Refazer a biblioteca…")!);
     await m.clicar(botao("Refazer a biblioteca")!);
     expect(l.refazer).toHaveBeenCalledTimes(1);
     expect(aoRefazer).toHaveBeenCalledWith({ obras: 0, copia: "Biblioteca (antes).apud" });
@@ -38,7 +38,7 @@ describe("Refazer a biblioteca pede confirmação (é uma ação perigosa)", () 
   it("o Esc cancela a pergunta, e o foco volta ao botão que a abriu", async () => {
     const l = loja();
     await m.desenhar(<BibliotecaIndisponivel erro="x" loja={l} lerTrabalhos={async () => []} aoRefazer={() => {}} />);
-    const abrir = botao("Refazer a biblioteca a partir dos trabalhos")!;
+    const abrir = botao("Refazer a biblioteca…")!;
     abrir.focus();
     await m.clicar(abrir);
     await m.tecla(document.activeElement!, "Escape");
@@ -99,19 +99,19 @@ describe("a janela O que foi colado", () => {
   it("escolher o ponto do “ignorar até” pelo menu marca a sugestão e aplica o ponto escolhido", async () => {
     const aoAplicar = vi.fn(() => true);
     await m.desenhar(<JanelaDoQueNaoVeio conferencia={conferencia} aoFechar={() => {}} aoAplicar={aoAplicar} />);
-    expect(botao("Aplicar as marcadas")!.disabled).toBe(true);
+    expect(botao("Aplicar")!.disabled).toBe(true);
     await m.clicar(botao("“Orientador”")!);
     await m.clicar(Array.from(document.querySelectorAll('[role="menuitemradio"]')).find((i) => i.textContent?.includes("UNIVERSIDADE"))!);
-    expect(botao("Aplicar as marcadas")!.disabled).toBe(false);
-    await m.clicar(botao("Aplicar as marcadas")!);
+    expect(botao("Aplicar 1 sugestão")!.disabled).toBe(false);
+    await m.clicar(botao("Aplicar 1 sugestão")!);
     expect(aoAplicar).toHaveBeenCalledWith([expect.objectContaining({ id: "ignorar", ate: 0 })]);
   });
 
   it("se o trecho mudou, o aviso aparece e o botão se desliga", async () => {
     await m.desenhar(<JanelaDoQueNaoVeio conferencia={conferencia} aoFechar={() => {}} aoAplicar={() => false} />);
     await m.clicar(document.querySelector('[role="checkbox"]')!);
-    await m.clicar(botao("Aplicar as marcadas")!);
+    await m.clicar(botao("Aplicar 1 sugestão")!);
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("O trecho colado mudou");
-    expect(botao("Aplicar as marcadas")!.disabled).toBe(true);
+    expect(botao("Aplicar 1 sugestão")!.disabled).toBe(true);
   });
 });

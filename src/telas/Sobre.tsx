@@ -13,6 +13,7 @@
 // Tauri; na prévia do navegador, numa aba nova.
 
 import { Botao } from "../pecas/Botao";
+import { Etiqueta } from "../pecas/Etiqueta";
 import { Janela } from "../pecas/Janela";
 import { abrirNoNavegadorDoSistema } from "../janela/abrir-endereco";
 import { Logo } from "../marca/Marca";
@@ -59,8 +60,11 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "React, TipTap e ProseMirror", papel: "a tela e o editor de texto", licenca: "MIT", endereco: "https://tiptap.dev" },
 ];
 
+/** O endereço como a tela mostra (polimento da R6m-2): sem o "https://" nem a barra do fim; o link continua inteiro. */
+export const enderecoCurto = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
 /** Um endereço da internet que abre o navegador: no programa, o do sistema; na prévia, uma aba nova. */
-export function Endereco({ url }: { url: string }) {
+export function Endereco({ url, curto = false }: { url: string; curto?: boolean }) {
   return (
     <a
       className="sb-endereco"
@@ -75,7 +79,7 @@ export function Endereco({ url }: { url: string }) {
         }
       }}
     >
-      {url}
+      {curto ? enderecoCurto(url) : url}
     </a>
   );
 }
@@ -84,7 +88,7 @@ export function Endereco({ url }: { url: string }) {
 export function CreditoDoCiteproc({ aoAbrirSobre }: { aoAbrirSobre: () => void }) {
   return (
     <p className="sb-credito">
-      <span>Referências: {CREDITO_DO_CITEPROC} ·</span>
+      <span>Referências: {CREDITO_DO_CITEPROC}</span>
       <Botao variante="quieto" altura={24} onClick={aoAbrirSobre}>
         Sobre o Apud
       </Botao>
@@ -100,7 +104,8 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
       aoFechar={aoFechar}
       largura={640}
       acoes={
-        <Botao altura={36} variante="principal" data-foco-inicial onClick={aoFechar}>
+        // Uma janela só de leitura: o Fechar fica com contorno, sem a cor de ação (polimento da R6m-2).
+        <Botao altura={36} data-foco-inicial onClick={aoFechar}>
           Fechar
         </Botao>
       }
@@ -109,13 +114,20 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
         <div className="sb-marca">
           <Logo altura={34} titulo="apud" />
         </div>
-        <p className="sb-apoio">Editor de texto acadêmico: você escreve o conteúdo, e o modelo aplica a norma. Estas são as peças de outros que vêm nele:</p>
+        <p className="sb-apoio">Editor de texto acadêmico: você escreve o conteúdo, e o modelo aplica a norma.</p>
+        {/* Uma peça por linha (polimento da R6m-2): o nome e o que faz; a licença numa etiqueta, à direita; o endereço embaixo. */}
+        <h3 className="sb-secao">Peças de outros que vêm no Apud</h3>
         <ul className="sb-pecas">
           {PECAS_DE_OUTROS.map((p) => (
-            <li key={p.nome}>
-              <b>{p.nome}</b> <span className="sb-papel">· {p.papel}</span>
+            <li key={p.nome} className="sb-peca">
+              <span className="sb-peca__nome">
+                <b>{p.nome}</b> <span className="sb-papel">· {p.papel}</span>
+              </span>
+              <span className="sb-peca__licenca">
+                <Etiqueta>{p.licenca}</Etiqueta>
+              </span>
               <span className="sb-licenca">
-                {p.licenca} · <Endereco url={p.endereco} />
+                <Endereco url={p.endereco} curto />
               </span>
             </li>
           ))}

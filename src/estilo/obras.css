@@ -14,6 +14,10 @@
 .ob-busca {
   width: 240px;
 }
+/* Sem nenhuma obra, a linha "0 obras" com os filtros some (polimento da R6m-2): o título dela continua dando nome à seção. */
+.tt-secao__cabeca[hidden] {
+  display: none;
+}
 .ob-lendo {
   display: inline-flex;
   align-items: center;
@@ -608,6 +612,53 @@
   background: var(--apagado-fundo);
   color: var(--texto-2);
 }
+/* O campo único da gaveta (polimento da R6m-2): a lupa dentro do campo, e embaixo, com texto escrito, a linha da busca na
+   internet (fundo `marcado`, letra `destaque`, o botão principal na ponta). */
+.doi-linha--junto {
+  position: relative;
+  align-items: center;
+  color: var(--icone);
+}
+.doi-linha--junto > .ap-icone {
+  position: absolute;
+  z-index: 1;
+  left: var(--esp-10);
+  pointer-events: none;
+}
+.doi-linha--junto .ap-campo__entrada {
+  padding-left: 34px;
+}
+.doi-internet {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-height: var(--altura-36);
+  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--marcado);
+  color: var(--destaque);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 500;
+}
+.doi-internet > .ap-icone {
+  flex: none;
+}
+.doi-internet__frase {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doi-internet[data-buscando] {
+  background: var(--hover);
+  color: var(--texto-2);
+  font-weight: 400;
+}
 .doi-busca__apoio {
   display: flex;
   align-items: center;
@@ -1121,24 +1172,58 @@
 
 /* ── A biblioteca que não abre (R6m-2) ──────────────────────────────────── */
 .ob-indisp {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-12);
+  align-items: center;
+  gap: var(--esp-8);
+  max-width: 520px;
+  margin: var(--esp-24) auto 0;
+  padding: var(--esp-28) var(--esp-24);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-12);
+  background: var(--superficie);
   font-family: var(--fonte-interface);
+  text-align: center;
+}
+/* O ícone do aviso, num círculo amarelo (as cores do que falta). */
+.ob-indisp__icone {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--falta-fundo);
+  color: var(--falta-letra);
+}
+.ob-indisp__titulo {
+  margin: var(--esp-6) 0 0;
+  color: var(--texto);
+  font-size: var(--letra-nome);
+  line-height: var(--letra-nome-linha);
+  font-weight: 600;
 }
 .ob-indisp__texto,
 .ob-indisp__espera {
-  margin: 0;
+  margin: 0 0 var(--esp-8);
   color: var(--texto-2);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
+}
+.ob-indisp__apoio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
 }
 .ob-indisp__espera {
   display: inline-flex;
   align-items: center;
   gap: var(--esp-6);
   font-size: var(--letra-apoio);
+}
+.ob-indisp > .erro-doi {
+  text-align: left;
 }
 
 /* ── A gaveta Referências, o que sobrou da R6i e da R6j (R6m-2) ─────────────────────────────────────────────────── */
@@ -1165,30 +1250,20 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
-/* "Obras cadastradas" numa linha e, embaixo, as ações. */
-.ob-g-secao {
+/* As ações da lista (polimento da R6m-2): "Nova obra" com contorno e, ao lado, Importar e Exportar discretos, numa linha só. */
+.ob-g-acoes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--esp-8);
-  margin: var(--esp-4) 0 var(--esp-10);
+  gap: var(--esp-4);
+  margin: var(--esp-12) 0 var(--esp-8);
 }
-.ob-g-secao__rotulo {
-  flex: 1 0 100%;
-  margin: 0;
-  font-size: var(--letra-base);
-  line-height: var(--letra-base-linha);
-  font-weight: 600;
-}
-.ob-g-busca {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
-  margin-bottom: var(--esp-8);
-}
-.ob-g-busca > .ap-campo {
-  flex: 1 1 auto;
-  min-width: 0;
+/* Na coluna estreita (a 1000 px), Importar e Exportar ficam só com o ícone, para os três caberem numa linha; o nome
+   continua na dica do mouse e no leitor de tela (o title de cada um). "Nova obra" fica com o nome. */
+@media (max-width: 1100px) {
+  .ob-g-acoes > .ap-botao[data-variante="quieto"] .ap-botao__texto {
+    display: none;
+  }
 }
 .ob-g-escolhas {
   display: flex;

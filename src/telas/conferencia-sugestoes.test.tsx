@@ -18,7 +18,7 @@ const desenhar = (marcadas: string[]) => renderToStaticMarkup(<ListasDaConferenc
 describe("as sugestões na conferência (16f)", () => {
   it("uma linha por sugestão, sem nada marcado de início, e o ponto do ignorar", () => {
     const html = desenhar([]);
-    expect(html).toContain("Sugestões (3)");
+    expect(html).toContain(">3 sugestões<");
     expect(html).toContain("Marcar todas");
     expect(html.match(/role="checkbox"/g)).toHaveLength(3);
     expect(html).not.toContain('aria-checked="true"');

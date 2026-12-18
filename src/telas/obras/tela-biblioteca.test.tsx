@@ -294,5 +294,18 @@ describe("a tela Biblioteca (R6j)", () => {
     loja = criarLojaDaBiblioteca({ ler: async () => gravada, salvar: async (t) => void (gravada = t), guardarEstragada: async () => "" });
     await desenhar({}, []);
     expect(div.querySelector(".ap-vazio")?.textContent).toContain("Nenhuma obra ainda");
+    // Polimento da R6m-2: sem obras, nada de busca, filtros, Importar/Exportar no alto; o vazio traz os dois botões.
+    expect(div.querySelector('input[aria-label="Buscar na Biblioteca"]')).toBeNull();
+    expect(botao("Exportar…")).toBeUndefined();
+    expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(true);
+    expect(botao("Nova obra", div.querySelector(".ap-vazio")!)).toBeTruthy();
+    expect(botao("Importar…", div.querySelector(".ap-vazio")!)).toBeTruthy();
+  });
+
+  it("com obras, a barra do alto tem a busca e o Exportar (polimento da R6m-2)", async () => {
+    await desenhar();
+    expect(div.querySelector('input[aria-label="Buscar na Biblioteca"]')).not.toBeNull();
+    expect(botao("Exportar…")).toBeTruthy();
+    expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(false);
   });
 });

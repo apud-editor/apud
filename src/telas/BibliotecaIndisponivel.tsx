@@ -8,6 +8,7 @@ import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { Botao } from "../pecas/Botao";
+import Icone from "../pecas/Icone";
 import { ConfirmacaoDePerda } from "../pecas/Janela";
 
 interface Props {
@@ -43,12 +44,23 @@ export default function BibliotecaIndisponivel({ erro, esperaAMudanca, loja, ler
   };
 
   return (
-    <div className="ob-indisp">
+    // Um cartão no meio (polimento da R6m-2): o aviso, o título, o que houve e a saída, com o perigo à vista no botão.
+    <section className="ob-indisp" aria-labelledby="ob-indisp-titulo">
+      <span className="ob-indisp__icone">
+        <Icone nome="aviso" />
+      </span>
+      <h2 id="ob-indisp-titulo" className="ob-indisp__titulo">
+        A biblioteca não abriu
+      </h2>
       <p className="ob-indisp__texto">{erro.charAt(0).toUpperCase() + erro.slice(1)}. Os seus trabalhos continuam funcionando como sempre.</p>
       {esperaAMudanca || refazendo ? null : (
-        <Botao onClick={() => setConfirmando(true)}>
-          Refazer a biblioteca a partir dos trabalhos
-        </Botao>
+        <>
+          {/* As reticências dizem que antes vem a pergunta; o vermelho fica na pergunta, onde a ação acontece. */}
+          <Botao altura={36} onClick={() => setConfirmando(true)}>
+            Refazer a biblioteca…
+          </Botao>
+          <p className="ob-indisp__apoio">Monta a biblioteca de novo com as obras dos seus trabalhos.</p>
+        </>
       )}
       {confirmando ? (
         // Refazer troca a biblioteca por uma feita só com as obras dos trabalhos: a pergunta é a das ações perigosas. O arquivo de
@@ -72,6 +84,6 @@ export default function BibliotecaIndisponivel({ erro, esperaAMudanca, loja, ler
           {problema}
         </p>
       ) : null}
-    </div>
+    </section>
   );
 }

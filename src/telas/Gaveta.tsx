@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { novoIdDeReferencia, type Bloco, type Referencia } from "../documento/modelo";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
-import { CampoDeTexto } from "../pecas/Campo";
 import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
 import { Vazio } from "../pecas/Vazio";
 import ObrasDaGaveta from "./ObrasDaGaveta";
@@ -13,6 +12,7 @@ import { capituloDoLivro, type Formulario } from "../referencias/formulario";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { Consultador } from "../referencias/buscaDoi";
+import { oQueFoiColado } from "../referencias/buscaIsbn";
 import type { PedidoDeEndereco } from "../referencias/rede";
 import BuscaDeObra, { type OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
@@ -245,6 +245,48 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       aoMostrarLista={setListaAberta}
     />
   );
+  /** O campo único da lista (polimento da R6m-2): filtra as obras deste trabalho e busca na internet. */
+  const buscaDaLista = (
+    <BuscaDeObra
+      {...paraABusca}
+      referencias={referencias}
+      consultar={consultar}
+      pedir={pedir}
+      biblioteca={
+        daBiblioteca
+          ? {
+              biblioteca: naBiblioteca.biblioteca ?? null,
+              aoUsar: (o) => daBiblioteca.aoTrazer(trazerParaOTrabalho(o, referencias, (existentes) => novoIdDeReferencia(existentes)).obra),
+            }
+          : undefined
+      }
+      aoAchar={(referencia, origemDaBusca) => setFormulario({ base: referencia, origemDaBusca })}
+      aoEditarRepetida={(existente) => setFormulario({ base: existente })}
+      aoMostrarLista={setListaAberta}
+      aoFiltrar={setBusca}
+    />
+  );
+  const menuDaOrdem =
+    referencias.length > 1 ? (
+      <BotaoDeMenu
+        texto={NOME_DA_ORDEM_DA_GAVETA[ordem]}
+        nome="Ordem das obras"
+        itens={() =>
+          ORDENS_DA_GAVETA.map(
+            (o): ItemDoMenu => ({
+              tipo: "item",
+              id: o,
+              rotulo: NOME_DA_ORDEM_DA_GAVETA[o],
+              marcado: o === ordem,
+              aoEscolher: () => {
+                setOrdem(o);
+                gravarOrdemDaGaveta(o);
+              },
+            }),
+          )
+        }
+      />
+    ) : null;
 
   /** Os códigos que já existem (no trabalho e na biblioteca): o código de uma obra importada não repete nenhum. */
   const existentesDaImportacao = [...referencias.map((r) => r.id), ...(naBiblioteca.biblioteca?.obras.map((o) => o.codigo) ?? [])];
@@ -382,23 +424,23 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       ) : (
         // Com as abas, a lista deste trabalho é o painel da aba "Neste trabalho" (M-77).
         <PainelDaAba comAbas={!!daBiblioteca}>
-          {buscaDeObra}
+          {buscaDaLista}
 
           {!listaAberta && (
           <>
-          <div className="ob-g-secao">
-            <span className="ob-g-secao__rotulo">Obras cadastradas</span>
+          {/* Uma ação principal ("Nova obra") e as duas do arquivo, discretas, numa linha só (polimento da R6m-2). */}
+          <div className="ob-g-acoes">
+            <Botao altura={28} icone="novo" onClick={() => setFormulario({})}>
+              Nova obra
+            </Botao>
             {daBiblioteca && (
               <>
-                <Botao altura={28} icone="importar" onClick={() => void escolherObras()} title="Importar obras do Zotero, do Mendeley ou de outro programa">
+                <Botao variante="quieto" altura={28} icone="importar" onClick={() => void escolherObras()} title="Importar obras do Zotero, do Mendeley ou de outro programa">
                   Importar…
                 </Botao>
-                <LevarObras obras={referencias} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} />
+                <LevarObras variante="quieto" obras={referencias} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} />
               </>
             )}
-            <Botao altura={28} icone="novo" onClick={() => setFormulario({})}>
-              Adicionar à mão
-            </Botao>
           </div>
           {avisoDeObras && (
             <p className={avisoDeObras.tipo === "erro" ? "erro-doi" : "ob-g-apoio"} role="status">
@@ -406,39 +448,17 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             </p>
           )}
 
-          <div className="ob-g-busca">
-            <CampoDeTexto rotulo="Buscar por autor ou título" placeholder="Autor ou título" type="search" id="busca-de-fontes" value={busca} onChange={setBusca} autoComplete="off" />
-            {referencias.length > 1 && (
-              <BotaoDeMenu
-                texto={NOME_DA_ORDEM_DA_GAVETA[ordem]}
-                nome="Ordem das obras"
-                itens={() =>
-                  ORDENS_DA_GAVETA.map(
-                    (o): ItemDoMenu => ({
-                      tipo: "item",
-                      id: o,
-                      rotulo: NOME_DA_ORDEM_DA_GAVETA[o],
-                      marcado: o === ordem,
-                      aoEscolher: () => {
-                        setOrdem(o);
-                        gravarOrdemDaGaveta(o);
-                      },
-                    }),
-                  )
-                }
-              />
-            )}
-          </div>
-
           {referencias.length === 0 ? (
             <Vazio titulo="Nenhuma obra ainda" tamanho={64} nivel={3}>
-              Use “Adicionar à mão” para cadastrar a primeira.
+              Use “Nova obra” para cadastrar a primeira.
             </Vazio>
           ) : vistas.length === 0 ? (
-            <p className="ob-g-apoio">Nenhuma obra com essa busca.</p>
+            // Um DOI, ISBN ou endereço não é para filtrar: a linha de buscar na internet já diz o que fazer com ele.
+            oQueFoiColado(busca).tipo === "texto" && <p className="ob-g-apoio">Nenhuma obra deste trabalho tem esse texto.</p>
           ) : (
             <ObrasDaGaveta
               obras={vistas}
+              ordem={menuDaOrdem}
               anos={anos}
               citacoes={citacoes}
               nosBlocos={nosBlocos}

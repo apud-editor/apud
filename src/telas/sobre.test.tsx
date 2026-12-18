@@ -23,7 +23,8 @@ describe("o crédito do citeproc-js (CPAL, decisão 9)", () => {
 
   it("a linha sozinha", () => {
     const html = renderToStaticMarkup(<CreditoDoCiteproc aoAbrirSobre={nada} />);
-    expect(html).toContain(`Referências: ${CREDITO_DO_CITEPROC.replace(/&/g, "&amp;")} ·`);
+    // Polimento da R6m-2: o "·" no fim saiu; o espaço entre o crédito e o botão separa os dois.
+    expect(html).toContain(`Referências: ${CREDITO_DO_CITEPROC.replace(/&/g, "&amp;")}</span>`);
     expect(html).toContain(">Sobre o Apud</span></button>");
     expect(html.startsWith('<p class="sb-credito">')).toBe(true);
   });

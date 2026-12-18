@@ -30,6 +30,7 @@ import { Botao } from "../pecas/Botao";
 import { Etiqueta } from "../pecas/Etiqueta";
 import { Janela } from "../pecas/Janela";
 import { Selecionar } from "../pecas/Selecionar";
+import Icone from "../pecas/Icone";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 
@@ -123,6 +124,8 @@ interface ListaProps {
   aoMarcar: (indice: number, marcada: boolean) => void;
   aoTrocarComoNova?: (indice: number, comoNova: boolean) => void;
   aoConferir: (indice: number) => void;
+  /** Todas já estão (a faixa do alto diz uma vez): as etiquetas de cada linha saem (polimento da R6m-2). */
+  semEtiquetas?: boolean;
 }
 
 /**
@@ -131,7 +134,7 @@ interface ListaProps {
  * importá-la como obra nova (A-10 = B-10). Sem frase de explicação (escolha do Francisco, 11/12/2026): não duplicar na
  * biblioteca é o que se espera do Apud.
  */
-export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeUsarAQueJaEsta = false, aoMarcar, aoTrocarComoNova, aoConferir }: ListaProps) {
+export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeUsarAQueJaEsta = false, aoMarcar, aoTrocarComoNova, aoConferir, semEtiquetas = false }: ListaProps) {
   return (
     <ul className="ob-imp__lista">
       {obras.map((o, i) => {
@@ -139,20 +142,23 @@ export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeU
         const onde = repetidas.get(i);
         const comoNova = !!comoNovas?.has(i);
         return (
-          <li key={i} className="ob-imp__linha">
+          <li key={i} className="ob-imp__linha" data-ja-esta={onde && !marcadas.has(i) ? "" : undefined}>
             <Selecionar nome={`Importar ${resumo.autores} (${resumo.ano}) ${resumo.titulo}`} marcado={marcadas.has(i)} aoMudar={(m) => aoMarcar(i, m)} />
             <div className="ob-imp__obra">
+              {/* Duas linhas (polimento da R6m-2): o nome, o ano e o volume com o tipo ao lado; embaixo, o título. */}
               <span className="ob-imp__nome">
-                <b>{resumo.autores}</b> ({resumo.ano})
-                {/* O volume à vista (R6j, M-50): os volumes de uma obra não aparecem mais iguais. */}
-                {volumeDe(o.referencia) ? ` · v. ${volumeDe(o.referencia)}` : ""}
+                <b>
+                  {resumo.autores} ({resumo.ano})
+                  {/* O volume à vista (R6j, M-50): os volumes de uma obra não aparecem mais iguais. */}
+                  {volumeDe(o.referencia) ? ` · v. ${volumeDe(o.referencia)}` : ""}
+                </b>
+                <span className="ob-imp__apoio">
+                  {resumo.tipo}
+                  {o.nota ? ` · ${o.nota}` : ""}
+                </span>
               </span>
               <span className="ob-imp__titulo">{resumo.titulo}</span>
-              <span className="ob-imp__apoio">
-                {resumo.tipo}
-                {o.nota ? ` · ${o.nota}` : ""}
-              </span>
-              {onde ? (
+              {onde && !semEtiquetas ? (
                 <span className="ob-imp__ja-esta">
                   <Etiqueta>{ETIQUETA[onde]}</Etiqueta>
                   {podeUsarAQueJaEsta && onde === "biblioteca" && marcadas.has(i) && aoTrocarComoNova ? (
@@ -174,9 +180,13 @@ export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeU
                 </details>
               ) : null}
             </div>
-            <Botao variante="quieto" altura={28} onClick={() => aoConferir(i)} aria-label={`Conferir ${resumo.autores} (${resumo.ano})`}>
-              Conferir
-            </Botao>
+            {/* "Conferir ›": abre a obra na mesma janela (a seta diz que leva a outro lugar). */}
+            <span className="ob-imp__conferir">
+              <Botao variante="quieto" altura={28} onClick={() => aoConferir(i)} aria-label={`Conferir ${resumo.autores} (${resumo.ano})`}>
+                Conferir
+                <Icone nome="seta-direita" tamanho={15} />
+              </Botao>
+            </span>
           </li>
         );
       })}
@@ -319,13 +329,18 @@ export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [],
 
   const total = obras.length;
   const todasMarcadas = total > 0 && marcadas.size === total;
+  // Todas já estão onde iriam (no trabalho, dentro dele; na biblioteca, na tela Biblioteca): a faixa diz uma vez, as linhas
+  // ficam esmaecidas, e o pé só fecha, enquanto nenhuma estiver marcada (polimento da R6m-2).
+  const ondeIriam: OndeJaEsta = tambemNoTrabalho ? "trabalho" : "biblioteca";
+  const nadaNovo = total > 0 && repetidas.size === total && [...repetidas.values()].every((onde) => onde === ondeIriam);
+  const soFechar = nadaNovo && marcadas.size === 0;
   return (
     <Janela
       titulo="Importar obras"
       largura={LARGURA}
       aoFechar={aoFechar}
       frase={
-        tambemNoTrabalho ? (
+        tambemNoTrabalho && !soFechar ? (
           <label className="ob-imp__usar">
             <Selecionar nome="Usar neste trabalho" marcado={usar} aoMudar={mudarUsar} />
             Usar neste trabalho
@@ -333,25 +348,40 @@ export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [],
         ) : undefined
       }
       acoes={
-        <>
-          <Botao altura={36} onClick={aoFechar}>
-            Cancelar
+        soFechar ? (
+          <Botao altura={36} variante="principal" onClick={aoFechar}>
+            Fechar
           </Botao>
-          <Botao altura={36} variante="principal" disabled={marcadas.size === 0} onClick={trazer}>
-            {marcadas.size === 0 ? "Importar" : `Importar ${plural(marcadas.size, "obra", "obras")}`}
-          </Botao>
-        </>
+        ) : (
+          <>
+            <Botao altura={36} onClick={aoFechar}>
+              Cancelar
+            </Botao>
+            <Botao altura={36} variante="principal" disabled={marcadas.size === 0} onClick={trazer}>
+              {marcadas.size === 0 ? "Importar" : `Importar ${plural(marcadas.size, "obra", "obras")}`}
+            </Botao>
+          </>
+        )
       }
     >
       <div className="ob-imp">
-        <div className="ob-imp__resumo">
-          <p>{introducao}</p>
-          {total > 0 ? (
-            <Botao variante="quieto" altura={28} onClick={() => setMarcadas(todasMarcadas ? new Set() : new Set(obras.map((_, i) => i)))}>
-              {todasMarcadas ? "Desmarcar todas" : "Marcar todas"}
-            </Botao>
-          ) : null}
-        </div>
+        {nadaNovo ? (
+          <p className="ob-imp__nada" role="status">
+            {total === 1 ? "A obra já está" : `Todas as ${total} obras já estão`} {tambemNoTrabalho ? "neste trabalho" : "na biblioteca"}. Não há nada para importar.
+          </p>
+        ) : null}
+        {total > 0 && !nadaNovo ? (
+          // A caixa-mestra (polimento da R6m-2): o círculo marca ou desmarca todas, e a linha diz quantas vão, e de onde vieram.
+          <div className="ob-imp__resumo">
+            <Selecionar nome={todasMarcadas ? "Desmarcar todas" : "Marcar todas"} marcado={todasMarcadas} aoMudar={() => setMarcadas(todasMarcadas ? new Set() : new Set(obras.map((_, i) => i)))} />
+            <b className="ob-imp__quantas">{`${marcadas.size} de ${total} ${total === 1 ? "selecionada" : "selecionadas"}`}</b>
+            <p>{introducao}</p>
+          </div>
+        ) : total === 0 ? (
+          <div className="ob-imp__resumo">
+            <p>{introducao}</p>
+          </div>
+        ) : null}
         {erros.length > 0 ? (
           <details className="ob-imp__perdas ob-imp__erros">
             <summary>{plural(erros.length, "obra não deu para ler", "obras não deram para ler")}</summary>
@@ -386,6 +416,7 @@ export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [],
               })
             }
             aoConferir={setConferindo}
+            semEtiquetas={nadaNovo}
           />
         ) : null}
         {semObra.length > 0 ? (
@@ -466,7 +497,7 @@ export default function TrazerObras({ arquivo, existentes, outras, biblioteca, e
       obras={leitura.obras}
       arquivo={arquivo.arquivo}
       erros={leitura.erros}
-      introducao={total === 0 ? `Não achei nenhuma obra em “${arquivo.arquivo}”.` : `${plural(total, "obra", "obras")} em “${arquivo.arquivo}”.`}
+      introducao={total === 0 ? `Não achei nenhuma obra em “${arquivo.arquivo}”.` : `· de “${arquivo.arquivo}”`}
       existentes={existentes}
       outras={outras}
       biblioteca={biblioteca}

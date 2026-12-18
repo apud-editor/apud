@@ -11,32 +11,46 @@ import { Botao } from "../pecas/Botao";
 import { BotaoDeMenu } from "../pecas/Menu";
 import { Janela } from "../pecas/Janela";
 import { Selecionar } from "../pecas/Selecionar";
+import { Etiqueta } from "../pecas/Etiqueta";
+import Icone from "../pecas/Icone";
 
 /** Quantas ocorrências de uma mesma coisa a lista mostra; o resto vira "e mais N". */
 const MOSTRAR = 12;
 
-function Linhas({ titulo, linhas }: { titulo: string; linhas: LinhaDaConferencia[] }) {
+/**
+ * "Não veio" e "Ficou como texto simples" (polimento da R6m-2): é informação, não ação, então cada coisa é uma linha recolhida,
+ * com a seta e quantas vezes aconteceu; clicar abre os lugares. A primeira do primeiro grupo vem aberta, de exemplo.
+ */
+function Linhas({ titulo, linhas, abrirAPrimeira = false }: { titulo: string; linhas: LinhaDaConferencia[]; abrirAPrimeira?: boolean }) {
   if (!linhas.length) return null;
   return (
     <section className="cf-grupo">
-      <h3 className="cf-rotulo">{titulo}</h3>
+      <h3 className="cf-secao">{titulo}</h3>
       <ul className="cf-linhas">
-        {linhas.map((l) => {
+        {linhas.map((l, indice) => {
           const textos = l.ocorrencias.map(textoDaOcorrencia).filter(Boolean);
           const n = l.ocorrencias.length;
+          const cabeca = (
+            <>
+              {textos.length > 0 ? <Icone nome="seta-direita" tamanho={15} className="cf-seta" /> : <span className="cf-seta" />}
+              <span className="cf-nome">{l.rotulo}</span>
+              <Etiqueta>{String(n)}</Etiqueta>
+            </>
+          );
           return (
-            <li key={l.rotulo}>
-              <span className="cf-nome">
-                {l.rotulo}
-                {n > 1 && <span className="cf-quantas">{` · ${n}`}</span>}
-              </span>
-              {textos.length > 0 && (
-                <ul className="cf-ocorrencias">
-                  {textos.slice(0, MOSTRAR).map((t, i) => (
-                    <li key={i}>{t}</li>
-                  ))}
-                  {textos.length > MOSTRAR && <li>{`e mais ${textos.length - MOSTRAR}`}</li>}
-                </ul>
+            <li key={l.rotulo} className="cf-linha">
+              {textos.length > 0 ? (
+                <details className="cf-detalhes" open={abrirAPrimeira && indice === 0}>
+                  <summary className="cf-cabeca">{cabeca}</summary>
+                  <ul className="cf-ocorrencias">
+                    {textos.slice(0, MOSTRAR).map((t, i) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                    {textos.length > MOSTRAR && <li>{`e mais ${textos.length - MOSTRAR}`}</li>}
+                  </ul>
+                </details>
+              ) : (
+                <div className="cf-cabeca">{cabeca}</div>
               )}
             </li>
           );
@@ -71,9 +85,10 @@ function Sugestoes({ sugestoes, escolha }: { sugestoes: readonly SugestaoDaConfe
     escolha.aoMudar(novas, escolha.ate);
   };
   return (
-    <section className="cf-grupo">
+    // As sugestões são o que se faz: ficam num quadro próprio, no alto (polimento da R6m-2).
+    <section className="cf-grupo cf-sugestoes">
       <div className="cf-topo">
-        <h3 className="cf-rotulo">{`Sugestões (${sugestoes.length})`}</h3>
+        <h3 className="cf-rotulo">{sugestoes.length === 1 ? "1 sugestão" : `${sugestoes.length} sugestões`}</h3>
         {escolha && (
           <Botao variante="quieto" altura={24} onClick={() => escolha.aoMudar(todas ? new Set() : new Set(sugestoes.map((s) => s.id)), escolha.ate)}>
             {todas ? "Desmarcar todas" : "Marcar todas"}
@@ -128,15 +143,15 @@ export function ListasDaConferencia({ conferencia, escolha }: { conferencia: Con
   return (
     <>
       <Sugestoes sugestoes={conferencia.sugestoes} escolha={escolha} />
-      <Linhas titulo="Não veio" linhas={conferencia.naoVeio} />
-      <Linhas titulo="Ficou como texto simples" linhas={conferencia.simples} />
+      <Linhas titulo="Não veio" linhas={conferencia.naoVeio} abrirAPrimeira />
+      <Linhas titulo="Ficou como texto simples" linhas={conferencia.simples} abrirAPrimeira={!conferencia.naoVeio.length} />
     </>
   );
 }
 
 /**
  * A janela do "Ver o que não veio", depois de colar. Com as sugestões do trecho colado (16f-2), a mesma lista de
- * caixinhas da conferência ao abrir um arquivo (nenhuma marcada, "Marcar todas"), e "Aplicar as marcadas".
+ * caixinhas da conferência ao abrir um arquivo (nenhuma marcada, "Marcar todas"), e "Aplicar N sugestões".
  * `aoAplicar` devolve falso quando o trecho colado mudou e as sugestões não valem mais.
  */
 export function JanelaDoQueNaoVeio({ conferencia, aoFechar, aoAplicar }: { conferencia: Conferencia; aoFechar: () => void; aoAplicar?: (escolhidas: SugestaoDaConferencia[]) => boolean }) {
@@ -163,6 +178,8 @@ export function JanelaDoQueNaoVeio({ conferencia, aoFechar, aoAplicar }: { confe
       titulo="O que foi colado"
       aoFechar={aoFechar}
       largura={560}
+      // O pé diz quantas estão marcadas (polimento da R6m-2); sem nenhuma, o que fazer para aplicar.
+      frase={comSugestoes ? (marcadas.size === 0 ? "Marque o que quer aplicar" : marcadas.size === 1 ? "1 marcada" : `${marcadas.size} marcadas`) : undefined}
       acoes={
         comSugestoes ? (
           <>
@@ -170,7 +187,7 @@ export function JanelaDoQueNaoVeio({ conferencia, aoFechar, aoAplicar }: { confe
               Fechar
             </Botao>
             <Botao altura={36} variante="principal" disabled={!marcadas.size || mudou} onClick={aplicar}>
-              Aplicar as marcadas
+              {marcadas.size === 0 ? "Aplicar" : marcadas.size === 1 ? "Aplicar 1 sugestão" : `Aplicar ${marcadas.size} sugestões`}
             </Botao>
           </>
         ) : (

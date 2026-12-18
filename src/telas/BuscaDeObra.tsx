@@ -17,6 +17,7 @@ import { resumoDaReferencia } from "../referencias/lista";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import { Etiqueta } from "../pecas/Etiqueta";
+import Icone from "../pecas/Icone";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 
@@ -74,6 +75,27 @@ interface Props {
   aoEditarRepetida: (existente: Referencia) => void;
   /** A lista de obras abriu ou fechou: quem usa esconde o resto da tela enquanto ela está aberta. */
   aoMostrarLista?: (aberta: boolean) => void;
+  /**
+   * O campo único da gaveta (polimento da R6m-2): o mesmo campo filtra as obras de quem usa (a cada letra) e busca a obra na
+   * internet. Com isto, o campo tem a lupa e nenhum botão ao lado; com texto escrito, aparece embaixo a linha "Buscar … na
+   * internet", com o botão. Sem isto, o campo de sempre, com "Buscar" ao lado (a janela Nova obra da Biblioteca e o "@").
+   */
+  aoFiltrar?: (texto: string) => void;
+}
+
+/** O que a linha da busca na internet diz, conforme o que foi escrito ou colado. */
+export function fraseDaBuscaNaInternet(texto: string): string {
+  const t = texto.trim();
+  switch (oQueFoiColado(t).tipo) {
+    case "doi":
+      return "Buscar este DOI na internet";
+    case "isbn":
+      return "Buscar este ISBN na internet";
+    case "endereco":
+      return "Buscar a obra deste endereço";
+    default:
+      return `Buscar “${t}” na internet`;
+  }
 }
 
 /** O que a busca mostra abaixo do campo. */
@@ -87,8 +109,14 @@ type EstadoDaBusca =
   | { tipo: "lista"; obras: ObraEncontrada[] }
   | { tipo: "usada" };
 
-export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial }: Props) {
-  const [texto, setTexto] = useState("");
+export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial, aoFiltrar }: Props) {
+  const [texto, setTextoDaBusca] = useState("");
+  const junto = !!aoFiltrar;
+  /** O texto do campo; no campo único, o filtro de quem usa acompanha. */
+  const setTexto = (t: string) => {
+    setTextoDaBusca(t);
+    aoFiltrar?.(t);
+  };
   /** O PDF de onde veio o texto do campo; some quando a pessoa o muda (aí a busca já não é a do PDF). */
   const [doPdf, setDoPdf] = useState<BuscaInicial["doPdf"]>(undefined);
   const [avisoDoPdf, setAvisoDoPdf] = useState<string | null>(null);
@@ -192,16 +220,20 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           if (!buscando) void buscar(texto, doPdf);
         }}
       >
-        {/* Sem o "?" (R6j, M-53: o formulário não ensina); o nome do campo já diz o que ele aceita. */}
-        <label className="doi-busca__rotulo" htmlFor="busca-de-obra">
-          Buscar por DOI, ISBN, endereço ou título
-        </label>
-        <div className="doi-linha">
+        {/* Sem o "?" (R6j, M-53: o formulário não ensina); o nome do campo já diz o que ele aceita. No campo único, a lupa e o
+            texto de dentro bastam (o nome continua para o leitor de tela). */}
+        {junto ? null : (
+          <label className="doi-busca__rotulo" htmlFor="busca-de-obra">
+            Buscar por DOI, ISBN, endereço ou título
+          </label>
+        )}
+        <div className={junto ? "doi-linha doi-linha--junto" : "doi-linha"}>
+          {junto ? <Icone nome="buscar" /> : null}
           <CampoDeTexto
             id="busca-de-obra"
-            rotulo="Buscar por DOI, ISBN, endereço ou título"
+            rotulo={junto ? "Buscar obra, ou colar DOI, ISBN ou endereço" : "Buscar por DOI, ISBN, endereço ou título"}
             value={texto}
-            placeholder="Cole o DOI, o ISBN ou o endereço, ou escreva o título"
+            placeholder={junto ? "Buscar obra, ou colar DOI, ISBN ou endereço" : "Cole o DOI, o ISBN ou o endereço, ou escreva o título"}
             autoComplete="off"
             spellCheck={false}
             readOnly={buscando}
@@ -213,9 +245,11 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
               setDoPdf(undefined);
               setAvisoDoPdf(null);
               if (estado.tipo === "erro" || estado.tipo === "repetida" || estado.tipo === "na-biblioteca" || estado.tipo === "usada") setEstado({ tipo: "parado" });
+              // No campo único, escrever outra coisa com a lista aberta é outra busca: a lista fecha e a linha de buscar volta.
+              if (junto && estado.tipo === "lista") setEstado({ tipo: "parado" });
             }}
           />
-          {buscando ? (
+          {junto ? null : buscando ? (
             <Botao key="cancelar" onClick={cancelarBusca}>
               Cancelar
             </Botao>
@@ -225,12 +259,38 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             </Botao>
           )}
         </div>
+        {/* O campo único: com texto, a linha da busca na internet (o Enter faz o mesmo). Buscando, a abelha e o Cancelar. */}
+        {junto && (buscando || espera.visivel || (texto.trim() && !listaAberta)) ? (
+          <div className="doi-internet" data-buscando={buscando || espera.visivel ? "" : undefined}>
+            {buscando || espera.visivel ? (
+              <>
+                <span className="doi-internet__frase" role="status">
+                  {espera.visivel ? <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} /> : null}
+                  Buscando a obra{espera.visivel ? "" : "…"}
+                </span>
+                {buscando ? (
+                  <Botao key="cancelar" altura={28} onClick={cancelarBusca}>
+                    Cancelar
+                  </Botao>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Icone nome="buscar" tamanho={18} />
+                <span className="doi-internet__frase">{fraseDaBuscaNaInternet(texto)}</span>
+                <Botao key="buscar" altura={28} variante="principal" type="submit">
+                  Buscar
+                </Botao>
+              </>
+            )}
+          </div>
+        ) : null}
         {estado.tipo === "parado" && !listaAberta && avisoDoPdf && (
           <p className="doi-busca__aviso" role="status">
             {avisoDoPdf}
           </p>
         )}
-        {(buscando || espera.visivel) && (
+        {!junto && (buscando || espera.visivel) && (
           <p className="doi-busca__apoio" role="status">
             {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
             Buscando a obra{espera.visivel ? "" : "…"}

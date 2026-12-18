@@ -6,8 +6,9 @@
   padding-top: 64px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--esp-4);
+  /* O texto e o botão na mesma linha de base (polimento da R6m-2). */
+  align-items: baseline;
+  column-gap: var(--esp-8);
   color: var(--texto-2);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
@@ -28,15 +29,54 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
+/* "Peças de outros que vêm no Apud": o rótulo pequeno em caixa-alta. */
+.sb-secao {
+  margin: var(--esp-8) 0 0;
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Uma peça por linha (polimento da R6m-2): o nome e o que faz à esquerda, a licença numa etiqueta à direita, o endereço
+   embaixo; uma linha fina entre elas. */
 .sb-pecas {
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--esp-8);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
+}
+.sb-peca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--esp-14);
+  row-gap: var(--esp-2);
+  padding: var(--esp-10) 0;
+  border-top: 1px solid var(--linha-leve);
+}
+.sb-peca__nome {
+  min-width: 0;
+}
+.sb-peca__licenca {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 220px;
+}
+/* A licença comprida (a do ureq e do rustls) quebra dentro da etiqueta, em vez de empurrar o nome. */
+.sb-peca__licenca > .ap-etiqueta {
+  height: auto;
+  min-height: 20px;
+  padding-top: var(--esp-2);
+  padding-bottom: var(--esp-2);
+  white-space: normal;
+  text-align: right;
+}
+.sb-peca > .sb-licenca {
+  grid-column: 1 / -1;
 }
 .sb-papel {
   color: var(--texto-2);
@@ -52,6 +92,7 @@
   overflow-wrap: anywhere;
   color: var(--destaque);
   text-decoration: underline;
+  text-decoration-color: var(--linha-mais);
   text-underline-offset: 2px;
 }
 .sb-endereco:hover {
@@ -80,4 +121,18 @@
   color: var(--texto);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
+}
+
+/* O pé da lista, enquanto rola (polimento da R6m-2): um esmaecido diz que há mais embaixo. Mora no fim do conteúdo e gruda
+   no pé da área que rola; no fim da rolagem, fica depois do último item, sem cobrir nada. */
+.sb::after {
+  content: "";
+  position: sticky;
+  bottom: calc(var(--esp-24) * -1);
+  display: block;
+  flex: none;
+  height: var(--esp-24);
+  margin-bottom: calc(var(--esp-24) * -1);
+  background: linear-gradient(to bottom, transparent, var(--superficie));
+  pointer-events: none;
 }

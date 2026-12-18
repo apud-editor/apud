@@ -450,7 +450,9 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
         ) : null}
         <h1 className="tt-cabeca__titulo">Biblioteca</h1>
         <span className="tt-cabeca__resto" />
-        {pronta ? (
+        {/* Sem nenhuma obra, a busca, os filtros e o Exportar não têm o que fazer: o vazio, no meio, já traz Nova obra e
+            Importar (polimento da R6m-2). */}
+        {pronta && todas.length > 0 ? (
           <>
             <span className="tt-busca ob-busca">
               <Icone nome="buscar" />
@@ -482,7 +484,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
         <BibliotecaIndisponivel erro={estado.erro} esperaAMudanca={estado.esperaAMudanca} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={(f) => avisar({ texto: `A biblioteca foi refeita com ${plural(f.obras, "obra", "obras")}. O arquivo de antes ficou como “${f.copia}”, na pasta dos trabalhos.` })} />
       ) : (
         <section className="tt-secao" aria-labelledby="ob-titulo-das-obras">
-          <div className="tt-secao__cabeca">
+          <div className="tt-secao__cabeca" hidden={todas.length === 0}>
             <h2 id="ob-titulo-das-obras" className="tt-secao__titulo">
               {plural(todas.length, "obra", "obras")}
             </h2>
