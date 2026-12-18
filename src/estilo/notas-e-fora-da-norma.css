@@ -47,7 +47,7 @@
 }
 .fn-item {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 220px);
+  grid-template-columns: 130px minmax(0, 1fr) minmax(0, 112px) auto;
   align-items: center;
   gap: var(--esp-12);
   color: var(--texto-2);

@@ -42,6 +42,8 @@ export interface ValorForaDaNorma {
   valor: string;
   /** O que a norma pede: o valor fixo, ou as opções que ela oferece. */
   pedido: string;
+  /** O valor da norma que o "Voltar ao modelo" escreve: o fixo, ou, quando ela oferece opções, a primeira (o padrão dela). */
+  daNorma: string;
   /** O modelo que pede ("ABNT", "APA"). */
   norma: string;
   /** A origem do que a norma pede ("NBR 14724:2024 (UFV 2026)"). */
@@ -77,7 +79,7 @@ function comparar(base: ModeloResolvido, modelo: ModeloResolvido, elemento: stri
 
 function item(elemento: string, propriedade: string, valor: string, daNorma: ValorNoModelo, veioDe: VeioDe, aviso: string): ValorForaDaNorma {
   const pedido = daNorma.situacao.tipo === "escolha" ? daNorma.situacao.opcoes.join(", ") : daNorma.texto;
-  return { elemento, propriedade, valor, pedido, norma: daNorma.de, origem: daNorma.origem, veioDe, aviso };
+  return { elemento, propriedade, valor, pedido, daNorma: daNorma.texto, norma: daNorma.de, origem: daNorma.origem, veioDe, aviso };
 }
 
 /**

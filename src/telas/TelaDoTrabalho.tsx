@@ -72,6 +72,7 @@ import { paraOndeIr } from "./fora-da-norma-lista";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
 import { formaDasAfiliacoes } from "./afiliacoes";
 import { alvoNaAbertura, aberturaComExcecoes, type LugarNaAbertura } from "./alvo-da-abertura";
+import { tirarExcecao } from "../modelos/excecoes";
 import { AparenciaDaNorma } from "../editor/extensoes";
 import { TitulosDoTrabalho } from "../editor/titulos";
 import { ImagensNoEditor } from "../editor/imagens";
@@ -292,6 +293,26 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       if (onde === "texto") comandos.current?.irParaBloco(bloco);
       else setPedidoDeIr({ bloco, n: Date.now() });
     });
+  };
+  /**
+   * "Voltar ao modelo" numa linha de Fora da norma de um bloco: tira só a exceção dessa propriedade do bloco do texto, da
+   * nota, da peça ou do bloco da Abertura, ou do título repetido. O texto vai pelo editor (um passo do Ctrl+Z).
+   */
+  const tirarExcecaoDoBloco = (lugar: LugarDoBloco, propriedade: string) => {
+    if (lugar.parte === "texto" || lugar.parte === "nota") {
+      comandos.current?.tirarExcecao(lugar.bloco, lugar.parte === "nota" ? lugar.nota : undefined, propriedade);
+      return;
+    }
+    if (lugar.parte === "tituloRepetido") {
+      const novas = tirarExcecao(tituloRepetido.current?.excecoes, propriedade);
+      mudarTituloRepetido(novas ? { excecoes: novas } : undefined);
+      return;
+    }
+    const onde: LugarNaAbertura = lugar.parte === "abertura" ? { tipo: "bloco", bloco: lugar.bloco } : { tipo: "peça", bloco: lugar.bloco, faixa: lugar.faixa, peca: lugar.peca };
+    const alvo = alvoNaAbertura(abertura.current, lerNorma.current().modelo, onde, dados.current);
+    if (!alvo?.excecoes) return;
+    const novas = tirarExcecao(alvo.excecoes, propriedade);
+    mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, onde, novas, dados.current), true);
   };
   /** Fecha a janela de configurações e devolve o cursor ao texto, onde estava (o Esc e o "Fechar"). */
   const fecharConfiguracoes = () => {
@@ -1798,6 +1819,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             return { fora: foraDaNormaNoTrabalho(modeloAtual.current, lerNorma.current().modelo, documento), documento };
           }}
           aoIrAoBloco={irAoBloco}
+          aoTirarExcecaoDoBloco={tirarExcecaoDoBloco}
           tiposNoTexto={textoDe(lerDocumento.current()).map((b) => b.tipo)}
           aoEditarNaAbertura={editarNaAbertura}
           aoFechar={fecharConfiguracoes}

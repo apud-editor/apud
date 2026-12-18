@@ -601,6 +601,54 @@ describe("a janela aberta", () => {
     abrirALista(document.body.querySelector<HTMLInputElement>('.cfg-menu input[aria-label="Assunto"]')!);
     expect(linhasDaLista()).toContain("Fora da norma (1)");
   });
+
+  it("Fora da norma: “Voltar ao modelo” numa linha do trabalho todo escreve o valor da norma; numa de bloco, tira a exceção; e a lista é lida de novo", () => {
+    let leituras = 0;
+    const lerForaDaNorma = () => {
+      leituras++;
+      return {
+        fora: {
+          escolhas: [{ elemento: "texto", propriedade: "tamanho", valor: "14 pt", norma: "ABNT", pedido: "12 pt", daNorma: "12 pt", origem: "NBR" }],
+          blocos: [{ lugar: { parte: "texto", bloco: 0 }, elemento: "paragrafo", itens: [{ elemento: "paragrafo", propriedade: "entrelinha", valor: "simples", norma: "ABNT", pedido: "1,5", daNorma: "1,5", origem: "NBR", veioDe: "só este", aviso: "" }] }],
+        },
+        documento: { blocos: [{ tipo: "paragrafo", trechos: [{ texto: "Um parágrafo." }] }], abertura: aberturaVazia(), dados: dadosVazios(), referencias: [], imagens: [] },
+      };
+    };
+    const aoMudarTodos = vi.fn(() => ({ ok: true as const, avisos: [] }));
+    const aoTirarExcecaoDoBloco = vi.fn();
+    act(() =>
+      raiz.render(
+        createElement(Configuracoes, {
+          assunto: "fora-da-norma",
+          aoTrocarAssunto: () => {},
+          dados: dadosVazios(),
+          abertura: aberturaVazia(),
+          nomeDaNorma: "ABNT",
+          modelo: abnt,
+          lerModelo: () => abnt,
+          modelos: [],
+          escolhas: [],
+          aoMudarDados: () => {},
+          aoMudarAbertura: () => {},
+          aoTrocarNorma: () => {},
+          aoEscolher: () => {},
+          aoMudarTodos,
+          lerForaDaNorma: lerForaDaNorma as never,
+          aoIrAoBloco: () => {},
+          aoTirarExcecaoDoBloco,
+          aoFechar: () => {},
+        }),
+      ),
+    );
+    const botoes = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>("[data-voltar]"));
+    expect(botoes()).toHaveLength(2);
+    const antes = leituras;
+    act(() => botoes()[0].click());
+    expect(aoMudarTodos).toHaveBeenCalledWith("texto", [["tamanho", "12 pt"]]);
+    act(() => botoes()[1].click());
+    expect(aoTirarExcecaoDoBloco).toHaveBeenCalledWith({ parte: "texto", bloco: 0 }, "entrelinha");
+    expect(leituras).toBeGreaterThan(antes + 1);
+  });
 });
 
 describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)", () => {

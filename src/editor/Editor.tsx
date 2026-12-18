@@ -86,6 +86,7 @@ import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
 import { cortarNumerosEscritos, TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
 import { aplicandoConfiguracao, andarNaJanela, desfazer, desfazerOPasso, ligarAConfiguracao, mudarConfiguracao, oTopoEPassoDoApud, refazer } from "./historico-unico";
 import { destacar } from "./destaque";
+import { tirarExcecaoNoTexto } from "./voltar-ao-modelo-no-texto";
 import { AjustesDoBloco, ControleDosAjustes, type MudarTodos } from "./Ajustes";
 
 interface Props {
@@ -908,6 +909,7 @@ export default function Editor({
         editor.chain().focus().setTextSelection(pos + 1).run();
         (editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
       },
+      tirarExcecao: (bloco, nota, propriedade) => tirarExcecaoNoTexto(editor, bloco, nota, propriedade),
       devolverOCursor: () => {
         if (!editor.isDestroyed) editor.commands.focus();
       },
