@@ -120,6 +120,8 @@ interface Props {
   lerForaDaNorma?: () => { fora: ForaDaNormaNoTrabalho; documento: Documento };
   /** Fecha as Configurações e leva ao bloco. */
   aoIrAoBloco?: (lugar: LugarDoBloco) => void;
+  /** "Voltar ao modelo" numa linha de Fora da norma que é de um bloco: tira dele a exceção ("só este") dessa propriedade. */
+  aoTirarExcecaoDoBloco?: (lugar: LugarDoBloco, propriedade: string) => void;
   /** Os tipos de bloco que o texto tem (a lista do que vem depois do texto: apêndice, anexo, glossário, índice). */
   tiposNoTexto?: readonly string[];
   /** Fecha as Configurações e abre a Abertura no texto (no bloco pedido; sem ele, no primeiro). */
@@ -156,7 +158,9 @@ export default function Configuracoes(p: Props) {
   const folhaAberta = ehFolha(p.assunto) ? doResto.folhas.find((f) => f.id === p.assunto) : undefined;
   const assunto: AssuntoDasConfiguracoes = ehFolha(p.assunto) && !folhaAberta ? "abertura" : p.assunto;
   const [abertas, setAbertas] = useState<ReadonlySet<string>>(new Set());
-  const foraLido = useMemo(() => p.lerForaDaNorma?.(), [modeloAgora]); // eslint-disable-line react-hooks/exhaustive-deps
+  // O "só este" de um bloco não muda o modelo: depois de "Voltar ao modelo" numa linha de Fora da norma, a lista é lida de novo.
+  const [leituraDoFora, setLeituraDoFora] = useState(0);
+  const foraLido = useMemo(() => p.lerForaDaNorma?.(), [modeloAgora, leituraDoFora]); // eslint-disable-line react-hooks/exhaustive-deps
   const totalFora = foraLido ? foraLido.fora.escolhas.length + foraLido.fora.blocos.length : 0;
   const comMudanca = useMemo(() => assuntosComMudanca(lido, p.escolhas, doResto), [lido, p.escolhas, doResto]);
   const entradas = useMemo(() => entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto), [lido, p.escolhas, p.lerForaDaNorma, doResto]);
@@ -414,7 +418,18 @@ export default function Configuracoes(p: Props) {
         return desenharMaisUsadas();
       case "fora-da-norma":
         return foraLido && p.aoIrAoBloco ? (
-          <ForaDaNormaDoTrabalho fora={foraLido.fora} documento={foraLido.documento} nomeDaNorma={p.nomeDaNorma} aoIrAoBloco={p.aoIrAoBloco} />
+          <ForaDaNormaDoTrabalho
+            fora={foraLido.fora}
+            documento={foraLido.documento}
+            nomeDaNorma={p.nomeDaNorma}
+            aoIrAoBloco={p.aoIrAoBloco}
+            aoVoltarAoModelo={(v) => {
+              // As escolhas do trabalho todo voltam pelo mesmo caminho da linha das outras páginas (valor igual ao da norma apaga a escolha).
+              if (v.tipo === "escolha") p.aoMudarTodos(v.elemento, [[v.propriedade, v.valorDaNorma]]);
+              else p.aoTirarExcecaoDoBloco?.(v.lugar, v.propriedade);
+              setLeituraDoFora((n) => n + 1);
+            }}
+          />
         ) : null;
       case "dados":
         return <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} formaDasAfiliacoes={p.formaDasAfiliacoes} />;

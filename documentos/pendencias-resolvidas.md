@@ -778,3 +778,7 @@ Eram os itens 28 e 38 em `pendencias.md`.
 - **"Importar obras" numa janela** (item 38a): a janela, irmã de "Exportar obras", com o resumo de uma linha, o aviso depois de importar, "Usar neste trabalho" e "Conferir" na mesma janela; arrastar um arquivo abre a mesma janela (`src/telas/TrazerObras.tsx`, `src/telas/trazer-ligar.test.tsx`, `src/telas/obras/tela-biblioteca.test.tsx`).
 - **O último tipo** (item 38b): saiu (`src/telas/obras-sem-pecas-antigas.test.ts`).
 - **O crédito do citeproc-js** deixou de flutuar sob a lista vazia: fica no pé das três abas (`src/telas/sobre.test.tsx`, `src/telas/obras-sem-pecas-antigas.test.ts`).
+
+## Resolvidas na R6m-1b, o "Voltar ao modelo" em Fora da norma (18/12/2026)
+Era o item 42(f) de `pendencias.md`; o detalhe está em `documentos/estado/R6m-1b.md`.
+- **"Voltar ao modelo" em cada linha de Fora da norma:** a linha do trabalho todo escreve o valor da norma (o que apaga a escolha); a de um bloco, de uma nota, de uma peça, da Abertura ou do título repetido tira só a exceção daquela propriedade (`src/editor/voltar-ao-modelo-no-texto.test.ts`, `src/telas/ForaDaNormaDoTrabalho.test.tsx`, `src/telas/configuracoes.test.tsx`).

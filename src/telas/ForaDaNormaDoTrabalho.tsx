@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { Documento } from "../documento/modelo";
 import { soANorma } from "../modelos/excecoes";
 import type { ForaDaNormaNoTrabalho, LugarDoBloco } from "../modelos/fora-da-norma";
@@ -7,11 +8,18 @@ import CartaoDeLinhas from "./CartaoDeLinhas";
 import { nomeNoIndice } from "./editor-de-modelo";
 import { descreverLugar } from "./fora-da-norma-lista";
 
+/** O que "Voltar ao modelo" numa linha pede: a escolha do trabalho todo volta ao valor da norma; a de um bloco perde a exceção. */
+export type VoltaDeUmaLinha =
+  | { tipo: "escolha"; elemento: string; propriedade: string; valorDaNorma: string }
+  | { tipo: "bloco"; lugar: LugarDoBloco; propriedade: string };
+
 interface Props {
   fora: ForaDaNormaNoTrabalho;
   documento: Documento;
   nomeDaNorma: string;
   aoIrAoBloco: (lugar: LugarDoBloco) => void;
+  /** "Voltar ao modelo" numa linha. Sem isto, as linhas não têm o botão. */
+  aoVoltarAoModelo?: (v: VoltaDeUmaLinha) => void;
 }
 
 /** "tamanho" vira "Tamanho": o nome da propriedade abre a linha. */
@@ -22,10 +30,12 @@ interface ItemNaTela {
   pedido: string;
   valor: string;
   origem: string;
+  /** O que "Voltar ao modelo" faz nesta linha. */
+  volta: VoltaDeUmaLinha;
 }
 
 /** Um bloco (ou um elemento do trabalho todo) com o que ele muda da norma: o nome, e uma linha por propriedade, "pedido → o que o trabalho tem". */
-function BlocoForaDaNorma({ titulo, norma, itens, aoIr }: { titulo: string; norma: string; itens: ItemNaTela[]; aoIr?: () => void }) {
+function BlocoForaDaNorma({ titulo, norma, itens, aoIr, aoVoltar }: { titulo: string; norma: string; itens: ItemNaTela[]; aoIr?: () => void; aoVoltar?: (v: VoltaDeUmaLinha, ev: React.MouseEvent<HTMLElement>) => void }) {
   return (
     <div className="fn-bloco">
       <div className="fn-cabeca">
@@ -53,6 +63,18 @@ function BlocoForaDaNorma({ titulo, norma, itens, aoIr }: { titulo: string; norm
           <span className="fn-item__origem" title={soANorma(it.origem)}>
             {soANorma(it.origem)}
           </span>
+          {aoVoltar && (
+            <Botao
+              variante="quieto"
+              altura={24}
+              data-voltar=""
+              aria-label={`Voltar ao modelo: ${comInicial(it.propriedade)}, ${titulo}`}
+              title={`Volta ao que a ${norma} pede: ${it.volta.tipo === "escolha" ? it.volta.valorDaNorma : it.pedido}`}
+              onClick={(ev) => aoVoltar(it.volta, ev)}
+            >
+              Voltar ao modelo
+            </Botao>
+          )}
         </div>
       ))}
     </div>
@@ -65,13 +87,24 @@ function BlocoForaDaNorma({ titulo, norma, itens, aoIr }: { titulo: string; norm
  * para ir ao bloco. Polimento da R6m-1: cada bloco é um cartão de linhas "Propriedade, o que a norma pede → o que o
  * trabalho tem, a fonte", sem frase de alarme (é um aviso, não um erro).
  */
-export default function ForaDaNormaDoTrabalho({ fora, documento, nomeDaNorma, aoIrAoBloco }: Props) {
+export default function ForaDaNormaDoTrabalho({ fora, documento, nomeDaNorma, aoIrAoBloco, aoVoltarAoModelo }: Props) {
+  const secao = useRef<HTMLElement>(null);
+  /** Depois de voltar, a linha some: o foco vai para o "Voltar ao modelo" que ocupa o lugar dela (ou o de antes, ou a seção). */
+  const voltar = (v: VoltaDeUmaLinha, ev: React.MouseEvent<HTMLElement>) => {
+    const botoes = () => Array.from(secao.current?.querySelectorAll<HTMLElement>("[data-voltar]") ?? []);
+    const indice = botoes().indexOf(ev.currentTarget);
+    aoVoltarAoModelo?.(v);
+    requestAnimationFrame(() => {
+      const agora = botoes();
+      (agora[Math.min(indice, agora.length - 1)] ?? secao.current)?.focus();
+    });
+  };
   const total = fora.escolhas.length + fora.blocos.length;
   // As escolhas do trabalho todo, juntas por elemento (Texto: tamanho e fonte numa linha de título só).
   const porElemento = new Map<string, ItemNaTela[]>();
-  for (const e of fora.escolhas) porElemento.set(e.elemento, [...(porElemento.get(e.elemento) ?? []), { propriedade: e.propriedade, pedido: e.pedido, valor: e.valor, origem: e.origem }]);
+  for (const e of fora.escolhas) porElemento.set(e.elemento, [...(porElemento.get(e.elemento) ?? []), { propriedade: e.propriedade, pedido: e.pedido, valor: e.valor, origem: e.origem, volta: { tipo: "escolha", elemento: e.elemento, propriedade: e.propriedade, valorDaNorma: e.daNorma } }]);
   return (
-    <section className="ed fora-da-norma-lista" aria-label="Fora da norma">
+    <section ref={secao} tabIndex={-1} className="ed fora-da-norma-lista" aria-label="Fora da norma">
       {total === 0 ? (
         <p className="pc-nota">Nada fora da norma: tudo o que o trabalho tem está dentro do que a {nomeDaNorma} pede.</p>
       ) : (
@@ -80,7 +113,7 @@ export default function ForaDaNormaDoTrabalho({ fora, documento, nomeDaNorma, ao
           {porElemento.size > 0 && (
             <CartaoDeLinhas titulo="Em todo o trabalho">
               {[...porElemento].map(([elemento, itens]) => (
-                <BlocoForaDaNorma key={elemento} titulo={nomeNoIndice(elemento)} norma={nomeDaNorma} itens={itens} />
+                <BlocoForaDaNorma key={elemento} titulo={nomeNoIndice(elemento)} norma={nomeDaNorma} itens={itens} {...(aoVoltarAoModelo ? { aoVoltar: voltar } : {})} />
               ))}
             </CartaoDeLinhas>
           )}
@@ -91,8 +124,9 @@ export default function ForaDaNormaDoTrabalho({ fora, documento, nomeDaNorma, ao
                   key={i}
                   titulo={descreverLugar(b.lugar, documento)}
                   norma={nomeDaNorma}
-                  itens={b.itens.map((it) => ({ propriedade: it.propriedade, pedido: it.pedido, valor: it.valor, origem: it.origem }))}
+                  itens={b.itens.map((it) => ({ propriedade: it.propriedade, pedido: it.pedido, valor: it.valor, origem: it.origem, volta: { tipo: "bloco" as const, lugar: b.lugar, propriedade: it.propriedade } }))}
                   aoIr={() => aoIrAoBloco(b.lugar)}
+                  {...(aoVoltarAoModelo ? { aoVoltar: voltar } : {})}
                 />
               ))}
             </CartaoDeLinhas>

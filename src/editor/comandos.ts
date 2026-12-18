@@ -36,6 +36,8 @@ export interface ComandosDoEditor {
   podeCitar: boolean;
   /** Leva o cursor ao bloco número `indice` do texto e o põe no meio da tela. */
   irParaBloco: (indice: number) => void;
+  /** "Voltar ao modelo" de Fora da norma: tira uma exceção do bloco `bloco` do texto (ou da nota `nota` dele). False se não havia. */
+  tirarExcecao: (bloco: number, nota: number | undefined, propriedade: string) => boolean;
   /** Devolve o cursor ao texto, onde estava (fechar uma janela: o Esc das Configurações, 17d-1). */
   devolverOCursor: () => void;
   /** O bloco do cursor para as opções avançadas (R6k): o alvo e a amostra da página. Null quando o bloco não tem opções. */

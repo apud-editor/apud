@@ -18,6 +18,7 @@ describe("fora da norma num bloco (o “só este”)", () => {
         propriedade: "entrelinha",
         valor: "simples",
         pedido: "1,5",
+        daNorma: "1,5",
         norma: "ABNT",
         origem: "NBR 14724:2024 (UFV 2026)",
         veioDe: "só este",
@@ -59,6 +60,8 @@ describe("fora da norma nas escolhas do trabalho (o “Todos os iguais”)", () 
     expect(fora).toHaveLength(1);
     expect(fora[0]).toMatchObject({ elemento: "texto", propriedade: "fonte e tamanho", valor: "Arial 14 pt", veioDe: "todos os iguais" });
     expect(fora[0].pedido).toContain("Times New Roman 12 pt, Arial 11 pt");
+    // O "Voltar ao modelo" escreve o padrão da norma (a primeira opção), um valor que ela aceita.
+    expect(fora[0].daNorma).toBe("Times New Roman 12 pt");
   });
 
   it("as escolhas ajustáveis e as Escolhas do autor não aparecem", () => {
