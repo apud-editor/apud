@@ -65,7 +65,7 @@ describe("a tabela do idioma", () => {
 
   it("mostra os grupos, a palavra em português ao lado da tradução e as datas em cima", async () => {
     await abrir();
-    expect(Array.from(div.querySelectorAll("h3")).map((h) => h.textContent)).toEqual([
+    expect(Array.from(div.querySelectorAll("h4")).map((h) => h.textContent)).toEqual([
       "Datas",
       "A Abertura e as listas",
       "As peças da capa, da folha de rosto, da folha de aprovação e do artigo",
@@ -126,7 +126,7 @@ describe("a tabela do idioma", () => {
     await abrir(porCimaDe(apa, r.modelo));
     expect(div.querySelectorAll(".ti-voltar")).toHaveLength(1);
     expect(linha("Sumário").querySelector(".ti-voltar")).not.toBeNull();
-    await act(async () => linha("Sumário").querySelector<HTMLButtonElement>(".ti-voltar")!.click());
+    await act(async () => linha("Sumário").querySelector<HTMLButtonElement>(".ti-voltar button")!.click());
     expect(escritas).toEqual([["idiomas.ingles", "Sumário", "Contents"]]);
   });
 

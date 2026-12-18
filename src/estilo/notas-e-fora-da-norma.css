@@ -1,5 +1,6 @@
-/* O que o Editor de modelo (R6l) ainda usa do painel de opções: as notas de explicação, o aviso de fora da norma, "Voltar ao…"
-   e o campo de texto. O resto do painel é de opcoes-do-bloco.css (R6k). */
+/* O que sobrou do Editor de modelo antigo e as outras telas ainda usam: as notas de explicação e o aviso de "fora da norma" das
+   linhas do painel (LinhaNaTela, nas Configurações) e a lista "Fora da norma" (ForaDaNormaDoTrabalho, da R6m). O Editor de modelo
+   refeito (R6l) escreve as dele em editor-de-modelo.css. Sai quando essas telas forem refeitas (R6m/R6n). */
 .pc-nota,
 .pc-fora {
   margin: var(--esp-5) 0 0;
@@ -11,34 +12,6 @@
 }
 .pc-fora {
   color: var(--aviso-texto);
-}
-.pc-voltar {
-  margin: var(--esp-6) 0 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--destaque-escuro);
-  font-size: var(--letra-12);
-  font-weight: 600;
-  cursor: pointer;
-}
-.pc-voltar:hover {
-  text-decoration: underline;
-}
-.pc-campo {
-  width: 100%;
-  height: 32px;
-  padding: 0 var(--esp-8);
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--canto-8);
-  background: var(--cab);
-  color: var(--tinta);
-  font-size: var(--letra-13);
-}
-.pc-campo:focus-visible,
-.pc-voltar:focus-visible {
-  outline: 2px solid var(--destaque);
-  outline-offset: 1px;
 }
 
 /* A lista "Fora da norma" das Configurações (3e-3). */

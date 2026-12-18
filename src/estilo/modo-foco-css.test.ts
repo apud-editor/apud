@@ -16,7 +16,11 @@ const regra = (seletor: string, de = css): string | undefined => {
 
 describe("o CSS do modo foco", () => {
   it("vem depois das peças, no fim do índice, e o estilo de antes (17c) saiu da barra de status", () => {
-    expect(nomesDoIndice().slice(-2)).toEqual(["modo-foco.css", "localizar.css"]);
+    // As telas refeitas depois (o Editor de modelo, R6l…) vêm no fim, depois do Localizar: o modo foco e o Localizar ficam juntos.
+    const indice = nomesDoIndice();
+    const primeiro = indice.indexOf("modo-foco.css");
+    expect(primeiro).toBeGreaterThan(indice.findIndex((n) => n.startsWith("pecas-")));
+    expect(indice.slice(primeiro, primeiro + 2)).toEqual(["modo-foco.css", "localizar.css"]);
     expect(readFileSync("src/estilo/barra-de-status.css", "utf-8")).not.toContain("modo-foco");
     // Só o modo foco novo mexe nele: nenhuma outra regra de modo-foco no estilo todo.
     const arquivos = nomesDoIndice().filter((n) => readFileSync(`src/estilo/${n}`, "utf-8").includes(".modo-foco"));

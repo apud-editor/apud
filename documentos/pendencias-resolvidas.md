@@ -751,3 +751,9 @@ Era a parte do motor do item 37a (o menu fica para a R6k-4). O detalhe está em 
 ## Resolvidas na R6k-2, um desfazer só (18/12/2026)
 Era a parte do Ctrl+Z do item 37b em `pendencias.md`.
 - **O Ctrl+Z não alcançava "O modelo mudou"** (item 37b): as decisões, como toda mudança de configuração, entram no histórico único, na ordem, junto com o texto; desfazer uma decisão traz de volta a pergunta e a marca do cabeçalho (`src/telas/desfazer-unico.test.tsx`).
+
+## Resolvidas na R6l, o Editor de modelo (18/12/2026)
+O detalhe está em `documentos/estado/R6l.md`.
+- **O Editor de modelo no sistema de design** (parte da etapa 6): o alto, o índice "Regras do modelo" com "Só o que mudou" e a contagem por assunto, as regras em cartões, a Prévia no lugar das regras, o pé "N mudanças por salvar", capa, instituição, logo, imagem de fundo, idiomas, "Como citar" e estilo das referências nas peças comuns, e "Sair sem salvar?" e o nome do modelo nas janelas novas; os três arquivos de estilo antigos saíram. Um teste compara as regras de antes e de agora (ABNT e APA): nenhuma se perdeu.
+- **A pergunta da pendência 37(f):** o Editor de modelo não passa para a página do bloco; fica com a coluna da direita.
+- **O "como no texto" no Editor de modelo**: conta como valor comum no índice, no "Só o que mudou", no "Alterado" e no número de mudanças (`src/editor/como-no-texto-do-modelo.test.tsx`).

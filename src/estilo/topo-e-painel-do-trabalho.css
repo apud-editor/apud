@@ -30,25 +30,6 @@
   font-weight: 600;
 }
 
-.faixa-erro {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--esp-10);
-  padding: var(--esp-10) var(--esp-20);
-  background: var(--erro-fundo);
-  border-bottom: 1px solid var(--erro-borda);
-  color: var(--erro-texto);
-  font-size: var(--letra-13-5);
-  line-height: 1.45;
-}
-
-.faixa-erro.caixa {
-  margin: 0 0 var(--esp-16);
-  border: 1px solid var(--erro-borda);
-  border-radius: var(--canto-10);
-}
-
 /* Painel */
 
 .painel {

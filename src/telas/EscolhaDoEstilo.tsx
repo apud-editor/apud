@@ -1,10 +1,13 @@
 // A escolha do estilo das referências de uma revista (partes 4b-1 e 4b-4): a busca no catálogo do Zotero que vai dentro
 // do Apud (pelo nome, pela sigla ou pelo ISSN, sem internet) ou um arquivo .csl que a revista mandou. Morava na janela
 // "Novo modelo…", que saiu na R6h ("Novo modelo" abre o Editor de modelo direto, R3e); fica aqui para o Editor de modelo
-// ("Trocar o estilo das referências"), que é refeito na R6l.
+// ("Trocar o estilo das referências"), refeito na R6l com as peças comuns (CampoDeTexto, Interruptor, Botao).
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AbelhaDaEspera } from "../marca/Marca";
+import { Botao } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
+import { Interruptor } from "../pecas/Interruptor";
 import { useEspera } from "../marca/espera";
 import type { CatalogoDoZotero, EstiloAchado } from "../citacoes/catalogo";
 import { AVISO_DO_ESTILO_DA_REVISTA, descricaoDoAchado, estiloDeArquivo, resumoDoEstilo, type EstiloEscolhido } from "./estilo-da-revista";
@@ -81,62 +84,60 @@ export function EscolhaDoEstilo({
   };
 
   return (
-    <div className="gl-estilo-revista">
+    <div className="em-estilo-revista">
       {escolhido && (
-        <div className="gl-estilo-escolhido" role="status">
+        <div className="em-estilo-escolhido" role="status">
           <b>{resumoDoEstilo(escolhido.estilo)}</b>
-          <span className="gl-estilo-origem">de {escolhido.origem}</span>
-          <span className="aviso-form">{AVISO_DO_ESTILO_DA_REVISTA}</span>
-          <button type="button" className="btn" onClick={() => aoEscolher(null)}>
+          <span className="em-estilo-origem">de {escolhido.origem}</span>
+          <span className="em-apoio">{AVISO_DO_ESTILO_DA_REVISTA}</span>
+          <Botao altura={28} onClick={() => aoEscolher(null)}>
             Tirar
-          </button>
+          </Botao>
         </div>
       )}
-      <label className="campo-form">
-        <span>Procurar a revista ou o estilo</span>
-        <input
-          type="search"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Nome da revista, sigla ou ISSN"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={catalogo.estado !== "pronto"}
-        />
-      </label>
-      <label className="opcao-escolha">
-        <input type="checkbox" checked={soPortugues} onChange={(e) => setSoPortugues(e.target.checked)} />
-        <span>Só estilos em português</span>
-      </label>
+      <CampoDeTexto
+        type="search"
+        rotulo="Procurar a revista ou o estilo"
+        value={busca}
+        onChange={setBusca}
+        placeholder="Nome da revista, sigla ou ISSN"
+        autoComplete="off"
+        spellCheck={false}
+        disabled={catalogo.estado !== "pronto"}
+      />
+      <Interruptor ligado={soPortugues} aoMudar={setSoPortugues}>
+        Só estilos em português
+      </Interruptor>
       {(catalogo.estado === "abrindo" || esperaDoCatalogo.visivel) && (
-        <p className="dica-form">
+        <p className="em-apoio">
           {esperaDoCatalogo.visivel && <AbelhaDaEspera pronto={esperaDoCatalogo.pronto} aoTerminar={esperaDoCatalogo.terminou} />}
           Abrindo o catálogo de estilos{esperaDoCatalogo.visivel ? "" : "…"}
         </p>
       )}
       {catalogo.estado === "erro" && (
-        <p className="erro-form" role="alert">
+        <p className="em-erro" role="alert">
           {catalogo.erro}. Você ainda pode importar o arquivo .csl da revista.
         </p>
       )}
       {catalogo.estado === "pronto" && busca.trim() !== "" && (
         <>
-          <ul className="gl-achados" aria-label="Estilos encontrados">
+          <ul className="em-estilo-achados" aria-label="Estilos encontrados">
             {achados.achados.map((a) => (
               <li key={a.estilo.a}>
                 <button
                   type="button"
-                  className={`gl-achado ${escolhido?.estilo.ficha.titulo === a.estilo.t && escolhido.origem === "catálogo do Zotero" ? "on" : ""}`}
+                  className="em-item em-estilo-achado"
+                  data-marcado={escolhido?.estilo.ficha.titulo === a.estilo.t && escolhido.origem === "catálogo do Zotero" ? "" : undefined}
                   disabled={trabalhando}
                   onClick={() => void escolher(a)}
                 >
-                  <span className="gl-achado-nome">{a.estilo.t}</span>
-                  <span className="gl-achado-info">{descricaoDoAchado(a.estilo)}</span>
+                  <span>{a.estilo.t}</span>
+                  <span className="em-onde">{descricaoDoAchado(a.estilo)}</span>
                 </button>
               </li>
             ))}
           </ul>
-          <p className="dica-form" aria-live="polite">
+          <p className="em-apoio" aria-live="polite">
             {achados.total === 0
               ? "Nenhum estilo com esse nome. Tente só uma parte do nome, a sigla ou o ISSN."
               : achados.total > achados.achados.length
@@ -146,14 +147,14 @@ export function EscolhaDoEstilo({
         </>
       )}
       {problema && (
-        <p className="erro-form" role="alert">
+        <p className="em-erro" role="alert">
           {problema}
         </p>
       )}
-      <div className="gl-importar-csl">
-        <button type="button" className="btn" onClick={() => arquivo.current?.click()} disabled={trabalhando}>
+      <div className="em-estilo-importar">
+        <Botao altura={28} onClick={() => arquivo.current?.click()} disabled={trabalhando}>
           Importar um arquivo .csl…
-        </button>
+        </Botao>
         <input
           ref={arquivo}
           type="file"
