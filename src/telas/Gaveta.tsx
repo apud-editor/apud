@@ -387,6 +387,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           existentes={referencias.map((r) => r.id)}
           outras={referencias}
           estilo={estilo}
+          travada={!!formulario.base?.biblioteca && !formulario.base.biblioteca.soNesteTrabalho && (!!formulario.base.biblioteca.travada || !!trava?.travado)}
           {...(aoMarcar && formulario.base && (citacoes.get(formulario.base.id) ?? 0) === 0 ? { marca: marcas[formulario.base.id] ?? null, aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(formulario.base!.id, m) } : {})}
           {...(aoForaDaLista && formulario.base && (citacoes.get(formulario.base.id) ?? 0) > 0 ? { foraDaLista: foraDaLista.includes(formulario.base.id), aoForaDaLista: (f: boolean) => aoForaDaLista(formulario.base!.id, f) } : {})}
           aoSalvar={(r) => {

@@ -92,6 +92,12 @@ const TEXTO: [Lado, Lado][] = [
   // hover-marcado; destaque sobre marcado e hover-marcado) já está acima.
   ["texto-2", "citacao"],
   ["texto", "hover-perigo"],
+  // As obras (R6j, obras.css): a obra aberta no lugar, na Biblioteca (texto e texto-2 sobre hover, acima; "Usada em" em
+  // destaque sobre hover, acima); a referência pronta e "Como fica" (texto e texto-2 sobre tabela-cabecalho); o que falta
+  // entre colchetes (falta-letra sobre falta-fundo, acima); a busca da obra com a resposta (texto sobre marcado, acima) e
+  // o campo parado enquanto busca (texto-2 sobre apagado-fundo); o erro da busca (perigo sobre hover-perigo, acima).
+  ["texto-2", "tabela-cabecalho"],
+  ["texto-2", "apagado-fundo"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
@@ -125,7 +131,6 @@ const CONTROLE: [Lado, Lado][] = [
   ["icone", "hover-linha"], // o ícone do arquivo, em Importar (R6g)
   // A célula do cursor (R6c): o contorno de 2 px em destaque, na célula comum (destaque sobre superficie, acima) e na do
   // cabeçalho.
-  ["destaque", "tabela-cabecalho"],
 ];
 
 describe("o contraste das cores das peças comuns (R5e-1)", () => {

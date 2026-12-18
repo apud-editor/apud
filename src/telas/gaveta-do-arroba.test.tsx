@@ -51,6 +51,29 @@ describe("a gaveta", () => {
   const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
   const botao = (texto: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.trim() === texto) as HTMLButtonElement | undefined;
 
+  describe("“Travada” no formulário (R6j, pendência 12)", () => {
+    const ligada = (r: Referencia, travada = false): Referencia => ({ ...r, biblioteca: { codigo: `b-${r.id}`, revisao: 1, ...(travada ? { travada: true } : {}) } }) as Referencia;
+    const editar = async (titulo: string) => {
+      const linha = Array.from(div.querySelectorAll(".obra-da-gaveta")).find((l) => l.textContent?.includes(titulo))!;
+      await act(async () => linha.querySelector<HTMLButtonElement>(".obra-da-gaveta__resumo")!.click());
+      await act(async () => botao("Editar")!.click());
+    };
+    it("a obra travada diz “Travada” no alto do formulário; a outra, não", async () => {
+      await desenhar({ referencias: [ligada(livro("a", "Silva", "Travada"), true), ligada(livro("b", "Costa", "Solta"))] });
+      await editar("Travada");
+      expect(div.querySelector(".form-ref__travada")?.textContent).toContain("Travada");
+      await act(async () => botao("Cancelar")!.click());
+      await editar("Solta");
+      expect(div.querySelector(".form-ref__travada")).toBeNull();
+    });
+    it("com o trabalho inteiro travado, toda obra ligada à Biblioteca diz “Travada”", async () => {
+      const trava = { travado: true, aoTravarTudo: nada, aoDestravarTudo: nada, aoTravarObra: nada, aoPorNaBiblioteca: nada };
+      await desenhar({ referencias: [ligada(livro("b", "Costa", "Solta"))], trava } as Partial<React.ComponentProps<typeof Gaveta>>);
+      await editar("Solta");
+      expect(div.querySelector(".form-ref__travada")?.textContent).toContain("Travada");
+    });
+  });
+
   describe("o formulário que o “@” pede", () => {
     const pedido = (sobrenome: string, extra: Partial<PedidoDeFormulario> = {}) =>
       ({ chave: 1, novo: { sobrenome }, aoSalvar: nada, aoCancelar: nada, ...extra }) as PedidoDeFormulario;
