@@ -54,15 +54,17 @@
 }
 
 /* Uma etapa do cronograma: o nome, de que mês, "a", até que mês, e o ✕ da linha. */
-.je-etapa {
+.je-etapa,
+.je-cabeca--etapa {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px auto 72px auto;
+  grid-template-columns: minmax(0, 1fr) 72px 72px var(--altura-28);
   gap: var(--esp-8);
   align-items: center;
 }
 
 /* Uma remissiva: ver ou ver também, o termo, a seta, o outro termo, e o ✕ da linha. */
-.je-remissiva {
+.je-remissiva,
+.je-cabeca--remissiva {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
   gap: var(--esp-8);
@@ -114,8 +116,21 @@
   font-size: var(--letra-apoio);
   white-space: nowrap;
 }
+.je-contagem thead th {
+  position: sticky;
+  top: calc(-1 * var(--esp-24));
+  background: var(--superficie);
+}
+/* O Total preso no pé, e o alto preso no topo: só a lista no meio rola. */
+.je-contagem tfoot th,
+.je-contagem tfoot td {
+  position: sticky;
+  bottom: calc(-1 * var(--esp-24));
+  background: var(--superficie);
+}
 .je-contagem thead th:first-child,
-.je-contagem tbody th {
+.je-contagem tbody th,
+.je-contagem tfoot th {
   text-align: left;
   overflow-wrap: anywhere;
 }

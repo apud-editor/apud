@@ -104,7 +104,14 @@ export default function JanelaDoCronograma({ aoConfirmar, aoCancelar }: Props) {
           />
         </label>
         <fieldset className="je-grupo">
-          <legend className="je-rotulo">Etapas</legend>
+          <legend className="ap-so-leitor">Etapas</legend>
+          {/* O cabeçalho das colunas (R6m-1, polimento): no lugar do “a” entre os dois meses. */}
+          <div className="je-cabeca je-cabeca--etapa" aria-hidden="true">
+            <span className="je-rotulo">Etapa</span>
+            <span className="je-rotulo">Do mês</span>
+            <span className="je-rotulo">Ao mês</span>
+            <span />
+          </div>
           {linhas.map((l, i) => (
             <div key={l.chave} className="je-etapa">
               <CampoDeTexto
@@ -129,9 +136,6 @@ export default function JanelaDoCronograma({ aoConfirmar, aoCancelar }: Props) {
                 }}
               />
               <CampoDeTexto type="number" min={1} max={MAXIMO_DE_MESES_DO_CRONOGRAMA} rotulo={`Etapa ${i + 1}, do mês`} placeholder="1" value={l.de} onChange={(v) => mudar(l.chave, "de", v)} />
-              <span className="je-a" aria-hidden="true">
-                a
-              </span>
               <CampoDeTexto
                 type="number"
                 min={1}

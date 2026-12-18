@@ -96,8 +96,17 @@ export default function JanelaDasRemissivas({ remissivas, sugestoes, aoConfirmar
           ))}
         </datalist>
         <fieldset className="je-grupo">
-          <legend className="je-rotulo">Remissivas</legend>
+          <legend className="ap-so-leitor">Remissivas</legend>
           {linhas.length === 0 && <p className="je-dica">Nenhuma ainda. “Ver” leva de um termo que não se usa ao que se usa; “ver também” liga dois termos que têm páginas.</p>}
+          {linhas.length > 0 && (
+            <div className="je-cabeca je-cabeca--remissiva" aria-hidden="true">
+              <span className="je-rotulo">Tipo</span>
+              <span className="je-rotulo">Termo</span>
+              <span />
+              <span className="je-rotulo">Remete a</span>
+              <span />
+            </div>
+          )}
           {linhas.map((l, i) => (
             <div key={l.chave} className="je-remissiva">
               <EscolhaEntrePoucas

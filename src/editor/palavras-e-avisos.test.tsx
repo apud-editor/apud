@@ -55,15 +55,18 @@ describe("o “?” das explicações longas (item 7)", () => {
     expect(renderToStaticMarkup(<Ajuda texto="Ajuda" />)).toContain('aria-label="Ajuda"');
   });
 
-  it("nas Escolhas do autor, a explicação de duas a quatro linhas vira “?”; as de uma linha seguem escritas", () => {
+  // R6m-1, polimento: nenhuma explicação fica escrita embaixo da escolha; todas moram no “?” do nome (a peça Ajuda).
+  it("nas Escolhas do autor, toda explicação, curta ou longa, mora no “?” do nome e não fica escrita embaixo", () => {
     const escolhas = escolhasDoAutor(carregarPerfil("abnt.txt").perfil);
     const longa = escolhas.find((e) => e.explicacao.length > EXPLICACAO_CURTA)!;
+    const curta = escolhas.find((e) => e.explicacao && e.explicacao.length <= EXPLICACAO_CURTA)!;
     expect(longa).toBeDefined();
     const html = renderToStaticMarkup(<EscolhasDoAutor escolhas={escolhas} nomeDaNorma="ABNT" aoEscolher={() => {}} />);
-    expect(html).toContain(`title="${longa.explicacao.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`);
-    // A explicação longa não está escrita embaixo da escolha (só no “?”): o texto aparece uma vez, dentro do atributo.
-    expect(html.split(longa.explicacao.slice(0, 40)).length - 1).toBe(2); // title + aria-label
-    expect(html).not.toContain(`<p class="dica-form">${longa.explicacao}`);
+    for (const e of [longa, curta].filter(Boolean)) {
+      expect(html).toContain(`aria-label="Sobre ${e.nome}"`);
+      expect(html).not.toContain(`<p class="pc-nota">${e.explicacao}`);
+      expect(html).not.toContain(e.explicacao.slice(0, 40));
+    }
   });
 });
 

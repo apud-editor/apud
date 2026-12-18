@@ -9,6 +9,7 @@ import Icone from "../Icone";
 import { Interruptor } from "../Interruptor";
 import { Selecionar } from "../Selecionar";
 import { Vazio } from "../Vazio";
+import { GrupoDeLigados } from "../GrupoDeLigados";
 import { LinhaQueAbre } from "../LinhaQueAbre";
 import GaleriaDasPecasQueFlutuam from "./GaleriaDasPecasQueFlutuam";
 import "./galeria.css";
@@ -355,6 +356,25 @@ function GrupoDasLinhasQueAbrem() {
   );
 }
 
+function GrupoDosLigados() {
+  const [ligados, setLigados] = useState({ negrito: true, italico: false, sublinhado: false, maiusculas: false });
+  const alternar = (k: keyof typeof ligados) => setLigados((l) => ({ ...l, [k]: !l[k] }));
+  return (
+    <section className="ap-galeria__grupo" id="grupo-de-ligados" data-grupo="grupo-de-ligados">
+      <h2>O grupo de ligados</h2>
+      <GrupoDeLigados
+        rotulo="Estilo"
+        itens={[
+          { nome: "Negrito", conteudo: <b>B</b>, ligado: ligados.negrito, aoAlternar: () => alternar("negrito") },
+          { nome: "Itálico", conteudo: <i>I</i>, ligado: ligados.italico, aoAlternar: () => alternar("italico") },
+          { nome: "Sublinhado", conteudo: <u>U</u>, ligado: ligados.sublinhado, aoAlternar: () => alternar("sublinhado") },
+          { nome: "Maiúsculas", conteudo: "AA", ligado: ligados.maiusculas, aoAlternar: () => alternar("maiusculas") },
+        ]}
+      />
+    </section>
+  );
+}
+
 function GrupoDosVazios() {
   return (
     <section className="ap-galeria__grupo" id="vazio" data-grupo="vazio">
@@ -424,6 +444,7 @@ export default function GaleriaDasPecas() {
       <GrupoDasEscolhas />
       <GrupoDasEtiquetas />
       <GrupoDasLinhasQueAbrem />
+      <GrupoDosLigados />
       <GrupoDosVazios />
       <GaleriaDasPecasQueFlutuam />
     </main>

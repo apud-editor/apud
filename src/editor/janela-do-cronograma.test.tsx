@@ -47,6 +47,12 @@ describe("a janela do cronograma", () => {
   const clicar = (el: HTMLElement) => act(async () => void el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
   const botao = (texto: string) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === texto)!;
 
+  it("o cabeçalho das colunas diz “Etapa · Do mês · Ao mês” (no lugar do “a” entre os meses)", () => {
+    const cabeca = document.querySelector(".je-cabeca--etapa")!;
+    expect(cabeca.textContent).toBe("EtapaDo mêsAo mês");
+    expect(document.querySelector(".je-a")).toBeNull();
+  });
+
   it("abre com 6 meses, três etapas vazias e o foco no nome da primeira", () => {
     expect(document.querySelector<HTMLInputElement>('label.je-campo--meses input')!.value).toBe("6");
     expect(document.querySelectorAll(".je-etapa")).toHaveLength(3);

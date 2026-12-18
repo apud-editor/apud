@@ -10,6 +10,22 @@ const numero = (n: number) => n.toLocaleString("pt-BR");
  * do Texto: não entram no Total.
  */
 export default function JanelaDaContagem({ contagem, aoFechar }: { contagem: Contagem; aoFechar: () => void }) {
+  const linha = (l: Contagem["linhas"][number]) => (
+    <tr key={l.id} data-recuada={l.recuada ? "" : undefined} data-total={l.id === "total" ? "" : undefined}>
+      <th scope="row">{l.rotulo}</th>
+      {l.semDados ? (
+        <td colSpan={3} className="je-contagem__sem-dados">
+          —
+        </td>
+      ) : (
+        <>
+          <td>{numero(l.palavras)}</td>
+          <td>{numero(l.caracteres)}</td>
+          <td>{numero(l.semEspacos)}</td>
+        </>
+      )}
+    </tr>
+  );
   return (
     <Janela
       titulo="Contagem de palavras"
@@ -31,23 +47,10 @@ export default function JanelaDaContagem({ contagem, aoFechar }: { contagem: Con
           </tr>
         </thead>
         <tbody>
-          {contagem.linhas.map((l) => (
-            <tr key={l.id} data-recuada={l.recuada ? "" : undefined} data-total={l.id === "total" ? "" : undefined}>
-              <th scope="row">{l.rotulo}</th>
-              {l.semDados ? (
-                <td colSpan={3} className="je-contagem__sem-dados">
-                  —
-                </td>
-              ) : (
-                <>
-                  <td>{numero(l.palavras)}</td>
-                  <td>{numero(l.caracteres)}</td>
-                  <td>{numero(l.semEspacos)}</td>
-                </>
-              )}
-            </tr>
-          ))}
+          {contagem.linhas.filter((l) => l.id !== "total").map((l) => linha(l))}
         </tbody>
+        {/* O Total fica preso no pé da tabela (R6m-1, polimento): com muitas partes, a lista rola e ele continua à vista. */}
+        <tfoot>{contagem.linhas.filter((l) => l.id === "total").map((l) => linha(l))}</tfoot>
       </table>
     </Janela>
   );

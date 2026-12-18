@@ -52,6 +52,11 @@ describe("a janela das remissivas", () => {
     expect(Array.from(document.querySelectorAll("datalist option")).map((o) => (o as HTMLOptionElement).value)).toEqual(["Acolhimento", "Freud, Sigmund"]);
   });
 
+  it("o cabeçalho das colunas diz “Tipo · Termo · Remete a”", async () => {
+    await abrir();
+    expect(document.querySelector(".je-cabeca--remissiva")!.textContent).toBe("TipoTermoRemete a");
+  });
+
   it("mostra as remissivas que o bloco já tem, “ver” e “ver também”", async () => {
     await abrir([{ de: "Psicanálise", para: "Teoria psicanalítica" }, { de: "Transferência", para: "Acolhimento", tambem: true }]);
     expect(campo("Remissiva 1, de").value).toBe("Psicanálise");
