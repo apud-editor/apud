@@ -86,7 +86,7 @@ const IMPRESSAO = (pdf: Awaited<ReturnType<typeof lerPdf>>) => JSON.stringify(pd
 
 async function compilar(m: ModeloDeTeste, ajustes: Record<string, string>, mudar: (d: any) => any = (d) => d): Promise<string> {
   const norma = normaDoTrabalho(m.modelo, estilosDoApud(), ajustes);
-  if (norma.problemas.length) throw new Error(norma.problemas.map((p) => String(p.mensagem ?? p)).join("\n"));
+  if (norma.problemas.length) throw new Error(norma.problemas.map((p) => p.texto).join("\n"));
   const prova = mudar(preparado(documentoDeProva().documento));
   const doc = comoNaNorma(prova, norma.modelo);
   const typst = documentoParaTypstComLista(doc, norma.modelo, { titulo: "Documento de prova", csl: norma.csl });
