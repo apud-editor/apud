@@ -13,7 +13,7 @@ import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
 import { aMaoSemONumero, comAsMudancas } from "../citacoes/lista-a-mao";
 import { numeraNaMargem } from "../citacoes/numerico";
-import { modeloComEstiloDoZotero, modeloComEstiloPronto } from "../../scripts/prova-lib";
+import { modeloComEstiloDoZotero, modeloComEstiloPronto, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
 import { gabaritoDo } from "../../scripts/word-lib";
 import { documentoParaMarkdownComLista } from "../markdown/com-lista";
 import type { ModeloResolvido, ValoresPorElemento } from "../modelos/tipos";
@@ -1903,6 +1903,12 @@ describe("o trabalho de teste da versão 44 (3n-2b), de onde parte a 3n-2c", () 
     const i = estragado.documento.blocos.findIndex((b: { tipo: string }) => b.tipo === "lista");
     estragado.documento.blocos[i].excecoes["recuo a mais da sub-lista"] = "sob o título";
     expect(lerArquivo(JSON.stringify(estragado)).ok).toBe(false);
+    // Na cópia do modelo (um modelo da pessoa que faz a citação longa seguir o texto), também vai e volta.
+    const daPessoa = normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da revista", [["citacaoLonga", "tamanho", "como no texto"]])).modelo;
+    const comACopia: Trabalho = { ...trabalho, modelo: daPessoa, ajustes: {} };
+    const r = lerArquivo(escreverArquivo(comACopia), () => undefined);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.trabalho.modelo.valores.get("citacaoLonga")?.get("tamanho")?.texto).toBe("como no texto");
   });
 });
 
@@ -2917,6 +2923,61 @@ describe("o exemplo da versão 50 (R3g-4): as dicas das seções saem, e nada mu
   });
 });
 
+describe("os exemplos da versão 51 (R6k-3): os ajustes do texto de antes abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud de antes da R6k-3 (main em 3d3b3c6, 18/12/2026): o documento de prova na ABNT e na APA, com
+  // o "só este" de hoje num parágrafo (alinhamento, entrelinha, recuo, espaço), numa lista e numa citação longa (o
+  // tamanho), e escolhas do trabalho em "Iguais" (as Listas e a citação longa). Ao lado, o código Typst, o Word (o
+  // XML, como o npm run word) e o Markdown daquele Apud. A R6k-3 pôs o tamanho no Parágrafo e nas Listas e o "como no
+  // texto" no tamanho e na entrelinha: nada disso estava em uso, então nada pode mudar.
+  const pasta = join(import.meta.dirname, "exemplos");
+  for (const nome of ["ajustes-do-texto-abnt-versao-51", "ajustes-do-texto-apa-versao-51"]) {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    const opcoes = { titulo: t.nome, csl: n.csl };
+
+    it(`${nome}: o mesmo código Typst (o mesmo PDF), o mesmo Word e o mesmo Markdown`, async () => {
+      expect(JSON.parse(texto).versao).toBe(51);
+      expect(r.versaoDoArquivo).toBe(51);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(readFileSync(join(pasta, `${nome}.typ`), "utf8"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(readFileSync(join(pasta, `${nome}.word.xml`), "utf8"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(readFileSync(join(pasta, `${nome}.md`), "utf8"));
+    }, 60_000);
+
+    it(`${nome}: regravado na versão de hoje, abre igual`, () => {
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+    });
+  }
+});
+
+describe("o arquivo desde a 52 (R6k-3): o tamanho no “só este” do parágrafo e da lista, e o “como no texto”", () => {
+  it("vai e volta igual: o tamanho de um parágrafo e de uma lista, e “como no texto” nas escolhas e na cópia do modelo", () => {
+    const r0 = lerArquivo(readFileSync(join(import.meta.dirname, "exemplos", "ajustes-do-texto-abnt-versao-51.apud"), "utf8"));
+    if (!r0.ok) throw new Error(r0.erro);
+    const comAsNovidades = (b: Bloco): Bloco => (b.tipo === "paragrafo" || b.tipo === "lista" ? { ...b, excecoes: { ...b.excecoes, tamanho: "11 pt" } } : b);
+    const doc = r0.trabalho.documento;
+    const inicio = fimDaAbertura(doc.blocos);
+    const trabalho: Trabalho = {
+      ...r0.trabalho,
+      ajustes: { ABNT: { "Citação longa › tamanho": "como no texto", "Nota de rodapé › entrelinha": "como no texto" } },
+      documento: { ...doc, blocos: [...doc.blocos.slice(0, inicio), ...(doc.blocos.slice(inicio) as Bloco[]).map(comAsNovidades)] },
+    };
+    const escrito = escreverArquivo(trabalho);
+    expect(JSON.parse(escrito).versao).toBe(52);
+    const lido = lerArquivo(escrito);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.trabalho).toEqual(trabalho);
+    // "Como no texto" não vale no "só este": o bloco com ele está estragado.
+    const estragado = JSON.parse(escrito);
+    estragado.documento.blocos.find((b: { tipo: string }) => b.tipo === "paragrafo").excecoes = { tamanho: "como no texto" };
+    expect(lerArquivo(JSON.stringify(estragado)).ok).toBe(false);
+  });
+});
+
 describe("o arquivo desde a 51 (R3g-4): os tipos novos e o título sem a dica", () => {
   const naVersao = (versao: number, mudar: (a: any) => void) => {
     const a = JSON.parse(escreverArquivo(trabalho));
@@ -2933,7 +2994,7 @@ describe("o arquivo desde a 51 (R3g-4): os tipos novos e o título sem a dica", 
       const r = comTipo(51, tipo);
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.dados.tipo).toBe(tipo);
-      expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+      expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
       expect(comTipo(50, tipo)).toEqual({ ok: false, erro: expect.stringContaining("dados do trabalho") });
     }
     // Os 4 de antes continuam valendo nas duas; um tipo que não existe, em nenhuma.

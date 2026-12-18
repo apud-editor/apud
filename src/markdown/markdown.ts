@@ -23,7 +23,7 @@
 //     p. 15)"), ou o do Pandoc (`[@silva2020, p. 15]`), com a chave legível de
 //     cada obra (src/referencias/chave.ts) e as obras para o .bib.
 //
-// O que não sai: a aparência (margens, fonte, entrelinha, recuos), as páginas
+// O que não sai: a aparência (margens, fonte, tamanho, entrelinha, recuos), as páginas
 // (a numeração, o cabeçalho, a quebra de página, o Espaço), o índice
 // remissivo (depende das páginas) e as células juntadas de uma tabela.
 // As expressões latinas das notas (Ibid., Id.) saem por extenso: dependem da

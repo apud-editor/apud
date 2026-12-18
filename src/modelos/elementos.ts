@@ -36,7 +36,7 @@ import { normalizar, sugerir } from "../perfis/texto";
 import { IDIOMAS_DO_APUD, PALAVRAS_DOS_IDIOMAS } from "./palavras-dos-idiomas";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum } from "./valores";
+import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, ouComoNoTexto, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
@@ -1211,9 +1211,28 @@ export function propriedade(id: string, nome: string): DefinicaoDePropriedade | 
   const n = normalizar(nome);
   for (const e of linhagem(id)) {
     const achada = e.propriedades.find((p) => normalizar(p.nome) === n);
-    if (achada) return achada;
+    if (achada) return e.id === "texto" && id !== "texto" && SEGUEM_O_TEXTO.has(achada.nome) ? comoNoTextoEm(achada) : achada;
   }
   return undefined;
+}
+
+/**
+ * R6k-3: as propriedades do Texto que os outros elementos podem deixar "como no texto" (o mesmo número do Texto,
+ * também nas mudanças seguintes). Os recuos já aceitavam pelo tipo (`recuo`); o tamanho e a entrelinha aceitam em
+ * todo elemento menos no próprio Texto, que não tem de quem seguir.
+ */
+export const SEGUEM_O_TEXTO: ReadonlySet<string> = new Set(["tamanho", "entrelinha"]);
+
+const COM_COMO_NO_TEXTO = new Map<DefinicaoDePropriedade, DefinicaoDePropriedade>();
+
+/** A mesma propriedade do Texto, com o tipo que também aceita "como no texto" (fora do Texto). */
+function comoNoTextoEm(def: DefinicaoDePropriedade): DefinicaoDePropriedade {
+  let feita = COM_COMO_NO_TEXTO.get(def);
+  if (!feita) {
+    feita = { ...def, tipo: ouComoNoTexto(def.tipo) };
+    COM_COMO_NO_TEXTO.set(def, feita);
+  }
+  return feita;
 }
 
 /** O atalho que o elemento pode usar (os dele e os dos elementos de cima). */

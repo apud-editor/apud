@@ -180,13 +180,17 @@
 //      valores (TIPOS_DE_TRABALHO), e o título deixa de guardar a orientação
 //      da 16d (a conversão a tira; ela não saía no PDF, no Word nem no
 //      Markdown). Detalhes em src/arquivos/formato.ts.
+//  52. Parte R6k-3. O tamanho no "só este" do parágrafo e da lista, e "como
+//      no texto" no tamanho e na entrelinha (nas escolhas do trabalho e no
+//      modelo, nunca no "só este"). Sem conversão. Detalhes em
+//      src/arquivos/formato.ts.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 51;
+export const VERSAO_DO_FORMATO = 52;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

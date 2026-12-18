@@ -17,10 +17,11 @@
 
 import type { Bloco, Excecoes } from "../documento/modelo";
 import { listarComE, normalizar } from "../perfis/texto";
-import { atalho as definicaoDoAtalho, caminho, elemento as definicaoDoElemento, propriedade as definicaoDaPropriedade } from "./elementos";
+import { atalho as definicaoDoAtalho, caminho, elemento as definicaoDoElemento, propriedade as definicaoDaPropriedade, SEGUEM_O_TEXTO } from "./elementos";
 import { deOndeVem, propriedadeNoTexto, valorEfetivo } from "./herdar";
 import { NOME_DO_EM_BRANCO, type ModeloResolvido, type ValorNoModelo } from "./tipos";
-import { COMO_NO_TEXTO } from "./valores";
+import { COMO_NO_TEXTO, ehComoNoTexto } from "./valores";
+import type { Valor } from "../perfis/tipos";
 
 /** 3n-2a (ideia 18): o lugar da identificação e os alinhamentos da legenda valem "só esta". */
 const DA_LEGENDA = ["lugar da identificação", "alinhamento da identificação", "alinhamento da fonte"];
@@ -32,7 +33,8 @@ const DA_LEGENDA = ["lugar da identificação", "alinhamento da identificação"
  */
 const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   // 3n-2c (ideia 15): o espaço antes e depois de um parágrafo só.
-  paragrafo: ["entrelinha", "alinhamento", "recuo da primeira linha", "espaço antes", "espaço depois"],
+  // R6k-3: o tamanho de um parágrafo só (a letra continua a do trabalho).
+  paragrafo: ["entrelinha", "alinhamento", "recuo da primeira linha", "espaço antes", "espaço depois", "tamanho"],
   // 3n-2c (ideia 16): o tamanho de um título só.
   titulos: ["destaque", "posição", "numerar sozinho", "maiúsculas sozinho", "página nova", "tamanho"],
   // Etapa 3b: a citação longa (revistas pedem outro recuo, outro tamanho...).
@@ -50,7 +52,8 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "abertura.pecas.banca": ["posição", "afastar", "espaço antes", "tamanho"],
   // Etapa 3d: o que a régua do Word deixa fazer à mão numa lista, numa figura,
   // numa tabela ou numa nota só. (As bordas linha a linha da tabela são da 3f.)
-  listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
+  // R6k-3: e o tamanho de uma lista só (o marcador, as sub-listas e os parágrafos seguintes de um item vão junto).
+  listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento", "tamanho"],
   "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", ...DA_LEGENDA],
   "ilustracoes.tabela": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho", ...DA_LEGENDA],
   // Etapa 3l-1: o quadro feito como tabela aceita o mesmo "só este" da tabela.
@@ -135,6 +138,13 @@ export const DE_ESTE_BLOCO = "este bloco";
 export const ORIGEM_DA_EXCECAO = "só este";
 
 /**
+ * R6k-3: no "só este" de um bloco, o tamanho e a entrelinha não aceitam "como no texto" (para o bloco seguir o
+ * elemento, basta tirar a exceção). Os recuos continuam aceitando, como antes.
+ */
+const comoNoTextoRecusado = (propriedade: string, valor: Valor) => SEGUEM_O_TEXTO.has(propriedade) && ehComoNoTexto(valor);
+const ERRO_DO_COMO_NO_TEXTO = (propriedade: string) => `“${COMO_NO_TEXTO}” não vale no “só este” de “${propriedade}”: para seguir o texto, tire a exceção.`;
+
+/**
  * Confere as exceções de um bloco, como vêm do arquivo. Devolve as exceções
  * com os valores escritos do jeito do Apud ("1,5", "centralizado"), ou o
  * motivo do erro. Lista vazia vira undefined (o bloco fica sem o campo).
@@ -148,6 +158,7 @@ export function conferirExcecoes(elemento: string, v: unknown): { ok: true; exce
     if (typeof escrito !== "string") return { ok: false, erro: `a exceção “${nome}” está estragada` };
     const lido = definicaoDaPropriedade(elemento, aceito)!.tipo.ler(escrito, aceito);
     if (!lido.ok) return { ok: false, erro: lido.erro };
+    if (comoNoTextoRecusado(aceito, lido.valor)) return { ok: false, erro: ERRO_DO_COMO_NO_TEXTO(aceito) };
     saida[aceito] = lido.texto;
   }
   return { ok: true, ...(Object.keys(saida).length ? { excecoes: saida } : {}) };
@@ -290,6 +301,7 @@ export function mudarSoEste(modelo: ModeloResolvido, elemento: string, excecoes:
   }
   const lido = lerValorNovo(elemento, aceito, escrito);
   if (!lido.ok) return lido;
+  if (SEGUEM_O_TEXTO.has(aceito) && normalizar(lido.texto) === COMO_NO_TEXTO) return { ok: false, erro: ERRO_DO_COMO_NO_TEXTO(aceito) };
   const doElemento = valorEfetivo(modelo, elemento, aceito);
   const novas: Excecoes = { ...(excecoes ?? {}) };
   for (const k of Object.keys(novas)) if (normalizar(k) === normalizar(aceito)) delete novas[k];

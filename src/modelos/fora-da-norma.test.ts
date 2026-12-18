@@ -113,3 +113,17 @@ describe("fora da norma: a página impressa e a numeração (etapa 3k-1a)", () =
     expect(foraDaNormaNasEscolhas(abnt, m)).toEqual([]);
   });
 });
+
+describe("“como no texto” compara o número que vale, não a palavra (R6k-3)", () => {
+  it("ABNT: a citação longa “como no texto” sai da norma com o texto em 12 pt e fica nela com o texto em 10 pt", () => {
+    const com12 = foraDaNormaNasEscolhas(abnt, comEscolhas("abnt.txt", { "Citação longa › tamanho": "como no texto" }));
+    expect(com12).toMatchObject([{ elemento: "citacaoLonga", propriedade: "tamanho", valor: "12 pt", pedido: "10 pt" }]);
+    const com10 = foraDaNormaNasEscolhas(abnt, comEscolhas("abnt.txt", { "Citação longa › tamanho": "como no texto", "Texto › tamanho": "10 pt" }));
+    // O texto em 10 pt sai da norma (ela pede 12 pt); a citação, que fica em 10 pt como a norma pede, não.
+    expect(com10.map((f) => f.elemento)).toEqual(["texto"]);
+  });
+
+  it("APA: a citação longa “como no texto” fica na norma (a APA pede a letra do texto); a entrelinha também", () => {
+    expect(foraDaNormaNasEscolhas(apa, comEscolhas("apa.txt", { "Citação longa › tamanho": "como no texto", "Citação longa › entrelinha": "como no texto" }))).toEqual([]);
+  });
+});

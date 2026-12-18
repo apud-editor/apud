@@ -108,7 +108,7 @@ const FOLHAS_QUE_NAO_SAEM: ReadonlySet<string> = new Set([...FOLHAS_MONTADAS, "f
  */
 function avisosDoMarkdown(doc: Documento, modelo: ModeloResolvido): string[] {
   const doTexto = textoDe(doc);
-  const avisos = ["A aparência (margens, fonte, entrelinha, recuos) e as páginas (número, cabeçalho, quebra de página, Espaço) não saem: o Markdown guarda a estrutura e o texto."];
+  const avisos = ["A aparência (margens, fonte, tamanho, entrelinha, recuos) e as páginas (número, cabeçalho, quebra de página, Espaço) não saem: o Markdown guarda a estrutura e o texto."];
   if (pecasDe(doc).some((b) => FOLHAS_QUE_NAO_SAEM.has(b.tipo))) {
     avisos.push("A capa, a folha de rosto, o sumário e as outras folhas da Abertura não saem como folhas: o título, os autores e os outros dados ficam no alto do arquivo, e os resumos e os agradecimentos saem como texto.");
   }
