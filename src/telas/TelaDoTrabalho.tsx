@@ -23,6 +23,7 @@ import {
 import { avisar } from "../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import SeloDoModelo from "./moldura/SeloDoModelo";
+import { MarcaDeEstado } from "../pecas/Etiqueta";
 import { separarAEscolha } from "../trazer/texto/abrir";
 import { armazenamento, arquivosDeFora, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, type Trabalho } from "../arquivos/formato";
@@ -51,8 +52,8 @@ import { estilosEmbutidos, textoNoModelo } from "../modelos/embutidos";
 import { opcoesDeModelo, problemaDoNome } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
-import JanelaOModeloMudou from "./JanelaOModeloMudou";
-import { frasePorQuantidade, linhasDoModeloMudou } from "./o-modelo-mudou";
+import JanelinhaDoModeloMudou, { type DecisaoDaMudanca } from "./moldura/JanelinhaDoModeloMudou";
+import { chavesAtualizadas, frasePorQuantidade, linhasDoModeloMudou, todasDecididas } from "./o-modelo-mudou";
 import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { trabalhoComModeloNovo } from "../modelos/mudou";
 import { JanelaDoNome } from "./JanelasDosModelos";
@@ -683,6 +684,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   // "O modelo mudou" (4b-3): a pergunta que veio ao abrir, a janela aberta e o aviso do que foi decidido.
   const [modeloMudou, setModeloMudou] = useState(perguntaDoModelo);
   const [mudouAberta, setMudouAberta] = useState(false);
+  // O que a pessoa já decidiu em cada linha da pergunta, e a cópia do modelo de antes da primeira decisão (as contas partem dela).
+  const [decisoesDoModelo, setDecisoesDoModelo] = useState<Record<number, DecisaoDaMudanca>>({});
+  const origemDoModelo = useRef<{ modelo: ModeloResolvido; ajustes: typeof trabalho.ajustes } | null>(null);
+  const marcaDoModelo = useRef<HTMLButtonElement>(null);
   /** Depois de um colar com o que não veio: abre a janela do que não veio (o menu Editar a oferece; R6a). */
   const [verOQueNaoVeio, setVerOQueNaoVeio] = useState<(() => void) | null>(null);
   const [avisoDoModelo, setAvisoDoModelo] = useState<string | null>(null);
@@ -716,37 +721,63 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
 
 
   /**
-   * A pessoa decidiu sobre o que o modelo mudou: aplica as mudanças marcadas na
-   * cópia do modelo do trabalho (as escolhas dele continuam por cima) e grava.
-   * O que ficou sem marca é lembrado no arquivo e não é perguntado de novo.
+   * A pessoa decidiu sobre o que o modelo mudou (R6k): uma linha de cada vez, na janelinha, e vale na hora. Cada decisão refaz a
+   * conta a partir da cópia do modelo como estava quando a pergunta chegou: as linhas em "Atualizar" entram, as outras ficam como
+   * estavam. Com todas decididas, a pergunta acaba e a marca some. O aviso traz o "Desfazer" (o que estava antes da decisão).
    */
-  const aplicarModeloMudou = (aceitas: string[]) => {
+  const decidirModeloMudou = (novas: Record<number, DecisaoDaMudanca>) => {
     if (!modeloMudou) return;
+    const antes = { modelo: modeloAtual.current, ajustes: ajustes.current, decisoes: decisoesDoModelo, pergunta: modeloMudou, origem: origemDoModelo.current };
     try {
       const { atual, mudou } = modeloMudou;
-      const feito = trabalhoComModeloNovo({ ...trabalho, modelo: modeloAtual.current, ajustes: ajustes.current }, atual, aceitas);
+      origemDoModelo.current ??= { modelo: modeloAtual.current, ajustes: ajustes.current };
+      const linhas = linhasDoModeloMudou(mudou);
+      const aceitas = chavesAtualizadas(linhas, novas);
+      const feito = trabalhoComModeloNovo({ ...trabalho, modelo: origemDoModelo.current.modelo, ajustes: origemDoModelo.current.ajustes }, atual, aceitas);
       // Antes de trocar: um modelo que não monta (com as escolhas do trabalho) não entra.
       normaDoTrabalho(feito.trabalho.modelo, estilosEmbutidos(), feito.trabalho.ajustes[feito.trabalho.modelo.identificacao.nome] ?? {});
-      const linhas = linhasDoModeloMudou(mudou);
-      const marcadas = new Set(aceitas);
-      const aplicadas = linhas.filter((l) => l.chaves.every((c) => marcadas.has(c))).length;
       ajustes.current = feito.trabalho.ajustes;
       usarModelo(feito.trabalho.modelo, false);
+      const completo = todasDecididas(linhas, novas);
+      setDecisoesDoModelo(novas);
+      if (completo) {
+        setModeloMudou(undefined);
+        setMudouAberta(false);
+        origemDoModelo.current = null;
+        setDecisoesDoModelo({});
+      }
+      const atualizadas = linhas.filter((_, i) => novas[i] === "atualizar").length;
       const saidas = feito.escolhasQueSairam.length;
-      setAvisoDoModelo(
-        (aplicadas === linhas.length
+      const frase = completo
+        ? atualizadas === linhas.length
           ? "As mudanças do modelo foram aplicadas neste trabalho."
-          : aplicadas === 0
+          : atualizadas === 0
             ? "O trabalho continua como estava. O Apud não vai perguntar de novo sobre estas mudanças."
-            : `Foram aplicadas ${aplicadas} de ${frasePorQuantidade(linhas.length)}. As outras ficam como estavam, e o Apud não vai perguntar de novo sobre elas.`) +
-          (saidas ? ` ${saidas === 1 ? "Uma escolha sua saiu" : `${saidas} escolhas suas saíram`} porque o modelo não ${saidas === 1 ? "a aceita" : "as aceita"} mais.` : ""),
-      );
-      setModeloMudou(undefined);
-      setMudouAberta(false);
+            : `Foram atualizadas ${atualizadas} de ${frasePorQuantidade(linhas.length)}. As outras ficam como estavam, e o Apud não vai perguntar de novo sobre elas.`
+        : `${atualizadas} de ${frasePorQuantidade(linhas.length)} atualizadas.`;
+      avisar({
+        texto: frase + (saidas ? ` ${saidas === 1 ? "Uma escolha sua saiu" : `${saidas} escolhas suas saíram`} porque o modelo não ${saidas === 1 ? "a aceita" : "as aceita"} mais.` : ""),
+        acoes: [
+          {
+            rotulo: "Desfazer",
+            aoClicar: () => {
+              ajustes.current = antes.ajustes;
+              usarModelo(antes.modelo, false);
+              origemDoModelo.current = antes.origem;
+              setDecisoesDoModelo(antes.decisoes);
+              setModeloMudou(antes.pergunta);
+            },
+          },
+        ],
+      });
     } catch (e) {
       setMudouAberta(false);
       setProblema(`Não consegui aplicar as mudanças do modelo: ${(e as Error).message}.`);
     }
+  };
+  const decidirTudoDoModelo = (decisao: DecisaoDaMudanca) => {
+    if (!modeloMudou) return;
+    decidirModeloMudou(Object.fromEntries(linhasDoModeloMudou(modeloMudou.mudou).map((_, i) => [i, decisao])));
   };
 
   /** No Editor de modelo: o modelo mudou (uma regra, Descartar, Salvar). O texto de exemplo se refaz com ele. */
@@ -1063,12 +1094,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [erroDeExportar]);
-  // O modelo mudou desde que o trabalho foi feito: o aviso ao abrir, e Modelo › Ver o que mudou… enquanto durar (a marca
-  // de estado no cabeçalho é da R6j).
+  // O modelo mudou desde que o trabalho foi feito: o aviso ao abrir, a marca "Modelo mudou" no cabeçalho e Modelo › Ver o que
+  // mudou… enquanto durar.
   useEffect(() => {
     if (!modeloMudou || edicao) return;
     return avisar({
-      texto: `O modelo ${modeloMudou.atual.identificacao.nome} mudou desde que este trabalho foi feito: ${frasePorQuantidade(linhasDoModeloMudou(modeloMudou.mudou).length)} para você decidir.`,
+      texto: `O modelo ${modeloMudou.atual.identificacao.nome} mudou`,
       acoes: [{ rotulo: "Ver o que mudou", aoClicar: () => setMudouAberta(true) }],
     });
     // Só uma vez, ao abrir (ou quando o modelo muda de novo).
@@ -1129,8 +1160,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
             dica={`${nomeDoModelo(modeloAtual.current)} · trocar o modelo`}
             itens={() => itensDosModelos({ norma: modeloAtual.current.identificacao.id, modelos: opcoes, aoTrocarNorma: trocarNorma, aoSalvarComoModelo: () => setSalvarComoModelo(true) }).filter((i) => i.tipo !== "separador" || i.id !== "sep-modelos")}
           />
-          {/* O lugar das marcas de estado ("Modelo mudou", "Obras travadas"), que chegam na R6j e na R6k. */}
-          <span className="md-cabecalho__marcas" />
+          {/* O lugar das marcas de estado: "Modelo mudou" primeiro, depois "Obras travadas" (R6j). */}
+          <span className="md-cabecalho__marcas">
+            {modeloMudou && !edicao ? (
+              <MarcaDeEstado ref={marcaDoModelo} aoClicar={() => setMudouAberta((a) => !a)} aberta={mudouAberta} nome={`O modelo ${modeloMudou.atual.identificacao.nome} mudou: ver o que mudou`}>
+                Modelo mudou
+              </MarcaDeEstado>
+            ) : null}
+          </span>
           <span className="md-cabecalho__resto" data-tauri-drag-region />
           <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
@@ -1360,7 +1397,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         />
       )}
       {mudouAberta && modeloMudou && (
-        <JanelaOModeloMudou nomeDoModelo={modeloMudou.atual.identificacao.nome} mudou={modeloMudou.mudou} aoAplicar={aplicarModeloMudou} aoAdiar={() => setMudouAberta(false)} />
+        <JanelinhaDoModeloMudou
+          nomeDoModelo={modeloMudou.atual.identificacao.nome}
+          mudou={modeloMudou.mudou}
+          decisoes={decisoesDoModelo}
+          aoDecidir={(linha, decisao) => decidirModeloMudou({ ...decisoesDoModelo, [linha]: decisao })}
+          aoDecidirTudo={decidirTudoDoModelo}
+          ancora={marcaDoModelo}
+          aoFechar={() => setMudouAberta(false)}
+        />
       )}
       {janelaDeExportar && (
         <JanelaDeExportar

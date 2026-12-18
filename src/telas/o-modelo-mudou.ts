@@ -165,3 +165,16 @@ export function quantasMudancas(mudou: ModeloMudou): number {
 export function frasePorQuantidade(n: number): string {
   return n === 1 ? "1 mudança" : `${n} mudanças`;
 }
+
+/** O que a pessoa escolheu em cada linha da janelinha (pelo número da linha). */
+export type DecisoesDoModeloMudou = Readonly<Record<number, "manter" | "atualizar">>;
+
+/** As chaves que entram: as das linhas em "Atualizar". As outras (decididas ou não) ficam como estavam. */
+export function chavesAtualizadas(linhas: readonly LinhaDoModeloMudou[], decisoes: DecisoesDoModeloMudou): string[] {
+  return linhas.flatMap((l, i) => (decisoes[i] === "atualizar" ? l.chaves : []));
+}
+
+/** Toda linha já tem a decisão dela: a pergunta acaba, e a marca do cabeçalho some. */
+export function todasDecididas(linhas: readonly LinhaDoModeloMudou[], decisoes: DecisoesDoModeloMudou): boolean {
+  return linhas.every((_, i) => !!decisoes[i]);
+}
