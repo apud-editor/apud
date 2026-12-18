@@ -32,6 +32,11 @@
 }
 .cfg-conteudo .pc-linha.dd-linha[data-cheia] > .pc-controle {
   grid-row: 2;
+  justify-content: stretch;
+}
+.cfg-conteudo .pc-linha.dd-linha[data-cheia] > .pc-controle > .mb {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .cfg-conteudo .pc-linha.dd-linha > .pc-nota,
 .cfg-conteudo .pc-linha.dd-linha > .dd-erro {

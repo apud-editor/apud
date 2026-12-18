@@ -66,4 +66,11 @@ describe("as telas da escrita refeitas na R6m-1, sem as peças de antes da refor
     for (const velho of ["abertura-recolhida.css", "cronograma-e-indice.css", "escolhas-do-autor.css", "como-entra-no-texto.css"]) expect(indice, velho).not.toContain(velho);
     for (const novo of ["janelas-da-escrita.css", "janelinhas-do-texto.css", "configuracoes-dados.css", "notas-e-fora-da-norma.css", "abertura-adicionar.css", "afiliacoes.css"]) expect(indice, novo).toContain(`@import "./${novo}";`);
   });
+
+  it("a banca (linha inteira) não fica empurrada para a direita da linha de Configurações › Dados", () => {
+    // A linha de antes (`.cfg-conteudo .pc-linha > .pc-controle`) alinha o conteúdo ao fim; na linha inteira ele tem de esticar.
+    const css = codigo("src/estilo/configuracoes-dados.css");
+    expect(css).toMatch(/\.dd-linha\[data-cheia\] > \.pc-controle \{[^}]*justify-content: stretch;/);
+    expect(css).toMatch(/\.dd-linha\[data-cheia\] > \.pc-controle > \.mb \{[^}]*flex: 1 1 auto;/);
+  });
 });
