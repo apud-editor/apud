@@ -1,190 +1,112 @@
-// A janelinha do ⚙ e o quadro da barra, desenhados sem navegador (etapa 2c da v2).
+// A janelinha do ⚙ (R6k: na peça Janelinha, três linhas por tipo de bloco) e as linhas que ela e o painel completo leem
+// (editor/janelinha.ts), desenhadas sem navegador.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
-import { JanelinhaDoBloco } from "./Ajustes";
-import { excecoesDoBloco, linhasDaJanelinha, nomeDoBloco, origemDaJanelinha, type BlocoAjustavel } from "./janelinha";
+import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
+import { excecoesDoBloco, linhasDaJanelinha, nomeDoBloco, type BlocoAjustavel } from "./janelinha";
 
 const abnt = carregarModelo("abnt.txt");
 const nada = () => {};
+const ancora = { current: null };
 
-function janelinha(
-  bloco: BlocoAjustavel,
-  aplicarA: "todos" | "este",
-  extra: { avisos?: string[]; erro?: string | null; podeMover?: { cima: boolean; baixo: boolean }; transformar?: boolean } = {},
-) {
+function janelinha(bloco: BlocoAjustavel, aplicarA: "todos" | "este", extra: { erro?: string | null; avancadas?: boolean } = {}) {
   return renderToStaticMarkup(
-    createElement(JanelinhaDoBloco, {
+    createElement(JanelinhaDeAjustes, {
       nome: nomeDoBloco(bloco),
-      origem: origemDaJanelinha(abnt, bloco, aplicarA),
-      linhas: linhasDaJanelinha(abnt, "disciplina", bloco, aplicarA),
-      aplicarA,
-      excecoes: excecoesDoBloco(bloco),
-      avisos: extra.avisos ?? [],
-      erro: extra.erro ?? null,
-      aoMudarAplicarA: nada,
+      ancora,
+      linhas: linhasDoEngrenagem(linhasDaJanelinha(abnt, "disciplina", bloco, aplicarA), bloco),
       aoEscolher: nada,
+      excecoes: excecoesDoBloco(bloco),
       aoVoltar: nada,
       aoFechar: nada,
-      podeMover: extra.podeMover ?? { cima: true, baixo: true },
-      aoMover: nada,
-      ...(extra.transformar ? { transformar: { tipoAtual: "texto", aoEscolher: nada } } : {}),
+      erro: extra.erro ?? null,
+      ...(extra.avancadas ? { aoAvancadas: nada } : {}),
     }),
   );
 }
 
+const rotulos = (bloco: BlocoAjustavel) => linhasDoEngrenagem(linhasDaJanelinha(abnt, "disciplina", bloco, "este"), bloco).map((l) => l.rotulo);
+
 const paragrafo: BlocoAjustavel = { elemento: "paragrafo", tipo: "parágrafo" };
 const titulo: BlocoAjustavel = { elemento: "titulos.nivel1", tipo: "título", nivel: 1 };
+const citacao: BlocoAjustavel = { elemento: "citacaoLonga", tipo: "citação longa" };
 
-describe("a janelinha do parágrafo", () => {
-  const html = janelinha(paragrafo, "todos");
+describe("o ⚙ mostra só os valores do tipo de bloco, em até três linhas (UX 3.4)", () => {
+  it("parágrafo: entrelinha, alinhamento e recuo da primeira linha", () => {
+    expect(rotulos(paragrafo)).toEqual(["Entrelinha", "Alinhamento", "Recuo da primeira linha"]);
+  });
+  it("título: tamanho, negrito e página nova", () => {
+    expect(rotulos(titulo)).toEqual(["Tamanho", "Negrito", "Começar em página nova"]);
+  });
+  it("citação longa: tamanho, entrelinha e recuo à esquerda", () => {
+    expect(rotulos(citacao)).toEqual(["Tamanho", "Entrelinha", "Recuo à esquerda"]);
+  });
+  it("a letra e o tamanho do texto (do trabalho todo) não estão no ⚙: são da barra", () => {
+    const todos = linhasDaJanelinha(abnt, "disciplina", paragrafo, "este");
+    expect(todos.some((l) => l.doTrabalho)).toBe(true);
+    expect(linhasDoEngrenagem(todos, paragrafo).some((l) => l.doTrabalho)).toBe(false);
+  });
+  it("nenhum tipo passa de três linhas", () => {
+    const tipos: BlocoAjustavel[] = [paragrafo, titulo, citacao, { elemento: "listas", tipo: "lista" }, { elemento: "ilustracoes.figura", tipo: "figura" }, { elemento: "ilustracoes.tabela", tipo: "tabela" }, { elemento: "nota", tipo: "nota" }];
+    for (const b of tipos) expect(rotulos(b).length, b.tipo).toBeLessThanOrEqual(3);
+  });
+});
 
-  it("é uma janela com o nome do bloco no alto, sem as duas linhas de explicação (17e-B)", () => {
+describe("a janelinha desenhada", () => {
+  const html = janelinha(paragrafo, "este", { avancadas: true });
+
+  it("é uma janelinha com o nome do bloco no título, sem “Aplicar a”, sem “Transformar em…” e sem setas de mover", () => {
     expect(html).toContain('role="dialog"');
-    expect(html).toContain('aria-label="Ajustes: Parágrafo"');
-    expect(html).not.toContain("Vale no PDF");
-    expect(html).not.toContain('class="janelinha-origem"');
-    // De onde vem o valor não some: fica ao passar o mouse no nome.
-    expect(html).toMatch(/<strong title="Do modelo ABNT[^"]*">Parágrafo<\/strong>/);
+    expect(html).toMatch(/<h2[^>]*>Parágrafo<\/h2>/);
+    expect(html).not.toContain("Aplicar a");
+    expect(html).not.toContain("Transformar");
+    expect(html).not.toContain("Mover para");
+    expect(html).not.toContain("O trabalho todo");
   });
-
-  it("o pé com “Mais opções…” fica fora do meio que rola, sempre à vista (17e-B)", () => {
-    const aoMeio = html.indexOf('class="janelinha-corpo"');
-    const aoPe = html.indexOf('class="janelinha-pe"');
-    expect(aoMeio).toBeGreaterThan(0);
-    expect(aoPe).toBeGreaterThan(aoMeio);
-    // O que rola termina antes do pé; “Mais opções…” só aparece depois do pé começar.
-    expect(html.indexOf("Mais opções…")).toBeGreaterThan(aoPe);
-    expect(html.slice(aoMeio, aoPe)).not.toContain("Mais opções…");
+  it("mostra as três linhas com o valor do modelo marcado", () => {
+    expect(html).toMatch(/aria-checked="true"[^>]*>1,5</);
+    expect(html).toContain("Alinhamento");
+    expect(html).toContain("Recuo da 1ª linha");
   });
-
-  it("escolhe entre “Todos os iguais” e “Só este”, e diz qual está valendo", () => {
-    expect(html).toMatch(/<button[^>]*class="on"[^>]*aria-pressed="true"[^>]*>Todos os iguais<\/button>/);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Só este<\/button>/);
+  it("sem exceção não oferece “Voltar ao modelo”; as opções avançadas ficam no pé", () => {
+    expect(html).not.toContain("Voltar ao modelo");
+    expect(html).toContain("Opções avançadas…");
   });
-
-  it("mostra espaçamento, alinhamento e recuo, com o valor do modelo marcado", () => {
-    expect(html).toContain("Entrelinha");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>1,5<\/button>/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Justificado<\/button>/);
-    expect(html).toContain("Recuo da primeira linha");
+  it("com exceção em “só este”, a linha fica marcada e o pé oferece “Voltar ao modelo”", () => {
+    const html2 = janelinha({ ...titulo, excecoes: { posição: "centralizado", tamanho: "16 pt" } }, "este");
+    expect(html2).toContain("Voltar ao modelo");
+    expect(html2).toMatch(/aj-linha"[^>]*data-diferente/);
   });
-
-  it("não oferece “Voltar ao do modelo” sem exceção, e o painel completo ainda está apagado", () => {
-    expect(html).not.toContain("Voltar ao do modelo");
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Mais opções…<\/button>/);
-  });
-});
-
-describe("a fonte e o tamanho do trabalho no ⚙ do parágrafo (3b)", () => {
-  const html = janelinha(paragrafo, "este");
-
-  it("ficam numa parte própria, “O trabalho todo”, que vale mesmo em “Só este”", () => {
-    expect(html).toContain('aria-label="O trabalho todo"');
-    const parte = html.slice(html.indexOf('aria-label="O trabalho todo"'));
-    expect(parte).not.toContain("valem para todo o texto");
-    expect(parte).toMatch(/aria-pressed="true"[^>]*>Times New Roman<\/button>/);
-    for (const f of ["Arial", "Calibri", "Georgia"]) expect(parte).toMatch(new RegExp(`aria-pressed="false"[^>]*>${f}</button>`));
-    expect(parte).toMatch(/aria-pressed="true"[^>]*>12<\/button>/);
-  });
-
-  it("a citação longa tem a janelinha dela, sem a parte do trabalho todo", () => {
-    const citacao = janelinha({ elemento: "citacaoLonga", tipo: "citação longa" }, "todos");
-    expect(citacao).toContain('aria-label="Ajustes: Citação longa"');
-    expect(citacao).toContain("Recuo à esquerda");
-    expect(citacao).toContain("Espaço antes e depois");
-    expect(citacao).not.toContain("O trabalho todo");
-  });
-});
-
-describe("mover para cima e para baixo (2d)", () => {
-  /** O botão com esse nome (o de mover só tem o ícone: o nome é o aria-label), pelo HTML (cada botão vai de `<button` até `</button>`). */
-  const botao = (html: string, nome: string) => html.split("<button").find((b) => b.includes(`aria-label="${nome}"`)) ?? "";
-
-  it("a janelinha oferece os dois botões, na mesma linha do “Transformar em…”", () => {
-    const html = janelinha(paragrafo, "todos", { transformar: true });
-    expect(html).toContain('aria-label="Transformar e mudar de lugar"');
-    const linha = html.slice(html.indexOf('aria-label="Transformar e mudar de lugar"'));
-    expect(linha.indexOf("Transformar em…")).toBeLessThan(linha.indexOf('aria-label="Mover para cima"'));
-    expect(linha.indexOf('aria-label="Mover para cima"')).toBeLessThan(linha.indexOf('aria-label="Mover para baixo"'));
-    // Os botões de mover só têm o ícone.
-    expect(botao(html, "Mover para cima")).toContain("<svg");
-    expect(botao(html, "Mover para cima")).not.toContain(">Mover para cima<");
-  });
-
-  it("sem “Transformar em…” (a figura, a tabela), os botões de mover ficam na linha deles", () => {
-    const html = janelinha(paragrafo, "todos");
-    expect(html).toContain('aria-label="Mudar de lugar"');
-    expect(botao(html, "Mover para cima")).not.toBe("");
-    expect(botao(html, "Mover para baixo")).not.toBe("");
-    expect(botao(html, "Mover para cima")).not.toContain("disabled");
-    expect(botao(html, "Mover para baixo")).not.toContain("disabled");
-  });
-
-  it("no primeiro bloco o de cima fica apagado; no último, o de baixo", () => {
-    const primeiro = janelinha(paragrafo, "todos", { podeMover: { cima: false, baixo: true } });
-    expect(botao(primeiro, "Mover para cima")).toContain("disabled");
-    expect(botao(primeiro, "Mover para baixo")).not.toContain("disabled");
-    const ultimo = janelinha(paragrafo, "todos", { podeMover: { cima: true, baixo: false } });
-    expect(botao(ultimo, "Mover para baixo")).toContain("disabled");
-    expect(botao(ultimo, "Mover para cima")).not.toContain("disabled");
-  });
-});
-
-describe("a janelinha do título", () => {
-  const html = janelinha(titulo, "todos");
-
-  it("tem interruptores para destaque, número, maiúsculas e página nova", () => {
-    for (const rotulo of ["Negrito", "Itálico", "Sublinhado", "Numerar sozinho", "Maiúsculas sozinho", "Começar em página nova"]) expect(html).toContain(rotulo);
-    expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*>(?:<span>)?Numerar sozinho/);
-    expect(html).toMatch(/role="switch"[^>]*aria-checked="false"[^>]*>(?:<span>)?Itálico/);
-  });
-});
-
-describe("a janelinha de um bloco com exceção", () => {
-  const bloco: BlocoAjustavel = { ...titulo, excecoes: { posição: "centralizado" } };
-
-  it("em “só este”, marca a linha e oferece “Voltar ao do modelo”", () => {
-    const html = janelinha(bloco, "este");
-    expect(html).toContain("Só neste título: posição.");
-    expect(html).toContain("só neste");
-    expect(html).toContain("Voltar ao do modelo");
-  });
-
-  it("em “todos”, mostra o valor do modelo e não marca a linha", () => {
-    const html = janelinha(bloco, "todos");
-    expect(html).not.toContain("só neste</span>");
-    expect(html).toContain("Voltar ao do modelo");
-  });
-});
-
-describe("avisos e erros", () => {
-  it("o aviso de sair da norma aparece na janelinha", () => {
-    const html = janelinha(paragrafo, "este", { avisos: ["A ABNT pede “1,5”. Com “duplo”, o trabalho sai da norma neste ponto."] });
-    expect(html).toContain('role="status"');
-    expect(html).toContain("A ABNT pede");
-  });
-
   it("um erro aparece como alerta", () => {
-    expect(janelinha(paragrafo, "todos", { erro: "não deu" })).toContain('role="alert"');
+    expect(janelinha(paragrafo, "este", { erro: "não deu" })).toContain('role="alert"');
   });
 });
 
-describe("a janelinha da figura e da tabela, com o grupo “Legenda” (3n-4c)", () => {
-  it("o subtítulo “Legenda” sai uma vez, antes das três linhas, e os botões dos alinhamentos aparecem", () => {
-    for (const bloco of [{ elemento: "ilustracoes.figura", tipo: "figura" }, { elemento: "ilustracoes.tabela", tipo: "tabela" }] as BlocoAjustavel[]) {
-      const html = janelinha(bloco, "todos");
-      expect(html.match(/janelinha-grupo/g)).toHaveLength(1);
-      const legenda = html.indexOf("Legenda");
-      expect(legenda).toBeGreaterThan(html.indexOf("Espaço antes e depois"));
-      for (const rotulo of ["Identificação", "Alinhar a identificação", "Alinhar a fonte"]) expect(html.indexOf(rotulo), rotulo).toBeGreaterThan(legenda);
-      for (const botao of ["Em cima", "Embaixo", "À esquerda", "Centralizado", "À direita"]) expect(html, botao).toContain(botao);
-    }
+describe("as linhas do painel completo (a mesma fonte do ⚙)", () => {
+  it("o título tem interruptores para destaque, número, maiúsculas e página nova", () => {
+    const linhas = linhasDaJanelinha(abnt, "disciplina", titulo, "todos");
+    for (const rotulo of ["Negrito", "Itálico", "Sublinhado", "Numerar sozinho", "Maiúsculas sozinho", "Começar em página nova"]) expect(linhas.map((l) => l.rotulo)).toContain(rotulo);
+    expect(linhas.find((l) => l.rotulo === "Numerar sozinho")?.opcoes[0].ativa).toBe(true);
+    expect(linhas.find((l) => l.rotulo === "Itálico")?.opcoes[0].ativa).toBe(false);
   });
-
-  it("os outros blocos não ganham o subtítulo", () => {
-    expect(janelinha(paragrafo, "todos")).not.toContain("janelinha-grupo");
+  it("a figura e a tabela têm o grupo “Legenda” (3n-4c) depois das outras linhas", () => {
+    for (const bloco of [{ elemento: "ilustracoes.figura", tipo: "figura" }, { elemento: "ilustracoes.tabela", tipo: "tabela" }] as BlocoAjustavel[]) {
+      const linhas = linhasDaJanelinha(abnt, "disciplina", bloco, "todos");
+      const daLegenda = linhas.filter((l) => l.grupo === "Legenda").map((l) => l.rotulo);
+      expect(daLegenda).toEqual(["Identificação", "Alinhar a identificação", "Alinhar a fonte"]);
+    }
+    expect(linhasDaJanelinha(abnt, "disciplina", paragrafo, "todos").some((l) => l.grupo)).toBe(false);
+  });
+  it("a fonte e o tamanho do trabalho valem para o texto todo, mesmo em “só este”", () => {
+    const fonte = linhasDaJanelinha(abnt, "disciplina", paragrafo, "este").filter((l) => l.doTrabalho);
+    expect(fonte.length).toBeGreaterThan(0);
+    expect(fonte.flatMap((l) => l.opcoes).some((o) => o.rotulo === "Arial")).toBe(true);
+  });
+  it("em “só este” a linha com exceção é marcada; em “todos”, não", () => {
+    const b: BlocoAjustavel = { ...titulo, excecoes: { posição: "centralizado" } };
+    expect(linhasDaJanelinha(abnt, "disciplina", b, "este").find((l) => l.rotulo === "Posição")?.deExcecao).toBe(true);
   });
 });

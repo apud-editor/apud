@@ -4,6 +4,7 @@ import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { comportamentoDaRolagem } from "../tema/movimento";
 import { Etiqueta } from "../pecas/Etiqueta";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
+import { Janelinha } from "../pecas/Janelinha";
 import IconeDaPeca from "../pecas/Icone";
 import { avisar } from "../pecas/Aviso";
 import { focoNaAbertura } from "../editor/foco-na-abertura";
@@ -18,7 +19,6 @@ import {
   adicionarAAbertura,
   ehBlocoSolto,
   ehFolhaMontada,
-  temTextoNaAbertura,
   tirarDaAbertura,
   type Abertura,
   type Bloco,
@@ -1472,46 +1472,13 @@ function ResumoNaTela({
 // O ⚙ de um bloco da abertura
 
 function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPronto }) {
-  const caixa = useRef<HTMLDivElement>(null);
   const { bloco: b, aoFecharAjustes } = p;
-  useEffect(() => {
-    const fora = (ev: MouseEvent) => {
-      const alvo = ev.target as Element | null;
-      if (!caixa.current?.contains(alvo) && !alvo?.closest?.(".ab-engrenagem")) aoFecharAjustes();
-    };
-    const esc = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape") return;
-      ev.preventDefault();
-      aoFecharAjustes();
-    };
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", esc);
-    caixa.current?.scrollIntoView?.({ block: "nearest" });
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [aoFecharAjustes]);
-
-  const modelo = p.modelo.identificacao.nome;
-  const origem = ehFolhaMontada(b)
-    ? b.tipo === "sumario"
-      ? `Montado com os títulos do texto, na forma do modelo ${modelo}.`
-      : b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas"
-        ? `Montada com as ilustrações do texto, na forma do modelo ${modelo}.`
-      : `Montada com os dados do trabalho, na forma do modelo ${modelo}.`
-    : `O texto é seu; a forma vem do modelo ${modelo}.`;
-  const guarda = temTextoNaAbertura(b);
+  // O ⚙ do cartão é a âncora da janelinha (a peça), e o foco volta a ele ao fechar.
+  const engrenagem = { get current(): HTMLElement | null { return document.querySelector<HTMLElement>('.ab-engrenagem [aria-expanded="true"]'); } };
 
   return (
-    <div ref={caixa} className="janelinha ab-janelinha" role="dialog" aria-label={`Ajustes: ${p.nome}`}>
-      <div className="janelinha-topo">
-        <strong>{p.nome}</strong>
-        <button type="button" className="mini" aria-label="Fechar" onClick={aoFecharAjustes}>
-          ×
-        </button>
-      </div>
-      <p className="janelinha-origem">{origem}</p>
+    <Janelinha nome={`Ajustes: ${p.nome}`} titulo={p.nome} ancora={engrenagem} devolverFoco={engrenagem} aoFechar={aoFecharAjustes} largura={340}>
+      <div className="ab-janelinha">
       {b.tipo === "resumo" && (
         <label className="ab-linha ab-idioma">
           <span className="janelinha-rotulo">Idioma</span>
@@ -1594,11 +1561,11 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPron
             aoFecharAjustes();
           }}
         >
-          Mais opções…
+          Opções avançadas…
         </button>
       </div>
-      <p className="dica">{guarda ? "O texto fica guardado no trabalho e volta com “Adicionar à abertura”." : "Volta quando quiser, por “Adicionar à abertura”."}</p>
-    </div>
+      </div>
+    </Janelinha>
   );
 }
 

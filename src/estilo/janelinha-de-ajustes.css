@@ -1,0 +1,63 @@
+/* A janelinha do ⚙ (R6k): o nome do bloco no alto, até três linhas de valores e o pé ("Voltar ao modelo", "Opções
+   avançadas…"). Mora na peça Janelinha; aqui só o que vai dentro dela. */
+.aj-linhas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-8) var(--esp-4) var(--esp-4);
+}
+.aj-linha {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--esp-8);
+}
+.aj-linha--chave {
+  display: block;
+}
+.aj-linha .ap-escolha {
+  display: flex;
+}
+.aj-linha .ap-escolha__opcao {
+  flex: 1;
+  padding-left: var(--esp-4);
+  padding-right: var(--esp-4);
+}
+.aj-linha__rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* "Diferente da norma" (M-38): o nome da linha que o bloco mudou fica em `destaque` e em negrito, sem ponto. */
+.aj-linha[data-diferente] > .aj-linha__rotulo {
+  color: var(--destaque);
+  font-weight: 600;
+}
+.aj-erro {
+  margin: var(--esp-8) var(--esp-4) 0;
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.aj-pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  margin-top: var(--esp-8);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--linha-leve);
+}
+/* O que as peças da folha e os cartões da Abertura somam: a faixa e as ações (escrever só aqui, trocar a imagem, apagar). */
+.aj-extras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding: var(--esp-8) var(--esp-4) 0;
+}
+.aj-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+  margin-left: calc(-1 * var(--esp-8));
+}

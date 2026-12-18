@@ -196,6 +196,15 @@ export function ehOPadraoDaNorma(valor: string, daNorma: LinhaDoPainel["daNorma"
 }
 
 /**
+ * "Diferente da norma" (M-38): o valor de agora não é o que a norma do trabalho pede, seja qual for o modelo dele (ABNT, APA,
+ * Vancouver, o da pessoa): `daNorma` é o valor do modelo de base, sem as escolhas do trabalho nem a exceção do bloco.
+ * Sem a norma na linha (o modelo não diz nada ali), não há o que comparar.
+ */
+export function diferenteDaNorma(l: LinhaDoPainel, valor: string): boolean {
+  return !!l.daNorma && !ehOPadraoDaNorma(valor, l.daNorma);
+}
+
+/**
  * O rótulo de uma opção da lista: o valor da norma leva "· padrão" (17b, ideia 1 da decisão 37). Quando é o valor de
  * agora, a tela marca o "padrão" por fora, em cinza claro (a lista do navegador não aceita cor só numa parte do texto).
  */

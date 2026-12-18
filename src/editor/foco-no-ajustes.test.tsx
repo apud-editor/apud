@@ -62,32 +62,18 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     return texto;
   }
   const apertar = (alvo: Element, tecla: Partial<KeyboardEventInit>) => act(async () => void alvo.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...tecla })));
-  const janelinha = () => div.querySelector<HTMLElement>(".janelinha-do-bloco");
+  // A janelinha é a peça: mora num portal no corpo da página.
+  const janelinha = () => document.querySelector<HTMLElement>(".ap-janelinha");
 
-  it("o clique num campo de valor da barra (a letra) abre a janelinha, e o mesmo clique não a fecha (R6a)", async () => {
+  it("o clique num campo de valor da barra abre o menu junto, com “Todos os iguais · Só este”, e não o ⚙ (R6k)", async () => {
     await abrirOTrabalho();
-    const campo = div.querySelector<HTMLInputElement>('.md-barra__campo input[aria-label="Letra"], .md-barra__campo:nth-of-type(2) input')!;
+    const campo = div.querySelector<HTMLInputElement>('[data-campo-da-barra="entrelinha"] input')!;
     expect(campo).not.toBeNull();
-    // No navegador, o React roda os efeitos do mousedown antes de ele chegar ao documento: o "clique fora" que a janelinha
-    // acabou de ligar ouvia o mesmo mousedown e a fechava na hora (o jsdom, dentro do act(), não repete essa ordem). O
-    // campo conta como "dentro" dos ajustes, como o ⚙.
-    expect(campo.closest("[data-ajustes]")).not.toBeNull();
-    // O botão do alinhamento, que também abre os ajustes, é do mesmo jeito.
-    const alinhamento = div.querySelector('.md-barra button[aria-haspopup="dialog"][aria-label^="Alinhamento"]');
-    expect(alinhamento).not.toBeNull();
-    expect(alinhamento!.closest("[data-ajustes]")).not.toBeNull();
-    await act(async () => {
-      campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-      campo.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
-      campo.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      await espera(20);
-    });
-    expect(janelinha()).not.toBeNull();
-    // Um segundo clique no campo fecha (alternar), como o Alt+F.
     await act(async () => {
       campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
       await espera(20);
     });
+    expect(document.querySelector(".ap-menu [data-escopo]")?.textContent).toContain("Só este");
     expect(janelinha()).toBeNull();
   });
 
@@ -97,7 +83,7 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     expect(janelinha()).not.toBeNull();
     const foco = document.activeElement as HTMLElement;
     expect(janelinha()!.contains(foco)).toBe(true);
-    expect(foco.getAttribute("aria-label")).not.toBe("Fechar os ajustes");
+    expect(foco.getAttribute("aria-label")).not.toBe("Fechar");
   });
 
   it("o Esc fecha a janelinha e devolve o foco ao texto, no mesmo ponto", async () => {

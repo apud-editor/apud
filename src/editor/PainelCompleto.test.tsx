@@ -21,6 +21,13 @@ const alvo = (over: Partial<AlvoDoPainel> = {}): AlvoDoPainel => ({
   ...over,
 });
 
+/** O interruptor com este nome está ligado? (A peça é um campo de marcar: o `checked` fica no `input` depois do nome.) */
+const interruptor = (html: string, nome: string) => {
+  const m = new RegExp(`${nome}</span><input([^>]*)/>`).exec(html);
+  if (!m) throw new Error(`não achei o interruptor “${nome}”`);
+  return m[1].includes('checked=""');
+};
+
 const desenhar = (a: AlvoDoPainel | null) =>
   renderToStaticMarkup(<PainelCompleto alvo={a} base={abnt} modelo={abnt} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />);
 
@@ -36,8 +43,7 @@ describe("o painel completo", () => {
 
   it("abre em “Só este” quando o bloco já tem exceção, e a mostra como exceção", () => {
     const html = desenhar(alvo({ excecoes: { alinhamento: "centralizado" } }));
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Só este|Só este[^<]*<\/button>/);
-    expect(html).toContain("só este");
+    expect(html).toMatch(/aria-checked="true"[^>]*>Só este/);
   });
 
   it("serve para lista, figura, tabela e nota", () => {
@@ -53,14 +59,13 @@ describe("o painel completo", () => {
     }
   });
 
-  it("as linhas de medida e de espaço trazem a lista com “Personalizar…” (4b-5)", () => {
+  it("as linhas de medida e de espaço são campos com lista (a lista, com “Personalizar…”, abre pelo teclado: lista-do-painel.test.tsx)", () => {
     const html = desenhar(alvo());
-    expect(html).toContain("Personalizar…");
-    // A lista traz os valores comuns do recuo, como no Word.
-    expect(html).toContain("1,25 cm");
-    const citacao = desenhar(alvo({ elemento: "citacaoLonga", nome: "Citação longa", chave: "c1" }));
-    expect(citacao).toContain("meia linha");
-    expect(citacao).toContain("6 pt");
+    expect(html).toMatch(/data-propriedade="recuo da primeira linha"[\s\S]*?role="combobox"[^>]*value="1,25 cm"/);
+    expect(html).toMatch(/data-propriedade="entrelinha"[\s\S]*?role="combobox"[^>]*value="1,5"/);
+    // Nada de caixa de seleção do navegador.
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("<option");
   });
 
   it("17d-1: nenhuma linha mostra cadeado (parecia um valor bloqueado), e o que ele dizia fica no “de onde vem”", () => {
@@ -70,28 +75,18 @@ describe("o painel completo", () => {
     expect(html).toContain("Você pode mudar");
   });
 
-  it("17d-1: o espaçamento entre linhas é uma lista com “Personalizar…”, como no Word, e não três botões", () => {
-    const html = desenhar(alvo());
-    expect(html).not.toContain("pc-botoes");
-    const entrelinha = /data-propriedade="entrelinha".*?<\/select>/s.exec(html)?.[0] ?? "";
-    expect(entrelinha).toContain('<option value="simples"');
-    expect(entrelinha).toContain('<option value="1,15"');
-    expect(entrelinha).toContain("Personalizar…");
-  });
-
-  it("o valor da norma leva “padrão” em cinza claro ao lado; com outro valor, a opção da norma leva “· padrão” (17b; 17d-1)", () => {
-    // Com o valor da norma escolhido, a palavra fica ao lado do valor (por fora, em cinza claro) e a opção continua limpa.
+  it("o valor que a norma pede não leva marca; com outro valor, o campo fica “diferente da norma” e diz o que a norma pede (M-38)", () => {
     const limpa = desenhar(alvo());
-    expect(limpa).toContain('<span class="pc-padrao"');
-    expect(limpa).not.toContain("· ABNT");
-    expect(limpa).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm<\/option>/);
-    // Com outro valor, a palavra sai de lá e a opção da norma a leva no texto. O valor da opção é sempre o puro (vai para o modelo).
+    expect(limpa).not.toContain("data-diferente");
+    expect(limpa).not.toContain("na ABNT:");
     const r = mudarNoModelo(abnt, modeloAPartirDe(abnt, "Faculdade X", { codigo: "m-1a2b3c4d" }), "paragrafo", [["recuo da primeira linha", "2 cm"]]);
     if (!r.ok) throw new Error(r.erro);
+    // Pelo modelo da pessoa, o recuo é outro, mas a norma do trabalho (a ABNT, de que ele parte) continua pedindo 1,25 cm.
     const outro = renderToStaticMarkup(<PainelCompleto alvo={alvo()} base={abnt} modelo={porCimaDe(abnt, r.modelo)} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />);
-    expect(outro).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm · padrão<\/option>/);
-    expect(outro).not.toContain("2 cm · padrão");
-    expect(outro).not.toContain("1,25 cm</option>");
+    const linha = /<div class="pc-linha[^>]*data-propriedade="recuo da primeira linha"[\s\S]*?<\/div><\/div><\/div>/.exec(outro)?.[0] ?? "";
+    expect(linha).toContain("data-diferente");
+    expect(linha).toContain("na ABNT: 1,25 cm");
+    expect(linha).toContain('value="2 cm"');
   });
 
   it("sem bloco selecionado, explica em vez de ficar vazio", () => {
@@ -162,8 +157,8 @@ describe("o painel completo", () => {
     const html = desenhar(alvo({ elemento: "abertura.sumario", nome: "Sumário", chave: "s", linhas: ["destaque, nível 1", "destaque, nível 2"] }));
     expect(html.match(/Como no título/g)).toHaveLength(2);
     // Valendo “como no título”, o botão está ligado e os destaques, não.
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Como no título/);
-    expect(html).not.toMatch(/aria-pressed="true"[^>]*>Negrito/);
+    expect(interruptor(html, "Como no título")).toBe(true);
+    expect(interruptor(html, "Negrito")).toBe(false);
   });
 
   it("com um destaque escrito pelo modelo, o botão “Como no título” fica desligado e o destaque, ligado (3n-4c)", () => {
@@ -174,8 +169,8 @@ describe("o painel completo", () => {
         <PainelCompleto alvo={alvo({ elemento: "abertura.sumario", nome: "Sumário", chave: "s", linhas: ["destaque, nível 2"] })} base={abnt} modelo={porCimaDe(abnt, r.modelo)} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />
       </EdicaoDoModeloContexto.Provider>,
     );
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Como no título/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Negrito/);
+    expect(interruptor(html, "Como no título")).toBe(false);
+    expect(interruptor(html, "Negrito")).toBe(true);
   });
 });
 

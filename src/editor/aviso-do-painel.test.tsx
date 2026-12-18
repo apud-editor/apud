@@ -12,6 +12,7 @@ import { mudarNoModelo } from "../modelos/editar";
 import { porCimaDe } from "../modelos/herdar";
 import { EdicaoDoModeloContexto } from "./edicao-do-modelo";
 import PainelCompleto, { type AlvoDoPainel } from "./PainelCompleto";
+import { escolherNaLista } from "./teste-de-lista";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -30,13 +31,6 @@ afterEach(() => {
   act(() => raiz.unmount());
   div.remove();
 });
-
-function mudarSelect(el: HTMLSelectElement, valor: string) {
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(el, valor);
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-}
 
 describe("o aviso de fora da norma no Editor de modelo (pendência 4)", () => {
   function NoEditorDeModelo() {
@@ -62,9 +56,9 @@ describe("o aviso de fora da norma no Editor de modelo (pendência 4)", () => {
 
   it("a frase “o modelo sai da norma neste ponto” aparece uma vez só: na linha, e não também na faixa do alto", () => {
     act(() => raiz.render(createElement(NoEditorDeModelo)));
-    const espacoAntes = div.querySelector<HTMLSelectElement>("select#pc-titulos-espa-o-antes, select[id^='pc-titulos-espa']");
+    const espacoAntes = div.querySelector<HTMLInputElement>("input[id^='pc-titulos-espa']");
     expect(espacoAntes).not.toBeNull();
-    mudarSelect(espacoAntes!, "2 linhas");
+    escolherNaLista(espacoAntes!, "2 linhas");
     const aviso = "o modelo sai da norma neste ponto";
     expect(div.textContent!.split(aviso).length - 1).toBe(1);
     expect(div.querySelector(".pc-aviso")).toBeNull();

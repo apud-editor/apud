@@ -8,19 +8,15 @@
 // - A alça ⋮⋮, ao lado do ⚙, arrasta o bloco para outro lugar (arrastar.ts). A janelinha tem
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
 
-import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { lugarDaJanelinha } from "./lugar-da-janelinha";
-import { Selection } from "@tiptap/pm/state";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
-import { focarNaPeca, MARCA_DO_FECHAR } from "../telas/foco-na-peca";
 import { useArrastar } from "./arrastar";
 import { destacar } from "./destaque";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
-import { avisoParaOModelo, useEdicaoDoModelo } from "./edicao-do-modelo";
+import { useEdicaoDoModelo } from "./edicao-do-modelo";
+import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
 import { Icone } from "./icones";
-import { TransformarEm } from "./MenuDoTipo";
-import { ehTransformavel, tipoDoBloco, type TipoDoTransformar } from "./transformar";
 import { indiceDepoisDeMover, lacunaAoMover, moverBloco, podeMover } from "./mover";
 import {
   blocoAjustavel,
@@ -30,7 +26,6 @@ import {
   excecoesDoBloco,
   linhasDaJanelinha,
   nomeDoBloco,
-  origemDaJanelinha,
   type AplicarA,
   type BlocoAjustavel,
   type Escrita,
@@ -52,40 +47,6 @@ export type MudarTodos = (elemento: string, escrita: Escrita) => { ok: true; avi
 
 // ---------------------------------------------------------------------------
 // A janelinha em si (só desenho)
-
-interface PropsDaJanelinha {
-  nome: string;
-  origem: string;
-  linhas: LinhaDaJanelinha[];
-  aplicarA: AplicarA;
-  /** Propriedades com exceção neste bloco (para o "Voltar ao do modelo"). */
-  excecoes: string[];
-  avisos: string[];
-  erro: string | null;
-  aoMudarAplicarA: (a: AplicarA) => void;
-  /** `todosEm`: a escolha vale para todos os iguais desse elemento, qualquer que seja o "Aplicar a" (a fonte do trabalho). */
-  aoEscolher: (escrita: Escrita, todosEm?: string) => void;
-  aoVoltar: () => void;
-  aoFechar: () => void;
-  /** "Mais opções…": abre o painel completo. Sem isto, o botão fica apagado (a Abertura ganha o dela na 3e-3). */
-  aoMaisOpcoes?: () => void;
-  /** "Transformar em…": o tipo do bloco de agora e o que fazer ao escolher outro. Sem isto (figura, tabela, as peças da capa), a linha não aparece. */
-  transformar?: { tipoAtual: TipoDoTransformar | null; aoEscolher: (para: TipoDoTransformar) => void };
-  /** Se o bloco tem para onde andar um lugar. */
-  podeMover: { cima: boolean; baixo: boolean };
-  /** Sem "Mover para cima/baixo" (o ⚙ de uma peça no Editor de modelo). */
-  semMover?: boolean;
-  aoMover: (sentido: "cima" | "baixo") => void;
-  style?: CSSProperties;
-  /** O nome do "só este" ("Só esta", nas peças da capa) e a marca na linha com exceção. */
-  soEste?: { rotulo: string; marca: string; soNeste: string };
-  /** Mais botões de mudar de lugar (as peças da capa: "Mover para o Topo / Meio / Pé"). */
-  outrosLugares?: ReactNode;
-  /** O que vem antes do pé da janelinha (as peças da capa: escrever só aqui, apagar). */
-  extras?: ReactNode;
-  /** Uma classe a mais na janelinha (o lugar dela). */
-  classe?: string;
-}
 
 /** As linhas da janelinha (botões e chaves): a mesma lista serve à janelinha do ⚙ e à janela da nota. */
 export function LinhasDaJanelinha({
@@ -229,148 +190,6 @@ export function Personalizar({ linha, p, aoEscrever }: { linha: string; p: Perso
   );
 }
 
-export function JanelinhaDoBloco(p: PropsDaJanelinha) {
-  const soEste = p.soEste ?? { rotulo: "Só este", marca: " · só neste", soNeste: "só este" };
-  const edicao = useEdicaoDoModelo();
-  return (
-    <div
-      className={`janelinha janelinha-do-bloco ${p.classe ?? ""}`}
-      role="dialog"
-      aria-label={`Ajustes: ${p.nome}`}
-      data-ajustes=""
-      style={p.style}
-      onKeyDown={(ev) => {
-        if (ev.key === "Escape") {
-          ev.preventDefault();
-          ev.stopPropagation();
-          p.aoFechar();
-        }
-      }}
-    >
-      <div className="janelinha-topo">
-        {/* De onde vem o valor não ocupa uma linha (17e-B): fica ao passar o mouse no nome. */}
-        <strong title={edicao ? undefined : p.origem}>{p.nome}</strong>
-        <button type="button" className="fb" aria-label="Fechar os ajustes" title="Fechar (Esc)" {...{ [MARCA_DO_FECHAR]: "" }} onClick={p.aoFechar}>
-          <Icone nome="fechar" tamanho={16} />
-        </button>
-      </div>
-      <div className="janelinha-corpo">
-      {/* "Transformar em…" e "Mover" numa linha só, de botões pequenos (17e-B). */}
-      {(p.transformar || !p.semMover) && (
-        <AcoesDoBloco
-          transformar={p.transformar}
-          mover={p.semMover ? undefined : { podeMover: p.podeMover, aoMover: p.aoMover }}
-        >
-          {p.outrosLugares}
-        </AcoesDoBloco>
-      )}
-      {edicao ? (
-        // No Editor de modelo (4b-6a), tudo muda o modelo: sem "só este".
-        <p className="janelinha-origem">Muda o modelo {edicao.nome}: vale para todos os iguais.</p>
-      ) : (
-        <>
-          <p className="janelinha-rotulo">Aplicar a</p>
-          <div className="janelinha-seg" role="group" aria-label="Aplicar a">
-            <button type="button" className={p.aplicarA === "todos" ? "on" : ""} aria-pressed={p.aplicarA === "todos"} onClick={() => p.aoMudarAplicarA("todos")}>
-              Todos os iguais
-            </button>
-            <button type="button" className={p.aplicarA === "este" ? "on" : ""} aria-pressed={p.aplicarA === "este"} onClick={() => p.aoMudarAplicarA("este")}>
-              {soEste.rotulo}
-            </button>
-          </div>
-        </>
-      )}
-
-      <LinhasDaJanelinha linhas={p.linhas.filter((l) => !l.doTrabalho)} aplicarA={p.aplicarA} marca={soEste.marca} aoEscolher={(escrita, todosEm) => p.aoEscolher(escrita, todosEm)} />
-
-      {p.linhas.some((l) => l.doTrabalho) && (
-        <div className="janelinha-trabalho" role="group" aria-label="O trabalho todo">
-          <p className="janelinha-secao">O trabalho todo</p>
-          {p.linhas
-            .filter((l) => l.doTrabalho)
-            .map((l) => (
-              <div key={l.rotulo}>
-                <p className="janelinha-rotulo">{l.rotulo}</p>
-                <div className={`janelinha-seg ${l.opcoes.some((o) => o.rotulo.length > 8) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
-                  {l.opcoes.map((o) => (
-                    <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => p.aoEscolher(o.escrita, o.todosEm)}>
-                      {o.rotulo}
-                    </button>
-                  ))}
-                </div>
-                {l.personalizar && <Personalizar linha={l.rotulo} p={l.personalizar} aoEscrever={(escrita) => p.aoEscolher(escrita, l.opcoes[0]?.todosEm)} />}
-              </div>
-            ))}
-        </div>
-      )}
-
-      {p.erro && <ErroDaJanelinha texto={p.erro} />}
-      {p.avisos.map((a) => (
-        <p key={a} className="janelinha-aviso" role="status">
-          {edicao ? avisoParaOModelo(a) : a}
-        </p>
-      ))}
-
-      {p.semMover && p.outrosLugares}
-      {p.extras}
-      </div>
-
-      {/* O pé fica sempre à vista, mesmo quando a janelinha rola (17e-B). */}
-      <div className="janelinha-pe">
-        {p.excecoes.length > 0 && (
-          <button type="button" className="btn" onClick={p.aoVoltar} title={`Tira o “${soEste.soNeste}” (${p.excecoes.join(", ")}): volta a seguir o modelo.`}>
-            Voltar ao do modelo
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn"
-          disabled={!p.aoMaisOpcoes}
-          onClick={p.aoMaisOpcoes}
-          title={p.aoMaisOpcoes ? "Abre o painel completo, com todas as opções deste elemento." : "O painel completo não está disponível aqui."}
-        >
-          Mais opções…
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** "Transformar em…" e os botões de mover o bloco, numa linha só (17e-B). Os de mover só têm o ícone; o nome vem ao passar o mouse. */
-function AcoesDoBloco({
-  transformar,
-  mover,
-  children,
-}: {
-  transformar?: PropsDaJanelinha["transformar"];
-  mover?: { podeMover: { cima: boolean; baixo: boolean }; aoMover: (sentido: "cima" | "baixo") => void };
-  children?: ReactNode;
-}) {
-  const botoes = mover && (
-    <>
-      <button type="button" className="btn quadrado" aria-label="Mover para cima" title="Mover para cima" disabled={!mover.podeMover.cima} onClick={() => mover.aoMover("cima")}>
-        <Icone nome="cima" tamanho={15} />
-      </button>
-      <button type="button" className="btn quadrado" aria-label="Mover para baixo" title="Mover para baixo" disabled={!mover.podeMover.baixo} onClick={() => mover.aoMover("baixo")}>
-        <Icone nome="baixo" tamanho={15} />
-      </button>
-    </>
-  );
-  if (transformar) {
-    return (
-      <TransformarEm tipoAtual={transformar.tipoAtual} aoEscolher={transformar.aoEscolher} depois={botoes}>
-        {children}
-      </TransformarEm>
-    );
-  }
-  return (
-    <div className="janelinha-acoes" role="group" aria-label="Mudar de lugar">
-      {botoes}
-      {children}
-    </div>
-  );
-}
-
 /**
  * Os botões de uma linha da janelinha vão em duas colunas quando não cabem lado a lado: um nome comprido, ou muitas letras
  * no total (os quatro alinhamentos do painel, "À esquerda", "Justificado", "Centralizado" e "À direita", passam de uma linha).
@@ -400,23 +219,6 @@ function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): {
   return { top: r.top - f.top + folha.scrollTop, left: r.left - f.left + folha.scrollLeft, altura: r.height };
 }
 
-/** A linha onde está o cursor, se ele está dentro do bloco `indice`: o alto e o pé dela, na folha que rola. */
-function linhaDoCursorNoBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): { topo: number; base: number } | null {
-  const doc = editor.state.doc;
-  const no = doc.maybeChild(indice);
-  if (!no) return null;
-  const inicio = posDoBloco(doc, indice);
-  const cursor = editor.state.selection.head;
-  if (cursor < inicio || cursor > inicio + no.nodeSize) return null;
-  try {
-    const c = editor.view.coordsAtPos(cursor);
-    const f = folha.getBoundingClientRect();
-    return { topo: c.top - f.top + folha.scrollTop, base: c.bottom - f.top + folha.scrollTop };
-  } catch {
-    return null;
-  }
-}
-
 /** Qual bloco do topo está na altura `y` (da tela): o primeiro cujo fim, mais meia margem, ainda passa de y. */
 function blocoNaAltura(editor: EditorTipTap, y: number): number | null {
   const doc = editor.state.doc;
@@ -438,9 +240,6 @@ const posDoBloco = (doc: EditorTipTap["state"]["doc"], indice: number) => {
   return pos;
 };
 
-/** O respiro entre a janelinha do ⚙ e as bordas da folha que se vê. */
-const MARGEM_NA_FOLHA = 8;
-
 export function AjustesDoBloco({
   editor,
   folha,
@@ -461,7 +260,8 @@ export function AjustesDoBloco({
   const [, refazer] = useReducer((n: number) => n + 1, 0);
   const [passando, setPassando] = useState<number | null>(null);
   const [janela, setJanela] = useState<JanelaAberta | null>(null);
-  const caixa = useRef<HTMLDivElement>(null);
+  const edicao = useEdicaoDoModelo();
+  const engrenagem = useRef<HTMLButtonElement>(null);
   // Durante o arrastar, o bloco sob o mouse não vira o alvo (a alça fica no bloco que se arrasta).
   const { arrasto, iniciar, emCurso: emArrasto } = useArrastar(editor, folha);
 
@@ -513,7 +313,8 @@ export function AjustesDoBloco({
   const doCursor = () => editor.state.selection.$from.index(0);
   const abrirPara = (indice: number) => {
     const b = blocoAjustavel(editor.state.doc.maybeChild(indice));
-    if (b) setJanela({ indice, aplicarA: b.excecoes ? "este" : "todos", avisos: [], erro: null });
+    // O ⚙ muda só o bloco dele; no Editor de modelo não há "só este": tudo muda o modelo.
+    if (b) setJanela({ indice, aplicarA: edicao ? "todos" : "este", avisos: [], erro: null });
   };
   const fechar = () => {
     setJanela(null);
@@ -523,16 +324,13 @@ export function AjustesDoBloco({
   // Alt+F e o quadro da barra abrem (ou fecham) os ajustes do bloco do cursor.
   const alternarRef = useRef(() => {});
   alternarRef.current = () => (janela ? fechar() : abrirPara(doCursor()));
-  // Aberta pelo Alt+F, a janelinha recebe o foco (M-39); aberta pelo mouse, o foco fica onde estava.
-  // (O pedido vale por meio segundo: um Alt+F num bloco sem ajustes não abre nada e não deixa o pedido esperando.)
-  const focoPeloAtalho = useRef(0);
+  // A janelinha (a peça) recebe o foco ao abrir, pelo Alt+F ou pelo mouse (M-39), e o devolve ao texto ao fechar.
   useEffect(() => {
     const alternar = () => alternarRef.current();
     controle.addEventListener("alternar", alternar);
     const aoApertar = (ev: KeyboardEvent) => {
       if (!ehAtalhoDosAjustes(ev) || document.querySelector('[aria-modal="true"]')) return;
       ev.preventDefault();
-      focoPeloAtalho.current = Date.now();
       alternar();
     };
     document.addEventListener("keydown", aoApertar);
@@ -542,38 +340,13 @@ export function AjustesDoBloco({
     };
   }, [controle]);
 
-  // Um clique fora da janelinha fecha; o Esc também, onde quer que esteja o foco (um botão apagado pela troca de valor o deixa no corpo da página).
+  // O clique fora e o Esc são da peça Janelinha. Uma janelinha por vez: abrir esta fecha a da citação, a do termo e as outras;
+  // e abrir uma delas fecha esta.
   const aberta = janela !== null;
-  // Uma janelinha por vez: abrir esta fecha a da citação, a do termo e as outras; e abrir uma delas fecha esta.
   useUmaJanelinhaPorVez(() => setJanela(null), aberta);
-  useEffect(() => {
-    if (!aberta) return;
-    const fora = (ev: MouseEvent) => {
-      if (!(ev.target as Element | null)?.closest?.("[data-ajustes]")) setJanela(null);
-    };
-    const esc = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape" || ev.defaultPrevented) return;
-      setJanela(null);
-      editor.commands.focus();
-    };
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [aberta, editor]);
 
   const doc = editor.state.doc;
   const bloco: BlocoAjustavel | null = janela ? blocoAjustavel(doc.maybeChild(janela.indice)) : null;
-  useEffect(() => {
-    if (!janela) return;
-    const pedido = focoPeloAtalho.current;
-    focoPeloAtalho.current = 0;
-    if (Date.now() - pedido < 500) focarNaPeca(caixa.current);
-    // Só quando a janelinha abre (e não a cada mudança de valor dentro dela).
-  }, [janela === null]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // O bloco da janela sumiu (apagado, ou virou outra coisa): a janelinha fecha.
   useEffect(() => {
     if (janela && !bloco) setJanela(null);
@@ -584,37 +357,6 @@ export function AjustesDoBloco({
   const lugarDoAlvo = folha.current && podeMover(doc.maybeChild(alvo)) ? medirBloco(editor, folha.current, alvo) : null;
   // O ⚙ de um bloco diferente do modelo (com um "só este") fica em destaque, sem fundo e sem ponto (R6b).
   const blocoDiferente = Object.keys((doc.maybeChild(alvo)?.attrs.excecoes as Record<string, string> | null | undefined) ?? {}).length > 0;
-  const lugarDaJanela = folha.current && janela && bloco ? medirBloco(editor, folha.current, janela.indice) : null;
-
-  // A janelinha inteira à vista e sem cobrir o que a pessoa está ajustando (17e-B): embaixo do bloco; se não couber, em
-  // cima dele; se o bloco é mais alto que a tela, embaixo da linha do cursor (ver `lugar-da-janelinha.ts`). Mais alta que a
-  // folha, ela rola por dentro (o meio dela; o pé "Mais opções…" fica sempre à vista).
-  useLayoutEffect(() => {
-    const lugar = caixa.current;
-    const f = folha.current;
-    const jan = lugar?.firstElementChild as HTMLElement | null | undefined;
-    if (!lugar || !f || !jan || !lugarDaJanela || !janela) return;
-    jan.style.maxHeight = `${Math.max(f.clientHeight - 2 * MARGEM_NA_FOLHA, 200)}px`;
-    // Mede com a altura natural (até a da folha); se ela encolher para caber num vão, o maxHeight vale de novo.
-    jan.style.maxHeight = `${Math.max(f.clientHeight - 2 * MARGEM_NA_FOLHA, 200)}px`;
-    const { topo, rolar, alturaMaxima } = lugarDaJanelinha({
-      blocoTopo: lugarDaJanela.top,
-      blocoBase: lugarDaJanela.top + lugarDaJanela.altura,
-      linha: linhaDoCursorNoBloco(editor, f, janela.indice),
-      altura: jan.offsetHeight,
-      visivelDe: f.scrollTop,
-      visivelAte: f.scrollTop + f.clientHeight,
-      margem: MARGEM_NA_FOLHA,
-    });
-    if (alturaMaxima) jan.style.maxHeight = `${alturaMaxima}px`;
-    if (rolar > 0) f.scrollTop += rolar;
-    lugar.style.top = `${topo}px`;
-    // Só quando a janelinha abre ou muda (e não quando a pessoa rola a folha para longe dela).
-  }, [janela?.indice, lugarDaJanela?.top, lugarDaJanela?.left]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Se a janelinha cresceu (um aviso, um erro), a folha rola o mínimo para ela continuar inteira à vista.
-  useLayoutEffect(() => {
-    if (janela) caixa.current?.scrollIntoView?.({ block: "nearest" });
-  }, [janela?.indice, janela?.avisos.length, janela?.erro]); // eslint-disable-line react-hooks/exhaustive-deps
   const modelo = titulos.modelo;
 
   const escolher = (escrita: Escrita, todosEm?: string) => {
@@ -644,13 +386,6 @@ export function AjustesDoBloco({
     // O cursor foi para o bloco movido: ele passa a ser o alvo da alça e do ⚙.
     setPassando(null);
     return indiceDepoisDeMover(indice, lacuna);
-  };
-
-  /** "Transformar em…": o cursor vai para o bloco da janelinha (ela segue o bloco sob o mouse) e o tipo muda. */
-  const transformarEste = (indice: number, para: TipoDoTransformar) => {
-    editor.view.dispatch(editor.state.tr.setSelection(Selection.near(editor.state.doc.resolve(posDoBloco(editor.state.doc, indice) + 1))));
-    setJanela(null);
-    editor.chain().focus().transformarBloco(para).run();
   };
 
   const voltar = () => {
@@ -686,6 +421,7 @@ export function AjustesDoBloco({
       {lugarDoAlvo && blocoDoAlvo && !arrasto && (
         <button
           type="button"
+          ref={engrenagem}
           className="engrenagem"
           data-ajustes=""
           data-diferente={blocoDiferente ? "" : undefined}
@@ -699,43 +435,34 @@ export function AjustesDoBloco({
         </button>
       )}
       {arrasto?.linha && <div className="linha-de-soltura" aria-hidden="true" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} />}
-      {janela && bloco && modelo && lugarDaJanela && (
-        <div ref={caixa} className="janelinha-lugar" data-ajustes="" style={{ top: lugarDaJanela.top + 32, left: Math.max(8, lugarDaJanela.left - 34) }}>
-          <JanelinhaDoBloco
-            nome={nomeDoBloco(bloco)}
-            origem={origemDaJanelinha(modelo, bloco, janela.aplicarA)}
-            linhas={linhasDaJanelinha(modelo, titulos.tipo, bloco, janela.aplicarA)}
-            aplicarA={janela.aplicarA}
-            soEste={ehFeminino(bloco) && (bloco.tipo === "lista" || bloco.tipo === "figura" || bloco.tipo === "tabela") ? { rotulo: "Só esta", marca: " · só nesta", soNeste: "só esta" } : undefined}
-            excecoes={excecoesDoBloco(bloco)}
-            avisos={janela.avisos}
-            erro={janela.erro}
-            aoMudarAplicarA={(a) => setJanela({ ...janela, aplicarA: a, avisos: [], erro: null })}
-            aoEscolher={escolher}
-            aoVoltar={voltar}
-            aoFechar={fechar}
-            aoMaisOpcoes={
-              aoAbrirPainel
-                ? () => {
-                    // O painel segue o cursor: o cursor vai para o bloco da janelinha antes de abrir.
-                    editor.chain().focus().setTextSelection(posDoBloco(editor.state.doc, janela.indice) + 1).run();
-                    aoAbrirPainel(janela.aplicarA);
-                    setJanela(null);
-                  }
-                : undefined
-            }
-            transformar={
-              ehTransformavel(doc.maybeChild(janela.indice))
-                ? { tipoAtual: tipoDoBloco(doc.child(janela.indice)), aoEscolher: (para) => transformarEste(janela.indice, para) }
-                : undefined
-            }
-            podeMover={{ cima: janela.indice > 0, baixo: janela.indice < doc.childCount - 1 }}
-            aoMover={(sentido) => {
-              const novo = moverUm(janela.indice, sentido);
-              if (novo !== null) setJanela({ ...janela, indice: novo });
-            }}
-          />
-        </div>
+      {janela && bloco && modelo && (
+        <JanelinhaDeAjustes
+          nome={nomeDoBloco(bloco)}
+          ancora={{
+            get current() {
+              // O ⚙ do bloco; se ele saiu da margem (o mouse foi para outro bloco), o próprio bloco.
+              return engrenagem.current ?? (editor.view.nodeDOM(posDoBloco(editor.state.doc, janela.indice)) as Element | null);
+            },
+          }}
+          devolverFoco={{ current: editor.view.dom as HTMLElement }}
+          linhas={linhasDoEngrenagem(linhasDaJanelinha(modelo, titulos.tipo, bloco, janela.aplicarA), bloco)}
+          aoEscolher={escolher}
+          excecoes={edicao ? [] : excecoesDoBloco(bloco)}
+          nomeDoQueVolta={edicao ? edicao.nomeDeCima : "modelo"}
+          erro={janela.erro}
+          aoVoltar={voltar}
+          aoFechar={fechar}
+          aoAvancadas={
+            aoAbrirPainel
+              ? () => {
+                  // O painel segue o cursor: o cursor vai para o bloco da janelinha antes de abrir.
+                  editor.chain().focus().setTextSelection(posDoBloco(editor.state.doc, janela.indice) + 1).run();
+                  aoAbrirPainel(janela.aplicarA);
+                  setJanela(null);
+                }
+              : undefined
+          }
+        />
       )}
     </>
   );

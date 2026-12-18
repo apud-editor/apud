@@ -27,6 +27,8 @@ const TELAS_REFEITAS = [
   "modelos.css",
   "citar.css",
   "previa.css",
+  "opcoes-do-bloco.css",
+  "janelinha-de-ajustes.css",
   "modo-foco.css",
   "localizar.css",
 ];
