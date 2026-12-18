@@ -1,0 +1,44 @@
+/* O grupo de botões que ligam e desligam (R6m-1, polimento): a mesma faixa da escolha entre poucas; cada botão liga sozinho.
+   Regra da peça: documentos/consulta/sistema-de-design.md, seção 5. */
+.ap-grupo-de-ligados {
+  box-sizing: border-box;
+  display: inline-flex;
+  border: 3px solid var(--hover);
+  border-radius: var(--canto-10);
+  background: var(--hover);
+}
+.ap-grupo-de-ligados__botao {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--altura-32) - 6px);
+  min-width: var(--altura-32);
+  padding: 0 var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 500;
+  cursor: pointer;
+}
+.ap-grupo-de-ligados__botao:hover:not(:disabled, [aria-pressed="true"]) {
+  color: var(--texto);
+}
+.ap-grupo-de-ligados__botao:active:not(:disabled, [aria-pressed="true"]) {
+  background: var(--hover-marcado);
+  color: var(--texto);
+}
+.ap-grupo-de-ligados__botao[aria-pressed="true"] {
+  background: var(--escolhida);
+  box-shadow: var(--sombra-relevo);
+  color: var(--texto);
+  font-weight: 600;
+}
+.ap-grupo-de-ligados__botao:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}

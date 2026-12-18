@@ -1026,7 +1026,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
           <div className="aj-extras">
             {/* Mudar de faixa: Topo, Meio ou Pé. As setas de mover são da alça da peça. */}
             <div className="aj-linha">
-              <span className="aj-linha__rotulo">Faixa</span>
+              <span className="aj-linha__rotulo">Lugar na página</span>
               <EscolhaEntrePoucas
                 rotulo="Mover para a faixa"
                 opcoes={FAIXAS.map((f) => ({ valor: f, rotulo: NOME_DA_FAIXA[f] }))}
@@ -1036,18 +1036,8 @@ function AjustesDaPeca(p: PropsDosAjustes) {
                 }}
               />
             </div>
-            <div className="aj-acoes">
-              {dado && !escritoAqui && !edicao && (
-                <Botao variante="quieto" onClick={p.aoEscreverSoAqui} title="O texto passa a ser só desta folha; o dado do trabalho não muda">
-                  Escrever diferente só aqui
-                </Botao>
-              )}
-              {escritoAqui && (
-                <Botao variante="quieto" onClick={p.aoVoltarAoDado} title="A peça volta a mostrar o dado do trabalho">
-                  Voltar ao dado do trabalho
-                </Botao>
-              )}
-              {p.peca.tipo === "logo" && (
+            {p.peca.tipo === "logo" && (
+              <div className="aj-acoes">
                 <Botao variante="quieto" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
                   {p.lendoImagem || esperaDaImagem.visivel ? (
                     <>
@@ -1058,12 +1048,30 @@ function AjustesDaPeca(p: PropsDosAjustes) {
                     "Trocar a imagem…"
                   )}
                 </Botao>
-              )}
-              <Botao variante="perigoso" onClick={p.aoApagar} title={dado ? "A peça sai desta folha; o dado continua nas Configurações › Dados" : "A peça sai desta folha"}>
+              </div>
+            )}
+          </div>
+        )
+      }
+      mais={
+        soAForma ? undefined : (
+          <>
+            {dado && !escritoAqui && !edicao && (
+              <Botao variante="quieto" onClick={p.aoEscreverSoAqui} title="O texto passa a ser só desta folha; o dado do trabalho não muda">
+                Escrever diferente só aqui
+              </Botao>
+            )}
+            {escritoAqui && (
+              <Botao variante="quieto" onClick={p.aoVoltarAoDado} title="A peça volta a mostrar o dado do trabalho">
+                Voltar ao dado do trabalho
+              </Botao>
+            )}
+            <span data-perigoso="">
+              <Botao variante="quieto" onClick={p.aoApagar} title={dado ? "A peça sai desta folha; o dado continua nas Configurações › Dados" : "A peça sai desta folha"}>
                 Apagar a peça
               </Botao>
-            </div>
-          </div>
+            </span>
+          </>
         )
       }
     />

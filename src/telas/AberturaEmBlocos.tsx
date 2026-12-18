@@ -67,7 +67,7 @@ import {
   type FolhaComPecas,
 } from "./abertura";
 import type { MudarTodos } from "../editor/Ajustes";
-import { LinhasDoEngrenagem } from "../editor/JanelinhaDeAjustes";
+import { LinhasDoEngrenagem, PeDoEngrenagem } from "../editor/JanelinhaDeAjustes";
 import ListaDaJanela from "./ListaDaJanela";
 import type { LugarNaAbertura } from "./alvo-da-abertura";
 import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
@@ -1327,22 +1327,26 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPron
           </div>
         )}
       </div>
-      <div className="aj-pe">
-        <Botao variante="quieto" onClick={p.aoTirar}>
-          Tirar da abertura
-        </Botao>
-        <Botao
-          variante="quieto"
-          disabled={!p.aoAbrirPainel}
-          title="Abre as Configurações, com todas as opções deste bloco."
-          onClick={() => {
-            p.aoAbrirPainel?.(null, b.excecoes && Object.keys(b.excecoes).length ? "este" : "todos");
-            aoFecharAjustes();
-          }}
-        >
-          Opções avançadas…
-        </Botao>
-      </div>
+      <PeDoEngrenagem
+        avancadas={
+          p.aoAbrirPainel
+            ? {
+                dica: "Abre as Configurações, com todas as opções deste bloco.",
+                aoEscolher: () => {
+                  p.aoAbrirPainel?.(null, b.excecoes && Object.keys(b.excecoes).length ? "este" : "todos");
+                  aoFecharAjustes();
+                },
+              }
+            : { desativado: true, dica: "Abre as Configurações, com todas as opções deste bloco.", aoEscolher: () => {} }
+        }
+        mais={
+          <span data-perigoso="">
+            <Botao variante="quieto" onClick={p.aoTirar}>
+              Tirar da abertura
+            </Botao>
+          </span>
+        }
+      />
     </Janelinha>
   );
 }
