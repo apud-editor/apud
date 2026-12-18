@@ -29,7 +29,7 @@ import {
   NOS_COM_EXCECOES,
   elementoDoNoDoEditor,
 } from "../documento/tiptap";
-import type { Citacao } from "../documento/modelo";
+import type { Citacao, Referencia } from "../documento/modelo";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
@@ -41,7 +41,7 @@ import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada } from "./citar";
 import { colarDoApud, type ColagemComSugestoes } from "./colar";
-import { citacaoColada, listaNoHtml, pedacosNoHtml, pedacosQueSaem, textoQueSai } from "./copiar-e-colar";
+import { atributoDasObras, citacaoColada, listaNoHtml, obrasQueVaoJunto, pedacosNoHtml, pedacosQueSaem, textoQueSai } from "./copiar-e-colar";
 import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
@@ -218,6 +218,11 @@ export class ControleDaBarra {
   aoColar: ((c: Conferencia, colagem?: ColagemComSugestoes) => void) | null = null;
   /** As obras do trabalho e as da biblioteca, para o reconhecimento do colar (16f-2; a tela do editor). */
   contextoDoColar: (() => ContextoDoReconhecimento) | null = null;
+  /**
+   * Quem recebe as obras que a citação colada de outro trabalho leva (R6j, M-17; a tela do trabalho): elas entram no
+   * trabalho (e na biblioteca) antes de o editor ler as citações. Devolve os códigos que mudaram neste trabalho.
+   */
+  levarObras: ((obras: Referencia[]) => Record<string, string>) | null = null;
 
   ouvir = (f: () => void) => {
     this.ouvintes.add(f);
@@ -632,7 +637,11 @@ export function citacaoNoEditor(
         dados: {
           default: null,
           parseHTML: (el) => citacaoColada(el.getAttribute("data-citacao"), citacoes.obrasDoTrabalho()),
-          renderHTML: (attrs) => ({ "data-citacao": JSON.stringify(attrs.dados) }),
+          // A citação copiada leva as obras que cita (R6j, M-17): o outro trabalho as recebe ao colar.
+          renderHTML: (attrs) => ({
+            "data-citacao": JSON.stringify(attrs.dados),
+            ...(attrs.dados && citacoes.obrasDoTrabalho() ? atributoDasObras(obrasQueVaoJunto([attrs.dados as Citacao], citacoes.referencias())) : {}),
+          }),
         },
       };
     },
@@ -941,7 +950,7 @@ export function extensoesDoApud(
         }
       },
     }),
-    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.() }),
+    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.(), levarObras: () => controle.levarObras }),
     ListasFaceis,
     barraDeBlocos(controle),
     arrobaRapido(rapido.arroba, janela),

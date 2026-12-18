@@ -127,6 +127,8 @@ function JaEsta({ indice, onde, marcada, comoNova, podeUsar, aoTrocar }: { indic
   );
 }
 
+const volumeDe = (r: Referencia) => r.volume ?? r.publicacao?.volume ?? "";
+
 /** A lista para conferir: uma linha por obra, com a caixinha, o resumo, o "já está" e o que se perde. */
 export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeUsarAQueJaEsta = false, aoMarcar, aoTrocarComoNova, aoConferir }: ListaProps) {
   return (
@@ -151,6 +153,8 @@ export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeU
                 <br />
                 <span className="dica-form">
                   {resumo.tipo}
+                  {/* O volume à vista (R6j, M-50): os volumes de uma obra não aparecem mais iguais. */}
+                  {volumeDe(o.referencia) ? ` · v. ${volumeDe(o.referencia)}` : ""}
                   {o.nota ? ` · ${o.nota}` : ""}
                 </span>
                 {onde && <JaEsta indice={i} onde={onde} marcada={marcadas.has(i)} comoNova={!!comoNovas?.has(i)} podeUsar={podeUsarAQueJaEsta} aoTrocar={aoTrocarComoNova} />}

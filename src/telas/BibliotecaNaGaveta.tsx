@@ -1,6 +1,6 @@
-// A aba "Biblioteca" da gaveta (5e-2): as obras da biblioteca da pessoa que
-// este trabalho ainda não tem, com a busca, o "usada em" e o botão "Usar neste
-// trabalho". Quando o arquivo da biblioteca não abre (estragado, ou de um Apud
+// A aba "Biblioteca" da gaveta (5e-2; refeita na R6j): as obras da biblioteca da pessoa que
+// este trabalho ainda não tem, com a busca, o "usada em" e o botão "Usar". Em "Selecionar",
+// várias entram de uma vez (M-48), pelo cartão do pé, como na aba "Neste trabalho". Quando o arquivo da biblioteca não abre (estragado, ou de um Apud
 // mais novo), a aba diz isso e oferece refazê-la a partir dos trabalhos.
 //
 // As contas estão em src/biblioteca (buscarNaBiblioteca, usadaEm,
@@ -14,10 +14,14 @@ import { buscarNaBiblioteca, trazerParaOTrabalho, usadaEm, type Biblioteca, type
 import { comOTrabalhoAberto, type TrabalhoAberto, type TrabalhoDaPasta } from "../biblioteca/dos-trabalhos";
 import type { EstadoDaBiblioteca, LojaDaBiblioteca } from "../biblioteca/guardada";
 import { resumoDaReferencia } from "../referencias/lista";
-import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
+import { AbelhaDaEspera } from "../marca/Marca";
 import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { useEspera } from "../marca/espera";
 import { fraseDeUsadaEm } from "./biblioteca-da-gaveta";
+import { Botao } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
+import { Selecionar } from "../pecas/Selecionar";
+import { Vazio } from "../pecas/Vazio";
 
 interface Props {
   loja: LojaDaBiblioteca;
@@ -27,9 +31,11 @@ interface Props {
   aberto: TrabalhoAberto;
   /** Lê os trabalhos da pasta (os testes trocam; no programa, a pasta de verdade). */
   lerTrabalhos: () => Promise<TrabalhoDaPasta[]>;
-  /** A obra da biblioteca entra neste trabalho (já com o código do trabalho e a ligação). */
-  aoTrazer: (obra: Referencia) => void;
+  /** As obras da biblioteca entram neste trabalho (já com o código do trabalho e a ligação). */
+  aoTrazer: (obras: Referencia[]) => void;
 }
+
+const plural = (n: number) => (n === 1 ? "1 obra" : `${n} obras`);
 
 export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, lerTrabalhos, aoTrazer }: Props) {
   const [busca, setBusca] = useState("");
@@ -38,6 +44,8 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
   const esperaDosTrabalhos = useEspera(lidos === null);
   const [trouxe, setTrouxe] = useState<string | null>(null);
   const [feito, setFeito] = useState<{ obras: number; copia: string } | null>(null);
+  const [selecionando, setSelecionando] = useState(false);
+  const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
 
   // Lê uma vez, ao abrir a aba. Sem conseguir ler a pasta, a aba segue só com o trabalho aberto.
   useEffect(() => {
@@ -61,23 +69,37 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
   const vistas = useMemo(() => (biblioteca ? buscarNaBiblioteca(biblioteca, doTrabalho, busca) : []), [biblioteca, doTrabalho, busca]);
   const todasForaDoTrabalho = useMemo(() => (biblioteca ? buscarNaBiblioteca(biblioteca, doTrabalho, "").length : 0), [biblioteca, doTrabalho]);
 
-  const usar = (o: ObraDaBiblioteca) => {
-    const { obra } = trazerParaOTrabalho(o, aberto.referencias, (existentes) => novoIdDeReferencia(existentes));
-    aoTrazer(obra);
-    const r = resumoDaReferencia(obra);
-    setTrouxe(`${r.autores} (${r.ano}) entrou neste trabalho.`);
+  /** As obras entram juntas: cada uma ganha um código que não colide com o das que entraram antes dela. */
+  const usar = (obras: readonly ObraDaBiblioteca[]) => {
+    const entraram: Referencia[] = [];
+    for (const o of obras) entraram.push(trazerParaOTrabalho(o, [...aberto.referencias, ...entraram], (existentes) => novoIdDeReferencia(existentes)).obra);
+    if (!entraram.length) return;
+    aoTrazer(entraram);
+    const r = resumoDaReferencia(entraram[0]);
+    setTrouxe(entraram.length === 1 ? `${r.autores} (${r.ano}) entrou neste trabalho.` : `${plural(entraram.length)} entraram neste trabalho.`);
   };
+  const sairDaEscolha = () => {
+    setSelecionando(false);
+    setEscolhidas(new Set());
+  };
+  const alternar = (codigo: string, marcado: boolean) =>
+    setEscolhidas((atual) => {
+      const n = new Set(atual);
+      if (marcado) n.add(codigo);
+      else n.delete(codigo);
+      return n;
+    });
 
   if (estado === null) {
     return (
-      <p className="dica-form" role="status">
+      <p className="bib-gaveta__estado" role="status">
         Abrindo a biblioteca…
       </p>
     );
   }
 
   return (
-    <div className="biblioteca-da-gaveta">
+    <div className="bib-gaveta">
       {estado.tipo === "indisponivel" ? (
         <BibliotecaIndisponivel
           erro={estado.erro}
@@ -89,72 +111,108 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
       ) : (
         <>
           {feito && (
-            <p className="dica-form" role="status">
-              A biblioteca foi refeita com {feito.obras === 1 ? "1 obra" : `${feito.obras} obras`}. O arquivo de antes ficou como “{feito.copia}”, na pasta dos trabalhos.
-            </p>
-          )}
-          <label className="oculto" htmlFor="busca-na-biblioteca">
-            Buscar na biblioteca por autor ou título
-          </label>
-          <input
-            id="busca-na-biblioteca"
-            type="search"
-            className="busca-de-fontes"
-            placeholder="Buscar por autor ou título"
-            value={busca}
-            onChange={(ev) => {
-              setBusca(ev.target.value);
-              setTrouxe(null);
-            }}
-          />
-          {trouxe && (
-            <p className="dica-form" role="status">
-              {trouxe}
-            </p>
-          )}
-          {(lidos === null && esperaDosTrabalhos.visivel) && (
-            <p className="dica-form" role="status">
-              <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />
-              Lendo os trabalhos
+            <p className="bib-gaveta__estado" role="status">
+              A biblioteca foi refeita com {plural(feito.obras)}. O arquivo de antes ficou como “{feito.copia}”, na pasta dos trabalhos.
             </p>
           )}
           {biblioteca && biblioteca.obras.length === 0 ? (
-            <div className="vazio-com-favo vazio-da-gaveta">
-              <FavoApagado altura={56} />
-              <p className="dica-form">A biblioteca ainda está vazia. As obras que você cadastrar em qualquer trabalho entram nela sozinhas.</p>
-            </div>
-          ) : todasForaDoTrabalho === 0 ? (
-            <p className="dica-form">Todas as obras da biblioteca já estão neste trabalho.</p>
-          ) : vistas.length === 0 ? (
-            <p className="dica-form">Nenhuma obra com essa busca.</p>
+            <Vazio titulo="A Biblioteca ainda está vazia" tamanho={64} nivel={3}>
+              As obras que você cadastrar em qualquer trabalho entram nela sozinhas.
+            </Vazio>
           ) : (
-            <ul className="fontes">
-              {vistas.map((o) => {
-                const resumo = resumoDaReferencia(o.obra);
-                const usada = fraseDeUsadaEm(usadas.get(o.codigo));
-                return (
-                  <li key={o.codigo} className="fonte">
-                    <div className="fonte-linha">
-                      <span className="fonte-texto">
-                        <b>{resumo.autores}</b> ({resumo.ano})
-                        <br />
-                        {resumo.titulo}
-                        <br />
-                        <span className="dica-form">
-                          {resumo.tipo}
-                          {usada ? ` · ${usada}` : ""}
-                        </span>
-                      </span>
-                      <button type="button" className="mini" onClick={() => usar(o)}>
-                        Usar neste trabalho
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <div className="bib-gaveta__busca">
+                <CampoDeTexto
+                  rotulo="Buscar na biblioteca por autor ou título"
+                  placeholder="Buscar por autor ou título"
+                  type="search"
+                  id="busca-na-biblioteca"
+                  value={busca}
+                  autoComplete="off"
+                  onChange={(v) => {
+                    setBusca(v);
+                    setTrouxe(null);
+                  }}
+                />
+                {vistas.length > 0 && (
+                  <Botao
+                    variante="quieto"
+                    altura={28}
+                    icone="selecionar"
+                    aria-pressed={selecionando}
+                    aria-label="Selecionar obras da biblioteca"
+                    onClick={() => (selecionando ? sairDaEscolha() : setSelecionando(true))}
+                  >
+                    Selecionar
+                  </Botao>
+                )}
+              </div>
+              {trouxe && (
+                <p className="bib-gaveta__estado" role="status">
+                  {trouxe}
+                </p>
+              )}
+              {lidos === null && esperaDosTrabalhos.visivel && (
+                <p className="bib-gaveta__estado" role="status">
+                  <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />
+                  Lendo os trabalhos
+                </p>
+              )}
+              {todasForaDoTrabalho === 0 ? (
+                <p className="bib-gaveta__estado">Todas as obras da biblioteca já estão neste trabalho.</p>
+              ) : vistas.length === 0 ? (
+                <p className="bib-gaveta__estado">Nenhuma obra com essa busca.</p>
+              ) : (
+                <ul className="bib-gaveta__lista">
+                  {vistas.map((o) => {
+                    const resumo = resumoDaReferencia(o.obra);
+                    const usada = fraseDeUsadaEm(usadas.get(o.codigo));
+                    const escolhida = escolhidas.has(o.codigo);
+                    return (
+                      <li key={o.codigo} className="bib-gaveta__obra" data-escolhida={escolhida ? "" : undefined}>
+                        {selecionando && <Selecionar nome={`Escolher ${resumo.autores} (${resumo.ano})`} marcado={escolhida} aoMudar={(m) => alternar(o.codigo, m)} />}
+                        <div className="bib-gaveta__textos" onClick={selecionando ? () => alternar(o.codigo, !escolhida) : undefined}>
+                          <span className="bib-gaveta__nome">
+                            <b>{resumo.autores}</b> ({resumo.ano})
+                          </span>
+                          <span className="bib-gaveta__titulo">{resumo.titulo}</span>
+                          <span className="bib-gaveta__apoio">
+                            {resumo.tipo}
+                            {usada ? ` · ${usada}` : ""}
+                          </span>
+                        </div>
+                        {!selecionando && (
+                          <Botao altura={28} aria-label={`Usar ${resumo.autores} (${resumo.ano}) neste trabalho`} title="Usar neste trabalho" onClick={() => usar([o])}>
+                            Usar
+                          </Botao>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
           )}
         </>
+      )}
+      {selecionando && (
+        <div className="obras-da-gaveta__cartao" role="group" aria-label="O que fazer com as obras escolhidas">
+          <span className="obras-da-gaveta__quantas">{escolhidas.size === 0 ? "Escolha as obras" : escolhidas.size === 1 ? "1 obra escolhida" : `${escolhidas.size} obras escolhidas`}</span>
+          <Botao variante="quieto" altura={28} onClick={sairDaEscolha}>
+            Cancelar
+          </Botao>
+          <Botao
+            variante="principal"
+            altura={28}
+            disabled={escolhidas.size === 0}
+            onClick={() => {
+              usar(vistas.filter((o) => escolhidas.has(o.codigo)));
+              sairDaEscolha();
+            }}
+          >
+            Usar neste trabalho
+          </Botao>
+        </div>
       )}
     </div>
   );

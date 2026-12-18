@@ -8,14 +8,13 @@ import { useEffect, useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
 import { igualEntre, jaNaBiblioteca } from "../biblioteca/mesma-obra";
 import type { Biblioteca, ObraDaBiblioteca } from "../biblioteca/biblioteca";
-import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import type { Consultador, OrigemDaBusca, ViaDoEndereco } from "../referencias/buscaDoi";
 import { buscarObra } from "../referencias/buscaDeObra";
 import { avisoDaConferenciaDoDoi } from "../pdf/achados";
 import { oQueFoiColado, type ObraEncontrada } from "../referencias/buscaIsbn";
 import type { PedidoDeEndereco } from "../referencias/rede";
 import { resumoDaReferencia } from "../referencias/lista";
-import { Ajuda } from "../editor/Ajuda";
+import { Botao } from "../pecas/Botao";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 
@@ -191,12 +190,10 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           if (!buscando) void buscar(texto, doPdf);
         }}
       >
-        <div className="rotulo-com-ajuda">
-          <label className="gaveta-rotulo" htmlFor="busca-de-obra">
-            Buscar por DOI, ISBN, endereço ou título
-          </label>
-          <Ajuda texto="Um DOI, um ISBN ou o endereço de uma página abre a obra para você conferir antes de salvar. Um título mostra as obras parecidas, e você escolhe a certa." />
-        </div>
+        {/* Sem o "?" (R6j, M-53: o formulário não ensina); o nome do campo já diz o que ele aceita. */}
+        <label className="gaveta-rotulo" htmlFor="busca-de-obra">
+          Buscar por DOI, ISBN, endereço ou título
+        </label>
         <div className="doi-linha">
           <input
             id="busca-de-obra"
@@ -216,13 +213,13 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             }}
           />
           {buscando ? (
-            <button key="cancelar" type="button" className="btn" onClick={cancelarBusca}>
+            <Botao key="cancelar" onClick={cancelarBusca}>
               Cancelar
-            </button>
+            </Botao>
           ) : (
-            <button key="buscar" type="submit" className="btn primario">
+            <Botao key="buscar" type="submit">
               Buscar
-            </button>
+            </Botao>
           )}
         </div>
         {estado.tipo === "parado" && !listaAberta && avisoDoPdf && (
@@ -254,17 +251,16 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
               <br />
               {resumo(estado.existente).titulo}
             </p>
-            <button
-              type="button"
-              className="btn"
+            <Botao
+              altura={28}
               onClick={() => {
                 aoEditarRepetida(estado.existente);
                 setEstado({ tipo: "parado" });
                 setTexto("");
               }}
             >
-              {lugar === "trabalho" ? "Editar essa obra" : "Editar essa obra"}
-            </button>
+              Editar essa obra
+            </Botao>
           </div>
         )}
         {estado.tipo === "na-biblioteca" && (
@@ -276,12 +272,11 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
               {resumo(estado.obra.obra).titulo}
             </p>
             <div className="acoes-form">
-              <button type="button" className="btn primario" onClick={() => usarNoTrabalho(estado.obra)}>
+              <Botao altura={28} variante="principal" onClick={() => usarNoTrabalho(estado.obra)}>
                 Usar neste trabalho
-              </button>
-              <button
-                type="button"
-                className="btn"
+              </Botao>
+              <Botao
+                altura={28}
                 title="Cadastra os dados que acabei de buscar como outra obra"
                 onClick={() => {
                   aoAchar(estado.referencia, { servico: estado.servico, busca: estado.busca, avisos: estado.avisos, ...(estado.doPdf ? { doPdf: estado.doPdf } : {}), ...(estado.doEndereco ? { doEndereco: estado.doEndereco } : {}) });
@@ -290,7 +285,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
                 }}
               >
                 Cadastrar assim mesmo
-              </button>
+              </Botao>
             </div>
           </div>
         )}
@@ -362,72 +357,6 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           </ul>
         </section>
       )}
-
-      {!listaAberta && <EmailDoCrossref />}
     </>
-  );
-}
-
-/**
- * O e-mail da pessoa para o Crossref (opcional). Fica só neste computador e só
- * vai junto com a busca pelo DOI: o Crossref responde melhor a quem se identifica.
- */
-function EmailDoCrossref() {
-  const [guardado, setGuardado] = useState(() => lerEmailDeContato());
-  const [texto, setTexto] = useState(guardado);
-  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
-  const mudou = texto.trim() !== guardado;
-
-  const guardar = () => {
-    const r = gravarEmailDeContato(texto);
-    if (!r.ok) {
-      setAviso({ tipo: "erro", texto: r.erro });
-      return;
-    }
-    setGuardado(r.email);
-    setTexto(r.email);
-    setAviso({ tipo: "ok", texto: r.email ? "E-mail guardado. As próximas buscas vão com ele." : "E-mail apagado. As buscas continuam funcionando, sem ele." });
-  };
-
-  return (
-    <details className="email-crossref">
-      <summary className="dica-form">{guardado ? `E-mail para o Crossref: ${guardado}` : "E-mail para o Crossref (opcional)"}</summary>
-      <form
-        noValidate
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          guardar();
-        }}
-      >
-        <p className="dica-form">
-          O Crossref responde mais rápido e com mais estabilidade a quem se identifica. O e-mail fica só neste computador e só vai junto com a
-          busca pelo DOI, para o Crossref. Sem ele, a busca funciona do mesmo jeito.
-        </p>
-        <div className="doi-linha">
-          <input
-            id="email-do-crossref"
-            type="email"
-            aria-label="Seu e-mail para o Crossref"
-            placeholder="nome@exemplo.com"
-            autoComplete="email"
-            spellCheck={false}
-            value={texto}
-            aria-invalid={aviso?.tipo === "erro" ? true : undefined}
-            onChange={(ev) => {
-              setTexto(ev.target.value);
-              setAviso(null);
-            }}
-          />
-          <button type="submit" className="btn" disabled={!mudou}>
-            {texto.trim() || !guardado ? "Guardar" : "Apagar"}
-          </button>
-        </div>
-        {aviso && (
-          <p className={aviso.tipo === "erro" ? "erro-doi" : "dica-form"} role={aviso.tipo === "erro" ? "alert" : "status"}>
-            {aviso.texto}
-          </p>
-        )}
-      </form>
-    </details>
   );
 }

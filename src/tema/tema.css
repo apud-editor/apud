@@ -294,7 +294,7 @@
   --hover-perigo: #fef3f2; /* Passar o mouse numa ação perigosa. */
   --falta-fundo: #fff4d1; /* Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". */
   --falta-letra: #6b5200; /* Letra sobre falta-fundo. */
-  --falta-faixa: #e3ad1a; /* Faixa de 4 px na borda esquerda do campo que falta. */
+  --falta-faixa: #e3ad1a; /* O ponto amarelo depois do nome do campo que falta (R6j; antes, a faixa na borda esquerda). */
   --achado: #fdeeb5; /* Localizar: as palavras achadas (no escuro, com letra branca). */
   --achado-atual: #ffd34d; /* Localizar: a palavra atual. */
   --achado-contorno: #c79a12; /* Contorno da palavra atual, no Localizar. */
@@ -421,7 +421,7 @@
   --hover-perigo: #3d2a2b; /* Passar o mouse numa ação perigosa. */
   --falta-fundo: #4d3d10; /* Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". */
   --falta-letra: #f5d77a; /* Letra sobre falta-fundo. */
-  --falta-faixa: #e8c35a; /* Faixa de 4 px na borda esquerda do campo que falta. */
+  --falta-faixa: #e8c35a; /* O ponto amarelo depois do nome do campo que falta (R6j; antes, a faixa na borda esquerda). */
   --achado: #4f3f12; /* Localizar: as palavras achadas (no escuro, com letra branca). */
   --achado-atual: #846512; /* Localizar: a palavra atual. */
   --achado-contorno: #e8c35a; /* Contorno da palavra atual, no Localizar. */

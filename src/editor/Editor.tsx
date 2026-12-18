@@ -53,7 +53,8 @@ import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
 import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import type { ControlesDosNos } from "./nos";
-import type { ComandosDoEditor, PedidoDeInsercao } from "./comandos";
+import type { ComandosDoEditor, ObrasDoColar, PedidoDeInsercao } from "./comandos";
+import { trocarObrasNoTexto } from "./trocar-obras-no-texto";
 import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
@@ -132,6 +133,11 @@ interface Props {
   nomeDaNorma?: string;
   /** As obras da biblioteca que as citações confirmadas no colar usam entram no trabalho (16f-2). */
   aoTrazerObras?: (obras: Referencia[]) => void;
+  /**
+   * As obras que a citação colada de outro trabalho leva entram neste (R6j, M-17). Devolve os códigos que mudaram e,
+   * se alguma obra entrou, o aviso e como desfazer (tirar as obras; o editor desfaz o colar).
+   */
+  aoColarObras?: (obras: Referencia[]) => ObrasDoColar;
   /** Como uma citação ficaria na norma, para a janela. */
   previaDaCitacao?: PreviaDaCitacao;
   /** A citação vai em nota (sistema de notas ou estilo de notas): a janela mostra passim, Cf. e et seq. (14e). */
@@ -179,6 +185,7 @@ export default function Editor({
   lerAnosComLetra,
   nomeDaNorma,
   aoTrazerObras,
+  aoColarObras,
   previaDaCitacao,
   citacaoEmNotas,
   aoCadastrarReferencia,
@@ -537,6 +544,36 @@ export default function Editor({
   }, []);
   // O reconhecimento do colar (16f-2): as citações escritas à mão acham as obras do trabalho e as da biblioteca.
   controle.contextoDoColar = () => ({ obras: lerReferencias?.() ?? [], biblioteca: lerBiblioteca?.() ?? [] });
+  // Colar levando a obra (R6j, M-17): as obras entram antes de o editor ler as citações; depois do colar, o aviso conta o
+  // que entrou, com "Desfazer" (o colar sai do texto e as obras, do trabalho), enquanto o texto estiver como ficou.
+  controle.levarObras = aoColarObras
+    ? (obras) => {
+        const r = aoColarObras(obras);
+        if (r.aviso && editor) {
+          const ed = editor;
+          setTimeout(() => {
+            if (ed.isDestroyed) return;
+            const depois = ed.state.doc;
+            avisar({
+              texto: r.aviso!,
+              acoes: [
+                {
+                  rotulo: "Desfazer",
+                  aoClicar: () => {
+                    if (ed.isDestroyed) return;
+                    if (ed.state.doc !== depois) return void avisar({ texto: "O texto mudou depois do colar. Use Ctrl+Z para desfazer." });
+                    ed.commands.undo();
+                    r.desfazer?.();
+                    ed.commands.focus();
+                  },
+                },
+              ],
+            });
+          }, 0);
+        }
+        return r.trocas;
+      }
+    : null;
   /** As sugestões marcadas na janela do que foi colado refazem o trecho; falso se ele mudou desde o colar. */
   const aplicarSugestoesDoColado = (escolhidas: SugestaoDaConferencia[]): boolean => {
     const c = colagem.current;
@@ -822,6 +859,12 @@ export default function Editor({
       },
       devolverOCursor: () => {
         if (!editor.isDestroyed) editor.commands.focus();
+      },
+      trocarObras: (trocas) => {
+        if (editor.isDestroyed) return;
+        const tr = trocarObrasNoTexto(editor.state, trocas);
+        if (tr) editor.view.dispatch(tr);
+        citacoes.agendar(0);
       },
       localizar: (modo) => abrirOLocalizarRef.current(modo),
     };

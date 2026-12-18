@@ -22,6 +22,13 @@ describe("o que distingue uma obra de outra (M-21)", () => {
     expect(r.get("b")!.pista).toBe("Revista Brasileira, v. 4");
     expect(r.get("a")!.pista).toBe("");
   });
+  it("os volumes de um livro, no mesmo ano, ganham o volume (R6j, M-50)", () => {
+    const v1 = obra("v1", { autores: [{ sobrenome: "Foucault", prenomes: "Michel" }], titulo: "História da sexualidade", volume: "1", data: { ano: 1988 } });
+    const v2 = { ...v1, id: "v2", volume: "2" };
+    const r = resumosComDistintivo([v1, v2]);
+    expect(r.get("v1")!.pista).toBe("v. 1");
+    expect(r.get("v2")!.pista).toBe("v. 2");
+  });
   it("em anos diferentes não há pista", () => {
     const outra = { ...pavanL, data: { ano: 2020 } };
     expect(resumosComDistintivo([pavanJ, outra]).get("b")!.pista).toBe("");

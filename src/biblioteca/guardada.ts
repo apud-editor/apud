@@ -15,10 +15,12 @@
 
 import { guardaDaBiblioteca, type GuardaDaBiblioteca } from "../arquivos/armazenamento";
 import type { Trabalho } from "../arquivos/formato";
-import type { Referencia } from "../documento/modelo";
+import { novoIdDeReferencia, type Referencia } from "../documento/modelo";
 import { ligarAsObrasDoTrabalhoNovo } from "../trazer/biblioteca";
 import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "./arquivo";
 import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type TrabalhoParaABiblioteca } from "./biblioteca";
+import { trocarObrasNoDocumento } from "./trocar-obras";
+import { receberObrasColadas, tirarAsObrasColadas, type ObrasRecebidas } from "./levar-ao-colar";
 
 /**
  * "indisponivel": o arquivo estragado, de um Apud mais novo, ou que não abriu. Com `esperaAMudanca`
@@ -183,13 +185,34 @@ export async function trazerOsTrabalhosUmaVez(loja: LojaDaBiblioteca, trabalhos:
  * travadas (ligarAoAbrir). Com a biblioteca indisponível, o trabalho abre como está.
  */
 export async function ligarOTrabalhoAoAbrir(loja: LojaDaBiblioteca, t: Trabalho, agora = agoraEmTexto()): Promise<Trabalho> {
-  if ((await loja.carregar()).tipo !== "pronta") return t;
+  return (await ligarAoAbrirComAsJuntadas(loja, t, agora)).trabalho;
+}
+
+/** O trabalho aberto, ligado à biblioteca, e as obras dele que saíram porque foram juntadas a outra que ele também usa (R6j). */
+export interface TrabalhoLigado {
+  trabalho: Trabalho;
+  /** Quantas obras saíram do trabalho por uma juntada (as citações delas passaram para a que ficou). */
+  juntadas: number;
+}
+
+/**
+ * Como `ligarOTrabalhoAoAbrir`, e mais (R6j): as obras juntadas na biblioteca que o trabalho usava as duas viram
+ * uma só também nele (as citações passam para a que ficou, trocarObrasNoDocumento). Quem abre guarda uma cópia do
+ * arquivo antes da primeira gravação, quando `juntadas` não é zero (a regra do Francisco: nada some sem estar
+ * copiado antes). Num trabalho ou numa obra travada, nada é trocado até destravar (ligarAoAbrir).
+ */
+export async function ligarAoAbrirComAsJuntadas(loja: LojaDaBiblioteca, t: Trabalho, agora = agoraEmTexto()): Promise<TrabalhoLigado> {
+  if ((await loja.carregar()).tipo !== "pronta") return { trabalho: t, juntadas: 0 };
   const r = loja.mudar((b) => {
     const l = ligarAoAbrir(b, { criadoEm: t.criadoEm, referencias: t.documento.referencias, travado: !!t.documento.obrasTravadasEm }, agora);
-    return { biblioteca: l.biblioteca, valor: l.referencias };
+    return { biblioteca: l.biblioteca, valor: l };
   });
-  if (!r || r.valor === t.documento.referencias) return t;
-  return { ...t, documento: { ...t.documento, referencias: [...r.valor] } };
+  if (!r) return { trabalho: t, juntadas: 0 };
+  const { referencias, trocas } = r.valor;
+  const juntadas = Object.keys(trocas).length;
+  if (referencias === t.documento.referencias && !juntadas) return { trabalho: t, juntadas: 0 };
+  const documento = trocarObrasNoDocumento({ ...t.documento, referencias: [...referencias] }, trocas);
+  return { trabalho: { ...t, documento }, juntadas };
 }
 
 /**
@@ -217,4 +240,23 @@ export function gravarDoTrabalho(loja: LojaDaBiblioteca, r: Referencia, trabalho
     return { biblioteca: g.biblioteca, valor: g.obra };
   });
   return feito?.valor ?? r;
+}
+
+/**
+ * Colar levando a obra (R6j, M-17): as obras que a citação colada leva entram no trabalho e, as que faltam, na
+ * biblioteca (receberObrasColadas). Com a biblioteca indisponível (ou `semBiblioteca`, na edição de um modelo), entram
+ * só no trabalho; elas se ligam na próxima vez que ele abrir.
+ */
+export function receberDoColar(loja: LojaDaBiblioteca | null, levadas: readonly Referencia[], doTrabalho: readonly Referencia[], trabalho: string, agora = agoraEmTexto()): ObrasRecebidas {
+  const opcoes = { trabalho, agora, novoId: (ids: string[]) => novoIdDeReferencia(ids) };
+  const feito = loja?.mudar((b) => {
+    const r = receberObrasColadas(b, levadas, doTrabalho, opcoes);
+    return { biblioteca: r.biblioteca ?? b, valor: r };
+  });
+  return feito?.valor ?? receberObrasColadas(null, levadas, doTrabalho, opcoes);
+}
+
+/** O "Desfazer" do colar: as obras que entraram na biblioteca por ele saem de lá. */
+export function desfazerDoColar(loja: LojaDaBiblioteca, criadas: readonly string[]): void {
+  if (criadas.length) loja.mudar((b) => ({ biblioteca: tirarAsObrasColadas(b, criadas), valor: null }));
 }

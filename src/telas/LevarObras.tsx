@@ -1,158 +1,160 @@
-// Levar as obras para outro programa (5f-4b): o botão "Levar…" com os três formatos.
+// Exportar as obras para outro programa (5f-4b; R6j, M-51): o botão "Exportar…" abre a janela "Exportar obras".
 //
-// Escolha do Francisco (06/12/2026): um botão só, e o menuzinho pergunta o formato: CSL-JSON ("não perde
-// nada"), BibTeX ou RIS. Depois abre a janela "Salvar como" do Windows. Leva todas as obras do lugar: as do
-// trabalho (na gaveta) ou as da biblioteca (no Painel). As contas estão em src/trazer; aqui só se liga.
+// Escolha do Francisco (06/12/2026): o formato é perguntado: CSL-JSON ("não perde nada"), BibTeX ou RIS. Depois abre a
+// janela "Salvar como" do Windows. Desenho da R3c (escolha 13 de 13/12): o menu "Levar…" vira a janela "Exportar obras"
+// (quais obras e o formato), no jeito das outras janelas; os nomes são "Importar…" e "Exportar…". Quais obras: as do
+// lugar (as do trabalho, na gaveta; as da Biblioteca, ou as do filtro) ou, com "Selecionar", as escolhidas. O último
+// formato fica lembrado. As contas estão em src/trazer; aqui só se liga.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
 import { arquivosDeObras } from "../arquivos/armazenamento";
 import { DADOS_DO_FORMATO, FORMATOS_DE_OBRAS, textoParaLevar, type FormatoDeObras } from "../trazer/arquivo";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
-import { primeiroItem, proximoItem, ultimoItem, type ItemDeMenu } from "./menus";
+import { avisar } from "../pecas/Aviso";
+import { Botao, type AlturaDoBotao } from "../pecas/Botao";
+import { EscolhaComDescricao, EscolhaEntrePoucas } from "../pecas/Escolha";
+import { Janela } from "../pecas/Janela";
+
+/** Um grupo de obras que a janela oferece ("Todas as 27 obras", "As 3 escolhidas"). */
+export interface GrupoParaExportar {
+  id: string;
+  rotulo: string;
+  obras: readonly Referencia[];
+}
 
 interface Props {
-  obras: readonly Referencia[];
+  /** As obras que vão (ou, com mais de um grupo, a escolha entre eles; o primeiro vem escolhido). */
+  obras: readonly Referencia[] | readonly GrupoParaExportar[];
   /** O nome do arquivo, sem a extensão ("Biblioteca do Apud", ou o nome do trabalho). */
   nomeDoArquivo: string;
-  /** Para onde vai a frase "Levei N obras para …" (quem usa mostra onde quiser). */
-  aoAvisar: (aviso: { tipo: "feito" | "erro"; texto: string }) => void;
-  /** O botão grande, como os do alto da Biblioteca do Painel (na gaveta, o botão é o pequeno). */
-  grande?: boolean;
+  /** A altura do botão: 36 no alto da Biblioteca, 28 na gaveta e no cartão de "Selecionar". */
+  altura?: AlturaDoBotao;
+  /** "quieto" no cartão de "Selecionar", ao lado das outras ações sem caixa. */
+  variante?: "comum" | "quieto";
+  /** O texto do botão (o padrão é "Exportar…"). */
+  texto?: string;
   /** Só os testes trocam: quem grava o arquivo. */
   levar?: (nomeSugerido: string, texto: string) => Promise<string | null>;
 }
 
-/** Os formatos como itens de menu: o teclado anda por eles com as mesmas contas dos outros menus. */
-const ITENS: ItemDeMenu[] = FORMATOS_DE_OBRAS.map((f) => ({ tipo: "acao", id: f, rotulo: DADOS_DO_FORMATO[f].nome, aoEscolher: () => {} }));
+const CHAVE_DO_FORMATO = "apud:formato-das-obras";
 
-/**
- * O menuzinho de formatos (separado para os testes desenharem aberto). Como nos outros menus (M-51), os itens ficam fora
- * da ordem do Tab: as setas andam por eles, e quem usa o teclado sai com o Esc ou com o Tab.
- */
-export function MenuDeFormatos({ aoEscolher, itensRef }: { aoEscolher: (f: FormatoDeObras) => void; itensRef?: React.MutableRefObject<(HTMLButtonElement | null)[]> }) {
-  return (
-    <div className="menu-levar" role="menu" aria-label="Formato do arquivo">
-      {FORMATOS_DE_OBRAS.map((f, i) => (
-        <button
-          key={f}
-          type="button"
-          role="menuitem"
-          tabIndex={-1}
-          className="menu-levar-item"
-          ref={(e) => {
-            if (itensRef) itensRef.current[i] = e;
-          }}
-          onClick={() => aoEscolher(f)}
-        >
-          <b>{DADOS_DO_FORMATO[f].nome}</b>
-          <span className="dica-form">{DADOS_DO_FORMATO[f].frase}</span>
-        </button>
-      ))}
-    </div>
-  );
+function formatoLembrado(): FormatoDeObras {
+  try {
+    const f = localStorage.getItem(CHAVE_DO_FORMATO);
+    return FORMATOS_DE_OBRAS.includes(f as FormatoDeObras) ? (f as FormatoDeObras) : "csl-json";
+  } catch {
+    return "csl-json";
+  }
 }
 
 const plural = (n: number) => (n === 1 ? "1 obra" : `${n} obras`);
 
-export default function LevarObras({ obras, nomeDoArquivo, aoAvisar, grande, levar = arquivosDeObras.levar }: Props) {
-  const [aberto, setAberto] = useState(false);
+/** A frase do aviso depois de exportar. */
+export const fraseDoExportado = (n: number, formato: FormatoDeObras, onde: string) =>
+  `${plural(n)} em ${DADOS_DO_FORMATO[formato].nome} para ${onde}.${formato === "csl-json" ? "" : " Alguns dados só o CSL-JSON guarda."}`;
+
+const ehGrupo = (x: Referencia | GrupoParaExportar): x is GrupoParaExportar => "obras" in x && "rotulo" in x;
+
+export default function LevarObras({ obras, nomeDoArquivo, altura = 28, variante = "comum", texto = "Exportar…", levar = arquivosDeObras.levar }: Props) {
+  const grupos: GrupoParaExportar[] = obras.length > 0 && ehGrupo(obras[0]) ? (obras as GrupoParaExportar[]) : [{ id: "todas", rotulo: "", obras: obras as readonly Referencia[] }];
+  const [aberta, setAberta] = useState(false);
+  const total = grupos[0]?.obras.length ?? 0;
+  const botao = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Botao
+        ref={botao}
+        altura={altura}
+        variante={variante}
+        icone="exportar"
+        disabled={total === 0}
+        title={total === 0 ? "Ainda não há obras para exportar" : "Exportar as obras para o Zotero, o Mendeley ou outro programa"}
+        aria-haspopup="dialog"
+        onClick={() => setAberta(true)}
+      >
+        {texto}
+      </Botao>
+      {aberta ? <JanelaExportarObras grupos={grupos} nomeDoArquivo={nomeDoArquivo} levar={levar} aoFechar={() => setAberta(false)} /> : null}
+    </>
+  );
+}
+
+interface PropsDaJanela {
+  grupos: readonly GrupoParaExportar[];
+  nomeDoArquivo: string;
+  levar: (nomeSugerido: string, texto: string) => Promise<string | null>;
+  aoFechar: () => void;
+}
+
+/** A janela "Exportar obras" (R3c): quais obras (quando há escolha) e o formato. */
+export function JanelaExportarObras({ grupos, nomeDoArquivo, levar, aoFechar }: PropsDaJanela) {
+  const [grupo, setGrupo] = useState(grupos[0]?.id ?? "todas");
+  const [formato, setFormato] = useState<FormatoDeObras>(formatoLembrado);
   const [levando, setLevando] = useState(false);
   const espera = useEspera(levando);
-  const raiz = useRef<HTMLSpanElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  const itens = useRef<(HTMLButtonElement | null)[]>([]);
-  /** O item com o foco (-1: o foco está no botão). */
-  const [item, setItem] = useState(-1);
+  const escolhidas = grupos.find((g) => g.id === grupo)?.obras ?? [];
 
-  useEffect(() => {
-    if (aberto && item >= 0) itens.current[item]?.focus();
-  }, [aberto, item]);
-
-  // Clicar fora fecha, como nos outros menus.
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (ev: MouseEvent) => {
-      if (raiz.current && !raiz.current.contains(ev.target as Node)) setAberto(false);
-    };
-    document.addEventListener("mousedown", fora);
-    return () => document.removeEventListener("mousedown", fora);
-  }, [aberto]);
-
-  const abrir = (foco: "primeiro" | "ultimo" | "nenhum") => {
-    setAberto(true);
-    setItem(foco === "primeiro" ? primeiroItem(ITENS) : foco === "ultimo" ? ultimoItem(ITENS) : -1);
-  };
-  const fechar = (devolver: boolean) => {
-    setAberto(false);
-    setItem(-1);
-    if (devolver) botao.current?.focus();
-  };
-  /** O teclado, com o foco no botão ou em qualquer item: as setas andam, o Esc fecha e devolve o foco ao botão. */
-  const aoApertar = (ev: React.KeyboardEvent) => {
-    if (!aberto) {
-      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-        ev.preventDefault();
-        abrir(ev.key === "ArrowDown" ? "primeiro" : "ultimo");
-      }
-      return;
-    }
-    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-      ev.preventDefault();
-      setItem(proximoItem(ITENS, item, ev.key === "ArrowDown" ? 1 : -1));
-    } else if (ev.key === "Home") {
-      ev.preventDefault();
-      setItem(primeiroItem(ITENS));
-    } else if (ev.key === "End") {
-      ev.preventDefault();
-      setItem(ultimoItem(ITENS));
-    } else if (ev.key === "Escape") {
-      ev.preventDefault();
-      ev.stopPropagation();
-      fechar(true);
-    } else if (ev.key === "Tab") {
-      fechar(false);
-    }
-  };
-
-  const escolher = async (formato: FormatoDeObras) => {
-    fechar(false);
+  const exportar = async () => {
     setLevando(true);
     try {
-      const texto = await textoParaLevar(formato, obras);
-      const onde = await levar(`${nomeDoArquivo}${DADOS_DO_FORMATO[formato].extensao}`, texto);
-      // Cancelou a janela "Salvar como": não houve nada para contar.
-      if (onde) aoAvisar({ tipo: "feito", texto: `Levei ${plural(obras.length)} em ${DADOS_DO_FORMATO[formato].nome} para ${onde}.${formato === "csl-json" ? "" : " Alguns dados só o CSL-JSON guarda."}` });
-    } catch (e) {
-      aoAvisar({ tipo: "erro", texto: e instanceof Error ? e.message : "Não consegui levar as obras." });
-    } finally {
+      localStorage.setItem(CHAVE_DO_FORMATO, formato);
+    } catch {
+      // Sem onde lembrar, o formato volta ao CSL-JSON na próxima vez.
+    }
+    try {
+      const conteudo = await textoParaLevar(formato, escolhidas);
+      const onde = await levar(`${nomeDoArquivo}${DADOS_DO_FORMATO[formato].extensao}`, conteudo);
       setLevando(false);
+      // Cancelou a janela "Salvar como": a janela fica, para outra escolha.
+      if (!onde) return;
+      aoFechar();
+      avisar({ texto: `Exportei ${fraseDoExportado(escolhidas.length, formato, onde)}` });
+    } catch (e) {
+      setLevando(false);
+      avisar({ texto: e instanceof Error ? e.message : "Não consegui exportar as obras.", erro: true });
     }
   };
 
   return (
-    <span className="levar-obras" ref={raiz} onKeyDown={aoApertar}>
-      <button
-        ref={botao}
-        type="button"
-        className={`btn ${grande ? "grande" : ""}`}
-        style={grande ? undefined : { minHeight: 32 }}
-        disabled={obras.length === 0 || levando}
-        title={obras.length === 0 ? "Ainda não há obras para levar" : "Levar as obras para o Zotero, o Mendeley ou outro programa"}
-        aria-haspopup="menu"
-        aria-expanded={aberto}
-        onClick={() => (aberto ? fechar(false) : abrir("nenhum"))}
-      >
-        Levar…
-      </button>
-      {(levando || espera.visivel) && (
-        <span className="dica-form" role="status">
-          <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />
-          Preparando o arquivo
-        </span>
-      )}
-      {aberto && <MenuDeFormatos aoEscolher={escolher} itensRef={itens} />}
-    </span>
+    <Janela
+      titulo="Exportar obras"
+      largura={520}
+      aoFechar={() => !levando && aoFechar()}
+      frase={grupos.length > 1 ? undefined : plural(escolhidas.length)}
+      acoes={
+        <>
+          <Botao altura={36} disabled={levando} onClick={aoFechar}>
+            Cancelar
+          </Botao>
+          <Botao altura={36} variante="principal" disabled={levando || escolhidas.length === 0} onClick={() => void exportar()}>
+            Exportar…
+          </Botao>
+        </>
+      }
+    >
+      <div className="levar-obras">
+        {grupos.length > 1 ? (
+          <div className="levar-obras__bloco">
+            <span className="levar-obras__rotulo" id="levar-obras-quais">
+              Obras
+            </span>
+            <EscolhaEntrePoucas rotulo="Quais obras" valor={grupo} aoMudar={setGrupo} opcoes={grupos.map((g) => ({ valor: g.id, rotulo: g.rotulo }))} />
+          </div>
+        ) : null}
+        <div className="levar-obras__bloco">
+          <span className="levar-obras__rotulo">Formato</span>
+          <EscolhaComDescricao rotulo="Formato do arquivo" valor={formato} aoMudar={setFormato} opcoes={FORMATOS_DE_OBRAS.map((f) => ({ valor: f, rotulo: DADOS_DO_FORMATO[f].nome, descricao: DADOS_DO_FORMATO[f].frase }))} />
+        </div>
+        {espera.visivel ? (
+          <span className="levar-obras__espera" role="status">
+            <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />
+            Preparando o arquivo
+          </span>
+        ) : null}
+      </div>
+    </Janela>
   );
 }

@@ -89,6 +89,19 @@ interface Props {
     aoTrazer: (obra: Referencia) => void;
     /** As obras trazidas de um arquivo (5f-4b) entram neste trabalho, todas de uma vez. */
     aoTrazerVarias: (obras: Referencia[]) => void;
+    /** "Abrir a Biblioteca" (R3c, R6j): a tela Biblioteca, com "Voltar a “<o trabalho>”" no alto. Sem isto, abre a aba. */
+    aoAbrirABiblioteca?: () => void;
+  };
+  /**
+   * Travar as obras (R3g-2; tela na R6j): o cadeado do alto da coluna trava ou destrava o trabalho inteiro, e o da obra
+   * aberta, só ela. "Pôr na biblioteca" devolve a obra "só neste trabalho". Sem isto, não há cadeados.
+   */
+  trava?: {
+    travado: boolean;
+    aoTravarTudo: () => void;
+    aoDestravarTudo: () => void;
+    aoTravarObra: (id: string, travar: boolean) => void;
+    aoPorNaBiblioteca: (id: string) => void;
   };
 }
 
@@ -107,7 +120,8 @@ type AbaDaGaveta = "trabalho" | "biblioteca";
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
 /** A lista deste trabalho é o painel da aba "Neste trabalho" quando a gaveta tem abas (M-77); sem abas, não há painel. */
 function PainelDaAba({ comAbas, children }: { comAbas: boolean; children: React.ReactNode }) {
-  if (!comAbas) return <>{children}</>;
+  // Sem as abas (sem a biblioteca), o mesmo lugar, sem o papel de aba: o estilo da R6i vale igual (R6j, pendência 34c).
+  if (!comAbas) return <div id="painel-da-gaveta-trabalho">{children}</div>;
   return (
     <div id="painel-da-gaveta-trabalho" role="tabpanel" aria-labelledby="aba-da-gaveta-trabalho">
       {children}
@@ -115,7 +129,7 @@ function PainelDaAba({ comAbas, children }: { comAbas: boolean; children: React.
   );
 }
 
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
@@ -255,6 +269,15 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         <span className="gaveta-titulo">Referências</span>
         <span className="dica-form">{referencias.length === 1 ? "1 obra" : `${referencias.length} obras`}</span>
         <span style={{ flex: 1 }} />
+        {trava && referencias.some((r) => r.biblioteca && !r.biblioteca.soNesteTrabalho) ? (
+          <BotaoDeIcone
+            nome={trava.travado ? "Destravar as obras deste trabalho…" : "Travar as obras deste trabalho"}
+            icone={trava.travado ? "travado" : "destravado"}
+            altura={28}
+            ligado={trava.travado}
+            onClick={trava.travado ? trava.aoDestravarTudo : trava.aoTravarTudo}
+          />
+        ) : null}
         <BotaoDeIcone nome="Fechar as Referências" icone="fechar" altura={28} {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar} />
       </div>
 
@@ -347,7 +370,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             biblioteca={naBiblioteca.biblioteca}
             aberto={{ arquivo: daBiblioteca.arquivo, nome: daBiblioteca.nome, criadoEm: daBiblioteca.criadoEm, referencias }}
             lerTrabalhos={daBiblioteca.lerTrabalhos}
-            aoTrazer={daBiblioteca.aoTrazer}
+            aoTrazer={daBiblioteca.aoTrazerVarias}
           />
         </div>
       ) : formulario ? (
@@ -364,6 +387,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           existentes={referencias.map((r) => r.id)}
           outras={referencias}
           estilo={estilo}
+          travada={!!formulario.base?.biblioteca && !formulario.base.biblioteca.soNesteTrabalho && (!!formulario.base.biblioteca.travada || !!trava?.travado)}
           {...(aoMarcar && formulario.base && (citacoes.get(formulario.base.id) ?? 0) === 0 ? { marca: marcas[formulario.base.id] ?? null, aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(formulario.base!.id, m) } : {})}
           {...(aoForaDaLista && formulario.base && (citacoes.get(formulario.base.id) ?? 0) > 0 ? { foraDaLista: foraDaLista.includes(formulario.base.id), aoForaDaLista: (f: boolean) => aoForaDaLista(formulario.base!.id, f) } : {})}
           aoSalvar={(r) => {
@@ -397,10 +421,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             <span style={{ flex: 1 }} />
             {daBiblioteca && (
               <>
-                <Botao altura={28} onClick={() => void escolherObras()} title="Trazer obras do Zotero, do Mendeley ou de outro programa">
-                  Trazer…
+                <Botao altura={28} icone="importar" onClick={() => void escolherObras()} title="Importar obras do Zotero, do Mendeley ou de outro programa">
+                  Importar…
                 </Botao>
-                <LevarObras obras={referencias} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} aoAvisar={setAvisoDeObras} />
+                <LevarObras obras={referencias} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} />
               </>
             )}
             <Botao altura={28} icone="novo" onClick={() => setFormulario({})}>
@@ -459,6 +483,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               {...(aoMarcar ? { aoMarcar } : {})}
               {...(aoForaDaLista ? { aoForaDaLista } : {})}
               aoApagar={aoApagar}
+              {...(trava ? { aoTravar: trava.aoTravarObra, trabalhoTravado: trava.travado, aoPorNaBiblioteca: trava.aoPorNaBiblioteca } : {})}
             />
           )}
 
@@ -474,7 +499,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
           {daBiblioteca && (
             <div className="rodape-gaveta">
-              <Botao variante="quieto" altura={28} icone="biblioteca" onClick={() => setAba("biblioteca")}>
+              <Botao variante="quieto" altura={28} icone="biblioteca" onClick={() => (daBiblioteca.aoAbrirABiblioteca ? daBiblioteca.aoAbrirABiblioteca() : setAba("biblioteca"))}>
                 Abrir a Biblioteca
               </Botao>
             </div>

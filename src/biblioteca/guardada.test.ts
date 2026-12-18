@@ -4,7 +4,7 @@ import type { GuardaDaBiblioteca } from "../arquivos/armazenamento";
 import type { Referencia } from "../documento/modelo";
 import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "./arquivo";
 import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, trazerOsTrabalhos } from "./biblioteca";
-import { criarLojaDaBiblioteca, ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES, gravarDoTrabalho, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOsTrabalhosUmaVez } from "./guardada";
+import { criarLojaDaBiblioteca, ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES, gravarDoTrabalho, ligarAoAbrirComAsJuntadas, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOsTrabalhosUmaVez } from "./guardada";
 import { readFileSync } from "node:fs";
 
 const silva: Referencia = { id: "silva2019", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "João" }], titulo: "Clínica e cuidado", cidade: "São Paulo", editora: "Ática", data: { ano: 2019 } };
@@ -223,6 +223,32 @@ describe("a biblioteca na memória e no arquivo", () => {
     // Com as obras do trabalho travadas, não chega.
     const travado = { ...aberto, documento: { ...aberto.documento, obrasTravadasEm: AGORA } };
     expect(await ligarOTrabalhoAoAbrir(loja, travado, AGORA)).toBe(travado);
+  });
+
+  it("juntar (R6j): o trabalho fechado que cita as duas obras passa a citar só a que ficou, ao abrir", async () => {
+    const { juntarNaBiblioteca } = await import("./biblioteca");
+    const { guarda } = guardaDeTeste();
+    const loja = criarLojaDaBiblioteca(guarda);
+    await loja.carregar();
+    // Duas obras repetidas, cadastradas num trabalho e ligadas à biblioteca (uma "Ática", outra "Vozes").
+    const a = gravarDoTrabalho(loja, silva, "T", [], AGORA);
+    const b = gravarDoTrabalho(loja, { ...silva, id: "silva2019b", editora: "Vozes" }, "T", [a], AGORA);
+    const cita = (id: string) => ({ citacao: { tipo: "parenteses", obras: [{ referencia: id }] } });
+    const t = {
+      nome: "Relato",
+      criadoEm: "T",
+      documento: { referencias: [a, b], blocos: [{ tipo: "paragrafo", trechos: [cita("silva2019"), { texto: " e " }, cita("silva2019b")] }] },
+    } as unknown as Trabalho;
+    loja.mudar((bib) => ({ biblioteca: juntarNaBiblioteca(bib, b.biblioteca!.codigo, a.biblioteca!.codigo, AGORA), valor: 0 }));
+    const { trabalho, juntadas } = await ligarAoAbrirComAsJuntadas(loja, t, AGORA);
+    expect(juntadas).toBe(1);
+    expect(trabalho.documento.referencias.map((r) => r.id)).toEqual(["silva2019"]);
+    expect(JSON.stringify(trabalho.documento.blocos)).not.toContain("silva2019b");
+    // O trabalho de antes não mudou (quem grava é a tela, depois de guardar a cópia).
+    expect(t.documento.referencias).toHaveLength(2);
+    // Travado, nada é trocado até destravar.
+    const travado = { ...t, documento: { ...t.documento, obrasTravadasEm: AGORA } };
+    expect((await ligarAoAbrirComAsJuntadas(loja, travado, AGORA)).juntadas).toBe(0);
   });
 
   it("a biblioteca de uma versão de antes, ainda no lugar de antes da R3g-3: não é convertida ali (fica indisponível nesta abertura, sem \"Refazer\")", async () => {

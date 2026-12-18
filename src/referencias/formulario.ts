@@ -61,7 +61,8 @@ export const TIPOS_NO_FORMULARIO: readonly TipoDeReferencia[] = [
   "apresentacao",
 ];
 
-/** Os tipos que ficam em botões, no alto da escolha (escolha do Francisco, 05/12/2026); os outros abrem em "Mais tipos…". */
+/** Os seis tipos mais usados (escolha do Francisco, 05/12/2026). Ficavam em botões, no alto da escolha, até a R6j; hoje o
+ * tipo é escolhido numa lista com os 24. */
 export const TIPOS_EM_BOTOES: readonly TipoDeReferencia[] = ["livro", "capitulo", "artigo", "tese", "site", "lei"];
 
 /** Os grupos do menu "Mais tipos…" (os 24 tipos, cada um uma vez). */

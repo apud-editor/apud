@@ -26,7 +26,7 @@ import {
   notaDoNo,
 } from "../documento/tiptap";
 import type { NotaDeRodape } from "../documento/modelo";
-import { notaColada, textosDasCitacoesDaNota } from "./copiar-e-colar";
+import { atributoDasObras, citacoesDaNota, notaColada, obrasQueVaoJunto, textosDasCitacoesDaNota } from "./copiar-e-colar";
 import type { CitacoesNoTexto } from "./citacoes";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
@@ -108,6 +108,8 @@ const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
           class: "nota-de-rodape",
           title: textoDaNota(node.attrs.dados as NotaDeRodape | null, montadas, referencia),
           ...(montadas.length ? { "data-nota-textos": JSON.stringify(textosDasCitacoesDaNota(montadas)) } : {}),
+          // As obras das citações de dentro da nota vão junto (R6j, M-17), como as da citação no texto.
+          ...(textos.citacoes?.obrasDoTrabalho() ? atributoDasObras(obrasQueVaoJunto(citacoesDaNota(node.attrs.dados as NotaDeRodape | null), textos.citacoes.referencias())) : {}),
         },
       ];
     },

@@ -73,6 +73,22 @@ describe("menus do cabeçalho", () => {
     expect(cfg.atalho).toBe("Ctrl+,");
   });
 
+  it("Arquivo (R6j): “Travar as obras deste trabalho” ou “Destravar as obras deste trabalho…”, conforme o caso, antes das configurações", () => {
+    const aoTravar = vi.fn();
+    const aoDestravar = vi.fn();
+    const ids = (travadas: boolean) => montarMenus(contexto({ obras: { travadas, aoTravar, aoDestravar } }))[0].itens.map((i) => i.id);
+    expect(ids(false)).toEqual(expect.arrayContaining(["travar-obras"]));
+    expect(ids(false)).not.toContain("destravar-obras");
+    expect(ids(true)).not.toContain("travar-obras");
+    expect(ids(true).indexOf("destravar-obras")).toBeLessThan(ids(true).indexOf("configuracoes"));
+    const item = montarMenus(contexto({ obras: { travadas: true, aoTravar, aoDestravar } }))[0].itens.find((i) => i.id === "destravar-obras");
+    if (item?.tipo !== "acao") throw new Error("falta o item");
+    expect(item.rotulo).toBe("Destravar as obras deste trabalho…");
+    item.aoEscolher();
+    expect(aoDestravar).toHaveBeenCalledTimes(1);
+    expect(montarMenus(contexto())[0].itens.map((i) => i.id)).not.toContain("sep-obras");
+  });
+
   it("enquanto um arquivo é montado, o item de exportar fica desativado; ele abre a janela Exportar (Alt+X)", () => {
     const exportar = montarMenus(contexto({ exportando: true }))[0].itens.find((i) => i.id === "exportar");
     expect(exportar).toMatchObject({ tipo: "acao", desativado: true, rotulo: "Exportar…", atalho: "Alt+X" });

@@ -387,6 +387,12 @@ export interface LigadoAoAbrir {
   atualizadas: string[];
   /** As obras que passaram a ficar travadas agora: os dois lados mudaram, ou a pessoa tinha mantido a versão deste trabalho. */
   travadas: string[];
+  /**
+   * As obras juntadas na biblioteca que o trabalho usava as duas (R6j): o código da obra que sai (no trabalho) e o
+   * da que fica no lugar dela. Quem abre o trabalho troca as citações (trocarObrasNoDocumento) e tira a que sai;
+   * aqui ela continua entre as referências, como veio.
+   */
+  trocas: Record<string, string>;
 }
 
 /**
@@ -397,7 +403,9 @@ export interface LigadoAoAbrir {
  *   - a obra só neste trabalho continua assim. A ligada a uma obra apagada da
  *     biblioteca passa a ser só deste trabalho (fica com a cópia); a ligada a
  *     uma obra juntada a outra passa a usar a que ficou (se o trabalho já usa
- *     a que ficou por outra obra, esta fica só neste trabalho); a ligada a uma
+ *     a que ficou por outra obra, esta vai para `trocas`: as citações passam
+ *     para a outra, R6j; num trabalho ou numa obra travada, fica como está até
+ *     destravar); a ligada a uma
  *     obra que a biblioteca nunca teve entra nela com o mesmo código;
  *   - a obra travada, ou num trabalho travado, fica com a cópia;
  *   - com os mesmos dados, a ligação acompanha a revisão da biblioteca;
@@ -419,8 +427,12 @@ export function ligarAoAbrir(b: Biblioteca, t: TrabalhoParaABiblioteca, agora: s
   let biblioteca = b;
   let mudouAlguma = false;
   const usadas = codigosLigados(t.referencias);
+  /** Qual obra do trabalho usa cada código da biblioteca (para a troca da obra juntada, R6j). */
+  const quemUsa = new Map(t.referencias.filter((r) => r.biblioteca && !r.biblioteca.soNesteTrabalho).map((r) => [r.biblioteca!.codigo, r.id]));
+  const porId = new Map(t.referencias.map((r) => [r.id, r]));
   const atualizadas: string[] = [];
   const travadas: string[] = [];
+  const trocas: Record<string, string> = {};
   // As marcas da biblioteca, montadas uma vez e acompanhando cada obra que entra ou muda (A-M1).
   const indice = indiceDe(b).copia();
   /** A obra ligada, conferida com a biblioteca (os casos do comentário acima). */
@@ -438,8 +450,16 @@ export function ligarAoAbrir(b: Biblioteca, t: TrabalhoParaABiblioteca, agora: s
     const o = destino.obra;
     const juntada = o.codigo !== ligacao.codigo;
     if (juntada) {
-      if (usadas.has(o.codigo)) return { ...r, biblioteca: { ...ligacao, soNesteTrabalho: true } };
+      if (usadas.has(o.codigo)) {
+        // O trabalho já usa a que ficou, por outra obra (R6j): as citações desta passam para aquela, e esta sai.
+        // Num trabalho travado, ou com uma das duas travada, nada é trocado até destravar (caso b): fica como está.
+        const outra = quemUsa.get(o.codigo);
+        const travada = t.travado || !!ligacao.travada || !!(outra && porId.get(outra)?.biblioteca?.travada);
+        if (outra && outra !== r.id && !travada) trocas[r.id] = outra;
+        return r;
+      }
       usadas.add(o.codigo);
+      quemUsa.set(o.codigo, r.id);
     }
     if (ficaComACopia(r, t.travado)) return juntada ? { ...r, biblioteca: { ...ligacao, codigo: o.codigo } } : r;
     if (mesmosDados(o.obra, r)) return comLigacao(r, ligacaoCom(o));
@@ -476,12 +496,14 @@ export function ligarAoAbrir(b: Biblioteca, t: TrabalhoParaABiblioteca, agora: s
       const veio = pelaOrigem(biblioteca, t.criadoEm, r);
       if (veio && !usadas.has(veio.obra.codigo)) {
         usadas.add(veio.obra.codigo);
+        quemUsa.set(veio.obra.codigo, r.id);
         // A revisão que o trabalho viu, sem a impressão: as regras da ligação de antes (a versão mantida vira travada).
         saida = conferida({ ...r, biblioteca: { codigo: veio.obra.codigo, revisao: Math.max(1, veio.origem.revisao) } });
       } else {
         const g = ligarOuCriar(biblioteca, r, t.criadoEm, usadas, agora, sorteio, false, indice);
         biblioteca = g.biblioteca;
         usadas.add(g.obra.biblioteca!.codigo);
+        quemUsa.set(g.obra.biblioteca!.codigo, r.id);
         saida = g.obra;
       }
     }
@@ -489,7 +511,7 @@ export function ligarAoAbrir(b: Biblioteca, t: TrabalhoParaABiblioteca, agora: s
     return saida;
   });
   guardarIndice(biblioteca, indice);
-  return { biblioteca, referencias: mudouAlguma ? referencias : t.referencias, atualizadas, travadas };
+  return { biblioteca, referencias: mudouAlguma ? referencias : t.referencias, atualizadas, travadas, trocas };
 }
 
 // ---------------------------------------------------------------------------

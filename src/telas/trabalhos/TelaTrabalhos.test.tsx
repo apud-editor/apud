@@ -136,12 +136,12 @@ describe("a tela Trabalhos", () => {
 
   const rotulosDoMenu = () => Array.from(document.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')).map((l) => l.querySelector(".ap-menu__rotulo")?.textContent);
 
-  it("o ⋯ de um trabalho (R6h): Mostrar na pasta, Exportar…, Renomear…, Duplicar, Mover para… e Apagar, em vermelho; sem “Abrir”; Esc fecha e o foco volta ao ⋯", async () => {
+  it("o ⋯ de um trabalho (R6h, R6j): Mostrar na pasta, Exportar…, Travar as obras, Renomear…, Duplicar, Mover para… e Apagar, em vermelho; sem “Abrir”; Esc fecha e o foco volta ao ⋯", async () => {
     await semear();
     await desenhar({ noPrograma: true });
     const mais = porRotulo(`Mais opções de ${nomes.solto}`)!;
     await clicar(mais);
-    expect(rotulosDoMenu()).toEqual(["Mostrar na pasta", "Exportar…", "Renomear…", "Duplicar", "Mover para…", "Apagar"]);
+    expect(rotulosDoMenu()).toEqual(["Mostrar na pasta", "Exportar…", "Travar as obras", "Renomear…", "Duplicar", "Mover para…", "Apagar"]);
     expect(linhaDoMenu("Apagar")!.hasAttribute("data-perigoso")).toBe(true);
     expect(mais.getAttribute("aria-expanded")).toBe("true");
     await tecla(document.activeElement!, "Escape");
@@ -153,7 +153,7 @@ describe("a tela Trabalhos", () => {
     await semear();
     await desenhar({ noPrograma: false });
     await clicar(porRotulo(`Mais opções de ${nomes.solto}`));
-    expect(rotulosDoMenu()).toEqual(["Exportar…", "Renomear…", "Duplicar", "Mover para…", "Apagar"]);
+    expect(rotulosDoMenu()).toEqual(["Exportar…", "Travar as obras", "Renomear…", "Duplicar", "Mover para…", "Apagar"]);
   });
 
   it("o ⋯ pelo teclado: abre com o foco no primeiro item, e a seta para baixo anda na ordem nova", async () => {
@@ -165,9 +165,34 @@ describe("a tela Trabalhos", () => {
     await tecla(document.activeElement!, "ArrowDown");
     expect(document.activeElement?.textContent).toContain("Exportar…");
     await tecla(document.activeElement!, "ArrowDown");
+    expect(document.activeElement?.textContent).toContain("Travar as obras");
+    await tecla(document.activeElement!, "ArrowDown");
     expect(document.activeElement?.textContent).toContain("Renomear…");
     await tecla(document.activeElement!, "End");
     expect(document.activeElement?.textContent).toContain("Apagar");
+  });
+
+  it("R6j: “Travar as obras” grava a trava no arquivo; depois o ⋯ mostra “Destravar as obras…”, que destrava (nada mudou: sem janela)", async () => {
+    await semear();
+    await desenhar();
+    await clicar(porRotulo(`Mais opções de ${nomes.solto}`));
+    await clicar(linhaDoMenu("Travar as obras"));
+    await esperar();
+    const lido = async () => {
+      const r = lerArquivo(await armazenamento.ler(`${nomes.solto}.apud`));
+      if (!r.ok) throw new Error(r.erro);
+      return r.trabalho;
+    };
+    expect((await lido()).documento.obrasTravadasEm).toBeTruthy();
+    expect(document.body.textContent).toContain(`As obras de “${nomes.solto}” ficaram travadas.`);
+    await clicar(porRotulo(`Mais opções de ${nomes.solto}`));
+    expect(rotulosDoMenu()).toContain("Destravar as obras…");
+    expect(rotulosDoMenu()).not.toContain("Travar as obras");
+    await clicar(linhaDoMenu("Destravar as obras…"));
+    await esperar();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect((await lido()).documento.obrasTravadasEm).toBeUndefined();
+    expect(document.body.textContent).toContain(`As obras de “${nomes.solto}” foram destravadas.`);
   });
 
   it("“Mostrar na pasta” mostra o arquivo do trabalho, com o caminho inteiro", async () => {

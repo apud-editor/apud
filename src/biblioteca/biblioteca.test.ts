@@ -410,7 +410,7 @@ describe("apagar e juntar: a biblioteca lembra (R3g-2)", () => {
     expect(destinoDoCodigo({ obras: [], juntadas: { x: "y", y: "x" } }, "x")).toEqual({ tipo: "apagada" });
   });
 
-  it("o trabalho ligado à que saiu passa a usar a que ficou; travada, fica com a cópia; se já usa a que ficou, esta fica só nele", () => {
+  it("o trabalho ligado à que saiu passa a usar a que ficou; travada, fica com a cópia; se já usa a que ficou, a que saiu vai para as trocas (R6j)", () => {
     const { b, doA } = comSilva();
     const comVozes = gravarNaBiblioteca(b, { ...silva, id: "r1", editora: "Vozes" }, { trabalho: B, doTrabalho: [], agora: AGORA, sorteio: () => 0.5 });
     const fica = comVozes.obra.biblioteca!.codigo;
@@ -425,8 +425,31 @@ describe("apagar e juntar: a biblioteca lembra (R3g-2)", () => {
     expect(ligarAoAbrir(j, { criadoEm: A, referencias: [travada] }, AGORA).referencias[0]).toEqual({ ...travada, biblioteca: { ...travada.biblioteca, codigo: fica } });
 
     const asDuas = ligarAoAbrir(j, { criadoEm: A, referencias: [doA, comVozes.obra] }, AGORA);
-    expect(asDuas.referencias[0]).toEqual({ ...doA, biblioteca: { ...doA.biblioteca, soNesteTrabalho: true } });
+    // As citações da que saiu passam para a que ficou (quem abre troca no texto); até lá, ela continua como veio.
+    expect(asDuas.trocas).toEqual({ silva2019: "r1" });
+    expect(asDuas.referencias[0]).toBe(doA);
     expect(asDuas.referencias[1]).toBe(comVozes.obra);
+    // A ordem não importa: a que ficou pode vir antes.
+    expect(ligarAoAbrir(j, { criadoEm: A, referencias: [comVozes.obra, doA] }, AGORA).trocas).toEqual({ silva2019: "r1" });
+
+    // Num trabalho travado, ou com uma das duas travada, nada é trocado até destravar (caso b).
+    expect(ligarAoAbrir(j, { criadoEm: A, referencias: [doA, comVozes.obra], travado: true }, AGORA).trocas).toEqual({});
+    const fiTravada = { ...comVozes.obra, biblioteca: { ...comVozes.obra.biblioteca!, travada: true as const } };
+    const comAQueFicaTravada = ligarAoAbrir(j, { criadoEm: A, referencias: [doA, fiTravada] }, AGORA);
+    expect(comAQueFicaTravada.trocas).toEqual({});
+    expect(comAQueFicaTravada.referencias[0]).toBe(doA);
+    expect(ligarAoAbrir(j, { criadoEm: A, referencias: [travada, comVozes.obra] }, AGORA).trocas).toEqual({});
+  });
+
+  it("duas obras do trabalho juntadas numa terceira que ele não usa: a primeira vira a que ficou, a segunda vai para as trocas", () => {
+    const { b, doA } = comSilva();
+    const v = gravarNaBiblioteca(b, { ...silva, id: "r1", editora: "Vozes" }, { trabalho: B, doTrabalho: [], agora: AGORA, sorteio: () => 0.5 });
+    const w = gravarNaBiblioteca(v.biblioteca, { ...silva, id: "r2", editora: "Ática" }, { trabalho: B, doTrabalho: [v.obra], agora: AGORA, sorteio: () => 0.25 });
+    let j = juntarNaBiblioteca(w.biblioteca, doA.biblioteca!.codigo, w.obra.biblioteca!.codigo, AGORA);
+    j = juntarNaBiblioteca(j, v.obra.biblioteca!.codigo, w.obra.biblioteca!.codigo, AGORA);
+    const l = ligarAoAbrir(j, { criadoEm: A, referencias: [doA, v.obra] }, AGORA);
+    expect(l.trocas).toEqual({ r1: "silva2019" });
+    expect(l.referencias[0].biblioteca?.codigo).toBe(w.obra.biblioteca!.codigo);
   });
 
   it("a biblioteca com as juntadas e as apagadas vai e volta pelo arquivo", async () => {

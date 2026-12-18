@@ -72,7 +72,7 @@ describe("as camadas da tela de escrita (R6e, pendência 30)", () => {
   });
 
   it("nenhum z-index solto nos estilos da moldura e das peças (só os de 1 a 3, de dentro de uma peça)", () => {
-    for (const arquivo of ["moldura.css", "localizar.css", "pecas-aviso.css", "pecas-janela.css", "pecas-janelinha.css", "pecas-menu.css", "pecas-dica.css", "previa.css", "citar.css"]) {
+    for (const arquivo of ["moldura.css", "localizar.css", "pecas-aviso.css", "pecas-janela.css", "pecas-janelinha.css", "pecas-menu.css", "pecas-dica.css", "previa.css", "citar.css", "obras.css"]) {
       let css: string;
       try {
         css = estilo(arquivo);
