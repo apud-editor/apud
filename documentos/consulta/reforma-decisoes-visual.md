@@ -90,6 +90,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 | Referências (assunto) | `book` |
 | Diferente da norma | `edit-pencil` |
 | Dados do trabalho | `info-circle` |
+| Aviso (a biblioteca que não abre) | `warning-triangle` |
 
 **Os quatro da Lucide** (https://lucide.dev; pacote `lucide-static`, versão 1.92.0 na conferência; licença **ISC**, sem condições; mesmo traço de 1,5), só na barra da tabela (a Iconoir não tem os de linha e de coluna):
 

@@ -55,7 +55,10 @@ describe("a aba Biblioteca da gaveta", () => {
   it("biblioteca indisponível: diz o motivo, que os trabalhos seguem como sempre, e oferece refazer", () => {
     const html = marcar(null, { tipo: "indisponivel", erro: "o arquivo está estragado" });
     expect(html).toContain("O arquivo está estragado. Os seus trabalhos continuam funcionando como sempre.");
-    expect(html).toContain("Refazer a biblioteca a partir dos trabalhos");
+    // Polimento da R6m-2: um cartão com o título, o motivo e o botão; a frase de apoio diz o que o botão faz.
+    expect(html).toContain(">A biblioteca não abriu</h2>");
+    expect(html).toContain(">Refazer a biblioteca…<");
+    expect(html).toContain("Monta a biblioteca de novo com as obras dos seus trabalhos.");
     expect(html).not.toContain("Usar neste trabalho");
   });
 
@@ -81,13 +84,13 @@ describe("as abas da gaveta", () => {
     expect(html).toContain("Neste trabalho");
     expect(html).toContain(">Biblioteca<");
     expect(html).toMatch(/id="aba-da-gaveta-trabalho"[^>]*aria-selected="true"/);
-    expect(html).toContain("Buscar por DOI, ISBN, endereço ou título");
+    expect(html).toContain("Buscar obra, ou colar DOI, ISBN ou endereço");
   });
 
   it("sem a biblioteca (o documento de exemplo do Editor de modelo), a gaveta é a de antes", () => {
     const html = gaveta();
     expect(html).not.toContain('role="tablist"');
-    expect(html).toContain("Buscar por DOI, ISBN, endereço ou título");
+    expect(html).toContain("Buscar obra, ou colar DOI, ISBN ou endereço");
   });
 
   it("a gravação da biblioteca que falhou aparece no alto, com o motivo", () => {

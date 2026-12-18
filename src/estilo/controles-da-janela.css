@@ -1,0 +1,35 @@
+/* Os controles da janela (ControlesDaJanela.tsx, R6m-2): o programa abre sem a barra do Windows, e estes três botões (minimizar,
+   maximizar e fechar) ficam no canto de cima à direita, por cima de tudo. Só mudaram as cores e as medidas: o lugar e o jeito
+   de agir são os de antes. Só as variáveis do sistema de design. */
+.jn-controles {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: var(--camada-flutua);
+  display: flex;
+  height: var(--altura-32);
+}
+.jn-botao {
+  width: 46px;
+  height: var(--altura-32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--texto);
+  cursor: default;
+}
+.jn-botao:hover {
+  background: var(--hover);
+}
+.jn-botao:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: -3px;
+}
+/* Fechar fica vermelho com o mouse, como no Windows. */
+.jn-fechar:hover {
+  background: var(--perigo);
+  color: var(--sobre-perigo);
+}

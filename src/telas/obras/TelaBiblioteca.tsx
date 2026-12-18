@@ -49,7 +49,7 @@ import LevarObras from "../LevarObras";
 import { PedacosDaLista } from "../ListaDeReferenciasNoTexto";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "../ordem-da-gaveta";
 import { useFaltam } from "../ObrasDaGaveta";
-import TrazerObras from "../TrazerObras";
+import TrazerObras, { type AoTrazer } from "../TrazerObras";
 import TrazerPdfs from "../TrazerPdfs";
 import { useBibliotecaDaPessoa } from "../use-biblioteca-da-pessoa";
 import { adicionarAoTrabalho, avisoDasAdicionadas } from "./adicionar-ao-trabalho";
@@ -209,6 +209,11 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
     }
   };
 
+  /** Importar: só a biblioteca (a tela Biblioteca não tem trabalho aberto). */
+  const aoTrazer: AoTrazer = (trazidas, tambem) => {
+    const r = trazerParaALoja(loja, trazidas, tambem);
+    return r ? { entraram: r.entraram, jaEstavam: r.jaEstavam } : null;
+  };
   const abrirEscolha = (escolha: EscolhaDeObras) => {
     if (escolha.tipo === "arquivo") setTrazendo(escolha.arquivo);
     else setPdfs(escolha.pdfs);
@@ -445,7 +450,9 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
         ) : null}
         <h1 className="tt-cabeca__titulo">Biblioteca</h1>
         <span className="tt-cabeca__resto" />
-        {pronta && !trazendo && !pdfs ? (
+        {/* Sem nenhuma obra, a busca, os filtros e o Exportar não têm o que fazer: o vazio, no meio, já traz Nova obra e
+            Importar (polimento da R6m-2). */}
+        {pronta && todas.length > 0 ? (
           <>
             <span className="tt-busca ob-busca">
               <Icone nome="buscar" />
@@ -475,41 +482,9 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
         <p className="tt-procurando">Abrindo a biblioteca…</p>
       ) : estado.tipo === "indisponivel" ? (
         <BibliotecaIndisponivel erro={estado.erro} esperaAMudanca={estado.esperaAMudanca} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={(f) => avisar({ texto: `A biblioteca foi refeita com ${plural(f.obras, "obra", "obras")}. O arquivo de antes ficou como “${f.copia}”, na pasta dos trabalhos.` })} />
-      ) : pdfs ? (
-        <TrazerPdfs
-          pdfs={pdfs}
-          existentes={todas.map((o) => o.codigo)}
-          outras={referencias}
-          biblioteca={biblioteca}
-          tambemNoTrabalho={false}
-          aoTrazer={(trazidas, tambem) => {
-            const r = trazerParaALoja(loja, trazidas, tambem);
-            return r ? { entraram: r.entraram, jaEstavam: r.jaEstavam } : null;
-          }}
-          aoBuscar={(b) => {
-            setPdfs(null);
-            setJanela({ tipo: "nova", inicial: { ...b, chave: Date.now() } });
-          }}
-          aoFechar={() => setPdfs(null)}
-          consultar={consultar}
-          pedir={pedir}
-        />
-      ) : trazendo ? (
-        <TrazerObras
-          arquivo={trazendo}
-          existentes={todas.map((o) => o.codigo)}
-          outras={referencias}
-          biblioteca={biblioteca}
-          tambemNoTrabalho={false}
-          aoTrazer={(trazidas, tambem) => {
-            const r = trazerParaALoja(loja, trazidas, tambem);
-            return r ? { entraram: r.entraram, jaEstavam: r.jaEstavam } : null;
-          }}
-          aoFechar={() => setTrazendo(null)}
-        />
       ) : (
         <section className="tt-secao" aria-labelledby="ob-titulo-das-obras">
-          <div className="tt-secao__cabeca">
+          <div className="tt-secao__cabeca" hidden={todas.length === 0}>
             <h2 id="ob-titulo-das-obras" className="tt-secao__titulo">
               {plural(todas.length, "obra", "obras")}
             </h2>
@@ -631,6 +606,26 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
         </Janelinha>
       ) : null}
 
+      {pdfs ? (
+        <TrazerPdfs
+          pdfs={pdfs}
+          existentes={todas.map((o) => o.codigo)}
+          outras={referencias}
+          biblioteca={biblioteca}
+          tambemNoTrabalho={false}
+          aoTrazer={aoTrazer}
+          aoBuscar={(b) => {
+            setPdfs(null);
+            setJanela({ tipo: "nova", inicial: { ...b, chave: Date.now() } });
+          }}
+          aoFechar={() => setPdfs(null)}
+          consultar={consultar}
+          pedir={pedir}
+        />
+      ) : null}
+      {trazendo ? (
+        <TrazerObras arquivo={trazendo} existentes={todas.map((o) => o.codigo)} outras={referencias} biblioteca={biblioteca} tambemNoTrabalho={false} aoTrazer={aoTrazer} aoFechar={() => setTrazendo(null)} />
+      ) : null}
       {janela?.tipo === "nova" || editando ? (
         <JanelaDaObra
           base={editando?.obra}

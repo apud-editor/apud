@@ -4,7 +4,7 @@
 // obras faz uma citação só). Com Ctrl ou Shift, o clique na obra a escolhe sem abrir. O cadeado cinza, "faltam dados"
 // e "só neste trabalho" são só marcas: o que travar faz é da R6j.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Referencia } from "../documento/modelo";
 import type { MarcasDasObras } from "../referencias/marcas";
 import { NOME_DA_MARCA, situacaoDaObra } from "../referencias/marcas";
@@ -24,6 +24,8 @@ import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 
 interface Props {
   obras: Referencia[];
+  /** O menu da ordem ("Autor (A–Z)"), à esquerda do "Selecionar", na mesma linha (polimento da R6m-2). */
+  ordem?: ReactNode;
   /** O ano com a letra, das obras que a têm ("2025a"). */
   anos: Record<string, string>;
   citacoes: ReadonlyMap<string, number>;
@@ -115,7 +117,7 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
   );
 }
 
-export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca }: Props) {
+export default function ObrasDaGaveta({ obras, ordem, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca }: Props) {
   const [aberta, setAberta] = useState<string | null>(null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
@@ -152,8 +154,10 @@ export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas
 
   return (
     <div className="obras-da-gaveta">
-      {aoCitar && obras.length > 0 && (
+      {(ordem || (aoCitar && obras.length > 0)) && (
         <div className="obras-da-gaveta__selecionar">
+          {ordem ?? <span />}
+          {aoCitar && obras.length > 0 ? (
           <Botao variante="quieto" altura={28} icone="selecionar" aria-pressed={selecionando} aria-label="Selecionar obras" onClick={() => {
               if (selecionando) return sairDaEscolha();
               setAberta(null);
@@ -161,6 +165,7 @@ export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas
             }}>
             Selecionar
           </Botao>
+          ) : null}
         </div>
       )}
       <ul className="obras-da-gaveta__lista">
@@ -202,10 +207,22 @@ export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas
                     setAberta(estaAberta ? null : r.id);
                   }}
                 >
-                  <span className="obra-da-gaveta__nome">
-                    <b>{resumo.autores}</b> ({anos[r.id] ?? resumo.ano})
-                  </span>
-                  <span className="obra-da-gaveta__titulo">{resumo.titulo}</span>
+                  {r.autores.length === 0 ? (
+                    // Sem autor (polimento da R6m-2): o título vai na frente, e "sem autor" fica como apoio, sem cara de erro.
+                    <>
+                      <span className="obra-da-gaveta__nome">
+                        <b>{resumo.titulo}</b> ({anos[r.id] ?? resumo.ano})
+                      </span>
+                      <span className="obra-da-gaveta__apoio">sem autor</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="obra-da-gaveta__nome">
+                        <b>{resumo.autores}</b> ({anos[r.id] ?? resumo.ano})
+                      </span>
+                      <span className="obra-da-gaveta__titulo">{resumo.titulo}</span>
+                    </>
+                  )}
                   <span className="obra-da-gaveta__apoio">
                     {resumo.tipo}
                     {situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0) ? ` · ${situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0)}` : ""}

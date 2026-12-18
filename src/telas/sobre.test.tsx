@@ -15,16 +15,18 @@ describe("o crédito do citeproc-js (CPAL, decisão 9)", () => {
   it("aparece na tela de início, a primeira que o Apud mostra ao abrir, com a entrada para o Sobre", () => {
     const html = renderToStaticMarkup(<Painel aoAbrir={nada} temaEscolhido="claro" aoEscolherTema={nada} />);
     expect(html).toContain(CREDITO_DO_CITEPROC);
-    expect(html).toMatch(/<button type="button" class="botao-texto">Sobre o Apud<\/button>/);
-    // No pé, depois da frase sobre a pasta, e no mesmo tamanho dela (a CPAL não pede menos visível que os outros créditos).
-    expect(html.indexOf("funcionam sem internet")).toBeLessThan(html.indexOf(CREDITO_DO_CITEPROC));
-    expect(html).toContain('class="dica-grande rodape-painel credito-citeproc"');
+    expect(html).toContain(">Sobre o Apud</span></button>");
+    // No pé do que rola, depois de toda a tela (a CPAL pede o crédito em lugar visível, nunca menos que outros créditos).
+    expect(html).toContain('class="sb-credito"');
+    expect(html.indexOf('class="sb-credito"')).toBeGreaterThan(html.indexOf("tt-conteudo__miolo"));
   });
 
   it("a linha sozinha", () => {
-    expect(renderToStaticMarkup(<CreditoDoCiteproc aoAbrirSobre={nada} />)).toBe(
-      `<p class="dica-grande rodape-painel credito-citeproc">Referências: ${CREDITO_DO_CITEPROC.replace(/&/g, "&amp;")} · <button type="button" class="botao-texto">Sobre o Apud</button></p>`,
-    );
+    const html = renderToStaticMarkup(<CreditoDoCiteproc aoAbrirSobre={nada} />);
+    // Polimento da R6m-2: o "·" no fim saiu; o espaço entre o crédito e o botão separa os dois.
+    expect(html).toContain(`Referências: ${CREDITO_DO_CITEPROC.replace(/&/g, "&amp;")}</span>`);
+    expect(html).toContain(">Sobre o Apud</span></button>");
+    expect(html.startsWith('<p class="sb-credito">')).toBe(true);
   });
 });
 
@@ -32,8 +34,8 @@ describe("a janela Sobre o Apud", () => {
   const html = renderToStaticMarkup(<JanelaSobre aoFechar={nada} />);
 
   it("é uma janela de verdade para o leitor de tela, com o título", () => {
-    expect(html).toContain('role="dialog" aria-modal="true" aria-labelledby="titulo-do-sobre"');
-    expect(html).toContain('<h2 id="titulo-do-sobre">Sobre o Apud</h2>');
+    expect(html).toMatch(/role="dialog" aria-modal="true" aria-labelledby="([^"]+)"/);
+    expect(html).toMatch(/<h2 id="[^"]+" class="ap-janela__titulo">Sobre o Apud<\/h2>/);
   });
 
   it("diz onde está o código do citeproc-js e traz a licença inteira (CPAL-1.0)", () => {
@@ -51,13 +53,14 @@ describe("a janela Sobre o Apud", () => {
   });
 
   it("os endereços são links que abrem o navegador: aba nova na prévia, plugin opener no programa (17b)", () => {
-    expect(html).toContain(`<a class="sobre-endereco" href="${CODIGO_DO_CITEPROC}" target="_blank" rel="noopener noreferrer">${CODIGO_DO_CITEPROC}</a>`);
+    expect(html).toContain(`<a class="sb-endereco" href="${CODIGO_DO_CITEPROC}" target="_blank" rel="noopener noreferrer">${CODIGO_DO_CITEPROC}</a>`);
     expect(html).toContain("Plugin opener do Tauri");
     // Nenhum endereço ficou como texto solto.
-    expect(html).not.toMatch(/<span class="sobre-endereco">/);
+    expect(html).not.toMatch(/<span class="sb-endereco">/);
   });
 
   it("fecha pelo botão Fechar", () => {
-    expect(html).toContain('<button type="button" class="btn primario">Fechar</button>');
+    expect(html).toContain(">Fechar</span></button>");
+    expect(html).toContain("data-foco-inicial");
   });
 });

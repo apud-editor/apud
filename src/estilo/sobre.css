@@ -1,0 +1,138 @@
+/* O Sobre o Apud e o crédito do citeproc-js (R6m-2). O crédito (a licença CPAL pede que apareça toda vez que o Apud abre)
+   fica no pé do que rola, nas três abas da tela de início: com a lista curta, no pé da tela; com a lista longa, desce junto.
+   Só as variáveis do sistema de design. */
+.tt-conteudo__miolo > .sb-credito {
+  margin: auto 0 0;
+  padding-top: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  /* O texto e o botão na mesma linha de base (polimento da R6m-2). */
+  align-items: baseline;
+  column-gap: var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.sb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+}
+.sb-marca {
+  display: flex;
+}
+.sb-apoio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* "Peças de outros que vêm no Apud": o rótulo pequeno em caixa-alta. */
+.sb-secao {
+  margin: var(--esp-8) 0 0;
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Uma peça por linha (polimento da R6m-2): o nome e o que faz à esquerda, a licença numa etiqueta à direita, o endereço
+   embaixo; uma linha fina entre elas. */
+.sb-pecas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.sb-peca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--esp-14);
+  row-gap: var(--esp-2);
+  padding: var(--esp-10) 0;
+  border-top: 1px solid var(--linha-leve);
+}
+.sb-peca__nome {
+  min-width: 0;
+}
+.sb-peca__licenca {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 220px;
+}
+/* A licença comprida (a do ureq e do rustls) quebra dentro da etiqueta, em vez de empurrar o nome. */
+.sb-peca__licenca > .ap-etiqueta {
+  height: auto;
+  min-height: 20px;
+  padding-top: var(--esp-2);
+  padding-bottom: var(--esp-2);
+  white-space: normal;
+  text-align: right;
+}
+.sb-peca > .sb-licenca {
+  grid-column: 1 / -1;
+}
+.sb-papel {
+  color: var(--texto-2);
+}
+.sb-licenca {
+  display: block;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* O endereço é um link (17b): abre o navegador, no programa e na prévia. */
+.sb-endereco {
+  overflow-wrap: anywhere;
+  color: var(--destaque);
+  text-decoration: underline;
+  text-decoration-color: var(--linha-mais);
+  text-underline-offset: 2px;
+}
+.sb-endereco:hover {
+  text-decoration-thickness: 2px;
+}
+.sb-endereco:focus-visible,
+.sb-licenca-inteira summary:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+  border-radius: var(--canto-4);
+}
+.sb-licenca-inteira summary {
+  cursor: pointer;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.sb-licenca-inteira pre {
+  max-height: 240px;
+  overflow: auto;
+  margin: var(--esp-8) 0 0;
+  padding: var(--esp-8) var(--esp-10);
+  white-space: pre-wrap;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-6);
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
+/* O pé da lista, enquanto rola (polimento da R6m-2): um esmaecido diz que há mais embaixo. Mora no fim do conteúdo e gruda
+   no pé da área que rola; no fim da rolagem, fica depois do último item, sem cobrir nada. */
+.sb::after {
+  content: "";
+  position: sticky;
+  bottom: calc(var(--esp-24) * -1);
+  display: block;
+  flex: none;
+  height: var(--esp-24);
+  margin-bottom: calc(var(--esp-24) * -1);
+  background: linear-gradient(to bottom, transparent, var(--superficie));
+  pointer-events: none;
+}

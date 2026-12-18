@@ -256,10 +256,56 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(aoAbrirTrabalho).toHaveBeenCalledWith("Relatório.apud");
   });
 
+  const soltarUmBib = async () => {
+    const bib = "@book{novo, author={Ribeiro, Darcy}, title={O povo brasileiro}, year={1995}, publisher={Companhia das Letras}}";
+    const arquivo = new File([bib], "obras.bib", { type: "text/plain" });
+    const tela = div.querySelector(".ob-tela")!;
+    const evento = new Event("drop", { bubbles: true, cancelable: true }) as Event & { dataTransfer?: unknown };
+    evento.dataTransfer = { files: [arquivo], types: ["Files"] };
+    await act(async () => void tela.dispatchEvent(evento));
+    await esperar(80);
+  };
+
+  it("arrastar um arquivo de obras para a Biblioteca abre a janela Importar obras (R6m-2); Importar fecha a janela e avisa", async () => {
+    await desenhar();
+    await soltarUmBib();
+    const janela = document.querySelector('[role="dialog"]')!;
+    expect(janela.querySelector("h2")?.textContent).toBe("Importar obras");
+    expect(janela.textContent).toContain("Ribeiro");
+    // Na Biblioteca não há trabalho aberto: nada de “Usar neste trabalho”.
+    expect(janela.textContent).not.toContain("Usar neste trabalho");
+    await act(async () => botao("Importar 1 obra", janela)!.click());
+    await esperar();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(loja.atual()!.obras.map((o) => o.obra.titulo)).toContain("O povo brasileiro");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("1 obra entrou na biblioteca.");
+  });
+
+  it("o Esc fecha a janela Importar obras sem importar nada", async () => {
+    await desenhar();
+    await soltarUmBib();
+    await tecla(document.activeElement!, "Escape");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(loja.atual()!.obras.map((o) => o.obra.titulo)).not.toContain("O povo brasileiro");
+  });
+
   it("sem obras: o vazio, com Nova obra e Importar…", async () => {
     gravada = escreverBiblioteca(BIBLIOTECA_VAZIA);
     loja = criarLojaDaBiblioteca({ ler: async () => gravada, salvar: async (t) => void (gravada = t), guardarEstragada: async () => "" });
     await desenhar({}, []);
     expect(div.querySelector(".ap-vazio")?.textContent).toContain("Nenhuma obra ainda");
+    // Polimento da R6m-2: sem obras, nada de busca, filtros, Importar/Exportar no alto; o vazio traz os dois botões.
+    expect(div.querySelector('input[aria-label="Buscar na Biblioteca"]')).toBeNull();
+    expect(botao("Exportar…")).toBeUndefined();
+    expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(true);
+    expect(botao("Nova obra", div.querySelector(".ap-vazio")!)).toBeTruthy();
+    expect(botao("Importar…", div.querySelector(".ap-vazio")!)).toBeTruthy();
+  });
+
+  it("com obras, a barra do alto tem a busca e o Exportar (polimento da R6m-2)", async () => {
+    await desenhar();
+    expect(div.querySelector('input[aria-label="Buscar na Biblioteca"]')).not.toBeNull();
+    expect(botao("Exportar…")).toBeTruthy();
+    expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(false);
   });
 });

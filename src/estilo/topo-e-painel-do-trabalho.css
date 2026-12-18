@@ -60,13 +60,6 @@
   letter-spacing: -0.01em;
 }
 
-.dica-grande {
-  margin: 0;
-  font-size: var(--letra-14);
-  line-height: 1.5;
-  color: var(--tinta-suave);
-}
-
 .btn.grande {
   min-height: 40px;
   padding: 0 var(--esp-18);

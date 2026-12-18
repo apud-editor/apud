@@ -39,13 +39,6 @@
   margin-top: var(--esp-12);
 }
 
-.escolhas-atalho {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-8);
-  align-items: flex-start;
-}
-
 /* Aviso de número de título fora de ordem, na estrutura. */
 .aviso-de-numero {
   color: var(--aviso-texto);
