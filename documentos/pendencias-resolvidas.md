@@ -743,3 +743,7 @@ Eram os itens 1, 3 e 9 do grupo "Etapa 6" em `pendencias.md`, a parte "Modelo mu
 - **O "Modelo mudou" na tela do trabalho** (parte do item 24): o aviso, a marca no cabeçalho e a janelinha de 468 px, ligados ao `o-modelo-mudou.ts`; a janela de antes saiu.
 - **O ⚙ de um cartão e de uma linha da Abertura** (parte do item 31): na `Janelinha`.
 - **O "Ver elementos" ligado** (parte do item 25): a barra já mostrava o `destaque`, mas o hover do botão quieto o apagava; a regra agora tem o mesmo peso (teste em `src/estilo/ver-elementos-ligado.test.ts`).
+
+## Resolvidas na R6k-2, um desfazer só (18/12/2026)
+Era a parte do Ctrl+Z do item 37b em `pendencias.md`.
+- **O Ctrl+Z não alcançava "O modelo mudou"** (item 37b): as decisões, como toda mudança de configuração, entram no histórico único, na ordem, junto com o texto; desfazer uma decisão traz de volta a pergunta e a marca do cabeçalho (`src/telas/desfazer-unico.test.tsx`).

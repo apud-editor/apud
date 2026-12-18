@@ -8,6 +8,7 @@ import type { Bloco } from "../documento/modelo";
 import { editorDosBlocos } from "../documento/tiptap";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { focoLigado, ligarOFoco } from "./modo-foco";
+import { podeDesfazer } from "./historico-unico";
 
 const citacao = { citacao: { tipo: "parenteses" as const, obras: [{ referencia: "costa2021" }] } };
 const blocos: Bloco[] = [
@@ -52,7 +53,7 @@ describe("o modo foco no editor", () => {
     expect(frase()).toBe("Fim.");
     expect(editor.state.doc.toJSON()).toEqual(antes);
     // Ligar e desligar não entra no histórico: o Ctrl+Z não tem o que desfazer.
-    expect(editor.can().undo()).toBe(false);
+    expect(podeDesfazer(editor.state)).toBe(false);
   });
 
   it("a citação da frase do cursor leva a marca da frase (a cor `destaque`); a de outra frase, não", () => {

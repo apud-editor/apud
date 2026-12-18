@@ -16,6 +16,7 @@ import type { NomeDeIcone } from "../../pecas/funcoes";
 import type { MudarTodos } from "../../editor/Ajustes";
 import { escopoInicial, escritaDoCampo, fraseDoAviso, type CampoDoBloco, type Escopo } from "../../editor/campos-da-barra";
 import { escreverSoEsteNoBloco } from "../../editor/escrever-na-barra";
+import { desfazerOPasso, FRASE_DO_DESFAZER_RECUSADO } from "../../editor/historico-unico";
 import type { BlocoAjustavel } from "../../editor/janelinha";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
 import { lerAEntrelinha, lerOTamanho } from "../../editor/valores-comuns";
@@ -53,19 +54,25 @@ function useEscreverNaBarra({ campo, bloco, editor, titulos, aoMudarTodos, emMod
     if (!modelo || !bloco) return "Coloque o cursor num bloco.";
     const escopoUsado: Escopo = soEste ? em : "todos";
     const { elemento, escrita } = escritaDoCampo(modelo, campo, escopoUsado, escrito);
-    let desfazer: () => void;
+    // O "Desfazer" do aviso desfaz esta mudança, e só ela (R6k-2): se a pessoa já fez outra coisa depois, ele avisa e não
+    // desfaz a outra. Depois dele, o Ctrl+Z não desfaz a mesma mudança de novo.
+    let desfazer: () => boolean;
     if (escopoUsado === "este") {
       const r = escreverSoEsteNoBloco(editor, modelo, bloco, escrita);
       if (!r.ok) return r.erro;
       desfazer = r.desfazer;
     } else {
       if (!aoMudarTodos) return "Aqui não dá para mudar “todos os iguais”.";
-      const antes = escritaDoCampo(modelo, campo, "todos", campo.valorEscrito).escrita;
       const r = aoMudarTodos(elemento, escrita);
       if (!r.ok) return r.erro;
-      desfazer = () => void aoMudarTodos(elemento, antes);
+      const marca = r.marca;
+      // Sem histórico (o editor ainda não estava pronto), não há passo para desfazer.
+      desfazer = () => marca !== undefined && marca !== null && !editor.isDestroyed && desfazerOPasso(editor.view, marca);
     }
-    avisar({ texto: fraseDoAviso(campo, bloco, escopoUsado, escrito), acoes: [{ rotulo: "Desfazer", aoClicar: desfazer }] });
+    const aoDesfazer = () => {
+      if (!desfazer()) avisar({ texto: FRASE_DO_DESFAZER_RECUSADO });
+    };
+    avisar({ texto: fraseDoAviso(campo, bloco, escopoUsado, escrito), acoes: [{ rotulo: "Desfazer", aoClicar: aoDesfazer }] });
     return null;
   };
 

@@ -5,6 +5,7 @@ import { moverSelecao } from "./mover";
 import { pedacosNoDom } from "./previa-da-citacao";
 import { Extension, Mark, Node, type Editor, type Range } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import { HistoricoUnico } from "./historico-unico";
 import Superscript from "@tiptap/extension-superscript";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -909,7 +910,10 @@ export function extensoesDoApud(
       link: false,
       strike: false,
       underline: false,
+      // R6k-2: o histórico é o de historico-unico.ts, que também guarda as mudanças de configuração.
+      undoRedo: false,
     }),
+    HistoricoUnico,
     ParagrafoDoApud,
     TituloDoApud.configure({ levels: [1, 2, 3, 4, 5] }),
     ListaDoApud,

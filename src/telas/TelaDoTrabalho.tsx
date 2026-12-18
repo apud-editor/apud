@@ -58,15 +58,14 @@ import { origemDasCitacoes } from "../citacoes/motor";
 import { numericoSemNotas } from "../citacoes/numerico";
 import { estilosEmbutidos, textoNoModelo } from "../modelos/embutidos";
 import { opcoesDeModelo, problemaDoNome } from "../modelos/galeria";
-import type { ModeloResolvido } from "../modelos/tipos";
+import type { Modelo, ModeloResolvido } from "../modelos/tipos";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import JanelinhaDoModeloMudou, { type DecisaoDaMudanca } from "./moldura/JanelinhaDoModeloMudou";
-import { chavesAtualizadas, frasePorQuantidade, linhasDoModeloMudou, todasDecididas } from "./o-modelo-mudou";
+import { frasePorQuantidade, linhasDoModeloMudou } from "./o-modelo-mudou";
 import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
-import { trabalhoComModeloNovo } from "../modelos/mudou";
 import { JanelaDoNome } from "./JanelasDosModelos";
 import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
-import { normaDoTrabalho, nomeDoModelo, trocarOModelo } from "../modelos/norma";
+import { normaDoTrabalho, nomeDoModelo } from "../modelos/norma";
 import { foraDaNormaNoTrabalho, type LugarDoBloco } from "../modelos/fora-da-norma";
 import { paraOndeIr } from "./fora-da-norma-lista";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
@@ -103,9 +102,12 @@ import { gravarFormatoDeExportacao, gravarOpcoesDoMarkdown, lerFormatoDeExportac
 import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
 import type { PedidoDoPainel } from "../editor/PainelCompleto";
-import { escreverTodos, type Escrita } from "../editor/janelinha";
-import { ajustesComComoCitar, CHAVE_DO_COMO_CITAR, comoCitar, escolhasDoTrabalho } from "../referencias/como-citar";
-import { ajustesComEscolha, type EscolhaDoAutor } from "../referencias/escolhas";
+import type { Escrita } from "../editor/janelinha";
+import { escolhasDoTrabalho } from "../referencias/como-citar";
+import type { EscolhaDoAutor } from "../referencias/escolhas";
+import { ConfiguracaoDoTrabalho, type EstadoDaConfiguracao, type GuardarNoHistorico } from "./configuracao-do-trabalho";
+import { FRASE_DO_DESFAZER_RECUSADO, ultimaMarca, zerarGeracao, type GeracaoDosPassos } from "../editor/historico-unico";
+import { ligarAsTeclasDoHistorico } from "./teclas-do-historico";
 import AberturaEmBlocos from "./AberturaEmBlocos";
 import LinhaDoTituloRepetido from "./LinhaDoTituloRepetido";
 import { funcaoPadraoDoOrientador, situacaoDaPaginaDeTitulo } from "./abertura";
@@ -138,11 +140,23 @@ export interface EdicaoNaTela {
   modelo: ModeloResolvido;
   /** Escreve uma mudança no modelo; devolve o modelo novo, somado. */
   mudar: (elemento: string, escrita: Escrita) => { ok: true; avisos: string[]; modelo: ModeloResolvido } | { ok: false; erro: string };
+  /** O modelo de agora, como a pessoa o edita (sem somar): o que o Ctrl+Z guarda (R6k-2). */
+  lerModelo: () => Modelo;
+  /** O Ctrl+Z devolve o modelo de antes: a tela do Editor de modelo volta a ele. Devolve o modelo somado. */
+  porModelo: (m: Modelo) => ModeloResolvido;
+  /** Sobe a cada "Descartar" e "Salvar": o histórico das regras recomeça (R6k-2). */
+  marco: number;
   cabecalho: ReactNode;
   /** O índice dos módulos: `abrir` mostra as regras de um item (e põe uma linha à vista). `atual` é o item das regras abertas. */
   indice: (abrir: (item: string, linha?: string) => void, atual: string | null) => ReactNode;
   /** O que o painel mostra para um item do índice (o elemento, as linhas, o que vem antes delas). */
   alvoDoItem: (item: string, linha?: string) => Omit<AlvoDoPainel, "chave" | "escreverExcecoes">;
+}
+
+/** O que o Ctrl+Z guarda de uma mudança no Editor de modelo (R6k-2): o modelo inteiro, como a pessoa o edita. */
+interface EstadoDaEdicao {
+  tipo: "modelo";
+  modelo: Modelo;
 }
 
 /** No Editor de modelo, o documento de exemplo não vai para o disco. */
@@ -740,92 +754,124 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const [verOQueNaoVeio, setVerOQueNaoVeio] = useState<(() => void) | null>(null);
   const [avisoDoModelo, setAvisoDoModelo] = useState<string | null>(null);
 
+  // A pergunta e as decisões também em refs: a configuração do trabalho é lida na hora (o Ctrl+Z a guarda inteira; R6k-2).
+  const perguntaAgora = useRef(perguntaDoModelo);
+  const decisoesAgora = useRef<Record<number, DecisaoDaMudanca>>({});
+  /** A pergunta de "O modelo mudou" de que o aviso já falou (desfazer uma decisão traz a marca de volta, sem o aviso de novo). */
+  const perguntaAvisada = useRef<typeof perguntaDoModelo>(undefined);
+
+  /** Como a configuração do trabalho está agora: o que o Ctrl+Z guarda (R6k-2). */
+  const lerConfiguracao = (): EstadoDaConfiguracao => ({
+    tipo: "trabalho",
+    modelo: modeloAtual.current,
+    ajustes: ajustes.current,
+    pergunta: perguntaAgora.current,
+    decisoes: decisoesAgora.current,
+    origem: origemDoModelo.current,
+  });
+  /**
+   * Põe a configuração do trabalho na tela: a mudança da pessoa e a que o Ctrl+Z devolve passam por aqui. A norma, a barra,
+   * o ⚙, a Prévia, "Diferente da norma" e o salvamento acompanham na hora.
+   */
+  const porConfiguracao = (e: EstadoDaConfiguracao) => {
+    const outroModelo = e.modelo !== modeloAtual.current;
+    modeloAtual.current = e.modelo;
+    ajustes.current = e.ajustes;
+    origemDoModelo.current = e.origem;
+    perguntaAgora.current = e.pergunta;
+    decisoesAgora.current = e.decisoes;
+    setModeloMudou(e.pergunta);
+    setDecisoesDoModelo(e.decisoes);
+    if (!e.pergunta) setMudouAberta(false);
+    norma.current = null;
+    if (outroModelo) setNomeDaNorma(e.modelo.identificacao.nome);
+    aparencia.mudar(rotuloDaLista());
+    avisarTitulos();
+    depoisDeMudarOsDados();
+  };
+  /** O histórico do editor (R6k-2): sem editor ainda, a mudança vale sem entrar no Ctrl+Z. */
+  const historicoDoEditor = (): GuardarNoHistorico | null => {
+    const c = comandos.current;
+    return c ? (antes, fazer) => c.mudarConfiguracao(antes, fazer, edicao ? geracaoDaEdicao.current : undefined) : null;
+  };
+  const configuracao = useMemo(
+    () => new ConfiguracaoDoTrabalho({ ler: () => lerConfiguracaoRef.current(), por: (e) => porConfiguracaoRef.current(e), historico: () => historicoDoEditorRef.current(), estilos: estilosEmbutidos }),
+    [],
+  );
+  const lerConfiguracaoRef = useRef(lerConfiguracao);
+  lerConfiguracaoRef.current = lerConfiguracao;
+  const porConfiguracaoRef = useRef(porConfiguracao);
+  porConfiguracaoRef.current = porConfiguracao;
+  const historicoDoEditorRef = useRef(historicoDoEditor);
+  historicoDoEditorRef.current = historicoDoEditor;
+
   const trocarNorma = (id: string) => {
     if (id === modeloAtual.current.identificacao.id) return;
     const escolhido = opcoes.find((o) => o.id === id)?.modelo;
     if (escolhido) usarModelo(escolhido);
   };
 
-  /** O trabalho passa a usar outro modelo (o do Apud, um da pessoa, ou o que acabou de ser salvo). */
-  const usarModelo = (m: ModeloResolvido, perguntar = true) => {
-    try {
-      // Um modelo que não monta (sem o estilo das referências, por exemplo) não entra: trocarOModelo dá o erro.
-      // É o mesmo caminho da conferência ABNT ↔ APA (5g-1).
-      const troca = trocarOModelo({ modelo: modeloAtual.current, ajustes: ajustes.current }, m, estilosEmbutidos());
-      // A norma é um ponto de partida: nada sai da Abertura sozinho. A pergunta diz o que a nova norma não pede e o que ela põe de início.
-      if (perguntar) setTrocaDeNorma(perguntaDaTroca(abertura.current, m, dados.current.tipo));
-      modeloAtual.current = troca.trabalho.modelo;
-      norma.current = troca.norma;
-      setNomeDaNorma(m.identificacao.nome);
-      aparencia.mudar(rotuloDaLista());
-      avisarTitulos();
-      citacoes.agendar(0);
-      salvamento.houveMudanca();
-      mudancas.dispatchEvent(new Event("mudou"));
-    } catch (e) {
-      setProblema(`Não consegui trocar o modelo: ${(e as Error).message}.`);
-    }
+  /** O trabalho passa a usar outro modelo (o do Apud, um da pessoa, ou o que acabou de ser salvo). É um passo do Ctrl+Z. */
+  const usarModelo = (m: ModeloResolvido, perguntar = true, novosAjustes?: typeof trabalho.ajustes) => {
+    const r = configuracao.trocarModelo(m, novosAjustes);
+    if (!r.ok) return setProblema(`Não consegui trocar o modelo: ${r.erro}.`);
+    // A norma é um ponto de partida: nada sai da Abertura sozinho. A pergunta diz o que a nova norma não pede e o que ela põe de início.
+    if (perguntar) setTrocaDeNorma(perguntaDaTroca(abertura.current, m, dados.current.tipo));
   };
-
 
   /**
    * A pessoa decidiu sobre o que o modelo mudou (R6k): uma linha de cada vez, na janelinha, e vale na hora. Cada decisão refaz a
    * conta a partir da cópia do modelo como estava quando a pergunta chegou: as linhas em "Atualizar" entram, as outras ficam como
-   * estavam. Com todas decididas, a pergunta acaba e a marca some. O aviso traz o "Desfazer" (o que estava antes da decisão).
+   * estavam. Com todas decididas, a pergunta acaba e a marca some. Desde a R6k-2, cada decisão é um passo do Ctrl+Z (desfazer traz
+   * de volta a pergunta e a marca), e o "Desfazer" do aviso desfaz só ela.
    */
   const decidirModeloMudou = (novas: Record<number, DecisaoDaMudanca>) => {
-    if (!modeloMudou) return;
-    const antes = { modelo: modeloAtual.current, ajustes: ajustes.current, decisoes: decisoesDoModelo, pergunta: modeloMudou, origem: origemDoModelo.current };
-    try {
-      const { atual, mudou } = modeloMudou;
-      origemDoModelo.current ??= { modelo: modeloAtual.current, ajustes: ajustes.current };
-      const linhas = linhasDoModeloMudou(mudou);
-      const aceitas = chavesAtualizadas(linhas, novas);
-      const feito = trabalhoComModeloNovo({ ...trabalho, modelo: origemDoModelo.current.modelo, ajustes: origemDoModelo.current.ajustes }, atual, aceitas);
-      // Antes de trocar: um modelo que não monta (com as escolhas do trabalho) não entra.
-      normaDoTrabalho(feito.trabalho.modelo, estilosEmbutidos(), feito.trabalho.ajustes[feito.trabalho.modelo.identificacao.nome] ?? {});
-      ajustes.current = feito.trabalho.ajustes;
-      usarModelo(feito.trabalho.modelo, false);
-      const completo = todasDecididas(linhas, novas);
-      setDecisoesDoModelo(novas);
-      if (completo) {
-        setModeloMudou(undefined);
-        setMudouAberta(false);
-        origemDoModelo.current = null;
-        setDecisoesDoModelo({});
-      }
-      const atualizadas = linhas.filter((_, i) => novas[i] === "atualizar").length;
-      const saidas = feito.escolhasQueSairam.length;
-      const frase = completo
-        ? atualizadas === linhas.length
-          ? "As mudanças do modelo foram aplicadas neste trabalho."
-          : atualizadas === 0
-            ? "O trabalho continua como estava. O Apud não vai perguntar de novo sobre estas mudanças."
-            : `Foram atualizadas ${atualizadas} de ${frasePorQuantidade(linhas.length)}. As outras ficam como estavam, e o Apud não vai perguntar de novo sobre elas.`
-        : `${atualizadas} de ${frasePorQuantidade(linhas.length)} atualizadas.`;
-      avisar({
-        texto: frase + (saidas ? ` ${saidas === 1 ? "Uma escolha sua saiu" : `${saidas} escolhas suas saíram`} porque o modelo não ${saidas === 1 ? "a aceita" : "as aceita"} mais.` : ""),
-        acoes: [
-          {
-            rotulo: "Desfazer",
-            aoClicar: () => {
-              ajustes.current = antes.ajustes;
-              usarModelo(antes.modelo, false);
-              origemDoModelo.current = antes.origem;
-              setDecisoesDoModelo(antes.decisoes);
-              setModeloMudou(antes.pergunta);
-            },
-          },
-        ],
-      });
-    } catch (e) {
+    if (!perguntaAgora.current) return;
+    const r = configuracao.decidir(novas, trabalho);
+    if (!r.ok) {
       setMudouAberta(false);
-      setProblema(`Não consegui aplicar as mudanças do modelo: ${(e as Error).message}.`);
+      setProblema(`Não consegui aplicar as mudanças do modelo: ${r.erro}.`);
+      return;
     }
+    const { completo, atualizadas, linhas, saidas } = r;
+    const frase = completo
+      ? atualizadas === linhas
+        ? "As mudanças do modelo foram aplicadas neste trabalho."
+        : atualizadas === 0
+          ? "O trabalho continua como estava. O Apud não vai perguntar de novo sobre estas mudanças."
+          : `Foram atualizadas ${atualizadas} de ${frasePorQuantidade(linhas)}. As outras ficam como estavam, e o Apud não vai perguntar de novo sobre elas.`
+      : `${atualizadas} de ${frasePorQuantidade(linhas)} atualizadas.`;
+    avisar({
+      texto: frase + (saidas ? ` ${saidas === 1 ? "Uma escolha sua saiu" : `${saidas} escolhas suas saíram`} porque o modelo não ${saidas === 1 ? "a aceita" : "as aceita"} mais.` : ""),
+      acoes: r.marca === null ? [] : [{ rotulo: "Desfazer", aoClicar: () => desfazerDoAviso(r.marca!) }],
+    });
   };
   const decidirTudoDoModelo = (decisao: DecisaoDaMudanca) => {
-    if (!modeloMudou) return;
-    decidirModeloMudou(Object.fromEntries(linhasDoModeloMudou(modeloMudou.mudou).map((_, i) => [i, decisao])));
+    const pergunta = perguntaAgora.current;
+    if (!pergunta) return;
+    decidirModeloMudou(Object.fromEntries(linhasDoModeloMudou(pergunta.mudou).map((_, i) => [i, decisao])));
+  };
+  // O Ctrl+Z fora do texto (R6k-2; teclas-do-historico.ts). Com a janela Configurações aberta, ele anda só pelo que mudou
+  // desde que ela abriu: a marca do primeiro passo dela fica guardada enquanto ela está aberta.
+  const marcaDaJanela = useRef<number | null>(null);
+  const configuracoesAbertas = configuracoes !== null;
+  useEffect(() => {
+    marcaDaJanela.current = configuracoesAbertas ? ultimaMarca() + 1 : null;
+  }, [configuracoesAbertas]);
+  const andarPeloHistorico = (destino: "historico" | "janela", acao: "desfazer" | "refazer", comFoco = false) => {
+    const c = comandos.current;
+    if (!c) return;
+    if (destino === "janela") {
+      if (marcaDaJanela.current !== null) c.andarNaJanela(acao, marcaDaJanela.current);
+    } else c[acao](comFoco);
+  };
+  const andarPeloHistoricoRef = useRef(andarPeloHistorico);
+  andarPeloHistoricoRef.current = andarPeloHistorico;
+  useEffect(() => ligarAsTeclasDoHistorico((destino, acao) => andarPeloHistoricoRef.current(destino, acao)), []);
+
+  /** O "Desfazer" de um aviso de configuração: só a mudança dele, e só se ela ainda for a última (R6k-2). */
+  const desfazerDoAviso = (marca: number) => {
+    if (!comandos.current?.desfazerOPasso(marca)) avisar({ texto: FRASE_DO_DESFAZER_RECUSADO });
   };
 
   /** No Editor de modelo: o modelo mudou (uma regra, Descartar, Salvar). O texto de exemplo se refaz com ele. */
@@ -839,9 +885,33 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     avisarTitulos();
     depoisDeMudarOsDados();
   };
+  // O modelo do Editor de modelo, como a tela o viu por último, e a geração das regras no Ctrl+Z (R6k-2): "Descartar" e
+  // "Salvar" zeram o histórico das regras (o do texto de exemplo continua).
+  const ultimoDaEdicao = useRef(edicao?.lerModelo());
+  const marcoDaEdicao = useRef(edicao?.marco);
+  const geracaoDaEdicao = useRef<GeracaoDosPassos>({ valida: true });
   useEffect(() => {
-    if (edicao && edicao.modelo !== modeloAtual.current) trocarCopiaDoModelo(edicao.modelo);
-  }, [edicao?.modelo]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!edicao) return;
+    const agora = edicao.lerModelo();
+    if (edicao.marco !== marcoDaEdicao.current) {
+      marcoDaEdicao.current = edicao.marco;
+      geracaoDaEdicao.current = zerarGeracao(geracaoDaEdicao.current);
+      ultimoDaEdicao.current = agora;
+      trocarCopiaDoModelo(edicao.modelo);
+      return;
+    }
+    if (agora === ultimoDaEdicao.current) return;
+    // O modelo mudou por fora da tela (os dados da instituição, a logo, o estilo): também é um passo do Ctrl+Z.
+    const antes: EstadoDaEdicao = { tipo: "modelo", modelo: ultimoDaEdicao.current! };
+    ultimoDaEdicao.current = agora;
+    const fazer = () => {
+      trocarCopiaDoModelo(edicao.modelo);
+      return { tipo: "modelo", modelo: agora } satisfies EstadoDaEdicao;
+    };
+    const guardar = historicoDoEditor();
+    if (guardar) guardar(antes, fazer);
+    else fazer();
+  }, [edicao?.modelo, edicao?.marco]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
    * Fonte nova ou editada (o código é o mesmo). O PDF e as citações se refazem.
@@ -1109,57 +1179,44 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       escreverExcecoes: (ex) => mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, l, ex, dados.current), true),
     };
   })();
-  /** Uma escolha do autor: grava em ajustes[norma] só o que difere do padrão do perfil. */
+  /** Uma escolha do autor: grava em ajustes[norma] só o que difere do padrão do perfil. É um passo do Ctrl+Z (R6k-2). */
   const escolher = (e: EscolhaDoAutor, valor: string) => {
-    const nome = modeloAtual.current.identificacao.nome;
-    // "Como citar" (14b-2) são duas regras juntas: o sistema de chamada e o estilo pronto.
-    const como = e.chave === CHAVE_DO_COMO_CITAR ? comoCitar(modeloAtual.current, ajustes.current[nome]) : undefined;
-    const novos = como ? ajustesComComoCitar(ajustes.current, nome, como, valor) : ajustesComEscolha(ajustes.current, nome, e.chave, valor, e.padrao);
-    try {
-      // Confere antes de guardar: uma escolha que o modelo não aceita nunca chega ao arquivo.
-      const { problemas } = normaDoTrabalho(modeloAtual.current, estilosEmbutidos(), novos[nome] ?? {});
-      if (problemas.length) throw new Error(problemas.map((p) => p.texto).join(" "));
-    } catch (erro) {
-      setProblema(`Não consegui aplicar essa escolha: ${(erro as Error).message}`);
-      return;
-    }
-    ajustes.current = novos;
-    norma.current = null;
-    aparencia.mudar(rotuloDaLista());
-    avisarTitulos();
-    depoisDeMudarOsDados();
+    const r = configuracao.escolher(e, valor);
+    if (!r.ok) setProblema(`Não consegui aplicar essa escolha: ${r.erro}`);
   };
 
   /**
-   * "Todos os iguais" da janelinha do ⚙: grava nas escolhas do trabalho (a mesma
-   * camada das Escolhas do autor), com o aviso de quando o valor sai da norma.
+   * "Todos os iguais" (a barra, o ⚙, a página do bloco, as linhas das Configurações): grava nas escolhas do trabalho (a
+   * mesma camada das Escolhas do autor), com o aviso de quando o valor sai da norma. No Editor de modelo, escreve no
+   * modelo. É um passo do Ctrl+Z (R6k-2): a marca vai para o "Desfazer" do aviso.
    */
-  const mudarTodos = (elemento: string, escrita: Escrita): { ok: true; avisos: string[] } | { ok: false; erro: string } => {
+  const mudarTodos = (elemento: string, escrita: Escrita): { ok: true; avisos: string[]; marca?: number | null } | { ok: false; erro: string } => {
     if (edicao) {
-      const r = edicao.mudar(elemento, escrita);
-      if (!r.ok) return r;
-      trocarCopiaDoModelo(r.modelo);
-      return { ok: true, avisos: r.avisos };
+      let r: ReturnType<EdicaoNaTela["mudar"]> | null = null;
+      const fazer = () => {
+        r = edicao.mudar(elemento, escrita);
+        if (!r.ok) return null;
+        trocarCopiaDoModelo(r.modelo);
+        ultimoDaEdicao.current = edicao.lerModelo();
+        return { tipo: "modelo", modelo: ultimoDaEdicao.current } satisfies EstadoDaEdicao;
+      };
+      const antes: EstadoDaEdicao = { tipo: "modelo", modelo: edicao.lerModelo() };
+      const guardar = historicoDoEditor();
+      const marca = guardar ? guardar(antes, fazer) : (fazer(), null);
+      const feito = r as ReturnType<EdicaoNaTela["mudar"]> | null;
+      if (!feito) return { ok: false, erro: "Não foi possível mudar o modelo." };
+      return feito.ok ? { ok: true, avisos: feito.avisos, marca } : feito;
     }
-    const nome = modeloAtual.current.identificacao.nome;
-    const r = escreverTodos(modeloAtual.current, ajustes.current[nome] ?? {}, elemento, escrita);
-    if (!r.ok) return r;
-    const novos = { ...ajustes.current };
-    if (Object.keys(r.ajustes).length) novos[nome] = r.ajustes;
-    else delete novos[nome];
-    try {
-      // Confere antes de guardar: uma escolha que o modelo não aceita nunca chega ao arquivo.
-      const { problemas } = normaDoTrabalho(modeloAtual.current, estilosEmbutidos(), novos[nome] ?? {});
-      if (problemas.length) return { ok: false, erro: problemas.map((p) => p.texto).join(" ") };
-    } catch (erro) {
-      return { ok: false, erro: (erro as Error).message };
-    }
-    ajustes.current = novos;
-    norma.current = null;
-    aparencia.mudar(rotuloDaLista());
-    avisarTitulos();
-    depoisDeMudarOsDados();
-    return { ok: true, avisos: r.avisos };
+    return configuracao.mudarTodos(elemento, escrita);
+  };
+
+  /** O Ctrl+Z ou o Ctrl+Y passou por uma mudança de configuração (R6k-2): a tela volta a ela. */
+  const andarNaConfiguracao = (estado: unknown) => {
+    const e = estado as EstadoDaConfiguracao | EstadoDaEdicao;
+    if (e.tipo === "trabalho") return configuracao.andar(e);
+    if (!edicao) return;
+    ultimoDaEdicao.current = e.modelo;
+    trocarCopiaDoModelo(edicao.porModelo(e.modelo));
   };
 
   const lerBlocos = useCallback(() => textoDe(lerDocumento.current()), []);
@@ -1281,7 +1338,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // O modelo mudou desde que o trabalho foi feito: o aviso ao abrir, a marca "Modelo mudou" no cabeçalho e Modelo › Ver o que
   // mudou… enquanto durar.
   useEffect(() => {
-    if (!modeloMudou || edicao) return;
+    if (!modeloMudou || edicao || perguntaAvisada.current === modeloMudou) return;
+    perguntaAvisada.current = modeloMudou;
     return avisar({
       texto: `O modelo ${modeloMudou.atual.identificacao.nome} mudou`,
       acoes: [{ rotulo: "Ver o que mudou", aoClicar: () => setMudouAberta(true) }],
@@ -1387,8 +1445,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               aoAbrirPreferencias: () => setPreferencias(true),
               aoTrocarNorma: trocarNorma,
               aoAlternarPainel: alternarPainel,
-              desfazer: () => comandos.current?.desfazer(),
-              refazer: () => comandos.current?.refazer(),
+              desfazer: () => andarPeloHistorico(configuracoes ? "janela" : "historico", "desfazer", true),
+              refazer: () => andarPeloHistorico(configuracoes ? "janela" : "historico", "refazer", true),
               colar: (soTexto) => comandos.current?.colar(soTexto),
               localizar: (modo) => comandos.current?.localizar(modo),
               inserir: (o) => comandos.current?.inserir(o),
@@ -1429,6 +1487,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         aoForaDaLista={marcarForaDaLista}
         imagens={imagensNoEditor}
         comandos={comandos}
+        aoAndarNaConfiguracao={andarNaConfiguracao}
         aoMudar={() => {
           salvamento.houveMudanca();
           mudancas.dispatchEvent(new Event("mudou"));
@@ -1597,7 +1656,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           nomeDoModelo={modeloMudou.atual.identificacao.nome}
           mudou={modeloMudou.mudou}
           decisoes={decisoesDoModelo}
-          aoDecidir={(linha, decisao) => decidirModeloMudou({ ...decisoesDoModelo, [linha]: decisao })}
+          aoDecidir={(linha, decisao) => decidirModeloMudou({ ...decisoesAgora.current, [linha]: decisao })}
           aoDecidirTudo={decidirTudoDoModelo}
           ancora={marcaDoModelo}
           aoFechar={() => setMudouAberta(false)}
@@ -1644,9 +1703,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             setSalvarComoModelo(false);
             if (usar) {
               const agora = trabalhoNoModeloNovo({ modelo: base, ajustes: ajustes.current }, criado.resolvido);
-              ajustes.current = agora.ajustes;
               // As escolhas estão no modelo novo: o PDF sai igual, e nada muda na Abertura (sem a pergunta da troca).
-              usarModelo(agora.modelo, false);
+              usarModelo(agora.modelo, false, agora.ajustes);
             }
           }}
         />

@@ -2,14 +2,26 @@
 // O editor preenche este "controle remoto" quando fica pronto.
 
 import type { ItemDeInserir, OpcaoDeInserir } from "./lista-de-inserir";
+import type { GeracaoDosPassos } from "./historico-unico";
 import type { OpcoesDoBloco } from "./opcoes-do-bloco";
 
 /** O que a lista de inserir pede ao editor (R6b: a mesma para a "/", o "Inserir ▾" e o menu Inserir). */
 export type PedidoDeInsercao = OpcaoDeInserir;
 
 export interface ComandosDoEditor {
-  desfazer: () => void;
-  refazer: () => void;
+  /** O Ctrl+Z e o Ctrl+Y dos menus e da barra: um histórico só, de texto e de configuração (R6k-2). */
+  desfazer: (comFoco?: boolean) => void;
+  refazer: (comFoco?: boolean) => void;
+  /**
+   * Uma mudança de configuração entra no histórico (R6k-2): `fazer` a aplica e devolve como ela ficou (null se não deu
+   * certo). Devolve a marca do passo, para o "Desfazer" do aviso. `geracao`: a do Editor de modelo, que "Descartar" e
+   * "Salvar" zeram.
+   */
+  mudarConfiguracao: (antes: unknown, fazer: () => unknown, geracao?: GeracaoDosPassos) => number | null;
+  /** O "Desfazer" de um aviso: só se a mudança da marca for a última (senão, devolve false e não desfaz nada). */
+  desfazerOPasso: (marca: number) => boolean;
+  /** Com a janela Configurações aberta: anda só pelas mudanças feitas desde que ela abriu (marcas a partir de `desde`). */
+  andarNaJanela: (acao: "desfazer" | "refazer", desde: number) => boolean;
   /** Cola o que está na área de transferência (16a): com a estrutura ou só o texto. */
   colar: (soTexto: boolean) => void;
   /** Abre o Localizar: a barrinha (Ctrl+F) ou o cartão com o Substituir (Ctrl+H), R6d. */

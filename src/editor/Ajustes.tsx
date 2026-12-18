@@ -8,6 +8,7 @@
 // - A alça ⋮⋮, ao lado do ⚙, arrasta o bloco para outro lugar (arrastar.ts). A janelinha tem
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
 
+import { despacharComoPasso } from "./historico-unico";
 import { Fragment, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
@@ -43,7 +44,8 @@ export class ControleDosAjustes extends EventTarget {
 }
 
 /** O resultado de mudar "todos os iguais", dado pela tela do trabalho (que guarda as escolhas). */
-export type MudarTodos = (elemento: string, escrita: Escrita) => { ok: true; avisos: string[] } | { ok: false; erro: string };
+/** "Todos os iguais": a tela muda as escolhas do trabalho. `marca`: o passo do Ctrl+Z (R6k-2), para o "Desfazer" do aviso. */
+export type MudarTodos = (elemento: string, escrita: Escrita) => { ok: true; avisos: string[]; marca?: number | null } | { ok: false; erro: string };
 
 // ---------------------------------------------------------------------------
 // A janelinha em si (só desenho)
@@ -369,7 +371,8 @@ export function AjustesDoBloco({
       const r = escreverSoEste(modelo, bloco, escrita);
       if (!r.ok) return setJanela({ ...janela, erro: r.erro, avisos: [] });
       const no = editor.state.doc.child(janela.indice);
-      editor.view.dispatch(editor.state.tr.setNodeMarkup(posDoBloco(editor.state.doc, janela.indice), undefined, { ...no.attrs, excecoes: r.excecoes ?? null }));
+      // Um passo sozinho no Ctrl+Z (R6k-2), como as mudanças de "todos os iguais".
+      despacharComoPasso(editor.view, editor.state.tr.setNodeMarkup(posDoBloco(editor.state.doc, janela.indice), undefined, { ...no.attrs, excecoes: r.excecoes ?? null }));
       setJanela({ ...janela, erro: null, avisos: r.avisos });
     } else {
       const r = aoMudarTodos(bloco.elemento, escrita);
@@ -391,7 +394,7 @@ export function AjustesDoBloco({
   const voltar = () => {
     if (!janela || !bloco) return;
     const no = editor.state.doc.child(janela.indice);
-    editor.view.dispatch(editor.state.tr.setNodeMarkup(posDoBloco(editor.state.doc, janela.indice), undefined, { ...no.attrs, excecoes: null }));
+    despacharComoPasso(editor.view, editor.state.tr.setNodeMarkup(posDoBloco(editor.state.doc, janela.indice), undefined, { ...no.attrs, excecoes: null }));
     setJanela({ ...janela, erro: null, avisos: [] });
   };
 

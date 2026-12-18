@@ -82,7 +82,8 @@ import type { TipoDeBloco } from "./blocos";
 import { ondeFica, type Posicao } from "./posicao";
 import { topoLivre } from "./seguir";
 import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
-import { TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
+import { cortarNumerosEscritos, TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
+import { aplicandoConfiguracao, andarNaJanela, desfazer, desfazerOPasso, ligarAConfiguracao, mudarConfiguracao, oTopoEPassoDoApud, refazer } from "./historico-unico";
 import { destacar } from "./destaque";
 import { AjustesDoBloco, ControleDosAjustes, type MudarTodos } from "./Ajustes";
 
@@ -161,6 +162,11 @@ interface Props {
   esquerda?: React.ReactNode;
   /** Ao abrir, o cursor vai para o começo do texto (R2d-1, M-3): quem criou ou abriu o trabalho já pode escrever, sem clique. */
   focarAoAbrir?: boolean;
+  /**
+   * Um desfazer só (R6k-2): o Ctrl+Z ou o Ctrl+Y passou por uma mudança de configuração, e a tela volta à configuração
+   * guardada nele (a que ela mesma deu em `comandos.mudarConfiguracao`).
+   */
+  aoAndarNaConfiguracao?: (estado: unknown) => void;
 }
 
 export default function Editor({
@@ -199,6 +205,7 @@ export default function Editor({
   comandos,
   esquerda,
   focarAoAbrir,
+  aoAndarNaConfiguracao,
 }: Props) {
   const controle = useMemo(() => new ControleDaBarra(), []);
   const janela = useMemo(() => new ControleDaJanela(), []);
@@ -459,6 +466,10 @@ export default function Editor({
   // saiu, com "Desfazer" ao lado (R6b: é um aviso comum, no canto, e não mais uma faixa junto do bloco). Ele sai quando a
   // pessoa volta a escrever (inclusive ao desfazer) ou em 8 s.
   useEffect(() => (editor ? ligarOAvisoDoTipo(editor) : undefined), [editor]);
+  // Um desfazer só (R6k-2): o Ctrl+Z que passa por uma mudança de configuração devolve a configuração à tela.
+  const aoAndarNaConfiguracaoRef = useRef(aoAndarNaConfiguracao);
+  aoAndarNaConfiguracaoRef.current = aoAndarNaConfiguracao;
+  useEffect(() => (editor ? ligarAConfiguracao(editor, (estado) => aoAndarNaConfiguracaoRef.current?.(estado)) : undefined), [editor]);
 
   useEffect(() => {
     if (editor && !editor.isDestroyed) destacar(editor.view, { verTudo: verElementos });
@@ -493,7 +504,9 @@ export default function Editor({
   useEffect(() => {
     if (!editor) return;
     const acertar = () => {
-      const tr = titulos.modelo && tirarNumerosEscritos(editor.state, titulos.modelo);
+      // Numa mudança de configuração (R6k-2), o corte entra no mesmo passo do histórico (`mudarConfiguracao`, abaixo): o
+      // Ctrl+Z devolve o número junto com a configuração, e desfazer não apaga o que havia para refazer.
+      const tr = titulos.modelo && !aplicandoConfiguracao(editor.view) && tirarNumerosEscritos(editor.state, titulos.modelo);
       if (tr) editor.view.dispatch(tr);
       setBlocos(blocosDoEditor(editor.getJSON()));
     };
@@ -565,8 +578,9 @@ export default function Editor({
                   rotulo: "Desfazer",
                   aoClicar: () => {
                     if (ed.isDestroyed) return;
-                    if (ed.state.doc !== depois) return void avisar({ texto: "O texto mudou depois do colar. Use Ctrl+Z para desfazer." });
-                    ed.commands.undo();
+                    // Uma configuração mudada depois do colar não muda o texto, mas está no topo do histórico (R6k-2).
+                    if (ed.state.doc !== depois || oTopoEPassoDoApud(ed.state)) return void avisar({ texto: "O texto mudou depois do colar. Use Ctrl+Z para desfazer." });
+                    desfazer(ed.view);
                     r.desfazer?.();
                     ed.commands.focus();
                   },
@@ -824,8 +838,27 @@ export default function Editor({
   useEffect(() => {
     if (!comandos || !editor) return;
     comandos.current = {
-      desfazer: () => void editor.chain().focus().undo().run(),
-      refazer: () => void editor.chain().focus().redo().run(),
+      // Pelos menus e pela barra, o cursor volta ao texto; pelo Ctrl+Z de fora do texto (um botão, o ⚙), o foco fica onde está.
+      desfazer: (comFoco = true) => {
+        desfazer(editor.view);
+        if (comFoco) editor.commands.focus();
+      },
+      refazer: (comFoco = true) => {
+        refazer(editor.view);
+        if (comFoco) editor.commands.focus();
+      },
+      mudarConfiguracao: (antes, fazer, geracao) =>
+        editor.isDestroyed
+          ? (fazer(), null)
+          : mudarConfiguracao(editor.view, antes, fazer, {
+              ...(geracao ? { geracao } : {}),
+              // O número escrito à mão nos títulos sai com a numeração automática no mesmo passo (o modelo já é o novo).
+              junto: (tr) => {
+                if (titulos.modelo) cortarNumerosEscritos(tr, titulos.modelo);
+              },
+            }),
+      desfazerOPasso: (marca) => !editor.isDestroyed && desfazerOPasso(editor.view, marca),
+      andarNaJanela: (acao, desde) => !editor.isDestroyed && andarNaJanela(editor.view, acao, desde),
       colar: (soTexto) => {
         void lerAreaDeTransferencia().then((dados) => {
           if (editor.isDestroyed) return;

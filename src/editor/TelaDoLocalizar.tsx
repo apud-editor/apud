@@ -7,7 +7,7 @@
 
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { closeHistory } from "@tiptap/pm/history";
+import { desfazerOPasso, despacharComoPasso, FRASE_DO_DESFAZER_RECUSADO } from "./historico-unico";
 import { TextSelection } from "@tiptap/pm/state";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
@@ -133,11 +133,21 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
       avisar({ texto: "Nada para trocar: o Apud não achou essa palavra no texto." });
       return;
     }
-    // Uma troca só no histórico: um Ctrl+Z desfaz todas, mesmo logo depois de a pessoa ter escrito.
-    editor.view.dispatch(closeHistory(r.tr));
+    // Uma troca só no histórico: um Ctrl+Z desfaz todas, mesmo logo depois de a pessoa ter escrito. O "Desfazer" do aviso
+    // desfaz só elas (R6k-2): se a pessoa já mudou outra coisa (o texto ou a configuração), ele não desfaz a outra.
+    const marca = despacharComoPasso(editor.view, r.tr);
     avisar({
       texto: r.quantas === 1 ? "1 troca feita." : `${r.quantas} trocas feitas.`,
-      acoes: [{ rotulo: "Desfazer", aoClicar: () => void editor.chain().focus().undo().run() }],
+      acoes: [
+        {
+          rotulo: "Desfazer",
+          aoClicar: () => {
+            if (editor.isDestroyed) return;
+            if (!desfazerOPasso(editor.view, marca)) return void avisar({ texto: FRASE_DO_DESFAZER_RECUSADO });
+            editor.commands.focus();
+          },
+        },
+      ],
     });
     voltarAoCampo();
   };

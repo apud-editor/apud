@@ -8,6 +8,7 @@ import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { avisar } from "../pecas/Aviso";
 import { fraseDoQueSaiu } from "./atalhos-do-tipo";
+import { desfazer, oTopoEPassoDoApud } from "./historico-unico";
 import { META_DO_TRANSFORMAR, type MarcaDoTransformar } from "./transformar";
 
 /** Liga o aviso ao editor. Devolve a função que desliga (e tira o aviso que estiver à mostra). */
@@ -22,7 +23,17 @@ export function ligarOAvisoDoTipo(editor: Editor): () => void {
     if (!frase) return;
     tirar = avisar({
       texto: frase,
-      acoes: [{ rotulo: "Desfazer", aoClicar: () => void editor.chain().focus().undo().run() }],
+      // O aviso sai a cada mudança (uma configuração também é uma), então o topo do histórico é a troca do tipo (R6k-2).
+      acoes: [
+        {
+          rotulo: "Desfazer",
+          aoClicar: () => {
+            if (editor.isDestroyed || oTopoEPassoDoApud(editor.state)) return;
+            desfazer(editor.view);
+            editor.commands.focus();
+          },
+        },
+      ],
       aoSumir: () => {
         tirar = null;
       },

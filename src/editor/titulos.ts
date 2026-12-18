@@ -129,10 +129,16 @@ export function titulosDoEditor(doc: NoPM, modelo: ModeloResolvido, tipo: TipoDe
  * Null quando não há nada a tirar.
  */
 export function tirarNumerosEscritos(estado: EditorState, modelo: ModeloResolvido): Transaction | null {
+  const tr = estado.tr;
+  return cortarNumerosEscritos(tr, modelo) ? tr : null;
+}
+
+/** O mesmo corte, na transação dada (R6k-2: no passo da mudança de configuração). Diz se cortou algum. */
+export function cortarNumerosEscritos(tr: Transaction, modelo: ModeloResolvido): boolean {
   const cortes: Array<[number, number]> = [];
   // Dentro de um apêndice ou anexo, o título fica com o número que a pessoa escreveu (etapa 3g).
-  const dentro = dentroDeParteNoEditor(estado.doc);
-  estado.doc.forEach((no, pos, i) => {
+  const dentro = dentroDeParteNoEditor(tr.doc);
+  tr.doc.forEach((no, pos, i) => {
     if (no.type.name !== "heading" || dentro[i] || !numeraSozinho(modelo, no.attrs.level, no.attrs.excecoes ?? undefined)) return;
     const primeiro = no.firstChild;
     if (!primeiro?.isText) return;
@@ -141,11 +147,9 @@ export function tirarNumerosEscritos(estado: EditorState, modelo: ModeloResolvid
     const tamanho = (primeiro.text ?? "").length - escrito.resto.length;
     cortes.push([pos + 1, pos + 1 + tamanho]);
   });
-  if (!cortes.length) return null;
-  const tr = estado.tr;
   // De trás para a frente, para as posições não mudarem.
   for (const [de, ate] of cortes.reverse()) tr.delete(de, ate);
-  return tr;
+  return cortes.length > 0;
 }
 
 /** "Só este: sem página nova" no título, nas Referências, no glossário ou na parte em `pos` (a conta está em partes-na-tela.ts). */
