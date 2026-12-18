@@ -6,7 +6,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
+import { blocosDoEditor } from "../documento/tiptap";
+import { documentoVazio } from "../documento/modelo";
 import Editor from "./Editor";
+import type { AlcanceDaTela } from "./menu-do-campo";
 import { TitulosDoTrabalho } from "./titulos";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,7 +55,15 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
   async function abrirOTrabalho(aoAbrirPainel?: (modo: "todos" | "este") => void) {
     const titulos = new TitulosDoTrabalho();
     titulos.mudar(carregarModelo("abnt.txt"), "disciplina");
-    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} aoAbrirPainel={aoAbrirPainel} />));
+    // O menu da barra (R6k-4) lê o modelo, as escolhas e o documento (aqui, sem Abertura).
+    const alcance: AlcanceDaTela = {
+      ler: () => {
+        const ed = (div.querySelector(".ProseMirror") as unknown as { editor: { getJSON: () => unknown } }).editor;
+        return { base: carregarModelo("abnt.txt"), escolhas: {}, documento: { ...documentoVazio(), blocos: blocosDoEditor(ed.getJSON() as never) }, emModelo: false };
+      },
+      gravar: () => ({ ok: true, marca: null }),
+    };
+    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} aoAbrirPainel={aoAbrirPainel} alcanceDoMenu={alcance} />));
     const texto = div.querySelector<HTMLElement>(".ProseMirror")!;
     await act(async () => {
       texto.focus();
@@ -65,7 +76,7 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
   // A janelinha é a peça: mora num portal no corpo da página.
   const janelinha = () => document.querySelector<HTMLElement>(".ap-janelinha");
 
-  it("o clique num campo de valor da barra abre o menu junto, com “Todos os iguais · Só este”, e não o ⚙ (R6k)", async () => {
+  it("o clique num campo de valor da barra abre o menu junto, com “Só este · Iguais · Trabalho todo”, e não o ⚙ (R6k, R6k-4)", async () => {
     await abrirOTrabalho();
     const campo = div.querySelector<HTMLInputElement>('[data-campo-da-barra="entrelinha"] input')!;
     expect(campo).not.toBeNull();
@@ -73,11 +84,11 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
       campo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
       await espera(20);
     });
-    expect(document.querySelector(".ap-menu [data-escopo]")?.textContent).toContain("Só este");
+    expect(document.querySelector(".ap-menu [data-alcance]")?.textContent).toBe("Só esteIguaisTrabalho todo");
     expect(janelinha()).toBeNull();
   });
 
-  it("o menu do tamanho diz “Todos os parágrafos”, para ninguém achar que muda títulos e tabelas; o da letra segue “O trabalho todo” (R6k)", async () => {
+  it("o menu do tamanho tem os três alcances e a frase diz o que muda; o da letra segue só no “Trabalho todo” (R6k-4)", async () => {
     await abrirOTrabalho();
     const abrirMenu = async (id: string) => {
       const campo = div.querySelector<HTMLInputElement>(`[data-campo-da-barra="${id}"] input`)!;
@@ -88,11 +99,12 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
       return document.querySelector(".ap-menu__escopo")?.textContent ?? "";
     };
     const tamanho = await abrirMenu("tamanho");
-    expect(tamanho).toContain("Todos os parágrafos");
-    expect(tamanho).not.toContain("O trabalho todo");
+    expect(tamanho).toBe("Só esteIguaisTrabalho todo");
+    // Abre em "Iguais": os dois parágrafos.
+    expect(document.querySelector(".ap-menu__frase")?.textContent).toBe("Muda 2 parágrafos");
     await apertar(document.activeElement!, { key: "Escape", code: "Escape" });
     await act(async () => void (await espera(30)));
-    expect(await abrirMenu("letra")).toContain("O trabalho todo");
+    expect(await abrirMenu("letra")).toContain("Trabalho todo");
   });
 
   it("o Alt+F abre a janelinha e leva o foco para dentro dela, não para o botão Fechar", async () => {

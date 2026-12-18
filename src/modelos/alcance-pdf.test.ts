@@ -15,7 +15,7 @@ import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { fimDaAbertura } from "../documento/lista";
 import type { Bloco, Documento, Trecho } from "../documento/modelo";
 import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
-import { igualar, ligarCitacaoAcompanha, mudarOTrabalhoTodo, oQueMuda, type Alcance, type Escolhas, type PropriedadeDoAlcance } from "./alcance";
+import { igualar, ligarCitacaoAcompanha, mudarOTrabalhoTodo, oQueMuda, type Escolhas, type PropriedadeDoAlcance } from "./alcance";
 import { mudarTodos } from "./excecoes";
 import { normaDoTrabalho } from "./norma";
 import { valorEfetivo } from "./herdar";
@@ -48,7 +48,7 @@ export function documentoMarcado(): DocumentoDeAntes {
       case "titulo":
         return { ...b, trechos: marcado(b.trechos, i, false).concat({ texto: TITULO_LONGO }) };
       case "lista":
-        return { ...b, itens: b.itens.map((it: any, k: number) => ({ ...it, trechos: k === 0 ? marcado(it.trechos, i) : marcado(it.trechos, 1000 + i * 10 + k).slice(0).map((t) => ({ texto: t.texto.replace(/^Kz\d+q /, "") })) })) };
+        return { ...b, itens: b.itens.map((it: any, k: number) => ({ ...it, trechos: k === 0 ? marcado(it.trechos, i) : marcado(it.trechos, 1000 + i * 10 + k).slice(0).map((t) => ({ texto: (t as { texto: string }).texto.replace(/^Kz\d+q /, "") })) })) };
       case "citacaoLonga":
         return { ...b, paragrafos: b.paragrafos.map((p: Trecho[], k: number) => (k === 0 ? marcado(p, i) : p)) };
       case "figura":
@@ -271,7 +271,7 @@ describe.each(CASOS)("as barras e o PDF: $nome", ({ base }) => {
   it.each(IGUAIS)("%s: “Iguais” em %s (um bloco com “só este” fica)", async (propriedade, elemento, tipo, nivel) => {
     // O bloco com "só este": o primeiro do tipo, quando há mais de um (senão a prova não vê os outros mudarem).
     const sem = documentoNa(base);
-    const doTipo = sem.blocos.map((b, i) => i).filter((i) => i >= fimDaAbertura(sem.blocos) && sem.blocos[i].tipo === tipo && (nivel === undefined || (sem.blocos[i] as { nivel?: number }).nivel === nivel));
+    const doTipo = sem.blocos.map((_, i) => i).filter((i) => i >= fimDaAbertura(sem.blocos) && sem.blocos[i].tipo === tipo && (nivel === undefined || (sem.blocos[i] as { nivel?: number }).nivel === nivel));
     const comExcecao = doTipo.length > 1 && tipo !== "referencias" ? { [doTipo[0]]: { [propriedade]: valorQueMuda(base, elemento, propriedade) } } : {};
     const doc = documentoNa(base, comExcecao);
     const antes = await pdfDe(base, {}, doc, propriedade);

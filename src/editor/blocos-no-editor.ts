@@ -64,3 +64,13 @@ export function excecoesQueMudaram(antes: { blocos: readonly unknown[] }, depois
   });
   return saida;
 }
+
+/** Os nós do topo que a seleção toca, na ordem (o cursor parado: o nó dele). */
+export function nosTocados(doc: NoDoPM, de: number, ate: number): NoDoPM[] {
+  const saida: NoDoPM[] = [];
+  doc.forEach((no, pos) => {
+    const fim = pos + no.nodeSize;
+    if (de < fim && (ate > pos || (de === ate && de >= pos))) saida.push(no);
+  });
+  return saida;
+}

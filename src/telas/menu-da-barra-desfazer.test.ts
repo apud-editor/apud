@@ -14,6 +14,7 @@ import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { desfazer, ligarAConfiguracao, mudarConfiguracao, refazer } from "../editor/historico-unico";
 import { estilosEmbutidos } from "../modelos/embutidos";
 import { igualar, iguaisAPartirDoSoEste, oQueMuda } from "../modelos/alcance";
+import { aplicarNoMenu, type ContextoDoMenu } from "../editor/menu-do-campo";
 import { ConfiguracaoDoTrabalho, type EstadoDaConfiguracao } from "./configuracao-do-trabalho";
 
 const abnt = carregarModelo("abnt.txt");
@@ -121,5 +122,34 @@ describe("um passo só: as escolhas e o “só este” dos blocos", () => {
     const r = configuracao.mudarEscolhas({ "Texto › tamanho": "abacaxi" }, (tr) => void escreverExcecoesNosBlocos(tr, inicio, [{ indice: inicio + 2, excecoes: undefined }]));
     expect(r.ok).toBe(false);
     expect({ escolhas: escolhasAgora(), soEste: soEste(), doc: ed.state.doc }).toEqual(antes);
+  });
+  it("“Iguais” com três tipos selecionados (parágrafo, lista e citação longa): os três mudam e os “só este” saem, num passo", () => {
+    const { ed, documento, configuracao, escolhasAgora, soEste, inicio } = abrir();
+    const antes = { escolhas: escolhasAgora(), soEste: soEste() };
+    const ctx: ContextoDoMenu = { base: abnt, escolhas: escolhasAgora(), documento: documento(), selecionados: [inicio + 2, inicio + 3, inicio + 4] };
+    const r = aplicarNoMenu(ctx, "tamanho", "iguais", "13 pt");
+    if (!r.ok) throw new Error(r.erro);
+    configuracao.mudarEscolhas(r.escolhas, (tr) => void escreverExcecoesNosBlocos(tr, inicio, r.excecoes));
+    expect(Object.keys(escolhasAgora()).sort()).toEqual(["Citação longa › tamanho", "Listas › tamanho", "Parágrafo › tamanho"]);
+    // Os três selecionados perdem o tamanho deles; o parágrafo C (não selecionado) guarda o dele.
+    expect(soEste().slice(inicio + 2, inicio + 7)).toEqual([{ entrelinha: "simples" }, null, null, null, { tamanho: "13 pt" }]);
+    desfazer(ed.view);
+    expect({ escolhas: escolhasAgora(), soEste: soEste() }).toEqual(antes);
+    refazer(ed.view);
+    expect(Object.keys(escolhasAgora())).toHaveLength(3);
+  });
+
+  it("“Só estes” em dois blocos: as duas exceções entram e saem num passo só", () => {
+    const { ed, documento, soEste, inicio } = abrir();
+    const antes = soEste();
+    const ctx: ContextoDoMenu = { base: abnt, escolhas: {}, documento: documento(), selecionados: [inicio + 1, inicio + 2] };
+    const r = aplicarNoMenu(ctx, "entrelinha", "este", "2");
+    if (!r.ok) throw new Error(r.erro);
+    const tr = ed.state.tr;
+    escreverExcecoesNosBlocos(tr, inicio, r.excecoes);
+    ed.view.dispatch(tr);
+    expect(soEste().slice(inicio + 1, inicio + 3)).toEqual([{ entrelinha: "duplo" }, { tamanho: "10 pt", entrelinha: "duplo" }]);
+    desfazer(ed.view);
+    expect(soEste()).toEqual(antes);
   });
 });

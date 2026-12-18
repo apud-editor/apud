@@ -21,7 +21,7 @@ function Exemplo({ aoEscolher, aoFechar, aoIgualar }: { aoEscolher: (v: string) 
     <Menu
       rotulo="Tamanho"
       itens={[]}
-      ancora={{ x: 0, y: 0 }}
+      ancora={{ left: 0, top: 0, right: 0, bottom: 0 }}
       aoFechar={aoFechar}
       alcance={{
         opcoes: [

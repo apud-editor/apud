@@ -28,9 +28,11 @@ import { alinhamentoDaSelecao, alinharCelulas } from "../../editor/tabela";
 import type { AlinhamentoDaCelula } from "../../documento/modelo";
 import { BotaoDeIcone, Botao } from "../../pecas/Botao";
 import { CampoComLista } from "../../pecas/Campo";
-import { camposDoBloco } from "../../editor/campos-da-barra";
+import { camposDoBloco, combinarCampos, type CampoDaBarra, type CampoDoBloco } from "../../editor/campos-da-barra";
 import type { MudarTodos } from "../../editor/Ajustes";
-import { BotaoDoAlinhamentoDaBarra, CampoDeValorDaBarra } from "./CamposDaBarra";
+import { nosTocados } from "../../editor/blocos-no-editor";
+import type { AlcanceDaTela } from "../../editor/menu-do-campo";
+import { BotaoDoAlinhamentoDaBarra, CampoDaLetraDaBarra, CampoDeValorDaBarra } from "./CamposDaBarra";
 import { useEdicaoDoModelo } from "../../editor/edicao-do-modelo";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
 import type { NomeDeIcone } from "../../pecas/funcoes";
@@ -39,7 +41,7 @@ import { ehTransformavel } from "../../editor/transformar";
 import { inserirQuebra } from "../../editor/extensoes";
 import type { ControleDaJanela } from "../../editor/citacoes";
 import type { TitulosDoTrabalho } from "../../editor/titulos";
-import { blocoAjustavel, blocoDaNota, quadroDosValores } from "../../editor/janelinha";
+import { blocoAjustavel, blocoDaNota, quadroDosValores, type BlocoAjustavel } from "../../editor/janelinha";
 import { notaSelecionada } from "../../editor/notas";
 import { NO_DA_FIGURA, NO_DA_TABELA } from "../../documento/tiptap";
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
@@ -82,8 +84,10 @@ interface Props {
   /** A lista de inserir inteira (o "Inserir ▾", R6b): o mesmo que o menu Inserir do cabeçalho e a "/" fazem. */
   aoInserirDaLista: (o: OpcaoDeInserir) => void;
   titulos: TitulosDoTrabalho;
-  /** "Todos os iguais": o que a tela do trabalho faz com as escolhas dele (R6k). Sem isto, só o "só este" escreve. */
+  /** A letra: o que a tela do trabalho faz com as escolhas dele (R6k). */
   aoMudarTodos?: MudarTodos;
+  /** O menu do tamanho, da entrelinha e do alinhamento (R6k-4): o que ele lê ao abrir e como grava. */
+  alcanceDaTela?: AlcanceDaTela;
   verElementos: boolean;
   aoAlternarVerElementos: () => void;
   /** A Estrutura está à mostra (ao lado ou por cima do texto)? E como pedi-la. Sem isto (o Editor de modelo), não há botão. */
@@ -103,9 +107,16 @@ function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: 
   return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sobrescrito: e.isActive("superscript") };
 }
 
-export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, aoMudarTodos, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
+export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, aoMudarTodos, alcanceDaTela, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const teclado = useParadaUnica(raiz);
+  // O que o leitor de tela ouve depois de uma mudança pelos campos (R6k-4: no lugar do aviso).
+  const [falado, setFalado] = useState("");
+  const anunciar = (frase: string) => {
+    // A mesma frase de novo também é dita: limpa antes.
+    setFalado("");
+    requestAnimationFrame(() => setFalado(frase));
+  };
   const largura = useLarguraDaJanela();
   const estreita = largura < JANELA_ESTREITA;
   const muitoEstreita = largura < JANELA_MUITO_ESTREITA;
@@ -133,6 +144,8 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         // O alinhamento das células do cursor ou da seleção (o botão do alinhamento, numa tabela).
         alinhamentoDaCelula: no?.type.name === NO_DA_TABELA ? alinhamentoDaSelecao(e.state) : null,
         ajustavel: JSON.stringify(nota ? blocoDaNota(nota.nota) : blocoAjustavel(no)),
+        // R6k-4: todos os blocos que a seleção toca (a barra mostra "—" quando os valores diferem).
+        ajustaveis: nota ? null : JSON.stringify(nosTocados(e.state.doc, e.state.selection.from, e.state.selection.to).map((n) => blocoAjustavel(n)).filter(Boolean)),
         ehNota: !!nota,
         negrito: e.isActive("bold"),
         italico: e.isActive("italic"),
@@ -168,12 +181,15 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
 
   const bloco = estado.ajustavel ? JSON.parse(estado.ajustavel) : null;
   const emModelo = !!useEdicaoDoModelo();
-  const campos = camposDoBloco(titulos.modelo, titulos.base ?? titulos.modelo, naAbertura ? null : bloco);
+  const blocos: BlocoAjustavel[] = estado.ajustaveis ? JSON.parse(estado.ajustaveis) : bloco ? [bloco] : [];
+  const campos = camposDosBlocos(titulos.modelo, titulos.base ?? titulos.modelo, naAbertura ? [] : blocos);
   // O que vale no PDF para o bloco ("No PDF: Título 1 · negrito, maiúsculas · numerado"): a dica do campo do tipo.
   const resumo = titulos.modelo ? quadroDosValores(titulos.modelo, titulos.tipo, bloco) : null;
-  const usoDosCampos = { bloco: naAbertura ? null : bloco, editor, titulos, aoMudarTodos, emModelo };
+  const usoDosCampos = { editor, titulos, aoMudarTodos, ...(alcanceDaTela ? { alcanceDaTela } : {}), anunciar };
+  void emModelo;
   const alinhamentoAtivo = campos.alinhamento.opcoes.find((o) => o.ativa)?.escrito;
-  const rotuloDoTipo = estado.naTabela ?? (TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco) ?? TIPOS_DE_BLOCO[0]).rotulo;
+  // Vários blocos selecionados: o campo do tipo diz quantos (R6k-4).
+  const rotuloDoTipo = blocos.length > 1 && !estado.naTabela ? `${blocos.length} blocos` : (estado.naTabela ?? (TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco) ?? TIPOS_DE_BLOCO[0]).rotulo);
   const tipoAtual = TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco)?.para ?? null;
 
   const cmd = (fazer: (c: ChainedCommands) => ChainedCommands) => () => fazer(editor.chain().focus()).run();
@@ -228,7 +244,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
       ) : (
         <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
       )}
-      <CampoDeValorDaBarra campo={campos.letra} {...usoDosCampos} largura={estreita ? 150 : 176} />
+      <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={estreita ? 150 : 176} />
       <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={84} />
       <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={estreita ? 80 : 88} />
       {estado.emTabela && !naAbertura ? (
@@ -292,6 +308,9 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         </>
       )}
       <span className="md-barra__resto" />
+      <span className="ap-so-leitor" role="status" aria-live="polite">
+        {falado}
+      </span>
       {verSoIcone ? (
         <BotaoDeIcone nome={`Ver elementos (${ATALHO_DE_VER_ELEMENTOS.texto})`} icone="ver-elementos" ligado={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos} />
       ) : (
@@ -351,4 +370,12 @@ function CampoDoTipo({ editor, rotulo, tipoAtual, podeMudar, largura, resumo }: 
       />
     </span>
   );
+}
+
+/** Os quatro campos para os blocos selecionados (R6k-4): cada um combinado entre os blocos que o têm. */
+function camposDosBlocos(modelo: Parameters<typeof camposDoBloco>[0], base: Parameters<typeof camposDoBloco>[1], blocos: BlocoAjustavel[]): Record<CampoDaBarra, CampoDoBloco> {
+  if (blocos.length <= 1) return camposDoBloco(modelo, base, blocos[0] ?? null);
+  const todos = blocos.map((b) => camposDoBloco(modelo, base, b));
+  const um = (id: CampoDaBarra) => combinarCampos(todos.map((c) => c[id]));
+  return { letra: todos[0].letra, tamanho: um("tamanho"), entrelinha: um("entrelinha"), alinhamento: um("alinhamento") };
 }

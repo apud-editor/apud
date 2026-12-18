@@ -217,6 +217,12 @@ export function ligarAConfiguracao(editor: { view: EditorView; on: (e: "transact
   return () => void editor.off("transaction", aoMudar);
 }
 
+/** As marcas dos passos do Apud que um Ctrl+Z ou um Ctrl+Y desfez ou refez nesta transação (vazio em qualquer outra). */
+export function marcasDoAndar(tr: Transaction): number[] {
+  if (!tr.getMeta(CHAVE_DO_ANDAR)) return [];
+  return passosDoApud(tr).map((p) => p.marca);
+}
+
 /** O passo do topo do histórico tem esta marca? */
 const temAMarca = (tr: Transaction, marca: number) => passosDoApud(tr).some((p) => p.marca === marca);
 

@@ -15,6 +15,7 @@
 // Os índices dos blocos são os de `documento.blocos` (a Abertura na frente). A tela os acha no editor com
 // `blocos-no-editor.ts`.
 
+import type { Transaction } from "@tiptap/pm/state";
 import { fimDaAbertura } from "../documento/lista";
 import type { Bloco, Documento, Excecoes } from "../documento/modelo";
 import { aplicarAjustes, destinoDaEscolha } from "../modelos/ajustes";
@@ -500,3 +501,23 @@ export function aplicarIgualar(ctx: ContextoDoMenu, campo: "tamanho" | "entrelin
   });
   return { escolhas: r.escolhas, excecoes };
 }
+
+// ---------------------------------------------------------------------------
+// O que a tela do trabalho dá ao menu
+
+/**
+ * A tela do trabalho (ou o Editor de modelo) diz ao menu o que ele precisa ler ao abrir e como gravar. No trabalho, a
+ * base é a cópia do modelo e as escolhas são as do trabalho; no Editor de modelo, a base é o modelo de cima e as
+ * escolhas são as diferenças do modelo editado (`src/modelos/alcance-no-modelo.ts`).
+ */
+export interface AlcanceDaTela {
+  ler: () => { base: ModeloResolvido; escolhas: Escolhas; documento: Documento; emModelo: boolean };
+  /** Grava as escolhas (de `antes` para `depois`) e, no mesmo passo do histórico, o que `junto` muda no texto. */
+  gravar: (antes: Escolhas, depois: Escolhas, junto?: (tr: Transaction) => void) => { ok: true; marca: number | null } | { ok: false; erro: string };
+}
+
+/** As mesmas escolhas (o "só este" de vários blocos não muda as escolhas: o passo é só do texto). */
+export const mesmasEscolhas = (a: Escolhas, b: Escolhas) => {
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+};
