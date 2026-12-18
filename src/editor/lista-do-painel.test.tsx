@@ -61,7 +61,8 @@ describe("os valores do painel são campos com lista", () => {
 
   it("a lista da entrelinha traz os valores comuns, o nome da norma ao lado do que ela pede e o “Personalizar…”", () => {
     abrirALista(campo("entrelinha"));
-    expect(linhasDaLista()).toEqual(["simples", "1,15", "1,5ABNT", "duplo", "Personalizar…"]);
+    // R6k-4: o Parágrafo também pode acompanhar o Texto ("como no texto"), como as outras partes.
+    expect(linhasDaLista()).toEqual(["simples", "1,15", "1,5ABNT", "duplo", "como no texto", "Personalizar…"]);
     // A lista é a da peça: nada de caixa de seleção do navegador.
     expect(div.querySelector("select")).toBeNull();
   });

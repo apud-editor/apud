@@ -36,8 +36,9 @@ describe("a origem de cada linha do painel", () => {
   it("o painel de um parágrafo sem nada mudado não diz “Do modelo…” em linha nenhuma", () => {
     desenhar(alvo());
     expect(div.textContent).not.toContain("Do modelo");
-    // A fonte e o tamanho do Parágrafo são os do Texto: a única origem que sobra diz isso, sem nomear modelo nenhum.
-    expect(origens()).toEqual(["Vale para o texto todo", "Vale para o texto todo", "Vale para o texto todo"]);
+    // A fonte e a hifenização do Parágrafo são as do Texto: a única origem que sobra diz isso, sem nomear modelo nenhum.
+    // R6k-4: o Parágrafo tem Tamanho próprio, e o do Texto só aparece no par "Fonte e tamanho" (APA).
+    expect(origens()).toEqual(["Vale para o texto todo", "Vale para o texto todo"]);
   });
 
   it("o valor mudado que sai da norma diz só “na ABNT: …”, sem repetir “Deste trabalho” (M-38)", () => {
