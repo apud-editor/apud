@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
+import { linhasDaPeca } from "../telas/pecas";
 import { excecoesDoBloco, linhasDaJanelinha, nomeDoBloco, type BlocoAjustavel } from "./janelinha";
 
 const abnt = carregarModelo("abnt.txt");
@@ -108,5 +109,25 @@ describe("as linhas do painel completo (a mesma fonte do ⚙)", () => {
   it("em “só este” a linha com exceção é marcada; em “todos”, não", () => {
     const b: BlocoAjustavel = { ...titulo, excecoes: { posição: "centralizado" } };
     expect(linhasDaJanelinha(abnt, "disciplina", b, "este").find((l) => l.rotulo === "Posição")?.deExcecao).toBe(true);
+  });
+});
+
+describe("o ⚙ da peça cabe na janelinha (R6k)", () => {
+  const html = (marca: string) => {
+    const linhas = linhasDaPeca(abnt, { tipo: "dado", campo: "titulo" } as never, "este");
+    const saida = renderToStaticMarkup(createElement(JanelinhaDeAjustes, { nome: "Título", ancora, linhas, aoEscolher: nada, excecoes: [], aoVoltar: nada, aoFechar: nada }));
+    return saida.includes(marca);
+  };
+  it("as opções de nome comprido (“Posição na página”) vão em duas colunas, com o nome da linha em cima", () => {
+    const saida = renderToStaticMarkup(
+      createElement(JanelinhaDeAjustes, { nome: "Título", ancora, linhas: linhasDaPeca(abnt, { tipo: "dado", campo: "titulo" } as never, "este"), aoEscolher: nada, excecoes: [], aoVoltar: nada, aoFechar: nada }),
+    );
+    expect(saida).toMatch(/data-empilhada="colunas"/);
+  });
+  it("as quatro opções curtas (“Espaço antes”) ficam numa linha só, com o nome em cima", () => {
+    expect(html('data-empilhada=""')).toBe(true);
+  });
+  it("os interruptores seguidos (Negrito, Itálico, Sublinhado, Maiúsculas) ficam juntos, em duas colunas", () => {
+    expect(html('class="aj-chaves"')).toBe(true);
   });
 });

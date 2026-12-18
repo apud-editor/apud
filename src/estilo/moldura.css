@@ -199,7 +199,7 @@
 .md-barra__resto {
   flex: 1 1 0;
 }
-.md-barra__ver[data-ligado] > .ap-botao {
+.md-barra__ver[data-ligado] > .ap-botao:not(:disabled) {
   background: var(--marcado);
   color: var(--destaque);
 }

@@ -72,7 +72,7 @@ export function Linha({
   // O valor do modelo, sem mais nada, não precisa de linha ("Do modelo ABNT" embaixo de tudo era ruído): a origem é um selo
   // só para o que mudou ("Deste trabalho"), para o "só este" ("Só neste parágrafo") e para o que vale para o texto todo.
   // O modelo de base ("Em branco") nunca aparece num trabalho. O que o cadeado dizia vai no nome da linha.
-  const deOndeVem = edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : soEste || l.origem === "este trabalho" ? l.deOndeVem : "";
+  const deOndeVem = edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : soEste || (l.origem === "este trabalho" && !diferente) ? l.deOndeVem : "";
   const textoDaOrigem = [deOndeVem, l.doTrabalho && "vale para o texto todo"].filter(Boolean).join(" · ");
   const mostrarOrigem = !!edicao || !!textoDaOrigem;
   // Onde o valor está guardado, quando não é na própria linha: mudar em "Títulos" muda os cinco níveis.

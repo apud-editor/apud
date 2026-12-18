@@ -189,6 +189,9 @@
 .cfg-conteudo .pc-linha > :not(.pc-rotulo-linha) {
   grid-column: 2;
 }
+.cfg-conteudo .pc-linha > [data-voltar] {
+  justify-self: end;
+}
 .cfg-conteudo .pc-linha[data-controle="chave"] {
   display: grid;
 }

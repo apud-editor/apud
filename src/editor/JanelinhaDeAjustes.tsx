@@ -13,6 +13,11 @@ import type { NomeDeIcone } from "../pecas/funcoes";
 import type { Ancora } from "../pecas/useFlutuar";
 import type { BlocoAjustavel, Escrita, LinhaDaJanelinha } from "./janelinha";
 
+/** Quantas letras, somando os nomes das opções, cabem ao lado do nome da linha na janelinha de 340 px. */
+export const LETRAS_QUE_CABEM_AO_LADO = 20;
+/** E na largura toda da janelinha. */
+export const LETRAS_QUE_CABEM_NA_LARGURA = 34;
+
 /** As linhas do ⚙ de cada tipo de bloco, na ordem em que aparecem (UX 3.4: três linhas, sem rolar). Tipo que não está aqui mostra todas. */
 const LINHAS_DO_ENGRENAGEM: Partial<Record<BlocoAjustavel["tipo"], string[]>> = {
   parágrafo: ["Entrelinha", "Alinhamento", "Recuo da primeira linha"],
@@ -63,8 +68,13 @@ function LinhaDoEngrenagem({ linha, aoEscolher }: PropsDaLinha) {
   const todasComIcone = linha.opcoes.length > 0 && linha.opcoes.every((o) => ICONE_DO_ALINHAMENTO[o.rotulo]);
   const opcoes = linha.opcoes.slice(0, 4);
   const ativa = opcoes.find((o) => o.ativa);
+  // Opções de nome comprido não cabem ao lado do nome da linha: o nome vai em cima e as opções ocupam a largura toda.
+  const letras = opcoes.reduce((n, o) => n + o.rotulo.length, 0);
+  const empilhar = !todasComIcone && letras > LETRAS_QUE_CABEM_AO_LADO;
+  // Nem na largura toda cabem de um lado só: as opções passam a duas colunas.
+  const emDuasColunas = empilhar && letras > LETRAS_QUE_CABEM_NA_LARGURA;
   return (
-    <div className="aj-linha" data-diferente={linha.deExcecao ? "" : undefined}>
+    <div className="aj-linha" data-diferente={linha.deExcecao ? "" : undefined} data-empilhada={empilhar ? (emDuasColunas ? "colunas" : "") : undefined}>
       <span id={idDoRotulo} className="aj-linha__rotulo">
         {nome}
       </span>
@@ -80,6 +90,26 @@ function LinhaDoEngrenagem({ linha, aoEscolher }: PropsDaLinha) {
       />
     </div>
   );
+}
+
+/** Os interruptores seguidos (Negrito, Itálico, Sublinhado, Maiúsculas) viajam juntos, em duas colunas: a janelinha não cresce à toa. */
+function emGrupos(linhas: LinhaDaJanelinha[]): (LinhaDaJanelinha | LinhaDaJanelinha[])[] {
+  const grupos: (LinhaDaJanelinha | LinhaDaJanelinha[])[] = [];
+  let corrente: LinhaDaJanelinha[] = [];
+  const fechar = () => {
+    if (corrente.length > 1) grupos.push(corrente);
+    else grupos.push(...corrente);
+    corrente = [];
+  };
+  for (const l of linhas) {
+    if (l.forma === "chave") corrente.push(l);
+    else {
+      fechar();
+      grupos.push(l);
+    }
+  }
+  fechar();
+  return grupos;
 }
 
 interface Props {
@@ -107,9 +137,17 @@ export function JanelinhaDeAjustes({ nome, ancora, linhas, aoEscolher, excecoes,
   return (
     <Janelinha nome={`Ajustes: ${nome}`} titulo={nome} ancora={ancora} aoFechar={aoFechar} largura={340} devolverFoco={devolverFoco}>
       <div className="aj-linhas">
-        {linhas.map((l) => (
-          <LinhaDoEngrenagem key={l.rotulo} linha={l} aoEscolher={aoEscolher} />
-        ))}
+        {emGrupos(linhas).map((g) =>
+          Array.isArray(g) ? (
+            <div key={g[0].rotulo} className="aj-chaves">
+              {g.map((l) => (
+                <LinhaDoEngrenagem key={l.rotulo} linha={l} aoEscolher={aoEscolher} />
+              ))}
+            </div>
+          ) : (
+            <LinhaDoEngrenagem key={g.rotulo} linha={g} aoEscolher={aoEscolher} />
+          ),
+        )}
       </div>
       {erro ? (
         <p className="aj-erro" role="alert">

@@ -40,12 +40,12 @@ describe("a origem de cada linha do painel", () => {
     expect(origens()).toEqual(["Vale para o texto todo", "Vale para o texto todo", "Vale para o texto todo"]);
   });
 
-  it("o valor mudado neste trabalho é o selo “Deste trabalho”, sem o nome do elemento entre parênteses", () => {
+  it("o valor mudado que sai da norma diz só “na ABNT: …”, sem repetir “Deste trabalho” (M-38)", () => {
     const modelo = carregarNorma("abnt.txt", { "Parágrafo › entrelinha": "duplo" }).modelo;
     desenhar(alvo(), modelo);
-    const linha = div.querySelector('.pc-linha[data-propriedade="entrelinha"] .pc-origem');
-    expect(linha?.textContent).toBe("Deste trabalho");
-    expect(linha?.getAttribute("title")).toContain("neste trabalho");
+    const linha = div.querySelector('.pc-linha[data-propriedade="entrelinha"]');
+    expect(linha?.querySelector(".pc-origem")).toBeNull();
+    expect(linha?.querySelector(".pc-fora-na-norma")?.textContent).toMatch(/^na ABNT: /);
   });
 
   it("em “Só este”, a linha com exceção diz “Só neste parágrafo”", () => {
