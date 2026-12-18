@@ -53,6 +53,7 @@ import TrazerObras from "../TrazerObras";
 import TrazerPdfs from "../TrazerPdfs";
 import { useBibliotecaDaPessoa } from "../use-biblioteca-da-pessoa";
 import { adicionarAoTrabalho, avisoDasAdicionadas } from "./adicionar-ao-trabalho";
+import { fraseDaCorrecao } from "./correcao-em-outros";
 import { JanelaDaObra } from "./JanelaDaObra";
 import { JanelaJuntar } from "./JanelaJuntar";
 import { aQueFica, filtrarAsObras, fraseDeApagar, gruposDeRepetidas, nomeDoFiltro, repetidaDe, trabalhosDaJuntada, usadaEmNaLista, usoDasObras, type FiltroDaBiblioteca, type UsoDaObra } from "./lista-da-biblioteca";
@@ -173,7 +174,8 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
     if (!feito) return;
     const usos = uso?.get(feito.valor) ?? [];
     // "Salvar" fica no formulário: a mudança vai para todos os trabalhos, e o aviso diz para quais (R3c).
-    if (codigo && usos.length) avisar({ texto: usos.length === 1 ? `A correção vale também em ${nomeEntreAspas(usos[0].nome)}, quando ele abrir.` : `A correção vale também nos ${usos.length} trabalhos que usam esta obra, quando abrirem.` });
+    const frase = codigo ? fraseDaCorrecao(usos.map((u) => u.nome)) : null;
+    if (frase) avisar({ texto: frase });
     setAbertaNoLugar(feito.valor);
     setVez(feito.valor);
   };

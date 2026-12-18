@@ -14,6 +14,16 @@ import { ListaParaConferir, obrasQueJaEstao } from "./TrazerObras";
 const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "A." }], titulo, data: { ano: 2020 } }) as unknown as Referencia;
 const nada = () => {};
 
+describe("os volumes de uma obra na lista de importar (R6j, M-50)", () => {
+  it("cada linha mostra o volume: os dois volumes não aparecem iguais", () => {
+    const v = (id: string, volume: string) => ({ referencia: { ...livro(id, "Foucault", "História da sexualidade"), volume } as Referencia, perdas: [] });
+    const html = renderToStaticMarkup(<ListaParaConferir obras={[v("a", "1"), v("b", "2")]} marcadas={new Set([0, 1])} repetidas={new Map()} aoMarcar={nada} aoConferir={nada} />);
+    const [um, dois] = html.split("<li ").slice(1);
+    expect(um).toContain("Livro · v. 1");
+    expect(dois).toContain("Livro · v. 2");
+  });
+});
+
 describe("a lista para conferir ao trazer", () => {
   const obras = [
     { referencia: livro("a", "Silva", "Um livro novo"), perdas: [] },

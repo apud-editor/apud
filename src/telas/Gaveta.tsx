@@ -120,7 +120,8 @@ type AbaDaGaveta = "trabalho" | "biblioteca";
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
 /** A lista deste trabalho é o painel da aba "Neste trabalho" quando a gaveta tem abas (M-77); sem abas, não há painel. */
 function PainelDaAba({ comAbas, children }: { comAbas: boolean; children: React.ReactNode }) {
-  if (!comAbas) return <>{children}</>;
+  // Sem as abas (sem a biblioteca), o mesmo lugar, sem o papel de aba: o estilo da R6i vale igual (R6j, pendência 34c).
+  if (!comAbas) return <div id="painel-da-gaveta-trabalho">{children}</div>;
   return (
     <div id="painel-da-gaveta-trabalho" role="tabpanel" aria-labelledby="aba-da-gaveta-trabalho">
       {children}

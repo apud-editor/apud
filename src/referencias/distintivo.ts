@@ -27,11 +27,13 @@ function inicialDe(a: Autor | undefined): string {
   return primeira ? `${primeira.toLocaleUpperCase("pt-BR")}.` : "";
 }
 
-/** A revista e o volume, ou o dia da data, se a obra os tem. */
+/** A revista e o volume, o volume do livro (R6j) ou o dia da data, se a obra os tem. */
 function pistaDaObra(r: Referencia): string {
   const partes: string[] = [];
   if (r.publicacao?.titulo) partes.push(r.publicacao.titulo);
   if (r.publicacao?.volume) partes.push(`v. ${r.publicacao.volume}`);
+  // Os volumes de um livro (M-50): "História da sexualidade" v. 1 e v. 2, do mesmo ano.
+  else if (r.volume) partes.push(`v. ${r.volume}`);
   else if (r.data?.dia && r.data.mes) partes.push(`${r.data.dia}/${String(r.data.mes).padStart(2, "0")}`);
   return partes.join(", ");
 }

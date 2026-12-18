@@ -47,6 +47,7 @@ import { JanelaDestravar } from "./obras/JanelaDestravar";
 import { resolverIdentificador } from "../referencias/buscaDeObra";
 import type { CadastroPeloArroba } from "./JanelinhaDoColado";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
+import { corrigiuNaBiblioteca, fraseDaCorrecao, outrosQueUsam } from "./obras/correcao-em-outros";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import { anosComLetra, listasPorCapitulo } from "../citacoes/dados-da-lista";
 import { listasDoEditor } from "../citacoes/lista-no-editor";
@@ -794,6 +795,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     const r = edicao ? comLigacao : gravarDoTrabalho(bibliotecaDaPessoa, comLigacao, trabalho.criadoEm, referencias.current, undefined, !!travadasEm.current);
     referencias.current = antes ? referencias.current.map((x) => (x.id === r.id ? r : x)) : [...referencias.current, r];
     depoisDeMudarOsDados();
+    // "Salvar" fica no formulário: a correção vai para os outros trabalhos que usam a obra, e o aviso diz quais (M-49).
+    if (!edicao && r.biblioteca && corrigiuNaBiblioteca(antes, r)) {
+      const codigo = r.biblioteca.codigo;
+      void lerOsTrabalhosDaPasta(listaDosTrabalhos).then(
+        (trabalhos) => {
+          const b = bibliotecaDaPessoa.atual();
+          const frase = b ? fraseDaCorrecao(outrosQueUsam(b, trabalhos, codigo, arquivo)) : null;
+          if (frase) avisar({ texto: frase });
+        },
+        () => {},
+      );
+    }
   };
 
   /** As citações dessa fonte continuam no texto: o motor as marca como referência apagada. */
