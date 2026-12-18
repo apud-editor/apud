@@ -8,9 +8,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
 import { armazenamento, caminhoNaPasta, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
-import { escreverConferido, lerArquivo, lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
+import { escreverConferido, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
-import { bibliotecaDaPessoa, ligarAoAbrirComAsJuntadas, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
+import { bibliotecaDaPessoa, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
 import { nomeDoTipo } from "../../documento/tipos-de-trabalho";
 import { AbelhaDaEspera } from "../../marca/Marca";
 import { useEspera } from "../../marca/espera";
@@ -24,15 +24,16 @@ import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { Selecionar } from "../../pecas/Selecionar";
 import { Vazio } from "../../pecas/Vazio";
 import { nomeEntreAspas } from "../../percurso/aspas";
-import { lojaDeModelos, useModelos } from "../modelos-disponiveis";
-import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "../modelo-ao-abrir";
+import { useModelos } from "../modelos-disponiveis";
+import { trabalhosComModeloNovo, type TrabalhoAoAbrir } from "../modelo-ao-abrir";
 import { contagemDasPastas, lembrarPasta, nomeLimpoDaPasta, pastaLembrada, problemaDoNomeDaPasta, quantosTrabalhos, trabalhosDaPasta } from "../pastas";
 import { colunasDaGrade, proximoIndice } from "./andar";
+import { abrirOTrabalho } from "./abrir-o-trabalho";
 import { apagarDepois } from "./apagar-depois";
 import { ExportarSemAbrir } from "./ExportarSemAbrir";
 import { comCor, corDaPasta, CORES_DAS_PASTAS, escreverDadosDasPastas, lerDadosDasPastas, NOME_DA_COR, pastaApagada, pastaRenomeada, type CorDaPasta, type DadosDasPastas } from "./dados-das-pastas";
 import { JanelaDeApagarPasta, JanelaDoNome } from "./JanelasDaTela";
-import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lembrarAberto, lerAbertos, lerOrdem, lerVista, nomeDaLinha, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
+import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lerAbertos, lerOrdem, lerVista, nomeDaLinha, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
 import { usePrevias, type PecasDasPrevias } from "./usePrevias";
 import { JanelaDestravar } from "../obras/JanelaDestravar";
 import { destravarSemAbrir, prepararODestravar, travarSemAbrir, type DestravarSemAbrir } from "./travar-sem-abrir";
@@ -248,27 +249,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       avisar({ texto: `Não consegui abrir ${l.arquivo}: ${l.erro}. O arquivo não foi alterado.`, erro: true });
       return;
     }
-    try {
-      const r = lerArquivoSemDerrubar(await armazenamento.ler(l.arquivo));
-      if (!r.ok) {
-        avisar({ texto: `Não consegui abrir ${l.arquivo}: ${r.erro}. O arquivo não foi alterado.`, erro: true });
-        return;
-      }
-      // O modelo de agora (4b-1): o que não muda o PDF entra sozinho. Sem a pasta dos modelos, abre como está.
-      const disponiveis = await lojaDeModelos().carregar().catch(() => null);
-      const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
-      // As obras se ligam à biblioteca da pessoa (5e), só na memória; com a biblioteca indisponível, abre como está.
-      // As obras juntadas na Biblioteca que o trabalho usava as duas viram uma só também nele (R6j).
-      const { trabalho, juntadas } = await ligarAoAbrirComAsJuntadas(bibliotecaDaPessoa, ao.trabalho);
-      // Um arquivo de versão antiga foi convertido agora, ou o texto mudou por uma juntada: a primeira gravação guarda
-      // antes uma cópia dele (R0c-4, B-M4; R6j, caso c), e a juntada é gravada logo.
-      const convertido = r.versaoDoArquivo < VERSAO_DO_ARQUIVO || juntadas ? r.versaoDoArquivo : undefined;
-      lembrarAberto(l.arquivo);
-      aoAbrir(l.arquivo, trabalho, false, ao.atualizado || juntadas > 0, "aPerguntar" in ao ? ao.aPerguntar : undefined, convertido);
-      if (juntadas) avisar({ texto: juntadas === 1 ? "Uma obra juntada na Biblioteca virou uma só também neste trabalho." : `${juntadas} obras juntadas na Biblioteca viraram uma só também neste trabalho.` });
-    } catch (e) {
-      avisar({ texto: `Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`, erro: true });
-    }
+    await abrirOTrabalho(l.arquivo, aoAbrir);
   };
 
   // ---- as ações --------------------------------------------------------------------------------------------------

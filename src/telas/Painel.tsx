@@ -13,7 +13,8 @@ import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { bibliotecaDaPessoa, ligarOTrabalhoNovo } from "../biblioteca/guardada";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
-import BibliotecaDaPessoa from "./BibliotecaDaPessoa";
+import { TelaBiblioteca } from "./obras/TelaBiblioteca";
+import { abrirOTrabalho } from "./trabalhos/abrir-o-trabalho";
 import { registrarAvisoAoSair } from "./sair";
 import { lembrarPasta, pastaLembrada } from "./pastas";
 import { avisar } from "../pecas/Aviso";
@@ -38,9 +39,11 @@ interface Props {
   arquivoDeForaInicial?: { principal: File; apoio: File[] };
   /** O trabalho de onde se acabou de sair: a tela Trabalhos o marca (R6f). */
   trabalhoDeOndeVeio?: string;
+  /** A Biblioteca aberta pela coluna Referências de um trabalho (R3c, R3e): "Voltar a “nome”" no alto. */
+  bibliotecaVoltarA?: { arquivo: string; nome: string };
 }
 
-export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial, arquivoDeForaInicial, trabalhoDeOndeVeio }: Props) {
+export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial, arquivoDeForaInicial, trabalhoDeOndeVeio, bibliotecaVoltarA }: Props) {
   // A janela "Novo trabalho" aberta (R6g), com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
   const [novoTrabalho, setNovoTrabalho] = useState<{ modelo?: ModeloResolvido } | null>(null);
   // O que a pessoa escolheu em "Importar…" (16a; R3e): o texto e, se escolheu, as imagens e o .bib que vão com ele.
@@ -109,13 +112,18 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
         preferencias={preferencias}
         aoAbrirPreferencias={() => setPreferencias(true)}
       />
-      {/* A tela Trabalhos (R6f) e a tela Modelos (R6h) já são as refeitas; a Biblioteca ainda é a de antes (R6i). */}
-      <main className={aba === "biblioteca" ? "painel" : "tt-conteudo"}>
-        <div className={aba === "biblioteca" ? "painel-conteudo" : "tt-conteudo__miolo"}>
+      {/* As três abas são as refeitas: Trabalhos (R6f), Modelos (R6h) e Biblioteca (R6j). */}
+      <main className="tt-conteudo">
+        <div className="tt-conteudo__miolo">
           {aba === "modelos" ? (
             <TelaModelos aoUsar={(modelo) => setNovoTrabalho({ modelo })} aoEditar={(alvo) => aoEditarModelo?.(alvo)} />
           ) : aba === "biblioteca" ? (
-            <BibliotecaDaPessoa loja={bibliotecaDaPessoa} lerTrabalhos={() => lerOsTrabalhosDaPasta(listaDosTrabalhos)} />
+            <TelaBiblioteca
+              loja={bibliotecaDaPessoa}
+              lerTrabalhos={() => lerOsTrabalhosDaPasta(listaDosTrabalhos)}
+              aoAbrirTrabalho={(arquivo) => void abrirOTrabalho(arquivo, aoAbrir)}
+              {...(bibliotecaVoltarA ? { voltarA: bibliotecaVoltarA } : {})}
+            />
           ) : (
             <TelaTrabalhos key={inicio} aoAbrir={aoAbrir} aoNovoTrabalho={() => setNovoTrabalho({})} aoImportar={escolherArquivoDeFora} trabalhoDeOndeVeio={inicio === 0 ? trabalhoDeOndeVeio : undefined} />
           )}

@@ -10,7 +10,6 @@ import { itensDoMenuDaObra } from "./menu-da-obra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import Gaveta from "./Gaveta";
 import { ListaParaConferir, obrasQueJaEstao } from "./TrazerObras";
-import { itensDosFormatos } from "./LevarObras";
 
 const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "A." }], titulo, data: { ano: 2020 } }) as unknown as Referencia;
 const nada = () => {};
@@ -58,14 +57,6 @@ describe("quais obras já estão na biblioteca", () => {
   });
   it("sem biblioteca aberta, nenhuma é repetida", () => {
     expect(obrasQueJaEstao(null, [livro("a", "Silva", "Um")]).size).toBe(0);
-  });
-});
-
-describe("o menu de \"Exportar…\"", () => {
-  it("oferece os três formatos, dizendo que o CSL-JSON não perde nada", () => {
-    const itens = itensDosFormatos(nada);
-    expect(itens.map((i) => (i.tipo === "item" ? i.rotulo : ""))).toEqual(["CSL-JSON", "BibTeX", "RIS"]);
-    expect(itens[0]).toMatchObject({ detalhe: expect.stringContaining("Não perde nada") });
   });
 });
 

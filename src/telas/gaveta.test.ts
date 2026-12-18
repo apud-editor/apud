@@ -150,7 +150,7 @@ describe("formulário que veio do DOI", () => {
 describe("formulário na tela", () => {
   const html = (tipo: (typeof TIPOS_NO_FORMULARIO)[number]) => {
     const base: Referencia = { id: "x", tipo, autores: [], titulo: "T" };
-    return renderToStaticMarkup(createElement(FormularioDeReferencia, { base, existentes: [], aoSalvar: nada, aoCancelar: nada }));
+    return renderToStaticMarkup(createElement(FormularioDeReferencia, { base, existentes: [], aoSalvar: nada, aoCancelar: nada, maisDadosAbertos: true }));
   };
 
   for (const tipo of TIPOS_NO_FORMULARIO) {
@@ -204,7 +204,7 @@ describe("formulário na tela", () => {
   });
 
   const abrir = (base: Referencia | undefined, tipoEmDestaque?: { ultimo?: Referencia["tipo"] | null; menuAberto?: boolean }) =>
-    renderToStaticMarkup(createElement(FormularioDeReferencia, { base, existentes: [], aoSalvar: nada, aoCancelar: nada, tipoEmDestaque: tipoEmDestaque ?? { ultimo: null } }));
+    renderToStaticMarkup(createElement(FormularioDeReferencia, { base, existentes: [], aoSalvar: nada, aoCancelar: nada, tipoEmDestaque: tipoEmDestaque ?? { ultimo: null }, maisDadosAbertos: true }));
   const nova = (tipo: Referencia["tipo"], extra: Partial<Referencia> = {}): Referencia => ({ id: "x", tipo, autores: [], titulo: "T", ...extra });
 
   it("os tipos: seis em botões e o resto no “Mais tipos…”, que abre os 24 por grupos (5f-4a)", () => {
@@ -312,6 +312,13 @@ describe("formulário na tela", () => {
     expect(deAutores).toContain("<legend>Autores do livro</legend>");
     expect(deAutores).not.toContain("<legend>Organizadores do livro</legend>");
     expect(deAutores).toContain('value="Holanda"');
+  });
+
+  it("os dados raros ficam atrás de “Mais dados ›” (R6j, M-53): o formulário começa curto", () => {
+    const curto = renderToStaticMarkup(createElement(FormularioDeReferencia, { base: nova("livro"), existentes: [], aoSalvar: nada, aoCancelar: nada }));
+    expect(curto).toContain("Mais dados ›");
+    expect(curto).not.toContain("+ ISBN");
+    expect(curto).not.toContain("+ DOI");
   });
 
   it("os dados de descrição: o “+” do tipo, e o dado já preenchido aberto", () => {

@@ -378,7 +378,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["EditorDeModelo.tsx", "Lendo a imagem"],
     ["BibliotecaNaGaveta.tsx", "Lendo os trabalhos"],
     ["BibliotecaIndisponivel.tsx", "Refazendo a biblioteca"],
-    ["BibliotecaDaPessoa.tsx", "Lendo os trabalhos"],
+    ["obras/TelaBiblioteca.tsx", "Lendo os trabalhos"],
     ["TrazerObras.tsx", "Lendo o arquivo"],
     // 16a: "Novo trabalho a partir de um arquivo".
     ["comecar/JanelaDeImportarArquivo.tsx", "Lendo o arquivo"],
