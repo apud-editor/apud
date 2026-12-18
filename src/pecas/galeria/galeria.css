@@ -101,6 +101,14 @@
 .ap-galeria__largo {
   width: 260px;
 }
+/* O nome do campo em cima da caixa, como nos formulários (o ponto do que falta vai nele). */
+.ap-galeria__rotulo-do-campo {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--esp-6);
+  font-size: var(--letra-apoio);
+  font-weight: 500;
+}
 .ap-galeria__vazios {
   display: flex;
   flex-wrap: wrap;

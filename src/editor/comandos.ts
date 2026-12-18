@@ -27,4 +27,16 @@ export interface ComandosDoEditor {
   devolverOCursor: () => void;
   /** O bloco do cursor para as opções avançadas (R6k): o alvo e a amostra da página. Null quando o bloco não tem opções. */
   opcoesDoCursor: () => OpcoesDoBloco | null;
+  /** Troca o código das obras no texto (R6j: a juntada que esperava o destravar), sem entrar no Ctrl+Z. */
+  trocarObras: (trocas: Record<string, string>) => void;
+}
+
+/** O que a tela do trabalho devolve quando uma citação colada leva obras (R6j, M-17). */
+export interface ObrasDoColar {
+  /** O código de cada obra levada que mudou neste trabalho. */
+  trocas: Record<string, string>;
+  /** O aviso do que entrou; sem ele, nada entrou. */
+  aviso?: string | null;
+  /** Tira as obras que entraram (o "Desfazer" do aviso; o editor desfaz o colar antes). */
+  desfazer?: () => void;
 }

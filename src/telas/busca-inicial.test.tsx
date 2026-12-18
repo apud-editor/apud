@@ -106,3 +106,16 @@ describe("o Cancelar da busca em andamento", () => {
     expect(div.querySelector("button[type=submit]")?.textContent).toBe("Buscar");
   });
 });
+
+describe("o e-mail do Crossref saiu da busca (R6j, R6h)", () => {
+  it("a busca não tem mais o campo do e-mail: ele mora nas Preferências, no mesmo lugar de antes", async () => {
+    const div = document.createElement("div");
+    document.body.appendChild(div);
+    const raiz = createRoot(div);
+    await act(async () => raiz.render(<BuscaDeObra referencias={[]} consultar={async () => ({ ok: false, erro: "cancelada" }) as RespostaDaConsulta} aoAchar={() => {}} aoEditarRepetida={() => {}} />));
+    expect(div.textContent).not.toMatch(/Crossref/);
+    expect(div.querySelector(".email-crossref, input[type=email]")).toBeNull();
+    act(() => raiz.unmount());
+    div.remove();
+  });
+});

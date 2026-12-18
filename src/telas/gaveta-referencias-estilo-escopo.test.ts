@@ -1,6 +1,8 @@
 // A gaveta Referências refeita (R6i) divide o casco `.gaveta` com a aba Biblioteca e o formulário da obra, que são da R6j.
 // O estilo novo não pode mexer neles: a comparação com o `main`, pixel a pixel, achou três diferenças (a borda da
-// esquerda, o tamanho e a altura da letra do casco e o `.dica-form` de toda a gaveta). Este teste barra as três.
+// esquerda, o tamanho e a altura da letra do casco e o `.dica-form` de toda a gaveta). Este teste barra as três. Na R6j,
+// a aba Biblioteca e o formulário ganharam o estilo deles em `obras.css` (`.bib-gaveta`, `.form-ref`), presos a eles: o
+// casco continua sem letra própria.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -21,5 +23,16 @@ describe("o estilo novo da gaveta Referências fica no que a R6i refez", () => {
 
   it("o .gaveta-titulo, que a moldura (R6a) já estiliza, não é refeito aqui", () => {
     expect(regras.filter((r) => r.seletor.includes(".gaveta-titulo"))).toEqual([]);
+  });
+
+  it("sem as abas (sem a biblioteca), a lista fica no mesmo lugar, e a dica embaixo dela ganha o estilo novo (R6j, pendência 34c)", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { default: Gaveta } = await import("./Gaveta");
+    const html = renderToStaticMarkup(
+      createElement(Gaveta, { referencias: [], escolhas: [], nomeDaNorma: "ABNT", lerBlocos: () => [], aoSalvar: () => {}, aoApagar: () => {}, aoAbrirEscolhas: () => {}, aoFechar: () => {} } as never),
+    );
+    expect(html).toContain('<div id="painel-da-gaveta-trabalho">');
+    expect(html).not.toContain('role="tabpanel"');
   });
 });

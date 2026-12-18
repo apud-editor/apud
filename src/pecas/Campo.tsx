@@ -8,13 +8,19 @@ export type PropsDoCampo = EntradaBase & {
   rotulo: string;
   value: string;
   onChange: (valor: string) => void;
-  /** O campo que falta numa obra: a faixa amarela de 4 px na borda esquerda, sem texto dentro. */
+  /** O campo que falta numa obra: o leitor de tela ouve "Falta preencher"; à vista, o `PontoQueFalta` vai no nome do campo
+   * (R6j, escolha do Francisco: a caixa fica igual às outras). */
   falta?: boolean;
   /** Só para a galeria das peças: força um estado parado ("foco"). */
   "data-forcar"?: string;
 };
 
 const TEXTO_DO_QUE_FALTA = "Falta preencher";
+
+/** O ponto amarelo depois do nome de um campo que falta numa obra (R6j). Só à vista: quem diz ao leitor de tela é o campo. */
+export function PontoQueFalta() {
+  return <span className="ap-ponto-que-falta" aria-hidden="true" />;
+}
 
 /** O campo de texto: caixa com borda `borda`, canto de 8 px e fundo `campo`; com o foco, borda e mais 1 px em `destaque`. */
 export function CampoDeTexto({ rotulo, value, onChange, falta, "data-forcar": forcar, ...resto }: PropsDoCampo) {
@@ -30,7 +36,7 @@ export function CampoDeTexto({ rotulo, value, onChange, falta, "data-forcar": fo
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      {/* A faixa amarela não leva texto à vista; o leitor de tela ouve que falta. */}
+      {/* O ponto amarelo fica no nome do campo (PontoQueFalta); aqui, só o leitor de tela ouve que falta. */}
       {falta ? (
         <span id={idDoAviso} className="ap-so-leitor">
           {TEXTO_DO_QUE_FALTA}

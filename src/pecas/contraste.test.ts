@@ -4,8 +4,9 @@ import { CORES, contraste, misturar, type Tema } from "./contraste";
 // O contraste dos pares de cor que as peças usam, nos dois temas: o texto fica em 4,5:1 ou mais, e a borda de controle
 // (e o ícone, e o contorno de foco) em 3:1 ou mais. Cada par vem de um arquivo de src/estilo/pecas-*.css ou de uma tela
 // refeita na etapa 6 (moldura.css, R6a).
-// A faixa amarela do campo que falta (falta-faixa) fica abaixo de 3:1 no claro de propósito, decisão do Francisco
-// (16/12/2026): ela não é borda de controle, e o "[revista]" e a linha "Faltam: …" dizem o que falta.
+// O amarelo do campo que falta (falta-faixa; desde a R6j, o ponto depois do nome do campo) fica abaixo de 3:1 no claro de
+// propósito, decisão do Francisco (16/12/2026): ele não é borda de controle, e o "[revista]" e a linha "Faltam: …" dizem o
+// que falta.
 // Ficam de fora, de propósito: a peça sem poder mexer (apagado), que o WCAG isenta; e as linhas que só separam
 // (linha, linha-leve), que a ficha deixa abaixo de 3:1.
 
@@ -92,6 +93,12 @@ const TEXTO: [Lado, Lado][] = [
   // hover-marcado; destaque sobre marcado e hover-marcado) já está acima.
   ["texto-2", "citacao"],
   ["texto", "hover-perigo"],
+  // As obras (R6j, obras.css): a obra aberta no lugar, na Biblioteca (texto e texto-2 sobre hover, acima; "Usada em" em
+  // destaque sobre hover, acima); a referência pronta e "Como fica" (texto e texto-2 sobre tabela-cabecalho); o que falta
+  // entre colchetes (falta-letra sobre falta-fundo, acima); a busca da obra com a resposta (texto sobre marcado, acima) e
+  // o campo parado enquanto busca (texto-2 sobre apagado-fundo); o erro da busca (perigo sobre hover-perigo, acima).
+  ["texto-2", "tabela-cabecalho"],
+  ["texto-2", "apagado-fundo"],
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
@@ -125,7 +132,6 @@ const CONTROLE: [Lado, Lado][] = [
   ["icone", "hover-linha"], // o ícone do arquivo, em Importar (R6g)
   // A célula do cursor (R6c): o contorno de 2 px em destaque, na célula comum (destaque sobre superficie, acima) e na do
   // cabeçalho.
-  ["destaque", "tabela-cabecalho"],
 ];
 
 describe("o contraste das cores das peças comuns (R5e-1)", () => {

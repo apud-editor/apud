@@ -114,15 +114,50 @@ describe("a lista de obras da gaveta (R6i)", () => {
     expect(linhas.every((l) => l.textContent?.includes("faltam dados"))).toBe(true);
   });
 
-  it("apagar pede confirmação antes, e só depois a obra sai", async () => {
+  it("tirar do trabalho pede confirmação antes (a confirmação de perda, com o foco em Cancelar), e só depois a obra sai", async () => {
     const aoApagar = vi.fn();
-    await m.desenhar(<Lista aoApagar={aoApagar} />);
+    await m.desenhar(<Lista aoApagar={aoApagar} citacoes={new Map([["silva", 2]])} />);
     await m.clicar(resumos()[0]);
     await m.clicar(botao("Mais ações de Obra de Silva"));
-    await m.clicar(Array.from(document.body.querySelectorAll<HTMLElement>("[data-linha]")).find((l) => l.textContent?.includes("Apagar"))!);
+    await m.clicar(Array.from(document.body.querySelectorAll<HTMLElement>("[data-linha]")).find((l) => l.textContent?.includes("Tirar deste trabalho…"))!);
     expect(aoApagar).not.toHaveBeenCalled();
-    expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
-    await m.clicar(botao("Apagar a obra"));
+    const janela = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(janela.textContent).toContain("Tirar Silva (2019) deste trabalho?");
+    expect(janela.textContent).toContain("citada 2 vezes");
+    expect(janela.textContent).toContain("A obra continua na Biblioteca.");
+    expect(document.activeElement?.textContent).toBe("Cancelar");
+    await m.clicar(botao("Tirar do trabalho"));
     expect(aoApagar).toHaveBeenCalledWith("silva");
+  });
+
+  it("o cadeado da obra aberta (R6j): aberto trava com um clique; fechado pede para destravar; no trabalho travado, não aparece", async () => {
+    const aoTravar = vi.fn();
+    const ligada = livro("pavan", "Pavan", 2021, { biblioteca: { codigo: "b9", revisao: 1 } });
+    await m.desenhar(<Lista obras={[ligada, lima, silva]} aoTravar={aoTravar} />);
+    await m.clicar(resumos()[0]);
+    await m.clicar(botao("Travar a obra"));
+    expect(aoTravar).toHaveBeenLastCalledWith("pavan", true);
+    await m.clicar(resumos()[1]);
+    await m.clicar(botao("Destravar a obra…"));
+    expect(aoTravar).toHaveBeenLastCalledWith("lima", false);
+    // A obra sem ligação não tem cadeado.
+    await m.clicar(resumos()[2]);
+    expect(botao("Travar a obra")).toBeUndefined();
+    await m.desenhar(<Lista obras={[ligada]} aoTravar={aoTravar} trabalhoTravado />);
+    await m.clicar(resumos()[0]);
+    expect(botao("Travar a obra")).toBeUndefined();
+    expect(document.body.querySelector(".obra-da-gaveta__cadeado")).not.toBeNull();
+  });
+
+  it("“Pôr na biblioteca” aparece no ⋯ só da obra “só neste trabalho”", async () => {
+    const aoPorNaBiblioteca = vi.fn();
+    await m.desenhar(<Lista aoPorNaBiblioteca={aoPorNaBiblioteca} />);
+    await m.clicar(resumos()[0]);
+    await m.clicar(botao("Mais ações de Obra de Silva"));
+    expect(Array.from(document.body.querySelectorAll("[data-linha]")).some((l) => l.textContent?.includes("Pôr na biblioteca"))).toBe(false);
+    await m.clicar(resumos()[2]);
+    await m.clicar(botao("Mais ações de Obra de Costa"));
+    await m.clicar(Array.from(document.body.querySelectorAll<HTMLElement>("[data-linha]")).find((l) => l.textContent?.includes("Pôr na biblioteca"))!);
+    expect(aoPorNaBiblioteca).toHaveBeenCalledWith("costa");
   });
 });

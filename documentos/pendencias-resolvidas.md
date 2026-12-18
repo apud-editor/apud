@@ -726,6 +726,15 @@ Eram os itens 7, 30 e 32 do grupo "Etapa 6" em `pendencias.md`, a parte da Prév
 - **A letra do Localizar no escuro** (item 32): `achado-atual` no escuro passou de #8A6A12 para #846512, e a letra sobre a palavra atual dá pelo menos 4,5:1 (o teste de contraste passou a exigir isso).
 - **A Prévia por cima do texto, com "Ampliar"** (item 19) **e a Prévia redesenhada com os dois carregandos** (item 20).
 
+## Resolvidas na R6j, as obras (18/12/2026)
+Eram os itens 12 e 13 do grupo "Etapa 6" em `pendencias.md`, a parte "a lista da Biblioteca com o ⋯" e "o formulário da obra com o que falta marcado em amarelo" do item 20, o teste do menu "Levar…" do item 22, "Juntar obras" e "Destravar as obras" do item 24, "Travar as obras" do item 25, o campo do Crossref do item 33 e o (c) do item 34, mais os itens M-17, M-45, M-46, M-48 a M-53 do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6j.md`.
+- **As telas da trava** (item 12 e parte do 25): o cadeado no alto da coluna Referências e em cada obra, "Travada" no formulário, a marca "Obras travadas" no cabeçalho, "Travar as obras deste trabalho" e "Destravar as obras…" no menu Arquivo e no ⋯ do trabalho (sem abrir o trabalho), e a janela "Destravar", com o antes e o depois de cada obra que mudou e a escolha "Atualizar" ou "Continuar travada". A obra que continua travada fica com a versão de agora como base, e a próxima abertura não a trava de novo.
+- **"Juntar" e "Pôr na biblioteca"** (item 13 e parte do 24): a janela "Juntar obras" escolhe, campo por campo, o que fica; as citações de todos os trabalhos passam para a obra que ficou (num trabalho travado, só depois de destravar), com uma cópia do trabalho guardada antes. "Pôr na biblioteca" devolve a obra com o código de antes.
+- **A Biblioteca com o ⋯ e o formulário com o que falta em amarelo** (item 20): a tela Biblioteca refeita e o formulário curto, com a referência pronta no alto.
+- **O campo do e-mail do Crossref** (item 33): saiu do formulário; vale o das Preferências, que sempre gravou no mesmo lugar.
+- **A dica da gaveta sem abas** (item 34c).
+- **Colar levando a obra, o aviso de correção em outros trabalhos, os volumes à vista, "Exportar…" no lugar do menu "Levar…" e a confirmação de apagar** (M-17, M-49, M-50, M-51, M-52).
+
 ## Resolvidas na R6k, configurar (18/12/2026)
 Eram os itens 1, 3 e 9 do grupo "Etapa 6" em `pendencias.md`, a parte "Modelo mudou" do item 24, o ⚙ do item 31, o "Ver elementos" ligado do item 25 e os M-36, M-37, M-38, M-40, M-41, M-42 (⚙) e M-67 (tela do trabalho) do mapa (`documentos/consulta/reforma-decisoes-ux.md`, seção 5). O detalhe está em `documentos/estado/R6k.md`.
 - **O valor escrito à mão** (item 1): o motor aceita qualquer número dentro dos limites (tamanho de 6 a 72 pt, em passos de meio ponto; entrelinha de 1 a 3; recuo da primeira linha de 0 a 5 cm; recuo à esquerda de 0 a 10 cm…). Fora do limite, o campo diz o limite numa frase curta e guarda o valor de antes. A barra nunca escreve onde o PDF não muda ("sem efeito"): um teste percorre todos os blocos e campos em três modelos e compara o PDF.

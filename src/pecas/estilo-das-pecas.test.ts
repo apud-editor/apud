@@ -31,6 +31,7 @@ const TELAS_REFEITAS = [
   "configuracoes.css",
   "modelo-mudou.css",
   "janelinha-de-ajustes.css",
+  "obras.css",
   "modo-foco.css",
   "localizar.css",
 ];

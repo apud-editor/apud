@@ -8,9 +8,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
 import { armazenamento, caminhoNaPasta, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
-import { escreverConferido, lerArquivo, lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
+import { escreverConferido, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
-import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
+import { bibliotecaDaPessoa, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
 import { nomeDoTipo } from "../../documento/tipos-de-trabalho";
 import { AbelhaDaEspera } from "../../marca/Marca";
 import { useEspera } from "../../marca/espera";
@@ -24,16 +24,20 @@ import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { Selecionar } from "../../pecas/Selecionar";
 import { Vazio } from "../../pecas/Vazio";
 import { nomeEntreAspas } from "../../percurso/aspas";
-import { lojaDeModelos, useModelos } from "../modelos-disponiveis";
-import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "../modelo-ao-abrir";
+import { useModelos } from "../modelos-disponiveis";
+import { trabalhosComModeloNovo, type TrabalhoAoAbrir } from "../modelo-ao-abrir";
 import { contagemDasPastas, lembrarPasta, nomeLimpoDaPasta, pastaLembrada, problemaDoNomeDaPasta, quantosTrabalhos, trabalhosDaPasta } from "../pastas";
 import { colunasDaGrade, proximoIndice } from "./andar";
+import { abrirOTrabalho } from "./abrir-o-trabalho";
 import { apagarDepois } from "./apagar-depois";
 import { ExportarSemAbrir } from "./ExportarSemAbrir";
 import { comCor, corDaPasta, CORES_DAS_PASTAS, escreverDadosDasPastas, lerDadosDasPastas, NOME_DA_COR, pastaApagada, pastaRenomeada, type CorDaPasta, type DadosDasPastas } from "./dados-das-pastas";
 import { JanelaDeApagarPasta, JanelaDoNome } from "./JanelasDaTela";
-import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lembrarAberto, lerAbertos, lerOrdem, lerVista, nomeDaLinha, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
+import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lerAbertos, lerOrdem, lerVista, nomeDaLinha, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
 import { usePrevias, type PecasDasPrevias } from "./usePrevias";
+import { JanelaDestravar } from "../obras/JanelaDestravar";
+import { destravarSemAbrir, prepararODestravar, travarSemAbrir, type DestravarSemAbrir } from "./travar-sem-abrir";
+import type { EscolhaAoDestravar } from "../../biblioteca/trava";
 
 type Linha = LinhaDoPainel;
 
@@ -71,6 +75,7 @@ const tomDaPasta = (cor: CorDaPasta): TomDaEtiqueta => `pasta-${cor}`;
 export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, trabalhoDeOndeVeio, pecasDasPrevias, guarda = guardaDaTelaTrabalhos, noPrograma = rodandoNoPrograma, pecasDoExportar }: PropsDaTelaTrabalhos) {
   // O "Exportar…" do ⋯ (R6h): o arquivo do trabalho, enquanto a janela está aberta.
   const [exportarDe, setExportarDe] = useState<string | null>(null);
+  const [destravando, setDestravando] = useState<(DestravarSemAbrir & { arquivo: string }) | null>(null);
   const [linhasLidas, setLinhas] = useState<Linha[] | null>(null);
   const esperaDosTrabalhos = useEspera(linhasLidas === null);
   const [pastas, setPastas] = useState<string[]>([]);
@@ -244,24 +249,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       avisar({ texto: `Não consegui abrir ${l.arquivo}: ${l.erro}. O arquivo não foi alterado.`, erro: true });
       return;
     }
-    try {
-      const r = lerArquivoSemDerrubar(await armazenamento.ler(l.arquivo));
-      if (!r.ok) {
-        avisar({ texto: `Não consegui abrir ${l.arquivo}: ${r.erro}. O arquivo não foi alterado.`, erro: true });
-        return;
-      }
-      // O modelo de agora (4b-1): o que não muda o PDF entra sozinho. Sem a pasta dos modelos, abre como está.
-      const disponiveis = await lojaDeModelos().carregar().catch(() => null);
-      const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
-      // As obras se ligam à biblioteca da pessoa (5e), só na memória; com a biblioteca indisponível, abre como está.
-      const trabalho = await ligarOTrabalhoAoAbrir(bibliotecaDaPessoa, ao.trabalho);
-      // Um arquivo de versão antiga foi convertido agora: a primeira gravação guarda antes uma cópia dele (R0c-4, B-M4).
-      const convertido = r.versaoDoArquivo < VERSAO_DO_ARQUIVO ? r.versaoDoArquivo : undefined;
-      lembrarAberto(l.arquivo);
-      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined, convertido);
-    } catch (e) {
-      avisar({ texto: `Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`, erro: true });
-    }
+    await abrirOTrabalho(l.arquivo, aoAbrir);
   };
 
   // ---- as ações --------------------------------------------------------------------------------------------------
@@ -283,6 +271,33 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       avisar({ texto: `${quandoFalha}: ${(e as Error).message}.`, erro: true });
     }
     await carregar();
+  };
+
+  // R6j (pendência 12): travar e destravar as obras sem abrir o trabalho.
+  const travarAsObras = (l: Linha) =>
+    void fazer(async () => {
+      await travarSemAbrir(armazenamento, l.arquivo);
+      avisar({ texto: `As obras de ${nomeEntreAspas(nomeDaLinha(l))} ficaram travadas.` });
+    }, "Não consegui travar as obras");
+
+  const terminarODestravar = async (arquivo: string, nome: string, d: DestravarSemAbrir, escolhas: Record<string, EscolhaAoDestravar>) => {
+    setDestravando(null);
+    await fazer(async () => {
+      const juntadas = await destravarSemAbrir(armazenamento, bibliotecaDaPessoa, arquivo, d.trabalho, escolhas);
+      const mais = juntadas ? (juntadas === 1 ? " Uma obra juntada na Biblioteca virou uma só também nele." : ` ${juntadas} obras juntadas na Biblioteca viraram uma só também nele.`) : "";
+      avisar({ texto: `As obras de ${nomeEntreAspas(nome)} foram destravadas.${mais}` });
+    }, "Não consegui destravar as obras");
+  };
+
+  const pedirODestravar = async (l: Linha) => {
+    try {
+      const d = await prepararODestravar(armazenamento, bibliotecaDaPessoa, l.arquivo);
+      // Nada mudou na Biblioteca desde o travar: destrava direto (o aviso diz), sem janela de escolhas vazia.
+      if (!d.linhas.length) await terminarODestravar(l.arquivo, nomeDaLinha(l), d, {});
+      else setDestravando({ ...d, arquivo: l.arquivo });
+    } catch (e) {
+      avisar({ texto: `Não consegui destravar as obras: ${(e as Error).message}.`, erro: true });
+    }
   };
 
   const gravarDados = async (novos: DadosDasPastas) => {
@@ -516,6 +531,10 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       // R6h (pendência 27): "Abrir" saiu do ⋯ (o clique no cartão e o Enter abrem); entram "Mostrar na pasta" e "Exportar…".
       ...(noPrograma ? [{ tipo: "item" as const, id: "mostrar", rotulo: "Mostrar na pasta", icone: "mostrar-na-pasta" as const, aoEscolher: () => void mostrarNaPasta(l.arquivo) }] : []),
       { tipo: "item", id: "exportar", rotulo: "Exportar…", icone: "exportar", desativado: !legivel, aoEscolher: () => setExportarDe(l.arquivo) },
+      // R6j: um ou outro, conforme o caso (decisão do Francisco na R6h).
+      l.trabalho?.obrasTravadas
+        ? { tipo: "item", id: "destravar-obras", rotulo: "Destravar as obras…", icone: "destravado", aoEscolher: () => void pedirODestravar(l) }
+        : { tipo: "item", id: "travar-obras", rotulo: "Travar as obras", icone: "travado", desativado: !legivel, aoEscolher: () => travarAsObras(l) },
       { tipo: "separador", id: "s0" },
       { tipo: "item", id: "renomear", rotulo: "Renomear…", icone: "renomear", atalho: "F2", desativado: !legivel, aoEscolher: () => setJanela({ tipo: "renomear-trabalho", linha: l }) },
       { tipo: "item", id: "duplicar", rotulo: "Duplicar", icone: "duplicar", desativado: !legivel, aoEscolher: () => void duplicar(l) },
@@ -1050,6 +1069,14 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
           aoFechar={() => setExportarDe(null)}
           aoTentarDeNovo={() => setExportarDe(exportarDe)}
           {...pecasDoExportar}
+        />
+      ) : null}
+      {destravando ? (
+        <JanelaDestravar
+          linhas={destravando.linhas}
+          outras={destravando.outras}
+          aoCancelar={() => setDestravando(null)}
+          aoDestravar={(escolhas) => void terminarODestravar(destravando.arquivo, destravando.trabalho.nome, destravando, escolhas)}
         />
       ) : null}
     </div>

@@ -1,6 +1,12 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { Icone as IconeDoEditor } from "../editor/icones";
+import { PontoQueFalta } from "../pecas/Campo";
+import { Etiqueta } from "../pecas/Etiqueta";
+import Icone from "../pecas/Icone";
+import { comAsFaltas, fraseDasFaltas, MarcaDaFalta } from "./obras/faltas-na-referencia";
 import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
-import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import type { PedacoDaLista } from "../citacoes/lista";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
@@ -83,12 +89,23 @@ interface Props {
   foraDaLista?: boolean;
   aoForaDaLista?: (fora: boolean) => void;
   /**
-   * O estilo do trabalho (5e-3): a referência pronta no pé do formulário e a faixa nos campos
+   * O estilo do trabalho (5e-3): a referência pronta no pé do formulário e o ponto amarelo nos campos
    * vazios que o modelo mostra. Sem ele (o documento de exemplo do Editor de modelo), nada disso aparece.
    */
   estilo?: EstiloDoFormulario;
+  /** Onde desenhar a referência pronta, fora do formulário (a coluna da direita da janela da Biblioteca, R6j); sem ele, no alto. */
+  lugarDaPronta?: HTMLElement | null;
   /** Só para os testes: o último tipo cadastrado (sem ele, vale o que está guardado neste computador) e o menu "Mais tipos…" aberto. */
   tipoEmDestaque?: { ultimo?: TipoDeReferencia | null; menuAberto?: boolean };
+  /** A obra está travada neste trabalho (R6j): o formulário diz "Travada", e o que se mudar fica só nele. */
+  travada?: boolean;
+  /**
+   * Numa janela (a Biblioteca, R6j, R3c): o título e o pé ("Cancelar", "Salvar") são os da janela; o formulário só
+   * leva o `id`, para o "Salvar" da janela o enviar (`form`).
+   */
+  naJanela?: { id: string };
+  /** "Mais dados" já aberto (os "+" dos dados raros à vista): para os testes que leem o formulário sem clicar. */
+  maisDadosAbertos?: boolean;
 }
 
 /** O que a pessoa digitou, sem o tipo nem o caso do tipo: o formulário só marca o que falta depois que ela começa a preencher. */
@@ -115,14 +132,46 @@ const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: Strin
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
-export default function FormularioDeReferencia({ base, origemDaBusca, origemDoArquivo, rascunho, comecarCom, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, foraDaLista, aoForaDaLista, estilo, tipoEmDestaque }: Props) {
-  const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioComSobrenome(comecarCom?.sobrenome, comecarCom?.titulo, comecarCom?.ano)));
+export default function FormularioDeReferencia({
+  base,
+  origemDaBusca,
+  origemDoArquivo,
+  rascunho,
+  comecarCom,
+  existentes,
+  outras,
+  aoSalvar,
+  aoCancelar,
+  marca,
+  aoMarcar,
+  foraDaLista,
+  aoForaDaLista,
+  estilo,
+  tipoEmDestaque,
+  travada,
+  naJanela,
+  lugarDaPronta,
+  maisDadosAbertos = false,
+}: Props) {
+  const [f, setF] = useState<Formulario>(() =>
+    base
+      ? referenciaParaFormulario(base)
+      : rascunho
+        ? rascunho.formulario
+        : formularioComSobrenome(
+            comecarCom?.sobrenome,
+            comecarCom?.titulo,
+            comecarCom?.ano,
+          ),
+  );
   /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
   const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
   /** Os campos raros que a pessoa abriu pelo "+" (os preenchidos já aparecem). */
   const [abertos, setAbertos] = useState<Set<ChaveDoCampo>>(() => new Set());
   /** Os grupos abertos pela pergunta: de início, os que já têm algum dado. */
+  /** "Mais dados ›" (R4b-6): os dados de descrição que a obra ainda não tem ficam recolhidos até a pessoa abrir. */
+  const [maisAbertos, setMaisAbertos] = useState(maisDadosAbertos);
   const [grupos, setGrupos] = useState<Set<string>>(() => new Set(camposDoTipo(f.tipo).filter((c) => c.grupo && f.texto[c.chave].trim()).map((c) => c.grupo!)));
   const prefixo = useId();
   const inicial = useRef(oQueFoiDigitado(f));
@@ -130,7 +179,7 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
   const [mostrados, setMostrados] = useState<Set<ChaveMostrada> | null>(null);
   /** A referência pronta do que está no formulário (nula sem título); a anterior fica na tela enquanto a nova se monta. */
   const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
-  // A faixa dos campos vazios só vale numa fonte já cadastrada ou do DOI, ou depois que a pessoa começa a preencher.
+  // O ponto dos campos vazios só vale numa fonte já cadastrada ou do DOI, ou depois que a pessoa começa a preencher.
   const comecou = !!base || !!rascunho || oQueFoiDigitado(f) !== inicial.current;
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
@@ -178,10 +227,15 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
     };
   }, [estilo, f.tipo, f.subtipo]);
 
+  /** O campo está vazio, o modelo o mostra e a pessoa já começou: ganha o ponto amarelo (R6j; antes, a faixa). */
+  const falta = (c: CampoDeTexto) => !!estilo && comecou && !c.raro && !!mostrados?.has(c.chave) && fazFalta(f.tipo, c.chave) && !f.texto[c.chave].trim();
   const codigos = existentes.join("\n");
+  /** Os campos que faltam (com o ponto amarelo), com o nome que vai entre colchetes na referência pronta (R4b-6). */
+  const faltando = principais.filter((c) => visivel(c) && falta(c)).map((c) => ({ chave: c.chave, rotulo: c.rotulo }));
+  const chaveDasFaltas = faltando.map((c) => c.chave).join("|");
   useEffect(() => {
     if (!estilo) return;
-    const esboco = esbocoDaReferencia(f, { existentes: codigos ? codigos.split("\n") : [], base, outras });
+    const esboco = esbocoDaReferencia(comAsFaltas(f, faltando), { existentes: codigos ? codigos.split("\n") : [], base, outras });
     if (!esboco) {
       setPronta(null);
       return;
@@ -198,17 +252,17 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
       vivo = false;
       clearTimeout(relogio);
     };
-  }, [estilo, f, codigos, base, outras]);
+    // `faltando` muda junto com `f` e `mostrados`; a chave dele basta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estilo, f, codigos, base, outras, chaveDasFaltas]);
 
   /** O que não é um campo de texto (um papel, a obra original, uma data, o caso do tipo): o modelo não o mostra? (5f-4c) */
   const semUso = (chave: ChaveMostrada) => !!estilo && !!mostrados && !mostrados.has(chave);
-  /** O modelo mostra este dado e a pessoa já começou: o dado vazio ganha a faixa. */
+  /** O modelo mostra este dado e a pessoa já começou: o dado vazio ganha o ponto amarelo. */
   const modeloMostra = (chave: ChaveMostrada) => !!estilo && comecou && !!mostrados?.has(chave);
   const pessoaVazia = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim());
   const dicaSemUso = <span className="dica-campo sem-uso">{SEM_USO}</span>;
 
-  /** O campo está vazio, o modelo o mostra e a pessoa já começou: ganha a faixa. */
-  const falta = (c: CampoDeTexto) => !!estilo && comecou && !c.raro && !!mostrados?.has(c.chave) && fazFalta(f.tipo, c.chave) && !f.texto[c.chave].trim();
   const semAutor = !!estilo && comecou && f.autores.every((a) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim()));
   const semData = !!estilo && comecou && !f.data.ano.trim() && !f.dataIncerta.trim();
 
@@ -267,48 +321,133 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
       "aria-invalid": erroDe(c.chave) ? (true as const) : undefined,
     };
     return (
-      <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"} ${falta(c) ? "falta" : ""}`} htmlFor={id(c.chave)} title={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}>
-        {c.raro ? (
-          // O campo aberto pelo "+" se fecha pelo "×" (R0c-2; A-10 = B-10): o dado sai, e o "+" volta.
-          <span className="rotulo-com-x">
-            {c.rotulo}
-            <button
-              type="button"
-              className="mini fechar-campo"
-              aria-label={`Tirar ${c.rotulo}`}
-              title="Tira o dado e fecha o campo"
-              onClick={(ev) => {
-                // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
-                ev.preventDefault();
-                setF({ ...f, texto: { ...f.texto, [c.chave]: "" } });
-                setAbertos((a) => {
-                  const n = new Set(a);
-                  n.delete(c.chave);
-                  return n;
-                });
-                setErros((e) => e.filter((x) => x.campo !== c.chave));
-                setTimeout(() => document.getElementById(id(`mais-${c.chave}`))?.focus());
-              }}
-            >
-              ×
-            </button>
-          </span>
-        ) : (
-          c.rotulo
+      <label
+        key={c.chave}
+        className={`campo-form ${c.curto ? "" : "inteiro"} ${falta(c) ? "falta" : ""}`}
+        htmlFor={id(c.chave)}
+        title={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}
+      >
+        <span className="campo-form__nome">
+          {c.raro ? (
+            // O campo aberto pelo "+" se fecha pelo "×" (R0c-2; A-10 = B-10): o dado sai, e o "+" volta.
+            <span className="rotulo-com-x">
+              {c.rotulo}
+              <button
+                type="button"
+                className="mini fechar-campo"
+                aria-label={`Tirar ${c.rotulo}`}
+                title="Tira o dado e fecha o campo"
+                onClick={(ev) => {
+                  // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
+                  ev.preventDefault();
+                  setF({ ...f, texto: { ...f.texto, [c.chave]: "" } });
+                  setAbertos((a) => {
+                    const n = new Set(a);
+                    n.delete(c.chave);
+                    return n;
+                  });
+                  setErros((e) => e.filter((x) => x.campo !== c.chave));
+                  setTimeout(() =>
+                    document.getElementById(id(`mais-${c.chave}`))?.focus(),
+                  );
+                }}
+              >
+                ×
+              </button>
+            </span>
+          ) : (
+            c.rotulo
+          )}
+          {falta(c) && <PontoQueFalta />}
+        </span>
+        {falta(c) && (
+          <span className="oculto"> (vazio; o modelo mostra este dado)</span>
         )}
-        {falta(c) && <span className="oculto"> (vazio; o modelo mostra este dado)</span>}
         {c.area ? (
           <textarea {...comum} rows={3} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
         ) : (
           <input {...comum} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
         )}
-        {c.dica && <span className="dica-campo">{c.dica}</span>}
         {comMinusculas(f.tipo, c.chave) && botaoDasMinusculas(c.chave)}
         {!!estilo && !!mostrados && !c.semNota && !mostrados.has(c.chave) && !!f.texto[c.chave].trim() && <span className="dica-campo sem-uso">{SEM_USO}</span>}
         {erroDe(c.chave) && <span className="erro-campo">{erroDe(c.chave)}</span>}
       </label>
     );
   };
+
+  /** Os campos de uma seção: os de sempre numa grade, e cada grupo que abre por uma pergunta à parte. */
+  const desenharCampos = (lista: CampoDeTexto[]) =>
+    pedacosDosCampos(lista).map((pedaco, k) => {
+      const campos = pedaco.campos.map((c) => campoDeTexto(c));
+      if (!pedaco.grupo) {
+        return (
+          <div key={k} className="grade-form">
+            {campos}
+          </div>
+        );
+      }
+      const grupo = pedaco.grupo;
+      const aberto = grupos.has(grupo);
+      return (
+        <div key={k} className="grupo-da-pergunta">
+          <label className="marcar-form" htmlFor={id(`grupo-${grupo}`)}>
+            <input
+              type="checkbox"
+              id={id(`grupo-${grupo}`)}
+              checked={aberto}
+              onChange={(ev) => {
+                const marcado = ev.target.checked;
+                setGrupos((g) => {
+                  const n = new Set(g);
+                  if (marcado) n.add(grupo);
+                  else n.delete(grupo);
+                  return n;
+                });
+                // Desmarcar tira os dados do grupo: o que não aparece não vai para a referência.
+                if (!marcado)
+                  setF({
+                    ...f,
+                    texto: {
+                      ...f.texto,
+                      ...Object.fromEntries(
+                        pedaco.campos.map((c) => [c.chave, ""]),
+                      ),
+                    },
+                  });
+              }}
+            />
+            {PERGUNTA_DO_GRUPO[grupo]}
+          </label>
+          {aberto && (
+            <div className="grupo-form">
+              <div className="grade-form">{campos}</div>
+            </div>
+          )}
+        </div>
+      );
+    });
+
+  /** Há outras pessoas da obra ou a obra original a abrir (o "+ Tradutor", o "+ Obra original"). */
+  const temOutros =
+    papeisFechados.length > 0 ||
+    (temObraOriginal(f.tipo) && !obraOriginalAberta);
+
+  const caixaDaPronta = (
+    <div className="form-ref__pronta" aria-live="polite">
+      <p className="form-ref__pronta-texto">
+        {pronta ? (
+          <MarcaDaFalta pedacos={pronta} />
+        ) : (
+          <span className="form-ref__pronta-vazia">
+            Escreva o título para ver a referência.
+          </span>
+        )}
+      </p>
+      {pronta && fraseDasFaltas(faltando) ? (
+        <p className="form-ref__faltam">{fraseDasFaltas(faltando)}</p>
+      ) : null}
+    </div>
+  );
 
   const salvar = () => {
     const r = formularioParaReferencia(f, opcoesDoFormulario);
@@ -327,6 +466,8 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
   return (
     <form
       className="form-ref"
+      id={naJanela?.id}
+      data-na-janela={naJanela ? "" : undefined}
       aria-label={origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar obra" : rascunho ? rascunho.titulo : "Nova obra"}
       noValidate
       onSubmit={(ev) => {
@@ -334,7 +475,24 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
         salvar();
       }}
     >
-      <p className="form-ref-titulo">{origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir a obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar obra" : rascunho ? rascunho.titulo : "Nova obra"}</p>
+      {!naJanela || travada ? (
+        <div className="form-ref__topo">
+          {!naJanela ? <p className="form-ref-titulo">{origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir a obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar obra" : rascunho ? rascunho.titulo : "Nova obra"}</p> : null}
+          {travada ? (
+            <span className="form-ref__travada">
+              <Icone nome="travado" tamanho={15} />
+              <Etiqueta tom="cinza">Travada</Etiqueta>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* A referência como vai sair (R3c, R4b-6): no alto, numa caixa, com o que falta entre colchetes, em amarelo. Na
+          janela da Biblioteca (R6j, duas colunas), ela vai para a coluna da direita (`lugarDaPronta`). */}
+      {estilo &&
+        (lugarDaPronta
+          ? createPortal(caixaDaPronta, lugarDaPronta)
+          : caixaDaPronta)}
 
       {origemDoArquivo && (
         <div className="aviso-doi" role="status">
@@ -458,70 +616,16 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
           {semUso("original") && (CAMPOS_DA_OBRA_ORIGINAL.some((c) => f.texto[c.chave].trim()) || !!f.dataOriginal.ano.trim()) && dicaSemUso}
         </fieldset>
       )}
-      {(papeisFechados.length > 0 || (temObraOriginal(f.tipo) && !obraOriginalAberta)) && (
-        <div className="botoes-de-mais">
-          {papeisFechados.map((papel) => (
-            <button
-              key={papel.papel}
-              type="button"
-              className="mini mais-campo"
-              onClick={() => {
-                setF({ ...f, papeis: { ...f.papeis, [papel.papel]: [linhaDoPapel(papel)] } });
-                // O tradutor abre junto a obra original (escolha do Francisco): quem traduz, traduziu de alguma obra.
-                if (papel.papel === "tradutor" && temObraOriginal(f.tipo)) setOriginalAberta(true);
-              }}
-            >
-              + {papel.botao}
-            </button>
-          ))}
-          {temObraOriginal(f.tipo) && !obraOriginalAberta && (
-            <button type="button" className="mini mais-campo" onClick={() => setOriginalAberta(true)}>
-              + Obra original
-            </button>
-          )}
-        </div>
-      )}
-
-      {pedacosDosCampos(principais).map((pedaco, k) => {
-        const campos = pedaco.campos.map((c) => campoDeTexto(c));
-        if (!pedaco.grupo) {
-          return (
-            <div key={k} className="grade-form">
-              {campos}
-            </div>
-          );
-        }
-        const grupo = pedaco.grupo;
-        const aberto = grupos.has(grupo);
-        return (
-          <div key={k} className="grupo-da-pergunta">
-            <label className="marcar-form" htmlFor={id(`grupo-${grupo}`)}>
-              <input
-                type="checkbox"
-                id={id(`grupo-${grupo}`)}
-                checked={aberto}
-                onChange={(ev) => {
-                  const marcado = ev.target.checked;
-                  setGrupos((g) => {
-                    const n = new Set(g);
-                    if (marcado) n.add(grupo);
-                    else n.delete(grupo);
-                    return n;
-                  });
-                  // Desmarcar tira os dados do grupo: o que não aparece não vai para a referência.
-                  if (!marcado) setF({ ...f, texto: { ...f.texto, ...Object.fromEntries(pedaco.campos.map((c) => [c.chave, ""])) } });
-                }}
-              />
-              {PERGUNTA_DO_GRUPO[grupo]}
-            </label>
-            {aberto && (
-              <div className="grupo-form">
-                <div className="grade-form">{campos}</div>
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {secoesDosCampos(principais).map((secao) => (
+        <section
+          key={secao.nome}
+          className="form-ref__secao"
+          aria-label={secao.nome}
+        >
+          <h3 className="form-ref__secao-nome">{secao.nome}</h3>
+          {desenharCampos(secao.campos)}
+        </section>
+      ))}
 
       {descricao.textoDaReferencia && (
         <label className="campo-form inteiro" htmlFor={id("textoPronto")}>
@@ -533,7 +637,6 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
             placeholder="SOBRENOME, Nome. *Título em itálico*. Cidade: Editora, 2019."
             onChange={(ev) => setF({ ...f, textoPronto: ev.target.value })}
           />
-          <span className="dica-campo">Escreva a referência inteira, como ela sai na lista. Entre *asteriscos*, itálico; entre **dois asteriscos**, negrito.</span>
         </label>
       )}
 
@@ -613,7 +716,6 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
 
       <fieldset className="grupo-form">
         <legend>Data de acesso</legend>
-        <p className="dica-form">Para obras da internet: o dia em que você viu a página.</p>
         <DataDigitada valor={f.acesso} aoMudar={(acesso) => setF({ ...f, acesso })} campo="acesso" erroDe={erroDe} id={id} />
         {/* Decisão 21 (escolha do Francisco, 02/12/2026): o Apud não preenche sozinho; vazia, a obra sai sem "Acesso em". */}
         <button type="button" className="mini hoje-do-acesso" onClick={() => setF({ ...f, acesso: hojeNoFormulario() })}>
@@ -621,15 +723,63 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
         </button>
       </fieldset>
 
-      {/* Os dados de descrição (ISBN, idioma, resumo, coleção, chave…): cada um abre pelo seu "+". */}
-      {mais.length > 0 && (
-        <div className="mais-dados" role="group" aria-label="Mais dados da obra">
-          {mais.some((c) => visivel(c)) && <div className="grade-form">{mais.filter(visivel).map((c) => campoDeTexto(c))}</div>}
-          {mais.some((c) => !visivel(c)) && (
-            <div className="botoes-de-mais">
-              <span className="janela-rotulo">Mais dados:</span>
-              {mais.filter((c) => !visivel(c)).map((c) => campoDeTexto(c))}
+      {/* Os dados de descrição (ISBN, idioma, resumo, coleção, chave…) e as outras pessoas da obra (tradutor…) e a obra
+          original (R6j: saíram do meio do formulário): cada um abre pelo seu "+", atrás de "Mais dados ›". */}
+      {(mais.length > 0 || temOutros) && (
+        <div
+          className="mais-dados"
+          role="group"
+          aria-label="Mais dados da obra"
+        >
+          {mais.some((c) => visivel(c)) && (
+            <div className="grade-form">
+              {mais.filter(visivel).map((c) => campoDeTexto(c))}
             </div>
+          )}
+          {(mais.some((c) => !visivel(c)) || temOutros) && (
+            <>
+              <Botao variante="quieto" altura={28} data-mais-dados="" aria-expanded={maisAbertos} onClick={() => setMaisAbertos((a) => !a)}>
+                Mais dados {maisAbertos ? "‹" : "›"}
+              </Botao>
+              {maisAbertos ? (
+                <div className="botoes-de-mais">
+                  {papeisFechados.map((papel) => (
+                    <button
+                      key={papel.papel}
+                      type="button"
+                      className="mini mais-campo"
+                      onClick={() => {
+                        setF({
+                          ...f,
+                          papeis: {
+                            ...f.papeis,
+                            [papel.papel]: [linhaDoPapel(papel)],
+                          },
+                        });
+                        // O tradutor abre junto a obra original (escolha do Francisco): quem traduz, traduziu de alguma obra.
+                        if (
+                          papel.papel === "tradutor" &&
+                          temObraOriginal(f.tipo)
+                        )
+                          setOriginalAberta(true);
+                      }}
+                    >
+                      + {papel.botao}
+                    </button>
+                  ))}
+                  {temObraOriginal(f.tipo) && !obraOriginalAberta && (
+                    <button
+                      type="button"
+                      className="mini mais-campo"
+                      onClick={() => setOriginalAberta(true)}
+                    >
+                      + Obra original
+                    </button>
+                  )}
+                  {mais.filter((c) => !visivel(c)).map((c) => campoDeTexto(c))}
+                </div>
+              ) : null}
+            </>
           )}
         </div>
       )}
@@ -690,22 +840,16 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
         </div>
       )}
 
-      <div className="pe-do-form">
-        {estilo && (
-          <div className="ref-pronta" aria-live="polite">
-            <span className="ref-pronta-rotulo">Como fica na lista</span>
-            {pronta ? <p className="ref-pronta-texto"><PedacosDaLista pedacos={pronta} /></p> : <p className="ref-pronta-texto vazia">Escreva o título para ver a referência.</p>}
-          </div>
-        )}
-        <div className="acoes-form">
-          <button type="button" className="btn" onClick={aoCancelar}>
+      {!naJanela ? (
+        <div className="pe-do-form">
+          <Botao altura={32} onClick={aoCancelar}>
             {origemDoArquivo ? "Voltar à lista" : "Cancelar"}
-          </button>
-          <button type="submit" className="btn primario">
-            {origemDoArquivo ? "Guardar a correção" : "Salvar obra"}
-          </button>
+          </Botao>
+          <Botao altura={32} variante="principal" type="submit">
+            {origemDoArquivo ? "Guardar a correção" : "Salvar"}
+          </Botao>
         </div>
-      </div>
+      ) : null}
     </form>
   );
 }
@@ -726,127 +870,208 @@ function Autores(p: {
   comDica?: boolean;
   /** Os autores da obra (não os organizadores) têm o "+" do nome conhecido e da sigla e da jurisdição (5c-2). */
   comPartes?: boolean;
-  /** Nenhum autor escrito, e o modelo mostra o autor: a faixa de campo vazio (5e-3). */
+  /** Nenhum autor escrito, e o modelo mostra o autor: o ponto de campo vazio (5e-3). */
   falta?: boolean;
 }) {
   const { linhas, aoMudar } = p;
   /** O texto de leitor de tela de uma linha: "Sobrenome do autor 1", ou "Sobrenome (tradutor) 1" nas outras pessoas da obra. */
   const nomeDe = (antes: string, depois: string, i: number) => (p.termo ? `${antes} (${p.termo}) ${i + 1}` : `${antes} ${depois} ${i + 1}`);
   const trocar = (i: number, nova: AutorNoFormulario) => aoMudar(linhas.map((l, j) => (j === i ? nova : l)));
-  const mover = (i: number, passo: -1 | 1) => {
-    const copia = [...linhas];
-    [copia[i], copia[i + passo]] = [copia[i + passo], copia[i]];
+  /** As linhas de agora, para o arrasto (que muda a ordem várias vezes antes de a tela se refazer). */
+  const atuais = useRef(linhas);
+  atuais.current = linhas;
+  const lista = useRef<HTMLDivElement>(null);
+  const [arrastada, setArrastada] = useState<number | null>(null);
+  const moverPara = (de: number, para: number) => {
+    const copia = [...atuais.current];
+    const [linha] = copia.splice(de, 1);
+    copia.splice(para, 0, linha);
+    atuais.current = copia;
     aoMudar(copia);
   };
+  const idDaAlca = (i: number) => p.id(`${p.prefixo}.${i}.alca`);
+
+  /** A alça (R6j, prévia aprovada pelo Francisco): arrastar com o mouse muda a ordem; com o teclado, as setas para cima e
+   * para baixo. Antes, "↑" e "↓" em cada linha. */
+  const arrastar = (i: number, ev: React.PointerEvent<HTMLButtonElement>) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    let atual = i;
+    setArrastada(i);
+    const mexer = (e: PointerEvent) => {
+      const blocos = Array.from(lista.current?.querySelectorAll<HTMLElement>(":scope > .autor") ?? []);
+      const abaixo = blocos.findIndex((b) => {
+        const r = b.getBoundingClientRect();
+        return e.clientY < r.top + r.height / 2;
+      });
+      const destino = abaixo === -1 ? blocos.length - 1 : abaixo > atual ? abaixo - 1 : abaixo;
+      if (destino !== atual) {
+        moverPara(atual, destino);
+        atual = destino;
+        setArrastada(destino);
+      }
+    };
+    const soltar = () => {
+      document.removeEventListener("pointermove", mexer);
+      document.removeEventListener("pointerup", soltar);
+      document.removeEventListener("pointercancel", soltar);
+      setArrastada(null);
+    };
+    document.addEventListener("pointermove", mexer);
+    document.addEventListener("pointerup", soltar);
+    document.addEventListener("pointercancel", soltar);
+  };
+  const teclarNaAlca = (i: number, ev: React.KeyboardEvent<HTMLButtonElement>) => {
+    const para = ev.key === "ArrowUp" ? i - 1 : ev.key === "ArrowDown" ? i + 1 : null;
+    if (para === null) return;
+    ev.preventDefault();
+    if (para < 0 || para >= linhas.length) return;
+    moverPara(i, para);
+    setTimeout(() => document.getElementById(idDaAlca(para))?.focus());
+  };
+
+  const abrirPartes = (a: AutorNoFormulario, i: number) => {
+    trocar(i, a.tipo === "pessoa" ? { ...a, conhecido: "" } : { ...a, sigla: "", jurisdicao: "" });
+    setTimeout(() => document.getElementById(p.id(`${p.prefixo}.${i}.${a.tipo === "pessoa" ? "conhecido" : "sigla"}`))?.focus());
+  };
+  const fecharPartes = (a: AutorNoFormulario, i: number) => {
+    if (a.tipo === "pessoa") trocar(i, { ...a, conhecido: undefined });
+    else trocar(i, { ...a, sigla: undefined, jurisdicao: undefined });
+    setTimeout(() => document.getElementById(p.id(`${p.prefixo}.${i}.mais`))?.focus());
+  };
+  const partesAbertas = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? a.conhecido !== undefined : a.sigla !== undefined || a.jurisdicao !== undefined);
+
+  // O nome do botão que põe mais uma linha: "Autor", "Organizador", "Tradutor".
+  const singular = p.termo ?? (p.prefixo === "organizadores" ? "organizador" : "autor");
 
   return (
     <fieldset className={`grupo-form ${p.falta ? "falta" : ""}`} title={p.falta ? "Vazio: o modelo mostra este dado" : undefined}>
-      <legend>{p.rotulo}</legend>
-      {p.comDica && (
-        <p className="dica-form">Partículas como de, da e dos vão no fim dos prenomes: Lucas Freitas de. A ordem aqui é a ordem na referência.</p>
-      )}
-      {linhas.some((l) => l.tipo === "instituicao") && (
-        <p className="dica-form">Parte de uma instituição: escreva os níveis com ponto entre eles, como Ministério da Saúde. Secretaria de Atenção Primária.</p>
-      )}
-      {linhas.length === 0 && <p className="dica-form">Nenhum por enquanto.</p>}
-      {linhas.map((a, i) => (
-        <div key={i} className="linha-autor">
-          <select
-            aria-label={nomeDe("Tipo", "do autor", i)}
-            value={a.tipo}
-            onChange={(ev) => trocar(i, ev.target.value === "pessoa" ? pessoaVazia() : instituicaoVazia())}
-          >
-            <option value="pessoa">Pessoa</option>
-            <option value="instituicao">Instituição</option>
-          </select>
-          {a.tipo === "pessoa" ? (
-            <>
-              <input
-                id={p.id(`${p.prefixo}.${i}.sobrenome`)}
-                aria-label={nomeDe("Sobrenome", "do autor", i)}
-                aria-invalid={p.erroDe(`${p.prefixo}.${i}.sobrenome`) ? true : undefined}
-                placeholder="Sobrenome"
-                value={a.sobrenome}
-                onChange={(ev) => trocar(i, { ...a, sobrenome: ev.target.value })}
-              />
-              <input
-                id={p.id(`${p.prefixo}.${i}.prenomes`)}
-                aria-label={nomeDe("Prenomes", "do autor", i)}
-                placeholder="Prenomes"
-                value={a.prenomes}
-                onChange={(ev) => trocar(i, { ...a, prenomes: ev.target.value })}
-              />
-            </>
-          ) : (
-            <input
-              id={p.id(`${p.prefixo}.${i}.nome`)}
-              aria-label={p.termo ? nomeDe("Nome da instituição", "", i) : `Nome da instituição ${i + 1}`}
-              aria-invalid={p.erroDe(`${p.prefixo}.${i}.nome`) ? true : undefined}
-              className="dobro"
-              placeholder={p.exemplo ?? "Nome da instituição, ou a sigla"}
-              value={a.nome}
-              onChange={(ev) => trocar(i, { ...a, nome: ev.target.value })}
-            />
-          )}
-          {p.comPartes && a.tipo === "pessoa" && a.conhecido !== undefined && (
-            <label className="campo-form linha-inteira" htmlFor={p.id(`${p.prefixo}.${i}.conhecido`)}>
-              Nome pelo qual é conhecida
-              <input
-                id={p.id(`${p.prefixo}.${i}.conhecido`)}
-                placeholder="Francisco Castro"
-                value={a.conhecido}
-                onChange={(ev) => trocar(i, { ...a, conhecido: ev.target.value })}
-              />
-              <span className="dica-campo">Para a citação com o nome no texto. A lista de referências continua com o nome inteiro.</span>
-            </label>
-          )}
-          {p.comPartes && a.tipo === "instituicao" && (a.sigla !== undefined || a.jurisdicao !== undefined) && (
-            <div className="partes-da-instituicao">
-              <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.sigla`)}>
-                Sigla
-                <input id={p.id(`${p.prefixo}.${i}.sigla`)} placeholder="IBGE" value={a.sigla ?? ""} onChange={(ev) => trocar(i, { ...a, sigla: ev.target.value })} />
-              </label>
-              <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.jurisdicao`)}>
-                Jurisdição (órgão de governo)
-                <input id={p.id(`${p.prefixo}.${i}.jurisdicao`)} placeholder="Brasil" value={a.jurisdicao ?? ""} onChange={(ev) => trocar(i, { ...a, jurisdicao: ev.target.value })} />
-              </label>
-              <span className="dica-campo">O modelo decide se a sigla vai na citação e se a jurisdição vai antes do órgão na lista.</span>
-            </div>
-          )}
-          <span className="mover">
-            {p.comPartes && (a.tipo === "pessoa" ? a.conhecido === undefined : a.sigla === undefined && a.jurisdicao === undefined) && (
-              <button
-                type="button"
-                className="mini mover-mais"
-                onClick={() => {
-                  trocar(i, a.tipo === "pessoa" ? { ...a, conhecido: "" } : { ...a, sigla: "", jurisdicao: "" });
-                  setTimeout(() => document.getElementById(p.id(`${p.prefixo}.${i}.${a.tipo === "pessoa" ? "conhecido" : "sigla"}`))?.focus());
-                }}
-              >
-                + {a.tipo === "pessoa" ? "Nome pelo qual é conhecida" : "Sigla e jurisdição"}
-              </button>
-            )}
-            <button type="button" className="mini" aria-label={nomeDe("Subir", "o autor", i)} disabled={i === 0} onClick={() => mover(i, -1)}>
-              ↑
-            </button>
-            <button type="button" className="mini" aria-label={nomeDe("Descer", "o autor", i)} disabled={i === linhas.length - 1} onClick={() => mover(i, 1)}>
-              ↓
-            </button>
-            <button type="button" className="mini" aria-label={nomeDe("Tirar", "o autor", i)} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))}>
-              Tirar
-            </button>
-          </span>
-          {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && <span className="erro-campo">{p.erroDe(`${p.prefixo}.${i}.sobrenome`)}</span>}
-          {p.erroDe(`${p.prefixo}.${i}.nome`) && <span className="erro-campo">{p.erroDe(`${p.prefixo}.${i}.nome`)}</span>}
+      <legend>
+        {p.rotulo}
+        {p.falta && <PontoQueFalta />}
+      </legend>
+      {linhas.some((a) => a.tipo === "pessoa") ? (
+        <div className="autor__nomes" aria-hidden="true">
+          <span className="autor__nome-sobrenome">Sobrenome</span>
+          <span className="autor__nome-prenomes">Prenomes</span>
         </div>
-      ))}
+      ) : null}
+      <div className="autores" ref={lista}>
+        {linhas.map((a, i) => (
+          <div key={i} className="autor" data-arrastada={arrastada === i ? "" : undefined}>
+            <div className={`autor__linha autor__linha--${a.tipo}`}>
+              {linhas.length > 1 ? (
+                <button
+                  type="button"
+                  id={idDaAlca(i)}
+                  className="autor__alca"
+                  aria-label={`${nomeDe("Mudar a ordem", "do autor", i)}: setas para cima e para baixo`}
+                  title="Arraste para mudar a ordem"
+                  onPointerDown={(ev) => arrastar(i, ev)}
+                  onKeyDown={(ev) => teclarNaAlca(i, ev)}
+                >
+                  <IconeDoEditor nome="alca" tamanho={16} />
+                </button>
+              ) : null}
+              {/* Pessoa ou instituição: a lista com caixa (escolha do Francisco em 18/12/2026, a partir do protótipo). */}
+              <span className="autor__tipo">
+                <select aria-label={nomeDe("Tipo", "do autor", i)} value={a.tipo} onChange={(ev) => trocar(i, ev.target.value === "pessoa" ? pessoaVazia() : instituicaoVazia())}>
+                  <option value="pessoa">Pessoa</option>
+                  <option value="instituicao">Instituição</option>
+                </select>
+                <Icone nome="abrir-lista" tamanho={15} />
+              </span>
+              {a.tipo === "pessoa" ? (
+                <>
+                  <input
+                    id={p.id(`${p.prefixo}.${i}.sobrenome`)}
+                    className="autor__sobrenome"
+                    aria-label={nomeDe("Sobrenome", "do autor", i)}
+                    aria-invalid={p.erroDe(`${p.prefixo}.${i}.sobrenome`) ? true : undefined}
+                    placeholder="Sobrenome"
+                    value={a.sobrenome}
+                    onChange={(ev) => trocar(i, { ...a, sobrenome: ev.target.value })}
+                  />
+                  <input
+                    id={p.id(`${p.prefixo}.${i}.prenomes`)}
+                    className="autor__prenomes"
+                    aria-label={nomeDe("Prenomes", "do autor", i)}
+                    placeholder="Prenomes"
+                    value={a.prenomes}
+                    onChange={(ev) => trocar(i, { ...a, prenomes: ev.target.value })}
+                  />
+                </>
+              ) : (
+                <input
+                  id={p.id(`${p.prefixo}.${i}.nome`)}
+                  className="autor__instituicao"
+                  aria-label={p.termo ? nomeDe("Nome da instituição", "", i) : `Nome da instituição ${i + 1}`}
+                  aria-invalid={p.erroDe(`${p.prefixo}.${i}.nome`) ? true : undefined}
+                  placeholder={p.exemplo ?? "Nome da instituição, ou a sigla"}
+                  value={a.nome}
+                  onChange={(ev) => trocar(i, { ...a, nome: ev.target.value })}
+                />
+              )}
+              <span className="autor__tirar">
+                <BotaoDeIcone nome={nomeDe("Tirar", "o autor", i)} icone="apagar" altura={28} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))} />
+              </span>
+            </div>
+            {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && <span className="erro-campo autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.sobrenome`)}</span>}
+            {p.erroDe(`${p.prefixo}.${i}.nome`) && <span className="erro-campo autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.nome`)}</span>}
+            {/* O dado raro do nome (5c-2): embaixo da linha, alinhado ao nome; aberto, vira campo com o × para fechar. */}
+            {p.comPartes && !partesAbertas(a) ? (
+              <span className="autor__abaixo autor__mais">
+                <Botao variante="quieto" altura={24} icone="novo" id={p.id(`${p.prefixo}.${i}.mais`)} onClick={() => abrirPartes(a, i)}>
+                  {a.tipo === "pessoa" ? "Nome pelo qual é conhecido" : "Sigla e jurisdição"}
+                </Botao>
+              </span>
+            ) : null}
+            {p.comPartes && partesAbertas(a) ? (
+              <div className="autor__abaixo autor__partes">
+                {a.tipo === "pessoa" ? (
+                  <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.conhecido`)}>
+                    Nome pelo qual é conhecido
+                    <input
+                      id={p.id(`${p.prefixo}.${i}.conhecido`)}
+                      placeholder="Francisco Castro"
+                      value={a.conhecido}
+                      onChange={(ev) => trocar(i, { ...a, conhecido: ev.target.value })}
+                    />
+                  </label>
+                ) : (
+                  <>
+                    <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.sigla`)}>
+                      Sigla
+                      <input id={p.id(`${p.prefixo}.${i}.sigla`)} placeholder="IBGE" value={a.sigla ?? ""} onChange={(ev) => trocar(i, { ...a, sigla: ev.target.value })} />
+                    </label>
+                    <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.jurisdicao`)}>
+                      Jurisdição (órgão de governo)
+                      <input
+                        id={p.id(`${p.prefixo}.${i}.jurisdicao`)}
+                        placeholder="Brasil"
+                        value={a.jurisdicao ?? ""}
+                        onChange={(ev) => trocar(i, { ...a, jurisdicao: ev.target.value })}
+                      />
+                    </label>
+                  </>
+                )}
+                <span className="autor__fechar">
+                  <BotaoDeIcone
+                    nome={`${a.tipo === "pessoa" ? "Tirar o nome pelo qual é conhecido" : "Tirar a sigla e a jurisdição"}: ${nomeDe("", "autor", i).trim()}`}
+                    icone="fechar"
+                    altura={28}
+                    onClick={() => fecharPartes(a, i)}
+                  />
+                </span>
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
       <div className="adicionar-autor">
-        <button type="button" className="mini" onClick={() => aoMudar([...linhas, pessoaVazia()])}>
-          + Pessoa
-        </button>
-        <button type="button" className="mini" onClick={() => aoMudar([...linhas, instituicaoVazia()])}>
-          + Instituição
-        </button>
+        <Botao variante="quieto" altura={28} icone="novo" onClick={() => aoMudar([...linhas, pessoaVazia()])}>
+          {singular.charAt(0).toUpperCase() + singular.slice(1)}
+        </Botao>
       </div>
     </fieldset>
   );
@@ -919,4 +1144,41 @@ function pedacosDosCampos(campos: CampoDeTexto[]): Array<{ grupo?: NonNullable<C
     else saida.push({ grupo: c.grupo, campos: [c] });
   }
   return saida;
+}
+
+/** Os campos que dizem onde a obra saiu (a revista, a editora, a cidade, as páginas…): daqui em diante, a seção "Onde saiu". */
+function ehDeOndeSaiu(chave: string): boolean {
+  return (
+    /^(publicacao|evento)\./.test(chave) ||
+    [
+      "editora",
+      "cidade",
+      "edicao",
+      "paginas",
+      "folhas",
+      "numeroEletronico",
+      "serie",
+      "numeroNaSerie",
+      "url",
+      "canal",
+      "arquivo",
+      "localNoArquivo",
+    ].includes(chave)
+  );
+}
+
+/**
+ * Os campos principais em duas seções (R6j, prévia aprovada pelo Francisco): "A obra" (o título, o subtítulo, o que a
+ * descreve) e "Onde saiu", a partir do primeiro campo que diz onde a obra saiu. A ordem dos campos de cada tipo não muda.
+ */
+function secoesDosCampos(
+  campos: CampoDeTexto[],
+): Array<{ nome: string; campos: CampoDeTexto[] }> {
+  const corte = campos.findIndex((c) => ehDeOndeSaiu(c.chave));
+  const obra = corte < 0 ? campos : campos.slice(0, corte);
+  const onde = corte < 0 ? [] : campos.slice(corte);
+  return [
+    { nome: "A obra", campos: obra },
+    { nome: "Onde saiu", campos: onde },
+  ].filter((s) => s.campos.length > 0);
 }

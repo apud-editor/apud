@@ -26,7 +26,7 @@ import SeloDoModelo from "./moldura/SeloDoModelo";
 import { MarcaDeEstado } from "../pecas/Etiqueta";
 import { separarAEscolha } from "../trazer/texto/abrir";
 import { armazenamento, arquivosDeFora, rodandoNoPrograma } from "../arquivos/armazenamento";
-import { escreverConferido, type Trabalho } from "../arquivos/formato";
+import { escreverConferido, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
@@ -36,11 +36,19 @@ import { useAmpliacaoDaPrevia } from "./moldura/useAmpliacaoDaPrevia";
 import { useLarguraDaJanela } from "./moldura/useLarguraDaJanela";
 import { ligarOEscDaPrevia } from "./moldura/esc-da-previa";
 import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
-import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
-import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
+import { bibliotecaDaPessoa, desfazerDoColar, gravarDoTrabalho, receberDoColar } from "../biblioteca/guardada";
+import { avisoDasObrasColadas } from "../biblioteca/levar-ao-colar";
+import type { ObrasDoColar } from "../editor/comandos";
+import { ligarAoAbrir, trazerParaOTrabalho } from "../biblioteca/biblioteca";
+import { destravarObras, oQueMostrarAoDestravar, podeTravar, porNaBiblioteca, travarObra, type EscolhaAoDestravar } from "../biblioteca/trava";
+import { trocarAsMarcasDoTrabalho, trocarNoValor } from "../biblioteca/trocar-obras";
+import { linhasDasObrasQueMudaram, type LinhaDaObraQueMudou } from "./obras-mudaram";
+import { MarcaDasObrasTravadas } from "./obras/MarcaDasObrasTravadas";
+import { JanelaDestravar } from "./obras/JanelaDestravar";
 import { resolverIdentificador } from "../referencias/buscaDeObra";
 import type { CadastroPeloArroba } from "./JanelinhaDoColado";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
+import { corrigiuNaBiblioteca, fraseDaCorrecao, outrosQueUsam } from "./obras/correcao-em-outros";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import { anosComLetra, listasPorCapitulo } from "../citacoes/dados-da-lista";
 import { listasDoEditor } from "../citacoes/lista-no-editor";
@@ -148,6 +156,8 @@ interface Props {
   novo?: boolean;
   /** Volta à tela Trabalhos; `arquivo`: o trabalho de onde se saiu (o nome de agora), que fica marcado lá (R6f). */
   aoVoltar: (arquivo?: string) => void;
+  /** "Abrir a Biblioteca" da gaveta Referências (R3c, R6j): salva, sai e abre a Biblioteca com "Voltar a “<o trabalho>”". */
+  aoAbrirABiblioteca?: (arquivo: string, nome: string) => void;
   /** Arquivo › Importar… (R6a): o arquivo escolhido vai para a tela Trabalhos, que abre a conferência dele. */
   aoImportar?: (deFora: { principal: File; apoio: File[] }) => void;
   /** O tema escolhido e como trocá-lo: fica em Arquivo › Preferências. */
@@ -169,7 +179,7 @@ interface Props {
 /** As gavetas da tira de ícones no trabalho: as opções do bloco moram nas Configurações (R6k), e não numa gaveta. */
 const PAINEIS_DO_TRABALHO: Painel[] = ["referencias", "previa"];
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAbrirABiblioteca, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -187,13 +197,20 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   const obrasSemCitacao = useRef<MarcasDasObras | undefined>(trabalho.documento.obrasSemCitacao);
   // As obras citadas que ficam fora da lista (5f-1a; a tela é da 5f-4). Ficam aqui e voltam inteiras ao gravar.
   const foraDaLista = useRef<string[] | undefined>(trabalho.documento.foraDaLista);
-  // As obras do trabalho travadas, com a data (R3g-2). Nenhuma tela muda a trava até a etapa 6: ela volta inteira ao gravar.
-  const obrasTravadasEm = trabalho.documento.obrasTravadasEm;
+  // As obras do trabalho travadas, com a data (R3g-2). Travar e destravar o trabalho inteiro é da R6j: o cadeado do alto da
+  // coluna Referências, Arquivo › "Travar as obras deste trabalho" e a marca "Obras travadas". Fica num ref (o salvamento
+  // lê na hora de gravar) e num estado (a tela se redesenha).
+  const [obrasTravadasEm, setObrasTravadasEmNaTela] = useState(trabalho.documento.obrasTravadasEm);
+  const travadasEm = useRef(trabalho.documento.obrasTravadasEm);
+  const mudarObrasTravadasEm = (v: string | undefined) => {
+    travadasEm.current = v;
+    setObrasTravadasEmNaTela(v);
+  };
   /** As marcas das obras no trabalho, como vão para o documento. */
   const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista" | "obrasTravadasEm"> => ({
     ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}),
     ...(foraDaLista.current?.length ? { foraDaLista: foraDaLista.current } : {}),
-    ...(obrasTravadasEm ? { obrasTravadasEm } : {}),
+    ...(travadasEm.current ? { obrasTravadasEm: travadasEm.current } : {}),
   });
   // Os dados do trabalho, a abertura (capa, resumos...) e as imagens também
   // ficam aqui, fora do editor, e voltam inteiros ao gravar. Os dados e a
@@ -837,9 +854,21 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
   const salvarReferencia = (nova: Referencia) => {
     const antes = referencias.current.find((x) => x.id === nova.id);
     const comLigacao = antes?.biblioteca && !nova.biblioteca ? { ...nova, biblioteca: antes.biblioteca } : nova;
-    const r = edicao ? comLigacao : gravarDoTrabalho(bibliotecaDaPessoa, comLigacao, trabalho.criadoEm, referencias.current, undefined, !!obrasTravadasEm);
+    const r = edicao ? comLigacao : gravarDoTrabalho(bibliotecaDaPessoa, comLigacao, trabalho.criadoEm, referencias.current, undefined, !!travadasEm.current);
     referencias.current = antes ? referencias.current.map((x) => (x.id === r.id ? r : x)) : [...referencias.current, r];
     depoisDeMudarOsDados();
+    // "Salvar" fica no formulário: a correção vai para os outros trabalhos que usam a obra, e o aviso diz quais (M-49).
+    if (!edicao && r.biblioteca && corrigiuNaBiblioteca(antes, r)) {
+      const codigo = r.biblioteca.codigo;
+      void lerOsTrabalhosDaPasta(listaDosTrabalhos).then(
+        (trabalhos) => {
+          const b = bibliotecaDaPessoa.atual();
+          const frase = b ? fraseDaCorrecao(outrosQueUsam(b, trabalhos, codigo, arquivo)) : null;
+          if (frase) avisar({ texto: frase });
+        },
+        () => {},
+      );
+    }
   };
 
   /** As citações dessa fonte continuam no texto: o motor as marca como referência apagada. */
@@ -856,10 +885,123 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     depoisDeMudarOsDados();
   };
 
+  // ---- travar e destravar as obras (R6j; R3g-2, pendência 12) ----------------------------------------------------
+
+  /** A janela "Destravar" aberta: as obras que mudaram na Biblioteca e quais vão ser destravadas (todas, sem `quais`). */
+  const [destravando, setDestravando] = useState<{ linhas: LinhaDaObraQueMudou[]; outras: number; quais?: ReadonlySet<string> } | null>(null);
+
+  /** Travar não pergunta e não perde nada: o aviso tem "Desfazer" (R3c). */
+  const travarAsObras = () => {
+    mudarObrasTravadasEm(new Date().toISOString());
+    salvamento.houveMudanca();
+    mudancas.dispatchEvent(new Event("mudou"));
+    avisar({ texto: "As obras deste trabalho estão travadas.", acoes: [{ rotulo: "Desfazer", aoClicar: () => aplicarODestravar({}, undefined) }] });
+  };
+
+  /** Destravar é sempre pedido: mostra o que mudou na Biblioteca; sem nada mudado, destrava direto. */
+  const pedirODestravar = (quais?: ReadonlySet<string>) => {
+    const b = bibliotecaDaPessoa.atual();
+    if (!b) {
+      avisar({ texto: "A Biblioteca não abriu, e as obras continuam travadas. Tente de novo daqui a pouco.", erro: true });
+      return;
+    }
+    const mostrar = oQueMostrarAoDestravar(b, referencias.current, quais);
+    if (!mostrar.length) return aplicarODestravar({}, quais);
+    const vaoDestravar = referencias.current.filter((r) => podeTravar(r) && (!quais || quais.has(r.id))).length;
+    setDestravando({ linhas: linhasDasObrasQueMudaram(mostrar, referencias.current), outras: Math.max(0, vaoDestravar - mostrar.length), quais });
+  };
+
+  /**
+   * Destrava (R6j): cada obra escolhida recebe os dados da Biblioteca; a que continua travada fica com a cópia e a base
+   * de agora. Depois, as obras se ligam de novo: uma juntada que esperava o destravar troca a obra também no texto aberto
+   * (antes, uma cópia do arquivo vai para "Cópias de segurança").
+   */
+  const aplicarODestravar = async (escolhas: Record<string, EscolhaAoDestravar>, quais: ReadonlySet<string> | undefined) => {
+    setDestravando(null);
+    const b = bibliotecaDaPessoa.atual();
+    const destravadas = b ? destravarObras(b, referencias.current, escolhas, quais) : referencias.current.map((r) => (quais && !quais.has(r.id) ? r : r.biblioteca?.travada ? { ...r, biblioteca: { ...r.biblioteca, travada: undefined } } : r));
+    if (!quais) mudarObrasTravadasEm(undefined);
+    const ligado = b ? bibliotecaDaPessoa.mudar((bib) => { const l = ligarAoAbrir(bib, { criadoEm: trabalho.criadoEm, referencias: destravadas, travado: !!travadasEm.current }, new Date().toISOString()); return { biblioteca: l.biblioteca, valor: l }; })?.valor : null;
+    const trocas = ligado?.trocas ?? {};
+    if (Object.keys(trocas).length) {
+      try {
+        await armazenamento.guardarCopia(salvamento.arquivo, VERSAO_DO_ARQUIVO);
+      } catch (e) {
+        avisar({ texto: `Não consegui guardar a cópia do trabalho antes de juntar as obras (${(e as Error).message}). As obras foram destravadas, e as juntadas esperam a próxima vez.`, erro: true });
+        referencias.current = destravadas;
+        depoisDeMudarOsDados();
+        return;
+      }
+      comandos.current?.trocarObras(trocas);
+      abertura.current = trocarNoValor(abertura.current, trocas);
+      const marcas = trocarAsMarcasDoTrabalho({ obrasSemCitacao: obrasSemCitacao.current, foraDaLista: foraDaLista.current }, trocas);
+      obrasSemCitacao.current = marcas.obrasSemCitacao;
+      foraDaLista.current = marcas.foraDaLista;
+      referencias.current = (ligado?.referencias ?? destravadas).filter((r) => !trocas[r.id]);
+      setVersaoDaAbertura((v) => v + 1);
+    } else referencias.current = [...(ligado?.referencias ?? destravadas)];
+    depoisDeMudarOsDados();
+    const juntadas = Object.keys(trocas).length;
+    avisar({ texto: `${quais?.size === 1 ? "A obra foi destravada." : "As obras foram destravadas."}${juntadas ? ` ${juntadas === 1 ? "Uma obra juntada na Biblioteca virou uma só também neste trabalho." : `${juntadas} obras juntadas na Biblioteca viraram uma só também neste trabalho.`}` : ""}` });
+  };
+
+  /** O cadeado de uma obra: fechar trava (com "Desfazer"); abrir pede o destravar dela. */
+  const travarAObra = (id: string, travar: boolean) => {
+    if (!travar) return pedirODestravar(new Set([id]));
+    referencias.current = referencias.current.map((r) => (r.id === id ? travarObra(r) : r));
+    depoisDeMudarOsDados();
+    avisar({
+      texto: "A obra está travada.",
+      acoes: [
+        {
+          rotulo: "Desfazer",
+          aoClicar: () => {
+            referencias.current = referencias.current.map((r) => (r.id === id && r.biblioteca?.travada ? { ...r, biblioteca: { ...r.biblioteca, travada: undefined } } : r));
+            depoisDeMudarOsDados();
+          },
+        },
+      ],
+    });
+  };
+
+  /** "Pôr na biblioteca" (R6j): a obra "só neste trabalho" volta a ela, com o código de antes. */
+  const porAObraNaBiblioteca = (id: string) => {
+    const r = referencias.current.find((x) => x.id === id);
+    if (!r) return;
+    const feito = bibliotecaDaPessoa.mudar((b) => {
+      const p = porNaBiblioteca(b, r, new Date().toISOString());
+      return { biblioteca: p.biblioteca, valor: p.obra };
+    });
+    if (!feito) return void avisar({ texto: "A Biblioteca não abriu. Tente de novo daqui a pouco.", erro: true });
+    referencias.current = referencias.current.map((x) => (x.id === id ? feito.valor : x));
+    depoisDeMudarOsDados();
+    avisar({ texto: "A obra voltou para a Biblioteca." });
+  };
+
   /** As obras trazidas de um arquivo (5f-4b) entram no trabalho, todas de uma vez (uma só conta da lista e do PDF). */
   const trazerVariasDaBiblioteca = (obras: Referencia[]) => {
     referencias.current = [...referencias.current, ...obras];
     depoisDeMudarOsDados();
+  };
+
+  /**
+   * Colar levando a obra (R6j, M-17): as obras que a citação colada de outro trabalho leva entram aqui (e na biblioteca,
+   * as que faltam), sem pergunta. O "Desfazer" do aviso as tira de novo.
+   */
+  const receberObrasDoColar = (levadas: Referencia[]): ObrasDoColar => {
+    const r = receberDoColar(edicao ? null : bibliotecaDaPessoa, levadas, referencias.current, trabalho.criadoEm);
+    if (!r.novas.length) return { trocas: r.trocas };
+    trazerVariasDaBiblioteca(r.novas);
+    const ids = new Set(r.novas.map((x) => x.id));
+    return {
+      trocas: r.trocas,
+      aviso: avisoDasObrasColadas(r.novas, r.criadasNaBiblioteca),
+      desfazer: () => {
+        referencias.current = referencias.current.filter((x) => !ids.has(x.id));
+        if (!edicao) desfazerDoColar(bibliotecaDaPessoa, r.criadasNaBiblioteca);
+        depoisDeMudarOsDados();
+      },
+    };
   };
 
   /** O formulário que o "Conferir no formulário" do "@" pede à gaveta, e o que fazer se a pessoa salvar (5f-4c). */
@@ -1064,6 +1206,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
     aoVoltar(salvamento.arquivo);
   };
 
+  /** "Abrir a Biblioteca" (R6j): salva e sai para a Biblioteca, que mostra "Voltar a “<o trabalho>”". */
+  const abrirABiblioteca = async () => {
+    try {
+      await salvamento.salvarAgora();
+    } catch (e) {
+      setProblema(`Não consegui salvar: ${(e as Error).message}.`);
+      return;
+    }
+    aoAbrirABiblioteca?.(salvamento.arquivo, nome);
+  };
+
   // O índice do Editor de modelo pediu as regras de um elemento: o painel mostra ele (até a pessoa clicar no texto).
   const alvoDoIndiceNoPainel: AlvoDoPainel | null = alvoDoIndice
     ? { ...(edicao?.alvoDoItem ?? alvoDoElemento)(alvoDoIndice.elemento, alvoDoIndice.linha), chave: `indice:${alvoDoIndice.elemento}:${alvoDoIndice.linha ?? ""}:${alvoDoIndice.n}`, escreverExcecoes: () => {} }
@@ -1191,13 +1344,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
             dica={`${nomeDoModelo(modeloAtual.current)} · trocar o modelo`}
             itens={() => itensDosModelos({ norma: modeloAtual.current.identificacao.id, modelos: opcoes, aoTrocarNorma: trocarNorma, aoSalvarComoModelo: () => setSalvarComoModelo(true) }).filter((i) => i.tipo !== "separador" || i.id !== "sep-modelos")}
           />
-          {/* O lugar das marcas de estado: "Modelo mudou" primeiro, depois "Obras travadas" (R6j). */}
+          {/* O lugar das marcas de estado: "Modelo mudou" (R6k) primeiro, depois "Obras travadas" (R6j). */}
           <span className="md-cabecalho__marcas">
             {modeloMudou && !edicao ? (
               <MarcaDeEstado ref={marcaDoModelo} aoClicar={() => setMudouAberta((a) => !a)} aberta={mudouAberta} nome={`O modelo ${modeloMudou.atual.identificacao.nome} mudou: ver o que mudou`}>
                 Modelo mudou
               </MarcaDeEstado>
             ) : null}
+            {obrasTravadasEm && !edicao ? <MarcaDasObrasTravadas travadasEm={obrasTravadasEm} aoDestravar={() => pedirODestravar()} /> : null}
           </span>
           <span className="md-cabecalho__resto" data-tauri-drag-region />
           <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
@@ -1223,6 +1377,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
               exportando,
               temEscolhasDoAutor: escolhas.length > 0,
               aoVoltar: () => voltar(),
+              ...(edicao ? {} : { obras: { travadas: !!obrasTravadasEm, aoTravar: travarAsObras, aoDestravar: () => pedirODestravar() } }),
               ...(aoImportar ? { aoImportar: importar } : {}),
               ...(modeloMudou ? { aoVerOQueMudou: () => setMudouAberta(true) } : {}),
               ...(verOQueNaoVeio ? { aoVerOQueNaoVeio: verOQueNaoVeio } : {}),
@@ -1256,6 +1411,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
         lerAnosComLetra={lerAnosComLetra}
         nomeDaNorma={nomeDaNorma}
         aoTrazerObras={trazerVariasDaBiblioteca}
+        aoColarObras={receberObrasDoColar}
         previaDaCitacao={previa}
         citacaoEmNotas={citacoesEmNotas(lerNorma.current().perfil)}
         aoCadastrarReferencia={(pedido) => {
@@ -1368,6 +1524,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
                       lerTrabalhos: () => lerOsTrabalhosDaPasta(listaDosTrabalhos),
                       aoTrazer: trazerDaBiblioteca,
                       aoTrazerVarias: trazerVariasDaBiblioteca,
+                      ...(aoAbrirABiblioteca ? { aoAbrirABiblioteca: () => void abrirABiblioteca() } : {}),
+                    },
+                    trava: {
+                      travado: !!obrasTravadasEm,
+                      aoTravarTudo: travarAsObras,
+                      aoDestravarTudo: () => pedirODestravar(),
+                      aoTravarObra: travarAObra,
+                      aoPorNaBiblioteca: porAObraNaBiblioteca,
                     },
                   })}
             />
@@ -1455,6 +1619,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoIm
           aoFechar={fecharExportar}
         />
       )}
+      {destravando ? (
+        <JanelaDestravar
+          linhas={destravando.linhas}
+          outras={destravando.outras}
+          titulo={destravando.quais?.size === 1 ? "Destravar a obra" : "Destravar as obras"}
+          aoCancelar={() => setDestravando(null)}
+          aoDestravar={(escolhas) => void aplicarODestravar(escolhas, destravando.quais)}
+        />
+      ) : null}
       {salvarComoModelo && (
         <JanelaDeSalvarComoModelo
           nomeDoModelo={nomeDaNorma}

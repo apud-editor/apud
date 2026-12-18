@@ -12,7 +12,8 @@ import { avisoDeApagar, resumoDaReferencia } from "../referencias/lista";
 import { faltamDadosDaObra } from "../referencias/faltam";
 import type { ObraSemCitacao } from "../documento/modelo";
 import type { PedacoDaLista } from "../citacoes/lista";
-import { Botao } from "../pecas/Botao";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { ConfirmacaoDePerda } from "../pecas/Janela";
 import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
 import { Etiqueta } from "../pecas/Etiqueta";
 import Icone from "../pecas/Icone";
@@ -37,6 +38,15 @@ interface Props {
   aoMarcar?: (id: string, marca: ObraSemCitacao | null) => void;
   aoForaDaLista?: (id: string, fora: boolean) => void;
   aoApagar: (id: string) => void;
+  /**
+   * O cadeado (R6j, R3c): aberto na obra ligada, fecha com um clique (travar não pergunta); fechado, pede para destravar
+   * (a tela mostra o que mudou na Biblioteca). Sem isto, a obra só mostra o cadeado da que já está travada.
+   */
+  aoTravar?: (id: string, travar: boolean) => void;
+  /** O trabalho inteiro está travado: o cadeado de cada obra fica fechado, e destravar é o do alto da coluna. */
+  trabalhoTravado?: boolean;
+  /** "Pôr na biblioteca" (R6j): a obra "só neste trabalho" volta a ela. */
+  aoPorNaBiblioteca?: (id: string) => void;
 }
 
 /** A referência da obra como sai na lista do modelo (nula enquanto não chega, ou sem estilo). */
@@ -57,7 +67,7 @@ function useReferenciaPronta(obra: Referencia, estilo?: EstiloDoFormulario): Ped
 }
 
 /** Quais obras faltam dados (a conta é assíncrona: o estilo do trabalho é quem diz o que o modelo usa). */
-function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlySet<string> {
+export function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlySet<string> {
   const [faltam, setFaltam] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (!estilo) return setFaltam(new Set());
@@ -73,7 +83,14 @@ function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlySe
   return faltam;
 }
 
-function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais }: { obra: Referencia; estilo?: EstiloDoFormulario; aoCitar?: () => void; aoEditar: () => void; itensDoMais: ItemDoMenu[] }) {
+/** O cadeado da obra aberta (R6j): o que ele faz e como se chama. Nulo: a obra não se trava (sem ligação, ou só neste trabalho). */
+function cadeadoDa(obra: Referencia, trabalhoTravado: boolean | undefined): { travada: boolean; nome: string } | null {
+  if (!obra.biblioteca || obra.biblioteca.soNesteTrabalho) return null;
+  if (trabalhoTravado) return null;
+  return obra.biblioteca.travada ? { travada: true, nome: "Destravar a obra…" } : { travada: false, nome: "Travar a obra" };
+}
+
+function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoCadeado }: { obra: Referencia; estilo?: EstiloDoFormulario; aoCitar?: () => void; aoEditar: () => void; itensDoMais: ItemDoMenu[]; cadeado: { travada: boolean; nome: string } | null; aoCadeado?: () => void }) {
   const pronta = useReferenciaPronta(obra, estilo);
   return (
     <div className="obra-da-gaveta__aberta">
@@ -91,13 +108,14 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais }: { obra: Re
         <Botao altura={28} icone="renomear" onClick={aoEditar}>
           Editar
         </Botao>
+        {cadeado && aoCadeado ? <BotaoDeIcone nome={cadeado.nome} icone={cadeado.travada ? "travado" : "destravado"} altura={28} ligado={cadeado.travada} onClick={aoCadeado} /> : null}
         <BotaoDeMenu nome={`Mais ações de ${resumoDaReferencia(obra).titulo}`} itens={itensDoMais} />
       </div>
     </div>
   );
 }
 
-export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar }: Props) {
+export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca }: Props) {
   const [aberta, setAberta] = useState<string | null>(null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
@@ -156,7 +174,9 @@ export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas
             ...(r.tipo === "livro" ? { aoNovoCapitulo: () => aoNovoCapitulo(r) } : {}),
             ...(aoMarcar && vezes === 0 ? { marca: { atual: marcas[r.id], aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(r.id, m) } } : {}),
             ...(aoForaDaLista && vezes > 0 ? { foraDaLista: { fora: foraDaLista.includes(r.id), aoMudar: (f: boolean) => aoForaDaLista(r.id, f) } } : {}),
+            ...(aoPorNaBiblioteca && r.biblioteca?.soNesteTrabalho ? { aoPorNaBiblioteca: () => aoPorNaBiblioteca(r.id) } : {}),
             aoApagar: () => setApagando(r.id),
+            rotuloDeApagar: "Tirar deste trabalho…",
           }).flatMap((i): ItemDoMenu[] => {
             if (i.tipo === "separador") return [{ tipo: "separador", id: i.id }];
             if (i.tipo !== "acao") return [];
@@ -191,7 +211,7 @@ export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas
                     {situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0) ? ` · ${situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0)}` : ""}
                   </span>
                 </button>
-                {r.biblioteca?.travada && (
+                {(r.biblioteca?.travada || (trabalhoTravado && r.biblioteca && !r.biblioteca.soNesteTrabalho)) && (
                   <span className="obra-da-gaveta__cadeado" title="Travada: este trabalho guarda a cópia da obra, e a biblioteca não a muda">
                     <Icone nome="obra-travada" tamanho={15} />
                   </span>
@@ -205,31 +225,43 @@ export default function ObrasDaGaveta({ obras, anos, citacoes, nosBlocos, marcas
                   {fora && <Etiqueta>fora da lista</Etiqueta>}
                 </div>
               )}
-              {estaAberta && !selecionando && <ObraAberta obra={r} estilo={estilo} {...(aoCitar ? { aoCitar: () => aoCitar([r]) } : {})} aoEditar={() => aoEditar(r)} itensDoMais={itensDoMais} />}
-              {apagando === r.id && (
-                <div className="obra-da-gaveta__apagar" role="alertdialog" aria-label="Confirmar que vai apagar a obra">
-                  <p>{avisoDeApagar(vezes, nosBlocos.get(r.id) ?? 0) ?? (marcas[r.id] ? `Esta obra está marcada como ${NOME_DA_MARCA[marcas[r.id]!]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta obra? Isso não pode ser desfeito.")}</p>
-                  <div className="obra-da-gaveta__acoes">
-                    <Botao variante="quieto" altura={28} onClick={() => setApagando(null)}>
-                      Cancelar
-                    </Botao>
-                    <Botao
-                      variante="perigoso"
-                      altura={28}
-                      onClick={() => {
-                        setApagando(null);
-                        aoApagar(r.id);
-                      }}
-                    >
-                      Apagar a obra
-                    </Botao>
-                  </div>
-                </div>
+              {estaAberta && !selecionando && (
+                <ObraAberta
+                  obra={r}
+                  estilo={estilo}
+                  {...(aoCitar ? { aoCitar: () => aoCitar([r]) } : {})}
+                  aoEditar={() => aoEditar(r)}
+                  itensDoMais={itensDoMais}
+                  cadeado={cadeadoDa(r, trabalhoTravado)}
+                  {...(aoTravar ? { aoCadeado: () => aoTravar(r.id, !r.biblioteca?.travada) } : {})}
+                />
               )}
             </li>
           );
         })}
       </ul>
+      {apagando && porId.get(apagando)
+        ? (() => {
+            const r = porId.get(apagando)!;
+            const resumo = resumoDaReferencia(r);
+            const vezes = citacoes.get(r.id) ?? 0;
+            const blocos = nosBlocos.get(r.id) ?? 0;
+            return (
+              <ConfirmacaoDePerda
+                titulo={`Tirar ${resumo.autores} (${anos[r.id] ?? resumo.ano}) deste trabalho?`}
+                frase="A obra continua na Biblioteca."
+                rotuloDoPerigo="Tirar do trabalho"
+                aoCancelar={() => setApagando(null)}
+                aoConfirmar={() => {
+                  setApagando(null);
+                  aoApagar(r.id);
+                }}
+              >
+                <p className="obra-da-gaveta__perda">{avisoDeApagar(vezes, blocos) ?? (marcas[r.id] ? `Ela está marcada como ${NOME_DA_MARCA[marcas[r.id]!]} e sai da lista de referências.` : "Nenhuma citação usa esta obra.")}</p>
+              </ConfirmacaoDePerda>
+            );
+          })()
+        : null}
       {selecionando && (
         <div className="obras-da-gaveta__cartao" role="group" aria-label="O que fazer com as obras escolhidas">
           <span className="obras-da-gaveta__quantas">{escolhidas.size === 0 ? "Escolha as obras" : escolhidas.size === 1 ? "1 obra escolhida" : `${escolhidas.size} obras escolhidas`}</span>

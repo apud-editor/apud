@@ -10,10 +10,19 @@ import { itensDoMenuDaObra } from "./menu-da-obra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import Gaveta from "./Gaveta";
 import { ListaParaConferir, obrasQueJaEstao } from "./TrazerObras";
-import { MenuDeFormatos } from "./LevarObras";
 
 const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "A." }], titulo, data: { ano: 2020 } }) as unknown as Referencia;
 const nada = () => {};
+
+describe("os volumes de uma obra na lista de importar (R6j, M-50)", () => {
+  it("cada linha mostra o volume: os dois volumes não aparecem iguais", () => {
+    const v = (id: string, volume: string) => ({ referencia: { ...livro(id, "Foucault", "História da sexualidade"), volume } as Referencia, perdas: [] });
+    const html = renderToStaticMarkup(<ListaParaConferir obras={[v("a", "1"), v("b", "2")]} marcadas={new Set([0, 1])} repetidas={new Map()} aoMarcar={nada} aoConferir={nada} />);
+    const [um, dois] = html.split("<li ").slice(1);
+    expect(um).toContain("Livro · v. 1");
+    expect(dois).toContain("Livro · v. 2");
+  });
+});
 
 describe("a lista para conferir ao trazer", () => {
   const obras = [
@@ -58,17 +67,6 @@ describe("quais obras já estão na biblioteca", () => {
   });
   it("sem biblioteca aberta, nenhuma é repetida", () => {
     expect(obrasQueJaEstao(null, [livro("a", "Silva", "Um")]).size).toBe(0);
-  });
-});
-
-describe("o menu de \"Levar…\"", () => {
-  it("oferece os três formatos, dizendo que o CSL-JSON não perde nada", () => {
-    const html = renderToStaticMarkup(<MenuDeFormatos aoEscolher={nada} />);
-    expect(html).toContain("CSL-JSON");
-    expect(html).toContain("BibTeX");
-    expect(html).toContain("RIS");
-    expect(html).toContain("Não perde nada");
-    expect(html.match(/role="menuitem"/g)).toHaveLength(3);
   });
 });
 
@@ -130,12 +128,12 @@ describe("a marca \"fora da lista\"", () => {
     expect(gaveta({ aoForaDaLista: nada, foraDaLista: ["a"] })).toContain("fora da lista");
   });
 
-  it("com a biblioteca, a gaveta tem \"Trazer…\" e \"Levar…\"; sem ela (documento de exemplo), não tem", () => {
+  it("com a biblioteca, a gaveta tem \"Importar…\" e \"Exportar…\"; sem ela (documento de exemplo), não tem", () => {
     const com = gaveta();
-    expect(com).toContain("Trazer…");
-    expect(com).toContain("Levar…");
+    expect(com).toContain("Importar…");
+    expect(com).toContain("Exportar…");
     const sem = gaveta({}, false);
-    expect(sem).not.toContain("Trazer…");
-    expect(sem).not.toContain("Levar…");
+    expect(sem).not.toContain("Importar…");
+    expect(sem).not.toContain("Exportar…");
   });
 });

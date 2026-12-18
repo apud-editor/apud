@@ -5,17 +5,21 @@
 // - O colar do próprio Apud (A-D1): os dados da citação e da nota que chegam no HTML passam pela mesma
 //   conferência do arquivo ao abrir. O que não passa entra como o texto que mostrava.
 // - Em outro trabalho, onde a obra não está, a citação entra como o texto que mostrava (decisão do
-//   Claude, R0c-1), e não como "(referência apagada)". Levar a obra junto é da reforma (A-M11 = B-M6).
+//   Claude, R0c-1), e não como "(referência apagada)".
+// - Levar a obra junto (R6j; M-17, A-M11 = B-M6): a citação e a nota copiadas levam as obras que citam
+//   (`data-obras`). Quem cola recebe as obras (src/biblioteca/levar-ao-colar.ts) antes de o editor ler as
+//   citações, e os códigos que mudaram neste trabalho são trocados no HTML (trocarObrasNoHtml).
 
 import type { DOMOutputSpec } from "@tiptap/pm/model";
-import { conferirCitacao, conferirNotaDeRodape } from "../arquivos/formato";
+import { conferirCitacao, conferirNotaDeRodape, conferirReferencia } from "../arquivos/formato";
 import { pedacosDaNota } from "../citacoes/notas";
 import type { CitacaoMontada, Pedaco } from "../citacoes/motor";
 import type { PedacoDaLista } from "../citacoes/lista";
 import { comAsMudancas } from "../citacoes/lista-a-mao";
 import type { ListaDoBlocoNoEditor } from "../citacoes/lista-no-editor";
-import { ehCitacao, type Citacao, type NotaDeRodape, type TrechoDaNota } from "../documento/modelo";
+import { ehCitacao, type Citacao, type NotaDeRodape, type Referencia, type TrechoDaNota } from "../documento/modelo";
 import { normalizar } from "../documento/tiptap";
+import { trocarNoValor, type TrocasDeObra } from "../biblioteca/trocar-obras";
 
 /** Os pedaços que a citação mostra fora do Apud: a chamada e, quando a nota sai no lugar (14d), a nota. */
 export function pedacosQueSaem(m: CitacaoMontada): Pedaco[] {
@@ -55,6 +59,48 @@ function obrasDaCitacao(c: Citacao): string[] {
     default:
       return [];
   }
+}
+
+/** As obras que a citação e a nota levam ao serem copiadas (R6j): as do trabalho que elas citam, na ordem. */
+export function obrasQueVaoJunto(citacoes: readonly Citacao[], referencias: readonly Referencia[]): Referencia[] {
+  const ids = new Set(citacoes.flatMap(obrasDaCitacao));
+  return referencias.filter((r) => ids.has(r.id));
+}
+
+/** As citações de dentro de uma nota. */
+export const citacoesDaNota = (n: NotaDeRodape | null | undefined): Citacao[] => (n?.trechos ?? []).flatMap((t) => (ehCitacao(t) ? [t.citacao] : []));
+
+/** O atributo `data-obras` do HTML copiado: as obras, se houver. */
+export const atributoDasObras = (obras: readonly Referencia[]): Record<string, string> => (obras.length ? { "data-obras": JSON.stringify(obras) } : {});
+
+/** As obras que a citação e a nota coladas levam (cada uma conferida como ao abrir um arquivo; uma vez cada). */
+export function obrasNoHtmlColado(html: string): Referencia[] {
+  if (!html.includes("data-obras")) return [];
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const porId = new Map<string, Referencia>();
+  for (const el of Array.from(doc.querySelectorAll("[data-obras]"))) {
+    const lidas = lerJson(el.getAttribute("data-obras"));
+    if (!Array.isArray(lidas)) continue;
+    for (const v of lidas) {
+      const r = conferirReferencia(v);
+      if (r && !porId.has(r.id)) porId.set(r.id, r);
+    }
+  }
+  return [...porId.values()];
+}
+
+/** O HTML colado com os códigos das obras trocados nas citações e nas notas (R6j). Sem trocas, o mesmo HTML. */
+export function trocarObrasNoHtml(html: string, trocas: TrocasDeObra): string {
+  if (!Object.keys(trocas).length) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for (const atributo of ["data-citacao", "data-nota"]) {
+    for (const el of Array.from(doc.querySelectorAll(`[${atributo}]`))) {
+      const v = lerJson(el.getAttribute(atributo));
+      const novo = trocarNoValor(v, trocas);
+      if (novo !== v) el.setAttribute(atributo, JSON.stringify(novo));
+    }
+  }
+  return doc.body.innerHTML;
 }
 
 /** Alguma obra da citação não está entre as do trabalho. */

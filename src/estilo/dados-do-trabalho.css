@@ -50,17 +50,3 @@
 .aviso-de-numero {
   color: var(--aviso-texto);
 }
-
-/* E-mail para o Crossref, na gaveta, logo abaixo da busca pelo DOI. */
-.email-crossref {
-  margin: calc(var(--esp-4) * -1) 0 var(--esp-12);
-}
-.email-crossref summary {
-  cursor: pointer;
-}
-.email-crossref form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-6);
-  margin-top: var(--esp-6);
-}
