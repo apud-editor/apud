@@ -28,6 +28,7 @@ import { atalho as definicaoDoAtalho, propriedade as definicaoDaPropriedade } fr
 import { avisoDeEscolha, avisoDeNorma, ELEMENTO_DA_NOTA, elementoDoBloco, valorNoBloco } from "./excecoes";
 import { deOndeVem, valorEfetivo } from "./herdar";
 import type { ModeloResolvido, ValorNoModelo } from "./tipos";
+import { ehComoNoTexto } from "./valores";
 
 /** De onde veio o valor que sai da norma. */
 export type VeioDe = "só este" | "todos os iguais";
@@ -55,9 +56,12 @@ export interface ValorForaDaNorma {
  * par por um atalho (a fonte e o tamanho da APA) e o valor veio do mesmo
  * atalho, a comparação é a do par; senão, a da propriedade.
  */
-function comparar(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, propriedade: string, final: ValorNoModelo, veioDe: VeioDe): ValorForaDaNorma | undefined {
+function comparar(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, propriedade: string, escrito: ValorNoModelo, veioDe: VeioDe): ValorForaDaNorma | undefined {
   const daNorma = valorEfetivo(base, elemento, propriedade);
   if (!daNorma) return undefined;
+  // R6k-3: "como no texto" compara o número que vale (o do Texto), não a palavra: na ABNT, a citação longa "como no
+  // texto" sai da norma com o texto em 12 pt (a norma pede 10 pt) e fica nela com o texto em 10 pt.
+  const final = ehComoNoTexto(escrito.valor) ? (valorEfetivo(modelo, elemento, propriedade) ?? escrito) : escrito;
   if (final.atalho && daNorma.atalho === final.atalho) {
     const onde = deOndeVem(base, elemento, propriedade)!;
     const parDaNorma = base.atalhos.get(onde)?.get(final.atalho);

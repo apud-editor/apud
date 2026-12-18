@@ -101,7 +101,7 @@ O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes
 
 #heading(level: 4, numbering: none)[Escuta inicial\.]
 
-#text(size: 14pt)[#destaque-do-titulo(5, [Primeiros contatos\.])] Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metadata("apud-obra")#metadata("apud-obra")\(Souza\, 2020a\, 2020b\)\. Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
+#text(size: 14pt, bottom-edge: -7.2pt)[#destaque-do-titulo(5, [Primeiros contatos\.])] Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metadata("apud-obra")#metadata("apud-obra")\(Souza\, 2020a\, 2020b\)\. Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, breakable: false, width: 100%)[
 #set par(first-line-indent: 0pt, justify: false)
@@ -110,7 +110,7 @@ O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes
 #block(above: 0pt, below: 0pt, width: 100%, align(center, block(width: 100%)[#image("/imagens/0-6a4e80a049583610.png", width: 100%)]))
 ]
 
-#text(size: 14pt)[#destaque-do-titulo(4, [Encaminhamento\.])] A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")\(Alves et al\.\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves et al\. \(2022\, p\. 40\)\.
+#text(size: 14pt, bottom-edge: -7.2pt)[#destaque-do-titulo(4, [Encaminhamento\.])] A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")\(Alves et al\.\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves et al\. \(2022\, p\. 40\)\.
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = {

@@ -19,8 +19,8 @@
 //   Figura               —                  —                  a posição: todos e só este
 //
 // **O "só este" sai do motor**, e não desta tabela: ele aparece quando `propriedadesComExcecao` (modelos/excecoes.ts) aceita
-// a propriedade no bloco. Quando o motor passar a aceitar o tamanho de um parágrafo e de uma lista só (R6k-2), o menu deles
-// passa a dizer "Todos os parágrafos · Só este" sem mexer aqui. (O tamanho diz "Todos os parágrafos", e não "o trabalho todo", para
+// a propriedade no bloco. Desde a R6k-3, o motor aceita o tamanho de um parágrafo e de uma lista só, e o menu deles passou a
+// dizer "Todos os parágrafos · Só este" sem mexer aqui (a R6k-4 refaz o menu). (O tamanho diz "Todos os parágrafos", e não "o trabalho todo", para
 // ninguém achar que mexe em títulos e tabelas; a letra continua "O trabalho todo".)
 
 import type { Excecoes } from "../documento/modelo";

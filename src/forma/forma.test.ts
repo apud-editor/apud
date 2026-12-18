@@ -84,9 +84,13 @@ describe("o texto", () => {
 
   it("“só este” parágrafo: a exceção vale só para ele; sem exceção, o parágrafo é o Texto", () => {
     const proprio = formaDoParagrafo(abnt.modelo, "paragrafo", { alinhamento: "centralizado", entrelinha: "simples", "recuo da primeira linha": "0 cm" });
-    expect(proprio).toEqual({ alinhamento: "centralizado", entrelinha: 1, recuo: cm(0) });
+    expect(proprio).toEqual({ alinhamento: "centralizado", entrelinha: 1, recuo: cm(0), tamanho: pt(12) });
     expect(mesmaFormaDoParagrafo(proprio, abnt.texto)).toBe(false);
     expect(mesmaFormaDoParagrafo(formaDoParagrafo(abnt.modelo, "paragrafo"), abnt.texto)).toBe(true);
+    // R6k-3: o tamanho de um parágrafo só também é forma própria.
+    const menor = formaDoParagrafo(abnt.modelo, "paragrafo", { tamanho: "10 pt" });
+    expect(menor).toEqual({ ...formaDoParagrafo(abnt.modelo, "paragrafo"), tamanho: pt(10) });
+    expect(mesmaFormaDoParagrafo(menor, abnt.texto)).toBe(false);
   });
 
   it("os espaços dos parágrafos: entre dois, o depois do de cima e o antes do de baixo se somam; outro bloco corta a soma", () => {

@@ -82,6 +82,7 @@ import {
   type TipoDeTrabalho,
   type NivelDeTitulo,
   type Tabela,
+  type Paragrafo,
   type Titulo,
   type Resumo,
   type Trecho,
@@ -110,7 +111,7 @@ import { semEspaco } from "../modelos/valores";
 import { enderecoQueAbre } from "../documento/texto-limpo";
 import { enderecosNoTexto, pontosDeQuebra } from "./enderecos";
 import { emPontos, formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
-import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
+import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, linhasEmVolta, type LinhasEmVolta, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
 import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
@@ -310,7 +311,9 @@ interface Medidas {
    * tem espaço antes ou depois (ou vem depois de um que tem). Sem nenhum, o
    * parágrafo sai como antes.
    */
-  espacosDosParagrafos: Map<Bloco, { acima: string; abaixo: string }>;
+  espacosDosParagrafos: Map<Bloco, { acima: string; abaixo: string; sobra?: number }>;
+  /** R6k-3: o espaço da linha em volta dos parágrafos e das listas de letra própria, em pontos (forma/texto.ts). */
+  linhasEmVolta: Map<Bloco, LinhasEmVolta>;
   /**
    * Os títulos com destaque próprio ("só este": destaque ou maiúsculas) e a
    * etiqueta de cada um, para o sumário mostrá-los como saem no texto (etapa 3d).
@@ -527,6 +530,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     formaDoTexto: forma.texto,
     formasDosTitulos: formasDosTitulos(doc, modelo, dentroDeParte),
     espacosDosParagrafos: espacosDosParagrafos(doc, modelo, entre, passo),
+    linhasEmVolta: linhasEmVolta(doc, modelo),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
     titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, forma) : new Map(),
     notasComExcecao: notasComExcecao(doc),
@@ -691,7 +695,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     if (b.tipo === "titulo" && correNoParagrafo(medidas.naMesmaLinha.has(b.nivel), b, seguinte)) {
       marcar(i);
       marcar(i + 1);
-      l(tituloNaMesmaLinha(b, seguinte.trechos, medidas, escrita));
+      l(tituloNaMesmaLinha(b, seguinte, medidas, escrita));
       i++;
       continue;
     }
@@ -910,10 +914,12 @@ const comEspaco = (entre: string, passo: string, t: TamanhoDoEspaco) => (semEspa
  * como já vale para eles; no alto da página, o espaço some, como o "above" de
  * qualquer bloco.
  */
-function espacosDosParagrafos(doc: Documento, modelo: ModeloResolvido, entre: string, passo: string): Map<Bloco, { acima: string; abaixo: string }> {
-  const espacos = new Map<Bloco, { acima: string; abaixo: string }>();
-  for (const [b, { acima, abaixo }] of espacosDaForma(doc, modelo)) {
-    espacos.set(b, { acima: [entre, ...acima.map((t) => espacoTypst(t, passo))].join(" + "), abaixo: comEspaco(entre, passo, abaixo) });
+function espacosDosParagrafos(doc: Documento, modelo: ModeloResolvido, entre: string, passo: string): Map<Bloco, { acima: string; abaixo: string; sobra?: number }> {
+  const espacos = new Map<Bloco, { acima: string; abaixo: string; sobra?: number }>();
+  // R6k-3: perto de um parágrafo de letra própria, o espaço da linha vai em pontos (o maior dos dois vizinhos).
+  const emPt = (pt: number | undefined) => (pt === undefined ? entre : `${numero(pt)}pt`);
+  for (const [b, { acima, abaixo, linhaAcima, linhaAbaixo, sobra }] of espacosDaForma(doc, modelo)) {
+    espacos.set(b, { acima: [emPt(linhaAcima), ...acima.map((t) => espacoTypst(t, passo))].join(" + "), abaixo: comEspaco(emPt(linhaAbaixo), passo, abaixo), ...(sobra ? { sobra } : {}) });
   }
   return espacos;
 }
@@ -2111,7 +2117,9 @@ const PAGINA_NOVA_IMPAR = '#pagebreak(weak: true, to: "odd")';
 function paragrafoComForma(corpo: string, forma: FormaDoParagrafo, m: Medidas): string {
   if (mesmaFormaDoParagrafo(forma, m.formaDoTexto)) return `${corpo}\n`;
   const entre = `${numero((forma.entrelinha - 1) * LINHA_SIMPLES)}em`;
-  const regras = [`#set par(justify: ${forma.alinhamento === "justificado"}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(forma.recuo)}, all: true))`];
+  // R6k-3: o tamanho próprio do parágrafo. A entrelinha e o intervalo, em "em", acompanham a letra dele; o recuo, em cm, não muda.
+  const letra = mesmaMedida(forma.tamanho, m.formaDoTexto.tamanho) ? [] : [`#set text(size: ${medidaTypst(forma.tamanho)})`];
+  const regras = [...letra, `#set par(justify: ${forma.alinhamento === "justificado"}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(forma.recuo)}, all: true))`];
   if (forma.alinhamento === "centralizado") regras.push(`#set align(center)`);
   if (forma.alinhamento === "à direita") regras.push(`#set align(right)`);
   return `#[\n${regras.join("\n")}\n${corpo}\n]\n`;
@@ -2122,10 +2130,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "paragrafo": {
       // Parágrafos vazios não viram linhas em branco: o espaço é da norma, não da pessoa.
       if (!temConteudo(b.trechos)) return "";
-      const corpo = paragrafoComForma(trechosParaTypst(b.trechos, e), formaDoParagrafo(m.modelo, "paragrafo", b.excecoes), m);
-      // 3n-2c (ideia 15): com espaço antes ou depois, o parágrafo vai num bloco com o espaço dele.
-      const espaco = m.espacosDosParagrafos.get(b);
-      return espaco ? `#block(above: ${espaco.acima}, below: ${espaco.abaixo})[\n${corpo}]\n` : corpo;
+      const forma = formaDoParagrafo(m.modelo, "paragrafo", b.excecoes);
+      return noBlocoDoParagrafo(b, forma, paragrafoComForma(trechosParaTypst(b.trechos, e), forma, m), m);
     }
     case "titulo": {
       if (!temConteudo(b.trechos)) return "";
@@ -2654,23 +2660,55 @@ function finalDoTitulo(trechos: Trecho[], m: Medidas): string {
  * Título que continua na mesma linha do texto (APA, níveis 4 e 5): um
  * parágrafo só, começando pelo título com o destaque do nível e o ponto.
  */
-function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Trecho[], m: Medidas, e: Escrita): string {
+function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e: Escrita): string {
   const { trechos } = numeroETexto(titulo, m);
-  const corpo = `${trechosParaTypst(trechos, { ...e, semNota: true })}${finalDoTitulo(trechos, m)}`;
+  const doTitulo = `${trechosParaTypst(trechos, { ...e, semNota: true })}${finalDoTitulo(trechos, m)}`;
   // Com exceção de destaque ou de maiúsculas, o destaque é o do título; senão, o do nível.
   const ex = titulo.excecoes;
   const nivel: FormaDoNivel = m.forma.titulos.doNivel(titulo.nivel, ex);
   const proprio = ex && (ex.destaque !== undefined || ex["maiúsculas sozinho"] !== undefined);
-  const destacado = proprio ? `#${destaqueDoTituloTypst(nivel.destaque, `[${corpo}]`, nivel.maiusculas)}` : `#destaque-do-titulo(${titulo.nivel}, [${corpo}])`;
-  // 3n-2c (ideia 16): o título que corre no parágrafo tem o tamanho do nível só quando ele é outro que o do texto.
-  const noTamanho = mesmaMedida(nivel.tamanho, m.forma.texto.tamanho) ? destacado : `#text(size: ${medidaTypst(nivel.tamanho)})[${destacado}]`;
+  const destacado = proprio ? `#${destaqueDoTituloTypst(nivel.destaque, `[${doTitulo}]`, nivel.maiusculas)}` : `#destaque-do-titulo(${titulo.nivel}, [${doTitulo}])`;
+  // R6k-3: o parágrafo leva a forma dele (o "só este" e o Parágrafo mudado em "Iguais"), como no Word; até a R6k-3,
+  // só o texto dele chegava aqui.
+  const forma = formaDoParagrafo(m.modelo, "paragrafo", paragrafo.excecoes);
+  // 3n-2c (ideia 16): o título que corre no parágrafo tem o tamanho do nível só quando ele é outro que o do parágrafo
+  // (o do texto, sem tamanho próprio): o título guarda o tamanho e o destaque dele.
+  // R6k-3: com o título maior que a letra do parágrafo, a linha do título fica mais alta, como no Word (que mede o
+  // espaço da entrelinha pela maior letra da linha): a borda de baixo do título desce o que a entrelinha acrescenta.
+  const maior = emPontos(nivel.tamanho) - emPontos(forma.tamanho);
+  const embaixo = maior > 0 && forma.entrelinha !== 1 ? `, bottom-edge: -${numero(Math.round((0.35 * emPontos(nivel.tamanho) + (forma.entrelinha - 1) * LINHA_SIMPLES * maior) * 100) / 100)}pt` : "";
+  const noTamanho = mesmaMedida(nivel.tamanho, forma.tamanho) ? destacado : `#text(size: ${medidaTypst(nivel.tamanho)}${embaixo})[${destacado}]`;
   // 6c: quando o sumário mostra o nível, um título escondido no começo do parágrafo, sem o ponto, leva o título ao
   // sumário com a página do parágrafo (como o Word, onde o título é um parágrafo de título com a marca escondida).
   const fora = m.dentroDeParte.has(titulo) ? ", outlined: false" : "";
   const noSumario = m.noSumario.has(titulo.nivel)
     ? `#place(hide(heading(level: ${titulo.nivel}, numbering: none${fora})[${trechosParaTypst(semOFinal(trechos, m.finalNaMesmaLinha) ?? trechos, { ...e, semNota: true })}]))`
     : "";
-  return `${noSumario}${noTamanho} ${trechosParaTypst(paragrafo, e)}\n`;
+  return noBlocoDoParagrafo(paragrafo, forma, paragrafoComForma(`${noSumario}${noTamanho} ${trechosParaTypst(paragrafo.trechos, e)}`, forma, m), m);
+}
+
+/**
+ * O parágrafo no bloco que dá o espaço em volta dele: com espaço antes ou depois (3n-2c, ideia 15), o bloco com o
+ * espaço; com letra própria (R6k-3), o bloco com o espaço da linha em pontos (`linhasEmVolta`), o mesmo do Word.
+ * Sem nenhum dos dois, o parágrafo sai como está.
+ */
+function noBlocoDoParagrafo(b: Paragrafo, forma: FormaDoParagrafo, corpo: string, m: Medidas): string {
+  const espaco = m.espacosDosParagrafos.get(b);
+  if (espaco) return `#block(above: ${espaco.acima}, below: ${espaco.abaixo})[\n${corpo}${comSobra(espaco.sobra)}]\n`;
+  return comLinhasEmVolta(b, forma, corpo, m);
+}
+
+/**
+ * R6k-3: a sobra da linha antes de outro bloco (`LinhasEmVolta`), no fim do bloco: um espaço firme (negativo, com letra
+ * menor), que o Typst soma ao espaço do bloco seguinte (dois espaços de blocos vizinhos ficam com o maior; este não).
+ */
+const comSobra = (sobra: number | undefined) => (sobra ? `#v(${numero(sobra)}pt)\n` : "");
+
+/** R6k-3: um bloco de letra própria (parágrafo ou lista) num bloco com o espaço da linha em volta, em pontos. */
+function comLinhasEmVolta(b: Bloco, forma: { tamanho: Medida }, corpo: string, m: Medidas): string {
+  const linhas = m.linhasEmVolta.get(b);
+  if (!linhas || mesmaMedida(forma.tamanho, m.formaDoTexto.tamanho)) return corpo;
+  return `#block(above: ${numero(linhas.acima)}pt, below: ${numero(linhas.abaixo)}pt)[\n${corpo.replace(/\n$/, "")}\n${comSobra(linhas.sobra)}]\n`;
 }
 
 /**
@@ -2683,10 +2721,13 @@ function listaDoBlocoParaTypst(b: Lista, m: Medidas, e: Escrita): string {
   const f = b.excecoes ? m.forma.listas.daLista(b.excecoes) : m.forma.listas;
   const ls = b.excecoes ? listasTypst(f) : m.listas;
   const corpo = listaParaTypst(b.itens, b.sequencia, 0, ls, e);
-  const { alinhamento, entrelinha } = f;
-  if (alinhamento === m.formaDoTexto.alinhamento && entrelinha === m.formaDoTexto.entrelinha) return corpo;
+  const { alinhamento, entrelinha, tamanho } = f;
+  const mesmaLetra = mesmaMedida(tamanho, m.formaDoTexto.tamanho);
+  if (alinhamento === m.formaDoTexto.alinhamento && entrelinha === m.formaDoTexto.entrelinha && mesmaLetra) return corpo;
   const entre = entreLinhas(entrelinha);
   const regras = [
+    // R6k-3: o tamanho próprio da lista: o marcador, as sub-listas e os parágrafos seguintes de um item vão junto.
+    ...(mesmaLetra ? [] : [`#set text(size: ${medidaTypst(tamanho)})`]),
     `#set par(justify: ${alinhamento === "justificado"}, leading: ${entre}, spacing: ${entre})`,
     ...(alinhamento === "centralizado" || alinhamento === "à direita" ? [`#set align(${ALINHAMENTO_TYPST[alinhamento]})`] : []),
     // O espaço entre os itens é o da lista.
@@ -2695,7 +2736,7 @@ function listaDoBlocoParaTypst(b: Lista, m: Medidas, e: Escrita): string {
     `  corpo`,
     `})))`,
   ];
-  return `#[\n${regras.join("\n")}\n${corpo}\n]`;
+  return comLinhasEmVolta(b, f, `#[\n${regras.join("\n")}\n${corpo}\n]`, m).replace(/\n$/, "");
 }
 
 function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number, ls: Medidas["listas"], e: Escrita, dentroDaAlinea = false): string {

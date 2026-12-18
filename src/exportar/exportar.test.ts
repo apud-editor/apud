@@ -371,7 +371,7 @@ describe("as escolhas do Markdown, nas preferências do programa (6d)", () => {
 });
 
 describe("o que sai simplificado no Markdown (6d)", () => {
-  const SO_A_APARENCIA = "A aparência (margens, fonte, entrelinha, recuos) e as páginas (número, cabeçalho, quebra de página, Espaço) não saem: o Markdown guarda a estrutura e o texto.";
+  const SO_A_APARENCIA = "A aparência (margens, fonte, tamanho, entrelinha, recuos) e as páginas (número, cabeçalho, quebra de página, Espaço) não saem: o Markdown guarda a estrutura e o texto.";
 
   it("um trabalho sem Abertura, índice nem tabela avisa só da aparência e das páginas", () => {
     const sem = { ...naLista(documentoDeProva().documento, abnt.modelo), blocos: [] };
