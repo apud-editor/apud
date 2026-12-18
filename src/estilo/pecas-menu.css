@@ -237,3 +237,139 @@
 .ap-botao[data-aceso] > .ap-icone {
   color: inherit;
 }
+
+/* O menu de um campo da barra (R6k-4): o alcance no alto, a frase, a fileira de valores e o pé. É um painel (role
+   "dialog"); a regra da peça está em documentos/consulta/sistema-de-design.md, seção 5, "Menu". */
+
+/* A frase: o que vai mudar. Sempre duas linhas de altura, para o menu não pular quando ela muda. */
+.ap-menu__frase {
+  box-sizing: content-box;
+  flex: none;
+  min-height: calc(2 * var(--letra-apoio) * var(--letra-apoio-linha));
+  padding: 0 var(--esp-4) var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* O valor do "Outro" fora do limite: a frase curta, no lugar da frase (em `texto`, sem vermelho: nada se perdeu). */
+.ap-menu__frase[data-erro] {
+  color: var(--texto);
+}
+
+/* Os valores: botões de 42 px lado a lado; o "Outro" fica com o resto da linha. */
+.ap-menu__fileira {
+  display: flex;
+  flex: none;
+  gap: var(--esp-4);
+}
+.ap-menu__valor {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+.ap-menu__valor--outro {
+  flex: 1 1 auto;
+}
+.ap-menu__valor-numero {
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+/* O nome do modelo embaixo do valor que ele pede. */
+.ap-menu__valor-nota {
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: 400;
+}
+.ap-menu__valor:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  background: var(--hover);
+}
+.ap-menu__valor:is(:focus-visible, [data-forcar~="foco"]) {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+/* O valor de agora: fundo marcado, letra em destaque, peso 600. */
+.ap-menu__valor[data-marcado] {
+  border-color: transparent;
+  background: var(--marcado);
+  color: var(--destaque);
+  font-weight: 600;
+}
+.ap-menu__valor[data-marcado]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  background: var(--hover-marcado);
+}
+.ap-menu__valor:disabled {
+  color: var(--apagado);
+  cursor: not-allowed;
+}
+/* O "Outro" vira um campo no lugar dele. */
+.ap-menu__outro {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ap-menu__outro-campo {
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  padding: 0 var(--esp-8);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--campo);
+  color: var(--texto);
+  font: inherit;
+  text-align: center;
+}
+.ap-menu__outro-campo:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+
+/* No painel, a lista (o alinhamento) não rola: são poucas linhas. */
+.ap-menu[data-painel] .ap-menu__lista {
+  overflow-y: visible;
+}
+
+/* O pé: o interruptor e a ação, separados dos valores por uma linha fina. Valem na hora e não fecham o menu. */
+.ap-menu__pe {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin-top: var(--esp-8);
+  padding-top: var(--esp-6);
+  border-top: 1px solid var(--linha);
+}
+.ap-menu__pe .ap-interruptor {
+  white-space: normal;
+}
+.ap-menu__acao {
+  box-sizing: border-box;
+  min-height: var(--altura-32);
+  padding: var(--esp-6) var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--destaque);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ap-menu__acao:hover {
+  background: var(--hover);
+}
+.ap-menu__acao:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(-1 * var(--contorno-foco-folga));
+}

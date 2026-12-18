@@ -8,7 +8,7 @@ import { EscolhaComDescricao, EscolhaEntrePoucas } from "../Escolha";
 import { Etiqueta, MarcaDeEstado } from "../Etiqueta";
 import { ConfirmacaoDePerda, Janela } from "../Janela";
 import { Janelinha } from "../Janelinha";
-import { BotaoDeMenu, Menu, type EscopoDoMenu, type ItemDoMenu } from "../Menu";
+import { BotaoDeMenu, Menu, type EscopoDoMenu, type ItemDoMenu, type ValorDaFileira } from "../Menu";
 
 // A galeria das peças que flutuam (R5e-2): o menu, a janelinha, a janela, o aviso, a dica do mouse e o "?", e as seis peças
 // da R5a montadas com elas, com dados de mentira (nenhuma está ligada ao motor: isso é da etapa 6). Cada peça aparece
@@ -95,6 +95,96 @@ const ITENS_DA_TABELA_1000: ItemDoMenu[] = [
 
 // ---- O menu ---------------------------------------------------------------------------------------------------
 
+/** Os valores do tamanho (dados de mentira): 10 a 14, o de agora marcado, o nome do modelo embaixo do 12. */
+const TAMANHOS_DE_EXEMPLO = (agora: string, escolher: (v: string) => void, forcar?: Record<string, string>): ValorDaFileira[] =>
+  ["10", "11", "12", "13", "14"].map((v) => ({ id: v, rotulo: v, marcado: v === agora, ...(v === "12" ? { nota: "ABNT" } : {}), forcar: forcar?.[v], aoEscolher: () => escolher(v) }));
+
+const FRASE_DO_ALCANCE: Record<string, string> = { este: "Muda 1 parágrafo", iguais: "Muda 3 parágrafos", todo: "Muda o texto, menos a citação longa e 1 bloco que você mudou" };
+const ALCANCES_DE_EXEMPLO = [
+  { valor: "este", rotulo: "Só este" },
+  { valor: "iguais", rotulo: "Iguais" },
+  { valor: "todo", rotulo: "Trabalho todo" },
+];
+
+/** O menu de um campo da barra (R6k-4): o alcance, a frase, a fileira de valores e o pé, em todos os estados. */
+function GrupoDoMenuDoCampo() {
+  const [alcance, setAlcance] = useState("iguais");
+  const [tamanho, setTamanho] = useState("12");
+  const [acompanha, setAcompanha] = useState(false);
+  const outro = { aoConfirmar: (t: string) => (Number(t.replace(",", ".")) > 72 ? "O tamanho vai de 6 a 72 pt." : (setTamanho(t), null)) };
+  return (
+    <>
+      <Linha titulo="O menu de um campo da barra: alcance, frase e valores (aqui ao vivo; o pé só em “Trabalho todo”)">
+        <Palco tamanho="menu-alto">
+          <Menu
+            rotulo="Tamanho"
+            itens={[]}
+            largura={296}
+            alcance={{ opcoes: ALCANCES_DE_EXEMPLO, valor: alcance, aoMudar: setAlcance }}
+            frase={FRASE_DO_ALCANCE[alcance]}
+            fileira={{ rotulo: "Tamanho", valores: TAMANHOS_DE_EXEMPLO(tamanho, setTamanho), outro: { ...outro, valor: ["10", "11", "12", "13", "14"].includes(tamanho) ? undefined : tamanho } }}
+            pe={alcance === "todo" ? { interruptor: { rotulo: "Citação longa acompanha o texto", ligado: acompanha, aoMudar: setAcompanha }, acao: { rotulo: "Igualar Título 1 e 1 bloco que você mudou", aoClicar: NADA } } : undefined}
+            ancora={ANCORA_QUALQUER}
+            aoFechar={NADA}
+            emPalco
+          />
+        </Palco>
+      </Linha>
+      <Linha titulo="Trabalho todo, com o pé; um valor com o mouse e outro com o foco; o valor fora da lista no “Outro”">
+        <Palco tamanho="menu-alto">
+          <Menu
+            rotulo="Entrelinha"
+            itens={[]}
+            largura={296}
+            alcance={{ opcoes: ALCANCES_DE_EXEMPLO, valor: "todo", aoMudar: NADA }}
+            frase="Muda o texto, menos a citação longa, as referências e as tabelas"
+            fileira={{ rotulo: "Tamanho", valores: TAMANHOS_DE_EXEMPLO("", NADA, { "11": "hover", "13": "foco" }), outro: { valor: "10,5", aoConfirmar: () => null } }}
+            pe={{ interruptor: { rotulo: "Citação longa, referências e Abertura acompanham o texto", ligado: true, aoMudar: NADA }, acao: { rotulo: "Igualar Título 1 e 2 blocos que você mudou", aoClicar: NADA } }}
+            ancora={ANCORA_QUALQUER}
+            aoFechar={NADA}
+            emPalco
+          />
+        </Palco>
+      </Linha>
+      <Linha titulo="Com o texto todo selecionado (Ctrl+A): sem escolha, o alto diz o alcance">
+        <Palco tamanho="menu-alto">
+          <Menu
+            rotulo="Tamanho"
+            itens={[]}
+            largura={296}
+            alcance={{ titulo: "Trabalho todo" }}
+            frase="Muda todo o texto"
+            fileira={{ rotulo: "Tamanho", valores: TAMANHOS_DE_EXEMPLO("12", NADA), outro: { aoConfirmar: () => null } }}
+            pe={{ interruptor: { rotulo: "Citação longa acompanha o texto", ligado: true, aoMudar: NADA } }}
+            ancora={ANCORA_QUALQUER}
+            aoFechar={NADA}
+            emPalco
+          />
+        </Palco>
+      </Linha>
+      <Linha titulo="O alinhamento: as linhas de sempre; no Trabalho todo, “ao centro” e “à direita” apagados">
+        <Palco tamanho="menu-alto">
+          <Menu
+            rotulo="Alinhamento"
+            largura={296}
+            alcance={{ opcoes: ALCANCES_DE_EXEMPLO, valor: "todo", aoMudar: NADA }}
+            frase="Muda o texto, menos as referências"
+            itens={[
+              { tipo: "item", id: "esq", rotulo: "À esquerda", icone: "alinhar-esquerda", marcado: false, aoEscolher: NADA },
+              { tipo: "item", id: "cen", rotulo: "Ao centro", icone: "alinhar-centro", marcado: false, desativado: true, dica: "Só para um bloco ou para um tipo", aoEscolher: NADA },
+              { tipo: "item", id: "dir", rotulo: "À direita", icone: "alinhar-direita", marcado: false, desativado: true, dica: "Só para um bloco ou para um tipo", aoEscolher: NADA },
+              { tipo: "item", id: "jus", rotulo: "Justificado", icone: "alinhar-justificado", marcado: true, atalho: "ABNT", aoEscolher: NADA },
+            ]}
+            ancora={ANCORA_QUALQUER}
+            aoFechar={NADA}
+            emPalco
+          />
+        </Palco>
+      </Linha>
+    </>
+  );
+}
+
 function GrupoDosMenus() {
   const [valor, setValor] = useState("1,5");
   const [escopo, setEscopo] = useState<EscopoDoMenu>("todos");
@@ -130,6 +220,7 @@ function GrupoDosMenus() {
           <Menu rotulo="Entrelinha" escopo={{ valor: escopo, aoMudar: setEscopo }} itens={ITENS_DA_ENTRELINHA(valor, setValor)} ancora={ANCORA_QUALQUER} aoFechar={NADA} emPalco />
         </Palco>
       </Linha>
+      <GrupoDoMenuDoCampo />
       <Linha titulo="A lista do campo com lista (aberta, na largura do campo)">
         <Palco tamanho="lista">
           <div className="ap-galeria__largo">

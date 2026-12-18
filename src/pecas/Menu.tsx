@@ -4,6 +4,7 @@ import { Botao, BotaoDeIcone } from "./Botao";
 import { CampoDeTexto } from "./Campo";
 import { EscolhaEntrePoucas } from "./Escolha";
 import Icone from "./Icone";
+import { Interruptor } from "./Interruptor";
 import type { NomeDeIcone } from "./funcoes";
 import { useCamadaLeve } from "./useCamadaLeve";
 import { useFlutuar, type Ancora } from "./useFlutuar";
@@ -50,6 +51,38 @@ export type ItemDoMenu =
 
 export type EscopoDoMenu = "todos" | "este";
 
+/** R6k-4: o alcance no alto do menu de um campo da barra ("Só este · Iguais · Trabalho todo"), ou só o nome dele, sem escolha. */
+export type AlcanceDoMenuDaPeca = { opcoes: Array<{ valor: string; rotulo: string }>; valor: string; aoMudar: (valor: string) => void } | { titulo: string };
+
+/** Um valor da fileira (o tamanho 12, a entrelinha 1,5): o nome do modelo embaixo do que ele pede. */
+export interface ValorDaFileira {
+  id: string;
+  rotulo: string;
+  marcado: boolean;
+  /** O nome do modelo, embaixo do valor que ele pede ("ABNT"). */
+  nota?: string;
+  desativado?: boolean;
+  dica?: string;
+  aoEscolher: () => void;
+  /** Só para a galeria das peças. */
+  forcar?: string;
+}
+
+/** A fileira de valores (R6k-4): botões de 42 px lado a lado e, no fim, o "Outro", que vira um campo no lugar. */
+export interface FileiraDoMenu {
+  rotulo: string;
+  valores: ValorDaFileira[];
+  /** O "Outro": `valor` é o valor de agora fora da lista (10,5), que o botão mostra marcado. `aoConfirmar` devolve o erro
+   * (a frase curta, que o menu mostra no lugar da frase) ou null. */
+  outro?: { valor?: string; aoConfirmar: (escrito: string) => string | null; dica?: string };
+}
+
+/** O pé (R6k-4): o interruptor e uma ação, que valem na hora e não fecham o menu. */
+export interface PeDoMenu {
+  interruptor?: { rotulo: string; ligado: boolean; aoMudar: (ligado: boolean) => void };
+  acao?: { rotulo: string; aoClicar: () => void };
+}
+
 export type PropsDoMenu = {
   /** O nome do menu para o leitor de tela. */
   rotulo: string;
@@ -74,6 +107,15 @@ export type PropsDoMenu = {
   devolverFoco?: RefObject<HTMLElement | null>;
   /** O que fica embaixo da lista, parado, fora das linhas (no "@": como a citação sai na norma e a dica das teclas; R6i). */
   rodape?: ReactNode;
+  /**
+   * R6k-4, o menu de um campo da barra: o alcance no alto, a frase (duas linhas de altura, o leitor de tela a ouve), a
+   * fileira de valores e o pé. Com qualquer um deles o menu é um painel (role="dialog"): o Tab anda pelo alcance, pelos
+   * valores, pelo interruptor e pela ação; as setas andam dentro do alcance e dos valores; o Esc fecha.
+   */
+  alcance?: AlcanceDoMenuDaPeca;
+  frase?: string;
+  fileira?: FileiraDoMenu;
+  pe?: PeDoMenu;
   /** Só para a galeria das peças: o menu fica parado no palco, sem calcular a posição. */
   emPalco?: boolean;
   /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
@@ -106,13 +148,15 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
 
 /** O menu: um cartão que abre embaixo do botão (ou do cursor) e não sai da janela. As setas andam, Enter escolhe, Esc
  * fecha e devolve o foco, clicar fora fecha. Quem usa o monta quando abre e o desmonta no `aoFechar`. */
-export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, escopo, papel = "menu", devolverFoco, rodape, emPalco, "data-forcar": forcar }: PropsDoMenu) {
+export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, escopo, papel = "menu", devolverFoco, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
+  const painel = !!(alcance || frase !== undefined || fileira || pe);
+  const [erroDoOutro, setErroDoOutro] = useState<string | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const [texto, setTexto] = useState("");
   const visiveis = useMemo(() => filtrarItens(itens, texto), [itens, texto]);
   const algumIcone = visiveis.some((i) => i.tipo === "item" && i.icone);
 
-  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !escopo, parada: emPalco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !escopo && !alcance, parada: emPalco });
 
   const linhas = () => Array.from(caixa.current?.querySelectorAll<HTMLElement>("[data-linha]:not([aria-disabled])") ?? []);
   const { origem, fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
@@ -120,6 +164,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
   // O foco entra: na busca, ou na primeira linha. (O menu do campo com lista deixa o foco no campo.)
   useEffect(() => {
     if (papel === "lista" || emPalco) return;
+    if (painel) return void (caixa.current && paradasDoPainel(caixa.current)[0]?.focus());
     if (busca) caixa.current?.querySelector<HTMLElement>("input")?.focus();
     else linhas()[0]?.focus();
     // só ao abrir
@@ -140,6 +185,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
   };
 
   const aoApertar = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (painel) return aoApertarNoPainel(e);
     const alvo = e.target as HTMLElement;
     const l = linhas();
     const nasLinhas = l.indexOf(alvo);
@@ -183,6 +229,44 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
     }
   };
 
+  /** O teclado no painel: o Tab anda pelas paradas (e volta ao começo), as setas andam dentro da linha e da lista. */
+  const aoApertarNoPainel = (e: KeyboardEvent<HTMLDivElement>) => {
+    const alvo = e.target as HTMLElement;
+    if (e.key === "Escape") {
+      if (alvo.closest("[data-outro]")) return; // o campo do "Outro" volta a ser botão (ele trata)
+      e.preventDefault();
+      e.stopPropagation();
+      fechar(true);
+      return;
+    }
+    if (e.key === "Tab") {
+      const paradas = caixa.current ? paradasDoPainel(caixa.current) : [];
+      if (!paradas.length) return;
+      e.preventDefault();
+      const agora = paradas.findIndex((p) => p === alvo || p.contains(alvo) || alvo.contains(p) || mesmaParada(p, alvo));
+      const proxima = agora < 0 ? 0 : (agora + (e.shiftKey ? -1 : 1) + paradas.length) % paradas.length;
+      paradas[proxima].focus();
+      return;
+    }
+    if (alvo.closest("[data-alcance]")) return; // as setas da escolha entre poucas são dela
+    if (alvo.closest("[data-fileira]") && (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End")) {
+      if (alvo.tagName === "INPUT") return;
+      const botoes = Array.from(caixa.current?.querySelectorAll<HTMLElement>("[data-fileira] [data-valor]:not(:disabled)") ?? []);
+      const i = botoes.indexOf(alvo);
+      if (i < 0) return;
+      e.preventDefault();
+      const j = e.key === "Home" ? 0 : e.key === "End" ? botoes.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + botoes.length) % botoes.length;
+      botoes[j].focus();
+      return;
+    }
+    const l = linhas();
+    const nasLinhas = l.indexOf(alvo);
+    if (nasLinhas >= 0 && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      andar(nasLinhas, e.key === "ArrowDown" ? 1 : -1);
+    }
+  };
+
   const escolher = (it: Extract<ItemDoMenu, { tipo: "item" }>) => {
     if (it.desativado) return;
     fechar(true);
@@ -193,6 +277,10 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
     <div
       ref={caixa}
       className="ap-menu"
+      role={painel ? "dialog" : undefined}
+      aria-label={painel ? rotulo : undefined}
+      id={painel ? id : undefined}
+      data-painel={painel ? "" : undefined}
       data-em-palco={emPalco ? "" : undefined}
       data-forcar={forcar}
       onKeyDown={aoApertar}
@@ -216,12 +304,30 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
           />
         </div>
       ) : null}
+      {alcance ? (
+        "titulo" in alcance ? (
+          <div className="ap-menu__escopo ap-menu__escopo--so" role="presentation">
+            {alcance.titulo}
+          </div>
+        ) : (
+          <div className="ap-menu__escopo" data-alcance>
+            <EscolhaEntrePoucas rotulo="Vale para" opcoes={alcance.opcoes} valor={alcance.valor} aoMudar={alcance.aoMudar} />
+          </div>
+        )
+      ) : null}
+      {frase !== undefined ? (
+        <div className="ap-menu__frase" data-erro={erroDoOutro ? "" : undefined} role="status" aria-live="polite">
+          {erroDoOutro ?? frase}
+        </div>
+      ) : null}
+      {fileira ? <Fileira fileira={fileira} aoErrar={setErroDoOutro} /> : null}
       {busca ? (
         <div className="ap-menu__busca">
           <CampoDeTexto rotulo={busca.rotulo} placeholder={busca.dica ?? busca.rotulo} value={texto} onChange={setTexto} autoComplete="off" />
         </div>
       ) : null}
-      <div className="ap-menu__lista" role={papel === "lista" ? "listbox" : "menu"} id={id} aria-label={rotulo}>
+      {painel && itens.length === 0 ? null : (
+      <div className="ap-menu__lista" role={painel ? "group" : papel === "lista" ? "listbox" : "menu"} id={painel ? undefined : id} aria-label={rotulo}>
         {visiveis.length === 0 ? (
           <div className="ap-menu__nada" role="presentation">
             Nada encontrado
@@ -235,7 +341,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
                 {it.rotulo}
               </div>
             );
-          const papelDaLinha = papel === "lista" ? "option" : it.marcado !== undefined ? (it.chave ? "menuitemcheckbox" : "menuitemradio") : "menuitem";
+          const papelDaLinha = painel ? undefined : papel === "lista" ? "option" : it.marcado !== undefined ? (it.chave ? "menuitemcheckbox" : "menuitemradio") : "menuitem";
           return (
             <button
               key={it.id}
@@ -244,7 +350,8 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
               id={id ? `${id}-${it.id}` : undefined}
               className="ap-menu__linha"
               role={papelDaLinha}
-              aria-checked={papel !== "lista" && it.marcado !== undefined ? it.marcado : undefined}
+              aria-checked={!painel && papel !== "lista" && it.marcado !== undefined ? it.marcado : undefined}
+              aria-pressed={painel && it.marcado !== undefined ? it.marcado : undefined}
               aria-selected={papel === "lista" ? !!it.marcado : undefined}
               aria-disabled={it.desativado || undefined}
               aria-keyshortcuts={it.atalho}
@@ -252,7 +359,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
               data-marcado={it.marcado ? "" : undefined}
               data-perigoso={it.perigoso ? "" : undefined}
               data-forcar={it.forcar}
-              tabIndex={-1}
+              tabIndex={painel && linhaDeEntrada(visiveis) === it.id ? 0 : -1}
               // A lista de um campo não tira o foco dele (o texto continua com o cursor enquanto se escolhe).
               onMouseDown={papel === "lista" ? (e) => e.preventDefault() : undefined}
               onClick={() => escolher(it)}
@@ -281,11 +388,143 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
           );
         })}
       </div>
+      )}
+      {pe && (pe.interruptor || pe.acao) ? (
+        <div className="ap-menu__pe" data-pe>
+          {pe.interruptor ? (
+            <Interruptor ligado={pe.interruptor.ligado} aoMudar={pe.interruptor.aoMudar}>
+              {pe.interruptor.rotulo}
+            </Interruptor>
+          ) : null}
+          {pe.acao ? (
+            <button type="button" className="ap-menu__acao" data-acao onClick={pe.acao.aoClicar}>
+              {pe.acao.rotulo}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {rodape ? <div className="ap-menu__rodape">{rodape}</div> : null}
     </div>
   );
 
   return emPalco || typeof document === "undefined" ? conteudo : createPortal(conteudo, document.body);
+}
+
+/** A linha da lista que entra no Tab do painel: a marcada, ou a primeira que se escolhe. */
+function linhaDeEntrada(itens: ItemDoMenu[]): string | undefined {
+  const linhas = itens.filter((i): i is Extract<ItemDoMenu, { tipo: "item" }> => i.tipo === "item" && !i.desativado);
+  return (linhas.find((i) => i.marcado) ?? linhas[0])?.id;
+}
+
+/** Duas paradas são a mesma: o mesmo grupo de escolha (as setas andam dentro dele). */
+const mesmaParada = (a: HTMLElement, b: HTMLElement) => {
+  const grupo = (x: HTMLElement) => x.closest("[data-alcance], [data-fileira], .ap-menu__lista");
+  return !!grupo(a) && grupo(a) === grupo(b);
+};
+
+/**
+ * As paradas do Tab no painel (R6k-4), na ordem: o alcance (o escolhido), os valores (o marcado, ou o campo do "Outro"),
+ * a lista (a linha marcada), o interruptor e a ação. O campo com lista usa isto para entrar no painel com o Tab.
+ */
+export function paradasDoPainel(raiz: HTMLElement): HTMLElement[] {
+  const seletores = [
+    '[data-alcance] [role="radio"][tabindex="0"]',
+    '[data-fileira] [tabindex="0"]',
+    '.ap-menu__lista [data-linha][tabindex="0"]',
+    "[data-pe] input",
+    "[data-pe] [data-acao]",
+  ];
+  return seletores.flatMap((q) => Array.from(raiz.querySelectorAll<HTMLElement>(q)));
+}
+
+/** A fileira de valores do painel: botões de 42 px, o valor de agora marcado, o "Outro" que vira campo. */
+function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro: string | null) => void }) {
+  const [escrevendo, setEscrevendo] = useState(false);
+  const [texto, setTexto] = useState("");
+  const campo = useRef<HTMLInputElement>(null);
+  const outro = fileira.outro;
+  const marcadoFora = !!outro?.valor;
+  const habilitados = fileira.valores.filter((v) => !v.desativado);
+  // O que entra no Tab: o marcado, ou o primeiro (o "Outro" marcado com o valor fora da lista conta como marcado).
+  const entrada = marcadoFora ? "outro" : (habilitados.find((v) => v.marcado) ?? habilitados[0])?.id;
+  useEffect(() => {
+    if (escrevendo) campo.current?.focus();
+  }, [escrevendo]);
+  const confirmar = () => {
+    const erro = outro?.aoConfirmar(texto) ?? null;
+    aoErrar(erro);
+  };
+  return (
+    <div className="ap-menu__fileira" data-fileira role="group" aria-label={fileira.rotulo}>
+      {fileira.valores.map((v) => (
+        <button
+          key={v.id}
+          type="button"
+          className="ap-menu__valor"
+          data-valor
+          data-marcado={v.marcado ? "" : undefined}
+          data-forcar={v.forcar}
+          aria-pressed={v.marcado}
+          aria-label={v.nota ? `${v.rotulo}, ${v.nota}` : undefined}
+          title={v.dica}
+          disabled={v.desativado}
+          tabIndex={v.id === entrada && !escrevendo ? 0 : -1}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={v.aoEscolher}
+        >
+          <span className="ap-menu__valor-numero">{v.rotulo}</span>
+          {v.nota ? <span className="ap-menu__valor-nota">{v.nota}</span> : null}
+        </button>
+      ))}
+      {outro ? (
+        escrevendo ? (
+          <span className="ap-menu__outro" data-outro>
+            <input
+              ref={campo}
+              className="ap-menu__outro-campo"
+              type="text"
+              inputMode="decimal"
+              aria-label={`${fileira.rotulo}: outro valor`}
+              value={texto}
+              tabIndex={0}
+              onChange={(e) => {
+                setTexto(e.target.value);
+                aoErrar(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  confirmar();
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  aoErrar(null);
+                  setEscrevendo(false);
+                }
+              }}
+            />
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="ap-menu__valor ap-menu__valor--outro"
+            data-valor
+            data-marcado={marcadoFora ? "" : undefined}
+            aria-pressed={marcadoFora}
+            title={outro.dica}
+            tabIndex={entrada === "outro" ? 0 : -1}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setTexto(outro.valor ?? "");
+              setEscrevendo(true);
+            }}
+          >
+            <span className="ap-menu__valor-numero">{outro.valor ?? "Outro"}</span>
+          </button>
+        )
+      ) : null}
+    </div>
+  );
 }
 
 type PropsDoBotaoDeMenu = Pick<PropsDoMenu, "largura" | "busca" | "escopo"> & {
