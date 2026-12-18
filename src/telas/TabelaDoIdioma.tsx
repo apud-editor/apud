@@ -4,6 +4,9 @@
 
 import { useState } from "react";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { Botao } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
+import CartaoDeLinhas from "./CartaoDeLinhas";
 import { escritaDoCampo, gruposDoIdioma, type LinhaDoIdioma } from "./idiomas-do-modelo";
 
 type Resultado = { ok: true } | { ok: false; erro: string };
@@ -30,8 +33,7 @@ export default function TabelaDoIdioma({ elemento, modelo, deCima, nomeDoModelo,
   return (
     <div className="ti-tabela">
       {grupos.map((g) => (
-        <section key={g.titulo} className="pc-secao" aria-label={g.titulo}>
-          <h3 className="pc-secao-nome">{g.titulo}</h3>
+        <CartaoDeLinhas key={g.titulo} titulo={g.titulo}>
           {g.linhas.map((l) => (
             <LinhaDaTabela
               key={`${elemento}/${l.propriedade}`}
@@ -44,7 +46,7 @@ export default function TabelaDoIdioma({ elemento, modelo, deCima, nomeDoModelo,
               aoVoltar={() => l.doDeCima !== undefined && escrever(l.propriedade, l.doDeCima)}
             />
           ))}
-        </section>
+        </CartaoDeLinhas>
       ))}
     </div>
   );
@@ -83,14 +85,14 @@ function LinhaDaTabela({
       <label className="ti-palavra" htmlFor={id}>
         {l.rotulo}
       </label>
-      <input
+      <CampoDeTexto
         id={id}
-        className="pc-campo ti-campo"
+        rotulo={l.rotulo}
         value={mostrado}
         placeholder={ehData ? undefined : "sem tradução"}
         autoComplete="off"
         spellCheck={false}
-        onChange={(e) => setRascunho(e.target.value)}
+        onChange={setRascunho}
         onBlur={gravar}
         onKeyDown={(e) => {
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
@@ -101,12 +103,14 @@ function LinhaDaTabela({
         }}
       />
       {l.alterado && l.doDeCima !== undefined && (
-        <button type="button" className="pc-voltar ti-voltar" onClick={aoVoltar} title={`Voltar ao da ${nomeDeCima}: ${l.doDeCima}`}>
-          Voltar
-        </button>
+        <span className="ti-voltar">
+          <Botao variante="quieto" altura={24} onClick={aoVoltar} title={`Voltar ao da ${nomeDeCima}: ${l.doDeCima}`}>
+            Voltar
+          </Botao>
+        </span>
       )}
       {erro && (
-        <p className="janelinha-erro ti-erro" role="alert">
+        <p className="pc-erro ti-erro" role="alert">
           {erro}
         </p>
       )}

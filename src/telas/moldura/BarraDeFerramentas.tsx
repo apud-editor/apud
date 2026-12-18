@@ -90,7 +90,7 @@ interface Props {
   verElementos: boolean;
   aoAlternarVerElementos: () => void;
   /** A Estrutura está à mostra (ao lado ou por cima do texto)? E como pedi-la. Sem isto (o Editor de modelo), não há botão. */
-  estrutura?: { aberta: boolean; aoAlternar: () => void };
+  estrutura?: { aberta: boolean; aoAlternar: () => void; /** O nome da gaveta da esquerda, quando não é a Estrutura (o índice do Editor de modelo). */ nome?: string };
   /** As barras de contexto (a da tabela e da figura, a da página em branco, a do índice): cada uma só aparece no bloco dela. */
   contexto?: ReactNode;
   /** O "Tabela ▾" ou o "Figura ▾": no lugar do campo do tipo, com o cursor numa tabela ou numa figura. */
@@ -161,7 +161,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
 
   const botaoDaEstrutura = estrutura ? (
     <BotaoDeIcone
-      nome={`Estrutura (${ATALHO_DA_ESTRUTURA.texto})`}
+      nome={`${estrutura.nome ?? "Estrutura"} (${ATALHO_DA_ESTRUTURA.texto})`}
       icone="estrutura"
       ligado={estrutura.aberta}
       aria-keyshortcuts={ATALHO_DA_ESTRUTURA.texto}

@@ -63,7 +63,8 @@ import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import JanelinhaDoModeloMudou, { type DecisaoDaMudanca } from "./moldura/JanelinhaDoModeloMudou";
 import { frasePorQuantidade, linhasDoModeloMudou } from "./o-modelo-mudou";
 import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
-import { JanelaDoNome } from "./JanelasDosModelos";
+import { JanelaDoNome } from "./trabalhos/JanelasDaTela";
+import { Interruptor } from "../pecas/Interruptor";
 import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
 import { normaDoTrabalho, nomeDoModelo } from "../modelos/norma";
 import { foraDaNormaNoTrabalho, type LugarDoBloco } from "../modelos/fora-da-norma";
@@ -149,8 +150,13 @@ export interface EdicaoNaTela {
   /** Sobe a cada "Descartar" e "Salvar": o histórico das regras recomeça (R6k-2). */
   marco: number;
   cabecalho: ReactNode;
-  /** O índice dos módulos: `abrir` mostra as regras de um item (e põe uma linha à vista). `atual` é o item das regras abertas. */
-  indice: (abrir: (item: string, linha?: string) => void, atual: string | null) => ReactNode;
+  /**
+   * O índice dos assuntos (R6l), dentro da gaveta da esquerda: `abrir` mostra as regras de um item (e põe uma linha à vista).
+   * `atual` é o item das regras abertas; `gaveta.aoEsconder` recolhe a gaveta.
+   */
+  indice: (abrir: (item: string, linha?: string) => void, atual: string | null, gaveta: { aoEsconder: () => void; aoEscolher?: () => void }) => ReactNode;
+  /** O pé da tela (R6l): "Texto de exemplo" e quantas mudanças faltam salvar. */
+  rodape: ReactNode;
   /** O que o painel mostra para um item do índice (o elemento, as linhas, o que vem antes delas). */
   alvoDoItem: (item: string, linha?: string) => Omit<AlvoDoPainel, "chave" | "escreverExcecoes">;
 }
@@ -1529,7 +1535,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         lerTexto={lerTexto}
         aoMoverCursor={moverCursor}
         aoMudarSelecao={setSelecionadas}
-        esquerda={edicao?.indice(abrirDoIndice, painel === "ajustes" ? (alvoDoIndice?.elemento ?? alvoDaAbertura?.elemento ?? elementoNoPainel) : null)}
+        esquerda={
+          edicao
+            ? { nome: "Regras do modelo", desenhar: (gaveta) => edicao.indice(abrirDoIndice, painel === "ajustes" ? (alvoDoIndice?.elemento ?? alvoDaAbertura?.elemento ?? elementoNoPainel) : null, gaveta) }
+            : undefined
+        }
         antes={
           <>
           <AberturaEmBlocos
@@ -1573,7 +1583,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           reduzirAPrevia();
           if (janelaEstreita(larguraDaJanela)) setPainel(null);
         }}
-        colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do modelo" } : { paineis: PAINEIS_DO_TRABALHO })} />}
+        colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do elemento" } : { paineis: PAINEIS_DO_TRABALHO })} />}
         lateral={
           painel === "previa" ? (
             <Previa
@@ -1663,6 +1673,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           <Situacao s={situacao} />
         </BarraDeStatus>
       )}
+      {edicao ? edicao.rodape : null}
       {emFoco && (
         <>
           {/* O alto da tela ainda arrasta a janela: o cabeçalho que a arrastava sumiu. */}
@@ -1854,23 +1865,24 @@ function JanelaDeSalvarComoModelo({
   return (
     <JanelaDoNome
       titulo="Salvar como modelo"
+      rotuloDoCampo="Nome do modelo"
       explicacao={`O modelo novo vem de ${nomeDoModelo} e guarda as escolhas deste trabalho (a fonte, os espaços, as regras que você mudou). Fica em Modelos, para usar em outros trabalhos.`}
       inicial=""
       problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}
       botao="Salvar o modelo"
       aoCancelar={aoCancelar}
-      aoConfirmar={(nome) => aoSalvar(nome, levarDados, usar)}
+      aoConfirmar={(nome) => aoSalvar(nome.trim().replace(/\s+/g, " "), levarDados, usar)}
     >
-      {dadosLevam && (
-        <label className="marcar-form">
-          <input type="checkbox" checked={levarDados} onChange={(e) => setLevarDados(e.target.checked)} />
-          <span>Levar os dados da instituição deste trabalho ({dadosLevam}): um trabalho novo com o modelo já vem com eles.</span>
-        </label>
-      )}
-      <label className="marcar-form">
-        <input type="checkbox" checked={usar} onChange={(e) => setUsar(e.target.checked)} />
-        <span>Usar o modelo novo neste trabalho (o PDF sai igual)</span>
-      </label>
+      <div className="em-opcoes-da-janela">
+        {dadosLevam && (
+          <Interruptor ligado={levarDados} aoMudar={setLevarDados}>
+            Levar os dados da instituição deste trabalho ({dadosLevam}): um trabalho novo com o modelo já vem com eles.
+          </Interruptor>
+        )}
+        <Interruptor ligado={usar} aoMudar={setUsar}>
+          Usar o modelo novo neste trabalho (o PDF sai igual)
+        </Interruptor>
+      </div>
     </JanelaDoNome>
   );
 }

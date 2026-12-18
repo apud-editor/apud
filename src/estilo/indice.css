@@ -24,16 +24,14 @@
 @import "./janela-de-citar.css";
 @import "./como-entra-no-texto.css";
 @import "./painel-de-fonte-e-estilo.css";
-@import "./editor-de-modelo-paineis.css";
+@import "./notas-e-fora-da-norma.css";
 @import "./partes-do-trabalho.css";
 @import "./abertura-recolhida.css";
 @import "./painel-trabalhos-e-modelos.css";
 @import "./modelos-importar-exportar.css";
-@import "./editor-de-modelo-capa.css";
 @import "./biblioteca.css";
 @import "./trazer-e-levar-obras.css";
 @import "./cronograma-e-indice.css";
-@import "./editor-de-modelo-idiomas-e-exportar.css";
 @import "./importar-colar.css";
 @import "./barra-de-status.css";
 @import "./ajuda.css";
@@ -74,3 +72,4 @@
 @import "./obras.css";
 @import "./modo-foco.css";
 @import "./localizar.css";
+@import "./editor-de-modelo.css";

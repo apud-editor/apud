@@ -99,6 +99,10 @@ const TEXTO: [Lado, Lado][] = [
   // o campo parado enquanto busca (texto-2 sobre apagado-fundo); o erro da busca (perigo sobre hover-perigo, acima).
   ["texto-2", "tabela-cabecalho"],
   ["texto-2", "apagado-fundo"],
+  // O Editor de modelo (R6l, editor-de-modelo.css): nenhum par novo. O índice e as regras usam texto e texto-2 sobre superficie
+  // e hover; o elemento que o modelo muda e o aberto, destaque sobre superficie, hover, marcado e hover-marcado; o "Alterado",
+  // destaque sobre marcado; as notas, texto-2 sobre superficie e fundo; o erro, perigo sobre superficie; o nome do arquivo no
+  // quadro da imagem de fundo, folha-letra sobre folha. Todos já estão acima.
 ];
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */

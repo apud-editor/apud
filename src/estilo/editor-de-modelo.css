@@ -1,0 +1,428 @@
+/* O Editor de modelo (R6l): o cabeçalho ("Modelo: X", "Editando", "Vem de…"), o índice "Regras do modelo" (a gaveta da
+   esquerda, que recolhe), a coluna das regras em cartões, os controles que não são linhas do painel (Como citar, estilo das
+   referências, instituição e logo, imagem de fundo), a tabela do idioma e o rodapé. O texto de exemplo, a barra de ferramentas e
+   as gavetas são os da tela de escrita (moldura.css); as linhas e os cartões são os das Configurações (opcoes-do-bloco.css,
+   configuracoes.css). Só as variáveis do sistema de design. */
+
+/* ------------------------------------------------------------------ o cabeçalho */
+.em-cabecalho .em-titulo {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-nome);
+  line-height: var(--letra-nome-linha);
+  font-weight: var(--letra-nome-peso);
+}
+/* A linha de baixo: de onde o modelo vem e em quantos trabalhos ele é usado (a ligação abre a lista). */
+.em-cabecalho .em-origem {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.em-cabecalho .em-origem > * {
+  flex: none;
+}
+.em-cabecalho .em-origem .ap-botao {
+  color: var(--destaque);
+  font-size: var(--letra-apoio);
+}
+.em-usado-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.em-usado-lista > li {
+  padding: var(--esp-6) 0;
+  border-bottom: 1px solid var(--linha-leve);
+}
+.em-usado-lista > li:last-child {
+  border-bottom: 0;
+}
+
+/* O rodapé: "Texto de exemplo" à esquerda e, à direita, quantas mudanças faltam salvar (em `destaque` quando há). */
+.em-pe .em-pe__mudancas {
+  font-variant-numeric: tabular-nums;
+}
+.em-pe .em-pe__mudancas[data-mudou] {
+  color: var(--destaque);
+  font-weight: 600;
+}
+
+/* Enquanto o modelo abre, e quando ele não abre. */
+.em-abrindo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0;
+  padding: var(--esp-24);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+}
+.em-nao-abriu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+/* ------------------------------------------------------------------ o índice */
+.em-indice {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+}
+.em-indice__alto {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  padding: var(--esp-12) var(--esp-12) var(--esp-10);
+  border-bottom: 1px solid var(--linha-leve);
+}
+.em-busca .ap-campo {
+  width: 100%;
+}
+.em-so-mudou {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  padding: 0 var(--esp-2);
+}
+.em-indice__lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--esp-8) var(--esp-8) var(--esp-16);
+}
+/* O número de mudanças: em `destaque`, sem fundo (o do filtro e o de cada assunto). */
+.em-numero {
+  flex: none;
+  min-width: var(--esp-16);
+  color: var(--destaque);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.em-cadeia {
+  margin: var(--esp-2) var(--esp-8) var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.em-cadeia b {
+  color: var(--texto);
+  font-weight: 600;
+}
+.em-vazio,
+.em-contagem {
+  margin: var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* Cada assunto: o ícone das Configurações, o nome e, à direita, quantos elementos dele o modelo muda. */
+.em-assunto {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--esp-8);
+}
+.em-assunto__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0;
+  padding: var(--esp-6) var(--esp-8);
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+}
+.em-assunto__titulo .ap-icone {
+  flex: none;
+  color: var(--icone);
+}
+.em-assunto__titulo > span:not(.em-numero) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.em-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 var(--esp-2);
+  padding: var(--esp-6) var(--esp-8) var(--esp-6) var(--esp-28);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  text-align: left;
+  cursor: pointer;
+}
+.em-item:hover:not(:disabled) {
+  background: var(--hover);
+}
+.em-item[data-mudou] {
+  color: var(--destaque);
+  font-weight: 600;
+}
+.em-item[data-marcado] {
+  background: var(--marcado);
+  color: var(--destaque);
+}
+.em-item[data-marcado]:hover:not(:disabled) {
+  background: var(--hover-marcado);
+}
+.em-item:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.em-item:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* Os achados da busca: a regra e, embaixo, o assunto e o item onde ela mora. */
+.em-achado,
+.em-estilo-achado {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  padding-left: var(--esp-8);
+}
+.em-onde {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 400;
+}
+.em-item[data-marcado] .em-onde {
+  color: inherit;
+}
+
+/* ------------------------------------------------------------------ as regras (a coluna da direita) */
+/* "Alterado": o modelo muda esta regra em relação ao modelo de cima. */
+.pc-alterado {
+  margin-left: auto;
+  padding: var(--esp-2) var(--esp-8);
+  border-radius: var(--canto-redondo);
+  background: var(--marcado);
+  color: var(--destaque);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+}
+/* A regra que a busca levou o olho até ela: um contorno por um instante. */
+.pc-linha.pc-achada {
+  border-radius: var(--canto-8);
+  box-shadow: 0 0 0 2px var(--destaque);
+}
+/* Os cartões que não são linhas do painel (Como citar, estilo, instituição, imagem de fundo). */
+.em-cartao-solto {
+  margin-bottom: var(--esp-12);
+}
+.em-cartao-solto .pc-linha {
+  padding: var(--esp-10) 0;
+}
+.em-cartao-solto .pc-linha:not(:first-child) {
+  border-top: 1px solid var(--linha-leve);
+}
+.em-escolha {
+  padding: var(--esp-10) 0;
+}
+.em-sem-margem {
+  margin: 0;
+}
+.em-nota-do-estilo {
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-8);
+  background: var(--fundo);
+}
+/* As notas de explicação e o aviso de "fora da norma" do painel do modelo (as outras telas seguem com as de antes). */
+.pc[data-do-modelo] .pc-nota,
+.em-cartao-solto .pc-nota {
+  margin: var(--esp-8) 0 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.pc[data-do-modelo] .pc-fora {
+  margin: var(--esp-6) 0 0;
+  color: var(--texto);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.pc[data-do-modelo] > .pc-nota {
+  margin: 0 0 var(--esp-12);
+}
+/* A logo e a imagem de fundo. */
+.em-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-12);
+}
+.em-logo img {
+  width: 72px;
+  height: 72px;
+  box-sizing: border-box;
+  object-fit: contain;
+  padding: var(--esp-6);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--folha);
+}
+.em-logo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
+/* A imagem de fundo em PDF não tem miniatura: o nome do arquivo, no lugar dela. */
+.em-logo-pdf {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  box-sizing: border-box;
+  padding: var(--esp-6);
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--folha);
+  /* O quadro é papel branco nos dois temas: a letra é a do papel, não a da tela. */
+  color: var(--folha-letra);
+  font-size: var(--letra-etiqueta);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ a tabela do idioma */
+.ti-tabela {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+}
+.ti-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: var(--esp-4) var(--esp-8);
+  padding: var(--esp-8) 0;
+}
+.cfg-cartao > .ti-linha:not(:first-child) {
+  border-top: 1px solid var(--linha-leve);
+}
+.ti-palavra {
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  overflow-wrap: anywhere;
+}
+.ti-linha .ap-campo {
+  width: 100%;
+  min-width: 0;
+}
+.ti-voltar,
+.ti-erro {
+  grid-column: 2;
+  margin: 0;
+}
+.ti-voltar {
+  justify-self: start;
+}
+
+/* ------------------------------------------------------------------ as janelas */
+.tt-janela-do-nome__explicacao {
+  margin: 0 0 var(--esp-12);
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.em-frase-da-janela {
+  margin: 0;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.em-opcoes-da-janela {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  margin: var(--esp-14) calc(var(--esp-8) * -1) 0;
+}
+.em-janela-do-estilo,
+.em-estilo-revista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  font-family: var(--fonte-interface);
+}
+.em-apoio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.em-erro {
+  margin: 0;
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.em-estilo-escolhido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-8);
+  padding: var(--esp-10) var(--esp-12);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: var(--letra-base);
+}
+.em-estilo-escolhido .em-apoio {
+  flex-basis: 100%;
+}
+.em-estilo-origem {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.em-estilo-achados {
+  margin: 0;
+  padding: var(--esp-4);
+  max-height: 240px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+}
+.em-estilo-importar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-8);
+}

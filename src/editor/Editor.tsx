@@ -161,8 +161,11 @@ interface Props {
   imagens?: ImagensNoEditor;
   /** Recebe o "controle remoto" do editor (desfazer, inserir...), para os menus do cabeçalho. */
   comandos?: React.MutableRefObject<ComandosDoEditor | null>;
-  /** O que vai na coluna da esquerda no lugar da Estrutura (o índice do Editor de modelo, 4b-6a). */
-  esquerda?: React.ReactNode;
+  /**
+   * O que vai na gaveta da esquerda no lugar da Estrutura (o índice do Editor de modelo, 4b-6a; R6l): a gaveta abre e fecha
+   * como a Estrutura (o botão da barra, Alt+E, e sai do lado do texto quando uma coluna não deixa lugar).
+   */
+  esquerda?: { nome: string; desenhar: (gaveta: { aoEsconder: () => void; aoEscolher?: () => void }) => React.ReactNode };
   /** Ao abrir, o cursor vai para o começo do texto (R2d-1, M-3): quem criou ou abriu o trabalho já pode escrever, sem clique. */
   focarAoAbrir?: boolean;
   /**
@@ -233,8 +236,7 @@ export default function Editor({
   const largura = useLarguraDaJanela();
   const direitaAgora: Direita = modoFoco ? null : (direita ?? null);
   const lugar = lugarDoTexto({ janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima, previaAmpliada });
-  // O Editor de modelo põe o índice dele no lugar da Estrutura: ali nada sai do lado do texto.
-  const estruturaTirada = !esquerda && tiraAEstrutura(largura, direitaAgora);
+  const estruturaTirada = tiraAEstrutura(largura, direitaAgora);
   useLayoutEffect(() => definirEstruturaTirada(estruturaTirada), [estruturaTirada]);
   useEffect(() => () => definirEstruturaTirada(false), []);
   const larguraDaDireita = useRef(LARGURA_DA_COLUNA);
@@ -946,7 +948,7 @@ export default function Editor({
         {...(alcanceDoMenu ? { alcanceDaTela: alcanceDoMenu } : {})}
         verElementos={verElementos}
         aoAlternarVerElementos={alternarVerElementos}
-        {...(esquerda ? {} : { estrutura: { aberta: estruturaAberta, aoAlternar: alternarEstrutura } })}
+        estrutura={{ aberta: estruturaAberta, aoAlternar: alternarEstrutura, ...(esquerda ? { nome: esquerda.nome } : {}) }}
         contextoNoTipo={
           // Revisão das fotos da R6c: o "Tabela ▾" (ou o "Figura ▾") no lugar do campo do tipo.
           <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} parte="menu" {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
@@ -973,9 +975,11 @@ export default function Editor({
       )}
       <AvisosDoTexto citacoes={citacoes} editor={editor} />
       <div className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`}>
-        {esquerda ?? (
-          <GavetaDaMoldura lado="esquerda" largura={LARGURA_DA_ESTRUTURA} porCima={porCima} rotulo="Estrutura">
-            {estruturaAberta ? (
+        <GavetaDaMoldura lado="esquerda" largura={LARGURA_DA_ESTRUTURA} porCima={porCima} rotulo={esquerda?.nome ?? "Estrutura"}>
+          {estruturaAberta ? (
+            esquerda ? (
+              esquerda.desenhar({ aoEsconder: porCima ? fecharEstruturaPorCima : alternarEstrutura, ...(porCima ? { aoEscolher: fecharEstruturaPorCima } : {}) })
+            ) : (
               <Estrutura
                 blocos={blocos}
                 editor={editor}
@@ -984,9 +988,9 @@ export default function Editor({
                 aoEsconder={porCima ? fecharEstruturaPorCima : alternarEstrutura}
                 {...(porCima ? { aoEscolher: fecharEstruturaPorCima } : {})}
               />
-            ) : null}
-          </GavetaDaMoldura>
-        )}
+            )
+          ) : null}
+        </GavetaDaMoldura>
         {/* "ver-elementos" vale também para os blocos da Abertura, que ficam acima do texto. */}
         <main
           className={`folha ${verElementos ? "ver-elementos" : ""}${modoFoco ? " modo-foco" : ""}${notasPorCapitulo ? " notas-por-capitulo" : ""}`}

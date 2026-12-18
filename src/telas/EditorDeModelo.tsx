@@ -1,13 +1,13 @@
-// O Editor de modelo (4b-6a, decisão 2): a pessoa abre um modelo pela galeria
-// (⋯ › Editar o modelo) e muda as regras dele vendo um documento de exemplo.
+// O Editor de modelo (4b-6a, decisão 2; refeito na R6l, "a opção A" da R4b-6): a pessoa abre um modelo pela tela Modelos
+// (⋯ › Novo modelo a partir deste…, ou Editar…) e muda as regras dele vendo um texto de exemplo.
 //
-// A tela é a do trabalho (TelaDoTrabalho, com `edicao`): o texto de exemplo,
-// a Abertura, o ⚙ de cada bloco, o painel das regras à direita e a Prévia no
-// lugar dele, pelo ícone (escolha do Francisco, 01/12/2026: a disposição A).
-// Aqui ficam o cabeçalho, o índice dos 7 módulos (com a busca e "só o que
-// mudou") e o salvar: "Salvar modelo" grava uma revisão nova (os trabalhos que
-// usam o modelo recebem o aviso "o modelo mudou"). Um modelo do Apud não muda:
-// as mudanças viram um modelo da pessoa ("Salvar como modelo novo…").
+// A tela é a do trabalho (TelaDoTrabalho, com `edicao`): o texto de exemplo com a barra de formatar, a Abertura, o ⚙ de cada
+// bloco, as regras do bloco à direita (PainelCompleto, em cartões) e a Prévia no lugar delas, pelo ícone. Aqui ficam o
+// cabeçalho ("Modelo: Univali", "Editando", "Vem de ABNT · usado em 5 trabalhos", Descartar e Salvar), o índice "Regras do
+// modelo" na gaveta da esquerda (editor-de-modelo/IndiceDasRegras.tsx), o pé e o salvar: "Salvar modelo" grava uma revisão nova
+// (os trabalhos que usam o modelo recebem o aviso "o modelo mudou"). Um modelo do Apud não muda: as mudanças viram um modelo da
+// pessoa ("Salvar como modelo novo…"). Os controles que não são linhas do painel (Como citar, o estilo, a instituição e a logo,
+// o fundo) estão em editor-de-modelo/ControlesDoModelo.tsx.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Trabalho } from "../arquivos/formato";
@@ -16,30 +16,35 @@ import type { ModeloDaPessoa } from "../modelos/da-pessoa";
 import { comEstiloDeCima, mudancasNaoSalvas, mudarNoModelo } from "../modelos/editar";
 import { nomeDaCopia, nomeParaAPessoa, problemaDoNome, tituloDoEstiloImportado } from "../modelos/galeria";
 import { comDadosDaInstituicao, comEstiloImportado } from "../modelos/arquivo-de-modelo";
+import { trabalhosQueUsam, usadoEmNaLista } from "../modelos/lista-dos-modelos";
+import { lerOsTrabalhosDosModelos, type TrabalhoParaContar } from "../modelos/ler-os-trabalhos";
 import type { DadosDaInstituicao } from "../modelos/tipos";
 import type { Imagem } from "../documento/modelo";
-import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, lerImagemDoArquivo, TIPOS_ACEITOS, TIPOS_DA_FICHA } from "../editor/imagens";
 import { valorEfetivo } from "../modelos/herdar";
 import { estilosEmbutidos, modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { comoCitarNoEditor, grupoDasNotasNoEditor, linhasDaParte, modeloComComoCitar } from "../referencias/como-citar";
-import { EscolhaDoEstilo } from "./EscolhaDoEstilo";
-import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { EstiloEscolhido } from "./estilo-da-revista";
 import { porCimaDe } from "../modelos/herdar";
 import type { Modelo, ModeloResolvido, ReferenciaAModelo } from "../modelos/tipos";
 import { AbelhaDaEspera, Simbolo } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
-import { Icone } from "../editor/icones";
+import { Botao } from "../pecas/Botao";
+import { Etiqueta } from "../pecas/Etiqueta";
+import { Janela } from "../pecas/Janela";
+import { Janelinha } from "../pecas/Janelinha";
+import { avisar } from "../pecas/Aviso";
+import { Vazio } from "../pecas/Vazio";
 import type { Escrita } from "../editor/janelinha";
 import TelaDoTrabalho, { type EdicaoNaTela } from "./TelaDoTrabalho";
 import { lojaDeModelos, useModelos, type ModelosDisponiveis } from "./modelos-disponiveis";
-import { JanelaDoNome } from "./JanelasDosModelos";
-import Janela from "./Janela";
+import { JanelaDoNome } from "./trabalhos/JanelasDaTela";
+import { CartaoComoCitar, CartaoDaInstituicao, CartaoDoEstilo, CartaoDoFundo, JanelaDoEstilo } from "./editor-de-modelo/ControlesDoModelo";
+import IndiceDasRegras from "./editor-de-modelo/IndiceDasRegras";
 import TabelaDoIdioma from "./TabelaDoIdioma";
 import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
-import { alvoDoElemento, buscarRegras, documentoDeExemplo, elementosAlterados, MODULOS, nomeNoIndice, PARTES_SO_DO_MOTOR_DO_APUD } from "./editor-de-modelo";
+import { alvoDoElemento, documentoDeExemplo, elementosAlterados, nomeNoIndice, PARTES_SO_DO_MOTOR_DO_APUD } from "./editor-de-modelo";
 import type { EscolhaDeTema } from "../tema/tema";
 
 /** O modelo que a galeria mandou abrir: um do Apud (as mudanças viram um modelo novo) ou um da pessoa. */
@@ -50,6 +55,8 @@ interface Props {
   aoVoltar: () => void;
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
+  /** Só para os testes: os trabalhos de onde sai o "usado em N trabalhos". */
+  lerTrabalhos?: () => Promise<TrabalhoParaContar[]>;
 }
 
 /**
@@ -94,7 +101,7 @@ export default function EditorDeModelo(p: Props) {
   if (!modelos || espera.visivel)
     return (
       <div className="tela tela-do-editor-de-modelo">
-        <p className="vazio em-abrindo">
+        <p className="em-abrindo">
           {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
           Abrindo o modelo{espera.visivel ? "" : "…"}
         </p>
@@ -103,22 +110,25 @@ export default function EditorDeModelo(p: Props) {
   return <EditorComModelos {...p} modelos={modelos} />;
 }
 
-function EditorComModelos({ alvo, aoVoltar, temaEscolhido, aoEscolherTema, modelos }: Props & { modelos: ModelosDisponiveis }) {
+function EditorComModelos({ alvo, aoVoltar, temaEscolhido, aoEscolherTema, lerTrabalhos, modelos }: Props & { modelos: ModelosDisponiveis }) {
   const [edicao, setEdicao] = useState<Edicao | string>(() => edicaoInicial(alvo, modelos));
+  const motivo = typeof edicao === "string" ? edicao : null;
+  // O motivo vai num aviso de erro, que só some pelo ✕ (R6a, "As faixas das outras telas"); a tela diz o que fazer.
+  useEffect(() => {
+    if (motivo) return avisar({ texto: `Não consegui abrir o Editor de modelo: ${motivo}`, erro: true });
+  }, [motivo]);
   if (typeof edicao === "string") {
     return (
-      <div className="tela tela-do-editor-de-modelo">
-        <div className="faixa-erro" role="alert">
-          <span>Não consegui abrir o Editor de modelo: {edicao}</span>
-          <span style={{ flex: 1 }} />
-          <button type="button" className="btn" onClick={aoVoltar}>
+      <div className="tela tela-do-editor-de-modelo em-nao-abriu">
+        <Vazio titulo="Não consegui abrir este modelo">
+          <Botao altura={36} onClick={aoVoltar}>
             Voltar aos modelos
-          </button>
-        </div>
+          </Botao>
+        </Vazio>
       </div>
     );
   }
-  return <EditorAberto edicao={edicao} aoGravar={setEdicao} aoVoltar={aoVoltar} temaEscolhido={temaEscolhido} aoEscolherTema={aoEscolherTema} modelos={modelos} />;
+  return <EditorAberto edicao={edicao} aoGravar={setEdicao} aoVoltar={aoVoltar} temaEscolhido={temaEscolhido} aoEscolherTema={aoEscolherTema} lerTrabalhos={lerTrabalhos} modelos={modelos} />;
 }
 
 function EditorAberto({
@@ -127,6 +137,7 @@ function EditorAberto({
   aoVoltar,
   temaEscolhido,
   aoEscolherTema,
+  lerTrabalhos = lerOsTrabalhosDosModelos,
   modelos,
 }: {
   edicao: Edicao;
@@ -134,6 +145,7 @@ function EditorAberto({
   aoVoltar: () => void;
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
+  lerTrabalhos?: () => Promise<TrabalhoParaContar[]>;
   modelos: ModelosDisponiveis;
 }) {
   const { deCima, peca, daPessoa } = edicao;
@@ -156,7 +168,6 @@ function EditorAberto({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [janela, setJanela] = useState<"salvar" | "sair" | "estilo" | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
   // Sobe a cada "Descartar" e "Salvar": o Ctrl+Z das regras recomeça dali (R6k-2).
   const [marco, setMarco] = useState(0);
   /** O Ctrl+Z (R6k-2) devolve o modelo de antes. */
@@ -173,7 +184,6 @@ function EditorAberto({
       const somado = somar(r.modelo);
       atualAgora.current = r.modelo;
       setAtual(r.modelo);
-      setAviso(null);
       return { ok: true, avisos: r.avisos, modelo: somado };
     } catch (e) {
       return { ok: false, erro: (e as Error).message };
@@ -196,54 +206,90 @@ function EditorAberto({
       const gravado = await loja.salvarRevisao(daPessoa, novo);
       recomecar(gravado.modelo!);
       aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
-      setAviso(`Modelo salvo (revisão ${novo.identificacao.revisao}). Os trabalhos que usam ${novo.identificacao.nome} vão mostrar o que mudou, para cada um decidir.`);
+      avisar({ texto: `Modelo salvo (revisão ${novo.identificacao.revisao}). Os trabalhos que usam ${novo.identificacao.nome} vão mostrar o que mudou, para cada um decidir.` });
     } else {
       const novo = { ...renomearModelo(semPeca, texto), identificacao: { ...renomearModelo(semPeca, texto).identificacao, id: novoCodigoDeModelo() } };
       const gravado = await loja.criar(novo);
       recomecar(gravado.modelo!);
       aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
-      setAviso(`O modelo “${texto}” foi criado em Seus modelos. Daqui em diante, “Salvar modelo” grava nele.`);
+      avisar({ texto: `O modelo “${texto}” foi criado em Seus modelos. Daqui em diante, “Salvar modelo” grava nele.` });
     }
     setJanela(null);
   };
 
   const sair = () => (naoSalvas.length ? setJanela("sair") : aoVoltar());
 
+  // Quantos trabalhos usam o modelo (só o de uma pessoa, já salvo: a cópia de um modelo do Apud ainda não é usada em nenhum).
+  const codigo = daPessoa?.modelo?.identificacao.id;
+  const [usadoEm, setUsadoEm] = useState<string[] | null>(null);
+  const [usadoAberto, setUsadoAberto] = useState(false);
+  const ancoraDoUsado = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!codigo) return setUsadoEm(null);
+    let vivo = true;
+    lerTrabalhos().then(
+      (t) => vivo && setUsadoEm(trabalhosQueUsam(codigo, t)),
+      () => vivo && setUsadoEm(null),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [codigo, lerTrabalhos]);
+
   const cabecalho = (
-    <header className="cab cab-do-editor-de-modelo" data-tauri-drag-region>
-      <button type="button" className="cab-simbolo mk-gatilho" onClick={sair} aria-label="Voltar para os modelos" title="Voltar para os modelos">
+    <header className="md-cabecalho em-cabecalho" data-tauri-drag-region>
+      <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={sair} aria-label="Voltar para os modelos" title="Voltar para os modelos">
         <Simbolo altura={34} titulo="" />
       </button>
-      <div className="cab-andar1" data-tauri-drag-region>
-        <div className="em-titulo">
-          <h1>
-            {doApud ? `Modelo: ${nomeParaAPessoa(deCima.identificacao)}` : `Modelo: ${nome}`}
-            <span className="em-selo">Editando</span>
-          </h1>
-          <p className="dica">
-            {doApud ? `Os modelos do Apud não mudam: suas mudanças viram um modelo seu, feito a partir de ${nomeDeCima}.` : `Vem de ${nomeDeCima} · revisão ${edicao.salvo.identificacao.revisao}`}
-            {" · "}
-            {naoSalvas.length ? `${naoSalvas.length === 1 ? "1 mudança ainda não salva" : `${naoSalvas.length} mudanças ainda não salvas`}` : "nada por salvar"}
-          </p>
-        </div>
-        <span style={{ flex: 1, alignSelf: "stretch" }} data-tauri-drag-region />
-        <button type="button" className="btn" disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} title="Desfaz as mudanças desde a última vez que o modelo foi salvo">
+      <div className="md-cabecalho__linha" data-tauri-drag-region>
+        <h1 className="em-titulo">{doApud ? `Modelo: ${nomeDeCima}` : `Modelo: ${nome}`}</h1>
+        <Etiqueta tom="pasta-azul">Editando</Etiqueta>
+        <span className="md-cabecalho__resto" data-tauri-drag-region />
+        <Botao disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} title="Desfaz as mudanças desde a última vez que o modelo foi salvo">
           Descartar
-        </button>
-        <button type="button" className="btn primario" disabled={!naoSalvas.length} onClick={() => setJanela("salvar")}>
+        </Botao>
+        <Botao variante="principal" disabled={!naoSalvas.length} onClick={() => setJanela("salvar")}>
           {doApud ? "Salvar como modelo novo…" : "Salvar modelo"}
-        </button>
+        </Botao>
       </div>
-      {aviso && (
-        <div className="faixa-ok em-aviso" role="status">
-          <span>{aviso}</span>
-          <span style={{ flex: 1 }} />
-          <button type="button" className="btn" onClick={() => setAviso(null)}>
-            Fechar aviso
-          </button>
-        </div>
-      )}
+      <div className="md-cabecalho__linha em-origem" data-tauri-drag-region>
+        <span>
+          Vem de {nomeDeCima}
+          {daPessoa ? ` · revisão ${edicao.salvo.identificacao.revisao}` : ""}
+          {" · "}
+        </span>
+        {!daPessoa ? (
+          <span>ainda não salvo</span>
+        ) : usadoEm && usadoEm.length > 0 ? (
+          <>
+            <span>usado em</span>
+            <Botao ref={ancoraDoUsado} variante="quieto" altura={24} aria-haspopup="dialog" aria-expanded={usadoAberto} onClick={() => setUsadoAberto((a) => !a)}>
+              {usadoEmNaLista(usadoEm.length)}
+            </Botao>
+          </>
+        ) : (
+          <span>{usadoEm ? "não usado em nenhum trabalho" : "…"}</span>
+        )}
+      </div>
+      {usadoAberto && usadoEm ? (
+        <Janelinha nome={`Trabalhos que usam ${nome}`} titulo="Usado em" apoio={usadoEmNaLista(usadoEm.length)} ancora={ancoraDoUsado} largura={300} aoFechar={() => setUsadoAberto(false)} devolverFoco={ancoraDoUsado}>
+          <ul className="em-usado-lista">
+            {usadoEm.map((t, i) => (
+              <li key={`${t}-${i}`}>{t}</li>
+            ))}
+          </ul>
+        </Janelinha>
+      ) : null}
     </header>
+  );
+
+  const rodape = (
+    <footer className="md-estado em-pe" aria-label="Estado do modelo">
+      <span>Texto de exemplo</span>
+      <span className="md-estado__resto em-pe__mudancas" data-mudou={naoSalvas.length ? "" : undefined} role="status">
+        {naoSalvas.length === 0 ? "Nada por salvar" : naoSalvas.length === 1 ? "1 mudança por salvar" : `${naoSalvas.length} mudanças por salvar`}
+      </span>
+    </footer>
   );
 
   const alterados = useMemo(() => {
@@ -300,15 +346,14 @@ function EditorAberto({
   const escolherComoCitar = (id: string) => {
     if (!comoCitar) return;
     const r = modeloComComoCitar(deCima, atualAgora.current, comoCitar, id, estilosEmbutidos());
-    if (!r.ok) return setAviso(`Não consegui usar essa forma de citar: ${r.erro}`);
+    if (!r.ok) return void avisar({ texto: `Não consegui usar essa forma de citar: ${r.erro}`, erro: true });
     try {
       somar(r.modelo);
     } catch (e) {
-      return setAviso(`Não consegui usar essa forma de citar: ${(e as Error).message}`);
+      return void avisar({ texto: `Não consegui usar essa forma de citar: ${(e as Error).message}`, erro: true });
     }
     atualAgora.current = r.modelo;
     setAtual(r.modelo);
-    setAviso(null);
   };
 
   /** O que o painel mostra para um item do índice: as regras da parte e, antes delas, o estilo ou a nota do estilo importado. */
@@ -321,17 +366,7 @@ function EditorAberto({
         linhas: linhasDaParte(id, alvo.linhas ?? [], comoCitar),
         // O grupo "Notas" (14e): as regras do sistema de notas e as três da Nota de rodapé, juntas.
         ...(grupoDasNotasNoEditor(resolvido, comoCitar) ? { grupo: grupoDasNotasNoEditor(resolvido, comoCitar) } : {}),
-        antes: (
-          <fieldset className="em-estilo em-como-citar">
-            <legend className="pc-rotulo">Como citar</legend>
-            {comoCitar.opcoes.map((o) => (
-              <label key={o.id} className="opcao-escolha">
-                <input type="radio" name="como-citar" checked={comoCitar.atual === o.id} onChange={() => escolherComoCitar(o.id)} />
-                <span>{o.rotulo}</span>
-              </label>
-            ))}
-          </fieldset>
-        ),
+        antes: <CartaoComoCitar comoCitar={comoCitar} aoEscolher={escolherComoCitar} />,
       };
     }
     // O número na frente de cada referência só vale no numérico do Apud (14b-2); fora dele, a linha não aparece.
@@ -339,27 +374,14 @@ function EditorAberto({
     if (id === "g-estilo") {
       return {
         ...alvo,
-        antes: (
-          <div className="em-estilo">
-            <p className="pc-rotulo">Estilo das referências</p>
-            <p className="em-estilo-nome">
-              <b>{nomeDoEstilo || "nenhum"}</b>
-              {estiloProprio ? <span className="pc-alterado">Alterado</span> : <span className="pc-origem">da {nomeDeCima}</span>}
-            </p>
-            {doEstiloImportado && <p className="pc-nota">Este estilo vem da revista; confira o resultado na Prévia.</p>}
-            <button type="button" className="btn" onClick={() => setJanela("estilo")}>
-              Trocar o estilo…
-            </button>
-            <p className="pc-nota">As mudanças abaixo valem por cima de qualquer estilo, também o de uma revista. “Como no estilo” não muda nada.</p>
-          </div>
-        ),
+        antes: <CartaoDoEstilo nomeDoEstilo={nomeDoEstilo} proprio={estiloProprio} importado={doEstiloImportado} nomeDeCima={nomeDeCima} aoTrocar={() => setJanela("estilo")} />,
       };
     }
     if (id === "b-instituicao") {
       return {
         ...alvo,
         antes: (
-          <DadosDaInstituicaoNoEditor
+          <CartaoDaInstituicao
             proprios={atual.dadosDaInstituicao ?? {}}
             deCima={deCima.dadosDaInstituicao ?? {}}
             logo={resolvido.dadosDaInstituicao?.logo}
@@ -380,21 +402,7 @@ function EditorAberto({
     if (id === "a-fundo") {
       return {
         ...alvo,
-        antes: (
-          <div className="em-fundo">
-            <ImagemDoModeloNoEditor
-              rotulo="Imagem de fundo"
-              alt="A imagem de fundo do modelo"
-              imagem={resolvido.dadosDaInstituicao?.imagemDeFundo}
-              propria={!!atual.dadosDaInstituicao?.imagemDeFundo}
-              tirar="Tirar a imagem de fundo"
-              tipos={TIPOS_DA_FICHA}
-              ler={lerFichaDoArquivo}
-              aoTrocar={escolherFundo}
-            />
-            <p className="pc-nota">O papel timbrado ou a moldura: a imagem fica atrás do texto, e o modelo diz em que páginas ela sai.</p>
-          </div>
-        ),
+        antes: <CartaoDoFundo imagem={resolvido.dadosDaInstituicao?.imagemDeFundo} propria={!!atual.dadosDaInstituicao?.imagemDeFundo} nomeDeCima={nomeDeCima} aoTrocar={escolherFundo} />,
       };
     }
     // 3n-4d: as palavras de um idioma, cada uma ao lado da tradução.
@@ -442,8 +450,11 @@ function EditorAberto({
     porModelo,
     marco,
     cabecalho,
+    rodape,
     alvoDoItem,
-    indice: (abrir, atualNoPainel) => <IndiceDoModelo deCima={deCima} modelo={resolvido} alterados={alterados} atual={atualNoPainel} aoAbrir={abrir} nomeDeCima={nomeDeCima} />,
+    indice: (abrir, atualNoPainel, gaveta) => (
+      <IndiceDasRegras deCima={deCima} modelo={resolvido} alterados={alterados} atual={atualNoPainel} aoAbrir={abrir} nomeDeCima={nomeDeCima} aoEsconder={gaveta.aoEsconder} aoEscolher={gaveta.aoEscolher} />
+    ),
   };
 
   const nomesDoApud = modelos.doApud.map((m) => m.identificacao.nome);
@@ -457,42 +468,47 @@ function EditorAberto({
           <JanelaDoNome
             titulo="Salvar como modelo novo"
             explicacao={`O modelo novo vem de ${nomeDeCima}, com as ${naoSalvas.length === 1 ? "mudança" : `${naoSalvas.length} mudanças`} que você fez. Fica em Seus modelos, para usar nos trabalhos.`}
+            rotuloDoCampo="Nome do modelo"
             inicial={nome}
             problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}
             botao="Salvar o modelo"
             aoCancelar={() => setJanela(null)}
-            aoConfirmar={gravar}
+            aoConfirmar={(n) => gravar(n.trim().replace(/\s+/g, " "))}
           />
         ) : (
           <JanelaDoNome
             titulo={`Salvar ${nome}`}
-            explicacao={
-              <>
-                Sobe para a revisão {edicao.salvo.identificacao.revisao + 1}. Os trabalhos que usam este modelo vão mostrar o aviso “o modelo mudou”, e cada um decide o que aceita. Escreva, se quiser, o que mudou: aparece nesse aviso.
-              </>
-            }
+            explicacao={`Sobe para a revisão ${edicao.salvo.identificacao.revisao + 1}. Os trabalhos que usam este modelo vão mostrar o aviso “o modelo mudou”, e cada um decide o que aceita. Escreva, se quiser, o que mudou: aparece nesse aviso.`}
             inicial={resumoDasMudancas(naoSalvas, nomeDeCima)}
             rotuloDoCampo="O que mudou (opcional)"
+            opcional
             problema={() => undefined}
             botao="Salvar modelo"
             aoCancelar={() => setJanela(null)}
-            aoConfirmar={gravar}
+            aoConfirmar={(n) => gravar(n.trim().replace(/\s+/g, " "))}
           />
         ))}
       {janela === "estilo" && <JanelaDoEstilo nomeDeCima={nomeDeCima} temProprio={estiloProprio} aoTrocar={trocarEstilo} aoCancelar={() => setJanela(null)} />}
       {janela === "sair" && (
-        <Janela idDoTitulo="titulo-sair-do-editor" titulo="Sair sem salvar?" aoFechar={() => setJanela(null)} classe="janela-do-nome" focoInicial="button.primario">
-          <p className="dica-form">
-            {naoSalvas.length === 1 ? "Uma mudança ainda não foi salva no modelo. Se sair agora, ela se perde." : `${naoSalvas.length} mudanças ainda não foram salvas no modelo. Se sair agora, elas se perdem.`}
-          </p>
-          <div className="troca-botoes">
-            <button type="button" className="btn" onClick={aoVoltar}>
-              Sair sem salvar
-            </button>
-            <button type="button" className="btn primario" onClick={() => setJanela("salvar")}>
-              Salvar…
-            </button>
-          </div>
+        <Janela
+          titulo="Sair sem salvar?"
+          aoFechar={() => setJanela(null)}
+          largura={480}
+          acoes={
+            <>
+              <Botao altura={36} onClick={() => setJanela(null)}>
+                Voltar ao modelo
+              </Botao>
+              <Botao altura={36} variante="perigoso" onClick={aoVoltar}>
+                Sair sem salvar
+              </Botao>
+              <Botao altura={36} variante="principal" data-foco-inicial onClick={() => setJanela("salvar")}>
+                Salvar…
+              </Botao>
+            </>
+          }
+        >
+          <p className="em-frase-da-janela">{naoSalvas.length === 1 ? "Uma mudança ainda não foi salva no modelo. Se sair agora, ela se perde." : `${naoSalvas.length} mudanças ainda não foram salvas no modelo. Se sair agora, elas se perdem.`}</p>
         </Janela>
       )}
     </>
@@ -511,327 +527,10 @@ function resumoDasMudancas(m: ReturnType<typeof mudancasNaoSalvas>, nomeDeCima: 
   return texto.length > 110 ? `${partes.length} regras mudadas no Editor de modelo.` : texto;
 }
 
-// ---------------------------------------------------------------------------
-// O índice
-
-function IndiceDoModelo({
-  deCima,
-  modelo,
-  alterados,
-  atual,
-  aoAbrir,
-  nomeDeCima,
-}: {
-  deCima: ModeloResolvido;
-  modelo: ModeloResolvido;
-  alterados: Set<string>;
-  atual: string | null;
-  aoAbrir: (elemento: string, linha?: string) => void;
-  nomeDeCima: string;
-}) {
-  const [busca, setBusca] = useState("");
-  const [soMudou, setSoMudou] = useState(false);
-  const achados = useMemo(() => buscarRegras(deCima, modelo, busca), [deCima, modelo, busca]);
-  const cadeia = modelo.cadeia.map((c) => c.nome);
-  return (
-    <nav className="em-indice" aria-label="Índice do modelo">
-      <label className="em-busca">
-        <Icone nome="lupa" tamanho={15} />
-        <span className="oculto">Procurar regra</span>
-        <input
-          type="search"
-          value={busca}
-          placeholder="Procurar regra (ex.: recuo)"
-          onChange={(e) => setBusca(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && busca) {
-              e.stopPropagation();
-              setBusca("");
-            }
-          }}
-        />
-      </label>
-      {busca.trim() ? (
-        <div className="em-achados" role="list" aria-label="Regras achadas">
-          <p className="em-contagem">{achados.length ? (achados.length === 1 ? "1 regra" : `${achados.length} regras`) : "Nenhuma regra com essas palavras."}</p>
-          {achados.map((a) => (
-            <button key={`${a.elemento}/${a.linha ?? ""}`} type="button" role="listitem" className={`em-item em-achado ${atual === a.elemento ? "on" : ""}`} onClick={() => aoAbrir(a.elemento, a.linha)}>
-              <span>{a.rotulo}</span>
-              <span className="em-onde">{a.onde}</span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <>
-          <button type="button" role="switch" aria-checked={soMudou} className={`janelinha-chave em-so-mudou ${soMudou ? "on" : ""}`} onClick={() => setSoMudou((v) => !v)}>
-            <span>Só o que mudou</span>
-            <span className="janelinha-tg" aria-hidden="true" />
-          </button>
-          <p className="em-cadeia" title="De onde o modelo vem: cada um muda só o que precisa do de cima.">
-            {cadeia.slice(0, -1).join(" › ")} › <b>este modelo</b>
-          </p>
-          {soMudou && alterados.size === 0 && <p className="dica em-vazio">Nada mudou ainda: este modelo segue {nomeDeCima} em tudo.</p>}
-          {MODULOS.map((m) => {
-            const itens = soMudou ? m.itens.filter((i) => alterados.has(i.id)) : m.itens;
-            if (soMudou && !itens.length) return null;
-            const quantos = m.itens.filter((i) => alterados.has(i.id)).length;
-            return (
-              <section key={m.letra} className="em-modulo" aria-label={`${m.letra} · ${m.nome}`}>
-                <h3>
-                  <span>
-                    {m.letra} · {m.nome}
-                  </span>
-                  {quantos > 0 && <span className="em-numero" title={`${quantos} ${quantos === 1 ? "elemento mudado" : "elementos mudados"}`}>{quantos}</span>}
-                </h3>
-                {itens.map((i) => (
-                  <button key={i.id} type="button" className={`em-item ${atual === i.id ? "on" : ""}`} aria-current={atual === i.id ? "true" : undefined} onClick={() => aoAbrir(i.id)}>
-                    <span>{i.nome}</span>
-                    {alterados.has(i.id) && <span className="em-ponto" aria-label="alterado" title="Alterado neste modelo" />}
-                  </button>
-                ))}
-                {m.depois && !soMudou && <p className="em-depois">{m.depois}</p>}
-              </section>
-            );
-          })}
-        </>
-      )}
-    </nav>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Trocar o estilo das referências (4b-6b)
-
-/** "Trocar o estilo…": o do modelo de cima, ou o de uma revista (a mesma busca do "Novo modelo…"). */
-function JanelaDoEstilo({
-  nomeDeCima,
-  temProprio,
-  aoTrocar,
-  aoCancelar,
-}: {
-  nomeDeCima: string;
-  temProprio: boolean;
-  aoTrocar: (e: EstiloEscolhido | null) => void;
-  aoCancelar: () => void;
-}) {
-  const [daRevista, setDaRevista] = useState(true);
-  const [escolhido, setEscolhido] = useState<EstiloEscolhido | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  return (
-    <Janela idDoTitulo="titulo-do-estilo" titulo="Trocar o estilo das referências" aoFechar={aoCancelar} classe="janela-do-nome janela-do-novo-modelo" focoInicial="input[type=search]">
-      <p className="dica-form">O estilo monta a lista de referências (e, num estilo de revista, também a chamada no texto). As mudanças por cima do estilo continuam valendo.</p>
-      <fieldset className="grupo-form gl-estilo">
-        <legend>Estilo das referências</legend>
-        <label className="opcao-escolha">
-          <input type="radio" name="estilo-do-editor" checked={!daRevista} onChange={() => setDaRevista(false)} />
-          <span>O da {nomeDeCima}{temProprio ? "" : " (o de agora)"}</span>
-        </label>
-        <label className="opcao-escolha">
-          <input type="radio" name="estilo-do-editor" checked={daRevista} onChange={() => setDaRevista(true)} />
-          <span>O de uma revista</span>
-        </label>
-        {daRevista && <EscolhaDoEstilo escolhido={escolhido} aoEscolher={setEscolhido} abrirCatalogo={catalogoDoApud} />}
-      </fieldset>
-      {erro && (
-        <p className="erro-form" role="alert">
-          {erro}
-        </p>
-      )}
-      <div className="troca-botoes">
-        <button type="button" className="btn" onClick={aoCancelar}>
-          Cancelar
-        </button>
-        <button
-          type="button"
-          className="btn primario"
-          onClick={() => {
-            if (daRevista && !escolhido) return setErro("Escolha o estilo da revista: procure pelo nome dela ou importe o arquivo .csl que ela mandou.");
-            try {
-              aoTrocar(daRevista ? escolhido : null);
-            } catch (e) {
-              setErro((e as Error).message);
-            }
-          }}
-        >
-          Usar este estilo
-        </button>
-      </div>
-    </Janela>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Os dados da instituição e a logo (4b-6c, decisão 5)
-
 /** A capa do modelo pede a peça "logo" em alguma faixa. */
 function capaPedeALogo(m: ModeloResolvido): boolean {
   return ["peças do topo", "peças do meio", "peças do pé"].some((p) => {
     const v = valorEfetivo(m, "abertura.capa", p)?.valor;
     return v?.tipo === "lista" && v.itens.includes("logo");
   });
-}
-
-const CAMPOS_DA_INSTITUICAO: Array<{ campo: "instituicao" | "curso" | "cidade"; rotulo: string }> = [
-  { campo: "instituicao", rotulo: "Nome da instituição" },
-  { campo: "curso", rotulo: "Curso" },
-  { campo: "cidade", rotulo: "Cidade" },
-];
-
-function DadosDaInstituicaoNoEditor({
-  proprios,
-  deCima,
-  logo,
-  logoNaCapa,
-  nomeDeCima,
-  aoMudar,
-  aoTrocarLogo,
-  aoPorNaCapa,
-}: {
-  proprios: DadosDaInstituicao;
-  deCima: DadosDaInstituicao;
-  logo: Imagem | undefined;
-  logoNaCapa: boolean;
-  nomeDeCima: string;
-  aoMudar: (d: DadosDaInstituicao) => void;
-  aoTrocarLogo: (logo: Imagem | null) => void;
-  aoPorNaCapa: () => void;
-}) {
-  return (
-    <div className="em-instituicao">
-      <p className="pc-nota">O nome, o curso e a cidade já vêm preenchidos num trabalho novo com este modelo (depois, são do trabalho). A logo sai onde o modelo pede a peça “logo”.</p>
-      {CAMPOS_DA_INSTITUICAO.map(({ campo, rotulo }) => (
-        <CampoDaInstituicao
-          key={campo}
-          rotulo={rotulo}
-          valor={proprios[campo] ?? ""}
-          deCima={deCima[campo]}
-          nomeDeCima={nomeDeCima}
-          aoMudar={(v) => aoMudar({ ...proprios, [campo]: v })}
-        />
-      ))}
-      <ImagemDoModeloNoEditor
-        rotulo="Logo"
-        alt="A logo do modelo"
-        imagem={logo}
-        propria={!!proprios.logo}
-        tirar="Tirar a logo"
-        tipos={TIPOS_ACEITOS}
-        ler={lerImagemDoArquivo}
-        aoTrocar={aoTrocarLogo}
-      />
-      {logo && !logoNaCapa && (
-        <p className="pc-nota">
-          A capa deste modelo ainda não tem a logo.{" "}
-          <button type="button" className="pc-voltar" onClick={aoPorNaCapa}>
-            Pôr a logo no Topo da capa
-          </button>
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** Uma imagem que o modelo guarda inteira (a logo; desde a 3n-1a, a imagem de fundo): escolher, trocar e tirar. */
-function ImagemDoModeloNoEditor({
-  rotulo,
-  alt,
-  imagem,
-  propria,
-  tirar,
-  tipos,
-  ler,
-  aoTrocar,
-}: {
-  rotulo: string;
-  alt: string;
-  imagem: Imagem | undefined;
-  /** A imagem é deste modelo (e não do de cima): só então ela pode ser tirada aqui. */
-  propria: boolean;
-  tirar: string;
-  tipos: string;
-  ler: (arquivo: File) => Promise<Imagem>;
-  aoTrocar: (imagem: Imagem | null) => void;
-}) {
-  const [lendo, setLendo] = useState(false);
-  const [problema, setProblema] = useState<string | null>(null);
-  // Espera pequena (0d-6): ler e reduzir uma foto grande pode demorar.
-  const esperaDaImagem = useEspera(lendo);
-  const escolher = async () => {
-    setProblema(null);
-    setLendo(true);
-    try {
-      const nova = await escolherArquivo(tipos, ler);
-      if (nova) aoTrocar(nova);
-    } catch (e) {
-      setProblema(e instanceof ImagemRecusada ? e.message : "Não consegui usar essa imagem. Tente outro arquivo.");
-    } finally {
-      setLendo(false);
-    }
-  };
-  const ocupado = lendo || esperaDaImagem.visivel;
-  const botao = (texto: string) => (
-    <button type="button" className="btn" disabled={ocupado} onClick={() => void escolher()}>
-      {ocupado ? (
-        <>
-          {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
-          Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
-        </>
-      ) : (
-        texto
-      )}
-    </button>
-  );
-  return (
-    <>
-      <p className="pc-rotulo em-rotulo-logo">{rotulo}</p>
-      {imagem ? (
-        <div className="em-logo">
-          {/* Um PDF (a imagem de fundo pode ser um) não tem miniatura: vai o nome do arquivo. */}
-          {imagem.formato === "pdf" ? <span className="em-logo-pdf">{imagem.nome ?? "PDF"}</span> : <img src={enderecoDaImagem(imagem)} alt={alt} />}
-          <div className="em-logo-botoes">
-            {botao("Trocar a imagem…")}
-            {propria && (
-              <button type="button" className="btn" onClick={() => aoTrocar(null)}>
-                {tirar}
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        botao("Escolher a imagem…")
-      )}
-      {problema && (
-        <p className="janelinha-erro" role="alert">
-          {problema}
-        </p>
-      )}
-    </>
-  );
-}
-
-/** Um campo que escreve ao sair dele ou com Enter; vazio, segue o modelo de cima. Esc desfaz. */
-function CampoDaInstituicao({ rotulo, valor, deCima, nomeDeCima, aoMudar }: { rotulo: string; valor: string; deCima?: string; nomeDeCima: string; aoMudar: (v: string) => void }) {
-  const [rascunho, setRascunho] = useState(valor);
-  useEffect(() => setRascunho(valor), [valor]);
-  return (
-    <label className="campo-form em-campo">
-      <span>
-        {rotulo}
-        {valor ? <span className="pc-alterado">Alterado</span> : deCima ? <span className="pc-origem">da {nomeDeCima}</span> : null}
-      </span>
-      <input
-        value={rascunho}
-        placeholder={deCima ?? "vazio: o trabalho preenche"}
-        onChange={(e) => setRascunho(e.target.value)}
-        onBlur={() => rascunho.trim() !== valor && aoMudar(rascunho.trim())}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            setRascunho(valor);
-          }
-        }}
-      />
-    </label>
-  );
 }

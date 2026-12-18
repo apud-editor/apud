@@ -8,16 +8,16 @@ import { porCimaDe } from "../modelos/herdar";
 import { modeloNoIdioma } from "../modelos/idiomas";
 import { GRUPOS_DE_PALAVRAS } from "../modelos/palavras-dos-idiomas";
 import { valorEfetivo } from "../modelos/herdar";
-import { buscarRegras, elementosAlterados, itemDoIndice, MODULOS } from "./editor-de-modelo";
+import { buscarRegras, elementosAlterados, itemDoIndice, ASSUNTOS } from "./editor-de-modelo";
 import { ehTabelaDeIdioma, ELEMENTOS_DOS_IDIOMAS, escritaDoCampo, gruposDoIdioma, tituloDoGrupo } from "./idiomas-do-modelo";
 
 const apa = carregarModelo("apa.txt");
 const revista = () => modeloAPartirDe(apa, "Revista X", { codigo: "m-1a2b3c4d", data: "08/12/2026" });
 const linha = (grupos: ReturnType<typeof gruposDoIdioma>, propriedade: string) => grupos.flatMap((g) => g.linhas).find((l) => l.propriedade === propriedade)!;
 
-describe("o módulo H, Idiomas", () => {
+describe("o assunto Idiomas", () => {
   it("tem um item para cada idioma que tem tabela (o português não tem), com o nome do idioma", () => {
-    const h = MODULOS.find((m) => m.letra === "H")!;
+    const h = ASSUNTOS.find((m) => m.id === "idiomas")!;
     expect(h.nome).toBe("Idiomas");
     expect(h.itens.map((i) => i.nome)).toEqual(["Inglês", "Espanhol", "Francês", "Italiano", "Alemão"]);
     expect(h.itens.map((i) => i.elemento)).toEqual(ELEMENTOS_DOS_IDIOMAS);
@@ -106,13 +106,13 @@ describe("escrever no modelo", () => {
 describe("a busca acha as palavras dos idiomas", () => {
   it("pela palavra em português ou pela tradução, com o idioma no nome, e leva a linha dela", () => {
     const achados = buscarRegras(apa, apa, "contents");
-    expect(achados).toContainEqual({ elemento: "idiomas.ingles", linha: "Sumário", rotulo: "Sumário (Inglês)", onde: "H · Inglês" });
+    expect(achados).toContainEqual({ elemento: "idiomas.ingles", linha: "Sumário", rotulo: "Sumário (Inglês)", onde: "Idiomas · Inglês" });
     const porPalavra = buscarRegras(apa, apa, "sumário").filter((a) => a.elemento.startsWith("idiomas."));
     expect(porPalavra.map((a) => a.elemento).sort()).toEqual([...ELEMENTOS_DOS_IDIOMAS].sort());
   });
 
   it("o nome do idioma acha o idioma, não as cem palavras dele", () => {
     const achados = buscarRegras(apa, apa, "francês");
-    expect(achados.filter((a) => a.elemento === "idiomas.frances")).toEqual([{ elemento: "idiomas.frances", rotulo: "Francês", onde: "H · Idiomas" }]);
+    expect(achados.filter((a) => a.elemento === "idiomas.frances")).toEqual([{ elemento: "idiomas.frances", rotulo: "Francês", onde: "Idiomas" }]);
   });
 });
