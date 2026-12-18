@@ -125,9 +125,9 @@ describe("Configurações do trabalho", () => {
     expect(interruptorLigado(configuracoes("trabalho", "ABNT", abertura({ semIdentificacao: true })), "Versão sem identificação")).toBe(true);
     expect(html).toContain("Tipo de trabalho");
     expect(html).toContain('value="Trabalho de disciplina"');
-    // M-40: todos os modelos que o trabalho pode usar, numa lista só, com o do trabalho marcado.
-    expect(html).toMatch(/role="radio"[^>]*aria-checked="true"[^>]*>[\s\S]*?ABNT/);
-    expect(html).toContain("APA");
+    // M-40: todos os modelos que o trabalho pode usar, numa lista só (e não dois círculos), com o do trabalho no campo.
+    expect(html).toContain('value="ABNT"');
+    expect(html).not.toContain('role="radio"');
     // 3n-3a: o idioma do trabalho (a lista dos seis está em configuracoes.test.tsx).
     expect(html).toContain('value="Português"');
     expect(html).not.toContain("<select");

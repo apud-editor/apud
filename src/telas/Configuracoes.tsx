@@ -5,7 +5,6 @@ import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { Linha } from "../editor/LinhaNaTela";
 import { Botao } from "../pecas/Botao";
 import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
-import { EscolhaComDescricao } from "../pecas/Escolha";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import Icone from "../pecas/Icone";
 import { Interruptor } from "../pecas/Interruptor";
@@ -353,11 +352,11 @@ export default function Configuracoes(p: Props) {
       </LinhaDaJanela>
       {/* M-40: todos os modelos que o trabalho pode usar, os do Apud e os da pessoa, numa lista só. */}
       <LinhaDaJanela id="cfg-modelo" rotulo="Modelo">
-        <EscolhaComDescricao
+        <ListaDaJanela
+          id="cfg-modelo"
           rotulo="Modelo do trabalho"
-          valor={p.modelo.identificacao.id}
-          aoMudar={p.aoTrocarNorma}
-          opcoes={[...p.modelos.filter((m) => m.grupo === "apud"), ...p.modelos.filter((m) => m.grupo === "pessoa")].map((m) => ({ valor: m.id, rotulo: m.nome, ...(m.grupo === "pessoa" ? { descricao: "Seu modelo" } : {}) }))}
+          valor={p.modelo.identificacao.nome}
+          itens={modelosParaLista(p.modelos, p.modelo.identificacao.id, p.aoTrocarNorma)}
         />
       </LinhaDaJanela>
       {/* 3n-3a: o idioma do trabalho, que vale para o texto todo (a hifenização, as aspas e as palavras do modelo). */}
@@ -529,4 +528,12 @@ function ListaDaJanela({ id, rotulo, valor, itens }: { id: string; rotulo: strin
       lista={(idDaLista, ancora) => <Menu papel="lista" id={idDaLista} rotulo={rotulo} ancora={ancora} aoFechar={() => setAberta(false)} itens={itens} />}
     />
   );
+}
+
+/** Todos os modelos que o trabalho pode usar numa lista só: os do Apud e, depois de uma linha fina, os da pessoa. Entram modelos novos sem mudar a tela. */
+function modelosParaLista(modelos: { id: string; nome: string; grupo: string }[], atual: string, aoTrocar: (id: string) => void): ItemDoMenu[] {
+  const item = (m: { id: string; nome: string; grupo: string }): ItemDoMenu => ({ tipo: "item", id: m.id, rotulo: m.nome, marcado: m.id === atual, aoEscolher: () => aoTrocar(m.id) });
+  const doApud = modelos.filter((m) => m.grupo === "apud").map(item);
+  const daPessoa = modelos.filter((m) => m.grupo === "pessoa").map(item);
+  return daPessoa.length ? [...doApud, { tipo: "grupo", id: "seus-modelos", rotulo: "Seus modelos" }, ...daPessoa] : doApud;
 }

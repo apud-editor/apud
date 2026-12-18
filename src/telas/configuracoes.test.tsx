@@ -308,6 +308,8 @@ function abrir(
     blocos?: BlocoDaAbertura[];
     tiposNoTexto?: string[];
     aoEditarNaAbertura?: (bloco?: number) => void;
+    modelos?: Array<{ id: string; nome: string; grupo: "apud" | "pessoa" }>;
+    aoTrocarNorma?: (id: string) => void;
   } = {},
 ) {
   const base = opcoes.norma === "apa" ? apa : abnt;
@@ -329,11 +331,11 @@ function abrir(
       nomeDaNorma: base.identificacao.nome,
       modelo: base,
       lerModelo: () => modelo,
-      modelos: [{ id: "abnt", nome: "ABNT", grupo: "apud" as const }],
+      modelos: opcoes.modelos ?? [{ id: "abnt", nome: "ABNT", grupo: "apud" as const }],
       escolhas: escolhasDoTrabalho(perfil.modelo, ajustes),
       aoMudarDados: () => {},
       aoMudarAbertura: () => {},
-      aoTrocarNorma: () => {},
+      aoTrocarNorma: opcoes.aoTrocarNorma ?? (() => {}),
       aoEscolher: () => {},
       aoMudarTodos: (elemento: string, escrita: Escrita) => {
         gravacoes.push([elemento, escrita]);
@@ -420,6 +422,28 @@ describe("a janela aberta", () => {
     expect(document.body.querySelector(".pc-cadeado")).toBeNull();
     const nome = document.body.querySelector<HTMLElement>('.pc-linha[data-propriedade="tamanho"] .pc-rotulo')!;
     expect(nome.getAttribute("title")).toContain("Você pode mudar");
+  });
+
+  it("o Modelo é uma lista só, que cresce com os modelos novos: os do Apud, “Seus modelos” e a escolha troca o modelo (M-40)", () => {
+    const trocas: string[] = [];
+    abrir({
+      assunto: "trabalho",
+      modelos: [
+        { id: "abnt", nome: "ABNT", grupo: "apud" },
+        { id: "apa", nome: "APA", grupo: "apud" },
+        { id: "vancouver", nome: "Vancouver", grupo: "apud" },
+        { id: "revista-x", nome: "Revista X", grupo: "pessoa" },
+      ],
+      aoTrocarNorma: (id) => trocas.push(id),
+    });
+    expect(document.body.querySelector('[role="radio"]')).toBeNull();
+    const campo = document.body.querySelector<HTMLInputElement>("input#cfg-modelo")!;
+    expect(campo.value).toBe("ABNT");
+    abrirALista(campo);
+    expect(linhasDaLista()).toEqual(expect.arrayContaining(["ABNT", "APA", "Vancouver", "Revista X"]));
+    expect(document.body.textContent).toContain("Seus modelos");
+    escolherNaLista(campo, "Vancouver");
+    expect(trocas).toEqual(["vancouver"]);
   });
 
   it("o valor do modelo não leva “Do modelo ABNT” nem “padrão” embaixo; o nome da norma fica na lista; mudar traz só “na ABNT: …”", () => {
