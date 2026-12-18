@@ -255,30 +255,15 @@
 .ap-menu[data-painel] .ap-menu__escopo {
   padding-bottom: var(--esp-10);
 }
-/* O alcance no alto (revisão do Francisco, 18/12/2026): as três opções com a mesma largura, um contorno fino, e a
-   escolhida no mesmo azul da linha marcada da lista (fundo `marcado`, letra `destaque`). */
+/* O alcance no alto (revisão do Francisco, 18/12/2026): a escolha entre poucas de sempre, com as três opções da mesma
+   largura. */
 .ap-menu__escopo[data-alcance] .ap-escolha {
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
-  gap: var(--esp-2);
-  padding: var(--esp-2);
-  border: 1px solid var(--borda);
-  border-radius: var(--canto-8);
-  background: transparent;
 }
 .ap-menu__escopo[data-alcance] .ap-escolha__opcao {
-  height: var(--altura-28);
   padding: 0 var(--esp-4);
-  border-radius: var(--canto-6);
-}
-.ap-menu__escopo[data-alcance] .ap-escolha__opcao:is(:hover, [data-forcar~="hover"]):not(:disabled, [aria-checked="true"]) {
-  background: var(--hover);
-}
-.ap-menu__escopo[data-alcance] .ap-escolha__opcao[aria-checked="true"] {
-  background: var(--marcado);
-  box-shadow: none;
-  color: var(--destaque);
 }
 
 /* A frase: o que vai mudar, logo acima da lista (uma ou duas linhas; o alcance, no alto, não sai do lugar). */
