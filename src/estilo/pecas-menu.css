@@ -246,12 +246,21 @@
 /* O menu de um campo da barra (R6k-4): o alcance no alto, a frase, a fileira de valores e o pé. É um painel (role
    "dialog"); a regra da peça está em documentos/consulta/sistema-de-design.md, seção 5, "Menu". */
 
+/* O painel: uma margem só (12 px) para o alcance, a frase, a faixa de valores e o pé. */
+.ap-menu[data-painel] {
+  width: 296px;
+  padding: var(--esp-12);
+}
+.ap-menu[data-painel] .ap-menu__escopo {
+  padding-bottom: var(--esp-10);
+}
+
 /* A frase: o que vai mudar. Sempre duas linhas de altura, para o menu não pular quando ela muda. */
 .ap-menu__frase {
   box-sizing: content-box;
   flex: none;
   min-height: calc(2 * var(--letra-apoio) * var(--letra-apoio-linha));
-  padding: 0 var(--esp-4) var(--esp-8);
+  padding: 0 0 var(--esp-10);
   color: var(--texto-2);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
@@ -261,11 +270,15 @@
   color: var(--texto);
 }
 
-/* Os valores: botões de 42 px lado a lado; o "Outro" fica com o resto da linha. */
+/* Os valores: uma faixa só, com um contorno e linhas finas entre os valores (como um seletor de poucas opções); o
+   "Outro" é um pouco mais largo. Quando um valor leva o nome do modelo embaixo, todos os números sobem juntos, para
+   ficarem na mesma linha. */
 .ap-menu__fileira {
   display: flex;
   flex: none;
-  gap: var(--esp-4);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  overflow: hidden;
 }
 .ap-menu__valor {
   box-sizing: border-box;
@@ -274,18 +287,24 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 42px;
+  height: 44px;
   padding: 0;
-  border: 1px solid var(--linha);
-  border-radius: var(--canto-8);
+  border: 0;
+  border-right: 1px solid var(--linha);
+  border-radius: 0;
   background: transparent;
   color: var(--texto);
   font: inherit;
   cursor: pointer;
 }
+.ap-menu__valor:last-child {
+  border-right: 0;
+}
 .ap-menu__valor--outro {
-  flex: 1 1 auto;
+  flex-grow: 1.4;
 }
 .ap-menu__valor-numero {
   font-size: var(--letra-base);
@@ -293,8 +312,15 @@
 }
 /* O nome do modelo embaixo do valor que ele pede: uma linha só; o nome comprido (o modelo da pessoa) termina em "…" e
    aparece inteiro na dica. */
+.ap-menu__fileira:has(.ap-menu__valor-nota) .ap-menu__valor-numero {
+  translate: 0 calc(-1 * var(--esp-6));
+}
 .ap-menu__valor-nota {
-  max-width: 100%;
+  position: absolute;
+  bottom: var(--esp-2);
+  left: 0;
+  right: 0;
+  text-align: center;
   padding: 0 var(--esp-2);
   box-sizing: border-box;
   overflow: hidden;
@@ -310,11 +336,10 @@
 }
 .ap-menu__valor:is(:focus-visible, [data-forcar~="foco"]) {
   outline: var(--contorno-foco);
-  outline-offset: var(--contorno-foco-folga);
+  outline-offset: calc(-1 * var(--contorno-foco-folga));
 }
 /* O valor de agora: fundo marcado, letra em destaque, peso 600. */
 .ap-menu__valor[data-marcado] {
-  border-color: transparent;
   background: var(--marcado);
   color: var(--destaque);
   font-weight: 600;
@@ -335,10 +360,10 @@
 .ap-menu__outro-campo {
   box-sizing: border-box;
   width: 100%;
-  height: 42px;
+  height: 44px;
   padding: 0 var(--esp-8);
-  border: 1px solid var(--borda);
-  border-radius: var(--canto-8);
+  border: 0;
+  border-radius: 0;
   background: var(--campo);
   color: var(--texto);
   font: inherit;
@@ -351,29 +376,36 @@
 
 /* No painel, a lista (o alinhamento) não rola: são poucas linhas. */
 .ap-menu[data-painel] .ap-menu__lista {
+  margin: 0 calc(-1 * var(--esp-8));
   overflow-y: visible;
 }
 
-/* O pé: o interruptor e a ação, separados dos valores por uma linha fina. Valem na hora e não fecham o menu. */
+/* O pé: o interruptor e a ação, separados dos valores por uma linha fina, na mesma margem do resto. A ação é um botão
+   pequeno com contorno (não um link). Valem na hora e não fecham o menu. */
 .ap-menu__pe {
   display: flex;
   flex: none;
   flex-direction: column;
-  margin-top: var(--esp-8);
-  padding-top: var(--esp-6);
+  align-items: stretch;
+  gap: var(--esp-8);
+  margin-top: var(--esp-12);
+  padding-top: var(--esp-10);
   border-top: 1px solid var(--linha);
 }
 .ap-menu__pe .ap-interruptor {
+  min-height: var(--altura-28);
+  padding: 0;
   white-space: normal;
 }
 .ap-menu__acao {
   box-sizing: border-box;
-  min-height: var(--altura-32);
-  padding: var(--esp-6) var(--esp-8);
-  border: 0;
+  align-self: flex-start;
+  min-height: var(--altura-28);
+  padding: var(--esp-4) var(--esp-10);
+  border: 1px solid var(--borda);
   border-radius: var(--canto-8);
   background: transparent;
-  color: var(--destaque);
+  color: var(--texto);
   font: inherit;
   text-align: left;
   cursor: pointer;
