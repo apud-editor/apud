@@ -295,7 +295,9 @@ describe("Configurações › Dados do trabalho", () => {
     expect(html).toContain("Banca examinadora");
     expect(html).toContain('value="Marta Ribeiro"');
     expect(html).toContain('value="Caio Matos"');
-    expect(html).toContain("sem data, a folha sai com o espaço para preencher à mão");
+    // A explicação mora no “?” da banca (o cartão só abre com o clique); o resumo da linha diz o que já está preenchido.
+    expect(html).toContain("Sobre a banca examinadora");
+    expect(html).toContain("30/11/2026 · 2 membros na banca");
     expect(html).toContain("+ Membro");
   });
 

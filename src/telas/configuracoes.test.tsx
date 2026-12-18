@@ -515,8 +515,8 @@ describe("a janela aberta", () => {
     expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
     apertar("ArrowUp", aba("mais-usadas"));
     // Dá a volta: de Geral, para cima, vai ao último.
-    expect(aba("dados").getAttribute("aria-selected")).toBe("true");
-    apertar("ArrowDown", aba("dados"));
+    expect(aba("fora-da-norma").getAttribute("aria-selected")).toBe("true");
+    apertar("ArrowDown", aba("fora-da-norma"));
     expect(aba("mais-usadas").getAttribute("aria-selected")).toBe("true");
   });
 

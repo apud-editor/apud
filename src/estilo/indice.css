@@ -40,6 +40,7 @@
 @import "./pecas-etiqueta.css";
 @import "./pecas-selecionar.css";
 @import "./pecas-vazio.css";
+@import "./pecas-linha-que-abre.css";
 
 /* As peças que flutuam da R5e-2. */
 @import "./pecas-menu.css";

@@ -106,3 +106,98 @@
 .cfg-conteudo .pc-linha.ed-linha[data-controle="lista"] .pc-controle .ap-campo {
   width: 240px;
 }
+
+/* Dados do trabalho, polimento (R6m-1): a grade de duas colunas com o nome em cima, a autoria e a banca em tabela. */
+.dd-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-12) var(--esp-16);
+  padding: var(--esp-12) var(--esp-16) var(--esp-16);
+}
+.ap-linha-que-abre__corpo > .dd-grade {
+  padding: var(--esp-4) 0 0;
+}
+.dd-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+.dd-campo[data-cheio] {
+  grid-column: 1 / -1;
+}
+.dd-campo > .ap-campo,
+.dd-campo > .cx-area {
+  width: 100%;
+}
+.dd-rotulo {
+  display: flex;
+  align-items: center;
+  min-height: var(--altura-24);
+  gap: var(--esp-4);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.dd-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding: var(--esp-12) var(--esp-16) var(--esp-16);
+}
+.dd-bloco--depois {
+  border-top: 1px solid var(--linha-leve);
+}
+.dd-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+.dd-sub-nome {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.dd-botoes,
+.la-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
+.dd-bloco .dd-erro {
+  margin: 0;
+}
+.dd-autor > .ap-botao-de-icone,
+.linha-afiliacao > .ap-botao-de-icone,
+.mb-acoes > .ap-botao-de-icone {
+  flex: none;
+}
+/* A banca em tabela: Nome, Titulação, Instituição, Função e os três botões da linha. */
+.mb--tabela {
+  gap: var(--esp-6);
+}
+.mb-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--esp-6);
+}
+.mb-linha--cabeca {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.mb-coluna {
+  min-width: 0;
+}
+.mb-coluna .ap-campo {
+  width: 100%;
+}
+.mb-acoes {
+  display: inline-flex;
+  align-items: center;
+  width: calc(3 * var(--altura-28));
+  justify-content: flex-end;
+}

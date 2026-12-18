@@ -61,6 +61,7 @@ export const TRACOS: Record<string, readonly Traco[]> = {
   "iconoir:collapse": [{ t: "path", d: "M20 20L15 15M15 15V19M15 15H19" },{ t: "path", d: "M4 20L9 15M9 15V19M9 15H5" },{ t: "path", d: "M20 4L15 9M15 9V5M15 9H19" },{ t: "path", d: "M4 4L9 9M9 9V5M9 9H5" }],
   "iconoir:refresh": [{ t: "path", d: "M21.8883 13.5C21.1645 18.3113 17.013 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C16.1006 2 19.6248 4.46819 21.1679 8" },{ t: "path", d: "M17 8H21.4C21.7314 8 22 7.73137 22 7.4V3" }],
   "iconoir:nav-arrow-down": [{ t: "path", d: "M6 9L12 15L18 9" }],
+  "iconoir:nav-arrow-up": [{ t: "path", d: "M6 15L12 9L18 15" }],
   "iconoir:nav-arrow-left": [{ t: "path", d: "M15 6L9 12L15 18" }],
   "iconoir:nav-arrow-right": [{ t: "path", d: "M9 6L15 12L9 18" }],
   "iconoir:fast-arrow-left": [{ t: "path", d: "M11 6L5 12L11 18" },{ t: "path", d: "M19 6L13 12L19 18" }],

@@ -9,6 +9,7 @@ import Icone from "../Icone";
 import { Interruptor } from "../Interruptor";
 import { Selecionar } from "../Selecionar";
 import { Vazio } from "../Vazio";
+import { LinhaQueAbre } from "../LinhaQueAbre";
 import GaleriaDasPecasQueFlutuam from "./GaleriaDasPecasQueFlutuam";
 import "./galeria.css";
 
@@ -335,6 +336,25 @@ function GrupoDasEtiquetas() {
   );
 }
 
+function GrupoDasLinhasQueAbrem() {
+  return (
+    <section className="ap-galeria__grupo" id="linha-que-abre" data-grupo="linha-que-abre">
+      <h2>A linha que abre</h2>
+      <div className="cfg-cartao ap-galeria__cartao-estreito">
+        <LinhaQueAbre titulo="Folha de rosto" resumo="A frase da natureza do trabalho sai sozinha">
+          <p className="pc-nota">O conteúdo da seção aparece aqui, dentro do mesmo cartão.</p>
+        </LinhaQueAbre>
+        <LinhaQueAbre titulo="Cabeçalho" resumo="Título curto: Acolhimento em saúde mental" selo="Desligado neste trabalho">
+          <p className="pc-nota">Fechada, a seção guarda o que a pessoa escreveu.</p>
+        </LinhaQueAbre>
+        <LinhaQueAbre titulo="Folha de aprovação" resumo="12/10/2026 · 3 membros na banca" abertaDeInicio>
+          <p className="pc-nota">Aberta de início, para quem já usa a seção.</p>
+        </LinhaQueAbre>
+      </div>
+    </section>
+  );
+}
+
 function GrupoDosVazios() {
   return (
     <section className="ap-galeria__grupo" id="vazio" data-grupo="vazio">
@@ -403,6 +423,7 @@ export default function GaleriaDasPecas() {
       <GrupoDosCampos />
       <GrupoDasEscolhas />
       <GrupoDasEtiquetas />
+      <GrupoDasLinhasQueAbrem />
       <GrupoDosVazios />
       <GaleriaDasPecasQueFlutuam />
     </main>

@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
-import { Botao } from "../pecas/Botao";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import { comMembroNovo, comOrientadorNaBanca, comParteDoMembro, haOrientadorNaBanca, membrosNaTela, moverMembro, PARTES_DO_MEMBRO, ROTULO_DA_PARTE, semMembro } from "./banca";
 
@@ -12,6 +12,8 @@ interface Props {
   funcaoDoOrientador?: string;
   /** O primeiro campo pega o cursor ao abrir (a peça da folha de aprovação). */
   focarAoAbrir?: boolean;
+  /** Em Configurações › Dados (R6m-1, polimento): os membros numa tabela, uma linha por pessoa (Nome, Titulação, Instituição, Função). Na Abertura, a lista de sempre. */
+  emTabela?: boolean;
 }
 
 /**
@@ -20,10 +22,70 @@ interface Props {
  * peça da folha e em Configurações › Dados: os dois escrevem nos mesmos dados.
  * O orientador é o membro que usa o nome do campo Orientador.
  */
-export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = "", focarAoAbrir }: Props) {
+export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = "", focarAoAbrir, emTabela }: Props) {
   const base = useId();
   const membros = membrosNaTela(dados);
   const temOrientador = haOrientadorNaBanca(dados);
+  if (emTabela) {
+    return (
+      <div className="mb mb--tabela" role="group" aria-label="Membros da banca examinadora">
+        {membros.length === 0 && <p className="mb-vazio">Nenhum membro ainda. Ponha o orientador e os outros, na ordem em que devem sair.</p>}
+        {membros.length > 0 && (
+          <div className="mb-linha mb-linha--cabeca" aria-hidden="true">
+            {PARTES_DO_MEMBRO.map((parte) => (
+              <span key={parte} className={`mb-coluna mb-coluna--${parte}`}>
+                {ROTULO_DA_PARTE[parte].rotulo}
+              </span>
+            ))}
+            <span className="mb-acoes" />
+          </div>
+        )}
+        {membros.map((m, i) => {
+          const nome = m.orientador ? "Orientador(a)" : `Membro ${i + 1}`;
+          return (
+            <div key={i} className="mb-linha" role="group" aria-label={nome}>
+              {PARTES_DO_MEMBRO.map((parte) => {
+                const { rotulo, exemplo } = ROTULO_DA_PARTE[parte];
+                return (
+                  <span key={parte} className={`mb-coluna mb-coluna--${parte}`}>
+                    <CampoDeTexto
+                      rotulo={rotulo}
+                      value={m[parte]}
+                      autoComplete="off"
+                      title={parte === "nome" && m.orientador ? "É o nome do campo Orientador: escrever aqui muda lá." : undefined}
+                      placeholder={parte === "funcao" && m.orientador ? funcaoDoOrientador || exemplo : exemplo}
+                      onChange={(texto) => aoMudar(comParteDoMembro(dados, i, parte, texto))}
+                    />
+                  </span>
+                );
+              })}
+              <span className="mb-acoes">
+                <BotaoDeIcone nome={`Subir ${nome.toLowerCase()}`} icone="subir" altura={28} disabled={i === 0} onClick={() => aoMudar(moverMembro(dados, i, "cima"))} />
+                <BotaoDeIcone nome={`Descer ${nome.toLowerCase()}`} icone="descer" altura={28} disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))} />
+                <BotaoDeIcone
+                  nome={m.orientador ? "Tirar o orientador da banca (o nome continua no campo Orientador)" : `Tirar o membro ${i + 1}`}
+                  icone="fechar"
+                  altura={28}
+                  perigoso
+                  onClick={() => aoMudar(semMembro(dados, i))}
+                />
+              </span>
+            </div>
+          );
+        })}
+        <div className="mb-botoes">
+          <Botao variante="quieto" altura={28} onClick={() => aoMudar(comMembroNovo(dados))}>
+            + Membro
+          </Botao>
+          {!temOrientador && (
+            <Botao variante="quieto" altura={28} title="O nome vem do campo Orientador" onClick={() => aoMudar(comOrientadorNaBanca(dados))}>
+              + Orientador
+            </Botao>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mb" role="group" aria-label="Membros da banca examinadora">
       {membros.length === 0 && <p className="mb-vazio">Nenhum membro ainda. Ponha o orientador e os outros, na ordem em que devem sair.</p>}

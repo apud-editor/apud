@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
-import { Botao } from "../pecas/Botao";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import type { FormaDasAfiliacoes, QuandoNumerarAsAfiliacoes } from "../forma/afiliacoes";
 import { alternarLigacao, comNovaAfiliacao, comTextoDaAfiliacao, ligado, moverAfiliacao, previaDasAfiliacoes, semAfiliacao } from "./afiliacoes";
@@ -65,6 +65,7 @@ export default function ListaDeAfiliacoes({
   forma,
   focarAoAbrir,
   comMarcasNosAutores,
+  previaRecolhida,
 }: {
   dados: DadosDoTrabalho;
   aoMudar: (d: DadosDoTrabalho) => void;
@@ -72,7 +73,10 @@ export default function ListaDeAfiliacoes({
   focarAoAbrir?: boolean;
   /** Na Abertura, a ligação com os autores aparece aqui, uma linha por autor (em Dados, ela fica ao lado de cada nome). */
   comMarcasNosAutores?: boolean;
+  /** A prévia de como sai fica fechada atrás de "Ver como sai" (R6m-1, polimento; em Dados). Sem isto, ela fica sempre à vista, como na Abertura. */
+  previaRecolhida?: boolean;
 }) {
+  const [previaAberta, setPreviaAberta] = useState(false);
   const base = useId();
   const lista = dados.afiliacoes ?? [];
   const focar = useRef<number | null>(focarAoAbrir ? Math.max(0, lista.findIndex((a) => !a.texto.trim())) : null);
@@ -102,18 +106,12 @@ export default function ListaDeAfiliacoes({
             autoComplete="off"
             onChange={(v) => aoMudar(comTextoDaAfiliacao(dados, k, v))}
           />
-          <Botao variante="quieto" altura={24} aria-label={`Subir a afiliação ${k + 1}`} disabled={k === 0} onClick={() => aoMudar(moverAfiliacao(dados, k, k - 1))}>
-            ↑
-          </Botao>
-          <Botao variante="quieto" altura={24} aria-label={`Descer a afiliação ${k + 1}`} disabled={k === lista.length - 1} onClick={() => aoMudar(moverAfiliacao(dados, k, k + 1))}>
-            ↓
-          </Botao>
-          <Botao variante="quieto" altura={24} aria-label={`Apagar a afiliação ${k + 1}`} onClick={() => aoMudar(semAfiliacao(dados, k))}>
-            Apagar
-          </Botao>
+          <BotaoDeIcone nome={`Subir a afiliação ${k + 1}`} icone="subir" altura={28} disabled={k === 0} onClick={() => aoMudar(moverAfiliacao(dados, k, k - 1))} />
+          <BotaoDeIcone nome={`Descer a afiliação ${k + 1}`} icone="descer" altura={28} disabled={k === lista.length - 1} onClick={() => aoMudar(moverAfiliacao(dados, k, k + 1))} />
+          <BotaoDeIcone nome={`Apagar a afiliação ${k + 1}`} icone="fechar" altura={28} perigoso onClick={() => aoMudar(semAfiliacao(dados, k))} />
         </div>
       ))}
-      <div>
+      <div className="la-botoes">
         <Botao
           variante="quieto"
           altura={28}
@@ -124,6 +122,11 @@ export default function ListaDeAfiliacoes({
         >
           + Afiliação
         </Botao>
+        {previaRecolhida && previa && previa.linhas.length > 0 && (
+          <Botao variante="quieto" altura={28} icone={previaAberta ? "abrir-lista" : "seta-direita"} aria-expanded={previaAberta} onClick={() => setPreviaAberta((a) => !a)}>
+            Ver como sai
+          </Botao>
+        )}
       </div>
 
       {comMarcasNosAutores && variosAutores && lista.length > 0 && (
@@ -137,13 +140,15 @@ export default function ListaDeAfiliacoes({
         </div>
       )}
 
-      <p className="pc-nota">
-        {variosAutores
-          ? "Os números ao lado de cada autor dizem de quem é cada afiliação. No PDF, os números seguem a ordem dos autores."
-          : "Uma afiliação por linha, como deve sair. Apagando todas, a afiliação volta a ser o curso e a instituição."}
-      </p>
+      {!previaRecolhida && (
+        <p className="pc-nota">
+          {variosAutores
+            ? "Os números ao lado de cada autor dizem de quem é cada afiliação. No PDF, os números seguem a ordem dos autores."
+            : "Uma afiliação por linha, como deve sair. Apagando todas, a afiliação volta a ser o curso e a instituição."}
+        </p>
+      )}
 
-      {previa && previa.linhas.length > 0 && (
+      {previa && previa.linhas.length > 0 && (!previaRecolhida || previaAberta) && (
         <div className="previa-das-afiliacoes" aria-label="Como sai no PDF">
           <span className="rotulo-da-previa">Como sai{previa.emNota ? " (as afiliações vão em nota de rodapé)" : ""}</span>
           {previa.autores && <span className="previa-autores">{previa.autores}</span>}

@@ -1,6 +1,9 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { moverAutor, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
-import { Botao } from "../pecas/Botao";
+import { Ajuda } from "../pecas/Ajuda";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
+import { Etiqueta } from "../pecas/Etiqueta";
 import { CampoDeTexto } from "../pecas/Campo";
 import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../forma/abertura";
@@ -9,8 +12,8 @@ import { comParteDaNota, comTituloCurto, PARTES_DA_NOTA, type SituacaoDaPaginaDe
 import { abrirAfiliacoes } from "./afiliacoes";
 import ListaDeAfiliacoes, { MarcasDoAutor, type FormaNaTela } from "./ListaDeAfiliacoes";
 import CartaoDeLinhas from "./CartaoDeLinhas";
-import { LinhaDeCampo } from "./LinhaDeCampo";
 import MembrosDaBanca from "./MembrosDaBanca";
+import { membrosNaTela } from "./banca";
 import { dataDoCampo, dataParaCampo, lerAno } from "./trabalho";
 
 interface Props {
@@ -48,60 +51,65 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
   const campo = (
     chave: "subtitulo" | "curso" | "instituicao" | "orientador" | "cidade" | "disciplina" | "identificacaoEDisponibilidade",
     rotulo: string,
-    dica?: string,
-    cheia = false,
+    opcoes: { ajuda?: string; cheio?: boolean; opcional?: boolean } = {},
   ) => (
-    <LinhaDeCampo id={id(chave)} rotulo={rotulo} dica={dica} cheia={cheia}>
-      <CampoDeTexto id={id(chave)} rotulo={rotulo} value={dados[chave] ?? ""} onChange={(v) => mudar({ [chave]: v })} autoComplete="off" />
-    </LinhaDeCampo>
+    <CampoEmGrade id={id(chave)} rotulo={rotulo} ajuda={opcoes.ajuda} cheio={opcoes.cheio}>
+      <CampoDeTexto id={id(chave)} rotulo={rotulo} value={dados[chave] ?? ""} placeholder={opcoes.opcional ? "Opcional" : undefined} onChange={(v) => mudar({ [chave]: v })} autoComplete="off" />
+    </CampoEmGrade>
   );
 
   return (
     <div className="dados-do-trabalho">
-      <CartaoDeLinhas titulo="Trabalho">
-        <LinhaDeCampo id={id("titulo")} rotulo="Título do trabalho" erro={erros.titulo} cheia>
-          <CampoDeTexto
-            id={id("titulo")}
-            rotulo="Título do trabalho"
-            value={dados.titulo}
-            onChange={(v) => mudar({ titulo: v })}
-            autoComplete="off"
-            aria-invalid={erros.titulo ? true : undefined}
-            aria-describedby={erros.titulo ? `${id("titulo")}-erro` : undefined}
-          />
-        </LinhaDeCampo>
-        {campo("subtitulo", "Subtítulo (se tiver)", "Sai depois do título, separado por dois-pontos.", true)}
-        <LinhaDeCampo id={id("ano")} rotulo="Ano" erro={anoErrado}>
-          <CampoDeTexto
-            id={id("ano")}
-            rotulo="Ano"
-            inputMode="numeric"
-            value={textoDoAno}
-            maxLength={4}
-            placeholder="2026"
-            aria-invalid={anoErrado ? true : undefined}
-            onChange={(v) => {
-              setTextoDoAno(v);
-              mudar({ ano: lerAno(v) });
-            }}
-          />
-        </LinhaDeCampo>
-        {campo("cidade", "Cidade")}
-        {campo("curso", "Curso")}
-        {campo("instituicao", "Instituição")}
-        {completo && (
-          <>
-            {campo("orientador", noApa ? "Professor (ou orientador)" : "Orientador ou professor", noApa ? "Na APA, aparece como “Professor”." : "Aparece como Orientador ou Professor, conforme o tipo.")}
-            {campo("disciplina", "Disciplina")}
-            <LinhaDeCampo id={id("entrega")} rotulo="Data de entrega" dica="Sai na página de título da APA.">
-              <CampoDeTexto id={id("entrega")} rotulo="Data de entrega" type="date" value={dataParaCampo(dados.dataDeEntrega)} onChange={(v) => mudar({ dataDeEntrega: dataDoCampo(v) })} />
-            </LinhaDeCampo>
-          </>
-        )}
+      <CartaoDeLinhas titulo="Identificação">
+        <div className="dd-grade">
+          <CampoEmGrade id={id("titulo")} rotulo="Título do trabalho" erro={erros.titulo} cheio>
+            <CampoDeTexto
+              id={id("titulo")}
+              rotulo="Título do trabalho"
+              value={dados.titulo}
+              onChange={(v) => mudar({ titulo: v })}
+              autoComplete="off"
+              aria-invalid={erros.titulo ? true : undefined}
+              aria-describedby={erros.titulo ? `${id("titulo")}-erro` : undefined}
+            />
+          </CampoEmGrade>
+          {campo("subtitulo", "Subtítulo (se tiver)", { ajuda: "Sai depois do título, separado por dois-pontos.", cheio: true, opcional: true })}
+          {campo("cidade", "Cidade")}
+          <CampoEmGrade id={id("ano")} rotulo="Ano" erro={anoErrado}>
+            <CampoDeTexto
+              id={id("ano")}
+              rotulo="Ano"
+              inputMode="numeric"
+              value={textoDoAno}
+              maxLength={4}
+              placeholder="2026"
+              aria-invalid={anoErrado ? true : undefined}
+              onChange={(v) => {
+                setTextoDoAno(v);
+                mudar({ ano: lerAno(v) });
+              }}
+            />
+          </CampoEmGrade>
+          {campo("curso", "Curso")}
+          {campo("instituicao", "Instituição")}
+          {completo && (
+            <>
+              {campo("orientador", noApa ? "Professor (ou orientador)" : "Orientador ou professor", { ajuda: noApa ? "Na APA, aparece como “Professor”." : "Aparece como Orientador ou Professor, conforme o tipo." })}
+              {campo("disciplina", "Disciplina", { opcional: true })}
+              <CampoEmGrade id={id("entrega")} rotulo="Data de entrega" ajuda="Sai na página de título da APA.">
+                <CampoDeTexto id={id("entrega")} rotulo="Data de entrega" type="date" value={dataParaCampo(dados.dataDeEntrega)} onChange={(v) => mudar({ dataDeEntrega: dataDoCampo(v) })} />
+              </CampoEmGrade>
+            </>
+          )}
+        </div>
       </CartaoDeLinhas>
 
-      <CartaoDeLinhas titulo="Autores" aria-describedby={erros.autores ? id("erro-autores") : undefined}>
-        <div className="pc-linha cfg-linha dd-linha" data-cheia="">
+      <CartaoDeLinhas titulo="Autoria" aria-describedby={erros.autores ? id("erro-autores") : undefined}>
+        <div className="dd-bloco">
+          <div className="dd-sub">
+            <span className="dd-sub-nome">Autores, na ordem em que saem</span>
+            {comAfiliacoes && autores.length > 1 && <Ajuda nome="O que são os números ao lado do nome" frase="Os números ao lado de cada nome são as afiliações dele (a lista fica logo abaixo)." />}
+          </div>
           <div className="dd-autores">
             {autores.map((a, i) => (
               <div key={i} className="dd-autor">
@@ -113,90 +121,117 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
                   onChange={(v) => mudar({ autores: autores.map((x, j) => (j === i ? v : x)) })}
                 />
                 {comAfiliacoes && autores.length > 1 && <MarcasDoAutor dados={{ ...dados, autores }} autor={i} aoMudar={aoMudar} />}
-                <Botao variante="quieto" altura={24} aria-label={`Subir o autor ${i + 1}`} disabled={i === 0} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i - 1))}>
-                  ↑
-                </Botao>
-                <Botao variante="quieto" altura={24} aria-label={`Descer o autor ${i + 1}`} disabled={i === autores.length - 1} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i + 1))}>
-                  ↓
-                </Botao>
-                <Botao variante="quieto" altura={24} aria-label={`Tirar o autor ${i + 1}`} disabled={autores.length === 1 && !a} onClick={() => aoMudar(tirarAutor({ ...dados, autores }, i))}>
-                  Tirar
-                </Botao>
+                <BotaoDeIcone nome={`Subir o autor ${i + 1}`} icone="subir" altura={28} disabled={i === 0} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i - 1))} />
+                <BotaoDeIcone nome={`Descer o autor ${i + 1}`} icone="descer" altura={28} disabled={i === autores.length - 1} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i + 1))} />
+                <BotaoDeIcone nome={`Tirar o autor ${i + 1}`} icone="fechar" altura={28} perigoso disabled={autores.length === 1 && !a} onClick={() => aoMudar(tirarAutor({ ...dados, autores }, i))} />
               </div>
             ))}
-            <div>
-              <Botao variante="quieto" altura={28} icone="novo" onClick={() => mudar({ autores: [...autores, ""] })}>
-                Adicionar autor
-              </Botao>
-            </div>
           </div>
-          <p className="pc-nota">
-            Escreva o nome completo, na ordem em que deve sair.
-            {comAfiliacoes && autores.length > 1 ? " Os números ao lado de cada nome são as afiliações dele (a lista fica mais abaixo)." : ""}
-          </p>
+          <div className="dd-botoes">
+            <Botao variante="quieto" altura={28} icone="novo" onClick={() => mudar({ autores: [...autores, ""] })}>
+              Adicionar autor
+            </Botao>
+          </div>
           {erros.autores && (
             <p className="dd-erro" id={id("erro-autores")} role="alert">
               {erros.autores}
             </p>
           )}
         </div>
+
+        {completo && (
+          <div className="dd-bloco dd-bloco--depois">
+            {comAfiliacoes ? (
+              <>
+                <div className="dd-sub">
+                  <span className="dd-sub-nome">Afiliações</span>
+                  <Etiqueta tom="cinza">{dados.afiliacoes!.length}</Etiqueta>
+                  <Ajuda nome="Para que servem as afiliações" frase="O curso e a instituição continuam valendo para a capa e a folha de rosto; a afiliação dos autores sai desta lista. Apagando todas, volta a ser o curso e a instituição." />
+                </div>
+                <ListaDeAfiliacoes dados={dados} aoMudar={aoMudar} forma={formaDasAfiliacoes} previaRecolhida />
+              </>
+            ) : (
+              <div className="dd-afiliacoes-aberta">
+                <span className="dd-sub-nome">Afiliações</span>
+                <span className="pc-nota">Sem lista própria: vale o curso e a instituição.</span>
+                <Botao variante="quieto" altura={28} onClick={() => aoMudar(abrirAfiliacoes(dados))}>
+                  Várias afiliações…
+                </Botao>
+              </div>
+            )}
+          </div>
+        )}
       </CartaoDeLinhas>
 
-      {completo &&
-        (comAfiliacoes ? (
-          <CartaoDeLinhas titulo="Afiliações">
-            <div className="pc-linha cfg-linha dd-linha" data-cheia="">
-              <ListaDeAfiliacoes dados={dados} aoMudar={aoMudar} forma={formaDasAfiliacoes} />
-              <p className="pc-nota">O curso e a instituição continuam valendo para a capa e a folha de rosto; a afiliação dos autores sai desta lista.</p>
-            </div>
-          </CartaoDeLinhas>
-        ) : (
-          <div className="dd-afiliacoes-aberta">
-            <span className="pc-nota">A afiliação dos autores é o curso e a instituição. Autores de lugares diferentes, ou mais de um vínculo?</span>
-            <Botao variante="quieto" altura={28} onClick={() => aoMudar(abrirAfiliacoes(dados))}>
-              Várias afiliações…
-            </Botao>
-          </div>
-        ))}
-
       {completo && (
-        <CartaoDeLinhas titulo="Folha de rosto">
-          <LinhaDeCampo
-            id={id("natureza")}
-            rotulo="Natureza do trabalho (folha de rosto)"
-            cheia
-            dica={
-              /* 3n-4d: em outro idioma o Apud não monta a frase; esta dica troca a de sempre. */
-              ehPortugues(dados.idioma)
-                ? "Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua."
-                : "O Apud só monta esta frase em português. Em outro idioma, escreva a sua; em branco, ela não sai."
-            }
-          >
-            <textarea
-              id={id("natureza")}
-              className="cx-area"
-              rows={3}
-              value={dados.natureza ?? ""}
-              placeholder={naturezaDoTrabalho({ ...dados, natureza: undefined }) || (ehPortugues(dados.idioma) ? "Preencha o curso, a instituição ou a disciplina, e o Apud monta a frase." : "Escreva a frase da folha de rosto.")}
-              onChange={(e) => mudar({ natureza: e.target.value })}
-            />
-          </LinhaDeCampo>
-        </CartaoDeLinhas>
+        <section className="cfg-grupo" aria-label="Outras partes do trabalho">
+          <h4 className="cfg-grupo-titulo">Outras partes</h4>
+          <div className="cfg-cartao">
+            <LinhaQueAbre titulo="Folha de rosto" resumo={dados.natureza?.trim() ? "Frase própria da natureza do trabalho" : "A frase da natureza do trabalho sai sozinha"}>
+              <CampoEmGrade
+                id={id("natureza")}
+                rotulo="Natureza do trabalho (folha de rosto)"
+                cheio
+                ajuda={
+                  /* 3n-4d: em outro idioma o Apud não monta a frase; esta ajuda troca a de sempre. */
+                  ehPortugues(dados.idioma)
+                    ? "Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua."
+                    : "O Apud só monta esta frase em português. Em outro idioma, escreva a sua; em branco, ela não sai."
+                }
+              >
+                <textarea
+                  id={id("natureza")}
+                  className="cx-area"
+                  rows={3}
+                  value={dados.natureza ?? ""}
+                  placeholder={naturezaDoTrabalho({ ...dados, natureza: undefined }) || (ehPortugues(dados.idioma) ? "Preencha o curso, a instituição ou a disciplina, e o Apud monta a frase." : "Escreva a frase da folha de rosto.")}
+                  onChange={(e) => mudar({ natureza: e.target.value })}
+                />
+              </CampoEmGrade>
+            </LinhaQueAbre>
+
+            {/* 3n-4b: os dados do artigo (NBR 6022): aparece quando o trabalho é um artigo, ou se já há algo escrito. */}
+            {(descricaoDoTipo(dados.tipo).paraRevista || !!dados.dataDeSubmissao || !!dados.identificacaoEDisponibilidade) && (
+              <LinhaQueAbre titulo="Artigo" resumo={dados.dataDeSubmissao ? `Submetido em ${dataCurta(dados.dataDeSubmissao)}` : dados.identificacaoEDisponibilidade || "Data de submissão e identificação"}>
+                <div className="dd-grade">
+                  <CampoEmGrade id={id("submissao")} rotulo="Data de submissão" ajuda="Sai pela peça “Datas de submissão e aprovação”.">
+                    <CampoDeTexto id={id("submissao")} rotulo="Data de submissão" type="date" value={dataParaCampo(dados.dataDeSubmissao)} onChange={(v) => mudar({ dataDeSubmissao: dataDoCampo(v) })} />
+                  </CampoEmGrade>
+                  {campo("identificacaoEDisponibilidade", "Identificação e disponibilidade", { ajuda: "O endereço ou o DOI do artigo.", opcional: true })}
+                </div>
+              </LinhaQueAbre>
+            )}
+
+            {paginaDeTitulo && <DadosDaPaginaDeTitulo dados={dados} aoMudar={aoMudar} situacao={paginaDeTitulo} id={id} />}
+
+            <DadosDaFolhaDeAprovacao dados={dados} aoMudar={aoMudar} id={id} funcaoDoOrientador={funcaoDoOrientador} />
+          </div>
+        </section>
       )}
+    </div>
+  );
+}
 
-      {/* 3n-4b: os dados do artigo (NBR 6022) numa seção só deles: aparece quando o trabalho é um artigo, ou se já há algo escrito. */}
-      {completo && (descricaoDoTipo(dados.tipo).paraRevista || !!dados.dataDeSubmissao || !!dados.identificacaoEDisponibilidade) && (
-        <CartaoDeLinhas titulo="Artigo">
-          <LinhaDeCampo id={id("submissao")} rotulo="Data de submissão" dica="Sai pela peça “Datas de submissão e aprovação”.">
-            <CampoDeTexto id={id("submissao")} rotulo="Data de submissão" type="date" value={dataParaCampo(dados.dataDeSubmissao)} onChange={(v) => mudar({ dataDeSubmissao: dataDoCampo(v) })} />
-          </LinhaDeCampo>
-          {campo("identificacaoEDisponibilidade", "Identificação e disponibilidade", "O endereço ou o DOI do artigo.", true)}
-        </CartaoDeLinhas>
+/** "12/10/2026", para os resumos das linhas que abrem. */
+function dataCurta(d: { dia?: number; mes?: number; ano: number } | undefined): string {
+  if (!d?.dia || !d.mes) return "";
+  return `${String(d.dia).padStart(2, "0")}/${String(d.mes).padStart(2, "0")}/${d.ano}`;
+}
+
+/** Um campo da grade de duas colunas (R6m-1, polimento): o nome em cima, o campo embaixo e, se precisar, um "?" ao lado do nome. */
+function CampoEmGrade({ id, rotulo, ajuda, erro, cheio, children }: { id: string; rotulo: string; ajuda?: string; erro?: string; cheio?: boolean; children: ReactNode }) {
+  return (
+    <div className="dd-campo" data-cheio={cheio ? "" : undefined}>
+      <div className="dd-rotulo">
+        <label htmlFor={id}>{rotulo}</label>
+        {ajuda && <Ajuda nome={`Sobre ${rotulo.replace(/ \(.*\)$/, "")}`} frase={ajuda} />}
+      </div>
+      {children}
+      {erro && (
+        <p className="dd-erro" id={`${id}-erro`} role="alert">
+          {erro}
+        </p>
       )}
-
-      {completo && paginaDeTitulo && <DadosDaPaginaDeTitulo dados={dados} aoMudar={aoMudar} situacao={paginaDeTitulo} id={id} />}
-
-      {completo && <DadosDaFolhaDeAprovacao dados={dados} aoMudar={aoMudar} id={id} funcaoDoOrientador={funcaoDoOrientador} />}
     </div>
   );
 }
@@ -220,20 +255,18 @@ function DadosDaPaginaDeTitulo({
 }) {
   const curto = tituloCurtoDoTrabalho(dados);
   const passou = curto.texto.length > LIMITE_DO_TITULO_CURTO;
+  const partes = PARTES_DA_NOTA.filter((p) => dados.notaDoAutor?.[p.chave]?.trim());
   return (
     <>
-      <CartaoDeLinhas titulo="Cabeçalho">
-        <LinhaDeCampo
+      <LinhaQueAbre
+        titulo="Cabeçalho"
+        resumo={dados.tituloCurto?.trim() ? `Título curto: ${dados.tituloCurto.trim()}` : "Sem título curto: o Apud usa o título, se ele couber"}
+        selo={situacao.tituloCurtoSai ? undefined : "Desligado neste trabalho"}
+      >
+        <CampoEmGrade
           id={id("titulo-curto")}
           rotulo="Título curto (cabeçalho das páginas)"
-          dica={
-            <span id={id("titulo-curto-dica")} role={curto.aviso ? "status" : undefined}>
-              {curto.aviso ? `${curto.aviso} ` : ""}
-              {situacao.tituloCurtoSai
-                ? "Sai no alto de todas as páginas. Em branco, o Apud usa o título, se ele couber."
-                : `Fica guardado, mas não sai neste trabalho agora: ${situacao.porqueOTituloCurtoNaoSai ?? ""}`}
-            </span>
-          }
+          ajuda={curto.aviso ? undefined : "Sai no alto de todas as páginas. Em branco, o Apud usa o título, se ele couber."}
         >
           <div className="dd-com-conta">
             <CampoDeTexto
@@ -250,27 +283,38 @@ function DadosDaPaginaDeTitulo({
               {curto.texto.length}/{LIMITE_DO_TITULO_CURTO}
             </span>
           </div>
-        </LinhaDeCampo>
-      </CartaoDeLinhas>
+          <p className="pc-nota" id={id("titulo-curto-dica")} role={curto.aviso ? "status" : undefined}>
+            {curto.aviso ? `${curto.aviso} ` : ""}
+            {situacao.tituloCurtoSai ? "" : `Fica guardado, mas não sai neste trabalho agora: ${situacao.porqueOTituloCurtoNaoSai ?? ""}`}
+          </p>
+        </CampoEmGrade>
+      </LinhaQueAbre>
 
-      <CartaoDeLinhas titulo="Nota do autor">
-        {PARTES_DA_NOTA.map((parte) => (
-          <LinhaDeCampo key={parte.chave} id={id(`nota-${parte.chave}`)} rotulo={parte.rotulo} dica={`${parte.dica}.`} cheia>
-            <textarea
-              id={id(`nota-${parte.chave}`)}
-              className="cx-area"
-              rows={2}
-              value={dados.notaDoAutor?.[parte.chave] ?? ""}
-              onChange={(e) => aoMudar(comParteDaNota(dados, parte.chave, e.target.value))}
-            />
-          </LinhaDeCampo>
-        ))}
-        <p className="pc-nota dd-nota-do-cartao">
+      <LinhaQueAbre
+        titulo="Nota do autor"
+        resumo={partes.length ? partes.map((p) => p.rotulo).join(", ") : "Quatro partes opcionais, todas vazias"}
+        selo={situacao.notaDoAutorSai ? undefined : "Fora da abertura"}
+      >
+        <div className="dd-grade">
+          {PARTES_DA_NOTA.map((parte) => (
+            <CampoEmGrade key={parte.chave} id={id(`nota-${parte.chave}`)} rotulo={parte.rotulo} cheio>
+              <textarea
+                id={id(`nota-${parte.chave}`)}
+                className="cx-area"
+                rows={2}
+                value={dados.notaDoAutor?.[parte.chave] ?? ""}
+                placeholder={`${parte.dica}. Opcional.`}
+                onChange={(e) => aoMudar(comParteDaNota(dados, parte.chave, e.target.value))}
+              />
+            </CampoEmGrade>
+          ))}
+        </div>
+        <p className="pc-nota">
           {situacao.notaDoAutorSai
-            ? "As quatro partes são opcionais. Saem onde está a peça Nota do autor (no pé da página de título, no artigo da APA), na ordem da APA; as vazias não saem. Na versão sem identificação, a nota não sai."
+            ? "Sai onde está a peça Nota do autor (no pé da página de título, no artigo da APA), na ordem da APA; as vazias não saem. Na versão sem identificação, a nota não sai."
             : "Fica guardada, mas não sai neste trabalho agora: nenhuma folha da Abertura tem a peça Nota do autor. Dá para pôr com “+ Peça” na capa, na folha de rosto ou na página de título."}
         </p>
-      </CartaoDeLinhas>
+      </LinhaQueAbre>
     </>
   );
 }
@@ -293,37 +337,39 @@ function DadosDaFolhaDeAprovacao({
   id: (n: string) => string;
   funcaoDoOrientador?: string;
 }) {
+  const quantos = membrosNaTela(dados).length;
+  const data = dataCurta(dados.dataDeAprovacao);
+  const resumo = [data || "Sem data ainda", quantos === 0 ? "sem banca" : quantos === 1 ? "1 membro na banca" : `${quantos} membros na banca`].join(" · ");
   return (
-    <CartaoDeLinhas titulo="Folha de aprovação">
-      <LinhaDeCampo id={id("aprovacao")} rotulo="Data da aprovação">
-        <CampoDeTexto id={id("aprovacao")} rotulo="Data da aprovação" type="date" value={dataParaCampo(dados.dataDeAprovacao)} onChange={(v) => aoMudar({ ...dados, dataDeAprovacao: dataDoCampo(v) })} />
-      </LinhaDeCampo>
-      <LinhaDeCampo id={id("area")} rotulo="Área de concentração" dica="Sai pela peça “Área de concentração”.">
-        <CampoDeTexto id={id("area")} rotulo="Área de concentração" value={dados.areaDeConcentracao ?? ""} onChange={(v) => aoMudar({ ...dados, areaDeConcentracao: v })} autoComplete="off" />
-      </LinhaDeCampo>
-      <LinhaDeCampo id={id("texto-da-aprovacao")} rotulo="Texto da folha de aprovação" dica="Quando a faculdade tem uma frase própria. Em branco, sai a natureza do trabalho." cheia>
-        <textarea
-          id={id("texto-da-aprovacao")}
-          className="cx-area"
-          rows={3}
-          value={dados.textoDaFolhaDeAprovacao ?? ""}
-          placeholder={naturezaDoTrabalho(dados) || "Em branco, sai a natureza do trabalho, como na folha de rosto."}
-          onChange={(e) => aoMudar({ ...dados, textoDaFolhaDeAprovacao: e.target.value })}
-        />
-      </LinhaDeCampo>
-      <div className="pc-linha cfg-linha dd-linha" data-cheia="">
-        <div className="pc-rotulo-linha">
-          <span className="pc-rotulo" id={id("banca")}>
-            Banca examinadora
-          </span>
+    <LinhaQueAbre titulo="Folha de aprovação" resumo={resumo}>
+      <div className="dd-grade">
+        <CampoEmGrade id={id("aprovacao")} rotulo="Data da aprovação">
+          <CampoDeTexto id={id("aprovacao")} rotulo="Data da aprovação" type="date" value={dataParaCampo(dados.dataDeAprovacao)} onChange={(v) => aoMudar({ ...dados, dataDeAprovacao: dataDoCampo(v) })} />
+        </CampoEmGrade>
+        <CampoEmGrade id={id("area")} rotulo="Área de concentração" ajuda="Sai pela peça “Área de concentração”.">
+          <CampoDeTexto id={id("area")} rotulo="Área de concentração" value={dados.areaDeConcentracao ?? ""} placeholder="Opcional" onChange={(v) => aoMudar({ ...dados, areaDeConcentracao: v })} autoComplete="off" />
+        </CampoEmGrade>
+        <CampoEmGrade id={id("texto-da-aprovacao")} rotulo="Texto da folha de aprovação" ajuda="Quando a faculdade tem uma frase própria. Em branco, sai a natureza do trabalho." cheio>
+          <textarea
+            id={id("texto-da-aprovacao")}
+            className="cx-area"
+            rows={3}
+            value={dados.textoDaFolhaDeAprovacao ?? ""}
+            placeholder={naturezaDoTrabalho(dados) || "Em branco, sai a natureza do trabalho, como na folha de rosto."}
+            onChange={(e) => aoMudar({ ...dados, textoDaFolhaDeAprovacao: e.target.value })}
+          />
+        </CampoEmGrade>
+        <div className="dd-campo" data-cheio="">
+          <div className="dd-rotulo">
+            <span id={id("banca")}>Banca examinadora</span>
+            <Ajuda
+              nome="Sobre a banca examinadora"
+              frase="A data e as assinaturas vêm depois da aprovação: sem data, a folha sai com o espaço para preencher à mão. O orientador é o do campo “Orientador”: o nome é um só nos dois lugares. A folha só sai se estiver na abertura (Modelo › Adicionar à abertura)."
+            />
+          </div>
+          <MembrosDaBanca dados={dados} aoMudar={aoMudar} funcaoDoOrientador={funcaoDoOrientador} emTabela />
         </div>
-        <div className="pc-controle">
-          <MembrosDaBanca dados={dados} aoMudar={aoMudar} funcaoDoOrientador={funcaoDoOrientador} />
-        </div>
-        <p className="pc-nota">
-          A data e as assinaturas vêm depois da aprovação: sem data, a folha sai com o espaço para preencher à mão. O orientador é o do campo “Orientador”: o nome é um só nos dois lugares. A folha só sai se estiver na abertura (Modelo › Adicionar à abertura).
-        </p>
       </div>
-    </CartaoDeLinhas>
+    </LinhaQueAbre>
   );
 }

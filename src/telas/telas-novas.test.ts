@@ -63,9 +63,9 @@ function configuracoes(assunto: AssuntoDasConfiguracoes, norma: "ABNT" | "APA" =
 }
 
 describe("Configurações do trabalho", () => {
-  it("tem a lista de assuntos (17d-1), com o escolhido marcado e os dois de baixo separados", () => {
+  it("tem a lista de assuntos (17d-1), com o escolhido marcado e “Fora da norma” separado embaixo", () => {
     const html = configuracoes("dados");
-    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Fora da norma", "Dados do trabalho"]);
+    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Dados do trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Fora da norma"]);
     for (const a of ASSUNTOS) expect(html).toContain(`>${a.nome}</span>`);
     expect(html).toContain('role="tablist"');
     expect(html).toMatch(/id="cfg-aba-dados"[^>]*aria-selected="true"/);

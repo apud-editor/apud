@@ -40,7 +40,7 @@ export const elementoDaFolha = (a: FolhaDaLista) => a.slice("folha:".length);
 export interface Assunto {
   id: AssuntoDasConfiguracoes;
   nome: string;
-  /** Embaixo da lista, separado dos outros: o que fica fora da norma e os dados do trabalho. */
+  /** Embaixo da lista, separado dos outros: o que fica fora da norma. */
   embaixo?: true;
 }
 
@@ -48,6 +48,7 @@ export interface Assunto {
 export const ASSUNTOS: readonly Assunto[] = [
   { id: "mais-usadas", nome: "Geral" },
   { id: "trabalho", nome: "Trabalho" },
+  { id: "dados", nome: "Dados do trabalho" },
   { id: "pagina-e-texto", nome: "Página e texto" },
   { id: "titulos", nome: "Títulos" },
   { id: "abertura", nome: "Abertura" },
@@ -56,7 +57,6 @@ export const ASSUNTOS: readonly Assunto[] = [
   { id: "notas", nome: "Notas" },
   { id: "referencias", nome: "Referências" },
   { id: "fora-da-norma", nome: "Fora da norma", embaixo: true },
-  { id: "dados", nome: "Dados do trabalho", embaixo: true },
 ];
 
 export const nomeDoAssunto = (id: AssuntoDasConfiguracoes): string => (ehFolha(id) ? nomeNoIndice(elementoDaFolha(id)) : ASSUNTOS.find((a) => a.id === id)!.nome);

@@ -307,3 +307,6 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
+.ap-galeria__cartao-estreito {
+  max-width: 560px;
+}
