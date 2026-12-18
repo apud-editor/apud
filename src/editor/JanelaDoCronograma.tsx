@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
-import Janela from "../telas/Janela";
+import { useEffect, useRef, useState } from "react";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
+import { Janela } from "../pecas/Janela";
 import { conferirCronograma, MAXIMO_DE_MESES_DO_CRONOGRAMA, type EtapaDoCronograma } from "./ilustracoes";
 
 interface Props {
@@ -36,6 +38,15 @@ export default function JanelaDoCronograma({ aoConfirmar, aoCancelar }: Props) {
   const [erro, setErro] = useState<string | null>(null);
   const [foco, setFoco] = useState<number | null>(null);
   const nMeses = inteiroDe(meses, NaN);
+  const formulario = useRef<HTMLFormElement>(null);
+
+  // Uma linha nova (ou a seguinte, com o Enter) recebe o foco no nome.
+  useEffect(() => {
+    if (foco === null) return;
+    const i = linhas.findIndex((l) => l.chave === foco);
+    if (i >= 0) formulario.current?.querySelector<HTMLInputElement>(`input[aria-label="Etapa ${i + 1}"]`)?.focus();
+    setFoco(null);
+  }, [foco, linhas]);
 
   const mudar = (chave: number, campo: keyof Omit<Linha, "chave">, valor: string) => {
     setErro(null);
@@ -55,45 +66,55 @@ export default function JanelaDoCronograma({ aoConfirmar, aoCancelar }: Props) {
   };
 
   return (
-    <Janela idDoTitulo="titulo-do-cronograma" titulo="Cronograma" aoFechar={aoCancelar} classe="janela-do-cronograma" focoInicial="input.nome-da-etapa">
+    <Janela
+      titulo="Cronograma"
+      aoFechar={aoCancelar}
+      largura={600}
+      acoes={
+        <>
+          <Botao altura={36} onClick={aoCancelar}>
+            Cancelar
+          </Botao>
+          <Botao altura={36} variante="principal" onClick={confirmar}>
+            Inserir cronograma
+          </Botao>
+        </>
+      }
+    >
       <form
-        className="janela-do-nome-form"
+        ref={formulario}
+        className="je-form"
         onSubmit={(e) => {
           e.preventDefault();
           confirmar();
         }}
       >
-        <label className="campo-form campo-dos-meses">
-          <span>Quantos meses</span>
-          <input
+        <label className="je-campo je-campo--meses">
+          <span className="je-rotulo">Quantos meses</span>
+          <CampoDeTexto
+            rotulo="Quantos meses"
             type="number"
             min={1}
             max={MAXIMO_DE_MESES_DO_CRONOGRAMA}
             value={meses}
-            onChange={(e) => {
+            onChange={(v) => {
               setErro(null);
-              setMeses(e.target.value);
+              setMeses(v);
             }}
           />
         </label>
-        <fieldset className="grupo-form">
-          <legend>Etapas</legend>
+        <fieldset className="je-grupo">
+          <legend className="je-rotulo">Etapas</legend>
           {linhas.map((l, i) => (
-            <div key={l.chave} className="etapa-do-cronograma">
-              <input
-                className="nome-da-etapa"
-                aria-label={`Etapa ${i + 1}`}
+            <div key={l.chave} className="je-etapa">
+              <CampoDeTexto
+                rotulo={`Etapa ${i + 1}`}
                 placeholder="Nome da etapa"
                 value={l.nome}
                 autoComplete="off"
                 maxLength={120}
-                ref={(el) => {
-                  if (el && foco === l.chave) {
-                    el.focus();
-                    setFoco(null);
-                  }
-                }}
-                onChange={(e) => mudar(l.chave, "nome", e.target.value)}
+                {...(i === 0 ? { "data-foco-inicial": true } : {})}
+                onChange={(v) => mudar(l.chave, "nome", v)}
                 onKeyDown={(e) => {
                   if (e.key !== "Enter") return;
                   const ultima = i === linhas.length - 1;
@@ -107,50 +128,42 @@ export default function JanelaDoCronograma({ aoConfirmar, aoCancelar }: Props) {
                   }
                 }}
               />
-              <input type="number" min={1} max={MAXIMO_DE_MESES_DO_CRONOGRAMA} aria-label={`Etapa ${i + 1}, do mês`} placeholder="1" value={l.de} onChange={(e) => mudar(l.chave, "de", e.target.value)} />
-              <span aria-hidden="true">a</span>
-              <input
+              <CampoDeTexto type="number" min={1} max={MAXIMO_DE_MESES_DO_CRONOGRAMA} rotulo={`Etapa ${i + 1}, do mês`} placeholder="1" value={l.de} onChange={(v) => mudar(l.chave, "de", v)} />
+              <span className="je-a" aria-hidden="true">
+                a
+              </span>
+              <CampoDeTexto
                 type="number"
                 min={1}
                 max={MAXIMO_DE_MESES_DO_CRONOGRAMA}
-                aria-label={`Etapa ${i + 1}, até o mês`}
+                rotulo={`Etapa ${i + 1}, até o mês`}
                 placeholder={Number.isFinite(nMeses) ? String(nMeses) : ""}
                 value={l.ate}
-                onChange={(e) => mudar(l.chave, "ate", e.target.value)}
+                onChange={(v) => mudar(l.chave, "ate", v)}
               />
-              <button
-                type="button"
-                className="btn"
-                aria-label={`Tirar a etapa ${i + 1}`}
+              <BotaoDeIcone
+                nome={`Tirar a etapa ${i + 1}`}
+                icone="fechar"
+                altura={28}
                 disabled={linhas.length === 1}
                 onClick={() => {
                   setErro(null);
                   setLinhas((ls) => ls.filter((x) => x.chave !== l.chave));
                 }}
-              >
-                Tirar
-              </button>
+              />
             </div>
           ))}
           <div>
-            <button type="button" className="btn" onClick={acrescentar}>
-              + Etapa
-            </button>
+            <Botao variante="quieto" altura={28} icone="novo" onClick={acrescentar}>
+              Etapa
+            </Botao>
           </div>
         </fieldset>
         {erro && (
-          <p className="erro-form" role="alert">
+          <p className="je-erro" role="alert">
             {erro}
           </p>
         )}
-        <div className="troca-botoes">
-          <button type="button" className="btn" onClick={aoCancelar}>
-            Cancelar
-          </button>
-          <button type="submit" className="btn primario">
-            Inserir cronograma
-          </button>
-        </div>
       </form>
     </Janela>
   );

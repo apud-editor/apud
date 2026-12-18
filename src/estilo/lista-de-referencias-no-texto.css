@@ -1,39 +1,4 @@
-.lr-ref {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--esp-10);
-  padding: var(--esp-4) var(--esp-8);
-  border-radius: var(--canto-6);
-  cursor: pointer;
-  font-size: 0.95em;
-  line-height: 1.45;
-  user-select: text;
-}
-.lr-ref:hover {
-  background: var(--destaque-claro);
-}
-.lr-ref:focus-visible {
-  outline: 2px solid var(--destaque);
-  outline-offset: 1px;
-}
-.lr-selos {
-  display: inline-flex;
-  gap: var(--esp-4);
-  flex: none;
-}
-.lr-selo {
-  font-size: var(--letra-11);
-  padding: var(--esp-1) var(--esp-6);
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--canto-redondo);
-  color: var(--tinta-suave);
-  white-space: nowrap;
-}
-.lr-selo-aviso {
-  border-color: var(--destaque);
-  color: var(--destaque);
-}
+
 /* As marcas de uma obra sem citação (gaveta e formulário). */
 .marcas-da-obra {
   display: flex;
@@ -51,10 +16,4 @@
 }
 .lr-espera:empty {
   display: none;
-}
-.lr-acoes {
-  flex-wrap: wrap;
-}
-.janelinha-da-referencia {
-  width: 460px;
 }

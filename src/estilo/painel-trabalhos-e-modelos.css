@@ -37,15 +37,6 @@
   flex: none;
 }
 
-/* A janela do nome de um modelo (JanelasDosModelos.tsx) e outras que usam o mesmo desenho. */
-.janela-do-nome {
-  width: min(520px, 100%);
-}
-.janela-do-nome-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-12);
-}
 .modelos-da-pessoa {
   display: flex;
   flex-wrap: wrap;

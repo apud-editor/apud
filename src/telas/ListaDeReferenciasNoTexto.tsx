@@ -139,9 +139,9 @@ function ListaNoBloco({ vista, listas, editor, controle, tituloDasConsultadas }:
           )}
         </>
       ) : (
-        <span className="dica">{mensagemSemObras(listas, dados !== undefined, ordem)}</span>
+        <span className="lr-dica">{mensagemSemObras(listas, dados !== undefined, ordem)}</span>
       )}
-      <span className="lr-espera dica" aria-live="polite">
+      <span className="lr-espera lr-dica" aria-live="polite">
         {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
         {listas.esperando && "Montando a lista"}
         {listas.esperando && !espera.visivel ? "…" : ""}

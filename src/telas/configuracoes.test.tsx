@@ -637,9 +637,9 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
 
   it("Citações: o resto traz as Escolhas do autor de expressão e a Citação longa", () => {
     abrir({ assunto: "citacoes" });
-    const antes = document.body.querySelectorAll("fieldset.escolha").length;
+    const antes = document.body.querySelectorAll(".ed-linha").length;
     act(() => botaoTodas()!.click());
-    expect(document.body.querySelectorAll("fieldset.escolha").length).toBeGreaterThan(antes);
+    expect(document.body.querySelectorAll(".ed-linha").length).toBeGreaterThan(antes);
     expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação longa"]);
   });
 

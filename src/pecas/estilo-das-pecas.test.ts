@@ -35,6 +35,10 @@ const TELAS_REFEITAS = [
   "modo-foco.css",
   "localizar.css",
   "editor-de-modelo.css",
+  "janelas-da-escrita.css",
+  "janelinhas-do-texto.css",
+  "configuracoes-dados.css",
+  "notas-e-fora-da-norma.css",
 ];
 const estiloDasTelas = TELAS_REFEITAS.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
 

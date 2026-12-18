@@ -1,6 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Remissiva } from "../documento/modelo";
-import Janela from "../telas/Janela";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { CampoDeTexto } from "../pecas/Campo";
+import { EscolhaEntrePoucas } from "../pecas/Escolha";
+import { Janela } from "../pecas/Janela";
 
 interface Props {
   remissivas: Remissiva[];
@@ -28,6 +31,15 @@ export default function JanelaDasRemissivas({ remissivas, sugestoes, aoConfirmar
   const [linhas, setLinhas] = useState<Linha[]>(() => (remissivas.length ? remissivas.map((r, chave) => ({ chave, de: r.de, para: r.para, tambem: !!r.tambem })) : [{ chave: 0, de: "", para: "", tambem: false }]));
   const [erro, setErro] = useState<string | null>(null);
   const [foco, setFoco] = useState<number | null>(null);
+  const formulario = useRef<HTMLFormElement>(null);
+
+  // Uma linha nova recebe o foco no termo.
+  useEffect(() => {
+    if (foco === null) return;
+    const i = linhas.findIndex((l) => l.chave === foco);
+    if (i >= 0) formulario.current?.querySelector<HTMLInputElement>(`input[aria-label="Remissiva ${i + 1}, de"]`)?.focus();
+    setFoco(null);
+  }, [foco, linhas]);
 
   const mudar = (chave: number, parcial: Partial<Omit<Linha, "chave">>) => {
     setErro(null);
@@ -54,9 +66,25 @@ export default function JanelaDasRemissivas({ remissivas, sugestoes, aoConfirmar
   };
 
   return (
-    <Janela idDoTitulo="titulo-das-remissivas" titulo="Remissivas do índice" aoFechar={aoCancelar} classe="janela-das-remissivas" focoInicial="input.de-da-remissiva">
+    <Janela
+      titulo="Remissivas do índice"
+      aoFechar={aoCancelar}
+      largura={680}
+      focoInicial='input[aria-label$=", de"]'
+      acoes={
+        <>
+          <Botao altura={36} onClick={aoCancelar}>
+            Cancelar
+          </Botao>
+          <Botao altura={36} variante="principal" onClick={confirmar}>
+            Guardar
+          </Botao>
+        </>
+      }
+    >
       <form
-        className="janela-do-nome-form"
+        ref={formulario}
+        className="je-form"
         onSubmit={(e) => {
           e.preventDefault();
           confirmar();
@@ -67,40 +95,32 @@ export default function JanelaDasRemissivas({ remissivas, sugestoes, aoConfirmar
             <option key={s} value={s} />
           ))}
         </datalist>
-        <fieldset className="grupo-form">
-          <legend>Remissivas</legend>
-          {linhas.length === 0 && <p className="dica">Nenhuma ainda. “Ver” leva de um termo que não se usa ao que se usa; “ver também” liga dois termos que têm páginas.</p>}
+        <fieldset className="je-grupo">
+          <legend className="je-rotulo">Remissivas</legend>
+          {linhas.length === 0 && <p className="je-dica">Nenhuma ainda. “Ver” leva de um termo que não se usa ao que se usa; “ver também” liga dois termos que têm páginas.</p>}
           {linhas.map((l, i) => (
-            <div key={l.chave} className="remissiva-do-indice">
-              <select aria-label={`Remissiva ${i + 1}, tipo`} value={l.tambem ? "tambem" : "ver"} onChange={(e) => mudar(l.chave, { tambem: e.target.value === "tambem" })}>
-                <option value="ver">ver</option>
-                <option value="tambem">ver também</option>
-              </select>
-              <input
-                className="de-da-remissiva"
-                aria-label={`Remissiva ${i + 1}, de`}
-                placeholder="Termo"
-                list="termos-do-indice"
-                value={l.de}
-                autoComplete="off"
-                maxLength={200}
-                ref={(el) => {
-                  if (el && foco === l.chave) {
-                    el.focus();
-                    setFoco(null);
-                  }
-                }}
-                onChange={(e) => mudar(l.chave, { de: e.target.value })}
+            <div key={l.chave} className="je-remissiva">
+              <EscolhaEntrePoucas
+                rotulo={`Remissiva ${i + 1}, tipo`}
+                opcoes={[
+                  { valor: "ver", rotulo: "ver" },
+                  { valor: "tambem", rotulo: "ver também" },
+                ]}
+                valor={l.tambem ? "tambem" : "ver"}
+                aoMudar={(v) => mudar(l.chave, { tambem: v === "tambem" })}
               />
-              <span aria-hidden="true">→</span>
-              <input
-                aria-label={`Remissiva ${i + 1}, para`}
+              <CampoDeTexto rotulo={`Remissiva ${i + 1}, de`} placeholder="Termo" list="termos-do-indice" value={l.de} autoComplete="off" maxLength={200} onChange={(v) => mudar(l.chave, { de: v })} />
+              <span className="je-a" aria-hidden="true">
+                →
+              </span>
+              <CampoDeTexto
+                rotulo={`Remissiva ${i + 1}, para`}
                 placeholder="Outro termo"
                 list="termos-do-indice"
                 value={l.para}
                 autoComplete="off"
                 maxLength={200}
-                onChange={(e) => mudar(l.chave, { para: e.target.value })}
+                onChange={(v) => mudar(l.chave, { para: v })}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && i === linhas.length - 1 && l.de.trim() && l.para.trim()) {
                     e.preventDefault();
@@ -108,38 +128,28 @@ export default function JanelaDasRemissivas({ remissivas, sugestoes, aoConfirmar
                   }
                 }}
               />
-              <button
-                type="button"
-                className="btn"
-                aria-label={`Tirar a remissiva ${i + 1}`}
+              <BotaoDeIcone
+                nome={`Tirar a remissiva ${i + 1}`}
+                icone="fechar"
+                altura={28}
                 onClick={() => {
                   setErro(null);
                   setLinhas((ls) => ls.filter((x) => x.chave !== l.chave));
                 }}
-              >
-                Tirar
-              </button>
+              />
             </div>
           ))}
           <div>
-            <button type="button" className="btn" onClick={acrescentar}>
-              + Remissiva
-            </button>
+            <Botao variante="quieto" altura={28} icone="novo" onClick={acrescentar}>
+              Remissiva
+            </Botao>
           </div>
         </fieldset>
         {erro && (
-          <p className="erro-form" role="alert">
+          <p className="je-erro" role="alert">
             {erro}
           </p>
         )}
-        <div className="troca-botoes">
-          <button type="button" className="btn" onClick={aoCancelar}>
-            Cancelar
-          </button>
-          <button type="submit" className="btn primario">
-            Guardar
-          </button>
-        </div>
       </form>
     </Janela>
   );

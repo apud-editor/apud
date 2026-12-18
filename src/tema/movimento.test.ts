@@ -195,15 +195,4 @@ describe("um lugar só decide se há movimento", () => {
       expect(soltos, c).toBeNull();
     }
   });
-
-  it("as três janelinhas que entram deslizando param no movimento reduzido (a regra vem por último, porque pesa o mesmo)", () => {
-    const css = readFileSync("src/estilo/janela-de-citar.css", "utf-8");
-    const regra = css.indexOf(`${SEM_MOVIMENTO} .menu-arroba,`);
-    expect(regra).toBeGreaterThan(-1);
-    const bloco = css.slice(regra, css.indexOf("}", regra));
-    for (const seletor of [".menu-arroba", ".janelinha-citacao", ".janelinha-termo"]) expect(bloco).toContain(`${SEM_MOVIMENTO} ${seletor}`);
-    expect(bloco).toContain("animation: none");
-    // Nenhuma regra com `animation: entra-popover` vem depois: ela passaria por cima.
-    expect(css.lastIndexOf("animation: entra-popover")).toBeLessThan(regra);
-  });
 });

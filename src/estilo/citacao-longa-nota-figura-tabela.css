@@ -1,7 +1,6 @@
 /* Fase 3, parte 3: o que ficou aqui depois da R6c (a tabela e a figura foram para tabela-e-figura.css): os campos simples
    de outras telas e o que não veio ao colar na nota. */
-.campo-simples,
-.marcar-simples {
+.campo-simples {
   display: inline-flex;
   align-items: center;
   gap: var(--esp-6);
@@ -11,12 +10,6 @@
   min-width: 0;
 }
 /* O que não veio ao colar na nota (16f-2): uma linha embaixo do campo e, aberta, a lista. */
-.colado-no-campo .janelinha-aviso {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
-  padding: var(--esp-6) var(--esp-10);
-}
 .colado-no-campo .conferencia-corpo {
   max-height: 160px;
   margin-top: var(--esp-8);

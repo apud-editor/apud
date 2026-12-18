@@ -1,18 +1,21 @@
-// A janelinha do idioma de um trecho (3n-4d), embaixo do trecho, no jeito da janelinha do termo do índice: escolher um
-// dos seis idiomas marca o trecho na hora; "Tirar a marca" desmarca; Esc ou um clique fora fecham sem mudar nada.
+// A janelinha do idioma de um trecho (3n-4d), embaixo do trecho, na peça `Janelinha` (R6m-1): escolher um dos seis idiomas
+// marca o trecho na hora; "Tirar a marca" desmarca; Esc, o ✕ ou um clique fora fecham sem mudar nada. Os seis idiomas são
+// uma lista (a peça `Menu`, parada dentro da janelinha): o idioma de agora vem marcado (✓) e com o foco.
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { Botao } from "../pecas/Botao";
+import { Janelinha } from "../pecas/Janelinha";
+import { Menu, type ItemDoMenu } from "../pecas/Menu";
+import { noPonto } from "../pecas/posicao";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 import type { EstadoDaMarcaDoIndice } from "./edicao-do-termo";
 import type { TrechoDoIdioma } from "./idioma-na-tela";
-import { ondeFica } from "./posicao";
-import { MARGEM_DA_TELA, topoLivre, useSeguirAAncora } from "./seguir";
 import { Teclas } from "./Teclas";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 
 interface Props {
   estado: EstadoDaMarcaDoIndice<TrechoDoIdioma>;
-  /** O trecho no texto: a janelinha anda com ele quando a tela rola. */
+  /** O trecho no texto: a janelinha abre embaixo dele e anda com ele quando a tela rola. */
   ancora?: () => Element | null;
   aoEscolher: (codigo: string) => void;
   aoTirar: () => void;
@@ -22,84 +25,54 @@ interface Props {
 
 export default function JanelinhaDoIdioma({ estado, ancora, aoEscolher, aoTirar, aoFechar }: Props) {
   const trecho = estado.trecho!;
-  const caixa = useRef<HTMLDivElement>(null);
+  const corpo = useRef<HTMLDivElement>(null);
+  // Escolher uma linha fecha o menu da peça antes de a escolha chegar aqui: um clique na lista não é um Esc.
+  const clicou = useRef(false);
   useUmaJanelinhaPorVez(aoFechar);
-  const posicao = useSeguirAAncora(estado.posicao, ancora, caixa, aoFechar);
 
+  // A janelinha abre embaixo do trecho (o elemento dele); sem ele (os testes), no ponto que a tela deu.
+  const elemento = ancora?.() ?? null;
+  const ancoraDaPeca = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
+
+  // O foco começa no idioma que o trecho já tem; sem marca, no primeiro da lista. (A Janelinha dá o foco a quem leva `data-foco-inicial`.)
   useLayoutEffect(() => {
-    const el = caixa.current;
-    if (!el || !posicao) return;
-    const TOPO_LIVRE = topoLivre();
-    el.style.maxHeight = "";
-    const r = el.getBoundingClientRect();
-    const { x } = ondeFica(posicao, r.width, r.height, window.innerWidth, window.innerHeight);
-    const embaixo = window.innerHeight - posicao.y - MARGEM_DA_TELA;
-    const emCima = posicao.acima - TOPO_LIVRE;
-    let y = posicao.y;
-    if (r.height > embaixo) {
-      if (r.height <= emCima) y = posicao.acima - r.height;
-      else if (embaixo >= emCima) el.style.maxHeight = `${Math.max(embaixo, 160)}px`;
-      else {
-        y = TOPO_LIVRE;
-        el.style.maxHeight = `${Math.max(emCima, 160)}px`;
-      }
-    }
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
-  }, [posicao]);
-
-  // O foco começa no idioma que o trecho já tem; sem marca, no primeiro da lista.
-  useEffect(() => {
-    const botoes = caixa.current?.querySelectorAll<HTMLButtonElement>(".ji-idioma");
-    (botoes && (botoes[Math.max(0, IDIOMAS_DO_APUD.findIndex((i) => i.codigo === trecho.idioma))] ?? botoes[0]))?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const linha = corpo.current?.querySelector<HTMLElement>("[data-marcado]") ?? corpo.current?.querySelector<HTMLElement>("[data-linha]");
+    linha?.setAttribute("data-foco-inicial", "");
   }, []);
 
-  useEffect(() => {
-    const aoApertar = (ev: MouseEvent) => {
-      if (!caixa.current || caixa.current.contains(ev.target as Node)) return;
-      aoFechar();
-    };
-    document.addEventListener("mousedown", aoApertar);
-    return () => document.removeEventListener("mousedown", aoApertar);
+  const itens = useMemo<ItemDoMenu[]>(
+    () => IDIOMAS_DO_APUD.map((i) => ({ tipo: "item", id: i.codigo, rotulo: i.nome, marcado: trecho.idioma === i.codigo, aoEscolher: () => aoEscolher(i.codigo) })),
+    // `aoEscolher` muda a cada desenho, mas só importa na hora do clique
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const aoApertarNaCaixa = (ev: React.KeyboardEvent) => {
-    if (ev.key === "Escape") {
-      ev.preventDefault();
-      ev.stopPropagation();
-      aoFechar();
-      return;
-    }
-    if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
-    const botoes = Array.from(caixa.current?.querySelectorAll<HTMLButtonElement>(".ji-idioma") ?? []);
-    const i = botoes.indexOf(document.activeElement as HTMLButtonElement);
-    if (i < 0) return;
-    ev.preventDefault();
-    botoes[(i + (ev.key === "ArrowDown" ? 1 : botoes.length - 1)) % botoes.length].focus();
-  };
+    [trecho.idioma],
+  );
 
   return (
-    <div ref={caixa} className="janelinha-termo janelinha-idioma" role="dialog" aria-label="Idioma do trecho" onKeyDown={aoApertarNaCaixa} style={posicao ? undefined : { visibility: "hidden" }}>
-      <p className="jt-termo">
-        <span className="jt-rotulo">Trecho</span> “{trecho.texto.length > 60 ? `${trecho.texto.slice(0, 60)}…` : trecho.texto}”
-      </p>
-      <div className="janelinha-seg janelinha-grade ji-lista" role="radiogroup" aria-label="Idioma do trecho">
-        {IDIOMAS_DO_APUD.map((i) => (
-          <button key={i.codigo} type="button" role="radio" aria-checked={trecho.idioma === i.codigo} className={`ji-idioma${trecho.idioma === i.codigo ? " on" : ""}`} onClick={() => aoEscolher(i.codigo)}>
-            {i.nome}
-          </button>
-        ))}
-      </div>
-      {trecho.idioma && (
-        <div className="jc-acoes">
-          <button type="button" className="mini" onClick={aoTirar}>
-            Tirar a marca
-          </button>
+    <Janelinha nome="Idioma do trecho" titulo="Idioma do trecho" ancora={ancoraDaPeca} largura={300} aoFechar={aoFechar}>
+      <div ref={corpo} className="jx-corpo">
+        <p className="jx-trecho">
+          <span className="jx-rotulo">Trecho</span> “{trecho.texto.length > 60 ? `${trecho.texto.slice(0, 60)}…` : trecho.texto}”
+        </p>
+        <div onClickCapture={() => (clicou.current = true)}>
+          <Menu
+            rotulo="Idioma do trecho"
+            itens={itens}
+            ancora={ancoraDaPeca}
+            aoFechar={() => {
+              if (!clicou.current) aoFechar();
+            }}
+            emPalco
+          />
         </div>
-      )}
-      <Teclas className="jc-rodape" dicas={[["↑ ↓", "escolhe"], ["Enter", "marca"], ["Esc", "fecha"]]} />
-    </div>
+        {trecho.idioma && (
+          <div className="jx-acoes">
+            <Botao variante="quieto" altura={28} onClick={aoTirar}>
+              Tirar a marca
+            </Botao>
+          </div>
+        )}
+        <Teclas className="arroba-teclas" dicas={[["↑ ↓", "escolhe"], ["Enter", "marca"], ["Esc", "fecha"]]} />
+      </div>
+    </Janelinha>
   );
 }

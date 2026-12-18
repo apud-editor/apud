@@ -99,7 +99,7 @@ export function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: 
         }}
       >
         <span className="ro-texto" id={`${base}-texto`}>
-          {referencia ? <PedacosDaLista pedacos={referencia.pedacos} /> : <span className="dica">{montada && !listas.esperando ? "A obra foi apagada. Clique para escolher outra." : "A referência da obra entra aqui, na forma da norma."}</span>}
+          {referencia ? <PedacosDaLista pedacos={referencia.pedacos} /> : <span className="lr-dica">{montada && !listas.esperando ? "A obra foi apagada. Clique para escolher outra." : "A referência da obra entra aqui, na forma da norma."}</span>}
         </span>
         {/* O nome do botão é o texto da referência (M-71); as marcas e o que o teclado faz vão na descrição. */}
         <span className="oculto" id={`${base}-descricao`}>
@@ -115,7 +115,7 @@ export function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: 
           </span>
         )}
       </div>
-      <span className="lr-espera dica" aria-live="polite">
+      <span className="lr-espera lr-dica" aria-live="polite">
         {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
         {listas.esperando && "Montando a referência"}
         {listas.esperando && !espera.visivel ? "…" : ""}

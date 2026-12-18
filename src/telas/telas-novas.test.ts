@@ -113,7 +113,9 @@ describe("Configurações do trabalho", () => {
     const abnt = configuracoes("citacoes");
     expect(abnt).toContain("Prenomes na lista de referências");
     expect(abnt).toContain("Obras com quatro ou mais autores");
-    expect(abnt).toContain("(padrão da norma)");
+    // Cada escolha é uma linha; o padrão da norma vem marcado na lista dela (e, quando a pessoa muda, aparece ao lado do nome).
+    expect(abnt).toContain('data-escolha="');
+    expect(abnt).not.toContain("Voltar ao padrão");
     expect(abnt).not.toContain("Aviso de grifo seu na citação");
     expect(configuracoes("citacoes", "APA")).toContain("Cidade da editora na lista");
   });

@@ -1,23 +1,4 @@
-/* "@" rápido: a lista de obras embaixo do cursor */
 
-.menu-arroba {
-  position: fixed;
-  z-index: 10;
-  width: 380px;
-  max-height: 380px;
-  overflow: auto;
-  padding: var(--esp-6);
-  background: var(--folha-antes);
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--canto-12);
-  box-shadow: var(--sombra);
-}
-
-.obra-previa {
-  margin-top: var(--esp-2);
-  font-size: var(--letra-12-5);
-  color: var(--destaque-escuro);
-}
 
 .opcao-fixa {
   color: var(--tinta-suave);

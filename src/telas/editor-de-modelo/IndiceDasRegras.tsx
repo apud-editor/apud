@@ -17,8 +17,8 @@ import { ICONE_DO_ASSUNTO } from "../Configuracoes";
 import { ASSUNTOS, buscarRegras, type AssuntoDoIndice } from "../editor-de-modelo";
 
 /**
- * O ícone de cada assunto: os das Configurações (a tabela aprovada, funcoes.ts). "Depois do texto" usa o do apêndice e
- * "Idiomas", o do glossário: não há ícone desenhado para eles, e o Francisco vê os dois nas fotos.
+ * O ícone de cada assunto: os das Configurações (a tabela aprovada, funcoes.ts). "Depois do texto" usa o do apêndice (não há
+ * ícone desenhado para ele) e "Idiomas", o globo da Iconoir (o Francisco escolheu entre quatro, R6m-1).
  */
 export const ICONE_DO_ASSUNTO_NO_INDICE: Record<AssuntoDoIndice["id"], NomeDeIcone> = {
   "pagina-e-texto": ICONE_DO_ASSUNTO["pagina-e-texto"]!,
@@ -29,7 +29,7 @@ export const ICONE_DO_ASSUNTO_NO_INDICE: Record<AssuntoDoIndice["id"], NomeDeIco
   notas: ICONE_DO_ASSUNTO.notas!,
   referencias: ICONE_DO_ASSUNTO.referencias!,
   "depois-do-texto": "apendice",
-  idiomas: "glossario",
+  idiomas: "idiomas",
 };
 
 interface Props {

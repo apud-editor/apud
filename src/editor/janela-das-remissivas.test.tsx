@@ -30,43 +30,41 @@ describe("a janela das remissivas", () => {
     div.remove();
   });
 
-  const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
-  const tipo = (rotulo: string) => div.querySelector<HTMLSelectElement>(`select[aria-label="${rotulo}"]`)!;
+  const campo = (rotulo: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
+  /** O que está escolhido na escolha entre poucas "ver · ver também" de uma remissiva. */
+  const tipo = (rotulo: string) => document.querySelector(`[role="radiogroup"][aria-label="${rotulo}"] [role="radio"][aria-checked="true"]`)?.textContent === "ver também" ? "tambem" : "ver";
   const escrever = (el: HTMLInputElement, valor: string) =>
     act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
       el.dispatchEvent(new Event("input", { bubbles: true }));
     });
-  const escolher = (el: HTMLSelectElement, valor: string) =>
-    act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(el, valor);
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-  const enviar = () => act(async () => void div.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  const escolher = (rotulo: string, texto: string) =>
+    act(async () => void Array.from(document.querySelectorAll<HTMLElement>(`[role="radiogroup"][aria-label="${rotulo}"] [role="radio"]`)).find((b) => b.textContent === texto)!.click());
+  const enviar = () => act(async () => void document.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   const apertar = (el: HTMLElement, key: string) => act(async () => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
-  const botao = (texto: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent === texto)!;
+  const botao = (texto: string) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === texto)!;
   const clicar = (el: HTMLElement) => act(async () => void el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
   it("sem remissivas, abre com uma linha em branco e o foco nela, com as sugestões dos termos marcados", async () => {
     await abrir();
-    expect(div.querySelectorAll(".remissiva-do-indice")).toHaveLength(1);
+    expect(document.querySelectorAll(".je-remissiva")).toHaveLength(1);
     expect(document.activeElement).toBe(campo("Remissiva 1, de"));
-    expect(Array.from(div.querySelectorAll("datalist option")).map((o) => (o as HTMLOptionElement).value)).toEqual(["Acolhimento", "Freud, Sigmund"]);
+    expect(Array.from(document.querySelectorAll("datalist option")).map((o) => (o as HTMLOptionElement).value)).toEqual(["Acolhimento", "Freud, Sigmund"]);
   });
 
   it("mostra as remissivas que o bloco já tem, “ver” e “ver também”", async () => {
     await abrir([{ de: "Psicanálise", para: "Teoria psicanalítica" }, { de: "Transferência", para: "Acolhimento", tambem: true }]);
     expect(campo("Remissiva 1, de").value).toBe("Psicanálise");
-    expect(tipo("Remissiva 1, tipo").value).toBe("ver");
+    expect(tipo("Remissiva 1, tipo")).toBe("ver");
     expect(campo("Remissiva 2, para").value).toBe("Acolhimento");
-    expect(tipo("Remissiva 2, tipo").value).toBe("tambem");
+    expect(tipo("Remissiva 2, tipo")).toBe("tambem");
   });
 
   it("confirma o que foi escrito, tirando espaços; a linha em branco que sobrou não conta", async () => {
     await abrir();
     await escrever(campo("Remissiva 1, de"), "  Psicanálise ");
     await escrever(campo("Remissiva 1, para"), "Teoria psicanalítica");
-    await clicar(botao("+ Remissiva"));
+    await clicar(botao("Remissiva"));
     await enviar();
     expect(confirmado).toEqual([{ de: "Psicanálise", para: "Teoria psicanalítica" }]);
   });
@@ -75,7 +73,7 @@ describe("a janela das remissivas", () => {
     await abrir();
     await escrever(campo("Remissiva 1, de"), "Transferência");
     await escrever(campo("Remissiva 1, para"), "Acolhimento");
-    await escolher(tipo("Remissiva 1, tipo"), "tambem");
+    await escolher("Remissiva 1, tipo", "ver também");
     await enviar();
     expect(confirmado).toEqual([{ de: "Transferência", para: "Acolhimento", tambem: true }]);
   });
@@ -85,20 +83,20 @@ describe("a janela das remissivas", () => {
     await escrever(campo("Remissiva 1, de"), "Psicanálise");
     await enviar();
     expect(confirmado).toBeNull();
-    expect(div.querySelector('[role="alert"]')!.textContent).toMatch(/Remissiva 1.*os dois lados/);
+    expect(document.querySelector('[role="alert"]')!.textContent).toMatch(/Remissiva 1.*os dois lados/);
     await escrever(campo("Remissiva 1, para"), "psicanálise");
     await enviar();
     expect(confirmado).toBeNull();
-    expect(div.querySelector('[role="alert"]')!.textContent).toMatch(/mesmo termo/);
+    expect(document.querySelector('[role="alert"]')!.textContent).toMatch(/mesmo termo/);
   });
 
   it("Enter no último campo abre outra linha, e “Tirar” as tira; tirar todas e guardar deixa o bloco sem remissivas", async () => {
     await abrir([{ de: "A", para: "B" }]);
     await apertar(campo("Remissiva 1, para"), "Enter");
-    expect(div.querySelectorAll(".remissiva-do-indice")).toHaveLength(2);
-    await clicar(div.querySelector<HTMLButtonElement>('button[aria-label="Tirar a remissiva 2"]')!);
-    expect(div.querySelectorAll(".remissiva-do-indice")).toHaveLength(1);
-    await clicar(div.querySelector<HTMLButtonElement>('button[aria-label="Tirar a remissiva 1"]')!);
+    expect(document.querySelectorAll(".je-remissiva")).toHaveLength(2);
+    await clicar(document.querySelector<HTMLButtonElement>('button[aria-label="Tirar a remissiva 2"]')!);
+    expect(document.querySelectorAll(".je-remissiva")).toHaveLength(1);
+    await clicar(document.querySelector<HTMLButtonElement>('button[aria-label="Tirar a remissiva 1"]')!);
     await enviar();
     expect(confirmado).toEqual([]);
   });

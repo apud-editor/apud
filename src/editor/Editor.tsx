@@ -1,6 +1,7 @@
 import { type PreviaDaCitacao } from "./previa-da-citacao";
 import { idiomaDoTexto, seguirIdiomaDoTexto } from "./idioma-do-texto";
 import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
+import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
@@ -63,7 +64,6 @@ import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { textoDaCitacao } from "../citacoes/todas";
-import { Icone } from "./icones";
 import { citacaoDoCadastro, ControleDoArroba, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
@@ -1036,7 +1036,7 @@ export default function Editor({
       <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} />
       <BlocosDaObra listas={listas} editor={editor} controle={obraNoBloco} />
       <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} />
-      <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} aoFechar={() => editor?.commands.focus()} />
+      <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} />
       <AvisoDeCitacao controle={reconhecimento} />
       {podeCitar && dicaOutraObra && !estadoDaEdicao.aberta && (
         <DicaOutraObra
@@ -1389,51 +1389,50 @@ function itensDaBarra(tipos: TipoDeBloco[], marcado: string | null, aoEscolher: 
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
-  const caixa = useRef<HTMLDivElement>(null);
-  useDentroDaTela(caixa, estado.aberta ? estado.posicao : null, estado);
-  if (!estado.aberta || !estado.posicao) return null;
+  const aberta = estado.aberta && !!estado.posicao;
+  const { idDaLista } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1, (lista, i) => `${lista}-${idDaLinhaDaReferencia(estado.itens[i], i)}`);
+  const ancora = useMemo(() => (estado.posicao ? noPonto(estado.posicao.x, estado.posicao.y - 6) : null), [estado.posicao]);
+  if (!aberta || !ancora) return null;
+  // As figuras e tabelas do texto, na peça `Menu` (a mesma lista do "@" e da "/", R6m-1). O texto fica com o foco; as setas e o
+  // Enter são do controle, e a linha marcada se vê (✓ e fundo). Sem figuras nem tabelas, uma linha apagada explica o que fazer.
+  const itens: ItemDoMenu[] = [];
+  estado.itens.forEach((item, i) => {
+    const id = idDaLinhaDaReferencia(item, i);
+    const marcado = i === estado.selecionado ? { marcado: true as const } : {};
+    if (item.tipo === "apagar") {
+      itens.push({ tipo: "separador", id: "separador-apagar" });
+      itens.push({ tipo: "item", id, rotulo: "Apagar a referência", icone: "apagar", perigoso: true, ...marcado, aoEscolher: () => controle.confirmar(i) });
+      return;
+    }
+    itens.push({
+      tipo: "item",
+      id,
+      rotulo: item.alvo.texto,
+      detalhe: item.alvo.titulo || "(sem título ainda)",
+      icone: item.alvo.tipo === "tabela" ? "tabela" : "figura",
+      ...(item.atual ? { marca: "marcado" as const, marcaDica: "É o alvo de agora" } : {}),
+      ...marcado,
+      aoEscolher: () => controle.confirmar(i),
+    });
+  });
+  if (estado.semAlvos || itens.length === 0) itens.unshift({ tipo: "item", id: "sem-alvos", rotulo: "O texto ainda não tem figuras nem tabelas", detalhe: "Insira uma para poder apontar para ela.", desativado: true, aoEscolher: () => {} });
+  const dicas: [string, string][] = estado.modo === "trocar" ? [["↑ ↓", "escolher"], ["Enter", "trocar"], ["Esc", "fechar"]] : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Esc", `fechar (ou digite ${SINAL_DA_REFERENCIA} no texto)`]];
   return (
-    <div ref={caixa} className="menu-arroba menu-referencia" role="listbox" aria-label="Escolher a figura ou a tabela da referência">
-      {estado.semAlvos && (
-        <p className="dica com-margem">
-          O texto ainda não tem figuras nem tabelas. Insira uma para poder apontar para ela.
-        </p>
-      )}
-      {estado.itens.map((item, i) => (
-        <LinhaDaReferencia key={item.tipo === "alvo" ? `${item.alvo.pos}` : "apagar"} item={item} escolhido={i === estado.selecionado} aoEscolher={() => controle.confirmar(i)} />
-      ))}
-      <p className="dica rodape-menu">
-        {estado.modo === "trocar" ? "↑ ↓ escolher · Enter trocar · Esc fechar" : `↑ ↓ escolher · Enter inserir · Esc fechar (ou digite ${SINAL_DA_REFERENCIA} no texto)`}
-      </p>
-    </div>
+    <Menu
+      papel="lista"
+      id={idDaLista}
+      rotulo="Escolher a figura ou a tabela da referência"
+      itens={itens}
+      ancora={ancora}
+      aoFechar={() => controle.fechar()}
+      largura={340}
+      rodape={<Teclas className="arroba-teclas" dicas={dicas} />}
+    />
   );
 }
 
-function LinhaDaReferencia({ item, escolhido, aoEscolher }: { item: ItemDaReferencia; escolhido: boolean; aoEscolher: () => void }) {
-  const mouse = (ev: React.MouseEvent) => {
-    ev.preventDefault();
-    aoEscolher();
-  };
-  if (item.tipo === "apagar") {
-    return (
-      <button type="button" role="option" aria-selected={escolhido} className={`opcao opcao-fixa ${escolhido ? "quente" : ""}`} onMouseDown={mouse}>
-        Apagar a referência
-      </button>
-    );
-  }
-  return (
-    <button type="button" role="option" aria-selected={escolhido} className={`opcao opcao-referencia ${escolhido ? "quente" : ""}`} onMouseDown={mouse}>
-      <span className="referencia-icone" aria-hidden="true">
-        <Icone nome={item.alvo.tipo === "tabela" ? "tabela" : "figura"} tamanho={16} />
-      </span>
-      <span className="referencia-texto">
-        <span className="referencia-numero">{item.alvo.texto}</span>
-        <span className="referencia-titulo">{item.alvo.titulo || "(sem título ainda)"}</span>
-      </span>
-      {item.atual && <span className="dica referencia-atual">atual</span>}
-    </button>
-  );
-}
+/** O id que a linha tem no menu (a lista aponta para ele enquanto a linha está marcada). */
+const idDaLinhaDaReferencia = (item: ItemDaReferencia | undefined, i: number): string => (item?.tipo === "alvo" ? `alvo-${item.alvo.pos}` : `${item?.tipo ?? "x"}-${i}`);
 
 /** O aviso embaixo de "(Silva, 2019)" escrito à mão: Tab (ou o clique) vira citação. */
 function AvisoDeCitacao({ controle }: { controle: ControleDoReconhecimento }) {

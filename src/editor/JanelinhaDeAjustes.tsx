@@ -112,6 +112,25 @@ function emGrupos(linhas: LinhaDaJanelinha[]): (LinhaDaJanelinha | LinhaDaJaneli
   return grupos;
 }
 
+/** As linhas de ajuste de um bloco (o ⚙ e a nota de rodapé): as opções entre poucas e os interruptores, em duas colunas quando seguidos. */
+export function LinhasDoEngrenagem({ linhas, aoEscolher }: { linhas: LinhaDaJanelinha[]; aoEscolher: (escrita: Escrita, todosEm?: string) => void }) {
+  return (
+    <div className="aj-linhas">
+      {emGrupos(linhas).map((g) =>
+        Array.isArray(g) ? (
+          <div key={g[0].rotulo} className="aj-chaves">
+            {g.map((l) => (
+              <LinhaDoEngrenagem key={l.rotulo} linha={l} aoEscolher={aoEscolher} />
+            ))}
+          </div>
+        ) : (
+          <LinhaDoEngrenagem key={g.rotulo} linha={g} aoEscolher={aoEscolher} />
+        ),
+      )}
+    </div>
+  );
+}
+
 interface Props {
   /** O nome do bloco ("Parágrafo", "Título 2"): o título da janelinha. */
   nome: string;
@@ -136,19 +155,7 @@ interface Props {
 export function JanelinhaDeAjustes({ nome, ancora, linhas, aoEscolher, excecoes, aoVoltar, aoAvancadas, aoFechar, erro, devolverFoco, extras, nomeDoQueVolta = "modelo" }: Props) {
   return (
     <Janelinha nome={`Ajustes: ${nome}`} titulo={nome} ancora={ancora} aoFechar={aoFechar} largura={340} devolverFoco={devolverFoco}>
-      <div className="aj-linhas">
-        {emGrupos(linhas).map((g) =>
-          Array.isArray(g) ? (
-            <div key={g[0].rotulo} className="aj-chaves">
-              {g.map((l) => (
-                <LinhaDoEngrenagem key={l.rotulo} linha={l} aoEscolher={aoEscolher} />
-              ))}
-            </div>
-          ) : (
-            <LinhaDoEngrenagem key={g.rotulo} linha={g} aoEscolher={aoEscolher} />
-          ),
-        )}
-      </div>
+      <LinhasDoEngrenagem linhas={linhas} aoEscolher={aoEscolher} />
       {erro ? (
         <p className="aj-erro" role="alert">
           {erro}

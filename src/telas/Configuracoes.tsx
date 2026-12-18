@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Abertura, DadosDoTrabalho, Documento, Referencia, TipoDeTrabalho } from "../documento/modelo";
 import type { MudarTodos } from "../editor/Ajustes";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
@@ -43,6 +43,7 @@ import {
   type GrupoLido,
 } from "./configuracoes-assuntos";
 import EscolhasDoAutor, { Escolha } from "./EscolhasDoAutor";
+import ListaDaJanela from "./ListaDaJanela";
 import ForaDaNormaDoTrabalho from "./ForaDaNormaDoTrabalho";
 import type { FormaNaTela } from "./ListaDeAfiliacoes";
 import { IDIOMAS_DO_APUD, idiomaDoApud } from "../modelos/idiomas";
@@ -517,29 +518,6 @@ function LinhaDaJanela({ id, rotulo, children }: { id: string; rotulo: string; c
       </div>
       <div className="pc-controle">{children}</div>
     </div>
-  );
-}
-
-/** Uma lista de valores com os itens que o Menu mostra (com a caixa, como as listas das outras linhas da janela). */
-function ListaDaJanela({ id, rotulo, valor, itens }: { id: string; rotulo: string; valor: string; itens: ItemDoMenu[] }) {
-  const [aberta, setAberta] = useState(false);
-  const idDaLista = useId();
-  void idDaLista;
-  return (
-    <CampoComLista
-      id={id}
-      rotulo={rotulo}
-      value={valor}
-      readOnly
-      onChange={() => {}}
-      aberta={aberta}
-      aoAlternar={setAberta}
-      onMouseDown={(ev) => {
-        ev.preventDefault();
-        setAberta(!aberta);
-      }}
-      lista={(idDaLista, ancora) => <Menu papel="lista" id={idDaLista} rotulo={rotulo} ancora={ancora} aoFechar={() => setAberta(false)} itens={itens} />}
-    />
   );
 }
 

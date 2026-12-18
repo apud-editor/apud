@@ -706,6 +706,41 @@ body.arrastando-bloco * {
   background: var(--falta-fundo);
   color: var(--falta-letra);
 }
+/* A referência da obra no texto (5f-3b), do mesmo jeito da referência da lista. */
+.texto .ro-ref {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-8);
+  border-radius: var(--canto-6);
+  line-height: 1.5;
+  cursor: pointer;
+  user-select: text;
+}
+.texto .ro-ref:hover {
+  background: var(--hover);
+}
+.texto .ro-ref:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+.ro-texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ro-ref.sem-obra .ro-texto {
+  color: var(--texto-2);
+  font-style: italic;
+}
+/* O que o bloco diz quando não tem obras ou a obra sumiu. */
+.lr-dica {
+  margin: 0 var(--esp-8);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
 .lr-subtitulo {
   margin-top: var(--esp-6);
 }
@@ -729,14 +764,65 @@ body.arrastando-bloco * {
   border: 1px solid var(--borda);
   border-radius: var(--canto-8);
   padding: var(--esp-8) var(--esp-12);
-  background: var(--fundo);
+  background: var(--campo);
   font-family: var(--fonte-interface);
   font-size: var(--letra-base);
   color: var(--texto);
 }
+/* Como o campo da peça: com o foco, a borda e mais 1 px em `destaque`. */
 .janelinha-da-nota .area-da-nota:focus-within {
-  outline: 2px solid var(--contorno-foco);
-  outline-offset: 0;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+/* O que não veio ao colar, o erro, os ajustes desta nota no PDF (R6m-1): nas peças e na escala do sistema. */
+.jn-colado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.jn-erro,
+.jn-aviso {
+  margin: 0;
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.jn-erro {
+  color: var(--perigo);
+}
+.jn-aviso {
+  color: var(--texto-2);
+}
+.jn-ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--linha-leve);
+}
+.jn-ajustes__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+}
+.jn-rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.jn-ajustes .aj-linhas {
+  padding: 0;
+}
+.jn-ajustes__pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
 }
 .campo-da-nota {
   outline: none;
@@ -759,8 +845,8 @@ body.arrastando-bloco * {
 .janelinha-da-nota__vao {
   flex: 1;
 }
-/* Com a nota aberta, a lista do "@" e do "#", o aviso do Tab e as janelinhas da citação ficam por cima dela. */
-body:has(.janelinha-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) {
+/* Com a nota aberta, o aviso do Tab fica por cima dela (a lista do "@" e as janelinhas são peças, com a camada delas). */
+body:has(.janelinha-da-nota) .aviso-citacao {
   z-index: 60;
 }
 

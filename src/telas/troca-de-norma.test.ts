@@ -65,7 +65,7 @@ describe("a pergunta ao trocar de norma (paridade entre as normas)", () => {
     expect(p.naoPede.find((i) => i.tipo === "folhaDeRosto")?.perde).toBeUndefined();
     const html = renderToStaticMarkup(createElement(TrocaDeNorma, { pergunta: p, aoAplicar: () => {}, aoManter: () => {} }));
     // Só a folha de rosto e a página de título vêm marcadas.
-    expect(html.match(/type="checkbox" checked=""/g)).toHaveLength(2);
+    expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
   });
 
   it("“Deixar como está” não muda nada (aplicar sem escolhas devolve a mesma Abertura)", () => {
@@ -78,7 +78,7 @@ describe("a pergunta ao trocar de norma (paridade entre as normas)", () => {
     expect(html).toContain("O trabalho agora segue a APA");
     expect(html).toContain("A APA não pede estes elementos. Tirar da abertura?");
     expect(html).toContain("a APA já vem com estes");
-    expect(html.match(/type="checkbox" checked=""/g)).toHaveLength(5);
+    expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(5);
     expect(html).toContain("Deixar como está");
     expect(html).toContain("Aplicar");
   });

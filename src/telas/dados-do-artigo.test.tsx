@@ -7,7 +7,7 @@ import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
 import CamposDosDados from "./CamposDosDados";
 
 const desenhar = (d: DadosDoTrabalho, completo = true) => renderToStaticMarkup(<CamposDosDados dados={d} aoMudar={() => {}} nomeDaNorma="ABNT" completo={completo} />);
-const secao = (html: string, titulo: string) => html.match(new RegExp(`<fieldset class="grupo-form"><legend>${titulo}</legend>.*?</fieldset>`, "s"))?.[0];
+const secao = (html: string, titulo: string) => html.match(new RegExp(`<section class="cfg-grupo" aria-label="${titulo}">.*?</section>`, "s"))?.[0];
 
 describe("Configurações › Dados: a seção do artigo", () => {
   it("aparece quando o trabalho é um artigo, com a data de submissão e a identificação", () => {
@@ -45,7 +45,7 @@ describe("Configurações › Dados: a seção do artigo", () => {
 });
 
 describe("Configurações › Dados: a natureza em outro idioma (3n-4d)", () => {
-  const natureza = (d: DadosDoTrabalho) => desenhar(d).match(/<label class="campo-form inteiro" for="[^"]*natureza">.*?<\/label>/s)![0];
+  const natureza = (d: DadosDoTrabalho) => desenhar(d).match(/<div class="pc-linha cfg-linha dd-linha" data-cheia=""><div class="pc-rotulo-linha"><label for="[^"]*natureza".*?<\/p>/s)![0];
 
   it("em português, a dica de sempre: o Apud monta a frase", () => {
     const html = natureza({ ...dadosVazios(), tipo: "tcc" });

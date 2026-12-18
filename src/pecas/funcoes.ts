@@ -74,6 +74,7 @@ export const FUNCOES = {
   "referencias-assunto": f("Referências (assunto)", "iconoir:book"),
   "diferente-da-norma": f("Diferente da norma", "iconoir:edit-pencil"),
   "dados-do-trabalho": f("Dados do trabalho", "iconoir:info-circle"),
+  idiomas: f("Idiomas (o índice do Editor de modelo; R6m-1)", "iconoir:language"),
   // R6h: os assuntos das Preferências (Arquivos usa a pasta; Obras, a biblioteca)
   aparencia: f("Aparência (Preferências)", "desenhado:paleta"),
   // R6h-2: o seletor de tema só com ícones (Sistema, Claro, Escuro)

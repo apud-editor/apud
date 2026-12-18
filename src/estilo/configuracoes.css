@@ -251,12 +251,6 @@
 .cfg-conteudo .pc-linha > .pc-erro {
   grid-column: 1 / -1;
 }
-/* As Escolhas do autor, na janela: sem a linha e o espaço de cima que elas têm no lugar de antes. */
-.cfg-conteudo .escolhas {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
 .cfg-abertura {
   display: flex;
   align-items: center;

@@ -44,7 +44,7 @@ describe("Fora da norma, na tela", () => {
     const html = renderToStaticMarkup(<ForaDaNormaDoTrabalho fora={foraDaNormaNoTrabalho(abnt, modelo, doc)} documento={doc} nomeDaNorma="ABNT" aoIrAoBloco={() => {}} />);
     expect(html).toContain("Em todo o trabalho");
     // O elemento (como as outras telas das configurações o escrevem) e a propriedade, no mesmo trecho que o valor.
-    expect(html).toContain('<li><span class="fora-escolha"><strong>Texto</strong> · tamanho: 14 pt<span class="dica-form"> — a ABNT pede 12 pt');
-    expect(html).toContain("a ABNT pede 12 pt");
+    expect(html).toContain('<span class="pc-rotulo fora-escolha"><strong>Texto</strong> · tamanho: 14 pt</span>');
+    expect(html).toContain("A ABNT pede 12 pt");
   });
 });

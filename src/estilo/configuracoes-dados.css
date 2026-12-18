@@ -1,0 +1,103 @@
+/* Configurações › Dados, Escolhas do autor e Fora da norma (R6m-1): os cartões de linhas da janela, com as peças comuns.
+   Só as variáveis do sistema de design (sistema-de-design.md, seção 3). Vem depois de `configuracoes.css` no índice. */
+
+.dados-do-trabalho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+}
+/* A linha de um campo: o nome à esquerda e o campo à direita; com `data-cheia`, o campo desce para uma linha inteira. */
+.cfg-conteudo .pc-linha.dd-linha {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  padding: var(--esp-10) 0;
+}
+.cfg-conteudo .pc-linha.dd-linha > .pc-controle {
+  grid-column: 2;
+  justify-self: stretch;
+}
+.cfg-conteudo .pc-linha.dd-linha > .pc-controle .ap-campo {
+  width: 100%;
+}
+.cfg-conteudo .pc-linha.dd-linha[data-cheia] {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--esp-6);
+  align-items: stretch;
+}
+.cfg-conteudo .pc-linha.dd-linha[data-cheia] > .pc-controle,
+.cfg-conteudo .pc-linha.dd-linha[data-cheia] > .pc-rotulo-linha {
+  grid-column: 1;
+}
+.cfg-conteudo .pc-linha.dd-linha[data-cheia] > .pc-rotulo-linha {
+  grid-row: 1;
+}
+.cfg-conteudo .pc-linha.dd-linha[data-cheia] > .pc-controle {
+  grid-row: 2;
+}
+.cfg-conteudo .pc-linha.dd-linha > .pc-nota,
+.cfg-conteudo .pc-linha.dd-linha > .dd-erro {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.dd-erro {
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.dd-nota-do-cartao {
+  margin: 0;
+  padding: var(--esp-10) 0;
+  border-top: 1px solid var(--linha-leve);
+}
+.dd-afiliacoes-aberta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-8);
+}
+/* Os autores: um campo por autor, com os números das afiliações, subir, descer e tirar. */
+.dd-autores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  grid-column: 1;
+}
+.dd-autor {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+.dd-autor > .ap-campo {
+  flex: 1;
+  min-width: 0;
+}
+/* O título curto e a conta de letras ao lado. */
+.dd-com-conta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.dd-com-conta > .ap-campo {
+  flex: 1;
+  min-width: 0;
+}
+.dd-conta {
+  flex: none;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-variant-numeric: tabular-nums;
+}
+.dd-conta[data-passou] {
+  color: var(--perigo);
+  font-weight: 600;
+}
+
+/* As Escolhas do autor: um cartão por grupo (o de "Notas" tem nome) e a frase de cima. */
+.ed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+}
+.cfg-conteudo .pc-linha.ed-linha[data-controle="texto"] .pc-controle .ap-campo,
+.cfg-conteudo .pc-linha.ed-linha[data-controle="lista"] .pc-controle .ap-campo {
+  width: 240px;
+}
