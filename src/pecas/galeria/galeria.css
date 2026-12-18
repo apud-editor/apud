@@ -136,7 +136,7 @@
   width: 300px;
 }
 .ap-galeria__palco[data-palco="menu-alto"] {
-  width: 320px;
+  width: 346px; /* o menu de um campo da barra (320 px) e a margem do palco */
 }
 .ap-galeria__palco[data-palco="lista"] {
   width: 300px;

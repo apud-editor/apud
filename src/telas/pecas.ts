@@ -370,8 +370,8 @@ export function origemDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
     .find((p) => p?.tipo === "elemento" && p.de === "este trabalho");
   if (doTrabalho?.tipo === "elemento") return `A forma vem deste trabalho (${definicaoDoElemento(doTrabalho.elemento).nome}) e do modelo ${nomeDoModelo}.`;
   return folha === "paginaDeTitulo"
-    ? `A forma vem do modelo ${nomeDoModelo}. “Todos os iguais” muda esta peça em todo o trabalho.`
-    : `A forma vem do modelo ${nomeDoModelo}. “Todos os iguais” muda esta peça nas duas folhas.`;
+    ? `A forma vem do modelo ${nomeDoModelo}. “Iguais” muda esta peça em todo o trabalho.`
+    : `A forma vem do modelo ${nomeDoModelo}. “Iguais” muda esta peça nas duas folhas.`;
 }
 
 export type ResultadoDaPeca = { ok: true; peca: PecaDaFolha; avisos: string[] } | { ok: false; erro: string };

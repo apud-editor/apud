@@ -104,6 +104,8 @@ import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
 import type { PedidoDoPainel } from "../editor/PainelCompleto";
 import type { Escrita } from "../editor/janelinha";
+import type { AlcanceDaTela } from "../editor/menu-do-campo";
+import { escolhasDoModelo, modeloComAsEscolhas } from "../modelos/alcance-no-modelo";
 import { escolhasDoTrabalho } from "../referencias/como-citar";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import { ConfiguracaoDoTrabalho, type EstadoDaConfiguracao, type GuardarNoHistorico } from "./configuracao-do-trabalho";
@@ -798,7 +800,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   /** O histórico do editor (R6k-2): sem editor ainda, a mudança vale sem entrar no Ctrl+Z. */
   const historicoDoEditor = (): GuardarNoHistorico | null => {
     const c = comandos.current;
-    return c ? (antes, fazer) => c.mudarConfiguracao(antes, fazer, edicao ? geracaoDaEdicao.current : undefined) : null;
+    return c ? (antes, fazer, junto) => c.mudarConfiguracao(antes, fazer, edicao ? geracaoDaEdicao.current : undefined, junto) : null;
   };
   const configuracao = useMemo(
     () => new ConfiguracaoDoTrabalho({ ler: () => lerConfiguracaoRef.current(), por: (e) => porConfiguracaoRef.current(e), historico: () => historicoDoEditorRef.current(), estilos: estilosEmbutidos }),
@@ -1216,6 +1218,37 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     return configuracao.mudarTodos(elemento, escrita);
   };
 
+  /**
+   * O menu do tamanho, da entrelinha e do alinhamento da barra (R6k-4). No trabalho: a cópia do modelo e as escolhas do
+   * trabalho. No Editor de modelo: o modelo de cima e as diferenças do modelo da pessoa (as mesmas contas), gravadas no
+   * modelo. Nos dois, as escolhas e o que muda no texto entram num passo só do Ctrl+Z.
+   */
+  const alcanceDoMenu: AlcanceDaTela = {
+    ler: () => {
+      const documento = lerDocumento.current();
+      if (edicao) return { base: edicao.deCima, escolhas: escolhasDoModelo(edicao.lerModelo()), documento, emModelo: true };
+      const c = lerConfiguracaoRef.current();
+      return { base: c.modelo, escolhas: c.ajustes[c.modelo.identificacao.nome] ?? {}, documento, emModelo: false };
+    },
+    gravar: (antes, depois, junto) => {
+      if (!edicao) return configuracao.mudarEscolhas(depois, junto);
+      let r: ReturnType<typeof modeloComAsEscolhas> | null = null;
+      const fazer = () => {
+        r = modeloComAsEscolhas(edicao.deCima, edicao.lerModelo(), antes, depois);
+        if (!r.ok) return null;
+        trocarCopiaDoModelo(edicao.porModelo(r.modelo));
+        ultimoDaEdicao.current = edicao.lerModelo();
+        return { tipo: "modelo", modelo: ultimoDaEdicao.current } satisfies EstadoDaEdicao;
+      };
+      const estadoAntes: EstadoDaEdicao = { tipo: "modelo", modelo: edicao.lerModelo() };
+      const guardar = historicoDoEditor();
+      const marca = guardar ? guardar(estadoAntes, fazer, junto) : (fazer(), null);
+      const feito = r as ReturnType<typeof modeloComAsEscolhas> | null;
+      if (!feito) return { ok: false, erro: "Não foi possível mudar o modelo." };
+      return feito.ok ? { ok: true, marca } : feito;
+    },
+  };
+
   /** O Ctrl+Z ou o Ctrl+Y passou por uma mudança de configuração (R6k-2): a tela volta a ela. */
   const andarNaConfiguracao = (estado: unknown) => {
     const e = estado as EstadoDaConfiguracao | EstadoDaEdicao;
@@ -1468,6 +1501,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         aparencia={aparencia}
         titulos={titulos}
         aoMudarTodos={mudarTodos}
+        alcanceDoMenu={alcanceDoMenu}
         citacoes={citacoes}
         listas={listasNoTexto}
         lerReferencias={lerReferencias}

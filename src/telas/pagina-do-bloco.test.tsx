@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // As opções avançadas de um bloco nas Configurações (R6k, decisão do Francisco de 18/12/2026): o "Opções avançadas…" do ⚙,
 // o Alt+O e Exibir › "Opções do bloco…" abrem as Configurações na página do bloco, e não mais uma gaveta à direita do texto.
-// No alto, "Todos os iguais | Só este", quantos blocos mudam e a amostra da página; embaixo, as opções em cartões, com
+// No alto, "Só este | Iguais" (R6k-4), quantos blocos mudam e a amostra da página; embaixo, as opções em cartões, com
 // valores que se escrevem (não só os da lista).
 
 import { Editor } from "@tiptap/core";
@@ -78,11 +78,11 @@ describe("a amostra da página", () => {
 
 describe("quantos blocos mudam", () => {
   const alvo = { nome: "Parágrafo", frase: "este parágrafo", amostra: { este: "x", iguais: 3 } };
-  it("diz o número em “Todos os iguais” e “Só este” no outro modo", () => {
+  it("diz o número em “Iguais” e “Só este” no outro modo", () => {
     expect(quantosMudam(alvo, "todos")).toBe("3 parágrafos mudam");
     expect(quantosMudam(alvo, "este")).toBe("Só este parágrafo muda");
     expect(quantosMudam({ ...alvo, amostra: { este: "x", iguais: 1 } }, "todos")).toBe("Só este parágrafo muda");
-    expect(quantosMudam({ ...alvo, amostra: undefined }, "todos")).toBe("Todos os iguais mudam");
+    expect(quantosMudam({ ...alvo, amostra: undefined }, "todos")).toBe("Os iguais mudam");
   });
   it("põe o bloco no plural", () => {
     expect(pluralDoBloco("Título 2", 4)).toBe("títulos de nível 2");
@@ -183,7 +183,7 @@ describe("a página do bloco", () => {
     });
   const apertar = (c: HTMLElement, tecla: string) => act(() => void c.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })));
 
-  it("em “Todos os iguais”, diz quantos mudam, marca os vizinhos iguais na amostra e grava no modelo do trabalho", () => {
+  it("em “Iguais”, diz quantos mudam, marca os vizinhos iguais na amostra e grava no modelo do trabalho", () => {
     const { gravadas, aoMudarTodos } = abrir("todos");
     expect(div!.querySelector(".pb-quantos")?.textContent).toBe("5 parágrafos mudam");
     expect(div!.querySelector('.pb-trecho[data-lado="depois"][data-muda]')).not.toBeNull();

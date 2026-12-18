@@ -1,13 +1,15 @@
 // R6k: a prova de que cada campo aceso da barra muda o PDF (e de que o campo apagado não mudaria nada).
 //
 // A barra só escreve onde o PDF muda ("a barra nunca escreve onde o PDF tem 'sem efeito'"). Esta prova percorre os
-// blocos, os campos e os escopos ("todos os iguais" e "só este") em três modelos: a ABNT, a APA e um modelo da pessoa
-// (a ABNT com o estilo Vancouver). Se um campo aceso não mudar o PDF, ou se a tabela `DESTINOS` esconder um campo
-// que mudaria, o teste falha.
+// blocos, os campos e os três alcances do menu (R6k-4: "Só este", "Iguais" e "Trabalho todo") em três modelos: a ABNT,
+// a APA e um modelo da pessoa (a ABNT com o estilo Vancouver). Se um campo aceso não mudar o PDF, ou se a tabela
+// `DESTINOS` esconder um campo que mudaria, o teste falha. A prova bloco a bloco do que cada alcance muda (a frase, as
+// barras azuis e o PDF dizendo o mesmo) é a de `src/modelos/alcance-pdf.test.ts`.
 
 import { describe, expect, it, vi } from "vitest";
 import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
+import { mudarOTrabalhoTodo } from "../modelos/alcance";
 import { chaveDaEscolha, mudarTodos } from "../modelos/excecoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -142,7 +144,7 @@ describe.each(MODELOS)("a barra de ferramentas e o PDF: $nome", (m) => {
     const campos = camposDoBloco(m.modelo, m.modelo, alvo.bloco);
     const ids: CampoDaBarra[] = ["tamanho", "entrelinha", "alinhamento"];
 
-    it.each(ids)("o campo %s: aceso muda o PDF em “todos os iguais” e em “só este”, e o apagado não escreve", async (id) => {
+    it.each(ids)("o campo %s: aceso muda o PDF em “Iguais” e em “Só este”, e o apagado não escreve", async (id) => {
       const campo = campos[id];
       const base = await compilar(m, {});
       if (campo.dasCelulas) return; // o alinhamento das células tem a prova dele (R6c)
@@ -154,7 +156,7 @@ describe.each(MODELOS)("a barra de ferramentas e o PDF: $nome", (m) => {
         return;
       }
 
-      // Todos os iguais (ou o trabalho todo).
+      // Iguais (a letra: o trabalho todo).
       if (campo.alcance.todos) {
         const { ajustes, mudar } = escrever(m, alvo, campo, "todos");
         expect(await compilar(m, ajustes, mudar), `${m.nome} · ${alvo.nome} · ${id} · todos`).not.toBe(base);
@@ -174,20 +176,20 @@ describe.each(MODELOS)("a barra de ferramentas e o PDF: $nome", (m) => {
     expect(await compilar(m, ajustes)).not.toBe(base);
   });
 
-  it("o tamanho do parágrafo e o da lista escrevem no Texto (o trabalho todo) e mudam o PDF", async () => {
+  it.each(["tamanho", "entrelinha", "alinhamento"] as const)("“Trabalho todo” no %s muda o PDF (R6k-4)", async (id) => {
     const base = await compilar(m, {});
-    for (const alvo of [ALVOS[0], ALVOS[3]]) {
-      const campo = camposDoBloco(m.modelo, m.modelo, alvo.bloco).tamanho;
-      expect(campo.alcance.todos, alvo.nome).toBe("trabalho");
-      const { ajustes } = escrever(m, alvo, campo, "todos");
-      expect(await compilar(m, ajustes), alvo.nome).not.toBe(base);
-    }
+    const valor = id === "tamanho" ? "14 pt" : id === "entrelinha" ? "2" : "justificado";
+    // O alinhamento do trabalho todo só tem "À esquerda" e "Justificado": vale o que não é o de agora.
+    const texto = (p: string) => (m.modelo.valores.get("texto")?.get(p)?.texto ?? "").toLocaleLowerCase("pt-BR");
+    const escolhido = id === "alinhamento" && texto("alinhamento").startsWith("justific") ? "à esquerda" : id === "entrelinha" && /^(2|duplo)/.test(texto("entrelinha")) ? "1,5" : valor;
+    const r = mudarOTrabalhoTodo(m.modelo, {}, id, escolhido);
+    if (!r.ok) throw new Error(`${m.nome} · ${id} · ${escolhido}: ${r.erro}`);
+    expect(await compilar(m, r.resultado), `${m.nome} · ${id}`).not.toBe(base);
   });
 
   // O contrário: onde a tabela diz "sem efeito", escrever no próprio elemento não muda o PDF. Se mudar, a tabela
   // está escondendo um campo que funciona. (Desde a R6k-3, o tamanho do Parágrafo e o das Listas mudam o PDF: saíram
-  // daqui. A barra continua escrevendo o "Todos os parágrafos" no Texto, e o "Só este" do tamanho aparece sozinho,
-  // pelo motor; a R6k-4 refaz o menu.)
+  // daqui, e desde a R6k-4 o "Iguais" da barra escreve neles.)
   it("R6k-3: o tamanho do Parágrafo e o das Listas, escritos no próprio elemento, mudam o PDF", async () => {
     const base = await compilar(m, {});
     for (const elemento of ["paragrafo", "listas"]) {

@@ -18,6 +18,7 @@ import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { posicoesDasListasQueFaltam } from "./listas-que-faltam";
 import { avisar } from "../pecas/Aviso";
 import BarraDeFerramentas from "../telas/moldura/BarraDeFerramentas";
+import type { AlcanceDaTela } from "./menu-do-campo";
 import Estrutura from "../telas/moldura/Estrutura";
 import { GavetaDaMoldura } from "../telas/moldura/GavetaDaMoldura";
 import { LARGURA_DA_COLUNA, LARGURA_DA_ESTRUTURA, lugarDoTexto, tiraAEstrutura, type Direita } from "../telas/moldura/lugar-do-texto";
@@ -122,6 +123,8 @@ interface Props {
   titulos?: TitulosDoTrabalho;
   /** "Todos os iguais" da janelinha do ⚙: muda o elemento inteiro nas escolhas do trabalho (quem guarda as escolhas é a tela do trabalho). */
   aoMudarTodos?: MudarTodos;
+  /** O menu do tamanho, da entrelinha e do alinhamento da barra (R6k-4): o que ele lê e como grava. */
+  alcanceDoMenu?: AlcanceDaTela;
   /** Quem sabe escrever as citações na norma (o texto mostrado em cada citação e os avisos do texto). */
   citacoes?: CitacoesNoTexto;
   /** As referências montadas dentro do bloco "Lista de referências" (5d-2). Sem isto, o bloco mostra só o aviso. */
@@ -189,6 +192,7 @@ export default function Editor({
   aparencia: aparenciaDada,
   titulos: titulosDados,
   aoMudarTodos,
+  alcanceDoMenu,
   citacoes: citacoesDadas,
   listas: listasDadas,
   lerReferencias,
@@ -849,13 +853,15 @@ export default function Editor({
         refazer(editor.view);
         if (comFoco) editor.commands.focus();
       },
-      mudarConfiguracao: (antes, fazer, geracao) =>
+      mudarConfiguracao: (antes, fazer, geracao, junto) =>
         editor.isDestroyed
           ? (fazer(), null)
           : mudarConfiguracao(editor.view, antes, fazer, {
               ...(geracao ? { geracao } : {}),
-              // O número escrito à mão nos títulos sai com a numeração automática no mesmo passo (o modelo já é o novo).
               junto: (tr) => {
+                // O que muda no texto junto (R6k-4: o "só este" dos blocos) vem antes do corte dos números.
+                junto?.(tr);
+                // O número escrito à mão nos títulos sai com a numeração automática no mesmo passo (o modelo já é o novo).
                 if (titulos.modelo) cortarNumerosEscritos(tr, titulos.modelo);
               },
             }),
@@ -939,6 +945,7 @@ export default function Editor({
         aoInserirDaLista={(o) => insercaoDoEditor.current?.(o)}
         titulos={titulos}
         aoMudarTodos={aoMudarTodos}
+        {...(alcanceDoMenu ? { alcanceDaTela: alcanceDoMenu } : {})}
         verElementos={verElementos}
         aoAlternarVerElementos={alternarVerElementos}
         estrutura={{ aberta: estruturaAberta, aoAlternar: alternarEstrutura, ...(esquerda ? { nome: esquerda.nome } : {}) }}

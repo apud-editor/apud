@@ -156,6 +156,16 @@ export function mudarUmValor(deCima: ModeloResolvido, modelo: Modelo, elemento: 
   return { ok: true, modelo: { ...sem, diferencas, atalhos }, avisos };
 }
 
+/**
+ * O modelo deixa de escrever a propriedade (volta a seguir o de cima). Um atalho que a escrevia vira as outras
+ * propriedades soltas, com a origem, a situação e o comentário de antes (R6k-4).
+ */
+export function tirarUmValor(modelo: Modelo, elemento: string, propriedade: string, ehAtalho = false): Modelo {
+  if (ehAtalho) return modelo.atalhos.get(elemento)?.has(propriedade) ? semOProprio(modelo, elemento, propriedade, true) : modelo;
+  if (!modelo.diferencas.get(elemento)?.has(propriedade)) return modelo;
+  return semOProprio(desfazerAtalhosQueEscrevem(modelo, elemento, propriedade), elemento, propriedade, false);
+}
+
 /** Várias propriedades de uma vez (a escrita da janelinha e do painel: "espaço antes" e "espaço depois" juntos). */
 export function mudarNoModelo(deCima: ModeloResolvido, modelo: Modelo, elemento: string, escrita: ReadonlyArray<readonly [string, string]>): MudancaNoModelo {
   let atual = modelo;

@@ -1,5 +1,5 @@
 // A página de um bloco nas Configurações do trabalho (R6k, aprovada pelo Francisco em 18/12/2026). O "Opções avançadas…" do
-// ⚙ abre aqui, e não mais numa gaveta à direita do texto: no alto, o nome do bloco, "Todos os iguais | Só este" e a amostra da
+// ⚙ abre aqui, e não mais numa gaveta à direita do texto: no alto, o nome do bloco, "Só este | Iguais" e a amostra da
 // página (o bloco marcado por uma barra na margem; em "Só este", os vizinhos apagados); embaixo, todas as opções do elemento
 // em cartões, como as outras páginas da janela. Escreve pelas mesmas funções do painel (escreverNaLinha, voltarNaLinha).
 
@@ -50,7 +50,7 @@ export function quantosMudam(alvo: Pick<OpcoesDoBloco, "nome" | "frase" | "amost
   const so = `Só ${alvo.frase} muda`;
   if (modo === "este") return so;
   const n = alvo.amostra?.iguais;
-  if (n === undefined) return "Todos os iguais mudam";
+  if (n === undefined) return "Os iguais mudam";
   return n === 1 ? so : `${n} ${pluralDoBloco(alvo.nome, n)} mudam`;
 }
 
@@ -127,8 +127,9 @@ export default function PaginaDoBloco({ alvo, modoInicial, base, modelo, aoMudar
                 setMensagem(null);
               }}
               opcoes={[
-                { valor: "todos", rotulo: "Todos os iguais" },
+                // R6k-4: a mesma ordem e os mesmos nomes do menu da barra.
                 { valor: "este", rotulo: `Só ${alvo.frase}` },
+                { valor: "todos", rotulo: "Iguais" },
               ]}
             />
           )}

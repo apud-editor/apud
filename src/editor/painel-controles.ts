@@ -3,6 +3,7 @@
 // nada de norma: lê painelDoElemento e escreve com mudarSoEste, mudarTodos e
 // tirarExcecao (modelos/excecoes.ts), pelas mesmas funções da janelinha.
 
+import { ALINHAMENTOS_DO_TRABALHO_TODO } from "../modelos/alcance";
 import type { Excecoes } from "../documento/modelo";
 import { mudarSoEste, tirarExcecao } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
@@ -72,7 +73,8 @@ export function valoresComuns(l: Pick<LinhaDoPainel, "controle" | "tipo" | "prop
     const sem = l.tipo.includes(`“${SEM_LIMITE}”`) ? [SEM_LIMITE] : [];
     return [1, 2, 3, 4, 5].map((n) => `${n} ${n === 1 ? singular(plural) : plural}`).concat(sem);
   }
-  const extras = familia === "recuo" || familia === "distância" ? ["como no texto", "como no estilo", SOB_O_TEXTO_DA_ALINEA, NA_MARGEM].filter((e) => l.tipo.includes(`“${e}”`)) : [];
+  // R6k-4: o tamanho (fora do Texto) também segue o texto.
+  const extras = familia === "recuo" || familia === "distância" || familia === "tamanho" ? ["como no texto", "como no estilo", SOB_O_TEXTO_DA_ALINEA, NA_MARGEM].filter((e) => l.tipo.includes(`“${e}”`)) : [];
   return [...VALORES_COMUNS[familia], ...extras];
 }
 
@@ -87,6 +89,14 @@ function singular(plural: string): string {
 export function opcoesDaLinha(l: LinhaDoPainel): readonly string[] {
   if (l.atalho && l.situacao.tipo === "escolha") return l.situacao.opcoes;
   if (l.propriedade === "fonte" && l.todosEm === "texto") return FONTES_DO_TRABALHO;
+  // R6k-4: o alinhamento do trabalho todo só tem "À esquerda" e "Justificado" (o centralizado e o à direita do Texto não
+  // chegam ao PDF). O trabalho que já tem outro valor continua a mostrá-lo.
+  if (l.propriedade === "alinhamento" && l.todosEm === "texto") {
+    const doTodo: readonly string[] = ALINHAMENTOS_DO_TRABALHO_TODO;
+    const agora = l.valor.trim().toLocaleLowerCase("pt-BR");
+    const fora = (l.opcoes ?? []).find((o) => o.toLocaleLowerCase("pt-BR") === agora && !doTodo.includes(agora));
+    return (l.opcoes ?? doTodo).filter((o) => doTodo.includes(o.toLocaleLowerCase("pt-BR")) || o === fora);
+  }
   return l.opcoes ?? [];
 }
 

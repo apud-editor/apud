@@ -95,7 +95,8 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
   "pagina-e-texto": [
     { elemento: "texto", titulo: "Texto", linhas: ["fonte", "tamanho", "entrelinha", "alinhamento", "recuo da primeira linha"] },
     { elemento: "pagina", titulo: "Página", linhas: ["margem superior", "margem inferior", "margem esquerda", "margem direita", "papel", "impressão"] },
-    { elemento: "pagina.numero", titulo: "Número da página", linhas: ["posição"] },
+    // R6k-4: o tamanho do número da página, o da nota e o da "Fonte:" não estão no menu da barra; ficam à vista aqui.
+    { elemento: "pagina.numero", titulo: "Número da página", linhas: ["posição", "tamanho"] },
   ],
   titulos: [1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}`, linhas: DOS_NIVEIS })),
   abertura: [
@@ -104,8 +105,11 @@ export const LINHAS_COMUNS: Record<AssuntoComLinhas, readonly GrupoComum[]> = {
   ],
   // A citação longa é uma citação: fica aqui, como na seção 5.4 (o índice da 5.5 a põe em "Página e tipografia").
   citacoes: [{ elemento: "citacaoLonga", titulo: "Citação longa", linhas: ["tamanho", "recuo à esquerda"] }],
-  ilustracoes: [{ elemento: "ilustracoes.figura", linhas: ["numeração"] }],
-  notas: [{ elemento: "nota", linhas: ["lugar das notas", "numeração das notas"] }],
+  ilustracoes: [
+    { elemento: "ilustracoes.figura", titulo: "Figura", linhas: ["numeração"] },
+    { elemento: "ilustracoes.fonte", titulo: "Fonte e nota", linhas: ["tamanho"] },
+  ],
+  notas: [{ elemento: "nota", linhas: ["tamanho", "lugar das notas", "numeração das notas"] }],
   referencias: [{ elemento: "referencias", linhas: ["título", "listas"] }],
 };
 

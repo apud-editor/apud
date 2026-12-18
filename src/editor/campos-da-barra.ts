@@ -1,27 +1,27 @@
-// Os campos de valor da barra de ferramentas (R6k): a letra, o tamanho, a entrelinha e o alinhamento do bloco do cursor.
-// Esta é a conta de tudo o que a barra faz com eles, em funções puras e testadas sem navegador: qual valor vale, até onde
-// cada campo alcança (todos os iguais, só este, o trabalho todo, ou nada), o que ele lista, o que escreve e a frase do aviso.
+// Os campos de valor da barra de ferramentas (R6k, R6k-4): a letra, o tamanho, a entrelinha e o alinhamento dos blocos
+// selecionados. Aqui fica a conta do que cada campo MOSTRA, em funções puras e testadas sem navegador: qual valor vale
+// para o bloco (com o "só este" dele: `valorNoBloco`), se o campo existe naquele bloco, o que a letra lista e escreve.
+// O menu de cada campo (o alcance, a frase, os valores, o que escolher grava) é de `menu-do-campo.ts`, desde a R6k-4.
 // A tela (src/telas/moldura/CamposDaBarra.tsx) só desenha.
 //
-// **Onde a mudança chega ao PDF.** A mesma propriedade pode existir no modelo e o PDF não a usar naquele bloco (o tamanho
-// do Parágrafo, a entrelinha do Título): `mudarTodos` aceita e guarda a escolha, e o PDF não muda. A barra nunca escreve
-// ali. A tabela `DESTINOS` diz, bloco por bloco, onde cada campo escreve; o teste `campos-da-barra-pdf.test.ts` confere
-// com o PDF de verdade (nos três modelos, em "todos" e em "só este") e falha se um campo aceso não mudar o PDF.
+// **Onde a mudança chega ao PDF.** A mesma propriedade pode existir no modelo e o PDF não a usar naquele bloco (a
+// entrelinha do Título, o tamanho da figura): ali o campo fica apagado. A tabela `DESTINOS` diz, bloco por bloco, o
+// que cada campo lê e muda; o teste `campos-da-barra-pdf.test.ts` confere com o PDF de verdade (nos três modelos, em
+// "Só este", "Iguais" e "Trabalho todo") e falha se um campo aceso não mudar o PDF.
 //
 //   Bloco                Tamanho            Entrelinha         Alinhamento
-//   Parágrafo            o trabalho todo    todos e só este    todos e só este
-//   Título               todos e só este    —                  a posição: todos e só este
-//   Citação longa        todos e só este    todos e só este    todos e só este
-//   Lista                o trabalho todo    todos e só este    todos e só este
-//   Nota de rodapé       todos e só este    todos e só este    —
-//   Lista de referências só todos           só todos           só todos
-//   Tabela               todos e só este    todos e só este    o das células (R6c)
-//   Figura               —                  —                  a posição: todos e só este
+//   Parágrafo            o bloco            o bloco            o bloco
+//   Título               o bloco            —                  a posição
+//   Citação longa        o bloco            o bloco            o bloco
+//   Lista                o bloco            o bloco            o bloco
+//   Nota de rodapé       o bloco            o bloco            —
+//   Lista de referências o bloco            o bloco            o bloco
+//   Tabela               o bloco            o bloco            o das células (R6c)
+//   Figura               —                  —                  a posição
 //
-// **O "só este" sai do motor**, e não desta tabela: ele aparece quando `propriedadesComExcecao` (modelos/excecoes.ts) aceita
-// a propriedade no bloco. Desde a R6k-3, o motor aceita o tamanho de um parágrafo e de uma lista só, e o menu deles passou a
-// dizer "Todos os parágrafos · Só este" sem mexer aqui (a R6k-4 refaz o menu). (O tamanho diz "Todos os parágrafos", e não "o trabalho todo", para
-// ninguém achar que mexe em títulos e tabelas; a letra continua "O trabalho todo".)
+// O "Só este" aparece quando `propriedadesComExcecao` (modelos/excecoes.ts) aceita a propriedade no bloco (a lista de
+// referências não tem). Desde a R6k-4, o tamanho do parágrafo e da lista é deles ("Parágrafo › tamanho"), com "Só
+// este", "Iguais" e "Trabalho todo"; o trabalho todo escreve no Texto (`mudarOTrabalhoTodo`).
 
 import type { Excecoes } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
@@ -33,7 +33,6 @@ import {
   escritaDaFonteDoTrabalho,
   escritaDoTamanhoDoTrabalho,
   FONTES_DO_TRABALHO,
-  nomeDoBloco,
   propriedadesDaFonteDoTrabalho,
   type BlocoAjustavel,
   type Escrita,
@@ -126,16 +125,15 @@ type Tabela = Partial<Record<CampoDaBarra, Destino | { semEfeito: string } | "ce
 const alinhamento: Destino = { elemento: "bloco", propriedade: "alinhamento", opcoes: ALINHAMENTOS_DO_TEXTO };
 const tamanho: Destino = { elemento: "bloco", propriedade: "tamanho" };
 const entrelinha: Destino = { elemento: "bloco", propriedade: "entrelinha" };
-const tamanhoDoTrabalho: Destino = { elemento: "texto", propriedade: "tamanho" };
 
 const SEM_EFEITO_DAS_PARTES = { semEfeito: "Esta parte segue o texto do trabalho." };
 
 /** O destino dos campos, por tipo de bloco. A letra é sempre a do trabalho todo (o Texto). */
 export const DESTINOS: Record<BlocoAjustavel["tipo"], Tabela> = {
-  parágrafo: { tamanho: tamanhoDoTrabalho, entrelinha, alinhamento },
+  parágrafo: { tamanho, entrelinha, alinhamento },
   título: { tamanho, entrelinha: { semEfeito: "O título não tem entrelinha própria: segue o espaço entre as linhas do modelo." }, alinhamento: { elemento: "bloco", propriedade: "posição", opcoes: POSICOES_DO_TITULO, rotulo: "Posição" } },
   "citação longa": { tamanho, entrelinha, alinhamento },
-  lista: { tamanho: tamanhoDoTrabalho, entrelinha, alinhamento },
+  lista: { tamanho, entrelinha, alinhamento },
   nota: { tamanho, entrelinha, alinhamento: { semEfeito: "A nota de rodapé segue o alinhamento do texto." } },
   "lista de referências": { tamanho, entrelinha, alinhamento },
   tabela: { tamanho, entrelinha, alinhamento: "celulas" },
@@ -263,6 +261,19 @@ function montar(id: Exclude<CampoDaBarra, "letra">, d: Destino, modelo: ModeloRe
   };
 }
 
+/**
+ * O campo para vários blocos selecionados (R6k-4): os blocos sem o campo ficam de fora; com valores diferentes, o campo
+ * mostra "—". Sem nenhum bloco com o campo, fica o do primeiro (apagado).
+ */
+export function combinarCampos(campos: readonly CampoDoBloco[]): CampoDoBloco {
+  const comOCampo = campos.filter((c) => !c.apagado || c.dasCelulas);
+  if (comOCampo.length <= 1) return comOCampo[0] ?? campos[0];
+  const primeiro = comOCampo[0];
+  const iguais = comOCampo.every((c) => mesmoValor(c.id, c.valorEscrito, primeiro.valorEscrito));
+  if (iguais) return { ...primeiro, diferenca: comOCampo.every((c) => c.diferenca) ? primeiro.diferenca : null };
+  return { ...primeiro, valor: "—", valorEscrito: "", diferenca: null, opcoes: primeiro.opcoes.map((o) => ({ ...o, ativa: false })) };
+}
+
 // ---------------------------------------------------------------------------
 // Escrever
 
@@ -274,65 +285,4 @@ export function escritaDoCampo(modelo: ModeloResolvido, campo: CampoDoBloco, esc
   if (campo.id === "letra") return { elemento: "texto", escrita: escritaDaFonteDoTrabalho(modelo, escrito) };
   if (campo.id === "tamanho" && campo.elementoDeTodos === "texto") return { elemento: "texto", escrita: escritaDoTamanhoDoTrabalho(modelo, escrito) };
   return { elemento: campo.elementoDeTodos, escrita: [[campo.propriedade, escrito]] };
-}
-
-/** O escopo em que o menu abre: "Todos os iguais", ou "Só este" quando o bloco já está diferente do modelo (a barra de baixo diz). */
-export function escopoInicial(campo: CampoDoBloco): Escopo {
-  return campo.alcance.soEste && campo.diferenca?.soEste ? "este" : "todos";
-}
-
-// ---------------------------------------------------------------------------
-// As frases do aviso
-
-/** "todos os parágrafos", "todas as citações longas": o plural do bloco, para o aviso dizer o que foi feito. */
-export function todosDoBloco(b: BlocoAjustavel): string {
-  switch (b.tipo) {
-    case "parágrafo":
-      return "todos os parágrafos";
-    case "título":
-      return `todos os títulos ${b.nivel}`;
-    case "citação longa":
-      return "todas as citações longas";
-    case "lista":
-      return "todas as listas";
-    case "nota":
-      return "todas as notas de rodapé";
-    case "lista de referências":
-      return "a lista de referências";
-    case "tabela":
-      return b.elemento.endsWith("quadro") ? "todos os quadros" : "todas as tabelas";
-    case "figura":
-      return "todas as figuras";
-    case "glossário":
-      return "o glossário";
-    case "índice":
-      return "o índice remissivo";
-    case "apêndice":
-      return "todos os apêndices";
-    case "anexo":
-      return "todos os anexos";
-  }
-}
-
-/** "só neste parágrafo", "só nesta citação longa". */
-export function soNesteBloco(b: BlocoAjustavel): string {
-  const nome = nomeDoBloco(b).toLocaleLowerCase("pt-BR");
-  return `só ${["citação longa", "lista", "figura", "tabela", "nota", "lista de referências"].includes(b.tipo) && !b.elemento.endsWith("quadro") ? "nesta" : "neste"} ${nome}`;
-}
-
-function achado(campo: CampoDoBloco, escrito: string): OpcaoDoCampo | undefined {
-  const o = campo.opcoes.find((x) => normalizar(x.escrito) === normalizar(escrito));
-  // A letra tem nome próprio ("Arial"); o alinhamento vai em minúsculas na frase ("ao centro").
-  return o && campo.id === "alinhamento" ? { ...o, rotulo: o.rotulo.toLocaleLowerCase("pt-BR") } : o;
-}
-
-/**
- * A frase do aviso, por extenso e sem falar em norma: "Entrelinha 2 em todos os parágrafos", "Tamanho 14 só neste título 2",
- * "Letra Arial em todo o trabalho".
- */
-export function fraseDoAviso(campo: CampoDoBloco, bloco: BlocoAjustavel, escopo: Escopo, escrito: string): string {
-  const valor = campo.id === "tamanho" ? `${tamanhoParaATela(escrito)} pt` : campo.id === "entrelinha" ? entrelinhaParaATela(escrito) : (achado(campo, escrito)?.rotulo ?? escrito);
-  const rotulo = campo.rotulo;
-  if (escopo === "este") return `${rotulo} ${valor} ${soNesteBloco(bloco)}`;
-  return `${rotulo} ${valor} em ${campo.alcance.todos === "trabalho" ? (campo.id === "tamanho" ? "todos os parágrafos" : "todo o trabalho") : todosDoBloco(bloco)}`;
 }

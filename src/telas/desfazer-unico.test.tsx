@@ -16,6 +16,7 @@ import { aberturaVazia, dadosVazios, documentoVazio, type Bloco } from "../docum
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { camposDoBloco, escritaDoCampo } from "../editor/campos-da-barra";
 import { escreverSoEsteNoBloco } from "../editor/escrever-na-barra";
+import { mudarOTrabalhoTodo } from "../modelos/alcance";
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { andarNaJanela, desfazer, ligarAConfiguracao, mudarConfiguracao, podeDesfazer, refazer, ultimaMarca } from "../editor/historico-unico";
 import { blocoAjustavel } from "../editor/janelinha";
@@ -94,8 +95,19 @@ function abrirTrabalho(inicio: Partial<EstadoDaConfiguracao> = {}, blocos: Bloco
   return { ed, configuracao, escrever, estado: () => estado, ouvintes, modeloComEscolhas, tamanhoDoTexto, arquivo, texto: () => ed.state.doc.textContent };
 }
 
-/** O que a barra escreve ao escolher um valor no campo (CamposDaBarra.tsx), com "Todos os iguais". */
+/**
+ * O que a barra escreve ao escolher um valor: o tamanho e a entrelinha pelo menu em "Trabalho todo" (R6k-4, as escolhas
+ * calculadas por `mudarOTrabalhoTodo`), a letra pelo "Trabalho todo" de sempre.
+ */
 function pelaBarra(t: ReturnType<typeof abrirTrabalho>, campo: "tamanho" | "entrelinha" | "letra", valor: string) {
+  if (campo !== "letra") {
+    const nome = t.estado().modelo.identificacao.nome;
+    const calc = mudarOTrabalhoTodo(t.estado().modelo, t.estado().ajustes[nome] ?? {}, campo, valor);
+    if (!calc.ok) throw new Error(calc.erro);
+    const r = t.configuracao.mudarEscolhas(calc.resultado);
+    if (!r.ok) throw new Error(r.erro);
+    return r;
+  }
   const bloco = blocoAjustavel(t.ed.state.doc.child(0))!;
   const c = camposDoBloco(t.modeloComEscolhas(), t.estado().modelo, bloco)[campo];
   const { elemento, escrita } = escritaDoCampo(t.modeloComEscolhas(), c, "todos", valor);

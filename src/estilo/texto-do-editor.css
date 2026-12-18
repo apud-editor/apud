@@ -763,3 +763,40 @@ body.arrastando-bloco * {
 body:has(.janelinha-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) {
   z-index: 60;
 }
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+/* As barras azuis da margem (R6k-4): com o menu do tamanho, da entrelinha ou do alinhamento aberto, quem vai mudar.
+   Forte nos blocos selecionados, suave nos outros; 3 px, a 12 px da borda do bloco (longe do fio da citação longa).
+   Numa camada solta dentro da folha: não entram no texto nem o deslocam. */
+.barras-do-alcance {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.barras-do-alcance__barra {
+  position: absolute;
+  width: 3px;
+  margin-left: calc(-1 * var(--esp-12));
+  translate: -100% 0;
+  border-radius: var(--canto-redondo);
+  background: var(--destaque);
+}
+.barras-do-alcance__barra[data-suave] {
+  opacity: 0.4;
+}
+/* Depois de escolher (ou de um Ctrl+Z): ficam 1,5 s e somem em 0,4 s. Com "Reduzir o movimento", somem de uma vez. */
+:where(html:not([data-movimento="reduzido"])) .barras-do-alcance[data-sumindo] {
+  animation: barras-do-alcance-somem 1.9s linear forwards;
+}
+@keyframes barras-do-alcance-somem {
+  0%,
+  79% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

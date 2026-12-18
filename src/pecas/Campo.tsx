@@ -1,5 +1,6 @@
 import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { BotaoDeIcone } from "./Botao";
+import { paradasDoPainel } from "./paradas-do-painel";
 
 type EntradaBase = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style" | "size" | "value" | "onChange" | "defaultValue">;
 
@@ -61,12 +62,15 @@ export type PropsDoCampoComLista = EntradaBase & {
   /** O lugar da lista: recebe o id que o campo aponta com aria-controls e o campo, de onde a lista abre; só é desenhado
    * com a lista aberta. É o Menu (`papel="lista"`, `id`, `ancora`): ver Menu.tsx. */
   lista?: (idDaLista: string, ancora: RefObject<HTMLElement | null>) => ReactNode;
+  /** O que abre: a lista (o padrão) ou um painel (R6k-4: o menu de um campo da barra, com o alcance, os valores e o pé).
+   * Com o painel aberto, o Tab e a ↓ entram nele. */
+  tipoDaLista?: "listbox" | "dialog";
   /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
   "data-forcar"?: string;
 };
 
 /** O campo com lista: escreve-se o valor e Enter, ou escolhe-se. Seta para baixo ou o clique na setinha abre; Esc fecha. */
-export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, aoAlternar, semCaixa, falta, lista, "data-forcar": forcar, ...resto }: PropsDoCampoComLista) {
+export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, aoAlternar, semCaixa, falta, lista, tipoDaLista = "listbox", "data-forcar": forcar, ...resto }: PropsDoCampoComLista) {
   const idDaLista = useId();
   const idDoAviso = useId();
   const caixa = useRef<HTMLSpanElement>(null);
@@ -80,6 +84,14 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
     } else if (e.key === "ArrowDown" && !aberta) {
       e.preventDefault();
       aoAlternar(true);
+    } else if (tipoDaLista === "dialog" && aberta && ((e.key === "Tab" && !e.shiftKey) || e.key === "ArrowDown")) {
+      // O painel aberto: o Tab (e a ↓) entram nele, pela primeira parada (o alcance escolhido).
+      const painel = document.getElementById(idDaLista);
+      const primeira = painel ? paradasDoPainel(painel)[0] : undefined;
+      if (primeira) {
+        e.preventDefault();
+        primeira.focus();
+      }
     } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && aberta) {
       // Com a lista aberta, as setas entram nela (o foco passa para a linha); a ↑ na primeira linha volta para o campo.
       const linhas = document.getElementById(idDaLista)?.querySelectorAll<HTMLElement>("[data-linha]:not([aria-disabled])");
@@ -104,7 +116,7 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
         role="combobox"
         aria-label={rotulo}
         aria-expanded={aberta}
-        aria-haspopup="listbox"
+        aria-haspopup={tipoDaLista}
         aria-controls={aberta ? idDaLista : undefined}
         aria-autocomplete="none"
         aria-describedby={falta ? idDoAviso : resto["aria-describedby"]}

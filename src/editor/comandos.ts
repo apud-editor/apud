@@ -1,6 +1,7 @@
 // O que a tela do trabalho pode pedir ao editor (os menus do cabeçalho usam isto).
 // O editor preenche este "controle remoto" quando fica pronto.
 
+import type { Transaction } from "@tiptap/pm/state";
 import type { ItemDeInserir, OpcaoDeInserir } from "./lista-de-inserir";
 import type { GeracaoDosPassos } from "./historico-unico";
 import type { OpcoesDoBloco } from "./opcoes-do-bloco";
@@ -15,9 +16,9 @@ export interface ComandosDoEditor {
   /**
    * Uma mudança de configuração entra no histórico (R6k-2): `fazer` a aplica e devolve como ela ficou (null se não deu
    * certo). Devolve a marca do passo, para o "Desfazer" do aviso. `geracao`: a do Editor de modelo, que "Descartar" e
-   * "Salvar" zeram.
+   * "Salvar" zeram. `junto` acrescenta ao mesmo passo o que muda no texto (R6k-4: o "só este" de vários blocos).
    */
-  mudarConfiguracao: (antes: unknown, fazer: () => unknown, geracao?: GeracaoDosPassos) => number | null;
+  mudarConfiguracao: (antes: unknown, fazer: () => unknown, geracao?: GeracaoDosPassos, junto?: (tr: Transaction) => void) => number | null;
   /** O "Desfazer" de um aviso: só se a mudança da marca for a última (senão, devolve false e não desfaz nada). */
   desfazerOPasso: (marca: number) => boolean;
   /** Com a janela Configurações aberta: anda só pelas mudanças feitas desde que ela abriu (marcas a partir de `desde`). */

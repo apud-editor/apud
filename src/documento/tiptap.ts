@@ -140,7 +140,8 @@ export function blocosDoEditor(json: JSONContent): Bloco[] {
   return blocos;
 }
 
-function blocosDoNo(no: JSONContent): Bloco[] {
+/** Os blocos do Apud que um nó do topo do editor dá (nenhum ou um: a referência da obra sem a obra não dá nenhum). */
+export function blocosDoNo(no: JSONContent): Bloco[] {
   switch (no.type) {
     case "paragraph":
       return [{ tipo: "paragrafo", trechos: trechosDe(no), ...excecoesDe(no) }];

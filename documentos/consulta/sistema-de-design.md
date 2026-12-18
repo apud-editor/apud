@@ -120,6 +120,7 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | Letra em `destaque`, sem fundo | Uma ação. A ação principal é o botão em `destaque` cheio, um só por peça |
 | A marca em `destaque` com fundo `citacao`, dentro do texto | Uma citação |
 | O ponto | Só no "Salvo" (a abelha é o ponto, um só por tela) |
+| A barra azul de 3 px na margem, forte (`destaque`) no bloco selecionado e suave nos outros | O que vai mudar, enquanto o menu de um campo da barra está aberto; fica 1,5 s depois de escolher e volta no Ctrl+Z (R6k-4). Fica do lado de fora da linha cinza da citação longa |
 | `perigo` | Só o que apaga ou não tem volta |
 | O amarelo (`falta-*`, `achado*`) | O que falta numa obra; e as palavras achadas pelo Localizar |
 
@@ -290,7 +291,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Linhas de 32 px, `canto-8`, ícone de 18 px em `icone`, atalho à direita em `letra-apoio` e `texto-2`. Com o mouse: `hover`. Marcada: fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à direita.
 - Grupos separados por uma linha fina (`linha`) ou por um nome de grupo em `letra-etiqueta`, maiúsculas.
 - As setas andam; a lista rola por dentro.
-- **O menu de um campo da barra:** no topo, "Todos os iguais · Só este"; o valor do modelo traz o nome da norma em `texto-2` ("1,5 ABNT").
+- **O menu de um campo da barra (R6k-4):** um painel de 320 px (`dialog`), com a mesma margem de 12 px para tudo. No topo, a escolha entre poucas "Só este · Iguais · Trabalho todo" com as três opções da mesma largura; com uma escolha só, o nome em `letra-etiqueta` ("Trabalho todo"). Embaixo, a frase do que muda em `letra-apoio` e `texto-2` (o erro do "Outro" vai no lugar dela, em `texto`, sem vermelho). Os valores numa lista, como no Word: uma linha de 32 px por valor (como as linhas do menu), o nome do modelo à direita em `letra-apoio` e `texto-2` (o nome comprido termina em "…"), o de agora com fundo `marcado`, letra em `destaque`, peso 600 e o ✓; no fim, "Outro…", que vira um campo no lugar. No pé, depois de uma linha fina, o interruptor e a ação, num botão pequeno com contorno `borda` e letra `texto` (não um link). O alinhamento usa as mesmas linhas, com ícone, e o que não vale fica apagado, com a dica. (Revisão do Francisco, 18/12/2026: ele escolheu a lista entre três prévias e, para o alto, o seletor de sempre com as opções da mesma largura, entre três.) A letra continua com o menu de sempre e o nome "Trabalho todo" no alto.
 - **O menu Inserir:** a busca no alto, com o foco; o que já existe e é único mostra "ir até" em `destaque`, no lugar do atalho. É a mesma lista da "/".
 
 - **No código (R5e-2):** `src/pecas/Menu.tsx` (`Menu` e `BotaoDeMenu`; `papel="lista"` é a lista do campo com lista), a posição em `src/pecas/posicao.ts` e `useFlutuar.ts`, estilo em `src/estilo/pecas-menu.css`.

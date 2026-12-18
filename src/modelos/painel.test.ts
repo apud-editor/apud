@@ -95,10 +95,8 @@ describe("as linhas de cada elemento", () => {
     for (const elemento of [...ELEMENTOS_COM_PAINEL, "abertura.pecas.logo"]) {
       const painel = painelDoElemento(abnt, abnt, elemento);
       const aceitas = ABAS.flatMap((a) => painel.secoes[0].abas[a]).filter((l) => l.aceitaSoEste).map((l) => l.propriedade);
-      // R6k-3: o motor passou a aceitar o tamanho de um parágrafo e de uma lista só; o painel (a página do bloco nas
-      // Configurações) ainda não o mostra como "só este": quem põe na tela é a R6k-4.
-      const daR6k4 = (p: string) => p === "tamanho" && (elemento === "paragrafo" || elemento === "listas");
-      expect(aceitas.sort(), elemento).toEqual([...propriedadesComExcecao(elemento)].filter((p) => !daR6k4(p)).sort());
+      // R6k-4: o tamanho do parágrafo e o da lista (que o motor aceita desde a R6k-3) também estão, com "só este".
+      expect(aceitas.sort(), elemento).toEqual([...propriedadesComExcecao(elemento)].sort());
       expect(painel.aceitaSoEste, elemento).toBe(aceitas.length > 0);
     }
   });
@@ -112,7 +110,7 @@ describe("o painel do parágrafo", () => {
   it("separa as abas, diz de onde vem cada valor e a situação na norma", () => {
     const p = painelDoElemento(abnt, abnt, "paragrafo");
     expect(p.secoes.map((s) => s.caminho)).toEqual(["Parágrafo"]);
-    expect(p.secoes[0].abas.aparência.map((l) => l.propriedade)).toEqual(["alinhamento", "entrelinha", "recuo da primeira linha", "espaço antes", "espaço depois", "fonte", "tamanho"]);
+    expect(p.secoes[0].abas.aparência.map((l) => l.propriedade)).toEqual(["alinhamento", "tamanho", "entrelinha", "recuo da primeira linha", "espaço antes", "espaço depois", "fonte"]);
     expect(linha(p, "alinhamento")).toMatchObject({
       rotulo: "Alinhamento",
       valor: "justificado",
@@ -125,8 +123,9 @@ describe("o painel do parágrafo", () => {
       todosEm: "paragrafo",
     });
     expect(linha(p, "entrelinha").situacao).toEqual({ tipo: "fixa", pedido: "1,5", norma: "ABNT", origem: "NBR 14724:2024 (UFV 2026)" });
-    // A fonte e o tamanho valem para o trabalho todo: o "Todos os iguais" escreve no Texto, e não há "só este".
+    // A fonte vale para o trabalho todo: o "Iguais" escreve no Texto, e não há "só este". O tamanho é do parágrafo (R6k-4).
     expect(linha(p, "fonte")).toMatchObject({ todosEm: "texto", doTrabalho: true, aceitaSoEste: false, situacao: { tipo: "ajustável" } });
+    expect(linha(p, "tamanho")).toMatchObject({ todosEm: "paragrafo", aceitaSoEste: true });
   });
 
   it("com “só este”, mostra o valor do bloco, de onde ele vem e se sai da norma", () => {
@@ -150,8 +149,11 @@ describe("o painel do parágrafo", () => {
     expect(l.atalho).toBe("fonte e tamanho");
     expect(l.situacao).toMatchObject({ tipo: "escolha", norma: "APA" });
     expect(l.situacao.tipo === "escolha" && l.situacao.opcoes).toContain("Arial 11 pt");
-    const fora = linha(painelDoElemento(apa, carregarNorma("apa.txt", { "Texto › fonte e tamanho": "Arial 14 pt" }).modelo, "paragrafo"), "tamanho");
-    expect(fora).toMatchObject({ valor: "14 pt", origem: "este trabalho" });
+    const linhas = ABAS.flatMap((a) => painelDoElemento(apa, carregarNorma("apa.txt", { "Texto › fonte e tamanho": "Arial 14 pt" }).modelo, "paragrafo").secoes[0].abas[a]);
+    // O par do Texto (a linha do tamanho que vai junto da fonte) e o tamanho do parágrafo, que segue o texto (R6k-4).
+    const fora = linhas.find((l) => l.propriedade === "tamanho" && l.todosEm === "texto")!;
+    expect(fora).toMatchObject({ valor: "14 pt", origem: "este trabalho", atalho: "fonte e tamanho" });
+    expect(linhas.find((l) => l.propriedade === "tamanho" && l.todosEm === "paragrafo")).toMatchObject({ valor: "14 pt" });
     expect(fora.foraDaNorma).toMatchObject({ propriedade: "fonte e tamanho", valor: "Arial 14 pt" });
   });
 

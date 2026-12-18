@@ -45,8 +45,11 @@ describe("as linhas de cada assunto (a seção 5.4 da revisão)", () => {
       expect(lido.titulos.map((g) => g.titulo)).toEqual(["Nível 1", "Nível 2", "Nível 3", "Nível 4", "Nível 5"]);
       for (const g of lido.titulos) expect(g.linhas.map((l) => l.rotulo)).toEqual(["Destaque", "Posição", "Tamanho", "Página nova"]);
       expect(rotulos("citacoes")).toEqual(["Tamanho", "Recuo à esquerda"]);
-      expect(rotulos("ilustracoes")).toEqual(["Numeração"]);
-      expect(rotulos("notas")).toEqual(["Lugar das notas", "Numeração das notas"]);
+      // R6k-4: o tamanho da "Fonte:", o da nota e o do número da página ficam à vista (não estão no menu da barra).
+      expect(rotulos("ilustracoes")).toEqual(["Numeração", "Tamanho"]);
+      expect(lido.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Fonte e nota"]);
+      expect(rotulos("notas")).toEqual(["Tamanho", "Lugar das notas", "Numeração das notas"]);
+      expect(lido["pagina-e-texto"].find((g) => g.titulo === "Número da página")!.linhas.map((l) => l.rotulo)).toEqual(["Posição", "Tamanho"]);
       expect(rotulos("referencias")).toEqual(["Título", "Listas"]);
       expect(rotulos("abertura")).toEqual(["Níveis", "Modo quando o trabalho é artigo"]);
     }
@@ -98,7 +101,7 @@ describe("a busca", () => {
   it("acha sem ligar para acento nem maiúscula, e mostra o caminho até a linha", () => {
     expect(paraBuscar("  Numeração  ")).toBe("numeracao");
     const achou = buscar("NUMERACAO", entradas).map((r) => r.caminho.join(" › "));
-    expect(achou).toEqual(expect.arrayContaining(["Ilustrações › Numeração", "Notas › Numeração das notas"]));
+    expect(achou).toEqual(expect.arrayContaining(["Ilustrações › Figura › Numeração", "Notas › Numeração das notas"]));
   });
 
   it("o caminho de uma linha de título traz o nível: “Títulos › Nível 2 › Posição”", () => {
@@ -164,7 +167,8 @@ describe("o resto de cada assunto (“Mostrar todas”)", () => {
   it("a identificação e a fonte das ilustrações aparecem uma vez só (valem para a figura, a tabela e o quadro)", () => {
     const { resto } = linhasDoResto(abnt, abnt, sem);
     expect(resto.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Identificação", "Fonte e nota", "Tabela", "Quadro"]);
-    expect(rotulosDe(resto.notas)).toEqual(expect.arrayContaining(["Tamanho", "Entrelinha"]));
+    expect(rotulosDe(resto.notas)).toEqual(expect.arrayContaining(["Entrelinha"]));
+    expect(rotulosDe(resto.notas)).not.toContain("Tamanho");
     expect(rotulosDe(resto.referencias)).toEqual(expect.arrayContaining(["Ordem", "Recuo das linhas seguintes"]));
     // A Citação longa mora em Citações: o resto dela, sem o tamanho e o recuo à esquerda.
     expect(resto.citacoes.map((g) => g.titulo)).toEqual(["Citação longa"]);
@@ -401,10 +405,11 @@ describe("a janela aberta", () => {
     const { gravacoes } = abrir();
     expect(document.body.querySelector(".cfg-cartao .pc-linha")).not.toBeNull();
     expect(document.body.querySelector("select:not([hidden])")).toBeNull();
-    // Quatro opções curtas cabem lado a lado: o alinhamento vira botões com ícone, como no Word.
+    // As opções curtas cabem lado a lado: o alinhamento vira botões com ícone, como no Word. O do Texto (o trabalho
+    // todo) só tem "À esquerda" e "Justificado" (R6k-4).
     const alinhamento = document.body.querySelector('.pc-linha[data-propriedade="alinhamento"] [role="radiogroup"]');
     expect(alinhamento).not.toBeNull();
-    expect(alinhamento!.querySelectorAll('[role="radio"]').length).toBe(4);
+    expect(Array.from(alinhamento!.querySelectorAll('[role="radio"]')).map((r) => r.getAttribute("aria-label") ?? r.textContent)).toHaveLength(2);
     for (const propriedade of ["entrelinha", "margem superior", "margem esquerda"]) {
       const lista = document.body.querySelector<HTMLInputElement>(`.pc-linha[data-propriedade="${propriedade}"] .ap-campo--lista input[data-escrevivel]`);
       expect(lista, propriedade).not.toBeNull();
@@ -607,7 +612,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     const n = contarLinhas(linhasDoResto(abnt, abnt, ligadasNoTrabalho([])).resto.notas);
     expect(botaoTodas()?.textContent).toBe(`Mostrar todas (${n})`);
     expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("false");
-    expect(propriedades()).toEqual(["lugar das notas", "numeração das notas"]);
+    expect(propriedades()).toEqual(["tamanho", "lugar das notas", "numeração das notas"]);
   });
 
   it("abre o resto ali mesmo, com o nome de cada elemento como título pequeno, e fecha de novo", () => {
@@ -618,7 +623,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     expect(propriedades()).toEqual(expect.arrayContaining(["lugar das notas", "numeração das notas", "tamanho", "entrelinha"]));
     expect(Array.from(document.body.querySelectorAll(".cfg-resto-linhas .cfg-grupo-titulo")).map((h) => h.textContent)).toEqual(["Nota de rodapé"]);
     act(() => botaoTodas()!.click());
-    expect(propriedades()).toEqual(["lugar das notas", "numeração das notas"]);
+    expect(propriedades()).toEqual(["tamanho", "lugar das notas", "numeração das notas"]);
   });
 
   it("o resto grava como as outras linhas: “Todos os iguais”, no elemento dela, nunca “só este”", () => {
