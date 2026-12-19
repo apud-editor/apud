@@ -828,3 +828,14 @@ Eram parte dos itens 32 e 37g de `pendencias.md` e as linhas 25, 26 e 59 a 63 da
 - **A Prévia abria numa página e pulava para a do cursor** (linha 62): abre direto na página do cursor; enquanto não fica pronta, o carregando.
 - **"Página 18 de 33" ao lado do número 2 da folha** (linha 61): o alto diz "Página 2 · folha 18 de 33", ou um só quando são iguais ("Folha 3 de 33").
 - **A amostra da página do bloco tirava as citações e não desenhava os espaços** (item 37g em parte, linha 63).
+
+## R8c (inserir, a Abertura e a margem; 19/12/2026)
+Linhas da lista final da R7c (`documentos/revisao-final/R7c-lista-final.md`); o registro é `documentos/estado/R8c.md`.
+- **O Enter no item vazio da lista** (linha 56): o cursor vai para um parágrafo novo logo depois da lista (ou para o vazio que já estava ali), e a frase seguinte nunca entra num título nem num parágrafo com texto.
+- **O Alt+N e o Alt+T** (linha 57): nota de rodapé e tabela, só no texto, mostrados no menu Inserir. O "/tabela 2x3" ficou de fora (decisão dele, 19/12/2026).
+- **O grupo "Abertura"** (linha 58): no Inserir e na "/" (só quando se escreve o nome); "Adicionar à abertura…" saiu do menu Modelo.
+- **A lista do Inserir** (linha 3): grupos menores, altura máxima de 420 px, a roda do mouse rola a lista (antes voltava ao topo).
+- **O "+ Adicionar"** (linha 30): busca ao escrever, e a frase de "Página em branco" saiu.
+- **Apagar vários blocos** (linha 53): sem aviso; o Ctrl+Z traz de volta (decisão dele, 19/12/2026).
+- **A alça e o ⚙** (linha 23) e **os dois "+"** (linha 24) na Abertura e no texto.
+

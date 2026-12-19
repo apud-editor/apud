@@ -6,7 +6,8 @@ import { inserirEpigrafe } from "./epigrafe";
 import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DO_INDICE, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PAGINA_EM_BRANCO, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
 import { ATALHO_DO_TIPO, TIPOS_POR_NUMERO } from "./atalhos-do-tipo";
 import type { TipoDoTransformar } from "./transformar";
-import { ITENS_DE_INSERIR, type OpcaoDeInserir } from "./lista-de-inserir";
+import { ITENS_DE_INSERIR, pecasDaBarra, type OpcaoDeInserir } from "./lista-de-inserir";
+import type { PecaDaAbertura } from "../telas/pecas-da-abertura";
 
 export interface TipoDeBloco {
   id: string;
@@ -33,6 +34,8 @@ export interface TipoDeBloco {
    * "Inserir ▾": `comandos.inserir`, em Editor.tsx). Só os itens da lista de inserir (`lista-de-inserir.ts`) têm.
    */
   inserir?: OpcaoDeInserir;
+  /** R8c: uma peça da Abertura (só na "/", e só para quem escreve o nome): quem a põe é a Abertura, no lugar da norma. */
+  peca?: PecaDaAbertura;
 }
 
 const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
@@ -298,10 +301,14 @@ export function simplificar(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-export function buscarBlocos(consulta: string): TipoDeBloco[] {
+/** Uma peça da Abertura como linha da "/" (R8c). */
+export const blocoDaPeca = (p: PecaDaAbertura): TipoDeBloco => ({ id: p.id, rotulo: p.rotulo, buscas: p.buscas, aplicar: (c) => c, ativo: () => false, soNaBarra: true, peca: p });
+
+/** Os blocos que a busca da "/" deixa. As peças da Abertura só entram para quem escreve o nome delas (`pecasDaBarra`). */
+export function buscarBlocos(consulta: string, pecas: readonly PecaDaAbertura[] = []): TipoDeBloco[] {
   const q = simplificar(consulta.trim());
   if (!q) return TIPOS_DE_BLOCO;
-  return TIPOS_DE_BLOCO.filter((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).includes(q)));
+  return [...TIPOS_DE_BLOCO.filter((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).includes(q))), ...pecasDaBarra(pecas, consulta).map(blocoDaPeca)];
 }
 
 export function blocoAtual(e: Editor): TipoDeBloco {

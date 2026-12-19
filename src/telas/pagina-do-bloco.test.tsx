@@ -143,7 +143,6 @@ describe("Exibir › Opções do bloco…", () => {
       aoVoltar: nada,
       aoExportar: nada,
       aoAbrirConfiguracoes: nada,
-      aoAdicionarAAbertura: nada,
       aoAbrirPreferencias: nada,
       aoTrocarNorma: nada,
       aoAlternarPainel: nada,

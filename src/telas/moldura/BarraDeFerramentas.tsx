@@ -18,7 +18,8 @@
 // de 1100 px, o sobrescrito e as listas também vão para o ⋯.
 
 import { desfazer, podeDesfazer, podeRefazer, refazer } from "../../editor/historico-unico";
-import { itensDoMenuDeInserir, jaExistem, type OpcaoDeInserir } from "../../editor/lista-de-inserir";
+import { ALTURA_DA_LISTA_DE_INSERIR, itensDoMenuDeInserir, jaExistem, type OpcaoDeInserir } from "../../editor/lista-de-inserir";
+import type { PecaDaAbertura } from "../pecas-da-abertura";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ChainedCommands, Editor as CampoDaAbertura } from "@tiptap/core";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
@@ -82,6 +83,8 @@ interface Props {
   aoInserir: (o: "imagem" | "tabela" | "nota") => void;
   /** A lista de inserir inteira (o "Inserir ▾", R6b): o mesmo que o menu Inserir do cabeçalho e a "/" fazem. */
   aoInserirDaLista: (o: OpcaoDeInserir) => void;
+  /** O grupo "Abertura" do "Inserir ▾" (R8c): as peças de agora e quem as põe. Sem isto (o Editor de modelo), o grupo não aparece. */
+  abertura?: { pecas: () => readonly PecaDaAbertura[]; aoEscolher: (p: PecaDaAbertura) => void };
   titulos: TitulosDoTrabalho;
   /** A letra: o que a tela do trabalho faz com as escolhas dele (R6k). */
   aoMudarTodos?: MudarTodos;
@@ -106,7 +109,7 @@ function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: 
   return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sobrescrito: e.isActive("superscript") };
 }
 
-export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, titulos, aoMudarTodos, alcanceDaTela, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
+export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, abertura, titulos, aoMudarTodos, alcanceDaTela, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const teclado = useParadaUnica(raiz);
   // O que o leitor de tela ouve depois de uma mudança pelos campos (R6k-4: no lugar do aviso).
@@ -303,7 +306,8 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
               nome="Inserir"
               largura={272}
               busca={{ rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" }}
-              itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao) })}
+              alturaMaxima={ALTURA_DA_LISTA_DE_INSERIR}
+              itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao), ...(abertura ? { abertura: { pecas: abertura.pecas(), lugar: "menu" as const, aoEscolher: abertura.aoEscolher } } : {}) })}
             />
           </>
         )}

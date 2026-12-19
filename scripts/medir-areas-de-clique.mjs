@@ -60,9 +60,12 @@ export function medirNaPagina(minimo, fora) {
     return passos(-1) + passos(1);
   };
   const achados = [];
+  // O que está rolado para baixo da barra de estado (ou do cabeçalho) fica cortado por ela: não é botão pequeno.
+  const barras = [document.querySelector("footer.md-estado"), document.querySelector("header")].filter(Boolean).map((b) => b.getBoundingClientRect());
   for (const el of document.querySelectorAll(SELETOR)) {
     if (!visivel(el) || !doTeste(el)) continue;
     const r = el.getBoundingClientRect();
+    if (barras.some((b) => b.width > 0 && r.bottom > b.top && r.top < b.bottom && !(r.top >= b.top && r.bottom <= b.bottom))) continue;
     // Fora da janela (rolado) ou coberto por outra coisa: não dá para apontar.
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
@@ -100,6 +103,23 @@ const entrar = async (page) => {
   await clicar(page, /^Trabalho de teste do Apud, editado/);
   await page.waitForTimeout(3500);
 };
+// O ponto (x, y) de um elemento da tela, rolado para o meio; é onde o mouse fica na hora de medir.
+const pontoDe = async (page, seletor, n = 0, dentro = 10) => {
+  const el = page.locator(seletor).nth(n);
+  await el.scrollIntoViewIfNeeded();
+  await el.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(200);
+  const r = await el.boundingBox();
+  return { x: r.x + Math.min(dentro, r.width / 2), y: r.y + r.height / 2 };
+};
+const abrirAAbertura = async (page, seletor, comObras = false) => {
+  await entrar(page);
+  if (comObras) { await page.keyboard.press("Alt+r"); await page.waitForTimeout(600); }
+  await clicar(page, /^Abertura/);
+  await page.waitForTimeout(500);
+  const p = await pontoDe(page, seletor, seletor === ".ab-peca" ? 2 : 1, 200);
+  return p;
+};
 export const TELAS = {
   "Trabalhos": async () => {},
   "Trabalhos › Novo trabalho": async (page) => clicar(page, "Novo trabalho"),
@@ -115,6 +135,12 @@ export const TELAS = {
   "Escrita › menu Arquivo": async (page) => { await entrar(page); await menu(page, "Arquivo"); },
   "Escrita › menu Inserir": async (page) => { await entrar(page); await menu(page, "Inserir"); },
   "Escrita › Obras": async (page) => { await entrar(page); await page.keyboard.press("Alt+r"); },
+  // As alças, os ⚙ e o "+" só aparecem com o mouse em cima: a cena devolve o ponto onde o mouse fica na hora de medir (R8c, linhas 23 e 24).
+  "Escrita › Abertura, mouse numa peça": (page) => abrirAAbertura(page, ".ab-peca"),
+  "Escrita › Abertura, mouse numa peça (Obras aberta)": (page) => abrirAAbertura(page, ".ab-peca", true),
+  // Com o mouse em cima do "+" entre duas linhas o círculo de 24 px aparece em cima das duas vizinhas, de propósito: não entra aqui.
+  "Escrita › texto, mouse num parágrafo": async (page) => { await entrar(page); return pontoDe(page, ".ProseMirror p", 3, 12); },
+  "Escrita › texto, mouse num parágrafo (Obras aberta)": async (page) => { await entrar(page); await page.keyboard.press("Alt+r"); await page.waitForTimeout(600); return pontoDe(page, ".ProseMirror p", 3, 12); },
   "Escrita › Prévia": async (page) => { await entrar(page); await page.keyboard.press("Alt+p"); await page.waitForTimeout(3500); },
   "Escrita › Exportar": async (page) => { await entrar(page); await page.keyboard.press("Alt+x"); },
   "Escrita › Configurações": async (page) => { await entrar(page); await page.keyboard.press("Control+,"); },
@@ -141,6 +167,7 @@ async function principal() {
   for (const [largura, altura] of [[1400, 900], [1000, 760]]) {
     for (const tema of ["claro", "escuro"]) {
       for (const [nome, ir] of Object.entries(TELAS)) {
+        if (process.env.APUD_SO_TELAS && !nome.includes(process.env.APUD_SO_TELAS)) continue;
         const ctx = await browser.newContext({ viewport: { width: largura, height: altura }, colorScheme: tema === "escuro" ? "dark" : "light" });
         await ctx.addInitScript(({ apud, tema }) => {
           if (localStorage.getItem("apud:semeado")) return;
@@ -152,9 +179,10 @@ async function principal() {
         await page.goto(URL_DO_APUD);
         await page.waitForTimeout(1200);
         try {
-          await ir(page);
+          const ponto = await ir(page);
           await page.waitForTimeout(600);
-          await page.mouse.move(1, 1);
+          await page.mouse.move(ponto?.x ?? 1, ponto?.y ?? 1);
+          await page.waitForTimeout(300);
           const achados = await medirAqui(page);
           for (const a of achados) console.log(`${a.coberto ? "coberto" : "PEQUENO"} · ${largura} px, ${tema} · ${nome}: ${a.elemento} “${a.nome}” (desenho ${a.desenho}, clique ${a.clique})`);
           total += achados.filter((a) => !a.coberto).length;

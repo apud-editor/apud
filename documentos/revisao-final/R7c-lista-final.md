@@ -174,7 +174,7 @@ As quatro são a mesma peça (`Menu`, em `src/pecas/Menu.tsx`), com o foco no te
 | --- | --- | --- | --- | --- | --- |
 | 1 | Alto | **Clicar numa linha fecha a lista e não insere nada.** Com Enter funciona. Conferido com o mouse: vale para as quatro listas, e não só para o "@" e a "/". No ";" e no "#", o que foi digitado ainda fica escrito no texto (";cos", "#") | `src/pecas/Menu.tsx` (`escolher`), `src/editor/arroba.ts`, `Editor.tsx` (`MenuDeBlocos`, `MenuDaReferenciaCruzada`), `ListaDoArroba.tsx` | P1 | **feito na R7u** (refeito com o mouse nas quatro listas: o clique insere, e o cursor fica no texto) |
 | 2 | Médio | **A ordem da lista do "@":** "@si" marca Brasil (2001) antes de Silva, e o Enter cita a obra errada | `src/editor/arroba.ts` | P3 | **feito na R7u** (refeito: "@si" marca Silva) |
-| 3 | Médio | **O menu Inserir e a lista da "/" são compridos:** 22 itens no Inserir (14 num grupo só) e 28 na "/", com 818 e 853 px de altura numa janela de 900. Os dois rolam por dentro e não passam da tela. Caminho: grupos menores e altura limitada | `src/editor/lista-de-inserir.ts`, `src/pecas/Menu.tsx` | P11 (a R7a viu que rola e não passa da tela) | pergunta 3 |
+| 3 | Médio | **O menu Inserir e a lista da "/" são compridos:** 22 itens no Inserir (14 num grupo só) e 28 na "/", com 818 e 853 px de altura numa janela de 900. Os dois rolam por dentro e não passam da tela. Caminho: grupos menores e altura limitada | `src/editor/lista-de-inserir.ts`, `src/pecas/Menu.tsx` | P11 (a R7a viu que rola e não passa da tela) | feito na R8c |
 
 ### Causa 2. As janelinhas não seguem uma regra só
 A decisão da etapa 3 era uma peça com um comportamento (regra 5). No código, cada janelinha resolve por conta própria a altura, o Esc, os botões do pé e o alcance.
@@ -218,8 +218,8 @@ Quando a margem ou a janela encolhe, as peças não se arrumam: uma fica por cim
 
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 23 | Médio | **A alça de arrastar fica com menos de 24 px, coberta pelo vizinho.** No texto, o ⚙ cobre a alça: medido, sobram 12 px de largura (com a Estrutura aberta e a margem curta, a 1400 e a 1000 px) e 4 px (a 1000 px, com as Referências abertas); com a margem larga, os 24 px inteiros. Na Abertura, a zona do "+" cobre a alça de cada linha (21 × 29 ou 29 × 19 px) | `src/telas/moldura/useTextoNoLugar.ts`, `src/telas/FolhaEmFaixas.tsx` | R7a G6, R7a A2, P9 | parte D |
-| 24 | Médio | **Na Abertura, dois "+" quase no mesmo lugar:** entre duas faixas, o mouse sempre acerta o de baixo, e o outro só se alcança pelo Tab | `src/telas/FolhaEmFaixas.tsx` (`.ab-vao`, `.ab-mais`) | R7a A1 | parte D |
+| 23 | Médio | **A alça de arrastar fica com menos de 24 px, coberta pelo vizinho.** No texto, o ⚙ cobre a alça: medido, sobram 12 px de largura (com a Estrutura aberta e a margem curta, a 1400 e a 1000 px) e 4 px (a 1000 px, com as Referências abertas); com a margem larga, os 24 px inteiros. Na Abertura, a zona do "+" cobre a alça de cada linha (21 × 29 ou 29 × 19 px) | `src/telas/moldura/useTextoNoLugar.ts`, `src/telas/FolhaEmFaixas.tsx` | R7a G6, R7a A2, P9 | feito na R8c |
+| 24 | Médio | **Na Abertura, dois "+" quase no mesmo lugar:** entre duas faixas, o mouse sempre acerta o de baixo, e o outro só se alcança pelo Tab | `src/telas/FolhaEmFaixas.tsx` (`.ab-vao`, `.ab-mais`) | R7a A1 | feito na R8c |
 | 25 | Médio | **A Prévia numa janela menor que 1360 px cobre o texto** (45% a 1280 px, 68% a 1093 px, 80% a 1000 px, onde o cursor fica escondido), e a Estrutura fica aberta. Refeito em seis larguras: os números da análise conferem | `src/telas/moldura/lugar-do-texto.ts`, `src/estilo/previa.css` | R7a P2, P5 | feito na R8d (a Prévia ao lado de 1200 a 1359 px e, abaixo de 1200, no lugar do texto com a troca "Texto \| Prévia", escolha do Francisco de 19/12/2026) |
 | 26 | Baixo | **O cartão do Ctrl+H cobre uns 5 px da ponta das linhas** a 1400 px | `src/editor/TelaDoLocalizar.tsx` | R7a F2 | feito na R8d |
 | 27 | Baixo | **Textos cortados:** o rótulo da margem ("Título 1 · só este: num…", que inteiro diz "numerar sozinho (+1)"); a dica da busca de obras ("Buscar obra, ou colar DOI, ISBN ou ende", a 1000 px); o resumo da linha "Abertura" ("capa, folha de rosto, ficha catalográfica, errata…") | os rótulos do "Ver elementos", `src/telas/BuscaDeObra.tsx`, a linha da Abertura | R7a E7, P27 | parte B |
@@ -231,7 +231,7 @@ A regra 8 diz que a tela se entende de olhar, sem frase fixa. Sobraram frases em
 
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 30 | Baixo | **"+ Adicionar" tem uma frase embaixo de "Página em branco"** e não filtra ao escrever, como a "/" filtra | `src/telas/MenuDeAdicionar.tsx` | R7a A3 | parte B |
+| 30 | Baixo | **"+ Adicionar" tem uma frase embaixo de "Página em branco"** e não filtra ao escrever, como a "/" filtra | `src/telas/MenuDeAdicionar.tsx` | R7a A3 | feito na R8c |
 | 31 | Baixo | **"Fora da norma" abre com uma frase** ("Onde este trabalho difere da ABNT. O Apud aceita e só avisa.") | Configurações › Fora da norma | R7a G8 | parte B |
 | 32 | Baixo | **Na Estrutura, a frase "obras citadas, na forma da norma"** embaixo de REFERÊNCIAS. Refeito: confere | `src/telas/moldura/Estrutura.tsx` | P33 | parte B |
 | 33 | Baixo | **"Exportar obras" ainda explica cada formato numa frase;** a janela Exportar do trabalho já tirou as dela | a janela Exportar obras | R7b 3.1 | parte B |
@@ -264,16 +264,16 @@ A ficha do sistema de design diz: azul cheio só para a ação que conclui algo;
 | 50 | Baixo | **O Ctrl+S não mostra nada.** Conferido: o código não tem o atalho; o trabalho salva sozinho. Caminho: o Ctrl+S salva na hora e o ponto pulsa | `src/telas/TelaDoTrabalho.tsx` | P19 | feito na R8b |
 | 51 | Baixo | **Depois de exportar, o aviso some em 8 segundos** (o tempo de todo aviso). Caminho: fica até a pessoa agir ou voltar a escrever | `src/pecas/Aviso.tsx` | P16 | parte C |
 | 52 | Baixo | **"Travar as obras" pelo ⋯ do trabalho avisa sem "Desfazer";** pelo cadeado, tem | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.2 | parte C |
-| 53 | Baixo | **Apagar vários blocos não dá o aviso com "Desfazer"** que a etapa 3 prometeu (o Ctrl+Z traz de volta) | `src/editor/mover.ts` e o Delete | R7a E6 | parte C |
+| 53 | Baixo | **Apagar vários blocos não dá o aviso com "Desfazer"** que a etapa 3 prometeu (o Ctrl+Z traz de volta) | `src/editor/mover.ts` e o Delete | R7a E6 | feito na R8c |
 | 54 | Baixo | **O erro do tamanho fora do limite aparece no canto oposto da tela.** Refeito: escrever 80 no campo dá "O tamanho vai de 6 a 72 pt." embaixo à direita, longe do campo. Caminho: a frase na linha de apoio do menu, como o "Outro…" já faz | `src/telas/moldura/CamposDaBarra.tsx`, `src/editor/menu-do-campo.ts` | P25 | parte C |
 | 55 | Médio | **Exportar não avisa que há obras com dados faltando** | `src/telas/exportar/JanelaDeExportar.tsx` | P15 | pergunta 10 |
 
 ### Causa 9. O editor e a Prévia não acompanham quem escreve
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 56 | Médio | **Enter num item vazio de lista leva o cursor ao bloco de baixo,** e a frase seguinte entra no título que vem depois | `src/editor/extensoes.ts` (`sairDaListaParaOTextoDeBaixo`) | R7a E1 | pergunta 1 |
-| 57 | Médio | **"/tabela 2x3", Alt+N e Alt+T não existem** | `src/editor/Editor.tsx`, `blocos.ts` | R7a E2 | pergunta 2 |
-| 58 | Médio | **A "/" e o Inserir não põem as peças da Abertura,** e "Adicionar à abertura…" mora no menu Modelo | `src/editor/lista-de-inserir.ts`, `src/telas/menus.ts` | R7a E3, R7a M7 | pergunta 3 |
+| 56 | Médio | **Enter num item vazio de lista leva o cursor ao bloco de baixo,** e a frase seguinte entra no título que vem depois | `src/editor/extensoes.ts` (`sairDaListaParaOTextoDeBaixo`) | R7a E1 | feito na R8c |
+| 57 | Médio | **"/tabela 2x3", Alt+N e Alt+T não existem** | `src/editor/Editor.tsx`, `blocos.ts` | R7a E2 | feito na R8c |
+| 58 | Médio | **A "/" e o Inserir não põem as peças da Abertura,** e "Adicionar à abertura…" mora no menu Modelo | `src/editor/lista-de-inserir.ts`, `src/telas/menus.ts` | R7a E3, R7a M7 | feito na R8c |
 | 59 | Médio | **O Localizar não acha o que está nas citações, nas notas nem na Abertura.** Refeito: "Silva" dá "1 de 1" num trabalho com 4 citações de Silva; uma frase de nota e "Itajaí" (da capa) dão "0 de 0". É a pendência 32. Caminho: a busca lê as citações, as referências cruzadas e as notas; no Substituir, elas são puladas, com a conta ao lado | `src/editor/localizar.ts`, `TelaDoLocalizar.tsx` | R7a F1, P4 | feito na R8d, menos a Abertura (a capa, o resumo, a dedicatória), que ficou como pendência (ver `documentos/estado/R8d.md`) |
 | 60 | Médio | **"Ampliar" na Prévia mostra outra página** (da 18 para a 25). Caminho: guardar a página, e não a altura da rolagem | `src/telas/moldura/useAmpliacaoDaPrevia.ts` | R7a P1 | feito na R8d |
 | 61 | Baixo | **"Página 18 de 33" no alto e o número 2 na folha,** lado a lado, confundem | o cabeçalho da Prévia | R7a P3 | feito na R8d |

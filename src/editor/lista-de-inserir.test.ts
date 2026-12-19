@@ -12,7 +12,7 @@ const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
 
 describe("a lista de Inserir", () => {
   it("tem os três grupos da ficha, na ordem, e todo item pertence a um grupo", () => {
-    expect(GRUPOS_DE_INSERIR.map((g) => g.rotulo)).toEqual(["No texto", "Página", "Partes do trabalho"]);
+    expect(GRUPOS_DE_INSERIR.map((g) => g.rotulo)).toEqual(["Texto", "Tabelas e figuras", "Notas e remissões", "Página", "Partes do trabalho"]);
     for (const i of ITENS_DE_INSERIR) expect(GRUPOS_DE_INSERIR.some((g) => g.id === i.grupo)).toBe(true);
   });
 
@@ -35,6 +35,23 @@ describe("a lista de Inserir", () => {
     expect(sem.some((i) => i.tipo === "item" && i.id === "citacao-no-texto")).toBe(false);
     const so = itensDoMenuDeInserir({ somente: ["quebra"], aoEscolher: () => {} });
     expect(so.filter((i) => i.tipo === "grupo").map((g) => g.rotulo)).toEqual(["Página"]);
+  });
+
+  it("o grupo Abertura (R8c): no fim, só com a Abertura; no menu uma linha por peça e na “/” só o que a busca deixou", () => {
+    const pecas = [
+      { id: "abertura:capa", rotulo: "Capa", buscas: [], pedido: { acao: "ir" as const, indice: 0 }, irAte: true, onde: "ambos" as const },
+      { id: "abertura:resumo", rotulo: "Resumo…", buscas: ["abstract"], pedido: { acao: "escolher" as const, segunda: "idiomas" as const }, onde: "menu" as const },
+      { id: "abertura:resumo:en", rotulo: "Resumo (Inglês)", buscas: [], pedido: { acao: "adicionar" as const, tipo: "resumo" as const }, onde: "barra" as const },
+    ];
+    const escolhidas: string[] = [];
+    const montar = (lugar: "menu" | "barra", somente?: string[]) =>
+      itensDoMenuDeInserir({ somente, abertura: { pecas, lugar, aoEscolher: (p) => void escolhidas.push(p.id) }, aoEscolher: () => {} });
+    const doMenu = montar("menu");
+    expect(doMenu[doMenu.length - 3]).toMatchObject({ tipo: "grupo", rotulo: "Abertura" });
+    expect(doMenu.slice(-2).map((i) => i.id)).toEqual(["abertura:capa", "abertura:resumo"]);
+    expect(montar("barra", ["abertura:resumo:en"]).map((i) => i.id)).toEqual(["grupo-abertura", "abertura:resumo:en"]);
+    expect(doMenu.find((i) => i.id === "abertura:capa")).toMatchObject({ irAte: true });
+    expect(itensDoMenuDeInserir({ aoEscolher: () => {} }).some((i) => i.id === "grupo-abertura")).toBe(false);
   });
 
   it("jaExistem lê a lista de referências e o glossário do texto", () => {

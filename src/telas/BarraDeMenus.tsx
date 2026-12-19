@@ -109,6 +109,7 @@ export default function BarraDeMenus({ menus, devolverOCursor }: Props) {
           rotulo={menus[aberto].rotulo}
           itens={itensNaPeca(comVolta(menus[aberto].itens))}
           busca={menus[aberto].busca}
+          alturaMaxima={menus[aberto].alturaMaxima}
           ancora={ancora}
           devolverFoco={ancora}
           aoFechar={() => setAberto(null)}

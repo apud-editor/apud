@@ -100,13 +100,13 @@ Onde duas partes discordam, vale a mais nova. As trocas, para ninguém ler a dec
 - **Nenhuma frase de explicação na Abertura** (regra 8).
 
 **Inserir**
-- **A "/" e o menu Inserir abrem a mesma lista,** com os mesmos grupos e a mesma busca. O que já existe e é único aparece marcado, com "ir até" (Claude). "/tabela 2x3" cria a tabela já no tamanho.
+- **A "/" e o menu Inserir abrem a mesma lista,** com os mesmos grupos e a mesma busca. O que já existe e é único aparece marcado, com "ir até" (Claude). ~~"/tabela 2x3" cria a tabela já no tamanho.~~ **Fica de fora** (Francisco, 19/12/2026, R8c): a promessa saiu; a tabela entra com o tamanho de sempre e o Alt+T a põe. Alt+N e Alt+T existem desde a R8c e aparecem escritos no menu Inserir.
 - **"Esqueleto…" passa a se chamar "Seções de um tipo de trabalho…"** e mora nessa lista; "Salvar como esqueleto…" sai do menu (Claude). Os esqueletos já salvos continuam aparecendo na lista. **A decisão do Francisco de 14/12/2026, à noite, tirou o item:** "Inserir › Esqueleto…" sai de vez, sem o nome novo, e as seções de um tipo só entram ao criar o trabalho (a leitura B da seção 3.5; quem tira é a R3g-4).
 - **A nota de rodapé abre embaixo da linha, sem janela** (Alt+N). A tabela ganha Alt+T. Atalhos novos: Alt+B (marcar o bloco), Alt+↑/↓ (mover), Ctrl+F e Ctrl+H (Claude).
 
 **Vários blocos e desfazer**
 - **Selecionar vários blocos é como selecionar texto:** arrastar o mouse por cima deles ou Shift+clique (Francisco). O "modo de seleção" da primeira versão foi recusado por ser pouco intuitivo. Também: Shift+↑/↓ a partir do texto, ou a alça (Alt+B) (Claude).
-- **Mover:** Alt+↑/↓ ou as setas da barra. **Apagar:** Delete, com aviso e "Desfazer" (Claude).
+- **Mover:** Alt+↑/↓ ou as setas da barra. **Apagar:** Delete, **sem aviso** (Francisco, 19/12/2026, R8c: o Ctrl+Z traz tudo de volta, também vários blocos de uma vez, e ele pediu para não encher a tela de avisos; antes, a R3b dizia "com aviso e Desfazer").
 - **Um desfazer só para tudo:** texto, mover, apagar, inserir, peças da Abertura, substituir (Claude).
 
 **As barras conforme o bloco**
@@ -364,7 +364,7 @@ A linha de base é a do mapa (seção 6), contada pelo caminho mais curto que a 
 | --- | --- | --- | --- |
 | **T1a.** Um artigo em ABNT até a primeira frase | 8 passos, 3 trocas de mão, 1 interrupção, 7 linhas de explicação | 4 passos, 1 troca (nenhuma pelo teclado), 0 interrupções, 0 explicações. "Novo trabalho" › "Artigo" › o título › Enter | R3e |
 | **T1b.** Um trabalho a partir de um .docx | 9 passos, 3 trocas, 1 interrupção, 1 aviso | 4 passos, 1 troca, 0 interrupções, 0 avisos. "Importar…" › o arquivo › "Abrir" › Enter | R3e |
-| **T2.** Título, dois parágrafos, lista, nota, tabela 2 × 3, mover um parágrafo, modo foco | 15 passos, 4 trocas, 1 interrupção | 8 passos, 0 trocas, 0 interrupções. Tudo pelo teclado: "/tít", "- ", Alt+N, "/tabela 2x3", Alt+↑, Alt+M. Só o modo foco: o texto não pula mais 84 px | R3b (e R3a, no foco) |
+| **T2.** Título, dois parágrafos, lista, nota, tabela 2 × 3, mover um parágrafo, modo foco | 15 passos, 4 trocas, 1 interrupção | 8 passos, 0 trocas, 0 interrupções. Tudo pelo teclado: "/tít", "- ", Alt+N, Alt+T (a "/tabela 2x3" saiu em 19/12/2026, R8c), Alt+↑, Alt+M. Só o modo foco: o texto não pula mais 84 px | R3b (e R3a, no foco) |
 | **T3a.** Citar com página | 1 passo | 1 passo ("@silva 45" e Enter) | R3c |
 | **T3b.** Citar duas obras juntas | 1 escondido, ou 4 à vista com o mouse | 1 (";pav" Enter); o ";" passa a aparecer na tela | R3c |
 | **T3c.** "Segundo Pavan (2025)" | 1 | 1 (Shift+Enter) | R3c |

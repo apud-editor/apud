@@ -163,7 +163,8 @@
   cursor: grab;
 }
 .engrenagem {
-  width: var(--altura-28);
+  /* 24 px, como a alça: os dois cabem lado a lado na margem mínima de 50 px (R8c, linha 23). */
+  width: 24px;
   cursor: pointer;
 }
 /* Com as barras azuis da margem (o menu do tamanho, da entrelinha ou do alinhamento aberto), a barra passaria por cima

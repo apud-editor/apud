@@ -27,6 +27,10 @@ interface Props {
   aoIrA: (indice: number) => void;
   /** O que falta para pôr um resumo em "Outro idioma…" (null: pode). */
   problemaDoOutro: (rotulos: RotulosDoResumo) => string | null;
+  /** O menu abre já com a segunda lista (os idiomas do resumo ou as listas de ilustrações), a pedido da lista de inserir (R8c). */
+  segundaAoAbrir?: "idiomas" | "listas" | null;
+  /** Sobe a cada pedido da janelinha do resumo em outro idioma (a lista de inserir; R8c). */
+  pedidoDoOutro?: number;
   /** O lugar do botão no Tab: 0 quando é a parada da linha "Abertura", -1 quando se chega a ele pelas setas (R8a, linha 16). */
   tabIndex?: number;
 }
@@ -35,10 +39,13 @@ const LARGURA_DA_PRIMEIRA = 300;
 const LARGURA_DA_SEGUNDA = 260;
 const VAO = 8;
 
-export default function MenuDeAdicionar({ aberto, aoAlternar, opcoes, nomeDaNorma, aoEscolher, aoIrA, problemaDoOutro, tabIndex }: Props) {
+export default function MenuDeAdicionar({ aberto, aoAlternar, opcoes, nomeDaNorma, aoEscolher, aoIrA, problemaDoOutro, tabIndex, segundaAoAbrir = null, pedidoDoOutro = 0 }: Props) {
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
   const [outroAberto, setOutroAberto] = useState(false);
+  useEffect(() => {
+    if (pedidoDoOutro) setOutroAberto(true);
+  }, [pedidoDoOutro]);
   return (
     <div className="ab-menu">
       <button
@@ -63,6 +70,7 @@ export default function MenuDeAdicionar({ aberto, aoAlternar, opcoes, nomeDaNorm
           aoFechar={() => aoAlternar(false)}
           aoEscolher={aoEscolher}
           aoIrA={aoIrA}
+          segundaInicial={segundaAoAbrir}
           aoPedirOutro={() => {
             aoAlternar(false);
             setOutroAberto(true);
@@ -95,6 +103,7 @@ function ListasDoAdicionar({
   aoEscolher,
   aoIrA,
   aoPedirOutro,
+  segundaInicial,
 }: {
   id: string;
   ancora: React.RefObject<HTMLButtonElement | null>;
@@ -104,9 +113,10 @@ function ListasDoAdicionar({
   aoEscolher: Props["aoEscolher"];
   aoIrA: Props["aoIrA"];
   aoPedirOutro: () => void;
+  segundaInicial: Segunda;
 }) {
   const caixa = useRef<HTMLDivElement>(null);
-  const [segunda, setSegunda] = useState<Segunda>(null);
+  const [segunda, setSegunda] = useState<Segunda>(segundaInicial);
   // Escolher uma linha fecha o menu da peça antes de a escolha chegar aqui: um clique numa linha não é um "voltar" (o Esc e o Tab são).
   const clicou = useRef(false);
   // A linha que abriu a segunda lista: o foco volta a ela.
@@ -121,9 +131,13 @@ function ListasDoAdicionar({
     abriuPor.current?.focus();
   };
 
-  // As listas não pegam o foco sozinhas (são "paradas" na caixa): a primeira, ao abrir; a segunda, quando aparece.
+  // As listas não pegam o foco sozinhas (são "paradas" na caixa): a primeira, ao abrir, na busca (escrever filtra, como na "/";
+  // R8c, linha 30); a segunda, quando aparece. Ao voltar da segunda, quem devolve o foco é `fecharSegunda`.
+  const aberta = useRef(false);
   useEffect(() => {
-    const t = setTimeout(() => caixa.current?.querySelector<HTMLElement>(segunda ? ".ab-listas__b [data-linha]" : ".ab-listas__a [data-linha]")?.focus());
+    if (!segunda && aberta.current) return;
+    aberta.current = true;
+    const t = setTimeout(() => caixa.current?.querySelector<HTMLElement>(segunda ? ".ab-listas__b [data-linha]" : ".ab-listas__a input, .ab-listas__a [data-linha]")?.focus());
     return () => clearTimeout(t);
   }, [segunda]);
 
@@ -233,7 +247,7 @@ function ListasDoAdicionar({
         {opcoes.length === 0 ? (
           <p className="ab-listas__vazio">Tudo o que o modelo {nomeDaNorma} tem já está na abertura.</p>
         ) : (
-          <Menu rotulo="Adicionar à abertura" itens={primeira} ancora={ancora} aoFechar={() => !clicou.current && aoFechar()} emPalco />
+          <Menu rotulo="Adicionar à abertura" itens={primeira} ancora={ancora} aoFechar={() => !clicou.current && aoFechar()} busca={{ rotulo: "Buscar o que adicionar", dica: "Buscar o que adicionar" }} emPalco />
         )}
       </div>
       {mostrarSegunda && (

@@ -15,6 +15,7 @@ import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type Editor
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
 import type { OpcaoDeInserir } from "./lista-de-inserir";
+import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import {
   NO_DA_CITACAO,
   NO_DA_NOTA,
@@ -52,7 +53,7 @@ import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { nosDaEpigrafe } from "./epigrafe";
 import { DestaqueNaTabela } from "./destaque-na-tabela";
 import { EntrarNasReferencias } from "./entrar-nas-referencias";
-import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
+import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
@@ -125,20 +126,24 @@ function apagarItemVazio(state: EditorState): Transaction | null {
 }
 
 /**
- * Enter no item vazio, que é o último de uma lista de dois ou mais itens: o item sai e o cursor vai
- * para o começo do parágrafo que já existe embaixo (em vez de criar um parágrafo vazio no meio,
- * que não sai no PDF). Null nos outros casos: aí o Enter de sempre age.
+ * Enter no item vazio, que é o último de uma lista de dois ou mais itens: o item sai e nasce um parágrafo novo logo
+ * depois da lista, com o cursor nele, como no Word e no Google Docs (R8c, linha 56; decisão de 19/12/2026, que troca a da
+ * R0c-6). Se já há um parágrafo vazio logo embaixo, o cursor vai para ele e não nasce outro. A frase seguinte nunca entra
+ * num título nem no começo de um parágrafo que já tem texto. O parágrafo vazio não sai no PDF nem no Word. Null nos
+ * outros casos: aí o Enter de sempre age.
  */
-function sairDaListaParaOTextoDeBaixo(state: EditorState): Transaction | null {
+export function sairDaListaParaOTexto(state: EditorState): Transaction | null {
   const info = itemDoCursor(state);
   if (!info?.vazio || info.d !== 2) return null;
   const { $from } = info;
   const lista = $from.node(1);
   if (lista.childCount < 2 || $from.index(1) !== lista.childCount - 1) return null;
-  const alvo = inicioDoTextoDeBaixo(state.doc, $from.after(1));
-  if (alvo === null) return null;
   const tr = state.tr.delete($from.before(2), $from.after(2));
-  return tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(alvo, 1)));
+  const fim = tr.mapping.map($from.after(1), -1);
+  const abaixo = tr.doc.nodeAt(fim);
+  if (abaixo?.type.name === "paragraph" && abaixo.content.size === 0) return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
+  tr.insert(fim, state.schema.nodes.paragraph.create());
+  return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
 }
 
 const ListasFaceis = Extension.create({
@@ -154,7 +159,7 @@ const ListasFaceis = Extension.create({
         return true;
       },
       Enter: ({ editor }) => {
-        const tr = sairDaListaParaOTextoDeBaixo(editor.state);
+        const tr = sairDaListaParaOTexto(editor.state);
         if (!tr) return false;
         editor.view.dispatch(tr.scrollIntoView());
         return true;
@@ -221,6 +226,9 @@ export class ControleDaBarra {
   aoPedir: ((o: NonNullable<TipoDeBloco["pedir"]>) => void) | null = null;
   /** Quem faz o que a lista de inserir pede (a "/" e a barra: a tela do editor; R6b). É o mesmo do menu Inserir. */
   aoInserir: ((o: OpcaoDeInserir) => void) | null = null;
+  /** As peças da Abertura que a "/" oferece a quem escreve o nome delas, e quem as põe (a tela do trabalho; R8c). */
+  pecasDaAbertura: (() => readonly PecaDaAbertura[]) | null = null;
+  aoPedirAAbertura: ((p: PedidoDaAbertura) => void) | null = null;
   /** Quem mostra o aviso do que não veio ao colar (16a; a tela do editor) e as sugestões do trecho colado (16f-2). */
   aoColar: ((c: Conferencia, colagem?: ColagemComSugestoes) => void) | null = null;
   /** As obras do trabalho e as da biblioteca, para o reconhecimento do colar (16f-2; a tela do editor). */
@@ -294,8 +302,14 @@ function barraDeBlocos(controle: ControleDaBarra) {
           startOfLine: false,
           // Só abre no começo do texto ou depois de um espaço, para não atrapalhar "e/ou" e datas.
           allowedPrefixes: [" "],
-          items: ({ query }) => buscarBlocos(query),
+          items: ({ query }) => buscarBlocos(query, controle.pecasDaAbertura?.() ?? []),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: TipoDeBloco }) => {
+            // R8c: uma peça da Abertura entra na Abertura, no lugar da norma, com o foco nela.
+            if (props.peca) {
+              editor.chain().focus().deleteRange(range).run();
+              controle.aoPedirAAbertura?.(props.peca.pedido);
+              return;
+            }
             // R6b: o que a lista de inserir pede passa pelo mesmo caminho do menu Inserir (menos os que só mudam o tipo do bloco).
             if (props.inserir && !MUDAM_O_TIPO.has(props.inserir)) {
               editor.chain().focus().deleteRange(range).run();
