@@ -69,4 +69,44 @@ describe("o cursor no texto ao abrir o trabalho (M-3)", () => {
     await esperarOFoco();
     expect(document.activeElement).toBe(document.body);
   });
+
+  // R7u-5 (R7b, 2.1): num trabalho criado agora, o cursor vai para onde se escreve, e não para o começo do primeiro título.
+  const titulo = (texto: string) => ({ tipo: "titulo", nivel: 1, trechos: [{ texto }] });
+  const vazio = { tipo: "paragrafo", trechos: [] };
+  const naSelecao = () => window.getSelection()!.anchorNode;
+
+  it("criado agora, com seções: o cursor vai para o primeiro parágrafo vazio, embaixo do primeiro título", async () => {
+    const blocos = [titulo("Introdução"), vazio, titulo("Desenvolvimento"), vazio] as never;
+    await act(async () => raiz.render(<Editor inicial={blocos} focarAoAbrir criadoAgora />));
+    await esperarOFoco();
+    const texto = div.querySelector<HTMLElement>(".ProseMirror")!;
+    expect(document.activeElement).toBe(texto);
+    // O parágrafo vazio que vem logo depois de "Introdução".
+    const paragrafos = Array.from(texto.children);
+    expect(paragrafos[0].tagName).toMatch(/^H/);
+    expect(paragrafos[1].contains(naSelecao())).toBe(true);
+    // Digitar entra no parágrafo, e o título fica como estava.
+    const editor = (texto as unknown as { editor: import("@tiptap/core").Editor }).editor;
+    editor.commands.insertContent("Primeira frase.");
+    expect(editor.state.doc.child(0).textContent).toBe("Introdução");
+    expect(editor.state.doc.child(1).textContent).toContain("Primeira frase.");
+  });
+
+  it("criado agora, sem parágrafo vazio (um .docx com texto): o cursor vai para o começo do primeiro parágrafo, e não do título", async () => {
+    const blocos = [titulo("Resumo do texto"), { tipo: "paragrafo", trechos: [{ texto: "Era uma vez." }] }, titulo("Fim")] as never;
+    await act(async () => raiz.render(<Editor inicial={blocos} focarAoAbrir criadoAgora />));
+    await esperarOFoco();
+    const texto = div.querySelector<HTMLElement>(".ProseMirror")!;
+    expect(naSelecao()?.textContent).toBe("Era uma vez.");
+    expect(window.getSelection()!.anchorOffset).toBe(0);
+    expect(texto.children[0].contains(naSelecao())).toBe(false);
+  });
+
+  it("abrir um trabalho que já existia continua no começo do documento", async () => {
+    const blocos = [titulo("Introdução"), vazio] as never;
+    await act(async () => raiz.render(<Editor inicial={blocos} focarAoAbrir />));
+    await esperarOFoco();
+    const texto = div.querySelector<HTMLElement>(".ProseMirror")!;
+    expect(texto.children[0].contains(naSelecao())).toBe(true);
+  });
 });

@@ -78,14 +78,21 @@ function textoDeBusca(r: Referencia): string {
 /** As palavras que só marcam o número ("nº", "n°", "n."): a busca não precisa delas (5g-3, "@lei n. 11.340"). */
 const MARCA_DE_NUMERO = /^n[º°.]\.?$/;
 
+/** As palavras que a busca procura: simplificadas, sem as marcas de número ("nº") e sem a vírgula do fim ("11.340, de 7"). */
+export function palavrasDaBusca(consulta: string): string[] {
+  return (
+    simplificar(consulta)
+      .split(" ")
+      .filter((p) => p && !MARCA_DE_NUMERO.test(p))
+      // A vírgula do nome da lei ("11.340, de 7 de agosto") não precisa ser digitada igual.
+      .map((p) => p.replace(/,$/, ""))
+      .filter(Boolean)
+  );
+}
+
 /** Quando a consulta está vazia, todas. Senão, só as fontes que têm todas as palavras digitadas (em qualquer ordem). */
 export function buscarReferencias(referencias: Referencia[], consulta: string): Referencia[] {
-  const palavras = simplificar(consulta)
-    .split(" ")
-    .filter((p) => p && !MARCA_DE_NUMERO.test(p))
-    // A vírgula do nome da lei ("11.340, de 7 de agosto") não precisa ser digitada igual.
-    .map((p) => p.replace(/,$/, ""))
-    .filter(Boolean);
+  const palavras = palavrasDaBusca(consulta);
   if (palavras.length === 0) return referencias;
   return referencias.filter((r) => {
     const texto = textoDeBusca(r);

@@ -18,6 +18,8 @@ type Opcoes = {
   largura?: number;
   /** A peça tem a largura do âncora (a lista de um campo). */
   igualarAoAncora?: boolean;
+  /** Um seletor do que fica na beira de baixo da tela (a barra de estado): a peça não passa dele (R7u-2). */
+  acimaDe?: string;
   /** Só para a galeria: a peça fica onde o CSS a põe (dentro do palco), sem calcular a posição. */
   parada?: boolean;
 };
@@ -27,7 +29,7 @@ type Opcoes = {
  * tamanho ou algo rola. A peça tem `position: fixed` no CSS; aqui só entram `left`, `top` e `max-height`, que dependem
  * do lugar onde ela abriu e por isso não podem estar no CSS.
  */
-export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, parada }: Opcoes) {
+export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, acimaDe, parada }: Opcoes) {
   useLayoutEffect(() => {
     const el = caixa.current;
     if (!aberta || !el || parada) return;
@@ -38,10 +40,13 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
       const larguraPedida = igualarAoAncora ? ref.right - ref.left : largura;
       if (larguraPedida) el.style.setProperty("width", `${Math.min(larguraPedida, window.innerWidth - 2 * margem)}px`);
       const r = el.getBoundingClientRect();
+      // A beira de baixo da janela é a de cima da barra de estado, quando há uma (R7u-2).
+      const barra = acimaDe ? document.querySelector(acimaDe)?.getBoundingClientRect() : null;
+      const fundo = barra && barra.top > window.innerHeight / 2 ? Math.min(window.innerHeight, barra.top) : window.innerHeight;
       const p = posicionar({
         ancora: { left: ref.left, top: ref.top, right: ref.right, bottom: ref.bottom },
         peca: { largura: r.width, altura: r.height },
-        janela: { largura: window.innerWidth, altura: window.innerHeight },
+        janela: { largura: window.innerWidth, altura: fundo },
         folga,
         margem,
       });
@@ -58,5 +63,5 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
       window.removeEventListener("resize", colocar);
       window.removeEventListener("scroll", colocar, true);
     };
-  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, parada]);
+  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, acimaDe, parada]);
 }

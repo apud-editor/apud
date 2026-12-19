@@ -68,6 +68,13 @@ interface Props {
    * `base`, é sempre uma fonte nova: salvar cria outra obra, e o formulário diz `titulo` no alto.
    */
   rascunho?: { formulario: Formulario; titulo: string };
+  /**
+   * O que a pessoa tinha escrito e deixou pela metade (R7u-3: o rascunho da janela da obra, na Biblioteca): o formulário
+   * volta como estava, no lugar do que `base` ou `rascunho` dão. O ponto amarelo dos campos vazios já vale.
+   */
+  retomado?: Formulario;
+  /** Chamado a cada mudança do formulário, com `mudou`: algo foi escrito além do que o formulário trazia ao abrir (R7u-3). */
+  aoMudarFormulario?: (formulario: Formulario, mudou: boolean) => void;
   /** Uma fonte nova que já começa com o sobrenome do primeiro autor escrito (17e-B: o que a pessoa digitou depois do "@"). */
   comecarCom?: { sobrenome: string; titulo?: string; ano?: string };
   /** Os códigos que já existem, para o código novo não repetir. */
@@ -137,6 +144,8 @@ export default function FormularioDeReferencia({
   origemDaBusca,
   origemDoArquivo,
   rascunho,
+  retomado,
+  aoMudarFormulario,
   comecarCom,
   existentes,
   outras,
@@ -153,7 +162,7 @@ export default function FormularioDeReferencia({
   lugarDaPronta,
   maisDadosAbertos = false,
 }: Props) {
-  const [f, setF] = useState<Formulario>(() =>
+  const formularioDePartida = (): Formulario =>
     base
       ? referenciaParaFormulario(base)
       : rascunho
@@ -162,8 +171,8 @@ export default function FormularioDeReferencia({
             comecarCom?.sobrenome,
             comecarCom?.titulo,
             comecarCom?.ano,
-          ),
-  );
+          );
+  const [f, setF] = useState<Formulario>(() => retomado ?? formularioDePartida());
   /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
   const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
@@ -174,13 +183,19 @@ export default function FormularioDeReferencia({
   const [maisAbertos, setMaisAbertos] = useState(maisDadosAbertos);
   const [grupos, setGrupos] = useState<Set<string>>(() => new Set(camposDoTipo(f.tipo).filter((c) => c.grupo && f.texto[c.chave].trim()).map((c) => c.grupo!)));
   const prefixo = useId();
-  const inicial = useRef(oQueFoiDigitado(f));
+  // O que o formulário trazia ao abrir, sem o que foi retomado: dele se conta o que a pessoa escreveu (R7u-3).
+  const inicial = useRef(oQueFoiDigitado(retomado ? formularioDePartida() : f));
+  const aoMudarFormularioRef = useRef(aoMudarFormulario);
+  aoMudarFormularioRef.current = aoMudarFormulario;
+  useEffect(() => {
+    aoMudarFormularioRef.current?.(f, oQueFoiDigitado(f) !== inicial.current);
+  }, [f]);
   /** Os campos de texto que o modelo mostra neste tipo (nulo enquanto a conta não terminou). */
   const [mostrados, setMostrados] = useState<Set<ChaveMostrada> | null>(null);
   /** A referência pronta do que está no formulário (nula sem título); a anterior fica na tela enquanto a nova se monta. */
   const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
   // O ponto dos campos vazios só vale numa fonte já cadastrada ou do DOI, ou depois que a pessoa começa a preencher.
-  const comecou = !!base || !!rascunho || oQueFoiDigitado(f) !== inicial.current;
+  const comecou = !!base || !!rascunho || !!retomado || oQueFoiDigitado(f) !== inicial.current;
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
   const id = (campo: string) => `${prefixo}-${campo}`;

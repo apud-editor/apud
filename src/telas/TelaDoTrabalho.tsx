@@ -175,7 +175,7 @@ const semGravar = (a: Armazenamento): Armazenamento =>
 interface Props {
   arquivo: string;
   trabalho: Trabalho;
-  /** O trabalho acabou de ser criado: o nome já vem selecionado para trocar. */
+  /** O trabalho acabou de ser criado (Novo trabalho ou Importar): o cursor vai para o primeiro parágrafo vazio do corpo do texto (R7u-5). */
   novo?: boolean;
   /** Volta à tela Trabalhos; `arquivo`: o trabalho de onde se saiu (o nome de agora), que fica marcado lá (R6f). */
   aoVoltar: (arquivo?: string) => void;
@@ -691,10 +691,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       salvamento.encerrar();
     };
   }, [salvamento]);
-
-  useEffect(() => {
-    if (novo) campoDoNome.current?.select();
-  }, [novo]);
 
   // O modelo de agora entrou sozinho (só o que não muda o PDF): grava a cópia nova.
   useEffect(() => {
@@ -1518,6 +1514,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       )}
       <Editor
         focarAoAbrir={!edicao}
+        criadoAgora={novo}
         inicial={naTela.texto}
         aparencia={aparencia}
         titulos={titulos}

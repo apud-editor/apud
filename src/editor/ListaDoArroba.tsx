@@ -155,6 +155,7 @@ export function ListaDoArroba({ controle, previa, referenciaDaNota, nomeDaNorma 
       ancora={ancora}
       aoFechar={() => controle.fechar()}
       largura={452}
+      escolhaNoTexto
       rodape={rodape}
     />
   );

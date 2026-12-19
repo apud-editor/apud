@@ -78,7 +78,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       // Lido de volta antes de gravar (R0c-1): um trabalho que não abriria não chega ao disco.
       const arquivo = await armazenamento.criar(ligado.nome, escreverConferido(ligado), pastaLembrada() ?? undefined);
       lembrarAberto(arquivo);
-      aoAbrir(arquivo, ligado, false);
+      // `true`: o trabalho acabou de nascer, e o cursor vai para onde se escreve (R7u-5).
+      aoAbrir(arquivo, ligado, true);
     } catch (e) {
       setNovoTrabalho(null);
       setArquivoDeFora(null);
