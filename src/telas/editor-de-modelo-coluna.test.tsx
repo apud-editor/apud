@@ -47,6 +47,15 @@ describe("a coluna de regras do Editor de modelo, na linha das Configurações",
     });
   }
 
+  it("o Destaque são os botões B, I e U numa faixa só (a mesma do ⚙), e não um interruptor por linha (R8h, a pedido do Francisco)", () => {
+    const html = soAsLinhas(colunaDe("titulos.nivel1"));
+    const linha = /<div class="pc-linha[^>]*data-propriedade="destaque"[\s\S]*?<\/div><\/div><\/div>/.exec(html)?.[0] ?? "";
+    expect(linha).toContain("ap-grupo-de-ligados");
+    expect(linha.match(/ap-grupo-de-ligados__botao/g)).toHaveLength(3);
+    expect(linha).toContain('aria-pressed="true"');
+    expect(linha).not.toContain("ap-interruptor");
+  });
+
   it("o alinhamento vem em quatro ícones, e a medida e a entrelinha são campos, como nas Configurações", () => {
     const html = colunaDe("paragrafo");
     const linha = /<div class="pc-linha[^>]*data-propriedade="alinhamento"[\s\S]*?<\/div><\/div>/.exec(html)?.[0] ?? "";

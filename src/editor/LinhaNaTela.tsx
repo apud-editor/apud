@@ -8,7 +8,9 @@ import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
 import { Botao } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import type { NomeDeIcone } from "../pecas/funcoes";
+import { GrupoDeLigados } from "../pecas/GrupoDeLigados";
 import { Interruptor } from "../pecas/Interruptor";
+import { LETRA_DO_ESTILO } from "./letras-do-estilo";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { ehDestaqueOuPalavra, type LinhaDoPainel } from "../modelos/painel";
 import { soANorma } from "../modelos/excecoes";
@@ -193,6 +195,7 @@ function Controle({
       // 3n-4c: o destaque do sumário aceita "como no título" (3n-2b): um a mais, que desliga os outros.
       const comoNoTitulo = ehDestaqueOuPalavra(l.tipo);
       const noTitulo = valor.trim().toLocaleLowerCase("pt-BR") === COMO_NO_TITULO;
+      const nome = (p: string) => p[0].toLocaleUpperCase("pt-BR") + p.slice(1);
       return (
         <div className="pc-destaque" role="group" aria-label={l.rotulo}>
           {comoNoTitulo && (
@@ -200,11 +203,20 @@ function Controle({
               Como no título
             </Interruptor>
           )}
-          {partes.map((p) => (
-            <Interruptor key={p} ligado={destaqueLigado(valor, p)} disabled={desligado} aoMudar={() => aoEscrever(destaqueDepoisDe(valor, p))}>
-              {p[0].toLocaleUpperCase("pt-BR") + p.slice(1)}
-            </Interruptor>
-          ))}
+          {naJanela ? (
+            // Na coluna do Editor de modelo (R8h): os botões B, I, U lado a lado numa faixa só, como no ⚙, em vez de um interruptor por linha.
+            <GrupoDeLigados
+              rotulo={l.rotulo}
+              desabilitado={desligado}
+              itens={partes.map((p) => ({ nome: nome(p), conteudo: LETRA_DO_ESTILO[nome(p)] ?? nome(p), ligado: destaqueLigado(valor, p), aoAlternar: () => aoEscrever(destaqueDepoisDe(valor, p)) }))}
+            />
+          ) : (
+            partes.map((p) => (
+              <Interruptor key={p} ligado={destaqueLigado(valor, p)} disabled={desligado} aoMudar={() => aoEscrever(destaqueDepoisDe(valor, p))}>
+                {nome(p)}
+              </Interruptor>
+            ))
+          )}
         </div>
       );
     }

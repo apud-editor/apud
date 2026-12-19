@@ -28,6 +28,13 @@ const interruptor = (html: string, nome: string) => {
   return m[1].includes('checked=""');
 };
 
+/** O botão do grupo (B, I, U) com este nome está apertado? (Na coluna do Editor de modelo, R8h, o destaque é um grupo de botões.) */
+const apertado = (html: string, nome: string) => {
+  const m = new RegExp(`aria-pressed="(true|false)"[^>]*aria-label="${nome}"`).exec(html);
+  if (!m) throw new Error(`não achei o botão “${nome}”`);
+  return m[1] === "true";
+};
+
 const desenhar = (a: AlvoDoPainel | null) =>
   renderToStaticMarkup(<PainelCompleto alvo={a} base={abnt} modelo={abnt} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />);
 
@@ -177,7 +184,7 @@ describe("o painel completo", () => {
       </EdicaoDoModeloContexto.Provider>,
     );
     expect(interruptor(html, "Como no título")).toBe(false);
-    expect(interruptor(html, "Negrito")).toBe(true);
+    expect(apertado(html, "Negrito")).toBe(true);
   });
 });
 
