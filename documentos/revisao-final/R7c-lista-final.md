@@ -19,9 +19,9 @@ Falta a quarta origem, **o uso do Francisco no Windows**: o roteiro ainda não f
 | Baixo | 49 | Acabamento |
 | **Total** | **79** | |
 
-**Para onde vai cada linha:** 5 já estão na R7u (entre elas, as 3 altas); 56 são correções que não dependem de resposta, em 8 partes propostas; 18 dependem de uma das 15 perguntas abaixo.
+**Para onde vai cada linha:** 5 foram feitas na R7u, que já está no `main` (entre elas, as 3 altas; de duas sobrou um resto, que está nas partes D e F); 56 são correções que não dependem de resposta, em 8 partes propostas; 18 dependem de uma das 15 perguntas abaixo.
 
-**Os mais graves fora da R7u** (todos médios, nesta ordem): o trabalho que não salva e só avisa com uma letra pequena (linha 49); a obra apagada da Biblioteca que volta sozinha (64); o Tab no texto que pula para a lista de referências (11); os menus que deixam o foco fora do texto (10); o Localizar que não acha o que está nas citações (59); e o artigo em ABNT que sai sem título e sem autor (65, que depende da pergunta 7).
+**Os mais graves que faltam.** Um resto alto: a coluna Referências do trabalho ainda joga fora a obra que estava sendo escrita quando a coluna fecha (o resto da linha 5; a R7u corrigiu a janela da Biblioteca). Depois, todos médios, nesta ordem: o trabalho que não salva e só avisa com uma letra pequena (linha 49); a obra apagada da Biblioteca que volta sozinha (64); o Tab no texto que pula para a lista de referências (11); os menus que deixam o foco fora do texto (10); o Localizar que não acha o que está nas citações (59); e o artigo em ABNT que sai sem título e sem autor (65, que depende da pergunta 7).
 
 **As causas comuns.** Quase tudo vem de 13 lugares:
 1. As listas que abrem no texto ("@", ";", "/" e "#"): a peça fecha antes de escolher, e a lista ficou comprida.
@@ -40,14 +40,14 @@ Falta a quarta origem, **o uso do Francisco no Windows**: o roteiro ainda não f
 
 **As perguntas.** São 15. Treze vêm do prompt: as oito que ele nomeia e as cinco propostas da análise que mudam algo que o Francisco já aprovou. Duas apareceram ao juntar as listas, porque mexem na disposição de uma tela: o menu Ajuda com o menu Arquivo (pergunta 13) e as fileiras da gaveta Referências (pergunta 12). Nenhuma proposta que reabre uma decisão entrou como correção.
 
-**Conferido no app.** Tudo o que só a análise viu e tudo o que as origens contavam de jeitos diferentes foi refeito no app (o `main` do PR #238, no Chrome, com o trabalho de teste), com o mouse de verdade. **Só um achado não se repetiu e saiu** (o botão sem nome no índice do Editor de modelo; ver "O que saiu da lista"). A conferência achou três coisas novas, que estão nas linhas 1, 4 e 8.
+**Conferido no app.** Tudo o que só a análise viu e tudo o que as origens contavam de jeitos diferentes foi refeito no app (o `main` do PR #238, no Chrome, com o trabalho de teste), com o mouse de verdade. **Só um achado não se repetiu e saiu** (o botão sem nome no índice do Editor de modelo; ver "O que saiu da lista"). A conferência achou três coisas novas, que estão nas linhas 1, 4 e 8. Depois que a R7u entrou no `main`, as cinco correções dela foram refeitas do mesmo jeito: as cinco conferem, e o que sobrou está nas linhas 4 e 5.
 
 ## Como ler a lista
 
 - **Nº:** o número próprio desta lista. As partes de correção e as pendências apontam para ele.
 - **Origens:** de onde veio. "R7a M3" é o problema M3 da R7a; "R7b 5.1" é o 5.1 da R7b; "P7" é a linha 7 da análise do Projeto. A Prévia da R7a também usa "P1" a "P4": aqui eles aparecem sempre como "R7a P1", para não confundir.
 - **Peso:** alto, médio ou baixo, como na tabela do resumo. A análise do Projeto usa quatro pesos (crítica, alta, média, baixa); aqui cada um foi posto na régua de três. Onde as origens discordavam, a escolha e o motivo estão em "Onde os pesos mudaram".
-- **Situação:** "na R7u" (já em correção, fora da proposta de partes); "parte A" a "parte H" (a parte proposta); "pergunta 4" (espera a resposta); "decidido" (o Francisco já escolheu).
+- **Situação:** "feito na R7u" (corrigido na R7u, que já está no `main`; o registro é `documentos/estado/R7u.md`); "parte A" a "parte H" (a parte proposta); "pergunta 4" (espera a resposta); "decidido" (o Francisco já escolheu).
 
 ## As perguntas para o Francisco
 
@@ -172,8 +172,8 @@ As quatro são a mesma peça (`Menu`, em `src/pecas/Menu.tsx`), com o foco no te
 
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Alto | **Clicar numa linha fecha a lista e não insere nada.** Com Enter funciona. Conferido com o mouse: vale para as quatro listas, e não só para o "@" e a "/". No ";" e no "#", o que foi digitado ainda fica escrito no texto (";cos", "#") | `src/pecas/Menu.tsx` (`escolher`), `src/editor/arroba.ts`, `Editor.tsx` (`MenuDeBlocos`, `MenuDaReferenciaCruzada`), `ListaDoArroba.tsx` | P1 | na R7u |
-| 2 | Médio | **A ordem da lista do "@":** "@si" marca Brasil (2001) antes de Silva, e o Enter cita a obra errada | `src/editor/arroba.ts` | P3 | na R7u |
+| 1 | Alto | **Clicar numa linha fecha a lista e não insere nada.** Com Enter funciona. Conferido com o mouse: vale para as quatro listas, e não só para o "@" e a "/". No ";" e no "#", o que foi digitado ainda fica escrito no texto (";cos", "#") | `src/pecas/Menu.tsx` (`escolher`), `src/editor/arroba.ts`, `Editor.tsx` (`MenuDeBlocos`, `MenuDaReferenciaCruzada`), `ListaDoArroba.tsx` | P1 | **feito na R7u** (refeito com o mouse nas quatro listas: o clique insere, e o cursor fica no texto) |
+| 2 | Médio | **A ordem da lista do "@":** "@si" marca Brasil (2001) antes de Silva, e o Enter cita a obra errada | `src/editor/arroba.ts` | P3 | **feito na R7u** (refeito: "@si" marca Silva) |
 | 3 | Médio | **O menu Inserir e a lista da "/" são compridos:** 22 itens no Inserir (14 num grupo só) e 28 na "/", com 818 e 853 px de altura numa janela de 900. Os dois rolam por dentro e não passam da tela. Caminho: grupos menores e altura limitada | `src/editor/lista-de-inserir.ts`, `src/pecas/Menu.tsx` | P11 (a R7a viu que rola e não passa da tela) | pergunta 3 |
 
 ### Causa 2. As janelinhas não seguem uma regra só
@@ -181,8 +181,8 @@ A decisão da etapa 3 era uma peça com um comportamento (regra 5). No código, 
 
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 4 | Alto | **A janelinha da citação com duas obras não cabe na tela:** a 1000 × 760 px, o pé ("Remover citação", "Mais opções…", "OK") fica cortado e não se alcança. Visto agora: mesmo com uma obra só, a 1400 × 900 px, ela abre por cima do cabeçalho. A pendência 34a (a página, o tempo e o "cap." só em "Mais opções…") anda junto | `src/editor/JanelinhaDaCitacao.tsx` | R7a C1 | na R7u |
-| 5 | Alto | **"Nova obra" na Biblioteca: o Esc fecha e joga fora o que foi escrito** | `src/telas/obras/JanelaDaObra.tsx` | P2 | na R7u |
+| 4 | Alto | **A janelinha da citação com duas obras não cabe na tela:** a 1000 × 760 px, o pé ("Remover citação", "Mais opções…", "OK") fica cortado e não se alcança. Visto agora: mesmo com uma obra só, a 1400 × 900 px, ela abre por cima do cabeçalho. A pendência 34a (a página, o tempo e o "cap." só em "Mais opções…") anda junto | `src/editor/JanelinhaDaCitacao.tsx`, `src/pecas/Janelinha.tsx`, `useFlutuar.ts` | R7a C1 | **feito na R7u** (refeito a 1400 × 900 e a 1000 × 760 px: os botões do pé aparecem todos e ela não passa da barra de estado). **Sobra, de peso baixo, para a parte D:** ela ainda abre por cima do cabeçalho (o alto dela fica a 8, 16 ou 36 px do alto da tela, e o cabeçalho vai até 72), e, se o conteúdo cresce depois de aberta para cima, pode cobrir a citação clicada (pendência 43c) |
+| 5 | Alto | **"Nova obra" na Biblioteca: o Esc fecha e joga fora o que foi escrito** | `src/telas/obras/JanelaDaObra.tsx`, `src/telas/Gaveta.tsx` | P2 | **feito na R7u** na janela da Biblioteca (refeito: o Esc fecha, o aviso "Obra não salva" traz "Continuar", e a janela volta com o que foi escrito). **Sobra, de peso alto, para a parte F:** na coluna Referências do trabalho, fechar a coluna (Alt+R ou ✕) com uma obra pela metade joga fora o que foi escrito, sem aviso (pendência 43a; refeito: confere). O rascunho também volta sem a faixa "de onde vieram os dados" (43b, baixo) |
 | 6 | Médio | **O Esc guarda a nota e descarta a citação,** e as duas têm "OK" ou "Salvar", que a regra da janelinha tinha tirado | `src/editor/JanelaDaNota.tsx`, `JanelinhaDaCitacao.tsx` | R7a E5, R7a C2, P6 | pergunta 4 |
 | 7 | Médio | **A janelinha da citação tem 15 controles,** e duas ações ("tirar da lista de referências", "Texto antes e depois") parecem texto comum. A primeira não diz de que lista tira | `src/editor/JanelinhaDaCitacao.tsx` | P13, R7a C2 | pergunta 5 |
 | 8 | Médio | **O ⚙ do bloco não diz o alcance.** Conferido: vale para todo ⚙ (parágrafo, citação longa), e não só para a citação longa. Ele muda só aquele bloco, calado, enquanto o menu da barra abre em "Iguais" e diz quantos mudam. Caminho: a mesma linha "Só este / Iguais" da barra no alto do ⚙ | `src/editor/JanelinhaDeAjustes.tsx` | P10 | parte E |
@@ -200,7 +200,7 @@ A regra da etapa 3: abrir leva o foco para a peça; fechar devolve para onde est
 | 14 | Médio | **Alt+R põe o foco no cadeado "Travar as obras",** e não na busca: um Enter trava tudo. Refeito a 1400 e a 1000 px: confere | `src/telas/Gaveta.tsx` | R7a C3, R7b 5.4 | parte A |
 | 15 | Médio | **Áreas que rolam e não recebem o foco:** o miolo da janela Contagem de palavras, quando a janela tem menos de uns 860 px de altura (a 760 px, rola e só "Fechar" recebe o foco), e a tabela mais larga que a coluna (a 1000 px, com as Referências abertas) | `src/pecas/Janela.tsx` (o miolo), `.tabela` no editor | R7a A4, P23 | parte A |
 | 16 | Baixo | **São 10 paradas do Tab até o texto,** e a conta da etapa 3 era 8 ou 9. Caminho: a linha da Abertura conta como uma parada só | a moldura, `src/telas/AberturaEmBlocos.tsx` | R7a M2 | parte A |
-| 17 | Médio | **Num trabalho novo (ou importado), o cursor fica no começo do primeiro título,** e o que se digita entra no título | `src/editor/Editor.tsx` (`focus("start")`) | R7b 2.1 | na R7u |
+| 17 | Médio | **Num trabalho novo (ou importado), o cursor fica no começo do primeiro título,** e o que se digita entra no título | `src/editor/Editor.tsx`, `src/editor/onde-escrever.ts` | R7b 2.1 | **feito na R7u** (com teste; não refeito aqui) |
 
 ### Causa 4. O nome que o leitor de tela ouve
 Um mesmo descuido em vários lugares: o nome some junto com o texto escondido, ou não segue o que está escrito na tela.
@@ -320,7 +320,7 @@ Não são defeitos: são faltas que a análise apontou comparando com o que as p
 
 | Nº | As origens diziam | Ficou | Por quê |
 | --- | --- | --- | --- |
-| 2 | P3: alta | Médio | A citação errada aparece na hora e o Ctrl+Z desfaz. Mas é a tarefa mais comum do Apud: é o primeiro dos médios, e já está na R7u |
+| 2 | P3: alta | Médio | A citação errada aparece na hora e o Ctrl+Z desfaz. Mas é a tarefa mais comum do Apud: é o primeiro dos médios, e foi feito na R7u |
 | 6 | R7a E5: médio; R7a C2: baixo; P6: alta | Médio | Dois sentidos para a mesma tecla atrapalham uma tarefa comum; na nota e na citação nada se perde sem volta |
 | 7 | R7a C2: baixo; P13: média | Médio | É a janelinha mais usada, e "tirar da lista de referências" mexe na lista final do trabalho sem dizer |
 | 8 | P10: alta | Médio | O ⚙ muda só um bloco sem dizer; o resultado se vê e o Ctrl+Z desfaz |
@@ -345,15 +345,15 @@ Os nomes são provisórios: quem dá o nome e a ordem é o planejamento no Proje
 | **A. O teclado e o leitor de tela** | O foco que volta ao texto, o Tab, o primeiro foco da janela e da gaveta, as áreas que rolam, a dica do mouse; os nomes e os pontos de referência | 9 a 16 e 18 a 22 (13) | Sonnet | `src/pecas/Menu.tsx`, `Janela.tsx`, `foco.ts`, `DicaDoMouse.tsx`; `src/telas/menus.ts`, `Gaveta.tsx`, `ListaDeReferenciasNoTexto.tsx`, `TelaDoTrabalho.tsx`; `src/estilo/obras.css` |
 | **B. Frases, nomes e textos que não cabem** | As frases de explicação, os nomes que confundem, os textos cortados | 26 a 38 (13) | Sonnet | `src/telas/MenuDeAdicionar.tsx`, `menus.ts`, `moldura/Estrutura.tsx`, `BuscaDeObra.tsx`, `obras/TelaBiblioteca.tsx`; `src/referencias/buscaDoi.ts`; `src/estilo/trabalhos.css` |
 | **C. Botões, sinais e avisos pequenos** | "Fechar" e "Remover" com o peso certo, o quadrado do "Selecionar" (com a ficha), o ponto das Configurações, os créditos no pé, o Ctrl+S, os avisos com "Desfazer" e o erro perto do campo | 39 a 45 e 50 a 54 (12) | Sonnet | `src/estilo/pecas-selecionar.css`, `obras.css`; `src/pecas/Aviso.tsx`; `src/telas/Configuracoes.tsx`, `trabalhos/TelaTrabalhos.tsx`, `moldura/CamposDaBarra.tsx`; `documentos/consulta/sistema-de-design.md` |
-| **D. A margem e a Abertura** | A alça e o ⚙ lado a lado com 24 px cada; um "+" só entre duas faixas. Com prévia em foto | 23 e 24 (2) | Sonnet | `src/telas/moldura/useTextoNoLugar.ts`, `src/telas/FolhaEmFaixas.tsx` e o estilo deles |
+| **D. A margem, a Abertura e o lugar da janelinha** | A alça e o ⚙ lado a lado com 24 px cada; um "+" só entre duas faixas; a janelinha que não sobe no cabeçalho nem cobre a citação. Com prévia em foto | 23 e 24 (2), mais o resto da linha 4 | Sonnet | `src/telas/moldura/useTextoNoLugar.ts`, `src/telas/FolhaEmFaixas.tsx` e o estilo deles; `src/pecas/useFlutuar.ts` |
 | **E. O Localizar, a Prévia e o alcance do ⚙** | A busca que lê citações e notas, "Ampliar" na mesma página, os números da Prévia, a amostra do bloco, o ⚙ que diz o alcance | 8 e 59 a 63 (6) | Opus | `src/editor/localizar.ts`, `TelaDoLocalizar.tsx`, `JanelinhaDeAjustes.tsx`; `src/telas/moldura/useAmpliacaoDaPrevia.ts`; `src/estilo/previa.css` |
-| **F. Salvar e apagar sem surpresa** | O aviso de quando o trabalho não salva; a obra apagada que não volta. Mexe em gravação e na biblioteca: se o formato da biblioteca mudar, vale a regra do `CLAUDE.md` (exemplo gravado antes, conversão testada) | 49 e 64 (2) | Opus | `src/arquivos/salvamento.ts`, `src/telas/TelaDoTrabalho.tsx`, `src/biblioteca/biblioteca.ts` |
+| **F. Salvar e apagar sem surpresa** | O aviso de quando o trabalho não salva; a obra apagada que não volta; a obra pela metade que a coluna Referências não pode jogar fora (o guardador de rascunho da R7u já existe: falta ligá-lo à coluna). Mexe em gravação e na biblioteca: se o formato da biblioteca mudar, vale a regra do `CLAUDE.md` (exemplo gravado antes, conversão testada) | 49 e 64 (2), mais o resto da linha 5 | Opus | `src/arquivos/salvamento.ts`, `src/telas/TelaDoTrabalho.tsx`, `src/biblioteca/biblioteca.ts`, `src/telas/Gaveta.tsx`, `src/telas/obras/rascunho-da-obra.ts` |
 | **G. O Editor de modelo com as linhas das Configurações** | A coluna de regras igual à das Configurações, um estado só, o caminho do modelo | 68 a 70 (3) | Sonnet (Opus se travar) | `src/editor/PainelCompleto.tsx`, `PainelDoCursor.tsx`, `src/telas/EditorDeModelo.tsx` |
 | **H. O código que sobrou e os testes** | Apagar o que ninguém usa, os testes sem as letras do computador, o teste instável, o efeito do "Modelo mudou" | 75 a 79 (5) | Sonnet | os arquivos da linha 75, `conversor.test.ts` e vizinhos, `tela-biblioteca.test.tsx` |
 
 **O que pode rodar junto.**
-- **A parte A espera a R7u,** porque as duas mexem em `src/pecas/Menu.tsx`.
-- **A, E e F rodam juntas** quase sem se tocar: A fica nas peças e nas telas, E no editor e na Prévia, F na gravação e na biblioteca. A e F encostam em `TelaDoTrabalho.tsx`, e A e E em `TelaDoLocalizar.tsx` (em A, só a área do cartão), em pontos diferentes.
+- **A R7u já está no `main`:** nenhuma parte espera por ela.
+- **A, E e F rodam juntas** quase sem se tocar: A fica nas peças e nas telas, E no editor e na Prévia, F na gravação e na biblioteca. A e F encostam em `TelaDoTrabalho.tsx` e em `Gaveta.tsx`, e A e E em `TelaDoLocalizar.tsx` (em A, só a área do cartão), em pontos diferentes.
 - **B, D, G e H rodam juntas:** textos nas telas, a margem, o Editor de modelo e o código sem uso.
 - **C roda depois de A e de B,** porque encosta de leve em quase toda tela (`TelaTrabalhos.tsx`, `Configuracoes.tsx`, `obras.css`). A linha 40 mexe nas janelinhas da citação e da nota: se as perguntas 4 e 5 já tiverem resposta, ela vai junto com a parte delas.
 - Como sempre, quem entrar por último refaz sobre o `main`.
@@ -363,17 +363,17 @@ Os nomes são provisórios: quem dá o nome e a ordem é o planejamento no Proje
 | Parte | Linhas | Pergunta | Modelo | Arquivos principais |
 | --- | --- | --- | --- | --- |
 | **I. Escrever: a lista, os atalhos e a Abertura na "/"** | 3, 56, 57, 58 | 1, 2 e 3 | Sonnet | `src/editor/extensoes.ts`, `lista-de-inserir.ts`, `blocos.ts`, `src/telas/menus.ts` |
-| **J. As janelinhas da citação e da nota** (depois da R7u) | 6, 7 | 4 e 5 | Sonnet, com prévia em foto | `src/editor/JanelinhaDaCitacao.tsx`, `JanelaDaNota.tsx` |
+| **J. As janelinhas da citação e da nota** | 6, 7 | 4 e 5 | Sonnet, com prévia em foto | `src/editor/JanelinhaDaCitacao.tsx`, `JanelaDaNota.tsx` |
 | **K. A Prévia na janela estreita** | 25 | 6 | Sonnet, com prévia em foto | `src/telas/moldura/lugar-do-texto.ts`, `src/estilo/previa.css` |
 | **L. O artigo em ABNT com título e autor** | 65 | 7 | Opus (muda o que sai no PDF de um trabalho novo; os gabaritos mostram) | `src/documento/tipos-de-trabalho.ts`, `modelos/` |
 | **M. As obras: "Nova obra" e a gaveta** | 73, 74 | 11 e 12 | Sonnet | `src/telas/obras/JanelaDaObra.tsx`, `src/telas/Gaveta.tsx` |
 | **N. Exportar e os menus** | 55, 66, 67, 71, 72 | 8, 9, 10 e 13 | Sonnet | `src/telas/exportar/JanelaDeExportar.tsx`, `src/telas/menus.ts`, `trabalhos/TelaTrabalhos.tsx` |
 | **O. O botão Exportar e os ícones** | 46, 47, 48 | 14 e 15 | Sonnet, com as opções em imagem | a moldura, `src/pecas/Icone.tsx`, `src/telas/IconeDoTipo.tsx` |
 
-I e A mexem em `menus.ts`; J espera a R7u; M e A mexem em `Gaveta.tsx`. O resto não se toca.
+I e A mexem em `menus.ts`; J e D mexem no lugar da janelinha da citação (D primeiro); M, A e F mexem em `Gaveta.tsx`. O resto não se toca.
 
-### Na R7u (5 linhas, fora da proposta)
-As linhas 1, 2, 4, 5 e 17. Para a R7u saber: o clique perdido vale também no ";" e no "#" (linha 1), e a janelinha da citação abre por cima do cabeçalho mesmo com uma obra só (linha 4).
+### Feitas na R7u (5 linhas, fora da proposta)
+As linhas 1, 2, 4, 5 e 17, no PR #239 (o registro é `documentos/estado/R7u.md`). A R7u corrigiu o clique nas quatro listas, e não só no "@" e na "/". Sobraram dois restos, que entram nas partes acima: a janelinha da citação por cima do cabeçalho (linha 4, parte D) e a obra pela metade na coluna Referências (linha 5, parte F). O que ela deixou está na pendência 43 de `documentos/pendencias.md`, e o que o Francisco confere no Windows, no item 61.
 
 ## O que saiu da lista
 

@@ -21,16 +21,19 @@ type Props = {
   devolverFoco?: RefObject<HTMLElement | null>;
   /** Só para a galeria das peças: parada no palco, sem calcular a posição nem pegar o foco. */
   emPalco?: boolean;
+  /** O pé (os botões "OK", "Remover…"; R7u-2): fica parado embaixo, fora do miolo que rola, sempre à vista. */
+  pe?: ReactNode;
   children: ReactNode;
 };
 
 /** A janelinha: um cartão que abre embaixo do que foi clicado, sem ponta e sem "OK". Toda mudança vale na hora.
- * Fecha com Esc, ✕ ou clique fora; o foco entra nela e volta para onde estava. Uma peça leve por vez. */
-export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devolverFoco, emPalco, children }: Props) {
+ * Fecha com Esc, ✕ ou clique fora; o foco entra nela e volta para onde estava. Uma peça leve por vez. A altura nunca passa
+ * do espaço da tela: só o miolo rola, e o título e o pé (`pe`) ficam sempre à vista (R7u-2). */
+export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devolverFoco, emPalco, pe, children }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const corpo = useRef<HTMLDivElement>(null);
   const idDoTitulo = useId();
-  useFlutuar({ aberta: true, ancora, caixa, folga: 8, largura, parada: emPalco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 8, largura, acimaDe: ".md-estado", parada: emPalco });
   const { fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
 
   // O foco entra: no primeiro controle do conteúdo; se não há, no ✕.
@@ -74,6 +77,7 @@ export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devo
       <div ref={corpo} className="ap-janelinha__corpo">
         {children}
       </div>
+      {pe ? <div className="ap-janelinha__pe">{pe}</div> : null}
     </div>
   );
   return emPalco || typeof document === "undefined" ? peca : createPortal(peca, document.body);

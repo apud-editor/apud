@@ -18,10 +18,11 @@ Modelo: **Fable 5.2** (escolha do Francisco, 13/12/2026; o `CLAUDE.md` continua 
 - **As medidas da análise conferem:** a Prévia cobre 45% do texto a 1280 px, 68% a 1093 px e 80% a 1000 px; da alça sobram 12 px (margem curta) e 4 px (a 1000 px, com as Referências).
 - **Onde as origens contavam diferente:** a R7a dizia que o menu Inserir "rola por dentro e não passa da tela", e a análise, que é comprido demais: as duas coisas são verdade (818 px numa janela de 900). A Contagem de palavras só rola quando a janela tem menos de uns 860 px de altura: a 900 px não há o que alcançar.
 - **Três coisas novas:**
-  1. o clique perdido das listas do "@" e da "/" vale também para o ";" (a segunda obra) e o "#" (a referência cruzada), e nesses dois o que foi digitado fica escrito no texto (linha 1; serve à R7u);
-  2. a janelinha da citação abre por cima do cabeçalho mesmo com uma obra só, a 1400 × 900 px (linha 4; serve à R7u);
+  1. o clique perdido das listas do "@" e da "/" vale também para o ";" (a segunda obra) e o "#" (a referência cruzada), e nesses dois o que foi digitado fica escrito no texto (linha 1; a R7u corrigiu as quatro);
+  2. a janelinha da citação abre por cima do cabeçalho mesmo com uma obra só, a 1400 × 900 px (linha 4; continua depois da R7u: é o resto da linha 4, na parte D);
   3. o ⚙ sem o alcance vale para todo bloco, e não só para a citação longa: ele muda só aquele bloco, calado, e o menu da barra abre em "Iguais" (linha 8).
 - **A linha 34 da análise, conferida depois que o fim do prompt chegou:** a barra, a tira e o menu aberto estão fora dos pontos de referência, e "Escolhas do autor" se repete (confere). No Localizar, só o cartão do Ctrl+H está fora: a barrinha do Ctrl+F já é uma área de busca com nome. No Editor de modelo não há salto de nível nos títulos; o que há é a página aberta (por exemplo, "Parágrafo") sem título próprio, com os títulos dela ("Aparência", "Opções", de nível 4) vindo logo depois de "Idiomas", o último grupo do índice (nível 3), como se fossem dele.
+- **A R7u entrou no `main` antes desta parte** (PR #239), e este ramo foi refeito sobre ele. As linhas 1, 2, 4, 5 e 17 da lista passaram a "feito na R7u". Refeito no app, com o mouse, no código já junto: o clique insere nas quatro listas ("@", ";", "/" e "#") e o cursor fica no texto; "@si" marca Silva; a janelinha da citação mostra os botões do pé a 1400 × 900 e a 1000 × 760 px e não passa da barra de estado; "Nova obra" da Biblioteca fecha com o Esc, avisa "Obra não salva" e volta com o que foi escrito em "Continuar". O cursor no trabalho novo (linha 17) não foi refeito aqui: tem os testes da R7u. **Sobraram dois restos:** a janelinha da citação ainda abre por cima do cabeçalho (linha 4, parte D, junto com a pendência 43c), e a coluna Referências do trabalho joga fora a obra pela metade quando fecha, sem aviso (pendência 43a, refeito: confere; é o resto da linha 5, de peso alto pela régua, na parte F).
 - **Um achado não se repetiu e saiu da lista:** o botão sem nome no índice "Regras do modelo" do Editor de modelo, visto de passagem pela R7b. A árvore de acessibilidade mostra todos os botões do índice com nome.
 
 ## Decisões desta parte
@@ -40,4 +41,4 @@ Modelo: **Fable 5.2** (escolha do Francisco, 13/12/2026; o `CLAUDE.md` continua 
 Nada novo para conferir: a parte não mudou o app. O que as três partes da etapa 7 não puderam ver daqui virou um item só em "A conferir no Windows pelo Francisco" (`documentos/pendencias.md`), sem repetir o que já estava lá. A lista está no fim de `R7c-lista-final.md`.
 
 ## Próxima
-O Francisco lê a lista e responde às 15 perguntas no Projeto. As correções são planejadas lá, como partes próprias. A R7u (as cinco correções que não esperaram) segue na sessão dela.
+O Francisco lê a lista e responde às 15 perguntas no Projeto. As correções são planejadas lá, como partes próprias. A R7u (as cinco correções que não esperaram) entrou no `main` antes desta parte, no PR #239.

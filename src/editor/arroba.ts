@@ -170,14 +170,15 @@ export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapid
 /**
  * As obras da biblioteca que combinam com a busca e que o trabalho ainda não tem (R6i, M-23). O trabalho "tem" a obra
  * quando uma das dele está ligada ao mesmo código da biblioteca (e não é "só neste trabalho"); a que só tem os mesmos
- * dados, sem a ligação, também conta como já tida. Na ordem da gaveta.
+ * dados, sem a ligação, também conta como já tida. Na ordem da busca (R7u-4), e sem busca na da gaveta.
  */
 export function obrasDaBibliotecaNoArroba(biblioteca: readonly ObraDaBiblioteca[], doTrabalho: readonly Referencia[], busca: string): ObraDaBiblioteca[] {
   if (biblioteca.length === 0) return [];
   const ligadas = new Set(doTrabalho.filter((r) => r.biblioteca && !r.biblioteca.soNesteTrabalho).map((r) => r.biblioteca!.codigo));
   const foraDoTrabalho = biblioteca.filter((o) => !ligadas.has(o.codigo) && !doTrabalho.some((r) => r.id === o.obra.id && !r.biblioteca));
   const porId = new Map(foraDoTrabalho.map((o) => [o.obra.id, o]));
-  return ordenarParaGaveta(buscarReferencias(foraDoTrabalho.map((o) => o.obra), busca)).flatMap((r) => porId.get(r.id) ?? []);
+  // A mesma ordem das obras do trabalho (R7u-4): o nome que começa pelo digitado, o título, o resto; sem contagem de citações.
+  return obrasDoArroba(foraDoTrabalho.map((o) => o.obra), busca).flatMap((r) => porId.get(r.id) ?? []);
 }
 
 /**

@@ -140,4 +140,52 @@ describe("a Janelinha", () => {
     expect(css).toMatch(/\.ap-janelinha__corpo\s*\{[^}]*overflow-y:\s*auto/);
     expect(css).toMatch(/\.ap-janelinha__corpo\s*\{[^}]*overflow-x:\s*hidden/);
   });
+
+  // R7u-2: a janelinha nunca passa do espaço da tela; o título e o pé ficam parados, e só o miolo rola.
+  it("o pé fica fora do miolo que rola, e o CSS o mantém parado embaixo", async () => {
+    const { readFileSync } = await import("node:fs");
+    await m.desenhar(
+      <Janelinha nome="Citação" titulo="Citação" ancora={{ left: 100, top: 100, right: 140, bottom: 120 }} aoFechar={() => {}} pe={<button type="button">OK</button>}>
+        <p>Miolo</p>
+      </Janelinha>,
+    );
+    const j = janelinha()!;
+    const pe = j.querySelector<HTMLElement>(".ap-janelinha__pe")!;
+    expect(pe.textContent).toBe("OK");
+    expect(j.querySelector(".ap-janelinha__corpo")!.contains(pe)).toBe(false);
+    expect(pe.parentElement).toBe(j);
+    expect(readFileSync("src/estilo/pecas-janelinha.css", "utf-8")).toMatch(/\.ap-janelinha__pe\s*\{[^}]*flex:\s*none/);
+  });
+
+  it("sem pé, a janelinha não ganha a faixa dele", async () => {
+    await m.desenhar(<Janelinha nome="Citação" titulo="Citação" ancora={{ left: 100, top: 100, right: 140, bottom: 120 }} aoFechar={() => {}}><p>Miolo</p></Janelinha>);
+    expect(janelinha()!.querySelector(".ap-janelinha__pe")).toBeNull();
+  });
+
+  it("a altura máxima é o espaço entre o ponto clicado e a barra de estado, e o pé cabe nele", async () => {
+    const barra = document.createElement("footer");
+    barra.className = "md-estado";
+    document.body.appendChild(barra);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const r = (top: number, bottom: number, left = 0, right = 100) => ({ top, bottom, left, right, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+      if (this === barra) return r(730, 760, 0, 1000);
+      // Uma janelinha alta (500 px) que não cabe embaixo nem em cima do ponto clicado, a 1000 × 760 px.
+      if (this.classList.contains("ap-janelinha")) return r(0, 500, 0, 420);
+      return r(0, 0);
+    });
+    Object.defineProperty(window, "innerHeight", { value: 760, configurable: true });
+    Object.defineProperty(window, "innerWidth", { value: 1000, configurable: true });
+    await m.desenhar(
+      <Janelinha nome="Citação" titulo="Citação" ancora={{ left: 100, top: 300, right: 140, bottom: 320 }} aoFechar={() => {}} pe={<button type="button">OK</button>}>
+        <p>Miolo</p>
+      </Janelinha>,
+    );
+    const j = janelinha()!;
+    const alturaMaxima = parseFloat(j.style.maxHeight);
+    const top = parseFloat(j.style.top);
+    // Embaixo cabem 730 − 8 − (320 + 8) = 394 px (acima da barra de estado, e não até o fim da janela do navegador).
+    expect(j.dataset.lado).toBe("baixo");
+    expect(top + alturaMaxima).toBeLessThanOrEqual(730 - 8);
+    barra.remove();
+  });
 });

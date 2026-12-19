@@ -637,6 +637,12 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
           pedir={pedir}
           aoSalvar={salvarObra}
           aoCancelar={() => setJanela(null)}
+          aoFecharComRascunho={() => {
+            // O que foi escrito fica guardado (R7u-3): "Continuar" reabre a janela como estava.
+            const reabrir: JanelaAberta = editando ? { tipo: "editar", codigo: editando.codigo } : { tipo: "nova" };
+            setJanela(null);
+            avisar({ texto: "Obra não salva", acoes: [{ rotulo: "Continuar", aoClicar: () => setJanela(reabrir) }] });
+          }}
         />
       ) : null}
       {janelaDeApagar && janelaDeApagar.length ? (

@@ -12,7 +12,7 @@
 import { ehInstituicao, type Autor, type Citacao, type FormaDoAutorNoTexto, type Localizador, type Referencia } from "../documento/modelo";
 import { comparavel, formaDosNomesEscritos, nomesDoAutor, type FormaDoNomeCompleto } from "./nome-completo";
 import { chaveDaObra, designacaoNoFim, designacoesNoTexto } from "./pelo-numero";
-import { buscarReferencias, ordenarParaGaveta, simplificar } from "../referencias/lista";
+import { buscarReferencias, ordenarParaGaveta, palavrasDaBusca, simplificar } from "../referencias/lista";
 import { identificadorNoTexto } from "../referencias/buscaDeObra";
 import { formularioNovo, formularioParaCitacao, obraVazia, TEMPO, type ObraNoFormulario } from "./janela";
 
@@ -141,15 +141,39 @@ function semVirgula(texto: string): ConsultaRapida {
 }
 
 /**
- * As obras que a listinha mostra: as que combinam com a busca, as mais citadas no trabalho primeiro
- * (5e-4, decisão 32; `vezes`, de `vezesDasObras`) e, entre as citadas o mesmo número de vezes, na
- * ordem da gaveta (pelo autor). Sem a contagem, só a ordem da gaveta.
+ * Onde a obra fica na busca (R7u-4): 0 se um nome de autor (o sobrenome, ou o nome da entidade) começa pelo que foi
+ * digitado; 1 se uma palavra do título começa assim; 2 no resto do que a busca acha (o texto está no meio de algo).
+ * Com mais de uma palavra digitada, vale a melhor colocação entre elas.
+ */
+function colocacaoNaBusca(r: Referencia, palavras: string[]): 0 | 1 | 2 {
+  const nomes = r.autores.flatMap((a) => {
+    const inteiros = nomesDoAutor(a);
+    // Um sobrenome composto ("de Souza", "Silva Neto") também vale pelas palavras dele.
+    return ehInstituicao(a) ? inteiros : [...inteiros, ...inteiros.flatMap((n) => n.split(/[\s-]+/))];
+  });
+  const palavrasDoTitulo = simplificar(`${r.titulo} ${r.subtitulo ?? ""}`).split(/[^\p{L}\p{N}]+/u);
+  let melhor: 0 | 1 | 2 = 2;
+  for (const p of palavras) {
+    if (nomes.some((n) => n.startsWith(p))) return 0;
+    if (palavrasDoTitulo.some((w) => w.startsWith(p))) melhor = 1;
+  }
+  return melhor;
+}
+
+/**
+ * As obras que a listinha mostra: as que combinam com a busca. Com busca, primeiro as de um nome de autor que começa
+ * pelo que foi digitado, depois as de uma palavra do título que começa assim, depois o resto (R7u-4). Dentro de cada
+ * grupo, as mais citadas no trabalho primeiro (5e-4, decisão 32; `vezes`, de `vezesDasObras`) e, entre as citadas o
+ * mesmo número de vezes, na ordem da gaveta (pelo autor). Sem busca, só as mais citadas e a ordem da gaveta. Nenhuma
+ * obra deixa de aparecer: só muda a ordem.
  */
 export function obrasDoArroba(referencias: Referencia[], busca: string, vezes?: ReadonlyMap<string, number>): Referencia[] {
-  const obras = ordenarParaGaveta(buscarReferencias(referencias, busca));
-  if (!vezes?.size) return obras;
+  const achadas = ordenarParaGaveta(buscarReferencias(referencias, busca));
+  const palavras = palavrasDaBusca(busca);
+  const colocacao = new Map(palavras.length ? achadas.map((r) => [r.id, colocacaoNaBusca(r, palavras)] as const) : []);
+  if (!colocacao.size && !vezes?.size) return achadas;
   // O sort do JavaScript é estável: o empate fica na ordem da gaveta.
-  return obras.sort((a, b) => (vezes.get(b.id) ?? 0) - (vezes.get(a.id) ?? 0));
+  return achadas.sort((a, b) => (colocacao.get(a.id) ?? 0) - (colocacao.get(b.id) ?? 0) || (vezes?.get(b.id) ?? 0) - (vezes?.get(a.id) ?? 0));
 }
 
 // ---------------------------------------------------------------------------
