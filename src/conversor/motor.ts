@@ -1,7 +1,7 @@
 // Conversa com o motor Typst (motor.worker.ts): carrega as fontes uma vez e
 // pede a prévia ou o PDF.
 
-import type { PosicaoDoBloco } from "../telas/acompanhar";
+import type { NumeroDaFolha, PosicaoDoBloco } from "../telas/acompanhar";
 import type { Pedido, Resposta } from "./motor.worker";
 import type { PadraoDoPdf } from "./padrao-do-pdf";
 import type { ArquivoDoTypst } from "./elementos";
@@ -147,11 +147,11 @@ export class Motor {
    * As páginas, como imagem SVG, para a prévia, e onde cada bloco ficou (se o
    * texto veio com as marcas da prévia). As imagens das figuras vão em arquivos.
    */
-  async previa(typst: string, arquivos: ArquivoDoTypst[] = []): Promise<{ svg: string; posicoes: PosicaoDoBloco[] }> {
+  async previa(typst: string, arquivos: ArquivoDoTypst[] = []): Promise<{ svg: string; posicoes: PosicaoDoBloco[]; numeros: NumeroDaFolha[] }> {
     const r = await this.pedir("previa", typst, arquivos);
     if (r.tipo === "erro") throw new Error(r.mensagem);
     if (r.tipo !== "previa") throw new Error("resposta inesperada do motor");
-    return { svg: tirarEstilos(r.svg), posicoes: r.posicoes };
+    return { svg: tirarEstilos(r.svg), posicoes: r.posicoes, numeros: r.numeros ?? [] };
   }
 
   /** O PDF; com `padrao`, no padrão pedido (o PDF/A, 6e). Sem ele, o PDF comum. */
