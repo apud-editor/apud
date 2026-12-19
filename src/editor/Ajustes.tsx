@@ -8,6 +8,7 @@
 // - A alça (o ícone `mover`, o mesmo das peças da Abertura), ao lado do ⚙, arrasta o bloco para outro lugar (arrastar.ts). A janelinha tem
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
 
+import type { Transaction } from "@tiptap/pm/state";
 import { despacharComoPasso } from "./historico-unico";
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
@@ -42,7 +43,8 @@ export class ControleDosAjustes extends EventTarget {
 
 /** O resultado de mudar "todos os iguais", dado pela tela do trabalho (que guarda as escolhas). */
 /** "Todos os iguais": a tela muda as escolhas do trabalho. `marca`: o passo do Ctrl+Z (R6k-2), para o "Desfazer" do aviso. */
-export type MudarTodos = (elemento: string, escrita: Escrita) => { ok: true; avisos: string[]; marca?: number | null } | { ok: false; erro: string };
+/** `junto` escreve no texto, no mesmo passo do Ctrl+Z, o que muda nele (a nota que se salva com os "Iguais" dela; R8e). */
+export type MudarTodos = (elemento: string, escrita: Escrita, junto?: (tr: Transaction) => void) => { ok: true; avisos: string[]; marca?: number | null } | { ok: false; erro: string };
 
 // ---------------------------------------------------------------------------
 // O ⚙ na margem e a janelinha, ligados ao editor
@@ -310,6 +312,7 @@ export function AjustesDoBloco({
           linhas={linhasDoEngrenagem(linhasDaJanelinha(modelo, titulos.tipo, bloco, janela.aplicarA), bloco)}
           aoEscolher={escolher}
           excecoes={edicao ? [] : excecoesDoBloco(bloco)}
+          soEste={!edicao && janela.aplicarA === "este"}
           nomeDoQueVolta={edicao ? edicao.nomeDeCima : "modelo"}
           erro={janela.erro}
           aoVoltar={voltar}

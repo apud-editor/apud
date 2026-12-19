@@ -40,6 +40,15 @@ export function resumoDaReferencia(r: Referencia): ResumoDaReferencia {
   };
 }
 
+/**
+ * Como uma obra aparece numa lista da tela (R8e, linha 37): pelo autor e, embaixo, o título; sem autor, pelo título,
+ * como na coluna Referências e na norma, com "sem autor" embaixo, sem cara de erro.
+ */
+export function nomeNaLista(r: Referencia, resumo: { autores: string; titulo: string }): { nome: string; embaixo: string; semAutor: boolean } {
+  const semAutor = r.autores.length === 0;
+  return semAutor ? { nome: resumo.titulo, embaixo: "sem autor", semAutor } : { nome: resumo.autores, embaixo: resumo.titulo, semAutor };
+}
+
 /** Minúsculas e sem acento, para a busca achar "psicologia" em "Psicólogo". */
 export const simplificar = (s: string) =>
   s

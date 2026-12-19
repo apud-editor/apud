@@ -109,8 +109,8 @@ export class ConfiguracaoDoTrabalho {
    * "Iguais" (o ⚙, a página do bloco, as linhas das Configurações): grava nas escolhas do trabalho. O tamanho, a
    * entrelinha e o alinhamento do Texto são o "Trabalho todo" do menu da barra (R6k-4): passam pela mesma conta.
    */
-  mudarTodos(elemento: string, escrita: Escrita): Resultado<{ avisos: string[] }> {
-    const doTrabalhoTodo = elemento === "texto" && escrita.length === 1 ? propriedadeDoTrabalhoTodo(escrita[0][0]) : null;
+  mudarTodos(elemento: string, escrita: Escrita, junto?: (tr: Transaction) => void): Resultado<{ avisos: string[] }> {
+    const doTrabalhoTodo = elemento === "texto" && escrita.length === 1 && !junto ? propriedadeDoTrabalhoTodo(escrita[0][0]) : null;
     if (doTrabalhoTodo) return this.mudarOTrabalhoTodo(doTrabalhoTodo, escrita[0][1]);
     return this.mudar<{ avisos: string[] }>((antes) => {
       const nome = antes.modelo.identificacao.nome;
@@ -122,7 +122,7 @@ export class ConfiguracaoDoTrabalho {
       const erro = this.problema(antes.modelo, ajustes);
       if (erro) return { ok: false, erro };
       return { ok: true, estado: { ...antes, ajustes }, avisos: r.avisos };
-    });
+    }, junto);
   }
 
   /** O "Trabalho todo" (R6k-4): a mesma conta do menu da barra (`mudarOTrabalhoTodo`), para as Configurações e a página. */

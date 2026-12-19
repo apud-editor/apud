@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import Icone from "./Icone";
 import type { NomeDeIcone } from "./funcoes";
 
-export type VarianteDoBotao = "comum" | "principal" | "quieto" | "perigoso";
+export type VarianteDoBotao = "comum" | "principal" | "quieto" | "quieto-perigoso" | "perigoso";
 export type AlturaDoBotao = 24 | 28 | 32 | 36;
 
 type Base = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "style"> & {
@@ -11,7 +11,10 @@ type Base = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "style">
 };
 
 export type PropsDoBotao = Base & {
-  /** Comum (o padrão), principal (um só por peça), quieto (sem borda nem fundo) ou perigoso (só o que apaga ou não tem volta). */
+  /**
+   * Comum (o padrão), principal (um só por peça), quieto (sem borda nem fundo), quieto-perigoso (a letra vermelha, sem
+   * fundo: o que apaga e o Ctrl+Z desfaz, como "Remover nota") ou perigoso (o vermelho cheio: só o que não tem volta).
+   */
   variante?: VarianteDoBotao;
   /** As quatro alturas da escala: 32 é o padrão; 36 no pé de janela e na barra do alto; 28 em cartões; 24 os menores. */
   altura?: AlturaDoBotao;

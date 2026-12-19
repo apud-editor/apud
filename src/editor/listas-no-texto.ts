@@ -183,6 +183,8 @@ export interface EstadoDaReferenciaNaLista {
   /** O código da obra. */
   referencia: string;
   posicao: Posicao | null;
+  /** O "Continuar" do aviso "Referência não salva" (R8e): a escrita à mão como estava. */
+  rascunho?: string;
 }
 
 const FECHADA: EstadoDaReferenciaNaLista = { aberta: false, chave: 0, pos: 0, referencia: "", posicao: null };
@@ -202,8 +204,8 @@ export class ControleDaReferenciaNaLista {
     this.ouvintes.forEach((f) => f());
   }
 
-  abrir(pos: number, referencia: string, posicao: Posicao) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, referencia, posicao });
+  abrir(pos: number, referencia: string, posicao: Posicao, rascunho?: string) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, referencia, posicao, ...(rascunho !== undefined ? { rascunho } : {}) });
   }
 
   fechar() {
@@ -222,6 +224,8 @@ export interface EstadoDaObraNoBloco {
   modo: "inserir" | "bloco";
   pos: number;
   posicao: Posicao | null;
+  /** O "Continuar" do aviso "Referência não salva" (R8e): a escrita à mão como estava. */
+  rascunho?: string;
 }
 
 const FECHADA_DA_OBRA: EstadoDaObraNoBloco = { aberta: false, chave: 0, modo: "bloco", pos: 0, posicao: null };
@@ -241,8 +245,8 @@ export class ControleDaObraNoBloco {
     this.ouvintes.forEach((f) => f());
   }
 
-  abrir(modo: EstadoDaObraNoBloco["modo"], pos: number, posicao: Posicao) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo, pos, posicao });
+  abrir(modo: EstadoDaObraNoBloco["modo"], pos: number, posicao: Posicao, rascunho?: string) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo, pos, posicao, ...(rascunho !== undefined ? { rascunho } : {}) });
   }
 
   fechar() {

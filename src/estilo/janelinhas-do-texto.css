@@ -30,6 +30,13 @@
   justify-content: space-between;
   gap: var(--esp-8);
 }
+/* "Cancelar" e "Salvar" juntos, à direita (R8e: as janelinhas de escrever). */
+.jx-acoes__fim {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-left: auto;
+}
 .jx-erro {
   margin: 0;
   color: var(--perigo);

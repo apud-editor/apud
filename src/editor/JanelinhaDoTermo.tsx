@@ -1,8 +1,10 @@
-// A janelinha de marcar um termo do índice remissivo (3n-4c-2), embaixo do trecho marcado, na peça `Janelinha` (R6m-1):
-// clicar fora ou no ✕ aplica o que foi mudado, Esc descarta, "Tirar do índice" desmarca. Os três campos: como o termo entra
-// no índice (a forma, "Freud, Sigmund"), o subcabeçalho e se é um assunto ou um nome.
+// A janelinha de marcar um termo do índice remissivo (3n-4c-2), embaixo do trecho marcado, na peça `Janelinha` (R6m-1).
+// É uma janelinha de escrever (R8e, linha 6): só "Salvar" e o Enter gravam; o Esc, o ✕, o clique fora e "Cancelar"
+// fecham sem gravar. Com algo mudado, o Esc, o ✕ e o clique fora guardam o rascunho, com o aviso "Termo não salvo" e
+// "Continuar". "Tirar do índice" desmarca. Os três campos: como o termo entra no índice (a forma, "Freud, Sigmund"), o
+// subcabeçalho e se é um assunto ou um nome.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
@@ -19,61 +21,54 @@ interface Props {
   ancora?: () => Element | null;
   aoAplicar: (d: DadosDoTermo) => void;
   aoTirar: () => void;
-  /** Fecha sem mudar nada. */
+  /** Fecha sem mudar nada ("Cancelar", ou nada mudou). */
   aoFechar: () => void;
+  /** Fechou sem gravar (o Esc, o ✕, o clique fora, outra janelinha) com algo mudado: os campos, para o aviso (R8e). */
+  aoGuardarRascunho?: (d: DadosDoTermo) => void;
 }
 
-export default function JanelinhaDoTermo({ estado, ancora, aoAplicar, aoTirar, aoFechar }: Props) {
+export default function JanelinhaDoTermo({ estado, ancora, aoAplicar, aoTirar, aoFechar, aoGuardarRascunho }: Props) {
   const trecho = estado.trecho!;
-  const [dados, setDados] = useState<DadosDoTermo>(trecho.dados);
+  const [dados, setDados] = useState<DadosDoTermo>((estado.rascunho as DadosDoTermo | undefined) ?? trecho.dados);
   const mudou = dados.forma.trim() !== trecho.dados.forma.trim() || dados.sub.trim() !== trecho.dados.sub.trim() || dados.tipo !== trecho.dados.tipo;
   // Mais recente de tudo, para os fechamentos que vêm de fora do React.
   const ultimo = useRef({ dados, mudou });
   ultimo.current = { dados, mudou };
-  // O Esc descarta; o ✕ e o clique fora gravam só o que a pessoa mudou (marcar uma palavra sem mexer nos campos, o termo
-  // é o próprio texto, pede o OK). Quem sabe qual foi o Esc é um ouvinte de captura, que roda antes de tudo.
-  const descartando = useRef(false);
   const fechada = useRef(false);
-  const aplicarOuFechar = () => {
+  const salvar = (d: DadosDoTermo) => {
+    if (fechada.current) return;
+    fechada.current = true;
+    aoAplicar(d);
+  };
+  /** O Esc, o ✕, o clique fora e outra janelinha: sem gravar; com algo mudado, o rascunho e o aviso. */
+  const fecharSemGravar = () => {
     if (fechada.current) return;
     fechada.current = true;
     const { dados: d, mudou: m } = ultimo.current;
-    if (m) aoAplicar(d);
+    if (m && aoGuardarRascunho) aoGuardarRascunho(d);
     else aoFechar();
   };
-  const aoFecharAJanelinha = () => {
-    if (descartando.current) {
-      fechada.current = true;
-      aoFechar();
-    } else aplicarOuFechar();
+  const cancelar = () => {
+    if (fechada.current) return;
+    fechada.current = true;
+    aoFechar();
   };
 
-  useUmaJanelinhaPorVez(aplicarOuFechar);
-
-  useEffect(() => {
-    const aoApertarEsc = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape") return;
-      descartando.current = true;
-      setTimeout(() => (descartando.current = false));
-    };
-    document.addEventListener("keydown", aoApertarEsc, true);
-    return () => document.removeEventListener("keydown", aoApertarEsc, true);
-  }, []);
+  useUmaJanelinhaPorVez(fecharSemGravar);
 
   // A janelinha abre embaixo do trecho (o elemento dele); sem ele (os testes), no ponto que a tela deu.
   const elemento = ancora?.() ?? null;
   const ancoraDaPeca = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
 
   return (
-    <Janelinha nome="Marcar no índice" titulo="Marcar no índice" ancora={ancoraDaPeca} largura={340} aoFechar={aoFecharAJanelinha}>
+    <Janelinha nome="Marcar no índice" titulo="Marcar no índice" ancora={ancoraDaPeca} largura={340} aoFechar={fecharSemGravar}>
       <div
         className="jx-corpo"
         onKeyDown={(ev) => {
           // Enter num campo confirma; o Enter de um botão é do botão.
           if (ev.key === "Enter" && (ev.target as HTMLElement).tagName === "INPUT") {
             ev.preventDefault();
-            fechada.current = true;
-            aoAplicar(dados);
+            salvar(dados);
           }
         }}
       >
@@ -105,11 +100,16 @@ export default function JanelinhaDoTermo({ estado, ancora, aoAplicar, aoTirar, a
           ) : (
             <span />
           )}
-          <Botao variante="principal" altura={28} onClick={() => aoAplicar(dados)}>
-            OK
-          </Botao>
+          <span className="jx-acoes__fim">
+            <Botao altura={28} onClick={cancelar}>
+              Cancelar
+            </Botao>
+            <Botao variante="principal" altura={28} onClick={() => salvar(dados)}>
+              Salvar
+            </Botao>
+          </span>
         </div>
-        <Teclas className="arroba-teclas" dicas={[["Enter", "confirma"], ["Esc", "fecha sem mudar"]]} />
+        <Teclas className="arroba-teclas" dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
       </div>
     </Janelinha>
   );

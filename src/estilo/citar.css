@@ -186,7 +186,6 @@
   flex: none;
   width: 84px;
 }
-.citar-obra__mais,
 .citar-outra-obra {
   display: flex;
   align-self: flex-start;
@@ -224,15 +223,40 @@
   color: var(--destaque);
   font-weight: 600;
 }
-/* O pé da janelinha da citação (R7u-2): as duas fileiras de botões, paradas embaixo. */
+/* O pé da janelinha da citação (R7u-2, enxuto na R8e): o "⋯" à esquerda e "Cancelar" e "Salvar" à direita, parados
+   embaixo; o que o "⋯" abre fica logo acima deles, dentro do pé, sempre à vista. */
 .citar-da-citacao__pe {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-12);
+  gap: var(--esp-8);
 }
-.citar-acoes--varias {
-  flex-wrap: wrap;
-  justify-content: flex-start;
+.citar-da-citacao__botoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+.citar-da-citacao__vao {
+  flex: 1 1 auto;
+}
+/* O que um "⋯" abre (o da obra e o da janelinha): uma lista de ações quietas, uma por linha, como no ⚙. */
+.citar-mais {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  margin-left: calc(-1 * var(--esp-10));
+}
+.citar-mais[hidden] {
+  display: none;
+}
+.citar-mais--obra {
+  margin-left: 0;
+  padding-left: var(--esp-2);
+}
+/* A obra fora da lista diz que está (o que está em uso nunca fica escondido). */
+.citar-obra__marca {
+  display: flex;
+  padding-left: var(--esp-8);
 }
 
 /* Como entra no texto (5c-2): as formas do nome da autora ou do autor, num grupo de opções que quebra de linha. */
@@ -723,11 +747,7 @@
   line-height: var(--letra-apoio-linha);
 }
 
-/* "Remover citação", no rodapé à esquerda: botão quieto em vermelho, alinhado ao texto da janela. */
+/* "Remover citação", no rodapé à esquerda: o botão quieto-perigoso (a letra vermelha sem fundo; R8e), alinhado ao texto. */
 .cj-remover .ap-botao {
   margin-left: calc(var(--esp-10) * -1);
-  color: var(--perigo);
-}
-.cj-remover .ap-botao:hover {
-  background: var(--hover-perigo);
 }

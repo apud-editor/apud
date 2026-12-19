@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // A janelinha de marcar um termo do índice (3n-4c-2), na peça `Janelinha` (R6m-1): os campos, o Enter e o OK que aplicam,
-// "Tirar do índice", o Esc que descarta e o clique fora que só grava o que mudou.
+// "Tirar do índice". Desde a R8e (linha 6 da lista final), é uma janelinha de escrever: "Salvar" e o Enter gravam; o Esc,
+// o ✕ e o clique fora fecham sem gravar e, com algo mudado, guardam o rascunho (o aviso "Termo não salvo"); "Cancelar"
+// descarta calado.
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -17,14 +19,18 @@ describe("a janelinha do termo do índice", () => {
   let aplicou: DadosDoTermo | null;
   let tirou: boolean;
   let fechou: boolean;
+  let rascunho: DadosDoTermo | null;
 
-  const abrir = async (jaMarcado = false) => {
+  const abrir = async (jaMarcado = false, retomado?: DadosDoTermo) => {
+    rascunho = null;
     aplicou = null;
     tirou = false;
     fechou = false;
     const trecho: TrechoDoTermo = { from: 1, to: 6, texto: "Freud", jaMarcado, dados: { forma: "", sub: "", tipo: "assunto" } };
-    const estado: EstadoDaMarcaDoIndice = { aberta: true, chave: 1, trecho, posicao: { x: 10, y: 10, acima: 0 } };
-    await act(async () => raiz.render(<JanelinhaDoTermo estado={estado} aoAplicar={(d) => (aplicou = d)} aoTirar={() => (tirou = true)} aoFechar={() => (fechou = true)} />));
+    const estado: EstadoDaMarcaDoIndice = { aberta: true, chave: 1, trecho, posicao: { x: 10, y: 10, acima: 0 }, rascunho: retomado };
+    await act(async () =>
+      raiz.render(<JanelinhaDoTermo estado={estado} aoAplicar={(d) => (aplicou = d)} aoTirar={() => (tirou = true)} aoFechar={() => (fechou = true)} aoGuardarRascunho={(d) => (rascunho = d)} />),
+    );
   };
   beforeEach(() => {
     div = document.createElement("div");
@@ -61,10 +67,10 @@ describe("a janelinha do termo do índice", () => {
     expect(aplicou).toEqual({ forma: "Freud, Sigmund", sub: "", tipo: "assunto" });
   });
 
-  it("escolher Nome e apertar OK aplica o tipo", async () => {
+  it("escolher Nome e apertar Salvar aplica o tipo", async () => {
     await abrir();
     await act(async () => Array.from(document.querySelectorAll<HTMLElement>('[role="radio"]')).find((b) => b.textContent === "Nome")!.click());
-    await act(async () => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "OK")!.click());
+    await act(async () => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Salvar")!.click());
     expect(aplicou?.tipo).toBe("nome");
   });
 
@@ -74,12 +80,29 @@ describe("a janelinha do termo do índice", () => {
     expect(tirou).toBe(true);
   });
 
-  it("Esc descarta o que foi escrito", async () => {
+  it("Esc não grava o que foi escrito: guarda o rascunho", async () => {
     await abrir();
     await escrever(campo("Subcabeçalho"), "Obras");
     await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(aplicou).toBeNull();
+    expect(rascunho).toEqual({ forma: "", sub: "Obras", tipo: "assunto" });
+  });
+
+  it("“Cancelar” descarta calado, sem rascunho", async () => {
+    await abrir();
+    await escrever(campo("Subcabeçalho"), "Obras");
+    await act(async () => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Cancelar")!.click());
     expect(fechou).toBe(true);
     expect(aplicou).toBeNull();
+    expect(rascunho).toBeNull();
+  });
+
+  it("o rascunho volta como estava (o “Continuar”)", async () => {
+    await abrir(false, { forma: "Freud, S.", sub: "Obras", tipo: "nome" });
+    expect(campo("Como entra no índice").value).toBe("Freud, S.");
+    expect(campo("Subcabeçalho").value).toBe("Obras");
+    await act(async () => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Salvar")!.click());
+    expect(aplicou).toEqual({ forma: "Freud, S.", sub: "Obras", tipo: "nome" });
   });
 
   it("clicar fora sem ter mudado nada só fecha", async () => {
@@ -89,10 +112,11 @@ describe("a janelinha do termo do índice", () => {
     expect(aplicou).toBeNull();
   });
 
-  it("clicar fora depois de uma mudança grava", async () => {
+  it("clicar fora depois de uma mudança não grava: guarda o rascunho", async () => {
     await abrir();
     await escrever(campo("Subcabeçalho"), "Obras");
     await act(async () => document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
-    expect(aplicou).toEqual({ forma: "", sub: "Obras", tipo: "assunto" });
+    expect(aplicou).toBeNull();
+    expect(rascunho).toEqual({ forma: "", sub: "Obras", tipo: "assunto" });
   });
 });

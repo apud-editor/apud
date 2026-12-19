@@ -9,6 +9,7 @@ import { carregarModelo } from "../../scripts/prova-lib";
 import { blocosDoEditor } from "../documento/tiptap";
 import { documentoVazio } from "../documento/modelo";
 import Editor from "./Editor";
+import { EdicaoDoModeloContexto } from "./edicao-do-modelo";
 import type { AlcanceDaTela } from "./menu-do-campo";
 import { TitulosDoTrabalho } from "./titulos";
 
@@ -52,7 +53,7 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     div.remove();
   });
 
-  async function abrirOTrabalho(aoAbrirPainel?: (modo: "todos" | "este") => void) {
+  async function abrirOTrabalho(aoAbrirPainel?: (modo: "todos" | "este") => void, noEditorDeModelo = false) {
     const titulos = new TitulosDoTrabalho();
     titulos.mudar(carregarModelo("abnt.txt"), "disciplina");
     // O menu da barra (R6k-4) lê o modelo, as escolhas e o documento (aqui, sem Abertura).
@@ -63,7 +64,10 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
       },
       gravar: () => ({ ok: true, marca: null }),
     };
-    await act(async () => raiz.render(<Editor inicial={inicial} titulos={titulos} aoAbrirPainel={aoAbrirPainel} alcanceDoMenu={alcance} />));
+    const editor = <Editor inicial={inicial} titulos={titulos} aoAbrirPainel={aoAbrirPainel} alcanceDoMenu={alcance} />;
+    await act(async () =>
+      raiz.render(noEditorDeModelo ? <EdicaoDoModeloContexto.Provider value={{ nome: "Faculdade X", nomeDeCima: "ABNT 2025" }}>{editor}</EdicaoDoModeloContexto.Provider> : editor),
+    );
     const texto = div.querySelector<HTMLElement>(".ProseMirror")!;
     await act(async () => {
       texto.focus();
@@ -145,5 +149,21 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     expect(pedidos).toHaveLength(1);
     expect(document.activeElement).toBe(daJanela);
     daJanela.remove();
+  });
+
+  // R8e (linha 8 da lista final): o ⚙ muda só aquele bloco, e diz isso ao lado do título. A escolha "Só este / Iguais"
+  // fica no menu da barra; no Editor de modelo, tudo muda o modelo, e o ⚙ não diz "Só este".
+  it("o ⚙ diz “Só este” ao lado do título", async () => {
+    const texto = await abrirOTrabalho();
+    await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });
+    expect(janelinha()!.querySelector(".ap-janelinha__apoio")?.textContent).toBe("Só este");
+    expect(janelinha()!.textContent).not.toContain("Iguais");
+  });
+
+  it("no Editor de modelo, o ⚙ não diz “Só este”", async () => {
+    const texto = await abrirOTrabalho(undefined, true);
+    await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });
+    expect(janelinha()).not.toBeNull();
+    expect(janelinha()!.querySelector(".ap-janelinha__apoio")).toBeNull();
   });
 });

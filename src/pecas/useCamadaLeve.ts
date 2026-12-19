@@ -30,7 +30,9 @@ export function useCamadaLeve({ ativa, caixa, ancora, aoFechar, devolverFoco }: 
       // O foco volta para onde estava; se estava no corpo da página (um clique que não deu foco ao botão), para o âncora.
       const antes = origem instanceof HTMLElement && origem !== document.body && document.contains(origem) ? origem : null;
       const alvo = devolverFoco?.current ?? antes ?? (ancora && "current" in ancora ? ancora.current : null);
-      if (alvo instanceof HTMLElement) alvo.focus();
+      // Sem rolar (R8e): o lugar a que se volta já estava à vista. Voltar ao texto inteiro (o editor) rolava a folha até o
+      // começo dele, e a referência da lista sumia de vista depois do Esc (e o "Continuar" reabria a janelinha fora da tela).
+      if (alvo instanceof HTMLElement) alvo.focus({ preventScroll: true });
     }
     fecharRef.current();
   };

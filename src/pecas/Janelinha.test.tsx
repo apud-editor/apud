@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useRef, useState } from "react";
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Botao } from "./Botao";
 import { BotaoDeMenu } from "./Menu";
 import { Janelinha } from "./Janelinha";
@@ -187,5 +187,85 @@ describe("a Janelinha", () => {
     expect(j.dataset.lado).toBe("baixo");
     expect(top + alturaMaxima).toBeLessThanOrEqual(730 - 8);
     barra.remove();
+  });
+
+  // R8e (resto da linha 4, pendência 43c): a janelinha não abre por cima do cabeçalho e, aberta para cima, cresce para
+  // cima, sem cobrir o que foi clicado.
+  describe("a beira de cima (o cabeçalho e a barra)", () => {
+    const r = (top: number, bottom: number, left = 0, right = 100) => ({ top, bottom, left, right, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    let cabecalho: HTMLElement;
+    let alturaDaJanelinha = 400;
+    beforeEach(() => {
+      cabecalho = document.createElement("header");
+      cabecalho.className = "md-cabecalho";
+      document.body.appendChild(cabecalho);
+      alturaDaJanelinha = 400;
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        if (this === cabecalho) return r(0, 72, 0, 1400);
+        if (this.classList.contains("ap-janelinha")) return r(0, alturaDaJanelinha, 0, 420);
+        return r(0, 0);
+      });
+      Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
+      Object.defineProperty(window, "innerWidth", { value: 1400, configurable: true });
+    });
+    afterEach(() => {
+      cabecalho.remove();
+      vi.restoreAllMocks();
+    });
+
+    it("aberta para cima, o alto dela não passa da beira de baixo do cabeçalho", async () => {
+      // Clicado a 600 px: embaixo cabem 900 − 8 − 628 = 264; em cima, 600 − 8 − 8 − 72 = 512 (sem o cabeçalho, 584).
+      await m.desenhar(<Janelinha nome="Citação" titulo="Citação" ancora={{ left: 100, top: 600, right: 140, bottom: 620 }} aoFechar={() => {}}><p>Miolo</p></Janelinha>);
+      const j = janelinha()!;
+      expect(j.dataset.lado).toBe("cima");
+      expect(parseFloat(j.style.maxHeight)).toBe(512);
+      expect(parseFloat(j.style.top)).toBeGreaterThanOrEqual(72);
+    });
+
+    it("o cabeçalho escondido (o modo foco) não conta", async () => {
+      cabecalho.style.visibility = "hidden";
+      await m.desenhar(<Janelinha nome="Citação" titulo="Citação" ancora={{ left: 100, top: 600, right: 140, bottom: 620 }} aoFechar={() => {}}><p>Miolo</p></Janelinha>);
+      expect(parseFloat(janelinha()!.style.maxHeight)).toBe(584);
+    });
+
+    it("o conteúdo que cresce depois de aberta a recoloca: para cima, o pé continua junto da citação", async () => {
+      let avisarMudanca: () => void = () => {};
+      const observados: Element[] = [];
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(f: () => void) {
+            avisarMudanca = f;
+          }
+          observe(e: Element) {
+            observados.push(e);
+          }
+          disconnect() {}
+        },
+      );
+      await m.desenhar(<Janelinha nome="Citação" titulo="Citação" ancora={{ left: 100, top: 600, right: 140, bottom: 620 }} aoFechar={() => {}}><p>Miolo</p></Janelinha>);
+      const j = janelinha()!;
+      expect(parseFloat(j.style.top)).toBe(600 - 8 - 400);
+      expect(observados.length).toBeGreaterThan(0);
+      // O "Texto antes e depois" abriu: ela fica 100 px mais alta e sobe 100 px; o fundo dela continua acima da citação.
+      alturaDaJanelinha = 500;
+      act(() => avisarMudanca());
+      expect(parseFloat(j.style.top)).toBe(600 - 8 - 500);
+      expect(parseFloat(j.style.top) + 500).toBeLessThanOrEqual(600);
+      vi.unstubAllGlobals();
+    });
+  });
+
+  // R8e: o foco volta para onde estava sem rolar a tela. Voltar ao editor (um elemento do tamanho do texto todo) rolava a
+  // folha até o começo, e a referência da lista sumia de vista depois do Esc.
+  it("ao fechar com o Esc, o foco volta sem rolar a tela", async () => {
+    const texto = document.createElement("div");
+    texto.tabIndex = 0;
+    document.body.appendChild(texto);
+    const foco = vi.spyOn(texto, "focus");
+    await m.desenhar(<Janelinha nome="Referência" titulo="Referência" ancora={{ left: 100, top: 100, right: 140, bottom: 120 }} devolverFoco={{ current: texto }} aoFechar={() => {}}><p>Miolo</p></Janelinha>);
+    await m.tecla(janelinha()!, "Escape");
+    expect(foco).toHaveBeenCalledWith({ preventScroll: true });
+    texto.remove();
   });
 });

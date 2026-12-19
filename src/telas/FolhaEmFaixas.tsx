@@ -1007,6 +1007,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
       linhas={linhasDoEngrenagemDaPeca(linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha))}
       aoEscolher={escolher}
       excecoes={edicao ? [] : excecoesDaPeca(p.peca, p.folha)}
+      soEste={aplicarA === "este"}
       nomeDoQueVolta={edicao ? edicao.nomeDeCima : "modelo"}
       erro={erro}
       aoVoltar={() => {

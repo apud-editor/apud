@@ -251,6 +251,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Principal:** fundo `destaque`, letra `sobre-destaque`, peso 600. Um só por peça.
 - **Quieto:** sem borda nem fundo, letra `texto-2`. Ao passar o mouse, fundo `hover`.
 - **Perigoso:** fundo `perigo`, letra `sobre-perigo`, peso 600. Só para o que apaga ou não tem volta. No menu e no botão de ícone, o texto e o ícone em `perigo` e, ao passar o mouse, fundo `hover-perigo`.
+- **Quieto-perigoso (R8e, linha 40 da lista final):** sem borda nem fundo, letra `perigo`; ao passar o mouse, fundo `hover-perigo`. Para o que apaga e o Ctrl+Z desfaz ("Remover nota", "Remover citação"), longe do botão principal. O vermelho cheio fica só para o que não tem volta.
 - **De ícone:** 32 × 32 px, ícone de 20 px em `icone`. Ligado: fundo `marcado`, ícone em `destaque`.
 
 - **No código (R5e-1):** `src/pecas/Botao.tsx` (`Botao` e `BotaoDeIcone`), estilo em `src/estilo/pecas-botao.css`.
@@ -300,8 +301,14 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - Abre embaixo do que foi clicado (o ⚙, a citação, a marca de estado), sem ponta.
 - Cartão `superficie`, borda `linha`, `canto-12`, `sombra-flutua`, 8 px de folga.
-- Não há "OK": toda mudança vale na hora, e o Ctrl+Z desfaz. Fecha com Esc, ✕ ou clique fora.
+- **Dois tipos de janelinha** (R8e; decisão do Francisco de 19/12/2026, que muda a regra de antes, "não há OK"):
+  - **De ajustar** (o ⚙, as Propriedades da tabela, o idioma, "O modelo mudou"): sem botão de confirmar. Toda mudança vale na hora, e o Ctrl+Z desfaz. Fecha com Esc, ✕ ou clique fora. O ⚙ diz o alcance ao lado do título ("Só este", em `letra-apoio` e `texto-2`, pelo `apoio` da peça); no Editor de modelo, onde tudo muda o modelo, não diz.
+  - **De escrever** (a nota, a citação, o termo do índice, a referência escrita à mão): no pé, "Cancelar" e o botão principal "Salvar" ("Inserir nota" numa nota nova). Só ele e o Enter gravam, cada gravação num passo só do Ctrl+Z. O Esc, o ✕, "Cancelar" e o clique fora fecham sem gravar. O que pede uma janela maior ("Mais opções…", "Editar a obra", "Escrever à mão…") leva junto o que já foi mudado.
+  - **Nada escrito se perde sem volta:** se o Esc, o ✕ ou o clique fora descartam algo mudado, aparece o aviso "Nota não salva" ("Citação não salva", "Termo não salvo", "Referência não salva") com "Continuar", que reabre a janelinha como estava, no lugar do bloco (a folha rola até ele, se preciso). É o jeito da obra pela metade (R7u e R8b). "Cancelar" descarta sem aviso; sem mudança, fecha calada. O rascunho mora só na memória, um de cada vez, e some quando o aviso sai, quando o bloco é apagado ou quando o mesmo bloco é aberto de novo, do zero (`src/editor/rascunho-da-janelinha.ts`). Abrir a janelinha de outro bloco não o apaga: o clique fora que fecha uma é muitas vezes o que abre a outra, e o aviso precisa ficar.
+  - O Esc de uma lista aberta por cima (a do "@", a do "#", o aviso do Tab) fecha só a lista.
 - **A altura nunca passa do espaço da tela** (R7u): só o miolo rola; o título e o pé (`pe`, para os botões que não cabem no miolo) ficam sempre à vista, e a janelinha não passa de cima da barra de estado.
+- **Nem do cabeçalho** (R8e): na tela de escrita, a beira de cima é a de baixo do cabeçalho e da barra (`abaixoDe`); escondidos (o modo foco), não contam. Se o conteúdo cresce depois de aberta, ela se recoloca: aberta para cima, cresce para cima e não cobre o que foi clicado.
+- **O foco volta sem rolar a tela** (R8e): ao fechar, o foco volta para onde estava, sem levar a folha até o começo do texto.
 
 - **No código (R5e-2):** `src/pecas/Janelinha.tsx`, estilo em `src/estilo/pecas-janelinha.css`.
 
