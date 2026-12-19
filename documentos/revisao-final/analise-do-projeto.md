@@ -2,7 +2,7 @@
 
 **O que é este arquivo.** A terceira origem da lista final da etapa 7 (`R7c-lista-final.md`), ao lado da R7a e da R7b. A análise foi feita no Projeto do Claude, a pedido do Francisco, e chegou colada no fim do prompt da R7c. O texto abaixo está **copiado como veio**, sem correção. Na lista final, os problemas dela são "P1" a "P34" (o número da coluna "Nº").
 
-**O que falta.** O prompt chegou cortado no meio da linha 34 ("Barra, tira da"). O que vinha depois não está aqui e não foi inventado: quando o Francisco colar o fim, ele entra neste arquivo. Pela lista de repetidos do próprio prompt ("M4, G7, 6.2 e P34"), a linha 34 fala dos pontos de referência do leitor de tela, e é assim que ela entra na lista final (linha 19).
+**Está inteira.** Na primeira vez, o prompt chegou cortado no meio da linha 34; o Francisco colou o prompt de novo no mesmo dia (19/12/2026), e o fim (a linha 34 e "O que já está bom e não deve mudar") entrou aqui.
 
 ---
 
@@ -63,4 +63,11 @@ Severidade: **crítica** (impede a tarefa ou perde o que foi escrito), **alta** 
 | 31 | Ponto azul nos assuntos das Configurações: igual ao ponto de "Salvo" | Gestalt (semelhança); Nielsen 4 | Outro sinal para "tem mudança" | O número de mudanças em cinza, como em "Fora da norma 5" |
 | 32 | Linha de créditos: solta, longe do pé, em Trabalhos, Modelos e Biblioteca | Gestalt (proximidade); Estética | Prender ao pé da janela | Na última linha, em cinza. Não tirar: a licença do motor pode exigir o crédito à vista; conferir antes de mexer |
 | 33 | Estrutura: a frase "obras citadas, na forma da norma" embaixo de REFERÊNCIAS | Nielsen 8 | Tirar a frase (a regra é não ter explicação na tela) | Só "REFERÊNCIAS" |
-| 34 | Barra, tira da *[o prompt chegou cortado aqui; o resto desta linha e o que vinha depois dela faltam]* | | | |
+| 34 | Barra, tira da direita, menus e Localizar fora das regiões da página; "Escolhas do autor" repetido; títulos fora de ordem no Editor de modelo | WCAG 1.3.1 (boa prática) | Dar região e nome a cada área | Sem mudança de desenho |
+
+### O que já está bom e não deve mudar
+- **Tempo de resposta (Doherty):** a tecla responde em 39 ms (pior caso: 51); o trabalho de 33 páginas abre em 0,65 s; a primeira Prévia leva 2,2 s e avisa que está montando.
+- **Contraste (WCAG AA):** nenhuma falha apontada nas telas medidas, nos dois temas. O modo foco é mais claro de propósito.
+- **Estados de borda:** lista vazia, busca sem resultado, título em branco e DOI sem internet têm mensagem no lugar certo.
+- **Voltar atrás:** apagar um trabalho manda para a Lixeira, com "Desfazer".
+- **Dark patterns:** nenhum encontrado. "Cancelar" está sempre à vista, nada vem marcado contra a pessoa e não achei no código envio de dados de uso.

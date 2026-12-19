@@ -4,7 +4,7 @@ Feita em 19/12/2026 (Fable 5.2), sobre o `main` do PR #238. É a terceira e últ
 
 - **R7a**, a revisão da escrita (`R7a-escrita.md`): 38 problemas.
 - **R7b**, a revisão de começar, organizar, das obras e do código comum (`R7b-organizar-obras-codigo.md`): 22 problemas.
-- **P**, a análise da interface feita no Projeto em 19/12/2026 (`analise-do-projeto.md`): 34 problemas. A linha 34 dela chegou cortada no prompt; entra aqui pelo que as outras origens dizem do mesmo assunto.
+- **P**, a análise da interface feita no Projeto em 19/12/2026 (`analise-do-projeto.md`): 34 problemas.
 
 Falta a quarta origem, **o uso do Francisco no Windows**: o roteiro ainda não foi feito. O que vier dele entra depois, no Projeto.
 
@@ -208,7 +208,7 @@ Um mesmo descuido em vários lugares: o nome some junto com o texto escondido, o
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
 | 18 | Médio | **Na coluna Referências, a 1000 px, "Importar" e "Exportar" viram ícones sem nome.** A regra que esconde o texto esconde também do leitor de tela; a R6n-2 trocou o `title` pelo `data-dica`, que não é nome. Refeito: confere | `src/estilo/obras.css` (`.ob-g-acoes`), `src/telas/Gaveta.tsx` | R7a C4, R7b 5.2, P8 | parte A |
-| 19 | Baixo | **Pontos de referência** (as áreas que o leitor de tela usa para pular): a barra de ferramentas e a tira de ícones estão fora de qualquer um; o menu aberto também; nas Configurações, duas áreas têm o mesmo nome ("Escolhas do autor"). É a pendência 6 do grupo R2d | `src/telas/TelaDoTrabalho.tsx`, `EditorDeModelo.tsx`, `Configuracoes.tsx`, `src/pecas/Menu.tsx` | R7a M4, R7a G7, R7b 6.2, P34 | parte A |
+| 19 | Baixo | **Pontos de referência** (as áreas que o leitor de tela usa para pular): a barra de ferramentas e a tira de ícones estão fora de qualquer um; o menu aberto e o cartão "Localizar e substituir" (Ctrl+H) também; nas Configurações, duas áreas têm o mesmo nome ("Escolhas do autor"). No Editor de modelo, a página aberta (por exemplo, "Parágrafo") não tem título próprio, e os títulos dela ("Aparência", "Opções", de nível 4) vêm logo depois de "Idiomas", o último grupo do índice (nível 3), como se fossem dele. Refeito: confere, com duas ressalvas: a barrinha do Ctrl+F já é uma área de busca com nome, e nos títulos não há salto de nível. É a pendência 6 do grupo R2d | `src/telas/TelaDoTrabalho.tsx`, `EditorDeModelo.tsx`, `Configuracoes.tsx`, `src/pecas/Menu.tsx`, `src/editor/TelaDoLocalizar.tsx` | R7a M4, R7a G7, R7b 6.2, P34 | parte A |
 | 20 | Baixo | **O nome do cartão do trabalho não diz "obras travadas"** (o cadeado só se vê) | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.3 | parte A |
 | 21 | Baixo | **O nome lido não começa pelo que está escrito:** os cartões de pastas e trabalhos ("Rascunhos · Nenhum trabalho" é lido "Pasta Rascunhos, nenhum trabalho") e o botão "12 ABNT" do menu do Tamanho ("12, ABNT") | `TelaTrabalhos.tsx`, o menu do Tamanho | R7b 1.6, R7a G7 | parte A |
 | 22 | Baixo | **Na lista do "@", o traço antes de "Nova obra" fica dentro da lista** e atrapalha a contagem dos itens pelo leitor de tela. Refeito: o traço e o título "Neste trabalho" são filhos da lista | `src/editor/ListaDoArroba.tsx`, `src/pecas/Menu.tsx` | P24 | parte A |
@@ -353,7 +353,7 @@ Os nomes são provisórios: quem dá o nome e a ordem é o planejamento no Proje
 
 **O que pode rodar junto.**
 - **A parte A espera a R7u,** porque as duas mexem em `src/pecas/Menu.tsx`.
-- **A, E e F rodam juntas** sem se tocar: A fica nas peças e nas telas, E no editor e na Prévia, F na gravação e na biblioteca. A e F encostam em `TelaDoTrabalho.tsx`, em pontos diferentes.
+- **A, E e F rodam juntas** quase sem se tocar: A fica nas peças e nas telas, E no editor e na Prévia, F na gravação e na biblioteca. A e F encostam em `TelaDoTrabalho.tsx`, e A e E em `TelaDoLocalizar.tsx` (em A, só a área do cartão), em pontos diferentes.
 - **B, D, G e H rodam juntas:** textos nas telas, a margem, o Editor de modelo e o código sem uso.
 - **C roda depois de A e de B,** porque encosta de leve em quase toda tela (`TelaTrabalhos.tsx`, `Configuracoes.tsx`, `obras.css`). A linha 40 mexe nas janelinhas da citação e da nota: se as perguntas 4 e 5 já tiverem resposta, ela vai junto com a parte delas.
 - Como sempre, quem entrar por último refaz sobre o `main`.
@@ -417,10 +417,13 @@ A R7a e a R7b olharam as pendências do grupo "Etapa 7". Estas continuam, e nenh
 - **As obras:** "Juntar" mostra só o que difere e avisa que não dá para desfazer; apagar uma obra em uso diz quais trabalhos a usam e começa em "Cancelar"; Importar obras com a caixa que marca todas; colar de um trabalho em outro leva a citação ligada; travar pelo cadeado, com "Desfazer".
 - **O código comum:** as peças são usadas em todas as telas; nenhuma cor solta; a área de clique de 24 px (fora as linhas 23 e 24); a moldura parada; o contraste e as camadas com teste.
 
-**O que a análise do Projeto diz que funciona** (a parte "o que funciona", se ela tinha uma, ficou no trecho cortado; isto vem das linhas dela)
-- Nas listas do "@" e da "/", o Enter funciona, e o menu Inserir aceita o clique.
-- A nota de rodapé e o menu da barra dizem o alcance ("Só este / Iguais").
-- O "Outro…" do menu do Tamanho mostra o erro dentro do próprio menu.
+**O que a análise do Projeto diz que já está bom**
+- **O tempo de resposta:** a tecla responde em 39 ms (no pior caso, 51); o trabalho de 33 páginas abre em 0,65 s; a primeira Prévia leva 2,2 s e avisa que está montando.
+- **O contraste:** nenhuma falha nas telas medidas, nos dois temas. O modo foco é mais claro de propósito.
+- **Os casos de borda:** a lista vazia, a busca sem resultado, o título em branco e o DOI sem internet têm mensagem no lugar certo.
+- **Voltar atrás:** apagar um trabalho manda para a Lixeira, com "Desfazer".
+- **Nada contra a pessoa:** "Cancelar" está sempre à vista, nada vem marcado contra quem usa, e a análise não achou no código envio de dados de uso.
+- **Nas linhas dela:** nas listas do "@" e da "/", o Enter funciona, e o menu Inserir aceita o clique; a nota de rodapé e o menu da barra dizem o alcance ("Só este / Iguais"); o "Outro…" do menu do Tamanho mostra o erro dentro do próprio menu.
 
 **Visto na conferência desta parte**
 - **As listas de dentro da janelinha da citação aceitam o clique:** "Outra obra" e trocar a obra funcionam com o mouse. O clique perdido é só das quatro listas que abrem no texto.

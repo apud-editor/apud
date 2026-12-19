@@ -11,7 +11,7 @@ Modelo: **Fable 5.2** (escolha do Francisco, 13/12/2026; o `CLAUDE.md` continua 
 
 ## O que faltou das origens
 - **O uso do Francisco no Windows:** o roteiro ainda não foi feito. A lista saiu sem ele; o que vier entra depois, no Projeto.
-- **O fim do prompt chegou cortado:** a análise do Projeto para no meio da linha 34 ("Barra, tira da"). O arquivo `analise-do-projeto.md` marca o corte, e nada foi inventado. A linha 34 entrou na lista (linha 19) pelo que a R7a (M4, G7) e a R7b (6.2) dizem do mesmo assunto, os pontos de referência do leitor de tela, que o próprio prompt aponta como repetidos dela. Se a análise tinha uma parte "o que funciona bem" ou mais alguma seção depois da tabela, ela não chegou. **Pedido ao Francisco:** colar o fim.
+- **O fim do prompt chegou cortado na primeira vez,** no meio da linha 34 da análise do Projeto. O Francisco colou o prompt de novo no mesmo dia, e o fim entrou: a linha 34 inteira (`analise-do-projeto.md`; na lista, a linha 19) e a parte "O que já está bom e não deve mudar" (na lista, em "O que funciona bem"). Nada foi inventado no intervalo: a linha 34 tinha entrado pelo que a R7a (M4, G7) e a R7b (6.2) dizem do mesmo assunto.
 
 ## O que a conferência no app mostrou
 - **Tudo o que só a análise viu se repetiu:** o salvamento que falha (provocado: 20 segundos falhando, só a letra de 12,5 px no pé), o ⚙ sem o alcance, o menu Inserir e a "/" (22 e 28 itens), os 15 controles da janelinha da citação, os 21 campos de "Nova obra", a janela Exportar sem aviso de dados faltando (8 obras com a etiqueta no trabalho de teste), o F1, o menu Arquivo, o Ctrl+S (o código nem tem o atalho), o Editor de modelo ("ainda não salvo" com "Nada por salvar", "Da ABNT" 13 vezes), as quatro fileiras da gaveta, o traço dentro da lista do "@", o erro do tamanho 80 no canto oposto, o "(sem autor)", os créditos soltos, a frase da Estrutura.
@@ -21,6 +21,7 @@ Modelo: **Fable 5.2** (escolha do Francisco, 13/12/2026; o `CLAUDE.md` continua 
   1. o clique perdido das listas do "@" e da "/" vale também para o ";" (a segunda obra) e o "#" (a referência cruzada), e nesses dois o que foi digitado fica escrito no texto (linha 1; serve à R7u);
   2. a janelinha da citação abre por cima do cabeçalho mesmo com uma obra só, a 1400 × 900 px (linha 4; serve à R7u);
   3. o ⚙ sem o alcance vale para todo bloco, e não só para a citação longa: ele muda só aquele bloco, calado, e o menu da barra abre em "Iguais" (linha 8).
+- **A linha 34 da análise, conferida depois que o fim do prompt chegou:** a barra, a tira e o menu aberto estão fora dos pontos de referência, e "Escolhas do autor" se repete (confere). No Localizar, só o cartão do Ctrl+H está fora: a barrinha do Ctrl+F já é uma área de busca com nome. No Editor de modelo não há salto de nível nos títulos; o que há é a página aberta (por exemplo, "Parágrafo") sem título próprio, com os títulos dela ("Aparência", "Opções", de nível 4) vindo logo depois de "Idiomas", o último grupo do índice (nível 3), como se fossem dele.
 - **Um achado não se repetiu e saiu da lista:** o botão sem nome no índice "Regras do modelo" do Editor de modelo, visto de passagem pela R7b. A árvore de acessibilidade mostra todos os botões do índice com nome.
 
 ## Decisões desta parte
