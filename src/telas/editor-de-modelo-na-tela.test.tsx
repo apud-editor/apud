@@ -217,6 +217,22 @@ describe("mudar, descartar, salvar e sair", () => {
     expect(saiu).toBe(1);
   });
 
+  it("o Ctrl+S (R8b, linha 50) faz o que “Salvar” faz: com mudanças, abre a janela de salvar; sem elas, nada (e nunca a do navegador)", async () => {
+    await abrir();
+    const ctrlS = () => {
+      const ev = new KeyboardEvent("keydown", { key: "s", code: "KeyS", ctrlKey: true, bubbles: true, cancelable: true });
+      act(() => void document.body.dispatchEvent(ev));
+      return ev;
+    };
+    expect(ctrlS().defaultPrevented).toBe(true);
+    await esperar(100);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await mudarOCitacaoLonga();
+    expect(ctrlS().defaultPrevented).toBe(true);
+    await esperar(100);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Salvar como modelo novo");
+  });
+
   it("salvar a cópia de um modelo do Apud pede o nome, grava como modelo novo e passa a ser “Salvar modelo”", async () => {
     await abrir();
     await mudarOCitacaoLonga();

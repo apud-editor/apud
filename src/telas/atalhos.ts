@@ -97,6 +97,17 @@ export function ehAtalhoDasConfiguracoes(t: Tecla): boolean {
 }
 
 /**
+ * Ctrl+S salva o trabalho na hora (R8b, linha 50 da lista final): o ponto do "Salvo" pulsa, sem aviso. O trabalho já
+ * salva sozinho; o atalho é para quem tem o hábito do Word. Vale em qualquer teclado (pelo código da tecla) e também
+ * repetido (segurar a tecla): quem atende tira a janela de salvar do navegador embutido e só salva na primeira.
+ */
+export const ATALHO_DE_SALVAR = { codigo: "KeyS", texto: "Ctrl+S" };
+
+export function ehAtalhoDeSalvar(t: Tecla): boolean {
+  return (t.ctrlKey || t.metaKey) && !t.altKey && !t.shiftKey && t.code === ATALHO_DE_SALVAR.codigo;
+}
+
+/**
  * Ctrl+Shift+, abre as Preferências do programa (R3d; R6h): o mesmo Ctrl+, das configurações do trabalho, com o Shift,
  * porque as Preferências valem para o Apud inteiro e as configurações, só para o trabalho.
  */

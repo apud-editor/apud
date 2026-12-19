@@ -222,6 +222,11 @@ impl Pasta {
         if !destino.is_file() {
             return Err(format!("o arquivo {arquivo} não está mais na pasta (foi apagado ou renomeado?)"));
         }
+        // R8b: o arquivo marcado "Somente leitura" no Explorador. No Windows, a troca pelo temporário daria só "acesso
+        // negado"; olhando antes, o aviso diz o motivo (e em nenhum sistema o Apud passa por cima da marca).
+        if fs::metadata(&destino).map(|m| m.permissions().readonly()).unwrap_or(false) {
+            return Err(format!("não consegui salvar {arquivo}: o arquivo está marcado como “Somente leitura”"));
+        }
         gravar_atomico(&destino, conteudo).map_err(|e| format!("não consegui salvar {arquivo}: {}", traduzir(&e)))
     }
 
@@ -822,6 +827,23 @@ pub fn gravar_atomico(destino: &Path, conteudo: &[u8]) -> io::Result<()> {
         return Err(e);
     }
     Ok(())
+}
+
+/// "Salvar uma cópia em…" (R8b): o trabalho inteiro, como seria gravado, num lugar que a pessoa escolheu na janela
+/// "Salvar como" (quando o arquivo dele não está sendo salvo). Sem a extensão, ganha ".apud". Gravado como os
+/// trabalhos: sem ficar pela metade. Devolve onde ficou.
+pub fn gravar_copia_do_trabalho(destino: &Path, conteudo: &[u8]) -> Result<PathBuf, String> {
+    if std::str::from_utf8(conteudo).is_err() {
+        return Err("não consegui salvar a cópia: o que chegou não é texto válido".into());
+    }
+    let mut destino = destino.to_path_buf();
+    if destino.extension().map_or(true, |x| !x.eq_ignore_ascii_case(EXTENSAO.trim_start_matches('.'))) {
+        let mut nome = destino.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        nome.push_str(EXTENSAO);
+        destino.set_file_name(nome);
+    }
+    gravar_atomico(&destino, conteudo).map_err(|e| format!("não consegui salvar a cópia: {}", traduzir(&e)))?;
+    Ok(destino)
 }
 
 /// O temporário de uma gravação: na mesma pasta do arquivo, para a troca final ser instantânea, e começando com
@@ -1504,6 +1526,42 @@ mod testes {
         let a = p.criar("Artigo", "x").unwrap();
         fs::remove_file(p.raiz().join(&a)).unwrap();
         assert!(p.salvar(&a, "y").unwrap_err().contains("não está mais na pasta"));
+    }
+
+    #[test]
+    fn salvar_arquivo_somente_leitura_diz_o_motivo_e_nao_grava() {
+        // R8b, linha 49: no Windows, trocar um arquivo "Somente leitura" pelo temporário falha com "acesso negado", e o
+        // aviso dizia só "o Windows não deu permissão". O Apud olha antes e diz o motivo, nos dois sistemas.
+        let p = pasta_de_teste("somente-leitura");
+        let a = p.criar("Artigo", "x").unwrap();
+        let caminho = p.raiz().join(&a);
+        let mut permissoes = fs::metadata(&caminho).unwrap().permissions();
+        permissoes.set_readonly(true);
+        fs::set_permissions(&caminho, permissoes.clone()).unwrap();
+        let erro = p.salvar(&a, "y").unwrap_err();
+        assert!(erro.contains("Somente leitura"), "{erro}");
+        assert_eq!(fs::read_to_string(&caminho).unwrap(), "x");
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissoes.set_readonly(false);
+        fs::set_permissions(&caminho, permissoes).unwrap();
+        p.salvar(&a, "y").unwrap();
+        assert_eq!(fs::read_to_string(&caminho).unwrap(), "y");
+    }
+
+    #[test]
+    fn a_copia_em_outro_lugar_ganha_a_extensao_e_nao_aceita_o_que_nao_e_texto() {
+        // R8b: "Salvar uma cópia em…" do aviso de que o trabalho não está sendo salvo.
+        let pasta = std::env::temp_dir().join(format!("apud-copia-em-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&pasta);
+        fs::create_dir_all(&pasta).unwrap();
+        let onde = gravar_copia_do_trabalho(&pasta.join("Relato"), "{ \"nome\": \"Relato — ç\" }".as_bytes()).unwrap();
+        assert_eq!(onde, pasta.join("Relato.apud"));
+        assert_eq!(fs::read_to_string(&onde).unwrap(), "{ \"nome\": \"Relato — ç\" }");
+        assert_eq!(gravar_copia_do_trabalho(&pasta.join("Outro.APUD"), b"z").unwrap(), pasta.join("Outro.APUD"));
+        assert!(gravar_copia_do_trabalho(&pasta.join("Ruim.apud"), &[b'{', 0xff]).unwrap_err().contains("não é texto"));
+        assert!(!pasta.join("Ruim.apud").exists());
+        assert!(gravar_copia_do_trabalho(&pasta.join("sumiu").join("X.apud"), b"z").is_err());
+        let _ = fs::remove_dir_all(&pasta);
     }
 
     #[test]

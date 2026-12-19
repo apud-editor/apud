@@ -3,7 +3,8 @@
 // - Depois de cada mudança, espera uma pausa curta na digitação e salva.
 // - Só uma gravação por vez, sempre do texto mais recente: o texto é lido na
 //   hora de gravar, não quando a mudança aconteceu.
-// - Se a gravação falhar, avisa e tenta de novo; nada é descartado.
+// - Se a gravação falhar, avisa e tenta de novo; nada é descartado. A situação diz quantas falharam seguidas (R8b):
+//   a tela mostra o aviso que não some sozinho a partir da terceira (aviso-de-nao-salvar.ts).
 // - salvarAgora() grava na hora (ao fechar o programa ou voltar ao painel), até não sobrar mudança:
 //   uma tecla digitada durante essa gravação também vai (R0c-1, B-S5).
 // - Quem monta o texto o lê de volta antes (escreverConferido; R0c-1, A-M3). Se não abriria, nada é gravado:
@@ -16,8 +17,11 @@ export type SituacaoDoSalvamento =
   | { tipo: "salvo"; quando: Date | null }
   | { tipo: "pendente" }
   | { tipo: "salvando" }
-  /** `naoAbriria`: o texto montado não abriria de novo, e o arquivo de antes ficou (R0c-1). */
-  | { tipo: "erro"; mensagem: string; naoAbriria?: true };
+  /**
+   * `naoAbriria`: o texto montado não abriria de novo, e o arquivo de antes ficou (R0c-1). `falhasSeguidas`: quantas
+   * gravações seguidas falharam, contando esta (R8b): a terceira mostra o aviso que não some sozinho.
+   */
+  | { tipo: "erro"; mensagem: string; naoAbriria?: true; falhasSeguidas: number };
 
 
 export interface OpcoesDoSalvamento {
@@ -41,6 +45,8 @@ export class SalvamentoAutomatico {
   /** A fila: cada operação começa quando a anterior termina. */
   private fila: Promise<unknown> = Promise.resolve();
   private ouvintes = new Set<(s: SituacaoDoSalvamento) => void>();
+  /** As gravações seguidas que falharam (R8b): volta a zero quando uma dá certo. */
+  private falhas = 0;
   situacao: SituacaoDoSalvamento = { tipo: "salvo", quando: null };
 
   constructor(private o: OpcoesDoSalvamento) {
@@ -101,6 +107,14 @@ export class SalvamentoAutomatico {
     });
   }
 
+  /**
+   * O texto do arquivo como seria gravado agora (R8b): o "Salvar uma cópia em…" do aviso grava este texto, um .apud
+   * completo, em outro lugar. Lança `TextoQueNaoAbre` se o texto montado não abriria de novo.
+   */
+  montar(): string {
+    return this.o.conteudo();
+  }
+
   /** Para o relógio (ao fechar o trabalho). Não descarta nada: chame salvarAgora antes. */
   encerrar() {
     clearTimeout(this.relogio);
@@ -123,11 +137,13 @@ export class SalvamentoAutomatico {
       await this.o.armazenamento.salvar(this.arquivoAtual, this.o.conteudo());
     } catch (e) {
       this.sujo = true;
+      this.falhas++;
       const mensagem = e instanceof Error ? e.message : String(e);
-      this.mudar({ tipo: "erro", mensagem, ...(e instanceof TextoQueNaoAbre ? { naoAbriria: true as const } : {}) });
+      this.mudar({ tipo: "erro", mensagem, ...(e instanceof TextoQueNaoAbre ? { naoAbriria: true as const } : {}), falhasSeguidas: this.falhas });
       this.agendar(this.o.esperaAposErro ?? 5000);
       throw e;
     }
+    this.falhas = 0;
     this.mudar(this.sujo ? { tipo: "pendente" } : { tipo: "salvo", quando: new Date() });
   }
 }

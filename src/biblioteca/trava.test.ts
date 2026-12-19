@@ -84,6 +84,9 @@ describe("pôr na biblioteca", () => {
     expect(obra.biblioteca).toMatchObject({ codigo });
     expect(obra.biblioteca?.soNesteTrabalho).toBeUndefined();
     expect(biblioteca.apagadas).toBeUndefined();
+    // As origens que a biblioteca lembrava da obra apagada (R8b) também saem.
+    expect(apagada.origensApagadas?.[codigo]).toHaveLength(1);
+    expect(biblioteca.origensApagadas).toBeUndefined();
     expect(biblioteca.obras.find((o) => o.codigo === codigo)?.obra).toMatchObject({ titulo: "Clínica e cuidado", id: codigo });
     // Abrir de novo: continua ligada, sem mudar nada.
     expect(ligarAoAbrir(biblioteca, { criadoEm: T, referencias: [obra] }, DEPOIS).referencias[0]).toBe(obra);
