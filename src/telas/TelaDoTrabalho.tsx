@@ -82,6 +82,8 @@ import { citacoesEmNotas, montaNotas } from "../citacoes/notas";
 import { documentoDaPrevia, montarTodas, previaDaCitacao, previaNoLugar } from "../citacoes/todas";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
+import { useObraPelaMetade } from "./obra-pela-metade";
+import { lugarDoTrabalho, moverOsRascunhos } from "./obras/rascunho-da-obra";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
 import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDeSalvar, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
@@ -426,6 +428,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const exibicao = useExibicao();
   // O modo foco (R6d): a tela inteira vira o texto; o mouse e o teclado dizem o que aparece (useFocoNaTela.ts).
   const emFoco = exibicao.modoFoco && !edicao;
+  // A obra pela metade na coluna Referências (R8b, pendência 43a): o rascunho é deste trabalho (o arquivo e a data em que
+  // nasceu), e não aparece na Biblioteca nem em outro trabalho. Trocar o nome do arquivo o leva junto (confirmarNome).
+  const [arquivoDoRascunho, setArquivoDoRascunho] = useState(arquivo);
+  const obraPelaMetade = useObraPelaMetade({
+    lugar: edicao ? "editor-de-modelo" : lugarDoTrabalho(trabalho.criadoEm, arquivoDoRascunho),
+    colunaAberta: painel === "referencias",
+    abrirAColuna: () => {
+      if (lerExibicao().modoFoco) sairDoModoFoco();
+      setPainel("referencias");
+    },
+  });
   const raizDaTela = useRef<HTMLDivElement>(null);
   useFocoNaTela(emFoco, raizDaTela);
   // Ao fechar o trabalho, o modo foco e o "Ver elementos" voltam a desligados.
@@ -801,6 +814,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       const depois = await salvamento.renomear(limpo);
       // O que o Apud lembra do trabalho (a última abertura e o que se exportou; R6f, R6g) vai com o nome novo.
       lembrancaMovida(antes, depois);
+      if (depois !== antes) {
+        moverOsRascunhos(lugarDoTrabalho(trabalho.criadoEm, antes), lugarDoTrabalho(trabalho.criadoEm, depois));
+        setArquivoDoRascunho(depois);
+      }
     } catch (e) {
       setProblema(`Não consegui trocar o nome do arquivo: ${(e as Error).message}.`);
     }
@@ -1404,6 +1421,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       }
     }
     if (paraOInicio) lembrarPasta(null);
+    obraPelaMetade.aoSair();
     // A tela Trabalhos marca o trabalho de onde se saiu (R6f), com o nome do arquivo de agora (pode ter mudado).
     aoVoltar(salvamento.arquivo);
   };
@@ -1416,6 +1434,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       setProblema(`Não consegui salvar: ${(e as Error).message}.`);
       return;
     }
+    obraPelaMetade.aoSair();
     aoAbrirABiblioteca?.(salvamento.arquivo, nome);
   };
 
@@ -1723,6 +1742,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               aoFechar={() => setPainel(null)}
               estilo={estiloDoForm}
               pedidoDeFormulario={pedidoDeFormulario}
+              rascunhos={{ lugar: obraPelaMetade.lugar, aoMudar: obraPelaMetade.aoMudar, retomar: obraPelaMetade.retomar }}
               {...(edicao
                 ? {}
                 : {
