@@ -79,6 +79,15 @@ describe("a tabela função → ícone (reforma-decisoes-visual.md, seção 4)",
     for (const [funcao, icone] of inserir) expect(ficha).toContain(`${funcao} \`${nomesIconoir(icone)[0]}\``);
   });
 
+  it("os oito que faltavam no menu Inserir (R6n-2, conjunto A escolhido pelo Francisco em 19/12/2026)", () => {
+    const oito = tabelaDe(visual, "**Nota de 19/12/2026 (R6n-2): os oito ícones", "Escolhidos entre três conjuntos");
+    expect(oito.length).toBe(8);
+    for (const [funcao, icone] of oito) {
+      expect(porFuncao(funcao).map((n) => FUNCOES[n].traco), funcao).toEqual([`iconoir:${nomesIconoir(icone)[0]}`]);
+      expect(ficha).toContain(`${funcao} \`${nomesIconoir(icone)[0]}\``);
+    }
+  });
+
   it("todo traço usado existe em tracos.ts, e nenhum traço sobra sem uso", () => {
     const usados = new Set(NOMES_DE_ICONE.map((n) => FUNCOES[n].traco));
     for (const t of usados) expect(TRACOS[t], t).toBeDefined();

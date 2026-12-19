@@ -111,6 +111,15 @@ export const FUNCOES = {
   sobrescrito: f("Sobrescrito", "desenhado:sobrescrito"),
   "lista-em-sequencia": f("Lista em sequência", "iconoir:numbered-list-left"),
   citar: f("Citar (@)", "iconoir:at-sign"),
+  // R6n-2: os oito que faltavam no menu Inserir (o Francisco escolheu o conjunto A entre três, em 19/12/2026)
+  quadro: f("Quadro", "iconoir:table-rows"),
+  cronograma: f("Cronograma", "iconoir:calendar"),
+  epigrafe: f("Epígrafe", "iconoir:quote-message"),
+  "referencia-cruzada": f("Referência cruzada", "iconoir:link"),
+  "referencia-da-obra": f("Referência da obra", "iconoir:bookmark-book"),
+  "marcar-no-indice": f("Marcar no índice", "iconoir:bookmark"),
+  "idioma-do-trecho": f("Idioma do trecho", "iconoir:language"),
+  espaco: f("Espaço", "iconoir:align-vertical-spacing"),
   // O ✓ do menu, do círculo de Selecionar e de quem marca (não é uma função da tabela: é o sinal de "marcado")
   marcado: f("O ✓ de marcado", "iconoir:check"),
 } as const satisfies Record<string, Funcao>;
