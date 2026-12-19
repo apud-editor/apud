@@ -306,15 +306,30 @@ export function assuntosComMudanca(
   escolhas: readonly EscolhaDoAutor[],
   doResto?: ConteudoDoResto,
 ): Set<AssuntoDasConfiguracoes> {
-  const saida = new Set<AssuntoDasConfiguracoes>();
-  const mudou = (grupos: readonly GrupoLido[]) => grupos.some((g) => g.linhas.some(linhaMudou));
-  for (const assunto of ASSUNTOS_COM_LINHAS) if (mudou(lido[assunto]) || (doResto && mudou(doResto.resto[assunto]))) saida.add(assunto);
-  for (const e of escolhas) if (escolhaMudou(e)) saida.add(assuntoDaEscolha(e));
+  return new Set(mudancasPorAssunto(lido, escolhas, doResto).keys());
+}
+
+/**
+ * Quantas linhas de cada assunto estão diferentes do modelo (R8g, linha 42: a lista de assuntos mostra esse número, em
+ * cinza, no lugar do ponto azul, que é igual ao do "Salvo"). Só entram os assuntos com pelo menos uma; a Abertura soma as
+ * linhas das folhas ligadas.
+ */
+export function mudancasPorAssunto(
+  lido: Record<AssuntoComLinhas, GrupoLido[]>,
+  escolhas: readonly EscolhaDoAutor[],
+  doResto?: ConteudoDoResto,
+): Map<AssuntoDasConfiguracoes, number> {
+  const saida = new Map<AssuntoDasConfiguracoes, number>();
+  const somar = (assunto: AssuntoDasConfiguracoes, n: number) => {
+    if (n > 0) saida.set(assunto, (saida.get(assunto) ?? 0) + n);
+  };
+  const quantas = (grupos: readonly GrupoLido[]) => grupos.reduce((n, g) => n + g.linhas.filter(linhaMudou).length, 0);
+  for (const assunto of ASSUNTOS_COM_LINHAS) somar(assunto, quantas(lido[assunto]) + (doResto ? quantas(doResto.resto[assunto]) : 0));
+  for (const e of escolhas) if (escolhaMudou(e)) somar(assuntoDaEscolha(e), 1);
   for (const folha of doResto?.folhas ?? []) {
-    if (mudou(folha.grupos)) {
-      saida.add(folha.id);
-      saida.add("abertura");
-    }
+    const n = quantas(folha.grupos);
+    somar(folha.id, n);
+    somar("abertura", n);
   }
   return saida;
 }

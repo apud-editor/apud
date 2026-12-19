@@ -109,7 +109,6 @@ export default function ForaDaNormaDoTrabalho({ fora, documento, nomeDaNorma, ao
         <p className="pc-nota">Nada fora da norma: tudo o que o trabalho tem está dentro do que a {nomeDaNorma} pede.</p>
       ) : (
         <>
-          <p className="pc-nota fn-resumo">Onde este trabalho difere da {nomeDaNorma}. O Apud aceita e só avisa.</p>
           {porElemento.size > 0 && (
             <CartaoDeLinhas titulo="Em todo o trabalho">
               {[...porElemento].map(([elemento, itens]) => (

@@ -444,7 +444,11 @@ describe("a tela Trabalhos", () => {
       await act(async () => raiz.render(<TelaTrabalhos aoAbrir={aoAbrir} aoNovoTrabalho={aoNovoTrabalho} aoImportar={aoImportar} guarda={guarda} pecasDasPrevias={{ guarda, fazer, esperaAntes: 0 }} />));
       await esperar();
       const cartao = () => itemDoTrabalho(`Com prévia ${n}`)!.closest("li")!;
-      expect(cartao().querySelector(".tt-folha__nome")?.textContent).toBe(`Com prévia ${n}`);
+      // O nome na folha sem prévia é desenhado pelo CSS (data-nome): o botão do cartão não repete o nome em texto, e o axe não
+      // acusa o nome lido diferente do texto à vista (R8g, o resto da R8a).
+      expect(cartao().querySelector(".tt-folha__nome")?.getAttribute("data-nome")).toBe(`Com prévia ${n}`);
+      expect(cartao().querySelector(".tt-folha__nome")?.textContent).toBe("");
+      expect(itemDoTrabalho(`Com prévia ${n}`)!.textContent).toBe(`Com prévia ${n}`);
       expect(cartao().querySelector("img")).toBeNull();
       await act(async () => soltar());
       await esperar();

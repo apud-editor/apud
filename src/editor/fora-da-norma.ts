@@ -26,8 +26,9 @@ export function avisosDoBloco(titulos: Pick<TitulosDoTrabalho, "base" | "modelo"
 
 /**
  * A segunda linha da etiqueta do "Ver elementos" (R6b): o que está diferente do modelo neste bloco, curta, no jeito "na
- * APA: 2". Sai da conta de modelos/fora-da-norma.ts. O que é "só este" mas cabe na norma diz só "só este" e o nome da
- * propriedade. Mais de uma coisa: a primeira e "+N". Sem nada diferente, vazio.
+ * APA: 2". Sai da conta de modelos/fora-da-norma.ts. O que é "só este" mas cabe na norma diz só "só este": o detalhe fica
+ * na dica (`dicaDoSoEste`; R8g, linha 27: "só este: numerar sozinho (+1)" não cabia na margem). Mais de uma coisa fora da
+ * norma: a primeira e "+N". Sem nada diferente, vazio.
  */
 export function oQueMudouNoBloco(titulos: Pick<TitulosDoTrabalho, "base" | "modelo">, tipoDoNo: string, nivel: unknown, excecoes: Excecoes | null | undefined): string {
   if (!excecoes) return "";
@@ -35,12 +36,21 @@ export function oQueMudouNoBloco(titulos: Pick<TitulosDoTrabalho, "base" | "mode
   if (!chaves.length) return "";
   const elemento = elementoDoNo(tipoDoNo, nivel);
   const fora = elemento && titulos.base && titulos.modelo ? foraDaNormaNoBloco(titulos.base, titulos.modelo, elemento, excecoes) : [];
-  const resto = (n: number) => (n > 1 ? ` (+${n - 1})` : "");
   if (fora.length) {
     const p = fora[0]!;
-    return `na ${p.norma}: ${p.pedido}${resto(fora.length)}`;
+    return `na ${p.norma}: ${p.pedido}${fora.length > 1 ? ` (+${fora.length - 1})` : ""}`;
   }
-  return `só este: ${chaves[0]}${resto(chaves.length)}`;
+  return "só este";
+}
+
+/** O nome de cada exceção em palavras comuns, onde o nome guardado é um termo do modelo. */
+const PALAVRAS_COMUNS: Record<string, string> = { "numerar sozinho": "a numeração", "maiúsculas sozinho": "as maiúsculas" };
+
+/** A dica do bloco que muda só ele e cabe na norma: "Só este bloco muda: a numeração e a página nova." */
+export function dicaDoSoEste(excecoes: Excecoes): string {
+  const nomes = Object.keys(excecoes).map((c) => PALAVRAS_COMUNS[c] ?? c);
+  const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}` : nomes[0]!;
+  return `Só este bloco muda: ${lista}.`;
 }
 
 function desenhar(estado: EditorState, titulos: TitulosDoTrabalho): DecorationSet {
@@ -53,7 +63,7 @@ function desenhar(estado: EditorState, titulos: TitulosDoTrabalho): DecorationSe
     const atributos: Record<string, string> = {};
     if (avisos.length) Object.assign(atributos, { "data-fora-da-norma": "", "data-dica": avisos.join("\n") });
     if (mudou) atributos["data-diferente"] = mudou;
-    if (mudou && !atributos["data-dica"]) atributos["data-dica"] = mudou;
+    if (mudou && !atributos["data-dica"]) atributos["data-dica"] = dicaDoSoEste(no.attrs.excecoes as Excecoes);
     if (Object.keys(atributos).length) marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });
   return DecorationSet.create(estado.doc, marcas);

@@ -128,12 +128,13 @@ describe("a marca \"fora da lista\"", () => {
     expect(gaveta({ aoForaDaLista: nada, foraDaLista: ["a"] })).toContain("fora da lista");
   });
 
-  it("com a biblioteca, a gaveta tem \"Importar…\" e \"Exportar…\"; sem ela (documento de exemplo), não tem", () => {
+  // R8g, linha 74: "Importar…" e "Exportar…" saem da fileira e vão para um "⋯" ao lado de "Nova obra" (o menu abre no clique:
+  // o que ele guarda é conferido em gaveta-mais-obras.test.tsx).
+  it("com a biblioteca, a gaveta tem o ⋯ de importar e exportar; sem ela (documento de exemplo), não tem", () => {
     const com = gaveta();
-    expect(com).toContain("Importar…");
-    expect(com).toContain("Exportar…");
-    const sem = gaveta({}, false);
-    expect(sem).not.toContain("Importar…");
-    expect(sem).not.toContain("Exportar…");
+    expect(com).toContain('aria-label="Importar e exportar obras"');
+    expect(com).not.toContain(">Importar…<");
+    expect(com).not.toContain(">Exportar…<");
+    expect(gaveta({}, false)).not.toContain("Importar e exportar obras");
   });
 });

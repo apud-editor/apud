@@ -144,6 +144,27 @@ describe("o BotaoDeIcone", () => {
     }
   });
 
+  // R8g (19/12/2026, pedido do Francisco): o “⋯” vai em `texto`, e não em `icone`; ligado, perigoso e desligado valem as cores de sempre.
+  it("o “⋯” leva a cor `texto` na peça do botão, antes das regras de ligado, perigoso e desligado", async () => {
+    await m.desenhar(
+      <>
+        <BotaoDeIcone nome="Mais" icone="mais" />
+        <BotaoDeIcone nome="Apagar" icone="apagar" />
+      </>,
+    );
+    const [mais, outro] = Array.from(m.div.querySelectorAll("button"));
+    expect(mais.hasAttribute("data-mais")).toBe(true);
+    expect(outro.hasAttribute("data-mais")).toBe(false);
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/estilo/pecas-botao.css", "utf-8");
+    const regra = css.match(/\.ap-botao-de-icone\[data-mais\]\s*\{([^}]*)\}/)!;
+    expect(regra[1]).toMatch(/color:\s*var\(--texto\)/);
+    const depois = (trecho: string) => css.indexOf(trecho) > css.indexOf(".ap-botao-de-icone[data-mais]");
+    expect(depois('.ap-botao-de-icone[aria-pressed="true"] {')).toBe(true);
+    expect(depois(".ap-botao-de-icone[data-perigoso] {")).toBe(true);
+    expect(depois(".ap-botao-de-icone:disabled {")).toBe(true);
+  });
+
   it("o perigoso se marca para o estilo", async () => {
     await m.desenhar(<BotaoDeIcone nome="Apagar" icone="apagar" perigoso />);
     expect(m.div.querySelector("button")?.hasAttribute("data-perigoso")).toBe(true);

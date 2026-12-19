@@ -58,7 +58,7 @@ describe("gaveta de referências", () => {
     expect(html.indexOf("Silva")).toBeLessThan(html.indexOf("Souza"));
     // Polimento da R6m-2: um campo só (filtra e busca na internet) e "Nova obra" na linha das ações.
     expect(html).toContain(">Nova obra<");
-    expect(html).toContain("Buscar obra, ou colar DOI, ISBN ou endereço");
+    expect(html).toContain("Buscar obra ou colar DOI, ISBN ou endereço");
     expect(html).not.toContain("Buscar por autor ou título");
     expect(html).not.toContain("Obras cadastradas");
   });
@@ -74,7 +74,9 @@ describe("gaveta de referências", () => {
 describe("busca pelo DOI na gaveta", () => {
   it("o campo único fica no topo, antes de \"Nova obra\" e da lista, sem botão ao lado enquanto está vazio", () => {
     const html = gaveta([livro("a", "Silva", "Psicologia clínica")]);
-    expect(html).toContain('placeholder="Buscar obra, ou colar DOI, ISBN ou endereço"');
+    // R8g, linha 27: a dica cabe no campo a 1000 px ("Buscar obra ou colar DOI"); o nome lido pelo leitor de tela diz tudo o que se pode colar.
+    expect(html).toContain('placeholder="Buscar obra ou colar DOI"');
+    expect(html).toMatch(/<input[^>]*aria-label="Buscar obra ou colar DOI, ISBN ou endereço"/);
     expect(html).toContain('class="doi-linha doi-linha--junto"');
     // Vazio, o campo não tem o botão Buscar nem a linha de buscar na internet (ela só aparece com texto).
     expect(html).not.toContain(">Buscar<");
@@ -91,7 +93,7 @@ describe("busca pelo DOI na gaveta", () => {
 
   it("o campo tem nome para o leitor de tela e não corrige a digitação", () => {
     const html = gaveta([]);
-    expect(html).toMatch(/<input[^>]*aria-label="Buscar obra, ou colar DOI, ISBN ou endereço"/);
+    expect(html).toMatch(/<input[^>]*aria-label="Buscar obra ou colar DOI, ISBN ou endereço"/);
     expect(html).toMatch(/<input[^>]*id="busca-de-obra"/);
     // (O gerador de HTML do React escreve esses dois atributos com maiúscula no meio.)
     expect(html).toContain('autoComplete="off"');
@@ -101,7 +103,7 @@ describe("busca pelo DOI na gaveta", () => {
   it("aparece nas duas normas, e os resumos continuam: o DOI não atrapalha a lista", () => {
     for (const norma of ["abnt.txt", "apa.txt"]) {
       const html = gaveta([livro("a", "Silva", "Psicologia clínica")], norma);
-      expect(html).toContain("Buscar obra, ou colar DOI, ISBN ou endereço");
+      expect(html).toContain("Buscar obra ou colar DOI, ISBN ou endereço");
       expect(html).toContain("Psicologia clínica");
     }
   });

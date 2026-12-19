@@ -152,6 +152,11 @@
   color: var(--icone);
   cursor: pointer;
 }
+/* O "⋯" (R8g, 19/12/2026, pedido do Francisco): três pontos cheios de 3 px; em `texto`, e não em `icone`, para não sumirem.
+   Ligado, perigoso e desligado valem as cores de sempre (as regras abaixo vêm depois e ganham). */
+.ap-botao-de-icone[data-mais] {
+  color: var(--texto);
+}
 .ap-botao-de-icone[data-altura="24"] {
   width: var(--altura-24);
   height: var(--altura-24);

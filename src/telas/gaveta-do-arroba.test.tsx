@@ -107,7 +107,7 @@ describe("a gaveta", () => {
       expect(aoSalvar).not.toHaveBeenCalled();
       expect(aoSalvarDaGaveta).not.toHaveBeenCalled();
       expect(div.querySelector('[aria-label="Nova obra"]')).toBeNull();
-      expect(div.querySelector('input[aria-label="Buscar obra, ou colar DOI, ISBN ou endereço"]')).not.toBeNull();
+      expect(div.querySelector('input[aria-label="Buscar obra ou colar DOI, ISBN ou endereço"]')).not.toBeNull();
     });
 
     it("Salvar guarda a obra na gaveta e entrega a obra a quem pediu (a citação entra onde o “@” estava)", async () => {

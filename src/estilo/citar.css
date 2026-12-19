@@ -425,11 +425,12 @@
   padding: var(--esp-8) var(--esp-4) 0 0;
   color: var(--texto-2);
 }
+/* As etiquetas da obra ficam dentro do botão do resumo, na caixa dele (R8g, linha 44). */
 .obra-da-gaveta__marcas {
   display: flex;
   flex-wrap: wrap;
   gap: var(--esp-4);
-  padding: 0 var(--esp-8);
+  padding-top: var(--esp-2);
 }
 .obra-da-gaveta__aberta {
   display: flex;

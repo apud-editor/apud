@@ -198,6 +198,13 @@ describe("a janela Preferências", () => {
     expect(doc().querySelector(".pf-pasta")?.textContent).toContain("navegador");
   });
 
+  // R8g, linha 39: nada a confirmar, então o “Fechar” é de contorno, e não o azul cheio da ação principal.
+  it("o “Fechar” é de contorno, não o botão principal", async () => {
+    await abrir();
+    const fechar = Array.from(doc().querySelectorAll<HTMLElement>(".ap-janela__rodape .ap-botao, .ap-botao")).find((b) => b.textContent?.trim() === "Fechar");
+    expect(fechar?.getAttribute("data-variante")).toBe("comum");
+  });
+
   it("Esc e “Fechar” fecham", async () => {
     await abrir();
     await m.clicar(botao("Fechar")!);

@@ -84,15 +84,7 @@
   right: var(--esp-10);
   border-top: 1px solid var(--linha-leve);
 }
-/* O ponto: alguma linha deste assunto está diferente do modelo. */
-.cfg-ponto {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-left: auto;
-  border-radius: var(--canto-redondo);
-  background: var(--destaque);
-}
+/* O número: quantas linhas deste assunto estão diferentes do modelo (R8g, linha 42: antes era um ponto azul, igual ao do "Salvo"). */
 .cfg-numero {
   flex: none;
   min-width: 18px;
@@ -105,9 +97,6 @@
   font-weight: 600;
   line-height: 18px;
   text-align: center;
-}
-.cfg-assunto .cfg-numero + .cfg-ponto {
-  margin-left: 0;
 }
 /* Uma folha ligada na Abertura: recuada embaixo de "Abertura" na lista. */
 .cfg-assunto.cfg-folha {

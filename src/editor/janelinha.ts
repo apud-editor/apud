@@ -20,7 +20,7 @@ import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PA
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import type { NotaDeRodape, TamanhoDoEspaco } from "../documento/modelo";
 import { mesmoTamanho } from "../documento/modelo";
-import { SOB_O_TEXTO_DA_ALINEA, tamanhoDoValor } from "../modelos/valores";
+import { SOB_O_TEXTO_DA_ALINEA, tamanhoDoValor, textoNaTela } from "../modelos/valores";
 import { ALINHAMENTOS_DA_LEGENDA, LUGARES_DA_IDENTIFICACAO, MAIUSCULAS_DA_PARTE } from "../modelos/elementos";
 
 /** Um bloco do texto que tem janelinha: parágrafo, título, citação longa, lista, figura, tabela (ou a nota de rodapé, que abre na janela dela). */
@@ -272,13 +272,13 @@ export const ehEsteTamanho = (valor: ValorNoModelo["valor"] | undefined, t: Tama
 
 /** Os tamanhos de espaço que têm botão (nenhum, meia linha, uma linha): o resto é do "Personalizar…". */
 export const TAMANHOS_COM_BOTAO: Array<{ rotulo: string; escrito: string; tamanho: TamanhoDoEspaco }> = [
-  { rotulo: "Nenhum", escrito: "nenhuma", tamanho: { linhas: 0 } },
+  { rotulo: "Nenhum", escrito: "nenhum", tamanho: { linhas: 0 } },
   { rotulo: "Meia linha", escrito: "meia linha", tamanho: { linhas: 0.5 } },
   { rotulo: "1 linha", escrito: "1 linha", tamanho: { linhas: 1 } },
 ];
 
-/** "Espaço antes" ou "depois" como o campo do "Personalizar…" mostra: o texto do modelo, ou "nenhuma". */
-const textoDoEspaco = (v: ValorNoModelo | undefined) => v?.texto ?? "nenhuma";
+/** "Espaço antes" ou "depois" como o campo do "Personalizar…" mostra: o texto do modelo, ou "nenhum". */
+const textoDoEspaco = (v: ValorNoModelo | undefined) => (v ? textoNaTela("espaço", v.texto) : "nenhum");
 
 function chave(rotulo: string, propriedades: string[], ligada: boolean, escrita: Escrita): Omit<LinhaDaJanelinha, "deExcecao"> {
   return { rotulo, forma: "chave", propriedades, opcoes: [{ rotulo, ativa: ligada, escrita }] };

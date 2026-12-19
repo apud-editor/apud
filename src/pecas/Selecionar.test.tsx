@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
+import { lerOEstilo } from "../estilo/ler-o-estilo";
 import { Selecionar } from "./Selecionar";
 import { montagem } from "./montar-no-teste";
 
@@ -42,5 +43,23 @@ describe("o Selecionar", () => {
     const quieto = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(m.desenhar(<Selecionar nome="" marcado={false} aoMudar={() => {}} />)).rejects.toThrow("sem nome");
     quieto.mockRestore();
+  });
+});
+
+// R8g, linha 41 (Francisco, 19/12/2026): a marca de “Selecionar” é o quadrado azul cheio com ✓, a caixa de marcar comum:
+// cantos de 4 px, e não o círculo de antes.
+describe("a forma do Selecionar", () => {
+  const css = lerOEstilo().replace(/\/\*[\s\S]*?\*\//g, "");
+  const regra = (seletor: string) => {
+    const i = css.indexOf(`${seletor} {`);
+    return i < 0 ? "" : css.slice(i, css.indexOf("}", i));
+  };
+  it("a marca é um quadrado de cantos de 4 px, vazio e escolhido; o foco segue a mesma forma", () => {
+    expect(regra(".ap-selecionar__quadrado")).toMatch(/border-radius:\s*var\(--canto-4\)/);
+    expect(regra(".ap-selecionar__quadrado")).not.toMatch(/redondo/);
+    expect(regra(".ap-selecionar:is(:focus-visible, [data-forcar~=\"foco\"])")).toMatch(/border-radius:\s*var\(--canto-4\)/);
+  });
+  it("escolhido, o azul é cheio (`destaque`)", () => {
+    expect(regra('.ap-selecionar[aria-checked="true"] .ap-selecionar__quadrado')).toMatch(/background:\s*var\(--destaque\)/);
   });
 });
