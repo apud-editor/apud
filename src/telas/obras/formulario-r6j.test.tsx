@@ -63,7 +63,7 @@ describe("o formulário da obra (R6j)", () => {
     await abrir(artigo([{ sobrenome: "Merhy", prenomes: "Emerson Elias" }]));
     expect(porNome("Mais opções do autor 1")).toBeNull();
     expect(botaoComTexto(m.div, /^\+ Pessoa$|^\+ Instituição$|^Tirar$|^↑$|^↓$/)).toBeUndefined();
-    expect((porNome("Tipo do autor 1") as HTMLSelectElement).value).toBe("pessoa");
+    expect((porNome("Tipo do autor 1") as HTMLInputElement).value).toBe("Pessoa");
     // Uma linha só: sem a alça (não há ordem a mudar).
     expect(porNome("Mudar a ordem do autor 1: setas para cima e para baixo")).toBeNull();
     await m.clicar(botaoComTexto(m.div, /^Autor$/)!);
@@ -101,11 +101,13 @@ describe("o formulário da obra (R6j)", () => {
 
   it("os autores: “Pessoa ▾” troca por instituição, que tem “+ Sigla e jurisdição”", async () => {
     await abrir(artigo([{ sobrenome: "Castro", prenomes: "Francisco" }]));
-    const tipo = porNome("Tipo do autor 1") as HTMLSelectElement;
-    await act(async () => {
-      tipo.value = "instituicao";
-      tipo.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    // R6n-1: "Pessoa ▾" é a lista da peça (ListaDaJanela), e não mais um <select>: abre e escolhe "Instituição".
+    const tipo = porNome("Tipo do autor 1") as HTMLInputElement;
+    await act(async () => void tipo.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })));
+    const opcao = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find((o) => o.textContent?.includes("Instituição"));
+    expect(opcao).toBeDefined();
+    await m.clicar(opcao!);
+    expect((porNome("Tipo do autor 1") as HTMLInputElement).value).toBe("Instituição");
     expect(m.div.querySelector('[id$="autores.0.nome"]')).not.toBeNull();
     expect(m.div.querySelector('[id$="autores.0.sobrenome"]')).toBeNull();
     await m.clicar(botaoComTexto(m.div, /Sigla e jurisdição/)!);

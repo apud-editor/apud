@@ -190,7 +190,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     return (
       <aside className="pc" aria-label={`Regras: ${alvo.nome}`} data-do-modelo="" data-ajustes="" {...{ [MARCA_DO_ESC]: "" }}>
         {cabecalho}
-        <p className="dica pc-dica">Muda o modelo {edicao?.nome}: vale em todo trabalho que o usa.</p>
+        <p className="pc-dica">Muda o modelo {edicao?.nome}: vale em todo trabalho que o usa.</p>
         {alvo.tabela}
       </aside>
     );
@@ -200,7 +200,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     return (
       <aside className="pc" aria-label="Opções do bloco" data-ajustes="" {...{ [MARCA_DO_ESC]: "" }}>
         {cabecalho}
-        <p className="dica pc-vazio">
+        <p className="pc-vazio">
           {edicao
             ? "Clique num bloco do documento de exemplo, ou num elemento do índice, para ver as regras dele aqui."
             : "Clique num parágrafo, título, lista, figura, tabela ou citação para ver as opções dele aqui."}
@@ -253,7 +253,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       {cabecalho}
       {painel.secoes[0]?.caminho !== alvo.nome && <p className="pc-caminho">{painel.secoes[0]?.caminho}</p>}
       {edicao ? (
-        <p className="dica pc-dica">Muda o modelo {edicao.nome}: vale em todo trabalho que o usa.</p>
+        <p className="pc-dica">Muda o modelo {edicao.nome}: vale em todo trabalho que o usa.</p>
       ) : painel.aceitaSoEste ? (
         <div className="pc-modo" data-com-excecao={temExcecoes ? "" : undefined}>
           <EscolhaEntrePoucas<ModoDoPainel>
@@ -285,7 +285,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         ))}
 
       <div className="pc-linhas">
-        {cartoes.length === 0 && !alvo.linhas && <p className="dica">Não há o que ajustar em {alvo.frase}.</p>}
+        {cartoes.length === 0 && !alvo.linhas && <p className="pc-apoio">Não há o que ajustar em {alvo.frase}.</p>}
         {cartoes.map((c) => (
           <Fragment key={c.chave}>
             {edicao && c.primeiroDaSecao && explicacaoDaSecao(modelo, c.secao.elemento) ? <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, c.secao.elemento)}</p> : null}
@@ -300,13 +300,13 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       {normaDiz.length > 0 && (
         <details className="pc-norma">
           <summary>O que a norma diz</summary>
-          <p className="dica">Regras que o Apud guarda, mas ainda não aplica sozinho.</p>
+          <p className="pc-apoio">Regras que o Apud guarda, mas ainda não aplica sozinho.</p>
           <ul>
             {normaDiz.map((r) => (
               <li key={`${r.secao}/${r.propriedade}`}>
                 <strong>{r.propriedade[0].toLocaleUpperCase("pt-BR") + r.propriedade.slice(1)}:</strong> {r.texto}
                 <span className="pc-origem"> ({r.origem})</span>
-                {r.nota && <span className="dica"> {r.nota}</span>}
+                {r.nota && <span className="pc-apoio"> {r.nota}</span>}
               </li>
             ))}
           </ul>

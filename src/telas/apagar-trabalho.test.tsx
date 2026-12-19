@@ -4,6 +4,7 @@
 // aviso sair antes de ir para a Lixeira (src/telas/trabalhos/apagar-depois.ts; o comportamento na tela, em
 // src/telas/trabalhos/TelaTrabalhos.test.tsx).
 
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { armazenamentoDoNavegador } from "../arquivos/armazenamento";
 import { ListaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
@@ -25,10 +26,12 @@ const trabalho: Trabalho = {
 };
 
 describe("o menu ⋯ das últimas linhas", () => {
-  it("abre inteiro: a tabela dos trabalhos não recorta o que passa da borda (o “Apagar…” ficava escondido)", () => {
+  it("abre inteiro: a lista dos trabalhos recorta os cantos, mas o menu ⋯ é uma peça que flutua num portal, por cima de tudo (o “Apagar…” ficava escondido)", () => {
+    // R6f: a lista (.tt-lista) tem overflow: hidden para os cantos redondos; o menu ⋯ não mora dentro dela (peça Menu).
+    expect(readFileSync("src/pecas/Menu.tsx", "utf-8")).toContain("createPortal");
     const css = lerOEstilo();
-    const tabela = css.split(/\n\.tabela \{/)[1].split("}")[0];
-    expect(tabela).not.toMatch(/overflow/);
+    const lista = css.split(/\n\.tt-lista \{/)[1].split("}")[0];
+    expect(lista).toMatch(/overflow:\s*hidden/);
   });
 });
 

@@ -3,7 +3,7 @@
 // os ícones da peça `Icone`. É uma parada só do Tab; dentro dela andam as setas (reforma-decisoes-ux.md, seção 3.1).
 //
 // Os campos de valor (o tipo do bloco, a letra, o tamanho, a entrelinha, o alinhamento): cada valor no seu campo (R3a:
-// sai o selo "No PDF: …"). Desde a R6k, clicar num campo abre o menu junto, com "Todos os iguais · Só este" no alto, e o
+// sai o selo "No PDF: …"). Desde a R6k, clicar num campo abre o menu junto, com o alcance ("Só este · Iguais · Trabalho todo") no alto, e o
 // tamanho e a entrelinha se escrevem à mão (CamposDaBarra.tsx; a conta é de editor/campos-da-barra.ts).
 //
 // A barra de contexto (R6c, M-14): com o cursor numa tabela ou numa figura (ou a página em branco e o índice selecionados),

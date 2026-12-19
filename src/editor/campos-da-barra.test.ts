@@ -3,7 +3,8 @@ import { chaveDaEscolha, mudarTodos } from "../modelos/excecoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { carregarModelo, estilosDoApud, modeloComEstiloPronto } from "../../scripts/prova-lib";
-import { camposDoBloco, combinarCampos, escritaDoCampo } from "./campos-da-barra";
+import { camposDoBloco, combinarCampos } from "./campos-da-barra";
+import { escritaDoCampo } from "./escrita-do-campo-no-teste";
 import type { BlocoAjustavel } from "./janelinha";
 
 const PARAGRAFO: BlocoAjustavel = { elemento: "paragrafo", tipo: "parágrafo" };

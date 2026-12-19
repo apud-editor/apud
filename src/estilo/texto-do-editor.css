@@ -851,10 +851,6 @@ body.arrastando-bloco * {
 .janelinha-da-nota__vao {
   flex: 1;
 }
-/* Com a nota aberta, o aviso do Tab fica por cima dela (a lista do "@" e as janelinhas são peças, com a camada delas). */
-body:has(.janelinha-da-nota) .aviso-citacao {
-  z-index: 60;
-}
 
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* As barras azuis da margem (R6k-4): com o menu do tamanho, da entrelinha ou do alinhamento aberto, quem vai mudar.
@@ -891,4 +887,55 @@ body:has(.janelinha-da-nota) .aviso-citacao {
   100% {
     opacity: 0;
   }
+}
+
+/* ── As marcas dentro do texto (R6n-1: vieram de marcas-no-texto.css, citar-no-texto.css, biblioteca.css e
+   lista-de-referencias-no-texto.css, de antes da reforma) ─────────────────────────────────────────────────────── */
+/* Termo do índice remissivo: sublinhado pontilhado discreto; a dica diz como o termo entra no índice. */
+:is(.texto, .campo-da-nota) .termo-do-indice {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--destaque);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+:is(.texto, .campo-da-nota) .termo-do-indice:hover {
+  text-decoration-style: solid;
+}
+/* Trecho em outro idioma: um traço fino por cima das letras, neutro. Fica em cima para não se confundir com o sublinhado
+   pontilhado do termo do índice, quando os dois estão no mesmo trecho; o nome do idioma vem na dica. */
+:is(.texto, .campo-da-nota, .campo-da-abertura) .trecho-em-outro-idioma {
+  text-decoration: overline;
+  text-decoration-color: var(--texto-2);
+  text-decoration-thickness: 1px;
+}
+:is(.texto, .campo-da-nota, .campo-da-abertura) .trecho-em-outro-idioma:hover {
+  text-decoration-color: var(--texto);
+}
+/* Citação escrita à mão que o Apud reconheceu. */
+.cit-possivel {
+  text-decoration: underline dotted var(--destaque);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+/* A referência da obra no texto: só a referência, na forma da lista, sem moldura de bloco de lista. */
+.texto .referencia-da-obra {
+  margin: var(--esp-10) 0;
+  padding: var(--esp-2) 0;
+  border-radius: var(--canto-6);
+  user-select: none;
+}
+.texto .referencia-da-obra.ProseMirror-selectednode {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+/* "Montando a lista…": o ponto de espera da referência e da lista; some quando não há nada a esperar. */
+.lr-espera {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-6);
+  min-height: 0;
+}
+.lr-espera:empty {
+  display: none;
 }

@@ -1,32 +1,7 @@
-/* O estilo do app inteiro, dividido por peça (R5c). Esta ordem é a mesma ordem em que os trechos apareciam no
-   App.css antigo (de cima para baixo): quando duas regras têm a mesma força, vale a que vem depois, e por isso a
-   ordem importa. Nenhum arquivo foi reescrito nesta parte: só mudou de lugar.
-   Ver documentos/estado/R5c.md para o que cada arquivo guarda e de onde veio. */
-
-@import "./base.css";
-@import "./editor-barra-superior.css";
-@import "./estrutura-barra-esquerda.css";
-@import "./topo-e-painel-do-trabalho.css";
-@import "./exportacao-e-previa.css";
-@import "./marcas-no-texto.css";
-@import "./norma-e-fonte.css";
-@import "./lista-de-referencias-no-texto.css";
-@import "./gaveta-de-referencias.css";
-@import "./formulario-de-fonte.css";
-@import "./janela-da-citacao.css";
-@import "./citacao-longa-nota-figura-tabela.css";
-@import "./configuracoes-do-trabalho.css";
-@import "./cabecalho-do-editor.css";
-@import "./citar-no-texto.css";
-@import "./janela-de-citar.css";
-@import "./painel-de-fonte-e-estilo.css";
-@import "./partes-do-trabalho.css";
-@import "./painel-trabalhos-e-modelos.css";
-@import "./modelos-importar-exportar.css";
-@import "./biblioteca.css";
-@import "./importar-colar.css";
-@import "./barra-de-status.css";
-@import "./ajuda.css";
+/* O estilo do app inteiro, dividido por peça (R5c): um arquivo por peça comum (`pecas-*`) e um por tela refeita (as da
+   etapa 6). Quando duas regras têm a mesma força, vale a que vem depois, e por isso a ordem importa. Desde a R6n-1 não sobra
+   estilo de antes da reforma: todo arquivo daqui é de uma peça ou está em `TELAS_REFEITAS` (src/pecas/estilo-das-pecas.test.ts).
+   Ver documentos/estado/R5c.md e R6n-1.md. */
 
 /* As peças comuns da R5e-1 (src/pecas/): ao lado das de hoje, no fim. */
 @import "./pecas-base.css";

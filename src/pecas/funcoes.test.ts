@@ -94,6 +94,12 @@ describe("a tabela função → ícone (reforma-decisoes-visual.md, seção 4)",
     expect([...Object.keys(TRACOS)].filter((t) => !usados.has(t))).toEqual([]);
   });
 
+  it("a alça do bloco são seis pontos cheios, como o ⠿ de antes (o Francisco gostava dele)", () => {
+    expect(FUNCOES.mover.traco).toBe("desenhado:alca");
+    expect(TRACOS["desenhado:alca"].filter((t) => t.t === "circle")).toHaveLength(6);
+    expect(visual).toContain("**Alça**");
+  });
+
   it("o desenho do Destravado e dos outros desenhados é o do documento", () => {
     expect(visual).toContain(TRACOS["desenhado:destravado"][0].d!);
     expect(visual).toContain("M4 6H6M11 6H20M4 12H13M18 12H20M4 18H8M13 18H20");

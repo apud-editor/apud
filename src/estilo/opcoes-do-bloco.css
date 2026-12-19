@@ -29,6 +29,13 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
+/* O texto de apoio solto no painel (R6n-1: veio de estrutura-barra-esquerda.css, de antes da reforma). */
+.pc-apoio {
+  margin: 0 var(--esp-8);
+  font-size: var(--letra-apoio);
+  line-height: 1.45;
+  color: var(--texto-2);
+}
 .pc-dica,
 .pc-vazio {
   color: var(--texto-2);

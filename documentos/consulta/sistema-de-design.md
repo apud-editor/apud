@@ -64,8 +64,6 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | `etiqueta` | #eaeef6 | #34363b | Fundo da etiqueta cinza e da marca de estado (letra em texto-2). |
 | `halo` | rgba(18,72,210,0.09) | rgba(142,171,255,0.16) | Halo de 3 px do contorno de seleção. |
 | `veu-janela` | rgba(30,32,40,0.35) | rgba(0,0,0,0.6) | O véu escuro atrás das janelas (R5e-2: a ficha não dava a cor; é a do véu de hoje; o Francisco a manteve, 16/12/2026). |
-| `previa-fundo` | #dfe7fa | #2a3046 | Fundo das prévias, na tela Trabalhos. |
-| `previa-escolhida` | #d3def8 | #34406a | Prévia do cartão escolhido, em Selecionar. |
 | `moldura-previa` | #e9edf5 | #17181a | Moldura em volta da página, na Prévia. |
 | `atras-da-folha` | #eef2fa | #1f2023 | Atrás da folha, em Novo trabalho. |
 | `folha` | #ffffff | #ffffff | A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. |
@@ -85,9 +83,6 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | `achado` | #fdeeb5 | #4f3f12 | Localizar: as palavras achadas (no escuro, com letra branca). |
 | `achado-atual` | #ffd34d | #846512 | Localizar: a palavra atual. |
 | `achado-contorno` | #c79a12 | #e8c35a | Contorno da palavra atual, no Localizar. |
-| `vazio-favo` | #cdd8f5 | #363d54 | O vazio: o favo apagado. |
-| `vazio-voo-inicio` | #c6d2f4 | #3a4260 | O vazio: o começo do voo e o anel de pontos. |
-| `vazio-voo-fim` | #86a0ea | #6076b4 | O vazio: o fim do voo. |
 | `interruptor-hover` | #0f3db4 | #a8beff | O interruptor ligado, com o mouse em cima. |
 | `apagado` | #c3c9d6 | #4a4d55 | Peça sem poder mexer: borda e bolinha do interruptor. |
 | `apagado-fundo` | #f1f3f8 | #2b2c2f | Fundo da peça sem poder mexer. |
@@ -123,6 +118,11 @@ Os valores são os da tabela de `reforma-decisoes-visual.md`, seção 5, mais as
 | A barra azul de 3 px na margem, forte (`destaque`) no bloco selecionado e suave nos outros | O que vai mudar, enquanto o menu de um campo da barra está aberto; fica 1,5 s depois de escolher e volta no Ctrl+Z (R6k-4). Fica do lado de fora da linha cinza da citação longa |
 | `perigo` | Só o que apaga ou não tem volta |
 | O amarelo (`falta-*`, `achado*`) | O que falta numa obra; e as palavras achadas pelo Localizar |
+
+**O que saiu da lista de cores na R6n-1:**
+- `previa-fundo` e `previa-escolhida` saíram, porque a tela Trabalhos deixou de usá-las na R6f (os cartões mostram a prévia do PDF sobre `hover`, sem fundo próprio) e nenhuma outra tela as usa.
+- `vazio-favo`, `vazio-voo-inicio` e `vazio-voo-fim` também saíram: as cores do vazio moram dentro dos dois desenhos (`src/pecas/vazio/*.svg`), e nenhuma regra de CSS as lia.
+- O tema não tem mais nenhuma variável "de antes da reforma". A lista das que saíram está em `src/tema/variaveis-de-antes.ts`, e o teste `src/sem-pecas-antigas.test.ts` barra qualquer volta. A única que ficou fora do sistema de cores é `--logo` (as letras e o símbolo da marca: grafite no claro, branco no escuro), porque a marca não muda.
 
 ## 3. A escala (R5b)
 

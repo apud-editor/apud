@@ -8,7 +8,7 @@ import { EscolhaComDescricao, EscolhaEntrePoucas } from "../Escolha";
 import { Etiqueta, MarcaDeEstado } from "../Etiqueta";
 import { ConfirmacaoDePerda, Janela } from "../Janela";
 import { Janelinha } from "../Janelinha";
-import { BotaoDeMenu, Menu, type EscopoDoMenu, type ItemDoMenu, type ValorDaFileira } from "../Menu";
+import { BotaoDeMenu, Menu, type ItemDoMenu, type ValorDaFileira } from "../Menu";
 
 // A galeria das peças que flutuam (R5e-2): o menu, a janelinha, a janela, o aviso, a dica do mouse e o "?", e as seis peças
 // da R5a montadas com elas, com dados de mentira (nenhuma está ligada ao motor: isso é da etapa 6). Cada peça aparece
@@ -187,7 +187,6 @@ function GrupoDoMenuDoCampo() {
 
 function GrupoDosMenus() {
   const [valor, setValor] = useState("1,5");
-  const [escopo, setEscopo] = useState<EscopoDoMenu>("todos");
   const [aberta, setAberta] = useState(false);
   const [aoVivo, setAoVivo] = useState("1,5");
   const [aoVivoAberta, setAoVivoAberta] = useState(false);
@@ -215,9 +214,9 @@ function GrupoDosMenus() {
           />
         </Palco>
       </Linha>
-      <Linha titulo="Com “Todos os iguais · Só este” no topo">
+      <Linha titulo="Com o título “Trabalho todo” no topo (a letra da barra, que só vale para o trabalho todo)">
         <Palco tamanho="menu">
-          <Menu rotulo="Entrelinha" escopo={{ valor: escopo, aoMudar: setEscopo }} itens={ITENS_DA_ENTRELINHA(valor, setValor)} ancora={ANCORA_QUALQUER} aoFechar={NADA} emPalco />
+          <Menu rotulo="Letra" alcance={{ titulo: "Trabalho todo" }} itens={ITENS_DA_ENTRELINHA(valor, setValor)} ancora={ANCORA_QUALQUER} aoFechar={NADA} emPalco />
         </Palco>
       </Linha>
       <GrupoDoMenuDoCampo />
@@ -243,7 +242,7 @@ function GrupoDosMenus() {
             onChange={setAoVivo}
             aberta={aoVivoAberta}
             aoAlternar={setAoVivoAberta}
-            lista={(id, ancora) => <Menu papel="lista" id={id} rotulo="Entrelinha" ancora={ancora} aoFechar={() => setAoVivoAberta(false)} escopo={{ valor: escopo, aoMudar: setEscopo }} itens={ITENS_DA_ENTRELINHA(aoVivo, setAoVivo)} />}
+            lista={(id, ancora) => <Menu papel="lista" id={id} rotulo="Entrelinha" ancora={ancora} aoFechar={() => setAoVivoAberta(false)} alcance={{ titulo: "Trabalho todo" }} itens={ITENS_DA_ENTRELINHA(aoVivo, setAoVivo)} />}
           />
         </div>
       </Linha>
