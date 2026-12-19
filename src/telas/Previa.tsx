@@ -4,7 +4,8 @@ import { Janelinha } from "../pecas/Janelinha";
 import { Ajuda } from "../pecas/Ajuda";
 import { Interruptor } from "../pecas/Interruptor";
 import { CabecalhoDaGaveta } from "./moldura/GavetaDaMoldura";
-import type { Ampliacao } from "./moldura/lugar-do-texto";
+import type { Ampliacao, VistaDaPrevia } from "./moldura/lugar-do-texto";
+import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Documento } from "../documento/modelo";
 import { documentoParaTypst } from "../conversor/typst";
@@ -18,7 +19,7 @@ import { avisoDeFonte } from "./fonte";
 import { Escrevendo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { dividirPaginas, paginaNaTela, paginasParaMontar } from "./paginas-do-svg";
-import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
+import { alturaNaPrevia, lugarDoBloco, pontoDaRolagem, rolagemDoPonto, rolagemPara, rotuloDaPagina, type NumeroDaFolha, type PosicaoDoBloco } from "./acompanhar";
 import { aoMudarOTexto, escolherPreviaAutomatica, lerPreviaAutomatica, ouvirPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
 interface Props {
@@ -32,11 +33,19 @@ interface Props {
   /** Avisa quando o cursor muda de bloco; lerCursor diz em que bloco ele está. */
   cursor?: EventTarget;
   lerCursor?: () => number | null;
-  /** A Prévia está ampliada: a página no tamanho real ("real") ou 1,25 vez maior, no lugar do texto ("no-lugar"). Sem isto, aberta (R6e). */
+  /** A Prévia está ampliada: a página no tamanho real ("real"), por cima do texto. Sem isto, aberta (R6e). */
   ampliada?: Ampliacao | null;
   /** "Ampliar" e "Reduzir" (o mesmo botão). */
   aoAmpliar?: () => void;
+  /** Abaixo de 1200 px, a Prévia ocupa o lugar do texto (R8d): a troca "Texto | Prévia" toma o lugar do título, e "Ampliar" não
+   *  aparece (a página já usa o espaço todo). Com "Texto", só a troca e o ✕ ficam à vista; o resto fica montado e escondido. */
+  troca?: { vista: VistaDaPrevia; aoMudar: (vista: VistaDaPrevia) => void };
 }
+
+const OPCOES_DA_TROCA = [
+  { valor: "texto" as const, rotulo: "Texto" },
+  { valor: "previa" as const, rotulo: "Prévia" },
+];
 
 /** A frase do "?" ao lado de "Atualizar automaticamente". */
 const FRASE_DA_ATUALIZACAO = "Ligado, a Prévia se refaz quando você para de digitar. Desligado, ela só muda quando você aperta Atualizar.";
@@ -45,7 +54,7 @@ const FRASE_DA_ATUALIZACAO = "Ligado, a Prévia se refaz quando você para de di
 /** O espaço entre as folhas na prévia, em pt (as medidas do desenho do Typst). */
 const ESPACO = 16;
 
-export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, cursor, lerCursor, ampliada = null, aoAmpliar }: Props) {
+export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, cursor, lerCursor, ampliada = null, aoAmpliar, troca }: Props) {
   const [svg, setSvg] = useState<string | null>(null);
   const [situacao, setSituacao] = useState<"montando" | "pronta" | "erro">("montando");
   const [erro, setErro] = useState("");
@@ -81,6 +90,8 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   const aside = useRef<HTMLElement>(null);
   /** Onde cada bloco ficou na última montagem, e a altura de cada folha (pt). */
   const posicoes = useRef<PosicaoDoBloco[]>([]);
+  /** O número impresso em cada folha que leva o número (R8d, linha 61). */
+  const [numeros, setNumeros] = useState<NumeroDaFolha[]>([]);
   const alturas = useRef<number[]>([]);
   // Trabalho grande: a tela recebe as páginas vazias e cada uma ganha o conteúdo quando chega perto de ser vista (paginas-do-svg.ts).
   const partes = useMemo(() => (svg ? dividirPaginas(svg) : null), [svg]);
@@ -88,6 +99,31 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   partesRef.current = partes;
   const lerCursorRef = useRef(lerCursor);
   lerCursorRef.current = lerCursor;
+  /** O ponto das páginas que a pessoa está olhando, em pt, e a largura do miolo quando ele foi guardado (R8d, linha 60). */
+  const ponto = useRef<{ y: number; largura: number } | null>(null);
+  /** As páginas ainda não foram mostradas: a primeira vez já nasce na página do cursor (R8d, linha 62). */
+  const primeiraVez = useRef(true);
+
+  /** A escala do desenho (px por pt) e onde ele começa, dentro do que rola. */
+  const medir = () => {
+    const doc = caixa.current?.querySelector("svg.typst-doc");
+    const painel = lateral.current;
+    if (!doc || !painel) return null;
+    const largura = Number(doc.getAttribute("width")) || 1;
+    const caixaDoDesenho = doc.getBoundingClientRect();
+    const escala = caixaDoDesenho.width / largura;
+    const topoDoDesenho = caixaDoDesenho.top - painel.getBoundingClientRect().top + painel.scrollTop;
+    return { painel, escala, topoDoDesenho };
+  };
+
+  /** Guarda o ponto que a pessoa está olhando. Com uma mudança de largura pendente, espera: quem a trata é aoMudarDeTamanho. */
+  const guardarOPonto = () => {
+    const m = medir();
+    if (!m || m.escala <= 0) return;
+    const largura = m.painel.clientWidth;
+    if (ponto.current && ponto.current.largura !== largura) return;
+    ponto.current = { y: pontoDaRolagem(m.painel.scrollTop, m.painel.clientHeight, m.topoDoDesenho, m.escala), largura };
+  };
 
   /** Põe o conteúdo nas páginas que estão à vista (ou perto) e ainda estão vazias. */
   const montarAsVisiveis = () => {
@@ -136,6 +172,16 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     if (destino !== null) painel.scrollTo({ top: destino, behavior: comportamentoDaRolagem() });
   };
 
+  /** Põe o bloco do cursor a um terço da altura, de uma vez (sem deslizar). */
+  const irAoCursorDeUmaVez = () => {
+    const indice = lerCursorRef.current?.();
+    const m = medir();
+    if (indice == null || !m) return;
+    const lugar = lugarDoBloco(posicoes.current, indice);
+    if (!lugar) return;
+    m.painel.scrollTop = rolagemDoPonto(alturaNaPrevia(alturas.current, ESPACO, lugar.pagina, lugar.y), m.painel.clientHeight, m.topoDoDesenho, m.escala);
+  };
+
   // O Typst entrega as páginas coladas umas nas outras. Aqui cada página ganha um espaço entre ela e a próxima, e uma folha
   // branca com a sombra-folha por baixo (R6e): a folha é uma caixa de HTML atrás do desenho, porque a sombra do sistema de
   // design (um fio de 1 px mais a sombra) é um box-shadow, que um desenho SVG não tem.
@@ -175,30 +221,40 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       caixaDasFolhas.appendChild(folha);
     }
     raiz.insertBefore(caixaDasFolhas, raiz.firstChild);
+    if (primeiraVez.current && entregue) {
+      // A primeira vez: as páginas já aparecem na página do cursor, sem passar por outra (R8d, linha 62).
+      primeiraVez.current = false;
+      irAoCursorDeUmaVez();
+    } else acompanhar();
     montarAsVisiveis();
     contarAPagina();
-    acompanhar();
+    guardarOPonto();
   }, [svg, entregue]);
 
-  // Rolou ou mudou o tamanho (a janela, ou a Prévia ampliada): as páginas que chegaram perto ganham conteúdo, e o número da
-  // página se refaz. Ao mudar de largura, a pessoa fica no mesmo ponto das páginas (a altura do desenho cresce com a largura).
+  // Rolou ou mudou o tamanho (a janela, "Ampliar", "Reduzir", o lugar do texto): as páginas que chegaram perto ganham conteúdo, e
+  // o número da página se refaz. Ao mudar de largura, a pessoa fica no mesmo ponto das páginas (R8d, linha 60): o ponto é guardado
+  // em pt e posto de volta com a escala nova. Antes, a rolagem era multiplicada pela razão das larguras, e o navegador, que
+  // também segura o que está à vista ("scroll anchoring"), já tinha corrigido: a correção ia duas vezes, da página 18 para a 25.
   useEffect(() => {
     const painel = lateral.current;
     if (!painel) return;
     let quadro = 0;
-    let larguraAntes = painel.clientWidth;
     const aoRolar = () => {
       if (quadro) return;
       quadro = requestAnimationFrame(() => {
         quadro = 0;
         montarAsVisiveis();
         contarAPagina();
+        guardarOPonto();
       });
     };
     const aoMudarDeTamanho = () => {
       const agora = painel.clientWidth;
-      if (larguraAntes > 0 && agora > 0 && agora !== larguraAntes) painel.scrollTop = (painel.scrollTop * agora) / larguraAntes;
-      if (agora > 0) larguraAntes = agora;
+      const m = medir();
+      if (agora > 0 && m && ponto.current && ponto.current.largura !== agora) {
+        painel.scrollTop = rolagemDoPonto(ponto.current.y, painel.clientHeight, m.topoDoDesenho, m.escala);
+        ponto.current = { y: ponto.current.y, largura: agora };
+      }
       aoRolar();
     };
     painel.addEventListener("scroll", aoRolar, { passive: true });
@@ -250,6 +306,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, listas, citacoes, marcarBlocos: true }), arquivosDasImagens(doc, modelo));
         if (!ativo) return;
         posicoes.current = pronto.posicoes;
+        setNumeros(pronto.numeros);
         setSvg(pronto.svg);
         setSituacao("pronta");
         const familia = textoNoModelo(modelo, "texto", "fonte");
@@ -321,20 +378,29 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
 
   const topo = topoDaPrevia({ automatica, desatualizada, montando: atualizando });
   const atualizandoAVista = esperaDoAtualizar.visivel && entregue;
+  /** No lugar do texto, com "Texto" escolhido: só a troca e o ✕ aparecem. */
+  const soATroca = troca?.vista === "texto";
 
   return (
-    <aside ref={aside} className="previa" aria-label="Prévia do PDF" data-ampliada={ampliada ?? undefined}>
+    <aside ref={aside} className="previa" aria-label="Prévia do PDF" data-ampliada={ampliada ?? undefined} data-no-lugar={troca ? "" : undefined} data-vista={troca?.vista}>
       <CabecalhoDaGaveta
         titulo="Prévia"
+        inicio={
+          troca ? (
+            <span className="previa-troca">
+              <EscolhaEntrePoucas rotulo="Mostrar o texto ou a Prévia" opcoes={OPCOES_DA_TROCA} valor={troca.vista} aoMudar={troca.aoMudar} />
+            </span>
+          ) : undefined
+        }
         // O número da página dá lugar ao carregando pequeno enquanto atualiza (R4b-6).
         apoio={
-          atualizandoAVista ? (
+          soATroca ? null : atualizandoAVista ? (
             <span className="previa-atualizando">
               <AbelhaDaEspera pronto={esperaDoAtualizar.pronto} aoTerminar={esperaDoAtualizar.terminou} />
               atualizando
             </span>
           ) : pagina.total > 0 ? (
-            `Página ${pagina.atual} de ${pagina.total}`
+            rotuloDaPagina(pagina.atual, pagina.total, numeros)
           ) : null
         }
         aoFechar={aoFechar}
@@ -342,19 +408,21 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       >
         {/* "Atualizar ▾" (escolha do Francisco, 17/12/2026, como o "Recompilar" do Overleaf): o botão refaz agora; a setinha
             abre a janelinha com "Atualizar automaticamente". Fica em destaque quando a Prévia está desatualizada. */}
+        {soATroca ? null : (
         <span className="previa-atualizar" data-destaque={topo.botaoEmDestaque ? "" : undefined}>
           <Botao altura={28} icone="atualizar" variante={topo.botaoEmDestaque ? "principal" : "comum"} disabled={topo.botaoDesligado} onClick={atualizar} data-dica="Refaz a prévia agora, com o texto como está">
             Atualizar
           </Botao>
           <BotaoDeIcone ref={ancoraDoMenu} altura={28} icone="abrir-lista" nome="Como a Prévia se atualiza" ligado={menuAberto} aria-haspopup="dialog" aria-expanded={menuAberto} onClick={() => setMenuAberto((v) => !v)} />
         </span>
-        {aoAmpliar ? (
+        )}
+        {aoAmpliar && !troca ? (
           <Botao altura={28} variante="quieto" icone={ampliada ? "reduzir" : "ampliar"} aria-pressed={!!ampliada} onClick={aoAmpliar} data-dica={ampliada ? "Volta a Prévia ao tamanho de antes" : "Mostra a página maior"}>
             {ampliada ? "Reduzir" : "Ampliar"}
           </Botao>
         ) : null}
       </CabecalhoDaGaveta>
-      {menuAberto ? (
+      {menuAberto && !soATroca ? (
         <Janelinha nome="Como a Prévia se atualiza" titulo="Atualizar a Prévia" ancora={ancoraDoMenu} largura={264} aoFechar={() => setMenuAberto(false)} devolverFoco={ancoraDoMenu}>
           <div className="previa-automatica">
             <Interruptor ligado={automatica} aoMudar={escolherAutomatica}>

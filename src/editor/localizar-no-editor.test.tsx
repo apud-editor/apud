@@ -232,3 +232,71 @@ describe("o Localizar e substituir no editor", () => {
     expect(buscaDaSelecao(editor)).toBe("");
   });
 });
+
+describe("o Localizar lê as citações e as notas (R8d, linha 59)", () => {
+  // Nos testes, a citação mostra "[citação]" (a descrição simples do editor sem a norma).
+  const comPecas: Bloco[] = [
+    { tipo: "paragrafo", trechos: [{ texto: "A casa " }, { citacao: { tipo: "parenteses", obras: [{ referencia: "costa2021" }] } }, { texto: " e mais." }] },
+    { tipo: "paragrafo", trechos: [{ texto: "Fim" }, { nota: { trechos: [{ texto: "Uma casa na nota" }] } }, { texto: "." }] },
+  ];
+  let raiz: Root;
+  let div: HTMLDivElement;
+  let editor: Editor;
+  beforeEach(async () => {
+    div = document.createElement("div");
+    document.body.appendChild(div);
+    raiz = createRoot(div);
+    const lugar = document.createElement("div");
+    document.body.appendChild(lugar);
+    editor = new Editor({ element: lugar, extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(comPecas) });
+  });
+  afterEach(() => {
+    act(() => raiz.unmount());
+    editor.view.dom.parentElement?.remove();
+    editor.destroy();
+    div.remove();
+  });
+  const abrir = async (modo: ModoDoLocalizar) =>
+    act(async () => raiz.render(<Casca editor={editor} inicial={modo} aoFechado={() => {}} />));
+  const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
+  const escrever = async (el: HTMLInputElement, valor: string) => {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  const conta = () => div.querySelector(".localizar__conta")?.textContent;
+  const botao = (nome: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.includes(nome))!;
+
+  it("acha a palavra no texto da nota e o texto da citação; a citação fica marcada inteira", async () => {
+    await abrir("barra");
+    await escrever(campo("Localizar no texto"), "casa");
+    expect(conta()).toBe("1 de 2");
+    await escrever(campo("Localizar no texto"), "citação");
+    expect(conta()).toBe("1 de 1");
+    const marcada = editor.view.dom.querySelector(".achado-atual");
+    expect(marcada?.matches('[data-type="citacao"], .citacao')).toBe(true);
+  });
+
+  it("ir até a citação não abre janelinha nenhuma, e o foco fica no Localizar", async () => {
+    await abrir("barra");
+    await escrever(campo("Localizar no texto"), "citação");
+    await act(async () => void campo("Localizar no texto").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    expect(document.activeElement).toBe(campo("Localizar no texto"));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("no cartão, a linha de apoio conta as de fora, e o \"Substituir todos\" troca só no texto e na nota", async () => {
+    await abrir("cartao");
+    await escrever(campo("Localizar"), "citação");
+    expect(div.querySelector(".localizar__apoio")?.textContent).toBe("1 em citação não muda");
+    expect(botao("Substituir todos").disabled).toBe(true);
+    await escrever(campo("Localizar"), "casa");
+    expect(div.querySelector(".localizar__apoio")?.textContent ?? "").toBe("");
+    await escrever(campo("Substituir por"), "rua");
+    await act(async () => void botao("Substituir todos").click());
+    const json = JSON.stringify(editor.getJSON());
+    expect(json).toContain("A rua ");
+    expect(json).toContain("Uma rua na nota");
+  });
+});

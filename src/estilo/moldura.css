@@ -356,6 +356,23 @@
   }
 }
 
+/* Abaixo de 1200 px, a Prévia ocupa o lugar do texto (R8d): o alto da área (40 px, a altura do cabeçalho das gavetas) é da
+   troca "Texto | Prévia", e o texto começa logo abaixo dele, sem mudar de largura. Com "Texto" escolhido, só o alto da Prévia
+   aparece (a troca e o ✕); o resto dela fica montado por baixo, escondido e sem receber o mouse. Trocar só troca: nada anda. */
+.md-colunas[data-troca-da-previa] > .folha {
+  margin-top: 40px;
+}
+.md-gaveta[data-so-o-alto] > .md-gaveta__dentro {
+  border-left: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+.md-gaveta[data-so-o-alto] .md-gaveta__cabecalho {
+  background: var(--superficie);
+  pointer-events: auto;
+}
+
 /* O cabeçalho da gaveta: 40 px, parado; só o miolo rola. */
 .md-gaveta__cabecalho {
   flex: none;

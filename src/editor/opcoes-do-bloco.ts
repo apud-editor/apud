@@ -11,6 +11,7 @@ import type { Excecoes } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { AlvoDoPainel } from "./PainelCompleto";
 import { gravarExcecoes, nomeDoAlvo, selecaoDoPainel } from "./PainelDoCursor";
+import { leituraDoEstado, type LeituraDasPecas } from "./localizar";
 
 /** Um bloco vizinho na amostra: o texto e se ele é do mesmo tipo (muda junto em "Todos os iguais"). */
 export interface TrechoDaAmostra {
@@ -34,20 +35,34 @@ export const LETRAS_DA_AMOSTRA = 220;
 
 const elementoDoNo = (no: NoDoPM) => (no.type.name === NO_DA_LISTA_DE_REFERENCIAS ? "referencias" : elementoDoNoDoEditor(no));
 
-const textoCurto = (no: NoDoPM): string => {
-  const t = no.textContent.replace(/\s+/g, " ").trim();
+/** O texto do bloco como sai (R8d, linha 63): as citações e as referências cruzadas entram com o texto que mostram na tela
+ *  (antes, sumiam: "Segundo , ele começa"); o número da nota não entra; os parágrafos de dentro (a citação longa) se separam. */
+export function textoDoBlocoNaAmostra(no: NoDoPM, leitura: LeituraDasPecas | null = null): string {
+  let t = "";
+  no.descendants((filho) => {
+    if (filho.isText) t += filho.text ?? "";
+    else if (filho.isTextblock) t += " ";
+    else if (filho.isLeaf) t += filho.type.name === "hardBreak" ? " " : (leitura?.textoDaPeca(filho)?.texto ?? "");
+    return true;
+  });
+  return t.replace(/\s+/g, " ").trim();
+}
+
+const textoCurto = (no: NoDoPM, leitura: LeituraDasPecas | null): string => {
+  const t = textoDoBlocoNaAmostra(no, leitura);
   return t.length > LETRAS_DA_AMOSTRA ? `${t.slice(0, LETRAS_DA_AMOSTRA).trimEnd()}…` : t;
 };
 
-/** A amostra do bloco número `indice` do texto. Sem texto no bloco (uma figura sem legenda), não há amostra. */
-export function amostraDoBloco(doc: NoDoPM, indice: number, elemento: string): AmostraDoBloco | undefined {
+/** A amostra do bloco número `indice` do texto. Sem texto no bloco (uma figura sem legenda), não há amostra. `leitura`: o
+ *  texto das citações e das referências cruzadas (o do Localizar); sem ela, elas ficam de fora. */
+export function amostraDoBloco(doc: NoDoPM, indice: number, elemento: string, leitura: LeituraDasPecas | null = null): AmostraDoBloco | undefined {
   const no = doc.maybeChild(indice);
   if (!no) return undefined;
-  const este = textoCurto(no);
+  const este = textoCurto(no, leitura);
   if (!este) return undefined;
   const vizinho = (i: number): TrechoDaAmostra | undefined => {
     const n = i >= 0 ? doc.maybeChild(i) : null;
-    const texto = n ? textoCurto(n) : "";
+    const texto = n ? textoCurto(n, leitura) : "";
     return n && texto ? { texto, igual: elementoDoNo(n) === elemento } : undefined;
   };
   let iguais = 0;
@@ -63,7 +78,7 @@ export function amostraDoBloco(doc: NoDoPM, indice: number, elemento: string): A
 export function opcoesDoCursor(editor: EditorTipTap): OpcoesDoBloco | null {
   const sel = selecaoDoPainel(editor);
   if (!sel) return null;
-  const amostra = sel.tipo === "bloco" ? amostraDoBloco(editor.state.doc, sel.onde, sel.elemento) : undefined;
+  const amostra = sel.tipo === "bloco" ? amostraDoBloco(editor.state.doc, sel.onde, sel.elemento, leituraDoEstado(editor.state)) : undefined;
   return {
     chave: `${sel.tipo}:${sel.onde}:${sel.elemento}`,
     elemento: sel.elemento,
@@ -91,6 +106,9 @@ export interface JeitoDaAmostra {
   maiusculas: boolean;
   /** A letra do trabalho ("Times New Roman"): a amostra é escrita com ela. */
   fonte: string;
+  /** O espaço antes e depois do bloco, em px da folha pequena (R8d, linha 63; 0 sem espaço). */
+  antes: number;
+  depois: number;
 }
 
 /** Um centímetro na folha pequena: a folha de 21 cm cabe em uns 290 px. */
@@ -121,6 +139,15 @@ export function pontos(texto: string): number {
   return m ? Number(m[1].replace(",", ".")) : 12;
 }
 
+/** Um espaço antes ou depois ("1 linha", "6 pt", "nenhum") em px da folha pequena: a linha é a do bloco (letra × entrelinha). */
+export function espacoNaAmostra(texto: string, linha: number): number {
+  const t = texto.trim().toLocaleLowerCase("pt-BR").replace(",", ".");
+  const linhas = /^(\d+(?:\.\d+)?)\s*linhas?\b/.exec(t);
+  if (linhas) return Math.round(Number(linhas[1]) * linha);
+  const pt = /^(\d+(?:\.\d+)?)\s*pt\b/.exec(t);
+  return pt ? Math.round(Number(pt[1]) * PX_POR_PT) : 0;
+}
+
 /** O jeito de um bloco do elemento, com as exceções dele (ou sem, para "todos os iguais"). */
 export function jeitoDaAmostra(modelo: ModeloResolvido, elemento: string, excecoes?: Excecoes): JeitoDaAmostra {
   // Só o que o elemento tem como opção dele: o título não tem recuo da primeira linha, e o valor herdado do texto (1,25 cm)
@@ -142,16 +169,22 @@ export function jeitoDaAmostra(modelo: ModeloResolvido, elemento: string, exceco
   };
   const destaque = ler("destaque").toLocaleLowerCase("pt-BR");
   const pt = pontos(ler("tamanho"));
+  const letra = Math.min(Math.max(pt * PX_POR_PT, 7), 14);
+  const entrelinha = Math.min(1.45 + (fatorDaEntrelinha(ler("entrelinha")) - 1) * 0.6, 2.2);
+  // A citação longa diz "espaço antes e depois" numa linha só.
+  const antesEDepois = ler("espaço antes e depois");
   return {
     // O título diz "posição" (à esquerda, centralizado); o resto, "alinhamento".
     alinhamento: ALINHAMENTO[(ler("alinhamento") || ler("posição")).toLocaleLowerCase("pt-BR")] ?? "justify",
     // A entrelinha simples na folha pequena já é um pouco aberta (1,45), para o texto pequeno não embolar.
-    entrelinha: Math.min(1.45 + (fatorDaEntrelinha(ler("entrelinha")) - 1) * 0.6, 2.2),
+    entrelinha,
     recuo: Math.round(centimetros(ler("recuo da primeira linha")) * PX_POR_CM),
-    letra: Math.min(Math.max(pt * PX_POR_PT, 7), 14),
+    letra,
     negrito: destaque.includes("negrito") || ler("negrito").toLocaleLowerCase("pt-BR") === "sim",
     italico: destaque.includes("itálico"),
     maiusculas: destaque.includes("maiúsculas") || ler("maiúsculas").toLocaleLowerCase("pt-BR") === "sim",
     fonte: ler("fonte") || "Times New Roman",
+    antes: espacoNaAmostra(ler("espaço antes") || antesEDepois, letra * entrelinha),
+    depois: espacoNaAmostra(ler("espaço depois") || antesEDepois, letra * entrelinha),
   };
 }

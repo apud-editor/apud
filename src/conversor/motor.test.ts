@@ -69,8 +69,8 @@ describe("o motor do Typst que para (R0c-11, B-S2)", () => {
     if (pedido.tipo !== "previa") throw new Error("pedido inesperado");
     // As imagens vão de novo: o motor novo não as tem.
     expect(pedido.arquivos).toHaveLength(1);
-    workers[1].responder({ tipo: "previa", id: pedido.id, svg: "<svg/>", posicoes: [] });
-    await expect(outra).resolves.toEqual({ svg: "<svg/>", posicoes: [] });
+    workers[1].responder({ tipo: "previa", id: pedido.id, svg: "<svg/>", posicoes: [], numeros: [] });
+    await expect(outra).resolves.toEqual({ svg: "<svg/>", posicoes: [], numeros: [] });
   });
 
   it("com a mensagem do navegador, quando há uma", async () => {

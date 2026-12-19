@@ -7,9 +7,12 @@
 // - De 1360 px para cima, a coluna da direita (Referências, Opções do bloco) tem 400 px; abaixo, 340 px, e abrir uma coluna
 //   à direita tira a Estrutura (pedir a Estrutura nessa hora a abre por cima do texto, como camada).
 // - Quando a área não cabe, o texto ajusta uma vez (580 → 512 px a 1000 px); nunca fica com menos de 500 px.
-// - A Prévia (R6e): de 1360 px para cima fica ao lado do texto, com 560 px, e tira a Estrutura; "Ampliar" mostra a página no
-//   tamanho real (834 px) por cima do texto, sem mexer nele. Abaixo de 1360 px ela abre por cima do texto, como camada
-//   (560 px; o texto e a Estrutura não se mexem), e "Ampliar" a põe no lugar do texto, com a página 1,25 vez maior.
+// - A Prévia nunca cobre o texto (R8d, linha 25 da lista final; escolha do Francisco, 19/12/2026, no lugar da camada da R6e):
+//   - de 1200 px para cima, ela fica ao lado do texto e tira a Estrutura (que volta como estava quando ela fecha). Tem 560 px;
+//     entre 1200 e 1359 px, se faltar lugar para o texto ficar com 500 px e a margem com 50, quem encolhe é a Prévia (552 px a
+//     1200 px). "Ampliar" mostra a página no tamanho real (834 px) por cima do texto, sem mexer nele;
+//   - abaixo de 1200 px, ela ocupa o lugar do texto, com a troca "Texto | Prévia" no alto da área (40 px, que o texto cede).
+//     Na vista "Texto", a Prévia fica montada (a página não se perde) e só a troca aparece. Aqui não há "Ampliar".
 
 export const LARGURA_DA_ESTRUTURA = 256;
 export const LARGURA_DA_TIRA = 48;
@@ -18,8 +21,15 @@ export const LARGURA_DA_COLUNA_ESTREITA = 340;
 export const LARGURA_DA_PREVIA = 560;
 /** A Prévia ampliada na janela larga: a página no tamanho real (794 px) com a moldura em volta. */
 export const LARGURA_DA_PREVIA_AMPLIADA = 834;
-/** Abaixo desta janela, abrir uma coluna à direita tira a Estrutura, e a coluna fica estreita. */
+/** Abaixo desta janela, abrir uma coluna à direita tira a Estrutura, e a coluna fica estreita (vale também para a barra de
+ *  ferramentas e a barra da tabela). */
 export const JANELA_ESTREITA = 1360;
+/** Abaixo desta janela, a Prévia não cabe ao lado do texto: ela ocupa o lugar dele, com a troca "Texto | Prévia" (R8d). */
+export const JANELA_DA_PREVIA_AO_LADO = 1200;
+/** A altura da faixa da troca "Texto | Prévia" no alto da área, abaixo de 1200 px: a do cabeçalho das gavetas. */
+export const ALTURA_DA_TROCA = 40;
+/** A página da Prévia no lugar do texto não passa do tamanho real (a A4 tem 794 px de largura; 793 de desenho). */
+export const PAGINA_EM_TAMANHO_REAL = 793;
 
 export const COLUNA_DO_TEXTO = 580;
 export const TEXTO_MINIMO = 500;
@@ -29,11 +39,11 @@ export const MARGEM_MINIMA = 50;
 
 export type Direita = "previa" | "coluna" | null;
 
-/** Onde a Prévia mostra a página quando está ampliada: "real" (o tamanho de verdade, por cima do texto) ou "no-lugar" (1,25 vez maior, no lugar do texto). */
-export type Ampliacao = "real" | "no-lugar";
+/** Onde a Prévia mostra a página quando está ampliada: "real" (o tamanho de verdade, por cima do texto). Só de 1200 px para cima. */
+export type Ampliacao = "real";
 
-/** A página da Prévia ampliada abaixo de 1360 px é 1,25 vez a da Prévia aberta (524 px). */
-export const AUMENTO_NO_LUGAR = 1.25;
+/** Abaixo de 1200 px, o que a área mostra com a Prévia aberta: o texto ou a Prévia (a troca "Texto | Prévia"). */
+export type VistaDaPrevia = "texto" | "previa";
 
 export interface Situacao {
   /** A largura da janela. */
@@ -44,17 +54,23 @@ export interface Situacao {
   direita: Direita;
   /** A pessoa pediu a Estrutura com uma coluna aberta, na janela estreita: ela abre por cima do texto. */
   estruturaPorCima?: boolean;
-  /** A pessoa apertou "Ampliar" na Prévia (só vale com a Prévia aberta). */
+  /** A pessoa apertou "Ampliar" na Prévia (só vale com a Prévia aberta, de 1200 px para cima). */
   previaAmpliada?: boolean;
+  /** Abaixo de 1200 px, com a Prévia aberta: o que a área mostra (sem isto, a Prévia). */
+  vistaDaPrevia?: VistaDaPrevia;
 }
 
-/** Como a Prévia está desenhada: ao lado do texto ou como camada por cima dele, e quanto mede o desenho. */
+/** Como a Prévia está desenhada: ao lado do texto, como camada por cima dele (ampliada) ou no lugar dele (abaixo de 1200 px). */
 export interface PreviaNoLugar {
-  /** Por cima do texto (abaixo de 1360 px, ou ampliada): o texto não se mexe. */
+  /** Por cima do texto (ampliada, ou no lugar dele): o texto não se mexe. */
   camada: boolean;
   ampliada: boolean;
   /** A largura do desenho da Prévia, em px (a caixa, com a moldura). */
   largura: number;
+  /** Abaixo de 1200 px: a Prévia ocupa o lugar do texto, com a troca "Texto | Prévia" no alto. */
+  noLugar: boolean;
+  /** No lugar do texto, com "Texto" escolhido: a Prévia fica montada, mas só a troca aparece. */
+  vista: VistaDaPrevia | null;
 }
 
 export interface Lugar {
@@ -71,29 +87,36 @@ export interface Lugar {
 
 export const janelaEstreita = (janela: number) => janela < JANELA_ESTREITA;
 
+/** Abaixo de 1200 px, a Prévia ocupa o lugar do texto (com a troca "Texto | Prévia"), em vez de ficar ao lado dele. */
+export const previaNoLugarDoTexto = (janela: number) => janela < JANELA_DA_PREVIA_AO_LADO;
+
+/** A Prévia ao lado do texto: 560 px, ou menos, se for preciso para o texto ficar com 500 px e a margem com 50. */
+export const larguraDaPreviaAoLado = (janela: number): number =>
+  Math.min(LARGURA_DA_PREVIA, janela - LARGURA_DA_TIRA - (TEXTO_MINIMO + 2 * MARGEM_MINIMA));
+
 export function larguraDaDireita(janela: number, direita: Direita): number {
   if (!direita) return 0;
   if (direita === "coluna") return janelaEstreita(janela) ? LARGURA_DA_COLUNA_ESTREITA : LARGURA_DA_COLUNA;
-  // A Prévia tem 560 px ao lado do texto; abaixo de 1360 px ela é uma camada por cima do texto e não ocupa lugar nenhum ao lado.
-  return janelaEstreita(janela) ? 0 : LARGURA_DA_PREVIA;
+  // A Prévia fica ao lado do texto de 1200 px para cima; abaixo, ela ocupa o lugar do texto e não ocupa lugar nenhum ao lado.
+  return previaNoLugarDoTexto(janela) ? 0 : larguraDaPreviaAoLado(janela);
 }
 
-/** A Prévia tira a Estrutura quando fica ao lado do texto (de 1360 px para cima; R3a); por cima do texto, a Estrutura fica.
- *  As outras colunas tiram a Estrutura só na janela estreita. */
-export const tiraAEstrutura = (janela: number, direita: Direita): boolean => (direita === "previa" ? !janelaEstreita(janela) : janelaEstreita(janela) && direita !== null);
+/** A Prévia sempre tira a Estrutura (R3a; R8d): ao lado do texto, para o texto caber; no lugar dele, porque ela ocupa a área.
+ *  A Estrutura volta como estava quando a Prévia fecha. As outras colunas tiram a Estrutura só na janela estreita. */
+export const tiraAEstrutura = (janela: number, direita: Direita): boolean => (direita === "previa" ? true : janelaEstreita(janela) && direita !== null);
 
-/** O que "Ampliar" faz: a página no tamanho real (janela larga) ou 1,25 vez maior no lugar do texto (janela estreita). */
-export const ampliacaoDaPrevia = (janela: number, ampliada: boolean): Ampliacao | null => (!ampliada ? null : janelaEstreita(janela) ? "no-lugar" : "real");
+/** O que "Ampliar" faz: a página no tamanho real, por cima do texto. Abaixo de 1200 px não há "Ampliar". */
+export const ampliacaoDaPrevia = (janela: number, ampliada: boolean): Ampliacao | null => (ampliada && !previaNoLugarDoTexto(janela) ? "real" : null);
 
-function previaNoLugar(janela: number, esquerda: number, ampliada: boolean): PreviaNoLugar {
-  const camada = janelaEstreita(janela);
-  if (!ampliada) return { camada, ampliada: false, largura: LARGURA_DA_PREVIA };
-  // Janela larga: a página no tamanho real, por cima do texto. Estreita: o lugar do texto, ao lado da Estrutura e da tira.
-  const largura = camada ? Math.max(LARGURA_DA_PREVIA, janela - esquerda - LARGURA_DA_TIRA) : LARGURA_DA_PREVIA_AMPLIADA;
-  return { camada: true, ampliada: true, largura };
+function previaNoLugar(janela: number, ladoDireito: number, ampliada: boolean, vista: VistaDaPrevia): PreviaNoLugar {
+  // Abaixo de 1200 px: o lugar do texto inteiro (a Estrutura sai), da tira para a esquerda.
+  if (previaNoLugarDoTexto(janela)) return { camada: true, ampliada: false, largura: janela - LARGURA_DA_TIRA, noLugar: true, vista };
+  if (!ampliada) return { camada: false, ampliada: false, largura: ladoDireito, noLugar: false, vista: null };
+  // Ampliada: a página no tamanho real, por cima do texto.
+  return { camada: true, ampliada: true, largura: LARGURA_DA_PREVIA_AMPLIADA, noLugar: false, vista: null };
 }
 
-export function lugarDoTexto({ janela, estrutura, direita, estruturaPorCima, previaAmpliada }: Situacao): Lugar {
+export function lugarDoTexto({ janela, estrutura, direita, estruturaPorCima, previaAmpliada, vistaDaPrevia }: Situacao): Lugar {
   const lugarDaEstrutura: Lugar["estrutura"] = !tiraAEstrutura(janela, direita) ? (estrutura ? "ao-lado" : "fora") : estruturaPorCima ? "por-cima" : "fora";
   const esquerda = lugarDaEstrutura === "ao-lado" ? LARGURA_DA_ESTRUTURA : 0;
   const larguraDireita = larguraDaDireita(janela, direita);
@@ -101,7 +124,7 @@ export function lugarDoTexto({ janela, estrutura, direita, estruturaPorCima, pre
   const area = Math.min(COLUNA_DO_TEXTO + 2 * MARGEM_DO_TEXTO, livre);
   const coluna = Math.max(TEXTO_MINIMO, Math.min(COLUNA_DO_TEXTO, area - 2 * MARGEM_MINIMA));
   const margem = Math.max(MARGEM_MINIMA, Math.min(MARGEM_DO_TEXTO, Math.floor((area - coluna) / 2)));
-  const previa = direita === "previa" ? previaNoLugar(janela, esquerda, !!previaAmpliada) : null;
+  const previa = direita === "previa" ? previaNoLugar(janela, larguraDireita, !!previaAmpliada, vistaDaPrevia ?? "previa") : null;
   return { estrutura: lugarDaEstrutura, direita: larguraDireita, coluna, margem, previa };
 }
 

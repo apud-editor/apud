@@ -74,8 +74,10 @@
   white-space: pre-wrap;
 }
 
-/* O miolo rola, só na vertical. */
+/* O miolo rola, só na vertical. Quem segura a página ao mudar de largura é a Prévia (Previa.tsx, o ponto em pt): o navegador
+   não pode segurar junto ("overflow-anchor"), senão a correção vai duas vezes (R8d, linha 60). */
 .previa-miolo {
+  overflow-anchor: none;
   flex: 1 1 auto;
   min-height: 0;
   box-sizing: border-box;
@@ -112,15 +114,27 @@
   line-height: var(--letra-apoio-linha);
 }
 
-/* As páginas vêm do Typst como um SVG; aqui ele ocupa a largura do miolo. Abaixo de 1360 px, "Ampliar" põe a Prévia no lugar
-   do texto, com a página 1,25 vez maior (519 px × 1,25 = 649 px), no meio. */
+/* As páginas vêm do Typst como um SVG; aqui ele ocupa a largura do miolo. Abaixo de 1200 px, a Prévia ocupa o lugar do texto
+   (R8d), e a página fica no meio, sem passar do tamanho real (793 px de desenho, o mesmo da Prévia ampliada). */
 .previa-paginas {
   position: relative;
   width: 100%;
   margin: 0 auto;
 }
-.previa[data-ampliada="no-lugar"] .previa-paginas {
-  max-width: 649px;
+.previa[data-no-lugar] .previa-paginas {
+  max-width: 793px;
+}
+/* A troca "Texto | Prévia" no lugar do título. */
+.previa-troca {
+  display: inline-flex;
+  margin-left: calc(var(--esp-6) * -1);
+}
+/* Com "Texto" escolhido, a Prévia fica montada (a página não se perde), mas só o alto aparece (moldura.css). */
+.previa[data-vista="texto"] {
+  background: transparent;
+}
+.previa[data-vista="texto"] > :not(.md-gaveta__cabecalho) {
+  visibility: hidden;
 }
 .previa-paginas svg.typst-doc {
   position: relative;

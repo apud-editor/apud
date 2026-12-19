@@ -819,3 +819,12 @@ Eram as letras a e b do item 43 de `pendencias.md` e as linhas 5 (o resto), 49, 
 - **O Ctrl+S** (linha 50): salva na hora e o ponto do "Salvo" pisca; se falhar, o aviso aparece na primeira falha. No Editor de modelo, abre a janela de salvar o modelo quando há o que salvar.
 - **A obra apagada que voltava** (linha 64): apagar da Biblioteca lembra também as origens da obra; um trabalho antigo fica com a cópia "só neste trabalho", e "Pôr na biblioteca" esquece as origens lembradas.
 
+## Resolvidas na R8d, a Prévia e o Localizar (19/12/2026)
+Eram parte dos itens 32 e 37g de `pendencias.md` e as linhas 25, 26 e 59 a 63 da lista final; o detalhe está em `documentos/estado/R8d.md`.
+- **A Prévia cobria o texto abaixo de 1360 px** (linha 25; escolha do Francisco de 19/12/2026, que substitui a de 15/12/2026): de 1200 a 1359 px ela fica ao lado do texto (encolhe, e a Estrutura sai enquanto ela está aberta); abaixo de 1200 px ela fica no lugar do texto, com a troca "Texto | Prévia" no alto (Alt+P e o ícone da tira também trocam).
+- **O cartão do Ctrl+H cobria a ponta das linhas** a 1400 px (linha 26): passou de 340 para 312 px.
+- **O Localizar só lia o texto corrido** (item 32, linha 59): agora acha também nas citações, como aparecem ("(Silva, 2020, p. 5)"), nas referências cruzadas e nas notas de rodapé; o "Substituir" pula as citações e as referências cruzadas e diz quantas ficaram ("3 em citações não mudam"). A Abertura continua no item 32.
+- **"Ampliar" mudava de página** (linha 60): a Prévia guarda o ponto da página em pt, e não a altura da rolagem.
+- **A Prévia abria numa página e pulava para a do cursor** (linha 62): abre direto na página do cursor; enquanto não fica pronta, o carregando.
+- **"Página 18 de 33" ao lado do número 2 da folha** (linha 61): o alto diz "Página 2 · folha 18 de 33", ou um só quando são iguais ("Folha 3 de 33").
+- **A amostra da página do bloco tirava as citações e não desenhava os espaços** (item 37g em parte, linha 63).
