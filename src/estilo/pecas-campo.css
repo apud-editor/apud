@@ -27,6 +27,8 @@
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
   font-weight: var(--letra-base-peso);
+  /* O que não cabe termina em "…" (sem o foco): o nome da letra a 1000 px (R8g, linha 28). */
+  text-overflow: ellipsis;
 }
 .ap-campo__entrada::placeholder {
   color: var(--texto-2);

@@ -488,7 +488,8 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
         <section className="tt-secao" aria-labelledby="ob-titulo-das-obras">
           <div className="tt-secao__cabeca" hidden={todas.length === 0}>
             <h2 id="ob-titulo-das-obras" className="tt-secao__titulo">
-              {plural(todas.length, "obra", "obras")}
+              {/* Com filtro ou busca ligados, o número acompanha o que a lista mostra: "48 de 133 obras" (R8g, linha 38). */}
+              {vistas.length === todas.length ? plural(todas.length, "obra", "obras") : `${vistas.length} de ${plural(todas.length, "obra", "obras")}`}
             </h2>
             <span className="tt-secao__resto" />
             {leitura.tipo === "lendo" && esperaDosTrabalhos.visivel ? (

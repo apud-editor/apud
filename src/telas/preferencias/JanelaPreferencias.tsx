@@ -129,7 +129,8 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
         </span>
       }
       acoes={
-        <Botao altura={36} variante="principal" onClick={aoFechar}>
+        // As mudanças valem na hora: não há o que confirmar, e o Fechar fica com contorno (R8g, linha 39).
+        <Botao altura={36} onClick={aoFechar}>
           Fechar
         </Botao>
       }

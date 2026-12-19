@@ -100,6 +100,12 @@ describe("a tabela função → ícone (reforma-decisoes-visual.md, seção 4)",
     expect(visual).toContain("**Alça**");
   });
 
+  it("o “⋯” é desenhado pelo Apud (R8g): o desenho está no documento", () => {
+    expect(FUNCOES.mais.traco).toBe("desenhado:mais");
+    expect(visual).toContain("**Mais (⋯)**");
+    expect(visual).toContain("raio 1,8 em x 4,8, 12 e 19,2");
+  });
+
   it("o desenho do Destravado e dos outros desenhados é o do documento", () => {
     expect(visual).toContain(TRACOS["desenhado:destravado"][0].d!);
     expect(visual).toContain("M4 6H6M11 6H20M4 12H13M18 12H20M4 18H8M13 18H20");

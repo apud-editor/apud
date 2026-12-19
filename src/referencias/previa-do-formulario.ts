@@ -164,6 +164,20 @@ function amostraCom(tipo: TipoDeReferencia, ligados: ReadonlySet<ChaveMostrada>,
 }
 
 /**
+ * Uma obra de exemplo do tipo (R8g, linha 73): é o que a coluna "Como fica na lista" da janela "Nova obra" mostra, apagada,
+ * enquanto a pessoa ainda não escreveu o título. Leva os campos que o modelo mostra neste tipo (`mostrados`, se já se sabe) e
+ * que têm exemplo escrito; o resto fica de fora, para o exemplo não trazer "Amostra …" no meio da frase.
+ */
+export function obraDeExemploDoTipo(tipo: TipoDeReferencia, caso: string | undefined, mostrados: ReadonlySet<ChaveMostrada> | null): Referencia | null {
+  const campos = camposDoTipo(tipo, caso || undefined);
+  const ligados = new Set<ChaveMostrada>(campos.filter((c) => c.exemplo !== undefined && (!mostrados || mostrados.has(c.chave))).map((c) => c.chave));
+  const f = amostraCom(tipo, ligados, caso);
+  f.texto.titulo = "Título da obra";
+  const r = formularioParaReferencia(f, { existentes: [] });
+  return r.ok ? r.referencia : null;
+}
+
+/**
  * O que o formulário do tipo tem que o modelo mostra na referência: os campos de texto e, desde a 5f-4c, os
  * papéis, a obra original, as datas do julgamento e do depósito e o caso do tipo (`ChaveDoElemento`).
  *

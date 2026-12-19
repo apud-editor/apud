@@ -78,7 +78,7 @@ describe("buscar a obra de um PDF", () => {
     const { consultar } = comCrossref({});
     const r = await buscarObraDoPdf({ nome: "a.pdf", bytes: artigo("Pedagogia da autonomia", "10.1590/nao.existe") }, sinal(), { carregar, consultar });
     expect(r).toMatchObject({ tipo: "sem-obra", titulo: "Pedagogia da autonomia" });
-    if (r.tipo === "sem-obra") expect(r.motivo).toMatch(/^Achei o DOI 10\.1590\/nao\.existe no PDF, mas a busca não deu certo\. O Crossref não achou esse DOI/);
+    if (r.tipo === "sem-obra") expect(r.motivo).toMatch(/^Achei o DOI 10\.1590\/nao\.existe no PDF, mas a busca não deu certo\. Não achei esse DOI\./);
   });
 
   it("o arquivo que não abre (senha, estragado, não é PDF) vira 'não achei' com a mensagem dele", async () => {

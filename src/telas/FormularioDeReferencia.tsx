@@ -13,7 +13,7 @@ import type { PedacoDaLista } from "../citacoes/lista";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { deOndeVieram, fraseDaOrigem, TITULO_DA_CONFERENCIA_DO_PDF, tituloDaConferencia } from "../referencias/buscaDeObra";
 import { EscolhaDoTipo } from "./EscolhaDoTipo";
-import { esbocoDaReferencia, fazFalta, type ChaveMostrada } from "../referencias/previa-do-formulario";
+import { esbocoDaReferencia, fazFalta, obraDeExemploDoTipo, type ChaveMostrada } from "../referencias/previa-do-formulario";
 import { chaveSemLetra } from "../referencias/chave";
 import { paraMinusculas, pedeMinusculas } from "../referencias/minusculas";
 import type { ObraSemCitacao } from "../documento/modelo";
@@ -130,7 +130,7 @@ const comMinusculas = (tipo: TipoDeReferencia, chave: ChaveDoCampo) => chave ===
 const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: String(agora.getFullYear()), mes: String(agora.getMonth() + 1), dia: String(agora.getDate()) });
 
 /**
- * O formulário "Adicionar à mão": um por tipo, só com os campos que o tipo usa.
+ * O formulário de preencher à mão: um por tipo, só com os campos que o tipo usa.
  *
  * Os campos raros (5c-2, escolha do Francisco) abrem por um "+" junto do que
  * eles completam: o nome pelo qual a pessoa é conhecida e a sigla e a
@@ -194,6 +194,8 @@ export default function FormularioDeReferencia({
   const [mostrados, setMostrados] = useState<Set<ChaveMostrada> | null>(null);
   /** A referência pronta do que está no formulário (nula sem título); a anterior fica na tela enquanto a nova se monta. */
   const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
+  /** Na coluna "Como fica na lista" da janela, enquanto não há título: uma obra de exemplo do tipo, apagada (R8g, linha 73). */
+  const [exemplo, setExemplo] = useState<PedacoDaLista[] | null>(null);
   // O ponto dos campos vazios só vale numa fonte já cadastrada ou do DOI, ou depois que a pessoa começa a preencher.
   const comecou = !!base || !!rascunho || !!retomado || oQueFoiDigitado(f) !== inicial.current;
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
@@ -443,6 +445,23 @@ export default function FormularioDeReferencia({
     });
 
   /** Há outras pessoas da obra ou a obra original a abrir (o "+ Tradutor", o "+ Obra original"). */
+  const soExemplo = !!lugarDaPronta && !pronta;
+  useEffect(() => {
+    if (!estilo || !soExemplo) {
+      setExemplo(null);
+      return;
+    }
+    const obra = obraDeExemploDoTipo(f.tipo, f.subtipo, mostrados);
+    if (!obra) return setExemplo(null);
+    let vivo = true;
+    estilo
+      .montar([obra])
+      .then(([pedacos]) => vivo && setExemplo(pedacos?.length ? pedacos : null))
+      .catch(() => vivo && setExemplo(null));
+    return () => {
+      vivo = false;
+    };
+  }, [estilo, soExemplo, f.tipo, f.subtipo, mostrados]);
   const temOutros =
     papeisFechados.length > 0 ||
     (temObraOriginal(f.tipo) && !obraOriginalAberta);
@@ -453,9 +472,15 @@ export default function FormularioDeReferencia({
         {pronta ? (
           <MarcaDaFalta pedacos={pronta} />
         ) : (
-          <span className="form-ref__pronta-vazia">
-            Escreva o título para ver a referência.
-          </span>
+          <>
+            <span className={exemplo && soExemplo ? "ap-so-leitor" : "form-ref__pronta-vazia"}>Escreva o título para ver a referência.</span>
+            {/* A obra de exemplo, apagada, só enfeita: o leitor de tela ouve a frase de cima (R8g, linha 73). */}
+            {exemplo && soExemplo ? (
+              <span className="form-ref__pronta-exemplo" aria-hidden="true">
+                <MarcaDaFalta pedacos={exemplo} />
+              </span>
+            ) : null}
+          </>
         )}
       </p>
       {pronta && fraseDasFaltas(faltando) ? (

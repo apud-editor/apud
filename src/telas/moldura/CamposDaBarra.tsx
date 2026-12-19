@@ -111,6 +111,9 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
   const [alcance, setAlcance] = useState<AlcanceDoMenu>("iguais");
   const [leitura, setLeitura] = useState<ReturnType<typeof lerOContexto> | null>(null);
   const escolheu = useRef(false);
+  /** O valor que a pessoa escreveu no campo da barra e não valeu (80 pt): o menu abre com o "Outro…" aberto, com o texto e o
+   *  erro ao lado do campo, como o "Outro…" faz (R8g). `numero` refaz o menu quando vem outro erro com ele já aberto. */
+  const [rascunho, setRascunho] = useState<{ texto: string; erro: string; numero: number } | null>(null);
 
   useEffect(() => {
     if (campo.apagado) setAberto(false);
@@ -124,8 +127,15 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
     escolheu.current = false;
     setAberto(true);
   };
+  const mostrarOErro = (texto: string, erro: string) => {
+    // Sem bloco para mudar o menu não abre: o erro vai para o aviso.
+    if (campo.apagado || !alcanceDaTela) return void avisar({ texto: erro });
+    if (!aberto) abrir();
+    setRascunho((antes) => ({ texto, erro, numero: (antes?.numero ?? 0) + 1 }));
+  };
   const fechar = () => {
     setAberto(false);
+    setRascunho(null);
     if (!escolheu.current && !editor.isDestroyed) tirarAsBarras(editor.view);
   };
   const reler = () => alcanceDaTela && setLeitura(lerOContexto(editor, alcanceDaTela));
@@ -181,6 +191,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
     const onde = posicoes(l, mudam);
     if (feito.marca !== null) guardarAsBarras(feito.marca, onde);
     escolheu.current = true;
+    setRascunho(null);
     piscarAsBarras(editor.view, onde);
     anunciar(fraseDoLeitor(campo.rotulo, rotuloDoValor(id, escrito), frase));
     setAberto(false);
@@ -276,6 +287,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
     }));
     return (
       <Menu
+        key={rascunho?.numero ?? 0}
         {...comum}
         itens={[]}
         fileira={{
@@ -284,6 +296,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
           outro: {
             ...(fora ? { valor: fora } : {}),
             dica: "Escreva outro valor e aperte Enter",
+            ...(rascunho ? { inicial: { texto: rascunho.texto, erro: rascunho.erro } } : {}),
             aoConfirmar: (escrito) => {
               const lido = lerOOutro(id, escrito);
               if (!lido.ok) return lido.erro;
@@ -295,7 +308,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
     );
   };
 
-  return { aberto, abrir, fechar, menu, escreverNoCampo };
+  return { aberto, abrir, fechar, menu, escreverNoCampo, mostrarOErro };
 }
 
 /** O valor como a tela o diz ("11", "1,5", "ao centro"). */
@@ -329,9 +342,10 @@ export function CampoDeValorDaBarra(props: PropsDoUso & { largura: number }) {
   const confirmar = (escrito: string) => {
     const lido = lerOOutro(campo.id as "tamanho" | "entrelinha", escrito);
     setTexto(null);
-    if (!lido.ok) return void avisar({ texto: lido.erro });
+    // O erro aparece ao lado do campo, dentro do menu, como o "Outro…" faz, e não no canto da tela (R8g).
+    if (!lido.ok) return uso.mostrarOErro(escrito, lido.erro);
     const erro = uso.escreverNoCampo(lido.escrito);
-    if (erro) avisar({ texto: erro });
+    if (erro) uso.mostrarOErro(escrito, erro);
   };
 
   return (

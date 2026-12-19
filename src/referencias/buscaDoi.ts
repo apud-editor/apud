@@ -54,11 +54,11 @@ export async function consultarCrossref(doi: string, sinal: AbortSignal, opcoes:
 
 const MENSAGENS: Record<ErroDaConsulta, string> = {
   "nao-existe":
-    "O Crossref não achou esse DOI. Confira se ele está completo e sem erro de digitação. Alguns DOIs não estão no Crossref: nesse caso, use “Adicionar à mão”.",
-  "sem-internet": "Não consegui falar com o Crossref. Confira a conexão com a internet e tente de novo.",
-  servico: "O Crossref não está respondendo agora. Tente de novo daqui a pouco.",
-  demorou: "O Crossref demorou demais para responder. Tente de novo.",
-  "fora-do-esperado": "O Crossref respondeu de um jeito que o Apud não entendeu. Use “Adicionar à mão” para cadastrar esta obra.",
+    "Não achei esse DOI. Confira se ele está completo e sem erro de digitação. Alguns DOIs não estão na base de busca: nesse caso, preencha à mão.",
+  "sem-internet": "Não consegui buscar a obra. Confira a internet ou preencha à mão.",
+  servico: "A busca não está respondendo agora. Tente de novo daqui a pouco ou preencha à mão.",
+  demorou: "A busca demorou demais. Tente de novo ou preencha à mão.",
+  "fora-do-esperado": "A busca respondeu de um jeito que o Apud não entendeu. Preencha à mão.",
 };
 
 export const MENSAGEM_DO_DOI_VAZIO = "Cole o DOI da obra no campo.";

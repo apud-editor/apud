@@ -146,7 +146,7 @@ export function JanelaExportarObras({ grupos, nomeDoArquivo, levar, aoFechar }: 
         ) : null}
         <div className="levar-obras__bloco">
           <span className="levar-obras__rotulo">Formato</span>
-          <EscolhaComDescricao rotulo="Formato do arquivo" valor={formato} aoMudar={setFormato} opcoes={FORMATOS_DE_OBRAS.map((f) => ({ valor: f, rotulo: DADOS_DO_FORMATO[f].nome, descricao: DADOS_DO_FORMATO[f].frase }))} />
+          <EscolhaComDescricao rotulo="Formato do arquivo" valor={formato} aoMudar={setFormato} opcoes={FORMATOS_DE_OBRAS.map((f) => ({ valor: f, rotulo: DADOS_DO_FORMATO[f].nome }))} />
         </div>
         {espera.visivel ? (
           <span className="levar-obras__espera" role="status">

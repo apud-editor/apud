@@ -1,6 +1,6 @@
 // R8a (linha 18): o texto de um botão que fica só com o ícone some só da vista. Com `display: none` ele sumia também do leitor
 // de tela, e o `data-dica` (a dica do mouse) não é nome: "Importar…" e "Exportar…" da coluna Referências, a 1000 px, ficavam
-// "button" sem nome. Este teste barra o `display: none` em qualquer regra que esconda o texto de um botão.
+// "button" sem nome (na R8g os dois foram para o menu do ⋯, e a regra da coluna saiu). Este teste barra o `display: none` em qualquer regra que esconda o texto de um botão.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -24,7 +24,6 @@ describe("o texto de um botão que fica só com o ícone", () => {
   });
 
   it.each([
-    ["obras.css", '.ob-g-acoes > .ap-botao[data-variante="quieto"] .ap-botao__texto'],
     ["citar.css", ".obras-da-gaveta__selecionar .ap-botao[aria-pressed] .ap-botao__texto"],
   ])("%s: %s some só da vista", (arq, seletor) => {
     const r = regras(readFileSync(join(__dirname, arq), "utf8")).find((x) => x.seletor === seletor);

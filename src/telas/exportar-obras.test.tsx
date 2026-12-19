@@ -44,13 +44,15 @@ describe("a janela “Exportar obras” (M-51, R6j)", () => {
   const doPe = (texto: string) => Array.from(janela()!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === texto)!;
   const esperar = () => act(async () => new Promise((r) => setTimeout(r, 50)));
 
-  it("o botão “Exportar…” abre a janela com os três formatos, dizendo para que serve cada um; o CSL-JSON vem escolhido", async () => {
+  it("o botão “Exportar…” abre a janela com os três formatos, só com os nomes (sem a frase de cada um, R8g); o CSL-JSON vem escolhido", async () => {
     await montar([obra("a", "Silva")]);
     expect(botao().textContent).toContain("Exportar…");
     await act(async () => botao().click());
     expect(janela()?.textContent).toContain("Exportar obras");
     expect(janela()?.textContent).toContain("1 obra");
-    expect(escolha("CSL-JSON").textContent).toContain("Não perde nada");
+    expect(escolha("CSL-JSON").textContent).toBe("CSL-JSON");
+    expect(escolha("BibTeX").textContent).toBe("BibTeX");
+    expect(escolha("RIS").textContent).toBe("RIS");
     expect(escolha("BibTeX")).toBeTruthy();
     expect(escolha("RIS")).toBeTruthy();
     expect(escolha("CSL-JSON").getAttribute("aria-checked")).toBe("true");

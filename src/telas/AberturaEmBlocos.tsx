@@ -13,6 +13,7 @@ import { estrutura } from "../documento/estrutura";
 import type { TitulosDoTrabalho } from "../editor/titulos";
 import { opcoesEntreOsCartoes, type OpcaoEntre } from "./mais-da-abertura";
 import MenuDeAdicionar from "./MenuDeAdicionar";
+import ResumoDaAbertura from "./ResumoDaAbertura";
 import type { PedidoDaAbertura } from "./pecas-da-abertura";
 import { AbelhaDaEspera } from "../marca/Marca";
 import MiniaturaDoPdf from "./MiniaturaDoPdf";
@@ -60,7 +61,6 @@ import {
   comIdiomaDoResumo,
   opcoesDeAdicionar,
   problemaDoOutroIdioma,
-  resumoDaAbertura,
   situacaoDoBloco,
   notaDaNorma,
   quemPede,
@@ -503,7 +503,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
             <IconeDaPeca nome="abrir-lista" tamanho={18} />
           </span>
           <span className="ab-divisor-nome">Abertura</span>
-          <span className="ab-recolhida-nomes">{resumoDaAbertura(blocos)}</span>
+          <ResumoDaAbertura blocos={blocos} />
         </button>
         <MenuDeAdicionar
           aberto={menuAberto}

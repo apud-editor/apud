@@ -168,7 +168,7 @@ describe("buscarPorEndereco", () => {
     if (r.tipo !== "achou") return;
     expect(r.origem).toBe("página");
     expect(r.via).toBe("pagina");
-    expect(r.avisos[0]).toContain("O Crossref não deu os dados do DOI 10.5555/rev.v12i1.1234");
+    expect(r.avisos[0]).toContain("Não consegui buscar os dados do DOI 10.5555/rev.v12i1.1234");
     expect(r.referencia.titulo).toBe("Práticas de leitura na escola pública");
   });
 

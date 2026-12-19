@@ -62,10 +62,19 @@
   font-weight: 600;
 }
 .ab-recolhida-nomes {
+  position: relative;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   color: var(--texto-2);
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* O gêmeo mede os nomes inteiros (ResumoDaAbertura): fora da vista e fora do leitor de tela. */
+.ab-recolhida-gemeo {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
   white-space: nowrap;
 }
 

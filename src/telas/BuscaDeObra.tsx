@@ -233,9 +233,9 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             id="busca-de-obra"
             // Alt+R leva o foco para cá, e não para o cadeado "Travar as obras" que vem antes (R8a, linha 14).
             data-foco-da-peca=""
-            rotulo={junto ? "Buscar obra, ou colar DOI, ISBN ou endereço" : "Buscar por DOI, ISBN, endereço ou título"}
+            rotulo={junto ? "Buscar obra ou colar DOI, ISBN ou endereço" : "Buscar por DOI, ISBN, endereço ou título"}
             value={texto}
-            placeholder={junto ? "Buscar obra, ou colar DOI, ISBN ou endereço" : "Cole o DOI, o ISBN ou o endereço, ou escreva o título"}
+            placeholder={junto ? "Buscar obra ou colar DOI" : "Cole o DOI, o ISBN ou o endereço, ou escreva o título"}
             autoComplete="off"
             spellCheck={false}
             readOnly={buscando}

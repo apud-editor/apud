@@ -45,7 +45,7 @@ export const FUNCOES = {
   apagar: f("Apagar (comum)", "iconoir:trash"),
   preferencias: f("Preferências", "desenhado:preferencias"),
   grade: f("Grade", "iconoir:view-grid"),
-  mais: f("Mais (⋯)", "iconoir:more-horiz"),
+  mais: f("Mais (⋯)", "desenhado:mais"),
   mover: f("Mover (a alça)", "desenhado:alca"),
   ampliar: f("Ampliar e reduzir (a Prévia)", "iconoir:expand"),
   reduzir: f("Ampliar e reduzir (a Prévia)", "iconoir:collapse"),

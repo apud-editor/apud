@@ -1488,8 +1488,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   }, [avisoDoModelo]);
   useEffect(() => {
     if (!exportado) return;
-    return avisar({
+    const tirar = avisar({
       texto: `${exportado.salvo}: ${nomeDoCaminho(exportado.onde)}`,
+      // Fica até a pessoa agir ou voltar a escrever (R8g): ela pode demorar a olhar o Word ou a pasta.
+      fica: true,
       // Só o programa instalado tem uma pasta para mostrar e um programa para abrir o arquivo (na prévia do navegador ele vai para os downloads).
       ...(rodandoNoPrograma
         ? {
@@ -1501,7 +1503,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         : {}),
       aoSumir: () => setExportado((atual) => (atual === exportado ? null : atual)),
     });
-  }, [exportado]);
+    // Voltar a escrever (qualquer mudança no trabalho) tira o aviso.
+    const aoVoltarAEscrever = () => {
+      tirar();
+      setExportado(null);
+    };
+    mudancas.addEventListener("mudou", aoVoltarAEscrever);
+    return () => {
+      mudancas.removeEventListener("mudou", aoVoltarAEscrever);
+      tirar();
+    };
+  }, [exportado, mudancas]);
   useEffect(() => {
     if (!erroDeExportar) return;
     return avisar({

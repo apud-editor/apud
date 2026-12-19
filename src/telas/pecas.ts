@@ -28,6 +28,7 @@ import {
 } from "../documento/modelo";
 import { camposDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../forma/pecas";
 import { valorEfetivo } from "../modelos/herdar";
+import { textoNaTela } from "../modelos/valores";
 import { alternarDestaque, comPersonalizar, ehEsteTamanho, type AplicarA, type Escrita, type LinhaDaJanelinha } from "../editor/janelinha";
 import { lacunaDaSoltura, type Faixa as FaixaNaTela } from "../editor/mover";
 import { elemento as definicaoDoElemento, LUGARES_DO_SUBTITULO, LUGARES_NA_BANCA, PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
@@ -328,7 +329,7 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
   linhas.push(
     comPersonalizar(
       linha("Espaço antes", "espaço antes", ESPACOS.map((e) => ({ rotulo: e.rotulo, escrito: e.escrito, ativa: ehEsteTamanho(espacoAntes?.valor, e.tamanho) }))),
-      [{ rotulo: "Espaço antes", propriedade: "espaço antes", valor: espacoAntes?.texto ?? "nenhuma", unidade: "linha" }],
+      [{ rotulo: "Espaço antes", propriedade: "espaço antes", valor: espacoAntes ? textoNaTela("espaço antes", espacoAntes.texto) : "nenhum", unidade: "linha" }],
       "1,5 linha, 6 pt, meia linha",
     ),
   );
