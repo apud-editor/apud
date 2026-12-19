@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
+import { alturaNaPrevia, lugarDoBloco, pontoDaRolagem, rolagemDoPonto, rolagemPara, rotuloDaPagina, type PosicaoDoBloco } from "./acompanhar";
 
 const posicoes: PosicaoDoBloco[] = [
   [0, 1, 85],
@@ -32,5 +32,49 @@ describe("prévia acompanhando o cursor", () => {
     expect(rolagemPara(500, 300, 600)).toBeNull();
     expect(rolagemPara(1500, 300, 600)).toBe(1300);
     expect(rolagemPara(100, 900, 600)).toBe(0);
+  });
+});
+
+describe("a Prévia não se perde quando muda de largura (R8d, linha 60 da lista final)", () => {
+  it("o ponto guardado em pt volta ao mesmo lugar com outra escala", () => {
+    // A 1×, rolagem 5000 e 600 px visíveis: o ponto a um terço fica em (5000 + 200 - 24) pt.
+    const ponto = pontoDaRolagem(5000, 600, 24, 1);
+    expect(ponto).toBe(5176);
+    // "Ampliar" (escala 1,4): a mesma altura do desenho continua a um terço da altura visível.
+    const ampliada = rolagemDoPonto(ponto, 600, 24, 1.4);
+    expect(pontoDaRolagem(ampliada, 600, 24, 1.4)).toBeCloseTo(ponto, 0);
+    // "Reduzir" volta à rolagem de antes.
+    expect(rolagemDoPonto(ponto, 600, 24, 1)).toBe(5000);
+  });
+
+  it("o jeito antigo (multiplicar a rolagem pela razão das larguras) erra a página; o ponto não erra", () => {
+    // Com o topo do desenho e o terço da altura, multiplicar a rolagem pela razão leva a outro ponto do desenho.
+    const antes = 5000;
+    const multiplicada = antes * 1.4;
+    expect(pontoDaRolagem(multiplicada, 600, 24, 1.4)).not.toBeCloseTo(pontoDaRolagem(antes, 600, 24, 1), 0);
+    expect(pontoDaRolagem(rolagemDoPonto(pontoDaRolagem(antes, 600, 24, 1), 600, 24, 1.4), 600, 24, 1.4)).toBeCloseTo(
+      pontoDaRolagem(antes, 600, 24, 1),
+      0,
+    );
+  });
+
+  it("perto do começo a rolagem não fica negativa", () => {
+    expect(rolagemDoPonto(10, 600, 24, 1)).toBe(0);
+  });
+});
+
+describe("o número da página no alto da Prévia (R8d, linha 61 da lista final)", () => {
+  it("o número impresso primeiro, e a conta das folhas depois", () => {
+    expect(rotuloDaPagina(18, 33, [[4, "3"], [18, "17"]])).toBe("Página 17 · folha 18 de 33");
+  });
+  it("quando os dois são iguais, um só", () => {
+    expect(rotuloDaPagina(5, 33, [[5, "5"]])).toBe("Folha 5 de 33");
+  });
+  it("folha sem número (a capa, a folha de rosto): um só", () => {
+    expect(rotuloDaPagina(1, 33, [[4, "3"]])).toBe("Folha 1 de 33");
+    expect(rotuloDaPagina(3, 33, [])).toBe("Folha 3 de 33");
+  });
+  it("número em romanos também vale", () => {
+    expect(rotuloDaPagina(3, 33, [[3, "iii"]])).toBe("Página iii · folha 3 de 33");
   });
 });

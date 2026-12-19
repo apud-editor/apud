@@ -23,12 +23,14 @@ interface Props {
   children: ReactNode | null;
   /** Por cima do texto, como camada (a Estrutura pedida com uma coluna aberta, na janela estreita). */
   porCima?: boolean;
+  /** Só o alto da camada aparece (R8d: a Prévia no lugar do texto, com "Texto" escolhido na troca). O resto fica montado. */
+  soOAlto?: boolean;
   /** O nome da área, para o leitor de tela e para o F6. */
   rotulo: string;
 }
 
 /** A caixa da gaveta: anima a largura e guarda o conteúdo de quem está fechando até o fim da animação. */
-export function GavetaDaMoldura({ lado, largura, larguraDaCamada, children, porCima, rotulo }: Props) {
+export function GavetaDaMoldura({ lado, largura, larguraDaCamada, children, porCima, soOAlto, rotulo }: Props) {
   const aberta = children !== null && children !== undefined && children !== false;
   const [fechando, setFechando] = useState<ReactNode | null>(null);
   const ultimo = useRef<ReactNode | null>(null);
@@ -68,6 +70,7 @@ export function GavetaDaMoldura({ lado, largura, larguraDaCamada, children, porC
       data-camada={camada ? "" : undefined}
       // A camada que não ocupa lugar ao lado do texto (a Prévia abaixo de 1360 px): é ela que entra deslizando.
       data-solta={camada && (aberta ? largura : 0) === 0 ? "" : undefined}
+      data-so-o-alto={soOAlto && aberta ? "" : undefined}
       data-area={aberta ? rotulo : undefined}
       style={{ width: aberta ? largura : 0 }}
       // Fechando: o conteúdo ainda aparece, mas não recebe o mouse nem o teclado.
@@ -82,11 +85,13 @@ export function GavetaDaMoldura({ lado, largura, larguraDaCamada, children, porC
   );
 }
 
-/** O cabeçalho de 40 px da gaveta: o título, o que a gaveta mostra ao lado dele, e o ✕. Fica parado; o resto rola. */
-export function CabecalhoDaGaveta({ titulo, apoio, children, aoFechar, nomeDoFechar }: { titulo: ReactNode; apoio?: ReactNode; children?: ReactNode; aoFechar: () => void; nomeDoFechar: string }) {
+/** O cabeçalho de 40 px da gaveta: o título, o que a gaveta mostra ao lado dele, e o ✕. Fica parado; o resto rola.
+ *  `inicio` toma o lugar do título à vista (a troca "Texto | Prévia", R8d); o título fica para o leitor de tela. */
+export function CabecalhoDaGaveta({ titulo, inicio, apoio, children, aoFechar, nomeDoFechar }: { titulo: ReactNode; inicio?: ReactNode; apoio?: ReactNode; children?: ReactNode; aoFechar: () => void; nomeDoFechar: string }) {
   return (
     <div className="md-gaveta__cabecalho">
-      <h2 className="md-gaveta__titulo">{titulo}</h2>
+      <h2 className={inicio ? "ap-so-leitor" : "md-gaveta__titulo"}>{titulo}</h2>
+      {inicio}
       {apoio ? <span className="md-gaveta__apoio">{apoio}</span> : null}
       <span className="md-gaveta__resto" />
       {children}

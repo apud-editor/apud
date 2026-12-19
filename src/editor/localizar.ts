@@ -2,8 +2,13 @@
 // achar as palavras no texto, dizer qual é a atual, desenhá-las (decorações) e trocar uma ou todas. A barrinha do Ctrl+F e o
 // cartão do Ctrl+H (TelaDoLocalizar.tsx) só pedem coisas a ele.
 //
-// - Procura-se no texto dos parágrafos, títulos, listas, citações longas, legendas e células. Não se procura dentro de uma
-//   citação, de uma nota de rodapé nem na Abertura (a citação é uma peça só, e a nota e a Abertura não são o texto corrido).
+// - Procura-se no texto dos parágrafos, títulos, listas, citações longas, legendas e células; e, desde a R8d (linha 59 da lista
+//   final), também no texto que as peças mostram na tela: a citação ("(Silva, 2020, p. 5)"), a referência cruzada ("Tabela 2")
+//   e o texto da nota de rodapé (com as citações de dentro dela). A peça achada fica marcada inteira (a nota, pelo número dela).
+//   A lista de referências do fim fica de fora (ela sai das obras), e a Abertura também, por enquanto (pendência da R8d).
+// - A contagem soma tudo, na ordem do trabalho.
+// - "Substituir" só troca no texto corrido e no texto das notas: as citações, as referências cruzadas e as citações de dentro
+//   das notas são puladas, e o cartão diz quantas ficaram de fora.
 // - Não há expressão regular: o que se escreve vale como texto.
 // - "Diferenciar maiúsculas e minúsculas" e "Ignorar acentos" são os dois interruptores do cartão.
 // - Uma palavra achada não atravessa um parágrafo nem uma citação.
@@ -15,6 +20,8 @@ import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } 
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { textoDoParagrafo } from "./modo-foco";
+import type { NotaDeRodape } from "../documento/modelo";
+import type { PedacoDaNotaNaBusca } from "./notas";
 
 export interface OpcoesDaBusca {
   /** "Diferenciar maiúsculas e minúsculas". */
@@ -23,10 +30,53 @@ export interface OpcoesDaBusca {
   ignorarAcentos: boolean;
 }
 
-/** Uma palavra achada, em posições do documento (o fim fica de fora). */
+/** Onde a palavra foi achada: no texto corrido, numa citação, numa referência cruzada ou numa nota de rodapé. */
+export type OndeFoiAchado = "texto" | "citacao" | "referencia" | "nota";
+
+/** Uma palavra achada, em posições do documento (o fim fica de fora). Numa peça (citação, referência, nota), de/ate é a peça
+ *  inteira: é ela que fica marcada. */
 export interface Achado {
   de: number;
   ate: number;
+  /** Sem isto, no texto corrido. */
+  onde?: OndeFoiAchado;
+  /** Numa nota: o trecho de texto e as letras dentro dele (para a troca); ou a peça de dentro da nota, que não se troca. */
+  naNota?: { trecho: number; de: number; ate: number } | { trecho: null; peca: "citacao" | "referencia" };
+}
+
+/** O que as peças do texto mostram na tela, para a busca (a tela do trabalho sabe; sem isto, as peças ficam de fora). */
+export interface LeituraDasPecas {
+  /** O texto da citação ou da referência cruzada, como sai na tela; null se o nó não é uma delas. */
+  textoDaPeca: (no: NoPM) => { texto: string; onde: "citacao" | "referencia" } | null;
+  /** O texto da nota de rodapé em pedaços; null se o nó não é uma nota. */
+  pedacosDaNota: (no: NoPM) => PedacoDaNotaNaBusca[] | null;
+  /** Avisam quando o texto das peças muda (as citações ficam prontas, a norma muda): a busca se refaz. */
+  mudancas?: EventTarget[];
+}
+
+/** A palavra pode ser trocada pelo "Substituir": no texto corrido e no texto da nota (fora das citações de dentro dela). */
+export const podeTrocar = (a: Achado): boolean => !a.onde || a.onde === "texto" || (a.onde === "nota" && a.naNota?.trecho != null);
+
+/** Quantas palavras achadas o "Substituir" pula, por tipo de peça. */
+export function contarOsDeFora(achados: readonly Achado[]): { citacoes: number; referencias: number } {
+  let citacoes = 0;
+  let referencias = 0;
+  for (const a of achados) {
+    if (podeTrocar(a)) continue;
+    const peca = a.onde === "nota" ? (a.naNota && a.naNota.trecho === null ? a.naNota.peca : "citacao") : a.onde;
+    if (peca === "referencia") referencias++;
+    else citacoes++;
+  }
+  return { citacoes, referencias };
+}
+
+/** A frase da linha de apoio do cartão: "3 em citações não mudam". Vazia quando nada fica de fora. */
+export function fraseDosDeFora({ citacoes, referencias }: { citacoes: number; referencias: number }): string {
+  const partes: string[] = [];
+  if (citacoes) partes.push(`${citacoes} em ${citacoes === 1 ? "citação" : "citações"}`);
+  if (referencias) partes.push(`${referencias} em ${referencias === 1 ? "referência cruzada" : "referências cruzadas"}`);
+  if (!partes.length) return "";
+  return `${partes.join(" e ")} ${citacoes + referencias === 1 ? "não muda" : "não mudam"}`;
 }
 
 /** O texto como a busca o lê (sem maiúsculas e sem acentos, conforme as opções) e, para cada letra dele, de onde veio no original. */
@@ -65,17 +115,42 @@ export function acharNaLinha(texto: string, consulta: string, opcoes: OpcoesDaBu
   return achados;
 }
 
-/** As palavras achadas no documento todo, na ordem. */
-export function acharNoTexto(doc: NoPM, consulta: string, opcoes: OpcoesDaBusca): Achado[] {
+/** As palavras achadas no documento todo, na ordem: no texto corrido e, com a leitura das peças, nelas também. */
+export function acharNoTexto(doc: NoPM, consulta: string, opcoes: OpcoesDaBusca, leitura?: LeituraDasPecas | null): Achado[] {
   if (!consulta) return [];
   const achados: Achado[] = [];
   doc.descendants((no, pos) => {
     if (!no.isTextblock) return true;
     const { texto, posicoes, tamanhos } = textoDoParagrafo(no);
     const inicio = pos + 1;
+    const doParagrafo: Achado[] = [];
     for (const a of acharNaLinha(texto, consulta, opcoes)) {
-      achados.push({ de: inicio + posicoes[a.de]!, ate: inicio + posicoes[a.ate - 1]! + tamanhos[a.ate - 1]! });
+      doParagrafo.push({ de: inicio + posicoes[a.de]!, ate: inicio + posicoes[a.ate - 1]! + tamanhos[a.ate - 1]! });
     }
+    // As peças do parágrafo: a palavra não atravessa a borda de uma peça, nem a de um pedaço da nota.
+    if (leitura) {
+      let temPeca = false;
+      no.forEach((filho, deslocamento) => {
+        if (filho.isText) return;
+        const de = inicio + deslocamento;
+        const ate = de + filho.nodeSize;
+        const peca = leitura.textoDaPeca(filho);
+        if (peca) {
+          for (const _ of acharNaLinha(peca.texto, consulta, opcoes)) doParagrafo.push({ de, ate, onde: peca.onde });
+          temPeca = true;
+          return;
+        }
+        const pedacos = leitura.pedacosDaNota(filho);
+        if (!pedacos) return;
+        for (const p of pedacos)
+          for (const a of acharNaLinha(p.texto, consulta, opcoes))
+            doParagrafo.push({ de, ate, onde: "nota", naNota: p.trecho === null ? { trecho: null, peca: p.peca } : { trecho: p.trecho, de: a.de, ate: a.ate } });
+        temPeca = true;
+      });
+      // A ordem do trabalho: as peças entram onde estão na frase (a ordenação é estável: dentro da peça, a ordem dela).
+      if (temPeca) doParagrafo.sort((a, b) => a.de - b.de);
+    }
+    achados.push(...doParagrafo);
     return false;
   });
   return achados;
@@ -96,22 +171,62 @@ export function proximoAchado(achados: readonly Achado[], desde: number, passo: 
   return achados.length - 1;
 }
 
-/** Troca uma palavra achada por `por`: a mudança, com o cursor depois do que entrou. */
-export function substituirUm(estado: EditorState, achado: Achado, por: string): Transaction {
+/** A nota com as trocas feitas num trecho de texto dela (de trás para a frente, para as posições de antes valerem). */
+function notaComAsTrocas(dados: NotaDeRodape, trocas: readonly { trecho: number; de: number; ate: number }[], por: string): NotaDeRodape {
+  const trechos = dados.trechos.slice();
+  for (const t of [...trocas].sort((a, b) => b.de - a.de)) {
+    const atual = trechos[t.trecho];
+    if (!atual || !("texto" in atual) || typeof atual.texto !== "string") continue;
+    trechos[t.trecho] = { ...atual, texto: atual.texto.slice(0, t.de) + por + atual.texto.slice(t.ate) };
+  }
+  return { ...dados, trechos };
+}
+
+/** Troca uma palavra achada por `por`: a mudança, com o cursor depois do que entrou. null se ela está numa peça que não se
+ *  troca (a citação, a referência cruzada, a citação de dentro da nota). */
+export function substituirUm(estado: EditorState, achado: Achado, por: string): Transaction | null {
+  if (!podeTrocar(achado)) return null;
+  if (achado.onde === "nota" && achado.naNota && achado.naNota.trecho !== null) {
+    const no = estado.doc.nodeAt(achado.de);
+    if (!no?.attrs.dados) return null;
+    return estado.tr.setNodeMarkup(achado.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, [achado.naNota], por) });
+  }
   const tr = estado.tr.insertText(por, achado.de, achado.ate);
   return tr.setSelection(TextSelection.create(tr.doc, Math.min(achado.de + por.length, tr.doc.content.size)));
 }
 
 /**
- * Troca todas as palavras achadas, de trás para a frente (as posições de antes continuam valendo), numa mudança só: o
- * Ctrl+Z as desfaz de uma vez. Devolve a mudança e quantas trocas foram; null sem achados.
+ * Troca todas as palavras achadas que podem ser trocadas, de trás para a frente (as posições de antes continuam valendo), numa
+ * mudança só: o Ctrl+Z as desfaz de uma vez. Devolve a mudança (null sem nada para trocar), quantas trocas foram e quantas
+ * ficaram de fora (nas citações e nas referências cruzadas); null sem achados.
  */
-export function substituirTodos(estado: EditorState, consulta: string, opcoes: OpcoesDaBusca, por: string): { tr: Transaction; quantas: number } | null {
-  const achados = acharNoTexto(estado.doc, consulta, opcoes);
+export function substituirTodos(
+  estado: EditorState,
+  consulta: string,
+  opcoes: OpcoesDaBusca,
+  por: string,
+  leitura: LeituraDasPecas | null = leituraDoEstado(estado),
+): { tr: Transaction | null; quantas: number; deFora: { citacoes: number; referencias: number } } | null {
+  const achados = acharNoTexto(estado.doc, consulta, opcoes, leitura);
   if (!achados.length) return null;
   const tr = estado.tr;
-  for (let i = achados.length - 1; i >= 0; i--) tr.insertText(por, achados[i]!.de, achados[i]!.ate);
-  return { tr, quantas: achados.length };
+  let quantas = 0;
+  // As trocas de cada nota vão juntas, numa mudança da nota.
+  const nasNotas = new Map<number, { trecho: number; de: number; ate: number }[]>();
+  for (const a of achados) if (a.onde === "nota" && a.naNota && a.naNota.trecho !== null) nasNotas.set(a.de, [...(nasNotas.get(a.de) ?? []), a.naNota]);
+  const feitas = new Set<number>();
+  for (let i = achados.length - 1; i >= 0; i--) {
+    const a = achados[i]!;
+    if (!podeTrocar(a)) continue;
+    quantas++;
+    if (a.onde === "nota") {
+      if (feitas.has(a.de)) continue;
+      feitas.add(a.de);
+      const no = tr.doc.nodeAt(a.de);
+      if (no?.attrs.dados) tr.setNodeMarkup(a.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, nasNotas.get(a.de) ?? [], por) });
+    } else tr.insertText(por, a.de, a.ate);
+  }
+  return { tr: quantas ? tr : null, quantas, deFora: contarOsDeFora(achados) };
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -129,7 +244,13 @@ const VAZIO: EstadoDoLocalizar = { consulta: "", diferenciar: false, ignorarAcen
 
 export const localizarAgora = (estado: EditorState): EstadoDoLocalizar => CHAVE.getState(estado) ?? VAZIO;
 
-type Pedido = { consulta?: string; diferenciar?: boolean; ignorarAcentos?: boolean; atual?: number | null; partindoDe?: number };
+type Pedido = { consulta?: string; diferenciar?: boolean; ignorarAcentos?: boolean; atual?: number | null; partindoDe?: number; refazer?: true };
+
+/** A leitura das peças que o editor recebeu (a extensão configurada pela tela do trabalho), ou null. */
+export function leituraDoEstado(estado: EditorState): LeituraDasPecas | null {
+  const plugin = CHAVE.get(estado) as (Plugin & { spec: { leitura?: LeituraDasPecas | null } }) | undefined;
+  return plugin?.spec.leitura ?? null;
+}
 
 /** Diz ao texto o que se procura (e as opções). A atual passa a ser a primeira depois do cursor. Só desenho: não entra no Ctrl+Z. */
 export function procurar(view: EditorView, pedido: { consulta: string } & Partial<OpcoesDaBusca>) {
@@ -140,11 +261,21 @@ export function procurar(view: EditorView, pedido: { consulta: string } & Partia
 export function andarNosAchados(view: EditorView, passo: 1 | -1): Achado | null {
   const e = localizarAgora(view.state);
   if (!e.achados.length) return null;
-  const desde = e.atual === null ? view.state.selection.from : passo === 1 ? e.achados[e.atual]!.ate - 1 : e.achados[e.atual]!.de;
-  const i = proximoAchado(e.achados, desde, passo, e.atual !== null);
+  // Com uma atual, a seguinte é a do lado na lista (várias palavras podem estar na mesma peça, com as mesmas posições).
+  const n = e.achados.length;
+  const i = e.atual !== null ? (e.atual + passo + n) % n : proximoAchado(e.achados, view.state.selection.from, passo, false);
   if (i === null) return null;
   view.dispatch(view.state.tr.setMeta(CHAVE, { atual: i } satisfies Pedido).setMeta("addToHistory", false));
   return e.achados[i]!;
+}
+
+/** Faz da palavra `i` a atual. Devolve a palavra. */
+export function irParaOAchado(view: EditorView, i: number): Achado | null {
+  const e = localizarAgora(view.state);
+  const a = e.achados[i];
+  if (!a) return null;
+  view.dispatch(view.state.tr.setMeta(CHAVE, { atual: i } satisfies Pedido).setMeta("addToHistory", false));
+  return a;
 }
 
 /** Tira a busca (as palavras param de aparecer). */
@@ -153,20 +284,25 @@ export function limparABusca(view: EditorView) {
   view.dispatch(view.state.tr.setMeta(CHAVE, { consulta: "", atual: null } satisfies Pedido).setMeta("addToHistory", false));
 }
 
-function recalcular(doc: NoPM, e: EstadoDoLocalizar, atualAntes: Achado | null, desde: number): EstadoDoLocalizar {
-  const achados = acharNoTexto(doc, e.consulta, e);
+function recalcular(doc: NoPM, e: EstadoDoLocalizar, atualAntes: Achado | null, desde: number, leitura: LeituraDasPecas | null): EstadoDoLocalizar {
+  const achados = acharNoTexto(doc, e.consulta, e, leitura);
   if (!achados.length) return { ...e, achados, atual: null };
   // A atual continua sendo a mesma palavra, se ela ainda está lá; senão, a primeira depois do ponto de partida.
   const mesma = atualAntes ? achados.findIndex((a) => a.de === atualAntes.de && a.ate === atualAntes.ate) : -1;
   return { ...e, achados, atual: mesma >= 0 ? mesma : proximoAchado(achados, desde, 1, false) };
 }
 
-export const localizarNoTexto = Extension.create({
+export const localizarNoTexto = Extension.create<{ leitura: LeituraDasPecas | null }>({
   name: "localizarNoTexto",
+  addOptions() {
+    return { leitura: null };
+  },
   addProseMirrorPlugins() {
+    const leitura = this.options.leitura;
     return [
       new Plugin<EstadoDoLocalizar>({
         key: CHAVE,
+        leitura,
         state: {
           init: () => VAZIO,
           apply(tr, valor, _antes, depois) {
@@ -174,28 +310,47 @@ export const localizarNoTexto = Extension.create({
             if (!pedido && !tr.docChanged) return valor;
             const atualAntes = valor.atual !== null ? (valor.achados[valor.atual] ?? null) : null;
             let e = valor;
+            if (pedido?.refazer) return e.consulta ? recalcular(depois.doc, e, atualAntes, depois.selection.from, leitura) : valor;
             if (pedido) {
-              const { atual, partindoDe, ...mudancas } = pedido;
+              const { atual, partindoDe, refazer: _r, ...mudancas } = pedido;
               e = { ...valor, ...mudancas };
               // Uma troca só da atual (as setas): os achados são os mesmos.
               if (atual !== undefined && !("consulta" in mudancas) && !("diferenciar" in mudancas) && !("ignorarAcentos" in mudancas)) return { ...e, atual };
               if (!e.consulta) return { ...e, achados: [], atual: null };
               // Uma busca nova (ou outras opções): a atual é a primeira depois do cursor.
-              return recalcular(depois.doc, e, null, partindoDe ?? depois.selection.from);
+              return recalcular(depois.doc, e, null, partindoDe ?? depois.selection.from, leitura);
             }
             if (!e.consulta) return valor;
             // O texto mudou: refaz os achados; a atual é a mesma palavra, movida junto, ou a primeira depois do cursor.
             const movida = atualAntes ? { de: tr.mapping.map(atualAntes.de, 1), ate: tr.mapping.map(atualAntes.ate, -1) } : null;
-            return recalcular(depois.doc, e, movida, depois.selection.from);
+            return recalcular(depois.doc, e, movida, depois.selection.from, leitura);
           },
+        },
+        // O texto das peças mudou (as citações ficaram prontas, a norma mudou): com uma busca aberta, ela se refaz.
+        view: (view) => {
+          const aoMudar = () => {
+            if (!localizarAgora(view.state).consulta || view.isDestroyed) return;
+            view.dispatch(view.state.tr.setMeta(CHAVE, { refazer: true } satisfies Pedido).setMeta("addToHistory", false));
+          };
+          for (const m of leitura?.mudancas ?? []) m.addEventListener("mudou", aoMudar);
+          return { destroy: () => leitura?.mudancas?.forEach((m) => m.removeEventListener("mudou", aoMudar)) };
         },
         props: {
           decorations(estado) {
             const e = CHAVE.getState(estado);
             if (!e || !e.achados.length) return DecorationSet.empty;
+            // Numa peça com várias palavras achadas, uma marca só (a da atual, se ela estiver ali).
+            const marcas = new Map<string, boolean>();
+            e.achados.forEach((a, i) => {
+              const chave = `${a.de}:${a.ate}`;
+              marcas.set(chave, (marcas.get(chave) ?? false) || i === e.atual);
+            });
             return DecorationSet.create(
               estado.doc,
-              e.achados.map((a, i) => Decoration.inline(a.de, a.ate, { class: i === e.atual ? "achado achado-atual" : "achado" })),
+              [...marcas].map(([chave, atual]) => {
+                const [de, ate] = chave.split(":").map(Number) as [number, number];
+                return Decoration.inline(de, ate, { class: atual ? "achado achado-atual" : "achado" });
+              }),
             );
           },
         },

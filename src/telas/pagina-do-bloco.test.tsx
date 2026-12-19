@@ -14,7 +14,8 @@ import { editorDosBlocos } from "../documento/tiptap";
 import type { MudarTodos } from "../editor/Ajustes";
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { cabemLadoALado } from "../editor/LinhaNaTela";
-import { amostraDoBloco, fatorDaEntrelinha, jeitoDaAmostra, LETRAS_DA_AMOSTRA, type OpcoesDoBloco } from "../editor/opcoes-do-bloco";
+import { amostraDoBloco, espacoNaAmostra, fatorDaEntrelinha, jeitoDaAmostra, LETRAS_DA_AMOSTRA, PX_POR_PT, type OpcoesDoBloco } from "../editor/opcoes-do-bloco";
+import { leituraDoEstado } from "../editor/localizar";
 import { assuntoDoElemento } from "./configuracoes-assuntos";
 import { montarMenus, type ContextoDosMenus } from "./menus";
 import PaginaDoBloco, { pluralDoBloco, quantosMudam } from "./PaginaDoBloco";
@@ -73,6 +74,28 @@ describe("a amostra da página", () => {
     expect(centrado.alinhamento).toBe("center");
     expect(centrado.recuo).toBe(0);
     expect([fatorDaEntrelinha("simples"), fatorDaEntrelinha("1,5"), fatorDaEntrelinha("duplo")]).toEqual([1, 1.5, 2]);
+  });
+
+  it("as citações entram na amostra com o texto que mostram (R8d, linha 63; antes: “Segundo , ele começa”)", () => {
+    const d = doc([
+      { tipo: "paragrafo", trechos: [{ texto: "Segundo " }, { citacao: { tipo: "parenteses", obras: [{ referencia: "costa2021" }] } }, { texto: ", ele começa." }] },
+      paragrafo("Depois."),
+    ]);
+    // Nos testes, sem a norma, a citação mostra "[citação]"; na tela do trabalho, "(Silva, 2019, p. 15)".
+    expect(amostraDoBloco(d, 0, "paragrafo", leituraDoEstado(editor!.state))!.este).toBe("Segundo [citação], ele começa.");
+  });
+
+  it("o espaço antes e depois do bloco entra na amostra (R8d, linha 63)", () => {
+    expect(espacoNaAmostra("1 linha", 20)).toBe(20);
+    expect(espacoNaAmostra("2 linhas", 20)).toBe(40);
+    expect(espacoNaAmostra("1,5 linha", 20)).toBe(30);
+    expect(espacoNaAmostra("12 pt", 20)).toBe(Math.round(12 * PX_POR_PT));
+    expect(espacoNaAmostra("nenhum", 20)).toBe(0);
+    // O título da ABNT tem espaço antes e depois; o parágrafo, não.
+    const t = jeitoDaAmostra(abnt, "titulos.nivel1");
+    expect(t.antes + t.depois).toBeGreaterThan(0);
+    const p = jeitoDaAmostra(abnt, "paragrafo");
+    expect([p.antes, p.depois]).toEqual([0, 0]);
   });
 });
 

@@ -8,13 +8,13 @@
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { desfazerOPasso, despacharComoPasso, FRASE_DO_DESFAZER_RECUSADO } from "./historico-unico";
-import { TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import { Interruptor } from "../pecas/Interruptor";
 import { avisar } from "../pecas/Aviso";
 import { registrarEsc } from "../pecas/camadas";
-import { andarNosAchados, limparABusca, localizarAgora, procurar, substituirTodos, substituirUm, type Achado } from "./localizar";
+import { andarNosAchados, contarOsDeFora, irParaOAchado, fraseDosDeFora, limparABusca, localizarAgora, podeTrocar, procurar, substituirTodos, substituirUm, type Achado } from "./localizar";
 
 export type ModoDoLocalizar = "barra" | "cartao";
 
@@ -94,6 +94,9 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
 
   const estado = localizarAgora(editor.state);
   const total = estado.achados.length;
+  // O "Substituir" só troca no texto corrido e no das notas (R8d): o que está nas citações e nas referências fica de fora.
+  const trocaveis = estado.achados.filter(podeTrocar).length;
+  const deFora = fraseDosDeFora(contarOsDeFora(estado.achados));
   const conta = !consulta ? "" : total === 0 ? "0 de 0" : `${(estado.atual ?? 0) + 1} de ${total}`;
 
   const andar = (passo: 1 | -1) => {
@@ -107,7 +110,9 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
     const atual = e.atual !== null ? e.achados[e.atual] : null;
     if (atual && !editor.isDestroyed) {
       const { doc } = editor.state;
-      editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(doc, atual.de, atual.ate)).setMeta("addToHistory", false));
+      // Numa peça (a citação, a referência, a nota), a peça inteira fica selecionada.
+      const selecao = atual.onde && atual.onde !== "texto" ? NodeSelection.create(doc, atual.de) : TextSelection.create(doc, atual.de, atual.ate);
+      editor.view.dispatch(editor.state.tr.setSelection(selecao).setMeta("addToHistory", false));
     }
     aoFechar();
     if (!editor.isDestroyed) editor.commands.focus();
@@ -121,7 +126,20 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
   const substituirAtual = () => {
     const e = localizarAgora(editor.state);
     if (e.atual === null) return;
-    editor.view.dispatch(substituirUm(editor.state, e.achados[e.atual]!, substituir));
+    const tr = substituirUm(editor.state, e.achados[e.atual]!, substituir);
+    if (!tr) {
+      // A atual está numa citação ou referência, que não muda: vai para a próxima que pode ser trocada.
+      const n = e.achados.length;
+      for (let k = 1; k < n; k++) {
+        const i = (e.atual + k) % n;
+        if (!podeTrocar(e.achados[i]!)) continue;
+        const a = irParaOAchado(editor.view, i);
+        if (a) mostrarOAchado(editor, a);
+        break;
+      }
+      return;
+    }
+    editor.view.dispatch(tr);
     const depois = localizarAgora(editor.state);
     if (depois.atual !== null) mostrarOAchado(editor, depois.achados[depois.atual]!);
     voltarAoCampo();
@@ -131,6 +149,10 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
     const r = substituirTodos(editor.state, consulta, { diferenciar, ignorarAcentos }, substituir);
     if (!r) {
       avisar({ texto: "Nada para trocar: o Apud não achou essa palavra no texto." });
+      return;
+    }
+    if (!r.tr) {
+      avisar({ texto: "Nada para trocar: essa palavra só está em citações ou referências cruzadas, que não mudam." });
       return;
     }
     // Uma troca só no histórico: um Ctrl+Z desfaz todas, mesmo logo depois de a pessoa ter escrito. O "Desfazer" do aviso
@@ -212,6 +234,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
         {setas}
       </div>
       <CampoDeTexto rotulo="Substituir por" placeholder="Substituir por" value={substituir} onChange={setSubstituir} onKeyDown={aoTeclarNoSubstituir} spellCheck={false} autoComplete="off" />
+      {deFora ? <p className="localizar__apoio">{deFora}</p> : null}
       <div className="localizar__opcoes">
         <Interruptor ligado={diferenciar} aoMudar={setDiferenciar}>
           Diferenciar maiúsculas e minúsculas
@@ -221,10 +244,10 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
         </Interruptor>
       </div>
       <div className="localizar__pe">
-        <Botao altura={32} onClick={substituirAtual} disabled={total === 0}>
+        <Botao altura={32} onClick={substituirAtual} disabled={trocaveis === 0}>
           Substituir
         </Botao>
-        <Botao altura={32} variante="principal" onClick={substituirTudo} disabled={total === 0}>
+        <Botao altura={32} variante="principal" onClick={substituirTudo} disabled={trocaveis === 0}>
           Substituir todos
         </Botao>
       </div>

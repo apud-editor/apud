@@ -18,6 +18,8 @@ import type { OpcaoDeInserir } from "./lista-de-inserir";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import {
   NO_DA_CITACAO,
+  NO_DA_NOTA,
+  NO_DA_REFERENCIA_CRUZADA,
   NO_DA_DEFINICAO,
   NO_DA_PALAVRA_DO_TERMO,
   NO_DA_PARTE,
@@ -63,7 +65,9 @@ import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
 import { destaqueDosBlocos } from "./destaque";
 import { modoFocoNoTexto } from "./modo-foco";
-import { localizarNoTexto } from "./localizar";
+import { localizarNoTexto, type LeituraDasPecas } from "./localizar";
+import { pedacosDaNotaNaBusca } from "./notas";
+import type { NotaDeRodape } from "../documento/modelo";
 import { agendarOCartao, conteudoDoCartao, esconderOCartao } from "./cartao-da-citacao";
 
 // O colar (16a) mora em colar.ts: o Ctrl+V traz a estrutura, e o Ctrl+Shift+V cola só o texto.
@@ -885,6 +889,23 @@ export function limparExcecoes(trs: readonly Transaction[], estado: EditorState)
   return tr;
 }
 
+/** O que as peças mostram na tela, para o Localizar (R8d, linha 59): o mesmo texto que a citação, a referência e a nota mostram. */
+function leituraDasPecas(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, referencias: ReferenciasCruzadasNoTexto): LeituraDasPecas {
+  const referencia = (alvo: string) => referencias.textoDe(alvo).texto;
+  return {
+    textoDaPeca: (no) => {
+      if (no.type.name === NO_DA_CITACAO) {
+        const m = citacoes.textoDe(no);
+        return { texto: m ? textoQueSai(m) : no.attrs.dados ? descrever(no.attrs.dados) : "", onde: "citacao" };
+      }
+      if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return { texto: referencia(String(no.attrs.alvo ?? "")), onde: "referencia" };
+      return null;
+    },
+    pedacosDaNota: (no) => (no.type.name === NO_DA_NOTA ? pedacosDaNotaNaBusca(no.attrs.dados as NotaDeRodape | null, citacoes.textosDaNota(no), referencia, descrever) : null),
+    mudancas: [citacoes, referencias],
+  };
+}
+
 export function extensoesDoApud(
   controle: ControleDaBarra,
   descrever: DescreverCitacao = descricaoSimples,
@@ -948,7 +969,7 @@ export function extensoesDoApud(
     notaDoQuadroNoTexto(titulos),
     destaqueDosBlocos,
     modoFocoNoTexto,
-    localizarNoTexto,
+    localizarNoTexto.configure({ leitura: leituraDasPecas(descrever, citacoes, referencias) }),
     Placeholder.configure({
       placeholder: ({ node, pos, editor }) => {
         switch (node.type.name) {

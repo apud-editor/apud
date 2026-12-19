@@ -205,10 +205,13 @@ const estiloDo = (j: JeitoDaAmostra): React.CSSProperties => ({
   fontStyle: j.italico ? "italic" : "normal",
   textTransform: j.maiusculas ? "uppercase" : "none",
   fontFamily: `"${j.fonte}", serif`,
+  // O espaço antes e depois do bloco (R8d, linha 63); sem ele, o pequeno espaço de sempre entre os trechos (configuracoes.css).
+  ...(j.antes ? { marginTop: `${j.antes}px` } : {}),
+  ...(j.depois ? { marginBottom: `${j.depois}px` } : {}),
 });
 
 /** O jeito de um vizinho de outro tipo: o texto comum, sem o que a página muda. */
-const neutro = (fonte: string): JeitoDaAmostra => ({ alinhamento: "justify", entrelinha: 1.45, recuo: 0, letra: 10, negrito: false, italico: false, maiusculas: false, fonte });
+const neutro = (fonte: string): JeitoDaAmostra => ({ alinhamento: "justify", entrelinha: 1.45, recuo: 0, letra: 10, negrito: false, italico: false, maiusculas: false, fonte, antes: 0, depois: 0 });
 
 /**
  * A amostra da página (aprovada em 18/12/2026): uma folha pequena, branca nos dois temas, com o bloco do cursor e os vizinhos.

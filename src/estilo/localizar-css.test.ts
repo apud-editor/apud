@@ -19,4 +19,15 @@ describe("o estilo do Localizar", () => {
   it("o ponto de ancoragem não ocupa lugar no texto nem na gaveta", () => {
     expect(regra(".localizar-lugar")).toMatch(/width:\s*0/);
   });
+  it("o cartão do Ctrl+H tem no máximo 312 px e não cobre a ponta das linhas do texto a 1400 px (R8d, linha 26 da lista final)", () => {
+    // Medido no Chrome com o trabalho de teste: com 340 px o cartão cobria 6 px do texto a 1400 px e 23 px a 1366.
+    const largura = Number(regra(".localizar--cartao").match(/width:\s*(\d+)px/)?.[1]);
+    expect(largura).toBeGreaterThan(0);
+    expect(largura).toBeLessThanOrEqual(312);
+  });
+  it("a linha de apoio do cartão (\"3 em citações não mudam\") usa as variáveis do sistema de design", () => {
+    const apoio = regra(".localizar__apoio");
+    expect(apoio).toContain("var(--letra-");
+    expect(apoio).not.toMatch(/#[0-9a-f]{3,6}/i);
+  });
 });

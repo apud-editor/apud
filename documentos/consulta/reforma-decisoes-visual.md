@@ -247,7 +247,7 @@ Da tabela da R4a, ajustada pelas partes seguintes (a coluna "Depois" é o valor 
 | Barra de estado | 30 px, branca, linha em cima | — |
 | Estrutura | 256 px | — |
 | Referências e Opções do bloco | 400 px, a 1400 px | 340 px, a 1000 px |
-| Prévia | 560 px (a página com 524 px) | Abaixo de 1360 px, por cima do texto (seção 9) |
+| Prévia | 560 px (a página com 524 px) | De 1200 a 1359 px, ao lado do texto (encolhe); abaixo de 1200 px, no lugar do texto, com "Texto \| Prévia" (R8d; seção 9) |
 | Tira de ícones da direita | 48 px | — |
 | Cabeçalho de gaveta | 40 px | — |
 | Coluna do texto | 640 px (esboço da etapa 3) | **580 px** (R4b-2, numa área de 708 px) |
@@ -320,7 +320,7 @@ Cada cor dos quadros aprovados no claro foi trocada pelo par dela na tabela da s
 
 A regra da etapa 3 continua: abaixo de 1360 px, abrir uma coluna à direita tira a Estrutura e ajusta o texto uma vez (de 640 para 512 px no esboço; 580 para 512 px, com a largura nova da R4b-2); o texto nunca fica com menos de 500 px. O que o desenho novo acrescenta (Claude, R4b-5, salvo onde dito):
 
-- **A Prévia, abaixo de 1360 px, abre por cima do texto, como uma camada** (com os mesmos 560 px, sombra do lado de dentro), e o texto não se mexe; **"Ampliar" põe a Prévia no lugar do texto**, com a página maior (1,25×); o mesmo botão, agora "Reduzir", volta à camada (Francisco, juntando as duas opções desenhadas — troca a regra da etapa 3, em que a Prévia tirava a Estrutura e ficava ao lado do texto, só na janela estreita).
+- **A Prévia, abaixo de 1360 px, abre por cima do texto, como uma camada** (com os mesmos 560 px, sombra do lado de dentro), e o texto não se mexe; **"Ampliar" põe a Prévia no lugar do texto**, com a página maior (1,25×); o mesmo botão, agora "Reduzir", volta à camada (Francisco, juntando as duas opções desenhadas — troca a regra da etapa 3, em que a Prévia tirava a Estrutura e ficava ao lado do texto, só na janela estreita). **Nota (R8d, 19/12/2026, escolha do Francisco que substitui a de 15/12/2026):** a Prévia nunca cobre o texto. De 1360 px para cima, como antes; de 1200 a 1359 px, ao lado do texto (encolhe se preciso, e a Estrutura sai enquanto ela está aberta); abaixo de 1200 px, no lugar do texto, com a troca "Texto | Prévia" no alto (Alt+P e o ícone da tira também trocam; "Ampliar" não aparece).
 - A barra de ferramentas encolhe: os cinco botões de inserir viram "+ Inserir ▾"; "Ver elementos" vira só o ícone; o tipo do bloco com 112 px, a letra com 150 px.
 - A barra da tabela encolhe (ver "Escrever", acima).
 - As Referências e as Opções do bloco abrem com **340 px** (era 400 px a 1400 px); a Estrutura sai, e o texto fica com 512 px; pedir a Estrutura nessa hora a abre por cima do texto, com sombra.
