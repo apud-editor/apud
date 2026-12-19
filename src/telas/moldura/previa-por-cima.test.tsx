@@ -5,7 +5,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { GavetaDaMoldura, TEMPO_DA_GAVETA_MS } from "./GavetaDaMoldura";
 import { ligarOEscDaPrevia, type DaPrevia } from "./esc-da-previa";
-import { useAmpliacaoDaPrevia } from "./useAmpliacaoDaPrevia";
+import { focoNaTroca, usePreviaNaJanela } from "./usePreviaNaJanela";
 import { alternarModoFoco, zerarExibicao } from "../exibicao";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -90,11 +90,16 @@ describe("a gaveta da direita como camada por cima do texto", () => {
 
 describe("o \"Ampliar\" não se lembra (pendência 7)", () => {
   function Prova({ aberta, janela }: { aberta: boolean; janela: number }) {
-    const a = useAmpliacaoDaPrevia(aberta, janela);
+    const a = usePreviaNaJanela(aberta, janela);
     return (
-      <button data-ampliacao={a.ampliacao ?? "nada"} onClick={a.alternar}>
-        x
-      </button>
+      <>
+        <button data-ampliacao={a.ampliacao ?? "nada"} data-vista={a.vista ?? "nada"} onClick={a.alternar}>
+          x
+        </button>
+        <button className="texto" onClick={() => a.mostrar("texto")}>
+          Texto
+        </button>
+      </>
     );
   }
   const botao = (c: HTMLElement) => c.querySelector("button")!;
@@ -109,11 +114,21 @@ describe("o \"Ampliar\" não se lembra (pendência 7)", () => {
     expect(botao(container).dataset.ampliacao).toBe("nada");
   });
 
-  it("abaixo de 1360 px a ampliação é a do lugar do texto; \"Reduzir\" (o mesmo botão) volta", () => {
-    const { container } = render(<Prova aberta janela={1000} />);
+  it("de 1200 a 1359 px a ampliação é a do tamanho real; \"Reduzir\" (o mesmo botão) volta", () => {
+    const { container } = render(<Prova aberta janela={1280} />);
     act(() => botao(container).click());
-    expect(botao(container).dataset.ampliacao).toBe("no-lugar");
+    expect(botao(container).dataset.ampliacao).toBe("real");
     act(() => botao(container).click());
+    expect(botao(container).dataset.ampliacao).toBe("nada");
+  });
+
+  it("abaixo de 1200 px não há ampliação; estreitar a janela com a Prévia ampliada desfaz o \"Ampliar\"", () => {
+    const { container, rerender } = render(<Prova aberta janela={1400} />);
+    act(() => botao(container).click());
+    expect(botao(container).dataset.ampliacao).toBe("real");
+    rerender(<Prova aberta janela={1000} />);
+    expect(botao(container).dataset.ampliacao).toBe("nada");
+    rerender(<Prova aberta janela={1400} />);
     expect(botao(container).dataset.ampliacao).toBe("nada");
   });
 
@@ -121,6 +136,57 @@ describe("o \"Ampliar\" não se lembra (pendência 7)", () => {
     const { container } = render(<Prova aberta={false} janela={1400} />);
     act(() => botao(container).click());
     expect(botao(container).dataset.ampliacao).toBe("nada");
+  });
+});
+
+describe("a troca \"Texto | Prévia\" abaixo de 1200 px (R8d)", () => {
+  function Prova({ aberta, janela }: { aberta: boolean; janela: number }) {
+    const a = usePreviaNaJanela(aberta, janela);
+    return (
+      <>
+        <span data-vista={a.vista ?? "nada"} />
+        <button onClick={() => a.mostrar(a.vista === "previa" ? "texto" : "previa")}>trocar</button>
+      </>
+    );
+  }
+  const vista = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-vista]")!.dataset.vista;
+  const trocar = (c: HTMLElement) => act(() => c.querySelector("button")!.click());
+
+  it("abrir a Prévia abaixo de 1200 px mostra a Prévia; de 1200 px para cima não há troca", () => {
+    expect(vista(render(<Prova aberta janela={1000} />).container)).toBe("previa");
+    expect(vista(render(<Prova aberta janela={1200} />).container)).toBe("nada");
+    expect(vista(render(<Prova aberta={false} janela={1000} />).container)).toBe("nada");
+  });
+
+  it("\"Texto\" e de volta; fechar e abrir de novo mostra a Prévia", () => {
+    const { container, rerender } = render(<Prova aberta janela={1000} />);
+    trocar(container);
+    expect(vista(container)).toBe("texto");
+    trocar(container);
+    expect(vista(container)).toBe("previa");
+    trocar(container);
+    rerender(<Prova aberta={false} janela={1000} />);
+    rerender(<Prova aberta janela={1000} />);
+    expect(vista(container)).toBe("previa");
+  });
+
+  it("estreitar a janela com a Prévia aberta e o cursor no texto mostra o texto (ninguém escreve às cegas debaixo da Prévia)", () => {
+    const { container, rerender } = render(<Prova aberta janela={1366} />);
+    rerender(<Prova aberta janela={1000} />);
+    expect(vista(container)).toBe("texto");
+  });
+
+  it("estreitar a janela com o foco dentro da Prévia mostra a Prévia", () => {
+    const previa = document.createElement("aside");
+    previa.className = "previa";
+    const miolo = document.createElement("div");
+    miolo.tabIndex = 0;
+    previa.appendChild(miolo);
+    document.body.appendChild(previa);
+    miolo.focus();
+    const { container, rerender } = render(<Prova aberta janela={1366} />);
+    rerender(<Prova aberta janela={1000} />);
+    expect(vista(container)).toBe("previa");
   });
 });
 
@@ -225,5 +291,23 @@ describe("o Esc da Prévia", () => {
   it("sem a Prévia por cima nem ampliada e sem foco nela, o Esc passa", () => {
     expect(esc().defaultPrevented).toBe(false);
     expect(chamadas).toEqual([]);
+  });
+});
+
+describe("para onde vai o foco com a troca \"Texto | Prévia\" (R8d)", () => {
+  it("mostrando a Prévia, o foco vai para a troca (a não ser que já esteja na Prévia)", () => {
+    expect(focoNaTroca("texto", "previa", false, false)).toBe("troca");
+    expect(focoNaTroca(null, "previa", false, true)).toBe("troca");
+    expect(focoNaTroca("texto", "previa", true, false)).toBeNull();
+  });
+  it("voltando ao texto, o cursor volta (se o foco estava na Prévia ou em lugar nenhum)", () => {
+    expect(focoNaTroca("previa", "texto", true, false)).toBe("texto");
+    expect(focoNaTroca("previa", "texto", false, true)).toBe("texto");
+    expect(focoNaTroca("previa", "texto", false, false)).toBeNull();
+  });
+  it("alargar a janela mostrando a Prévia: a troca some com o foco nela, e o cursor volta ao texto (antes, o foco se perdia)", () => {
+    expect(focoNaTroca("previa", null, false, true)).toBe("texto");
+    expect(focoNaTroca("texto", null, false, true)).toBeNull();
+    expect(focoNaTroca("previa", null, true, false)).toBeNull();
   });
 });

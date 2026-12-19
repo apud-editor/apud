@@ -22,7 +22,7 @@ import BarraDeFerramentas from "../telas/moldura/BarraDeFerramentas";
 import type { AlcanceDaTela } from "./menu-do-campo";
 import Estrutura from "../telas/moldura/Estrutura";
 import { GavetaDaMoldura } from "../telas/moldura/GavetaDaMoldura";
-import { LARGURA_DA_COLUNA, LARGURA_DA_ESTRUTURA, lugarDoTexto, tiraAEstrutura, type Direita } from "../telas/moldura/lugar-do-texto";
+import { LARGURA_DA_COLUNA, LARGURA_DA_ESTRUTURA, lugarDoTexto, tiraAEstrutura, type Direita, type VistaDaPrevia } from "../telas/moldura/lugar-do-texto";
 import { useLarguraDaJanela } from "../telas/moldura/useLarguraDaJanela";
 import { useTextoNoLugar } from "../telas/moldura/useTextoNoLugar";
 import { ligarOTecladoDaMoldura } from "../telas/moldura/teclado";
@@ -110,6 +110,8 @@ interface Props {
   direita?: Direita;
   /** A Prévia está ampliada (R6e): ela cresce por cima do texto, que não se mexe. */
   previaAmpliada?: boolean;
+  /** Abaixo de 1200 px, com a Prévia aberta no lugar do texto (R8d): o que a área mostra, o texto ou a Prévia. */
+  vistaDaPrevia?: VistaDaPrevia;
   /** O Localizar abriu (R6e): a Prévia por cima do texto sai da frente dele. */
   aoLocalizar?: () => void;
   /** Um painel ao lado do texto (como a prévia do PDF). Pode ser uma função, para o painel que precisa do editor (as opções do bloco). */
@@ -190,6 +192,7 @@ export default function Editor({
   colunaDeIcones,
   direita,
   previaAmpliada,
+  vistaDaPrevia,
   aoLocalizar,
   lateral,
   aoAbrirPainel,
@@ -242,7 +245,7 @@ export default function Editor({
   // O lugar do texto (R6a): a Estrutura ao lado, por cima ou fora; a largura da coluna da direita; a coluna do texto.
   const largura = useLarguraDaJanela();
   const direitaAgora: Direita = modoFoco ? null : (direita ?? null);
-  const lugar = lugarDoTexto({ janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima, previaAmpliada });
+  const lugar = lugarDoTexto({ janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima, previaAmpliada, ...(vistaDaPrevia ? { vistaDaPrevia } : {}) });
   // A gaveta da esquerda é a Estrutura ou, no Editor de modelo, o índice das regras: cada uma guarda a sua escolha de esconder.
   const indiceNaEsquerda = !!esquerda;
   useLayoutEffect(() => {
@@ -1006,7 +1009,8 @@ export default function Editor({
         />
       )}
       <AvisosDoTexto citacoes={citacoes} editor={editor} />
-      <div className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`}>
+      {/* Abaixo de 1200 px, com a Prévia aberta no lugar do texto, o alto da área é da troca "Texto | Prévia" (R8d). */}
+      <div className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`} data-troca-da-previa={lugar.previa?.noLugar ? "" : undefined}>
         <GavetaDaMoldura lado="esquerda" largura={LARGURA_DA_ESTRUTURA} porCima={porCima} rotulo={esquerda?.nome ?? "Estrutura"}>
           {estruturaAberta ? (
             esquerda ? (
@@ -1056,7 +1060,7 @@ export default function Editor({
             />
           </div>
         )}
-        <GavetaDaMoldura lado="direita" largura={direitaAgora === "previa" ? lugar.direita : larguraDaDireita.current} larguraDaCamada={lugar.previa?.largura} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
+        <GavetaDaMoldura lado="direita" largura={direitaAgora === "previa" ? lugar.direita : larguraDaDireita.current} larguraDaCamada={lugar.previa?.largura} soOAlto={lugar.previa?.vista === "texto"} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
           {conteudoDaDireita}
         </GavetaDaMoldura>
         {colunaDeIcones}

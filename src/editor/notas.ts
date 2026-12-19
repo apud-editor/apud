@@ -186,6 +186,32 @@ export function textoDaNota(
   return texto;
 }
 
+/** Um pedaço do texto da nota como a tela o mostra, para o Localizar (R8d): o texto de um trecho (com o índice dele, para a troca)
+ *  ou uma citação ou referência cruzada de dentro da nota (que não se trocam). */
+export type PedacoDaNotaNaBusca = { texto: string; trecho: number } | { texto: string; trecho: null; peca: "citacao" | "referencia" };
+
+/** O texto da nota em pedaços, na ordem, como `textoDaNota` o junta. */
+export function pedacosDaNotaNaBusca(
+  nota: NotaDeRodape | null,
+  montadas: readonly CitacaoMontada[] = [],
+  referencia: (alvo: string) => string = () => "",
+  descrever: (c: Citacao) => string = () => "[citação]",
+): PedacoDaNotaNaBusca[] {
+  if (!nota) return [];
+  let k = 0;
+  return nota.trechos.map((t, i): PedacoDaNotaNaBusca => {
+    if (ehCitacao(t)) {
+      const m = montadas[k++];
+      if (!m) return { texto: descrever(t.citacao), trecho: null, peca: "citacao" };
+      let texto = m.pedacos.map(textoDoPedacoNoAviso).join("");
+      if (m.nota && m.nota.numero === undefined) texto += pedacosDaNota(m.nota).map(textoDoPedacoNoAviso).join("");
+      return { texto, trecho: null, peca: "citacao" };
+    }
+    if (ehReferenciaCruzada(t)) return { texto: referencia(t.referenciaCruzada.alvo), trecho: null, peca: "referencia" };
+    return { texto: t.texto, trecho: i };
+  });
+}
+
 /** A nota tem uma citação ou referência cruzada com aviso (14c): "grave" quando uma obra ou ilustração foi apagada. */
 export function avisoDaNota(nota: NotaDeRodape | null, montadas: readonly CitacaoMontada[], apagada: (alvo: string) => boolean): "grave" | "aviso" | null {
   if (!nota) return null;

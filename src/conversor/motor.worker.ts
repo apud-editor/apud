@@ -7,7 +7,7 @@ import renderizadorWasm from "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_rend
 import type { ArquivoDoTypst } from "./elementos";
 import { doEndereco } from "./wasm";
 import { pdfNoPadrao, type PadraoDoPdf } from "./padrao-do-pdf";
-import type { PosicaoDoBloco } from "../telas/acompanhar";
+import type { NumeroDaFolha, PosicaoDoBloco } from "../telas/acompanhar";
 
 export type Pedido =
   | { tipo: "iniciar"; fontes: Uint8Array[] }
@@ -16,7 +16,7 @@ export type Pedido =
 
 export type Resposta =
   | { tipo: "pronto" }
-  | { tipo: "previa"; id: number; svg: string; posicoes: PosicaoDoBloco[] }
+  | { tipo: "previa"; id: number; svg: string; posicoes: PosicaoDoBloco[]; numeros: NumeroDaFolha[] }
   | { tipo: "pdf"; id: number; pdf: Uint8Array }
   /** `quebrou`: um erro do WebAssembly (o Typst quebrou por dentro); o motor.ts troca o worker (R0c-11, B-S2). */
   | { tipo: "erro"; id: number | null; mensagem: string; quebrou?: true };
@@ -51,7 +51,7 @@ type Montagem = { result?: Uint8Array; diagnostics?: unknown[] };
  * mesma montagem. Se a consulta das marcas falhar, a prévia só não acompanha o
  * cursor: nada de erro.
  */
-async function montarPrevia(typst: string, arquivos: ArquivoDoTypst[]): Promise<{ vetor: Uint8Array; posicoes: PosicaoDoBloco[] }> {
+async function montarPrevia(typst: string, arquivos: ArquivoDoTypst[]): Promise<{ vetor: Uint8Array; posicoes: PosicaoDoBloco[]; numeros: NumeroDaFolha[] }> {
   for (const a of arquivos) compilador.mapShadow(a.caminho, a.dados);
   compilador.addSource(ARQUIVO, typst);
   return compilador.runWithWorld({ mainFilePath: ARQUIVO }, async (mundo) => {
@@ -65,7 +65,16 @@ async function montarPrevia(typst: string, arquivos: ArquivoDoTypst[]): Promise<
     } catch {
       // Sem as marcas: a prévia não acompanha o cursor.
     }
-    return { vetor: r.result, posicoes };
+    // O número impresso em cada folha (R8d, linha 61). Sem ele, o alto da Prévia mostra só a conta das folhas.
+    let numeros: NumeroDaFolha[] = [];
+    try {
+      const lista: unknown = await mundo.query({ selector: "<apud-numeros>", field: "value" });
+      const primeira = Array.isArray(lista) ? lista[0] : undefined;
+      if (Array.isArray(primeira)) numeros = primeira as NumeroDaFolha[];
+    } catch {
+      // Sem as marcas: só a conta das folhas.
+    }
+    return { vetor: r.result, posicoes, numeros };
   });
 }
 
@@ -91,14 +100,14 @@ self.onmessage = async (e: MessageEvent<Pedido>) => {
     await pronto;
     if (p.tipo === "previa") {
       // 0 = formato "vetorial", que o renderizador transforma nas páginas da prévia.
-      const { vetor, posicoes } = await montarPrevia(p.typst, p.arquivos);
+      const { vetor, posicoes, numeros } = await montarPrevia(p.typst, p.arquivos);
       // Só o desenho das páginas: sem os scripts de interação do Typst.
       const svg = await renderizador.renderSvg({
         format: "vector",
         artifactContent: vetor,
         data_selection: { body: true, defs: true, css: true, js: false },
       });
-      responder({ tipo: "previa", id: p.id, svg, posicoes });
+      responder({ tipo: "previa", id: p.id, svg, posicoes, numeros });
     } else {
       const pdf = await compilar(p.typst, p.arquivos, 1, p.padrao);
       responder({ tipo: "pdf", id: p.id, pdf }, [pdf.buffer]);

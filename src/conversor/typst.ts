@@ -191,6 +191,9 @@ export const MARCA_DO_BLOCO = "apud-bloco";
 /** O sinal que fecha um título que corre no parágrafo (APA: o ponto), que o sumário esconde (6c). */
 const MARCA_DO_FINAL = "apud-final";
 export const MARCA_DAS_POSICOES = "apud-posicoes";
+/** Só na Prévia (R8d, linha 61): o número impresso em cada folha, onde ele sai, e a lista deles (folha, número). */
+const MARCA_DO_NUMERO_DA_FOLHA = "apud-numero-da-folha";
+export const MARCA_DOS_NUMEROS = "apud-numeros";
 
 function numero(n: number): string {
   return String(Math.round(n * 1000) / 1000);
@@ -451,9 +454,9 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // a paridade é a da folha de papel (a mesma das margens interna e externa).
   const sobrenome = sobrenomeNoCabecalho(modelo, doc.dados, doc.semIdentificacao);
   const numeroDaParte = (p: ParteDaNumeracao) => {
-    const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), tamanhoDoNumero, p.formato, sobrenome);
+    const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), tamanhoDoNumero, p.formato, sobrenome, !!opcoes.marcarBlocos);
     if (!numeracao.lugarNoVerso) return frente;
-    return `if calc.odd(here().page()) { ${frente} } else { ${placeDoNumero(lugarDoNumero(numeracao.lugarNoVerso, margens.direita), tamanhoDoNumero, p.formato, sobrenome)} }`;
+    return `if calc.odd(here().page()) { ${frente} } else { ${placeDoNumero(lugarDoNumero(numeracao.lugarNoVerso, margens.direita), tamanhoDoNumero, p.formato, sobrenome, !!opcoes.marcarBlocos)} }`;
   };
   const noTexto = `i.len() == 0 or here().page() >= i.first().location().page()`;
   const naParteDoTexto = numeroDaParte(numeracao.texto);
@@ -709,6 +712,8 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   if (opcoes.marcarBlocos) {
     // (bloco, página, altura em pt) de cada marca.
     l(`#context [#metadata(query(<${MARCA_DO_BLOCO}>).map(m => { let p = m.location().position(); (m.value, p.page, p.y / 1pt) })) <${MARCA_DAS_POSICOES}>]`);
+    // (folha, número impresso) de cada folha que leva o número (R8d, linha 61).
+    l(`#context [#metadata(query(<${MARCA_DO_NUMERO_DA_FOLHA}>).map(m => (m.location().page(), m.value))) <${MARCA_DOS_NUMEROS}>]`);
   }
   return linhas.join("\n") + "\n";
 }
@@ -879,10 +884,12 @@ function lugarDoNumero(lugar: LugarDoNumero, margemDireita: string): string {
 }
 
 /** O número da página, no lugar e nos algarismos pedidos ("1", "i" ou "I"). */
-function placeDoNumero(lugar: string, tamanho: string, formato: string, antes = ""): string {
+function placeDoNumero(lugar: string, tamanho: string, formato: string, antes = "", marcar = false): string {
   // Etapa 3k-1b (MLA): o sobrenome do autor antes do número, do mesmo lado ("Silva 3").
   const numero = antes ? `[${escaparTexto(antes)} #counter(page).display("${formato}")]` : `counter(page).display("${formato}")`;
-  return `place(${lugar}, text(size: ${tamanho}, top-edge: "cap-height", bottom-edge: "baseline", ${numero}))`;
+  const place = `place(${lugar}, text(size: ${tamanho}, top-edge: "cap-height", bottom-edge: "baseline", ${numero}))`;
+  // Na Prévia, uma marca diz que esta folha leva o número, e qual (R8d, linha 61). No PDF, nada muda.
+  return marcar ? `{ ${place}; [#metadata(counter(page).display("${formato}")) <${MARCA_DO_NUMERO_DA_FOLHA}>] }` : place;
 }
 
 /** As listas (forma/listas.ts) para o Typst: os recuos como medidas do Typst. */

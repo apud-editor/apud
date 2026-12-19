@@ -33,8 +33,7 @@ import { AvisoDeNaoSalvar, motivoDaFalha, type OQueFazerComOAviso } from "../arq
 import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
 import Previa from "./Previa";
-import { janelaEstreita } from "./moldura/lugar-do-texto";
-import { useAmpliacaoDaPrevia } from "./moldura/useAmpliacaoDaPrevia";
+import { focoNaTroca, usePreviaNaJanela } from "./moldura/usePreviaNaJanela";
 import { useLarguraDaJanela } from "./moldura/useLarguraDaJanela";
 import { ligarOEscDaPrevia } from "./moldura/esc-da-previa";
 import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
@@ -411,7 +410,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const [elementoNoPainel, setElementoNoPainel] = useState<string | null>(null);
   // Abrir um painel pelo menu ou pelo atalho tira do modo foco (17c): o que se pediu aparece, e não fica escondido.
   const alternarPainelRef = useRef<(qual: Painel) => void>(() => {});
+  // "Ampliar" na Prévia (R6e): ela sempre abre sem ampliar, mesmo que tenha sido ampliada antes (pendência 7). Abaixo de 1200 px,
+  // a Prévia ocupa o lugar do texto, com a troca "Texto | Prévia" (R8d).
+  const larguraDaJanela = useLarguraDaJanela();
+  const previaNaJanela = usePreviaNaJanela(painel === "previa", larguraDaJanela);
+  const { ampliacao, alternar: alternarAAmpliacao, reduzir: reduzirAPrevia } = previaNaJanela;
   const alternarPainel = (qual: Painel) => {
+    // Abaixo de 1200 px, com a Prévia aberta, o ícone e o Alt+P fazem a troca "Texto | Prévia" (R8d); o ✕ e o Esc a fecham.
+    if (qual === "previa" && painel === "previa" && previaNaJanela.vista && !lerExibicao().modoFoco) {
+      previaNaJanela.mostrar(previaNaJanela.vista === "previa" ? "texto" : "previa");
+      return;
+    }
     // No trabalho, as opções do bloco não são mais uma gaveta (R6k): o menu e o Alt+O abrem as Configurações na página do bloco.
     if (qual === "ajustes" && !edicao) {
       const alvo = comandos.current?.opcoesDoCursor() ?? null;
@@ -424,9 +433,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     } else setPainel((atual) => (atual === qual ? null : qual));
   };
   alternarPainelRef.current = alternarPainel;
-  // "Ampliar" na Prévia (R6e): ela sempre abre nos 560 px, mesmo que tenha sido ampliada antes (pendência 7).
-  const larguraDaJanela = useLarguraDaJanela();
-  const { ampliacao, alternar: alternarAAmpliacao, reduzir: reduzirAPrevia } = useAmpliacaoDaPrevia(painel === "previa", larguraDaJanela);
   const exibicao = useExibicao();
   // O modo foco (R6d): a tela inteira vira o texto; o mouse e o teclado dizem o que aparece (useFocoNaTela.ts).
   const emFoco = exibicao.modoFoco && !edicao;
@@ -552,9 +558,21 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     fechar: () => setPainel(null),
     devolverOCursor: () => comandos.current?.devolverOCursor(),
   });
-  // O Esc da Prévia por cima do texto (R6e): ampliada, "Reduzir"; só por cima do texto (abaixo de 1360 px), fecha; o cursor volta ao texto.
+  // O Esc da Prévia por cima do texto (R6e; R8d): ampliada, "Reduzir"; no lugar do texto (abaixo de 1200 px, mostrando a
+  // Prévia), fecha; o cursor volta ao texto.
   const daPrevia = useRef({ ampliada: false, porCima: false });
-  daPrevia.current = { ampliada: ampliacao !== null, porCima: painel === "previa" && janelaEstreita(larguraDaJanela) };
+  daPrevia.current = { ampliada: ampliacao !== null, porCima: painel === "previa" && previaNaJanela.vista === "previa" };
+  // A troca "Texto | Prévia" (abaixo de 1200 px): mostrando a Prévia, o foco vai para a troca (o texto, escondido, não recebe o
+  // que se digita); voltando ao texto, o cursor volta onde estava.
+  const vistaAntes = useRef(previaNaJanela.vista);
+  useEffect(() => {
+    const antes = vistaAntes.current;
+    vistaAntes.current = previaNaJanela.vista;
+    if (previaNaJanela.vista === antes) return;
+    const foco = focoNaTroca(antes, previaNaJanela.vista, !!document.activeElement?.closest?.(".previa"), document.activeElement === document.body);
+    if (foco === "troca") document.querySelector<HTMLElement>('.previa .previa-troca [role="radio"][aria-checked="true"]')?.focus();
+    else if (foco === "texto") comandos.current?.devolverOCursor();
+  }, [previaNaJanela.vista]);
   useEffect(
     () =>
       ligarOEscDaPrevia({
@@ -1697,11 +1715,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         }
         direita={painel === "previa" ? "previa" : painel ? "coluna" : null}
         previaAmpliada={ampliacao !== null}
-        // O Localizar abre no texto: a Prévia por cima dele sai da frente (ampliada, volta ao tamanho de antes; abaixo de 1360 px, fecha).
+        {...(previaNaJanela.vista ? { vistaDaPrevia: previaNaJanela.vista } : {})}
+        // O Localizar abre no texto: a Prévia por cima dele sai da frente (ampliada, volta ao tamanho de antes; no lugar do texto,
+        // abaixo de 1200 px, a área volta ao texto e a Prévia continua aberta).
         aoLocalizar={() => {
-          if (painel !== "previa" || !(ampliacao !== null || janelaEstreita(larguraDaJanela))) return;
-          reduzirAPrevia();
-          if (janelaEstreita(larguraDaJanela)) setPainel(null);
+          if (painel !== "previa") return;
+          if (ampliacao !== null) reduzirAPrevia();
+          if (previaNaJanela.vista === "previa") previaNaJanela.mostrar("texto");
         }}
         colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do elemento" } : { paineis: PAINEIS_DO_TRABALHO })} />}
         lateral={
@@ -1715,7 +1735,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               cursor={cursor}
               lerCursor={lerCursor}
               ampliada={ampliacao}
-              aoAmpliar={alternarAAmpliacao}
+              {...(previaNaJanela.vista ? { troca: { vista: previaNaJanela.vista, aoMudar: previaNaJanela.mostrar } } : { aoAmpliar: alternarAAmpliacao })}
             />
           ) : painel === "referencias" ? (
             <Gaveta
