@@ -39,6 +39,7 @@ import { acrescentarObra } from "../citacoes/leve";
 import JanelaDeCitacao from "./JanelaDeCitacao";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 import { ListaDoArroba } from "./ListaDoArroba";
+import { ondeEscreverNoTrabalhoNovo } from "./onde-escrever";
 import JanelinhaDaObraNova from "./JanelinhaDaObraNova";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
@@ -169,6 +170,8 @@ interface Props {
   esquerda?: { nome: string; desenhar: (gaveta: { aoEsconder: () => void; aoEscolher?: () => void }) => React.ReactNode };
   /** Ao abrir, o cursor vai para o começo do texto (R2d-1, M-3): quem criou ou abriu o trabalho já pode escrever, sem clique. */
   focarAoAbrir?: boolean;
+  /** O trabalho acabou de ser criado (Novo trabalho ou Importar; R7u-5): o cursor vai para o primeiro parágrafo vazio do corpo do texto, ou para o começo do primeiro parágrafo de texto, e não para o título. Abrir um trabalho que já existia continua no começo. */
+  criadoAgora?: boolean;
   /**
    * Um desfazer só (R6k-2): o Ctrl+Z ou o Ctrl+Y passou por uma mudança de configuração, e a tela volta à configuração
    * guardada nele (a que ela mesma deu em `comandos.mudarConfiguracao`).
@@ -213,6 +216,7 @@ export default function Editor({
   comandos,
   esquerda,
   focarAoAbrir,
+  criadoAgora,
   aoAndarNaConfiguracao,
 }: Props) {
   const controle = useMemo(() => new ControleDaBarra(), []);
@@ -363,8 +367,10 @@ export default function Editor({
   useEffect(() => {
     if (!focarAoAbrir || !editor || editor.isDestroyed || focouAoAbrir.current) return;
     focouAoAbrir.current = true;
-    editor.commands.focus("start");
-  }, [editor, focarAoAbrir]);
+    // Um trabalho criado agora (R7u-5): o cursor vai para onde se escreve, e não para o começo do primeiro título.
+    const onde = criadoAgora ? ondeEscreverNoTrabalhoNovo(editor.state.doc) : null;
+    editor.commands.focus(onde ?? "start");
+  }, [editor, focarAoAbrir, criadoAgora]);
 
   // A janela da nota aberta liga aqui o campo dela (14c): enquanto isso, a janela da citação, a janelinha de editar,
   // o aviso do Tab e a colagem do DOI agem no campo da nota. Fechada a nota, voltam para o texto.
@@ -1376,7 +1382,7 @@ function MenuDeBlocos({ controle, editor }: { controle: ControleDaBarra; editor:
   if (!aberta || !ancora) return null;
   const marcado = estado.itens[estado.selecionado]?.id ?? null;
   const itens = itensDaBarra(estado.itens, marcado, (t) => controle.confirmar(estado.itens.findIndex((x) => x.id === t)), editor ? jaExistem(editor.state) : undefined);
-  return <Menu papel="lista" id={idDaLista} rotulo="Escolha o tipo de bloco" itens={itens} ancora={ancora} aoFechar={() => controle.fechar()} largura={272} />;
+  return <Menu papel="lista" id={idDaLista} rotulo="Escolha o tipo de bloco" itens={itens} ancora={ancora} aoFechar={() => controle.fechar()} largura={272} escolhaNoTexto />;
 }
 
 /** As linhas da "/": os tipos que só mudam o bloco (Parágrafo e os Títulos) e, em seguida, a lista de inserir, só o que a busca deixou. */
@@ -1434,6 +1440,7 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
       ancora={ancora}
       aoFechar={() => controle.fechar()}
       largura={340}
+      escolhaNoTexto
       rodape={<Teclas className="arroba-teclas" dicas={dicas} />}
     />
   );

@@ -111,6 +111,12 @@ export type PropsDoMenu = {
   papel?: "menu" | "lista";
   /** Quem recebe o foco ao fechar. Sem isto, o que tinha o foco quando o menu abriu. */
   devolverFoco?: RefObject<HTMLElement | null>;
+  /**
+   * A lista que abre no texto (o "@", o ";", a "/" e o "#"; R7u-1): o texto fica com o foco, e clicar numa linha vale o mesmo
+   * que o Enter. A escolha corre antes de a lista fechar (o controle da lista ainda guarda o comando de inserir), e o foco
+   * não precisa voltar, porque nunca saiu do texto.
+   */
+  escolhaNoTexto?: boolean;
   /** O que fica embaixo da lista, parado, fora das linhas (no "@": como a citação sai na norma e a dica das teclas; R6i). */
   rodape?: ReactNode;
   /**
@@ -154,7 +160,7 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
 
 /** O menu: um cartão que abre embaixo do botão (ou do cursor) e não sai da janela. As setas andam, Enter escolhe, Esc
  * fecha e devolve o foco, clicar fora fecha. Quem usa o monta quando abre e o desmonta no `aoFechar`. */
-export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, papel = "menu", devolverFoco, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
+export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, papel = "menu", devolverFoco, escolhaNoTexto, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
   const painel = !!(alcance || frase !== undefined || fileira || pe);
   const [erroDoOutro, setErroDoOutro] = useState<string | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -268,6 +274,11 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, pape
 
   const escolher = (it: Extract<ItemDoMenu, { tipo: "item" }>) => {
     if (it.desativado) return;
+    if (escolhaNoTexto) {
+      it.aoEscolher();
+      fechar(false);
+      return;
+    }
     fechar(true);
     it.aoEscolher();
   };

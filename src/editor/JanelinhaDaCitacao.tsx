@@ -327,7 +327,45 @@ export default function JanelinhaDaCitacao({
   const maisDeUma = linhas.length > 1;
 
   return (
-    <Janelinha nome="Editar citação" titulo="Citação" apoio={maisDeUma ? `${linhas.length} obras` : undefined} ancora={ancoraDaPeca} largura={420} aoFechar={aoFecharAJanelinha}>
+    <Janelinha
+      nome="Editar citação"
+      titulo="Citação"
+      apoio={maisDeUma ? `${linhas.length} obras` : undefined}
+      ancora={ancoraDaPeca}
+      largura={420}
+      aoFechar={aoFecharAJanelinha}
+      pe={
+        escolhendo !== null ? undefined : (
+          <div className="citar-da-citacao__pe">
+            <div className="citar-acoes citar-acoes--varias">
+              {acoes.includes("escrever-a-mao") && (
+                <Botao variante="quieto" altura={28} onClick={() => aoAbrirJanela(citacaoAgora, "amao")}>
+                  Escrever à mão…
+                </Botao>
+              )}
+              {acoes.includes("voltar-ao-automatico") && (
+                <Botao variante="quieto" altura={28} onClick={() => aoAplicar(semACitacaoAMao(citacaoAgora))}>
+                  Voltar ao automático
+                </Botao>
+              )}
+              {acoes.includes("remover") && (
+                <Botao variante="perigoso" altura={28} onClick={aoRemover}>
+                  Remover citação
+                </Botao>
+              )}
+            </div>
+            <div className="citar-acoes">
+              <Botao variante="quieto" onClick={() => aoAbrirJanela(citacaoAgora)}>
+                Mais opções…
+              </Botao>
+              <Botao variante="principal" onClick={confirmar}>
+                OK
+              </Botao>
+            </div>
+          </div>
+        )
+      }
+    >
       <div ref={corpo} className="citar-janelinha citar-da-citacao" onKeyDown={aoApertarNaCaixa}>
         {escolhendo !== null ? (
           <div className="citar-troca">
@@ -468,31 +506,6 @@ export default function JanelinhaDaCitacao({
               )}
             </div>
 
-            <div className="citar-acoes citar-acoes--varias">
-              {acoes.includes("escrever-a-mao") && (
-                <Botao variante="quieto" altura={28} onClick={() => aoAbrirJanela(citacaoAgora, "amao")}>
-                  Escrever à mão…
-                </Botao>
-              )}
-              {acoes.includes("voltar-ao-automatico") && (
-                <Botao variante="quieto" altura={28} onClick={() => aoAplicar(semACitacaoAMao(citacaoAgora))}>
-                  Voltar ao automático
-                </Botao>
-              )}
-              {acoes.includes("remover") && (
-                <Botao variante="perigoso" altura={28} onClick={aoRemover}>
-                  Remover citação
-                </Botao>
-              )}
-            </div>
-            <div className="citar-acoes">
-              <Botao variante="quieto" onClick={() => aoAbrirJanela(citacaoAgora)}>
-                Mais opções…
-              </Botao>
-              <Botao variante="principal" onClick={confirmar}>
-                OK
-              </Botao>
-            </div>
           </>
         )}
       </div>

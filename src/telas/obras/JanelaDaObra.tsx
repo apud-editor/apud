@@ -13,6 +13,8 @@ import type { PedidoDeEndereco } from "../../referencias/rede";
 import BuscaDeObra, { type BuscaInicial, type OrigemDaBuscaNaTela } from "../BuscaDeObra";
 import type { EstiloDoFormulario } from "../estilo-do-formulario";
 import FormularioDeReferencia from "../FormularioDeReferencia";
+import type { Formulario } from "../../referencias/formulario";
+import { chaveDoRascunho, descartarORascunho, guardarORascunho, rascunhoDaObra } from "./rascunho-da-obra";
 
 interface Props {
   /** A obra a editar; sem ela, uma obra nova (com a busca no alto). */
@@ -26,10 +28,13 @@ interface Props {
   pedir?: PedidoDeEndereco;
   /** `editando`: a obra que já estava na biblioteca (a busca achou uma repetida e a pessoa quis editá-la). */
   aoSalvar: (r: Referencia, editando?: Referencia) => void;
+  /** "Cancelar": a janela fecha e o rascunho é descartado. */
   aoCancelar: () => void;
+  /** O Esc ou o ✕ com algo escrito e não salvo (R7u-3): quem usa fecha a janela, guarda o rascunho e avisa "Obra não salva". */
+  aoFecharComRascunho?: () => void;
 }
 
-export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consultar, pedir, aoSalvar, aoCancelar }: Props) {
+export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consultar, pedir, aoSalvar, aoCancelar, aoFecharComRascunho }: Props) {
   const id = useId();
   const [achada, setAchada] = useState<{ referencia: Referencia; origem?: OrigemDaBuscaNaTela; repetida?: boolean } | null>(null);
   const [listaAberta, setListaAberta] = useState(false);
@@ -38,15 +43,49 @@ export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consul
   const [lado, setLado] = useState<HTMLDivElement | null>(null);
   const editando = base ?? (achada?.repetida ? achada.referencia : undefined);
   const nova = !base;
+  // O rascunho (R7u-3): o que foi escrito e não salvo fica na memória, na chave da obra (ou "nova"); ao abrir, a janela
+  // volta com ele. Só o formulário de partida o retoma: depois de uma busca que achou a obra, o formulário é o dela.
+  const chave = chaveDoRascunho(editando?.id);
+  const [retomado, setRetomado] = useState<Formulario | undefined>(() => rascunhoDaObra(chaveDoRascunho(base?.id)));
+  const [escrito, setEscrito] = useState(false);
+  /** "Limpar" muda a chave: o formulário e a busca recomeçam em branco. */
+  const [recomeco, setRecomeco] = useState(0);
+  const aoMudarOFormulario = (formulario: Formulario, mudou: boolean) => {
+    setEscrito(mudou);
+    if (mudou) guardarORascunho(chave, formulario);
+    else descartarORascunho(chave);
+  };
+  const descartar = () => {
+    descartarORascunho(chave);
+    descartarORascunho(chaveDoRascunho(base?.id));
+  };
+  const limpar = () => {
+    descartar();
+    setRetomado(undefined);
+    setAchada(null);
+    setEscrito(false);
+    setRecomeco((n) => n + 1);
+  };
+  const cancelar = () => {
+    descartar();
+    aoCancelar();
+  };
+  const fechar = () => (escrito && aoFecharComRascunho ? aoFecharComRascunho() : aoCancelar());
   return (
     <Janela
+      key={recomeco}
       titulo={editando ? "Editar obra" : "Nova obra"}
       largura={880}
       semFolga
-      aoFechar={aoCancelar}
+      aoFechar={fechar}
       acoes={
         <>
-          <Botao altura={36} onClick={aoCancelar}>
+          {nova && escrito ? (
+            <Botao altura={36} variante="quieto" onClick={limpar}>
+              Limpar
+            </Botao>
+          ) : null}
+          <Botao altura={36} onClick={cancelar}>
             Cancelar
           </Botao>
           <Botao altura={36} variante="principal" type="submit" form={id} disabled={listaAberta}>
@@ -90,8 +129,13 @@ export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consul
               existentes={existentes}
               outras={outras}
               estilo={estilo}
-              aoSalvar={(r) => aoSalvar(r, editando)}
-              aoCancelar={aoCancelar}
+              retomado={achada ? undefined : retomado}
+              aoMudarFormulario={aoMudarOFormulario}
+              aoSalvar={(r) => {
+                descartar();
+                aoSalvar(r, editando);
+              }}
+              aoCancelar={cancelar}
               lugarDaPronta={lado}
             />
           ) : null}

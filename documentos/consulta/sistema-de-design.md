@@ -301,6 +301,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Abre embaixo do que foi clicado (o ⚙, a citação, a marca de estado), sem ponta.
 - Cartão `superficie`, borda `linha`, `canto-12`, `sombra-flutua`, 8 px de folga.
 - Não há "OK": toda mudança vale na hora, e o Ctrl+Z desfaz. Fecha com Esc, ✕ ou clique fora.
+- **A altura nunca passa do espaço da tela** (R7u): só o miolo rola; o título e o pé (`pe`, para os botões que não cabem no miolo) ficam sempre à vista, e a janelinha não passa de cima da barra de estado.
 
 - **No código (R5e-2):** `src/pecas/Janelinha.tsx`, estilo em `src/estilo/pecas-janelinha.css`.
 

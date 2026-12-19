@@ -61,3 +61,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* O pé: parado embaixo, fora do miolo que rola (R7u-2). */
+.ap-janelinha__pe {
+  flex: none;
+  padding: var(--esp-6) var(--esp-4) var(--esp-4);
+}

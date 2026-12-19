@@ -224,6 +224,12 @@
   color: var(--destaque);
   font-weight: 600;
 }
+/* O pé da janelinha da citação (R7u-2): as duas fileiras de botões, paradas embaixo. */
+.citar-da-citacao__pe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+}
 .citar-acoes--varias {
   flex-wrap: wrap;
   justify-content: flex-start;
