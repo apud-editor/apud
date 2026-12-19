@@ -27,4 +27,5 @@ Modelo: **Opus 5.5**, como o prompt pede. Etapa 7, a revisão final; rodou junto
 Nada novo para conferir: a parte não mudou o app. O que não foi visto daqui está no fim do relatório, para o roteiro do Francisco.
 
 ## Depois da entrega
-- **19/12/2026, o círculo do "Selecionar":** o Francisco pediu as alternativas e escolheu a **B, o quadrado azul cheio com o ✓** (a caixa de marcar comum). Fotos das quatro opções em `documentos/revisao-final/fotos/R7b/decisao-circulo-quatro-opcoes-*.png`; a decisão está no relatório ("As duas perguntas da R6m-2") e em `reforma-decisoes-visual.md`. Nenhum código mudou: a troca da peça `Selecionar` fica para a parte das correções. A pergunta do ✕ rosa no escuro segue aberta.
+- **19/12/2026, o círculo do "Selecionar":** o Francisco pediu as alternativas e escolheu a **B, o quadrado azul cheio com o ✓** (a caixa de marcar comum). Fotos das quatro opções em `documentos/revisao-final/fotos/R7b/decisao-circulo-quatro-opcoes-*.png`; a decisão está no relatório ("As duas perguntas da R6m-2") e em `reforma-decisoes-visual.md`. Nenhum código mudou: a troca da peça `Selecionar` fica para a parte das correções.
+- **19/12/2026, o ✕ que fecha o Apud:** o Francisco respondeu que fica como está (rosa no escuro, vermelho no claro). As duas perguntas da R6m-2 estão respondidas.
