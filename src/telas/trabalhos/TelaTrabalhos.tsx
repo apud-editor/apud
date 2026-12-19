@@ -33,7 +33,7 @@ import { apagarDepois } from "./apagar-depois";
 import { ExportarSemAbrir } from "./ExportarSemAbrir";
 import { comCor, corDaPasta, CORES_DAS_PASTAS, escreverDadosDasPastas, lerDadosDasPastas, NOME_DA_COR, pastaApagada, pastaRenomeada, type CorDaPasta, type DadosDasPastas } from "./dados-das-pastas";
 import { JanelaDeApagarPasta, JanelaDoNome } from "./JanelasDaTela";
-import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lerAbertos, lerOrdem, lerVista, nomeDaLinha, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
+import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lerAbertos, lerOrdem, lerVista, nomeDaLinha, nomeLidoDoTrabalho, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
 import { usePrevias, type PecasDasPrevias } from "./usePrevias";
 import { JanelaDestravar } from "../obras/JanelaDestravar";
 import { destravarSemAbrir, prepararODestravar, travarSemAbrir, type DestravarSemAbrir } from "./travar-sem-abrir";
@@ -709,11 +709,18 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     </>
   );
 
-  const descricao = (l: Linha) => {
-    const p = partesDoArquivo(l.arquivo).pasta;
-    const d = quando(dataDaOrdem(l, ordem, abertos));
-    return [nomeDaLinha(l), p ? `pasta ${p}` : "", d ? `${ordem === "aberto" ? "aberto" : "editado"} ${d}` : "", comModeloNovo.has(l.arquivo) ? "o modelo mudou" : "", l.erro ? "não abre" : ""].filter(Boolean).join(", ");
-  };
+  const descricao = (l: Linha, naLista = false) =>
+    nomeLidoDoTrabalho({
+      nome: nomeDaLinha(l),
+      naLista,
+      ...(l.trabalho ? { tipo: nomeDoTipo(l.trabalho.tipo), modelo: l.trabalho.modelo.identificacao.nome } : {}),
+      data: quando(dataDaOrdem(l, ordem, abertos)),
+      aberto: ordem === "aberto",
+      pasta: partesDoArquivo(l.arquivo).pasta,
+      obrasTravadas: !!l.trabalho?.obrasTravadas,
+      modeloMudou: comModeloNovo.has(l.arquivo),
+      naoAbre: !!l.erro,
+    });
 
   const botaoDoMais = (l: Linha) => (
     <span className="tt-mais" data-aceso={menu?.tipo === "trabalho" && menu.linha.arquivo === l.arquivo ? "" : undefined}>
@@ -751,13 +758,13 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     onDragEnd: pararDeArrastar,
   });
 
-  const botaoDoItem = (l: Linha, filhos: React.ReactNode) => (
+  const botaoDoItem = (l: Linha, filhos: React.ReactNode, naLista = false) => (
     <button
       type="button"
       className="tt-item"
       data-item={l.arquivo}
       tabIndex={l.arquivo === vezDoTrabalhoValida ? 0 : -1}
-      aria-label={descricao(l)}
+      aria-label={descricao(l, naLista)}
       aria-pressed={modoDeEscolha ? escolhidos.has(l.arquivo) : undefined}
       onClick={(e) => cliqueNoTrabalho(e, l)}
       onFocus={() => {
@@ -829,6 +836,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
                 <span className="tt-lista__col-modelo">{l.trabalho?.modelo.identificacao.nome ?? ""}</span>
                 <span className="tt-lista__col-data">{quando(dataDaOrdem(l, ordem, abertos))}</span>
               </>,
+              true,
             )}
             <span className="tt-linha__marcas">
               {etiquetaDaPasta(l)}
@@ -864,7 +872,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
                     className="tt-pasta__abrir"
                     data-item={p}
                     tabIndex={p === vezDaPastaValida ? 0 : -1}
-                    aria-label={`Pasta ${p}, ${quantosTrabalhos(quantos).toLowerCase()}`}
+                    aria-label={`${p}, ${quantosTrabalhos(quantos).toLowerCase()}, pasta`}
                     onClick={() => irParaPasta(p)}
                     onFocus={() => setVezDaPasta(p)}
                     onKeyDown={(e) => {

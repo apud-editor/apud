@@ -137,6 +137,9 @@ describe("o Localizar e substituir no editor", () => {
     await act(async () => botao("Substituir e mais opções").click());
     expect(div.querySelector(".localizar--cartao")).not.toBeNull();
     expect(div.querySelector("h2")?.textContent).toBe("Localizar e substituir");
+    // R8a, linha 19: o cartão do Ctrl+H é uma área de busca com nome, como a barrinha do Ctrl+F.
+    expect(div.querySelector(".localizar--cartao")?.getAttribute("role")).toBe("search");
+    expect(div.querySelector(".localizar--cartao")?.getAttribute("aria-label")).toBe("Localizar e substituir");
     expect(campo("Localizar").value).toBe("casa");
     expect(campo("Substituir por")).not.toBeNull();
     const nomes = Array.from(div.querySelectorAll(".ap-interruptor__nome")).map((e) => e.textContent);

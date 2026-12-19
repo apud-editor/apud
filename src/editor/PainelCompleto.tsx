@@ -176,7 +176,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
   const cabecalho = (
     <div className="pc-topo">
-      <strong className="pc-titulo">{alvo ? `${edicao ? "Regras" : "Opções"}: ${alvo.nome}` : edicao ? "Regras do modelo" : "Opções do bloco"}</strong>
+      <strong className="pc-titulo" role="heading" aria-level={2}>{alvo ? `${edicao ? "Regras" : "Opções"}: ${alvo.nome}` : edicao ? "Regras do modelo" : "Opções do bloco"}</strong>
       <span style={{ flex: 1 }} />
       <Botao variante="quieto" altura={28} onClick={aoAbrirPrevia} data-dica="Mostra a Prévia do PDF, no lugar deste painel (Alt+P)">
         Prévia

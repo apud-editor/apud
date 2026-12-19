@@ -65,6 +65,14 @@ describe("a barra de contexto na barra de ferramentas", () => {
   };
   const nomes = () => Array.from(div.querySelectorAll("button")).map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim());
 
+  it("a barra de ferramentas fica numa área com nome (R8a, linha 19)", async () => {
+    await desenhar();
+    const area = div.querySelector(".md-regiao");
+    expect(area?.tagName).toBe("SECTION");
+    expect(area?.getAttribute("aria-label")).toBe("Barra de ferramentas");
+    expect(area?.querySelector(".md-barra")).not.toBeNull();
+  });
+
   it("no texto comum, os botões de inserir e o “Ver elementos” com o nome", async () => {
     cursorEm(2);
     await desenhar();

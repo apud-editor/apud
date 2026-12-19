@@ -54,7 +54,9 @@ describe("o Menu de um campo da barra (painel)", () => {
     expect(painel()!.querySelector('[role="status"]')?.textContent).toBe("Muda 3 parágrafos");
     const doze = painel()!.querySelector<HTMLElement>("[data-marcado][data-valor]")!;
     expect(doze.getAttribute("aria-pressed")).toBe("true");
-    expect(doze.getAttribute("aria-label")).toBe("12, ABNT");
+    // R8a, linha 21: o nome lido é o texto da tela, na ordem dela (sem aria-label que o troque por "12, ABNT").
+    expect(doze.hasAttribute("aria-label")).toBe(false);
+    expect(doze.textContent).toBe("12 ABNT");
     // Abre com o foco no alcance escolhido.
     expect(foco()?.textContent).toBe("Iguais");
   });
@@ -72,10 +74,10 @@ describe("o Menu de um campo da barra (painel)", () => {
     await abrir();
     await m.clicar(Array.from(painel()!.querySelectorAll('[role="radio"]')).find((r) => r.textContent === "Trabalho todo")!);
     const paradas = paradasDoPainel(painel()!);
-    expect(paradas.map((p) => p.textContent || p.getAttribute("role"))).toEqual(["Trabalho todo", "12ABNT", "switch", "Igualar Título 1"]);
+    expect(paradas.map((p) => p.textContent || p.getAttribute("role"))).toEqual(["Trabalho todo", "12 ABNT", "switch", "Igualar Título 1"]);
     paradas[0].focus();
     await teclar(foco()!, "Tab");
-    expect(foco()?.textContent).toBe("12ABNT");
+    expect(foco()?.textContent).toBe("12 ABNT");
     await teclar(foco()!, "ArrowDown");
     expect(foco()?.textContent).toBe("13");
     await teclar(foco()!, "Tab");

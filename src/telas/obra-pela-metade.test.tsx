@@ -240,4 +240,44 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     await continuar();
     expect(coluna()).toBeNull();
   });
+  const esc = (alvo: Element) => act(async () => void alvo.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+
+  it("o Esc no formulário com algo escrito (R8a + R8b): fecha o formulário e não a coluna, guarda o rascunho e avisa; “Continuar” volta", async () => {
+    await abrirTrabalho();
+    await novaObra();
+    await escrever(titulo()!, "Pelo Esc");
+    await esc(titulo()!);
+    expect(coluna()).not.toBeNull();
+    expect(titulo()).toBeNull();
+    expect(aviso()).toContain(AVISO_DA_OBRA_NAO_SALVA);
+    expect(rascunhoDaObra(chaveDoRascunho(RELATO))).toBeDefined();
+    // Fechar a coluna depois não repete o aviso.
+    await clicar(botao("Continuar", document.querySelector(".ap-aviso")!));
+    await esperar();
+    expect(titulo()?.value).toBe("Pelo Esc");
+  });
+
+  it("o Esc no formulário sem nada escrito fecha só o formulário, sem aviso; “Nova obra” abre vazia", async () => {
+    await abrirTrabalho();
+    await novaObra();
+    await esc(titulo()!);
+    expect(coluna()).not.toBeNull();
+    expect(titulo()).toBeNull();
+    expect(aviso()).toBe("");
+    await novaObra();
+    expect(titulo()?.value).toBe("");
+  });
+
+  it("depois do Esc com algo escrito, fechar a coluna não avisa de novo; “Nova obra” volta com o rascunho", async () => {
+    await abrirTrabalho();
+    await novaObra();
+    await escrever(titulo()!, "Uma vez só");
+    await esc(titulo()!);
+    limparOsAvisos();
+    await clicar(botao("Fechar as Referências", coluna()!));
+    expect(aviso()).toBe("");
+    await act(async () => mudarPainel("referencias"));
+    await novaObra();
+    expect(titulo()?.value).toBe("Uma vez só");
+  });
 });

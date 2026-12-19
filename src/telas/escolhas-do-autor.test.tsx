@@ -24,6 +24,14 @@ describe("as Escolhas do autor", () => {
     expect(html).toContain("Maiúsculas e minúsculas");
   });
 
+  it("a área das Escolhas do autor tem um nome só dela, diferente do cartão 'Escolhas do autor' das configurações (R8a, linha 19)", () => {
+    const html = renderToStaticMarkup(<EscolhasDoAutor escolhas={escolhasDoAutor(carregarPerfil("abnt.txt").perfil)} nomeDaNorma="ABNT" aoEscolher={() => {}} />);
+    const nome = /<section class="ed" aria-label="([^"]+)"/.exec(html)?.[1];
+    expect(nome).toBeTruthy();
+    expect(nome).not.toBe("Escolhas do autor");
+    expect(nome!.startsWith("Escolhas do autor")).toBe(true);
+  });
+
   it("a sigla escolhida sem nenhuma sigla no cadastro: o aviso diz que ainda não muda nada", () => {
     const escolhas = escolhasDoAutor(carregarPerfil("abnt.txt").perfil, { "citação, sigla da instituição": "só a sigla" });
     const html = renderToStaticMarkup(<EscolhasDoAutor escolhas={escolhas} nomeDaNorma="ABNT" aoEscolher={() => {}} referencias={[ibge]} />);

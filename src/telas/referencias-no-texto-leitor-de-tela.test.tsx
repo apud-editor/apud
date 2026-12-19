@@ -5,7 +5,7 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReferenciaNaLista } from "../citacoes/lista-a-mao";
 import type { ListasNoTexto, VistaDoBloco, ControleDaObraNoBloco } from "../editor/listas-no-texto";
 import { ListaDeObras } from "./ListaDeReferenciasNoTexto";
@@ -72,9 +72,32 @@ describe("a lista de referências no texto, para o leitor de tela (M-71)", () =>
   it("a instrução (e as marcas) vão na descrição, que o leitor lê depois do nome", async () => {
     await desenhar();
     const botoes = Array.from(div.querySelectorAll('[role="button"]'));
-    expect(descricaoDe(botoes[0])).toBe("Enter abre as opções.");
+    expect(descricaoDe(botoes[0])).toBe("Enter abre as opções; Esc volta ao texto.");
     expect(descricaoDe(botoes[1])).toContain("à mão, movida, mudou");
     expect(descricaoDe(botoes[1])).toContain("Alt com seta para cima ou para baixo move");
+  });
+
+  it("nenhuma referência é parada do Tab (R8a, linha 11): o Tab de um parágrafo não vai parar no fim do trabalho", async () => {
+    await desenhar();
+    const botoes = Array.from(div.querySelectorAll<HTMLElement>('[role="button"]'));
+    expect(botoes).toHaveLength(2);
+    for (const b of botoes) expect(b.tabIndex).toBe(-1);
+  });
+
+  it("as setas andam entre as referências, e o Enter abre a janelinha da que tem o foco", async () => {
+    const abrir = vi.fn();
+    await act(async () => raiz.render(<ListaDeObras lista={lista} avisos={[]} lido={{ pos: 0 }} editor={null} controle={{ abrir } as never} listas={{ blocoMudou: () => {} } as never} estilo={[]} />));
+    const botoes = Array.from(div.querySelectorAll<HTMLElement>('[role="button"]'));
+    const tecla = (el: HTMLElement, key: string) => act(async () => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+    botoes[0].focus();
+    await tecla(botoes[0], "ArrowDown");
+    expect(document.activeElement).toBe(botoes[1]);
+    await tecla(botoes[1], "ArrowUp");
+    expect(document.activeElement).toBe(botoes[0]);
+    await tecla(botoes[0], "End");
+    expect(document.activeElement).toBe(botoes[1]);
+    await tecla(botoes[1], "Enter");
+    expect(abrir).toHaveBeenCalledTimes(1);
   });
 
   it("os ids de nome e descrição são únicos na página", async () => {
@@ -109,6 +132,6 @@ describe("a referência da obra no texto, para o leitor de tela (M-71)", () => {
     const botao = div.querySelector('[role="button"]')!;
     expect(nomeDe(botao)).toBe("SILVA, Ana. Um livro. 2019.");
     expect(botao.getAttribute("aria-label")).toBeNull();
-    expect(descricaoDe(botao)).toBe("Enter abre as opções.");
+    expect(descricaoDe(botao)).toBe("Enter abre as opções; Esc volta ao texto.");
   });
 });

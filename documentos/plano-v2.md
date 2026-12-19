@@ -1214,7 +1214,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 
         | Parte | O que leva (linhas da lista) | Modelo | Roda |
         | --- | --- | --- | --- |
-        | R8a, o teclado e o leitor de tela | 9 a 16, 18 a 22 | Sonnet | Junto com a R8b |
+        | R8a, o teclado e o leitor de tela: **feita em 19/12/2026** (`documentos/estado/R8a.md`) | 9 a 16, 18 a 22 | Sonnet | Junto com a R8b |
         | R8b, salvar e apagar sem surpresa: **feita em 19/12/2026** (`documentos/estado/R8b.md`) | 49, 50, 64 e o resto da 5: a obra pela metade na coluna Referências fica como rascunho do trabalho ("Obra não salva", com "Continuar"); o aviso "O trabalho não está sendo salvo" depois da 3ª falha seguida, com "Tentar agora" e "Salvar uma cópia em…"; o Ctrl+S salva na hora; a obra apagada da Biblioteca não volta (a biblioteca guarda as origens das obras apagadas; a versão do arquivo subiu, e a de antes abre sem perder nada). PDF, Word, Markdown e `.apud` não mudam | Opus | Junto com a R8a |
         | R8c, inserir, a Abertura e a margem | 3, 23, 24, 30, 53, 56, 57, 58 | Sonnet | Junto com a R8d |
         | R8d, a Prévia e o Localizar | 25, 26, 59 a 63 | Opus | Junto com a R8c |

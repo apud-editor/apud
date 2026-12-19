@@ -7,6 +7,11 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+/* O ponto de referência que dá nome à barra de ferramentas e à tira de ícones (R8a, linha 19): só marca a área para o leitor de
+   tela, sem caixa nem espaço (a barra e a tira seguem sendo os filhos da moldura). */
+.md-regiao {
+  display: contents;
+}
 .tela {
   height: 100%;
   position: relative;

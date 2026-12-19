@@ -467,7 +467,12 @@
    (o botão dela é o primeiro da linha; o de Selecionar, o que tem aria-pressed). */
 @media (max-width: 1100px) {
   .obras-da-gaveta__selecionar .ap-botao[aria-pressed] .ap-botao__texto {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 /* A janela completa da citação (R6i, refeita na peça Janela; prévia aprovada pelo Francisco em 17/12/2026).

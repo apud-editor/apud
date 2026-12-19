@@ -155,6 +155,9 @@ export function DicasDoApp() {
     };
     const aoTeclar = (ev: KeyboardEvent) => {
       teclaDeAndar = ["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(ev.key);
+      // Qualquer tecla que escreve ou apaga (R8a, linha 9): a dica sai de cima do texto e só volta quando o mouse sair e entrar de novo.
+      const escreve = (ev.key.length === 1 || ["Backspace", "Delete", "Enter", "Dead", "Process"].includes(ev.key)) && !(ev.altKey && !ev.ctrlKey);
+      if (escreve) fechar(true);
     };
     const aoApertar = () => {
       teclaDeAndar = false;

@@ -18,6 +18,7 @@ import { movendoNaLista, type ParaOnde } from "../citacoes/lista-na-tela";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { ControleDaReferenciaNaLista, ListasNoTexto, VistaDoBloco } from "../editor/listas-no-texto";
+import { andarPelasReferencias } from "../editor/entrar-nas-referencias";
 
 /** Um pedaço da referência com as marcas (itálico, negrito, sublinhado…). */
 function PedacoNaLista({ p }: { p: PedacoDaLista }) {
@@ -208,7 +209,7 @@ export function ListaDeObras({ lista, avisos, lido, editor, controle, listas, es
         ];
         return (
           <li key={r.id}>
-            <ReferenciaDaLista r={r} selos={selos} abrir={abrir} mover={mover} />
+            <ReferenciaDaLista r={r} selos={selos} abrir={abrir} mover={mover} andar={(ev) => andarPelasReferencias(ev, editor?.view ?? null, lido?.pos ?? null)} />
           </li>
         );
       })}
@@ -220,20 +221,23 @@ export function ListaDeObras({ lista, avisos, lido, editor, controle, listas, es
  * Uma referência da lista: um botão que se lê pelo próprio texto da referência (M-71). O nome é o texto; as marcas
  * (à mão, movida, mudou) e o que o teclado faz vão na descrição, que o leitor de tela lê depois do nome.
  */
-function ReferenciaDaLista({ r, selos, abrir, mover }: { r: ReferenciaNaLista; selos: string[]; abrir: (ev: { currentTarget: HTMLElement }, id: string) => void; mover: (id: string, para: ParaOnde) => void }) {
+function ReferenciaDaLista({ r, selos, abrir, mover, andar }: { r: ReferenciaNaLista; selos: string[]; abrir: (ev: { currentTarget: HTMLElement }, id: string) => void; mover: (id: string, para: ParaOnde) => void; andar: (ev: React.KeyboardEvent<HTMLElement>) => boolean }) {
   const base = useId();
-  const instrucao = r.automatica ? "Enter abre as opções; Alt com seta para cima ou para baixo move." : "Enter abre as opções.";
+  const instrucao = r.automatica ? "Enter abre as opções; Alt com seta para cima ou para baixo move; Esc volta ao texto." : "Enter abre as opções; Esc volta ao texto.";
   const descricao = `${selos.length ? `${selos.join(", ")}. ` : ""}${instrucao}`;
   return (
     <div
       data-referencia={r.id}
       className={`lr-ref ${r.automatica ? "a-mao" : ""} ${r.movida ? "movida" : ""}`.trim()}
-      tabIndex={0}
+      // Nenhuma referência é parada do Tab (R8a, linha 11): o Tab de um parágrafo seguia para a primeira, no fim do trabalho.
+      // Chega-se a elas pelas setas, a partir do texto (o bloco selecionado + Enter), e as setas andam entre elas.
+      tabIndex={-1}
       role="button"
       aria-labelledby={`${base}-texto`}
       aria-describedby={`${base}-descricao`}
       onClick={(ev) => abrir(ev, r.id)}
       onKeyDown={(ev) => {
+        if (andar(ev)) return;
         if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && r.automatica) {
           ev.preventDefault();
           mover(r.id, ev.key === "ArrowUp" ? "cima" : "baixo");

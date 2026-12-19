@@ -287,8 +287,9 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, pape
     <div
       ref={caixa}
       className="ap-menu"
-      role={painel ? "dialog" : undefined}
-      aria-label={painel ? rotulo : undefined}
+      // O menu que não é um painel fica dentro de uma área com nome, para o leitor de tela (R8a, linha 19); o painel já é um diálogo.
+      role={painel ? "dialog" : "region"}
+      aria-label={rotulo}
       id={painel ? id : undefined}
       data-painel={painel ? "" : undefined}
       data-em-palco={emPalco ? "" : undefined}
@@ -327,7 +328,9 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, pape
           </div>
         ) : null}
         {visiveis.map((it) => {
-          if (it.tipo === "separador") return <div key={it.id} className="ap-menu__separador" role="separator" />;
+          if (it.tipo === "separador")
+            // Numa lista de escolher (listbox) só cabem opções: o traço fica só para quem vê (R8a, linha 22).
+            return <div key={it.id} className="ap-menu__separador" role={papel === "lista" ? undefined : "separator"} aria-hidden={papel === "lista" ? true : undefined} />;
           if (it.tipo === "grupo")
             return (
               <div key={it.id} className="ap-menu__grupo" role="presentation">
@@ -454,7 +457,6 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
           data-marcado={v.marcado ? "" : undefined}
           data-forcar={v.forcar}
           aria-pressed={v.marcado}
-          aria-label={v.nota ? `${v.rotulo}, ${v.nota}` : undefined}
           data-dica={v.dica ?? (v.nota ? `${v.rotulo} · ${v.nota}` : undefined)}
           disabled={v.desativado}
           tabIndex={v.id === entrada && !escrevendo ? 0 : -1}
@@ -462,6 +464,8 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
           onClick={v.aoEscolher}
         >
           <span className="ap-menu__valor-numero">{v.rotulo}</span>
+          {/* O nome lido é o texto da tela, na ordem dela ("12 ABNT"), e não "12, ABNT" (R8a, linha 21). */}
+          {v.nota ? " " : null}
           {v.nota ? <span className="ap-menu__valor-nota">{v.nota}</span> : null}
           {v.marcado ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
         </button>

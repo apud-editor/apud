@@ -202,7 +202,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
     );
   }
   return (
-    <div className="localizar localizar--cartao" role="group" aria-label="Localizar e substituir" onKeyDown={aoTeclar}>
+    <div className="localizar localizar--cartao" role="search" aria-label="Localizar e substituir" onKeyDown={aoTeclar}>
       <div className="localizar__topo">
         <h2 className="localizar__titulo">Localizar e substituir</h2>
         <BotaoDeIcone nome="Fechar (Esc)" icone="fechar" altura={28} onClick={fechar} />

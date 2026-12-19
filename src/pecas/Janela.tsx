@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
 import { registrarEsc } from "./camadas";
-import { SELETOR_DE_FOCO, prenderTab } from "./foco";
+import { paradasDoTab, prenderTab, primeiraParada } from "./foco";
+import { useRola } from "./useRola";
 
 type Props = {
   /** O título, na faixa do alto, ao lado do ✕. */
@@ -31,6 +32,8 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
   const raiz = useRef<HTMLDivElement>(null);
   const miolo = useRef<HTMLDivElement>(null);
   const idDoTitulo = useId();
+  // O miolo que rola recebe o foco do Tab, e as setas o rolam (R8a, linha 15). Se cabe inteiro, não ganha parada a mais.
+  const rola = useRola(miolo, !!children);
   const fecharRef = useRef(aoFechar);
   fecharRef.current = semFechar ? () => {} : aoFechar;
   const [origem] = useState<Element | null>(() => (typeof document === "undefined" ? null : document.activeElement));
@@ -45,7 +48,7 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
     const el = raiz.current;
     // O foco entra: no que o conteúdo marcou (data-foco-inicial: o "Cancelar" da confirmação), senão no primeiro
     // controle do miolo, do pé ou, por fim, o ✕.
-    const inicial = el.querySelector<HTMLElement>("[data-foco-inicial]") ?? (focoInicial ? miolo.current?.querySelector<HTMLElement>(focoInicial) : null) ?? miolo.current?.querySelector<HTMLElement>(SELETOR_DE_FOCO) ?? el.querySelector<HTMLElement>(".ap-janela__pe button:not([disabled])") ?? el.querySelector<HTMLElement>(".ap-janela__fechar button");
+    const inicial = el.querySelector<HTMLElement>("[data-foco-inicial]") ?? (focoInicial ? miolo.current?.querySelector<HTMLElement>(focoInicial) : null) ?? primeiraParada(miolo.current) ?? paradasDoTab(el).find((p) => !!p.closest(".ap-janela__pe")) ?? el.querySelector<HTMLElement>(".ap-janela__fechar button");
     inicial?.focus();
     const soltarEsc = registrarEsc(() => fecharRef.current());
     const aoTab = (ev: KeyboardEvent) => {
@@ -97,7 +100,12 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
           )}
         </div>
         {children ? (
-          <div ref={miolo} className="ap-janela__miolo" data-sem-folga={semFolga ? "" : undefined}>
+          <div
+            ref={miolo}
+            className="ap-janela__miolo"
+            data-sem-folga={semFolga ? "" : undefined}
+            {...(rola ? { tabIndex: 0, role: "region", "aria-labelledby": idDoTitulo } : {})}
+          >
             {children}
           </div>
         ) : null}

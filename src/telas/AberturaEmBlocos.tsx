@@ -154,6 +154,10 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   }, [aberta, aoMudarAberta]);
   const [ajustes, setAjustes] = useState<string | null>(null);
   const secao = useRef<HTMLElement>(null);
+  /** Qual dos dois botões da linha "Abertura" está no Tab (0 o "Abertura", 1 o "+ Adicionar"): o último em que se esteve. */
+  const [naLinha, setNaLinha] = useState<0 | 1>(0);
+  const botaoDeRecolher = () => secao.current?.querySelector<HTMLElement>(".ab-recolher") ?? null;
+  const botaoDeAdicionar = () => secao.current?.querySelector<HTMLElement>(".ab-adicionar") ?? null;
 
   // O Ctrl+Z e o Ctrl+Y da Abertura inteira (correção de 02/12/2026): cada mudança guarda
   // como a Abertura e os dados estavam antes; a digitação seguida num campo é um passo só.
@@ -454,8 +458,23 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   return (
     <section ref={secao} className={`ab ${aberta ? "" : "recolhida"}`} aria-label="Abertura do trabalho" tabIndex={-1} onKeyDown={teclasDoHistorico}>
       {/* A linha "Abertura" (R6c): a mesma aberta ou recolhida, com o que ela tem e o "+ Adicionar" à direita. */}
-      <div className="ab-divisor">
-        <button type="button" className={`ab-recolher ${aberta ? "" : "ab-recolhida"}`} aria-expanded={aberta} data-dica={aberta ? "Recolher a abertura numa linha só" : "Mostrar a abertura"} onClick={() => setAberta(!aberta)}>
+      {/* A linha é uma parada só do Tab (R8a, linha 16): as setas passam do "Abertura" ao "+ Adicionar" e de volta, como na barra de menus. */}
+      <div
+        className="ab-divisor"
+        onFocus={(ev) => {
+          if (ev.target === botaoDeAdicionar()) setNaLinha(1);
+          else if (ev.target === botaoDeRecolher()) setNaLinha(0);
+        }}
+        onKeyDown={(ev) => {
+          const de = ev.target === botaoDeRecolher() ? 0 : ev.target === botaoDeAdicionar() ? 1 : -1;
+          if (de < 0 || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+          const para = ev.key === "ArrowRight" || ev.key === "End" ? 1 : ev.key === "ArrowLeft" || ev.key === "Home" ? 0 : -1;
+          if (para < 0) return;
+          ev.preventDefault();
+          (para === 1 ? botaoDeAdicionar() : botaoDeRecolher())?.focus();
+        }}
+      >
+        <button type="button" tabIndex={naLinha === 0 ? 0 : -1} className={`ab-recolher ${aberta ? "" : "ab-recolhida"}`} aria-expanded={aberta} data-dica={aberta ? "Recolher a abertura numa linha só" : "Mostrar a abertura"} onClick={() => setAberta(!aberta)}>
           <span className={`ab-seta ${aberta ? "" : "fechada"}`} aria-hidden="true">
             <IconeDaPeca nome="abrir-lista" tamanho={18} />
           </span>
@@ -473,6 +492,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
           aoEscolher={adicionar}
           aoIrA={irA}
           problemaDoOutro={(r) => problemaDoOutroIdioma(abertura, r)}
+          tabIndex={naLinha === 1 ? 0 : -1}
         />
       </div>
       {aberta && blocos.length > 0 && maisDoVao(0)}

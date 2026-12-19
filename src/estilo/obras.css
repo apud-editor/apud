@@ -1306,11 +1306,17 @@
   gap: var(--esp-4);
   margin: var(--esp-12) 0 var(--esp-8);
 }
-/* Na coluna estreita (a 1000 px), Importar e Exportar ficam só com o ícone, para os três caberem numa linha; o nome
-   continua na dica do mouse e no leitor de tela (o title de cada um). "Nova obra" fica com o nome. */
+/* Na coluna estreita (a 1000 px), Importar e Exportar ficam só com o ícone, para os três caberem numa linha. O nome some só da
+   vista: o leitor de tela continua a ouvi-lo (R8a, linha 18; `display: none` o tirava também dele, e o `data-dica` não é nome).
+   "Nova obra" fica com o nome. */
 @media (max-width: 1100px) {
   .ob-g-acoes > .ap-botao[data-variante="quieto"] .ap-botao__texto {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 .ob-g-escolhas {

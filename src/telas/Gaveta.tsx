@@ -31,8 +31,11 @@ import TrazerPdfs from "./TrazerPdfs";
 import { useBuscaInicial } from "./busca-inicial";
 import LevarObras from "./LevarObras";
 import { MARCA_DO_ESC } from "./foco-dos-paineis";
-import { MARCA_DO_FECHAR } from "./foco-na-peca";
+import { MARCA_DO_FECHAR, MARCA_DO_FOCO_DA_PECA } from "./foco-na-peca";
+import { primeiraParada } from "../pecas/foco";
 import { chaveDoRascunho, descartarORascunho, guardarORascunho, rascunhoDaObra, type RascunhoDaObra } from "./obras/rascunho-da-obra";
+import { AVISO_DA_OBRA_NAO_SALVA } from "./obra-pela-metade";
+import { avisar } from "../pecas/Aviso";
 
 interface Props {
   referencias: Referencia[];
@@ -189,6 +192,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   const descartarORascunhoDe = (f: FormularioNaColuna) => {
     const chave = chaveDe(f);
     if (chave) descartarORascunho(chave);
+    escritoAgora.current = null;
     aoMudarRascunhos.current?.(null);
   };
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
@@ -204,6 +208,29 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   const [avisoDeObras, setAvisoDeObras] = useState<{ tipo: "feito" | "erro"; texto: string } | null>(null);
   const [anos, setAnos] = useState<Record<string, string>>(() => lerAnosComLetra?.() ?? {});
 
+  /** Para onde o foco volta quando o formulário fecha (R8a, linha 13): o "Editar" da obra (o código dela) ou o "Nova obra". */
+  const voltarA = useRef<{ obra: string } | "nova" | null>(null);
+  /** Abre o formulário e lembra de onde veio, para o foco voltar lá quando ele fechar. */
+  const abrirOFormulario = (f: NonNullable<typeof formulario>, volta: { obra: string } | "nova" | null) => {
+    voltarA.current = volta;
+    abrirFormulario(f);
+  };
+  /** O formulário aberto tem algo escrito (a chave do rascunho), ou nada (R8b, via `aoMudarFormulario`). */
+  const escritoAgora = useRef<string | null>(null);
+  /**
+   * "Cancelar": fecha o formulário e descarta o rascunho. O foco volta para onde estava: o "Editar" da obra, ou o
+   * "Nova obra" (ver o efeito mais abaixo).
+   */
+  const fecharOFormulario = () => {
+    if (formulario) descartarORascunhoDe(formulario);
+    escritoAgora.current = null;
+    aoSalvarDoPedido.current = null;
+    const aoCancelar = aoCancelarDoPedido.current;
+    aoCancelarDoPedido.current = null;
+    setFormulario(null);
+    aoCancelar?.();
+  };
+
   // O "@" pediu o formulário de uma obra de fora: abre na aba do trabalho, preenchido (5f-4c).
   const aoSalvarDoPedido = useRef<((obra: Referencia) => void) | null>(null);
   const aoCancelarDoPedido = useRef<(() => void) | null>(null);
@@ -216,6 +243,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     setAba("trabalho");
     setTrazendo(null);
     setPdfs(null);
+    voltarA.current = null;
     setFormulario(pedidoDeFormulario.novo ? { novo: pedidoDeFormulario.novo } : { base: pedidoDeFormulario.base, origemDaBusca: pedidoDeFormulario.origem });
   }, [pedidoDeFormulario]);
 
@@ -267,6 +295,63 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     if (gaveta.current) gaveta.current.scrollTop = 0;
   }, [comFormulario]);
 
+  // O foco (R8a, linha 13): o formulário abre com o foco no primeiro campo (o do "@" já se leva ao sobrenome ou aos prenomes); ao fechar,
+  // o foco volta ao "Editar" da obra (que abre de novo) ou ao "Nova obra". Antes, o foco caía no corpo da página.
+  useEffect(() => {
+    if (formulario) {
+      if (!formulario.novo) primeiraParada(gaveta.current?.querySelector<HTMLElement>(".form-ref"))?.focus();
+      return;
+    }
+    const volta = voltarA.current;
+    voltarA.current = null;
+    if (!volta) return;
+    const alvo = volta === "nova" ? gaveta.current?.querySelector<HTMLElement>("[data-nova-obra]") : gaveta.current?.querySelector<HTMLElement>("[data-editar-da-obra]");
+    (alvo ?? gaveta.current?.querySelector<HTMLElement>(`[${MARCA_DO_FOCO_DA_PECA}]`))?.focus();
+  }, [formulario]);
+  // O Esc fecha o formulário (e não a coluna, que só fecha com o Esc na lista) e devolve o foco. Quem já tratou o Esc (um menu, uma janela) o marca.
+  // Com algo escrito, o Esc segue a regra da janela da Biblioteca e do ✕ da coluna (R8b): fecha o formulário, guarda o rascunho
+  // e avisa "Obra não salva", com "Continuar" (que reabre o formulário como estava). Sem nada escrito, é o "Cancelar".
+  const fecharComEsc = () => {
+    const chave = escritoAgora.current;
+    if (!formulario || !chave || !rascunhoDaObra(chave)) {
+      fecharOFormulario();
+      return;
+    }
+    escritoAgora.current = null;
+    // A coluna continua aberta: o aviso de fechar a coluna não deve repetir este.
+    aoMudarRascunhos.current?.(null);
+    aoSalvarDoPedido.current = null;
+    const aoCancelar = aoCancelarDoPedido.current;
+    aoCancelarDoPedido.current = null;
+    setFormulario(null);
+    avisar({
+      texto: AVISO_DA_OBRA_NAO_SALVA,
+      acoes: [
+        {
+          rotulo: "Continuar",
+          aoClicar: () => {
+            const r = rascunhoDaObra(chave);
+            const f = r && formularioDoRascunho(r, referencias);
+            if (f) setFormulario(f);
+          },
+        },
+      ],
+    });
+    aoCancelar?.();
+  };
+  const fecharOFormularioRef = useRef(fecharComEsc);
+  fecharOFormularioRef.current = fecharComEsc;
+  useEffect(() => {
+    if (!formulario) return;
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape" || ev.defaultPrevented || !gaveta.current?.contains(ev.target as Node)) return;
+      ev.preventDefault();
+      fecharOFormularioRef.current();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [formulario]);
+
   /** O que a pessoa trouxe (a janela "Abrir" ou o arrastar): um arquivo de obras ou PDFs (5f-5a). */
   const abrirEscolha = (escolha: EscolhaDeObras) => {
     if (escolha.tipo === "arquivo") setTrazendo(escolha.arquivo);
@@ -312,8 +397,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             }
           : undefined
       }
-      aoAchar={(referencia, origemDaBusca) => setFormulario({ base: referencia, origemDaBusca })}
-      aoEditarRepetida={(existente) => setFormulario({ base: existente })}
+      aoAchar={(referencia, origemDaBusca) => abrirOFormulario({ base: referencia, origemDaBusca }, null)}
+      aoEditarRepetida={(existente) => abrirOFormulario({ base: existente }, null)}
       aoMostrarLista={setListaAberta}
     />
   );
@@ -332,8 +417,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             }
           : undefined
       }
-      aoAchar={(referencia, origemDaBusca) => setFormulario({ base: referencia, origemDaBusca })}
-      aoEditarRepetida={(existente) => setFormulario({ base: existente })}
+      aoAchar={(referencia, origemDaBusca) => abrirOFormulario({ base: referencia, origemDaBusca }, null)}
+      aoEditarRepetida={(existente) => abrirOFormulario({ base: existente }, null)}
       aoMostrarLista={setListaAberta}
       aoFiltrar={setBusca}
     />
@@ -472,6 +557,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           aoMudarFormulario={(escrito, mudou) => {
             const chave = chaveDe(formulario);
             if (!chave) return;
+            escritoAgora.current = mudou ? chave : null;
             if (mudou) {
               guardarORascunho(chave, rascunhoDe(formulario, escrito));
               aoMudarRascunhos.current?.(chave);
@@ -497,14 +583,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             setFormulario(null);
             depois?.(r);
           }}
-          aoCancelar={() => {
-            descartarORascunhoDe(formulario);
-            aoSalvarDoPedido.current = null;
-            const aoCancelar = aoCancelarDoPedido.current;
-            aoCancelarDoPedido.current = null;
-            setFormulario(null);
-            aoCancelar?.();
-          }}
+          aoCancelar={fecharOFormulario}
         />
         )}
         </>
@@ -517,7 +596,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           <>
           {/* Uma ação principal ("Nova obra") e as duas do arquivo, discretas, numa linha só (polimento da R6m-2). */}
           <div className="ob-g-acoes">
-            <Botao altura={28} icone="novo" onClick={() => abrirFormulario({})}>
+            <Botao altura={28} icone="novo" data-nova-obra="" onClick={() => abrirOFormulario({}, "nova")}>
               Nova obra
             </Botao>
             {daBiblioteca && (
@@ -553,8 +632,9 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               foraDaLista={foraDaLista}
               estilo={estilo}
               {...(aoCitar ? { aoCitar } : {})}
-              aoEditar={(r) => abrirFormulario({ base: r })}
-              aoNovoCapitulo={(r) => setFormulario({ rascunho: { formulario: capituloDoLivro(r), titulo: "Novo capítulo deste livro" } })}
+              aoEditar={(r) => abrirOFormulario({ base: r }, { obra: r.id })}
+              abertaInicial={typeof voltarA.current === "object" && voltarA.current ? voltarA.current.obra : null}
+              aoNovoCapitulo={(r) => abrirOFormulario({ rascunho: { formulario: capituloDoLivro(r), titulo: "Novo capítulo deste livro" } }, { obra: r.id })}
               {...(aoMarcar ? { aoMarcar } : {})}
               {...(aoForaDaLista ? { aoForaDaLista } : {})}
               aoApagar={aoApagar}

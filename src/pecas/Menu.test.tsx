@@ -99,6 +99,13 @@ describe("o Menu", () => {
     expect(document.body.querySelector(".ap-menu__ir-ate")?.textContent).toBe("ir até");
   });
 
+  it("o menu aberto fica numa área com nome (R8a, linha 19)", async () => {
+    await abrir();
+    const cartao = menu()!;
+    expect(cartao.getAttribute("role")).toBe("region");
+    expect(cartao.getAttribute("aria-label")).toBeTruthy();
+  });
+
   it("os nomes de grupo e a linha fina aparecem", async () => {
     await abrir();
     expect(Array.from(document.body.querySelectorAll(".ap-menu__grupo")).map((e) => e.textContent)).toEqual(["No texto", "Partes do trabalho"]);
@@ -331,6 +338,40 @@ describe("o Menu como a lista do campo com lista", () => {
     );
   }
   const campo = () => m.div.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+
+  it("o traço e o título de grupo não entram na contagem da lista: o traço sai da árvore de leitura (R8a, linha 22)", async () => {
+    function ComTraco() {
+      return (
+        <CampoComLista
+          rotulo="Obra"
+          value=""
+          onChange={() => {}}
+          aberta
+          aoAlternar={() => {}}
+          lista={(id, ancora) => (
+            <Menu
+              papel="lista"
+              id={id}
+              rotulo="Obra"
+              ancora={ancora}
+              aoFechar={() => {}}
+              itens={[
+                { tipo: "item", id: "a", rotulo: "Silva", aoEscolher() {} },
+                { tipo: "separador", id: "s" },
+                { tipo: "item", id: "n", rotulo: "Nova obra", aoEscolher() {} },
+              ]}
+            />
+          )}
+        />
+      );
+    }
+    await m.desenhar(<ComTraco />);
+    const lista = document.body.querySelector('[role="listbox"]')!;
+    expect(lista.querySelector('[role="separator"]')).toBeNull();
+    const traco = lista.querySelector<HTMLElement>(".ap-menu__separador")!;
+    expect(traco.getAttribute("aria-hidden")).toBe("true");
+    expect(Array.from(lista.children).filter((c) => !c.hasAttribute("aria-hidden")).every((c) => c.getAttribute("role") === "option")).toBe(true);
+  });
 
   it("a seta para baixo abre; o foco fica no campo; outra seta entra na lista; Esc fecha e volta ao campo", async () => {
     await m.desenhar(<Exemplo />);

@@ -69,7 +69,7 @@ describe("o Painel e os arquivos postos na pasta por fora", () => {
     await act(async () => raiz.render(<Painel aoAbrir={nada} temaEscolhido="claro" aoEscolherTema={nada} />));
     await esperar();
     await armazenamento.criar("Dentro da pasta", escreverArquivo(trabalho("Dentro da pasta")), pasta);
-    await act(async () => div.querySelector<HTMLButtonElement>(`button[aria-label^="Pasta ${pasta},"]`)!.click());
+    await act(async () => div.querySelector<HTMLButtonElement>(`button[aria-label^="${pasta},"]`)!.click());
     await esperar();
     expect(div.textContent).toContain("Dentro da pasta");
   });
