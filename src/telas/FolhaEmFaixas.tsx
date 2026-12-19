@@ -225,7 +225,7 @@ export default function FolhaEmFaixas(p: Props) {
   const [novoTexto, setNovoTexto] = useState<LugarDaPeca | null>(null);
   const esperaDaLogo = useEspera(lendoLogo);
   /** O "+" de um lugar da faixa: as escolhas do Menu (os dados que faltam, um texto, a logo). */
-  const maisNaFaixa = (faixa: NomeDaFaixa, indice: number, depoisDe: string | null) => {
+  const maisNaFaixa = (faixa: NomeDaFaixa, indice: number, depoisDe: string | null, soTeclado = false) => {
     if (!arrumavel || !noDocumento || (edicao && !noModelo)) return null;
     const faltam = camposQueFaltam(noDocumento, tipo);
     const comLogo = !temLogo(noDocumento);
@@ -260,7 +260,7 @@ export default function FolhaEmFaixas(p: Props) {
         : []),
     ];
     const onde = depoisDe ? `depois de ${depoisDe}` : `${EM_UMA[faixa]}, no começo`;
-    return <MaisEntre key={`mais-${faixa}-${indice}`} nome={`Pôr uma linha ${onde}`} itens={itens} />;
+    return <MaisEntre key={`mais-${faixa}-${indice}`} nome={`Pôr uma linha ${onde}`} itens={itens} soTeclado={soTeclado} />;
   };
   const campoDoTextoNovo = (faixa: NomeDaFaixa, indice: number) =>
     novoTexto && novoTexto.faixa === faixa && novoTexto.indice === indice ? (
@@ -398,11 +398,11 @@ export default function FolhaEmFaixas(p: Props) {
   return (
     <div ref={folha} className={`ab-folha ${arrumavel ? "arrumavel" : ""} ${arrasto ? "com-arrasto" : ""}`} onKeyDown={teclas} tabIndex={arrumavel ? -1 : undefined}>
       {cabecalho && <LinhaDoCabecalho modelo={modelo} dados={dados} aoMudarDados={p.aoMudarDados} aoAbrirCabecalho={p.aoAbrirCabecalho} />}
-      {faixas.map((f) => (
+      {faixas.map((f, k) => (
         <div key={f.nome} className={`ab-faixa ${f.pecas.length ? "" : "vazia"}`} data-faixa={f.chave} role="group" aria-label={f.nome}>
           <span className="ab-faixa-nome">{f.nome}</span>
           <div className="ab-pecas">
-            {f.chave && maisNaFaixa(f.chave, 0, null)}
+            {f.chave && maisNaFaixa(f.chave, 0, null, k > 0 && faixas[k - 1].pecas.length > 0 && f.pecas.length > 0)}
             {f.chave && campoDoTextoNovo(f.chave, 0)}
             {f.pecas.map((peca, i) => {
               const lugar = peca.lugar;

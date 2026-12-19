@@ -31,7 +31,6 @@ function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
     aoVoltar: nada,
     aoExportar: nada,
     aoAbrirConfiguracoes: nada,
-    aoAdicionarAAbertura: nada,
     aoAbrirPreferencias: nada,
     aoTrocarNorma: nada,
     aoAlternarPainel: nada,
@@ -109,7 +108,7 @@ describe("menus do cabeçalho", () => {
     expect(colar.mock.calls).toEqual([[false], [true]]);
   });
 
-  it("Inserir (R6b): a mesma lista da “/” e do “Inserir ▾”, em três grupos (No texto, Página, Partes do trabalho); a citação só se puder citar", () => {
+  it("Inserir (R6b): a mesma lista da “/” e do “Inserir ▾”, em grupos pequenos (Texto, Tabelas e figuras, Notas e remissões, Página, Partes do trabalho); a citação só se puder citar", () => {
     const grupos = (itens: ItemDeMenu[]) => {
       const feito: Array<[string, string[]]> = [];
       for (const i of itens) {
@@ -120,7 +119,9 @@ describe("menus do cabeçalho", () => {
     };
     const itens = menu("inserir").itens;
     expect(grupos(itens)).toEqual([
-      ["No texto", ["Lista", "Lista em sequência", "Citação longa", "Citação (@)", "Tabela", "Quadro", "Figura", "Nota de rodapé", "Cronograma…", "Epígrafe", "Referência cruzada…", "Referência da obra…", "Marcar no índice…", "Idioma do trecho…"]],
+      ["Texto", ["Lista", "Lista em sequência", "Citação longa", "Citação (@)", "Epígrafe"]],
+      ["Tabelas e figuras", ["Tabela", "Quadro", "Figura", "Cronograma…"]],
+      ["Notas e remissões", ["Nota de rodapé", "Referência cruzada…", "Referência da obra…", "Marcar no índice…", "Idioma do trecho…"]],
       ["Página", ["Quebra de página", "Página em branco", "Espaço"]],
       ["Partes do trabalho", ["Lista de referências", "Glossário", "Apêndice", "Anexo", "Índice remissivo"]],
     ]);
@@ -130,6 +131,29 @@ describe("menus do cabeçalho", () => {
     expect(montarMenus(contexto()).find((m) => m.id === "inserir")?.busca?.rotulo).toBe("Buscar o que inserir");
     // R3g-4 (Francisco, 14/12/2026, à noite: a leitura B): as seções de um tipo só entram ao criar o trabalho.
     expect(JSON.stringify(montarMenus(contexto()))).not.toMatch(/squeleto|Seções de um tipo/);
+  });
+
+  it("Inserir (R8c, linha 58): o grupo Abertura vem no fim, com “ir até” no que já existe; o menu Modelo deixou de ter “Adicionar à abertura…”", () => {
+    const escolhidas: string[] = [];
+    const pecas = [
+      { id: "abertura:capa", rotulo: "Capa", buscas: [], pedido: { acao: "ir" as const, indice: 0 }, irAte: true, onde: "menu" as const },
+      { id: "abertura:dedicatoria", rotulo: "Dedicatória", buscas: [], pedido: { acao: "adicionar" as const, tipo: "dedicatoria" as const }, onde: "menu" as const },
+      { id: "abertura:resumo:en", rotulo: "Resumo (Inglês)", buscas: [], pedido: { acao: "adicionar" as const, tipo: "resumo" as const }, onde: "barra" as const },
+    ];
+    const itens = menu("inserir", { pecasDaAbertura: () => pecas, aoEscolherPecaDaAbertura: (p) => void escolhidas.push(p.id) }).itens;
+    const i = itens.findIndex((x) => x.tipo === "titulo" && x.rotulo === "Abertura");
+    expect(i).toBeGreaterThan(0);
+    const depois = itens.slice(i + 1);
+    // Só o que é do menu (a linha por idioma é da “/”).
+    expect(depois.map((x) => (x as { rotulo: string }).rotulo)).toEqual(["Capa", "Dedicatória"]);
+    expect(depois[0]).toMatchObject({ irAte: true });
+    expect(depois[1]).not.toHaveProperty("irAte");
+    if (depois[1].tipo !== "acao") throw new Error();
+    depois[1].aoEscolher();
+    expect(escolhidas).toEqual(["abertura:dedicatoria"]);
+    expect(rotulos(menu("modelo").itens)).not.toContain("Adicionar à abertura…");
+    // Sem trabalho em volta, o grupo não aparece.
+    expect(menu("inserir").itens.some((x) => x.tipo === "titulo" && x.rotulo === "Abertura")).toBe(false);
   });
 
   it("Inserir: o que já existe e é único mostra “ir até” no lugar do atalho; os outros itens, o ícone e o atalho de sempre", () => {
@@ -151,7 +175,9 @@ describe("menus do cabeçalho", () => {
     const inserir = vi.fn();
     for (const i of menu("inserir", { inserir }).itens) if (i.tipo === "acao") i.aoEscolher();
     expect(inserir.mock.calls.map((c) => c[0])).toEqual([
-      "lista", "lista-em-sequencia", "citacao-longa", "citacao", "tabela", "quadro", "imagem", "nota", "cronograma", "epigrafe", "referencia", "referencia-da-obra", "marcar-no-indice", "marcar-idioma",
+      "lista", "lista-em-sequencia", "citacao-longa", "citacao", "epigrafe",
+      "tabela", "quadro", "imagem", "cronograma",
+      "nota", "referencia", "referencia-da-obra", "marcar-no-indice", "marcar-idioma",
       "quebra", "pagina-em-branco", "espaco",
       "lista-de-referencias", "glossario", "apendice", "anexo", "indice-remissivo",
     ]);

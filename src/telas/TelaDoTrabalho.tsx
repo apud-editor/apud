@@ -117,6 +117,7 @@ import { ConfiguracaoDoTrabalho, type EstadoDaConfiguracao, type GuardarNoHistor
 import { FRASE_DO_DESFAZER_RECUSADO, ultimaMarca, zerarGeracao, type GeracaoDosPassos } from "../editor/historico-unico";
 import { ligarAsTeclasDoHistorico } from "./teclas-do-historico";
 import AberturaEmBlocos from "./AberturaEmBlocos";
+import { pecasDaAbertura, type PedidoDaAbertura } from "./pecas-da-abertura";
 import LinhaDoTituloRepetido from "./LinhaDoTituloRepetido";
 import { funcaoPadraoDoOrientador, situacaoDaPaginaDeTitulo } from "./abertura";
 import TrocaDeNorma from "./TrocaDeNorma";
@@ -641,8 +642,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const [versaoDosDados, setVersaoDosDados] = useState(0);
   // Sobe quando os dados ou a abertura mudam por uma tela que precisa se redesenhar.
   const [, setVersaoDaAbertura] = useState(0);
-  // O menu Modelo › Adicionar à abertura… abre a lista da Abertura.
-  const [pedidoDeAdicionar, setPedidoDeAdicionar] = useState(0);
+  // O que a lista de inserir (o menu Inserir, o "Inserir ▾" e a "/") pede à Abertura: pôr uma peça, ir até ela, abrir as escolhas (R8c).
+  const [pedidoDaPeca, setPedidoDaPeca] = useState<{ n: number; pedido: PedidoDaAbertura } | null>(null);
+  const pedirAAbertura = (pedido: PedidoDaAbertura) => setPedidoDaPeca((antes) => ({ n: (antes?.n ?? 0) + 1, pedido }));
+  const pecasDaAberturaDeAgora = () => pecasDaAbertura(abertura.current, lerNorma.current().modelo);
   // "Ir ao bloco" da Abertura: ela abre (começa recolhida) e a tela leva ao bloco.
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   // A janela de configurações (17d-1): o assunto aberto e se o cursor começa na busca.
@@ -1617,7 +1620,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               ...(verOQueNaoVeio ? { aoVerOQueNaoVeio: verOQueNaoVeio } : {}),
               aoExportar: abrirExportar,
               aoAbrirConfiguracoes: (assunto, buscar = false) => setConfiguracoes({ assunto, buscar }),
-              aoAdicionarAAbertura: () => setPedidoDeAdicionar((n) => n + 1),
+              pecasDaAbertura: pecasDaAberturaDeAgora,
+              aoEscolherPecaDaAbertura: (p) => pedirAAbertura(p.pedido),
               aoAbrirPreferencias: () => setPreferencias(true),
               aoTrocarNorma: trocarNorma,
               aoAlternarPainel: alternarPainel,
@@ -1633,6 +1637,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       </header>
       )}
       <Editor
+        abertura={{ pecas: pecasDaAberturaDeAgora, aoEscolher: pedirAAbertura }}
         focarAoAbrir={!edicao}
         criadoAgora={novo}
         inicial={naTela.texto}
@@ -1688,7 +1693,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             modelo={lerNorma.current().modelo}
             aoMudar={mudarAbertura}
             aoMudarDados={mudarDados}
-            pedidoDeAdicionar={pedidoDeAdicionar}
+            pedidoDaPeca={pedidoDaPeca}
             aoMudarTodos={mudarTodos}
             aoAbrirPainel={abrirPainelDaAbertura}
             imagens={imagensNoEditor}

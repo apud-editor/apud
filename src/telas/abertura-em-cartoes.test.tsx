@@ -3,6 +3,7 @@
 // o Delete no cartão selecionado (com o aviso e o "Desfazer"), o sumário com os títulos do texto e a barra de ferramentas
 // que segue o cursor na Abertura (M-10). O desenho (as cores, o "+" que aparece com o mouse) é conferido no Chrome.
 
+import { readFileSync } from "node:fs";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +13,7 @@ import { focoNaAbertura } from "../editor/foco-na-abertura";
 import { ImagensNoEditor } from "../editor/imagens";
 import { LugarDosAvisos, limparOsAvisos } from "../pecas/Aviso";
 import AberturaEmBlocos, { SumarioNaTela } from "./AberturaEmBlocos";
+import type { PedidoDaAbertura } from "./pecas-da-abertura";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -36,7 +38,7 @@ describe("a Abertura em cartões", () => {
   });
 
   /** A Abertura com o estado de verdade: o que ela muda, ela desenha de novo. */
-  function ComEstado({ inicial, aoIrAoTitulo, lerBlocos }: { inicial: Abertura; aoIrAoTitulo?: (i: number) => void; lerBlocos?: () => Bloco[] }) {
+  function ComEstado({ inicial, aoIrAoTitulo, lerBlocos, pedidoDaPeca }: { inicial: Abertura; aoIrAoTitulo?: (i: number) => void; lerBlocos?: () => Bloco[]; pedidoDaPeca?: { n: number; pedido: PedidoDaAbertura } | null }) {
     const [a, setA] = useState(inicial);
     atual = a;
     return (
@@ -52,12 +54,13 @@ describe("a Abertura em cartões", () => {
           abertaDeInicio
           aoIrAoTitulo={aoIrAoTitulo}
           lerBlocos={lerBlocos}
+          pedidoDaPeca={pedidoDaPeca}
         />
         <LugarDosAvisos />
       </>
     );
   }
-  const montar = async (a: Abertura, extra: { aoIrAoTitulo?: (i: number) => void; lerBlocos?: () => Bloco[] } = {}) => act(async () => raiz.render(<ComEstado inicial={a} {...extra} />));
+  const montar = async (a: Abertura, extra: { aoIrAoTitulo?: (i: number) => void; lerBlocos?: () => Bloco[]; pedidoDaPeca?: { n: number; pedido: PedidoDaAbertura } | null } = {}) => act(async () => raiz.render(<ComEstado inicial={a} {...extra} />));
   const tipos = () => atual.blocos.map((b) => b.tipo);
   const bloco = (nome: string) => div.querySelector<HTMLElement>(`.ab-bloco[data-etiqueta="${nome}"]`)!;
   const botao = (rotulo: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`);
@@ -80,6 +83,47 @@ describe("a Abertura em cartões", () => {
     expect(nomes).not.toContain("Capa");
     await escolher("Dedicatória");
     expect(tipos()).toEqual(["capa", "folhaDeRosto", "dedicatoria", "sumario"]);
+  });
+
+  // R8c, linha 24: entre duas faixas com linhas havia dois "+" quase no mesmo lugar (o do fim da de cima e o do começo da de baixo).
+  // O mouse alcança só o do fim da de cima; o do começo da de baixo fica para o Tab.
+  it("entre duas faixas com linhas, só o “+” do fim da de cima é do mouse; o do começo da de baixo é do Tab", async () => {
+    await montar(abertura({ blocos: [{ tipo: "folhaDeRosto" }] }));
+    const faixas = Array.from(div.querySelectorAll<HTMLElement>(".ab-faixa:not(.vazia)"));
+    expect(faixas.length).toBeGreaterThanOrEqual(2);
+    const maisDoComeco = (f: HTMLElement) => f.querySelector<HTMLElement>(".ab-mais");
+    expect(maisDoComeco(faixas[0])?.classList.contains("so-teclado")).toBe(false);
+    for (const f of faixas.slice(1)) expect(maisDoComeco(f)?.classList.contains("so-teclado")).toBe(true);
+    // O do fim de cada faixa (depois da última linha) continua com o mouse.
+    for (const f of faixas) {
+      const todos = Array.from(f.querySelectorAll<HTMLElement>(".ab-mais"));
+      expect(todos[todos.length - 1].classList.contains("so-teclado")).toBe(false);
+    }
+  });
+
+  it("o círculo do “+” escondido não pega o mouse (ele cobria a linha de cima e a de baixo), e o CSS dá a ele 24 × 24 px", () => {
+    const css = readFileSync("src/estilo/abertura.css", "utf-8");
+    expect(css).toMatch(/\.ab-mais__botao \{[^}]*pointer-events: none;/);
+    expect(css).toMatch(/\.ab-mais:hover > \.ab-mais__botao,[^{]*\{\s*pointer-events: auto;/);
+    expect(css).toMatch(/\.ab-mais__botao::after \{[^}]*inset: -2px;/);
+    expect(css).toMatch(/\.ab-mais\.so-teclado:not\(:focus-within\) \{\s*pointer-events: none;/);
+  });
+
+  // R8c, linha 58: o que se escolhe no Inserir ou na “/” chega aqui como um pedido.
+  it("um pedido de peça (do Inserir ou da “/”) põe o elemento no lugar da norma, leva até o que já existe e abre as escolhas do Resumo", async () => {
+    const a = abertura({ blocos: [{ tipo: "capa" }, { tipo: "sumario" }] });
+    await montar(a, { pedidoDaPeca: { n: 1, pedido: { acao: "adicionar", tipo: "dedicatoria" } } });
+    expect(tipos()).toEqual(["capa", "dedicatoria", "sumario"]);
+    await act(async () => raiz.unmount());
+    raiz = createRoot(div);
+    await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "dedicatoria", paragrafos: [] }, { tipo: "sumario" }] }), { pedidoDaPeca: { n: 1, pedido: { acao: "ir", indice: 1 } } });
+    expect(tipos()).toEqual(["capa", "dedicatoria", "sumario"]);
+    // (O foco no elemento é conferido no Chrome: o jsdom não foca o campo do TipTap.)
+    await act(async () => raiz.unmount());
+    raiz = createRoot(div);
+    await montar(a, { pedidoDaPeca: { n: 1, pedido: { acao: "escolher", segunda: "idiomas" } } });
+    expect(tipos()).toEqual(["capa", "sumario"]);
+    expect(document.querySelector(".ab-listas")).not.toBeNull();
   });
 
   it("a quebra que se tira tem o ✕; tirada, o “+” daquele vão oferece pôr a quebra de volta", async () => {

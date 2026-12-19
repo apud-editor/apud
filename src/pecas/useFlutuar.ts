@@ -18,6 +18,8 @@ type Opcoes = {
   largura?: number;
   /** A peça tem a largura do âncora (a lista de um campo). */
   igualarAoAncora?: boolean;
+  /** A altura máxima da peça, em px: uma lista comprida rola por dentro em vez de ocupar a tela (R8c). Nunca passa do que a janela dá. */
+  alturaMaxima?: number;
   /** Um seletor do que fica na beira de baixo da tela (a barra de estado): a peça não passa dele (R7u-2). */
   acimaDe?: string;
   /** Um seletor do que fica na beira de cima da tela (o cabeçalho e a barra): a peça não passa dele (R8e). */
@@ -44,7 +46,7 @@ function beiraDeCima(seletor: string): number {
  * tamanho ou algo rola. A peça tem `position: fixed` no CSS; aqui só entram `left`, `top` e `max-height`, que dependem
  * do lugar onde ela abriu e por isso não podem estar no CSS.
  */
-export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, acimaDe, abaixoDe, parada }: Opcoes) {
+export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, parada }: Opcoes) {
   useLayoutEffect(() => {
     const el = caixa.current;
     if (!aberta || !el || parada) return;
@@ -70,13 +72,19 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
       });
       el.style.setProperty("left", `${p.left}px`);
       el.style.setProperty("top", `${p.top}px`);
-      el.style.setProperty("max-height", `${p.alturaMaxima}px`);
+      el.style.setProperty("max-height", `${alturaMaxima ? Math.min(alturaMaxima, p.alturaMaxima) : p.alturaMaxima}px`);
       el.dataset.lado = p.paraCima ? "cima" : "baixo";
       el.dataset.alinhamento = p.alinhadaADireita ? "direita" : "esquerda";
     };
     colocar();
+    // Rolar a lista de dentro da peça não a muda de lugar: recolocar tira o `max-height` por um instante, a lista deixa de rolar e
+    // volta para o topo (a roda do mouse não passava da 1ª tela de um menu comprido; R8c).
+    const aoRolar = (e: Event) => {
+      if (e.target instanceof Node && el.contains(e.target)) return;
+      colocar();
+    };
     window.addEventListener("resize", colocar);
-    window.addEventListener("scroll", colocar, true);
+    window.addEventListener("scroll", aoRolar, true);
     // O conteúdo cresce depois de aberta (o "Texto antes e depois" da citação): a peça se recoloca. Aberta para cima, ela
     // cresce para cima e não cobre o que foi clicado (R8e, pendência 43c). A altura que ela mesma põe não refaz a conta.
     let alturaPosta = el.getBoundingClientRect().height;
@@ -92,8 +100,8 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
     for (const filho of Array.from(el.querySelectorAll(":scope > *, :scope > * > *"))) observador?.observe(filho);
     return () => {
       window.removeEventListener("resize", colocar);
-      window.removeEventListener("scroll", colocar, true);
+      window.removeEventListener("scroll", aoRolar, true);
       observador?.disconnect();
     };
-  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, acimaDe, abaixoDe, parada]);
+  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, parada]);
 }

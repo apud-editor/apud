@@ -56,6 +56,19 @@ interface JanelaAberta {
   erro: string | null;
 }
 
+/**
+ * A alça e o ⚙ ficam lado a lado na margem, colados ao bloco (R8c, linha 23): cada um com 24 px de largura (a área de clique de
+ * 24 × 24 px, M-76), e os dois cabem na margem mínima de 50 px (`MARGEM_MINIMA`): 24 + 24 + a folga de 2 px até o bloco.
+ */
+const LARGURA_DA_ALCA_E_DO_ENGRENAGEM = 24;
+const FOLGA_DA_MARGEM = 2;
+/** Onde ficam a alça e o ⚙ (o `left` de cada um) para um bloco que começa em `esquerda`: lado a lado, sem um cobrir o outro, e dentro
+ *  da margem mínima de 50 px (R8c, linha 23). */
+export function lugaresDaAlcaEDoEngrenagem(esquerda: number): { alca: number; engrenagem: number } {
+  const l = LARGURA_DA_ALCA_E_DO_ENGRENAGEM;
+  return { alca: Math.max(0, esquerda - l * 2 - FOLGA_DA_MARGEM), engrenagem: Math.max(l, esquerda - l - FOLGA_DA_MARGEM) };
+}
+
 /** A posição de um bloco do topo do texto, dentro da folha que rola. */
 function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): { top: number; left: number; altura: number } | null {
   const doc = editor.state.doc;
@@ -253,7 +266,7 @@ export function AjustesDoBloco({
           type="button"
           className="alca"
           data-ajustes=""
-          style={{ top: lugarDoAlvo.top, left: Math.max(4, lugarDoAlvo.left - 58) }}
+          style={{ top: lugarDoAlvo.top, left: lugaresDaAlcaEDoEngrenagem(lugarDoAlvo.left).alca }}
           aria-label={`Arrastar ${blocoDoAlvo ? `${ehFeminino(blocoDoAlvo) ? "a" : "o"} ${nomeDoBloco(blocoDoAlvo).toLowerCase()}` : "o bloco"} para outro lugar`}
           data-dica="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ também movem."
           onMouseDown={(ev) => {
@@ -276,7 +289,7 @@ export function AjustesDoBloco({
           className="engrenagem"
           data-ajustes=""
           data-diferente={blocoDiferente ? "" : undefined}
-          style={{ top: lugarDoAlvo.top, left: Math.max(4, lugarDoAlvo.left - 34) }}
+          style={{ top: lugarDoAlvo.top, left: lugaresDaAlcaEDoEngrenagem(lugarDoAlvo.left).engrenagem }}
           aria-label={`Ajustes: ${nomeDoBloco(blocoDoAlvo)} (${ATALHO_DOS_AJUSTES.texto})`}
           data-dica={`Ajustes ${desteBloco(blocoDoAlvo)} (${ATALHO_DOS_AJUSTES.texto})`}
           onMouseDown={(ev) => ev.preventDefault()}
