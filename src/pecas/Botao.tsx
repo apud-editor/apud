@@ -48,13 +48,14 @@ export function BotaoDeIcone({ nome, icone, ligado, perigoso, altura = 32, type 
   if (import.meta.env.DEV && !nome.trim()) throw new Error("BotaoDeIcone sem nome: o leitor de tela não diz o que ele faz.");
   return (
     <button
+      // A dica é o nome, a não ser que quem monta passe uma frase própria em `data-dica` (que vem em `resto`).
+      data-dica={nome}
       {...resto}
       type={type}
       className="ap-botao-de-icone"
       data-altura={altura}
       data-perigoso={perigoso ? "" : undefined}
       aria-label={nome}
-      data-dica={nome}
       aria-pressed={ligado === undefined ? undefined : ligado}
     >
       <Icone nome={icone} tamanho={altura <= 28 ? 18 : 20} />

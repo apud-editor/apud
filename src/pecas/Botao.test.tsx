@@ -79,6 +79,13 @@ describe("o BotaoDeIcone", () => {
     expect(b.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("uma frase própria em data-dica vence o nome na dica (o nome fica para o leitor de tela)", async () => {
+    await m.desenhar(<BotaoDeIcone nome="Tirar Edição" icone="fechar" data-dica="Tira o dado e fecha o campo" />);
+    const b = m.div.querySelector("button")!;
+    expect(b.getAttribute("aria-label")).toBe("Tirar Edição");
+    expect(b.getAttribute("data-dica")).toBe("Tira o dado e fecha o campo");
+  });
+
   it("um botão de ícone sem nome é barrado (o TypeScript também barra: o nome é obrigatório)", async () => {
     const quieto = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(m.desenhar(<BotaoDeIcone nome="   " icone="apagar" />)).rejects.toThrow("sem nome");
