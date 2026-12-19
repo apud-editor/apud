@@ -17,3 +17,33 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* O chão da página (R6n-1: veio de base.css, de antes da reforma). Vem primeiro de propósito: as classes das peças e das
+   telas, que vêm depois, ganham dele (o `outline: none` do campo, por exemplo). */
+* {
+  box-sizing: border-box;
+}
+
+/* A moldura parada (R0a): a página nunca rola. Só as áreas de conteúdo rolam, e só na vertical. O `overflow: hidden` esconde
+   o que passa da janela mas deixa o código rolar (foco, scrollIntoView, a roda do mouse que chega ao fim do texto); por isso
+   a página é travada na janela e o corpo é preso nela, com `clip`, que não rola nem por código. O elástico do começo e do fim
+   também sai. As peças soltas (menus, janelinhas) ficam presas à `.tela` (position: relative) e são cortadas por ela. */
+html {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: clip;
+  overscroll-behavior: none;
+}
+#root {
+  height: 100%;
+}
+:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}

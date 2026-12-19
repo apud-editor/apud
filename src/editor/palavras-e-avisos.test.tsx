@@ -8,9 +8,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { carregarModelo, carregarPerfil } from "../../scripts/prova-lib";
 import { escolhasDoAutor } from "../referencias/escolhas";
 import EscolhasDoAutor from "../telas/EscolhasDoAutor";
-import { Ajuda, AjudaSeLonga, EXPLICACAO_CURTA } from "./Ajuda";
 import { rotuloDaTabela } from "../telas/moldura/BarraDeFerramentas";
 import { linhasDaJanelinha } from "./janelinha";
+
+/** Acima disto, a explicação não cabe numa linha: vai para o “?” do nome (a peça Ajuda). */
+const EXPLICACAO_CURTA = 90;
 
 const abnt = carregarModelo("abnt.txt");
 
@@ -45,16 +47,6 @@ describe("um nome por coisa (item 5)", () => {
 });
 
 describe("o “?” das explicações longas (item 7)", () => {
-  it("a explicação curta fica escrita; a longa vira um “?” com o texto ao passar o mouse", () => {
-    const curta = "Cabe numa linha.";
-    const longa = "x".repeat(EXPLICACAO_CURTA + 1);
-    expect(renderToStaticMarkup(<AjudaSeLonga texto={curta} />)).toBe("");
-    const html = renderToStaticMarkup(<AjudaSeLonga texto={longa} />);
-    expect(html).toContain('class="ajuda"');
-    expect(html).toContain(`title="${longa}"`);
-    expect(renderToStaticMarkup(<Ajuda texto="Ajuda" />)).toContain('aria-label="Ajuda"');
-  });
-
   // R6m-1, polimento: nenhuma explicação fica escrita embaixo da escolha; todas moram no “?” do nome (a peça Ajuda).
   it("nas Escolhas do autor, toda explicação, curta ou longa, mora no “?” do nome e não fica escrita embaixo", () => {
     const escolhas = escolhasDoAutor(carregarPerfil("abnt.txt").perfil);

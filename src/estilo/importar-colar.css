@@ -1,9 +1,0 @@
-/* 16a: o corpo da conferência do que veio de fora; as listas dele são de conferencia.css (R6m-2). A lista rola dentro da
-   janela quando é longa. (O aviso do colar, desde a R6a, é o aviso do canto de baixo.) */
-.conferencia-corpo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-14);
-  min-height: 0;
-  overflow-y: auto;
-}

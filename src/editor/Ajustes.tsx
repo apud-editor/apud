@@ -5,11 +5,11 @@
 //   quadro da barra ou apertar Alt+F abre a janelinha.
 // - A janelinha escolhe entre "Todos os iguais" (muda o elemento inteiro, nas escolhas do
 //   trabalho) e "Só este" (uma exceção neste bloco). Vale no PDF; o editor não imita o PDF.
-// - A alça ⋮⋮, ao lado do ⚙, arrasta o bloco para outro lugar (arrastar.ts). A janelinha tem
+// - A alça (o ícone `mover`, o mesmo das peças da Abertura), ao lado do ⚙, arrasta o bloco para outro lugar (arrastar.ts). A janelinha tem
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
 
 import { despacharComoPasso } from "./historico-unico";
-import { Fragment, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
 import { useArrastar } from "./arrastar";
@@ -17,7 +17,7 @@ import { destacar } from "./destaque";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
-import { Icone } from "./icones";
+import Icone from "../pecas/Icone";
 import { indiceDepoisDeMover, lacunaAoMover, moverBloco, podeMover } from "./mover";
 import {
   blocoAjustavel,
@@ -30,9 +30,6 @@ import {
   type AplicarA,
   type BlocoAjustavel,
   type Escrita,
-  escritaDoPersonalizar,
-  type LinhaDaJanelinha,
-  type PersonalizarDaLinha,
 } from "./janelinha";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -46,157 +43,6 @@ export class ControleDosAjustes extends EventTarget {
 /** O resultado de mudar "todos os iguais", dado pela tela do trabalho (que guarda as escolhas). */
 /** "Todos os iguais": a tela muda as escolhas do trabalho. `marca`: o passo do Ctrl+Z (R6k-2), para o "Desfazer" do aviso. */
 export type MudarTodos = (elemento: string, escrita: Escrita) => { ok: true; avisos: string[]; marca?: number | null } | { ok: false; erro: string };
-
-// ---------------------------------------------------------------------------
-// A janelinha em si (só desenho)
-
-/** As linhas da janelinha (botões e chaves): a mesma lista serve à janelinha do ⚙ e à janela da nota. */
-export function LinhasDaJanelinha({
-  linhas,
-  aplicarA,
-  marca,
-  aoEscolher,
-}: {
-  linhas: LinhaDaJanelinha[];
-  aplicarA: AplicarA;
-  marca: string;
-  aoEscolher: (escrita: Escrita, todosEm?: string) => void;
-}) {
-  return (
-    <>
-      {linhas.map((l, i) => (
-        <Fragment key={l.rotulo}>
-          {/* 3n-4c: as linhas seguidas do mesmo grupo ficam sob um subtítulo ("Legenda"). */}
-          {l.grupo && l.grupo !== linhas[i - 1]?.grupo && <p className="janelinha-secao janelinha-grupo">{l.grupo}</p>}
-          {l.forma === "opcoes" ? (
-            <div>
-              <p className="janelinha-rotulo">
-                {l.rotulo}
-                {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
-              </p>
-              <div className={`janelinha-seg ${botoesEmGrade(l.opcoes) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
-                {l.opcoes.map((o) => (
-                  <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => aoEscolher(o.escrita, o.todosEm)}>
-                    {o.rotulo}
-                  </button>
-                ))}
-              </div>
-              {l.personalizar && <Personalizar linha={l.rotulo} p={l.personalizar} aoEscrever={aoEscolher} />}
-            </div>
-          ) : (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={l.opcoes[0].ativa}
-              className={`janelinha-chave ${l.opcoes[0].ativa ? "on" : ""}`}
-              onClick={() => aoEscolher(l.opcoes[0].escrita, l.opcoes[0].todosEm)}
-            >
-              <span>
-                {l.rotulo}
-                {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
-              </span>
-              <span className="janelinha-tg" aria-hidden="true" />
-            </button>
-          )}
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
-/** O erro da janelinha: se caiu fora da tela (a janelinha é alta), rola até ele para a pessoa ver o que o modelo recusou. */
-export function ErroDaJanelinha({ texto }: { texto: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    ref.current?.scrollIntoView?.({ block: "nearest" });
-  }, [texto]);
-  return (
-    <p ref={ref} className="janelinha-erro" role="alert">
-      {texto}
-    </p>
-  );
-}
-
-/**
- * O "Personalizar…" de uma linha de botões (4b-5, decisão 18): um botão pequeno
- * que abre um campo (ou dois, em "antes e depois") para escrever qualquer valor
- * que o modelo aceite. O botão mostra o valor da pessoa quando nenhum outro
- * acende. Enter escreve; Esc fecha só o campo.
- */
-export function Personalizar({ linha, p, aoEscrever }: { linha: string; p: PersonalizarDaLinha; aoEscrever: (escrita: Escrita) => void }) {
-  const [aberto, setAberto] = useState(false);
-  const valores = p.campos.map((c) => c.valor).join("\u0000");
-  const [escritos, setEscritos] = useState(() => p.campos.map((c) => c.valor));
-  const [problema, setProblema] = useState<string | null>(null);
-  // Depois de escrever, os campos mostram o valor que passou a valer.
-  useEffect(() => setEscritos(p.campos.map((c) => c.valor)), [valores]); // eslint-disable-line react-hooks/exhaustive-deps
-  const aplicar = () => {
-    const r = escritaDoPersonalizar(p, escritos);
-    if (!r.ok) return setProblema(r.erro);
-    setProblema(null);
-    aoEscrever(r.escrita);
-  };
-  return (
-    <div className="janelinha-personalizar">
-      <button
-        type="button"
-        className={`janelinha-personalizar-botao ${p.ativo ? "on" : ""}`}
-        aria-expanded={aberto}
-        aria-label={`Personalizar: ${linha}`}
-        onClick={() => setAberto((a) => !a)}
-      >
-        Personalizar…
-        {p.ativo && <span className="janelinha-personalizar-valor"> · {p.resumo}</span>}
-      </button>
-      {aberto && (
-        <form
-          className="janelinha-personalizar-campos"
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            aplicar();
-          }}
-          onKeyDown={(ev) => {
-            if (ev.key === "Escape") {
-              ev.preventDefault();
-              ev.stopPropagation();
-              setAberto(false);
-            }
-          }}
-        >
-          {p.campos.map((c, i) => (
-            <label key={c.propriedade} className="janelinha-personalizar-campo">
-              <span>{p.campos.length > 1 ? c.rotulo : "Valor"}</span>
-              <input
-                type="text"
-                value={escritos[i] ?? ""}
-                autoFocus={i === 0}
-                spellCheck={false}
-                autoComplete="off"
-                aria-invalid={problema ? true : undefined}
-                onChange={(ev) => setEscritos((v) => v.map((x, k) => (k === i ? ev.target.value : x)))}
-              />
-            </label>
-          ))}
-          <p className="janelinha-personalizar-dica">Por exemplo: {p.exemplos}.</p>
-          {problema && (
-            <p className="janelinha-personalizar-erro" role="alert">
-              {problema}
-            </p>
-          )}
-          <button type="submit" className="btn primario janelinha-personalizar-aplicar">
-            Aplicar
-          </button>
-        </form>
-      )}
-    </div>
-  );
-}
-
-/**
- * Os botões de uma linha da janelinha vão em duas colunas quando não cabem lado a lado: um nome comprido, ou muitas letras
- * no total (os quatro alinhamentos do painel, "À esquerda", "Justificado", "Centralizado" e "À direita", passam de uma linha).
- */
-export const botoesEmGrade = (opcoes: ReadonlyArray<{ rotulo: string }>) => opcoes.some((o) => o.rotulo.length > 12) || opcoes.reduce((n, o) => n + o.rotulo.length, 0) > 34;
 
 // ---------------------------------------------------------------------------
 // O ⚙ na margem e a janelinha, ligados ao editor
@@ -418,7 +264,7 @@ export function AjustesDoBloco({
             moverUm(alvo, ev.key === "ArrowUp" ? "cima" : "baixo");
           }}
         >
-          <Icone nome="alca" tamanho={16} />
+          <Icone nome="mover" tamanho={18} />
         </button>
       )}
       {lugarDoAlvo && blocoDoAlvo && !arrasto && (
@@ -434,7 +280,7 @@ export function AjustesDoBloco({
           onMouseDown={(ev) => ev.preventDefault()}
           onClick={() => (janela?.indice === alvo ? fechar() : abrirPara(alvo))}
         >
-          <Icone nome="engrenagem" tamanho={16} />
+          <Icone nome="configurar" tamanho={18} />
         </button>
       )}
       {arrasto?.linha && <div className="linha-de-soltura" aria-hidden="true" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} />}

@@ -1,5 +1,5 @@
 // O "⋯" de cada obra da gaveta e da Biblioteca (17e-B, item 14 da revisão de usabilidade): à vista fica só o
-// "Editar"; o resto mora aqui, e "Apagar" vem por último, separado. Só a lista, sem tela: a tela é o MenuSuspenso.
+// "Editar"; o resto mora aqui, e "Apagar" vem por último, separado. Só a lista, sem tela: a tela é o `Menu` (peça).
 
 import type { ObraSemCitacao } from "../documento/modelo";
 import { NOME_DA_MARCA } from "../referencias/marcas";

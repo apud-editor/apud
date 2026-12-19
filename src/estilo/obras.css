@@ -214,6 +214,161 @@
 }
 
 /* ── O formulário da obra (M-53) ─────────────────────────────────────────── */
+/* A estrutura do formulário (R6n-1: veio de formulario-de-fonte.css, de antes da reforma): quem manda no tamanho, na
+   grade e no espaço de cada peça. As cores e a letra vêm das regras de baixo, com as variáveis do sistema de design. */
+.form-ref {
+  display: flex;
+  flex-direction: column;
+}
+.form-ref-titulo {
+  margin: 0;
+}
+.campo-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.campo-form input:not(.ap-campo__entrada),
+.autor__linha input:not(.ap-campo__entrada),
+.data-form input:not(.ap-campo__entrada) {
+  width: 100%;
+  min-width: 0;
+}
+.fr-erro-geral {
+  margin: 0;
+}
+.grade-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grade-form .campo-form.inteiro {
+  grid-column: 1 / -1;
+}
+.grupo-form {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fr-dica {
+  font-weight: 400;
+  line-height: 1.4;
+}
+.grade-form .mais-campo {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: calc(var(--esp-8) * -1);
+}
+/* O "Passar para minúsculas", embaixo do título, à esquerda como os "+" dos campos raros. */
+.grade-form .campo-form > .mais-campo {
+  align-self: flex-start;
+  justify-self: start;
+  margin-top: 0;
+}
+.grupo-da-pergunta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.grupo-da-pergunta .marcar-form {
+  font-weight: 400;
+}
+/* A caixa de marcar do formulário ("livro organizado"). */
+.marcar-form {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: var(--esp-4) 0 var(--esp-12);
+  font-size: var(--letra-apoio);
+}
+.janela-rotulo {
+  margin: 0;
+}
+.adicionar-autor {
+  display: flex;
+  gap: var(--esp-4);
+}
+.ic {
+  flex: none;
+}
+.escolha-do-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  position: relative;
+}
+.menu-dos-tipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+.menu-dos-tipos-grupo h4 {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tipo-item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  width: calc(100% + 16px);
+  margin: 0 calc(var(--esp-8) * -1);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tipo-item .ic {
+  flex: none;
+}
+.tipo-item.sel {
+  font-weight: 600;
+}
+.pergunta-do-caso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-6);
+}
+.botoes-de-mais {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+}
+.mais-dados {
+  display: flex;
+  flex-direction: column;
+}
+/* O rótulo do campo aberto pelo "+", com o "×" que o fecha. */
+.rotulo-com-x {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+.guardado {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+.guardado-texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 28em;
+}
+.data-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--esp-8);
+}
+.data-form .fr-erro.larga {
+  grid-column: 1 / -1;
+}
+.campo-form textarea {
+  resize: vertical;
+}
 .form-ref {
   gap: var(--esp-16);
   font-family: var(--fonte-interface);
@@ -286,14 +441,9 @@
 .form-ref .grade-form {
   gap: var(--esp-12);
 }
-.form-ref .campo-form input,
-.form-ref .campo-form select,
-.form-ref .linha-autor input,
-.form-ref .linha-autor select,
-.form-ref .autor__linha input,
-.form-ref .autor__linha select,
-.form-ref .data-form input,
-.form-ref .data-form select,
+.form-ref .campo-form input:not(.ap-campo__entrada),
+.form-ref .autor__linha input:not(.ap-campo__entrada),
+.form-ref .data-form input:not(.ap-campo__entrada),
 .form-ref .campo-form textarea {
   box-sizing: border-box;
   height: var(--altura-32);
@@ -310,14 +460,9 @@
   height: auto;
   padding: var(--esp-6) var(--esp-10);
 }
-.form-ref .campo-form input:focus,
-.form-ref .campo-form select:focus,
-.form-ref .linha-autor input:focus,
-.form-ref .linha-autor select:focus,
-.form-ref .autor__linha input:focus,
-.form-ref .autor__linha select:focus,
-.form-ref .data-form input:focus,
-.form-ref .data-form select:focus,
+.form-ref .campo-form input:not(.ap-campo__entrada):focus,
+.form-ref .autor__linha input:not(.ap-campo__entrada):focus,
+.form-ref .data-form input:not(.ap-campo__entrada):focus,
 .form-ref .campo-form textarea:focus {
   outline: none;
   border-color: var(--destaque);
@@ -326,19 +471,19 @@
 .form-ref [aria-invalid="true"] {
   border-color: var(--perigo);
 }
-.form-ref .erro-campo {
+.form-ref .fr-erro {
   color: var(--perigo);
   font-size: var(--letra-apoio);
   font-weight: 400;
 }
-.form-ref .erro-form {
+.form-ref .fr-erro-geral {
   padding: var(--esp-8) var(--esp-10);
   border-radius: var(--canto-8);
   background: var(--hover-perigo);
   color: var(--perigo);
   font-size: var(--letra-apoio);
 }
-.form-ref .dica-campo {
+.form-ref .fr-dica {
   color: var(--texto-2);
   font-size: var(--letra-apoio);
 }
@@ -390,34 +535,6 @@
 .form-ref .campo-form.falta::before {
   content: none;
 }
-/* Os botões pequenos do formulário ("+ Tradutor", "Hoje", "Tirar"): letra em cobalto, sem caixa. */
-.form-ref .mini {
-  height: var(--altura-24);
-  padding: 0 var(--esp-6);
-  border: 0;
-  border-radius: var(--canto-6);
-  background: transparent;
-  color: var(--destaque);
-  font-family: var(--fonte-interface);
-  font-size: var(--letra-apoio);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-}
-.form-ref .mini:hover:not(:disabled) {
-  background: var(--hover);
-}
-.form-ref .mini:disabled {
-  color: var(--apagado);
-  cursor: default;
-}
-.form-ref .mini:focus-visible {
-  outline: var(--contorno-foco);
-  outline-offset: var(--contorno-foco-folga);
-}
-.form-ref .fechar-campo {
-  color: var(--texto-2);
-}
 /* O tipo da obra numa lista (R6j): o campo com o ícone, o nome e a setinha; aberta, os 24 tipos por grupos, logo embaixo. */
 .form-ref .tipo-lista {
   box-sizing: border-box;
@@ -459,41 +576,6 @@
   outline: var(--contorno-foco);
   outline-offset: calc(var(--contorno-foco-folga) * -1);
 }
-/* O tipo da obra: os mais usados em botões, e "Mais tipos…" (até a R6j; ficam para quem ainda os desenhe). */
-.form-ref .tipos-em-botoes {
-  gap: var(--esp-6);
-}
-.form-ref .tipo-botao {
-  gap: var(--esp-6);
-  height: var(--altura-28);
-  padding: 0 var(--esp-10);
-  border: 1px solid var(--linha);
-  border-radius: var(--canto-redondo);
-  background: var(--superficie);
-  color: var(--texto);
-  font-family: var(--fonte-interface);
-  font-size: var(--letra-apoio);
-  font-weight: 500;
-}
-.form-ref .tipo-botao:hover {
-  background: var(--hover);
-}
-.form-ref .tipo-botao .ic {
-  color: var(--icone);
-}
-.form-ref .tipo-botao.sel,
-.form-ref .tipo-botao.sel:hover {
-  border-color: var(--destaque);
-  background: var(--marcado);
-  color: var(--destaque);
-}
-.form-ref .tipo-botao.sel .ic,
-.form-ref .tipo-botao.mais {
-  color: var(--destaque);
-}
-.form-ref .tipo-botao.mais {
-  border-style: dashed;
-}
 .form-ref .menu-dos-tipos {
   gap: var(--esp-14) var(--esp-20);
   padding: var(--esp-14) var(--esp-16);
@@ -525,28 +607,6 @@
   color: var(--destaque);
 }
 .form-ref .tipo-item.sel .ic {
-  color: var(--destaque);
-}
-.form-ref .escolha-segmentada {
-  border: 1px solid var(--borda);
-  border-radius: var(--canto-8);
-}
-.form-ref .escolha-segmentada button {
-  padding: var(--esp-6) var(--esp-12);
-  background: var(--campo);
-  color: var(--texto);
-  font-family: var(--fonte-interface);
-  font-size: var(--letra-apoio);
-  font-weight: 500;
-}
-.form-ref .escolha-segmentada button + button {
-  border-left: 1px solid var(--borda);
-}
-.form-ref .escolha-segmentada button:hover:not(.sel) {
-  background: var(--hover);
-}
-.form-ref .escolha-segmentada button.sel {
-  background: var(--marcado);
   color: var(--destaque);
 }
 .form-ref .botoes-de-mais .janela-rotulo {
@@ -678,7 +738,7 @@
 }
 .doi-repetida,
 .doi-busca__aviso,
-.form-ref .aviso-doi {
+.form-ref .fr-aviso {
   margin: 0;
   padding: var(--esp-10) var(--esp-12);
   border-radius: var(--canto-8);
@@ -993,18 +1053,6 @@
   display: flex;
   align-items: center;
   max-width: 140px;
-}
-.form-ref .autor__linha .autor__tipo select {
-  width: 100%;
-  padding-right: var(--esp-28);
-  appearance: none;
-  cursor: pointer;
-}
-.form-ref .autor__tipo > .ap-icone {
-  position: absolute;
-  right: var(--esp-10);
-  color: var(--icone);
-  pointer-events: none;
 }
 .form-ref .autor__sobrenome {
   grid-area: sobrenome;
@@ -1321,15 +1369,15 @@
 }
 
 /* O aviso do formulário (de onde vieram os dados) e a obra repetida que a busca achou. */
-.form-ref .aviso-doi p,
+.form-ref .fr-aviso p,
 .doi-repetida__obra {
   margin: 0;
 }
-.form-ref .aviso-doi ul {
+.form-ref .fr-aviso ul {
   margin: var(--esp-8) 0 0;
   padding-left: var(--esp-16);
 }
-.form-ref .aviso-doi li + li {
+.form-ref .fr-aviso li + li {
   margin-top: var(--esp-4);
 }
 .doi-repetida__obra {
@@ -1472,6 +1520,6 @@
 .form-ref .hoje-do-acesso {
   align-self: flex-start;
 }
-.form-ref .dica-campo.sem-uso {
+.form-ref .fr-dica.sem-uso {
   font-style: italic;
 }

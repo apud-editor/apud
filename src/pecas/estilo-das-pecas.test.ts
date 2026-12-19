@@ -2,10 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { nomesDoIndice } from "../estilo/ler-o-estilo";
+import { VARIAVEIS_DE_ANTES } from "../tema/variaveis-de-antes";
 
 // R5e-1: as peças novas usam só as variáveis do sistema de design (documentos/consulta/sistema-de-design.md) e a letra
-// IBM Plex Sans. Nenhuma cor nem medida solta, e nenhuma variável "de antes da reforma". A divisão entre as duas
-// listas vem do próprio tema.css (o bloco "As cores de antes da reforma" e a marca [escala]), e não de uma lista à mão.
+// IBM Plex Sans. Nenhuma cor nem medida solta, e nenhuma variável "de antes da reforma" (a lista das que saíram na R6n-1 está
+// em src/tema/variaveis-de-antes.ts; o tema.css não declara mais nenhuma).
 
 const temaComComentarios = readFileSync("src/tema/tema.css", "utf-8");
 const semComentarios = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -58,35 +59,26 @@ function codigoDasPecas(pasta = "src/pecas"): { nome: string; texto: string }[] 
   });
 }
 
-/** Os nomes das variáveis "de antes da reforma", como o tema.css as marca. */
+/** Os nomes das variáveis "de antes da reforma", que saíram do tema.css. */
 function variaveisDeAntes(): Set<string> {
-  const antes = new Set<string>();
-  // 1. o bloco "As cores de antes da reforma", em cada tema, até o fim do bloco do tema
-  for (const m of temaComComentarios.matchAll(/\/\* As cores de antes da reforma[\s\S]*?\*\/([\s\S]*?)\n\}/g)) {
-    for (const v of m[1].matchAll(/(--[a-z0-9-]+)\s*:/g)) antes.add(v[1]);
-  }
-  // 2. as medidas numéricas (--letra-12-5, --canto-7, --esp-3…) que não levam a marca [escala]
-  for (const linha of temaComComentarios.split("\n")) {
-    const m = /^\s*(--(?:letra|canto|esp)-\d[a-z0-9-]*)\s*:[^;]*;(.*)$/.exec(linha);
-    if (m && !m[2].includes("[escala]")) antes.add(m[1]);
-  }
-  return antes;
+  return new Set(VARIAVEIS_DE_ANTES);
 }
 
 describe("o estilo das peças comuns (R5e-1)", () => {
   const antes = variaveisDeAntes();
 
-  it("o teste achou as variáveis de antes da reforma (as quatro com -antes e as medidas sem [escala])", () => {
-    for (const v of ["--fundo-antes", "--folha-antes", "--borda-antes", "--previa-fundo-antes", "--letra-12-5", "--letra-13", "--canto-7", "--esp-3"]) expect(antes.has(v), v).toBe(true);
-    // as da escala não estão na lista
-    for (const v of ["--canto-8", "--esp-8", "--letra-base", "--fundo", "--destaque", "--altura-32", "--sombra-relevo"]) expect(antes.has(v), v).toBe(false);
+  it("o tema.css não declara mais nenhuma variável de antes da reforma, e as do sistema de design continuam lá", () => {
+    const declaradas = new Set([...semComentarios(temaComComentarios).matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+    expect([...antes].filter((v) => declaradas.has(v))).toEqual([]);
+    for (const v of ["--canto-8", "--esp-8", "--letra-base", "--fundo", "--destaque", "--altura-32", "--sombra-relevo", "--logo"]) expect(declaradas.has(v), v).toBe(true);
     expect(antes.size).toBeGreaterThan(60);
   });
 
-  it("as peças ficam no índice do estilo, depois das telas de hoje, com o prefixo pecas-; as telas refeitas, depois delas", () => {
+  it("o índice do estilo só tem peças (prefixo pecas-) e telas refeitas: nada de antes da reforma", () => {
     expect(arquivosDeEstilo.length).toBeGreaterThanOrEqual(8);
     const indice = nomesDoIndice();
     const primeira = indice.findIndex((n) => n.startsWith("pecas-"));
+    expect(primeira).toBe(0);
     const depois = indice.slice(primeira);
     expect(depois.slice(0, arquivosDeEstilo.length).every((n) => n.startsWith("pecas-"))).toBe(true);
     expect(depois.slice(arquivosDeEstilo.length)).toEqual(TELAS_REFEITAS);

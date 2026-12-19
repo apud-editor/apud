@@ -28,11 +28,6 @@
   line-height: var(--letra-base-linha);
   font-weight: var(--letra-base-peso);
 }
-/* O fundo do campo é o da caixa: a regra geral dos campos (base.css, `input:not(…)`, de antes da reforma) pinta o fundo
-   com --cab e ganhava da regra de cima; o retângulo cobria os cantos redondos da borda (R6a). */
-.ap-campo > .ap-campo__entrada:not([type="checkbox"], [type="radio"]) {
-  background: transparent;
-}
 .ap-campo__entrada::placeholder {
   color: var(--texto-2);
 }

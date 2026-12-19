@@ -299,7 +299,7 @@ export default function Configuracoes(p: Props) {
           <div className="cfg-abertura">
             <p className="cfg-abertura-texto">
               <span className="pc-rotulo">Ligadas no trabalho</span>
-              <span className="dica-form">{p.abertura.blocos.length ? resumoDaAbertura(p.abertura.blocos, 8) : "nada antes do texto"}</span>
+              <span className="cfg-abertura-resumo">{p.abertura.blocos.length ? resumoDaAbertura(p.abertura.blocos, 8) : "nada antes do texto"}</span>
             </p>
             {p.aoEditarNaAbertura && (
               <Botao altura={28} onClick={() => p.aoEditarNaAbertura?.()}>

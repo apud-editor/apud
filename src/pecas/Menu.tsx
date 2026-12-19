@@ -60,8 +60,6 @@ export type ItemDoMenu =
   /** Uma linha fina (`linha`) entre dois grupos. */
   | { tipo: "separador"; id: string };
 
-export type EscopoDoMenu = "todos" | "este";
-
 /** R6k-4: o alcance no alto do menu de um campo da barra ("Só este · Iguais · Trabalho todo"), ou só o nome dele, sem escolha. */
 export type AlcanceDoMenuDaPeca = { opcoes: Array<{ valor: string; rotulo: string }>; valor: string; aoMudar: (valor: string) => void } | { titulo: string };
 
@@ -109,10 +107,6 @@ export type PropsDoMenu = {
   largura?: number;
   /** A busca no alto (opcional), com o foco ao abrir. */
   busca?: { rotulo: string; dica?: string };
-  /** "Todos os iguais · Só este", no topo, nos campos da barra do modelo. `rotuloDeTodos` troca o primeiro botão ("Todos os parágrafos", "O trabalho
-   * todo": o tamanho do parágrafo vale para o texto inteiro, R6k). `soTodos`: só existe "todos" (a lista de referências, o
-   * tamanho de um parágrafo ainda sem exceção): o alto diz o que vale, sem escolha. */
-  escopo?: { valor: EscopoDoMenu; aoMudar: (valor: EscopoDoMenu) => void; rotuloDeTodos?: string; soTodos?: boolean };
   /** `lista` é o menu do campo com lista: o foco fica no campo, e o ↓ do campo entra na lista (ver Campo.tsx). */
   papel?: "menu" | "lista";
   /** Quem recebe o foco ao fechar. Sem isto, o que tinha o foco quando o menu abriu. */
@@ -160,7 +154,7 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
 
 /** O menu: um cartão que abre embaixo do botão (ou do cursor) e não sai da janela. As setas andam, Enter escolhe, Esc
  * fecha e devolve o foco, clicar fora fecha. Quem usa o monta quando abre e o desmonta no `aoFechar`. */
-export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, escopo, papel = "menu", devolverFoco, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
+export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, papel = "menu", devolverFoco, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
   const painel = !!(alcance || frase !== undefined || fileira || pe);
   const [erroDoOutro, setErroDoOutro] = useState<string | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -168,7 +162,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
   const visiveis = useMemo(() => filtrarItens(itens, texto), [itens, texto]);
   const algumIcone = visiveis.some((i) => i.tipo === "item" && i.icone);
 
-  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !escopo && !alcance, parada: emPalco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !alcance, parada: emPalco });
 
   const linhas = () => Array.from(caixa.current?.querySelectorAll<HTMLElement>("[data-linha]:not([aria-disabled])") ?? []);
   const { origem, fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
@@ -202,22 +196,13 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
     const l = linhas();
     const nasLinhas = l.indexOf(alvo);
     const naBusca = alvo.tagName === "INPUT";
-    const noEscopo = !!alvo.closest("[data-escopo]");
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
       fechar(true);
     } else if (e.key === "Tab") {
-      // Tab sai do menu e o fecha; só o "Todos os iguais · Só este" fica antes das linhas, na ordem do Tab.
-      if (noEscopo && !e.shiftKey && l[0]) {
-        e.preventDefault();
-        l[0].focus();
-      } else if (e.shiftKey && escopo && (nasLinhas === 0 || (nasLinhas < 0 && naBusca))) {
-        e.preventDefault();
-        caixa.current?.querySelector<HTMLElement>('[data-escopo] [role="radio"][tabindex="0"]')?.focus();
-      } else fechar(false);
-    } else if (noEscopo) {
-      // As setas da escolha entre poucas são dela.
+      // Tab sai do menu e o fecha.
+      fechar(false);
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       if (naBusca) l[0]?.focus();
@@ -301,23 +286,6 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, esco
       // O clique dentro do cartão não chega ao que está atrás dele na árvore (um cartão que abre ao ser clicado).
       onClick={(e) => e.stopPropagation()}
     >
-      {escopo?.soTodos ? (
-        <div className="ap-menu__escopo ap-menu__escopo--so" role="presentation">
-          {escopo.rotuloDeTodos ?? "Todos os iguais"}
-        </div>
-      ) : escopo ? (
-        <div className="ap-menu__escopo" data-escopo>
-          <EscolhaEntrePoucas
-            rotulo="Vale para"
-            opcoes={[
-              { valor: "todos", rotulo: escopo.rotuloDeTodos ?? "Todos os iguais" },
-              { valor: "este", rotulo: "Só este" },
-            ]}
-            valor={escopo.valor}
-            aoMudar={escopo.aoMudar}
-          />
-        </div>
-      ) : null}
       {alcance ? (
         "titulo" in alcance ? (
           <div className="ap-menu__escopo ap-menu__escopo--so" role="presentation">
@@ -539,7 +507,7 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
   );
 }
 
-type PropsDoBotaoDeMenu = Pick<PropsDoMenu, "largura" | "busca" | "escopo"> & {
+type PropsDoBotaoDeMenu = Pick<PropsDoMenu, "largura" | "busca"> & {
   /** O texto do botão ("Inserir"): vem com a setinha. Sem texto, o botão é só o ícone e `nome` o descreve. */
   texto?: string;
   /** O nome do menu e do botão para o leitor de tela. */

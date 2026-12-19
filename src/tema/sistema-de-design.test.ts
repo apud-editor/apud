@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { VARIAVEIS_DE_ANTES } from "./variaveis-de-antes";
 
 // R5d: o tema.css confere com a ficha do sistema de design (documentos/consulta/sistema-de-design.md).
 // As seções 2 (as cores) e 3 (a escala e as sombras) da ficha têm um formato fixo: uma linha por nome, com o nome
@@ -65,11 +66,12 @@ describe("tema.css contra a ficha do sistema de design (seção 2: as cores)", (
     }
   });
 
-  it("as cores de antes da reforma que mudaram de papel ficaram com o sufixo -antes (o nome limpo é da cor nova)", () => {
-    for (const nome of ["fundo", "folha", "borda", "previa-fundo"]) {
-      expect(claro.has(`--${nome}-antes`), `--${nome}-antes no claro`).toBe(true);
-      expect(escuro.has(`--${nome}-antes`), `--${nome}-antes no escuro`).toBe(true);
+  it("nenhuma cor de antes da reforma sobrou: nenhum sufixo -antes e nenhuma variável da lista das que saíram", () => {
+    for (const nome of VARIAVEIS_DE_ANTES) {
+      expect(claro.has(nome), `${nome} no claro`).toBe(false);
+      expect(escuro.has(nome), `${nome} no escuro`).toBe(false);
     }
+    expect([...claro.keys(), ...escuro.keys()].filter((n) => n.endsWith("-antes"))).toEqual([]);
     // O --destaque tem o mesmo valor nos dois lados: é uma variável só, declarada uma vez em cada tema.
     expect(tema.match(/--destaque\s*:/g)?.length).toBe(2);
   });
@@ -137,8 +139,9 @@ describe("tema.css contra a ficha do sistema de design (movimento, letra e conto
     expect(readFileSync("public/fontes/ibm-plex-sans/LICENCA-IBMPlexSans.txt", "utf-8")).toContain("SIL Open Font License");
   });
 
-  it("a letra do app ainda é a Open Sans (a IBM Plex Sans só entra nas telas refeitas)", () => {
-    expect(tema).toMatch(/:root \{\s*font-family: "Open Sans"/);
+  it("a letra do app é a IBM Plex Sans (a --fonte-interface), e nenhuma Open Sans sobrou", () => {
+    expect(tema).toMatch(/:root \{\s*font-family: var\(--fonte-interface\)/);
+    expect(tema).not.toMatch(/Open Sans/);
   });
 
   it("os contornos de seleção e de foco existem", () => {

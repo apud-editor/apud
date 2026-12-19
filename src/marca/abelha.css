@@ -32,11 +32,6 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-/* Dentro de um botão cheio, tudo na cor do texto do botão. */
-.btn .mk-e-linha,
-.btn .mk-e-abelha {
-  fill: currentColor;
-}
 .mk-escrevendo-dentro {
   margin-right: var(--esp-2);
 }
@@ -141,7 +136,6 @@
   margin-right: var(--esp-6);
   vertical-align: middle;
 }
-.btn .mk-palavras,
 .previa-atualizando .mk-palavras {
   margin-right: 0;
 }
@@ -171,11 +165,6 @@
   border-radius: 50%;
   background: var(--destaque);
   translate: 20px 0;
-}
-/* Dentro de um botão cheio, na cor do texto do botão. */
-.btn.primario .mk-palavra,
-.btn.primario .mk-palavras-abelha {
-  background: currentColor;
 }
 :where(html:not([data-movimento="reduzido"])) .mk-palavra-0 {
   animation: mk-palavra-0 1.35s linear infinite;
@@ -444,8 +433,8 @@
 
 .mk-a-linha {
   /* Um tom bem claro do destaque; a segunda linha é para o navegador sem color-mix. */
-  fill: var(--destaque-claro);
-  fill: color-mix(in srgb, var(--destaque) 20%, var(--folha-antes, var(--fundo-antes)));
+  fill: var(--marcado);
+  fill: color-mix(in srgb, var(--destaque) 20%, var(--superficie));
 }
 .mk-a-abelha {
   fill: var(--destaque);

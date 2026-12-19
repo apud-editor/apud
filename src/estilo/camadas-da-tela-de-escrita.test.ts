@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // R6e (pendência 30): as camadas da tela de escrita numa ordem só, escrita num lugar só (o bloco "As camadas" do
@@ -71,18 +71,22 @@ describe("as camadas da tela de escrita (R6e, pendência 30)", () => {
     }
   });
 
-  it("nenhum z-index solto nos estilos da moldura e das peças (só os de 1 a 3, de dentro de uma peça)", () => {
-    for (const arquivo of ["moldura.css", "localizar.css", "pecas-aviso.css", "pecas-janela.css", "pecas-janelinha.css", "pecas-menu.css", "pecas-dica.css", "previa.css", "citar.css", "obras.css"]) {
-      let css: string;
-      try {
-        css = estilo(arquivo);
-      } catch {
-        continue; // previa.css só existe depois de a Prévia ser refeita
-      }
-      for (const m of css.matchAll(/z-index:\s*([^;]+);/g)) {
+  it("nenhum z-index solto em nenhum arquivo de src/estilo: o nome da camada, ou um número de dentro de uma peça (de 1 a 3)", () => {
+    // Os que sobram acima de 3 são camadas de dentro de uma tela só, que não se misturam com as da moldura (o Trabalhos, o
+    // modo foco e as marcas do texto); cada um está aqui com o motivo. Um z-index novo, de um arquivo qualquer, falha.
+    const dentroDaTela: Record<string, number[]> = {
+      "trabalhos.css": [6, 8], // a barra do alto (8) abaixo do véu das janelas e acima do cartão "Selecionar" (6)
+      "modo-foco.css": [6, 7, 8], // o modo foco: a camada transparente, a barra de estado, o "Sair" e a alça de arrastar
+      "texto-do-editor.css": [4, 5], // o ⚙ da margem e a linha de soltura, dentro da folha
+    };
+    const arquivos = readdirSync("src/estilo").filter((n) => n.endsWith(".css"));
+    expect(arquivos.length).toBeGreaterThan(40);
+    for (const arquivo of arquivos) {
+      for (const m of estilo(arquivo).matchAll(/z-index:\s*([^;]+);/g)) {
         const v = m[1].trim();
         if (/^var\(--camada-[a-z-]+\)$/.test(v)) continue;
-        expect(Number(v), `${arquivo}: z-index ${v}`).toBeLessThanOrEqual(3);
+        const n = Number(v);
+        expect(n <= 3 || (dentroDaTela[arquivo] ?? []).includes(n), `${arquivo}: z-index ${v}`).toBe(true);
       }
     }
   });

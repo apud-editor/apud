@@ -1,10 +1,17 @@
 /* A conferência do que veio de fora (R6m-2): as listas "Sugestões", "Não veio" e "Ficou como texto simples", que moram na
-   janela "O que foi colado" e na janela Importar. O corpo (`.conferencia-corpo`, de importar-colar.css) é do colar e da nota.
-   Só as variáveis do sistema de design. */
+   janela "O que foi colado" e na janela Importar. O corpo (`.conferencia-corpo`) é também do colar e da nota: a lista rola
+   dentro da janela quando é longa. Só as variáveis do sistema de design. */
 .cf-corpo,
 .conferencia-corpo {
   font-family: var(--fonte-interface);
   color: var(--texto);
+}
+.conferencia-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-14);
+  min-height: 0;
+  overflow-y: auto;
 }
 .cf-grupo {
   display: flex;

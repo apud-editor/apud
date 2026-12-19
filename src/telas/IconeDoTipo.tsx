@@ -1,5 +1,4 @@
-// Os ícones dos 24 tipos de fonte (5f-4a), no estilo Tabler (MIT, traço 1,75), o mesmo dos ícones do editor
-// (src/editor/icones.tsx). O desenho de cada um foi mostrado ao Francisco na maquete do seletor de tipos.
+// Os ícones dos 24 tipos de fonte (5f-4a), no estilo Tabler (MIT, traço 1,75). O desenho de cada um foi mostrado ao Francisco na maquete do seletor de tipos.
 
 import type { ReactNode } from "react";
 import type { TipoDeReferencia } from "../documento/modelo";

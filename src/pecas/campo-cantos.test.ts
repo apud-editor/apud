@@ -1,43 +1,30 @@
-// R6a: o campo da barra mostrava os cantos da esquerda cortados. A regra geral dos campos de antes da reforma (base.css,
-// `input:not([type="checkbox"]):not([type="radio"])`) pintava o fundo da entrada com --cab e ganhava do `background:
-// transparent` da peça; o retângulo da entrada cobria os cantos redondos da borda.
+// R6a: o campo da barra mostrava os cantos da esquerda cortados: uma regra geral dos campos, de antes da reforma
+// (`input:not([type="checkbox"]):not([type="radio"]) { background-color: var(--cab) }`), pintava o fundo da entrada e
+// ganhava do `background: transparent` da peça; o retângulo da entrada cobria os cantos redondos da borda. R6n-1: a regra
+// geral saiu; este teste garante que ela não volta e que a entrada da peça segue transparente.
 import { describe, expect, it } from "vitest";
 import { lerOEstilo } from "../estilo/ler-o-estilo";
 
-/** A força de um seletor simples (sem vírgula fora do :not): [ids, classes/atributos/pseudo-classes, elementos]. */
-export function forca(seletor: string): [number, number, number] {
-  let resto = seletor;
-  const f: [number, number, number] = [0, 0, 0];
-  // :not(a, b) vale o mais forte dos argumentos.
-  resto = resto.replace(/:not\(((?:[^()]|\([^()]*\))*)\)/g, (_, dentro: string) => {
-    const mais = dentro.split(",").map((s) => forca(s.trim())).sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0]!;
-    f[0] += mais[0];
-    f[1] += mais[1];
-    f[2] += mais[2];
-    return " ";
-  });
-  f[0] += (resto.match(/#[\w-]+/g) ?? []).length;
-  f[1] += (resto.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)[\w-]+/g) ?? []).length;
-  f[2] += (resto.replace(/\[[^\]]*\]/g, "").match(/(^|[\s>+~])[a-z][\w-]*/gi) ?? []).length;
-  return f;
-}
-
-const maisForte = (a: number[], b: number[]) => a[0]! - b[0]! || a[1]! - b[1]! || a[2]! - b[2]!;
-
 describe("o fundo da entrada do campo (a peça)", () => {
-  const css = lerOEstilo();
-  const GERAL = 'input:not([type="checkbox"]):not([type="radio"])';
-  const DA_PECA = '.ap-campo > .ap-campo__entrada:not([type="checkbox"], [type="radio"])';
+  const css = lerOEstilo().replace(/\/\*[\s\S]*?\*\//g, "");
 
-  it("a conta da força confere com a regra do CSS", () => {
-    expect(forca(GERAL)).toEqual([0, 2, 1]);
-    expect(forca(".ap-campo__entrada")).toEqual([0, 1, 0]);
+  it("a entrada da peça tem o fundo transparente: a cor e os cantos são da caixa", () => {
+    const regra = css.slice(css.indexOf(".ap-campo__entrada {"));
+    expect(regra.slice(0, regra.indexOf("}"))).toMatch(/background:\s*transparent/);
   });
 
-  it("a regra da peça deixa o fundo transparente e ganha da regra geral dos campos", () => {
-    expect(css).toContain(GERAL);
-    const regra = css.slice(css.indexOf(DA_PECA));
-    expect(regra.slice(0, regra.indexOf("}"))).toMatch(/background:\s*transparent/);
-    expect(maisForte(forca(DA_PECA), forca(GERAL))).toBeGreaterThan(0);
+  it("nenhuma regra geral de campo (input, textarea ou select sem classe) pinta o fundo", () => {
+    const regras = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ seletor: m[1].trim(), corpo: m[2] }));
+    const gerais = regras.filter(
+      (r) => /^(input|textarea|select)(:not\([^)]*\))*(,|$)/.test(r.seletor.split(",")[0].trim()) && /background(-color)?\s*:/.test(r.corpo),
+    );
+    expect(gerais.map((r) => r.seletor)).toEqual([]);
+  });
+
+  // R6n-1: a regra geral do foco do teclado (`:focus-visible`, de base.css) foi para uma peça-base e, por um instante, vinha
+  // DEPOIS do `outline: none` do campo; as duas têm a mesma força, e o contorno quadrado grosso voltou a cobrir os cantos.
+  it("o foco geral (:focus-visible) vem antes do `outline: none` do campo: a peça ganha", () => {
+    expect(css.indexOf(":focus-visible {")).toBeGreaterThanOrEqual(0);
+    expect(css.indexOf(":focus-visible {")).toBeLessThan(css.indexOf(".ap-campo__entrada {"));
   });
 });

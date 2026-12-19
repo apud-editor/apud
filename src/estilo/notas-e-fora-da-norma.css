@@ -88,3 +88,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* O que não veio ao colar na nota: uma linha embaixo do campo e, aberta, a lista (R6n-1: veio de
+   citacao-longa-nota-figura-tabela.css, de antes da reforma). */
+.colado-no-campo .conferencia-corpo {
+  max-height: 160px;
+  margin-top: var(--esp-8);
+}

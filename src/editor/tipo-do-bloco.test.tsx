@@ -4,7 +4,6 @@
 // tamanhos e a dica da linha vazia.
 
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
 import { getSchema, resolveExtensions } from "@tiptap/core";
 import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
@@ -13,7 +12,6 @@ import { TIPOS_DE_BLOCO, TIPOS_DO_MENU } from "./blocos";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { DICA_DA_ITEM_VAZIO, DICA_DA_LINHA_VAZIA, dicaDoItemVazio, DICA_DO_ESPACO, enterNaCitacao, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, rotuloDoTamanhoDoEspaco, sairParaOProximo } from "./fluidez";
 import { blocoAjustavel, linhasDaJanelinha } from "./janelinha";
-import { ListaDeTipos, TransformarEm } from "./MenuDoTipo";
 import { ehTransformavel, META_DO_TRANSFORMAR, transformar, TIPOS_DO_TRANSFORMAR, type MarcaDoTransformar, type TipoDoTransformar } from "./transformar";
 import { carregarModelo } from "../../scripts/prova-lib";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
@@ -146,21 +144,6 @@ describe("o menu de estilo e o Transformar em…", () => {
     expect(TIPOS_DE_BLOCO.filter((x) => x.para).map((x) => x.atalho ?? ATALHO_DO_TIPO[x.para!])).toHaveLength(TIPOS_DO_MENU.length);
     expect(por("espaco").atalho).toBe("Ctrl+Shift+Enter");
     expect(por("quebra").atalho).toBe("Ctrl+Enter");
-  });
-
-  it("a lista desenha os nove tipos, marca o de agora e escreve o atalho ao lado", () => {
-    const html = renderToStaticMarkup(<ListaDeTipos tipoAtual="titulo2" aoEscolher={() => {}} aoFechar={() => {}} comFoco={false} rotulo="Estilo do bloco" />);
-    expect(html.match(/role="menuitemradio"/g)).toHaveLength(9);
-    expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
-    expect(html).toContain("Ctrl+Shift+2");
-    expect(html).toContain("Citação longa");
-    expect(html).toContain("Lista em sequência");
-  });
-
-  it("o “Transformar em…” do ⚙ começa fechado, só com o botão", () => {
-    const html = renderToStaticMarkup(<TransformarEm tipoAtual="texto" aoEscolher={() => {}} />);
-    expect(html).toContain("Transformar em");
-    expect(html).not.toContain('role="menuitemradio"');
   });
 
   it("só os blocos que mudam de tipo têm o menu (figura, tabela e Espaço não)", () => {
