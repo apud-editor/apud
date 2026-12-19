@@ -119,7 +119,7 @@ describe("substituir", () => {
   it("Substituir troca só a palavra atual", () => {
     const e = estadoCom([p("um vínculo e outro vínculo")]);
     const a = acharNoTexto(e.doc, "vínculo", SEM);
-    const tr = substituirUm(e, a[1]!, "laço");
+    const tr = substituirUm(e, a[1]!, "laço")!;
     expect(tr.doc.textContent).toBe("um vínculo e outro laço");
   });
 
@@ -127,13 +127,13 @@ describe("substituir", () => {
     const e = estadoCom([p("vínculo, vínculo e vínculo."), p("Outro vínculo.")]);
     const r = substituirTodos(e, "vínculo", SEM, "laço");
     expect(r?.quantas).toBe(4);
-    expect(r?.tr.doc.textContent).toBe("laço, laço e laço.Outro laço.");
+    expect(r?.tr!.doc.textContent).toBe("laço, laço e laço.Outro laço.");
   });
 
   it("Substituir todos é uma mudança só: um Ctrl+Z desfaz todas", () => {
     let e = estadoCom([p("vínculo, vínculo e vínculo."), p("Outro vínculo.")]);
     const antes = e.doc.textContent;
-    e = e.apply(substituirTodos(e, "vínculo", SEM, "laço")!.tr);
+    e = e.apply(substituirTodos(e, "vínculo", SEM, "laço")!.tr!);
     expect(e.doc.textContent).not.toBe(antes);
     let depois = e;
     undo(e, (tr) => (depois = e.apply(tr)));
@@ -144,19 +144,19 @@ describe("substituir", () => {
     const e = estadoCom([p("vínculo ", citacao, " e vínculo")]);
     const r = substituirTodos(e, "vínculo", SEM, "laço")!;
     const filhos: string[] = [];
-    r.tr.doc.child(0).forEach((f) => filhos.push(f.isText ? (f.text ?? "") : f.type.name));
+    r.tr!.doc.child(0).forEach((f) => filhos.push(f.isText ? (f.text ?? "") : f.type.name));
     expect(filhos).toEqual(["laço ", "citacao", " e laço"]);
   });
 
   it("trocar por um texto vazio apaga; trocar por um texto maior ou menor não perde nenhuma", () => {
     const e = estadoCom([p("a b a b a")]);
-    expect(substituirTodos(e, "a", SEM, "")!.tr.doc.textContent).toBe(" b  b ");
-    expect(substituirTodos(e, "a", SEM, "xyz")!.tr.doc.textContent).toBe("xyz b xyz b xyz");
+    expect(substituirTodos(e, "a", SEM, "")!.tr!.doc.textContent).toBe(" b  b ");
+    expect(substituirTodos(e, "a", SEM, "xyz")!.tr!.doc.textContent).toBe("xyz b xyz b xyz");
   });
 
   it("o que foi posto não é achado de novo (trocar “a” por “aa” acaba)", () => {
     const e = estadoCom([p("a a")]);
-    expect(substituirTodos(e, "a", SEM, "aa")!.tr.doc.textContent).toBe("aa aa");
+    expect(substituirTodos(e, "a", SEM, "aa")!.tr!.doc.textContent).toBe("aa aa");
   });
 
   it("sem achados, não há troca", () => {
@@ -167,7 +167,7 @@ describe("substituir", () => {
   it("o negrito do que se troca fica no que entra", () => {
     const e = estadoCom([{ tipo: "paragrafo", trechos: [{ texto: "uma " }, { texto: "palavra", marcas: ["negrito"] }, { texto: " aqui" }] }]);
     const r = substituirTodos(e, "palavra", SEM, "coisa")!;
-    const negrito = r.tr.doc.child(0).child(1);
+    const negrito = r.tr!.doc.child(0).child(1);
     expect(negrito.text).toBe("coisa");
     expect(negrito.marks.map((m) => m.type.name)).toContain("bold");
   });
@@ -176,7 +176,7 @@ describe("substituir", () => {
     const e0 = estadoCom([p("um vínculo e outro")]);
     const e = e0.apply(e0.tr.setSelection(TextSelection.create(e0.doc, 1)));
     const a = acharNoTexto(e.doc, "vínculo", SEM)[0]!;
-    const tr = substituirUm(e, a, "laço");
+    const tr = substituirUm(e, a, "laço")!;
     expect(tr.selection.from).toBe(a.de + "laço".length);
   });
 });

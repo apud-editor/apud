@@ -36,7 +36,7 @@ const leitura: LeituraDasPecas = {
   },
   pedacosDaNota: (no) =>
     no.type.name === NO_DA_NOTA
-      ? pedacosDaNotaNaBusca(no.attrs.dados as NotaDeRodape, [], () => "Tabela 2", (c) => MOSTRADO[c.tipo !== "sem-referencia" ? c.obras[0]!.referencia : ""] ?? "")
+      ? pedacosDaNotaNaBusca(no.attrs.dados as NotaDeRodape, [], () => "Tabela 2", (c) => MOSTRADO[c.tipo === "parenteses" ? c.obras[0]!.referencia : ""] ?? "")
       : null,
 };
 
