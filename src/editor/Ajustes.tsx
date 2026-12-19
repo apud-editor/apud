@@ -407,7 +407,7 @@ export function AjustesDoBloco({
           data-ajustes=""
           style={{ top: lugarDoAlvo.top, left: Math.max(4, lugarDoAlvo.left - 58) }}
           aria-label={`Arrastar ${blocoDoAlvo ? `${ehFeminino(blocoDoAlvo) ? "a" : "o"} ${nomeDoBloco(blocoDoAlvo).toLowerCase()}` : "o bloco"} para outro lugar`}
-          title="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ também movem."
+          data-dica="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ também movem."
           onMouseDown={(ev) => {
             setJanela(null);
             iniciar(alvo, ev);
@@ -430,7 +430,7 @@ export function AjustesDoBloco({
           data-diferente={blocoDiferente ? "" : undefined}
           style={{ top: lugarDoAlvo.top, left: Math.max(4, lugarDoAlvo.left - 34) }}
           aria-label={`Ajustes: ${nomeDoBloco(blocoDoAlvo)} (${ATALHO_DOS_AJUSTES.texto})`}
-          title={`Ajustes ${desteBloco(blocoDoAlvo)} (${ATALHO_DOS_AJUSTES.texto})`}
+          data-dica={`Ajustes ${desteBloco(blocoDoAlvo)} (${ATALHO_DOS_AJUSTES.texto})`}
           onMouseDown={(ev) => ev.preventDefault()}
           onClick={() => (janela?.indice === alvo ? fechar() : abrirPara(alvo))}
         >

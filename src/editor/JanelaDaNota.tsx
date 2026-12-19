@@ -337,7 +337,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
               ) : (
                 <span />
               )}
-              <Botao variante="quieto" altura={28} onClick={() => confirmar({ painel: aplicarA })} title="Salva a nota e abre o painel completo, com todas as opções dela.">
+              <Botao variante="quieto" altura={28} onClick={() => confirmar({ painel: aplicarA })} data-dica="Salva a nota e abre o painel completo, com todas as opções dela.">
                 Mais opções…
               </Botao>
             </div>

@@ -238,14 +238,14 @@ function EditorAberto({
 
   const cabecalho = (
     <header className="md-cabecalho em-cabecalho" data-tauri-drag-region>
-      <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={sair} aria-label="Voltar para os modelos" title="Voltar para os modelos">
+      <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={sair} aria-label="Voltar para os modelos" data-dica="Voltar para os modelos">
         <Simbolo altura={34} titulo="" />
       </button>
       <div className="md-cabecalho__linha" data-tauri-drag-region>
         <h1 className="em-titulo">{doApud ? `Modelo: ${nomeDeCima}` : `Modelo: ${nome}`}</h1>
         <Etiqueta tom="pasta-azul">Editando</Etiqueta>
         <span className="md-cabecalho__resto" data-tauri-drag-region />
-        <Botao disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} title="Desfaz as mudanças desde a última vez que o modelo foi salvo">
+        <Botao disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} data-dica="Desfaz as mudanças desde a última vez que o modelo foi salvo">
           Descartar
         </Botao>
         <Botao variante="principal" disabled={!naoSalvas.length} onClick={() => setJanela("salvar")}>

@@ -100,7 +100,7 @@ export default function IndiceDasRegras({ deCima, modelo, alterados, atual, aoAb
           </div>
         ) : (
           <>
-            <p className="em-cadeia" title="De onde o modelo vem: cada um muda só o que precisa do de cima.">
+            <p className="em-cadeia" data-dica="De onde o modelo vem: cada um muda só o que precisa do de cima.">
               {cadeia.slice(0, -1).join(" › ")} › <b>este modelo</b>
             </p>
             {soMudou && alterados.size === 0 && <p className="em-vazio">Nada mudou ainda: este modelo segue {nomeDeCima} em tudo.</p>}

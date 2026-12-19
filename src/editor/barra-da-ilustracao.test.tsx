@@ -125,7 +125,7 @@ describe("a barra da figura e da tabela", () => {
     // Os ícones têm o nome para o mouse (a dica) e para o leitor de tela (aria-label).
     for (const b of botoes.slice(1, 8)) {
       expect(b.querySelector("svg")).not.toBeNull();
-      expect(b.getAttribute("title")).toBe(b.getAttribute("aria-label"));
+      expect(b.getAttribute("data-dica")).toBe(b.getAttribute("aria-label"));
     }
     // Sem seleção de células, juntar e separar ficam apagados e dizem por quê.
     expect(botoes[5].disabled).toBe(true);
@@ -243,7 +243,7 @@ describe("a barra da figura e da tabela", () => {
     expect(document.querySelector<HTMLElement>(".ap-menu")!.style.width).toBe(`${LARGURA_DO_MENU_DA_TABELA}px`);
     // Juntar sem seleção: apagado no menu, com o motivo na dica.
     expect(item("Juntar células")?.getAttribute("aria-disabled")).toBe("true");
-    expect(item("Juntar células")?.getAttribute("title")).toBeTruthy();
+    expect(item("Juntar células")?.getAttribute("data-dica")).toBeTruthy();
   });
 
   it("os ícones de linha e coluna acrescentam e tiram", async () => {

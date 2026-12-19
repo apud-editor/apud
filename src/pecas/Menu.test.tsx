@@ -401,7 +401,7 @@ describe("o Menu com linhas de duas linhas, marca, busca por outro texto e rodap
     const primeira = document.body.querySelector<HTMLElement>("[data-linha]")!;
     expect(primeira.querySelector(".ap-menu__forte")?.textContent).toBe("Silva");
     expect(primeira.querySelector(".ap-menu__detalhe")?.textContent).toBe("A escrita científica");
-    expect(primeira.querySelector(".ap-menu__marca-da-linha")?.getAttribute("title")).toBe("Está na biblioteca");
+    expect(primeira.querySelector(".ap-menu__marca-da-linha")?.getAttribute("data-dica")).toBe("Está na biblioteca");
   });
 
   it("a busca procura no textoDeBusca da linha, e não só no nome", () => {

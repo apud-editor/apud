@@ -32,6 +32,6 @@ export const IdiomaDoTrechoNoEditor = Mark.create({
   },
   renderHTML({ mark, HTMLAttributes }) {
     const nome = IDIOMAS_DO_APUD.find((i) => i.codigo === mark.attrs.idioma)?.nome;
-    return ["span", { ...HTMLAttributes, class: "trecho-em-outro-idioma", ...(nome ? { title: `Idioma do trecho: ${nome}` } : {}) }, 0];
+    return ["span", { ...HTMLAttributes, class: "trecho-em-outro-idioma", ...(nome ? { "data-dica": `Idioma do trecho: ${nome}` } : {}) }, 0];
   },
 });

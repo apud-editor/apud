@@ -47,7 +47,7 @@ export default function BarraDoIndice({ editor, aoAbrirRemissivas }: { editor: E
           }))
         }
       />
-      <Botao variante="quieto" title="“Ver” e “ver também”: de um termo para outro" onMouseDown={(ev) => ev.preventDefault()} onClick={() => aoAbrirRemissivas(estado.pos)}>
+      <Botao variante="quieto" data-dica="“Ver” e “ver também”: de um termo para outro" onMouseDown={(ev) => ev.preventDefault()} onClick={() => aoAbrirRemissivas(estado.pos)}>
         {estado.remissivas ? `Remissivas (${estado.remissivas})…` : "Remissivas…"}
       </Botao>
     </span>

@@ -7,7 +7,7 @@ export const EXPLICACAO_CURTA = 90;
 /** O "?": o texto aparece ao passar o mouse; o leitor de tela lê o texto inteiro. */
 export function Ajuda({ texto }: { texto: string }) {
   return (
-    <span className="ajuda" role="img" tabIndex={0} title={texto} aria-label={texto}>
+    <span className="ajuda" role="img" tabIndex={0} data-dica={texto} aria-label={texto}>
       ?
     </span>
   );

@@ -200,7 +200,7 @@ export default function BarraDaIlustracao({
       <span className="md-contexto" role="group" aria-label="Opções da figura">
         {parte === "barra" ? null : menuDaFigura}
         {estreita ? null : (
-          <Botao variante="quieto" title="Escolher outra imagem do computador" onMouseDown={semTirarOFoco} onClick={() => aoEscolherImagem(estado.pos)}>
+          <Botao variante="quieto" data-dica="Escolher outra imagem do computador" onMouseDown={semTirarOFoco} onClick={() => aoEscolherImagem(estado.pos)}>
             Trocar…
           </Botao>
         )}
@@ -213,7 +213,7 @@ export default function BarraDaIlustracao({
             variante="quieto"
             aria-haspopup="dialog"
             aria-expanded={janelinha?.qual === "fonte"}
-            title="Escolher uma obra cadastrada para a fonte desta figura. A citação acompanha a obra e entra na lista de referências."
+            data-dica="Escolher uma obra cadastrada para a fonte desta figura. A citação acompanha a obra e entra na lista de referências."
             onMouseDown={semTirarOFoco}
             onClick={() => setJanelinha(janelinha?.qual === "fonte" ? null : { qual: "fonte", ancora: ancoraDaFonte })}
           >

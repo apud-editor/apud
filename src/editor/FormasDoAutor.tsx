@@ -36,7 +36,7 @@ function BotaoDaForma({ citacao, forma, nome, ativa, previa, aoEscolher }: { cit
   const exemplo = citacao ? exemploDaForma(citacao, forma) : null;
   const montada = usePrevia(() => (exemplo ? previa(exemplo) : null), JSON.stringify(exemplo));
   return (
-    <button type="button" className={ativa ? "on" : ""} aria-pressed={ativa} title={nome} aria-label={nome} onClick={aoEscolher}>
+    <button type="button" className={ativa ? "on" : ""} aria-pressed={ativa} data-dica={nome} aria-label={nome} onClick={aoEscolher}>
       {montada?.pedacos.length ? <PedacosDaCitacao pedacos={montada.pedacos} /> : nome}
     </button>
   );

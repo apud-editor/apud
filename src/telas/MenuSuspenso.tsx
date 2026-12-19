@@ -119,7 +119,7 @@ export default function MenuSuspenso({ rotulo, rotuloAcessivel, classeDoBotao = 
         aria-haspopup="menu"
         aria-expanded={!!lista}
         aria-label={rotuloAcessivel}
-        title={titulo}
+        data-dica={titulo}
         onClick={(e) => {
           // O clique dentro de um cartão não abre o cartão.
           e.stopPropagation();
@@ -151,7 +151,7 @@ export default function MenuSuspenso({ rotulo, rotuloAcessivel, classeDoBotao = 
                 aria-checked={it.tipo === "opcao" ? it.marcado : undefined}
                 aria-disabled={desativado || undefined}
                 className={`mn-item ${desativado ? "off" : ""} ${it.tipo === "acao" && it.perigo ? "perigo" : ""}`}
-                title={it.dica}
+                data-dica={it.dica}
                 tabIndex={-1}
                 onClick={(e) => {
                   e.stopPropagation();

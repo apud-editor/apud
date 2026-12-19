@@ -455,7 +455,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     <section ref={secao} className={`ab ${aberta ? "" : "recolhida"}`} aria-label="Abertura do trabalho" tabIndex={-1} onKeyDown={teclasDoHistorico}>
       {/* A linha "Abertura" (R6c): a mesma aberta ou recolhida, com o que ela tem e o "+ Adicionar" à direita. */}
       <div className="ab-divisor">
-        <button type="button" className={`ab-recolher ${aberta ? "" : "ab-recolhida"}`} aria-expanded={aberta} title={aberta ? "Recolher a abertura numa linha só" : "Mostrar a abertura"} onClick={() => setAberta(!aberta)}>
+        <button type="button" className={`ab-recolher ${aberta ? "" : "ab-recolhida"}`} aria-expanded={aberta} data-dica={aberta ? "Recolher a abertura numa linha só" : "Mostrar a abertura"} onClick={() => setAberta(!aberta)}>
           <span className={`ab-seta ${aberta ? "" : "fechada"}`} aria-hidden="true">
             <IconeDaPeca nome="abrir-lista" tamanho={18} />
           </span>
@@ -566,7 +566,7 @@ export function MaisEntre({ nome, itens }: { nome: string; itens: () => ItemDoMe
   return (
     <div className={`ab-vao ab-mais ${lista ? "aberto" : ""}`}>
       <span className="ab-mais__linha" aria-hidden="true" />
-      <button ref={botao} type="button" className="ab-mais__botao" aria-label={nome} title={nome} aria-haspopup="menu" aria-expanded={!!lista} onClick={() => setLista(lista ? null : itens())}>
+      <button ref={botao} type="button" className="ab-mais__botao" aria-label={nome} data-dica={nome} aria-haspopup="menu" aria-expanded={!!lista} onClick={() => setLista(lista ? null : itens())}>
         <IconeDaPeca nome="novo" tamanho={15} />
       </button>
       {lista ? <Menu rotulo={nome} itens={lista} ancora={botao} largura={248} aoFechar={() => setLista(null)} /> : null}
@@ -581,7 +581,7 @@ export function MaisEntre({ nome, itens }: { nome: string; itens: () => ItemDoMe
 function LinhaDePaginaNova({ podeSair, nome, aoTirar }: { podeSair: boolean; nome: string; aoTirar: () => void }) {
   if (!podeSair) {
     return (
-      <div className="ab-pagina-nova fixa" title={`${nome} começa numa página nova: o elemento de cima ocupa a folha inteira.`}>
+      <div className="ab-pagina-nova fixa" data-dica={`${nome} começa numa página nova: o elemento de cima ocupa a folha inteira.`}>
         <span className="ab-pagina-nova__texto">quebra de página</span>
         <IconeDaPeca nome="travado" tamanho={15} />
       </div>
@@ -716,13 +716,13 @@ function BlocoNaTela(p: PropsDoBloco) {
       <div className="ab-cabeca-do-cartao">
         <span className="ab-nome-da-folha" aria-hidden="true">{nome}</span>
         {etiquetas.map((e) => (
-          <span key={e.texto} className="ab-etiqueta-do-cartao" title={e.dica}>
+          <span key={e.texto} className="ab-etiqueta-do-cartao" data-dica={e.dica}>
             <Etiqueta>{e.texto}</Etiqueta>
           </span>
         ))}
         {pdfNoAlto && (
           <span className="ab-pdf-no-alto">
-            <Botao altura={28} disabled={pdf.lendo || pdf.espera.visivel} title="Um PDF pronto (vale a primeira página) ou uma imagem, que sai na página inteira no lugar das linhas" onClick={() => void pdf.escolher()}>
+            <Botao altura={28} disabled={pdf.lendo || pdf.espera.visivel} data-dica="Um PDF pronto (vale a primeira página) ou uma imagem, que sai na página inteira no lugar das linhas" onClick={() => void pdf.escolher()}>
               {pdf.lendo || pdf.espera.visivel ? (
                 <>
                   {pdf.espera.visivel && <AbelhaDaEspera pronto={pdf.espera.pronto} aoTerminar={pdf.espera.terminou} />}
@@ -899,7 +899,7 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
   const forma = formaDaFicha(modelo);
 
   return (
-    <div className="ab-ficha" title={forma ? `${forma}. Para mudar, use o ⚙ › Mais opções…` : undefined}>
+    <div className="ab-ficha" data-dica={forma ? `${forma}. Para mudar, use o ⚙ › Mais opções…` : undefined}>
       {imagem ? (
         <div className="ab-ficha-posta">
           {imagem.formato === "pdf" ? (
@@ -917,7 +917,7 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
           altura={28}
           disabled={lendo || esperaDaFicha.visivel}
           onClick={escolher}
-          title="Página reservada para a ficha da biblioteca, logo depois da folha de rosto: fica em branco até a ficha ser posta. Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou."
+          data-dica="Página reservada para a ficha da biblioteca, logo depois da folha de rosto: fica em branco até a ficha ser posta. Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou."
         >
           {lendo || esperaDaFicha.visivel ? (
             <>
@@ -931,7 +931,7 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
           )}
         </Botao>
         {(imagem || faltaNoArquivo) && (
-          <Botao altura={28} variante="quieto" onClick={tirar} title="A página fica reservada, em branco">
+          <Botao altura={28} variante="quieto" onClick={tirar} data-dica="A página fica reservada, em branco">
             Tirar a ficha
           </Botao>
         )}
@@ -1009,7 +1009,7 @@ function PdfProntoNaTela({ pdf }: { pdf: PdfPronto }) {
   return (
     <div className="ab-ficha">
       {imagem ? (
-        <div className="ab-ficha-posta" title={`Sai na página inteira${emBranco ? "." : ", no lugar das linhas."}`}>
+        <div className="ab-ficha-posta" data-dica={`Sai na página inteira${emBranco ? "." : ", no lugar das linhas."}`}>
           {imagem.formato === "pdf" ? <MiniaturaDoPdf imagem={imagem} /> : <img className="ab-ficha-miniatura" src={enderecoDaImagem(imagem)} alt="" />}
           <p className="ab-ficha-nome">{descricaoDaFicha(imagem)}</p>
         </div>
@@ -1018,7 +1018,7 @@ function PdfProntoNaTela({ pdf }: { pdf: PdfPronto }) {
       )}
       {(imagem || faltaNoArquivo) && (
         <div className="ab-ficha-botoes">
-          <Botao altura={28} disabled={lendo || espera.visivel} onClick={() => void pdf.escolher()} title="Um PDF (vale a primeira página) ou uma imagem">
+          <Botao altura={28} disabled={lendo || espera.visivel} onClick={() => void pdf.escolher()} data-dica="Um PDF (vale a primeira página) ou uma imagem">
             {lendo || espera.visivel ? (
               <>
                 {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
@@ -1028,7 +1028,7 @@ function PdfProntoNaTela({ pdf }: { pdf: PdfPronto }) {
               "Trocar o PDF…"
             )}
           </Botao>
-          <Botao altura={28} variante="quieto" onClick={pdf.tirar} title={emBranco ? "A página fica em branco" : "As linhas voltam"}>
+          <Botao altura={28} variante="quieto" onClick={pdf.tirar} data-dica={emBranco ? "A página fica em branco" : "As linhas voltam"}>
             Tirar o PDF
           </Botao>
         </div>
@@ -1082,7 +1082,7 @@ export function LinhasDaLista({
       <ul
         className="ab-linhas-da-lista"
         aria-label={qual === "tabelas" ? "Linhas da lista de tabelas" : "Linhas da lista de ilustrações"}
-        title="Montada pelo Apud na ordem do texto. A página de cada uma aparece na Prévia e no PDF."
+        data-dica="Montada pelo Apud na ordem do texto. A página de cada uma aparece na Prévia e no PDF."
       >
         {linhas.map((l, i) => (
           <li key={i}>
@@ -1290,7 +1290,7 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPron
             <Botao
               variante="quieto"
               disabled={lendo}
-              title="Um PDF (vale a primeira página) ou uma imagem"
+              data-dica="Um PDF (vale a primeira página) ou uma imagem"
               onClick={async () => {
                 if (await p.pdf.escolher()) aoFecharAjustes();
               }}

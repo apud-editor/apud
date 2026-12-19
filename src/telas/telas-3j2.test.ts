@@ -159,7 +159,7 @@ describe("a errata, as siglas e os símbolos na Abertura", () => {
     expect(html).toMatch(/<th scope="col" class="curta">Sigla<\/th>/);
     expect(html).not.toMatch(/class="estreita">Sigla/);
     // A explicação fica na dica do mouse, não numa linha a mais na tela (M-33).
-    expect(html).toMatch(/title="[^"]*ordem alfabética[^"]*"/);
+    expect(html).toMatch(/data-dica="[^"]*ordem alfabética[^"]*"/);
   });
 
   it("nas duas normas a lista de siglas é a mesma tela", () => {

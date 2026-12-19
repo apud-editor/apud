@@ -98,7 +98,7 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
           type="button"
           className="ab-titulo-repetido"
           aria-label={`Título repetido no começo do texto: ${linha.texto}. Aperte Delete para não repetir neste trabalho.`}
-          title="O PDF repete o título aqui. Clique e aperte Delete para não repetir só neste trabalho (Ctrl+Z desfaz). Para mudar o título, use Configurações › Dados."
+          data-dica="O PDF repete o título aqui. Clique e aperte Delete para não repetir só neste trabalho (Ctrl+Z desfaz). Para mudar o título, use Configurações › Dados."
           onKeyDown={(ev) => {
             if (ev.key !== "Delete" && ev.key !== "Backspace") return;
             ev.preventDefault();
@@ -117,7 +117,7 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
         <div className="ab-titulo-repetido apagada" role="group" aria-label={`Título não repetido neste trabalho: ${linha.texto}`}>
           <span className="ab-titulo-repetido-texto">{linha.texto}</span>
           <span className="ab-titulo-repetido-volta">
-            <Botao variante="quieto" altura={28} title="Volta a repetir o título no começo do texto (Ctrl+Z também)" onClick={() => mudar(repetirAqui(modelo, valor))}>
+            <Botao variante="quieto" altura={28} data-dica="Volta a repetir o título no começo do texto (Ctrl+Z também)" onClick={() => mudar(repetirAqui(modelo, valor))}>
               Repetir aqui
             </Botao>
           </span>

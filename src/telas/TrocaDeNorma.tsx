@@ -39,7 +39,7 @@ export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter }: Props) {
   const simples = pergunta.naoPede.filter((i) => !i.perde);
   const comPerda = pergunta.naoPede.filter((i) => i.perde);
   const linha = (i: ItemDaTroca, conjunto: Set<TipoDaAbertura>, mudar: (s: Set<TipoDaAbertura>) => void) => (
-    <label key={i.tipo} className="je-item" title={i.perde}>
+    <label key={i.tipo} className="je-item" data-dica={i.perde}>
       <Selecionar nome={i.rotulo} marcado={conjunto.has(i.tipo)} aoMudar={() => alternar(conjunto, mudar, i.tipo)} />
       <span className="je-item__nome">{i.rotulo}</span>
       {i.perde && <Etiqueta tom="cinza">{i.perde.startsWith("a ficha") ? "perde a ficha posta" : "perde o arranjo da folha"}</Etiqueta>}

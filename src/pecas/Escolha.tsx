@@ -38,7 +38,7 @@ export function EscolhaEntrePoucas<V extends string>({ rotulo, opcoes, valor, ao
           data-so-icone={soIcone ? "" : undefined}
           // Sem o texto, o nome vai para o leitor de tela e para a dica do mouse.
           aria-label={soIcone ? o.rotulo : undefined}
-          title={soIcone ? o.rotulo : undefined}
+          data-dica={soIcone ? o.rotulo : undefined}
           tabIndex={entraNoTab(o.valor, valores, valor, desabilitados) ? 0 : -1}
           onClick={() => aoMudar(o.valor)}
         >

@@ -1,0 +1,38 @@
+/* M-76 (R6n-2): a área de clique de tudo o que se aperta tem no mínimo 24 × 24 px, mesmo que o desenho seja menor.
+   O desenho não muda: o que falta vira uma área transparente em volta (`::after`), do tamanho que falta em cima e embaixo.
+   Os botões de peça (`ap-botao`, `ap-botao-de-icone`, `ap-marca-de-estado`…) já cumprem; aqui entram os feitos à mão.
+   O jeito de medir é `scripts/medir-areas-de-clique.mjs`, que a etapa 7 também usa. */
+
+.md-selo, /* o selo do modelo, no cabeçalho: 22 px (2 px a mais, porque o título do trabalho encosta nele a 1000 px) */
+.md-estado__palavras, /* o contador de palavras, no pé: 20 px */
+.tm-usado, /* "Usado em", nos modelos: 20 px */
+.ob-usada, /* "Usada em", na Biblioteca: 20 px */
+.sb-endereco /* o endereço de cada licença, no Sobre: a linha tem 16 px */ {
+  position: relative;
+}
+.md-selo::after,
+.md-estado__palavras::after,
+.tm-usado::after,
+.ob-usada::after,
+.sb-endereco::after {
+  content: "";
+  position: absolute;
+  inset: var(--folga-de-clique, 0) 0;
+}
+.md-selo {
+  --folga-de-clique: -2px;
+}
+.md-estado__palavras,
+.tm-usado,
+.ob-usada {
+  --folga-de-clique: -2px;
+}
+.sb-endereco {
+  --folga-de-clique: -4px;
+}
+/* O "Usada em" corta o texto comprido com reticências (`overflow: hidden`), e o corte cortaria também a área nova:
+   `clip` com folga deixa a área passar 2 px do desenho, sem mudar o que se vê. */
+.ob-usada {
+  overflow: clip;
+  overflow-clip-margin: 2px;
+}

@@ -22,7 +22,7 @@ export default function SeloDoModelo({ nome, dica, itens }: Props) {
         ref={botao}
         type="button"
         className="md-selo"
-        title={dica}
+        data-dica={dica}
         aria-label={`Modelo do trabalho: ${nome}`}
         aria-haspopup="menu"
         aria-expanded={lista !== null}

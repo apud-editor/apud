@@ -5,6 +5,7 @@ import { vigiarFechamento } from "./telas/sair";
 import { useTema } from "./tema/useTema";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import { LugarDosAvisos } from "./pecas/Aviso";
+import { DicasDoApp } from "./pecas/DicaDoMouse";
 import type { Trabalho } from "./arquivos/formato";
 import type { TrabalhoAoAbrir } from "./telas/modelo-ao-abrir";
 import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
@@ -60,6 +61,8 @@ export default function App() {
       )}
       {/* Os avisos do programa (R6a; M-55): um lugar só, perto da raiz, para todas as telas. */}
       <LugarDosAvisos />
+      {/* A dica do mouse de todas as telas (R6n-2): um ouvinte só, para tudo o que leva `data-dica`. */}
+      <DicasDoApp />
     </>
   );
 }

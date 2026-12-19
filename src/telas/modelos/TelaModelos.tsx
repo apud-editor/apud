@@ -238,13 +238,13 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
       <li key={l.chave} className="tm-linha" data-nao-abre={naoAbre ? "" : undefined}>
         <button type="button" className="tm-item" data-item={l.chave} tabIndex={naVez ? 0 : -1} onFocus={() => setVez((v) => ({ ...v, [lista]: l.chave }))} onClick={() => abrir(l)}>
           <span className="tm-col-nome tm-linha__nome">{l.nome}</span>
-          <span className="tm-col-vem" title={lido ? vemDeNaLista(lido, l.tipo === "apud") : undefined}>{lido ? vemDeNaLista(lido, l.tipo === "apud") : ""}</span>
-          <span className="tm-col-estilo" title={estilo || undefined}>
+          <span className="tm-col-vem" data-dica={lido ? vemDeNaLista(lido, l.tipo === "apud") : undefined}>{lido ? vemDeNaLista(lido, l.tipo === "apud") : ""}</span>
+          <span className="tm-col-estilo" data-dica={estilo || undefined}>
             {estilo}
           </span>
         </button>
         {naoAbre ? (
-          <span className="tm-linha__marcas" title={l.tipo === "ilegivel" ? l.erro : l.tipo === "pessoa" ? l.problema : undefined}>
+          <span className="tm-linha__marcas" data-dica={l.tipo === "ilegivel" ? l.erro : l.tipo === "pessoa" ? l.problema : undefined}>
             <Etiqueta tom="cinza">Não abre</Etiqueta>
           </span>
         ) : null}

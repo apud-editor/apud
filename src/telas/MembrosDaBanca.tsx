@@ -52,7 +52,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                       rotulo={rotulo}
                       value={m[parte]}
                       autoComplete="off"
-                      title={parte === "nome" && m.orientador ? "É o nome do campo Orientador: escrever aqui muda lá." : undefined}
+                      data-dica={parte === "nome" && m.orientador ? "É o nome do campo Orientador: escrever aqui muda lá." : undefined}
                       placeholder={parte === "funcao" && m.orientador ? funcaoDoOrientador || exemplo : exemplo}
                       onChange={(texto) => aoMudar(comParteDoMembro(dados, i, parte, texto))}
                     />
@@ -78,7 +78,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
             + Membro
           </Botao>
           {!temOrientador && (
-            <Botao variante="quieto" altura={28} title="O nome vem do campo Orientador" onClick={() => aoMudar(comOrientadorNaBanca(dados))}>
+            <Botao variante="quieto" altura={28} data-dica="O nome vem do campo Orientador" onClick={() => aoMudar(comOrientadorNaBanca(dados))}>
               + Orientador
             </Botao>
           )}
@@ -108,7 +108,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                 variante="quieto"
                 altura={24}
                 aria-label={m.orientador ? "Tirar o orientador da banca" : `Tirar o membro ${i + 1}`}
-                title={m.orientador ? "Tira só da banca: o nome continua no campo Orientador." : undefined}
+                data-dica={m.orientador ? "Tira só da banca: o nome continua no campo Orientador." : undefined}
                 onClick={() => aoMudar(semMembro(dados, i))}
               >
                 {m.orientador ? "Tirar da banca" : "Tirar"}
@@ -145,7 +145,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
           + Membro
         </Botao>
         {!temOrientador && (
-          <Botao altura={28} title="O nome vem do campo Orientador" onClick={() => aoMudar(comOrientadorNaBanca(dados))}>
+          <Botao altura={28} data-dica="O nome vem do campo Orientador" onClick={() => aoMudar(comOrientadorNaBanca(dados))}>
             + Orientador
           </Botao>
         )}

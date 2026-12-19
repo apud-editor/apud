@@ -229,7 +229,7 @@ export default function ObrasDaGaveta({ obras, ordem, anos, citacoes, nosBlocos,
                   </span>
                 </button>
                 {(r.biblioteca?.travada || (trabalhoTravado && r.biblioteca && !r.biblioteca.soNesteTrabalho)) && (
-                  <span className="obra-da-gaveta__cadeado" title="Travada: este trabalho guarda a cópia da obra, e a biblioteca não a muda">
+                  <span className="obra-da-gaveta__cadeado" data-dica="Travada: este trabalho guarda a cópia da obra, e a biblioteca não a muda">
                     <Icone nome="obra-travada" tamanho={15} />
                   </span>
                 )}

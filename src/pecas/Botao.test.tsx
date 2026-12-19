@@ -75,7 +75,7 @@ describe("o BotaoDeIcone", () => {
     await m.desenhar(<BotaoDeIcone nome="Referências" icone="referencias" />);
     const b = m.div.querySelector("button")!;
     expect(b.getAttribute("aria-label")).toBe("Referências");
-    expect(b.getAttribute("title")).toBe("Referências");
+    expect(b.getAttribute("data-dica")).toBe("Referências");
     expect(b.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 

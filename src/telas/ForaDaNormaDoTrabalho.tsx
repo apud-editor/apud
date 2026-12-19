@@ -39,7 +39,7 @@ function BlocoForaDaNorma({ titulo, norma, itens, aoIr, aoVoltar }: { titulo: st
   return (
     <div className="fn-bloco">
       <div className="fn-cabeca">
-        <span className="fn-titulo" title={titulo}>
+        <span className="fn-titulo" data-dica={titulo}>
           {titulo}
         </span>
         {aoIr && (
@@ -50,17 +50,17 @@ function BlocoForaDaNorma({ titulo, norma, itens, aoIr, aoVoltar }: { titulo: st
       </div>
       {itens.map((it) => (
         <div key={it.propriedade} className="fn-item">
-          <span className="fn-item__nome" title={comInicial(it.propriedade)}>
+          <span className="fn-item__nome" data-dica={comInicial(it.propriedade)}>
             {comInicial(it.propriedade)}
           </span>
           {/* O leitor de tela ouve a frase inteira; a seta é só para quem vê. */}
           <span className="ap-so-leitor">{`A ${norma} pede ${it.pedido}; o trabalho tem ${it.valor}.`}</span>
-          <span className="fn-item__troca" aria-hidden="true" title={`A ${norma} pede ${it.pedido}`}>
+          <span className="fn-item__troca" aria-hidden="true" data-dica={`A ${norma} pede ${it.pedido}`}>
             <span className="fn-item__pedido">{it.pedido}</span>
             <Icone nome="seta-direita" tamanho={15} />
             <strong className="fn-item__valor">{it.valor}</strong>
           </span>
-          <span className="fn-item__origem" title={soANorma(it.origem)}>
+          <span className="fn-item__origem" data-dica={soANorma(it.origem)}>
             {soANorma(it.origem)}
           </span>
           {aoVoltar && (
@@ -69,7 +69,7 @@ function BlocoForaDaNorma({ titulo, norma, itens, aoIr, aoVoltar }: { titulo: st
               altura={24}
               data-voltar=""
               aria-label={`Voltar ao modelo: ${comInicial(it.propriedade)}, ${titulo}`}
-              title={`Volta ao que a ${norma} pede: ${it.volta.tipo === "escolha" ? it.volta.valorDaNorma : it.pedido}`}
+              data-dica={`Volta ao que a ${norma} pede: ${it.volta.tipo === "escolha" ? it.volta.valorDaNorma : it.pedido}`}
               onClick={(ev) => aoVoltar(it.volta, ev)}
             >
               Voltar ao modelo

@@ -51,7 +51,7 @@ describe("o “?” das explicações longas (item 7)", () => {
     expect(renderToStaticMarkup(<AjudaSeLonga texto={curta} />)).toBe("");
     const html = renderToStaticMarkup(<AjudaSeLonga texto={longa} />);
     expect(html).toContain('class="ajuda"');
-    expect(html).toContain(`title="${longa}"`);
+    expect(html).toContain(`data-dica="${longa}"`);
     expect(renderToStaticMarkup(<Ajuda texto="Ajuda" />)).toContain('aria-label="Ajuda"');
   });
 

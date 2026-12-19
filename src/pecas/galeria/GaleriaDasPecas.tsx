@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { aplicarTema } from "../../tema/tema";
 import { Botao, BotaoDeIcone, type AlturaDoBotao, type VarianteDoBotao } from "../Botao";
 import { CampoComLista, CampoDeTexto, PontoQueFalta } from "../Campo";
+import { Ajuda } from "../Ajuda";
 import { EscolhaComDescricao, EscolhaEntrePoucas } from "../Escolha";
 import { Etiqueta, MarcaDeEstado, TONS_DA_ETIQUETA } from "../Etiqueta";
 import { NOMES_DE_ICONE } from "../funcoes";
@@ -265,6 +266,34 @@ function GrupoDasEscolhas() {
           </div>
         </div>
       </Linha>
+      <Linha titulo="Círculo, com o “?” junto ao nome (`junto`) e um botão na linha (`acoes`), como em Exportar (R6g)">
+        <div className="ap-galeria__largo">
+          <EscolhaComDescricao
+            rotulo="Formato (junto e ações)"
+            valor={formato}
+            aoMudar={setFormato}
+            opcoes={[
+              {
+                valor: "pdf",
+                rotulo: "PDF",
+                descricao: "Trabalho-de-conclusao.pdf · hoje",
+                acoes: (
+                  <Botao variante="quieto" altura={28} icone="mostrar-na-pasta" aria-label="Mostrar na pasta o último PDF">
+                    Mostrar na pasta
+                  </Botao>
+                ),
+              },
+              {
+                valor: "pdfa",
+                rotulo: "PDF/A",
+                descricao: "Para guardar por muitos anos.",
+                junto: <Ajuda nome="O que é PDF/A" frase="Um PDF feito para ser guardado por muitos anos. É o formato que os repositórios das universidades costumam pedir." />,
+              },
+              { valor: "word", rotulo: "Word", descricao: "Para quem vai editar depois no Word." },
+            ]}
+          />
+        </div>
+      </Linha>
       <InterruptoresDaGaleria />
       <SelecionarDaGaleria />
     </section>
@@ -278,6 +307,13 @@ function InterruptoresDaGaleria() {
     <>
       <Linha titulo="Interruptor, desligado">
         <PorEstado desenhar={(e) => <div className="ap-galeria__largo"><Interruptor ligado={desligado} aoMudar={setDesligado} disabled={e.desabilitado} data-forcar={e.forcar}>Numerar as páginas</Interruptor></div>} />
+      </Linha>
+      <Linha titulo="Interruptor, ligado, na largura de uma janela (“Reduzir o movimento”, em Preferências)">
+        <div className="ap-galeria__largo">
+          <Interruptor ligado aoMudar={() => {}}>
+            Reduzir o movimento
+          </Interruptor>
+        </div>
       </Linha>
       <Linha titulo="Interruptor, ligado">
         <PorEstado desenhar={(e) => <div className="ap-galeria__largo"><Interruptor ligado={ligado} aoMudar={setLigado} disabled={e.desabilitado} data-forcar={e.forcar}>Mostrar a Estrutura</Interruptor></div>} />

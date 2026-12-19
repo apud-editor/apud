@@ -312,7 +312,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         <BotaoDeIcone nome={`Ver elementos (${ATALHO_DE_VER_ELEMENTOS.texto})`} icone="ver-elementos" ligado={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos} />
       ) : (
         <span className="md-barra__ver" data-ligado={verElementos ? "" : undefined}>
-          <Botao variante="quieto" icone="ver-elementos" aria-pressed={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} title={`Mostra o tipo de cada bloco na margem (${ATALHO_DE_VER_ELEMENTOS.texto})`} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos}>
+          <Botao variante="quieto" icone="ver-elementos" aria-pressed={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} data-dica={`Mostra o tipo de cada bloco na margem (${ATALHO_DE_VER_ELEMENTOS.texto})`} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos}>
             Ver elementos
           </Botao>
         </span>
@@ -352,7 +352,7 @@ function CampoDoTipo({ editor, rotulo, tipoAtual, podeMudar, largura, resumo }: 
     <span className="md-barra__campo" style={{ width: largura }}>
       <CampoComLista
         rotulo="Tipo do bloco"
-        title={[resumo, podeMudar ? "Muda o tipo do bloco, sem perder o texto" : "Este bloco não muda de tipo"].filter(Boolean).join(". ")}
+        data-dica={[resumo, podeMudar ? "Muda o tipo do bloco, sem perder o texto" : "Este bloco não muda de tipo"].filter(Boolean).join(". ")}
         value={rotulo}
         readOnly
         disabled={!podeMudar}

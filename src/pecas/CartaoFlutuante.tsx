@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useCamadaLeve } from "./useCamadaLeve";
 import { useFlutuar, type Ancora } from "./useFlutuar";
@@ -14,15 +14,37 @@ type Props = {
   /** Só a dica do mouse: o clique fora e o Esc a fecham, mas ela não pega o foco de ninguém. */
   classe: "ap-dica" | "ap-ajuda-cartao";
   emPalco?: boolean;
+  /** Falso para a dica de uma linha de menu ou de janelinha: ela não é uma peça leve (abrir a fecharia o menu) nem registra o Esc. */
+  leve?: boolean;
+  /** A peça que a dica não pode cobrir (o menu ou a janelinha aberta): a dica fica ao lado dela, na altura do âncora. */
+  aoLado?: Element;
   children: ReactNode;
 };
 
 /** O cartão pequeno e leve da dica do mouse e da ajuda (o "?"): `superficie`, borda `linha`, `canto-8`, `sombra-flutua`.
  * Abre embaixo do âncora, não sai da janela, e é uma peça leve (abrir outra a fecha). */
-export function CartaoFlutuante({ id, papel, ancora, aoFechar, devolverFoco, classe, emPalco, children }: Props) {
+export function CartaoFlutuante({ id, papel, ancora, aoFechar, devolverFoco, classe, emPalco, leve = true, aoLado, children }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
-  useFlutuar({ aberta: true, ancora, caixa, folga: 6, parada: emPalco });
-  useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 6, parada: emPalco || !!aoLado });
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!aoLado || !el) return;
+    const colocar = () => {
+      const peca = aoLado.getBoundingClientRect();
+      const ref = "current" in ancora ? ancora.current?.getBoundingClientRect() : ancora;
+      const dica = el.getBoundingClientRect();
+      const MARGEM = 8;
+      const cabeADireita = peca.right + MARGEM + dica.width <= window.innerWidth - MARGEM;
+      const left = cabeADireita ? peca.right + MARGEM : Math.max(MARGEM, peca.left - MARGEM - dica.width);
+      const top = Math.max(MARGEM, Math.min(ref?.top ?? peca.top, window.innerHeight - MARGEM - dica.height));
+      el.style.setProperty("left", `${left}px`);
+      el.style.setProperty("top", `${top}px`);
+    };
+    colocar();
+    window.addEventListener("resize", colocar);
+    return () => window.removeEventListener("resize", colocar);
+  }, [aoLado, ancora]);
+  useCamadaLeve({ ativa: !emPalco && leve, caixa, ancora, aoFechar, devolverFoco });
   const cartao = (
     <div ref={caixa} id={id} role={papel} className={classe} data-em-palco={emPalco ? "" : undefined}>
       {children}

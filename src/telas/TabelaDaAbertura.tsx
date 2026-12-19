@@ -106,9 +106,9 @@ export default function TabelaDaAbertura(p: Props) {
   return (
     <div className="ab-tabela-caixa">
       {p.linhas.length === 0 ? (
-        <p className="ab-montado" title={p.dica}>{p.vazia}</p>
+        <p className="ab-montado" data-dica={p.dica}>{p.vazia}</p>
       ) : (
-        <table className="ab-tabela" ref={tabela} aria-label={p.rotulo} title={p.dica}>
+        <table className="ab-tabela" ref={tabela} aria-label={p.rotulo} data-dica={p.dica}>
           <thead>
             <tr>
               {p.colunas.map((c) => (

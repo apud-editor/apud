@@ -343,13 +343,13 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         {/* "Atualizar ▾" (escolha do Francisco, 17/12/2026, como o "Recompilar" do Overleaf): o botão refaz agora; a setinha
             abre a janelinha com "Atualizar automaticamente". Fica em destaque quando a Prévia está desatualizada. */}
         <span className="previa-atualizar" data-destaque={topo.botaoEmDestaque ? "" : undefined}>
-          <Botao altura={28} icone="atualizar" variante={topo.botaoEmDestaque ? "principal" : "comum"} disabled={topo.botaoDesligado} onClick={atualizar} title="Refaz a prévia agora, com o texto como está">
+          <Botao altura={28} icone="atualizar" variante={topo.botaoEmDestaque ? "principal" : "comum"} disabled={topo.botaoDesligado} onClick={atualizar} data-dica="Refaz a prévia agora, com o texto como está">
             Atualizar
           </Botao>
           <BotaoDeIcone ref={ancoraDoMenu} altura={28} icone="abrir-lista" nome="Como a Prévia se atualiza" ligado={menuAberto} aria-haspopup="dialog" aria-expanded={menuAberto} onClick={() => setMenuAberto((v) => !v)} />
         </span>
         {aoAmpliar ? (
-          <Botao altura={28} variante="quieto" icone={ampliada ? "reduzir" : "ampliar"} aria-pressed={!!ampliada} onClick={aoAmpliar} title={ampliada ? "Volta a Prévia ao tamanho de antes" : "Mostra a página maior"}>
+          <Botao altura={28} variante="quieto" icone={ampliada ? "reduzir" : "ampliar"} aria-pressed={!!ampliada} onClick={aoAmpliar} data-dica={ampliada ? "Volta a Prévia ao tamanho de antes" : "Mostra a página maior"}>
             {ampliada ? "Reduzir" : "Ampliar"}
           </Botao>
         ) : null}

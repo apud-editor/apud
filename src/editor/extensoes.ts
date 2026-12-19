@@ -438,7 +438,7 @@ const TermoDoIndiceNoEditor = Mark.create({
     const forma = typeof mark.attrs.forma === "string" ? mark.attrs.forma : "";
     const sub = typeof mark.attrs.sub === "string" ? mark.attrs.sub : "";
     const dica = `Índice${mark.attrs.tipo === "nome" ? " de nomes" : ""}${forma ? `: ${forma}` : ""}${sub ? ` › ${sub}` : ""}`;
-    return ["span", { ...HTMLAttributes, "data-termo-do-indice": "", class: "termo-do-indice", title: dica }, 0];
+    return ["span", { ...HTMLAttributes, "data-termo-do-indice": "", class: "termo-do-indice", "data-dica": dica }, 0];
   },
 });
 

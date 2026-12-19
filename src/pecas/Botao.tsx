@@ -54,7 +54,7 @@ export function BotaoDeIcone({ nome, icone, ligado, perigoso, altura = 32, type 
       data-altura={altura}
       data-perigoso={perigoso ? "" : undefined}
       aria-label={nome}
-      title={nome}
+      data-dica={nome}
       aria-pressed={ligado === undefined ? undefined : ligado}
     >
       <Icone nome={icone} tamanho={altura <= 28 ? 18 : 20} />

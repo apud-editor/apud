@@ -143,7 +143,7 @@ describe("janela da citação na tela", () => {
     expect(html).toContain("Autor no texto");
     // Sem a página: a linha mostra o jeito do nome; a página está em "Na norma".
     for (const forma of ["(Silva, 2019)", "Silva (2019)", "Ana Silva (2019)", "(2019)"]) expect(html).toContain(`>${forma}</button>`);
-    expect(html).toContain('class="on" aria-pressed="true" title="Nome completo no texto"');
+    expect(html).toContain('class="on" aria-pressed="true" data-dica="Nome completo no texto"');
     expect(html).toContain("Ana Silva (2019, p. 15)");
   });
 

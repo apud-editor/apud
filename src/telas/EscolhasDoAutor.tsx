@@ -91,7 +91,7 @@ export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoE
         {mudou && !texto && <span className="pc-origem">Padrão da norma: {rotuloDoPadrao}</span>}
       </div>
       {mudou && (
-        <Botao variante="quieto" altura={24} data-voltar="" onClick={() => aoEscolher(e, e.padrao)} title="Volta à forma que a norma pede, neste trabalho.">
+        <Botao variante="quieto" altura={24} data-voltar="" onClick={() => aoEscolher(e, e.padrao)} data-dica="Volta à forma que a norma pede, neste trabalho.">
           Voltar ao padrão
         </Botao>
       )}

@@ -104,7 +104,7 @@ function LinhaDaTabela({
       />
       {l.alterado && l.doDeCima !== undefined && (
         <span className="ti-voltar">
-          <Botao variante="quieto" altura={24} onClick={aoVoltar} title={`Voltar ao da ${nomeDeCima}: ${l.doDeCima}`}>
+          <Botao variante="quieto" altura={24} onClick={aoVoltar} data-dica={`Voltar ao da ${nomeDeCima}: ${l.doDeCima}`}>
             Voltar
           </Botao>
         </span>

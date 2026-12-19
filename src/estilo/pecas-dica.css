@@ -24,6 +24,7 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
   pointer-events: none; /* a dica não tira o mouse do que ela explica */
+  white-space: pre-line; /* uma dica pode ter mais de uma linha (os avisos do "fora da norma"); os espaços do começo e do fim não contam */
 }
 /* O cartão do "?" tem 292 px e a letra da interface; o clique fora o fecha. */
 .ap-ajuda-cartao {

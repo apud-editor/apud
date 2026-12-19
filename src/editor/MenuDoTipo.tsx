@@ -123,7 +123,7 @@ export function TransformarEm({
         className={`btn ${aberto ? "on" : ""}`}
         aria-haspopup="menu"
         aria-expanded={aberto}
-        title="Muda o tipo deste bloco, sem perder o texto"
+        data-dica="Muda o tipo deste bloco, sem perder o texto"
         onClick={(ev) => {
           // Com o teclado (detail 0), o foco entra na lista; com o mouse, fica onde estava.
           setComFoco(ev.detail === 0);

@@ -344,7 +344,7 @@ export default function Configuracoes(p: Props) {
         <div key={`${r.caminho.join("/")}-${i}`} className="cfg-resultado">
           {/* Os resultados seguidos do mesmo lugar (as quatro linhas do Nível 2) dividem um caminho só. */}
           {(i === 0 || caminhoAteOGrupo(resultados[i - 1]) !== caminhoAteOGrupo(r)) && (
-            <button type="button" className="cfg-caminho" onClick={() => abrirAssunto(r.assunto, soEstaNoResto(r))} title={`Abrir ${nomeDoAssunto(r.assunto)}`}>
+            <button type="button" className="cfg-caminho" onClick={() => abrirAssunto(r.assunto, soEstaNoResto(r))} data-dica={`Abrir ${nomeDoAssunto(r.assunto)}`}>
               {caminhoAteOGrupo(r)}
             </button>
           )}
@@ -386,7 +386,7 @@ export default function Configuracoes(p: Props) {
         />
       </LinhaDaJanela>
       <LinhaDaJanela id="cfg-cega" rotulo="Avaliação cega">
-        <Interruptor id="cfg-cega" ligado={p.abertura.semIdentificacao} aoMudar={(ligado) => p.aoMudarAbertura((a) => ({ ...a, semIdentificacao: ligado }))} title="Os nomes dos autores e do orientador e as afiliações ficam guardados, mas não saem no PDF.">
+        <Interruptor id="cfg-cega" ligado={p.abertura.semIdentificacao} aoMudar={(ligado) => p.aoMudarAbertura((a) => ({ ...a, semIdentificacao: ligado }))} data-dica="Os nomes dos autores e do orientador e as afiliações ficam guardados, mas não saem no PDF.">
           Versão sem identificação
         </Interruptor>
       </LinhaDaJanela>
@@ -505,7 +505,7 @@ export default function Configuracoes(p: Props) {
                       {totalFora}
                     </span>
                   )}
-                  {comMudanca.has(a.id) && <span className="cfg-ponto" role="img" aria-label="tem linhas diferentes do modelo" title="Tem linhas diferentes do modelo" />}
+                  {comMudanca.has(a.id) && <span className="cfg-ponto" role="img" aria-label="tem linhas diferentes do modelo" data-dica="Tem linhas diferentes do modelo" />}
                 </button>
               );
             })}
