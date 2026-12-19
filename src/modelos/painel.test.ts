@@ -56,9 +56,9 @@ describe("as linhas da 3n-2b", () => {
 });
 
 describe("as linhas da 3k-1b", () => {
-  it("as marcas do MLA aparecem no painel: a página de título ocupa a página própria e o cabeçalho não leva o sobrenome", () => {
+  it("as marcas do MLA aparecem no painel: a página de título ocupa a página própria (na ABNT, não: R8f) e o cabeçalho não leva o sobrenome", () => {
     for (const m of [abnt, apa, emBranco]) {
-      expect(linha(painelDoElemento(m, m, "abertura.paginaDeTitulo"), "ocupa uma página própria")).toMatchObject({ valor: "sim", controle: "chave", aba: "opções" });
+      expect(linha(painelDoElemento(m, m, "abertura.paginaDeTitulo"), "ocupa uma página própria")).toMatchObject({ valor: m === abnt ? "não" : "sim", controle: "chave", aba: "opções" });
       expect(linha(painelDoElemento(m, m, "pagina.cabecalho"), "sobrenome do autor")).toMatchObject({ valor: "não", opcoes: ["não", "antes do número"] });
     }
   });

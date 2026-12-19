@@ -3,7 +3,7 @@
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
-import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_NOVO_TRABALHO, ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_ATALHOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
 import type { PedidoDeInsercao } from "../editor/comandos";
 import { ALTURA_DA_LISTA_DE_INSERIR, GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, pecasDaListaDeInserir, ROTULO_DO_GRUPO_DA_ABERTURA, type ItemDeInserir } from "../editor/lista-de-inserir";
 import type { PecaDaAbertura } from "./pecas-da-abertura";
@@ -141,6 +141,15 @@ export interface ContextoDosMenus {
   exportando: boolean;
   temEscolhasDoAutor: boolean;
   aoVoltar: () => void;
+  /**
+   * Arquivo › "Novo trabalho…" (Ctrl+N), "Duplicar" e "Mostrar na pasta" (R8f). Os três salvam o trabalho antes; sem
+   * a função, o item não aparece ("Mostrar na pasta" só existe no programa instalado).
+   */
+  aoNovoTrabalho?: () => void;
+  aoDuplicar?: () => void;
+  aoMostrarNaPasta?: () => void;
+  /** Ajuda › "Atalhos do teclado" (F1) e "Sobre o Apud" (R8f). Sem isto, o menu Ajuda não aparece. */
+  aoPedirAjuda?: (o: "atalhos" | "sobre") => void;
   /** Arquivo › Importar…: a mesma janela de importar da tela Trabalhos (R6a). Sem isto, o item não aparece. */
   aoImportar?: () => void;
   /** Travar e destravar as obras do trabalho (R6j): Arquivo › "Travar as obras deste trabalho" ou "Destravar as obras…". */
@@ -214,6 +223,9 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           rotulo: "Voltar para a lista de trabalhos",
           aoEscolher: c.aoVoltar,
         },
+        ...(c.aoNovoTrabalho ? [{ tipo: "acao" as const, id: "novo-trabalho", rotulo: "Novo trabalho…", atalho: ATALHO_DE_NOVO_TRABALHO.texto, aoEscolher: c.aoNovoTrabalho }] : []),
+        ...(c.aoDuplicar ? [{ tipo: "acao" as const, id: "duplicar", rotulo: "Duplicar", aoEscolher: c.aoDuplicar }] : []),
+        ...(c.aoMostrarNaPasta ? [{ tipo: "acao" as const, id: "mostrar-na-pasta", rotulo: "Mostrar na pasta", aoEscolher: c.aoMostrarNaPasta }] : []),
         ...(c.aoImportar ? [{ tipo: "acao" as const, id: "importar", rotulo: "Importar…", aoEscolher: c.aoImportar }] : []),
         {
           tipo: "acao",
@@ -347,9 +359,8 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           tipo: "acao",
           id: "lista",
           rotulo:
-            c.painelAberto === "referencias"
-              ? "Fechar a lista de referências"
-              : "Abrir a lista de referências",
+            // R8f (linha 34): o nome da coluna, como no menu Exibir.
+            c.painelAberto === "referencias" ? "Fechar Referências" : "Abrir Referências",
           atalho: ATALHOS_DOS_PAINEIS.referencias.texto,
           aoEscolher: () => c.aoAlternarPainel("referencias"),
         },
@@ -366,6 +377,19 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           : []),
       ],
     },
+    // R8f (linha 72): a Ajuda é o último menu, como no Word e no Windows.
+    ...(c.aoPedirAjuda
+      ? [
+          {
+            id: "ajuda",
+            rotulo: "Ajuda",
+            itens: [
+              { tipo: "acao" as const, id: "atalhos", rotulo: "Atalhos do teclado", atalho: ATALHO_DOS_ATALHOS.texto, aoEscolher: () => c.aoPedirAjuda?.("atalhos") },
+              { tipo: "acao" as const, id: "sobre", rotulo: "Sobre o Apud", aoEscolher: () => c.aoPedirAjuda?.("sobre") },
+            ],
+          },
+        ]
+      : []),
   ];
 }
 

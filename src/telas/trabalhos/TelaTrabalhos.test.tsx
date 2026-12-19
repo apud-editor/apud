@@ -88,15 +88,24 @@ describe("a tela Trabalhos", () => {
       el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mais }));
     });
 
-  it("sem trabalho nenhum: o vazio, com Novo trabalho e Importar…", async () => {
+  it("sem trabalho nenhum: o vazio, com Importar… e Novo trabalho na ordem do alto da tela, o principal à direita (R8f, linha 43)", async () => {
     await desenhar();
     expect(div.querySelector("h1")?.textContent).toBe("Nenhum trabalho ainda");
     const botoes = Array.from(div.querySelectorAll<HTMLButtonElement>(".ap-vazio button"));
-    expect(botoes.map((b) => b.textContent)).toEqual(["Novo trabalho", "Importar…"]);
+    expect(botoes.map((b) => b.textContent)).toEqual(["Importar…", "Novo trabalho"]);
+    expect(botoes[1].getAttribute("data-variante")).toBe("principal");
     await clicar(botoes[0]);
     await clicar(botoes[1]);
     expect(aoNovoTrabalho).toHaveBeenCalledTimes(1);
     expect(aoImportar).toHaveBeenCalledTimes(1);
+  });
+
+  it("no alto da tela (com trabalhos), a mesma ordem: Importar… e Novo trabalho, o principal à direita", async () => {
+    await semear();
+    await desenhar();
+    const doAlto = Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-cabeca button")).filter((b) => b.textContent === "Importar…" || b.textContent === "Novo trabalho");
+    expect(doAlto.map((b) => b.textContent)).toEqual(["Importar…", "Novo trabalho"]);
+    expect(doAlto[1].getAttribute("data-variante")).toBe("principal");
   });
 
   it("os trabalhos de todas as pastas, o mais recente primeiro, com o rótulo da pasta; o rótulo abre a pasta", async () => {
@@ -193,6 +202,27 @@ describe("a tela Trabalhos", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect((await lido()).documento.obrasTravadasEm).toBeUndefined();
     expect(document.body.textContent).toContain(`As obras de “${nomes.solto}” foram destravadas.`);
+  });
+
+  it("“Travar as obras” pelo ⋯ avisa com “Desfazer”, como o cadeado, e “Desfazer” destrava (R8f, linha 52)", async () => {
+    await semear();
+    await desenhar();
+    await clicar(porRotulo(`Mais opções de ${nomes.solto}`));
+    await clicar(linhaDoMenu("Travar as obras"));
+    await esperar();
+    const travadoEm = async () => {
+      const r = lerArquivo(await armazenamento.ler(`${nomes.solto}.apud`));
+      if (!r.ok) throw new Error(r.erro);
+      return r.trabalho.documento.obrasTravadasEm;
+    };
+    expect(await travadoEm()).toBeTruthy();
+    const desfazer = Array.from(document.querySelectorAll<HTMLButtonElement>(".ap-aviso button")).find((b) => b.textContent === "Desfazer");
+    expect(desfazer, "o aviso de travar não tem “Desfazer”").toBeTruthy();
+    await clicar(desfazer);
+    await esperar();
+    expect(await travadoEm()).toBeUndefined();
+    await clicar(porRotulo(`Mais opções de ${nomes.solto}`));
+    expect(rotulosDoMenu()).toContain("Travar as obras");
   });
 
   it("“Mostrar na pasta” mostra o arquivo do trabalho, com o caminho inteiro", async () => {
@@ -399,7 +429,7 @@ describe("a tela Trabalhos", () => {
   it("Ctrl+N abre “Novo trabalho”", async () => {
     await semear();
     await desenhar();
-    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", ctrlKey: true, bubbles: true, cancelable: true })));
+    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", code: "KeyN", ctrlKey: true, bubbles: true, cancelable: true })));
     expect(aoNovoTrabalho).toHaveBeenCalledTimes(1);
   });
 
@@ -476,6 +506,32 @@ describe("a tela Trabalhos", () => {
 });
 
 describe("a colmeia volta para a tela Trabalhos, fora das pastas", () => {
+  it("a aba “Trabalhos” clicada de dentro de uma pasta também volta à tela inteira; vinda de Modelos, abre na pasta (R8f, linha 66)", async () => {
+    localStorage.clear();
+    const pasta = `Gaveta ${++n}`;
+    await armazenamento.criarPasta(pasta);
+    await armazenamento.criar(`Na gaveta ${n}`, escreverArquivo(trabalho(`Na gaveta ${n}`)), pasta);
+    lembrarPasta(pasta);
+    const div = document.createElement("div");
+    document.body.appendChild(div);
+    const raiz = createRoot(div);
+    await act(async () => raiz.render(<Painel aoAbrir={() => {}} temaEscolhido="claro" aoEscolherTema={() => {}} />));
+    await esperar();
+    const aba = (nome: string) => Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-barra__aba")).find((b) => b.textContent === nome)!;
+    // De Modelos para Trabalhos: a pasta de antes continua aberta.
+    await act(async () => aba("Modelos").click());
+    await act(async () => aba("Trabalhos").click());
+    await esperar();
+    expect(div.querySelector("h1")?.textContent).toBe(pasta);
+    // Já em Trabalhos, dentro da pasta: a aba leva à tela inteira.
+    await act(async () => aba("Trabalhos").click());
+    await esperar();
+    expect(div.querySelector("h1")?.textContent).toBe("Trabalhos");
+    act(() => raiz.unmount());
+    div.remove();
+    localStorage.clear();
+  });
+
   it("de dentro de uma pasta, ou de outra aba, a colmeia leva ao início", async () => {
     localStorage.clear();
     const pasta = `Coleção ${++n}`;

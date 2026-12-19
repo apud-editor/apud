@@ -41,7 +41,11 @@ describe("a pergunta ao trocar de norma (paridade entre as normas)", () => {
 
   it("nada a perguntar: a Abertura já é a da norma nova", () => {
     expect(perguntaDaTroca(abertura([{ tipo: "paginaDeTitulo" }]), apa, "artigo")).toBeNull();
-    expect(perguntaDaTroca(aberturaVazia(), abnt, "artigo")).toBeNull();
+    expect(perguntaDaTroca(abertura([{ tipo: "paginaDeTitulo" }]), abnt, "artigo")).toBeNull();
+  });
+
+  it("um artigo que passa para a ABNT começa com o título e a autoria no alto do texto (R8f)", () => {
+    expect(perguntaDaTroca(aberturaVazia(), abnt, "artigo")?.comecaCom.map((i) => i.tipo)).toEqual(["paginaDeTitulo"]);
   });
 
   it("aplicar tira o que foi escolhido (o texto fica guardado) e põe o resto; voltar à norma de antes traz o texto de volta", () => {

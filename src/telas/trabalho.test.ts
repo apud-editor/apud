@@ -24,12 +24,12 @@ const apa = carregarPerfil("apa.txt").modelo;
 const dados = (p: Partial<DadosDoTrabalho> = {}): DadosDoTrabalho => ({ ...dadosVazios(), titulo: "Um título", autores: ["Maria Silva"], ...p });
 
 describe("elementos que ligam sozinhos", () => {
-  it("ABNT: disciplina com capa e folha de rosto; estágio e TCC também com sumário; artigo sem nenhum", () => {
+  it("ABNT: disciplina com capa e folha de rosto; estágio e TCC também com sumário; artigo com a página de título no alto do texto (R8f)", () => {
     const de = (t: DadosDoTrabalho["tipo"]) => aberturaPadrao(t, abnt).blocos.map((b) => b.tipo);
     expect(de("disciplina")).toEqual(["capa", "folhaDeRosto"]);
     expect(de("estagio")).toEqual(["capa", "folhaDeRosto", "sumario"]);
     expect(de("tcc")).toEqual(["capa", "folhaDeRosto", "sumario"]);
-    expect(de("artigo")).toEqual([]);
+    expect(de("artigo")).toEqual(["paginaDeTitulo"]);
   });
 
   it("APA: só a página de título, em todos os tipos; nada de capa, folha de rosto ou sumário", () => {

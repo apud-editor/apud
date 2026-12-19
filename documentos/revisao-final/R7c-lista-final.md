@@ -224,7 +224,7 @@ Quando a margem ou a janela encolhe, as peças não se arrumam: uma fica por cim
 | 26 | Baixo | **O cartão do Ctrl+H cobre uns 5 px da ponta das linhas** a 1400 px | `src/editor/TelaDoLocalizar.tsx` | R7a F2 | feito na R8d |
 | 27 | Baixo | **Textos cortados:** o rótulo da margem ("Título 1 · só este: num…", que inteiro diz "numerar sozinho (+1)"); a dica da busca de obras ("Buscar obra, ou colar DOI, ISBN ou ende", a 1000 px); o resumo da linha "Abertura" ("capa, folha de rosto, ficha catalográfica, errata…") | os rótulos do "Ver elementos", `src/telas/BuscaDeObra.tsx`, a linha da Abertura | R7a E7, P27 | parte B |
 | 28 | Baixo | **O nome da letra corta sem reticências a 1000 px** ("Times New Roma") | a barra, `src/telas/moldura/CamposDaBarra.tsx` | R7a M5 | parte B |
-| 29 | Baixo | **Na lista de trabalhos, o nome comprido some embaixo da etiqueta da pasta,** sem "…" | `src/estilo/trabalhos.css` (`.tt-linha__marcas`) | R7b 1.1 | parte B |
+| 29 | Baixo | **Na lista de trabalhos, o nome comprido some embaixo da etiqueta da pasta,** sem "…" | `src/estilo/trabalhos.css` (`.tt-linha__marcas`) | R7b 1.1 | feito na R8f (ver `documentos/estado/R8f.md`) |
 
 ### Causa 6. Frases de explicação e nomes que não se explicam
 A regra 8 diz que a tela se entende de olhar, sem frase fixa. Sobraram frases em quatro lugares e nomes que confundem em cinco.
@@ -235,7 +235,7 @@ A regra 8 diz que a tela se entende de olhar, sem frase fixa. Sobraram frases em
 | 31 | Baixo | **"Fora da norma" abre com uma frase** ("Onde este trabalho difere da ABNT. O Apud aceita e só avisa.") | Configurações › Fora da norma | R7a G8 | parte B |
 | 32 | Baixo | **Na Estrutura, a frase "obras citadas, na forma da norma"** embaixo de REFERÊNCIAS. Refeito: confere | `src/telas/moldura/Estrutura.tsx` | P33 | parte B |
 | 33 | Baixo | **"Exportar obras" ainda explica cada formato numa frase;** a janela Exportar do trabalho já tirou as dela | a janela Exportar obras | R7b 3.1 | parte B |
-| 34 | Baixo | **"Lista de referências" quer dizer duas coisas:** no menu Referências abre a gaveta das obras; no Inserir é a lista do fim do texto | `src/telas/menus.ts` | R7a M6 | parte B |
+| 34 | Baixo | **"Lista de referências" quer dizer duas coisas:** no menu Referências abre a gaveta das obras; no Inserir é a lista do fim do texto | `src/telas/menus.ts` | R7a M6 | feito na R8f (ver `documentos/estado/R8f.md`) |
 | 35 | Baixo | **"Espaço antes: nenhuma"** (o campo é "Espaço") | `src/editor/painel-controles.ts`, `src/editor/janelinha.ts` | R7a G2 | parte B |
 | 36 | Baixo | **"Não consegui falar com o Crossref":** o nome do serviço não diz nada a quem usa. Caminho: "Não consegui buscar a obra. Confira a internet ou preencha à mão." | `src/referencias/buscaDoi.ts`, `buscaIsbn.ts` | P29 | parte B |
 | 37 | Baixo | **A obra sem autor aparece como "(sem autor)" na Biblioteca** (e na lista de obras da janelinha da citação) e pelo título na gaveta. Refeito: confere. Caminho: o título, como na gaveta e na norma | `src/telas/obras/TelaBiblioteca.tsx`, `JanelinhaDaCitacao.tsx` | P26 | feito na R8e |
@@ -250,9 +250,9 @@ A ficha do sistema de design diz: azul cheio só para a ação que conclui algo;
 | 40 | Baixo | **"Remover citação" e "Remover nota" em vermelho cheio,** ao lado do botão principal, numa ação que o Ctrl+Z desfaz. Caminho: letra vermelha sem fundo | `JanelinhaDaCitacao.tsx`, `JanelaDaNota.tsx` | P12, R7a C2 | feito na R8e |
 | 41 | Baixo | **A marca de "Selecionar" vira o quadrado azul cheio com ✓** (a caixa de marcar comum). A ficha e `reforma-decisoes-visual.md` passam a dizer quadrado | `src/estilo/pecas-selecionar.css` | decisão do Francisco, 19/12/2026 (R7b) | decidido; parte C |
 | 42 | Baixo | **O ponto azul nos assuntos das Configurações é igual ao ponto de "Salvo".** Caminho: o número de mudanças em cinza, como em "Fora da norma 5" | `src/telas/Configuracoes.tsx` (`.cfg-ponto`) | P31 | parte C |
-| 43 | Baixo | **A ordem de "Novo trabalho" e "Importar…" troca** entre o alto da tela e o vazio | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.4 | parte C |
+| 43 | Baixo | **A ordem de "Novo trabalho" e "Importar…" troca** entre o alto da tela e o vazio | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.4 | feito na R8f (ver `documentos/estado/R8f.md`) |
 | 44 | Baixo | **Na coluna Referências, a etiqueta "faltam dados" fica fora da caixa da obra escolhida** | `src/estilo/obras.css` | R7b 5.6 | parte C |
-| 45 | Baixo | **A linha de créditos fica solta, longe do pé,** em Trabalhos e Modelos (termina o conteúdo a 544 px, e o crédito está a 783 px de 900). Caminho: presa ao pé. Não tirar: conferir antes o que a licença do motor de referências pede | as três abas | P32 | parte C |
+| 45 | Baixo | **A linha de créditos fica solta, longe do pé,** em Trabalhos e Modelos (termina o conteúdo a 544 px, e o crédito está a 783 px de 900). Caminho: presa ao pé. Não tirar: conferir antes o que a licença do motor de referências pede | as três abas | P32 | feito na R8f (ver `documentos/estado/R8f.md`) |
 | 46 | Baixo | **"Exportar…" em azul cheio o tempo todo** na tela de escrever | a moldura | P20 | fora das partes: fica como está, o "Exportar…" continua azul (Francisco, 19/12/2026) |
 | 47 | Baixo | **O ícone do Modo foco é o de "tela cheia"** (quatro cantos) | `src/pecas/Icone.tsx` (`modo-foco`) | P28 | pergunta 15 |
 | 48 | Baixo | **Os ícones dos tipos de obra são de outro conjunto** (a pendência 14) | `src/telas/IconeDoTipo.tsx` | R7b 5.7 | fora das partes: vai para "Depois da V2" (Francisco, 19/12/2026) |
@@ -263,10 +263,10 @@ A ficha do sistema de design diz: azul cheio só para a ação que conclui algo;
 | 49 | Médio | **Quando o trabalho não salva, só aparece "Não salvo: tentando de novo"** em letra de 12,5 px no canto de baixo, sem botão. Provocado no app: 20 segundos falhando, e nada além disso. Só ao tentar sair o Apud avisa ("Não consegui salvar… O texto continua aqui na tela", com "Tentar de novo"), e não deixa sair, o que é bom. Caminho: depois de algumas tentativas, um aviso que não some, com "Tentar agora" e "Salvar uma cópia em…" | `src/arquivos/salvamento.ts`, `src/telas/TelaDoTrabalho.tsx` | P7 | feito na R8b |
 | 50 | Baixo | **O Ctrl+S não mostra nada.** Conferido: o código não tem o atalho; o trabalho salva sozinho. Caminho: o Ctrl+S salva na hora e o ponto pulsa | `src/telas/TelaDoTrabalho.tsx` | P19 | feito na R8b |
 | 51 | Baixo | **Depois de exportar, o aviso some em 8 segundos** (o tempo de todo aviso). Caminho: fica até a pessoa agir ou voltar a escrever | `src/pecas/Aviso.tsx` | P16 | parte C |
-| 52 | Baixo | **"Travar as obras" pelo ⋯ do trabalho avisa sem "Desfazer";** pelo cadeado, tem | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.2 | parte C |
+| 52 | Baixo | **"Travar as obras" pelo ⋯ do trabalho avisa sem "Desfazer";** pelo cadeado, tem | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.2 | feito na R8f (ver `documentos/estado/R8f.md`) |
 | 53 | Baixo | **Apagar vários blocos não dá o aviso com "Desfazer"** que a etapa 3 prometeu (o Ctrl+Z traz de volta) | `src/editor/mover.ts` e o Delete | R7a E6 | feito na R8c |
 | 54 | Baixo | **O erro do tamanho fora do limite aparece no canto oposto da tela.** Refeito: escrever 80 no campo dá "O tamanho vai de 6 a 72 pt." embaixo à direita, longe do campo. Caminho: a frase na linha de apoio do menu, como o "Outro…" já faz | `src/telas/moldura/CamposDaBarra.tsx`, `src/editor/menu-do-campo.ts` | P25 | parte C |
-| 55 | Médio | **Exportar não avisa que há obras com dados faltando** | `src/telas/exportar/JanelaDeExportar.tsx` | P15 | pergunta 10 |
+| 55 | Médio | **Exportar não avisa que há obras com dados faltando** | `src/telas/exportar/JanelaDeExportar.tsx` | P15 | feito na R8f (ver `documentos/estado/R8f.md`) |
 
 ### Causa 9. O editor e a Prévia não acompanham quem escreve
 | Nº | Peso | O problema | Onde | Origens | Situação |
@@ -284,9 +284,9 @@ A ficha do sistema de design diz: azul cheio só para a ação que conclui algo;
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
 | 64 | Médio | **Uma obra apagada da Biblioteca volta para ela** quando se abre um trabalho antigo que a usa. Não perde dados; a obra que a pessoa tirou reaparece. Caminho: apagar lembra também as origens da obra, como já lembra o código | `src/biblioteca/biblioteca.ts` (`apagarDaBiblioteca`, `ligarAoAbrir`) | R7b 5.1 | feito na R8b |
-| 65 | Médio | **Um artigo, uma resenha ou um fichamento em ABNT nascem sem título e sem autor** no texto e no PDF | `src/documento/tipos-de-trabalho.ts` (`DE_ARTIGO`) | R7b 2.2 | pergunta 7 |
-| 66 | Baixo | **Dentro de uma pasta, a aba "Trabalhos" não sai da pasta** | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.5 | pergunta 8 |
-| 67 | Baixo | **No Markdown, "Imagens" só aparece quando o trabalho tem imagem;** a etapa 3 dizia "sempre" | `src/telas/exportar/JanelaDeExportar.tsx` | R7b 3.2 | pergunta 9 |
+| 65 | Médio | **Um artigo, uma resenha ou um fichamento em ABNT nascem sem título e sem autor** no texto e no PDF | `src/documento/tipos-de-trabalho.ts` (`DE_ARTIGO`) | R7b 2.2 | feito na R8f (ver `documentos/estado/R8f.md`) |
+| 66 | Baixo | **Dentro de uma pasta, a aba "Trabalhos" não sai da pasta** | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.5 | feito na R8f (ver `documentos/estado/R8f.md`) |
+| 67 | Baixo | **No Markdown, "Imagens" só aparece quando o trabalho tem imagem;** a etapa 3 dizia "sempre" | `src/telas/exportar/JanelaDeExportar.tsx` | R7b 3.2 | feito na R8f (ver `documentos/estado/R8f.md`) |
 
 ### Causa 11. O Editor de modelo ficou com a tela de antes
 | Nº | Peso | O problema | Onde | Origens | Situação |
@@ -300,8 +300,8 @@ Não são defeitos: são faltas que a análise apontou comparando com o que as p
 
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 71 | Médio | **Não há ajuda nem lista de atalhos,** e o F1 não faz nada. Refeito: confere | os menus, `src/telas/menus.ts` | P17 | pergunta 13 |
-| 72 | Baixo | **O menu Arquivo não tem "Novo trabalho" nem "Duplicar".** Refeito: o menu tem seis itens, e nenhum dos dois | `src/telas/menus.ts` | P18 | pergunta 13 |
+| 71 | Médio | **Não há ajuda nem lista de atalhos,** e o F1 não faz nada. Refeito: confere | os menus, `src/telas/menus.ts` | P17 | feito na R8f (ver `documentos/estado/R8f.md`) |
+| 72 | Baixo | **O menu Arquivo não tem "Novo trabalho" nem "Duplicar".** Refeito: o menu tem seis itens, e nenhum dos dois | `src/telas/menus.ts` | P18 | feito na R8f (ver `documentos/estado/R8f.md`) |
 | 73 | Baixo | **"Nova obra" mostra 21 campos numa janela de 880 × 852 px,** e a coluna "Como fica na lista" fica vazia até haver título | `src/telas/obras/JanelaDaObra.tsx` | P14 | pergunta 11 |
 | 74 | Baixo | **A gaveta Referências tem quatro fileiras de controles antes da primeira obra.** Refeito: confere | `src/telas/Gaveta.tsx` | P22 | pergunta 12 |
 

@@ -2,7 +2,8 @@
 // o último arquivo exportado e quando, com "Mostrar na pasta"); o PDF/A tem o "?" com a frase da ficha. Com o Markdown,
 // "Texto pronto" × "Para o Pandoc" fica sempre à vista. O que sai simplificado fica recolhido, com o número de itens.
 // O botão "Salvar…" abre o "Salvar como" do Windows. A janela fica aberta enquanto o arquivo é montado e fecha quando ele
-// fica pronto; o aviso de depois (com "Mostrar na pasta" e "Abrir") é da tela do trabalho.
+// fica pronto; o aviso de depois (com "Mostrar na pasta" e "Abrir") é da tela do trabalho. R8f (linha 55): com obras
+// que têm a etiqueta "faltam dados", uma linha discreta diz quantas, com "Ver"; não impede exportar.
 
 import { useEffect, useMemo, useState } from "react";
 import { Escrevendo } from "../../marca/Marca";
@@ -40,9 +41,15 @@ interface Props {
   aoMostrar?: (caminho: string) => void;
   /** Só para a galeria e os testes: o que sai simplificado já à vista. */
   simplificadoAbertoDeInicio?: boolean;
+  /**
+   * Quantas obras deste trabalho têm a etiqueta "faltam dados" (R8f, linha 55): com alguma, uma linha discreta diz
+   * quantas, com "Ver", que fecha a janela e mostra essas obras na coluna Referências. Não impede exportar.
+   */
+  obrasComFalta?: number;
+  aoVerObrasComFalta?: () => void;
 }
 
-export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando, concluida, aoEscolherFormato, aoSalvar, aoFechar, markdownInicial, arquivosDoMarkdown, aoMudarOpcoesDoMarkdown, ultimos = {}, aoMostrar, simplificadoAbertoDeInicio }: Props) {
+export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando, concluida, aoEscolherFormato, aoSalvar, aoFechar, markdownInicial, arquivosDoMarkdown, aoMudarOpcoesDoMarkdown, ultimos = {}, aoMostrar, simplificadoAbertoDeInicio, obrasComFalta = 0, aoVerObrasComFalta }: Props) {
   const [formato, setFormato] = useState(formatoInicial);
   const [markdown, setMarkdown] = useState(markdownInicial);
   const [simplificadoAberto, setSimplificadoAberto] = useState(!!simplificadoAbertoDeInicio);
@@ -172,6 +179,16 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
               </ul>
             ) : null}
           </div>
+        ) : null}
+
+        {obrasComFalta > 0 && aoVerObrasComFalta ? (
+          <p className="ex-faltam" role="status">
+            {`${obrasComFalta} ${obrasComFalta === 1 ? "obra" : "obras"} com dados faltando`}
+            <span aria-hidden="true">·</span>
+            <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerObrasComFalta} aria-label="Ver as obras com dados faltando">
+              Ver
+            </Botao>
+          </p>
         ) : null}
       </form>
     </Janela>

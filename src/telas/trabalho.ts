@@ -43,22 +43,24 @@ export { nomeDoTipo };
  * partida: a pessoa liga e desliga o que quiser na Abertura, no alto do texto.
  *   - ABNT: o trabalho de disciplina e os que se comportam como ele começam com
  *     capa e folha de rosto; o estágio e o TCC também com sumário. O artigo, a
- *     resenha e o fichamento começam sem nenhum.
+ *     resenha e o fichamento começam com o título e a autoria no alto do texto
+ *     (a página de título "só em artigo", que não ocupa uma página própria;
+ *     R8f, NBR 6022).
  *   - APA: a página de título liga em todos os tipos.
  *   - "Sem tipo": nada liga, em nenhuma norma.
  * Só liga o que a norma pede (a APA não pede capa nem sumário). Qualquer
  * elemento entra depois, em qualquer norma.
  */
 export function aberturaPadrao(tipo: TipoDeTrabalho, modelo: ModeloResolvido): Abertura {
-  const tem = pedidoNoModelo(modelo);
+  const tem = pedidoNoModelo(modelo, tipo);
   let a = aberturaVazia();
   for (const peca of descricaoDoTipo(tipo).abertura) if (tem(peca)) a = adicionarAAbertura(a, peca);
   return a;
 }
 
 /** Os elementos que a norma pede (o que ela põe de início). Não é um limite: tudo pode entrar em qualquer norma. */
-export function elementosDaNorma(modelo: ModeloResolvido): Record<ElementoDaAbertura["tipo"], boolean> {
-  const tem = pedidoNoModelo(modelo);
+export function elementosDaNorma(modelo: ModeloResolvido, tipo?: TipoDeTrabalho): Record<ElementoDaAbertura["tipo"], boolean> {
+  const tem = pedidoNoModelo(modelo, tipo);
   return {
     capa: tem("capa"),
     folhaDeRosto: tem("folhaDeRosto"),
@@ -238,7 +240,7 @@ export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, 
     if (r.texto.referencias?.length) documento.referencias = [...r.texto.referencias];
   }
   // R3g-1: a Abertura entra na lista do trabalho, antes do texto, na ordem da norma e com as quebras do modelo.
-  documento.blocos = [...listaDaAbertura(abertura.blocos, undefined, modelo), ...texto];
+  documento.blocos = [...listaDaAbertura(abertura.blocos, undefined, modelo, dados.tipo), ...texto];
   return {
     nome: dados.titulo.slice(0, 80) || "Trabalho sem título",
     modelo,

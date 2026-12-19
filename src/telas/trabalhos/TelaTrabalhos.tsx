@@ -7,7 +7,7 @@
 // src/estilo/trabalhos.css.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
-import { armazenamento, caminhoNaPasta, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
+import { armazenamento, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 import { escreverConferido, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
 import { bibliotecaDaPessoa, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
@@ -29,6 +29,8 @@ import { trabalhosComModeloNovo, type TrabalhoAoAbrir } from "../modelo-ao-abrir
 import { contagemDasPastas, lembrarPasta, nomeLimpoDaPasta, pastaLembrada, problemaDoNomeDaPasta, quantosTrabalhos, trabalhosDaPasta } from "../pastas";
 import { colunasDaGrade, proximoIndice } from "./andar";
 import { abrirOTrabalho } from "./abrir-o-trabalho";
+import { fazerACopia, mostrarNaPasta as mostrarONaPasta } from "./duplicar";
+import { ehAtalhoDeNovoTrabalho } from "../atalhos";
 import { apagarDepois } from "./apagar-depois";
 import { ExportarSemAbrir } from "./ExportarSemAbrir";
 import { comCor, corDaPasta, CORES_DAS_PASTAS, escreverDadosDasPastas, lerDadosDasPastas, NOME_DA_COR, pastaApagada, pastaRenomeada, type CorDaPasta, type DadosDasPastas } from "./dados-das-pastas";
@@ -172,7 +174,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   novoRef.current = aoNovoTrabalho;
   useEffect(() => {
     const tecla = (e: globalThis.KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n" && !document.querySelector('[role="dialog"]')) {
+      if (ehAtalhoDeNovoTrabalho(e) && !document.querySelector('[role="dialog"]')) {
         e.preventDefault();
         novoRef.current();
       }
@@ -257,7 +259,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   /** "Mostrar na pasta" (R6h): o Explorador de Arquivos, com o trabalho já escolhido. */
   const mostrarNaPasta = async (arquivo: string) => {
     try {
-      await armazenamento.mostrarArquivo(caminhoNaPasta(await armazenamento.pasta(), arquivo));
+      await mostrarONaPasta(arquivo);
     } catch (e) {
       avisar({ texto: `Não consegui mostrar ${arquivo} na pasta: ${(e as Error).message}.`, erro: true });
     }
@@ -274,10 +276,23 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   };
 
   // R6j (pendência 12): travar e destravar as obras sem abrir o trabalho.
+  // R8f (linha 52): o aviso traz "Desfazer", como o cadeado do trabalho aberto: destrava do mesmo jeito (sem escolhas).
   const travarAsObras = (l: Linha) =>
     void fazer(async () => {
       await travarSemAbrir(armazenamento, l.arquivo);
-      avisar({ texto: `As obras de ${nomeEntreAspas(nomeDaLinha(l))} ficaram travadas.` });
+      avisar({
+        texto: `As obras de ${nomeEntreAspas(nomeDaLinha(l))} ficaram travadas.`,
+        acoes: [
+          {
+            rotulo: "Desfazer",
+            aoClicar: () =>
+              void fazer(async () => {
+                const d = await prepararODestravar(armazenamento, bibliotecaDaPessoa, l.arquivo);
+                await destravarSemAbrir(armazenamento, bibliotecaDaPessoa, l.arquivo, d.trabalho, {});
+              }, "Não consegui desfazer"),
+          },
+        ],
+      });
     }, "Não consegui travar as obras");
 
   const terminarODestravar = async (arquivo: string, nome: string, d: DestravarSemAbrir, escolhas: Record<string, EscolhaAoDestravar>) => {
@@ -429,15 +444,12 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
 
   const duplicar = async (l: Linha) => {
     try {
-      const r = await lerOTrabalho(l.arquivo);
-      const agora = new Date().toISOString();
-      const copia: Trabalho = { ...r.trabalho, nome: `${r.trabalho.nome} (cópia)`, criadoEm: agora, modificadoEm: agora };
-      const arquivo = await armazenamento.criar(copia.nome, escreverConferido(copia), partesDoArquivo(l.arquivo).pasta ?? undefined);
+      const copia = await fazerACopia(l.arquivo);
       await carregar();
-      setVezDoTrabalho(arquivo);
+      setVezDoTrabalho(copia.arquivo);
       avisar({
         texto: `${nomeEntreAspas(copia.nome)} foi criado.`,
-        acoes: [{ rotulo: "Desfazer", aoClicar: () => void fazer(() => armazenamento.apagar(arquivo), "Não consegui desfazer") }],
+        acoes: [{ rotulo: "Desfazer", aoClicar: () => void fazer(() => armazenamento.apagar(copia.arquivo), "Não consegui desfazer") }],
       });
     } catch (e) {
       avisar({ texto: `Não consegui duplicar o trabalho: ${(e as Error).message}.`, erro: true });
@@ -831,7 +843,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
             {botaoDoItem(
               l,
               <>
-                <span className="tt-lista__col-nome tt-linha__nome">{nomeDaLinha(l)}</span>
+                <span className="tt-lista__col-nome tt-linha__nome" data-dica={nomeDaLinha(l)}>{nomeDaLinha(l)}</span>
                 <span className="tt-lista__col-tipo">{l.trabalho ? nomeDoTipo(l.trabalho.tipo) : ""}</span>
                 <span className="tt-lista__col-modelo">{l.trabalho?.modelo.identificacao.nome ?? ""}</span>
                 <span className="tt-lista__col-data">{quando(dataDaOrdem(l, ordem, abertos))}</span>
@@ -981,11 +993,12 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     <div className="tt-tela" onKeyDown={(e) => e.key === "Escape" && modoDeEscolha && !menu && !janela && (e.preventDefault(), cancelarSelecao())}>
       {vazioDeTudo ? (
         <Vazio titulo="Nenhum trabalho ainda" nivel={1}>
-          <Botao variante="principal" altura={36} icone="novo" onClick={aoNovoTrabalho}>
-            Novo trabalho
-          </Botao>
+          {/* R8f (linha 43): a mesma ordem do alto da tela, com o principal à direita. */}
           <Botao altura={36} icone="importar" onClick={aoImportar}>
             Importar…
+          </Botao>
+          <Botao variante="principal" altura={36} icone="novo" onClick={aoNovoTrabalho}>
+            Novo trabalho
           </Botao>
         </Vazio>
       ) : (

@@ -39,7 +39,7 @@ export function modeloAoAbrir(
  * foi apagado, o arquivo não abriu) fica sem selo.
  */
 export function trabalhosComModeloNovo(
-  trabalhos: ReadonlyArray<{ arquivo: string; trabalho?: Pick<Trabalho, "modelo" | "ajustes"> }>,
+  trabalhos: ReadonlyArray<{ arquivo: string; trabalho?: Pick<Trabalho, "modelo" | "ajustes"> & Partial<Pick<Trabalho, "documento">> }>,
   embutido: (nome: string) => ModeloResolvido | undefined,
   daPessoa: Parameters<typeof modeloAtualDaCopia>[2],
 ): Set<string> {

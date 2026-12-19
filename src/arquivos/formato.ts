@@ -507,6 +507,17 @@
 // src/arquivos/exemplos/). Um Apud de antes recusa o arquivo novo, com o aviso
 // de sempre.
 //
+// Versão 53 (parte R8f): dois valores novos na cópia do modelo, os do artigo
+// em ABNT (NBR 6022:2018): "só em artigo" no "existe" da Página de título (o
+// título e a autoria no alto do texto do artigo, da resenha e do fichamento) e
+// "menos em artigo" na página nova das peças da Abertura (o resumo do artigo
+// logo abaixo deles, na mesma página). Não há conversão: um arquivo de antes
+// não tem esses valores e abre como está, com o mesmo PDF, o mesmo Word e o
+// mesmo Markdown (o exemplo da 52 em src/arquivos/exemplos/: um artigo em ABNT
+// feito antes, sem a página de título). Um Apud de antes recusa o arquivo novo,
+// com o aviso de sempre ("feito numa versão mais nova"), em vez de "valor que
+// não existe".
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -604,7 +615,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, copiaDaVersao45, copiaDaVersao15, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -627,7 +638,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 52;
+export const VERSAO_DO_ARQUIVO = 53;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -831,7 +842,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA3n2c = dados.versao < 45 ? copiaDaVersao44(comA3n2b) : comA3n2b;
   // Até a 45, sem as tabelas de Idiomas da 3n-3a: entram com o valor do Em branco.
   const comA3n3a = dados.versao < 46 ? copiaDaVersao45(comA3n2c, embutido("Em branco")) : comA3n2c;
-  const modelo = incompleta ? completarCopia(comA3n3a, referenciaDaCopia(comA3n3a, embutido)) : comA3n3a;
+  // Até a 15, a página de título sempre ocupava a página dela: entra com o valor do Em branco, e não com o da ABNT de hoje (R8f).
+  const comA3k1b = dados.versao < 16 ? copiaDaVersao15(comA3n3a, embutido("Em branco")) : comA3n3a;
+  const modelo = incompleta ? completarCopia(comA3k1b, referenciaDaCopia(comA3k1b, embutido)) : comA3k1b;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";

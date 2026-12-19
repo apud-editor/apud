@@ -2981,6 +2981,52 @@ describe("os exemplos da versão 51 (R6k-3): os ajustes do texto de antes abrem 
   }
 });
 
+describe("o exemplo da versão 52 (R8f): um artigo em ABNT feito antes abre como está, com o mesmo PDF, Word e Markdown", () => {
+  // Gravado pelo Apud de antes da R8f (main em fd97fd2, 19/12/2026): um artigo em ABNT novo, com três autores, o
+  // resumo e uma frase no texto, sem a página de título (o título e a autoria ficavam fora do texto). Ao lado, o código
+  // Typst, o Word (o XML, como o npm run word) e o Markdown daquele Apud. A R8f pôs no modelo "só em artigo" (a página
+  // de título) e "menos em artigo" (a página nova do resumo): o trabalho de antes não muda, e não pergunta nada.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const nome = "artigo-abnt-versao-52";
+  const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+  const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+  const opcoes = { titulo: t.nome, csl: n.csl };
+
+  it("o mesmo código Typst (o mesmo PDF), o mesmo Word e o mesmo Markdown", async () => {
+    expect(JSON.parse(texto).versao).toBe(52);
+    expect(r.versaoDoArquivo).toBe(52);
+    expect(t.documento.blocos.some((b) => b.tipo === "paginaDeTitulo")).toBe(false);
+    expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(readFileSync(join(pasta, `${nome}.typ`), "utf8"));
+    expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(readFileSync(join(pasta, `${nome}.word.xml`), "utf8"));
+    expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(readFileSync(join(pasta, `${nome}.md`), "utf8"));
+  }, 60_000);
+
+  it("regravado na versão de hoje, abre igual", () => {
+    const regravado = escreverArquivo(t);
+    expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+    expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+  });
+});
+
+describe("o arquivo desde a 53 (R8f): “só em artigo” e “menos em artigo” na cópia do modelo", () => {
+  it("vai e volta igual; um Apud de antes (a 52) não conhece os valores, por isso a versão subiu", () => {
+    const r0 = lerArquivo(readFileSync(join(import.meta.dirname, "exemplos", "artigo-abnt-versao-52.apud"), "utf8"));
+    if (!r0.ok) throw new Error(r0.erro);
+    const hoje = modeloEmbutido("ABNT")!;
+    const trabalho: Trabalho = { ...r0.trabalho, modelo: hoje };
+    const escrito = escreverArquivo(trabalho);
+    expect(JSON.parse(escrito).versao).toBe(53);
+    expect(escrito).toContain("só em artigo");
+    expect(escrito).toContain("menos em artigo");
+    const lido = lerArquivo(escrito);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(escreverArquivo(lido.trabalho)).toBe(escrito);
+  });
+});
+
 describe("o arquivo desde a 52 (R6k-3): o tamanho no “só este” do parágrafo e da lista, e o “como no texto”", () => {
   it("vai e volta igual: o tamanho de um parágrafo e de uma lista, e “como no texto” nas escolhas e na cópia do modelo", () => {
     const r0 = lerArquivo(readFileSync(join(import.meta.dirname, "exemplos", "ajustes-do-texto-abnt-versao-51.apud"), "utf8"));
@@ -2994,7 +3040,7 @@ describe("o arquivo desde a 52 (R6k-3): o tamanho no “só este” do parágraf
       documento: { ...doc, blocos: [...doc.blocos.slice(0, inicio), ...(doc.blocos.slice(inicio) as Bloco[]).map(comAsNovidades)] },
     };
     const escrito = escreverArquivo(trabalho);
-    expect(JSON.parse(escrito).versao).toBe(52);
+    expect(JSON.parse(escrito).versao).toBe(VERSAO_DO_ARQUIVO);
     const lido = lerArquivo(escrito);
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.trabalho).toEqual(trabalho);

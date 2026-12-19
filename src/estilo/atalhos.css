@@ -1,0 +1,64 @@
+/* A janela "Atalhos do teclado" (R8f, linha 71): a busca no alto e os cinco grupos, com o que o atalho faz à esquerda e
+   as teclas à direita, em letra de apoio, como os atalhos dos menus. O nome do grupo é como o dos grupos dos menus.
+   Só as variáveis do sistema de design. */
+.at-janela {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+  font-family: var(--fonte-interface);
+}
+.at-busca {
+  display: flex;
+  flex-direction: column;
+}
+.at-nada {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.at-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.at-grupo__nome {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.at-grupo__lista {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.at-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-16);
+  padding: var(--esp-6) 0;
+  border-bottom: 1px solid var(--linha);
+}
+.at-linha:last-child {
+  border-bottom: 0;
+}
+.at-linha__acao {
+  margin: 0;
+  min-width: 0;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.at-linha__teclas {
+  flex: none;
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  white-space: nowrap;
+}

@@ -22,6 +22,7 @@ const TELAS_REFEITAS = [
   "trabalhos.css",
   "comecar.css",
   "exportar.css",
+  "atalhos.css",
   "tabela-e-figura.css",
   "abertura.css",
   "preferencias.css",

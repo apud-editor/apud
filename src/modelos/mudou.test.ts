@@ -367,3 +367,64 @@ describe("as recusadas no .apud (versão 23)", () => {
     expect(JSON.parse(escreverArquivo(trabalho(abnt))).versao).toBeGreaterThan(22);
   });
 });
+
+// R8f: a ABNT passou a ter a página de título "só em artigo", no alto do texto. Nenhum trabalho que já existe pode abrir
+// perguntando por uma mudança que não o afeta: o "existe" só diz o que entra num trabalho novo, e a página de título só
+// muda quem tem uma.
+describe("o que não afeta o trabalho entra sozinho (R8f)", () => {
+  /** A ABNT como era antes da R8f: sem a seção da página de título, uma revisão antes. */
+  const abntDeAntes = resolvido(
+    doApud.map((a) =>
+      a.nome !== "abnt.txt"
+        ? a
+        : { nome: a.nome, conteudo: a.conteudo.replace(/^== Abertura › Página de título ==\n[\s\S]*?\n\n(?===)/m, "").replace(/^# R8f: no artigo, o resumo[\s\S]*?\npágina nova: menos em artigo .*\n/m, "").replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) - 1}`) },
+    ),
+    "ABNT",
+  );
+  const com = (tipo: "tcc" | "artigo", blocos: Trabalho["documento"]["blocos"]): Trabalho => {
+    const documento = documentoVazio();
+    documento.dados = { ...documento.dados, tipo };
+    documento.blocos = [...blocos, ...documento.blocos];
+    return { nome: "Teste", modelo: abntDeAntes, ajustes: {}, criadoEm: "", modificadoEm: "", documento };
+  };
+
+  it("a ABNT de antes não tinha a página de título; a de agora tem, só no artigo e no alto do texto", () => {
+    expect(texto(abntDeAntes, "abertura.paginaDeTitulo", "existe")).toBe("não");
+    expect(texto(abntDeAntes, "abertura.paginaDeTitulo", "ocupa uma página própria")).toBe("sim");
+    expect(texto(abnt, "abertura.paginaDeTitulo", "existe")).toBe("só em artigo");
+    expect(texto(abnt, "abertura.paginaDeTitulo", "ocupa uma página própria")).toBe("não");
+    expect(texto(abntDeAntes, "abertura.resumo", "página nova")).toBe("sim");
+    expect(texto(abnt, "abertura.resumo", "página nova")).toBe("menos em artigo");
+  });
+
+  it("um TCC e um artigo sem página de título abrem sem pergunta, e a cópia fica com o modelo de agora", () => {
+    for (const t of [com("tcc", []), com("artigo", [])]) {
+      const mudou = oQueMudouNoTrabalho(t, abnt);
+      expect(mudou?.perguntar).toEqual([]);
+      const novo = trabalhoComModeloNovo(t, abnt, []).trabalho;
+      expect(texto(novo.modelo, "abertura.paginaDeTitulo", "ocupa uma página própria")).toBe("não");
+      expect(oQueMudouNoTrabalho(novo, abnt)).toBeUndefined();
+    }
+  });
+
+  it("sem o documento (a conta de antes), a página de título ainda pergunta; o \"existe\" nunca", () => {
+    const mudou = oQueMudou(abntDeAntes, abnt);
+    expect(chaves(mudou)).toContain("abertura.paginaDeTitulo › ocupa uma página própria");
+    expect(chaves(mudou)).not.toContain("abertura.paginaDeTitulo › existe");
+    // A página nova da Abertura fica nas quebras do trabalho (R3g-1): nunca pergunta.
+    expect(chaves(mudou)).not.toContain("abertura.resumo › página nova");
+  });
+
+  it("um trabalho que já tem a página de título (posta à mão) é perguntado, e nada muda até a pessoa aceitar", () => {
+    const t = com("tcc", [{ tipo: "paginaDeTitulo" }]);
+    const mudou = oQueMudouNoTrabalho(t, abnt);
+    expect(chaves(mudou)).toContain("abertura.paginaDeTitulo › ocupa uma página própria");
+    // As peças da NBR 6022 (o título, os autores e a afiliação) no lugar das do Em branco (a disciplina, o professor e
+    // a data de entrega): também mudam o PDF de quem tem a página, e também são perguntadas.
+    expect(chaves(mudou)).toContain("abertura.paginaDeTitulo › campos no modo estudante");
+    expect(chaves(mudou)).not.toContain("abertura.paginaDeTitulo › existe");
+    const recusou = trabalhoComModeloNovo(t, abnt, []).trabalho;
+    expect(texto(recusou.modelo, "abertura.paginaDeTitulo", "ocupa uma página própria")).toBe("sim");
+    expect(texto(recusou.modelo, "abertura.paginaDeTitulo", "campos no modo estudante")).toBe(texto(abntDeAntes, "abertura.paginaDeTitulo", "campos no modo estudante"));
+  });
+});

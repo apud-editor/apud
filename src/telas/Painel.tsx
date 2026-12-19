@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { armazenamento, arquivosDeFora } from "../arquivos/armazenamento";
-import { escreverConferido, type Trabalho } from "../arquivos/formato";
+import type { Trabalho } from "../arquivos/formato";
+import { criarOTrabalho } from "./comecar/criar-o-trabalho";
 import JanelaNovoTrabalho from "./comecar/JanelaNovoTrabalho";
 import JanelaDeImportarArquivo from "./comecar/JanelaDeImportarArquivo";
 import { separarAEscolha } from "../trazer/texto/abrir";
@@ -10,18 +11,17 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { TelaModelos } from "./modelos/TelaModelos";
 import type { ModeloParaEditar } from "./EditorDeModelo";
 import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
-import { bibliotecaDaPessoa, ligarOTrabalhoNovo } from "../biblioteca/guardada";
+import { bibliotecaDaPessoa } from "../biblioteca/guardada";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import { TelaBiblioteca } from "./obras/TelaBiblioteca";
 import { abrirOTrabalho } from "./trabalhos/abrir-o-trabalho";
 import { registrarAvisoAoSair } from "./sair";
-import { lembrarPasta, pastaLembrada } from "./pastas";
+import { lembrarPasta } from "./pastas";
 import { avisar } from "../pecas/Aviso";
 import { BarraDoAlto, type Aba } from "./trabalhos/BarraDoAlto";
 import { JanelaPreferencias } from "./preferencias/JanelaPreferencias";
 import TelaTrabalhos from "./trabalhos/TelaTrabalhos";
-import { lembrarAberto } from "./trabalhos/lembrancas";
 
 interface Props {
   /**
@@ -73,18 +73,21 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   /** A janela terminou (Novo trabalho ou Importar): grava o trabalho (na pasta aberta, se houver) e abre. */
   const criarTrabalho = async (trabalho: Trabalho) => {
     try {
-      // As obras que as citações do arquivo trouxeram (16c) entram na biblioteca, sem repetir as que já estão lá.
-      const ligado = await ligarOTrabalhoNovo(bibliotecaDaPessoa, trabalho);
-      // Lido de volta antes de gravar (R0c-1): um trabalho que não abriria não chega ao disco.
-      const arquivo = await armazenamento.criar(ligado.nome, escreverConferido(ligado), pastaLembrada() ?? undefined);
-      lembrarAberto(arquivo);
+      const criado = await criarOTrabalho(trabalho);
       // `true`: o trabalho acabou de nascer, e o cursor vai para onde se escreve (R7u-5).
-      aoAbrir(arquivo, ligado, true);
+      aoAbrir(criado.arquivo, criado.trabalho, true);
     } catch (e) {
       setNovoTrabalho(null);
       setArquivoDeFora(null);
       avisar({ texto: `Não consegui criar o trabalho: ${(e as Error).message}.`, erro: true });
     }
+  };
+
+  /** A colmeia (e a aba "Trabalhos" já aberta): a tela Trabalhos de novo, fora das pastas (a lista lida fica guardada). */
+  const irParaOInicio = () => {
+    setAba("trabalhos");
+    lembrarPasta(null);
+    setInicio((n) => n + 1);
   };
 
   const escolherArquivoDeFora = () => {
@@ -104,12 +107,10 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
     <div className="tela">
       <BarraDoAlto
         aba={aba}
-        aoEscolherAba={setAba}
-        aoIrParaOInicio={() => {
-          setAba("trabalhos");
-          lembrarPasta(null);
-          setInicio((n) => n + 1);
-        }}
+        // R8f (linha 66): a aba "Trabalhos" clicada de dentro de uma pasta volta à tela inteira, como a colmeia. Vinda de
+        // Modelos ou da Biblioteca, ela continua abrindo na pasta de antes.
+        aoEscolherAba={(a) => (a === "trabalhos" && aba === "trabalhos" ? irParaOInicio() : setAba(a))}
+        aoIrParaOInicio={irParaOInicio}
         preferencias={preferencias}
         aoAbrirPreferencias={() => setPreferencias(true)}
       />
@@ -130,10 +131,13 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
           )}
           {novoTrabalho && <JanelaNovoTrabalho modeloInicial={novoTrabalho.modelo} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setNovoTrabalho(null)} />}
           {arquivoDeFora && <JanelaDeImportarArquivo arquivo={arquivoDeFora.principal} apoio={arquivoDeFora.apoio} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setArquivoDeFora(null)} />}
-          {/* A licença do citeproc-js (CPAL) pede o crédito toda vez que o Apud abre (parte 5a, decisão 9). */}
-          <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
         </div>
       </main>
+      {/* A licença do citeproc-js (CPAL) pede o crédito toda vez que o Apud abre (parte 5a, decisão 9). R8f (linha 45):
+          preso ao pé da tela nas três abas, fora do que rola, para estar sempre à vista e no mesmo lugar. */}
+      <footer className="tt-pe">
+        <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
+      </footer>
       {preferencias && (
         <JanelaPreferencias
           temaEscolhido={temaEscolhido}

@@ -111,7 +111,7 @@ export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial,
             </p>
           ) : null}
         </form>
-        <FolhaDoNovoTrabalho titulo={respostas.titulo} tipo={respostas.tipo} />
+        <FolhaDoNovoTrabalho titulo={respostas.titulo} tipo={respostas.tipo} autores={respostas.autores} modelo={modelo} />
       </div>
     </Janela>
   );

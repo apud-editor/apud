@@ -19,6 +19,7 @@ import {
   type BlocoNaAbertura,
   type PecaDaAbertura,
   type TipoDaAbertura,
+  type TipoDeTrabalho,
 } from "../documento/modelo";
 import { ehPecaDaAbertura, ehTituloRepetido } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -34,12 +35,12 @@ export interface LugarDaNorma {
   quebraFixa: boolean;
 }
 
-/** O lugar da norma de uma peça, no modelo do trabalho. */
-export function lugarDaNorma(modelo: ModeloResolvido, tipo: TipoDaAbertura): LugarDaNorma {
+/** O lugar da norma de uma peça, no modelo do trabalho (R8f: com o tipo do trabalho, para a página nova "menos em artigo"). */
+export function lugarDaNorma(modelo: ModeloResolvido, tipo: TipoDaAbertura, tipoDoTrabalho?: TipoDeTrabalho): LugarDaNorma {
   const ordem = (ORDEM_DA_ABERTURA as readonly string[]).indexOf(tipo);
   return {
     ...(ordem >= 0 ? { ordem } : {}),
-    paginaNova: comecaEmPaginaNovaNaAbertura(modelo, tipo, undefined),
+    paginaNova: comecaEmPaginaNovaNaAbertura(modelo, tipo, undefined, tipoDoTrabalho),
     quebraFixa: !PODEM_FICAR_SEM_PAGINA_NOVA.has(tipo),
   };
 }
@@ -86,11 +87,11 @@ export function foraDaOrdemDaNorma(abertura: readonly BlocoNaAbertura[]): number
  * Abertura): a quebra antes delas foi tirada onde a norma a põe, ou posta onde
  * a norma não a põe. A primeira peça e as de quebra fixa nunca contam.
  */
-export function quebrasForaDaNorma(abertura: readonly BlocoNaAbertura[], modelo: ModeloResolvido): number[] {
+export function quebrasForaDaNorma(abertura: readonly BlocoNaAbertura[], modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeTrabalho): number[] {
   const pecas = pecasComLugar(abertura);
   return pecas.flatMap(({ peca, indice, quebraAntes }, i) => {
     if (i === 0 || quebraFixa(pecas[i - 1].peca.tipo, peca.tipo, modelo)) return [];
-    return quebraAntes !== lugarDaNorma(modelo, peca.tipo).paginaNova ? [indice] : [];
+    return quebraAntes !== lugarDaNorma(modelo, peca.tipo, tipoDoTrabalho).paginaNova ? [indice] : [];
   });
 }
 
@@ -101,7 +102,7 @@ export function quebrasForaDaNorma(abertura: readonly BlocoNaAbertura[], modelo:
  * continua no fim. `ordemDasListas`: as espécies das listas de ilustrações na
  * ordem do modelo (adicionarAAbertura).
  */
-export function comPecaNoLugarDaNorma(abertura: readonly BlocoNaAbertura[], nova: PecaDaAbertura, modelo: ModeloResolvido, ordemDasListas?: readonly string[]): BlocoNaAbertura[] {
+export function comPecaNoLugarDaNorma(abertura: readonly BlocoNaAbertura[], nova: PecaDaAbertura, modelo: ModeloResolvido, ordemDasListas?: readonly string[], tipoDoTrabalho?: TipoDeTrabalho): BlocoNaAbertura[] {
   const pecas = pecasComLugar(abertura);
   const n = ondeEntraNaOrdem(
     pecas.map((p) => p.peca),
@@ -111,9 +112,9 @@ export function comPecaNoLugarDaNorma(abertura: readonly BlocoNaAbertura[], nova
   // O lugar na lista: antes da quebra da peça de baixo (ela é dessa peça), ou no fim das peças (antes do título repetido).
   const fim = abertura.findIndex(ehTituloRepetido);
   const lugar = n < pecas.length ? pecas[n].indice - (pecas[n].quebraAntes ? 1 : 0) : fim === -1 ? abertura.length : fim;
-  const quebra: BlocoNaAbertura[] = n > 0 && lugarDaNorma(modelo, nova.tipo).paginaNova ? [{ tipo: "quebra" }] : [];
+  const quebra: BlocoNaAbertura[] = n > 0 && lugarDaNorma(modelo, nova.tipo, tipoDoTrabalho).paginaNova ? [{ tipo: "quebra" }] : [];
   const saida = [...abertura.slice(0, lugar), ...quebra, nova, ...abertura.slice(lugar)];
   // Entrando no começo, a peça de baixo, que era a primeira, ganha a quebra que a norma põe antes dela.
-  if (n === 0 && pecas.length && lugarDaNorma(modelo, pecas[0].peca.tipo).paginaNova) saida.splice(lugar + 1, 0, { tipo: "quebra" });
+  if (n === 0 && pecas.length && lugarDaNorma(modelo, pecas[0].peca.tipo, tipoDoTrabalho).paginaNova) saida.splice(lugar + 1, 0, { tipo: "quebra" });
   return saida;
 }
