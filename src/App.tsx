@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Painel from "./telas/Painel";
 import TelaDoTrabalho from "./telas/TelaDoTrabalho";
 import { vigiarFechamento } from "./telas/sair";
+import { ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
 import { useTema } from "./tema/useTema";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import { LugarDosAvisos } from "./pecas/Aviso";
@@ -23,6 +24,8 @@ export default function App() {
   useEffect(() => {
     void vigiarFechamento();
   }, []);
+  // O Ctrl+S nunca abre a janela de salvar do navegador embutido (R8b): o trabalho e o Editor de modelo o atendem antes.
+  useEffect(() => ligarOCtrlSDoPrograma(), []);
 
   return (
     <>

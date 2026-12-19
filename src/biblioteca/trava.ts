@@ -68,8 +68,8 @@ const semTrava = (l: LigacaoComABiblioteca): LigacaoComABiblioteca => {
 
 /**
  * "Pôr na biblioteca" (pendência 13; decisão do Claude no Projeto, 16/12/2026): a obra só neste trabalho volta
- * para a biblioteca **com o código de antes**, e o código sai da lista das apagadas (e das juntadas, se a obra
- * tinha ficado só neste trabalho por uma juntada de antes da R6j). Assim as citações continuam ligadas, sem mudar
+ * para a biblioteca **com o código de antes**, e o código sai da lista das apagadas, com as origens que ela lembrava
+ * (R8b), e das juntadas (se a obra tinha ficado só neste trabalho por uma juntada de antes da R6j). Assim as citações continuam ligadas, sem mudar
  * nada no texto. Se a biblioteca já tem uma obra com esse código (outro trabalho a pôs de volta antes): com os
  * mesmos dados, a obra se liga a ela; com outros, entra com um código novo. Devolve a biblioteca e a obra ligada;
  * a obra que não é só deste trabalho volta como está.
@@ -84,14 +84,18 @@ export function porNaBiblioteca(b: Biblioteca, r: Referencia, agora: string, sor
   const obra: ObraDaBiblioteca = { codigo, revisao: (existente ? 0 : l.revisao) + 1, cadastradaEm: agora, modificadaEm: agora, obra: { ...dados, id: codigo } };
   const apagadas = (b.apagadas ?? []).filter((c) => c !== l.codigo);
   const juntadas = Object.fromEntries(Object.entries(b.juntadas ?? {}).filter(([de]) => de !== l.codigo));
+  // As origens que a biblioteca lembrava da obra apagada (R8b) saem junto com o código.
+  const origensApagadas = Object.fromEntries(Object.entries(b.origensApagadas ?? {}).filter(([de]) => de !== l.codigo));
   const biblioteca: Biblioteca = {
     ...b,
     obras: [...b.obras, obra],
     ...(b.apagadas ? { apagadas } : {}),
     ...(b.juntadas ? { juntadas } : {}),
+    ...(b.origensApagadas ? { origensApagadas } : {}),
   };
   if (biblioteca.apagadas && !biblioteca.apagadas.length) delete biblioteca.apagadas;
   if (biblioteca.juntadas && !Object.keys(biblioteca.juntadas).length) delete biblioteca.juntadas;
+  if (biblioteca.origensApagadas && !Object.keys(biblioteca.origensApagadas).length) delete biblioteca.origensApagadas;
   return { biblioteca, obra: { ...r, biblioteca: ligacaoCom(obra) } };
 }
 

@@ -14,7 +14,7 @@ import BuscaDeObra, { type BuscaInicial, type OrigemDaBuscaNaTela } from "../Bus
 import type { EstiloDoFormulario } from "../estilo-do-formulario";
 import FormularioDeReferencia from "../FormularioDeReferencia";
 import type { Formulario } from "../../referencias/formulario";
-import { chaveDoRascunho, descartarORascunho, guardarORascunho, rascunhoDaObra } from "./rascunho-da-obra";
+import { chaveDoRascunho, descartarORascunho, guardarORascunho, LUGAR_DA_BIBLIOTECA, rascunhoDaObra } from "./rascunho-da-obra";
 
 interface Props {
   /** A obra a editar; sem ela, uma obra nova (com a busca no alto). */
@@ -36,7 +36,12 @@ interface Props {
 
 export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consultar, pedir, aoSalvar, aoCancelar, aoFecharComRascunho }: Props) {
   const id = useId();
-  const [achada, setAchada] = useState<{ referencia: Referencia; origem?: OrigemDaBuscaNaTela; repetida?: boolean } | null>(null);
+  /** A chave do rascunho, na Biblioteca (R8b: cada lugar tem os seus; o de um trabalho não aparece aqui). */
+  const chaveDe = (codigo?: string) => chaveDoRascunho(LUGAR_DA_BIBLIOTECA, codigo);
+  /** O rascunho com que a janela abre: o desta obra, ou o de "Nova obra". */
+  const [doRascunho] = useState(() => rascunhoDaObra(chaveDe(base?.id)));
+  // A obra achada pela busca volta com o rascunho, com a faixa "de onde vieram os dados" (R8b, pendência 43b).
+  const [achada, setAchada] = useState<{ referencia: Referencia; origem?: OrigemDaBuscaNaTela; repetida?: boolean } | null>(() => (!base && doRascunho?.achada) || null);
   const [listaAberta, setListaAberta] = useState(false);
   const [usouAInicial, setUsouAInicial] = useState(false);
   /** A coluna da direita, onde o formulário desenha a referência pronta. */
@@ -45,19 +50,19 @@ export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consul
   const nova = !base;
   // O rascunho (R7u-3): o que foi escrito e não salvo fica na memória, na chave da obra (ou "nova"); ao abrir, a janela
   // volta com ele. Só o formulário de partida o retoma: depois de uma busca que achou a obra, o formulário é o dela.
-  const chave = chaveDoRascunho(editando?.id);
-  const [retomado, setRetomado] = useState<Formulario | undefined>(() => rascunhoDaObra(chaveDoRascunho(base?.id)));
+  const chave = chaveDe(editando?.id);
+  const [retomado, setRetomado] = useState<Formulario | undefined>(() => doRascunho?.formulario);
   const [escrito, setEscrito] = useState(false);
   /** "Limpar" muda a chave: o formulário e a busca recomeçam em branco. */
   const [recomeco, setRecomeco] = useState(0);
   const aoMudarOFormulario = (formulario: Formulario, mudou: boolean) => {
     setEscrito(mudou);
-    if (mudou) guardarORascunho(chave, formulario);
+    if (mudou) guardarORascunho(chave, { formulario, ...(achada && !achada.repetida ? { achada: { referencia: achada.referencia, origem: achada.origem } } : {}) });
     else descartarORascunho(chave);
   };
   const descartar = () => {
     descartarORascunho(chave);
-    descartarORascunho(chaveDoRascunho(base?.id));
+    descartarORascunho(chaveDe(base?.id));
   };
   const limpar = () => {
     descartar();
@@ -104,12 +109,15 @@ export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consul
               consultar={consultar}
               pedir={pedir}
               lugar="biblioteca"
-              aoAchar={(referencia, origem) =>
-                setAchada({ referencia, origem })
-              }
-              aoEditarRepetida={(existente) =>
-                setAchada({ referencia: existente, repetida: true })
-              }
+              aoAchar={(referencia, origem) => {
+                // Uma busca nova: o formulário é o da obra achada, e não mais o do rascunho.
+                setRetomado(undefined);
+                setAchada({ referencia, origem });
+              }}
+              aoEditarRepetida={(existente) => {
+                setRetomado(undefined);
+                setAchada({ referencia: existente, repetida: true });
+              }}
               aoMostrarLista={setListaAberta}
             />
           ) : null}
@@ -129,7 +137,7 @@ export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consul
               existentes={existentes}
               outras={outras}
               estilo={estilo}
-              retomado={achada ? undefined : retomado}
+              retomado={retomado}
               aoMudarFormulario={aoMudarOFormulario}
               aoSalvar={(r) => {
                 descartar();

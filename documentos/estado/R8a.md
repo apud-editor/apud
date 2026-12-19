@@ -1,6 +1,6 @@
 # Estado da V2: R8a (o teclado e o leitor de tela)
 
-Modelo: **Sonnet 5.5**. Primeira parte da etapa 8 (as correções da revisão final); roda ao mesmo tempo que a R8b (salvar e apagar sem surpresa), que também mexe na `Gaveta.tsx` e na `TelaDoTrabalho.tsx`, em outros pontos: a R8a cuida do foco e dos nomes, a R8b do rascunho e do salvar. Quem entrar por último refaz sobre o `main` e roda tudo. PDF, Word, Markdown e o formato do `.apud` não mudaram. Nenhum texto, desenho ou layout da tela mudou.
+Modelo: **Sonnet 5.5**. Entrou depois da R8b: refeita sobre o `main` com a R8b (PR 241). Primeira parte da etapa 8 (as correções da revisão final); roda ao mesmo tempo que a R8b (salvar e apagar sem surpresa), que também mexe na `Gaveta.tsx` e na `TelaDoTrabalho.tsx`, em outros pontos: a R8a cuida do foco e dos nomes, a R8b do rascunho e do salvar. Quem entrar por último refaz sobre o `main` e roda tudo. PDF, Word, Markdown e o formato do `.apud` não mudaram. Nenhum texto, desenho ou layout da tela mudou.
 
 ## As linhas fechadas (números da lista final da R7c)
 - **9, a dica do mouse:** some com qualquer tecla que escreve ou apaga (letras, Backspace, Delete, Enter, acento) e só volta quando o mouse sai e entra de novo (`DicaDoMouse.tsx`).
@@ -11,7 +11,7 @@ Modelo: **Sonnet 5.5**. Primeira parte da etapa 8 (as correções da revisão fi
   - no título de uma tabela nova, o Tab vai para a primeira célula (`nos.ts`);
   - no modo foco, nenhuma referência é parada do Tab (o mesmo `tabIndex = -1` vale lá).
 - **12, o primeiro foco da janela:** nunca num botão que o Tab não visita. A conta de "parada do Tab" (`paradasDoTab`, `foco.ts`) agora deixa de fora todo `tabindex="-1"` (antes só o círculo de escolha não marcado), e a `Janela` e a `Janelinha` usam a mesma `primeiraParada`. Num grupo de escolha, o primeiro foco é o item marcado. Corrigido na peça, não só nas Preferências.
-- **13, "Editar" e "Nova obra" na coluna Referências:** o foco vai para o primeiro campo do formulário; o Esc fecha o formulário (não a coluna) e o foco volta para "Editar" (ou "Nova obra"). Em `Gaveta.tsx`, `fecharOFormulario()` é o único caminho de fechar: **a R8b liga o rascunho nele**.
+- **13, "Editar" e "Nova obra" na coluna Referências:** o foco vai para o primeiro campo do formulário; o Esc fecha o formulário (não a coluna) e o foco volta para "Editar" (ou "Nova obra"). Em `Gaveta.tsx`, `fecharOFormulario()` é o "Cancelar" (descarta o rascunho) e `fecharComEsc()` é o Esc: **com algo escrito, o Esc segue a regra da R8b** (fecha só o formulário, guarda o rascunho, avisa "Obra não salva" com "Continuar", que reabre o formulário; fechar a coluna depois não repete o aviso); sem nada escrito, é o "Cancelar".
 - **14, Alt+R:** o foco vai para a busca (`data-foco-da-peca`), não para o cadeado.
 - **15, o que rola:** o corpo de toda `Janela` que rola recebe a parada do Tab (`role="region"` com o nome do título) e anda com as setas; a janela que cabe inteira não ganha parada extra (`src/pecas/useRola.ts`, que repara no tamanho). **A moldura da tabela larga ficou sem parada própria** (ver "O que ficou").
 - **16, as paradas até o texto:** a linha da Abertura conta como uma só; "+ Adicionar" se alcança com a seta para a direita (a esquerda volta) (`AberturaEmBlocos.tsx`).
@@ -43,4 +43,5 @@ Os de foco, Janela, gaveta e botões foram escritos antes e vistos falhar sem a 
 1. Exibir › "Ver elementos" com o mouse e continuar escrevendo: as letras entram no texto.
 2. Alt+R e escrever um sobrenome: a busca filtra.
 3. Tab no meio de um parágrafo: a tela não pula para as referências.
-4. (Se der) uma tabela com muitas colunas: as setas dentro das células rolam a moldura.
+4. Coluna Referências › "Nova obra", escrever um título e apertar Esc: o formulário fecha, a coluna fica, aparece "Obra não salva"; "Continuar" volta com o título.
+5. (Se der) uma tabela com muitas colunas: as setas dentro das células rolam a moldura.

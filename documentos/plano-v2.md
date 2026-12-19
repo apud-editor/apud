@@ -1212,10 +1212,10 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 
       - **8, as correções da revisão final (R8):** as linhas da lista final da R7c, com as respostas do Francisco de 19/12/2026. Duas partes por rodada.
 
-        | Parte | Linhas | Modelo | Roda |
+        | Parte | O que leva (linhas da lista) | Modelo | Roda |
         | --- | --- | --- | --- |
         | R8a, o teclado e o leitor de tela: **feita em 19/12/2026** (`documentos/estado/R8a.md`) | 9 a 16, 18 a 22 | Sonnet | Junto com a R8b |
-        | R8b, salvar e apagar sem surpresa | 49, 50, 64 e o resto da 5 | Opus | Junto com a R8a |
+        | R8b, salvar e apagar sem surpresa: **feita em 19/12/2026** (`documentos/estado/R8b.md`) | 49, 50, 64 e o resto da 5: a obra pela metade na coluna Referências fica como rascunho do trabalho ("Obra não salva", com "Continuar"); o aviso "O trabalho não está sendo salvo" depois da 3ª falha seguida, com "Tentar agora" e "Salvar uma cópia em…"; o Ctrl+S salva na hora; a obra apagada da Biblioteca não volta (a biblioteca guarda as origens das obras apagadas; a versão do arquivo subiu, e a de antes abre sem perder nada). PDF, Word, Markdown e `.apud` não mudam | Opus | Junto com a R8a |
         | R8c, inserir, a Abertura e a margem | 3, 23, 24, 30, 53, 56, 57, 58 | Sonnet | Junto com a R8d |
         | R8d, a Prévia e o Localizar | 25, 26, 59 a 63 | Opus | Junto com a R8c |
         | R8e, as janelinhas | 6, 7, 8, 37, 40 e o resto da 4 | Opus | Junto com a R8f |
@@ -1223,8 +1223,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R8g, textos, botões e sinais | 27, 28, 31, 32, 33, 35, 36, 38, 39, 41, 42, 44, 47, 51, 54, 73, 74 | Sonnet | Junto com a R8h |
         | R8h, o Editor de modelo, o código que sobrou e o fecho | 68, 69, 70, 75, 76, 77, 79 | Sonnet (Opus se travar) | Junto com a R8g; entra depois dela |
 
-        Fora das partes: as linhas 1, 2, 17 (R7u) e 78 (R7c) já estão feitas; a 46 fica como está (o "Exportar…" continua azul; Francisco, 19/12/2026); a 48 (os ícones dos tipos de obra) vai para "Depois da V2", nas pendências. Depois da etapa 8: o roteiro de uso do Francisco no Windows, e então os colegas.
-
+        Fora das partes: as linhas 1, 2, 17 (R7u) e 78 (R7c) já estão feitas; a 46 fica como está (o "Exportar…" continua azul; Francisco, 19/12/2026); a 48 (os ícones dos tipos de obra) vai para "Depois da V2" nas pendências. Depois da etapa 8: o roteiro de uso do Francisco no Windows, e então os colegas.
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

@@ -33,6 +33,9 @@ import LevarObras from "./LevarObras";
 import { MARCA_DO_ESC } from "./foco-dos-paineis";
 import { MARCA_DO_FECHAR, MARCA_DO_FOCO_DA_PECA } from "./foco-na-peca";
 import { primeiraParada } from "../pecas/foco";
+import { chaveDoRascunho, descartarORascunho, guardarORascunho, rascunhoDaObra, type RascunhoDaObra } from "./obras/rascunho-da-obra";
+import { AVISO_DA_OBRA_NAO_SALVA } from "./obra-pela-metade";
+import { avisar } from "../pecas/Aviso";
 
 interface Props {
   referencias: Referencia[];
@@ -94,6 +97,13 @@ interface Props {
     aoAbrirABiblioteca?: () => void;
   };
   /**
+   * O rascunho da obra pela metade (R8b; pendência 43a): o formulário com algo escrito fica guardado em `lugar` (o
+   * trabalho aberto) a cada mudança, e `aoMudar` diz qual é (a chave do rascunho, ou nada). `retomar` reabre o formulário
+   * de um rascunho ("Continuar" do aviso "Obra não salva"). "Nova obra" e "Editar" também voltam com o rascunho. Sem
+   * isto, fechar a coluna perde o que foi escrito, como antes.
+   */
+  rascunhos?: { lugar: string; aoMudar: (chave: string | null) => void; retomar?: { chave: string; n: number } | null };
+  /**
    * Travar as obras (R3g-2; tela na R6j): o cadeado do alto da coluna trava ou destrava o trabalho inteiro, e o da obra
    * aberta, só ela. "Pôr na biblioteca" devolve a obra "só neste trabalho". Sem isto, não há cadeados.
    */
@@ -130,14 +140,61 @@ function PainelDaAba({ comAbas, children }: { comAbas: boolean; children: React.
   );
 }
 
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava }: Props) {
+/** O formulário aberto na coluna: a obra (editada, ou achada pela busca), o que ele trazia ao abrir e o rascunho retomado. */
+type FormularioNaColuna = {
+  base?: Referencia;
+  origemDaBusca?: OrigemDaBuscaNaTela;
+  rascunho?: { formulario: Formulario; titulo: string };
+  novo?: { sobrenome: string; titulo?: string; ano?: string };
+  /** O que a pessoa tinha escrito (R8b): o formulário volta como estava. */
+  retomado?: Formulario;
+};
+
+/** O formulário que um rascunho reabre (R8b): a obra editada, ou a nova, com a faixa de onde vieram os dados (43b). */
+function formularioDoRascunho(r: RascunhoDaObra, referencias: readonly Referencia[]): FormularioNaColuna | null {
+  if (r.codigo) {
+    const base = referencias.find((x) => x.id === r.codigo);
+    return base ? { base, retomado: r.formulario } : null;
+  }
+  return {
+    ...(r.achada ? { base: r.achada.referencia, origemDaBusca: r.achada.origem } : {}),
+    ...(r.titulo ? { rascunho: { formulario: r.formulario, titulo: r.titulo } } : {}),
+    retomado: r.formulario,
+  };
+}
+
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava, rascunhos }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
   /** A lista de obras da busca por título está aberta: ela ocupa o lugar das fontes cadastradas (5f-4c). */
   const [listaAberta, setListaAberta] = useState(false);
   /** `novo`: o formulário de obra nova que o "@" pediu (17e-B): com a busca pelo DOI no alto e o sobrenome escrito. */
-  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDaBusca?: OrigemDaBuscaNaTela; rascunho?: { formulario: Formulario; titulo: string }; novo?: { sobrenome: string; titulo?: string; ano?: string } } | null>(null);
+  const [formulario, setFormulario] = useState<FormularioNaColuna | null>(null);
+  // O rascunho da obra pela metade (R8b). A obra editada é a que já está neste trabalho; a achada pela busca é nova.
+  const editada = (f: FormularioNaColuna) => (f.base && referencias.some((r) => r.id === f.base!.id) ? f.base.id : undefined);
+  const chaveDe = (f: FormularioNaColuna) => (rascunhos ? chaveDoRascunho(rascunhos.lugar, editada(f)) : null);
+  /** O que se guarda de um formulário com algo escrito: o que estava escrito e o que ele precisa para voltar igual. */
+  const rascunhoDe = (f: FormularioNaColuna, escrito: Formulario): RascunhoDaObra => {
+    const codigo = editada(f);
+    if (codigo) return { formulario: escrito, codigo };
+    return { formulario: escrito, ...(f.base ? { achada: { referencia: f.base, origem: f.origemDaBusca } } : {}), ...(f.rascunho ? { titulo: f.rascunho.titulo } : {}) };
+  };
+  const aoMudarRascunhos = useRef(rascunhos?.aoMudar);
+  aoMudarRascunhos.current = rascunhos?.aoMudar;
+  /** "Nova obra" e "Editar" (R8b): o formulário volta com o rascunho, se há um. */
+  const abrirFormulario = (f: FormularioNaColuna) => {
+    const chave = chaveDe(f);
+    const r = chave ? rascunhoDaObra(chave) : undefined;
+    setFormulario((r && formularioDoRascunho(r, referencias)) || f);
+  };
+  /** Cancelar ou salvar: o rascunho sai. */
+  const descartarORascunhoDe = (f: FormularioNaColuna) => {
+    const chave = chaveDe(f);
+    if (chave) descartarORascunho(chave);
+    escritoAgora.current = null;
+    aoMudarRascunhos.current?.(null);
+  };
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
     const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
   const [nosBlocos, setNosBlocos] = useState(() => contarBlocosDaObra(lerBlocos()));
@@ -156,13 +213,17 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   /** Abre o formulário e lembra de onde veio, para o foco voltar lá quando ele fechar. */
   const abrirOFormulario = (f: NonNullable<typeof formulario>, volta: { obra: string } | "nova" | null) => {
     voltarA.current = volta;
-    setFormulario(f);
+    abrirFormulario(f);
   };
+  /** O formulário aberto tem algo escrito (a chave do rascunho), ou nada (R8b, via `aoMudarFormulario`). */
+  const escritoAgora = useRef<string | null>(null);
   /**
-   * Fecha o formulário sem guardar: o "Cancelar" e o Esc fazem isto. (A R8b liga aqui o rascunho da obra.)
-   * O foco volta para onde estava: o "Editar" da obra, ou o "Nova obra" (ver o efeito mais abaixo).
+   * "Cancelar": fecha o formulário e descarta o rascunho. O foco volta para onde estava: o "Editar" da obra, ou o
+   * "Nova obra" (ver o efeito mais abaixo).
    */
   const fecharOFormulario = () => {
+    if (formulario) descartarORascunhoDe(formulario);
+    escritoAgora.current = null;
     aoSalvarDoPedido.current = null;
     const aoCancelar = aoCancelarDoPedido.current;
     aoCancelarDoPedido.current = null;
@@ -185,6 +246,24 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     voltarA.current = null;
     setFormulario(pedidoDeFormulario.novo ? { novo: pedidoDeFormulario.novo } : { base: pedidoDeFormulario.base, origemDaBusca: pedidoDeFormulario.origem });
   }, [pedidoDeFormulario]);
+
+  // "Continuar", no aviso "Obra não salva" (R8b): a coluna abre no formulário do rascunho, como estava.
+  const ultimoRetomar = useRef<number | null>(null);
+  useEffect(() => {
+    const pedido = rascunhos?.retomar;
+    if (!pedido || ultimoRetomar.current === pedido.n) return;
+    ultimoRetomar.current = pedido.n;
+    const r = rascunhoDaObra(pedido.chave);
+    const f = r && formularioDoRascunho(r, referencias);
+    if (!f) return;
+    aoSalvarDoPedido.current = null;
+    aoCancelarDoPedido.current = null;
+    setAba("trabalho");
+    setTrazendo(null);
+    setPdfs(null);
+    setFormulario(f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rascunhos?.retomar]);
 
   // A contagem de citações (e as letras do ano, que dependem delas) acompanha o texto, depois de uma pausa.
   useEffect(() => {
@@ -230,8 +309,38 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     (alvo ?? gaveta.current?.querySelector<HTMLElement>(`[${MARCA_DO_FOCO_DA_PECA}]`))?.focus();
   }, [formulario]);
   // O Esc fecha o formulário (e não a coluna, que só fecha com o Esc na lista) e devolve o foco. Quem já tratou o Esc (um menu, uma janela) o marca.
-  const fecharOFormularioRef = useRef(fecharOFormulario);
-  fecharOFormularioRef.current = fecharOFormulario;
+  // Com algo escrito, o Esc segue a regra da janela da Biblioteca e do ✕ da coluna (R8b): fecha o formulário, guarda o rascunho
+  // e avisa "Obra não salva", com "Continuar" (que reabre o formulário como estava). Sem nada escrito, é o "Cancelar".
+  const fecharComEsc = () => {
+    const chave = escritoAgora.current;
+    if (!formulario || !chave || !rascunhoDaObra(chave)) {
+      fecharOFormulario();
+      return;
+    }
+    escritoAgora.current = null;
+    // A coluna continua aberta: o aviso de fechar a coluna não deve repetir este.
+    aoMudarRascunhos.current?.(null);
+    aoSalvarDoPedido.current = null;
+    const aoCancelar = aoCancelarDoPedido.current;
+    aoCancelarDoPedido.current = null;
+    setFormulario(null);
+    avisar({
+      texto: AVISO_DA_OBRA_NAO_SALVA,
+      acoes: [
+        {
+          rotulo: "Continuar",
+          aoClicar: () => {
+            const r = rascunhoDaObra(chave);
+            const f = r && formularioDoRascunho(r, referencias);
+            if (f) setFormulario(f);
+          },
+        },
+      ],
+    });
+    aoCancelar?.();
+  };
+  const fecharOFormularioRef = useRef(fecharComEsc);
+  fecharOFormularioRef.current = fecharComEsc;
   useEffect(() => {
     if (!formulario) return;
     const aoApertar = (ev: KeyboardEvent) => {
@@ -439,11 +548,25 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         {formulario.novo && buscaDeObra}
         {!(formulario.novo && listaAberta) && (
         <FormularioDeReferencia
-          key={formulario.base ? `base-${formulario.base.id}` : formulario.novo ? "novo-do-arroba" : "novo"}
+          key={`${formulario.base ? `base-${formulario.base.id}` : formulario.novo ? "novo-do-arroba" : "novo"}${formulario.retomado ? "-retomado" : ""}`}
           comecarCom={formulario.novo}
           base={formulario.base}
           origemDaBusca={formulario.origemDaBusca}
           rascunho={formulario.rascunho}
+          retomado={formulario.retomado}
+          aoMudarFormulario={(escrito, mudou) => {
+            const chave = chaveDe(formulario);
+            if (!chave) return;
+            escritoAgora.current = mudou ? chave : null;
+            if (mudou) {
+              guardarORascunho(chave, rascunhoDe(formulario, escrito));
+              aoMudarRascunhos.current?.(chave);
+              return;
+            }
+            // Desfeito tudo o que se escreveu: o rascunho retomado sai; o de outro formulário fica onde estava.
+            if (formulario.retomado) descartarORascunho(chave);
+            aoMudarRascunhos.current?.(null);
+          }}
           existentes={referencias.map((r) => r.id)}
           outras={referencias}
           estilo={estilo}
@@ -451,6 +574,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           {...(aoMarcar && formulario.base && (citacoes.get(formulario.base.id) ?? 0) === 0 ? { marca: marcas[formulario.base.id] ?? null, aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(formulario.base!.id, m) } : {})}
           {...(aoForaDaLista && formulario.base && (citacoes.get(formulario.base.id) ?? 0) > 0 ? { foraDaLista: foraDaLista.includes(formulario.base.id), aoForaDaLista: (f: boolean) => aoForaDaLista(formulario.base!.id, f) } : {})}
           aoSalvar={(r) => {
+            descartarORascunhoDe(formulario);
             aoSalvar(r);
             // A obra do "@" foi salva: a citação entra no texto (5f-4c).
             const depois = aoSalvarDoPedido.current;

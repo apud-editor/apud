@@ -387,6 +387,32 @@ describe("apagar e juntar: a biblioteca lembra (R3g-2)", () => {
     expect(apagarDaBiblioteca(apagada, codigo)).toBe(apagada);
   });
 
+  it("apagar lembra também as origens (R8b, linha 64): o trabalho que ainda não tem a ligação gravada fica com a cópia, só nele", () => {
+    // Dois trabalhos de antes da biblioteca, com a mesma obra: ela entrou uma vez, com as duas origens.
+    const tA = { criadoEm: A, referencias: [silva] };
+    const tB = { criadoEm: B, referencias: [{ ...silva, id: "outro-codigo" }] };
+    const b = trazerOsTrabalhos(BIBLIOTECA_VAZIA, [tA, tB], AGORA, sorteios());
+    const codigo = b.obras[0].codigo;
+    const apagada = apagarDaBiblioteca(b, codigo);
+    expect(apagada.obras).toEqual([]);
+    expect(apagada.origensApagadas).toEqual({ [codigo]: b.obras[0].origens });
+    // Abrir o trabalho: a obra não volta para a biblioteca como obra nova; o trabalho fica com a cópia, só nele.
+    for (const t of [tA, tB]) {
+      const l = ligarAoAbrir(apagada, t, AGORA, sorteios());
+      expect(l.biblioteca.obras).toEqual([]);
+      expect(l.referencias[0]).toEqual({ ...t.referencias[0], biblioteca: { codigo, revisao: 1, soNesteTrabalho: true } });
+    }
+    // Ler os trabalhos de novo (refazer a biblioteca) também não a devolve, e "usada em" não a conta.
+    expect(trazerOsTrabalhos(apagada, [tA, tB], AGORA, sorteios()).obras).toEqual([]);
+    expect(codigoNaBiblioteca({ ...apagada, obras: [{ ...b.obras[0], codigo: "boutra", origens: undefined, obra: { ...b.obras[0].obra, id: "boutra" } }] }, A, silva)).toBeUndefined();
+    // A obra com outros dados (mudou no trabalho antes de abrir) não é a que foi apagada: entra como sempre.
+    const mudada = ligarAoAbrir(apagada, { criadoEm: A, referencias: [{ ...silva, editora: "Vozes" }] }, AGORA, sorteios());
+    expect(mudada.biblioteca.obras).toHaveLength(1);
+    // Uma obra sem origens (cadastrada na Biblioteca) não deixa nada a mais.
+    const sem = { obras: [{ ...b.obras[0], origens: undefined }] };
+    expect(apagarDaBiblioteca(sem, codigo).origensApagadas).toBeUndefined();
+  });
+
   it("juntar: a que sai deixa a biblioteca, as origens passam para a que fica, e as juntadas nunca ficam em cadeia", () => {
     const tA = { criadoEm: A, referencias: [silva, costa] };
     const b = trazerOsTrabalhos(BIBLIOTECA_VAZIA, [tA, { criadoEm: B, referencias: [{ ...silva, id: "r1", editora: "Vozes" }] }], AGORA, sorteios());

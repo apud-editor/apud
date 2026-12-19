@@ -1,0 +1,99 @@
+// O aviso de que o trabalho não está sendo salvo (R8b, linha 49 da lista final).
+//
+// A primeira falha continua discreta ("Não salvo: tentando de novo", no pé), porque muitas passam sozinhas (o OneDrive
+// ou o antivírus segurando o arquivo por um instante). Se a terceira tentativa seguida falhar, aparece um aviso de erro
+// que não some sozinho: "O trabalho não está sendo salvo", o motivo em palavras simples quando se sabe qual é, e
+// "Tentar agora" e "Salvar uma cópia em…". Quando volta a salvar, o aviso sai sozinho. Um aviso só, mesmo que falhe cem
+// vezes; fechado no ✕, ele só volta se parar de novo depois de ter salvado. A gravação que a pessoa pediu (Ctrl+S,
+// "Tentar agora") mostra o aviso já na primeira falha.
+//
+// O texto que não abriria de novo (`naoAbriria`, R0c-1) tem a faixa própria: este aviso não aparece junto dela, e a
+// cópia, que sairia com o mesmo defeito, não é oferecida.
+//
+// Aqui só a conta do que fazer: quem mostra é a tela do trabalho (TelaDoTrabalho.tsx), com `avisar`.
+
+import type { SituacaoDoSalvamento } from "./salvamento";
+
+/** Quantas gravações seguidas falham antes do aviso que não some. */
+export const FALHAS_ANTES_DO_AVISO = 3;
+
+export const TITULO_DO_AVISO_DE_NAO_SALVAR = "O trabalho não está sendo salvo.";
+
+/** O que a tela faz com o aviso: mostrar (com o texto) ou tirar. Nada, quando continua como está. */
+export type OQueFazerComOAviso = { tipo: "mostrar"; texto: string } | { tipo: "tirar" } | null;
+
+/**
+ * Os motivos que o Apud sabe dizer em palavras simples, pelo pedaço da mensagem de erro que os identifica (as mensagens
+ * vêm de `traduzir` e de `salvar_bytes`, em src-tauri/arquivos/src/lib.rs, da cópia de antes da conversão, em
+ * salvamento.ts, e da memória do navegador, na prévia).
+ */
+const MOTIVOS: Array<[RegExp, string]> = [
+  // A primeira: a mensagem dela traz dentro a de outro erro.
+  [/cópia do arquivo de antes/i, "O Apud não conseguiu guardar a cópia do arquivo de antes da conversão, e só grava por cima dele depois de guardá-la."],
+  [/somente leitura/i, "O arquivo está marcado como “Somente leitura”."],
+  [/não está mais na pasta|não foi encontrado|não está mais lá/i, "O arquivo não está mais na pasta: ele, ou a pasta, foi apagado, renomeado ou levado para outro lugar."],
+  [/não deu permissão/i, "O Windows não deu permissão para gravar o arquivo."],
+  [/aberto em outro programa/i, "O arquivo está aberto em outro programa."],
+  [/disco está cheio|quota|cota/i, "O disco está cheio."],
+];
+
+/** O motivo da falha em palavras simples, ou nada quando a mensagem não diz um motivo que o Apud conheça. */
+export function motivoDaFalha(mensagem: string): string | null {
+  return MOTIVOS.find(([re]) => re.test(mensagem))?.[1] ?? null;
+}
+
+/** O texto do aviso: o título e, quando se sabe, o motivo. */
+export function textoDoAvisoDeNaoSalvar(mensagem: string): string {
+  const motivo = motivoDaFalha(mensagem);
+  return motivo ? `${TITULO_DO_AVISO_DE_NAO_SALVAR} ${motivo}` : TITULO_DO_AVISO_DE_NAO_SALVAR;
+}
+
+/** Quando mostrar e quando tirar o aviso. Uma por trabalho aberto. */
+export class AvisoDeNaoSalvar {
+  private mostrado = false;
+  /** Fechado no ✕ (ou a pessoa já salvou uma cópia): só volta depois de o trabalho ter salvado de novo. */
+  private dispensado = false;
+
+  get estaMostrado(): boolean {
+    return this.mostrado;
+  }
+
+  /** A situação do salvamento mudou. */
+  aoMudar(s: SituacaoDoSalvamento): OQueFazerComOAviso {
+    if (s.tipo === "salvo") {
+      this.dispensado = false;
+      return this.tirar();
+    }
+    if (s.tipo !== "erro") return null;
+    if (s.naoAbriria) return this.tirar();
+    if (s.falhasSeguidas < FALHAS_ANTES_DO_AVISO || this.mostrado || this.dispensado) return null;
+    return this.mostrar(s.mensagem);
+  }
+
+  /** Uma gravação que a pessoa pediu (Ctrl+S, "Tentar agora") falhou: o aviso aparece já, mesmo que tenha sido fechado. */
+  aoFalharAPedido(s: SituacaoDoSalvamento): OQueFazerComOAviso {
+    if (s.tipo !== "erro" || s.naoAbriria) return null;
+    this.dispensado = false;
+    return this.mostrado ? null : this.mostrar(s.mensagem);
+  }
+
+  /**
+   * O aviso saiu da tela. `dispensado`: a pessoa o fechou no ✕, ou salvou uma cópia (ele só volta se parar de novo
+   * depois de ter salvado); sem isso ("Tentar agora"), ele volta na próxima falha.
+   */
+  aoSair(dispensado: boolean): void {
+    this.mostrado = false;
+    if (dispensado) this.dispensado = true;
+  }
+
+  private mostrar(mensagem: string): OQueFazerComOAviso {
+    this.mostrado = true;
+    return { tipo: "mostrar", texto: textoDoAvisoDeNaoSalvar(mensagem) };
+  }
+
+  private tirar(): OQueFazerComOAviso {
+    if (!this.mostrado) return null;
+    this.mostrado = false;
+    return { tipo: "tirar" };
+  }
+}

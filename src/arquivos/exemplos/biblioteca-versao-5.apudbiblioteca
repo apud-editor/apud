@@ -1,0 +1,853 @@
+{
+  "formato": "apud-biblioteca",
+  "versao": 5,
+  "obras": [
+    {
+      "codigo": "bt8dpp1ogxt4i",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bt8dpp1ogxt4i",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Lima",
+            "prenomes": "Ana"
+          },
+          {
+            "sobrenome": "Costa",
+            "prenomes": "Bruno"
+          },
+          {
+            "sobrenome": "Reis",
+            "prenomes": "Carla"
+          }
+        ],
+        "titulo": "Saúde mental na atenção básica",
+        "data": {
+          "ano": 2018
+        },
+        "cidade": "Porto Alegre",
+        "editora": "Artmed"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "lima2018",
+          "dados": "1qmt7ln5tzq",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bxonkwwdcub5a",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bxonkwwdcub5a",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Alves",
+            "prenomes": "Ana Maria"
+          },
+          {
+            "sobrenome": "Brito",
+            "prenomes": "Bruno"
+          },
+          {
+            "sobrenome": "Cunha",
+            "prenomes": "Carla"
+          },
+          {
+            "sobrenome": "Dias",
+            "prenomes": "Davi"
+          }
+        ],
+        "titulo": "Avaliação psicológica",
+        "data": {
+          "ano": 2022
+        },
+        "cidade": "São Paulo",
+        "editora": "Summus"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "alves2022",
+          "dados": "8fqqdwobaj",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bfaxkqv29kif6",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bfaxkqv29kif6",
+        "tipo": "capitulo",
+        "autores": [
+          {
+            "sobrenome": "Costa",
+            "prenomes": "Helena"
+          }
+        ],
+        "titulo": "O acolhimento no serviço de saúde mental",
+        "data": {
+          "ano": 2021
+        },
+        "cidade": "Porto Alegre",
+        "editora": "Artmed",
+        "paginas": "9-30",
+        "publicacao": {
+          "titulo": "Psicologia e saúde coletiva",
+          "subtitulo": "práticas no SUS",
+          "organizadores": [
+            {
+              "sobrenome": "Melo",
+              "prenomes": "Rui"
+            },
+            {
+              "sobrenome": "Nunes",
+              "prenomes": "Sara"
+            }
+          ]
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "costa2021",
+          "dados": "uw52k4ppip",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bw1dcnxi5eadf",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bw1dcnxi5eadf",
+        "tipo": "artigo",
+        "autores": [
+          {
+            "sobrenome": "Dias",
+            "prenomes": "Eva"
+          },
+          {
+            "sobrenome": "Lopes",
+            "prenomes": "Ivo"
+          }
+        ],
+        "titulo": "Vínculo terapêutico na atenção psicossocial",
+        "data": {
+          "ano": 2025,
+          "mes": 3
+        },
+        "paginas": "1-15",
+        "publicacao": {
+          "titulo": "Psicologia em Estudo",
+          "cidade": "Maringá",
+          "volume": "10",
+          "numero": "2"
+        },
+        "doi": "10.0000/pe.2025.0102",
+        "url": "https://doi.org/10.0000/pe.2025.0102",
+        "acesso": {
+          "ano": 2025,
+          "mes": 5,
+          "dia": 15
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "dias2025",
+          "dados": "8l3b2rxrvo",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bbjm8wgvmmiio",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bbjm8wgvmmiio",
+        "tipo": "artigo",
+        "autores": [
+          {
+            "sobrenome": "Ferraz",
+            "prenomes": "Lia"
+          }
+        ],
+        "titulo": "Grupos terapêuticos com adolescentes",
+        "data": {
+          "ano": 2024
+        },
+        "numeroEletronico": "e2024017",
+        "publicacao": {
+          "titulo": "Revista Brasileira de Psicoterapia",
+          "cidade": "Porto Alegre",
+          "volume": "26"
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "ferraz2024",
+          "dados": "2cwt6y9yv9h",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bxep9lcbesv3t",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bxep9lcbesv3t",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Souza",
+            "prenomes": "Maria"
+          }
+        ],
+        "titulo": "Clínica ampliada",
+        "data": {
+          "ano": 2020
+        },
+        "cidade": "São Paulo",
+        "editora": "Hucitec"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "souza2020a",
+          "dados": "lqurxzlv3g",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "b2e52z7m5gl4x",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "b2e52z7m5gl4x",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Souza",
+            "prenomes": "Maria"
+          }
+        ],
+        "titulo": "Escuta qualificada",
+        "data": {
+          "ano": 2020
+        },
+        "cidade": "São Paulo",
+        "editora": "Hucitec"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "souza2020b",
+          "dados": "19n76qqsg9q",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bvwvwr90820m8",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bvwvwr90820m8",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Silva",
+            "prenomes": "José"
+          }
+        ],
+        "titulo": "Psicopatologia descritiva",
+        "data": {
+          "ano": 2021
+        },
+        "cidade": "Barueri",
+        "editora": "Manole"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "silvaj2021",
+          "dados": "vf44fwewyw",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bqho8v8dw4h0w",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bqho8v8dw4h0w",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Silva",
+            "prenomes": "Marta"
+          }
+        ],
+        "titulo": "Psicoterapia breve",
+        "data": {
+          "ano": 2021
+        },
+        "cidade": "Barueri",
+        "editora": "Manole"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "silvam2021",
+          "dados": "1tw3e8cuhkt",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bmx0w6yko987k",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bmx0w6yko987k",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Rudio",
+            "prenomes": "Franz"
+          }
+        ],
+        "titulo": "Introdução ao projeto de pesquisa",
+        "data": {
+          "ano": 2002
+        },
+        "cidade": "Petrópolis",
+        "editora": "Vozes"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "rudio2002",
+          "dados": "1thq98sg6h1",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "b1rpph13x4ow1",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "b1rpph13x4ow1",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Rudio",
+            "prenomes": "Franz"
+          }
+        ],
+        "titulo": "Orientação não diretiva",
+        "data": {
+          "ano": 2003
+        },
+        "cidade": "Petrópolis",
+        "editora": "Vozes"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "rudio2003",
+          "dados": "1pudr4wqlpc",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bvvzyrf8qve8e",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bvvzyrf8qve8e",
+        "tipo": "livro",
+        "autores": [],
+        "titulo": "Guia de normalização de trabalhos acadêmicos",
+        "data": {
+          "ano": 2025
+        },
+        "cidade": "Curitiba",
+        "editora": "Editora Universitária"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "guia2025",
+          "dados": "cjqw4e1a0u",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bvkcmqcqf7bzz",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bvkcmqcqf7bzz",
+        "tipo": "livro",
+        "autores": [
+          {
+            "instituicao": "Associação Brasileira de Ensino de Psicologia"
+          }
+        ],
+        "titulo": "Diretrizes para o estágio em psicologia",
+        "data": {
+          "ano": 2023
+        },
+        "cidade": "Brasília",
+        "editora": "ABEP"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "abep2023",
+          "dados": "1eszkrggen0",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bmvx7n4hkryh6",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bmvx7n4hkryh6",
+        "tipo": "livro",
+        "autores": [
+          {
+            "instituicao": "INPSI"
+          }
+        ],
+        "titulo": "Censo da psicologia no Brasil",
+        "data": {
+          "ano": 2011
+        },
+        "cidade": "Rio de Janeiro",
+        "editora": "INPSI"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "inpsi2011",
+          "dados": "a2yvn7vk94",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bg5nikirdr0aj",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bg5nikirdr0aj",
+        "tipo": "lei",
+        "autores": [
+          {
+            "instituicao": "Brasil"
+          }
+        ],
+        "titulo": "Lei nº 10.216, de 6 de abril de 2001",
+        "data": {
+          "ano": 2001
+        },
+        "cidade": "Brasília, DF",
+        "editora": "Presidência da República",
+        "ementa": "Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais e redireciona o modelo assistencial em saúde mental",
+        "url": "https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm",
+        "acesso": {
+          "ano": 2025,
+          "mes": 5,
+          "dia": 15
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "brasil2001",
+          "dados": "1rkcoelpmrq",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "b7qa8nf2rtwwo",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "b7qa8nf2rtwwo",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Garcia",
+            "prenomes": "Paulo"
+          }
+        ],
+        "titulo": "Terapia cognitiva",
+        "data": {
+          "ano": 2015
+        },
+        "cidade": "Novo Hamburgo",
+        "editora": "Sinopsys"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "garcia2015",
+          "dados": "6k4u101y1w",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "by0rlqw142330",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "by0rlqw142330",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Smith",
+            "prenomes": "John"
+          }
+        ],
+        "titulo": "Clinical supervision in practice",
+        "data": {
+          "ano": 2019
+        },
+        "cidade": "New York",
+        "editora": "Northfield Press"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "smith2019",
+          "dados": "1i5p8bd6mrz",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bly647o8gzfor",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bly647o8gzfor",
+        "tipo": "site",
+        "autores": [
+          {
+            "sobrenome": "Morais",
+            "prenomes": "Tânia"
+          }
+        ],
+        "titulo": "Saúde mental de estudantes universitários",
+        "data": {
+          "ano": 2024,
+          "mes": 5,
+          "dia": 2
+        },
+        "cidade": "São Paulo",
+        "editora": "Portal Psicologia Hoje",
+        "url": "https://psicologiahoje.example.org/saude-mental-estudantes",
+        "acesso": {
+          "ano": 2025,
+          "mes": 5,
+          "dia": 15
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "morais2024",
+          "dados": "2eap7memdwt",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bee28tz5xi47l",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bee28tz5xi47l",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Moura",
+            "prenomes": "Lúcia"
+          }
+        ],
+        "titulo": "Memórias do hospício",
+        "dataIncerta": "[201-?]",
+        "editora": "Livraria Central"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "moura201x",
+          "dados": "16w6w0g70fq",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "b629nkhz2eb00",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "b629nkhz2eb00",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Pinto",
+            "prenomes": "Rosa"
+          }
+        ],
+        "titulo": "Cartas a uma jovem terapeuta",
+        "data": {
+          "ano": 2017
+        },
+        "cidade": "Recife"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "pinto2017",
+          "dados": "90qwbnmhb4",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "be38xrrfuysnk",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "be38xrrfuysnk",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Nunes",
+            "prenomes": "Teresa"
+          }
+        ],
+        "titulo": "Diário de campo",
+        "data": {
+          "ano": 2016
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "nunes2016",
+          "dados": "1ur30fsw658",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bcehhkpnmqvuz",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bcehhkpnmqvuz",
+        "tipo": "tese",
+        "autores": [
+          {
+            "sobrenome": "Freitas",
+            "prenomes": "Lucas Moreira de"
+          }
+        ],
+        "titulo": "A proteção social à população em situação de rua",
+        "subtitulo": "entre o direito e a tutela",
+        "data": {
+          "ano": 2017
+        },
+        "cidade": "Londrina",
+        "editora": "Universidade Estadual de Londrina",
+        "folhas": "312",
+        "tipoDoTrabalho": "Tese",
+        "grau": "Doutorado em Serviço Social",
+        "url": "https://repositorio.example.org/freitas2017",
+        "acesso": {
+          "ano": 2026,
+          "mes": 5,
+          "dia": 20
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "freitas2017",
+          "dados": "2gnkc4cy34v",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bfhyzc2cvpqys",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bfhyzc2cvpqys",
+        "tipo": "relatorio",
+        "autores": [
+          {
+            "sobrenome": "Nogueira",
+            "prenomes": "Marcos"
+          }
+        ],
+        "titulo": "Estimativa da população em situação de rua no Brasil",
+        "data": {
+          "ano": 2023
+        },
+        "cidade": "Brasília",
+        "editora": "Instituto de Pesquisa Social",
+        "serie": "Nota Técnica",
+        "numeroNaSerie": "103"
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "nogueira2023",
+          "dados": "1iht0wl2qy3",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "b78s3wsmpjfvk",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "b78s3wsmpjfvk",
+        "tipo": "noticia",
+        "autores": [],
+        "titulo": "Abrigo municipal amplia vagas no inverno",
+        "data": {
+          "ano": 2024,
+          "mes": 7,
+          "dia": 3
+        },
+        "publicacao": {
+          "titulo": "Jornal do Litoral",
+          "cidade": "Itajaí"
+        },
+        "url": "https://jornaldolitoral.example.org/abrigo",
+        "acesso": {
+          "ano": 2024,
+          "mes": 7,
+          "dia": 3
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "abrigo2024",
+          "dados": "1rz25iux2h1",
+          "revisao": 1
+        }
+      ]
+    },
+    {
+      "codigo": "bv4bx04e0ow67",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-10T14:00:00.000Z",
+      "modificadaEm": "2026-12-10T14:00:00.000Z",
+      "obra": {
+        "id": "bv4bx04e0ow67",
+        "tipo": "rede-social",
+        "autores": [
+          {
+            "sobrenome": "Prado",
+            "prenomes": "Juliana"
+          }
+        ],
+        "titulo": "Acolhimento na orla: nossa equipe está nas ruas",
+        "data": {
+          "ano": 2025,
+          "mes": 2,
+          "dia": 16
+        },
+        "perfil": "@juprado",
+        "tipoDaPostagem": "Vídeo",
+        "publicacao": {
+          "titulo": "Instagram"
+        },
+        "url": "https://www.instagram.com/reel/exemplo/",
+        "acesso": {
+          "ano": 2026,
+          "mes": 5,
+          "dia": 20
+        }
+      },
+      "origens": [
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "prado2025",
+          "dados": "13aak8muitp",
+          "revisao": 1
+        },
+        {
+          "trabalho": "2026-11-24T12:00:00.000Z",
+          "obra": "teles2024",
+          "dados": "118psbz1seu",
+          "revisao": 1
+        }
+      ]
+    }
+  ],
+  "juntadas": {
+    "bv9ofe6l8wtco": "bv4bx04e0ow67"
+  },
+  "apagadas": [
+    "b0xa7qjbrrjom"
+  ]
+}
