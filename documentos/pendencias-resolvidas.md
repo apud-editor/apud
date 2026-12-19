@@ -798,3 +798,13 @@ Eram os itens 16, 24, 29, 33, 36(c) e 39(b), e a dica do mouse do item 20, de `p
 - **O ícone de "Depois do texto"** no Editor de modelo (item 39b): segue o `apendice` (decidido no Projeto).
 - **Os oito ícones que faltavam no menu Inserir** (pedido do Francisco no fecho): Quadro, Cronograma, Epígrafe, Referência cruzada, Referência da obra, Marcar no índice, Idioma do trecho e Espaço (`src/editor/lista-de-inserir.test.ts`).
 
+## Resolvidas na R7c, a lista final da revisão (19/12/2026)
+A R7c não mudou código: fechou as pendências que a revisão final (R7a e R7b, `documentos/revisao-final/`) conferiu no app e achou resolvidas.
+- **O título de um .docx sem título declarado** (R2d, item 2): a janela Importar mostra o título lido (o nome do arquivo, no `zotero.docx`) num campo que se edita antes de criar (R7b).
+- **O foco dentro do assistente** (R2d, item 3): "Novo trabalho" é uma janela só e abre com o foco no título (R7b).
+- **O que a R4b-6 deixou pronto para desenhar em código** (item 20): o ícone das Preferências está na barra das três abas, o sinal de "Selecionar" é um só em todas as telas, as etiquetas têm o canto de 6 px, e o Editor de modelo tem o índice que recolhe e "Só o que mudou" (R7a e R7b). O sinal de "Selecionar" vira quadrado por decisão do Francisco de 19/12/2026: é a linha 41 da lista final.
+- **As prévias de trabalhos apagados na subpasta "Prévias"** (item 25): são pequenas, ninguém as vê e não atrapalham (R7b).
+- **O "Reduzir o movimento" ligado no meio de uma animação** (item 36, a e b): dura menos de 2 s; com o interruptor ligado antes, nenhum elemento tem transição nem animação (medido pela R7a no menu, na gaveta e na tela, e pela R7b nas telas dela).
+- **As setas da banca** (item 37, f): já são os ícones `subir` e `descer` (`MembrosDaBanca.tsx`); o texto da pendência estava velho (R7a).
+- **A obra "parecida" no Importar** (item 41, c): fecha como está. No uso, a repetida vem desmarcada na Biblioteca e marcada para "usar a que já está" dentro de um trabalho, e a falta da "parecida" não atrapalhou (R7b).
+- **A janelinha da referência ao rolar o texto** (item 42, d): ela acompanha a referência ao rolar, e não fica solta (R7a).
