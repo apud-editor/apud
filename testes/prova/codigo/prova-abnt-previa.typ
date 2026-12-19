@@ -2,7 +2,7 @@
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
-  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } },
+  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { { place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))); [#metadata(counter(page).display("1")) <apud-numero-da-folha>] } } },
 )
 #set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
 #set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
@@ -286,3 +286,4 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
 }
 
 #context [#metadata(query(<apud-bloco>).map(m => { let p = m.location().position(); (m.value, p.page, p.y / 1pt) })) <apud-posicoes>]
+#context [#metadata(query(<apud-numero-da-folha>).map(m => (m.location().page(), m.value))) <apud-numeros>]

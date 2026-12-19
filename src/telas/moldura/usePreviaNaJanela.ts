@@ -54,3 +54,15 @@ export function usePreviaNaJanela(previaAberta: boolean, janela: number): Previa
   const mostrar = useCallback((v: VistaDaPrevia) => setVista(v), []);
   return { ampliacao: ampliacaoDaPrevia(janela, previaAberta && ampliada), alternar, reduzir, vista: previaAberta && noLugar ? vista : null, mostrar };
 }
+
+/**
+ * Para onde vai o foco quando a troca "Texto | Prévia" muda (R8d): mostrando a Prévia, para a troca (o texto, escondido, não
+ * pode receber o que se digita); voltando ao texto, ou alargando a janela com a Prévia à mostra (a troca some com o foco
+ * nela), o cursor volta ao texto onde estava. null: o foco fica onde está.
+ */
+export function focoNaTroca(antes: VistaDaPrevia | null, agora: VistaDaPrevia | null, naPrevia: boolean, noCorpo: boolean): "troca" | "texto" | null {
+  if (agora === antes) return null;
+  if (agora === "previa") return naPrevia ? null : "troca";
+  if (antes === "previa" && (agora === "texto" ? naPrevia || noCorpo : noCorpo)) return "texto";
+  return null;
+}

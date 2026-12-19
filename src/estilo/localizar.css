@@ -31,8 +31,10 @@
 .localizar--barra {
   width: 380px;
 }
+/* O cartão tem 312 px: com a borda direita a 28 px da do texto (além da barra de rolagem), ele não cobre a ponta das linhas
+   do texto de 1366 px para cima (R8d, linha 26; com 340 px, cobria 6 px a 1400 px e 23 a 1366). */
 .localizar--cartao {
-  width: 340px;
+  width: 312px;
   flex-direction: column;
   align-items: stretch;
   gap: var(--esp-8);
@@ -95,4 +97,12 @@
 .texto .achado.achado-atual {
   background: var(--achado-atual);
   outline: 1px solid var(--achado-contorno);
+}
+
+/* A linha de apoio do cartão: quantas palavras achadas o "Substituir" pula (nas citações e nas referências; R8d). */
+.localizar__apoio {
+  margin: calc(var(--esp-4) * -1) 0 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
 }

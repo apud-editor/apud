@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ampliacaoDaPrevia, lugarDoTexto, rolagemParaManterOCursor, tiraAEstrutura } from "./lugar-do-texto";
+import { ampliacaoDaPrevia, JANELA_DA_PREVIA_AO_LADO, JANELA_ESTREITA, larguraDaPreviaAoLado, lugarDoTexto, previaNoLugarDoTexto, rolagemParaManterOCursor, tiraAEstrutura } from "./lugar-do-texto";
 
 describe("onde o texto fica (R6a)", () => {
   it("a 1400 px, com a Estrutura e nada à direita: 580 px numa área de 708", () => {
@@ -44,46 +44,64 @@ describe("onde o texto fica (R6a)", () => {
     expect(lugarDoTexto({ janela: 1400, estrutura: true, direita: "previa" })).toMatchObject({ estrutura: "fora", direita: 560, coluna: 580 });
   });
 
-  describe("a Prévia (R6e)", () => {
+  describe("a Prévia (R6e; R8d: ela nunca cobre o texto)", () => {
     it("a 1400 px ela fica ao lado do texto, com 560 px, e o texto desliza", () => {
       const l = lugarDoTexto({ janela: 1400, estrutura: true, direita: "previa" });
       expect(l).toMatchObject({ estrutura: "fora", direita: 560, coluna: 580 });
-      expect(l.previa).toEqual({ camada: false, ampliada: false, largura: 560 });
+      expect(l.previa).toEqual({ camada: false, ampliada: false, largura: 560, noLugar: false, vista: null });
     });
 
     it("a 1400 px, \"Ampliar\" mostra a página no tamanho real (834 px) por cima do texto, e o texto não se mexe", () => {
       const sem = lugarDoTexto({ janela: 1400, estrutura: true, direita: "previa" });
       const com = lugarDoTexto({ janela: 1400, estrutura: true, direita: "previa", previaAmpliada: true });
-      expect(com.previa).toEqual({ camada: true, ampliada: true, largura: 834 });
+      expect(com.previa).toEqual({ camada: true, ampliada: true, largura: 834, noLugar: false, vista: null });
       expect({ ...com, previa: null }).toEqual({ ...sem, previa: null });
     });
 
-    it("a 1360 px (o menor da janela larga) a página ampliada cabe", () => {
-      expect(lugarDoTexto({ janela: 1360, estrutura: true, direita: "previa", previaAmpliada: true }).previa?.largura).toBe(834);
-    });
-
-    it("abaixo de 1360 px ela abre por cima do texto, com 560 px, e nada se mexe: nem o texto, nem a Estrutura", () => {
-      for (const janela of [1000, 1180, 1359]) {
-        const sem = lugarDoTexto({ janela, estrutura: true, direita: null });
-        const com = lugarDoTexto({ janela, estrutura: true, direita: "previa" });
-        expect(com.previa, String(janela)).toEqual({ camada: true, ampliada: false, largura: 560 });
-        expect({ ...com, previa: null }, String(janela)).toEqual({ ...sem, previa: null });
-        expect(com.estrutura).toBe("ao-lado");
-        expect(com.direita).toBe(0);
+    it("de 1200 a 1359 px ela fica ao lado do texto (antes, por cima dele) e tira a Estrutura", () => {
+      for (const janela of [1200, 1280, 1300, 1359]) {
+        const l = lugarDoTexto({ janela, estrutura: true, direita: "previa" });
+        expect(l.previa?.camada, String(janela)).toBe(false);
+        expect(l.estrutura, String(janela)).toBe("fora");
+        expect(l.direita, String(janela)).toBeGreaterThan(0);
       }
     });
 
-    it("abaixo de 1360 px, \"Ampliar\" põe a Prévia no lugar do texto: a largura do que sobra ao lado da Estrutura e da tira", () => {
-      expect(lugarDoTexto({ janela: 1000, estrutura: true, direita: "previa", previaAmpliada: true }).previa).toEqual({ camada: true, ampliada: true, largura: 1000 - 48 - 256 });
-      // Sem a Estrutura, o lugar do texto é a janela toda menos a tira.
-      expect(lugarDoTexto({ janela: 1000, estrutura: false, direita: "previa", previaAmpliada: true }).previa).toEqual({ camada: true, ampliada: true, largura: 1000 - 48 });
+    it("de 1200 a 1359 px o texto nunca fica com menos de 500 px nem a margem com menos de 50: quem encolhe é a Prévia", () => {
+      for (let janela = 1200; janela < 1360; janela++) {
+        const l = lugarDoTexto({ janela, estrutura: true, direita: "previa" });
+        expect(l.coluna, String(janela)).toBeGreaterThanOrEqual(500);
+        expect(l.margem, String(janela)).toBeGreaterThanOrEqual(50);
+        expect(l.coluna + 2 * l.margem + l.direita + 48, String(janela)).toBeLessThanOrEqual(janela);
+        expect(l.direita, String(janela)).toBeLessThanOrEqual(560);
+      }
+      // A conta a 1200 px é justa: 500 + 50 + 50 de texto, 48 da tira, e 552 para a Prévia.
+      expect(lugarDoTexto({ janela: 1200, estrutura: true, direita: "previa" })).toMatchObject({ coluna: 500, margem: 50, direita: 552 });
+      expect(larguraDaPreviaAoLado(1280)).toBe(560);
     });
 
-    it("a Prévia ampliada nunca fica menor que a aberta", () => {
-      for (const janela of [900, 1000, 1359, 1360, 1920]) for (const estrutura of [true, false]) {
-        const a = lugarDoTexto({ janela, estrutura, direita: "previa", previaAmpliada: true }).previa!;
-        expect(a.largura, `${janela} ${estrutura}`).toBeGreaterThanOrEqual(560);
+    it("abaixo de 1200 px ela ocupa o lugar do texto (da tira para a esquerda), a Estrutura sai e o texto não se mexe", () => {
+      for (const janela of [900, 1000, 1180, 1199]) {
+        const l = lugarDoTexto({ janela, estrutura: true, direita: "previa" });
+        expect(l.previa, String(janela)).toEqual({ camada: true, ampliada: false, largura: janela - 48, noLugar: true, vista: "previa" });
+        expect(l.estrutura).toBe("fora");
+        expect(l.direita).toBe(0);
+        // O texto fica onde estaria sem nada à direita e sem a Estrutura.
+        expect({ ...l, previa: null }).toEqual({ ...lugarDoTexto({ janela, estrutura: false, direita: null }), previa: null });
       }
+    });
+
+    it("abaixo de 1200 px, com \"Texto\" escolhido na troca, a Prévia fica montada, e o texto é o mesmo", () => {
+      const previa = lugarDoTexto({ janela: 1000, estrutura: true, direita: "previa", vistaDaPrevia: "previa" });
+      const texto = lugarDoTexto({ janela: 1000, estrutura: true, direita: "previa", vistaDaPrevia: "texto" });
+      expect(texto.previa?.vista).toBe("texto");
+      expect({ ...texto, previa: null }).toEqual({ ...previa, previa: null });
+    });
+
+    it("abaixo de 1200 px não há \"Ampliar\"", () => {
+      expect(lugarDoTexto({ janela: 1000, estrutura: true, direita: "previa", previaAmpliada: true }).previa).toMatchObject({ ampliada: false, noLugar: true });
+      expect(ampliacaoDaPrevia(1199, true)).toBeNull();
+      expect(ampliacaoDaPrevia(1200, true)).toBe("real");
     });
 
     it("só a Prévia tem o que mostrar (a coluna e o nada não têm)", () => {
@@ -92,18 +110,20 @@ describe("onde o texto fica (R6a)", () => {
       expect(lugarDoTexto({ janela: 1400, estrutura: true, direita: "coluna", previaAmpliada: true }).previa).toBeNull();
     });
 
-    it("a Prévia tira a Estrutura só na janela larga; por cima do texto, a Estrutura fica", () => {
-      expect(tiraAEstrutura(1400, "previa")).toBe(true);
-      expect(tiraAEstrutura(1360, "previa")).toBe(true);
-      expect(tiraAEstrutura(1359, "previa")).toBe(false);
-      expect(tiraAEstrutura(1000, "previa")).toBe(false);
+    it("a Prévia sempre tira a Estrutura; as colunas, só na janela estreita (1360 continua valendo para elas)", () => {
+      for (const janela of [1000, 1199, 1200, 1359, 1360, 1400]) expect(tiraAEstrutura(janela, "previa"), String(janela)).toBe(true);
+      expect(tiraAEstrutura(1359, "coluna")).toBe(true);
+      expect(tiraAEstrutura(1360, "coluna")).toBe(false);
+      expect(JANELA_ESTREITA).toBe(1360);
+      expect(JANELA_DA_PREVIA_AO_LADO).toBe(1200);
+      expect(previaNoLugarDoTexto(1199)).toBe(true);
+      expect(previaNoLugarDoTexto(1200)).toBe(false);
     });
 
-    it("a página: 1,25 vez maior no lugar do texto (abaixo de 1360 px) e no tamanho real na janela larga", () => {
+    it("a página ampliada: o tamanho real, de 1200 px para cima", () => {
       expect(ampliacaoDaPrevia(1400, false)).toBeNull();
       expect(ampliacaoDaPrevia(1400, true)).toBe("real");
-      expect(ampliacaoDaPrevia(1000, true)).toBe("no-lugar");
-      expect(ampliacaoDaPrevia(1359, false)).toBeNull();
+      expect(ampliacaoDaPrevia(1280, true)).toBe("real");
     });
   });
 

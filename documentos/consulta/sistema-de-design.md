@@ -210,7 +210,7 @@ Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas j
 | Barra de estado | 30 px |
 | Estrutura | 256 px |
 | Referências e Opções do bloco | 400 px (340 px na janela de 1000 px) |
-| Prévia | 560 px; abaixo de 1360 px de janela, abre por cima do texto |
+| Prévia | 560 px; de 1200 a 1359 px de janela, ao lado do texto (encolhe até 552 px); abaixo de 1200 px, no lugar do texto, com a troca "Texto \| Prévia" (`EscolhaEntrePoucas`) no alto (R8d) |
 | Tira de ícones da direita | 48 px |
 | Cabeçalho de gaveta | 40 px |
 | Coluna do texto | 580 px, numa área de 708 px; nunca menos de 500 px |

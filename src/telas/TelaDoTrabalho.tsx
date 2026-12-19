@@ -32,7 +32,7 @@ import { AvisoDeNaoSalvar, motivoDaFalha, type OQueFazerComOAviso } from "../arq
 import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
 import Previa from "./Previa";
-import { usePreviaNaJanela } from "./moldura/usePreviaNaJanela";
+import { focoNaTroca, usePreviaNaJanela } from "./moldura/usePreviaNaJanela";
 import { useLarguraDaJanela } from "./moldura/useLarguraDaJanela";
 import { ligarOEscDaPrevia } from "./moldura/esc-da-previa";
 import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
@@ -568,9 +568,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     const antes = vistaAntes.current;
     vistaAntes.current = previaNaJanela.vista;
     if (previaNaJanela.vista === antes) return;
-    const naPrevia = !!document.activeElement?.closest?.(".previa");
-    if (previaNaJanela.vista === "previa" && !naPrevia) document.querySelector<HTMLElement>('.previa .previa-troca [role="radio"][aria-checked="true"]')?.focus();
-    else if (previaNaJanela.vista === "texto" && antes === "previa" && (naPrevia || document.activeElement === document.body)) comandos.current?.devolverOCursor();
+    const foco = focoNaTroca(antes, previaNaJanela.vista, !!document.activeElement?.closest?.(".previa"), document.activeElement === document.body);
+    if (foco === "troca") document.querySelector<HTMLElement>('.previa .previa-troca [role="radio"][aria-checked="true"]')?.focus();
+    else if (foco === "texto") comandos.current?.devolverOCursor();
   }, [previaNaJanela.vista]);
   useEffect(
     () =>

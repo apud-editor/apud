@@ -8,12 +8,12 @@ import { createRoot, type Root } from "react-dom/client";
 const svg = (n: number) =>
   `<svg class="typst-doc" viewBox="0 0 596 1700">${Array.from({ length: n }, (_, i) => `<g class="typst-page" transform="translate(0, ${i * 858})" data-page-width="596" data-page-height="842"><g></g></g>`).join("")}</svg>`;
 
-const motorDeMentira = vi.hoisted(() => ({ segurar: false, liberar: () => {} }));
+const motorDeMentira = vi.hoisted(() => ({ segurar: false, liberar: () => {}, numeros: [] as [number, string][] }));
 vi.mock("../conversor/motor", () => ({
   motor: {
     previa: async () => {
       if (motorDeMentira.segurar) await new Promise<void>((ok) => (motorDeMentira.liberar = ok));
-      return { svg: svg(3), posicoes: [] };
+      return { svg: svg(3), posicoes: [], numeros: motorDeMentira.numeros };
     },
     fontesDoComputador: [],
   },
@@ -79,8 +79,6 @@ describe("a Prévia refeita (R6e)", () => {
     expect(botao(container, "Ampliar")).toBeUndefined();
     expect(botao(container, "Reduzir")?.getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector(".previa")?.getAttribute("data-ampliada")).toBe("real");
-    await rerender(<Previa {...props()} ampliada="no-lugar" aoAmpliar={aoAmpliar} />);
-    expect(container.querySelector(".previa")?.getAttribute("data-ampliada")).toBe("no-lugar");
   });
 
   it("sem o botão de ampliar (quem usa a Prévia sem a moldura), ele não aparece", async () => {
@@ -120,9 +118,9 @@ describe("a Prévia refeita (R6e)", () => {
     }
   });
 
-  it("as páginas chegam: o alto diz \"Página 1 de 3\" e cada página ganha uma folha branca atrás, em porcentagem do desenho", async () => {
+  it("as páginas chegam: o alto diz \"Folha 1 de 3\" (a folha não tem número impresso) e cada página ganha uma folha branca atrás, em porcentagem do desenho", async () => {
     const { container } = await render(<Previa {...props()} />);
-    expect(container.querySelector(".md-gaveta__apoio")?.textContent).toBe("Página 1 de 3");
+    expect(container.querySelector(".md-gaveta__apoio")?.textContent).toBe("Folha 1 de 3");
     const folhas = Array.from(container.querySelectorAll<HTMLElement>(".previa-folhas > .previa-folha"));
     expect(folhas).toHaveLength(3);
     // 3 páginas de 842 pt com 16 pt entre elas: 2 × 858 + 842 = 2558 pt
@@ -132,5 +130,43 @@ describe("a Prévia refeita (R6e)", () => {
     expect(folhas[0].style.width).toBe("100%");
     // O desenho do Typst e as folhas ficam na mesma caixa, as folhas por baixo.
     expect(container.querySelector(".previa-paginas")?.firstElementChild?.className).toBe("previa-folhas");
+  });
+
+  it("o alto mostra primeiro o número impresso na folha e, depois, a conta das folhas (R8d, linha 61)", async () => {
+    motorDeMentira.numeros = [[1, "ii"], [2, "3"]];
+    try {
+      const { container } = await render(<Previa {...props()} />);
+      expect(container.querySelector(".md-gaveta__apoio")?.textContent).toBe("Página ii · folha 1 de 3");
+    } finally {
+      motorDeMentira.numeros = [];
+    }
+  });
+});
+
+describe("a Prévia no lugar do texto, abaixo de 1200 px (R8d, linha 25)", () => {
+  const radios = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLButtonElement>('.previa-troca [role="radio"]'));
+
+  it("a troca \"Texto | Prévia\" toma o lugar do título (que fica para o leitor de tela), e \"Ampliar\" não aparece", async () => {
+    const aoMudar = vi.fn();
+    const { container } = await render(<Previa {...props()} troca={{ vista: "previa", aoMudar }} />);
+    expect(radios(container).map((r) => r.textContent)).toEqual(["Texto", "Prévia"]);
+    expect(radios(container)[1]!.getAttribute("aria-checked")).toBe("true");
+    expect(container.querySelector(".md-gaveta__cabecalho h2")?.className).toBe("ap-so-leitor");
+    expect(botao(container, "Ampliar")).toBeUndefined();
+    expect(botao(container, "Atualizar")).toBeTruthy();
+    expect(container.querySelector(".previa")?.hasAttribute("data-no-lugar")).toBe(true);
+    await act(async () => radios(container)[0]!.click());
+    expect(aoMudar).toHaveBeenCalledWith("texto");
+  });
+
+  it("com \"Texto\" escolhido, só a troca e o ✕ ficam no alto; as páginas continuam montadas (a página não se perde)", async () => {
+    const aoFechar = vi.fn();
+    const { container } = await render(<Previa {...props({ aoFechar })} troca={{ vista: "texto", aoMudar: () => {} }} />);
+    expect(container.querySelector(".previa")?.getAttribute("data-vista")).toBe("texto");
+    expect(botao(container, "Atualizar")).toBeUndefined();
+    expect(container.querySelector(".md-gaveta__apoio")).toBeNull();
+    expect(container.querySelector(".previa-paginas")).not.toBeNull();
+    await act(async () => botao(container, "Fechar a Prévia")!.click());
+    expect(aoFechar).toHaveBeenCalledTimes(1);
   });
 });
