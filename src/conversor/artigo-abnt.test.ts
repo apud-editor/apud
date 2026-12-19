@@ -60,7 +60,7 @@ describe("o artigo em ABNT nasce com o título e a autoria no alto do texto (R8f
     // As peças da NBR 6022: o título com o subtítulo, os autores e a afiliação. A disciplina, o professor e a data de
     // entrega (do Em branco, para o trabalho de estudante da APA) não aparecem, nem para preencher.
     const faixas = faixasDoModelo(abnt.modelo, "paginaDeTitulo", novo(abnt, "artigo", UM_AUTOR).dados);
-    const pecas = [...faixas.topo, ...faixas.meio, ...faixas.pe].map((p) => (p.tipo === "dado" ? p.campo : p.tipo));
+    const pecas = [...faixas.topo, ...faixas.meio, ...faixas.pe].map((p): string => (p.tipo === "dado" ? p.campo : p.tipo));
     expect(pecas.filter((p) => p !== "espaco")).toEqual(["titulo", "subtitulo", "autores", "afiliacao"]);
   });
 
