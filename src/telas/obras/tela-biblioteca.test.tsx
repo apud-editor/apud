@@ -117,6 +117,17 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(botao("Voltar a “Relatório”")).toBeUndefined();
   });
 
+  // R8e (linha 37 da lista final): a obra sem autor aparece pelo título, como na gaveta e na norma, e não como "(sem autor)".
+  it("a obra sem autor aparece pelo título, com “sem autor” embaixo", async () => {
+    const g = gravarNaBiblioteca(montar().b, { id: "lei", tipo: "livro", autores: [], titulo: "Manual de redação", data: { ano: 2020 } } as unknown as Referencia, { trabalho: "solta", doTrabalho: [], agora: AGORA, sorteio: proximo });
+    gravada = escreverBiblioteca(g.biblioteca);
+    await desenhar();
+    const linha = linhas().find((l) => l.textContent?.includes("Manual de redação"))!;
+    expect(linha.querySelector(".ob-linha__nome")?.textContent).toBe("Manual de redação (2020)");
+    expect(linha.querySelector(".ob-linha__titulo")?.textContent).toBe("sem autor");
+    expect(div.textContent).not.toContain("(sem autor)");
+  });
+
   it("“Usada em” com um trabalho o abre; com dois, a lista dos nomes, e cada nome abre o trabalho", async () => {
     await desenhar();
     await clicar(item("Escuta no CAPS").querySelector(".ob-usada"));

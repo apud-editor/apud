@@ -210,11 +210,18 @@ interface Props {
   nomeDoQueVolta?: string;
   /** As ações raras ou que apagam, no "⋯" do pé (as peças da folha: escrever só aqui, apagar). */
   mais?: ReactNode;
+  /**
+   * O ⚙ muda só este bloco (R8e, linha 8; decisão do Francisco de 14/12/2026: a escolha "Só este / Iguais" é da barra):
+   * o título ganha "Só este" ao lado. Não vale no Editor de modelo, onde tudo muda o modelo, nem quando alguma linha muda
+   * todos os iguais (a folha que separa os apêndices, que diz isso no nome).
+   */
+  soEste?: boolean;
 }
 
-export function JanelinhaDeAjustes({ nome, ancora, linhas, aoEscolher, excecoes, aoVoltar, aoAvancadas, aoFechar, erro, devolverFoco, extras, nomeDoQueVolta = "modelo", mais }: Props) {
+export function JanelinhaDeAjustes({ nome, ancora, linhas, aoEscolher, excecoes, aoVoltar, aoAvancadas, aoFechar, erro, devolverFoco, extras, nomeDoQueVolta = "modelo", mais, soEste }: Props) {
+  const dizSoEste = !!soEste && !linhas.some((l) => l.opcoes.some((o) => o.todosEm));
   return (
-    <Janelinha nome={`Ajustes: ${nome}`} titulo={nome} ancora={ancora} aoFechar={aoFechar} largura={340} devolverFoco={devolverFoco}>
+    <Janelinha nome={`Ajustes: ${nome}`} titulo={nome} apoio={dizSoEste ? "Só este" : undefined} ancora={ancora} aoFechar={aoFechar} largura={340} devolverFoco={devolverFoco}>
       <LinhasDoEngrenagem linhas={linhas} aoEscolher={aoEscolher} />
       {erro ? (
         <p className="aj-erro" role="alert">

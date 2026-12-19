@@ -101,6 +101,24 @@
   background: color-mix(in srgb, var(--perigo) 76%, var(--texto));
 }
 
+/* Quieto que apaga (R8e, linha 40 da lista final): "Remover nota", "Remover citação". Letra em `perigo`, sem fundo nem
+   borda, porque o Ctrl+Z desfaz; com o mouse, o fundo `hover-perigo`, como no menu. O vermelho cheio é do que não tem volta. */
+.ap-botao[data-variante="quieto-perigoso"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--perigo);
+}
+.ap-botao[data-variante="quieto-perigoso"] > .ap-icone {
+  color: inherit;
+}
+.ap-botao[data-variante="quieto-perigoso"]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  background: var(--hover-perigo);
+}
+.ap-botao[data-variante="quieto-perigoso"]:disabled {
+  border-color: transparent;
+  background: transparent;
+}
+
 /* Sem poder mexer: o cinza apagado, igual ao do interruptor. */
 .ap-botao:disabled {
   border-color: var(--apagado);

@@ -17,7 +17,7 @@ import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { noPonto } from "../pecas/posicao";
 import type { Ancora } from "../pecas/useFlutuar";
-import { campoParaNota, notaParaCampo, oQueFazOEsc, type EstadoDaJanelaDaNota } from "./notas";
+import { campoParaNota, notaParaCampo, oQueFazOEsc, type EstadoDaJanelaDaNota, type RascunhoDaNota } from "./notas";
 import { prenderTab } from "./foco";
 import type { MudarTodos } from "./Ajustes";
 import { LinhasDoEngrenagem, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
@@ -54,10 +54,16 @@ export interface CitarNaNota {
 
 interface Props {
   estado: EstadoDaJanelaDaNota;
-  /** `painel`: depois de salvar, abre o painel completo no modo dado ("Mais opções…"). */
-  aoConfirmar: (nota: NotaDeRodape, opcoes?: { painel?: AplicarA }) => void;
+  /**
+   * `painel`: depois de salvar, abre o painel completo no modo dado ("Mais opções…"). `todos`: o que foi escolhido em
+   * "Iguais" (R8e: espera o "Salvar" como o resto), para gravar no mesmo passo do Ctrl+Z que a nota.
+   */
+  aoConfirmar: (nota: NotaDeRodape, opcoes?: { painel?: AplicarA; todos?: Escrita }) => void;
   aoRemover: () => void;
+  /** Fecha sem gravar ("Cancelar", ou nada mudou). */
   aoFechar: () => void;
+  /** Fechou sem gravar (o Esc, o ✕, o clique fora) com algo mudado: o rascunho, para o aviso "Nota não salva" (R8e). */
+  aoGuardarRascunho?: (r: RascunhoDaNota) => void;
   /** O modelo do trabalho e "Todos os iguais": os ajustes da nota no PDF (tamanho e espaçamento). Sem isto, a janela não os mostra. */
   titulos?: TitulosDoTrabalho;
   aoMudarTodos?: MudarTodos;
@@ -68,14 +74,25 @@ interface Props {
 }
 
 
-/** A janela da nota de rodapé: abre pela barra "/", pelo botão "Nota de rodapé" ou ao clicar no número de uma nota. */
-export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar, titulos, aoMudarTodos, citar, ancora }: Props) {
+/**
+ * A janela da nota de rodapé: abre pela barra "/", pelo botão "Nota de rodapé" ou ao clicar no número de uma nota. É uma
+ * janelinha de escrever (R8e, linha 6 da lista final; decisão do Francisco de 19/12/2026): só "Salvar" ("Inserir nota",
+ * numa nota nova) e o Enter gravam. O Esc, o ✕ e o clique fora fecham sem gravar; com algo mudado, fica o rascunho, com o
+ * aviso "Nota não salva" e "Continuar". "Cancelar" descarta calado. Uma nota nova descartada não deixa número no texto.
+ */
+export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar, aoGuardarRascunho, titulos, aoMudarTodos, citar, ancora }: Props) {
   const [erro, setErro] = useState<string | null>(null);
-  // Os ajustes desta nota no PDF: "só esta" fica aqui até Salvar; "todos os iguais" vale na hora.
-  const [excecoes, setExcecoes] = useState<Excecoes | undefined>(estado.nota?.excecoes ?? undefined);
-  const [mudouExcecoes, setMudouExcecoes] = useState(false);
+  const retomado = estado.rascunho;
+  // Os ajustes desta nota no PDF: "só esta" e "Iguais" ficam aqui até Salvar (R8e; antes, "Iguais" valia na hora).
+  const [excecoes, setExcecoes] = useState<Excecoes | undefined>(retomado ? retomado.excecoes : (estado.nota?.excecoes ?? undefined));
+  const [mudouExcecoes, setMudouExcecoes] = useState(retomado?.mudouExcecoes ?? false);
   const edicao = useEdicaoDoModelo();
-  const [aplicarA, setAplicarA] = useState<AplicarA>(estado.nota?.excecoes && !edicao ? "este" : "todos");
+  const [aplicarA, setAplicarA] = useState<AplicarA>(retomado?.aplicarA ?? (estado.nota?.excecoes && !edicao ? "este" : "todos"));
+  /**
+   * O que foi escolhido em "Iguais" e ainda não salvo, escrito como se fosse "só esta" sobre o modelo de agora: a janelinha
+   * mostra o valor novo, e o que volta ao do modelo sai sozinho. No "Salvar", vira as escolhas do trabalho.
+   */
+  const [todos, setTodos] = useState<Excecoes | undefined>(() => (retomado?.todos.length ? Object.fromEntries(retomado.todos) : undefined));
   const [avisos, setAvisos] = useState<string[]>([]);
   const [erroDoAjuste, setErroDoAjuste] = useState<string | null>(null);
   const janela = useRef<HTMLFormElement>(null);
@@ -118,7 +135,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   };
   const campo = useEditor({
     extensions: [...extensoes],
-    content: notaParaCampo(estado.nota),
+    content: (retomado?.conteudo as ReturnType<typeof notaParaCampo> | undefined) ?? notaParaCampo(estado.nota),
     autofocus: "end",
     editorProps: {
       attributes: () => ({ class: "campo-da-nota", "aria-label": "Texto da nota de rodapé", lang: idiomaDoTexto() }),
@@ -160,7 +177,8 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
       return;
     }
     // Com o campo `excecoes` (mesmo vazio), a nota troca o "só esta"; sem ele, ela fica como estava.
-    aoConfirmar(mudouExcecoes ? { ...nota, excecoes } : nota, opcoes);
+    const escritaDosTodos: Escrita = Object.entries(todos ?? {});
+    aoConfirmar(mudouExcecoes ? { ...nota, excecoes } : nota, { ...opcoes, ...(escritaDosTodos.length ? { todos: escritaDosTodos } : {}) });
   };
   confirmarRef.current = () => confirmar();
 
@@ -170,7 +188,14 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   );
   const modelo = titulos?.modelo;
   const blocoDaNota: BlocoAjustavel = { elemento: ELEMENTO_DA_NOTA, tipo: "nota", excecoes };
-  const linhasDoAjuste = modelo && titulos && editando ? linhasDaJanelinha(modelo, titulos.tipo, blocoDaNota, aplicarA) : [];
+  // Em "Iguais", as linhas mostram o modelo com o que foi escolhido e ainda não salvo (sem a marca de "só esta").
+  const blocoDosTodos: BlocoAjustavel = { elemento: ELEMENTO_DA_NOTA, tipo: "nota", excecoes: todos };
+  const linhasDoAjuste =
+    modelo && titulos && editando
+      ? aplicarA === "este"
+        ? linhasDaJanelinha(modelo, titulos.tipo, blocoDaNota, "este")
+        : linhasDaJanelinha(modelo, titulos.tipo, blocoDosTodos, "este").map((l) => ({ ...l, deExcecao: false }))
+      : [];
   const escolherAjuste = (escrita: Escrita) => {
     if (!modelo) return;
     if (aplicarA === "este") {
@@ -181,18 +206,38 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
       setErroDoAjuste(null);
       setAvisos(r.avisos);
     } else if (aoMudarTodos) {
-      const r = aoMudarTodos(ELEMENTO_DA_NOTA, escrita);
-      setErroDoAjuste(r.ok ? null : r.erro);
-      setAvisos(r.ok ? r.avisos : []);
+      const r = escreverSoEste(modelo, blocoDosTodos, escrita);
+      if (!r.ok) return setErroDoAjuste(r.erro);
+      setTodos(r.excecoes);
+      setErroDoAjuste(null);
+      setAvisos(r.avisos);
     }
   };
 
-  // O Esc fecha a nota, a não ser que seja de outra coisa: a lista do "@" ou do "#", o aviso do Tab, a janela da
-  // citação por cima. Ouve antes de todos (captura), para ver o que estava aberto antes de a tecla fechar.
-  // Com texto escrito, o Esc guarda a nota (17e-B); "Cancelar" é que descarta.
+  // O que a janelinha tem agora, para os fechamentos que vêm de fora do React (o Esc, o clique fora).
+  const agora = useRef({ mudouExcecoes, excecoes, aplicarA, todos });
+  agora.current = { mudouExcecoes, excecoes, aplicarA, todos };
+  const fechada = useRef(false);
+  /**
+   * Fecha sem gravar (R8e): o Esc, o ✕ e o clique fora. Com algo mudado (o texto, os ajustes de "só esta" ou de "Iguais"),
+   * guarda o rascunho e avisa "Nota não salva"; sem mudança, fecha calada.
+   */
+  const fecharSemGravar = () => {
+    if (fechada.current) return;
+    fechada.current = true;
+    const e = campoAgora.current;
+    const escrita = e ? campoParaNota(e.getJSON()) : null;
+    const a = agora.current;
+    const mudou = oQueFazOEsc(escrita, estado.nota, a.mudouExcecoes) === "guardar" || !!a.todos;
+    if (mudou && aoGuardarRascunho && e) aoGuardarRascunho({ conteudo: e.getJSON(), excecoes: a.excecoes, mudouExcecoes: a.mudouExcecoes, aplicarA: a.aplicarA, todos: Object.entries(a.todos ?? {}) });
+    else aoFechar();
+  };
+  const fecharSemGravarRef = useRef(fecharSemGravar);
+  fecharSemGravarRef.current = fecharSemGravar;
+
+  // O Esc fecha a nota sem gravar, a não ser que seja de outra coisa: a lista do "@" ou do "#", o aviso do Tab, a janela
+  // da citação por cima. Ouve antes de todos (captura), para ver o que estava aberto antes de a tecla fechar.
   const escDecidido = useRef(false);
-  const mudouExcecoesAgora = useRef(false);
-  mudouExcecoesAgora.current = mudouExcecoes;
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
       // Este Esc é decidido aqui: a janelinha não o trata de novo (nem fecha a nota por baixo da lista do "@").
@@ -202,9 +247,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
       }
       if (ev.key !== "Escape" || !escFechaANota(abertas(), !!janela.current?.contains(document.activeElement))) return;
       ev.preventDefault();
-      const escrita = campoAgora.current ? campoParaNota(campoAgora.current.getJSON()) : null;
-      if (oQueFazOEsc(escrita, estado.nota, mudouExcecoesAgora.current) === "guardar") confirmarRef.current();
-      else aoFechar();
+      fecharSemGravarRef.current();
     };
     document.addEventListener("keydown", aoApertar, true);
     return () => document.removeEventListener("keydown", aoApertar, true);
@@ -212,15 +255,13 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aoFechar]);
 
-  // Fechar pela janelinha (✕, clique fora): o mesmo que o Esc, guarda o que foi escrito. Com a lista do "@", a
-  // janela da citação ou o aviso do Tab por cima, o clique é deles e a nota fica.
+  // Fechar pela janelinha (✕, clique fora): o mesmo que o Esc, sem gravar. Com a lista do "@", a janela da citação ou
+  // o aviso do Tab por cima, o clique é deles e a nota fica.
   const fecharPelaJanelinha = () => {
     if (escDecidido.current) return;
     const l = abertas();
     if (l.arroba || l.referencia || l.reconhecimento || document.querySelector("#formulario-da-citacao, .janela-citacao, .aviso-citacao")) return;
-    const escrita = campoAgora.current ? campoParaNota(campoAgora.current.getJSON()) : null;
-    if (oQueFazOEsc(escrita, estado.nota, mudouExcecoesAgora.current) === "guardar") confirmarRef.current();
-    else aoFechar();
+    fecharSemGravarRef.current();
   };
   const fecharPelaJanelinhaRef = useRef(fecharPelaJanelinha);
   fecharPelaJanelinhaRef.current = fecharPelaJanelinha;
@@ -345,12 +386,18 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
         )}
         <div className="janelinha-da-nota__pe">
           {editando && (
-            <Botao variante="perigoso" altura={28} onClick={aoRemover}>
+            <Botao variante="quieto-perigoso" altura={28} onClick={aoRemover}>
               Remover nota
             </Botao>
           )}
           <span className="janelinha-da-nota__vao" />
-          <Botao altura={28} onClick={aoFechar}>
+          <Botao
+            altura={28}
+            onClick={() => {
+              fechada.current = true;
+              aoFechar();
+            }}
+          >
             Cancelar
           </Botao>
           <Botao variante="principal" altura={28} type="submit">

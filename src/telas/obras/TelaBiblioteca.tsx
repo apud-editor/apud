@@ -38,7 +38,7 @@ import type { Consultador } from "../../referencias/buscaDoi";
 import { oQueFoiColado } from "../../referencias/buscaIsbn";
 import { NOME_DO_TIPO_NA_TELA } from "../../referencias/formulario";
 import { resumosComDistintivo } from "../../referencias/distintivo";
-import { buscarReferencias, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, type OrdemDaGaveta } from "../../referencias/lista";
+import { buscarReferencias, NOME_DA_ORDEM_DA_GAVETA, nomeNaLista, ORDENS_DA_GAVETA, ordenarParaGaveta, type OrdemDaGaveta } from "../../referencias/lista";
 import type { PedidoDeEndereco } from "../../referencias/rede";
 import { trazerParaALoja } from "../../trazer/biblioteca";
 import { escolhaDeArquivos, type EscolhaDeObras } from "../../trazer/arquivos-soltos";
@@ -340,6 +340,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
 
   const linha = (o: ObraDaBiblioteca, primeira: boolean) => {
     const resumo = resumos.get(o.codigo);
+    const nome = resumo ? nomeNaLista(o.obra, resumo) : null;
     const usos = uso?.get(o.codigo);
     const usada = usadaEmNaLista(usos);
     const aberta = abertaNoLugar === o.codigo && !modoDeEscolha;
@@ -366,11 +367,12 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
           <span className="ob-col-obra">
             <span className="ob-linha__topo">
               <span className="ob-linha__nome">
-                <b>{resumo?.autores}</b> ({resumo?.ano}){resumo?.pista ? <span className="ob-linha__pista"> · {resumo.pista}</span> : null}
+                {/* Sem autor, a obra aparece pelo título, como na coluna Referências e na norma (R8e, linha 37). */}
+                <b>{nome?.nome}</b> ({resumo?.ano}){resumo?.pista ? <span className="ob-linha__pista"> · {resumo.pista}</span> : null}
               </span>
               {faltam.has(o.obra.id) ? <Etiqueta tom="amarela">faltam dados</Etiqueta> : null}
             </span>
-            <span className="ob-linha__titulo">{resumo?.titulo}</span>
+            <span className="ob-linha__titulo">{nome?.embaixo}</span>
           </span>
           <span className="ob-col-tipo">{tipoDaObra(o.obra)}</span>
         </button>

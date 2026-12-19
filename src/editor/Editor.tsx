@@ -10,7 +10,7 @@ import { opcoesDoCursor } from "./opcoes-do-bloco";
 import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
-import { novoIdDeReferencia, type Bloco, type Citacao, type Referencia, type Remissiva } from "../documento/modelo";
+import { novoIdDeReferencia, type Bloco, type Citacao, type NotaDeRodape, type Referencia, type Remissiva } from "../documento/modelo";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { ligarOAvisoDoTipo } from "./aviso-do-tipo";
 import { centralizarOCursor, deslizarOCursor, ligarOFoco, topoDoCursorNaTela } from "./modo-foco";
@@ -38,6 +38,7 @@ import { citacaoRapida } from "../citacoes/rapida";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDeCitacao from "./JanelaDeCitacao";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
+import { descartarRascunhoDe, guardarRascunho, type EditorDoRascunho } from "./rascunho-da-janelinha";
 import { ListaDoArroba } from "./ListaDoArroba";
 import { ondeEscreverNoTrabalhoNovo } from "./onde-escrever";
 import JanelinhaDaObraNova from "./JanelinhaDaObraNova";
@@ -54,7 +55,8 @@ import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
 import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
 import JanelaDoCronograma from "./JanelaDoCronograma";
-import { ControleDaNota, inserirNota, trocarNota } from "./notas";
+import { ControleDaNota, inserirNota, notaNaTransacao, trocarNota } from "./notas";
+import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
 import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import type { ControlesDosNos } from "./nos";
@@ -669,10 +671,21 @@ export default function Editor({
     edicao.fechar();
     alvo()?.editor.commands.focus();
   };
+  // Abrir de novo, do zero, a mesma citação (ou nota, ou termo) apaga o rascunho dela: o "Continuar" traria o de antes (R8e).
+  useEffect(() => {
+    if (estadoDaEdicao.aberta && !estadoDaEdicao.rascunho) descartarRascunhoDe("citacao", alvo()?.editor as EditorDoRascunho | undefined, estadoDaEdicao.pos);
+    // só a cada abertura
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estadoDaEdicao.chave]);
 
   // Marcar um termo do índice remissivo (3n-4c-2): Alt+I ou Inserir › Marcar no índice…, a janelinha embaixo do trecho.
   const marcaDoIndice = useMemo(() => new ControleDaMarcaDoIndice(), []);
   const estadoDaMarca = useSyncExternalStore(marcaDoIndice.ouvir, marcaDoIndice.ler);
+  useEffect(() => {
+    if (estadoDaMarca.aberta && estadoDaMarca.rascunho === undefined && estadoDaMarca.trecho) descartarRascunhoDe("termo", alvo()?.editor as EditorDoRascunho | undefined, estadoDaMarca.trecho.from);
+    // só a cada abertura
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estadoDaMarca.chave]);
   const marcarNoIndice = () => {
     const a = alvo();
     if (!a) return;
@@ -746,6 +759,11 @@ export default function Editor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const estadoDaNota = useSyncExternalStore(notaCtl.ouvir, notaCtl.ler);
+  useEffect(() => {
+    if (estadoDaNota.aberta && !estadoDaNota.rascunho && estadoDaNota.modo === "editar") descartarRascunhoDe("nota", editor as EditorDoRascunho | null, estadoDaNota.de);
+    // só a cada abertura
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estadoDaNota.chave]);
   // A janelinha da nota guarda o lugar em que abriu: uma medida por abertura (a chave muda a cada uma).
   const ancoraDaNota = useRef<{ chave: number; ancora: Ancora } | null>(null);
   const ancoraDaNotaAberta = (chave: number, de: number): Ancora => {
@@ -1103,11 +1121,39 @@ export default function Editor({
             notaCtl.fechar();
             editor?.commands.focus();
           }}
+          aoGuardarRascunho={(r) => {
+            notaCtl.fechar();
+            editor?.commands.focus();
+            if (!editor) return;
+            // "Nota não salva", com "Continuar" (R8e): a janelinha volta como estava, onde a nota estiver agora. Uma nota
+            // nova não deixou número no texto: o rascunho guarda o lugar em que ela entraria.
+            const { modo, de, ate } = estadoDaNota;
+            guardarRascunho({
+              tipo: "nota",
+              editor: editor as EditorDoRascunho,
+              posicoes: [de, ate],
+              ainda: (doc, [p]) => modo === "inserir" || doc.nodeAt(p)?.type.name === NO_DA_NOTA,
+              reabrir: ([p, q]) => {
+                if (modo === "inserir") return notaCtl.abrirParaInserir(p, q, r);
+                const no = editor.state.doc.nodeAt(p);
+                if (no?.attrs.dados) notaCtl.abrirParaEditar(p, no.attrs.dados as NotaDeRodape, r);
+              },
+            });
+          }}
           aoConfirmar={(nota, opcoes) => {
             if (!editor) return;
-            const tr =
-              estadoDaNota.modo === "editar" ? trocarNota(editor.state, estadoDaNota.de, nota) : inserirNota(editor.state, estadoDaNota.de, estadoDaNota.ate, nota);
-            if (tr) editor.view.dispatch(tr);
+            const { modo, de, ate } = estadoDaNota;
+            if (opcoes?.todos?.length && aoMudarTodos) {
+              // Os "Iguais" da nota e o texto dela, num passo só do Ctrl+Z (R8e).
+              const r = aoMudarTodos(ELEMENTO_DA_NOTA, opcoes.todos, (tr) => void notaNaTransacao(tr, modo, de, ate, nota));
+              if (!r.ok) {
+                avisar({ texto: r.erro, erro: true });
+                return;
+              }
+            } else {
+              const tr = modo === "editar" ? trocarNota(editor.state, de, nota) : inserirNota(editor.state, de, ate, nota);
+              if (tr) editor.view.dispatch(tr);
+            }
             notaCtl.fechar();
             // "Mais opções…" no trabalho abre uma janela, que pega o foco (R6k): o texto não o toma de volta.
             if (!(opcoes?.painel && aoAbrirPainel && !edicaoDoModelo)) editor.commands.focus();
@@ -1214,6 +1260,26 @@ export default function Editor({
             marcaDoIndice.fechar();
             alvo()?.editor.commands.focus();
           }}
+          aoGuardarRascunho={(d) => {
+            const a = alvo();
+            const t = estadoDaMarca.trecho;
+            marcaDoIndice.fechar();
+            a?.editor.commands.focus();
+            if (!a || !t) return;
+            // "Termo não salvo", com "Continuar" (R8e): os campos voltam como estavam, no trecho de agora.
+            guardarRascunho({
+              tipo: "termo",
+              editor: a.editor as EditorDoRascunho,
+              posicoes: [t.from, t.to],
+              ainda: (_doc, [de, ate]) => ate > de,
+              reabrir: ([de, ate]) => {
+                const v = a.editor.view;
+                const ini = v.coordsAtPos(de);
+                const fim = v.coordsAtPos(ate);
+                marcaDoIndice.abrir({ ...t, from: de, to: ate, texto: a.editor.state.doc.textBetween(de, ate) }, { x: ini.left, y: Math.max(ini.bottom, fim.bottom) + 6, acima: ini.top - 6 }, d);
+              },
+            });
+          }}
           aoAplicar={(d) => {
             const a = alvo();
             const t = estadoDaMarca.trecho;
@@ -1248,6 +1314,25 @@ export default function Editor({
           {...(aoEditarReferencia ? { aoEditarObra: aoEditarReferencia } : {})}
           comecarPorOutraObra={!!estadoDaEdicao.outraObra}
           aoFechar={fecharEdicao}
+          rascunho={estadoDaEdicao.rascunho}
+          aoGuardarRascunho={(r) => {
+            const a = alvo();
+            fecharEdicao();
+            if (!a) return;
+            // "Citação não salva", com "Continuar" (R8e): a janelinha volta como estava, onde a citação estiver agora.
+            guardarRascunho({
+              tipo: "citacao",
+              editor: a.editor as EditorDoRascunho,
+              posicoes: [estadoDaEdicao.pos],
+              ainda: (doc, [p]) => doc.nodeAt(p)?.type.name === NO_DA_CITACAO,
+              reabrir: ([p]) => {
+                const no = a.editor.state.doc.nodeAt(p);
+                if (!no?.attrs.dados) return;
+                const r2 = a.editor.view.coordsAtPos(p);
+                edicao.abrir(p, no.attrs.dados as Citacao, { x: r2.left, y: r2.bottom + 6, acima: r2.top - 6 }, false, r);
+              },
+            });
+          }}
           aoCadastrar={
             aoCadastrarReferencia &&
             (() => {

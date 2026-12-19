@@ -8,6 +8,7 @@
 import type { Citacao } from "../documento/modelo";
 import type { ControleDaJanela } from "./citacoes";
 import type { Posicao } from "./posicao";
+import type { RascunhoDaCitacao } from "./JanelinhaDaCitacao";
 
 export interface EstadoDaEdicao {
   aberta: boolean;
@@ -19,6 +20,8 @@ export interface EstadoDaEdicao {
   posicao: Posicao | null;
   /** Abre já na lista de "Outra obra": o "+ outra obra" que aparece depois de citar pelo "@" (R6i, M-22). */
   outraObra?: boolean;
+  /** O "Continuar" do aviso "Citação não salva" (R8e): a janelinha volta como estava. */
+  rascunho?: RascunhoDaCitacao;
 }
 
 const FECHADA: EstadoDaEdicao = { aberta: false, chave: 0, pos: 0, citacao: null, posicao: null };
@@ -38,8 +41,8 @@ export class ControleDaEdicaoDaCitacao {
     this.ouvintes.forEach((f) => f());
   }
 
-  abrir(pos: number, citacao: Citacao, posicao: Posicao, outraObra = false) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, citacao, posicao, ...(outraObra ? { outraObra: true } : {}) });
+  abrir(pos: number, citacao: Citacao, posicao: Posicao, outraObra = false, rascunho?: RascunhoDaCitacao) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, citacao, posicao, ...(outraObra ? { outraObra: true } : {}), ...(rascunho ? { rascunho } : {}) });
   }
 
   fechar() {

@@ -11,6 +11,8 @@ export interface EstadoDaMarcaDoIndice<T = TrechoDoTermo> {
   chave: number;
   trecho: T | null;
   posicao: Posicao | null;
+  /** O "Continuar" do aviso "Termo não salvo" (R8e): os campos como estavam. */
+  rascunho?: unknown;
 }
 
 export class ControleDaMarcaDoIndice<T = TrechoDoTermo> {
@@ -28,8 +30,8 @@ export class ControleDaMarcaDoIndice<T = TrechoDoTermo> {
     this.ouvintes.forEach((f) => f());
   }
 
-  abrir(trecho: T, posicao: Posicao) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, trecho, posicao });
+  abrir(trecho: T, posicao: Posicao, rascunho?: unknown) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, trecho, posicao, ...(rascunho !== undefined ? { rascunho } : {}) });
   }
 
   fechar() {

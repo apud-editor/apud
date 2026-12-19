@@ -4,7 +4,7 @@
 
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { NO_DA_NOTA, blocosDoEditor, editorDosBlocos, normalizar } from "../documento/tiptap";
-import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type NotaDeRodape, type TrechoDaNota } from "../documento/modelo";
+import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type Excecoes, type NotaDeRodape, type TrechoDaNota } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { chamadaColaNaPalavra, textoDoPedacoNoAviso } from "../citacoes/sobrescrito";
 import { pedacosDaNota } from "../citacoes/notas";
@@ -19,6 +19,19 @@ export interface EstadoDaJanelaDaNota {
   de: number;
   ate: number;
   nota: NotaDeRodape | null;
+  /** O "Continuar" do aviso "Nota não salva" (R8e): a janelinha volta como estava. */
+  rascunho?: RascunhoDaNota;
+}
+
+/** O que a janelinha da nota tinha quando fechou sem gravar (R8e). */
+export interface RascunhoDaNota {
+  /** O campo, como o TipTap o descreve (o texto com as citações e as marcas). */
+  conteudo: unknown;
+  excecoes: Excecoes | undefined;
+  mudouExcecoes: boolean;
+  aplicarA: "este" | "todos";
+  /** O que foi escolhido em "Iguais" e ainda não salvo. */
+  todos: Array<[string, string]>;
 }
 
 const FECHADA: EstadoDaJanelaDaNota = { aberta: false, chave: 0, modo: "inserir", de: 0, ate: 0, nota: null };
@@ -38,12 +51,12 @@ export class ControleDaNota {
     this.ouvintes.forEach((f) => f());
   }
 
-  abrirParaInserir(de: number, ate = de) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo: "inserir", de, ate, nota: null });
+  abrirParaInserir(de: number, ate = de, rascunho?: RascunhoDaNota) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo: "inserir", de, ate, nota: null, ...(rascunho ? { rascunho } : {}) });
   }
 
-  abrirParaEditar(pos: number, nota: NotaDeRodape) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo: "editar", de: pos, ate: pos + 1, nota });
+  abrirParaEditar(pos: number, nota: NotaDeRodape, rascunho?: RascunhoDaNota) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo: "editar", de: pos, ate: pos + 1, nota, ...(rascunho ? { rascunho } : {}) });
   }
 
   fechar() {
@@ -74,6 +87,26 @@ export function trocarNota(state: EditorState, pos: number, nota: NotaDeRodape |
   const dados: NotaDeRodape = "excecoes" in nota || !antiga?.excecoes ? { ...nota } : { ...nota, excecoes: antiga.excecoes };
   if (dados.excecoes === undefined) delete dados.excecoes;
   return state.tr.setNodeMarkup(pos, undefined, { dados }).scrollIntoView();
+}
+
+/**
+ * Põe na transação `tr` a nota que se salva (R8e): a nova entra em de..ate; a que se edita troca o texto. É o que vai
+ * junto, no mesmo passo do Ctrl+Z, com os "Iguais" escolhidos na janelinha. Devolve false se a nota sumiu do lugar.
+ */
+export function notaNaTransacao(tr: Transaction, modo: "inserir" | "editar", de: number, ate: number, nota: NotaDeRodape): boolean {
+  if (modo === "inserir") {
+    const no = tr.doc.type.schema.nodes[NO_DA_NOTA].create({ dados: nota });
+    tr.replaceWith(de, ate, no);
+    tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
+    return true;
+  }
+  const no = tr.doc.nodeAt(de);
+  if (no?.type.name !== NO_DA_NOTA) return false;
+  const antiga = no.attrs.dados as NotaDeRodape | null;
+  const dados: NotaDeRodape = "excecoes" in nota || !antiga?.excecoes ? { ...nota } : { ...nota, excecoes: antiga.excecoes };
+  if (dados.excecoes === undefined) delete dados.excecoes;
+  tr.setNodeMarkup(de, undefined, { dados }).scrollIntoView();
+  return true;
 }
 
 /** Se a seleção é uma nota (depois de um clique ou de setas), onde ela está. */

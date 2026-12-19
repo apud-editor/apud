@@ -29,8 +29,10 @@ export function posicionar(opcoes: {
   folga: number;
   /** A distância mínima da borda da janela. */
   margem: number;
+  /** A beira de cima que a peça não passa (a de baixo do cabeçalho, na tela de escrita; R8e). Sem isto, o alto da janela. */
+  topo?: number;
 }): Posicao {
-  const { ancora, peca, janela, folga, margem } = opcoes;
+  const { ancora, peca, janela, folga, margem, topo = 0 } = opcoes;
 
   // Para o lado: alinhada pela esquerda do âncora; se passar da borda direita, pela borda direita do âncora.
   let left = ancora.left;
@@ -45,7 +47,7 @@ export function posicionar(opcoes: {
 
   // Para baixo ou para cima.
   const embaixo = janela.altura - margem - (ancora.bottom + folga);
-  const emCima = ancora.top - folga - margem;
+  const emCima = ancora.top - folga - margem - topo;
   const cabeEmbaixo = peca.altura <= embaixo;
   const paraCima = !cabeEmbaixo && emCima > embaixo;
   const espaco = Math.max(paraCima ? emCima : embaixo, 0);

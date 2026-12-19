@@ -4,7 +4,9 @@
 // ao que o Apud monta, sem sair do texto. Desde a 5d-3, só a escrita à mão se
 // move: a automática segue a ordem do modelo (Lista de referências › ordem). Tudo vale "só nesta lista": fica no
 // bloco, e o PDF sai igual (citacoes/lista-a-mao.ts).
-// Na peça `Janelinha` (R6m-1).
+// Na peça `Janelinha` (R6m-1). Mover e voltar ao automático valem na hora; a escrita à mão é de escrever (R8e, linha 6):
+// só "Salvar" e o Enter gravam. O Esc, o ✕ e o clique fora fecham sem gravar; com o texto mudado, fica o rascunho, com o
+// aviso "Referência não salva" e "Continuar". "Cancelar" descarta calado.
 
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -17,6 +19,8 @@ import { noPonto } from "../pecas/posicao";
 import { gravarNoBloco, listasDoBloco, mudancasDoNo, PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
 import type { ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
 import { Teclas } from "./Teclas";
+import { guardarRascunho, type EditorDoRascunho } from "./rascunho-da-janelinha";
+import { NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
 
 interface Props {
   controle: ControleDaReferenciaNaLista;
@@ -33,7 +37,10 @@ export default function JanelinhaDaReferenciaNaLista({ controle, listas, editor 
 function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnType<ControleDaReferenciaNaLista["ler"]>; editor: EditorTipTap }) {
   // A janelinha se refaz com a lista (mover mexe na ordem; o processador pode responder de novo).
   useSyncExternalStore(listas.ouvir, listas.ler);
-  const [texto, setTexto] = useState<string | null>(null);
+  // A escrita à mão: null fora dela. O "Continuar" do aviso volta com o texto que estava escrito (R8e).
+  const [texto, setTexto] = useState<string | null>(estado.rascunho ?? null);
+  /** O texto quando a escrita começou: o que muda é o que se compara a ele. */
+  const textoDeAntes = useRef<string | null>(null);
 
   const no = editor.state.doc.nodeAt(estado.pos);
   const dados = no ? listas.daPosicao(estado.pos) : undefined;
@@ -58,11 +65,17 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
     gravarNoBloco(editor, estado.pos, parcial);
     listas.blocoMudou();
   };
+  const textoDaRef = ref ? textoDaReferenciaAMao(semONumero(ref).pedacos) : "";
+  if (textoDeAntes.current === null && texto !== null) textoDeAntes.current = textoDaRef;
+  const escrever = () => {
+    textoDeAntes.current = textoDaRef;
+    setTexto(textoDaRef);
+  };
+  /** "Salvar" (e o Enter): grava o texto escrito à mão e fecha. */
   const guardarTexto = () => {
     if (texto === null || !estilo) return;
-    const antes = ref ? textoDaReferenciaAMao(semONumero(ref).pedacos) : "";
-    if (texto.trim() && texto !== antes) gravar({ aMao: escrevendoAMao(mudancas.aMao, estado.referencia, texto, textoDaReferencia(semONumero(estilo))) });
-    setTexto(null);
+    if (texto.trim() && texto !== textoDaRef) gravar({ aMao: escrevendoAMao(mudancas.aMao, estado.referencia, texto, textoDaReferencia(semONumero(estilo))) });
+    controle.fechar();
   };
   const ordem = dados?.ordem;
   const podeIr = (para: ParaOnde) => movendoNaLista(listaDoEstilo, mudancas, estado.referencia, para, ordem) !== undefined;
@@ -76,9 +89,25 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
   const ancora = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
   const devolverFoco = useMemo(() => ({ current: editor.view.dom as HTMLElement }), [editor]);
 
-  // Clicar fora (e o ✕) grava o que foi escrito e fecha, como sair de uma célula; Esc, que volta da escrita, descarta.
-  const ultimo = useRef({ guardarTexto });
-  ultimo.current = { guardarTexto };
+  // O Esc, o ✕ e o clique fora fecham sem gravar: com o texto mudado, o rascunho e o aviso (R8e).
+  const fecharSemGravar = () => {
+    const escrito = texto;
+    controle.fechar();
+    if (escrito === null || escrito === textoDeAntes.current) return;
+    const referencia = estado.referencia;
+    guardarRascunho({
+      tipo: "referencia",
+      editor: editor as EditorDoRascunho,
+      posicoes: [estado.pos],
+      ainda: (doc, [p]) => doc.nodeAt(p)?.type.name === NO_DA_LISTA_DE_REFERENCIAS,
+      reabrir: ([p]) => {
+        const r = editor.view.coordsAtPos(p);
+        controle.abrir(p, referencia, { x: r.left, y: r.bottom + 6, acima: r.top - 6 }, escrito);
+      },
+    });
+  };
+  const ultimo = useRef({ fecharSemGravar });
+  ultimo.current = { fecharSemGravar };
 
   useEffect(() => {
     if (texto !== null) document.getElementById("lr-texto-a-mao")?.focus();
@@ -94,20 +123,12 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
       ancora={ancora}
       largura={440}
       devolverFoco={devolverFoco}
-      aoFechar={() => {
-        ultimo.current.guardarTexto();
-        controle.fechar();
-      }}
+      aoFechar={() => ultimo.current.fecharSemGravar()}
     >
       <div
         className="citar-janelinha citar-da-citacao"
         onKeyDown={(ev) => {
-          if (ev.key === "Escape" && texto !== null) {
-            // Esc na escrita volta à referência, sem guardar; a janelinha não fecha.
-            ev.preventDefault();
-            ev.stopPropagation();
-            setTexto(null);
-          } else if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && texto === null && aMao) {
+          if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && texto === null && aMao) {
             ev.preventDefault();
             mover(ev.key === "ArrowUp" ? "cima" : "baixo");
           }
@@ -132,7 +153,7 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
               ))}
             </div>
             <div className="jx-mover">
-              <Botao variante="quieto" altura={28} onClick={() => setTexto(textoDaReferenciaAMao(semONumero(ref).pedacos))}>
+              <Botao variante="quieto" altura={28} onClick={escrever}>
                 {aMao ? "Mudar o texto…" : "Escrever à mão…"}
               </Botao>
               {aMao && (
@@ -173,7 +194,8 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
               value={texto}
               onChange={(ev) => setTexto(ev.target.value)}
               onKeyDown={(ev) => {
-                if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+                // A referência é um parágrafo só: o Enter salva (R8e), como nas outras janelinhas de escrever.
+                if (ev.key === "Enter" && !ev.shiftKey) {
                   ev.preventDefault();
                   guardarTexto();
                 }
@@ -181,14 +203,16 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
             />
             <p className="jx-dica">Itálico: *assim*. Negrito: **assim**. Este texto vale só nesta lista e não acompanha as mudanças da obra.</p>
             <div className="jx-acoes">
-              <Botao variante="quieto" altura={28} onClick={() => setTexto(null)}>
-                Cancelar
-              </Botao>
-              <Botao variante="principal" altura={28} onClick={guardarTexto}>
-                Guardar
-              </Botao>
+              <span className="jx-acoes__fim">
+                <Botao altura={28} onClick={() => controle.fechar()}>
+                  Cancelar
+                </Botao>
+                <Botao variante="principal" altura={28} onClick={guardarTexto}>
+                  Salvar
+                </Botao>
+              </span>
             </div>
-            <Teclas className="arroba-teclas" dicas={[["Ctrl Enter", "guardar"], ["Esc", "voltar"]]} />
+            <Teclas className="arroba-teclas" dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
           </div>
         )}
       </div>

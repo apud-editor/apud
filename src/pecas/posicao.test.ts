@@ -46,4 +46,13 @@ describe("onde uma peça que flutua se põe", () => {
     const b = posicionar({ ...base, ancora: noPonto(950, 200), peca: { largura: 160, altura: 120 } });
     expect(b.left).toBe(950 - 160);
   });
+
+  it("com a beira de cima (o cabeçalho), o espaço em cima termina nela (R8e)", () => {
+    const baixo = { left: 100, top: 600, right: 180, bottom: 632 };
+    const p = posicionar({ ...base, ancora: baixo, peca: { largura: 200, altura: 700 }, topo: 72 });
+    // em cima: 600 − 4 − 8 − 72 = 516; embaixo: 700 − 8 − 636 = 56
+    expect(p.paraCima).toBe(true);
+    expect(p.alturaMaxima).toBe(516);
+    expect(p.top).toBe(80);
+  });
 });

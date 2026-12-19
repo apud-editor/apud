@@ -15,10 +15,10 @@ describe("o Botao", () => {
     expect(b.dataset.altura).toBe("32");
   });
 
-  it("tem as quatro variantes e as quatro alturas", async () => {
+  it("tem as cinco variantes e as quatro alturas", async () => {
     await m.desenhar(
       <>
-        {(["comum", "principal", "quieto", "perigoso"] as const).map((v) => (
+        {(["comum", "principal", "quieto", "perigoso", "quieto-perigoso"] as const).map((v) => (
           <Botao key={v} variante={v}>
             {v}
           </Botao>
@@ -31,8 +31,8 @@ describe("o Botao", () => {
       </>,
     );
     const botoes = Array.from(m.div.querySelectorAll<HTMLButtonElement>("button"));
-    expect(botoes.slice(0, 4).map((b) => b.dataset.variante)).toEqual(["comum", "principal", "quieto", "perigoso"]);
-    expect(botoes.slice(4).map((b) => b.dataset.altura)).toEqual(["24", "28", "32", "36"]);
+    expect(botoes.slice(0, 5).map((b) => b.dataset.variante)).toEqual(["comum", "principal", "quieto", "perigoso", "quieto-perigoso"]);
+    expect(botoes.slice(5).map((b) => b.dataset.altura)).toEqual(["24", "28", "32", "36"]);
   });
 
   it("o clique chama a ação; sem poder mexer, não chama", async () => {
@@ -127,6 +127,21 @@ describe("o BotaoDeIcone", () => {
     );
     for (const b of Array.from(m.div.querySelectorAll("button"))) await m.clicar(b);
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  // R8e (linha 40 da lista final): o que apaga e o Ctrl+Z desfaz ("Remover nota", "Remover citação") é letra vermelha sem
+  // fundo, e não o vermelho cheio, que fica só para o que não tem volta.
+  it("o quieto-perigoso é letra vermelha sem fundo nem borda; com o mouse, o fundo do perigo", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/estilo/pecas-botao.css", "utf-8");
+    const regra = css.match(/\.ap-botao\[data-variante="quieto-perigoso"\]\s*\{([^}]*)\}/)![1];
+    expect(regra).toMatch(/color:\s*var\(--perigo\)/);
+    expect(regra).toMatch(/background:\s*transparent/);
+    expect(regra).toMatch(/border-color:\s*transparent/);
+    expect(css).toMatch(/\[data-variante="quieto-perigoso"\]:is\(:hover[^{]*\{\s*background:\s*var\(--hover-perigo\)/);
+    for (const arquivo of ["src/editor/JanelaDaNota.tsx", "src/editor/JanelinhaDaCitacao.tsx", "src/editor/JanelaDeCitacao.tsx"]) {
+      expect(readFileSync(arquivo, "utf-8"), arquivo).toMatch(/variante="quieto-perigoso"[^>]*>\s*Remover (nota|citação)/);
+    }
   });
 
   it("o perigoso se marca para o estilo", async () => {

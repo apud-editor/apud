@@ -51,7 +51,7 @@ function PorEstado({ estados = ESTADOS, desenhar }: { estados?: readonly Estado[
   );
 }
 
-const VARIANTES: VarianteDoBotao[] = ["comum", "principal", "quieto", "perigoso"];
+const VARIANTES: VarianteDoBotao[] = ["comum", "principal", "quieto", "quieto-perigoso", "perigoso"];
 const ALTURAS: AlturaDoBotao[] = [24, 28, 32, 36];
 const SEM_MOUSE = ESTADOS.filter((e) => e.nome !== "Com o mouse" && e.nome !== "Apertado");
 
@@ -64,7 +64,7 @@ function GrupoDosBotoes() {
           <PorEstado
             desenhar={(e) => (
               <Botao variante={v} disabled={e.desabilitado} data-forcar={e.forcar}>
-                {v === "perigoso" ? "Apagar" : v === "principal" ? "Exportar…" : "Cancelar"}
+                {v === "perigoso" ? "Apagar" : v === "quieto-perigoso" ? "Remover nota" : v === "principal" ? "Exportar…" : "Cancelar"}
               </Botao>
             )}
           />

@@ -68,14 +68,71 @@ describe("a janelinha da citação (R6i)", () => {
     expect(aoFechar).toHaveBeenCalledTimes(1);
   });
 
-  it("clicar fora grava o que já está certo; sem mudança, só fecha", async () => {
+  // R8e (linha 6): antes, o clique fora gravava e o Esc descartava. Agora os dois fecham sem gravar e guardam o rascunho.
+  it("clicar fora não grava: com algo mudado, guarda o rascunho (para o “Continuar”); sem mudança, só fecha", async () => {
     const aoAplicar = vi.fn();
     const aoFechar = vi.fn();
-    await m.desenhar(<Janelinha aoAplicar={aoAplicar} aoFechar={aoFechar} />);
+    const aoGuardarRascunho = vi.fn();
+    await m.desenhar(<Janelinha aoAplicar={aoAplicar} aoFechar={aoFechar} aoGuardarRascunho={aoGuardarRascunho} />);
     await escrever(campo(), "7");
     await act(async () => void document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
-    expect(aoAplicar).toHaveBeenCalledTimes(1);
+    expect(aoAplicar).not.toHaveBeenCalled();
     expect(aoFechar).not.toHaveBeenCalled();
+    expect(aoGuardarRascunho).toHaveBeenCalledTimes(1);
+    expect(aoGuardarRascunho.mock.calls[0][0].paginas).toEqual(["7"]);
+    m.desmontar();
+    const aoFechar2 = vi.fn();
+    const aoGuardar2 = vi.fn();
+    await m.desenhar(<Janelinha aoFechar={aoFechar2} aoGuardarRascunho={aoGuardar2} />);
+    await act(async () => void document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+    expect(aoFechar2).toHaveBeenCalledTimes(1);
+    expect(aoGuardar2).not.toHaveBeenCalled();
+  });
+
+  it("o Esc e o ✕, com a página mudada, guardam o rascunho sem gravar", async () => {
+    for (const fechar of [() => m.tecla(campo(), "Escape"), () => m.clicar(botao("Fechar"))]) {
+      const aoAplicar = vi.fn();
+      const aoGuardarRascunho = vi.fn();
+      await m.desenhar(<Janelinha aoAplicar={aoAplicar} aoGuardarRascunho={aoGuardarRascunho} />);
+      await escrever(campo(), "99");
+      await fechar();
+      expect(aoAplicar).not.toHaveBeenCalled();
+      expect(aoGuardarRascunho).toHaveBeenCalledTimes(1);
+      m.desmontar();
+    }
+  });
+
+  it("“Cancelar” descarta calado; “Salvar” grava (o “OK” virou “Salvar”)", async () => {
+    const aoFechar = vi.fn();
+    const aoGuardarRascunho = vi.fn();
+    await m.desenhar(<Janelinha aoFechar={aoFechar} aoGuardarRascunho={aoGuardarRascunho} />);
+    await escrever(campo(), "12");
+    await m.clicar(botao("Cancelar"));
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+    expect(aoGuardarRascunho).not.toHaveBeenCalled();
+    m.desmontar();
+    const aoAplicar = vi.fn();
+    await m.desenhar(<Janelinha aoAplicar={aoAplicar} />);
+    expect(botao("OK")).toBeUndefined();
+    await escrever(campo(), "12");
+    await m.clicar(botao("Salvar"));
+    expect(obrasDaCitacao(aoAplicar.mock.calls[0][0])[0].localizador).toEqual({ tipo: "pagina", valor: "12" });
+  });
+
+  it("o rascunho do “Continuar” volta como estava: a página escrita e o texto antes aberto", async () => {
+    const aoAplicar = vi.fn();
+    await m.desenhar(
+      <Janelinha
+        aoAplicar={aoAplicar}
+        rascunho={{ citacao: { tipo: "parenteses", obras: [{ referencia: "silva" }] }, paginas: ["44"], textos: [{ antes: "cf.", depois: "" }], abertos: [0], trazidas: [], fora: [] }}
+      />,
+    );
+    expect(campo().value).toBe("44");
+    expect(doc().querySelector<HTMLInputElement>("#jc-antes-0")?.value).toBe("cf.");
+    await m.tecla(campo(), "Enter");
+    const obra = obrasDaCitacao(aoAplicar.mock.calls[0][0])[0];
+    expect(obra.localizador).toEqual({ tipo: "pagina", valor: "44" });
+    expect(obra.antes).toBe("cf.");
   });
 
   it("a página que não se entende pede correção e não fecha", async () => {
@@ -147,12 +204,23 @@ describe("a janelinha da citação (R6i)", () => {
   it("tirar uma de duas obras deixa a outra", async () => {
     const aoAplicar = vi.fn();
     await m.desenhar(<Janelinha citacao={{ tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "lima" }] }} aoAplicar={aoAplicar} />);
-    await m.clicar(botao("Tirar a obra 1 da citação"));
+    await m.clicar(botao(/Mais ações da obra Silva/));
+    await m.clicar(botao("Tirar desta citação"));
     await m.tecla(campo(), "Enter");
     expect(obrasDaCitacao(aoAplicar.mock.calls[0][0]).map((o) => o.referencia)).toEqual(["lima"]);
   });
 
-  it("“Editar a obra” fecha gravando e abre a obra no formulário", async () => {
+  it("“Editar a obra” leva junto a página mudada (grava) e abre a obra no formulário", async () => {
+    const aoEditarObra = vi.fn();
+    const aoAplicar = vi.fn();
+    await m.desenhar(<Janelinha aoEditarObra={aoEditarObra} aoAplicar={aoAplicar} />);
+    await escrever(campo(), "8");
+    await m.clicar(botao(/Editar a obra/));
+    expect(aoAplicar).toHaveBeenCalledTimes(1);
+    expect(aoEditarObra).toHaveBeenCalledWith(silva);
+  });
+
+  it("“Editar a obra” sem mudança só fecha e abre a obra no formulário", async () => {
     const aoEditarObra = vi.fn();
     const aoFechar = vi.fn();
     await m.desenhar(<Janelinha aoEditarObra={aoEditarObra} aoFechar={aoFechar} />);
@@ -177,5 +245,13 @@ describe("a janelinha da citação (R6i)", () => {
     const itens = itensDaListaDeObras([silva, outraSilva], [], {}, new Set(), () => {});
     const fortes = itens.flatMap((i) => (i.tipo === "item" ? [i.forte] : []));
     expect(fortes).toEqual(["Silva, A.", "Silva, C."]);
+  });
+
+  // R8e (linha 37 da lista final): a obra sem autor aparece pelo título, como na gaveta e na norma.
+  it("na lista de obras, a obra sem autor aparece pelo título, com “sem autor” embaixo", () => {
+    const manual = { ...livro("manual", "X", "Y", 2020, "Manual de redação"), autores: [] } as Referencia;
+    const itens = itensDaListaDeObras([manual], [], {}, new Set(), () => {});
+    const item = itens.find((i) => i.tipo === "item")!;
+    expect(item.tipo === "item" && [item.forte, item.detalhe]).toEqual(["Manual de redação", "sem autor"]);
   });
 });

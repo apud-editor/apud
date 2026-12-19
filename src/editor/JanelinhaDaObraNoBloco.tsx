@@ -28,6 +28,7 @@ import { PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
 import { citacoesDoEditor } from "./arroba";
 import type { ControleDaObraNoBloco, ListasNoTexto } from "./listas-no-texto";
 import { Teclas } from "./Teclas";
+import { guardarRascunho, type EditorDoRascunho } from "./rascunho-da-janelinha";
 
 interface Props {
   controle: ControleDaObraNoBloco;
@@ -54,8 +55,11 @@ function textoDeBuscaDaObra(r: Referencia): string {
 function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: Props & { estado: ReturnType<ControleDaObraNoBloco["ler"]>; editor: EditorTipTap }) {
   // A janelinha se refaz com a lista (o processador pode responder de novo).
   useSyncExternalStore(listas.ouvir, listas.ler);
-  const [etapa, setEtapa] = useState<"ver" | "escrever" | "trocar">(estado.modo === "inserir" ? "trocar" : "ver");
-  const [texto, setTexto] = useState("");
+  // O "Continuar" do aviso "Referência não salva" volta na escrita à mão, com o texto que estava escrito (R8e).
+  const [etapa, setEtapa] = useState<"ver" | "escrever" | "trocar">(estado.rascunho !== undefined ? "escrever" : estado.modo === "inserir" ? "trocar" : "ver");
+  const [texto, setTexto] = useState(estado.rascunho ?? "");
+  /** O texto quando a escrita começou: o que muda é o que se compara a ele. */
+  const textoDeAntes = useRef<string | null>(null);
   const corpo = useRef<HTMLDivElement>(null);
   // Escolher uma obra fecha o menu da peça antes de a escolha chegar aqui: isso não é um "voltar".
   const escolheu = useRef(false);
@@ -111,11 +115,30 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [etapa, referencias, editor]);
 
+  const textoDaRef = referencia ? textoDaReferenciaAMao(referencia.pedacos) : "";
+  if (textoDeAntes.current === null && etapa === "escrever") textoDeAntes.current = textoDaRef;
+  /** "Salvar" (e o Enter): grava o texto escrito à mão e fecha. */
   const guardarTexto = () => {
     if (!texto.trim() || !bloco) return;
     const montada = pronta ? textoDaReferencia(pronta) : (bloco.aMao?.automatica ?? "");
-    if (texto !== (referencia ? textoDaReferenciaAMao(referencia.pedacos) : "")) gravar({ aMao: aReferenciaAMao(texto, montada) });
-    setEtapa("ver");
+    if (texto !== textoDaRef) gravar({ aMao: aReferenciaAMao(texto, montada) });
+    fechar();
+  };
+  /** O Esc, o ✕ e o clique fora: sem gravar; na escrita à mão com o texto mudado, o rascunho e o aviso (R8e). */
+  const fecharSemGravar = () => {
+    controle.fechar();
+    if (etapa !== "escrever" || estado.modo !== "bloco" || texto === textoDeAntes.current) return;
+    const escrito = texto;
+    guardarRascunho({
+      tipo: "referencia",
+      editor: editor as EditorDoRascunho,
+      posicoes: [estado.pos],
+      ainda: (doc, [p]) => doc.nodeAt(p)?.type.name === NO_DA_REFERENCIA_DA_OBRA,
+      reabrir: ([p]) => {
+        const r = editor.view.coordsAtPos(p);
+        controle.abrir("bloco", p, { x: r.left, y: r.bottom + 6, acima: r.top - 6 }, escrito);
+      },
+    });
   };
 
   // Voltar da lista de obras: ao inserir, não há para onde voltar e a janelinha fecha.
@@ -140,14 +163,15 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
   }, [etapa]);
 
   return (
-    <Janelinha nome="Referência da obra" titulo="Referência da obra" ancora={ancora} largura={440} devolverFoco={devolverFoco} aoFechar={() => controle.fechar()}>
+    <Janelinha nome="Referência da obra" titulo="Referência da obra" ancora={ancora} largura={440} devolverFoco={devolverFoco} aoFechar={fecharSemGravar}>
       <div
         ref={corpo}
         className="citar-janelinha citar-da-citacao"
         onKeyDown={(ev) => {
           if (ev.key !== "Escape") return;
-          // Esc volta uma etapa (a lista de obras e a escrita à mão); na primeira, a janelinha mesma fecha.
-          if (etapa === "escrever" || (etapa === "trocar" && estado.modo === "bloco")) {
+          // Esc na lista de obras volta à referência; nos outros lugares (a escrita à mão também, desde a R8e), a janelinha
+          // mesma fecha, sem gravar.
+          if (etapa === "trocar" && estado.modo === "bloco") {
             ev.preventDefault();
             ev.stopPropagation();
             setEtapa("ver");
@@ -182,7 +206,8 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
               value={texto}
               onChange={(ev) => setTexto(ev.target.value)}
               onKeyDown={(ev) => {
-                if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+                // A referência é um parágrafo só: o Enter salva (R8e), como nas outras janelinhas de escrever.
+                if (ev.key === "Enter" && !ev.shiftKey) {
                   ev.preventDefault();
                   guardarTexto();
                 }
@@ -190,14 +215,16 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
             />
             <p className="jx-dica">Itálico: *assim*. Negrito: **assim**. Este texto vale só neste bloco e não acompanha as mudanças da obra.</p>
             <div className="jx-acoes">
-              <Botao variante="quieto" altura={28} onClick={() => setEtapa("ver")}>
-                Cancelar
-              </Botao>
-              <Botao variante="principal" altura={28} onClick={guardarTexto}>
-                Guardar
-              </Botao>
+              <span className="jx-acoes__fim">
+                <Botao altura={28} onClick={fechar}>
+                  Cancelar
+                </Botao>
+                <Botao variante="principal" altura={28} onClick={guardarTexto}>
+                  Salvar
+                </Botao>
+              </span>
             </div>
-            <Teclas className="arroba-teclas" dicas={[["Ctrl Enter", "guardar"], ["Esc", "voltar"]]} />
+            <Teclas className="arroba-teclas" dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
           </div>
         ) : (
           <>
@@ -227,7 +254,8 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
                   variante="quieto"
                   altura={28}
                   onClick={() => {
-                    setTexto(textoDaReferenciaAMao(referencia.pedacos));
+                    textoDeAntes.current = textoDaReferenciaAMao(referencia.pedacos);
+                    setTexto(textoDeAntes.current);
                     setEtapa("escrever");
                   }}
                 >

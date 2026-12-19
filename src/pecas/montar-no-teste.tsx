@@ -12,6 +12,8 @@ export type Montagem = {
   /** Uma tecla apertada em cima de um elemento (com o foco nele, como o teclado de verdade). */
   tecla: (alvo: Element, key: string) => Promise<void>;
   clicar: (alvo: Element) => Promise<void>;
+  /** Tira a peça e deixa a raiz pronta para outra (duas peças do zero no mesmo teste). */
+  desmontar: () => void;
 };
 
 /** Chame uma vez no alto do describe: cria e desmonta a raiz a cada teste. */
@@ -28,6 +30,10 @@ export function montagem(): Montagem {
     m.div.remove();
   });
   m.desenhar = (peca) => act(async () => raiz.render(peca));
+  m.desmontar = () => {
+    act(() => raiz.unmount());
+    raiz = createRoot(m.div);
+  };
   m.tecla = (alvo, key) =>
     act(async () => {
       (alvo as HTMLElement).focus();

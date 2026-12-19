@@ -26,14 +26,18 @@ type Props = {
   children: ReactNode;
 };
 
-/** A janelinha: um cartão que abre embaixo do que foi clicado, sem ponta e sem "OK". Toda mudança vale na hora.
+/** A janelinha: um cartão que abre embaixo do que foi clicado, sem ponta. Há dois tipos (R8e, decisão do Francisco de
+ * 19/12/2026): a de ajustar (o ⚙, as Propriedades da tabela, o idioma, "O modelo mudou") não tem botão de confirmar, e
+ * toda mudança vale na hora; a de escrever (a nota, a citação, o termo, a referência à mão) tem "Cancelar" e "Salvar", e
+ * só eles gravam (quem a usa decide o que o `aoFechar` faz: fechar sem gravar, com o aviso "… não salva").
  * Fecha com Esc, ✕ ou clique fora; o foco entra nela e volta para onde estava. Uma peça leve por vez. A altura nunca passa
- * do espaço da tela: só o miolo rola, e o título e o pé (`pe`) ficam sempre à vista (R7u-2). */
+ * do espaço da tela: só o miolo rola, e o título e o pé (`pe`) ficam sempre à vista (R7u-2). Não passa do cabeçalho nem da
+ * barra, e, quando o conteúdo cresce depois de aberta, se recoloca (R8e). */
 export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devolverFoco, emPalco, pe, children }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const corpo = useRef<HTMLDivElement>(null);
   const idDoTitulo = useId();
-  useFlutuar({ aberta: true, ancora, caixa, folga: 8, largura, acimaDe: ".md-estado", parada: emPalco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 8, largura, acimaDe: ".md-estado", abaixoDe: ".md-cabecalho, .md-barra", parada: emPalco });
   const { fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
 
   // O foco entra: no primeiro controle do conteúdo; se não há, no ✕.

@@ -82,14 +82,17 @@ describe("a marca \"fora da lista\" na janelinha da citação (5f-4c)", () => {
   const citacao: Citacao = { tipo: "parenteses", obras: [{ referencia: "pavan" }, { referencia: "lima" }] };
 
   it("sem o `aoForaDaLista`, a janelinha não mostra a marca", () => {
-    expect(janelinha(citacao)).not.toContain("tirar da lista de referências");
+    expect(janelinha(citacao)).not.toContain("lista de referências");
   });
 
-  it("cada obra citada ganha a sua marca: 'tirar da lista' ou, se já está fora, o selo e 'pôr na lista'", () => {
+  // R8e (linha 7): a opção foi para o "⋯" da obra, com um nome que diz de que lista se trata; a obra fora da lista
+  // mostra a etiqueta à vista (o que está em uso nunca fica escondido).
+  it("cada obra citada ganha a sua opção no “⋯”: 'Não mostrar' ou, se já está fora, a etiqueta e 'Mostrar'", () => {
     const html = janelinha(citacao, "abnt.txt", { lista: ["lima"], aoMudar: nada });
-    // Pavan está na lista (oferece tirar); Lima está fora (mostra o selo).
-    expect(html.match(/tirar da lista de referências/g)).toHaveLength(1);
-    expect(html.match(/fora da lista/g)).toHaveLength(1);
-    expect(html).toContain("pôr na lista");
+    // Pavan está na lista (oferece tirar); Lima está fora (mostra a etiqueta).
+    expect(html.match(/Não mostrar na lista de referências/g)).toHaveLength(1);
+    expect(html.match(/>Mostrar na lista de referências/g)).toHaveLength(1);
+    expect(html.match(/fora da lista de referências/g)).toHaveLength(1);
+    expect(html).not.toContain("tirar da lista de referências");
   });
 });

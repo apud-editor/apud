@@ -20,16 +20,31 @@ type Opcoes = {
   igualarAoAncora?: boolean;
   /** Um seletor do que fica na beira de baixo da tela (a barra de estado): a peça não passa dele (R7u-2). */
   acimaDe?: string;
+  /** Um seletor do que fica na beira de cima da tela (o cabeçalho e a barra): a peça não passa dele (R8e). */
+  abaixoDe?: string;
   /** Só para a galeria: a peça fica onde o CSS a põe (dentro do palco), sem calcular a posição. */
   parada?: boolean;
 };
+
+/** A beira de baixo do que fica no alto da tela (o cabeçalho, a barra), contando só o que está à vista. */
+function beiraDeCima(seletor: string): number {
+  let beira = 0;
+  for (const e of document.querySelectorAll(seletor)) {
+    const b = e.getBoundingClientRect();
+    if (b.height <= 0 || b.bottom >= window.innerHeight / 2) continue;
+    const estilo = getComputedStyle(e);
+    if (estilo.visibility === "hidden" || Number(estilo.opacity) === 0) continue;
+    beira = Math.max(beira, b.bottom);
+  }
+  return beira;
+}
 
 /**
  * Põe a peça embaixo do âncora, sem sair da janela (a conta está em posicao.ts), e a recoloca quando a janela muda de
  * tamanho ou algo rola. A peça tem `position: fixed` no CSS; aqui só entram `left`, `top` e `max-height`, que dependem
  * do lugar onde ela abriu e por isso não podem estar no CSS.
  */
-export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, acimaDe, parada }: Opcoes) {
+export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, acimaDe, abaixoDe, parada }: Opcoes) {
   useLayoutEffect(() => {
     const el = caixa.current;
     if (!aberta || !el || parada) return;
@@ -43,12 +58,15 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
       // A beira de baixo da janela é a de cima da barra de estado, quando há uma (R7u-2).
       const barra = acimaDe ? document.querySelector(acimaDe)?.getBoundingClientRect() : null;
       const fundo = barra && barra.top > window.innerHeight / 2 ? Math.min(window.innerHeight, barra.top) : window.innerHeight;
+      // A beira de cima é a de baixo do cabeçalho e da barra, quando estão à vista (no modo foco, somem; R8e).
+      const topo = abaixoDe ? beiraDeCima(abaixoDe) : 0;
       const p = posicionar({
         ancora: { left: ref.left, top: ref.top, right: ref.right, bottom: ref.bottom },
         peca: { largura: r.width, altura: r.height },
         janela: { largura: window.innerWidth, altura: fundo },
         folga,
         margem,
+        topo,
       });
       el.style.setProperty("left", `${p.left}px`);
       el.style.setProperty("top", `${p.top}px`);
@@ -59,9 +77,23 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
     colocar();
     window.addEventListener("resize", colocar);
     window.addEventListener("scroll", colocar, true);
+    // O conteúdo cresce depois de aberta (o "Texto antes e depois" da citação): a peça se recoloca. Aberta para cima, ela
+    // cresce para cima e não cobre o que foi clicado (R8e, pendência 43c). A altura que ela mesma põe não refaz a conta.
+    let alturaPosta = el.getBoundingClientRect().height;
+    const observador =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            const agora = el.getBoundingClientRect().height;
+            if (Math.abs(agora - alturaPosta) < 1) return;
+            colocar();
+            alturaPosta = el.getBoundingClientRect().height;
+          });
+    for (const filho of el.querySelectorAll(":scope > *, :scope > * > *")) observador?.observe(filho);
     return () => {
       window.removeEventListener("resize", colocar);
       window.removeEventListener("scroll", colocar, true);
+      observador?.disconnect();
     };
-  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, acimaDe, parada]);
+  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, acimaDe, abaixoDe, parada]);
 }

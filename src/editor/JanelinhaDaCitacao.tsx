@@ -1,15 +1,20 @@
-// A janelinha de editar a citação (parte 3i; refeita nas peças na R6i, M-21, M-22, M-25, M-26): embaixo da citação, sem
-// cobrir o texto citado. Cada obra tem o nome (um clique troca a obra), a página, "Editar a obra" e o ✕ de tirar.
-// "Outra obra" acrescenta uma obra à mesma citação. Embaixo, como a autora ou o autor entra no texto, a citação como
-// sai na norma e o que é mais raro (texto antes e depois, escrever à mão, voltar ao automático, remover).
+// A janelinha de editar a citação (parte 3i; refeita nas peças na R6i, M-21, M-22, M-25, M-26; enxuta na R8e): embaixo
+// da citação, sem cobrir o texto citado. À vista, por obra: o nome (um clique troca a obra), a página e o lápis "Editar a
+// obra"; "Outra obra"; como a autora ou o autor entra no texto; o resultado "Na norma"; "Cancelar" e "Salvar". O raro fica
+// nos "⋯" (escolha do Francisco, 19/12/2026): o da obra tem "Texto antes e depois", "Não mostrar na lista de referências"
+// e "Tirar desta citação"; o da janelinha, "Escrever à mão…", "Mais opções…" e "Remover citação". O que está em uso nunca
+// fica escondido: o texto antes e depois aparece, e a obra fora da lista diz que está.
 //
 // Os campos são os mesmos em qualquer norma e em qualquer sistema de citação: o texto da citação vem sempre do motor
-// (o `previa`). Enter confirma; Esc descarta; clicar fora grava o que já está certo (como sair de uma célula).
-// A janelinha é a peça `Janelinha` (a de "uma peça leve por vez"): a troca de obra é uma lista dentro dela, e não um
-// menu que abre por cima, porque abrir outro menu fecharia a janelinha.
+// (o `previa`). É uma janelinha de escrever (R8e, linha 6): só "Salvar" e o Enter gravam. O Esc, o ✕ e o clique fora
+// fecham sem gravar; com algo mudado, o que estava escrito fica no rascunho, com o aviso "Citação não salva" e
+// "Continuar" (`rascunho-da-janelinha.ts`). "Cancelar" descarta calado.
+// A janelinha é a peça `Janelinha` (a de "uma peça leve por vez"): a troca de obra e os "⋯" abrem dentro dela, e não num
+// menu por cima, porque abrir outro menu fecharia a janelinha.
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ForaDaListaDaObra } from "../telas/MarcasDaObra";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { EXPLICACAO_DE_FORA_DA_LISTA } from "../telas/MarcasDaObra";
+import { Etiqueta } from "../pecas/Etiqueta";
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import type { Citacao, Referencia } from "../documento/modelo";
 import {
@@ -27,7 +32,7 @@ import {
   type TextoLivre,
 } from "../citacoes/leve";
 import { ehInstituicao, obrasDaCitacao } from "../documento/modelo";
-import { ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
+import { nomeNaLista, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
 import { resumosComDistintivo } from "../referencias/distintivo";
 import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
@@ -53,16 +58,23 @@ interface Props {
   referenciaDaNota?: ReferenciasDasNotas;
   /** Grava a citação no texto e fecha. */
   aoAplicar: (c: Citacao) => void;
+  /**
+   * Fechou sem gravar (o Esc, o ✕, o clique fora, outra janelinha) com algo mudado: o que estava escrito, para o aviso
+   * "Citação não salva" e o "Continuar" (R8e). Sem isto, só fecha.
+   */
+  aoGuardarRascunho?: (r: RascunhoDaCitacao) => void;
+  /** O rascunho que o "Continuar" pediu: a janelinha volta como estava. */
+  rascunho?: RascunhoDaCitacao;
   /** "Mais opções…": abre a janela completa, já com o que foi mudado aqui. */
   aoAbrirJanela: (c: Citacao, secao?: IdDaSecao) => void;
   aoRemover: () => void;
-  /** Fecha sem mudar nada. */
+  /** Fecha sem mudar nada ("Cancelar", ou nada mudou). */
   aoFechar: () => void;
   /** Abre a gaveta de referências para cadastrar uma obra (a última linha da lista de obras). */
   aoCadastrar?: () => void;
   /**
    * As obras citadas que ficam fora da lista de referências, e como mudar isso (5f-4c, a marca da 5f-4b). A marca é
-   * da obra no trabalho, e vale na hora (não espera o "Enter" da citação). Sem `aoForaDaLista`, a janelinha não a mostra.
+   * da obra no trabalho; desde a R8e, ela também espera o "Salvar". Sem `aoForaDaLista`, a janelinha não a mostra.
    */
   foraDaLista?: string[];
   aoForaDaLista?: (id: string, fora: boolean) => void;
@@ -77,6 +89,20 @@ interface Props {
   /** Abre já na lista de "Outra obra" (o "+ outra obra" que aparece depois de citar pelo "@"). */
   comecarPorOutraObra?: boolean;
 }
+
+/** O que a janelinha tinha quando fechou sem gravar (R8e): volta assim pelo "Continuar". */
+export interface RascunhoDaCitacao {
+  citacao: Citacao;
+  paginas: string[];
+  textos: TextoLivre[];
+  abertos: number[];
+  trazidas: Referencia[];
+  /** A marca "fora da lista" mudada e ainda não salva, por obra. */
+  fora: Array<[string, boolean]>;
+}
+
+/** Onde as obras sem autor aparecem pelo título (R8e, linha 37): "Guia de cuidado (2025)", e não "(sem autor) (2025)". */
+const nomeDaLinha = (r: Referencia, resumo: { autores: string; titulo: string }) => nomeNaLista(r, resumo);
 
 /** As obras que já têm texto livre: as caixas delas começam abertas. */
 const comTexto = (textos: TextoLivre[]) => new Set(textos.flatMap((t, i) => (t.antes || t.depois ? [i] : [])));
@@ -102,12 +128,13 @@ export function itensDaListaDeObras(
   const resumos = resumosComDistintivo([...doTrabalho, ...daBiblioteca.map((o) => o.obra)], universo, anosComLetra);
   const linha = (r: Referencia, daBib?: ObraDaBiblioteca): ItemDoMenu => {
     const resumo = resumos.get(r.id) ?? { ...resumoDaReferencia(r), pista: "" };
+    const nome = nomeDaLinha(r, resumo);
     return {
       tipo: "item",
       id: `${daBib ? "b" : "t"}-${r.id}`,
-      forte: resumo.autores,
+      forte: nome.nome,
       rotulo: `(${resumo.ano})${resumo.pista ? ` · ${resumo.pista}` : ""}`,
-      detalhe: resumo.titulo,
+      detalhe: nome.embaixo,
       textoDeBusca: textoDeBuscaDaObra(r),
       ...(daBib ? { marca: "biblioteca" as const, marcaDica: "Está na sua biblioteca; ao citar, entra neste trabalho" } : {}),
       aoEscolher: () => escolher(r, daBib),
@@ -126,6 +153,8 @@ export default function JanelinhaDaCitacao({
   previa,
   referenciaDaNota,
   aoAplicar,
+  aoGuardarRascunho,
+  rascunho: retomado,
   aoAbrirJanela,
   aoRemover,
   aoFechar,
@@ -140,19 +169,24 @@ export default function JanelinhaDaCitacao({
   comecarPorOutraObra,
 }: Props) {
   const original = estado.citacao!;
-  const [c, setC] = useState<Citacao>(original);
-  const [paginas, setPaginas] = useState<string[]>(() => descreverJanelinha(original).linhas.map((l) => l.pagina));
+  const paginasDoOriginal = useMemo(() => descreverJanelinha(original).linhas.map((l) => l.pagina), [original]);
+  const [c, setC] = useState<Citacao>(retomado?.citacao ?? original);
+  const [paginas, setPaginas] = useState<string[]>(() => retomado?.paginas ?? paginasDoOriginal);
   // O texto livre antes e depois de cada obra (5d-2): as caixas só aparecem quando a pessoa pede, ou quando a obra já tem texto.
-  const [textos, setTextos] = useState<TextoLivre[]>(() => textosLivresDa(original));
-  const [abertos, setAbertos] = useState<Set<number>>(() => comTexto(textosLivresDa(original)));
+  const [textos, setTextos] = useState<TextoLivre[]>(() => retomado?.textos ?? textosLivresDa(original));
+  const [abertos, setAbertos] = useState<Set<number>>(() => (retomado ? new Set(retomado.abertos) : comTexto(textosLivresDa(original))));
   /** Escolhendo a obra: a linha a trocar, ou "nova" para acrescentar outra. */
-  const [escolhendo, setEscolhendo] = useState<number | "nova" | null>(comecarPorOutraObra ? "nova" : null);
+  const [escolhendo, setEscolhendo] = useState<number | "nova" | null>(comecarPorOutraObra && !retomado ? "nova" : null);
   const [erro, setErro] = useState<{ indice: number; mensagem: string } | null>(null);
   /** As obras que vieram da biblioteca enquanto a janelinha está aberta: a lista do trabalho ainda não as tem. */
-  const [trazidas, setTrazidas] = useState<Referencia[]>([]);
+  const [trazidas, setTrazidas] = useState<Referencia[]>(retomado?.trazidas ?? []);
+  /** A marca "fora da lista" mudada aqui, por obra: só vale no "Salvar" (R8e). */
+  const [fora, setFora] = useState<Map<string, boolean>>(() => new Map(retomado?.fora ?? []));
+  /** O "⋯" aberto: o de uma obra (o índice) ou o da janelinha. */
+  const [maisDaObra, setMaisDaObra] = useState<number | null>(null);
+  const [maisAberto, setMaisAberto] = useState(false);
+  const idDoMais = useId();
   const corpo = useRef<HTMLDivElement>(null);
-  // Esc descarta; o ✕ e o clique fora gravam. Quem sabe qual foi o Esc é um ouvinte de captura, que roda antes de tudo.
-  const descartando = useRef(false);
   const fechada = useRef(false);
 
   const { linhas, acoes } = descreverJanelinha(c);
@@ -168,39 +202,41 @@ export default function JanelinhaDaCitacao({
   // Num estilo importado, a prévia chega do worker (4a-3b).
   const montada = usePrevia(() => previa(citacaoAgora), JSON.stringify(citacaoAgora));
 
-  const mudou = JSON.stringify(citacaoAgora) !== JSON.stringify(original);
+  const estaFora = (id: string) => fora.get(id) ?? foraDaLista.includes(id);
+  const foraMudada = [...fora].filter(([id, f]) => f !== foraDaLista.includes(id));
+  const citacaoMudou = JSON.stringify(citacaoAgora) !== JSON.stringify(original) || JSON.stringify(paginas) !== JSON.stringify(paginasDoOriginal);
+  const mudou = citacaoMudou || foraMudada.length > 0;
 
-  // Mais recente de tudo, para o clique fora e o Esc (que são ouvidos de fora do React).
-  const ultimo = useRef({ rascunho, mudou });
-  ultimo.current = { rascunho, mudou };
-  /** Fecha como o clique fora: grava o que já está certo; sem mudança, só fecha. */
-  const gravarOuFechar = () => {
+  // Mais recente de tudo, para o clique fora, o Esc e a outra janelinha (que são ouvidos de fora do React).
+  const ultimo = useRef({ rascunho, mudou, citacaoMudou, foraMudada, guardar: (): RascunhoDaCitacao => ({ citacao: c, paginas, textos, abertos: [...abertos], trazidas, fora: [...fora] }) });
+  ultimo.current = { rascunho, mudou, citacaoMudou, foraMudada, guardar: () => ({ citacao: c, paginas, textos, abertos: [...abertos], trazidas, fora: [...fora] }) };
+
+  /** Grava o que mudou (a citação e a marca "fora da lista") e fecha. Devolve false se uma página não se entende. */
+  const gravar = (): boolean => {
+    if (fechada.current) return true;
+    const { rascunho: r, citacaoMudou: cm, foraMudada: fm } = ultimo.current;
+    if (!r.ok) return false;
+    fechada.current = true;
+    for (const [id, f] of fm) aoForaDaLista?.(id, f);
+    if (cm) aoAplicar(r.citacao);
+    else aoFechar();
+    return true;
+  };
+  /** Fecha sem gravar: o Esc, o ✕, o clique fora, outra janelinha. Com algo mudado, guarda o rascunho e avisa. */
+  const fecharSemGravar = () => {
     if (fechada.current) return;
     fechada.current = true;
-    const { rascunho: r, mudou: m } = ultimo.current;
-    if (m && r.ok) aoAplicar(r.citacao);
+    if (ultimo.current.mudou && aoGuardarRascunho) aoGuardarRascunho(ultimo.current.guardar());
     else aoFechar();
   };
-  // Outra janelinha abriu (o Alt+F, por exemplo): esta fecha como no clique fora.
-  useUmaJanelinhaPorVez(gravarOuFechar);
-
-  useEffect(() => {
-    const aoApertarEsc = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape") return;
-      descartando.current = true;
-      setTimeout(() => (descartando.current = false));
-    };
-    document.addEventListener("keydown", aoApertarEsc, true);
-    return () => document.removeEventListener("keydown", aoApertarEsc, true);
-  }, []);
-
-  // O que a Janelinha chama ao fechar: o Esc descarta; o ✕ e o clique fora gravam o que já está certo.
-  const aoFecharAJanelinha = () => {
-    if (descartando.current) {
-      fechada.current = true;
-      aoFechar();
-    } else gravarOuFechar();
+  /** "Cancelar": descarta calado, porque a pessoa pediu. */
+  const cancelar = () => {
+    if (fechada.current) return;
+    fechada.current = true;
+    aoFechar();
   };
+  // Outra janelinha abriu (o Alt+F, por exemplo): esta fecha sem gravar, como no clique fora.
+  useUmaJanelinhaPorVez(fecharSemGravar);
 
   const campoDaPagina = (i: number) => corpo.current?.querySelector<HTMLInputElement>(`#jc-pagina-${i}`) ?? null;
   const focarPagina = (i: number) =>
@@ -216,7 +252,7 @@ export default function JanelinhaDaCitacao({
       campoDaPagina(rascunho.indice)?.focus();
       return;
     }
-    gravarOuFechar();
+    gravar();
   };
 
   /** Depois de trocar, acrescentar ou tirar uma obra: os campos voltam a refletir a citação nova. */
@@ -228,6 +264,7 @@ export default function JanelinhaDaCitacao({
   };
 
   const abrirTexto = (i: number) => {
+    setMaisDaObra(null);
     setAbertos((antes) => new Set(antes).add(i));
     setTimeout(() => corpo.current?.querySelector<HTMLInputElement>(`#jc-antes-${i}`)?.focus());
   };
@@ -264,8 +301,13 @@ export default function JanelinhaDaCitacao({
     focarPagina(escolhendo);
   };
 
+  /** "Editar a obra" e "Nova obra" levam junto o que já foi mudado (como antes da R8e): gravam, se der, e seguem. */
+  const levarJunto = () => {
+    if (!gravar()) fecharSemGravar();
+  };
+
   const itensDaLista = useMemo(
-    () => (escolhendo === null ? [] : itensDaListaDeObras(todas, biblioteca, anosComLetra, jaNaCitacao, escolher, aoCadastrar && (() => { gravarOuFechar(); aoCadastrar(); }))),
+    () => (escolhendo === null ? [] : itensDaListaDeObras(todas, biblioteca, anosComLetra, jaNaCitacao, escolher, aoCadastrar && (() => { levarJunto(); aoCadastrar(); }))),
     // `escolher` muda a cada desenho, mas só importa com a lista aberta
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [escolhendo, todas, biblioteca, anosComLetra, jaNaCitacao, c, rascunho],
@@ -295,18 +337,33 @@ export default function JanelinhaDaCitacao({
     const base = rascunho.ok ? rascunho.citacao : c;
     const r = tirarObra(base, i);
     if (!r.ok) return;
+    setMaisDaObra(null);
     setC(r.citacao);
     sincronizar(r.citacao, true);
     setErro(null);
     focarPagina(Math.max(0, i - 1));
   };
 
+  const mudarFora = (id: string, f: boolean) => {
+    setMaisDaObra(null);
+    setFora((antes) => new Map(antes).set(id, f));
+  };
+
   const aoApertarNaCaixa = (ev: React.KeyboardEvent) => {
-    // Esc na lista de obras volta para a citação (a Janelinha não fecha); nos outros lugares, ela mesma fecha.
-    if (ev.key === "Escape" && escolhendo !== null) {
+    if (ev.key !== "Escape") return;
+    // Esc na lista de obras volta para a citação, e num "⋯" aberto o fecha (a Janelinha não fecha); nos outros lugares,
+    // ela mesma fecha.
+    if (escolhendo !== null) {
       ev.preventDefault();
       ev.stopPropagation();
       voltarDaLista();
+    } else if (maisDaObra !== null || maisAberto) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const de = maisDaObra;
+      setMaisDaObra(null);
+      setMaisAberto(false);
+      setTimeout(() => (de === null ? document.getElementById(`${idDoMais}-botao`) : document.getElementById(`${idDoMais}-obra-${de}`))?.focus());
     }
   };
 
@@ -325,6 +382,7 @@ export default function JanelinhaDaCitacao({
   const elemento = ancora?.() ?? null;
   const ancoraDaPeca = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
   const maisDeUma = linhas.length > 1;
+  const podeTirar = c.tipo === "parenteses" && maisDeUma;
 
   return (
     <Janelinha
@@ -333,11 +391,11 @@ export default function JanelinhaDaCitacao({
       apoio={maisDeUma ? `${linhas.length} obras` : undefined}
       ancora={ancoraDaPeca}
       largura={420}
-      aoFechar={aoFecharAJanelinha}
+      aoFechar={fecharSemGravar}
       pe={
         escolhendo !== null ? undefined : (
-          <div className="citar-da-citacao__pe">
-            <div className="citar-acoes citar-acoes--varias">
+          <div className="citar-da-citacao__pe" onKeyDown={aoApertarNaCaixa}>
+            <div id={idDoMais} className="citar-mais" role="group" aria-label="Mais ações da citação" hidden={!maisAberto}>
               {acoes.includes("escrever-a-mao") && (
                 <Botao variante="quieto" altura={28} onClick={() => aoAbrirJanela(citacaoAgora, "amao")}>
                   Escrever à mão…
@@ -348,18 +406,35 @@ export default function JanelinhaDaCitacao({
                   Voltar ao automático
                 </Botao>
               )}
+              <Botao variante="quieto" altura={28} onClick={() => aoAbrirJanela(citacaoAgora)} data-dica="A janela completa da citação: o capítulo, o tempo de um vídeo e tudo o mais, já com o que foi mudado aqui">
+                Mais opções…
+              </Botao>
               {acoes.includes("remover") && (
-                <Botao variante="perigoso" altura={28} onClick={aoRemover}>
+                <Botao variante="quieto-perigoso" altura={28} onClick={aoRemover}>
                   Remover citação
                 </Botao>
               )}
             </div>
-            <div className="citar-acoes">
-              <Botao variante="quieto" onClick={() => aoAbrirJanela(citacaoAgora)}>
-                Mais opções…
+            <div className="citar-da-citacao__botoes">
+              <BotaoDeIcone
+                id={`${idDoMais}-botao`}
+                nome="Mais ações da citação"
+                icone="mais"
+                altura={28}
+                ligado={maisAberto}
+                aria-expanded={maisAberto}
+                aria-controls={idDoMais}
+                onClick={() => {
+                  setMaisDaObra(null);
+                  setMaisAberto((a) => !a);
+                }}
+              />
+              <span className="citar-da-citacao__vao" />
+              <Botao altura={28} onClick={cancelar}>
+                Cancelar
               </Botao>
-              <Botao variante="principal" onClick={confirmar}>
-                OK
+              <Botao variante="principal" altura={28} onClick={confirmar}>
+                Salvar
               </Botao>
             </div>
           </div>
@@ -401,6 +476,10 @@ export default function JanelinhaDaCitacao({
                 const resumo = nomeDaObra(i);
                 const mensagem = erro?.indice === i ? erro.mensagem : null;
                 const obra = porId.get(linhas[i].referencia);
+                const nome = obra && resumo ? nomeDaLinha(obra, resumo) : null;
+                const foraDaObra = !!aoForaDaLista && !!resumo && estaFora(linhas[i].referencia);
+                const idDaObra = `${idDoMais}-obra-${i}`;
+                const maisAqui = maisDaObra === i;
                 return (
                   <li key={i} className="citar-obra">
                     <div className="citar-obra__linha">
@@ -409,15 +488,15 @@ export default function JanelinhaDaCitacao({
                         className="citar-obra__nome"
                         onClick={() => setEscolhendo(i)}
                         data-dica="Trocar a obra"
-                        aria-label={resumo ? `Obra ${resumo.autores}, ${resumo.ano}. Trocar a obra` : "Obra apagada. Escolher outra obra"}
+                        aria-label={resumo && nome ? `Obra ${nome.nome}, ${resumo.ano}. Trocar a obra` : "Obra apagada. Escolher outra obra"}
                       >
-                        {resumo ? (
+                        {resumo && nome ? (
                           <>
                             <span className="citar-obra__texto">
                               <span className="citar-obra__autor">
-                                <b>{resumo.autores}</b> ({resumo.ano})
+                                <b>{nome.nome}</b> ({resumo.ano})
                               </span>
-                              <span className="citar-obra__titulo">{resumo.titulo}</span>
+                              <span className="citar-obra__titulo">{nome.embaixo}</span>
                             </span>
                             <Icone nome="abrir-lista" tamanho={18} />
                           </>
@@ -443,30 +522,57 @@ export default function JanelinhaDaCitacao({
                       </span>
                       {aoEditarObra && obra && (
                         <BotaoDeIcone
-                          nome={`Editar a obra ${resumo?.autores ?? i + 1}`}
+                          nome={`Editar a obra ${nome?.nome ?? i + 1}`}
                           icone="renomear"
                           altura={28}
                           onClick={() => {
-                            gravarOuFechar();
+                            levarJunto();
                             aoEditarObra(obra);
                           }}
                         />
                       )}
-                      {c.tipo === "parenteses" && linhas.length > 1 && <BotaoDeIcone nome={`Tirar a obra ${i + 1} da citação`} icone="fechar" altura={28} onClick={() => tirar(i)} />}
+                      <BotaoDeIcone
+                        id={idDaObra}
+                        nome={`Mais ações da obra ${nome?.nome ?? i + 1}`}
+                        icone="mais"
+                        altura={28}
+                        ligado={maisAqui}
+                        aria-expanded={maisAqui}
+                        aria-controls={`${idDaObra}-lista`}
+                        onClick={() => {
+                          setMaisAberto(false);
+                          setMaisDaObra(maisAqui ? null : i);
+                        }}
+                      />
+                    </div>
+                    <div id={`${idDaObra}-lista`} className="citar-mais citar-mais--obra" role="group" aria-label={`Mais ações da obra ${nome?.nome ?? i + 1}`} hidden={!maisAqui}>
+                      {!abertos.has(i) && (
+                        <Botao variante="quieto" altura={28} onClick={() => abrirTexto(i)} data-dica="Um texto antes da obra (“cf.”) ou depois dela (“grifos no original”), dentro da citação">
+                          Texto antes e depois
+                        </Botao>
+                      )}
+                      {aoForaDaLista && resumo && (
+                        <Botao variante="quieto" altura={28} onClick={() => mudarFora(linhas[i].referencia, !foraDaObra)} data-dica={EXPLICACAO_DE_FORA_DA_LISTA}>
+                          {foraDaObra ? "Mostrar na lista de referências" : "Não mostrar na lista de referências"}
+                        </Botao>
+                      )}
+                      {podeTirar && (
+                        <Botao variante="quieto" altura={28} onClick={() => tirar(i)}>
+                          Tirar desta citação
+                        </Botao>
+                      )}
                     </div>
                     {mensagem && <span className="citar-erro">{mensagem}</span>}
-                    {aoForaDaLista && resumo && <ForaDaListaDaObra fora={foraDaLista.includes(linhas[i].referencia)} aoMudar={(f) => aoForaDaLista(linhas[i].referencia, f)} />}
-                    {abertos.has(i) ? (
+                    {foraDaObra && (
+                      <span className="citar-obra__marca" data-dica={EXPLICACAO_DE_FORA_DA_LISTA}>
+                        <Etiqueta>fora da lista de referências</Etiqueta>
+                      </span>
+                    )}
+                    {abertos.has(i) && (
                       <div className="citar-texto-livre">
                         <CampoDeTexto id={`jc-antes-${i}`} rotulo={`Texto antes da obra ${i + 1}`} placeholder="Antes: cf." value={textos[i]?.antes ?? ""} onChange={(v) => mudarTexto(i, "antes", v)} onKeyDown={aoEnterNoTexto} autoComplete="off" />
                         <CampoDeTexto id={`jc-depois-${i}`} rotulo={`Texto depois da obra ${i + 1}`} placeholder="Depois: grifos no original" value={textos[i]?.depois ?? ""} onChange={(v) => mudarTexto(i, "depois", v)} onKeyDown={aoEnterNoTexto} autoComplete="off" />
                       </div>
-                    ) : (
-                      <span className="citar-obra__mais">
-                        <Botao variante="quieto" altura={24} onClick={() => abrirTexto(i)}>
-                          Texto antes e depois
-                        </Botao>
-                      </span>
                     )}
                   </li>
                 );
@@ -505,7 +611,6 @@ export default function JanelinhaDaCitacao({
                 <span className="citar-apoio">Escolha a obra para ver como fica na norma.</span>
               )}
             </div>
-
           </>
         )}
       </div>

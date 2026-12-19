@@ -1,3 +1,4 @@
+import type { Transaction } from "@tiptap/pm/state";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { textoDe } from "../documento/lista";
 import { aberturaNaTela, documentoDaTela, type TituloRepetidoNaTela } from "../forma/abertura-na-lista";
@@ -1313,7 +1314,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
    * mesma camada das Escolhas do autor), com o aviso de quando o valor sai da norma. No Editor de modelo, escreve no
    * modelo. É um passo do Ctrl+Z (R6k-2): a marca vai para o "Desfazer" do aviso.
    */
-  const mudarTodos = (elemento: string, escrita: Escrita): { ok: true; avisos: string[]; marca?: number | null } | { ok: false; erro: string } => {
+  const mudarTodos = (elemento: string, escrita: Escrita, junto?: (tr: Transaction) => void): { ok: true; avisos: string[]; marca?: number | null } | { ok: false; erro: string } => {
     if (edicao) {
       let r: ReturnType<EdicaoNaTela["mudar"]> | null = null;
       const fazer = () => {
@@ -1325,12 +1326,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       };
       const antes: EstadoDaEdicao = { tipo: "modelo", modelo: edicao.lerModelo() };
       const guardar = historicoDoEditor();
-      const marca = guardar ? guardar(antes, fazer) : (fazer(), null);
+      const marca = guardar ? guardar(antes, fazer, junto) : (fazer(), null);
       const feito = r as ReturnType<EdicaoNaTela["mudar"]> | null;
       if (!feito) return { ok: false, erro: "Não foi possível mudar o modelo." };
       return feito.ok ? { ok: true, avisos: feito.avisos, marca } : feito;
     }
-    return configuracao.mudarTodos(elemento, escrita);
+    return configuracao.mudarTodos(elemento, escrita, junto);
   };
 
   /**

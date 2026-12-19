@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { aberturaVazia, dadosVazios, documentoVazio, type Bloco } from "../documento/modelo";
-import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
+import { NO_DA_NOTA, blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { camposDoBloco } from "../editor/campos-da-barra";
 import { escritaDoCampo } from "../editor/escrita-do-campo-no-teste";
 import { escreverSoEsteNoBloco } from "../editor/escrever-na-barra";
@@ -21,6 +21,8 @@ import { mudarOTrabalhoTodo } from "../modelos/alcance";
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { andarNaJanela, desfazer, ligarAConfiguracao, mudarConfiguracao, podeDesfazer, refazer, ultimaMarca } from "../editor/historico-unico";
 import { blocoAjustavel } from "../editor/janelinha";
+import { notaNaTransacao } from "../editor/notas";
+import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { escreverNaLinha } from "../editor/painel-controles";
 import { escolherNaLista } from "../editor/teste-de-lista";
 import { aplicarAjustes } from "../modelos/ajustes";
@@ -62,7 +64,7 @@ function abrirTrabalho(inicio: Partial<EstadoDaConfiguracao> = {}, blocos: Bloco
       estado = e;
       for (const o of ouvintes) o();
     },
-    historico: () => (antes, fazer) => mudarConfiguracao(ed.view, antes, fazer),
+    historico: () => (antes, fazer, junto) => mudarConfiguracao(ed.view, antes, fazer, { junto }),
     estilos: estilosEmbutidos,
   });
   desligar.push(ligarAConfiguracao(ed, (e) => configuracao.andar(e as EstadoDaConfiguracao)));
@@ -186,6 +188,30 @@ describe("uma por porta de entrada", () => {
     expect(t.texto()).toBe("abc");
     refazer(t.ed.view);
     expect(JSON.stringify(t.estado().ajustes)).toContain("centralizado");
+  });
+
+  // R8e (linha 6 da lista final): os ajustes da nota em "Iguais" esperam o "Salvar" e entram junto com a nota, num
+  // passo só do Ctrl+Z (Editor.tsx › aoConfirmar da JanelaDaNota).
+  it("a nota nova com “Iguais”: o Salvar põe a nota e o tamanho num passo só; um Ctrl+Z tira os dois", () => {
+    const t = abrirTrabalho();
+    t.escrever("abc");
+    const de = t.ed.state.selection.from;
+    const r = t.configuracao.mudarTodos(ELEMENTO_DA_NOTA, [["tamanho", "12 pt"]], (tr) => void notaNaTransacao(tr, "inserir", de, de, { trechos: [{ texto: "Nota." }] }));
+    expect(r.ok).toBe(true);
+    const temNota = () => {
+      let tem = false;
+      t.ed.state.doc.descendants((n) => void (n.type.name === NO_DA_NOTA && (tem = true)));
+      return tem;
+    };
+    expect(temNota()).toBe(true);
+    expect(JSON.stringify(t.estado().ajustes)).toContain("12 pt");
+    desfazer(t.ed.view);
+    expect(temNota()).toBe(false);
+    expect(t.estado().ajustes).toEqual({});
+    expect(t.texto()).toBe("abc");
+    refazer(t.ed.view);
+    expect(temNota()).toBe(true);
+    expect(JSON.stringify(t.estado().ajustes)).toContain("12 pt");
   });
 
   it("a página do bloco e as linhas das Configurações (escreverNaLinha em “Todos os iguais”)", () => {

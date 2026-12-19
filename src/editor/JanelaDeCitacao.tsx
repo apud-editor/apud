@@ -363,7 +363,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, referenci
       frase={
         editando ? (
           <span className="cj-remover">
-            <Botao variante="quieto" altura={36} onClick={aoRemover}>
+            <Botao variante="quieto-perigoso" altura={36} onClick={aoRemover}>
               Remover citação
             </Botao>
           </span>
