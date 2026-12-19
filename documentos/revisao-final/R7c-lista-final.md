@@ -1,6 +1,6 @@
 # R7c: a lista final da revisão
 
-Feita em 19/12/2026 (Fable 5.2), sobre o `main` do PR #238. É a terceira e última parte da etapa 7. **Nenhuma linha de código mudou.** Esta lista junta três origens numa só:
+Feita em 19/12/2026 (Fable 5.2), sobre o `main` do PR #238. É a terceira e última parte da etapa 7. **O programa não mudou.** Só um arquivo de teste mudou, por escolha do Francisco (a linha 78). Esta lista junta três origens numa só:
 
 - **R7a**, a revisão da escrita (`R7a-escrita.md`): 38 problemas.
 - **R7b**, a revisão de começar, organizar, das obras e do código comum (`R7b-organizar-obras-codigo.md`): 22 problemas.
@@ -19,7 +19,7 @@ Falta a quarta origem, **o uso do Francisco no Windows**: o roteiro ainda não f
 | Baixo | 49 | Acabamento |
 | **Total** | **79** | |
 
-**Para onde vai cada linha:** 5 foram feitas na R7u, que já está no `main` (entre elas, as 3 altas; de duas sobrou um resto, que está nas partes D e F); 56 são correções que não dependem de resposta, em 8 partes propostas; 18 dependem de uma das 15 perguntas abaixo.
+**Para onde vai cada linha:** 5 foram feitas na R7u, que já está no `main` (entre elas, as 3 altas; de duas sobrou um resto, que está nas partes D e F); 1 foi feita nesta parte (o teste instável da linha 78); 55 são correções que não dependem de resposta, em 8 partes propostas; 18 dependem de uma das 15 perguntas abaixo.
 
 **Os mais graves que faltam.** Um resto alto: a coluna Referências do trabalho ainda joga fora a obra que estava sendo escrita quando a coluna fecha (o resto da linha 5; a R7u corrigiu a janela da Biblioteca). Depois, todos médios, nesta ordem: o trabalho que não salva e só avisa com uma letra pequena (linha 49); a obra apagada da Biblioteca que volta sozinha (64); o Tab no texto que pula para a lista de referências (11); os menus que deixam o foco fora do texto (10); o Localizar que não acha o que está nas citações (59); e o artigo em ABNT que sai sem título e sem autor (65, que depende da pergunta 7).
 
@@ -47,7 +47,7 @@ Falta a quarta origem, **o uso do Francisco no Windows**: o roteiro ainda não f
 - **Nº:** o número próprio desta lista. As partes de correção e as pendências apontam para ele.
 - **Origens:** de onde veio. "R7a M3" é o problema M3 da R7a; "R7b 5.1" é o 5.1 da R7b; "P7" é a linha 7 da análise do Projeto. A Prévia da R7a também usa "P1" a "P4": aqui eles aparecem sempre como "R7a P1", para não confundir.
 - **Peso:** alto, médio ou baixo, como na tabela do resumo. A análise do Projeto usa quatro pesos (crítica, alta, média, baixa); aqui cada um foi posto na régua de três. Onde as origens discordavam, a escolha e o motivo estão em "Onde os pesos mudaram".
-- **Situação:** "feito na R7u" (corrigido na R7u, que já está no `main`; o registro é `documentos/estado/R7u.md`); "parte A" a "parte H" (a parte proposta); "pergunta 4" (espera a resposta); "decidido" (o Francisco já escolheu).
+- **Situação:** "feito nesta parte" (só a linha 78); "feito na R7u" (corrigido na R7u, que já está no `main`; o registro é `documentos/estado/R7u.md`); "parte A" a "parte H" (a parte proposta); "pergunta 4" (espera a resposta); "decidido" (o Francisco já escolheu).
 
 ## As perguntas para o Francisco
 
@@ -311,7 +311,7 @@ Não são defeitos: são faltas que a análise apontou comparando com o que as p
 | 75 | Baixo | **Código sem uso:** `src/telas/LinhaDeCampo.tsx` inteiro, `useSeguirAAncora` (`src/editor/seguir.ts`), `abreParaCima` (`src/telas/menus.ts`), `rotuloDaOpcao` (`src/editor/painel-controles.ts`), `src/editor/escrever-na-barra.ts` e `src/forma/lugar-da-norma.ts` (só os testes os usam), e dois comentários velhos (`obras.css`, `biblioteca.ts`) | os arquivos citados | R7a K1, R7b 6.1 | parte H |
 | 76 | Baixo | **Funções que só os testes usam** (`valoresDaBarra`, `escritaDoPersonalizar`, `secoesDaAba`): os testes conferem código que a tela não roda mais | `src/editor/janelinha.ts`, `painel-controles.ts` | R7a K2 | parte H |
 | 77 | Baixo | **Os testes do PDF leem também as letras do computador:** com outra Gelasio instalada, o negrito some nos gabaritos. No Apud instalado não acontece | `conversor.test.ts` e mais uns 10 arquivos de teste | R7b 6.4 | parte H |
-| 78 | Baixo | **Um teste instável:** `tela-biblioteca.test.tsx` ("arrastar um arquivo de obras…") falhou uma vez no check do PR #237 e passou na repetição (usa uma espera fixa de 80 ms) | `src/telas/obras/tela-biblioteca.test.tsx` | o check do PR #237 | parte H |
+| 78 | Baixo | **Um teste instável:** `tela-biblioteca.test.tsx` ("arrastar um arquivo de obras…") falhou uma vez no check do PR #237 e passou na repetição; no PR desta parte e no `main` depois da R7u, falhou de novo. Usava uma espera fixa de 80 ms pela obra lida do arquivo, e a máquina do GitHub, ocupada, passa disso | `src/telas/obras/tela-biblioteca.test.tsx` | o check do PR #237 | **feito nesta parte,** por escolha do Francisco (19/12/2026): o teste agora espera a obra aparecer na janela. Com o computador ocupado de propósito, falhava 3 vezes em 3 antes e passou 4 em 4 depois |
 | 79 | Baixo | **O aviso "O modelo mudou" nunca aparece no `npm run dev`:** o efeito não aguenta rodar duas vezes (o que o React faz na prévia do navegador). No programa instalado deve aparecer; vai para o roteiro do Windows | `src/telas/TelaDoTrabalho.tsx` | R7a G3 | parte H |
 
 ## Onde os pesos mudaram
@@ -338,7 +338,7 @@ Não são defeitos: são faltas que a análise apontou comparando com o que as p
 
 Os nomes são provisórios: quem dá o nome e a ordem é o planejamento no Projeto. "Sonnet" e "Opus" seguem a regra do `CLAUDE.md`.
 
-### As correções que não dependem de resposta (56 linhas)
+### As correções que não dependem de resposta (55 linhas)
 
 | Parte | O que leva | Linhas | Modelo | Arquivos principais |
 | --- | --- | --- | --- | --- |
@@ -349,7 +349,7 @@ Os nomes são provisórios: quem dá o nome e a ordem é o planejamento no Proje
 | **E. O Localizar, a Prévia e o alcance do ⚙** | A busca que lê citações e notas, "Ampliar" na mesma página, os números da Prévia, a amostra do bloco, o ⚙ que diz o alcance | 8 e 59 a 63 (6) | Opus | `src/editor/localizar.ts`, `TelaDoLocalizar.tsx`, `JanelinhaDeAjustes.tsx`; `src/telas/moldura/useAmpliacaoDaPrevia.ts`; `src/estilo/previa.css` |
 | **F. Salvar e apagar sem surpresa** | O aviso de quando o trabalho não salva; a obra apagada que não volta; a obra pela metade que a coluna Referências não pode jogar fora (o guardador de rascunho da R7u já existe: falta ligá-lo à coluna). Mexe em gravação e na biblioteca: se o formato da biblioteca mudar, vale a regra do `CLAUDE.md` (exemplo gravado antes, conversão testada) | 49 e 64 (2), mais o resto da linha 5 | Opus | `src/arquivos/salvamento.ts`, `src/telas/TelaDoTrabalho.tsx`, `src/biblioteca/biblioteca.ts`, `src/telas/Gaveta.tsx`, `src/telas/obras/rascunho-da-obra.ts` |
 | **G. O Editor de modelo com as linhas das Configurações** | A coluna de regras igual à das Configurações, um estado só, o caminho do modelo | 68 a 70 (3) | Sonnet (Opus se travar) | `src/editor/PainelCompleto.tsx`, `PainelDoCursor.tsx`, `src/telas/EditorDeModelo.tsx` |
-| **H. O código que sobrou e os testes** | Apagar o que ninguém usa, os testes sem as letras do computador, o teste instável, o efeito do "Modelo mudou" | 75 a 79 (5) | Sonnet | os arquivos da linha 75, `conversor.test.ts` e vizinhos, `tela-biblioteca.test.tsx` |
+| **H. O código que sobrou e os testes** | Apagar o que ninguém usa, os testes sem as letras do computador, o efeito do "Modelo mudou" | 75, 76, 77 e 79 (4) | Sonnet | os arquivos da linha 75, `conversor.test.ts` e vizinhos |
 
 **O que pode rodar junto.**
 - **A R7u já está no `main`:** nenhuma parte espera por ela.

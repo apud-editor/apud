@@ -263,7 +263,10 @@ describe("a tela Biblioteca (R6j)", () => {
     const evento = new Event("drop", { bubbles: true, cancelable: true }) as Event & { dataTransfer?: unknown };
     evento.dataTransfer = { files: [arquivo], types: ["Files"] };
     await act(async () => void tela.dispatchEvent(evento));
-    await esperar(80);
+    // Espera a obra lida aparecer na janela, e não um tempo fixo: ler o arquivo leva um tempo que muda, e numa
+    // máquina ocupada (o check do GitHub) passava dos 80 ms de antes (linha 78 da lista final da R7c).
+    const chegou = () => document.querySelector('[role="dialog"]')?.textContent?.includes("Ribeiro");
+    for (let vez = 0; vez < 100 && !chegou(); vez++) await esperar(30);
   };
 
   it("arrastar um arquivo de obras para a Biblioteca abre a janela Importar obras (R6m-2); Importar fecha a janela e avisa", async () => {
