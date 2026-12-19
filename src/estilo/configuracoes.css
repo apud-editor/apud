@@ -542,3 +542,21 @@
   flex-wrap: wrap;
   gap: var(--esp-6);
 }
+/* R8h, a pedido do Francisco: mais respiro entre o caminho ("Títulos › Nível 1") e o título do primeiro cartão ("Aparência"). */
+.pc[data-do-modelo] > .pc-caminho {
+  margin-bottom: var(--esp-16);
+}
+/* O "Destaque" (Negrito, Itálico, Sublinhado): uma lista embaixo do nome, cada interruptor numa linha, com o nome à esquerda e a
+   chave à direita, como "Numerar sozinho". Cabe na coluna larga e na estreita (1000 px), sem quebrar no meio. */
+.pc[data-do-modelo] .pc-linha .pc-controle .pc-destaque {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-4);
+  width: 100%;
+  max-width: none;
+}
+.pc[data-do-modelo] .pc-destaque .ap-interruptor {
+  justify-content: space-between;
+  width: 100%;
+}
