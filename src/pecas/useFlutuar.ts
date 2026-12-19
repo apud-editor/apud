@@ -29,7 +29,7 @@ type Opcoes = {
 /** A beira de baixo do que fica no alto da tela (o cabeçalho, a barra), contando só o que está à vista. */
 function beiraDeCima(seletor: string): number {
   let beira = 0;
-  for (const e of document.querySelectorAll(seletor)) {
+  for (const e of Array.from(document.querySelectorAll(seletor))) {
     const b = e.getBoundingClientRect();
     if (b.height <= 0 || b.bottom >= window.innerHeight / 2) continue;
     const estilo = getComputedStyle(e);
@@ -89,7 +89,7 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
             colocar();
             alturaPosta = el.getBoundingClientRect().height;
           });
-    for (const filho of el.querySelectorAll(":scope > *, :scope > * > *")) observador?.observe(filho);
+    for (const filho of Array.from(el.querySelectorAll(":scope > *, :scope > * > *"))) observador?.observe(filho);
     return () => {
       window.removeEventListener("resize", colocar);
       window.removeEventListener("scroll", colocar, true);
