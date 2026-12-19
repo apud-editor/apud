@@ -819,3 +819,13 @@ Eram as letras a e b do item 43 de `pendencias.md` e as linhas 5 (o resto), 49, 
 - **O Ctrl+S** (linha 50): salva na hora e o ponto do "Salvo" pisca; se falhar, o aviso aparece na primeira falha. No Editor de modelo, abre a janela de salvar o modelo quando há o que salvar.
 - **A obra apagada que voltava** (linha 64): apagar da Biblioteca lembra também as origens da obra; um trabalho antigo fica com a cópia "só neste trabalho", e "Pôr na biblioteca" esquece as origens lembradas.
 
+## R8c (inserir, a Abertura e a margem; 19/12/2026)
+Linhas da lista final da R7c (`documentos/revisao-final/R7c-lista-final.md`); o registro é `documentos/estado/R8c.md`.
+- **O Enter no item vazio da lista** (linha 56): o cursor vai para um parágrafo novo logo depois da lista (ou para o vazio que já estava ali), e a frase seguinte nunca entra num título nem num parágrafo com texto.
+- **O Alt+N e o Alt+T** (linha 57): nota de rodapé e tabela, só no texto, mostrados no menu Inserir. O "/tabela 2x3" ficou de fora (decisão dele, 19/12/2026).
+- **O grupo "Abertura"** (linha 58): no Inserir e na "/" (só quando se escreve o nome); "Adicionar à abertura…" saiu do menu Modelo.
+- **A lista do Inserir** (linha 3): grupos menores, altura máxima de 420 px, a roda do mouse rola a lista (antes voltava ao topo).
+- **O "+ Adicionar"** (linha 30): busca ao escrever, e a frase de "Página em branco" saiu.
+- **Apagar vários blocos** (linha 53): sem aviso; o Ctrl+Z traz de volta (decisão dele, 19/12/2026).
+- **A alça e o ⚙** (linha 23) e **os dois "+"** (linha 24) na Abertura e no texto.
+

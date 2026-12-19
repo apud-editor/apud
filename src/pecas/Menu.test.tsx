@@ -269,6 +269,30 @@ describe("o Menu", () => {
       expect(menu()!.style.maxHeight).toBe(`${window.innerHeight - 8 - 236}px`);
     });
 
+    it("a altura máxima pedida (420 px no Inserir) limita a lista, e nunca passa do que a janela dá (R8c)", async () => {
+      medidas({ left: 100, top: 200, width: 80, height: 32 }, { width: 200, height: 2000 });
+      await abrir({ alturaMaxima: 420 });
+      expect(menu()!.style.maxHeight).toBe("420px");
+    });
+
+    it("rolar a lista de dentro do menu não o recoloca (a lista voltava ao topo); rolar a tela, sim (R8c)", async () => {
+      medidas({ left: 100, top: 200, width: 80, height: 32 }, { width: 200, height: 2000 });
+      await abrir({ alturaMaxima: 420 });
+      const caixa = menu()!;
+      caixa.style.maxHeight = "123px"; // um valor de marca: recolocar o troca por 420 px
+      const lista = caixa.querySelector(".ap-menu__lista")!;
+      lista.dispatchEvent(new Event("scroll"));
+      expect(caixa.style.maxHeight).toBe("123px");
+      document.dispatchEvent(new Event("scroll"));
+      expect(caixa.style.maxHeight).toBe("420px");
+    });
+
+    it("a altura máxima pedida maior que o espaço da janela não vale: vale o espaço (R8c)", async () => {
+      medidas({ left: 100, top: 200, width: 80, height: 32 }, { width: 200, height: 2000 });
+      await abrir({ alturaMaxima: 100000 });
+      expect(menu()!.style.maxHeight).toBe(`${window.innerHeight - 8 - 236}px`);
+    });
+
     it("a largura pedida vale (272 px no Inserir), mas nunca passa da janela", async () => {
       medidas({ left: 100, top: 40, width: 80, height: 32 });
       await abrir({ largura: 272 });

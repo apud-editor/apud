@@ -97,6 +97,12 @@ describe("Adicionar à abertura", () => {
     expect(o.every((x) => !x.guardado)).toBe(true);
   });
 
+  it("a página em branco não traz frase embaixo do nome (R8c, linha 30): só a ficha e a folha de aprovação têm descrição", () => {
+    const o = opcoesDeAdicionar(abertura({ blocos: [] }), abnt);
+    expect(o.find((x) => x.tipo === "paginaEmBranco")?.dica).toBeUndefined();
+    expect(o.filter((x) => x.dica).map((x) => x.tipo)).toEqual(["fichaCatalografica", "folhaDeAprovacao"]);
+  });
+
   it("a página em branco (3n-1b): entra logo depois da capa (ou no começo) e fica presa ao bloco de antes", () => {
     const capa = abertura({ blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
     let a = adicionarAAbertura(capa, "paginaEmBranco");

@@ -105,6 +105,8 @@ export type PropsDoMenu = {
   aoFechar: () => void;
   /** A largura do cartão, em px. Sem isto o cartão tem a largura do maior item. */
   largura?: number;
+  /** A altura máxima do cartão, em px (uma lista comprida rola por dentro; R8c). Sem isto, vai até onde a janela dá. */
+  alturaMaxima?: number;
   /** A busca no alto (opcional), com o foco ao abrir. */
   busca?: { rotulo: string; dica?: string };
   /** `lista` é o menu do campo com lista: o foco fica no campo, e o ↓ do campo entra na lista (ver Campo.tsx). */
@@ -160,7 +162,7 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
 
 /** O menu: um cartão que abre embaixo do botão (ou do cursor) e não sai da janela. As setas andam, Enter escolhe, Esc
  * fecha e devolve o foco, clicar fora fecha. Quem usa o monta quando abre e o desmonta no `aoFechar`. */
-export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, papel = "menu", devolverFoco, escolhaNoTexto, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
+export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxima, busca, papel = "menu", devolverFoco, escolhaNoTexto, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
   const painel = !!(alcance || frase !== undefined || fileira || pe);
   const [erroDoOutro, setErroDoOutro] = useState<string | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -168,7 +170,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, pape
   const visiveis = useMemo(() => filtrarItens(itens, texto), [itens, texto]);
   const algumIcone = visiveis.some((i) => i.tipo === "item" && i.icone);
 
-  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !alcance, parada: emPalco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !alcance, alturaMaxima, parada: emPalco });
 
   const linhas = () => Array.from(caixa.current?.querySelectorAll<HTMLElement>("[data-linha]:not([aria-disabled])") ?? []);
   const { origem, fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
@@ -522,7 +524,7 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
   );
 }
 
-type PropsDoBotaoDeMenu = Pick<PropsDoMenu, "largura" | "busca"> & {
+type PropsDoBotaoDeMenu = Pick<PropsDoMenu, "largura" | "alturaMaxima" | "busca"> & {
   /** O texto do botão ("Inserir"): vem com a setinha. Sem texto, o botão é só o ícone e `nome` o descreve. */
   texto?: string;
   /** O nome do menu e do botão para o leitor de tela. */

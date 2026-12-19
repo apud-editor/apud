@@ -98,6 +98,29 @@ describe("o + Adicionar da Abertura", () => {
     expect(document.querySelector(".ab-adicionar")!.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("escrever filtra a lista, como na “/” (R8c, linha 30): a busca recebe o cursor ao abrir", async () => {
+    await abrir();
+    const busca = document.querySelector<HTMLInputElement>(".ab-listas__a input")!;
+    expect(busca).not.toBeNull();
+    expect(document.activeElement).toBe(busca);
+    const escrever = async (texto: string) =>
+      act(async () => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        set.call(busca, texto);
+        busca.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await escrever("epig");
+    expect(Array.from(document.querySelectorAll(".ab-listas__a [data-linha]")).map((l) => l.textContent)).toEqual([expect.stringContaining("Epígrafe")]);
+    await escrever("zzz");
+    expect(document.querySelector(".ab-listas__a")!.textContent).toContain("Nada encontrado");
+    // Enter na busca escolhe a primeira que sobrou
+    await escrever("dedic");
+    await act(async () => {
+      busca.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(escolhas).toEqual([["dedicatoria"]]);
+  });
+
   it("“A ABNT não pede” é um selo na mesma linha, e não impede de adicionar (R6m-1, polimento)", async () => {
     await abrir();
     const epigrafe = linha("Epígrafe");

@@ -137,15 +137,22 @@
 
 /* O ⚙ e a alça, na margem à esquerda do cartão, à altura do nome; só com o mouse em cima, o foco dentro ou o cartão
    selecionado. */
+/* A alça e o ⚙ de cada cartão e de cada peça ficam lado a lado, com 24 px de largura cada um, dentro dos 50 px da margem mínima
+   do texto, colados ao cartão (R8c, linha 23): nenhum cobre o outro, nem a margem passa para baixo da Estrutura. */
 .ab-margem {
   position: absolute;
   top: var(--esp-6);
-  right: calc(100% + var(--esp-8));
+  right: calc(100% + var(--esp-2));
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
-  gap: var(--esp-2);
+  gap: 0;
   opacity: 0;
+}
+.ab-margem .ap-botao-de-icone[data-altura],
+.ab-peca-margem .ap-botao-de-icone[data-altura] {
+  width: 24px;
+  height: var(--altura-28);
 }
 .ab-bloco:hover > .ab-margem,
 .ab-bloco:focus-within > .ab-margem,
@@ -246,6 +253,26 @@
   cursor: pointer;
   opacity: 0;
   transform: translate(-50%, -50%);
+  /* Escondido, o círculo não pega o mouse: ele avançava 10 px sobre a linha de cima e a de baixo e tirava a área de clique
+     delas (R8c, linhas 23 e 24). Quem o mostra é a faixa fina do vão (o mouse nela, o foco, o menu aberto). */
+  pointer-events: none;
+}
+/* A área de clique de 24 × 24 px (M-76): o círculo é de 20. */
+.ab-mais__botao::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--canto-redondo);
+}
+.ab-mais:hover > .ab-mais__botao,
+.ab-mais:focus-within > .ab-mais__botao,
+.ab-mais.aberto > .ab-mais__botao {
+  pointer-events: auto;
+}
+/* Entre duas faixas com linhas, o "+" do começo da de baixo cairia em cima do "+" do fim da de cima, no mesmo lugar: o mouse só
+   alcança um (o do fim da de cima); o outro continua no Tab (R8c, linha 24). */
+.ab-mais.so-teclado:not(:focus-within) {
+  pointer-events: none;
 }
 .ab-mais:hover > .ab-mais__linha,
 .ab-mais:hover > .ab-mais__botao,
@@ -372,9 +399,10 @@
 .ab-peca-margem {
   position: absolute;
   top: var(--esp-4);
-  right: calc(100% + var(--esp-16) + var(--esp-8));
+  /* O cartão tem 16 px de folga por dentro: a margem começa 2 px antes da borda dele (R8c, linha 23). */
+  right: calc(100% + var(--esp-16) + var(--esp-2));
   display: flex;
-  gap: var(--esp-2);
+  gap: 0;
   opacity: 0;
 }
 .ab-peca-lugar:hover > .ab-peca-margem,

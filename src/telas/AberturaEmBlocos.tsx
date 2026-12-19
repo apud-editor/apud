@@ -13,6 +13,7 @@ import { estrutura } from "../documento/estrutura";
 import type { TitulosDoTrabalho } from "../editor/titulos";
 import { opcoesEntreOsCartoes, type OpcaoEntre } from "./mais-da-abertura";
 import MenuDeAdicionar from "./MenuDeAdicionar";
+import type { PedidoDaAbertura } from "./pecas-da-abertura";
 import { AbelhaDaEspera } from "../marca/Marca";
 import MiniaturaDoPdf from "./MiniaturaDoPdf";
 import { useEspera } from "../marca/espera";
@@ -104,8 +105,11 @@ interface Props {
   aoMudar: (fazer: (a: Abertura) => Abertura, redesenhar: boolean) => void;
   /** Uma peça da capa, da folha de rosto ou da página de título mudou um dado do trabalho. */
   aoMudarDados: (d: DadosDoTrabalho) => void;
-  /** Muda quando o menu Modelo › Adicionar à abertura… é escolhido: a lista abre. */
-  pedidoDeAdicionar?: number;
+  /**
+   * O que a lista de inserir pediu (R8c): pôr uma peça (no lugar da norma, com o foco nela), ir até uma que já está, ou abrir as
+   * escolhas do "+ Adicionar". `n` muda a cada pedido.
+   */
+  pedidoDaPeca?: { n: number; pedido: PedidoDaAbertura } | null;
   /** "Todos os iguais" no ⚙ de uma peça da capa: vai para as escolhas do trabalho. */
   aoMudarTodos?: MudarTodos;
   /** As imagens do trabalho (as das figuras): a logo da capa fica ali. */
@@ -141,7 +145,7 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar: aoMudarDeFora, aoMudarDados: aoMudarDadosDeFora, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr, aoIrAoTitulo, titulos, rotuloDasReferencias }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar: aoMudarDeFora, aoMudarDados: aoMudarDadosDeFora, pedidoDaPeca = null, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr, aoIrAoTitulo, titulos, rotuloDasReferencias }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(abertaDeInicio);
@@ -216,12 +220,6 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   // Depois de pôr um bloco, o cursor vai para o primeiro campo dele.
   const focarDepois = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (!pedidoDeAdicionar) return;
-    setAberta(true);
-    setMenuAberto(true);
-    secao.current?.scrollIntoView?.({ block: "start", behavior: comportamentoDaRolagem() });
-  }, [pedidoDeAdicionar]);
 
   // "Ir ao bloco": abre a Abertura (se estava numa linha só) e leva até o bloco.
   useEffect(() => {
@@ -269,8 +267,34 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   /** O bloco que já está na abertura (um resumo marcado no menu): o cursor vai para ele. */
   const irA = (indice: number) => {
     setMenuAberto(false);
+    setAberta(true);
     focarDepois.current = chaveDoBloco(blocos, indice);
   };
+
+  // O que a lista de inserir pediu (o menu Inserir, o "Inserir ▾" e a "/"; R8c): a peça entra no lugar da norma, com o foco nela.
+  const [segundaAoAbrir, setSegundaAoAbrir] = useState<"idiomas" | "listas" | null>(null);
+  const [pedidoDoOutro, setPedidoDoOutro] = useState(0);
+  const ultimoPedido = useRef(0);
+  const adicionarRef = useRef(adicionar);
+  adicionarRef.current = adicionar;
+  const irARef = useRef(irA);
+  irARef.current = irA;
+  useEffect(() => {
+    if (!pedidoDaPeca || pedidoDaPeca.n === ultimoPedido.current) return;
+    ultimoPedido.current = pedidoDaPeca.n;
+    const p = pedidoDaPeca.pedido;
+    setAberta(true);
+    if (p.acao === "adicionar") adicionarRef.current(p.tipo, p.idioma, p.rotulos, p.especie);
+    else if (p.acao === "ir") irARef.current(p.indice);
+    else if (p.acao === "escolher") {
+      setSegundaAoAbrir(p.segunda);
+      setMenuAberto(true);
+      secao.current?.scrollIntoView?.({ block: "start", behavior: comportamentoDaRolagem() });
+    } else {
+      setPedidoDoOutro((n) => n + 1);
+      secao.current?.scrollIntoView?.({ block: "start", behavior: comportamentoDaRolagem() });
+    }
+  }, [pedidoDaPeca]);
 
   const tirar = (indice: number) => {
     setAjustes(null);
@@ -486,7 +510,11 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
           aoAlternar={(x) => {
             if (x) setAberta(true);
             setMenuAberto(x);
+            // Aberto pelo botão "+ Adicionar", o menu começa na lista das peças (a segunda lista só abre a pedido da lista de inserir).
+            setSegundaAoAbrir(null);
           }}
+          segundaAoAbrir={segundaAoAbrir}
+          pedidoDoOutro={pedidoDoOutro}
           opcoes={opcoes}
           nomeDaNorma={nomeDaNorma}
           aoEscolher={adicionar}
@@ -580,11 +608,11 @@ function itensDoVao(vao: OpcaoEntre[], escolher: (o: OpcaoEntre) => void): ItemD
  * O "+" entre os elementos (R4b-2): uma linha de 1 px em `linha-mais` com o círculo de 20 px em `destaque` e o "+" branco,
  * visível ao passar o mouse (e com o foco do teclado). Abre o Menu com o que cabe naquele lugar.
  */
-export function MaisEntre({ nome, itens }: { nome: string; itens: () => ItemDoMenu[] }) {
+export function MaisEntre({ nome, itens, soTeclado }: { nome: string; itens: () => ItemDoMenu[]; soTeclado?: boolean }) {
   const [lista, setLista] = useState<ItemDoMenu[] | null>(null);
   const botao = useRef<HTMLButtonElement>(null);
   return (
-    <div className={`ab-vao ab-mais ${lista ? "aberto" : ""}`}>
+    <div className={`ab-vao ab-mais ${lista ? "aberto" : ""} ${soTeclado ? "so-teclado" : ""}`}>
       <span className="ab-mais__linha" aria-hidden="true" />
       <button ref={botao} type="button" className="ab-mais__botao" aria-label={nome} data-dica={nome} aria-haspopup="menu" aria-expanded={!!lista} onClick={() => setLista(lista ? null : itens())}>
         <IconeDaPeca nome="novo" tamanho={15} />

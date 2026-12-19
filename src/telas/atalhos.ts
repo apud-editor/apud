@@ -56,6 +56,21 @@ export function ehAtalhoDoIdioma(t: Tecla): boolean {
 }
 
 /**
+ * Alt+N põe uma nota de rodapé no cursor e Alt+T, uma tabela (R8c, linha 57). N de "nota", T de "tabela". Só agem no texto
+ * do trabalho (o foco nele): fazem o mesmo que Inserir › Nota de rodapé e Inserir › Tabela.
+ */
+export const ATALHO_DA_NOTA = { codigo: "KeyN", texto: "Alt+N" };
+export const ATALHO_DA_TABELA = { codigo: "KeyT", texto: "Alt+T" };
+
+export function ehAtalhoDaNota(t: Tecla): boolean {
+  return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DA_NOTA.codigo;
+}
+
+export function ehAtalhoDaTabela(t: Tecla): boolean {
+  return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DA_TABELA.codigo;
+}
+
+/**
  * Alt+X abre a janela Exportar (6e). X de "eXportar". O Alt+E é da Estrutura (src/editor/estrutura-recolhida.ts):
  * a 6e usou o mesmo E e os dois atalhos disparavam juntos (corrigido na 17c). Ctrl+X recorta no Word; Alt+X não briga com ele.
  */

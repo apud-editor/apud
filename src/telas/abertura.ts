@@ -271,11 +271,10 @@ export const DICA_DA_FICHA = "costuma ser pedida em teses e dissertações";
 /** A folha de aprovação também não entra sozinha (escolha do Francisco, 30/11/2026). */
 export const DICA_DA_FOLHA_DE_APROVACAO = "pedida em TCC, dissertação e tese; a data e a banca ficam em Configurações › Dados";
 
-/** As dicas do "+ Adicionar à abertura". */
+/** As dicas do "+ Adicionar à abertura" (R8c, linha 30: a página em branco não tem; só a ficha e a folha de aprovação explicam o que são). */
 const DICAS: Partial<Record<TipoDaAbertura, string>> = {
   fichaCatalografica: DICA_DA_FICHA,
   folhaDeAprovacao: DICA_DA_FOLHA_DE_APROVACAO,
-  paginaEmBranco: "entra logo depois da capa; arraste pela alça para outro lugar; pode levar um PDF pronto",
 };
 
 /** O rótulo do item "Outro idioma…" da escolha do Resumo. */

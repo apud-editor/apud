@@ -49,7 +49,7 @@ import BarraDaIlustracao from "./BarraDaIlustracao";
 import BarraDoIndice from "./BarraDoIndice";
 import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
-import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
+import { ehAtalhoDaNota, ehAtalhoDaTabela, ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
 import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
@@ -76,7 +76,8 @@ import type { Conferencia } from "../trazer/texto/tradutor";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
-import { ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
+import { ALTURA_DA_LISTA_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
+import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { noPonto } from "../pecas/posicao";
 import type { Ancora } from "../pecas/useFlutuar";
@@ -161,6 +162,11 @@ interface Props {
   cadastro?: CadastroPeloArroba;
   /** As imagens do trabalho (as figuras buscam e guardam aqui). Sem isto, o editor não aceita figuras novas. */
   imagens?: ImagensNoEditor;
+  /**
+   * A Abertura na lista de inserir (R8c): as peças de agora (as mesmas do "+ Adicionar") e quem as põe, no lugar da norma. Sem
+   * isto (o Editor de modelo), o menu Inserir e a "/" não têm o grupo "Abertura".
+   */
+  abertura?: { pecas: () => readonly PecaDaAbertura[]; aoEscolher: (pedido: PedidoDaAbertura) => void };
   /** Recebe o "controle remoto" do editor (desfazer, inserir...), para os menus do cabeçalho. */
   comandos?: React.MutableRefObject<ComandosDoEditor | null>;
   /**
@@ -193,6 +199,7 @@ export default function Editor({
   aoAbrirPainel,
   aoMudarOColado,
   antes,
+  abertura: aberturaParaInserir,
   aparencia: aparenciaDada,
   titulos: titulosDados,
   aoMudarTodos,
@@ -702,6 +709,18 @@ export default function Editor({
     return () => document.removeEventListener("keydown", aoApertar);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Alt+N (a nota de rodapé) e Alt+T (a tabela), R8c: o mesmo que o menu Inserir, só com o cursor no texto do trabalho.
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      const pedido = ehAtalhoDaNota(ev) ? "nota" : ehAtalhoDaTabela(ev) ? "tabela" : null;
+      if (!pedido || document.querySelector('[aria-modal="true"]')) return;
+      if (!editor || editor.isDestroyed || !editor.isFocused || campoDaNota.current) return;
+      ev.preventDefault();
+      insercaoDoEditor.current?.(pedido);
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [editor]);
   // O Localizar e substituir (R6d): Ctrl+F abre a barrinha; Ctrl+H, o cartão. `vez` sobe a cada pedido.
   const [localizando, setLocalizando] = useState<{ modo: ModoDoLocalizar; vez: number; texto: string } | null>(null);
   const abrirOLocalizar = (modo: ModoDoLocalizar) => {
@@ -813,6 +832,16 @@ export default function Editor({
     // escolherImagem só depende do editor e das imagens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, controle, notaCtl, imagens, listaDaReferencia, titulos]);
+
+  // A "/" oferece as peças da Abertura a quem escreve o nome delas, e as põe pela Abertura (R8c).
+  useEffect(() => {
+    controle.pecasDaAbertura = aberturaParaInserir ? aberturaParaInserir.pecas : null;
+    controle.aoPedirAAbertura = aberturaParaInserir ? aberturaParaInserir.aoEscolher : null;
+    return () => {
+      controle.pecasDaAbertura = null;
+      controle.aoPedirAAbertura = null;
+    };
+  }, [controle, aberturaParaInserir]);
 
   const insercaoDoEditor = useRef<((o: PedidoDeInsercao) => void) | null>(null);
   // O que a lista de inserir pede, num só lugar: o menu Inserir do cabeçalho, o "Inserir ▾" da barra e a "/" fazem o mesmo (R6b).
@@ -957,6 +986,7 @@ export default function Editor({
         janela={podeCitar ? janela : undefined}
         aoInserir={(o) => controle.aoPedir?.(o)}
         aoInserirDaLista={(o) => insercaoDoEditor.current?.(o)}
+        {...(aberturaParaInserir ? { abertura: { pecas: aberturaParaInserir.pecas, aoEscolher: (p: PecaDaAbertura) => aberturaParaInserir.aoEscolher(p.pedido) } } : {})}
         titulos={titulos}
         aoMudarTodos={aoMudarTodos}
         {...(alcanceDoMenu ? { alcanceDaTela: alcanceDoMenu } : {})}
@@ -1382,19 +1412,20 @@ function MenuDeBlocos({ controle, editor }: { controle: ControleDaBarra; editor:
   if (!aberta || !ancora) return null;
   const marcado = estado.itens[estado.selecionado]?.id ?? null;
   const itens = itensDaBarra(estado.itens, marcado, (t) => controle.confirmar(estado.itens.findIndex((x) => x.id === t)), editor ? jaExistem(editor.state) : undefined);
-  return <Menu papel="lista" id={idDaLista} rotulo="Escolha o tipo de bloco" itens={itens} ancora={ancora} aoFechar={() => controle.fechar()} largura={272} escolhaNoTexto />;
+  return <Menu papel="lista" id={idDaLista} rotulo="Escolha o tipo de bloco" itens={itens} ancora={ancora} aoFechar={() => controle.fechar()} largura={272} alturaMaxima={ALTURA_DA_LISTA_DE_INSERIR} escolhaNoTexto />;
 }
 
 /** As linhas da "/": os tipos que só mudam o bloco (Parágrafo e os Títulos) e, em seguida, a lista de inserir, só o que a busca deixou. */
 function itensDaBarra(tipos: TipoDeBloco[], marcado: string | null, aoEscolher: (id: string) => void, existentes?: ReturnType<typeof jaExistem>): ItemDoMenu[] {
   const daLista = new Set(ITENS_DE_INSERIR.map((i) => i.id));
-  const deEstilo = tipos.filter((t) => !daLista.has(t.id));
+  const pecas = tipos.flatMap((t) => (t.peca ? [t.peca] : []));
+  const deEstilo = tipos.filter((t) => !daLista.has(t.id) && !t.peca);
   const saida: ItemDoMenu[] = [];
   if (deEstilo.length) {
     saida.push({ tipo: "grupo", id: "grupo-tipo", rotulo: "Tipo do bloco" });
     for (const t of deEstilo) saida.push({ tipo: "item", id: t.id, rotulo: t.rotulo, ...(t.atalho ? { atalho: t.atalho } : {}), ...(marcado === t.id ? { marcado: true } : {}), aoEscolher: () => aoEscolher(t.id) });
   }
-  saida.push(...itensDoMenuDeInserir({ somente: tipos.map((t) => t.id), marcado, existentes, aoEscolher: (i) => aoEscolher(i.id) }));
+  saida.push(...itensDoMenuDeInserir({ somente: tipos.map((t) => t.id), marcado, existentes, aoEscolher: (i) => aoEscolher(i.id), ...(pecas.length ? { abertura: { pecas, lugar: "barra" as const, aoEscolher: (p: PecaDaAbertura) => aoEscolher(p.id) } } : {}) }));
   return saida;
 }
 

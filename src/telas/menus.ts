@@ -5,7 +5,8 @@
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
 import type { PedidoDeInsercao } from "../editor/comandos";
-import { GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, type ItemDeInserir } from "../editor/lista-de-inserir";
+import { ALTURA_DA_LISTA_DE_INSERIR, GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, pecasDaListaDeInserir, ROTULO_DO_GRUPO_DA_ABERTURA, type ItemDeInserir } from "../editor/lista-de-inserir";
+import type { PecaDaAbertura } from "./pecas-da-abertura";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
 
@@ -51,6 +52,8 @@ export interface Menu {
   itens: ItemDeMenu[];
   /** A busca no alto do menu (o menu Inserir, R6b). */
   busca?: { rotulo: string; dica: string };
+  /** A altura máxima do menu, em px: passou disso, a lista rola por dentro (o menu Inserir, R8c). */
+  alturaMaxima?: number;
 }
 
 /** O item pode ser escolhido (e recebe o foco do teclado)? */
@@ -149,8 +152,9 @@ export interface ContextoDosMenus {
   aoExportar: () => void;
   /** Abre a janela de configurações num assunto; `buscar` põe o cursor na busca (o caminho do Arquivo e o Ctrl+,). */
   aoAbrirConfiguracoes: (assunto: AssuntoDasConfiguracoes, buscar?: boolean) => void;
-  /** Abre a lista "Adicionar à abertura", no alto do texto. */
-  aoAdicionarAAbertura: () => void;
+  /** As peças da Abertura no menu Inserir (R8c): as de agora, as mesmas do "+ Adicionar", e quem as põe. Sem isto, o grupo não aparece. */
+  pecasDaAbertura?: () => readonly PecaDaAbertura[];
+  aoEscolherPecaDaAbertura?: (p: PecaDaAbertura) => void;
   /** Abre o painel da página: papel, frente e verso, margens e numeração (etapa 3k-2). */
   /** Arquivo › "Preferências…" (R6h): a janela do programa, com o tema, o corretor e o resto (R3d). */
   aoAbrirPreferencias: () => void;
@@ -187,6 +191,12 @@ function itensDoInserir(c: ContextoDosMenus): ItemDeMenu[] {
         aoEscolher: () => c.inserir(i.opcao),
       });
     }
+  }
+  // O grupo "Abertura" (R8c): as peças que dá para pôr (capa, resumo, sumário...) e, com "ir até", as que já estão.
+  const pecas = c.pecasDaAbertura && c.aoEscolherPecaDaAbertura ? pecasDaListaDeInserir(c.pecasDaAbertura(), "menu") : [];
+  if (pecas.length) {
+    itens.push({ tipo: "titulo", id: "grupo-abertura", rotulo: ROTULO_DO_GRUPO_DA_ABERTURA });
+    for (const p of pecas) itens.push({ tipo: "acao", id: p.id, rotulo: p.rotulo, ...(p.irAte ? { irAte: true as const } : {}), aoEscolher: () => c.aoEscolherPecaDaAbertura?.(p) });
   }
   return itens;
 }
@@ -305,6 +315,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
       id: "inserir",
       rotulo: "Inserir",
       busca: { rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" },
+      alturaMaxima: ALTURA_DA_LISTA_DE_INSERIR,
       // R6b: a mesma lista do "Inserir ▾" da barra e da "/" (src/editor/lista-de-inserir.ts), com a busca no alto.
       itens: itensDoInserir(c),
     },
@@ -325,13 +336,6 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           id: "fora-da-norma",
           rotulo: "O que está fora da norma…",
           aoEscolher: () => c.aoAbrirConfiguracoes("fora-da-norma"),
-        },
-        { tipo: "separador", id: "sep-abertura" },
-        {
-          tipo: "acao",
-          id: "abertura",
-          rotulo: "Adicionar à abertura…",
-          aoEscolher: c.aoAdicionarAAbertura,
         },
       ],
     },
