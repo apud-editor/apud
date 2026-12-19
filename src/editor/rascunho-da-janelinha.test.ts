@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // O rascunho das janelinhas de escrever (R8e, linha 6 da lista final; decisão do Francisco de 19/12/2026): o Esc, o ✕
 // e o clique fora não gravam, mas nada escrito se perde sem volta. O aviso "Nota não salva" (ou "Citação não salva"…)
 // traz "Continuar", que reabre a janelinha como estava, no lugar de agora do bloco.
@@ -6,7 +7,8 @@ import { Schema } from "@tiptap/pm/model";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DadosDoAviso } from "../pecas/Aviso";
-import { AVISO_DO_RASCUNHO, descartarRascunho, descartarRascunhoDe, guardarRascunho, rascunhoGuardado, type EditorDoRascunho } from "./rascunho-da-janelinha";
+import type { EditorView } from "@tiptap/pm/view";
+import { AVISO_DO_RASCUNHO, descartarRascunho, descartarRascunhoDe, guardarRascunho, rascunhoGuardado, trazerParaAVista, type EditorDoRascunho } from "./rascunho-da-janelinha";
 
 const avisos: { dados: DadosDoAviso; tirado: boolean }[] = [];
 vi.mock("../pecas/Aviso", () => ({
@@ -128,5 +130,29 @@ describe("o rascunho de uma janelinha de escrever (R8e)", () => {
     // Sem ouvinte, apagar a nota não chama nada (nem dá erro).
     editor.despachar(editor.state.tr.delete(6, 7));
     expect(reabrir).not.toHaveBeenCalled();
+  });
+});
+
+// O "Continuar" depois de rolar a folha: o bloco volta à vista antes de a janelinha reabrir junto dele.
+describe("trazer o bloco para a vista", () => {
+  const elemento = (filho?: { rolar: ReturnType<typeof vi.fn> }) => {
+    const rolar = vi.fn();
+    const el = Object.create(Element.prototype) as Element;
+    Object.assign(el, { scrollIntoView: rolar, querySelector: () => (filho ? { scrollIntoView: filho.rolar } : null) });
+    return { el, rolar };
+  };
+
+  it("rola o mínimo até o bloco", () => {
+    const { el, rolar } = elemento();
+    trazerParaAVista({ nodeDOM: () => el } as unknown as EditorView, 5);
+    expect(rolar).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("com `dentro`, rola até o pedaço do bloco (a referência dentro da lista)", () => {
+    const filho = { rolar: vi.fn() };
+    const { el, rolar } = elemento(filho);
+    trazerParaAVista({ nodeDOM: () => el } as unknown as EditorView, 5, ".lr-ref");
+    expect(filho.rolar).toHaveBeenCalledWith({ block: "nearest" });
+    expect(rolar).not.toHaveBeenCalled();
   });
 });

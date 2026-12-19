@@ -38,7 +38,7 @@ import { citacaoRapida } from "../citacoes/rapida";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDeCitacao from "./JanelaDeCitacao";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
-import { descartarRascunhoDe, guardarRascunho, type EditorDoRascunho } from "./rascunho-da-janelinha";
+import { descartarRascunhoDe, guardarRascunho, trazerParaAVista, type EditorDoRascunho } from "./rascunho-da-janelinha";
 import { ListaDoArroba } from "./ListaDoArroba";
 import { ondeEscreverNoTrabalhoNovo } from "./onde-escrever";
 import JanelinhaDaObraNova from "./JanelinhaDaObraNova";
@@ -1134,6 +1134,7 @@ export default function Editor({
               posicoes: [de, ate],
               ainda: (doc, [p]) => modo === "inserir" || doc.nodeAt(p)?.type.name === NO_DA_NOTA,
               reabrir: ([p, q]) => {
+                trazerParaAVista(editor.view, p);
                 if (modo === "inserir") return notaCtl.abrirParaInserir(p, q, r);
                 const no = editor.state.doc.nodeAt(p);
                 if (no?.attrs.dados) notaCtl.abrirParaEditar(p, no.attrs.dados as NotaDeRodape, r);
@@ -1274,6 +1275,7 @@ export default function Editor({
               ainda: (_doc, [de, ate]) => ate > de,
               reabrir: ([de, ate]) => {
                 const v = a.editor.view;
+                trazerParaAVista(v, de);
                 const ini = v.coordsAtPos(de);
                 const fim = v.coordsAtPos(ate);
                 marcaDoIndice.abrir({ ...t, from: de, to: ate, texto: a.editor.state.doc.textBetween(de, ate) }, { x: ini.left, y: Math.max(ini.bottom, fim.bottom) + 6, acima: ini.top - 6 }, d);
@@ -1328,6 +1330,7 @@ export default function Editor({
               reabrir: ([p]) => {
                 const no = a.editor.state.doc.nodeAt(p);
                 if (!no?.attrs.dados) return;
+                trazerParaAVista(a.editor.view, p);
                 const r2 = a.editor.view.coordsAtPos(p);
                 edicao.abrir(p, no.attrs.dados as Citacao, { x: r2.left, y: r2.bottom + 6, acima: r2.top - 6 }, false, r);
               },

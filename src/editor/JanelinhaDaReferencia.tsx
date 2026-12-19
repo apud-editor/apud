@@ -19,7 +19,7 @@ import { noPonto } from "../pecas/posicao";
 import { gravarNoBloco, listasDoBloco, mudancasDoNo, PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
 import type { ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
 import { Teclas } from "./Teclas";
-import { guardarRascunho, type EditorDoRascunho } from "./rascunho-da-janelinha";
+import { guardarRascunho, trazerParaAVista, type EditorDoRascunho } from "./rascunho-da-janelinha";
 import { NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
 
 interface Props {
@@ -101,6 +101,7 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
       posicoes: [estado.pos],
       ainda: (doc, [p]) => doc.nodeAt(p)?.type.name === NO_DA_LISTA_DE_REFERENCIAS,
       reabrir: ([p]) => {
+        trazerParaAVista(editor.view, p, `.lr-ref[data-referencia="${CSS.escape(referencia)}"]`);
         const r = editor.view.coordsAtPos(p);
         controle.abrir(p, referencia, { x: r.left, y: r.bottom + 6, acima: r.top - 6 }, escrito);
       },

@@ -28,7 +28,7 @@ import { PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
 import { citacoesDoEditor } from "./arroba";
 import type { ControleDaObraNoBloco, ListasNoTexto } from "./listas-no-texto";
 import { Teclas } from "./Teclas";
-import { guardarRascunho, type EditorDoRascunho } from "./rascunho-da-janelinha";
+import { guardarRascunho, trazerParaAVista, type EditorDoRascunho } from "./rascunho-da-janelinha";
 
 interface Props {
   controle: ControleDaObraNoBloco;
@@ -135,6 +135,7 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
       posicoes: [estado.pos],
       ainda: (doc, [p]) => doc.nodeAt(p)?.type.name === NO_DA_REFERENCIA_DA_OBRA,
       reabrir: ([p]) => {
+        trazerParaAVista(editor.view, p);
         const r = editor.view.coordsAtPos(p);
         controle.abrir("bloco", p, { x: r.left, y: r.bottom + 6, acima: r.top - 6 }, escrito);
       },

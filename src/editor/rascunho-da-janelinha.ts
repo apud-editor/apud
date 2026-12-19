@@ -14,6 +14,7 @@
 
 import type { Node as NoDoPM } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 import { avisar } from "../pecas/Aviso";
 
 export type TipoDoRascunho = "nota" | "citacao" | "termo" | "referencia";
@@ -124,3 +125,14 @@ export function descartarRascunhoDe(tipo: TipoDoRascunho, editor: EditorDoRascun
 
 /** Há um rascunho guardado? (Para os testes e para quem quer saber de que tipo.) */
 export const rascunhoGuardado = (): TipoDoRascunho | null => atual?.tipo ?? null;
+
+/**
+ * O "Continuar" pode vir depois de a pessoa rolar a folha: antes de reabrir, o bloco volta à vista (o mínimo de rolagem),
+ * para a janelinha abrir junto dele e não fora da tela. `dentro`: um pedaço do bloco (a referência dentro da lista).
+ */
+export function trazerParaAVista(view: EditorView, pos: number, dentro?: string): void {
+  const no = view.nodeDOM(pos);
+  const doBloco = no instanceof Element ? no : null;
+  const alvo = (dentro && doBloco?.querySelector(dentro)) || doBloco || view.domAtPos(pos).node.parentElement;
+  alvo?.scrollIntoView?.({ block: "nearest" });
+}

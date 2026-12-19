@@ -255,4 +255,17 @@ describe("a Janelinha", () => {
       vi.unstubAllGlobals();
     });
   });
+
+  // R8e: o foco volta para onde estava sem rolar a tela. Voltar ao editor (um elemento do tamanho do texto todo) rolava a
+  // folha até o começo, e a referência da lista sumia de vista depois do Esc.
+  it("ao fechar com o Esc, o foco volta sem rolar a tela", async () => {
+    const texto = document.createElement("div");
+    texto.tabIndex = 0;
+    document.body.appendChild(texto);
+    const foco = vi.spyOn(texto, "focus");
+    await m.desenhar(<Janelinha nome="Referência" titulo="Referência" ancora={{ left: 100, top: 100, right: 140, bottom: 120 }} devolverFoco={{ current: texto }} aoFechar={() => {}}><p>Miolo</p></Janelinha>);
+    await m.tecla(janelinha()!, "Escape");
+    expect(foco).toHaveBeenCalledWith({ preventScroll: true });
+    texto.remove();
+  });
 });
