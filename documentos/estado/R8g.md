@@ -19,6 +19,8 @@ Alguns termos: **aviso** é o cartão que aparece no canto de baixo à direita; 
 - **42** Nas Configurações, cada assunto mostra um número cinza com as linhas diferentes do modelo (o ponto azul só ficou no "Salvo"). **44** A marca "faltam dados" fica dentro da caixa da obra escolhida.
 - **O "⋯" mais à vista (pedido do Francisco):** três pontos cheios (raio 1,8 na grade de 24), na cor `texto` e não `icone`; desenho feito à mão (`desenhado:mais`) no lugar do `iconoir:more-horiz`; a regra da cor mora na peça do botão (`data-mais`). Nota na ficha, com a data.
 
+- **47** O ícone do Modo foco deixou de ser o de "tela cheia": é a **barra de destaque** (três linhas, a do meio em barra cheia), desenhada à mão e escolhida pelo Francisco entre várias opções (`desenhado:modo-foco`; nota na `reforma-decisoes-visual.md`). Vale no botão do cabeçalho e no de sair do modo foco.
+
 **Avisos**
 - **51** O aviso de depois de exportar (PDF, Word, Markdown, obras) fica até a pessoa clicar numa ação ou no ✕, ou voltar a escrever (`fica` em `src/pecas/Aviso.tsx`).
 - **54** Um tamanho fora do limite escrito no campo da barra abre o menu do campo com o "Outro" já aberto, o número escrito, o foco nele e a frase "O tamanho vai de 6 a 72 pt." ao lado, no lugar do aviso do canto.
@@ -28,7 +30,7 @@ Alguns termos: **aviso** é o cartão que aparece no canto de baixo à direita; 
 - **A sobra da R8a (axe):** o cartão do trabalho acusava `label-content-name-mismatch` porque a folha sem prévia repetia o nome em texto. Agora o nome da folha vem do CSS (`data-nome`); o desenho é o mesmo e o axe não acusa mais.
 
 ## O que ficou
-- **47** (o ícone do Modo foco): fotos das opções mandadas ao Francisco; ele ainda vai escolher. O ícone só entra depois da escolha.
+Nada desta parte.
 
 ## O que a sessão decidiu sozinha
 - O "⋯" é a única exceção da cor do botão de ícone (`texto`), anotada na ficha.

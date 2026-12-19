@@ -254,7 +254,7 @@ A ficha do sistema de design diz: azul cheio só para a ação que conclui algo;
 | 44 | Baixo | **Na coluna Referências, a etiqueta "faltam dados" fica fora da caixa da obra escolhida** | `src/estilo/obras.css` | R7b 5.6 | feito na R8g |
 | 45 | Baixo | **A linha de créditos fica solta, longe do pé,** em Trabalhos e Modelos (termina o conteúdo a 544 px, e o crédito está a 783 px de 900). Caminho: presa ao pé. Não tirar: conferir antes o que a licença do motor de referências pede | as três abas | P32 | parte C |
 | 46 | Baixo | **"Exportar…" em azul cheio o tempo todo** na tela de escrever | a moldura | P20 | fora das partes: fica como está, o "Exportar…" continua azul (Francisco, 19/12/2026) |
-| 47 | Baixo | **O ícone do Modo foco é o de "tela cheia"** (quatro cantos) | `src/pecas/Icone.tsx` (`modo-foco`) | P28 | pergunta 15 |
+| 47 | Baixo | **O ícone do Modo foco é o de "tela cheia"** (quatro cantos) | `src/pecas/Icone.tsx` (`modo-foco`) | P28 | feito na R8g |
 | 48 | Baixo | **Os ícones dos tipos de obra são de outro conjunto** (a pendência 14) | `src/telas/IconeDoTipo.tsx` | R7b 5.7 | fora das partes: vai para "Depois da V2" (Francisco, 19/12/2026) |
 
 ### Causa 8. Os avisos: o Apud não avisa, avisa longe ou por pouco tempo

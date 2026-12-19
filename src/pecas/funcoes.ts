@@ -21,7 +21,7 @@ export const FUNCOES = {
   previa: f("Prévia", "iconoir:page"),
   "opcoes-do-bloco": f("Opções do bloco", "iconoir:layout-right"),
   configurar: f("Configurar (o ⚙ do bloco)", "iconoir:settings"),
-  "modo-foco": f("Modo foco", "iconoir:maximize"),
+  "modo-foco": f("Modo foco", "desenhado:modo-foco"),
   "ver-elementos": f("Ver elementos", "iconoir:eye"),
   buscar: f("Buscar", "iconoir:search"),
   lista: f("Lista", "iconoir:list"),

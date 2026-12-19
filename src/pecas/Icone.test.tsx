@@ -69,6 +69,15 @@ describe("o Icone", () => {
     expect(m.div.querySelector("circle")!.getAttribute("stroke-width")).toBe("0");
   });
 
+  it("o Modo foco (R8g) desenha a barra cheia no meio e as linhas apagadas em volta; o `maximize` saiu", async () => {
+    expect(TRACOS["iconoir:maximize"]).toBeUndefined();
+    await m.desenhar(<Icone nome="modo-foco" />);
+    const caminhos = Array.from(m.div.querySelectorAll("path"));
+    expect(caminhos).toHaveLength(3);
+    expect(caminhos.map((p) => p.getAttribute("stroke-opacity"))).toEqual(["0.55", null, "0.55"]);
+    expect(caminhos[1].getAttribute("fill")).toBe("currentColor");
+  });
+
   it("desenha os círculos e o retângulo dos desenhados (Preferências, Juntar células)", async () => {
     await m.desenhar(
       <>
