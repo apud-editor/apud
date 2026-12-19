@@ -747,11 +747,7 @@
   line-height: var(--letra-apoio-linha);
 }
 
-/* "Remover citação", no rodapé à esquerda: botão quieto em vermelho, alinhado ao texto da janela. */
+/* "Remover citação", no rodapé à esquerda: o botão quieto-perigoso (a letra vermelha sem fundo; R8e), alinhado ao texto. */
 .cj-remover .ap-botao {
   margin-left: calc(var(--esp-10) * -1);
-  color: var(--perigo);
-}
-.cj-remover .ap-botao:hover {
-  background: var(--hover-perigo);
 }

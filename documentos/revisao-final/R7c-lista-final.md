@@ -181,11 +181,11 @@ A decisão da etapa 3 era uma peça com um comportamento (regra 5). No código, 
 
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 4 | Alto | **A janelinha da citação com duas obras não cabe na tela:** a 1000 × 760 px, o pé ("Remover citação", "Mais opções…", "OK") fica cortado e não se alcança. Visto agora: mesmo com uma obra só, a 1400 × 900 px, ela abre por cima do cabeçalho. A pendência 34a (a página, o tempo e o "cap." só em "Mais opções…") anda junto | `src/editor/JanelinhaDaCitacao.tsx`, `src/pecas/Janelinha.tsx`, `useFlutuar.ts` | R7a C1 | **feito na R7u** (refeito a 1400 × 900 e a 1000 × 760 px: os botões do pé aparecem todos e ela não passa da barra de estado). **Sobra, de peso baixo, para a parte D:** ela ainda abre por cima do cabeçalho (o alto dela fica a 8, 16 ou 36 px do alto da tela, e o cabeçalho vai até 72), e, se o conteúdo cresce depois de aberta para cima, pode cobrir a citação clicada (pendência 43c) |
+| 4 | Alto | **A janelinha da citação com duas obras não cabe na tela:** a 1000 × 760 px, o pé ("Remover citação", "Mais opções…", "OK") fica cortado e não se alcança. Visto agora: mesmo com uma obra só, a 1400 × 900 px, ela abre por cima do cabeçalho. A pendência 34a (a página, o tempo e o "cap." só em "Mais opções…") anda junto | `src/editor/JanelinhaDaCitacao.tsx`, `src/pecas/Janelinha.tsx`, `useFlutuar.ts` | R7a C1 | **feito na R7u** (refeito a 1400 × 900 e a 1000 × 760 px: os botões do pé aparecem todos e ela não passa da barra de estado). **Sobra, de peso baixo, para a parte D:** ela ainda abre por cima do cabeçalho (o alto dela fica a 8, 16 ou 36 px do alto da tela, e o cabeçalho vai até 72), e, se o conteúdo cresce depois de aberta para cima, pode cobrir a citação clicada (pendência 43c). **O resto foi feito na R8e:** ela não abre mais por cima do cabeçalho e, se o conteúdo cresce depois de aberta, se recoloca sem cobrir a citação |
 | 5 | Alto | **"Nova obra" na Biblioteca: o Esc fecha e joga fora o que foi escrito** | `src/telas/obras/JanelaDaObra.tsx`, `src/telas/Gaveta.tsx` | P2 | **feito na R7u** na janela da Biblioteca; **o resto, feito na R8b:** na coluna Referências do trabalho, fechar a coluna (Alt+R, ✕, outro painel no lugar dela, sair do trabalho) com uma obra pela metade guarda o rascunho e avisa "Obra não salva", com "Continuar" (43a), e o rascunho volta com a faixa "de onde vieram os dados" (43b) |
-| 6 | Médio | **O Esc guarda a nota e descarta a citação,** e as duas têm "OK" ou "Salvar", que a regra da janelinha tinha tirado | `src/editor/JanelaDaNota.tsx`, `JanelinhaDaCitacao.tsx` | R7a E5, R7a C2, P6 | pergunta 4 |
-| 7 | Médio | **A janelinha da citação tem 15 controles,** e duas ações ("tirar da lista de referências", "Texto antes e depois") parecem texto comum. A primeira não diz de que lista tira | `src/editor/JanelinhaDaCitacao.tsx` | P13, R7a C2 | pergunta 5 |
-| 8 | Médio | **O ⚙ do bloco não diz o alcance.** Conferido: vale para todo ⚙ (parágrafo, citação longa), e não só para a citação longa. Ele muda só aquele bloco, calado, enquanto o menu da barra abre em "Iguais" e diz quantos mudam. Caminho: a mesma linha "Só este / Iguais" da barra no alto do ⚙ | `src/editor/JanelinhaDeAjustes.tsx` | P10 | parte E |
+| 6 | Médio | **O Esc guarda a nota e descarta a citação,** e as duas têm "OK" ou "Salvar", que a regra da janelinha tinha tirado | `src/editor/JanelaDaNota.tsx`, `JanelinhaDaCitacao.tsx` | R7a E5, R7a C2, P6 | feito na R8e (a decisão B do Francisco, com "Continuar": ver `documentos/estado/R8e.md`) |
+| 7 | Médio | **A janelinha da citação tem 15 controles,** e duas ações ("tirar da lista de referências", "Texto antes e depois") parecem texto comum. A primeira não diz de que lista tira | `src/editor/JanelinhaDaCitacao.tsx` | P13, R7a C2 | feito na R8e |
+| 8 | Médio | **O ⚙ do bloco não diz o alcance.** Conferido: vale para todo ⚙ (parágrafo, citação longa), e não só para a citação longa. Ele muda só aquele bloco, calado, enquanto o menu da barra abre em "Iguais" e diz quantos mudam. Caminho: a mesma linha "Só este / Iguais" da barra no alto do ⚙ | `src/editor/JanelinhaDeAjustes.tsx` | P10 | feito na R8e |
 | 9 | Baixo | **A dica do mouse dentro do texto não some quando se escreve** e fica por cima da linha de baixo. Caminho: fecha com qualquer tecla que escreve | `src/pecas/DicaDoMouse.tsx` | R7a E4 | feito na R8a |
 
 ### Causa 3. O foco não vai, não fica ou não volta para o lugar certo
@@ -238,7 +238,7 @@ A regra 8 diz que a tela se entende de olhar, sem frase fixa. Sobraram frases em
 | 34 | Baixo | **"Lista de referências" quer dizer duas coisas:** no menu Referências abre a gaveta das obras; no Inserir é a lista do fim do texto | `src/telas/menus.ts` | R7a M6 | parte B |
 | 35 | Baixo | **"Espaço antes: nenhuma"** (o campo é "Espaço") | `src/editor/painel-controles.ts`, `src/editor/janelinha.ts` | R7a G2 | parte B |
 | 36 | Baixo | **"Não consegui falar com o Crossref":** o nome do serviço não diz nada a quem usa. Caminho: "Não consegui buscar a obra. Confira a internet ou preencha à mão." | `src/referencias/buscaDoi.ts`, `buscaIsbn.ts` | P29 | parte B |
-| 37 | Baixo | **A obra sem autor aparece como "(sem autor)" na Biblioteca** (e na lista de obras da janelinha da citação) e pelo título na gaveta. Refeito: confere. Caminho: o título, como na gaveta e na norma | `src/telas/obras/TelaBiblioteca.tsx`, `JanelinhaDaCitacao.tsx` | P26 | parte B |
+| 37 | Baixo | **A obra sem autor aparece como "(sem autor)" na Biblioteca** (e na lista de obras da janelinha da citação) e pelo título na gaveta. Refeito: confere. Caminho: o título, como na gaveta e na norma | `src/telas/obras/TelaBiblioteca.tsx`, `JanelinhaDaCitacao.tsx` | P26 | feito na R8e |
 | 38 | Baixo | **O número de obras não muda com o filtro:** a lista mostra 48 e o título diz "133 obras" | `src/telas/obras/TelaBiblioteca.tsx` | R7b 5.5 | parte B |
 
 ### Causa 7. O peso dos botões e os sinais
@@ -247,7 +247,7 @@ A ficha do sistema de design diz: azul cheio só para a ação que conclui algo;
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
 | 39 | Baixo | **"Fechar" em azul cheio** nas Preferências e na Contagem de palavras. No "Sobre o Apud", o Francisco já aprovou que não é o principal. Refeito: confere | as duas janelas | R7b 4.2, P30 | parte C |
-| 40 | Baixo | **"Remover citação" e "Remover nota" em vermelho cheio,** ao lado do botão principal, numa ação que o Ctrl+Z desfaz. Caminho: letra vermelha sem fundo | `JanelinhaDaCitacao.tsx`, `JanelaDaNota.tsx` | P12, R7a C2 | parte C |
+| 40 | Baixo | **"Remover citação" e "Remover nota" em vermelho cheio,** ao lado do botão principal, numa ação que o Ctrl+Z desfaz. Caminho: letra vermelha sem fundo | `JanelinhaDaCitacao.tsx`, `JanelaDaNota.tsx` | P12, R7a C2 | feito na R8e |
 | 41 | Baixo | **A marca de "Selecionar" vira o quadrado azul cheio com ✓** (a caixa de marcar comum). A ficha e `reforma-decisoes-visual.md` passam a dizer quadrado | `src/estilo/pecas-selecionar.css` | decisão do Francisco, 19/12/2026 (R7b) | decidido; parte C |
 | 42 | Baixo | **O ponto azul nos assuntos das Configurações é igual ao ponto de "Salvo".** Caminho: o número de mudanças em cinza, como em "Fora da norma 5" | `src/telas/Configuracoes.tsx` (`.cfg-ponto`) | P31 | parte C |
 | 43 | Baixo | **A ordem de "Novo trabalho" e "Importar…" troca** entre o alto da tela e o vazio | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.4 | parte C |
@@ -430,7 +430,7 @@ A R7a e a R7b olharam as pendências do grupo "Etapa 7". Estas continuam, e nenh
 - **O menu Inserir, a lista do tipo do bloco e o ⋯ da tela Modelos** funcionam com o mouse, e o foco volta ao texto no Inserir e no tipo.
 - **Quando salvar falha, o Apud não deixa sair:** avisa, diz que o texto continua na tela e oferece "Tentar de novo". A correção da linha 49 é só mostrar isso antes.
 - **O Ctrl+Z desfaz** o que o ⚙ muda, num passo só.
-- **O ✕ e o clique fora guardam** na janelinha da citação: nada se perde por fechar.
+- **O ✕ e o clique fora guardam** na janelinha da citação: nada se perde por fechar. **Nota (R8e):** a decisão do Francisco de 19/12/2026 (pergunta 4, opção B) mudou isso: nas janelinhas de escrever, o ✕ e o clique fora fecham sem gravar. O que impede a perda agora é o aviso "Citação não salva" (ou "Nota não salva"…) com "Continuar", que reabre a janelinha como estava.
 
 ## O que não foi visto daqui (para o roteiro do Francisco no Windows)
 

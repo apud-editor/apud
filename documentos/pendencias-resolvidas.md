@@ -819,3 +819,12 @@ Eram as letras a e b do item 43 de `pendencias.md` e as linhas 5 (o resto), 49, 
 - **O Ctrl+S** (linha 50): salva na hora e o ponto do "Salvo" pisca; se falhar, o aviso aparece na primeira falha. No Editor de modelo, abre a janela de salvar o modelo quando há o que salvar.
 - **A obra apagada que voltava** (linha 64): apagar da Biblioteca lembra também as origens da obra; um trabalho antigo fica com a cópia "só neste trabalho", e "Pôr na biblioteca" esquece as origens lembradas.
 
+## Resolvidas na R8e, as janelinhas (19/12/2026)
+Eram os itens 34 e 43 de `pendencias.md` e as linhas 6, 7, 8, 37, 40 e o resto da 4 da lista final; o detalhe está em `documentos/estado/R8e.md`.
+- **A página, o tempo e o "cap." na janelinha da citação** (item 34a): a página já estava à vista (R7u); "cap.", "Tempo" e "Outro" ficam em "Mais opções…", por decisão do Francisco (19/12/2026).
+- **A janelinha que crescia para baixo** (item 43c): se o conteúdo cresce depois de aberta, ela se recoloca; aberta para cima, cresce para cima e não cobre a citação. E não abre mais por cima do cabeçalho (o resto da linha 4).
+- **Uma regra só nas janelinhas de escrever** (linha 6): a nota, a citação, o termo do índice e a referência escrita à mão têm "Cancelar" e "Salvar"; o Esc, o ✕ e o clique fora fecham sem gravar e, com algo mudado, mostram o aviso com "Continuar".
+- **A citação enxuta** (linha 7): o raro foi para os "⋯"; "tirar da lista de referências" virou "Não mostrar na lista de referências", no "⋯" da obra.
+- **O ⚙ diz o alcance** (linha 8): "Só este" ao lado do título.
+- **A obra sem autor** (linha 37): aparece pelo título na Biblioteca e na lista de obras da janelinha da citação.
+- **"Remover nota" e "Remover citação"** (linha 40): letra vermelha sem fundo.
