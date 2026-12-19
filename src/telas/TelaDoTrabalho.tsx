@@ -83,10 +83,11 @@ import { documentoDaPrevia, montarTodas, previaDaCitacao, previaNoLugar } from "
 import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
 import { useObraPelaMetade } from "./obra-pela-metade";
+import { useCtrlSDoTrabalho } from "./ctrl-s";
 import { lugarDoTrabalho, moverOsRascunhos } from "./obras/rascunho-da-obra";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDeSalvar, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
@@ -783,16 +784,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
 
   // Ctrl+S (R8b, linha 50): salva na hora e o ponto do "Salvo" pulsa, sem aviso. Nunca abre a janela de salvar do
   // navegador embutido. Vale também com uma janela aberta na frente: salvar não mexe em nada da tela.
-  useEffect(() => {
-    if (edicao) return;
-    const aoApertar = (ev: KeyboardEvent) => {
-      if (!ehAtalhoDeSalvar(ev)) return;
-      ev.preventDefault();
-      if (!ev.repeat) void salvarAPedidoRef.current();
-    };
-    document.addEventListener("keydown", aoApertar);
-    return () => document.removeEventListener("keydown", aoApertar);
-  }, [edicao]);
+  useCtrlSDoTrabalho(!edicao, () => void salvarAPedidoRef.current());
 
   // O modelo de agora entrou sozinho (só o que não muda o PDF): grava a cópia nova.
   useEffect(() => {

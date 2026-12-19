@@ -808,3 +808,12 @@ A R7c não mudou código: fechou as pendências que a revisão final (R7a e R7b,
 - **As setas da banca** (item 37, f): já são os ícones `subir` e `descer` (`MembrosDaBanca.tsx`); o texto da pendência estava velho (R7a).
 - **A obra "parecida" no Importar** (item 41, c): fecha como está. No uso, a repetida vem desmarcada na Biblioteca e marcada para "usar a que já está" dentro de um trabalho, e a falta da "parecida" não atrapalhou (R7b).
 - **A janelinha da referência ao rolar o texto** (item 42, d): ela acompanha a referência ao rolar, e não fica solta (R7a).
+
+## Resolvidas na R8b, salvar e apagar sem surpresa (19/12/2026)
+Eram as letras a e b do item 43 de `pendencias.md` e as linhas 5 (o resto), 49, 50 e 64 da lista final; o detalhe está em `documentos/estado/R8b.md`.
+- **A obra pela metade na coluna Referências** (item 43a): fechar a coluna (Alt+R, ✕, outro painel no lugar dela) ou sair do trabalho com uma obra começada guarda o rascunho e mostra "Obra não salva", com "Continuar", que reabre a coluna no formulário. O rascunho é daquele trabalho (não aparece na Biblioteca nem em outro trabalho).
+- **A faixa "de onde vieram os dados" no rascunho** (item 43b): volta com o rascunho, na coluna e na janela da Biblioteca.
+- **O trabalho que não salva** (linha 49): depois da 3ª falha seguida, um aviso que não some sozinho, com o motivo quando se sabe, "Tentar agora" e "Salvar uma cópia em…"; ele sai quando o trabalho volta a salvar.
+- **O Ctrl+S** (linha 50): salva na hora e o ponto do "Salvo" pisca; se falhar, o aviso aparece na primeira falha. No Editor de modelo, abre a janela de salvar o modelo quando há o que salvar.
+- **A obra apagada que voltava** (linha 64): apagar da Biblioteca lembra também as origens da obra; um trabalho antigo fica com a cópia "só neste trabalho", e "Pôr na biblioteca" esquece as origens lembradas.
+
