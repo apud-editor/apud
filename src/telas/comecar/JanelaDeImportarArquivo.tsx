@@ -201,7 +201,7 @@ export default function JanelaDeImportarArquivo({ arquivo, apoio = SEM_APOIO, ao
             <Icone nome="trabalho" tamanho={20} />
           </span>
           <span className="cm-arquivo__textos">
-            <span className="cm-arquivo__nome" title={arquivo.name}>
+            <span className="cm-arquivo__nome" data-dica={arquivo.name}>
               {arquivo.name}
             </span>
             <span className="cm-arquivo__apoio">{tamanhoDoArquivo(arquivo.size)}</span>

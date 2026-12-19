@@ -218,7 +218,7 @@ Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas j
 
 ### Os ícones
 
-**Iconoir** (pacote `iconoir`, licença MIT; estilo normal, traço 1,5 numa grade de 24, pontas e cantos redondos, sem preenchimento). Item marcado: fundo `marcado` e ícone em `destaque`. Quatro ícones vêm da **Lucide** (licença ISC), só na barra da tabela, e quatro são desenhados no mesmo traço (Destravado, Preferências, Juntar células, Separar células). A tabela completa de função → ícone está em `documentos/consulta/reforma-decisoes-visual.md`, seção 4, mais os sete do menu Inserir (etapa 5): Quebra de página `page-flip`; Página em branco `empty-page`; Sumário `numbered-list-left`; Glossário `open-book`; Apêndice `page-plus`; Anexo `attachment`; Índice remissivo `page-search`.
+**Iconoir** (pacote `iconoir`, licença MIT; estilo normal, traço 1,5 numa grade de 24, pontas e cantos redondos, sem preenchimento). Item marcado: fundo `marcado` e ícone em `destaque`. Quatro ícones vêm da **Lucide** (licença ISC), só na barra da tabela, e quatro são desenhados no mesmo traço (Destravado, Preferências, Juntar células, Separar células). A tabela completa de função → ícone está em `documentos/consulta/reforma-decisoes-visual.md`, seção 4, mais os sete do menu Inserir (etapa 5): Quebra de página `page-flip`; Página em branco `empty-page`; Sumário `numbered-list-left`; Glossário `open-book`; Apêndice `page-plus`; Anexo `attachment`; Índice remissivo `page-search`. E os oito que faltavam (R6n-2, 19/12/2026): Quadro `table-rows`; Cronograma `calendar`; Epígrafe `quote-message`; Referência cruzada `link`; Referência da obra `bookmark-book`; Marcar no índice `bookmark`; Idioma do trecho `language`; Espaço `align-vertical-spacing`. Todo item do menu Inserir tem ícone.
 
 - **No código (R5e-1):** `src/pecas/Icone.tsx` (a peça `Icone`, pelo nome da função: `<Icone nome="estrutura" />`), `src/pecas/funcoes.ts` (a tabela função → ícone, com o texto da função como esta tabela o escreve) e `src/pecas/tracos.ts` (os traços copiados, com a origem e a licença anotadas; o texto das licenças está em `src/pecas/LICENCAS-DOS-ICONES.txt`).
 
@@ -352,9 +352,19 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 ### Dica do mouse
 
-- Cartão `superficie`, letra `texto-2`, borda `linha`, `canto-8`, `sombra-flutua`, 6 × 10 px de folga.
+- Cartão `superficie`, letra `texto-2`, borda `linha`, `canto-8`, `sombra-flutua`, 6 × 10 px de folga. Várias linhas valem (o `\n` do texto quebra a linha).
+- **Aparece** 500 ms depois de o mouse chegar; com o foco que anda pelo teclado (Tab e setas), na hora. **Some** ao sair, ao apertar o botão, ao rolar, com o Esc e quando quem a abriu sai da tela. Com o mouse apertado (um arrasto), nunca abre. Um botão apagado também mostra a dica: é onde ela diz por que está apagado.
+- **Não abre por cima de um menu nem de uma janelinha:** se há um aberto, a dica do que está fora dele não abre; a de uma linha de dentro vai para o lado dele, na altura da linha, e o menu continua aberto.
+- **O leitor de tela ouve o nome uma vez:** a dica só vira a descrição do botão (`aria-describedby`, enquanto aparece) se diz algo além do `aria-label` ou do texto. A dica igual ao texto que está na tela, inteiro, não aparece; cortada com reticências, aparece (mostra o texto todo).
+- **Como se usa (R6n-2):** quem explica leva `data-dica="a frase"`, **nunca `title`** (o `title` mostra a dica do Windows). `BotaoDeIcone`, a `EscolhaEntrePoucas` só com ícone, o `GrupoDeLigados` e as linhas do `Menu` já levam o nome ou a `dica` no `data-dica`. O que o editor põe no texto (a nota, o termo do índice, o espaço, o idioma do trecho, o "fora da norma") leva o atributo no `renderHTML` ou na decoração, e não entra no documento nem no histórico. Um só ouvinte, `DicasDoApp`, montado em `App.tsx`, mostra o cartão; o teste `src/pecas/sem-dica-do-navegador.test.ts` barra o `title` nas telas.
+- A `DicaDoMouse` (um elemento filho dentro de um `span`) continua na peça, para quem precisa da dica presa a um elemento só; as telas usam o atributo.
 
-- **No código (R5e-2):** `src/pecas/DicaDoMouse.tsx` e `CartaoFlutuante.tsx`, estilo em `src/estilo/pecas-dica.css`.
+- **No código:** `src/pecas/DicaDoMouse.tsx` (`DicaDoMouse` e `DicasDoApp`) e `CartaoFlutuante.tsx`, estilo em `src/estilo/pecas-dica.css`.
+
+### Área de clique (M-76)
+
+- Todo botão, link e campo tem no mínimo 24 × 24 px de **área de clique**, mesmo que o desenho seja menor, e o desenho não muda: o que falta vira uma área transparente em volta (`::after`). Os botões das peças já cumprem; os feitos à mão (o selo do modelo, o contador de palavras, "Usado em" e "Usada em", os endereços do "Sobre") estão em `src/estilo/area-de-clique.css`.
+- **Para conferir:** com o `npm run dev` ligado, `node scripts/medir-areas-de-clique.mjs` passa pelas telas principais, com as janelas e os menus abertos, a 1400 e a 1000 px, nos dois temas. Ele aponta o mouse em volta de cada elemento e lista o que responde em menos de 24 px ("PEQUENO"); o que tem o tamanho certo mas está em parte coberto por outro elemento sai como "coberto". O texto corrido do trabalho fica fora da conta, com o motivo escrito no próprio script. A etapa 7 usa este roteiro.
 
 ### Bloco do editor
 
@@ -427,19 +437,19 @@ O mesmo cartão do ⋯ de um trabalho (R4b-4): superfície, linha, canto de 10 p
 - Sem poder mexer: tudo num cinza apagado (#C3C9D6 sobre #F1F3F8 no claro; #4A4D55 sobre #2B2C2F no escuro), e o nome da linha no texto secundário.
 - A linha inteira liga e desliga; a área de clique nunca tem menos de 24 px de altura (M-76).
 
-## 7. O que fica para a etapa 6
+## 7. O que ficou para a etapa 6 (feito: a etapa 6 terminou)
 
 Tudo o que `reforma-decisoes-visual.md` lista na seção 13, agora com os nomes e a escala deste documento: cada tela troca as variáveis antigas pelas novas, a letra pela IBM Plex Sans, os ícones pela Iconoir e as peças de hoje pelas peças comuns. As licenças novas (Iconoir MIT, Lucide ISC, IBM Plex OFL) entram na janela "Sobre o Apud" quando a primeira tela as usar.
 
-## 8. Como usar na etapa 6 (R5e-2)
+## 8. Uma tela nova
 
-A ordem para refazer uma tela, uma parte por vez:
-1. **Abrir o quadro da tela** (`reforma-decisoes-visual.md`, seção 1) e esta ficha. O quadro manda na estrutura e no desenho da tela; a ficha, nos nomes e nas medidas.
-2. **Trocar as variáveis antigas pelas do sistema:** cada cor, letra (`--letra-*`), canto (`--canto-*`), espaço (`--esp-*`), altura (`--altura-*`) e sombra pelo nome desta ficha. Nenhuma cor nem medida solta. A letra da tela passa a ser a IBM Plex Sans (`var(--fonte-interface)`).
-3. **Trocar os ícones pela peça `Icone`,** pelo nome da função (`src/pecas/funcoes.ts`).
-4. **Trocar as peças de hoje pelas comuns de `src/pecas/`:** botões por `Botao` e `BotaoDeIcone`; campos por `CampoDeTexto` e `CampoComLista` (a lista é o `Menu` com `papel="lista"`); escolhas por `EscolhaEntrePoucas` e `EscolhaComDescricao`; o menu por `BotaoDeMenu` ou `Menu`; a janelinha por `Janelinha`; a janela por `Janela` (ou `ConfirmacaoDePerda`); o aviso por `avisar()`; a dica do mouse por `DicaDoMouse`; o "?" por `Ajuda`. **Peça nova só entra se nenhuma serve, e com o aval do Francisco.**
-5. **Apagar o estilo antigo da tela** (e as variáveis de antes da reforma que só ela usava).
-6. **Conferir:** contra o quadro e este documento; num Chrome de verdade, nos dois temas, a 1400 e a 1000 px, com e sem movimento reduzido, pelo teclado, sem erros no console; e com os testes de estilo e de contraste de `src/pecas/` (cada arquivo de estilo novo ganha os pares dele em `contraste.test.ts`).
+A ordem para fazer ou mexer numa tela (foi a da etapa 6, uma parte por vez, e é a de toda tela daqui em diante):
+1. **Abrir o quadro da tela** (`reforma-decisoes-visual.md`, seção 1, se ela existe lá), esta ficha e a galeria das peças (`npm run dev`, `/#/galeria-das-pecas`). O quadro manda na estrutura e no desenho; a ficha, nos nomes e nas medidas. Tela que muda a disposição, um elemento importante, a cor, a letra, um ícone, uma animação ou o jeito de uma função é decisão do Francisco: mostre a prévia antes de programar.
+2. **Só as variáveis do sistema:** cada cor, letra (`--letra-*`), canto (`--canto-*`), espaço (`--esp-*`), altura (`--altura-*`), sombra e camada (`--camada-*`) pelo nome desta ficha. Nenhuma cor nem medida solta. A letra é a IBM Plex Sans (`var(--fonte-interface)`).
+3. **Os ícones pela peça `Icone`,** pelo nome da função (`src/pecas/funcoes.ts`).
+4. **As peças comuns de `src/pecas/`:** botões `Botao` e `BotaoDeIcone`; campos `CampoDeTexto` e `CampoComLista` (a lista é o `Menu` com `papel="lista"`); escolhas `EscolhaEntrePoucas` e `EscolhaComDescricao`; menu `BotaoDeMenu` ou `Menu`; janelinha `Janelinha`; janela `Janela` (ou `ConfirmacaoDePerda`); aviso `avisar()`; o "?" `Ajuda`; a dica do mouse com `data-dica` (nunca `title`). **Peça nova só entra se nenhuma serve, e com o aval do Francisco.**
+5. **O estilo da tela** num arquivo de `src/estilo/`, na ordem de `indice.css`, com o par de contraste dele em `src/pecas/contraste.test.ts`. O que for botão feito à mão ganha a área de clique de 24 × 24 px (`area-de-clique.css`).
+6. **Conferir:** num Chrome de verdade, nos dois temas, a 1400 e a 1000 px, com e sem movimento reduzido, pelo teclado, sem erros no console; `node scripts/medir-areas-de-clique.mjs` (nenhum "PEQUENO"); os testes de estilo e de contraste de `src/pecas/`. Toda peça ou opção nova de peça entra na galeria.
 
 **As camadas da tela de escrita (R6e, pendência 30):** quem fica por cima de quem está escrito **num lugar só**, o bloco `--camada-*` do `src/tema/tema.css`, e nenhum CSS usa número solto de `z-index` acima de 3. Da de baixo para a de cima: as gavetas (`gaveta`), a tira de ícones (`tira`), a barrinha do Localizar (`localizar`), a Prévia como camada por cima do texto (`por-cima`), a barra de ferramentas (`barra`), o cabeçalho (`cabecalho`), os avisos (`aviso`), o véu e as janelas (`janela`) e, na frente de tudo, os menus, as janelinhas e as dicas (`flutua`). **O véu cobre o cabeçalho e a barra.** O teste `src/estilo/camadas-da-tela-de-escrita.test.ts` confere a ordem e que cada peça usa a camada dela.
 

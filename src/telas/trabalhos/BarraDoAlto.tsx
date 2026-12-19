@@ -28,7 +28,7 @@ interface Props {
 export function BarraDoAlto({ aba, aoEscolherAba, aoIrParaOInicio, preferencias, aoAbrirPreferencias }: Props) {
   return (
     <header className="tt-barra" data-tauri-drag-region>
-      <button type="button" className="tt-barra__colmeia" aria-label="Ir para o início" title="Ir para o início" onClick={aoIrParaOInicio}>
+      <button type="button" className="tt-barra__colmeia" aria-label="Ir para o início" data-dica="Ir para o início" onClick={aoIrParaOInicio}>
         <Logo altura={28} />
       </button>
       <nav className="tt-barra__abas" aria-label="Partes do Apud">

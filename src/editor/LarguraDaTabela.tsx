@@ -39,7 +39,7 @@ function CampoDePorcentagem({ rotulo, nomeParaLer, ajuda, valor, aoConfirmar }: 
   };
   return (
     <>
-      <label className="tb-largura__linha" title={ajuda}>
+      <label className="tb-largura__linha" data-dica={ajuda}>
         <span className="tb-largura__nome">{rotulo}</span>
         <span className="tb-largura__numero">
           <CampoDeTexto
@@ -100,10 +100,10 @@ export function LarguraDaTabelaToda({ editor, posDoBloco, larguras }: Propriedad
         aoConfirmar={(v) => aplicar(editor, posDoBloco, (base) => mudarATabela(base, v))}
       />
       <div className="tb-largura__acoes">
-        <Botao altura={28} title="Deixa todas as colunas da mesma largura, sem mudar a largura da tabela" disabled={!automatica && todasIguais(larguras)} onClick={() => aplicar(editor, posDoBloco, distribuirColunas)}>
+        <Botao altura={28} data-dica="Deixa todas as colunas da mesma largura, sem mudar a largura da tabela" disabled={!automatica && todasIguais(larguras)} onClick={() => aplicar(editor, posDoBloco, distribuirColunas)}>
           Distribuir as colunas
         </Botao>
-        <Botao altura={28} title="Tira as larguras escolhidas: no PDF, a tabela volta a se ajustar sozinha ao conteúdo" disabled={automatica} onClick={() => aplicar(editor, posDoBloco, () => null)}>
+        <Botao altura={28} data-dica="Tira as larguras escolhidas: no PDF, a tabela volta a se ajustar sozinha ao conteúdo" disabled={automatica} onClick={() => aplicar(editor, posDoBloco, () => null)}>
           Largura automática
         </Botao>
       </div>

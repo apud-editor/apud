@@ -433,7 +433,7 @@ describe("a janela aberta", () => {
     abrir();
     expect(document.body.querySelector(".pc-cadeado")).toBeNull();
     const nome = document.body.querySelector<HTMLElement>('.pc-linha[data-propriedade="tamanho"] .pc-rotulo')!;
-    expect(nome.getAttribute("title")).toContain("Você pode mudar");
+    expect(nome.getAttribute("data-dica")).toContain("Você pode mudar");
   });
 
   it("o Modelo é uma lista só, que cresce com os modelos novos: os do Apud, “Seus modelos” e a escolha troca o modelo (M-40)", () => {
@@ -481,7 +481,7 @@ describe("a janela aberta", () => {
     escolherNaLista(document.body.querySelector<HTMLInputElement>("input#pc-texto-tamanho")!, "14 pt");
     const linha = document.body.querySelector("#pc-texto-tamanho")!.closest(".pc-linha")!;
     expect(linha.querySelector(".pc-fora-na-norma")?.textContent).toBe("na ABNT: 12 pt");
-    expect(linha.querySelector(".pc-fora-na-norma")?.getAttribute("title")).toContain("sai da norma");
+    expect(linha.querySelector(".pc-fora-na-norma")?.getAttribute("data-dica")).toContain("sai da norma");
     expect(document.body.textContent!.split("sai da norma").length - 1).toBe(0);
     expect(document.body.querySelector(".pc-aviso")).toBeNull();
   });

@@ -383,7 +383,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
               className="ob-usada"
               aria-haspopup={usos!.length > 1 ? "dialog" : undefined}
               aria-expanded={usos!.length > 1 ? aberto?.tipo === "usada" && aberto.codigo === o.codigo : undefined}
-              title={usos!.length === 1 ? `Abrir “${usos![0].nome}”` : undefined}
+              data-dica={usos!.length === 1 ? `Abrir “${usos![0].nome}”` : undefined}
               onClick={(e) => {
                 if (usos!.length === 1) return aoAbrirTrabalho(usos![0].arquivo);
                 const el = e.currentTarget;
@@ -467,7 +467,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
                 }}
               />
             </span>
-            <Botao altura={36} icone="importar" onClick={() => void importar()} title="Importar obras do Zotero, do Mendeley, de outro programa ou de PDFs">
+            <Botao altura={36} icone="importar" onClick={() => void importar()} data-dica="Importar obras do Zotero, do Mendeley, de outro programa ou de PDFs">
               Importar…
             </Botao>
             <LevarObras altura={36} obras={referencias} nomeDoArquivo="Biblioteca do Apud" />

@@ -275,7 +275,7 @@ export default function FormularioDeReferencia({
       <Botao
         variante="quieto"
         altura={24}
-        title={desfazer ? "Volta o título como estava" : "Deixa maiúscula só a primeira letra (e as siglas). Confira os nomes próprios."}
+        data-dica={desfazer ? "Volta o título como estava" : "Deixa maiúscula só a primeira letra (e as siglas). Confira os nomes próprios."}
         onClick={(ev) => {
           // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
           ev.preventDefault();
@@ -327,7 +327,7 @@ export default function FormularioDeReferencia({
         key={c.chave}
         className={`campo-form ${c.curto ? "" : "inteiro"} ${falta(c) ? "falta" : ""}`}
         htmlFor={id(c.chave)}
-        title={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}
+        data-dica={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}
       >
         <span className="campo-form__nome">
           {c.raro ? (
@@ -338,7 +338,7 @@ export default function FormularioDeReferencia({
                 nome={`Tirar ${c.rotulo}`}
                 icone="fechar"
                 altura={24}
-                title="Tira o dado e fecha o campo"
+                data-dica="Tira o dado e fecha o campo"
                 onClick={(ev) => {
                   // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
                   ev.preventDefault();
@@ -678,7 +678,7 @@ export default function FormularioDeReferencia({
           />
         ))}
 
-      <fieldset className={`grupo-form ${semData ? "falta" : ""}`} title={semData ? "Vazio: o modelo mostra este dado" : undefined}>
+      <fieldset className={`grupo-form ${semData ? "falta" : ""}`} data-dica={semData ? "Vazio: o modelo mostra este dado" : undefined}>
         <legend>{descricao.legendaDaData ?? "Data de publicação"}</legend>
         <DataDigitada valor={f.data} aoMudar={(data) => setF({ ...f, data })} campo="data" erroDe={erroDe} id={id} />
         <label className="campo-form" htmlFor={id("dataIncerta")}>
@@ -699,7 +699,7 @@ export default function FormularioDeReferencia({
         const preenchida = !!f[extra.campo].ano.trim();
         const falta = !preenchida && modeloMostra(chave);
         return (
-          <fieldset key={extra.campo} className={`grupo-form ${falta ? "falta" : ""}`} title={falta ? "Vazio: o modelo mostra este dado" : undefined}>
+          <fieldset key={extra.campo} className={`grupo-form ${falta ? "falta" : ""}`} data-dica={falta ? "Vazio: o modelo mostra este dado" : undefined}>
             <legend>{extra.legenda}</legend>
             <DataDigitada valor={f[extra.campo]} aoMudar={(d) => setF({ ...f, [extra.campo]: d })} campo={extra.campo} erroDe={erroDe} id={id} />
             {preenchida && semUso(chave) && dicaSemUso}
@@ -779,21 +779,21 @@ export default function FormularioDeReferencia({
       {/* O que a obra tem e este tipo não mostra (R0c-2): guardado, à vista, cada dado com um "×" que o tira da obra. */}
       {guardados.length > 0 && (
         <div ref={linhaDosGuardados} className="botoes-de-mais guardados-da-obra" role="group" aria-label="Guardado com a obra">
-          <span className="janela-rotulo" title="Dados que a obra tem e que este tipo não mostra. O × tira o dado da obra.">
+          <span className="janela-rotulo" data-dica="Dados que a obra tem e que este tipo não mostra. O × tira o dado da obra.">
             Guardado com a obra:
           </span>
           {guardados.map((g, i) => {
             const texto = g.valor ? `${g.rotulo}: ${g.valor}` : g.rotulo;
             return (
               <span key={g.id} className="guardado">
-                <span className="guardado-texto" title={texto}>
+                <span className="guardado-texto" data-dica={texto}>
                   {texto}
                 </span>
                 <BotaoDeIcone
                   nome={`Tirar ${g.rotulo}`}
                   icone="fechar"
                   altura={24}
-                  title="Tira o dado da obra"
+                  data-dica="Tira o dado da obra"
                   onClick={() => {
                     setF(tirarGuardado(f, g.id));
                     // O foco vai para o "×" do dado seguinte (ou do de antes), e não se perde.
@@ -935,7 +935,7 @@ function Autores(p: {
   const singular = p.termo ?? (p.prefixo === "organizadores" ? "organizador" : "autor");
 
   return (
-    <fieldset className={`grupo-form ${p.falta ? "falta" : ""}`} title={p.falta ? "Vazio: o modelo mostra este dado" : undefined}>
+    <fieldset className={`grupo-form ${p.falta ? "falta" : ""}`} data-dica={p.falta ? "Vazio: o modelo mostra este dado" : undefined}>
       <legend>
         {p.rotulo}
         {p.falta && <PontoQueFalta />}
@@ -956,7 +956,7 @@ function Autores(p: {
                   id={idDaAlca(i)}
                   className="autor__alca"
                   aria-label={`${nomeDe("Mudar a ordem", "do autor", i)}: setas para cima e para baixo`}
-                  title="Arraste para mudar a ordem"
+                  data-dica="Arraste para mudar a ordem"
                   onPointerDown={(ev) => arrastar(i, ev)}
                   onKeyDown={(ev) => teclarNaAlca(i, ev)}
                 >

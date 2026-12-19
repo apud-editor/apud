@@ -789,3 +789,12 @@ Eram os itens 15, 21, 22 e 35, e partes dos itens 14, 37(e), 39(d), 40(a e b), 4
 - **O tema não tem mais nada de antes da reforma:** o bloco "As cores de antes da reforma" dos dois temas, as variáveis `-antes`, `--veu`, as medidas sem `[escala]` e as variáveis sem uso (`previa-fundo`, `previa-escolhida` e `vazio-*` também saíram da ficha do sistema de design). Os 24 arquivos de estilo de antes da reforma saíram do índice (o que ainda valia foi para o arquivo da tela). Um teste olha o `src/` inteiro (`src/sem-pecas-antigas.test.ts`, com a lista em `src/tema/variaveis-de-antes.ts`).
 - **As peças de hoje aposentadas:** `Janela`, `MenuSuspenso`, `SeletorDoIdioma`, `MenuDoTipo`, `src/editor/icones.tsx` e a Ajuda de `src/editor/`; `LinhasDaJanelinha`, `ErroDaJanelinha` e `Personalizar` de `Ajustes.tsx`; o `escopo` do `Menu` e o `escritaDoCampo`. O formulário da obra, o ⚙ e a alça dos blocos e o campo da letra passaram para as peças.
 
+## Resolvidas na R6n-2, a dica do mouse, os botões pequenos e o fecho da etapa 6 (19/12/2026)
+Eram os itens 16, 24, 29, 33, 36(c) e 39(b), e a dica do mouse do item 20, de `pendencias.md`; o detalhe está em `documentos/estado/R6n-2.md`.
+- **A dica do mouse como cartão em todas as telas** (item 20): `data-dica="a frase"` no lugar do `title`, com um ouvinte só (`DicasDoApp`, em `src/pecas/DicaDoMouse.tsx`) que mostra o cartão do Apud; a dica não abre sobre um menu ou uma janelinha, fecha com o clique e com o Esc, e não repete o nome para o leitor de tela (`src/pecas/dicas-do-app.test.tsx`; `src/pecas/sem-dica-do-navegador.test.ts` barra o `title`).
+- **M-76, os alvos pequenos** (item 16): a área de clique de todo botão tem no mínimo 24 × 24 px, sem mudar o desenho (`src/estilo/area-de-clique.css`, `src/estilo/area-de-clique.test.ts`); a medida no Chrome fica no repositório (`scripts/medir-areas-de-clique.mjs`).
+- **O "?" do PDF/A** (item 24): já estava na janela Exportar desde a R6g; o item fecha.
+- **A galeria das peças** (itens 29, 33 e 36c): `acoes` e `junto` na `EscolhaComDescricao`, `semFolga`, `focoInicial` e `semFechar` na `Janela`, o interruptor "Reduzir o movimento" na largura de uma janela e a dica do mouse.
+- **O ícone de "Depois do texto"** no Editor de modelo (item 39b): segue o `apendice` (decidido no Projeto).
+- **Os oito ícones que faltavam no menu Inserir** (pedido do Francisco no fecho): Quadro, Cronograma, Epígrafe, Referência cruzada, Referência da obra, Marcar no índice, Idioma do trecho e Espaço (`src/editor/lista-de-inserir.test.ts`).
+

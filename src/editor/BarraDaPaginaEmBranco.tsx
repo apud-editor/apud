@@ -26,12 +26,12 @@ export default function BarraDaPaginaEmBranco({ editor, soDeFrente }: { editor: 
   // Botões que ligam e desligam (R6c): o ligado fica com o fundo `marcado` e a letra em `destaque`, como "Ver elementos".
   return (
     <span className="md-contexto" role="group" aria-label="Opções da página em branco">
-      <Botao variante="quieto" aria-pressed={estado.mostrarNumero} title="Por padrão, a página conta na numeração e não mostra o número." onMouseDown={(ev) => ev.preventDefault()} onClick={() => mudar({ mostrarNumero: !estado.mostrarNumero })}>
+      <Botao variante="quieto" aria-pressed={estado.mostrarNumero} data-dica="Por padrão, a página conta na numeração e não mostra o número." onMouseDown={(ev) => ev.preventDefault()} onClick={() => mudar({ mostrarNumero: !estado.mostrarNumero })}>
         Com número
       </Botao>
       {/* Em frente e verso, toda folha conta: a escolha só aparece na impressão só de frente (ou se o bloco já a tem ligada, para desligar). */}
       {(soDeFrente || !estado.contar) && (
-        <Botao variante="quieto" aria-pressed={!estado.contar} title="A página não entra na contagem: a seguinte ganha o número que seria dela. Só vale na impressão só de frente." onMouseDown={(ev) => ev.preventDefault()} onClick={() => mudar({ contar: !estado.contar })}>
+        <Botao variante="quieto" aria-pressed={!estado.contar} data-dica="A página não entra na contagem: a seguinte ganha o número que seria dela. Só vale na impressão só de frente." onMouseDown={(ev) => ev.preventDefault()} onClick={() => mudar({ contar: !estado.contar })}>
           Não contar
         </Botao>
       )}

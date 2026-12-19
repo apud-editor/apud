@@ -312,7 +312,7 @@ const GlossarioNaTela = Extension.create({
                     botao.className = "glossario-novo";
                     botao.contentEditable = "false";
                     botao.textContent = "+ Termo";
-                    botao.title = "Acrescentar um termo ao glossário (ou aperte Enter na definição)";
+                    botao.setAttribute("data-dica", "Acrescentar um termo ao glossário (ou aperte Enter na definição)");
                     // mousedown, e não click: assim o editor não perde o cursor.
                     botao.addEventListener("mousedown", (ev) => {
                       ev.preventDefault();
@@ -374,7 +374,7 @@ export const referenciaCruzadaNoEditor = (referencias: ReferenciasCruzadasNoText
           const { texto, apagada } = referencias.textoDe(String(atual.attrs.alvo ?? ""));
           dom.className = `referencia-cruzada${apagada ? " aviso-grave" : ""}`;
           dom.textContent = texto;
-          dom.title = apagada ? "Atenção: a figura ou tabela desta referência não está mais no trabalho. Clique para escolher outra." : "Referência a uma figura ou tabela: o número muda sozinho. Clique para trocar o alvo.";
+          dom.setAttribute("data-dica", apagada ? "Atenção: a figura ou tabela desta referência não está mais no trabalho. Clique para escolher outra." : "Referência a uma figura ou tabela: o número muda sozinho. Clique para trocar o alvo.");
         };
         desenhar();
         referencias.addEventListener("mudou", desenhar);

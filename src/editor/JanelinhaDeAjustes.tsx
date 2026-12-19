@@ -168,12 +168,12 @@ export function PeDoEngrenagem({ avancadas, voltar, mais }: { avancadas?: { aoEs
       <div className="aj-pe">
         <div className="aj-pe__botoes">
           {voltar && (
-            <Botao variante="quieto" onClick={voltar.aoEscolher} title={voltar.dica}>
+            <Botao variante="quieto" onClick={voltar.aoEscolher} data-dica={voltar.dica}>
               {voltar.texto}
             </Botao>
           )}
           {avancadas && (
-            <Botao variante="quieto" disabled={avancadas.desativado} title={avancadas.dica} onClick={avancadas.aoEscolher}>
+            <Botao variante="quieto" disabled={avancadas.desativado} data-dica={avancadas.dica} onClick={avancadas.aoEscolher}>
               Opções avançadas…
             </Botao>
           )}

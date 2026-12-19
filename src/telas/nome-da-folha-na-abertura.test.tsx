@@ -76,7 +76,7 @@ describe("a Abertura no texto", () => {
   it("uma folha que já usa um PDF mostra, no cartão, o PDF com “Trocar” e “Tirar”; o alto não repete o “Usar…”", async () => {
     const pdf: Imagem = { id: "pdf1", formato: "png", dados: "iVBORw0KGgo=", nome: "capa-pronta.png" };
     await montar(abertura({ blocos: [{ tipo: "capa", pdf: "pdf1" } as never] }), [pdf]);
-    expect(bloco("Capa").querySelector(".ab-ficha-posta")?.getAttribute("title")).toContain("Sai na página inteira");
+    expect(bloco("Capa").querySelector(".ab-ficha-posta")?.getAttribute("data-dica")).toContain("Sai na página inteira");
     const botoes = Array.from(div.querySelectorAll(".ab-ficha-botoes button")).map((b) => b.textContent);
     expect(botoes).toEqual(["Trocar o PDF…", "Tirar o PDF"]);
     expect(bloco("Capa").querySelector(".ab-pdf-no-alto")).toBeNull();

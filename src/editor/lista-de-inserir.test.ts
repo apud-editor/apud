@@ -11,7 +11,7 @@ import { TIPOS_DE_BLOCO } from "./blocos";
 const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
 
 describe("a lista de Inserir", () => {
-  it("tem os três grupos da ficha, na ordem, e todo item tem ícone (menos os sem desenho da ficha) e pertence a um grupo", () => {
+  it("tem os três grupos da ficha, na ordem, e todo item pertence a um grupo", () => {
     expect(GRUPOS_DE_INSERIR.map((g) => g.rotulo)).toEqual(["No texto", "Página", "Partes do trabalho"]);
     for (const i of ITENS_DE_INSERIR) expect(GRUPOS_DE_INSERIR.some((g) => g.id === i.grupo)).toBe(true);
   });
@@ -40,5 +40,23 @@ describe("a lista de Inserir", () => {
   it("jaExistem lê a lista de referências e o glossário do texto", () => {
     const e = EditorState.create({ schema: esquema, doc: NoPM.fromJSON(esquema, editorDosBlocos([{ tipo: "paragrafo", trechos: [] }])) });
     expect(jaExistem(e).size).toBe(0);
+  });
+});
+
+describe("os ícones do menu Inserir (R6n-2: os oito que faltavam, conjunto A escolhido pelo Francisco em 19/12/2026)", () => {
+  it("todo item do menu tem ícone (nenhuma linha fica com o vão de quem não tem)", () => {
+    expect(ITENS_DE_INSERIR.filter((i) => !i.icone).map((i) => i.rotulo)).toEqual([]);
+  });
+
+  it("os oito novos são os que ele escolheu", () => {
+    const icone = (id: string) => ITENS_DE_INSERIR.find((i) => i.id === id)?.icone;
+    expect(icone("quadro")).toBe("quadro");
+    expect(icone("cronograma")).toBe("cronograma");
+    expect(icone("epigrafe")).toBe("epigrafe");
+    expect(icone("referencia-cruzada")).toBe("referencia-cruzada");
+    expect(icone("referencia-da-obra")).toBe("referencia-da-obra");
+    expect(icone("marcar-no-indice")).toBe("marcar-no-indice");
+    expect(icone("marcar-idioma")).toBe("idioma-do-trecho");
+    expect(icone("espaco")).toBe("espaco");
   });
 });

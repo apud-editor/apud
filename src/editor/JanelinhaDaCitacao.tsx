@@ -370,7 +370,7 @@ export default function JanelinhaDaCitacao({
                         type="button"
                         className="citar-obra__nome"
                         onClick={() => setEscolhendo(i)}
-                        title="Trocar a obra"
+                        data-dica="Trocar a obra"
                         aria-label={resumo ? `Obra ${resumo.autores}, ${resumo.ano}. Trocar a obra` : "Obra apagada. Escolher outra obra"}
                       >
                         {resumo ? (

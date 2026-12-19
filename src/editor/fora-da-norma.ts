@@ -51,9 +51,9 @@ function desenhar(estado: EditorState, titulos: TitulosDoTrabalho): DecorationSe
     const avisos = avisosDoBloco(titulos, no.type.name, nivel, no.attrs.excecoes as Excecoes);
     const mudou = oQueMudouNoBloco(titulos, no.type.name, nivel, no.attrs.excecoes as Excecoes);
     const atributos: Record<string, string> = {};
-    if (avisos.length) Object.assign(atributos, { "data-fora-da-norma": "", title: avisos.join("\n") });
+    if (avisos.length) Object.assign(atributos, { "data-fora-da-norma": "", "data-dica": avisos.join("\n") });
     if (mudou) atributos["data-diferente"] = mudou;
-    if (mudou && !atributos.title) atributos.title = mudou;
+    if (mudou && !atributos["data-dica"]) atributos["data-dica"] = mudou;
     if (Object.keys(atributos).length) marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });
   return DecorationSet.create(estado.doc, marcas);

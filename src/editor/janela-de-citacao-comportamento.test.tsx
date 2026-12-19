@@ -172,7 +172,7 @@ describe("a janela da citação refeita (R6i)", () => {
   it("indireta ou direta, e o autor no texto", async () => {
     await abrir({ tipo: "parenteses", obras: [{ referencia: "silva", localizador: { tipo: "pagina", valor: "3" } }] });
     await clicar(Array.from(document.querySelectorAll('[role="radio"]')).find((b) => b.textContent === "Direta"));
-    await clicar(q('.formas-opcoes [title="Autor no texto"]'));
+    await clicar(q('.formas-opcoes [data-dica="Autor no texto"]'));
     await confirmar();
     expect(confirmada).toMatchObject({ tipo: "narrativa", direta: true, obra: { referencia: "silva" } });
   });

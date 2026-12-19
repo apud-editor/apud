@@ -25,7 +25,7 @@ export function GrupoDeLigados({ rotulo, itens }: Props) {
   return (
     <div className="ap-grupo-de-ligados" role="group" aria-label={rotulo}>
       {itens.map((i) => (
-        <button key={i.nome} type="button" className="ap-grupo-de-ligados__botao" aria-pressed={i.ligado} aria-label={i.nome} title={i.nome} onClick={i.aoAlternar}>
+        <button key={i.nome} type="button" className="ap-grupo-de-ligados__botao" aria-pressed={i.ligado} aria-label={i.nome} data-dica={i.nome} onClick={i.aoAlternar}>
           {i.conteudo}
         </button>
       ))}

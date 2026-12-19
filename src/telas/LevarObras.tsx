@@ -71,7 +71,7 @@ export default function LevarObras({ obras, nomeDoArquivo, altura = 28, variante
         variante={variante}
         icone="exportar"
         disabled={total === 0}
-        title={total === 0 ? "Ainda não há obras para exportar" : "Exportar as obras para o Zotero, o Mendeley ou outro programa"}
+        data-dica={total === 0 ? "Ainda não há obras para exportar" : "Exportar as obras para o Zotero, o Mendeley ou outro programa"}
         aria-haspopup="dialog"
         onClick={() => setAberta(true)}
       >

@@ -279,7 +279,7 @@ function DadosDaPaginaDeTitulo({
               aria-describedby={id("titulo-curto-dica")}
               aria-invalid={passou || undefined}
             />
-            <span className="dd-conta" data-passou={passou ? "" : undefined} title={`A APA pede até ${LIMITE_DO_TITULO_CURTO} letras e espaços (APA 7, 2.18)`}>
+            <span className="dd-conta" data-passou={passou ? "" : undefined} data-dica={`A APA pede até ${LIMITE_DO_TITULO_CURTO} letras e espaços (APA 7, 2.18)`}>
               {curto.texto.length}/{LIMITE_DO_TITULO_CURTO}
             </span>
           </div>

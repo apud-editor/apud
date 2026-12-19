@@ -335,7 +335,7 @@ export function CampoDeValorDaBarra(props: PropsDoUso & { largura: number }) {
   };
 
   return (
-    <span ref={caixa} className="md-barra__campo" style={{ width: largura }} title={dicaDoCampo(campo)} data-campo-da-barra={campo.id}>
+    <span ref={caixa} className="md-barra__campo" style={{ width: largura }} data-dica={dicaDoCampo(campo)} data-campo-da-barra={campo.id}>
       <CampoComLista
         rotulo={campo.rotulo}
         value={texto ?? campo.valor}
@@ -378,7 +378,7 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
   const itens = (): ItemDoMenu[] =>
     campo.opcoes.map((o) => ({ tipo: "item", id: o.escrito, rotulo: o.rotulo, ...(o.norma ? { atalho: o.norma } : {}), marcado: o.ativa, aoEscolher: () => escolher(o.escrito) }));
   return (
-    <span className="md-barra__campo" style={{ width: largura }} title={dicaDoCampo(campo)} data-campo-da-barra={campo.id}>
+    <span className="md-barra__campo" style={{ width: largura }} data-dica={dicaDoCampo(campo)} data-campo-da-barra={campo.id}>
       <CampoComLista
         rotulo={campo.rotulo}
         value={campo.valor}

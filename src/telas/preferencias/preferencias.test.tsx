@@ -106,7 +106,7 @@ describe("a janela Preferências", () => {
     await abrir({ temaEscolhido: "escuro" });
     const botoes = Array.from(doc().querySelectorAll<HTMLElement>('[aria-label="Tema"] [role="radio"]'));
     expect(botoes.map((b) => b.getAttribute("aria-label"))).toEqual(["Sistema", "Claro", "Escuro"]);
-    expect(botoes.map((b) => b.title)).toEqual(["Sistema", "Claro", "Escuro"]);
+    expect(botoes.map((b) => b.getAttribute("data-dica"))).toEqual(["Sistema", "Claro", "Escuro"]);
     expect(botoes.map((b) => b.textContent)).toEqual(["", "", ""]);
     expect(botoes.map((b) => b.querySelector("svg")?.getAttribute("data-icone"))).toEqual(["tema-do-sistema", "tema-claro", "tema-escuro"]);
     expect(botoes.map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "false", "true"]);

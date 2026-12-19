@@ -215,7 +215,7 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
                 </span>
               ))}
             </div>
-            <Interruptor ligado={!!bloco?.naLista} aoMudar={(v) => gravar({ naLista: v })} title="Por padrão, a obra aparece só neste bloco. Ligado, ela entra também na lista de referências do fim.">
+            <Interruptor ligado={!!bloco?.naLista} aoMudar={(v) => gravar({ naLista: v })} data-dica="Por padrão, a obra aparece só neste bloco. Ligado, ela entra também na lista de referências do fim.">
               Também na lista de referências
             </Interruptor>
             <div className="jx-mover">

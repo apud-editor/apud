@@ -182,7 +182,7 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
                           </span>
                         </div>
                         {!selecionando && (
-                          <Botao altura={28} aria-label={`Usar ${resumo.autores} (${resumo.ano}) neste trabalho`} title="Usar neste trabalho" onClick={() => usar([o])}>
+                          <Botao altura={28} aria-label={`Usar ${resumo.autores} (${resumo.ano}) neste trabalho`} data-dica="Usar neste trabalho" onClick={() => usar([o])}>
                             Usar
                           </Botao>
                         )}

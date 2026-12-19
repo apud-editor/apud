@@ -106,7 +106,7 @@ const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
         {
           ...HTMLAttributes,
           class: "nota-de-rodape",
-          title: textoDaNota(node.attrs.dados as NotaDeRodape | null, montadas, referencia),
+          "data-dica": textoDaNota(node.attrs.dados as NotaDeRodape | null, montadas, referencia),
           ...(montadas.length ? { "data-nota-textos": JSON.stringify(textosDasCitacoesDaNota(montadas)) } : {}),
           // As obras das citações de dentro da nota vão junto (R6j, M-17), como as da citação no texto.
           ...(textos.citacoes?.obrasDoTrabalho() ? atributoDasObras(obrasQueVaoJunto(citacoesDaNota(node.attrs.dados as NotaDeRodape | null), textos.citacoes.referencias())) : {}),
@@ -141,7 +141,7 @@ const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
           const texto = textoDaNota(dados, montadas, referencia);
           const aviso = avisoDaNota(dados, montadas, (alvo) => !!textos.referencias?.textoDe(alvo).apagada);
           dom.className = `nota-de-rodape${aviso === "grave" ? " aviso-grave" : aviso ? " aviso" : ""}`;
-          dom.title = `${texto || "(nota vazia)"}\nClique para editar ou apagar esta nota`;
+          dom.setAttribute("data-dica", `${texto || "(nota vazia)"}\nClique para editar ou apagar esta nota`);
           dom.setAttribute("aria-label", `Nota de rodapé: ${texto}.${aviso ? " Com aviso." : ""} Enter para editar.`);
         };
         desenhar();

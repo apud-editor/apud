@@ -168,7 +168,7 @@ function linhaDePaginaNova(pos: number, selecionada: number | null, view: () => 
       linha.contentEditable = "false";
       linha.setAttribute("role", "button");
       linha.setAttribute("aria-label", aviso);
-      linha.title = aviso;
+      linha.setAttribute("data-dica", aviso);
       const rotulo = document.createElement("span");
       rotulo.textContent = "Página nova";
       linha.append(rotulo);
@@ -202,7 +202,7 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
             n.className = "titulo-numero";
             n.contentEditable = "false";
             n.textContent = numero;
-            n.title = "Número posto pelo modelo";
+            n.setAttribute("data-dica", "Número posto pelo modelo");
             return n;
           },
           { side: -1, key: `numero-${numero}`, ignoreSelection: true },
@@ -229,7 +229,7 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
           n.className = "parte-rotulo";
           n.contentEditable = "false";
           n.textContent = r.texto;
-          n.title = "Posto pelo modelo: a letra é do Apud, na ordem do texto";
+          n.setAttribute("data-dica", "Posto pelo modelo: a letra é do Apud, na ordem do texto");
           return n;
         },
         { side: -1, key: `parte-${r.texto}-${r.linhaDeBaixo}`, ignoreSelection: true },

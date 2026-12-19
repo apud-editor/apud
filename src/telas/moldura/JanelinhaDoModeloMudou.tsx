@@ -31,7 +31,7 @@ export default function JanelinhaDoModeloMudou({ nomeDoModelo, mudou, decisoes, 
       <div className="mm">
         <div className="mm-linhas" role="list">
           {linhas.map((l, i) => (
-            <div key={l.chaves.join("|")} className="mm-linha" role="listitem" title={l.escolhas.join(" ") || undefined}>
+            <div key={l.chaves.join("|")} className="mm-linha" role="listitem" data-dica={l.escolhas.join(" ") || undefined}>
               <div className="mm-textos">
                 <span className="mm-lugar">{l.titulo.replace(/ › /g, " · ")}</span>
                 {l.valores.map((v, k) => (

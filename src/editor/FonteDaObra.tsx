@@ -89,7 +89,7 @@ export function ConteudoDaFonte({ editor, posDoBloco, lerReferencias, aoAcrescen
             }}
           />
         </label>
-        <Interruptor ligado={adaptado} aoMudar={setAdaptado} title="Escreve “Adaptado de” antes da obra, para a figura ou tabela que você refez a partir da dela.">
+        <Interruptor ligado={adaptado} aoMudar={setAdaptado} data-dica="Escreve “Adaptado de” antes da obra, para a figura ou tabela que você refez a partir da dela.">
           Adaptado de
         </Interruptor>
         <div className="fo-fonte__acoes">

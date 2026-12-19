@@ -42,7 +42,7 @@ export function MarcasDoAutor({ dados, autor, aoMudar }: { dados: DadosDoTrabalh
             className={`marca-do-autor ${on ? "on" : ""}`}
             aria-pressed={on}
             aria-label={`Afiliação ${k + 1} (${nomeDaAfiliacao(dados, k)})`}
-            title={`${on ? "Tirar" : "Pôr"} “${nomeDaAfiliacao(dados, k)}” em ${nomeDoAutor(dados, autor)}`}
+            data-dica={`${on ? "Tirar" : "Pôr"} “${nomeDaAfiliacao(dados, k)}” em ${nomeDoAutor(dados, autor)}`}
             onClick={() => aoMudar(alternarLigacao(dados, autor, k))}
           >
             {k + 1}

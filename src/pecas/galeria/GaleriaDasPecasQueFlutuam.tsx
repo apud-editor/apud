@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Ajuda } from "../Ajuda";
 import { Aviso, LugarDosAvisos, avisar } from "../Aviso";
-import { Botao } from "../Botao";
+import { Botao, BotaoDeIcone } from "../Botao";
 import { CampoComLista } from "../Campo";
-import { DicaDoMouse } from "../DicaDoMouse";
+import { DicaDoMouse, DicasDoApp } from "../DicaDoMouse";
 import { EscolhaComDescricao, EscolhaEntrePoucas } from "../Escolha";
 import { Etiqueta, MarcaDeEstado } from "../Etiqueta";
 import { ConfirmacaoDePerda, Janela } from "../Janela";
@@ -361,7 +361,7 @@ function MiolosLongos() {
 }
 
 function JanelasAoVivo() {
-  const [qual, setQual] = useState<null | "longa" | "perda">(null);
+  const [qual, setQual] = useState<null | "longa" | "perda" | "foco">(null);
   const fechar = () => setQual(null);
   return (
     <div className="ap-galeria__estados">
@@ -369,6 +369,15 @@ function JanelasAoVivo() {
       <Botao variante="perigoso" onClick={() => setQual("perda")}>
         Apagar…
       </Botao>
+      <Botao onClick={() => setQual("foco")}>Abrir com o foco no segundo campo (`focoInicial`)</Botao>
+      {qual === "foco" ? (
+        <Janela titulo="O foco entra onde o conteúdo diz" largura={520} aoFechar={fechar} focoInicial="#galeria-segundo-campo" acoes={<Botao altura={36} onClick={fechar}>Fechar</Botao>}>
+          <div className="ap-galeria__largo">
+            <CampoComLista rotulo="Primeiro campo" value="" onChange={NADA} aberta={false} aoAlternar={NADA} aoConfirmar={NADA} lista={() => null} />
+            <input id="galeria-segundo-campo" aria-label="Segundo campo (o foco entra aqui)" />
+          </div>
+        </Janela>
+      ) : null}
       {qual === "longa" ? (
         <Janela
           titulo="Janela com o miolo longo"
@@ -556,6 +565,20 @@ function GrupoDasJanelas() {
           </Janela>
         </Palco>
       </Linha>
+      <Linha titulo="Sem a folga do miolo (`semFolga`: quem usa desenha até a borda, como a folha de “Novo trabalho”)">
+        <Palco tamanho="janela">
+          <Janela titulo="Novo trabalho" largura={520} emPalco semFolga aoFechar={NADA} acoes={<Botao altura={36} variante="principal">Criar</Botao>}>
+            <div className="ap-galeria__faixa-cheia">O miolo vai até a borda da janela, sem os 24 px de folga.</div>
+          </Janela>
+        </Palco>
+      </Linha>
+      <Linha titulo="Sem o ✕ (`semFechar`: uma espera que não dá para interromper, como a troca da pasta dos trabalhos; o Esc não faz nada)">
+        <Palco tamanho="janela">
+          <Janela titulo="Trocando a pasta dos trabalhos" largura={520} emPalco semFechar aoFechar={NADA} frase="Copiando e conferindo a cópia…">
+            <p className="ap-galeria__texto">Não feche o Apud até terminar.</p>
+          </Janela>
+        </Palco>
+      </Linha>
       <Linha titulo="Confirmação de perda (o foco começa em “Cancelar”)">
         <Palco tamanho="janela">
           <ConfirmacaoDePerda titulo="Mover para a Lixeira?" frase="O trabalho “Estudo de caso” fica na Lixeira por 30 dias. Depois, não dá para desfazer." rotuloDoPerigo="Mover para a Lixeira" aoConfirmar={NADA} aoCancelar={NADA} emPalco />
@@ -612,6 +635,18 @@ function GrupoDosAvisos() {
           <DicaDoMouse texto="Mostrar ou esconder as Referências">
             <Botao>Referências</Botao>
           </DicaDoMouse>
+        </div>
+      </Linha>
+      <Linha titulo="A dica de todas as telas (`data-dica`, R6n-2): botão de ícone, botão apagado, texto cortado e mais de uma linha; passe o mouse ou use o Tab">
+        <div className="ap-galeria__estados">
+          <BotaoDeIcone nome="Negrito (Ctrl+B)" icone="negrito" />
+          <Botao disabled data-dica="Escolha uma imagem primeiro">
+            Aplicar
+          </Botao>
+          <span className="ap-galeria__cortado" data-dica="Um nome de trabalho muito comprido, que não cabe na linha e termina em reticências">
+            Um nome de trabalho muito comprido, que não cabe na linha e termina em reticências
+          </span>
+          <Botao data-dica={"A ABNT pede 12 pt.\nO trabalho tem 14 pt."}>Duas linhas</Botao>
         </div>
       </Linha>
       <Linha titulo="O “?”: fechado, aceso (aberto) e de verdade">
@@ -710,6 +745,7 @@ export default function GaleriaDasPecasQueFlutuam() {
       <GrupoDosAvisos />
       <GrupoDasSeisDaR5a />
       <LugarDosAvisos />
+      <DicasDoApp />
     </>
   );
 }

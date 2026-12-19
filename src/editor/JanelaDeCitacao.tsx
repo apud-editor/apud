@@ -249,7 +249,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, referenci
             type="button"
             className="citar-obra__nome cj-obra__nome"
             onClick={() => abrirLista(i)}
-            title="Trocar a obra"
+            data-dica="Trocar a obra"
             aria-label={resumo ? `Obra ${resumo.autores}, ${resumo.ano}. Trocar a obra` : o.referencia ? "Obra apagada. Escolher outra obra" : "Escolher a obra"}
           >
             {resumo ? (
@@ -302,7 +302,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, referenci
                   className="cj-expressao"
                   aria-pressed={ligada}
                   disabled={semPagina}
-                  title={semPagina ? "Escreva a página primeiro" : x.id === "passim" ? "No lugar da página" : x.id === "cf" ? "Antes da obra" : "Depois da página"}
+                  data-dica={semPagina ? "Escreva a página primeiro" : x.id === "passim" ? "No lugar da página" : x.id === "cf" ? "Antes da obra" : "Depois da página"}
                   onClick={() => alternarExpressao(i, x.id)}
                 >
                   <i>{x.rotulo}</i>
@@ -372,7 +372,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, referenci
       acoes={
         <>
           {estado.origem === "arroba" && (
-            <Botao variante="quieto" altura={36} onClick={aoEscreverArroba} title="Escreve o sinal @ no texto, sem citar">
+            <Botao variante="quieto" altura={36} onClick={aoEscreverArroba} data-dica="Escreve o sinal @ no texto, sem citar">
               Escrever só o @
             </Botao>
           )}

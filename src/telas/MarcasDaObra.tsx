@@ -12,7 +12,7 @@ export function MarcasDaObra({ marca, aoMarcar }: { marca: ObraSemCitacao | null
   if (marca) {
     return (
       <div className="marcas-da-obra">
-        <span title={EXPLICACAO_DA_MARCA[marca]}>
+        <span data-dica={EXPLICACAO_DA_MARCA[marca]}>
           <Etiqueta>{NOME_DA_MARCA[marca]}</Etiqueta>
         </span>
         <Botao variante="quieto" altura={24} onClick={() => aoMarcar(null)} aria-label={`Tirar a marca “${NOME_DA_MARCA[marca]}”`}>
@@ -23,10 +23,10 @@ export function MarcasDaObra({ marca, aoMarcar }: { marca: ObraSemCitacao | null
   }
   return (
     <div className="marcas-da-obra">
-      <Botao variante="quieto" altura={24} onClick={() => aoMarcar("nas referências")} title={EXPLICACAO_DA_MARCA["nas referências"]}>
+      <Botao variante="quieto" altura={24} onClick={() => aoMarcar("nas referências")} data-dica={EXPLICACAO_DA_MARCA["nas referências"]}>
         adicionar nas referências
       </Botao>
-      <Botao variante="quieto" altura={24} onClick={() => aoMarcar("consultada")} title={EXPLICACAO_DA_MARCA.consultada}>
+      <Botao variante="quieto" altura={24} onClick={() => aoMarcar("consultada")} data-dica={EXPLICACAO_DA_MARCA.consultada}>
         marcar como consultada
       </Botao>
     </div>
@@ -44,7 +44,7 @@ export function ForaDaListaDaObra({ fora, aoMudar }: { fora: boolean; aoMudar: (
   if (fora) {
     return (
       <div className="marcas-da-obra">
-        <span title={EXPLICACAO_DE_FORA_DA_LISTA}>
+        <span data-dica={EXPLICACAO_DE_FORA_DA_LISTA}>
           <Etiqueta>fora da lista</Etiqueta>
         </span>
         <Botao variante="quieto" altura={24} onClick={() => aoMudar(false)} aria-label="Pôr a obra de volta na lista de referências">
@@ -55,7 +55,7 @@ export function ForaDaListaDaObra({ fora, aoMudar }: { fora: boolean; aoMudar: (
   }
   return (
     <div className="marcas-da-obra">
-      <Botao variante="quieto" altura={24} onClick={() => aoMudar(true)} title={EXPLICACAO_DE_FORA_DA_LISTA}>
+      <Botao variante="quieto" altura={24} onClick={() => aoMudar(true)} data-dica={EXPLICACAO_DE_FORA_DA_LISTA}>
         tirar da lista de referências
       </Botao>
     </div>

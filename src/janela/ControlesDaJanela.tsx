@@ -56,7 +56,7 @@ export default function ControlesDaJanela() {
         type="button"
         className="jn-botao"
         aria-label="Minimizar"
-        title="Minimizar"
+        data-dica="Minimizar"
         onClick={agir((j) => j.minimize())}
       >
         <svg
@@ -78,7 +78,7 @@ export default function ControlesDaJanela() {
         type="button"
         className="jn-botao"
         aria-label={maximizada ? "Restaurar" : "Maximizar"}
-        title={maximizada ? "Restaurar" : "Maximizar"}
+        data-dica={maximizada ? "Restaurar" : "Maximizar"}
         onClick={agir((j) => j.toggleMaximize())}
       >
         {maximizada ? (
@@ -120,7 +120,7 @@ export default function ControlesDaJanela() {
         type="button"
         className="jn-botao jn-fechar"
         aria-label="Fechar"
-        title="Fechar"
+        data-dica="Fechar"
         onClick={agir((j) => j.close())}
       >
         <svg

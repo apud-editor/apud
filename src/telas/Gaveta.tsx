@@ -435,7 +435,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             </Botao>
             {daBiblioteca && (
               <>
-                <Botao variante="quieto" altura={28} icone="importar" onClick={() => void escolherObras()} title="Importar obras do Zotero, do Mendeley ou de outro programa">
+                <Botao variante="quieto" altura={28} icone="importar" onClick={() => void escolherObras()} data-dica="Importar obras do Zotero, do Mendeley ou de outro programa">
                   Importar…
                 </Botao>
                 <LevarObras variante="quieto" obras={referencias} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} />
@@ -477,7 +477,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
           <section className="ob-g-escolhas" aria-label="Escolhas do autor">
             {escolhas.length > 0 ? (
-              <Botao altura={28} onClick={aoAbrirEscolhas} title={`A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`}>
+              <Botao altura={28} onClick={aoAbrirEscolhas} data-dica={`A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`}>
                 Escolhas do autor…
               </Botao>
             ) : (

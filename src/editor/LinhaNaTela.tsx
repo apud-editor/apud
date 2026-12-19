@@ -101,22 +101,22 @@ export function Linha({
   return (
     <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade} data-diferente={diferente ? "" : undefined} data-controle={controle}>
       <div className="pc-rotulo-linha">
-        <label htmlFor={id} className="pc-rotulo" title={dicaDoRotulo}>
+        <label htmlFor={id} className="pc-rotulo" data-dica={dicaDoRotulo}>
           {rotulo}
         </label>
         {alterado ? (
-          <span className="pc-alterado" title={`O modelo ${edicao!.nome} muda este valor; o ${daOuDo(edicao!.nomeDeCima)} ${edicao!.nomeDeCima} é outro.`}>
+          <span className="pc-alterado" data-dica={`O modelo ${edicao!.nome} muda este valor; o ${daOuDo(edicao!.nomeDeCima)} ${edicao!.nomeDeCima} é outro.`}>
             {l.onde && l.onde !== l.todosEm ? `Alterado em ${nomeDoElemento(l.onde)}` : "Alterado"}
           </span>
         ) : (
           mostrarOrigem && (
-            <span className={`pc-origem ${soEste ? "so-este" : ""}`} title={dicaDaOrigem}>
+            <span className={`pc-origem ${soEste ? "so-este" : ""}`} data-dica={dicaDaOrigem}>
               {textoDaOrigem[0].toLocaleUpperCase("pt-BR") + textoDaOrigem.slice(1)}
             </span>
           )
         )}
         {diferente && l.daNorma && (
-          <span className="pc-fora-na-norma" title={l.foraDaNorma ? (edicao ? avisoParaOModelo(l.foraDaNorma.aviso) : l.foraDaNorma.aviso) : undefined}>
+          <span className="pc-fora-na-norma" data-dica={l.foraDaNorma ? (edicao ? avisoParaOModelo(l.foraDaNorma.aviso) : l.foraDaNorma.aviso) : undefined}>
             na {l.daNorma.norma}: {l.daNorma.texto}
           </span>
         )}
@@ -137,7 +137,7 @@ export function Linha({
           altura={24}
           data-voltar=""
           onClick={aoVoltar}
-          title={edicao ? `Volta ao valor da ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
+          data-dica={edicao ? `Volta ao valor da ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
         >
           {edicao ? `Voltar ao da ${edicao.nomeDeCima}` : "Voltar ao do modelo"}
         </Botao>
@@ -404,7 +404,7 @@ function Campo({ id, l, valor, desligado, diferente, aoEscrever, aoFechar, comFo
       value={rascunho}
       disabled={desligado}
       autoFocus={comFoco}
-      title={l.tipo}
+      data-dica={l.tipo}
       data-diferente={diferente ? "" : undefined}
       onChange={setRascunho}
       onBlur={confirmar}

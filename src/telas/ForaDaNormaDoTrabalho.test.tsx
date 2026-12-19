@@ -49,8 +49,8 @@ describe("Fora da norma, na tela", () => {
     const modelo = carregarNorma("abnt.txt", { "Texto › tamanho": "14 pt" }).modelo;
     const html = renderToStaticMarkup(<ForaDaNormaDoTrabalho fora={foraDaNormaNoTrabalho(abnt, modelo, doc)} documento={doc} nomeDaNorma="ABNT" aoIrAoBloco={() => {}} />);
     expect(html).toContain("Em todo o trabalho");
-    expect(html).toContain('<span class="fn-titulo" title="Texto">Texto</span>');
-    expect(html).toContain('<span class="fn-item__nome" title="Tamanho">Tamanho</span>');
+    expect(html).toContain('<span class="fn-titulo" data-dica="Texto">Texto</span>');
+    expect(html).toContain('<span class="fn-item__nome" data-dica="Tamanho">Tamanho</span>');
     expect(html).toContain('<span class="fn-item__pedido">12 pt</span>');
     expect(html).toContain('<strong class="fn-item__valor">14 pt</strong>');
     expect(html).toContain("A ABNT pede 12 pt; o trabalho tem 14 pt.");

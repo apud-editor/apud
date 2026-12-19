@@ -340,7 +340,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
               </Botao>
               <Botao
                 altura={28}
-                title="Cadastra os dados que acabei de buscar como outra obra"
+                data-dica="Cadastra os dados que acabei de buscar como outra obra"
                 onClick={() => {
                   aoAchar(estado.referencia, { servico: estado.servico, busca: estado.busca, avisos: estado.avisos, ...(estado.doPdf ? { doPdf: estado.doPdf } : {}), ...(estado.doEndereco ? { doEndereco: estado.doEndereco } : {}) });
                   setEstado({ tipo: "parado" });

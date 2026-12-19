@@ -1432,7 +1432,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     <div ref={raizDaTela} className={`tela ${edicao ? "tela-do-editor-de-modelo" : ""}${emFoco ? " em-foco" : ""}`}>
       {edicao ? edicao.cabecalho : (
       <header className="md-cabecalho" data-tauri-drag-region>
-        <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={() => voltar(false, true)} aria-label="Voltar para o início" title="Voltar para o início">
+        <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={() => voltar(false, true)} aria-label="Voltar para o início" data-dica="Voltar para o início">
           <Simbolo altura={34} titulo="" />
         </button>
         <div className="md-cabecalho__linha" data-tauri-drag-region>
@@ -1472,7 +1472,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             {obrasTravadasEm && !edicao ? <MarcaDasObrasTravadas travadasEm={obrasTravadasEm} aoDestravar={() => pedirODestravar()} /> : null}
           </span>
           <span className="md-cabecalho__resto" data-tauri-drag-region />
-          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
+          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
           </Botao>
           <BotaoDeIcone nome={`${exibicao.modoFoco ? "Sair do foco" : "Modo foco"} (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />
@@ -1700,7 +1700,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           {/* O alto da tela ainda arrasta a janela: o cabeçalho que a arrastava sumiu. */}
           <div className="foco-arrastar" data-tauri-drag-region />
           <div className="foco-sair">
-            <Botao icone="modo-foco" onClick={sairDoModoFoco} title={`Sair do modo foco (Esc ou ${ATALHO_DO_FOCO.texto})`} aria-keyshortcuts={`Escape ${ATALHO_DO_FOCO.texto}`}>
+            <Botao icone="modo-foco" onClick={sairDoModoFoco} data-dica={`Sair do modo foco (Esc ou ${ATALHO_DO_FOCO.texto})`} aria-keyshortcuts={`Escape ${ATALHO_DO_FOCO.texto}`}>
               Sair do foco
             </Botao>
           </div>

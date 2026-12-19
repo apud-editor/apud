@@ -169,7 +169,7 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
         <Assunto icone="pasta" titulo="Arquivos">
           <div className="pf-linha pf-linha--pasta">
             <span className="pf-linha__nome">Pasta dos trabalhos</span>
-            <span className="pf-pasta" title={pasta}>
+            <span className="pf-pasta" data-dica={pasta}>
               {noPrograma ? pasta : "A memória do navegador (prévia)"}
             </span>
             {noPrograma ? (

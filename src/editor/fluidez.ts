@@ -143,7 +143,7 @@ export const EspacoEntreBlocos = Node.create({
   renderHTML({ node, HTMLAttributes }) {
     const t = tamanhoDoNo(node.attrs);
     const classe = temTecla(t) ? `quebra espaco linhas-${(t as { linhas: number }).linhas}` : "quebra espaco";
-    return ["div", { ...HTMLAttributes, "data-espaco": "", class: classe, contenteditable: "false", title: DICA_DO_ESPACO }, ["span", {}, rotuloDoEspaco(t)]];
+    return ["div", { ...HTMLAttributes, "data-espaco": "", class: classe, contenteditable: "false", "data-dica": DICA_DO_ESPACO }, ["span", {}, rotuloDoEspaco(t)]];
   },
   // Na tela, o Espaço selecionado mostra os cinco tamanhos como botões (o CSS só os mostra com ele selecionado).
   addNodeView() {
@@ -153,7 +153,7 @@ export const EspacoEntreBlocos = Node.create({
       dom.setAttribute("data-espaco", "");
       dom.setAttribute("contenteditable", "false");
       dom.className = "quebra espaco";
-      dom.title = DICA_DO_ESPACO;
+      dom.setAttribute("data-dica", DICA_DO_ESPACO);
       const nome = document.createElement("span");
       const picker = document.createElement("div");
       picker.className = "espaco-tamanhos";
@@ -165,7 +165,7 @@ export const EspacoEntreBlocos = Node.create({
         b.tabIndex = -1; // pelo teclado, as teclas 1 a 5 com o Espaço selecionado
         b.dataset.linhas = String(n);
         b.textContent = n === 0.5 ? "½" : String(n);
-        b.title = dicaDoBotaoDoEspaco(n);
+        b.setAttribute("data-dica", dicaDoBotaoDoEspaco(n));
         b.setAttribute("aria-label", dicaDoBotaoDoEspaco(n));
         picker.appendChild(b);
         return b;
@@ -176,7 +176,7 @@ export const EspacoEntreBlocos = Node.create({
       outro.tabIndex = -1;
       outro.className = "espaco-outro";
       outro.textContent = "Outro…";
-      outro.title = "Escrever outro tamanho, como 1,5 linha ou 6 pt";
+      outro.setAttribute("data-dica", "Escrever outro tamanho, como 1,5 linha ou 6 pt");
       outro.setAttribute("aria-expanded", "false");
       picker.appendChild(outro);
       const campo = document.createElement("form");

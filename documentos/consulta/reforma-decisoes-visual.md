@@ -129,6 +129,21 @@ Recusados: três famílias desenhadas do zero pelo Claude (ícones com o ponto d
 
 A Lista de referências usa o `book`, como as Referências. Os ícones só entram no código na R5e-1.
 
+**Nota de 19/12/2026 (R6n-2): os oito ícones que faltavam no menu Inserir** (o Francisco perguntou por que Quadro e Cronograma estavam sem ícone; escolheu o conjunto A), todos da Iconoir:
+
+| Função no Apud | Ícone |
+| --- | --- |
+| Quadro | `table-rows` |
+| Cronograma | `calendar` |
+| Epígrafe | `quote-message` |
+| Referência cruzada | `link` |
+| Referência da obra | `bookmark-book` |
+| Marcar no índice | `bookmark` |
+| Idioma do trecho | `language` |
+| Espaço | `align-vertical-spacing` |
+
+Escolhidos entre três conjuntos (as fotos ficaram com a R6n-2). Recusados: B (`view-columns-3`, `calendar-check`, `align-right-box`, `arrow-up-right`, `journal`, `label`, `translate`, `arrow-separate-vertical`) e C (`table`, `report-columns`, `text-square`, `long-arrow-up-right`, `page-edit`, `hashtag`, `chat-bubble-translate`, `text-arrows-up-down`). Desde então todo item do menu Inserir tem ícone (teste em `src/editor/lista-de-inserir.test.ts`).
+
 **Nota de 16/12/2026 (R6a): os cinco da barra de ferramentas** (a tabela não os tinha; o Francisco aprovou a proposta, pedindo o B "em negrito"):
 
 | Função no Apud | Ícone |

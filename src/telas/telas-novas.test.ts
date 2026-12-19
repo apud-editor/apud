@@ -210,7 +210,7 @@ describe("Abertura em blocos no editor", () => {
   it("na APA, a capa que está no trabalho é uma capa como outra qualquer, com a nota discreta de que a APA não a pede (paridade)", () => {
     const html = areaDaAbertura(abertura({ blocos: [{ tipo: "capa" }, { tipo: "paginaDeTitulo" }] }), "APA");
     // A nota é uma etiqueta no alto do cartão, com a frase inteira na dica do mouse (R6c, M-33).
-    expect(html).toMatch(/title="A APA não pede capa: sai no PDF do mesmo jeito\."[^>]*>.*?a APA não pede</);
+    expect(html).toMatch(/data-dica="A APA não pede capa: sai no PDF do mesmo jeito\."[^>]*>.*?a APA não pede</);
     expect(html).not.toContain("fora-da-norma");
     // A capa tem a alça e o ⚙ das peças, como na ABNT.
     expect(html).toContain('aria-label="Ajustes da peça Título"');

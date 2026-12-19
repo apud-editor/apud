@@ -72,7 +72,7 @@ function Parte({ nome, celulas, editor, children }: { nome: string; celulas: rea
 function AlinharAsCelulas({ editor, celulas, rotulo }: { editor: EditorTipTap; celulas: readonly number[]; rotulo: string }) {
   const agora = alinhamentoDasCelulas(editor.state, celulas);
   return (
-    <div className="tb-propriedades__linha" title="“Modelo” segue o modelo do trabalho. O alinhamento aparece na Prévia e no PDF.">
+    <div className="tb-propriedades__linha" data-dica="“Modelo” segue o modelo do trabalho. O alinhamento aparece na Prévia e no PDF.">
       <span className="tb-propriedades__rotulo">Alinhar o texto</span>
       <EscolhaEntrePoucas<Alinhar>
         rotulo={rotulo}
@@ -144,7 +144,7 @@ export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCab
               const tr = porBordaInferior(editor.state, daSelecao.posDaGrade, linhas, v);
               if (tr) editor.view.dispatch(tr);
             }}
-            title={linhas.length === 1 ? "Um traço embaixo desta linha, como o que separa o total das outras linhas." : "Um traço embaixo de cada linha selecionada."}
+            data-dica={linhas.length === 1 ? "Um traço embaixo desta linha, como o que separa o total das outras linhas." : "Um traço embaixo de cada linha selecionada."}
           >
             Borda inferior
           </Interruptor>
@@ -166,11 +166,11 @@ export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCab
     <div className="tb-propriedades">
       <Parte nome={nome === "quadro" ? "Quadro todo" : "Tabela toda"} celulas={todas} editor={editor}>
         <LarguraDaTabelaToda editor={editor} posDoBloco={estado.pos} larguras={larguras} />
-        <Interruptor ligado={estado.cabecalho} aoMudar={aoMudarCabecalho} title="A primeira linha vira o cabeçalho (os nomes das colunas), em negrito.">
+        <Interruptor ligado={estado.cabecalho} aoMudar={aoMudarCabecalho} data-dica="A primeira linha vira o cabeçalho (os nomes das colunas), em negrito.">
           Primeira linha é o cabeçalho
         </Interruptor>
         {emDuasColunas || estado.duasColunas ? (
-          <Interruptor ligado={estado.duasColunas} aoMudar={(v) => aoMudar({ duasColunas: v })} title="Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.">
+          <Interruptor ligado={estado.duasColunas} aoMudar={(v) => aoMudar({ duasColunas: v })} data-dica="Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.">
             Ocupar as duas colunas
           </Interruptor>
         ) : null}
@@ -182,13 +182,13 @@ export function OpcoesDaTabela({ editor, estado, nome, emDuasColunas, aoMudarCab
         <Interruptor
           ligado={estado.fontePropria}
           aoMudar={(v) => aoMudar({ fontePropria: v })}
-          title={`Ligue quando ${artigo} ${nome} é sua. A norma escolhe como mostrar (na ABNT, “Fonte: Elaborado pelo próprio autor”).`}
+          data-dica={`Ligue quando ${artigo} ${nome} é sua. A norma escolhe como mostrar (na ABNT, “Fonte: Elaborado pelo próprio autor”).`}
         >
           Elaborado pelo próprio autor
         </Interruptor>
         {aoEscolherAFonte ? (
           <div className="tb-propriedades__acoes">
-            <Botao altura={28} aria-haspopup="dialog" title={`Escolher uma obra cadastrada para a fonte d${artigo} ${nome}. A citação acompanha a obra e entra na lista de referências.`} onClick={aoEscolherAFonte}>
+            <Botao altura={28} aria-haspopup="dialog" data-dica={`Escolher uma obra cadastrada para a fonte d${artigo} ${nome}. A citação acompanha a obra e entra na lista de referências.`} onClick={aoEscolherAFonte}>
               Fonte da obra…
             </Botao>
           </div>

@@ -119,7 +119,7 @@ describe("a forma à vista", () => {
     const caixa = document.createElement("div");
     caixa.append(DOMSerializer.fromSchema(esquema).serializeFragment(doc.content, { document }));
     const spans = Array.from(caixa.querySelectorAll<HTMLElement>("span.trecho-em-outro-idioma"));
-    expect(spans.map((s) => [s.getAttribute("title"), s.getAttribute("lang")])).toEqual([
+    expect(spans.map((s) => [s.getAttribute("data-dica"), s.getAttribute("lang")])).toEqual([
       ["Idioma do trecho: Francês", "fr"],
       ["Idioma do trecho: Alemão", "de"],
     ]);

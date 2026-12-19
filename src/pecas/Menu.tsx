@@ -337,7 +337,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, pape
               aria-selected={papel === "lista" ? !!it.marcado : undefined}
               aria-disabled={it.desativado || undefined}
               aria-keyshortcuts={it.atalho}
-              title={it.dica}
+              data-dica={it.dica}
               data-marcado={it.marcado ? "" : undefined}
               data-perigoso={it.perigoso ? "" : undefined}
               data-forcar={it.forcar}
@@ -365,7 +365,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, busca, pape
               )}
               {it.selo ? <Etiqueta tom="cinza">{it.selo}</Etiqueta> : null}
               {it.marca ? (
-                <span className="ap-menu__marca-da-linha" title={it.marcaDica}>
+                <span className="ap-menu__marca-da-linha" data-dica={it.marcaDica}>
                   <Icone nome={it.marca} tamanho={15} />
                 </span>
               ) : null}
@@ -444,7 +444,7 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
           data-forcar={v.forcar}
           aria-pressed={v.marcado}
           aria-label={v.nota ? `${v.rotulo}, ${v.nota}` : undefined}
-          title={v.dica ?? (v.nota ? `${v.rotulo} · ${v.nota}` : undefined)}
+          data-dica={v.dica ?? (v.nota ? `${v.rotulo} · ${v.nota}` : undefined)}
           disabled={v.desativado}
           tabIndex={v.id === entrada && !escrevendo ? 0 : -1}
           onMouseDown={(e) => e.preventDefault()}
@@ -490,7 +490,7 @@ function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro:
             data-valor
             data-marcado={marcadoFora ? "" : undefined}
             aria-pressed={marcadoFora}
-            title={outro.dica}
+            data-dica={outro.dica}
             tabIndex={entrada === "outro" ? 0 : -1}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {

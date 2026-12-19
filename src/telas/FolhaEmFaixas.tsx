@@ -614,7 +614,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
         className={`ab-peca ${vazio ? "vazia" : ""} ${peca.tipo === "logo" ? "logo" : ""}`}
         data-campo={peca.campo}
         onClick={abrir}
-        title={peca.tipo === "logo" ? "Abre os ajustes da logo" : "Clique para editar"}
+        data-dica={peca.tipo === "logo" ? "Abre os ajustes da logo" : undefined}
       >
         <span className="ab-peca-rotulo">{peca.rotulo}</span>
         <span className="ab-peca-valor">
@@ -642,9 +642,9 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
           )}
           {peca.montada && !vazio && <span className="ab-peca-nota"> (montada pelo Apud)</span>}
           {peca.escondido && <span className="ab-peca-nota"> (não sai no PDF: versão sem identificação)</span>}
-          {peca.soAqui && <span className="ab-selo-peca" title="Escrito diferente só nesta folha: o dado do trabalho não muda.">só nesta folha</span>}
+          {peca.soAqui && <span className="ab-selo-peca" data-dica="Escrito diferente só nesta folha: o dado do trabalho não muda.">só nesta folha</span>}
           {peca.excecoes?.length ? (
-            <span className="ab-selo-peca excecao" title={`Só nesta peça: ${peca.excecoes.join(", ")}`}>
+            <span className="ab-selo-peca excecao" data-dica={`Só nesta peça: ${peca.excecoes.join(", ")}`}>
               Exceção
             </span>
           ) : null}
@@ -929,7 +929,7 @@ function LinhaDoCabecalho({
       <span id={`${id}-nota`} className="ab-cabecalho-nota">
         {doTitulo && "do título"}
       </span>
-      <span className={`ab-cabecalho-conta ${passou ? "passou" : ""}`} title={`A APA pede até ${linha.limite} letras e espaços`}>
+      <span className={`ab-cabecalho-conta ${passou ? "passou" : ""}`} data-dica={`A APA pede até ${linha.limite} letras e espaços`}>
         {linha.tamanho}/{linha.limite}
       </span>
       {engrenagem}
@@ -1038,7 +1038,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
             </div>
             {p.peca.tipo === "logo" && (
               <div className="aj-acoes">
-                <Botao variante="quieto" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
+                <Botao variante="quieto" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} data-dica="Escolhe outra imagem; ela vale para todas as folhas">
                   {p.lendoImagem || esperaDaImagem.visivel ? (
                     <>
                       {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
@@ -1057,17 +1057,17 @@ function AjustesDaPeca(p: PropsDosAjustes) {
         soAForma ? undefined : (
           <>
             {dado && !escritoAqui && !edicao && (
-              <Botao variante="quieto" onClick={p.aoEscreverSoAqui} title="O texto passa a ser só desta folha; o dado do trabalho não muda">
+              <Botao variante="quieto" onClick={p.aoEscreverSoAqui} data-dica="O texto passa a ser só desta folha; o dado do trabalho não muda">
                 Escrever diferente só aqui
               </Botao>
             )}
             {escritoAqui && (
-              <Botao variante="quieto" onClick={p.aoVoltarAoDado} title="A peça volta a mostrar o dado do trabalho">
+              <Botao variante="quieto" onClick={p.aoVoltarAoDado} data-dica="A peça volta a mostrar o dado do trabalho">
                 Voltar ao dado do trabalho
               </Botao>
             )}
             <span data-perigoso="">
-              <Botao variante="quieto" onClick={p.aoApagar} title={dado ? "A peça sai desta folha; o dado continua nas Configurações › Dados" : "A peça sai desta folha"}>
+              <Botao variante="quieto" onClick={p.aoApagar} data-dica={dado ? "A peça sai desta folha; o dado continua nas Configurações › Dados" : "A peça sai desta folha"}>
                 Apagar a peça
               </Botao>
             </span>

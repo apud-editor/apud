@@ -690,7 +690,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     const p = partesDoArquivo(l.arquivo).pasta;
     if (p === null || pastaAberta !== null) return null;
     return (
-      <button type="button" className="tt-etiqueta-da-pasta" tabIndex={-1} title={`Abrir a pasta ${p}`} onClick={() => irParaPasta(p)}>
+      <button type="button" className="tt-etiqueta-da-pasta" tabIndex={-1} data-dica={`Abrir a pasta ${p}`} onClick={() => irParaPasta(p)}>
         <Etiqueta tom={tomDaPasta(corDaPasta(dados, p))}>{p}</Etiqueta>
       </button>
     );
@@ -699,7 +699,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   const marcasDoTrabalho = (l: Linha) => (
     <>
       {l.trabalho?.obrasTravadas ? (
-        <span className="tt-marca-travada" title="Obras travadas">
+        <span className="tt-marca-travada" data-dica="Obras travadas">
           <Icone nome="obra-travada" />
           <span className="ap-so-leitor">Obras travadas</span>
         </span>
