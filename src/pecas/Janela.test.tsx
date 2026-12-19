@@ -210,3 +210,81 @@ describe("a confirmação de perda", () => {
     expect(aoConfirmar).not.toHaveBeenCalled();
   });
 });
+
+describe("o primeiro foco e a rolagem da Janela (R8a, linhas 12 e 15)", () => {
+  const m = montagem();
+
+  it("com um grupo de escolha no alto, o primeiro foco é o item marcado (e não um botão que o Tab não visita)", async () => {
+    await m.desenhar(
+      <Janela titulo="Preferências" aoFechar={() => {}}>
+        <div role="radiogroup" aria-label="Tema">
+          <button role="radio" aria-checked="false" tabIndex={-1}>
+            Sistema
+          </button>
+          <button role="radio" aria-checked="true" tabIndex={0}>
+            Claro
+          </button>
+          <button role="radio" aria-checked="false" tabIndex={-1}>
+            Escuro
+          </button>
+        </div>
+      </Janela>,
+    );
+    expect(foco()?.textContent).toBe("Claro");
+  });
+
+  it("um botão com tabindex -1 (qualquer um, fora de um grupo) também não recebe o primeiro foco", async () => {
+    await m.desenhar(
+      <Janela titulo="Janela" aoFechar={() => {}}>
+        <button tabIndex={-1}>Fora do Tab</button>
+        <button>No Tab</button>
+      </Janela>,
+    );
+    expect(foco()?.textContent).toBe("No Tab");
+  });
+
+  it("o Tab da última parada volta à primeira, sem passar por quem o Tab não visita", async () => {
+    await m.desenhar(
+      <Janela titulo="Janela" aoFechar={() => {}} acoes={<Botao altura={36}>OK</Botao>}>
+        <button tabIndex={-1}>Fora do Tab</button>
+        <button>No Tab</button>
+      </Janela>,
+    );
+    foco()!.focus();
+    (document.body.querySelector(".ap-janela__pe button") as HTMLElement).focus();
+    await tab();
+    expect(document.activeElement).toBe(document.body.querySelector(".ap-janela__fechar button"));
+  });
+
+  it("o miolo que rola recebe o foco do Tab (as setas o rolam); o que cabe inteiro não ganha parada a mais", async () => {
+    const medidas = (alto: number) => {
+      Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => alto });
+      Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 200 });
+    };
+    try {
+      medidas(200);
+      await m.desenhar(
+        <Janela titulo="Cabe" aoFechar={() => {}}>
+          <p>Pouco texto</p>
+        </Janela>,
+      );
+      await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+      expect(document.body.querySelector(".ap-janela__miolo")?.hasAttribute("tabindex")).toBe(false);
+      await m.desenhar(<div />);
+      medidas(900);
+      await m.desenhar(
+        <Janela titulo="Rola" aoFechar={() => {}}>
+          <p>Muito texto</p>
+        </Janela>,
+      );
+      await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+      const miolo = document.body.querySelector<HTMLElement>(".ap-janela__miolo")!;
+      expect(miolo.tabIndex).toBe(0);
+      expect(miolo.getAttribute("role")).toBe("region");
+      expect(miolo.getAttribute("aria-labelledby")).toBe(document.body.querySelector(".ap-janela__titulo")?.id);
+    } finally {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollHeight;
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+    }
+  });
+});

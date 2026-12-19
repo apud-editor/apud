@@ -6,7 +6,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Painel } from "./atalhos";
-import { MARCA_DO_FECHAR, primeiroControleDaPeca } from "./foco-na-peca";
+import { MARCA_DO_FECHAR, MARCA_DO_FOCO_DA_PECA, primeiroControleDaPeca } from "./foco-na-peca";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
 import { useUmaJanelinhaPorVez } from "../editor/uma-janelinha-por-vez";
 
@@ -24,6 +24,11 @@ describe("o primeiro controle de uma peça", () => {
   it("pula o botão de fechar, os controles desligados e os que o Tab não alcança", () => {
     const raiz = montar(`<button ${MARCA_DO_FECHAR}>Fechar</button><button disabled>Desligado</button><button tabindex="-1">Aba sem foco</button><input type="hidden"><button id="certo">Buscar</button>`);
     expect(primeiroControleDaPeca(raiz)?.id).toBe("certo");
+    raiz.remove();
+  });
+  it("o controle marcado como o do foco vale mais que a ordem da tela (a busca da gaveta vem depois do cadeado: Alt+R, linha 14)", () => {
+    const raiz = montar(`<button id="cadeado" title="Travar as obras deste trabalho">T</button><button ${MARCA_DO_FECHAR}>Fechar</button><input id="busca" ${MARCA_DO_FOCO_DA_PECA}>`);
+    expect(primeiroControleDaPeca(raiz)?.id).toBe("busca");
     raiz.remove();
   });
   it("sem nenhum controle, devolve nada", () => {

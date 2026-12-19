@@ -36,6 +36,8 @@ interface Props {
   /** "Citar": a citação entra no texto, onde está o cursor; com várias obras, uma citação só. Sem isto, não há "Citar". */
   aoCitar?: (obras: Referencia[]) => void;
   aoEditar: (obra: Referencia) => void;
+  /** A obra que começa aberta: a que acabou de fechar o formulário de edição (o foco volta ao "Editar" dela; R8a). */
+  abertaInicial?: string | null;
   aoNovoCapitulo: (obra: Referencia) => void;
   aoMarcar?: (id: string, marca: ObraSemCitacao | null) => void;
   aoForaDaLista?: (id: string, fora: boolean) => void;
@@ -107,7 +109,7 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
             Citar
           </Botao>
         )}
-        <Botao altura={28} icone="renomear" onClick={aoEditar}>
+        <Botao altura={28} icone="renomear" data-editar-da-obra="" onClick={aoEditar}>
           Editar
         </Botao>
         {cadeado && aoCadeado ? <BotaoDeIcone nome={cadeado.nome} icone={cadeado.travada ? "travado" : "destravado"} altura={28} ligado={cadeado.travada} onClick={aoCadeado} /> : null}
@@ -117,8 +119,8 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
   );
 }
 
-export default function ObrasDaGaveta({ obras, ordem, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca }: Props) {
-  const [aberta, setAberta] = useState<string | null>(null);
+export default function ObrasDaGaveta({ obras, ordem, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, abertaInicial }: Props) {
+  const [aberta, setAberta] = useState<string | null>(abertaInicial ?? null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
   const [apagando, setApagando] = useState<string | null>(null);

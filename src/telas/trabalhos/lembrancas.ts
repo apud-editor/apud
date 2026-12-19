@@ -105,6 +105,17 @@ export function nomeDaLinha(l: LinhaDoPainel): string {
   return l.trabalho?.nome ?? (l.arquivo.split("/").pop() ?? l.arquivo).replace(/\.apud$/, "");
 }
 
+/**
+ * O nome que o leitor de tela diz do cartão ou da linha de um trabalho (R8a, linhas 20 e 21): começa pelo que está escrito, na ordem da
+ * tela (na lista: nome, tipo, modelo e data; no cartão: o nome), e depois diz o que só se vê por sinais ("obras travadas" pelo
+ * cadeado, "o modelo mudou", "não abre") e onde ele está.
+ */
+export function nomeLidoDoTrabalho(c: { nome: string; naLista: boolean; tipo?: string; modelo?: string; data?: string; aberto?: boolean; pasta?: string | null; obrasTravadas?: boolean; modeloMudou?: boolean; naoAbre?: boolean }): string {
+  const escrito = c.naLista ? [c.nome, c.tipo, c.modelo, c.data] : [c.nome];
+  const depois = [!c.naLista && c.data ? `${c.aberto ? "aberto" : "editado"} ${c.data}` : "", c.pasta ? `pasta ${c.pasta}` : "", c.obrasTravadas ? "obras travadas" : "", c.modeloMudou ? "o modelo mudou" : "", c.naoAbre ? "não abre" : ""];
+  return [...escrito, ...depois].filter(Boolean).join(", ");
+}
+
 const comparadorDeNome = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 
 /** Os trabalhos na ordem escolhida. "Aberto por último": os nunca abertos vão para o fim, pela última edição. */

@@ -15,6 +15,7 @@ import { referenciaDoBloco } from "../citacoes/lista-a-mao";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { ControleDaObraNoBloco, ListasNoTexto, VistaDoBloco } from "../editor/listas-no-texto";
+import { andarPelasReferencias } from "../editor/entrar-nas-referencias";
 import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 
 /** O que o nó do bloco guarda, como o bloco do arquivo (a obra, a marca e o texto à mão). */
@@ -58,7 +59,7 @@ function chavesDasVistas(vistas: VistaDoBloco[]) {
   return numeros;
 }
 
-export function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: VistaDoBloco }) {
+export function ReferenciaNoBloco({ vista, listas, editor, controle }: Props & { vista: VistaDoBloco }) {
   const lido = vista.ler();
   // Enquanto o processador monta, a abelhinha (só depois de uma pausa: nas esperas curtas, nada aparece).
   const espera = useEspera(listas.esperando);
@@ -86,12 +87,14 @@ export function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: 
       <div
         className={`ro-ref ${referencia ? "" : "sem-obra"}`.trim()}
         data-obra-ref=""
-        tabIndex={0}
+        // Não é parada do Tab (R8a, linha 11): chega-se a ela pelo bloco selecionado, com o Enter.
+        tabIndex={-1}
         role="button"
         aria-labelledby={`${base}-texto`}
         aria-describedby={`${base}-descricao`}
         onClick={abrir}
         onKeyDown={(ev) => {
+          if (andarPelasReferencias(ev, editor?.view ?? null, lido?.pos ?? null)) return;
           if (ev.key === "Enter" || ev.key === " " || ev.key === "F2") {
             ev.preventDefault();
             abrir(ev);
@@ -103,7 +106,7 @@ export function ReferenciaNoBloco({ vista, listas, controle }: Props & { vista: 
         </span>
         {/* O nome do botão é o texto da referência (M-71); as marcas e o que o teclado faz vão na descrição. */}
         <span className="oculto" id={`${base}-descricao`}>
-          {selos.length ? `${selos.join(", ")}. ` : ""}Enter abre as opções.
+          {selos.length ? `${selos.join(", ")}. ` : ""}Enter abre as opções; Esc volta ao texto.
         </span>
         {selos.length > 0 && (
           <span className="lr-selos" aria-hidden="true">

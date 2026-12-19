@@ -102,3 +102,8 @@
   gap: var(--esp-8);
   margin-left: auto;
 }
+
+/* O miolo que rola recebe o foco do teclado (R8a): o contorno vai por dentro, para a borda da janela não o cortar. */
+.ap-janela__miolo[tabindex]:focus-visible {
+  outline-offset: -2px;
+}

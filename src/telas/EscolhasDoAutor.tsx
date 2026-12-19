@@ -28,7 +28,8 @@ interface Props {
 export default function EscolhasDoAutor({ escolhas, nomeDaNorma, aoEscolher, referencias = [], tituloDoPrimeiro }: Props) {
   if (escolhas.length === 0) return <p className="pc-nota">A {nomeDaNorma} não tem escolhas para o autor neste ponto.</p>;
   return (
-    <section className="ed" aria-label="Escolhas do autor">
+    // Dois nomes diferentes (R8a, linha 19): "Todas as configurações" tem um cartão que também se chama "Escolhas do autor".
+    <section className="ed" aria-label={tituloDoPrimeiro ? `Escolhas do autor: ${tituloDoPrimeiro.toLowerCase()}` : "Escolhas do autor da página"}>
       {agrupar(escolhas).map((g, i) => (
         <CartaoDeLinhas key={g.nome ?? `solto-${i}`} {...(g.nome ? { titulo: g.nome } : i === 0 && tituloDoPrimeiro ? { titulo: tituloDoPrimeiro } : { "aria-label": "Escolhas" })}>
           {g.escolhas.map((e) => (

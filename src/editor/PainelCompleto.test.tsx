@@ -42,6 +42,11 @@ describe("o painel completo", () => {
     expect(html).toContain("cfg-cartao");
   });
 
+  it("a página aberta tem o próprio título, para o leitor de tela (R8a, linha 19)", () => {
+    const html = desenhar(alvo());
+    expect(html).toMatch(/<strong[^>]*class="pc-titulo"[^>]*role="heading"|<strong[^>]*role="heading"[^>]*class="pc-titulo"/);
+  });
+
   it("abre em “Só este” quando o bloco já tem exceção, e a mostra como exceção", () => {
     const html = desenhar(alvo({ excecoes: { alinhamento: "centralizado" } }));
     expect(html).toMatch(/aria-checked="true"[^>]*>Só este/);

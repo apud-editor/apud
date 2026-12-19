@@ -27,13 +27,15 @@ interface Props {
   aoIrA: (indice: number) => void;
   /** O que falta para pôr um resumo em "Outro idioma…" (null: pode). */
   problemaDoOutro: (rotulos: RotulosDoResumo) => string | null;
+  /** O lugar do botão no Tab: 0 quando é a parada da linha "Abertura", -1 quando se chega a ele pelas setas (R8a, linha 16). */
+  tabIndex?: number;
 }
 
 const LARGURA_DA_PRIMEIRA = 300;
 const LARGURA_DA_SEGUNDA = 260;
 const VAO = 8;
 
-export default function MenuDeAdicionar({ aberto, aoAlternar, opcoes, nomeDaNorma, aoEscolher, aoIrA, problemaDoOutro }: Props) {
+export default function MenuDeAdicionar({ aberto, aoAlternar, opcoes, nomeDaNorma, aoEscolher, aoIrA, problemaDoOutro, tabIndex }: Props) {
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
   const [outroAberto, setOutroAberto] = useState(false);
@@ -47,6 +49,7 @@ export default function MenuDeAdicionar({ aberto, aoAlternar, opcoes, nomeDaNorm
         aria-haspopup="menu"
         aria-expanded={aberto}
         aria-controls={aberto ? id : undefined}
+        tabIndex={tabIndex}
         onClick={() => aoAlternar(!aberto)}
       >
         <IconeDaPeca nome="novo" tamanho={15} /> Adicionar

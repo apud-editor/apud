@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
-import { dataDaOrdem, lembrancaMovida, lembrarAberto, lerAbertos, lerOrdem, lerVista, gravarOrdem, gravarVista, ordenar, quando, type Armazem } from "./lembrancas";
+import { dataDaOrdem, lembrancaMovida, lembrarAberto, lerAbertos, lerOrdem, lerVista, gravarOrdem, gravarVista, nomeLidoDoTrabalho, ordenar, quando, type Armazem } from "./lembrancas";
 
 const memoria = (): Armazem => {
   const m = new Map<string, string>();
@@ -57,5 +57,20 @@ describe("a data ao lado do trabalho", () => {
     expect(quando(new Date(2026, 11, 16, 21, 30).getTime(), agora)).toBe("ontem, 21:30");
     expect(quando(new Date(2026, 10, 2, 8, 0).getTime(), agora)).toBe("02/11/2026");
     expect(quando(undefined, agora)).toBe("");
+  });
+});
+
+describe("nomeLidoDoTrabalho (R8a, linhas 20 e 21)", () => {
+  it("começa pelo que está escrito: o nome do trabalho", () => {
+    const n = nomeLidoDoTrabalho({ nome: "Meu artigo", naLista: false, data: "ontem", obrasTravadas: true });
+    expect(n.startsWith("Meu artigo")).toBe(true);
+    expect(n).toContain("obras travadas");
+  });
+  it("na lista, o tipo, o modelo e a data vêm na ordem das colunas", () => {
+    const n = nomeLidoDoTrabalho({ nome: "Meu artigo", naLista: true, tipo: "Artigo", modelo: "ABNT", data: "ontem" });
+    expect(n).toBe("Meu artigo, Artigo, ABNT, ontem");
+  });
+  it("sem obras travadas, não fala delas", () => {
+    expect(nomeLidoDoTrabalho({ nome: "X", naLista: false })).not.toContain("travadas");
   });
 });

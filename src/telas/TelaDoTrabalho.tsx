@@ -1475,6 +1475,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         </div>
         <div className="md-cabecalho__linha md-cabecalho__linha--menus" data-tauri-drag-region>
           <BarraDeMenus
+            devolverOCursor={() => comandos.current?.devolverOCursor()}
             menus={montarMenus({
               norma: modeloAtual.current.identificacao.id,
               modelos: opcoes,

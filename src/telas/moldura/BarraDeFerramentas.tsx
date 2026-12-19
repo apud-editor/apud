@@ -172,9 +172,11 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
 
   if (!editor || !estado) {
     return (
-      <div ref={raiz} className="md-barra" role="toolbar" aria-label="Formatação do texto" {...teclado}>
-        {botaoDaEstrutura}
-      </div>
+      <section className="md-regiao" aria-label="Barra de ferramentas">
+        <div ref={raiz} className="md-barra" role="toolbar" aria-label="Formatação do texto" {...teclado}>
+          {botaoDaEstrutura}
+        </div>
+      </section>
     );
   }
 
@@ -230,94 +232,96 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
   ];
 
   return (
-    <div ref={raiz} className="md-barra" role="toolbar" aria-label="Formatação do texto" data-estreita={estreita ? "" : undefined} {...teclado}>
-      {botaoDaEstrutura}
-      {botaoDaEstrutura ? <Separador /> : null}
-      <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={!naAbertura && !estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.desfazer : () => andarDaBarra(desfazer)} />
-      <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={!naAbertura && !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : () => andarDaBarra(refazer)} />
-      <Separador />
-      {!naAbertura && estado.naTabela && contextoNoTipo ? (
-        contextoNoTipo
-      ) : (
-        <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
-      )}
-      <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={estreita ? 150 : 176} />
-      <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={84} />
-      <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={estreita ? 80 : 88} />
-      {estado.emTabela && !naAbertura ? (
-        // Numa tabela, o alinhamento é o das células do cursor ou da seleção, como no Word e no Google Docs.
-        <BotaoDeMenu
-          nome="Alinhar o texto das células"
-          icone={estado.alinhamentoDaCelula && estado.alinhamentoDaCelula !== "misto" ? ICONE_DA_CELULA[estado.alinhamentoDaCelula] : ICONE_DA_POSICAO[alinhamentoAtivo ?? "justificado"] ?? "alinhar-esquerda"}
-          largura={232}
-          itens={() =>
-            (
-              [
-                ["modelo", "Como o modelo", null],
-                ["esq", "À esquerda", "à esquerda"],
-                ["cen", "Ao centro", "centralizado"],
-                ["dir", "À direita", "à direita"],
-              ] as const
-            ).map<ItemDoMenu>(([id, rotulo, a]) => ({
-              tipo: "item",
-              id,
-              rotulo,
-              icone: a ? ICONE_DA_CELULA[a] : undefined,
-              marcado: estado.alinhamentoDaCelula === a,
-              aoEscolher: () => {
-                const tr = alinharCelulas(editor.state, a);
-                if (tr) editor.view.dispatch(tr);
-                editor.commands.focus();
-              },
-            }))
-          }
-        />
-      ) : (
-        <BotaoDoAlinhamentoDaBarra campo={campos.alinhamento} {...usoDosCampos} icone={ICONE_DA_POSICAO[alinhamentoAtivo ?? ""] ?? "alinhar-justificado"} />
-      )}
-      <Separador />
-      {formatar
-        .filter((f) => !f.some)
-        .map((f) => (
-          <BotaoDeIcone key={f.id} nome={f.nome} icone={f.icone} ligado={f.ligado} disabled={f.apagado} onMouseDown={semTirarOFoco} onClick={f.fazer} />
-        ))}
-      {muitoEstreita && formatar.some((f) => f.some) ? (
-        <BotaoDeMenu
-          nome="Mais formatação"
-          itens={() => formatar.filter((f) => f.some).map<ItemDoMenu>((f) => ({ tipo: "item", id: f.id, rotulo: f.nome, icone: f.icone, marcado: f.ligado, chave: true, desativado: f.apagado, aoEscolher: f.fazer }))}
-        />
-      ) : null}
-      {naAbertura ? null : <Separador />}
-      {naAbertura ? null : comContexto ? (
-        contexto
-      ) : (
-        <>
-          {/* Os cinco botões ficam à vista como atalhos (a 1360 px ou mais); o "Inserir ▾" mostra a lista inteira, a mesma do menu Inserir e da "/". */}
-          {estreita ? null : inserir.map((i) => <BotaoDeIcone key={i.id} nome={i.nome} icone={i.icone} onMouseDown={semTirarOFoco} onClick={i.fazer} />)}
+    <section className="md-regiao" aria-label="Barra de ferramentas">
+      <div ref={raiz} className="md-barra" role="toolbar" aria-label="Formatação do texto" data-estreita={estreita ? "" : undefined} {...teclado}>
+        {botaoDaEstrutura}
+        {botaoDaEstrutura ? <Separador /> : null}
+        <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={!naAbertura && !estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.desfazer : () => andarDaBarra(desfazer)} />
+        <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={!naAbertura && !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : () => andarDaBarra(refazer)} />
+        <Separador />
+        {!naAbertura && estado.naTabela && contextoNoTipo ? (
+          contextoNoTipo
+        ) : (
+          <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
+        )}
+        <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={estreita ? 150 : 176} />
+        <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={84} />
+        <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={estreita ? 80 : 88} />
+        {estado.emTabela && !naAbertura ? (
+          // Numa tabela, o alinhamento é o das células do cursor ou da seleção, como no Word e no Google Docs.
           <BotaoDeMenu
-            texto="Inserir"
-            icone="novo"
-            nome="Inserir"
-            largura={272}
-            busca={{ rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" }}
-            itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao) })}
+            nome="Alinhar o texto das células"
+            icone={estado.alinhamentoDaCelula && estado.alinhamentoDaCelula !== "misto" ? ICONE_DA_CELULA[estado.alinhamentoDaCelula] : ICONE_DA_POSICAO[alinhamentoAtivo ?? "justificado"] ?? "alinhar-esquerda"}
+            largura={232}
+            itens={() =>
+              (
+                [
+                  ["modelo", "Como o modelo", null],
+                  ["esq", "À esquerda", "à esquerda"],
+                  ["cen", "Ao centro", "centralizado"],
+                  ["dir", "À direita", "à direita"],
+                ] as const
+              ).map<ItemDoMenu>(([id, rotulo, a]) => ({
+                tipo: "item",
+                id,
+                rotulo,
+                icone: a ? ICONE_DA_CELULA[a] : undefined,
+                marcado: estado.alinhamentoDaCelula === a,
+                aoEscolher: () => {
+                  const tr = alinharCelulas(editor.state, a);
+                  if (tr) editor.view.dispatch(tr);
+                  editor.commands.focus();
+                },
+              }))
+            }
           />
-        </>
-      )}
-      <span className="md-barra__resto" />
-      <span className="ap-so-leitor" role="status" aria-live="polite">
-        {falado}
-      </span>
-      {verSoIcone ? (
-        <BotaoDeIcone nome={`Ver elementos (${ATALHO_DE_VER_ELEMENTOS.texto})`} icone="ver-elementos" ligado={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos} />
-      ) : (
-        <span className="md-barra__ver" data-ligado={verElementos ? "" : undefined}>
-          <Botao variante="quieto" icone="ver-elementos" aria-pressed={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} data-dica={`Mostra o tipo de cada bloco na margem (${ATALHO_DE_VER_ELEMENTOS.texto})`} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos}>
-            Ver elementos
-          </Botao>
+        ) : (
+          <BotaoDoAlinhamentoDaBarra campo={campos.alinhamento} {...usoDosCampos} icone={ICONE_DA_POSICAO[alinhamentoAtivo ?? ""] ?? "alinhar-justificado"} />
+        )}
+        <Separador />
+        {formatar
+          .filter((f) => !f.some)
+          .map((f) => (
+            <BotaoDeIcone key={f.id} nome={f.nome} icone={f.icone} ligado={f.ligado} disabled={f.apagado} onMouseDown={semTirarOFoco} onClick={f.fazer} />
+          ))}
+        {muitoEstreita && formatar.some((f) => f.some) ? (
+          <BotaoDeMenu
+            nome="Mais formatação"
+            itens={() => formatar.filter((f) => f.some).map<ItemDoMenu>((f) => ({ tipo: "item", id: f.id, rotulo: f.nome, icone: f.icone, marcado: f.ligado, chave: true, desativado: f.apagado, aoEscolher: f.fazer }))}
+          />
+        ) : null}
+        {naAbertura ? null : <Separador />}
+        {naAbertura ? null : comContexto ? (
+          contexto
+        ) : (
+          <>
+            {/* Os cinco botões ficam à vista como atalhos (a 1360 px ou mais); o "Inserir ▾" mostra a lista inteira, a mesma do menu Inserir e da "/". */}
+            {estreita ? null : inserir.map((i) => <BotaoDeIcone key={i.id} nome={i.nome} icone={i.icone} onMouseDown={semTirarOFoco} onClick={i.fazer} />)}
+            <BotaoDeMenu
+              texto="Inserir"
+              icone="novo"
+              nome="Inserir"
+              largura={272}
+              busca={{ rotulo: "Buscar o que inserir", dica: "Buscar o que inserir" }}
+              itens={() => itensDoMenuDeInserir({ existentes: jaExistem(editor.state), podeCitar: !!janela, aoEscolher: (i) => aoInserirDaLista(i.opcao) })}
+            />
+          </>
+        )}
+        <span className="md-barra__resto" />
+        <span className="ap-so-leitor" role="status" aria-live="polite">
+          {falado}
         </span>
-      )}
-    </div>
+        {verSoIcone ? (
+          <BotaoDeIcone nome={`Ver elementos (${ATALHO_DE_VER_ELEMENTOS.texto})`} icone="ver-elementos" ligado={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos} />
+        ) : (
+          <span className="md-barra__ver" data-ligado={verElementos ? "" : undefined}>
+            <Botao variante="quieto" icone="ver-elementos" aria-pressed={verElementos} aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto} data-dica={`Mostra o tipo de cada bloco na margem (${ATALHO_DE_VER_ELEMENTOS.texto})`} onMouseDown={semTirarOFoco} onClick={aoAlternarVerElementos}>
+              Ver elementos
+            </Botao>
+          </span>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -90,6 +90,46 @@ describe("a dica de todas as telas (data-dica)", () => {
     expect(dica()).toBeNull();
   });
 
+  it("qualquer tecla que escreve ou apaga fecha a dica, e ela só volta quando o mouse sai e entra de novo (R8a, linha 9)", async () => {
+    await m.desenhar(
+      <>
+        <Botao data-dica="Número posto pelo modelo">1</Botao>
+        <DicasDoApp />
+      </>,
+    );
+    const b = botao(m, "1");
+    for (const tecla of ["a", " ", "Backspace", "Delete", "Enter"]) {
+      await sobre(b);
+      await avancar(ATRASO_DA_DICA_MS);
+      expect(dica(), `antes de ${JSON.stringify(tecla)}`).not.toBeNull();
+      await teclar(tecla);
+      expect(dica(), `depois de ${JSON.stringify(tecla)}`).toBeNull();
+      // o mouse parado (ou andando dentro do mesmo lugar) não a traz de volta
+      await sobre(b.querySelector("span")!);
+      await avancar(2000);
+      expect(dica()).toBeNull();
+      await sobre(document.body);
+    }
+    // sair e entrar de novo: volta
+    await sobre(b);
+    await avancar(ATRASO_DA_DICA_MS);
+    expect(dica()).not.toBeNull();
+  });
+
+  it("uma tecla que não escreve (Shift, as setas fora do foco, Alt+R) não fecha a dica", async () => {
+    await m.desenhar(
+      <>
+        <Botao data-dica="Uma explicação">Ação</Botao>
+        <DicasDoApp />
+      </>,
+    );
+    await sobre(botao(m, "Ação"));
+    await avancar(ATRASO_DA_DICA_MS);
+    await teclar("Shift");
+    await act(async () => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", altKey: true, bubbles: true })));
+    expect(dica()).not.toBeNull();
+  });
+
   it("com um botão do mouse apertado (um arrasto) a dica não abre", async () => {
     await m.desenhar(
       <>

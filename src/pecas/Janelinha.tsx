@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { BotaoDeIcone } from "./Botao";
-import { SELETOR_DE_FOCO } from "./foco";
+import { primeiraParada } from "./foco";
 import { useCamadaLeve } from "./useCamadaLeve";
 import { useFlutuar, type Ancora } from "./useFlutuar";
 
@@ -39,7 +39,7 @@ export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devo
   // O foco entra: no primeiro controle do conteúdo; se não há, no ✕.
   useEffect(() => {
     if (emPalco) return;
-    const dentro = corpo.current?.querySelector<HTMLElement>("[data-foco-inicial]") ?? corpo.current?.querySelector<HTMLElement>(SELETOR_DE_FOCO);
+    const dentro = corpo.current?.querySelector<HTMLElement>("[data-foco-inicial]") ?? primeiraParada(corpo.current);
     (dentro ?? caixa.current?.querySelector<HTMLElement>(".ap-janelinha__fechar button"))?.focus();
     // só ao abrir
   }, [emPalco]);
