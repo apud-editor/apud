@@ -10,6 +10,7 @@
 // o fundo) estão em editor-de-modelo/ControlesDoModelo.tsx.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ehAtalhoDeSalvar } from "./atalhos";
 import type { Trabalho } from "../arquivos/formato";
 import { ehCodigoDaPessoa, modeloAPartirDe, novaRevisao, novoCodigoDeModelo, renomearModelo } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
@@ -218,6 +219,22 @@ function EditorAberto({
   };
 
   const sair = () => (naoSalvas.length ? setJanela("sair") : aoVoltar());
+
+  // Ctrl+S (R8b, linha 50): faz o que "Salvar modelo" faz, se há o que salvar (o modelo só se salva pela janela, que pede
+  // o resumo das mudanças ou o nome). Nunca abre a janela de salvar do navegador embutido.
+  const pedirParaSalvar = useRef<() => void>(() => {});
+  pedirParaSalvar.current = () => {
+    if (naoSalvas.length && !janela && !document.querySelector('[aria-modal="true"]')) setJanela("salvar");
+  };
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDeSalvar(ev)) return;
+      ev.preventDefault();
+      if (!ev.repeat) pedirParaSalvar.current();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, []);
 
   // Quantos trabalhos usam o modelo (só o de uma pessoa, já salvo: a cópia de um modelo do Apud ainda não é usada em nenhum).
   const codigo = daPessoa?.modelo?.identificacao.id;

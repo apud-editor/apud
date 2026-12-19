@@ -84,6 +84,12 @@ export interface Biblioteca {
   juntadas?: Record<string, string>;
   /** Os códigos das obras apagadas (R3g-2): um trabalho ligado a um deles fica com a cópia, só neste trabalho. */
   apagadas?: string[];
+  /**
+   * As origens das obras apagadas, pelo código (R8b, linha 64 da lista final): um trabalho que ainda não tem a ligação
+   * gravada (de antes da biblioteca, ou aberto e não salvo) acha a obra dele por aqui, e fica com a cópia, só nele, em vez
+   * de pô-la de volta na biblioteca como obra nova. "Pôr na biblioteca" tira o código daqui (trava.ts).
+   */
+  origensApagadas?: Record<string, OrigemDaObra[]>;
 }
 
 export const BIBLIOTECA_VAZIA: Biblioteca = { obras: [] };
@@ -213,6 +219,17 @@ function pelaOrigem(b: Biblioteca, trabalho: string, r: Referencia): { obra: Obr
   for (const o of b.obras) {
     const origem = o.origens?.find((x) => x.trabalho === trabalho && x.obra === r.id && x.dados === dados);
     if (origem) return { obra: o, origem };
+  }
+  return undefined;
+}
+
+/** A obra apagada da biblioteca de onde esta obra do trabalho veio, pela origem (R8b): o código dela e a origem. */
+function apagadaPelaOrigem(b: Biblioteca, trabalho: string, r: Referencia): { codigo: string; origem: OrigemDaObra } | undefined {
+  if (!trabalho || !b.origensApagadas) return undefined;
+  const dados = impressaoDosDados(r);
+  for (const [codigo, origens] of Object.entries(b.origensApagadas)) {
+    const origem = origens.find((x) => x.trabalho === trabalho && x.obra === r.id && x.dados === dados);
+    if (origem) return { codigo, origem };
   }
   return undefined;
 }
@@ -420,8 +437,10 @@ export interface LigadoAoAbrir {
  *     nova (ou a obra juntada) manda; a cópia mais nova sobe;
  *   - a obra sem ligação se liga pela origem (o trabalho e o código dela, de
  *     quando a biblioteca a leu), com a revisão que o trabalho viu, e segue as
- *     regras acima; depois, a uma obra idêntica que o trabalho ainda não usa;
- *     senão, entra na biblioteca como obra nova.
+ *     regras acima. Se a origem é de uma obra apagada (R8b), ela fica com a
+ *     cópia, só neste trabalho, como a ligada a uma obra apagada; depois, a uma
+ *     obra idêntica que o trabalho ainda não usa; senão, entra na biblioteca
+ *     como obra nova.
  */
 export function ligarAoAbrir(b: Biblioteca, t: TrabalhoParaABiblioteca, agora: string, sorteio?: () => number): LigadoAoAbrir {
   let biblioteca = b;
@@ -490,6 +509,7 @@ export function ligarAoAbrir(b: Biblioteca, t: TrabalhoParaABiblioteca, agora: s
   };
   const referencias = t.referencias.map((r) => {
     let saida: Referencia;
+    let apagada: ReturnType<typeof apagadaPelaOrigem>;
     if (r.biblioteca) {
       saida = conferida(r as Referencia & { biblioteca: LigacaoComABiblioteca });
     } else {
@@ -499,6 +519,9 @@ export function ligarAoAbrir(b: Biblioteca, t: TrabalhoParaABiblioteca, agora: s
         quemUsa.set(veio.obra.codigo, r.id);
         // A revisão que o trabalho viu, sem a impressão: as regras da ligação de antes (a versão mantida vira travada).
         saida = conferida({ ...r, biblioteca: { codigo: veio.obra.codigo, revisao: Math.max(1, veio.origem.revisao) } });
+      } else if ((apagada = apagadaPelaOrigem(biblioteca, t.criadoEm, r))) {
+        // A obra de onde ela veio foi apagada da biblioteca (R8b): fica com a cópia, só neste trabalho, e não volta.
+        saida = { ...r, biblioteca: { codigo: apagada.codigo, revisao: Math.max(1, apagada.origem.revisao), soNesteTrabalho: true } };
       } else {
         const g = ligarOuCriar(biblioteca, r, t.criadoEm, usadas, agora, sorteio, false, indice);
         biblioteca = g.biblioteca;
@@ -545,6 +568,8 @@ export function trazerOsTrabalhos(b: Biblioteca, trabalhos: readonly TrabalhoPar
         usadas.add(veio.obra.codigo);
         continue;
       }
+      // A obra de onde ela veio foi apagada (R8b): não volta para a biblioteca.
+      if (apagadaPelaOrigem(biblioteca, t.criadoEm, r)) continue;
       const igual = identica(biblioteca, r, usadas, indice);
       if (igual) {
         biblioteca = trocar(biblioteca, comOrigem(igual, origemDe(t.criadoEm, r, igual.revisao)));
@@ -580,6 +605,8 @@ export function codigoNaBiblioteca(b: Biblioteca, trabalho: string, r: Referenci
   }
   const veio = pelaOrigem(b, trabalho, r);
   if (veio) return veio.obra.codigo;
+  // A obra apagada (R8b) é só deste trabalho: não é a idêntica da biblioteca.
+  if (apagadaPelaOrigem(b, trabalho, r)) return undefined;
   return identica(b, r, new Set())?.codigo;
 }
 
@@ -713,13 +740,17 @@ export function mudarNaBiblioteca(b: Biblioteca, codigo: string, r: Referencia, 
 }
 
 /**
- * A obra sai da biblioteca, e a biblioteca lembra o código (R3g-2): um trabalho que ainda a tem fica
- * com a cópia, só neste trabalho, e ela não volta para a biblioteca ao abrir. Quem decide se pode
- * apagar é a tela (hoje, só a obra que nenhum trabalho da pasta usa).
+ * A obra sai da biblioteca, e a biblioteca lembra o código (R3g-2) e as origens dela (R8b, linha 64): um trabalho
+ * que ainda a tem, pela ligação ou só pela origem (o que ainda não foi aberto e salvo desde que a biblioteca o leu),
+ * fica com a cópia, só neste trabalho, e ela não volta para a biblioteca ao abrir. A tela deixa apagar a obra em uso
+ * (R6j): a janela diz quantos trabalhos ficam com a cópia.
  */
 export function apagarDaBiblioteca(b: Biblioteca, codigo: string): Biblioteca {
-  if (!b.obras.some((o) => o.codigo === codigo)) return b;
-  return { ...b, obras: b.obras.filter((o) => o.codigo !== codigo), apagadas: [...(b.apagadas ?? []).filter((c) => c !== codigo), codigo] };
+  const obra = obraDaBiblioteca(b, codigo);
+  if (!obra) return b;
+  const saida: Biblioteca = { ...b, obras: b.obras.filter((o) => o.codigo !== codigo), apagadas: [...(b.apagadas ?? []).filter((c) => c !== codigo), codigo] };
+  if (obra.origens?.length) saida.origensApagadas = { ...b.origensApagadas, [codigo]: obra.origens };
+  return saida;
 }
 
 /**

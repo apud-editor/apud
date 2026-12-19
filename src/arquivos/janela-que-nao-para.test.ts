@@ -68,6 +68,18 @@ describe("o texto do trabalho atravessa em bytes (o que a R0c-4 deixou de B-M3)"
     expect(invocar).toHaveBeenLastCalledWith("ler_trabalho", { arquivo: "Relato.apud" });
   });
 
+  it("\"Salvar uma cópia em…\" (R8b) manda o .apud inteiro em bytes, com o nome sugerido no cabeçalho, e devolve onde ficou", async () => {
+    invocar.mockResolvedValue("C:\\Users\\ana\\Desktop\\Relato.apud");
+    const { armazenamento } = await noPrograma();
+    expect(await armazenamento.salvarCopiaEm!("Relato de estágio.apud", "{ \"nome\": \"ç\" }")).toBe("C:\\Users\\ana\\Desktop\\Relato.apud");
+    const [comando, corpo, opcoes] = invocar.mock.lastCall!;
+    expect(comando).toBe("salvar_copia_do_trabalho");
+    expect(new TextDecoder().decode(corpo as Uint8Array)).toBe("{ \"nome\": \"ç\" }");
+    expect(opcoes).toEqual({ headers: { nome: encodeURIComponent("Relato de estágio.apud") } });
+    // O lado do Rust confere o texto e põe a extensão (gravar_copia_do_trabalho, com teste em src-tauri/arquivos).
+    expect(programa().split(/fn salvar_copia_do_trabalho\b/)[1].split(/\n\}\n/)[0]).toMatch(/gravar_copia_do_trabalho\(/);
+  });
+
   it("o erro do Rust ao salvar chega em português, como antes", async () => {
     invocar.mockRejectedValue("não consegui salvar Relato.apud: o disco está cheio");
     const { armazenamento } = await noPrograma();

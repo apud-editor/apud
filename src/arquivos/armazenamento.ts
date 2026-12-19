@@ -49,6 +49,12 @@ export interface Armazenamento {
    * Devolve onde ela ficou.
    */
   guardarCopia(arquivo: string, versao: number): Promise<string>;
+  /**
+   * "Salvar uma cópia em…" (R8b): quando o trabalho não está sendo salvo, grava o .apud inteiro onde a pessoa escolher
+   * (no programa, a janela "Salvar como" do Windows; na prévia no navegador, os downloads). Devolve onde ficou, ou null se
+   * a pessoa cancelou. Sem isto, o aviso não oferece a cópia.
+   */
+  salvarCopiaEm?(nomeSugerido: string, conteudo: string): Promise<string | null>;
   /** Troca o nome do arquivo (ele fica na pasta em que está); devolve o nome novo. */
   renomear(arquivo: string, nome: string): Promise<string>;
   /**
@@ -226,6 +232,14 @@ const noPrograma: Armazenamento = {
   },
   apagar: (arquivo) => chamar("apagar_trabalho", { arquivo }),
   guardarCopia: (arquivo, versao) => chamar("guardar_copia_do_trabalho", { arquivo, versao }),
+  // O texto atravessa em bytes, como ao salvar; o nome sugerido vai no cabeçalho.
+  salvarCopiaEm: async (nomeSugerido, conteudo) => {
+    try {
+      return await invoke<string | null>("salvar_copia_do_trabalho", new TextEncoder().encode(conteudo), { headers: { nome: encodeURIComponent(nomeSugerido) } });
+    } catch (e) {
+      throw erro(e);
+    }
+  },
   renomear: (arquivo, nome) => chamar("renomear_trabalho", { arquivo, nome }),
   pastas: () => chamar("listar_pastas"),
   criarPasta: (nome) => chamar("criar_pasta", { nome }),
@@ -618,6 +632,8 @@ export function armazenamentoDoNavegador(): Armazenamento {
       if (localStorage.getItem(CHAVE_DAS_COPIAS + copia) === null) localStorage.setItem(CHAVE_DAS_COPIAS + copia, conteudo);
       return copia;
     },
+    // Na prévia no navegador, a cópia vai para os downloads.
+    salvarCopiaEm: async (nomeSugerido, conteudo) => baixar(nomeSugerido, new TextEncoder().encode(conteudo), "application/octet-stream"),
     mostrarPasta: async () => {},
     fontesDoComputador: async () => [],
     // Na prévia no navegador, o arquivo exportado vai para os downloads.

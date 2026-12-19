@@ -20,7 +20,7 @@ import {
   type ObraSemCitacao,
   type Referencia,
 } from "../documento/modelo";
-import { avisar } from "../pecas/Aviso";
+import { avisar, type AcaoDoAviso } from "../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import SeloDoModelo from "./moldura/SeloDoModelo";
 import { MarcaDeEstado } from "../pecas/Etiqueta";
@@ -28,6 +28,7 @@ import { separarAEscolha } from "../trazer/texto/abrir";
 import { armazenamento, arquivosDeFora, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
+import { AvisoDeNaoSalvar, motivoDaFalha, type OQueFazerComOAviso } from "../arquivos/aviso-de-nao-salvar";
 import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
 import Previa from "./Previa";
@@ -83,7 +84,7 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDeSalvar, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
@@ -666,11 +667,83 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     [arquivo],
   );
 
+  // O trabalho que não salva (R8b, linha 49): a primeira falha fica discreta, no pé; a terceira seguida mostra um aviso
+  // que não some sozinho, com "Tentar agora" e "Salvar uma cópia em…". As contas moram em aviso-de-nao-salvar.ts.
+  const avisoDeNaoSalvar = useMemo(() => new AvisoDeNaoSalvar(), [salvamento]);
+  const tirarOAvisoDeNaoSalvar = useRef<(() => void) | null>(null);
+  /** Sobe a cada gravação que a pessoa pediu e deu certo (Ctrl+S): o ponto do "Salvo" pulsa de novo. */
+  const [pulsoDoSalvo, setPulsoDoSalvo] = useState(0);
+  const fazerComOAvisoDeNaoSalvar = (o: OQueFazerComOAviso) => {
+    if (!o || edicao) return;
+    tirarOAvisoDeNaoSalvar.current?.();
+    tirarOAvisoDeNaoSalvar.current = null;
+    if (o.tipo === "tirar") return;
+    // Fechado no ✕, o aviso só volta depois de o trabalho ter salvado; fechado por "Tentar agora", volta na próxima falha.
+    let pelaAcao = false;
+    const acoes: AcaoDoAviso[] = [
+      {
+        rotulo: "Tentar agora",
+        aoClicar: () => {
+          pelaAcao = true;
+          void salvarAPedido();
+        },
+      },
+    ];
+    if (armazenamento.salvarCopiaEm)
+      acoes.push({
+        rotulo: "Salvar uma cópia em…",
+        aoClicar: () => {
+          pelaAcao = true;
+          void salvarUmaCopia();
+        },
+      });
+    tirarOAvisoDeNaoSalvar.current = avisar({
+      texto: o.texto,
+      erro: true,
+      acoes,
+      aoSumir: () => {
+        tirarOAvisoDeNaoSalvar.current = null;
+        avisoDeNaoSalvar.aoSair(!pelaAcao);
+      },
+    });
+  };
+  const fazerComOAvisoRef = useRef(fazerComOAvisoDeNaoSalvar);
+  fazerComOAvisoRef.current = fazerComOAvisoDeNaoSalvar;
+  /** Ctrl+S e "Tentar agora" (R8b, linha 50): grava na hora; se falhar, o aviso aparece já na primeira vez. */
+  const salvarAPedido = () =>
+    salvamento.salvarAgora().then(
+      () => setPulsoDoSalvo((n) => n + 1),
+      () => fazerComOAvisoRef.current(avisoDeNaoSalvar.aoFalharAPedido(salvamento.situacao)),
+    );
+  const salvarAPedidoRef = useRef(salvarAPedido);
+  salvarAPedidoRef.current = salvarAPedido;
+  /** "Salvar uma cópia em…": o .apud inteiro, como seria gravado, onde a pessoa escolher. */
+  const salvarUmaCopia = async () => {
+    let conteudo: string;
+    try {
+      conteudo = salvamento.montar();
+    } catch (e) {
+      avisar({ texto: `Não consegui montar a cópia: ${(e as Error).message}.`, erro: true });
+      return;
+    }
+    try {
+      const onde = await armazenamento.salvarCopiaEm!(`${nomeSalvo.current.trim() || "Trabalho sem título"}.apud`, conteudo);
+      if (!onde) return;
+      // A pessoa tem a cópia: o aviso só volta se o trabalho salvar e parar de novo.
+      avisoDeNaoSalvar.aoSair(true);
+      avisar({ texto: `Cópia salva em ${onde}.` });
+    } catch (e) {
+      const mensagem = (e as Error).message;
+      avisar({ texto: `Não consegui salvar a cópia. ${motivoDaFalha(mensagem) ?? mensagem.charAt(0).toUpperCase() + mensagem.slice(1) + "."}`, erro: true });
+    }
+  };
+
   useEffect(() => {
     const parar = salvamento.ouvir((s) => {
       setSituacao(s);
       // O texto não abriria de novo (R0c-1): tentar de novo sozinho não resolve, então a faixa diz por quê.
       if (s.tipo === "erro" && s.naoAbriria) setProblema((antes) => antes ?? `Não consegui salvar: ${s.mensagem}. O arquivo de antes continua como estava.`);
+      fazerComOAvisoRef.current(avisoDeNaoSalvar.aoMudar(s));
     });
     // Ao fechar o programa: grava o que faltar. Se não conseguir, não deixa fechar sem avisar (sair.ts).
     // (O documento de exemplo do Editor de modelo não é gravado: quem pergunta é o editor.)
@@ -689,8 +762,24 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       desregistrar();
       pararDeAvisar();
       salvamento.encerrar();
+      // Fora do trabalho, o aviso de que ele não salva não fica na tela.
+      tirarOAvisoDeNaoSalvar.current?.();
+      tirarOAvisoDeNaoSalvar.current = null;
     };
   }, [salvamento]);
+
+  // Ctrl+S (R8b, linha 50): salva na hora e o ponto do "Salvo" pulsa, sem aviso. Nunca abre a janela de salvar do
+  // navegador embutido. Vale também com uma janela aberta na frente: salvar não mexe em nada da tela.
+  useEffect(() => {
+    if (edicao) return;
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDeSalvar(ev)) return;
+      ev.preventDefault();
+      if (!ev.repeat) void salvarAPedidoRef.current();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [edicao]);
 
   // O modelo de agora entrou sozinho (só o que não muda o PDF): grava a cópia nova.
   useEffect(() => {
@@ -1688,7 +1777,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             setContagemAberta(true);
           }}
         >
-          <Situacao s={situacao} />
+          <Situacao s={situacao} pulso={pulsoDoSalvo} />
         </BarraDeStatus>
       )}
       {edicao ? edicao.rodape : null}
@@ -1827,14 +1916,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   return edicao ? <EdicaoDoModeloContexto.Provider value={edicao.contexto}>{tela}</EdicaoDoModeloContexto.Provider> : tela;
 }
 
-export function Situacao({ s }: { s: SituacaoDoSalvamento }) {
+export function Situacao({ s, pulso = 0 }: { s: SituacaoDoSalvamento; /** Sobe a cada Ctrl+S que deu certo (R8b): o ponto pulsa de novo. */ pulso?: number }) {
   // O ponto (a abelha) fica sempre ao lado do texto: apagado enquanto salva (ou
   // tenta de novo), firme e com um pulso quando salva. O pulso só vale depois de
   // ter visto "Salvando" (ou o erro): ao abrir um trabalho já salvo, o ponto não pulsa.
+  // O Ctrl+S (R8b) pulsa sempre: o ponto nasce de novo (a `key`), e a animação recomeça.
   const viuSalvando = useRef(false);
-  if (s.tipo !== "salvo") viuSalvando.current = true;
+  if (s.tipo !== "salvo" || pulso > 0) viuSalvando.current = true;
   const ponto = (
     <span
+      key={pulso}
       className="mk-ponto"
       data-estado={s.tipo === "salvo" ? "salvo" : "salvando"}
       data-pulsa={viuSalvando.current ? "sim" : "nao"}

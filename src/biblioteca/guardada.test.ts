@@ -3,7 +3,7 @@ import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from ".
 import type { GuardaDaBiblioteca } from "../arquivos/armazenamento";
 import type { Referencia } from "../documento/modelo";
 import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "./arquivo";
-import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, trazerOsTrabalhos } from "./biblioteca";
+import { apagarDaBiblioteca, BIBLIOTECA_VAZIA, gravarNaBiblioteca, trazerOsTrabalhos } from "./biblioteca";
 import { criarLojaDaBiblioteca, ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES, gravarDoTrabalho, ligarAoAbrirComAsJuntadas, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOsTrabalhosUmaVez } from "./guardada";
 import { readFileSync } from "node:fs";
 
@@ -56,6 +56,46 @@ describe("o arquivo da biblioteca", () => {
     expect(com((j) => (j.juntadas = { [b.obras[0].codigo]: "boutra" }))).toMatchObject({ ok: false });
     expect(com((j) => (j.apagadas = [b.obras[0].codigo]))).toMatchObject({ ok: false });
     expect(com((j) => (j.apagadas = "bapagada"))).toMatchObject({ ok: false });
+  });
+
+  it("as origens das obras apagadas (R8b): só desde a versão 6; estragadas, recusam a biblioteca", () => {
+    const b = trazerOsTrabalhos(BIBLIOTECA_VAZIA, [{ criadoEm: AGORA, referencias: [silva] }], AGORA);
+    const origem = { trabalho: AGORA, obra: "costa2021", dados: "abc", revisao: 1 };
+    const json = { ...JSON.parse(escreverBiblioteca(b)), apagadas: ["bapagada"], origensApagadas: { bapagada: [origem] } };
+    const com = (mudar: (j: typeof json) => void) => {
+      const j = structuredClone(json);
+      mudar(j);
+      return lerBiblioteca(JSON.stringify(j));
+    };
+    const lida = com(() => {});
+    expect(lida).toMatchObject({ ok: true, biblioteca: { apagadas: ["bapagada"], origensApagadas: { bapagada: [origem] } } });
+    if (!lida.ok) throw new Error(lida.erro);
+    expect(lerBiblioteca(escreverBiblioteca(lida.biblioteca))).toEqual(lida);
+    const estragadas = { ok: false, erro: "as origens das obras apagadas da biblioteca estão estragadas" };
+    expect(com((j) => (j.versao = 5))).toMatchObject(estragadas);
+    expect(com((j) => (j.origensApagadas = [origem] as never))).toMatchObject(estragadas);
+    expect(com((j) => (j.origensApagadas = { bapagada: [] }))).toMatchObject(estragadas);
+    expect(com((j) => (j.origensApagadas = { bapagada: [{ ...origem, dados: "" }] }))).toMatchObject(estragadas);
+    // O código de uma obra que está na biblioteca não foi apagado.
+    expect(com((j) => (j.origensApagadas = { [b.obras[0].codigo]: [origem] }))).toMatchObject(estragadas);
+  });
+
+  it("a biblioteca da versão 5 (o exemplo gravado antes da R8b, com uma obra juntada e uma apagada) abre como está, e a próxima gravação a passa para a de hoje", () => {
+    const texto = readFileSync(new URL("../arquivos/exemplos/biblioteca-versao-5.apudbiblioteca", import.meta.url), "utf8");
+    expect(JSON.parse(texto).versao).toBe(5);
+    const lida = lerBiblioteca(texto);
+    if (!lida.ok) throw new Error(lida.erro);
+    expect(lida.versaoDoArquivo).toBe(5);
+    expect(lida.biblioteca.obras).toHaveLength(25);
+    expect(lida.biblioteca.apagadas).toEqual(["b0xa7qjbrrjom"]);
+    expect(lida.biblioteca.juntadas).toEqual({ bv9ofe6l8wtco: "bv4bx04e0ow67" });
+    expect(lida.biblioteca.origensApagadas).toBeUndefined();
+    expect(JSON.parse(escreverBiblioteca(lida.biblioteca))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DA_BIBLIOTECA });
+    // Apagar agora uma obra dela lembra as origens, e a gravação as leva.
+    const outra = lida.biblioteca.obras[0];
+    const depois = lerBiblioteca(escreverBiblioteca(apagarDaBiblioteca(lida.biblioteca, outra.codigo)));
+    if (!depois.ok) throw new Error(depois.erro);
+    expect(depois.biblioteca.origensApagadas).toEqual({ [outra.codigo]: outra.origens });
   });
 
   it("a biblioteca da versão 4 (o exemplo gravado antes da R3g-2) abre como está, e a próxima gravação a passa para a de hoje", () => {

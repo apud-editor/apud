@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ATALHO_DE_SALVAR, ehAtalhoDeSalvar } from "./atalhos";
 import { ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 
@@ -160,5 +161,21 @@ describe("Ctrl+, abre as Configurações do trabalho (17d-1)", () => {
     expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true }))).toBe(false);
     expect(ehAtalhoDasPreferencias(tecla("Comma", { ctrlKey: true, shiftKey: true }))).toBe(false); // com Alt (AltGr)
     expect(ehAtalhoDasPreferencias(tecla("Comma", { altKey: false, ctrlKey: true, shiftKey: true, repeat: true }))).toBe(false);
+  });
+});
+
+describe("Ctrl+S salva na hora (R8b, linha 50)", () => {
+  const t = (code: string, mods: Partial<Tecla> = {}): Tecla => ({ code, altKey: false, ctrlKey: false, shiftKey: false, metaKey: false, ...mods });
+  it("Ctrl+S (ou Cmd+S), também repetido, em qualquer teclado", () => {
+    expect(ATALHO_DE_SALVAR).toEqual({ codigo: "KeyS", texto: "Ctrl+S" });
+    expect(ehAtalhoDeSalvar(t("KeyS", { ctrlKey: true }))).toBe(true);
+    expect(ehAtalhoDeSalvar(t("KeyS", { metaKey: true }))).toBe(true);
+    expect(ehAtalhoDeSalvar(t("KeyS", { ctrlKey: true, repeat: true }))).toBe(true);
+  });
+  it("sem o Ctrl, com o Shift ou com o Alt (o AltGr do teclado brasileiro), não é o atalho", () => {
+    expect(ehAtalhoDeSalvar(t("KeyS"))).toBe(false);
+    expect(ehAtalhoDeSalvar(t("KeyS", { ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(ehAtalhoDeSalvar(t("KeyS", { ctrlKey: true, altKey: true }))).toBe(false);
+    expect(ehAtalhoDeSalvar(t("KeyD", { ctrlKey: true }))).toBe(false);
   });
 });

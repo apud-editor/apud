@@ -2384,11 +2384,38 @@ describe("salvamento automático", () => {
     falharProximas(1);
     s.houveMudanca();
     await vi.advanceTimersByTimeAsync(150);
-    expect(s.situacao).toEqual({ tipo: "erro", mensagem: "o disco está cheio" });
+    expect(s.situacao).toEqual({ tipo: "erro", mensagem: "o disco está cheio", falhasSeguidas: 1 });
     expect(s.temMudancasNaoSalvas).toBe(true);
     await vi.advanceTimersByTimeAsync(1100);
     expect(gravados).toEqual(["t"]);
     expect(s.situacao.tipo).toBe("salvo");
+  });
+
+  it("conta as falhas seguidas (R8b, linha 49): a terceira tentativa que falha diz 3, e salvar zera a conta", async () => {
+    const { arm, falharProximas } = falso();
+    const s = new SalvamentoAutomatico({ armazenamento: arm, arquivo: "x.apud", conteudo: () => "t", espera: 100, esperaAposErro: 1000 });
+    falharProximas(3);
+    s.houveMudanca();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(s.situacao).toMatchObject({ tipo: "erro", falhasSeguidas: 1 });
+    // Uma tecla durante o erro não zera a conta: a situação continua sendo o erro.
+    s.houveMudanca();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(s.situacao).toMatchObject({ tipo: "erro", falhasSeguidas: 2 });
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(s.situacao).toMatchObject({ tipo: "erro", falhasSeguidas: 3 });
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(s.situacao.tipo).toBe("salvo");
+    falharProximas(1);
+    s.houveMudanca();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(s.situacao).toMatchObject({ tipo: "erro", falhasSeguidas: 1 });
+  });
+
+  it("montar() dá o texto completo do arquivo, como seria gravado (a cópia do \"Salvar uma cópia em…\")", () => {
+    const { arm } = falso();
+    const s = new SalvamentoAutomatico({ armazenamento: arm, arquivo: "x.apud", conteudo: () => "o texto todo" });
+    expect(s.montar()).toBe("o texto todo");
   });
 
   it("salvarAgora avisa quando a gravação falha (para não fechar o programa perdendo texto)", async () => {

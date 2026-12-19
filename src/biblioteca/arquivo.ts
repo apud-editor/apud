@@ -14,7 +14,8 @@
 //         "origens": [ { "trabalho": "2026-11-20T18:40:00.000Z", "obra": "silva2019", "dados": "1x0f…", "revisao": 1 } ] }
 //     ],
 //     "juntadas": { "b7w2…": "b0k3x…" },
-//     "apagadas": [ "b9qq…" ]
+//     "apagadas": [ "b9qq…" ],
+//     "origensApagadas": { "b9qq…": [ { "trabalho": "…", "obra": "costa2021", "dados": "…", "revisao": 1 } ] }
 //   }
 //
 // "obra" tem a mesma forma das referências de um .apud (conferidas do mesmo
@@ -54,7 +55,14 @@ import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
 //      trabalhos (R0c-3, B-D2) continuam lá e servem à conversão de cada trabalho ao
 //      abrir. A versão subiu para que um Apud que só conhece a 4 recuse a biblioteca
 //      em vez de devolver aos trabalhos as obras apagadas.
-export const VERSAO_DA_BIBLIOTECA = 5;
+//   6. Parte R8b (linha 64 da lista final): a biblioteca lembra também as origens das
+//      obras apagadas ("origensApagadas": o código e as origens que a obra tinha), para
+//      um trabalho que ainda não tem a ligação gravada ficar com a cópia, só nele, em vez
+//      de devolver a obra à biblioteca como obra nova. Um arquivo da versão 5 abre como
+//      está (sem origens lembradas: as obras apagadas antes continuam como estavam). A
+//      versão subiu para que um Apud que só conhece a 5 recuse a biblioteca em vez de
+//      perder as origens lembradas na próxima gravação.
+export const VERSAO_DA_BIBLIOTECA = 6;
 
 /** O nome do arquivo, na pasta dos trabalhos. */
 export const ARQUIVO_DA_BIBLIOTECA = "Biblioteca.apudbiblioteca";
@@ -69,6 +77,7 @@ export function escreverBiblioteca(b: Biblioteca): string {
         obras: b.obras,
         ...(b.juntadas && Object.keys(b.juntadas).length ? { juntadas: b.juntadas } : {}),
         ...(b.apagadas?.length ? { apagadas: b.apagadas } : {}),
+        ...(b.origensApagadas && Object.keys(b.origensApagadas).length ? { origensApagadas: b.origensApagadas } : {}),
       },
       null,
       2,
@@ -144,6 +153,24 @@ export function lerBiblioteca(texto: string): LeituraDaBiblioteca {
     if (dados.versao < 5 || !Array.isArray(a) || !a.every((c) => codigo(c) && !codigos.has(c))) return { ok: false, erro: "as obras apagadas da biblioteca estão estragadas" };
     apagadas = [...new Set(a as string[])];
   }
+  // Versão 6 (R8b): as origens das obras apagadas. Num arquivo de antes, estragam a biblioteca.
+  let origensApagadas: Record<string, OrigemDaObra[]> | undefined;
+  if (dados.origensApagadas !== undefined) {
+    const o = dados.origensApagadas;
+    const estragadas = { ok: false as const, erro: "as origens das obras apagadas da biblioteca estão estragadas" };
+    if (dados.versao < 6 || !objeto(o)) return estragadas;
+    origensApagadas = {};
+    for (const [c, lista] of Object.entries(o)) {
+      if (!codigo(c) || codigos.has(c) || !Array.isArray(lista) || !lista.length) return estragadas;
+      const origens: OrigemDaObra[] = [];
+      for (const x of lista) {
+        const origem = conferirOrigem(x);
+        if (!origem) return estragadas;
+        origens.push(origem);
+      }
+      origensApagadas[c] = origens;
+    }
+  }
   return {
     ok: true,
     versaoDoArquivo: dados.versao,
@@ -152,6 +179,7 @@ export function lerBiblioteca(texto: string): LeituraDaBiblioteca {
       ...(dados.trabalhosLidos ? { trabalhosLidos: true as const } : {}),
       ...(juntadas && Object.keys(juntadas).length ? { juntadas } : {}),
       ...(apagadas?.length ? { apagadas } : {}),
+      ...(origensApagadas && Object.keys(origensApagadas).length ? { origensApagadas } : {}),
     },
   };
 }

@@ -5,7 +5,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
+use apud_arquivos::{gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -688,6 +688,28 @@ async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Reque
     Ok(Some(destino.display().to_string()))
 }
 
+/// "Salvar uma cópia em…" (R8b): quando o trabalho não está sendo salvo, a janela "Salvar como" e o .apud inteiro onde a
+/// pessoa escolher. O texto chega em bytes; o nome sugerido, no cabeçalho "nome". Devolve onde ficou, ou nada se a
+/// pessoa cancelou. A janela começa na pasta dos trabalhos, se ela ainda existe (a falha pode ser a pasta que sumiu).
+#[tauri::command]
+async fn salvar_copia_do_trabalho(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let InvokeBody::Raw(texto) = request.body() else {
+        return Err("o texto do trabalho não chegou".into());
+    };
+    let nome = request.headers().get("nome").and_then(|v| v.to_str().ok()).map(|v| percent_decode(v)).unwrap_or_else(|| "Trabalho sem título.apud".into());
+    let nome = nome_sugerido(&nome, "Trabalho sem título.apud");
+    let mut janela = janela_de_arquivo(&app).set_title("Salvar uma cópia do trabalho").set_file_name(&nome).add_filter("Trabalho do Apud", &["apud"]);
+    if let Some(raiz) = estado.raiz().ok().filter(|r| r.is_dir()) {
+        janela = janela.set_directory(raiz);
+    }
+    let Some(escolhido) = janela.blocking_save_file() else {
+        return Ok(None); // a pessoa cancelou
+    };
+    let destino = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
+    let texto = texto.clone();
+    no_fundo(move || gravar_copia_do_trabalho(&destino, &texto)).await.map(|onde| Some(onde.display().to_string()))
+}
+
 /// O arquivo de modelo que a pessoa escolheu para importar (parte 4b-3).
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -927,6 +949,7 @@ pub fn run() {
             salvar_trabalho,
             apagar_trabalho,
             guardar_copia_do_trabalho,
+            salvar_copia_do_trabalho,
             renomear_trabalho,
             pasta_dos_modelos,
             listar_modelos,
