@@ -47,7 +47,7 @@ Falta a quarta origem, **o uso do Francisco no Windows**: o roteiro ainda não f
 - **Nº:** o número próprio desta lista. As partes de correção e as pendências apontam para ele.
 - **Origens:** de onde veio. "R7a M3" é o problema M3 da R7a; "R7b 5.1" é o 5.1 da R7b; "P7" é a linha 7 da análise do Projeto. A Prévia da R7a também usa "P1" a "P4": aqui eles aparecem sempre como "R7a P1", para não confundir.
 - **Peso:** alto, médio ou baixo, como na tabela do resumo. A análise do Projeto usa quatro pesos (crítica, alta, média, baixa); aqui cada um foi posto na régua de três. Onde as origens discordavam, a escolha e o motivo estão em "Onde os pesos mudaram".
-- **Situação:** "feito nesta parte" (só a linha 78); "feito na R7u" (corrigido na R7u, que já está no `main`; o registro é `documentos/estado/R7u.md`); "parte A" a "parte H" (a parte proposta); "pergunta 4" (espera a resposta); "decidido" (o Francisco já escolheu).
+- **Situação:** "feito nesta parte" (só a linha 78); "feito na R8a" (corrigido na R8a; o registro é `documentos/estado/R8a.md`); "feito na R7u" (corrigido na R7u, que já está no `main`; o registro é `documentos/estado/R7u.md`); "parte A" a "parte H" (a parte proposta); "pergunta 4" (espera a resposta); "decidido" (o Francisco já escolheu).
 
 ## As perguntas para o Francisco
 
@@ -186,20 +186,20 @@ A decisão da etapa 3 era uma peça com um comportamento (regra 5). No código, 
 | 6 | Médio | **O Esc guarda a nota e descarta a citação,** e as duas têm "OK" ou "Salvar", que a regra da janelinha tinha tirado | `src/editor/JanelaDaNota.tsx`, `JanelinhaDaCitacao.tsx` | R7a E5, R7a C2, P6 | pergunta 4 |
 | 7 | Médio | **A janelinha da citação tem 15 controles,** e duas ações ("tirar da lista de referências", "Texto antes e depois") parecem texto comum. A primeira não diz de que lista tira | `src/editor/JanelinhaDaCitacao.tsx` | P13, R7a C2 | pergunta 5 |
 | 8 | Médio | **O ⚙ do bloco não diz o alcance.** Conferido: vale para todo ⚙ (parágrafo, citação longa), e não só para a citação longa. Ele muda só aquele bloco, calado, enquanto o menu da barra abre em "Iguais" e diz quantos mudam. Caminho: a mesma linha "Só este / Iguais" da barra no alto do ⚙ | `src/editor/JanelinhaDeAjustes.tsx` | P10 | parte E |
-| 9 | Baixo | **A dica do mouse dentro do texto não some quando se escreve** e fica por cima da linha de baixo. Caminho: fecha com qualquer tecla que escreve | `src/pecas/DicaDoMouse.tsx` | R7a E4 | parte A |
+| 9 | Baixo | **A dica do mouse dentro do texto não some quando se escreve** e fica por cima da linha de baixo. Caminho: fecha com qualquer tecla que escreve | `src/pecas/DicaDoMouse.tsx` | R7a E4 | feito na R8a |
 
 ### Causa 3. O foco não vai, não fica ou não volta para o lugar certo
 A regra da etapa 3: abrir leva o foco para a peça; fechar devolve para onde estava, quase sempre o texto. Cada linha é um lugar em que isso não acontece.
 
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 10 | Médio | **Depois de um item dos menus Exibir, Editar ou Arquivo, o foco fica no nome do menu,** e a próxima letra não entra no texto. Refeito com o mouse: confere. No Inserir o foco volta | `src/telas/menus.ts`, `src/pecas/Menu.tsx` | R7a M1 | parte A |
-| 11 | Médio | **O Tab dentro do texto pula para a lista de referências** do fim do trabalho, e o que se digita depois se perde. Cada referência é uma parada do Tab | `src/telas/ListaDeReferenciasNoTexto.tsx` | R7a M3 | parte A |
-| 12 | Médio | **A janela põe o primeiro foco num botão que o Tab não visita** (nas Preferências, em "Sistema"), e o Tab seguinte pula para o fim. Refeito: confere | `src/pecas/Janela.tsx`, `src/pecas/foco.ts` | R7b 4.1 | parte A |
-| 13 | Médio | **Na coluna Referências, "Editar" deixa o foco no corpo da página, e o Esc não fecha o formulário.** É a pendência 4 do grupo R2d | `src/telas/Gaveta.tsx` | R7b 5.3 | parte A |
-| 14 | Médio | **Alt+R põe o foco no cadeado "Travar as obras",** e não na busca: um Enter trava tudo. Refeito a 1400 e a 1000 px: confere | `src/telas/Gaveta.tsx` | R7a C3, R7b 5.4 | parte A |
-| 15 | Médio | **Áreas que rolam e não recebem o foco:** o miolo da janela Contagem de palavras, quando a janela tem menos de uns 860 px de altura (a 760 px, rola e só "Fechar" recebe o foco), e a tabela mais larga que a coluna (a 1000 px, com as Referências abertas) | `src/pecas/Janela.tsx` (o miolo), `.tabela` no editor | R7a A4, P23 | parte A |
-| 16 | Baixo | **São 10 paradas do Tab até o texto,** e a conta da etapa 3 era 8 ou 9. Caminho: a linha da Abertura conta como uma parada só | a moldura, `src/telas/AberturaEmBlocos.tsx` | R7a M2 | parte A |
+| 10 | Médio | **Depois de um item dos menus Exibir, Editar ou Arquivo, o foco fica no nome do menu,** e a próxima letra não entra no texto. Refeito com o mouse: confere. No Inserir o foco volta | `src/telas/menus.ts`, `src/pecas/Menu.tsx` | R7a M1 | feito na R8a |
+| 11 | Médio | **O Tab dentro do texto pula para a lista de referências** do fim do trabalho, e o que se digita depois se perde. Cada referência é uma parada do Tab | `src/telas/ListaDeReferenciasNoTexto.tsx` | R7a M3 | feito na R8a |
+| 12 | Médio | **A janela põe o primeiro foco num botão que o Tab não visita** (nas Preferências, em "Sistema"), e o Tab seguinte pula para o fim. Refeito: confere | `src/pecas/Janela.tsx`, `src/pecas/foco.ts` | R7b 4.1 | feito na R8a |
+| 13 | Médio | **Na coluna Referências, "Editar" deixa o foco no corpo da página, e o Esc não fecha o formulário.** É a pendência 4 do grupo R2d | `src/telas/Gaveta.tsx` | R7b 5.3 | feito na R8a |
+| 14 | Médio | **Alt+R põe o foco no cadeado "Travar as obras",** e não na busca: um Enter trava tudo. Refeito a 1400 e a 1000 px: confere | `src/telas/Gaveta.tsx` | R7a C3, R7b 5.4 | feito na R8a |
+| 15 | Médio | **Áreas que rolam e não recebem o foco:** o miolo da janela Contagem de palavras, quando a janela tem menos de uns 860 px de altura (a 760 px, rola e só "Fechar" recebe o foco), e a tabela mais larga que a coluna (a 1000 px, com as Referências abertas) | `src/pecas/Janela.tsx` (o miolo), `.tabela` no editor | R7a A4, P23 | feito na R8a (a moldura da tabela larga: sem parada própria, ver `documentos/estado/R8a.md`) |
+| 16 | Baixo | **São 10 paradas do Tab até o texto,** e a conta da etapa 3 era 8 ou 9. Caminho: a linha da Abertura conta como uma parada só | a moldura, `src/telas/AberturaEmBlocos.tsx` | R7a M2 | feito na R8a |
 | 17 | Médio | **Num trabalho novo (ou importado), o cursor fica no começo do primeiro título,** e o que se digita entra no título | `src/editor/Editor.tsx`, `src/editor/onde-escrever.ts` | R7b 2.1 | **feito na R7u** (com teste; não refeito aqui) |
 
 ### Causa 4. O nome que o leitor de tela ouve
@@ -207,11 +207,11 @@ Um mesmo descuido em vários lugares: o nome some junto com o texto escondido, o
 
 | Nº | Peso | O problema | Onde | Origens | Situação |
 | --- | --- | --- | --- | --- | --- |
-| 18 | Médio | **Na coluna Referências, a 1000 px, "Importar" e "Exportar" viram ícones sem nome.** A regra que esconde o texto esconde também do leitor de tela; a R6n-2 trocou o `title` pelo `data-dica`, que não é nome. Refeito: confere | `src/estilo/obras.css` (`.ob-g-acoes`), `src/telas/Gaveta.tsx` | R7a C4, R7b 5.2, P8 | parte A |
-| 19 | Baixo | **Pontos de referência** (as áreas que o leitor de tela usa para pular): a barra de ferramentas e a tira de ícones estão fora de qualquer um; o menu aberto e o cartão "Localizar e substituir" (Ctrl+H) também; nas Configurações, duas áreas têm o mesmo nome ("Escolhas do autor"). No Editor de modelo, a página aberta (por exemplo, "Parágrafo") não tem título próprio, e os títulos dela ("Aparência", "Opções", de nível 4) vêm logo depois de "Idiomas", o último grupo do índice (nível 3), como se fossem dele. Refeito: confere, com duas ressalvas: a barrinha do Ctrl+F já é uma área de busca com nome, e nos títulos não há salto de nível. É a pendência 6 do grupo R2d | `src/telas/TelaDoTrabalho.tsx`, `EditorDeModelo.tsx`, `Configuracoes.tsx`, `src/pecas/Menu.tsx`, `src/editor/TelaDoLocalizar.tsx` | R7a M4, R7a G7, R7b 6.2, P34 | parte A |
-| 20 | Baixo | **O nome do cartão do trabalho não diz "obras travadas"** (o cadeado só se vê) | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.3 | parte A |
-| 21 | Baixo | **O nome lido não começa pelo que está escrito:** os cartões de pastas e trabalhos ("Rascunhos · Nenhum trabalho" é lido "Pasta Rascunhos, nenhum trabalho") e o botão "12 ABNT" do menu do Tamanho ("12, ABNT") | `TelaTrabalhos.tsx`, o menu do Tamanho | R7b 1.6, R7a G7 | parte A |
-| 22 | Baixo | **Na lista do "@", o traço antes de "Nova obra" fica dentro da lista** e atrapalha a contagem dos itens pelo leitor de tela. Refeito: o traço e o título "Neste trabalho" são filhos da lista | `src/editor/ListaDoArroba.tsx`, `src/pecas/Menu.tsx` | P24 | parte A |
+| 18 | Médio | **Na coluna Referências, a 1000 px, "Importar" e "Exportar" viram ícones sem nome.** A regra que esconde o texto esconde também do leitor de tela; a R6n-2 trocou o `title` pelo `data-dica`, que não é nome. Refeito: confere | `src/estilo/obras.css` (`.ob-g-acoes`), `src/telas/Gaveta.tsx` | R7a C4, R7b 5.2, P8 | feito na R8a |
+| 19 | Baixo | **Pontos de referência** (as áreas que o leitor de tela usa para pular): a barra de ferramentas e a tira de ícones estão fora de qualquer um; o menu aberto e o cartão "Localizar e substituir" (Ctrl+H) também; nas Configurações, duas áreas têm o mesmo nome ("Escolhas do autor"). No Editor de modelo, a página aberta (por exemplo, "Parágrafo") não tem título próprio, e os títulos dela ("Aparência", "Opções", de nível 4) vêm logo depois de "Idiomas", o último grupo do índice (nível 3), como se fossem dele. Refeito: confere, com duas ressalvas: a barrinha do Ctrl+F já é uma área de busca com nome, e nos títulos não há salto de nível. É a pendência 6 do grupo R2d | `src/telas/TelaDoTrabalho.tsx`, `EditorDeModelo.tsx`, `Configuracoes.tsx`, `src/pecas/Menu.tsx`, `src/editor/TelaDoLocalizar.tsx` | R7a M4, R7a G7, R7b 6.2, P34 | feito na R8a |
+| 20 | Baixo | **O nome do cartão do trabalho não diz "obras travadas"** (o cadeado só se vê) | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.3 | feito na R8a |
+| 21 | Baixo | **O nome lido não começa pelo que está escrito:** os cartões de pastas e trabalhos ("Rascunhos · Nenhum trabalho" é lido "Pasta Rascunhos, nenhum trabalho") e o botão "12 ABNT" do menu do Tamanho ("12, ABNT") | `TelaTrabalhos.tsx`, o menu do Tamanho | R7b 1.6, R7a G7 | feito na R8a |
+| 22 | Baixo | **Na lista do "@", o traço antes de "Nova obra" fica dentro da lista** e atrapalha a contagem dos itens pelo leitor de tela. Refeito: o traço e o título "Neste trabalho" são filhos da lista | `src/editor/ListaDoArroba.tsx`, `src/pecas/Menu.tsx` | P24 | feito na R8a |
 
 ### Causa 5. A janela estreita e a margem curta
 Quando a margem ou a janela encolhe, as peças não se arrumam: uma fica por cima da outra, ou o texto é cortado sem as reticências.
@@ -253,9 +253,9 @@ A ficha do sistema de design diz: azul cheio só para a ação que conclui algo;
 | 43 | Baixo | **A ordem de "Novo trabalho" e "Importar…" troca** entre o alto da tela e o vazio | `src/telas/trabalhos/TelaTrabalhos.tsx` | R7b 1.4 | parte C |
 | 44 | Baixo | **Na coluna Referências, a etiqueta "faltam dados" fica fora da caixa da obra escolhida** | `src/estilo/obras.css` | R7b 5.6 | parte C |
 | 45 | Baixo | **A linha de créditos fica solta, longe do pé,** em Trabalhos e Modelos (termina o conteúdo a 544 px, e o crédito está a 783 px de 900). Caminho: presa ao pé. Não tirar: conferir antes o que a licença do motor de referências pede | as três abas | P32 | parte C |
-| 46 | Baixo | **"Exportar…" em azul cheio o tempo todo** na tela de escrever | a moldura | P20 | pergunta 14 |
+| 46 | Baixo | **"Exportar…" em azul cheio o tempo todo** na tela de escrever | a moldura | P20 | fora das partes: fica como está, o "Exportar…" continua azul (Francisco, 19/12/2026) |
 | 47 | Baixo | **O ícone do Modo foco é o de "tela cheia"** (quatro cantos) | `src/pecas/Icone.tsx` (`modo-foco`) | P28 | pergunta 15 |
-| 48 | Baixo | **Os ícones dos tipos de obra são de outro conjunto** (a pendência 14) | `src/telas/IconeDoTipo.tsx` | R7b 5.7 | pergunta 15 |
+| 48 | Baixo | **Os ícones dos tipos de obra são de outro conjunto** (a pendência 14) | `src/telas/IconeDoTipo.tsx` | R7b 5.7 | fora das partes: vai para "Depois da V2" (Francisco, 19/12/2026) |
 
 ### Causa 8. Os avisos: o Apud não avisa, avisa longe ou por pouco tempo
 | Nº | Peso | O problema | Onde | Origens | Situação |

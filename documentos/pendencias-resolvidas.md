@@ -808,3 +808,5 @@ A R7c não mudou código: fechou as pendências que a revisão final (R7a e R7b,
 - **As setas da banca** (item 37, f): já são os ícones `subir` e `descer` (`MembrosDaBanca.tsx`); o texto da pendência estava velho (R7a).
 - **A obra "parecida" no Importar** (item 41, c): fecha como está. No uso, a repetida vem desmarcada na Biblioteca e marcada para "usar a que já está" dentro de um trabalho, e a falta da "parecida" não atrapalhou (R7b).
 - **A janelinha da referência ao rolar o texto** (item 42, d): ela acompanha a referência ao rolar, e não fica solta (R7a).
+- **O foco depois de salvar uma obra no formulário da gaveta** (R2d, item 4): ao fechar o formulário, o foco volta para "Editar" (ou "Nova obra"), e o Esc fecha o formulário, não a coluna (R8a, linha 13 da lista final).
+- **As áreas com nome** (R2d, item 6): a barra de ferramentas e a tira de ícones ficaram dentro de áreas com nome; o menu aberto e o cartão do Ctrl+H também (R8a, linha 19).
