@@ -4,8 +4,7 @@
 import { getSchema } from "@tiptap/core";
 import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "../conversor/com-lista";
@@ -16,7 +15,7 @@ import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { conferirCronograma, cronogramaNovo, inserirCronograma, largurasDoCronograma, MAXIMO_DE_MESES_DO_CRONOGRAMA, TITULO_DO_CRONOGRAMA, type EtapaDoCronograma } from "./ilustracoes";
 
 const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 const textoDe = (c: Tabela["linhas"][number][number]) => c.map((x) => ("texto" in x ? x.texto : "")).join("");
 const grade = (t: Tabela) => t.linhas.map((l) => l.map(textoDe));
 

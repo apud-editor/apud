@@ -2,14 +2,13 @@
 // linha no código Typst e no PDF, inclusive a tabela longa do IBGE.
 
 import { describe, expect, it } from "vitest";
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { tabelaDeRegioes, tabelaLongaComJuncoes } from "../../scripts/codigo-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import type { Documento, Tabela } from "../documento/modelo";
 
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 
 function documento(...tabelas: Tabela[]): Documento {
   const doc = structuredClone(documentoDeProva().documento);

@@ -17,7 +17,7 @@ import {
   opcoesDaLinha,
   partesDoDestaqueNaLinha,
   podeVoltarAoDoModelo,
-  secoesDaAba,
+  cartoesDoPainel,
   valorDoModeloNaLinha,
   valorNaTela,
   voltarSoEsteNoAlvo,
@@ -195,11 +195,18 @@ describe("destaque", () => {
   });
 });
 
-describe("as abas", () => {
-  it("cada aba traz só as seções que têm linhas", () => {
+describe("os cartões do painel (R8h: a mesma conta da página do bloco e da coluna do Editor de modelo)", () => {
+  it("cada cartão traz só linhas, e o primeiro de cada seção diz onde ela começa", () => {
     const painel = painelDoElemento(abnt, abnt, "ilustracoes.figura");
-    for (const aba of ["aparência", "montagem", "opções"] as const) {
-      for (const s of secoesDaAba(painel.secoes, aba)) expect(s.linhas.length).toBeGreaterThan(0);
-    }
+    const cartoes = cartoesDoPainel(painel);
+    expect(cartoes.length).toBeGreaterThan(1);
+    for (const c of cartoes) expect(c.linhas.length).toBeGreaterThan(0);
+    expect(cartoes[0].titulo).toBe("Aparência");
+    expect(cartoes.filter((c) => c.primeiroDaSecao).map((c) => c.secao.elemento)).toEqual(painel.secoes.filter((s) => cartoes.some((c) => c.secao === s)).map((s) => s.elemento));
+  });
+
+  it("sem título (uma parte das regras de citação): um cartão por seção, sem nome", () => {
+    const painel = painelDoElemento(abnt, abnt, "ilustracoes.figura");
+    for (const c of cartoesDoPainel(painel, true)) expect(c.titulo).toBeUndefined();
   });
 });

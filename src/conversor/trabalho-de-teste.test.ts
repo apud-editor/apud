@@ -3,7 +3,7 @@
 // este teste avisa que é hora de rodar npm run trabalho-de-teste de novo.
 
 import { describe, expect, it } from "vitest";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { escreverArquivo, lerArquivo } from "../arquivos/formato";
 import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
@@ -108,7 +108,7 @@ describe("trabalho de teste do Apud", () => {
 
   it.each(["abnt.txt", "apa.txt"])("monta o PDF em %s", (arquivo) => {
     const norma = carregarNorma(arquivo);
-    const compilador = NodeCompiler.create({ workspace: process.cwd(), fontArgs: [{ fontPaths: ["public/fontes"] }] });
+    const compilador = criarCompiladorDeTeste(process.cwd());
     mapearImagens(compilador, trabalho.documento);
     const r = compilador.compile({ mainFileContent: documentoParaTypst(trabalho.documento, norma.modelo, { csl: norma.csl }) });
     expect(r.result).toBeTruthy();

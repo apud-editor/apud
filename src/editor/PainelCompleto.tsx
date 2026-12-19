@@ -14,7 +14,7 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import CartaoDeLinhas from "../telas/CartaoDeLinhas";
 import type { Excecoes } from "../documento/modelo";
-import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel, type Painel } from "../modelos/painel";
+import { ABAS, painelDoElemento, type LinhaDoPainel, type Painel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
 import { explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
@@ -28,6 +28,7 @@ import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import type { Escrita } from "./janelinha";
 import {
+  cartoesDoPainel,
   completarValor,
   escreverNaLinha,
   escritaDaLinha,
@@ -83,8 +84,6 @@ interface Props {
   aoAbrirPrevia: () => void;
 }
 
-const ROTULO_DA_ABA: Record<Aba, string> = { aparência: "Aparência", montagem: "Montagem", opções: "Opções" };
-
 /** O painel com só as linhas pedidas, na ordem pedida (as que não existem ficam de fora). */
 function soAsLinhas(p: Painel, linhas: readonly string[]): Painel {
   const ordem = new Map(linhas.map((l, i) => [l, i]));
@@ -125,7 +124,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     try {
       // Em "todos", cada linha mostra o valor do elemento, sem a exceção do bloco (o mesmo que a janelinha).
       const feito = painelDoElemento(base, modelo, alvo.elemento, modo === "este" ? alvo.excecoes : undefined, edicao?.nome);
-      const p = edicao ? painelDoModelo(feito, modelo, edicao.nome) : feito;
+      const p = edicao ? painelDoModelo(feito, modelo, edicao.nome, base) : feito;
       return alvo.linhas ? soAsLinhas(p, alvo.linhas) : p;
     } catch {
       return null;
@@ -138,7 +137,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     return alvo.grupo.partes.flatMap((parte) => {
       try {
         const feito = painelDoElemento(base, modelo, parte.elemento, undefined, edicao?.nome);
-        const p = soAsLinhas(edicao ? painelDoModelo(feito, modelo, edicao.nome) : feito, parte.linhas);
+        const p = soAsLinhas(edicao ? painelDoModelo(feito, modelo, edicao.nome, base) : feito, parte.linhas);
         const ordem = new Map(parte.linhas.map((l, i) => [l, i]));
         return p.secoes.map((secao) => ({ secao, linhas: ABAS.flatMap((a) => secao.abas[a]).sort((x, y) => ordem.get(x.propriedade)! - ordem.get(y.propriedade)!) })).filter((x) => x.linhas.length > 0);
       } catch {
@@ -190,7 +189,6 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     return (
       <aside className="pc" aria-label={`Regras: ${alvo.nome}`} data-do-modelo="" data-ajustes="" {...{ [MARCA_DO_ESC]: "" }}>
         {cabecalho}
-        <p className="pc-dica">Muda o modelo {edicao?.nome}: vale em todo trabalho que o usa.</p>
         {alvo.tabela}
       </aside>
     );
@@ -209,21 +207,9 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     );
   }
 
-  // Um cartão por grupo (R6l): cada aba de cada seção (Aparência, Montagem, Opções), como a página do bloco nas Configurações;
-  // as linhas pedidas (uma parte das regras de citação) ficam num cartão só, sem título (o nome da parte já está no alto).
-  const cartoes = alvo.linhas
-    ? painel.secoes
-        .map((secao) => ({ chave: secao.elemento, secao, titulo: undefined as string | undefined, linhas: ABAS.flatMap((a) => secao.abas[a]), primeiroDaSecao: false }))
-        .filter((c) => c.linhas.length > 0)
-    : painel.secoes.flatMap((secao, i) =>
-        ABAS.filter((a) => secao.abas[a].length > 0).map((a, k, abas) => ({
-          chave: `${secao.elemento}/${a}`,
-          secao,
-          titulo: i === 0 ? ROTULO_DA_ABA[a] : abas.length > 1 ? `${secao.nome} · ${ROTULO_DA_ABA[a]}` : secao.nome,
-          linhas: secao.abas[a],
-          primeiroDaSecao: k === 0,
-        })),
-      );
+  // Um cartão por grupo, como a página do bloco nas Configurações (a mesma conta, cartoesDoPainel); as linhas pedidas (uma parte
+  // das regras de citação) ficam num cartão só, sem título (o nome da parte já está no alto).
+  const cartoes = cartoesDoPainel(painel, !!alvo.linhas);
   const desenharLinhas = (secao: Painel["secoes"][number], linhas: LinhaDoPainel[]) =>
     linhasNaTela(linhas).map((t) => (
       <Linha
@@ -236,6 +222,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         modo={modo}
         frase={alvo.frase}
         edicao={edicao}
+        naJanela={!!edicao}
         aoEscrever={(texto) => escrever(t.linha, escritaDaLinha(t.linha, completarValor(t.linha, texto)))}
         aoVoltar={() => voltar(t.linha)}
       />
@@ -252,9 +239,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     <aside className="pc" aria-label={`${edicao ? "Regras" : "Opções"}: ${alvo.nome}`} data-do-modelo={edicao ? "" : undefined} data-ajustes="" {...{ [MARCA_DO_ESC]: "" }}>
       {cabecalho}
       {painel.secoes[0]?.caminho !== alvo.nome && <p className="pc-caminho">{painel.secoes[0]?.caminho}</p>}
-      {edicao ? (
-        <p className="pc-dica">Muda o modelo {edicao.nome}: vale em todo trabalho que o usa.</p>
-      ) : painel.aceitaSoEste ? (
+      {edicao ? null : painel.aceitaSoEste ? (
         <div className="pc-modo" data-com-excecao={temExcecoes ? "" : undefined}>
           <EscolhaEntrePoucas<ModoDoPainel>
             rotulo="Aplicar a"
@@ -289,11 +274,11 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         {cartoes.map((c) => (
           <Fragment key={c.chave}>
             {edicao && c.primeiroDaSecao && explicacaoDaSecao(modelo, c.secao.elemento) ? <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, c.secao.elemento)}</p> : null}
-            <CartaoDeLinhas titulo={c.titulo}>{desenharLinhas(c.secao, c.linhas)}</CartaoDeLinhas>
+            <CartaoDeLinhas titulo={c.titulo} nivel={3}>{desenharLinhas(c.secao, c.linhas)}</CartaoDeLinhas>
           </Fragment>
         ))}
         {alvo.grupo && painelDoGrupo.length > 0 && (
-          <CartaoDeLinhas titulo={alvo.grupo.titulo}>{painelDoGrupo.map(({ secao, linhas }) => <Fragment key={secao.elemento}>{desenharLinhas(secao, linhas)}</Fragment>)}</CartaoDeLinhas>
+          <CartaoDeLinhas titulo={alvo.grupo.titulo} nivel={3}>{painelDoGrupo.map(({ secao, linhas }) => <Fragment key={secao.elemento}>{desenharLinhas(secao, linhas)}</Fragment>)}</CartaoDeLinhas>
         )}
       </div>
 

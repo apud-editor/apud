@@ -273,11 +273,9 @@ function EditorAberto({
         <span>
           Vem de {nomeDeCima}
           {daPessoa ? ` · revisão ${edicao.salvo.identificacao.revisao}` : ""}
-          {" · "}
+          {daPessoa ? " · " : ""}
         </span>
-        {!daPessoa ? (
-          <span>ainda não salvo</span>
-        ) : usadoEm && usadoEm.length > 0 ? (
+        {!daPessoa ? null : usadoEm && usadoEm.length > 0 ? (
           <>
             <span>usado em</span>
             <Botao ref={ancoraDoUsado} variante="quieto" altura={24} aria-haspopup="dialog" aria-expanded={usadoAberto} onClick={() => setUsadoAberto((a) => !a)}>
@@ -344,6 +342,7 @@ function EditorAberto({
   const estiloProprio = atual.diferencas.get("citacoes")?.has("estilo csl") ?? false;
   const doEstiloImportado = origemDasCitacoes(perfilDeCitacoes(resolvido)) === "estilo";
   const nomeDoEstilo = tituloDoEstiloImportado(resolvido) ?? (valorEfetivo(resolvido, "citacoes", "estilo csl")?.texto ?? "").replace(/\.csl$/, "").toUpperCase();
+  const estiloDeCima = tituloDoEstiloImportado(deCima) ?? (valorEfetivo(deCima, "citacoes", "estilo csl")?.texto ?? "").replace(/\.csl$/, "").toUpperCase();
 
   /** Troca o estilo: o de uma revista (escolhido no catálogo ou num .csl) ou, com null, o do modelo de cima. */
   const trocarEstilo = (escolhido: EstiloEscolhido | null) => {
@@ -391,7 +390,7 @@ function EditorAberto({
     if (id === "g-estilo") {
       return {
         ...alvo,
-        antes: <CartaoDoEstilo nomeDoEstilo={nomeDoEstilo} proprio={estiloProprio} importado={doEstiloImportado} nomeDeCima={nomeDeCima} aoTrocar={() => setJanela("estilo")} />,
+        antes: <CartaoDoEstilo nomeDoEstilo={nomeDoEstilo} proprio={estiloProprio} importado={doEstiloImportado} nomeDeCima={nomeDeCima} estiloDeCima={estiloDeCima} aoTrocar={() => setJanela("estilo")} />,
       };
     }
     if (id === "b-instituicao") {
@@ -419,7 +418,7 @@ function EditorAberto({
     if (id === "a-fundo") {
       return {
         ...alvo,
-        antes: <CartaoDoFundo imagem={resolvido.dadosDaInstituicao?.imagemDeFundo} propria={!!atual.dadosDaInstituicao?.imagemDeFundo} nomeDeCima={nomeDeCima} aoTrocar={escolherFundo} />,
+        antes: <CartaoDoFundo imagem={resolvido.dadosDaInstituicao?.imagemDeFundo} propria={!!atual.dadosDaInstituicao?.imagemDeFundo} nomeDeCima={nomeDeCima} deCima={deCima.dadosDaInstituicao?.imagemDeFundo} aoTrocar={escolherFundo} />,
       };
     }
     // 3n-4d: as palavras de um idioma, cada uma ao lado da tradução.

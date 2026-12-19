@@ -9,6 +9,7 @@ import type { MudarTodos } from "../editor/Ajustes";
 import { Linha } from "../editor/LinhaNaTela";
 import { jeitoDaAmostra, type AmostraDoBloco, type JeitoDaAmostra, type OpcoesDoBloco } from "../editor/opcoes-do-bloco";
 import {
+  cartoesDoPainel,
   completarValor,
   escreverNaLinha,
   escritaDaLinha,
@@ -18,14 +19,12 @@ import {
   type DepoisDeEscrever,
   type ModoDoPainel,
 } from "../editor/painel-controles";
-import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel, type Painel } from "../modelos/painel";
+import { painelDoElemento, type LinhaDoPainel, type Painel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import Icone from "../pecas/Icone";
 import CartaoDeLinhas from "./CartaoDeLinhas";
-
-const ROTULO_DA_ABA: Record<Aba, string> = { aparência: "Aparência", montagem: "Montagem", opções: "Opções" };
 
 /** "parágrafos", "títulos de nível 2": o plural do bloco, para "3 parágrafos mudam". */
 export function pluralDoBloco(nome: string, n: number): string {
@@ -98,16 +97,8 @@ export default function PaginaDoBloco({ alvo, modoInicial, base, modelo, aoMudar
   const aceitaSoEste = painel.aceitaSoEste;
   const modoQueVale: ModoDoPainel = aceitaSoEste ? modo : "todos";
 
-  // Um cartão por aba de cada seção (Aparência, Montagem, Opções); as partes do elemento (a identificação da figura) com o nome delas.
-  const cartoes = painel.secoes.flatMap((secao, i) => {
-    const abas = ABAS.filter((a) => secao.abas[a].length > 0);
-    return abas.map((a) => ({
-      chave: `${secao.elemento}/${a}`,
-      titulo: i === 0 ? ROTULO_DA_ABA[a] : abas.length > 1 ? `${secao.nome} · ${ROTULO_DA_ABA[a]}` : secao.nome,
-      elemento: secao.elemento,
-      linhas: secao.abas[a],
-    }));
-  });
+  // Um cartão por aba de cada seção (Aparência, Montagem, Opções): a mesma conta da coluna do Editor de modelo (R8h).
+  const cartoes = cartoesDoPainel(painel);
   const normaDiz = painel.secoes.flatMap((s) => s.oQueANormaDiz.map((r) => ({ ...r, secao: s.nome })));
 
   return (
@@ -147,7 +138,7 @@ export default function PaginaDoBloco({ alvo, modoInicial, base, modelo, aoMudar
             const valor = valorNaTela(c.linhas, t.linha);
             const minha = mensagem?.chave === chaveDaLinha(t.linha) ? mensagem : null;
             return (
-              <Fragment key={`${c.elemento}/${t.linha.propriedade}`}>
+              <Fragment key={`${c.secao.elemento}/${t.linha.propriedade}`}>
                 <Linha
                   l={t.linha}
                   rotulo={t.rotulo}

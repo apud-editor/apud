@@ -3,7 +3,7 @@
 // código roda num worker, desenho-no-navegador.ts).
 
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { escalaDoDesenho, LARGURA_DA_MINIATURA, PIXELS_NO_MAXIMO } from "./desenho";
 import { desenharNoNode } from "./desenho-no-node";
@@ -25,7 +25,7 @@ async function pixelsEscuros(png: Uint8Array): Promise<number> {
 
 describe("desenhar a primeira página de um PDF", () => {
   it("uma ficha feita pelo Typst (fontes embutidas): A4 a 300 ppp, com o texto", async () => {
-    const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+    const compilador = criarCompiladorDeTeste();
     const r = compilador.compile({ mainFileContent: `#set page(paper: "a4")\n#align(bottom)[#rect(width: 12.5cm)[Silva, Maria.\\ Título da ficha. 80 f.]]\n#pagebreak()\nSegunda página` });
     const pdf = new Uint8Array(compilador.pdf(r.result!));
     const pagina = await desenharNoNode(pdf);

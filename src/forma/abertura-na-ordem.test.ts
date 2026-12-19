@@ -5,7 +5,7 @@
 // epígrafe não junta nada (pergunta (a) da R3g-1: essas quebras são fixas).
 
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { documentoVazio, TITULO_REPETIDO, type BlocoDoTrabalho, type Documento } from "../documento/modelo";
@@ -13,7 +13,7 @@ import { modeloEmbutido } from "../modelos/embutidos";
 import { elementosDaAbertura } from "./abertura";
 
 const raiz = join(import.meta.dirname, "..", "..");
-const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste(raiz);
 const abnt = modeloEmbutido("ABNT");
 
 const q: BlocoDoTrabalho = { tipo: "quebra" };

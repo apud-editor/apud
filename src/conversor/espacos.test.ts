@@ -3,7 +3,7 @@
 // Typst) e os valores prontos para o Word.
 
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { textoDoTamanho, tamanhoDoEspacoValido, type Bloco, type Documento } from "../documento/modelo";
@@ -15,7 +15,7 @@ import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
 
 const raiz = join(import.meta.dirname, "..", "..");
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 const abnt = carregarNorma("abnt.txt").modelo;
 const apa = carregarNorma("apa.txt").modelo;
 const t = (texto: string) => [{ texto }];

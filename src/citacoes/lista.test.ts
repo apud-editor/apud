@@ -10,9 +10,9 @@ import type { ItemCsl } from "./csl-json";
 import { acabamento, montarLista, pedacosDoHtml, textoDaReferencia, type PedacoDaLista } from "./lista";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
 import { readFileSync } from "node:fs";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 import { join } from "node:path";
 import { documentoDeProva } from "../../scripts/prova-lib";
 import { itensDoTrabalho } from "./dados-da-lista";

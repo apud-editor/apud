@@ -48,18 +48,19 @@ describe("o cartão “Como citar”", () => {
 });
 
 describe("o cartão do estilo das referências", () => {
-  it("mostra o estilo de agora, de onde vem, e “Trocar o estilo…” abre a janela", () => {
+  it("mostra o estilo de agora, sem a origem repetida (R8h), e “Trocar o estilo…” abre a janela", () => {
     let trocou = 0;
     desenhar(createElement(CartaoDoEstilo, { nomeDoEstilo: "ABNT", proprio: false, importado: false, nomeDeCima: "ABNT", aoTrocar: () => void (trocou += 1) }));
-    expect(div.textContent).toContain("da ABNT");
+    expect(div.textContent).not.toContain("da ABNT");
+    expect(div.textContent).not.toContain("na ABNT");
     expect(div.textContent).not.toContain("Alterado");
     act(() => Array.from(div.querySelectorAll("button")).find((b) => /Trocar o estilo/.test(b.textContent ?? ""))!.click());
     expect(trocou).toBe(1);
   });
 
-  it("com o estilo do próprio modelo, diz “Alterado”; de uma revista, avisa para conferir a Prévia", () => {
-    desenhar(createElement(CartaoDoEstilo, { nomeDoEstilo: "Revista X", proprio: true, importado: true, nomeDeCima: "ABNT", aoTrocar: () => {} }));
-    expect(div.querySelector(".pc-alterado")?.textContent).toBe("Alterado");
+  it("com o estilo do próprio modelo, diz “na ABNT: ABNT”; de uma revista, avisa para conferir a Prévia", () => {
+    desenhar(createElement(CartaoDoEstilo, { nomeDoEstilo: "Revista X", proprio: true, importado: true, nomeDeCima: "ABNT", estiloDeCima: "ABNT", aoTrocar: () => {} }));
+    expect(div.querySelector(".pc-fora-na-norma")?.textContent).toBe("na ABNT: ABNT");
     expect(div.textContent).toContain("Este estilo vem da revista");
   });
 });
@@ -91,10 +92,12 @@ describe("o cartão da instituição", () => {
     expect(nome.value).toBe("");
   });
 
-  it("o campo que o modelo escreve diz “Alterado”", () => {
+  it("só o campo que o modelo escreve leva o sinal “na ABNT: …”; os outros ficam sem origem (R8h)", () => {
     montar(() => {}, { curso: "Psicologia" });
     const curso = Array.from(div.querySelectorAll(".pc-linha")).find((l) => l.textContent?.startsWith("Curso"))!;
-    expect(curso.querySelector(".pc-alterado")).not.toBeNull();
+    expect(curso.querySelector(".pc-fora-na-norma")?.textContent).toBe("na ABNT: vazio");
+    expect(div.querySelectorAll(".pc-fora-na-norma")).toHaveLength(1);
+    expect(div.querySelector(".pc-origem")).toBeNull();
   });
 });
 

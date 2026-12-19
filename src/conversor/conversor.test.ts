@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { carregarNorma, carregarPerfil, comoNaNorma, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
 import { escaparTexto, MARCA_DAS_POSICOES, MARCA_DO_BLOCO } from "./typst";
 import { letraDaAlinea } from "../forma/listas";
@@ -19,7 +18,7 @@ const manual = aplicarAjustes(perfil, {
   "Títulos › maiúsculas sozinho": "não",
   "Títulos › Nível 1 › página nova": "não",
 }).modelo!;
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 
 /** Compila e devolve o PDF; falha o teste com as mensagens do Typst se não compilar. Com o documento, as imagens das figuras vão junto. */
 function compilar(typst: string, doc?: Documento): Uint8Array {

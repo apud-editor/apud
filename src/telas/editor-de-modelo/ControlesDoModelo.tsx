@@ -20,15 +20,18 @@ import type { EstiloEscolhido } from "../estilo-da-revista";
 
 const daOuDo = (nome: string) => (nome === "Em branco" ? "do" : "da");
 
-/** Uma linha de cartão no mesmo jeito das linhas do painel: o nome, o selo "Alterado" ou "da ABNT" e o controle embaixo. */
-function LinhaDoCartao({ id, rotulo, alterado, deCima, nomeDeCima, children }: { id: string; rotulo: string; alterado?: boolean; deCima?: boolean; nomeDeCima: string; children: ReactNode }) {
+/**
+ * Uma linha de cartão no mesmo jeito das linhas do painel: o nome e o controle. Só a linha que o modelo muda leva o sinal (R8h,
+ * o mesmo das outras linhas): "na ABNT: Universidade Y", com o que o modelo de cima diz (`naDeCima`).
+ */
+function LinhaDoCartao({ id, rotulo, naDeCima, nomeDeCima, children }: { id: string; rotulo: string; naDeCima?: string; nomeDeCima: string; children: ReactNode }) {
   return (
-    <div className="pc-linha">
+    <div className="pc-linha" data-diferente={naDeCima !== undefined ? "" : undefined}>
       <div className="pc-rotulo-linha">
         <label htmlFor={id} className="pc-rotulo">
           {rotulo}
         </label>
-        {alterado ? <span className="pc-alterado">Alterado</span> : deCima ? <span className="pc-origem">{`${daOuDo(nomeDeCima)} ${nomeDeCima}`}</span> : null}
+        {naDeCima !== undefined && <span className="pc-fora-na-norma">{`na ${nomeDeCima}: ${naDeCima}`}</span>}
       </div>
       <div className="pc-controle">{children}</div>
     </div>
@@ -54,6 +57,7 @@ export function CartaoDoEstilo({
   proprio,
   importado,
   nomeDeCima,
+  estiloDeCima,
   aoTrocar,
 }: {
   nomeDoEstilo: string;
@@ -62,6 +66,8 @@ export function CartaoDoEstilo({
   /** O estilo vem de uma revista. */
   importado: boolean;
   nomeDeCima: string;
+  /** O estilo do modelo de cima, para "na ABNT: ABNT" quando este modelo escreve o dele. */
+  estiloDeCima?: string;
   aoTrocar: () => void;
 }) {
   return (
@@ -70,7 +76,7 @@ export function CartaoDoEstilo({
         <div className="pc-linha">
           <div className="pc-rotulo-linha">
             <span className="pc-rotulo">{nomeDoEstilo || "nenhum"}</span>
-            {proprio ? <span className="pc-alterado">Alterado</span> : <span className="pc-origem">{`${daOuDo(nomeDeCima)} ${nomeDeCima}`}</span>}
+            {proprio && <span className="pc-fora-na-norma">{`na ${nomeDeCima}: ${estiloDeCima || "outro estilo"}`}</span>}
           </div>
           <div className="pc-controle">
             <Botao altura={28} onClick={aoTrocar}>
@@ -120,7 +126,7 @@ export function CartaoDaInstituicao({
         {CAMPOS_DA_INSTITUICAO.map(({ campo, rotulo }) => (
           <CampoDaInstituicao key={campo} campo={campo} rotulo={rotulo} valor={proprios[campo] ?? ""} deCima={deCima[campo]} nomeDeCima={nomeDeCima} aoMudar={(v) => aoMudar({ ...proprios, [campo]: v })} />
         ))}
-        <ImagemDoModeloNoEditor rotulo="Logo" alt="A logo do modelo" imagem={logo} propria={!!proprios.logo} tirar="Tirar a logo" tipos={TIPOS_ACEITOS} ler={lerImagemDoArquivo} aoTrocar={aoTrocarLogo} nomeDeCima={nomeDeCima} />
+        <ImagemDoModeloNoEditor rotulo="Logo" alt="A logo do modelo" imagem={logo} propria={!!proprios.logo} tirar="Tirar a logo" tipos={TIPOS_ACEITOS} ler={lerImagemDoArquivo} aoTrocar={aoTrocarLogo} nomeDeCima={nomeDeCima} deCima={deCima.logo} />
         {logo && !logoNaCapa && (
           <div className="pc-linha">
             <p className="pc-nota em-sem-margem">A capa deste modelo ainda não tem a logo.</p>
@@ -140,7 +146,7 @@ function CampoDaInstituicao({ campo, rotulo, valor, deCima, nomeDeCima, aoMudar 
   useEffect(() => setRascunho(valor), [valor]);
   const id = `em-instituicao-${campo}`;
   return (
-    <LinhaDoCartao id={id} rotulo={rotulo} alterado={!!valor} deCima={!!deCima} nomeDeCima={nomeDeCima}>
+    <LinhaDoCartao id={id} rotulo={rotulo} naDeCima={valor && valor !== deCima ? (deCima ?? "vazio") : undefined} nomeDeCima={nomeDeCima}>
       <CampoDeTexto
         id={id}
         rotulo={rotulo}
@@ -171,6 +177,7 @@ export function ImagemDoModeloNoEditor({
   ler,
   aoTrocar,
   nomeDeCima,
+  deCima,
 }: {
   rotulo: string;
   alt: string;
@@ -182,6 +189,8 @@ export function ImagemDoModeloNoEditor({
   ler: (arquivo: File) => Promise<Imagem>;
   aoTrocar: (imagem: Imagem | null) => void;
   nomeDeCima: string;
+  /** A imagem que o modelo de cima tem (para "na ABNT: nenhuma" quando este modelo escreve a dele). */
+  deCima?: Imagem;
 }) {
   const id = useId();
   const [lendo, setLendo] = useState(false);
@@ -214,7 +223,7 @@ export function ImagemDoModeloNoEditor({
     </Botao>
   );
   return (
-    <LinhaDoCartao id={id} rotulo={rotulo} alterado={propria} deCima={!propria && !!imagem} nomeDeCima={nomeDeCima}>
+    <LinhaDoCartao id={id} rotulo={rotulo} naDeCima={propria ? (deCima ? "outra imagem" : "nenhuma") : undefined} nomeDeCima={nomeDeCima}>
       {imagem ? (
         <div className="em-logo">
           {/* Um PDF (a imagem de fundo pode ser um) não tem miniatura: vai o nome do arquivo. */}
@@ -241,12 +250,12 @@ export function ImagemDoModeloNoEditor({
 }
 
 /** O fundo da página (3n-4b): a imagem; onde ela sai e o tamanho são as duas linhas do painel, logo abaixo. */
-export function CartaoDoFundo({ imagem, propria, nomeDeCima, aoTrocar }: { imagem: Imagem | undefined; propria: boolean; nomeDeCima: string; aoTrocar: (imagem: Imagem | null) => void }) {
+export function CartaoDoFundo({ imagem, propria, nomeDeCima, deCima, aoTrocar }: { imagem: Imagem | undefined; propria: boolean; nomeDeCima: string; deCima?: Imagem; aoTrocar: (imagem: Imagem | null) => void }) {
   return (
     <>
       <p className="pc-nota">O papel timbrado ou a moldura: a imagem fica atrás do texto, e o modelo diz em que páginas ela sai.</p>
       <CartaoDeLinhas className="em-cartao-solto">
-        <ImagemDoModeloNoEditor rotulo="Imagem de fundo" alt="A imagem de fundo do modelo" imagem={imagem} propria={propria} tirar="Tirar a imagem de fundo" tipos={TIPOS_DA_FICHA} ler={lerFichaDoArquivo} aoTrocar={aoTrocar} nomeDeCima={nomeDeCima} />
+        <ImagemDoModeloNoEditor rotulo="Imagem de fundo" alt="A imagem de fundo do modelo" imagem={imagem} propria={propria} tirar="Tirar a imagem de fundo" tipos={TIPOS_DA_FICHA} ler={lerFichaDoArquivo} aoTrocar={aoTrocar} nomeDeCima={nomeDeCima} deCima={deCima} />
       </CartaoDeLinhas>
     </>
   );

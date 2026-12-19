@@ -6,6 +6,7 @@
 import { COMO_NO_TEXTO, ehComoNoTexto } from "../modelos/valores";
 import type { LinhaDoPainel, Painel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { valorDoModeloNaLinha } from "./painel-controles";
 
 /** O próprio modelo escreve "como no texto" nesta linha? (O valor guardado, antes de seguir o Texto.) */
 export function escreveComoNoTexto(modelo: ModeloResolvido, nome: string, l: LinhaDoPainel): boolean {
@@ -19,13 +20,20 @@ export function linhaDoModelo(modelo: ModeloResolvido, nome: string, l: LinhaDoP
   return escreveComoNoTexto(modelo, nome, l) ? { ...l, valor: COMO_NO_TEXTO, origem: "este trabalho", deOndeVem: "Deste trabalho" } : l;
 }
 
-/** O painel com as linhas corrigidas (só no Editor de modelo). */
-export function painelDoModelo(painel: Painel, modelo: ModeloResolvido, nome: string): Painel {
+/**
+ * O painel com as linhas corrigidas (só no Editor de modelo). Com o modelo de cima (`deCima`), cada linha ganha o valor que ele
+ * dá (R8h), para o "na ABNT: 2 cm" das que o modelo muda.
+ */
+export function painelDoModelo(painel: Painel, modelo: ModeloResolvido, nome: string, deCima?: ModeloResolvido): Painel {
+  const comOValorDeCima = (l: LinhaDoPainel): LinhaDoPainel => {
+    const texto = deCima ? valorDoModeloNaLinha(deCima, l) : undefined;
+    return texto === undefined ? l : { ...l, deCima: texto };
+  };
   return {
     ...painel,
     secoes: painel.secoes.map((s) => ({
       ...s,
-      abas: Object.fromEntries(Object.entries(s.abas).map(([aba, linhas]) => [aba, linhas.map((l) => linhaDoModelo(modelo, nome, l))])) as typeof s.abas,
+      abas: Object.fromEntries(Object.entries(s.abas).map(([aba, linhas]) => [aba, linhas.map((l) => comOValorDeCima(linhaDoModelo(modelo, nome, l)))])) as typeof s.abas,
     })),
   };
 }

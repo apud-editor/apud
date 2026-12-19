@@ -466,7 +466,7 @@
 // uma com a faixa, no lugar das faixas; sem linhas, valem as do modelo. A
 // página nova de cada peça sai da peça e vira a quebra antes dela, pelo modelo
 // do trabalho e pelo "só este" (a conversão: forma/abertura-na-lista.ts); a
-// primeira peça não tem quebra, e as de folha inteira (forma/lugar-da-norma.ts)
+// primeira peça não tem quebra, e as de folha inteira (forma/abertura.ts)
 // começam numa página nova com ou sem ela. O PDF, o Word e o Markdown não
 // mudam (os exemplos da 48 em src/arquivos/exemplos/). A cópia do modelo não
 // muda.

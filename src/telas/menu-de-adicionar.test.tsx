@@ -2,7 +2,7 @@
 // O "+ Adicionar" da Abertura na peça `Menu` (R6m-1): a lista das peças, a segunda lista ao lado (os idiomas do Resumo e as
 // listas de ilustrações), "já na abertura" que leva até o resumo, e "Outro idioma…" na janelinha.
 
-import { act } from "react";
+import { act, Fragment, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { IDIOMA_OUTRO, type RotulosDoResumo } from "../documento/modelo";
@@ -47,9 +47,13 @@ describe("o + Adicionar da Abertura", () => {
   let escolhas: unknown[][];
   let foiA: number[];
 
+  /** Na prévia do navegador (`npm run dev`) o React roda cada efeito duas vezes (StrictMode): R8h, linha 79. */
+  let estrito = false;
   const desenhar = async (problema: (r: RotulosDoResumo) => string | null = () => null) => {
+    const Embrulho = estrito ? StrictMode : Fragment;
     await act(async () =>
       raiz.render(
+        <Embrulho>
         <MenuDeAdicionar
           aberto={aberto}
           aoAlternar={(a) => (aberto = a)}
@@ -58,7 +62,8 @@ describe("o + Adicionar da Abertura", () => {
           aoEscolher={(...args) => escolhas.push(args)}
           aoIrA={(i) => foiA.push(i)}
           problemaDoOutro={problema}
-        />,
+        />
+        </Embrulho>,
       ),
     );
   };
@@ -74,6 +79,7 @@ describe("o + Adicionar da Abertura", () => {
   const clicar = (el: HTMLElement) => act(async () => el.click());
 
   beforeEach(() => {
+    estrito = false;
     aberto = false;
     escolhas = [];
     foiA = [];
@@ -119,6 +125,12 @@ describe("o + Adicionar da Abertura", () => {
       busca.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     expect(escolhas).toEqual([["dedicatoria"]]);
+  });
+
+  it("no navegador de desenvolvimento (efeitos em dobro) a busca também recebe o cursor ao abrir (R8h, linha 79)", async () => {
+    estrito = true;
+    await abrir();
+    expect(document.activeElement).toBe(document.querySelector(".ab-listas__a input"));
   });
 
   it("“A ABNT não pede” é um selo na mesma linha, e não impede de adicionar (R6m-1, polimento)", async () => {

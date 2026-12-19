@@ -54,13 +54,15 @@ async function mudarOCitacaoLonga() {
 }
 
 describe("o cabeçalho do Editor de modelo", () => {
-  it("diz “Modelo: ABNT”, “Editando”, de onde vem e que a cópia ainda não foi salva", async () => {
+  it("diz “Modelo: ABNT”, “Editando” e de onde vem; o estado de salvar é um só, no rodapé (R8h, linha 69)", async () => {
     await abrir();
     const cab = document.querySelector(".em-cabecalho")!;
     expect(cab.querySelector("h1")?.textContent).toBe("Modelo: ABNT");
     expect(cab.textContent).toContain("Editando");
     expect(cab.textContent).toContain("Vem de ABNT");
-    expect(cab.textContent).toContain("ainda não salvo");
+    expect(cab.textContent).not.toContain("ainda não salvo");
+    expect(cab.textContent).not.toContain("por salvar");
+    expect(rodape()).toBe("Nada por salvar");
     // Sem mudança, “Descartar” e “Salvar” esperam.
     expect(botao("Descartar", cab)?.disabled).toBe(true);
     expect(botao(/Salvar como modelo novo/, cab)?.disabled).toBe(true);
@@ -91,6 +93,12 @@ describe("o cabeçalho do Editor de modelo", () => {
 });
 
 describe("o índice “Regras do modelo”", () => {
+  it("o caminho de quem partiu da ABNT é “ABNT › este modelo”, sem “Em branco” (R8h, linha 70)", async () => {
+    await abrir();
+    expect(document.querySelector(".em-cadeia")?.textContent).toBe("ABNT › este modelo");
+  });
+
+
   it("os assuntos, cada um com o ícone, e nenhum “A · módulo” nem ponto de “alterado”; “Geral” não entra", async () => {
     await abrir();
     const indice = document.querySelector(".em-indice")!;

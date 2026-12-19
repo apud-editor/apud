@@ -3,7 +3,7 @@
 // texto junta todas: (folha, número). No PDF, nada muda.
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { documentoVazio, type BlocoDaAbertura } from "../documento/modelo";
@@ -11,7 +11,7 @@ import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-l
 import { MARCA_DOS_NUMEROS } from "./typst";
 
 const raiz = join(import.meta.dirname, "..", "..");
-const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste(raiz);
 
 const capitulos = Array.from({ length: 2 }, (_, k) => [
   { tipo: "titulo" as const, nivel: 1 as const, trechos: [{ texto: `Capítulo ${k + 1}` }] },

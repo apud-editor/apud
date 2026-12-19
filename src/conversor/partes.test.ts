@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { carregarNorma, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
@@ -15,7 +15,7 @@ import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-l
 import type { ModeloResolvido } from "../modelos/tipos";
 import { termosEmOrdem, type Bloco, type Documento, type Figura, type Tabela } from "../documento/modelo";
 
-const compilador = NodeCompiler.create({ workspace: join(import.meta.dirname, "..", ".."), fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste(join(import.meta.dirname, "..", ".."));
 
 /** O documento na lista do trabalho (o da forma de antes passa pelo modelo, como a conversão dos arquivos). */
 const naLista = (doc: DocumentoDeAntes | Documento, modelo: ModeloResolvido): Documento => ("abertura" in doc ? naListaDoTrabalho(doc, modelo) : doc);

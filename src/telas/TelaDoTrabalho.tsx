@@ -22,6 +22,7 @@ import {
   type Referencia,
 } from "../documento/modelo";
 import { avisar, type AcaoDoAviso } from "../pecas/Aviso";
+import { useAvisoDoModeloMudou } from "./aviso-do-modelo-mudou";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import SeloDoModelo from "./moldura/SeloDoModelo";
 import { MarcaDeEstado } from "../pecas/Etiqueta";
@@ -902,8 +903,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // A pergunta e as decisões também em refs: a configuração do trabalho é lida na hora (o Ctrl+Z a guarda inteira; R6k-2).
   const perguntaAgora = useRef(perguntaDoModelo);
   const decisoesAgora = useRef<Record<number, DecisaoDaMudanca>>({});
-  /** A pergunta de "O modelo mudou" de que o aviso já falou (desfazer uma decisão traz a marca de volta, sem o aviso de novo). */
-  const perguntaAvisada = useRef<typeof perguntaDoModelo>(undefined);
 
   /** Como a configuração do trabalho está agora: o que o Ctrl+Z guarda (R6k-2). */
   const lerConfiguracao = (): EstadoDaConfiguracao => ({
@@ -1515,16 +1514,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   }, [erroDeExportar]);
   // O modelo mudou desde que o trabalho foi feito: o aviso ao abrir, a marca "Modelo mudou" no cabeçalho e Modelo › Ver o que
   // mudou… enquanto durar.
-  useEffect(() => {
-    if (!modeloMudou || edicao || perguntaAvisada.current === modeloMudou) return;
-    perguntaAvisada.current = modeloMudou;
-    return avisar({
-      texto: `O modelo ${modeloMudou.atual.identificacao.nome} mudou`,
+  useAvisoDoModeloMudou(modeloMudou, !!edicao, (p) =>
+    avisar({
+      texto: `O modelo ${p.atual.identificacao.nome} mudou`,
       acoes: [{ rotulo: "Ver o que mudou", aoClicar: () => setMudouAberta(true) }],
-    });
-    // Só uma vez, ao abrir (ou quando o modelo muda de novo).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modeloMudou]);
+    }),
+  );
 
   /** Arquivo › Importar… (R6a): a mesma janela da tela Trabalhos. Salva o trabalho e vai para lá, com o arquivo escolhido. */
   const importar = () => {

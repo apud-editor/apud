@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { imagemDoDisco, mapearImagens, modeloComEstiloDoZotero, modeloDaUniversidadeComLogo, PASTA_TESTES } from "../../scripts/prova-lib";
 import { escreverArquivoDeModelo } from "../modelos/arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
@@ -22,7 +22,7 @@ import { aberturaVazia } from "../documento/modelo";
 import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 
 const raiz = join(import.meta.dirname, "..", "..");
-const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste(raiz);
 
 /** Um modelo feito pela pessoa, que herda da APA e diz "não" a todos os elementos da Abertura que a APA pede. */
 const MODELO_DA_PESSOA = `modelo: Meu modelo

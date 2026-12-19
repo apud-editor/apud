@@ -222,17 +222,6 @@
 }
 
 /* ------------------------------------------------------------------ as regras (a coluna da direita) */
-/* "Alterado": o modelo muda esta regra em relação ao modelo de cima. */
-.pc-alterado {
-  margin-left: auto;
-  padding: var(--esp-2) var(--esp-8);
-  border-radius: var(--canto-redondo);
-  background: var(--marcado);
-  color: var(--destaque);
-  font-size: var(--letra-etiqueta);
-  line-height: var(--letra-etiqueta-linha);
-  font-weight: var(--letra-etiqueta-peso);
-}
 /* A regra que a busca levou o olho até ela: um contorno por um instante. */
 .pc-linha.pc-achada {
   border-radius: var(--canto-8);
