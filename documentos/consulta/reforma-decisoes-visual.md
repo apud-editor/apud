@@ -65,7 +65,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 | Preferências | desenhado (abaixo) |
 | Grade | `view-grid` |
 | Mais (⋯) | `more-horiz` |
-| Mover (a alça) | `more-vert` |
+| Mover (a alça) | desenhado (abaixo) |
 | Ampliar e reduzir (a Prévia) | `expand`, `collapse` |
 | Atualizar (a Prévia) | `refresh` |
 | Abrir (a seta do campo) | `nav-arrow-down` |
@@ -110,6 +110,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 - **Preferências** (três linhas, cada uma com um botão redondo):
   linhas: `M4 6H6M11 6H20M4 12H13M18 12H20M4 18H8M13 18H20`; botões: círculos de raio 2 em (8,5, 6), (15,5, 12) e (10,5, 18).
 - **Juntar células**: retângulo em x 2,5, y 4,5, largura 19, altura 15, canto 1,5; `M12 4.5v3M12 16.5v3M4.5 12H10M7.5 9.5 10 12l-2.5 2.5M19.5 12H14M16.5 9.5 14 12l2.5 2.5`.
+- **Alça** (R6n-1, a pedido do Francisco: ele gostava do ⠿; a Iconoir não tem seis pontos): seis círculos cheios de raio 1,25 em x 9 e 15, y 6, 12 e 18.
 - **Separar células**: o mesmo retângulo; `M12 4.5v15M10 12H5M7.5 9.5 5 12l2.5 2.5M14 12h5M16.5 9.5 19 12l-2.5 2.5`.
 
 Recusados: três famílias desenhadas do zero pelo Claude (ícones com o ponto da abelha, com o ângulo do favo e o hexágono, e em dois tons); as bibliotecas Phosphor ("muito quadrado e pesado"), Solar ("cara de app de banco"; licença CC BY 4.0, que pede crédito) e Feather (só 287 ícones; faltam citação longa, nota de rodapé, entrelinha e biblioteca); os ícones desenhados pela Lucide e pela Iconoir para juntar e separar células (o Francisco achou feios ou pequenos); uma figura nova para "Opções do bloco" (seis alternativas vistas; ficou a `layout-right`).

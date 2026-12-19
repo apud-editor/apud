@@ -16,7 +16,8 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { carregarModelo, comoNaNorma, documentoDeProva, estilosDoApud, modeloComEstiloPronto } from "../../scripts/prova-lib";
 import { createHash } from "node:crypto";
 import { compilador, lerPdf } from "../../scripts/pdf-de-teste";
-import { camposDoBloco, DESTINOS, escritaDoCampo, type CampoDaBarra, type CampoDoBloco, type Escopo } from "./campos-da-barra";
+import { camposDoBloco, DESTINOS, type CampoDaBarra, type CampoDoBloco } from "./campos-da-barra";
+import { escritaDoCampo, type Escopo } from "./escrita-do-campo-no-teste";
 import type { BlocoAjustavel } from "./janelinha";
 
 vi.setConfig({ testTimeout: 240_000 });

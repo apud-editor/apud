@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
-import { Icone as IconeDoEditor } from "../editor/icones";
 import { PontoQueFalta } from "../pecas/Campo";
 import { Etiqueta } from "../pecas/Etiqueta";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import Icone from "../pecas/Icone";
+import ListaDaJanela from "./ListaDaJanela";
 import { comAsFaltas, fraseDasFaltas, MarcaDaFalta } from "./obras/faltas-na-referencia";
 import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
@@ -259,7 +259,7 @@ export default function FormularioDeReferencia({
   /** O modelo mostra este dado e a pessoa já começou: o dado vazio ganha o ponto amarelo. */
   const modeloMostra = (chave: ChaveMostrada) => !!estilo && comecou && !!mostrados?.has(chave);
   const pessoaVazia = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim());
-  const dicaSemUso = <span className="dica-campo sem-uso">{SEM_USO}</span>;
+  const dicaSemUso = <span className="fr-dica sem-uso">{SEM_USO}</span>;
 
   const semAutor = !!estilo && comecou && f.autores.every((a) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim()));
   const semData = !!estilo && comecou && !f.data.ano.trim() && !f.dataIncerta.trim();
@@ -271,9 +271,10 @@ export default function FormularioDeReferencia({
     const desfazer = antesDasMinusculas?.chave === chave && antesDasMinusculas.depois === titulo && antesDasMinusculas.subDepois === subtitulo ? antesDasMinusculas : null;
     if (!desfazer && !pedeMinusculas(titulo) && !pedeMinusculas(subtitulo)) return null;
     return (
-      <button
-        type="button"
-        className="mini mais-campo"
+      <span className="mais-campo">
+      <Botao
+        variante="quieto"
+        altura={24}
         title={desfazer ? "Volta o título como estava" : "Deixa maiúscula só a primeira letra (e as siglas). Confira os nomes próprios."}
         onClick={(ev) => {
           // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
@@ -289,7 +290,8 @@ export default function FormularioDeReferencia({
         }}
       >
         {desfazer ? "Desfazer as minúsculas" : "Passar para minúsculas"}
-      </button>
+      </Botao>
+      </span>
     );
   };
 
@@ -297,18 +299,20 @@ export default function FormularioDeReferencia({
   const campoDeTexto = (c: CampoDeTexto) => {
     if (!visivel(c)) {
       return (
-        <button
-          key={c.chave}
-          id={id(`mais-${c.chave}`)}
-          type="button"
-          className="mini mais-campo"
-          onClick={() => {
-            setAbertos((a) => new Set(a).add(c.chave));
-            setTimeout(() => document.getElementById(id(c.chave))?.focus());
-          }}
-        >
-          + {c.rotulo}
-        </button>
+        <span key={c.chave} className="mais-campo">
+          <Botao
+            variante="quieto"
+            altura={24}
+            icone="novo"
+            id={id(`mais-${c.chave}`)}
+            onClick={() => {
+              setAbertos((a) => new Set(a).add(c.chave));
+              setTimeout(() => document.getElementById(id(c.chave))?.focus());
+            }}
+          >
+            {c.rotulo}
+          </Botao>
+        </span>
       );
     }
     const exemplo = c.chave === "chave" ? (chaveEscolhida ?? c.exemplo) : c.exemplo;
@@ -330,10 +334,10 @@ export default function FormularioDeReferencia({
             // O campo aberto pelo "+" se fecha pelo "×" (R0c-2; A-10 = B-10): o dado sai, e o "+" volta.
             <span className="rotulo-com-x">
               {c.rotulo}
-              <button
-                type="button"
-                className="mini fechar-campo"
-                aria-label={`Tirar ${c.rotulo}`}
+              <BotaoDeIcone
+                nome={`Tirar ${c.rotulo}`}
+                icone="fechar"
+                altura={24}
                 title="Tira o dado e fecha o campo"
                 onClick={(ev) => {
                   // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
@@ -349,9 +353,7 @@ export default function FormularioDeReferencia({
                     document.getElementById(id(`mais-${c.chave}`))?.focus(),
                   );
                 }}
-              >
-                ×
-              </button>
+              />
             </span>
           ) : (
             c.rotulo
@@ -367,8 +369,8 @@ export default function FormularioDeReferencia({
           <input {...comum} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
         )}
         {comMinusculas(f.tipo, c.chave) && botaoDasMinusculas(c.chave)}
-        {!!estilo && !!mostrados && !c.semNota && !mostrados.has(c.chave) && !!f.texto[c.chave].trim() && <span className="dica-campo sem-uso">{SEM_USO}</span>}
-        {erroDe(c.chave) && <span className="erro-campo">{erroDe(c.chave)}</span>}
+        {!!estilo && !!mostrados && !c.semNota && !mostrados.has(c.chave) && !!f.texto[c.chave].trim() && <span className="fr-dica sem-uso">{SEM_USO}</span>}
+        {erroDe(c.chave) && <span className="fr-erro">{erroDe(c.chave)}</span>}
       </label>
     );
   };
@@ -492,7 +494,7 @@ export default function FormularioDeReferencia({
           : caixaDaPronta)}
 
       {origemDoArquivo && (
-        <div className="aviso-doi" role="status">
+        <div className="fr-aviso" role="status">
           <p>
             {origemDoArquivo.busca
               ? `${deOndeVieram(origemDoArquivo.busca.servico, { nome: origemDoArquivo.arquivo, busca: origemDoArquivo.busca.busca })} `
@@ -510,7 +512,7 @@ export default function FormularioDeReferencia({
         </div>
       )}
       {origemDaBusca && (
-        <div className="aviso-doi" role="status">
+        <div className="fr-aviso" role="status">
           <p>{fraseDaOrigem(origemDaBusca.servico, origemDaBusca.doPdf && origemDaBusca.busca !== "pagina" ? { nome: origemDaBusca.doPdf, busca: origemDaBusca.busca } : undefined, origemDaBusca.doEndereco)}</p>
           {origemDaBusca.avisos.length > 0 && (
             <ul>
@@ -688,7 +690,7 @@ export default function FormularioDeReferencia({
             aria-invalid={erroDe("dataIncerta") ? true : undefined}
             onChange={(ev) => setF({ ...f, dataIncerta: ev.target.value })}
           />
-          {erroDe("dataIncerta") && <span className="erro-campo">{erroDe("dataIncerta")}</span>}
+          {erroDe("dataIncerta") && <span className="fr-erro">{erroDe("dataIncerta")}</span>}
         </label>
       </fieldset>
 
@@ -709,9 +711,11 @@ export default function FormularioDeReferencia({
         <legend>Data de acesso</legend>
         <DataDigitada valor={f.acesso} aoMudar={(acesso) => setF({ ...f, acesso })} campo="acesso" erroDe={erroDe} id={id} />
         {/* Decisão 21 (escolha do Francisco, 02/12/2026): o Apud não preenche sozinho; vazia, a obra sai sem "Acesso em". */}
-        <button type="button" className="mini hoje-do-acesso" onClick={() => setF({ ...f, acesso: hojeNoFormulario() })}>
-          Hoje
-        </button>
+        <span className="hoje-do-acesso">
+          <Botao variante="quieto" altura={24} onClick={() => setF({ ...f, acesso: hojeNoFormulario() })}>
+            Hoje
+          </Botao>
+        </span>
       </fieldset>
 
       {/* Os dados de descrição (ISBN, idioma, resumo, coleção, chave…) e as outras pessoas da obra (tradutor…) e a obra
@@ -735,10 +739,11 @@ export default function FormularioDeReferencia({
               {maisAbertos ? (
                 <div className="botoes-de-mais">
                   {papeisFechados.map((papel) => (
-                    <button
+                    <Botao
                       key={papel.papel}
-                      type="button"
-                      className="mini mais-campo"
+                      variante="quieto"
+                      altura={24}
+                      icone="novo"
                       onClick={() => {
                         setF({
                           ...f,
@@ -755,17 +760,13 @@ export default function FormularioDeReferencia({
                           setOriginalAberta(true);
                       }}
                     >
-                      + {papel.botao}
-                    </button>
+                      {papel.botao}
+                    </Botao>
                   ))}
                   {temObraOriginal(f.tipo) && !obraOriginalAberta && (
-                    <button
-                      type="button"
-                      className="mini mais-campo"
-                      onClick={() => setOriginalAberta(true)}
-                    >
-                      + Obra original
-                    </button>
+                    <Botao variante="quieto" altura={24} icone="novo" onClick={() => setOriginalAberta(true)}>
+                      Obra original
+                    </Botao>
                   )}
                   {mais.filter((c) => !visivel(c)).map((c) => campoDeTexto(c))}
                 </div>
@@ -788,10 +789,10 @@ export default function FormularioDeReferencia({
                 <span className="guardado-texto" title={texto}>
                   {texto}
                 </span>
-                <button
-                  type="button"
-                  className="mini fechar-campo"
-                  aria-label={`Tirar ${g.rotulo}`}
+                <BotaoDeIcone
+                  nome={`Tirar ${g.rotulo}`}
+                  icone="fechar"
+                  altura={24}
                   title="Tira o dado da obra"
                   onClick={() => {
                     setF(tirarGuardado(f, g.id));
@@ -801,9 +802,7 @@ export default function FormularioDeReferencia({
                       if (xs?.length) xs[Math.min(i, xs.length - 1)].focus();
                     });
                   }}
-                >
-                  ×
-                </button>
+                />
               </span>
             );
           })}
@@ -811,7 +810,7 @@ export default function FormularioDeReferencia({
       )}
 
       {erros.length > 0 && (
-        <p className="erro-form" role="alert">
+        <p className="fr-erro-geral" role="alert">
           Confira {erros.length === 1 ? "o campo marcado" : `os ${erros.length} campos marcados`}.
           {erros.filter((e) => !e.campo).map((e) => ` ${e.mensagem}`)}
         </p>
@@ -961,16 +960,25 @@ function Autores(p: {
                   onPointerDown={(ev) => arrastar(i, ev)}
                   onKeyDown={(ev) => teclarNaAlca(i, ev)}
                 >
-                  <IconeDoEditor nome="alca" tamanho={16} />
+                  <Icone nome="mover" tamanho={18} />
                 </button>
               ) : null}
               {/* Pessoa ou instituição: a lista com caixa (escolha do Francisco em 18/12/2026, a partir do protótipo). */}
               <span className="autor__tipo">
-                <select aria-label={nomeDe("Tipo", "do autor", i)} value={a.tipo} onChange={(ev) => trocar(i, ev.target.value === "pessoa" ? pessoaVazia() : instituicaoVazia())}>
-                  <option value="pessoa">Pessoa</option>
-                  <option value="instituicao">Instituição</option>
-                </select>
-                <Icone nome="abrir-lista" tamanho={15} />
+                <ListaDaJanela
+                  id={p.id(`${p.prefixo}.${i}.tipo`)}
+                  rotulo={nomeDe("Tipo", "do autor", i)}
+                  valor={a.tipo === "pessoa" ? "Pessoa" : "Instituição"}
+                  itens={(["pessoa", "instituicao"] as const).map((t) => ({
+                    tipo: "item" as const,
+                    id: t,
+                    rotulo: t === "pessoa" ? "Pessoa" : "Instituição",
+                    marcado: a.tipo === t,
+                    aoEscolher: () => {
+                      if (a.tipo !== t) trocar(i, t === "pessoa" ? pessoaVazia() : instituicaoVazia());
+                    },
+                  }))}
+                />
               </span>
               {a.tipo === "pessoa" ? (
                 <>
@@ -1007,8 +1015,8 @@ function Autores(p: {
                 <BotaoDeIcone nome={nomeDe("Tirar", "o autor", i)} icone="apagar" altura={28} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))} />
               </span>
             </div>
-            {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && <span className="erro-campo autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.sobrenome`)}</span>}
-            {p.erroDe(`${p.prefixo}.${i}.nome`) && <span className="erro-campo autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.nome`)}</span>}
+            {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && <span className="fr-erro autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.sobrenome`)}</span>}
+            {p.erroDe(`${p.prefixo}.${i}.nome`) && <span className="fr-erro autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.nome`)}</span>}
             {/* O dado raro do nome (5c-2): embaixo da linha, alinhado ao nome; aberto, vira campo com o × para fechar. */}
             {p.comPartes && !partesAbertas(a) ? (
               <span className="autor__abaixo autor__mais">
@@ -1093,22 +1101,21 @@ function DataDigitada(p: {
           onChange={(ev) => aoMudar({ ...valor, ano: ev.target.value })}
         />
       </label>
-      <label className="campo-form" htmlFor={p.id(`${p.campo}.mes`)}>
-        Mês
-        <select
+      <div className="campo-form">
+        <label htmlFor={p.id(`${p.campo}.mes`)}>Mês</label>
+        <ListaDaJanela
           id={p.id(`${p.campo}.mes`)}
-          value={valor.mes}
-          aria-invalid={p.erroDe(`${p.campo}.mes`) ? true : undefined}
-          onChange={(ev) => aoMudar({ ...valor, mes: ev.target.value })}
-        >
-          <option value="">—</option>
-          {MESES.map((m, i) => (
-            <option key={m} value={String(i + 1)}>
-              {m}
-            </option>
-          ))}
-        </select>
-      </label>
+          rotulo={`Mês${p.legenda ? ` (${p.legenda})` : ""}`}
+          valor={valor.mes ? MESES[Number(valor.mes) - 1] : "—"}
+          itens={[{ valor: "", rotulo: "—" }, ...MESES.map((m, i) => ({ valor: String(i + 1), rotulo: m }))].map((o) => ({
+            tipo: "item" as const,
+            id: o.valor || "nenhum",
+            rotulo: o.rotulo,
+            marcado: valor.mes === o.valor,
+            aoEscolher: () => aoMudar({ ...valor, mes: o.valor }),
+          }))}
+        />
+      </div>
       <label className="campo-form" htmlFor={p.id(`${p.campo}.dia`)}>
         Dia
         <input
@@ -1121,7 +1128,7 @@ function DataDigitada(p: {
           onChange={(ev) => aoMudar({ ...valor, dia: ev.target.value })}
         />
       </label>
-      {(["ano", "mes", "dia"] as const).map((parte) => p.erroDe(`${p.campo}.${parte}`) && <span key={parte} className="erro-campo larga">{p.erroDe(`${p.campo}.${parte}`)}</span>)}
+      {(["ano", "mes", "dia"] as const).map((parte) => p.erroDe(`${p.campo}.${parte}`) && <span key={parte} className="fr-erro larga">{p.erroDe(`${p.campo}.${parte}`)}</span>)}
     </div>
   );
 }

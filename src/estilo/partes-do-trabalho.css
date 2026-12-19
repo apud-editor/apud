@@ -1,7 +1,0 @@
-
-/* Os botões de rodapé de uma janela de antes da reforma (a janela "Sobre" ainda os usa; a R6n tira). */
-.troca-botoes {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--esp-8);
-}

@@ -211,32 +211,24 @@ describe("o Menu", () => {
     });
   });
 
-  describe("Todos os iguais · Só este", () => {
-    it("fica no topo, é a escolha entre poucas, e o Tab vai dela à primeira linha", async () => {
+  describe("o alcance no alto do menu de um campo da barra (R6k-4; o alto de “Todos os iguais · Só este” saiu na R6n-1)", () => {
+    const noPalco = (props: Partial<React.ComponentProps<typeof Menu>>) => m.desenhar(<Menu rotulo="Tamanho" itens={itens()} ancora={{ current: null }} aoFechar={() => {}} emPalco {...props} />);
+    it("com as opções: a escolha entre poucas, e escolher chama aoMudar", async () => {
       const aoMudar = vi.fn();
-      await abrir({ escopo: { valor: "todos", aoMudar } });
-      const radios = Array.from(document.body.querySelectorAll<HTMLElement>('[data-escopo] [role="radio"]'));
-      expect(radios.map((r) => r.textContent)).toEqual(["Todos os iguais", "Só este"]);
-      expect(radios[0].getAttribute("aria-checked")).toBe("true");
-      await m.clicar(radios[1]);
+      await noPalco({
+        alcance: { opcoes: [{ valor: "este", rotulo: "Só este" }, { valor: "iguais", rotulo: "Iguais" }, { valor: "todos", rotulo: "Trabalho todo" }], valor: "todos", aoMudar },
+        frase: "Muda o trabalho todo.",
+      });
+      const radios = Array.from(document.body.querySelectorAll<HTMLElement>('[data-alcance] [role="radio"]'));
+      expect(radios.map((r) => r.textContent)).toEqual(["Só este", "Iguais", "Trabalho todo"]);
+      expect(radios[2].getAttribute("aria-checked")).toBe("true");
+      await m.clicar(radios[0]);
       expect(aoMudar).toHaveBeenCalledWith("este");
-      await m.tecla(radios[0], "Tab");
-      expect(foco()).toBe(linhas()[0]);
-      await m.tecla(foco()!, "Tab"); // Shift não está no helper; o Tab nas linhas fecha
-      expect(menu()).toBeNull();
     });
-  });
-
-  describe("o alto do menu nos campos da barra (R6k)", () => {
-    it("“O trabalho todo · Só este”: o primeiro botão troca de nome", async () => {
-      await abrir({ escopo: { valor: "todos", aoMudar() {}, rotuloDeTodos: "O trabalho todo" } });
-      const radios = Array.from(document.body.querySelectorAll<HTMLElement>('[data-escopo] [role="radio"]'));
-      expect(radios.map((r) => r.textContent)).toEqual(["O trabalho todo", "Só este"]);
-    });
-    it("só “todos”: o alto diz o que vale, sem escolha", async () => {
-      await abrir({ escopo: { valor: "todos", aoMudar() {}, soTodos: true } });
-      expect(document.body.querySelectorAll('[data-escopo] [role="radio"]')).toHaveLength(0);
-      expect(document.body.querySelector(".ap-menu__escopo--so")?.textContent).toBe("Todos os iguais");
+    it("só o título (a letra, que só vale para o trabalho todo): o alto diz o que vale, sem escolha", async () => {
+      await noPalco({ alcance: { titulo: "Trabalho todo" } });
+      expect(document.body.querySelectorAll('[data-alcance] [role="radio"]')).toHaveLength(0);
+      expect(document.body.querySelector(".ap-menu__escopo--so")?.textContent).toBe("Trabalho todo");
     });
   });
 
@@ -332,7 +324,6 @@ describe("o Menu como a lista do campo com lista", () => {
             rotulo="Entrelinha"
             ancora={ancora}
             aoFechar={() => setAberta(false)}
-            escopo={{ valor: "todos", aoMudar() {} }}
             itens={["1", "1,5", "2"].map((v) => ({ tipo: "item", id: v, rotulo: v, marcado: v === valor, aoEscolher: () => setValor(v) }))}
           />
         )}

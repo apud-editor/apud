@@ -3,7 +3,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Icone, type NomeDoIcone } from "../editor/icones";
 import ColunaDeIcones from "./ColunaDeIcones";
 
 const nada = () => {};
@@ -35,33 +34,4 @@ describe("a tira de ícones (R6a)", () => {
     expect(html).not.toMatch(/>Prévia</);
     expect(html).not.toMatch(/>Referências</);
   });
-});
-
-describe("ícones", () => {
-  const nomes: NomeDoIcone[] = [
-    "desfazer",
-    "refazer",
-    "negrito",
-    "italico",
-    "sobrescrito",
-    "lista",
-    "listaEmSequencia",
-    "quebraDePagina",
-    "citar",
-    "tabela",
-    "figura",
-    "nota",
-    "previa",
-    "referencias",
-  ];
-
-  it.each(nomes)(
-    "%s desenha algo e fica escondido dos leitores de tela",
-    (nome) => {
-      const html = renderToStaticMarkup(createElement(Icone, { nome }));
-      expect(html).toContain('aria-hidden="true"');
-      expect(html).toMatch(/<(path|rect)/);
-      expect(html).toContain('stroke="currentColor"');
-    },
-  );
 });

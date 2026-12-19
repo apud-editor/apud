@@ -265,9 +265,11 @@
   gap: var(--esp-2);
   margin: 0;
 }
-.cfg-abertura-texto .dica-form {
+.cfg-abertura-texto .cfg-abertura-resumo {
+  margin: var(--esp-4) 0 var(--esp-8);
   color: var(--texto-2);
   font-size: var(--letra-apoio);
+  line-height: 1.45;
 }
 /* "Todas as configurações de … (N)": a linha que abre, no fim do assunto, abre o resto ali mesmo. */
 .cfg-resto {

@@ -1,3 +1,41 @@
+/* O chão da página (R6n-1: veio de base.css, de antes da reforma). O que não tem classe (`*`, html, body, #root e o foco do
+   teclado) está em pecas-base.css, no começo do índice: as peças ganham dele por virem depois. */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.tela {
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+.ab:focus {
+  outline: none;
+}
+/* "Salvando… / Salvo" com o ponto (a abelha) ao lado do texto (o resto do estilo está em .md-estado). */
+.aviso-com-ponto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  white-space: nowrap;
+}
+.area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.colunas {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
 /* A moldura da tela de escrita (R6a): o cabeçalho e a barra de ferramentas (uma peça só, branca, com a sombra-topo
    embaixo), as gavetas (Estrutura, Referências, Opções do bloco, Prévia), a tira de ícones da direita, o lugar do texto e a
    barra de estado. Medidas: documentos/consulta/sistema-de-design.md, seção 4; peças: seção 5. Só as variáveis do sistema
@@ -214,6 +252,9 @@
   background: var(--fundo);
 }
 .md-colunas > .folha {
+  flex: 1;
+  min-width: 0;
+  position: relative; /* o ⚙ e a janelinha de ajustes ficam soltos aqui dentro e rolam com o texto */
   overflow-x: hidden;
   overflow-y: auto;
   background: var(--fundo);
@@ -509,6 +550,7 @@
 }
 .md-estado .aviso-erro {
   color: var(--perigo);
+  font-weight: 600;
 }
 
 /* Quando a margem à esquerda do texto não cabe a etiqueta do tipo ("Parágrafo", "Título 1"; a Estrutura ou uma coluna

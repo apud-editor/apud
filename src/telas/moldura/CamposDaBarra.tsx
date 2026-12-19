@@ -22,7 +22,7 @@ import { CampoComLista } from "../../pecas/Campo";
 import { Menu, type ItemDoMenu, type ValorDaFileira } from "../../pecas/Menu";
 import type { NomeDeIcone } from "../../pecas/funcoes";
 import type { MudarTodos } from "../../editor/Ajustes";
-import { escritaDoCampo, type CampoDoBloco } from "../../editor/campos-da-barra";
+import { escritaDaLetra, type CampoDoBloco } from "../../editor/campos-da-barra";
 import { escreverExcecoesNosBlocos, indicesNaSelecao, posicoesDosBlocos, type ExcecoesDoBloco } from "../../editor/blocos-no-editor";
 import { guardarAsBarras, mostrarAsBarras, piscarAsBarras, tirarAsBarras } from "../../editor/barras-do-alcance";
 import { despacharComoPasso } from "../../editor/historico-unico";
@@ -370,7 +370,7 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
   const escolher = (escrito: string) => {
     const modelo = titulos.modelo;
     if (!modelo || !aoMudarTodos) return avisar({ texto: "Aqui não dá para mudar a letra." });
-    const { elemento, escrita } = escritaDoCampo(modelo, campo, "todos", escrito);
+    const { elemento, escrita } = escritaDaLetra(modelo, escrito);
     const r = aoMudarTodos(elemento, escrita);
     if (!r.ok) return avisar({ texto: r.erro });
     anunciar(`Letra ${escrito}: todo o texto`);
@@ -386,6 +386,7 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
         readOnly
         disabled={campo.apagado}
         data-diferente={campo.diferenca ? "" : undefined}
+        tipoDaLista="dialog"
         onChange={() => {}}
         aberta={aberta}
         aoAlternar={(abrir) => setAberta(abrir && !campo.apagado)}
@@ -403,7 +404,7 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
             largura={232}
             aoFechar={() => setAberta(false)}
             devolverFoco={{ current: editor.view.dom as HTMLElement }}
-            escopo={{ valor: "todos", aoMudar: () => {}, rotuloDeTodos: emModelo ? "Modelo todo" : "Trabalho todo", soTodos: true }}
+            alcance={{ titulo: emModelo ? "Modelo todo" : "Trabalho todo" }}
             itens={itens()}
           />
         )}

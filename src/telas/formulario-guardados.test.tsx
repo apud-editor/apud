@@ -70,9 +70,9 @@ describe("o formulário da obra (R0c-2)", () => {
     await clicar(porRotulo("Tirar ISSN"));
     expect(campoDe("ISSN")).toBeNull();
     await clicar(botao("Mais dados ›"));
-    expect(botao("+ ISSN")).toBeDefined();
+    expect(botao("ISSN")).toBeDefined();
     // Aberto pelo "+" e fechado pelo "×", sem escrever nada.
-    await clicar(botao("+ Idioma"));
+    await clicar(botao("Idioma"));
     expect(campoDe("Idioma")).not.toBeNull();
     await clicar(porRotulo("Tirar Idioma"));
     expect(campoDe("Idioma")).toBeNull();

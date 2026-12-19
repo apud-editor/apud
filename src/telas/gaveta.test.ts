@@ -23,6 +23,8 @@ import Gaveta from "./Gaveta";
 
 const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome }], titulo, data: { ano: 2019 } });
 const nada = () => {};
+/** O botão "+ rótulo" do formulário (R6n-1: o botão quieto da peça, com o ícone "novo" e só o nome no texto). */
+const mais = (html: string, rotulo: string) => new RegExp(`data-altura="24"><svg(?:(?!<button)[\\s\\S])*?data-icone="novo"(?:(?!<button)[\\s\\S])*?<span class="ap-botao__texto">${rotulo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</span>`).test(html);
 const texto: Bloco[] = [{ tipo: "paragrafo", trechos: [{ citacao: { tipo: "parenteses", obras: [{ referencia: "a" }, { referencia: "a" }] } }] }];
 
 function gaveta(referencias: Referencia[], norma = "abnt.txt") {
@@ -164,8 +166,8 @@ describe("formulário na tela", () => {
       // Os campos raros aparecem como "+ rótulo" (5c-2); os do grupo da lei, só depois da pergunta.
       for (const c of camposDoTipo(tipo, primeiroCaso(tipo) || undefined)) {
         // Um dado de descrição que não é do tipo (o ISBN numa patente) só aparece quando a obra já o tem.
-        if (c.fora) expect(pagina, c.rotulo).not.toContain(`+ ${c.rotulo}`);
-        else if (c.raro) expect(pagina, c.rotulo).toContain(`+ ${c.rotulo}`);
+        if (c.fora) expect(mais(pagina, c.rotulo), c.rotulo).toBe(false);
+        else if (c.raro) expect(mais(pagina, c.rotulo), c.rotulo).toBe(true);
         else if (c.grupo) expect(pagina, c.rotulo).toContain(PERGUNTA_DO_GRUPO[c.grupo]);
         else expect(pagina, c.rotulo).toContain(c.rotulo);
       }
@@ -173,7 +175,7 @@ describe("formulário na tela", () => {
       expect(pagina).toContain("Data de acesso");
       expect(pagina).toContain("Ou data incerta");
       // Desde a R0c-2, o DOI é um campo de todos os tipos: fechado no "+ DOI" enquanto a obra não tem.
-      expect(pagina).toContain("+ DOI");
+      expect(mais(pagina, "DOI")).toBe(true);
       expect(pagina).not.toContain("DOI guardado com a obra");
       expect(pagina.includes("Total de folhas")).toBe(tipo === "tese");
       expect(pagina.includes("Organizadores d")).toBe(tipo === "capitulo" || tipo === "evento" || tipo === "verbete");
@@ -196,7 +198,7 @@ describe("formulário na tela", () => {
     expect(pagina).toContain('value="IBGE"');
     expect(pagina).toContain("Jurisdição (órgão de governo)");
     expect(pagina).toContain('value="Psicol. Soc."');
-    expect(pagina).not.toContain("+ Nome abreviado da revista");
+    expect(mais(pagina, "Nome abreviado da revista")).toBe(false);
     // A terceira autora não tem nome conhecido: o campo não abre (o "Nome pelo qual é conhecida" fica no ⋯ da linha, R6j).
     expect(pagina).toMatch(/id="[^"]*autores\.0\.conhecido"/);
     expect(pagina).not.toMatch(/id="[^"]*autores\.2\.conhecido"/);
@@ -250,14 +252,14 @@ describe("formulário na tela", () => {
   it("o filme tem a direção aberta e o vídeo tem o canal; o podcast, quem apresenta", () => {
     const filme = abrir(nova("filme-e-video"));
     expect(filme).toContain("<legend>Direção</legend>");
-    expect(filme).toContain("+ Produção");
+    expect(mais(filme, "Produção")).toBe(true);
     expect(filme).not.toContain("Canal (vídeo na internet)");
     const video = abrir(nova("filme-e-video", { subtipo: "vídeo" }));
     expect(video).toContain("Canal (vídeo na internet)");
     expect(video).not.toContain("<legend>Direção</legend>");
     const podcast = abrir(nova("documento-sonoro", { subtipo: "podcast" }));
     expect(podcast).toContain("<legend>Quem apresenta</legend>");
-    expect(podcast).not.toContain("+ Compositor");
+    expect(mais(podcast, "Compositor")).toBe(false);
   });
 
   it("a carta tem o destinatário e o arquivo; a entrevista, a revista", () => {
@@ -275,7 +277,7 @@ describe("formulário na tela", () => {
     expect(patente).toContain("<legend>Depositante</legend>");
     expect(patente).toContain("<legend>Data da concessão</legend>");
     expect(patente).toContain("<legend>Data do depósito</legend>");
-    expect(patente).toContain("+ Titular");
+    expect(mais(patente, "Titular")).toBe(true);
     expect(abrir(nova("jurisprudencia"))).toContain("<legend>Data do julgamento</legend>");
     expect(abrir(nova("livro"))).not.toContain("Data do julgamento");
   });
@@ -289,16 +291,16 @@ describe("formulário na tela", () => {
 
   it("o tradutor abre a obra original; sem tradutor, a obra original é um “+”", () => {
     const sem = abrir(nova("livro"));
-    expect(sem).toContain("+ Tradutor");
-    expect(sem).toContain("+ Ilustrador");
-    expect(sem).toContain("+ Obra original");
+    expect(mais(sem, "Tradutor")).toBe(true);
+    expect(mais(sem, "Ilustrador")).toBe(true);
+    expect(mais(sem, "Obra original")).toBe(true);
     expect(sem).not.toContain("<legend>Obra original</legend>");
     const traduzido = abrir(nova("livro", { papeis: { tradutor: [{ sobrenome: "Souza", prenomes: "Paulo" }] } }));
     expect(traduzido).toContain("<legend>Tradutores</legend>");
     expect(traduzido).toContain("<legend>Obra original</legend>");
     expect(traduzido).toContain("Título da obra original");
-    expect(traduzido).not.toContain("+ Tradutor");
-    expect(traduzido).toContain("+ Ilustrador");
+    expect(mais(traduzido, "Tradutor")).toBe(false);
+    expect(mais(traduzido, "Ilustrador")).toBe(true);
     // Um tipo que não aceita tradução não tem a obra original.
     expect(abrir(nova("site"))).not.toContain("Obra original");
   });
@@ -323,20 +325,20 @@ describe("formulário na tela", () => {
   it("os dados raros ficam atrás de “Mais dados ›” (R6j, M-53): o formulário começa curto", () => {
     const curto = renderToStaticMarkup(createElement(FormularioDeReferencia, { base: nova("livro"), existentes: [], aoSalvar: nada, aoCancelar: nada }));
     expect(curto).toContain("Mais dados ›");
-    expect(curto).not.toContain("+ ISBN");
-    expect(curto).not.toContain("+ DOI");
+    expect(mais(curto, "ISBN")).toBe(false);
+    expect(mais(curto, "DOI")).toBe(false);
   });
 
   it("os dados de descrição: o “+” do tipo, e o dado já preenchido aberto", () => {
     const livro = abrir(nova("livro"));
-    for (const r of ["ISBN", "Volume", "Número de volumes", "Número de páginas", "Coleção", "Número na coleção", "Idioma", "Resumo", "Chave para outros programas"]) expect(livro, r).toContain(`+ ${r}`);
-    expect(livro).not.toContain("+ ISSN");
-    expect(abrir(nova("artigo"))).toContain("+ ISSN");
+    for (const r of ["ISBN", "Volume", "Número de volumes", "Número de páginas", "Coleção", "Número na coleção", "Idioma", "Resumo", "Chave para outros programas"]) expect(mais(livro, r), r).toBe(true);
+    expect(mais(livro, "ISSN")).toBe(false);
+    expect(mais(abrir(nova("artigo")), "ISSN")).toBe(true);
     const cheio = abrir(nova("livro", { isbn: "978-85-359-1484-9", resumo: "Um ensaio.", chave: "freud2011" }));
     expect(cheio).toContain('value="978-85-359-1484-9"');
     expect(cheio).toContain("Um ensaio.</textarea>");
     expect(cheio).toContain('value="freud2011"');
-    expect(cheio).not.toContain("+ ISBN");
+    expect(mais(cheio, "ISBN")).toBe(false);
     // O ISBN de uma patente (veio de fora) aparece preenchido para a pessoa poder apagar.
     expect(abrir(nova("patente", { isbn: "978-85-359-1484-9" }))).toContain('value="978-85-359-1484-9"');
   });
@@ -346,7 +348,7 @@ describe("formulário na tela", () => {
       const pagina = abrir(nova(tipo as Referencia["tipo"]));
       for (const p of papeis ?? []) {
         if (p.casos && !p.casos.includes(primeiroCaso(tipo as Referencia["tipo"]))) continue;
-        expect(pagina.includes(`+ ${p.botao}`) || pagina.includes(`<legend>${p.legenda}</legend>`), `${tipo} ${p.papel}`).toBe(true);
+        expect(mais(pagina, p.botao) || pagina.includes(`<legend>${p.legenda}</legend>`), `${tipo} ${p.papel}`).toBe(true);
       }
     }
   });

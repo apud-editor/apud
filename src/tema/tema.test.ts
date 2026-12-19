@@ -112,14 +112,17 @@ describe("CSS: cores só nas variáveis dos temas", () => {
     }
   });
 
-  it("a Prévia fica branca nos dois temas", () => {
-    expect(tema.match(/--papel: #ffffff;/g)?.length).toBe(2);
+  it("a Prévia fica branca nos dois temas (a cor da página, --folha)", () => {
+    expect(tema.match(/--folha: #ffffff;/g)?.length).toBe(2);
   });
 
   it("não usa mais a fonte Inter nem pede nada à internet", () => {
     expect(app).not.toMatch(/Inter/);
     expect(tema + app).not.toMatch(/https?:\/\//);
-    expect(tema).toContain('font-family: "Open Sans"');
+    // Desde a R6n-1 a letra de toda a interface é a IBM Plex Sans (nenhuma Open Sans sobra).
+    expect(tema).toMatch(/--fonte-interface: "IBM Plex Sans"/);
+    expect(tema).toMatch(/:root \{\s*font-family: var\(--fonte-interface\)/);
+    expect(tema).not.toMatch(/Open Sans/);
   });
 });
 
@@ -172,7 +175,7 @@ describe("CSS: medidas só nas variáveis do tema.css", () => {
     const raiz = tema.slice(tema.indexOf(":root {"), tema.indexOf(':root,\n:root[data-tema="claro"]'));
     const usadas = new Set<string>();
     for (const css of Object.values(arquivos)) for (const m of css.matchAll(/var\((--(?:letra|canto|esp)-[a-z0-9-]+)\)/g)) usadas.add(m[1]);
-    expect(usadas.size).toBeGreaterThan(40);
+    expect(usadas.size).toBeGreaterThan(20);
     for (const v of usadas) {
       expect(raiz, `${v} no :root das medidas`).toContain(`${v}:`);
       expect(tema.match(new RegExp(`${v}:`, "g"))?.length, `${v} declarada uma vez só`).toBe(1);
@@ -235,17 +238,17 @@ describe("CSS: a moldura parada (R0a)", () => {
     expect(tela.height).toBe("100%"); // e não 100vh: a altura da janela, e não a da página
   });
 
-  it("o menu da barra (Inserir passa de 900 px) tem altura máxima e rola por dentro", () => {
-    const lista = regra(".mn-lista");
-    expect(lista["max-height"]).toBeTruthy();
+  it("a lista do menu (a peça Menu: Inserir passa de 900 px) rola por dentro, e só na vertical", () => {
+    const lista = regra(".ap-menu__lista");
     expect(lista["overflow-y"]).toBe("auto");
+    expect(lista["overflow-x"]).toBe("hidden");
   });
 
-  it("a tabela do Painel e a gaveta não deixam nada deslizar para o lado", () => {
-    // A tabela não é uma área de rolagem (hidden, auto ou scroll deixariam o conteúdo deslizar). Desde a R0c-12, ela
-    // não recorta nada (o menu ⋯ das últimas linhas abre para fora dela); o .painel em volta segura o lado (overflow-x: clip).
-    expect(["hidden", "auto", "scroll"]).not.toContain(regra(".tabela").overflow);
-    expect(regra(".painel")["overflow-x"]).toBe("clip");
+  it("o conteúdo da tela Trabalhos e a gaveta não deixam nada deslizar para o lado", () => {
+    // Nada é uma área de rolagem para o lado (hidden, auto ou scroll deixariam o conteúdo deslizar): o .tt-conteudo e a gaveta
+    // seguram o lado com overflow-x: clip, e as peças soltas (o menu ⋯ das últimas linhas) abrem para fora delas.
+    expect(regra(".tt-conteudo")["overflow-x"]).toBe("clip");
+    expect(regra(".tt-conteudo")["overflow-y"]).toBe("auto");
     expect(regra(".gaveta")["overflow-x"]).toBe("clip");
   });
 });

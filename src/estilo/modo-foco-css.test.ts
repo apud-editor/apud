@@ -1,7 +1,7 @@
 // O CSS do modo foco (R6d), conferido contra o que o Francisco aprovou (reforma-decisoes-visual.md, seção 7, "Escrever").
 // Nenhum teste desenha a tela de verdade: isto confere as regras que valem, e o Chrome confere o resto (registro da parte).
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COM_MOVIMENTO, comMovimentoReduzido } from "../tema/movimento-css";
 import { lerOEstilo, nomesDoIndice } from "./ler-o-estilo";
@@ -15,13 +15,13 @@ const regra = (seletor: string, de = css): string | undefined => {
 };
 
 describe("o CSS do modo foco", () => {
-  it("vem depois das peças, no fim do índice, e o estilo de antes (17c) saiu da barra de status", () => {
+  it("vem depois das peças, no fim do índice, e o estilo de antes (17c) saiu com a barra de status de antes da reforma", () => {
     // As telas refeitas depois (o Editor de modelo, R6l…) vêm no fim, depois do Localizar: o modo foco e o Localizar ficam juntos.
     const indice = nomesDoIndice();
     const primeiro = indice.indexOf("modo-foco.css");
     expect(primeiro).toBeGreaterThan(indice.findIndex((n) => n.startsWith("pecas-")));
     expect(indice.slice(primeiro, primeiro + 2)).toEqual(["modo-foco.css", "localizar.css"]);
-    expect(readFileSync("src/estilo/barra-de-status.css", "utf-8")).not.toContain("modo-foco");
+    expect(existsSync("src/estilo/barra-de-status.css")).toBe(false);
     // Só o modo foco novo mexe nele: nenhuma outra regra de modo-foco no estilo todo.
     const arquivos = nomesDoIndice().filter((n) => readFileSync(`src/estilo/${n}`, "utf-8").includes(".modo-foco"));
     expect(arquivos).toEqual(["modo-foco.css"]);

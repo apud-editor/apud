@@ -782,3 +782,10 @@ Eram os itens 28 e 38 em `pendencias.md`.
 ## Resolvidas na R6m-1b, o "Voltar ao modelo" em Fora da norma (18/12/2026)
 Era o item 42(f) de `pendencias.md`; o detalhe está em `documentos/estado/R6m-1b.md`.
 - **"Voltar ao modelo" em cada linha de Fora da norma:** a linha do trabalho todo escreve o valor da norma (o que apaga a escolha); a de um bloco, de uma nota, de uma peça, da Abertura ou do título repetido tira só a exceção daquela propriedade (`src/editor/voltar-ao-modelo-no-texto.test.ts`, `src/telas/ForaDaNormaDoTrabalho.test.tsx`, `src/telas/configuracoes.test.tsx`).
+
+## Resolvidas na R6n-1, apagar o que é de antes da reforma (19/12/2026)
+Eram os itens 15, 21, 22 e 35, e partes dos itens 14, 37(e), 39(d), 40(a e b), 41(a e b) e 42(a, b e e) de `pendencias.md`; o detalhe está em `documentos/estado/R6n-1.md`.
+- **A letra da interface é a IBM Plex Sans em toda parte:** a Open Sans saiu (o `@font-face`, a pasta `public/fontes/open-sans`, a linha de "Sobre o Apud"); a página inteira herda a letra nova (`src/tema/tema.test.ts`, `src/sem-pecas-antigas.test.ts`).
+- **O tema não tem mais nada de antes da reforma:** o bloco "As cores de antes da reforma" dos dois temas, as variáveis `-antes`, `--veu`, as medidas sem `[escala]` e as variáveis sem uso (`previa-fundo`, `previa-escolhida` e `vazio-*` também saíram da ficha do sistema de design). Os 24 arquivos de estilo de antes da reforma saíram do índice (o que ainda valia foi para o arquivo da tela). Um teste olha o `src/` inteiro (`src/sem-pecas-antigas.test.ts`, com a lista em `src/tema/variaveis-de-antes.ts`).
+- **As peças de hoje aposentadas:** `Janela`, `MenuSuspenso`, `SeletorDoIdioma`, `MenuDoTipo`, `src/editor/icones.tsx` e a Ajuda de `src/editor/`; `LinhasDaJanelinha`, `ErroDaJanelinha` e `Personalizar` de `Ajustes.tsx`; o `escopo` do `Menu` e o `escritaDoCampo`. O formulário da obra, o ⚙ e a alça dos blocos e o campo da letra passaram para as peças.
+

@@ -1,58 +1,11 @@
-/* A base visual do Apud: a fonte e as cores dos dois temas (Claro e Escuro).
-   Desde a R5d (etapa 5) este arquivo guarda também o sistema de design (documentos/consulta/sistema-de-design.md):
-   as cores novas, a escala, as sombras e o movimento, ao lado das variáveis de antes da reforma, que as telas de hoje
-   ainda usam. Regra: tela nova ou refeita usa só as variáveis do sistema de design; as de antes da reforma servem só
-   às telas que ainda não foram refeitas.
+/* A base visual do Apud: a letra e as cores dos dois temas (Claro e Escuro).
+   Este arquivo guarda o sistema de design (documentos/consulta/sistema-de-design.md): as cores, a escala, as sombras e o
+   movimento. Desde a R6n-1 não sobra variável de antes da reforma: tela nova ou refeita usa só estas.
    As cores e as medidas só existem aqui; o resto dos estilos usa as variáveis (var(--nome)).
-   Os valores vêm da tabela de claude/v2-identidade-visual.md. A Prévia do PDF
-   fica sempre branca (--papel), porque é o PDF como sairá impresso. */
+   A Prévia do PDF fica sempre branca (--folha), porque é o PDF como sairá impresso. */
 
-/* Open Sans vem dentro do programa (licença OFL, em public/fontes/open-sans): nada é baixado da internet. */
-@font-face {
-  font-family: "Open Sans";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fontes/open-sans/OpenSans-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Open Sans";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fontes/open-sans/OpenSans-400-italic.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Open Sans";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fontes/open-sans/OpenSans-600-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Open Sans";
-  font-style: italic;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fontes/open-sans/OpenSans-600-italic.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Open Sans";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fontes/open-sans/OpenSans-700-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Open Sans";
-  font-style: italic;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fontes/open-sans/OpenSans-700-italic.woff2") format("woff2");
-}
-
-/* IBM Plex Sans também vem dentro do programa (licença OFL, em public/fontes/ibm-plex-sans). Ainda não é a letra de nenhuma tela:
-   só as peças novas da R5e a usam (var(--fonte-interface)); a Open Sans segue valendo no resto até a etapa 6. */
+/* A IBM Plex Sans vem dentro do programa (licença OFL, em public/fontes/ibm-plex-sans): nada é baixado da internet. É a
+   letra de toda a interface (var(--fonte-interface)). */
 @font-face {
   font-family: "IBM Plex Sans";
   font-style: normal;
@@ -110,79 +63,38 @@
   src: url("/fontes/ibm-plex-sans/IBMPlexSans-700-italic.woff2") format("woff2");
 }
 
-/* Medidas: o tamanho da letra, os cantos arredondados e os espaços (padding, margin e gap
-   de 1 a 28 px). Valem para os dois temas, por isso estão uma vez só.
-   Os valores são os de hoje, sem escala. A escala é do redesenho, depois da V2.
-   O número no nome é o valor em px de hoje (--letra-12-5 é 12,5 px). Nenhum valor se junta a
-   outro: o 12,5 continua 12,5, mesmo ao lado do 13.
+/* Medidas: os cantos arredondados e os espaços (padding, margin e gap de 2 a 28 px), nos degraus da escala do sistema de
+   design (R5b): --canto-4, 6, 8, 10, 12 e redondo, e --esp-2, 4, 6, 8, 10, 12, 14, 16, 20, 24 e 28. Valem para os dois temas,
+   por isso estão uma vez só. O tamanho da letra tem os seus degraus mais abaixo (--letra-etiqueta, --letra-apoio…).
    Toda tela usa estas variáveis (var(--nome)); o teste de src/tema/tema.test.ts barra o número solto.
-   Ficam de fora e continuam escritas onde estão: as alturas de linha, os pesos da letra, as larguras
-   e alturas de peças, as bordas de 1 px, os valores acima de 28 px (medidas de uma peça só), os
-   valores em em, rem, % e vh, e o que as animações da marca usam. Um recuo negativo é
-   calc(var(--esp-N) * -1). Comentário de cada uma: onde ela mais aparece.
-   Os degraus da escala do sistema de design (R5b) são os --canto-4, 6, 8, 10, 12 e redondo e os --esp-2, 4, 6, 8, 10, 12,
-   14, 16, 20, 24 e 28 (marcados com [escala] abaixo); os outros continuam valendo até a etapa 6 trocar cada tela. */
+   Ficam de fora e continuam escritas onde estão: as alturas de linha, os pesos da letra, as larguras e alturas de peças, as
+   bordas de 1 px, os valores acima de 28 px (medidas de uma peça só), os valores em em, rem, % e vh, e o que as animações
+   da marca usam. Um recuo negativo é calc(var(--esp-N) * -1). Comentário de cada uma: onde ela mais aparece. */
 :root {
-  /* O tamanho da letra. */
-  --letra-10: 10px; /* o número pequeno do botão (sup) e a seta do seletor de norma */
-  --letra-11: 11px; /* rótulos pequenos em caixa-alta: selos, etiquetas da Abertura, grupos do menu de tipos */
-  --letra-11-5: 11.5px; /* títulos de seção pequenos, o rodapé do menu e o nome do divisor da Abertura */
-  --letra-12: 12px; /* textos de apoio: dicas da Abertura, quebras, tamanhos do espaço */
-  --letra-12-5: 12.5px; /* as dicas (.dica, .dica-form), o título e a prévia de cada obra, o selo da norma */
-  --letra-13: 13px; /* botões (.btn), avisos e o texto das peças da Abertura */
-  --letra-13-5: 13.5px; /* a tabela de trabalhos, as faixas de erro e de aviso, a referência pronta */
-  --letra-14: 14px; /* o texto corrido da interface: campos de formulário, autores, obras (é também o tamanho-base da página) */
-  --letra-15: 15px; /* o título h5 do texto, a Abertura e o texto das janelas de Prévia */
-  --letra-15-5: 15.5px; /* o título h4 do texto (só ali) */
-  --letra-17: 17px; /* o título h3 do texto e o título da tela do Editor de modelo (.em-titulo h1) */
-  --letra-18: 18px; /* o título da janela de citar (.janela-citacao h2) e a área de soltar da galeria (.gl-solta) */
-  --letra-19: 19px; /* o título h2 do texto (só ali) */
-  --letra-20: 20px; /* o nome do trabalho no topo da tela (.campo-nome) */
-  --letra-22: 22px; /* o título h1 do texto (só ali) */
-  --letra-28: 28px; /* o título da tela do Painel (.painel-cabecalho h1) */
-
   /* Os cantos arredondados. O 50% do círculo e o 0 ficam escritos onde estão. */
-  --canto-2: 2px; /* marcas pequenas: a linha de soltura, a divisa da coluna, o botão de texto */
-  --canto-3: 3px; /* a opção de obra e a escolha da fonte */
   --canto-4: 4px; /* [escala] a seleção, as quebras, a nota de rodapé e as peças da Abertura */
-  --canto-5: 5px; /* o número do cartão e as teclas */
   --canto-6: 6px; /* [escala] itens pequenos: o texto selecionado, a estrutura (.nav), os botões do tamanho do espaço */
-  --canto-7: 7px; /* itens de lista de tipos e os botões pequenos da Abertura */
   --canto-8: 8px; /* [escala] campos de formulário, linhas de autor e as caixas pequenas (o canto mais usado) */
-  --canto-9: 9px; /* a escolha segmentada e a caixa de busca */
   --canto-10: 10px; /* [escala] caixas e cartões: a lista de tipos, o aviso do tipo, o cartão da citação */
   --canto-12: 12px; /* [escala] os menus de blocos e de tipos, a tabela e os grupos de escolhas */
-  --canto-14: 14px; /* as janelinhas (citação, Ajustes) e o cartão da galeria */
-  --canto-16: 16px; /* o quadro de valores */
-  --canto-18: 18px; /* o botão de tipo (.tipo-botao) */
   --canto-redondo: 999px; /* [escala] o canto todo redondo: as pílulas (selo da norma, seletor de norma, resumo da janela) */
 
   /* Os espaços (padding, margin e gap). */
-  --esp-1: 1px; /* um fio de ar: o texto, a citação e os selos */
   --esp-2: 2px; /* [escala] entre linhas coladas: o menu do rodapé, as dicas, a Abertura */
-  --esp-3: 3px; /* ajustes finos em peças da Abertura, tabelas e notas */
   --esp-4: 4px; /* [escala] entre o rótulo e o campo; dentro do texto, das tabelas e das janelinhas */
-  --esp-5: 5px; /* o recuo das ferramentas, do cartão de número e dos itens de tipo */
   --esp-6: 6px; /* [escala] entre botões e dentro de grupos de formulário */
-  --esp-7: 7px; /* o recuo de botões de tipo, da estrutura e dos avisos com ponto */
   --esp-8: 8px; /* [escala] o espaço de todo dia: tabelas, rótulos, ações de formulário (o mais usado) */
-  --esp-9: 9px; /* selos e resumos de janela */
   --esp-10: 10px; /* [escala] campos e linhas de formulário, itens de janela */
-  --esp-11: 11px; /* o texto e as opções de forma */
   --esp-12: 12px; /* [escala] entre grupos: o transformar-em, a estrutura, os ícones */
   --esp-14: 14px; /* [escala] o topo, a barra de ferramentas e os botões */
   --esp-16: 16px; /* [escala] a tira da estrutura, o espaço, as caixas */
-  --esp-18: 18px; /* o painel da norma, listas de referências */
   --esp-20: 20px; /* [escala] o topo, a estrutura e as faixas de aviso */
-  --esp-22: 22px; /* grupos de escolhas e a Abertura */
   --esp-24: 24px; /* [escala] o texto, as quebras e o painel (cabeçalho e conteúdo) */
-  --esp-26: 26px; /* o divisor da Abertura e o título do menu */
   --esp-28: 28px; /* [escala] as seções da galeria e o nome no Painel */
 
   /* ── O sistema de design (documentos/consulta/sistema-de-design.md, R5d) ──
      Os nomes e os valores abaixo são os da ficha do sistema de design, e o teste
-     src/tema/sistema-de-design.test.ts confere cada um contra ela. Nenhuma tela de hoje usa
-     estas variáveis ainda: cada tela passa a usá-las na etapa 6. */
+     src/tema/sistema-de-design.test.ts confere cada um contra ela. Toda tela usa só estas variáveis. */
 
   /* A letra da interface (seção 3 da ficha). Cada degrau tem três variáveis: o tamanho (--letra-base),
      a entrelinha (--letra-base-linha) e o peso (--letra-base-peso). O texto do trabalho (--texto-*) é igual. */
@@ -223,8 +135,7 @@
   --altura-32: 32px; /* O padrão: barras, menus, campos. */
   --altura-36: 36px; /* Principal: pé de janela, barra do alto, Exportar… */
 
-  /* A família da letra nova (licença OFL, em public/fontes/ibm-plex-sans). A interface de hoje ainda usa a
-     Open Sans; a IBM Plex Sans só entra nas telas refeitas. */
+  /* A família da letra da interface (licença OFL, em public/fontes/ibm-plex-sans). */
   --fonte-interface: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 
   /* O movimento (seção 4 da ficha): as gavetas, o modo foco e a curva das duas. */
@@ -277,8 +188,6 @@
   --hover-linha: #fafbfe; /* Passar o mouse numa linha de lista; o quadro do arquivo em Importar. */
   --etiqueta: #eaeef6; /* Fundo da etiqueta cinza e da marca de estado (letra em texto-2). */
   --halo: rgba(18,72,210,0.09); /* Halo de 3 px do contorno de seleção. */
-  --previa-fundo: #dfe7fa; /* Fundo das prévias, na tela Trabalhos. */
-  --previa-escolhida: #d3def8; /* Prévia do cartão escolhido, em Selecionar. */
   --moldura-previa: #e9edf5; /* Moldura em volta da página, na Prévia. */
   --atras-da-folha: #eef2fa; /* Atrás da folha, em Novo trabalho. */
   --folha: #ffffff; /* A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. */
@@ -298,9 +207,6 @@
   --achado: #fdeeb5; /* Localizar: as palavras achadas (no escuro, com letra branca). */
   --achado-atual: #ffd34d; /* Localizar: a palavra atual. */
   --achado-contorno: #c79a12; /* Contorno da palavra atual, no Localizar. */
-  --vazio-favo: #cdd8f5; /* O vazio: o favo apagado. */
-  --vazio-voo-inicio: #c6d2f4; /* O vazio: o começo do voo e o anel de pontos. */
-  --vazio-voo-fim: #86a0ea; /* O vazio: o fim do voo. */
   --interruptor-hover: #0f3db4; /* O interruptor ligado, com o mouse em cima. */
   --apagado: #c3c9d6; /* Peça sem poder mexer: borda e bolinha do interruptor. */
   --apagado-fundo: #f1f3f8; /* Fundo da peça sem poder mexer. */
@@ -324,60 +230,8 @@
   --sombra-janela: 0 24px 60px -12px rgba(18,40,90,0.30); /* As janelas. */
   --veu-janela: rgba(30,32,40,0.35); /* O véu escuro atrás das janelas. */
 
-  /* As cores de antes da reforma. Cada tela as troca pelas novas na etapa 6; no fim da etapa 6, este bloco sai.
-     As que ganharam outro papel no sistema de design ficam com o sufixo -antes (--fundo-antes, --folha-antes,
-     --borda-antes e --previa-fundo-antes); o nome limpo é o da cor nova, acima.
-     O --destaque tem o mesmo valor nos dois lados: é uma variável só (a de cima), e as telas de hoje seguem usando ela. */
-  --fundo-antes: #f6f8fc; /* fundo da tela, inclusive a área de escrita */
-  --cab: #ffffff; /* cabeçalho, barras e campos */
-  --fundo-claro: #ffffff; /* barra de ferramentas e cabeçalho de tabela */
-  --folha-antes: #ffffff; /* cartões, janelas, gaveta */
-  --papel: #ffffff; /* o papel da Prévia: branco nos dois temas */
-  --papel-linha: #c9ced8; /* as linhas da página pequena dos cartões de modelo (4b-1), sobre o papel */
-  --papel-titulo: #262626;
-  --previa-fundo-antes: #e3e7f0; /* o que fica em volta do papel da Prévia */
+  --logo: #262626; /* A logo: as letras e o símbolo: grafite */
 
-  --borda-antes: #e3e7f0;
-  --borda-forte: #c9d1e3;
-
-  --tinta: #262626; /* texto: grafite, nunca preto puro */
-  --logo: #262626; /* letras da logo e do símbolo: grafite */
-  --tinta-suave: #5f6573; /* texto de apoio */
-  --discreto: #6b7280; /* texto discreto */
-
-  --destaque-escuro: #1248d2; /* texto de destaque sobre --destaque-claro */
-  --destaque-claro: #e8eefd; /* selecionado e citação (fundo) */
-  --botao: #1248d2;
-  --botao-texto: #ffffff;
-  --hov: #eef1f8; /* passar o mouse */
-  --chip: #f4f7fe;
-  --chip-borda: #afc0ec;
-
-  --sombra: 0 8px 28px rgba(18, 40, 90, 0.16);
-  --sombra-da-folha: 0 1px 2px rgba(28, 36, 48, 0.25);
-  --veu: rgba(30, 32, 40, 0.35);
-
-  /* Avisos funcionais (não são da marca): âmbar, vermelho e verde. */
-  --aviso-fundo: #fdebc8;
-  --aviso-borda: #e3bd72;
-  --aviso-texto: #7a4300;
-  --aviso-realce: #d98a00;
-
-  --erro-fundo: #fbeceb;
-  --erro-borda: #f0c9c5;
-  --erro-texto: #7d1d14;
-  --erro-forte: #b3261e;
-  --erro-citacao: #f9dcd8;
-  --erro-citacao-texto: #8a1c12;
-  --erro-realce: #c0392b;
-  --fechar-fundo: #c42b1c; /* o vermelho do botão Fechar da janela (texto branco, 5,7:1) */
-  --fechar-texto: #ffffff;
-  --perigo-fundo: #b3261e;
-  --perigo-texto: #ffffff;
-
-  --ok-fundo: #e9f3ec;
-  --ok-borda: #c4dfcc;
-  --ok-texto: #1d4a2a;
 }
 
 /* Tema Escuro. */
@@ -404,8 +258,6 @@
   --hover-linha: #2b2c2f; /* Passar o mouse numa linha de lista; o quadro do arquivo em Importar. */
   --etiqueta: #34363b; /* Fundo da etiqueta cinza e da marca de estado (letra em texto-2). */
   --halo: rgba(142,171,255,0.16); /* Halo de 3 px do contorno de seleção. */
-  --previa-fundo: #2a3046; /* Fundo das prévias, na tela Trabalhos. */
-  --previa-escolhida: #34406a; /* Prévia do cartão escolhido, em Selecionar. */
   --moldura-previa: #17181a; /* Moldura em volta da página, na Prévia. */
   --atras-da-folha: #1f2023; /* Atrás da folha, em Novo trabalho. */
   --folha: #ffffff; /* A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. */
@@ -425,9 +277,6 @@
   --achado: #4f3f12; /* Localizar: as palavras achadas (no escuro, com letra branca). */
   --achado-atual: #846512; /* Localizar: a palavra atual. */
   --achado-contorno: #e8c35a; /* Contorno da palavra atual, no Localizar. */
-  --vazio-favo: #363d54; /* O vazio: o favo apagado. */
-  --vazio-voo-inicio: #3a4260; /* O vazio: o começo do voo e o anel de pontos. */
-  --vazio-voo-fim: #6076b4; /* O vazio: o fim do voo. */
   --interruptor-hover: #a8beff; /* O interruptor ligado, com o mouse em cima. */
   --apagado: #4a4d55; /* Peça sem poder mexer: borda e bolinha do interruptor. */
   --apagado-fundo: #2b2c2f; /* Fundo da peça sem poder mexer. */
@@ -451,64 +300,13 @@
   --sombra-janela: 0 24px 60px -12px rgba(0,0,0,0.72); /* As janelas. */
   --veu-janela: rgba(0,0,0,0.6); /* O véu escuro atrás das janelas. */
 
-  /* As cores de antes da reforma. Cada tela as troca pelas novas na etapa 6; no fim da etapa 6, este bloco sai.
-     As que ganharam outro papel no sistema de design ficam com o sufixo -antes (--fundo-antes, --folha-antes,
-     --borda-antes e --previa-fundo-antes); o nome limpo é o da cor nova, acima.
-     O --destaque tem o mesmo valor nos dois lados: é uma variável só (a de cima), e as telas de hoje seguem usando ela. */
-  --fundo-antes: #1a1b1e;
-  --cab: #262626; /* o grafite da marca */
-  --fundo-claro: #262626;
-  --folha-antes: #2d2e31;
-  --papel: #ffffff;
-  --papel-linha: #c9ced8;
-  --papel-titulo: #262626;
-  --previa-fundo-antes: #2d2e31;
+  --logo: #ffffff; /* A logo: as letras e o símbolo: branco */
 
-  --borda-antes: #3a3c42;
-  --borda-forte: #4a4d56;
-
-  --tinta: #ecedef;
-  --logo: #ffffff; /* letras da logo e do símbolo: branco */
-  --tinta-suave: #a9afbd;
-  --discreto: #8b90a0;
-
-  --destaque-escuro: #8eabff;
-  --destaque-claro: #2b3555;
-  --botao: #8eabff;
-  --botao-texto: #0b1a4a;
-  --hov: #33353a;
-  --chip: #262e4a;
-  --chip-borda: #4a5a8f;
-
-  --sombra: 0 8px 28px rgba(0, 0, 0, 0.55);
-  --sombra-da-folha: 0 1px 3px rgba(0, 0, 0, 0.6);
-  --veu: rgba(0, 0, 0, 0.6);
-
-  --aviso-fundo: #3a3220;
-  --aviso-borda: #7a6535;
-  --aviso-texto: #f0ddaa;
-  --aviso-realce: #e0a53a;
-
-  --erro-fundo: #3f2422;
-  --erro-borda: #7a3a35;
-  --erro-texto: #f5c2bc;
-  --erro-forte: #f2877e;
-  --erro-citacao: #4a2623;
-  --erro-citacao-texto: #ffc9c2;
-  --erro-realce: #e5645a;
-  --fechar-fundo: #c42b1c;
-  --fechar-texto: #ffffff;
-  --perigo-fundo: #f2877e;
-  --perigo-texto: #3b0a07;
-
-  --ok-fundo: #1f3326;
-  --ok-borda: #3f6b4c;
-  --ok-texto: #bfe5c9;
 }
 
 :root {
-  font-family: "Open Sans", "Segoe UI", system-ui, sans-serif;
-  font-size: var(--letra-14);
-  color: var(--tinta);
-  background: var(--fundo-antes);
+  font-family: var(--fonte-interface);
+  font-size: 14px; /* o tamanho-base da página: o que o texto sem tamanho próprio herda */
+  color: var(--texto);
+  background: var(--fundo);
 }

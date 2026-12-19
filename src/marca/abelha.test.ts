@@ -271,10 +271,10 @@ describe("as regras do kit para a abelha na interface", () => {
     expect(css).not.toMatch(/\.mk-e-linha[^}]*scale/);
   });
 
-  it("as cores vêm do tema: destaque e cor do texto no botão, nunca uma cor fixa nem amarelo", () => {
+  it("as cores vêm do tema: o destaque, nunca uma cor fixa nem amarelo (e nenhuma regra do botão .btn de antes da reforma)", () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(css).not.toMatch(/yellow|amarel|gold|orange/i);
-    expect(css).toMatch(/\.btn \.mk-e-linha,\s*\.btn \.mk-e-abelha\s*\{\s*fill:\s*currentColor/);
+    expect(css).not.toMatch(/\.btn\b/);
   });
 });
 
