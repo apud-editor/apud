@@ -57,7 +57,7 @@ describe("apagar depois", () => {
     const apagar = vi.fn(async (arquivo: string) => {
       if (arquivo === "Preso.apud") throw new Error("o arquivo está aberto em outro programa");
     });
-    const apagarPrevia = vi.fn(async () => {});
+    const apagarPrevia = vi.fn(async (_arquivo: string) => {});
     const a = new ApagarDepois(apagar, apagarPrevia);
     const desfeita = a.esconder(["Volta.apud"]);
     a.desfazer(desfeita);
