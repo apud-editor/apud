@@ -1579,7 +1579,9 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
       itens={itens}
       ancora={ancora}
       aoFechar={() => controle.fechar()}
-      largura={340}
+      // 440, e não 340 (R9b, W14): a largura pedida agora vale (antes a lista crescia com o texto), e com 340 o pé das
+      // teclas quebrava a linha. 440 cabe o pé numa linha só, como antes.
+      largura={440}
       escolhaNoTexto
       rodape={<Teclas className="arroba-teclas" dicas={dicas} />}
     />
