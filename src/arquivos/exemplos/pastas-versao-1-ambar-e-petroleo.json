@@ -1,0 +1,21 @@
+{
+  "formato": "apud-pastas",
+  "versao": 1,
+  "pastas": {
+    "Artigos": {
+      "cor": "petroleo"
+    },
+    "Disciplinas": {
+      "cor": "violeta"
+    },
+    "Estágio": {
+      "cor": "verde"
+    },
+    "Leituras": {
+      "cor": "rosa"
+    },
+    "TCC": {
+      "cor": "ambar"
+    }
+  }
+}
