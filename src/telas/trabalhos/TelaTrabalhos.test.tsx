@@ -281,7 +281,7 @@ describe("a tela Trabalhos", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(itemDoTrabalho(nomes.solto)).toBeNull();
     const aviso = document.querySelector<HTMLElement>(".ap-aviso")!;
-    expect(aviso.textContent).toContain(`“${nomes.solto}” foi para a Lixeira.`);
+    expect(aviso.textContent).toContain(`“${nomes.solto}” foi para a Lixeira do Windows.`);
     // Enquanto o aviso está na tela, o arquivo continua na pasta.
     expect((await armazenamento.listar()).map((a) => a.arquivo)).toContain(`${nomes.solto}.apud`);
     await clicar(Array.from(aviso.querySelectorAll("button")).find((b) => b.textContent === "Desfazer")!);

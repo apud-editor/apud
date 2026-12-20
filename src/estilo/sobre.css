@@ -37,6 +37,21 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
+/* A versão e o instalador (R9d, W27): o texto se seleciona; o "Copiar" ao lado. */
+.sb-versao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-8);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.sb-versao__texto {
+  user-select: text;
+  font-variant-numeric: tabular-nums;
+}
 /* "Peças de outros que vêm no Apud": o rótulo pequeno em caixa-alta. */
 .sb-secao {
   margin: var(--esp-8) 0 0;

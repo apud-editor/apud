@@ -11,6 +11,7 @@ import { AjudaDoApp } from "./telas/ajuda/AjudaDoApp";
 import type { Trabalho } from "./arquivos/formato";
 import type { TrabalhoAoAbrir } from "./telas/modelo-ao-abrir";
 import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
+import { ouvirOsPedidosDoPrograma } from "./janela/pedido-de-abrir";
 
 type Tela =
   | { tipo: "painel"; aba?: "trabalhos" | "modelos" | "biblioteca"; deFora?: { principal: File; apoio: File[] }; deOndeVeio?: string; voltarA?: { arquivo: string; nome: string } }
@@ -29,6 +30,8 @@ export default function App() {
   useEffect(() => ligarOCtrlSDoPrograma(), []);
   // O Ctrl+N nunca abre outra janela do navegador embutido (R8f): a tela Trabalhos e o trabalho o atendem à parte.
   useEffect(() => ligarOCtrlNDoPrograma(), []);
+  // O .apud aberto com dois cliques no Explorador (R9d, W25): a tela da frente o abre (src/janela/pedido-de-abrir.ts).
+  useEffect(() => ouvirOsPedidosDoPrograma(), []);
 
   return (
     <>

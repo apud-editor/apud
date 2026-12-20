@@ -5,10 +5,10 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
+use apud_arquivos::{ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -30,6 +30,12 @@ struct Estado {
     fila: Fila,
     /// O último arquivo exportado (o PDF ou o Word), para o botão "Abrir".
     ultimo_exportado: Mutex<Option<PathBuf>>,
+    /// O .apud que o Windows pediu para abrir (dois cliques no Explorador, W25) e que a interface ainda não pegou:
+    /// chega na linha de comando, com o Apud fechado, ou pelo plugin single-instance, com o Apud já aberto.
+    pedido: Mutex<Option<PathBuf>>,
+    /// O último pedido que a interface pegou: o único arquivo de fora da pasta dos trabalhos que ela pode ler
+    /// (`ler_trabalho_de_fora`), para fazer a cópia.
+    pedido_pego: Mutex<Option<PathBuf>>,
 }
 
 /// O que o Apud lê e grava, nos lugares que `Lugares` diz.
@@ -838,18 +844,75 @@ async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>, filtro: Strin
     Ok(Response::new(empacotar_escolha(&arquivos)))
 }
 
-/// Mostra um arquivo exportado no Explorador de Arquivos, já escolhido; se ele não está mais lá, abre a pasta dele (R6g).
+/// Mostra um arquivo no Explorador de Arquivos, já escolhido; se ele não está mais lá, abre a pasta dele (R6g). Serve ao
+/// "Mostrar na pasta" do menu Arquivo, do "⋯" da lista de trabalhos, do aviso de depois de exportar e da janela Exportar.
 #[tauri::command]
 async fn mostrar_arquivo(caminho: String) -> Result<(), String> {
     no_fundo(move || {
-        let (alvo, escolher) = onde_mostrar(std::path::Path::new(&caminho))?;
-        if escolher && cfg!(windows) {
-            std::process::Command::new("explorer").arg(format!("/select,{}", alvo.display())).spawn().map(|_| ()).map_err(|e| format!("não consegui abrir: {e}"))
-        } else if escolher {
-            abrir_com_o_sistema(alvo.parent().unwrap_or(&alvo))
+        let (alvo, escolher) = onde_mostrar(Path::new(&caminho))?;
+        if escolher {
+            mostrar_escolhido(&alvo)
         } else {
             abrir_com_o_sistema(&alvo)
         }
+    })
+    .await
+}
+
+/// O Explorador na pasta do arquivo, com ele escolhido (W26). A linha vai pronta (`raw_arg`), sem as aspas que o Rust
+/// poria em volta de `/select,…` quando o nome tem espaço: com elas, o Explorador abria Documentos
+/// (apud_arquivos::linha_do_explorador explica e tem os testes).
+#[cfg(windows)]
+fn mostrar_escolhido(alvo: &Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("explorer").raw_arg(linha_do_explorador(alvo)).spawn().map(|_| ()).map_err(|e| format!("não consegui abrir: {e}"))
+}
+
+/// Fora do Windows (só no desenvolvimento), a pasta do arquivo.
+#[cfg(not(windows))]
+fn mostrar_escolhido(alvo: &Path) -> Result<(), String> {
+    let _ = linha_do_explorador;
+    abrir_com_o_sistema(alvo.parent().unwrap_or(alvo))
+}
+
+/// O nome do aviso que a interface ouve quando chega um pedido de abrir um .apud com o Apud aberto (W25). O aviso não
+/// leva o caminho: a interface o pega com `trabalho_pedido_ao_abrir`, que serve também ao pedido da linha de comando.
+const AVISO_DO_PEDIDO: &str = "pedido-de-abrir";
+
+/// O .apud que o Windows pediu para abrir (W25), uma vez só: o caminho e, se o arquivo é um trabalho da pasta dos
+/// trabalhos, o nome dele na lista ("Pasta/Trabalho.apud"). Sem pedido, nada.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TrabalhoPedido {
+    caminho: String,
+    na_pasta: Option<String>,
+}
+
+#[tauri::command]
+async fn trabalho_pedido_ao_abrir(app: AppHandle) -> Result<Option<TrabalhoPedido>, String> {
+    no_fundo(move || {
+        let e = estado(&app);
+        let Some(caminho) = e.pedido.lock().unwrap_or_else(|e| e.into_inner()).take() else {
+            return Ok(None);
+        };
+        *e.pedido_pego.lock().unwrap_or_else(|e| e.into_inner()) = Some(caminho.clone());
+        // Sem a pasta dos trabalhos, o arquivo conta como de fora.
+        let na_pasta = e.usar(|p| Ok(p.trabalho_do_caminho(&caminho))).unwrap_or(None);
+        Ok(Some(TrabalhoPedido { caminho: caminho.to_string_lossy().into_owned(), na_pasta }))
+    })
+    .await
+}
+
+/// Lê o .apud de fora da pasta dos trabalhos que o Windows pediu para abrir (W25), para a interface conferir e fazer a
+/// cópia. Só o arquivo do último pedido: a página não lê, por aqui, outro arquivo do computador.
+#[tauri::command]
+async fn ler_trabalho_de_fora(app: AppHandle, caminho: String) -> Result<String, String> {
+    no_fundo(move || {
+        let pego = estado(&app).pedido_pego.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        if pego.as_deref() != Some(Path::new(&caminho)) {
+            return Err("esse arquivo não foi pedido pelo Windows".into());
+        }
+        ler_o_trabalho_de_fora(Path::new(&caminho))
     })
     .await
 }
@@ -917,11 +980,19 @@ pub fn run() {
     tauri::Builder::default()
         // Uma janela só do Apud (R0c-4, B-D4): abrir o Apud de novo traz para a frente a janela que já está aberta,
         // em vez de abrir outra que gravaria o trabalho e a biblioteca por cima desta. Tem de ser o primeiro plugin.
-        .plugin(tauri_plugin_single_instance::init(|app, _argumentos, _pasta| {
+        // Com dois cliques num .apud e o Apud já aberto (W25), o pedido vem por aqui: a janela vem para a frente e a
+        // interface abre o trabalho (salvando antes o que estava aberto).
+        .plugin(tauri_plugin_single_instance::init(|app, argumentos, pasta| {
             if let Some(janela) = app.get_webview_window("main") {
                 let _ = janela.unminimize();
                 let _ = janela.show();
                 let _ = janela.set_focus();
+            }
+            if let Some(caminho) = trabalho_pedido(&argumentos, Some(Path::new(&pasta))) {
+                if let Some(e) = app.try_state::<Estado>() {
+                    *e.pedido.lock().unwrap_or_else(|e| e.into_inner()) = Some(caminho);
+                    let _ = app.emit(AVISO_DO_PEDIDO, ());
+                }
             }
         }))
         .plugin(tauri_plugin_dialog::init())
@@ -936,7 +1007,19 @@ pub fn run() {
                 Some(escolhida) => Ok(escolhida),
                 None => padrao.clone(),
             };
-            app.manage(Estado { raiz: RwLock::new(raiz), padrao: padrao.ok(), escolha, lugares: RwLock::new(None), fila: Fila::default(), ultimo_exportado: Mutex::new(None) });
+            // O .apud dos dois cliques no Explorador (W25), quando o Apud abre por ele.
+            let argumentos: Vec<String> = std::env::args().collect();
+            let pedido = trabalho_pedido(&argumentos, std::env::current_dir().ok().as_deref());
+            app.manage(Estado {
+                raiz: RwLock::new(raiz),
+                padrao: padrao.ok(),
+                escolha,
+                lugares: RwLock::new(None),
+                fila: Fila::default(),
+                ultimo_exportado: Mutex::new(None),
+                pedido: Mutex::new(pedido),
+                pedido_pego: Mutex::new(None),
+            });
             // Os lugares abrem já, longe do fio da janela: a janela aparece sem esperar a mudança dos arquivos de antes, e
             // o primeiro pedido de arquivo espera na fila até ela terminar.
             let app = app.handle().clone();
@@ -1001,6 +1084,8 @@ pub fn run() {
             escolher_arquivos_para_abrir,
             abrir_exportado,
             mostrar_arquivo,
+            trabalho_pedido_ao_abrir,
+            ler_trabalho_de_fora,
             ler_pagina
         ])
         .run(tauri::generate_context!())

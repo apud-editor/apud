@@ -388,7 +388,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     const primeiro = linhas.find((l) => l.arquivo === arquivos[0]);
     let desfeito = false;
     avisar({
-      texto: arquivos.length === 1 ? `${nomeEntreAspas(primeiro ? nomeDaLinha(primeiro) : partesDoArquivo(arquivos[0]).nome)} foi para a Lixeira.` : `${arquivos.length} trabalhos foram para a Lixeira.`,
+      texto: arquivos.length === 1 ? `${nomeEntreAspas(primeiro ? nomeDaLinha(primeiro) : partesDoArquivo(arquivos[0]).nome)} foi para a Lixeira do Windows.` : `${arquivos.length} trabalhos foram para a Lixeira do Windows.`,
       acoes: [
         {
           rotulo: "Desfazer",
@@ -401,7 +401,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       aoSumir: () => {
         if (desfeito) return;
         void apagarDepois.mandar(leva).then((falhas) => {
-          if (falhas.length) avisar({ texto: `Não consegui mandar para a Lixeira: ${falhas.map((f) => f.erro).join("; ")}.`, erro: true });
+          if (falhas.length) avisar({ texto: `Não consegui mandar para a Lixeira do Windows: ${falhas.map((f) => f.erro).join("; ")}.`, erro: true });
         });
       },
     });

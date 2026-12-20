@@ -106,3 +106,10 @@ describe("a lista de atalhos (R8f, linha 71)", () => {
     expect(teclasNaTela({ acao: "x", teclas: ["Ctrl+Shift+1"], comoSeMostra: "Ctrl+Shift+1 a 5" })).toBe("Ctrl+Shift+1 a 5");
   });
 });
+
+describe("a Lixeira de que se fala é a do Windows (R9d, W28)", () => {
+  it("o Delete das listas diz para onde o trabalho vai", () => {
+    const [grupo] = buscarAtalhos("lixeira");
+    expect(grupo.atalhos.map((a) => a.acao)).toContain("Apagar o que está escolhido (nas listas; o trabalho vai para a Lixeira do Windows)");
+  });
+});

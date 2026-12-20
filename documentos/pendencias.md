@@ -88,7 +88,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 42. **O que a R6m-1 deixou** (o detalhe está em `documentos/estado/R6m-1.md`): (c) "Espaço antes", "Afastar da peça de cima" e "Subtítulo na mesma linha" de uma peça da Abertura só aparecem nas Configurações (**U5 da lista final:** confere e não atrapalhou); (g) a data de entrega em Dados é o campo de data do sistema: ver no Windows e, se não aparecer dd/mm/aaaa, trocar por campo de texto (**U7;** está em "A conferir no Windows"); (h) as páginas Citações e Referências podem juntar os dois cartões de Referências se ficarem curtos no uso (**U6:** não atrapalhou). (As letras a, b, e e f foram feitas na etapa 6; a d, a janelinha da referência ao rolar, fechou na R7c.)
 
 ## Etapa 9, as correções do roteiro no Windows (W1 a W42)
-As linhas W estão no prompt da etapa 9 (o original fica no repositório privado) e no quadro da etapa 9 de `documentos/plano-v2.md`. **A R9a** (`documentos/estado/R9a.md`) fez a W1 a W10 e a W12; **a R9b** (`documentos/estado/R9b.md`) fez a W13 a W24 inteiras. Ficaram:
+As linhas W estão no prompt da etapa 9 (o original fica no repositório privado) e no quadro da etapa 9 de `documentos/plano-v2.md`. **A R9a** (`documentos/estado/R9a.md`) fez a W1 a W10 e a W12; **a R9b** (`documentos/estado/R9b.md`) fez a W13 a W24 inteiras. **A R9d** (`documentos/estado/R9d.md`) fez a W25 a W28 inteiras (o que só se vê no Windows está no item 65 de "A conferir no Windows"). Ficaram:
 1. **W11, arrastar o mouse de uma célula a outra selecionava a tabela inteira** (R9a): não se reproduziu no Chrome (as quatro tabelas do trabalho de teste e duas novas, de 2 e 3 colunas, devagar e depressa, do texto e da sobra da célula; o registro diz tudo o que foi tentado). Fica para o Francisco dizer, no Windows, qual tabela e como foi o arrasto (passo 9 do item 63 de "A conferir no Windows"). Se voltar a acontecer, entra numa parte da etapa 9 que ainda não rodou, ou na R9c.
 2. **W3, a barra "Texto | Prévia" por cima de "Abertura"** (R9a): o resto da W3 foi feito, mas esta parte não se reproduziu (a Prévia aberta a 695 px, trocada para Texto, rolada, aberta em tela cheia e depois estreitada, e o modo foco). Conferir no Windows (passo 2 do item 63).
 
@@ -505,3 +505,11 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - abrir a última obra de "Neste trabalho": a coluna rola até os botões; no "Editar obra", clicar no trecho amarelo leva ao campo;
     - exportar as obras em BibTeX com um nome como "SILVA, Maria Lucia Lopes da" e importar de volta: o nome volta igual (e, se puder, no Zotero também);
     - "Importar obras" com uma que já está na biblioteca: a etiqueta diz "usa a mesma".
+65. **A R9d, o Windows** (o passo a passo está em `documentos/estado/R9d.md`, "A conferir no Windows"). Antes, faça uma cópia da pasta Documentos › Apud.
+    - instalar por cima e abrir um trabalho de sempre;
+    - em Documentos › Apud, os .apud com o ícone da folha com o favo e o tipo "Trabalho do Apud" (se ainda pedir um aplicativo, Propriedades › "Abre com" › Apud, e contar);
+    - dois cliques num .apud com o Apud fechado; com o Apud aberto em outro trabalho (também um da pasta ARTIGOS): a janela vem para a frente, o de antes fica salvo, e não abre um segundo Apud;
+    - dois cliques num .apud de Downloads: abre uma cópia na pasta dos trabalhos, e o de Downloads não muda;
+    - "Mostrar na pasta" em `AQUI NA RUA, NÃO`, em `[Artigo] Aqui Na Rua, Não` (pasta ARTIGOS), com o Explorador já aberto, e depois de exportar um PDF (o aviso e a janela Exportar): a pasta certa, com o arquivo escolhido;
+    - "Sobre o Apud": a versão e o número do instalador; "Copiar";
+    - apagar um trabalho de teste: "foi para a Lixeira do Windows"; trazê-lo de volta pela Lixeira do Windows.
