@@ -686,9 +686,12 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     expect(typst).not.toContain("30 de novembro de 2026");
   });
 
-  it("paridade entre as normas: na ABNT, a página de título que está na Abertura sai também", () => {
+  it("paridade entre as normas: na ABNT, a página de título que está na Abertura sai também, com as peças da NBR 6022 (R8f)", () => {
     const typst = typstDoc(doc(), abnt);
-    expect(typst).toContain("30 de novembro de 2026");
+    // O título, os autores e a afiliação (em nota); a data de entrega, a disciplina e o professor (do trabalho de
+    // estudante da APA) não são peças da página de título na ABNT.
+    expect(typst).toContain("#footnote(<apud-afiliacao-");
+    expect(typst).not.toContain("30 de novembro de 2026");
     // Uma folha a mais antes do texto (a página de título, depois da folha de rosto), que também não conta antes do texto.
     expect(paginas(compilar(typst))).toBe(11);
   });

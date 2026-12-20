@@ -7,6 +7,7 @@ import type { Referencia } from "../documento/modelo";
 import { montagem } from "../pecas/montar-no-teste";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import ObrasDaGaveta from "./ObrasDaGaveta";
+import { contarObrasComFalta } from "../referencias/faltam";
 
 const livro = (id: string, sobrenome: string, ano: number, extra: Partial<Referencia> = {}): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "Ana" }], titulo: `Obra de ${sobrenome}`, data: { ano }, ...extra }) as Referencia;
 const silva = livro("silva", "Silva", 2019);
@@ -115,6 +116,34 @@ describe("a lista de obras da gaveta (R6i)", () => {
     // R8g, linha 44: as etiquetas ficam dentro da caixa da obra (o botão do resumo, que ganha o fundo quando a obra é escolhida ou aberta).
     for (const l of linhas) expect(l.querySelector(".obra-da-gaveta__resumo .obra-da-gaveta__marcas")?.textContent).toContain("faltam dados");
     expect(linhas[2].querySelector(".obra-da-gaveta__resumo .obra-da-gaveta__marcas")?.textContent).toContain("só neste trabalho");
+  });
+
+  it("o “Ver” da janela Exportar mostra só as obras com dados faltando, com “Mostrar todas” (R8f, linha 55)", async () => {
+    const editora = livro("editora", "Souza", 2021, { editora: "Ática" } as Partial<Referencia>);
+    const mostrarTodas = vi.fn();
+    await m.desenhar(<Lista obras={[silva, editora, lima]} estilo={estilo} soAsQueFaltam={{ aoMostrarTodas: mostrarTodas }} />);
+    await act(async () => {});
+    // A Souza tem a editora (o único dado que o modelo mostra): não falta nada, e ela sai da lista.
+    expect(resumos().map((r) => r.textContent)).toEqual([expect.stringContaining("Silva"), expect.stringContaining("Lima")]);
+    expect(document.body.querySelector(".obras-da-gaveta__filtro")?.textContent).toContain("Só as obras com dados faltando");
+    await m.clicar(botao("Mostrar todas"));
+    expect(mostrarTodas).toHaveBeenCalledTimes(1);
+    // Sem o filtro, as três.
+    await m.desenhar(<Lista obras={[silva, editora, lima]} estilo={estilo} />);
+    await act(async () => {});
+    expect(resumos()).toHaveLength(3);
+    expect(document.body.querySelector(".obras-da-gaveta__filtro")).toBeNull();
+    // Todas completas: a linha diz que não há nenhuma.
+    await m.desenhar(<Lista obras={[editora]} estilo={estilo} soAsQueFaltam={{ aoMostrarTodas: mostrarTodas }} />);
+    await act(async () => {});
+    expect(resumos()).toHaveLength(0);
+    expect(document.body.querySelector(".obras-da-gaveta__filtro")?.textContent).toContain("Nenhuma obra com dados faltando");
+  });
+
+  it("a conta da janela Exportar é a mesma da etiqueta (R8f)", async () => {
+    const editora = livro("editora", "Souza", 2021, { editora: "Ática" } as Partial<Referencia>);
+    expect(await contarObrasComFalta([silva, editora, lima], estilo)).toBe(2);
+    expect(await contarObrasComFalta([], estilo)).toBe(0);
   });
 
   it("tirar do trabalho pede confirmação antes (a confirmação de perda, com o foco em Cancelar), e só depois a obra sai", async () => {

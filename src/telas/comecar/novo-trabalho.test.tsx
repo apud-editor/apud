@@ -66,6 +66,23 @@ describe("a janela Novo trabalho", () => {
     expect(doc().querySelector(".cm-folha__titulo")?.textContent).toBe("Meu trabalho");
   });
 
+  // R8f: o artigo em ABNT começa com o título e os autores no alto do texto; a folha mostra os autores, como sai no PDF.
+  it("no artigo em ABNT, a folha mostra os autores embaixo do título; no TCC e na APA, não", async () => {
+    await abrir({ modeloInicial: modeloEmbutido("ABNT") });
+    const autoresNaFolha = () => doc().querySelector(".cm-folha__autores")?.textContent ?? null;
+    await escolherNaLista("cm-tipo", "Artigo");
+    expect(autoresNaFolha()).toBe("Autor");
+    await escrever(autores()[0], "Maria da Silva");
+    expect(autoresNaFolha()).toBe("Maria da Silva");
+    expect(doc().querySelector(".cm-folha")?.getAttribute("aria-label")).toContain("o título e os autores no alto da página");
+    await escolherNaLista("cm-tipo", "TCC (monografia)");
+    expect(autoresNaFolha()).toBeNull();
+    m.desmontar();
+    await abrir({ modeloInicial: modeloEmbutido("APA") });
+    await escolherNaLista("cm-tipo", "Artigo");
+    expect(autoresNaFolha()).toBeNull();
+  });
+
   it("o trabalho criado traz as seções do tipo como títulos, sem as dicas", async () => {
     const { criados } = await abrir();
     await escolherNaLista("cm-tipo", "Resenha");

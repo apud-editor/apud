@@ -280,7 +280,21 @@ describe("a página nova entre os blocos da abertura", () => {
 
   it("um bloco sem página nova (“só este”) não tem linha; um bloco que a norma não pede tem, porque sai no PDF", () => {
     const blocos = [{ tipo: "capa" as const }, { tipo: "paginaDeTitulo" as const }, r("pt-BR"), r("en", { "página nova": "não" })];
-    expect(linhasDePaginaNova(blocos, abnt)).toEqual([null, { podeSair: false }, { podeSair: false }, null]);
+    // R8f: na ABNT, a página de título fica no alto do texto: a página nova do resumo logo abaixo dela pode sair.
+    expect(linhasDePaginaNova(blocos, abnt)).toEqual([null, { podeSair: false }, { podeSair: true }, null]);
+    expect(linhasDePaginaNova(blocos, abnt, "tcc")).toEqual([null, { podeSair: false }, { podeSair: true }, null]);
+  });
+
+  it("no artigo em ABNT, o resumo fica logo abaixo do título e da autoria, sem página nova (R8f, NBR 6022: “menos em artigo”)", () => {
+    const blocos = [{ tipo: "paginaDeTitulo" as const }, r("pt-BR"), r("en")];
+    expect(linhasDePaginaNova(blocos, abnt, "artigo")).toEqual([null, null, null]);
+    expect(linhasDePaginaNova(blocos, abnt, "resenha")).toEqual([null, null, null]);
+    expect(linhasDePaginaNova(blocos, apa, "artigo")).toEqual([null, { podeSair: false }, { podeSair: true }]);
+    // O "só este" põe a página nova de volta, e tirá-la de novo apaga a exceção.
+    const com = comPaginaNova(r("pt-BR"), abnt, true, "artigo");
+    expect(com.excecoes).toEqual({ "página nova": "sim" });
+    expect(comPaginaNova(com, abnt, false, "artigo")).toEqual(r("pt-BR"));
+    expect(linhasDePaginaNova([blocos[0], com], abnt, "artigo")).toEqual([null, { podeSair: true }]);
   });
 
   it("tirar e pôr de volta a página nova escreve e apaga a exceção do bloco", () => {

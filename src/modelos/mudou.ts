@@ -31,6 +31,14 @@
 //     tenha uma escolha própria naquele valor: aí a escolha pode deixar de
 //     valer, e a pessoa decide.
 //
+// O que não muda este trabalho também entra sozinho (R8f: "nenhum trabalho abre perguntando por uma mudança que não o
+// afeta"):
+//   - o "existe" das peças da Abertura: só diz o que liga num trabalho novo (forma/abertura.ts, pedidoNoModelo);
+//   - a página nova entre os blocos da Abertura: ela fica no trabalho, nas quebras da lista (R3g-1), e o modelo só a
+//     decide quando a pessoa põe um bloco;
+//   - a página de título e as peças dela, num trabalho que não tem página de título (menos o modo do artigo, que
+//     também decide o cabeçalho da APA). Se a pessoa puser uma depois, ela sai como num trabalho novo.
+//
 // O que a pessoa recusou fica guardado na cópia ("recusadas", .apud versão 23),
 // com o valor recusado: o Apud não pergunta de novo, a não ser que o modelo
 // mude aquele valor outra vez (decisão do Claude contada ao Francisco).
@@ -217,6 +225,35 @@ function soAnotacao(elemento: string, propriedade: string): boolean {
   return !def || def.grupo === "norma" || !!def.reservada;
 }
 
+/**
+ * O que o trabalho tem, para não perguntar por uma mudança que não o afeta (R8f). Sem isto (a conta sem o trabalho), só o
+ * "existe" entra sozinho.
+ */
+export interface OQueOTrabalhoTem {
+  paginaDeTitulo: boolean;
+}
+
+/** O que o trabalho tem, lido do documento dele. */
+export function oQueOTrabalhoTem(t: Partial<Pick<Trabalho, "documento">>): OQueOTrabalhoTem | undefined {
+  // Sem o documento (uma conta só com o modelo), não se sabe: tudo o que muda o PDF é perguntado.
+  return t.documento && { paginaDeTitulo: t.documento.blocos.some((b) => b.tipo === "paginaDeTitulo") };
+}
+
+const DA_PAGINA_DE_TITULO = "abertura.paginaDeTitulo";
+/** O modo do artigo também decide o cabeçalho com o título curto (a APA), mesmo sem a página de título. */
+const MODO_DO_ARTIGO = "modo quando o trabalho é artigo";
+
+/** A mudança não muda este trabalho (R8f): entra sozinha. */
+function naoAfetaOTrabalho(elemento: string, propriedade: string, tem: OQueOTrabalhoTem | undefined): boolean {
+  if (propriedade === "existe" && elemento.startsWith("abertura.")) return true;
+  // A página nova entre os blocos da Abertura fica na lista do trabalho, como as quebras (R3g-1): o modelo só a decide
+  // quando a pessoa põe um bloco.
+  if (propriedade === "página nova" && (elemento === "abertura" || elemento.startsWith("abertura."))) return true;
+  if (!tem || tem.paginaDeTitulo) return false;
+  const daPagina = elemento === DA_PAGINA_DE_TITULO || elemento.startsWith(`${DA_PAGINA_DE_TITULO}.`);
+  return daPagina && propriedade !== MODO_DO_ARTIGO;
+}
+
 /** A cadeia de agora com as revisões da cópia (e os modelos que saíram dela, no fim). */
 function revisoes(copia: ModeloResolvido, atual: ModeloResolvido): RevisaoNaCadeia[] {
   const antes = new Map(copia.cadeia.map((c) => [c.id, c]));
@@ -265,7 +302,7 @@ interface Comparacao {
   algumaCoisa: boolean;
 }
 
-function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Record<string, string>): Comparacao {
+function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Record<string, string>, tem?: OQueOTrabalhoTem): Comparacao {
   const recusadas = copia.recusadas ?? [];
   const perguntar: Mudanca[] = [];
   const manter = new Set<string>();
@@ -295,7 +332,7 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
     const escolha = escolhaDoTrabalho(ajustes, elemento, propriedade);
     const mesmoTexto = (antes?.texto ?? null) === (depois?.texto ?? null);
     const situacaoIgual = !antes || !depois || mesmaSituacao(antes.situacao, depois.situacao);
-    if (soAnotacao(elemento, propriedade) || (mesmoTexto && (situacaoIgual || escolha === undefined))) {
+    if (soAnotacao(elemento, propriedade) || naoAfetaOTrabalho(elemento, propriedade, tem) || (mesmoTexto && (situacaoIgual || escolha === undefined))) {
       sozinhas++;
       continue;
     }
@@ -379,8 +416,8 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
  * uma revisão nova sem diferença, um modelo renomeado), `perguntar` vem
  * vazia: o Apud aplica sozinho, com aplicarMudancas(copia, atual, []).
  */
-export function oQueMudou(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Record<string, string> = {}): ModeloMudou | undefined {
-  const c = comparar(copia, atual, ajustes);
+export function oQueMudou(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Record<string, string> = {}, tem?: OQueOTrabalhoTem): ModeloMudou | undefined {
+  const c = comparar(copia, atual, ajustes, tem);
   return c.algumaCoisa ? c.mudou : undefined;
 }
 
@@ -395,8 +432,14 @@ export function oQueMudou(copia: ModeloResolvido, atual: ModeloResolvido, ajuste
  * A ficha e a cadeia passam a ser as de agora: na próxima vez, só uma
  * revisão nova (ou um valor recusado que mudou de novo) faz o Apud perguntar.
  */
-export function aplicarMudancas(copia: ModeloResolvido, atual: ModeloResolvido, aceitas: Iterable<string>, ajustes: Record<string, string> = {}): ModeloResolvido {
-  const { mudou, manter, recusasQueFicam } = comparar(copia, atual, ajustes);
+export function aplicarMudancas(
+  copia: ModeloResolvido,
+  atual: ModeloResolvido,
+  aceitas: Iterable<string>,
+  ajustes: Record<string, string> = {},
+  tem?: OQueOTrabalhoTem,
+): ModeloResolvido {
+  const { mudou, manter, recusasQueFicam } = comparar(copia, atual, ajustes, tem);
   const sim = new Set(aceitas);
   const recusadasAgora: Recusada[] = [...recusasQueFicam];
   const deVolta = new Set(manter);
@@ -487,9 +530,12 @@ export function modeloAtualDaCopia(
   return achado && achado.identificacao.id === id ? achado : undefined;
 }
 
-/** O que mudou no modelo de um trabalho, com as escolhas dele (oQueMudou). */
-export function oQueMudouNoTrabalho(t: Pick<Trabalho, "modelo" | "ajustes">, atual: ModeloResolvido): ModeloMudou | undefined {
-  return oQueMudou(t.modelo, atual, t.ajustes[t.modelo.identificacao.nome] ?? {});
+/**
+ * O que mudou no modelo de um trabalho, com as escolhas dele (oQueMudou). Com o documento, o que não o afeta entra
+ * sozinho (R8f).
+ */
+export function oQueMudouNoTrabalho(t: Pick<Trabalho, "modelo" | "ajustes"> & Partial<Pick<Trabalho, "documento">>, atual: ModeloResolvido): ModeloMudou | undefined {
+  return oQueMudou(t.modelo, atual, t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento ? oQueOTrabalhoTem({ documento: t.documento }) : undefined);
 }
 
 /**
@@ -506,7 +552,7 @@ export function trabalhoComModeloNovo(t: Trabalho, atual: ModeloResolvido, aceit
   const nomeAntes = t.modelo.identificacao.nome;
   const nomeAgora = atual.identificacao.nome;
   const doModelo = t.ajustes[nomeAntes] ?? {};
-  const modelo = aplicarMudancas(t.modelo, atual, aceitas, doModelo);
+  const modelo = aplicarMudancas(t.modelo, atual, aceitas, doModelo, oQueOTrabalhoTem(t));
   const ficam: Record<string, string> = {};
   const escolhasQueSairam: string[] = [];
   for (const [chave, valor] of Object.entries(doModelo)) {

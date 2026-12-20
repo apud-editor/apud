@@ -3,7 +3,7 @@
 // "+ Adicionar" (`opcoesDeAdicionar`), também para os idiomas do resumo e as listas de ilustrações. O que já está na
 // abertura e é único mostra "ir até". Quem põe a peça (no lugar da norma, com o foco nela) é a própria Abertura.
 
-import { ORDEM_DA_ABERTURA, TIPOS_SOLTOS_DA_ABERTURA, type Abertura, type RotulosDoResumo, type TipoDaAbertura } from "../documento/modelo";
+import { ORDEM_DA_ABERTURA, TIPOS_SOLTOS_DA_ABERTURA, type Abertura, type RotulosDoResumo, type TipoDaAbertura, type TipoDeTrabalho } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { NOMES_DA_ABERTURA, opcoesDeAdicionar } from "./abertura";
 
@@ -57,8 +57,8 @@ const PALAVRAS: Partial<Record<TipoDaAbertura, string[]>> = {
  * As peças da Abertura para a lista de inserir, na ordem da norma: o que dá para pôr (`opcoesDeAdicionar`) e, com "ir até", o
  * que já está na abertura e é único. Uma peça só da lista de cima (uma capa que já existe) não se repete.
  */
-export function pecasDaAbertura(abertura: Abertura, modelo: ModeloResolvido): PecaDaAbertura[] {
-  const opcoes = opcoesDeAdicionar(abertura, modelo);
+export function pecasDaAbertura(abertura: Abertura, modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeTrabalho): PecaDaAbertura[] {
+  const opcoes = opcoesDeAdicionar(abertura, modelo, tipoDoTrabalho);
   const saida: PecaDaAbertura[] = [];
   const buscas = (tipo: TipoDaAbertura, ...mais: string[]) => [...(PALAVRAS[tipo] ?? []), ...mais];
   for (const tipo of [...ORDEM_DA_ABERTURA, ...TIPOS_SOLTOS_DA_ABERTURA]) {

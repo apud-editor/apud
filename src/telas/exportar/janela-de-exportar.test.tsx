@@ -195,4 +195,23 @@ describe("a janela Exportar", () => {
       expect((botao("Montando o Markdown…") as HTMLButtonElement).disabled).toBe(true);
     });
   });
+
+  // R8f (linha 55, pergunta 10): a linha discreta das obras com dados faltando.
+  it("com obras com dados faltando, uma linha diz quantas, com “Ver”, que não impede salvar; sem nenhuma, não há linha", async () => {
+    const ver = vi.fn();
+    await abrir({ obrasComFalta: 5, aoVerObrasComFalta: ver });
+    const linha = doc().querySelector(".ex-faltam")!;
+    expect(linha.textContent).toBe("5 obras com dados faltando·Ver");
+    await m.clicar(botao("Ver as obras com dados faltando"));
+    expect(ver).toHaveBeenCalledTimes(1);
+    await enviar();
+    expect(salvar).toHaveBeenCalled();
+    await abrir({ obrasComFalta: 1, aoVerObrasComFalta: ver });
+    expect(doc().querySelector(".ex-faltam")!.textContent).toContain("1 obra com dados faltando");
+    await abrir({ obrasComFalta: 0, aoVerObrasComFalta: ver });
+    expect(doc().querySelector(".ex-faltam")).toBeNull();
+    // Na tela Trabalhos (o "Exportar…" do ⋯), sem a coluna Referências, a linha não aparece.
+    await abrir({ obrasComFalta: 3 });
+    expect(doc().querySelector(".ex-faltam")).toBeNull();
+  });
 });

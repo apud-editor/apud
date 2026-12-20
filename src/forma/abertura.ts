@@ -25,8 +25,10 @@ import {
   type Resumo,
   type TextoDaAbertura,
   type TipoDaAbertura,
+  type TipoDeTrabalho,
 } from "../documento/modelo";
-import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
+import { comoArtigo, descricaoDoTipo } from "../documento/tipos-de-trabalho";
+import { MENOS_EM_ARTIGO, SO_EM_ARTIGO } from "../perfis/valores";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import { ehPortugues, palavraNoIdioma, type TraducaoDoModelo } from "../modelos/idiomas";
@@ -92,9 +94,12 @@ export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = 
  * ficha, errata, folha de aprovação, dedicatória, epígrafe, agradecimentos,
  * listas nem sumário.
  */
-export function pedidoNoModelo(modelo: ModeloResolvido) {
+export function pedidoNoModelo(modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeTrabalho) {
   return (e: ElementoDaAbertura["tipo"]) => {
     const v = valorEfetivo(modelo, ELEMENTO_DA_ABERTURA[e], "existe")?.valor;
+    // R8f: "só em artigo" (a página de título da ABNT: o título e a autoria no alto do artigo, NBR 6022). Sem o tipo do
+    // trabalho, não pede.
+    if (v?.tipo === "opcao" && v.valor === SO_EM_ARTIGO) return !!tipoDoTrabalho && comoArtigo(tipoDoTrabalho);
     return v?.tipo === "simnao" && v.valor;
   };
 }
@@ -202,10 +207,15 @@ export const PODEM_FICAR_SEM_PAGINA_NOVA: ReadonlySet<TipoDaAbertura> = new Set(
   "sumario",
 ]);
 
-/** Se o elemento começa numa página nova: o modelo diz (Abertura › página nova) e o bloco pode ter um "só este". */
-export function comecaEmPaginaNovaNaAbertura(modelo: ModeloResolvido, tipo: TipoDaAbertura, excecoes?: Excecoes): boolean {
+/**
+ * Se o elemento começa numa página nova: o modelo diz (Abertura › página nova) e o bloco pode ter um "só este". Com
+ * "menos em artigo" (R8f: o resumo do artigo em ABNT, logo abaixo do título e da autoria, NBR 6022), o tipo do trabalho
+ * decide; sem o tipo, vale como "sim".
+ */
+export function comecaEmPaginaNovaNaAbertura(modelo: ModeloResolvido, tipo: TipoDaAbertura, excecoes?: Excecoes, tipoDoTrabalho?: TipoDeTrabalho): boolean {
   if (!PODEM_FICAR_SEM_PAGINA_NOVA.has(tipo)) return true;
   const v = valorNoBloco(modelo, ELEMENTO_DA_ABERTURA[tipo], "página nova", excecoes)?.valor;
+  if (v?.tipo === "opcao" && v.valor === MENOS_EM_ARTIGO) return !tipoDoTrabalho || !comoArtigo(tipoDoTrabalho);
   return v?.tipo === "simnao" ? v.valor : true;
 }
 
@@ -511,6 +521,15 @@ export function sobrenomeNoCabecalho(modelo: ModeloResolvido, d: DadosDoTrabalho
 export function paginaDeTituloPropria(modelo: ModeloResolvido): boolean {
   const v = valorEfetivo(modelo, "abertura.paginaDeTitulo", "ocupa uma página própria")?.valor;
   return v?.tipo === "simnao" ? v.valor : true;
+}
+
+/**
+ * Um trabalho novo deste tipo começa com o título e a autoria no alto do texto (R8f: o artigo em ABNT, NBR 6022): o
+ * modelo pede a página de título para o tipo, e ela não ocupa uma página própria. A folha da janela "Novo trabalho" mostra
+ * os autores embaixo do título quando é assim.
+ */
+export function tituloNoAltoDoTexto(modelo: ModeloResolvido, tipo: TipoDeTrabalho): boolean {
+  return pedidoNoModelo(modelo, tipo)("paginaDeTitulo") && !paginaDeTituloPropria(modelo);
 }
 
 /** Se o cabeçalho mostra o título curto, pelo modelo e pelo modo da página de título. */

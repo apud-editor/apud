@@ -184,13 +184,16 @@
 //      no texto" no tamanho e na entrelinha (nas escolhas do trabalho e no
 //      modelo, nunca no "só este"). Sem conversão. Detalhes em
 //      src/arquivos/formato.ts.
+//  53. Parte R8f. O documento é o mesmo da 52; a cópia do modelo ganha "só em
+//      artigo" e "menos em artigo" na Abertura (o artigo em ABNT). Sem
+//      conversão. Detalhes em src/arquivos/formato.ts.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 52;
+export const VERSAO_DO_FORMATO = 53;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

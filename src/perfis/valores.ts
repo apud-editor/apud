@@ -209,6 +209,52 @@ export function simNao(): TipoValor {
   };
 }
 
+/** O terceiro valor de `simNaoOuSoEmArtigo`. */
+export const SO_EM_ARTIGO = "só em artigo";
+
+/**
+ * "sim", "não" ou "só em artigo" (R8f): o "existe" da página de título. A ABNT põe o título e a autoria no alto do
+ * artigo (NBR 6022) e não os põe numa página de título no trabalho acadêmico. O "sim" e o "não" são lidos como no
+ * `simNao` (o mesmo valor, para a cópia do modelo de um trabalho de antes continuar igual); o terceiro vale em qualquer
+ * modelo, como o "menos em artigo" da página nova.
+ */
+export function simNaoOuSoEmArtigo(): TipoValor {
+  const base = simNao();
+  return {
+    descricao: "sim, não ou só em artigo",
+    permiteEscolha: true,
+    opcoes: ["sim", "não", SO_EM_ARTIGO],
+    ler(texto, regra) {
+      if (igual(texto, SO_EM_ARTIGO)) return { ok: true, valor: { tipo: "opcao", valor: SO_EM_ARTIGO }, texto: SO_EM_ARTIGO };
+      const lido = base.ler(texto, regra);
+      return lido.ok ? lido : { ok: false, erro: `“${regra}” precisa ser “sim”, “não” ou “${SO_EM_ARTIGO}”.` };
+    },
+  };
+}
+
+/** O terceiro valor de `simNaoOuMenosEmArtigo`, o mesmo da página nova dos títulos. */
+export const MENOS_EM_ARTIGO = "menos em artigo";
+
+/**
+ * "sim", "não" ou "menos em artigo" (R8f): a página nova da Abertura. A ABNT põe o resumo do artigo logo abaixo do
+ * título e da autoria, na mesma página (NBR 6022), e numa página nova no trabalho acadêmico (NBR 14724). O "sim" e o
+ * "não" são lidos como no `simNao` (a cópia do modelo de um trabalho de antes continua igual); o terceiro vale em
+ * qualquer modelo, como o "menos em artigo" da seção primária.
+ */
+export function simNaoOuMenosEmArtigo(): TipoValor {
+  const base = simNao();
+  return {
+    descricao: "sim, não ou menos em artigo",
+    permiteEscolha: true,
+    opcoes: ["sim", "não", MENOS_EM_ARTIGO],
+    ler(texto, regra) {
+      if (igual(texto, MENOS_EM_ARTIGO)) return { ok: true, valor: { tipo: "opcao", valor: MENOS_EM_ARTIGO }, texto: MENOS_EM_ARTIGO };
+      const lido = base.ler(texto, regra);
+      return lido.ok ? lido : { ok: false, erro: `“${regra}” precisa ser “sim”, “não” ou “${MENOS_EM_ARTIGO}”.` };
+    },
+  };
+}
+
 /** Texto livre: rótulos como "Palavras-chave:" ou termos como "[S. l.]". */
 export function texto(): TipoValor {
   return {

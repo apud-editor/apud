@@ -229,8 +229,8 @@ describe("menus do cabeçalho", () => {
   it("Referências: o texto do item muda conforme o painel está aberto", () => {
     const fechado = menu("referencias").itens;
     const aberto = menu("referencias", { painelAberto: "referencias" }).itens;
-    expect(rotulos(fechado)).toContain("Abrir a lista de referências");
-    expect(rotulos(aberto)).toContain("Fechar a lista de referências");
+    expect(rotulos(fechado)).toContain("Abrir Referências");
+    expect(rotulos(aberto)).toContain("Fechar Referências");
     expect(fechado.find((i) => i.id === "lista")).toMatchObject({ atalho: "Alt+R" });
   });
 
@@ -245,6 +245,33 @@ describe("menus do cabeçalho", () => {
   it("as escolhas do autor só aparecem se a norma tiver", () => {
     expect(rotulos(menu("referencias", { temEscolhasDoAutor: false }).itens)).not.toContain("Escolhas do autor…");
     expect(rotulos(menu("referencias").itens)).toContain("Escolhas do autor…");
+  });
+
+  it("Arquivo: “Novo trabalho…” (Ctrl+N), “Duplicar” e “Mostrar na pasta” logo depois de Voltar, só com quem os faça (R8f)", () => {
+    const aoNovoTrabalho = vi.fn();
+    const aoDuplicar = vi.fn();
+    const aoMostrarNaPasta = vi.fn();
+    const arquivo = montarMenus(contexto({ aoNovoTrabalho, aoDuplicar, aoMostrarNaPasta }))[0].itens;
+    expect(arquivo.slice(0, 4).map((i) => i.id)).toEqual(["voltar", "novo-trabalho", "duplicar", "mostrar-na-pasta"]);
+    expect(arquivo[1]).toMatchObject({ rotulo: "Novo trabalho…", atalho: "Ctrl+N" });
+    for (const [i, f] of [[1, aoNovoTrabalho], [2, aoDuplicar], [3, aoMostrarNaPasta]] as const) {
+      const item = arquivo[i];
+      if (item.tipo === "acao") item.aoEscolher();
+      expect(f).toHaveBeenCalledOnce();
+    }
+    // No navegador (sem o programa instalado), "Mostrar na pasta" não aparece.
+    expect(montarMenus(contexto({ aoNovoTrabalho, aoDuplicar }))[0].itens.map((i) => i.id)).not.toContain("mostrar-na-pasta");
+  });
+
+  it("Ajuda é o último menu, com “Atalhos do teclado” (F1) e “Sobre o Apud” (R8f)", () => {
+    const aoPedirAjuda = vi.fn();
+    const menus = montarMenus(contexto({ aoPedirAjuda }));
+    expect(menus.map((m) => m.rotulo)).toEqual(["Arquivo", "Editar", "Exibir", "Inserir", "Modelo", "Referências", "Ajuda"]);
+    const ajuda = menus[menus.length - 1].itens;
+    expect(rotulos(ajuda)).toEqual(["Atalhos do teclado", "Sobre o Apud"]);
+    expect(ajuda[0]).toMatchObject({ atalho: "F1" });
+    for (const item of ajuda) if (item.tipo === "acao") item.aoEscolher();
+    expect(aoPedirAjuda.mock.calls).toEqual([["atalhos"], ["sobre"]]);
   });
 
   it("os ids dos itens não se repetem dentro de um menu", () => {

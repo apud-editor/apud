@@ -1,5 +1,6 @@
 // Parte 5a: o crédito do citeproc-js na tela de início (licença CPAL) e a janela "Sobre o Apud".
 
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Painel from "./Painel";
@@ -16,9 +17,19 @@ describe("o crédito do citeproc-js (CPAL, decisão 9)", () => {
     const html = renderToStaticMarkup(<Painel aoAbrir={nada} temaEscolhido="claro" aoEscolherTema={nada} />);
     expect(html).toContain(CREDITO_DO_CITEPROC);
     expect(html).toContain(">Sobre o Apud</span></button>");
-    // No pé do que rola, depois de toda a tela (a CPAL pede o crédito em lugar visível, nunca menos que outros créditos).
+    // Preso ao pé da tela, fora do que rola, nas três abas (R8f, linha 45): a CPAL pede o crédito em lugar visível,
+    // nunca menos que outros créditos, e ele não pode sair nem sumir.
     expect(html).toContain('class="sb-credito"');
-    expect(html.indexOf('class="sb-credito"')).toBeGreaterThan(html.indexOf("tt-conteudo__miolo"));
+    expect(html).toMatch(/<\/main><footer class="tt-pe"><p class="sb-credito">/);
+  });
+
+  it("o pé não rola e o crédito é cinza (R8f, linha 45)", () => {
+    const css = readFileSync("src/estilo/sobre.css", "utf8");
+    const regra = (seletor: string) => css.slice(css.indexOf(`${seletor} {`), css.indexOf("}", css.indexOf(`${seletor} {`)));
+    expect(regra(".tt-pe")).toMatch(/flex: none;/);
+    expect(regra(".tt-pe > .sb-credito")).toMatch(/color: var\(--texto-2\);/);
+    // A tela de início é uma coluna que não rola: só a área do meio (.tt-conteudo) rola, e o pé fica embaixo dela.
+    expect(readFileSync("src/estilo/trabalhos.css", "utf8")).toMatch(/\.tt-conteudo \{\s*flex: 1;\s*min-height: 0;\s*overflow-y: auto;/);
   });
 
   it("a linha sozinha", () => {

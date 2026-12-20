@@ -34,7 +34,7 @@ import { REGRAS_DE_CITACAO } from "./citacoes";
 import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
 import { IDIOMAS_DO_APUD, PALAVRAS_DOS_IDIOMAS } from "./palavras-dos-idiomas";
-import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
+import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, simNaoOuSoEmArtigo, simNaoOuMenosEmArtigo, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
 import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, ouComoNoTexto, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum } from "./valores";
 
@@ -776,8 +776,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     propriedades: [
       // Cada elemento começa numa página nova. Nos que não ocupam a folha inteira
       // (agradecimentos, resumos, sumário), a pessoa pode tirar a página nova de um
-      // bloco ("só este"), por exemplo para pôr dois resumos na mesma página.
-      opcoes("página nova", simNao()),
+      // bloco ("só este"), por exemplo para pôr dois resumos na mesma página. R8f: "menos em artigo" (o resumo do
+      // artigo em ABNT fica logo abaixo do título e da autoria, NBR 6022).
+      opcoes("página nova", simNaoOuMenosEmArtigo()),
       // 3n-1b (decisão 38, item 9): o texto começa numa página nova depois da Abertura, ou logo depois do último
       // elemento que não ocupa a folha inteira (o resumo do artigo, NBR 6022).
       opcoes("texto em página nova", opcao(...PAGINA_NOVA)),
@@ -828,7 +829,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     pai: "abertura",
     descricao: "A página de título (APA), com as peças em três faixas: Topo, Meio e Pé.",
     propriedades: [
-      existe(),
+      // R8f: "só em artigo" (a ABNT: o título e a autoria no alto do artigo, NBR 6022). Vale em qualquer modelo.
+      opcoes("existe", simNaoOuSoEmArtigo()),
       opcoes("modo quando o trabalho é artigo", opcao("estudante", "profissional")),
       // As peças que a página de título mostra em cada modo, até a pessoa
       // arrumar a página (etapa 3h): a nota do autor vai para o Pé; o resto,

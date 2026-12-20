@@ -1,0 +1,145 @@
+// A lista da janela "Atalhos do teclado" (R8f, linha 71 da lista final; pergunta 13): o menu Ajuda e o F1.
+//
+// A lista vem do código: cada tecla é a constante que o atalho usa (src/telas/atalhos.ts, src/editor/atalhos-do-tipo.ts,
+// a lista de inserir), e não um texto escrito de novo aqui. O teste ao lado (lista-de-atalhos.test.ts) procura no código
+// os atalhos que existem (as constantes e as teclas dos editores) e avisa quando um deles não está nesta lista.
+//
+// Cinco grupos curtos, na ordem do trabalho: escrever, inserir, citar, ver e o programa. Aqui fica só a lista, sem tela.
+
+import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
+import { ATALHO_DO_TIPO } from "../../editor/atalhos-do-tipo";
+import {
+  ATALHO_DA_NOTA,
+  ATALHO_DA_TABELA,
+  ATALHO_DAS_CONFIGURACOES,
+  ATALHO_DAS_PREFERENCIAS,
+  ATALHO_DE_EXPORTAR,
+  ATALHO_DE_SALVAR,
+  ATALHO_DE_VER_ELEMENTOS,
+  ATALHO_DO_FOCO,
+  ATALHO_DO_IDIOMA,
+  ATALHO_DO_TERMO,
+  ATALHO_DOS_AJUSTES,
+  ATALHOS_DO_COLAR,
+  ATALHOS_DOS_PAINEIS,
+  ATALHO_DE_NOVO_TRABALHO,
+  ATALHO_DOS_ATALHOS,
+} from "../atalhos";
+import { SINAL_DA_REFERENCIA } from "../../editor/referencia-cruzada";
+import { ITENS_DE_INSERIR } from "../../editor/lista-de-inserir";
+
+export interface AtalhoNaLista {
+  /** O que o atalho faz, como a pessoa diria ("Nota de rodapé"). */
+  acao: string;
+  /** As teclas de cada atalho, como o menu as escreve ("Ctrl+Shift+1"): o teste confere a lista contra o código. */
+  teclas: readonly string[];
+  /** Como as teclas se mostram, quando não é só uma ("Ctrl+Shift+1 a 5"). Sem isto, elas juntas com " e ". */
+  comoSeMostra?: string;
+  /** Palavras a mais para a busca ("negrito" acha "Ctrl+B" também por "destaque"). */
+  buscas?: string[];
+}
+
+export interface GrupoDeAtalhos {
+  id: "escrever" | "inserir" | "citar" | "ver" | "programa";
+  nome: string;
+  atalhos: AtalhoNaLista[];
+}
+
+/** O atalho de um item da lista de inserir (a quebra de página e o espaço moram lá). */
+const doInserir = (id: string) => ITENS_DE_INSERIR.find((i) => i.id === id)?.atalho ?? "";
+
+const T = ATALHO_DO_TIPO;
+
+export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
+  {
+    id: "escrever",
+    nome: "Escrever",
+    atalhos: [
+      { acao: "Desfazer e refazer", teclas: ["Ctrl+Z", "Ctrl+Y", "Ctrl+Shift+Z"], comoSeMostra: "Ctrl+Z e Ctrl+Y" },
+      { acao: "Colar", teclas: [ATALHOS_DO_COLAR.colar] },
+      { acao: "Colar só o texto", teclas: [ATALHOS_DO_COLAR.soOTexto], buscas: ["sem formatação"] },
+      { acao: "Negrito e itálico", teclas: ["Ctrl+B", "Ctrl+I"], buscas: ["destaque"] },
+      { acao: "Sobrescrito", teclas: ["Ctrl+."], buscas: ["expoente"] },
+      { acao: "Parágrafo", teclas: [T.texto], buscas: ["tipo do bloco", "texto"] },
+      { acao: "Título 1 a 5", teclas: [T.titulo1, T.titulo2, T.titulo3, T.titulo4, T.titulo5], comoSeMostra: `${T.titulo1} a 5`, buscas: ["tipo do bloco", "seção", "capítulo"] },
+      { acao: "Citação longa", teclas: [T.citacao], buscas: ["tipo do bloco", "recuo"] },
+      { acao: "Lista e lista em sequência", teclas: [T.lista, T.listaNumerada], comoSeMostra: `${T.lista} e 8`, buscas: ["tipo do bloco", "marcadores", "numerada"] },
+      { acao: "Outro parágrafo na citação ou no item da lista", teclas: ["Shift+Enter"] },
+      { acao: "Sair do bloco para o parágrafo de baixo", teclas: ["Alt+Enter"], buscas: ["tabela", "figura", "citação"] },
+      { acao: "Levar o bloco para cima ou para baixo", teclas: ["Alt+↑", "Alt+↓"], buscas: ["mover"] },
+      { acao: "Localizar e substituir", teclas: ["Ctrl+F", "Ctrl+H"], buscas: ["procurar", "buscar", "trocar"] },
+    ],
+  },
+  {
+    id: "inserir",
+    nome: "Inserir",
+    atalhos: [
+      { acao: "A lista do que inserir", teclas: ["/"], comoSeMostra: "/ no começo da linha", buscas: ["barra"] },
+      { acao: "Nota de rodapé", teclas: [ATALHO_DA_NOTA.texto] },
+      { acao: "Tabela", teclas: [ATALHO_DA_TABELA.texto] },
+      { acao: "Quebra de página", teclas: [doInserir("quebra")], buscas: ["página nova"] },
+      { acao: "Espaço entre blocos", teclas: [doInserir("espaco")], buscas: ["linha em branco"] },
+      { acao: "Marcar no índice", teclas: [ATALHO_DO_TERMO.texto], buscas: ["índice remissivo", "termo"] },
+      { acao: "Idioma do trecho", teclas: [ATALHO_DO_IDIOMA.texto], buscas: ["língua", "estrangeiro"] },
+    ],
+  },
+  {
+    id: "citar",
+    nome: "Citar",
+    atalhos: [
+      { acao: "Citar uma obra", teclas: ["@"], buscas: ["citação", "referência", "arroba"] },
+      { acao: "Mais uma obra na mesma citação", teclas: [";"], comoSeMostra: "; logo depois da citação", buscas: ["ponto e vírgula"] },
+      { acao: "Remeter a uma figura, tabela ou seção", teclas: [SINAL_DA_REFERENCIA], buscas: ["remissão", "referência cruzada"] },
+      { acao: "Ajustes do bloco (o ⚙)", teclas: [ATALHO_DOS_AJUSTES.texto], buscas: ["engrenagem", "só este"] },
+    ],
+  },
+  {
+    id: "ver",
+    nome: "Ver",
+    atalhos: [
+      { acao: "Estrutura", teclas: [ATALHO_DA_ESTRUTURA.texto], buscas: ["sumário", "títulos"] },
+      { acao: "Prévia", teclas: [ATALHOS_DOS_PAINEIS.previa.texto], buscas: ["pdf"] },
+      { acao: "Referências", teclas: [ATALHOS_DOS_PAINEIS.referencias.texto], buscas: ["obras", "coluna"] },
+      { acao: "Opções do bloco", teclas: [ATALHOS_DOS_PAINEIS.ajustes.texto] },
+      { acao: "Ver elementos", teclas: [ATALHO_DE_VER_ELEMENTOS.texto] },
+      { acao: "Modo foco (Esc sai)", teclas: [ATALHO_DO_FOCO.texto, "Esc"], comoSeMostra: ATALHO_DO_FOCO.texto, buscas: ["tela cheia", "concentrar"] },
+    ],
+  },
+  {
+    id: "programa",
+    nome: "O programa",
+    atalhos: [
+      { acao: "Novo trabalho", teclas: [ATALHO_DE_NOVO_TRABALHO.texto], buscas: ["criar"] },
+      { acao: "Salvar agora", teclas: [ATALHO_DE_SALVAR.texto], buscas: ["gravar"] },
+      { acao: "Exportar", teclas: [ATALHO_DE_EXPORTAR.texto], buscas: ["pdf", "word", "markdown"] },
+      { acao: "Configurações do trabalho", teclas: [ATALHO_DAS_CONFIGURACOES.texto] },
+      { acao: "Preferências", teclas: [ATALHO_DAS_PREFERENCIAS.texto], buscas: ["tema", "corretor"] },
+      { acao: "Ir de área em área da tela", teclas: ["F6", "Shift+F6"], comoSeMostra: "F6 e Shift+F6", buscas: ["moldura", "foco", "estrutura", "coluna"] },
+      { acao: "Abrir o menu ⋯ do que está escolhido", teclas: ["Shift+F10"], buscas: ["mais opções", "botão direito"] },
+      { acao: "Renomear (nas listas de trabalhos, modelos e obras)", teclas: ["F2"], buscas: ["nome"] },
+      { acao: "Apagar o que está escolhido (nas listas)", teclas: ["Delete"], buscas: ["excluir", "lixeira"] },
+      { acao: "Atalhos do teclado", teclas: [ATALHO_DOS_ATALHOS.texto], buscas: ["ajuda"] },
+    ],
+  },
+];
+
+/** Como as teclas de um atalho se mostram na janela. */
+export const teclasNaTela = (a: AtalhoNaLista) => a.comoSeMostra ?? a.teclas.join(" e ");
+
+/** Sem acento e em minúsculas, para a busca. */
+const simples = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Os grupos com os atalhos que a busca acha (pelo que faz, pelas teclas ou pelas palavras a mais); sem busca, todos. */
+export function buscarAtalhos(consulta: string, grupos: readonly GrupoDeAtalhos[] = GRUPOS_DE_ATALHOS): GrupoDeAtalhos[] {
+  const palavras = simples(consulta).split(/\s+/).filter(Boolean);
+  if (!palavras.length) return [...grupos];
+  return grupos
+    .map((g) => ({
+      ...g,
+      atalhos: g.atalhos.filter((a) => {
+        const onde = simples([a.acao, teclasNaTela(a), ...a.teclas, g.nome, ...(a.buscas ?? [])].join(" "));
+        return palavras.every((p) => onde.includes(p));
+      }),
+    }))
+    .filter((g) => g.atalhos.length > 0);
+}

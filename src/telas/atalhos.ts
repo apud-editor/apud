@@ -131,3 +131,20 @@ export const ATALHO_DAS_PREFERENCIAS = { codigo: "Comma", texto: "Ctrl+Shift+," 
 export function ehAtalhoDasPreferencias(t: Tecla): boolean {
   return (t.ctrlKey || t.metaKey) && !t.altKey && t.shiftKey && !t.repeat && t.code === ATALHO_DAS_PREFERENCIAS.codigo;
 }
+
+/**
+ * Ctrl+N: "Novo trabalho…" (R3e na tela Trabalhos; R8f, linha 72: também no trabalho aberto, pelo menu Arquivo). Nunca
+ * abre outra janela do navegador embutido. Pelo código da tecla (KeyN), em qualquer teclado; sem Alt (o AltGr) nem Shift.
+ */
+export const ATALHO_DE_NOVO_TRABALHO = { codigo: "KeyN", texto: "Ctrl+N" };
+
+export function ehAtalhoDeNovoTrabalho(t: Tecla): boolean {
+  return (t.ctrlKey || t.metaKey) && !t.altKey && !t.shiftKey && t.code === ATALHO_DE_NOVO_TRABALHO.codigo;
+}
+
+/** F1: a janela "Atalhos do teclado" (R8f, linha 71), em todas as telas: o trabalho, Trabalhos, Biblioteca e Modelos. */
+export const ATALHO_DOS_ATALHOS = { codigo: "F1", texto: "F1" };
+
+export function ehAtalhoDosAtalhos(t: Tecla): boolean {
+  return !t.ctrlKey && !t.altKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DOS_ATALHOS.codigo;
+}

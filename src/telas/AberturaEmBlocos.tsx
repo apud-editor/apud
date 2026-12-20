@@ -36,6 +36,7 @@ import {
   type Resumo,
   type RotulosDoResumo,
   type TipoDaAbertura,
+  type TipoDeTrabalho,
   type TrechoDeTexto,
   IDIOMA_OUTRO,
 } from "../documento/modelo";
@@ -215,7 +216,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     if (acao === "desfazer") desfazer();
     else refazer();
   };
-  const opcoes = opcoesDeAdicionar(abertura, modelo);
+  const opcoes = opcoesDeAdicionar(abertura, modelo, dados.tipo);
   const blocos = abertura.blocos;
   // Depois de pôr um bloco, o cursor vai para o primeiro campo dele.
   const focarDepois = useRef<string | null>(null);
@@ -403,8 +404,8 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   const mudarBloco = (indice: number, fazer: (b: BlocoDaAbertura) => BlocoDaAbertura, redesenhar = false) =>
     aoMudar((a) => ({ ...a, blocos: a.blocos.map((b, i) => (i === indice ? fazer(b) : b)) }), redesenhar, redesenhar ? undefined : `bloco:${indice}`);
 
-  const linhas = linhasDePaginaNova(blocos, modelo);
-  const vaos = aberta ? opcoesEntreOsCartoes(abertura, modelo) : [];
+  const linhas = linhasDePaginaNova(blocos, modelo, dados.tipo);
+  const vaos = aberta ? opcoesEntreOsCartoes(abertura, modelo, dados.tipo) : [];
 
   // O cartão selecionado (R6c): o que tem o foco ou o clique. Leva o contorno do bloco selecionado, e o Delete o tira.
   const [selecionado, setSelecionado] = useState<string | null>(null);
@@ -459,7 +460,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   /** O que o "+" de um vão faz. */
   const escolherNoVao = (o: OpcaoEntre) => {
     if (o.tipo === "elemento") return adicionar(o.elemento, o.idioma, o.rotulos, o.especie);
-    if (o.tipo === "quebra") return mudarBloco(o.antesDe, (x) => comPaginaNova(x, modelo, true), true);
+    if (o.tipo === "quebra") return mudarBloco(o.antesDe, (x) => comPaginaNova(x, modelo, true, dados.tipo), true);
     // A página em branco: entra no lugar de sempre (depois da capa) e vai para depois do cartão do vão.
     setAberta(true);
     aoMudar((a) => {
@@ -531,7 +532,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
           const ancoras = ehBlocoSolto(b) ? ancorasDoSolto(blocos, i) : null;
           return (
             <div key={`${chave}:${versao}`} className={`ab-lugar ${arrasto?.de === i ? "arrastada" : ""} ${arrasto && arrasto.ancora === i ? "soltar-depois" : ""}`}>
-              {linha && <LinhaDePaginaNova podeSair={linha.podeSair} nome={nomeDoBlocoDaAbertura(b)} aoTirar={() => mudarBloco(i, (x) => comPaginaNova(x, modelo, false), true)} />}
+              {linha && <LinhaDePaginaNova podeSair={linha.podeSair} nome={nomeDoBlocoDaAbertura(b)} aoTirar={() => mudarBloco(i, (x) => comPaginaNova(x, modelo, false, dados.tipo), true)} />}
               <BlocoNaTela
                 chave={chave}
                 bloco={b}
@@ -704,7 +705,7 @@ function BlocoNaTela(p: PropsDoBloco) {
   const { bloco: b } = p;
   const nome = nomeDoBlocoDaAbertura(b);
   const situacao = situacaoDoBloco(b);
-  const nota = notaDaNorma(b, p.modelo, p.nomeDaNorma);
+  const nota = notaDaNorma(b, p.modelo, p.nomeDaNorma, p.dados.tipo);
   const base = useId();
   const pdf = usePdfPronto(b, p.imagens, p.aoMudar);
 
@@ -1329,7 +1330,7 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPron
         {b.tipo === "paginaDeTitulo" && p.aoMudarTodos && <PaginaPropriaNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
         {b.tipo === "sumario" && p.aoMudarTodos && <SumarioNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
         {temEscolhaDePaginaNova(b) && (
-          <PaginaNovaNoAjuste bloco={b} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer), true)} />
+          <PaginaNovaNoAjuste bloco={b} tipoDoTrabalho={p.dados.tipo} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer, p.dados.tipo), true)} />
         )}
         {/* O "PDF pronto" da página em branco mora aqui (o da capa e o da folha de rosto, no alto do cartão, R6c); com um
             PDF já em uso, o cartão tem o "Trocar" e o "Tirar". */}
@@ -1454,8 +1455,8 @@ export function SumarioNoAjuste({ modelo, aoMudarTodos }: { modelo: ModeloResolv
 }
 
 /** "Começar em página nova" no ⚙ (agradecimentos, resumos e sumário): só neste bloco. */
-function PaginaNovaNoAjuste({ bloco, modelo, aoMudar }: { bloco: BlocoDaAbertura; modelo: ModeloResolvido; aoMudar: (quer: boolean) => void }) {
-  const ligada = comecaEmPaginaNovaNaAbertura(modelo, bloco.tipo, bloco.excecoes);
+function PaginaNovaNoAjuste({ bloco, tipoDoTrabalho, modelo, aoMudar }: { bloco: BlocoDaAbertura; tipoDoTrabalho: TipoDeTrabalho; modelo: ModeloResolvido; aoMudar: (quer: boolean) => void }) {
+  const ligada = comecaEmPaginaNovaNaAbertura(modelo, bloco.tipo, bloco.excecoes, tipoDoTrabalho);
   const soEste = !!bloco.excecoes?.["página nova"];
   return (
     <>

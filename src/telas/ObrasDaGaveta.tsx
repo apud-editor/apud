@@ -38,6 +38,11 @@ interface Props {
   aoEditar: (obra: Referencia) => void;
   /** A obra que começa aberta: a que acabou de fechar o formulário de edição (o foco volta ao "Editar" dela; R8a). */
   abertaInicial?: string | null;
+  /**
+   * Só as obras com a etiqueta "faltam dados" (R8f, linha 55: o "Ver" da janela Exportar). Uma linha no alto diz o
+   * filtro, com "Mostrar todas", que o desfaz.
+   */
+  soAsQueFaltam?: { aoMostrarTodas: () => void };
   aoNovoCapitulo: (obra: Referencia) => void;
   aoMarcar?: (id: string, marca: ObraSemCitacao | null) => void;
   aoForaDaLista?: (id: string, fora: boolean) => void;
@@ -119,12 +124,13 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
   );
 }
 
-export default function ObrasDaGaveta({ obras, ordem, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, abertaInicial }: Props) {
+export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, abertaInicial, soAsQueFaltam }: Props) {
   const [aberta, setAberta] = useState<string | null>(abertaInicial ?? null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
   const [apagando, setApagando] = useState<string | null>(null);
-  const faltam = useFaltam(obras, estilo);
+  const faltam = useFaltam(todas, estilo);
+  const obras = useMemo(() => (soAsQueFaltam ? todas.filter((o) => faltam.has(o.id)) : todas), [todas, faltam, soAsQueFaltam]);
   const porId = useMemo(() => new Map(obras.map((o) => [o.id, o])), [obras]);
 
   // Uma obra apagada ou que a busca escondeu sai da escolha.
@@ -169,6 +175,14 @@ export default function ObrasDaGaveta({ obras, ordem, anos, citacoes, nosBlocos,
           </Botao>
           ) : null}
         </div>
+      )}
+      {soAsQueFaltam && (
+        <p className="obras-da-gaveta__filtro" role="status">
+          {obras.length === 0 ? "Nenhuma obra com dados faltando" : "Só as obras com dados faltando"}
+          <Botao variante="quieto" altura={24} onClick={soAsQueFaltam.aoMostrarTodas}>
+            Mostrar todas
+          </Botao>
+        </p>
       )}
       <ul className="obras-da-gaveta__lista">
         {obras.map((r) => {

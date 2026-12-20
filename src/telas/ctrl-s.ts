@@ -3,12 +3,24 @@
 // modelo atendem o Ctrl+S antes (TelaDoTrabalho.tsx, EditorDeModelo.tsx); aqui só a janela do navegador fica de fora.
 
 import { useEffect, useRef } from "react";
-import { ehAtalhoDeSalvar } from "./atalhos";
+import { ATALHO_DE_NOVO_TRABALHO, ehAtalhoDeSalvar } from "./atalhos";
 
 /** Liga, uma vez para o programa todo, o Ctrl+S que não faz nada fora do trabalho. Devolve o que desliga. */
 export function ligarOCtrlSDoPrograma(alvo: Window = window): () => void {
   const aoApertar = (ev: KeyboardEvent) => {
     if (ehAtalhoDeSalvar(ev)) ev.preventDefault();
+  };
+  alvo.addEventListener("keydown", aoApertar);
+  return () => alvo.removeEventListener("keydown", aoApertar);
+}
+
+/**
+ * O Ctrl+N (e o Ctrl+Shift+N) nunca abre outra janela do navegador embutido (R8f, linha 72), em nenhuma tela. Quem
+ * atende o Ctrl+N (a tela Trabalhos e o trabalho aberto: "Novo trabalho…") ouve à parte; aqui só a janela fica de fora.
+ */
+export function ligarOCtrlNDoPrograma(alvo: Window = window): () => void {
+  const aoApertar = (ev: KeyboardEvent) => {
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.code === ATALHO_DE_NOVO_TRABALHO.codigo) ev.preventDefault();
   };
   alvo.addEventListener("keydown", aoApertar);
   return () => alvo.removeEventListener("keydown", aoApertar);

@@ -127,6 +127,20 @@
   font-weight: 400;
   color: color-mix(in srgb, var(--folha-letra) 45%, var(--folha));
 }
+/* R8f: o título e os autores no alto do texto (o artigo em ABNT), como sai no PDF. */
+.cm-folha__titulo[data-com-autoria] {
+  margin-bottom: var(--esp-8);
+}
+.cm-folha__autores {
+  margin: 0 0 var(--esp-24);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.cm-folha__autores[data-vazio] {
+  color: color-mix(in srgb, var(--folha-letra) 45%, var(--folha));
+}
 .cm-folha__secao {
   margin-top: var(--esp-16);
 }

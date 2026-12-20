@@ -31,6 +31,7 @@ import {
   type Resumo,
   type RotulosDoResumo,
   IDIOMA_OUTRO,
+  type TipoDeTrabalho,
 } from "../documento/modelo";
 import {
   afiliacaoDoTrabalho,
@@ -155,9 +156,9 @@ export { quemPede } from "../perfis/texto";
  * página de título na ABNT): o bloco sai no PDF do mesmo jeito. A norma é um
  * ponto de partida, não um limite (paridade entre as normas, 29/11/2026).
  */
-export function notaDaNorma(b: BlocoDaAbertura, modelo: ModeloResolvido, nomeDaNorma: string): string | null {
+export function notaDaNorma(b: BlocoDaAbertura, modelo: ModeloResolvido, nomeDaNorma: string, tipoDoTrabalho?: TipoDeTrabalho): string | null {
   // A página em branco solta (3n-1b) é da pessoa: nenhuma norma a pede, e o aviso seria só ruído.
-  if (b.tipo === "paginaEmBranco" || pedidoNoModelo(modelo)(b.tipo)) return null;
+  if (b.tipo === "paginaEmBranco" || pedidoNoModelo(modelo, tipoDoTrabalho)(b.tipo)) return null;
   return `${quemPede(nomeDaNorma)} não pede ${NOMES_DA_ABERTURA[b.tipo].toLowerCase()}: sai no PDF do mesmo jeito.`;
 }
 
@@ -189,12 +190,12 @@ export function resumoDaAbertura(blocos: BlocoDaAbertura[], maximo = 4): string 
  * O primeiro bloco não tem (a abertura já começa numa página). Depois de um elemento que ocupa a folha
  * inteira, a linha aparece, mas não sai (a página nova vem de qualquer jeito).
  */
-export function linhasDePaginaNova(blocos: BlocoDaAbertura[], modelo: ModeloResolvido): Array<LinhaDePaginaNova | null> {
+export function linhasDePaginaNova(blocos: BlocoDaAbertura[], modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeTrabalho): Array<LinhaDePaginaNova | null> {
   let anterior: TipoDaAbertura | undefined;
   return blocos.map((b) => {
     const antes = anterior;
     anterior = b.tipo;
-    if (!antes || !comecaEmPaginaNovaNaAbertura(modelo, b.tipo, b.excecoes)) return null;
+    if (!antes || !comecaEmPaginaNovaNaAbertura(modelo, b.tipo, b.excecoes, tipoDoTrabalho)) return null;
     return { podeSair: paginaNovaPodeSair(antes, b.tipo, modelo) };
   });
 }
@@ -206,8 +207,8 @@ export const temEscolhaDePaginaNova = (b: BlocoDaAbertura) => PODEM_FICAR_SEM_PA
  * O bloco com ou sem página nova, como "só este": igual ao modelo, a exceção
  * sai; diferente, fica escrita no bloco ("página nova": "não").
  */
-export function comPaginaNova<T extends BlocoDaAbertura>(b: T, modelo: ModeloResolvido, quer: boolean): T {
-  const padrao = comecaEmPaginaNovaNaAbertura(modelo, b.tipo, undefined);
+export function comPaginaNova<T extends BlocoDaAbertura>(b: T, modelo: ModeloResolvido, quer: boolean, tipoDoTrabalho?: TipoDeTrabalho): T {
+  const padrao = comecaEmPaginaNovaNaAbertura(modelo, b.tipo, undefined, tipoDoTrabalho);
   const excecoes = { ...(b.excecoes ?? {}) };
   delete excecoes["página nova"];
   if (quer !== padrao) excecoes["página nova"] = quer ? "sim" : "não";
@@ -338,8 +339,8 @@ export function problemaDoOutroIdioma(abertura: Abertura, rotulos: RotulosDoResu
  * (`naoPedido`), mas entra e sai no PDF do mesmo jeito; o que estiver guardado
  * volta com o texto.
  */
-export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): OpcaoDeAdicionar[] {
-  const tem = pedidoNoModelo(modelo);
+export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeTrabalho): OpcaoDeAdicionar[] {
+  const tem = pedidoNoModelo(modelo, tipoDoTrabalho);
   const saida: OpcaoDeAdicionar[] = [];
   // A página em branco (3n-1b) é solta: vem por último na lista, entra logo depois da capa e pode ser posta mais de uma vez; a alça muda o lugar (3n-4b).
   for (const tipo of [...ORDEM_DA_ABERTURA, ...TIPOS_SOLTOS_DA_ABERTURA]) {

@@ -1,9 +1,17 @@
 /* O Sobre o Apud e o crédito do citeproc-js (R6m-2). O crédito (a licença CPAL pede que apareça toda vez que o Apud abre)
-   fica no pé do que rola, nas três abas da tela de início: com a lista curta, no pé da tela; com a lista longa, desce junto.
-   Só as variáveis do sistema de design. */
-.tt-conteudo__miolo > .sb-credito {
-  margin: auto 0 0;
-  padding-top: 64px;
+   fica preso ao pé da tela de início, nas três abas, fora do que rola (R8f, linha 45): sempre à vista, no mesmo lugar, em
+   cinza. Só as variáveis do sistema de design. */
+.tt-pe {
+  flex: none;
+  border-top: 1px solid var(--linha-leve);
+  background: var(--fundo);
+  font-family: var(--fonte-interface);
+}
+.tt-pe > .sb-credito {
+  box-sizing: border-box;
+  max-width: 1840px;
+  margin: 0 auto;
+  padding: var(--esp-4) 40px;
   display: flex;
   flex-wrap: wrap;
   /* O texto e o botão na mesma linha de base (polimento da R6m-2). */

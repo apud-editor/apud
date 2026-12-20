@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import Painel from "./telas/Painel";
 import TelaDoTrabalho from "./telas/TelaDoTrabalho";
 import { vigiarFechamento } from "./telas/sair";
-import { ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
+import { ligarOCtrlNDoPrograma, ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
 import { useTema } from "./tema/useTema";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import { LugarDosAvisos } from "./pecas/Aviso";
 import { DicasDoApp } from "./pecas/DicaDoMouse";
+import { AjudaDoApp } from "./telas/ajuda/AjudaDoApp";
 import type { Trabalho } from "./arquivos/formato";
 import type { TrabalhoAoAbrir } from "./telas/modelo-ao-abrir";
 import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
@@ -26,6 +27,8 @@ export default function App() {
   }, []);
   // O Ctrl+S nunca abre a janela de salvar do navegador embutido (R8b): o trabalho e o Editor de modelo o atendem antes.
   useEffect(() => ligarOCtrlSDoPrograma(), []);
+  // O Ctrl+N nunca abre outra janela do navegador embutido (R8f): a tela Trabalhos e o trabalho o atendem à parte.
+  useEffect(() => ligarOCtrlNDoPrograma(), []);
 
   return (
     <>
@@ -44,6 +47,9 @@ export default function App() {
           convertidoDaVersao={tela.convertidoDaVersao}
           aoVoltar={(deOndeVeio) => setTela({ tipo: "painel", deOndeVeio })}
           aoAbrirABiblioteca={(arquivo, nome) => setTela({ tipo: "painel", aba: "biblioteca", voltarA: { arquivo, nome }, deOndeVeio: arquivo })}
+          aoAbrirOutro={(arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao) =>
+            setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao })
+          }
           aoImportar={(deFora) => setTela({ tipo: "painel", deFora })}
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}
@@ -66,6 +72,8 @@ export default function App() {
       <LugarDosAvisos />
       {/* A dica do mouse de todas as telas (R6n-2): um ouvinte só, para tudo o que leva `data-dica`. */}
       <DicasDoApp />
+      {/* A ajuda (R8f): o F1 e o menu Ajuda abrem os atalhos do teclado e o "Sobre o Apud" em qualquer tela. */}
+      <AjudaDoApp />
     </>
   );
 }

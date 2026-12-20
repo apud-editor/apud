@@ -96,8 +96,8 @@ describe("as seções que cada tipo traz", () => {
 describe("o que liga sozinho na Abertura de um trabalho novo", () => {
   const de = (t: TipoDeTrabalho, modelo = abnt) => aberturaPadrao(t, modelo).blocos.map((b) => b.tipo);
 
-  it("ABNT: como o artigo, nada; como o trabalho de disciplina, a capa e a folha de rosto (o estágio e o TCC, com o sumário)", () => {
-    for (const t of COMO_ARTIGO) expect(de(t)).toEqual([]);
+  it("ABNT: como o artigo, a página de título no alto do texto (R8f); como o trabalho de disciplina, a capa e a folha de rosto (o estágio e o TCC, com o sumário)", () => {
+    for (const t of COMO_ARTIGO) expect(de(t)).toEqual(["paginaDeTitulo"]);
     for (const t of ["disciplina", "estudoDeCaso", "relatoDeExperiencia", "projetoDePesquisa"] as const) expect(de(t)).toEqual(["capa", "folhaDeRosto"]);
     for (const t of ["estagio", "tcc"] as const) expect(de(t)).toEqual(["capa", "folhaDeRosto", "sumario"]);
   });
