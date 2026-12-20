@@ -49,6 +49,12 @@ describe("a janela da contagem por parte", () => {
   const contagem = contarTrabalho({ abertura: { blocos: [] }, blocos, citacao: () => ({ corpo: "" }), referenciaCruzada: () => "", rotuloDoResumo: () => "Resumo", referencias: null });
   const html = renderToStaticMarkup(<JanelaDaContagem contagem={contagem} aoFechar={() => {}} />);
 
+  // R8g, linha 39: janela só de leitura: o “Fechar” é de contorno, e não o azul cheio da ação principal.
+  it("o “Fechar” é de contorno", () => {
+    expect(html).toMatch(/<button[^>]*data-variante="comum"[^>]*>Fechar<\/button>|<button[^>]*data-variante="comum"[^>]*>(?:<[^>]*>)*Fechar/);
+    expect(html).not.toMatch(/data-variante="principal"[^>]*>(?:<[^>]*>)*Fechar/);
+  });
+
   it("é uma janela com uma tabela: parte, palavras, caracteres e sem espaços", () => {
     expect(html).toContain('role="dialog"');
     expect(html).toContain("Contagem de palavras");

@@ -20,8 +20,6 @@ export interface DadosDoFormato {
   extensao: string;
   /** Todas as extensões que o Apud lê como este formato, com o ponto: a primeira é a de `extensao`. */
   extensoes: readonly string[];
-  /** O que a tela diz em letras miúdas sobre o que o formato guarda. */
-  frase: string;
 }
 
 /**
@@ -31,9 +29,9 @@ export interface DadosDoFormato {
  * `lerArquivoDeFora` e `textoParaLevar`).
  */
 export const DADOS_DO_FORMATO: Record<FormatoDeObras, DadosDoFormato> = {
-  "csl-json": { nome: "CSL-JSON", extensao: ".json", extensoes: [".json", ".csl"], frase: "Não perde nada: serve para o Zotero e outros programas de referências." },
-  bibtex: { nome: "BibTeX", extensao: ".bib", extensoes: [".bib"], frase: "Serve para o Zotero, o Mendeley e o LaTeX. Alguns dados só o CSL-JSON guarda." },
-  ris: { nome: "RIS", extensao: ".ris", extensoes: [".ris"], frase: "Serve para o Zotero, o Mendeley e as bases de dados. Alguns dados só o CSL-JSON guarda." },
+  "csl-json": { nome: "CSL-JSON", extensao: ".json", extensoes: [".json", ".csl"] },
+  bibtex: { nome: "BibTeX", extensao: ".bib", extensoes: [".bib"] },
+  ris: { nome: "RIS", extensao: ".ris", extensoes: [".ris"] },
 };
 
 /** Os tipos de arquivo que a janela "Abrir" mostra (com o ponto). */

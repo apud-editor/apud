@@ -112,6 +112,9 @@ describe("a lista de obras da gaveta (R6i)", () => {
     expect(linhas[2].textContent).toContain("só neste trabalho");
     // O modelo mostra a editora e nenhuma das três tem: as três faltam dados.
     expect(linhas.every((l) => l.textContent?.includes("faltam dados"))).toBe(true);
+    // R8g, linha 44: as etiquetas ficam dentro da caixa da obra (o botão do resumo, que ganha o fundo quando a obra é escolhida ou aberta).
+    for (const l of linhas) expect(l.querySelector(".obra-da-gaveta__resumo .obra-da-gaveta__marcas")?.textContent).toContain("faltam dados");
+    expect(linhas[2].querySelector(".obra-da-gaveta__resumo .obra-da-gaveta__marcas")?.textContent).toContain("só neste trabalho");
   });
 
   it("tirar do trabalho pede confirmação antes (a confirmação de perda, com o foco em Cancelar), e só depois a obra sai", async () => {

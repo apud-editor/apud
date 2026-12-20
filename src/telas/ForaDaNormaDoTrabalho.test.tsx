@@ -36,7 +36,8 @@ describe("Fora da norma, na tela", () => {
   it("bloco com “só este” fora da norma: aparece com a linha do que muda e o botão Ir ao bloco", () => {
     const html = desenhar(documento({ entrelinha: "simples" }));
     expect(html).toContain("Só em alguns blocos");
-    expect(html).toContain("Onde este trabalho difere da ABNT");
+    // R8g (linha 31): a frase de abertura saiu; a lista já diz tudo.
+    expect(html).not.toContain("Onde este trabalho difere");
     expect(html).toContain("Parágrafo · Um parágrafo.");
     expect(html).toContain("Ir ao bloco");
     expect(html).not.toContain("Em todo o trabalho");

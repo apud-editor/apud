@@ -45,8 +45,8 @@ export const enderecoDaOpenLibrary = (isbn: string) => `https://openlibrary.org/
 
 export const MENSAGEM_DO_ISBN_VAZIO = "Cole o ISBN do livro no campo.";
 export const MENSAGEM_DO_ISBN_INVALIDO = "Isso não parece um ISBN. Ele tem 10 ou 13 números (o de 13 começa por 978 ou 979), como 978-85-359-1484-9. Confira se nenhum número ficou de fora.";
-export const MENSAGEM_DO_ISBN_SEM_INTERNET = "Não consegui falar com a BrasilAPI nem com a Open Library. Confira a conexão com a internet e tente de novo.";
-export const MENSAGEM_DO_ISBN_NAO_ACHADO = "Nem a BrasilAPI nem a Open Library conhecem este ISBN. Confira os números ou use “Adicionar à mão”.";
+export const MENSAGEM_DO_ISBN_SEM_INTERNET = "Não consegui buscar a obra. Confira a internet ou preencha à mão.";
+export const MENSAGEM_DO_ISBN_NAO_ACHADO = "Não achei este ISBN. Confira os números ou preencha à mão.";
 
 /** O livro achado: se o trabalho já tem a mesma obra (pelo título, autor e ano), é repetida. */
 function depoisDeAchar(referencia: Referencia, avisos: string[], origem: OrigemDaBusca, referencias: readonly Referencia[]): DesfechoDaBusca {
@@ -103,13 +103,13 @@ export function enderecoDaBuscaPorTitulo(texto: string, email = ""): string {
 }
 
 export const MENSAGEM_DO_TITULO_CURTO = "Escreva pelo menos uma palavra do título (com três letras ou mais).";
-export const MENSAGEM_DO_TITULO_SEM_RESULTADO = "O Crossref não achou nenhuma obra com esse título. Tente outras palavras, o nome de um autor junto, ou “Adicionar à mão”. Para um livro, o ISBN costuma achar melhor.";
+export const MENSAGEM_DO_TITULO_SEM_RESULTADO = "Não achei nenhuma obra com esse título. Tente outras palavras, o nome de um autor junto, ou preencha à mão. Para um livro, o ISBN costuma achar melhor.";
 
 const MENSAGENS_DO_CROSSREF: Record<string, string> = {
-  "sem-internet": "Não consegui falar com o Crossref. Confira a conexão com a internet e tente de novo.",
-  servico: "O Crossref não está respondendo agora. Tente de novo daqui a pouco.",
-  demorou: "O Crossref demorou demais para responder. Tente de novo.",
-  "fora-do-esperado": "O Crossref respondeu de um jeito que o Apud não entendeu. Tente de novo ou use “Adicionar à mão”.",
+  "sem-internet": "Não consegui buscar a obra. Confira a internet ou preencha à mão.",
+  servico: "A busca não está respondendo agora. Tente de novo daqui a pouco ou preencha à mão.",
+  demorou: "A busca demorou demais. Tente de novo ou preencha à mão.",
+  "fora-do-esperado": "A busca respondeu de um jeito que o Apud não entendeu. Tente de novo ou preencha à mão.",
   "nao-existe": MENSAGEM_DO_TITULO_SEM_RESULTADO,
 };
 

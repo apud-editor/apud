@@ -178,6 +178,19 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(titulos()).toEqual(["Clínica e cuidado", "Clínica e cuidado."]);
   });
 
+  // R8g, linha 38: o número do título acompanha o filtro ("48 de 133 obras"); sem filtro, é o total.
+  it("com um filtro ligado, o título diz quantas obras aparecem de quantas há", async () => {
+    await desenhar();
+    const titulo = () => div.querySelector(".tt-secao__titulo")?.textContent;
+    expect(titulo()).toBe("4 obras");
+    await clicar(botao("Trabalho: todos▾") ?? Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.startsWith("Trabalho: todos")));
+    await clicar(linhaDoMenu("Artigo"));
+    expect(titulo()).toBe("1 de 4 obras");
+    await clicar(Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.startsWith("Trabalho: Artigo")));
+    await clicar(linhaDoMenu("Todos os trabalhos"));
+    expect(titulo()).toBe("4 obras");
+  });
+
   it("apagar uma obra em uso (M-45): a confirmação diz quem fica com a cópia; o foco começa em Cancelar; apagar tira da biblioteca", async () => {
     await desenhar();
     await clicar(item("Escuta no CAPS").querySelector("[data-mais]"));

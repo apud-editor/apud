@@ -493,3 +493,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - mudar a página de uma citação e apertar Enter: a citação muda;
     - mudar de novo e apertar Esc: a citação volta ao que era, e aparece "Citação não salva";
     - uma citação com duas obras perto do pé da tela: a janelinha abre acima dela, abaixo da barra, com "Cancelar" e "Salvar" à vista.
+67. **Os textos, botões e sinais da R8g** (o passo a passo está em `documentos/estado/R8g.md`):
+    - num cartão de trabalho (tela Trabalhos), na coluna Referências, numa linha da Biblioteca e na janelinha de uma citação: o "⋯" tem três pontos cheios, bem à vista, na cor do texto;
+    - na coluna Referências, "Importar…" e "Exportar…" estão no "⋯" ao lado de "Nova obra"; escolher "Selecionar" põe um quadrado azul com ✓ nas obras escolhidas (e o mesmo nos trabalhos, em Importar obras e na Biblioteca);
+    - escolher três trabalhos e exportar um PDF: o aviso "PDF salvo: …" fica na tela até clicar em "Abrir", "Mostrar na pasta", no ✕ ou voltar a escrever; o mesmo com três obras em "Exportar obras";
+    - num trabalho, escrever 80 no campo do tamanho e apertar Enter: o menu abre com "Outro" já aberto, mostrando "O tamanho vai de 6 a 72 pt." ao lado do campo;
+    - sem internet, buscar uma obra por DOI, ISBN ou título: a mensagem é "Não consegui buscar a obra. Confira a internet ou preencha à mão.", sem nome de serviço.

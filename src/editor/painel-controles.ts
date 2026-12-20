@@ -43,7 +43,7 @@ export function completarValor(l: LinhaDoPainel, escrito: string): string {
 export type FamiliaDaLista = "espaço" | "recuo" | "tamanho" | "distância" | "quantidade";
 
 export const VALORES_COMUNS: Record<FamiliaDaLista, readonly string[]> = {
-  espaço: ["nenhuma", "meia linha", "1 linha", "1,5 linha", "2 linhas", "3 linhas", "6 pt", "12 pt"],
+  espaço: ["nenhum", "meia linha", "1 linha", "1,5 linha", "2 linhas", "3 linhas", "6 pt", "12 pt"],
   recuo: ["nenhum", "0,63 cm", "1,25 cm", "1,27 cm", "2 cm", "4 cm"],
   tamanho: ["9 pt", "10 pt", "10,5 pt", "11 pt", "12 pt", "14 pt"],
   // As margens e as outras distâncias em cm, como a lista de margens do Word.

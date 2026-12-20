@@ -15,9 +15,6 @@
 }
 
 /* Fora da norma, polimento (R6m-1): um cartão de linhas por bloco; "Propriedade · o que a norma pede → o que o trabalho tem · fonte". */
-.fn-resumo {
-  margin: 0;
-}
 .fn-bloco {
   display: flex;
   flex-direction: column;

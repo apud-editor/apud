@@ -29,7 +29,7 @@ import type { PdfParaLer } from "../pdf/obra-do-pdf";
 import TrazerObras, { type AoTrazer } from "./TrazerObras";
 import TrazerPdfs from "./TrazerPdfs";
 import { useBuscaInicial } from "./busca-inicial";
-import LevarObras from "./LevarObras";
+import { JanelaExportarObras } from "./LevarObras";
 import { MARCA_DO_ESC } from "./foco-dos-paineis";
 import { MARCA_DO_FECHAR, MARCA_DO_FOCO_DA_PECA } from "./foco-na-peca";
 import { primeiraParada } from "../pecas/foco";
@@ -358,6 +358,9 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     else setPdfs(escolha.pdfs);
   };
 
+  /** A janela "Exportar obras", aberta pelo "⋯" ao lado de "Nova obra" (R8g, linha 74). */
+  const [exportando, setExportando] = useState(false);
+
   /** "Importar…": a janela "Abrir" e, escolhido o arquivo (ou os PDFs), a janela "Importar obras". */
   const escolherObras = async () => {
     setAvisoDeObras(null);
@@ -599,15 +602,29 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             <Botao altura={28} icone="novo" data-nova-obra="" onClick={() => abrirOFormulario({}, "nova")}>
               Nova obra
             </Botao>
+            {/* "Importar…" e "Exportar…" vão para o "⋯" ao lado: a coluna fica com uma fileira de controles a menos (R8g, linha 74). */}
             {daBiblioteca && (
-              <>
-                <Botao variante="quieto" altura={28} icone="importar" onClick={() => void escolherObras()} data-dica="Importar obras do Zotero, do Mendeley ou de outro programa">
-                  Importar…
-                </Botao>
-                <LevarObras variante="quieto" obras={referencias} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} />
-              </>
+              <BotaoDeMenu
+                nome="Importar e exportar obras"
+                icone="mais"
+                itens={[
+                  { tipo: "item", id: "importar", rotulo: "Importar…", icone: "importar", dica: "Importar obras do Zotero, do Mendeley ou de outro programa", aoEscolher: () => void escolherObras() },
+                  {
+                    tipo: "item",
+                    id: "exportar",
+                    rotulo: "Exportar…",
+                    icone: "exportar",
+                    dica: referencias.length === 0 ? "Ainda não há obras para exportar" : "Exportar as obras para o Zotero, o Mendeley ou outro programa",
+                    ...(referencias.length === 0 ? { desativado: true } : {}),
+                    aoEscolher: () => setExportando(true),
+                  },
+                ]}
+              />
             )}
           </div>
+          {exportando && daBiblioteca ? (
+            <JanelaExportarObras grupos={[{ id: "todas", rotulo: "", obras: referencias }]} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} levar={arquivosDeObras.levar} aoFechar={() => setExportando(false)} />
+          ) : null}
           {avisoDeObras && (
             <p className={avisoDeObras.tipo === "erro" ? "erro-doi" : "ob-g-apoio"} role="status">
               {avisoDeObras.texto}

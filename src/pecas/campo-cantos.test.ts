@@ -13,6 +13,12 @@ describe("o fundo da entrada do campo (a peça)", () => {
     expect(regra.slice(0, regra.indexOf("}"))).toMatch(/background:\s*transparent/);
   });
 
+  // R8g, linha 28: "Times New Roma" cortava sem reticências a 1000 px.
+  it("o que não cabe na entrada termina em reticências", () => {
+    const regra = css.slice(css.indexOf(".ap-campo__entrada {"));
+    expect(regra.slice(0, regra.indexOf("}"))).toMatch(/text-overflow:\s*ellipsis/);
+  });
+
   it("nenhuma regra geral de campo (input, textarea ou select sem classe) pinta o fundo", () => {
     const regras = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ seletor: m[1].trim(), corpo: m[2] }));
     const gerais = regras.filter(

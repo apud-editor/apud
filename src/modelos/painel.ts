@@ -30,7 +30,7 @@ import { deOndeVem, valorEfetivo } from "./herdar";
 import { NOME_DO_EM_BRANCO, type Grupo, type ModeloResolvido, type ValorNoModelo } from "./tipos";
 import { REGRAS_DE_CITACAO } from "./citacoes";
 import { notaDaNotaDeRodape, notaDoEstilo, notaDosDados } from "./notas-das-regras";
-import { COMO_NO_TITULO } from "./valores";
+import { COMO_NO_TITULO, textoNaTela } from "./valores";
 
 export type Aba = "aparência" | "montagem" | "opções";
 export const ABAS: readonly Aba[] = ["aparência", "montagem", "opções"];
@@ -503,7 +503,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
     const { situacao, atalho } = situacaoNaNorma(base, em, prop.nome);
     if (soEmPar && !atalho) continue;
     const doModelo = situacao.tipo === "escolha" ? undefined : valorEfetivo(base, em, prop.nome);
-    const daNorma = doModelo && doModelo.de !== base.cadeia[0]?.nome ? { texto: doModelo.texto, norma: doModelo.de } : undefined;
+    const daNorma = doModelo && doModelo.de !== base.cadeia[0]?.nome ? { texto: textoNaTela(prop.nome, doModelo.texto), norma: doModelo.de } : undefined;
     const fora =
       origem === "só este"
         ? foraDoBloco.find((f) => normalizar(f.propriedade) === normalizar(p))
@@ -523,7 +523,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       tipo: prop.tipo.descricao,
       ...(prop.tipo.opcoes ? { opcoes: prop.tipo.opcoes } : {}),
       controle: controleDoValor(v.valor, prop.tipo.opcoes, situacao, prop.tipo.descricao),
-      valor: v.texto,
+      valor: textoNaTela(prop.nome, v.texto),
       origem,
       deOndeVem: deOndeVemEmPalavras(origem, elemento, onde, v.de),
       situacao,

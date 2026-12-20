@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
-import { avisosDoBloco, oQueMudouNoBloco } from "./fora-da-norma";
+import { avisosDoBloco, dicaDoSoEste, oQueMudouNoBloco } from "./fora-da-norma";
 
 const abnt = carregarModelo("abnt.txt");
 const titulos = { base: abnt, modelo: abnt };
@@ -35,9 +35,15 @@ describe("o que mudou no bloco, para a linha do rótulo do “Ver elementos” (
     expect(dois).toMatch(/^na ABNT: .* \(\+\d\)$/);
   });
   it("o que cabe na norma é só “só este”; sem exceção ou sem modelo, vazio", () => {
-    expect(oQueMudouNoBloco(titulos, "paragraph", undefined, { alinhamento: "à esquerda" })).toBe("só este: alinhamento");
+    // R8g, linha 27: a margem diz só "só este"; o detalhe fica na dica, em palavras comuns.
+    expect(oQueMudouNoBloco(titulos, "paragraph", undefined, { alinhamento: "à esquerda" })).toBe("só este");
     expect(oQueMudouNoBloco(titulos, "paragraph", undefined, null)).toBe("");
     expect(oQueMudouNoBloco(titulos, "paragraph", undefined, {})).toBe("");
-    expect(oQueMudouNoBloco({ base: null, modelo: null }, "paragraph", undefined, { entrelinha: "simples" })).toMatch(/^só este: /);
+    expect(oQueMudouNoBloco({ base: null, modelo: null }, "paragraph", undefined, { entrelinha: "simples" })).toBe("só este");
+    expect(oQueMudouNoBloco(titulos, "heading", 1, { "numerar sozinho": "sim", "página nova": "sim" })).not.toMatch(/numerar|\+\d/);
+  });
+  it("a dica do “só este” diz o que muda em palavras comuns", () => {
+    expect(dicaDoSoEste({ "numerar sozinho": "sim" })).toBe("Só este bloco muda: a numeração.");
+    expect(dicaDoSoEste({ "numerar sozinho": "sim", "página nova": "sim", alinhamento: "à esquerda" })).toBe("Só este bloco muda: a numeração, página nova e alinhamento.");
   });
 });

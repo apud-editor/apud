@@ -108,10 +108,7 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
                 onClick={() => irPara(t.indice)}
               >
                 {t.referencias ? (
-                  <>
-                    {rotulo}
-                    <span className="md-estrutura__apoio">obras citadas, na forma da norma</span>
-                  </>
+                  rotulo
                 ) : t.glossario ? (
                   (modelo && textoNoModelo(modelo, "depois.glossario", "título")) || "Glossário"
                 ) : t.indiceRemissivo ? (

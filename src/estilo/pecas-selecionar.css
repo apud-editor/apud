@@ -1,4 +1,5 @@
-/* Selecionar (R5e-1): o círculo de 20 px, um só em todo lugar.
+/* Selecionar (R5e-1): a caixa de marcar de 20 px, um só em todo lugar. Era um círculo; virou o quadrado azul cheio com ✓
+   (Francisco, 19/12/2026; R8g, linha 41).
    Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Selecionar". */
 
 .ap-selecionar {
@@ -13,39 +14,39 @@
   background: transparent;
   cursor: pointer;
 }
-.ap-selecionar__circulo {
+.ap-selecionar__quadrado {
   box-sizing: border-box;
   display: grid;
   place-items: center;
   width: 20px;
   height: 20px;
   border: 1.5px solid var(--borda);
-  border-radius: var(--canto-redondo);
+  border-radius: var(--canto-4);
   background: var(--superficie);
   color: var(--sobre-destaque);
 }
-.ap-selecionar[aria-checked="true"] .ap-selecionar__circulo {
+.ap-selecionar[aria-checked="true"] .ap-selecionar__quadrado {
   border-color: var(--destaque);
   background: var(--destaque);
 }
-.ap-selecionar:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-selecionar__circulo {
+.ap-selecionar:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-selecionar__quadrado {
   background: var(--hover);
 }
-.ap-selecionar[aria-checked="true"]:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-selecionar__circulo {
+.ap-selecionar[aria-checked="true"]:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-selecionar__quadrado {
   border-color: var(--interruptor-hover);
   background: var(--interruptor-hover);
 }
-.ap-selecionar:is(:active, [data-forcar~="apertado"]):not(:disabled) .ap-selecionar__circulo {
+.ap-selecionar:is(:active, [data-forcar~="apertado"]):not(:disabled) .ap-selecionar__quadrado {
   background: var(--hover-marcado);
 }
-.ap-selecionar[aria-checked="true"]:is(:active, [data-forcar~="apertado"]):not(:disabled) .ap-selecionar__circulo {
+.ap-selecionar[aria-checked="true"]:is(:active, [data-forcar~="apertado"]):not(:disabled) .ap-selecionar__quadrado {
   border-color: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
   background: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
 }
 .ap-selecionar:disabled {
   cursor: not-allowed;
 }
-.ap-selecionar:disabled .ap-selecionar__circulo {
+.ap-selecionar:disabled .ap-selecionar__quadrado {
   border-color: var(--apagado);
   background: var(--apagado-fundo);
   color: var(--apagado);
@@ -53,5 +54,5 @@
 .ap-selecionar:is(:focus-visible, [data-forcar~="foco"]) {
   outline: var(--contorno-foco);
   outline-offset: var(--contorno-foco-folga);
-  border-radius: var(--canto-redondo);
+  border-radius: var(--canto-4);
 }

@@ -96,6 +96,7 @@ export function ExportarSemAbrir({ arquivo, aoFechar, aoTentarDeNovo, carregar =
         lembrarExportado(arquivo, formato, onde);
         avisar({
           texto: `${descricao.salvo}: ${nomeDoCaminho(onde)}`,
+          fica: true,
           ...(rodandoNoPrograma
             ? {
                 acoes: [

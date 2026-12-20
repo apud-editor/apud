@@ -7,8 +7,8 @@ import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import { normaDoTrabalho } from "../modelos/norma";
 import { montarLista } from "../citacoes/lista";
 import { estiloDoFormulario } from "../telas/estilo-do-formulario";
-import { camposQueOModeloMostra, esbocoDaReferencia, fazFalta, obrasNoEstilo, textoDosPedacos, type MontarItens } from "./previa-do-formulario";
-import { formularioVazio, type Formulario } from "./formulario";
+import { camposQueOModeloMostra, esbocoDaReferencia, fazFalta, obraDeExemploDoTipo, obrasNoEstilo, textoDosPedacos, type MontarItens } from "./previa-do-formulario";
+import { formularioVazio, TIPOS_NO_FORMULARIO, type Formulario } from "./formulario";
 
 const PASTA = join(import.meta.dirname, "..", "..", "modelos");
 const lerPasta = (p: string): Arquivo[] =>
@@ -231,5 +231,26 @@ describe("o estilo do formulário", () => {
     expect(textoDosPedacos((await estilo.montar([r]))[0])).toMatch(/^MARTÍN-BARÓ/);
     norma = APA;
     expect(textoDosPedacos((await estilo.montar([r]))[0])).toMatch(/^Martín-Baró, I\./);
+  });
+});
+
+// R8g, linha 73: a coluna "Como fica na lista" da janela "Nova obra" mostra, apagada, uma obra de exemplo do tipo escolhido.
+describe("a obra de exemplo de cada tipo", () => {
+  it("todo tipo do formulário tem uma, que o estilo monta, com o título de exemplo e sem “Amostra” no meio", async () => {
+    for (const tipo of TIPOS_NO_FORMULARIO) {
+      const obra = obraDeExemploDoTipo(tipo, undefined, null);
+      expect(obra, tipo).not.toBeNull();
+      const [pedacos] = await obrasNoEstilo([obra!], ABNT.perfil, montarCom(ABNT));
+      const texto = textoDosPedacos(pedacos);
+      expect(texto, tipo).toMatch(/T[ÍI]TULO DA OBRA|Título da obra/i);
+      expect(texto, tipo).not.toMatch(/amostra/i);
+    }
+  });
+
+  it("segue o tipo escolhido: o livro leva a editora; o artigo, a revista", async () => {
+    const [livroPronto] = await obrasNoEstilo([obraDeExemploDoTipo("livro", undefined, null)!], ABNT.perfil, montarCom(ABNT));
+    const [artigoPronto] = await obrasNoEstilo([obraDeExemploDoTipo("artigo", undefined, null)!], ABNT.perfil, montarCom(ABNT));
+    expect(textoDosPedacos(livroPronto)).not.toEqual(textoDosPedacos(artigoPronto));
+    expect(textoDosPedacos(artigoPronto)).toMatch(/v\.|n\./);
   });
 });

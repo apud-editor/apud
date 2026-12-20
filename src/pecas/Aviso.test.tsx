@@ -85,6 +85,16 @@ describe("o Aviso", () => {
     expect(aoFechar).toHaveBeenCalledTimes(1);
   });
 
+  it("um aviso que fica (o de depois de exportar, R8g) não some sozinho: só pelo ✕ ou por uma ação", async () => {
+    const aoFechar = vi.fn();
+    await m.desenhar(<Aviso texto="PDF salvo: a.pdf" fica acoes={[{ rotulo: "Abrir", aoClicar() {} }]} aoFechar={aoFechar} />);
+    expect(aviso()!.getAttribute("role")).toBe("status");
+    await avancar(10 * TEMPO_DO_AVISO_MS);
+    expect(aoFechar).not.toHaveBeenCalled();
+    await m.clicar(aviso()!.querySelector("button")!);
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+  });
+
   it("no máximo duas ações", async () => {
     const tres = [1, 2, 3].map((n) => ({ rotulo: `Ação ${n}`, aoClicar() {} }));
     const erro = vi.spyOn(console, "error").mockImplementation(() => {});

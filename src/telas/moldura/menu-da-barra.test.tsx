@@ -121,6 +121,28 @@ describe("o menu do tamanho na barra (R6k-4)", () => {
     expect(t.escolhas()).toEqual({ "Parágrafo › tamanho": "14 pt" });
   });
 
+  it("um tamanho fora do limite escrito no campo da barra mostra o erro ao lado do campo, no menu, e não no canto (R8g, linha 54)", async () => {
+    const t = await abrir();
+    await act(async () => void t.editor().commands.setTextSelection(3));
+    const campo = div.querySelector<HTMLInputElement>('[data-campo-da-barra="tamanho"] input')!;
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      set.call(campo, "80");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      campo.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      await espera(20);
+    });
+    expect(document.querySelector(".ap-aviso")).toBeNull();
+    expect(document.querySelector(".ap-menu[data-painel]")).not.toBeNull();
+    expect(document.querySelector(".ap-menu__frase")?.textContent).toBe("O tamanho vai de 6 a 72 pt.");
+    expect(document.querySelector<HTMLInputElement>("[data-outro] input")?.value).toBe("80");
+    // O foco já está no campo do "Outro", para corrigir o número ali mesmo.
+    expect(document.activeElement).toBe(document.querySelector("[data-outro] input"));
+    expect(t.escolhas()).toEqual({});
+  });
+
   it("“Só estes”: a seleção em dois parágrafos muda os dois, num passo só", async () => {
     const t = await abrir();
     const doc = t.editor().state.doc;

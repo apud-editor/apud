@@ -253,6 +253,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Perigoso:** fundo `perigo`, letra `sobre-perigo`, peso 600. Só para o que apaga ou não tem volta. No menu e no botão de ícone, o texto e o ícone em `perigo` e, ao passar o mouse, fundo `hover-perigo`.
 - **Quieto-perigoso (R8e, linha 40 da lista final):** sem borda nem fundo, letra `perigo`; ao passar o mouse, fundo `hover-perigo`. Para o que apaga e o Ctrl+Z desfaz ("Remover nota", "Remover citação"), longe do botão principal. O vermelho cheio fica só para o que não tem volta.
 - **De ícone:** 32 × 32 px, ícone de 20 px em `icone`. Ligado: fundo `marcado`, ícone em `destaque`.
+- **O "⋯" (Mais) é a exceção da cor (R8g, 19/12/2026, a pedido do Francisco):** o botão de ícone do "⋯" usa `texto` em vez de `icone`, e o desenho é o dos três pontos cheios (raio 1,8 na grade de 24), porque o `more-horiz` da Iconoir quase sumia. A regra está em `pecas-botao.css` (`[data-mais]`, que o `BotaoDeIcone` põe quando o ícone é `mais`); o desenho, em `tracos.ts` (`desenhado:mais`). Quem usa o "⋯" não escolhe cor nem desenho.
+- **"Fechar" de janela de leitura (R8g, linha 39):** a janela que só mostra e não decide (Preferências, Contagem de palavras) fecha com "Fechar" em botão comum, não principal: não há escolha a confirmar.
 
 - **No código (R5e-1):** `src/pecas/Botao.tsx` (`Botao` e `BotaoDeIcone`), estilo em `src/estilo/pecas-botao.css`.
 
@@ -382,7 +384,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 ### Selecionar
 
-- O círculo é um só em todo lugar: 20 px; vazio, borda `borda` de 1,5 px e fundo `superficie`; escolhido, `destaque` cheio com o ✓.
+- **O quadrado** (R8g, linha 41; decisão de 19/12/2026, opção B do Francisco) é um só em todo lugar: 20 px, canto `canto-4`; vazio, borda `borda` de 1,5 px e fundo `superficie`; escolhido, `destaque` cheio com o ✓. (Antes era um círculo; "pode marcar vários" é o que o quadrado diz.) A classe é `.ap-selecionar__quadrado`.
 - As ações ficam num cartão flutuante no pé da coluna ou da tela, igual ao do aviso.
 
 - **No código (R5e-1):** `src/pecas/Selecionar.tsx`, estilo em `src/estilo/pecas-selecionar.css`.

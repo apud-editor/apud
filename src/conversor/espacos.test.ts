@@ -82,7 +82,7 @@ describe("o valor de um espaço no modelo", () => {
     for (const escrito of ["1,25 linha", "6 linhas", "5,5 linhas", "80 pt", "1 cm", "muito", ""]) {
       const r = ler(escrito);
       expect(r.ok, escrito).toBe(false);
-      if (!r.ok) expect(r.erro).toBe("“espaço antes” precisa ser um número de linhas, como “1 linha” ou “meia linha”, pontos, como “6 pt”, ou “nenhuma”.");
+      if (!r.ok) expect(r.erro).toBe("“espaço antes” precisa ser um número de linhas, como “1 linha” ou “meia linha”, pontos, como “6 pt”, ou “nenhum”.");
     }
   });
 
