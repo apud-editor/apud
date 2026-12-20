@@ -5,6 +5,7 @@ import { act } from "react";
 import { CampoComLista } from "./Campo";
 import { BotaoDeMenu, Menu, filtrarItens, type ItemDoMenu } from "./Menu";
 import { montagem } from "./montar-no-teste";
+import { noPonto } from "./posicao";
 
 const itens = (aoEscolher = () => {}): ItemDoMenu[] => [
   { tipo: "grupo", id: "g1", rotulo: "No texto" },
@@ -471,5 +472,15 @@ describe("o Menu com linhas de duas linhas, marca, busca por outro texto e rodap
     const rodape = document.body.querySelector(".ap-menu__rodape");
     expect(rodape?.textContent).toBe("Teclas");
     expect(rodape?.closest("[data-linha]")).toBeNull();
+  });
+
+  // R9b, W14: a lista do "@" (e a da "/" e do "#") abre no cursor, um âncora sem largura. Ela pedia a largura do âncora
+  // (zero), e a largura pedida (452) se perdia: a lista crescia com o título mais comprido, e, sem caber à direita do
+  // cursor, ia para a borda esquerda da janela, mudando de lugar a cada letra digitada.
+  it("a lista que abre no cursor tem a largura pedida, e não a do cursor", async () => {
+    medidas({ left: 0, top: 0, width: 0, height: 0 }, { width: 452, height: 200 });
+    await m.desenhar(<Menu papel="lista" id="l" rotulo="Citar uma obra" ancora={noPonto(300, 300)} aoFechar={() => {}} largura={452} escolhaNoTexto itens={itens()} />);
+    expect(menu()?.style.width).toBe("452px");
+    expect(menu()?.style.left).toBe("300px");
   });
 });

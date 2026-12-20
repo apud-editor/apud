@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Referencia } from "../documento/modelo";
-import { faltamDadosDaObra } from "./faltam";
+import { faltamDadosDaObra, obrasQueSaem } from "./faltam";
+import type { Bloco } from "../documento/modelo";
 import type { ChaveMostrada } from "./previa-do-formulario";
 
 const modelo = (chaves: ChaveMostrada[]) => ({ camposMostrados: async () => new Set<ChaveMostrada>(chaves) });
@@ -18,5 +19,15 @@ describe("faltamDadosDaObra", () => {
     const semEditora = { ...livro, editora: undefined } as Referencia;
     expect(await faltamDadosDaObra(semEditora, modelo(["editora"]))).toBe(true);
     expect(await faltamDadosDaObra(semEditora, modelo(["titulo"]))).toBe(false);
+  });
+});
+
+describe("obrasQueSaem (R9b, W19)", () => {
+  it("a citada e a marcada saem; a “ainda não citada” não", () => {
+    const outra = { ...livro, id: "b" } as Referencia;
+    const marcada = { ...livro, id: "c" } as Referencia;
+    const citacao = { tipo: "parenteses", obras: [{ referencia: "a" }] };
+    const blocos = [{ tipo: "paragrafo", trechos: [{ texto: "Como diz " }, { citacao }] }] as unknown as Bloco[];
+    expect(obrasQueSaem([livro, outra, marcada], blocos, { c: "nas referências" }).map((r) => r.id)).toEqual(["a", "c"]);
   });
 });

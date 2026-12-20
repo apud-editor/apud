@@ -51,6 +51,14 @@ describe("a ordem da lista do @ com busca (R7u-4)", () => {
     expect(ids(obrasDoArroba([silva, costa], "livro co"))[0]).toBe("costa");
   });
 
+  it("W16 (R9b): o primeiro autor que começa pelo digitado vem antes do segundo autor, mesmo menos citado", () => {
+    const cunda = livro("cunda", [pessoa("Cunda"), pessoa("Silva")], "Clínica de rua", 2020);
+    const vezes = new Map([["cunda", 7]]);
+    // Silva primeiro autor; depois Cunda e Silva (Silva é o segundo); depois o título (Silvicultura); depois o resto (Brasil).
+    expect(ids(obrasDoArroba([...todas, cunda], "silva", vezes))).toEqual(["silva", "cunda"]);
+    expect(ids(obrasDoArroba([...todas, cunda], "sil", vezes))).toEqual(["silva", "cunda", "passos", "brasil"]);
+  });
+
   it("sem busca, a lista fica como está (a ordem da gaveta)", () => {
     expect(ids(obrasDoArroba(todas, ""))).toEqual(["brasil", "costa", "dias", "passos", "silva"]);
   });

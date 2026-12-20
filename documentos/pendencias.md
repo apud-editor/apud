@@ -88,7 +88,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 42. **O que a R6m-1 deixou** (o detalhe está em `documentos/estado/R6m-1.md`): (c) "Espaço antes", "Afastar da peça de cima" e "Subtítulo na mesma linha" de uma peça da Abertura só aparecem nas Configurações (**U5 da lista final:** confere e não atrapalhou); (g) a data de entrega em Dados é o campo de data do sistema: ver no Windows e, se não aparecer dd/mm/aaaa, trocar por campo de texto (**U7;** está em "A conferir no Windows"); (h) as páginas Citações e Referências podem juntar os dois cartões de Referências se ficarem curtos no uso (**U6:** não atrapalhou). (As letras a, b, e e f foram feitas na etapa 6; a d, a janelinha da referência ao rolar, fechou na R7c.)
 
 ## Etapa 9, as correções do roteiro no Windows (W1 a W42)
-As linhas W estão no prompt da etapa 9 (o original fica no repositório privado) e no quadro da etapa 9 de `documentos/plano-v2.md`. **A R9a** (`documentos/estado/R9a.md`) fez a W1 a W10 e a W12. Ficaram:
+As linhas W estão no prompt da etapa 9 (o original fica no repositório privado) e no quadro da etapa 9 de `documentos/plano-v2.md`. **A R9a** (`documentos/estado/R9a.md`) fez a W1 a W10 e a W12; **a R9b** (`documentos/estado/R9b.md`) fez a W13 a W24 inteiras. Ficaram:
 1. **W11, arrastar o mouse de uma célula a outra selecionava a tabela inteira** (R9a): não se reproduziu no Chrome (as quatro tabelas do trabalho de teste e duas novas, de 2 e 3 colunas, devagar e depressa, do texto e da sobra da célula; o registro diz tudo o que foi tentado). Fica para o Francisco dizer, no Windows, qual tabela e como foi o arrasto (passo 9 do item 63 de "A conferir no Windows"). Se voltar a acontecer, entra numa parte da etapa 9 que ainda não rodou, ou na R9c.
 2. **W3, a barra "Texto | Prévia" por cima de "Abertura"** (R9a): o resto da W3 foi feito, mas esta parte não se reproduziu (a Prévia aberta a 695 px, trocada para Texto, rolada, aberta em tela cheia e depois estreitada, e o modo foco). Conferir no Windows (passo 2 do item 63).
 
@@ -497,3 +497,11 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - logo depois de apagar e fechar o aviso pelo ✕, o "⋯" da primeira linha abre junto do botão;
     - numa tabela de 2 colunas, arrastar de uma célula à do lado seleciona só as duas (a W11, que não se reproduziu daqui);
     - aumentar e diminuir a janela com a lista maior que ela: a lista não anda de lado.
+64. **A R9b, citar e obras** (o passo a passo está em `documentos/estado/R9b.md`, "A conferir no Windows"). Antes, faça uma cópia da pasta Documentos › Apud.
+    - citar duas obras juntas com ";", uma delas só da Biblioteca: a lista abre, e a obra entra na citação e no trabalho;
+    - o "@" com algumas letras, também no modo foco (Alt+M): a lista fica junto do cursor;
+    - "@silva": primeiro as obras em que Silva é o primeiro autor;
+    - na aba Biblioteca da coluna Referências: a obra sem autor pelo título; buscar uma obra que já está no trabalho mostra "já neste trabalho"; a dica da busca e o "Usar neste trabalho" inteiros;
+    - abrir a última obra de "Neste trabalho": a coluna rola até os botões; no "Editar obra", clicar no trecho amarelo leva ao campo;
+    - exportar as obras em BibTeX com um nome como "SILVA, Maria Lucia Lopes da" e importar de volta: o nome volta igual (e, se puder, no Zotero também);
+    - "Importar obras" com uma que já está na biblioteca: a etiqueta diz "usa a mesma".

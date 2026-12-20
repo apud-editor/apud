@@ -47,6 +47,22 @@ describe("o campo que falta (R6j)", () => {
     expect(titulo?.querySelector(".ap-ponto-que-falta")).toBeNull();
   });
 
+  it("W18 (R9b): clicar no dado que falta, na referência pronta, leva ao campo dele, com o foco", async () => {
+    // A referência pronta leva a revista (que falta) entre os marcadores: o estilo de mentira põe o título da revista.
+    const comARevista: EstiloDoFormulario = { ...estilo, montar: async (rs) => rs.map((r) => [{ texto: `${r.titulo}. ${r.publicacao?.titulo ?? ""}` }]) };
+    await act(async () => {
+      raiz.render(<FormularioDeReferencia base={artigo} existentes={[]} aoSalvar={() => {}} aoCancelar={() => {}} estilo={comARevista} />);
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    const marca = div.querySelector<HTMLButtonElement>(".form-ref__falta button");
+    expect(marca?.textContent).toBe("[revista]");
+    await act(async () => marca!.click());
+    const revista = Array.from(div.querySelectorAll("label.campo-form")).find((l) => l.textContent?.startsWith("Revista"));
+    expect(document.activeElement).toBe(revista?.querySelector("input, textarea"));
+  });
+
   it("nenhum estilo põe a faixa na borda do campo que falta", () => {
     for (const arquivo of ["obras.css", "pecas-campo.css"]) {
       const css = readFileSync(join(import.meta.dirname, "..", "..", "estilo", arquivo), "utf8");

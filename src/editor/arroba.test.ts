@@ -11,7 +11,7 @@ import { consultaRapida, criarReconhecedor } from "../citacoes/rapida";
 import { identificadorNoTexto } from "../referencias/buscaDeObra";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import { citacaoDaObraEscolhida, citacoesDoEditor, ControleDoArroba, formaDoNomeDigitado, itensDoArroba, MAXIMO_DA_BIBLIOTECA, MAXIMO_NA_LISTA, obrasDaBibliotecaNoArroba, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
+import { citacaoDaObraEscolhida, citacoesDoEditor, ControleDoArroba, formaDoNomeDigitado, itensDoArroba, MAXIMO_DA_BIBLIOTECA, MAXIMO_NA_LISTA, obrasDaBibliotecaNoArroba, obrasDoPontoEVirgula, itensDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
 import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { contarCitacoes, vezesDasObras } from "../referencias/lista";
 import { citacaoRapida } from "../citacoes/rapida";
@@ -231,6 +231,18 @@ describe('o ";" que acrescenta outra obra à citação', () => {
     const sem = obrasDoPontoEVirgula(referencias, "cos", new Set([primeira]));
     expect(sem.map((r) => r.id)).not.toContain(primeira);
     expect(sem).toHaveLength(todas.length - 1);
+  });
+
+  it("W13 (R9b): procura também na Biblioteca, com a mesma regra exigente e a marca da biblioteca", () => {
+    const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "Ana" }], titulo, data: { ano: 2020 } }) as Referencia;
+    const daBib = (codigo: string, obra: Referencia): ObraDaBiblioteca => ({ codigo, revisao: 1, obra }) as unknown as ObraDaBiblioteca;
+    const doTrabalho = [livro("t1", "Silva", "No trabalho")];
+    const biblioteca = [daBib("b1", livro("x1", "Medeiros", "Só na biblioteca")), daBib("b2", livro("x2", "Lima", "Medicina social"))];
+    const med = itensDoPontoEVirgula(doTrabalho, "med", biblioteca);
+    // Só a de sobrenome Medeiros: "Medicina", no título, não abre a lista (o ";" também é pontuação).
+    expect(med.map((i) => (i.tipo === "obra" ? [i.referencia.id, !!i.daBiblioteca] : i.tipo))).toEqual([["x1", true]]);
+    expect(itensDoPontoEVirgula(doTrabalho, "sil", biblioteca).map((i) => (i.tipo === "obra" ? i.referencia.id : i.tipo))).toEqual(["t1"]);
+    expect(itensDoPontoEVirgula(doTrabalho, "", biblioteca)).toEqual([]);
   });
 
   it("o controle do ';' tem o seu modo e o do '@' continua igual", () => {

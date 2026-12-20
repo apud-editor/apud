@@ -4,12 +4,12 @@
 // obras faz uma citação só). Com Ctrl ou Shift, o clique na obra a escolhe sem abrir. O cadeado cinza, "faltam dados"
 // e "só neste trabalho" são só marcas: o que travar faz é da R6j.
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Referencia } from "../documento/modelo";
 import type { MarcasDasObras } from "../referencias/marcas";
 import { NOME_DA_MARCA, situacaoDaObra } from "../referencias/marcas";
 import { avisoDeApagar, resumoDaReferencia } from "../referencias/lista";
-import { faltamDadosDaObra } from "../referencias/faltam";
+import { faltamDadosDaObra, obraSai } from "../referencias/faltam";
 import type { ObraSemCitacao } from "../documento/modelo";
 import type { PedacoDaLista } from "../citacoes/lista";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
@@ -99,10 +99,31 @@ function cadeadoDa(obra: Referencia, trabalhoTravado: boolean | undefined): { tr
   return obra.biblioteca.travada ? { travada: true, nome: "Destravar a obra…" } : { travada: false, nome: "Travar a obra" };
 }
 
+/**
+ * A coluna rola até a obra aberta caber inteira (R9b, W23): aberta no fim da lista, os botões (Citar, Editar, ⋯) ficavam
+ * abaixo da borda. Rola só a área de conteúdo mais perto (a moldura nunca rola, R0a), e só o que falta: se a obra é mais
+ * alta que a área, o alto dela fica à vista.
+ */
+export function rolarAteCaber(el: HTMLElement | null) {
+  if (!el) return;
+  let area = el.parentElement;
+  while (area && !/(auto|scroll)/.test(getComputedStyle(area).overflowY)) area = area.parentElement;
+  if (!area) return;
+  const caixa = area.getBoundingClientRect();
+  const obra = el.getBoundingClientRect();
+  const falta = obra.bottom - caixa.bottom;
+  const sobra = obra.top - caixa.top;
+  if (falta > 0) area.scrollTop += Math.min(falta, sobra);
+  else if (sobra < 0) area.scrollTop += sobra;
+}
+
 function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoCadeado }: { obra: Referencia; estilo?: EstiloDoFormulario; aoCitar?: () => void; aoEditar: () => void; itensDoMais: ItemDoMenu[]; cadeado: { travada: boolean; nome: string } | null; aoCadeado?: () => void }) {
   const pronta = useReferenciaPronta(obra, estilo);
+  const caixa = useRef<HTMLDivElement>(null);
+  // Ao abrir, e de novo quando a referência chega (ela aumenta a altura do cartão).
+  useLayoutEffect(() => rolarAteCaber(caixa.current?.closest("li") ?? caixa.current), [pronta]);
   return (
-    <div className="obra-da-gaveta__aberta">
+    <div className="obra-da-gaveta__aberta" ref={caixa}>
       {pronta ? (
         <p className="obra-da-gaveta__referencia">
           <PedacosDaLista pedacos={pronta} />
@@ -130,7 +151,8 @@ export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nos
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
   const [apagando, setApagando] = useState<string | null>(null);
   const faltam = useFaltam(todas, estilo);
-  const obras = useMemo(() => (soAsQueFaltam ? todas.filter((o) => faltam.has(o.id)) : todas), [todas, faltam, soAsQueFaltam]);
+  // O "Ver" do Exportar mostra só as que faltam dados e saem no que se exporta (R9b, W19: a "ainda não citada" não sai).
+  const obras = useMemo(() => (soAsQueFaltam ? todas.filter((o) => faltam.has(o.id) && obraSai(o.id, citacoes, nosBlocos, marcas)) : todas), [todas, faltam, soAsQueFaltam, citacoes, nosBlocos, marcas]);
   const porId = useMemo(() => new Map(obras.map((o) => [o.id, o])), [obras]);
 
   // Uma obra apagada ou que a busca escondeu sai da escolha.

@@ -466,6 +466,25 @@
   background: var(--falta-fundo);
   color: var(--falta-letra);
 }
+/* O trecho que falta leva ao campo dele (R9b, W18): um botão que se parece com o texto marcado. A área de clique cresce
+   para 24 px de altura, sem mudar o desenho (M-76). */
+.form-ref__falta-ir {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.form-ref__falta-ir::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.form-ref__falta-ir:hover {
+  text-decoration: underline;
+}
 /* Os nomes dos campos: a letra de apoio, na cor do texto (R6j, prévia aprovada). */
 .form-ref .janela-rotulo,
 .form-ref .campo-form,
@@ -945,6 +964,8 @@
 
 /* ── A aba Biblioteca da gaveta (R6j) ───────────────────────────────────── */
 .bib-gaveta {
+  /* A aba mede a própria largura: na coluna estreita, "Selecionar" fica só com o ícone (R9b, W24). */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--esp-6);
@@ -962,6 +983,19 @@
 .bib-gaveta__busca > .ap-campo {
   flex: 1 1 auto;
   min-width: 0;
+}
+/* W24 (R9b): na coluna de até 420 px, o campo de busca dividia a linha com "Selecionar" e a dica saía cortada
+   ("Buscar por autor ou…"). "Selecionar" fica só com o ícone, como na aba "Neste trabalho" a 1000 px; o nome continua
+   para o leitor de tela e na dica. */
+@container (max-width: 420px) {
+  .bib-gaveta__busca .ap-botao[aria-pressed] .ap-botao__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .bib-gaveta__estado {
   display: flex;
@@ -1006,6 +1040,16 @@
   color: var(--texto-2);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
+}
+/* A obra que a busca achou e que já está neste trabalho (R9b, W17): a marca embaixo, sem o "Usar". */
+.bib-gaveta__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+  margin-top: var(--esp-2);
+}
+.bib-gaveta__obra[data-no-trabalho]:hover {
+  background: none;
 }
 
 /* ── "Obras travadas", no cabeçalho do trabalho ──────────────────────────── */

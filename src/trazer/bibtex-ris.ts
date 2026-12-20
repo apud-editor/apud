@@ -174,13 +174,33 @@ export function lerRis(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | 
 // ---------------------------------------------------------------------------
 // Levar
 
-/** Os itens do CSL-JSON para a citation-js: sem a cópia do Apud, que o BibTeX e o RIS não guardam. */
-const semACopia = (obras: readonly Referencia[]): ItemCsl[] => levarEmCslJson(obras).map(({ [CAMPO_DO_APUD]: _copia, ...item }) => item as ItemCsl);
+/**
+ * Um nome do CSL-JSON como o BibTeX e o RIS o levam sem perder nada (R9b, W21). A citation-js não escreve a
+ * partícula do fim dos prenomes (dropping-particle): "Silva, Maria Lucia Lopes da" saía "Silva, Maria Lucia
+ * Lopes". Ela volta para o fim dos prenomes, como o Apud a guarda e como o Zotero a escreve ("Silva, Maria
+ * Lucia Lopes da"; o Apud a lê de volta igual). No BibTeX, o sobrenome de mais de uma palavra vai entre
+ * chaves ({de Castro}, {Van der Berg}, {Souza Santos}): sem elas, o "de" e o "Van der" se leem como partícula
+ * e o nome volta trocado ("Castro, Ana de").
+ */
+function nomeParaLevar(nome: unknown, formato: "bibtex" | "ris"): unknown {
+  if (typeof nome !== "object" || nome === null || Array.isArray(nome) || !("family" in nome)) return nome;
+  const { "dropping-particle": particula, ...resto } = nome as Record<string, unknown> & { family: unknown; given?: unknown };
+  const saida: Record<string, unknown> = { ...resto };
+  if (typeof particula === "string" && particula.trim()) saida.given = [resto.given, particula].filter((p) => typeof p === "string" && p.trim()).join(" ");
+  if (formato === "bibtex" && typeof resto.family === "string" && /\s/.test(resto.family.trim())) saida.family = `{${resto.family.trim()}}`;
+  return saida;
+}
+
+/** Os itens do CSL-JSON para a citation-js: sem a cópia do Apud, que o BibTeX e o RIS não guardam, e com os nomes inteiros. */
+const semACopia = (obras: readonly Referencia[], formato: "bibtex" | "ris"): ItemCsl[] =>
+  levarEmCslJson(obras).map(({ [CAMPO_DO_APUD]: _copia, ...item }) =>
+    Object.fromEntries(Object.entries(item).map(([campo, valor]) => [campo, Array.isArray(valor) ? valor.map((n) => nomeParaLevar(n, formato)) : valor])) as ItemCsl,
+  );
 
 /** O texto do arquivo .bib (no dialeto do BibLaTeX), com a chave legível de cada obra. */
 export function textoEmBibtex(obras: readonly Referencia[]): string {
   if (!obras.length) return "";
-  const itens = semACopia(obras);
+  const itens = semACopia(obras, "bibtex");
   let texto = (new Cite(itens).format("biblatex", { format: "text" }) as string).replace(/^\s*note = \{\[Online; accessed [^\]]*\]\},\n/gm, "");
   // A data incerta da ABNT ("[201-?]") não é uma data do BibLaTeX: a citation-js não a escreve. Ela vai
   // no `year`, como escrita, como o Zotero faz com a data fora do padrão.
@@ -204,7 +224,7 @@ function tyDoZotero(r: Referencia): string | undefined {
 /** O texto do arquivo .ris, com a chave legível de cada obra no ID. */
 export function textoEmRis(obras: readonly Referencia[]): string {
   if (!obras.length) return "";
-  const texto = new Cite(semACopia(obras)).format("ris", { format: "text" }) as string;
+  const texto = new Cite(semACopia(obras, "ris")).format("ris", { format: "text" }) as string;
   // As linhas que a citation-js cortou a cada 70 letras voltam a ser uma só (o RIS não corta valores).
   const registros = registrosDoRis(texto, "");
   return registros

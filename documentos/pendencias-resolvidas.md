@@ -871,3 +871,17 @@ As linhas W1 a W10 e W12 do roteiro no Windows; o detalhe está em `documentos/e
 - **Abrir um trabalho antigo mudava a "Última edição"** (W9): a data só muda com uma edição da pessoa.
 - **As miniaturas dos trabalhos apagados ficavam** (W10): saem com o trabalho e com a pasta.
 - **A tela Trabalhos andava de lado** (W12): o lugar da barra de rolagem fica reservado.
+
+## Resolvidas na R9b, citar e obras (20/12/2026)
+As linhas W13 a W24 do roteiro no Windows; o detalhe está em `documentos/estado/R9b.md`.
+- **O ";" só procurava nas obras do trabalho** (W13): procura também na Biblioteca, com a marca da estante, e a obra escolhida entra no trabalho.
+- **A lista do "@" ia para a borda esquerda** (W14): a lista que abre no cursor tem a largura pedida e fica junto dele (também a "/" e o "#").
+- **"(sem autor)" nas listas** (W15): a obra sem autor aparece pelo título no "@" e na aba Biblioteca.
+- **A ordem do "@silva"** (W16): o primeiro autor antes do segundo.
+- **A busca da aba Biblioteca dizia que a obra do trabalho não existia** (W17): ela aparece com "já neste trabalho".
+- **O dado que falta não levava ao campo** (W18): o trecho amarelo leva ao campo, com o foco.
+- **A conta do Exportar contava obras que não saem** (W19): só as citadas, as dos blocos e as marcadas.
+- **O botão cortado** (W20) e **o campo de busca estreito** (W24): os botões não encolhem; o "Selecionar" fica só com o ícone na aba estreita.
+- **O BibTeX perdia o "de" e o "da" do nome** (W21): o BibTeX e o RIS levam e trazem a partícula e o sobrenome composto sem mudar nenhum nome.
+- **O que o marcado faz em "Importar obras"** (W22): a etiqueta diz "usa a mesma" ou "entra como nova".
+- **O cartão aberto fora da vista** (W23): a coluna rola até ele caber.

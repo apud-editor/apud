@@ -466,11 +466,17 @@ export default function FormularioDeReferencia({
     papeisFechados.length > 0 ||
     (temObraOriginal(f.tipo) && !obraOriginalAberta);
 
+  /** O clique no "[cidade da revista]" da referência pronta leva ao campo dele, com o foco (R9b, W18). */
+  const irAoCampoQueFalta = (nome: string) => {
+    const campo = faltando.find((c) => c.rotulo.toLocaleLowerCase("pt-BR") === nome);
+    const el = campo ? document.getElementById(id(campo.chave)) : null;
+    el?.focus();
+  };
   const caixaDaPronta = (
     <div className="form-ref__pronta" aria-live="polite">
       <p className="form-ref__pronta-texto">
         {pronta ? (
-          <MarcaDaFalta pedacos={pronta} />
+          <MarcaDaFalta pedacos={pronta} aoIrAoCampo={irAoCampoQueFalta} />
         ) : (
           <>
             <span className={exemplo && soExemplo ? "ap-so-leitor" : "form-ref__pronta-vazia"}>Escreva o título para ver a referência.</span>
