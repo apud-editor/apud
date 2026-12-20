@@ -220,6 +220,13 @@ describe("o que faltava do Markdown (16f-2)", () => {
     expect(resumoDosBlocos(feito.blocos)).toEqual(["h1: Introdução", "p: Texto.", "citação: Uma citação longa no meio do texto fica."]);
   });
 
+  it("W42: a citação longa depois de um parágrafo do texto (a introdução sem título da APA) não vira dedicatória nem epígrafe", async () => {
+    const corpo = "A população em situação de rua é uma das mais expostas à violência do Estado, e os dados mostram isso há anos. ".repeat(4);
+    const md = `---\ntitle: A escuta\n---\n\n${corpo}\n\n> As ações de resgate social, que em Balneário Camboriú tomaram outro nome.\n\nOutro parágrafo.\n\n> ... foi ficando mais e mais evidente que a cidade não queria vê-los.\n\n# Metodologia\n\nTexto.\n`;
+    const r = await ler(md);
+    expect(r.trazido.conferencia.sugestoes.filter((x) => x.tipo === "abertura")).toEqual([]);
+  });
+
   it("a tarefa [ ] do Obsidian continua item comum, sem a caixa", async () => {
     const r = await ler("- [ ] Ler o capítulo\n- [x] Escrever o resumo\n");
     expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["lista: Ler o capítulo | Escrever o resumo"]);

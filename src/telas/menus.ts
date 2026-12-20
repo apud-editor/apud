@@ -3,7 +3,7 @@
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
-import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_NOVO_TRABALHO, ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_ATALHOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHOS_DE_COPIAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_NOVO_TRABALHO, ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_ATALHOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
 import type { PedidoDeInsercao } from "../editor/comandos";
 import { ALTURA_DA_LISTA_DE_INSERIR, GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, pecasDaListaDeInserir, ROTULO_DO_GRUPO_DA_ABERTURA, type ItemDeInserir } from "../editor/lista-de-inserir";
 import type { PecaDaAbertura } from "./pecas-da-abertura";
@@ -176,6 +176,8 @@ export interface ContextoDosMenus {
   refazer: () => void;
   /** Colar com a estrutura (Ctrl+V) ou só o texto (Ctrl+Shift+V), 16a. */
   colar: (soTexto: boolean) => void;
+  /** Recortar (Ctrl+X) ou copiar (Ctrl+C) o que está selecionado no texto (W38). */
+  copiar: (recortar: boolean) => void;
   /** Editar › Localizar… (Ctrl+F: a barrinha) e Localizar e substituir… (Ctrl+H: o cartão), R6d. */
   localizar?: (modo: "barra" | "cartao") => void;
   inserir: (o: PedidoDeInsercao) => void;
@@ -281,6 +283,21 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           aoEscolher: c.refazer,
         },
         { tipo: "separador", id: "sep-colar" },
+        // W38: o Recortar e o Copiar, como no Word e no Google Docs, antes do Colar.
+        {
+          tipo: "acao",
+          id: "recortar",
+          rotulo: "Recortar",
+          atalho: ATALHOS_DE_COPIAR.recortar,
+          aoEscolher: () => c.copiar(true),
+        },
+        {
+          tipo: "acao",
+          id: "copiar",
+          rotulo: "Copiar",
+          atalho: ATALHOS_DE_COPIAR.copiar,
+          aoEscolher: () => c.copiar(false),
+        },
         {
           tipo: "acao",
           id: "colar",

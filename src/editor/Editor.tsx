@@ -92,6 +92,8 @@ import { aplicandoConfiguracao, andarNaJanela, desfazer, desfazerOPasso, ligarAC
 import { destacar } from "./destaque";
 import { tirarExcecaoNoTexto } from "./voltar-ao-modelo-no-texto";
 import { AjustesDoBloco, ControleDosAjustes, type MudarTodos } from "./Ajustes";
+import { margemPorCausaDoAviso, quantoRolarPorCausaDoAviso } from "./longe-do-aviso";
+import { ouvirOLugarDoAviso } from "../pecas/Aviso";
 
 interface Props {
   /** Os blocos do texto. As referências não passam pelo editor: a tela do trabalho as guarda. */
@@ -349,13 +351,16 @@ export default function Editor({
   }
   reconhecimento.lerReferencias = lerReferencias ?? (() => []);
 
+  // W40: a margem da rolagem do editor (17e-C: no alto, as barras do bloco; embaixo, o aviso, quando há um sobre o texto).
+  const [margemDaRolagem] = useState(() => ({ top: 56, right: 5, bottom: 5, left: 5 }));
   const editor = useEditor({
     extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, referenciasCruzadas, listaDaReferencia, listas),
     content: editorDosBlocos(inicial),
     editorProps: {
       attributes: () => ({ class: "texto", "aria-label": "Texto do trabalho", lang: idiomaDoTexto() }),
       // 17e-C: as barras do bloco flutuam sobre o alto da folha; o cursor que a escrita leva para lá fica abaixo delas.
-      scrollMargin: { top: 56, right: 5, bottom: 5, left: 5 },
+      // W40: a margem de baixo muda enquanto um aviso está à mostra (useLongeDoAviso): o ProseMirror a lê a cada rolagem.
+      scrollMargin: margemDaRolagem,
     },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
     onSelectionUpdate: ({ editor }) => {
@@ -376,6 +381,30 @@ export default function Editor({
   // página. O cursor vai para o começo do texto, uma vez, quando o editor fica pronto (M-3). O Apud não guarda o lugar
   // onde a pessoa parou; se guardar um dia, é aqui que ele entra no lugar do "start".
   const focouAoAbrir = useRef(false);
+  // W40: o aviso do canto de baixo não cobre a linha do cursor. Ao aparecer sobre ela, o texto rola o que falta; enquanto
+  // ele está à mostra, a escrita não desce para baixo dele (a margem de baixo da rolagem).
+  useEffect(() => {
+    if (!editor) return;
+    return ouvirOLugarDoAviso((aviso) => {
+      if (editor.isDestroyed) return;
+      const view = editor.view;
+      const folha = view.dom.closest<HTMLElement>(".folha");
+      if (!folha) return;
+      const area = folha.getBoundingClientRect();
+      const texto = view.dom.getBoundingClientRect();
+      margemDaRolagem.bottom = Math.max(5, margemPorCausaDoAviso(aviso, area, texto));
+      if (!aviso || !view.hasFocus()) return;
+      try {
+        const cursor = view.coordsAtPos(view.state.selection.head);
+        // A linha do cursor ocupa a largura do texto (o coordsAtPos pode vir como DOMRect, que não se copia com "...").
+        const rolar = quantoRolarPorCausaDoAviso(aviso, { top: cursor.top, bottom: cursor.bottom, left: texto.left, right: texto.right }, texto);
+        if (rolar > 0) folha.scrollTop += rolar;
+      } catch {
+        // Sem medidas (os testes): nada a rolar.
+      }
+    });
+  }, [editor, margemDaRolagem]);
+
   useEffect(() => {
     if (!focarAoAbrir || !editor || editor.isDestroyed || focouAoAbrir.current) return;
     focouAoAbrir.current = true;
@@ -939,6 +968,18 @@ export default function Editor({
           const colou = colarPeloMenu(editor, dados, soTexto, { imagens: () => imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.() });
           if (!colou) setProblemaDaImagem("O Apud não conseguiu colar pelo menu o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
         });
+      },
+      copiar: (recortar) => {
+        if (editor.isDestroyed || editor.state.selection.empty) return;
+        editor.commands.focus();
+        // W38: o mesmo caminho do Ctrl+X e do Ctrl+C (o evento de copiar do editor, que leva a citação, a nota e o termo).
+        let copiou = false;
+        try {
+          copiou = document.execCommand(recortar ? "cut" : "copy");
+        } catch {
+          copiou = false;
+        }
+        if (!copiou) setProblemaDaImagem(`O Windows não deixou o Apud ${recortar ? "recortar" : "copiar"} pelo menu. Use ${recortar ? "Ctrl+X" : "Ctrl+C"}.`);
       },
       inserir: (o) => insercaoDoEditor.current?.(o),
       citarObras: (ids) => {

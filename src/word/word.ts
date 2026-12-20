@@ -978,7 +978,8 @@ function montar(
   ): Document {
     const documento = new Document({
       ...(opcoes.titulo ? { title: opcoes.titulo } : {}),
-      creator: "Apud",
+      // W29: a propriedade "Autores" do arquivo diz os autores do trabalho (o Word junta vários com "; ").
+      creator: autoresDoArquivo(doc.dados.autores),
       styles: estilosDoWord(forma, doc.dados.idioma, {
         glossario: doTexto.some((b) => b.tipo === "glossario"),
         indice: !!termos,
@@ -1596,6 +1597,12 @@ function paginaDoWord(doc: Documento, forma: FormaResolvida): PaginaDoWord {
       numeracao.lugarNoVerso,
     ].some((l) => l?.vertical === "pe"),
   };
+}
+
+/** W29: os autores do trabalho para a propriedade "Autores" do .docx; sem autor, "Apud", como antes. */
+function autoresDoArquivo(autores: readonly string[]): string {
+  const nomes = autores.map((a) => a.trim()).filter((a) => a !== "");
+  return nomes.length > 0 ? nomes.join("; ") : "Apud";
 }
 
 /** O .docx do trabalho, pronto para gravar. */

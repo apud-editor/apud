@@ -29,11 +29,11 @@ describe("a janela “Exportar obras” (M-51, R6j)", () => {
     limparOsAvisos();
   });
 
-  const montar = (obras: Parameters<typeof LevarObras>[0]["obras"], levar: (n: string, t: string) => Promise<string | null> = async () => null) =>
+  const montar = (obras: Parameters<typeof LevarObras>[0]["obras"], levar: (n: string, t: string) => Promise<string | null> = async () => null, mostrar?: (c: string) => Promise<void>) =>
     act(async () =>
       raiz.render(
         <div>
-          <LevarObras obras={obras} nomeDoArquivo="Obras" levar={levar} />
+          <LevarObras obras={obras} nomeDoArquivo="Obras" levar={levar} mostrar={mostrar} />
           <LugarDosAvisos />
         </div>,
       ),
@@ -79,9 +79,24 @@ describe("a janela “Exportar obras” (M-51, R6j)", () => {
     await esperar();
     expect(levar).toHaveBeenCalledWith("Obras.ris", expect.stringContaining("Silva"));
     expect(janela()).toBeNull();
-    expect(div.textContent).toContain("Exportei 1 obra em RIS para C:\\Obras.ris. Alguns dados só o CSL-JSON guarda.");
+    expect(div.textContent).toContain("Exportei 1 obra em RIS: Obras.ris. Alguns dados só o CSL-JSON guarda.");
     await act(async () => botao().click());
     expect(escolha("RIS").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("W39: o aviso mostra só o nome do arquivo, sem o caminho, com “Mostrar na pasta” no programa", async () => {
+    const mostrar = vi.fn(async () => {});
+    await montar([obra("a", "Silva")], async (nome: string) => `C:\\Users\\Fulano\\Documents\\${nome}`, mostrar);
+    await act(async () => botao().click());
+    await act(async () => escolha("BibTeX").click());
+    await act(async () => doPe("Exportar…").click());
+    await esperar();
+    const aviso = div.querySelector<HTMLElement>(".ap-aviso")!;
+    expect(aviso.textContent).toContain("Exportei 1 obra em BibTeX: Obras.bib.");
+    expect(aviso.textContent).not.toContain("Users");
+    const naPasta = Array.from(aviso.querySelectorAll("button")).find((b) => b.textContent === "Mostrar na pasta")!;
+    await act(async () => naPasta.click());
+    expect(mostrar).toHaveBeenCalledWith("C:\\Users\\Fulano\\Documents\\Obras.bib");
   });
 
   it("cancelar a janela “Salvar como” deixa a janela aberta, sem aviso", async () => {

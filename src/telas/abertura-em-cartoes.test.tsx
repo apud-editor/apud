@@ -158,6 +158,19 @@ describe("a Abertura em cartões", () => {
     expect(tipos()).toEqual(["folhaDeRosto", "dedicatoria"]);
   });
 
+  it("W34: o ⚙ da peça mostra “Tirar da abertura” à vista, sem o “⋯”, e o clique tira a peça", async () => {
+    await montar(abertura({ blocos: [{ tipo: "folhaDeRosto" }, { tipo: "epigrafe", paragrafos: [], autoria: "" }] }));
+    await act(async () => botao("Ajustes: Epígrafe")!.click());
+    const janelinha = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(janelinha).toBeTruthy();
+    expect(janelinha.querySelector('button[aria-label="Mais ações"]')).toBeNull();
+    const tirar = Array.from(janelinha.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Tirar da abertura")!;
+    expect(tirar).toBeTruthy();
+    expect(tirar.closest("[hidden]")).toBeNull();
+    await act(async () => tirar.click());
+    expect(tipos()).toEqual(["folhaDeRosto"]);
+  });
+
   it("o Delete com o cursor num campo do cartão apaga a letra, não o cartão", async () => {
     await montar(abertura({ blocos: [{ tipo: "epigrafe", paragrafos: [], autoria: "Rubem Alves" }] }));
     const campo = bloco("Epígrafe").querySelector("input")!;

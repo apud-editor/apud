@@ -20,6 +20,8 @@ export type ItemDoMenu =
       rotulo: string;
       /** O ícone da função (18 px na linha de menu). */
       icone?: NomeDeIcone;
+      /** No lugar do ícone, a amostra de uma cor (um círculo cheio, W31): uma das cores das pastas ("verde", "ambar"…). */
+      amostra?: "azul" | "verde" | "ambar" | "rosa" | "violeta" | "petroleo";
       /** O atalho, à direita, em `texto-2` ("Alt+T"). */
       atalho?: string;
       /** Uma linha embaixo do nome, em `texto-2` (o título da obra na lista do "@"; R6i). A linha passa a ter duas linhas de altura. */
@@ -139,24 +141,37 @@ export type PropsDoMenu = {
 
 const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Os itens que a busca deixa: o nome do grupo e as linhas finas só ficam se sobrar uma linha depois deles. */
+/** Começa pelo digitado: o começo do texto ou de uma palavra dele ("sum" em "Sumário", não em "Resumo"; W32). */
+const comecaPeloDigitado = (texto: string, q: string) => texto.startsWith(q) || texto.split(/[\s()…/,.:;-]+/).some((p) => p.startsWith(q));
+
+/** Os itens que a busca deixa: o nome do grupo e as linhas finas só ficam se sobrar uma linha depois deles. W32: o que começa
+ * pelo digitado vem antes do que só o contém, dentro do grupo, e o grupo que tem um desses vem antes dos outros (o Enter
+ * escolhe a primeira linha). Fora isso, a ordem é a de sempre. */
 export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
   const q = semAcento(busca.trim());
   if (!q) return itens;
-  const sobra: ItemDoMenu[] = [];
-  let cabecalho: ItemDoMenu | null = null;
+  // Os trechos: o que vem antes do primeiro grupo e cada grupo (ou linha fina) com as linhas dele.
+  type Linha = Extract<ItemDoMenu, { tipo: "item" }>;
+  const trechos: { cabecalho: ItemDoMenu | null; linhas: { it: Linha; nota: number }[] }[] = [{ cabecalho: null, linhas: [] }];
   for (const it of itens) {
     if (it.tipo === "grupo" || it.tipo === "separador") {
-      cabecalho = it;
+      trechos.push({ cabecalho: it, linhas: [] });
       continue;
     }
-    if (!semAcento(it.textoDeBusca ?? it.rotulo).includes(q)) continue;
-    if (cabecalho) {
-      // A linha fina só entra entre dois grupos de linhas; o nome do grupo entra sempre.
-      if (cabecalho.tipo === "grupo" || sobra.length) sobra.push(cabecalho);
-      cabecalho = null;
-    }
-    sobra.push(it);
+    const texto = semAcento(it.textoDeBusca ?? it.rotulo);
+    if (!texto.includes(q)) continue;
+    const nota = comecaPeloDigitado(semAcento(it.rotulo), q) || comecaPeloDigitado(texto, q) ? 0 : 1;
+    trechos[trechos.length - 1].linhas.push({ it, nota });
+  }
+  const comLinhas = trechos.filter((t) => t.linhas.length > 0);
+  const melhor = (t: (typeof comLinhas)[number]) => Math.min(...t.linhas.map((l) => l.nota));
+  // `sort` é estável: os iguais ficam na ordem de sempre.
+  comLinhas.sort((a, b) => melhor(a) - melhor(b));
+  const sobra: ItemDoMenu[] = [];
+  for (const t of comLinhas) {
+    // A linha fina só entra entre dois grupos de linhas; o nome do grupo entra sempre.
+    if (t.cabecalho && (t.cabecalho.tipo === "grupo" || sobra.length)) sobra.push(t.cabecalho);
+    sobra.push(...[...t.linhas].sort((a, b) => a.nota - b.nota).map((l) => l.it));
   }
   return sobra;
 }
@@ -365,7 +380,13 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
               onMouseDown={papel === "lista" ? (e) => e.preventDefault() : undefined}
               onClick={() => escolher(it)}
             >
-              {it.icone ? <Icone nome={it.icone} tamanho={18} /> : algumIcone ? <span className="ap-menu__sem-icone" aria-hidden="true" /> : null}
+              {it.icone ? (
+                <Icone nome={it.icone} tamanho={18} />
+              ) : it.amostra ? (
+                <span className="ap-menu__amostra" data-cor={it.amostra} aria-hidden="true" />
+              ) : algumIcone ? (
+                <span className="ap-menu__sem-icone" aria-hidden="true" />
+              ) : null}
               {it.detalhe || it.forte ? (
                 <span className="ap-menu__texto">
                   <span className="ap-menu__rotulo">

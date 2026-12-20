@@ -892,3 +892,21 @@ As linhas W25 a W28 do roteiro no Windows; o detalhe está em `documentos/estado
 - **Dois cliques num .apud não abriam o Apud** (W25): o instalador registra o .apud, com nome e ícone; abre com o Apud fechado ou aberto, e o de fora da pasta abre como cópia.
 - **"Sobre o Apud" não mostrava a versão** (W27): a versão e o número do instalador, com "Copiar".
 - **"Foi para a Lixeira" não dizia qual** (W28): "foi para a Lixeira do Windows", também na lista de atalhos.
+
+## Resolvidas na R9c, textos, acabamento e o fecho da etapa 9 (20/12/2026)
+As linhas W29 a W42 do roteiro no Windows; o detalhe está em `documentos/estado/R9c.md`.
+- **O Word dizia "Apud" em "Autores"** (W29): a propriedade diz os autores do trabalho (sem autor, "Apud").
+- **"com as mudança que você fez"** (W30): "com a mudança" e "com as N mudanças".
+- **A cor da pasta só com o nome** (W31): cada linha do "⋯" mostra a amostra da cor.
+- **"sum" trazia o Resumo antes do Sumário** (W32): no Inserir, no "+ Adicionar" e em toda lista com busca, o que começa pelo digitado vem antes do que só o contém.
+- **As frases do "+ Adicionar"** (W33): a da folha de aprovação ficou só com quando ela é pedida; a da ficha catalográfica ficou (diz quando ela é pedida, e a ABNT não marca isso).
+- **"Tirar da abertura" escondido no "⋯"** (W34): à vista no pé do ⚙ da peça, em vermelho.
+- **"Juntar células" escondido** (W35): na janela abaixo de 1360 px, aparece na barra da tabela quando dá para juntar (e "Separar células" quando dá para separar).
+- **O "Substituir" deixava a oração com minúscula** (W36): a troca acompanha as maiúsculas da palavra achada, como no Word, sem "Diferenciar maiúsculas".
+- **O cartão do Ctrl+H cobria a ponta das linhas** (W37): ele mede o espaço livre e encolhe até 256 px.
+- **Faltavam "Recortar" e "Copiar" no menu Editar** (W38).
+- **O aviso de exportar obras com o caminho inteiro** (W39): o nome do arquivo, com "Mostrar na pasta".
+- **O aviso cobria a linha do cursor** (W40): o texto sobe o que falta, e a escrita não desce para baixo do aviso.
+- **Os autores do último trabalho em "Novo trabalho"** (W41): é de propósito (`documentos/consulta/reforma-decisoes-ux.md`, R3e; feito na R6g); ficou.
+- **Dedicatória e epígrafe sugeridas para parágrafos do texto** (W42): a citação longa que vem depois de um parágrafo do texto não é mais sugerida para a Abertura.
+- **A etapa 8 inteira, a conferir no Windows** (o antigo item 62 de "A conferir no Windows"): coberta pelo roteiro de uso de 19 e 20/12/2026, no Apud instalado no Windows do Francisco (37 passos, 31 bem, 6 com trabalho). O que o roteiro achou virou as linhas W1 a W42 da etapa 9, todas feitas, menos a W11 e a parte "Texto | Prévia" da W3, que não se reproduziram e estão em "Ver no uso" (com o passo do Windows no item "A etapa 9 inteira"). Os itens 63 (R9a), 64 (R9b) e 65 (R9d) de "A conferir no Windows" foram juntados nesse item, com o passo da R9c.

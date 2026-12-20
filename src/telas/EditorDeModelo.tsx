@@ -47,7 +47,7 @@ import { CartaoComoCitar, CartaoDaInstituicao, CartaoDoEstilo, CartaoDoFundo, Ja
 import IndiceDasRegras from "./editor-de-modelo/IndiceDasRegras";
 import TabelaDoIdioma from "./TabelaDoIdioma";
 import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
-import { alvoDoElemento, documentoDeExemplo, elementosAlterados, nomeNoIndice, PARTES_SO_DO_MOTOR_DO_APUD } from "./editor-de-modelo";
+import { alvoDoElemento, explicacaoDoModeloNovo, documentoDeExemplo, elementosAlterados, nomeNoIndice, PARTES_SO_DO_MOTOR_DO_APUD } from "./editor-de-modelo";
 import type { EscolhaDeTema } from "../tema/tema";
 
 /** O modelo que a galeria mandou abrir: um do Apud (as mudanças viram um modelo novo) ou um da pessoa. */
@@ -495,7 +495,7 @@ function EditorAberto({
         (doApud ? (
           <JanelaDoNome
             titulo="Salvar como modelo novo"
-            explicacao={`O modelo novo vem de ${nomeDeCima}, com as ${naoSalvas.length === 1 ? "mudança" : `${naoSalvas.length} mudanças`} que você fez. Fica em Seus modelos, para usar nos trabalhos.`}
+            explicacao={explicacaoDoModeloNovo(nomeDeCima, naoSalvas.length)}
             rotuloDoCampo="Nome do modelo"
             inicial={nome}
             problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}

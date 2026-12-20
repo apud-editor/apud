@@ -320,3 +320,34 @@ describe("o Espaço e a quebra de página", () => {
     expect(ps[2].xml).toContain("<w:pageBreakBefore/>");
   });
 });
+
+describe("W29: a propriedade \"Autores\" do .docx", () => {
+  async function autoresDoArquivo(autores: string[]) {
+    const n = carregarNorma("abnt.txt");
+    const base = comoNaNorma(documentoDeProva().documento, n.modelo);
+    const doc: Documento = {
+      ...base,
+      dados: { ...base.dados, autores },
+      blocos: [...aberturaDe(base), { tipo: "paragrafo", trechos: tx("Texto.") }],
+      referencias: [],
+    };
+    const arquivos = unzipSync(await documentoParaWordComLista(doc, n.modelo, {}));
+    const core = strFromU8(arquivos["docProps/core.xml"]);
+    return {
+      criador: core.match(/<dc:creator>([^<]*)<\/dc:creator>/)?.[1],
+      salvoPor: core.match(/<cp:lastModifiedBy>([^<]*)<\/cp:lastModifiedBy>/)?.[1],
+    };
+  }
+
+  it("diz os autores do trabalho, separados por ponto e vírgula, como o Word junta vários", async () => {
+    const { criador } = await autoresDoArquivo(["Maria da Silva", " João Souza ", ""]);
+    expect(criador).toBe("Maria da Silva; João Souza");
+  });
+
+  it("sem autor, continua dizendo Apud; o \"Salvo por\" não muda", async () => {
+    const sem = await autoresDoArquivo([]);
+    const com = await autoresDoArquivo(["Maria da Silva"]);
+    expect(sem.criador).toBe("Apud");
+    expect(com.salvoPor).toBe(sem.salvoPor);
+  });
+});

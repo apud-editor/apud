@@ -100,6 +100,9 @@ export function ehAtalhoDeVerElementos(t: Tecla): boolean {
  */
 export const ATALHOS_DO_COLAR = { colar: "Ctrl+V", soOTexto: "Ctrl+Shift+V" };
 
+/** Recortar e copiar (W38): os do sistema, que o editor já trata; o menu Editar só os mostra e os chama. */
+export const ATALHOS_DE_COPIAR = { recortar: "Ctrl+X", copiar: "Ctrl+C" };
+
 /**
  * Ctrl+, abre as Configurações do trabalho (17d-1), como o Obsidian e o VS Code abrem as deles. Fica à parte dos atalhos
  * Alt+letra: é um Ctrl, e a vírgula não é a tecla de nenhum comando do Word que o Apud imita. Usa o código da tecla

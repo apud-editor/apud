@@ -113,6 +113,14 @@ describe("o \"Substituir\" não mexe nas citações nem nas referências cruzada
     expect(r.deFora).toEqual({ citacoes: 1, referencias: 0 });
   });
 
+  it("W36: na nota, a troca acompanha as maiúsculas da palavra achada", () => {
+    const e = estado();
+    const r = substituirTodos(e, "silva", SEM, "souza", leitura)!;
+    const depois = blocosDoEditor(e.apply(r.tr!).doc.toJSON());
+    expect(depois[0]).toMatchObject({ trechos: [{ texto: "Souza diz que o cuidado importa " }, cit("silva2020"), { texto: ", e a " }, ref, { texto: " mostra." }] });
+    expect(depois[1]).toMatchObject({ trechos: [{ texto: "Outro ponto" }, { nota: { trechos: [{ texto: "Ver Souza e a " }, ref, { texto: " de Souza" }, cit("silva2020")] } }, { texto: "." }] });
+  });
+
   it("\"Substituir\" uma: na nota troca só aquela palavra; na citação não faz nada", () => {
     const e = estado();
     const a = acharNoTexto(e.doc, "Silva", SEM, leitura);

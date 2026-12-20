@@ -171,28 +171,55 @@ export function proximoAchado(achados: readonly Achado[], desde: number, passo: 
   return achados.length - 1;
 }
 
+const ehMaiuscula = (l: string) => l !== l.toLocaleLowerCase("pt-BR") && l === l.toLocaleUpperCase("pt-BR");
+
+/**
+ * W36: o que entra no lugar da palavra achada, com as maiúsculas dela, como no Word quando "diferenciar maiúsculas" está
+ * desligado: a palavra toda em maiúsculas (duas letras ou mais) recebe a troca toda em maiúsculas; a que começa com maiúscula
+ * recebe a inicial maiúscula; a minúscula recebe a troca como foi escrita. A troca só sobe letras, nunca desce: o que a pessoa
+ * escreveu com maiúscula continua.
+ */
+export function comAsMaiusculasDe(achado: string, por: string): string {
+  const letras = [...achado].filter((l) => l.toLocaleLowerCase("pt-BR") !== l.toLocaleUpperCase("pt-BR"));
+  if (!letras.length || !por) return por;
+  if (letras.length > 1 && letras.every(ehMaiuscula)) return por.toLocaleUpperCase("pt-BR");
+  if (!ehMaiuscula(letras[0]!)) return por;
+  // A inicial: a primeira letra da troca (o que vem antes dela, uma aspa, fica).
+  const i = [...por].findIndex((l) => l.toLocaleLowerCase("pt-BR") !== l.toLocaleUpperCase("pt-BR"));
+  if (i < 0) return por;
+  const chars = [...por];
+  chars[i] = chars[i]!.toLocaleUpperCase("pt-BR");
+  return chars.join("");
+}
+
+/** A troca de uma palavra achada: com as maiúsculas dela, a menos que "diferenciar maiúsculas" esteja ligado (W36). */
+const trocaPara = (por: string, opcoes?: Pick<OpcoesDaBusca, "diferenciar">) => (achado: string) => (opcoes && !opcoes.diferenciar ? comAsMaiusculasDe(achado, por) : por);
+
 /** A nota com as trocas feitas num trecho de texto dela (de trás para a frente, para as posições de antes valerem). */
-function notaComAsTrocas(dados: NotaDeRodape, trocas: readonly { trecho: number; de: number; ate: number }[], por: string): NotaDeRodape {
+function notaComAsTrocas(dados: NotaDeRodape, trocas: readonly { trecho: number; de: number; ate: number }[], por: (achado: string) => string): NotaDeRodape {
   const trechos = dados.trechos.slice();
   for (const t of [...trocas].sort((a, b) => b.de - a.de)) {
     const atual = trechos[t.trecho];
     if (!atual || !("texto" in atual) || typeof atual.texto !== "string") continue;
-    trechos[t.trecho] = { ...atual, texto: atual.texto.slice(0, t.de) + por + atual.texto.slice(t.ate) };
+    trechos[t.trecho] = { ...atual, texto: atual.texto.slice(0, t.de) + por(atual.texto.slice(t.de, t.ate)) + atual.texto.slice(t.ate) };
   }
   return { ...dados, trechos };
 }
 
 /** Troca uma palavra achada por `por`: a mudança, com o cursor depois do que entrou. null se ela está numa peça que não se
- *  troca (a citação, a referência cruzada, a citação de dentro da nota). */
-export function substituirUm(estado: EditorState, achado: Achado, por: string): Transaction | null {
+ *  troca (a citação, a referência cruzada, a citação de dentro da nota). Com as `opcoes` da busca, a troca acompanha as
+ *  maiúsculas da palavra achada quando "diferenciar maiúsculas" está desligado (W36); sem elas, entra como foi escrita. */
+export function substituirUm(estado: EditorState, achado: Achado, por: string, opcoes?: Pick<OpcoesDaBusca, "diferenciar">): Transaction | null {
   if (!podeTrocar(achado)) return null;
+  const troca = trocaPara(por, opcoes);
   if (achado.onde === "nota" && achado.naNota && achado.naNota.trecho !== null) {
     const no = estado.doc.nodeAt(achado.de);
     if (!no?.attrs.dados) return null;
-    return estado.tr.setNodeMarkup(achado.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, [achado.naNota], por) });
+    return estado.tr.setNodeMarkup(achado.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, [achado.naNota], troca) });
   }
-  const tr = estado.tr.insertText(por, achado.de, achado.ate);
-  return tr.setSelection(TextSelection.create(tr.doc, Math.min(achado.de + por.length, tr.doc.content.size)));
+  const texto = troca(estado.doc.textBetween(achado.de, achado.ate));
+  const tr = estado.tr.insertText(texto, achado.de, achado.ate);
+  return tr.setSelection(TextSelection.create(tr.doc, Math.min(achado.de + texto.length, tr.doc.content.size)));
 }
 
 /**
@@ -209,6 +236,7 @@ export function substituirTodos(
 ): { tr: Transaction | null; quantas: number; deFora: { citacoes: number; referencias: number } } | null {
   const achados = acharNoTexto(estado.doc, consulta, opcoes, leitura);
   if (!achados.length) return null;
+  const troca = trocaPara(por, opcoes);
   const tr = estado.tr;
   let quantas = 0;
   // As trocas de cada nota vão juntas, numa mudança da nota.
@@ -223,8 +251,8 @@ export function substituirTodos(
       if (feitas.has(a.de)) continue;
       feitas.add(a.de);
       const no = tr.doc.nodeAt(a.de);
-      if (no?.attrs.dados) tr.setNodeMarkup(a.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, nasNotas.get(a.de) ?? [], por) });
-    } else tr.insertText(por, a.de, a.ate);
+      if (no?.attrs.dados) tr.setNodeMarkup(a.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, nasNotas.get(a.de) ?? [], troca) });
+    } else tr.insertText(troca(tr.doc.textBetween(a.de, a.ate)), a.de, a.ate);
   }
   return { tr: quantas ? tr : null, quantas, deFora: contarOsDeFora(achados) };
 }

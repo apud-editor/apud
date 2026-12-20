@@ -98,6 +98,35 @@
   flex: none;
   width: 18px;
 }
+/* W31: a amostra de uma cor (as cores da pasta), no lugar do ícone: um círculo de 12 px centrado nos 18 px do ícone. */
+.ap-menu__amostra {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 18px;
+}
+.ap-menu__amostra::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: var(--canto-redondo);
+  background: var(--pasta-azul);
+}
+.ap-menu__amostra[data-cor="verde"]::before {
+  background: var(--pasta-verde);
+}
+.ap-menu__amostra[data-cor="ambar"]::before {
+  background: var(--pasta-ambar);
+}
+.ap-menu__amostra[data-cor="rosa"]::before {
+  background: var(--pasta-rosa);
+}
+.ap-menu__amostra[data-cor="violeta"]::before {
+  background: var(--pasta-violeta);
+}
+.ap-menu__amostra[data-cor="petroleo"]::before {
+  background: var(--pasta-petroleo);
+}
 .ap-menu__rotulo {
   flex: 1 1 auto;
   min-width: 0;

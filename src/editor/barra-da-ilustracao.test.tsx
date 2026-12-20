@@ -246,6 +246,18 @@ describe("a barra da figura e da tabela", () => {
     expect(item("Juntar células")?.getAttribute("data-dica")).toBeTruthy();
   });
 
+  it("W35: na janela estreita, com mais de uma célula selecionada, “Juntar células” aparece na barra; juntada, “Separar células”", async () => {
+    janela(1000);
+    await montar([tabelaNova(3, 3)]);
+    expect(visiveis().some((v) => v.startsWith("Juntar células") || v.startsWith("Separar células"))).toBe(false);
+    await selecionar(3, 4);
+    expect(visiveis()).toEqual(["Tabela", "Linha abaixo", "Tirar a linha", "Coluna à direita", "Tirar a coluna", "Juntar células", "Propriedades da tabela", "Apagar a tabela"]);
+    const juntar = Array.from(div.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.getAttribute("aria-label") === "Juntar células")!;
+    await act(async () => juntar.click());
+    expect(visiveis()).toContain("Separar células");
+    expect(visiveis().some((v) => v.startsWith("Juntar células"))).toBe(false);
+  });
+
   it("os ícones de linha e coluna acrescentam e tiram", async () => {
     await montar([tabelaNova(2, 2)]);
     const clicar = async (nome: string) => {

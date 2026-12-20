@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Botao, BotaoDeIcone } from "./Botao";
 
 /** O aviso some sozinho depois de 8 s (um erro só some pelo ✕). */
@@ -26,6 +26,22 @@ type Props = DadosDoAviso & {
   emPalco?: boolean;
 };
 
+// W40: onde o aviso está na tela, para o texto não deixar a linha do cursor embaixo dele (src/editor/longe-do-aviso.ts).
+export type LugarDoAviso = { top: number; bottom: number; left: number; right: number };
+let lugarAgora: LugarDoAviso | null = null;
+const ouvintesDoLugar = new Set<(l: LugarDoAviso | null) => void>();
+const mudarOLugar = (l: LugarDoAviso | null) => {
+  lugarAgora = l;
+  ouvintesDoLugar.forEach((o) => o(l));
+};
+/** O lugar do aviso que está à mostra (null sem aviso). */
+export const lugarDoAviso = () => lugarAgora;
+/** Avisa quando um aviso aparece, muda de tamanho ou sai. Devolve a função que para de ouvir. */
+export function ouvirOLugarDoAviso(ouvir: (l: LugarDoAviso | null) => void): () => void {
+  ouvintesDoLugar.add(ouvir);
+  return () => void ouvintesDoLugar.delete(ouvir);
+}
+
 /** O cartão do aviso, no canto de baixo à direita: o texto, até duas ações e o ✕. Some em 8 s; espera enquanto o mouse
  * ou o foco estão nele. Um erro só some pelo ✕; um aviso que `fica` só some por uma ação, pelo ✕ ou por quem o mostrou. Quem usa os avisos do programa usa `avisar()` e `LugarDosAvisos`. */
 export function Aviso({ texto, acoes = [], erro, fica, aoFechar, emPalco }: Props) {
@@ -33,6 +49,24 @@ export function Aviso({ texto, acoes = [], erro, fica, aoFechar, emPalco }: Prop
   const [esperando, setEsperando] = useState(false);
   const fecharRef = useRef(aoFechar);
   fecharRef.current = aoFechar;
+  const cartao = useRef<HTMLDivElement>(null);
+
+  // W40: o aviso do programa diz onde está (a galeria, no palco, não).
+  useLayoutEffect(() => {
+    const el = cartao.current;
+    if (emPalco || !el) return;
+    const medir = () => {
+      const r = el.getBoundingClientRect();
+      mudarOLugar(r.width ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right } : null);
+    };
+    medir();
+    const observador = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
+    observador?.observe(el);
+    return () => {
+      observador?.disconnect();
+      mudarOLugar(null);
+    };
+  }, [emPalco, texto]);
 
   // Cada vez que a espera termina (o mouse ou o foco saem), os 8 s recomeçam.
   useEffect(() => {
@@ -43,6 +77,7 @@ export function Aviso({ texto, acoes = [], erro, fica, aoFechar, emPalco }: Prop
 
   return (
     <div
+      ref={cartao}
       className="ap-aviso"
       role={erro ? "alert" : "status"}
       data-erro={erro ? "" : undefined}

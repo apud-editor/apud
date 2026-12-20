@@ -7,7 +7,7 @@ import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import { mudancasNaoSalvas, mudarNoModelo } from "../modelos/editar";
 import { porCimaDe } from "../modelos/herdar";
 import { painelDoElemento } from "../modelos/painel";
-import { alvoDoElemento, assuntoDoItem, buscarRegras, documentoDeExemplo, elementosAlterados, itemDaRegra, ASSUNTOS, nomeNoIndice, REGRAS_DOS_AVISOS } from "./editor-de-modelo";
+import { alvoDoElemento, explicacaoDoModeloNovo, assuntoDoItem, buscarRegras, documentoDeExemplo, elementosAlterados, itemDaRegra, ASSUNTOS, nomeNoIndice, REGRAS_DOS_AVISOS } from "./editor-de-modelo";
 import { REGRAS_DE_CITACAO } from "../modelos/citacoes";
 import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
 import { textoSimples } from "../documento/modelo";
@@ -214,5 +214,13 @@ describe("o documento de exemplo", () => {
       expect(typst).toContain("Etapas do acolhimento");
       expect(typst).toContain("Psicologia clínica");
     }
+  });
+});
+
+describe("W30: a frase de \"Salvar como modelo novo\"", () => {
+  it("concorda com o número de mudanças", () => {
+    expect(explicacaoDoModeloNovo("ABNT", 1)).toBe("O modelo novo vem de ABNT, com a mudança que você fez. Fica em Seus modelos, para usar nos trabalhos.");
+    expect(explicacaoDoModeloNovo("ABNT", 3)).toBe("O modelo novo vem de ABNT, com as 3 mudanças que você fez. Fica em Seus modelos, para usar nos trabalhos.");
+    expect(explicacaoDoModeloNovo("ABNT", 0)).toBe("O modelo novo vem de ABNT. Fica em Seus modelos, para usar nos trabalhos.");
   });
 });

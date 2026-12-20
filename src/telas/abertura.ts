@@ -269,8 +269,9 @@ export interface OpcaoDeIdioma {
 /** A ficha catalográfica não entra sozinha: a pessoa a põe quando a instituição pede. */
 export const DICA_DA_FICHA = "costuma ser pedida em teses e dissertações";
 
-/** A folha de aprovação também não entra sozinha (escolha do Francisco, 30/11/2026). */
-export const DICA_DA_FOLHA_DE_APROVACAO = "pedida em TCC, dissertação e tese; a data e a banca ficam em Configurações › Dados";
+/** A folha de aprovação também não entra sozinha (escolha do Francisco, 30/11/2026). W33: a dica diz só quando ela é pedida; onde
+ * ficam a data e a banca a folha mostra depois de entrar (as faixas dela editam as duas). */
+export const DICA_DA_FOLHA_DE_APROVACAO = "pedida em TCC, dissertação e tese";
 
 /** As dicas do "+ Adicionar à abertura" (R8c, linha 30: a página em branco não tem; só a ficha e a folha de aprovação explicam o que são). */
 const DICAS: Partial<Record<TipoDaAbertura, string>> = {

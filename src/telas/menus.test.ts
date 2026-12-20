@@ -37,6 +37,7 @@ function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
     desfazer: nada,
     refazer: nada,
     colar: nada,
+    copiar: nada,
     inserir: nada,
     ...p,
   };
@@ -93,10 +94,19 @@ describe("menus do cabeçalho", () => {
     expect(exportar).toMatchObject({ tipo: "acao", desativado: true, rotulo: "Exportar…", atalho: "Alt+X" });
   });
 
-  it("Editar: desfazer, refazer, colar e colar só o texto (16a), com os atalhos que já valem", () => {
+  it("Editar: desfazer, refazer, recortar, copiar (W38), colar e colar só o texto (16a), com os atalhos que já valem", () => {
     const itens = menu("editar").itens.filter((i) => i.tipo === "acao");
-    expect(itens.map((i) => (i as { atalho?: string }).atalho)).toEqual(["Ctrl+Z", "Ctrl+Y", "Ctrl+V", "Ctrl+Shift+V"]);
-    expect(rotulos(itens)).toEqual(["Desfazer", "Refazer", "Colar", "Colar só o texto"]);
+    expect(itens.map((i) => (i as { atalho?: string }).atalho)).toEqual(["Ctrl+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Ctrl+Shift+V"]);
+    expect(rotulos(itens)).toEqual(["Desfazer", "Refazer", "Recortar", "Copiar", "Colar", "Colar só o texto"]);
+  });
+
+  it("W38: Editar › Recortar e Copiar pedem ao editor", () => {
+    const copiar = vi.fn();
+    const itens = menu("editar", { copiar }).itens;
+    const item = (id: string) => itens.find((i) => i.id === id) as { aoEscolher: () => void };
+    item("recortar").aoEscolher();
+    item("copiar").aoEscolher();
+    expect(copiar.mock.calls).toEqual([[true], [false]]);
   });
 
   it("Editar › Colar só o texto pede o colar sem a estrutura", () => {

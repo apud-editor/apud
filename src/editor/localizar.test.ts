@@ -8,7 +8,7 @@ import { history, undo } from "@tiptap/pm/history";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { editorDosBlocos } from "../documento/tiptap";
 import type { Bloco } from "../documento/modelo";
-import { acharNoTexto, acharNaLinha, proximoAchado, substituirTodos, substituirUm, type OpcoesDaBusca } from "./localizar";
+import { acharNoTexto, acharNaLinha, comAsMaiusculasDe, proximoAchado, substituirTodos, substituirUm, type OpcoesDaBusca } from "./localizar";
 
 const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
 const citacao = { citacao: { tipo: "parenteses" as const, obras: [{ referencia: "costa2021" }] } };
@@ -115,6 +115,40 @@ describe("qual é a atual", () => {
   });
 });
 
+describe("W36: a troca acompanha as maiúsculas da palavra achada (como no Word), sem “diferenciar maiúsculas”", () => {
+  it("Frase → Oracao, FRASE → ORACAO, frase → oracao", () => {
+    expect(comAsMaiusculasDe("Frase", "oracao")).toBe("Oracao");
+    expect(comAsMaiusculasDe("FRASE", "oracao")).toBe("ORACAO");
+    expect(comAsMaiusculasDe("frase", "oracao")).toBe("oracao");
+    // O que a pessoa escreveu com maiúscula continua: a troca só sobe letras, nunca desce.
+    expect(comAsMaiusculasDe("frase", "Oração")).toBe("Oração");
+    // Uma letra só em maiúscula é a inicial (o Word faz igual).
+    expect(comAsMaiusculasDe("É", "está")).toBe("Está");
+    expect(comAsMaiusculasDe("Ética", "ética")).toBe("Ética");
+    expect(comAsMaiusculasDe("ÉTICA", "moral")).toBe("MORAL");
+  });
+
+  it("“Substituir todas” de “frase” por “oracao”: cada uma como estava", () => {
+    const e = estadoCom([p("Frase curta. Outra frase. FRASE ALTA.")]);
+    const r = substituirTodos(e, "frase", SEM, "oracao")!;
+    expect(r.tr!.doc.textContent).toBe("Oracao curta. Outra oracao. ORACAO ALTA.");
+  });
+
+  it("“Substituir” uma acompanha também", () => {
+    const e = estadoCom([p("Frase curta.")]);
+    const a = acharNoTexto(e.doc, "frase", SEM);
+    expect(substituirUm(e, a[0]!, "oracao", SEM)!.doc.textContent).toBe("Oracao curta.");
+  });
+
+  it("com “diferenciar maiúsculas” ligado, a troca entra como foi escrita", () => {
+    const COM = { diferenciar: true, ignorarAcentos: false };
+    const e = estadoCom([p("Frase curta. FRASE alta.")]);
+    expect(substituirTodos(e, "Frase", COM, "oracao")!.tr!.doc.textContent).toBe("oracao curta. FRASE alta.");
+    const a = acharNoTexto(e.doc, "FRASE", COM);
+    expect(substituirUm(e, a[0]!, "oracao", COM)!.doc.textContent).toBe("Frase curta. oracao alta.");
+  });
+});
+
 describe("substituir", () => {
   it("Substituir troca só a palavra atual", () => {
     const e = estadoCom([p("um vínculo e outro vínculo")]);
@@ -178,5 +212,14 @@ describe("substituir", () => {
     const a = acharNoTexto(e.doc, "vínculo", SEM)[0]!;
     const tr = substituirUm(e, a, "laço")!;
     expect(tr.selection.from).toBe(a.de + "laço".length);
+  });
+});
+
+describe("W37: a largura do cartão do Ctrl+H", () => {
+  it("cabe no espaço livre à direita das linhas, entre 256 e 312 px", async () => {
+    const { larguraDoCartao } = await import("./TelaDoLocalizar");
+    expect(larguraDoCartao(400)).toBe(312);
+    expect(larguraDoCartao(290)).toBe(282);
+    expect(larguraDoCartao(100)).toBe(256);
   });
 });

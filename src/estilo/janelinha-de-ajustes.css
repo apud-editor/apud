@@ -104,7 +104,8 @@
 .aj-mais[hidden] {
   display: none;
 }
-.aj-mais [data-perigoso] .ap-botao[data-variante="quieto"]:not(:disabled) {
+.aj-mais [data-perigoso] .ap-botao[data-variante="quieto"]:not(:disabled),
+.aj-pe [data-perigoso] .ap-botao[data-variante="quieto"]:not(:disabled) {
   color: var(--perigo);
 }
 /* O que as peças da folha e os cartões da Abertura somam: a faixa e as ações (escrever só aqui, trocar a imagem, apagar). */
