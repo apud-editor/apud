@@ -4,6 +4,8 @@
 // (HTML5): aquele falha na janela do programa (WebView). A conta de para onde o bloco vai está em
 // mover.ts (testada); aqui só se acompanha o mouse e se desenha a linha cobalto.
 //
+// Com vários blocos selecionados, a alça de um deles leva todos, na ordem (R9a, W5).
+//
 // Esc cancela. Perto da borda de cima ou de baixo da folha, ela rola sozinha. Um clique na alça,
 // sem arrastar, só põe o cursor no bloco.
 
@@ -11,7 +13,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as MouseDoRea
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
 import { destacar } from "./destaque";
-import { alturaDaLinha, ficaNoMesmoLugar, lacunaDaSoltura, moverBloco, type Faixa } from "./mover";
+import { alturaDaLinha, blocosDoArrasto, grupoFicaNoLugar, lacunaDaSoltura, moverGrupo, type Faixa } from "./mover";
 import { medidorDaRolagem, velocidadeDaRolagem } from "./rolagem-ao-arrastar";
 
 /** O que a tela desenha durante o arrastar. */
@@ -63,6 +65,8 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
       encerrar.current?.();
       emCurso.current = true;
 
+      // A alça de um bloco da seleção leva a seleção toda (W5).
+      const { primeiro, ultimo } = blocosDoArrasto(editor.state, de);
       const inicioX = ev.clientX;
       const inicioY = ev.clientY;
       let comecou = false;
@@ -74,15 +78,15 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
         const faixas = faixasDosBlocos(editor);
         lacuna = lacunaDaSoltura(faixas, y);
         const altura = alturaDaLinha(faixas, lacuna);
-        if (ficaNoMesmoLugar(de, lacuna) || altura === null) return setArrasto({ de, linha: null });
+        if (grupoFicaNoLugar(primeiro, ultimo, lacuna) || altura === null) return setArrasto({ de, linha: null });
         const folhaR = el.getBoundingClientRect();
-        const primeiro = (editor.view.nodeDOM(0) as HTMLElement | null)?.getBoundingClientRect();
+        const doTopo = (editor.view.nodeDOM(0) as HTMLElement | null)?.getBoundingClientRect();
         setArrasto({
           de,
           linha: {
             top: altura - folhaR.top + el.scrollTop,
-            left: primeiro ? primeiro.left - folhaR.left + el.scrollLeft : 0,
-            largura: primeiro?.width ?? 0,
+            left: doTopo ? doTopo.left - folhaR.left + el.scrollLeft : 0,
+            largura: doTopo?.width ?? 0,
           },
         });
       };
@@ -105,7 +109,7 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
         if (!comecou) {
           if (Math.hypot(e.clientX - inicioX, e.clientY - inicioY) < LIMIAR) return;
           comecou = true;
-          destacar(editor.view, { arrastando: de });
+          destacar(editor.view, { arrastando: primeiro, arrastandoAte: ultimo });
           document.body.classList.add("arrastando-bloco");
           quadro = requestAnimationFrame(rolar);
         }
@@ -121,7 +125,7 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
         encerrar.current = null;
         emCurso.current = false;
         setArrasto(null);
-        if (!editor.isDestroyed) destacar(editor.view, { arrastando: null });
+        if (!editor.isDestroyed) destacar(editor.view, { arrastando: null, arrastandoAte: null });
         if (editor.isDestroyed) return;
         if (!comecou) {
           // Um clique na alça, sem arrastar: o cursor vai para dentro do bloco.
@@ -133,7 +137,7 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
           return;
         }
         if (aplicar && lacuna !== null) {
-          const tr = moverBloco(editor.state, de, lacuna);
+          const tr = moverGrupo(editor.state, primeiro, ultimo, lacuna);
           if (tr) editor.view.dispatch(tr);
         }
         editor.view.focus();

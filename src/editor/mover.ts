@@ -120,3 +120,45 @@ export function moverSelecao(estado: EditorState, sentido: "cima" | "baixo"): Tr
   const resolvido = TextSelection.between(novo.resolve(de), novo.resolve(Math.max(de, ate)));
   return tr.setSelection(resolvido);
 }
+
+/**
+ * Os blocos que a alça do bloco `de` leva ao arrastar (R9a, W5): todos os da seleção, se ela cobre mais de um bloco e a
+ * alça é de um deles; senão, só o da alça.
+ */
+export function blocosDoArrasto(estado: EditorState, de: number): { primeiro: number; ultimo: number } {
+  if (estado.selection.empty) return { primeiro: de, ultimo: de };
+  const { primeiro, ultimo } = indicesDosBlocosDaSelecao(estado);
+  return primeiro < ultimo && de >= primeiro && de <= ultimo ? { primeiro, ultimo } : { primeiro: de, ultimo: de };
+}
+
+/** Soltar o grupo `primeiro`…`ultimo` na lacuna não muda nada (a lacuna é a de cima, a de baixo ou uma de dentro dele). */
+export const grupoFicaNoLugar = (primeiro: number, ultimo: number, lacuna: number) => lacuna >= primeiro && lacuna <= ultimo + 1;
+
+/**
+ * Leva os blocos `primeiro`…`ultimo` juntos, na ordem, para a lacuna (W5): uma só mudança no texto (o Ctrl+Z desfaz
+ * tudo), e a seleção continua cobrindo os mesmos blocos. Um bloco só é o mesmo que `moverBloco`. Nulo se nada muda ou
+ * se algum bloco do grupo não pode ser movido.
+ */
+export function moverGrupo(estado: EditorState, primeiro: number, ultimo: number, lacuna: number): Transaction | null {
+  if (primeiro === ultimo) return moverBloco(estado, primeiro, lacuna);
+  const doc = estado.doc;
+  if (primeiro < 0 || ultimo >= doc.childCount || primeiro > ultimo || lacuna < 0 || lacuna > doc.childCount) return null;
+  if (grupoFicaNoLugar(primeiro, ultimo, lacuna)) return null;
+  const nos: NoPM[] = [];
+  for (let i = primeiro; i <= ultimo; i++) {
+    if (!podeMover(doc.child(i))) return null;
+    nos.push(doc.child(i));
+  }
+  const inicio = (indice: number) => {
+    let pos = 0;
+    for (let i = 0; i < indice; i++) pos += doc.child(i).nodeSize;
+    return pos;
+  };
+  const de = inicio(primeiro);
+  const ate = inicio(ultimo + 1);
+  const tr = estado.tr.delete(de, ate);
+  const destino = tr.mapping.map(inicio(lacuna));
+  tr.insert(destino, nos);
+  const fim = destino + (ate - de);
+  return tr.setSelection(TextSelection.between(tr.doc.resolve(destino + 1), tr.doc.resolve(fim - 1))).scrollIntoView();
+}
