@@ -848,3 +848,12 @@ Eram os itens 34 e 43 de `pendencias.md` e as linhas 6, 7, 8, 37, 40 e o resto d
 - **O ⚙ diz o alcance** (linha 8): "Só este" ao lado do título.
 - **A obra sem autor** (linha 37): aparece pelo título na Biblioteca e na lista de obras da janelinha da citação.
 - **"Remover nota" e "Remover citação"** (linha 40): letra vermelha sem fundo.
+
+## Resolvidas na R8h, o Editor de modelo (20/12/2026)
+Era o item 39 de `pendencias.md` (a letra a, a coluna "Regras do elemento" do Editor de modelo) e as linhas 68, 69, 70, 75, 76, 77 e 79 da lista final; o detalhe está em `documentos/estado/R8h.md`.
+- **A coluna do Editor de modelo, com as linhas das Configurações** (linha 68 e item 39a): o nome à esquerda, o controle à direita, o alinhamento em quatro ícones, o número com a unidade, o mesmo "Opções avançadas"; a mesma peça (`Linha`) e a mesma conta (`cartoesDoPainel`), sem cópia. A frase fixa do alto saiu. Nenhuma regra se perdeu (a conta está no registro). O "Destaque" é a faixa B I U.
+- **Um estado de salvar só** (linha 69): o rodapé ("Nada por salvar" ou "N mudanças por salvar"); o "ainda não salvo" do alto saiu.
+- **O caminho e a origem** (linha 70): "ABNT › este modelo", sem "Em branco"; "Da ABNT" só na linha que difere, com o sinal "na ABNT: 2" e o "Voltar ao da ABNT"; os títulos dos cartões voltaram à ordem (o título da coluna é o nível 2 e os cartões, o 3).
+- **O código que sobrou** (linhas 75 e 76): `LinhaDeCampo.tsx`, `escrever-na-barra.ts`, `lugar-da-norma.ts`, `useSeguirAAncora`, `aVista`, `abreParaCima`, `escritaDoPersonalizar`, `completarComUnidade` e os "campos de valor da barra", com os testes que só os conferiam.
+- **O aviso "O modelo mudou" no `npm run dev`** (linha 79): o efeito agora aguenta rodar duas vezes (`useAvisoDoModeloMudou`); o mesmo defeito, o "+ Adicionar" sem o cursor na busca, também foi corrigido.
+- **Os testes do PDF e as letras do computador** (linha 77), em parte: o compilador dos testes nasce num lugar só e uma guarda acusa a letra do computador que tome o lugar de uma do Apud. O que sobrou é o item 22 de "Sem parte ainda".
