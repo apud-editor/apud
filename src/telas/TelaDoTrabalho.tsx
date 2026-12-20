@@ -87,8 +87,9 @@ import { useObraPelaMetade } from "./obra-pela-metade";
 import { useCtrlSDoTrabalho } from "./ctrl-s";
 import { lugarDoTrabalho, moverOsRascunhos } from "./obras/rascunho-da-obra";
 import { estiloDoFormulario } from "./estilo-do-formulario";
+import { contarObrasComFalta } from "../referencias/faltam";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeNovoTrabalho, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
@@ -131,6 +132,13 @@ import BarraDeMenus from "./BarraDeMenus";
 import { itensDosModelos, montarMenus } from "./menus";
 import { JanelaPreferencias } from "./preferencias/JanelaPreferencias";
 import { JanelaSobre } from "./Sobre";
+import JanelaNovoTrabalho from "./comecar/JanelaNovoTrabalho";
+import { criarOTrabalho } from "./comecar/criar-o-trabalho";
+import { fazerACopia, mostrarNaPasta } from "./trabalhos/duplicar";
+import { abrirOTrabalho, type AoAbrirOTrabalho } from "./trabalhos/abrir-o-trabalho";
+import { pedirAjuda } from "./ajuda/AjudaDoApp";
+import { salvarAntes as salvarAntesDe } from "./salvar-antes";
+import { nomeEntreAspas } from "../percurso/aspas";
 import { Simbolo } from "../marca/Marca";
 import type { EscolhaDeTema } from "../tema/tema";
 import { EdicaoDoModeloContexto, type EdicaoDoModelo } from "../editor/edicao-do-modelo";
@@ -187,6 +195,11 @@ interface Props {
   aoVoltar: (arquivo?: string) => void;
   /** "Abrir a Biblioteca" da gaveta Referências (R3c, R6j): salva, sai e abre a Biblioteca com "Voltar a “<o trabalho>”". */
   aoAbrirABiblioteca?: (arquivo: string, nome: string) => void;
+  /**
+   * Abre outro trabalho no lugar deste (R8f): o novo de Arquivo › "Novo trabalho…" (Ctrl+N) e a cópia de "Duplicar".
+   * Sem isto (o Editor de modelo), esses itens não aparecem.
+   */
+  aoAbrirOutro?: AoAbrirOTrabalho;
   /** Arquivo › Importar… (R6a): o arquivo escolhido vai para a tela Trabalhos, que abre a conferência dele. */
   aoImportar?: (deFora: { principal: File; apoio: File[] }) => void;
   /** O tema escolhido e como trocá-lo: fica em Arquivo › Preferências. */
@@ -208,7 +221,7 @@ interface Props {
 /** As gavetas da tira de ícones no trabalho: as opções do bloco moram nas Configurações (R6k), e não numa gaveta. */
 const PAINEIS_DO_TRABALHO: Painel[] = ["referencias", "previa"];
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAbrirABiblioteca, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAbrirABiblioteca, aoAbrirOutro, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -628,6 +641,19 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
   }, [edicao]);
+  // Ctrl+N (R8f, linha 72): "Novo trabalho…", como na tela Trabalhos. Espera se há uma janela aberta na frente; a janela
+  // do navegador embutido nunca abre (App.tsx).
+  useEffect(() => {
+    if (edicao || !aoAbrirOutro) return;
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDeNovoTrabalho(ev)) return;
+      ev.preventDefault();
+      if (ev.repeat || document.querySelector('[aria-modal="true"]')) return;
+      void pedirNovoTrabalhoRef.current();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [edicao, aoAbrirOutro]);
   const abrirExportarRef = useRef<() => void>(() => {});
   // Alt+E: a janela Exportar (6e), igual aos outros: espera se há uma janela aberta na frente.
   useEffect(() => {
@@ -646,7 +672,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // O que a lista de inserir (o menu Inserir, o "Inserir ▾" e a "/") pede à Abertura: pôr uma peça, ir até ela, abrir as escolhas (R8c).
   const [pedidoDaPeca, setPedidoDaPeca] = useState<{ n: number; pedido: PedidoDaAbertura } | null>(null);
   const pedirAAbertura = (pedido: PedidoDaAbertura) => setPedidoDaPeca((antes) => ({ n: (antes?.n ?? 0) + 1, pedido }));
-  const pecasDaAberturaDeAgora = () => pecasDaAbertura(abertura.current, lerNorma.current().modelo);
+  const pecasDaAberturaDeAgora = () => pecasDaAbertura(abertura.current, lerNorma.current().modelo, dados.current.tipo);
   // "Ir ao bloco" da Abertura: ela abre (começa recolhida) e a tela leva ao bloco.
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   // A janela de configurações (17d-1): o assunto aberto e se o cursor começa na busca.
@@ -654,6 +680,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // Arquivo › "Preferências…" (R6h): a mesma janela do ícone da tela Trabalhos; "Sobre o Apud" abre dali.
   const [preferencias, setPreferencias] = useState(false);
   const [sobre, setSobre] = useState(false);
+  // Arquivo › "Novo trabalho…" e Ctrl+N (R8f): a janela "Novo trabalho" por cima do trabalho.
+  const [novoTrabalho, setNovoTrabalho] = useState(false);
   const [pastaDosTrabalhos, setPastaDosTrabalhos] = useState("");
   useEffect(() => {
     if (!preferencias) return;
@@ -669,6 +697,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const [exportando, setExportando] = useState(false);
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
   // A janela Exportar (6e): aberta ou não; "concluida" fecha a janela quando o arquivo foi salvo.
+  const [obrasComFalta, setObrasComFalta] = useState(0);
+  /** A coluna Referências mostra só as obras com "faltam dados" (R8f: o "Ver" da janela Exportar), até a coluna fechar. */
+  const [soAsQueFaltam, setSoAsQueFaltam] = useState(false);
+  // O filtro das obras com dados faltando (R8f) vale só até a coluna Referências fechar.
+  useEffect(() => {
+    if (painel !== "referencias") setSoAsQueFaltam(false);
+  }, [painel]);
   const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao; markdownInicial: OpcoesDoMarkdownNaJanela; ultimos: Partial<Record<FormatoDeExportacao, ExportadoUmaVez>> } | null>(null);
   const [exportacaoConcluida, setExportacaoConcluida] = useState(false);
   const [exportado, setExportado] = useState<{ onde: string; salvo: string } | null>(null);
@@ -754,6 +789,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     );
   const salvarAPedidoRef = useRef(salvarAPedido);
   salvarAPedidoRef.current = salvarAPedido;
+  /**
+   * Antes de "Novo trabalho…", "Duplicar" e "Mostrar na pasta" (R8f): grava o trabalho na hora. Se não gravar, a pessoa
+   * fica no trabalho, com o aviso "O trabalho não está sendo salvo" (R8b), e a ação não acontece.
+   */
+  const salvarAntes = () =>
+    salvarAntesDe(
+      () => salvamento.salvarAgora(),
+      () => fazerComOAvisoRef.current(avisoDeNaoSalvar.aoFalharAPedido(salvamento.situacao)),
+    );
   /** "Salvar uma cópia em…": o .apud inteiro, como seria gravado, onde a pessoa escolher. */
   const salvarUmaCopia = async () => {
     let conteudo: string;
@@ -843,6 +887,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     if (exportando) return;
     setExportacaoConcluida(false);
     setJanelaDeExportar({ formatoInicial: lerFormatoDeExportacao(), markdownInicial: lerOpcoesDoMarkdown(), ultimos: lerLembrancaDeExportar(salvamento.arquivo).ultimo });
+    // R8f (linha 55): quantas obras deste trabalho têm a etiqueta "faltam dados" (a mesma conta da coluna Referências).
+    setObrasComFalta(0);
+    void contarObrasComFalta(referencias.current, estiloDoForm).then(setObrasComFalta, () => setObrasComFalta(0));
+  };
+  /** "Ver" da linha das obras com dados faltando: a janela fecha, e a coluna Referências mostra só essas obras. */
+  const verObrasComFalta = () => {
+    setJanelaDeExportar(null);
+    setSoAsQueFaltam(true);
+    setPainel("referencias");
   };
   abrirExportarRef.current = abrirExportar;
   const fecharExportar = useCallback(() => setJanelaDeExportar(null), []);
@@ -1439,6 +1492,49 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     aoVoltar(salvamento.arquivo);
   };
 
+  /** Sai deste trabalho para abrir outro (R8f): o novo ou a cópia. O trabalho já foi gravado por `salvarAntes`. */
+  const abrirOutro: AoAbrirOTrabalho = (...args) => {
+    obraPelaMetade.aoSair();
+    aoAbrirOutro?.(...args);
+  };
+  /** Arquivo › "Novo trabalho…" e Ctrl+N (R8f, linha 72): salva e abre a mesma janela da tela Trabalhos, por cima do trabalho. */
+  const pedirNovoTrabalho = async () => {
+    if (await salvarAntes()) setNovoTrabalho(true);
+  };
+  const pedirNovoTrabalhoRef = useRef(pedirNovoTrabalho);
+  pedirNovoTrabalhoRef.current = pedirNovoTrabalho;
+  const criarONovo = async (t: Trabalho) => {
+    try {
+      const criado = await criarOTrabalho(t);
+      abrirOutro(criado.arquivo, criado.trabalho, true);
+    } catch (e) {
+      setNovoTrabalho(false);
+      avisar({ texto: `Não consegui criar o trabalho: ${(e as Error).message}.`, erro: true });
+    }
+  };
+  /** Arquivo › "Duplicar" (R8f): salva, faz a cópia ao lado e avisa "Cópia criada", com "Abrir". */
+  const duplicar = async () => {
+    if (!(await salvarAntes())) return;
+    try {
+      const copia = await fazerACopia(salvamento.arquivo);
+      avisar({
+        texto: `Cópia criada: ${nomeEntreAspas(copia.nome)}.`,
+        acoes: [{ rotulo: "Abrir", aoClicar: () => void salvarAntes().then((ok) => ok && abrirOTrabalho(copia.arquivo, abrirOutro)) }],
+      });
+    } catch (e) {
+      avisar({ texto: `Não consegui duplicar o trabalho: ${(e as Error).message}.`, erro: true });
+    }
+  };
+  /** Arquivo › "Mostrar na pasta" (R8f; só no programa instalado): salva e abre o Explorador com o trabalho escolhido. */
+  const mostrarOTrabalhoNaPasta = async () => {
+    if (!(await salvarAntes())) return;
+    try {
+      await mostrarNaPasta(salvamento.arquivo);
+    } catch (e) {
+      avisar({ texto: `Não consegui mostrar o trabalho na pasta: ${(e as Error).message}.`, erro: true });
+    }
+  };
+
   /** "Abrir a Biblioteca" (R6j): salva e sai para a Biblioteca, que mostra "Voltar a “<o trabalho>”". */
   const abrirABiblioteca = async () => {
     try {
@@ -1621,6 +1717,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               exportando,
               temEscolhasDoAutor: escolhas.length > 0,
               aoVoltar: () => voltar(),
+              ...(edicao || !aoAbrirOutro
+                ? {}
+                : {
+                    aoNovoTrabalho: () => void pedirNovoTrabalho(),
+                    aoDuplicar: () => void duplicar(),
+                    ...(rodandoNoPrograma ? { aoMostrarNaPasta: () => void mostrarOTrabalhoNaPasta() } : {}),
+                  }),
+              aoPedirAjuda: pedirAjuda,
               ...(edicao ? {} : { obras: { travadas: !!obrasTravadasEm, aoTravar: travarAsObras, aoDestravar: () => pedirODestravar() } }),
               ...(aoImportar ? { aoImportar: importar } : {}),
               ...(modeloMudou ? { aoVerOQueMudou: () => setMudouAberta(true) } : {}),
@@ -1769,6 +1873,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               estilo={estiloDoForm}
               pedidoDeFormulario={pedidoDeFormulario}
               rascunhos={{ lugar: obraPelaMetade.lugar, aoMudar: obraPelaMetade.aoMudar, retomar: obraPelaMetade.retomar }}
+              {...(soAsQueFaltam ? { soAsQueFaltam: { aoMostrarTodas: () => setSoAsQueFaltam(false) } } : {})}
               {...(edicao
                 ? {}
                 : {
@@ -1874,6 +1979,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           aoMudarOpcoesDoMarkdown={gravarOpcoesDoMarkdown}
           aoSalvar={(f, markdown) => void exportar(f, markdown)}
           aoFechar={fecharExportar}
+          obrasComFalta={obrasComFalta}
+          aoVerObrasComFalta={verObrasComFalta}
         />
       )}
       {destravando ? (
@@ -1924,6 +2031,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         />
       )}
       {sobre && <JanelaSobre aoFechar={() => setSobre(false)} />}
+      {novoTrabalho && <JanelaNovoTrabalho aoCriar={(t) => void criarONovo(t)} aoCancelar={() => setNovoTrabalho(false)} />}
       {configuracoes && (
         <Configuracoes
           assunto={configuracoes.assunto}

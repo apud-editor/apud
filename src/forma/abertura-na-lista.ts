@@ -30,6 +30,7 @@ import {
   type FolhaMontada,
   ordenarAbertura,
   type PecaDaAbertura,
+  type TipoDeTrabalho,
   type TituloRepetido,
 } from "../documento/modelo";
 import { aberturaDe, comAbertura, ehTituloRepetido } from "../documento/lista";
@@ -71,10 +72,10 @@ function pecaNaLista(b: BlocoDaAbertura): PecaDaAbertura {
  * nenhuma peça e sem "só este" no título repetido, a lista fica vazia (o
  * trabalho é só o texto, e vale o modelo), como o leitor do arquivo a deixa.
  */
-export function listaDaAbertura(blocos: readonly BlocoDaAbertura[], tituloRepetido: TituloRepetidoNaTela, modelo: ModeloResolvido): BlocoNaAbertura[] {
+export function listaDaAbertura(blocos: readonly BlocoDaAbertura[], tituloRepetido: TituloRepetidoNaTela, modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeTrabalho): BlocoNaAbertura[] {
   const lista: BlocoNaAbertura[] = [];
   blocos.forEach((b, i) => {
-    if (i > 0 && comecaEmPaginaNovaNaAbertura(modelo, b.tipo, b.excecoes)) lista.push({ tipo: "quebra" });
+    if (i > 0 && comecaEmPaginaNovaNaAbertura(modelo, b.tipo, b.excecoes, tipoDoTrabalho)) lista.push({ tipo: "quebra" });
     lista.push(pecaNaLista(b));
   });
   if (!lista.length && !tituloRepetido?.excecoes) return lista;
@@ -85,7 +86,7 @@ export function listaDaAbertura(blocos: readonly BlocoDaAbertura[], tituloRepeti
 /** Uma peça da lista como as telas de hoje a mostram, com o "só este: página nova" quando a quebra foge da norma. */
 function pecaNaTela(b: PecaDaAbertura, quebraAntes: boolean | undefined, modelo: ModeloResolvido, dados: DadosDoTrabalho | undefined): BlocoDaAbertura {
   let ex = b.excecoes;
-  if (quebraAntes !== undefined && PODEM_FICAR_SEM_PAGINA_NOVA.has(b.tipo) && quebraAntes !== comecaEmPaginaNovaNaAbertura(modelo, b.tipo, undefined)) {
+  if (quebraAntes !== undefined && PODEM_FICAR_SEM_PAGINA_NOVA.has(b.tipo) && quebraAntes !== comecaEmPaginaNovaNaAbertura(modelo, b.tipo, undefined, dados?.tipo)) {
     ex = { ...ex, [PAGINA_NOVA]: quebraAntes ? "sim" : "não" };
   }
   if (ehPagina(b.tipo)) {
@@ -116,10 +117,10 @@ export function aberturaNaTela(doc: Pick<Documento, "blocos" | "guardados" | "se
 }
 
 /** O documento com a Abertura que as telas de hoje mudaram (o texto fica). */
-export function comAberturaDaTela<D extends Pick<Documento, "blocos" | "guardados" | "semIdentificacao">>(doc: D, abertura: Abertura, tituloRepetido: TituloRepetidoNaTela, modelo: ModeloResolvido): D {
+export function comAberturaDaTela<D extends Pick<Documento, "blocos" | "guardados" | "semIdentificacao"> & { dados?: DadosDoTrabalho }>(doc: D, abertura: Abertura, tituloRepetido: TituloRepetidoNaTela, modelo: ModeloResolvido): D {
   const { guardados: _g, semIdentificacao: _s, ...resto } = doc;
   return {
-    ...comAbertura(resto as D, listaDaAbertura(abertura.blocos, tituloRepetido, modelo)),
+    ...comAbertura(resto as D, listaDaAbertura(abertura.blocos, tituloRepetido, modelo, doc.dados?.tipo)),
     ...(abertura.guardados.length ? { guardados: abertura.guardados } : {}),
     ...(abertura.semIdentificacao ? { semIdentificacao: true as const } : {}),
   };
@@ -129,7 +130,7 @@ export function comAberturaDaTela<D extends Pick<Documento, "blocos" | "guardado
 export function documentoDaTela(base: Omit<Documento, "blocos" | "guardados" | "semIdentificacao">, abertura: Abertura, tituloRepetido: TituloRepetidoNaTela, texto: Bloco[], modelo: ModeloResolvido): Documento {
   return {
     ...base,
-    blocos: [...listaDaAbertura(abertura.blocos, tituloRepetido, modelo), ...texto],
+    blocos: [...listaDaAbertura(abertura.blocos, tituloRepetido, modelo, base.dados?.tipo), ...texto],
     ...(abertura.guardados.length ? { guardados: abertura.guardados } : {}),
     ...(abertura.semIdentificacao ? { semIdentificacao: true as const } : {}),
   };

@@ -443,10 +443,11 @@ describe("as duas colunas", () => {
     expect(s[1].xml).toMatch(
       /<w:cols[^>]*w:space="454"[^>]*w:num="2"|<w:cols[^>]*w:num="2"[^>]*w:space="454"/,
     );
-    // O paginador: o texto começa na primeira página, logo abaixo da Abertura (a página 2 já começa no texto).
+    // O paginador: o texto começa na primeira página, logo abaixo da Abertura (a página 2 já começa no texto, ou depois
+    // dele: desde a R8f, a página de título da ABNT tem só as peças da NBR 6022, e cabe mais texto na primeira).
     const pp = paginas(p);
     expect(pp[0].numero).toBe("1");
-    expect(pp[1].secao).toBe(1);
+    expect(pp[1].secao).toBeGreaterThanOrEqual(1);
     // A página em que o texto começa mostra o número, como no PDF, mesmo começando na seção da Abertura:
     // o Word mostra nela o cabeçalho da seção em que ela começa, e a do texto herda o mesmo.
     expect(pp[0].secao).toBe(0);

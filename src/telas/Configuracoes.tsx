@@ -145,7 +145,7 @@ export default function Configuracoes(p: Props) {
 
   // O modelo com as escolhas de agora: muda de objeto a cada escolha, e as linhas são lidas de novo.
   const modeloAgora = p.lerModelo();
-  const usaPaginaDeTitulo = !!pedidoNoModelo(modeloAgora)("paginaDeTitulo") || p.abertura.blocos.some((b) => b.tipo === "paginaDeTitulo");
+  const usaPaginaDeTitulo = !!pedidoNoModelo(modeloAgora, p.dados.tipo)("paginaDeTitulo") || p.abertura.blocos.some((b) => b.tipo === "paginaDeTitulo");
   const lido = useMemo(
     () => linhasDosAssuntos(p.modelo, modeloAgora, { paginaDeTitulo: usaPaginaDeTitulo }),
     [p.modelo, modeloAgora, usaPaginaDeTitulo],

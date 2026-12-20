@@ -614,6 +614,18 @@ function comAsDoEmBranco(copia: ModeloResolvido, emBranco: ModeloResolvido | und
   return valores ? { ...copia, valores } : copia;
 }
 
+/**
+ * A cópia de um trabalho até a versão 15, antes da 3k-1b: a página de título
+ * sempre ocupava uma página própria. A propriedade entra com o valor do Em
+ * branco ("sim"), e não com o do modelo da mesma norma, porque a ABNT passou a
+ * dizer "não" na R8f (o artigo com o título no alto do texto): completada pela
+ * ABNT de hoje, a página de título de um trabalho antigo deixaria de ocupar a
+ * página dela, e o PDF mudaria.
+ */
+export function copiaDaVersao15(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, [["abertura.paginaDeTitulo", "ocupa uma página própria"]]);
+}
+
 /** A cópia de um trabalho até a versão 26, com as propriedades da 5d-1b no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_5D_1B). */
 export function copiaDaVersao26(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_5D_1B);

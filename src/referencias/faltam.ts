@@ -19,3 +19,9 @@ export async function faltamDadosDaObra(r: Referencia, estilo: QuemSabeOQueOMode
   if (semAutor || semData) return true;
   return camposDoTipo(f.tipo, f.subtipo).some((c) => !c.raro && mostrados.has(c.chave) && fazFalta(f.tipo, c.chave) && !f.texto[c.chave].trim());
 }
+
+/** Quantas obras têm a etiqueta "faltam dados" (R8f, linha 55: a linha discreta da janela Exportar). */
+export async function contarObrasComFalta(obras: readonly Referencia[], estilo: QuemSabeOQueOModeloMostra): Promise<number> {
+  const faltam = await Promise.all(obras.map((o) => faltamDadosDaObra(o, estilo).catch(() => false)));
+  return faltam.filter(Boolean).length;
+}

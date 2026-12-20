@@ -47,7 +47,7 @@ function oQuePerde(abertura: Abertura, tipo: TipoDaAbertura): string | undefined
 
 /** O que perguntar depois de trocar para o modelo `novo`. Nada a perguntar: null. */
 export function perguntaDaTroca(abertura: Abertura, novo: ModeloResolvido, tipo: TipoDeTrabalho): PerguntaDaTroca | null {
-  const pede = pedidoNoModelo(novo);
+  const pede = pedidoNoModelo(novo, tipo);
   const tipos = [...new Set(abertura.blocos.map((b) => b.tipo))];
   const naoPede = tipos
     .filter((t) => !pede(t))

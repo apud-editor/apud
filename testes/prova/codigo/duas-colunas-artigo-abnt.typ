@@ -47,10 +47,7 @@
 #place(top, scope: "parent", float: true, clearance: 1.725em)[
 #block(width: 100%, below: 0.575em, {
   set par(first-line-indent: 0pt, justify: false)
-  stack(v(3 * 1.725em), align(center)[#strong[O acolhimento em saúde mental: relato de uma experiência de estágio]], v(1 * 1.725em + 0.575em), align(center)[Ana Beatriz Souza#footnote(<apud-afiliacao-paginaDeTitulo-1>, numbering: (..n) => "*") e Carlos Eduardo Lima#footnote(<apud-afiliacao-paginaDeTitulo-1>, numbering: (..n) => "*") \
-Estágio Básico em Psicologia \
-Profa\. Dra\. Marta Ribeiro \
-30 de novembro de 2026])
+  stack(v(3 * 1.725em), align(center)[#strong[O acolhimento em saúde mental: relato de uma experiência de estágio]], v(1 * 1.725em + 0.575em), align(center)[Ana Beatriz Souza#footnote(<apud-afiliacao-paginaDeTitulo-1>, numbering: (..n) => "*") e Carlos Eduardo Lima#footnote(<apud-afiliacao-paginaDeTitulo-1>, numbering: (..n) => "*")])
 })
 #counter(footnote).update(0)
 ]

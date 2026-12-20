@@ -100,12 +100,13 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * citação longa ficam como eram, espacosDaVersao16); 18: o idioma do trabalho,
  * 3n-3a: as tabelas de Idiomas (Inglês, Espanhol, Francês, Italiano e Alemão);
  * 19: "como no texto" no tamanho e na entrelinha de todo elemento menos o Texto
- * (R6k-3).
+ * (R6k-3); 20: "só em artigo" no "existe" da Página de título e "menos em
+ * artigo" na página nova das peças da Abertura (R8f, o artigo em ABNT).
  * Um arquivo das versões 4 a 18 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 19;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 20;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

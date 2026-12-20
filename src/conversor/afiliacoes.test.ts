@@ -212,10 +212,16 @@ describe("o PDF", () => {
     const typst = documentoParaTypst(d, abnt.modelo, { csl: abnt.csl });
     expect(typst).toContain(`Ana Souza#footnote(numbering: (..n) => "*")[Universidade A]<apud-afiliacao-paginaDeTitulo-1>`);
     expect(typst).toContain(`Bruno Lima#footnote(<apud-afiliacao-paginaDeTitulo-1>, numbering: (..n) => "*")#footnote(numbering: (..n) => "†")[Universidade B]<apud-afiliacao-paginaDeTitulo-2>`);
-    expect(typst).toContain("#counter(footnote).update(0)\n#pagebreak()");
+    // R8f: na ABNT de hoje, a página de título fica no alto do texto (NBR 6022): as notas do texto continuam começando em 1.
+    expect(typst).toContain("#counter(footnote).update(0)");
     expect(notas(typst, d)).toEqual(["*", "†", "1"]);
-    // A folha com as notas continua numa página só.
-    expect(paginas(typst, d)).toBe(2);
+    expect(paginas(typst, d)).toBe(1);
+    // Com a página de título numa página própria (o modelo da pessoa pode pedir), a folha com as notas continua numa página só.
+    const propria = norma("abnt.txt", { "Abertura › Página de título › ocupa uma página própria": "sim" });
+    const naPagina = documentoParaTypst(doc(dados(tres), paginaDeTitulo(todas), propria.modelo), propria.modelo, { csl: propria.csl });
+    expect(naPagina).toContain("#counter(footnote).update(0)\n#pagebreak()");
+    expect(notas(naPagina, d)).toEqual(["*", "†", "1"]);
+    expect(paginas(naPagina, d)).toBe(2);
   });
 
   it("ABNT: a capa com a afiliação (arrumada pela pessoa) também leva as notas, numa página só", () => {
@@ -251,9 +257,11 @@ describe("as marcas do MLA", () => {
     expect(documentoParaTypst(d, apa.modelo, { csl: apa.csl })).not.toContain("Souza #counter");
   });
 
-  it("a página de título ocupa uma página própria em todos os modelos de hoje", () => {
-    for (const n of [abnt, apa]) expect(paginaDeTituloPropria(n.modelo)).toBe(true);
+  it("a página de título ocupa uma página própria na APA; na ABNT, fica no alto do texto (R8f, NBR 6022)", () => {
+    expect(paginaDeTituloPropria(apa.modelo)).toBe(true);
     expect(ocupaAFolha("paginaDeTitulo", apa.modelo)).toBe(true);
+    expect(paginaDeTituloPropria(abnt.modelo)).toBe(false);
+    expect(ocupaAFolha("paginaDeTitulo", abnt.modelo)).toBe(false);
   });
 
   it("com “não”, a página de título fica no alto da primeira página, o texto começa logo abaixo e o título não se repete", () => {

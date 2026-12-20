@@ -194,7 +194,9 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
       });
 
       it("o título repetido no começo do texto: o “só este” liga e desliga em qualquer modelo (etapa 3j)", () => {
-        const doc = documentoComTudo();
+        // Sem a página de título: no alto do texto (a ABNT, R8f), ela já mostra o título, e o título repetido não sai.
+        const comTudo = documentoComTudo();
+        const doc = { ...comTudo, abertura: { ...comTudo.abertura, blocos: comTudo.abertura.blocos.filter((b) => b.tipo !== "paginaDeTitulo") } };
         const comSoEste = (valor: "sim" | "não") => naListaDoTrabalho({ ...doc, tituloRepetido: { excecoes: { "repetir no começo do texto": valor } } }, modelo);
         expect(tituloRepetido(modelo, comSoEste("sim"))?.sai).toBe(true);
         expect(tituloRepetido(modelo, comSoEste("não"))?.sai ?? false).toBe(false);

@@ -107,6 +107,8 @@ interface Props {
    * Travar as obras (R3g-2; tela na R6j): o cadeado do alto da coluna trava ou destrava o trabalho inteiro, e o da obra
    * aberta, só ela. "Pôr na biblioteca" devolve a obra "só neste trabalho". Sem isto, não há cadeados.
    */
+  /** Só as obras com "faltam dados" (R8f: o "Ver" da janela Exportar), até `aoMostrarTodas`. */
+  soAsQueFaltam?: { aoMostrarTodas: () => void };
   trava?: {
     travado: boolean;
     aoTravarTudo: () => void;
@@ -163,7 +165,7 @@ function formularioDoRascunho(r: RascunhoDaObra, referencias: readonly Referenci
   };
 }
 
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava, rascunhos }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava, rascunhos, soAsQueFaltam }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
@@ -655,6 +657,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               {...(aoMarcar ? { aoMarcar } : {})}
               {...(aoForaDaLista ? { aoForaDaLista } : {})}
               aoApagar={aoApagar}
+              {...(soAsQueFaltam ? { soAsQueFaltam } : {})}
               {...(trava ? { aoTravar: trava.aoTravarObra, trabalhoTravado: trava.travado, aoPorNaBiblioteca: trava.aoPorNaBiblioteca } : {})}
             />
           )}
