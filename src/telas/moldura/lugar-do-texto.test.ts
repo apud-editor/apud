@@ -135,7 +135,7 @@ describe("onde o texto fica (R6a)", () => {
 
 describe("a janela encaixada em meia tela (R9a, W3: uns 695 px no Windows, abaixo do minWidth de 800)", () => {
   const larguras = [MENOR_JANELA, 650, 695, 700, 800, 900, 903, 904, 987, 988, 1000];
-  const ocupado = (janela: number, l: ReturnType<typeof lugarDoTexto>) => l.coluna + 2 * l.margem + l.direita + 48 + (l.estrutura === "ao-lado" ? 256 : 0);
+  const ocupado = (l: ReturnType<typeof lugarDoTexto>) => l.coluna + 2 * l.margem + l.direita + 48 + (l.estrutura === "ao-lado" ? 256 : 0);
 
   it("as contas: a Estrutura cabe ao lado a partir de 904 px; a coluna da direita, a partir de 988", () => {
     expect(JANELA_DA_ESTRUTURA_AO_LADO).toBe(904);
@@ -147,7 +147,7 @@ describe("a janela encaixada em meia tela (R9a, W3: uns 695 px no Windows, abaix
       for (const direita of [null, "coluna", "previa"] as const)
         for (const estrutura of [true, false]) {
           const l = lugarDoTexto({ janela, estrutura, direita });
-          expect(ocupado(janela, l), `${janela} ${direita} ${estrutura}`).toBeLessThanOrEqual(janela);
+          expect(ocupado(l), `${janela} ${direita} ${estrutura}`).toBeLessThanOrEqual(janela);
           expect(l.margem, `${janela} ${direita}`).toBeGreaterThanOrEqual(50);
           // O texto só fica com menos de 500 px onde a janela inteira não tem esse lugar (abaixo de 648 px).
           if (janela >= 648) expect(l.coluna, `${janela} ${direita}`).toBeGreaterThanOrEqual(500);

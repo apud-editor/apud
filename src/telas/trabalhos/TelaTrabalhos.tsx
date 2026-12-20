@@ -482,6 +482,8 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       const dela = (await armazenamento.listar()).filter((a) => partesDoArquivo(a.arquivo).pasta === pasta);
       for (const a of dela) await moverUm(a.arquivo, null);
       await armazenamento.apagarPasta(pasta);
+      // As prévias já saíram com os trabalhos; a pasta delas sai também (R9a, W10).
+      await guarda.apagarPreviasDaPasta(pasta).catch(() => {});
       await gravarDados(pastaApagada(dados, pasta)).catch(() => {});
     }, "Não consegui apagar a pasta");
     if (pastaAberta === pasta) irParaPasta(null);

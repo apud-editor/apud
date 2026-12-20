@@ -675,6 +675,10 @@ export interface GuardaDaTelaTrabalhos {
   moverPrevia(de: string, para: string): Promise<void>;
   /** A pasta mudou de nome no Apud: as prévias dela vão junto. */
   moverPreviasDaPasta(de: string, para: string): Promise<void>;
+  /** O trabalho foi para a Lixeira: a prévia sai junto (R9a, W10). */
+  apagarPrevia(arquivo: string): Promise<void>;
+  /** A pasta foi apagada no Apud: a pasta das prévias dela sai junto (R9a, W10). */
+  apagarPreviasDaPasta(pasta: string): Promise<void>;
   /** O texto dos dados das pastas, ou nulo quando ainda não existe. */
   lerDadosDasPastas(): Promise<string | null>;
   salvarDadosDasPastas(conteudo: string): Promise<void>;
@@ -695,6 +699,8 @@ const telaTrabalhosNoPrograma: GuardaDaTelaTrabalhos = {
   },
   moverPrevia: (de, para) => chamar("mover_previa", { de, para }),
   moverPreviasDaPasta: (de, para) => chamar("mover_previas_da_pasta", { de, para }),
+  apagarPrevia: (arquivo) => chamar("apagar_previa", { arquivo }),
+  apagarPreviasDaPasta: (pasta) => chamar("apagar_previas_da_pasta", { pasta }),
   lerDadosDasPastas: () => chamar<string | null>("ler_dados_das_pastas"),
   salvarDadosDasPastas: (conteudo) => chamar("salvar_dados_das_pastas", { conteudo }),
 };
@@ -724,6 +730,10 @@ export function telaTrabalhosDoNavegador(): GuardaDaTelaTrabalhos {
         previas.set(`${para}/${a.slice(de.length + 1)}`, p);
         previas.delete(a);
       }
+    },
+    apagarPrevia: async (arquivo) => void previas.delete(arquivo),
+    apagarPreviasDaPasta: async (pasta) => {
+      for (const a of [...previas.keys()]) if (a.startsWith(`${pasta}/`)) previas.delete(a);
     },
     lerDadosDasPastas: async () => localStorage.getItem(CHAVE_DOS_DADOS_DAS_PASTAS),
     salvarDadosDasPastas: async (conteudo) => localStorage.setItem(CHAVE_DOS_DADOS_DAS_PASTAS, conteudo),

@@ -22,6 +22,7 @@ import {
   type Referencia,
 } from "../documento/modelo";
 import { avisar, type AcaoDoAviso } from "../pecas/Aviso";
+import { useDataDaEdicao } from "./data-da-edicao";
 import { useAvisoDoModeloMudou } from "./aviso-do-modelo-mudou";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import SeloDoModelo from "./moldura/SeloDoModelo";
@@ -712,6 +713,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
 
+  // A "Última edição" (R9a, W9): só muda quando a pessoa mexe no trabalho; o que o Apud grava sozinho ao abrir (a conversão de
+  // um arquivo antigo, o modelo de agora, uma obra juntada) leva a data de antes.
+  const dataDaEdicao = useDataDaEdicao(arquivo, trabalho.modificadoEm);
   // As imagens já lidas de volta numa gravação: a leitura de volta não relê o texto delas a cada pausa (R0c-1).
   const imagensConferidas = useMemo(() => new WeakSet<Imagem>(), []);
   const salvamento = useMemo(
@@ -726,7 +730,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             {
               ...trabalho,
               nome: nomeSalvo.current,
-              modificadoEm: new Date().toISOString(),
+              modificadoEm: dataDaEdicao.atual,
               modelo: modeloAtual.current,
               ajustes: ajustes.current,
               documento: lerDocumento.current(),
@@ -853,7 +857,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // navegador embutido. Vale também com uma janela aberta na frente: salvar não mexe em nada da tela.
   useCtrlSDoTrabalho(!edicao, () => void salvarAPedidoRef.current());
 
-  // O modelo de agora entrou sozinho (só o que não muda o PDF): grava a cópia nova.
+  /** O trabalho mudou: depois de um gesto da pessoa, a "Última edição" passa a ser agora (R9a, W9). */
+  const mudouPelaPessoa = () => {
+    dataDaEdicao.mudou();
+    salvamento.houveMudanca();
+  };
+
+  // O modelo de agora entrou sozinho (só o que não muda o PDF): grava a cópia nova, com a data de antes (R9a, W9).
   useEffect(() => {
     if (atualizadoAoAbrir) salvamento.houveMudanca();
   }, [atualizadoAoAbrir, salvamento]);
@@ -867,7 +877,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     if (limpo === nomeSalvo.current) return;
     nomeSalvo.current = limpo;
     setNome(limpo);
-    salvamento.houveMudanca();
+    mudouPelaPessoa();
     try {
       const antes = salvamento.arquivo;
       const depois = await salvamento.renomear(limpo);
@@ -1160,7 +1170,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   /** Travar não pergunta e não perde nada: o aviso tem "Desfazer" (R3c). */
   const travarAsObras = () => {
     mudarObrasTravadasEm(new Date().toISOString());
-    salvamento.houveMudanca();
+    mudouPelaPessoa();
     mudancas.dispatchEvent(new Event("mudou"));
     avisar({ texto: "As obras deste trabalho estão travadas.", acoes: [{ rotulo: "Desfazer", aoClicar: () => aplicarODestravar({}, undefined) }] });
   };
@@ -1322,13 +1332,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const depoisDeMudarOsDados = () => {
     setVersaoDosDados((v) => v + 1);
     citacoes.agendar(0);
-    salvamento.houveMudanca();
+    mudouPelaPessoa();
     mudancas.dispatchEvent(new Event("mudou"));
   };
 
   const depoisDeMudarDadosOuAbertura = (redesenhar: boolean) => {
     if (redesenhar) setVersaoDaAbertura((v) => v + 1);
-    salvamento.houveMudanca();
+    mudouPelaPessoa();
     mudancas.dispatchEvent(new Event("mudou"));
   };
 
@@ -1784,7 +1794,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         comandos={comandos}
         aoAndarNaConfiguracao={andarNaConfiguracao}
         aoMudar={() => {
-          salvamento.houveMudanca();
+          mudouPelaPessoa();
           mudancas.dispatchEvent(new Event("mudou"));
         }}
         lerTexto={lerTexto}

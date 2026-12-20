@@ -52,4 +52,26 @@ describe("apagar depois", () => {
     expect(await podeFechar(loja as never, a)).toBe(true);
     expect(ordem).toEqual(["lixeira A.apud", "lixeira B.apud", "biblioteca"]);
   });
+
+  it("a prévia (a miniatura) sai junto quando o trabalho vai para a Lixeira, e fica com o Desfazer (R9a, W10)", async () => {
+    const apagar = vi.fn(async (arquivo: string) => {
+      if (arquivo === "Preso.apud") throw new Error("o arquivo está aberto em outro programa");
+    });
+    const apagarPrevia = vi.fn(async () => {});
+    const a = new ApagarDepois(apagar, apagarPrevia);
+    const desfeita = a.esconder(["Volta.apud"]);
+    a.desfazer(desfeita);
+    await a.mandar(desfeita);
+    expect(apagarPrevia).not.toHaveBeenCalled();
+    await a.mandar(a.esconder(["A.apud", "TCC/B.apud", "Preso.apud"]));
+    // A do trabalho que não foi para a Lixeira fica.
+    expect(apagarPrevia.mock.calls.map((c) => c[0])).toEqual(["A.apud", "TCC/B.apud"]);
+  });
+
+  it("se a prévia não sai, o trabalho foi para a Lixeira do mesmo jeito, sem erro (R9a, W10)", async () => {
+    const a = new ApagarDepois(async () => {}, async () => {
+      throw new Error("a pasta das prévias não está disponível");
+    });
+    expect(await a.mandar(a.esconder(["A.apud"]))).toEqual([]);
+  });
 });
