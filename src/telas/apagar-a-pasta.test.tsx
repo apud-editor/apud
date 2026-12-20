@@ -5,8 +5,8 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { armazenamento } from "../arquivos/armazenamento";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { armazenamento, guardaDaTelaTrabalhos } from "../arquivos/armazenamento";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { documentoVazio } from "../documento/modelo";
 import { modeloEmbutido } from "../modelos/embutidos";
@@ -84,5 +84,16 @@ describe("apagar a pasta (o que se chamava “desfazer a pasta”)", () => {
     expect(await armazenamento.pastas()).not.toContain(pasta);
     const arquivos = (await armazenamento.listar()).map((a) => a.arquivo).sort();
     expect(arquivos).toEqual([`Diário ${n}.apud`, `Relatório ${n}.apud`]);
+  });
+
+  it("a pasta das prévias (as miniaturas) sai junto com a pasta (R9a, W10)", async () => {
+    const tirar = vi.spyOn(guardaDaTelaTrabalhos, "apagarPreviasDaPasta");
+    await abrirOMenuDaPasta();
+    await act(async () => botao("Apagar a pasta…")!.click());
+    await esperar();
+    await act(async () => document.querySelector<HTMLButtonElement>('[role="dialog"] button[data-variante="perigoso"]')!.click());
+    await esperar();
+    expect(tirar).toHaveBeenCalledWith(pasta);
+    tirar.mockRestore();
   });
 });

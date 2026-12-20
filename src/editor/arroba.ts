@@ -333,6 +333,15 @@ export function trechoDoColado(doc: NoDoEditor, pedido: Pick<PedidoDeColar, "de"
   return melhor;
 }
 
+/** Fechar a janelinha do colado sem citar (R9a, W4): o trecho "@10…" sai junto, para não ficar órfão no texto (o Ctrl+Z o
+ * devolve). Nulo se o trecho já sumiu. */
+export function tirarOColado(state: EditorState, pedido: Pick<PedidoDeColar, "de" | "ate" | "texto">) {
+  const trecho = trechoDoColado(state.doc, pedido);
+  if (!trecho) return null;
+  // O cursor segue o mapeamento: no fim do trecho, ele fica onde o trecho estava; num clique fora, fica onde a pessoa clicou.
+  return state.tr.delete(trecho.de, trecho.ate);
+}
+
 /** A citação da obra que acabou de ser cadastrada pelo "@": como se ela tivesse sido escolhida na lista (17e-B). */
 export function citacaoDoCadastro(obra: Referencia, pedido: PedidoDeCadastro): Citacao {
   return citacaoDaObraEscolhida(obra, { autorNoTexto: pedido.autorNoTexto, localizador: pedido.localizador, depois: pedido.depois, busca: pedido.sobrenome }, pedido.soOAno);

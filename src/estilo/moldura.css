@@ -188,6 +188,40 @@
 .jn-sem-barra .md-cabecalho {
   padding-right: 158px;
 }
+/* Na janela estreita (encaixada em meia tela no Windows, uns 695 px; R9a, W3), a linha de cima encolhe para caber e nada passa
+   para baixo dos controles da janela: o "Exportar…" fica só com o ícone (o nome e a dica continuam), as marcas de estado
+   ("Modelo mudou", "Obras travadas") terminam em "…" e o nome do trabalho pode ficar com 96 px. */
+@media (max-width: 899px) {
+  .md-cabecalho__nome {
+    min-width: 96px;
+  }
+  .md-cabecalho__marcas {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .md-cabecalho__marcas > .ap-marca-de-estado {
+    display: block;
+    flex: 0 1 auto;
+    min-width: var(--altura-24);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 22px;
+  }
+  .md-cabecalho .ap-botao[data-exportar] {
+    position: relative;
+    width: var(--altura-32);
+    padding: 0;
+  }
+  /* O texto some só da vista: o leitor de tela continua lendo "Exportar…" (R8a, linha 18). */
+  .md-cabecalho .ap-botao[data-exportar] > .ap-botao__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 /* A barra de ferramentas: 46 px, colada no cabeçalho, com a sombra-topo embaixo. Numa linha só: o que não cabe vai para
    "Inserir ▾" e o ⋯ (BarraDeFerramentas.tsx). */

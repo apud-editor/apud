@@ -3,7 +3,8 @@
 // "Texto pronto" × "Para o Pandoc" fica sempre à vista. O que sai simplificado fica recolhido, com o número de itens.
 // O botão "Salvar…" abre o "Salvar como" do Windows. A janela fica aberta enquanto o arquivo é montado e fecha quando ele
 // fica pronto; o aviso de depois (com "Mostrar na pasta" e "Abrir") é da tela do trabalho. R8f (linha 55): com obras
-// que têm a etiqueta "faltam dados", uma linha discreta diz quantas, com "Ver"; não impede exportar.
+// que têm a etiqueta "faltam dados", uma linha discreta diz quantas, com "Ver"; não impede exportar. R9a (W6): o mesmo para
+// as citações que apontam para uma obra apagada (as que saem como "(referência apagada)"), em todos os formatos.
 
 import { useEffect, useMemo, useState } from "react";
 import { Escrevendo } from "../../marca/Marca";
@@ -47,9 +48,13 @@ interface Props {
    */
   obrasComFalta?: number;
   aoVerObrasComFalta?: () => void;
+  /** Quantas citações apontam para uma obra apagada (W6): com alguma, a mesma linha discreta, com "Ver", que fecha a janela
+   * e leva à primeira delas. Não impede exportar. */
+  citacoesApagadas?: number;
+  aoVerCitacoesApagadas?: () => void;
 }
 
-export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando, concluida, aoEscolherFormato, aoSalvar, aoFechar, markdownInicial, arquivosDoMarkdown, aoMudarOpcoesDoMarkdown, ultimos = {}, aoMostrar, simplificadoAbertoDeInicio, obrasComFalta = 0, aoVerObrasComFalta }: Props) {
+export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando, concluida, aoEscolherFormato, aoSalvar, aoFechar, markdownInicial, arquivosDoMarkdown, aoMudarOpcoesDoMarkdown, ultimos = {}, aoMostrar, simplificadoAbertoDeInicio, obrasComFalta = 0, aoVerObrasComFalta, citacoesApagadas = 0, aoVerCitacoesApagadas }: Props) {
   const [formato, setFormato] = useState(formatoInicial);
   const [markdown, setMarkdown] = useState(markdownInicial);
   const [simplificadoAberto, setSimplificadoAberto] = useState(!!simplificadoAbertoDeInicio);
@@ -186,6 +191,15 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
             {`${obrasComFalta} ${obrasComFalta === 1 ? "obra" : "obras"} com dados faltando`}
             <span aria-hidden="true">·</span>
             <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerObrasComFalta} aria-label="Ver as obras com dados faltando">
+              Ver
+            </Botao>
+          </p>
+        ) : null}
+        {citacoesApagadas > 0 && aoVerCitacoesApagadas ? (
+          <p className="ex-faltam ex-apagadas" role="status">
+            {citacoesApagadas === 1 ? "1 citação aponta para uma obra apagada" : `${citacoesApagadas} citações apontam para uma obra apagada`}
+            <span aria-hidden="true">·</span>
+            <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerCitacoesApagadas} aria-label="Ver as citações de obra apagada">
               Ver
             </Botao>
           </p>

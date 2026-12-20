@@ -1,10 +1,16 @@
 // Um lugar só para as regras que valem entre as peças que flutuam (R5e-2):
-// 1. "Uma peça leve por vez": abrir um menu, uma janelinha, uma dica ou o "?" fecha a anterior.
+// 1. "Uma peça leve por vez": abrir um menu, uma janelinha, uma dica ou o "?" fecha a anterior. Abrir uma janela também a
+//    fecha (R9a, W7), salvo a janela aberta de dentro da própria peça (ela sabe disso por `DentroDeUmaPecaLeve`).
 // 2. "O Esc fecha só a peça da frente": quem está aberto se registra, e o Esc de fora (foco no corpo da página, por
 //    exemplo) vai só para o último que abriu. Quando o foco está dentro de uma peça, ela mesma trata o Esc e o
 //    esconde das outras (stopPropagation), como o campo com lista faz.
 
+import { createContext } from "react";
+
 type Leve = { fechar: () => void };
+
+/** Verdadeiro no que a janelinha desenha dentro dela: uma janela aberta ali (a confirmação de um "Remover…") não a fecha. */
+export const DentroDeUmaPecaLeve = createContext(false);
 
 let leveAberta: Leve | null = null;
 
@@ -18,6 +24,13 @@ export function abrirPecaLeve(fechar: () => void): () => void {
   return () => {
     if (leveAberta === esta) leveAberta = null;
   };
+}
+
+/** Fecha a peça leve aberta, se há uma (W7: uma janela abriu na frente dela). */
+export function fecharAPecaLeve() {
+  const aberta = leveAberta;
+  leveAberta = null;
+  aberta?.fechar();
 }
 
 /** Só para os testes: quem é a peça leve aberta agora. */

@@ -33,7 +33,7 @@ import { posicaoDoRetangulo } from "./seguir";
 import { Botao } from "../pecas/Botao";
 import JanelinhaDaReferenciaNaLista from "./JanelinhaDaReferencia";
 import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
-import { escreverArroba, inserirCitacao, lugarDaPrevia, trocarCitacao, type OndeEntraACitacao } from "./citar";
+import { citacoesDeObraApagada, escreverArroba, inserirCitacao, lugarDaPrevia, trocarCitacao, type OndeEntraACitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDeCitacao from "./JanelaDeCitacao";
@@ -67,7 +67,7 @@ import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { textoDaCitacao } from "../citacoes/todas";
-import { citacaoDoCadastro, ControleDoArroba, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
+import { citacaoDoCadastro, ControleDoArroba, tirarOColado, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
 import { botaoDoColar, fraseDoColar } from "../trazer/texto/conferencia";
@@ -965,6 +965,14 @@ export default function Editor({
         editor.chain().focus().setTextSelection(pos + 1).run();
         (editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
       },
+      citacoesApagadas: (existem) => citacoesDeObraApagada(editor.state.doc, existem).length,
+      irParaCitacaoApagada: (existem) => {
+        const primeira = citacoesDeObraApagada(editor.state.doc, existem)[0];
+        if (!primeira) return;
+        // O cursor logo depois da citação (ou do número da nota): a janelinha dela diz o que houve.
+        editor.chain().focus().setTextSelection(primeira.pos + primeira.no.nodeSize).run();
+        (editor.view.nodeDOM(primeira.pos) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
+      },
       tirarExcecao: (bloco, nota, propriedade) => tirarExcecaoNoTexto(editor, bloco, nota, propriedade),
       devolverOCursor: () => {
         if (!editor.isDestroyed) editor.commands.focus();
@@ -1090,7 +1098,8 @@ export default function Editor({
             />
           </div>
         )}
-        <GavetaDaMoldura lado="direita" largura={direitaAgora === "previa" ? lugar.direita : larguraDaDireita.current} larguraDaCamada={lugar.previa?.largura} soOAlto={lugar.previa?.vista === "texto"} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
+        {/* Abaixo de 988 px, a coluna da direita abre por cima do texto, como camada (R9a, W3): não ocupa lugar ao lado dele. */}
+        <GavetaDaMoldura lado="direita" largura={direitaAgora === "previa" || lugar.colunaPorCima ? lugar.direita : larguraDaDireita.current} larguraDaCamada={lugar.previa?.largura ?? lugar.colunaPorCima ?? undefined} soOAlto={lugar.previa?.vista === "texto"} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
           {conteudoDaDireita}
         </GavetaDaMoldura>
         {colunaDeIcones}
@@ -1252,6 +1261,14 @@ export default function Editor({
             cadastro.conferir(referencia, origem, (obra) => citarColado(pedido, obra));
           }}
           aoFechar={() => {
+            const pedido = colar.pedido;
+            setColar(null);
+            const e = alvo()?.editor;
+            const tr = e ? tirarOColado(e.state, pedido) : null;
+            if (e && tr) e.view.dispatch(tr);
+            e?.commands.focus();
+          }}
+          aoDeixar={() => {
             setColar(null);
             editor?.commands.focus();
           }}

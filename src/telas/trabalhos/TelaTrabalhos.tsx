@@ -482,6 +482,8 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       const dela = (await armazenamento.listar()).filter((a) => partesDoArquivo(a.arquivo).pasta === pasta);
       for (const a of dela) await moverUm(a.arquivo, null);
       await armazenamento.apagarPasta(pasta);
+      // As prévias já saíram com os trabalhos; a pasta delas sai também (R9a, W10).
+      await guarda.apagarPreviasDaPasta(pasta).catch(() => {});
       await gravarDados(pastaApagada(dados, pasta)).catch(() => {});
     }, "Não consegui apagar a pasta");
     if (pastaAberta === pasta) irParaPasta(null);
@@ -694,6 +696,14 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   // ---- desenhar --------------------------------------------------------------------------------------------------
 
   const ancoraDoMenu = menu ? { current: menu.ancora } : null;
+  // A lista se rearrumou com o menu aberto (logo depois de apagar um trabalho: W8) e o "⋯" de onde ele abriu foi desenhado
+  // de novo: o menu passa para o "⋯" novo da mesma linha; se a linha saiu, ele fecha.
+  useEffect(() => {
+    if (!menu || menu.ancora.isConnected) return;
+    const nome = menu.tipo === "trabalho" ? `Mais opções de ${nomeDaLinha(menu.linha)}` : null;
+    const novo = nome ? Array.from(document.querySelectorAll<HTMLElement>("[data-mais]")).find((b) => b.getAttribute("aria-label") === nome) : undefined;
+    setMenu(novo ? { ...menu, ancora: novo } : null);
+  });
   const vezDoTrabalhoValida = daVista.some((l) => l.arquivo === vezDoTrabalho) ? vezDoTrabalho : (daVista[0]?.arquivo ?? null);
   const vezDaPastaValida = contagem.some((c) => c.pasta === vezDaPasta) ? vezDaPasta : (contagem[0]?.pasta ?? null);
   const modoDeEscolha = selecionando || escolhidos.size > 0;

@@ -214,4 +214,20 @@ describe("a janela Exportar", () => {
     await abrir({ obrasComFalta: 3 });
     expect(doc().querySelector(".ex-faltam")).toBeNull();
   });
+  // R9a (W6): a linha das citações que apontam para uma obra apagada, como a das obras com dados faltando.
+  it("com citações de obra apagada, uma linha diz quantas, com “Ver”, que não impede salvar (em todos os formatos)", async () => {
+    const ver = vi.fn();
+    await abrir({ citacoesApagadas: 2, aoVerCitacoesApagadas: ver });
+    expect(doc().querySelector(".ex-apagadas")!.textContent).toBe("2 citações apontam para uma obra apagada·Ver");
+    await m.clicar(botao("Ver as citações de obra apagada"));
+    expect(ver).toHaveBeenCalledTimes(1);
+    await enviar();
+    expect(salvar).toHaveBeenCalled();
+    for (const formatoInicial of ["docx", "md", "pdfa"] as const) {
+      await abrir({ formatoInicial, citacoesApagadas: 1, aoVerCitacoesApagadas: ver });
+      expect(doc().querySelector(".ex-apagadas")!.textContent).toContain("1 citação aponta para uma obra apagada");
+    }
+    await abrir({ citacoesApagadas: 0, aoVerCitacoesApagadas: ver });
+    expect(doc().querySelector(".ex-apagadas")).toBeNull();
+  });
 });

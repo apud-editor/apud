@@ -354,6 +354,18 @@ async fn mover_previa(app: AppHandle, de: String, para: String) -> Result<(), St
     no_fundo(move || estado(&app).usar_previas(|p| p.mover(&de, &para))).await
 }
 
+/// Tira a prévia de um trabalho que foi para a Lixeira (R9a, W10).
+#[tauri::command]
+async fn apagar_previa(app: AppHandle, arquivo: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_previas(|p| p.apagar(&arquivo))).await
+}
+
+/// Tira a pasta das prévias de uma pasta que o Apud apagou (R9a, W10).
+#[tauri::command]
+async fn apagar_previas_da_pasta(app: AppHandle, pasta: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_previas(|p| p.apagar_pasta(&pasta))).await
+}
+
 /// Leva as prévias de uma pasta que mudou de nome.
 #[tauri::command]
 async fn mover_previas_da_pasta(app: AppHandle, de: String, para: String) -> Result<(), String> {
@@ -967,6 +979,8 @@ pub fn run() {
             guardar_previa,
             mover_previa,
             mover_previas_da_pasta,
+            apagar_previa,
+            apagar_previas_da_pasta,
             ler_dados_das_pastas,
             salvar_dados_das_pastas,
             mostrar_pasta,

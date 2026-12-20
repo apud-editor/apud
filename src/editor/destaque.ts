@@ -15,21 +15,23 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 export interface EstadoDoDestaque {
   /** O índice do bloco sob o mouse. */
   sobre: number | null;
-  /** O índice do bloco que está sendo arrastado. */
+  /** O índice do bloco que está sendo arrastado (o primeiro, quando são vários: W5). */
   arrastando: number | null;
+  /** O último dos blocos arrastados juntos; nulo quando é um só. */
+  arrastandoAte?: number | null;
   /** "Ver elementos": a etiqueta em todos os blocos. */
   verTudo: boolean;
 }
 
 const CHAVE = new PluginKey<EstadoDoDestaque>("destaqueDosBlocos");
 
-const VAZIO: EstadoDoDestaque = { sobre: null, arrastando: null, verTudo: false };
+const VAZIO: EstadoDoDestaque = { sobre: null, arrastando: null, arrastandoAte: null, verTudo: false };
 
 /** Muda uma parte do destaque (só desenho: não entra no histórico do Ctrl+Z). */
 export function destacar(view: EditorView, mudanca: Partial<EstadoDoDestaque>) {
   const atual = CHAVE.getState(view.state) ?? VAZIO;
   const novo = { ...atual, ...mudanca };
-  if (novo.sobre === atual.sobre && novo.arrastando === atual.arrastando && novo.verTudo === atual.verTudo) return;
+  if (novo.sobre === atual.sobre && novo.arrastando === atual.arrastando && (novo.arrastandoAte ?? null) === (atual.arrastandoAte ?? null) && novo.verTudo === atual.verTudo) return;
   view.dispatch(view.state.tr.setMeta(CHAVE, mudanca).setMeta("addToHistory", false));
 }
 
@@ -54,14 +56,14 @@ export function rotuloDasPalavras(texto: string): string {
 }
 
 function desenhar(estado: EditorState): DecorationSet {
-  const { sobre, arrastando } = destaqueAtual(estado);
+  const { sobre, arrastando, arrastandoAte } = destaqueAtual(estado);
   const selecionados = new Set(blocosDaSelecao(estado));
   const marcas: Decoration[] = [];
   estado.doc.forEach((no, inicio, indice) => {
     const classes: string[] = [];
     if (selecionados.has(indice)) classes.push("bloco-selecionado");
     else if (indice === sobre) classes.push("bloco-sobre");
-    if (indice === arrastando) classes.push("bloco-arrastado");
+    if (arrastando !== null && indice >= arrastando && indice <= (arrastandoAte ?? arrastando)) classes.push("bloco-arrastado");
     if (!classes.length) return;
     // O número de palavras só no bloco selecionado (quando é um só), em cima à direita (R6b).
     const atributos: Record<string, string> = { class: classes.join(" ") };
@@ -82,7 +84,7 @@ export const destaqueDosBlocos = Extension.create({
           apply(tr, valor) {
             const pedido = tr.getMeta(CHAVE) as Partial<EstadoDoDestaque> | undefined;
             // Os índices dos blocos mudam quando o texto muda: o "sob o mouse" e o "arrastando" ficam para a tela refazer.
-            const base = tr.docChanged ? { ...valor, sobre: null, arrastando: null } : valor;
+            const base = tr.docChanged ? { ...valor, sobre: null, arrastando: null, arrastandoAte: null } : valor;
             return pedido ? { ...base, ...pedido } : base;
           },
         },

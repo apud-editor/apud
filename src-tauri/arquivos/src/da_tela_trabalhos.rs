@@ -4,8 +4,9 @@
 //!
 //! - **As prévias** são imagens PNG pequenas, uma por trabalho, em "Arquivos do Apud\Prévias", com o mesmo caminho do
 //!   trabalho e ".png" no fim ("Prévias\Pasta\Trabalho.apud.png"). São só uma lembrança: uma que falta ou ficou mais
-//!   velha que o trabalho é feita de novo pela tela. Nenhuma é apagada: quando o trabalho muda de nome ou de pasta no
-//!   Apud, a prévia vai junto.
+//!   velha que o trabalho é feita de novo pela tela. Quando o trabalho muda de nome ou de pasta no Apud, a prévia vai
+//!   junto; quando ele vai para a Lixeira, a prévia sai, e quando a pasta é apagada, sai a pasta das prévias dela (R9a,
+//!   W10). Só saem prévias (os .png com nome de trabalho): nada mais da subpasta do Apud é apagado.
 //! - **Os dados das pastas** ficam num arquivo de texto só, "Arquivos do Apud\Pastas.json", gravado sem risco de ficar
 //!   pela metade. O que tem dentro é da interface (src/telas/trabalhos/dados-das-pastas.ts).
 
@@ -143,6 +144,43 @@ impl Previas {
     }
 }
 
+impl Previas {
+    /// Tira a prévia de um trabalho que foi para a Lixeira (R9a, W10). Sem prévia, nada acontece. Ela é só uma lembrança: se
+    /// o trabalho voltar da Lixeira, a tela a faz de novo.
+    pub fn apagar(&self, arquivo: &str) -> Result<(), String> {
+        match fs::remove_file(self.caminho(arquivo)?) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(format!("não consegui tirar a prévia: {}", traduzir(&e))),
+        }
+    }
+
+    /// Tira a pasta das prévias de uma pasta que o Apud apagou (os trabalhos já saíram dela, e as prévias foram junto).
+    /// Só as prévias saem; se sobrar outra coisa lá dentro, a pasta fica.
+    pub fn apagar_pasta(&self, pasta: &str) -> Result<(), String> {
+        nome_de_pasta_valido(pasta)?;
+        let dela = self.raiz.join(pasta);
+        let entradas = match fs::read_dir(&dela) {
+            Ok(e) => e,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(format!("não consegui ler a pasta das prévias: {}", traduzir(&e))),
+        };
+        for entrada in entradas.flatten() {
+            let nome = entrada.file_name().to_string_lossy().into_owned();
+            if previa_do_arquivo(&entrada.path(), &nome).is_some() {
+                fs::remove_file(entrada.path()).map_err(|e| format!("não consegui tirar a prévia: {}", traduzir(&e)))?;
+            }
+        }
+        match fs::remove_dir(&dela) {
+            Ok(()) => Ok(()),
+            // Sobrou outra coisa (que não é prévia): a pasta fica.
+            Err(_) if dela.is_dir() => Ok(()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(format!("não consegui tirar a pasta das prévias: {}", traduzir(&e))),
+        }
+    }
+}
+
 /// O trabalho e a data de uma prévia ("Trabalho.apud.png" → "Trabalho.apud"), ou nada se o arquivo não é uma prévia.
 fn previa_do_arquivo(caminho: &Path, nome: &str) -> Option<(String, u64)> {
     let trabalho = nome.strip_suffix(FIM_DA_PREVIA)?;
@@ -240,6 +278,32 @@ mod testes {
         previas.mover_pasta("Mestrado", "Antiga").unwrap();
         assert_eq!(previas.ler("Antiga/Relato final.apud").unwrap(), Some(png(9)));
         assert_eq!(previas.ler("Mestrado/Relato final.apud").unwrap(), Some(png(1)));
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn a_previa_sai_com_o_trabalho_e_a_pasta_das_previas_sai_com_a_pasta() {
+        let raiz = raiz_de_teste("previas-apagar");
+        let previas = Previas::em(&raiz);
+        previas.guardar("Relato.apud", &png(1)).unwrap();
+        previas.guardar("TCC/Projeto.apud", &png(2)).unwrap();
+        previas.apagar("Relato.apud").unwrap();
+        assert_eq!(previas.ler("Relato.apud").unwrap(), None);
+        assert!(!raiz.join("Relato.apud.png").exists());
+        // Sem prévia, apagar não faz nada e não é erro; um nome que não é de trabalho é recusado.
+        previas.apagar("Relato.apud").unwrap();
+        assert!(previas.apagar("../fora.apud").is_err());
+        // A pasta: saem as prévias e a pasta delas.
+        previas.apagar_pasta("TCC").unwrap();
+        assert!(!raiz.join("TCC").exists());
+        previas.apagar_pasta("TCC").unwrap();
+        assert!(previas.apagar_pasta("..").is_err());
+        // O que não é prévia fica, e a pasta também.
+        previas.guardar("Mestrado/Capítulo.apud", &png(3)).unwrap();
+        fs::write(raiz.join("Mestrado").join("leia-me.txt"), "x").unwrap();
+        previas.apagar_pasta("Mestrado").unwrap();
+        assert!(raiz.join("Mestrado").join("leia-me.txt").is_file());
+        assert_eq!(previas.ler("Mestrado/Capítulo.apud").unwrap(), None);
         let _ = fs::remove_dir_all(&raiz);
     }
 

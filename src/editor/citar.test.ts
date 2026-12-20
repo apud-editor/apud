@@ -14,7 +14,7 @@ import { formularioNovo, formularioParaCitacao, obraVazia } from "../citacoes/ja
 import { documentoVazio, type Bloco, type Citacao, type Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { CitacoesNoTexto, ControleDaJanela, distribuirCitacoes } from "./citacoes";
-import { citacaoSelecionada, citacoesDoEditor, colagemDoApud, escreverArroba, inserirCitacao, lugarDaPrevia, podeAbrirAqui, trocarCitacao } from "./citar";
+import { citacaoSelecionada, citacoesDeObraApagada, citacoesDoEditor, colagemDoApud, escreverArroba, inserirCitacao, lugarDaPrevia, podeAbrirAqui, trocarCitacao } from "./citar";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 
 /** No motor do Apud, a distribuição vem na hora (num estilo importado, 4a-3b, viria do worker). */
@@ -340,5 +340,22 @@ describe("a prévia da citação no lugar dela no texto (14e)", () => {
 
   it("uma citação que não está no texto não tem lugar (a prévia volta ao fim)", () => {
     expect(lugarDaPrevia(estado(texto), { modo: "editar", pos: 2 }, par("silva"))).toBeNull();
+  });
+});
+
+// R9a (W6): as citações que apontam para uma obra que não está mais no trabalho (no texto e nas notas), na ordem.
+describe("as citações de obra apagada (W6)", () => {
+  it("acha as do texto e as das notas, na ordem, e deixa de fora as que existem", () => {
+    const blocos: Bloco[] = [
+      { tipo: "paragrafo", trechos: [{ texto: "A " }, { citacao: { tipo: "parenteses", obras: [{ referencia: "existe" }] } }, { texto: " e " }, { citacao: { tipo: "parenteses", obras: [{ referencia: "existe" }, { referencia: "sumiu" }] } }] },
+      { tipo: "paragrafo", trechos: [{ texto: "B" }, { nota: { trechos: [{ texto: "Ver " }, { citacao: { tipo: "narrativa", obra: { referencia: "sumiu2" } } }] } }] },
+      { tipo: "paragrafo", trechos: [{ citacao: { tipo: "sem-referencia", texto: "Fulano" } }] },
+    ] as unknown as Bloco[];
+    const doc = NoPM.fromJSON(esquema, editorDosBlocos(blocos));
+    const achadas = citacoesDeObraApagada(doc, new Set(["existe"]));
+    expect(achadas.length).toBe(2);
+    expect(achadas[0].naNota).toBeUndefined();
+    expect(achadas[1].naNota).toBe(0);
+    expect(achadas[0].pos).toBeLessThan(achadas[1].pos);
   });
 });

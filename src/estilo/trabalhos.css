@@ -66,6 +66,11 @@
   flex: 1;
   align-self: stretch;
 }
+/* Os controles da janela do Windows (–, □, ✕: 138 × 32 px no canto de cima) ficam fora da barra, como no cabeçalho do trabalho
+   (moldura.css): o ícone das Preferências fica à esquerda deles, com folga, e as áreas de clique não se tocam (R9a, W1). */
+.jn-sem-barra .tt-barra {
+  padding-right: 158px;
+}
 .tt-barra__colmeia:focus-visible,
 .tt-barra__aba:focus-visible,
 .tt-item:focus-visible,
@@ -82,6 +87,9 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: clip;
+  /* O lugar da barra de rolagem fica reservado mesmo sem ela: filtrar a lista (a barra some) não faz a tela andar de lado
+     (R9a, W12). */
+  scrollbar-gutter: stable;
 }
 .tt-conteudo__miolo {
   box-sizing: border-box;
@@ -512,17 +520,20 @@
 
 /* ---------- Os trabalhos em lista: caixa branca, cabeçalho de 34 px, linhas de 46 px ---------- */
 .tt-lista {
+  /* A lista mede a própria largura (R9a, W2): quando falta espaço, as colunas menos importantes saem (abaixo). */
+  container-type: inline-size;
   border: 1px solid var(--linha);
   border-radius: var(--canto-10);
   background: var(--superficie);
   overflow: hidden;
 }
 /* A terceira coluna é a das marcas (a pasta, o cadeado), da largura delas: o nome comprido termina em "…" antes delas
-   (R8f, linha 29), e não por baixo. */
+   (R8f, linha 29), e não por baixo. Ela nunca passa de 40% da linha (R9a, W2): a etiqueta da pasta comprida termina em "…",
+   e o nome sempre aparece. */
 .tt-lista__cabeca,
 .tt-linha {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto 190px 150px 110px 36px;
+  grid-template-columns: 32px minmax(0, 1fr) fit-content(40%) 190px 150px 110px 36px;
   align-items: center;
   column-gap: var(--esp-8);
   padding: 0 var(--esp-8) 0 var(--esp-6);
@@ -535,6 +546,26 @@
 }
 .tt-lista__cabeca > .tt-lista__col-nome {
   grid-column: 2 / 4;
+}
+/* Cada coluna no seu lugar (e não pela ordem), para uma coluna que sai não empurrar as outras. */
+.tt-lista__cabeca > .tt-lista__col-tipo {
+  grid-column: 4;
+}
+/* Na linha, o botão do trabalho vai da coluna do nome à da data, e as colunas dele contam a partir do nome. */
+.tt-linha > .tt-item > .tt-lista__col-tipo {
+  grid-column: 3;
+}
+.tt-lista__cabeca > .tt-lista__col-modelo {
+  grid-column: 5;
+}
+.tt-lista__cabeca > .tt-lista__col-data {
+  grid-column: 6;
+}
+.tt-linha > .tt-item > .tt-lista__col-modelo {
+  grid-column: 4;
+}
+.tt-linha > .tt-item > .tt-lista__col-data {
+  grid-column: 5;
 }
 .tt-linhas {
   margin: 0;
@@ -576,9 +607,6 @@
   white-space: nowrap;
   font-weight: 600;
 }
-.tt-linha > .tt-item > .tt-lista__col-tipo {
-  grid-column: 3;
-}
 .tt-linha .tt-lista__col-tipo,
 .tt-linha .tt-lista__col-modelo,
 .tt-linha .tt-lista__col-data {
@@ -598,6 +626,43 @@
   display: flex;
   align-items: center;
   gap: var(--esp-6);
+  min-width: 0;
+  max-width: 100%;
+}
+.tt-linha__marcas > * {
+  flex: none;
+}
+.tt-linha__marcas > .tt-etiqueta-da-pasta {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.tt-linha__marcas > .tt-etiqueta-da-pasta > .ap-etiqueta {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
+}
+
+/* Quando falta espaço (a janela encaixada em meia tela, R9a, W2), saem primeiro o Modelo e depois o Tipo: o nome, a data (a
+   da ordem da lista) e o ⋯ ficam sempre. A coluna que sai fica com 0 px; o resto não muda de lugar. */
+@container (max-width: 899px) {
+  .tt-lista__cabeca,
+  .tt-linha {
+    grid-template-columns: 32px minmax(0, 1fr) fit-content(40%) 190px 0 110px 36px;
+  }
+  .tt-lista__col-modelo {
+    display: none;
+  }
+}
+@container (max-width: 699px) {
+  .tt-lista__cabeca,
+  .tt-linha {
+    grid-template-columns: 32px minmax(0, 1fr) fit-content(40%) 0 0 110px 36px;
+  }
+  .tt-lista__col-tipo {
+    display: none;
+  }
 }
 .tt-linha > .tt-circulo {
   grid-column: 1;

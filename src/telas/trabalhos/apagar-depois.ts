@@ -7,9 +7,11 @@
 // escondido da lista; "Desfazer" o devolve à lista sem tocar no disco. Quando o aviso sai (os 8 s, o ✕ ou outro aviso no
 // lugar), o trabalho vai para a Lixeira. Se o Apud for fechado antes, ele vai na hora (src/telas/sair.ts).
 //
-// Nada aqui apaga um arquivo de vez: o fim de tudo é a Lixeira (armazenamento.apagar).
+// Nada aqui apaga um arquivo de vez: o fim de tudo é a Lixeira (armazenamento.apagar). A prévia da primeira página (a
+// miniatura em "Arquivos do Apud\Prévias") sai junto quando o trabalho vai para a Lixeira (R9a, W10): enquanto o "Desfazer"
+// está na tela ela fica, e o "Desfazer" a devolve com o trabalho. Se ele voltar da Lixeira pelo Windows, a tela a faz de novo.
 
-import { armazenamento, type Armazenamento } from "../../arquivos/armazenamento";
+import { armazenamento, guardaDaTelaTrabalhos, type Armazenamento, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 
 type Ouvinte = () => void;
 
@@ -21,7 +23,10 @@ export class ApagarDepois {
   private levas = new Map<number, string[]>();
   private proxima = 1;
 
-  constructor(private readonly apagar: Pick<Armazenamento, "apagar">["apagar"] = (a) => armazenamento.apagar(a)) {}
+  constructor(
+    private readonly apagar: Pick<Armazenamento, "apagar">["apagar"] = (a) => armazenamento.apagar(a),
+    private readonly apagarPrevia: GuardaDaTelaTrabalhos["apagarPrevia"] = (a) => guardaDaTelaTrabalhos.apagarPrevia(a),
+  ) {}
 
   /** Os trabalhos escondidos agora. */
   escondidos(): ReadonlySet<string> {
@@ -68,6 +73,8 @@ export class ApagarDepois {
     for (const a of arquivos) {
       try {
         await this.apagar(a);
+        // A prévia é só uma lembrança: se não sair, nada mais acontece (ela fica, como antes).
+        await this.apagarPrevia(a).catch(() => {});
       } catch (e) {
         falhas.push({ arquivo: a, erro: e instanceof Error ? e.message : String(e) });
       }

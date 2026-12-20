@@ -8,7 +8,7 @@ import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 
 const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
 import type { Bloco } from "../documento/modelo";
-import { moverSelecao } from "./mover";
+import { blocosDoArrasto, moverGrupo, moverSelecao } from "./mover";
 
 const p = (texto: string): Bloco => ({ tipo: "paragrafo", trechos: [{ texto }] });
 function estado(textos: string[], de: number, ate: number) {
@@ -44,5 +44,29 @@ describe("mover vários blocos de uma vez (M-11)", () => {
     const tr = moverSelecao(e, "baixo")!;
     expect(ordem(e.apply(tr))).toEqual(["a", "c", "b"]);
     expect(tr.steps.length).toBeGreaterThan(0);
+  });
+});
+
+// W5 (R9a): arrastar pela alça leva todos os blocos selecionados, na ordem, e não só o da alça.
+describe("arrastar vários blocos pela alça (W5)", () => {
+  it("o grupo desce junto, na ordem, e a seleção continua nele", () => {
+    const e = estado(["a", "b", "c", "d", "e"], 1, 2);
+    const depois = e.apply(moverGrupo(e, 1, 2, 5)!);
+    expect(ordem(depois)).toEqual(["a", "d", "e", "b", "c"]);
+    expect(depois.doc.textBetween(depois.selection.from, depois.selection.to, "|")).toBe("b|c");
+  });
+  it("o grupo sobe junto, na ordem", () => {
+    const e = estado(["a", "b", "c", "d", "e"], 2, 3);
+    expect(ordem(e.apply(moverGrupo(e, 2, 3, 0)!))).toEqual(["c", "d", "a", "b", "e"]);
+  });
+  it("soltar dentro do próprio grupo não muda nada", () => {
+    const e = estado(["a", "b", "c", "d"], 1, 2);
+    for (const lacuna of [1, 2, 3]) expect(moverGrupo(e, 1, 2, lacuna)).toBeNull();
+  });
+  it("quais blocos a alça leva: o grupo da seleção, se a alça é de um bloco dele; senão, só o da alça", () => {
+    const e = estado(["a", "b", "c", "d"], 1, 2);
+    expect(blocosDoArrasto(e, 2)).toEqual({ primeiro: 1, ultimo: 2 });
+    expect(blocosDoArrasto(e, 3)).toEqual({ primeiro: 3, ultimo: 3 });
+    expect(blocosDoArrasto(estado(["a", "b"], 0, 0), 0)).toEqual({ primeiro: 0, ultimo: 0 });
   });
 });
