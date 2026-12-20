@@ -87,9 +87,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 40. **O que a R6k-4 deixou** (o detalhe está em `documentos/estado/R6k-4.md`): (c) o nome comprido de um modelo da pessoa embaixo do valor termina em "…" (o nome inteiro vai na dica): se incomodar, decidir com o Francisco um nome curto. **R7a:** não visto (o trabalho de teste não tem modelo da pessoa). **U4 da lista final:** ver no uso. (As letras a e b saíram na R6n-1.)
 42. **O que a R6m-1 deixou** (o detalhe está em `documentos/estado/R6m-1.md`): (c) "Espaço antes", "Afastar da peça de cima" e "Subtítulo na mesma linha" de uma peça da Abertura só aparecem nas Configurações (**U5 da lista final:** confere e não atrapalhou); (g) a data de entrega em Dados é o campo de data do sistema: ver no Windows e, se não aparecer dd/mm/aaaa, trocar por campo de texto (**U7;** está em "A conferir no Windows"); (h) as páginas Citações e Referências podem juntar os dois cartões de Referências se ficarem curtos no uso (**U6:** não atrapalhou). (As letras a, b, e e f foram feitas na etapa 6; a d, a janelinha da referência ao rolar, fechou na R7c.)
 
-## Etapa 10, o kit "tinta e mel"
-- **R10b, o ícone e a marca** (a parte que vem depois da R10a): o ícone do programa "papel" (grande, médio e pequeno), o ícone do arquivo .apud com a folha dobrada nas cores novas, o script que gera todos os tamanhos, a regra da marca em `documentos/consulta/v2-marca-revisao.md` e o item da etapa 10 em "A conferir no Windows".
-
 ## Em aberto, sem etapa
 - **Os detalhes de abelha e colmeia** (R4a): o Francisco quer detalhes sutis que deem mais personalidade ao Apud, mas nenhuma proposta serviu (o ponto em cada ícone, o voo como divisória, a "dança" no carregando, as cores em favo foram recusados). O vazio ("a abelha saiu de casa", `documentos/consulta/reforma-decisoes-visual.md`, seção 8) foi a única ideia de abelha que deu certo na etapa 4. Sem prazo.
 
@@ -496,3 +493,11 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     9. **Tabela** (R9a, W11, que não se reproduziu daqui): numa tabela de 2 colunas, arrastar o mouse de uma célula à do lado: se selecionar a tabela inteira, dizer qual tabela e como foi o arrasto.
     10. **Word** (R9c, W29): exportar em Word e abrir Propriedades › Detalhes do arquivo: "Autores" diz os autores do trabalho.
     11. **O resto** (R9a): arrastar dois parágrafos pela alça (vão juntos); exportar com uma citação de obra apagada ("1 citação aponta para uma obra apagada · Ver"); abrir um trabalho antigo e voltar à lista (a "Última edição" não muda); apagar um trabalho de teste: "foi para a Lixeira do Windows" (R9d), e a miniatura sai de `Arquivos do Apud\Prévias`.
+63. **A etapa 10 inteira (R10a e R10b), o kit "tinta e mel"**, com o instalador da tag `teste-NNN` que o `main` criou depois do merge da R10b (o número está em "Sobre o Apud" e na aba Releases do GitHub; ele tem as duas partes). O que mudou está em `documentos/estado/R10a.md` e `R10b.md`. **O Windows guarda os ícones antigos por um tempo:** se algum continuar azul, reinicie o computador e olhe de novo.
+    1. **Instalar por cima** do Apud que já está lá e ver o ícone novo (a folha clara com o favo de mel) na barra de tarefas, no menu Iniciar e na área de trabalho, no tema claro e no escuro do Windows.
+    2. **Um arquivo .apud no Explorador** (Documentos › Apud): a folha clara com o canto dobrado e o favo de mel, em "Ícones grandes" e em "Detalhes".
+    3. **O logo:** passar o mouse em cima do favo no alto à esquerda: o favo vira página, com as linhas de mel e a abelha de tinta (branca no tema escuro).
+    4. **Exportar um PDF** e ver o carregando: as linhas de mel e a abelha escrevendo.
+    5. **As telas nos dois temas** (Preferências › Aparência): Trabalhos, um trabalho com a Estrutura aberta, a Prévia e as Configurações. O botão principal é preto no claro e claro no escuro; o lugar onde você está tem o traço de mel; as citações têm o marca-texto de mel.
+    6. **As pastas:** as que eram âmbar ficaram Mel, e as que eram petróleo, Azul. No "⋯" de uma pasta, as seis cores novas.
+    7. **No tema escuro,** a prévia dos cartões em Trabalhos: o carregando pequeno aparece sobre a folha branca.
