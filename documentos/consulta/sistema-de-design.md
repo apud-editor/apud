@@ -293,6 +293,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Cartão `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, 6 px de folga.
 - Linhas de 32 px, `canto-8`, ícone de 18 px em `icone`, atalho à direita em `letra-apoio` e `texto-2`. Com o mouse: `hover`. Marcada: fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à direita.
 - Grupos separados por uma linha fina (`linha`) ou por um nome de grupo em `letra-etiqueta`, maiúsculas.
+- **Uma cor no lugar do ícone (R9c, W31):** a linha pode levar uma amostra de cor (`amostra`), uma bolinha de 12 px na cor da pasta (`pasta-*`), no espaço de 18 px do ícone. É o menu "Cor" de uma pasta.
+- **A busca do menu (R9c, W32):** o que começa pelo que se digitou (no nome ou numa palavra dele) vem antes do que só o contém, e o grupo com o melhor achado sobe; o nome do grupo fica, a linha fina só aparece entre grupos.
 - As setas andam; a lista rola por dentro.
 - **O menu de um campo da barra (R6k-4):** um painel de 320 px (`dialog`), com a mesma margem de 12 px para tudo. No topo, a escolha entre poucas "Só este · Iguais · Trabalho todo" com as três opções da mesma largura; com uma escolha só, o nome em `letra-etiqueta` ("Trabalho todo"). Embaixo, a frase do que muda em `letra-apoio` e `texto-2` (o erro do "Outro" vai no lugar dela, em `texto`, sem vermelho). Os valores numa lista, como no Word: uma linha de 32 px por valor (como as linhas do menu), o nome do modelo à direita em `letra-apoio` e `texto-2` (o nome comprido termina em "…"), o de agora com fundo `marcado`, letra em `destaque`, peso 600 e o ✓; no fim, "Outro…", que vira um campo no lugar. No pé, depois de uma linha fina, o interruptor e a ação, num botão pequeno com contorno `borda` e letra `texto` (não um link). O alinhamento usa as mesmas linhas, com ícone, e o que não vale fica apagado, com a dica. (Revisão do Francisco, 18/12/2026: ele escolheu a lista entre três prévias e, para o alto, o seletor de sempre com as opções da mesma largura, entre três.) A letra continua com o menu de sempre e o nome "Trabalho todo" no alto.
 - **O menu Inserir:** a busca no alto, com o foco; o que já existe e é único mostra "ir até" em `destaque`, no lugar do atalho. É a mesma lista da "/".
@@ -420,6 +422,13 @@ O mesmo cartão do ⋯ de um trabalho (R4b-4): superfície, linha, canto de 10 p
 ### "Tabela ▾"
 - A 1400 px (168 px de largura): só a troca Tabela · Quadro; a linha atual marcada, com o ✓.
 - A 1000 px (232 px): a troca e, depois de uma linha fina, o que saiu da barra: Tirar a linha, Tirar a coluna; Juntar células, Separar células; Larguras das colunas… (com os ícones da barra, R4b-2).
+- **Juntar e Separar na barra estreita (R9c, W35):** quando dá para juntar (duas ou mais células escolhidas) ou separar (uma célula juntada), o botão fica na barra também na janela estreita, ao lado do "Tabela ▾".
+
+### O pé do ⚙ de uma peça da Abertura (R9c, W34)
+- "Tirar da abertura" fica no pé, à esquerda do ⋯, num botão quieto com a letra em `perigo` (como as ações de apagar nos menus), e não mais escondido dentro do ⋯.
+
+### O cartão do Ctrl+H (R9c, W37)
+- O cartão do Localizar e substituir fica a 20 px (`esp-20`) da borda direita do texto, com 312 px de largura; se a folha estiver perto demais, encolhe até 256 px para não cobrir o texto (fica 8 px longe da linha).
 
 ### O "?"
 - O "?" aceso fica em destaque, com um fundo redondo de item marcado.
