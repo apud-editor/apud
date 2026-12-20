@@ -51,8 +51,16 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
     const el = caixa.current;
     if (!aberta || !el || parada) return;
     const colocar = () => {
-      const ref = ehRetangulo(ancora) ? ancora : ancora.current?.getBoundingClientRect();
+      // O botão de onde a peça abriu saiu da página (a lista se rearrumou: W8): a medida dele daria zero, e a peça iria para o
+      // canto da janela. Ela fica onde estava; se ainda não tinha lugar, fica escondida até ter.
+      const doAncora = ehRetangulo(ancora) ? null : ancora.current;
+      if (doAncora && !doAncora.isConnected) {
+        if (!el.style.left) el.style.setProperty("visibility", "hidden");
+        return;
+      }
+      const ref = ehRetangulo(ancora) ? ancora : doAncora?.getBoundingClientRect();
       if (!ref) return;
+      el.style.removeProperty("visibility");
       el.style.setProperty("max-height", "");
       const larguraPedida = igualarAoAncora ? ref.right - ref.left : largura;
       if (larguraPedida) el.style.setProperty("width", `${Math.min(larguraPedida, window.innerWidth - 2 * margem)}px`);
