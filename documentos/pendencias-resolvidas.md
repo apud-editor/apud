@@ -857,3 +857,17 @@ Era o item 39 de `pendencias.md` (a letra a, a coluna "Regras do elemento" do Ed
 - **O código que sobrou** (linhas 75 e 76): `LinhaDeCampo.tsx`, `escrever-na-barra.ts`, `lugar-da-norma.ts`, `useSeguirAAncora`, `aVista`, `abreParaCima`, `escritaDoPersonalizar`, `completarComUnidade` e os "campos de valor da barra", com os testes que só os conferiam.
 - **O aviso "O modelo mudou" no `npm run dev`** (linha 79): o efeito agora aguenta rodar duas vezes (`useAvisoDoModeloMudou`); o mesmo defeito, o "+ Adicionar" sem o cursor na busca, também foi corrigido.
 - **Os testes do PDF e as letras do computador** (linha 77), em parte: o compilador dos testes nasce num lugar só e uma guarda acusa a letra do computador que tome o lugar de uma do Apud. O que sobrou é o item 22 de "Sem parte ainda".
+
+## Resolvidas na R9a, as telas da etapa 9 (20/12/2026)
+As linhas W1 a W10 e W12 do roteiro no Windows; o detalhe está em `documentos/estado/R9a.md`.
+- **O ícone de Preferências colado no ✕ da janela** (W1): a barra da tela inicial deixa o lugar dos botões da janela.
+- **A lista sem o nome na janela estreita** (W2): saem o Modelo e o Tipo, a pasta termina em "…"; na Biblioteca sai o Tipo e a busca desce.
+- **A tela do trabalho em meia tela** (W3, menos a barra "Texto | Prévia", que não se reproduziu): o cabeçalho encolhe, a barra cabe e as colunas abrem por cima do texto.
+- **O Enter fechava a janelinha do DOI** (W4): o foco vai ao "Citar"; fechar sem citar tira o "@10…".
+- **A alça levava só um bloco** (W5): leva todos os selecionados, na ordem.
+- **A citação de obra apagada saía sem aviso** (W6): "N citações apontam para uma obra apagada · Ver" no Exportar.
+- **A janelinha por cima da janela** (W7): abrir uma janela fecha a peça leve aberta.
+- **O menu "⋯" no canto da janela** (W8): a peça cujo botão sumiu não vai para o canto, e o menu passa ao "⋯" novo da linha.
+- **Abrir um trabalho antigo mudava a "Última edição"** (W9): a data só muda com uma edição da pessoa.
+- **As miniaturas dos trabalhos apagados ficavam** (W10): saem com o trabalho e com a pasta.
+- **A tela Trabalhos andava de lado** (W12): o lugar da barra de rolagem fica reservado.

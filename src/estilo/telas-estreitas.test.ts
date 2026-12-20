@@ -83,13 +83,15 @@ describe("o cabeçalho do trabalho na janela estreita (R9a, W3)", () => {
 
   it("abaixo de 900 px a linha de cima encolhe: o Exportar só com o ícone, as marcas com “…”, o nome com 96 px", () => {
     expect(i).toBeGreaterThanOrEqual(0);
-    expect(bloco).toMatch(/\.md-cabecalho \.ap-botao\[data-variante="principal"\] > \.ap-botao__texto \{[^}]*clip-path: inset\(50%\)/);
+    expect(bloco).toMatch(/\.md-cabecalho \.ap-botao\[data-exportar\] > \.ap-botao__texto \{[^}]*clip-path: inset\(50%\)/);
+    // Só o Exportar, que tem ícone: o "Salvar" do Editor de modelo (o mesmo cabeçalho) não tem, e ficaria um quadrado vazio.
+    expect(bloco).not.toMatch(/data-variante="principal"/);
     expect(bloco).toMatch(/\.md-cabecalho__marcas > \.ap-marca-de-estado \{[^}]*text-overflow: ellipsis/);
     expect(bloco).toMatch(/\.md-cabecalho__nome \{\s*min-width: 96px;/);
   });
 
   it("o Exportar só com o ícone continua com o nome para o leitor de tela", async () => {
     const { readFileSync } = await import("node:fs");
-    expect(readFileSync("src/telas/TelaDoTrabalho.tsx", "utf8")).toMatch(/<Botao variante="principal" icone="exportar"[^>]*aria-label="Exportar…"/);
+    expect(readFileSync("src/telas/TelaDoTrabalho.tsx", "utf8")).toMatch(/<Botao variante="principal" icone="exportar"[^>]*aria-label="Exportar…" data-exportar=""/);
   });
 });

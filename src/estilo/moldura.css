@@ -207,13 +207,13 @@
     text-overflow: ellipsis;
     line-height: 22px;
   }
-  .md-cabecalho .ap-botao[data-variante="principal"] {
+  .md-cabecalho .ap-botao[data-exportar] {
     position: relative;
     width: var(--altura-32);
     padding: 0;
   }
   /* O texto some só da vista: o leitor de tela continua lendo "Exportar…" (R8a, linha 18). */
-  .md-cabecalho .ap-botao[data-variante="principal"] > .ap-botao__texto {
+  .md-cabecalho .ap-botao[data-exportar] > .ap-botao__texto {
     position: absolute;
     width: 1px;
     height: 1px;
