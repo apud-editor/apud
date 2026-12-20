@@ -108,7 +108,7 @@ describe("arrastar: onde a peça cai", () => {
     expect(lacunaDaSolturaNaFolha([], 10)).toBeNull();
   });
 
-  it("a linha cobalto fica entre as peças, nas pontas, ou no meio da faixa vazia", () => {
+  it("a linha de mel fica entre as peças, nas pontas, ou no meio da faixa vazia", () => {
     expect(alturaDaLinhaNaFolha(medidas, { faixa: "topo", antes: 1 })).toBe(45);
     expect(alturaDaLinhaNaFolha(medidas, { faixa: "topo", antes: 0 })).toBe(7);
     expect(alturaDaLinhaNaFolha(medidas, { faixa: "topo", antes: 2 })).toBe(83);

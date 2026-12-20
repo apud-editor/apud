@@ -1,4 +1,4 @@
-// As barras azuis da margem (R6k-4): com o menu do tamanho, da entrelinha ou do alinhamento aberto, cada bloco que vai
+// As barras da margem (R6k-4; em mel desde a etapa 10): com o menu do tamanho, da entrelinha ou do alinhamento aberto, cada bloco que vai
 // mudar ganha uma barra de 3 px na margem esquerda do texto, forte nos blocos selecionados e suave nos outros (como a
 // amostra da página do bloco, `.pb-barra`). Mudar o alcance ou o interruptor redesenha na hora, sem animação. Depois de
 // escolher, as barras dos blocos que mudaram ficam cerca de 1,5 s e somem devagar; o Ctrl+Z e o Ctrl+Y mostram de novo
@@ -6,7 +6,7 @@
 //
 // As barras não entram no documento, no histórico nem na seleção, e não deslocam o texto: são desenhadas numa camada
 // solta dentro da folha (a que rola), medida pelos blocos do editor. Não se confundem com o fio cinza da citação longa:
-// ficam mais longe, na margem, em `destaque`.
+// ficam mais longe, na margem, em `mel`.
 
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
@@ -85,7 +85,7 @@ function desenhar(view: EditorView, camada: HTMLElement, b: BarrasDoAlcance) {
   camada.toggleAttribute("data-sumindo", b.sumindo);
   const lugar = camada.parentElement;
   // Enquanto há barras (o menu aberto ou o piscar de depois da escolha), o ⚙ e a alça do bloco ficam escondidos: a barra
-  // azul passaria por cima deles (R6m-1; ver `.alca` e `.engrenagem` em texto-do-editor.css).
+  // da margem passaria por cima deles (R6m-1; ver `.alca` e `.engrenagem` em texto-do-editor.css).
   lugar?.toggleAttribute(MARCA_DAS_BARRAS, b.fortes.length > 0 || b.suaves.length > 0);
   if (!lugar || (!b.fortes.length && !b.suaves.length)) return;
   const base = lugar.getBoundingClientRect();

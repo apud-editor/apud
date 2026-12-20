@@ -33,6 +33,7 @@
   border-right: 1px solid var(--linha-leve);
 }
 .cfg-assunto {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--esp-10);
@@ -55,16 +56,24 @@
 .cfg-assunto:hover {
   background: var(--hover);
 }
+/* Onde você está (etapa 10): sem fundo, letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da janela
+   (a lista tem 12 px de margem). */
 .cfg-assunto[data-aberto] {
-  background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 .cfg-assunto[data-aberto] .ap-icone {
-  color: var(--destaque);
+  color: var(--texto);
 }
-.cfg-assunto[data-aberto]:hover {
-  background: var(--hover-marcado);
+.cfg-assunto[data-aberto]::after {
+  content: "";
+  position: absolute;
+  top: var(--esp-4);
+  bottom: var(--esp-4);
+  left: calc(var(--esp-12) * -1);
+  width: 3px;
+  border-radius: 0 var(--esp-2) var(--esp-2) 0;
+  background: var(--mel);
 }
 .cfg-assunto:focus-visible,
 .cfg-caminho:focus-visible {
@@ -84,7 +93,7 @@
   right: var(--esp-10);
   border-top: 1px solid var(--linha-leve);
 }
-/* O número: quantas linhas deste assunto estão diferentes do modelo (R8g, linha 42: antes era um ponto azul, igual ao do "Salvo"). */
+/* O número: quantas linhas deste assunto estão diferentes do modelo (R8g, linha 42: antes era um ponto em cor, igual ao do "Salvo"). */
 .cfg-numero {
   flex: none;
   min-width: 18px;
@@ -196,9 +205,7 @@
 :is(.cfg-conteudo, .pc[data-do-modelo]) .pc-rotulo {
   font-weight: 500;
 }
-:is(.cfg-conteudo, .pc[data-do-modelo]) .pc-linha[data-diferente] .pc-rotulo {
-  font-weight: 600;
-}
+
 :is(.cfg-conteudo, .pc[data-do-modelo]) .pc-linha > .pc-rotulo-linha .pc-origem,
 :is(.cfg-conteudo, .pc[data-do-modelo]) .pc-linha > .pc-rotulo-linha .pc-fora-na-norma {
   flex-basis: 100%;
@@ -209,7 +216,7 @@
 :is(.cfg-conteudo, .pc[data-do-modelo]) .pc-linha > [data-voltar] {
   grid-column: 2;
   grid-row: 1;
-  color: var(--destaque);
+  color: var(--texto);
   font-size: var(--letra-apoio);
   font-weight: 600;
 }
@@ -334,7 +341,7 @@
   cursor: pointer;
 }
 .cfg-caminho:hover {
-  color: var(--destaque);
+  color: var(--texto);
   text-decoration: underline;
 }
 /* A página de um bloco (R6k, aprovada em 18/12/2026): no alto, o nome do bloco, "Todos os iguais | Só este" e quantos mudam, ao
@@ -401,7 +408,7 @@
   width: 8px;
   height: 8px;
   border-radius: var(--canto-redondo);
-  background: var(--destaque);
+  background: var(--mel);
 }
 /* A amostra: uma folha pequena, branca nos dois temas, sobre o fundo de trás da folha. */
 .pb-amostra {
@@ -437,7 +444,7 @@
   bottom: 3px;
   width: 3px;
   border-radius: var(--canto-redondo);
-  background: var(--destaque);
+  background: var(--mel);
 }
 .pb-barra[data-suave] {
   opacity: 0.4;

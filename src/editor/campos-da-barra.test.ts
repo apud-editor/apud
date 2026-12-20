@@ -40,7 +40,7 @@ describe.each(MODELOS)("os campos da barra em %s", (nome, base) => {
     const c = camposDoBloco(modelo, base, PARAGRAFO).entrelinha;
     expect(c.valor).toBe(novo);
     expect(c.diferenca).toEqual({ norma: nome, daNorma: antes, soEste: false });
-    // O outro bloco, que não mudou, não fica azul.
+    // O outro bloco, que não mudou, não fica em `mudou`.
     expect(camposDoBloco(modelo, base, CITACAO).entrelinha.diferenca).toBeNull();
   });
 

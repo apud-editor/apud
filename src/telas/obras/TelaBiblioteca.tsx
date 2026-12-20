@@ -1,7 +1,7 @@
 // A tela Biblioteca (R6j; M-45, M-46, M-48, M-52; desenho R3c, R4b-3 e R4b-6). A barra do alto é a da tela Trabalhos;
 // no alto, "Biblioteca", a busca (nome, título, ano, DOI, ISBN ou endereço), "Importar…", "Exportar…" e "Nova obra";
 // embaixo, o filtro ("Trabalho: todos", um trabalho, "Sem trabalho", "Repetidas"), a ordem e "Selecionar"; a lista é
-// a mesma caixa das telas Trabalhos e Modelos: as colunas Obra, Tipo e "Usada em" (como ligação, em cobalto) e o ⋯.
+// a mesma caixa das telas Trabalhos e Modelos: as colunas Obra, Tipo e "Usada em" (como ligação, em tinta com o sublinhado de mel) e o ⋯.
 //
 // A obra clicada abre no lugar (fundo marcado), com a referência como sai na ABNT, "Editar", "Adicionar a um trabalho"
 // e o ⋯; clicar de novo fecha; uma só aberta. "Usada em" com um trabalho abre o trabalho; com mais de um, a lista dos
@@ -370,7 +370,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
                 {/* Sem autor, a obra aparece pelo título, como na coluna Referências e na norma (R8e, linha 37). */}
                 <b>{nome?.nome}</b> ({resumo?.ano}){resumo?.pista ? <span className="ob-linha__pista"> · {resumo.pista}</span> : null}
               </span>
-              {faltam.has(o.obra.id) ? <Etiqueta tom="amarela">faltam dados</Etiqueta> : null}
+              {faltam.has(o.obra.id) ? <Etiqueta tom="falta">faltam dados</Etiqueta> : null}
             </span>
             <span className="ob-linha__titulo">{nome?.embaixo}</span>
           </span>

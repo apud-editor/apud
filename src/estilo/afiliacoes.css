@@ -50,9 +50,9 @@
   color: var(--texto);
 }
 .marca-do-autor.on {
-  border-color: var(--destaque);
+  border-color: var(--texto);
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 .marca-do-autor.on:hover {
   background: var(--hover-marcado);

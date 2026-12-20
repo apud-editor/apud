@@ -1,7 +1,7 @@
 // Quais blocos aparecem em destaque (etapa 2d da v2): o editor é limpo por padrão.
 //
 // - o bloco sob o mouse ganha contorno tracejado e a etiqueta do tipo na margem (`bloco-sobre`);
-// - o bloco do cursor (ou os da seleção) ganha contorno cobalto contínuo e a etiqueta (`bloco-selecionado`);
+// - o bloco do cursor (ou os da seleção) ganha a moldura de mel contínua e a etiqueta (`bloco-selecionado`);
 // - o bloco que está sendo arrastado fica esmaecido (`bloco-arrastado`);
 // - "Ver elementos" põe a etiqueta em todos os blocos de uma vez, sem contorno (`ver-elementos` no texto).
 //

@@ -17,4 +17,8 @@ export const VARIAVEIS_DE_ANTES: readonly string[] = [
   "--papel-linha", "--papel-titulo", "--perigo-fundo", "--perigo-texto", "--previa-escolhida",
   "--previa-fundo", "--previa-fundo-antes", "--sombra", "--sombra-da-folha", "--tinta", "--tinta-suave",
   "--vazio-favo", "--vazio-voo-fim", "--vazio-voo-inicio", "--veu",
+  // Etapa 10 (o kit "tinta e mel", 20/12/2026): o cobalto saiu. Cada uso dele foi julgado de novo pelo papel (tinta, mel ou
+  // flor), e as cores âmbar e petróleo das pastas viraram mel e azul (o Pastas.json subiu para a versão 2).
+  "--destaque", "--sobre-destaque", "--interruptor-hover", "--pasta-ambar", "--pasta-ambar-fundo", "--pasta-petroleo",
+  "--pasta-petroleo-fundo",
 ];

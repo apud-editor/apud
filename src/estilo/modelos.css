@@ -1,5 +1,5 @@
 /* A tela Modelos (R6h): a mesma lista da tela Trabalhos (caixa branca, cabeçalho de 34 px, linhas de 46 px), com as
-   colunas Nome, Vem de, Estilo de citação, Usado em (ligação em cobalto) e o ⋯. O alto e as seções usam as regras da tela
+   colunas Nome, Vem de, Estilo de citação, Usado em (a ligação, em tinta com o sublinhado de mel) e o ⋯. O alto e as seções usam as regras da tela
    Trabalhos (tt-cabeca, tt-secao), que valem para as abas da barra do alto. A janela de importar um modelo também mora
    aqui. Só as variáveis do sistema de design. */
 .tm-procurando {
@@ -122,21 +122,25 @@
   grid-column: 4;
   grid-row: auto;
 }
-/* "Usado em": a ligação em cobalto, como na Biblioteca (R4b-3). */
+/* "Usado em": a ligação, como na Biblioteca (R4b-3). Etapa 10: em tinta, peso 600, com o sublinhado de 2 px em `mel`, a
+   4 px da letra. */
 .tm-usado {
   padding: var(--esp-2) var(--esp-4);
   margin-left: calc(var(--esp-4) * -1);
   border: 0;
   border-radius: var(--canto-4);
   background: transparent;
-  color: var(--destaque);
+  color: var(--texto);
   font: inherit;
   font-size: var(--letra-apoio);
+  font-weight: 600;
+  text-decoration: underline 2px var(--mel);
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 .tm-usado:hover,
 .tm-usado[aria-expanded="true"] {
-  text-decoration: underline;
+  text-decoration-color: var(--texto);
 }
 .tm-usado-lista {
   margin: 0;
@@ -148,7 +152,8 @@
   margin-top: var(--esp-2);
 }
 
-/* Arrastar o arquivo do modelo para a tela: a área de soltar cobre a tela, com a borda tracejada em destaque. */
+/* Arrastar o arquivo do modelo para a tela: a área de soltar cobre a tela, com a borda tracejada em `moldura-do-bloco` (o que
+   recebe o que se arrasta, etapa 10). */
 .tm-solta {
   position: absolute;
   inset: calc(var(--esp-12) * -1);
@@ -156,10 +161,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px dashed var(--destaque);
+  border: 2px dashed var(--moldura-do-bloco);
   border-radius: var(--canto-12);
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-size: var(--letra-titulo);
   font-weight: 600;
   pointer-events: none;

@@ -3,7 +3,7 @@
 // Aqui fica só a conta, sem tela, para ser testada:
 //  - de todas as lacunas entre os blocos (0 = antes do primeiro, n = depois do último), qual
 //    fica mais perto do mouse (`lacunaDaSoltura`);
-//  - onde desenhar a linha cobalto (`alturaDaLinha`);
+//  - onde desenhar a linha de mel (`alturaDaLinha`);
 //  - o que mover (`podeMover`), para onde (`lacunaAoMover`) e a mudança no texto (`moverBloco`).
 //
 // Cada bloco anda sozinho, inclusive os títulos: arrastar um Título 1 não leva o texto de baixo.
@@ -22,7 +22,7 @@ export interface Faixa {
   base: number;
 }
 
-/** Metade do espaço entre dois blocos (18 px), onde a linha cobalto é desenhada. */
+/** Metade do espaço entre dois blocos (18 px), onde a linha de mel é desenhada. */
 export const MEIA_MARGEM = 9;
 
 /**
@@ -39,7 +39,7 @@ export function lacunaDaSoltura(faixas: Faixa[], y: number): number {
 /** Soltar o bloco `de` na lacuna `lacuna` não muda nada (a lacuna é a de cima ou a de baixo dele). */
 export const ficaNoMesmoLugar = (de: number, lacuna: number) => lacuna === de || lacuna === de + 1;
 
-/** A altura da linha cobalto: logo abaixo do bloco de cima (ou logo acima do primeiro). */
+/** A altura da linha de mel: logo abaixo do bloco de cima (ou logo acima do primeiro). */
 export function alturaDaLinha(faixas: Faixa[], lacuna: number): number | null {
   if (faixas.length === 0) return null;
   if (lacuna <= 0) return faixas[0].topo - MEIA_MARGEM;

@@ -48,7 +48,7 @@
   font-weight: 600;
 }
 .ap-escolha__opcao[aria-checked="true"] > .ap-icone {
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ap-escolha__opcao:disabled {
   color: var(--apagado);
@@ -122,9 +122,9 @@
   border-radius: var(--canto-redondo);
   background: var(--superficie);
 }
-/* Escolhido: o anel de 5 px em destaque. */
+/* Escolhido: o anel de 5 px em tinta (`principal`). */
 .ap-escolha-descrita__opcao[aria-checked="true"] .ap-escolha-descrita__circulo {
-  border: 5px solid var(--destaque);
+  border: 5px solid var(--principal);
 }
 .ap-escolha-descrita__textos {
   display: flex;

@@ -346,7 +346,7 @@ function GrupoDasEtiquetas() {
         <div className="ap-galeria__estados">
           {TONS_DA_ETIQUETA.map((t) => (
             <Etiqueta key={t} tom={t}>
-              {t === "cinza" ? "só neste trabalho" : t === "amarela" ? "faltam dados" : t.replace("pasta-", "pasta ")}
+              {t === "cinza" ? "só neste trabalho" : t === "falta" ? "faltam dados" : t.replace("pasta-", "pasta ")}
             </Etiqueta>
           ))}
         </div>

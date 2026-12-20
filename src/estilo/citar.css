@@ -7,7 +7,7 @@
   flex-direction: column;
   gap: var(--esp-2);
   padding-bottom: var(--esp-6);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 .arroba-na-norma__rotulo {
@@ -73,7 +73,7 @@
   margin: 0;
   padding: var(--esp-8) var(--esp-10);
   border-radius: var(--canto-8);
-  background: var(--citacao);
+  background: var(--hover);
   color: var(--texto);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
@@ -220,7 +220,7 @@
   gap: var(--esp-2);
 }
 .citar-da-citacao__texto {
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 /* O pé da janelinha da citação (R7u-2, enxuto na R8e): o "⋯" à esquerda e "Cancelar" e "Salvar" à direita, parados
@@ -298,9 +298,9 @@
   outline-offset: var(--contorno-foco-folga);
 }
 .formas-opcoes button.on {
-  border-color: var(--destaque);
+  border-color: var(--texto);
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 .formas-opcoes button.on:hover {
@@ -700,9 +700,9 @@
   background: var(--hover);
 }
 .cj-expressao[aria-pressed="true"] {
-  border-color: var(--destaque);
+  border-color: var(--texto);
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 .cj-expressao:disabled {
@@ -734,7 +734,7 @@
   gap: var(--esp-2);
   padding: var(--esp-10) var(--esp-8) var(--esp-10) var(--esp-16);
   border-radius: var(--canto-10);
-  background: var(--marcado);
+  background: var(--hover);
 }
 .cj-norma__linha {
   display: flex;
@@ -752,7 +752,7 @@
   line-height: var(--letra-apoio-linha);
 }
 .cj-norma__texto {
-  color: var(--destaque);
+  color: var(--texto);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
   font-weight: 600;

@@ -46,7 +46,7 @@ describe("o Selecionar", () => {
   });
 });
 
-// R8g, linha 41 (Francisco, 19/12/2026): a marca de “Selecionar” é o quadrado azul cheio com ✓, a caixa de marcar comum:
+// R8g, linha 41 (Francisco, 19/12/2026): a marca de “Selecionar” é o quadrado cheio com ✓ (em tinta desde a etapa 10), a caixa de marcar comum:
 // cantos de 4 px, e não o círculo de antes.
 describe("a forma do Selecionar", () => {
   const css = lerOEstilo().replace(/\/\*[\s\S]*?\*\//g, "");
@@ -59,7 +59,8 @@ describe("a forma do Selecionar", () => {
     expect(regra(".ap-selecionar__quadrado")).not.toMatch(/redondo/);
     expect(regra(".ap-selecionar:is(:focus-visible, [data-forcar~=\"foco\"])")).toMatch(/border-radius:\s*var\(--canto-4\)/);
   });
-  it("escolhido, o azul é cheio (`destaque`)", () => {
-    expect(regra('.ap-selecionar[aria-checked="true"] .ap-selecionar__quadrado')).toMatch(/background:\s*var\(--destaque\)/);
+  it("escolhido, é cheio em tinta (`principal`, etapa 10), com o ✓ em `sobre-principal`", () => {
+    expect(regra('.ap-selecionar[aria-checked="true"] .ap-selecionar__quadrado')).toMatch(/background:\s*var\(--principal\)/);
+    expect(regra(".ap-selecionar__quadrado")).toMatch(/color:\s*var\(--sobre-principal\)/);
   });
 });

@@ -37,9 +37,10 @@
   padding-left: calc(var(--esp-24) + var(--esp-8));
 }
 
-/* O bloco selecionado (o do cursor, ou cada um dos que a seleção toca): a borda de 1 px em destaque com o halo de 3 px. */
+/* O bloco selecionado (o do cursor, ou cada um dos que a seleção toca): a moldura de 1 px em `moldura-do-bloco`, sem halo
+   (etapa 10). */
 .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
-  box-shadow: var(--contorno-selecao);
+  box-shadow: var(--contorno-bloco);
 }
 .texto > .bloco-arrastado {
   opacity: 0.45;
@@ -138,7 +139,7 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* A alça de mover e o ⚙, à esquerda do bloco (Ajustes.tsx). O ⚙ de um bloco diferente do modelo fica em destaque, sem
+/* A alça de mover e o ⚙, à esquerda do bloco (Ajustes.tsx). O ⚙ de um bloco diferente do modelo fica em `mudou`, sem
    fundo e sem ponto. O que abre no ⚙ é da R6k. */
 
 .alca,
@@ -184,11 +185,11 @@
   outline-offset: var(--contorno-foco-folga);
 }
 .engrenagem[data-diferente] {
-  color: var(--destaque);
+  color: var(--mudou);
 }
 .engrenagem[data-diferente]:hover {
   background: var(--hover);
-  color: var(--destaque);
+  color: var(--mudou);
 }
 body.arrastando-bloco,
 body.arrastando-bloco * {
@@ -201,7 +202,7 @@ body.arrastando-bloco * {
   z-index: 5;
   height: 0;
   margin-top: calc(var(--esp-2) * -1);
-  border-top: 2px solid var(--destaque);
+  border-top: 2px solid var(--mel);
   border-radius: var(--canto-4);
   pointer-events: none;
 }
@@ -213,7 +214,7 @@ body.arrastando-bloco * {
   width: 8px;
   height: 8px;
   border-radius: var(--canto-redondo);
-  background: var(--destaque);
+  background: var(--mel);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -306,8 +307,8 @@ body.arrastando-bloco * {
 }
 .texto > .quebra.ProseMirror-selectednode,
 .texto > .pagina-nova.selecionada {
-  color: var(--destaque);
-  box-shadow: var(--contorno-selecao);
+  color: var(--texto);
+  box-shadow: var(--contorno-bloco);
   border-radius: var(--canto-4);
 }
 .texto > .quebra:hover,
@@ -368,9 +369,9 @@ body.arrastando-bloco * {
   background: var(--hover);
 }
 .espaco-tamanhos button.on {
-  border-color: var(--destaque);
+  border-color: var(--texto);
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 .espaco-tamanhos button.espaco-outro,
 .espaco-tamanhos button.espaco-outro-aplicar {
@@ -416,16 +417,18 @@ body.arrastando-bloco * {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* As marcas dentro do texto: a citação, a referência cruzada e a nota. Fundo `citacao`, letra em `destaque`, `canto-4`.
+/* As marcas dentro do texto: a citação, a referência cruzada e a nota, em `canto-4`. Etapa 10: a citação tem o fundo
+   `citacao` cheio (o marca-texto de mel) com a letra em tinta, peso 600; no texto, o mel quer dizer só "citação", por isso a
+   referência cruzada e o número da nota ficam no fundo neutro `etiqueta`.
    M-28: o fundo não ocupa lugar no texto (a margem lateral compensa o respiro de dentro) e o ponto final encosta no
-   parêntese. Selecionada (com a janelinha aberta), ganha o contorno de 1,5 px em `destaque`. */
+   parêntese. Selecionada (com a janelinha aberta), ganha o contorno fino de 1,5 px em tinta. */
 
 :is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada) {
   margin-inline: calc(var(--esp-4) * -1);
   padding: 0 var(--esp-4);
   border-radius: var(--canto-4);
   background: var(--citacao);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
   white-space: nowrap;
   -webkit-box-decoration-break: clone;
@@ -434,7 +437,10 @@ body.arrastando-bloco * {
 :is(.texto, .campo-da-nota) .citacao {
   cursor: pointer;
 }
-/* A citação com aviso (falta a página, obra sem data…): o amarelo do que falta. */
+:is(.texto, .campo-da-nota) .referencia-cruzada {
+  background: var(--etiqueta);
+}
+/* A citação com aviso (falta a página, obra sem data…): a lavanda do que falta. */
 :is(.texto, .campo-da-nota) .citacao.aviso {
   background: var(--falta-fundo);
   color: var(--falta-letra);
@@ -451,7 +457,7 @@ body.arrastando-bloco * {
   margin-left: -0.28em;
 }
 :is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada).ProseMirror-selectednode {
-  outline: 1.5px solid var(--destaque);
+  outline: 1.5px solid var(--texto);
   outline-offset: 0;
 }
 
@@ -463,8 +469,8 @@ body.arrastando-bloco * {
   margin: 0 var(--esp-2);
   padding: 0 var(--esp-2);
   border-radius: var(--canto-4);
-  background: var(--citacao);
-  color: var(--destaque);
+  background: var(--etiqueta);
+  color: var(--texto);
   font-size: 0.72em;
   font-weight: 600;
   line-height: 1.5;
@@ -489,8 +495,11 @@ body.arrastando-bloco * {
 }
 .texto .nota-de-rodape:hover,
 .texto .nota-de-rodape.ProseMirror-selectednode {
-  background: var(--destaque);
-  color: var(--sobre-destaque);
+  background: var(--hover-marcado);
+  color: var(--texto);
+}
+.texto .nota-de-rodape.ProseMirror-selectednode {
+  outline: 1.5px solid var(--texto);
 }
 .texto .nota-de-rodape.aviso {
   background: var(--falta-fundo);
@@ -614,8 +623,8 @@ body.arrastando-bloco * {
 }
 .texto .glossario-novo:hover,
 .texto .glossario-novo:focus-visible {
-  border-color: var(--destaque);
-  color: var(--destaque);
+  border-color: var(--texto);
+  color: var(--texto);
 }
 .texto .termo-do-glossario {
   margin: var(--esp-2) 0;
@@ -653,8 +662,8 @@ body.arrastando-bloco * {
 }
 .texto .lista-referencias.ProseMirror-selectednode {
   border-style: solid;
-  border-color: var(--destaque);
-  box-shadow: var(--contorno-selecao);
+  border-color: var(--moldura-do-bloco);
+  box-shadow: var(--contorno-bloco);
 }
 .texto .lista-referencias-corpo {
   display: flex;
@@ -776,10 +785,10 @@ body.arrastando-bloco * {
   font-size: var(--letra-base);
   color: var(--texto);
 }
-/* Como o campo da peça: com o foco, a borda e mais 1 px em `destaque`. */
+/* Como o campo da peça: com o cursor, a borda em tinta e o halo de 3 px. */
 .janelinha-da-nota .area-da-nota:focus-within {
-  border-color: var(--destaque);
-  box-shadow: 0 0 0 1px var(--destaque);
+  border-color: var(--texto);
+  box-shadow: var(--contorno-campo);
 }
 /* O que não veio ao colar, o erro, os ajustes desta nota no PDF (R6m-1): nas peças e na escala do sistema. */
 .jn-colado {
@@ -871,7 +880,7 @@ body.arrastando-bloco * {
   margin-left: calc(-1 * var(--esp-12));
   translate: -100% 0;
   border-radius: var(--canto-redondo);
-  background: var(--destaque);
+  background: var(--mel);
 }
 .barras-do-alcance__barra[data-suave] {
   opacity: 0.4;
@@ -895,7 +904,7 @@ body.arrastando-bloco * {
 /* Termo do índice remissivo: sublinhado pontilhado discreto; a dica diz como o termo entra no índice. */
 :is(.texto, .campo-da-nota) .termo-do-indice {
   text-decoration: underline dotted;
-  text-decoration-color: var(--destaque);
+  text-decoration-color: var(--icone);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
@@ -914,7 +923,7 @@ body.arrastando-bloco * {
 }
 /* Citação escrita à mão que o Apud reconheceu. */
 .cit-possivel {
-  text-decoration: underline dotted var(--destaque);
+  text-decoration: underline dotted var(--icone);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
@@ -926,7 +935,7 @@ body.arrastando-bloco * {
   user-select: none;
 }
 .texto .referencia-da-obra.ProseMirror-selectednode {
-  outline: 2px solid var(--destaque);
+  outline: 2px solid var(--moldura-do-bloco);
   outline-offset: 2px;
 }
 /* "Montando a lista…": o ponto de espera da referência e da lista; some quando não há nada a esperar. */

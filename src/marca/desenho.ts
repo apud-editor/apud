@@ -1,6 +1,8 @@
 // Desenho da marca nova (kit v2, 01/12/2026), tirado dos SVG do kit:
 // 4-simbolo/cobalto.svg (o favo e a abelha) e 3-nome/grafite.svg (o nome, em
 // Outfit Medium como desenho). Não redesenhar: se a marca mudar, trocar daqui.
+// Desde a etapa 10 (o kit "tinta e mel"), só o desenho vem daqui: o favo é de mel
+// e o nome e a abelha, de tinta (as cores moram no tema e no roteiro dos ícones).
 // Os números do favo estão no espaço 1024 x 1024 do kit.
 
 /** As cinco linhas do favo, de cima para baixo (a primeira começa no recuo). */

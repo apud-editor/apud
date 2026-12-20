@@ -17,7 +17,7 @@
 }
 
 /* "Atualizar ▾" (escolha do Francisco, 17/12/2026, como o "Recompilar" do Overleaf): o botão e a setinha colados, num
-   contorno só. Com a Prévia desatualizada, os dois ficam em destaque. */
+   contorno só. Com a Prévia desatualizada, os dois ficam em tinta cheia (`principal`). */
 .previa-atualizar {
   display: inline-flex;
 }
@@ -32,12 +32,12 @@
   border-bottom-left-radius: 0;
 }
 .previa-atualizar[data-destaque] > .ap-botao-de-icone {
-  border-color: var(--destaque);
-  background: var(--destaque);
-  box-shadow: inset 1px 0 0 var(--sobre-destaque);
+  border-color: var(--principal);
+  background: var(--principal);
+  box-shadow: inset 1px 0 0 var(--sobre-principal);
 }
 .previa-atualizar[data-destaque] > .ap-botao-de-icone .ap-icone {
-  color: var(--sobre-destaque);
+  color: var(--sobre-principal);
 }
 
 /* A janelinha da setinha: "Atualizar automaticamente" e o "?" dele. */
@@ -178,7 +178,7 @@
 .previa-paginas .tsel::selection,
 .previa-paginas .tsel span::selection {
   color: transparent;
-  background: color-mix(in srgb, var(--destaque) 35%, transparent);
+  background: color-mix(in srgb, var(--selecao) 70%, transparent);
 }
 .previa-paginas .pseudo-link {
   fill: transparent;

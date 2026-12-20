@@ -66,10 +66,11 @@
 .fn-item__troca > .ap-icone {
   flex: none;
 }
+/* O valor que a pessoa mudou (etapa 10): `mudou` e peso 700. */
 .fn-item__valor {
   flex: none;
-  color: var(--destaque);
-  font-weight: 600;
+  color: var(--mudou);
+  font-weight: 700;
 }
 .fn-item__origem {
   min-width: 0;

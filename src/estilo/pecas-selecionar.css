@@ -1,4 +1,4 @@
-/* Selecionar (R5e-1): a caixa de marcar de 20 px, um só em todo lugar. Era um círculo; virou o quadrado azul cheio com ✓
+/* Selecionar (R5e-1): a caixa de marcar de 20 px, um só em todo lugar. Era um círculo; virou o quadrado cheio com ✓ (em tinta desde a etapa 10)
    (Francisco, 19/12/2026; R8g, linha 41).
    Regra da peça: documentos/consulta/sistema-de-design.md, seção 5, "Selecionar". */
 
@@ -23,25 +23,25 @@
   border: 1.5px solid var(--borda);
   border-radius: var(--canto-4);
   background: var(--superficie);
-  color: var(--sobre-destaque);
+  color: var(--sobre-principal);
 }
 .ap-selecionar[aria-checked="true"] .ap-selecionar__quadrado {
-  border-color: var(--destaque);
-  background: var(--destaque);
+  border-color: var(--principal);
+  background: var(--principal);
 }
 .ap-selecionar:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-selecionar__quadrado {
   background: var(--hover);
 }
 .ap-selecionar[aria-checked="true"]:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-selecionar__quadrado {
-  border-color: var(--interruptor-hover);
-  background: var(--interruptor-hover);
+  border-color: var(--principal-hover);
+  background: var(--principal-hover);
 }
 .ap-selecionar:is(:active, [data-forcar~="apertado"]):not(:disabled) .ap-selecionar__quadrado {
   background: var(--hover-marcado);
 }
 .ap-selecionar[aria-checked="true"]:is(:active, [data-forcar~="apertado"]):not(:disabled) .ap-selecionar__quadrado {
-  border-color: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
-  background: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+  border-color: color-mix(in srgb, var(--principal-hover) 88%, var(--texto));
+  background: color-mix(in srgb, var(--principal-hover) 88%, var(--texto));
 }
 .ap-selecionar:disabled {
   cursor: not-allowed;

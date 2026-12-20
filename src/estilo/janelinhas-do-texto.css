@@ -72,8 +72,8 @@
 .cx-area:focus,
 .cx-area:focus-visible {
   outline: none;
-  border-color: var(--destaque);
-  box-shadow: 0 0 0 1px var(--destaque);
+  border-color: var(--texto);
+  box-shadow: var(--contorno-campo);
 }
 .jx-linha {
   display: flex;

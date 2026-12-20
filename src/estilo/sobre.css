@@ -111,15 +111,16 @@
   line-height: var(--letra-apoio-linha);
 }
 /* O endereço é um link (17b): abre o navegador, no programa e na prévia. */
+/* Etapa 10: a ligação em tinta, peso 600, com o sublinhado de 2 px em `mel`, a 4 px da letra. */
 .sb-endereco {
   overflow-wrap: anywhere;
-  color: var(--destaque);
-  text-decoration: underline;
-  text-decoration-color: var(--linha-mais);
-  text-underline-offset: 2px;
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: underline 2px var(--mel);
+  text-underline-offset: 4px;
 }
 .sb-endereco:hover {
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--texto);
 }
 .sb-endereco:focus-visible,
 .sb-licenca-inteira summary:focus-visible {

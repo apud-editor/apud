@@ -16,13 +16,17 @@
   font-weight: 500;
   white-space: nowrap;
 }
-.ap-etiqueta[data-tom="amarela"] {
+.ap-etiqueta[data-tom="falta"] {
   background: var(--falta-fundo);
   color: var(--falta-letra);
 }
 /* A da pasta, no cartão do trabalho: o fundo e a cor forte da pasta, peso 600. */
 .ap-etiqueta[data-tom^="pasta-"] {
   font-weight: 600;
+}
+.ap-etiqueta[data-tom="pasta-mel"] {
+  background: var(--pasta-mel-fundo);
+  color: var(--pasta-mel);
 }
 .ap-etiqueta[data-tom="pasta-azul"] {
   background: var(--pasta-azul-fundo);
@@ -32,10 +36,6 @@
   background: var(--pasta-verde-fundo);
   color: var(--pasta-verde);
 }
-.ap-etiqueta[data-tom="pasta-ambar"] {
-  background: var(--pasta-ambar-fundo);
-  color: var(--pasta-ambar);
-}
 .ap-etiqueta[data-tom="pasta-rosa"] {
   background: var(--pasta-rosa-fundo);
   color: var(--pasta-rosa);
@@ -44,12 +44,12 @@
   background: var(--pasta-violeta-fundo);
   color: var(--pasta-violeta);
 }
-.ap-etiqueta[data-tom="pasta-petroleo"] {
-  background: var(--pasta-petroleo-fundo);
-  color: var(--pasta-petroleo);
+.ap-etiqueta[data-tom="pasta-terra"] {
+  background: var(--pasta-terra-fundo);
+  color: var(--pasta-terra);
 }
 
-/* A marca de estado: redonda, 22 px, cinza; com a janelinha aberta, marcado e destaque. */
+/* A marca de estado: redonda, 22 px, cinza; com a janelinha aberta, marcado com a letra em tinta. */
 .ap-marca-de-estado {
   box-sizing: border-box;
   display: inline-flex;
@@ -83,7 +83,7 @@ button.ap-marca-de-estado:is(:hover, [data-forcar~="hover"]) {
 button.ap-marca-de-estado:is(:active, [data-forcar~="apertado"]),
 button.ap-marca-de-estado[aria-expanded="true"] {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 button.ap-marca-de-estado:is(:focus-visible, [data-forcar~="foco"]) {
   outline: var(--contorno-foco);

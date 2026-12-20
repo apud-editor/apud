@@ -311,7 +311,7 @@ export function assuntosComMudanca(
 
 /**
  * Quantas linhas de cada assunto estão diferentes do modelo (R8g, linha 42: a lista de assuntos mostra esse número, em
- * cinza, no lugar do ponto azul, que é igual ao do "Salvo"). Só entram os assuntos com pelo menos uma; a Abertura soma as
+ * cinza, no lugar do ponto colorido, que é igual ao do "Salvo"). Só entram os assuntos com pelo menos uma; a Abertura soma as
  * linhas das folhas ligadas.
  */
 export function mudancasPorAssunto(

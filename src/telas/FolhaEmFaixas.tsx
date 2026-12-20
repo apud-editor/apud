@@ -3,7 +3,7 @@
 // como os blocos do texto (decisão 16). A conta de tudo está em pecas.ts e
 // abertura.ts (testadas); aqui só se desenha e se acompanha o mouse.
 //
-// - Arrastar pela alça: apertar, mover, soltar; a linha cobalto mostra onde a
+// - Arrastar pela alça: apertar, mover, soltar; a linha de mel mostra onde a
 //   peça cai (também numa faixa vazia); Esc cancela. Com a alça em foco, as
 //   setas ↑ ↓ movem a peça (passando de uma faixa para a outra).
 // - O ⚙ da peça: "Todos os iguais" (as escolhas do trabalho, nas duas folhas)

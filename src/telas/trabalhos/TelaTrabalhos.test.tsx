@@ -306,13 +306,13 @@ describe("a tela Trabalhos", () => {
     await semear();
     await desenhar();
     const icone = () => div.querySelector<HTMLElement>(`.tt-pasta__abrir[data-item^="Est"] .tt-pasta__icone, .tt-caminho .tt-pasta__icone`);
-    expect(icone()?.dataset.cor).toBe("azul");
+    expect(icone()?.dataset.cor).toBe("mel");
     await clicar(porRotulo(`Mais opções da pasta ${nomes.pasta}`));
     const cores = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')).map((l) => l.textContent);
-    expect(cores).toEqual(["Azul", "Verde", "Âmbar", "Rosa", "Violeta", "Petróleo"]);
+    expect(cores).toEqual(["Mel", "Azul", "Verde", "Rosa", "Violeta", "Terra"]);
     // W31: cada linha mostra a amostra da cor (a cor forte da pasta, do tema).
     const amostras = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"] .ap-menu__amostra')).map((a) => a.dataset.cor);
-    expect(amostras).toEqual(["azul", "verde", "ambar", "rosa", "violeta", "petroleo"]);
+    expect(amostras).toEqual(["mel", "azul", "verde", "rosa", "violeta", "terra"]);
     await clicar(linhaDoMenu("Verde"));
     await esperar();
     expect(icone()?.dataset.cor).toBe("verde");

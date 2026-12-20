@@ -45,9 +45,9 @@
   gap: var(--esp-8);
   padding-top: var(--esp-12);
 }
-/* O que a pessoa escolheu naquela linha fica no fundo `marcado`, com a letra em `destaque`. */
+/* O que a pessoa escolheu naquela linha fica no fundo `marcado`, com a letra em tinta. */
 .mm-linha .ap-botao[data-escolhida] {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }

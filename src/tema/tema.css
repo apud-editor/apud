@@ -157,80 +157,97 @@
   --camada-janela: 14;
   --camada-flutua: 20;
 
-  /* Os dois contornos (seção 3 da ficha). Valem para os dois temas: usam as cores --destaque e --halo. */
-  --contorno-selecao: 0 0 0 1px var(--destaque), 0 0 0 4px var(--halo); /* a borda de 1 px em destaque, com o halo de 3 px (use em box-shadow) */
-  --contorno-foco: 2px solid var(--destaque); /* o foco do teclado (use em outline) */
+  /* Os contornos (seção 3 da ficha). Valem para os dois temas: usam as cores --moldura-do-bloco, --halo e --texto. */
+  --contorno-bloco: 0 0 0 1px var(--moldura-do-bloco); /* o bloco selecionado no texto e na Abertura: a moldura de 1 px, sem halo (use em box-shadow) */
+  --contorno-selecao: 0 0 0 1px var(--moldura-do-bloco), 0 0 0 4px var(--halo); /* o cartão escolhido e o que recebe o que se arrasta: a moldura de 1 px com o halo de 3 px (use em box-shadow) */
+  --contorno-campo: 0 0 0 3px var(--halo); /* o campo com o cursor: a borda vira --texto e ganha este halo de 3 px (use em box-shadow) */
+  --contorno-foco: 2px solid var(--texto); /* o foco do teclado (use em outline) */
   --contorno-foco-folga: 2px; /* a folga do contorno de foco (outline-offset) */
 }
 
-/* Tema Claro (também vale antes de o tema ser escolhido). */
+/* Tema Claro (também vale antes de o tema ser escolhido).
+   Sobre a folha branca valem sempre as cores do claro, também no tema escuro (etapa 10): o carregando pequeno nas prévias de
+   Trabalhos, a barra na amostra do parágrafo nas Configurações, a seleção na Prévia… A lista das folhas mora só aqui, depois
+   de :root[data-tema="claro"]; o teste src/tema/kit-tinta-e-mel.test.ts confere que toda regra com o fundo --folha está nela. */
 :root,
-:root[data-tema="claro"] {
+:root[data-tema="claro"],
+.previa-folha,
+.tt-cartao__previa,
+.tt-folha,
+.cm-folha,
+.pb-folha,
+.ab-logo-miniatura,
+.ab-ficha-miniatura,
+.em-logo-pdf {
   color-scheme: light;
 
-  /* As cores do sistema de design (seção 2 da ficha) e as sombras (seção 3). */
-  --fundo: #f9fafd; /* Fundo do editor e da tela Trabalhos. Só na área do texto e do conteúdo. */
-  --superficie: #ffffff; /* Barras, gavetas, cartões, menus, janelas e a dica do mouse. */
-  --campo: #ffffff; /* Fundo de campo de texto e do interruptor desligado. */
-  --linha: #e3e7f0; /* Divisórias. Abaixo de 3:1 de propósito: separa, não marca controle. */
-  --linha-leve: #edf0f6; /* Divisória entre linhas de uma mesma lista ou janela. */
-  --borda: #7f89a1; /* Borda de campo, de botão e de círculo (M-75): 3,5:1 no claro, 4,0:1 no escuro. */
-  --texto: #262626; /* Texto principal, sobre fundo e superficie. */
-  --texto-2: #5a6072; /* Texto de apoio, atalhos, datas, nomes de campo. Sobre fundo, superficie e marcado. */
-  --icone: #69708a; /* Ícone parado, sobre superficie e fundo. */
-  --destaque: #1248d2; /* Cobalto. Ação (letra sem fundo), botão principal (um por peça), o que você mudou, citação. */
-  --sobre-destaque: #ffffff; /* Letra sobre o botão em destaque. */
-  --marcado: #e6ecfb; /* Fundo do item marcado ou de onde você está (com a letra em destaque). */
-  --citacao: #e9eefc; /* Fundo da citação no texto (com a letra em destaque). */
-  --hover: #eef1f8; /* Passar o mouse, geral. Também a faixa cinza da escolha entre poucas. */
-  --hover-marcado: #d6e0f8; /* Passar o mouse sobre o item marcado. */
-  --escolhida: #ffffff; /* O botão escolhido da escolha entre poucas, em relevo dentro da faixa hover. */
-  --hover-linha: #fafbfe; /* Passar o mouse numa linha de lista; o quadro do arquivo em Importar. */
-  --etiqueta: #eaeef6; /* Fundo da etiqueta cinza e da marca de estado (letra em texto-2). */
-  --halo: rgba(18,72,210,0.09); /* Halo de 3 px do contorno de seleção. */
-  --moldura-previa: #e9edf5; /* Moldura em volta da página, na Prévia. */
-  --atras-da-folha: #eef2fa; /* Atrás da folha, em Novo trabalho. */
-  --folha: #ffffff; /* A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. */
-  --folha-letra: #262626; /* A letra sobre a folha (o nome na folha em branco, na tela Trabalhos; R6f): escura nos dois temas. */
-  --tabela-cabecalho: #f4f6fb; /* Cabeçalho da tabela, no editor; a caixa da referência no formulário da obra. */
-  --tabela-linha: #d5dbe8; /* Linhas da tabela, no editor; o fio em volta da folha. */
-  --quebra: #b3bccd; /* Linha tracejada da quebra de página. */
-  --linha-mais: #b9c8f2; /* Linha do "+" entre elementos; borda do cartão escolhido, em Trabalhos. */
-  --foco-outros: #a6adbd; /* Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. */
-  --foco-citacao-fora: #93a5dc; /* Modo foco: a citação fora da frase do cursor. Abaixo de 4,5:1 de propósito. */
-  --perigo: #c83c3c; /* Vermelho. Só o que apaga ou não tem volta: letra, ícone e botão. */
-  --sobre-perigo: #ffffff; /* Letra sobre o botão vermelho. */
-  --hover-perigo: #fef3f2; /* Passar o mouse numa ação perigosa. */
-  --falta-fundo: #fff4d1; /* Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". */
-  --falta-letra: #6b5200; /* Letra sobre falta-fundo. */
-  --falta-faixa: #e3ad1a; /* O ponto amarelo depois do nome do campo que falta (R6j; antes, a faixa na borda esquerda). */
-  --achado: #fdeeb5; /* Localizar: as palavras achadas (no escuro, com letra branca). */
-  --achado-atual: #ffd34d; /* Localizar: a palavra atual. */
-  --achado-contorno: #c79a12; /* Contorno da palavra atual, no Localizar. */
-  --interruptor-hover: #0f3db4; /* O interruptor ligado, com o mouse em cima. */
-  --apagado: #c3c9d6; /* Peça sem poder mexer: borda e bolinha do interruptor. */
-  --apagado-fundo: #f1f3f8; /* Fundo da peça sem poder mexer. */
-  --pasta-azul: #1248d2; /* Cor forte da pasta azul: o desenho do ícone e a letra do rótulo, sobre pasta-azul-fundo. */
-  --pasta-azul-fundo: #e6ecfb; /* Fundo do ícone e do rótulo da pasta azul. */
-  --pasta-verde: #276f44; /* Cor forte da pasta verde: o desenho do ícone e a letra do rótulo, sobre pasta-verde-fundo. */
-  --pasta-verde-fundo: #e2f2e8; /* Fundo do ícone e do rótulo da pasta verde. */
-  --pasta-ambar: #985800; /* Cor forte da pasta ambar: o desenho do ícone e a letra do rótulo, sobre pasta-ambar-fundo. */
-  --pasta-ambar-fundo: #fbeed8; /* Fundo do ícone e do rótulo da pasta ambar. */
-  --pasta-rosa: #b5306a; /* Cor forte da pasta rosa: o desenho do ícone e a letra do rótulo, sobre pasta-rosa-fundo. */
-  --pasta-rosa-fundo: #fae3ed; /* Fundo do ícone e do rótulo da pasta rosa. */
-  --pasta-violeta: #6a47c2; /* Cor forte da pasta violeta: o desenho do ícone e a letra do rótulo, sobre pasta-violeta-fundo. */
-  --pasta-violeta-fundo: #ece6fa; /* Fundo do ícone e do rótulo da pasta violeta. */
-  --pasta-petroleo: #0c7480; /* Cor forte da pasta petroleo: o desenho do ícone e a letra do rótulo, sobre pasta-petroleo-fundo. */
-  --pasta-petroleo-fundo: #ddf0f2; /* Fundo do ícone e do rótulo da pasta petroleo. */
+  /* As cores do sistema de design (seção 2 da ficha, o kit "tinta e mel" da etapa 10) e as sombras (seção 3). */
+  --fundo: #fbfbf8; /* Papel. Fundo do editor e das telas. */
+  --superficie: #ffffff; /* Papel. Barras, gavetas, cartões, menus, janelas. */
+  --campo: #ffffff; /* Papel. Fundo de campo. */
+  --linha: #e7e5dd; /* Divisórias. */
+  --linha-leve: #f0efe9; /* Divisória entre linhas de uma lista. */
+  --borda: #807b6f; /* Borda de campo, botão e círculo. */
+  --texto: #201e19; /* Tinta. Todo texto, o foco do teclado e a ação escrita. */
+  --texto-2: #5a564b; /* Tinta. Texto de apoio. */
+  --icone: #5f5b50; /* Tinta. Ícone parado e as palavrinhas do carregando pequeno. */
+  --principal: #2b2821; /* Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. */
+  --sobre-principal: #ffffff; /* Letra e desenho sobre principal. */
+  --principal-hover: #3b372e; /* principal com o mouse em cima. */
+  --mel: #e8a200; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno), a linha de soltar, o sublinhado das ligações. Nunca é letra nem fundo de botão. */
+  --citacao: #ffe9a0; /* Mel. O fundo da citação no texto, com a letra em texto. Só para citação. */
+  --moldura-do-bloco: #dbab3a; /* Mel. A moldura de 1 px do bloco selecionado. */
+  --mudou: #935a00; /* Mel escuro. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. */
+  --halo: rgba(244, 184, 28, 0.34); /* O halo de 3 px do campo com o cursor. */
+  --marcado: #efede5; /* Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em texto. */
+  --hover: #f4f3ed; /* Passar o mouse; a faixa da escolha entre poucas. */
+  --hover-marcado: #e6e3d8; /* Passar o mouse sobre o marcado. */
+  --hover-linha: #fcfcf9; /* Passar o mouse numa linha de lista. */
+  --escolhida: #ffffff; /* O escolhido em relevo, na escolha entre poucas. */
+  --etiqueta: #efede5; /* Etiqueta neutra, marca de estado e o número da nota de rodapé. */
+  --selecao: #d9d4c5; /* O texto selecionado com o mouse ou o teclado. Neutra de propósito: em mel, as citações sumiriam dentro da seleção. */
+  --moldura-previa: #eeece4; /* Em volta da página, na Prévia. */
+  --atras-da-folha: #f4f2ea; /* Atrás da folha, em Novo trabalho. */
+  --folha: #ffffff; /* Branca nos dois temas. */
+  --folha-letra: #201e19; /* A letra sobre a folha, nos dois temas. */
+  --tabela-cabecalho: #f7f6f1; /* Cabeçalho de tabela. */
+  --tabela-linha: #d9d6ca; /* Linhas da tabela; o fio em volta da folha. */
+  --quebra: #bab5a5; /* Linha tracejada da quebra de página. */
+  --linha-mais: #edc04a; /* Linha do "+" entre elementos. */
+  --foco-outros: #8f8a7d; /* Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. */
+  --foco-citacao-fora: #a87826; /* Modo foco: as citações fora da frase atual. Abaixo de 4,5:1 de propósito. */
+  --perigo: #b4232f; /* Papoula. Só o que apaga ou não tem volta. */
+  --sobre-perigo: #ffffff; /* Letra sobre perigo. */
+  --hover-perigo: #fdeae8; /* Passar o mouse numa ação perigosa; fundo da citação apagada. */
+  --falta-fundo: #ebe3fb; /* Lavanda. O que falta numa obra ou numa citação. */
+  --falta-letra: #4f2f96; /* Letra sobre falta-fundo. */
+  --falta-faixa: #7d57c7; /* O ponto e o traço do que falta. */
+  --achado: #cdeaf8; /* Borragem (azul). As palavras achadas pelo Localizar. */
+  --achado-atual: #74c4ea; /* A palavra atual, no Localizar. */
+  --achado-contorno: #15648f; /* O contorno da palavra atual. */
+  --apagado: #cbc8bd; /* Peça sem poder mexer. */
+  --apagado-fundo: #f4f3ee; /* Fundo da peça sem poder mexer. */
+  --veu-janela: rgba(32, 30, 24, 0.38); /* O véu atrás das janelas. */
+  --pasta-mel: #664700; /* Pasta mel: o desenho e a letra do rótulo. */
+  --pasta-mel-fundo: #ffe9a0; /* O fundo da pasta mel. */
+  --pasta-azul: #1f638c; /* Pasta azul: o desenho e a letra do rótulo. */
+  --pasta-azul-fundo: #dceef8; /* O fundo da pasta azul. */
+  --pasta-verde: #386a3c; /* Pasta verde: o desenho e a letra do rótulo. */
+  --pasta-verde-fundo: #e2f0df; /* O fundo da pasta verde. */
+  --pasta-rosa: #98356b; /* Pasta rosa: o desenho e a letra do rótulo. */
+  --pasta-rosa-fundo: #f9e4ef; /* O fundo da pasta rosa. */
+  --pasta-violeta: #5a3fa0; /* Pasta violeta: o desenho e a letra do rótulo. */
+  --pasta-violeta-fundo: #ebe4fa; /* O fundo da pasta violeta. */
+  --pasta-terra: #8a4526; /* Pasta terra: o desenho e a letra do rótulo. */
+  --pasta-terra-fundo: #f7e5da; /* O fundo da pasta terra. */
 
-  --sombra-relevo: 0 1px 2px rgba(18,40,90,0.14); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
-  --sombra-topo: 0 1px 0 #e3e7f0, 0 6px 16px -6px rgba(18,40,90,0.12); /* O cabeçalho com a barra de ferramentas, uma peça só. */
-  --sombra-folha: 0 0 0 1px #d5dbe8, 0 2px 8px rgba(18,40,90,0.08); /* A página do PDF, as prévias, a folha de Novo trabalho. */
-  --sombra-flutua: 0 12px 32px -8px rgba(18,40,90,0.24), 0 1px 2px rgba(18,40,90,0.06); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
-  --sombra-janela: 0 24px 60px -12px rgba(18,40,90,0.30); /* As janelas. */
-  --veu-janela: rgba(30,32,40,0.35); /* O véu escuro atrás das janelas. */
+  --sombra-relevo: 0 1px 2px rgba(32,30,24,0.14); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
+  --sombra-topo: 0 1px 0 #e7e5dd, 0 6px 16px -6px rgba(32,30,24,0.12); /* O cabeçalho com a barra de ferramentas, uma peça só. */
+  --sombra-folha: 0 0 0 1px #d9d6ca, 0 2px 8px rgba(32,30,24,0.08); /* A página do PDF, as prévias, a folha de Novo trabalho. */
+  --sombra-flutua: 0 12px 32px -8px rgba(32,30,24,0.24), 0 1px 2px rgba(32,30,24,0.06); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
+  --sombra-janela: 0 24px 60px -12px rgba(32,30,24,0.30); /* As janelas. */
 
-  --logo: #262626; /* A logo: as letras e o símbolo: grafite */
+  --logo: #201e19; /* A marca: o nome "apud" e a abelha junto do favo (tinta no claro, branco no escuro). */
 
 }
 
@@ -238,69 +255,73 @@
 :root[data-tema="escuro"] {
   color-scheme: dark;
 
-  /* As cores do sistema de design (seção 2 da ficha) e as sombras (seção 3). */
-  --fundo: #1b1c1f; /* Fundo do editor e da tela Trabalhos. Só na área do texto e do conteúdo. */
-  --superficie: #262626; /* Barras, gavetas, cartões, menus, janelas e a dica do mouse. */
-  --campo: #1e1f22; /* Fundo de campo de texto e do interruptor desligado. */
-  --linha: #383a40; /* Divisórias. Abaixo de 3:1 de propósito: separa, não marca controle. */
-  --linha-leve: #303237; /* Divisória entre linhas de uma mesma lista ou janela. */
-  --borda: #7d8393; /* Borda de campo, de botão e de círculo (M-75): 3,5:1 no claro, 4,0:1 no escuro. */
-  --texto: #ecedef; /* Texto principal, sobre fundo e superficie. */
-  --texto-2: #a9afbd; /* Texto de apoio, atalhos, datas, nomes de campo. Sobre fundo, superficie e marcado. */
-  --icone: #9aa0b0; /* Ícone parado, sobre superficie e fundo. */
-  --destaque: #8eabff; /* Cobalto. Ação (letra sem fundo), botão principal (um por peça), o que você mudou, citação. */
-  --sobre-destaque: #0b1a4a; /* Letra sobre o botão em destaque. */
-  --marcado: #2b3555; /* Fundo do item marcado ou de onde você está (com a letra em destaque). */
-  --citacao: #273052; /* Fundo da citação no texto (com a letra em destaque). */
-  --hover: #34363b; /* Passar o mouse, geral. Também a faixa cinza da escolha entre poucas. */
-  --hover-marcado: #323d63; /* Passar o mouse sobre o item marcado. */
-  --escolhida: #3e3e3e; /* O botão escolhido da escolha entre poucas, em relevo dentro da faixa hover. */
-  --hover-linha: #2b2c2f; /* Passar o mouse numa linha de lista; o quadro do arquivo em Importar. */
-  --etiqueta: #34363b; /* Fundo da etiqueta cinza e da marca de estado (letra em texto-2). */
-  --halo: rgba(142,171,255,0.16); /* Halo de 3 px do contorno de seleção. */
-  --moldura-previa: #17181a; /* Moldura em volta da página, na Prévia. */
-  --atras-da-folha: #1f2023; /* Atrás da folha, em Novo trabalho. */
-  --folha: #ffffff; /* A página do PDF, as prévias e a folha de Novo trabalho: brancas nos dois temas. */
-  --folha-letra: #262626; /* A letra sobre a folha (o nome na folha em branco, na tela Trabalhos; R6f): escura nos dois temas. */
-  --tabela-cabecalho: #26272b; /* Cabeçalho da tabela, no editor; a caixa da referência no formulário da obra. */
-  --tabela-linha: #44474f; /* Linhas da tabela, no editor; o fio em volta da folha. */
-  --quebra: #5d6270; /* Linha tracejada da quebra de página. */
-  --linha-mais: #4d5f99; /* Linha do "+" entre elementos; borda do cartão escolhido, em Trabalhos. */
-  --foco-outros: #555962; /* Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. */
-  --foco-citacao-fora: #4c5c90; /* Modo foco: a citação fora da frase do cursor. Abaixo de 4,5:1 de propósito. */
-  --perigo: #f28b82; /* Vermelho. Só o que apaga ou não tem volta: letra, ícone e botão. */
-  --sobre-perigo: #3b0a0a; /* Letra sobre o botão vermelho. */
-  --hover-perigo: #3d2a2b; /* Passar o mouse numa ação perigosa. */
-  --falta-fundo: #4d3d10; /* Amarelo: fundo do que falta numa obra ("[revista]") e da etiqueta "faltam dados". */
-  --falta-letra: #f5d77a; /* Letra sobre falta-fundo. */
-  --falta-faixa: #e8c35a; /* O ponto amarelo depois do nome do campo que falta (R6j; antes, a faixa na borda esquerda). */
-  --achado: #4f3f12; /* Localizar: as palavras achadas (no escuro, com letra branca). */
-  --achado-atual: #846512; /* Localizar: a palavra atual. */
-  --achado-contorno: #e8c35a; /* Contorno da palavra atual, no Localizar. */
-  --interruptor-hover: #a8beff; /* O interruptor ligado, com o mouse em cima. */
-  --apagado: #4a4d55; /* Peça sem poder mexer: borda e bolinha do interruptor. */
-  --apagado-fundo: #2b2c2f; /* Fundo da peça sem poder mexer. */
-  --pasta-azul: #8eabff; /* Cor forte da pasta azul: o desenho do ícone e a letra do rótulo, sobre pasta-azul-fundo. */
-  --pasta-azul-fundo: #24304d; /* Fundo do ícone e do rótulo da pasta azul. */
-  --pasta-verde: #7fd1a0; /* Cor forte da pasta verde: o desenho do ícone e a letra do rótulo, sobre pasta-verde-fundo. */
-  --pasta-verde-fundo: #1f3a2a; /* Fundo do ícone e do rótulo da pasta verde. */
-  --pasta-ambar: #f2b866; /* Cor forte da pasta ambar: o desenho do ícone e a letra do rótulo, sobre pasta-ambar-fundo. */
-  --pasta-ambar-fundo: #3d2f17; /* Fundo do ícone e do rótulo da pasta ambar. */
-  --pasta-rosa: #f59ac0; /* Cor forte da pasta rosa: o desenho do ícone e a letra do rótulo, sobre pasta-rosa-fundo. */
-  --pasta-rosa-fundo: #43202f; /* Fundo do ícone e do rótulo da pasta rosa. */
-  --pasta-violeta: #b9a3f5; /* Cor forte da pasta violeta: o desenho do ícone e a letra do rótulo, sobre pasta-violeta-fundo. */
-  --pasta-violeta-fundo: #2f2647; /* Fundo do ícone e do rótulo da pasta violeta. */
-  --pasta-petroleo: #77cdd6; /* Cor forte da pasta petroleo: o desenho do ícone e a letra do rótulo, sobre pasta-petroleo-fundo. */
-  --pasta-petroleo-fundo: #183a3e; /* Fundo do ícone e do rótulo da pasta petroleo. */
+  /* As cores do sistema de design (seção 2 da ficha, o kit "tinta e mel" da etapa 10) e as sombras (seção 3). */
+  --fundo: #171613; /* Papel. Fundo do editor e das telas. */
+  --superficie: #211f1b; /* Papel. Barras, gavetas, cartões, menus, janelas. */
+  --campo: #1a1916; /* Papel. Fundo de campo. */
+  --linha: #3a3730; /* Divisórias. */
+  --linha-leve: #2e2b26; /* Divisória entre linhas de uma lista. */
+  --borda: #928b7c; /* Borda de campo, botão e círculo. */
+  --texto: #f3f0e8; /* Tinta. Todo texto, o foco do teclado e a ação escrita. */
+  --texto-2: #bbb5a7; /* Tinta. Texto de apoio. */
+  --icone: #b0aa9b; /* Tinta. Ícone parado e as palavrinhas do carregando pequeno. */
+  --principal: #f3f0e8; /* Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. */
+  --sobre-principal: #201e19; /* Letra e desenho sobre principal. */
+  --principal-hover: #ffffff; /* principal com o mouse em cima. */
+  --mel: #f4b92a; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno), a linha de soltar, o sublinhado das ligações. Nunca é letra nem fundo de botão. */
+  --citacao: #4f4017; /* Mel. O fundo da citação no texto, com a letra em texto. Só para citação. */
+  --moldura-do-bloco: #a07d2c; /* Mel. A moldura de 1 px do bloco selecionado. */
+  --mudou: #f7cb5c; /* Mel escuro. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. */
+  --halo: rgba(242, 180, 31, 0.20); /* O halo de 3 px do campo com o cursor. */
+  --marcado: #35322b; /* Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em texto. */
+  --hover: #2c2a25; /* Passar o mouse; a faixa da escolha entre poucas. */
+  --hover-marcado: #423e35; /* Passar o mouse sobre o marcado. */
+  --hover-linha: #262420; /* Passar o mouse numa linha de lista. */
+  --escolhida: #47433a; /* O escolhido em relevo, na escolha entre poucas. */
+  --etiqueta: #35322b; /* Etiqueta neutra, marca de estado e o número da nota de rodapé. */
+  --selecao: #4a4539; /* O texto selecionado com o mouse ou o teclado. Neutra de propósito: em mel, as citações sumiriam dentro da seleção. */
+  --moldura-previa: #11100e; /* Em volta da página, na Prévia. */
+  --atras-da-folha: #1b1a17; /* Atrás da folha, em Novo trabalho. */
+  --folha: #ffffff; /* Branca nos dois temas. */
+  --folha-letra: #201e19; /* A letra sobre a folha, nos dois temas. */
+  --tabela-cabecalho: #24221d; /* Cabeçalho de tabela. */
+  --tabela-linha: #48443b; /* Linhas da tabela; o fio em volta da folha. */
+  --quebra: #6c675a; /* Linha tracejada da quebra de página. */
+  --linha-mais: #8b6c1f; /* Linha do "+" entre elementos. */
+  --foco-outros: #7d786b; /* Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. */
+  --foco-citacao-fora: #a38443; /* Modo foco: as citações fora da frase atual. Abaixo de 4,5:1 de propósito. */
+  --perigo: #ff9d96; /* Papoula. Só o que apaga ou não tem volta. */
+  --sobre-perigo: #3d0709; /* Letra sobre perigo. */
+  --hover-perigo: #47211f; /* Passar o mouse numa ação perigosa; fundo da citação apagada. */
+  --falta-fundo: #3f3168; /* Lavanda. O que falta numa obra ou numa citação. */
+  --falta-letra: #dccdff; /* Letra sobre falta-fundo. */
+  --falta-faixa: #b097f0; /* O ponto e o traço do que falta. */
+  --achado: #17435a; /* Borragem (azul). As palavras achadas pelo Localizar. */
+  --achado-atual: #1f6f97; /* A palavra atual, no Localizar. */
+  --achado-contorno: #8fd3f5; /* O contorno da palavra atual. */
+  --apagado: #4c483f; /* Peça sem poder mexer. */
+  --apagado-fundo: #262420; /* Fundo da peça sem poder mexer. */
+  --veu-janela: rgba(0, 0, 0, 0.6); /* O véu atrás das janelas. */
+  --pasta-mel: #f4b92a; /* Pasta mel: o desenho e a letra do rótulo. */
+  --pasta-mel-fundo: #4f4017; /* O fundo da pasta mel. */
+  --pasta-azul: #8ccbf0; /* Pasta azul: o desenho e a letra do rótulo. */
+  --pasta-azul-fundo: #1b3647; /* O fundo da pasta azul. */
+  --pasta-verde: #9bc98f; /* Pasta verde: o desenho e a letra do rótulo. */
+  --pasta-verde-fundo: #2a3d27; /* O fundo da pasta verde. */
+  --pasta-rosa: #f0a3c6; /* Pasta rosa: o desenho e a letra do rótulo. */
+  --pasta-rosa-fundo: #43202f; /* O fundo da pasta rosa. */
+  --pasta-violeta: #b9a3f5; /* Pasta violeta: o desenho e a letra do rótulo. */
+  --pasta-violeta-fundo: #2f2647; /* O fundo da pasta violeta. */
+  --pasta-terra: #e8a583; /* Pasta terra: o desenho e a letra do rótulo. */
+  --pasta-terra-fundo: #4a2c1d; /* O fundo da pasta terra. */
 
   --sombra-relevo: 0 1px 2px rgba(0,0,0,0.30); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
-  --sombra-topo: 0 1px 0 #383a40, 0 6px 16px -6px rgba(0,0,0,0.31); /* O cabeçalho com a barra de ferramentas, uma peça só. */
-  --sombra-folha: 0 0 0 1px #44474f, 0 2px 8px rgba(0,0,0,0.30); /* A página do PDF, as prévias, a folha de Novo trabalho. */
+  --sombra-topo: 0 1px 0 #3a3730, 0 6px 16px -6px rgba(0,0,0,0.31); /* O cabeçalho com a barra de ferramentas, uma peça só. */
+  --sombra-folha: 0 0 0 1px #48443b, 0 2px 8px rgba(0,0,0,0.30); /* A página do PDF, as prévias, a folha de Novo trabalho. */
   --sombra-flutua: 0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
   --sombra-janela: 0 24px 60px -12px rgba(0,0,0,0.72); /* As janelas. */
-  --veu-janela: rgba(0,0,0,0.6); /* O véu escuro atrás das janelas. */
 
-  --logo: #ffffff; /* A logo: as letras e o símbolo: branco */
+  --logo: #ffffff; /* A marca: o nome "apud" e a abelha junto do favo (tinta no claro, branco no escuro). */
 
 }
 

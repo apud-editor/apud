@@ -72,8 +72,8 @@ describe("tema.css contra a ficha do sistema de design (seção 2: as cores)", (
       expect(escuro.has(nome), `${nome} no escuro`).toBe(false);
     }
     expect([...claro.keys(), ...escuro.keys()].filter((n) => n.endsWith("-antes"))).toEqual([]);
-    // O --destaque tem o mesmo valor nos dois lados: é uma variável só, declarada uma vez em cada tema.
-    expect(tema.match(/--destaque\s*:/g)?.length).toBe(2);
+    // O --mel é uma variável só, declarada uma vez em cada tema.
+    expect(tema.match(/--mel\s*:/g)?.length).toBe(2);
   });
 });
 
@@ -144,10 +144,11 @@ describe("tema.css contra a ficha do sistema de design (movimento, letra e conto
     expect(tema).not.toMatch(/Open Sans/);
   });
 
-  it("os contornos de seleção e de foco existem", () => {
-    expect(medidas.get("--contorno-selecao")).toContain("var(--destaque)");
-    expect(medidas.get("--contorno-selecao")).toContain("var(--halo)");
-    expect(medidas.get("--contorno-foco")).toBe("2px solid var(--destaque)");
+  it("os contornos do bloco, de seleção, do campo e de foco existem (etapa 10: mel na moldura, tinta no foco)", () => {
+    expect(medidas.get("--contorno-bloco")).toBe("0 0 0 1px var(--moldura-do-bloco)");
+    expect(medidas.get("--contorno-selecao")).toBe("0 0 0 1px var(--moldura-do-bloco),0 0 0 4px var(--halo)");
+    expect(medidas.get("--contorno-campo")).toBe("0 0 0 3px var(--halo)");
+    expect(medidas.get("--contorno-foco")).toBe("2px solid var(--texto)");
     expect(medidas.get("--contorno-foco-folga")).toBe("2px");
   });
 });

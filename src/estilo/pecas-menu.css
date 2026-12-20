@@ -110,13 +110,13 @@
   width: 12px;
   height: 12px;
   border-radius: var(--canto-redondo);
+  background: var(--pasta-mel);
+}
+.ap-menu__amostra[data-cor="azul"]::before {
   background: var(--pasta-azul);
 }
 .ap-menu__amostra[data-cor="verde"]::before {
   background: var(--pasta-verde);
-}
-.ap-menu__amostra[data-cor="ambar"]::before {
-  background: var(--pasta-ambar);
 }
 .ap-menu__amostra[data-cor="rosa"]::before {
   background: var(--pasta-rosa);
@@ -124,8 +124,8 @@
 .ap-menu__amostra[data-cor="violeta"]::before {
   background: var(--pasta-violeta);
 }
-.ap-menu__amostra[data-cor="petroleo"]::before {
-  background: var(--pasta-petroleo);
+.ap-menu__amostra[data-cor="terra"]::before {
+  background: var(--pasta-terra);
 }
 .ap-menu__rotulo {
   flex: 1 1 auto;
@@ -143,7 +143,8 @@
 .ap-menu__ir-ate {
   flex: none;
   margin-left: var(--esp-10);
-  color: var(--destaque);
+  color: var(--texto);
+  font-weight: 600;
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
@@ -172,7 +173,7 @@
   margin-left: var(--esp-8);
 }
 .ap-menu__linha > .ap-menu__marca {
-  color: var(--destaque);
+  color: var(--texto);
 }
 
 /* A linha com uma segunda linha (a obra na lista do "@", R6i): o nome em cima, o detalhe embaixo em texto-2. */
@@ -231,14 +232,14 @@
   outline-offset: calc(-1 * var(--contorno-foco-folga));
 }
 
-/* Marcada: fundo marcado, letra e ícone em destaque, peso 600, e o ✓ à direita. */
+/* Marcada: fundo marcado, letra e ícone em tinta (`texto`), peso 600, e o ✓ à direita. */
 .ap-menu__linha[data-marcado] {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 .ap-menu__linha[data-marcado] > .ap-icone {
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ap-menu__linha[data-marcado]:is(:hover, :focus-visible, [data-forcar~="hover"]):not([aria-disabled]) {
   background: var(--hover-marcado);
@@ -289,13 +290,13 @@
   line-height: var(--letra-apoio-linha);
 }
 
-/* O botão que abre o menu fica aceso (fundo marcado, letra e ícone em destaque) enquanto o menu está aberto. */
+/* O botão que abre o menu fica aceso (fundo marcado, letra e ícone em tinta) enquanto o menu está aberto. */
 .ap-botao[data-aceso]:not(:disabled),
 .ap-botao-de-icone[data-aceso]:not(:disabled),
 .ap-botao[data-variante][data-aceso]:is(:hover, :active):not(:disabled),
 .ap-botao-de-icone[data-aceso]:is(:hover, :active):not(:disabled) {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ap-botao[data-aceso] > .ap-icone {
   color: inherit;
@@ -339,7 +340,7 @@
 }
 
 /* Os valores: uma lista, como no Word (revisão do Francisco, 18/12/2026). Cada valor numa linha de 32 px, como as linhas
-   do menu; o nome do modelo à direita, em `texto-2`; o de agora com fundo `marcado`, letra em `destaque`, peso 600 e o ✓.
+   do menu; o nome do modelo à direita, em `texto-2`; o de agora com fundo `marcado`, letra em `texto`, peso 600 e o ✓.
    No fim, o "Outro…", que vira um campo no lugar. */
 .ap-menu__fileira {
   display: flex;
@@ -386,7 +387,7 @@
 }
 .ap-menu__valor > .ap-menu__marca {
   flex: none;
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ap-menu__valor:is(:hover, [data-forcar~="hover"]):not(:disabled) {
   background: var(--hover);
@@ -397,7 +398,7 @@
 }
 .ap-menu__valor[data-marcado] {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 .ap-menu__valor[data-marcado]:is(:hover, [data-forcar~="hover"]):not(:disabled) {

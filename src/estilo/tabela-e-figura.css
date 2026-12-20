@@ -18,7 +18,7 @@
 /* Os botões que ligam e desligam (a página em branco: "Com número", "Não contar"), como "Ver elementos" ligado. */
 .md-contexto .ap-botao[aria-pressed="true"] {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -132,14 +132,14 @@
 .texto .tabela th[data-alinhamento="à direita"] {
   text-align: right;
 }
-/* A célula do cursor: o contorno interno de 2 px em `destaque` (enquanto o texto tem o foco). */
+/* A célula do cursor: o contorno interno de 2 px em tinta (enquanto o texto tem o foco). */
 .texto.ProseMirror-focused .tabela .celula-do-cursor {
-  outline: 2px solid var(--destaque);
+  outline: 2px solid var(--texto);
   outline-offset: -2px;
 }
-/* Várias células selecionadas: o fundo `marcado`. */
+/* Várias células selecionadas: o fundo `selecao`, como o texto selecionado (etapa 10). */
 .texto .tabela .selectedCell {
-  background: var(--marcado);
+  background: var(--selecao);
 }
 .texto .tabela .selectedCell::after {
   display: none;
@@ -191,7 +191,7 @@
   left: 4px;
   width: 3px;
   border-radius: var(--canto-4);
-  background: var(--destaque);
+  background: var(--mel);
 }
 .com-divisa > .divisa-da-coluna {
   display: block;
@@ -362,7 +362,7 @@ body.arrastando-divisa * {
   background: var(--hover);
 }
 .fo-fonte__obra:focus-visible {
-  outline: 2px solid var(--destaque);
+  outline: 2px solid var(--texto);
   outline-offset: -2px;
 }
 .fo-fonte__titulo {

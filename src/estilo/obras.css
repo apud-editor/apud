@@ -89,7 +89,7 @@
 .ob-linha:hover {
   background: var(--hover-linha);
 }
-/* A obra aberta no lugar (R4b-3): o fundo azul bem claro, com a referência e as ações embaixo. */
+/* A obra aberta no lugar (R4b-3): o fundo `hover`, com a referência e as ações embaixo. */
 .ob-linha[data-aberta],
 .ob-linha[data-aberta]:hover {
   background: var(--hover);
@@ -189,7 +189,8 @@
     overflow: hidden;
   }
 }
-/* "Usada em": a ligação em cobalto (R4b-3, opção A do Francisco), como "Usado em" nos modelos. */
+/* "Usada em": a ligação (R4b-3, opção A do Francisco), como "Usado em" nos modelos. Etapa 10: em tinta, peso 600, com o
+   sublinhado de 2 px em `mel`, a 4 px da letra. */
 .ob-usada {
   max-width: 100%;
   overflow: hidden;
@@ -198,17 +199,20 @@
   border: 0;
   border-radius: var(--canto-4);
   background: transparent;
-  color: var(--destaque);
+  color: var(--texto);
   font: inherit;
   font-size: var(--letra-apoio);
+  font-weight: 600;
   text-align: left;
+  text-decoration: underline 2px var(--mel);
+  text-underline-offset: 4px;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
 }
 .ob-usada:hover,
 .ob-usada[aria-expanded="true"] {
-  text-decoration: underline;
+  text-decoration-color: var(--texto);
 }
 .ob-usada-lista {
   display: flex;
@@ -524,8 +528,8 @@
 .form-ref .data-form input:not(.ap-campo__entrada):focus,
 .form-ref .campo-form textarea:focus {
   outline: none;
-  border-color: var(--destaque);
-  box-shadow: 0 0 0 1px var(--destaque);
+  border-color: var(--texto);
+  box-shadow: var(--contorno-campo);
 }
 .form-ref [aria-invalid="true"] {
   border-color: var(--perigo);
@@ -628,8 +632,8 @@
 .form-ref .tipo-lista:focus-visible,
 .form-ref .tipo-lista[aria-expanded="true"] {
   outline: none;
-  border-color: var(--destaque);
-  box-shadow: 0 0 0 1px var(--destaque);
+  border-color: var(--texto);
+  box-shadow: var(--contorno-campo);
 }
 .form-ref .tipo-item:focus-visible {
   outline: var(--contorno-foco);
@@ -663,10 +667,10 @@
 }
 .form-ref .tipo-item.sel {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 .form-ref .tipo-item.sel .ic {
-  color: var(--destaque);
+  color: var(--texto);
 }
 .form-ref .botoes-de-mais .janela-rotulo {
   margin-right: var(--esp-4);
@@ -732,7 +736,7 @@
   color: var(--texto-2);
 }
 /* O campo único da gaveta (polimento da R6m-2): a lupa dentro do campo, e embaixo, com texto escrito, a linha da busca na
-   internet (fundo `marcado`, letra `destaque`, o botão principal na ponta). */
+   internet (fundo `marcado`, letra em tinta, o botão principal na ponta). */
 .doi-linha--junto {
   position: relative;
   align-items: center;
@@ -755,7 +759,7 @@
   padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-10);
   border-radius: var(--canto-8);
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
   font-weight: 500;
@@ -1161,8 +1165,9 @@
 .form-ref .autor__mais .ap-botao {
   margin-left: calc(var(--esp-6) * -1);
   padding: 0 var(--esp-6);
-  color: var(--destaque);
+  color: var(--texto);
   font-size: var(--letra-apoio);
+  font-weight: 600;
 }
 .form-ref .autor__partes {
   display: grid;
@@ -1187,7 +1192,8 @@
   margin-left: calc(var(--esp-8) * -1);
 }
 .form-ref .adicionar-autor .ap-botao {
-  color: var(--destaque);
+  color: var(--texto);
+  font-weight: 600;
 }
 /* Na janela da Biblioteca, larga: "Pessoa ▾", os nomes e a lixeira numa linha só, com os nomes das colunas no alto. */
 .ob-janela-da-obra .form-ref .autor__nomes,
@@ -1401,7 +1407,7 @@
   margin-top: var(--esp-16);
 }
 
-/* As duas abas ("Neste trabalho" e "Biblioteca"): onde você está fica em `marcado`, com a letra em `destaque`. */
+/* As duas abas ("Neste trabalho" e "Biblioteca"): onde você está fica em `marcado`, com a letra em tinta. */
 .ob-abas {
   display: flex;
   gap: var(--esp-4);
@@ -1428,7 +1434,7 @@
 .ob-aba[data-aberta],
 .ob-aba[data-aberta]:hover {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 .ob-aba:focus-visible {
@@ -1558,7 +1564,7 @@
 .cartao-quem b {
   font-weight: 600;
 }
-/* O número da obra, no cartão de uma citação numérica: como a citação no texto (`destaque` sobre `citacao`), antes do autor. */
+/* O número da obra, no cartão de uma citação numérica: como a citação no texto (tinta sobre `citacao`), antes do autor. */
 .cartao-numero {
   display: inline-block;
   min-width: 1.4em;
@@ -1566,7 +1572,7 @@
   padding: 0 var(--esp-4);
   border-radius: var(--canto-4);
   background: var(--citacao);
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
   text-align: center;
 }

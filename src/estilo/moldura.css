@@ -132,7 +132,7 @@
   align-self: stretch;
 }
 
-/* O selo do modelo: a etiqueta redonda de 22 px, em `marcado` com a letra em `destaque`, que abre a escolha do modelo. */
+/* O selo do modelo: a etiqueta redonda de 22 px, em `marcado` com a letra em tinta, que abre a escolha do modelo. */
 .md-selo {
   display: inline-flex;
   align-items: center;
@@ -142,7 +142,7 @@
   border: 0;
   border-radius: var(--canto-redondo);
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-family: var(--fonte-interface);
   font-size: var(--letra-etiqueta);
   line-height: var(--letra-etiqueta-linha);
@@ -181,7 +181,7 @@
 }
 .md-menus__nome[data-aceso] {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 
 /* Os controles da janela do Windows ficam no canto de cima: o cabeçalho deixa o lugar deles livre. */
@@ -262,26 +262,27 @@
   padding: 0 var(--esp-8);
   cursor: pointer;
 }
-/* "Diferente da norma" (M-38): o valor que a pessoa mudou fica em `destaque` e em negrito, sem ponto e sem tom de erro. */
+/* "Diferente da norma" (M-38): só o valor que a pessoa mudou fica em `mudou` (mel escuro) e peso 700, sem ponto e sem tom
+   de erro (etapa 10). */
 .md-barra__campo .ap-campo__entrada[data-diferente] {
-  color: var(--destaque);
-  font-weight: 600;
+  color: var(--mudou);
+  font-weight: 700;
 }
 .md-barra__botao-de-valor {
   display: inline-flex;
 }
 .md-barra__botao-de-valor[data-diferente] .ap-icone {
-  color: var(--destaque);
+  color: var(--mudou);
 }
 .md-barra__resto {
   flex: 1 1 0;
 }
 .md-barra__ver[data-ligado] > .ap-botao:not(:disabled) {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 .md-barra__ver[data-ligado] > .ap-botao > .ap-icone {
-  color: var(--destaque);
+  color: var(--texto);
 }
 
 /* A área do texto e as colunas: a moldura nunca rola; só o texto e o miolo das gavetas rolam, e só na vertical. */
@@ -485,6 +486,7 @@
   padding: var(--esp-8);
 }
 .md-estrutura__item {
+  position: relative;
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -518,12 +520,21 @@
 .md-estrutura__item:hover {
   background: var(--hover);
 }
+/* Onde você está (etapa 10): sem fundo, letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da gaveta
+   (3 px, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas). A lista tem 8 px de margem. */
 .md-estrutura__item[data-marcado] {
-  background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
+  font-weight: 600;
 }
-.md-estrutura__item[data-marcado]:hover {
-  background: var(--hover-marcado);
+.md-estrutura__item[data-marcado]::before {
+  content: "";
+  position: absolute;
+  top: var(--esp-4);
+  bottom: var(--esp-4);
+  left: calc(var(--esp-8) * -1);
+  width: 3px;
+  border-radius: 0 var(--esp-2) var(--esp-2) 0;
+  background: var(--mel);
 }
 .md-estrutura__numero {
   color: var(--texto-2);
