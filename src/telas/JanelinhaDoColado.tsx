@@ -1,6 +1,7 @@
 // A janelinha do DOI ou ISBN colado no "@" (5f-4c, decisão 32): busca a obra e mostra a referência
 // pronta (a mesma do pé do formulário). "Citar" salva a obra e põe a citação no lugar do "@…"; "Conferir
-// no formulário" abre a gaveta com os dados; Esc ou um erro deixam o que foi colado como texto.
+// no formulário" abre a gaveta com os dados. Fechar sem citar (Esc, ✕ ou clique fora) tira o "@…" do texto (R9a, W4); só
+// o "Deixar como texto" do erro o deixa lá. O foco começa no ✕ enquanto busca e passa ao botão principal quando a obra chega.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
@@ -37,14 +38,26 @@ interface Props {
   aoCitar: (obra: Referencia) => void;
   /** "Conferir no formulário": a janelinha fecha e o formulário abre na gaveta (a citação entra se a pessoa salvar). */
   aoConferir: (referencia: Referencia, origem: OrigemDaBuscaNaTela) => void;
-  /** Fecha deixando o texto como estava. */
+  /** Fecha sem citar (Esc, ✕ ou clique fora): o "@…" sai do texto. */
   aoFechar: () => void;
+  /** "Deixar como texto", no erro: fecha e o que foi colado fica no texto. */
+  aoDeixar: () => void;
 }
 
 type Estado = { tipo: "buscando" } | { tipo: "erro"; mensagem: string } | { tipo: "pronta"; referencia: Referencia; avisos: string[]; origem: OrigemDaBuscaNaTela; pedacos: PedacoDaLista[] | null };
 
-export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, aoConferir, aoFechar }: Props) {
+export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, aoConferir, aoFechar, aoDeixar }: Props) {
   const [estado, setEstado] = useState<Estado>({ tipo: "buscando" });
+  const miolo = useRef<HTMLDivElement>(null);
+  // Quando a obra (ou o erro) chega, o foco passa do ✕ ao botão principal: o Enter cita, e não fecha (W4). Só se o foco
+  // ainda está na janelinha (ou solto): quem já foi para outro lugar não é puxado de volta.
+  useEffect(() => {
+    if (estado.tipo === "buscando") return;
+    const caixa = miolo.current?.closest<HTMLElement>(".ap-janelinha");
+    const ativo = document.activeElement;
+    if (ativo && ativo !== document.body && !caixa?.contains(ativo)) return;
+    miolo.current?.querySelector<HTMLElement>("[data-foco-inicial]")?.focus();
+  }, [estado.tipo]);
   const ancora = useMemo(() => noPonto(posicao.x, posicao.y - 6), [posicao]);
   const espera = useEspera(estado.tipo === "buscando");
   const aoCitarRef = useRef(aoCitar);
@@ -72,7 +85,7 @@ export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, 
 
   return (
     <Janelinha nome={rotulo} titulo={rotulo} ancora={ancora} largura={420} aoFechar={aoFechar}>
-      <div className="citar-janelinha citar-do-colado">
+      <div ref={miolo} className="citar-janelinha citar-do-colado">
         {estado.tipo === "buscando" && (
           <p className="citar-apoio" role="status">
             {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
@@ -85,7 +98,7 @@ export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, 
               {estado.mensagem}
             </p>
             <div className="citar-acoes">
-              <Botao data-foco-inicial onClick={aoFechar}>
+              <Botao data-foco-inicial onClick={aoDeixar}>
                 Deixar como texto
               </Botao>
             </div>

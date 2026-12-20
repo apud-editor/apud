@@ -67,7 +67,7 @@ import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { textoDaCitacao } from "../citacoes/todas";
-import { citacaoDoCadastro, ControleDoArroba, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
+import { citacaoDoCadastro, ControleDoArroba, tirarOColado, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
 import { botaoDoColar, fraseDoColar } from "../trazer/texto/conferencia";
@@ -1253,6 +1253,14 @@ export default function Editor({
             cadastro.conferir(referencia, origem, (obra) => citarColado(pedido, obra));
           }}
           aoFechar={() => {
+            const pedido = colar.pedido;
+            setColar(null);
+            const e = alvo()?.editor;
+            const tr = e ? tirarOColado(e.state, pedido) : null;
+            if (e && tr) e.view.dispatch(tr);
+            e?.commands.focus();
+          }}
+          aoDeixar={() => {
             setColar(null);
             editor?.commands.focus();
           }}
