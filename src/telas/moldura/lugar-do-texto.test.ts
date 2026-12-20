@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ampliacaoDaPrevia, JANELA_DA_PREVIA_AO_LADO, JANELA_ESTREITA, larguraDaPreviaAoLado, lugarDoTexto, previaNoLugarDoTexto, rolagemParaManterOCursor, tiraAEstrutura } from "./lugar-do-texto";
+import { ampliacaoDaPrevia, JANELA_DA_COLUNA_AO_LADO, JANELA_DA_ESTRUTURA_AO_LADO, MENOR_JANELA, JANELA_DA_PREVIA_AO_LADO, JANELA_ESTREITA, larguraDaPreviaAoLado, lugarDoTexto, previaNoLugarDoTexto, rolagemParaManterOCursor, tiraAEstrutura } from "./lugar-do-texto";
 
 describe("onde o texto fica (R6a)", () => {
   it("a 1400 px, com a Estrutura e nada à direita: 580 px numa área de 708", () => {
-    expect(lugarDoTexto({ janela: 1400, estrutura: true, direita: null })).toEqual({ estrutura: "ao-lado", direita: 0, coluna: 580, margem: 64, previa: null });
+    expect(lugarDoTexto({ janela: 1400, estrutura: true, direita: null })).toEqual({ estrutura: "ao-lado", direita: 0, coluna: 580, margem: 64, previa: null, colunaPorCima: null });
   });
 
   it("a 1400 px, com uma coluna à direita: a coluna tem 400 px, a Estrutura fica e o texto continua com 580", () => {
@@ -17,7 +17,7 @@ describe("onde o texto fica (R6a)", () => {
   });
 
   it("a 1000 px, abrir uma coluna à direita tira a Estrutura, a coluna tem 340 px e o texto ajusta para 512", () => {
-    expect(lugarDoTexto({ janela: 1000, estrutura: true, direita: "coluna" })).toEqual({ estrutura: "fora", direita: 340, coluna: 512, margem: 50, previa: null });
+    expect(lugarDoTexto({ janela: 1000, estrutura: true, direita: "coluna" })).toEqual({ estrutura: "fora", direita: 340, coluna: 512, margem: 50, previa: null, colunaPorCima: null });
   });
 
   it("a 1000 px, pedir a Estrutura com a coluna aberta a abre por cima do texto, e o texto não se mexe", () => {
@@ -132,3 +132,43 @@ describe("onde o texto fica (R6a)", () => {
     expect(rolagemParaManterOCursor(300, 300)).toBe(0);
   });
 });
+
+describe("a janela encaixada em meia tela (R9a, W3: uns 695 px no Windows, abaixo do minWidth de 800)", () => {
+  const larguras = [MENOR_JANELA, 650, 695, 700, 800, 900, 903, 904, 987, 988, 1000];
+  const ocupado = (janela: number, l: ReturnType<typeof lugarDoTexto>) => l.coluna + 2 * l.margem + l.direita + 48 + (l.estrutura === "ao-lado" ? 256 : 0);
+
+  it("as contas: a Estrutura cabe ao lado a partir de 904 px; a coluna da direita, a partir de 988", () => {
+    expect(JANELA_DA_ESTRUTURA_AO_LADO).toBe(904);
+    expect(JANELA_DA_COLUNA_AO_LADO).toBe(988);
+  });
+
+  it("de 640 px para cima, nada passa da janela: nem o texto, nem a Estrutura, nem a coluna da direita", () => {
+    for (const janela of larguras)
+      for (const direita of [null, "coluna", "previa"] as const)
+        for (const estrutura of [true, false]) {
+          const l = lugarDoTexto({ janela, estrutura, direita });
+          expect(ocupado(janela, l), `${janela} ${direita} ${estrutura}`).toBeLessThanOrEqual(janela);
+          expect(l.margem, `${janela} ${direita}`).toBeGreaterThanOrEqual(50);
+          // O texto só fica com menos de 500 px onde a janela inteira não tem esse lugar (abaixo de 648 px).
+          if (janela >= 648) expect(l.coluna, `${janela} ${direita}`).toBeGreaterThanOrEqual(500);
+          else expect(l.coluna).toBe(janela - 48 - 100);
+        }
+  });
+
+  it("abaixo de 904 px, a Estrutura sai do lado do texto, e pedi-la a abre por cima dele", () => {
+    expect(lugarDoTexto({ janela: 903, estrutura: true, direita: null }).estrutura).toBe("fora");
+    expect(lugarDoTexto({ janela: 904, estrutura: true, direita: null }).estrutura).toBe("ao-lado");
+    expect(tiraAEstrutura(695, null)).toBe(true);
+    expect(tiraAEstrutura(904, null)).toBe(false);
+    expect(lugarDoTexto({ janela: 695, estrutura: true, direita: null, estruturaPorCima: true }).estrutura).toBe("por-cima");
+  });
+
+  it("abaixo de 988 px, a coluna da direita abre por cima do texto, com 340 px, e o texto não se mexe", () => {
+    const sem = lugarDoTexto({ janela: 695, estrutura: false, direita: null });
+    const com = lugarDoTexto({ janela: 695, estrutura: false, direita: "coluna" });
+    expect(com).toMatchObject({ direita: 0, colunaPorCima: 340 });
+    expect({ ...com, colunaPorCima: null }).toEqual(sem);
+    expect(lugarDoTexto({ janela: 988, estrutura: false, direita: "coluna" })).toMatchObject({ direita: 340, colunaPorCima: null });
+  });
+});
+

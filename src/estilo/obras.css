@@ -14,6 +14,22 @@
 .ob-busca {
   width: 240px;
 }
+/* Na janela estreita (encaixada em meia tela, R9a, W2), a busca desce para uma linha só dela, da largura toda: o título e os
+   três botões ficam em cima, sem o "Bibli…". */
+@media (max-width: 899px) {
+  .ob-tela .tt-cabeca {
+    flex-wrap: wrap;
+    row-gap: var(--esp-12);
+  }
+  .ob-tela .tt-cabeca__titulo {
+    flex: none;
+  }
+  .ob-tela .ob-busca {
+    order: 1;
+    flex: 1 0 100%;
+    width: auto;
+  }
+}
 /* Sem nenhuma obra, a linha "0 obras" com os filtros some (polimento da R6m-2): o título dela continua dando nome à seção. */
 .tt-secao__cabeca[hidden] {
   display: none;
@@ -31,6 +47,8 @@
   font-size: var(--letra-apoio);
 }
 .ob-lista {
+  /* A lista mede a própria largura (R9a, W2): quando falta espaço, o Tipo sai e a obra fica com o lugar (abaixo). */
+  container-type: inline-size;
   border: 1px solid var(--linha);
   border-radius: var(--canto-10);
   background: var(--superficie);
@@ -152,6 +170,24 @@
 }
 .ob-mais {
   display: flex;
+}
+@container (max-width: 759px) {
+  .ob-lista__cabeca,
+  .ob-linha {
+    grid-template-columns: minmax(0, 1fr) 0 170px 36px;
+  }
+  .ob-lista[data-escolhendo] .ob-lista__cabeca,
+  .ob-lista[data-escolhendo] .ob-linha {
+    grid-template-columns: 28px minmax(0, 1fr) 0 170px 36px;
+  }
+  .ob-item {
+    grid-template-columns: minmax(0, 1fr) 0;
+  }
+  /* A coluna fica (com 0 px), para as outras não mudarem de lugar; o que está nela some. */
+  .ob-col-tipo {
+    visibility: hidden;
+    overflow: hidden;
+  }
 }
 /* "Usada em": a ligação em cobalto (R4b-3, opção A do Francisco), como "Usado em" nos modelos. */
 .ob-usada {

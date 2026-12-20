@@ -15,7 +15,8 @@
 //
 // Na janela estreita (abaixo de 1360 px; reforma-decisoes-visual.md, seção 7, "A janela de 1000 px"): os cinco botões de
 // inserir viram "+ Inserir ▾", "Ver elementos" vira só o ícone, o tipo do bloco fica com 112 px e a letra com 150 px. Abaixo
-// de 1100 px, o sobrescrito e as listas também vão para o ⋯.
+// de 1100 px, o sobrescrito e as listas também vão para o ⋯. Abaixo de 920 px (a janela em meia tela, R9a), a letra, o
+// tamanho e a entrelinha saem da barra (ficam no ⚙ do bloco, Alt+F).
 
 import { desfazer, podeDesfazer, podeRefazer, refazer } from "../../editor/historico-unico";
 import { ALTURA_DA_LISTA_DE_INSERIR, itensDoMenuDeInserir, jaExistem, type OpcaoDeInserir } from "../../editor/lista-de-inserir";
@@ -52,6 +53,9 @@ import { JANELA_ESTREITA } from "./lugar-do-texto";
 
 /** Abaixo desta janela, o sobrescrito e as listas também vão para o ⋯. */
 export const JANELA_MUITO_ESTREITA = 1100;
+/** Abaixo desta janela (a janela encaixada em meia tela no Windows, R9a, W3), a barra não cabe inteira: os campos da letra, do
+ *  tamanho e da entrelinha saem dela (ficam no ⚙ do bloco, Alt+F, e nas Configurações), e nada fica cortado na ponta. */
+export const JANELA_DA_BARRA_INTEIRA = 920;
 
 /** O ícone do alinhamento de uma célula da tabela. */
 const ICONE_DA_CELULA: Record<AlinhamentoDaCelula, NomeDeIcone> = {
@@ -122,6 +126,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
   const largura = useLarguraDaJanela();
   const estreita = largura < JANELA_ESTREITA;
   const muitoEstreita = largura < JANELA_MUITO_ESTREITA;
+  const semOsCampos = largura < JANELA_DA_BARRA_INTEIRA;
   useSyncExternalStore(titulos.ouvir, () => titulos.versao);
   // M-10: o cursor está na Abertura? (Ela fica fora do editor do texto.)
   const naAbertura = useSyncExternalStore(focoNaAbertura.ouvir, focoNaAbertura.ler, () => null);
@@ -247,9 +252,13 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         ) : (
           <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
         )}
-        <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={estreita ? 150 : 176} />
-        <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={84} />
-        <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={estreita ? 80 : 88} />
+        {semOsCampos ? null : (
+          <>
+            <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={estreita ? 150 : 176} />
+            <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={84} />
+            <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={estreita ? 80 : 88} />
+          </>
+        )}
         {estado.emTabela && !naAbertura ? (
           // Numa tabela, o alinhamento é o das células do cursor ou da seleção, como no Word e no Google Docs.
           <BotaoDeMenu

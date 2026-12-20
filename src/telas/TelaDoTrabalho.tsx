@@ -1693,7 +1693,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             {obrasTravadasEm && !edicao ? <MarcaDasObrasTravadas travadasEm={obrasTravadasEm} aoDestravar={() => pedirODestravar()} /> : null}
           </span>
           <span className="md-cabecalho__resto" data-tauri-drag-region />
-          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
+          {/* Na janela estreita, o botão fica só com o ícone (moldura.css): o nome vai no aria-label. */}
+          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} aria-label="Exportar…" data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
           </Botao>
           <BotaoDeIcone nome={`${exibicao.modoFoco ? "Sair do foco" : "Modo foco"} (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />

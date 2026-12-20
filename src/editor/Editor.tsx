@@ -1090,7 +1090,8 @@ export default function Editor({
             />
           </div>
         )}
-        <GavetaDaMoldura lado="direita" largura={direitaAgora === "previa" ? lugar.direita : larguraDaDireita.current} larguraDaCamada={lugar.previa?.largura} soOAlto={lugar.previa?.vista === "texto"} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
+        {/* Abaixo de 988 px, a coluna da direita abre por cima do texto, como camada (R9a, W3): não ocupa lugar ao lado dele. */}
+        <GavetaDaMoldura lado="direita" largura={direitaAgora === "previa" || lugar.colunaPorCima ? lugar.direita : larguraDaDireita.current} larguraDaCamada={lugar.previa?.largura ?? lugar.colunaPorCima ?? undefined} soOAlto={lugar.previa?.vista === "texto"} rotulo={direita === "previa" ? "Prévia" : "Coluna da direita"}>
           {conteudoDaDireita}
         </GavetaDaMoldura>
         {colunaDeIcones}
