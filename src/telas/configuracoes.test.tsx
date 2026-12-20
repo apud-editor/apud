@@ -15,6 +15,7 @@ import Configuracoes from "./Configuracoes";
 import {
   ASSUNTOS,
   assuntosComMudanca,
+  mudancasPorAssunto,
   buscar,
   caminhoAteOGrupo,
   contarLinhas,
@@ -93,6 +94,18 @@ describe("o ponto: o assunto tem alguma linha diferente do modelo", () => {
     expect([...assuntosComMudanca(lido, escolhas)]).toEqual(["referencias"]);
     // Uma da citação no texto fica em Citações.
     expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, { "citação, autor na chamada": "maiúsculas" }))]).toEqual(["citacoes"]);
+  });
+
+  // R8g, linha 42: o assunto mostra quantas linhas mudaram, em cinza, no lugar do ponto azul.
+  it("conta as linhas diferentes de cada assunto", () => {
+    const r = escreverTodos(abnt, {}, "texto", [["fonte", "Arial"], ["tamanho", "11 pt"]]);
+    if (!r.ok) throw new Error(r.erro);
+    const lido = linhasDosAssuntos(abnt, comAjustes(abnt, r.ajustes), { paginaDeTitulo: false });
+    const conta = mudancasPorAssunto(lido, escolhasDoTrabalho(abnt, r.ajustes));
+    expect(conta.get("pagina-e-texto")).toBe(2);
+    const duas = mudancasPorAssunto(linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false }), escolhasDoTrabalho(abnt, { "estilo, prenomes": "iniciais", "estilo, sobrenome": "maiúsculas" }));
+    expect(duas.get("referencias")).toBeGreaterThanOrEqual(1);
+    expect(mudancasPorAssunto(linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false }), escolhasDoTrabalho(abnt, {})).size).toBe(0);
   });
 });
 
@@ -398,9 +411,10 @@ describe("a janela aberta", () => {
     expect(linha.textContent).toContain("na ABNT: Times New Roman");
     expect(linha.textContent).not.toContain("Deste trabalho");
     expect(linha.textContent).toContain("Voltar ao do modelo");
-    // O ponto aparece em Página e texto (e só nele).
-    expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).not.toBeNull();
-    expect(aba("titulos").querySelector(".cfg-ponto")).toBeNull();
+    // O número de linhas diferentes aparece em Página e texto (e só nele), em cinza; o ponto azul não existe mais.
+    expect(aba("pagina-e-texto").querySelector(".cfg-numero")?.textContent).toBe("1");
+    expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).toBeNull();
+    expect(aba("titulos").querySelector(".cfg-numero")).toBeNull();
   });
 
   it("as linhas ficam em cartões; o alinhamento é uma escolha com ícones e os outros valores aceitam o que se escreve (R6k)", () => {
@@ -683,7 +697,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     const hifen = document.body.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="hifenização"] [role="switch"]')!;
     act(() => hifen.click());
     expect(gravacoes).toEqual([["texto", [["hifenização", "sim"]]]]);
-    expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).not.toBeNull();
+    expect(aba("pagina-e-texto").querySelector(".cfg-numero")).not.toBeNull();
   });
 
   it("Citações: o resto traz as Escolhas do autor de expressão e a Citação longa", () => {
@@ -743,14 +757,14 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
 
   it("a folha com linha diferente do modelo leva o ponto, e a Abertura também", () => {
     abrir({ blocos: capaEResumos, assunto: "folha:abertura.sumario" });
-    expect(aba("folha:abertura.sumario").querySelector(".cfg-ponto")).toBeNull();
+    expect(aba("folha:abertura.sumario").querySelector(".cfg-numero")).toBeNull();
     const campo = document.body.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="níveis"] input')!;
     act(() => campo.focus());
     digitar(campo, "2");
     act(() => campo.blur());
-    expect(aba("folha:abertura.sumario").querySelector(".cfg-ponto")).not.toBeNull();
-    expect(aba("abertura").querySelector(".cfg-ponto")).not.toBeNull();
-    expect(aba("folha:abertura.capa").querySelector(".cfg-ponto")).toBeNull();
+    expect(aba("folha:abertura.sumario").querySelector(".cfg-numero")).not.toBeNull();
+    expect(aba("abertura").querySelector(".cfg-numero")).not.toBeNull();
+    expect(aba("folha:abertura.capa").querySelector(".cfg-numero")).toBeNull();
   });
 
   it("uma folha que já não está ligada volta para a Abertura", () => {

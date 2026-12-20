@@ -77,11 +77,11 @@ describe("buscarPorDoi", () => {
 
   describe("erros em linguagem simples", () => {
     const casos: [Extract<RespostaDaConsulta, { ok: false }>["erro"], RegExp][] = [
-      ["nao-existe", /não achou esse DOI/],
-      ["sem-internet", /conexão com a internet/],
+      ["nao-existe", /Não achei esse DOI/],
+      ["sem-internet", /Confira a internet ou preencha à mão/],
       ["servico", /não está respondendo/],
       ["demorou", /demorou demais/],
-      ["fora-do-esperado", /Adicionar à mão/],
+      ["fora-do-esperado", /Preencha à mão/],
     ];
     for (const [erro, esperado] of casos) {
       it(`${erro}`, async () => {
@@ -97,7 +97,7 @@ describe("buscarPorDoi", () => {
 
     it("DOI que não existe orienta a cadastrar à mão", async () => {
       const r = await buscarPorDoi("10.1234/x", [], sinal(), falhando("nao-existe"));
-      expect(r.tipo === "erro" && r.mensagem).toContain("Adicionar à mão");
+      expect(r.tipo === "erro" && r.mensagem).toContain("preencha à mão");
     });
 
     it("resposta que não é uma ficha de obra: 'fora do esperado'", async () => {

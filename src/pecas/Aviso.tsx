@@ -12,6 +12,9 @@ export type DadosDoAviso = {
   acoes?: AcaoDoAviso[];
   /** Um erro só some pelo ✕. */
   erro?: boolean;
+  /** O aviso fica até a pessoa agir (o ✕ ou uma ação) ou quem o mostrou o tirar, por exemplo ao voltar a escrever. Como o
+   *  erro, não some em 8 s, mas é um aviso comum: um aviso novo toma o lugar dele (R8g, o aviso de depois de exportar). */
+  fica?: boolean;
   /** Chamado quando o aviso sai da tela (o ✕, os 8 s, uma ação ou um aviso novo no lugar), mas não quando quem o mostrou
    *  o tira. Quem guarda o que o aviso diz (a tela do trabalho, R6a) fica sabendo que ele saiu. */
   aoSumir?: () => void;
@@ -24,8 +27,8 @@ type Props = DadosDoAviso & {
 };
 
 /** O cartão do aviso, no canto de baixo à direita: o texto, até duas ações e o ✕. Some em 8 s; espera enquanto o mouse
- * ou o foco estão nele. Um erro só some pelo ✕. Quem usa os avisos do programa usa `avisar()` e `LugarDosAvisos`. */
-export function Aviso({ texto, acoes = [], erro, aoFechar, emPalco }: Props) {
+ * ou o foco estão nele. Um erro só some pelo ✕; um aviso que `fica` só some por uma ação, pelo ✕ ou por quem o mostrou. Quem usa os avisos do programa usa `avisar()` e `LugarDosAvisos`. */
+export function Aviso({ texto, acoes = [], erro, fica, aoFechar, emPalco }: Props) {
   if (import.meta.env.DEV && acoes.length > 2) throw new Error("Aviso com no máximo duas ações.");
   const [esperando, setEsperando] = useState(false);
   const fecharRef = useRef(aoFechar);
@@ -33,10 +36,10 @@ export function Aviso({ texto, acoes = [], erro, aoFechar, emPalco }: Props) {
 
   // Cada vez que a espera termina (o mouse ou o foco saem), os 8 s recomeçam.
   useEffect(() => {
-    if (erro || esperando || emPalco) return;
+    if (erro || fica || esperando || emPalco) return;
     const relogio = setTimeout(() => fecharRef.current(), TEMPO_DO_AVISO_MS);
     return () => clearTimeout(relogio);
-  }, [erro, esperando, emPalco]);
+  }, [erro, fica, esperando, emPalco]);
 
   return (
     <div
@@ -133,5 +136,5 @@ export function LugarDosAvisos() {
     () => null,
   );
   if (!aviso) return null;
-  return <Aviso key={aviso.numero} texto={aviso.texto} acoes={aviso.acoes} erro={aviso.erro} aoFechar={() => dispensar(aviso.numero)} />;
+  return <Aviso key={aviso.numero} texto={aviso.texto} acoes={aviso.acoes} erro={aviso.erro} fica={aviso.fica} aoFechar={() => dispensar(aviso.numero)} />;
 }

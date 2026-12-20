@@ -55,7 +55,7 @@ describe("o campo único da gaveta", () => {
   const obras = [livro("a", "Silva", "Psicologia clínica"), livro("b", "Souza", "O diário de campo")];
   const gaveta = (consultar?: Consultador) =>
     desenhar(<Gaveta referencias={obras} escolhas={[]} nomeDaNorma="ABNT" lerBlocos={() => []} mudancas={new EventTarget()} aoSalvar={nada} aoApagar={nada} aoAbrirEscolhas={nada} aoFechar={nada} {...(consultar ? { consultar } : {})} />);
-  const campo = () => div.querySelector<HTMLInputElement>('input[aria-label="Buscar obra, ou colar DOI, ISBN ou endereço"]')!;
+  const campo = () => div.querySelector<HTMLInputElement>('input[aria-label="Buscar obra ou colar DOI, ISBN ou endereço"]')!;
   const titulos = () => Array.from(div.querySelectorAll(".obra-da-gaveta__titulo")).map((t) => t.textContent);
 
   it("escrever filtra as obras deste trabalho e mostra a linha de buscar na internet, com o botão Buscar", async () => {

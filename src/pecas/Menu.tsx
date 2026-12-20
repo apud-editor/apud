@@ -83,8 +83,9 @@ export interface FileiraDoMenu {
   rotulo: string;
   valores: ValorDaFileira[];
   /** O "Outro": `valor` é o valor de agora fora da lista (10,5), que o botão mostra marcado. `aoConfirmar` devolve o erro
-   * (a frase curta, que o menu mostra no lugar da frase) ou null. */
-  outro?: { valor?: string; aoConfirmar: (escrito: string) => string | null; dica?: string };
+   * (a frase curta, que o menu mostra no lugar da frase) ou null. `inicial`: o menu já abre com o campo do "Outro" aberto, com
+   * esse texto e esse erro (o valor que a pessoa escreveu no campo da barra e não valeu, R8g). */
+  outro?: { valor?: string; aoConfirmar: (escrito: string) => string | null; dica?: string; inicial?: { texto: string; erro: string } };
 }
 
 /** O pé (R6k-4): o interruptor e uma ação, que valem na hora e não fecham o menu. */
@@ -164,7 +165,7 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
  * fecha e devolve o foco, clicar fora fecha. Quem usa o monta quando abre e o desmonta no `aoFechar`. */
 export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxima, busca, papel = "menu", devolverFoco, escolhaNoTexto, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
   const painel = !!(alcance || frase !== undefined || fileira || pe);
-  const [erroDoOutro, setErroDoOutro] = useState<string | null>(null);
+  const [erroDoOutro, setErroDoOutro] = useState<string | null>(fileira?.outro?.inicial?.erro ?? null);
   const caixa = useRef<HTMLDivElement>(null);
   const [texto, setTexto] = useState("");
   const visiveis = useMemo(() => filtrarItens(itens, texto), [itens, texto]);
@@ -178,6 +179,8 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
   // O foco entra: na busca, ou na primeira linha. (O menu do campo com lista deixa o foco no campo.)
   useEffect(() => {
     if (papel === "lista" || emPalco) return;
+    // O campo do "Outro" que já abre com um valor e um erro (o da barra, R8g) leva o foco: é nele que se corrige.
+    if (painel && fileira?.outro?.inicial) return void caixa.current?.querySelector<HTMLInputElement>("[data-outro] input")?.focus();
     if (painel) return void (caixa.current && paradasDoPainel(caixa.current)[0]?.focus());
     if (busca) caixa.current?.querySelector<HTMLElement>("input")?.focus();
     else linhas()[0]?.focus();
@@ -433,10 +436,10 @@ const mesmaParada = (a: HTMLElement, b: HTMLElement) => {
 
 /** A lista de valores do painel: uma linha por valor, o de agora marcado (com o ✓), o "Outro…" que vira campo. */
 function Fileira({ fileira, aoErrar }: { fileira: FileiraDoMenu; aoErrar: (erro: string | null) => void }) {
-  const [escrevendo, setEscrevendo] = useState(false);
-  const [texto, setTexto] = useState("");
-  const campo = useRef<HTMLInputElement>(null);
   const outro = fileira.outro;
+  const [escrevendo, setEscrevendo] = useState(!!outro?.inicial);
+  const [texto, setTexto] = useState(outro?.inicial?.texto ?? "");
+  const campo = useRef<HTMLInputElement>(null);
   const marcadoFora = !!outro?.valor;
   const habilitados = fileira.valores.filter((v) => !v.desativado);
   // O que entra no Tab: o marcado, ou o primeiro (o "Outro" marcado com o valor fora da lista conta como marcado).

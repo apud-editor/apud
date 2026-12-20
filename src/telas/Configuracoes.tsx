@@ -26,7 +26,7 @@ import CamposDosDados from "./CamposDosDados";
 import {
   ASSUNTOS,
   ASSUNTOS_COM_LINHAS,
-  assuntosComMudanca,
+  mudancasPorAssunto,
   buscar,
   caminhoAteOGrupo,
   contarLinhas,
@@ -162,7 +162,7 @@ export default function Configuracoes(p: Props) {
   const [leituraDoFora, setLeituraDoFora] = useState(0);
   const foraLido = useMemo(() => p.lerForaDaNorma?.(), [modeloAgora, leituraDoFora]); // eslint-disable-line react-hooks/exhaustive-deps
   const totalFora = foraLido ? foraLido.fora.escolhas.length + foraLido.fora.blocos.length : 0;
-  const comMudanca = useMemo(() => assuntosComMudanca(lido, p.escolhas, doResto), [lido, p.escolhas, doResto]);
+  const comMudanca = useMemo(() => mudancasPorAssunto(lido, p.escolhas, doResto), [lido, p.escolhas, doResto]);
   const entradas = useMemo(() => entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto), [lido, p.escolhas, p.lerForaDaNorma, doResto]);
   const procurando = consulta.trim().length > 0;
   const resultados = useMemo(() => buscar(consulta, entradas), [consulta, entradas]);
@@ -439,7 +439,7 @@ export default function Configuracoes(p: Props) {
   };
 
   const primeiroDeBaixo = itens.findIndex((a) => a.embaixo);
-  const marcaDoAssunto = (id: AssuntoDasConfiguracoes) => `${id === "fora-da-norma" && totalFora > 0 ? ` (${totalFora})` : ""}${comMudanca.has(id) ? " •" : ""}`;
+  const marcaDoAssunto = (id: AssuntoDasConfiguracoes) => `${id === "fora-da-norma" && totalFora > 0 ? ` (${totalFora})` : ""}${comMudanca.has(id) ? ` (${comMudanca.get(id)})` : ""}`;
   const [menuDeAssuntos, setMenuDeAssuntos] = useState(false);
 
   // Esc: na busca com texto, limpa a busca; com ela vazia (ou fora dela), a Janela fecha tudo.
@@ -505,7 +505,12 @@ export default function Configuracoes(p: Props) {
                       {totalFora}
                     </span>
                   )}
-                  {comMudanca.has(a.id) && <span className="cfg-ponto" role="img" aria-label="tem linhas diferentes do modelo" data-dica="Tem linhas diferentes do modelo" />}
+                  {/* O número de linhas diferentes do modelo, em cinza (R8g, linha 42). O ponto azul é só do "Salvo". */}
+                  {comMudanca.has(a.id) && (
+                    <span className="cfg-numero" role="img" aria-label={`${comMudanca.get(a.id)} ${comMudanca.get(a.id) === 1 ? "linha diferente" : "linhas diferentes"} do modelo`} data-dica="Linhas diferentes do modelo">
+                      {comMudanca.get(a.id)}
+                    </span>
+                  )}
                 </button>
               );
             })}

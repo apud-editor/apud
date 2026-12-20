@@ -60,6 +60,14 @@ function meiasLinhas(maximo: number): TipoValor {
   };
 }
 
+/**
+ * O valor de uma propriedade como a tela o escreve (R8g, linha 35): o espaço sem nada é "nenhum" ("Espaço antes: nenhum"),
+ * e não "nenhuma", como o texto do modelo guarda. Só muda a tela: o modelo e o arquivo continuam com "nenhuma".
+ */
+export function textoNaTela(propriedade: string, texto: string): string {
+  return propriedade.startsWith("espaço") && texto === "nenhuma" ? "nenhum" : texto;
+}
+
 /** O maior espaço em pontos que um modelo aceita (uma polegada, como no Word). */
 export const MAIOR_ESPACO_EM_PONTOS = 72;
 
@@ -72,10 +80,12 @@ export const MAIOR_ESPACO_EM_PONTOS = 72;
  */
 export function espacoEmBranco(maximo = 5): TipoValor {
   return ou(
-    `um número de linhas, como “1 linha” ou “meia linha”, pontos, como “6 pt”, ou “nenhuma”`,
+    `um número de linhas, como “1 linha” ou “meia linha”, pontos, como “6 pt”, ou “nenhum”`,
     quantidade("linha", "linhas", 0, maximo),
     quantidade("linha em branco", "linhas em branco", 0, maximo),
-    palavra(["nenhuma"], { ok: true, valor: { tipo: "quantidade", numero: 0, unidade: "linhas" }, texto: "nenhuma" }),
+    // "nenhum" é como a tela diz (o espaço é masculino: "Espaço antes: nenhum", R8g, linha 35); "nenhuma" é como os modelos
+    // sempre escreveram e continua valendo. O texto guardado é um só, "nenhuma", para o arquivo e o PDF não mudarem.
+    palavra(["nenhuma", "nenhum"], { ok: true, valor: { tipo: "quantidade", numero: 0, unidade: "linhas" }, texto: "nenhuma" }),
     meiasLinhas(maximo),
     medida("pt", 0, MAIOR_ESPACO_EM_PONTOS),
   );

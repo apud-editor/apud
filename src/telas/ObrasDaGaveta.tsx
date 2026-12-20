@@ -243,6 +243,15 @@ export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nos
                     {resumo.tipo}
                     {situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0) ? ` · ${situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0)}` : ""}
                   </span>
+                  {/* As etiquetas ficam dentro da caixa da obra (aberta ou escolhida), e não soltas embaixo dela (R8g, linha 44). */}
+                  {(faltam.has(r.id) || r.biblioteca?.soNesteTrabalho || marca || fora) && (
+                    <span className="obra-da-gaveta__marcas">
+                      {faltam.has(r.id) && <Etiqueta tom="amarela">faltam dados</Etiqueta>}
+                      {r.biblioteca?.soNesteTrabalho && <Etiqueta>só neste trabalho</Etiqueta>}
+                      {marca && <Etiqueta>{NOME_DA_MARCA[marca]}</Etiqueta>}
+                      {fora && <Etiqueta>fora da lista</Etiqueta>}
+                    </span>
+                  )}
                 </button>
                 {(r.biblioteca?.travada || (trabalhoTravado && r.biblioteca && !r.biblioteca.soNesteTrabalho)) && (
                   <span className="obra-da-gaveta__cadeado" data-dica="Travada: este trabalho guarda a cópia da obra, e a biblioteca não a muda">
@@ -250,14 +259,6 @@ export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nos
                   </span>
                 )}
               </div>
-              {(faltam.has(r.id) || r.biblioteca?.soNesteTrabalho || marca || fora) && (
-                <div className="obra-da-gaveta__marcas">
-                  {faltam.has(r.id) && <Etiqueta tom="amarela">faltam dados</Etiqueta>}
-                  {r.biblioteca?.soNesteTrabalho && <Etiqueta>só neste trabalho</Etiqueta>}
-                  {marca && <Etiqueta>{NOME_DA_MARCA[marca]}</Etiqueta>}
-                  {fora && <Etiqueta>fora da lista</Etiqueta>}
-                </div>
-              )}
               {estaAberta && !selecionando && (
                 <ObraAberta
                   obra={r}

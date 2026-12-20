@@ -428,6 +428,10 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+/* O nome na folha vem do CSS, não do texto: o botão do cartão fica com o nome uma vez só, e o nome lido bate com o texto à vista. */
+.tt-folha__nome::before {
+  content: attr(data-nome);
+}
 .tt-cartao__fazendo {
   position: absolute;
   right: var(--esp-8);
@@ -467,13 +471,13 @@
   left: var(--esp-8);
 }
 
-/* Sobre a prévia (a folha é branca nos dois temas), o círculo leva um anel na cor do cartão: no escuro, o cobalto claro
+/* Sobre a prévia (a folha é branca nos dois temas), o quadrado leva um anel na cor do cartão: no escuro, o cobalto claro
    não se destacaria do branco. */
-.tt-cartao > .tt-circulo .ap-selecionar__circulo {
+.tt-cartao > .tt-circulo .ap-selecionar__quadrado {
   box-shadow: 0 0 0 2px var(--superficie);
 }
 
-/* O círculo de Selecionar aparece com o mouse, com o foco e no modo de escolher. */
+/* A caixa de Selecionar aparece com o mouse, com o foco e no modo de escolher. */
 .tt-circulo {
   display: flex;
   opacity: 0;

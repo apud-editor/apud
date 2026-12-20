@@ -32,7 +32,8 @@ export default function JanelaDaContagem({ contagem, aoFechar }: { contagem: Con
       aoFechar={aoFechar}
       largura={560}
       acoes={
-        <Botao altura={36} variante="principal" data-foco-inicial onClick={aoFechar}>
+        // Uma janela só de leitura: o Fechar fica com contorno, sem a cor de ação (R8g, linha 39).
+        <Botao altura={36} data-foco-inicial onClick={aoFechar}>
           Fechar
         </Botao>
       }

@@ -58,6 +58,8 @@ export function BotaoDeIcone({ nome, icone, ligado, perigoso, altura = 32, type 
       className="ap-botao-de-icone"
       data-altura={altura}
       data-perigoso={perigoso ? "" : undefined}
+      // O "⋯" é a única marca de ícone que vai em `texto` em vez de `icone`: são só três pontos, e em `icone` quase somem (R8g).
+      data-mais={icone === "mais" ? "" : undefined}
       aria-label={nome}
       aria-pressed={ligado === undefined ? undefined : ligado}
     >

@@ -44,7 +44,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 | Prévia | `page` |
 | Opções do bloco | `layout-right` |
 | Configurar (o ⚙ do bloco) | `settings` |
-| Modo foco | `maximize` |
+| Modo foco | desenhado (abaixo) |
 | Ver elementos | `eye` |
 | Buscar | `search` |
 | Lista | `list` |
@@ -64,7 +64,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 | Apagar (comum) | `trash` |
 | Preferências | desenhado (abaixo) |
 | Grade | `view-grid` |
-| Mais (⋯) | `more-horiz` |
+| Mais (⋯) | desenhado (abaixo) |
 | Mover (a alça) | desenhado (abaixo) |
 | Ampliar e reduzir (a Prévia) | `expand`, `collapse` |
 | Atualizar (a Prévia) | `refresh` |
@@ -111,6 +111,8 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
   linhas: `M4 6H6M11 6H20M4 12H13M18 12H20M4 18H8M13 18H20`; botões: círculos de raio 2 em (8,5, 6), (15,5, 12) e (10,5, 18).
 - **Juntar células**: retângulo em x 2,5, y 4,5, largura 19, altura 15, canto 1,5; `M12 4.5v3M12 16.5v3M4.5 12H10M7.5 9.5 10 12l-2.5 2.5M19.5 12H14M16.5 9.5 14 12l2.5 2.5`.
 - **Alça** (R6n-1, a pedido do Francisco: ele gostava do ⠿; a Iconoir não tem seis pontos): seis círculos cheios de raio 1,25 em x 9 e 15, y 6, 12 e 18.
+- **Modo foco** (R8g, 19/12/2026, escolha do Francisco entre várias, depois de recusar o `maximize` — "tela cheia" — e três opções da Iconoir; ele pediu a barra de destaque e "mais visível"): três linhas de texto, a do meio em barra cheia. `M5 6H19` e `M5 18H19` com 55% de opacidade, e a barra `M3 10H21V14H3Z` com preenchimento em `currentColor`. O desenho diz o que o modo faz: destacar a linha onde se escreve.
+- **Mais (⋯)** (R8g, 19/12/2026, a pedido do Francisco: o `more-horiz` da Iconoir tem pontos de uns 2 px, em cinza, e quase some; o "⋯" do Claude foi o exemplo): três pontos cheios de 3 px, círculos de raio 1,8 em x 4,8, 12 e 19,2, y 12, **sem traço em volta**. Na peça do botão a cor é `texto`, e não `icone`; ligado, em azul, perigoso e desligado valem as cores de sempre. Vale para todo "⋯".
 - **Separar células**: o mesmo retângulo; `M12 4.5v15M10 12H5M7.5 9.5 5 12l2.5 2.5M14 12h5M16.5 9.5 19 12l-2.5 2.5`.
 
 Recusados: três famílias desenhadas do zero pelo Claude (ícones com o ponto da abelha, com o ângulo do favo e o hexágono, e em dois tons); as bibliotecas Phosphor ("muito quadrado e pesado"), Solar ("cara de app de banco"; licença CC BY 4.0, que pede crédito) e Feather (só 287 ícones; faltam citação longa, nota de rodapé, entrelinha e biblioteca); os ícones desenhados pela Lucide e pela Iconoir para juntar e separar células (o Francisco achou feios ou pequenos); uma figura nova para "Opções do bloco" (seis alternativas vistas; ficou a `layout-right`).
@@ -284,7 +286,7 @@ Da tabela da R4a, ajustada pelas partes seguintes (a coluna "Depois" é o valor 
 ### Obras
 
 - **As marcas:** obra travada, o cadeado fechado da Iconoir, 15 px, no canto de cima à direita da linha (Claude, R4b-3). "Faltam dados" e "só neste trabalho": etiquetas cinza (20 px de altura, canto de 10 px — depois 6 px, R4b-6 — fundo #EAEEF6, letra #5A6072 em 11,5 px, peso 500), numa linha própria sob o título, ou ao lado do autor e do ano na Biblioteca (R4b-3). **"Faltam dados" fica amarela** (Francisco, R4b-6; troca a etiqueta cinza da R4b-3 para esse caso só; "só neste trabalho" continua cinza).
-- **Selecionar:** o cartão no pé da coluna ou da tela (Francisco, opção B, entre duas; a outra era a barra no alto, como na etapa 3) — troca a decisão da etapa 3 (R3c e R3e), em que a barra das selecionadas tomava o lugar do filtro ou da busca. O filtro continua, com "Selecionar" aceso; a obra ou o trabalho escolhido ganha fundo #E6ECFB (ou a borda #B9C8F2/#4D5F99, na tela Trabalhos) e um círculo; as ações ficam num cartão flutuante, igual ao do aviso. **O círculo é um só em todo lugar** (R4b-6, corrigindo uma diferença entre a tela Trabalhos e a coluna Referências que a revisão achou): 20 px; vazio, com a borda #7F89A1 (1,5 px) e o fundo branco; escolhido, cobalto cheio com o "certo" branco. **Decisão de 19/12/2026 (R7b, opção B do Francisco, entre quatro): o círculo passa a ser um quadrado, a caixa de marcar comum (vazio com borda, escolhido cobalto cheio com o "certo"), para dizer "pode marcar vários". A fazer na parte das correções; até lá o código e a ficha seguem com o círculo.**
+- **Selecionar:** o cartão no pé da coluna ou da tela (Francisco, opção B, entre duas; a outra era a barra no alto, como na etapa 3) — troca a decisão da etapa 3 (R3c e R3e), em que a barra das selecionadas tomava o lugar do filtro ou da busca. O filtro continua, com "Selecionar" aceso; a obra ou o trabalho escolhido ganha fundo #E6ECFB (ou a borda #B9C8F2/#4D5F99, na tela Trabalhos) e um círculo; as ações ficam num cartão flutuante, igual ao do aviso. **O círculo é um só em todo lugar** (R4b-6, corrigindo uma diferença entre a tela Trabalhos e a coluna Referências que a revisão achou): 20 px; vazio, com a borda #7F89A1 (1,5 px) e o fundo branco; escolhido, cobalto cheio com o "certo" branco. **Feito na R8g (19/12/2026): o quadrado, em todas as telas, pela peça `Selecionar`.** Decisão de 19/12/2026 (R7b, opção B do Francisco, entre quatro): o círculo passa a ser um quadrado, a caixa de marcar comum (vazio com borda, escolhido cobalto cheio com o "certo"), para dizer "pode marcar vários". Isso ficou para a parte das correções, e a R8g o fez.
 - **A citação selecionada:** contorno (Francisco, opção A; a outra era fundo cobalto com letra branca) — o fundo azul claro continua, com um contorno de 1,5 px em cobalto (R4b-3).
 - **A janelinha da citação:** sem ponta, abre logo embaixo da citação como as outras janelinhas (Claude, R4b-3); 452 px de largura. Em cada obra: o nome e o ano, o campo da página ("p." com a setinha), "Editar" e o ✕; embaixo, "+ outra obra" em cobalto; no pé, "Entre parênteses · Autor na frase" e "Mais opções".
 - **A Biblioteca:** a barra do alto da tela Trabalhos, com a aba "Biblioteca", a busca, "Importar…" e "Nova obra"; embaixo, o filtro, "Trabalho: todos", "Selecionar" e a ordem; a lista é uma caixa branca de três colunas (a obra, o tipo, "Usada em" — como ligação em cobalto, opção A do Francisco). A obra clicada abre no lugar (fundo #EEF2FB), com a referência, "Editar", "Adicionar a um trabalho" e o ⋯ (R4b-3). **O ícone das Preferências na Biblioteca era o antigo; passa a ser o desenhado na R4b-1**, como na tela Trabalhos (correção da R4b-6). **A lista fica igual à de Trabalhos e de Modelos:** os nomes das colunas entram na caixa, e cada obra ganha o ⋯ (correção da R4b-6; antes os nomes ficavam fora da caixa e faltava o ⋯).

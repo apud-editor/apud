@@ -807,7 +807,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
               <>
                 <span className="tt-cartao__previa" aria-hidden="true">
                   <span className="tt-folha" data-com-previa={url ? "" : undefined}>
-                    {url ? <img className="tt-folha__imagem" src={url} alt="" draggable={false} /> : <span className="tt-folha__nome">{nomeDaLinha(l)}</span>}
+                    {url ? <img className="tt-folha__imagem" src={url} alt="" draggable={false} /> : <span className="tt-folha__nome" data-nome={nomeDaLinha(l)} />}
                   </span>
                   {fazendo && !url ? <PreviaFazendo /> : null}
                 </span>
