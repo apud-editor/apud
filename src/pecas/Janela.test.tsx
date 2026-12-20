@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { Botao } from "./Botao";
 import { BotaoDeMenu } from "./Menu";
 import { ConfirmacaoDePerda, Janela } from "./Janela";
+import { Janelinha } from "./Janelinha";
+import { noPonto } from "./posicao";
 import { montagem } from "./montar-no-teste";
 
 const foco = () => document.activeElement as HTMLElement | null;
@@ -286,5 +288,50 @@ describe("o primeiro foco e a rolagem da Janela (R8a, linhas 12 e 15)", () => {
       delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollHeight;
       delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
     }
+  });
+});
+
+// R9a (W7): abrir uma janela fecha a peça leve aberta no texto (a janelinha da citação, da nota, da tabela), que ficava por
+// cima dela. A janela aberta de dentro da própria janelinha (a confirmação de um "Remover…") não a fecha.
+describe("a janela e as peças leves (W7)", () => {
+  const m = montagem();
+  const ancora = { x: 10, y: 10, acima: 4 };
+  function Tela({ janelaDentro = false }: { janelaDentro?: boolean }) {
+    const [leve, setLeve] = useState(true);
+    const [aberta, setAberta] = useState(false);
+    const janela = aberta ? (
+      <Janela titulo="Exportar" aoFechar={() => setAberta(false)}>
+        <p>miolo</p>
+      </Janela>
+    ) : null;
+    return (
+      <>
+        <Botao onClick={() => setAberta(true)}>Abrir a janela</Botao>
+        {leve ? (
+          <Janelinha nome="Citação" ancora={noPonto(ancora.x, ancora.y)} aoFechar={() => setLeve(false)}>
+            <Botao onClick={() => setAberta(true)}>De dentro</Botao>
+            {janelaDentro ? janela : null}
+          </Janelinha>
+        ) : null}
+        {janelaDentro ? null : janela}
+      </>
+    );
+  }
+  const botao = (t: string) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === t)!;
+
+  it("a janela que abre fecha a janelinha aberta", async () => {
+    await m.desenhar(<Tela />);
+    expect(document.querySelector(".ap-janelinha")).not.toBeNull();
+    // Como o Alt+X: a janela abre sem clique fora.
+    await act(async () => void botao("De dentro").click());
+    expect(janela()).not.toBeNull();
+    expect(document.querySelector(".ap-janelinha")).toBeNull();
+  });
+
+  it("a janela de dentro da janelinha não a fecha", async () => {
+    await m.desenhar(<Tela janelaDentro />);
+    await act(async () => void botao("De dentro").click());
+    expect(janela()).not.toBeNull();
+    expect(document.querySelector(".ap-janelinha")).not.toBeNull();
   });
 });

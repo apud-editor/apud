@@ -33,7 +33,7 @@ import { posicaoDoRetangulo } from "./seguir";
 import { Botao } from "../pecas/Botao";
 import JanelinhaDaReferenciaNaLista from "./JanelinhaDaReferencia";
 import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
-import { escreverArroba, inserirCitacao, lugarDaPrevia, trocarCitacao, type OndeEntraACitacao } from "./citar";
+import { citacoesDeObraApagada, escreverArroba, inserirCitacao, lugarDaPrevia, trocarCitacao, type OndeEntraACitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDeCitacao from "./JanelaDeCitacao";
@@ -964,6 +964,14 @@ export default function Editor({
         // Primeiro o cursor (o foco rola o texto só até o bloco aparecer), depois o centro da tela.
         editor.chain().focus().setTextSelection(pos + 1).run();
         (editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
+      },
+      citacoesApagadas: (existem) => citacoesDeObraApagada(editor.state.doc, existem).length,
+      irParaCitacaoApagada: (existem) => {
+        const primeira = citacoesDeObraApagada(editor.state.doc, existem)[0];
+        if (!primeira) return;
+        // O cursor logo depois da citação (ou do número da nota): a janelinha dela diz o que houve.
+        editor.chain().focus().setTextSelection(primeira.pos + primeira.no.nodeSize).run();
+        (editor.view.nodeDOM(primeira.pos) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
       },
       tirarExcecao: (bloco, nota, propriedade) => tirarExcecaoNoTexto(editor, bloco, nota, propriedade),
       devolverOCursor: () => {

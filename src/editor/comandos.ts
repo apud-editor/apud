@@ -36,6 +36,10 @@ export interface ComandosDoEditor {
   podeCitar: boolean;
   /** Leva o cursor ao bloco número `indice` do texto e o põe no meio da tela. */
   irParaBloco: (indice: number) => void;
+  /** Quantas citações do texto apontam para uma obra que não está entre `existem` (W6: a linha da janela Exportar). */
+  citacoesApagadas: (existem: ReadonlySet<string>) => number;
+  /** Leva o cursor à primeira dessas citações e a põe no meio da tela (o "Ver" da linha, W6). */
+  irParaCitacaoApagada: (existem: ReadonlySet<string>) => void;
   /** "Voltar ao modelo" de Fora da norma: tira uma exceção do bloco `bloco` do texto (ou da nota `nota` dele). False se não havia. */
   tirarExcecao: (bloco: number, nota: number | undefined, propriedade: string) => boolean;
   /** Devolve o cursor ao texto, onde estava (fechar uma janela: o Esc das Configurações, 17d-1). */

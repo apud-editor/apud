@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
-import { registrarEsc } from "./camadas";
+import { DentroDeUmaPecaLeve, fecharAPecaLeve, haPecaLeveAberta, registrarEsc } from "./camadas";
 import { paradasDoTab, prenderTab, primeiraParada } from "./foco";
 import { useRola } from "./useRola";
 
@@ -37,6 +37,8 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
   const fecharRef = useRef(aoFechar);
   fecharRef.current = semFechar ? () => {} : aoFechar;
   const [origem] = useState<Element | null>(() => (typeof document === "undefined" ? null : document.activeElement));
+  const dentroDeUmaPecaLeve = useContext(DentroDeUmaPecaLeve);
+  const fechouUmaPecaLeve = useRef(false);
 
   // A largura é dado de cada janela (680 em Juntar e Destravar), por isso não está no CSS.
   useEffect(() => {
@@ -50,6 +52,32 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
     // controle do miolo, do pé ou, por fim, o ✕.
     const inicial = el.querySelector<HTMLElement>("[data-foco-inicial]") ?? (focoInicial ? miolo.current?.querySelector<HTMLElement>(focoInicial) : null) ?? primeiraParada(miolo.current) ?? paradasDoTab(el).find((p) => !!p.closest(".ap-janela__pe")) ?? el.querySelector<HTMLElement>(".ap-janela__fechar button");
     inicial?.focus();
+    // A peça leve aberta (a janelinha da citação, da nota, da tabela; um menu) fecha: ficaria por cima da janela (W7). Ao
+    // fechar, ela devolve o foco ao texto, depois de a janela abrir: o foco volta para a janela, e o texto passa a ser
+    // para onde ele volta quando a janela fechar (o campo da janelinha, de onde ela abriu, não existe mais).
+    let voltarPara: Element | null = origem;
+    let pararDeVigiar = () => {};
+    // (A conta fica numa ref: no modo de desenvolvimento do React o efeito roda duas vezes, e na segunda a peça já fechou.)
+    if (!dentroDeUmaPecaLeve && haPecaLeveAberta()) fechouUmaPecaLeve.current = true;
+    if (fechouUmaPecaLeve.current) {
+      // Por um instante (a peça fecha num quadro seguinte): o foco que sai da janela volta para ela.
+      const vigiar = (ev: FocusEvent) => {
+        const alvo = ev.target as Element | null;
+        if (!alvo || el.contains(alvo)) return;
+        if (!(voltarPara && document.contains(voltarPara) && voltarPara !== alvo)) voltarPara = alvo;
+        // Fora do próprio evento de foco: dentro dele, o navegador nem sempre aceita trocar o foco de novo.
+        window.setTimeout(() => {
+          if (document.contains(el) && !el.contains(document.activeElement)) inicial?.focus();
+        });
+      };
+      document.addEventListener("focusin", vigiar);
+      const prazo = window.setTimeout(() => pararDeVigiar(), 400);
+      pararDeVigiar = () => {
+        window.clearTimeout(prazo);
+        document.removeEventListener("focusin", vigiar);
+      };
+      fecharAPecaLeve();
+    }
     const soltarEsc = registrarEsc(() => fecharRef.current());
     const aoTab = (ev: KeyboardEvent) => {
       if (ev.key !== "Tab" || ev.altKey || ev.ctrlKey || ev.metaKey) return;
@@ -62,7 +90,8 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
     return () => {
       soltarEsc();
       document.removeEventListener("keydown", aoTab, true);
-      if (origem instanceof HTMLElement && document.contains(origem)) origem.focus();
+      pararDeVigiar();
+      if (voltarPara instanceof HTMLElement && document.contains(voltarPara)) voltarPara.focus();
     };
     // só ao abrir e ao fechar
     // eslint-disable-next-line react-hooks/exhaustive-deps

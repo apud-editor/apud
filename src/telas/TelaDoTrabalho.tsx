@@ -699,6 +699,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
   // A janela Exportar (6e): aberta ou não; "concluida" fecha a janela quando o arquivo foi salvo.
   const [obrasComFalta, setObrasComFalta] = useState(0);
+  /** Quantas citações apontam para uma obra apagada (W6), contadas ao abrir a janela Exportar. */
+  const [citacoesApagadas, setCitacoesApagadas] = useState(0);
+  const obrasQueExistem = () => new Set(referencias.current.map((r) => r.id));
   /** A coluna Referências mostra só as obras com "faltam dados" (R8f: o "Ver" da janela Exportar), até a coluna fechar. */
   const [soAsQueFaltam, setSoAsQueFaltam] = useState(false);
   // O filtro das obras com dados faltando (R8f) vale só até a coluna Referências fechar.
@@ -900,6 +903,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     // R8f (linha 55): quantas obras deste trabalho têm a etiqueta "faltam dados" (a mesma conta da coluna Referências).
     setObrasComFalta(0);
     void contarObrasComFalta(referencias.current, estiloDoForm).then(setObrasComFalta, () => setObrasComFalta(0));
+    // W6: as citações que apontam para uma obra apagada (saem como "(referência apagada)" em todos os formatos).
+    setCitacoesApagadas(comandos.current?.citacoesApagadas(obrasQueExistem()) ?? 0);
+  };
+  /** "Ver" da linha das citações de obra apagada: a janela fecha e o cursor vai para a primeira delas. */
+  const verCitacoesApagadas = () => {
+    setJanelaDeExportar(null);
+    comandos.current?.irParaCitacaoApagada(obrasQueExistem());
   };
   /** "Ver" da linha das obras com dados faltando: a janela fecha, e a coluna Referências mostra só essas obras. */
   const verObrasComFalta = () => {
@@ -1992,6 +2002,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           aoFechar={fecharExportar}
           obrasComFalta={obrasComFalta}
           aoVerObrasComFalta={verObrasComFalta}
+          citacoesApagadas={citacoesApagadas}
+          aoVerCitacoesApagadas={verCitacoesApagadas}
         />
       )}
       {destravando ? (

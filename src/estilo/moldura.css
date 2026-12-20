@@ -208,11 +208,18 @@
     line-height: 22px;
   }
   .md-cabecalho .ap-botao[data-variante="principal"] {
+    position: relative;
     width: var(--altura-32);
     padding: 0;
   }
+  /* O texto some só da vista: o leitor de tela continua lendo "Exportar…" (R8a, linha 18). */
   .md-cabecalho .ap-botao[data-variante="principal"] > .ap-botao__texto {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

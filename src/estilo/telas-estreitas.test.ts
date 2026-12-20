@@ -83,7 +83,7 @@ describe("o cabeçalho do trabalho na janela estreita (R9a, W3)", () => {
 
   it("abaixo de 900 px a linha de cima encolhe: o Exportar só com o ícone, as marcas com “…”, o nome com 96 px", () => {
     expect(i).toBeGreaterThanOrEqual(0);
-    expect(bloco).toMatch(/\.md-cabecalho \.ap-botao\[data-variante="principal"\] > \.ap-botao__texto \{\s*display: none;/);
+    expect(bloco).toMatch(/\.md-cabecalho \.ap-botao\[data-variante="principal"\] > \.ap-botao__texto \{[^}]*clip-path: inset\(50%\)/);
     expect(bloco).toMatch(/\.md-cabecalho__marcas > \.ap-marca-de-estado \{[^}]*text-overflow: ellipsis/);
     expect(bloco).toMatch(/\.md-cabecalho__nome \{\s*min-width: 96px;/);
   });

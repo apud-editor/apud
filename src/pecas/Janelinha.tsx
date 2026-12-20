@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom";
 import { BotaoDeIcone } from "./Botao";
 import { primeiraParada } from "./foco";
+import { DentroDeUmaPecaLeve } from "./camadas";
 import { useCamadaLeve } from "./useCamadaLeve";
 import { useFlutuar, type Ancora } from "./useFlutuar";
 
@@ -84,5 +85,7 @@ export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devo
       {pe ? <div className="ap-janelinha__pe">{pe}</div> : null}
     </div>
   );
-  return emPalco || typeof document === "undefined" ? peca : createPortal(peca, document.body);
+  // O que abre de dentro dela (uma janela de confirmar) sabe que está dentro, e não a fecha (W7).
+  const dentro = <DentroDeUmaPecaLeve.Provider value={true}>{peca}</DentroDeUmaPecaLeve.Provider>;
+  return emPalco || typeof document === "undefined" ? dentro : createPortal(dentro, document.body);
 }

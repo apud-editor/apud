@@ -5,7 +5,7 @@
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { blocosDoEditor, NO_DA_CITACAO, NO_DA_NOTA } from "../documento/tiptap";
-import { ehCitacao, type Bloco, type Citacao, type NotaDeRodape } from "../documento/modelo";
+import { ehCitacao, obrasDaCitacao, type Bloco, type Citacao, type NotaDeRodape } from "../documento/modelo";
 
 /** As citações de dentro de uma nota de rodapé (14c), na ordem. */
 export const citacoesDaNota = (nota: NotaDeRodape): Citacao[] => nota.trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : []));
@@ -85,6 +85,17 @@ export function citacoesDoEditor(doc: NoPM): CitacaoNoEditor[] {
     return true;
   });
   return achadas;
+}
+
+/**
+ * As citações que apontam para uma obra que não está mais no trabalho (R9a, W6): as que o motor escreve como "(referência
+ * apagada)". Na ordem do texto, com as das notas no ponto do número delas.
+ */
+export function citacoesDeObraApagada(doc: NoPM, existem: ReadonlySet<string>): CitacaoNoEditor[] {
+  return citacoesDoEditor(doc).filter(({ no, naNota }) => {
+    const c = naNota === undefined ? (no.attrs.dados as Citacao) : citacoesDaNota(no.attrs.dados as NotaDeRodape)[naNota];
+    return !!c && obrasDaCitacao(c).some((o) => !existem.has(o.referencia));
+  });
 }
 
 /** Onde a citação da janela vai ficar: um lugar novo (de..ate) ou a citação que já está em pos. */
