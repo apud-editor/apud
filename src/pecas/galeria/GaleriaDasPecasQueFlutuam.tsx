@@ -398,7 +398,7 @@ function JanelasAoVivo() {
           <MiolosLongos />
         </Janela>
       ) : null}
-      {qual === "perda" ? <ConfirmacaoDePerda titulo="Mover para a Lixeira?" frase="O trabalho “Estudo de caso” fica na Lixeira por 30 dias. Depois, não dá para desfazer." rotuloDoPerigo="Mover para a Lixeira" aoConfirmar={fechar} aoCancelar={fechar} /> : null}
+      {qual === "perda" ? <ConfirmacaoDePerda titulo="Mover para a Lixeira?" frase="O trabalho “Estudo de caso” vai para a Lixeira do Windows, de onde volta." rotuloDoPerigo="Mover para a Lixeira" aoConfirmar={fechar} aoCancelar={fechar} /> : null}
     </div>
   );
 }
@@ -581,7 +581,7 @@ function GrupoDasJanelas() {
       </Linha>
       <Linha titulo="Confirmação de perda (o foco começa em “Cancelar”)">
         <Palco tamanho="janela">
-          <ConfirmacaoDePerda titulo="Mover para a Lixeira?" frase="O trabalho “Estudo de caso” fica na Lixeira por 30 dias. Depois, não dá para desfazer." rotuloDoPerigo="Mover para a Lixeira" aoConfirmar={NADA} aoCancelar={NADA} emPalco />
+          <ConfirmacaoDePerda titulo="Mover para a Lixeira?" frase="O trabalho “Estudo de caso” vai para a Lixeira do Windows, de onde volta." rotuloDoPerigo="Mover para a Lixeira" aoConfirmar={NADA} aoCancelar={NADA} emPalco />
         </Palco>
       </Linha>
       <Linha titulo="De verdade">
@@ -600,7 +600,7 @@ function GrupoDosAvisos() {
       <h2>Aviso, dica do mouse e ajuda</h2>
       <Linha titulo="Aviso parado: com a ação e o ✕">
         <Palco tamanho="aviso">
-          <Aviso texto="“Estudo de caso” foi para a Lixeira" acoes={[{ rotulo: "Desfazer", aoClicar: NADA }]} aoFechar={NADA} emPalco />
+          <Aviso texto="“Estudo de caso” foi para a Lixeira do Windows" acoes={[{ rotulo: "Desfazer", aoClicar: NADA }]} aoFechar={NADA} emPalco />
         </Palco>
       </Linha>
       <Linha titulo="Aviso de erro: só some pelo ✕">
@@ -613,7 +613,7 @@ function GrupoDosAvisos() {
           <Botao
             onClick={() => {
               setN(n + 1);
-              avisar({ texto: `“Estudo de caso ${n + 1}” foi para a Lixeira`, acoes: [{ rotulo: "Desfazer", aoClicar: NADA }] });
+              avisar({ texto: `“Estudo de caso ${n + 1}” foi para a Lixeira do Windows`, acoes: [{ rotulo: "Desfazer", aoClicar: NADA }] });
             }}
           >
             Mostrar um aviso

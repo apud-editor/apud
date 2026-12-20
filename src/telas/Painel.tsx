@@ -16,6 +16,7 @@ import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import { TelaBiblioteca } from "./obras/TelaBiblioteca";
 import { abrirOTrabalho } from "./trabalhos/abrir-o-trabalho";
+import { abrirOPedido, atenderPedidos } from "../janela/pedido-de-abrir";
 import { registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
 import { avisar } from "../pecas/Aviso";
@@ -58,6 +59,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
 
   // O aviso de fechar sem perder (a biblioteca que não gravou; R0c-4) é um aviso de erro (R6a: só some pelo ✕).
   useEffect(() => registrarAvisoAoSair((texto) => avisar({ texto, erro: true })), []);
+  // O .apud aberto com dois cliques no Explorador (R9d, W25) abre como o clique na lista.
+  useEffect(() => atenderPedidos(async (pedido) => (await abrirOPedido(pedido, (arquivo) => abrirOTrabalho(arquivo, aoAbrir)), true)), [aoAbrir]);
 
   useEffect(() => {
     let vivo = true;

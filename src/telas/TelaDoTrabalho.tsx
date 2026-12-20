@@ -137,6 +137,7 @@ import JanelaNovoTrabalho from "./comecar/JanelaNovoTrabalho";
 import { criarOTrabalho } from "./comecar/criar-o-trabalho";
 import { fazerACopia, mostrarNaPasta } from "./trabalhos/duplicar";
 import { abrirOTrabalho, type AoAbrirOTrabalho } from "./trabalhos/abrir-o-trabalho";
+import { abrirOPedido, atenderPedidos, type PedidoDeAbrir } from "../janela/pedido-de-abrir";
 import { pedirAjuda } from "./ajuda/AjudaDoApp";
 import { salvarAntes as salvarAntesDe } from "./salvar-antes";
 import { nomeEntreAspas } from "../percurso/aspas";
@@ -1518,6 +1519,19 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     obraPelaMetade.aoSair();
     aoAbrirOutro?.(...args);
   };
+  /**
+   * O .apud aberto com dois cliques no Explorador (R9d, W25): salva este, como ao trocar de trabalho pela lista, e abre o
+   * outro. O mesmo trabalho que está aberto só faz a janela vir para a frente. Se não salvar, a pessoa fica aqui, com o
+   * aviso de sempre.
+   */
+  const atenderPedidoRef = useRef<(pedido: PedidoDeAbrir) => Promise<boolean>>(async () => true);
+  atenderPedidoRef.current = async (pedido) => {
+    if (pedido.naPasta === salvamento.arquivo) return true;
+    if (!(await salvarAntes())) return true;
+    await abrirOPedido(pedido, (outro) => abrirOTrabalho(outro, abrirOutro));
+    return true;
+  };
+  useEffect(() => (edicao || !aoAbrirOutro ? undefined : atenderPedidos((pedido) => atenderPedidoRef.current(pedido))), [edicao, aoAbrirOutro]);
   /** Arquivo › "Novo trabalho…" e Ctrl+N (R8f, linha 72): salva e abre a mesma janela da tela Trabalhos, por cima do trabalho. */
   const pedirNovoTrabalho = async () => {
     if (await salvarAntes()) setNovoTrabalho(true);

@@ -117,7 +117,7 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Ir de área em área da tela", teclas: ["F6", "Shift+F6"], comoSeMostra: "F6 e Shift+F6", buscas: ["moldura", "foco", "estrutura", "coluna"] },
       { acao: "Abrir o menu ⋯ do que está escolhido", teclas: ["Shift+F10"], buscas: ["mais opções", "botão direito"] },
       { acao: "Renomear (nas listas de trabalhos, modelos e obras)", teclas: ["F2"], buscas: ["nome"] },
-      { acao: "Apagar o que está escolhido (nas listas)", teclas: ["Delete"], buscas: ["excluir", "lixeira"] },
+      { acao: "Apagar o que está escolhido (nas listas; o trabalho vai para a Lixeira do Windows)", teclas: ["Delete"], buscas: ["excluir", "lixeira"] },
       { acao: "Atalhos do teclado", teclas: [ATALHO_DOS_ATALHOS.texto], buscas: ["ajuda"] },
     ],
   },

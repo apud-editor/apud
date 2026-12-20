@@ -36,6 +36,8 @@ import { Etiqueta } from "../pecas/Etiqueta";
 import { Janela } from "../pecas/Janela";
 import { Janelinha } from "../pecas/Janelinha";
 import { avisar } from "../pecas/Aviso";
+import { atenderPedidos, nomeDoCaminho } from "../janela/pedido-de-abrir";
+import { nomeEntreAspas } from "../percurso/aspas";
 import { Vazio } from "../pecas/Vazio";
 import type { Escrita } from "../editor/janelinha";
 import TelaDoTrabalho, { type EdicaoNaTela } from "./TelaDoTrabalho";
@@ -97,6 +99,16 @@ function edicaoInicial(alvo: ModeloParaEditar, modelos: ModelosDisponiveis): Edi
 
 export default function EditorDeModelo(p: Props) {
   const modelos = useModelos();
+  // Um .apud aberto com dois cliques no Explorador (R9d, W25) espera a pessoa sair do Editor de modelo: o modelo pela
+  // metade não se perde, e o trabalho abre na tela seguinte.
+  useEffect(
+    () =>
+      atenderPedidos((pedido) => {
+        avisar({ texto: `${nomeEntreAspas(nomeDoCaminho(pedido.caminho))} abre quando você voltar do Editor de modelo.` });
+        return false;
+      }),
+    [],
+  );
   // Os modelos costumam já estar lidos (a galeria leu); se a leitura demorar, a abelha pequena espera junto (0d-6).
   const espera = useEspera(!modelos);
   if (!modelos || espera.visivel)

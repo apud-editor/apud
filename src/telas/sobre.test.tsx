@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Painel from "./Painel";
-import { CODIGO_DO_CITEPROC, CREDITO_DO_CITEPROC, CreditoDoCiteproc, JanelaSobre } from "./Sobre";
+import { CODIGO_DO_CITEPROC, CREDITO_DO_CITEPROC, CreditoDoCiteproc, JanelaSobre, textoDaVersao, VERSAO_NA_JANELA } from "./Sobre";
 
 const nada = () => {};
 
@@ -73,5 +73,35 @@ describe("a janela Sobre o Apud", () => {
   it("fecha pelo botão Fechar", () => {
     expect(html).toContain(">Fechar</span></button>");
     expect(html).toContain("data-foco-inicial");
+  });
+});
+
+describe("a versão e o instalador na janela Sobre (R9d, W27)", () => {
+  it("diz a versão e o número do instalador, dos três jeitos", () => {
+    expect(textoDaVersao("0.0.1", "teste-123")).toBe("Versão 0.0.1 · instalador teste-123");
+    expect(textoDaVersao("0.0.1", "pr-251-120")).toBe("Versão 0.0.1 · instalador de teste do PR 251 (montagem 120)");
+    expect(textoDaVersao("0.0.1", "")).toBe("Versão 0.0.1 · sem número de instalador (montado fora do GitHub)");
+  });
+
+  it("aparece na janela, com o Copiar", () => {
+    const html = renderToStaticMarkup(<JanelaSobre aoFechar={nada} />);
+    expect(html).toContain(`<span class="sb-versao__texto">${VERSAO_NA_JANELA}</span>`);
+    expect(html).toContain(">Copiar</span></button>");
+  });
+
+  it("a versão do package.json é a do tauri.conf.json e a do Cargo.toml (a que o Windows mostra)", () => {
+    const pacote = JSON.parse(readFileSync("package.json", "utf8")).version;
+    const tauri = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
+    const cargo = /^version = "([^"]+)"/m.exec(readFileSync("src-tauri/Cargo.toml", "utf8"))![1];
+    expect(VERSAO_NA_JANELA).toContain(`Versão ${pacote} `);
+    expect(tauri).toBe(pacote);
+    expect(cargo).toBe(pacote);
+  });
+
+  it("o instalador do GitHub leva o número: teste-NNN no main e pr-N-NNN no PR", () => {
+    const fluxo = readFileSync(".github/workflows/instalador-windows.yml", "utf8");
+    expect(fluxo).toContain("APUD_INSTALADOR: pr-${{ github.event.pull_request.number }}-${{ github.run_number }}");
+    expect(fluxo).toContain("APUD_INSTALADOR: teste-${{ github.run_number }}");
+    expect(fluxo).toContain("tagName: teste-${{ github.run_number }}");
   });
 });

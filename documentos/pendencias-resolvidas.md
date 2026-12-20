@@ -885,3 +885,10 @@ As linhas W13 a W24 do roteiro no Windows; o detalhe está em `documentos/estado
 - **O BibTeX perdia o "de" e o "da" do nome** (W21): o BibTeX e o RIS levam e trazem a partícula e o sobrenome composto sem mudar nenhum nome.
 - **O que o marcado faz em "Importar obras"** (W22): a etiqueta diz "usa a mesma" ou "entra como nova".
 - **O cartão aberto fora da vista** (W23): a coluna rola até ele caber.
+
+## Resolvidas na R9d, o Windows (20/12/2026)
+As linhas W25 a W28 do roteiro no Windows; o detalhe está em `documentos/estado/R9d.md`.
+- **"Mostrar na pasta" abria Documentos** (W26): a linha do Explorador vai pronta, com só o caminho entre aspas.
+- **Dois cliques num .apud não abriam o Apud** (W25): o instalador registra o .apud, com nome e ícone; abre com o Apud fechado ou aberto, e o de fora da pasta abre como cópia.
+- **"Sobre o Apud" não mostrava a versão** (W27): a versão e o número do instalador, com "Copiar".
+- **"Foi para a Lixeira" não dizia qual** (W28): "foi para a Lixeira do Windows", também na lista de atalhos.

@@ -15,6 +15,7 @@
 import { Botao } from "../pecas/Botao";
 import { Etiqueta } from "../pecas/Etiqueta";
 import { Janela } from "../pecas/Janela";
+import { avisar } from "../pecas/Aviso";
 import { abrirNoNavegadorDoSistema } from "../janela/abrir-endereco";
 import { Logo } from "../marca/Marca";
 import fonteDoCatalogo from "../citacoes/catalogo-fonte.json";
@@ -58,6 +59,20 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "trash", papel: "manda para a Lixeira do Windows o trabalho apagado, de onde ele volta", licenca: "MIT", endereco: "https://github.com/ArturKovacs/trash" },
   { nome: "React, TipTap e ProseMirror", papel: "a tela e o editor de texto", licenca: "MIT", endereco: "https://tiptap.dev" },
 ];
+
+/**
+ * A linha da versão na janela "Sobre o Apud" (R9d, W27), para saber qual instalador está no computador. `instalador` vem
+ * do GitHub ao montar: "teste-123" no instalador da aba Releases (o número da tag), "pr-251-120" no do teste de um PR
+ * (o número do PR e o da montagem), e vazio fora do GitHub (o npm run dev e o tauri dev).
+ */
+export function textoDaVersao(versao: string, instalador: string): string {
+  const doPr = /^pr-(\d+)-(\d+)$/.exec(instalador);
+  if (doPr) return `Versão ${versao} · instalador de teste do PR ${doPr[1]} (montagem ${doPr[2]})`;
+  if (instalador) return `Versão ${versao} · instalador ${instalador}`;
+  return `Versão ${versao} · sem número de instalador (montado fora do GitHub)`;
+}
+
+export const VERSAO_NA_JANELA = textoDaVersao(__VERSAO_DO_APUD__, __INSTALADOR_DO_APUD__);
 
 /** O endereço como a tela mostra (polimento da R6m-2): sem o "https://" nem a barra do fim; o link continua inteiro. */
 export const enderecoCurto = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -114,6 +129,22 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
           <Logo altura={34} titulo="apud" />
         </div>
         <p className="sb-apoio">Editor de texto acadêmico: você escreve o conteúdo, e o modelo aplica a norma.</p>
+        {/* A versão e o instalador (W27): texto que se seleciona, e o "Copiar" para mandar a quem pergunta. */}
+        <p className="sb-versao">
+          <span className="sb-versao__texto">{VERSAO_NA_JANELA}</span>
+          <Botao
+            variante="quieto"
+            altura={24}
+            onClick={() =>
+              void navigator.clipboard.writeText(VERSAO_NA_JANELA).then(
+                () => avisar({ texto: "Copiei a versão." }),
+                () => avisar({ texto: "Não consegui copiar: selecione o texto e use Ctrl+C.", erro: true }),
+              )
+            }
+          >
+            Copiar
+          </Botao>
+        </p>
         {/* Uma peça por linha (polimento da R6m-2): o nome e o que faz; a licença numa etiqueta, à direita; o endereço embaixo. */}
         <h3 className="sb-secao">Peças de outros que vêm no Apud</h3>
         <ul className="sb-pecas">
