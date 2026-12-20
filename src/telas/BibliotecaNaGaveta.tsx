@@ -13,13 +13,14 @@ import { novoIdDeReferencia, type Referencia } from "../documento/modelo";
 import { buscarNaBiblioteca, trazerParaOTrabalho, usadaEm, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { comOTrabalhoAberto, type TrabalhoAberto, type TrabalhoDaPasta } from "../biblioteca/dos-trabalhos";
 import type { EstadoDaBiblioteca, LojaDaBiblioteca } from "../biblioteca/guardada";
-import { resumoDaReferencia } from "../referencias/lista";
+import { buscarReferencias, nomeNaLista, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
 import { AbelhaDaEspera } from "../marca/Marca";
 import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { useEspera } from "../marca/espera";
 import { fraseDeUsadaEm } from "./biblioteca-da-gaveta";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
+import { Etiqueta } from "../pecas/Etiqueta";
 import { Selecionar } from "../pecas/Selecionar";
 import { Vazio } from "../pecas/Vazio";
 
@@ -67,6 +68,8 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
     [biblioteca, lidos, arquivo, nome, criadoEm, referencias],
   );
   const vistas = useMemo(() => (biblioteca ? buscarNaBiblioteca(biblioteca, doTrabalho, busca) : []), [biblioteca, doTrabalho, busca]);
+  // As obras do trabalho que a busca acha (R9b, W17): a aba lista só as que faltam, e a pessoa fica sabendo que a buscada já está aqui.
+  const jaNoTrabalho = useMemo(() => (busca.trim() ? ordenarParaGaveta(buscarReferencias([...aberto.referencias], busca)) : []), [aberto.referencias, busca]);
   const todasForaDoTrabalho = useMemo(() => (biblioteca ? buscarNaBiblioteca(biblioteca, doTrabalho, "").length : 0), [biblioteca, doTrabalho]);
 
   /** As obras entram juntas: cada uma ganha um código que não colide com o das que entraram antes dela. */
@@ -158,34 +161,54 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
                   Lendo os trabalhos
                 </p>
               )}
-              {todasForaDoTrabalho === 0 ? (
+              {todasForaDoTrabalho === 0 && !jaNoTrabalho.length ? (
                 <p className="bib-gaveta__estado">Todas as obras da biblioteca já estão neste trabalho.</p>
-              ) : vistas.length === 0 ? (
+              ) : vistas.length === 0 && !jaNoTrabalho.length ? (
                 <p className="bib-gaveta__estado">Nenhuma obra com essa busca.</p>
               ) : (
                 <ul className="bib-gaveta__lista">
                   {vistas.map((o) => {
                     const resumo = resumoDaReferencia(o.obra);
+                    const nome = nomeNaLista(o.obra, resumo);
                     const usada = fraseDeUsadaEm(usadas.get(o.codigo));
                     const escolhida = escolhidas.has(o.codigo);
                     return (
                       <li key={o.codigo} className="bib-gaveta__obra" data-escolhida={escolhida ? "" : undefined}>
-                        {selecionando && <Selecionar nome={`Escolher ${resumo.autores} (${resumo.ano})`} marcado={escolhida} aoMudar={(m) => alternar(o.codigo, m)} />}
+                        {selecionando && <Selecionar nome={`Escolher ${nome.nome} (${resumo.ano})`} marcado={escolhida} aoMudar={(m) => alternar(o.codigo, m)} />}
                         <div className="bib-gaveta__textos" onClick={selecionando ? () => alternar(o.codigo, !escolhida) : undefined}>
+                          {/* A obra sem autor aparece pelo título, com "sem autor" embaixo, como na aba "Neste trabalho" (R9b, W15). */}
                           <span className="bib-gaveta__nome">
-                            <b>{resumo.autores}</b> ({resumo.ano})
+                            <b>{nome.nome}</b> ({resumo.ano})
                           </span>
-                          <span className="bib-gaveta__titulo">{resumo.titulo}</span>
+                          <span className={nome.semAutor ? "bib-gaveta__apoio" : "bib-gaveta__titulo"}>{nome.embaixo}</span>
                           <span className="bib-gaveta__apoio">
                             {resumo.tipo}
                             {usada ? ` · ${usada}` : ""}
                           </span>
                         </div>
                         {!selecionando && (
-                          <Botao altura={28} aria-label={`Usar ${resumo.autores} (${resumo.ano}) neste trabalho`} data-dica="Usar neste trabalho" onClick={() => usar([o])}>
+                          <Botao altura={28} aria-label={`Usar ${nome.nome} (${resumo.ano}) neste trabalho`} data-dica="Usar neste trabalho" onClick={() => usar([o])}>
                             Usar
                           </Botao>
                         )}
+                      </li>
+                    );
+                  })}
+                  {/* As que já estão no trabalho vêm por último, com a marca e sem o "Usar". */}
+                  {jaNoTrabalho.map((r) => {
+                    const resumo = resumoDaReferencia(r);
+                    const nome = nomeNaLista(r, resumo);
+                    return (
+                      <li key={`t-${r.id}`} className="bib-gaveta__obra" data-no-trabalho="">
+                        <div className="bib-gaveta__textos">
+                          <span className="bib-gaveta__nome">
+                            <b>{nome.nome}</b> ({resumo.ano})
+                          </span>
+                          <span className={nome.semAutor ? "bib-gaveta__apoio" : "bib-gaveta__titulo"}>{nome.embaixo}</span>
+                          <span className="bib-gaveta__marcas">
+                            <Etiqueta>já neste trabalho</Etiqueta>
+                          </span>
+                        </div>
                       </li>
                     );
                   })}

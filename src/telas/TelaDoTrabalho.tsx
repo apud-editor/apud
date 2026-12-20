@@ -88,7 +88,7 @@ import { useObraPelaMetade } from "./obra-pela-metade";
 import { useCtrlSDoTrabalho } from "./ctrl-s";
 import { lugarDoTrabalho, moverOsRascunhos } from "./obras/rascunho-da-obra";
 import { estiloDoFormulario } from "./estilo-do-formulario";
-import { contarObrasComFalta } from "../referencias/faltam";
+import { contarObrasComFalta, obrasQueSaem } from "../referencias/faltam";
 import ColunaDeIcones from "./ColunaDeIcones";
 import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeNovoTrabalho, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
@@ -902,7 +902,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     setJanelaDeExportar({ formatoInicial: lerFormatoDeExportacao(), markdownInicial: lerOpcoesDoMarkdown(), ultimos: lerLembrancaDeExportar(salvamento.arquivo).ultimo });
     // R8f (linha 55): quantas obras deste trabalho têm a etiqueta "faltam dados" (a mesma conta da coluna Referências).
     setObrasComFalta(0);
-    void contarObrasComFalta(referencias.current, estiloDoForm).then(setObrasComFalta, () => setObrasComFalta(0));
+    // Só as obras que saem no que se exporta (R9b, W19): a "ainda não citada" não entra na conta.
+    void contarObrasComFalta(obrasQueSaem(referencias.current, textoDe(lerDocumento.current()), obrasSemCitacao.current ?? {}), estiloDoForm).then(setObrasComFalta, () => setObrasComFalta(0));
     // W6: as citações que apontam para uma obra apagada (saem como "(referência apagada)" em todos os formatos).
     setCitacoesApagadas(comandos.current?.citacoesApagadas(obrasQueExistem()) ?? 0);
   };

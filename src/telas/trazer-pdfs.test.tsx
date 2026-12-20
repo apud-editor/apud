@@ -155,7 +155,8 @@ describe("o que se desenha", () => {
     const { biblioteca } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, artigo("x", "Já tenho", "10.1590/c"), "2026-12-06T10:00:00Z");
     const t = await janelaDesenhada(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />);
     expect(t).toContain("Importar 3 obras");
-    expect(t).toMatch(/<span class="ap-etiqueta"[^>]*>já está na biblioteca<\/span>/);
+    // W22 (R9b): marcada, a etiqueta diz o que o marcado faz.
+    expect(t).toMatch(/<span class="ap-etiqueta"[^>]*>já está na biblioteca: usa a mesma<\/span>/);
     expect(t).toContain(">Importar como obra nova<");
     expect(t).toContain("Usar neste trabalho");
     const p = await janelaDesenhada(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho={false} aoTrazer={() => null} aoFechar={nada} />);

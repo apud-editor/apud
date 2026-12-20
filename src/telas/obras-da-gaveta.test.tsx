@@ -121,7 +121,9 @@ describe("a lista de obras da gaveta (R6i)", () => {
   it("o “Ver” da janela Exportar mostra só as obras com dados faltando, com “Mostrar todas” (R8f, linha 55)", async () => {
     const editora = livro("editora", "Souza", 2021, { editora: "Ática" } as Partial<Referencia>);
     const mostrarTodas = vi.fn();
-    await m.desenhar(<Lista obras={[silva, editora, lima]} estilo={estilo} soAsQueFaltam={{ aoMostrarTodas: mostrarTodas }} />);
+    // As três são citadas: saem no que se exporta (R9b, W19).
+    const citadas = new Map([["silva", 1], ["editora", 1], ["lima", 2]]);
+    await m.desenhar(<Lista obras={[silva, editora, lima]} citacoes={citadas} estilo={estilo} soAsQueFaltam={{ aoMostrarTodas: mostrarTodas }} />);
     await act(async () => {});
     // A Souza tem a editora (o único dado que o modelo mostra): não falta nada, e ela sai da lista.
     expect(resumos().map((r) => r.textContent)).toEqual([expect.stringContaining("Silva"), expect.stringContaining("Lima")]);
@@ -138,6 +140,16 @@ describe("a lista de obras da gaveta (R6i)", () => {
     await act(async () => {});
     expect(resumos()).toHaveLength(0);
     expect(document.body.querySelector(".obras-da-gaveta__filtro")?.textContent).toContain("Nenhuma obra com dados faltando");
+  });
+
+  it("W19 (R9b): o “Ver” deixa de fora a obra “ainda não citada”, que não sai no que se exporta; a marcada e a do bloco ficam", async () => {
+    const pinto = livro("pinto", "Pinto", 2017);
+    const nunes = livro("nunes", "Nunes", 2016);
+    await m.desenhar(
+      <Lista obras={[silva, lima, pinto, nunes]} citacoes={new Map([["silva", 1]])} nosBlocos={new Map([["lima", 1]])} marcas={{ pinto: "consultada" }} estilo={estilo} soAsQueFaltam={{ aoMostrarTodas: () => {} }} />,
+    );
+    await act(async () => {});
+    expect(resumos().map((r) => r.textContent)).toEqual([expect.stringContaining("Silva"), expect.stringContaining("Lima"), expect.stringContaining("Pinto")]);
   });
 
   it("a conta da janela Exportar é a mesma da etiqueta (R8f)", async () => {

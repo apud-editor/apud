@@ -45,19 +45,27 @@ export function pedacosComFaltas(pedacos: readonly PedacoDaLista[]): Array<Pedac
   return saida;
 }
 
-/** A referência pronta, com o que falta entre colchetes, em amarelo. */
-export function MarcaDaFalta({ pedacos }: { pedacos: readonly PedacoDaLista[] }) {
+/**
+ * A referência pronta, com o que falta entre colchetes, em amarelo. Com `aoIrAoCampo`, cada trecho marcado é um botão que
+ * leva ao campo daquele dado, com o foco nele (R9b, W18); recebe o nome do campo como aparece entre os colchetes.
+ */
+export function MarcaDaFalta({ pedacos, aoIrAoCampo }: { pedacos: readonly PedacoDaLista[]; aoIrAoCampo?: (nome: string) => void }) {
   const partes = pedacosComFaltas(pedacos);
   return (
     <>
       {partes.map((p, i) => {
         const { falta, ...pedaco } = p;
-        return falta ? (
+        if (!falta) return <PedacosDaLista key={i} pedacos={[pedaco]} />;
+        return (
           <mark key={i} className="form-ref__falta">
-            [{pedaco.texto}]
+            {aoIrAoCampo ? (
+              <button type="button" className="form-ref__falta-ir" data-dica="Ir ao campo" onClick={() => aoIrAoCampo(pedaco.texto)}>
+                [{pedaco.texto}]
+              </button>
+            ) : (
+              <>[{pedaco.texto}]</>
+            )}
           </mark>
-        ) : (
-          <PedacosDaLista key={i} pedacos={[pedaco]} />
         );
       })}
     </>

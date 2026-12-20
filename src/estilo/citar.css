@@ -495,9 +495,15 @@
 }
 .obras-da-gaveta__quantas {
   flex: 1 1 auto;
+  min-width: 0;
   color: var(--texto-2);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
+}
+/* Os botões do cartão nunca encolhem (R9b, W20): "Usar neste trabalho" saía cortado dos dois lados na coluna de 340 px.
+   Quem cede é a contagem, que quebra a linha. */
+.obras-da-gaveta__cartao > .ap-botao {
+  flex: none;
 }
 /* Na coluna estreita (a 1000 px), "Selecionar" fica só com o ícone. Só ele: a ordem, à esquerda, continua com o nome
    (o botão dela é o primeiro da linha; o de Selecionar, o que tem aria-pressed). */

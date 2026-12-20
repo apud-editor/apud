@@ -195,6 +195,27 @@ export function obrasDoPontoEVirgula(referencias: Referencia[], busca: string, j
   );
 }
 
+/**
+ * As obras da biblioteca que o ";" oferece (R9b, W13): as que o trabalho ainda não tem, pela mesma regra exigente do ";"
+ * (o começo do sobrenome do primeiro autor). Escolher uma a liga ao trabalho, como no "@".
+ */
+export function obrasDaBibliotecaNoPontoEVirgula(biblioteca: readonly ObraDaBiblioteca[], doTrabalho: readonly Referencia[], busca: string): ObraDaBiblioteca[] {
+  if (!simplificar(busca.trim().split(/\s+/)[0] ?? "")) return [];
+  const porId = new Map(obrasDaBibliotecaNoArroba(biblioteca, doTrabalho, busca).map((o) => [o.obra.id, o]));
+  return obrasDoPontoEVirgula([...porId.values()].map((o) => o.obra), busca).flatMap((r) => porId.get(r.id) ?? []);
+}
+
+/** As linhas da lista do ";": as obras do trabalho e, embaixo, as da biblioteca (R9b, W13). */
+export function itensDoPontoEVirgula(referencias: Referencia[], busca: string, biblioteca: readonly ObraDaBiblioteca[] = [], jaNaCitacao: ReadonlySet<string> = new Set()): ItemDoArroba[] {
+  const obras = obrasDoPontoEVirgula(referencias, busca, jaNaCitacao);
+  const itens: ItemDoArroba[] = obras.slice(0, MAXIMO_NA_LISTA).map((r) => ({ tipo: "obra", referencia: r, resumo: resumoDaReferencia(r) }));
+  const daBiblioteca = obrasDaBibliotecaNoPontoEVirgula(biblioteca, referencias, busca);
+  itens.push(...daBiblioteca.slice(0, MAXIMO_DA_BIBLIOTECA).map((o): ItemDoArroba => ({ tipo: "obra", referencia: o.obra, resumo: resumoDaReferencia(o.obra), daBiblioteca: o })));
+  const restantes = Math.max(0, obras.length - MAXIMO_NA_LISTA) + Math.max(0, daBiblioteca.length - MAXIMO_DA_BIBLIOTECA);
+  if (restantes > 0) itens.push({ tipo: "restantes", quantas: restantes });
+  return itens;
+}
+
 export interface EstadoDoArroba {
   aberta: boolean;
   itens: ItemDoArroba[];
@@ -457,6 +478,8 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
  * como texto. Enter acrescenta a obra e tira o que foi digitado; Ctrl+Z desfaz.
  */
 export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: ControleDaJanela) {
+  // As obras da biblioteca só se oferecem quando dá para trazê-las ao trabalho.
+  const bibliotecaDoPontoEVirgula = () => (controle.trazerDaBiblioteca ? controle.lerBiblioteca() : []);
   return Extension.create({
     name: "arrobaDoPontoEVirgula",
     priority: 1100,
@@ -476,21 +499,18 @@ export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: Contro
             if (antes?.citacao.tipo !== "parenteses") return false;
             const digitado = state.doc.textBetween(range.from + 1, range.to, undefined, "￼");
             const usadas = new Set(obrasDaCitacao(antes.citacao).map((o) => o.referencia));
-            return obrasDoPontoEVirgula(controle.lerReferencias(), consultaRapida(digitado).busca, usadas).length > 0;
+            // Também as obras da biblioteca que o trabalho ainda não tem (R9b, W13), pela mesma regra exigente.
+            return itensDoPontoEVirgula(controle.lerReferencias(), consultaRapida(digitado).busca, bibliotecaDoPontoEVirgula(), usadas).some((i) => i.tipo === "obra");
           },
-          items: ({ query }) => {
-            const consulta = consultaRapida(query);
-            const obras = obrasDoPontoEVirgula(controle.lerReferencias(), consulta.busca);
-            const itens: ItemDoArroba[] = obras.slice(0, MAXIMO_NA_LISTA).map((r) => ({ tipo: "obra", referencia: r, resumo: resumoDaReferencia(r) }));
-            if (obras.length > MAXIMO_NA_LISTA) itens.push({ tipo: "restantes", quantas: obras.length - MAXIMO_NA_LISTA });
-            return itens;
-          },
+          items: ({ query }) => itensDoPontoEVirgula(controle.lerReferencias(), consultaRapida(query).busca, bibliotecaDoPontoEVirgula()),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
             const { item, localizador, depois } = props;
             const alvo = citacaoAntes(editor, range.from);
             if (!alvo) return;
             if (item.tipo === "obra") {
-              const nova = acrescentarObra(alvo.citacao, item.referencia.id, localizador, depois);
+              // Uma obra só da biblioteca entra no trabalho (ligada a ela) antes de ir para a citação (W13).
+              const obra = item.daBiblioteca ? (controle.trazerDaBiblioteca?.(item.daBiblioteca) ?? item.referencia) : item.referencia;
+              const nova = acrescentarObra(alvo.citacao, obra.id, localizador, depois);
               if (!nova.ok) return;
               // Uma mudança só: tira o que foi digitado depois do ";" (e o ";") e acrescenta a obra. Ctrl+Z desfaz as duas coisas.
               const tr = editor.state.tr.delete(range.from, range.to).setNodeMarkup(alvo.pos, undefined, { dados: nova.citacao });

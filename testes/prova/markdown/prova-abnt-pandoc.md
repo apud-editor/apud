@@ -284,7 +284,7 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe [@lima2018
 }
 @thesis{freitas2017,
 	urldate = {2026-05-20},
-	author = {Freitas, Lucas Moreira},
+	author = {Freitas, Lucas Moreira de},
 	entrysubtype = {Tese (Doutorado em Serviço Social)},
 	date = {2017},
 	pagetotal = {312},

@@ -141,28 +141,33 @@ function semVirgula(texto: string): ConsultaRapida {
 }
 
 /**
- * Onde a obra fica na busca (R7u-4): 0 se um nome de autor (o sobrenome, ou o nome da entidade) começa pelo que foi
- * digitado; 1 se uma palavra do título começa assim; 2 no resto do que a busca acha (o texto está no meio de algo).
- * Com mais de uma palavra digitada, vale a melhor colocação entre elas.
+ * Onde a obra fica na busca (R7u-4; R9b, W16): 0 se um nome do primeiro autor (o sobrenome, ou o nome da entidade)
+ * começa pelo que foi digitado; 1 se é o nome de outro autor da obra ("Cunda e Silva", para "silva"); 2 se uma palavra
+ * do título começa assim; 3 no resto do que a busca acha (o texto está no meio de algo). Com mais de uma palavra
+ * digitada, vale a melhor colocação entre elas.
  */
-function colocacaoNaBusca(r: Referencia, palavras: string[]): 0 | 1 | 2 {
-  const nomes = r.autores.flatMap((a) => {
+function colocacaoNaBusca(r: Referencia, palavras: string[]): 0 | 1 | 2 | 3 {
+  const nomesDe = (a: Referencia["autores"][number]) => {
     const inteiros = nomesDoAutor(a);
     // Um sobrenome composto ("de Souza", "Silva Neto") também vale pelas palavras dele.
     return ehInstituicao(a) ? inteiros : [...inteiros, ...inteiros.flatMap((n) => n.split(/[\s-]+/))];
-  });
+  };
+  const doPrimeiro = r.autores[0] ? nomesDe(r.autores[0]) : [];
+  const dosOutros = r.autores.slice(1).flatMap(nomesDe);
   const palavrasDoTitulo = simplificar(`${r.titulo} ${r.subtitulo ?? ""}`).split(/[^\p{L}\p{N}]+/u);
-  let melhor: 0 | 1 | 2 = 2;
+  let melhor: 0 | 1 | 2 | 3 = 3;
   for (const p of palavras) {
-    if (nomes.some((n) => n.startsWith(p))) return 0;
-    if (palavrasDoTitulo.some((w) => w.startsWith(p))) melhor = 1;
+    if (doPrimeiro.some((n) => n.startsWith(p))) return 0;
+    if (dosOutros.some((n) => n.startsWith(p))) melhor = 1;
+    else if (melhor > 2 && palavrasDoTitulo.some((w) => w.startsWith(p))) melhor = 2;
   }
   return melhor;
 }
 
 /**
- * As obras que a listinha mostra: as que combinam com a busca. Com busca, primeiro as de um nome de autor que começa
- * pelo que foi digitado, depois as de uma palavra do título que começa assim, depois o resto (R7u-4). Dentro de cada
+ * As obras que a listinha mostra: as que combinam com a busca. Com busca, primeiro as cujo primeiro autor começa pelo
+ * que foi digitado, depois as de outro autor que começa assim (R9b, W16), depois as de uma palavra do título que começa
+ * assim, depois o resto (R7u-4). Dentro de cada
  * grupo, as mais citadas no trabalho primeiro (5e-4, decisão 32; `vezes`, de `vezesDasObras`) e, entre as citadas o
  * mesmo número de vezes, na ordem da gaveta (pelo autor). Sem busca, só as mais citadas e a ordem da gaveta. Nenhuma
  * obra deixa de aparecer: só muda a ordem.

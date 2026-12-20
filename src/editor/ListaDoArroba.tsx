@@ -8,7 +8,7 @@ import type { Citacao } from "../documento/modelo";
 import { acrescentarObra } from "../citacoes/leve";
 import { citacaoRapida } from "../citacoes/rapida";
 import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
-import { resumoDaReferencia } from "../referencias/lista";
+import { nomeNaLista, resumoDaReferencia } from "../referencias/lista";
 import { resumosComDistintivo } from "../referencias/distintivo";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { noPonto } from "../pecas/posicao";
@@ -90,12 +90,14 @@ function itensDoMenu(estado: EstadoDoArroba, controle: ControleDoArroba, todasAs
         grupo = quando;
       }
       const r = todasAsObras.get(item.referencia.id) ?? { autores: item.resumo.autores, ano: item.resumo.ano, titulo: item.resumo.titulo, pista: "" };
+      // A obra sem autor aparece pelo título, com "sem autor" embaixo, como na coluna Referências (R8e; R9b, W15).
+      const nome = nomeNaLista(item.referencia, r);
       saida.push({
         tipo: "item",
         id,
-        forte: r.autores,
+        forte: nome.nome,
         rotulo: `(${r.ano})${r.pista ? ` · ${r.pista}` : ""}`,
-        detalhe: r.titulo,
+        detalhe: nome.embaixo,
         ...(item.daBiblioteca ? { marca: "biblioteca" as const, marcaDica: "Está na sua biblioteca; ao citar, entra neste trabalho" } : {}),
         ...marcado,
         aoEscolher: () => controle.confirmar(i),

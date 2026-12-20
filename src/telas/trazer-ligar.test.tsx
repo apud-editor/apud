@@ -83,6 +83,8 @@ describe("trazer pela gaveta a obra que já está na biblioteca", () => {
     const [repetida] = linhas();
     expect(marcada(repetida)).toBe(true);
     expect(repetida.textContent).toContain("já está na biblioteca");
+    // W22 (R9b): a etiqueta diz o que o marcado faz.
+    expect(repetida.querySelector(".ap-etiqueta")?.textContent).toBe("já está na biblioteca: usa a mesma");
     expect(botao(repetida, "Importar como obra nova")).toBeDefined();
     await act(async () => botao(document, "Importar 2 obras").click());
     expect(l.atual().obras).toHaveLength(2);
@@ -100,6 +102,7 @@ describe("trazer pela gaveta a obra que já está na biblioteca", () => {
     const [repetida] = linhas();
     await act(async () => botao(repetida, "Importar como obra nova").click());
     expect(botao(linhas()[0], "Usar a que já está")).toBeDefined();
+    expect(linhas()[0].querySelector(".ap-etiqueta")?.textContent).toBe("já está na biblioteca: entra como nova");
     await act(async () => botao(document, "Importar 2 obras").click());
     expect(l.atual().obras).toHaveLength(3);
     expect(document.body.textContent).toContain("2 obras entraram na biblioteca e neste trabalho.");

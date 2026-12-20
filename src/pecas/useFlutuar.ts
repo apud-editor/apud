@@ -62,7 +62,8 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
       if (!ref) return;
       el.style.removeProperty("visibility");
       el.style.setProperty("max-height", "");
-      const larguraPedida = igualarAoAncora ? ref.right - ref.left : largura;
+      // O cursor é um âncora sem largura (a lista do "@", da "/" e do "#"): vale a largura pedida (R9b, W14).
+      const larguraPedida = igualarAoAncora && ref.right > ref.left ? ref.right - ref.left : largura;
       if (larguraPedida) el.style.setProperty("width", `${Math.min(larguraPedida, window.innerWidth - 2 * margem)}px`);
       const r = el.getBoundingClientRect();
       // A beira de baixo da janela é a de cima da barra de estado, quando há uma (R7u-2).

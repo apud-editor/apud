@@ -160,7 +160,8 @@ export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeU
               <span className="ob-imp__titulo">{resumo.titulo}</span>
               {onde && !semEtiquetas ? (
                 <span className="ob-imp__ja-esta">
-                  <Etiqueta>{ETIQUETA[onde]}</Etiqueta>
+                  {/* A repetida da biblioteca marcada diz o que o marcado faz (R9b, W22): usa a mesma obra, ou entra como nova. */}
+                  <Etiqueta>{podeUsarAQueJaEsta && onde === "biblioteca" && marcadas.has(i) ? `${ETIQUETA.biblioteca}: ${comoNova ? "entra como nova" : "usa a mesma"}` : ETIQUETA[onde]}</Etiqueta>
                   {podeUsarAQueJaEsta && onde === "biblioteca" && marcadas.has(i) && aoTrocarComoNova ? (
                     <Botao variante="quieto" altura={24} onClick={() => aoTrocarComoNova(i, !comoNova)}>
                       {comoNova ? "Usar a que já está" : "Importar como obra nova"}
