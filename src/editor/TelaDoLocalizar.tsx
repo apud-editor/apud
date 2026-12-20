@@ -5,7 +5,7 @@
 //   "Substituir" e "Substituir todos".
 // As palavras achadas ficam marcadas no texto pela extensão de `localizar.ts`. Esc fecha e devolve o cursor ao texto.
 
-import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { desfazerOPasso, despacharComoPasso, FRASE_DO_DESFAZER_RECUSADO } from "./historico-unico";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
@@ -51,6 +51,21 @@ export function buscaDaSelecao(editor: EditorTipTap): string {
   return /\n|\uFFFC/.test(t) ? "" : t;
 }
 
+/** W37: as larguras do cartão do Ctrl+H: a de sempre e a menor em que o que ele tem ainda cabe. */
+export const LARGURA_DO_CARTAO = 312;
+export const LARGURA_MENOR_DO_CARTAO = 256;
+/** O espaço que fica entre a ponta das linhas do texto e o cartão. */
+const FOLGA_DO_TEXTO = 8;
+
+/**
+ * W37: a largura do cartão do Ctrl+H para não cobrir a ponta das linhas: o espaço livre entre o fim das linhas e a borda
+ * direita do cartão (menos a folga), entre a menor e a de sempre. Quando nem a menor cabe (a janela muito estreita), fica a
+ * menor, e o cartão cobre o mínimo.
+ */
+export function larguraDoCartao(livre: number): number {
+  return Math.round(Math.min(LARGURA_DO_CARTAO, Math.max(LARGURA_MENOR_DO_CARTAO, livre - FOLGA_DO_TEXTO)));
+}
+
 export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFechar }: Props) {
   const [consulta, setConsulta] = useState(textoInicial);
   const [substituir, setSubstituir] = useState("");
@@ -58,6 +73,32 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
   const [ignorarAcentos, setIgnorarAcentos] = useState(false);
   const [, refazer] = useReducer((n: number) => n + 1, 0);
   const campo = useRef<HTMLDivElement>(null);
+  const cartao = useRef<HTMLDivElement>(null);
+  const [largura, setLargura] = useState(LARGURA_DO_CARTAO);
+
+  // W37: o cartão mede o espaço entre a ponta das linhas do texto e a borda direita dele, de novo quando a janela muda.
+  useLayoutEffect(() => {
+    if (modo !== "cartao") return;
+    const medir = () => {
+      const el = cartao.current;
+      if (!el || editor.isDestroyed) return;
+      const texto = editor.view.dom as HTMLElement;
+      // A ponta das linhas: a borda direita de um parágrafo do texto (sem parágrafo, a do texto menos o recuo dele).
+      const paragrafo = texto.querySelector<HTMLElement>(":scope > p");
+      const r = (paragrafo ?? texto).getBoundingClientRect();
+      if (!r.width) return;
+      const fimDasLinhas = paragrafo ? r.right : r.right - (parseFloat(getComputedStyle(texto).paddingRight) || 0);
+      setLargura(larguraDoCartao(el.getBoundingClientRect().right - fimDasLinhas));
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    const observador = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
+    observador?.observe(editor.view.dom);
+    return () => {
+      window.removeEventListener("resize", medir);
+      observador?.disconnect();
+    };
+  }, [editor, modo]);
 
   // O número "1 de 6" acompanha o texto: a cada mudança do documento.
   useEffect(() => {
@@ -224,7 +265,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
     );
   }
   return (
-    <div className="localizar localizar--cartao" role="search" aria-label="Localizar e substituir" onKeyDown={aoTeclar}>
+    <div ref={cartao} className="localizar localizar--cartao" role="search" aria-label="Localizar e substituir" onKeyDown={aoTeclar} style={largura < LARGURA_DO_CARTAO ? { width: largura } : undefined}>
       <div className="localizar__topo">
         <h2 className="localizar__titulo">Localizar e substituir</h2>
         <BotaoDeIcone nome="Fechar (Esc)" icone="fechar" altura={28} onClick={fechar} />

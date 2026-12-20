@@ -214,3 +214,12 @@ describe("substituir", () => {
     expect(tr.selection.from).toBe(a.de + "laço".length);
   });
 });
+
+describe("W37: a largura do cartão do Ctrl+H", () => {
+  it("cabe no espaço livre à direita das linhas, entre 256 e 312 px", async () => {
+    const { larguraDoCartao } = await import("./TelaDoLocalizar");
+    expect(larguraDoCartao(400)).toBe(312);
+    expect(larguraDoCartao(290)).toBe(282);
+    expect(larguraDoCartao(100)).toBe(256);
+  });
+});

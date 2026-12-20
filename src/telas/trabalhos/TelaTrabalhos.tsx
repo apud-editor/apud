@@ -564,7 +564,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       { tipo: "item", id: "renomear", rotulo: "Renomear…", icone: "renomear", atalho: "F2", aoEscolher: () => setJanela({ tipo: "renomear-pasta", pasta: p }) },
       { tipo: "separador", id: "s0" },
       { tipo: "grupo", id: "cor", rotulo: "Cor" },
-      ...CORES_DAS_PASTAS.map((c): ItemDoMenu => ({ tipo: "item", id: `cor-${c}`, rotulo: NOME_DA_COR[c], amostra: `var(--pasta-${c})`, marcado: c === cor, aoEscolher: () => mudarCor(p, c) })),
+      ...CORES_DAS_PASTAS.map((c): ItemDoMenu => ({ tipo: "item", id: `cor-${c}`, rotulo: NOME_DA_COR[c], amostra: c, marcado: c === cor, aoEscolher: () => mudarCor(p, c) })),
       { tipo: "separador", id: "s1" },
       { tipo: "item", id: "apagar", rotulo: "Apagar a pasta…", icone: "apagar", perigoso: true, aoEscolher: () => setJanela({ tipo: "apagar-pasta", pasta: p }) },
     ];

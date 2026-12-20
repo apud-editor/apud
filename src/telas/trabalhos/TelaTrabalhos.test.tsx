@@ -311,8 +311,8 @@ describe("a tela Trabalhos", () => {
     const cores = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')).map((l) => l.textContent);
     expect(cores).toEqual(["Azul", "Verde", "Âmbar", "Rosa", "Violeta", "Petróleo"]);
     // W31: cada linha mostra a amostra da cor (a cor forte da pasta, do tema).
-    const amostras = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"] .ap-menu__amostra')).map((a) => a.style.getPropertyValue("--amostra"));
-    expect(amostras).toEqual(["azul", "verde", "ambar", "rosa", "violeta", "petroleo"].map((c) => `var(--pasta-${c})`));
+    const amostras = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"] .ap-menu__amostra')).map((a) => a.dataset.cor);
+    expect(amostras).toEqual(["azul", "verde", "ambar", "rosa", "violeta", "petroleo"]);
     await clicar(linhaDoMenu("Verde"));
     await esperar();
     expect(icone()?.dataset.cor).toBe("verde");

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
 import { CampoDeTexto } from "./Campo";
@@ -20,9 +20,8 @@ export type ItemDoMenu =
       rotulo: string;
       /** O ícone da função (18 px na linha de menu). */
       icone?: NomeDeIcone;
-      /** No lugar do ícone, a amostra de uma cor (um círculo cheio; a cor de uma pasta, W31): uma variável do tema, como
-       * "var(--pasta-verde)". */
-      amostra?: string;
+      /** No lugar do ícone, a amostra de uma cor (um círculo cheio, W31): uma das cores das pastas ("verde", "ambar"…). */
+      amostra?: "azul" | "verde" | "ambar" | "rosa" | "violeta" | "petroleo";
       /** O atalho, à direita, em `texto-2` ("Alt+T"). */
       atalho?: string;
       /** Uma linha embaixo do nome, em `texto-2` (o título da obra na lista do "@"; R6i). A linha passa a ter duas linhas de altura. */
@@ -384,7 +383,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
               {it.icone ? (
                 <Icone nome={it.icone} tamanho={18} />
               ) : it.amostra ? (
-                <span className="ap-menu__amostra" style={{ "--amostra": it.amostra } as CSSProperties} aria-hidden="true" />
+                <span className="ap-menu__amostra" data-cor={it.amostra} aria-hidden="true" />
               ) : algumIcone ? (
                 <span className="ap-menu__sem-icone" aria-hidden="true" />
               ) : null}

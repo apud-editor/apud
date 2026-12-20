@@ -31,9 +31,11 @@
 .localizar--barra {
   width: 380px;
 }
-/* O cartão tem 312 px: com a borda direita a 28 px da do texto (além da barra de rolagem), ele não cobre a ponta das linhas
-   do texto de 1366 px para cima (R8d, linha 26; com 340 px, cobria 6 px a 1400 px e 23 a 1366). */
+/* O cartão tem 312 px (R8d, linha 26; com 340 px, cobria 6 px a 1400 px e 23 a 1366). W37: ainda cobria a ponta das linhas
+   a 1366 e a 1280 px (e a 1389 no Windows, com a barra de rolagem mais larga): ele mede o espaço livre e encolhe até 256 px
+   (`larguraDoCartao`, em TelaDoLocalizar.tsx, que põe a largura menor no próprio cartão), e fica a 20 px da borda (além da barra de rolagem, de 15 a 17 px). */
 .localizar--cartao {
+  right: var(--esp-20);
   width: 312px;
   flex-direction: column;
   align-items: stretch;

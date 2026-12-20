@@ -110,7 +110,22 @@
   width: 12px;
   height: 12px;
   border-radius: var(--canto-redondo);
-  background: var(--amostra);
+  background: var(--pasta-azul);
+}
+.ap-menu__amostra[data-cor="verde"]::before {
+  background: var(--pasta-verde);
+}
+.ap-menu__amostra[data-cor="ambar"]::before {
+  background: var(--pasta-ambar);
+}
+.ap-menu__amostra[data-cor="rosa"]::before {
+  background: var(--pasta-rosa);
+}
+.ap-menu__amostra[data-cor="violeta"]::before {
+  background: var(--pasta-violeta);
+}
+.ap-menu__amostra[data-cor="petroleo"]::before {
+  background: var(--pasta-petroleo);
 }
 .ap-menu__rotulo {
   flex: 1 1 auto;
