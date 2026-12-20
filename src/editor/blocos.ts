@@ -308,7 +308,13 @@ export const blocoDaPeca = (p: PecaDaAbertura): TipoDeBloco => ({ id: p.id, rotu
 export function buscarBlocos(consulta: string, pecas: readonly PecaDaAbertura[] = []): TipoDeBloco[] {
   const q = simplificar(consulta.trim());
   if (!q) return TIPOS_DE_BLOCO;
-  return [...TIPOS_DE_BLOCO.filter((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).includes(q))), ...pecasDaBarra(pecas, consulta).map(blocoDaPeca)];
+  const dosBlocos = TIPOS_DE_BLOCO.filter((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).includes(q)));
+  const dasPecas = pecasDaBarra(pecas, consulta).map(blocoDaPeca);
+  if (!dasPecas.length) return dosBlocos;
+  // R8h: uma peça da Abertura que tem o nome pedido vem antes do bloco que só o acha por outra palavra ("/folha" traz a Folha de
+  // rosto antes da Página em branco, que só a acha por "folha em branco"). Fora isso, a ordem é a de sempre.
+  const soPorOutraPalavra = (t: TipoDeBloco) => !simplificar(t.rotulo).includes(q);
+  return [...dosBlocos.filter((t) => !soPorOutraPalavra(t)), ...dasPecas, ...dosBlocos.filter(soPorOutraPalavra)];
 }
 
 export function blocoAtual(e: Editor): TipoDeBloco {

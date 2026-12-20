@@ -133,10 +133,13 @@ function ListasDoAdicionar({
 
   // As listas não pegam o foco sozinhas (são "paradas" na caixa): a primeira, ao abrir, na busca (escrever filtra, como na "/";
   // R8c, linha 30); a segunda, quando aparece. Ao voltar da segunda, quem devolve o foco é `fecharSegunda`.
-  const aberta = useRef(false);
+  // R8h, linha 79: o guarda é "a segunda acabou de fechar" (a rodada anterior tinha segunda), e não "já abri": no navegador de
+  // desenvolvimento o React roda o efeito duas vezes, e um guarda de "já abri" deixava a busca sem o cursor.
+  const tinhaSegunda = useRef(false);
   useEffect(() => {
-    if (!segunda && aberta.current) return;
-    aberta.current = true;
+    const fechouASegunda = !segunda && tinhaSegunda.current;
+    tinhaSegunda.current = !!segunda;
+    if (fechouASegunda) return;
     const t = setTimeout(() => caixa.current?.querySelector<HTMLElement>(segunda ? ".ab-listas__b [data-linha]" : ".ab-listas__a input, .ab-listas__a [data-linha]")?.focus());
     return () => clearTimeout(t);
   }, [segunda]);

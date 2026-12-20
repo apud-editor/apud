@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it, vi } from "vitest";
 import { comoNaNorma, documentoDeProva, estiloDoZotero, estilosDoApud, imagemDoDisco, mapearImagens, PASTA_TESTES } from "../../scripts/prova-lib";
 import { paraOGabarito } from "../../scripts/codigo-lib";
@@ -155,7 +155,7 @@ describe("apagar um modelo de que outro vem: o de baixo fica independente", () =
     const pasta = [arquivoDe(revistaComNota), arquivoDe(minha())];
     const antes = somado(pasta, "Minha revista.apudmodelo");
     const agora = somado(depoisDo(pasta, planoDeApagar(doApud, pasta, "Revista X.apudmodelo")), "Minha revista.apudmodelo");
-    const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+    const compilador = criarCompiladorDeTeste(raiz);
     const pdf = (m: ModeloResolvido) => {
       const n = normaDoTrabalho(m, estilosDoApud(), {});
       const doc = comoNaNorma(documentoDeProva().documento, n.modelo);

@@ -5,6 +5,7 @@ import { aberturaVazia, type Abertura } from "../documento/modelo";
 import { carregarModelo } from "../../scripts/prova-lib";
 import { opcoesDeAdicionar } from "./abertura";
 import { pecasDaAbertura } from "./pecas-da-abertura";
+import { buscarBlocos } from "../editor/blocos";
 import { pecasDaBarra } from "../editor/lista-de-inserir";
 
 const abnt = carregarModelo("abnt.txt");
@@ -38,6 +39,12 @@ describe("as peças da Abertura na lista de inserir", () => {
   it("os ids não se repetem", () => {
     const ids = pecasDaAbertura(abertura({}), abnt).map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("na “/”, quem tem o nome começado pelo que se escreveu vem antes de quem só o acha por outra palavra (R8h: “/folha” trazia a Página em branco primeiro)", () => {
+    const pecas = pecasDaAbertura(abertura({}), abnt);
+    expect(buscarBlocos("folha", pecas)[0].rotulo).toBe("Folha de rosto");
+    expect(buscarBlocos("folha", pecas).map((t) => t.rotulo)).toContain("Página em branco");
   });
 
   it("a “/” só mostra a Abertura para quem escreve o nome", () => {

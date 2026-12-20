@@ -16,7 +16,7 @@ import { aberturaVazia, dadosVazios, documentoVazio, type Bloco } from "../docum
 import { NO_DA_NOTA, blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { camposDoBloco } from "../editor/campos-da-barra";
 import { escritaDoCampo } from "../editor/escrita-do-campo-no-teste";
-import { escreverSoEsteNoBloco } from "../editor/escrever-na-barra";
+import { gravarExcecoes, selecaoDoPainel } from "../editor/PainelDoCursor";
 import { mudarOTrabalhoTodo } from "../modelos/alcance";
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { andarNaJanela, desfazer, ligarAConfiguracao, mudarConfiguracao, podeDesfazer, refazer, ultimaMarca } from "../editor/historico-unico";
@@ -256,9 +256,9 @@ describe("uma por porta de entrada", () => {
   it("a barra em “Só este” continua no histórico do editor, como um passo sozinho", () => {
     const t = abrirTrabalho({}, [paragrafo("Texto.")]);
     t.escrever("ab");
-    const bloco = blocoAjustavel(t.ed.state.doc.child(0))!;
-    const r = escreverSoEsteNoBloco(t.ed as never, t.modeloComEscolhas(), bloco, [["alinhamento", "centralizado"]]);
-    expect(r.ok).toBe(true);
+    // O caminho de verdade: o menu do campo e a página do bloco gravam a exceção pelo `gravarExcecoes` (R8h: o `escrever-na-barra` saiu).
+    const sel = selecaoDoPainel(t.ed as never)!;
+    gravarExcecoes(t.ed as never, sel, { alinhamento: "centralizado" });
     t.escrever("cd");
     desfazer(t.ed.view);
     expect(t.ed.state.doc.child(0).attrs.excecoes).toEqual({ alinhamento: "centralizado" });

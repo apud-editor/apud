@@ -12,7 +12,7 @@ import Icone from "../../pecas/Icone";
 import { Interruptor } from "../../pecas/Interruptor";
 import { CabecalhoDaGaveta } from "../moldura/GavetaDaMoldura";
 import { useParadaUnica } from "../moldura/paradas";
-import type { ModeloResolvido } from "../../modelos/tipos";
+import { NOME_DO_EM_BRANCO, type ModeloResolvido } from "../../modelos/tipos";
 import { ICONE_DO_ASSUNTO } from "../Configuracoes";
 import { ASSUNTOS, buscarRegras, type AssuntoDoIndice } from "../editor-de-modelo";
 
@@ -47,11 +47,20 @@ interface Props {
   aoEscolher?: () => void;
 }
 
+/**
+ * De onde o modelo vem, sem ele mesmo (R8h, linha 70): "ABNT", "ABNT › Minha faculdade". O Em branco, de onde todo modelo parte, só
+ * aparece quando o modelo vem direto dele (nunca para quem partiu da ABNT ou da APA).
+ */
+export function caminhoDoModelo(cadeia: readonly string[]): string[] {
+  const deCima = cadeia.slice(0, -1);
+  return deCima.length > 1 ? deCima.filter((nome) => nome !== NOME_DO_EM_BRANCO) : deCima;
+}
+
 export default function IndiceDasRegras({ deCima, modelo, alterados, atual, aoAbrir, nomeDeCima, aoEsconder, aoEscolher }: Props) {
   const [busca, setBusca] = useState("");
   const [soMudou, setSoMudou] = useState(false);
   const achados = useMemo(() => buscarRegras(deCima, modelo, busca), [deCima, modelo, busca]);
-  const cadeia = modelo.cadeia.map((c) => c.nome);
+  const cadeia = caminhoDoModelo(modelo.cadeia.map((c) => c.nome));
   const lista = useRef<HTMLDivElement>(null);
   const teclado = useParadaUnica(lista, true, 0);
   const abrir = (elemento: string, linha?: string) => {
@@ -101,7 +110,7 @@ export default function IndiceDasRegras({ deCima, modelo, alterados, atual, aoAb
         ) : (
           <>
             <p className="em-cadeia" data-dica="De onde o modelo vem: cada um muda só o que precisa do de cima.">
-              {cadeia.slice(0, -1).join(" › ")} › <b>este modelo</b>
+              {cadeia.join(" › ")} › <b>este modelo</b>
             </p>
             {soMudou && alterados.size === 0 && <p className="em-vazio">Nada mudou ainda: este modelo segue {nomeDeCima} em tudo.</p>}
             {ASSUNTOS.map((a) => {

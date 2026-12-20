@@ -3,10 +3,11 @@
 
 import type { ReactNode } from "react";
 
-export default function CartaoDeLinhas({ titulo, children, ...resto }: { titulo?: string; children: ReactNode } & React.HTMLAttributes<HTMLElement>) {
+export default function CartaoDeLinhas({ titulo, nivel = 4, children, ...resto }: { titulo?: string; /** O nível do título: 4 nas Configurações; 3 na coluna do Editor de modelo, onde o título da coluna é o 2 (R8h). */ nivel?: 3 | 4; children: ReactNode } & React.HTMLAttributes<HTMLElement>) {
+  const Titulo = nivel === 3 ? "h3" : "h4";
   return (
     <section className="cfg-grupo" aria-label={titulo} {...resto}>
-      {titulo && <h4 className="cfg-grupo-titulo">{titulo}</h4>}
+      {titulo && <Titulo className="cfg-grupo-titulo">{titulo}</Titulo>}
       <div className="cfg-cartao">{children}</div>
     </section>
   );

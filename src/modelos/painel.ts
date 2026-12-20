@@ -138,6 +138,11 @@ export interface LinhaDoPainel {
    * 17b, ideia 1). Sem ele, quando o valor é do Em branco (neutro) ou a norma escolhe em par.
    */
   daNorma?: { texto: string; norma: string };
+  /**
+   * Só no Editor de modelo (R8h): o valor que o modelo de cima dá a esta linha (o do `base`), onde `daNorma` não diz nada (a
+   * escolha em par, o valor que vem do Em branco). É com ele que a linha mostra "na ABNT: 2 cm".
+   */
+  deCima?: string;
   /** Quando o valor sai da norma: o que ela pede e a frase de aviso. */
   foraDaNorma?: ValorForaDaNorma;
   /**

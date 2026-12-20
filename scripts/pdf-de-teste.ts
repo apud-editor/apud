@@ -4,14 +4,14 @@
 import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
 import type { Documento } from "../src/documento/modelo";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "./compilador-de-teste";
 import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens, naLista, modeloComImagemDeFundo, modeloDaPessoaCom, normaDoModeloDaPessoa } from "./prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import type { ModeloResolvido } from "../src/modelos/tipos";
 import type { Pdfjs } from "../src/pdf/leitor";
 
 export const raiz = join(import.meta.dirname, "..");
-export const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+export const compilador = criarCompiladorDeTeste(raiz);
 const carregarPdfjs = () => import("pdfjs-dist/legacy/build/pdf.mjs") as unknown as Promise<Pdfjs>;
 
 /** A largura da folha A4, em pontos. */

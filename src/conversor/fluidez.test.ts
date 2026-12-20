@@ -2,8 +2,7 @@
 // vários parágrafos, no código Typst, no PDF (por sondas no Typst) e nos
 // valores prontos para o Word.
 
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { montarNoModeloDaPessoa } from "../../scripts/pdf-de-teste";
 import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
@@ -12,8 +11,7 @@ import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
 import { alturaDaLinhaEmPontos, espacoEmPontos } from "../forma/texto";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
-const raiz = join(import.meta.dirname, "..", "..");
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 const abnt = carregarNorma("abnt.txt").modelo;
 const apa = carregarNorma("apa.txt").modelo;
 const t = (texto: string) => [{ texto }];

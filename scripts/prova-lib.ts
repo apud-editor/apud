@@ -17,7 +17,8 @@ import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import type { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "./compilador-de-teste";
 import { criarMotor, citacoesDoTexto, origemDasCitacoes } from "../src/citacoes/motor";
 import { doProcessador } from "../src/conversor/com-lista";
 import { escaparTexto, pedacosParaTypst, referenciaParaTypst } from "../src/conversor/typst";
@@ -694,7 +695,7 @@ export function rodarTrabalho({ documento, escritas }: { documento: DocumentoDeA
     `}`,
   ].join("\n");
 
-  const compilador = NodeCompiler.create({ workspace: PASTA_PROVA });
+  const compilador = criarCompiladorDeTeste(PASTA_PROVA);
   const saida = compilador.tryHtml({ mainFileContent: typst });
   if (!saida.result) {
     saida.printDiagnostics();
@@ -712,7 +713,7 @@ export function rodarTrabalho({ documento, escritas }: { documento: DocumentoDeA
 
 /** Gera o PDF do documento de prova (só chamadas e referências). */
 export function gerarPdf(typst: string): Uint8Array {
-  const compilador = NodeCompiler.create({ workspace: PASTA_PROVA });
+  const compilador = criarCompiladorDeTeste(PASTA_PROVA);
   const r = compilador.compile({ mainFileContent: typst.replace(/#block\[C(\d+): /g, "#block[*$1.* ") });
   if (!r.result) throw new Error("o Typst não conseguiu gerar o PDF");
   return compilador.pdf(r.result);

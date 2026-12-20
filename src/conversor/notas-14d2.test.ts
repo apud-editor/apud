@@ -5,8 +5,7 @@
 // converge" e com a forma certa de cada lado da quebra. No fim, um estilo de
 // notas importado (14d-3), o Chicago, com as notas da pessoa no meio.
 
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it, vi } from "vitest";
 import { carregarNorma, normaComEstiloDoZotero } from "../../scripts/prova-lib";
 import { documentoVazio, type Bloco, type Citacao, type Documento, type Referencia, type Trecho } from "../documento/modelo";
@@ -14,7 +13,7 @@ import { documentoParaTypstComLista } from "./com-lista";
 
 vi.setConfig({ testTimeout: 120_000 });
 
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 
 const REFS: Referencia[] = [
   { id: "silva", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "Ana" }], titulo: "Obra da Silva", data: { ano: 2019 }, editora: "Vozes", cidade: "Petrópolis" },

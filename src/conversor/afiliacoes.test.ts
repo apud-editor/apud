@@ -3,8 +3,7 @@
 // página de título no alto do texto). A conta (afiliacoes.ts), as peças
 // (pecas.ts) e o PDF (typst.ts).
 
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import { documentoVazio, moverAutor, reordenarAutores, tirarAutor, type Abertura, type DadosDoTrabalho, type Documento, type FaixasDaFolha } from "../documento/modelo";
@@ -171,7 +170,7 @@ describe("as peças da folha", () => {
   });
 });
 
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 function compilar(typst: string, documento: Documento) {
   mapearImagens(compilador, documento);
   const r = compilador.compile({ mainFileContent: typst });

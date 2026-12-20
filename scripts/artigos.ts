@@ -19,7 +19,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "./compilador-de-teste";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { escreverArquivo } from "../src/arquivos/formato";
 import type { TipoDeTrabalho } from "../src/documento/modelo";
@@ -54,7 +54,7 @@ const chave = (r: string) =>
     .slice(0, 6)
     .join(" ");
 
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 
 for (const pasta of readdirSync(PASTA, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "saida")) {
   const dir = join(PASTA, pasta.name);

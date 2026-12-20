@@ -1,7 +1,6 @@
 // Parte 5f-5a: um PDF feito pelo próprio Apud (o Typst) também se lê: o título nos dados, o texto e o DOI.
 
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { lerObraDoPdf } from "./ler-obra";
 import type { Pdfjs } from "./leitor";
@@ -10,7 +9,7 @@ const carregar = () => import("pdfjs-dist/legacy/build/pdf.mjs") as unknown as P
 
 describe("um PDF feito pelo Typst", () => {
   it("dá o título dos dados, o DOI do texto e a primeira página", async () => {
-    const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+    const compilador = criarCompiladorDeTeste();
     const r = compilador.compile({
       mainFileContent: [
         `#set document(title: "Letramento digital na formação docente", author: "Maria Souza")`,

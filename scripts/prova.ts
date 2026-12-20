@@ -10,7 +10,7 @@
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "./compilador-de-teste";
 import { nomeDoModelo } from "../src/modelos/norma";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { escreverArquivo } from "../src/arquivos/formato";
@@ -58,7 +58,7 @@ writeFileSync(
 );
 // A página inteira pelo conversor do Apud, nas duas normas.
 {
-  const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "public", "fontes")] }] });
+  const compilador = criarCompiladorDeTeste();
   for (const [arquivo, sigla] of [["abnt.txt", "abnt"], ["apa.txt", "apa"]]) {
     const { modelo, csl } = carregarNorma(arquivo);
     const naNorma = comoNaNorma(deAntes, modelo);

@@ -7,7 +7,7 @@ import { ALINHAMENTOS_DO_TRABALHO_TODO } from "../modelos/alcance";
 import type { Excecoes } from "../documento/modelo";
 import { mudarSoEste, tirarExcecao } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
-import type { ControleDaLinha, LinhaDoPainel, SecaoDoPainel } from "../modelos/painel";
+import { ABAS, type Aba, type ControleDaLinha, type LinhaDoPainel, type Painel, type SecaoDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { NA_MARGEM, SEM_LIMITE, SOB_O_TEXTO_DA_ALINEA } from "../modelos/valores";
 import { alternarDestaque, FONTES_DO_TRABALHO, type Escrita, type ParteDoDestaque } from "./janelinha";
@@ -228,15 +228,41 @@ export function voltarSoEsteNoAlvo(alvo: { excecoes?: Excecoes }, propriedade: s
 }
 
 // ---------------------------------------------------------------------------
-// As abas
+// Os cartões (R8h: a mesma conta na página do bloco das Configurações e na coluna do Editor de modelo)
 
-/** As linhas de uma aba, de todas as seções (a do elemento e as partes: identificação e fonte da figura...). */
-export function secoesDaAba(secoes: readonly SecaoDoPainel[], aba: "aparência" | "montagem" | "opções"): Array<{ secao: SecaoDoPainel; linhas: LinhaDoPainel[] }> {
-  return secoes.map((secao) => ({ secao, linhas: secao.abas[aba] })).filter((s) => s.linhas.length > 0);
+const ROTULO_DA_ABA: Record<Aba, string> = { aparência: "Aparência", montagem: "Montagem", opções: "Opções" };
+
+/** Um cartão de linhas: o nome do grupo (Aparência, Montagem, Opções) e as linhas. */
+export interface CartaoDoPainel {
+  chave: string;
+  titulo?: string;
+  /** A seção de onde vêm as linhas (o elemento e as partes dele). */
+  secao: SecaoDoPainel;
+  linhas: LinhaDoPainel[];
+  /** O primeiro cartão da seção (o Editor de modelo põe a explicação da seção antes dele). */
+  primeiroDaSecao: boolean;
 }
 
-/** A palavra que marca, em cinza claro, o valor que a norma pede. */
-export const PADRAO_DA_NORMA = "padrão";
+/**
+ * Os cartões do painel de um elemento: um por aba de cada seção, as partes do elemento (a identificação da figura) com o
+ * nome delas. Com `semTitulo` (uma parte das regras de citação no Editor de modelo, onde o nome da parte já está no alto), um
+ * cartão por seção, sem título.
+ */
+export function cartoesDoPainel(painel: Painel, semTitulo = false): CartaoDoPainel[] {
+  if (semTitulo) {
+    return painel.secoes.map((secao) => ({ chave: secao.elemento, secao, linhas: ABAS.flatMap((a) => secao.abas[a]), primeiroDaSecao: false })).filter((c) => c.linhas.length > 0);
+  }
+  return painel.secoes.flatMap((secao, i) => {
+    const abas = ABAS.filter((a) => secao.abas[a].length > 0);
+    return abas.map((a, k) => ({
+      chave: `${secao.elemento}/${a}`,
+      titulo: i === 0 ? ROTULO_DA_ABA[a] : abas.length > 1 ? `${secao.nome} · ${ROTULO_DA_ABA[a]}` : secao.nome,
+      secao,
+      linhas: secao.abas[a],
+      primeiroDaSecao: k === 0,
+    }));
+  });
+}
 
 /** O valor de agora é o que a norma pede? (Sem a norma na linha, não há padrão.) */
 export function ehOPadraoDaNorma(valor: string, daNorma: LinhaDoPainel["daNorma"]): boolean {
@@ -250,14 +276,4 @@ export function ehOPadraoDaNorma(valor: string, daNorma: LinhaDoPainel["daNorma"
  */
 export function diferenteDaNorma(l: LinhaDoPainel, valor: string): boolean {
   return !!l.daNorma && !ehOPadraoDaNorma(valor, l.daNorma);
-}
-
-/**
- * O rótulo de uma opção da lista: o valor da norma leva "· padrão" (17b, ideia 1 da decisão 37). Quando é o valor de
- * agora, a tela marca o "padrão" por fora, em cinza claro (a lista do navegador não aceita cor só numa parte do texto).
- */
-export function rotuloDaOpcao(opcao: string, daNorma: LinhaDoPainel["daNorma"], atual?: string): string {
-  if (!ehOPadraoDaNorma(opcao, daNorma)) return opcao;
-  if (atual !== undefined && opcao.toLocaleLowerCase("pt-BR") === atual.toLocaleLowerCase("pt-BR")) return opcao;
-  return `${opcao} · ${PADRAO_DA_NORMA}`;
 }

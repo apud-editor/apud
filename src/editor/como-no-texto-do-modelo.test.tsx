@@ -33,17 +33,19 @@ describe("“como no texto” no Editor de modelo", () => {
       expect(elementosAlterados(abnt, comComoNoTexto(propriedade)).has("citacaoLonga")).toBe(true);
     });
 
-    it(`${propriedade}: a linha mostra “como no texto” e “Alterado”`, () => {
+    it(`${propriedade}: a linha mostra “como no texto” e o que o modelo de cima dá (R8h: o sinal “na ABNT 2025”, no lugar do “Alterado”)`, () => {
       const html = desenhar(comComoNoTexto(propriedade));
       const linha = new RegExp(`<div class="pc-linha[^>]*data-propriedade="${propriedade}"[\\s\\S]*?</div></div></div>`).exec(html)?.[0] ?? "";
-      expect(linha).toContain("pc-alterado");
+      expect(linha).toContain("data-diferente");
+      expect(linha).toContain("pc-fora-na-norma");
+      expect(linha).not.toContain("pc-alterado");
       expect(linha).toContain('value="como no texto"');
     });
   }
 
-  it("sem escrever nada, o item não acende e a linha não diz “Alterado”", () => {
+  it("sem escrever nada, o item não acende e a linha não tem o sinal", () => {
     const sem = porCimaDe(abnt, copia());
     expect(elementosAlterados(abnt, sem).has("citacaoLonga")).toBe(false);
-    expect(desenhar(sem)).not.toContain("pc-alterado");
+    expect(desenhar(sem)).not.toContain("pc-fora-na-norma");
   });
 });

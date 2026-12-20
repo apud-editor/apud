@@ -109,7 +109,7 @@ export function pedidoNoModelo(modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeT
  * (R3g-1). Num trabalho feito pelas telas de hoje, é a ordem da NBR 14724:
  * capa, folha de rosto, ficha catalográfica, página de título, errata, folha
  * de aprovação, dedicatória, agradecimentos, epígrafe, resumos, listas e
- * sumário, sempre o último (lugar-da-norma.ts). Todo bloco que está na Abertura sai, em
+ * sumário, sempre o último (ORDEM_DA_ABERTURA). Todo bloco que está na Abertura sai, em
  * qualquer modelo: a norma só decide o que vem num trabalho novo (paridade
  * entre as normas). Bloco de texto vazio (dedicatória sem texto, resumo sem
  * texto, errata sem linhas nem referência, lista de siglas sem pares) não sai.

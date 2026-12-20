@@ -7,7 +7,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { layoutDocument } from "docx/layout";
 import { describe, expect, it } from "vitest";
 import { estilosDoApud, mapearImagens, PASTA_TESTES } from "../../scripts/prova-lib";
@@ -17,7 +17,7 @@ import { normaDoTrabalho } from "../modelos/norma";
 import { documentoDoWordComLista } from "./com-lista";
 
 const raiz = join(import.meta.dirname, "..", "..");
-const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste(raiz);
 
 /** Sem espaços nem hífens de quebra, para achar o mesmo título nas linhas do paginador. */
 const junto = (s: string) => s.normalize("NFC").replace(/[\s­]+/g, "").toLocaleLowerCase("pt-BR");

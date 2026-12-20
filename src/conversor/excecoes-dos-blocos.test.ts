@@ -3,8 +3,7 @@
 // alinhamento da citação longa) chegando ao PDF.
 
 import { describe, expect, it } from "vitest";
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { carregarModelo, carregarNorma, documentoDeProva, mapearImagens, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
 import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import { propriedade } from "../modelos/elementos";
@@ -13,7 +12,7 @@ import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import type { Bloco, Excecoes } from "../documento/modelo";
 import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 
 /** O documento de prova com exceções nos blocos dados (pela posição no texto). */
 function prova(excecoes: Record<number, Excecoes> = {}, nota?: Excecoes): DocumentoDeAntes {

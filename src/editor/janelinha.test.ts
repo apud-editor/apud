@@ -15,15 +15,12 @@ import {
   desteBloco,
   escreverSoEste,
   escreverTodos,
-  escritaDoPersonalizar,
-  completarComUnidade,
   excecoesDoBloco,
   linhasDaFonte,
   linhasDaJanelinha,
   nomeDoBloco,
   origemDaJanelinha,
   quadroDosValores,
-  valoresDaBarra,
   type BlocoAjustavel,
 } from "./janelinha";
 
@@ -156,33 +153,9 @@ describe("as linhas da citação longa", () => {
     expect(r.personalizar?.campos[0]).toMatchObject({ propriedade: "recuo à esquerda", unidade: "cm" });
   });
 
-  it("o Personalizar… completa o número com a unidade e escreve cada campo", () => {
-    const linhas = linhasDaJanelinha(abnt, "disciplina", citacao(), "todos");
-    const p = linha(linhas, "Espaço antes e depois").personalizar!;
-    expect(escritaDoPersonalizar(p, ["6 pt", "1,5 linha"])).toEqual({
-      ok: true,
-      escrita: [
-        ["espaço antes", "6 pt"],
-        ["espaço depois", "1,5 linha"],
-      ],
-    });
-    // Campo vazio fica de fora; tudo vazio devolve o motivo.
-    expect(escritaDoPersonalizar(p, ["", "2 linhas"])).toEqual({ ok: true, escrita: [["espaço depois", "2 linhas"]] });
-    expect(escritaDoPersonalizar(p, ["", " "])).toEqual({ ok: false, erro: "Escreva o valor, como meia linha, 1,5 linha, 6 pt." });
-    const recuo = linha(linhas, "Recuo à esquerda").personalizar!;
-    expect(escritaDoPersonalizar(recuo, ["3,5"])).toEqual({ ok: true, escrita: [["recuo à esquerda", "3,5 cm"]] });
-    expect(completarComUnidade("10,5", "pt")).toBe("10,5 pt");
-    expect(completarComUnidade("meia linha")).toBe("meia linha");
-    expect(completarComUnidade("2 cm", "cm")).toBe("2 cm");
-    // Correção de 02/12/2026 (Francisco): o número sozinho no espaço vale como linhas, como no "Outro…" do Espaço.
-    expect(escritaDoPersonalizar(p, ["2", "1"])).toEqual({ ok: true, escrita: [["espaço antes", "2 linhas"], ["espaço depois", "1 linha"]] });
-    expect(completarComUnidade("0,5", "linha")).toBe("0,5 linha");
-  });
-
   it("o espaçamento entre linhas tem o Personalizar…, para os múltiplos sem botão (1,15, 1,25), como o Word", () => {
     const paragrafo = linha(linhasDaJanelinha(abnt, "disciplina", { elemento: "paragrafo", tipo: "parágrafo" }, "todos"), "Entrelinha");
     expect(paragrafo.personalizar?.ativo).toBe(false);
-    expect(escritaDoPersonalizar(paragrafo.personalizar!, ["1,15"])).toEqual({ ok: true, escrita: [["entrelinha", "1,15"]] });
     const proprio = linha(linhasDaJanelinha(abnt, "disciplina", { elemento: "paragrafo", tipo: "parágrafo", excecoes: { entrelinha: "1,15" } }, "este"), "Entrelinha");
     expect(proprio.personalizar).toMatchObject({ ativo: true, resumo: "1,15" });
   });
@@ -191,10 +164,6 @@ describe("as linhas da citação longa", () => {
     const na = (modelo: typeof abnt) => linhasDaFonte(modelo).find((l) => l.rotulo === "Tamanho")!;
     const abntPersonalizar = na(abnt).personalizar!;
     expect(abntPersonalizar.ativo).toBe(false);
-    expect(escritaDoPersonalizar(abntPersonalizar, ["10,5"])).toEqual({ ok: true, escrita: [["tamanho", "10,5 pt"]] });
-    const apaPersonalizar = na(apa).personalizar!;
-    const fonteDaApa = linhasDaFonte(apa)[0].opcoes.find((o) => o.ativa)!.rotulo;
-    expect(escritaDoPersonalizar(apaPersonalizar, ["13"])).toEqual({ ok: true, escrita: [["fonte e tamanho", `${fonteDaApa} 13 pt`]] });
   });
 
   it("um valor da pessoa passa pelo modelo: aceita 1,5 linha e 6 pt, recusa lixo com mensagem", () => {
@@ -550,20 +519,5 @@ describe("3n-4c: a legenda da figura e da tabela no ⚙", () => {
     const comExcecao = linhasDaJanelinha(abnt, "disciplina", { ...figura, excecoes: { "alinhamento da fonte": "à direita" } }, "este");
     expect(ativas(linha(comExcecao, "Alinhar a fonte"))).toEqual(["À direita"]);
     expect(linha(comExcecao, "Alinhar a fonte").deExcecao).toBe(true);
-  });
-});
-
-describe("os campos de valor da barra (R6a)", () => {
-  it("parágrafo: a letra, o tamanho, a entrelinha e o alinhamento, cada um no seu campo", () => {
-    expect(valoresDaBarra(abnt, paragrafo())).toEqual({ letra: "Times New Roman", tamanho: "12", entrelinha: "1,5", alinhamento: "justificado", textoDoAlinhamento: "justificado" });
-    expect(valoresDaBarra(apa, paragrafo())).toMatchObject({ entrelinha: "duplo", alinhamento: "esquerda" });
-  });
-
-  it("segue a exceção do bloco", () => {
-    expect(valoresDaBarra(abnt, paragrafo({ alinhamento: "centralizado" })).alinhamento).toBe("centro");
-  });
-
-  it("sem bloco, nada", () => {
-    expect(valoresDaBarra(abnt, null)).toEqual({});
   });
 });

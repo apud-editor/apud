@@ -8,7 +8,9 @@ import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
 import { Botao } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import type { NomeDeIcone } from "../pecas/funcoes";
+import { GrupoDeLigados } from "../pecas/GrupoDeLigados";
 import { Interruptor } from "../pecas/Interruptor";
+import { LETRA_DO_ESTILO } from "./letras-do-estilo";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { ehDestaqueOuPalavra, type LinhaDoPainel } from "../modelos/painel";
 import { soANorma } from "../modelos/excecoes";
@@ -74,18 +76,21 @@ export function Linha({
   const id = `pc-${l.todosEm}-${l.propriedade}`.replace(/[^\w-]+/g, "-");
   const fixa = l.situacao.tipo === "fixa" ? l.situacao : null;
   const soEste = l.temExcecao && modo === "este";
-  const alterado = !!edicao && l.origem === "este trabalho";
   // "Diferente da norma" (M-38): o valor de agora não é o que a norma deste trabalho (o modelo dele, qualquer que seja) pede.
   // O valor fica em `destaque` e em 600, e as palavras vão ao lado: "na APA: 2". Sem ponto e sem tom de erro.
-  const diferente = !soLer && !edicao && diferenteDaNorma(l, valor);
+  // No Editor de modelo (R8h) é o mesmo sinal, contra o modelo de cima: a linha que o modelo muda diz "na ABNT: 2 cm", e as que
+  // seguem o de cima não levam nada (antes, "Da ABNT" em todas).
+  const doModeloDeCima = edicao ? (l.atalho ? l.daNorma?.texto : (l.daNorma?.texto ?? l.deCima)) : undefined;
+  const diferente = !soLer && (edicao ? l.origem === "este trabalho" && doModeloDeCima !== undefined && doModeloDeCima.toLocaleLowerCase("pt-BR") !== valor.toLocaleLowerCase("pt-BR") : diferenteDaNorma(l, valor));
   // O valor do modelo, sem mais nada, não precisa de linha ("Do modelo ABNT" embaixo de tudo era ruído): a origem é um selo
   // só para o que mudou ("Deste trabalho"), para o "só este" ("Só neste parágrafo") e para o que vale para o texto todo.
   // O modelo de base ("Em branco") nunca aparece num trabalho. O que o cadeado dizia vai no nome da linha.
-  const deOndeVem = edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : soEste || (l.origem === "este trabalho" && !diferente) ? l.deOndeVem : "";
+  const deOndeVem = !edicao && (soEste || (l.origem === "este trabalho" && !diferente)) ? l.deOndeVem : "";
   const textoDaOrigem = [deOndeVem, l.doTrabalho && "vale para o texto todo"].filter(Boolean).join(" · ");
-  const mostrarOrigem = !!edicao || !!textoDaOrigem;
+  const mostrarOrigem = !!textoDaOrigem;
   // Onde o valor está guardado, quando não é na própria linha: mudar em "Títulos" muda os cinco níveis.
-  const dicaDaOrigem = !edicao && l.origem === "este trabalho" && l.onde && l.onde !== l.todosEm ? `Mudado neste trabalho, em ${nomeDoElemento(l.onde)}: vale para todos os iguais.` : l.origem === "este trabalho" ? "Mudado neste trabalho." : undefined;
+  const doutroElemento = l.origem === "este trabalho" && l.onde && l.onde !== l.todosEm;
+  const dicaDaOrigem = doutroElemento ? `Mudado ${edicao ? "neste modelo" : "neste trabalho"}, em ${nomeDoElemento(l.onde!)}: vale para todos os iguais.` : l.origem === "este trabalho" ? `Mudado ${edicao ? "neste modelo" : "neste trabalho"}.` : undefined;
   const dicaDaNorma = fixa ? `A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${soANorma(fixa.origem)}). Você pode mudar; o ${edicao ? "modelo" : "trabalho"} sai da norma neste ponto.` : undefined;
   // O que antes eram linhas de explicação embaixo (a opção que só vale para todos, a nota da regra, "a norma oferece…") vai
   // na dica do nome da linha (M-41: nada de explicação solta).
@@ -104,20 +109,14 @@ export function Linha({
         <label htmlFor={id} className="pc-rotulo" data-dica={dicaDoRotulo}>
           {rotulo}
         </label>
-        {alterado ? (
-          <span className="pc-alterado" data-dica={`O modelo ${edicao!.nome} muda este valor; o ${daOuDo(edicao!.nomeDeCima)} ${edicao!.nomeDeCima} é outro.`}>
-            {l.onde && l.onde !== l.todosEm ? `Alterado em ${nomeDoElemento(l.onde)}` : "Alterado"}
+        {mostrarOrigem && (
+          <span className={`pc-origem ${soEste ? "so-este" : ""}`} data-dica={dicaDaOrigem}>
+            {textoDaOrigem[0].toLocaleUpperCase("pt-BR") + textoDaOrigem.slice(1)}
           </span>
-        ) : (
-          mostrarOrigem && (
-            <span className={`pc-origem ${soEste ? "so-este" : ""}`} data-dica={dicaDaOrigem}>
-              {textoDaOrigem[0].toLocaleUpperCase("pt-BR") + textoDaOrigem.slice(1)}
-            </span>
-          )
         )}
-        {diferente && l.daNorma && (
-          <span className="pc-fora-na-norma" data-dica={l.foraDaNorma ? (edicao ? avisoParaOModelo(l.foraDaNorma.aviso) : l.foraDaNorma.aviso) : undefined}>
-            na {l.daNorma.norma}: {l.daNorma.texto}
+        {diferente && (edicao ? doModeloDeCima !== undefined : l.daNorma) && (
+          <span className="pc-fora-na-norma" data-dica={edicao ? (l.foraDaNorma ? avisoParaOModelo(l.foraDaNorma.aviso) : dicaDaOrigem) : l.foraDaNorma?.aviso}>
+            na {edicao ? edicao.nomeDeCima : l.daNorma!.norma}: {edicao ? doModeloDeCima : l.daNorma!.texto}
           </span>
         )}
       </div>
@@ -137,9 +136,9 @@ export function Linha({
           altura={24}
           data-voltar=""
           onClick={aoVoltar}
-          data-dica={edicao ? `Volta ao valor da ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
+          data-dica={edicao ? `Volta ao valor ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
         >
-          {edicao ? `Voltar ao da ${edicao.nomeDeCima}` : "Voltar ao do modelo"}
+          {edicao ? `Voltar ao ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : "Voltar ao do modelo"}
         </Botao>
       )}
     </div>
@@ -196,6 +195,7 @@ function Controle({
       // 3n-4c: o destaque do sumário aceita "como no título" (3n-2b): um a mais, que desliga os outros.
       const comoNoTitulo = ehDestaqueOuPalavra(l.tipo);
       const noTitulo = valor.trim().toLocaleLowerCase("pt-BR") === COMO_NO_TITULO;
+      const nome = (p: string) => p[0].toLocaleUpperCase("pt-BR") + p.slice(1);
       return (
         <div className="pc-destaque" role="group" aria-label={l.rotulo}>
           {comoNoTitulo && (
@@ -203,11 +203,20 @@ function Controle({
               Como no título
             </Interruptor>
           )}
-          {partes.map((p) => (
-            <Interruptor key={p} ligado={destaqueLigado(valor, p)} disabled={desligado} aoMudar={() => aoEscrever(destaqueDepoisDe(valor, p))}>
-              {p[0].toLocaleUpperCase("pt-BR") + p.slice(1)}
-            </Interruptor>
-          ))}
+          {naJanela ? (
+            // Na coluna do Editor de modelo (R8h): os botões B, I, U lado a lado numa faixa só, como no ⚙, em vez de um interruptor por linha.
+            <GrupoDeLigados
+              rotulo={l.rotulo}
+              desabilitado={desligado}
+              itens={partes.map((p) => ({ nome: nome(p), conteudo: LETRA_DO_ESTILO[nome(p)] ?? nome(p), ligado: destaqueLigado(valor, p), aoAlternar: () => aoEscrever(destaqueDepoisDe(valor, p)) }))}
+            />
+          ) : (
+            partes.map((p) => (
+              <Interruptor key={p} ligado={destaqueLigado(valor, p)} disabled={desligado} aoMudar={() => aoEscrever(destaqueDepoisDe(valor, p))}>
+                {nome(p)}
+              </Interruptor>
+            ))
+          )}
         </div>
       );
     }

@@ -8,6 +8,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { GrupoDeLigados } from "../pecas/GrupoDeLigados";
+import { LETRA_DO_ESTILO } from "./letras-do-estilo";
 import { Interruptor } from "../pecas/Interruptor";
 import { Janelinha } from "../pecas/Janelinha";
 import type { NomeDeIcone } from "../pecas/funcoes";
@@ -43,14 +44,6 @@ export function linhasDoEngrenagem(linhas: LinhaDaJanelinha[], bloco: BlocoAjust
 
 /** A opção que fica só nas Opções avançadas: o ⚙ mostra as três de sempre (esquerda, centro, direita), a não ser que ela seja a escolhida. */
 const SO_NAS_AVANCADAS = "Do meio para a direita";
-
-/** As letras dos interruptores de estilo, como aparecem no grupo de botões (o nome inteiro vai na dica e no leitor de tela). */
-const LETRA_DO_ESTILO: Record<string, ReactNode> = {
-  Negrito: <strong>B</strong>,
-  Itálico: <em className="aj-letra-italico">I</em>,
-  Sublinhado: <span className="aj-letra-sublinhado">U</span>,
-  Maiúsculas: <span>AA</span>,
-};
 
 const ICONE_DO_ALINHAMENTO: Record<string, NomeDeIcone> = {
   "À esquerda": "alinhar-esquerda",

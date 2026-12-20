@@ -231,30 +231,6 @@ function resumoDosCampos(campos: CampoDoPersonalizar[]): string {
   return campos.map((c) => `${c.rotulo.toLocaleLowerCase("pt-BR")} ${c.valor}`).join(", ");
 }
 
-/** O número sozinho ganha a unidade do campo; o resto vai como a pessoa escreveu. */
-export function completarComUnidade(escrito: string, unidade?: "cm" | "pt" | "linha"): string {
-  const t = escrito.trim();
-  if (!unidade || !/^\d+(?:[.,]\d+)?$/.test(t)) return t;
-  if (unidade === "linha") return `${t} ${Number(t.replace(",", ".")) < 2 ? "linha" : "linhas"}`;
-  return `${t} ${unidade}`;
-}
-
-/**
- * O que o "Personalizar…" escreve: um campo por propriedade, na ordem.
- * Campo vazio fica de fora; sem nenhum preenchido, devolve o motivo.
- */
-export function escritaDoPersonalizar(p: PersonalizarDaLinha, escritos: string[]): { ok: true; escrita: Escrita } | { ok: false; erro: string } {
-  const escrita: Escrita = [];
-  p.campos.forEach((c, i) => {
-    const t = (escritos[i] ?? "").trim();
-    if (!t) return;
-    const completo = completarComUnidade(t, c.unidade);
-    if (c.escrever) escrita.push(...c.escrever(completo));
-    else escrita.push([c.propriedade, completo]);
-  });
-  return escrita.length ? { ok: true, escrita } : { ok: false, erro: `Escreva o valor, como ${p.exemplos}.` };
-}
-
 /** O tamanho de um espaço do modelo (linhas ou pontos), ou undefined se o valor não é um espaço. */
 function tamanhoDoEspacoDe(valor: ValorNoModelo["valor"] | undefined): TamanhoDoEspaco | undefined {
   if (!valor) return undefined;
@@ -757,39 +733,4 @@ export function quadroDosValores(modelo: ModeloResolvido, tipoDeTrabalho: TipoDe
   ]
     .filter(Boolean)
     .join(" · ");
-}
-
-// ---------------------------------------------------------------------------
-// Os campos de valor da barra (R6a): a letra, o tamanho, a entrelinha e o alinhamento do bloco do cursor, cada um no seu
-// campo (R3a: sai o selo "No PDF: …"). Na R6a os campos só mostram o valor; escrever e escolher nele é da R6k.
-
-export type Alinhamento = "justificado" | "esquerda" | "centro" | "direita";
-
-export interface ValoresDaBarra {
-  letra?: string;
-  tamanho?: string;
-  entrelinha?: string;
-  alinhamento?: Alinhamento;
-  /** O texto do alinhamento, como o modelo o escreve ("justificado"). */
-  textoDoAlinhamento?: string;
-}
-
-const ALINHAMENTOS: Record<string, Alinhamento> = { justificado: "justificado", "à esquerda": "esquerda", centralizado: "centro", "ao centro": "centro", "à direita": "direita" };
-
-/** Os valores que a barra mostra para o bloco do cursor. O que o bloco não tem fica de fora (o campo fica apagado). */
-export function valoresDaBarra(modelo: ModeloResolvido, bloco: BlocoAjustavel | null): ValoresDaBarra {
-  if (!bloco) return {};
-  const ex = bloco.excecoes;
-  const tem = (p: string) => valorNoBloco(modelo, bloco.elemento, p, ex)?.texto;
-  const letra = valorEfetivo(modelo, bloco.elemento, "fonte")?.texto;
-  const tamanho = tem("tamanho")?.replace(/\s*pt$/, "");
-  const entrelinha = tem("entrelinha");
-  const textoDoAlinhamento = tem("alinhamento");
-  const alinhamento = textoDoAlinhamento ? ALINHAMENTOS[textoDoAlinhamento] : undefined;
-  return {
-    ...(letra ? { letra } : {}),
-    ...(tamanho ? { tamanho } : {}),
-    ...(entrelinha ? { entrelinha } : {}),
-    ...(alinhamento ? { alinhamento, textoDoAlinhamento } : {}),
-  };
 }

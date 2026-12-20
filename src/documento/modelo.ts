@@ -1506,7 +1506,7 @@ export function ordenarAbertura<T extends BlocoDaAbertura>(blocos: T[]): T[] {
  * as espécies, com "" para a de todas juntas), antes da primeira lista que o
  * modelo põe depois dela; uma espécie que o modelo não tem fica depois das
  * conhecidas. Serve às telas de hoje (adicionarAAbertura) e à lista do
- * trabalho (forma/lugar-da-norma.ts, R3g-1).
+ * trabalho (documento/lista.ts, R3g-1).
  */
 export function ondeEntraNaOrdem(pecas: readonly { tipo: string; especie?: string }[], nova: { tipo: string; especie?: string }, ordemDasListas?: readonly string[]): number {
   const posicao = (tipo: string) => (ORDEM_DA_ABERTURA as readonly string[]).indexOf(tipo);

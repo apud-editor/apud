@@ -3,14 +3,14 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "./compilador-de-teste";
 import { carregarPerfil, PASTA_PROVA } from "./prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { TEXTO_DE_EXEMPLO } from "../src/conversor/exemplo";
 
 const { modelo } = carregarPerfil("abnt.txt");
 const typst = documentoParaTypst(TEXTO_DE_EXEMPLO, modelo, { titulo: "Texto de exemplo" });
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 const r = compilador.compile({ mainFileContent: typst });
 if (!r.result) {
   r.printDiagnostics();

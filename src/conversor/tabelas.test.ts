@@ -1,8 +1,7 @@
 // Etapa 3l-1: a largura das colunas e o Quadro feito como tabela, na contagem
 // das ilustrações, no código Typst, no PDF e nos valores prontos para o Word.
 
-import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import type { Bloco, Documento, Figura, Tabela } from "../documento/modelo";
@@ -10,8 +9,7 @@ import { notaDoQuadro, numerarIlustracoes, textoDaReferencia } from "../modelos/
 import { fiosDaTabela, larguraDasColunas, larguraDoTextoNaPagina } from "../forma/tabelas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
-const raiz = join(import.meta.dirname, "..", "..");
-const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste();
 const abnt = carregarNorma("abnt.txt").modelo;
 const apa = carregarNorma("apa.txt").modelo;
 const t = (texto: string) => [{ texto }];

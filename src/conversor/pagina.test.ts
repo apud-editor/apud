@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
-import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { carregarNorma, imagemDoDisco, mapearImagens, PASTA_TESTES } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { cabecalhoComTituloCurto, LIMITE_DO_TITULO_CURTO, tituloCurtoDoTrabalho } from "../forma/abertura";
@@ -14,7 +14,7 @@ import { CAMPOS_DAS_PECAS, documentoVazio, type BlocoDaAbertura, type DadosDoTra
 import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 
 const raiz = join(import.meta.dirname, "..", "..");
-const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const compilador = criarCompiladorDeTeste(raiz);
 
 const abnt = carregarNorma("abnt.txt").modelo;
 const apa = carregarNorma("apa.txt").modelo;

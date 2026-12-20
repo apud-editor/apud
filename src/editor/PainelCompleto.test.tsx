@@ -28,6 +28,13 @@ const interruptor = (html: string, nome: string) => {
   return m[1].includes('checked=""');
 };
 
+/** O botão do grupo (B, I, U) com este nome está apertado? (Na coluna do Editor de modelo, R8h, o destaque é um grupo de botões.) */
+const apertado = (html: string, nome: string) => {
+  const m = new RegExp(`aria-pressed="(true|false)"[^>]*aria-label="${nome}"`).exec(html);
+  if (!m) throw new Error(`não achei o botão “${nome}”`);
+  return m[1] === "true";
+};
+
 const desenhar = (a: AlvoDoPainel | null) =>
   renderToStaticMarkup(<PainelCompleto alvo={a} base={abnt} modelo={abnt} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />);
 
@@ -99,7 +106,7 @@ describe("o painel completo", () => {
     expect(desenhar(null).length).toBeGreaterThan(50);
   });
 
-  it("no Editor de modelo: sem “só este”, o que o modelo muda é “Alterado”, e Voltar volta ao de cima (4b-6a)", () => {
+  it("no Editor de modelo: sem “só este”, o que o modelo muda diz “na ABNT 2025: 4 cm”, e Voltar volta ao de cima (4b-6a, R8h)", () => {
     const r = mudarNoModelo(abnt, modeloAPartirDe(abnt, "Faculdade X", { codigo: "m-1a2b3c4d" }), "citacaoLonga", [["recuo à esquerda", "2 cm"]]);
     if (!r.ok) throw new Error(r.erro);
     const html = renderToStaticMarkup(
@@ -109,10 +116,11 @@ describe("o painel completo", () => {
     );
     expect(html).toContain("Regras: Citação longa");
     expect(html).not.toContain("Todos os iguais");
-    expect(html).toContain("Muda o modelo Faculdade X");
-    expect(html.match(/pc-alterado/g)).toHaveLength(1);
+    expect(html).not.toContain("Muda o modelo");
+    expect(html).not.toContain("pc-alterado");
+    expect(html.match(/pc-fora-na-norma/g)).toHaveLength(1);
+    expect(html).toMatch(/pc-fora-na-norma[^>]*>na ABNT 2025: 4 cm</);
     expect(html).toContain("Voltar ao da ABNT 2025");
-    expect(html).toContain("da ABNT 2025");
     expect(html).toContain("o modelo sai da norma");
   });
 
@@ -176,13 +184,13 @@ describe("o painel completo", () => {
       </EdicaoDoModeloContexto.Provider>,
     );
     expect(interruptor(html, "Como no título")).toBe(false);
-    expect(interruptor(html, "Negrito")).toBe(true);
+    expect(apertado(html, "Negrito")).toBe(true);
   });
 });
 
 describe("os cartões do painel (R6l: as abas viraram cartões, como nas Configurações)", () => {
   const elemento = (id: string, nome: string) => alvo({ elemento: id, nome, chave: id });
-  const titulos = (html: string) => [...html.matchAll(/<h4 class="cfg-grupo-titulo">([^<]+)</g)].map((m) => m[1]);
+  const titulos = (html: string) => [...html.matchAll(/<h3 class="cfg-grupo-titulo">([^<]+)</g)].map((m) => m[1]);
 
   it("o Parágrafo tem um cartão para a Aparência e outro para as Opções, com todas as linhas, na ordem de antes", () => {
     const html = desenhar(alvo());
