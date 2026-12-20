@@ -70,7 +70,7 @@ Todo PR leva, junto com o código:
   - O Claude decide sozinho e conta no PR: pequenos ajustes, como espaçamentos, tamanhos e estados que a ficha não mostra.
   - O Claude pergunta antes: disposição, elemento importante, cor, tipografia, ícone, logo, animação ou o jeito de uma funcionalidade. Para animação ou ícone, mostra GIFs das opções.
   - O que for aprovado e valer para as próximas telas entra na ficha do sistema de design e nos documentos.
-  - A marca vale pelo kit v2 (`documentos/consulta/v2-marca-revisao.md`), não pelo protótipo.
+  - A marca vale pelo kit v3, "tinta e mel" (a regra em `documentos/consulta/v2-marca-revisao.md`, seção "A regra da marca, kit v3"), não pelo protótipo. Os ícones do programa e do .apud saem dos roteiros `scripts/icone-do-programa.ts` e `scripts/icone-do-trabalho.ts`.
   - Em decisões de UX/UI, o Claude diz o que tomou das referências do Francisco: iA Writer, Bear, Ulysses, Notion, Obsidian e Zotero (`documentos/consulta/v2-ux-referencias.md`).
   - **Medidas com nome (0e):** toda tela nova ou mexida usa as variáveis de medida do `src/tema/tema.css` (`--letra-*` para o tamanho da letra, `--canto-*` para os cantos e `--esp-*` para os espaços de 1 a 28 px). Se faltar uma medida, use a mais próxima ou crie uma variável nova no `tema.css` e diga no PR. Nenhum número solto de letra, canto ou espaço no CSS nem num `style={{…}}` (o teste de `src/tema/tema.test.ts` barra). Os valores acima de 28 px, as larguras e alturas de peças, as alturas de linha e os pesos continuam escritos onde estão.
   - Evitar avisos e linhas de explicação desnecessárias na interface.

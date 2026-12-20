@@ -1,14 +1,27 @@
-# Marca do Apud: kit completo, versão 2 (aprovada em 01/12/2026)
+# Marca do Apud: kit completo, versão 2 (aprovada em 01/12/2026), com a regra do kit v3 "tinta e mel" (20/12/2026)
 
 Continuação de claude/v2-identidade-visual.md (decisão 3). O Francisco aprovou o **favo de parágrafo com recuo e abelha maior** (quadro 22) e o nome em **Outfit Medium**. O kit completo, com aplicações, está no **quadro 23**. **A troca da marca no app entrou no plano da V2 como a parte 0d**, entre a 4a e a 4b (decisão 36 de claude/v2-modelos-configuraveis.md). **A 0d-1 (PR #76, 01/12/2026) já trocou a marca no app** (claude/estado-v2-etapa-0d.md).
 
-Canvas: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
-- quadro 23 = kit atual;
+**Kit atual: o kit v3, "tinta e mel"** (20/12/2026), no quadro "Apud: kit de marca, tinta e mel": https://claude.ai/artifact/LKidM3xLdmNqfybLAzrBPA (só o Francisco abre). A regra dele está logo abaixo, em "A regra da marca, kit v3".
+
+Canvas dos kits de antes: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
+- quadro 23 = kit v2, substituído pelo kit v3 em 20/12/2026;
 - quadro 18 = kit v1, substituído.
 
 Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235focP7
 
-> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a citação e o "onde você está" (`documentos/consulta/sistema-de-design.md`, seção 2). A regra nova da marca (o ícone do programa, o ícone do arquivo .apud e o mel único) entra neste documento na R10b. O texto abaixo não foi apagado.
+> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a citação e o "onde você está" (`documentos/consulta/sistema-de-design.md`, seção 2). A regra nova da marca entrou na R10b, logo abaixo. O texto de depois dela não foi apagado: onde ele discorda da regra nova, vale a regra nova (cada ponto que mudou tem uma nota).
+
+## A regra da marca, kit v3 "tinta e mel" (aprovada pelo Francisco em 20/12/2026)
+- **Entra:** o favo é de mel; o nome "apud" é de tinta, e branco no escuro. O mel é a cor da marca, e a tinta, a da letra.
+- **Continua:** o desenho do favo e do nome, sem mexer (`src/marca/desenho.ts`); a abelha é o ponto, uma só por tela, sem asas, listras nem carinha; o movimento.
+- **A abelha:** junto do favo, de tinta (branca no escuro); sozinha, de mel.
+- **Um mel só:** `#e8a200` no claro e `#f4b92a` no escuro, no logo, nas animações, no "Salvo" e nos ícones. Nenhum outro amarelo entra na marca. O teste `scripts/icones.test.ts` confere que o roteiro dos ícones usa o mesmo `mel` do tema.
+- **Por fundo:** no claro, favo de mel, nome e abelha de tinta (`#201e19`); no escuro, favo no mel do escuro, nome e abelha brancos; sobre o mel ou numa cor só, tudo em tinta (ou tudo em branco, sobre foto escura). O nome nunca vai em mel, e branco sobre mel não pode (2,2:1).
+- **Espaço e tamanhos:** os de antes (abaixo). A colmeia (a padronagem) fica ao lado do logo e do texto, nunca por baixo.
+- **O ícone do programa, "papel":** uma folha clara (`#fffdf7`) de cantos redondos, sem borda, solta do fundo por uma sombra leve (`#4a3a10`), com o favo de mel e a abelha de tinta. Três desenhos pelo tamanho: o grande (acima de 64 px), o médio (de 32 a 64 px, com a sombra mais forte e a abelha 1,12 vez maior) e o pequeno (16, 20 e 24 px, na grade de 16, com a sombra virando um fio de 1 px). As medidas estão no roteiro `scripts/icone-do-programa.ts`, que grava todos os arquivos. Igual nos dois temas do Windows. Há nove ícones de reserva, em outras cores, guardados no kit: não entram no programa.
+- **O ícone do arquivo .apud:** a mesma folha com o canto dobrado (folha `#fffdf7`, dobra `#f4f2ea`, borda `#a39b86`), o favo de mel e a abelha de tinta, também em 16 px (`scripts/icone-do-trabalho.ts`).
+- **Sai:** o cobalto, o azul claro e a regra "o amarelo fica fora da marca, e a abelha nunca é amarela".
 
 > **Nota (R4c, 15/12/2026).** A etapa 4 da reforma (a direção visual, `documentos/consulta/reforma-decisoes-visual.md`) mudou quatro coisas deste kit, dentro do aplicativo. O texto abaixo não foi apagado; vale como estava, fora do que as quatro notas diante dele dizem.
 > - **A letra dentro do aplicativo muda (R4a):** a IBM Plex Sans (licença OFL) troca a Open Sans (interface) e a Source Serif 4 (texto longo) da decisão "Letras" do kit (item 4, abaixo). O logo (o favo e o nome "apud" em Outfit Medium, como desenho) não muda.
@@ -29,12 +42,12 @@ Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235f
   - linha do favo com a espessura da haste (fill_ratio 0,60);
   - vão de 0,24 da largura do favo;
   - na versão vertical, vão de 150 para um favo de 1000 de altura.
-- **Cores por fundo:**
+- **Cores por fundo** (substituídas pelo kit v3, acima):
   - claro: favo cobalto, nome e abelha grafite;
   - escuro: favo azul claro, nome e abelha brancos;
   - sobre o cobalto: favo e nome brancos, abelha azul claro;
   - uma cor só: grafite ou branco.
-- **Ícone:**
+- **Ícone** (substituído pelo "papel" do kit v3, acima):
   - principal: favo branco e abelha azul claro sobre cobalto;
   - escuro: favo azul claro e abelha branca sobre grafite;
   - claro: favo cobalto e abelha grafite sobre branco.
@@ -42,10 +55,10 @@ Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235f
 
 ## A abelha (regras)
 - É sempre o ponto: nunca asas, listras ou carinha. Assim respeita a regra inicial de "sem mascote".
-- Uma só por peça, na cor de destaque.
+- Uma só por peça (a cor: kit v3, acima).
 - Pousa no fim da linha.
 - Voa em pontilhado curvo.
-- Cor:
+- Cor (substituída pelo kit v3, acima: junto do favo, de tinta; sozinha, de mel):
   - no claro, grafite no logo e cobalto na interface;
   - no escuro, branco ou azul claro;
   - sobre o cobalto, azul claro ou branco;
@@ -56,7 +69,7 @@ O Francisco lembrou que, nas animações, a colmeia é formada por **linhas de p
 - As linhas nascem da esquerda para a direita, uma por vez, na ordem de leitura. A primeira começa no recuo; cada uma leva cerca de 0,4 s.
 - **"A abelha escreve"** (padrão, também usada como carregamento; no app, desde a 0d-2, o favo se escreve uma vez e a abelha respira até a espera acabar, em vez de repetir): a abelha vai na ponta de cada linha e no fim fica como ponto final, com um pequeno quique.
 - **"Ponto final"**: as linhas se escrevem sozinhas e a abelha chega voando em curva para fechar.
-- **"Colmeia sendo escrita"** (abertura do site): as células são escritas uma a uma, e só a última, inteira e à direita do meio, ganha a abelha em cobalto.
+- **"Colmeia sendo escrita"** (abertura do site): as células são escritas uma a uma, e só a última, inteira e à direita do meio, ganha a abelha em cobalto (no kit v3, de mel).
 - **Nunca:**
   - linhas subindo e descendo, crescendo a partir do centro ou mudando de altura (vira equalizador de som);
   - abelha piscando, tremendo ou girando.
@@ -68,7 +81,7 @@ O Francisco lembrou que, nas animações, a colmeia é formada por **linhas de p
   - ambas em SVG SMIL.
   - No app, reproduzir com CSS/JS respeitando prefers-reduced-motion.
 
-## Kit v2 (quadro 23)
+## Kit v2 (quadro 23; as cores foram substituídas pelo kit v3, acima)
 1. Versões: horizontal, vertical, nome e símbolo.
 2. Ícone, com o de 16 px ampliado.
 3. Cores e contrastes:
