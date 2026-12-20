@@ -6,20 +6,20 @@ import { montagem } from "./montar-no-teste";
 describe("a Etiqueta", () => {
   const m = montagem();
 
-  it("tem a cinza, a amarela e a da pasta nas seis cores", () => {
-    expect(TONS_DA_ETIQUETA).toEqual(["cinza", "amarela", "pasta-azul", "pasta-verde", "pasta-ambar", "pasta-rosa", "pasta-violeta", "pasta-petroleo"]);
+  it("tem a cinza, a do que falta e a da pasta nas seis cores", () => {
+    expect(TONS_DA_ETIQUETA).toEqual(["cinza", "falta", "pasta-mel", "pasta-azul", "pasta-verde", "pasta-rosa", "pasta-violeta", "pasta-terra"]);
   });
 
   it("é só texto (não é botão, não tem foco) e o tom vira marca do estilo; cinza é o padrão", async () => {
     await m.desenhar(
       <>
         <Etiqueta>só neste trabalho</Etiqueta>
-        <Etiqueta tom="amarela">faltam dados</Etiqueta>
+        <Etiqueta tom="falta">faltam dados</Etiqueta>
         <Etiqueta tom="pasta-rosa">Mestrado</Etiqueta>
       </>,
     );
     const es = Array.from(m.div.querySelectorAll<HTMLElement>(".ap-etiqueta"));
-    expect(es.map((e) => e.dataset.tom)).toEqual(["cinza", "amarela", "pasta-rosa"]);
+    expect(es.map((e) => e.dataset.tom)).toEqual(["cinza", "falta", "pasta-rosa"]);
     expect(es.map((e) => e.textContent)).toEqual(["só neste trabalho", "faltam dados", "Mestrado"]);
     expect(m.div.querySelector("button")).toBeNull();
   });

@@ -218,7 +218,7 @@ export function AjustesDoBloco({
   const alvo = arrasto?.de ?? (passando !== null && podeMover(doc.maybeChild(passando)) ? passando : doCursor());
   const blocoDoAlvo = blocoAjustavel(doc.maybeChild(alvo));
   const lugarDoAlvo = folha.current && podeMover(doc.maybeChild(alvo)) ? medirBloco(editor, folha.current, alvo) : null;
-  // O ⚙ de um bloco diferente do modelo (com um "só este") fica em destaque, sem fundo e sem ponto (R6b).
+  // O ⚙ de um bloco diferente do modelo (com um "só este") fica em `mudou` (mel escuro), sem fundo e sem ponto (R6b).
   const blocoDiferente = Object.keys((doc.maybeChild(alvo)?.attrs.excecoes as Record<string, string> | null | undefined) ?? {}).length > 0;
   const modelo = titulos.modelo;
 

@@ -85,15 +85,16 @@
 .ob-imp__linha > .ap-selecionar {
   flex: none;
 }
-/* "Conferir ›" em destaque: a letra da ação, com a seta que diz que abre a obra. */
+/* "Conferir ›": a letra da ação, em tinta e peso 600, com a seta que diz que abre a obra. */
 .ob-imp__conferir {
   display: flex;
   flex: none;
   align-self: center;
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ob-imp__conferir > .ap-botao {
   color: inherit;
+  font-weight: 600;
   gap: var(--esp-2);
 }
 .ob-imp__obra {
@@ -131,7 +132,7 @@
   padding: var(--esp-10) var(--esp-14);
   border-radius: var(--canto-8);
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
   font-weight: 500;

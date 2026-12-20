@@ -95,14 +95,15 @@
 .pc-origem + .pc-fora-na-norma {
   margin-left: 0;
 }
-/* "Diferente da norma" (M-38): o valor em `destaque` e em 600, sem tom de erro. */
-.pc-linha[data-diferente] .pc-rotulo {
-  color: var(--destaque);
-}
+/* "Diferente da norma" (M-38; etapa 10): só o valor que a pessoa mudou fica em `mudou` (mel escuro) e peso 700, sem tom de
+   erro; o nome da regra fica em `texto`, como os outros. O valor é o que está escrito no campo, o "Sim"/"Não" do interruptor,
+   a opção escolhida entre poucas e o botão ligado do grupo (B, I, U). */
 .pc-linha[data-diferente] .ap-campo__entrada,
-.pc-linha[data-diferente] .ap-interruptor__nome {
-  color: var(--destaque);
-  font-weight: 600;
+.pc-linha[data-diferente] .ap-interruptor__nome,
+.pc-linha[data-diferente] .ap-escolha__opcao[aria-checked="true"],
+.pc-linha[data-diferente] .ap-grupo-de-ligados__botao[aria-pressed="true"] {
+  color: var(--mudou);
+  font-weight: 700;
 }
 .pc-linha.so-ler .pc-rotulo,
 .pc-linha.so-ler .pc-origem {

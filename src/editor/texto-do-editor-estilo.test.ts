@@ -15,14 +15,15 @@ describe("o texto e os blocos (R6b)", () => {
     expect(texto).toMatch(/var\(--texto-paragrafo\)/);
     expect(texto).not.toMatch(/--modelo|entrelinha/);
   });
-  it("o bloco selecionado usa o contorno do sistema (borda de 1 px e halo) e a alça não tem mais o contorno tracejado do mouse", () => {
-    expect(css).toMatch(/\.texto\.ProseMirror-focused > \.bloco-selecionado[^{]*\{[^}]*box-shadow: var\(--contorno-selecao\)/);
+  it("o bloco selecionado usa a moldura do bloco (1 px em `moldura-do-bloco`, sem halo; etapa 10) e a alça não tem mais o contorno tracejado do mouse", () => {
+    expect(css).toMatch(/\.texto\.ProseMirror-focused > \.bloco-selecionado[^{]*\{[^}]*box-shadow: var\(--contorno-bloco\)/);
     expect(css).not.toMatch(/\.bloco-sobre[^{]*\{[^}]*dashed/);
   });
-  it("a citação no texto: fundo citacao, letra destaque, canto de 4 px, sem ocupar espaço", () => {
+  it("a citação no texto: fundo citacao (o marca-texto de mel), letra em tinta e peso 600, canto de 4 px, sem ocupar espaço", () => {
     const r = regra(":is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada)");
     expect(r).toMatch(/background: var\(--citacao\)/);
-    expect(r).toMatch(/color: var\(--destaque\)/);
+    expect(r).toMatch(/color: var\(--texto\)/);
+    expect(r).toMatch(/font-weight: 600/);
     expect(r).toMatch(/border-radius: var\(--canto-4\)/);
   });
   it("a quebra de página é uma linha tracejada fina na cor quebra", () => {

@@ -1019,7 +1019,7 @@ export function extensoesDoApud(
 
 /**
  * A célula do cursor (R6c, reforma-decisoes-visual.md, seção 7, "Escrever"): ganha a classe `celula-do-cursor`, e o estilo
- * a desenha com o contorno interno de 2 px em `destaque` enquanto o texto tem o foco. Com várias células selecionadas, quem
+ * a desenha com o contorno interno de 2 px em tinta enquanto o texto tem o foco. Com várias células selecionadas, quem
  * marca é a seleção da tabela (`selectedCell`).
  */
 export const CelulaDoCursor = Extension.create({

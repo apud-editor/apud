@@ -72,7 +72,7 @@ describe("o estilo das peças comuns (R5e-1)", () => {
   it("o tema.css não declara mais nenhuma variável de antes da reforma, e as do sistema de design continuam lá", () => {
     const declaradas = new Set([...semComentarios(temaComComentarios).matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
     expect([...antes].filter((v) => declaradas.has(v))).toEqual([]);
-    for (const v of ["--canto-8", "--esp-8", "--letra-base", "--fundo", "--destaque", "--altura-32", "--sombra-relevo", "--logo"]) expect(declaradas.has(v), v).toBe(true);
+    for (const v of ["--canto-8", "--esp-8", "--letra-base", "--fundo", "--principal", "--mel", "--altura-32", "--sombra-relevo", "--logo"]) expect(declaradas.has(v), v).toBe(true);
     expect(antes.size).toBeGreaterThan(60);
   });
 

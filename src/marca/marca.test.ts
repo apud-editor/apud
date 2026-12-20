@@ -79,12 +79,13 @@ describe("logo e símbolo", () => {
     for (const h of [renderToStaticMarkup(createElement(Logo, { altura: 32 })), renderToStaticMarkup(createElement(Simbolo, { altura: 34 }))]) {
       expect(h).not.toMatch(/#[0-9a-fA-F]{3,6}/);
     }
-    expect(css).toContain("var(--logo)");
-    expect(css).toContain("var(--destaque)");
-    expect(tema).toMatch(/--logo: #262626/);
+    // Etapa 10 (o kit "tinta e mel"): o favo é de mel; o nome e a abelha, junto do favo, de tinta (branco no escuro).
+    expect(css).toMatch(/\.mk-linha \{\s*fill: var\(--mel\);/);
+    expect(css).toMatch(/\.mk-abelha \{\s*fill: var\(--logo\);/);
+    expect(tema).toMatch(/--logo: #201e19/);
     expect(tema).toMatch(/--logo: #ffffff/);
-    expect(tema).toMatch(/--destaque: #1248d2/);
-    expect(tema).toMatch(/--destaque: #8eabff/);
+    expect(tema).toMatch(/--mel: #e8a200/);
+    expect(tema).toMatch(/--mel: #f4b92a/);
   });
 });
 

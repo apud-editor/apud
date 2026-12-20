@@ -13,7 +13,7 @@
 //   b) `citacaoAcompanha`, `ligarCitacaoAcompanha`, `desligarCitacaoAcompanha`: "Citação longa acompanha o texto".
 //   c) `igualar`: tira as mudanças da pessoa naquela propriedade, no texto.
 //   d) `iguaisAPartirDoSoEste`: "Iguais" a partir de um bloco com "só este".
-//   e) `oQueMuda`: o que muda e o que fica, com os nomes (para a barra azul na margem e a frase do menu).
+//   e) `oQueMuda`: o que muda e o que fica, com os nomes (para a barra de mel na margem e a frase do menu).
 //   f) `oQueIgualar`: o que o "Igualar" desfaz, com os nomes (o botão do menu) (R6k-4).
 //
 // O alinhamento (R6k-4, conferido no PDF): o título e a figura têm a posição deles, e a tabela o alinhamento das células
@@ -318,7 +318,7 @@ export interface QueFica {
 }
 
 export interface OQueMuda {
-  /** Os blocos do texto que mudam (índices em `documento.blocos`): a barra azul na margem. */
+  /** Os blocos do texto que mudam (índices em `documento.blocos`): a barra de mel na margem. */
   mudam: number[];
   /** O que fica de fora, com o nome: a frase do menu. */
   ficam: QueFica[];

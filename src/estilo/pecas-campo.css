@@ -37,10 +37,10 @@
   padding-right: var(--esp-4);
 }
 
-/* Com o foco: a borda em destaque e mais 1 px de destaque em volta. */
+/* Com o cursor: a borda em tinta, com o halo de mel de 3 px em volta. */
 .ap-campo:is(:focus-within, [data-forcar~="foco"]) {
-  border-color: var(--destaque);
-  box-shadow: 0 0 0 1px var(--destaque);
+  border-color: var(--texto);
+  box-shadow: var(--contorno-campo);
 }
 
 /* O que falta numa obra (R6j, escolha do Francisco): um ponto amarelo depois do nome do campo; a caixa fica igual às outras. */

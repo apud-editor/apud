@@ -27,9 +27,13 @@
 .em-cabecalho .em-origem > * {
   flex: none;
 }
+/* "Usado em N trabalhos": a ligação (etapa 10), em tinta, peso 600, com o sublinhado de 2 px em `mel`, a 4 px da letra. */
 .em-cabecalho .em-origem .ap-botao {
-  color: var(--destaque);
+  color: var(--texto);
   font-size: var(--letra-apoio);
+  font-weight: 600;
+  text-decoration: underline 2px var(--mel);
+  text-underline-offset: 4px;
 }
 .em-usado-lista {
   margin: 0;
@@ -49,12 +53,12 @@
   border-bottom: 0;
 }
 
-/* O rodapé: "Texto de exemplo" à esquerda e, à direita, quantas mudanças faltam salvar (em `destaque` quando há). */
+/* O rodapé: "Texto de exemplo" à esquerda e, à direita, quantas mudanças faltam salvar (em tinta e peso 600 quando há). */
 .em-pe .em-pe__mudancas {
   font-variant-numeric: tabular-nums;
 }
 .em-pe .em-pe__mudancas[data-mudou] {
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
 
@@ -109,11 +113,11 @@
   overflow-y: auto;
   padding: var(--esp-8) var(--esp-8) var(--esp-16);
 }
-/* O número de mudanças: em `destaque`, sem fundo (o do filtro e o de cada assunto). */
+/* O número de mudanças: em tinta, sem fundo (o do filtro e o de cada assunto). */
 .em-numero {
   flex: none;
   min-width: var(--esp-16);
-  color: var(--destaque);
+  color: var(--texto);
   font-size: var(--letra-etiqueta);
   line-height: var(--letra-etiqueta-linha);
   font-weight: 600;
@@ -163,6 +167,7 @@
   min-width: 0;
 }
 .em-item {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -184,16 +189,26 @@
 .em-item:hover:not(:disabled) {
   background: var(--hover);
 }
+/* O elemento que o modelo muda: o nome em tinta, peso 600 (só o valor, na regra, fica em `mudou`). */
 .em-item[data-mudou] {
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }
+/* Onde você está (etapa 10): sem fundo, letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da coluna
+   (a lista tem 8 px de margem). */
 .em-item[data-marcado] {
-  background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
+  font-weight: 600;
 }
-.em-item[data-marcado]:hover:not(:disabled) {
-  background: var(--hover-marcado);
+.em-item[data-marcado]::before {
+  content: "";
+  position: absolute;
+  top: var(--esp-4);
+  bottom: var(--esp-4);
+  left: calc(var(--esp-8) * -1);
+  width: 3px;
+  border-radius: 0 var(--esp-2) var(--esp-2) 0;
+  background: var(--mel);
 }
 .em-item:focus-visible {
   outline: var(--contorno-foco);
@@ -225,7 +240,7 @@
 /* A regra que a busca levou o olho até ela: um contorno por um instante. */
 .pc-linha.pc-achada {
   border-radius: var(--canto-8);
-  box-shadow: 0 0 0 2px var(--destaque);
+  box-shadow: var(--contorno-selecao);
 }
 /* Os cartões que não são linhas do painel (Como citar, estilo, instituição, imagem de fundo). */
 .em-cartao-solto {

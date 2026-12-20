@@ -1,6 +1,7 @@
-/* A abelha dentro da interface (0d-2). Regras do kit (claude/v2-marca-revisao.md):
-   a abelha é sempre o ponto (nada de asas, listras ou carinha), na cor de
-   destaque (cobalto; azul claro no escuro), nunca em cor de aviso; movimento
+/* A abelha dentro da interface (0d-2). Regras do kit (documentos/consulta/v2-marca-revisao.md):
+   a abelha é sempre o ponto (nada de asas, listras ou carinha). Etapa 10 (o kit
+   "tinta e mel"): junto do favo, a abelha é de tinta (`--logo`); sozinha, é de mel
+   (`--mel`); nunca em cor de aviso. O favo é de mel. Movimento
    calmo; nada pisca, treme ou gira; nunca linhas subindo e descendo. Quem pediu
    "reduzir movimento" (Preferências › Aparência, que começa como o Windows) vê
    tudo parado e pronto (todo o movimento fica em regras que levam
@@ -24,13 +25,18 @@
   flex: none;
   overflow: visible;
 }
+/* O carregando grande: as linhas do favo em mel e a abelha, junto do favo, em tinta. Dentro de um botão, tudo na cor da
+   letra do botão. */
 .mk-e-linha {
-  fill: var(--destaque);
+  fill: var(--mel);
 }
 .mk-e-abelha {
-  fill: var(--destaque);
+  fill: var(--logo);
   transform-box: fill-box;
   transform-origin: center;
+}
+.ap-botao :is(.mk-e-linha, .mk-e-abelha) {
+  fill: currentColor;
 }
 .mk-escrevendo-dentro {
   margin-right: var(--esp-2);
@@ -145,7 +151,7 @@
   width: 4px;
   height: 3px;
   border-radius: 1.5px;
-  background: var(--destaque);
+  background: var(--icone); /* as palavrinhas, em tinta; a abelha sozinha, em mel */
 }
 .mk-palavra-0 {
   left: 0;
@@ -163,7 +169,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--destaque);
+  background: var(--mel);
   translate: 20px 0;
 }
 :where(html:not([data-movimento="reduzido"])) .mk-palavra-0 {
@@ -398,7 +404,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--destaque);
+  background: var(--mel);
   /* Salvando (ou tentando de novo): o ponto está lá, mas apagado. */
   opacity: 0.3;
   scale: 0.85;
@@ -432,10 +438,10 @@
 /* ---------- O favo apagado, das telas vazias ---------- */
 
 .mk-a-linha {
-  /* Um tom bem claro do destaque; a segunda linha é para o navegador sem color-mix. */
+  /* Um tom bem claro do mel; a segunda linha é para o navegador sem color-mix. */
   fill: var(--marcado);
-  fill: color-mix(in srgb, var(--destaque) 20%, var(--superficie));
+  fill: color-mix(in srgb, var(--mel) 20%, var(--superficie));
 }
 .mk-a-abelha {
-  fill: var(--destaque);
+  fill: var(--mel);
 }

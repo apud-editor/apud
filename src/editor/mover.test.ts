@@ -39,7 +39,7 @@ describe("para onde o mouse leva o bloco", () => {
     expect(ficaNoMesmoLugar(2, 4)).toBe(false);
   });
 
-  it("a linha cobalto fica logo abaixo do bloco de cima, ou logo acima do primeiro", () => {
+  it("a linha de mel fica logo abaixo do bloco de cima, ou logo acima do primeiro", () => {
     expect(alturaDaLinha(faixas, 0)).toBe(0 - MEIA_MARGEM);
     expect(alturaDaLinha(faixas, 1)).toBe(30 + MEIA_MARGEM);
     expect(alturaDaLinha(faixas, 4)).toBe(3 * 48 + 30 + MEIA_MARGEM);

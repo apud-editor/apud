@@ -15,8 +15,8 @@ import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGI
  *   o ponto mora no favo (é a abelha).
  * - `Simbolo`: só o favo (cabeçalho do editor).
  *
- * Cores: favo na cor de destaque (cobalto; azul claro no escuro); nome e
- * abelha na cor da logo (grafite; branco no escuro).
+ * Cores (etapa 10, o kit "tinta e mel"): favo em mel (`--mel`); nome e
+ * abelha, junto do favo, na cor da logo (tinta; branco no escuro).
  *
  * A animação acontece quando o elemento de fora com a classe `mk-gatilho`
  * recebe o mouse ou o foco do teclado, e não acontece para quem pediu menos
@@ -254,8 +254,8 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
  * acabou), a página se encaixa na colmeia (`terminarAEscrita`) e o desenho avisa
  * `aoTerminar`: só então quem espera mostra o resultado (as páginas da Prévia).
  * Parado e pronto (o favo) para quem pediu menos movimento. É só enfeite: o texto
- * ao lado diz o que acontece. Cores: favo e abelha na cor de destaque; dentro de
- * um botão, na cor do texto.
+ * ao lado diz o que acontece. Cores: favo em mel e a abelha, junto dele, em
+ * tinta (`--logo`); dentro de um botão, tudo na cor da letra do botão.
  */
 export function Escrevendo({ altura, pronto = false, aoTerminar, curto = false }: { altura: number; pronto?: boolean; aoTerminar?: () => void; curto?: boolean }) {
   const c = CAIXA_DO_FAVO;

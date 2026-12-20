@@ -34,14 +34,14 @@ describe("o CSS do modo foco", () => {
     expect(regra(".texto.modo-foco .foco-frase")).toContain("color: var(--texto)");
   });
 
-  it("as citações perdem o fundo: `destaque` na frase do cursor e `foco-citacao-fora` no resto", () => {
+  it("as citações perdem o fundo: `mudou` (mel escuro, etapa 10) na frase do cursor e `foco-citacao-fora` no resto", () => {
     const fora = css.match(/\.texto\.modo-foco :is\(\.citacao, \.referencia-cruzada, \.nota-de-rodape\),[^{]*\{([^}]*)\}/)?.[1] ?? "";
     expect(fora).toContain("background: none");
     expect(fora).toContain("box-shadow: none");
     expect(fora).toContain("color: var(--foco-citacao-fora)");
     const dentro = css.match(/\.texto\.modo-foco \.foco-frase:is\(\.citacao, \.referencia-cruzada, \.nota-de-rodape\),[^{]*\{([^}]*)\}/)?.[1] ?? "";
-    expect(dentro).toContain("color: var(--destaque)");
-    // A citação com aviso (amarela) e a apagada (vermelha) também ficam sem fundo.
+    expect(dentro).toContain("color: var(--mudou)");
+    // A citação com aviso (lavanda) e a apagada (vermelha) também ficam sem fundo.
     expect(css).toContain(".texto.modo-foco :is(.citacao, .referencia-cruzada).aviso-grave");
   });
 

@@ -20,8 +20,8 @@ export type ItemDoMenu =
       rotulo: string;
       /** O ícone da função (18 px na linha de menu). */
       icone?: NomeDeIcone;
-      /** No lugar do ícone, a amostra de uma cor (um círculo cheio, W31): uma das cores das pastas ("verde", "ambar"…). */
-      amostra?: "azul" | "verde" | "ambar" | "rosa" | "violeta" | "petroleo";
+      /** No lugar do ícone, a amostra de uma cor (um círculo cheio, W31): uma das cores das pastas ("mel", "verde"…). */
+      amostra?: "mel" | "azul" | "verde" | "rosa" | "violeta" | "terra";
       /** O atalho, à direita, em `texto-2` ("Alt+T"). */
       atalho?: string;
       /** Uma linha embaixo do nome, em `texto-2` (o título da obra na lista do "@"; R6i). A linha passa a ter duas linhas de altura. */

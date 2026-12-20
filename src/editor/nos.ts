@@ -252,8 +252,8 @@ const figura = (controles: ControlesDosNos) =>
           } else {
             quadro.className = "figura-imagem sem-imagem";
             quadro.textContent = id
-              ? "Atenção: a imagem desta figura não está no arquivo. Use “Trocar imagem”, na faixa azul acima do texto, para escolher de novo."
-              : "Esta figura ainda não tem imagem. Use “Trocar imagem”, na faixa azul acima do texto.";
+              ? "Atenção: a imagem desta figura não está no arquivo. Use “Trocar imagem”, na barra acima do texto, para escolher de novo."
+              : "Esta figura ainda não tem imagem. Use “Trocar imagem”, na barra acima do texto.";
           }
         };
         desenhar();

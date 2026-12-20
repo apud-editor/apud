@@ -8,6 +8,8 @@ Canvas: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
 
 Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235focP7
 
+> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a citação e o "onde você está" (`documentos/consulta/sistema-de-design.md`, seção 2). A regra nova da marca (o ícone do programa, o ícone do arquivo .apud e o mel único) entra neste documento na R10b. O texto abaixo não foi apagado.
+
 > **Nota (R4c, 15/12/2026).** A etapa 4 da reforma (a direção visual, `documentos/consulta/reforma-decisoes-visual.md`) mudou quatro coisas deste kit, dentro do aplicativo. O texto abaixo não foi apagado; vale como estava, fora do que as quatro notas diante dele dizem.
 > - **A letra dentro do aplicativo muda (R4a):** a IBM Plex Sans (licença OFL) troca a Open Sans (interface) e a Source Serif 4 (texto longo) da decisão "Letras" do kit (item 4, abaixo). O logo (o favo e o nome "apud" em Outfit Medium, como desenho) não muda.
 > - **O vermelho entra no kit, só para as ações perigosas** (apagar, sem volta; R4b-4 e R4b-5): #C83C3C no tema claro e #F28B82 no escuro, com a letra do botão em #3B0A0A no escuro. Ele nunca entra como cor da marca nem em avisos comuns; a decisão "amarelo, vermelho e verde ficam fora da marca" (item 3 do kit) continua valendo para a marca, e passa a valer com esta exceção para o aplicativo.

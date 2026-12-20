@@ -1,8 +1,9 @@
 // A abelha na interface (0d-2): o favo se escrevendo (Prévia, botão do PDF), o
 // ponto ao lado do "Salvo" e o favo apagado das telas vazias. Confere o desenho,
-// os estados e as regras do kit (claude/v2-marca-revisao.md): a abelha é sempre
-// o ponto, na cor de destaque, sem pisca, tremor, giro nem linhas subindo e
-// descendo, e parada para quem pediu menos movimento.
+// os estados e as regras do kit (documentos/consulta/v2-marca-revisao.md): a abelha é
+// sempre o ponto, de tinta junto do favo e de mel sozinha (etapa 10, o kit "tinta e
+// mel"), sem pisca, tremor, giro nem linhas subindo e descendo, e parada para quem
+// pediu menos movimento.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -216,8 +217,8 @@ describe("o favo apagado (telas vazias)", () => {
     expect(conta(html, 'class="mk-a-linha"')).toBe(5);
     expect(conta(html, 'class="mk-a-abelha"')).toBe(1);
     expect(html).toContain('aria-hidden="true"');
-    expect(css).toMatch(/\.mk-a-abelha\s*\{\s*fill:\s*var\(--destaque\)/);
-    expect(css).toMatch(/\.mk-a-linha\s*\{[^}]*color-mix\(in srgb, var\(--destaque\) 20%/);
+    expect(css).toMatch(/\.mk-a-abelha\s*\{\s*fill:\s*var\(--mel\)/);
+    expect(css).toMatch(/\.mk-a-linha\s*\{[^}]*color-mix\(in srgb, var\(--mel\) 20%/);
     // Nada em .mk-a-* se mexe.
     const [, resto] = css.split("O favo apagado, das telas vazias");
     expect(resto).not.toMatch(/animation|transition|@keyframes/);
@@ -271,10 +272,23 @@ describe("as regras do kit para a abelha na interface", () => {
     expect(css).not.toMatch(/\.mk-e-linha[^}]*scale/);
   });
 
-  it("as cores vêm do tema: o destaque, nunca uma cor fixa nem amarelo (e nenhuma regra do botão .btn de antes da reforma)", () => {
+  it("as cores vêm do tema, nunca uma cor fixa nem outro amarelo (e nenhuma regra do botão .btn de antes da reforma)", () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(css).not.toMatch(/yellow|amarel|gold|orange/i);
     expect(css).not.toMatch(/\.btn\b/);
+    // Nunca a cor de um aviso (o que falta, o perigo, o Localizar) nem a cor que saiu na etapa 10.
+    expect(css).not.toMatch(/var\(--(falta-|perigo|achado|destaque|citacao|mudou)/);
+  });
+
+  it("etapa 10: junto do favo, a abelha é de tinta (--logo); sozinha, é de mel; o favo é de mel", () => {
+    const regra = (seletor: string) => css.match(new RegExp(`(?:^|\\n)${seletor.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";
+    expect(regra(".mk-e-linha")).toMatch(/fill: var\(--mel\)/); // o carregando grande: o favo
+    expect(regra(".mk-e-abelha")).toMatch(/fill: var\(--logo\)/); // e a abelha junto dele
+    expect(regra(".mk-palavra")).toMatch(/background: var\(--icone\)/); // o carregando pequeno: as palavrinhas em tinta
+    expect(regra(".mk-palavras-abelha")).toMatch(/background: var\(--mel\)/); // e a abelha sozinha
+    expect(regra(".mk-ponto")).toMatch(/background: var\(--mel\)/); // o "Salvo"
+    // Dentro de um botão, o carregando grande fica na cor da letra do botão.
+    expect(css).toMatch(/\.ap-botao :is\(\.mk-e-linha, \.mk-e-abelha\) \{\s*fill: currentColor;/);
   });
 });
 

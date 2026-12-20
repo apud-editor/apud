@@ -272,7 +272,7 @@ function EditorAberto({
       </button>
       <div className="md-cabecalho__linha" data-tauri-drag-region>
         <h1 className="em-titulo">{doApud ? `Modelo: ${nomeDeCima}` : `Modelo: ${nome}`}</h1>
-        <Etiqueta tom="pasta-azul">Editando</Etiqueta>
+        <Etiqueta tom="cinza">Editando</Etiqueta>
         <span className="md-cabecalho__resto" data-tauri-drag-region />
         <Botao disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} data-dica="Desfaz as mudanças desde a última vez que o modelo foi salvo">
           Descartar

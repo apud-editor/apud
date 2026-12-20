@@ -4,15 +4,17 @@ import { CORES, contraste, misturar, type Tema } from "./contraste";
 // O contraste dos pares de cor que as peças usam, nos dois temas: o texto fica em 4,5:1 ou mais, e a borda de controle
 // (e o ícone, e o contorno de foco) em 3:1 ou mais. Cada par vem de um arquivo de src/estilo/pecas-*.css ou de uma tela
 // refeita na etapa 6 (moldura.css, R6a; na R6m-1: janelas-da-escrita, janelinhas-do-texto, configuracoes-dados,
-// notas-e-fora-da-norma e abertura-adicionar, que só usam pares de texto, texto-2, superficie, campo, destaque e perigo).
+// notas-e-fora-da-norma e abertura-adicionar, que só usam pares de texto, texto-2, superficie, campo, texto e perigo).
 // O amarelo do campo que falta (falta-faixa; desde a R6j, o ponto depois do nome do campo) fica abaixo de 3:1 no claro de
 // propósito, decisão do Francisco (16/12/2026): ele não é borda de controle, e o "[revista]" e a linha "Faltam: …" dizem o
 // que falta.
+// Etapa 10 (o kit "tinta e mel"): o que era `destaque` virou `texto` (a ação, o marcado, o foco), `principal` (o botão
+// principal, o ✓, o interruptor) ou `mudou` (o valor mudado); os comentários das partes antigas já dizem o nome novo.
 // Ficam de fora, de propósito: a peça sem poder mexer (apagado), que o WCAG isenta; e as linhas que só separam
 // (linha, linha-leve), que a ficha deixa abaixo de 3:1.
 
 const TEMAS: Tema[] = ["claro", "escuro"];
-const PASTAS = ["azul", "verde", "ambar", "rosa", "violeta", "petroleo"];
+const PASTAS = ["mel", "azul", "verde", "rosa", "violeta", "terra"];
 
 /** Um lado do par: o nome de uma cor do tema, ou uma mistura (color-mix) das que o estilo faz. */
 type Lado = string | { mistura: [string, number, string] };
@@ -31,26 +33,33 @@ const TEXTO: [Lado, Lado][] = [
   ["texto-2", "campo"],
   ["texto-2", "hover"], // as opções da faixa, a descrição na linha com o mouse
   ["texto-2", "etiqueta"], // a etiqueta cinza e a marca de estado
-  ["destaque", "marcado"], // a marca aberta, o ícone ligado
-  ["destaque", "superficie"],
-  ["sobre-destaque", "destaque"], // o botão principal e o ✓
-  ["sobre-destaque", "interruptor-hover"], // com o mouse
-  ["sobre-destaque", { mistura: ["interruptor-hover", 88, "texto"] }], // apertado
+  ["sobre-principal", "principal"], // o botão principal e o ✓ (etapa 10: tinta)
+  ["sobre-principal", "principal-hover"], // com o mouse
+  ["sobre-principal", { mistura: ["principal-hover", 88, "texto"] }], // apertado
+  // O valor que a pessoa mudou (etapa 10: `mudou`, mel escuro), na barra, nas Configurações, no ⚙, em Fora da norma e no
+  // Editor de modelo: sobre superficie, fundo, campo, hover e marcado.
+  ["mudou", "superficie"],
+  ["mudou", "fundo"],
+  ["mudou", "campo"],
+  ["mudou", "hover"],
+  ["mudou", "marcado"],
+  ["mudou", "hover-linha"],
+  ["texto", "selecao"], // o texto selecionado (etapa 10)
+  ["texto", "etiqueta"], // o número da nota de rodapé (etapa 10)
   ["sobre-perigo", "perigo"],
   ["sobre-perigo", { mistura: ["perigo", 88, "texto"] }], // com o mouse
   ["sobre-perigo", { mistura: ["perigo", 76, "texto"] }], // apertado
-  ["falta-letra", "falta-fundo"], // a etiqueta amarela
+  ["falta-letra", "falta-fundo"], // a etiqueta do que falta (lavanda)
   // As peças que flutuam (R5e-2): o menu, a janelinha, a janela, o aviso, a dica e o "?"
   ["perigo", "superficie"], // a linha perigosa do menu
   ["perigo", "hover-perigo"], // com o mouse
-  ["destaque", "hover"], // o "ir até", a ação do aviso e o botão aceso, com o mouse em cima
   ["texto-2", "marcado"], // o atalho na linha marcada
   ["texto", "marcado"],
   ["texto", "escolhida"], // a opção escolhida na faixa
-  ["destaque", "hover-marcado"], // a linha marcada do menu com o mouse em cima (R6a: o hover-marcado do escuro mudou para passar)
+  ["texto", "hover-marcado"], // a linha marcada do menu com o mouse em cima
   ["texto-2", "hover-marcado"], // o atalho nela
   ...PASTAS.map((p): [Lado, Lado] => [`pasta-${p}`, `pasta-${p}-fundo`]), // a etiqueta da pasta
-  // A moldura da tela de escrita (R6a, moldura.css): o selo do modelo e o título marcado da Estrutura (destaque sobre
+  // A moldura da tela de escrita (R6a, moldura.css): o selo do modelo e o título marcado da Estrutura (texto sobre
   // marcado e hover-marcado, já acima), o nome do trabalho e os menus (texto sobre superficie, hover e marcado), a barra de
   // estado (texto-2 sobre superficie, perigo no "Não salvo") e o que fica sobre a moldura da Prévia.
   ["texto", "moldura-previa"],
@@ -58,13 +67,12 @@ const TEXTO: [Lado, Lado][] = [
   // A Prévia (R6e, previa.css): o "Página 3 de 12" e o "atualizando" (texto-2 sobre superficie), a frase do carregando
   // (texto-2 sobre moldura-previa, acima), o aviso (falta-letra sobre falta-fundo, acima) e o erro de montagem.
   ["perigo", "hover-perigo"],
-  // O texto e os blocos (R6b, texto-do-editor.css): a citação no texto (letra destaque no fundo citacao), o rótulo do bloco
+  // O texto e os blocos (R6b, texto-do-editor.css): a citação no texto (letra texto no fundo citacao), o rótulo do bloco
   // na margem e a contagem de palavras (texto-2 sobre fundo, já acima), a nota que falta dado (falta-letra sobre
   // falta-fundo, já acima) e a citação com aviso grave (perigo sobre hover-perigo, já acima).
-  ["destaque", "citacao"],
-  ["texto", "citacao"],
+  ["texto", "citacao"], // a citação: letra em tinta sobre o mel claro (etapa 10)
   // A tela Trabalhos (R6f, trabalhos.css): o nome na folha em branco; a linha da lista com o mouse e a escolhida (texto e
-  // texto-2 sobre hover-linha e marcado); a aba aberta e "Selecionar" aceso (destaque sobre marcado, acima).
+  // texto-2 sobre hover-linha e marcado); a aba aberta e "Selecionar" aceso (texto sobre marcado, acima).
   ["folha-letra", "folha"],
   ["texto", "hover-linha"],
   ["texto-2", "hover-linha"],
@@ -74,40 +82,39 @@ const TEXTO: [Lado, Lado][] = [
   // fonte (texto e texto-2 sobre superficie), a célula selecionada (texto sobre marcado), a figura sem imagem (falta-letra
   // sobre falta-fundo) e o número errado da janelinha das larguras (perigo sobre superficie) já estão acima.
   ["texto", "tabela-cabecalho"],
-  // A Abertura (R6c, abertura.css): os cartões em superficie (texto, texto-2 e o nome selecionado em destaque, acima), o
-  // "+" (sobre-destaque sobre destaque, acima), a etiqueta do cartão (texto-2 sobre etiqueta, acima) e o aviso da logo
+  // A Abertura (R6c, abertura.css): os cartões em superficie (texto, texto-2 e o nome selecionado em texto, acima), o
+  // "+" (sobre-principal sobre principal, acima), a etiqueta do cartão (texto-2 sobre etiqueta, acima) e o aviso da logo
   // que falta e do título curto que passou do limite, em falta-letra direto no cartão.
   ["falta-letra", "superficie"],
   // O modo foco (R6d, modo-foco.css): a frase do cursor (texto sobre fundo), o resto do parágrafo (texto-2 sobre fundo) e a
-  // citação na frase do cursor (destaque sobre fundo, o único novo) passam em 4,5:1. Os outros parágrafos (foco-outros) e a
+  // citação na frase do cursor (texto sobre fundo, o único novo) passam em 4,5:1. Os outros parágrafos (foco-outros) e a
   // citação fora da frase (foco-citacao-fora) ficam abaixo de 4,5:1 de propósito (como no iA Writer): têm teste à parte, abaixo.
-  ["destaque", "fundo"],
+  ["mudou", "fundo"], // a citação da frase do cursor, no modo foco (etapa 10)
   // O Localizar (R6d, localizar.css): a letra do texto sobre as palavras achadas. (Sobre a atual, `achado-atual`: teste à parte.)
   ["texto", "achado"],
   // As Preferências e a tela Modelos (R6h, preferencias.css e modelos.css): as linhas em superficie (texto e texto-2,
   // acima), o quadro De/Para da troca e o do arquivo importado (texto e texto-2 sobre hover-linha, acima), o erro (perigo
-  // sobre superficie, acima), a área de soltar o arquivo (destaque sobre marcado, acima) e o "Usado em", que é uma
-  // ligação em destaque na linha com o mouse em cima.
-  ["destaque", "hover-linha"],
-  // Citar (R6i, citar.css): o "Na norma" da janelinha e da lista do "@" (texto-2, texto e destaque sobre citacao); o aviso de
+  // sobre superficie, acima), a área de soltar o arquivo (texto sobre marcado, acima) e o "Usado em", que é uma
+  // ligação em texto na linha com o mouse em cima.
+  // Citar (R6i, citar.css): o "Na norma" da janelinha e da lista do "@" (texto-2, texto e texto sobre citacao); o aviso de
   // apagar a obra na gaveta (texto sobre hover-perigo). O resto (texto e texto-2 sobre superficie, hover, marcado e
-  // hover-marcado; destaque sobre marcado e hover-marcado) já está acima.
+  // hover-marcado; texto sobre marcado e hover-marcado) já está acima.
   ["texto-2", "citacao"],
   ["texto", "hover-perigo"],
   // As obras (R6j, obras.css): a obra aberta no lugar, na Biblioteca (texto e texto-2 sobre hover, acima; "Usada em" em
-  // destaque sobre hover, acima); a referência pronta e "Como fica" (texto e texto-2 sobre tabela-cabecalho); o que falta
+  // texto sobre hover, acima); a referência pronta e "Como fica" (texto e texto-2 sobre tabela-cabecalho); o que falta
   // entre colchetes (falta-letra sobre falta-fundo, acima); a busca da obra com a resposta (texto sobre marcado, acima) e
   // o campo parado enquanto busca (texto-2 sobre apagado-fundo); o erro da busca (perigo sobre hover-perigo, acima).
   ["texto-2", "tabela-cabecalho"],
   ["texto-2", "apagado-fundo"],
   // O Editor de modelo (R6l, editor-de-modelo.css): nenhum par novo. O índice e as regras usam texto e texto-2 sobre superficie
-  // e hover; o elemento que o modelo muda e o aberto, destaque sobre superficie, hover, marcado e hover-marcado; o "Alterado",
-  // destaque sobre marcado; as notas, texto-2 sobre superficie e fundo; o erro, perigo sobre superficie; o nome do arquivo no
+  // e hover; o elemento que o modelo muda e o aberto, texto sobre superficie, hover, marcado e hover-marcado; o "Alterado",
+  // texto sobre marcado; as notas, texto-2 sobre superficie e fundo; o erro, perigo sobre superficie; o nome do arquivo no
   // quadro da imagem de fundo, folha-letra sobre folha. Todos já estão acima.
   // As obras que sobraram, as conferências e o Sobre (R6m-2, importar-obras.css, conferencia.css, sobre.css e
   // controles-da-janela.css): nenhum par novo. A janela Importar, as listas da conferência e o Sobre usam texto e texto-2
   // sobre superficie; o "já está" é a Etiqueta; o alerta da obra e o aviso do cartão da citação, falta-letra sobre
-  // falta-fundo; a licença inteira do Sobre, texto sobre fundo; o endereço, destaque sobre superficie; os controles da
+  // falta-fundo; a licença inteira do Sobre, texto sobre fundo; o endereço, texto sobre superficie; os controles da
   // janela, texto sobre hover e sobre-perigo sobre perigo (o Fechar com o mouse). Todos já estão acima.
 ];
 
@@ -120,28 +127,30 @@ const CONTROLE: [Lado, Lado][] = [
   ["icone", "fundo"],
   ["icone", "hover"], // com o mouse
   ["icone", "hover-marcado"],
-  ["destaque", "escolhida"], // o ícone da opção escolhida
-  ["destaque", "hover-marcado"], // o ícone ligado, com o mouse
+  ["texto", "escolhida"], // o ícone da opção escolhida
+  ["texto", "marcado"], // o ícone ligado
+  ["texto", "hover-marcado"], // o ícone ligado, com o mouse
   ["borda", "hover"], // o círculo de Selecionar com o mouse
-  ["destaque", "superficie"], // o contorno de foco, a borda do campo com o foco, o anel do círculo
-  ["destaque", "fundo"],
-  ["destaque", "campo"],
-  ["destaque", "hover"],
+  ["texto", "superficie"], // o contorno de foco e a borda do campo com o cursor (etapa 10: tinta)
+  ["texto", "fundo"],
+  ["texto", "campo"],
+  ["texto", "hover"],
+  ["principal", "superficie"], // o anel do círculo escolhido, o quadrado de Selecionar, o interruptor ligado
+  ["principal", "campo"],
   ["perigo", "superficie"], // o ícone perigoso
   ["perigo", "hover-perigo"],
   ["texto-2", "campo"], // a borda do interruptor desligado, com o mouse
-  ["destaque", "campo"], // o interruptor ligado sobre o campo em volta
   ["icone", "moldura-previa"], // os botões de ícone sobre a moldura da Prévia (R6a)
   // A tela Trabalhos (R6f): o quadrado da pasta (no claro, o desenho forte sobre o fundo suave; no escuro, o desenho na
   // cor do fundo sobre a cor cheia); o círculo de Selecionar sobre a prévia; a lupa da busca.
   ...PASTAS.map((p): [Lado, Lado] => [`pasta-${p}`, `pasta-${p}-fundo`]),
   ...PASTAS.map((p): [Lado, Lado] => ["fundo", `pasta-${p}`]),
-  // O círculo sobre a prévia (a folha branca, nos dois temas) leva um anel de 2 px em superficie: o par que conta é o
-  // destaque sobre superficie (acima), e não sobre a folha, que no escuro ficaria abaixo de 3:1.
   ["icone", "campo"],
   ["icone", "hover-linha"], // o ícone do arquivo, em Importar (R6g)
-  // A célula do cursor (R6c): o contorno de 2 px em destaque, na célula comum (destaque sobre superficie, acima) e na do
-  // cabeçalho.
+  // A célula do cursor (R6c): o contorno de 2 px em tinta, na célula comum (texto sobre superficie, acima) e na do cabeçalho.
+  ["texto", "tabela-cabecalho"],
+  // O mel (a marca, o traço de "onde você está", a linha de soltar) fica perto de 2:1 no claro de propósito (etapa 10): ele
+  // nunca é o único jeito de saber algo. Por isso não está aqui; o teste abaixo confere que onde ele marca há também o peso 600.
 ];
 
 describe("o contraste das cores das peças comuns (R5e-1)", () => {
@@ -161,7 +170,7 @@ describe("o contraste das cores das peças comuns (R5e-1)", () => {
     });
   }
 
-  it("o Localizar: a letra sobre a palavra atual fica em 4,5:1 ou mais, como as outras letras (no escuro, #846512; R6e, pendência 32)", () => {
+  it("o Localizar: a letra sobre a palavra atual fica em 4,5:1 ou mais, como as outras letras (R6e, pendência 32; etapa 10, borragem)", () => {
     for (const tema of ["claro", "escuro"] as const) {
       expect(contraste(valor(tema, "texto"), valor(tema, "achado-atual")), tema).toBeGreaterThanOrEqual(4.5);
     }
@@ -175,7 +184,7 @@ describe("o contraste das cores das peças comuns (R5e-1)", () => {
       expect(sobre("foco-outros"), `${tema}: os outros parágrafos`).toBeGreaterThan(2);
       expect(sobre("foco-outros"), `${tema}: de propósito`).toBeLessThan(4.5);
       expect(sobre("foco-citacao-fora"), `${tema}: a citação fora da frase`).toBeGreaterThan(2);
-      expect(sobre("foco-citacao-fora"), `${tema}: de propósito`).toBeLessThan(4.5);
+      // Etapa 10: a citação fora da frase pode ficar abaixo de 4,5:1 (no claro fica); no escuro o mel passa, e tudo bem.
       // A citação fora da frase continua se distinguindo do texto apagado ao lado dela.
       expect(CORES[tema].get("foco-citacao-fora")).not.toBe(CORES[tema].get("foco-outros"));
     }

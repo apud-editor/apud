@@ -44,6 +44,11 @@ body {
   height: 100%;
 }
 :focus-visible {
-  outline: 2px solid var(--destaque);
-  outline-offset: 2px;
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+/* O texto selecionado com o mouse ou o teclado (etapa 10): `selecao`, neutra de propósito (em mel, as citações sumiriam
+   dentro da seleção). A Prévia, que desenha a letra por baixo, usa a mesma cor transparente (previa.css). */
+::selection {
+  background: var(--selecao);
 }

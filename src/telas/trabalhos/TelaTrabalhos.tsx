@@ -727,7 +727,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
         </span>
       ) : null}
       {comModeloNovo.has(l.arquivo) ? <Etiqueta tom="cinza">Modelo mudou</Etiqueta> : null}
-      {l.erro ? <Etiqueta tom="amarela">Não abre</Etiqueta> : null}
+      {l.erro ? <Etiqueta tom="falta">Não abre</Etiqueta> : null}
     </>
   );
 

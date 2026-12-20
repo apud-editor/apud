@@ -49,17 +49,17 @@
   transition: left var(--tempo-gaveta) var(--curva);
 }
 
-/* Ligado: destaque cheio, a bolinha em superficie e do outro lado. */
+/* Ligado: tinta cheia (`principal`), a bolinha em `sobre-principal` e do outro lado. */
 .ap-interruptor__entrada:checked ~ .ap-interruptor__trilho {
-  border-color: var(--destaque);
-  background: var(--destaque);
+  border-color: var(--principal);
+  background: var(--principal);
 }
 .ap-interruptor__entrada:checked ~ .ap-interruptor__trilho .ap-interruptor__bolinha {
   left: 17px;
-  background: var(--superficie);
+  background: var(--sobre-principal);
 }
 
-/* Com o mouse: desligado, a borda e a bolinha escurecem para texto-2; ligado, o destaque um passo mais forte. */
+/* Com o mouse: desligado, a borda e a bolinha escurecem para texto-2; ligado, a tinta um passo mais clara (`principal-hover`). */
 .ap-interruptor:is(:hover, [data-forcar~="hover"]):not([data-desabilitado]) .ap-interruptor__entrada:not(:checked) ~ .ap-interruptor__trilho {
   border-color: var(--texto-2);
 }
@@ -67,8 +67,8 @@
   background: var(--texto-2);
 }
 .ap-interruptor:is(:hover, [data-forcar~="hover"]):not([data-desabilitado]) .ap-interruptor__entrada:checked ~ .ap-interruptor__trilho {
-  border-color: var(--interruptor-hover);
-  background: var(--interruptor-hover);
+  border-color: var(--principal-hover);
+  background: var(--principal-hover);
 }
 /* Apertado (a regra não diz): o mesmo do mouse, um pouco mais fundo. */
 .ap-interruptor:is(:active, [data-forcar~="apertado"]):not([data-desabilitado]) .ap-interruptor__entrada:not(:checked) ~ .ap-interruptor__trilho {
@@ -76,8 +76,8 @@
   background: var(--hover);
 }
 .ap-interruptor:is(:active, [data-forcar~="apertado"]):not([data-desabilitado]) .ap-interruptor__entrada:checked ~ .ap-interruptor__trilho {
-  border-color: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
-  background: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+  border-color: color-mix(in srgb, var(--principal-hover) 88%, var(--texto));
+  background: color-mix(in srgb, var(--principal-hover) 88%, var(--texto));
 }
 
 /* Com o foco do teclado: o contorno de foco, a 2 px do interruptor. */

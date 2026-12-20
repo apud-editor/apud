@@ -56,7 +56,7 @@ export interface ContextoDoMenu {
   selecionados: readonly number[];
   /** A seleção pega o texto todo (Ctrl+A): o menu não tem escolha de alcance, só "Trabalho todo". */
   textoTodo?: boolean;
-  /** A nota de rodapé selecionada (o menu conta as notas, e não há barra azul). */
+  /** A nota de rodapé selecionada (o menu conta as notas, e não há barra na margem). */
   nota?: { excecoes?: Excecoes };
   /** As notas do texto, com o "só esta" de cada uma (para contar). */
   notas?: ReadonlyArray<{ excecoes?: Excecoes }>;

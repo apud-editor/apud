@@ -52,23 +52,23 @@
   background: var(--hover-marcado);
 }
 
-/* Principal: um só por peça. */
+/* Principal: um só por peça, em tinta (`principal`, com a letra em `sobre-principal`). */
 .ap-botao[data-variante="principal"] {
-  border-color: var(--destaque);
-  background: var(--destaque);
-  color: var(--sobre-destaque);
+  border-color: var(--principal);
+  background: var(--principal);
+  color: var(--sobre-principal);
   font-weight: 600;
 }
 .ap-botao[data-variante="principal"] > .ap-icone {
   color: inherit;
 }
 .ap-botao[data-variante="principal"]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
-  border-color: var(--interruptor-hover);
-  background: var(--interruptor-hover);
+  border-color: var(--principal-hover);
+  background: var(--principal-hover);
 }
 .ap-botao[data-variante="principal"]:is(:active, [data-forcar~="apertado"]):not(:disabled) {
-  border-color: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
-  background: color-mix(in srgb, var(--interruptor-hover) 88%, var(--texto));
+  border-color: color-mix(in srgb, var(--principal-hover) 88%, var(--texto));
+  background: color-mix(in srgb, var(--principal-hover) 88%, var(--texto));
 }
 
 /* Quieto: sem borda nem fundo. */
@@ -175,10 +175,10 @@
 .ap-botao-de-icone:is(:active, [data-forcar~="apertado"]):not(:disabled) {
   background: var(--hover-marcado);
 }
-/* Ligado: fundo marcado e ícone em destaque. */
+/* Ligado: fundo marcado, ícone em tinta. */
 .ap-botao-de-icone[aria-pressed="true"] {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ap-botao-de-icone[aria-pressed="true"]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
   background: var(--hover-marcado);

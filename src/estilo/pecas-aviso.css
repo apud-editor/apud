@@ -32,9 +32,9 @@
   margin-right: var(--esp-6);
 }
 
-/* A ação: letra em destaque, peso 600, sem fundo (o botão quieto, com a letra trocada). */
+/* A ação: letra em tinta (`texto`), peso 600, sem fundo (o botão quieto, com a letra trocada). */
 .ap-aviso .ap-botao[data-variante="quieto"],
 .ap-aviso .ap-botao[data-variante="quieto"]:is(:hover, :active):not(:disabled) {
-  color: var(--destaque);
+  color: var(--texto);
   font-weight: 600;
 }

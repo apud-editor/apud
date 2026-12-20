@@ -77,7 +77,7 @@ export function Linha({
   const fixa = l.situacao.tipo === "fixa" ? l.situacao : null;
   const soEste = l.temExcecao && modo === "este";
   // "Diferente da norma" (M-38): o valor de agora não é o que a norma deste trabalho (o modelo dele, qualquer que seja) pede.
-  // O valor fica em `destaque` e em 600, e as palavras vão ao lado: "na APA: 2". Sem ponto e sem tom de erro.
+  // O valor fica em `mudou` (mel escuro) e em 700 (etapa 10), e as palavras vão ao lado: "na APA: 2". Sem ponto e sem tom de erro.
   // No Editor de modelo (R8h) é o mesmo sinal, contra o modelo de cima: a linha que o modelo muda diz "na ABNT: 2 cm", e as que
   // seguem o de cima não levam nada (antes, "Da ABNT" em todas).
   const doModeloDeCima = edicao ? (l.atalho ? l.daNorma?.texto : (l.daNorma?.texto ?? l.deCima)) : undefined;

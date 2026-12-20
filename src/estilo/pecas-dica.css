@@ -38,7 +38,7 @@
   position: relative;
 }
 
-/* O "?": um botão redondo de 24 px, colado ao nome. Aceso, em destaque com o fundo marcado. */
+/* O "?": um botão redondo de 24 px, colado ao nome. Aceso, em tinta com o fundo marcado. */
 .ap-ajuda {
   box-sizing: border-box;
   display: inline-flex;
@@ -65,7 +65,7 @@
 .ap-ajuda[data-aceso],
 .ap-ajuda[data-aceso]:hover {
   background: var(--marcado);
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ap-ajuda:focus-visible {
   outline: var(--contorno-foco);

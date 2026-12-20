@@ -165,7 +165,7 @@ export function lacunaDaSolturaNaFolha(medidas: FaixaMedida[], y: number): Lacun
   return { faixa: escolhida.faixa, antes: lacunaDaSoltura(escolhida.pecas, y) };
 }
 
-/** A altura da linha cobalto da lacuna: entre duas peças, logo acima da primeira, logo abaixo da última ou no meio de uma faixa vazia. */
+/** A altura da linha de mel da lacuna: entre duas peças, logo acima da primeira, logo abaixo da última ou no meio de uma faixa vazia. */
 export function alturaDaLinhaNaFolha(medidas: FaixaMedida[], lacuna: LacunaDaPeca): number | null {
   const m = medidas.find((x) => x.faixa === lacuna.faixa);
   if (!m) return null;

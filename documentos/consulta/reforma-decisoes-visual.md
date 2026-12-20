@@ -1,5 +1,17 @@
 # Apud: as decisões do visual (a etapa 4 da reforma)
 
+> **Nota de 20/12/2026 (etapa 10, R10a): as cores mudaram para o kit "tinta e mel".** O cobalto (#1248D2) saiu. Cada cor ganhou um papel só: a **tinta** (`texto`, `principal`) é tudo o que se lê e se aperta; o **mel** é só a marca, a citação e o "onde você está"; as **flores** (lavanda, papoula, borragem) são os avisos. **Nas cores, vale agora a ficha `sistema-de-design.md`, seção 2** (a tabela, as regras de uso, a lista "Para onde foi cada uso do `destaque`" e "Os sinais"). O que este documento diz sobre o cobalto, o "fundo levemente azulado", as pastas âmbar e petróleo e o azul das telas fica só como registro. O registro da parte é `documentos/estado/R10a.md`.
+>
+> **O que o Francisco recusou nesta etapa** (não volta sem ele pedir):
+> - trocar o azul pelo mel nos mesmos lugares;
+> - o botão preto com a letra amarela;
+> - o "Exportar…" em mel, ou só com contorno;
+> - o marca-texto e o "só negrito" no valor mudado;
+> - o traço na margem no lugar da moldura do bloco selecionado (a citação longa já usa um traço);
+> - o fundo de mel nas citações do modo foco;
+> - a pasta neutra como padrão;
+> - o ícone do programa com fundo de mel ou de tinta, com borda cinza, com a folha creme ou com o fio claro.
+
 > **Nota de 16/12/2026 (R5d):** os nomes das cores, a escala (letra, cantos, alturas, espaços, sombras), o movimento e as seis peças novas da etapa 5 estão em `sistema-de-design.md`, a ficha única do visual. Onde as duas discordarem nas cores, nos ícones e nas medidas da moldura, vale este documento; a escala junta medidas que este documento desenhou soltas, e ali vale a escala.
 
 Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Projeto do Apud, todas aprovadas pelo Francisco. **Nenhuma linha de código mudou:** a etapa 4 escolheu a direção visual; quem constrói é a etapa 6 (código de tela), com o sistema de design que a etapa 5 tira daqui.

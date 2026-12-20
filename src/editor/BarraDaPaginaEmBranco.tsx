@@ -23,7 +23,7 @@ export default function BarraDaPaginaEmBranco({ editor, soDeFrente }: { editor: 
     if (!no) return;
     editor.view.dispatch(editor.state.tr.setNodeMarkup(estado.pos, undefined, { ...no.attrs, ...parcial }));
   };
-  // Botões que ligam e desligam (R6c): o ligado fica com o fundo `marcado` e a letra em `destaque`, como "Ver elementos".
+  // Botões que ligam e desligam (R6c): o ligado fica com o fundo `marcado` e a letra em tinta, como "Ver elementos".
   return (
     <span className="md-contexto" role="group" aria-label="Opções da página em branco">
       <Botao variante="quieto" aria-pressed={estado.mostrarNumero} data-dica="Por padrão, a página conta na numeração e não mostra o número." onMouseDown={(ev) => ev.preventDefault()} onClick={() => mudar({ mostrarNumero: !estado.mostrarNumero })}>

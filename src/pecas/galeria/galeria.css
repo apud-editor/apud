@@ -34,8 +34,10 @@
   margin-bottom: var(--esp-24);
 }
 .ap-galeria__indice a {
-  color: var(--destaque);
-  text-decoration: none;
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: underline 2px var(--mel);
+  text-underline-offset: 4px;
 }
 .ap-galeria__grupo {
   margin-bottom: var(--esp-28);

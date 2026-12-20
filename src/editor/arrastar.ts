@@ -2,7 +2,7 @@
 //
 // É um arrastar feito à mão, com o mouse (apertar, mover, soltar), e não o arrastar do navegador
 // (HTML5): aquele falha na janela do programa (WebView). A conta de para onde o bloco vai está em
-// mover.ts (testada); aqui só se acompanha o mouse e se desenha a linha cobalto.
+// mover.ts (testada); aqui só se acompanha o mouse e se desenha a linha de mel.
 //
 // Com vários blocos selecionados, a alça de um deles leva todos, na ordem (R9a, W5).
 //
@@ -20,7 +20,7 @@ import { medidorDaRolagem, velocidadeDaRolagem } from "./rolagem-ao-arrastar";
 export interface Arrasto {
   /** O bloco que está sendo arrastado. */
   de: number;
-  /** A linha cobalto, na medida da folha que rola. Nula quando soltar ali não mudaria nada. */
+  /** A linha de mel, na medida da folha que rola. Nula quando soltar ali não mudaria nada. */
   linha: { top: number; left: number; largura: number } | null;
 }
 

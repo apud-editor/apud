@@ -78,7 +78,7 @@
   white-space: nowrap;
 }
 
-/* "+ Adicionar": em destaque, separado do resto da linha por um fio. */
+/* "+ Adicionar": a ação escrita, em tinta e peso 600, separada do resto da linha por um fio. */
 .ab-menu {
   position: relative;
   display: flex;
@@ -93,7 +93,7 @@
   border: 0;
   border-radius: 0 var(--canto-10) var(--canto-10) 0;
   background: none;
-  color: var(--destaque);
+  color: var(--texto);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -117,7 +117,7 @@
   opacity: 0.5;
 }
 .ab-lugar.soltar-depois {
-  box-shadow: 0 3px 0 0 var(--destaque);
+  box-shadow: 0 3px 0 0 var(--mel);
 }
 .ab-bloco {
   position: relative;
@@ -128,20 +128,21 @@
 .ab-bloco:focus {
   outline: none;
 }
-/* O cartão selecionado (o clique nele, o foco dentro dele, o ⚙ aberto): o contorno do bloco selecionado, e o nome em
-   destaque. */
+/* O cartão selecionado (o clique nele, o foco dentro dele, o ⚙ aberto): a moldura do bloco selecionado (1 px em
+   `moldura-do-bloco`, sem halo; etapa 10), e o nome em tinta. Com o foco do teclado, também o contorno de foco. */
 .ab-bloco.selecionado,
-.ab-bloco.com-ajustes {
-  border-color: var(--destaque);
-  box-shadow: var(--contorno-selecao);
+.ab-bloco.com-ajustes,
+.ab-bloco:focus-visible {
+  border-color: var(--moldura-do-bloco);
+  box-shadow: var(--contorno-bloco);
 }
 .ab-bloco.selecionado .ab-nome-da-folha,
 .ab-bloco.com-ajustes .ab-nome-da-folha {
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ab-bloco:focus-visible {
-  border-color: var(--destaque);
-  box-shadow: var(--contorno-selecao);
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
 }
 
 /* O ⚙ e a alça, na margem à esquerda do cartão, à altura do nome; só com o mouse em cima, o foco dentro ou o cartão
@@ -230,8 +231,9 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* O "+" entre os elementos: o vão entre dois cartões, com a linha de 1 px em `linha-mais` e o círculo de 20 px em
-   destaque. Aparece com o mouse em cima, com o foco do teclado e com o menu aberto. */
+/* O "+" entre os elementos: o vão entre dois cartões, com a linha de 1 px em `linha-mais` e o círculo de 20 px com o anel
+   de 2 px em `mel` e o "+" em tinta (etapa 10: o mel marca o lugar, mas nunca é o fundo de um botão).
+   Aparece com o mouse em cima, com o foco do teclado e com o menu aberto. */
 
 .ab-vao {
   position: relative;
@@ -257,8 +259,9 @@
   padding: 0;
   border: 0;
   border-radius: var(--canto-redondo);
-  background: var(--destaque);
-  color: var(--sobre-destaque);
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 2px var(--mel);
+  color: var(--texto);
   cursor: pointer;
   opacity: 0;
   transform: translate(-50%, -50%);
@@ -359,8 +362,8 @@
    repetido (R0c-12, percepção 9). */
 .ab-pagina-nova:focus {
   outline: none;
-  color: var(--destaque);
-  box-shadow: var(--contorno-selecao);
+  color: var(--texto);
+  box-shadow: var(--contorno-bloco);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -926,7 +929,7 @@
 }
 .ab-sumario__titulo:hover {
   background: var(--hover);
-  color: var(--destaque);
+  color: var(--texto);
 }
 .ab-sumario__titulo:focus-visible {
   outline: var(--contorno-foco);
@@ -1032,7 +1035,7 @@ button.ab-titulo-repetido {
 /* Selecionado, para o Delete (R0c-12, percepção 9): acende também com o clique do mouse, como um bloco do texto. */
 button.ab-titulo-repetido:focus {
   outline: none;
-  box-shadow: var(--contorno-selecao);
+  box-shadow: var(--contorno-bloco);
 }
 /* O nome na margem, como a etiqueta dos blocos (texto-do-editor.css): com o mouse em cima, selecionado ou com "Ver
    elementos". */

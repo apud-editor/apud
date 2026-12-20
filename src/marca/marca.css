@@ -1,8 +1,8 @@
 /* Marca do Apud, kit v2 (componentes em Marca.tsx; regras em claude/v2-marca-revisao.md).
    Todas as classes começam com "mk-" para não esbarrar nas de outras telas.
 
-   Cores: o favo na cor de destaque (cobalto; azul claro no escuro); o nome e a
-   abelha na cor da logo (grafite; branco no escuro). */
+   Cores (etapa 10, o kit "tinta e mel"): o favo em mel (`--mel`); o nome e a
+   abelha, junto do favo, na cor da logo (tinta; branco no escuro). */
 
 .mk-logo,
 .mk-simbolo {
@@ -13,7 +13,7 @@
 }
 
 .mk-linha {
-  fill: var(--destaque);
+  fill: var(--mel);
 }
 .mk-abelha {
   fill: var(--logo);

@@ -44,7 +44,7 @@ describe("as barras azuis (R6k-4)", () => {
     expect(barrasAgora(ed.state).fortes).toEqual([]);
   });
 
-  // R6m-1: a barra azul passava por cima do ⚙ e da alça do bloco (visto a 1400 px): enquanto há barras, a folha leva uma marca
+  // R6m-1: a barra da margem passava por cima do ⚙ e da alça do bloco (visto a 1400 px): enquanto há barras, a folha leva uma marca
   // e o CSS esconde os dois.
   it("enquanto há barras na margem, a folha leva a marca que esconde o ⚙ e a alça; sem barras, a marca sai", () => {
     const { ed, div, pos } = abrir();
