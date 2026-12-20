@@ -31,9 +31,103 @@ Antes de mexer, gerei com o código da R8e a lista ordenada das linhas (`data-pr
 **PDF, Word, Markdown e `.apud` não mudam.** Os gabaritos passaram sem diferença.
 
 ## O fecho da etapa 8
-FECHO_A_PREENCHER
+**Resultado:** das 79 linhas, **77 estão feitas** (a 59 sem a Abertura e a 77 em parte, como diz a tabela) e **2 ficaram fora das partes por decisão do Francisco** (a 46 fica como está; a 48 vai para "Depois da V2"). Cada linha da lista tem a coluna "Situação" preenchida com a parte que a fechou (o registro dela diz como). Conferi que nenhuma ficou sem situação.
+
+| Linha | Peso | O problema | Situação |
+| --- | --- | --- | --- |
+| 1 | Alto | Clicar numa linha fecha a lista e não insere nada | feito na R7u |
+| 2 | Médio | A ordem da lista do "@" | feito na R7u |
+| 3 | Médio | O menu Inserir e a lista da "/" são compridos | feito na R8c |
+| 4 | Alto | A janelinha da citação com duas obras não cabe na tela | feito na R7u e na R8e |
+| 5 | Alto | "Nova obra" na Biblioteca: o Esc fecha e joga fora o que foi escrito | feito na R7u e na R8b |
+| 6 | Médio | O Esc guarda a nota e descarta a citação, | feito na R8e |
+| 7 | Médio | A janelinha da citação tem 15 controles, | feito na R8e |
+| 8 | Médio | O ⚙ do bloco não diz o alcance | feito na R8e |
+| 9 | Baixo | A dica do mouse dentro do texto não some quando se escreve | feito na R8a |
+| 10 | Médio | Depois de um item dos menus Exibir, Editar ou Arquivo, o foco fica no  | feito na R8a |
+| 11 | Médio | O Tab dentro do texto pula para a lista de referências | feito na R8a |
+| 12 | Médio | A janela põe o primeiro foco num botão que o Tab não visita | feito na R8a |
+| 13 | Médio | Na coluna Referências, "Editar" deixa o foco no corpo da página, e o E | feito na R8a |
+| 14 | Médio | Alt+R põe o foco no cadeado "Travar as obras", | feito na R8a |
+| 15 | Médio | Áreas que rolam e não recebem o foco | feito na R8a (a moldura da tabela larga não ganhou parada própria do Tab) |
+| 16 | Baixo | São 10 paradas do Tab até o texto, | feito na R8a |
+| 17 | Médio | Num trabalho novo (ou importado), o cursor fica no começo do primeiro  | feito na R7u |
+| 18 | Médio | Na coluna Referências, a 1000 px, "Importar" e "Exportar" viram ícones | feito na R8a |
+| 19 | Baixo | Pontos de referência | feito na R8a |
+| 20 | Baixo | O nome do cartão do trabalho não diz "obras travadas" | feito na R8a |
+| 21 | Baixo | O nome lido não começa pelo que está escrito | feito na R8a |
+| 22 | Baixo | Na lista do "@", o traço antes de "Nova obra" fica dentro da lista | feito na R8a |
+| 23 | Médio | A alça de arrastar fica com menos de 24 px, coberta pelo vizinho | feito na R8c |
+| 24 | Médio | Na Abertura, dois "+" quase no mesmo lugar | feito na R8c |
+| 25 | Médio | A Prévia numa janela menor que 1360 px cobre o texto | feito na R8d |
+| 26 | Baixo | O cartão do Ctrl+H cobre uns 5 px da ponta das linhas | feito na R8d |
+| 27 | Baixo | Textos cortados | feito na R8g |
+| 28 | Baixo | O nome da letra corta sem reticências a 1000 px | feito na R8g |
+| 29 | Baixo | Na lista de trabalhos, o nome comprido some embaixo da etiqueta da pas | feito na R8f |
+| 30 | Baixo | "+ Adicionar" tem uma frase embaixo de "Página em branco" | feito na R8c |
+| 31 | Baixo | "Fora da norma" abre com uma frase | feito na R8g |
+| 32 | Baixo | Na Estrutura, a frase "obras citadas, na forma da norma" | feito na R8g |
+| 33 | Baixo | "Exportar obras" ainda explica cada formato numa frase; | feito na R8g |
+| 34 | Baixo | "Lista de referências" quer dizer duas coisas | feito na R8f |
+| 35 | Baixo | "Espaço antes: nenhuma" | feito na R8g |
+| 36 | Baixo | "Não consegui falar com o Crossref" | feito na R8g |
+| 37 | Baixo | A obra sem autor aparece como "(sem autor)" na Biblioteca | feito na R8e |
+| 38 | Baixo | O número de obras não muda com o filtro | feito na R8g |
+| 39 | Baixo | "Fechar" em azul cheio | feito na R8g |
+| 40 | Baixo | "Remover citação" e "Remover nota" em vermelho cheio, | feito na R8e |
+| 41 | Baixo | A marca de "Selecionar" vira o quadrado azul cheio com ✓ | feito na R8g |
+| 42 | Baixo | O ponto azul nos assuntos das Configurações é igual ao ponto de "Salvo | feito na R8g |
+| 43 | Baixo | A ordem de "Novo trabalho" e "Importar…" troca | feito na R8f |
+| 44 | Baixo | Na coluna Referências, a etiqueta "faltam dados" fica fora da caixa da | feito na R8g |
+| 45 | Baixo | A linha de créditos fica solta, longe do pé, | feito na R8f |
+| 46 | Baixo | "Exportar…" em azul cheio o tempo todo | fora das partes: fica como está (Francisco, 19/12/2026) |
+| 47 | Baixo | O ícone do Modo foco é o de "tela cheia" | feito na R8g |
+| 48 | Baixo | Os ícones dos tipos de obra são de outro conjunto | fora das partes: vai para "Depois da V2", item 10 (Francisco, 19/12/2026) |
+| 49 | Médio | Quando o trabalho não salva, só aparece "Não salvo: tentando de novo" | feito na R8b |
+| 50 | Baixo | O Ctrl+S não mostra nada | feito na R8b |
+| 51 | Baixo | Depois de exportar, o aviso some em 8 segundos | feito na R8g |
+| 52 | Baixo | "Travar as obras" pelo ⋯ do trabalho avisa sem "Desfazer"; | feito na R8f |
+| 53 | Baixo | Apagar vários blocos não dá o aviso com "Desfazer" | feito na R8c |
+| 54 | Baixo | O erro do tamanho fora do limite aparece no canto oposto da tela | feito na R8g |
+| 55 | Médio | Exportar não avisa que há obras com dados faltando | feito na R8f |
+| 56 | Médio | Enter num item vazio de lista leva o cursor ao bloco de baixo, | feito na R8c |
+| 57 | Médio | "/tabela 2x3", Alt+N e Alt+T não existem | feito na R8c |
+| 58 | Médio | A "/" e o Inserir não põem as peças da Abertura, | feito na R8c |
+| 59 | Médio | O Localizar não acha o que está nas citações, nas notas nem na Abertur | feito na R8d, menos a Abertura (vai para "Depois da V2", item 11) |
+| 60 | Médio | "Ampliar" na Prévia mostra outra página | feito na R8d |
+| 61 | Baixo | "Página 18 de 33" no alto e o número 2 na folha, | feito na R8d |
+| 62 | Baixo | A Prévia abre numa página e, uns 3 s depois, pula para a do cursor | feito na R8d |
+| 63 | Baixo | A amostra da página do bloco tira as citações | feito na R8d (o resto da 37g continua pendente) |
+| 64 | Médio | Uma obra apagada da Biblioteca volta para ela | feito na R8b |
+| 65 | Médio | Um artigo, uma resenha ou um fichamento em ABNT nascem sem título e se | feito na R8f |
+| 66 | Baixo | Dentro de uma pasta, a aba "Trabalhos" não sai da pasta | feito na R8f |
+| 67 | Baixo | No Markdown, "Imagens" só aparece quando o trabalho tem imagem; | feito na R8f |
+| 68 | Médio | A coluna de regras do Editor de modelo é outra tela de configurar | feito na R8h |
+| 69 | Baixo | "ainda não salvo" no alto e "Nada por salvar" embaixo, ao mesmo tempo, | feito na R8h |
+| 70 | Baixo | O caminho do modelo mostra "Em branco › ABNT › este modelo"; | feito na R8h |
+| 71 | Médio | Não há ajuda nem lista de atalhos, | feito na R8f |
+| 72 | Baixo | O menu Arquivo não tem "Novo trabalho" nem "Duplicar" | feito na R8f |
+| 73 | Baixo | "Nova obra" mostra 21 campos numa janela de 880 × 852 px, | feito na R8g |
+| 74 | Baixo | A gaveta Referências tem quatro fileiras de controles antes da primeir | feito na R8g |
+| 75 | Baixo | Código sem uso | feito na R8h |
+| 76 | Baixo | Funções que só os testes usam | feito na R8h (a máquina do "Personalizar" fica: item 21) |
+| 77 | Baixo | Os testes do PDF leem também as letras do computador | feito na R8h, em parte (item 22) |
+| 78 | Baixo | Um teste instável | feito na R7c |
+| 79 | Baixo | O aviso "O modelo mudou" nunca aparece no `npm run dev` | feito na R8h (com resto: ver o registro da parte) |
+
+**As contas de UX refeitas** (`documentos/consulta/reforma-decisoes-ux.md`, seção 6): conferi no programa, em Chrome de verdade.
+- **As paradas do Tab:** 10 do "Voltar para o início" até o texto (a conta do desenho era 8 ou 9; a diferença é o nome do trabalho e a Estrutura e a Abertura abertas) e 2 dentro do texto (eram 29). A linha 16 da lista já tinha fechado com isso.
+- **T1a** (artigo em ABNT até a primeira frase): 5 ações no programa (4 se a escolha do tipo contar como uma); o cursor cai sob "Introdução".
+- **T2** (título, parágrafos, lista, nota, tabela, modo foco): refeito só pelo teclado; funciona em sequência, sem erro.
+- **T4a** (capa, folha de rosto, resumo, sumário): "/capa", "/folha", "/resumo", "/sumário" funcionam. **Achado e corrigido** (pequeno): "/folha" trazia a "Página em branco" antes da "Folha de rosto" (a lista pôs quem tem o nome começado pelo que se escreveu na frente; teste em `pecas-da-abertura.test.ts`). **Fica anotado:** a "/" fecha no espaço, então "folha de rosto" inteiro não se escreve ("/rosto" acha).
+- **T7** (exportar): mesmos passos; o aviso de depois de exportar agora fica até clicar (R8g) e o "obras com dados faltando · Ver" só aparece quando há (R8f).
+
+**A passada pelo app** (mouse e teclado; nos dois temas; a 1400 e a 1000 px; com e sem movimento reduzido): Trabalhos, Modelos, Biblioteca, a escrita, as Configurações, "Atalhos do teclado" (F1) e o Editor de modelo, num trabalho de teste. O axe não acusou nada nas 28 cenas, o console ficou sem erros, e nenhum botão tem menos de 24 × 24 px (`scripts/medir-areas-de-clique.mjs`, todas as telas).
+
+**Nas pendências:** a linha 59 (o Localizar na Abertura) foi para "Depois da V2" (item 11); o que a etapa 8 deixou para o Windows virou **um item só** (o 62), com o passo a passo de cada parte nos registros; o item 39 (a coluna do Editor de modelo) fechou e foi para `pendencias-resolvidas.md`. **O CLAUDE.md não mudou:** nenhuma regra dele deixou de valer.
 
 ## O que ficou
+- **"/folha de rosto" inteiro** não se escreve na "/" (ela fecha no espaço); "/folha" e "/rosto" acham (pequeno; só mudaria trocando o jeito da "/").
 - **O Localizar na Abertura** (linha 59): vai para "Depois da V2" (item 11).
 - **A máquina do "Personalizar"** só é lida por testes (linha 76): item 21 de "Sem parte ainda".
 - **As letras do computador nos testes** (linha 77): item 22 de "Sem parte ainda".

@@ -81,7 +81,7 @@ Onde duas partes discordam, vale a mais nova. As trocas, para ninguém ler a dec
 - **O "?"** fica colado ao nome da coisa que pede explicação. Abre uma frase curta, sem botões; o foco fica no "?". **Nota (R5d, 16/12/2026):** a R5a desenhou o "?": aceso, em destaque com fundo redondo de item marcado; abre embaixo dele um cartão como a dica do mouse (292 px, uma frase, sem botões). A frase do PDF/A: "Um PDF feito para ser guardado por muitos anos. É o formato que os repositórios das universidades costumam pedir." (`sistema-de-design.md`, seção 6.)
 
 **O teclado**
-- Os menus, a barra, a Estrutura e os ícones são uma parada do Tab cada, e dentro deles andam as setas. Os campos do tamanho e da entrelinha são uma parada cada. Do começo até o texto são **8 paradas do Tab** (9 com a marca de estado), no lugar de 23.
+- Os menus, a barra, a Estrutura e os ícones são uma parada do Tab cada, e dentro deles andam as setas. Os campos do tamanho e da entrelinha são uma parada cada. Do começo até o texto são **8 paradas do Tab** (9 com a marca de estado), no lugar de 23. **Medido no programa (R8h, 20/12/2026, a 1400 e a 1000 px, com a Estrutura aberta): 10 paradas** do "Voltar para o início" até o texto (o botão de voltar, o nome do trabalho, o selo do modelo, "Exportar…", o modo foco, o menu Arquivo, "Estrutura", um item da Estrutura, a Abertura e o texto), e **2 paradas dentro do texto** (eram 29 antes da R8a).
 - **F6 pula de área em área** (texto, coluna, aviso, barra). Esc, em qualquer lugar da moldura, volta ao texto.
 
 ### 3.2 Escrever e a Abertura (R3b)
@@ -362,16 +362,16 @@ A linha de base é a do mapa (seção 6), contada pelo caminho mais curto que a 
 
 | Tarefa | Hoje | No esboço | Contado em |
 | --- | --- | --- | --- |
-| **T1a.** Um artigo em ABNT até a primeira frase | 8 passos, 3 trocas de mão, 1 interrupção, 7 linhas de explicação | 4 passos, 1 troca (nenhuma pelo teclado), 0 interrupções, 0 explicações. "Novo trabalho" › "Artigo" › o título › Enter | R3e |
+| **T1a.** Um artigo em ABNT até a primeira frase | 8 passos, 3 trocas de mão, 1 interrupção, 7 linhas de explicação | 4 passos, 1 troca (nenhuma pelo teclado), 0 interrupções, 0 explicações. "Novo trabalho" › "Artigo" › o título › Enter. **Recontado no programa na R8h:** 5 ações (Novo trabalho, o título, abrir o "Tipo", "Artigo", Criar; 4 se a escolha do tipo contar como uma); o trabalho abre com o cursor no texto, sob "Introdução", e a primeira frase entra ali | R3e; R8h |
 | **T1b.** Um trabalho a partir de um .docx | 9 passos, 3 trocas, 1 interrupção, 1 aviso | 4 passos, 1 troca, 0 interrupções, 0 avisos. "Importar…" › o arquivo › "Abrir" › Enter | R3e |
-| **T2.** Título, dois parágrafos, lista, nota, tabela 2 × 3, mover um parágrafo, modo foco | 15 passos, 4 trocas, 1 interrupção | 8 passos, 0 trocas, 0 interrupções. Tudo pelo teclado: "/tít", "- ", Alt+N, Alt+T (a "/tabela 2x3" saiu em 19/12/2026, R8c), Alt+↑, Alt+M. Só o modo foco: o texto não pula mais 84 px | R3b (e R3a, no foco) |
+| **T2.** Título, dois parágrafos, lista, nota, tabela 2 × 3, mover um parágrafo, modo foco | 15 passos, 4 trocas, 1 interrupção | 8 passos, 0 trocas, 0 interrupções. Tudo pelo teclado: "/tít", "- ", Alt+N, Alt+T (a "/tabela 2x3" saiu em 19/12/2026, R8c), Alt+↑, Alt+M. Só o modo foco: o texto não pula mais 84 px. **Refeito no programa na R8h:** "/tít", os parágrafos, "- " (e Enter no item vazio, que agora sai da lista), Alt+N, Alt+T e Alt+M funcionam em sequência, só pelo teclado, sem erro | R3b (e R3a, no foco); R8h |
 | **T3a.** Citar com página | 1 passo | 1 passo ("@silva 45" e Enter) | R3c |
 | **T3b.** Citar duas obras juntas | 1 escondido, ou 4 à vista com o mouse | 1 (";pav" Enter); o ";" passa a aparecer na tela | R3c |
 | **T3c.** "Segundo Pavan (2025)" | 1 | 1 (Shift+Enter) | R3c |
 | **T3d.** Uma obra nova pelo DOI | 2 passos, 1 interrupção, 1 aviso | 2 passos, 0 interrupções, 1 aviso (a confirmação fica na lista) | R3c |
 | **T3e.** O segundo autor de mesmo sobrenome | 1 passo e a leitura de até 8 linhas iguais | 1 passo ("@pavan l") | R3c |
 | Uma obra nova sem DOI | Sair para a gaveta e um formulário de uns 30 campos | 2 passos e 3 campos, na frase | R3c |
-| **T4a.** Capa, folha de rosto, resumo e sumário | 10 passos, 4 trocas | 4 passos pela "/" (0 trocas), ou 8 pelo "+ Adicionar" | R3b |
+| **T4a.** Capa, folha de rosto, resumo e sumário | 10 passos, 4 trocas | 4 passos pela "/" (0 trocas), ou 8 pelo "+ Adicionar". **Refeito no programa na R8h:** "/capa", "/folha", "/resumo" e "/sumário" põem a peça na Abertura (a "/" fecha no espaço, então "folha de rosto" inteiro não se escreve: "/folha" ou "/rosto"; a R8h pôs a Folha de rosto antes da Página em branco nesse caso) | R3b; R8h |
 | **T4b.** Depois, uma epígrafe | 2 passos, 1 troca | 1 pela "/", ou 2 pelo "+ Adicionar" | R3b |
 | **T4c.** Tirar uma peça | 2 passos, sem desfazer, o foco se perde | 2 passos (marcar, Delete), com Ctrl+Z; o foco vai para o bloco seguinte | R3b |
 | Mover três parágrafos juntos | Um por vez: 3 × (Alt+F, 5 Tabs, Enter) | Shift+↓ duas vezes e Alt+↑: 4 teclas | R3b |
@@ -380,12 +380,12 @@ A linha de base é a do mapa (seção 6), contada pelo caminho mais curto que a 
 | Trocar o estilo de citação para Vancouver | Configurações › Citações › "Como citar?" (quem procura em "Modelo" não acha) | O selo e "Vancouver": 2 passos | R3d |
 | Mudar o tema | No cabeçalho do Painel ou no menu Arquivo | Arquivo › "Preferências…" › "Escuro": 3 passos | R3d |
 | **T6.** Trazer e levar obras | 34 passos, 9 trocas, 5 interrupções, 7 avisos | Perto de 20 passos, 2 trocas, 5 avisos. Importar (4), editar na Biblioteca (3), levar as obras de um trabalho a outro (6; hoje, 43 cliques ou 15 passos pelo arquivo), apagar uma sem uso (3), apagar uma em uso (3; hoje não dá). Estimativa antes do botão "Selecionar" (um clique a mais) | R3c |
-| **T7.** Exportar em PDF e em Word e achar os dois | 8 passos, 2 trocas, 4 interrupções, 3 avisos (4 num trabalho antigo) | Na primeira vez: 8 passos, 2 avisos. Depois: 6 passos, 0 trocas, 2 interrupções, 2 avisos. Alt+X › Enter; Alt+X › "Word" › Enter; Alt+X › "Mostrar na pasta". Os avisos não empurram o texto nem se somam ao de "o modelo mudou" | R3e (a R3a contou antes: 8 passos, 2 avisos) |
+| **T7.** Exportar em PDF e em Word e achar os dois | 8 passos, 2 trocas, 4 interrupções, 3 avisos (4 num trabalho antigo) | Na primeira vez: 8 passos, 2 avisos. Depois: 6 passos, 0 trocas, 2 interrupções, 2 avisos. Alt+X › Enter; Alt+X › "Word" › Enter; Alt+X › "Mostrar na pasta". Os avisos não empurram o texto nem se somam ao de "o modelo mudou" | R3e (a R3a contou antes: 8 passos, 2 avisos). **R8h:** os passos são os mesmos; desde a R8g o aviso de depois de exportar fica até a pessoa clicar ("Abrir", "Mostrar na pasta") ou fechar, e desde a R8f a janela diz "N obras com dados faltando · Ver" só quando há (não conta como passo) |
 | Achar um arquivo exportado na semana passada | Não há como pelo Apud | 2 passos (Alt+X › "Mostrar na pasta") | R3e |
 | **T8.** Organizar (criar uma pasta, pôr dois trabalhos, renomear, apagar a pasta, achar o trabalho aberto por último, fazer um modelo) | 23 passos, 3 trocas, 6 janelas, 3 explicações | 16 passos, 3 trocas, 4 janelas, 0 explicações. Nova pasta (3); selecionar dois e arrastar (4); renomear (4); apagar a pasta (3); o último é o primeiro cartão (0); novo modelo (2) | R3e |
 | Abrir o trabalho de ontem que está numa pasta | 2 passos e lembrar a pasta | 1 passo (clicar no cartão dele) | R3e |
 | Apagar um trabalho e desfazer | 3 passos; para voltar, só pela Lixeira do Windows | 2 passos para apagar, 1 para desfazer | R3e |
-| Do primeiro botão até o texto, pelo Tab | 23 paradas (107 com a Abertura aberta) | 8 paradas (9 com a marca de estado) | R3a |
+| Do primeiro botão até o texto, pelo Tab | 23 paradas (107 com a Abertura aberta) | 8 paradas (9 com a marca de estado). **Medido no programa na R8h: 10**, com a Estrutura aberta (a Estrutura e a Abertura entram na conta), e 2 dentro do texto | R3a; R8h |
 
 ## 7. O que funcionava bem e ficou
 

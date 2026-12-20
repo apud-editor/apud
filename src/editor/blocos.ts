@@ -308,7 +308,11 @@ export const blocoDaPeca = (p: PecaDaAbertura): TipoDeBloco => ({ id: p.id, rotu
 export function buscarBlocos(consulta: string, pecas: readonly PecaDaAbertura[] = []): TipoDeBloco[] {
   const q = simplificar(consulta.trim());
   if (!q) return TIPOS_DE_BLOCO;
-  return [...TIPOS_DE_BLOCO.filter((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).includes(q))), ...pecasDaBarra(pecas, consulta).map(blocoDaPeca)];
+  const todos = [...TIPOS_DE_BLOCO.filter((t) => [t.rotulo, ...t.buscas].some((p) => simplificar(p).includes(q))), ...pecasDaBarra(pecas, consulta).map(blocoDaPeca)];
+  // R8h: quem tem o nome começado pelo que se escreveu vem antes de quem só o acha por outra palavra ("/folha" traz a Folha de
+  // rosto antes da Página em branco, que só a acha por "folha em branco"). A ordem de antes vale dentro de cada grupo.
+  const noNome = (t: TipoDeBloco) => simplificar(t.rotulo).split(/[\s()…-]+/).some((p) => p.startsWith(q));
+  return [...todos.filter(noNome), ...todos.filter((t) => !noNome(t))];
 }
 
 export function blocoAtual(e: Editor): TipoDeBloco {
