@@ -315,6 +315,8 @@ describe("a ficha catalográfica", () => {
     expect(DICA_DA_FICHA).toBe("costuma ser pedida em teses e dissertações");
     // Só a folha de aprovação (3j), que também não entra sozinha, leva dica além dela (a da página em branco saiu na R8c, linha 30).
     expect(opcoesDeAdicionar(abertura(), abnt).filter((x) => x.dica).map((x) => x.tipo)).toEqual(["fichaCatalografica", "folhaDeAprovacao"]);
+    // W33: a da folha de aprovação diz só quando é pedida (a data e a banca a própria folha mostra e edita).
+    expect(opcoesDeAdicionar(abertura(), abnt).find((x) => x.tipo === "folhaDeAprovacao")?.dica).toBe("pedida em TCC, dissertação e tese");
   });
 
   it("a forma que o modelo pede, numa frase", () => {

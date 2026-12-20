@@ -8,7 +8,8 @@
 
 import { useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
-import { arquivosDeObras } from "../arquivos/armazenamento";
+import { armazenamento, arquivosDeObras, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { nomeDoCaminho } from "../exportar/lembrancas";
 import { DADOS_DO_FORMATO, FORMATOS_DE_OBRAS, textoParaLevar, type FormatoDeObras } from "../trazer/arquivo";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
@@ -37,7 +38,11 @@ interface Props {
   texto?: string;
   /** Só os testes trocam: quem grava o arquivo. */
   levar?: (nomeSugerido: string, texto: string) => Promise<string | null>;
+  /** "Mostrar na pasta" no aviso de depois (W39): só no programa instalado; os testes trocam. */
+  mostrar?: (caminho: string) => Promise<void>;
 }
+
+const MOSTRAR_NO_PROGRAMA = rodandoNoPrograma ? (caminho: string) => armazenamento.mostrarArquivo(caminho) : undefined;
 
 const CHAVE_DO_FORMATO = "apud:formato-das-obras";
 
@@ -52,13 +57,13 @@ function formatoLembrado(): FormatoDeObras {
 
 const plural = (n: number) => (n === 1 ? "1 obra" : `${n} obras`);
 
-/** A frase do aviso depois de exportar. */
+/** A frase do aviso depois de exportar: o nome do arquivo, sem o caminho inteiro (W39, como os outros avisos de exportar). */
 export const fraseDoExportado = (n: number, formato: FormatoDeObras, onde: string) =>
-  `${plural(n)} em ${DADOS_DO_FORMATO[formato].nome} para ${onde}.${formato === "csl-json" ? "" : " Alguns dados só o CSL-JSON guarda."}`;
+  `Exportei ${plural(n)} em ${DADOS_DO_FORMATO[formato].nome}: ${nomeDoCaminho(onde)}.${formato === "csl-json" ? "" : " Alguns dados só o CSL-JSON guarda."}`;
 
 const ehGrupo = (x: Referencia | GrupoParaExportar): x is GrupoParaExportar => "obras" in x && "rotulo" in x;
 
-export default function LevarObras({ obras, nomeDoArquivo, altura = 28, variante = "comum", texto = "Exportar…", levar = arquivosDeObras.levar }: Props) {
+export default function LevarObras({ obras, nomeDoArquivo, altura = 28, variante = "comum", texto = "Exportar…", levar = arquivosDeObras.levar, mostrar = MOSTRAR_NO_PROGRAMA }: Props) {
   const grupos: GrupoParaExportar[] = obras.length > 0 && ehGrupo(obras[0]) ? (obras as GrupoParaExportar[]) : [{ id: "todas", rotulo: "", obras: obras as readonly Referencia[] }];
   const [aberta, setAberta] = useState(false);
   const total = grupos[0]?.obras.length ?? 0;
@@ -77,7 +82,7 @@ export default function LevarObras({ obras, nomeDoArquivo, altura = 28, variante
       >
         {texto}
       </Botao>
-      {aberta ? <JanelaExportarObras grupos={grupos} nomeDoArquivo={nomeDoArquivo} levar={levar} aoFechar={() => setAberta(false)} /> : null}
+      {aberta ? <JanelaExportarObras grupos={grupos} nomeDoArquivo={nomeDoArquivo} levar={levar} mostrar={mostrar} aoFechar={() => setAberta(false)} /> : null}
     </>
   );
 }
@@ -86,11 +91,12 @@ interface PropsDaJanela {
   grupos: readonly GrupoParaExportar[];
   nomeDoArquivo: string;
   levar: (nomeSugerido: string, texto: string) => Promise<string | null>;
+  mostrar?: (caminho: string) => Promise<void>;
   aoFechar: () => void;
 }
 
 /** A janela "Exportar obras" (R3c): quais obras (quando há escolha) e o formato. */
-export function JanelaExportarObras({ grupos, nomeDoArquivo, levar, aoFechar }: PropsDaJanela) {
+export function JanelaExportarObras({ grupos, nomeDoArquivo, levar, mostrar = MOSTRAR_NO_PROGRAMA, aoFechar }: PropsDaJanela) {
   const [grupo, setGrupo] = useState(grupos[0]?.id ?? "todas");
   const [formato, setFormato] = useState<FormatoDeObras>(formatoLembrado);
   const [levando, setLevando] = useState(false);
@@ -111,7 +117,21 @@ export function JanelaExportarObras({ grupos, nomeDoArquivo, levar, aoFechar }: 
       // Cancelou a janela "Salvar como": a janela fica, para outra escolha.
       if (!onde) return;
       aoFechar();
-      avisar({ texto: `Exportei ${fraseDoExportado(escolhidas.length, formato, onde)}` });
+      // W39: como os outros avisos de exportar (R8g): o nome do arquivo, "Mostrar na pasta" no programa, e fica até a pessoa agir.
+      avisar({
+        texto: fraseDoExportado(escolhidas.length, formato, onde),
+        fica: true,
+        ...(mostrar
+          ? {
+              acoes: [
+                {
+                  rotulo: "Mostrar na pasta",
+                  aoClicar: () => void mostrar(onde).catch((e: unknown) => avisar({ texto: `Não consegui mostrar o arquivo: ${(e as Error).message}.`, erro: true })),
+                },
+              ],
+            }
+          : {}),
+      });
     } catch (e) {
       setLevando(false);
       avisar({ texto: e instanceof Error ? e.message : "Não consegui exportar as obras.", erro: true });

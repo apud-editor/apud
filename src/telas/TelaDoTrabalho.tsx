@@ -1775,6 +1775,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               desfazer: () => andarPeloHistorico(configuracoes ? "janela" : "historico", "desfazer", true),
               refazer: () => andarPeloHistorico(configuracoes ? "janela" : "historico", "refazer", true),
               colar: (soTexto) => comandos.current?.colar(soTexto),
+              copiar: (recortar) => comandos.current?.copiar(recortar),
               localizar: (modo) => comandos.current?.localizar(modo),
               inserir: (o) => comandos.current?.inserir(o),
               jaExistem: () => comandos.current?.jaExistem() ?? new Set(),

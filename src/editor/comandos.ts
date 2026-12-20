@@ -25,6 +25,8 @@ export interface ComandosDoEditor {
   andarNaJanela: (acao: "desfazer" | "refazer", desde: number) => boolean;
   /** Cola o que está na área de transferência (16a): com a estrutura ou só o texto. */
   colar: (soTexto: boolean) => void;
+  /** Recorta ou copia o que está selecionado (W38), pelo mesmo caminho do Ctrl+X e do Ctrl+C. */
+  copiar: (recortar: boolean) => void;
   /** Abre o Localizar: a barrinha (Ctrl+F) ou o cartão com o Substituir (Ctrl+H), R6d. */
   localizar: (modo: "barra" | "cartao") => void;
   inserir: (o: PedidoDeInsercao) => void;

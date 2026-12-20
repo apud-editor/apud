@@ -149,6 +149,7 @@ describe("Exibir › Opções do bloco…", () => {
       desfazer: nada,
       refazer: nada,
       colar: nada,
+      copiar: nada,
       inserir: nada,
       ...p,
     };

@@ -197,6 +197,27 @@ describe("o Menu", () => {
       expect(filtrarItens(itens(), "zzz")).toEqual([]);
     });
 
+    it("W32: o item que começa pelo digitado vem antes do que só o contém, também de outro grupo", () => {
+      const lista: ItemDoMenu[] = [
+        { tipo: "grupo", id: "g1", rotulo: "Abertura" },
+        { tipo: "item", id: "resumo", rotulo: "Resumo…", textoDeBusca: "Resumo… resumo abstract", aoEscolher() {} },
+        { tipo: "item", id: "assumir", rotulo: "Assumir", aoEscolher() {} },
+        { tipo: "item", id: "sumario", rotulo: "Sumário", aoEscolher() {} },
+        { tipo: "grupo", id: "g2", rotulo: "Outros" },
+        { tipo: "item", id: "consumo", rotulo: "Consumo", aoEscolher() {} },
+        { tipo: "item", id: "suma", rotulo: "Uma suma", aoEscolher() {} },
+      ];
+      expect(filtrarItens(lista, "sum").map((i) => i.id)).toEqual(["g1", "sumario", "resumo", "assumir", "g2", "suma", "consumo"]);
+      // Um grupo só com o que contém fica depois do grupo que tem o que começa pelo digitado.
+      const outra: ItemDoMenu[] = [
+        { tipo: "grupo", id: "g1", rotulo: "Texto" },
+        { tipo: "item", id: "resumo", rotulo: "Resumo…", aoEscolher() {} },
+        { tipo: "separador", id: "s" },
+        { tipo: "item", id: "sumario", rotulo: "Sumário", aoEscolher() {} },
+      ];
+      expect(filtrarItens(outra, "sum").map((i) => i.id)).toEqual(["sumario", "g1", "resumo"]);
+    });
+
     it("a linha fina só aparece entre dois grupos que sobraram", () => {
       const f = filtrarItens([...itens().slice(0, 3), { tipo: "separador", id: "x" }, { tipo: "item", id: "y", rotulo: "Tabelinha", aoEscolher() {} }], "tabel");
       expect(f.map((i) => i.id)).toEqual(["g1", "tabela", "x", "y"]);

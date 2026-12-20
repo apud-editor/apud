@@ -1388,7 +1388,9 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPron
               }
             : { desativado: true, dica: "Abre as Configurações, com todas as opções deste bloco.", aoEscolher: () => {} }
         }
-        mais={
+        // W34: "Tirar da abertura" à vista, ao lado de "Opções avançadas…" (antes, escondido no "⋯"). Não perde nada: o texto
+        // fica guardado e volta com "+ Adicionar", e o aviso de depois tem o "Desfazer".
+        aoLado={
           <span data-perigoso="">
             <Botao variante="quieto" onClick={p.aoTirar}>
               Tirar da abertura

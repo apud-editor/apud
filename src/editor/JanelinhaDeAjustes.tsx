@@ -152,10 +152,10 @@ export function LinhasDoEngrenagem({ linhas, aoEscolher }: { linhas: LinhaDaJane
  * direita, o "⋯" com o que é raro ou apaga (escrever só aqui, apagar a peça, tirar da abertura). O "⋯" abre a lista aqui
  * mesmo, embaixo do pé: a regra "uma peça leve por vez" fecharia a janelinha se ele abrisse um menu.
  */
-export function PeDoEngrenagem({ avancadas, voltar, mais }: { avancadas?: { aoEscolher: () => void; desativado?: boolean; dica?: string }; voltar?: { texto: string; dica: string; aoEscolher: () => void }; mais?: ReactNode }) {
+export function PeDoEngrenagem({ avancadas, voltar, mais, aoLado }: { avancadas?: { aoEscolher: () => void; desativado?: boolean; dica?: string }; voltar?: { texto: string; dica: string; aoEscolher: () => void }; mais?: ReactNode; aoLado?: ReactNode }) {
   const [maisAberto, setMaisAberto] = useState(false);
   const idDoMais = useId();
-  if (!avancadas && !voltar && !mais) return null;
+  if (!avancadas && !voltar && !mais && !aoLado) return null;
   return (
     <div className="aj-pe-todo">
       <div className="aj-pe">
@@ -171,6 +171,8 @@ export function PeDoEngrenagem({ avancadas, voltar, mais }: { avancadas?: { aoEs
             </Botao>
           )}
         </div>
+        {/* W34: a ação que fica à vista, à direita (o "Tirar da abertura" do ⚙ de uma peça da Abertura). */}
+        {aoLado}
         {mais && <BotaoDeIcone nome="Mais ações" icone="mais" altura={28} ligado={maisAberto} aria-expanded={maisAberto} aria-controls={idDoMais} onClick={() => setMaisAberto((a) => !a)} />}
       </div>
       {mais && (

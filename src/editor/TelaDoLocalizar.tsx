@@ -126,7 +126,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
   const substituirAtual = () => {
     const e = localizarAgora(editor.state);
     if (e.atual === null) return;
-    const tr = substituirUm(editor.state, e.achados[e.atual]!, substituir);
+    const tr = substituirUm(editor.state, e.achados[e.atual]!, substituir, { diferenciar });
     if (!tr) {
       // A atual está numa citação ou referência, que não muda: vai para a próxima que pode ser trocada.
       const n = e.achados.length;

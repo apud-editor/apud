@@ -275,7 +275,9 @@ export default function BarraDaIlustracao({
     <span className="md-contexto" role="group" aria-label={quadro ? "Opções do quadro" : "Opções da tabela"}>
       {parte === "barra" ? null : menuDaTabela}
       {acoes
-        .filter((a) => !estreita || a.naEstreita)
+        // W35: na janela estreita, juntar e separar moram no "Tabela ▾", que parece só trocar a espécie; quando dá para
+        // juntar (mais de uma célula selecionada) ou separar (a célula juntada), o botão aparece na barra também.
+        .filter((a) => !estreita || a.naEstreita || (a.id === "juntar" && !!estado.juntar?.pode) || (a.id === "separar" && !!estado.separar?.pode))
         .map((a) => (
           <BotaoDeIcone
             key={a.id}

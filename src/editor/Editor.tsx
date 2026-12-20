@@ -940,6 +940,18 @@ export default function Editor({
           if (!colou) setProblemaDaImagem("O Apud não conseguiu colar pelo menu o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
         });
       },
+      copiar: (recortar) => {
+        if (editor.isDestroyed || editor.state.selection.empty) return;
+        editor.commands.focus();
+        // W38: o mesmo caminho do Ctrl+X e do Ctrl+C (o evento de copiar do editor, que leva a citação, a nota e o termo).
+        let copiou = false;
+        try {
+          copiou = document.execCommand(recortar ? "cut" : "copy");
+        } catch {
+          copiou = false;
+        }
+        if (!copiou) setProblemaDaImagem(`O Windows não deixou o Apud ${recortar ? "recortar" : "copiar"} pelo menu. Use ${recortar ? "Ctrl+X" : "Ctrl+C"}.`);
+      },
       inserir: (o) => insercaoDoEditor.current?.(o),
       citarObras: (ids) => {
         const primeira = ids[0];

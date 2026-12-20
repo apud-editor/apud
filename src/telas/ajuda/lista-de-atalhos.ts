@@ -20,7 +20,7 @@ import {
   ATALHO_DO_IDIOMA,
   ATALHO_DO_TERMO,
   ATALHO_DOS_AJUSTES,
-  ATALHOS_DO_COLAR,
+  ATALHOS_DO_COLAR, ATALHOS_DE_COPIAR,
   ATALHOS_DOS_PAINEIS,
   ATALHO_DE_NOVO_TRABALHO,
   ATALHO_DOS_ATALHOS,
@@ -56,6 +56,8 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
     nome: "Escrever",
     atalhos: [
       { acao: "Desfazer e refazer", teclas: ["Ctrl+Z", "Ctrl+Y", "Ctrl+Shift+Z"], comoSeMostra: "Ctrl+Z e Ctrl+Y" },
+      { acao: "Recortar", teclas: [ATALHOS_DE_COPIAR.recortar] },
+      { acao: "Copiar", teclas: [ATALHOS_DE_COPIAR.copiar] },
       { acao: "Colar", teclas: [ATALHOS_DO_COLAR.colar] },
       { acao: "Colar só o texto", teclas: [ATALHOS_DO_COLAR.soOTexto], buscas: ["sem formatação"] },
       { acao: "Negrito e itálico", teclas: ["Ctrl+B", "Ctrl+I"], buscas: ["destaque"] },

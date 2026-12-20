@@ -188,7 +188,8 @@ describe("o Localizar e substituir no editor", () => {
     await escrever(campo("Substituir por"), "rua");
     const antes = texto();
     await act(async () => void botao("Substituir todos").click());
-    expect(texto()).toBe(antes.replace(/casa/gi, "rua"));
+    // W36: a troca acompanha as maiúsculas da palavra achada ("Casa" vira "Rua").
+    expect(texto()).toBe(antes.replace(/casa/g, "rua").replace(/Casa/g, "Rua"));
     expect(achadas()).toEqual([]);
     act(() => void desfazer(editor.view));
     expect(texto()).toBe(antes);

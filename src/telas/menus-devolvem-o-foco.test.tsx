@@ -34,6 +34,7 @@ const contexto = (p: Partial<ContextoDosMenus> = {}): ContextoDosMenus => ({
   desfazer: nada,
   refazer: nada,
   colar: nada,
+  copiar: nada,
   inserir: nada,
   ...p,
 });

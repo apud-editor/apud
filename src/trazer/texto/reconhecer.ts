@@ -576,6 +576,9 @@ function agradecimentosNoComeco(pecas: readonly Peca[], inicio: number, usados: 
   return [];
 }
 
+/** W42: o tamanho a partir do qual um parágrafo é do texto (a natureza da folha de rosto, a mais comprida das linhas do alto, tem uns 200). */
+const PARAGRAFO_DO_CORPO = 300;
+
 /**
  * A dedicatória e a epígrafe sem título no alto do texto (16f-2): a citação longa antes do corpo. A que termina
  * com a autoria numa linha com travessão ("— Clarice Lispector", como o Markdown do Apud escreve) é a epígrafe;
@@ -586,6 +589,10 @@ function dedicatoriaEEpigrafe(pecas: readonly Peca[], ate: number, usados: Set<n
   const tem = (tipo: string) => saida.some((s) => s.tipo === "abertura" && s.bloco.tipo === tipo);
   for (let i = 0; i < ate && i < pecas.length; i++) {
     const b = pecas[i].bloco;
+    // W42: um parágrafo do texto (comprido, que não é dos agradecimentos) já é o corpo: a citação longa depois dele é do
+    // texto, e não da Abertura (a introdução sem título da APA, com citações longas antes do primeiro título). As linhas da
+    // capa e da folha de rosto são curtas e não param a busca.
+    if (b.tipo === "paragrafo" && !usados.has(i) && textoDeUmBloco(b).trim().length >= PARAGRAFO_DO_CORPO) break;
     if (b.tipo !== "citacaoLonga" || usados.has(i)) continue;
     let paragrafos = b.paragrafos.map((p) => aparar(p.filter(ehTexto).map((t) => ({ ...t }))) as TrechoDeTexto[]).filter((p) => p.some((t) => t.texto.trim()));
     if (!paragrafos.length || paragrafos.flat().reduce((n, t) => n + t.texto.length, 0) > 1200) continue;
