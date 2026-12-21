@@ -42,7 +42,6 @@ const TEXTO: [Lado, Lado][] = [
   ["mudou", "fundo"],
   ["mudou", "campo"],
   ["mudou", "hover"],
-  ["mudou", "marcado"],
   ["mudou", "hover-linha"],
   ["texto", "selecao"], // o texto selecionado (etapa 10)
   ["texto", "etiqueta"], // o número da nota de rodapé (etapa 10)
@@ -127,6 +126,8 @@ const TEXTO: [Lado, Lado][] = [
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
 const CONTROLE: [Lado, Lado][] = [
+  // O ícone do valor mudado no botão da barra com o menu aberto (R10f): só o desenho fica em `mudou` sobre `marcado`, nunca texto.
+  ["mudou", "marcado"],
   ["borda", "superficie"], // o botão comum, o círculo de Selecionar
   ["borda", "campo"], // o campo, o interruptor desligado
   ["borda", "fundo"],
