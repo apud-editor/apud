@@ -103,7 +103,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 8. **O redesenho e a revisão completa (decisão 39, 07/12/2026)** (plano, "O redesenho e a revisão completa"): depois da V2, uma revisão completa do código e da UI/UX, com o sistema de design como primeiro passo (a escala das letras e dos espaçamentos, os componentes e a documentação), sobre as variáveis de medida da 0e. Entram nele:
    - **o que a 0e deixou escrito à mão, de propósito:** os valores acima de 28 px (medidas de uma peça só: larguras, recuos), os tamanhos em `em` e `rem` (0,72em, 0,85em, 0,9rem e 0,95em de letra; 0,5em e outros de espaço), os `vh`, o 1,5 px do canto do desenho da abelha, as alturas de linha, os pesos da letra e as bordas de 1 px. O redesenho decide sobre eles;
    - **a escala:** os valores quase iguais (11, 11,5 e 12 px; 12, 12,5 e 13 px de letra; os 20 espaçamentos de 1 a 28 px) viram uma escala curta, e os nomes das variáveis (que hoje trazem o valor em px) mudam junto;
-   - **a citação mais quieta no texto** (só a cor do acento, com o fundo ao passar o mouse ou ao selecionar; iA Writer e Bear);
    - **a coluna de texto de 62 a 68 caracteres e o tema opcional "papel"** (branco quente; muda cor e tipografia aprovadas em 23/11/2026: só com o aval do Francisco, depois de ver lado a lado);
    - **o voo da abelha da citação à lista de referências** (decisão 36; escolha do Francisco, 02/12/2026). A lista como texto no editor já existe desde a 5d-2; falta o movimento, e o Francisco ainda decide se ele funciona;
    - **o progresso das seções em células do favo** (ideia do kit da marca);
@@ -499,7 +498,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. **Um arquivo .apud no Explorador** (Documentos › Apud): a folha clara com o canto dobrado e o favo de mel, em "Ícones grandes" e em "Detalhes".
     3. **O logo:** passar o mouse em cima do favo no alto à esquerda: o favo vira página, com as linhas de mel e a abelha de tinta (branca no tema escuro).
     4. **Exportar um PDF** e ver o carregando: as linhas de mel e a abelha escrevendo.
-    5. **As telas nos dois temas** (Preferências › Aparência): Trabalhos, um trabalho com a Estrutura aberta, a Prévia e as Configurações. O botão principal é preto no claro e claro no escuro; o lugar onde você está tem o traço de mel; as citações têm o marca-texto de mel.
+    5. **As telas nos dois temas** (Preferências › Aparência): Trabalhos, um trabalho com a Estrutura aberta, a Prévia e as Configurações. O botão principal é preto no claro e claro no escuro; o lugar onde você está tem o traço de mel; as citações têm a letra em mel escuro, sem fundo (desde a R10e), e o fundo claro só ao passar o mouse ou ao selecionar.
     6. **As pastas:** as que eram âmbar ficaram Mel, e as que eram petróleo, Azul. No "⋯" de uma pasta, as seis cores novas.
     7. **No tema escuro,** a prévia dos cartões em Trabalhos: o carregando pequeno aparece sobre a folha branca.
 
@@ -515,3 +514,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     1. Em Modelos, "Novo modelo…": a janela pergunta o nome, de onde o modelo vem e como cita. Marcar a APA, escrever um nome e "Criar e editar": o alto do Editor mostra "Modelo:" com o nome que você escreveu e "Vem de APA · revisão 1". Mudar uma regra, "Salvar modelo", voltar e usar o modelo num trabalho novo.
     2. Antes, faça uma cópia da pasta Documentos › Apud (o .apud e a biblioteca passam para uma versão nova ao salvar). Num trabalho, numa obra sem páginas (ou sem outro dado), abra "Editar": embaixo da referência, "Faltam: …" e "Ignorar". Clique em "Ignorar" e "Salvar": a etiqueta "faltam dados" some. Feche e abra o trabalho de novo: a etiqueta não volta. Abra a Biblioteca: a obra também está sem a etiqueta.
 67. **O "+ Adicionar" da Abertura (R11c)** (`documentos/estado/R11c.md`): abrir o artigo da revista, clicar em "+ Adicionar" e ver todos os nomes, com "O modelo não pede" uma vez só, embaixo.
+68. **Menos amarelo (R10e)** (o passo a passo está em `documentos/estado/R10e.md`, "A conferir no Windows"): escrever uns minutos num parágrafo cheio de citações, nos dois temas, e ver se a cor aparece sem chamar atenção demais.

@@ -36,13 +36,16 @@
 .em-cabecalho .em-origem .md-cabecalho__resto {
   flex: 1 1 0;
 }
-/* "Usado em N trabalhos": a ligação (etapa 10), em tinta, peso 600, com o sublinhado de 2 px em `mel`, a 4 px da letra. */
+/* "Usado em N trabalhos": a ligação (etapa 10), em tinta, peso 600, com o sublinhado de 2 px em `quebra` (em tinta com o mouse em cima), a 4 px da letra. */
 .em-cabecalho .em-origem > .ap-botao {
   color: var(--texto);
   font-size: var(--letra-apoio);
   font-weight: 600;
-  text-decoration: underline 2px var(--mel);
+  text-decoration: underline 2px var(--quebra);
   text-underline-offset: 4px;
+}
+.em-cabecalho .em-origem > .ap-botao:hover {
+  text-decoration-color: var(--texto);
 }
 .em-usado-lista {
   margin: 0;
@@ -203,11 +206,15 @@
   color: var(--texto);
   font-weight: 600;
 }
-/* Onde você está (etapa 10): sem fundo, letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da coluna
+/* Onde você está (etapa 10; fundo `marcado` na R10e): letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da coluna
    (a lista tem 8 px de margem). */
 .em-item[data-marcado] {
+  background: var(--marcado);
   color: var(--texto);
   font-weight: 600;
+}
+.em-item[data-marcado]:hover:not(:disabled) {
+  background: var(--hover-marcado);
 }
 .em-item[data-marcado]::before {
   content: "";

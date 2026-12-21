@@ -22,8 +22,8 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 
 - **O texto é a base da janela,** sempre ali. Os painéis laterais (Estrutura, Referências, Opções do bloco, Prévia) são gavetas brancas e retas, da altura toda, que abrem e fecham, separadas por uma linha fina (`linha`).
 - **O cabeçalho e a barra de ferramentas são uma peça só,** na cor `superficie`, com a `sombra-topo` embaixo.
-- **O fundo do editor é `fundo`,** o papel (um branco levemente creme), só na área do texto. A tela Trabalhos usa o mesmo fundo.
-- **Cada cor tem um papel só (etapa 10, o kit "tinta e mel"):** a tinta (`texto`, `principal`) é tudo o que se lê e se aperta; o mel (`mel`, `citacao`, `mudou`) é só a marca, a citação e o "onde você está"; as flores (lavanda, papoula, borragem) são os avisos. Nada de cor de destaque solta: cada uso se julga pelo papel (seção 2).
+- **O fundo do editor é `fundo`,** o papel (um branco quase puro), só na área do texto. A tela Trabalhos usa o mesmo fundo.
+- **Cada cor tem um papel só (etapa 10, o kit "tinta e mel"):** a tinta (`texto`, `principal`) é tudo o que se lê e se aperta; o mel (`mel`, `citacao`, `mudou`) é só a marca, a citação, o valor mudado e o "onde você está"; as flores (lavanda, papoula, borragem) são os avisos. Nada de cor de destaque solta: cada uso se julga pelo papel (seção 2).
 - **IBM Plex Sans** no texto do editor e em toda a interface. O logo não muda: o favo de parágrafo e o nome "apud" em Outfit Medium, como desenho.
 - **A abelha fica só no logo, no vazio e no ponto do "Salvo".** Nenhum ícone, divisória, carregando ou aba leva abelha ou favo.
 - A organização vem de divisórias finas, alinhamento preciso e espaço em branco. Não usar: sombras pesadas, cartões dentro de cartões, degradês decorativos, cantos muito arredondados, emojis nos menus, ícones de "brilho de IA".
@@ -40,49 +40,50 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 
 ## 2. As cores, com nome
 
-**Etapa 10, o kit "tinta e mel" (20/12/2026, aprovado pelo Francisco em telas reais do Apud).** Esta seção substitui a tabela de antes (a do cobalto, `destaque`, que fazia oito trabalhos: o botão principal, onde você está, o item escolhido, a citação, o que a pessoa mudou, o foco, a marca e o "Salvo"). O kit novo não troca o azul por amarelo nos mesmos lugares: o mel é claro demais para letra. **Cada cor passa a ter um papel só:**
+**Etapa 10, o kit "tinta e mel" (20/12/2026, aprovado pelo Francisco em telas reais do Apud), com menos amarelo desde a R10e (21/12/2026).** Esta seção substitui a tabela de antes (a do cobalto, `destaque`, que fazia oito trabalhos: o botão principal, onde você está, o item escolhido, a citação, o que a pessoa mudou, o foco, a marca e o "Salvo"). O kit novo não troca o azul por amarelo nos mesmos lugares: o mel é claro demais para letra. **Cada cor passa a ter um papel só:**
 
-1. **Papel:** o fundo e as superfícies, quase sem cor.
+1. **Papel:** o fundo e as superfícies. Preto, branco e cinza puro: nenhum cinza tem tom amarelado (os três canais são iguais; um teste confere).
 2. **Tinta:** tudo o que se lê e se aperta. Letra, ícones, botões, foco do teclado (`texto`, `texto-2`, `icone`, `principal`).
-3. **Mel:** só marca. A citação, onde você está, o bloco selecionado, o "Salvo", o favo. **Nunca é letra de ação nem fundo de botão.** A letra em mel escuro é só `mudou`, nos dois lugares que a tabela diz (e o rótulo da pasta Mel, que tem a cor dela).
+3. **Mel:** só em quatro lugares. **A marca** (o favo, o "Salvo", o vazio e os carregandos); **onde você está** (o traço na aba, na Estrutura, nas Configurações e no Editor de modelo, e as marcas que só aparecem ao arrastar ou ao ajustar); **a citação e o valor que a pessoa mudou**, só na letra, em mel escuro (`citacao` e `mudou`); e **a pasta Mel**. **Nunca é letra de ação nem fundo de botão.** O fundo claro `citacao-marcada` só aparece na citação com o mouse em cima ou selecionada.
 4. **Flores:** só o que pede atenção. Lavanda (`falta-*`) para o que falta, papoula (`perigo`) para apagar, borragem (`achado*`) para o Localizar.
 
 | Nome | Claro | Escuro | Uso |
 | --- | --- | --- | --- |
-| `fundo` | #fdfdfc | #171613 | Papel. Fundo do editor e das telas. |
-| `superficie` | #ffffff | #211f1b | Papel. Barras, gavetas, cartões, menus, janelas. |
-| `campo` | #ffffff | #1a1916 | Papel. Fundo de campo. |
-| `linha` | #e7e5dd | #3a3730 | Divisórias. |
-| `linha-leve` | #f0efe9 | #2e2b26 | Divisória entre linhas de uma lista. |
-| `borda` | #807b6f | #928b7c | Borda de campo, botão e círculo. |
-| `texto` | #201e19 | #f3f0e8 | Tinta. Todo texto, o foco do teclado e a ação escrita. |
-| `texto-2` | #5a564b | #bbb5a7 | Tinta. Texto de apoio. |
-| `icone` | #5f5b50 | #b0aa9b | Tinta. Ícone parado e as palavrinhas do carregando pequeno. |
-| `principal` | #2b2821 | #f3f0e8 | Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. |
-| `sobre-principal` | #ffffff | #201e19 | Letra e desenho sobre `principal`. |
-| `principal-hover` | #3b372e | #ffffff | `principal` com o mouse em cima. |
-| `mel` | #e8a200 | #f4b92a | Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno), a linha de soltar, o sublinhado das ligações. Nunca é letra nem fundo de botão. |
-| `citacao` | #ffe9a0 | #4f4017 | Mel. O fundo da citação no texto, com a letra em `texto`. Só para citação. |
-| `moldura-do-bloco` | #dbab3a | #a07d2c | Mel. A moldura de 1 px do bloco selecionado. |
-| `mudou` | #935a00 | #f7cb5c | Mel escuro. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. |
-| `halo` | rgba(244, 184, 28, 0.34) | rgba(242, 180, 31, 0.20) | O halo de 3 px do campo com o cursor. |
-| `marcado` | #efede5 | #35322b | Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em `texto`. |
-| `hover` | #f4f3ed | #2c2a25 | Passar o mouse; a faixa da escolha entre poucas. |
-| `hover-marcado` | #e6e3d8 | #423e35 | Passar o mouse sobre o marcado. |
-| `hover-linha` | #fcfcf9 | #262420 | Passar o mouse numa linha de lista. |
-| `escolhida` | #ffffff | #47433a | O escolhido em relevo, na escolha entre poucas. |
-| `etiqueta` | #efede5 | #35322b | Etiqueta neutra, marca de estado e o número da nota de rodapé. |
-| `selecao` | #d9d4c5 | #4a4539 | O texto selecionado com o mouse ou o teclado. Neutra de propósito: em mel, as citações sumiriam dentro da seleção. |
-| `moldura-previa` | #eeece4 | #11100e | Em volta da página, na Prévia. |
-| `atras-da-folha` | #f4f2ea | #1b1a17 | Atrás da folha, em Novo trabalho. |
+| `fundo` | #fcfcfc | #161616 | Papel. Fundo do editor e das telas. |
+| `superficie` | #ffffff | #1e1e1e | Papel. Barras, gavetas, cartões, menus, janelas. |
+| `campo` | #ffffff | #191919 | Papel. Fundo de campo. |
+| `linha` | #e5e5e5 | #363636 | Divisórias. |
+| `linha-leve` | #efefef | #2b2b2b | Divisória entre linhas de uma lista. |
+| `borda` | #808080 | #8c8c8c | Borda de campo, botão e círculo. |
+| `texto` | #141414 | #eeeeee | Tinta. Todo texto, o foco do teclado e a ação escrita. |
+| `texto-2` | #545454 | #b6b6b6 | Tinta. Texto de apoio. |
+| `icone` | #525252 | #acacac | Tinta. Ícone parado e as palavrinhas do carregando pequeno. |
+| `principal` | #141414 | #eeeeee | Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. |
+| `sobre-principal` | #ffffff | #141414 | Letra e desenho sobre `principal`. |
+| `principal-hover` | #383838 | #ffffff | `principal` com o mouse em cima. |
+| `mel` | #e8a200 | #f4b92a | Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. |
+| `citacao` | #845502 | #d9b25b | Mel escuro. **A letra** da citação no texto (era o fundo até a R10e). Só para citação. |
+| `citacao-marcada` | #fcebb6 | #504019 | Mel claro. O fundo da citação com o mouse em cima ou selecionada. Só para citação. |
+| `moldura-do-bloco` | #bebebe | #585858 | Neutra. A moldura de 1 px do bloco selecionado. |
+| `mudou` | #845502 | #d9b25b | Mel escuro, igual a `citacao`. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. |
+| `halo` | rgba(20, 20, 20, 0.10) | rgba(255, 255, 255, 0.14) | O halo de 3 px do campo com o cursor. |
+| `marcado` | #ececec | #323232 | Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em `texto`. |
+| `hover` | #f4f4f4 | #2a2a2a | Passar o mouse; a faixa da escolha entre poucas. |
+| `hover-marcado` | #e0e0e0 | #404040 | Passar o mouse sobre o marcado. |
+| `hover-linha` | #fafafa | #232323 | Passar o mouse numa linha de lista. |
+| `escolhida` | #ffffff | #444444 | O escolhido em relevo, na escolha entre poucas. |
+| `etiqueta` | #ececec | #323232 | Etiqueta neutra, marca de estado e o número da nota de rodapé. |
+| `selecao` | #dedede | #424242 | O texto selecionado com o mouse ou o teclado. Neutra de propósito: em mel, as citações sumiriam dentro da seleção. |
+| `moldura-previa` | #ececec | #101010 | Em volta da página, na Prévia. |
+| `atras-da-folha` | #f3f3f3 | #1a1a1a | Atrás da folha, em Novo trabalho. |
 | `folha` | #ffffff | #ffffff | Branca nos dois temas. |
-| `folha-letra` | #201e19 | #201e19 | A letra sobre a folha, nos dois temas. |
-| `tabela-cabecalho` | #f7f6f1 | #24221d | Cabeçalho de tabela. |
-| `tabela-linha` | #d9d6ca | #48443b | Linhas da tabela; o fio em volta da folha. |
-| `quebra` | #bab5a5 | #6c675a | Linha tracejada da quebra de página. |
-| `linha-mais` | #edc04a | #8b6c1f | Linha do "+" entre elementos. |
-| `foco-outros` | #8f8a7d | #7d786b | Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. |
-| `foco-citacao-fora` | #a87826 | #a38443 | Modo foco: as citações fora da frase atual. Abaixo de 4,5:1 de propósito. |
+| `folha-letra` | #141414 | #141414 | A letra sobre a folha, nos dois temas. |
+| `tabela-cabecalho` | #f6f6f6 | #222222 | Cabeçalho de tabela. |
+| `tabela-linha` | #d6d6d6 | #464646 | Linhas da tabela; o fio em volta da folha. |
+| `quebra` | #b2b2b2 | #686868 | Linha tracejada da quebra de página. |
+| `linha-mais` | #b2b2b2 | #686868 | Neutra. A linha do "+" entre elementos. |
+| `foco-outros` | #8e8e8e | #7c7c7c | Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. |
+| `foco-citacao-fora` | #aa854f | #9d8250 | Modo foco: as citações fora da frase atual. Abaixo de 4,5:1 de propósito. |
 | `perigo` | #b4232f | #ff9d96 | Papoula. Só o que apaga ou não tem volta. |
 | `sobre-perigo` | #ffffff | #3d0709 | Letra sobre `perigo`. |
 | `hover-perigo` | #fdeae8 | #47211f | Passar o mouse numa ação perigosa; fundo da citação apagada. |
@@ -92,11 +93,11 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `achado` | #cdeaf8 | #17435a | Borragem (azul). As palavras achadas pelo Localizar. |
 | `achado-atual` | #74c4ea | #1f6f97 | A palavra atual, no Localizar. |
 | `achado-contorno` | #15648f | #8fd3f5 | O contorno da palavra atual. |
-| `apagado` | #cbc8bd | #4c483f | Peça sem poder mexer. |
-| `apagado-fundo` | #f4f3ee | #262420 | Fundo da peça sem poder mexer. |
-| `veu-janela` | rgba(32, 30, 24, 0.38) | rgba(0, 0, 0, 0.6) | O véu atrás das janelas. |
-| `pasta-mel` | #664700 | #f4b92a | Pasta mel: o desenho e a letra do rótulo. |
-| `pasta-mel-fundo` | #ffe9a0 | #4f4017 | O fundo da pasta mel. |
+| `apagado` | #c8c8c8 | #4a4a4a | Peça sem poder mexer. |
+| `apagado-fundo` | #f3f3f3 | #242424 | Fundo da peça sem poder mexer. |
+| `veu-janela` | rgba(20, 20, 20, 0.38) | rgba(0, 0, 0, 0.6) | O véu atrás das janelas. |
+| `pasta-mel` | #744c00 | #f4b92a | Pasta mel: o desenho e a letra do rótulo. |
+| `pasta-mel-fundo` | #fcf0cb | #42371b | O fundo da pasta mel. |
 | `pasta-azul` | #1f638c | #8ccbf0 | Pasta azul: o desenho e a letra do rótulo. |
 | `pasta-azul-fundo` | #dceef8 | #1b3647 | O fundo da pasta azul. |
 | `pasta-verde` | #386a3c | #9bc98f | Pasta verde: o desenho e a letra do rótulo. |
@@ -111,11 +112,11 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 **As regras de uso**
 
 - **Texto:** todo par de letra da tabela passa de 4,5:1 nos dois temas, menos `foco-outros` e `foco-citacao-fora`, de propósito (no modo foco, a hierarquia vale mais que o contraste fora da frase do cursor). O teste `src/tema/kit-tinta-e-mel.test.ts` confere.
-- **O mel perto de 2:1 no claro, de propósito:** por isso ele nunca é o único jeito de saber algo (onde você está também fica em peso 600; a citação tem a letra em tinta e peso 600).
+- **O mel perto de 2:1 no claro, de propósito:** por isso ele nunca é o único jeito de saber algo (onde você está também leva o fundo `marcado` e o peso 600 (R10e: no claro o traço tem só 2,2:1, e o negrito não distingue entre vizinhos também em negrito); a citação é só a letra em mel escuro, peso 500, e o fundo aparece com o mouse).
 - **Bordas:** `borda` em campo, botão e círculo, porque ali a borda sozinha mostra onde fica o controle (3:1 ou mais). `linha` e `linha-leve` só separam.
 - **O tema escuro** troca cada cor pelo par dela. No escuro, o botão principal é claro com a letra escura (`sobre-principal`), e o vermelho também.
 - **Sobre a folha branca** (a página da Prévia, as prévias de Trabalhos, a folha de Novo trabalho, a amostra das Configurações, as miniaturas da logo) **valem sempre as cores do claro**, também no tema escuro. A lista das folhas mora num lugar só: o seletor do tema claro, no `src/tema/tema.css`; o teste confere que toda regra com o fundo `folha` está nela.
-- **As pastas** escolhem uma de seis cores: **Mel** (a padrão, de quem nunca escolheu), Azul, Verde, Rosa, Violeta e Terra. O cartão da pasta fica neutro; a cor vai só no quadrado do ícone e no rótulo com o nome da pasta. O `Pastas.json` subiu para a versão 2 (âmbar vira mel; petróleo vira azul; sem cor vira mel).
+- **As pastas** escolhem uma de seis cores: **Mel** (a padrão, de quem nunca escolheu), Azul, Verde, Rosa, Violeta e Terra. O cartão da pasta fica neutro; a cor vai só no quadrado do ícone e no rótulo com o nome da pasta. No escuro, o quadrado também usa o fundo suave com o desenho na cor (R10e). O `Pastas.json` subiu para a versão 2 (âmbar vira mel; petróleo vira azul; sem cor vira mel).
 - **O que saiu na etapa 10:** `destaque`, `sobre-destaque`, `interruptor-hover`, `pasta-ambar`, `pasta-ambar-fundo`, `pasta-petroleo` e `pasta-petroleo-fundo`, na lista de `src/tema/variaveis-de-antes.ts`, que barra a volta. O nome `destaque` saiu de propósito: cada uso foi julgado de novo pelo papel.
 - **`--logo`** (o nome "apud" e a abelha junto do favo): `#201e19` no claro e `#ffffff` no escuro.
 
@@ -125,23 +126,23 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | Botão principal, interruptor ligado, quadrado do "Selecionar", círculo escolhido, "Atualizar" da Prévia em destaque | `principal` com `sobre-principal`; a bolinha do interruptor ligado em `sobre-principal` |
 | "Exportar…" no cabeçalho | Continua o botão principal: tinta com letra branca no claro, claro com letra escura no escuro |
 | Letra de ação com ícone ou sem fundo ("+ Adicionar", "Voltar ao do modelo", "Desfazer" no aviso, "Conferir ›") | `texto`, peso 600 |
-| Ligação ("6 trabalhos" na Biblioteca, nos Modelos e no Editor de modelo; o endereço no "Sobre") | `texto`, peso 600, com sublinhado de 2 px em `mel`, a 4 px da letra |
-| Onde você está: o título na Estrutura, o assunto nas Configurações, a regra no Editor de modelo | Sem fundo. Letra em `texto`, peso 600, e um traço de mel encostado na beirada esquerda da gaveta ou da janela: 3 px de largura, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas (2 px) |
+| Ligação ("6 trabalhos" na Biblioteca, nos Modelos e no Editor de modelo; o endereço no "Sobre") | `texto`, peso 600, com sublinhado de 2 px em `quebra` (em `texto` com o mouse em cima), a 4 px da letra |
+| Onde você está: o título na Estrutura, o assunto nas Configurações, a regra no Editor de modelo | Fundo `marcado` (`hover-marcado` com o mouse em cima, R10e), letra em `texto`, peso 600, e um traço de mel encostado na beirada esquerda da gaveta ou da janela: 3 px de largura, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas (2 px) |
 | A aba atual na barra do alto (Trabalhos, Modelos, Biblioteca) | Sem fundo, letra em `texto` e peso 600, com o traço de mel de 3 px embaixo, encostado na linha da barra |
 | Item marcado num menu (com o ✓), botão ligado da barra e da tira da direita, selo do modelo, "Neste trabalho" / "Biblioteca", "Ver elementos" ligado | Fundo `marcado`, letra e ícone em `texto` |
-| A citação no texto | Fundo `citacao` cheio (o marca-texto), letra em `texto`, peso 600. Selecionada, com a janelinha aberta: contorno fino de 1,5 px em `texto` |
-| A citação com aviso e a citação de obra apagada | Como antes, com as cores novas de `falta-*` (lavanda) e de `perigo` (papoula) |
-| O número da nota de rodapé e a referência cruzada | Fundo `etiqueta`, letra em `texto`: no texto, o mel quer dizer só "citação" |
+| A citação no texto | **Só a letra** em `citacao` (mel escuro), peso 500, sem fundo. Com o mouse em cima: fundo `citacao-marcada`. Selecionada, com a janelinha aberta: o mesmo fundo e contorno de 1,5 px em `mel`. Dentro da palavra atual do Localizar, a letra fica em `texto` |
+| A citação com aviso e a citação de obra apagada | Fundo `falta-*` (lavanda) ou `hover-perigo`, peso 500 e sem o traço embaixo: sem fundo na citação comum, a que tem problema já se destaca |
+| O número da nota de rodapé e a referência cruzada | Fundo `etiqueta`, letra em `texto` (a referência cruzada em peso 500) |
 | A caixa "Na norma" ao citar (`.citar-referencia`, `.cj-norma`) | Fundo `hover`, letra em `texto` |
-| O número da obra no cartão da citação numérica | Como a citação no texto |
+| O número da obra no cartão da citação numérica | Como a citação no texto: sem fundo, letra em `citacao` |
 | A etiqueta "Editando" do Editor de modelo | Etiqueta neutra (cinza) |
 | O valor que a pessoa mudou (na barra, nas Configurações, no ⚙, em Fora da norma, no Editor de modelo) | **Só o valor**, em `mudou` e peso 700. O nome da regra fica em `texto`. O ⚙ do bloco mudado fica em `mudou`. Onde o valor não é escrito (o interruptor do ⚙), o nome dele faz as vezes do valor |
-| O bloco selecionado no texto e na Abertura | Moldura de 1 px em `moldura-do-bloco` (`contorno-bloco`), sem halo |
+| O bloco selecionado no texto e na Abertura | Moldura cinza de 1 px em `moldura-do-bloco` (`contorno-bloco`), sem halo |
 | Campo com o cursor | Borda em `texto`, com o halo de 3 px em `halo` (`contorno-campo`) |
 | Foco do teclado | O contorno de 2 px em `texto` (`contorno-foco`) |
 | A barra na margem que mostra o que vai mudar | `mel` |
-| A linha de soltar ao arrastar, a divisa da coluna da tabela, o "+" entre elementos | `mel` (o "+" da Abertura: o círculo com o anel de mel e o "+" em tinta, porque o mel nunca é fundo de botão) |
-| O cartão ou a pasta que recebe o que se arrasta, o cartão escolhido em Trabalhos | Moldura de 1 px em `moldura-do-bloco`, com o `halo` (`contorno-selecao`) |
+| A linha de soltar ao arrastar, a divisa da coluna da tabela, o "+" entre elementos | `mel` (a linha de soltar e a divisa); o "+" da Abertura é neutro: a linha em `linha-mais` e o círculo com o anel de 2 px em `texto` |
+| O cartão ou a pasta que recebe o que se arrasta, o cartão escolhido em Trabalhos | Fio de 1,5 px em `texto` com o `halo` em volta (`contorno-selecao`) |
 | O texto selecionado no editor e na Prévia; as células selecionadas da tabela | `selecao` |
 | O pontilhado do termo do índice e da citação possível | `icone` |
 
@@ -151,12 +152,12 @@ O que não estiver na tabela se julga pelo papel: se a pessoa aperta, é tinta; 
 | Sinal | Quer dizer |
 | --- | --- |
 | Só o valor em `mudou` (mel escuro) e peso 700; o ⚙ do bloco em `mudou`; "Na ABNT: …" em `texto-2` ao lado, onde cabe | O que você mudou (diferente do modelo). Não é erro |
-| Sem fundo, letra em `texto` e peso 600, com o traço de mel na beirada | Onde você está |
+| Fundo `marcado`, letra em `texto` e peso 600, com o traço de mel na beirada (a aba do alto fica sem fundo) | Onde você está |
 | Fundo `marcado` com a letra em `texto` (com o ✓ numa linha de menu) | O que está marcado |
 | O botão `escolhida` (branco no claro) em relevo dentro da faixa `hover`; o interruptor em `principal` quando ligado | Uma escolha entre poucas; liga e desliga |
 | Letra em `texto` e peso 600, sem fundo | Uma ação. A ação principal é o botão `principal` cheio, um só por peça |
-| Letra em `texto` e peso 600 com o sublinhado de mel | Uma ligação |
-| O fundo `citacao` (o marca-texto de mel) com a letra em `texto`, dentro do texto | Uma citação |
+| Letra em `texto` e peso 600 com o sublinhado cinza (`quebra`) | Uma ligação |
+| A letra em mel escuro (`citacao`), dentro do texto | Uma citação |
 | A moldura de 1 px em `moldura-do-bloco` | O bloco selecionado |
 | O ponto | Só no "Salvo" (a abelha é o ponto, um só por tela, em mel) |
 | A barra de mel de 3 px na margem, forte no bloco selecionado e suave nos outros | O que vai mudar, enquanto o menu de um campo da barra está aberto; fica 1,5 s depois de escolher e volta no Ctrl+Z (R6k-4). Fica do lado de fora da linha cinza da citação longa |
@@ -232,16 +233,16 @@ Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas j
 
 | Nome | Claro | Escuro | Uso |
 | --- | --- | --- | --- |
-| `sombra-relevo` | `0 1px 2px rgba(32,30,24,0.14)` | `0 1px 2px rgba(0,0,0,0.30)` | O botão branco dentro da faixa cinza (escolha entre poucas). |
-| `sombra-topo` | `0 1px 0 #e7e5dd, 0 6px 16px -6px rgba(32,30,24,0.12)` | `0 1px 0 #3a3730, 0 6px 16px -6px rgba(0,0,0,0.31)` | O cabeçalho com a barra de ferramentas, uma peça só. |
-| `sombra-folha` | `0 0 0 1px #d9d6ca, 0 2px 8px rgba(32,30,24,0.08)` | `0 0 0 1px #48443b, 0 2px 8px rgba(0,0,0,0.30)` | A página do PDF, as prévias, a folha de Novo trabalho. |
-| `sombra-flutua` | `0 12px 32px -8px rgba(32,30,24,0.24), 0 1px 2px rgba(32,30,24,0.06)` | `0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16)` | Menus, janelinhas, avisos, a dica do mouse, o Localizar. |
-| `sombra-janela` | `0 24px 60px -12px rgba(32,30,24,0.30)` | `0 24px 60px -12px rgba(0,0,0,0.72)` | As janelas. |
+| `sombra-relevo` | `0 1px 2px rgba(20,20,20,0.14)` | `0 1px 2px rgba(0,0,0,0.30)` | O botão branco dentro da faixa cinza (escolha entre poucas). |
+| `sombra-topo` | `0 1px 0 #e5e5e5, 0 6px 16px -6px rgba(20,20,20,0.12)` | `0 1px 0 #363636, 0 6px 16px -6px rgba(0,0,0,0.31)` | O cabeçalho com a barra de ferramentas, uma peça só. |
+| `sombra-folha` | `0 0 0 1px #d6d6d6, 0 2px 8px rgba(20,20,20,0.08)` | `0 0 0 1px #464646, 0 2px 8px rgba(0,0,0,0.30)` | A página do PDF, as prévias, a folha de Novo trabalho. |
+| `sombra-flutua` | `0 12px 32px -8px rgba(20,20,20,0.24), 0 1px 2px rgba(20,20,20,0.06)` | `0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16)` | Menus, janelinhas, avisos, a dica do mouse, o Localizar. |
+| `sombra-janela` | `0 24px 60px -12px rgba(20,20,20,0.30)` | `0 24px 60px -12px rgba(0,0,0,0.72)` | As janelas. |
 
-Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32,30,24` (a tinta); o fio da `sombra-topo` usa a cor de `linha`, e o da `sombra-folha`, a de `tabela-linha`. No escuro, a base continua preta, com esses dois fios nas cores novas.
+Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32,30,24` e, na R10e, para `20,20,20` (preto puro); o fio da `sombra-topo` usa a cor de `linha`, e o da `sombra-folha`, a de `tabela-linha`. No escuro, a base continua preta, com esses dois fios nas cores novas.
 
-- **O contorno do bloco** (`contorno-bloco`): a moldura de 1 px em `moldura-do-bloco`, sem halo. O bloco selecionado no texto e na Abertura.
-- **O contorno de seleção** (`contorno-selecao`): a moldura de 1 px em `moldura-do-bloco`, com o `halo` de 3 px. O cartão escolhido em Trabalhos e o que recebe o que se arrasta.
+- **O contorno do bloco** (`contorno-bloco`): a moldura cinza de 1 px em `moldura-do-bloco`, sem halo. O bloco selecionado no texto e na Abertura.
+- **O contorno de seleção** (`contorno-selecao`): um fio de 1,5 px em `texto`, com o `halo` de 3 px em volta (a moldura ficou cinza, e o fio de tinta continua bem visível). O cartão escolhido em Trabalhos e o que recebe o que se arrasta.
 - **O contorno do campo** (`contorno-campo`): com o cursor, a borda do campo vira `texto` e ganha o `halo` de 3 px.
 - **O contorno de foco** (`contorno-foco`): 2 px em `texto`, a 2 px da peça.
 
@@ -434,8 +435,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - Selecionado: a moldura de 1 px em `moldura-do-bloco` (`contorno-bloco`), sem halo. À esquerda, a alça de mover e o ⚙.
 - O ⚙ de um bloco diferente do modelo fica em `mudou`, sem fundo e sem ponto.
-- A citação: fundo `citacao`, letra em `texto`, peso 600, `canto-4`. Selecionada, ganha um contorno de 1,5 px em `texto`.
-- O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o mel quer dizer só "citação").
+- A citação: só a letra em `citacao` (mel escuro), peso 500, `canto-4`, sem fundo. Com o mouse em cima, ganha o fundo `citacao-marcada`; selecionada, esse fundo e um contorno de 1,5 px em `mel`.
+- O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o mel escuro quer dizer só "citação").
 
 ### Selecionar
 

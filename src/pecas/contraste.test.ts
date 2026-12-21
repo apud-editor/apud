@@ -67,10 +67,19 @@ const TEXTO: [Lado, Lado][] = [
   // A Prévia (R6e, previa.css): o "Página 3 de 12" e o "atualizando" (texto-2 sobre superficie), a frase do carregando
   // (texto-2 sobre moldura-previa, acima), o aviso (falta-letra sobre falta-fundo, acima) e o erro de montagem.
   ["perigo", "hover-perigo"],
-  // O texto e os blocos (R6b, texto-do-editor.css): a citação no texto (letra texto no fundo citacao), o rótulo do bloco
+  // O texto e os blocos (R6b, texto-do-editor.css): a citação no texto (letra citacao sobre o fundo e sobre citacao-marcada), o rótulo do bloco
   // na margem e a contagem de palavras (texto-2 sobre fundo, já acima), a nota que falta dado (falta-letra sobre
   // falta-fundo, já acima) e a citação com aviso grave (perigo sobre hover-perigo, já acima).
-  ["texto", "citacao"], // a citação: letra em tinta sobre o mel claro (etapa 10)
+  // R10e: a citação é a letra em `citacao` (mel escuro), sem fundo; o fundo `citacao-marcada` só com o mouse ou selecionada.
+  ["citacao", "fundo"],
+  ["citacao", "superficie"],
+  ["citacao", "campo"],
+  ["citacao", "citacao-marcada"],
+  ["citacao", "selecao"],
+  ["citacao", "tabela-cabecalho"],
+  ["citacao", "achado"],
+  ["mudou", "hover"],
+  ["mudou", "escolhida"],
   // A tela Trabalhos (R6f, trabalhos.css): o nome na folha em branco; a linha da lista com o mouse e a escolhida (texto e
   // texto-2 sobre hover-linha e marcado); a aba aberta e "Selecionar" aceso (texto sobre marcado, acima).
   ["folha-letra", "folha"],
@@ -96,10 +105,9 @@ const TEXTO: [Lado, Lado][] = [
   // acima), o quadro De/Para da troca e o do arquivo importado (texto e texto-2 sobre hover-linha, acima), o erro (perigo
   // sobre superficie, acima), a área de soltar o arquivo (texto sobre marcado, acima) e o "Usado em", que é uma
   // ligação em texto na linha com o mouse em cima.
-  // Citar (R6i, citar.css): o "Na norma" da janelinha e da lista do "@" (texto-2, texto e texto sobre citacao); o aviso de
+  // Citar (R6i, citar.css): o "Na norma" da janelinha e da lista do "@" (texto-2 e texto sobre hover); o aviso de
   // apagar a obra na gaveta (texto sobre hover-perigo). O resto (texto e texto-2 sobre superficie, hover, marcado e
   // hover-marcado; texto sobre marcado e hover-marcado) já está acima.
-  ["texto-2", "citacao"],
   ["texto", "hover-perigo"],
   // As obras (R6j, obras.css): a obra aberta no lugar, na Biblioteca (texto e texto-2 sobre hover, acima; "Usada em" em
   // texto sobre hover, acima); a referência pronta e "Como fica" (texto e texto-2 sobre tabela-cabecalho); o que falta

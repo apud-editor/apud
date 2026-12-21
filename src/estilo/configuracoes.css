@@ -56,11 +56,15 @@
 .cfg-assunto:hover {
   background: var(--hover);
 }
-/* Onde você está (etapa 10): sem fundo, letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da janela
+/* Onde você está (etapa 10; fundo `marcado` na R10e): letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da janela
    (a lista tem 12 px de margem). */
 .cfg-assunto[data-aberto] {
+  background: var(--marcado);
   color: var(--texto);
   font-weight: 600;
+}
+.cfg-assunto[data-aberto]:hover {
+  background: var(--hover-marcado);
 }
 .cfg-assunto[data-aberto] .ap-icone {
   color: var(--texto);
