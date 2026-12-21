@@ -36,8 +36,11 @@
 .ap-galeria__indice a {
   color: var(--texto);
   font-weight: 600;
-  text-decoration: underline 2px var(--mel);
+  text-decoration: underline 2px var(--quebra);
   text-underline-offset: 4px;
+}
+.ap-galeria__indice a:hover {
+  text-decoration-color: var(--texto);
 }
 .ap-galeria__grupo {
   margin-bottom: var(--esp-28);

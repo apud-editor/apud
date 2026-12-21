@@ -122,7 +122,7 @@
   grid-column: 4;
   grid-row: auto;
 }
-/* "Usado em": a ligação, como na Biblioteca (R4b-3). Etapa 10: em tinta, peso 600, com o sublinhado de 2 px em `mel`, a
+/* "Usado em": a ligação, como na Biblioteca (R4b-3). Etapa 10: em tinta, peso 600, com o sublinhado de 2 px em `quebra`, a
    4 px da letra. */
 .tm-usado {
   padding: var(--esp-2) var(--esp-4);
@@ -134,7 +134,7 @@
   font: inherit;
   font-size: var(--letra-apoio);
   font-weight: 600;
-  text-decoration: underline 2px var(--mel);
+  text-decoration: underline 2px var(--quebra);
   text-underline-offset: 4px;
   cursor: pointer;
 }

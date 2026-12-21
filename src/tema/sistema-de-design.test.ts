@@ -146,7 +146,7 @@ describe("tema.css contra a ficha do sistema de design (movimento, letra e conto
 
   it("os contornos do bloco, de seleção, do campo e de foco existem (etapa 10: mel na moldura, tinta no foco)", () => {
     expect(medidas.get("--contorno-bloco")).toBe("0 0 0 1px var(--moldura-do-bloco)");
-    expect(medidas.get("--contorno-selecao")).toBe("0 0 0 1px var(--moldura-do-bloco),0 0 0 4px var(--halo)");
+    expect(medidas.get("--contorno-selecao")).toBe("0 0 0 1.5px var(--texto),0 0 0 4.5px var(--halo)");
     expect(medidas.get("--contorno-campo")).toBe("0 0 0 3px var(--halo)");
     expect(medidas.get("--contorno-foco")).toBe("2px solid var(--texto)");
     expect(medidas.get("--contorno-foco-folga")).toBe("2px");

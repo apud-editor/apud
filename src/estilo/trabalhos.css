@@ -304,7 +304,7 @@
   transform: translateY(-50%);
 }
 
-/* O quadrado do ícone: no claro, o fundo suave e o desenho forte; no escuro, a cor cheia com o desenho no fundo. */
+/* O quadrado do ícone: nos dois temas, o fundo suave com o desenho na cor (R10e). */
 .tt-pasta__icone {
   flex: none;
   box-sizing: border-box;
@@ -336,25 +336,6 @@
 .tt-pasta__icone[data-cor="terra"] {
   background: var(--pasta-terra-fundo);
   color: var(--pasta-terra);
-}
-:root[data-tema="escuro"] .tt-pasta__icone {
-  background: var(--pasta-mel);
-  color: var(--fundo);
-}
-:root[data-tema="escuro"] .tt-pasta__icone[data-cor="azul"] {
-  background: var(--pasta-azul);
-}
-:root[data-tema="escuro"] .tt-pasta__icone[data-cor="verde"] {
-  background: var(--pasta-verde);
-}
-:root[data-tema="escuro"] .tt-pasta__icone[data-cor="rosa"] {
-  background: var(--pasta-rosa);
-}
-:root[data-tema="escuro"] .tt-pasta__icone[data-cor="violeta"] {
-  background: var(--pasta-violeta);
-}
-:root[data-tema="escuro"] .tt-pasta__icone[data-cor="terra"] {
-  background: var(--pasta-terra);
 }
 
 /* ---------- Os trabalhos em prévias: cartões de no mínimo 236 px, 18 px entre eles ---------- */

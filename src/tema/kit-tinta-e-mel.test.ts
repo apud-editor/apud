@@ -5,8 +5,8 @@ import { CORES, contraste } from "../pecas/contraste";
 import { VARIAVEIS_DE_ANTES } from "./variaveis-de-antes";
 
 // A etapa 10 (o kit "tinta e mel", R10a, 20/12/2026): cada cor tem um papel só.
-// - Papel: o fundo e as superfícies. Tinta: tudo o que se lê e se aperta (`texto`, `principal`). Mel: só marca (a citação,
-//   onde você está, o bloco selecionado, o "Salvo", o favo). Flores: só o que pede atenção (lavanda, papoula, borragem).
+// - Papel: o fundo e as superfícies, em cinza puro. Tinta: tudo o que se lê e se aperta (`texto`, `principal`). Mel (R10e: só
+//   em quatro lugares): a marca (o favo, o "Salvo"), onde você está, a letra da citação e do valor mudado, e a pasta Mel. Flores: só o que pede atenção (lavanda, papoula, borragem).
 // Ficha: documentos/consulta/sistema-de-design.md, seção 2.
 
 /** Todos os arquivos de um tipo dentro de uma pasta, com o caminho a partir da raiz do repositório. */
@@ -63,8 +63,44 @@ describe("o kit “tinta e mel”: o que saiu não volta", () => {
 });
 
 describe("o kit “tinta e mel”: cada cor no seu papel", () => {
-  it("`citacao` só aparece nas regras da citação (e no número da obra do cartão, que é a citação)", () => {
-    const fora = TODAS_AS_REGRAS.filter((r) => /var\(--citacao\)/.test(r.corpo) && !/citacao|cartao-numero/.test(r.seletor));
+  it("`citacao` (a letra) e `citacao-marcada` (o fundo) só aparecem nas regras da citação (e no número da obra do cartão, que é a citação)", () => {
+    const fora = TODAS_AS_REGRAS.filter((r) => /var\(--citacao(-marcada)?\)/.test(r.corpo) && !/citacao|cartao-numero/.test(r.seletor));
+    expect(fora.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
+  });
+
+  it("a citação é só a letra: `citacao` nunca é fundo, e `citacao-marcada` nunca é letra", () => {
+    const fundo = TODAS_AS_REGRAS.filter((r) => /background(-color)?: var\(--citacao\)/.test(r.corpo));
+    expect(fundo.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
+    const letra = TODAS_AS_REGRAS.filter((r) => /(^|[^-])color: var\(--citacao-marcada\)/.test(r.corpo));
+    expect(letra.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
+  });
+
+  it("nenhuma cor neutra tem tom: os três canais são iguais (é o que impede o amarelado de voltar)", () => {
+    const NEUTRAS = ["fundo", "superficie", "campo", "linha", "linha-leve", "borda", "texto", "texto-2", "icone", "principal", "sobre-principal", "principal-hover", "moldura-do-bloco", "marcado", "hover", "hover-marcado", "hover-linha", "escolhida", "etiqueta", "selecao", "moldura-previa", "atras-da-folha", "folha", "folha-letra", "tabela-cabecalho", "tabela-linha", "quebra", "linha-mais", "foco-outros", "apagado", "apagado-fundo"];
+    const tom: string[] = [];
+    for (const tema of ["claro", "escuro"] as const) {
+      for (const nome of NEUTRAS) {
+        const v = CORES[tema].get(nome);
+        const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(v ?? "");
+        if (!m || !(m[1] === m[2] && m[2] === m[3])) tom.push(`${tema}: ${nome} = ${v}`);
+      }
+    }
+    expect(tom).toEqual([]);
+  });
+
+  it("`var(--mel)` só aparece nas regras da marca, de “onde você está” e das marcas de arrastar e ajustar", () => {
+    // [arquivo, seletor]: a lista é o que pode ser mel. Julgue pela regra: se não é marca nem lugar, sai.
+    const PODE: [string, RegExp][] = [
+      ["src/marca/", /./], // a marca: o favo, a abelha, o "Salvo", o vazio e os carregandos
+      ["src/estilo/trabalhos.css", /tt-barra__aba/], // onde você está: a aba
+      ["src/estilo/moldura.css", /md-estrutura__item/], // onde você está: a Estrutura
+      ["src/estilo/configuracoes.css", /cfg-assunto|amostra|pb-|cfg-barra|barra/], // onde você está e as marcas da amostra
+      ["src/estilo/editor-de-modelo.css", /em-item/], // onde você está: o Editor de modelo
+      ["src/estilo/texto-do-editor.css", /linha-de-soltura|barras-do-alcance|ProseMirror-selectednode/], // arrastar, ajustar e a citação selecionada
+      ["src/estilo/tabela-e-figura.css", /divisa/], // a divisa da coluna da tabela
+      ["src/estilo/abertura.css", /soltar-depois/], // onde o elemento vai cair
+    ];
+    const fora = TODAS_AS_REGRAS.filter((r) => /var\(--mel\)/.test(r.corpo)).filter((r) => !PODE.some(([arq, sel]) => r.arquivo.replace(/\\/g, "/").startsWith(arq) && sel.test(r.seletor)));
     expect(fora.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
   });
 
@@ -120,13 +156,13 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
 describe("o kit “tinta e mel”: o contraste da tabela", () => {
   /** [letra, fundo]: os pares de letra da tabela da seção 2 da ficha. */
   const PARES: [string, string][] = [
-    ...["fundo", "superficie", "campo", "marcado", "hover", "hover-marcado", "hover-linha", "escolhida", "etiqueta", "selecao", "citacao", "tabela-cabecalho", "achado", "achado-atual", "hover-perigo", "moldura-previa"].map((f): [string, string] => ["texto", f]),
+    ...["fundo", "superficie", "campo", "marcado", "hover", "hover-marcado", "hover-linha", "escolhida", "etiqueta", "selecao", "tabela-cabecalho", "achado", "achado-atual", "hover-perigo", "moldura-previa"].map((f): [string, string] => ["texto", f]),
     ...["fundo", "superficie", "campo", "marcado", "hover", "etiqueta", "tabela-cabecalho"].map((f): [string, string] => ["texto-2", f]),
+    // R10e: a citação é a letra em mel escuro (`citacao`), sem fundo.
+    ...["fundo", "superficie", "campo", "citacao-marcada", "selecao", "tabela-cabecalho", "achado"].map((f): [string, string] => ["citacao", f]),
+    ...["fundo", "superficie", "campo", "hover", "escolhida"].map((f): [string, string] => ["mudou", f]),
     ["sobre-principal", "principal"],
     ["sobre-principal", "principal-hover"],
-    ["mudou", "superficie"],
-    ["mudou", "fundo"],
-    ["mudou", "campo"],
     ["folha-letra", "folha"],
     ["sobre-perigo", "perigo"],
     ["perigo", "superficie"],

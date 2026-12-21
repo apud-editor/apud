@@ -190,7 +190,7 @@
   }
 }
 /* "Usada em": a ligação (R4b-3, opção A do Francisco), como "Usado em" nos modelos. Etapa 10: em tinta, peso 600, com o
-   sublinhado de 2 px em `mel`, a 4 px da letra. */
+   sublinhado de 2 px em `quebra`, a 4 px da letra. */
 .ob-usada {
   max-width: 100%;
   overflow: hidden;
@@ -204,7 +204,7 @@
   font-size: var(--letra-apoio);
   font-weight: 600;
   text-align: left;
-  text-decoration: underline 2px var(--mel);
+  text-decoration: underline 2px var(--quebra);
   text-underline-offset: 4px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1571,16 +1571,16 @@
 .cartao-quem b {
   font-weight: 600;
 }
-/* O número da obra, no cartão de uma citação numérica: como a citação no texto (tinta sobre `citacao`), antes do autor. */
+/* O número da obra, no cartão de uma citação numérica: como a citação no texto (a letra em `citacao`, sem fundo), antes do autor. */
 .cartao-numero {
   display: inline-block;
   min-width: 1.4em;
   margin-right: var(--esp-6);
   padding: 0 var(--esp-4);
   border-radius: var(--canto-4);
-  background: var(--citacao);
-  color: var(--texto);
-  font-weight: 600;
+  background: none;
+  color: var(--citacao);
+  font-weight: 500;
   text-align: center;
 }
 .cartao-titulo {

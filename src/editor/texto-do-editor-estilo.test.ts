@@ -19,12 +19,31 @@ describe("o texto e os blocos (R6b)", () => {
     expect(css).toMatch(/\.texto\.ProseMirror-focused > \.bloco-selecionado[^{]*\{[^}]*box-shadow: var\(--contorno-bloco\)/);
     expect(css).not.toMatch(/\.bloco-sobre[^{]*\{[^}]*dashed/);
   });
-  it("a citação no texto: fundo citacao (o marca-texto de mel), letra em tinta e peso 600, canto de 4 px, sem ocupar espaço", () => {
+  it("a citação no texto (R10e): só a letra em citacao (mel escuro), peso 500, sem fundo, canto de 4 px, sem ocupar espaço", () => {
     const r = regra(":is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada)");
-    expect(r).toMatch(/background: var\(--citacao\)/);
-    expect(r).toMatch(/color: var\(--texto\)/);
-    expect(r).toMatch(/font-weight: 600/);
+    expect(r).toMatch(/background: none/);
+    expect(r).toMatch(/color: var\(--citacao\)/);
+    expect(r).toMatch(/font-weight: 500/);
     expect(r).toMatch(/border-radius: var\(--canto-4\)/);
+    expect(r).toMatch(/margin-inline: calc\(var\(--esp-4\) \* -1\)/);
+    expect(r).toMatch(/padding: 0 var\(--esp-4\)/);
+  });
+  it("a citação com o mouse em cima ganha o fundo citacao-marcada; selecionada, também, com o contorno de mel", () => {
+    expect(regra(":is(.texto, .campo-da-nota) .citacao:hover")).toMatch(/background: var\(--citacao-marcada\)/);
+    const s = regra(":is(.texto, .campo-da-nota) .citacao.ProseMirror-selectednode");
+    expect(s).toMatch(/background: var\(--citacao-marcada\)/);
+    expect(s).toMatch(/outline: 1\.5px solid var\(--mel\)/);
+  });
+  it("a citação com aviso e a de obra apagada mantêm o fundo, sem o traço embaixo", () => {
+    expect(regra(":is(.texto, .campo-da-nota) .citacao.aviso")).toMatch(/background: var\(--falta-fundo\)/);
+    expect(regra(":is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada).aviso-grave")).toMatch(/background: var\(--hover-perigo\)/);
+    expect(regra(":is(.texto, .campo-da-nota) .citacao.aviso")).not.toMatch(/box-shadow/);
+    expect(regra(":is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada).aviso-grave")).not.toMatch(/box-shadow/);
+  });
+  it("a referência cruzada fica no fundo neutro etiqueta, com a letra em tinta", () => {
+    const r = regra(":is(.texto, .campo-da-nota) .referencia-cruzada");
+    expect(r).toMatch(/background: var\(--etiqueta\)/);
+    expect(r).toMatch(/color: var\(--texto\)/);
   });
   it("a quebra de página é uma linha tracejada fina na cor quebra", () => {
     expect(css).toMatch(/\.quebra[^{]*\{[^}]*dashed var\(--quebra\)/);

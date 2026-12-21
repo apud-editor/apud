@@ -232,7 +232,7 @@
 
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* O "+" entre os elementos: o vão entre dois cartões, com a linha de 1 px em `linha-mais` e o círculo de 20 px com o anel
-   de 2 px em `mel` e o "+" em tinta (etapa 10: o mel marca o lugar, mas nunca é o fundo de um botão).
+   de 2 px em `texto` e o "+" em tinta (etapa 10: o mel marca o lugar, mas nunca é o fundo de um botão).
    Aparece com o mouse em cima, com o foco do teclado e com o menu aberto. */
 
 .ab-vao {
@@ -260,7 +260,7 @@
   border: 0;
   border-radius: var(--canto-redondo);
   background: var(--superficie);
-  box-shadow: inset 0 0 0 2px var(--mel);
+  box-shadow: inset 0 0 0 2px var(--texto);
   color: var(--texto);
   cursor: pointer;
   opacity: 0;

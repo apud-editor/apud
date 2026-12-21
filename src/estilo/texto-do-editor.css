@@ -417,19 +417,19 @@ body.arrastando-bloco * {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* As marcas dentro do texto: a citação, a referência cruzada e a nota, em `canto-4`. Etapa 10: a citação tem o fundo
-   `citacao` cheio (o marca-texto de mel) com a letra em tinta, peso 600; no texto, o mel quer dizer só "citação", por isso a
-   referência cruzada e o número da nota ficam no fundo neutro `etiqueta`.
-   M-28: o fundo não ocupa lugar no texto (a margem lateral compensa o respiro de dentro) e o ponto final encosta no
-   parêntese. Selecionada (com a janelinha aberta), ganha o contorno fino de 1,5 px em tinta. */
+/* As marcas dentro do texto: a citação, a referência cruzada e a nota, em `canto-4`. R10e: a citação é só a letra em `citacao`
+   (mel escuro, peso 500), sem fundo; o fundo `citacao-marcada` só aparece com o mouse em cima ou com ela selecionada. A
+   referência cruzada e o número da nota ficam no fundo neutro `etiqueta`, com a letra em tinta.
+   M-28: o fundo não ocupa lugar no texto (a margem lateral compensa o respiro de dentro), por isso nada muda de lugar quando
+   ele aparece, e o ponto final encosta no parêntese. Selecionada (com a janelinha aberta), ganha o contorno de 1,5 px em mel. */
 
 :is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada) {
   margin-inline: calc(var(--esp-4) * -1);
   padding: 0 var(--esp-4);
   border-radius: var(--canto-4);
-  background: var(--citacao);
-  color: var(--texto);
-  font-weight: 600;
+  background: none;
+  color: var(--citacao);
+  font-weight: 500;
   white-space: nowrap;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -437,28 +437,48 @@ body.arrastando-bloco * {
 :is(.texto, .campo-da-nota) .citacao {
   cursor: pointer;
 }
+:is(.texto, .campo-da-nota) .citacao:hover {
+  background: var(--citacao-marcada);
+}
 :is(.texto, .campo-da-nota) .referencia-cruzada {
   background: var(--etiqueta);
+  color: var(--texto);
 }
-/* A citação com aviso (falta a página, obra sem data…): a lavanda do que falta. */
+/* A citação com aviso (falta a página, obra sem data…): a lavanda do que falta. Sem a citação comum a chamar atenção, ela se
+   destaca sozinha: sem o traço embaixo. */
 :is(.texto, .campo-da-nota) .citacao.aviso {
   background: var(--falta-fundo);
   color: var(--falta-letra);
-  box-shadow: inset 0 -2px 0 var(--falta-faixa);
 }
 /* A citação aponta para uma referência que não existe mais: o vermelho, só para o que não tem volta. */
 :is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada).aviso-grave {
   background: var(--hover-perigo);
   color: var(--perigo);
-  box-shadow: inset 0 -2px 0 var(--perigo);
 }
 /* A chamada que começa sobrescrita (o número, 14a) cola na palavra de antes, como no PDF. */
 :is(.texto, .campo-da-nota) .citacao.cola {
   margin-left: -0.28em;
 }
-:is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada).ProseMirror-selectednode {
+:is(.texto, .campo-da-nota) .citacao.ProseMirror-selectednode {
+  background: var(--citacao-marcada);
+  outline: 1.5px solid var(--mel);
+  outline-offset: 0;
+}
+:is(.texto, .campo-da-nota) .referencia-cruzada.ProseMirror-selectednode {
   outline: 1.5px solid var(--texto);
   outline-offset: 0;
+}
+:is(.texto, .campo-da-nota) .citacao.aviso.ProseMirror-selectednode {
+  background: var(--falta-fundo);
+}
+:is(.texto, .campo-da-nota) .citacao.aviso-grave.ProseMirror-selectednode {
+  background: var(--hover-perigo);
+}
+:is(.texto, .campo-da-nota) .citacao.aviso:hover {
+  background: var(--falta-fundo);
+}
+:is(.texto, .campo-da-nota) .citacao.aviso-grave:hover {
+  background: var(--hover-perigo);
 }
 
 /* A nota de rodapé: o número em sobrescrito, a mesma marca. A nota abre numa janelinha embaixo dele (JanelaDaNota.tsx). */

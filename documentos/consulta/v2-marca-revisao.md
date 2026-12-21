@@ -10,7 +10,7 @@ Canvas dos kits de antes: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
 
 Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235focP7
 
-> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a citação e o "onde você está" (`documentos/consulta/sistema-de-design.md`, seção 2). A regra nova da marca entrou na R10b, logo abaixo. O texto de depois dela não foi apagado: onde ele discorda da regra nova, vale a regra nova (cada ponto que mudou tem uma nota).
+> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a letra da citação e do valor mudado, o "onde você está" e a pasta Mel (R10e, 21/12/2026: a citação é só a letra em mel escuro, sem fundo) (`documentos/consulta/sistema-de-design.md`, seção 2). A regra nova da marca entrou na R10b, logo abaixo. O texto de depois dela não foi apagado: onde ele discorda da regra nova, vale a regra nova (cada ponto que mudou tem uma nota).
 
 ## A regra da marca, kit v3 "tinta e mel" (aprovada pelo Francisco em 20/12/2026)
 - **Entra:** o favo é de mel; o nome "apud" é de tinta, e branco no escuro. O mel é a cor da marca, e a tinta, a da letra.

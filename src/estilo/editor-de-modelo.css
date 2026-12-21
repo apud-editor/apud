@@ -36,13 +36,16 @@
 .em-cabecalho .em-origem .md-cabecalho__resto {
   flex: 1 1 0;
 }
-/* "Usado em N trabalhos": a ligação (etapa 10), em tinta, peso 600, com o sublinhado de 2 px em `mel`, a 4 px da letra. */
+/* "Usado em N trabalhos": a ligação (etapa 10), em tinta, peso 600, com o sublinhado de 2 px em `quebra` (em tinta com o mouse em cima), a 4 px da letra. */
 .em-cabecalho .em-origem > .ap-botao {
   color: var(--texto);
   font-size: var(--letra-apoio);
   font-weight: 600;
-  text-decoration: underline 2px var(--mel);
+  text-decoration: underline 2px var(--quebra);
   text-underline-offset: 4px;
+}
+.em-cabecalho .em-origem > .ap-botao:hover {
+  text-decoration-color: var(--texto);
 }
 .em-usado-lista {
   margin: 0;
