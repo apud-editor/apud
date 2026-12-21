@@ -69,8 +69,8 @@ describe("o arquivo .csl escolhido na janela (4b-4)", () => {
   });
 });
 
-// A janela "Novo modelo…" saiu na R6h: "Novo modelo" abre o Editor de modelo direto (R3e). A escolha do estilo da
-// revista continua, no Editor ("Trocar o estilo das referências").
+// A janela "Novo modelo…" saiu na R6h e voltou na R11a (os testes dela estão em modelos/janela-do-novo-modelo.test.tsx). A
+// escolha do estilo da revista é a mesma na janela e no Editor ("Trocar o estilo das referências").
 describe("a escolha do estilo da revista (4b-4)", () => {
   it("a escolha de estilo mostra o estilo escolhido com o aviso da revista", () => {
     const r = renderToStaticMarkup(

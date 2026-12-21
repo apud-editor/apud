@@ -49,7 +49,7 @@ As correções que o roteiro de teste da V2 mostrou no Windows (12/12/2026). O n
 ## R2d, as correções pequenas do diagnóstico
 As correções pequenas que o mapa do diagnóstico propôs antes da etapa 3 (`documentos/diagnostico/mapa.md`; a lista está na pergunta 1 da seção 7). A ordem está no plano (item 17, R2d). **A R2d-2** resolveu os oito itens dela (M-6, M-8, M-12, M-14, M-27, M-31, M-32 e M-60; estão em `pendencias-resolvidas.md`; o que só dá para ver no Windows, no item 55 de "A conferir no Windows"). **A R2d-1** (o teclado, o leitor de tela e as decisões) resolveu os itens dela inteiros, M-3, M-9, M-39, M-51, M-69, M-71 e M-77 (estão em `pendencias-resolvidas.md`; o que só dá para ver no Windows, no item 56 de "A conferir no Windows"). O que as duas deixaram, para a etapa 3 (a reforma da UX). **A etapa 3 foi feita em 14/12/2026** (só desenho: `documentos/consulta/reforma-decisoes-ux.md`); o que ela decidiu sobre cada item está no fim da linha, e o item continua aberto até o código (a etapa 6): **A R7c (19/12/2026) fechou os itens 2 e 3,** que a revisão final achou resolvidos (estão em `pendencias-resolvidas.md`); os itens 4 e 6 apontam para a lista final.
 1. **A barra de contexto sobre a linha "Mostrar a abertura"** (M-14, R2d-2): com a Abertura recolhida e uma barra de bloco (tabela, figura, índice, página em branco) na tela, a barra ainda cobre a linha que abre a Abertura. O caminho do diagnóstico está resolvido (a barra se esconde quando o foco vai para a Abertura aberta); este caso é da estrutura nova da etapa 3. **Resolvido no desenho (R3a):** a barra de contexto mora dentro da barra de ferramentas, no lugar dos botões de inserir, e não cobre mais nada; o código é da etapa 6.
-5. **O Editor de modelo não leva o cursor para o texto ao abrir** (R2d-1): o foco no texto ao abrir vale para os trabalhos; o Editor de modelo (o `.apudmodelo` aberto para edição) abre como antes. **R3d e R3e:** o Editor de modelo vira a mesma janela de configurações, aberto por "Novo modelo", "Editar…" ou pelo clique num modelo, com o foco no nome; o código é da etapa 6.
+5. **O Editor de modelo não leva o cursor para o texto ao abrir** (R2d-1): o foco no texto ao abrir vale para os trabalhos; o Editor de modelo (o `.apudmodelo` aberto para edição) abre como antes. **R3d e R3e:** o Editor de modelo vira a mesma janela de configurações, aberto por "Editar…", pelo clique num modelo seu ou por "Criar e editar" na janela "Novo modelo…" (que voltou na R11a), com o foco no nome; o código é da etapa 6.
 
 ## R3g, as partes de código da reforma, antes da etapa 4
 As partes que mexem no motor, no formato ou em onde os arquivos moram (escolha do Francisco, 14/12/2026: rodam antes da etapa 4). A lista, a ordem e o que cada uma muda estão no plano (item 17, R3), e a conferência contra o código está em `documentos/consulta/reforma-decisoes-ux.md`, seção 8. O que a etapa 3 deixou como "a conferir no código" ou "a decidir no código" entra na parte que vai responder:
@@ -342,7 +342,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 5. **Apagar um modelo de base** (PR #104):
    - apagar "Revista Psicologia Política": a janela diz que "[APA] Revista Psicologia Política" passa a valer sozinho; o cartão dele diz "vem de APA 7", e o PDF sai igual;
    - abrir no Editor de modelo um modelo seu feito a partir do Em branco: os valores aparecem e mudam;
-   - "Novo modelo…" › "Criar e editar" abre o editor; "Só criar" fica na galeria.
+   - "Novo modelo…" › "Criar e editar" abre o editor; "Só criar" fica na tela Modelos (a janela voltou na R11a).
 6. **Citações e referências à mão** (5d):
    - a lista aparece como texto no bloco "Lista de referências", igual à do PDF; clicar numa referência, escrever à mão, exportar o PDF e "Voltar ao automático";
    - "Listas: ao fim de cada capítulo" e "Inserir as listas que faltam" (uma lista por capítulo no PDF, sem página nova e fora do sumário);
@@ -356,12 +356,12 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
    - Painel › Lista de referências: fonte, tamanho e alinhamento no PDF;
    - um modelo seu (`.apudmodelo`) continua na página Modelos e funciona.
 8. **As telas dos modelos** (4b):
-   - Editor de modelo: "Instituição e logo" › "Escolher a imagem…" (com uma foto grande), "Pôr a logo no Topo da capa", arrastar uma peça da capa, salvar como modelo novo e criar um trabalho com ele; trocar a logo do modelo e ver que o trabalho fica com a antiga até aceitar "o modelo mudou";
+   - Editor de modelo: "Instituição e logo" › "Escolher a imagem…" (com uma foto grande), "Pôr a logo no Topo da capa", arrastar uma peça da capa, salvar o modelo e criar um trabalho com ele; trocar a logo do modelo e ver que o trabalho fica com a antiga até aceitar "o modelo mudou";
    - criar, duplicar, renomear e apagar um modelo; "Salvar como modelo"; renomear e reabrir o trabalho;
    - criar uma pasta e vê-la em Documentos\Apud; "Mover para…"; **arrastar um trabalho até a pasta com o mouse real**; abrir, salvar e voltar para a mesma pasta; "Apagar a pasta…" (antes "Desfazer a pasta…", R2d-2);
    - "Mandar…" e "Importar…" (as janelas do Windows); **arrastar um `.apudmodelo` do Explorador para a página Modelos** e soltar um arquivo fora dela (o Apud não pode sumir); o selo "Modelo novo", a faixa e a janela "o modelo mudou";
    - D · Ano e página › "Ano: não mostrar"; G › "Trocar o estilo…" com uma revista do catálogo;
-   - "Editar o modelo" da APA: mudar o recuo da citação longa, "Salvar como modelo novo…", "Salvar modelo" e "o modelo mudou" num trabalho;
+   - "Novo modelo…" a partir da APA com "Criar e editar" (R11a): mudar o recuo da citação longa, "Salvar modelo" e "o modelo mudou" num trabalho;
    - o ⚙ de uma citação longa: "Personalizar…" no recuo (3,5) e no espaço ("6 pt" e "1,5 linha"); um Espaço (Ctrl+Shift+Enter) com ½ e "Outro…"; o PDF com os valores;
    - o tamanho do instalador (cerca de 3 MB a mais pelo catálogo); "Novo modelo…" › "O da revista" (a busca responde e escolher funciona); "Importar um arquivo .csl…"; um trabalho com o estilo da revista e o PDF.
 9. **O crédito do citeproc-js e a lista** (5a): o crédito ao abrir o Apud, a janela "Sobre o Apud", a lista na Prévia em ABNT e em APA (na APA, a segunda linha de cada referência recuada 1,27 cm) e o PDF exportado.
@@ -511,4 +511,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     3. No Editor de modelo: "Descartar" e "Salvar modelo" na linha de "Vem de…".
     4. Encaixar a janela em meia tela (uns 695 px): o "Exportar…" fica só com o ícone e nada passa por baixo dos botões da janela.
     5. O fundo da tela de escrita no tema claro: mais claro, com bem menos amarelo.
-- **O "+ Adicionar" da Abertura (R11c)** (`documentos/estado/R11c.md`): abrir o artigo da revista, clicar em "+ Adicionar" e ver todos os nomes, com "O modelo não pede" uma vez só, embaixo.
+66. **A etapa 11 (R11a e R11b)** (o passo a passo está em `documentos/estado/R11a.md` e `R11b.md`, "A conferir no Windows"):
+    1. Em Modelos, "Novo modelo…": a janela pergunta o nome, de onde o modelo vem e como cita. Marcar a APA, escrever um nome e "Criar e editar": o alto do Editor mostra "Modelo:" com o nome que você escreveu e "Vem de APA · revisão 1". Mudar uma regra, "Salvar modelo", voltar e usar o modelo num trabalho novo.
+67. **O "+ Adicionar" da Abertura (R11c)** (`documentos/estado/R11c.md`): abrir o artigo da revista, clicar em "+ Adicionar" e ver todos os nomes, com "O modelo não pede" uma vez só, embaixo.

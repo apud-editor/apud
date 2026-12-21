@@ -226,6 +226,33 @@
   color: var(--perigo);
 }
 
+/* A janela "Novo modelo…" (R11a): o nome, "Vem de" e "Como citar", um bloco embaixo do outro, como na de importar. */
+.tm-novo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-20);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.tm-novo__bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.tm-novo__rotulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  font-weight: 500;
+}
+.tm-novo__erro {
+  margin: 0;
+  color: var(--perigo);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+
 /* A 1000 px, as colunas do meio encolhem para o nome caber. */
 @media (max-width: 1180px) {
   .tm-lista__cabeca,

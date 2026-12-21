@@ -60,7 +60,7 @@ describe("a tela Modelos", () => {
   });
   afterEach(() => act(() => limparOsAvisos()));
 
-  it("mostra \"Seus modelos\" primeiro e \"Do Apud\" embaixo, sem o Em branco e sem frases de explicação", async () => {
+  it("mostra \"Seus modelos\" primeiro e \"Do Apud\" embaixo, sem o Em branco (só como base, na janela) e sem frases de explicação", async () => {
     await desenhar();
     expect(textos(m.div.querySelectorAll("h1, h2"))).toEqual(["Modelos", "Seus modelos", "Do Apud"]);
     expect(textos(lista("Seus modelos").querySelectorAll(".tm-linha__nome"))).toEqual(["Revista X", "Curso de Letras"]);
@@ -95,19 +95,153 @@ describe("a tela Modelos", () => {
     expect(lista("Seus modelos")).toBeNull();
   });
 
-  it("\"Novo modelo\" abre o Editor de modelo direto, a partir da ABNT", async () => {
+  // R11a: "Novo modelo…" volta a abrir a janela (decisão do Francisco, 21/12/2026), e nada é criado antes de confirmar.
+  const marcada = (grupo: string) => dialogo()!.querySelector(`[role="radiogroup"][aria-label="${grupo}"] [aria-checked="true"]`)?.textContent;
+  const botaoDaJanela = (nome: string) => Array.from(dialogo()!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === nome)!;
+  const escrever = (campo: HTMLInputElement, valor: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, valor);
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const campoDoNome = () => dialogo()!.querySelector<HTMLInputElement>('input[aria-label="Nome do modelo"]')!;
+  const quantosSeus = () => lojaDeModelos().agora()?.daPessoa.length;
+  const botaoNovo = () => Array.from(m.div.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === "Novo modelo…")!;
+
+  it("\"Novo modelo…\" abre a janela com a ABNT marcada, e nada é criado antes de confirmar", async () => {
     await desenhar();
-    await m.clicar(Array.from(m.div.querySelectorAll("button")).find((b) => b.textContent?.includes("Novo modelo"))!);
-    expect(aoEditar).toHaveBeenCalledTimes(1);
-    expect(aoEditar.mock.calls[0][0].doApud.identificacao.nome).toBe("ABNT");
+    const antes = quantosSeus();
+    expect(botaoNovo()).toBeTruthy();
+    await m.clicar(botaoNovo());
+    expect(dialogo()?.querySelector("h2")?.textContent).toBe("Novo modelo");
+    expect(marcada("Vem de")).toBe("ABNT");
+    expect(document.activeElement).toBe(campoDoNome());
+    expect(aoEditar).not.toHaveBeenCalled();
+    expect(quantosSeus()).toBe(antes);
   });
 
-  it("o clique num modelo seu abre o Editor com ele; num do Apud, um modelo novo que vem dele", async () => {
+  it("o clique (e o Enter) num modelo do Apud, e o ⋯ › \"Novo modelo a partir deste…\", abrem a janela com ele marcado", async () => {
+    await desenhar();
+    await m.clicar(item("APA"));
+    expect(marcada("Vem de")).toBe("APA");
+    await m.clicar(botaoDaJanela("Cancelar"));
+    await m.clicar(mais("ABNT"));
+    await m.clicar(Array.from(menu()!.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((i) => i.textContent?.includes("Novo modelo a partir deste…"))!);
+    expect(marcada("Vem de")).toBe("ABNT");
+    await m.tecla(document.activeElement!, "Escape");
+    expect(dialogo()).toBeNull();
+    await m.tecla(item("APA"), "Enter");
+    // O Enter num botão vira clique no navegador; aqui, o clique direto faz o mesmo.
+    await m.clicar(item("APA"));
+    expect(marcada("Vem de")).toBe("APA");
+    expect(aoEditar).not.toHaveBeenCalled();
+  });
+
+  it("o clique num modelo seu continua a abrir o Editor nele", async () => {
     await desenhar();
     await m.clicar(item("Revista X"));
     expect(aoEditar.mock.calls[0][0].daPessoa.modelo.identificacao.nome).toBe("Revista X");
+    expect(dialogo()).toBeNull();
+  });
+
+  it("\"Só criar\" grava em Seus modelos, fecha a janela, não abre o Editor e avisa", async () => {
+    await desenhar();
+    await m.clicar(botaoNovo());
+    await escrever(campoDoNome(), "Faculdade Z");
+    await m.clicar(botaoDaJanela("Só criar"));
+    await esperar();
+    expect(dialogo()).toBeNull();
+    expect(aoEditar).not.toHaveBeenCalled();
+    expect(textos(lista("Seus modelos").querySelectorAll(".tm-linha__nome"))).toContain("Faculdade Z");
+    expect(document.querySelector(".ap-aviso")?.textContent).toContain("“Faculdade Z” foi criado.");
+    const criado = lojaDeModelos().agora()!.daPessoa.find((x) => x.modelo?.identificacao.nome === "Faculdade Z")!;
+    expect(criado.resolvido?.cadeia.map((c) => c.nome)).toEqual(["Em branco", "ABNT", "Faculdade Z"]);
+  });
+
+  it("\"Criar e editar\" e o Enter no nome gravam e abrem o Editor no modelo criado", async () => {
+    await desenhar();
     await m.clicar(item("APA"));
-    expect(aoEditar.mock.calls[1][0].doApud.identificacao.nome).toBe("APA");
+    await escrever(campoDoNome(), "Revista da APA");
+    await m.clicar(botaoDaJanela("Criar e editar"));
+    await esperar();
+    expect(dialogo()).toBeNull();
+    expect(aoEditar).toHaveBeenCalledTimes(1);
+    const criado = aoEditar.mock.calls[0][0].daPessoa;
+    expect(criado.modelo.identificacao.nome).toBe("Revista da APA");
+    expect(criado.resolvido.cadeia.map((c: { nome: string }) => c.nome)).toEqual(["Em branco", "APA", "Revista da APA"]);
+
+    await m.clicar(botaoNovo());
+    await escrever(campoDoNome(), "Pelo Enter");
+    await act(async () => {
+      campoDoNome().focus();
+      campoDoNome().form!.requestSubmit();
+    });
+    await esperar();
+    expect(aoEditar).toHaveBeenCalledTimes(2);
+    expect(aoEditar.mock.calls[1][0].daPessoa.modelo.identificacao.nome).toBe("Pelo Enter");
+  });
+
+  it("um modelo seu também é base: o modelo novo vem dele", async () => {
+    await desenhar();
+    await m.clicar(botaoNovo());
+    const opcoes = textos(dialogo()!.querySelectorAll('[role="radiogroup"][aria-label="Vem de"] .ap-escolha-descrita__nome'));
+    expect(opcoes.slice(0, 3)).toEqual(["ABNT", "APA", "Em branco"]);
+    // Os modelos da pessoa, pelo nome.
+    expect(opcoes.slice(3)).toEqual(["Curso de Letras", "Revista X"]);
+    await m.clicar(Array.from(dialogo()!.querySelectorAll<HTMLElement>('[role="radio"]')).find((r) => r.textContent === "Curso de Letras")!);
+    await escrever(campoDoNome(), "Letras 2027");
+    await m.clicar(botaoDaJanela("Só criar"));
+    await esperar();
+    const criado = lojaDeModelos().agora()!.daPessoa.find((x) => x.modelo?.identificacao.nome === "Letras 2027")!;
+    expect(criado.resolvido?.cadeia.map((c) => c.nome)).toEqual(["Em branco", "ABNT", "Curso de Letras", "Letras 2027"]);
+  });
+
+  it("o nome vazio e o repetido mostram o erro embaixo do campo, e nada é criado", async () => {
+    await desenhar();
+    const antes = quantosSeus();
+    await m.clicar(botaoNovo());
+    await m.clicar(botaoDaJanela("Criar e editar"));
+    expect(dialogo()?.querySelector('[role="alert"]')?.textContent).toBe("Escreva um nome para o modelo.");
+    expect(campoDoNome().getAttribute("aria-invalid")).toBe("true");
+    await escrever(campoDoNome(), "Revista X");
+    expect(dialogo()?.querySelector('[role="alert"]')).toBeNull();
+    await m.clicar(botaoDaJanela("Só criar"));
+    expect(dialogo()?.querySelector('[role="alert"]')?.textContent).toContain("Revista X");
+    await escrever(campoDoNome(), "abnt");
+    await m.clicar(botaoDaJanela("Só criar"));
+    expect(dialogo()?.querySelector('[role="alert"]')?.textContent).toContain("modelo do Apud");
+    await esperar();
+    expect(quantosSeus()).toBe(antes);
+    expect(aoEditar).not.toHaveBeenCalled();
+  });
+
+  it("Cancelar e Esc fecham sem criar nada, e o foco volta para onde estava", async () => {
+    await desenhar();
+    const antes = quantosSeus();
+    botaoNovo().focus();
+    await m.clicar(botaoNovo());
+    await escrever(campoDoNome(), "Não fica");
+    await m.clicar(botaoDaJanela("Cancelar"));
+    expect(dialogo()).toBeNull();
+    expect(document.activeElement).toBe(botaoNovo());
+    await m.clicar(botaoNovo());
+    await escrever(campoDoNome(), "Também não");
+    await m.tecla(campoDoNome(), "Escape");
+    expect(dialogo()).toBeNull();
+    await esperar();
+    expect(quantosSeus()).toBe(antes);
+    expect(aoEditar).not.toHaveBeenCalled();
+  });
+
+  it("um erro ao gravar fica escrito na janela, que continua aberta com o que a pessoa preencheu", async () => {
+    await desenhar();
+    const criar = vi.spyOn(lojaDeModelos(), "criar").mockRejectedValueOnce(new Error("A pasta dos modelos não deixou gravar."));
+    await m.clicar(botaoNovo());
+    await escrever(campoDoNome(), "Sem lugar");
+    await m.clicar(botaoDaJanela("Só criar"));
+    await esperar();
+    expect(dialogo()?.textContent).toContain("A pasta dos modelos não deixou gravar.");
+    expect(campoDoNome().value).toBe("Sem lugar");
+    criar.mockRestore();
   });
 
   it("o ⋯ de um modelo seu, na ordem; o Apagar em vermelho", async () => {

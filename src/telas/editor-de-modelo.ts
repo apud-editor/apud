@@ -20,12 +20,6 @@ import { aberturaPadrao, comDadosDoModelo, limparDados, resumoDoAssistente } fro
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
 import { ehTabelaDeIdioma, ELEMENTOS_DOS_IDIOMAS, palavrasDoIdioma } from "./idiomas-do-modelo";
 
-/** W30: a frase da janela "Salvar como modelo novo", com o número de mudanças concordando ("com a mudança", "com as 3 mudanças"). */
-export function explicacaoDoModeloNovo(nomeDeCima: string, mudancas: number): string {
-  const com = mudancas === 0 ? "" : mudancas === 1 ? ", com a mudança que você fez" : `, com as ${mudancas} mudanças que você fez`;
-  return `O modelo novo vem de ${nomeDeCima}${com}. Fica em Seus modelos, para usar nos trabalhos.`;
-}
-
 export interface ItemDoIndice {
   /** O que o índice acende e a busca leva: o elemento, ou uma parte das regras de citação ("d-autores"). */
   id: string;
