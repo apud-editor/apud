@@ -1,21 +1,22 @@
-// O Editor de modelo (4b-6a, decisão 2; refeito na R6l, "a opção A" da R4b-6): a pessoa abre um modelo pela tela Modelos
-// (⋯ › Novo modelo a partir deste…, ou Editar…) e muda as regras dele vendo um texto de exemplo.
+// O Editor de modelo (4b-6a, decisão 2; refeito na R6l, "a opção A" da R4b-6): a pessoa abre um modelo seu pela tela Modelos
+// (Editar…, o clique na linha, ou "Criar e editar" na janela "Novo modelo…") e muda as regras dele vendo um texto de exemplo.
 //
 // A tela é a do trabalho (TelaDoTrabalho, com `edicao`): o texto de exemplo com a barra de formatar, a Abertura, o ⚙ de cada
 // bloco, as regras do bloco à direita (PainelCompleto, em cartões) e a Prévia no lugar delas, pelo ícone. Aqui ficam o
 // cabeçalho ("Modelo: Univali", "Editando", "Vem de ABNT · usado em 5 trabalhos", Descartar e Salvar), o índice "Regras do
 // modelo" na gaveta da esquerda (editor-de-modelo/IndiceDasRegras.tsx), o pé e o salvar: "Salvar modelo" grava uma revisão nova
-// (os trabalhos que usam o modelo recebem o aviso "o modelo mudou"). Um modelo do Apud não muda: as mudanças viram um modelo da
-// pessoa ("Salvar como modelo novo…"). Os controles que não são linhas do painel (Como citar, o estilo, a instituição e a logo,
-// o fundo) estão em editor-de-modelo/ControlesDoModelo.tsx.
+// (os trabalhos que usam o modelo recebem o aviso "o modelo mudou"). Um modelo do Apud não se edita: desde a R11a, "Novo
+// modelo…" cria o modelo da pessoa antes, com nome, e só então o Editor abre nele (antes abria uma cópia sem nome, que se
+// salvava com "Salvar como modelo novo…"). Os controles que não são linhas do painel (Como citar, o estilo, a instituição e a
+// logo, o fundo) estão em editor-de-modelo/ControlesDoModelo.tsx.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ehAtalhoDeSalvar } from "./atalhos";
 import type { Trabalho } from "../arquivos/formato";
-import { ehCodigoDaPessoa, modeloAPartirDe, novaRevisao, novoCodigoDeModelo, renomearModelo } from "../modelos/arquivo-de-modelo";
+import { ehCodigoDaPessoa, novaRevisao } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
 import { comEstiloDeCima, mudancasNaoSalvas, mudarNoModelo } from "../modelos/editar";
-import { nomeDaCopia, nomeParaAPessoa, problemaDoNome, tituloDoEstiloImportado } from "../modelos/galeria";
+import { nomeParaAPessoa, tituloDoEstiloImportado } from "../modelos/galeria";
 import { comDadosDaInstituicao, comEstiloImportado } from "../modelos/arquivo-de-modelo";
 import { trabalhosQueUsam, usadoEmNaLista } from "../modelos/lista-dos-modelos";
 import { lerOsTrabalhosDosModelos, type TrabalhoParaContar } from "../modelos/ler-os-trabalhos";
@@ -47,11 +48,11 @@ import { CartaoComoCitar, CartaoDaInstituicao, CartaoDoEstilo, CartaoDoFundo, Ja
 import IndiceDasRegras from "./editor-de-modelo/IndiceDasRegras";
 import TabelaDoIdioma from "./TabelaDoIdioma";
 import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
-import { alvoDoElemento, explicacaoDoModeloNovo, documentoDeExemplo, elementosAlterados, nomeNoIndice, PARTES_SO_DO_MOTOR_DO_APUD } from "./editor-de-modelo";
+import { alvoDoElemento, documentoDeExemplo, elementosAlterados, nomeNoIndice, PARTES_SO_DO_MOTOR_DO_APUD } from "./editor-de-modelo";
 import type { EscolhaDeTema } from "../tema/tema";
 
 /** O modelo que a galeria mandou abrir: um do Apud (as mudanças viram um modelo novo) ou um da pessoa. */
-export type ModeloParaEditar = { doApud: ModeloResolvido } | { daPessoa: ModeloDaPessoa };
+export type ModeloParaEditar = { daPessoa: ModeloDaPessoa };
 
 interface Props {
   alvo: ModeloParaEditar;
@@ -74,21 +75,16 @@ export function modeloDaReferencia(ref: ReferenciaAModelo | undefined, modelos: 
   return modelos.doApud.find((m) => m.identificacao.id === ref.id || m.identificacao.nome === ref.nome) ?? modeloEmbutidoSeHouver(ref.nome);
 }
 
-/** O que a tela edita: o modelo (o da pessoa, ou a cópia de um do Apud), o de cima e a peça das citações. */
+/** O que a tela edita: o modelo da pessoa, o de cima e a peça das citações. */
 interface Edicao {
   salvo: Modelo;
   deCima: ModeloResolvido;
   peca?: ModeloResolvido;
-  /** O arquivo do modelo da pessoa; sem ele, é a cópia de um modelo do Apud, ainda não gravada. */
-  daPessoa?: ModeloDaPessoa;
+  /** O arquivo do modelo da pessoa. */
+  daPessoa: ModeloDaPessoa;
 }
 
 function edicaoInicial(alvo: ModeloParaEditar, modelos: ModelosDisponiveis): Edicao | string {
-  if ("doApud" in alvo) {
-    const existentes = [...modelos.doApud.map((m) => m.identificacao.nome), ...modelos.daPessoa.flatMap((m) => (m.modelo ? [m.modelo.identificacao.nome] : []))];
-    // A cópia tem outro nome: os valores dela dizem que vêm dela, e não da ABNT (é assim que o "Alterado" se acende).
-    return { salvo: modeloAPartirDe(alvo.doApud, nomeDaCopia(alvo.doApud.identificacao.nome, existentes)), deCima: alvo.doApud };
-  }
   const m = alvo.daPessoa;
   if (!m.modelo || !m.resolvido) return "este modelo tem um problema e não pode ser aberto. Veja o cartão dele na galeria.";
   const deCima = modeloDaReferencia(m.modelo.identificacao.herdaDe, modelos);
@@ -141,7 +137,7 @@ function EditorComModelos({ alvo, aoVoltar, temaEscolhido, aoEscolherTema, lerTr
       </div>
     );
   }
-  return <EditorAberto edicao={edicao} aoGravar={setEdicao} aoVoltar={aoVoltar} temaEscolhido={temaEscolhido} aoEscolherTema={aoEscolherTema} lerTrabalhos={lerTrabalhos} modelos={modelos} />;
+  return <EditorAberto edicao={edicao} aoGravar={setEdicao} aoVoltar={aoVoltar} temaEscolhido={temaEscolhido} aoEscolherTema={aoEscolherTema} lerTrabalhos={lerTrabalhos} />;
 }
 
 function EditorAberto({
@@ -151,7 +147,6 @@ function EditorAberto({
   temaEscolhido,
   aoEscolherTema,
   lerTrabalhos = lerOsTrabalhosDosModelos,
-  modelos,
 }: {
   edicao: Edicao;
   aoGravar: (e: Edicao) => void;
@@ -159,7 +154,6 @@ function EditorAberto({
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
   lerTrabalhos?: () => Promise<TrabalhoParaContar[]>;
-  modelos: ModelosDisponiveis;
 }) {
   const { deCima, peca, daPessoa } = edicao;
   const [atual, setAtual] = useState<Modelo>(edicao.salvo);
@@ -170,7 +164,6 @@ function EditorAberto({
   const somar = (m: Modelo) => porCimaDe(deCima, peca ? { ...m, pecaDasCitacoes: peca } : m);
   const resolvido = useMemo(() => somar(atual), [atual]); // eslint-disable-line react-hooks/exhaustive-deps
   const naoSalvas = useMemo(() => mudancasNaoSalvas(edicao.salvo, atual), [edicao.salvo, atual]);
-  const doApud = !daPessoa;
   const nome = atual.identificacao.nome;
   const nomeDeCima = nomeParaAPessoa(deCima.identificacao);
 
@@ -210,23 +203,15 @@ function EditorAberto({
     setMarco((n) => n + 1);
   };
 
-  /** Grava o modelo da pessoa numa revisão nova, ou a cópia de um modelo do Apud como um modelo novo. */
+  /** Grava o modelo da pessoa numa revisão nova. */
   const gravar = async (texto: string) => {
     const loja = lojaDeModelos();
     const { pecaDasCitacoes: _p, ...semPeca } = atualAgora.current;
-    if (daPessoa) {
-      const novo = novaRevisao(semPeca, texto || "Mudado no Editor de modelo.");
-      const gravado = await loja.salvarRevisao(daPessoa, novo);
-      recomecar(gravado.modelo!);
-      aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
-      avisar({ texto: `Modelo salvo (revisão ${novo.identificacao.revisao}). Os trabalhos que usam ${novo.identificacao.nome} vão mostrar o que mudou, para cada um decidir.` });
-    } else {
-      const novo = { ...renomearModelo(semPeca, texto), identificacao: { ...renomearModelo(semPeca, texto).identificacao, id: novoCodigoDeModelo() } };
-      const gravado = await loja.criar(novo);
-      recomecar(gravado.modelo!);
-      aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
-      avisar({ texto: `O modelo “${texto}” foi criado em Seus modelos. Daqui em diante, “Salvar modelo” grava nele.` });
-    }
+    const novo = novaRevisao(semPeca, texto || "Mudado no Editor de modelo.");
+    const gravado = await loja.salvarRevisao(daPessoa, novo);
+    recomecar(gravado.modelo!);
+    aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
+    avisar({ texto: `Modelo salvo (revisão ${novo.identificacao.revisao}). Os trabalhos que usam ${novo.identificacao.nome} vão mostrar o que mudou, para cada um decidir.` });
     setJanela(null);
   };
 
@@ -248,8 +233,8 @@ function EditorAberto({
     return () => document.removeEventListener("keydown", aoApertar);
   }, []);
 
-  // Quantos trabalhos usam o modelo (só o de uma pessoa, já salvo: a cópia de um modelo do Apud ainda não é usada em nenhum).
-  const codigo = daPessoa?.modelo?.identificacao.id;
+  // Quantos trabalhos usam o modelo.
+  const codigo = daPessoa.modelo?.identificacao.id;
   const [usadoEm, setUsadoEm] = useState<string[] | null>(null);
   const [usadoAberto, setUsadoAberto] = useState(false);
   const ancoraDoUsado = useRef<HTMLButtonElement>(null);
@@ -271,16 +256,14 @@ function EditorAberto({
         <Simbolo altura={34} titulo="" />
       </button>
       <div className="md-cabecalho__linha md-cabecalho__linha--topo" data-tauri-drag-region>
-        <h1 className="em-titulo">{doApud ? `Modelo: ${nomeDeCima}` : `Modelo: ${nome}`}</h1>
+        <h1 className="em-titulo">{`Modelo: ${nome}`}</h1>
         <Etiqueta tom="cinza">Editando</Etiqueta>
       </div>
       <div className="md-cabecalho__linha em-origem" data-tauri-drag-region>
         <span>
-          Vem de {nomeDeCima}
-          {daPessoa ? ` · revisão ${edicao.salvo.identificacao.revisao}` : ""}
-          {daPessoa ? " · " : ""}
+          Vem de {nomeDeCima} · revisão {edicao.salvo.identificacao.revisao} ·{" "}
         </span>
-        {!daPessoa ? null : usadoEm && usadoEm.length > 0 ? (
+        {usadoEm && usadoEm.length > 0 ? (
           <>
             <span>usado em</span>
             <Botao ref={ancoraDoUsado} variante="quieto" altura={24} aria-haspopup="dialog" aria-expanded={usadoAberto} onClick={() => setUsadoAberto((a) => !a)}>
@@ -296,7 +279,7 @@ function EditorAberto({
             Descartar
           </Botao>
           <Botao variante="principal" disabled={!naoSalvas.length} onClick={() => setJanela("salvar")}>
-            {doApud ? "Salvar como modelo novo…" : "Salvar modelo"}
+            Salvar modelo
           </Botao>
         </span>
       </div>
@@ -487,37 +470,22 @@ function EditorAberto({
     ),
   };
 
-  const nomesDoApud = modelos.doApud.map((m) => m.identificacao.nome);
-  const nomesDaPessoa = modelos.daPessoa.flatMap((m) => (m.modelo ? [m.modelo.identificacao.nome] : []));
-
   return (
     <>
       <TelaDoTrabalho arquivo="Documento de exemplo do Editor de modelo.apud" trabalho={trabalho} aoVoltar={aoVoltar} temaEscolhido={temaEscolhido} aoEscolherTema={aoEscolherTema} edicao={naTela} />
-      {janela === "salvar" &&
-        (doApud ? (
-          <JanelaDoNome
-            titulo="Salvar como modelo novo"
-            explicacao={explicacaoDoModeloNovo(nomeDeCima, naoSalvas.length)}
-            rotuloDoCampo="Nome do modelo"
-            inicial={nome}
-            problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}
-            botao="Salvar o modelo"
-            aoCancelar={() => setJanela(null)}
-            aoConfirmar={(n) => gravar(n.trim().replace(/\s+/g, " "))}
-          />
-        ) : (
-          <JanelaDoNome
-            titulo={`Salvar ${nome}`}
-            explicacao={`Sobe para a revisão ${edicao.salvo.identificacao.revisao + 1}. Os trabalhos que usam este modelo vão mostrar o aviso “o modelo mudou”, e cada um decide o que aceita. Escreva, se quiser, o que mudou: aparece nesse aviso.`}
-            inicial={resumoDasMudancas(naoSalvas, nomeDeCima)}
-            rotuloDoCampo="O que mudou (opcional)"
-            opcional
-            problema={() => undefined}
-            botao="Salvar modelo"
-            aoCancelar={() => setJanela(null)}
-            aoConfirmar={(n) => gravar(n.trim().replace(/\s+/g, " "))}
-          />
-        ))}
+      {janela === "salvar" && (
+        <JanelaDoNome
+          titulo={`Salvar ${nome}`}
+          explicacao={`Sobe para a revisão ${edicao.salvo.identificacao.revisao + 1}. Os trabalhos que usam este modelo vão mostrar o aviso “o modelo mudou”, e cada um decide o que aceita. Escreva, se quiser, o que mudou: aparece nesse aviso.`}
+          inicial={resumoDasMudancas(naoSalvas, nomeDeCima)}
+          rotuloDoCampo="O que mudou (opcional)"
+          opcional
+          problema={() => undefined}
+          botao="Salvar modelo"
+          aoCancelar={() => setJanela(null)}
+          aoConfirmar={(n) => gravar(n.trim().replace(/\s+/g, " "))}
+        />
+      )}
       {janela === "estilo" && <JanelaDoEstilo nomeDeCima={nomeDeCima} temProprio={estiloProprio} aoTrocar={trocarEstilo} aoCancelar={() => setJanela(null)} />}
       {janela === "sair" && (
         <Janela
