@@ -149,7 +149,7 @@ export function situacaoDoBloco(b: BlocoDaAbertura): string | null {
 }
 
 /** "A ABNT", "A APA"; um modelo de faculdade ou da pessoa: "O modelo ABNT – Universidade X" (desde a 5c, em perfis/texto.ts, que o motor de citações também usa). */
-export { quemPede } from "../perfis/texto";
+export { quemPede, quemPedeCurto } from "../perfis/texto";
 
 /**
  * A nota discreta de um bloco que a norma não pede (uma capa na APA, uma

@@ -168,9 +168,18 @@
 .ap-menu__linha:is(:hover, :focus-visible, [data-forcar~="hover"]):has(.ap-menu__estado) > .ap-menu__ir-ate {
   display: inline;
 }
+/* R11c: numa linha com etiqueta, quem encolhe (e termina em "…") é a etiqueta; o nome da linha fica inteiro enquanto couber. */
 .ap-menu__linha > .ap-menu__rotulo + .ap-etiqueta {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: var(--esp-8);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-menu__linha > .ap-menu__rotulo:has(+ .ap-etiqueta) {
+  flex: 0 0 auto;
+  max-width: 100%;
 }
 .ap-menu__linha > .ap-menu__marca {
   color: var(--texto);

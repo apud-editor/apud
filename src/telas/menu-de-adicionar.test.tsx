@@ -46,6 +46,7 @@ describe("o + Adicionar da Abertura", () => {
   let aberto: boolean;
   let escolhas: unknown[][];
   let foiA: number[];
+  let norma = "ABNT";
 
   /** Na prévia do navegador (`npm run dev`) o React roda cada efeito duas vezes (StrictMode): R8h, linha 79. */
   let estrito = false;
@@ -58,7 +59,7 @@ describe("o + Adicionar da Abertura", () => {
           aberto={aberto}
           aoAlternar={(a) => (aberto = a)}
           opcoes={OPCOES}
-          nomeDaNorma="ABNT"
+          nomeDaNorma={norma}
           aoEscolher={(...args) => escolhas.push(args)}
           aoIrA={(i) => foiA.push(i)}
           problemaDoOutro={problema}
@@ -80,6 +81,7 @@ describe("o + Adicionar da Abertura", () => {
 
   beforeEach(() => {
     estrito = false;
+    norma = "ABNT";
     aberto = false;
     escolhas = [];
     foiA = [];
@@ -100,7 +102,8 @@ describe("o + Adicionar da Abertura", () => {
     expect(document.querySelector(".ab-listas__a")).not.toBeNull();
     expect(document.querySelector(".ab-listas__b")).toBeNull();
     expect(linha("Dedicatória").textContent).toContain("texto guardado");
-    expect(linha("Epígrafe").textContent).toContain("A ABNT não pede");
+    expect(linha("Epígrafe").textContent).not.toContain("não pede");
+    expect(titulosDeGrupo()).toEqual(["A ABNT não pede"]);
     expect(document.querySelector(".ab-adicionar")!.getAttribute("aria-expanded")).toBe("true");
   });
 
@@ -133,12 +136,63 @@ describe("o + Adicionar da Abertura", () => {
     expect(document.activeElement).toBe(document.querySelector(".ab-listas__a input"));
   });
 
-  it("“A ABNT não pede” é um selo na mesma linha, e não impede de adicionar (R6m-1, polimento)", async () => {
+  const titulosDeGrupo = () => Array.from(document.querySelectorAll(".ab-listas__a .ap-menu__grupo")).map((g) => g.textContent);
+  const nomesDasLinhas = () => Array.from(document.querySelectorAll(".ab-listas__a [data-linha]")).map((l) => l.querySelector(".ap-menu__rotulo")?.textContent);
+
+  it("“A ABNT não pede” é o título de um grupo embaixo, e não impede de adicionar (R11c)", async () => {
     await abrir();
-    const epigrafe = linha("Epígrafe");
-    expect(epigrafe.querySelector(".ap-etiqueta")?.textContent).toBe("A ABNT não pede");
-    await clicar(epigrafe);
+    expect(titulosDeGrupo()).toEqual(["A ABNT não pede"]);
+    expect(linha("Epígrafe").querySelector(".ap-etiqueta")).toBeNull();
+    // em cima o que o modelo pede, embaixo o que não pede, cada parte na ordem da lista
+    expect(nomesDasLinhas()).toEqual(["Dedicatória", "Resumo", "Lista de ilustrações", "Epígrafe"]);
+    await clicar(linha("Epígrafe"));
     expect(escolhas).toEqual([["epigrafe"]]);
+  });
+
+  it("na APA o título diz “A APA não pede”", async () => {
+    norma = "APA";
+    await abrir();
+    expect(titulosDeGrupo()).toEqual(["A APA não pede"]);
+  });
+
+  it("com um modelo de nome comprido nenhuma linha traz o nome dele, e o título diz “O modelo não pede” uma vez só (R11c)", async () => {
+    norma = "[APA] Revista Psicologia Política";
+    await abrir();
+    expect(titulosDeGrupo()).toEqual(["O modelo não pede"]);
+    expect(document.querySelector(".ab-listas__a")!.textContent).not.toContain("Revista");
+    expect(document.querySelector(".ab-listas__a")!.textContent).not.toContain("não pede.");
+  });
+
+  it("sem nada fora do modelo não há título de grupo", async () => {
+    const todas = OPCOES.map((o) => ({ ...o, naoPedido: false }));
+    await desenhar();
+    await act(async () =>
+      raiz.render(<MenuDeAdicionar aberto={true} aoAlternar={() => {}} opcoes={todas as unknown as Opcoes} nomeDaNorma="ABNT" aoEscolher={() => {}} aoIrA={() => {}} problemaDoOutro={() => null} />),
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+    });
+    expect(titulosDeGrupo()).toEqual([]);
+  });
+
+  it("a busca por “epig” acha a linha do grupo de baixo com o título dele, e o Enter a adiciona", async () => {
+    await abrir();
+    const busca = document.querySelector<HTMLInputElement>(".ab-listas__a input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(busca, "epig");
+      busca.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(titulosDeGrupo()).toEqual(["A ABNT não pede"]);
+    expect(nomesDasLinhas()).toEqual(["Epígrafe"]);
+    await act(async () => {
+      busca.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(escolhas).toEqual([["epigrafe"]]);
+  });
+
+  it("“texto guardado” continua na linha", async () => {
+    await abrir();
+    expect(linha("Dedicatória").querySelector(".ap-etiqueta")?.textContent).toBe("texto guardado");
   });
 
   it("a segunda lista diz “Resumo em…”, o que já está na abertura (✓ Na abertura, com “Ir até” ao passar o mouse) e o que se pode pôr (+)", async () => {

@@ -21,10 +21,10 @@ const apa = carregarPerfil("apa.txt");
 const abertura = (p: Partial<Abertura> = {}): Abertura => ({ ...aberturaVazia(), ...p });
 const dados = { ...dadosVazios(), titulo: "Meu trabalho", autores: ["Maria Silva"] };
 
-function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados, imagens: Imagem[] = [], abertaDeInicio = true) {
+function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados, imagens: Imagem[] = [], abertaDeInicio = true, nomeLivre?: string) {
   const noEditor = new ImagensNoEditor(() => imagens, nada);
   return renderToStaticMarkup(
-    createElement(AberturaEmBlocos, { abertura: a, dados: d, nomeDaNorma: norma, modelo: (norma === "ABNT" ? abnt : apa).modelo, aoMudar: nada, aoMudarDados: nada, imagens: noEditor, abertaDeInicio }),
+    createElement(AberturaEmBlocos, { abertura: a, dados: d, nomeDaNorma: nomeLivre ?? norma, modelo: (norma === "ABNT" ? abnt : apa).modelo, aoMudar: nada, aoMudarDados: nada, imagens: noEditor, abertaDeInicio }),
   );
 }
 
@@ -215,6 +215,12 @@ describe("Abertura em blocos no editor", () => {
     // A capa tem a alça e o ⚙ das peças, como na ABNT.
     expect(html).toContain('aria-label="Ajustes da peça Título"');
     expect(html).toContain('data-etiqueta="Página de título"');
+  });
+
+  it("com um modelo de nome comprido, a etiqueta do cartão diz “o modelo não pede” e a dica guarda o nome inteiro (R11c)", () => {
+    const html = areaDaAbertura(abertura({ blocos: [{ tipo: "capa" }, { tipo: "paginaDeTitulo" }] }), "ABNT", dados, [], true, "[APA] Revista Psicologia Política");
+    expect(html).toMatch(/data-dica="O modelo \[APA\] Revista Psicologia Política não pede página de título[^"]*"[^>]*>.*?o modelo não pede</);
+    expect(html).not.toMatch(/>o modelo \[APA\][^<]*não pede</);
   });
 
   it("a logo aparece com a miniatura e o nome; sem a imagem no arquivo, avisa", () => {
