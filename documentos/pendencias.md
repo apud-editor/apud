@@ -510,5 +510,5 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     3. No Editor de modelo: "Descartar" e "Salvar modelo" na linha de "Vem de…".
     4. Encaixar a janela em meia tela (uns 695 px): o "Exportar…" fica só com o ícone e nada passa por baixo dos botões da janela.
     5. O fundo da tela de escrita no tema claro: mais claro, com bem menos amarelo.
-65. **A etapa 11 (R11a e R11b)** (o passo a passo está em `documentos/estado/R11a.md` e `R11b.md`, "A conferir no Windows"):
+66. **A etapa 11 (R11a e R11b)** (o passo a passo está em `documentos/estado/R11a.md` e `R11b.md`, "A conferir no Windows"):
     1. Em Modelos, "Novo modelo…": a janela pergunta o nome, de onde o modelo vem e como cita. Marcar a APA, escrever um nome e "Criar e editar": o alto do Editor mostra "Modelo:" com o nome que você escreveu e "Vem de APA · revisão 1". Mudar uma regra, "Salvar modelo", voltar e usar o modelo num trabalho novo.
