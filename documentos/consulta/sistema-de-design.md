@@ -40,11 +40,11 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 
 ## 2. As cores, com nome
 
-**Etapa 10, o kit "tinta e mel" (20/12/2026, aprovado pelo Francisco em telas reais do Apud), com menos amarelo desde a R10e (21/12/2026).** Esta seção substitui a tabela de antes (a do cobalto, `destaque`, que fazia oito trabalhos: o botão principal, onde você está, o item escolhido, a citação, o que a pessoa mudou, o foco, a marca e o "Salvo"). O kit novo não troca o azul por amarelo nos mesmos lugares: o mel é claro demais para letra. **Cada cor passa a ter um papel só:**
+**Etapa 10, o kit "tinta e mel" (20/12/2026, aprovado pelo Francisco em telas reais do Apud), com menos amarelo desde a R10e (21/12/2026), e com a citação em âmbar e o preto mais suave no claro desde a R10f (21/12/2026).** Esta seção substitui a tabela de antes (a do cobalto, `destaque`, que fazia oito trabalhos: o botão principal, onde você está, o item escolhido, a citação, o que a pessoa mudou, o foco, a marca e o "Salvo"). O kit novo não troca o azul por amarelo nos mesmos lugares: o mel é claro demais para letra. **Cada cor passa a ter um papel só:**
 
 1. **Papel:** o fundo e as superfícies. Preto, branco e cinza puro: nenhum cinza tem tom amarelado (os três canais são iguais; um teste confere).
 2. **Tinta:** tudo o que se lê e se aperta. Letra, ícones, botões, foco do teclado (`texto`, `texto-2`, `icone`, `principal`).
-3. **Mel:** só em quatro lugares. **A marca** (o favo, o "Salvo", o vazio e os carregandos); **onde você está** (o traço na aba, na Estrutura, nas Configurações e no Editor de modelo, e as marcas que só aparecem ao arrastar ou ao ajustar); **a citação e o valor que a pessoa mudou**, só na letra, em mel escuro (`citacao` e `mudou`); e **a pasta Mel**. **Nunca é letra de ação nem fundo de botão.** O fundo claro `citacao-marcada` só aparece na citação com o mouse em cima ou selecionada.
+3. **Mel:** só em quatro lugares. **A marca** (o favo, o "Salvo", o vazio e os carregandos); **onde você está** (o traço na aba, na Estrutura, nas Configurações e no Editor de modelo, e as marcas que só aparecem ao arrastar ou ao ajustar); **a citação e o valor que a pessoa mudou**, só na letra, em âmbar no claro e mel no escuro (`citacao` e `mudou`); e **a pasta Mel**. **Nunca é letra de ação nem fundo de botão.** O fundo claro `citacao-marcada` só aparece na citação com o mouse em cima ou selecionada.
 4. **Flores:** só o que pede atenção. Lavanda (`falta-*`) para o que falta, papoula (`perigo`) para apagar, borragem (`achado*`) para o Localizar.
 
 | Nome | Claro | Escuro | Uso |
@@ -55,17 +55,17 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `linha` | #e5e5e5 | #363636 | Divisórias. |
 | `linha-leve` | #efefef | #2b2b2b | Divisória entre linhas de uma lista. |
 | `borda` | #808080 | #8c8c8c | Borda de campo, botão e círculo. |
-| `texto` | #141414 | #eeeeee | Tinta. Todo texto, o foco do teclado e a ação escrita. |
+| `texto` | #262626 | #eeeeee | Tinta. Todo texto, o foco do teclado e a ação escrita. |
 | `texto-2` | #545454 | #b6b6b6 | Tinta. Texto de apoio. |
 | `icone` | #525252 | #acacac | Tinta. Ícone parado e as palavrinhas do carregando pequeno. |
-| `principal` | #141414 | #eeeeee | Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. |
+| `principal` | #262626 | #eeeeee | Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. |
 | `sobre-principal` | #ffffff | #141414 | Letra e desenho sobre `principal`. |
-| `principal-hover` | #383838 | #ffffff | `principal` com o mouse em cima. |
+| `principal-hover` | #454545 | #ffffff | `principal` com o mouse em cima. |
 | `mel` | #e8a200 | #f4b92a | Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. |
-| `citacao` | #845502 | #d9b25b | Mel escuro. **A letra** da citação no texto (era o fundo até a R10e). Só para citação. |
-| `citacao-marcada` | #fcebb6 | #504019 | Mel claro. O fundo da citação com o mouse em cima ou selecionada. Só para citação. |
+| `citacao` | #aa5b02 | #d9b25b | Âmbar no claro, mel no escuro. **A letra** da citação no texto (era o fundo até a R10e). Só para citação. |
+| `citacao-marcada` | #fff2e2 | #504019 | Mel claro. O fundo da citação com o mouse em cima ou selecionada. Só para citação. |
 | `moldura-do-bloco` | #bebebe | #585858 | Neutra. A moldura de 1 px do bloco selecionado. |
-| `mudou` | #845502 | #d9b25b | Mel escuro, igual a `citacao`. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. |
+| `mudou` | #aa5b02 | #d9b25b | Igual a `citacao`. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. |
 | `halo` | rgba(20, 20, 20, 0.10) | rgba(255, 255, 255, 0.14) | O halo de 3 px do campo com o cursor. |
 | `marcado` | #ececec | #323232 | Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em `texto`. |
 | `hover` | #f4f4f4 | #2a2a2a | Passar o mouse; a faixa da escolha entre poucas. |
@@ -77,13 +77,13 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `moldura-previa` | #ececec | #101010 | Em volta da página, na Prévia. |
 | `atras-da-folha` | #f3f3f3 | #1a1a1a | Atrás da folha, em Novo trabalho. |
 | `folha` | #ffffff | #ffffff | Branca nos dois temas. |
-| `folha-letra` | #141414 | #141414 | A letra sobre a folha, nos dois temas. |
+| `folha-letra` | #262626 | #262626 | A letra sobre a folha, nos dois temas. |
 | `tabela-cabecalho` | #f6f6f6 | #222222 | Cabeçalho de tabela. |
 | `tabela-linha` | #d6d6d6 | #464646 | Linhas da tabela; o fio em volta da folha. |
 | `quebra` | #b2b2b2 | #686868 | Linha tracejada da quebra de página. |
 | `linha-mais` | #b2b2b2 | #686868 | Neutra. A linha do "+" entre elementos. |
 | `foco-outros` | #8e8e8e | #7c7c7c | Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. |
-| `foco-citacao-fora` | #aa854f | #9d8250 | Modo foco: as citações fora da frase atual. Abaixo de 4,5:1 de propósito. |
+| `foco-citacao-fora` | #b77f55 | #9d8250 | Modo foco: as citações fora da frase atual. Abaixo de 4,5:1 de propósito. |
 | `perigo` | #b4232f | #ff9d96 | Papoula. Só o que apaga ou não tem volta. |
 | `sobre-perigo` | #ffffff | #3d0709 | Letra sobre `perigo`. |
 | `hover-perigo` | #fdeae8 | #47211f | Passar o mouse numa ação perigosa; fundo da citação apagada. |
@@ -112,7 +112,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 **As regras de uso**
 
 - **Texto:** todo par de letra da tabela passa de 4,5:1 nos dois temas, menos `foco-outros` e `foco-citacao-fora`, de propósito (no modo foco, a hierarquia vale mais que o contraste fora da frase do cursor). O teste `src/tema/kit-tinta-e-mel.test.ts` confere.
-- **O mel perto de 2:1 no claro, de propósito:** por isso ele nunca é o único jeito de saber algo (onde você está também leva o fundo `marcado` e o peso 600 (R10e: no claro o traço tem só 2,2:1, e o negrito não distingue entre vizinhos também em negrito); a citação é só a letra em mel escuro, peso 500, e o fundo aparece com o mouse).
+- **O mel perto de 2:1 no claro, de propósito:** por isso ele nunca é o único jeito de saber algo (onde você está também leva o fundo `marcado` e o peso 600 (R10e: no claro o traço tem só 2,2:1, e o negrito não distingue entre vizinhos também em negrito); a citação é só a letra em `citacao`, peso 500, e o fundo aparece com o mouse).
 - **Bordas:** `borda` em campo, botão e círculo, porque ali a borda sozinha mostra onde fica o controle (3:1 ou mais). `linha` e `linha-leve` só separam.
 - **O tema escuro** troca cada cor pelo par dela. No escuro, o botão principal é claro com a letra escura (`sobre-principal`), e o vermelho também.
 - **Sobre a folha branca** (a página da Prévia, as prévias de Trabalhos, a folha de Novo trabalho, a amostra das Configurações, as miniaturas da logo) **valem sempre as cores do claro**, também no tema escuro. A lista das folhas mora num lugar só: o seletor do tema claro, no `src/tema/tema.css`; o teste confere que toda regra com o fundo `folha` está nela.
@@ -130,7 +130,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | Onde você está: o título na Estrutura, o assunto nas Configurações, a regra no Editor de modelo | Fundo `marcado` (`hover-marcado` com o mouse em cima, R10e), letra em `texto`, peso 600, e um traço de mel encostado na beirada esquerda da gaveta ou da janela: 3 px de largura, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas (2 px) |
 | A aba atual na barra do alto (Trabalhos, Modelos, Biblioteca) | Sem fundo, letra em `texto` e peso 600, com o traço de mel de 3 px embaixo, encostado na linha da barra |
 | Item marcado num menu (com o ✓), botão ligado da barra e da tira da direita, selo do modelo, "Neste trabalho" / "Biblioteca", "Ver elementos" ligado | Fundo `marcado`, letra e ícone em `texto` |
-| A citação no texto | **Só a letra** em `citacao` (mel escuro), peso 500, sem fundo. Com o mouse em cima: fundo `citacao-marcada`. Selecionada, com a janelinha aberta: o mesmo fundo e contorno de 1,5 px em `mel`. Dentro da palavra atual do Localizar, a letra fica em `texto` |
+| A citação no texto | **Só a letra** em `citacao` (âmbar no claro, mel no escuro), peso 500, sem fundo. Com o mouse em cima: fundo `citacao-marcada`. Selecionada, com a janelinha aberta: o mesmo fundo e contorno de 1,5 px em `mel`. No texto selecionado e em toda palavra achada pelo Localizar, a letra fica em `texto` (R10f) |
 | A citação com aviso e a citação de obra apagada | Fundo `falta-*` (lavanda) ou `hover-perigo`, peso 500 e sem o traço embaixo: sem fundo na citação comum, a que tem problema já se destaca |
 | O número da nota de rodapé e a referência cruzada | Fundo `etiqueta`, letra em `texto` (a referência cruzada em peso 500) |
 | A caixa "Na norma" ao citar (`.citar-referencia`, `.cj-norma`) | Fundo `hover`, letra em `texto` |
@@ -151,13 +151,13 @@ O que não estiver na tabela se julga pelo papel: se a pessoa aperta, é tinta; 
 ### Os sinais
 | Sinal | Quer dizer |
 | --- | --- |
-| Só o valor em `mudou` (mel escuro) e peso 700; o ⚙ do bloco em `mudou`; "Na ABNT: …" em `texto-2` ao lado, onde cabe | O que você mudou (diferente do modelo). Não é erro |
+| Só o valor em `mudou` (âmbar no claro, mel no escuro) e peso 700; o ⚙ do bloco em `mudou`; "Na ABNT: …" em `texto-2` ao lado, onde cabe | O que você mudou (diferente do modelo). Não é erro |
 | Fundo `marcado`, letra em `texto` e peso 600, com o traço de mel na beirada (a aba do alto fica sem fundo) | Onde você está |
 | Fundo `marcado` com a letra em `texto` (com o ✓ numa linha de menu) | O que está marcado |
 | O botão `escolhida` (branco no claro) em relevo dentro da faixa `hover`; o interruptor em `principal` quando ligado | Uma escolha entre poucas; liga e desliga |
 | Letra em `texto` e peso 600, sem fundo | Uma ação. A ação principal é o botão `principal` cheio, um só por peça |
 | Letra em `texto` e peso 600 com o sublinhado cinza (`quebra`) | Uma ligação |
-| A letra em mel escuro (`citacao`), dentro do texto | Uma citação |
+| A letra em âmbar, ou mel no escuro (`citacao`), dentro do texto | Uma citação |
 | A moldura de 1 px em `moldura-do-bloco` | O bloco selecionado |
 | O ponto | Só no "Salvo" (a abelha é o ponto, um só por tela, em mel) |
 | A barra de mel de 3 px na margem, forte no bloco selecionado e suave nos outros | O que vai mudar, enquanto o menu de um campo da barra está aberto; fica 1,5 s depois de escolher e volta no Ctrl+Z (R6k-4). Fica do lado de fora da linha cinza da citação longa |
@@ -435,8 +435,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - Selecionado: a moldura de 1 px em `moldura-do-bloco` (`contorno-bloco`), sem halo. À esquerda, a alça de mover e o ⚙.
 - O ⚙ de um bloco diferente do modelo fica em `mudou`, sem fundo e sem ponto.
-- A citação: só a letra em `citacao` (mel escuro), peso 500, `canto-4`, sem fundo. Com o mouse em cima, ganha o fundo `citacao-marcada`; selecionada, esse fundo e um contorno de 1,5 px em `mel`.
-- O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o mel escuro quer dizer só "citação").
+- A citação: só a letra em `citacao` (âmbar no claro, mel no escuro), peso 500, `canto-4`, sem fundo. Com o mouse em cima, ganha o fundo `citacao-marcada`; selecionada, esse fundo e um contorno de 1,5 px em `mel`. No texto selecionado e nas palavras achadas pelo Localizar, a letra fica em `texto`.
+- O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o âmbar (mel no escuro) quer dizer só "citação").
 
 ### Selecionar
 

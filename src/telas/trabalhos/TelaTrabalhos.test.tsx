@@ -436,13 +436,15 @@ describe("a tela Trabalhos", () => {
     expect(aoNovoTrabalho).toHaveBeenCalledTimes(1);
   });
 
-  it("ao voltar de um trabalho, ele fica marcado e com o foco", async () => {
+  it("R10f: ao voltar de um trabalho, ele não fica marcado nem com o foco; o Tab começa por ele", async () => {
     await semear();
     await desenhar({ trabalhoDeOndeVeio: `${nomes.pasta}/${nomes.dentro}.apud` });
     await esperar();
     const item = itemDoTrabalho(nomes.dentro)!;
-    expect(item.closest("li")!.hasAttribute("data-de-onde-veio")).toBe(true);
-    expect(document.activeElement).toBe(item);
+    expect(item.closest("li")!.hasAttribute("data-de-onde-veio")).toBe(false);
+    expect(item.closest("li")!.hasAttribute("data-escolhido")).toBe(false);
+    expect(document.activeElement).not.toBe(item);
+    expect(item.tabIndex).toBe(0);
   });
 
   it("renomear um trabalho muda o nome dentro do arquivo e o nome do arquivo, com Desfazer", async () => {

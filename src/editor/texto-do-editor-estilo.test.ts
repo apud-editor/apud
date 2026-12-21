@@ -19,7 +19,7 @@ describe("o texto e os blocos (R6b)", () => {
     expect(css).toMatch(/\.texto\.ProseMirror-focused > \.bloco-selecionado[^{]*\{[^}]*box-shadow: var\(--contorno-bloco\)/);
     expect(css).not.toMatch(/\.bloco-sobre[^{]*\{[^}]*dashed/);
   });
-  it("a citação no texto (R10e): só a letra em citacao (mel escuro), peso 500, sem fundo, canto de 4 px, sem ocupar espaço", () => {
+  it("a citação no texto (R10e): só a letra em citacao (âmbar no claro), peso 500, sem fundo, canto de 4 px, sem ocupar espaço", () => {
     const r = regra(":is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada)");
     expect(r).toMatch(/background: none/);
     expect(r).toMatch(/color: var\(--citacao\)/);
@@ -33,6 +33,14 @@ describe("o texto e os blocos (R6b)", () => {
     const s = regra(":is(.texto, .campo-da-nota) .citacao.ProseMirror-selectednode");
     expect(s).toMatch(/background: var\(--citacao-marcada\)/);
     expect(s).toMatch(/outline: 1\.5px solid var\(--mel\)/);
+  });
+  it("R10f: a citação dentro do texto selecionado fica com a letra em texto, no texto e na nota", () => {
+    const r = regra(":is(.texto, .campo-da-nota) .citacao::selection,\n:is(.texto, .campo-da-nota) .citacao ::selection");
+    expect(r).toMatch(/color: var\(--texto\)/);
+  });
+  it("R10f: a citação dentro de toda palavra achada pelo Localizar, não só da atual, fica com a letra em texto", () => {
+    const r = regra(".texto .achado :is(.citacao, .referencia-cruzada),\n.texto :is(.citacao, .referencia-cruzada) .achado,\n.texto :is(.citacao, .referencia-cruzada).achado");
+    expect(r).toMatch(/color: var\(--texto\)/);
   });
   it("a citação com aviso e a de obra apagada mantêm o fundo, sem o traço embaixo", () => {
     expect(regra(":is(.texto, .campo-da-nota) .citacao.aviso")).toMatch(/background: var\(--falta-fundo\)/);

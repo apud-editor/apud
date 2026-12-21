@@ -418,7 +418,7 @@ body.arrastando-bloco * {
 
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* As marcas dentro do texto: a citação, a referência cruzada e a nota, em `canto-4`. R10e: a citação é só a letra em `citacao`
-   (mel escuro, peso 500), sem fundo; o fundo `citacao-marcada` só aparece com o mouse em cima ou com ela selecionada. A
+   (âmbar no claro, mel no escuro; peso 500), sem fundo; o fundo `citacao-marcada` só aparece com o mouse em cima ou com ela selecionada. A
    referência cruzada e o número da nota ficam no fundo neutro `etiqueta`, com a letra em tinta.
    M-28: o fundo não ocupa lugar no texto (a margem lateral compensa o respiro de dentro), por isso nada muda de lugar quando
    ele aparece, e o ponto final encosta no parêntese. Selecionada (com a janelinha aberta), ganha o contorno de 1,5 px em mel. */
@@ -479,6 +479,12 @@ body.arrastando-bloco * {
 }
 :is(.texto, .campo-da-nota) .citacao.aviso-grave:hover {
   background: var(--hover-perigo);
+}
+
+/* R10f: a letra da citação sobre a seleção não tem contraste: selecionada junto com o texto, ela fica em tinta. */
+:is(.texto, .campo-da-nota) .citacao::selection,
+:is(.texto, .campo-da-nota) .citacao ::selection {
+  color: var(--texto);
 }
 
 /* A nota de rodapé: o número em sobrescrito, a mesma marca. A nota abre numa janelinha embaixo dele (JanelaDaNota.tsx). */
