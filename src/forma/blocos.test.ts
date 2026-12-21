@@ -21,7 +21,7 @@ describe("um tipo de bloco que o conversor não conhece", () => {
     const comEquacao = comTexto(doc, [...textoDe(doc).slice(0, 2), equacao, ...textoDe(doc).slice(2)]);
     const avisos: AvisoDoConversor[] = [];
     const typst = documentoParaTypst(comEquacao, modelo, { csl, avisar: (a) => avisos.push(a) });
-    expect(avisos).toEqual([{ bloco: 2, tipo: "equacao", mensagem: "Um bloco do tipo “equacao” (o 3º do texto) não sai no PDF: esta versão do Apud ainda não sabe escrevê-lo." }]);
+    expect(avisos).toEqual([{ bloco: 2, tipo: "equacao", mensagem: "Um bloco do tipo “equacao” (o 3º do texto) não sai no PDF: esta versão do programa ainda não sabe escrevê-lo." }]);
     expect(typst).not.toContain("x^2");
     // O resto sai como sem o bloco: só a linha de comentário a mais (os números da prévia contam a posição).
     expect(typst.replace("// O bloco 3 (equacao): este conversor ainda não o escreve.\n", "")).toBe(sem);

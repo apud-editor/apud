@@ -285,7 +285,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       {normaDiz.length > 0 && (
         <details className="pc-norma">
           <summary>O que a norma diz</summary>
-          <p className="pc-apoio">Regras que o Apud guarda, mas ainda não aplica sozinho.</p>
+          <p className="pc-apoio">Regras guardadas, mas ainda não aplicadas sozinhas.</p>
           <ul>
             {normaDiz.map((r) => (
               <li key={`${r.secao}/${r.propriedade}`}>

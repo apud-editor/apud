@@ -378,14 +378,14 @@ function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFor
   if (/^ADDIN\s+EN\.REFLIST\b/i.test(i)) return { tipo: "comum", aviso: { grupo: "simples", rotulo: "Lista de referências do EndNote (ficou como texto)" } };
   if (/^ADDIN\s+EN\.CITE\b/i.test(i)) return { tipo: "comum", aviso: { grupo: "simples", rotulo: "Citação do EndNote (ficou como texto)" } };
   if (/^TOC\b/i.test(i)) return { tipo: "suprimir", aviso: AVISO_DO_SUMARIO };
-  if (/^INDEX\b/i.test(i)) return { tipo: "suprimir", aviso: { grupo: "naoVeio", rotulo: "Índice remissivo (o Apud monta o dele)" } };
+  if (/^INDEX\b/i.test(i)) return { tipo: "suprimir", aviso: { grupo: "naoVeio", rotulo: "Índice remissivo (o programa monta o dele)" } };
   // O link para fora (o \l é um link para um lugar do próprio documento).
   const link = /^HYPERLINK\s+(\\l\s+)?"([^"]*)"/i.exec(i);
   if (link && !link[1]) return { tipo: "link", endereco: link[2] };
   return { tipo: "comum" };
 }
 
-const AVISO_DO_SUMARIO: AvisoDeFora = { grupo: "naoVeio", rotulo: "Sumário ou lista de ilustrações (o Apud monta os dele)" };
+const AVISO_DO_SUMARIO: AvisoDeFora = { grupo: "naoVeio", rotulo: "Sumário ou lista de ilustrações (o programa monta os dele)" };
 const ROTULO_DO_LINK = "Endereço de um link (o texto entrou, o endereço não)";
 
 /** O controle do Mendeley Cite: a etiqueta guarda o JSON da citação em base64, depois de "MENDELEY_CITATION_v3_". */
@@ -648,7 +648,7 @@ class LeitorDoDocx {
           const char = f.getAttribute("w:char") ?? "";
           const letra = simboloDoWord(fonte, char);
           if (letra) this.texto(letra, marcas, s);
-          else if (this.gate() !== "nada") this.avisar({ grupo: "naoVeio", rotulo: "Símbolo do Word que o Apud não converte (escreva-o de novo)", detalhe: `${fonte || "fonte desconhecida"}, código ${char || "?"}` });
+          else if (this.gate() !== "nada") this.avisar({ grupo: "naoVeio", rotulo: "Símbolo do Word que o programa não converte (escreva-o de novo)", detalhe: `${fonte || "fonte desconhecida"}, código ${char || "?"}` });
           break;
         }
         case "w:noBreakHyphen":

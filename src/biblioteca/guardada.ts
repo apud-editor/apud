@@ -31,7 +31,7 @@ export type EstadoDaBiblioteca = { tipo: "pronta"; biblioteca: Biblioteca } | { 
 
 /** O que a tela diz quando a biblioteca espera a mudança de lugar (R3g-2). */
 export const ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES =
-  "a biblioteca ainda está no lugar de antes, porque a mudança para a pasta “Arquivos do Apud” não terminou. O Apud tenta de novo na próxima vez que abrir";
+  "a biblioteca ainda está no lugar de antes, porque a mudança para a pasta “Arquivos do Apud” não terminou. O programa tenta de novo na próxima vez que abrir";
 
 export interface LojaDaBiblioteca {
   /** Carrega a biblioteca (uma vez só; as chamadas seguintes devolvem o mesmo). */

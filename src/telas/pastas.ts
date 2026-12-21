@@ -59,7 +59,7 @@ export function problemaDoNomeDaPasta(nome: string, pastas: string[], atual?: st
   if (/[<>:"/\\|?*\u0000-\u001f]/.test(limpo)) return "O nome não pode ter < > : \" / \\ | ? *";
   if (/^\.+$|^\.|[. ]$/.test(limpo)) return "O nome não pode começar nem terminar com ponto.";
   if (limpo.toLowerCase() === PASTA_DOS_MODELOS.toLowerCase()) return "“Modelos” é o nome da pasta dos modelos. Escolha outro.";
-  if (limpo.toLowerCase() === PASTA_DO_APUD.toLowerCase()) return "“Arquivos do Apud” é o nome da pasta do Apud. Escolha outro.";
+  if (limpo.toLowerCase() === PASTA_DO_APUD.toLowerCase()) return "“Arquivos do Apud” é o nome da pasta do programa. Escolha outro.";
   if (pastas.some((p) => p.toLowerCase() === limpo.toLowerCase() && p !== atual)) return "Já existe uma pasta com esse nome.";
   return undefined;
 }

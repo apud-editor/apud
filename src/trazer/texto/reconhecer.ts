@@ -312,7 +312,7 @@ class Conta {
   }
 }
 
-export const AVISO_DO_SUMARIO_ESCRITO = "Sumário escrito no arquivo (o Apud monta o dele)";
+export const AVISO_DO_SUMARIO_ESCRITO = "Sumário escrito no arquivo (o programa monta o dele)";
 export const AVISO_DA_LISTA_DIGITADA = "Lista de referências digitada (as entradas ficaram como texto: cadastre as obras aos poucos)";
 export const AVISO_DA_CITACAO_SEM_OBRA = "Citação escrita sem a obra cadastrada (ficou como texto)";
 

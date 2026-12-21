@@ -144,9 +144,9 @@ export function valoresDoArquivo(v: unknown, atalhos: boolean, de?: string): Val
       try {
         tipo = atalhos ? atalho(elemento, nome)?.tipo : propriedade(elemento, nome)?.tipo;
       } catch {
-        return `o elemento “${elemento}” não existe neste Apud`;
+        return `o elemento “${elemento}” não existe nesta versão do programa`;
       }
-      if (!tipo) return `“${nome}” não existe em “${elemento}” neste Apud`;
+      if (!tipo) return `“${nome}” não existe em “${elemento}” nesta versão do programa`;
       if (!objeto(bruto) || !texto(bruto.valor) || !texto(bruto.origem) || (de === undefined && !texto(bruto.de))) return `o valor de “${nome}” em “${elemento}” está estragado`;
       const lido = tipo.ler(bruto.valor, nome);
       if (!lido.ok) return `o valor de “${nome}” em “${elemento}” está estragado: ${lido.erro}`;

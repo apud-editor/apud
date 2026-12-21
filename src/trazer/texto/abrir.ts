@@ -156,7 +156,7 @@ export interface OpcoesDeAbrir extends OpcoesDoTradutor {
 /** Lê e traduz um arquivo. Devolve o motivo, em português, quando ele não serve. */
 export async function abrirArquivo(nome: string, bytes: Uint8Array, opcoes: OpcoesDeAbrir = {}): Promise<ArquivoAberto | { erro: string }> {
   const formato = formatoParaAbrir(nome);
-  if (!formato) return { erro: `O Apud ainda não abre “${nome}”. Escolha um arquivo ${extensoesPorExtenso()}.` };
+  if (!formato) return { erro: `O programa ainda não abre “${nome}”. Escolha um arquivo ${extensoesPorExtenso()}.` };
   if (!bytes.length) return { erro: `“${nome}” está vazio.` };
   const lido = await formato.ler(bytes, { nome, apoio: opcoes.apoio ?? [] });
   if ("erro" in lido) return lido;

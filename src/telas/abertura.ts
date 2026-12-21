@@ -565,7 +565,7 @@ export function faixasDaFolha(
         return p("natureza", "Natureza do trabalho", {
           linhas: true,
           montada: !dados.natureza?.trim(),
-          dica: "Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua.",
+          dica: "Deixe em branco: o programa monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua.",
         });
       case "dataDeEntrega":
         return p("dataDeEntrega", "Data de entrega", { dica: "Sai por extenso, como 29 de novembro de 2026." });
@@ -595,7 +595,7 @@ export function faixasDaFolha(
             valor: linhas.join("; "),
             valorEmLinhas: linhas,
             afiliacoes: true,
-            dica: "As afiliações dos autores, uma por linha. Os números (ou os asteriscos) que ligam cada autor às suas são do Apud.",
+            dica: "As afiliações dos autores, uma por linha. Os números (ou os asteriscos) que ligam cada autor às suas entram sozinhos.",
             ...escondida,
           });
         }

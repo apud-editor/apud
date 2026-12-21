@@ -535,7 +535,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       )}
       {naBiblioteca.erroAoGravar && !formulario && (
         <p className="erro-doi" role="status">
-          {naBiblioteca.erroAoGravar.charAt(0).toUpperCase() + naBiblioteca.erroAoGravar.slice(1)}. O Apud tenta de novo na próxima mudança.
+          {naBiblioteca.erroAoGravar.charAt(0).toUpperCase() + naBiblioteca.erroAoGravar.slice(1)}. O programa tenta de novo na próxima mudança.
         </p>
       )}
 

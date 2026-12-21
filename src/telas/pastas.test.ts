@@ -50,8 +50,8 @@ describe("as pastas dos trabalhos (4b-2)", () => {
     expect(problemaDoNomeDaPasta("Modelos", pastas)).toContain("pasta dos modelos");
     expect(problemaDoNomeDaPasta("  modelos ", pastas)).toContain("pasta dos modelos");
     // R3g-3: a subpasta do Apud (a biblioteca, os modelos, as cópias de segurança) também reserva o nome dela.
-    expect(problemaDoNomeDaPasta("Arquivos do Apud", pastas)).toContain("pasta do Apud");
-    expect(problemaDoNomeDaPasta(" arquivos  do apud ", pastas)).toContain("pasta do Apud");
+    expect(problemaDoNomeDaPasta("Arquivos do Apud", pastas)).toContain("pasta do programa");
+    expect(problemaDoNomeDaPasta(" arquivos  do apud ", pastas)).toContain("pasta do programa");
     expect(problemaDoNomeDaPasta("Arquivos do Apud 2025", pastas)).toBeUndefined();
     expect(problemaDoNomeDaPasta("faculdade", pastas)).toContain("Já existe");
     // Renomear: o mesmo nome (ou só as maiúsculas) não é repetição.

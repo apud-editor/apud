@@ -16,7 +16,7 @@ describe("o crédito do citeproc-js (CPAL, decisão 9)", () => {
   it("aparece na tela de início, a primeira que o Apud mostra ao abrir, com a entrada para o Sobre", () => {
     const html = renderToStaticMarkup(<Painel aoAbrir={nada} temaEscolhido="claro" aoEscolherTema={nada} />);
     expect(html).toContain(CREDITO_DO_CITEPROC);
-    expect(html).toContain(">Sobre o Apud</span></button>");
+    expect(html).toContain(">Sobre o Apud Editor</span></button>");
     // Preso ao pé da tela, fora do que rola, nas três abas (R8f, linha 45): a CPAL pede o crédito em lugar visível,
     // nunca menos que outros créditos, e ele não pode sair nem sumir.
     expect(html).toContain('class="sb-credito"');
@@ -36,7 +36,7 @@ describe("o crédito do citeproc-js (CPAL, decisão 9)", () => {
     const html = renderToStaticMarkup(<CreditoDoCiteproc aoAbrirSobre={nada} />);
     // Polimento da R6m-2: o "·" no fim saiu; o espaço entre o crédito e o botão separa os dois.
     expect(html).toContain(`Referências: ${CREDITO_DO_CITEPROC.replace(/&/g, "&amp;")}</span>`);
-    expect(html).toContain(">Sobre o Apud</span></button>");
+    expect(html).toContain(">Sobre o Apud Editor</span></button>");
     expect(html.startsWith('<p class="sb-credito">')).toBe(true);
   });
 });
@@ -46,7 +46,7 @@ describe("a janela Sobre o Apud", () => {
 
   it("é uma janela de verdade para o leitor de tela, com o título", () => {
     expect(html).toMatch(/role="dialog" aria-modal="true" aria-labelledby="([^"]+)"/);
-    expect(html).toMatch(/<h2 id="[^"]+" class="ap-janela__titulo">Sobre o Apud<\/h2>/);
+    expect(html).toMatch(/<h2 id="[^"]+" class="ap-janela__titulo">Sobre o Apud Editor<\/h2>/);
   });
 
   it("diz onde está o código do citeproc-js e traz a licença inteira (CPAL-1.0)", () => {

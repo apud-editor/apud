@@ -50,7 +50,7 @@ describe("desempacotar o que o programa devolve ao escolher", () => {
   // O mesmo bloco está no teste do Rust (src-tauri/arquivos/src/lib.rs, empacotar_escolha_tem_o_formato_que_a_interface_desempacota).
   it("um PDF grande demais chega sem bytes e com o motivo", () => {
     const r = desempacotarEscolha(buffer([1, 0, 0, 0, 6, 0, 0, 0, 0xc3, 0xa7, 0x2e, 0x70, 0x64, 0x66, 1, 3, 0, 0, 0, 7, 8, 9]));
-    expect(r).toEqual({ tipo: "pdfs", pdfs: [{ nome: "ç.pdf", bytes: new Uint8Array(0), erro: "“ç.pdf” é grande demais para o Apud ler (mais de 40 MB)." }] });
+    expect(r).toEqual({ tipo: "pdfs", pdfs: [{ nome: "ç.pdf", bytes: new Uint8Array(0), erro: "“ç.pdf” é grande demais para o programa ler (mais de 40 MB)." }] });
   });
 
   it("vários PDFs, um deles que não abriu, com o motivo que o programa mandou", () => {

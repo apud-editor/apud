@@ -640,7 +640,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
           ) : (
             peca.valor
           )}
-          {peca.montada && !vazio && <span className="ab-peca-nota"> (montada pelo Apud)</span>}
+          {peca.montada && !vazio && <span className="ab-peca-nota"> (montada sozinha)</span>}
           {peca.escondido && <span className="ab-peca-nota"> (não sai no PDF: versão sem identificação)</span>}
           {peca.soAqui && <span className="ab-selo-peca" data-dica="Escrito diferente só nesta folha: o dado do trabalho não muda.">só nesta folha</span>}
           {peca.excecoes?.length ? (

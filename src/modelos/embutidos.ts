@@ -50,7 +50,7 @@ export function estilosEmbutidos() {
 /** O modelo de uma norma embutida, sem as escolhas do trabalho: o padrão da norma. */
 export function modeloEmbutido(nome: string): ModeloResolvido {
   const r = conferidos().find((x) => x.resolvido?.identificacao.nome === nome);
-  if (!r?.resolvido) throw new Error(`o Apud não tem o modelo ${nome}`);
+  if (!r?.resolvido) throw new Error(`o programa não tem o modelo ${nome}`);
   return r.resolvido;
 }
 

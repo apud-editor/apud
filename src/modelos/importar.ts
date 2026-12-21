@@ -191,7 +191,7 @@ function revisoesMaisNovasQueAsDoApud(modelos: Modelo[], doApud: Arquivo[]): str
       const aqui = revisoes.get(normalizar(ref.nome));
       if (aqui && ref.revisao > aqui.revisao) {
         avisos.push(
-          `O modelo “${m.identificacao.nome}” foi feito sobre a revisão ${ref.revisao} de ${aqui.nome}, mais nova que a do seu Apud (revisão ${aqui.revisao}). Atualize o Apud; até lá, ele pode sair um pouco diferente.`,
+          `O modelo “${m.identificacao.nome}” foi feito sobre a revisão ${ref.revisao} de ${aqui.nome}, mais nova que a deste programa (revisão ${aqui.revisao}). Atualize o programa; até lá, ele pode sair um pouco diferente.`,
         );
       }
     }

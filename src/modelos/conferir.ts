@@ -70,7 +70,7 @@ export function conferirModelos(arquivos: Arquivo[], daPessoa: Arquivo[] = []): 
       continue;
     }
     if (r.daPessoa && outro) {
-      r.mensagens.push({ gravidade: "erro", texto: `o Apud já tem um modelo chamado “${outro.modelo!.identificacao.nome}”. Dê outro nome a este.` });
+      r.mensagens.push({ gravidade: "erro", texto: `já existe um modelo chamado “${outro.modelo!.identificacao.nome}”. Dê outro nome a este.` });
       r.modelo = undefined;
       continue;
     }

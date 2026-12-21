@@ -105,7 +105,7 @@ export class ImagemRecusada extends Error {}
  */
 export async function lerImagemDoArquivo(arquivo: File): Promise<Imagem> {
   const formato = formatoDaImagem(arquivo.type, arquivo.name);
-  if (!formato) throw new ImagemRecusada("Esse arquivo não é uma imagem que o Apud aceite. Use PNG, JPEG, GIF, WebP ou SVG.");
+  if (!formato) throw new ImagemRecusada("Esse arquivo não é uma imagem que o programa aceite. Use PNG, JPEG, GIF, WebP ou SVG.");
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   const tamanho = await medir(bytes, formato).catch(() => null);
   if (!tamanho && formato !== "svg") throw new ImagemRecusada("Não consegui abrir essa imagem. Ela pode estar estragada.");

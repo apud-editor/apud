@@ -55,7 +55,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "Ícones Lucide", papel: "os ícones da barra da tabela", licenca: "ISC", endereco: "https://lucide.dev" },
   { nome: "Ícones Tabler", papel: "o desenho dos ícones dos tipos de obra", licenca: "MIT", endereco: "https://tabler.io/icons" },
   { nome: "Plugin opener do Tauri", papel: "abre os endereços desta janela no navegador", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
-  { nome: "Plugin single-instance do Tauri", papel: "deixa o Apud aberto numa janela só: abrir de novo traz a que já está aberta", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
+  { nome: "Plugin single-instance do Tauri", papel: "deixa o programa aberto numa janela só: abrir de novo traz a que já está aberta", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
   { nome: "trash", papel: "manda para a Lixeira do Windows o trabalho apagado, de onde ele volta", licenca: "MIT", endereco: "https://github.com/ArturKovacs/trash" },
   { nome: "React, TipTap e ProseMirror", papel: "a tela e o editor de texto", licenca: "MIT", endereco: "https://tiptap.dev" },
 ];
@@ -104,7 +104,7 @@ export function CreditoDoCiteproc({ aoAbrirSobre }: { aoAbrirSobre: () => void }
     <p className="sb-credito">
       <span>Referências: {CREDITO_DO_CITEPROC}</span>
       <Botao variante="quieto" altura={24} onClick={aoAbrirSobre}>
-        Sobre o Apud
+        Sobre o Apud Editor
       </Botao>
     </p>
   );
@@ -114,7 +114,7 @@ export function CreditoDoCiteproc({ aoAbrirSobre }: { aoAbrirSobre: () => void }
 export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
   return (
     <Janela
-      titulo="Sobre o Apud"
+      titulo="Sobre o Apud Editor"
       aoFechar={aoFechar}
       largura={640}
       acoes={
@@ -146,7 +146,7 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
           </Botao>
         </p>
         {/* Uma peça por linha (polimento da R6m-2): o nome e o que faz; a licença numa etiqueta, à direita; o endereço embaixo. */}
-        <h3 className="sb-secao">Peças de outros que vêm no Apud</h3>
+        <h3 className="sb-secao">Peças de outros que vêm no programa</h3>
         <ul className="sb-pecas">
           {PECAS_DE_OUTROS.map((p) => (
             <li key={p.nome} className="sb-peca">

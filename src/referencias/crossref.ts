@@ -341,13 +341,13 @@ export function converterCrossref(resposta: unknown, opcoes: OpcoesDaConversao):
   if (aproximado) {
     const nome = NOME_DO_TIPO_DO_CROSSREF[m.type as string] ?? `“${m.type}”`;
     avisos.push(
-      `O Crossref classifica esta obra como ${nome}, um tipo que o Apud ainda não tem. Escolhi “${NOME_DO_TIPO_NA_TELA[tipo]}”, o mais parecido. Confira o tipo e os campos.`,
+      `O Crossref classifica esta obra como ${nome}, um tipo que o programa ainda não tem. Escolhi “${NOME_DO_TIPO_NA_TELA[tipo]}”, o mais parecido. Confira o tipo e os campos.`,
     );
   }
   // Livro organizado: o Crossref só lista organizadores. Eles entram como autores e a caixa
   // "São os organizadores do livro" fica marcada: a norma põe o "(org.)" ou "(Org.)" sozinha.
   if (referencia.autoresOrganizadores) {
-    avisos.push("Esta obra tem organizadores, e não autores. Marquei “São os organizadores do livro”: o Apud põe o “(org.)” na norma. Confira os nomes.");
+    avisos.push("Esta obra tem organizadores, e não autores. Marquei “São os organizadores do livro”: o “(org.)” entra sozinho na norma. Confira os nomes.");
   }
   // Só o nome próprio: o Apud precisa de um sobrenome, então ele vai nesse lugar, com aviso.
   const soNomes = [...nomesDoCsl(m.author), ...nomesDoCsl(m.editor)].filter((n) => !n.family && !n.literal).map((n) => n.given);

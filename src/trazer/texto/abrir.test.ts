@@ -23,7 +23,7 @@ describe("os formatos que o Apud abre", () => {
   });
 
   it("um formato que ainda não entrou, um arquivo vazio, um sem texto, um .docx e um .odt estragados: o motivo em português", async () => {
-    expect(await abrirArquivo("tcc.doc", new Uint8Array([1]))).toEqual({ erro: "O Apud ainda não abre “tcc.doc”. Escolha um arquivo .docx, .odt, .html, .txt, .md ou .zip." });
+    expect(await abrirArquivo("tcc.doc", new Uint8Array([1]))).toEqual({ erro: "O programa ainda não abre “tcc.doc”. Escolha um arquivo .docx, .odt, .html, .txt, .md ou .zip." });
     expect(await abrirArquivo("tcc.docx", new Uint8Array([1, 2, 3]))).toEqual({ erro: "“tcc.docx” não é um documento do Word (.docx): o arquivo está estragado, tem senha ou é de outro tipo." });
     expect(await abrirArquivo("tcc.odt", new Uint8Array([1, 2, 3]))).toEqual({ erro: "“tcc.odt” não é um documento do LibreOffice (.odt): o arquivo está estragado, tem senha ou é de outro tipo." });
     expect(await abrirArquivo("vazio.txt", new Uint8Array())).toEqual({ erro: "“vazio.txt” está vazio." });

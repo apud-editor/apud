@@ -1602,7 +1602,7 @@ function paginaDoWord(doc: Documento, forma: FormaResolvida): PaginaDoWord {
 /** W29: os autores do trabalho para a propriedade "Autores" do .docx; sem autor, "Apud", como antes. */
 function autoresDoArquivo(autores: readonly string[]): string {
   const nomes = autores.map((a) => a.trim()).filter((a) => a !== "");
-  return nomes.length > 0 ? nomes.join("; ") : "Apud";
+  return nomes.length > 0 ? nomes.join("; ") : "Apud Editor";
 }
 
 /** O .docx do trabalho, pronto para gravar. */

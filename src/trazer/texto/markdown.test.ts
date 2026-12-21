@@ -173,7 +173,7 @@ describe("as imagens do Markdown", () => {
   it("o formato que o Apud não abre fica em 'não veio'", async () => {
     const r = await ler("Texto.\n\n![](a.bmp)\n", [apoioDe("a.bmp", Uint8Array.from([0x42, 0x4d, 0, 0]))]);
     expect(r.trazido.imagens).toHaveLength(0);
-    expect(r.trazido.conferencia.naoVeio[0].ocorrencias[0].detalhe).toBe("a.bmp (formato que o Apud não abre)");
+    expect(r.trazido.conferencia.naoVeio[0].ocorrencias[0].detalhe).toBe("a.bmp (formato que o programa não abre)");
   });
 
   it("a imagem no meio do texto sai do parágrafo para ser uma figura; dentro de uma tabela, não vem", async () => {

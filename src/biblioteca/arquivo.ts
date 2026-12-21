@@ -130,9 +130,9 @@ export function lerBiblioteca(texto: string): LeituraDaBiblioteca {
   } catch {
     return { ok: false, erro: "o arquivo da biblioteca não é válido (o texto está incompleto ou foi alterado)" };
   }
-  if (!objeto(dados) || dados.formato !== "apud-biblioteca") return { ok: false, erro: "o arquivo não é uma biblioteca do Apud" };
+  if (!objeto(dados) || dados.formato !== "apud-biblioteca") return { ok: false, erro: "o arquivo não é uma biblioteca do Apud Editor" };
   if (!inteiroPositivo(dados.versao)) return { ok: false, erro: "falta a versão do arquivo da biblioteca" };
-  if (dados.versao > VERSAO_DA_BIBLIOTECA) return { ok: false, erro: "a biblioteca foi gravada por uma versão mais nova do Apud. Atualize o Apud para usá-la" };
+  if (dados.versao > VERSAO_DA_BIBLIOTECA) return { ok: false, erro: "a biblioteca foi gravada por uma versão mais nova do Apud Editor. Atualize o programa para usá-la" };
   if (!Array.isArray(dados.obras)) return { ok: false, erro: "falta a lista de obras da biblioteca" };
   if (dados.trabalhosLidos !== undefined && dados.trabalhosLidos !== true) return { ok: false, erro: "o arquivo da biblioteca está estragado" };
   const obras: ObraDaBiblioteca[] = [];

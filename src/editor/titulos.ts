@@ -229,7 +229,7 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
           n.className = "parte-rotulo";
           n.contentEditable = "false";
           n.textContent = r.texto;
-          n.setAttribute("data-dica", "Posto pelo modelo: a letra é do Apud, na ordem do texto");
+          n.setAttribute("data-dica", "Posto pelo modelo: a letra segue a ordem do texto");
           return n;
         },
         { side: -1, key: `parte-${r.texto}-${r.linhaDeBaixo}`, ignoreSelection: true },

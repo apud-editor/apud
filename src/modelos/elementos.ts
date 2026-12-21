@@ -586,7 +586,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "titulos.semNumero",
     nome: "Título sem número",
     pai: "titulos.nivel1",
-    descricao: "Os rótulos que o Apud escreve (RESUMO, SUMÁRIO, REFERÊNCIAS...): seguem o nível 1.",
+    descricao: "Os rótulos que o programa escreve (RESUMO, SUMÁRIO, REFERÊNCIAS...): seguem o nível 1.",
     propriedades: daNorma("títulos sem número, destaque", "títulos sem número, onde", "sem título nem número", "rótulos de seção, destaque"),
   },
   {
@@ -995,7 +995,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     nome: "Listas de ilustrações e siglas",
     pai: "abertura",
     descricao:
-      "As listas antes do sumário: a de ilustrações e a de tabelas, que o Apud monta com o texto (na ordem do texto, com a página), e as de abreviaturas e siglas e de símbolos, com os pares escritos pela pessoa.",
+      "As listas antes do sumário: a de ilustrações e a de tabelas, montadas com o texto (na ordem do texto, com a página), e as de abreviaturas e siglas e de símbolos, com os pares escritos pela pessoa.",
     propriedades: [
       montagem("ligação até a página", opcao("pontilhado", "nenhuma")),
       ...daNorma("listas de ilustrações, tabelas, siglas e símbolos", "listas, conteúdo", "lista de siglas, ordem"),
@@ -1059,14 +1059,14 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "depois.apendice",
     nome: "Apêndice",
     pai: "depois",
-    descricao: "O texto da própria pessoa depois das referências: “APÊNDICE A — TÍTULO”. A letra é do Apud, na ordem do texto.",
+    descricao: "O texto da própria pessoa depois das referências: “APÊNDICE A — TÍTULO”. A letra entra sozinha, na ordem do texto.",
     propriedades: [...partesDepoisDoTexto(), ...daNorma("apêndice", "apêndice, título", "rótulo do apêndice")],
   },
   {
     id: "depois.anexo",
     nome: "Anexo",
     pai: "depois",
-    descricao: "O texto de outra pessoa depois das referências: “ANEXO A — TÍTULO”. A letra é do Apud, na ordem do texto.",
+    descricao: "O texto de outra pessoa depois das referências: “ANEXO A — TÍTULO”. A letra entra sozinha, na ordem do texto.",
     propriedades: [...partesDepoisDoTexto(), ...daNorma("anexo", "anexo, título", "anexo, referências")],
   },
   {
@@ -1099,7 +1099,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "idiomas",
     nome: "Idiomas",
     pai: "texto",
-    descricao: "As palavras do modelo e do Apud em cada idioma do trabalho: a palavra em português e a tradução.",
+    descricao: "As palavras do modelo e do programa em cada idioma do trabalho: a palavra em português e a tradução.",
     propriedades: [],
   },
   ...IDIOMAS_DO_APUD.flatMap((i): DefinicaoDeElemento[] =>

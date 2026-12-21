@@ -96,14 +96,14 @@ describe("um arquivo estragado não derruba nada (B-D20)", () => {
     const quebra = () => {
       throw new TypeError("Cannot create property 'x' on string 'y'");
     };
-    expect(lerArquivoSemDerrubar("{}", quebra)).toEqual({ ok: false, erro: "o arquivo não é um .apud válido (o Apud não conseguiu lê-lo)" });
+    expect(lerArquivoSemDerrubar("{}", quebra)).toEqual({ ok: false, erro: "o arquivo não é um .apud válido (não deu para lê-lo)" });
     const lista = [
       { arquivo: "A.apud", modificado: 1, conteudo: "a" },
       { arquivo: "B.apud", modificado: 0, conteudo: "b" },
     ];
     const linhas = await listaDe(lista, (texto) => (texto === "a" ? quebra() : lerArquivo(escreverArquivo(trabalho)))).linhas();
     expect(linhas.map((l) => [l.arquivo, l.erro ?? "abre"])).toEqual([
-      ["A.apud", "o arquivo não é um .apud válido (o Apud não conseguiu lê-lo)"],
+      ["A.apud", "o arquivo não é um .apud válido (não deu para lê-lo)"],
       ["B.apud", "abre"],
     ]);
   });

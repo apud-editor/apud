@@ -63,7 +63,7 @@ export const GRUPOS_DE_PALAVRAS: ReadonlyArray<{ grupo: string; palavras: readon
     palavras: ["e", "p.", "pp.", "s.d.", "grifo nosso", "grifo próprio", "ênfase adicionada", "tradução nossa", "como citado em", "Disponível em", "Acesso em", "In", "jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."],
   },
   {
-    grupo: "Os rótulos que o Apud escreve nas referências (os papéis da ABNT, o que a APA põe entre colchetes e as palavras escritas no estilo da ABNT)",
+    grupo: "Os rótulos que o programa escreve nas referências (os papéis da ABNT, o que a APA põe entre colchetes e as palavras escritas no estilo da ABNT)",
     palavras: ["Direção", "Produção", "Compositor", "Compositores", "Intérprete", "Intérpretes", "Roteiro", "Locução", "Entrevistador", "Entrevistadores", "Destinatário", "Depositante", "Titular", "Procurador", "Relator", "Filme", "Vídeo", "Episódio de podcast", "Programa de computador", "Conjunto de dados", "Álbum", "Canção", "Publicado pelo canal", "Versão", "Escala", "Depósito", "Concessão", "Julgado em"],
   },
 ];

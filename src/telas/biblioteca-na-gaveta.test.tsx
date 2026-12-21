@@ -95,6 +95,6 @@ describe("as abas da gaveta", () => {
 
   it("a gravação da biblioteca que falhou aparece no alto, com o motivo", () => {
     const html = gaveta(daBiblioteca(lojaPronta(comDuasObras(), "o disco está cheio")));
-    expect(html).toContain("O disco está cheio. O Apud tenta de novo na próxima mudança.");
+    expect(html).toContain("O disco está cheio. O programa tenta de novo na próxima mudança.");
   });
 });

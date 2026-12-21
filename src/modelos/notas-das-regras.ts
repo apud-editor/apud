@@ -41,7 +41,7 @@ export function notaDoEstilo(regra: string, estilo: string | undefined): string 
   const nome = normalizar(regra);
   const leNesteEstilo = Object.keys(ligacoesDoEstilo(estilo)).some((k) => normalizar(k) === nome);
   if (SO_PELAS_MARCAS.has(nome) && !leNesteEstilo) {
-    return `Neste estilo, não muda nada: só o estilo da ${estilosQueLeem(regra).join(" e ")} do Apud lê esta regra.`;
+    return `Neste estilo, não muda nada: só o estilo da ${estilosQueLeem(regra).join(" e ")} que vem no programa lê esta regra.`;
   }
   // O número da citação e o da lista (14a): quem os escreve é o Apud, nos estilos dele; num estilo de revista, é o estilo.
   const doNumero = [normalizar("citação, forma do número"), normalizar("referências, forma do número")].includes(nome);

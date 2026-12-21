@@ -92,7 +92,7 @@ export function JanelaDeImportarModelo({ arquivo, plano, planoSeAtualizar, atual
           </div>
         ) : null}
         {plano.avisos.length > 0 ? (
-          <ul className="tm-importar__avisos" aria-label="O que o Apud avisa">
+          <ul className="tm-importar__avisos" aria-label="O que o programa avisa">
             {plano.avisos.map((a) => (
               <li key={a}>{a}</li>
             ))}

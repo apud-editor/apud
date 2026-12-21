@@ -469,7 +469,7 @@ describe("o sumário, os índices, as seções e a bibliografia do LibreOffice",
       <text:p>O texto.</text:p><text:p text:style-name="Contents_20_2">1.1 Um sumário escrito à mão</text:p>`;
     const t = await trazerBytes(odt(corpo, { estilos: estiloDeParagrafo("Contents_20_2", ' style:display-name="Contents 2"') }));
     expect(t.blocos.map(texto)).toEqual(["O texto."]);
-    expect(rotulos(t.conferencia.naoVeio)).toEqual(["Sumário ou lista de ilustrações (o Apud monta os dele)", "Índice remissivo (o Apud monta o dele)"]);
+    expect(rotulos(t.conferencia.naoVeio)).toEqual(["Sumário ou lista de ilustrações (o programa monta os dele)", "Índice remissivo (o programa monta o dele)"]);
   });
 
   it("a seção oculta não entra (a conferência avisa); a seção comum, sim", async () => {
@@ -525,7 +525,7 @@ describe("as citações do plugin do Zotero no LibreOffice", () => {
       <text:section text:name="ZOTERO_BIBL {&quot;uncited&quot;:[]} CSL_BIBLIOGRAPHY RND2"><text:p>SILVA, A. Atenção primária. 2020.</text:p></text:section>`;
     const t = await trazerBytes(odt(corpo));
     expect(t.blocos.map((b) => b.tipo)).toEqual(["paragrafo", "referencias"]);
-    expect(rotulos(t.conferencia.naoVeio)).toContain("Lista de referências do Zotero (no lugar dela entrou a do Apud, montada pelas citações)");
+    expect(rotulos(t.conferencia.naoVeio)).toContain("Lista de referências do Zotero (no lugar dela entrou uma montada pelas citações)");
   });
 
   it("a citação sem os dados que se leiam fica como o texto que o plugin escreveu, e a conferência avisa", async () => {
