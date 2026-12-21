@@ -43,6 +43,12 @@ jobs:
         env:
           APUD_INSTALADOR: pr-${{ github.event.pull_request.number }}-${{ github.run_number }}
 
+      # R12a: instala por cima do último "Apud" publicado e confere que sobra um programa só, sem tocar nos arquivos.
+      - name: Prova do instalador (trocar o "Apud" pelo "Apud Editor")
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: ./scripts/prova-do-instalador.ps1
+
       - name: Guardar o instalador para baixar
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
