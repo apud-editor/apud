@@ -62,7 +62,11 @@ import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
 //      está (sem origens lembradas: as obras apagadas antes continuam como estavam). A
 //      versão subiu para que um Apud que só conhece a 5 recuse a biblioteca em vez de
 //      perder as origens lembradas na próxima gravação.
-export const VERSAO_DA_BIBLIOTECA = 6;
+//   7. Parte R11b: as obras podem ter os dados que a pessoa mandou ignorar
+//      ("ignorados", como no .apud 54). Um arquivo da versão 6 abre como está (nenhuma
+//      obra tem a lista), e nenhuma obra parece mudada por isso. A versão subiu para que
+//      um Apud que só conhece a 6 recuse a biblioteca em vez de recusar a obra marcada.
+export const VERSAO_DA_BIBLIOTECA = 7;
 
 /** O nome do arquivo, na pasta dos trabalhos. */
 export const ARQUIVO_DA_BIBLIOTECA = "Biblioteca.apudbiblioteca";
@@ -97,10 +101,13 @@ function conferirOrigem(v: unknown): OrigemDaObra | null {
   return { trabalho: v.trabalho, obra: v.obra, dados: v.dados, revisao: v.revisao };
 }
 
-function conferirObra(v: unknown): ObraDaBiblioteca | null {
+/** A versão do .apud cujas obras têm a mesma forma das obras da biblioteca de cada versão (a 7 trouxe os ignorados do .apud 54). */
+const versaoDasObras = (versaoDaBiblioteca: number): number => (versaoDaBiblioteca >= 7 ? 54 : 53);
+
+function conferirObra(v: unknown, versao: number): ObraDaBiblioteca | null {
   if (!objeto(v) || typeof v.codigo !== "string" || !v.codigo || !inteiroPositivo(v.revisao)) return null;
   if (typeof v.cadastradaEm !== "string" || typeof v.modificadaEm !== "string") return null;
-  const obra = conferirReferencia(v.obra);
+  const obra = conferirReferencia(v.obra, versaoDasObras(versao));
   if (!obra || obra.id !== v.codigo || obra.biblioteca) return null;
   let origens: OrigemDaObra[] | undefined;
   if (v.origens !== undefined) {
@@ -131,7 +138,7 @@ export function lerBiblioteca(texto: string): LeituraDaBiblioteca {
   const obras: ObraDaBiblioteca[] = [];
   const codigos = new Set<string>();
   for (const [i, o] of dados.obras.entries()) {
-    const obra = conferirObra(o);
+    const obra = conferirObra(o, dados.versao);
     if (!obra) return { ok: false, erro: `a obra ${i + 1} da biblioteca está estragada` };
     if (codigos.has(obra.codigo)) return { ok: false, erro: `a obra ${i + 1} da biblioteca usa o mesmo código de outra (${obra.codigo})` };
     codigos.add(obra.codigo);

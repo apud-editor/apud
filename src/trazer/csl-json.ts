@@ -37,7 +37,8 @@ export function levarEmCslJson(obras: readonly Referencia[]): ItemCsl[] {
   const chaves = chavesLegiveis(obras);
   return obras.map((r) => {
     const comAChave: Referencia = { ...r, chave: chaves[r.id] };
-    const { id: _id, biblioteca: _ligacao, ...copia } = comAChave;
+    // Os dados ignorados (R11b) são da pessoa, neste Apud: não vão no arquivo de obras.
+    const { id: _id, biblioteca: _ligacao, ignorados: _ignorados, ...copia } = comAChave;
     return { ...paraCslJson(comAChave), id: chaves[r.id], [CAMPO_DO_APUD]: copia };
   });
 }

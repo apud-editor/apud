@@ -13,7 +13,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
 import { armazenamento, arquivosDeObras, type ArquivoEscolhido } from "../../arquivos/armazenamento";
-import { apagarDaBiblioteca, cadastrarNaBiblioteca, juntarNaBiblioteca, mudarNaBiblioteca, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
+import { apagarDaBiblioteca, cadastrarNaBiblioteca, juntarNaBiblioteca, mudarNaBiblioteca, obraDaBiblioteca, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import type { TrabalhoDaPasta } from "../../biblioteca/dos-trabalhos";
 import type { LojaDaBiblioteca } from "../../biblioteca/guardada";
 import type { PedacoDaLista } from "../../citacoes/lista";
@@ -56,6 +56,7 @@ import { adicionarAoTrabalho, avisoDasAdicionadas } from "./adicionar-ao-trabalh
 import { fraseDaCorrecao } from "./correcao-em-outros";
 import { JanelaDaObra } from "./JanelaDaObra";
 import { JanelaJuntar } from "./JanelaJuntar";
+import { ignorarOQueFaltaComAviso } from "./ignorar-o-que-falta";
 import { aQueFica, filtrarAsObras, fraseDeApagar, gruposDeRepetidas, nomeDoFiltro, repetidaDe, trabalhosDaJuntada, usadaEmNaLista, usoDasObras, type FiltroDaBiblioteca, type UsoDaObra } from "./lista-da-biblioteca";
 
 interface Props {
@@ -271,6 +272,18 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
     setAbertaNoLugar((a) => (a === o.codigo ? null : o.codigo));
   };
 
+  /**
+   * "Ignorar os dados que faltam" no ⋯ (R11b): a obra ganha a marca em tudo o que falta agora e é gravada como no Salvar
+   * do "Editar…" (os trabalhos que a usam recebem a mudança ao abrir). O "Desfazer" do aviso tira só essas marcas.
+   */
+  const ignorarOQueFalta = (o: ObraDaBiblioteca) =>
+    ignorarOQueFaltaComAviso(o.obra, faltam.get(o.codigo) ?? [], (mudar) =>
+      !!loja.mudar((b) => {
+        const atual = obraDaBiblioteca(b, o.codigo);
+        return { biblioteca: atual ? mudarNaBiblioteca(b, o.codigo, mudar(atual.obra), agora()) : b, valor: !!atual };
+      })?.valor,
+    );
+
   // ---- os menus ------------------------------------------------------------------------------------------------------
 
   const itensDaObra = (o: ObraDaBiblioteca): ItemDoMenu[] => {
@@ -278,6 +291,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
     return [
       { tipo: "item", id: "editar", rotulo: "Editar…", icone: "renomear", atalho: "Enter", aoEscolher: () => setJanela({ tipo: "editar", codigo: o.codigo }) },
       ...(outra ? [{ tipo: "item" as const, id: "juntar", rotulo: "Juntar com a repetida…", icone: "duplicar" as const, aoEscolher: () => setJanela({ tipo: "juntar", codigos: [o.codigo, outra.codigo] }) }] : []),
+      ...(faltam.has(o.codigo) ? [{ tipo: "item" as const, id: "ignorar-o-que-falta", rotulo: "Ignorar os dados que faltam", aoEscolher: () => ignorarOQueFalta(o) }] : []),
       { tipo: "separador", id: "s1" },
       { tipo: "item", id: "apagar", rotulo: "Apagar da biblioteca…", icone: "apagar", atalho: "Delete", perigoso: true, aoEscolher: () => setJanela({ tipo: "apagar", codigos: [o.codigo] }) },
     ];

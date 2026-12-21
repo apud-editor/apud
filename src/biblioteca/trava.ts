@@ -7,7 +7,7 @@
 // Só conta: nada é lido nem gravado, e o que se recebe não muda.
 
 import type { LigacaoComABiblioteca, Referencia } from "../documento/modelo";
-import { destinoDoCodigo, impressaoDosDados, mesmosDados, novoCodigoDaBiblioteca, obraDaBiblioteca, oQueMudouNaBiblioteca, type Biblioteca, type ObraDaBiblioteca, type ObraQueMudou } from "./biblioteca";
+import { destinoDoCodigo, impressaoDosDados, mesmaObra, novoCodigoDaBiblioteca, obraDaBiblioteca, oQueMudouNaBiblioteca, type Biblioteca, type ObraDaBiblioteca, type ObraQueMudou } from "./biblioteca";
 
 /** A obra está travada neste trabalho: ela, ou o trabalho inteiro. */
 export const obraTravada = (r: Referencia, trabalhoTravado: boolean): boolean => !!r.biblioteca && !r.biblioteca.soNesteTrabalho && (trabalhoTravado || !!r.biblioteca.travada);
@@ -52,7 +52,8 @@ export function destravarObras(b: Biblioteca, referencias: readonly Referencia[]
     const o = destino.obra;
     const escolha = escolhas[r.id];
     if (escolha === "continuar travada") return { ...r, biblioteca: { ...l, travada: true, dados: impressaoDosDados(o.obra) } };
-    if (escolha === "atualizar" || !mesmosDados(o.obra, r)) {
+    // Só os dados ignorados diferentes (R11b) não é "outros dados": a cópia fica, e a marca sobe ao abrir, como uma mudança.
+    if (escolha === "atualizar" || !mesmaObra(o.obra, r)) {
       // Sem escolha e com dados diferentes não acontece pela tela (a janela mostra essas); por garantia, a Biblioteca manda.
       const { biblioteca: _l, id: _id, ...dados } = structuredClone(o.obra);
       return { ...dados, id: r.id, biblioteca: { ...semTrava(l), revisao: o.revisao, dados: impressaoDosDados(o.obra) } } as Referencia;
@@ -78,7 +79,7 @@ export function porNaBiblioteca(b: Biblioteca, r: Referencia, agora: string, sor
   const l = r.biblioteca;
   if (!l?.soNesteTrabalho) return { biblioteca: b, obra: r };
   const existente = obraDaBiblioteca(b, l.codigo);
-  if (existente && mesmosDados(existente.obra, r)) return { biblioteca: b, obra: { ...r, biblioteca: ligacaoCom(existente) } };
+  if (existente && mesmaObra(existente.obra, r)) return { biblioteca: b, obra: { ...r, biblioteca: ligacaoCom(existente) } };
   const codigo = existente ? novoCodigoDaBiblioteca(b.obras.map((o) => o.codigo), sorteio) : l.codigo;
   const { biblioteca: _l, ...dados } = structuredClone(r);
   const obra: ObraDaBiblioteca = { codigo, revisao: (existente ? 0 : l.revisao) + 1, cadastradaEm: agora, modificadaEm: agora, obra: { ...dados, id: codigo } };

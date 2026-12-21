@@ -6,6 +6,7 @@ import { BotaoDeMenu, type ItemDoMenu } from "../pecas/Menu";
 import { Vazio } from "../pecas/Vazio";
 import ObrasDaGaveta from "./ObrasDaGaveta";
 import type { MarcasDasObras } from "../referencias/marcas";
+import type { DadoQueFalta } from "../referencias/faltam";
 import type { ObraSemCitacao } from "../documento/modelo";
 import { buscarReferencias, contarBlocosDaObra, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, type OrdemDaGaveta } from "../referencias/lista";
 import { capituloDoLivro, type Formulario } from "../referencias/formulario";
@@ -109,6 +110,8 @@ interface Props {
    */
   /** Só as obras com "faltam dados" (R8f: o "Ver" da janela Exportar), até `aoMostrarTodas`. */
   soAsQueFaltam?: { aoMostrarTodas: () => void };
+  /** "Ignorar os dados que faltam" no ⋯ da obra (R11b): grava a obra marcada, como o Salvar do formulário, e avisa. */
+  aoIgnorarOQueFalta?: (obra: Referencia, faltam: DadoQueFalta[]) => void;
   trava?: {
     travado: boolean;
     aoTravarTudo: () => void;
@@ -165,7 +168,7 @@ function formularioDoRascunho(r: RascunhoDaObra, referencias: readonly Referenci
   };
 }
 
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava, rascunhos, soAsQueFaltam }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava, rascunhos, soAsQueFaltam, aoIgnorarOQueFalta }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
@@ -658,6 +661,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               {...(aoForaDaLista ? { aoForaDaLista } : {})}
               aoApagar={aoApagar}
               {...(soAsQueFaltam ? { soAsQueFaltam } : {})}
+              {...(aoIgnorarOQueFalta ? { aoIgnorarOQueFalta } : {})}
               {...(trava ? { aoTravar: trava.aoTravarObra, trabalhoTravado: trava.travado, aoPorNaBiblioteca: trava.aoPorNaBiblioteca } : {})}
             />
           )}

@@ -3011,6 +3011,77 @@ describe("o exemplo da versão 52 (R8f): um artigo em ABNT feito antes abre como
   });
 });
 
+describe("o exemplo da versão 53 (R11b): o trabalho de teste de antes dos dados ignorados abre como está, com o mesmo PDF, Word e Markdown", () => {
+  // Gravado pelo Apud de antes da R11b (main em c6ecc6b, 21/12/2026): o trabalho de teste do Apud, com as 27 obras (o
+  // artigo "ferraz2024" tem o número do artigo e não tem páginas). Ao lado, o código Typst, o Word (o XML, como o npm
+  // run word) e o Markdown daquele Apud. A R11b deu às obras a lista dos dados ignorados: o trabalho de antes não muda.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const nome = "trabalho-de-teste-versao-53";
+  const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+  const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+  const opcoes = { titulo: t.nome, csl: n.csl };
+  const saidas = async (doc: typeof t.documento) => ({
+    typst: documentoParaTypstComLista(doc, n.modelo, opcoes),
+    word: await gabaritoDo({ doc, modelo: n.modelo, opcoes }),
+    markdown: documentoParaMarkdownComLista(doc, n.modelo, { csl: n.csl }).texto,
+  });
+
+  it("o mesmo código Typst (o mesmo PDF), o mesmo Word e o mesmo Markdown", async () => {
+    expect(JSON.parse(texto).versao).toBe(53);
+    expect(r.versaoDoArquivo).toBe(53);
+    expect(t.documento.referencias.some((o) => o.ignorados)).toBe(false);
+    const s = await saidas(t.documento);
+    expect(s.typst).toBe(readFileSync(join(pasta, `${nome}.typ`), "utf8"));
+    expect(s.word).toBe(readFileSync(join(pasta, `${nome}.word.xml`), "utf8"));
+    expect(s.markdown).toBe(readFileSync(join(pasta, `${nome}.md`), "utf8"));
+  }, 60_000);
+
+  it("regravado na versão de hoje, abre igual e sem a lista dos ignorados", () => {
+    const regravado = escreverArquivo(t);
+    expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+    expect(regravado).not.toContain("ignorados");
+    expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+  });
+
+  it("com dados ignorados nas obras, vai e volta igual, e o PDF, o Word e o Markdown não mudam", async () => {
+    const referencias = t.documento.referencias.map((o, i) => (i % 3 === 0 ? { ...o, ignorados: ["autor", "paginas"] } : o));
+    const marcado: Trabalho = { ...t, documento: { ...t.documento, referencias } };
+    const escrito = escreverArquivo(marcado);
+    const lido = lerArquivo(escrito);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.trabalho).toEqual(marcado);
+    expect(await saidas(lido.trabalho.documento)).toEqual(await saidas(t.documento));
+  }, 60_000);
+
+  it("um arquivo da 53 com a lista é recusado; na de hoje, a lista vazia, repetida ou sem texto também", () => {
+    const comLista = (versao: number, ignorados: unknown) => {
+      const a = JSON.parse(escreverArquivo(t));
+      a.versao = versao;
+      a.documento.versao = versao;
+      a.documento.referencias[0].ignorados = ignorados;
+      return lerArquivo(JSON.stringify(a)).ok;
+    };
+    expect(comLista(VERSAO_DO_ARQUIVO, ["paginas"])).toBe(true);
+    expect(comLista(53, ["paginas"])).toBe(false);
+    expect(comLista(VERSAO_DO_ARQUIVO, [])).toBe(false);
+    expect(comLista(VERSAO_DO_ARQUIVO, ["paginas", "paginas"])).toBe(false);
+    expect(comLista(VERSAO_DO_ARQUIVO, [""])).toBe(false);
+    expect(comLista(VERSAO_DO_ARQUIVO, [3])).toBe(false);
+    expect(comLista(VERSAO_DO_ARQUIVO, "paginas")).toBe(false);
+  });
+
+  it("a obra travada guarda a marca no trabalho, como qualquer mudança", () => {
+    const i = t.documento.referencias.findIndex((o) => o.id === "ferraz2024");
+    const travada = { ...t.documento.referencias[i], ignorados: ["publicacao.numero"], biblioteca: { codigo: "bferraz000000", revisao: 2, dados: "abc", travada: true as const } };
+    const marcado: Trabalho = { ...t, documento: { ...t.documento, referencias: t.documento.referencias.map((o, j) => (j === i ? travada : o)) } };
+    const lido = lerArquivo(escreverArquivo(marcado));
+    expect(lido.ok && lido.trabalho.documento.referencias[i]).toEqual(travada);
+  });
+});
+
 describe("o arquivo desde a 53 (R8f): “só em artigo” e “menos em artigo” na cópia do modelo", () => {
   it("vai e volta igual; um Apud de antes (a 52) não conhece os valores, por isso a versão subiu", () => {
     const r0 = lerArquivo(readFileSync(join(import.meta.dirname, "exemplos", "artigo-abnt-versao-52.apud"), "utf8"));
@@ -3018,7 +3089,7 @@ describe("o arquivo desde a 53 (R8f): “só em artigo” e “menos em artigo�
     const hoje = modeloEmbutido("ABNT")!;
     const trabalho: Trabalho = { ...r0.trabalho, modelo: hoje };
     const escrito = escreverArquivo(trabalho);
-    expect(JSON.parse(escrito).versao).toBe(53);
+    expect(JSON.parse(escrito).versao).toBe(VERSAO_DO_ARQUIVO);
     expect(escrito).toContain("só em artigo");
     expect(escrito).toContain("menos em artigo");
     const lido = lerArquivo(escrito);

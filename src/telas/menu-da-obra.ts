@@ -14,6 +14,8 @@ export interface OpcoesDoMenuDaObra {
   foraDaLista?: { fora: boolean; aoMudar: (fora: boolean) => void };
   /** "Pôr na biblioteca" (R6j): a obra "só neste trabalho" volta a ela, com o código de antes. */
   aoPorNaBiblioteca?: () => void;
+  /** "Ignorar os dados que faltam" (R11b): só na obra com a etiqueta "faltam dados". */
+  aoIgnorarOQueFalta?: () => void;
   aoApagar: () => void;
   /** O nome do apagar (R6j, R3c): "Tirar deste trabalho…" na gaveta, "Apagar da biblioteca…" na Biblioteca. */
   rotuloDeApagar?: string;
@@ -38,6 +40,7 @@ export function itensDoMenuDaObra(o: OpcoesDoMenuDaObra): ItemDeMenu[] {
     itens.push({ tipo: "acao", id: "fora-da-lista", rotulo: fora ? "Pôr de volta na lista de referências" : "Tirar da lista de referências", aoEscolher: () => aoMudar(!fora) });
   }
   if (o.aoPorNaBiblioteca) itens.push({ tipo: "acao", id: "por-na-biblioteca", rotulo: "Pôr na biblioteca", aoEscolher: o.aoPorNaBiblioteca });
+  if (o.aoIgnorarOQueFalta) itens.push({ tipo: "acao", id: "ignorar-o-que-falta", rotulo: "Ignorar os dados que faltam", aoEscolher: o.aoIgnorarOQueFalta });
   if (itens.length > 0) itens.push({ tipo: "separador", id: "antes-de-apagar" });
   itens.push({ tipo: "acao", id: "apagar", rotulo: o.rotuloDeApagar ?? "Apagar…", perigo: true, desativado: !!o.motivoDeNaoApagar, ...(o.motivoDeNaoApagar ? { dica: o.motivoDeNaoApagar } : {}), aoEscolher: o.aoApagar });
   return itens;

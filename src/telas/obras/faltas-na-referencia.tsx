@@ -8,6 +8,7 @@
 
 import type { PedacoDaLista } from "../../citacoes/lista";
 import type { ChaveDoCampo, Formulario } from "../../referencias/formulario";
+import { listaDosDados } from "../../referencias/faltam";
 import { PedacosDaLista } from "../ListaDeReferenciasNoTexto";
 
 const ABRE = "\uE000";
@@ -23,10 +24,14 @@ export function comAsFaltas(f: Formulario, faltando: ReadonlyArray<{ chave: Chav
 
 /** "Faltam: revista e páginas" (ou "Falta: revista"), ou nada. */
 export function fraseDasFaltas(faltando: ReadonlyArray<{ rotulo: string }>): string | null {
-  const nomes = faltando.map((c) => c.rotulo.toLocaleLowerCase("pt-BR"));
-  if (nomes.length === 0) return null;
-  const lista = nomes.length === 1 ? nomes[0] : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
-  return `${nomes.length === 1 ? "Falta" : "Faltam"}: ${lista}`;
+  if (faltando.length === 0) return null;
+  return `${faltando.length === 1 ? "Falta" : "Faltam"}: ${listaDosDados(faltando)}`;
+}
+
+/** "Ignorado: páginas" (ou "Ignorados: revista e páginas"), ou nada (R11b). */
+export function fraseDosIgnorados(ignorados: ReadonlyArray<{ rotulo: string }>): string | null {
+  if (ignorados.length === 0) return null;
+  return `${ignorados.length === 1 ? "Ignorado" : "Ignorados"}: ${listaDosDados(ignorados)}`;
 }
 
 /** Os pedaços da referência, com os que faltam separados (marcados com `falta`). */

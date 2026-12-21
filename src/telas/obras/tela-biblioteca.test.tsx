@@ -335,4 +335,27 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(botao("Exportar…")).toBeTruthy();
     expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(false);
   });
+
+  // R11b: "Ignorar os dados que faltam" no ⋯ da obra com a etiqueta; o aviso tem "Desfazer".
+  it("“Ignorar os dados que faltam” só na obra com a etiqueta; grava a marca, e o “Desfazer” do aviso a tira", async () => {
+    const comEditora: EstiloDoFormulario = { ...estilo, camposMostrados: async () => new Set(["editora"] as never[]) };
+    await desenhar({ estilo: comEditora });
+    expect(item("Escuta no CAPS").textContent).toContain("faltam dados");
+    expect(item("Clínica e cuidado").textContent).not.toContain("faltam dados");
+    await clicar(item("Clínica e cuidado").querySelector("[data-mais]"));
+    expect(linhaDoMenu("Ignorar os dados que faltam")).toBeUndefined();
+    await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await clicar(item("Escuta no CAPS").querySelector("[data-mais]"));
+    await clicar(linhaDoMenu("Ignorar os dados que faltam"));
+    await esperar();
+    expect(document.querySelector(".ap-aviso")?.textContent).toContain("Editora: ignorado em Costa (2019).");
+    expect(item("Escuta no CAPS").textContent).not.toContain("faltam dados");
+    const costa = () => JSON.parse(gravada!).obras.find((o: { obra: Referencia }) => o.obra.titulo === "Escuta no CAPS");
+    expect(costa().obra.ignorados).toEqual(["editora"]);
+    expect(costa().revisao).toBe(2);
+    await clicar(botao("Desfazer", document.querySelector(".ap-aviso")!));
+    await esperar();
+    expect(costa().obra.ignorados).toBeUndefined();
+    expect(item("Escuta no CAPS").textContent).toContain("faltam dados");
+  });
 });
