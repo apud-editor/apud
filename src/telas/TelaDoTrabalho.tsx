@@ -1691,7 +1691,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={() => voltar(false, true)} aria-label="Voltar para o início" data-dica="Voltar para o início">
           <Simbolo altura={34} titulo="" />
         </button>
-        <div className="md-cabecalho__linha" data-tauri-drag-region>
+        <div className="md-cabecalho__linha md-cabecalho__linha--topo" data-tauri-drag-region>
           <label className="oculto" htmlFor="nome-do-trabalho">
             Nome do trabalho
           </label>
@@ -1727,12 +1727,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             ) : null}
             {obrasTravadasEm && !edicao ? <MarcaDasObrasTravadas travadasEm={obrasTravadasEm} aoDestravar={() => pedirODestravar()} /> : null}
           </span>
-          <span className="md-cabecalho__resto" data-tauri-drag-region />
-          {/* Na janela estreita, o botão fica só com o ícone (moldura.css): o nome vai no aria-label. */}
-          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} aria-label="Exportar…" data-exportar="" data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
-            Exportar…
-          </Botao>
-          <BotaoDeIcone nome={`${exibicao.modoFoco ? "Sair do foco" : "Modo foco"} (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />
         </div>
         <div className="md-cabecalho__linha md-cabecalho__linha--menus" data-tauri-drag-region>
           <BarraDeMenus
@@ -1781,6 +1775,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               jaExistem: () => comandos.current?.jaExistem() ?? new Set(),
             })}
           />
+          <span className="md-cabecalho__resto" data-tauri-drag-region />
+          <BotaoDeIcone nome={`${exibicao.modoFoco ? "Sair do foco" : "Modo foco"} (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />
+          {/* Na janela estreita, o botão fica só com o ícone (moldura.css): o nome vai no aria-label. O modo foco vem antes, o "Exportar…" na ponta (R10c). */}
+          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} aria-label="Exportar…" data-exportar="" data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
+            Exportar…
+          </Botao>
         </div>
       </header>
       )}

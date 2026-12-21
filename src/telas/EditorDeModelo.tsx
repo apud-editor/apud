@@ -270,16 +270,9 @@ function EditorAberto({
       <button type="button" className="md-cabecalho__simbolo mk-gatilho" onClick={sair} aria-label="Voltar para os modelos" data-dica="Voltar para os modelos">
         <Simbolo altura={34} titulo="" />
       </button>
-      <div className="md-cabecalho__linha" data-tauri-drag-region>
+      <div className="md-cabecalho__linha md-cabecalho__linha--topo" data-tauri-drag-region>
         <h1 className="em-titulo">{doApud ? `Modelo: ${nomeDeCima}` : `Modelo: ${nome}`}</h1>
         <Etiqueta tom="cinza">Editando</Etiqueta>
-        <span className="md-cabecalho__resto" data-tauri-drag-region />
-        <Botao disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} data-dica="Desfaz as mudanças desde a última vez que o modelo foi salvo">
-          Descartar
-        </Botao>
-        <Botao variante="principal" disabled={!naoSalvas.length} onClick={() => setJanela("salvar")}>
-          {doApud ? "Salvar como modelo novo…" : "Salvar modelo"}
-        </Botao>
       </div>
       <div className="md-cabecalho__linha em-origem" data-tauri-drag-region>
         <span>
@@ -297,6 +290,15 @@ function EditorAberto({
         ) : (
           <span>{usadoEm ? "não usado em nenhum trabalho" : "…"}</span>
         )}
+        <span className="md-cabecalho__resto" data-tauri-drag-region />
+        <span className="em-acoes">
+          <Botao disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} data-dica="Desfaz as mudanças desde a última vez que o modelo foi salvo">
+            Descartar
+          </Botao>
+          <Botao variante="principal" disabled={!naoSalvas.length} onClick={() => setJanela("salvar")}>
+            {doApud ? "Salvar como modelo novo…" : "Salvar modelo"}
+          </Botao>
+        </span>
       </div>
       {usadoAberto && usadoEm ? (
         <Janelinha nome={`Trabalhos que usam ${nome}`} titulo="Usado em" apoio={usadoEmNaLista(usadoEm.length)} ancora={ancoraDoUsado} largura={300} aoFechar={() => setUsadoAberto(false)} devolverFoco={ancoraDoUsado}>
