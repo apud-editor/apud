@@ -81,13 +81,19 @@ describe("o cabeçalho do trabalho na janela estreita (R9a, W3)", () => {
   const i = css.indexOf("@media (max-width: 899px) {\n  .md-cabecalho__nome {");
   const bloco = css.slice(i, css.indexOf("\n}\n", i));
 
-  it("abaixo de 900 px a linha de cima encolhe: o Exportar só com o ícone, as marcas com “…”, o nome com 96 px", () => {
+  it("abaixo de 900 px a linha de cima encolhe: as marcas com “…”, o nome com 96 px", () => {
     expect(i).toBeGreaterThanOrEqual(0);
-    expect(bloco).toMatch(/\.md-cabecalho \.ap-botao\[data-exportar\] > \.ap-botao__texto \{[^}]*clip-path: inset\(50%\)/);
-    // Só o Exportar, que tem ícone: o "Salvar" do Editor de modelo (o mesmo cabeçalho) não tem, e ficaria um quadrado vazio.
-    expect(bloco).not.toMatch(/data-variante="principal"/);
     expect(bloco).toMatch(/\.md-cabecalho__marcas > \.ap-marca-de-estado \{[^}]*text-overflow: ellipsis/);
     expect(bloco).toMatch(/\.md-cabecalho__nome \{\s*min-width: 96px;/);
+  });
+
+  it("abaixo de 700 px o Exportar fica só com o ícone (R10c: ele mora na linha dos menus e o texto cabe até 700 px)", () => {
+    const k = css.indexOf("@media (max-width: 699px) {\n  .md-cabecalho .ap-botao[data-exportar] {");
+    expect(k).toBeGreaterThanOrEqual(0);
+    const b = css.slice(k, css.indexOf("\n}\n", k));
+    expect(b).toMatch(/\.md-cabecalho \.ap-botao\[data-exportar\] > \.ap-botao__texto \{[^}]*clip-path: inset\(50%\)/);
+    // Só o Exportar, que tem ícone: o "Salvar" do Editor de modelo (o mesmo cabeçalho) não tem, e ficaria um quadrado vazio.
+    expect(b).not.toMatch(/data-variante="principal"/);
   });
 
   it("o Exportar só com o ícone continua com o nome para o leitor de tela", async () => {
