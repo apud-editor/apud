@@ -64,7 +64,7 @@ import {
   problemaDoOutroIdioma,
   situacaoDoBloco,
   notaDaNorma,
-  quemPede,
+  quemPedeCurto,
   temEscolhaDePaginaNova,
   type FolhaComPecas,
 } from "./abertura";
@@ -713,7 +713,7 @@ function BlocoNaTela(p: PropsDoBloco) {
   const etiquetas: { texto: string; dica: string }[] = [
     ...(situacao ? [{ texto: "vazio", dica: situacao }] : []),
     ...(b.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(p.modelo) ? [{ texto: "no alto da primeira página", dica: "Fica no alto da primeira página, sem página própria: o que vem depois começa logo abaixo (muda no ⚙)." }] : []),
-    ...(nota ? [{ texto: `${quemPede(p.nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede`, dica: nota }] : []),
+    ...(nota ? [{ texto: `${quemPedeCurto(p.nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede`, dica: nota }] : []),
   ];
   // "Usar um PDF…" à vista no alto da capa e da folha de rosto (R3b, M-29); na página em branco, no ⚙, como antes.
   const pdfNoAlto = pdf.aceita && !pdf.emBranco && !pdf.imagem && !pdf.faltaNoArquivo;

@@ -11,6 +11,12 @@ export function normalizar(texto: string): string {
  */
 export const quemPede = (nomeDoModelo: string) => (/^(ABNT|APA)$/.test(nomeDoModelo) ? `A ${nomeDoModelo}` : `O modelo ${nomeDoModelo}`);
 
+/**
+ * O mesmo aviso, sem o nome de um modelo (que é livre e pode ser comprido) para etiquetas e títulos de grupo:
+ * "A ABNT", "A APA", e "O modelo" em qualquer outro.
+ */
+export const quemPedeCurto = (nomeDoModelo: string) => (/^(ABNT|APA)$/.test(nomeDoModelo) ? `A ${nomeDoModelo}` : "O modelo");
+
 /** Tira os acentos, para comparar "nao" com "não" ao sugerir correções. */
 export function semAcentos(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "");

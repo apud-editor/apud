@@ -12,7 +12,7 @@
   - qualquer elemento entra pelo "+ Adicionar à abertura", em qualquer norma;
   - tudo o que está na Abertura sai no PDF;
   - onde a norma não define a forma, vale a do Em branco.
-- **Nota discreta**, cinza e em itálico, no bloco que a norma não pede: "A APA não pede capa: sai no PDF do mesmo jeito." (`notaDaNorma`; `quemPede` escreve "O modelo X" para modelos de faculdade ou da pessoa). No "+ Adicionar à abertura" aparece a etiqueta "a APA não pede" (`naoPedido`). O bloco não fica mais apagado.
+- **Nota discreta**, cinza e em itálico, no bloco que a norma não pede: "A APA não pede capa: sai no PDF do mesmo jeito." (`notaDaNorma`; `quemPede` escreve "O modelo X" para modelos de faculdade ou da pessoa). No "+ Adicionar à abertura" o que a norma não pede (`naoPedido`) fica embaixo, sob o título de grupo "A APA não pede" ("A ABNT não pede"; "O modelo não pede" em qualquer outro modelo, sem o nome dele); desde a R11c não é mais uma etiqueta em cada linha. A etiqueta do cartão da Abertura segue o mesmo nome curto (`quemPedeCurto`). O bloco não fica mais apagado.
 - **Título curto e nota do autor em qualquer norma:**
   - a linha do cabeçalho aparece em toda página de título (na ABNT, fina, como desligada);
   - Configurações › Dados mostra os dois campos sempre e diz por que não saem (`porqueOTituloCurtoNaoSai`);
