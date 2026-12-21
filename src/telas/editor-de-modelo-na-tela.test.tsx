@@ -33,7 +33,14 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function abrir(alvo: Parameters<typeof EditorDeModelo>[0]["alvo"] = { doApud: abnt }, lerTrabalhos: () => Promise<{ nome: string; modelo: { identificacao: { id: string } } }[]> = async () => []) {
+/** Um modelo da pessoa que vem da ABNT, sem mudança (desde a R11a, o Editor só abre modelos da pessoa: "Novo modelo…" cria
+ * o modelo, com nome, antes de abrir o Editor nele). */
+async function meuModelo(nome = "Meu modelo") {
+  return lojaDeModelos().criar(modeloAPartirDe(abnt, nome));
+}
+
+async function abrir(alvo?: Parameters<typeof EditorDeModelo>[0]["alvo"], lerTrabalhos: () => Promise<{ nome: string; modelo: { identificacao: { id: string } } }[]> = async () => []) {
+  alvo ??= { daPessoa: await meuModelo() };
   await act(async () => {
     raiz.render(createElement(EditorDeModelo, { alvo, aoVoltar: () => void (saiu += 1), temaEscolhido: "claro" as never, aoEscolherTema: () => {}, lerTrabalhos }));
   });
@@ -54,18 +61,18 @@ async function mudarOCitacaoLonga() {
 }
 
 describe("o cabeçalho do Editor de modelo", () => {
-  it("diz “Modelo: ABNT”, “Editando” e de onde vem; o estado de salvar é um só, no rodapé (R8h, linha 69)", async () => {
+  it("diz “Modelo: Meu modelo”, “Editando” e de onde vem; o estado de salvar é um só, no rodapé (R8h, linha 69)", async () => {
     await abrir();
     const cab = document.querySelector(".em-cabecalho")!;
-    expect(cab.querySelector("h1")?.textContent).toBe("Modelo: ABNT");
+    expect(cab.querySelector("h1")?.textContent).toBe("Modelo: Meu modelo");
     expect(cab.textContent).toContain("Editando");
-    expect(cab.textContent).toContain("Vem de ABNT");
+    expect(cab.textContent).toContain("Vem de ABNT · revisão 1 · não usado em nenhum trabalho");
     expect(cab.textContent).not.toContain("ainda não salvo");
     expect(cab.textContent).not.toContain("por salvar");
     expect(rodape()).toBe("Nada por salvar");
     // Sem mudança, “Descartar” e “Salvar” esperam.
     expect(botao("Descartar", cab)?.disabled).toBe(true);
-    expect(botao(/Salvar como modelo novo/, cab)?.disabled).toBe(true);
+    expect(botao("Salvar modelo", cab)?.disabled).toBe(true);
   });
 
   it("um modelo da pessoa: “usado em 2 trabalhos” é uma ligação, e abre a lista de quais são", async () => {
@@ -238,25 +245,19 @@ describe("mudar, descartar, salvar e sair", () => {
     await mudarOCitacaoLonga();
     expect(ctrlS().defaultPrevented).toBe(true);
     await esperar(100);
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Salvar como modelo novo");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Salvar Meu modelo");
   });
 
-  it("salvar a cópia de um modelo do Apud pede o nome, grava como modelo novo e passa a ser “Salvar modelo”", async () => {
+  it("salvar o modelo grava a revisão 2, com o que mudou, e a conta zera", async () => {
     await abrir();
     await mudarOCitacaoLonga();
-    clicar(botao(/Salvar como modelo novo/));
+    clicar(botao("Salvar modelo"));
     await esperar(100);
-    const campo = document.querySelector<HTMLInputElement>("#tt-campo-do-nome")!;
-    expect(campo.value).toMatch(/^ABNT/);
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, "  Faculdade   Y ");
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    clicar(botao("Salvar o modelo"));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Sobe para a revisão 2");
+    clicar(Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find((b) => b.textContent?.trim() === "Salvar modelo"));
     await esperar(600);
-    expect(document.querySelector(".em-cabecalho h1")?.textContent).toBe("Modelo: Faculdade Y");
+    expect(document.querySelector(".em-cabecalho h1")?.textContent).toBe("Modelo: Meu modelo");
     expect(rodape()).toBe("Nada por salvar");
-    expect(botao("Salvar modelo")).toBeTruthy();
-    expect(document.querySelector(".em-cabecalho")?.textContent).toContain("revisão 1");
+    expect(document.querySelector(".em-cabecalho")?.textContent).toContain("revisão 2");
   });
 });

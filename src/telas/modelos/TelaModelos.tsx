@@ -1,7 +1,8 @@
 // A tela Modelos (R6h; M-65, M-66; desenho R3e e R4b-4): a mesma lista da tela Trabalhos e da Biblioteca, com "Seus
 // modelos" primeiro e "Do Apud" embaixo; as colunas "Vem de", "Estilo de citação" e "Usado em" (como ligação). Sem as
-// frases de explicação de antes. "Novo modelo" abre o Editor de modelo direto, a partir da ABNT, sem a janela do nome e
-// sem o "Em branco" (R3e). O clique num modelo seu abre o Editor; num do Apud, um modelo novo que vem dele.
+// frases de explicação de antes. "Novo modelo…" abre a janela que pergunta o nome, de onde o modelo vem (com o Em branco
+// entre as bases) e como cita (R11a: de volta por decisão do Francisco, 21/12/2026, no lugar da R3e). O clique num modelo
+// seu abre o Editor; num do Apud, a mesma janela, com ele marcado.
 //
 // O ⋯ de um modelo seu: Novo trabalho com este modelo, Editar…, Duplicar, Renomear…, Exportar…, Apagar… (em vermelho, com
 // a confirmação de perda). O de um modelo do Apud: Novo trabalho com este modelo, Novo modelo a partir deste…. "Importar…"
@@ -12,11 +13,11 @@ import { pastaDeModelos } from "../../arquivos/armazenamento";
 import { AbelhaDaEspera } from "../../marca/Marca";
 import { useEspera } from "../../marca/espera";
 import type { ModeloDaPessoa } from "../../modelos/da-pessoa";
-import { textosDosModelos } from "../../modelos/embutidos";
+import { modeloEmbutidoSeHouver, textosDosModelos } from "../../modelos/embutidos";
 import { nomeDaCopia, problemaDoModelo, problemaDoNome, quemDependeDe } from "../../modelos/galeria";
 import { lerOsTrabalhosDosModelos } from "../../modelos/ler-os-trabalhos";
 import { estiloDeCitacaoNaLista, trabalhosQueUsam, usadoEmNaLista, vemDeNaLista } from "../../modelos/lista-dos-modelos";
-import type { ModeloResolvido } from "../../modelos/tipos";
+import { NOME_DO_EM_BRANCO, type ModeloResolvido } from "../../modelos/tipos";
 import { avisar } from "../../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import { Etiqueta } from "../../pecas/Etiqueta";
@@ -31,11 +32,13 @@ import { avisoDeImportado, avisoDeMandado, ehArquivoDeModelo, mandarModelo, plan
 import { lojaDeModelos, useModelos } from "../modelos-disponiveis";
 import { JanelaDoNome } from "../trabalhos/JanelasDaTela";
 import { JanelaDeImportarModelo } from "./JanelaDeImportarModelo";
+import { JanelaDoNovoModelo } from "./JanelaDoNovoModelo";
+import { basesDoNovoModelo } from "./novo-modelo";
 
 interface Props {
   /** "Novo trabalho com este modelo": a janela "Novo trabalho", com ele escolhido. */
   aoUsar: (modelo: ModeloResolvido) => void;
-  /** O Editor de modelo: um modelo seu, ou um novo que vem de um do Apud. */
+  /** O Editor de modelo, num modelo seu (também logo depois de "Criar e editar"). */
   aoEditar: (alvo: ModeloParaEditar) => void;
   /** Só para os testes: os trabalhos de onde sai "Usado em". */
   lerTrabalhos?: () => Promise<Array<{ nome: string; modelo: { identificacao: { id: string } } }>>;
@@ -49,8 +52,8 @@ type Linha =
 
 type Aberto = { tipo: "menu"; linha: Linha; ancora: HTMLElement } | { tipo: "usado"; nome: string; trabalhos: string[]; ancora: HTMLElement };
 
-/** A janela aberta: o nome novo ou a confirmação de apagar. */
-type JanelaAberta = { tipo: "renomear"; m: ModeloDaPessoa } | { tipo: "apagar"; m: ModeloDaPessoa };
+/** A janela aberta: o modelo novo (com a base marcada), o nome novo ou a confirmação de apagar. */
+type JanelaAberta = { tipo: "novo"; base: ModeloResolvido } | { tipo: "renomear"; m: ModeloDaPessoa } | { tipo: "apagar"; m: ModeloDaPessoa };
 
 const comPonto = (frase: string) => (/[.!?]$/.test(frase) ? frase : `${frase}.`);
 
@@ -169,7 +172,7 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
 
   /** O clique (ou o Enter) numa linha. */
   const abrir = (l: Linha) => {
-    if (l.tipo === "apud") aoEditar({ doApud: l.m });
+    if (l.tipo === "apud") setJanela({ tipo: "novo", base: l.m });
     else if (l.tipo === "ilegivel") avisar({ texto: `Não consegui ler ${nomeEntreAspas(l.nome)}: ${comPonto(l.erro)}`, erro: true });
     else if (l.problema) avisar({ texto: `Não dá para usar o modelo ${nomeEntreAspas(l.nome)}: ${comPonto(l.problema)}`, erro: true });
     else aoEditar({ daPessoa: l.m });
@@ -179,7 +182,7 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
     if (l.tipo === "apud")
       return [
         { tipo: "item", id: "usar", rotulo: "Novo trabalho com este modelo", icone: "novo", aoEscolher: () => aoUsar(l.m) },
-        { tipo: "item", id: "novo-modelo", rotulo: "Novo modelo a partir deste…", icone: "duplicar", aoEscolher: () => aoEditar({ doApud: l.m }) },
+        { tipo: "item", id: "novo-modelo", rotulo: "Novo modelo a partir deste…", icone: "duplicar", aoEscolher: () => setJanela({ tipo: "novo", base: l.m }) },
       ];
     if (l.tipo === "ilegivel") return [];
     const m = l.m;
@@ -342,8 +345,8 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
         <Botao altura={36} icone="importar" onClick={() => void importar()}>
           Importar…
         </Botao>
-        <Botao altura={36} variante="principal" icone="novo" onClick={() => abnt && aoEditar({ doApud: abnt })}>
-          Novo modelo
+        <Botao altura={36} variante="principal" icone="novo" onClick={() => abnt && setJanela({ tipo: "novo", base: abnt })}>
+          Novo modelo…
         </Botao>
       </div>
 
@@ -384,6 +387,20 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
         </Janelinha>
       ) : null}
 
+      {janela?.tipo === "novo" ? (
+        <JanelaDoNovoModelo
+          bases={basesDoNovoModelo(modelos.doApud, modeloEmbutidoSeHouver(NOME_DO_EM_BRANCO), modelos.daPessoa)}
+          baseInicial={janela.base}
+          problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}
+          aoCancelar={() => setJanela(null)}
+          aoCriar={async (novo, editar) => {
+            const criado = await loja.criar(novo);
+            setJanela(null);
+            if (editar) aoEditar({ daPessoa: criado });
+            else avisar({ texto: `${nomeEntreAspas(novo.identificacao.nome)} foi criado.` });
+          }}
+        />
+      ) : null}
       {janela?.tipo === "renomear" && janela.m.modelo ? (
         <JanelaDoNome
           titulo="Renomear o modelo"

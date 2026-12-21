@@ -1,7 +1,8 @@
 // A conta da escolha do "estilo da revista" na janela "Novo modelo…" (parte
 // 4b-4): como o estilo achado é descrito, e como um arquivo .csl que a pessoa
 // escolhe vira o estilo do modelo (um estilo dependente leva o pai, que o Apud
-// procura no catálogo). A tela é JanelaDoNovoModelo.tsx.
+// procura no catálogo). A tela é modelos/JanelaDoNovoModelo.tsx (de volta na R11a) e o
+// "Trocar o estilo…" do Editor de modelo.
 
 import type { CatalogoDoZotero, EstiloNoIndice } from "../citacoes/catalogo";
 import { importarEstilo, fichaDoEstilo, type EstiloImportado } from "../citacoes/estilo-importado";
