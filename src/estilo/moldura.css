@@ -46,17 +46,18 @@
    barra de estado. Medidas: documentos/consulta/sistema-de-design.md, seção 4; peças: seção 5. Só as variáveis do sistema
    de design; a letra é a da interface (IBM Plex Sans). O texto do trabalho fica com a letra de hoje até a R6b. */
 
-/* O cabeçalho: 72 px. O símbolo (voltar ao início) ocupa as duas linhas; em cima, o nome, o selo do modelo, o lugar das
-   marcas de estado, "Exportar…" e o modo foco; embaixo, os menus. */
+/* O cabeçalho: 84 px, duas linhas de 42 px (R10c). O símbolo (voltar ao início) ocupa as duas linhas; em cima, só o nome, o
+   selo do modelo e o lugar das marcas de estado (à direita, o espaço que arrasta a janela e o lugar dos botões da janela
+   do Windows); embaixo, os menus à esquerda e, na ponta direita, o modo foco e "Exportar…". */
 .md-cabecalho {
   position: relative;
   z-index: var(--camada-cabecalho);
   flex: none;
   box-sizing: border-box;
-  height: 72px;
+  height: 84px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: 40px 32px;
+  grid-template-rows: 42px 42px;
   column-gap: var(--esp-10);
   padding: 0 var(--esp-16) 0 var(--esp-10);
   background: var(--superficie);
@@ -184,13 +185,14 @@
   color: var(--texto);
 }
 
-/* Os controles da janela do Windows ficam no canto de cima: o cabeçalho deixa o lugar deles livre. */
-.jn-sem-barra .md-cabecalho {
-  padding-right: 158px;
+/* Os controles da janela do Windows ficam no canto de cima: só a linha de cima deixa o lugar deles livre; a de baixo vai até
+   a beira (R10c). */
+.jn-sem-barra .md-cabecalho__linha--topo {
+  margin-right: 142px;
 }
 /* Na janela estreita (encaixada em meia tela no Windows, uns 695 px; R9a, W3), a linha de cima encolhe para caber e nada passa
-   para baixo dos controles da janela: o "Exportar…" fica só com o ícone (o nome e a dica continuam), as marcas de estado
-   ("Modelo mudou", "Obras travadas") terminam em "…" e o nome do trabalho pode ficar com 96 px. */
+   para baixo dos controles da janela: as marcas de estado ("Modelo mudou", "Obras travadas") terminam em "…" e o nome do
+   trabalho pode ficar com 96 px. Agora que o "Exportar…" mora na linha dos menus (R10c), ele só perde o texto abaixo de 700 px. */
 @media (max-width: 899px) {
   .md-cabecalho__nome {
     min-width: 96px;
@@ -206,20 +208,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     line-height: 22px;
-  }
-  .md-cabecalho .ap-botao[data-exportar] {
-    position: relative;
-    width: var(--altura-32);
-    padding: 0;
-  }
-  /* O texto some só da vista: o leitor de tela continua lendo "Exportar…" (R8a, linha 18). */
-  .md-cabecalho .ap-botao[data-exportar] > .ap-botao__texto {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 
@@ -640,4 +628,23 @@
   margin-bottom: var(--esp-2);
   text-align: left;
   white-space: nowrap;
+}
+
+/* Abaixo de 700 px, não cabem os menus, o modo foco e "Exportar…" com texto: o "Exportar…" fica só com o ícone (o nome e a
+   dica continuam). */
+@media (max-width: 699px) {
+  .md-cabecalho .ap-botao[data-exportar] {
+    position: relative;
+    width: var(--altura-32);
+    padding: 0;
+  }
+  /* O texto some só da vista: o leitor de tela continua lendo "Exportar…" (R8a, linha 18). */
+  .md-cabecalho .ap-botao[data-exportar] > .ap-botao__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

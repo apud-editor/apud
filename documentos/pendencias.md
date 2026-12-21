@@ -501,3 +501,10 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     5. **As telas nos dois temas** (Preferências › Aparência): Trabalhos, um trabalho com a Estrutura aberta, a Prévia e as Configurações. O botão principal é preto no claro e claro no escuro; o lugar onde você está tem o traço de mel; as citações têm o marca-texto de mel.
     6. **As pastas:** as que eram âmbar ficaram Mel, e as que eram petróleo, Azul. No "⋯" de uma pasta, as seis cores novas.
     7. **No tema escuro,** a prévia dos cartões em Trabalhos: o carregando pequeno aparece sobre a folha branca.
+
+64. **O cabeçalho e o fundo (R10c)** (o passo a passo está em `documentos/estado/R10c.md`, "A conferir no Windows"):
+    1. Num trabalho, ver o nome, o selo e os menus: "Exportar…" e o modo foco ficam na linha dos menus, embaixo dos botões da janela (–, □, ✕), e nada encosta neles.
+    2. Em Trabalhos, Modelos e Biblioteca: o ícone das Preferências fica embaixo dos botões da janela, e arrastar pela faixa de cima move a janela.
+    3. No Editor de modelo: "Descartar" e "Salvar modelo" na linha de "Vem de…".
+    4. Encaixar a janela em meia tela (uns 695 px): o "Exportar…" fica só com o ícone e nada passa por baixo dos botões da janela.
+    5. O fundo da tela de escrita no tema claro: mais claro, com bem menos amarelo.

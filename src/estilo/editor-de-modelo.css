@@ -27,8 +27,17 @@
 .em-cabecalho .em-origem > * {
   flex: none;
 }
+/* "Descartar" e "Salvar modelo" (R10c): na linha de baixo, na ponta direita, embaixo dos botões da janela. */
+.em-cabecalho .em-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.em-cabecalho .em-origem .md-cabecalho__resto {
+  flex: 1 1 0;
+}
 /* "Usado em N trabalhos": a ligação (etapa 10), em tinta, peso 600, com o sublinhado de 2 px em `mel`, a 4 px da letra. */
-.em-cabecalho .em-origem .ap-botao {
+.em-cabecalho .em-origem > .ap-botao {
   color: var(--texto);
   font-size: var(--letra-apoio);
   font-weight: 600;

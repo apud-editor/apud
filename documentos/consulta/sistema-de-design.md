@@ -49,7 +49,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 
 | Nome | Claro | Escuro | Uso |
 | --- | --- | --- | --- |
-| `fundo` | #fbfbf8 | #171613 | Papel. Fundo do editor e das telas. |
+| `fundo` | #fdfdfc | #171613 | Papel. Fundo do editor e das telas. |
 | `superficie` | #ffffff | #211f1b | Papel. Barras, gavetas, cartões, menus, janelas. |
 | `campo` | #ffffff | #1a1916 | Papel. Fundo de campo. |
 | `linha` | #e7e5dd | #3a3730 | Divisórias. |
@@ -253,9 +253,9 @@ Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32
 
 | Peça | Medida |
 | --- | --- |
-| Cabeçalho da tela de escrita | 72 px |
+| Cabeçalho da tela de escrita | 84 px (duas linhas de 42 px, R10c) |
 | Barra de ferramentas | 46 px |
-| Barra do alto da tela Trabalhos | 60 px |
+| Barra do alto da tela Trabalhos | 76 px (R10c) |
 | Barra de estado | 30 px |
 | Estrutura | 256 px |
 | Referências e Opções do bloco | 400 px (340 px na janela de 1000 px) |

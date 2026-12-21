@@ -10,17 +10,19 @@
 }
 /* As abas Modelos e Biblioteca ainda não foram refeitas (R6g e R6i): debaixo da barra nova, elas ficam como eram. */
 
-/* ---------- A barra do alto: 60 px ---------- */
+/* ---------- A barra do alto: 76 px (R10c) ----------
+   O logo, as abas e o ícone das Preferências ficam embaixo, a 6 px da linha; a faixa de cima fica livre para os botões da
+   janela do Windows e para arrastar a janela. */
 .tt-barra {
   position: relative;
   z-index: 8; /* acima do conteúdo (até 6) e abaixo da janela (10): o véu das janelas cobre a barra */
   flex: none;
   box-sizing: border-box;
-  height: 60px;
+  height: 76px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--esp-16);
-  padding: 0 var(--esp-16) 0 var(--esp-12);
+  padding: 0 var(--esp-16) var(--esp-6) var(--esp-12);
   background: var(--superficie);
   box-shadow: 0 1px 0 var(--linha);
   font-family: var(--fonte-interface);
@@ -59,7 +61,7 @@
   color: var(--texto);
 }
 /* A aba atual (etapa 10): sem fundo, letra em tinta e peso 600, e o traço de mel de 3 px embaixo, encostado na linha da
-   barra (a aba de 36 px fica no meio da barra de 60 px: 12 px até a linha), da largura do nome. */
+   barra (a aba de 36 px fica a 6 px da linha), da largura do nome. */
 .tt-barra__aba[aria-current="page"] {
   color: var(--texto);
   font-weight: 600;
@@ -69,7 +71,7 @@
   position: absolute;
   left: var(--esp-14);
   right: var(--esp-14);
-  bottom: calc(var(--esp-12) * -1);
+  bottom: calc(var(--esp-6) * -1);
   height: 3px;
   border-radius: var(--esp-2) var(--esp-2) 0 0;
   background: var(--mel);
@@ -77,11 +79,6 @@
 .tt-barra__resto {
   flex: 1;
   align-self: stretch;
-}
-/* Os controles da janela do Windows (–, □, ✕: 138 × 32 px no canto de cima) ficam fora da barra, como no cabeçalho do trabalho
-   (moldura.css): o ícone das Preferências fica à esquerda deles, com folga, e as áreas de clique não se tocam (R9a, W1). */
-.jn-sem-barra .tt-barra {
-  padding-right: 158px;
 }
 .tt-barra__colmeia:focus-visible,
 .tt-barra__aba:focus-visible,

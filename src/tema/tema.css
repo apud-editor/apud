@@ -182,7 +182,7 @@
   color-scheme: light;
 
   /* As cores do sistema de design (seção 2 da ficha, o kit "tinta e mel" da etapa 10) e as sombras (seção 3). */
-  --fundo: #fbfbf8; /* Papel. Fundo do editor e das telas. */
+  --fundo: #fdfdfc; /* Papel. Fundo do editor e das telas. */
   --superficie: #ffffff; /* Papel. Barras, gavetas, cartões, menus, janelas. */
   --campo: #ffffff; /* Papel. Fundo de campo. */
   --linha: #e7e5dd; /* Divisórias. */
