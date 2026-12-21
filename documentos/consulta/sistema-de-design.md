@@ -313,6 +313,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Entrelinha, tamanho, recuos, margens e espaços: campo com lista (escreve-se o valor e Enter, ou escolhe-se).
 - Num formulário curto, todos os campos têm caixa. Na janela de configurações, as listas ficam sem caixa (só o valor e a setinha); a caixa fica onde se escreve.
 - O campo que falta numa obra ganha um ponto `falta-faixa` de 7 px depois do nome do campo (`PontoQueFalta`); a caixa fica igual às outras, e o leitor de tela ouve "Falta preencher". (R6j, escolha do Francisco, 18/12/2026, entre três prévias; a faixa de 4 px na borda esquerda, da R4b-6, saiu: ele a achou um vício de desenho.)
+- Embaixo da referência pronta do formulário, a linha "Faltam: revista e páginas" leva um botão quieto de 24 px, **"Ignorar"**, que marca na obra os dados que ela não tem: o ponto e os colchetes somem, e a linha vira "Ignorados: revista e páginas" com **"Avisar de novo"** (o foco passa de um botão para o outro). As duas linhas podem aparecer juntas. No ⋯ da obra com a etiqueta "faltam dados" (coluna Referências e Biblioteca), "Ignorar os dados que faltam", com o aviso "Páginas: ignorado em Silva (2019)." e "Desfazer". A conta do que falta é uma só (`src/referencias/faltam.ts`). (R11b, 21/12/2026.)
 
 - **No código (R5e-1):** `src/pecas/Campo.tsx` (`CampoDeTexto`, com o campo que falta, e `CampoComLista`, com o lugar da lista para o Menu da R5e-2), estilo em `src/estilo/pecas-campo.css`.
 

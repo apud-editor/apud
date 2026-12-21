@@ -460,6 +460,13 @@
   margin: 0;
   line-height: var(--letra-apoio-linha);
 }
+/* "Ignorar" e "Avisar de novo" (R11b): o botão quieto logo depois da frase, na mesma linha enquanto couber. */
+.form-ref__faltam:has(> button) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--esp-8);
+}
 /* A obra de exemplo da coluna "Como fica na lista" enquanto não há título: apagada, como um modelo a seguir (R8g, linha 73). */
 .form-ref__pronta-exemplo {
   color: var(--apagado);
