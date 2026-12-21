@@ -217,6 +217,12 @@ describe("Abertura em blocos no editor", () => {
     expect(html).toContain('data-etiqueta="Página de título"');
   });
 
+  it("com um modelo de nome comprido, a etiqueta do cartão diz “o modelo não pede” e a dica guarda o nome inteiro (R11c)", () => {
+    const html = areaDaAbertura(abertura({ blocos: [{ tipo: "capa" }, { tipo: "paginaDeTitulo" }] }), "[APA] Revista Psicologia Política");
+    expect(html).toMatch(/data-dica="O modelo \[APA\] Revista Psicologia Política não pede capa[^"]*"[^>]*>.*?o modelo não pede</);
+    expect(html).not.toMatch(/>o modelo \[APA\][^<]*não pede</);
+  });
+
   it("a logo aparece com a miniatura e o nome; sem a imagem no arquivo, avisa", () => {
     const logo: Imagem = { id: "abc", formato: "png", dados: "iVBORw0KGgo=", nome: "logo-univali.png" };
     const faixas = { topo: [{ tipo: "logo" as const, imagem: "abc" }], meio: [], pe: [] };

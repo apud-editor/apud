@@ -5,7 +5,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { IDIOMA_OUTRO, type RotulosDoResumo, type TipoDaAbertura } from "../documento/modelo";
-import { quemPede } from "../perfis/texto";
+import { quemPedeCurto } from "../perfis/texto";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import IconeDaPeca from "../pecas/Icone";
@@ -146,12 +146,13 @@ function ListasDoAdicionar({
 
   // R6m-1, polimento: o aviso é um selo na mesma linha do nome; a descrição (só a página em branco, a ficha e a folha de aprovação
   // têm) fica embaixo, em até três linhas. Nada disto impede de adicionar: a peça entra e sai no PDF do mesmo jeito.
-  const oSelo = (o: Opcoes[number]) => [o.naoPedido ? `${quemPede(nomeDaNorma)} não pede` : "", o.guardado ? "texto guardado" : ""].filter(Boolean).join(" · ");
+  // R11c: o aviso "não pede" não é mais etiqueta de cada linha (o nome do modelo é livre e empurrava o nome da linha para zero):
+  // vira o título de um grupo, dito uma vez, embaixo. Só "texto guardado" fica na linha, porque é daquela linha.
+  const oSelo = (o: Opcoes[number]) => (o.guardado ? "texto guardado" : "");
   const comMaiuscula = (t: string) => t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1);
 
-  const primeira = useMemo<ItemDoMenu[]>(
-    () =>
-      opcoes.map((o) => {
+  const primeira = useMemo<ItemDoMenu[]>(() => {
+    const linhaDe = (o: Opcoes[number]): ItemDoMenu => {
         const abre = o.idiomas ? "idiomas" : o.listas ? "listas" : null;
         const selo = oSelo(o);
         return {
@@ -171,11 +172,15 @@ function ListasDoAdicionar({
             }
           },
         };
-      }),
+    };
+    // Em cima, sem título: o que o modelo pede e a página em branco; embaixo, com o título: o que ele não pede (a ordem de cada parte é a da lista).
+    const pedidas = opcoes.filter((o) => !o.naoPedido).map(linhaDe);
+    const fora = opcoes.filter((o) => o.naoPedido).map(linhaDe);
+    if (!fora.length) return pedidas;
+    return [...pedidas, { tipo: "grupo" as const, id: "g-nao-pedido", rotulo: `${quemPedeCurto(nomeDaNorma)} não pede` }, ...fora];
     // `aoEscolher` e `aoFechar` mudam a cada desenho, mas só importam na hora do clique
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [opcoes, segunda, nomeDaNorma],
-  );
+  }, [opcoes, segunda, nomeDaNorma]);
 
   const doResumo = opcoes.find((o) => o.idiomas)?.idiomas ?? [];
   const daLista = opcoes.find((o) => o.listas)?.listas ?? [];
