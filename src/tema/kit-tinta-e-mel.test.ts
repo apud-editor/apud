@@ -164,8 +164,9 @@ describe("o kit “tinta e mel”: o contraste da tabela", () => {
   const PARES: [string, string][] = [
     ...["fundo", "superficie", "campo", "marcado", "hover", "hover-marcado", "hover-linha", "escolhida", "etiqueta", "selecao", "tabela-cabecalho", "achado", "achado-atual", "hover-perigo", "moldura-previa"].map((f): [string, string] => ["texto", f]),
     ...["fundo", "superficie", "campo", "marcado", "hover", "etiqueta", "tabela-cabecalho"].map((f): [string, string] => ["texto-2", f]),
-    // R10e: a citação é a letra em mel escuro (`citacao`), sem fundo.
-    ...["fundo", "superficie", "campo", "citacao-marcada", "selecao", "tabela-cabecalho", "achado"].map((f): [string, string] => ["citacao", f]),
+    // R10e: a citação é só a letra (`citacao`), sem fundo. R10f: em âmbar no claro; sobre a seleção e a palavra achada ela
+    // perde contraste, e ali a letra é `texto` (os pares ["texto", "selecao"] e ["texto", "achado"], acima).
+    ...["fundo", "superficie", "campo", "citacao-marcada", "tabela-cabecalho"].map((f): [string, string] => ["citacao", f]),
     ...["fundo", "superficie", "campo", "hover", "escolhida"].map((f): [string, string] => ["mudou", f]),
     ["sobre-principal", "principal"],
     ["sobre-principal", "principal-hover"],

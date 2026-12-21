@@ -101,10 +101,11 @@
   outline: 1px solid var(--achado-contorno);
 }
 
-/* O mel escuro sobre o azul da palavra atual não tem contraste: dentro dela, a letra da citação fica em tinta. */
-.texto .achado.achado-atual :is(.citacao, .referencia-cruzada),
-.texto :is(.citacao, .referencia-cruzada) .achado.achado-atual,
-.texto :is(.citacao, .referencia-cruzada).achado-atual {
+/* A letra da citação (âmbar no claro, mel no escuro) sobre a palavra achada não tem contraste (R10f): dentro de toda
+   palavra achada, atual ou não, ela fica em tinta. */
+.texto .achado :is(.citacao, .referencia-cruzada),
+.texto :is(.citacao, .referencia-cruzada) .achado,
+.texto :is(.citacao, .referencia-cruzada).achado {
   color: var(--texto);
 }
 

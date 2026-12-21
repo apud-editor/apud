@@ -48,7 +48,7 @@ export interface PropsDaTelaTrabalhos {
   aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], convertidoDaVersao?: number) => void;
   aoNovoTrabalho: () => void;
   aoImportar: () => void;
-  /** O trabalho de onde se acabou de sair: fica marcado e com o foco (R3e). */
+  /** O trabalho de onde se acabou de sair: o Tab entra na lista por ele, sem marca nem foco (R10f). */
   trabalhoDeOndeVeio?: string;
   /** Só para os testes: as peças das prévias e da guarda. */
   pecasDasPrevias?: Partial<PecasDasPrevias>;
@@ -94,7 +94,6 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   const [menu, setMenu] = useState<MenuAberto | null>(null);
   const [arrastando, setArrastando] = useState<string[] | null>(null);
   const [alvo, setAlvo] = useState<string | null | undefined>(undefined);
-  const [deOndeVeio, setDeOndeVeio] = useState<string | undefined>(trabalhoDeOndeVeio);
   // O item com a vez do Tab em cada lista (a parada só do Tab; as setas andam dentro).
   const [vezDaPasta, setVezDaPasta] = useState<string | null>(null);
   const [vezDoTrabalho, setVezDoTrabalho] = useState<string | null>(trabalhoDeOndeVeio ?? null);
@@ -234,15 +233,6 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
 
   const contagem = useMemo(() => contagemDasPastas(linhas, pastas), [linhas, pastas]);
   const vazioDeTudo = linhasLidas !== null && linhas.length === 0 && pastas.length === 0;
-
-  // O trabalho de onde se saiu fica com o foco, uma vez, quando a lista chega (R3e).
-  const focouDeOndeVeio = useRef(false);
-  useEffect(() => {
-    if (focouDeOndeVeio.current || !deOndeVeio || linhasLidas === null) return;
-    focouDeOndeVeio.current = true;
-    const el = listaDosCartoes.current?.querySelector<HTMLElement>(`[data-arquivo="${CSS.escape(deOndeVeio)}"] [data-item]`);
-    el?.focus({ preventScroll: false });
-  }, [deOndeVeio, linhasLidas, daVista]);
 
   // ---- abrir -----------------------------------------------------------------------------------------------------
 
@@ -773,7 +763,6 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     "data-cartao": "",
     "data-arquivo": l.arquivo,
     "data-escolhido": escolhidos.has(l.arquivo) ? "" : undefined,
-    "data-de-onde-veio": deOndeVeio === l.arquivo ? "" : undefined,
     "data-arrastando": arrastando?.includes(l.arquivo) ? "" : undefined,
     draggable: true,
     onDragStart: (e: DragEvent) => comecarAArrastar(e, l.arquivo),
@@ -791,7 +780,6 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       onClick={(e) => cliqueNoTrabalho(e, l)}
       onFocus={() => {
         setVezDoTrabalho(l.arquivo);
-        if (deOndeVeio && deOndeVeio !== l.arquivo) setDeOndeVeio(undefined);
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter") {

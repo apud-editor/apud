@@ -374,10 +374,6 @@
 .tt-cartao[data-escolhido] .tt-cartao__pe {
   border-radius: 0 0 var(--canto-10) var(--canto-10);
 }
-.tt-cartao[data-de-onde-veio] {
-  border-color: var(--moldura-do-bloco);
-  box-shadow: 0 0 0 3px var(--halo);
-}
 .tt-cartao[data-arrastando],
 .tt-linha[data-arrastando] {
   opacity: 0.5;
@@ -577,9 +573,6 @@
 }
 .tt-linha[data-escolhido] {
   background: var(--marcado);
-}
-.tt-linha[data-de-onde-veio] {
-  box-shadow: inset 0 0 0 1px var(--moldura-do-bloco), inset 0 0 0 4px var(--halo);
 }
 .tt-linha > .tt-item {
   grid-column: 2 / 7;

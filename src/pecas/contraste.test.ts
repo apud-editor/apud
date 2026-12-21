@@ -42,7 +42,6 @@ const TEXTO: [Lado, Lado][] = [
   ["mudou", "fundo"],
   ["mudou", "campo"],
   ["mudou", "hover"],
-  ["mudou", "marcado"],
   ["mudou", "hover-linha"],
   ["texto", "selecao"], // o texto selecionado (etapa 10)
   ["texto", "etiqueta"], // o número da nota de rodapé (etapa 10)
@@ -70,14 +69,13 @@ const TEXTO: [Lado, Lado][] = [
   // O texto e os blocos (R6b, texto-do-editor.css): a citação no texto (letra citacao sobre o fundo e sobre citacao-marcada), o rótulo do bloco
   // na margem e a contagem de palavras (texto-2 sobre fundo, já acima), a nota que falta dado (falta-letra sobre
   // falta-fundo, já acima) e a citação com aviso grave (perigo sobre hover-perigo, já acima).
-  // R10e: a citação é a letra em `citacao` (mel escuro), sem fundo; o fundo `citacao-marcada` só com o mouse ou selecionada.
+  // R10e: a citação é a letra em `citacao`, sem fundo; o fundo `citacao-marcada` só com o mouse ou selecionada. R10f: sobre a
+  // seleção e a palavra achada a letra é `texto` (os pares dela já estão na lista).
   ["citacao", "fundo"],
   ["citacao", "superficie"],
   ["citacao", "campo"],
   ["citacao", "citacao-marcada"],
-  ["citacao", "selecao"],
   ["citacao", "tabela-cabecalho"],
-  ["citacao", "achado"],
   ["mudou", "hover"],
   ["mudou", "escolhida"],
   // A tela Trabalhos (R6f, trabalhos.css): o nome na folha em branco; a linha da lista com o mouse e a escolhida (texto e
@@ -128,6 +126,8 @@ const TEXTO: [Lado, Lado][] = [
 
 /** [borda, fundo]: as bordas de controle, os ícones e o contorno de foco (3:1) */
 const CONTROLE: [Lado, Lado][] = [
+  // O ícone do valor mudado no botão da barra com o menu aberto (R10f): só o desenho fica em `mudou` sobre `marcado`, nunca texto.
+  ["mudou", "marcado"],
   ["borda", "superficie"], // o botão comum, o círculo de Selecionar
   ["borda", "campo"], // o campo, o interruptor desligado
   ["borda", "fundo"],

@@ -188,17 +188,17 @@
   --linha: #e5e5e5; /* Divisórias. */
   --linha-leve: #efefef; /* Divisória entre linhas de uma lista. */
   --borda: #808080; /* Borda de campo, botão e círculo. */
-  --texto: #141414; /* Tinta. Todo texto, o foco do teclado e a ação escrita. */
+  --texto: #262626; /* Tinta. Todo texto, o foco do teclado e a ação escrita. */
   --texto-2: #545454; /* Tinta. Texto de apoio. */
   --icone: #525252; /* Tinta. Ícone parado e as palavrinhas do carregando pequeno. */
-  --principal: #141414; /* Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. */
+  --principal: #262626; /* Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. */
   --sobre-principal: #ffffff; /* Letra e desenho sobre principal. */
-  --principal-hover: #383838; /* principal com o mouse em cima. */
+  --principal-hover: #454545; /* principal com o mouse em cima. */
   --mel: #e8a200; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
-  --citacao: #845502; /* Mel. A letra da citação no texto (mel escuro). Só para citação. */
-  --citacao-marcada: #fcebb6; /* Mel. O fundo claro da citação com o mouse em cima ou selecionada. Só para citação. */
+  --citacao: #aa5b02; /* Mel. A letra da citação no texto (âmbar). Só para citação. */
+  --citacao-marcada: #fff2e2; /* Mel. O fundo claro da citação com o mouse em cima ou selecionada. Só para citação. */
   --moldura-do-bloco: #bebebe; /* Neutra. A moldura de 1 px do bloco selecionado. */
-  --mudou: #845502; /* Mel escuro, igual a citacao. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. */
+  --mudou: #aa5b02; /* Âmbar, igual a citacao. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. */
   --halo: rgba(20, 20, 20, 0.10); /* O halo de 3 px do campo com o cursor. */
   --marcado: #ececec; /* Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em texto. */
   --hover: #f4f4f4; /* Passar o mouse; a faixa da escolha entre poucas. */
@@ -210,13 +210,13 @@
   --moldura-previa: #ececec; /* Em volta da página, na Prévia. */
   --atras-da-folha: #f3f3f3; /* Atrás da folha, em Novo trabalho. */
   --folha: #ffffff; /* Branca nos dois temas. */
-  --folha-letra: #141414; /* A letra sobre a folha, nos dois temas. */
+  --folha-letra: #262626; /* A letra sobre a folha, nos dois temas. */
   --tabela-cabecalho: #f6f6f6; /* Cabeçalho de tabela. */
   --tabela-linha: #d6d6d6; /* Linhas da tabela; o fio em volta da folha. */
   --quebra: #b2b2b2; /* Linha tracejada da quebra de página. */
   --linha-mais: #b2b2b2; /* Neutra. A linha do "+" entre elementos. */
   --foco-outros: #8e8e8e; /* Modo foco: os outros parágrafos. Abaixo de 4,5:1 de propósito. */
-  --foco-citacao-fora: #aa854f; /* Modo foco: as citações fora da frase atual. Abaixo de 4,5:1 de propósito. */
+  --foco-citacao-fora: #b77f55; /* Modo foco: as citações fora da frase atual. Abaixo de 4,5:1 de propósito. */
   --perigo: #b4232f; /* Papoula. Só o que apaga ou não tem volta. */
   --sobre-perigo: #ffffff; /* Letra sobre perigo. */
   --hover-perigo: #fdeae8; /* Passar o mouse numa ação perigosa; fundo da citação apagada. */
@@ -270,10 +270,10 @@
   --sobre-principal: #141414; /* Letra e desenho sobre principal. */
   --principal-hover: #ffffff; /* principal com o mouse em cima. */
   --mel: #f4b92a; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
-  --citacao: #d9b25b; /* Mel. A letra da citação no texto (mel escuro). Só para citação. */
+  --citacao: #d9b25b; /* Mel. A letra da citação no texto (mel). Só para citação. */
   --citacao-marcada: #504019; /* Mel. O fundo claro da citação com o mouse em cima ou selecionada. Só para citação. */
   --moldura-do-bloco: #585858; /* Neutra. A moldura de 1 px do bloco selecionado. */
-  --mudou: #d9b25b; /* Mel escuro, igual a citacao. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. */
+  --mudou: #d9b25b; /* Mel, igual a citacao. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. */
   --halo: rgba(255, 255, 255, 0.14); /* O halo de 3 px do campo com o cursor. */
   --marcado: #323232; /* Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em texto. */
   --hover: #2a2a2a; /* Passar o mouse; a faixa da escolha entre poucas. */
@@ -285,7 +285,7 @@
   --moldura-previa: #101010; /* Em volta da página, na Prévia. */
   --atras-da-folha: #1a1a1a; /* Atrás da folha, em Novo trabalho. */
   --folha: #ffffff; /* Branca nos dois temas. */
-  --folha-letra: #141414; /* A letra sobre a folha, nos dois temas. */
+  --folha-letra: #262626; /* A letra sobre a folha, nos dois temas. */
   --tabela-cabecalho: #222222; /* Cabeçalho de tabela. */
   --tabela-linha: #464646; /* Linhas da tabela; o fio em volta da folha. */
   --quebra: #686868; /* Linha tracejada da quebra de página. */

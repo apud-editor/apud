@@ -194,7 +194,7 @@ interface Props {
   trabalho: Trabalho;
   /** O trabalho acabou de ser criado (Novo trabalho ou Importar): o cursor vai para o primeiro parágrafo vazio do corpo do texto (R7u-5). */
   novo?: boolean;
-  /** Volta à tela Trabalhos; `arquivo`: o trabalho de onde se saiu (o nome de agora), que fica marcado lá (R6f). */
+  /** Volta à tela Trabalhos; `arquivo`: o trabalho de onde se saiu (o nome de agora); o Tab entra na lista de lá por ele (R10f). */
   aoVoltar: (arquivo?: string) => void;
   /** "Abrir a Biblioteca" da gaveta Referências (R3c, R6j): salva, sai e abre a Biblioteca com "Voltar a “<o trabalho>”". */
   aoAbrirABiblioteca?: (arquivo: string, nome: string) => void;

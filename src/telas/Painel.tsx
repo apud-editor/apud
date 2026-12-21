@@ -38,7 +38,7 @@ interface Props {
   abaInicial?: Aba;
   /** O arquivo que a pessoa escolheu em Arquivo › Importar…, na tela de escrita (R6a): a conferência abre com ele. */
   arquivoDeForaInicial?: { principal: File; apoio: File[] };
-  /** O trabalho de onde se acabou de sair: a tela Trabalhos o marca (R6f). */
+  /** O trabalho de onde se acabou de sair: o Tab entra na lista de Trabalhos por ele (R10f). */
   trabalhoDeOndeVeio?: string;
   /** A Biblioteca aberta pela coluna Referências de um trabalho (R3c, R3e): "Voltar a “nome”" no alto. */
   bibliotecaVoltarA?: { arquivo: string; nome: string };
