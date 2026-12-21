@@ -70,14 +70,13 @@ const TEXTO: [Lado, Lado][] = [
   // O texto e os blocos (R6b, texto-do-editor.css): a citação no texto (letra citacao sobre o fundo e sobre citacao-marcada), o rótulo do bloco
   // na margem e a contagem de palavras (texto-2 sobre fundo, já acima), a nota que falta dado (falta-letra sobre
   // falta-fundo, já acima) e a citação com aviso grave (perigo sobre hover-perigo, já acima).
-  // R10e: a citação é a letra em `citacao` (mel escuro), sem fundo; o fundo `citacao-marcada` só com o mouse ou selecionada.
+  // R10e: a citação é a letra em `citacao`, sem fundo; o fundo `citacao-marcada` só com o mouse ou selecionada. R10f: sobre a
+  // seleção e a palavra achada a letra é `texto` (os pares dela já estão na lista).
   ["citacao", "fundo"],
   ["citacao", "superficie"],
   ["citacao", "campo"],
   ["citacao", "citacao-marcada"],
-  ["citacao", "selecao"],
   ["citacao", "tabela-cabecalho"],
-  ["citacao", "achado"],
   ["mudou", "hover"],
   ["mudou", "escolhida"],
   // A tela Trabalhos (R6f, trabalhos.css): o nome na folha em branco; a linha da lista com o mouse e a escolhida (texto e
