@@ -8,7 +8,7 @@
 
 import type { Referencia } from "../documento/modelo";
 import { resumoDaReferencia } from "../referencias/lista";
-import { destinoDoCodigo, gravarNaBiblioteca, mesmosDados, trazerParaOTrabalho, type Biblioteca } from "./biblioteca";
+import { destinoDoCodigo, gravarNaBiblioteca, mesmaObra, trazerParaOTrabalho, type Biblioteca } from "./biblioteca";
 
 export interface ObrasRecebidas {
   /** A biblioteca com as obras que entraram nela (a mesma, se nada entrou; nula, se ela não estava pronta). */
@@ -56,7 +56,7 @@ export function receberObrasColadas(b: Biblioteca | null, levadas: readonly Refe
     // 1. A mesma obra, com o mesmo código: colar no mesmo trabalho (ou num que a trouxe do mesmo lugar).
     const mesmoId = aqui.find((x) => x.id === r.id);
     const codigo = codigoDeHoje(biblioteca, r);
-    if (mesmoId && (mesmosDados(mesmoId, r) || (codigo && codigoDeHoje(biblioteca, mesmoId) === codigo))) continue;
+    if (mesmoId && (mesmaObra(mesmoId, r) || (codigo && codigoDeHoje(biblioteca, mesmoId) === codigo))) continue;
     // 2. A mesma obra da biblioteca, com outro código neste trabalho.
     const ligada = codigo ? aqui.find((x) => codigoDeHoje(biblioteca, x) === codigo) : undefined;
     if (ligada) {
@@ -64,7 +64,7 @@ export function receberObrasColadas(b: Biblioteca | null, levadas: readonly Refe
       continue;
     }
     // 3. Os mesmos dados (uma obra que não está na biblioteca, ou que se ligou a outra).
-    const igual = aqui.find((x) => mesmosDados(x, r));
+    const igual = aqui.find((x) => mesmaObra(x, r));
     if (igual) {
       apontar(r.id, igual.id);
       continue;

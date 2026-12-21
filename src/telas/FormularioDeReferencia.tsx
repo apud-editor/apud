@@ -6,14 +6,15 @@ import { Etiqueta } from "../pecas/Etiqueta";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import Icone from "../pecas/Icone";
 import ListaDaJanela from "./ListaDaJanela";
-import { comAsFaltas, fraseDasFaltas, MarcaDaFalta } from "./obras/faltas-na-referencia";
+import { comAsFaltas, fraseDasFaltas, fraseDosIgnorados, MarcaDaFalta } from "./obras/faltas-na-referencia";
+import { listaDosDados, oQueFalta } from "../referencias/faltam";
 import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import type { PedacoDaLista } from "../citacoes/lista";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { deOndeVieram, fraseDaOrigem, TITULO_DA_CONFERENCIA_DO_PDF, tituloDaConferencia } from "../referencias/buscaDeObra";
 import { EscolhaDoTipo } from "./EscolhaDoTipo";
-import { esbocoDaReferencia, fazFalta, obraDeExemploDoTipo, type ChaveMostrada } from "../referencias/previa-do-formulario";
+import { esbocoDaReferencia, obraDeExemploDoTipo, type ChaveMostrada } from "../referencias/previa-do-formulario";
 import { chaveSemLetra } from "../referencias/chave";
 import { paraMinusculas, pedeMinusculas } from "../referencias/minusculas";
 import type { ObraSemCitacao } from "../documento/modelo";
@@ -242,8 +243,15 @@ export default function FormularioDeReferencia({
     };
   }, [estilo, f.tipo, f.subtipo]);
 
-  /** O campo está vazio, o modelo o mostra e a pessoa já começou: ganha o ponto amarelo (R6j; antes, a faixa). */
-  const falta = (c: CampoDeTexto) => !!estilo && comecou && !c.raro && !!mostrados?.has(c.chave) && fazFalta(f.tipo, c.chave) && !f.texto[c.chave].trim();
+  /**
+   * O que falta e o que a pessoa mandou ignorar (R11b: a conta de src/referencias/faltam.ts, a mesma da etiqueta "faltam
+   * dados"). Só depois que a pessoa começa: o dado que falta ganha o ponto amarelo (R6j; antes, a faixa).
+   */
+  const conta = estilo && comecou && mostrados ? oQueFalta(f, mostrados) : null;
+  const faltamAgora = conta?.faltam ?? [];
+  const ignoradosAgora = conta?.ignorados ?? [];
+  const chavesQueFaltam = new Set(faltamAgora.map((d) => d.chave));
+  const falta = (c: CampoDeTexto) => chavesQueFaltam.has(c.chave);
   const codigos = existentes.join("\n");
   /** Os campos que faltam (com o ponto amarelo), com o nome que vai entre colchetes na referência pronta (R4b-6). */
   const faltando = principais.filter((c) => visivel(c) && falta(c)).map((c) => ({ chave: c.chave, rotulo: c.rotulo }));
@@ -273,13 +281,34 @@ export default function FormularioDeReferencia({
 
   /** O que não é um campo de texto (um papel, a obra original, uma data, o caso do tipo): o modelo não o mostra? (5f-4c) */
   const semUso = (chave: ChaveMostrada) => !!estilo && !!mostrados && !mostrados.has(chave);
-  /** O modelo mostra este dado e a pessoa já começou: o dado vazio ganha o ponto amarelo. */
-  const modeloMostra = (chave: ChaveMostrada) => !!estilo && comecou && !!mostrados?.has(chave);
   const pessoaVazia = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim());
   const dicaSemUso = <span className="fr-dica sem-uso">{SEM_USO}</span>;
 
-  const semAutor = !!estilo && comecou && f.autores.every((a) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim()));
-  const semData = !!estilo && comecou && !f.data.ano.trim() && !f.dataIncerta.trim();
+  const semAutor = chavesQueFaltam.has("autor");
+  const semData = chavesQueFaltam.has("ano");
+
+  // "Ignorar" e "Avisar de novo" (R11b): um botão troca pelo outro, e o foco vai junto (não se perde no corpo da janela).
+  const [focoNaFalta, setFocoNaFalta] = useState<"ignorar" | "avisar" | null>(null);
+  const botaoIgnorar = useRef<HTMLButtonElement>(null);
+  const botaoAvisar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!focoNaFalta) return;
+    (focoNaFalta === "ignorar" ? botaoIgnorar : botaoAvisar).current?.focus();
+    setFocoNaFalta(null);
+  }, [focoNaFalta]);
+  /** Ignora tudo o que falta agora (vale ao salvar; Cancelar desfaz). */
+  const ignorarOQueFalta = () => {
+    setF({ ...f, ignorados: [...new Set([...(f.ignorados ?? []), ...faltamAgora.map((d) => d.chave)])].sort() });
+    setFocoNaFalta("avisar");
+  };
+  /** Tira a marca do que está ignorado e à vista: volta a faltar. */
+  const avisarDeNovo = () => {
+    const tirar = new Set(ignoradosAgora.map((d) => d.chave));
+    const ficam = (f.ignorados ?? []).filter((k) => !tirar.has(k));
+    const { ignorados: _antes, ...resto } = f;
+    setF(ficam.length ? { ...resto, ignorados: ficam } : resto);
+    setFocoNaFalta("ignorar");
+  };
 
   /** "Passar para minúsculas" (5e-4): o título e o subtítulo juntos; depois de usar, "Desfazer" até a pessoa mexer neles. */
   const botaoDasMinusculas = (chave: ChaveDoCampo) => {
@@ -489,8 +518,21 @@ export default function FormularioDeReferencia({
           </>
         )}
       </p>
-      {pronta && fraseDasFaltas(faltando) ? (
-        <p className="form-ref__faltam">{fraseDasFaltas(faltando)}</p>
+      {pronta && faltamAgora.length > 0 ? (
+        <p className="form-ref__faltam">
+          <span>{fraseDasFaltas(faltamAgora)}</span>
+          <Botao ref={botaoIgnorar} variante="quieto" altura={24} aria-label={`Ignorar o que falta: ${listaDosDados(faltamAgora)}`} onClick={ignorarOQueFalta}>
+            Ignorar
+          </Botao>
+        </p>
+      ) : null}
+      {pronta && ignoradosAgora.length > 0 ? (
+        <p className="form-ref__faltam form-ref__ignorados">
+          <span>{fraseDosIgnorados(ignoradosAgora)}</span>
+          <Botao ref={botaoAvisar} variante="quieto" altura={24} aria-label={`Avisar de novo: ${listaDosDados(ignoradosAgora)}`} onClick={avisarDeNovo}>
+            Avisar de novo
+          </Botao>
+        </p>
       ) : null}
     </div>
   );
@@ -633,7 +675,7 @@ export default function FormularioDeReferencia({
               erroDe={erroDe}
               prefixo={`papeis.${papel.papel}`}
               id={id}
-              falta={doTipo && !preenchido && modeloMostra(chave)}
+              falta={chavesQueFaltam.has(chave)}
             />
             {doTipo && preenchido && semUso(chave) && dicaSemUso}
           </Fragment>
@@ -743,7 +785,7 @@ export default function FormularioDeReferencia({
       {(descricao.datasExtras ?? []).map((extra) => {
         const chave = `data:${extra.campo}` as const;
         const preenchida = !!f[extra.campo].ano.trim();
-        const falta = !preenchida && modeloMostra(chave);
+        const falta = chavesQueFaltam.has(chave);
         return (
           <fieldset key={extra.campo} className={`grupo-form ${falta ? "falta" : ""}`} data-dica={falta ? "Vazio: o modelo mostra este dado" : undefined}>
             <legend>{extra.legenda}</legend>

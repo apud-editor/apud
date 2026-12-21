@@ -518,6 +518,16 @@
 // com o aviso de sempre ("feito numa versão mais nova"), em vez de "valor que
 // não existe".
 //
+// Versão 54 (parte R11b): a obra ganha os dados que a pessoa mandou ignorar
+// ("ignorados": as chaves dos dados que faltam e que ela não tem, como
+// "paginas", "autor" ou "papel:tradutor"; o "Ignorar" do formulário e do ⋯ da
+// obra). Vazia, a lista não se grava. Não chega ao motor das referências: o
+// PDF, o Word e o Markdown saem iguais com e sem ela. Não há conversão: um
+// arquivo de antes não tem a lista e abre como está, com o mesmo PDF, o mesmo
+// Word e o mesmo Markdown (o exemplo da 53 em src/arquivos/exemplos/). A cópia
+// do modelo não muda. Um Apud de antes recusa o arquivo novo, com o aviso de
+// sempre, em vez de perder as marcas na próxima gravação.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -638,7 +648,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 53;
+export const VERSAO_DO_ARQUIVO = 54;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -2087,6 +2097,12 @@ export function conferirReferencia(v: unknown, versao: number = VERSAO_DO_ARQUIV
     if (b.dados !== undefined && (!texto(b.dados) || !b.dados)) return null;
     if (b.travada !== undefined && b.travada !== true) return null;
     if (b.soNesteTrabalho !== undefined && b.soNesteTrabalho !== true) return null;
+  }
+  // Versão 54 (R11b): os dados ignorados, uma lista de chaves sem repetir e não vazia.
+  if (v.ignorados !== undefined) {
+    const lista = v.ignorados;
+    if (versao < 54 || !Array.isArray(lista) || lista.length === 0) return null;
+    if (!lista.every((k) => texto(k) && k.trim() === k && !!k) || new Set(lista).size !== lista.length) return null;
   }
   return structuredClone(v) as unknown as Referencia;
 }

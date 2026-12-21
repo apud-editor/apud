@@ -88,7 +88,8 @@ import { useObraPelaMetade } from "./obra-pela-metade";
 import { useCtrlSDoTrabalho } from "./ctrl-s";
 import { lugarDoTrabalho, moverOsRascunhos } from "./obras/rascunho-da-obra";
 import { estiloDoFormulario } from "./estilo-do-formulario";
-import { contarObrasComFalta, obrasQueSaem } from "../referencias/faltam";
+import { contarObrasComFalta, obrasQueSaem, type DadoQueFalta } from "../referencias/faltam";
+import { ignorarOQueFaltaComAviso } from "./obras/ignorar-o-que-falta";
 import ColunaDeIcones from "./ColunaDeIcones";
 import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeNovoTrabalho, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
@@ -1160,6 +1161,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     }
   };
 
+  /**
+   * "Ignorar os dados que faltam" no ⋯ da obra (R11b): a obra ganha a marca em tudo o que falta agora e é gravada como no
+   * Salvar do formulário (a biblioteca e os outros trabalhos recebem a mudança; a obra travada fica com ela só aqui). O
+   * "Desfazer" do aviso tira só essas marcas.
+   */
+  const ignorarOQueFalta = (obra: Referencia, faltam: DadoQueFalta[]) =>
+    ignorarOQueFaltaComAviso(obra, faltam, (mudar) => {
+      const atual = referencias.current.find((x) => x.id === obra.id);
+      if (atual) salvarReferencia(mudar(atual));
+      return !!atual;
+    });
+
   /** As citações dessa fonte continuam no texto: o motor as marca como referência apagada. */
   const apagarReferencia = (id: string) => {
     referencias.current = referencias.current.filter((x) => x.id !== id);
@@ -1911,6 +1924,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               pedidoDeFormulario={pedidoDeFormulario}
               rascunhos={{ lugar: obraPelaMetade.lugar, aoMudar: obraPelaMetade.aoMudar, retomar: obraPelaMetade.retomar }}
               {...(soAsQueFaltam ? { soAsQueFaltam: { aoMostrarTodas: () => setSoAsQueFaltam(false) } } : {})}
+              aoIgnorarOQueFalta={ignorarOQueFalta}
               {...(edicao
                 ? {}
                 : {

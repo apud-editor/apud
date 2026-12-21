@@ -33,6 +33,7 @@ import type { LigacaoComABiblioteca, Referencia } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta } from "../referencias/lista";
 import { chaveLivre, chavesLegiveis, comChave } from "../referencias/chave";
 import { guardarIndice, indiceDe, type IndiceDasMarcas } from "./mesma-obra";
+import { chavesVazias, referenciaParaFormulario } from "../referencias/formulario";
 
 /**
  * De que trabalho e de que obra dele uma obra da biblioteca veio, com os dados
@@ -135,6 +136,23 @@ function ordenado(v: unknown): unknown {
 
 export const mesmosDados = (a: Referencia, b: Referencia): boolean => dadosDaObra(a) === dadosDaObra(b);
 
+/**
+ * Os dados ignorados (R11b) contam para "há algo a gravar ou a levar?" (`mesmosDados`, `dadosDaObra`): a marca passa
+ * aos outros trabalhos como qualquer mudança. Para "é a mesma obra?" (`mesmaObra`), não contam: duas obras que só
+ * diferem na marca são a mesma obra, e a diferença só na marca não aparece nas janelas de destravar e de juntar.
+ */
+const semAMarca = (r: Referencia): Referencia => {
+  const { ignorados: _ignorados, ...resto } = r;
+  return resto;
+};
+export const mesmaObra = (a: Referencia, b: Referencia): boolean => mesmosDados(semAMarca(a), semAMarca(b));
+
+/** As marcas de "ignorado" de várias obras que continuam valendo em `r` (as dos dados ainda vazios nela), em ordem. */
+export function marcasQueValem(r: Referencia, ...de: readonly Referencia[]): string[] {
+  const vazias = chavesVazias(referenciaParaFormulario(r));
+  return [...new Set(de.flatMap((o) => o.ignorados ?? []))].filter((k) => vazias.has(k)).sort();
+}
+
 /** Uma impressão digital curta dos dados da obra (o cyrb53, em base 36), para a origem não guardar a obra inteira de novo. */
 export function impressaoDosDados(r: Referencia): string {
   const texto = dadosDaObra(r);
@@ -155,8 +173,9 @@ const origemDe = (trabalho: string, r: Referencia, revisao: number): OrigemDaObr
 
 /** Os campos (de cima) em que duas obras diferem, em ordem: "titulo", "paginas", "publicacao"... */
 export function camposDiferentes(a: Referencia, b: Referencia): string[] {
-  const x = ordenado({ ...a, id: undefined, biblioteca: undefined }) as Record<string, unknown>;
-  const y = ordenado({ ...b, id: undefined, biblioteca: undefined }) as Record<string, unknown>;
+  // Os dados ignorados (R11b) não são um campo da obra: a diferença só neles não aparece.
+  const x = ordenado({ ...a, id: undefined, biblioteca: undefined, ignorados: undefined }) as Record<string, unknown>;
+  const y = ordenado({ ...b, id: undefined, biblioteca: undefined, ignorados: undefined }) as Record<string, unknown>;
   return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k])).sort();
 }
 
@@ -242,9 +261,10 @@ function apagadaPelaOrigem(b: Biblioteca, trabalho: string, r: Referencia): { co
  * dados iguais têm as mesmas marcas.
  */
 function identica(b: Biblioteca, r: Referencia, jaUsadas: ReadonlySet<string>, indice: IndiceDasMarcas = indiceDe(b)): ObraDaBiblioteca | undefined {
-  const dados = dadosDaObra(r);
+  // Os dados ignorados não contam (R11b): a obra que só difere na marca é a mesma.
+  const dados = dadosDaObra(semAMarca(r));
   const semChave = (o: Referencia) => (r.chave === undefined && o.chave !== undefined ? { ...o, chave: undefined } : o);
-  return indice.candidatasAIdentica(b.obras, r).find((o) => !jaUsadas.has(o.codigo) && dadosDaObra(semChave(o.obra)) === dados);
+  return indice.candidatasAIdentica(b.obras, r).find((o) => !jaUsadas.has(o.codigo) && dadosDaObra(semAMarca(semChave(o.obra))) === dados);
 }
 
 /**
@@ -389,7 +409,8 @@ export function oQueMudouNaBiblioteca(b: Biblioteca, referencias: readonly Refer
   for (const r of referencias) {
     if (!r.biblioteca || r.biblioteca.soNesteTrabalho) continue;
     const destino = destinoDoCodigo(b, r.biblioteca.codigo);
-    if (destino.tipo !== "obra" || mesmosDados(destino.obra.obra, r)) continue;
+    // A diferença só nos dados ignorados (R11b) não é mostrada: ao destravar, a marca segue como qualquer mudança.
+    if (destino.tipo !== "obra" || mesmaObra(destino.obra.obra, r)) continue;
     saida.push({ obra: r.id, naBiblioteca: destino.obra, campos: camposDiferentes(r, destino.obra.obra) });
   }
   return saida;
@@ -767,7 +788,12 @@ export function juntarNaBiblioteca(b: Biblioteca, sai: string, fica: string, ago
   const daQueFica = obraDaBiblioteca(b, fica);
   if (!daQueSai || !daQueFica || sai === fica) return b;
   let nova: ObraDaBiblioteca = daQueFica;
-  if (dados && !mesmosDados(daQueFica.obra, dados)) nova = { ...nova, revisao: nova.revisao + 1, modificadaEm: agora, obra: paraABiblioteca(dados, fica) };
+  // Os dados ignorados (R11b): ficam as marcas das duas obras dos dados que continuam vazios na obra que fica.
+  const juntada = dados ?? daQueFica.obra;
+  const marcas = marcasQueValem(juntada, daQueFica.obra, daQueSai.obra, juntada);
+  const { ignorados: _antes, ...semMarcas } = juntada;
+  const comMarcas: Referencia = marcas.length ? { ...semMarcas, ignorados: marcas } : semMarcas;
+  if (!mesmosDados(daQueFica.obra, comMarcas)) nova = { ...nova, revisao: nova.revisao + 1, modificadaEm: agora, obra: paraABiblioteca(comMarcas, fica) };
   for (const origem of daQueSai.origens ?? []) nova = comOrigem(nova, origem);
   const juntadas = Object.fromEntries(Object.entries(b.juntadas ?? {}).map(([de, para]) => [de, para === sai ? fica : para]));
   juntadas[sai] = fica;

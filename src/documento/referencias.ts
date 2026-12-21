@@ -438,6 +438,18 @@ export interface Referencia {
    * Nunca chega ao motor das referências: não muda o PDF nem o Word.
    */
   biblioteca?: LigacaoComABiblioteca;
+  /**
+   * Os dados que a pessoa mandou ignorar (R11b, versão 54 do .apud e 7 da
+   * biblioteca): o "Ignorar" do formulário e do ⋯ da obra. Cada chave é um
+   * dado que a obra não tem e que não deve mais aparecer como "falta": a chave
+   * do campo no formulário ("paginas", "publicacao.numero"), "autor", "ano",
+   * um papel ("papel:tradutor") ou uma data ("data:dataDoJulgamento"). Em
+   * ordem, sem repetir e só com o que continua vazio (preencher um dado tira a
+   * marca); vazia, não se grava. É da obra: vale em todos os trabalhos e em
+   * todas as normas. Nunca chega ao motor das referências nem aos arquivos de
+   * obras exportados: não muda o PDF, o Word nem o Markdown.
+   */
+  ignorados?: string[];
 }
 
 /**

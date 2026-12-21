@@ -9,7 +9,7 @@ import type { Referencia } from "../documento/modelo";
 import type { MarcasDasObras } from "../referencias/marcas";
 import { NOME_DA_MARCA, situacaoDaObra } from "../referencias/marcas";
 import { avisoDeApagar, resumoDaReferencia } from "../referencias/lista";
-import { faltamDadosDaObra, obraSai } from "../referencias/faltam";
+import { oQueFaltaNaObra, obraSai, type DadoQueFalta } from "../referencias/faltam";
 import type { ObraSemCitacao } from "../documento/modelo";
 import type { PedacoDaLista } from "../citacoes/lista";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
@@ -56,6 +56,8 @@ interface Props {
   trabalhoTravado?: boolean;
   /** "Pôr na biblioteca" (R6j): a obra "só neste trabalho" volta a ela. */
   aoPorNaBiblioteca?: (id: string) => void;
+  /** "Ignorar os dados que faltam" (R11b), no ⋯ da obra com a etiqueta: o que falta agora, para marcar e dizer no aviso. */
+  aoIgnorarOQueFalta?: (obra: Referencia, faltam: DadoQueFalta[]) => void;
 }
 
 /** A referência da obra como sai na lista do modelo (nula enquanto não chega, ou sem estilo). */
@@ -75,15 +77,18 @@ function useReferenciaPronta(obra: Referencia, estilo?: EstiloDoFormulario): Ped
   return pronta;
 }
 
-/** Quais obras faltam dados (a conta é assíncrona: o estilo do trabalho é quem diz o que o modelo usa). */
-export function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlySet<string> {
-  const [faltam, setFaltam] = useState<ReadonlySet<string>>(new Set());
+/**
+ * As obras com a etiqueta "faltam dados", com o que falta em cada uma (a conta é assíncrona: o estilo do trabalho é quem diz
+ * o que o modelo usa). A conta é a de src/referencias/faltam.ts (R11b): o que a pessoa mandou ignorar não conta.
+ */
+export function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlyMap<string, DadoQueFalta[]> {
+  const [faltam, setFaltam] = useState<ReadonlyMap<string, DadoQueFalta[]>>(new Map());
   useEffect(() => {
-    if (!estilo) return setFaltam(new Set());
+    if (!estilo) return setFaltam(new Map());
     let viva = true;
-    Promise.all(obras.map((o) => faltamDadosDaObra(o, estilo).then((f) => (f ? o.id : null)))).then(
-      (ids) => viva && setFaltam(new Set(ids.filter((i): i is string => i !== null))),
-      () => viva && setFaltam(new Set()),
+    Promise.all(obras.map((o) => oQueFaltaNaObra(o, estilo).then((c) => (c.faltam.some((d) => d.etiqueta) ? ([o.id, c.faltam] as const) : null)))).then(
+      (pares) => viva && setFaltam(new Map(pares.filter((p): p is readonly [string, DadoQueFalta[]] => p !== null))),
+      () => viva && setFaltam(new Map()),
     );
     return () => {
       viva = false;
@@ -145,7 +150,7 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
   );
 }
 
-export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, abertaInicial, soAsQueFaltam }: Props) {
+export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, abertaInicial, soAsQueFaltam }: Props) {
   const [aberta, setAberta] = useState<string | null>(abertaInicial ?? null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
@@ -218,6 +223,7 @@ export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nos
             ...(aoMarcar && vezes === 0 ? { marca: { atual: marcas[r.id], aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(r.id, m) } } : {}),
             ...(aoForaDaLista && vezes > 0 ? { foraDaLista: { fora: foraDaLista.includes(r.id), aoMudar: (f: boolean) => aoForaDaLista(r.id, f) } } : {}),
             ...(aoPorNaBiblioteca && r.biblioteca?.soNesteTrabalho ? { aoPorNaBiblioteca: () => aoPorNaBiblioteca(r.id) } : {}),
+            ...(aoIgnorarOQueFalta && faltam.has(r.id) ? { aoIgnorarOQueFalta: () => aoIgnorarOQueFalta(r, faltam.get(r.id)!) } : {}),
             aoApagar: () => setApagando(r.id),
             rotuloDeApagar: "Tirar deste trabalho…",
           }).flatMap((i): ItemDoMenu[] => {

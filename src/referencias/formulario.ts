@@ -741,6 +741,11 @@ export interface Formulario {
    * tela o mostra na linha do que está guardado com a obra, cada campo com um "×" (`dadosGuardados`).
    */
   semForma?: Record<string, unknown>;
+  /**
+   * Os dados que a pessoa mandou ignorar (R11b): o "Ignorar" da linha "Faltam: …". Ao salvar, fica só o que continua
+   * vazio e é do tipo (`ignoradosQueValem`). Um rascunho de antes da R11b não tem.
+   */
+  ignorados?: string[];
 }
 
 export const pessoaVazia = (): AutorNoFormulario => ({ tipo: "pessoa", sobrenome: "", prenomes: "" });
@@ -852,7 +857,36 @@ export function referenciaParaFormulario(r: Referencia): Formulario {
   f.dataOriginal = dataNoFormulario(r.original?.data);
   f.textoPronto = r.textoPronto ? textoDaReferenciaAMao(r.textoPronto) : "";
   if (r.semForma && Object.keys(r.semForma).length) f.semForma = structuredClone(r.semForma);
+  if (r.ignorados?.length) f.ignorados = [...r.ignorados];
   return f;
+}
+
+// ---------------------------------------------------------------------------
+// Os dados ignorados (R11b)
+
+/** As chaves dos dados que podem faltar nesta obra e estão vazios: o autor, o ano, os campos do tipo, os papéis abertos e as datas do tipo. */
+export function chavesVazias(f: Formulario): Set<string> {
+  const vazias = new Set<string>();
+  const nomeVazio = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim());
+  if (f.autores.every(nomeVazio)) vazias.add("autor");
+  for (const c of camposDoTipo(f.tipo, f.subtipo)) if (!f.texto[c.chave].trim()) vazias.add(c.chave);
+  for (const p of papeisDoTipo(f.tipo, f.subtipo)) {
+    const linhas = f.papeis[p.papel] ?? (papelEhEssencial(p, f.subtipo) ? [] : undefined);
+    if (linhas && linhas.every(nomeVazio)) vazias.add(`papel:${p.papel}`);
+  }
+  if (!f.data.ano.trim() && !f.dataIncerta.trim()) vazias.add("ano");
+  for (const extra of DESCRICAO_DOS_TIPOS[f.tipo].datasExtras ?? []) if (!f[extra.campo].ano.trim()) vazias.add(`data:${extra.campo}`);
+  return vazias;
+}
+
+/**
+ * As marcas de "ignorado" que continuam valendo: as dos dados ainda vazios e do tipo da obra, em ordem e sem repetir.
+ * Preencher um dado tira a marca dele; trocar de tipo tira a dos dados que o tipo novo não tem (R11b).
+ */
+export function ignoradosQueValem(f: Formulario): string[] {
+  if (!f.ignorados?.length) return [];
+  const vazias = chavesVazias(f);
+  return [...new Set(f.ignorados)].filter((k) => vazias.has(k)).sort();
 }
 
 /**
@@ -1196,6 +1230,8 @@ const CHAVES_DO_FORMULARIO = new Set<string>([
   "dataDoJulgamento",
   "dataDoDeposito",
   "textoPronto",
+  // R11b: as marcas de "ignorado" voltam conferidas (`ignoradosQueValem`), e não como a obra as tinha.
+  "ignorados",
   ...CAMPOS_DE_TEXTO.filter((k) => !k.includes(".")),
 ]);
 
@@ -1354,6 +1390,8 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
     };
   }
   if (f.semForma && Object.keys(f.semForma).length) referencia.semForma = f.semForma;
+  const ignorados = ignoradosQueValem(f);
+  if (ignorados.length) referencia.ignorados = ignorados;
 
   const conferida = conferirReferencia(referencia);
   if (!conferida) return { ok: false, erros: [{ campo: "", mensagem: "O Apud não conseguiu aceitar esta obra. Confira os campos." }] };
