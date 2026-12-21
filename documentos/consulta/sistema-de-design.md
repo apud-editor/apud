@@ -62,10 +62,10 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `sobre-principal` | #ffffff | #141414 | Letra e desenho sobre `principal`. |
 | `principal-hover` | #383838 | #ffffff | `principal` com o mouse em cima. |
 | `mel` | #e8a200 | #f4b92a | Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. |
-| `citacao` | #845502 | #eac26b | Mel escuro. **A letra** da citação no texto (era o fundo até a R10e). Só para citação. |
+| `citacao` | #845502 | #d9b25b | Mel escuro. **A letra** da citação no texto (era o fundo até a R10e). Só para citação. |
 | `citacao-marcada` | #fcebb6 | #504019 | Mel claro. O fundo da citação com o mouse em cima ou selecionada. Só para citação. |
 | `moldura-do-bloco` | #bebebe | #585858 | Neutra. A moldura de 1 px do bloco selecionado. |
-| `mudou` | #845502 | #eac26b | Mel escuro, igual a `citacao`. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. |
+| `mudou` | #845502 | #d9b25b | Mel escuro, igual a `citacao`. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. |
 | `halo` | rgba(20, 20, 20, 0.10) | rgba(255, 255, 255, 0.14) | O halo de 3 px do campo com o cursor. |
 | `marcado` | #ececec | #323232 | Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em `texto`. |
 | `hover` | #f4f4f4 | #2a2a2a | Passar o mouse; a faixa da escolha entre poucas. |
@@ -73,7 +73,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `hover-linha` | #fafafa | #232323 | Passar o mouse numa linha de lista. |
 | `escolhida` | #ffffff | #444444 | O escolhido em relevo, na escolha entre poucas. |
 | `etiqueta` | #ececec | #323232 | Etiqueta neutra, marca de estado e o número da nota de rodapé. |
-| `selecao` | #dedede | #4c4c4c | O texto selecionado com o mouse ou o teclado. Neutra de propósito: em mel, as citações sumiriam dentro da seleção. |
+| `selecao` | #dedede | #424242 | O texto selecionado com o mouse ou o teclado. Neutra de propósito: em mel, as citações sumiriam dentro da seleção. |
 | `moldura-previa` | #ececec | #101010 | Em volta da página, na Prévia. |
 | `atras-da-folha` | #f3f3f3 | #1a1a1a | Atrás da folha, em Novo trabalho. |
 | `folha` | #ffffff | #ffffff | Branca nos dois temas. |
@@ -112,7 +112,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 **As regras de uso**
 
 - **Texto:** todo par de letra da tabela passa de 4,5:1 nos dois temas, menos `foco-outros` e `foco-citacao-fora`, de propósito (no modo foco, a hierarquia vale mais que o contraste fora da frase do cursor). O teste `src/tema/kit-tinta-e-mel.test.ts` confere.
-- **O mel perto de 2:1 no claro, de propósito:** por isso ele nunca é o único jeito de saber algo (onde você está também fica em peso 600; a citação é só a letra em mel escuro, peso 500, e o fundo aparece com o mouse).
+- **O mel perto de 2:1 no claro, de propósito:** por isso ele nunca é o único jeito de saber algo (onde você está também leva o fundo `marcado` e o peso 600 (R10e: no claro o traço tem só 2,2:1, e o negrito não distingue entre vizinhos também em negrito); a citação é só a letra em mel escuro, peso 500, e o fundo aparece com o mouse).
 - **Bordas:** `borda` em campo, botão e círculo, porque ali a borda sozinha mostra onde fica o controle (3:1 ou mais). `linha` e `linha-leve` só separam.
 - **O tema escuro** troca cada cor pelo par dela. No escuro, o botão principal é claro com a letra escura (`sobre-principal`), e o vermelho também.
 - **Sobre a folha branca** (a página da Prévia, as prévias de Trabalhos, a folha de Novo trabalho, a amostra das Configurações, as miniaturas da logo) **valem sempre as cores do claro**, também no tema escuro. A lista das folhas mora num lugar só: o seletor do tema claro, no `src/tema/tema.css`; o teste confere que toda regra com o fundo `folha` está nela.
@@ -127,7 +127,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | "Exportar…" no cabeçalho | Continua o botão principal: tinta com letra branca no claro, claro com letra escura no escuro |
 | Letra de ação com ícone ou sem fundo ("+ Adicionar", "Voltar ao do modelo", "Desfazer" no aviso, "Conferir ›") | `texto`, peso 600 |
 | Ligação ("6 trabalhos" na Biblioteca, nos Modelos e no Editor de modelo; o endereço no "Sobre") | `texto`, peso 600, com sublinhado de 2 px em `quebra` (em `texto` com o mouse em cima), a 4 px da letra |
-| Onde você está: o título na Estrutura, o assunto nas Configurações, a regra no Editor de modelo | Sem fundo. Letra em `texto`, peso 600, e um traço de mel encostado na beirada esquerda da gaveta ou da janela: 3 px de largura, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas (2 px) |
+| Onde você está: o título na Estrutura, o assunto nas Configurações, a regra no Editor de modelo | Fundo `marcado` (`hover-marcado` com o mouse em cima, R10e), letra em `texto`, peso 600, e um traço de mel encostado na beirada esquerda da gaveta ou da janela: 3 px de largura, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas (2 px) |
 | A aba atual na barra do alto (Trabalhos, Modelos, Biblioteca) | Sem fundo, letra em `texto` e peso 600, com o traço de mel de 3 px embaixo, encostado na linha da barra |
 | Item marcado num menu (com o ✓), botão ligado da barra e da tira da direita, selo do modelo, "Neste trabalho" / "Biblioteca", "Ver elementos" ligado | Fundo `marcado`, letra e ícone em `texto` |
 | A citação no texto | **Só a letra** em `citacao` (mel escuro), peso 500, sem fundo. Com o mouse em cima: fundo `citacao-marcada`. Selecionada, com a janelinha aberta: o mesmo fundo e contorno de 1,5 px em `mel`. Dentro da palavra atual do Localizar, a letra fica em `texto` |
@@ -152,7 +152,7 @@ O que não estiver na tabela se julga pelo papel: se a pessoa aperta, é tinta; 
 | Sinal | Quer dizer |
 | --- | --- |
 | Só o valor em `mudou` (mel escuro) e peso 700; o ⚙ do bloco em `mudou`; "Na ABNT: …" em `texto-2` ao lado, onde cabe | O que você mudou (diferente do modelo). Não é erro |
-| Sem fundo, letra em `texto` e peso 600, com o traço de mel na beirada | Onde você está |
+| Fundo `marcado`, letra em `texto` e peso 600, com o traço de mel na beirada (a aba do alto fica sem fundo) | Onde você está |
 | Fundo `marcado` com a letra em `texto` (com o ✓ numa linha de menu) | O que está marcado |
 | O botão `escolhida` (branco no claro) em relevo dentro da faixa `hover`; o interruptor em `principal` quando ligado | Uma escolha entre poucas; liga e desliga |
 | Letra em `texto` e peso 600, sem fundo | Uma ação. A ação principal é o botão `principal` cheio, um só por peça |

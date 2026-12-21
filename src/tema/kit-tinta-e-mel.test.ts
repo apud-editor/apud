@@ -126,7 +126,7 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
     expect(css).toMatch(/\.ap-escolha-descrita__circulo \{[^}]*border: 5px solid var\(--principal\)/);
   });
 
-  it("onde você está leva o traço de mel e o peso 600 (o mel perto de 2:1 nunca é o único jeito de saber)", () => {
+  it("onde você está leva o traço de mel, o peso 600 e (nas listas do lado) o fundo `marcado` (o mel perto de 2:1 nunca é o único jeito de saber)", () => {
     for (const [arquivo, seletor] of [
       ["src/estilo/moldura.css", ".md-estrutura__item[data-marcado]"],
       ["src/estilo/configuracoes.css", ".cfg-assunto[data-aberto]"],
@@ -136,7 +136,13 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
       const rs = regras(readFileSync(arquivo, "utf-8"));
       const propria = rs.find((r) => r.seletor === seletor);
       expect(propria?.corpo, seletor).toMatch(/font-weight: 600/);
-      expect(propria?.corpo, seletor).not.toMatch(/background/);
+      // R10e: nas três listas do lado o item atual ganha o fundo `marcado`; a aba do alto fica sem fundo.
+      if (seletor.startsWith(".tt-barra__aba")) expect(propria?.corpo, seletor).not.toMatch(/background/);
+      else {
+        expect(propria?.corpo, seletor).toMatch(/background: var\(--marcado\)/);
+        const hover = rs.find((r) => r.seletor.startsWith(`${seletor}:hover`));
+        expect(hover?.corpo, `${seletor}: o mouse em cima`).toMatch(/background: var\(--hover-marcado\)/);
+      }
       const traco = rs.find((r) => r.seletor === `${seletor}::before` || r.seletor === `${seletor}::after`);
       expect(traco?.corpo, `${seletor}: o traço`).toMatch(/background: var\(--mel\)/);
       expect(traco?.corpo, `${seletor}: o traço`).toMatch(/(width|height): 3px/);

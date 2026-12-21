@@ -270,10 +270,10 @@
   --sobre-principal: #141414; /* Letra e desenho sobre principal. */
   --principal-hover: #ffffff; /* principal com o mouse em cima. */
   --mel: #f4b92a; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
-  --citacao: #eac26b; /* Mel. A letra da citação no texto (mel escuro). Só para citação. */
+  --citacao: #d9b25b; /* Mel. A letra da citação no texto (mel escuro). Só para citação. */
   --citacao-marcada: #504019; /* Mel. O fundo claro da citação com o mouse em cima ou selecionada. Só para citação. */
   --moldura-do-bloco: #585858; /* Neutra. A moldura de 1 px do bloco selecionado. */
-  --mudou: #eac26b; /* Mel escuro, igual a citacao. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. */
+  --mudou: #d9b25b; /* Mel escuro, igual a citacao. Só em dois lugares: a letra do valor que a pessoa mudou (e o ⚙ do bloco mudado), e a citação da frase atual no modo foco. */
   --halo: rgba(255, 255, 255, 0.14); /* O halo de 3 px do campo com o cursor. */
   --marcado: #323232; /* Neutro. Item marcado num menu, botão ligado da barra, selo do modelo, aba da coluna. Letra em texto. */
   --hover: #2a2a2a; /* Passar o mouse; a faixa da escolha entre poucas. */
@@ -281,7 +281,7 @@
   --hover-linha: #232323; /* Passar o mouse numa linha de lista. */
   --escolhida: #444444; /* O escolhido em relevo, na escolha entre poucas. */
   --etiqueta: #323232; /* Etiqueta neutra, marca de estado e o número da nota de rodapé. */
-  --selecao: #4c4c4c; /* O texto selecionado com o mouse ou o teclado. Neutra de propósito: em mel, as citações sumiriam dentro da seleção. */
+  --selecao: #424242; /* O texto selecionado com o mouse ou o teclado. Neutra de propósito: em mel, as citações sumiriam dentro da seleção. */
   --moldura-previa: #101010; /* Em volta da página, na Prévia. */
   --atras-da-folha: #1a1a1a; /* Atrás da folha, em Novo trabalho. */
   --folha: #ffffff; /* Branca nos dois temas. */

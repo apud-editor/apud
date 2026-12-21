@@ -206,11 +206,15 @@
   color: var(--texto);
   font-weight: 600;
 }
-/* Onde você está (etapa 10): sem fundo, letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da coluna
+/* Onde você está (etapa 10; fundo `marcado` na R10e): letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da coluna
    (a lista tem 8 px de margem). */
 .em-item[data-marcado] {
+  background: var(--marcado);
   color: var(--texto);
   font-weight: 600;
+}
+.em-item[data-marcado]:hover:not(:disabled) {
+  background: var(--hover-marcado);
 }
 .em-item[data-marcado]::before {
   content: "";

@@ -508,11 +508,15 @@
 .md-estrutura__item:hover {
   background: var(--hover);
 }
-/* Onde você está (etapa 10): sem fundo, letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da gaveta
+/* Onde você está (etapa 10; fundo `marcado` na R10e): letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da gaveta
    (3 px, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas). A lista tem 8 px de margem. */
 .md-estrutura__item[data-marcado] {
+  background: var(--marcado);
   color: var(--texto);
   font-weight: 600;
+}
+.md-estrutura__item[data-marcado]:hover {
+  background: var(--hover-marcado);
 }
 .md-estrutura__item[data-marcado]::before {
   content: "";
