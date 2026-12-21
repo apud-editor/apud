@@ -1,7 +1,7 @@
-// O ícone do programa (R10b, etapa 10, o kit "tinta e mel"): o "papel". Uma folha clara de cantos redondos, sem borda,
+// O ícone do programa (R10b, etapa 10, o kit "tinta e mel"; maior na R10d): o "papel". Uma folha clara de cantos redondos, sem borda,
 // solta do fundo por uma sombra leve, com o favo de mel e a abelha de tinta. O desenho do favo é o de
 // src/marca/desenho.ts, sem redesenhar. Três desenhos, pelo tamanho: o grande (acima de 64 px) e o médio (de 32 a 64 px),
-// na grade de 1024, e o pequeno (16, 20 e 24 px), na grade de 16, com a sombra virando um fio de 1 px.
+// na grade de 1024, e o pequeno (16, 20 e 24 px), na grade de 16, com a sombra virando só o fio de baixo. A folha ocupa 97% do quadro e o favo 83% (R10d).
 //
 // Gera de uma vez: src-tauri/icons/ (os PNG, o icon.ico, o icon.icns, os Square… e o StoreLogo) e public/favicon.ico.
 // As cores são as mesmas nos dois temas do Windows. O mel é um só: o `--mel` do tema claro (um teste confere).
@@ -35,15 +35,15 @@ export function desenhoDoTamanho(lado: number): Desenho {
 
 const MEDIDAS = {
   grande: {
-    baixo: { x: 50, y: 50, l: 924, a: 928, rx: 206, opacidade: 0.34, desfoque: 16 },
-    volta: { x: 44, y: 24, l: 936, a: 936, rx: 206, opacidade: 0.28, desfoque: 7 },
-    favo: "translate(512 497) scale(0.8958) translate(-512 -517)",
+    baixo: { x: 18, y: 24, l: 988, a: 988, rx: 218, opacidade: 0.34, desfoque: 9 },
+    volta: { x: 14, y: 8, l: 996, a: 992, rx: 218, opacidade: 0.3, desfoque: 5 },
+    favo: "translate(512 504) scale(1.13) translate(-512 -517)",
     raio: ABELHA.r,
   },
   medio: {
-    baixo: { x: 42, y: 46, l: 940, a: 944, rx: 210, opacidade: 0.4, desfoque: 18 },
-    volta: { x: 36, y: 20, l: 952, a: 952, rx: 210, opacidade: 0.5, desfoque: 12 },
-    favo: "translate(512 501) scale(1.0041) translate(-512 -517)",
+    baixo: { x: 18, y: 28, l: 988, a: 986, rx: 218, opacidade: 0.45, desfoque: 10 },
+    volta: { x: 14, y: 8, l: 996, a: 990, rx: 218, opacidade: 0.5, desfoque: 8 },
+    favo: "translate(512 504) scale(1.13) translate(-512 -517)",
     raio: 58.4,
   },
 } as const;
@@ -69,10 +69,9 @@ export function svgGrandeOuMedio(qual: "grande" | "medio"): string {
 export function svgPequeno(): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">` +
-    `<rect width="16" height="16" rx="3.5" fill="${SOMBRA}" opacity="0.15"/>` +
-    `<rect x="1" y="1" width="14" height="14" rx="2.5" fill="${FOLHA}"/>` +
-    `<path d="M2 15h12v.5q0 .5-1.5.5h-9Q2 16 2 15.5z" fill="${SOMBRA}" opacity="0.22"/>` +
-    `<path d="M6 2h6v2H6z M2 5h12v2H2z M2 8h12v2H2z M4 11h4v2H4z" fill="${MEL}"/>` +
+    `<rect width="16" height="16" rx="3.5" fill="${SOMBRA}" opacity="0.34"/>` +
+    `<rect width="16" height="15" rx="3.5" fill="${FOLHA}"/>` +
+    `<path d="M5 2h7v2H5z M2 5h12v2H2z M1 8h14v2H1z M3 11h5v2H3z" fill="${MEL}"/>` +
     `<path d="M10 11h2v2h-2z" fill="${TINTA}"/></svg>`
   );
 }

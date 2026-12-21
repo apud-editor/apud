@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { CAIXA_DO_FAVO } from "../src/marca/desenho";
 import {
   FOLHA,
   MEL,
@@ -70,9 +71,23 @@ describe("o ícone do programa", () => {
       expect(svg).toContain('fill="#4a3a10"');
       expect(svg).not.toContain("stroke=");
     }
-    expect(svgGrandeOuMedio("grande")).toContain("translate(512 497) scale(0.8958) translate(-512 -517)");
-    expect(svgGrandeOuMedio("medio")).toContain("translate(512 501) scale(1.0041) translate(-512 -517)");
+    expect(svgGrandeOuMedio("grande")).toContain("translate(512 504) scale(1.13) translate(-512 -517)");
+    expect(svgGrandeOuMedio("medio")).toContain("translate(512 504) scale(1.13) translate(-512 -517)");
     expect(svgGrandeOuMedio("medio")).toContain('r="58.4"');
+  });
+
+  it("R10d: a folha ocupa ao menos 96% do quadro (100% no pequeno) e o favo ao menos 82%", () => {
+    for (const qual of ["grande", "medio"] as const) {
+      const svg = svgGrandeOuMedio(qual);
+      const folha = Number(/<rect x="14" y="8" width="(\d+)"[^>]*fill="#fffdf7"/.exec(svg)?.[1]);
+      expect(folha / 1024).toBeGreaterThanOrEqual(0.96);
+      const escala = Number(/scale\(([\d.]+)\)/.exec(svg)?.[1]);
+      expect((CAIXA_DO_FAVO.largura * escala) / 1024).toBeGreaterThanOrEqual(0.82);
+    }
+    const p = svgPequeno();
+    expect(p).toContain('<rect width="16" height="15" rx="3.5" fill="#fffdf7"/>');
+    expect(14 / 16).toBeGreaterThanOrEqual(0.82); // o favo vai de x=1 a x=15
+    expect(p).toContain("M1 8h14v2H1z");
   });
 
   it("montarIco e montarIcns guardam o que recebem", () => {
