@@ -126,7 +126,7 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
     >
       <div className="sb">
         <div className="sb-marca">
-          <Logo altura={34} titulo="apud" />
+          <Logo altura={34} comEditor />
         </div>
         <p className="sb-apoio">Editor de texto acadêmico: você escreve o conteúdo, e o modelo aplica a norma.</p>
         {/* A versão e o instalador (W27): texto que se seleciona, e o "Copiar" para mandar a quem pergunta. */}

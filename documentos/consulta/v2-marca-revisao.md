@@ -15,6 +15,7 @@ Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235f
 ## A regra da marca, kit v3 "tinta e mel" (aprovada pelo Francisco em 20/12/2026)
 - **Entra:** o favo é de mel; o nome "apud" é de tinta, e branco no escuro. O mel é a cor da marca, e a tinta, a da letra.
 - **Continua:** o desenho do favo e do nome, sem mexer (`src/marca/desenho.ts`); a abelha é o ponto, uma só por tela, sem asas, listras nem carinha; o movimento.
+- **A palavra "editor" (R12b, decisão do Francisco, 21/12/2026):** em Outfit Regular, como desenho, em cinza (`--texto-2`, nunca mel), pequena, embaixo do nome, alinhada à direita com o fim do "d". Entra só nas versões grandes do logo (hoje, a janela "Sobre o Apud Editor"); o cabeçalho do programa fica só com "apud".
 - **A abelha:** junto do favo, de tinta (branca no escuro); sozinha, de mel.
 - **Um mel só:** `#e8a200` no claro e `#f4b92a` no escuro, no logo, nas animações, no "Salvo" e nos ícones. Nenhum outro amarelo entra na marca. O teste `scripts/icones.test.ts` confere que o roteiro dos ícones usa o mesmo `mel` do tema.
 - **Por fundo:** no claro, favo de mel, nome e abelha de tinta (`#201e19`); no escuro, favo no mel do escuro, nome e abelha brancos; sobre o mel ou numa cor só, tudo em tinta (ou tudo em branco, sobre foto escura). O nome nunca vai em mel, e branco sobre mel não pode (2,2:1).
