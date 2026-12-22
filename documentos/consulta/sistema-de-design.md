@@ -391,6 +391,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Um cartão no canto de baixo, à direita, 16 px acima da barra de estado: `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, 44 px de altura.
 - O texto, a ação em `texto` e peso 600, e o ✕. No máximo duas ações.
 - Some em 8 s; espera com o mouse ou o foco nele. Um erro só some pelo ✕.
+- **O aviso de uma espera (R12c, `espera`):** o carregando pequeno antes do texto ("Baixando a versão nova"), sem ação. Não some em 8 s: sai quando a espera acaba, ou pelo ✕. Com o carregando à vista, o texto vai sem as reticências, como nas outras esperas.
 - Fica acima da moldura da tela de escrita (o cabeçalho, a barra, a tira de ícones, as gavetas e a Prévia) e abaixo do véu das janelas (`--camada-aviso`; na R6g se viu que a tira escondia o ✕ do aviso).
 
 - **No código (R5e-2):** `src/pecas/Aviso.tsx` (`Aviso`, `avisar()` e `LugarDosAvisos`), estilo em `src/estilo/pecas-aviso.css`.

@@ -70,13 +70,21 @@
 .pf-linha--interruptor .ap-interruptor {
   margin-inline: calc(var(--esp-8) * -1);
 }
-/* O interruptor com o "?" ao lado (R12c): o interruptor ocupa a linha, e o "?" fica no fim. */
+/* O interruptor com o "?" (R12c): o "?" fica colado ao nome, como no e-mail do Crossref, e o interruptor alinhado aos
+   outros. A caixa de marcar cobre a linha inteira; o "?" vem depois dela, por cima, e tem o seu clique. */
 .pf-linha--com-ajuda {
-  gap: var(--esp-4);
+  position: relative;
+  gap: 0;
 }
 .pf-linha--com-ajuda .ap-interruptor {
-  flex: 1;
-  margin-left: calc(var(--esp-8) * -1);
+  display: contents;
+}
+.pf-linha--com-ajuda .ap-ajuda {
+  position: relative;
+}
+.pf-linha--com-ajuda .ap-interruptor__trilho {
+  order: 1;
+  margin-left: auto;
 }
 .pf-linha--pasta {
   flex-wrap: wrap;

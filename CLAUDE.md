@@ -57,6 +57,8 @@ Todo PR leva, junto com o código:
 - Um PR por parte (ou subparte), a partir do `main` atualizado.
 - Se um PR depende de outro e o de baixo já entrou, refazer o de cima sobre o `main` e rodar tudo de novo antes do merge.
 - O Claude faz o merge só depois do "sim" do Francisco **e** com os testes verdes. Ele sempre pergunta antes.
+- **Cada merge chega logo ao computador do Francisco** (o canal de teste), e só ele libera uma versão para as pessoas, pelo botão "Liberar versão" (`documentos/consulta/atualizacoes.md`).
+- **Mudança em `.github/workflows` vai em destaque no PR, com o motivo:** essas receitas publicam o que o programa instala.
 
 ## Decisões que o Claude toma sozinho e as que pergunta
 - **Normas, na dúvida:** seguir a mais recente (NBR 6023:2025, NBR 10520:2023, APA 7ª edição) sem perguntar e registrar a escolha no estado da parte.

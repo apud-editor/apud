@@ -608,6 +608,11 @@ function GrupoDosAvisos() {
           <Aviso texto="Não deu para salvar o trabalho. Confira o espaço do disco." erro aoFechar={NADA} emPalco />
         </Palco>
       </Linha>
+      <Linha titulo="Aviso de uma espera: o carregando pequeno; sai quando a espera acaba, ou pelo ✕">
+        <Palco tamanho="aviso">
+          <Aviso texto="Baixando a versão nova" espera aoFechar={NADA} emPalco />
+        </Palco>
+      </Linha>
       <Linha titulo="De verdade (8 s; o mouse ou o foco o seguram; um novo toma o lugar do anterior)">
         <div className="ap-galeria__estados">
           <Botao
