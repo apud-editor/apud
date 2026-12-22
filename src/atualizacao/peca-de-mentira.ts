@@ -1,10 +1,10 @@
 // Só no `npm run dev`: uma atualização de mentira, para ver e fotografar as telas no navegador. No console:
-// localStorage.setItem("apud:previa:atualizacao", "nova") (ou "em-dia", "sem-internet", "nao-confere") e recarregar.
+// localStorage.setItem("apud:atualizacao-de-mentira", "nova") (ou "em-dia", "sem-internet", "nao-confere") e recarregar.
 
 import type { PecaDeAtualizacao } from "./atualizador";
 
 export function pecaDeMentira(): PecaDeAtualizacao | null {
-  const caso = typeof localStorage === "undefined" ? null : localStorage.getItem("apud:previa:atualizacao");
+  const caso = typeof localStorage === "undefined" ? null : localStorage.getItem("apud:atualizacao-de-mentira");
   if (!caso) return null;
   const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
   return {
