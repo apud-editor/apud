@@ -29,6 +29,8 @@ export interface NormaDoTrabalho {
    * trabalho. Num estilo importado dependente (4a-3), é o pai, que é quem monta.
    */
   csl: string;
+  /** O mesmo estilo, sem as mudanças que o modelo pede por cima: o que "como no estilo" quer dizer (R14f, citacoes/valor-do-estilo.ts). */
+  cslDoEstilo: string;
   /** O idioma dos termos do CSL do trabalho ("pt-BR", "en-US"...; 3n-3a). */
   idioma: string;
   /** O estilo é importado de uma revista ou universidade (4a-3), e não um dos do Apud. */
@@ -84,7 +86,7 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   // modelo, que valem por cima (as palavras pedidas vão para o bloco do idioma).
   const noIdioma = traduzido.traducao ? estiloNoIdioma(comAsRegras, doIdioma.csl, traduzido.traducao.naTabela, traduzido.traducao.dataCompleta) : comAsRegras;
   const csl = aplicarMudancasDoModelo(noIdioma, perfil, doIdioma.csl);
-  return { modelo, perfil, csl, idioma: doIdioma.csl, estiloImportado: estilo.importado, problemas, avisos };
+  return { modelo, perfil, csl, cslDoEstilo: noIdioma, idioma: doIdioma.csl, estiloImportado: estilo.importado, problemas, avisos };
 }
 
 /**

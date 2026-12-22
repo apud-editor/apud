@@ -320,6 +320,10 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **W3, a barra "Texto | Prévia" por cima de "Abertura"** (R9a): o resto da W3 foi feito, mas esta parte não se reproduziu (a Prévia aberta a 695 px, trocada para Texto, rolada, aberta em tela cheia e depois estreitada, e o modo foco). Conferir em meia tela no Windows (passo 2 do mesmo item);
   - **a conferência do .docx sugere ignorar a introdução da APA como se fosse capa** (visto na R9c, W42): no artigo em APA exportado pelo Apud e importado de volta, a introdução não tem título, e a sugestão "ignorar até…" aponta para antes do primeiro título ("Metodologia"). Ela vem como uma escolha, e a pessoa escolhe o ponto; ver se incomoda.
 - **"Na norma", no pé da lista do "@", quebra a citação em várias linhas** quando ela tem itálico ou nota (visto na R11d, no trabalho de teste com a citação em nota; já era assim): cada pedaço cai numa linha. Ver se incomoda.
+- **Vistos na R14f e deixados como estão:**
+  - **nas Configurações do trabalho, uma lista comprida ainda termina em "…"** ("Acrescentar iniciais no mes…", em Citações). A R14f mexeu só na coluna do Editor de modelo;
+  - **na coluna do Editor de modelo, o Esc depois de abrir uma lista pela setinha, com o mouse, fecha a coluna inteira** em vez de só a lista (não foi conferido se já era assim antes da R14f);
+  - **"faltam dados" na jurisprudência, e "Instituição (se houver)" no documento de arquivo,** não entraram na tabela da R14f e continuam com a regra de antes.
 - **Depois de "Aplicar" na troca de modelo, o Ctrl+Z desfaz o modelo, mas não as folhas** (R14b, já era assim): as folhas tiradas ou postas estão no desfazer da Abertura, à parte.
 
 ## A conferir no Windows pelo Francisco
@@ -553,4 +557,10 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Duplicar um trabalho de nome comprido: o cartão começa com "(cópia)".
     3. Em "Nova obra", ler o exemplo de um livro e o de um artigo.
     4. Olhar a busca em Trabalhos, Biblioteca e Configurações: são iguais.
+76. **O Editor de modelo, as janelinhas e "faltam dados" (R14f)** (`documentos/estado/R14f.md`):
+    1. Num trabalho, abrir o ⚙ de um parágrafo e passar o mouse pelos outros: o ⚙ fica parado. Rolar a folha com a roda do mouse: a janelinha fecha.
+    2. Clicar numa citação, escrever uma página e rolar até o trecho sumir: aparece "Citação não salva". Clicar em "Continuar": a janelinha volta com a página escrita.
+    3. Num modelo seu, abrir "Texto" e "Estilo" na coluna da direita, na sua janela de sempre: nada termina em "…", e "como no estilo" vem com o valor.
+    4. No mesmo modelo, clicar em "Fechar" sem mudar nada: volta direto. Mudar uma regra e clicar em "Cancelar": pergunta "Sair sem salvar?".
+    5. Na lista de obras de um trabalho seu, abrir as que têm "faltam dados": o que ela pede falta mesmo.
 

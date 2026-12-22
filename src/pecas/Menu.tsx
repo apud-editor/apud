@@ -127,6 +127,8 @@ export type PropsDoMenu = {
   escolhaNoTexto?: boolean;
   /** O que fica embaixo da lista, parado, fora das linhas (no "@": como a citação sai na norma e a dica das teclas; R6i). */
   rodape?: ReactNode;
+  /** O nome que não cabe na linha quebra em mais linhas, em vez de terminar em "…" (R14f: a lista da coluna estreita do Editor de modelo). */
+  quebra?: boolean;
   /**
    * R6k-4, o menu de um campo da barra: o alcance no alto, a frase (duas linhas de altura, o leitor de tela a ouve), a
    * fileira de valores e o pé. Com qualquer um deles o menu é um painel (role="dialog"): o Tab anda pelo alcance, pelos
@@ -181,7 +183,7 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
 
 /** O menu: um cartão que abre embaixo do botão (ou do cursor) e não sai da janela. As setas andam, Enter escolhe, Esc
  * fecha e devolve o foco, clicar fora fecha. Quem usa o monta quando abre e o desmonta no `aoFechar`. */
-export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxima, busca, papel = "menu", devolverFoco, escolhaNoTexto, rodape, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
+export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxima, busca, papel = "menu", devolverFoco, escolhaNoTexto, rodape, quebra, alcance, frase, fileira, pe, emPalco, "data-forcar": forcar }: PropsDoMenu) {
   const painel = !!(alcance || frase !== undefined || fileira || pe);
   const [erroDoOutro, setErroDoOutro] = useState<string | null>(fileira?.outro?.inicial?.erro ?? null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -315,6 +317,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
       aria-label={rotulo}
       id={painel ? id : undefined}
       data-painel={painel ? "" : undefined}
+      data-quebra={quebra ? "" : undefined}
       data-em-palco={emPalco ? "" : undefined}
       data-forcar={forcar}
       onKeyDown={aoApertar}

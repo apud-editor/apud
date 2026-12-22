@@ -316,6 +316,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Num formulário curto, todos os campos têm caixa. Na janela de configurações, as listas ficam sem caixa (só o valor e a setinha); a caixa fica onde se escreve.
 - O campo que falta numa obra ganha um ponto `falta-faixa` de 7 px depois do nome do campo (`PontoQueFalta`); a caixa fica igual às outras, e o leitor de tela ouve "Falta preencher". (R6j, escolha do Francisco, 18/12/2026, entre três prévias; a faixa de 4 px na borda esquerda, da R4b-6, saiu: ele a achou um vício de desenho.)
 - Embaixo da referência pronta do formulário, a linha "Faltam: revista e páginas" leva um botão quieto de 24 px, **"Ignorar"**, que marca na obra os dados que ela não tem: o ponto e os colchetes somem, e a linha vira "Ignorados: revista e páginas" com **"Avisar de novo"** (o foco passa de um botão para o outro). As duas linhas podem aparecer juntas. No ⋯ da obra com a etiqueta "faltam dados" (coluna Referências e Biblioteca), "Ignorar os dados que faltam", com o aviso "Páginas: ignorado em Silva (2019)." e "Desfazer". A conta do que falta é uma só (`src/referencias/faltam.ts`). (R11b, 21/12/2026.)
+- **Na coluna do Editor de modelo, nada termina em "…"** (R14f, 22/12/2026; decisão do Francisco): o campo e a lista com palavras descem para baixo do nome, na largura toda (`data-largo`); medida, quantidade, entrelinha e liga-desliga ficam à direita, com 128 px. O texto que não cabe quebra em linhas, no campo (`quebra` no `CampoComLista`), na lista aberta (`quebra` no `Menu`) e no título da coluna. "Voltar ao da APA" fica embaixo do nome, junto de "na APA: duplo", e a explicação longa vai para a dica do nome.
+- **"Como no estilo" sempre diz o valor** (R14f): "Com 3 autores ou mais (como no estilo)". O valor vem do próprio estilo, montado pelo motor (`src/citacoes/valor-do-estilo.ts`); nunca de uma tabela escrita à mão.
 
 - **No código (R5e-1):** `src/pecas/Campo.tsx` (`CampoDeTexto`, com o campo que falta, e `CampoComLista`, com o lugar da lista para o Menu da R5e-2), estilo em `src/estilo/pecas-campo.css`.
 
@@ -375,6 +377,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **A altura nunca passa do espaço da tela** (R7u): só o miolo rola; o título e o pé (`pe`, para os botões que não cabem no miolo) ficam sempre à vista, e a janelinha não passa de cima da barra de estado.
 - **Nem do cabeçalho** (R8e): na tela de escrita, a beira de cima é a de baixo do cabeçalho e da barra (`abaixoDe`); escondidos (o modo foco), não contam. Se o conteúdo cresce depois de aberta, ela se recoloca: aberta para cima, cresce para cima e não cobre o que foi clicado.
 - **O foco volta sem rolar a tela** (R8e): ao fechar, o foco volta para onde estava, sem levar a folha até o começo do texto.
+- **Rolar fecha** (R14f, 22/12/2026; `aoRolar` da peça, `src/pecas/useFecharAoRolar.ts`): a de ajustar fecha depois de uns 40 px, sem contar os primeiros 350 ms; a de escrever só quando o trecho sai da vista, com o aviso "não salva" e "Continuar". Só conta a rolagem que leva o trecho junto: rolar dentro da janelinha não fecha. A que não guarda rascunho ("Nova obra", o resumo em outro idioma, o DOI colado, a fonte da obra) não fecha ao rolar.
+- **Com o ⚙ aberto, o bloco em destaque é o dele até fechar** (R14f): passar o mouse por outros blocos não muda o ⚙ de lugar.
 
 - **No código (R5e-2):** `src/pecas/Janelinha.tsx`, estilo em `src/estilo/pecas-janelinha.css`.
 

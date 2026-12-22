@@ -27,7 +27,7 @@
 .em-cabecalho .em-origem > * {
   flex: none;
 }
-/* "Descartar" e "Salvar modelo" (R10c): na linha de baixo, na ponta direita, embaixo dos botões da janela. */
+/* "Cancelar" (ou "Fechar") e "Salvar modelo" (R10c): na linha de baixo, na ponta direita, embaixo dos botões da janela. */
 .em-cabecalho .em-acoes {
   display: flex;
   align-items: center;
@@ -284,12 +284,6 @@
 .em-cartao-solto .pc-nota {
   margin: var(--esp-8) 0 0;
   color: var(--texto-2);
-  font-size: var(--letra-apoio);
-  line-height: var(--letra-apoio-linha);
-}
-.pc[data-do-modelo] .pc-fora {
-  margin: var(--esp-6) 0 0;
-  color: var(--texto);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }

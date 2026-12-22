@@ -33,6 +33,19 @@
 .ap-campo__entrada::placeholder {
   color: var(--texto-2);
 }
+/* O campo que quebra (R14f): a caixa cresce com o texto, e nada termina em "…". Uma linha só tem a altura dos outros campos. */
+.ap-campo[data-quebra] {
+  height: auto;
+  min-height: var(--altura-32);
+}
+.ap-campo[data-quebra] > .ap-campo__entrada {
+  field-sizing: content;
+  height: auto;
+  padding-block: var(--esp-4);
+  resize: none;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
 .ap-campo--lista {
   padding-right: var(--esp-4);
 }

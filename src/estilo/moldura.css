@@ -453,6 +453,10 @@
 .md-gaveta .pc-topo {
   margin-left: calc(var(--esp-20) * -1);
   margin-right: calc(var(--esp-20) * -1);
+  /* O título comprido ("Regras: Estilo das referências") quebra em duas linhas, e o alto cresce com ele (R14f). */
+  height: auto;
+  min-height: 40px;
+  padding-block: var(--esp-4);
 }
 .md-gaveta :is(.gaveta-titulo, .pc-titulo) {
   font-size: var(--letra-titulo);

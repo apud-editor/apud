@@ -145,6 +145,7 @@ import { salvarAntes as salvarAntesDe } from "./salvar-antes";
 import { nomeEntreAspas } from "../percurso/aspas";
 import { Simbolo } from "../marca/Marca";
 import type { EscolhaDeTema } from "../tema/tema";
+import { EstiloDaTelaContexto, type EstiloDaTela } from "../editor/como-no-estilo";
 import { EdicaoDoModeloContexto, type EdicaoDoModelo } from "../editor/edicao-do-modelo";
 import type { Armazenamento } from "../arquivos/armazenamento";
 
@@ -158,7 +159,7 @@ export interface EdicaoNaTela {
   contexto: EdicaoDoModelo;
   /** O modelo de cima, já somado: a base do painel (a norma, os cadeados, "Voltar ao da APA"). */
   deCima: ModeloResolvido;
-  /** O modelo que está sendo editado, somado ao de cima. Quando ele muda por fora (Descartar, Salvar), a tela troca a cópia. */
+  /** O modelo que está sendo editado, somado ao de cima. Quando ele muda por fora (Salvar), a tela troca a cópia. */
   modelo: ModeloResolvido;
   /** Escreve uma mudança no modelo; devolve o modelo novo, somado. */
   mudar: (elemento: string, escrita: Escrita) => { ok: true; avisos: string[]; modelo: ModeloResolvido } | { ok: false; erro: string };
@@ -166,7 +167,7 @@ export interface EdicaoNaTela {
   lerModelo: () => Modelo;
   /** O Ctrl+Z devolve o modelo de antes: a tela do Editor de modelo volta a ele. Devolve o modelo somado. */
   porModelo: (m: Modelo) => ModeloResolvido;
-  /** Sobe a cada "Descartar" e "Salvar": o histórico das regras recomeça (R6k-2). */
+  /** Sobe a cada "Salvar": o histórico das regras recomeça (R6k-2). */
   marco: number;
   cabecalho: ReactNode;
   /**
@@ -302,6 +303,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   });
   // O estilo do trabalho para o formulário de fonte (5e-3): lê a norma de agora a cada pedido.
   const estiloDoForm = useMemo(() => estiloDoFormulario(() => lerNorma.current()), []);
+  const estiloDaTela = useMemo<EstiloDaTela>(() => ({ lerNorma: () => lerNorma.current() }), []);
   const rotuloDaLista = () => textoNoModelo(lerNorma.current().modelo, "referencias", "título") ?? "Referências";
   const aparencia = useMemo(() => new AparenciaDaNorma(rotuloDaLista()), []);
   // Os títulos automáticos do editor (número em cinza, página nova): seguem o
@@ -1098,7 +1100,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     if (!comandos.current?.desfazerOPasso(marca)) avisar({ texto: FRASE_DO_DESFAZER_RECUSADO });
   };
 
-  /** No Editor de modelo: o modelo mudou (uma regra, Descartar, Salvar). O texto de exemplo se refaz com ele. */
+  /** No Editor de modelo: o modelo mudou (uma regra, Salvar). O texto de exemplo se refaz com ele. */
   const trocarCopiaDoModelo = (m: ModeloResolvido) => {
     modeloAtual.current = m;
     // O exemplo mostra o nome, o curso e a cidade que o modelo traz (4b-6c).
@@ -1109,8 +1111,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     avisarTitulos();
     depoisDeMudarOsDados();
   };
-  // O modelo do Editor de modelo, como a tela o viu por último, e a geração das regras no Ctrl+Z (R6k-2): "Descartar" e
-  // "Salvar" zeram o histórico das regras (o do texto de exemplo continua).
+  // O modelo do Editor de modelo, como a tela o viu por último, e a geração das regras no Ctrl+Z (R6k-2): "Salvar"
+  // zera o histórico das regras (o do texto de exemplo continua).
   const ultimoDaEdicao = useRef(edicao?.lerModelo());
   const marcoDaEdicao = useRef(edicao?.marco);
   const geracaoDaEdicao = useRef<GeracaoDosPassos>({ valida: true });
@@ -2129,7 +2131,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       )}
     </div>
   );
-  return edicao ? <EdicaoDoModeloContexto.Provider value={edicao.contexto}>{tela}</EdicaoDoModeloContexto.Provider> : tela;
+  // "Como no estilo" (R14f): as linhas das regras leem o valor no estilo da norma de agora.
+  const comOEstilo = <EstiloDaTelaContexto.Provider value={estiloDaTela}>{tela}</EstiloDaTelaContexto.Provider>;
+  return edicao ? <EdicaoDoModeloContexto.Provider value={edicao.contexto}>{comOEstilo}</EdicaoDoModeloContexto.Provider> : comOEstilo;
 }
 
 export function Situacao({ s, pulso = 0 }: { s: SituacaoDoSalvamento; /** Sobe a cada Ctrl+S que deu certo (R8b): o ponto pulsa de novo. */ pulso?: number }) {

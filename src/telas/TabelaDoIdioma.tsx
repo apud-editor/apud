@@ -89,13 +89,14 @@ function LinhaDaTabela({
         id={id}
         rotulo={l.rotulo}
         value={mostrado}
+        quebra
         placeholder={ehData ? undefined : "sem tradução"}
         autoComplete="off"
         spellCheck={false}
         onChange={setRascunho}
         onBlur={gravar}
         onKeyDown={(e) => {
-          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          if (e.key === "Enter") (e.target as HTMLElement).blur();
           else if (e.key === "Escape" && rascunho !== null) {
             e.stopPropagation();
             setRascunho(null);

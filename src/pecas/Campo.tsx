@@ -1,4 +1,4 @@
-import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject, type TextareaHTMLAttributes } from "react";
 import { BotaoDeIcone } from "./Botao";
 import { paradasDoPainel } from "./paradas-do-painel";
 
@@ -12,9 +12,31 @@ export type PropsDoCampo = EntradaBase & {
   /** O campo que falta numa obra: o leitor de tela ouve "Falta preencher"; à vista, o `PontoQueFalta` vai no nome do campo
    * (R6j, escolha do Francisco: a caixa fica igual às outras). */
   falta?: boolean;
+  /** O texto que não cabe quebra em mais linhas, e a caixa cresce, em vez de terminar em "…" (R14f: a coluna estreita do Editor
+   * de modelo). Continua um campo de um valor só: o Enter confirma, e uma quebra de linha colada vira espaço. */
+  quebra?: boolean;
   /** Só para a galeria das peças: força um estado parado ("foco"). */
   "data-forcar"?: string;
 };
+
+/** A entrada do campo: a de uma linha ou, com `quebra`, a que cresce com o texto. */
+function Entrada({ quebra, value, onChange, onKeyDown, ...resto }: EntradaBase & { quebra?: boolean; value: string; onChange: (valor: string) => void }) {
+  if (!quebra) return <input {...resto} className="ap-campo__entrada" value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} />;
+  const { type: _tipo, ...daArea } = resto;
+  return (
+    <textarea
+      {...(daArea as unknown as TextareaHTMLAttributes<HTMLTextAreaElement>)}
+      className="ap-campo__entrada"
+      rows={1}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
+      onKeyDown={(e) => {
+        onKeyDown?.(e as unknown as KeyboardEvent<HTMLInputElement>);
+        if (e.key === "Enter") e.preventDefault();
+      }}
+    />
+  );
+}
 
 const TEXTO_DO_QUE_FALTA = "Falta preencher";
 
@@ -24,19 +46,11 @@ export function PontoQueFalta() {
 }
 
 /** O campo de texto: caixa com borda `borda`, canto de 8 px e fundo `campo`; com o foco, borda e mais 1 px em `destaque`. */
-export function CampoDeTexto({ rotulo, value, onChange, falta, "data-forcar": forcar, ...resto }: PropsDoCampo) {
+export function CampoDeTexto({ rotulo, value, onChange, falta, quebra, "data-forcar": forcar, ...resto }: PropsDoCampo) {
   const idDoAviso = useId();
   return (
-    <span className="ap-campo" data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
-      <input
-        {...resto}
-        className="ap-campo__entrada"
-        type={resto.type ?? "text"}
-        aria-label={rotulo}
-        aria-describedby={falta ? idDoAviso : resto["aria-describedby"]}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <span className="ap-campo" data-quebra={quebra ? "" : undefined} data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
+      <Entrada {...resto} quebra={quebra} type={resto.type ?? "text"} aria-label={rotulo} aria-describedby={falta ? idDoAviso : resto["aria-describedby"]} value={value} onChange={onChange} />
       {/* O ponto amarelo fica no nome do campo (PontoQueFalta); aqui, só o leitor de tela ouve que falta. */}
       {falta ? (
         <span id={idDoAviso} className="ap-so-leitor">
@@ -59,6 +73,8 @@ export type PropsDoCampoComLista = EntradaBase & {
   /** Na janela de configurações a lista fica sem caixa: só o valor e a setinha. */
   semCaixa?: boolean;
   falta?: boolean;
+  /** Como no campo de texto: o valor que não cabe quebra em mais linhas (R14f). */
+  quebra?: boolean;
   /** O lugar da lista: recebe o id que o campo aponta com aria-controls e o campo, de onde a lista abre; só é desenhado
    * com a lista aberta. É o Menu (`papel="lista"`, `id`, `ancora`): ver Menu.tsx. */
   lista?: (idDaLista: string, ancora: RefObject<HTMLElement | null>) => ReactNode;
@@ -70,7 +86,7 @@ export type PropsDoCampoComLista = EntradaBase & {
 };
 
 /** O campo com lista: escreve-se o valor e Enter, ou escolhe-se. Seta para baixo ou o clique na setinha abre; Esc fecha. */
-export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, aoAlternar, semCaixa, falta, lista, tipoDaLista = "listbox", "data-forcar": forcar, ...resto }: PropsDoCampoComLista) {
+export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, aoAlternar, semCaixa, falta, quebra, lista, tipoDaLista = "listbox", "data-forcar": forcar, ...resto }: PropsDoCampoComLista) {
   const idDaLista = useId();
   const idDoAviso = useId();
   const caixa = useRef<HTMLSpanElement>(null);
@@ -108,10 +124,10 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
   };
 
   return (
-    <span ref={caixa} className="ap-campo ap-campo--lista" data-sem-caixa={semCaixa ? "" : undefined} data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
-      <input
+    <span ref={caixa} className="ap-campo ap-campo--lista" data-quebra={quebra ? "" : undefined} data-sem-caixa={semCaixa ? "" : undefined} data-falta={falta ? "" : undefined} data-desabilitado={resto.disabled ? "" : undefined} data-forcar={forcar}>
+      <Entrada
         {...resto}
-        className="ap-campo__entrada"
+        quebra={quebra}
         type="text"
         role="combobox"
         aria-label={rotulo}
@@ -121,7 +137,7 @@ export function CampoComLista({ rotulo, value, onChange, aoConfirmar, aberta, ao
         aria-autocomplete="none"
         aria-describedby={falta ? idDoAviso : resto["aria-describedby"]}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange}
         onKeyDown={aoTeclar}
       />
       {falta ? (

@@ -22,7 +22,7 @@ import { PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { Step, StepMap, StepResult } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 
-/** Um grupo de passos que podem deixar de valer juntos (no Editor de modelo, "Descartar" e "Salvar" zeram as regras). */
+/** Um grupo de passos que podem deixar de valer juntos (no Editor de modelo, "Salvar" zera as regras). */
 export interface GeracaoDosPassos {
   valida: boolean;
 }
@@ -85,7 +85,7 @@ export const ultimaMarca = () => ultima;
 
 /** Quando há passos de uma geração zerada, o "pode desfazer" precisa olhar além do primeiro. */
 let haGeracaoZerada = false;
-/** "Descartar" ou "Salvar" no Editor de modelo: os passos desta geração deixam de valer. Devolve a geração nova. */
+/** "Salvar" no Editor de modelo: os passos desta geração deixam de valer. Devolve a geração nova. */
 export function zerarGeracao(g: GeracaoDosPassos): GeracaoDosPassos {
   if (g !== SEMPRE) {
     g.valida = false;

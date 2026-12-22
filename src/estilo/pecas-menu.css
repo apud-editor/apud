@@ -133,6 +133,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A lista que quebra (R14f): o nome comprido desce para mais linhas, inteiro. */
+.ap-menu[data-quebra] .ap-menu__linha {
+  height: auto;
+  min-height: var(--altura-32);
+  padding-block: var(--esp-6);
+  white-space: normal;
+}
+.ap-menu[data-quebra] .ap-menu__rotulo {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
 .ap-menu__atalho {
   flex: none;
   margin-left: var(--esp-10);
