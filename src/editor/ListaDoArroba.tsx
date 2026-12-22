@@ -12,7 +12,7 @@ import { nomeNaLista, resumoDaReferencia } from "../referencias/lista";
 import { resumosComDistintivo } from "../referencias/distintivo";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { Teclas, type DicaDeTecla } from "../pecas/Teclas";
-import { noPonto } from "../pecas/posicao";
+import { naLinha } from "../pecas/posicao";
 import { ControleDoArroba, formaDoNomeDigitado, MAXIMO_DA_BIBLIOTECA, type EstadoDoArroba, type ItemDoArroba } from "./arroba";
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
@@ -119,7 +119,7 @@ export function ListaDoArroba({ controle, previa, referenciaDaNota, nomeDaNorma 
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const aberta = estado.aberta && !!estado.posicao;
   const { idDaLista } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1, (lista, i) => `${lista}-${idDaLinhaDoArroba(estado.itens[i], i)}`);
-  const ancora = useMemo(() => (estado.posicao ? noPonto(estado.posicao.x, estado.posicao.y - 6) : null), [estado.posicao]);
+  const ancora = useMemo(() => (estado.posicao ? naLinha(estado.posicao) : null), [estado.posicao]);
   const distintivos = useMemo(() => {
     const obras = estado.itens.flatMap((i) => (i.tipo === "obra" ? [i.referencia] : []));
     // O universo é o que aparece na lista mais as obras do trabalho e da biblioteca: o mesmo sobrenome em qualquer uma pede a inicial.

@@ -1,4 +1,5 @@
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
+import { mensagemDoPdfComSenha } from "../exportar/erro";
 import { comportamentoDaRolagem } from "../tema/movimento";
 import { Janelinha } from "../pecas/Janelinha";
 import { Ajuda } from "../pecas/Ajuda";
@@ -296,9 +297,11 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       // O texto é lido logo abaixo: o que mudar daqui em diante deixa a prévia desatualizada de novo.
       setDesatualizada(false);
       setAtualizando(true);
+      // Fora do `try`: o erro do motor diz em que folha está o PDF com senha.
+      let doc: ReturnType<typeof ler> | undefined;
       try {
         const { modelo, csl } = lerNorma.current();
-        const doc = ler();
+        doc = ler();
         // As listas de referências vêm prontas do worker (parte 5a; 5d-1b: uma por capítulo, se o modelo pede); sem mudança nas obras, nem são montadas de novo.
         // Num estilo importado, as citações do texto também (4a-3b).
         const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
@@ -313,7 +316,8 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         setAvisoDaFonte(avisoDeFonte(familia, motor.fontesDoComputador, rodandoNoPrograma));
       } catch (e) {
         if (!ativo) return;
-        setErro((e as Error).message);
+        const mensagem = (e as Error).message;
+        setErro(mensagemDoPdfComSenha(mensagem, doc) ?? mensagem);
         setSituacao("erro");
       } finally {
         ocupado.current = false;

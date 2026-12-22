@@ -945,7 +945,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       salvou(await montarESalvar({ formato, doc: lerDocumento.current(), norma: lerNorma.current(), titulo: nomeSalvo.current, ...(markdown ? { markdown } : {}), pasta }, armazenamento));
     } catch (e) {
       // Um arquivo aberto no Word, por exemplo: o aviso diz o que fazer e só some pelo ✕.
-      setErroDeExportar({ texto: mensagemDoErroDeExportar(formato, e), tentar: { formato, ...(markdown ? { markdown } : {}) } });
+      setErroDeExportar({ texto: mensagemDoErroDeExportar(formato, e, lerDocumento.current()), tentar: { formato, ...(markdown ? { markdown } : {}) } });
       setJanelaDeExportar(null);
     } finally {
       setExportando(false);

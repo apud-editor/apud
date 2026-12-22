@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noPonto, posicionar } from "./posicao";
+import { alturaDaPeca, naLinha, noPonto, posicionar } from "./posicao";
 
 const janela = { largura: 1000, altura: 700 };
 const botao = { left: 100, top: 100, right: 180, bottom: 132 };
@@ -54,5 +54,27 @@ describe("onde uma peça que flutua se põe", () => {
     expect(p.paraCima).toBe(true);
     expect(p.alturaMaxima).toBe(516);
     expect(p.top).toBe(80);
+  });
+});
+
+describe("a lista encosta na linha em que se digita (R14a)", () => {
+  const linha = naLinha({ x: 300, y: 646, acima: 614 });
+
+  it("o retângulo vai do alto ao pé da linha", () => {
+    expect(linha).toEqual({ left: 300, top: 620, right: 300, bottom: 640 });
+  });
+
+  it("aberta para cima, termina 4 px acima da linha, sem a cobrir", () => {
+    const p = posicionar({ ...base, ancora: linha, peca: { largura: 200, altura: 300 } });
+    expect(p.paraCima).toBe(true);
+    expect(p.top + 300).toBe(620 - 4);
+  });
+
+  it("a peça já cortada na altura máxima dela encosta na âncora (a conta recebe a altura cortada)", () => {
+    const altura = alturaDaPeca(900, 320);
+    expect(altura).toBe(320);
+    const p = posicionar({ ...base, ancora: linha, peca: { largura: 200, altura } });
+    expect(p.top + altura).toBe(620 - 4);
+    expect(alturaDaPeca(900)).toBe(900);
   });
 });

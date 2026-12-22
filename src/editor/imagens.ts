@@ -5,6 +5,7 @@
 
 import { FORMATOS_DE_IMAGEM, type FormatoDeImagem, type Imagem } from "../documento/modelo";
 import { pareceUmPdf, tamanhoDaPrimeiraPagina } from "./pdf";
+import type { CarregarPdfjs } from "../pdf/leitor";
 import { paraBase64 } from "../conversor/elementos";
 
 /** Largura útil do texto em A4 (21 cm menos as margens de 3 e 2 cm) a 300 pontos por polegada. */
@@ -135,7 +136,7 @@ export const ehArquivoPdf = (tipo: string, nome: string) => tipo.toLowerCase() =
  * na altura), para o PDF do trabalho reconhecer a ficha que já vem numa
  * página A4 inteira. Lança ImagemRecusada com uma frase pronta, se não der.
  */
-export async function lerFichaDoArquivo(arquivo: File, folhaPronta = false): Promise<Imagem> {
+export async function lerFichaDoArquivo(arquivo: File, folhaPronta = false, carregar?: CarregarPdfjs): Promise<Imagem> {
   if (!ehArquivoPdf(arquivo.type, arquivo.name)) return lerImagemDoArquivo(arquivo);
   if (arquivo.size > LIMITE_DA_FICHA_EM_PDF)
     throw new ImagemRecusada(
@@ -145,8 +146,26 @@ export async function lerFichaDoArquivo(arquivo: File, folhaPronta = false): Pro
     );
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   if (!pareceUmPdf(bytes)) throw new ImagemRecusada("Esse arquivo não parece um PDF. Ele pode estar estragado.");
+  if (await pedeSenha(arquivo.name, bytes, carregar)) throw new ImagemRecusada("Este PDF pede senha para abrir. Salve uma cópia sem senha e escolha de novo.");
   const tamanho = await tamanhoDaPrimeiraPagina(bytes);
   return imagemDosBytes(bytes, "pdf", arquivo.name, tamanho ?? undefined);
+}
+
+/**
+ * O PDF pede senha para abrir? O motor não o aceita, e a Prévia parava (R14a). Não vale procurar "/Encrypt": o PDF que só
+ * proíbe copiar também o tem, abre sem senha e o motor o aceita. Se o leitor falhar por outra causa, segue como antes.
+ * O leitor (e o pdf.js com ele) só é carregado quando chega um PDF.
+ */
+async function pedeSenha(nome: string, bytes: Uint8Array, carregarLeitor?: CarregarPdfjs): Promise<boolean> {
+  try {
+    const { abrirPdf } = await import("../pdf/leitor");
+    const aberto = await abrirPdf(nome, bytes, carregarLeitor);
+    if ("erro" in aberto) return aberto.erro.motivo === "senha";
+    await aberto.fechar();
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 function carregar(bytes: Uint8Array, formato: FormatoDeImagem): Promise<HTMLImageElement> {

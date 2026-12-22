@@ -109,7 +109,7 @@ export function ExportarSemAbrir({ arquivo, aoFechar, aoTentarDeNovo, carregar =
         setConcluida(true);
       }
     } catch (e) {
-      avisar({ texto: mensagemDoErroDeExportar(formato, e), erro: true, acoes: [{ rotulo: "Tentar de novo", aoClicar: aoTentarDeNovo }] });
+      avisar({ texto: mensagemDoErroDeExportar(formato, e, trabalho.documento), erro: true, acoes: [{ rotulo: "Tentar de novo", aoClicar: aoTentarDeNovo }] });
       aoFechar();
     } finally {
       setExportando(false);
