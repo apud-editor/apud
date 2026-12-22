@@ -6,7 +6,7 @@
 $ErrorActionPreference = "Stop"
 
 # O último instalador publicado com o nome antigo (a R10f, main em 06f5175). A tag é fixa de propósito.
-$ANTIGO = "https://github.com/apud-editor/apud/releases/download/teste-601/Apud_0.0.1_x64-setup.exe"
+$URL_DO_ANTIGO = "https://github.com/apud-editor/apud/releases/download/teste-601/Apud_0.0.1_x64-setup.exe"
 $CHAVES = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
           "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
           "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"
@@ -31,10 +31,10 @@ function Padrao([string]$chave) { (Get-ItemProperty -LiteralPath "HKCU:\Software
 
 $novo = @(Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe")
 if ($novo.Count -ne 1) { throw "esperava um instalador novo, achei $($novo.Count)" }
-$antigo = Join-Path $env:RUNNER_TEMP "apud-antigo.exe"
-Invoke-WebRequest -Uri $ANTIGO -OutFile $antigo
+$instaladorAntigo = Join-Path $env:RUNNER_TEMP "apud-antigo.exe"
+Invoke-WebRequest -Uri $URL_DO_ANTIGO -OutFile $instaladorAntigo
 
-Instalar $antigo
+Instalar $instaladorAntigo
 Conferir "o antigo está instalado, sozinho (sem isto a prova não prova nada)" (((Instalados) -join ",") -ceq "Apud")
 Conferir "com a pasta e o atalho dele" ((Test-Path -LiteralPath $PASTA_ANTIGA) -and (Test-Path -LiteralPath (Join-Path $MENU "Apud.lnk")))
 
