@@ -39,7 +39,7 @@ describe("“como no texto” no Editor de modelo", () => {
       expect(linha).toContain("data-diferente");
       expect(linha).toContain("pc-fora-na-norma");
       expect(linha).not.toContain("pc-alterado");
-      expect(linha).toContain('value="como no texto"');
+      expect(linha).toContain('>como no texto</textarea>');
     });
   }
 

@@ -50,14 +50,14 @@ describe("a tabela do idioma", () => {
     div.remove();
   });
 
-  const campo = (propriedade: string) => div.querySelector<HTMLInputElement>(`.ti-linha[data-propriedade="${CSS.escape(propriedade)}"] input`)!;
+  const campo = (propriedade: string) => div.querySelector<HTMLTextAreaElement>(`.ti-linha[data-propriedade="${CSS.escape(propriedade)}"] .ap-campo__entrada`)!;
   const linha = (propriedade: string) => div.querySelector<HTMLElement>(`.ti-linha[data-propriedade="${CSS.escape(propriedade)}"]`)!;
-  const escrever = (el: HTMLInputElement, valor: string) =>
+  const escrever = (el: HTMLTextAreaElement, valor: string) =>
     act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, valor);
       el.dispatchEvent(new Event("input", { bubbles: true }));
     });
-  const sair = (el: HTMLInputElement) =>
+  const sair = (el: HTMLTextAreaElement) =>
     act(async () => {
       el.focus();
       el.blur();
