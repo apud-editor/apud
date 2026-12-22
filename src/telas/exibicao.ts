@@ -49,12 +49,12 @@ function mudar(parte: Partial<Exibicao>) {
   ouvintes.forEach((f) => f());
 }
 
-const ouvir = (f: () => void) => {
+export const ouvirExibicao = (f: () => void) => {
   ouvintes.add(f);
   return () => void ouvintes.delete(f);
 };
 
-export const useExibicao = (): Exibicao => useSyncExternalStore(ouvir, lerExibicao, lerExibicao);
+export const useExibicao = (): Exibicao => useSyncExternalStore(ouvirExibicao, lerExibicao, lerExibicao);
 
 /**
  * Esconde ou mostra a Estrutura. No modo foco ela já está escondida: pedir a Estrutura (menu, Alt+E ou o botão) tira

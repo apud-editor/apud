@@ -5,6 +5,8 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
+mod atualizacao;
+
 use apud_arquivos::{ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
@@ -937,8 +939,8 @@ struct PaginaLida {
 }
 
 /// O "User-Agent" do Apud: o nome, a versão e onde achar quem é (o Crossref pede um contato).
-fn user_agent_do_apud() -> String {
-    format!("Apud/{} (editor de texto academico; +https://github.com/apud-editor/apud)", env!("CARGO_PKG_VERSION"))
+fn user_agent_do_apud(app: &AppHandle) -> String {
+    format!("Apud/{} (editor de texto academico; +https://github.com/apud-editor/apud)", app.package_info().version)
 }
 
 /// Lê uma página (ou o JSON de um serviço) da internet. A lógica e os limites (só http e https, só GET, o tempo, o
@@ -946,8 +948,8 @@ fn user_agent_do_apud() -> String {
 /// O erro volta como um código curto que a interface traduz: "invalido", "rede-local", "sem-internet", "demorou",
 /// "grande-demais" ou "redirecionamentos".
 #[tauri::command]
-async fn ler_pagina(endereco: String, aceitar: String) -> Result<PaginaLida, String> {
-    let opcoes = OpcoesDoLeitor::novo(user_agent_do_apud(), aceitar);
+async fn ler_pagina(app: AppHandle, endereco: String, aceitar: String) -> Result<PaginaLida, String> {
+    let opcoes = OpcoesDoLeitor::novo(user_agent_do_apud(&app), aceitar);
     // O pedido espera pela rede: sai da fila principal para não travar a janela.
     tauri::async_runtime::spawn_blocking(move || ler_pagina_da_internet(&endereco, &opcoes))
         .await
@@ -998,6 +1000,9 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         // Abre no navegador os endereços da janela "Sobre o Apud" (17b); a permissão só deixa abrir endereços da internet.
         .plugin(tauri_plugin_opener::init())
+        // Procura, baixa e instala a versão nova (R12c): só pelos comandos de atualizacao.rs.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(atualizacao::Atualizacao::default())
         .setup(|app| {
             // A pasta dos trabalhos: no Windows, Documentos\Apud. Os outros lugares saem dela (R3g-3).
             // Se a pessoa trocou a pasta nas Preferências (R6h), a escolhida, guardada na pasta de configuração do programa.
@@ -1032,6 +1037,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            atualizacao::procurar_atualizacao,
+            atualizacao::baixar_atualizacao,
+            atualizacao::instalar_atualizacao,
             pasta_dos_trabalhos,
             listar_trabalhos,
             ler_trabalho,

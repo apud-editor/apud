@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AbelhaDaEspera } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
 import { Botao, BotaoDeIcone } from "./Botao";
 
 /** O aviso some sozinho depois de 8 s (um erro só some pelo ✕). */
@@ -15,6 +17,9 @@ export type DadosDoAviso = {
   /** O aviso fica até a pessoa agir (o ✕ ou uma ação) ou quem o mostrou o tirar, por exemplo ao voltar a escrever. Como o
    *  erro, não some em 8 s, mas é um aviso comum: um aviso novo toma o lugar dele (R8g, o aviso de depois de exportar). */
   fica?: boolean;
+  /** Algo está andando ("Baixando a versão nova", R12c): o aviso fica, com o carregando pequeno antes do texto, até quem o
+   *  mostrou o tirar. O texto vem sem as reticências, como nas outras esperas. */
+  espera?: boolean;
   /** Chamado quando o aviso sai da tela (o ✕, os 8 s, uma ação ou um aviso novo no lugar), mas não quando quem o mostrou
    *  o tira. Quem guarda o que o aviso diz (a tela do trabalho, R6a) fica sabendo que ele saiu. */
   aoSumir?: () => void;
@@ -44,9 +49,10 @@ export function ouvirOLugarDoAviso(ouvir: (l: LugarDoAviso | null) => void): () 
 
 /** O cartão do aviso, no canto de baixo à direita: o texto, até duas ações e o ✕. Some em 8 s; espera enquanto o mouse
  * ou o foco estão nele. Um erro só some pelo ✕; um aviso que `fica` só some por uma ação, pelo ✕ ou por quem o mostrou. Quem usa os avisos do programa usa `avisar()` e `LugarDosAvisos`. */
-export function Aviso({ texto, acoes = [], erro, fica, aoFechar, emPalco }: Props) {
+export function Aviso({ texto, acoes = [], erro, fica, espera, aoFechar, emPalco }: Props) {
   if (import.meta.env.DEV && acoes.length > 2) throw new Error("Aviso com no máximo duas ações.");
   const [esperando, setEsperando] = useState(false);
+  const abelha = useEspera(!!espera);
   const fecharRef = useRef(aoFechar);
   fecharRef.current = aoFechar;
   const cartao = useRef<HTMLDivElement>(null);
@@ -70,10 +76,10 @@ export function Aviso({ texto, acoes = [], erro, fica, aoFechar, emPalco }: Prop
 
   // Cada vez que a espera termina (o mouse ou o foco saem), os 8 s recomeçam.
   useEffect(() => {
-    if (erro || fica || esperando || emPalco) return;
+    if (erro || fica || espera || esperando || emPalco) return;
     const relogio = setTimeout(() => fecharRef.current(), TEMPO_DO_AVISO_MS);
     return () => clearTimeout(relogio);
-  }, [erro, fica, esperando, emPalco]);
+  }, [erro, fica, espera, esperando, emPalco]);
 
   return (
     <div
@@ -89,7 +95,11 @@ export function Aviso({ texto, acoes = [], erro, fica, aoFechar, emPalco }: Prop
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEsperando(false);
       }}
     >
-      <span className="ap-aviso__texto">{texto}</span>
+      <span className="ap-aviso__texto">
+        {abelha.visivel ? <AbelhaDaEspera pronto={abelha.pronto} aoTerminar={abelha.terminou} /> : null}
+        {texto}
+        {espera && !abelha.visivel ? "…" : ""}
+      </span>
       {acoes.map((a) => (
         <Botao
           key={a.rotulo}
@@ -153,6 +163,14 @@ function dispensar(numero: number, avisarQuemMostrou = true) {
   }
 }
 
+/** Há um aviso na tela agora? */
+export const haAvisoNaTela = (): boolean => atual !== null;
+/** Avisa quando o aviso da tela muda. Devolve como parar de ouvir. */
+export function ouvirOsAvisos(ouvir: () => void): () => void {
+  ouvintes.add(ouvir);
+  return () => void ouvintes.delete(ouvir);
+}
+
 /** Só para os testes: tira o aviso que estiver à mostra. */
 export function limparOsAvisos() {
   atual = null;
@@ -171,5 +189,5 @@ export function LugarDosAvisos() {
     () => null,
   );
   if (!aviso) return null;
-  return <Aviso key={aviso.numero} texto={aviso.texto} acoes={aviso.acoes} erro={aviso.erro} fica={aviso.fica} aoFechar={() => dispensar(aviso.numero)} />;
+  return <Aviso key={aviso.numero} texto={aviso.texto} acoes={aviso.acoes} erro={aviso.erro} fica={aviso.fica} espera={aviso.espera} aoFechar={() => dispensar(aviso.numero)} />;
 }

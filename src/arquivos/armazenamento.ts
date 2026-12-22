@@ -9,6 +9,7 @@ import { zipSync } from "fflate";
 import type { PacoteDoMarkdown } from "../markdown/pacote";
 import { empacotarArquivos } from "../markdown/empacotar";
 import { invoke } from "@tauri-apps/api/core";
+import { emAndamento } from "../atualizacao/em-andamento";
 import { desempacotarArquivos, desempacotarEscolha, escolhaDeArquivos, EXTENSOES_DA_ESCOLHA, type EscolhaDeObras } from "../trazer/arquivos-soltos";
 import { EXTENSOES_DA_ESCOLHA as EXTENSOES_DA_ESCOLHA_DE_TEXTO, FILTRO_DA_ESCOLHA_DE_TEXTO, TITULO_DA_JANELA_DE_ABRIR } from "../trazer/texto/abrir";
 import { DADOS_DO_FORMATO, EXTENSOES_PARA_TRAZER, FILTRO_DA_ESCOLHA_DE_OBRAS, formatoDoArquivo } from "../trazer/arquivo";
@@ -235,7 +236,7 @@ const noPrograma: Armazenamento = {
   // O texto atravessa em bytes, como ao salvar; o nome sugerido vai no cabeçalho.
   salvarCopiaEm: async (nomeSugerido, conteudo) => {
     try {
-      return await invoke<string | null>("salvar_copia_do_trabalho", new TextEncoder().encode(conteudo), { headers: { nome: encodeURIComponent(nomeSugerido) } });
+      return await emAndamento(invoke<string | null>("salvar_copia_do_trabalho", new TextEncoder().encode(conteudo), { headers: { nome: encodeURIComponent(nomeSugerido) } }));
     } catch (e) {
       throw erro(e);
     }
@@ -300,7 +301,7 @@ const modelosNoPrograma: PastaDeModelos = {
   apagar: (arquivo) => chamar("apagar_modelo", { arquivo }),
   mandar: async (nomeSugerido, texto) => {
     try {
-      return await invoke<string | null>("mandar_modelo", new TextEncoder().encode(texto), { headers: { nome: encodeURIComponent(nomeSugerido) } });
+      return await emAndamento(invoke<string | null>("mandar_modelo", new TextEncoder().encode(texto), { headers: { nome: encodeURIComponent(nomeSugerido) } }));
     } catch (e) {
       throw erro(e);
     }
@@ -314,7 +315,7 @@ const obrasNoPrograma: ArquivosDeObras = {
       // O Rust não sabe os formatos: o nome do filtro e as extensões saem da lista de `trazer/arquivo.ts` (A-M10).
       const formato = DADOS_DO_FORMATO[formatoDoArquivo(nomeSugerido) ?? "csl-json"];
       const cabecalhos = { nome: encodeURIComponent(nomeSugerido), filtro: encodeURIComponent(formato.nome), extensoes: formato.extensoes.map((e) => e.replace(/^\./, "")).join(",") };
-      return await invoke<string | null>("mandar_obras", new TextEncoder().encode(texto), { headers: cabecalhos });
+      return await emAndamento(invoke<string | null>("mandar_obras", new TextEncoder().encode(texto), { headers: cabecalhos }));
     } catch (e) {
       throw erro(e);
     }
@@ -830,7 +831,7 @@ const trocaNoPrograma: TrocaDaPastaDosTrabalhos = {
     const { listen } = await import("@tauri-apps/api/event");
     const parar = await listen<AndamentoDaTroca>(AVISO_DA_TROCA, (e) => aoAndar(e.payload));
     try {
-      return await chamar<string[]>("trocar_pasta_dos_trabalhos", { nova });
+      return await emAndamento(chamar<string[]>("trocar_pasta_dos_trabalhos", { nova }));
     } finally {
       parar();
     }

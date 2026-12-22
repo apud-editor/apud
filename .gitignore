@@ -12,6 +12,8 @@ src-tauri/arquivos/target
 src-tauri/arquivos/Cargo.lock
 src-tauri/leitor/target
 src-tauri/leitor/Cargo.lock
+src-tauri/atualizacao/target
+src-tauri/atualizacao/Cargo.lock
 testes/artigos/saida/
 testes/trabalho-de-teste/saida/
 

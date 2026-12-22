@@ -41,16 +41,33 @@ export function avisoAoFechar(trabalho: string | null, biblioteca: string | null
   return `Não consegui salvar antes de fechar: ${trabalho}. Para sair mesmo assim, perdendo as últimas mudanças, feche a janela de novo.`;
 }
 
+/** O que não foi para o disco: o motivo de cada um, ou nulo. */
+export interface OQueNaoGravou {
+  trabalho: string | null;
+  biblioteca: string | null;
+  lixeira: string | null;
+}
+
+/** Grava tudo o que falta antes de o programa sair: ao fechar a janela e antes de instalar uma atualização (R12c). */
+export async function gravarTudo(loja: Pick<LojaDaBiblioteca, "gravarAoSair">, apagando: Pick<ApagarDepois, "mandarTudo">): Promise<OQueNaoGravou> {
+  // Os trabalhos apagados que ainda esperavam o aviso sair (R6f) vão para a Lixeira agora.
+  const lixeira = await apagando.mandarTudo().then(
+    (falhas) => falhas[0]?.erro ?? null,
+    (e) => (e as Error).message,
+  );
+  const biblioteca = await loja.gravarAoSair();
+  const trabalho = atual ? await atual() : null;
+  return { trabalho, biblioteca, lixeira };
+}
+
 /**
  * A janela pode fechar? A biblioteca (tentando de novo se a última gravação falhou) e o trabalho aberto gravam o
  * que falta. Se um deles não gravar, a tela aberta avisa, e a janela fica. Fechar de novo tenta mais uma vez
  * (a pessoa pode ter soltado o arquivo nesse meio-tempo) e sai mesmo assim.
  */
 export async function podeFechar(loja: LojaDaBiblioteca = bibliotecaDaPessoa, apagando: Pick<ApagarDepois, "mandarTudo"> = apagarDepois): Promise<boolean> {
-  // Os trabalhos apagados que ainda esperavam o aviso sair (R6f) vão para a Lixeira agora.
-  await apagando.mandarTudo().catch(() => {});
-  const biblioteca = await loja.gravarAoSair();
-  const trabalho = atual ? await atual() : null;
+  // Um trabalho apagado que não foi para a Lixeira continua na pasta: não segura o fechar.
+  const { trabalho, biblioteca } = await gravarTudo(loja, apagando);
   if (jaAvisou || (!biblioteca && !trabalho) || !avisar) return true;
   jaAvisou = true;
   avisar(avisoAoFechar(trabalho, biblioteca));

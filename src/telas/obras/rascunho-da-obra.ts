@@ -45,6 +45,9 @@ export const rascunhoDaObra = (chave: string): RascunhoDaObra | undefined => ras
 export const guardarORascunho = (chave: string, rascunho: RascunhoDaObra): void => void rascunhos.set(chave, rascunho);
 export const descartarORascunho = (chave: string): void => void rascunhos.delete(chave);
 
+/** Alguma obra começada e não salva, em qualquer lugar? Ela só mora na memória: a atualização do programa espera (R12c). */
+export const haObraPelaMetade = (): boolean => rascunhos.size > 0;
+
 /** Saiu do trabalho com uma obra pela metade na coluna: o rascunho espera a volta, e a volta avisa. */
 export const lembrarAoSair = (lugar: string, chave: string): void => void abertosAoSair.set(lugar, chave);
 /** A obra pela metade que ficou quando a pessoa saiu deste trabalho, se o rascunho ainda existe. */

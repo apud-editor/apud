@@ -17,6 +17,8 @@ import { Interruptor } from "../../pecas/Interruptor";
 import { Janela } from "../../pecas/Janela";
 import type { NomeDeIcone } from "../../pecas/funcoes";
 import { gravarEmailDeContato, lerEmailDeContato } from "../../referencias/contato";
+import { atualizadorDoPrograma } from "../../atualizacao";
+import { escolherVersoesDeTeste, useVersoesDeTeste } from "../../atualizacao/canal";
 import { escolherCorretor, useCorretor } from "../../tema/corretor";
 import { escolherMovimento, useMovimentoReduzido } from "../../tema/movimento";
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../../tema/tema";
@@ -43,6 +45,8 @@ interface Props {
   troca?: TrocaDaPastaDosTrabalhos | null;
   /** No programa instalado (há pasta para mostrar e trocar). Os testes ligam. */
   noPrograma?: boolean;
+  /** O programa se atualiza (só o instalado): mostra o assunto "Atualizações" (R12c). */
+  atualiza?: boolean;
 }
 
 function Assunto({ icone, titulo, children }: { icone: NomeDeIcone; titulo: string; children: React.ReactNode }) {
@@ -58,8 +62,9 @@ function Assunto({ icone, titulo, children }: { icone: NomeDeIcone; titulo: stri
   );
 }
 
-export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMostrarAPasta, aoAbrirSobre, aoFechar, aoTrocarAPasta, antesDeTrocar, troca = trocaDoPrograma, noPrograma = rodandoNoPrograma }: Props) {
+export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMostrarAPasta, aoAbrirSobre, aoFechar, aoTrocarAPasta, antesDeTrocar, troca = trocaDoPrograma, noPrograma = rodandoNoPrograma, atualiza = atualizadorDoPrograma !== null }: Props) {
   const corretor = useCorretor();
+  const deTeste = useVersoesDeTeste();
   const movimentoReduzido = useMovimentoReduzido();
   const [previa, setPrevia] = useState(() => lerPreviaAutomatica());
   const [email, setEmail] = useState(() => lerEmailDeContato());
@@ -225,6 +230,17 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
             </span>
           </div>
         </Assunto>
+
+        {atualiza ? (
+          <Assunto icone="atualizar" titulo="Atualizações">
+            <div className="pf-linha pf-linha--com-ajuda">
+              <Interruptor ligado={deTeste} aoMudar={escolherVersoesDeTeste}>
+                Receber versões de teste
+              </Interruptor>
+              <Ajuda nome="O que são as versões de teste" frase="Versões que ainda estão sendo testadas. Podem ter defeitos." />
+            </div>
+          </Assunto>
+        ) : null}
       </div>
     </Janela>
   );

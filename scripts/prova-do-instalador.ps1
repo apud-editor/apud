@@ -50,7 +50,16 @@ foreach ($a in $seus) {
 $antes = @{}
 foreach ($a in $seus) { $antes[$a] = (Get-FileHash -LiteralPath $a).Hash }
 
+# A versão que a receita pôs (0.1.N, R12c): o instalador, o programa e o Windows dizem o mesmo número.
+$versaoNova = (Get-Content -Raw "src-tauri/tauri.conf.json" | ConvertFrom-Json).version
+function ConferirAVersao() {
+  $doWindows = (Get-ItemProperty $CHAVES -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -ceq "Apud Editor" }).DisplayVersion
+  $doPrograma = (Get-Item -LiteralPath (Join-Path $PASTA_NOVA "apud.exe")).VersionInfo.ProductVersion
+  Conferir "a versão é a $versaoNova no instalador, no Windows ($doWindows) e no programa ($doPrograma)" ($novo[0].Name -like "*_$($versaoNova)_*" -and $doWindows -ceq $versaoNova -and $doPrograma -ceq $versaoNova)
+}
+
 function ConferirOEstado() {
+  ConferirAVersao
   $lista = @(Instalados)
   Conferir "uma entrada só em 'Aplicativos instalados', a 'Apud Editor' (achei: $($lista -join ', '))" ($lista.Count -eq 1 -and $lista[0] -ceq "Apud Editor")
   Conferir "a pasta do programa antigo saiu" (-not (Test-Path -LiteralPath $PASTA_ANTIGA))

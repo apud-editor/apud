@@ -78,7 +78,7 @@ describe("a janela Sobre o Apud", () => {
 
 describe("a versão e o instalador na janela Sobre (R9d, W27)", () => {
   it("diz a versão e o número do instalador, dos três jeitos", () => {
-    expect(textoDaVersao("0.0.1", "teste-123")).toBe("Versão 0.0.1 · instalador teste-123");
+    expect(textoDaVersao("0.1.123", "teste-123")).toBe("Versão 0.1.123");
     expect(textoDaVersao("0.0.1", "pr-251-120")).toBe("Versão 0.0.1 · instalador de teste do PR 251 (montagem 120)");
     expect(textoDaVersao("0.0.1", "")).toBe("Versão 0.0.1 · sem número de instalador (montado fora do GitHub)");
   });
@@ -100,8 +100,6 @@ describe("a versão e o instalador na janela Sobre (R9d, W27)", () => {
 
   it("o instalador do GitHub leva o número: teste-NNN no main e pr-N-NNN no PR", () => {
     const fluxo = readFileSync(".github/workflows/instalador-windows.yml", "utf8");
-    expect(fluxo).toContain("APUD_INSTALADOR: pr-${{ github.event.pull_request.number }}-${{ github.run_number }}");
-    expect(fluxo).toContain("APUD_INSTALADOR: teste-${{ github.run_number }}");
-    expect(fluxo).toContain("tagName: teste-${{ github.run_number }}");
+    expect(fluxo).toContain("format('pr-{0}-{1}', github.event.pull_request.number, github.run_number) || format('teste-{0}', github.run_number)");
   });
 });

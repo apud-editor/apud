@@ -8,6 +8,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   testes:
     runs-on: ubuntu-latest
@@ -36,6 +39,10 @@ jobs:
       # 3b. O leitor de páginas da internet (módulo em Rust: os limites e a recusa da rede local).
       - name: Testes do leitor de páginas
         run: cargo test --manifest-path src-tauri/leitor/Cargo.toml
+
+      # 3c. As regras da atualização (módulo em Rust: os endereços, o que é mais novo e o que é recusado).
+      - name: Testes das regras da atualização
+        run: cargo test --manifest-path src-tauri/atualizacao/Cargo.toml
 
       # 4. Documento de prova: compara com os gabaritos e gera os PDFs.
       - name: Documento de prova

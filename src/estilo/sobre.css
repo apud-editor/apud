@@ -52,6 +52,17 @@
   user-select: text;
   font-variant-numeric: tabular-nums;
 }
+/* A atualização (R12c), na mesma linha da versão; quebra para a linha de baixo quando não cabe. */
+.sb-atualizacao {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+  min-height: 24px;
+}
+.sb-atualizacao__texto {
+  font-variant-numeric: tabular-nums;
+}
 /* "Peças de outros que vêm no Apud": o rótulo pequeno em caixa-alta. */
 .sb-secao {
   margin: var(--esp-8) 0 0;

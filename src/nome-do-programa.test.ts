@@ -68,6 +68,6 @@ describe("o nome do programa", () => {
     expect(conf.bundle.fileAssociations[0].description).toBe("Trabalho do Apud Editor");
     expect(conf.identifier).toBe("app.apud.editor"); // é ele que guarda as preferências: não muda
     expect(readFileSync(join(RAIZ, "index.html"), "utf8")).toContain("<title>Apud Editor</title>");
-    expect(readFileSync(join(RAIZ, ".github/workflows/instalador-windows.yml"), "utf8")).toContain('releaseName: "Apud Editor (teste ');
+    expect(readFileSync(join(RAIZ, "scripts/atualizacoes.ts"), "utf8")).toContain("`Apud Editor (teste ${n})`");
   });
 });

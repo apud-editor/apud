@@ -22,6 +22,8 @@ export class ApagarDepois {
   /** Cada leva (um apagar, de um ou de vários) e o que ainda falta mandar. */
   private levas = new Map<number, string[]>();
   private proxima = 1;
+  /** As levas que estão indo para a Lixeira agora: quem fecha o programa espera por elas (R12c). */
+  private indo = new Set<Promise<{ arquivo: string; erro: string }[]>>();
 
   constructor(
     private readonly apagar: Pick<Armazenamento, "apagar">["apagar"] = (a) => armazenamento.apagar(a),
@@ -65,7 +67,14 @@ export class ApagarDepois {
    * O aviso saiu: os trabalhos da leva vão para a Lixeira, um por um. Devolve os que não foram (com o motivo): esses
    * voltam para a lista.
    */
-  async mandar(leva: number): Promise<{ arquivo: string; erro: string }[]> {
+  mandar(leva: number): Promise<{ arquivo: string; erro: string }[]> {
+    const ida = this.mandarUmaLeva(leva);
+    this.indo.add(ida);
+    void ida.finally(() => this.indo.delete(ida));
+    return ida;
+  }
+
+  private async mandarUmaLeva(leva: number): Promise<{ arquivo: string; erro: string }[]> {
     const arquivos = this.levas.get(leva);
     if (!arquivos) return [];
     this.levas.delete(leva);
@@ -84,9 +93,12 @@ export class ApagarDepois {
     return falhas;
   }
 
-  /** O Apud vai fechar: tudo o que espera vai para a Lixeira agora. */
-  async mandarTudo(): Promise<void> {
-    for (const leva of [...this.levas.keys()]) await this.mandar(leva);
+  /** O Apud vai fechar: tudo o que espera vai para a Lixeira agora, e o que já estava indo termina. Devolve os que não foram. */
+  async mandarTudo(): Promise<{ arquivo: string; erro: string }[]> {
+    const jaIam = [...this.indo];
+    const falhas = (await Promise.all(jaIam)).flat();
+    for (const leva of [...this.levas.keys()]) falhas.push(...(await this.mandar(leva)));
+    return falhas;
   }
 }
 

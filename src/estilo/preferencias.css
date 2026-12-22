@@ -70,6 +70,14 @@
 .pf-linha--interruptor .ap-interruptor {
   margin-inline: calc(var(--esp-8) * -1);
 }
+/* O interruptor com o "?" ao lado (R12c): o interruptor ocupa a linha, e o "?" fica no fim. */
+.pf-linha--com-ajuda {
+  gap: var(--esp-4);
+}
+.pf-linha--com-ajuda .ap-interruptor {
+  flex: 1;
+  margin-left: calc(var(--esp-8) * -1);
+}
 .pf-linha--pasta {
   flex-wrap: wrap;
   row-gap: var(--esp-6);
