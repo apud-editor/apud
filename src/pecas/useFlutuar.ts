@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from "react";
-import { posicionar, type Retangulo } from "./posicao";
+import { alturaDaPeca, posicionar, type Retangulo } from "./posicao";
 
 /** O âncora: um elemento (o botão, o campo) ou um ponto (o cursor, num clique com o botão direito). */
 export type Ancora = RefObject<Element | null> | Retangulo;
@@ -73,7 +73,7 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
       const topo = abaixoDe ? beiraDeCima(abaixoDe) : 0;
       const p = posicionar({
         ancora: { left: ref.left, top: ref.top, right: ref.right, bottom: ref.bottom },
-        peca: { largura: r.width, altura: r.height },
+        peca: { largura: r.width, altura: alturaDaPeca(r.height, alturaMaxima) },
         janela: { largura: window.innerWidth, altura: fundo },
         folga,
         margem,

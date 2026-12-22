@@ -81,7 +81,7 @@ import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ALTURA_DA_LISTA_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
-import { noPonto } from "../pecas/posicao";
+import { naLinha, noPonto } from "../pecas/posicao";
 import type { Ancora } from "../pecas/useFlutuar";
 import type { TipoDeBloco } from "./blocos";
 import { ondeFica, type Posicao } from "./posicao";
@@ -560,18 +560,19 @@ export default function Editor({
   }, [editor, modoFoco]);
 
   // Com a numeração automática, o número escrito à mão nos títulos sai do texto:
-  // ao abrir o trabalho e quando o modelo muda (Ctrl+Z desfaz). A Estrutura se refaz.
+  // ao abrir o trabalho e quando o modelo muda (aí o Ctrl+Z desfaz). A Estrutura se refaz.
   useEffect(() => {
     if (!editor) return;
-    const acertar = () => {
+    // Ao abrir, e só aí, o corte fica fora do histórico (R14a): o trabalho abre sem nada para desfazer.
+    const acertar = (aoAbrir: boolean) => {
       // Numa mudança de configuração (R6k-2), o corte entra no mesmo passo do histórico (`mudarConfiguracao`, abaixo): o
       // Ctrl+Z devolve o número junto com a configuração, e desfazer não apaga o que havia para refazer.
       const tr = titulos.modelo && !aplicandoConfiguracao(editor.view) && tirarNumerosEscritos(editor.state, titulos.modelo);
-      if (tr) editor.view.dispatch(tr);
+      if (tr) editor.view.dispatch(aoAbrir ? tr.setMeta("addToHistory", false) : tr);
       setBlocos(blocosDoEditor(editor.getJSON()));
     };
-    acertar();
-    return titulos.ouvir(acertar);
+    acertar(true);
+    return titulos.ouvir(() => acertar(false));
   }, [editor, titulos]);
 
   // Depois de colar (16a): o número escrito nos títulos colados sai, como ao abrir, e o aviso mostra o que não veio.
@@ -1016,7 +1017,10 @@ export default function Editor({
       },
       tirarExcecao: (bloco, nota, propriedade) => tirarExcecaoNoTexto(editor, bloco, nota, propriedade),
       devolverOCursor: () => {
-        if (!editor.isDestroyed) editor.commands.focus();
+        if (editor.isDestroyed) return;
+        // Na hora (R14a): o `commands.focus()` do Tiptap só foca no quadro seguinte, e tirava o teclado da janela que o menu abriu.
+        editor.view.focus();
+        editor.commands.scrollIntoView();
       },
       trocarObras: (trocas) => {
         if (editor.isDestroyed) return;
@@ -1558,7 +1562,7 @@ function MenuDeBlocos({ controle, editor }: { controle: ControleDaBarra; editor:
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const aberta = estado.aberta && !!estado.posicao;
   const { idDaLista } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1, (lista, i) => `${lista}-${estado.itens[i]?.id}`);
-  const ancora = useMemo(() => (estado.posicao ? noPonto(estado.posicao.x, estado.posicao.y - 6) : null), [estado.posicao]);
+  const ancora = useMemo(() => (estado.posicao ? naLinha(estado.posicao) : null), [estado.posicao]);
   if (!aberta || !ancora) return null;
   const marcado = estado.itens[estado.selecionado]?.id ?? null;
   const itens = itensDaBarra(estado.itens, marcado, (t) => controle.confirmar(estado.itens.findIndex((x) => x.id === t)), editor ? jaExistem(editor.state) : undefined);
@@ -1586,7 +1590,7 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const aberta = estado.aberta && !!estado.posicao;
   const { idDaLista } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1, (lista, i) => `${lista}-${idDaLinhaDaReferencia(estado.itens[i], i)}`);
-  const ancora = useMemo(() => (estado.posicao ? noPonto(estado.posicao.x, estado.posicao.y - 6) : null), [estado.posicao]);
+  const ancora = useMemo(() => (estado.posicao ? naLinha(estado.posicao) : null), [estado.posicao]);
   if (!aberta || !ancora) return null;
   // As figuras e tabelas do texto, na peça `Menu` (a mesma lista do "@" e da "/", R6m-1). O texto fica com o foco; as setas e o
   // Enter são do controle, e a linha marcada se vê (✓ e fundo). Sem figuras nem tabelas, uma linha apagada explica o que fazer.

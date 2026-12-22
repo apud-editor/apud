@@ -162,6 +162,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 22. **Os testes do PDF ainda leem as letras do computador** (R8h, linha 77): o compilador dos testes (`typst-ts-node-compiler`, versão 0.8.0-rc4) não tem opção para ignorá-las. A R8h pôs o compilador num lugar só (`scripts/compilador-de-teste.ts`) e uma guarda (`src/pdf/fontes-dos-testes.test.ts`) que acusa a letra do computador que tome o lugar de uma do Apud. Quando uma versão nova trouxer a opção, ela entra em `compilador-de-teste.ts`.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **A lista comprida do "@" aberta para cima passa por cima da barra** (visto na R14a, numa janela de 760 px de altura): a lista só respeita a beira da janela, e não o cabeçalho. Já era assim antes.
 - **O nome comprido de um modelo em outras telas** (R11c): só o "+ Adicionar", o cartão da Abertura e o selo do cabeçalho foram vistos com um nome de uns 60 caracteres. Passar a olho, com um modelo assim: os menus da barra, a troca de norma, as Configurações, Trabalhos e Modelos.
 - **Da R0d-4 (as telas pequenas):**
   - **a errata a 1000 px, com a Estrutura e a Prévia abertas:** a coluna do editor tem 228 px, e as palavras longas das células ainda partem. Fica para a reforma (a disposição da errata e das siglas numa coluna estreita). O diagnóstico confirmou que incomoda: a errata fica ilegível (R2a-28; no mapa, M-32);
@@ -535,3 +536,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     4. O programa fecha, se atualiza e abre de novo. A frase está lá, e o "Sobre" mostra o número novo.
     5. Em "Aplicativos instalados" do Windows continua só um Apud Editor.
     6. No GitHub, em Actions › "Liberar versão" › "Run workflow", com o campo vazio: o último teste passa a aparecer como "Latest" na aba Releases.
+73. **Cinco quebras na tela (R14a)** (`documentos/estado/R14a.md`):
+    1. Num trabalho, abrir Arquivo › "Novo trabalho…" e digitar: o título aparece na janela. O Esc fecha.
+    2. Com o cursor perto do pé da tela, digitar "@", depois "#" e depois "/": a lista fica encostada na linha, sem cobrir o que se digita.
+    3. Criar um trabalho: a dica cinza aparece na linha vazia.
+    4. Abrir um trabalho antigo: o "Desfazer" está apagado.
+    5. Se tiver um PDF que pede senha para abrir, tentar usá-lo como capa: o programa explica e não aceita.

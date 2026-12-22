@@ -14,6 +14,8 @@ import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
+import type { Posicao } from "./posicao";
+import { LinhaDoFim } from "./linha-do-fim";
 import type { OpcaoDeInserir } from "./lista-de-inserir";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import {
@@ -214,7 +216,7 @@ export interface EstadoDaBarra {
   itens: TipoDeBloco[];
   selecionado: number;
   /** Onde desenhar a lista na tela. */
-  posicao: { x: number; y: number } | null;
+  posicao: Posicao | null;
 }
 
 /** Guarda o estado da barra "/" e avisa a tela quando ele muda. */
@@ -257,7 +259,7 @@ export class ControleDaBarra {
       aberta: true,
       itens: props.items,
       selecionado: 0,
-      posicao: r ? { x: r.left, y: r.bottom + 6 } : null,
+      posicao: r ? { x: r.left, y: r.bottom + 6, acima: r.top - 6 } : null,
     });
   }
 
@@ -949,7 +951,10 @@ export function extensoesDoApud(
       underline: false,
       // R6k-2: o histórico é o de historico-unico.ts, que também guarda as mudanças de configuração.
       undoRedo: false,
+      // R14a: a linha do fim é a de linha-do-fim.ts.
+      trailingNode: false,
     }),
+    LinhaDoFim,
     HistoricoUnico,
     BarrasDoAlcanceNoEditor,
     ParagrafoDoApud,

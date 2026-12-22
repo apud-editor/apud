@@ -83,6 +83,7 @@ Onde duas partes discordam, vale a mais nova. As trocas, para ninguém ler a dec
 **O teclado**
 - Os menus, a barra, a Estrutura e os ícones são uma parada do Tab cada, e dentro deles andam as setas. Os campos do tamanho e da entrelinha são uma parada cada. Do começo até o texto são **8 paradas do Tab** (9 com a marca de estado), no lugar de 23. **Medido no programa (R8h, 20/12/2026, a 1400 e a 1000 px, com a Estrutura aberta): 10 paradas** do "Voltar para o início" até o texto (o botão de voltar, o nome do trabalho, o selo do modelo, "Exportar…", o modo foco, o menu Arquivo, "Estrutura", um item da Estrutura, a Abertura e o texto), e **2 paradas dentro do texto** (eram 29 antes da R8a).
 - **F6 pula de área em área** (texto, coluna, aviso, barra). Esc, em qualquer lugar da moldura, volta ao texto.
+- **O Tab no parágrafo sai do texto para a próxima área** (R8a), e o Esc devolve o cursor. A R13 anotou que o que se digita logo depois do Tab não entra no texto; o Francisco viu as opções (não fazer nada, recuar o parágrafo, mostrar o recuo na tela) e **escolheu manter como está (22/12/2026). Não é defeito.**
 
 ### 3.2 Escrever e a Abertura (R3b)
 

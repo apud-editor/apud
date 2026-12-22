@@ -67,7 +67,9 @@ function desenhar(estado: EditorState): DecorationSet {
     if (!classes.length) return;
     // O número de palavras só no bloco selecionado (quando é um só), em cima à direita (R6b).
     const atributos: Record<string, string> = { class: classes.join(" ") };
-    if (selecionados.size === 1 && selecionados.has(indice)) atributos["data-palavras"] = rotuloDasPalavras(no.textContent);
+    // No bloco de texto sem nada dentro, não: a contagem e a dica do bloco vazio usam o mesmo `::before` (R14a).
+    const vazio = no.isTextblock && no.content.size === 0;
+    if (selecionados.size === 1 && selecionados.has(indice) && !vazio) atributos["data-palavras"] = rotuloDasPalavras(no.textContent);
     marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });
   return DecorationSet.create(estado.doc, marcas);

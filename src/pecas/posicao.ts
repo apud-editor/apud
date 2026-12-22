@@ -21,6 +21,15 @@ export type Posicao = {
 /** O cursor é um âncora sem tamanho. */
 export const noPonto = (x: number, y: number): Retangulo => ({ left: x, top: y, right: x, bottom: y });
 
+/**
+ * A linha em que se digita, do alto ao pé, para as listas do "@", do "#" e da "/" (R14a). `y` e `acima` são os pontos que
+ * os controles guardam: o pé da linha mais 6 e o alto menos 6.
+ */
+export const naLinha = ({ x, y, acima }: { x: number; y: number; acima: number }): Retangulo => ({ left: x, top: acima + 6, right: x, bottom: y - 6 });
+
+/** A altura que a peça vai ter: a medida, cortada na altura máxima dela (a lista comprida rola por dentro). */
+export const alturaDaPeca = (medida: number, maxima?: number): number => (maxima ? Math.min(medida, maxima) : medida);
+
 export function posicionar(opcoes: {
   ancora: Retangulo;
   peca: Tamanho;
