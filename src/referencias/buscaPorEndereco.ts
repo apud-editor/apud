@@ -18,20 +18,20 @@ import { lerPagina, type ErroDaPagina, type PedidoDeEndereco, type RespostaDaPag
 import type { Autor } from "../documento/modelo";
 
 export const MENSAGEM_DO_ENDERECO_INVALIDO = "Esse endereço não parece uma página da internet. Ele começa com http:// ou https://, como https://www.exemplo.com.br/pagina.";
-export const MENSAGEM_DO_PDF_NO_ENDERECO = "Este endereço leva a um PDF. Baixe o PDF e arraste o arquivo para a gaveta: o Apud acha a obra pelo DOI que está dentro dele.";
+export const MENSAGEM_DO_PDF_NO_ENDERECO = "Este endereço leva a um PDF. Baixe o PDF e arraste o arquivo para a gaveta: a obra é achada pelo DOI que está dentro dele.";
 export const MENSAGEM_DE_PAGINA_SEM_DADOS = "Não achei dados de obra nesta página. Ela pode precisar de login ou de JavaScript para mostrar o título e o autor. Abra-a no navegador, copie os dados e preencha à mão.";
 
 export const MENSAGENS_DA_PAGINA: Record<ErroDaPagina, string> = {
   invalido: MENSAGEM_DO_ENDERECO_INVALIDO,
-  "rede-local": "Esse endereço é de um aparelho da sua rede (um computador ou roteador de casa ou do trabalho). O Apud só lê páginas da internet.",
+  "rede-local": "Esse endereço é de um aparelho da sua rede (um computador ou roteador de casa ou do trabalho). Só dá para ler páginas da internet.",
   "sem-internet": "Não consegui buscar a obra. Confira a internet ou preencha à mão.",
   "nao-existe": "A página não existe (erro 404). Confira se o endereço está completo.",
   servico: "O site não está respondendo agora. Tente de novo daqui a pouco.",
   demorou: "A página demorou demais para responder. Tente de novo.",
-  "fora-do-esperado": "A página respondeu de um jeito que o Apud não entendeu. Preencha à mão.",
-  "grande-demais": "A página é grande demais para o Apud ler. Preencha à mão.",
+  "fora-do-esperado": "A página respondeu de um jeito que o programa não entendeu. Preencha à mão.",
+  "grande-demais": "A página é grande demais para o programa ler. Preencha à mão.",
   redirecionamentos: "O endereço dá voltas sem chegar a uma página. Abra-o no navegador e copie o endereço final.",
-  bloqueada: "A página pede login ou não deixa o Apud lê-la. Abra-a no navegador, copie o título, o autor e a data e preencha à mão.",
+  bloqueada: "A página pede login ou não deixa o programa lê-la. Abra-a no navegador, copie o título, o autor e a data e preencha à mão.",
   cancelada: "",
 };
 
@@ -187,7 +187,7 @@ export async function buscarPorEndereco(entrada: string, referencias: readonly R
   if (sinal.aborted) return { tipo: "cancelada" };
   if (!resposta.ok) return resposta.erro === "cancelada" ? { tipo: "cancelada" } : { tipo: "erro", mensagem: MENSAGENS_DA_PAGINA[resposta.erro] };
   if (resposta.tipo === "application/pdf" || (resposta.tipo === "application/octet-stream" && /\.pdf(\?|$)/i.test(endereco))) return { tipo: "erro", mensagem: MENSAGEM_DO_PDF_NO_ENDERECO };
-  if (!ehHtml(resposta.tipo)) return { tipo: "erro", mensagem: "Este endereço não leva a uma página (é um arquivo que o Apud não lê). Preencha à mão." };
+  if (!ehHtml(resposta.tipo)) return { tipo: "erro", mensagem: "Este endereço não leva a uma página (é um arquivo que o programa não lê). Preencha à mão." };
   const jaTemOFinal = resposta.endereco !== endereco ? referencias.find((r) => mesmoEndereco(r.url, resposta.endereco)) : undefined;
   if (jaTemOFinal) return { tipo: "repetida", existente: jaTemOFinal };
 

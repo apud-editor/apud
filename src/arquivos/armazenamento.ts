@@ -454,7 +454,7 @@ function pastaNoNavegador(chave: string, extensao: string, semNome: string, comP
   const nomeDePasta = (nome: string) => {
     const n = nomeSemCaracteresProibidos(nome) || "Pasta sem nome";
     if (n.toLowerCase() === PASTA_DOS_MODELOS.toLowerCase()) throw new Error(`o nome “${PASTA_DOS_MODELOS}” é da pasta dos modelos; escolha outro`);
-    if (n.toLowerCase() === PASTA_DO_APUD.toLowerCase()) throw new Error(`o nome “${PASTA_DO_APUD}” é da pasta dos arquivos do Apud; escolha outro`);
+    if (n.toLowerCase() === PASTA_DO_APUD.toLowerCase()) throw new Error(`o nome “${PASTA_DO_APUD}” é da pasta dos arquivos do programa; escolha outro`);
     return n;
   };
   const pastaLivre = (desejado: string, ignorar?: string) => {

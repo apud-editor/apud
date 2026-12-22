@@ -515,3 +515,11 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Antes, faça uma cópia da pasta Documentos › Apud (o .apud e a biblioteca passam para uma versão nova ao salvar). Num trabalho, numa obra sem páginas (ou sem outro dado), abra "Editar": embaixo da referência, "Faltam: …" e "Ignorar". Clique em "Ignorar" e "Salvar": a etiqueta "faltam dados" some. Feche e abra o trabalho de novo: a etiqueta não volta. Abra a Biblioteca: a obra também está sem a etiqueta.
 67. **O "+ Adicionar" da Abertura (R11c)** (`documentos/estado/R11c.md`): abrir o artigo da revista, clicar em "+ Adicionar" e ver todos os nomes, com "O modelo não pede" uma vez só, embaixo.
 68. **Menos amarelo, a citação em âmbar e o preto mais suave (R10e e R10f)** (o passo a passo está em `documentos/estado/R10e.md` e `R10f.md`): no tema claro, escrever uns minutos num parágrafo cheio de citações e ver se o âmbar agrada sem chamar atenção demais e se o preto ficou mais confortável; no escuro, ver se a cor das citações continua boa; abrir um trabalho, voltar para Trabalhos e conferir que nenhum cartão volta marcado.
+69. **O nome "Apud Editor" (R12a)** (`documentos/estado/R12a.md`):
+    1. Antes, copie a pasta `Documentos\Apud` para outro lugar, por garantia.
+    2. Feche o Apud e instale o Apud Editor.
+    3. Abra "Aplicativos instalados" no Windows: só deve existir o "Apud Editor".
+    4. Abra o programa: os trabalhos, a biblioteca, os modelos e as preferências estão lá.
+    5. Dê dois cliques num arquivo .apud: ele abre no Apud Editor, e o arquivo tem o ícone próprio.
+    6. Se o ícone antigo estava preso na barra de tarefas, solte e prenda o novo.
+    7. Com o Apud antigo aberto ao instalar: o instalador avisa e oferece fechá-lo.

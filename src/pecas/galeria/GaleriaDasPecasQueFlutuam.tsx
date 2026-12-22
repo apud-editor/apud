@@ -575,7 +575,7 @@ function GrupoDasJanelas() {
       <Linha titulo="Sem o ✕ (`semFechar`: uma espera que não dá para interromper, como a troca da pasta dos trabalhos; o Esc não faz nada)">
         <Palco tamanho="janela">
           <Janela titulo="Trocando a pasta dos trabalhos" largura={520} emPalco semFechar aoFechar={NADA} frase="Copiando e conferindo a cópia…">
-            <p className="ap-galeria__texto">Não feche o Apud até terminar.</p>
+            <p className="ap-galeria__texto">Não feche o programa até terminar.</p>
           </Janela>
         </Palco>
       </Linha>

@@ -549,7 +549,7 @@ const DADOS_DE_DESCRICAO: readonly CampoDeTexto[] = [
   mais("resumo", "Resumo", undefined, { semNota: true, area: true, curto: false }),
   mais("chave", "Chave para outros programas", "freud2011", {
     semNota: true,
-    dica: "Para citar a obra no Zotero e em arquivos BibTeX. Em branco, o Apud escolhe.",
+    dica: "Para citar a obra no Zotero e em arquivos BibTeX. Em branco, é escolhida sozinha.",
   }),
 ];
 
@@ -1394,6 +1394,6 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
   if (ignorados.length) referencia.ignorados = ignorados;
 
   const conferida = conferirReferencia(referencia);
-  if (!conferida) return { ok: false, erros: [{ campo: "", mensagem: "O Apud não conseguiu aceitar esta obra. Confira os campos." }] };
+  if (!conferida) return { ok: false, erros: [{ campo: "", mensagem: "Não deu para aceitar esta obra. Confira os campos." }] };
   return { ok: true, referencia: conferida };
 }

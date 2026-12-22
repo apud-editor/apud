@@ -120,7 +120,7 @@ describe("sem DOI e sem ISBN", () => {
 describe("os casos difíceis, cada um com a mensagem em português", () => {
   it("o PDF protegido por senha", async () => {
     const r = await ler("protegido.pdf", new Uint8Array(readFileSync("testes/pdfs/com-senha.pdf")));
-    expect(r).toEqual({ tipo: "erro", erro: { motivo: "senha", mensagem: "“protegido.pdf” está protegido por senha, e o Apud não abre PDF protegido. Tire a senha e tente de novo." } });
+    expect(r).toEqual({ tipo: "erro", erro: { motivo: "senha", mensagem: "“protegido.pdf” está protegido por senha, e PDF protegido não abre. Tire a senha e tente de novo." } });
   });
 
   it("o arquivo que não é um PDF", async () => {
@@ -143,7 +143,7 @@ describe("os casos difíceis, cada um com a mensagem em português", () => {
   it("o PDF grande demais nem é aberto", async () => {
     const grande = new Uint8Array(TAMANHO_MAXIMO_DO_PDF + 1);
     const r = await abrirPdf("enorme.pdf", grande, () => Promise.reject(new Error("não devia carregar o pdf.js")));
-    expect(r).toEqual({ erro: { motivo: "grande-demais", mensagem: "“enorme.pdf” é grande demais para o Apud ler (mais de 40 MB)." } });
+    expect(r).toEqual({ erro: { motivo: "grande-demais", mensagem: "“enorme.pdf” é grande demais para o programa ler (mais de 40 MB)." } });
   });
 
   it("o pdf.js que não carrega vira arquivo que não abriu, sem lançar erro", async () => {

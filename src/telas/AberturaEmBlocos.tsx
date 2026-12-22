@@ -1131,7 +1131,7 @@ export function LinhasDaLista({
       <ul
         className="ab-linhas-da-lista"
         aria-label={qual === "tabelas" ? "Linhas da lista de tabelas" : "Linhas da lista de ilustrações"}
-        data-dica="Montada pelo Apud na ordem do texto. A página de cada uma aparece na Prévia e no PDF."
+        data-dica="Montada sozinha na ordem do texto. A página de cada uma aparece na Prévia e no PDF."
       >
         {linhas.map((l, i) => (
           <li key={i}>

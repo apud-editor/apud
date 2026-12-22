@@ -208,7 +208,7 @@ describe("a tela Modelos", () => {
     expect(dialogo()?.querySelector('[role="alert"]')?.textContent).toContain("Revista X");
     await escrever(campoDoNome(), "abnt");
     await m.clicar(botaoDaJanela("Só criar"));
-    expect(dialogo()?.querySelector('[role="alert"]')?.textContent).toContain("modelo do Apud");
+    expect(dialogo()?.querySelector('[role="alert"]')?.textContent).toContain("modelo que vem pronto");
     await esperar();
     expect(quantosSeus()).toBe(antes);
     expect(aoEditar).not.toHaveBeenCalled();

@@ -100,7 +100,7 @@ export class CatalogoDoZotero {
 
   static async abrir(fonte: FonteDoCatalogo): Promise<CatalogoDoZotero> {
     const indice = JSON.parse(await fonte.indice()) as IndiceDoCatalogo;
-    if (indice.versao !== 1) throw new Error("o catálogo de estilos é de uma versão que este Apud não conhece");
+    if (indice.versao !== 1) throw new Error("o catálogo de estilos é de uma versão que o programa não conhece");
     return new CatalogoDoZotero(indice, fonte);
   }
 

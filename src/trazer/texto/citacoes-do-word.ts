@@ -73,7 +73,7 @@ export function itensDaCitacao(dados: DadosDaCitacao | null, programa: string, t
 const textoDe = (v: unknown): string => (typeof v === "string" ? v.replace(/<[^>]+>/g, "").trim() : typeof v === "number" ? String(v) : "");
 
 /** O aviso de que a lista de referências do plugin não entrou: no lugar dela entra a do Apud. */
-export const avisoDaLista = (programa: string): AvisoDeFora => ({ grupo: "naoVeio", rotulo: `Lista de referências do ${programa} (no lugar dela entrou a do Apud, montada pelas citações)` });
+export const avisoDaLista = (programa: string): AvisoDeFora => ({ grupo: "naoVeio", rotulo: `Lista de referências do ${programa} (no lugar dela entrou uma montada pelas citações)` });
 
 /** As obras das citações de um .docx, juntadas enquanto o leitor anda pelo texto. */
 export class ObrasDoWord {

@@ -95,7 +95,7 @@ export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<Lista
       avisos.push({
         tipo: "a-mao-mudou",
         referencia: r.id,
-        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${textoNoAviso(montada)}”. Para voltar ao automático, abra a referência na lista.`,
+        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o programa escreveria agora “${textoNoAviso(montada)}”. Para voltar ao automático, abra a referência na lista.`,
       });
     }
     const letra = ordem?.letras[r.id];
@@ -141,7 +141,7 @@ export function referenciaDoBloco(pronta: ReferenciaPronta | undefined, bloco: P
       avisos.push({
         tipo: "a-mao-mudou",
         referencia: bloco.obra,
-        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${textoNoAviso(pronta)}”. Para voltar ao automático, abra o bloco da referência.`,
+        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o programa escreveria agora “${textoNoAviso(pronta)}”. Para voltar ao automático, abra o bloco da referência.`,
       });
     }
   }

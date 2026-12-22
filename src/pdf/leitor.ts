@@ -38,8 +38,8 @@ export const TAMANHO_MAXIMO_DO_PDF = 40 * 1024 * 1024;
 
 export const MENSAGENS_DO_PDF: Record<MotivoDoErroDoPdf, (nome: string) => string> = {
   "nao-e-pdf": (nome) => `“${nome}” não é um PDF.`,
-  "grande-demais": (nome) => `“${nome}” é grande demais para o Apud ler (mais de 40 MB).`,
-  senha: (nome) => `“${nome}” está protegido por senha, e o Apud não abre PDF protegido. Tire a senha e tente de novo.`,
+  "grande-demais": (nome) => `“${nome}” é grande demais para o programa ler (mais de 40 MB).`,
+  senha: (nome) => `“${nome}” está protegido por senha, e PDF protegido não abre. Tire a senha e tente de novo.`,
   estragado: (nome) => `Não consegui abrir “${nome}”: o arquivo está estragado ou incompleto.`,
 };
 

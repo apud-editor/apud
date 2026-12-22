@@ -77,7 +77,7 @@ describe("a janela Preferências", () => {
     const assuntos = Array.from(doc().querySelectorAll(".pf-assunto__titulo"));
     expect(assuntos.map((a) => a.textContent)).toEqual(["Aparência", "Escrever", "Arquivos", "Obras"]);
     expect(assuntos.map((a) => a.querySelector("svg")?.getAttribute("data-icone"))).toEqual(["aparencia", "escrever", "pasta", "biblioteca"]);
-    await m.clicar(botao("Sobre o Apud")!);
+    await m.clicar(botao("Sobre o Apud Editor")!);
     expect(sobre).toHaveBeenCalledOnce();
   });
 
@@ -92,7 +92,7 @@ describe("a janela Preferências", () => {
 
   it("“Sobre o Apud” no pé fica dentro do `pf-sobre`, que o alinha com o texto da janela", async () => {
     await abrir();
-    expect(botao("Sobre o Apud")!.closest(".pf-sobre")).not.toBeNull();
+    expect(botao("Sobre o Apud Editor")!.closest(".pf-sobre")).not.toBeNull();
     expect(readFileSync("src/estilo/preferencias.css", "utf-8")).toMatch(/\.pf-sobre \{[^}]*margin-left: calc\(var\(--esp-14\) \* -1\)/);
   });
 

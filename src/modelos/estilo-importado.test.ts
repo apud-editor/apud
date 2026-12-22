@@ -66,7 +66,7 @@ describe("o modelo da pessoa com um estilo importado (.apudmodelo versão 2)", (
     };
     expect(ler((x) => (x.versao = 1)).ok).toBe(true);
     expect(ler((x) => (x.modelo.estilos[0].conteudo = "<p/>"))).toEqual({ ok: false, erro: expect.stringMatching(/o modelo está estragado: o estilo “ieee.csl” está estragado/) });
-    expect(ler((x) => (x.modelo.estilos[0].nome = "abnt.csl"))).toEqual({ ok: false, erro: "o modelo está estragado: o estilo “abnt.csl” tem o nome de um estilo do Apud" });
+    expect(ler((x) => (x.modelo.estilos[0].nome = "abnt.csl"))).toEqual({ ok: false, erro: "o modelo está estragado: o estilo “abnt.csl” tem o nome de um estilo que vem no programa" });
   });
 
   it("a conferência recusa o estilo que não está guardado, o dependente sem o pai; o estilo de notas entra (14d-3)", () => {

@@ -76,11 +76,11 @@ export const ESTILOS_PRONTOS: readonly EstiloPronto[] = [
  */
 export function estiloPronto(nome: string, doApud: readonly EstiloDoModelo[]): EstiloImportado | string {
   const pronto = ESTILOS_PRONTOS.find((e) => e.nome === nome);
-  if (!pronto) return `${nome} não é um estilo pronto do Apud`;
+  if (!pronto) return `${nome} não é um estilo pronto do programa`;
   const texto = (arquivo: string) => doApud.find((e) => e.nome === arquivo)?.conteudo;
   const conteudo = texto(pronto.nome);
   const pai = pronto.pai ? texto(pronto.pai) : undefined;
-  if (conteudo === undefined || (pronto.pai && pai === undefined)) return `não achei o estilo ${nome}, que vem no Apud`;
+  if (conteudo === undefined || (pronto.pai && pai === undefined)) return `não achei o estilo ${nome}, que vem no programa`;
   const r = importarEstilo(conteudo, pai);
   return r.ok ? r.estilo : r.erro;
 }
@@ -143,7 +143,7 @@ export function fichaDoEstilo(conteudo: string): FichaDoEstilo | string {
   const classe = atributo(raiz, "class");
   if (classe !== "in-text" && classe !== "note") return "o estilo está incompleto: não diz se a citação vai no texto ou em nota (class)";
   if (!/<citation\b/.test(xml)) return "o estilo está incompleto: falta a forma da citação (<citation>)";
-  if (!/<bibliography\b/.test(xml)) return "o estilo não monta lista de referências (só a citação), e o Apud precisa dela";
+  if (!/<bibliography\b/.test(xml)) return "o estilo não monta lista de referências (só a citação), e o programa precisa dela";
   return { id: desfazerEntidades(id), titulo, classe, ...(formato ? { formato } : {}) };
 }
 
@@ -227,7 +227,7 @@ export interface EstiloParaMontar {
 export function estiloParaMontar(nome: string, doModelo: readonly EstiloDoModelo[], doApud: readonly EstiloDoModelo[]): EstiloParaMontar | string {
   if (ehEstiloDoApud(nome)) {
     const estilo = doApud.find((e) => e.nome === nome);
-    return estilo ? { nome, conteudo: estilo.conteudo, importado: false } : `não achei o estilo ${nome}, que vem no Apud`;
+    return estilo ? { nome, conteudo: estilo.conteudo, importado: false } : `não achei o estilo ${nome}, que vem no programa`;
   }
   const estilo = doModelo.find((e) => e.nome === nome) ?? doApud.find((e) => e.nome === nome);
   if (!estilo) return `o estilo ${nome} não está guardado no modelo`;
@@ -281,7 +281,7 @@ export function lerEstilosDoArquivo(v: unknown): EstiloDoModelo[] | string {
     }
     const { nome, conteudo } = e as EstiloDoModelo;
     if (!NOME_DE_ESTILO.test(nome)) return `o nome do estilo “${nome}” precisa terminar em .csl`;
-    if (ehEstiloDoApud(nome)) return `o estilo “${nome}” tem o nome de um estilo do Apud`;
+    if (ehEstiloDoApud(nome)) return `o estilo “${nome}” tem o nome de um estilo que vem no programa`;
     if (vistos.has(nome)) return `o estilo “${nome}” aparece duas vezes`;
     const ficha = fichaDoEstilo(conteudo);
     if (typeof ficha === "string") return `o estilo “${nome}” está estragado: ${ficha}`;

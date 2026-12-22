@@ -439,7 +439,7 @@ class LeitorDoOdt {
     const n = nome(f);
     if (SEM_TEXTO.has(n)) return;
     if (INDICES.has(n)) {
-      this.avisarUmaVez(n === "text:alphabetical-index" ? { grupo: "naoVeio", rotulo: "Índice remissivo (o Apud monta o dele)" } : AVISO_DO_SUMARIO);
+      this.avisarUmaVez(n === "text:alphabetical-index" ? { grupo: "naoVeio", rotulo: "Índice remissivo (o programa monta o dele)" } : AVISO_DO_SUMARIO);
       return;
     }
     switch (n) {
@@ -984,7 +984,7 @@ class LeitorDoOdt {
 // ---------------------------------------------------------------------------
 // Funções soltas
 
-const AVISO_DO_SUMARIO: AvisoDeFora = { grupo: "naoVeio", rotulo: "Sumário ou lista de ilustrações (o Apud monta os dele)" };
+const AVISO_DO_SUMARIO: AvisoDeFora = { grupo: "naoVeio", rotulo: "Sumário ou lista de ilustrações (o programa monta os dele)" };
 const ROTULO_DO_LINK = "Endereço de um link (o texto entrou, o endereço não)";
 
 /** O fim do parágrafo sem espaços sobrando (o `<text:s/>` no começo ou no fim, o espaço antes da quebra). */

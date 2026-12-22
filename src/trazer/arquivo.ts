@@ -50,7 +50,7 @@ export function formatoDoArquivo(nome: string): FormatoDeObras | null {
 /** Lê o texto de um arquivo de obras. Devolve as obras (e o que não deu) ou o motivo, em português, de o arquivo não servir. */
 export async function lerArquivoDeFora(nome: string, texto: string, opcoes: OpcoesDeTrazer): Promise<ArquivoTrazido | { erro: string }> {
   const formato = formatoDoArquivo(nome);
-  if (!formato) return { erro: `“${nome}” não é um arquivo de obras que o Apud conheça. Traga um .json (CSL-JSON), .bib (BibTeX) ou .ris.` };
+  if (!formato) return { erro: `“${nome}” não é um arquivo de obras que o programa conheça. Traga um .json (CSL-JSON), .bib (BibTeX) ou .ris.` };
   if (!texto.trim()) return { erro: `“${nome}” está vazio.` };
   if (formato === "csl-json") return lerCslJson(texto, opcoes);
   const leitores = await import("./bibtex-ris");

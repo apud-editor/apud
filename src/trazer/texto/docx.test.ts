@@ -175,7 +175,7 @@ describe("as citações do plugin do Zotero", () => {
     expect(t.blocos.some((b) => texto(b).startsWith("SILVA, M. A."))).toBe(false);
     expect(t.blocos.some((b) => b.tipo === "titulo" && texto(b) === "Referências")).toBe(false);
     expect(t.blocos[t.blocos.length - 1]).toEqual({ tipo: "referencias" });
-    expect(rotulos(t.conferencia.naoVeio)).toContain("Lista de referências do Zotero (no lugar dela entrou a do Apud, montada pelas citações)");
+    expect(rotulos(t.conferencia.naoVeio)).toContain("Lista de referências do Zotero (no lugar dela entrou uma montada pelas citações)");
   });
 
   it("a citação sem os dados que se leiam fica como o texto que o plugin escreveu, e a conferência avisa", async () => {
@@ -201,7 +201,7 @@ describe("as citações do Mendeley (o Desktop e o Mendeley Cite)", () => {
     const t = await trazer("mendeley.docx");
     expect(t.blocos.some((b) => /^(COSTA|ROCHA), B\./.test(texto(b)))).toBe(false);
     expect(t.blocos.filter((b) => b.tipo === "referencias")).toHaveLength(1);
-    expect(linha(t.conferencia.naoVeio, "Lista de referências do Mendeley (no lugar dela entrou a do Apud, montada pelas citações)")).toHaveLength(1);
+    expect(linha(t.conferencia.naoVeio, "Lista de referências do Mendeley (no lugar dela entrou uma montada pelas citações)")).toHaveLength(1);
   });
 });
 

@@ -189,7 +189,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
   const substituirTudo = () => {
     const r = substituirTodos(editor.state, consulta, { diferenciar, ignorarAcentos }, substituir);
     if (!r) {
-      avisar({ texto: "Nada para trocar: o Apud não achou essa palavra no texto." });
+      avisar({ texto: "Nada para trocar: essa palavra não está no texto." });
       return;
     }
     if (!r.tr) {

@@ -164,7 +164,7 @@ export function lerOCabecalho(yaml: string): CabecalhoLido {
     if (campo === "idioma") {
       const idioma = idiomaDoCabecalho(valor);
       if (idioma) saida.dados.idioma = idioma;
-      else if (valor !== undefined) saida.avisos.push({ grupo: "naoVeio", rotulo: "Idioma do arquivo que o Apud não conhece", detalhe: String(comoTexto(valor) ?? "") });
+      else if (valor !== undefined) saida.avisos.push({ grupo: "naoVeio", rotulo: "Idioma do arquivo que o programa não conhece", detalhe: String(comoTexto(valor) ?? "") });
       continue;
     }
     const texto = Array.isArray(valor) ? comoLista(valor)[0] : comoTexto(valor);
@@ -180,7 +180,7 @@ export function lerOCabecalho(yaml: string): CabecalhoLido {
   saida.bibliografia = comoLista(tirar(NOMES_DA_BIBLIOGRAFIA));
   for (const { chave, valor } of campos.values()) {
     if (SEM_AVISO.has(chave.toLowerCase()) || valor === null || valor === "" || (Array.isArray(valor) && !valor.length)) continue;
-    saida.avisos.push({ grupo: "naoVeio", rotulo: "Dado do alto do arquivo que o Apud não tem", detalhe: `${chave}: ${mostrar(valor)}`.slice(0, LIMITE_DO_AVISO) });
+    saida.avisos.push({ grupo: "naoVeio", rotulo: "Dado do alto do arquivo que o programa não tem", detalhe: `${chave}: ${mostrar(valor)}`.slice(0, LIMITE_DO_AVISO) });
   }
   return saida;
 }

@@ -303,7 +303,7 @@ export function deCslJson(item: unknown, opcoes: OpcoesDeTrazer): ObraTrazida | 
   const final = copia ? { ...referencia, ...soDoApud(copia), papeis: { ...referencia.papeis, ...soDoApud(copia).papeis } } : referencia;
   if (final.papeis && !Object.keys(final.papeis).length) delete final.papeis;
   const conferida = conferirReferencia(final);
-  if (!conferida) return { erro: "a obra não passou na conferência do Apud" };
+  if (!conferida) return { erro: "a obra não passou na conferência" };
   return { referencia: conferida, perdas };
 }
 
@@ -342,7 +342,7 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   const par = TIPO_DO_CSL[tipoDoCsl] ?? { tipo: "generica" as const, aproximado: true as const };
   // O artigo sem revista é a pré-impressão; com a revista, é o artigo (um estilo antigo o levava assim).
   const tipo: TipoDeReferencia = tipoDoCsl === "article" && textoDe(item["container-title"]) ? "artigo" : par.tipo;
-  if (par.aproximado) perdas.push(`o tipo “${tipoDoCsl || "sem tipo"}” não existe no Apud e virou o mais parecido`);
+  if (par.aproximado) perdas.push(`o tipo “${tipoDoCsl || "sem tipo"}” não existe no programa e virou o mais parecido`);
   const r: Record<string, unknown> = { id, tipo };
   if (par.subtipo && tipo === par.tipo) r.subtipo = par.subtipo;
 
@@ -531,7 +531,7 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   }
   if (Object.keys(semForma).length) {
     r.semForma = semForma;
-    perdas.push(`ficou guardado sem lugar no Apud: ${Object.keys(semForma).map((c) => NOME_DO_CAMPO[c] ?? `o campo “${c}”`).join(", ")}`);
+    perdas.push(`ficou guardado sem lugar no programa: ${Object.keys(semForma).map((c) => NOME_DO_CAMPO[c] ?? `o campo “${c}”`).join(", ")}`);
   }
   return { referencia: r as unknown as Referencia, perdas };
 }

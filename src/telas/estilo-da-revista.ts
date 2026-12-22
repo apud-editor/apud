@@ -57,7 +57,7 @@ export async function estiloDeArquivo(
   if (ficha.pai) {
     pai = catalogo ? await catalogo.paiPeloEndereco(ficha.pai) : undefined;
     if (pai === undefined) {
-      return { ok: false, erro: `“${ficha.titulo}” depende do estilo ${ficha.pai}, que não achei no catálogo do Apud; peça à revista o estilo completo, ou escolha o dela na busca` };
+      return { ok: false, erro: `“${ficha.titulo}” depende do estilo ${ficha.pai}, que não achei no catálogo do programa; peça à revista o estilo completo, ou escolha o dela na busca` };
     }
   }
   const r = importarEstilo(texto, pai);

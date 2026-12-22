@@ -404,6 +404,6 @@ describe("o que sai simplificado no Markdown (6d)", () => {
   it("um bloco que o conversor não conhece é avisado no Markdown, como no PDF e no Word", () => {
     const doc = structuredClone(trabalhoDeTeste().documento);
     doc.blocos = [...aberturaDe(doc), { tipo: "equacao" } as never];
-    expect(avisosDoFormato("md", doc, abnt.modelo)).toContain("Um bloco do tipo “equacao” (o 1º do texto) não sai no Markdown: esta versão do Apud ainda não sabe escrevê-lo.");
+    expect(avisosDoFormato("md", doc, abnt.modelo)).toContain("Um bloco do tipo “equacao” (o 1º do texto) não sai no Markdown: esta versão do programa ainda não sabe escrevê-lo.");
   });
 });

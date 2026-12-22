@@ -80,7 +80,7 @@ export function problemaDoNome(nome: string, doApud: string[], daPessoa: string[
   const n = normalizar(nome);
   if (!n) return "Escreva um nome para o modelo.";
   if (n.length > 80) return "Use um nome mais curto (até 80 letras).";
-  if (doApud.some((x) => normalizar(x) === n)) return `“${nome.trim()}” é o nome de um modelo do Apud. Escolha outro nome.`;
+  if (doApud.some((x) => normalizar(x) === n)) return `“${nome.trim()}” é o nome de um modelo que vem pronto. Escolha outro nome.`;
   if (daPessoa.some((x) => normalizar(x) === n && (atual === undefined || normalizar(atual) !== n)))
     return `Você já tem um modelo chamado “${nome.trim()}”. Escolha outro nome.`;
   return undefined;

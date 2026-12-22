@@ -561,7 +561,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, referenci
               </Botao>
             </div>
             <CampoDeTexto id="citacao-a-mao" rotulo="Texto da citação" value={textoMao} autoComplete="off" onChange={mudarTextoAMao} />
-            <p className="cj-apoio">Vale no lugar do que o Apud monta e não acompanha as mudanças da obra. Itálico: *assim*.</p>
+            <p className="cj-apoio">Vale no lugar do que o programa monta e não acompanha as mudanças da obra. Itálico: *assim*.</p>
           </section>
         )}
 

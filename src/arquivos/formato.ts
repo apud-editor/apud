@@ -769,7 +769,7 @@ export function lerArquivoSemDerrubar(texto: string, ler: (texto: string) => Lei
   try {
     return ler(texto);
   } catch {
-    return { ok: false, erro: "o arquivo não é um .apud válido (o Apud não conseguiu lê-lo)" };
+    return { ok: false, erro: "o arquivo não é um .apud válido (não deu para lê-lo)" };
   }
 }
 
@@ -789,15 +789,15 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   } catch {
     return { ok: false, erro: "o arquivo não é um .apud válido (o texto está incompleto ou foi alterado)" };
   }
-  if (!objeto(dados) || dados.formato !== "apud") return { ok: false, erro: "o arquivo não é um trabalho do Apud" };
+  if (!objeto(dados) || dados.formato !== "apud") return { ok: false, erro: "o arquivo não é um trabalho do Apud Editor" };
   if (typeof dados.versao !== "number" || !Number.isInteger(dados.versao) || dados.versao < 1) {
     return { ok: false, erro: "falta a versão do arquivo" };
   }
   if (dados.versao > VERSAO_DO_ARQUIVO) {
-    return { ok: false, erro: "este trabalho foi feito numa versão mais nova do Apud. Atualize o Apud para abrir" };
+    return { ok: false, erro: "este trabalho foi feito numa versão mais nova do Apud Editor. Atualize o programa para abrir" };
   }
   if (dados.versao < PRIMEIRA_VERSAO_DA_V2) {
-    return { ok: false, erro: "este trabalho foi feito na versão de testes do Apud e não abre nesta versão" };
+    return { ok: false, erro: "este trabalho foi feito na versão de testes do Apud Editor e não abre nesta versão" };
   }
   if (typeof dados.nome !== "string") return { ok: false, erro: "falta o nome do trabalho" };
   // Até a versão 8, a cópia do modelo tinha a capa e a folha de rosto antes das peças (etapa 3c);
@@ -936,7 +936,7 @@ function conferirAjustes(v: unknown): AjustesDoTrabalho | null {
 function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | string {
   if (!objeto(v) || !Array.isArray(v.blocos)) return "falta o texto do trabalho";
   if (typeof v.versao !== "number" || v.versao < PRIMEIRA_VERSAO_DO_FORMATO || v.versao > VERSAO_DO_FORMATO) {
-    return "o texto do trabalho está numa versão que este Apud não conhece";
+    return "o texto do trabalho está numa versão que o programa não conhece";
   }
 
   if (!Array.isArray(v.referencias)) return "falta a lista de referências do trabalho";

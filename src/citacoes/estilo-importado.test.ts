@@ -145,7 +145,7 @@ describe("o estilo que monta", () => {
     expect(lerEstilosDoArquivo("x")).toBe("os estilos estão estragados");
     expect(lerEstilosDoArquivo([{ nome: "ieee.csl" }])).toBe("um dos estilos está estragado");
     expect(lerEstilosDoArquivo([{ ...ieee, nome: "ieee" }])).toBe("o nome do estilo “ieee” precisa terminar em .csl");
-    expect(lerEstilosDoArquivo([{ ...ieee, nome: "apa.csl" }])).toBe("o estilo “apa.csl” tem o nome de um estilo do Apud");
+    expect(lerEstilosDoArquivo([{ ...ieee, nome: "apa.csl" }])).toBe("o estilo “apa.csl” tem o nome de um estilo que vem no programa");
     expect(lerEstilosDoArquivo([ieee, ieee])).toBe("o estilo “ieee.csl” aparece duas vezes");
     expect(lerEstilosDoArquivo([{ nome: "x.csl", conteudo: "<p/>" }])).toMatch(/o estilo “x.csl” está estragado: o arquivo não é um estilo CSL/);
   });

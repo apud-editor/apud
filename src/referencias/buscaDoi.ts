@@ -58,7 +58,7 @@ const MENSAGENS: Record<ErroDaConsulta, string> = {
   "sem-internet": "Não consegui buscar a obra. Confira a internet ou preencha à mão.",
   servico: "A busca não está respondendo agora. Tente de novo daqui a pouco ou preencha à mão.",
   demorou: "A busca demorou demais. Tente de novo ou preencha à mão.",
-  "fora-do-esperado": "A busca respondeu de um jeito que o Apud não entendeu. Preencha à mão.",
+  "fora-do-esperado": "A busca respondeu de um jeito que o programa não entendeu. Preencha à mão.",
 };
 
 export const MENSAGEM_DO_DOI_VAZIO = "Cole o DOI da obra no campo.";

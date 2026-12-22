@@ -39,7 +39,7 @@ describe("o rótulo sozinho acima da tabela (12)", () => {
 
   it("a janela de conferência diz o que a sugestão faz, sem uma linha de título vazia", async () => {
     const { aberto } = await idaEVolta([semTitulo()]);
-    expect(sugestaoNaTela(aberto.trazido.conferencia.sugestoes[0])).toEqual({ rotulo: "Rótulo da tabela (o Apud numera sozinho; sai do texto)" });
+    expect(sugestaoNaTela(aberto.trazido.conferencia.sugestoes[0])).toEqual({ rotulo: "Rótulo da tabela (a numeração é automática; sai do texto)" });
   });
 
   it("o quadro sem título continua quadro", async () => {

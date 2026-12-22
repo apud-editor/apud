@@ -72,7 +72,7 @@ describe("a tabela do idioma", () => {
       "As ilustrações",
       "As referências, as notas e o que vem depois do texto",
       "As citações e o estilo da lista",
-      "Os rótulos que o Apud escreve nas referências",
+      "Os rótulos que o programa escreve nas referências",
     ]);
     expect(linha("Sumário").querySelector("label")?.textContent).toBe("Sumário");
     expect(campo("Sumário").value).toBe("Contents");

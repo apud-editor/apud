@@ -486,7 +486,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
             <Botao altura={36} icone="importar" onClick={() => void importar()} data-dica="Importar obras do Zotero, do Mendeley, de outro programa ou de PDFs">
               Importar…
             </Botao>
-            <LevarObras altura={36} obras={referencias} nomeDoArquivo="Biblioteca do Apud" />
+            <LevarObras altura={36} obras={referencias} nomeDoArquivo="Biblioteca do Apud Editor" />
             <Botao altura={36} variante="principal" icone="novo" onClick={() => setJanela({ tipo: "nova" })}>
               Nova obra
             </Botao>
@@ -539,7 +539,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
           </div>
           {erroAoGravar ? (
             <p className="ob-erro" role="status">
-              {erroAoGravar.charAt(0).toUpperCase() + erroAoGravar.slice(1)}. O Apud tenta de novo na próxima mudança.
+              {erroAoGravar.charAt(0).toUpperCase() + erroAoGravar.slice(1)}. O programa tenta de novo na próxima mudança.
             </p>
           ) : null}
           {todas.length === 0 ? (

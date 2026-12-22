@@ -3,7 +3,7 @@
 Este arquivo é lido no começo de toda sessão. É a porta de entrada do trabalho no Apud e vale mais que qualquer prompt antigo. O prompt da parte diz *o que* fazer; este arquivo diz *como* trabalhar. Se os dois discordarem, pergunte ao Francisco.
 
 ## O projeto
-Apud é um editor de texto acadêmico. A pessoa escreve o conteúdo, e o modelo do trabalho aplica a norma (ABNT, APA e outras) sozinho. O resultado sai em PDF e em Word. É um programa de computador feito com Tauri (Rust) e React/TypeScript, e o Windows é o primeiro sistema. O objetivo é ser útil para o máximo possível de pessoas do meio acadêmico.
+Apud Editor é um editor de texto acadêmico (o programa se chamava só "Apud" até a R12a, 21/12/2026; aqui nos documentos, "o Apud" continua servindo). A pessoa escreve o conteúdo, e o modelo do trabalho aplica a norma (ABNT, APA e outras) sozinho. O resultado sai em PDF e em Word. É um programa de computador feito com Tauri (Rust) e React/TypeScript, e o Windows é o primeiro sistema. O objetivo é ser útil para o máximo possível de pessoas do meio acadêmico.
 
 ## O que vale quando duas fontes discordam
 1. **O código e os testes dizem o que o Apud faz hoje.** Sobre isso, nenhum documento vale mais que o código.
@@ -89,6 +89,7 @@ O Francisco escolhe o modelo; o Claude não troca sozinho. No início de cada pa
 - A V2 se divide em etapas (4, 5, 6) e partes (3i, 5a). "Fase" é só da versão 1.
 - O que vem depois da V2 se chama "depois da V2".
 - Diga "ajustável", não "depende da faculdade".
+- **Nos textos que a pessoa lê, o programa é "Apud Editor", por inteiro** ("apud" também é a citação de segunda mão). Nas frases de ajuda e nos avisos, prefira não dizer o nome: tire o sujeito ou diga "o programa". "Apud Editor" só onde o nome importa (títulos, o "Sobre", a versão, o tipo do arquivo). Ficam "Do Apud" e "Modelos do Apud" (os modelos que vêm prontos), o nome das pastas e o apud da citação. O teste `src/nome-do-programa.test.ts` barra o resto.
 
 ## O repositório privado apud-editor/apud-documentos
 Este repositório é público (código aberto). O que é só do trabalho interno fica num repositório **privado**, apud-editor/apud-documentos:

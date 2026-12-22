@@ -1058,8 +1058,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       ? atualizadas === linhas
         ? "As mudanças do modelo foram aplicadas neste trabalho."
         : atualizadas === 0
-          ? "O trabalho continua como estava. O Apud não vai perguntar de novo sobre estas mudanças."
-          : `Foram atualizadas ${atualizadas} de ${frasePorQuantidade(linhas)}. As outras ficam como estavam, e o Apud não vai perguntar de novo sobre elas.`
+          ? "O trabalho continua como estava. O programa não vai perguntar de novo sobre estas mudanças."
+          : `Foram atualizadas ${atualizadas} de ${frasePorQuantidade(linhas)}. As outras ficam como estavam, e o programa não vai perguntar de novo sobre elas.`
       : `${atualizadas} de ${frasePorQuantidade(linhas)} atualizadas.`;
     avisar({
       texto: frase + (saidas ? ` ${saidas === 1 ? "Uma escolha sua saiu" : `${saidas} escolhas suas saíram`} porque o modelo não ${saidas === 1 ? "a aceita" : "as aceita"} mais.` : ""),

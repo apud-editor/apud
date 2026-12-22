@@ -402,7 +402,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
             rotulo: "Ajuda",
             itens: [
               { tipo: "acao" as const, id: "atalhos", rotulo: "Atalhos do teclado", atalho: ATALHO_DOS_ATALHOS.texto, aoEscolher: () => c.aoPedirAjuda?.("atalhos") },
-              { tipo: "acao" as const, id: "sobre", rotulo: "Sobre o Apud", aoEscolher: () => c.aoPedirAjuda?.("sobre") },
+              { tipo: "acao" as const, id: "sobre", rotulo: "Sobre o Apud Editor", aoEscolher: () => c.aoPedirAjuda?.("sobre") },
             ],
           },
         ]
