@@ -1,7 +1,7 @@
 // O programa se atualiza (R12c): procurar, baixar e instalar, pelo plugin oficial (tauri-plugin-updater).
 // As regras (os endereços, o que é mais novo, o que é recusado) moram em apud-atualizacao, com testes próprios. A
-// interface diz só o canal ("normal" ou "teste") e a versão que a pessoa aceitou: nunca um endereço. As permissões do
-// plugin não estão em capabilities/: a página não fala com ele direto, só com os três comandos daqui.
+// interface diz só a versão que a pessoa aceitou: nunca um canal nem um endereço. As permissões do plugin não estão em
+// capabilities/: a página não fala com ele direto, só com os comandos daqui.
 
 use super::{estado, no_fundo, user_agent_do_apud};
 use apud_atualizacao::{conferir_assinatura, e_mais_nova, instalador_e_daqui, Canal, Recusa};
@@ -34,10 +34,21 @@ fn da_vez<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Há uma versão mais nova neste canal? Devolve o número dela, ou nada.
+/// O canal deste computador, olhado de novo a cada vez.
+fn canal_daqui(app: &AppHandle) -> Canal {
+    Canal::da_pasta(app.path().app_config_dir().ok().as_deref())
+}
+
+/// Este computador recebe versões de teste? Só para a janela "Sobre" dizer.
 #[tauri::command]
-pub async fn procurar_atualizacao(app: AppHandle, canal: String) -> Result<Option<String>, String> {
-    let canal = Canal::ler(&canal)?;
+pub async fn recebe_versoes_de_teste(app: AppHandle) -> bool {
+    canal_daqui(&app) == Canal::Teste
+}
+
+/// Há uma versão mais nova? Devolve o número dela, ou nada.
+#[tauri::command]
+pub async fn procurar_atualizacao(app: AppHandle) -> Result<Option<String>, String> {
+    let canal = canal_daqui(&app);
     let endereco = canal.endereco().parse().map_err(|_| "endereço inválido".to_string())?;
     let procura = app
         .updater_builder()

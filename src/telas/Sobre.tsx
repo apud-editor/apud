@@ -20,7 +20,7 @@ import { abrirNoNavegadorDoSistema } from "../janela/abrir-endereco";
 import { Logo } from "../marca/Marca";
 import { atualizadorDoPrograma } from "../atualizacao";
 import type { Atualizador } from "../atualizacao/atualizador";
-import { SituacaoDaAtualizacao } from "./SituacaoDaAtualizacao";
+import { RecebeTestes, SituacaoDaAtualizacao } from "./SituacaoDaAtualizacao";
 import fonteDoCatalogo from "../citacoes/catalogo-fonte.json";
 import cpal from "../licencas/citeproc-js-CPAL-1.0.txt?raw";
 import avisoDoCiteproc from "../licencas/citeproc-js-LICENSE.txt?raw";
@@ -138,6 +138,7 @@ export function JanelaSobre({ aoFechar, atualizador = atualizadorDoPrograma }: {
         {/* A versão e o instalador (W27): texto que se seleciona, e o "Copiar" para mandar a quem pergunta. */}
         <p className="sb-versao">
           <span className="sb-versao__texto">{VERSAO_NA_JANELA}</span>
+          {atualizador ? <RecebeTestes atualizador={atualizador} /> : null}
           <Botao
             variante="quieto"
             altura={24}

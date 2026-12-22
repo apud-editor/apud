@@ -5,6 +5,7 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use minisign_verify::{PublicKey, Signature};
 use semver::Version;
+use std::path::Path;
 
 /// De onde vêm as versões: as que o Francisco liberou para todos, ou cada uma que está em teste.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -13,13 +14,17 @@ pub enum Canal {
     Teste,
 }
 
+/// O arquivo vazio que liga o canal de teste, na pasta de configuração do programa (documentos/consulta/atualizacoes.md).
+/// O programa só o lê: nunca o cria nem fala dele, e nenhuma tela o oferece (decisão do Francisco, 21/12/2026).
+const ARQUIVO_DOS_TESTES: &str = "receber-testes";
+
 impl Canal {
-    /// O canal que a interface pediu. Ela só diz o nome: nunca um endereço.
-    pub fn ler(nome: &str) -> Result<Canal, String> {
-        match nome {
-            "normal" => Ok(Canal::Normal),
-            "teste" => Ok(Canal::Teste),
-            _ => Err("esse canal de atualização não existe".into()),
+    /// O canal deste computador. Sem o arquivo, ou se ele não puder ser lido, vale o das pessoas.
+    pub fn da_pasta(configuracao: Option<&Path>) -> Canal {
+        let arquivo = configuracao.and_then(|p| std::fs::File::open(p.join(ARQUIVO_DOS_TESTES)).ok()).and_then(|a| a.metadata().ok());
+        match arquivo {
+            Some(a) if a.is_file() && a.len() == 0 => Canal::Teste,
+            _ => Canal::Normal,
         }
     }
 

@@ -530,7 +530,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 71. **As teclas mais leves (R11d)** (`documentos/estado/R11d.md`): num trabalho, digitar "@" e um nome e ver se o pé da lista ficou leve e se dá para entender "autor na frase" e "só o ano"; andar com as setas e fechar com o Esc, que continuam funcionando sem estar escritos ali.
 72. **O programa se atualiza (R12c)** (`documentos/estado/R12c.md`; o guia é `documentos/consulta/atualizacoes.md`):
     1. Baixar e instalar à mão, pela última vez, a versão mais nova da aba Releases (o `Apud-Editor-instalador.exe`).
-    2. Em Preferências › Atualizações, ligar "Receber versões de teste".
+    2. Ligar as versões de teste neste computador, uma vez só: fechar o programa, abrir o Terminal do Windows, colar `New-Item "$env:APPDATA\app.apud.editor\receber-testes" -Force` e apertar Enter. Ao abrir o programa, o "Sobre" mostra "Recebe versões de teste" ao lado da versão.
     3. Depois do próximo merge (pode ser uma mudança pequena), abrir um trabalho, escrever uma frase e clicar em "Atualizar" no aviso.
     4. O programa fecha, se atualiza e abre de novo. A frase está lá, e o "Sobre" mostra o número novo.
     5. Em "Aplicativos instalados" do Windows continua só um Apud Editor.

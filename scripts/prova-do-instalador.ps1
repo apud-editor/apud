@@ -47,6 +47,9 @@ foreach ($a in $seus) {
   New-Item -ItemType Directory -Force (Split-Path $a) | Out-Null
   Set-Content -LiteralPath $a -Value "não mexa: $a"
 }
+# O arquivo que liga as versões de teste (R12c), criado com o comando do guia: ele sobrevive às atualizações.
+New-Item "$env:APPDATA\app.apud.editor\receber-testes" -Force | Out-Null
+$seus += "$env:APPDATA\app.apud.editor\receber-testes"
 $antes = @{}
 foreach ($a in $seus) { $antes[$a] = (Get-FileHash -LiteralPath $a).Hash }
 

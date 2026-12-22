@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
-// A atualização na tela (R12c): ao lado da versão na janela "Sobre" e o interruptor das Preferências.
+// A atualização na tela (R12c): ao lado da versão na janela "Sobre".
+import { readFileSync, readdirSync } from "node:fs";
+import { join, sep } from "node:path";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Atualizador, EstadoDaAtualizacao } from "../atualizacao/atualizador";
-import { CHAVE_DAS_VERSOES_DE_TESTE, escolherVersoesDeTeste } from "../atualizacao/canal";
 import { montagem } from "../pecas/montar-no-teste";
 import { JanelaSobre } from "./Sobre";
 import { JanelaPreferencias } from "./preferencias/JanelaPreferencias";
+
+/** O texto do código sem os comentários de linha inteira nem os de bloco. */
+const semComentarios = (texto: string) => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 function deMentira(inicial: EstadoDaAtualizacao) {
   let estado = inicial;
@@ -16,7 +20,7 @@ function deMentira(inicial: EstadoDaAtualizacao) {
     ouvir: (f: () => void) => (ouvintes.add(f), () => void ouvintes.delete(f)),
     procurar: vi.fn(async () => {}),
     esquecerAResposta: vi.fn(),
-    trocouDeCanal: vi.fn(async () => {}),
+    recebeTestes: vi.fn(async () => false),
     atualizar: vi.fn(async () => {}),
     ligar: () => () => {},
     mudar(e: EstadoDaAtualizacao) {
@@ -68,30 +72,30 @@ describe("na janela Sobre, ao lado da versão", () => {
   });
 });
 
-describe("nas Preferências", () => {
+describe("quem recebe versões de teste", () => {
   const m = montagem();
-  beforeEach(() => {
-    localStorage.clear();
-    escolherVersoesDeTeste(false);
-  });
-  afterEach(() => escolherVersoesDeTeste(false));
-  const abrir = (atualiza: boolean) => m.desenhar(<JanelaPreferencias temaEscolhido="sistema" aoEscolherTema={() => {}} pasta="" aoMostrarAPasta={() => {}} aoAbrirSobre={() => {}} aoFechar={() => {}} troca={null} atualiza={atualiza} />);
-  const assuntos = () => Array.from(document.querySelectorAll(".pf-assunto__titulo")).map((t) => t.textContent);
+  const linha = () => document.querySelector(".sb-versao")!.textContent;
 
-  it("“Atualizações” é o último assunto, com o interruptor desligado e o “?”", async () => {
-    await abrir(true);
-    expect(assuntos().at(-1)).toBe("Atualizações");
-    const chave = document.querySelector<HTMLInputElement>(".pf-assunto:last-child input[role='switch']")!;
-    expect(chave.closest("label")!.textContent).toBe("Receber versões de teste");
-    expect(chave.checked).toBe(false);
-    await m.clicar(chave);
-    expect(localStorage.getItem(CHAVE_DAS_VERSOES_DE_TESTE)).toBe("ligado");
-    await m.clicar(document.querySelector(".pf-assunto:last-child .ap-ajuda")!);
-    expect(document.querySelector(".ap-ajuda-cartao")!.textContent).toBe("Versões que ainda estão sendo testadas. Podem ter defeitos.");
+  it("o “Sobre” diz ao lado da versão; para os outros, nada", async () => {
+    const a = deMentira({ tipo: "parado" });
+    await m.desenhar(<JanelaSobre aoFechar={() => {}} atualizador={a} />);
+    expect(linha()).not.toContain("teste");
+    a.recebeTestes.mockResolvedValue(true);
+    await m.desenhar(<JanelaSobre key="outra" aoFechar={() => {}} atualizador={a} />);
+    await act(async () => {});
+    expect(linha()).toMatch(/^Versão [^C]*Recebe versões de testeCopiar/);
   });
 
-  it("fora do programa instalado, o assunto não aparece", async () => {
-    await abrir(false);
-    expect(assuntos()).not.toContain("Atualizações");
+  it("nenhum texto da interface oferece versões de teste, nem fala do arquivo que as liga", () => {
+    const achados = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.(ts|tsx|css|html)$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .flatMap((f) => semComentarios(readFileSync(join("src", f), "utf8")).split("\n").filter((l) => /vers(ão|ões) de teste(?!s)|receber-testes|canal de teste/i.test(l)).map((l) => `${f.split(sep).join("/")}: ${l.trim()}`));
+    expect(achados).toEqual([expect.stringMatching(/^telas\/SituacaoDaAtualizacao\.tsx: .*Recebe versões de teste/)]);
+  });
+
+  it("as Preferências não têm o assunto “Atualizações”", async () => {
+    await m.desenhar(<JanelaPreferencias temaEscolhido="sistema" aoEscolherTema={() => {}} pasta="" aoMostrarAPasta={() => {}} aoAbrirSobre={() => {}} aoFechar={() => {}} troca={null} />);
+    const assuntos = Array.from(document.querySelectorAll(".pf-assunto__titulo")).map((t) => t.textContent);
+    expect(assuntos).toEqual(["Aparência", "Escrever", "Arquivos", "Obras"]);
   });
 });

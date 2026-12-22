@@ -1037,6 +1037,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            atualizacao::recebe_versoes_de_teste,
             atualizacao::procurar_atualizacao,
             atualizacao::baixar_atualizacao,
             atualizacao::instalar_atualizacao,

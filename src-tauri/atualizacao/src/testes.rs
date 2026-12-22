@@ -24,16 +24,56 @@ impl Chave {
 const DE_100: &str = "timestamp:1797902996\tfile:Apud.Editor_0.1.100_x64-setup.exe\tversion:0.1.100";
 const INSTALADOR: &[u8] = b"um instalador de mentira";
 
-#[test]
-fn cada_canal_tem_o_seu_endereco_sempre_https() {
-    assert_eq!(Canal::ler("normal").unwrap().endereco(), "https://github.com/apud-editor/apud/releases/latest/download/latest.json");
-    assert_eq!(Canal::ler("teste").unwrap().endereco(), "https://github.com/apud-editor/apud/releases/download/canal-de-teste/latest.json");
+const DAS_PESSOAS: &str = "https://github.com/apud-editor/apud/releases/latest/download/latest.json";
+const DE_TESTE: &str = "https://github.com/apud-editor/apud/releases/download/canal-de-teste/latest.json";
+
+/// Uma pasta de configuração vazia, só deste teste.
+fn pasta(nome: &str) -> std::path::PathBuf {
+    let p = std::env::temp_dir().join(format!("apud-atualizacao-{}-{nome}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&p);
+    std::fs::create_dir_all(&p).unwrap();
+    p
 }
 
 #[test]
-fn a_interface_nao_manda_um_endereco() {
-    for ruim in ["", "Teste", "https://exemplo.com/latest.json", "../teste"] {
-        assert!(Canal::ler(ruim).is_err(), "{ruim}");
+fn sem_o_arquivo_vale_o_canal_das_pessoas_e_ele_nao_e_criado() {
+    let p = pasta("sem");
+    assert_eq!(Canal::da_pasta(Some(&p)).endereco(), DAS_PESSOAS);
+    assert_eq!(std::fs::read_dir(&p).unwrap().count(), 0);
+}
+
+#[test]
+fn com_o_arquivo_vale_o_de_teste_e_apagar_desliga_na_procura_seguinte() {
+    let p = pasta("com");
+    std::fs::write(p.join("receber-testes"), "").unwrap();
+    assert_eq!(Canal::da_pasta(Some(&p)).endereco(), DE_TESTE);
+    std::fs::remove_file(p.join("receber-testes")).unwrap();
+    assert_eq!(Canal::da_pasta(Some(&p)).endereco(), DAS_PESSOAS);
+}
+
+#[test]
+fn se_nao_da_para_ler_vale_o_das_pessoas() {
+    // Sem a pasta de configuração, com uma pasta que não existe, e com algo que não é o arquivo vazio.
+    assert_eq!(Canal::da_pasta(None).endereco(), DAS_PESSOAS);
+    let p = pasta("ruim");
+    assert_eq!(Canal::da_pasta(Some(&p.join("nao-existe"))).endereco(), DAS_PESSOAS);
+    std::fs::create_dir(p.join("receber-testes")).unwrap();
+    assert_eq!(Canal::da_pasta(Some(&p)).endereco(), DAS_PESSOAS);
+    let cheio = pasta("cheio");
+    std::fs::write(cheio.join("receber-testes"), "nao").unwrap();
+    assert_eq!(Canal::da_pasta(Some(&cheio)).endereco(), DAS_PESSOAS);
+}
+
+/// Um arquivo que existe mas não abre (sem permissão). O administrador lê tudo: para ele não há o que testar.
+#[cfg(unix)]
+#[test]
+fn se_o_arquivo_nao_abre_vale_o_das_pessoas() {
+    use std::os::unix::fs::PermissionsExt;
+    let arquivo = pasta("fechado").join("receber-testes");
+    std::fs::write(&arquivo, "").unwrap();
+    std::fs::set_permissions(&arquivo, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::File::open(&arquivo).is_err() {
+        assert_eq!(Canal::da_pasta(arquivo.parent()).endereco(), DAS_PESSOAS);
     }
 }
 

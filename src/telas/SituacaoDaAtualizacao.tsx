@@ -1,11 +1,22 @@
 // A atualização na janela "Sobre", ao lado da versão (R12c): procurar, a resposta e o "Atualizar". É também onde a
 // acha quem fechou o aviso. Só aqui uma procura que falhou aparece.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Atualizador } from "../atualizacao/atualizador";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { Botao } from "../pecas/Botao";
+
+/** Só para quem as recebe, ao lado da versão. Não é um botão, e nada na tela liga ou desliga isso. */
+export function RecebeTestes({ atualizador }: { atualizador: Atualizador }) {
+  const [recebe, setRecebe] = useState(false);
+  useEffect(() => {
+    let aberta = true;
+    void atualizador.recebeTestes().then((r) => aberta && setRecebe(r));
+    return () => void (aberta = false);
+  }, [atualizador]);
+  return recebe ? <span>· Recebe versões de teste</span> : null;
+}
 
 export function SituacaoDaAtualizacao({ atualizador }: { atualizador: Atualizador }) {
   const estado = useSyncExternalStore(atualizador.ouvir, atualizador.estado, atualizador.estado);

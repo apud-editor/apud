@@ -8,12 +8,12 @@
 //
 // Tudo o que vem de fora chega por `MeiosDaAtualizacao`, para os testes; as peças de verdade estão em index.ts.
 
-import type { Canal } from "./canal";
-
 /** Quem fala com o programa (o Rust). Na prévia do navegador não há. */
 export interface PecaDeAtualizacao {
   /** O número da versão mais nova, ou nulo. Lança se não deu para procurar. */
-  procurar(canal: Canal): Promise<string | null>;
+  procurar(): Promise<string | null>;
+  /** Este computador recebe versões de teste? */
+  recebeTestes(): Promise<boolean>;
   /** Baixa e confere a assinatura. Lança com o motivo. */
   baixar(versao: string, aoAndar: (porcento: number) => void): Promise<void>;
   /** Abre o instalador; no Windows, o programa se encerra aqui. */
@@ -22,7 +22,6 @@ export interface PecaDeAtualizacao {
 
 export interface MeiosDaAtualizacao {
   peca: PecaDeAtualizacao;
-  canal(): Canal;
   esperarOQueAnda(): Promise<void>;
   /** Para a tela; devolve como soltar. */
   parar(): () => void;
@@ -61,7 +60,8 @@ export interface Atualizador {
   procurar(emSilencio?: boolean): Promise<void>;
   /** A janela "Sobre" abriu de novo: a resposta da última procura não vale mais. */
   esquecerAResposta(): void;
-  trocouDeCanal(): Promise<void>;
+  /** Para a janela "Sobre" dizer. Na dúvida, não. */
+  recebeTestes(): Promise<boolean>;
   atualizar(): Promise<void>;
   /** Começa a procurar sozinho. Devolve como parar. */
   ligar(): () => void;
@@ -76,7 +76,7 @@ export function criarAtualizador(m: MeiosDaAtualizacao): Atualizador {
   };
   const ocupado = () => estado.tipo === "baixando" || estado.tipo === "fechando";
 
-  // O aviso, uma vez por abertura do programa (e de novo se a pessoa trocar de canal).
+  // O aviso, uma vez por abertura do programa.
   let avisou = false;
   let tirarAviso: (() => void) | null = null;
   let pararDeEsperar: (() => void) | null = null;
@@ -99,31 +99,30 @@ export function criarAtualizador(m: MeiosDaAtualizacao): Atualizador {
     tirarAviso = null;
   };
 
-  // Uma procura por vez: a que chega espera a de antes, e a resposta de um canal que não é mais o de agora não vale.
+  // Uma procura por vez: a que chega espera a de antes.
   let fila: Promise<void> = Promise.resolve();
   let ultima = 0;
   const umaProcura = async (emSilencio: boolean) => {
     if (ocupado()) return;
-    const canal = m.canal();
     const antes = estado;
     if (!emSilencio) mudar({ tipo: "procurando" });
     let versao: string | null;
     try {
-      versao = await m.peca.procurar(canal);
+      versao = await m.peca.procurar();
     } catch {
-      if (!ocupado() && !emSilencio) mudar(canal === m.canal() ? { tipo: "falhou" } : PARADO);
+      if (!ocupado() && !emSilencio) mudar({ tipo: "falhou" });
       return;
     }
     if (ocupado()) return;
-    if (canal !== m.canal()) {
-      if (!emSilencio) mudar(PARADO);
-      return;
-    }
     ultima = Date.now();
     if (versao) {
       mudar({ tipo: "nova", versao });
       if (emSilencio) mostrarOAviso();
-    } else if (!emSilencio) mudar({ tipo: "em-dia" });
+      return;
+    }
+    // A versão achada antes pode não existir mais: o aviso dela sai.
+    tirarOAviso();
+    if (!emSilencio) mudar({ tipo: "em-dia" });
     else if (antes.tipo === "nova") mudar(PARADO);
   };
 
@@ -141,13 +140,7 @@ export function criarAtualizador(m: MeiosDaAtualizacao): Atualizador {
     esquecerAResposta() {
       if (estado.tipo === "em-dia" || estado.tipo === "falhou") mudar(PARADO);
     },
-    trocouDeCanal() {
-      if (ocupado()) return Promise.resolve();
-      tirarOAviso();
-      avisou = false;
-      mudar(PARADO);
-      return a.procurar(true);
-    },
+    recebeTestes: () => m.peca.recebeTestes().catch(() => false),
     async atualizar() {
       if (estado.tipo !== "nova") return;
       const { versao } = estado;

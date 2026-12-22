@@ -47,7 +47,7 @@ As regras de trabalho para quem programa (inclusive o Claude) estão em `CLAUDE.
 
 Baixe o [instalador para Windows](https://github.com/apud-editor/apud/releases/latest/download/Apud-Editor-instalador.exe) e execute. (O endereço passa a funcionar com a primeira versão liberada.) Depois de instalado, o programa avisa quando há uma versão nova e se atualiza com um clique.
 
-As versões de teste ficam na aba **Releases**, com o nome "Apud Editor (teste N)". Para recebê-las no programa, ligue Preferências › Atualizações › "Receber versões de teste".
+As versões de teste ficam na aba **Releases**, com o nome "Apud Editor (teste N)".
 
 O Windows vai mostrar "O Windows protegeu o computador", porque o programa ainda não tem o certificado pago que o Windows reconhece.
 Clique em **Mais informações** e depois em **Executar assim mesmo**.

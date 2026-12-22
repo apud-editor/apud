@@ -7,11 +7,11 @@ function meios(mais: Partial<MeiosDaAtualizacao> = {}) {
   const passos: string[] = [];
   const base = {
     peca: {
-      procurar: vi.fn(async (_canal: "normal" | "teste") => "0.1.700" as string | null),
+      procurar: vi.fn(async () => "0.1.700" as string | null),
+      recebeTestes: vi.fn(async () => false),
       baixar: vi.fn(async (_v: string, aoAndar: (p: number) => void) => { passos.push("baixar"); aoAndar(50); }),
       instalar: vi.fn(async (_v: string) => void passos.push("instalar")),
     },
-    canal: vi.fn(() => "normal" as "normal" | "teste"),
     esperarOQueAnda: vi.fn(async () => void passos.push("esperar")),
     parar: vi.fn(() => { passos.push("parar"); return () => void passos.push("soltar"); }),
     impedimento: vi.fn(() => null as string | null),
@@ -35,7 +35,7 @@ describe("quando procura", () => {
     const parar = criarAtualizador(m).ligar();
     expect(m.peca.procurar).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(DEPOIS_DE_ABRIR_MS);
-    expect(m.peca.procurar).toHaveBeenCalledExactlyOnceWith("normal");
+    expect(m.peca.procurar).toHaveBeenCalledExactlyOnceWith();
     parar();
   });
 
@@ -115,45 +115,28 @@ describe("o aviso e o silêncio", () => {
   });
 });
 
-describe("trocar de canal", () => {
-  it("ligar procura na hora, no canal de teste, e pode avisar de novo", async () => {
-    const { m } = meios();
-    const a = criarAtualizador(m);
-    await a.procurar(true);
-    m.canal.mockReturnValue("teste");
-    await a.trocouDeCanal();
-    expect(m.peca.procurar).toHaveBeenLastCalledWith("teste");
-    expect(m.avisarQueHa).toHaveBeenCalledTimes(2);
-  });
-
-  it("desligar tira o aviso e esquece a versão de teste: fica na que tem", async () => {
+describe("a versão achada deixou de existir", () => {
+  it.each([[true], [false]])("a procura seguinte (em silêncio: %s) tira o aviso", async (emSilencio) => {
     const tirar = vi.fn();
-    const { m } = meios({ canal: vi.fn(() => "teste" as const), avisarQueHa: vi.fn(() => tirar) } as never);
+    const { m } = meios({ avisarQueHa: vi.fn(() => tirar) });
     const a = criarAtualizador(m);
     await a.procurar(true);
-    m.canal.mockReturnValue("normal" as never);
     m.peca.procurar.mockResolvedValue(null);
-    await a.trocouDeCanal();
+    await a.procurar(emSilencio);
     expect(tirar).toHaveBeenCalled();
-    expect(a.estado()).toEqual({ tipo: "parado" });
+    expect(a.estado()).toEqual({ tipo: emSilencio ? "parado" : "em-dia" });
   });
+});
 
-  it("a resposta do canal de antes, que chega atrasada, não vale", async () => {
+describe("recebe versões de teste", () => {
+  it("quem diz é o programa; se ele não responde, não", async () => {
     const { m } = meios();
-    m.canal.mockReturnValue("teste");
-    let responder: (v: string) => void = () => {};
-    m.peca.procurar.mockImplementationOnce(() => new Promise((r) => (responder = r)));
-    m.peca.procurar.mockResolvedValue(null);
     const a = criarAtualizador(m);
-    const antiga = a.procurar(true);
-    await vi.waitFor(() => expect(m.peca.procurar).toHaveBeenCalled());
-    m.canal.mockReturnValue("normal");
-    const nova = a.trocouDeCanal();
-    await Promise.resolve();
-    responder("0.1.900");
-    await Promise.all([antiga, nova]);
-    expect(m.avisarQueHa).not.toHaveBeenCalled();
-    expect(a.estado()).toEqual({ tipo: "parado" });
+    expect(await a.recebeTestes()).toBe(false);
+    m.peca.recebeTestes.mockResolvedValue(true);
+    expect(await a.recebeTestes()).toBe(true);
+    m.peca.recebeTestes.mockRejectedValue(new Error("x"));
+    expect(await a.recebeTestes()).toBe(false);
   });
 });
 

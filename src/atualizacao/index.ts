@@ -6,14 +6,12 @@ import { avisar, haAvisoNaTela, ouvirOsAvisos } from "../pecas/Aviso";
 import { lerExibicao, ouvirExibicao } from "../telas/exibicao";
 import { gravarAntesDeAtualizar, oQueImpede, pararATela } from "./antes-de-fechar";
 import { criarAtualizador, type Atualizador, type MeiosDaAtualizacao, type PecaDeAtualizacao } from "./atualizador";
-import { canalDe, ouvirVersoesDeTeste, versoesDeTeste } from "./canal";
 import { esperarOQueAnda } from "./em-andamento";
 import { pecaDeMentira } from "./peca-de-mentira";
 import { pecaDoPrograma } from "./peca-do-programa";
 
 export const meiosDeVerdade = (peca: PecaDeAtualizacao): MeiosDaAtualizacao => ({
   peca,
-  canal: () => canalDe(versoesDeTeste()),
   esperarOQueAnda,
   parar: pararATela,
   impedimento: oQueImpede,
@@ -38,9 +36,7 @@ function criar(): Atualizador | null {
 
 export const atualizadorDoPrograma: Atualizador | null = criar();
 
-/** Liga a procura sozinha e o interruptor das versões de teste. Chamado uma vez, no App. */
+/** Liga a procura sozinha. Chamado uma vez, no App. */
 export function ligarAAtualizacao(a: Atualizador | null = atualizadorDoPrograma): () => void {
-  if (!a) return () => {};
-  const parar = [a.ligar(), ouvirVersoesDeTeste(() => void a.trocouDeCanal())];
-  return () => parar.forEach((p) => p());
+  return a ? a.ligar() : () => {};
 }

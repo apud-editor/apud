@@ -11,10 +11,22 @@ Desde a R12c (22/12/2026). Este guia é para o Francisco (liberar uma versão, e
 ## Os dois canais
 | Canal | Quem recebe | Quando chega |
 | --- | --- | --- |
-| **Teste** | Quem ligou Preferências › Atualizações › "Receber versões de teste" (o Francisco) | A cada mudança que entra no `main` |
+| **Teste** | Só o computador que tem o arquivo `receber-testes` (o do Francisco) | A cada mudança que entra no `main` |
 | **Normal** | Todas as outras pessoas | Só quando o Francisco libera uma versão pelo botão "Liberar versão" |
 
-A chave das Preferências vale para aquele computador e começa desligada. Desligá-la não volta para uma versão antiga: o programa fica como está até as pessoas receberem uma mais nova.
+**Nenhuma tela liga o canal de teste** (decisão do Francisco, 21/12/2026): ninguém entra nele sem querer. O que liga é um arquivo vazio chamado `receber-testes`, na pasta de configuração do programa (no Windows, `%APPDATA%\app.apud.editor`). O programa olha se ele existe a cada procura, nunca o cria e não fala dele. Sem o arquivo, ou se ele não puder ser lido, vale o canal normal.
+
+### Ligar o canal de teste num computador (uma vez só)
+1. Feche o programa.
+2. Abra o **Terminal** do Windows (menu Iniciar, escreva "terminal").
+3. Cole esta linha e aperte Enter:
+
+   ```
+   New-Item "$env:APPDATA\app.apud.editor\receber-testes" -Force
+   ```
+4. Abra o programa. Em "Sobre o Apud Editor", ao lado da versão, aparece "Recebe versões de teste".
+
+O arquivo continua lá depois de cada atualização. Para desligar, apague-o. Isso não traz uma versão antiga de volta: o programa fica como está até as pessoas receberem uma mais nova.
 
 ## O número da versão
 `0.1.N`, em que N é o número da montagem no GitHub (o mesmo do "teste-N"). É o mesmo número no instalador, no Windows e na janela "Sobre". Ele é posto na hora de montar (`scripts/atualizacoes.ts versao`), sem mudar os arquivos do repositório. O programa nunca aceita um número menor ou igual ao dele.
@@ -71,7 +83,7 @@ O teste `scripts/atualizacoes.test.ts` lê as receitas e barra quem as quebrar:
 - o que a pessoa escreve no campo do botão nunca é colado num comando.
 
 ### No programa
-- `src-tauri/atualizacao/` (Rust): os dois endereços, o que é mais novo e o que é recusado, com testes que usam chaves de mentira. A tela só diz "teste" ou "normal": ela não escolhe o endereço.
+- `src-tauri/atualizacao/` (Rust): os dois endereços, o que é mais novo e o que é recusado, com testes que usam chaves de mentira. Quem confere o arquivo `receber-testes` é ele, a cada procura: a tela não manda canal nem endereço.
 - `src-tauri/src/atualizacao.rs`: procurar, baixar, conferir e instalar, com o `tauri-plugin-updater`.
 - `src/atualizacao/`: quando procurar, quando avisar e a ordem do que acontece no "Atualizar". `antes-de-fechar.ts` grava tudo pelo mesmo caminho do fechar.
-- **Para ver as telas no navegador** (`npm run dev`): no console, `localStorage.setItem("apud:atualizacao-de-mentira", "nova")` e recarregar. Os outros casos: `em-dia`, `sem-internet` e `nao-confere`.
+- **Para ver as telas no navegador** (`npm run dev`): no console, `localStorage.setItem("apud:atualizacao-de-mentira", "nova")` e recarregar. Os outros casos: `em-dia`, `sem-internet` e `nao-confere`. Com ` recebe-testes` depois do caso (`"nova recebe-testes"`), o "Sobre" aparece como para quem recebe versões de teste.
