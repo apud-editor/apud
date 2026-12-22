@@ -22,6 +22,7 @@ export const PASSOS = [
   { nome: "Testes", comando: "npm test" },
   { nome: "Gravação dos arquivos (Rust)", comando: "cargo test --manifest-path src-tauri/arquivos/Cargo.toml" },
   { nome: "Leitor de páginas (Rust)", comando: "cargo test --manifest-path src-tauri/leitor/Cargo.toml" },
+  { nome: "Regras da atualização (Rust)", comando: "cargo test --manifest-path src-tauri/atualizacao/Cargo.toml" },
   { nome: "Documento de prova", comando: "npm run prova" },
   { nome: "PDF de exemplo", comando: "npm run exemplo-pdf" },
   { nome: "Artigos de teste", comando: "npm run artigos" },

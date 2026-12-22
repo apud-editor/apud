@@ -18,6 +18,9 @@ import { Janela } from "../pecas/Janela";
 import { avisar } from "../pecas/Aviso";
 import { abrirNoNavegadorDoSistema } from "../janela/abrir-endereco";
 import { Logo } from "../marca/Marca";
+import { atualizadorDoPrograma } from "../atualizacao";
+import type { Atualizador } from "../atualizacao/atualizador";
+import { RecebeTestes, SituacaoDaAtualizacao } from "./SituacaoDaAtualizacao";
 import fonteDoCatalogo from "../citacoes/catalogo-fonte.json";
 import cpal from "../licencas/citeproc-js-CPAL-1.0.txt?raw";
 import avisoDoCiteproc from "../licencas/citeproc-js-LICENSE.txt?raw";
@@ -56,19 +59,22 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "Ícones Tabler", papel: "o desenho dos ícones dos tipos de obra", licenca: "MIT", endereco: "https://tabler.io/icons" },
   { nome: "Plugin opener do Tauri", papel: "abre os endereços desta janela no navegador", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
   { nome: "Plugin single-instance do Tauri", papel: "deixa o programa aberto numa janela só: abrir de novo traz a que já está aberta", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
+  { nome: "Plugin updater do Tauri", papel: "procura, baixa e instala a versão nova do programa", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
+  { nome: "minisign-verify", papel: "confere se a versão nova é mesmo do programa", licenca: "MIT", endereco: "https://github.com/jedisct1/rust-minisign-verify" },
   { nome: "trash", papel: "manda para a Lixeira do Windows o trabalho apagado, de onde ele volta", licenca: "MIT", endereco: "https://github.com/ArturKovacs/trash" },
   { nome: "React, TipTap e ProseMirror", papel: "a tela e o editor de texto", licenca: "MIT", endereco: "https://tiptap.dev" },
 ];
 
 /**
  * A linha da versão na janela "Sobre o Apud" (R9d, W27), para saber qual instalador está no computador. `instalador` vem
- * do GitHub ao montar: "teste-123" no instalador da aba Releases (o número da tag), "pr-251-120" no do teste de um PR
- * (o número do PR e o da montagem), e vazio fora do GitHub (o npm run dev e o tauri dev).
+ * do GitHub ao montar: "teste-123" no instalador da aba Releases, "pr-251-120" no do teste de um PR (o número do PR e o
+ * da montagem), e vazio fora do GitHub (o npm run dev e o tauri dev). Desde a R12c, a versão já é o número da montagem
+ * (0.1.123), e o instalador de teste ou liberado, que é o mesmo arquivo, diz só ela.
  */
 export function textoDaVersao(versao: string, instalador: string): string {
   const doPr = /^pr-(\d+)-(\d+)$/.exec(instalador);
   if (doPr) return `Versão ${versao} · instalador de teste do PR ${doPr[1]} (montagem ${doPr[2]})`;
-  if (instalador) return `Versão ${versao} · instalador ${instalador}`;
+  if (instalador) return `Versão ${versao}`;
   return `Versão ${versao} · sem número de instalador (montado fora do GitHub)`;
 }
 
@@ -111,7 +117,7 @@ export function CreditoDoCiteproc({ aoAbrirSobre }: { aoAbrirSobre: () => void }
 }
 
 /** A janela "Sobre o Apud": as peças de outros, com a licença, e o texto da CPAL do citeproc-js. */
-export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
+export function JanelaSobre({ aoFechar, atualizador = atualizadorDoPrograma }: { aoFechar: () => void; atualizador?: Atualizador | null }) {
   return (
     <Janela
       titulo="Sobre o Apud Editor"
@@ -132,6 +138,7 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
         {/* A versão e o instalador (W27): texto que se seleciona, e o "Copiar" para mandar a quem pergunta. */}
         <p className="sb-versao">
           <span className="sb-versao__texto">{VERSAO_NA_JANELA}</span>
+          {atualizador ? <RecebeTestes atualizador={atualizador} /> : null}
           <Botao
             variante="quieto"
             altura={24}
@@ -144,6 +151,7 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
           >
             Copiar
           </Botao>
+          {atualizador ? <SituacaoDaAtualizacao atualizador={atualizador} /> : null}
         </p>
         {/* Uma peça por linha (polimento da R6m-2): o nome e o que faz; a licença numa etiqueta, à direita; o endereço embaixo. */}
         <h3 className="sb-secao">Peças de outros que vêm no programa</h3>

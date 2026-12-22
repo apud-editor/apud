@@ -402,6 +402,9 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["trabalhos/ExportarSemAbrir.tsx", "Abrindo o trabalho"],
     // 17b: a miniatura da primeira página do PDF da capa, da folha de rosto, da página em branco e da ficha.
     ["MiniaturaDoPdf.tsx", "Desenhando"],
+    // R12c: a atualização do programa, na janela "Sobre", e o aviso de que ela está baixando (o texto dele vem de src/atualizacao/index.ts).
+    ["SituacaoDaAtualizacao.tsx", "Procurando"],
+    ["../pecas/Aviso.tsx", "Baixando a versão nova"],
   ];
 
   it("as esperas grandes têm o carregando completo, ligado à regra da espera", () => {

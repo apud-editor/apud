@@ -24,7 +24,7 @@ As regras de trabalho para quem programa (inclusive o Claude) estão em `CLAUDE.
 | `src-tauri/` | O programa de computador em volta da interface, feito com Tauri (Rust) |
 | `src-tauri/tauri.conf.json` | Nome, versão, tamanho da janela e opções do instalador |
 | `src-tauri/icons/` | Ícones do programa |
-| `.github/workflows/` | Receitas do GitHub: montar o instalador de Windows e rodar os testes |
+| `.github/workflows/` | Receitas do GitHub: rodar os testes, montar e publicar o instalador de Windows e liberar uma versão. Guia em `documentos/consulta/atualizacoes.md` |
 | `modelos/` | Modelos de norma (Em branco, ABNT e APA), o exemplo de uma faculdade e os estilos de citação. Guia em `modelos/LEIA-ME.md` |
 | `testes/` | Documento de prova (`testes/prova`), com os gabaritos, e os artigos de teste (`testes/artigos`) |
 | `src/documento/` | O modelo do documento: como o Apud guarda um trabalho (blocos com significado, sem formatação) |
@@ -33,6 +33,7 @@ As regras de trabalho para quem programa (inclusive o Claude) estão em `CLAUDE.
 | `src/arquivos/` | O formato do arquivo .apud (texto JSON legível), o salvamento automático e a ponte com o disco |
 | `src/telas/` | As telas: o painel com a lista de trabalhos e a tela do trabalho |
 | `src-tauri/arquivos/` | Gravação segura dos arquivos no disco (Rust), com testes próprios: `cargo test` nesta pasta |
+| `src/atualizacao/` e `src-tauri/atualizacao/` | A atualização do programa: procurar, avisar, gravar tudo e instalar; as regras do que é recusado (Rust, com testes próprios) |
 | `src/editor/` | O editor de texto (TipTap): blocos aceitos, barra "/", colagem sem formatação e a tela |
 | `src/modelos/` | Os modelos: a árvore de elementos, a leitura e a conferência dos arquivos de modelo (mensagens em português), as heranças e a cópia do modelo no .apud |
 | `src/perfis/` | O que as citações ainda leem na forma da versão 1 (esquema das regras e ajuste do estilo CSL), até a etapa 5 |
@@ -42,13 +43,13 @@ As regras de trabalho para quem programa (inclusive o Claude) estão em `CLAUDE.
 | `documentos/` | O plano da V2, as pendências, o registro de cada parte e os guias de consulta. Guia em `documentos/LEIA-ME.md` |
 | `scripts/` | Comandos de conferência: `npm run conferir-modelos`, `npm run codigo`, `npm run prova` e `npm run artigos` |
 
-## Como baixar a versão de teste
+## Como baixar
 
-1. Abra a aba **Releases** deste repositório.
-2. Entre na versão mais recente ("Apud Editor (teste N)").
-3. Baixe o arquivo `.exe` e execute.
+Baixe o [instalador para Windows](https://github.com/apud-editor/apud/releases/latest/download/Apud-Editor-instalador.exe) e execute. (O endereço passa a funcionar com a primeira versão liberada.) Depois de instalado, o programa avisa quando há uma versão nova e se atualiza com um clique.
 
-O Windows vai mostrar "O Windows protegeu o computador", porque o programa ainda não tem assinatura digital.
+As versões de teste ficam na aba **Releases**, com o nome "Apud Editor (teste N)".
+
+O Windows vai mostrar "O Windows protegeu o computador", porque o programa ainda não tem o certificado pago que o Windows reconhece.
 Clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 ## Para quem for programar
@@ -60,6 +61,7 @@ npm run tauri dev  # abre o programa de computador (precisa de Rust instalado)
 npm run build      # confere e compila a interface
 npm test           # testes (modelos, gabarito do código, documento de prova, editor, arquivos)
 cargo test --manifest-path src-tauri/arquivos/Cargo.toml  # testes da gravação dos arquivos
+cargo test --manifest-path src-tauri/atualizacao/Cargo.toml  # testes das regras da atualização
 npm run conferir-modelos  # confere os modelos da pasta modelos/
 npm run codigo     # código Typst da prova e dos artigos, comparado com o gabarito
 npm run prova      # documento de prova no Typst, comparado com os gabaritos

@@ -1,0 +1,18 @@
+[package]
+name = "apud-atualizacao"
+version = "0.1.0"
+description = "As regras da atualização do programa: de onde ela vem, o que é mais novo e o que é recusado"
+edition = "2021"
+license = "MIT"
+
+# Sem a parte gráfica do Tauri: esta caixa é testada sozinha (cargo test).
+# - minisign-verify (MIT) e semver (MIT ou Apache-2.0): as mesmas peças que o tauri-plugin-updater usa.
+# - base64 (MIT ou Apache-2.0): a chave pública e a assinatura do Tauri vêm em base64.
+[dependencies]
+base64 = "0.22"
+minisign-verify = "0.3"
+semver = "1"
+
+# Só nos testes: cria a chave de mentira e assina com ela.
+[dev-dependencies]
+minisign = "0.11"

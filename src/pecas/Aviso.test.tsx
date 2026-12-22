@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Aviso, LugarDosAvisos, TEMPO_DO_AVISO_MS, avisar, limparOsAvisos } from "./Aviso";
+import { Aviso, LugarDosAvisos, TEMPO_DO_AVISO_MS, avisar, haAvisoNaTela, limparOsAvisos, ouvirOsAvisos } from "./Aviso";
 import { montagem } from "./montar-no-teste";
 
 const aviso = () => document.querySelector<HTMLElement>(".ap-aviso");
@@ -95,6 +95,16 @@ describe("o Aviso", () => {
     expect(aoFechar).toHaveBeenCalledTimes(1);
   });
 
+  it("um aviso de espera (R12c) não some sozinho e, passado o atraso, mostra o carregando pequeno no lugar das reticências", async () => {
+    const aoFechar = vi.fn();
+    await m.desenhar(<Aviso texto="Baixando a versão nova" espera aoFechar={aoFechar} />);
+    expect(aviso()!.textContent).toBe("Baixando a versão nova…");
+    await avancar(10 * TEMPO_DO_AVISO_MS);
+    expect(aviso()!.querySelector(".mk-palavras")).not.toBeNull();
+    expect(aviso()!.textContent).toBe("Baixando a versão nova");
+    expect(aoFechar).not.toHaveBeenCalled();
+  });
+
   it("no máximo duas ações", async () => {
     const tres = [1, 2, 3].map((n) => ({ rotulo: `Ação ${n}`, aoClicar() {} }));
     const erro = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -145,6 +155,20 @@ describe("o Aviso", () => {
       await m.clicar(aviso()!.querySelector('button[aria-label="Fechar o aviso"]')!);
       expect(sumiu).toHaveBeenCalledTimes(1);
       expect(aviso()!.textContent).toContain("Preparando a imagem");
+    });
+
+    it("diz se há um aviso na tela, e avisa quando muda (R12c)", async () => {
+      await m.desenhar(<LugarDosAvisos />);
+      const mudou = vi.fn();
+      const parar = ouvirOsAvisos(mudou);
+      expect(haAvisoNaTela()).toBe(false);
+      let tirar = () => {};
+      await act(async () => void (tirar = avisar({ texto: "Oi" })));
+      expect(haAvisoNaTela()).toBe(true);
+      await act(async () => tirar());
+      expect(haAvisoNaTela()).toBe(false);
+      expect(mudou).toHaveBeenCalledTimes(2);
+      parar();
     });
 
     it("um erro novo toma o lugar do erro de antes", async () => {

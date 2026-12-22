@@ -3,6 +3,7 @@
 // exporta sem abrir o trabalho) usam o mesmo caminho, e o arquivo sai igual pelos dois.
 
 import { nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, type Armazenamento } from "../arquivos/armazenamento";
+import { emAndamento } from "../atualizacao/em-andamento";
 import { doProcessadorNoWorker } from "../citacoes/lista-no-worker";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { motor } from "../conversor/motor";
@@ -30,7 +31,12 @@ export interface PedidoDeExportar {
 }
 
 /** Monta o arquivo e abre o "Salvar como". Devolve onde ficou, ou null se a pessoa cancelou. Lança se algo deu errado. */
-export async function montarESalvar({ formato, doc, norma, titulo, markdown, pasta }: PedidoDeExportar, guardar: Pick<Armazenamento, "exportarPdf" | "exportarDocx" | "exportarMarkdown">): Promise<string | null> {
+export function montarESalvar(pedido: PedidoDeExportar, guardar: Pick<Armazenamento, "exportarPdf" | "exportarDocx" | "exportarMarkdown">): Promise<string | null> {
+  // Uma atualização do programa espera a exportação terminar (R12c).
+  return emAndamento(montarESalvarAgora(pedido, guardar));
+}
+
+async function montarESalvarAgora({ formato, doc, norma, titulo, markdown, pasta }: PedidoDeExportar, guardar: Pick<Armazenamento, "exportarPdf" | "exportarDocx" | "exportarMarkdown">): Promise<string | null> {
   const { modelo, csl } = norma;
   // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
   const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);

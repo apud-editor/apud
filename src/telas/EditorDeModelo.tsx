@@ -11,6 +11,7 @@
 // logo, o fundo) estão em editor-de-modelo/ControlesDoModelo.tsx.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { registrarImpedimento } from "../atualizacao/antes-de-fechar";
 import { ehAtalhoDeSalvar } from "./atalhos";
 import type { Trabalho } from "../arquivos/formato";
 import { ehCodigoDaPessoa, novaRevisao } from "../modelos/arquivo-de-modelo";
@@ -232,6 +233,11 @@ function EditorAberto({
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
   }, []);
+
+  // Uma atualização do programa não fecha com o modelo por salvar (R12c): ele só se salva pela janela.
+  const porSalvar = useRef(false);
+  porSalvar.current = naoSalvas.length > 0;
+  useEffect(() => registrarImpedimento(() => (porSalvar.current ? "o modelo aberto tem mudanças por salvar; salve ou descarte" : null)), []);
 
   // Quantos trabalhos usam o modelo.
   const codigo = daPessoa.modelo?.identificacao.id;
