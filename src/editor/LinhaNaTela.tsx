@@ -186,8 +186,15 @@ function Controle({
       return <ListaDeValores id={id} l={l} valores={espacamentosDaLinha(l, soNesteBloco)} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} aoEscrever={aoEscrever} />;
     case "botões":
     case "opções": {
-      const opcoes = [...opcoesDaLinha(l)];
+      const opcoes = naOrdemDaBarra([...opcoesDaLinha(l)]);
       if (naJanela && cabemLadoALado(opcoes)) return <EscolhaDaLinha l={l} opcoes={opcoes} valor={valor} desligado={desligado} aoEscrever={aoEscrever} />;
+      if (ehDeAlinhamento(opcoes)) {
+        // Na tela o nome é o da barra ("ao centro"); o modelo continua gravando "centralizado".
+        const linha = l.daNorma ? { ...l, daNorma: { ...l.daNorma, texto: nomeDoAlinhamento(l.daNorma.texto) } } : l;
+        return (
+          <ListaDeValores id={id} l={linha} valores={opcoes.map(nomeDoAlinhamento)} valor={nomeDoAlinhamento(valor)} desligado={desligado} diferente={diferente} semCaixa={semCaixa} aoEscrever={(t) => aoEscrever(opcoes.find((o) => nomeDoAlinhamento(o) === t) ?? t)} />
+        );
+      }
       return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} aoEscrever={aoEscrever} />;
     }
     case "destaque": {
@@ -248,6 +255,15 @@ const ICONE_DO_ALINHAMENTO: Record<string, NomeDeIcone> = {
 
 const comMaiuscula = (t: string) => t[0].toLocaleUpperCase("pt-BR") + t.slice(1);
 
+/** A ordem e os nomes do alinhamento na barra: À esquerda, Ao centro, À direita, Justificado (R14c). */
+const ORDEM_DO_ALINHAMENTO = ["à esquerda", "centralizado", "centralizada", "à direita", "do meio para a direita", "justificado"];
+const ehDeAlinhamento = (opcoes: readonly string[]) => opcoes.some((o) => /^(à esquerda|à direita)$/i.test(o)) && opcoes.some((o) => /^centralizad[oa]$/i.test(o));
+const nomeDoAlinhamento = (t: string) => (/^centralizad[oa]$/i.test(t) ? "ao centro" : t);
+const naOrdemDaBarra = (opcoes: string[]) => {
+  const lugar = (o: string) => ORDEM_DO_ALINHAMENTO.indexOf(o.toLocaleLowerCase("pt-BR"));
+  return opcoes.every((o) => lugar(o) >= 0) ? [...opcoes].sort((a, b) => lugar(a) - lugar(b)) : opcoes;
+};
+
 /** As poucas opções de uma linha em botões lado a lado (a peça "escolha entre poucas"). */
 function EscolhaDaLinha({ l, opcoes, valor, desligado, aoEscrever }: { l: LinhaDoPainel; opcoes: string[]; valor: string; desligado: boolean; aoEscrever: (texto: string) => void }) {
   const comIcone = opcoes.every((o) => ICONE_DO_ALINHAMENTO[o.toLocaleLowerCase("pt-BR")]);
@@ -256,7 +272,7 @@ function EscolhaDaLinha({ l, opcoes, valor, desligado, aoEscrever }: { l: LinhaD
     <EscolhaEntrePoucas
       rotulo={l.rotulo}
       soIcone={comIcone}
-      opcoes={opcoes.map((o) => ({ valor: o, rotulo: comMaiuscula(o), desabilitada: desligado, ...(comIcone ? { icone: ICONE_DO_ALINHAMENTO[o.toLocaleLowerCase("pt-BR")] } : {}) }))}
+      opcoes={naOrdemDaBarra(opcoes).map((o) => ({ valor: o, rotulo: comMaiuscula(nomeDoAlinhamento(o)), desabilitada: desligado, ...(comIcone ? { icone: ICONE_DO_ALINHAMENTO[o.toLocaleLowerCase("pt-BR")] } : {}) }))}
       valor={atual}
       aoMudar={(v) => {
         if (v !== atual) aoEscrever(v);

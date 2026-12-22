@@ -121,6 +121,7 @@ export const FILTRO_DA_ESCOLHA_DE_TEXTO = `Textos (${FORMATOS_PARA_ABRIR.map((f)
  */
 export function separarAEscolha<T extends { name: string }>(arquivos: readonly T[]): { principal: T; apoio: T[] } | { erro: string } {
   const textos = arquivos.filter((a) => formatoParaAbrir(a.name));
+  if (!textos.length && arquivos.length && arquivos.every((a) => /\.pdf$/i.test(a.name.trim()))) return { erro: `O programa não importa PDF. Escolha um arquivo ${extensoesPorExtenso()}.` };
   if (!textos.length) return { erro: `Escolha também o texto (um arquivo ${extensoesPorExtenso()}).` };
   if (textos.length > 1) return { erro: "Escolha um texto de cada vez. Com ele, só as imagens e o .bib." };
   return { principal: textos[0], apoio: arquivos.filter((a) => a !== textos[0]) };

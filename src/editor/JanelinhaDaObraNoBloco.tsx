@@ -8,6 +8,7 @@
 // (citacoes/lista-a-mao.ts, referenciaDoBloco). Esc fecha e volta ao texto.
 // Na peça `Janelinha` (R6m-1); a lista de obras é a peça `Menu` com busca, parada dentro dela (como na citação).
 
+import { SemObras } from "./FonteDaObra";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Referencia } from "../documento/modelo";
@@ -38,12 +39,14 @@ interface Props {
   lerReferencias?: () => Referencia[];
   /** Depois de mexer no bloco (o Editor volta o foco ao texto e refaz a conta). */
   aoFechar?: () => void;
+  /** "Cadastrar uma obra", quando o trabalho não tem nenhuma (R14c). */
+  aoCadastrar?: () => void;
 }
 
-export default function JanelinhaDaObraNoBloco({ controle, listas, editor, lerReferencias, aoFechar }: Props) {
+export default function JanelinhaDaObraNoBloco({ controle, listas, editor, lerReferencias, aoFechar, aoCadastrar }: Props) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   if (!estado.aberta || !editor) return null;
-  return <Aberta key={estado.chave} estado={estado} controle={controle} listas={listas} editor={editor} lerReferencias={lerReferencias} aoFechar={aoFechar} />;
+  return <Aberta key={estado.chave} estado={estado} controle={controle} listas={listas} editor={editor} lerReferencias={lerReferencias} aoFechar={aoFechar} aoCadastrar={aoCadastrar} />;
 }
 
 /** O que a busca da lista de obras procura numa obra: todos os autores, o ano e o título. */
@@ -52,7 +55,7 @@ function textoDeBuscaDaObra(r: Referencia): string {
   return `${autores} ${r.data?.ano ?? ""} ${r.titulo}`;
 }
 
-function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: Props & { estado: ReturnType<ControleDaObraNoBloco["ler"]>; editor: EditorTipTap }) {
+function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar, aoCadastrar }: Props & { estado: ReturnType<ControleDaObraNoBloco["ler"]>; editor: EditorTipTap }) {
   // A janelinha se refaz com a lista (o processador pode responder de novo).
   useSyncExternalStore(listas.ouvir, listas.ler);
   // O "Continuar" do aviso "Referência não salva" volta na escrita à mão, com o texto que estava escrito (R8e).
@@ -181,7 +184,16 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
       >
         {etapa === "trocar" ? (
           referencias.length === 0 ? (
-            <p className="citar-apoio">Nenhuma obra cadastrada ainda. Cadastre na gaveta de referências, e ela aparece aqui.</p>
+            <SemObras
+              {...(aoCadastrar
+                ? {
+                    aoCadastrar: () => {
+                      fechar();
+                      aoCadastrar();
+                    },
+                  }
+                : {})}
+            />
           ) : (
             <div className="citar-troca">
               <Menu
@@ -189,7 +201,7 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
                 itens={itens}
                 ancora={ancora}
                 aoFechar={voltarDaLista}
-                busca={{ rotulo: "Buscar a obra por autor ou título", dica: "Autor ou título" }}
+                busca={{ rotulo: "Buscar a obra por autor ou título" }}
                 emPalco
               />
             </div>

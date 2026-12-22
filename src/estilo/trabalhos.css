@@ -213,19 +213,9 @@
   display: flex;
   align-items: center;
   width: 220px;
-  color: var(--icone);
-}
-.tt-busca > .ap-icone {
-  position: absolute;
-  z-index: 1;
-  left: var(--esp-10);
-  pointer-events: none;
 }
 .tt-busca > .ap-campo {
   flex: 1;
-}
-.tt-busca .ap-campo__entrada {
-  padding-left: 34px;
 }
 .tt-vistas {
   display: flex;
@@ -364,6 +354,8 @@
 }
 /* O cartão escolhido (etapa 10): a moldura de 1 px em `moldura-do-bloco` (a borda do cartão), com o halo de 3 px. */
 .tt-cartao[data-escolhido] {
+  /* Cinza inteiro, também quando o vizinho é mais alto e o cartão estica (R14c). */
+  background: var(--marcado);
   border-color: var(--moldura-do-bloco);
   box-shadow: 0 0 0 3px var(--halo);
 }

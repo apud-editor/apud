@@ -2,6 +2,7 @@
 // lista, a ordem, e quando cada trabalho foi aberto pela última vez. São dados do programa, como o tema: ficam no
 // armazenamento do navegador do programa, e não dentro do .apud (abrir um trabalho sem mexer nele não muda o arquivo).
 
+import { partesDaCopia } from "./nome-da-copia";
 import type { LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
 import { lembrancaDeExportarMovida } from "../../exportar/lembrancas";
 
@@ -118,11 +119,17 @@ export function nomeLidoDoTrabalho(c: { nome: string; naLista: boolean; tipo?: s
 
 const comparadorDeNome = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 
+/** Na ordem por nome, o "(cópia)" do começo não conta: a cópia fica logo depois do original (R14c). */
+function porNome<T extends LinhaDoPainel>(a: T, b: T): number {
+  const [x, y] = [partesDaCopia(nomeDaLinha(a)), partesDaCopia(nomeDaLinha(b))];
+  return comparadorDeNome.compare(x.base, y.base) || x.numero - y.numero;
+}
+
 /** Os trabalhos na ordem escolhida. "Aberto por último": os nunca abertos vão para o fim, pela última edição. */
 export function ordenar<T extends LinhaDoPainel>(linhas: T[], ordem: Ordem, abertos: Record<string, number> = {}): T[] {
   const porEdicao = (a: T, b: T) => ultimaEdicao(b) - ultimaEdicao(a) || comparadorDeNome.compare(nomeDaLinha(a), nomeDaLinha(b));
   const lista = [...linhas];
-  if (ordem === "nome") return lista.sort((a, b) => comparadorDeNome.compare(nomeDaLinha(a), nomeDaLinha(b)) || porEdicao(a, b));
+  if (ordem === "nome") return lista.sort((a, b) => porNome(a, b) || porEdicao(a, b));
   if (ordem === "aberto") return lista.sort((a, b) => (abertos[b.arquivo] ?? -1) - (abertos[a.arquivo] ?? -1) || porEdicao(a, b));
   return lista.sort(porEdicao);
 }

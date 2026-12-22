@@ -52,6 +52,14 @@ const clicar = (el: Element | undefined | null) => act(() => (el as HTMLElement)
 const item = (nome: string) => Array.from(document.querySelectorAll<HTMLButtonElement>(".em-indice .em-item")).find((b) => b.textContent?.trim().startsWith(nome))!;
 const rodape = () => document.querySelector(".em-pe__mudancas")?.textContent;
 
+/** Abre um modelo da pessoa que um trabalho usa: salvar pergunta antes (R14c, 34: sem uso, salva direto). */
+let emUso = 0;
+async function abrirEmUso() {
+  const m = modeloAPartirDe(abnt, "Meu modelo", { codigo: `m-5e6f7a0${++emUso}`, data: "01/12/2026" });
+  const gravado = await lojaDeModelos().criar(m);
+  await abrir({ daPessoa: gravado }, async () => [{ nome: "TCC de Ana", modelo: { identificacao: { id: m.identificacao.id } } }]);
+}
+
 /** Muda o recuo à esquerda da citação longa para “2 cm” (uma mudança). */
 async function mudarOCitacaoLonga() {
   clicar(item("Citação longa"));
@@ -233,7 +241,7 @@ describe("mudar, descartar, salvar e sair", () => {
   });
 
   it("o Ctrl+S (R8b, linha 50) faz o que “Salvar” faz: com mudanças, abre a janela de salvar; sem elas, nada (e nunca a do navegador)", async () => {
-    await abrir();
+    await abrirEmUso();
     const ctrlS = () => {
       const ev = new KeyboardEvent("keydown", { key: "s", code: "KeyS", ctrlKey: true, bubbles: true, cancelable: true });
       act(() => void document.body.dispatchEvent(ev));
@@ -249,7 +257,7 @@ describe("mudar, descartar, salvar e sair", () => {
   });
 
   it("salvar o modelo grava a revisão 2, com o que mudou, e a conta zera", async () => {
-    await abrir();
+    await abrirEmUso();
     await mudarOCitacaoLonga();
     clicar(botao("Salvar modelo"));
     await esperar(100);
@@ -259,5 +267,16 @@ describe("mudar, descartar, salvar e sair", () => {
     expect(document.querySelector(".em-cabecalho h1")?.textContent).toBe("Modelo: Meu modelo");
     expect(rodape()).toBe("Nada por salvar");
     expect(document.querySelector(".em-cabecalho")?.textContent).toContain("revisão 2");
+  });
+
+  it("um modelo que nenhum trabalho usa salva direto, sem a janela, e o aviso não fala dos trabalhos (R14c, 34)", async () => {
+    await abrir();
+    await mudarOCitacaoLonga();
+    clicar(botao("Salvar modelo"));
+    await esperar(600);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(rodape()).toBe("Nada por salvar");
+    expect(document.querySelector(".em-cabecalho")?.textContent).toContain("revisão 2");
+    expect(document.body.textContent).not.toMatch(/trabalhos que usam/i);
   });
 });

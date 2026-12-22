@@ -86,3 +86,22 @@
   z-index: 1;
   margin-top: var(--esp-4);
 }
+
+/* A busca (R14c): a lupa dentro da caixa, à esquerda, e o ✕ de limpar na ponta. O ✕ do navegador (azul) fica fora. */
+.ap-busca > .ap-icone {
+  flex: none;
+  margin-left: var(--esp-10);
+  color: var(--icone);
+}
+.ap-busca > .ap-campo__entrada {
+  padding-left: var(--esp-4);
+  padding-right: var(--esp-8);
+}
+.ap-busca > .ap-botao-de-icone {
+  flex: none;
+  margin-right: var(--esp-4);
+}
+.ap-busca > .ap-campo__entrada::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}

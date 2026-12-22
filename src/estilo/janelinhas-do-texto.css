@@ -87,7 +87,10 @@
   gap: var(--esp-4);
 }
 
-/* Idioma do trecho (R11d): sem a linha das teclas, a lista é a última coisa; a folga deixa a sombra dela inteira. */
-.jx-corpo > div:last-child > .ap-menu {
-  margin-bottom: var(--esp-6);
+/* Idioma do trecho (R14c): um cartão só. A lista não tem moldura nem sombra próprias e ocupa a largura da janelinha. */
+.jx-idiomas > .ap-menu {
+  width: auto;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
 }

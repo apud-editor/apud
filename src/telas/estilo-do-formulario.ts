@@ -7,13 +7,27 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import type { ItemCsl } from "../citacoes/csl-json";
 import type { ListaPronta, PedacoDaLista } from "../citacoes/lista";
 import { motorDaLista } from "../citacoes/lista-no-worker";
-import { camposQueOModeloMostra, obrasNoEstilo, type ChaveMostrada, type MontarItens } from "../referencias/previa-do-formulario";
+import { formaDasReferencias } from "../forma/referencias";
+import { camposQueOModeloMostra, obraDeExemploDoTipo, obrasNoEstilo, type ChaveMostrada, type MontarItens } from "../referencias/previa-do-formulario";
+import { prepararReferencias } from "../citacoes/preparar";
+
+/** Como o modelo arruma uma referência na lista (R14c, 24). */
+export interface FormaDaPronta {
+  /** 1 = simples. */
+  entrelinha: number;
+  /** Pelo nome do modelo ("justificado", "à esquerda", "centralizado", "à direita"). */
+  alinhamento: string;
+  /** O recuo das linhas seguintes, em cm (0: sem recuo). */
+  recuoEmCm: number;
+}
 
 export interface EstiloDoFormulario {
   /** As obras no estilo do trabalho, uma a uma, na ordem dada. */
   montar(referencias: Referencia[]): Promise<PedacoDaLista[][]>;
   /** O que do tipo o modelo mostra na referência: os campos de texto, os papéis, a obra original, as datas e o caso (guardado: uma conta por tipo e estilo). */
   camposMostrados(tipo: TipoDeReferencia, caso?: string): Promise<Set<ChaveMostrada>>;
+  /** O arranjo da lista no modelo: a referência pronta do formulário o segue. */
+  forma?(): Promise<FormaDaPronta>;
 }
 
 /**
@@ -29,6 +43,14 @@ export function estiloDoFormulario(lerNorma: () => NormaDoTrabalho, montarItens?
       const { perfil, csl } = lerNorma();
       const montar: MontarItens = (itens) => montarNoWorker(csl, itens);
       return obrasNoEstilo(referencias, perfil, montar);
+    },
+    async forma() {
+      const { perfil, csl, modelo } = lerNorma();
+      const forma = formaDasReferencias(modelo);
+      // Só um estilo "como no estilo" precisa do que o CSL pede; uma obra qualquer basta para ele responder.
+      const obra = obraDeExemploDoTipo("livro", undefined, null)!;
+      const lista = await montarNoWorker(csl, Object.values(prepararReferencias([obra], perfil)));
+      return { entrelinha: forma.entrelinha, alinhamento: forma.alinhamento, recuoEmCm: forma.recuoEmCm(lista.recuoDoEstilo) };
     },
     camposMostrados(tipo, caso) {
       const { perfil, csl } = lerNorma();

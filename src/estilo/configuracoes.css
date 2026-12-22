@@ -34,6 +34,8 @@
 }
 .cfg-assunto {
   position: relative;
+  /* As linhas não se espremem: a lista é que rola (R14c). */
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--esp-10);
@@ -88,6 +90,10 @@
 .cfg-assunto.primeiro-de-baixo {
   margin-top: auto;
   position: relative;
+}
+/* Com a lista rolando, "Referências" não encosta no traço (o `margin-top: auto` vira zero). */
+.cfg-assunto:has(+ .primeiro-de-baixo) {
+  margin-bottom: var(--esp-12);
 }
 .cfg-assunto.primeiro-de-baixo::before {
   content: "";

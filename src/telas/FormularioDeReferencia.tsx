@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { PontoQueFalta } from "../pecas/Campo";
@@ -9,7 +9,7 @@ import ListaDaJanela from "./ListaDaJanela";
 import { comAsFaltas, fraseDasFaltas, fraseDosIgnorados, MarcaDaFalta } from "./obras/faltas-na-referencia";
 import { listaDosDados, oQueFalta } from "../referencias/faltam";
 import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
-import type { EstiloDoFormulario } from "./estilo-do-formulario";
+import type { EstiloDoFormulario, FormaDaPronta } from "./estilo-do-formulario";
 import type { PedacoDaLista } from "../citacoes/lista";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { deOndeVieram, fraseDaOrigem, TITULO_DA_CONFERENCIA_DO_PDF, tituloDaConferencia } from "../referencias/buscaDeObra";
@@ -140,6 +140,16 @@ const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: Strin
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
+const ALINHAMENTO_NA_TELA: Record<string, CSSProperties["textAlign"]> = { justificado: "justify", "à esquerda": "left", centralizado: "center", "à direita": "right" };
+
+/** O arranjo da lista (R14c, 24): a entrelinha (1 = simples), o alinhamento e o recuo das linhas seguintes do modelo. A fonte e o tamanho são os da tela. */
+const arranjoDaLista = (f: FormaDaPronta): CSSProperties => ({
+  lineHeight: f.entrelinha * 1.2,
+  textAlign: ALINHAMENTO_NA_TELA[f.alinhamento] ?? "left",
+  paddingLeft: `${f.recuoEmCm}cm`,
+  textIndent: `${-f.recuoEmCm}cm`,
+});
+
 export default function FormularioDeReferencia({
   base,
   origemDaBusca,
@@ -195,7 +205,7 @@ export default function FormularioDeReferencia({
   const [mostrados, setMostrados] = useState<Set<ChaveMostrada> | null>(null);
   /** A referência pronta do que está no formulário (nula sem título); a anterior fica na tela enquanto a nova se monta. */
   const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
-  /** Na coluna "Como fica na lista" da janela, enquanto não há título: uma obra de exemplo do tipo, apagada (R8g, linha 73). */
+  /** Na coluna "Como fica na lista" da janela, enquanto não há título: uma obra de exemplo do tipo (R8g, linha 73; R14c, 24). */
   const [exemplo, setExemplo] = useState<PedacoDaLista[] | null>(null);
   // O ponto dos campos vazios só vale numa fonte já cadastrada ou do DOI, ou depois que a pessoa começa a preencher.
   const comecou = !!base || !!rascunho || !!retomado || oQueFoiDigitado(f) !== inicial.current;
@@ -491,6 +501,19 @@ export default function FormularioDeReferencia({
       vivo = false;
     };
   }, [estilo, soExemplo, f.tipo, f.subtipo, mostrados]);
+  // O arranjo da lista do modelo (R14c, 24): a referência e o exemplo saem como lá. Acompanha a referência, para uma
+  // troca de modelo com o formulário aberto valer também aqui.
+  const [forma, setForma] = useState<FormaDaPronta | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    estilo?.forma?.().then(
+      (nova) => vivo && setForma(nova),
+      () => vivo && setForma(null),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [estilo, pronta]);
   const temOutros =
     papeisFechados.length > 0 ||
     (temObraOriginal(f.tipo) && !obraOriginalAberta);
@@ -503,13 +526,16 @@ export default function FormularioDeReferencia({
   };
   const caixaDaPronta = (
     <div className="form-ref__pronta" aria-live="polite">
-      <p className="form-ref__pronta-texto">
+      <p
+        className="form-ref__pronta-texto"
+        style={forma && (pronta || (exemplo && soExemplo)) ? arranjoDaLista(forma) : undefined}
+      >
         {pronta ? (
           <MarcaDaFalta pedacos={pronta} aoIrAoCampo={irAoCampoQueFalta} />
         ) : (
           <>
             <span className={exemplo && soExemplo ? "ap-so-leitor" : "form-ref__pronta-vazia"}>Escreva o título para ver a referência.</span>
-            {/* A obra de exemplo, apagada, só enfeita: o leitor de tela ouve a frase de cima (R8g, linha 73). */}
+            {/* A obra de exemplo só enfeita: o leitor de tela ouve a frase de cima (R8g, linha 73; R14c, 24). */}
             {exemplo && soExemplo ? (
               <span className="form-ref__pronta-exemplo" aria-hidden="true">
                 <MarcaDaFalta pedacos={exemplo} />

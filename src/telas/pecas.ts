@@ -246,7 +246,7 @@ export function excecoesDaPeca(p: PecaDaFolha, folha: FolhaEmFaixas = "capa"): s
 
 const POSICOES = [
   { rotulo: "À esquerda", escrito: "à esquerda" },
-  { rotulo: "Centralizada", escrito: "centralizada" },
+  { rotulo: "Ao centro", escrito: "centralizada" },
   { rotulo: "À direita", escrito: "à direita" },
   { rotulo: "Do meio para a direita", escrito: "do meio para a direita" },
 ];

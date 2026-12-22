@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
-import { CampoDeTexto } from "./Campo";
+import { CampoDeBusca } from "./CampoDeBusca";
 import { EscolhaEntrePoucas } from "./Escolha";
 import { Etiqueta } from "./Etiqueta";
 import Icone from "./Icone";
@@ -45,6 +45,9 @@ export type ItemDoMenu =
       /** Uma escolha entre várias: `true` é a linha marcada (fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à
        * direita); `false` é uma das outras. Sem isto, a linha é uma ação. */
       marcado?: boolean;
+      /** Nas listas que abrem no texto (o "@", o "#" e a "/"): a linha onde a seta do teclado está. Só pinta a linha; o ✓ é
+       * do `marcado` ("é este", R14c). Com isto, é esta linha que o leitor de tela anuncia como escolhida. */
+      naSeta?: boolean;
       /** Com `marcado`: a linha liga e desliga (o menu Exibir), e não é uma entre várias. O leitor de tela a lê como caixa
        * de marcar (R6a). */
       chave?: boolean;
@@ -204,10 +207,10 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
   }, []);
 
   // A lista de um campo (a "/") marca a linha pelas setas do campo: a linha marcada fica à vista.
-  const marcadaAgora = visiveis.find((i) => i.tipo === "item" && i.marcado)?.id;
+  const marcadaAgora = visiveis.find((i) => i.tipo === "item" && (i.naSeta ?? i.marcado))?.id;
   useEffect(() => {
     if (papel !== "lista" || !marcadaAgora) return;
-    caixa.current?.querySelector<HTMLElement>("[data-marcado]")?.scrollIntoView?.({ block: "nearest" });
+    caixa.current?.querySelector<HTMLElement>("[data-na-seta], [data-marcado]:not([data-fora-da-seta])")?.scrollIntoView?.({ block: "nearest" });
   }, [papel, marcadaAgora]);
 
   const andar = (de: number, passo: 1 | -1) => {
@@ -337,7 +340,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
       {fileira ? <Fileira fileira={fileira} aoErrar={setErroDoOutro} /> : null}
       {busca ? (
         <div className="ap-menu__busca">
-          <CampoDeTexto rotulo={busca.rotulo} placeholder={busca.dica ?? busca.rotulo} value={texto} onChange={setTexto} autoComplete="off" />
+          <CampoDeBusca type="text" rotulo={busca.rotulo} placeholder={busca.dica ?? busca.rotulo} value={texto} onChange={setTexto} autoComplete="off" />
         </div>
       ) : null}
       {painel && itens.length === 0 ? null : (
@@ -368,11 +371,13 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
               role={papelDaLinha}
               aria-checked={!painel && papel !== "lista" && it.marcado !== undefined ? it.marcado : undefined}
               aria-pressed={painel && it.marcado !== undefined ? it.marcado : undefined}
-              aria-selected={papel === "lista" ? !!it.marcado : undefined}
+              aria-selected={papel === "lista" ? !!(it.naSeta ?? it.marcado) : undefined}
               aria-disabled={it.desativado || undefined}
               aria-keyshortcuts={it.atalho}
               data-dica={it.dica}
               data-marcado={it.marcado ? "" : undefined}
+              data-na-seta={it.naSeta ? "" : undefined}
+              data-fora-da-seta={it.naSeta === false ? "" : undefined}
               data-perigoso={it.perigoso ? "" : undefined}
               data-forcar={it.forcar}
               tabIndex={painel && linhaDeEntrada(visiveis) === it.id ? 0 : -1}

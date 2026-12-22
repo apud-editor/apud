@@ -7,7 +7,7 @@ import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import { normaDoTrabalho } from "../modelos/norma";
 import { montarLista } from "../citacoes/lista";
 import { estiloDoFormulario } from "../telas/estilo-do-formulario";
-import { camposQueOModeloMostra, esbocoDaReferencia, fazFalta, obraDeExemploDoTipo, obrasNoEstilo, textoDosPedacos, type MontarItens } from "./previa-do-formulario";
+import { camposQueOModeloMostra, esbocoDaReferencia, fazFalta, obraDeExemploDoTipo, obrasNoEstilo, TITULO_DE_EXEMPLO, textoDosPedacos, type MontarItens } from "./previa-do-formulario";
 import { formularioVazio, TIPOS_NO_FORMULARIO, type Formulario } from "./formulario";
 
 const PASTA = join(import.meta.dirname, "..", "..", "modelos");
@@ -236,15 +236,31 @@ describe("o estilo do formulário", () => {
 
 // R8g, linha 73: a coluna "Como fica na lista" da janela "Nova obra" mostra, apagada, uma obra de exemplo do tipo escolhido.
 describe("a obra de exemplo de cada tipo", () => {
-  it("todo tipo do formulário tem uma, que o estilo monta, com o título de exemplo e sem “Amostra” no meio", async () => {
+  it("todo tipo do formulário tem uma, que o estilo monta, com o nome do título daquele tipo e sem “Amostra” no meio", async () => {
     for (const tipo of TIPOS_NO_FORMULARIO) {
       const obra = obraDeExemploDoTipo(tipo, undefined, null);
       expect(obra, tipo).not.toBeNull();
       const [pedacos] = await obrasNoEstilo([obra!], ABNT.perfil, montarCom(ABNT));
-      const texto = textoDosPedacos(pedacos);
-      expect(texto, tipo).toMatch(/T[ÍI]TULO DA OBRA|Título da obra/i);
+      const texto = textoDosPedacos(pedacos).toLocaleLowerCase("pt-BR");
+      expect(texto, tipo).toContain(TITULO_DE_EXEMPLO[tipo].toLocaleLowerCase("pt-BR"));
       expect(texto, tipo).not.toMatch(/amostra/i);
     }
+  });
+
+  // R14c (24): só os dados comuns do tipo; nada que não sai junto (tradução e original num artigo).
+  it("leva só os dados comuns: o artigo sem tradução, sem número eletrônico e sem subtítulo", async () => {
+    const [artigo] = await obrasNoEstilo([obraDeExemploDoTipo("artigo", undefined, null)!], ABNT.perfil, montarCom(ABNT));
+    const texto = textoDosPedacos(artigo);
+    expect(texto).toContain("Título do artigo");
+    expect(texto).toContain("Psicologia em Estudo");
+    expect(texto).toContain("DOI");
+    expect(texto).toContain("Disponível em");
+    expect(texto).not.toMatch(/Tradução|Originalmente|e2024017|O que vem depois/);
+    const [livro] = await obrasNoEstilo([obraDeExemploDoTipo("livro", undefined, null)!], ABNT.perfil, montarCom(ABNT));
+    expect(textoDosPedacos(livro)).toContain("Vozes");
+    expect(textoDosPedacos(livro)).not.toMatch(/Disponível|DOI|Tradução|2\. ed/);
+    const [capitulo] = await obrasNoEstilo([obraDeExemploDoTipo("capitulo", undefined, null)!], ABNT.perfil, montarCom(ABNT));
+    expect(textoDosPedacos(capitulo)).toContain("Título do livro");
   });
 
   it("segue o tipo escolhido: o livro leva a editora; o artigo, a revista", async () => {

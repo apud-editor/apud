@@ -82,7 +82,7 @@ function itensDoMenu(estado: EstadoDoArroba, controle: ControleDoArroba, todasAs
   estado.itens.forEach((item, i) => {
     if (item.tipo === "restantes" || item.tipo === "janela") return;
     const id = idDaLinhaDoArroba(item, i);
-    const marcado = i === estado.selecionado ? { marcado: true as const } : {};
+    const naSeta = { naSeta: i === estado.selecionado };
     if (item.tipo === "obra") {
       const quando: "trabalho" | "biblioteca" = item.daBiblioteca ? "biblioteca" : "trabalho";
       if (quando !== grupo) {
@@ -99,18 +99,18 @@ function itensDoMenu(estado: EstadoDoArroba, controle: ControleDoArroba, todasAs
         rotulo: `(${r.ano})${r.pista ? ` · ${r.pista}` : ""}`,
         detalhe: nome.embaixo,
         ...(item.daBiblioteca ? { marca: "biblioteca" as const, marcaDica: "Está na sua biblioteca; ao citar, entra neste trabalho" } : {}),
-        ...marcado,
+        ...naSeta,
         aoEscolher: () => controle.confirmar(i),
       });
       return;
     }
     if (item.tipo === "identificador") {
-      saida.push({ tipo: "item", id, rotulo: rotuloDoIdentificador(item), icone: "novo", ...marcado, aoEscolher: () => controle.confirmar(i) });
+      saida.push({ tipo: "item", id, rotulo: rotuloDoIdentificador(item), icone: "novo", ...naSeta, aoEscolher: () => controle.confirmar(i) });
       return;
     }
     // "cadastrar": a última linha, depois de um traço.
-    saida.push({ tipo: "separador", id: "separador-nova" });
-    saida.push({ tipo: "item", id, rotulo: "Nova obra", icone: "novo", ...marcado, aoEscolher: () => controle.confirmar(i) });
+    if (saida.length) saida.push({ tipo: "separador", id: "separador-nova" });
+    saida.push({ tipo: "item", id, rotulo: "Nova obra", icone: "novo", ...naSeta, aoEscolher: () => controle.confirmar(i) });
   });
   return saida;
 }
@@ -134,7 +134,8 @@ export function ListaDoArroba({ controle, previa, referenciaDaNota, nomeDaNorma 
   const itens = itensDoMenu(estado, controle, distintivos);
   // Só o que a pessoa não adivinha (R11d): as setas, o Enter que só escolhe e o Esc ficam sem dica.
   const dicas: DicaDeTecla[] =
-    controle.modo === "outra-obra"
+    // Sem nenhuma obra na lista não há o que inserir: as teclas somem (R14c).
+    controle.modo === "outra-obra" || !estado.itens.some((i) => i.tipo === "obra")
       ? []
       : estado.soOAno
         ? [["Enter", "inserir só o ano"]]

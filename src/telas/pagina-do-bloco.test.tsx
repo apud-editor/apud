@@ -211,7 +211,7 @@ describe("a página do bloco", () => {
     expect(div!.querySelector(".pb-quantos")?.textContent).toBe("5 parágrafos mudam");
     expect(div!.querySelector('.pb-trecho[data-lado="depois"][data-muda]')).not.toBeNull();
     expect(div!.querySelector('.pb-trecho[data-lado="antes"][data-muda]')).toBeNull();
-    act(() => opcao("Centralizado").click());
+    act(() => opcao("Ao centro").click());
     expect(aoMudarTodos).toHaveBeenCalledWith("paragrafo", [["alinhamento", "centralizado"]]);
     expect(gravadas).toEqual([]);
   });
@@ -221,7 +221,7 @@ describe("a página do bloco", () => {
     act(() => opcao("Só este parágrafo").click());
     expect(div!.querySelector(".pb-quantos")?.textContent).toBe("Só este parágrafo muda");
     expect(div!.querySelectorAll(".pb-trecho[data-muda]").length).toBe(1);
-    act(() => opcao("Centralizado").click());
+    act(() => opcao("Ao centro").click());
     expect(aoMudarTodos).not.toHaveBeenCalled();
     expect(gravadas.at(-1)).toEqual({ alinhamento: "centralizado" });
     // A amostra do bloco mostra a exceção.

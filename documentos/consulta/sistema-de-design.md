@@ -319,6 +319,13 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - **No código (R5e-1):** `src/pecas/Campo.tsx` (`CampoDeTexto`, com o campo que falta, e `CampoComLista`, com o lugar da lista para o Menu da R5e-2), estilo em `src/estilo/pecas-campo.css`.
 
+### Busca
+
+- **Uma só no programa inteiro** (R14c, achados 30 e 31): `CampoDeBusca`, a caixa do campo com a lupa de 18 px na frente. Com texto, o ✕ dos ícones do programa (cinza, área de clique de 24 px) limpa e devolve o cursor ao campo.
+- O nome diz sempre **"Buscar"**, na tela e para o leitor de tela: "Buscar trabalho", "Buscar configuração (ex.: margem)", "Buscar atalho (ex.: nota)", "Buscar regra (ex.: recuo)", "Buscar obra ou DOI".
+- O lugar, a largura e o que o Esc faz são de cada tela. O "Localizar" (Ctrl+F) fica de fora: procura dentro do texto.
+- **No código:** `src/pecas/CampoDeBusca.tsx`, estilo em `src/estilo/pecas-campo.css`. O teste `src/busca-unica.test.ts` barra um campo de busca feito fora da peça.
+
 ### Escolha entre poucas
 
 - Duas a quatro opções de nome curto: botões lado a lado dentro de uma faixa `hover` (canto `canto-10`, 3 px de folga); o escolhido é `escolhida` (branco no claro; no escuro, um passo mais claro que a faixa; R6a), em `sombra-relevo`, peso 600.
@@ -344,6 +351,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Abre embaixo do botão ou do cursor; se não couber à direita, alinha pela borda direita do botão. O botão fica aceso (fundo `marcado`, letra em `texto`).
 - Cartão `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, 6 px de folga.
 - Linhas de 32 px, `canto-8`, ícone de 18 px em `icone`, atalho à direita em `letra-apoio` e `texto-2`. Com o mouse: `hover`. Marcada: fundo `marcado`, letra em `texto`, peso 600, com o ✓ à direita.
+- **O ✓ quer dizer "é este", não "a seta está aqui"** (R14c, achado 18): numa lista ligada a um campo ou ao cursor (a "/", o "@", a "#"), a linha da seta só é pintada (`hover`) e é a que o leitor de tela anuncia; o ✓ fica no que já vale (o tipo que o bloco tem). Na "@" não há ✓.
 - Grupos separados por uma linha fina (`linha`) ou por um nome de grupo em `letra-etiqueta`, maiúsculas.
 - **Uma cor no lugar do ícone (R9c, W31):** a linha pode levar uma amostra de cor (`amostra`), uma bolinha de 12 px na cor da pasta (`pasta-*`), no espaço de 18 px do ícone. É o menu "Cor" de uma pasta.
 - **A busca do menu (R9c, W32):** o que começa pelo que se digitou (no nome ou numa palavra dele) vem antes do que só o contém, e o grupo com o melhor achado sobe; o nome do grupo fica, a linha fina só aparece entre grupos.

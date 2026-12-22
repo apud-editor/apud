@@ -4,9 +4,9 @@
 // cada um em `destaque` e os elementos. O elemento que o modelo muda vem em `destaque`; o que está aberto no painel, marcado.
 // Os elementos são uma parada só do Tab, e dentro deles andam ↑ e ↓ (como a Estrutura).
 
+import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import { useMemo, useRef, useState } from "react";
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
-import { CampoDeTexto } from "../../pecas/Campo";
 import type { NomeDeIcone } from "../../pecas/funcoes";
 import Icone from "../../pecas/Icone";
 import { Interruptor } from "../../pecas/Interruptor";
@@ -81,7 +81,7 @@ export default function IndiceDasRegras({ deCima, modelo, alterados, atual, aoAb
             }
           }}
         >
-          <CampoDeTexto type="search" rotulo="Procurar regra" placeholder="Procurar regra (ex.: recuo)" value={busca} onChange={setBusca} autoComplete="off" spellCheck={false} />
+          <CampoDeBusca rotulo="Buscar regra" placeholder="Buscar regra (ex.: recuo)" value={busca} onChange={setBusca} autoComplete="off" spellCheck={false} />
         </div>
         {!procurando && (
           <div className="em-so-mudou">

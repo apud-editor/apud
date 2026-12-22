@@ -248,7 +248,7 @@ describe("o ⚙ da peça", () => {
     const linhas = linhasDaPeca(abnt, titulo, "este");
     const ativo = (rotulo: string) => linhas.find((l) => l.rotulo === rotulo)!.opcoes.filter((o) => o.ativa).map((o) => o.rotulo);
     expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho", "Espaço antes", "Afastar da peça de cima", "Subtítulo"]);
-    expect(ativo("Posição na página")).toEqual(["Centralizada"]);
+    expect(ativo("Posição na página")).toEqual(["Ao centro"]);
     expect(ativo("Negrito")).toEqual(["Negrito"]);
     expect(ativo("Itálico")).toEqual([]);
     expect(ativo("Tamanho")).toEqual(["12"]);
@@ -259,7 +259,7 @@ describe("o ⚙ da peça", () => {
   it("a logo tem a largura, e não o destaque nem o tamanho da letra; posição sem “do meio para a direita”", () => {
     const linhas = linhasDaPeca(abnt, { tipo: "logo", imagem: "x" }, "este");
     expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Largura da logo", "Espaço antes", "Afastar da peça de cima"]);
-    expect(linhas[0].opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Centralizada", "À direita"]);
+    expect(linhas[0].opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Ao centro", "À direita"]);
     expect(linhas[1].opcoes.find((o) => o.ativa)?.rotulo).toBe("3 cm");
   });
 
@@ -302,7 +302,7 @@ describe("o ⚙ da peça", () => {
   it("em “todos os iguais”, a peça mostra o valor do elemento (sem a exceção dela), e a escolha vale para as duas folhas", () => {
     const comExcecao: PecaDaFolha = { ...titulo, excecoes: { posição: "à esquerda" } };
     const pos = (aplicarA: "todos" | "este", m = abnt) => linhasDaPeca(m, comExcecao, aplicarA)[0].opcoes.find((o) => o.ativa)?.rotulo;
-    expect([pos("este"), pos("todos")]).toEqual(["À esquerda", "Centralizada"]);
+    expect([pos("este"), pos("todos")]).toEqual(["À esquerda", "Ao centro"]);
     const r = escreverTodos(abnt, {}, "abertura.pecas.titulo", [["posição", "à direita"]]);
     if (!r.ok) throw new Error(r.erro);
     expect(r.ajustes).toEqual({ "Abertura › Peças › Título › posição": "à direita" });

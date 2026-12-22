@@ -204,41 +204,6 @@ function EditorAberto({
     setMarco((n) => n + 1);
   };
 
-  /** Grava o modelo da pessoa numa revisão nova. */
-  const gravar = async (texto: string) => {
-    const loja = lojaDeModelos();
-    const { pecaDasCitacoes: _p, ...semPeca } = atualAgora.current;
-    const novo = novaRevisao(semPeca, texto || "Mudado no Editor de modelo.");
-    const gravado = await loja.salvarRevisao(daPessoa, novo);
-    recomecar(gravado.modelo!);
-    aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
-    avisar({ texto: `Modelo salvo (revisão ${novo.identificacao.revisao}). Os trabalhos que usam ${novo.identificacao.nome} vão mostrar o que mudou, para cada um decidir.` });
-    setJanela(null);
-  };
-
-  const sair = () => (naoSalvas.length ? setJanela("sair") : aoVoltar());
-
-  // Ctrl+S (R8b, linha 50): faz o que "Salvar modelo" faz, se há o que salvar (o modelo só se salva pela janela, que pede
-  // o resumo das mudanças ou o nome). Nunca abre a janela de salvar do navegador embutido.
-  const pedirParaSalvar = useRef<() => void>(() => {});
-  pedirParaSalvar.current = () => {
-    if (naoSalvas.length && !janela && !document.querySelector('[aria-modal="true"]')) setJanela("salvar");
-  };
-  useEffect(() => {
-    const aoApertar = (ev: KeyboardEvent) => {
-      if (!ehAtalhoDeSalvar(ev)) return;
-      ev.preventDefault();
-      if (!ev.repeat) pedirParaSalvar.current();
-    };
-    document.addEventListener("keydown", aoApertar);
-    return () => document.removeEventListener("keydown", aoApertar);
-  }, []);
-
-  // Uma atualização do programa não fecha com o modelo por salvar (R12c): ele só se salva pela janela.
-  const porSalvar = useRef(false);
-  porSalvar.current = naoSalvas.length > 0;
-  useEffect(() => registrarImpedimento(() => (porSalvar.current ? "o modelo aberto tem mudanças por salvar; salve ou descarte" : null)), []);
-
   // Quantos trabalhos usam o modelo.
   const codigo = daPessoa.modelo?.identificacao.id;
   const [usadoEm, setUsadoEm] = useState<string[] | null>(null);
@@ -255,6 +220,56 @@ function EditorAberto({
       vivo = false;
     };
   }, [codigo, lerTrabalhos]);
+  // A conta terminou e ninguém usa (R14c): o salvar não precisa perguntar nada.
+  const semUso = usadoEm !== null && usadoEm.length === 0;
+
+  /** Grava o modelo da pessoa numa revisão nova. */
+  const gravar = async (texto: string) => {
+    const loja = lojaDeModelos();
+    const { pecaDasCitacoes: _p, ...semPeca } = atualAgora.current;
+    const novo = novaRevisao(semPeca, texto || "Mudado no Editor de modelo.");
+    const gravado = await loja.salvarRevisao(daPessoa, novo);
+    recomecar(gravado.modelo!);
+    aoGravar({ ...edicao, salvo: gravado.modelo!, daPessoa: gravado });
+    const paraOsTrabalhos = semUso ? "" : ` Os trabalhos que usam ${novo.identificacao.nome} vão mostrar o que mudou, para cada um decidir.`;
+    avisar({ texto: `Modelo salvo (revisão ${novo.identificacao.revisao}).${paraOsTrabalhos}` });
+    setJanela(null);
+  };
+
+  /** "Salvar modelo": sem nenhum trabalho que o use, salva direto (R14c); com a conta por terminar ou falhada, a janela. */
+  const salvando = useRef(false);
+  const pedirOSalvar = () => {
+    if (!semUso) return setJanela("salvar");
+    if (salvando.current) return;
+    salvando.current = true;
+    setJanela(null);
+    void gravar(resumoDasMudancas(naoSalvas, nomeDeCima))
+      .catch((e: unknown) => avisar({ texto: e instanceof Error ? e.message : "Não consegui salvar o modelo.", erro: true }))
+      .finally(() => (salvando.current = false));
+  };
+
+  const sair = () => (naoSalvas.length ? setJanela("sair") : aoVoltar());
+
+  // Ctrl+S (R8b, linha 50): faz o que "Salvar modelo" faz, se há o que salvar (o modelo só se salva pela janela, que pede
+  // o resumo das mudanças ou o nome). Nunca abre a janela de salvar do navegador embutido.
+  const pedirParaSalvar = useRef<() => void>(() => {});
+  pedirParaSalvar.current = () => {
+    if (naoSalvas.length && !janela && !document.querySelector('[aria-modal="true"]')) pedirOSalvar();
+  };
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDeSalvar(ev)) return;
+      ev.preventDefault();
+      if (!ev.repeat) pedirParaSalvar.current();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, []);
+
+  // Uma atualização do programa não fecha com o modelo por salvar (R12c): ele só se salva pela janela.
+  const porSalvar = useRef(false);
+  porSalvar.current = naoSalvas.length > 0;
+  useEffect(() => registrarImpedimento(() => (porSalvar.current ? "o modelo aberto tem mudanças por salvar; salve ou descarte" : null)), []);
 
   const cabecalho = (
     <header className="md-cabecalho em-cabecalho" data-tauri-drag-region>
@@ -284,7 +299,7 @@ function EditorAberto({
           <Botao disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} data-dica="Desfaz as mudanças desde a última vez que o modelo foi salvo">
             Descartar
           </Botao>
-          <Botao variante="principal" disabled={!naoSalvas.length} onClick={() => setJanela("salvar")}>
+          <Botao variante="principal" disabled={!naoSalvas.length} onClick={pedirOSalvar}>
             Salvar modelo
           </Botao>
         </span>
@@ -506,7 +521,7 @@ function EditorAberto({
               <Botao altura={36} variante="perigoso" onClick={aoVoltar}>
                 Sair sem salvar
               </Botao>
-              <Botao altura={36} variante="principal" data-foco-inicial onClick={() => setJanela("salvar")}>
+              <Botao altura={36} variante="principal" data-foco-inicial onClick={pedirOSalvar}>
                 Salvar…
               </Botao>
             </>

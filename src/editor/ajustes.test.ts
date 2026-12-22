@@ -125,7 +125,7 @@ describe("o ⚙ da peça cabe na janelinha (R6k)", () => {
     expect(saida).toContain(">Alinhamento</span>");
     expect(saida).not.toContain("Posição na página");
     expect(saida).not.toMatch(/data-empilhada="colunas"/);
-    for (const nome of ["À esquerda", "Centralizada", "À direita"]) expect(saida).toContain(`aria-label="${nome}"`);
+    for (const nome of ["À esquerda", "Ao centro", "À direita"]) expect(saida).toContain(`aria-label="${nome}"`);
     expect(saida).not.toContain("Do meio para a direita");
   });
   it("as quatro opções curtas (“Espaço antes”) ficam numa linha só, com o nome em cima", () => {

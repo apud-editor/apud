@@ -3,8 +3,8 @@
 // (escrever, inserir, citar, ver e o programa), com o que faz à esquerda e as teclas à direita. A lista vem do código
 // (lista-de-atalhos.ts). O Esc fecha; com texto na busca, o primeiro Esc limpa a busca (como nas Configurações).
 
+import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import { useMemo, useState } from "react";
-import { CampoDeTexto } from "../../pecas/Campo";
 import { Janela } from "../../pecas/Janela";
 import { buscarAtalhos, teclasNaTela } from "./lista-de-atalhos";
 
@@ -20,7 +20,7 @@ export function JanelaDeAtalhos({ aoFechar, emPalco }: { aoFechar: () => void; e
     <Janela titulo="Atalhos do teclado" aoFechar={fecharOuLimpar} largura={560} {...(emPalco ? { emPalco } : {})}>
       <div className="at-janela">
         <div className="at-busca">
-          <CampoDeTexto type="search" rotulo="Procurar atalho" placeholder="Procurar atalho (ex.: nota)" value={consulta} onChange={setConsulta} />
+          <CampoDeBusca rotulo="Buscar atalho" placeholder="Buscar atalho (ex.: nota)" value={consulta} onChange={setConsulta} />
         </div>
         {grupos.length === 0 ? (
           <p className="at-nada" role="status">{`Nenhum atalho para “${consulta.trim()}”.`}</p>

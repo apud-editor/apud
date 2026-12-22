@@ -45,4 +45,15 @@ describe("a janela da obra (R6j)", () => {
     expect(filhos.slice(ou + 1).some((c) => c.includes("form-ref"))).toBe(true);
     expect(document.body.textContent).toContain("Nova obra");
   });
+
+  it("o exemplo e a referência pronta saem com o arranjo da lista do modelo (R14c, 24)", async () => {
+    const comForma: EstiloDoFormulario = { ...estilo, forma: async () => ({ entrelinha: 2, alinhamento: "à esquerda", recuoEmCm: 1.27 }) };
+    await m.desenhar(<JanelaDaObra base={merhy} existentes={[]} outras={[]} estilo={comForma} aoSalvar={() => {}} aoCancelar={() => {}} />);
+    await esperar();
+    const texto = document.querySelector<HTMLElement>(".ob-janela-da-obra__lado .form-ref__pronta-texto")!;
+    expect(texto.style.lineHeight).toBe("2.4");
+    expect(texto.style.textAlign).toBe("left");
+    expect(texto.style.paddingLeft).toBe("1.27cm");
+    expect(texto.style.textIndent).toBe("-1.27cm");
+  });
 });

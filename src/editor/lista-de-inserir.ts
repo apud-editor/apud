@@ -128,13 +128,15 @@ export interface ComoMontar {
   podeCitar?: boolean;
   /** Só estes ids (a "/" mostra o que a busca deixou). Sem isto, todos. */
   somente?: readonly string[];
-  /** O item marcado (a linha do teclado, na "/"). */
+  /** Na "/": a linha onde a seta está (só pintada). */
+  naSeta?: string | null;
+  /** O item marcado com o ✓: o tipo que o bloco já tem. */
   marcado?: string | null;
   aoEscolher: (item: ItemDeInserir) => void;
 }
 
 /** A lista na peça `Menu`: os três grupos, o ícone, o atalho (ou o "ir até") e a linha marcada. */
-export function itensDoMenuDeInserir({ existentes, podeCitar = true, somente, marcado, aoEscolher, abertura }: ComoMontar): ItemDoMenu[] {
+export function itensDoMenuDeInserir({ existentes, podeCitar = true, somente, naSeta, marcado, aoEscolher, abertura }: ComoMontar): ItemDoMenu[] {
   const saida: ItemDoMenu[] = [];
   for (const grupo of GRUPOS_DE_INSERIR) {
     const doGrupo = ITENS_DE_INSERIR.filter((i) => i.grupo === grupo.id && (podeCitar || i.opcao !== "citacao") && (!somente || somente.includes(i.id)));
@@ -148,6 +150,7 @@ export function itensDoMenuDeInserir({ existentes, podeCitar = true, somente, ma
         rotulo: i.rotulo,
         ...(i.icone ? { icone: i.icone } : {}),
         ...(jaTem ? { irAte: true } : i.atalho ? { atalho: i.atalho } : {}),
+        ...(naSeta !== undefined ? { naSeta: naSeta === i.id } : {}),
         ...(marcado === i.id ? { marcado: true } : {}),
         aoEscolher: () => aoEscolher(i),
       });
@@ -162,6 +165,7 @@ export function itensDoMenuDeInserir({ existentes, podeCitar = true, somente, ma
         id: p.id,
         rotulo: p.rotulo,
         ...(p.irAte ? { irAte: true } : {}),
+        ...(naSeta !== undefined ? { naSeta: naSeta === p.id } : {}),
         ...(marcado === p.id ? { marcado: true } : {}),
         textoDeBusca: [p.rotulo, ...p.buscas].join(" "),
         aoEscolher: () => abertura.aoEscolher(p),
