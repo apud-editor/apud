@@ -318,6 +318,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **W11, arrastar o mouse de uma célula a outra selecionava a tabela inteira** (R9a): não se reproduziu no Chrome (o registro da R9a diz tudo o que foi tentado; a R9c conferiu de novo, de A2 a B2 numa tabela de 2 colunas, e saíram só as duas). Se acontecer no Windows, dizer qual tabela e como foi o arrasto (passo 9 do item "A etapa 9 inteira", em "A conferir no Windows");
   - **W3, a barra "Texto | Prévia" por cima de "Abertura"** (R9a): o resto da W3 foi feito, mas esta parte não se reproduziu (a Prévia aberta a 695 px, trocada para Texto, rolada, aberta em tela cheia e depois estreitada, e o modo foco). Conferir em meia tela no Windows (passo 2 do mesmo item);
   - **a conferência do .docx sugere ignorar a introdução da APA como se fosse capa** (visto na R9c, W42): no artigo em APA exportado pelo Apud e importado de volta, a introdução não tem título, e a sugestão "ignorar até…" aponta para antes do primeiro título ("Metodologia"). Ela vem como uma escolha, e a pessoa escolhe o ponto; ver se incomoda.
+- **"Na norma", no pé da lista do "@", quebra a citação em várias linhas** quando ela tem itálico ou nota (visto na R11d, no trabalho de teste com a citação em nota; já era assim): cada pedaço cai numa linha. Ver se incomoda.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -526,3 +527,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 70. **A palavra "editor" no logo (R12b)** (`documentos/estado/R12b.md`):
     1. Abrir "Sobre o Apud Editor": o logo tem "editor" embaixo, à direita, dá para ler e não encosta na frase de baixo.
     2. Olhar a tela de início: no alto, o logo continua só "apud".
+71. **As teclas mais leves (R11d)** (`documentos/estado/R11d.md`): num trabalho, digitar "@" e um nome e ver se o pé da lista ficou leve e se dá para entender "autor na frase" e "só o ano"; andar com as setas e fechar com o Esc, que continuam funcionando sem estar escritos ali.

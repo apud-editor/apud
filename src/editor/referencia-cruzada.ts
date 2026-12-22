@@ -154,11 +154,13 @@ export interface EstadoDaListaDeReferencia {
   selecionado: number;
   posicao: Posicao | null;
   modo: "inserir" | "trocar";
+  /** Aberta para inserir pelo menu ou pela "/" (e não pelo sinal "#"): o pé ensina o sinal (R11d). */
+  peloMenu: boolean;
   /** O texto está sem figuras e tabelas (a lista explica o que fazer). */
   semAlvos: boolean;
 }
 
-const FECHADA: EstadoDaListaDeReferencia = { aberta: false, itens: [], selecionado: -1, posicao: null, modo: "inserir", semAlvos: false };
+const FECHADA: EstadoDaListaDeReferencia = { aberta: false, itens: [], selecionado: -1, posicao: null, modo: "inserir", peloMenu: false, semAlvos: false };
 
 /** Guarda o estado da lista e avisa a tela quando ele muda. */
 export class ControleDaReferenciaCruzada {
@@ -190,6 +192,7 @@ export class ControleDaReferenciaCruzada {
       selecionado: p.items.length ? 0 : -1,
       posicao: r ? { x: r.left, y: r.bottom + 6, acima: r.top - 6 } : null,
       modo: "inserir",
+      peloMenu: false,
       semAlvos,
     });
   }
@@ -201,7 +204,7 @@ export class ControleDaReferenciaCruzada {
     const itens: ItemDaReferencia[] = alvos.map((alvo) => ({ tipo: "alvo", alvo, atual: !!alvoAtual && alvo.id === alvoAtual }));
     if (modo === "trocar") itens.push({ tipo: "apagar" });
     const atual = itens.findIndex((i) => i.tipo === "alvo" && i.atual);
-    this.mudar({ aberta: true, itens, selecionado: atual >= 0 ? atual : itens.length ? 0 : -1, posicao, modo, semAlvos: alvos.length === 0 });
+    this.mudar({ aberta: true, itens, selecionado: atual >= 0 ? atual : itens.length ? 0 : -1, posicao, modo, peloMenu: modo === "inserir", semAlvos: alvos.length === 0 });
   }
 
   fechar() {

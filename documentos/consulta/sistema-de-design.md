@@ -460,6 +460,25 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **A linha que abre (`LinhaQueAbre`):** título à esquerda, resumo do que já está preenchido ao lado (em `--texto-2`), selo opcional (`Etiqueta`) e uma seta que gira. Abre e fecha o conteúdo sem desmontá-lo (`hidden`). Para seções raras ou longas dentro de um cartão; o que a pessoa preenche sempre fica aberto. Sem resumo e sem selo, o título ocupa a linha. `src/pecas/LinhaQueAbre.tsx`, `src/estilo/pecas-linha-que-abre.css`.
 - **O grupo de ligados (`GrupoDeLigados`):** botões B I U AA na faixa cinza da escolha entre poucas, mas cada um liga e desliga por conta própria (`aria-pressed`); o ligado é branco, em relevo, peso 600. Para vários estilos que se somam; para escolher um entre poucos continua a `EscolhaEntrePoucas`. `src/pecas/GrupoDeLigados.tsx`, `src/estilo/pecas-grupo-de-ligados.css`.
 
+### Teclas (R11d, 21/12/2026; aval do Francisco)
+
+A tecla desenhada é uma só em todo o programa: `Tecla` (uma, no meio de uma frase ou num botão) e `Teclas` (a linha de dicas), em `src/pecas/Teclas.tsx` e `src/estilo/pecas-teclas.css`. Nenhum `kbd` se escreve fora da peça.
+
+| O quê | Como fica |
+| --- | --- |
+| Fundo | `hover`, sem borda e sem sombra |
+| Letra | `texto-2`, `letra-etiqueta`, peso 500 |
+| Tamanho | 18 px de altura, 18 px de largura mínima, `esp-6` dos lados, `canto-4`, a letra no meio |
+| Duas teclas juntas | uma caixinha para cada uma (`Shift` `Enter`), com `esp-2` entre elas e sem o sinal "+" |
+| Setas | uma caixinha para cada seta |
+| A ação ao lado | `letra-apoio` em `texto-2`, a `esp-6` da tecla |
+| Entre uma dica e outra | `esp-14`; se quebrar a linha, `esp-6` entre as linhas |
+| Dentro de um botão | com o mouse em cima, a tecla usa `marcado` no lugar de `hover` |
+
+**Quando mostrar:** só quando a tecla faz algo que a pessoa não adivinha. Não se mostram as setas de uma lista, o Enter que só escolhe a linha marcada, nem o Esc que só fecha ou volta. Sem nenhuma dica, a linha não aparece, nem a faixa e o traço do pé do menu.
+
+Os atalhos à direita nos menus e a janela "Atalhos do teclado" continuam em texto simples, sem caixinha.
+
 ## 6. As seis peças da R5a (decisões)
 
 De quem é cada decisão: onde diz "Francisco, ok", ele aprovou a proposta do Claude; o resto é do Claude, aprovado com o quadro.

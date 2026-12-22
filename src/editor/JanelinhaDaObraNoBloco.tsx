@@ -27,7 +27,7 @@ import { blocoDoNo, gravarNoBlocoDaObra } from "../telas/ReferenciaDaObraNoTexto
 import { PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
 import { citacoesDoEditor } from "./arroba";
 import type { ControleDaObraNoBloco, ListasNoTexto } from "./listas-no-texto";
-import { Teclas } from "./Teclas";
+import { Teclas } from "../pecas/Teclas";
 import { guardarRascunho, trazerParaAVista, type EditorDoRascunho } from "./rascunho-da-janelinha";
 
 interface Props {
@@ -191,7 +191,6 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
                 aoFechar={voltarDaLista}
                 busca={{ rotulo: "Buscar a obra por autor ou título", dica: "Autor ou título" }}
                 emPalco
-                rodape={<Teclas className="arroba-teclas" dicas={[["↑ ↓", "escolher"], ["Enter", "escolher"], ["Esc", estado.modo === "inserir" ? "fechar" : "voltar"]]} />}
               />
             </div>
           )
@@ -225,7 +224,7 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
                 </Botao>
               </span>
             </div>
-            <Teclas className="arroba-teclas" dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
+            <Teclas dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
           </div>
         ) : (
           <>
@@ -269,7 +268,6 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar }: 
                 </Botao>
               )}
             </div>
-            <Teclas className="arroba-teclas" dicas={[["Esc", "fechar"]]} />
           </>
         )}
       </div>

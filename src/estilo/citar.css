@@ -1,7 +1,7 @@
 /* Citar (R6i): a lista do "@", "+ outra obra", a janelinha da citação e a gaveta Referências, com as peças de
    src/pecas/ e só as variáveis do sistema de design. Regras: documentos/consulta/sistema-de-design.md, seção 5. */
 
-/* O pé da lista do "@": como a citação sai na norma, e as teclas. */
+/* O pé da lista do "@": como a citação sai na norma, e as teclas (a peça Teclas). Sem as teclas, não sobra espaço embaixo. */
 .arroba-na-norma {
   display: flex;
   flex-direction: column;
@@ -24,30 +24,10 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
-.arroba-teclas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-4) var(--esp-12);
-  margin: 0;
-  color: var(--texto-2);
-  font-size: var(--letra-apoio);
-  line-height: var(--letra-apoio-linha);
-}
-.arroba-teclas .teclas-par {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-6);
-  white-space: nowrap;
-}
-.arroba-teclas kbd {
-  padding: 0 var(--esp-6);
-  border: 1px solid var(--borda);
-  border-radius: var(--canto-6);
-  background: var(--fundo);
-  color: var(--texto);
-  font: inherit;
-  font-size: var(--letra-etiqueta);
-  font-weight: 600;
+.arroba-na-norma:last-child,
+.arroba-aviso:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
 }
 
 /* As janelinhas do "@" (a Nova obra e o DOI colado): o miolo, na peça Janelinha. */
@@ -327,22 +307,14 @@
   line-height: var(--letra-base-linha);
 }
 .citar-dica__apoio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
   color: var(--texto-2);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
   white-space: nowrap;
 }
-.citar-dica__tecla {
-  padding: 0 var(--esp-6);
-  border: 1px solid var(--borda);
-  border-radius: var(--canto-6);
-  background: var(--fundo);
-  color: var(--texto);
-  font: inherit;
-  font-size: var(--letra-etiqueta);
-  font-weight: 600;
-}
-
 /* O casco da gaveta Referências, o alto, as abas, a busca e a ordem estão em obras.css (R6m-2). */
 .obras-da-gaveta {
   display: flex;

@@ -18,7 +18,7 @@ import { Janelinha } from "../pecas/Janelinha";
 import { noPonto } from "../pecas/posicao";
 import { gravarNoBloco, listasDoBloco, mudancasDoNo, PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
 import type { ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
-import { Teclas } from "./Teclas";
+import { Teclas } from "../pecas/Teclas";
 import { guardarRascunho, trazerParaAVista, type EditorDoRascunho } from "./rascunho-da-janelinha";
 import { NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
 
@@ -181,7 +181,7 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
                 )}
               </div>
             )}
-            <Teclas className="arroba-teclas" dicas={aMao ? [["Alt ↑ ↓", "mover"], ["Esc", "fechar"]] : [["Esc", "fechar"]]} />
+            {aMao && <Teclas dicas={[[["Alt", "↑", "↓"], "mover"]]} />}
           </>
         ) : (
           <div className="jx-corpo">
@@ -213,7 +213,7 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
                 </Botao>
               </span>
             </div>
-            <Teclas className="arroba-teclas" dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
+            <Teclas dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
           </div>
         )}
       </div>

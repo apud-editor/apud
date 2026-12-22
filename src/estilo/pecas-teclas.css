@@ -1,0 +1,48 @@
+/* As teclas (R11d): a tecla suave, sem borda, e a linha de dicas. src/pecas/Teclas.tsx. */
+
+.ap-tecla {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--esp-6);
+  border-radius: var(--canto-4);
+  background: var(--hover);
+  color: var(--texto-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-etiqueta);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* Dentro de um botão, a ação fica a `esp-6` da tecla, como na linha de dicas. */
+.ap-botao__texto:has(> .ap-tecla) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+/* Dentro de um botão com o mouse em cima, o fundo do botão é o `hover`: a tecla passa para o `marcado`. */
+.ap-botao:is(:hover, [data-forcar~="hover"]):not(:disabled) .ap-tecla {
+  background: var(--marcado);
+}
+.ap-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6) var(--esp-14);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+.ap-teclas__dica {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  white-space: nowrap;
+}
+.ap-teclas__juntas {
+  display: inline-flex;
+  gap: var(--esp-2);
+}

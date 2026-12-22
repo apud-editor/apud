@@ -31,7 +31,7 @@ const TEXTO: [Lado, Lado][] = [
   ["texto-2", "superficie"],
   ["texto-2", "fundo"],
   ["texto-2", "campo"],
-  ["texto-2", "hover"], // as opções da faixa, a descrição na linha com o mouse
+  ["texto-2", "hover"], // as opções da faixa, a descrição na linha com o mouse; a tecla (R11d)
   ["texto-2", "etiqueta"], // a etiqueta cinza e a marca de estado
   ["sobre-principal", "principal"], // o botão principal e o ✓ (etapa 10: tinta)
   ["sobre-principal", "principal-hover"], // com o mouse

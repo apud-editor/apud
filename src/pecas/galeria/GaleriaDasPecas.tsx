@@ -9,6 +9,7 @@ import { NOMES_DE_ICONE } from "../funcoes";
 import Icone from "../Icone";
 import { Interruptor } from "../Interruptor";
 import { Selecionar } from "../Selecionar";
+import { Tecla, Teclas } from "../Teclas";
 import { Vazio } from "../Vazio";
 import { GrupoDeLigados } from "../GrupoDeLigados";
 import { LinhaQueAbre } from "../LinhaQueAbre";
@@ -411,6 +412,33 @@ function GrupoDosLigados() {
   );
 }
 
+function GrupoDasTeclas() {
+  return (
+    <section className="ap-galeria__grupo" id="teclas" data-grupo="teclas">
+      <h2>As teclas</h2>
+      <Linha titulo="Uma tecla">
+        <Tecla>Enter</Tecla>
+      </Linha>
+      <Linha titulo="Duas juntas">
+        <Teclas dicas={[[["Shift", "Enter"], "autor na frase"]]} />
+      </Linha>
+      <Linha titulo="A linha de três dicas (o pé da lista do “@”)">
+        <Teclas dicas={[["Enter", "inserir"], [["Shift", "Enter"], "autor na frase"], ["-@", "só o ano"]]} />
+      </Linha>
+      <Linha titulo="Dentro de um botão, sem o mouse e com o mouse">
+        <div className="ap-galeria__estados">
+          <Botao variante="comum" altura={28}>
+            <Tecla>Tab</Tecla> transformar em citação
+          </Botao>
+          <Botao variante="comum" altura={28} data-forcar="hover">
+            <Tecla>Tab</Tecla> transformar em citação
+          </Botao>
+        </div>
+      </Linha>
+    </section>
+  );
+}
+
 function GrupoDosVazios() {
   return (
     <section className="ap-galeria__grupo" id="vazio" data-grupo="vazio">
@@ -468,7 +496,7 @@ export default function GaleriaDasPecas() {
         />
       </header>
       <nav className="ap-galeria__indice" aria-label="Grupos de peças">
-        {["icones", "botoes", "campos", "escolhas", "etiquetas", "vazio", "menus", "janelinhas", "janelas", "avisos", "r5a"].map((g) => (
+        {["icones", "botoes", "campos", "escolhas", "etiquetas", "teclas", "vazio", "menus", "janelinhas", "janelas", "avisos", "r5a"].map((g) => (
           <a key={g} href={`#${g}`} onClick={(e) => { e.preventDefault(); document.getElementById(g)?.scrollIntoView(); }}>
             {g}
           </a>
@@ -481,6 +509,7 @@ export default function GaleriaDasPecas() {
       <GrupoDasEtiquetas />
       <GrupoDasLinhasQueAbrem />
       <GrupoDosLigados />
+      <GrupoDasTeclas />
       <GrupoDosVazios />
       <GaleriaDasPecasQueFlutuam />
     </main>
