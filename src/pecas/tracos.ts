@@ -27,9 +27,20 @@ export type Traco = {
   strokeWidth?: string;
   /** Só no Modo foco (R8g): as linhas apagadas em volta da barra de destaque. */
   strokeOpacity?: string;
+  /** Só no PDF (R14e): a faixa cheia não tem traço, e as letras têm a cor do que está atrás delas. */
+  stroke?: string;
 };
 
 export const TRACOS: Record<string, readonly Traco[]> = {
+  // R14e: a folha com a faixa cheia e "PDF" escrito nela. As letras usam `--atras-do-icone` (o fundo do botão).
+  "desenhado:pdf": [
+    { t: "path", d: "M4.75 10.2V3.1a.85.85 0 0 1 .85-.85h9.05a.85.85 0 0 1 .6.25l3.75 3.75a.85.85 0 0 1 .25.6v3.35" },
+    { t: "path", d: "M14.75 2.4V6.1a.6.6 0 0 0 .6.6h3.7" },
+    { t: "rect", x: "1.5", y: "12.2", width: "21", height: "9.6", rx: "2.2", fill: "currentColor", stroke: "none" },
+    { t: "path", d: "M4.7 19.4v-4.8h1.5a1.45 1.45 0 0 1 0 2.9H4.7", stroke: "var(--atras-do-icone, var(--superficie))", strokeWidth: "1.35" },
+    { t: "path", d: "M10.3 14.6v4.8h1.2a2.4 2.4 0 0 0 0-4.8z", stroke: "var(--atras-do-icone, var(--superficie))", strokeWidth: "1.35" },
+    { t: "path", d: "M16.9 19.4v-4.8h2.9M16.9 17.1h2.4", stroke: "var(--atras-do-icone, var(--superficie))", strokeWidth: "1.35" },
+  ],
   "iconoir:layout-left": [{ t: "path", d: "M3.6 3H20.4C20.7314 3 21 3.26863 21 3.6V20.4C21 20.7314 20.7314 21 20.4 21H3.6C3.26863 21 3 20.7314 3 20.4V3.6C3 3.26863 3.26863 3 3.6 3Z" },{ t: "path", d: "M9.75 9.75V21" },{ t: "path", d: "M3 9.75H21" }],
   "iconoir:book": [{ t: "path", d: "M4 19V5C4 3.89543 4.89543 3 6 3H19.4C19.7314 3 20 3.26863 20 3.6V16.7143" },{ t: "path", d: "M6 17L20 17" },{ t: "path", d: "M6 21L20 21" },{ t: "path", d: "M6 21C4.89543 21 4 20.1046 4 19C4 17.8954 4.89543 17 6 17" },{ t: "path", d: "M9 7L15 7" }],
   "iconoir:page": [{ t: "path", d: "M4 21.4V2.6C4 2.26863 4.26863 2 4.6 2H16.2515C16.4106 2 16.5632 2.06321 16.6757 2.17574L19.8243 5.32426C19.9368 5.43679 20 5.5894 20 5.74853V21.4C20 21.7314 19.7314 22 19.4 22H4.6C4.26863 22 4 21.7314 4 21.4Z" },{ t: "path", d: "M8 10L16 10" },{ t: "path", d: "M8 18L16 18" },{ t: "path", d: "M8 14L12 14" },{ t: "path", d: "M16 2V5.4C16 5.73137 16.2686 6 16.6 6H20" }],

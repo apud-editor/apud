@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { trocarComTransicao } from "./tema/transicao";
 import Painel from "./telas/Painel";
 import TelaDoTrabalho from "./telas/TelaDoTrabalho";
 import { ligarAAtualizacao } from "./atualizacao";
@@ -20,7 +21,9 @@ type Tela =
   | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"]; convertidoDaVersao?: number };
 
 export default function App() {
-  const [tela, setTela] = useState<Tela>({ tipo: "painel" });
+  const [tela, porTela] = useState<Tela>({ tipo: "painel" });
+  // Abrir um trabalho (ou o Editor de modelo) e voltar tem movimento (R14e).
+  const setTela = useCallback((nova: Tela) => trocarComTransicao("tela", () => porTela(nova)), []);
   // O tema vale para o programa todo; o seletor fica no Painel e em Arquivo › Preferências do editor.
   const tema = useTema();
 

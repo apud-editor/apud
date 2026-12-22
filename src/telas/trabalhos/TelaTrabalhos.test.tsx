@@ -377,16 +377,15 @@ describe("a tela Trabalhos", () => {
   it("arrastar um trabalho até o cartão de uma pasta o move para ela; com vários escolhidos, leva todos", async () => {
     await semear();
     await desenhar();
-    const dados = { setData: () => {}, effectAllowed: "", dropEffect: "" };
+    const mouse = async (em: Element, tipo: string, x: number) => {
+      await act(async () => void em.dispatchEvent(new MouseEvent(tipo, { bubbles: true, cancelable: true, button: 0, buttons: tipo === "mouseup" ? 0 : 1, clientX: x, clientY: 0 })));
+    };
     const soltar = async (de: Element, para: Element) => {
-      for (const [alvo, tipo] of [[de, "dragstart"], [para, "dragover"], [para, "drop"], [de, "dragend"]] as const) {
-        await act(async () => {
-          const ev = new Event(tipo, { bubbles: true, cancelable: true });
-          Object.defineProperty(ev, "dataTransfer", { value: dados });
-          alvo.dispatchEvent(ev);
-        });
-        if (tipo === "dragover") expect(para.hasAttribute("data-alvo")).toBe(true);
-      }
+      await mouse(de, "mousedown", 0);
+      await mouse(para, "mousemove", 40);
+      expect(para.hasAttribute("data-alvo")).toBe(true);
+      expect(document.querySelector(".tt-etiqueta-do-arrasto")?.textContent).toBe("2 trabalhos");
+      await mouse(para, "mouseup", 40);
       await esperar(60);
     };
     const pastaAlvo = div.querySelector(`li.tt-pasta:has([data-item="${nomes.pasta}"])`)!;
@@ -396,6 +395,29 @@ describe("a tela Trabalhos", () => {
     const arquivos = (await armazenamento.listar()).map((a) => a.arquivo);
     expect(arquivos).toContain(`${nomes.pasta}/${nomes.solto}.apud`);
     expect(arquivos).toContain(`${nomes.pasta}/${nomes.outro}.apud`);
+  });
+
+  it("Esc no meio do arrastar não leva nada, e o clique que vem depois não abre o trabalho (R14e)", async () => {
+    await semear();
+    await desenhar();
+    const item = itemDoTrabalho(nomes.solto)!;
+    const pastaAlvo = div.querySelector(`li.tt-pasta:has([data-item="${nomes.pasta}"])`)!;
+    const mouse = async (em: Element, tipo: string, x: number) => {
+      await act(async () => void em.dispatchEvent(new MouseEvent(tipo, { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: x, clientY: 0 })));
+    };
+    await mouse(item.closest("li")!, "mousedown", 0);
+    await mouse(pastaAlvo, "mousemove", 40);
+    await tecla(item, "Escape");
+    expect(document.querySelector(".tt-etiqueta-do-arrasto")).toBeNull();
+    expect(pastaAlvo.hasAttribute("data-alvo")).toBe(false);
+    // Como no navegador: o clique vem junto com o soltar.
+    await act(async () => {
+      item.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, button: 0 }));
+      item.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    });
+    await esperar(60);
+    expect(aoAbrir).not.toHaveBeenCalled();
+    expect((await armazenamento.listar()).map((a) => a.arquivo)).toContain(`${nomes.solto}.apud`);
   });
 
   it("Ctrl+clique escolhe sem abrir; Esc sai do modo de escolher", async () => {

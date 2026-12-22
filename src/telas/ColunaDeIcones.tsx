@@ -9,8 +9,8 @@ import { ATALHOS_DOS_PAINEIS, type Painel } from "./atalhos";
 import { useParadaUnica } from "./moldura/paradas";
 
 const BOTOES: { painel: Painel; icone: NomeDeIcone; rotulo: string }[] = [
-  { painel: "referencias", icone: "referencias", rotulo: "Referências" },
   { painel: "previa", icone: "previa", rotulo: "Prévia" },
+  { painel: "referencias", icone: "referencias", rotulo: "Referências" },
   { painel: "ajustes", icone: "opcoes-do-bloco", rotulo: "Opções do bloco" },
 ];
 
@@ -41,6 +41,8 @@ export default function ColunaDeIcones({
               key={b.painel}
               nome={`${rotulo} (${atalho})`}
               icone={b.icone}
+              // A folha do PDF um pouco maior que os vizinhos, para as letras se lerem (R14e); o botão é o mesmo.
+              tamanhoDoIcone={b.painel === "previa" ? 24 : undefined}
               ligado={aberto === b.painel}
               aria-keyshortcuts={atalho}
               onClick={() => aoAlternar(b.painel)}

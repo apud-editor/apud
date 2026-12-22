@@ -6,7 +6,7 @@ type Props = {
   /** O nome da função ("estrutura", "referencias", "apagar"…): ver funcoes.ts. */
   nome: NomeDeIcone;
   /** 20 px na tela; 18 px na linha de menu; 15 px no cadeado da linha da obra. Sem isto vale o tamanho da função. */
-  tamanho?: 15 | 18 | 20;
+  tamanho?: 15 | 18 | 20 | 24;
   /** Só quando o ícone está sozinho e diz alguma coisa: vira o nome para o leitor de tela. Sem isto o ícone é só enfeite
    * (o botão que o leva já tem nome) e o leitor de tela o ignora. */
   titulo?: string;

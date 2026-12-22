@@ -113,11 +113,11 @@
 .ab-lugar {
   position: relative;
 }
-.ab-lugar.arrastada {
-  opacity: 0.5;
+.ab {
+  position: relative;
 }
-.ab-lugar.soltar-depois {
-  box-shadow: 0 3px 0 0 var(--mel);
+.ab-lugar.arrastada {
+  opacity: 0.28;
 }
 .ab-bloco {
   position: relative;
@@ -405,7 +405,7 @@
   border-radius: var(--canto-6);
 }
 .ab-peca-lugar.arrastada {
-  opacity: 0.45;
+  opacity: 0.28;
 }
 /* A alça e o ⚙ da peça: fora do cartão, na margem, à altura da linha. */
 .ab-peca-margem {

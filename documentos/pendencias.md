@@ -554,3 +554,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     3. Em "Nova obra", ler o exemplo de um livro e o de um artigo.
     4. Olhar a busca em Trabalhos, Biblioteca e Configurações: são iguais.
 
+76. **Os movimentos da tela e o botão do PDF (R14e)** (`documentos/estado/R14e.md`):
+    1. Arrastar um parágrafo pela alça por três outros: a cópia segue o mouse, a linha de mel desliza e ela pousa; um Ctrl+Z desfaz.
+    2. Arrastar um trabalho para uma pasta e de volta para "Trabalhos": a etiqueta segue o mouse e entra na pasta. O Esc não leva nada.
+    3. Trocar de aba e abrir e voltar de um trabalho: tudo passa macio, sem a barra antiga por cima e sem os botões da janela piscarem.
+    4. Em Preferências › Aparência, ligar "Reduzir o movimento": tudo funciona sem deslizar.
+    5. Ver o botão da Prévia (agora em cima de Referências): o "PDF" se lê nos dois temas, com o botão marcado e solto.

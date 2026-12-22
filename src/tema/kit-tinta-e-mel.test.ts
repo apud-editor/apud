@@ -98,7 +98,7 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
       ["src/estilo/editor-de-modelo.css", /em-item/], // onde você está: o Editor de modelo
       ["src/estilo/texto-do-editor.css", /linha-de-soltura|barras-do-alcance|ProseMirror-selectednode/], // arrastar, ajustar e a citação selecionada
       ["src/estilo/tabela-e-figura.css", /divisa/], // a divisa da coluna da tabela
-      ["src/estilo/abertura.css", /soltar-depois/], // onde o elemento vai cair
+      ["src/estilo/trabalhos.css", /data-alvo/], // a pasta que recebe o que se arrasta (R14e)
     ];
     const fora = TODAS_AS_REGRAS.filter((r) => /var\(--mel\)/.test(r.corpo)).filter((r) => !PODE.some(([arq, sel]) => r.arquivo.replace(/\\/g, "/").startsWith(arq) && sel.test(r.seletor)));
     expect(fora.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
@@ -143,7 +143,8 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
         const hover = rs.find((r) => r.seletor.startsWith(`${seletor}:hover`));
         expect(hover?.corpo, `${seletor}: o mouse em cima`).toMatch(/background: var\(--hover-marcado\)/);
       }
-      const traco = rs.find((r) => r.seletor === `${seletor}::before` || r.seletor === `${seletor}::after`);
+      // Na aba do alto o traço é um elemento (R14e: ele desliza de uma aba para a outra).
+      const traco = rs.find((r) => r.seletor === `${seletor}::before` || r.seletor === `${seletor}::after` || r.seletor === `${seletor} > .tt-barra__traco`);
       expect(traco?.corpo, `${seletor}: o traço`).toMatch(/background: var\(--mel\)/);
       expect(traco?.corpo, `${seletor}: o traço`).toMatch(/(width|height): 3px/);
     }

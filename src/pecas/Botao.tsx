@@ -43,10 +43,12 @@ export type PropsDoBotaoDeIcone = Base & {
   perigoso?: boolean;
   /** O botão é quadrado, com este lado. Padrão 32; o ícone tem 20 px (18 px nos dois menores). */
   altura?: AlturaDoBotao;
+  /** Um ícone maior que o da altura (o do PDF, R14e). */
+  tamanhoDoIcone?: 24;
 };
 
 /** O botão de ícone: 32 × 32 px, ícone de 20 px em `icone`. A área de clique nunca tem menos de 24 × 24 px. */
-export function BotaoDeIcone({ nome, icone, ligado, perigoso, altura = 32, type = "button", ...resto }: PropsDoBotaoDeIcone) {
+export function BotaoDeIcone({ nome, icone, ligado, perigoso, altura = 32, tamanhoDoIcone, type = "button", ...resto }: PropsDoBotaoDeIcone) {
   // Um botão de ícone sem nome é erro de quem monta a tela: o TypeScript já barra, e aqui barra o que passar por ele.
   if (import.meta.env.DEV && !nome.trim()) throw new Error("BotaoDeIcone sem nome: o leitor de tela não diz o que ele faz.");
   return (
@@ -63,7 +65,7 @@ export function BotaoDeIcone({ nome, icone, ligado, perigoso, altura = 32, type 
       aria-label={nome}
       aria-pressed={ligado === undefined ? undefined : ligado}
     >
-      <Icone nome={icone} tamanho={altura <= 28 ? 18 : 20} />
+      <Icone nome={icone} tamanho={tamanhoDoIcone ?? (altura <= 28 ? 18 : 20)} />
     </button>
   );
 }

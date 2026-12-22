@@ -143,7 +143,8 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | Foco do teclado | O contorno de 2 px em `texto` (`contorno-foco`) |
 | A barra na margem que mostra o que vai mudar | `mel` |
 | A linha de soltar ao arrastar, a divisa da coluna da tabela, o "+" entre elementos | `mel` (a linha de soltar e a divisa); o "+" da Abertura é neutro: a linha em `linha-mais` e o círculo com o anel de 2 px em `texto` |
-| O cartão ou a pasta que recebe o que se arrasta, o cartão escolhido em Trabalhos | Fio de 1,5 px em `texto` com o `halo` em volta (`contorno-selecao`) |
+| A pasta (ou "Trabalhos", no caminho) que recebe o que se arrasta | Cresce a 1,03, fundo `marcado` e contorno de 2 px em `mel`; o ícone cresce a 1,12 (R14e) |
+| O cartão escolhido em Trabalhos | Fio de 1,5 px em `texto` com o `halo` em volta (`contorno-selecao`) |
 | O texto selecionado no editor e na Prévia; as células selecionadas da tabela | `selecao` |
 | O pontilhado do termo do índice e da citação possível | `icone` |
 
@@ -280,6 +281,8 @@ Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
 - Abrir e fechar as gavetas: 0,24 s. Entrar e sair do modo foco: 0,36 s. A curva das duas: `cubic-bezier(.2,.8,.2,1)` (sai rápido, chega macio).
 - Com "reduzir movimento", nada se mexe: a tela só troca.
 - **Quem decide se há movimento (R6h-2, 18/12/2026) é a preferência do Apud, "Reduzir o movimento" (Preferências › Aparência), que começa como o Windows** (ligada se o Windows pede menos movimento) **e, depois que a pessoa mexe no interruptor, vale a escolha dela** (guardada neste computador, como o tema; o Apud deixa de olhar o Windows). Muda na hora, em todas as telas. Um lugar só no código (`semMovimento()` e `comportamentoDaRolagem()`, em `src/tema/movimento.ts`) e um atributo só no estilo (`data-movimento="reduzido"` no `<html>`): regra que só vale com movimento começa por `:where(html:not([data-movimento="reduzido"]))`, e a que só vale sem, por `:where(html[data-movimento="reduzido"])` (o `:where()` não pesa nada, então a regra mantém o peso que teria). Ninguém pergunta ao navegador pelo `prefers-reduced-motion` nem rola com `behavior: "smooth"` à mão: um teste (`src/tema/movimento.test.ts`) barra.
+- **Arrastar (R14e):** uma cópia a 0,78 sobre fundo quase opaco segue o mouse (cortada em 240 px quando passa de 260); o original fica a 0,28; a linha de mel (3 px, bolinha de 9 px) desliza em 0,13 s; ao soltar, a cópia pousa e os vizinhos deslizam em 0,22 s; cancelado, a cópia volta. Num trabalho levado a uma pasta, o que segue o mouse é uma etiqueta (36 px), que encolhe para o ícone da pasta (0,2 s) e o ícone pulsa (0,4 s). Peça: `src/editor/copia-do-arrasto.ts`.
+- **Trocar de tela (R14e, `src/tema/transicao.ts`):** entre as abas, o traço de mel desliza (0,24 s), o conteúdo antigo some em 0,11 s e o novo sobe 10 px em 0,24 s, com a barra parada; ao abrir um trabalho e voltar, 0,13 s e 0,26 s. Nunca segura o clique.
 - Toda tela nova que anima segue isso: a animação mora numa regra com `:where(html:not([data-movimento="reduzido"]))` no seletor.
 - Dois carregandos, e só eles: o grande (a abelha escrevendo o favo: as linhas em `mel` e a abelha em `logo`, com o texto embaixo em `texto-2`; dentro de um botão, as duas na cor da letra do botão) e o pequeno (27 × 8 px, sempre antes do texto).
 - O vazio é parado.
