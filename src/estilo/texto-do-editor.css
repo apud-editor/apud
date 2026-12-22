@@ -43,7 +43,7 @@
   box-shadow: var(--contorno-bloco);
 }
 .texto > .bloco-arrastado {
-  opacity: 0.45;
+  opacity: 0.28;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
@@ -196,25 +196,56 @@ body.arrastando-bloco * {
   cursor: grabbing !important;
   user-select: none;
 }
-/* Onde o bloco vai cair. */
+/* Onde o bloco vai cair: 3 px de mel, pontas redondas e a bolinha de 9 px à esquerda. Desliza de um lugar ao outro (R14e). */
 .linha-de-soltura {
   position: absolute;
   z-index: 5;
-  height: 0;
+  height: 3px;
   margin-top: calc(var(--esp-2) * -1);
-  border-top: 2px solid var(--mel);
-  border-radius: var(--canto-4);
+  border-radius: var(--canto-redondo);
+  background: var(--mel);
   pointer-events: none;
 }
 .linha-de-soltura::before {
   content: "";
   position: absolute;
-  left: calc(var(--esp-4) * -1);
-  top: calc(var(--esp-6) * -1);
-  width: 8px;
-  height: 8px;
+  left: calc(var(--esp-8) * -1);
+  top: calc(var(--esp-2) * -1 - 1px);
+  width: 9px;
+  height: 9px;
   border-radius: var(--canto-redondo);
   background: var(--mel);
+}
+:where(html:not([data-movimento="reduzido"])) .linha-de-soltura {
+  transition:
+    top 0.13s var(--curva),
+    left 0.13s var(--curva),
+    width 0.13s var(--curva);
+}
+
+/* A cópia que segue o mouse (R14e, copia-do-arrasto.ts): a 0,78, sobre um fundo quase opaco, sem etiqueta nem contagem. */
+.copia-do-arrasto {
+  position: fixed;
+  /* Por cima do texto e por baixo da linha de mel, que continua à vista. */
+  z-index: 3;
+  box-sizing: border-box;
+  border-radius: var(--canto-6);
+  background: color-mix(in srgb, var(--superficie) 94%, transparent);
+  pointer-events: none;
+  overflow: visible;
+}
+.copia-do-arrasto--cortada {
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 70%, transparent);
+}
+.copia-do-arrasto__miolo {
+  opacity: 0.78;
+}
+.copia-do-arrasto__miolo > *::before,
+.copia-do-arrasto__miolo > *::after,
+.copia-do-arrasto .ab-peca-margem,
+.copia-do-arrasto .ab-margem {
+  display: none;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */

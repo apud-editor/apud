@@ -18,7 +18,7 @@ export const FUNCOES = {
   // A tabela da seção 4
   estrutura: f("Estrutura", "iconoir:layout-left"),
   referencias: f("Referências", "iconoir:book"),
-  previa: f("Prévia", "iconoir:page"),
+  previa: f("Prévia", "desenhado:pdf"),
   "opcoes-do-bloco": f("Opções do bloco", "iconoir:layout-right"),
   configurar: f("Configurar (o ⚙ do bloco)", "iconoir:settings"),
   "modo-foco": f("Modo foco", "desenhado:modo-foco"),

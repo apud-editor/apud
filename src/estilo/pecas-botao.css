@@ -196,6 +196,20 @@
   cursor: not-allowed;
 }
 
+/* O fundo do botão, para o desenho que tem uma parte vazada (as letras do PDF, R14e). */
+.ap-botao-de-icone:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  --atras-do-icone: var(--hover);
+}
+.ap-botao-de-icone:is(:active, [data-forcar~="apertado"]):not(:disabled) {
+  --atras-do-icone: var(--hover-marcado);
+}
+.ap-botao-de-icone[aria-pressed="true"] {
+  --atras-do-icone: var(--marcado);
+}
+.ap-botao-de-icone[aria-pressed="true"]:is(:hover, [data-forcar~="hover"]):not(:disabled) {
+  --atras-do-icone: var(--hover-marcado);
+}
+
 /* O foco do teclado: o mesmo contorno em todas as peças. */
 .ap-botao:is(:focus-visible, [data-forcar~="foco"]),
 .ap-botao-de-icone:is(:focus-visible, [data-forcar~="foco"]) {

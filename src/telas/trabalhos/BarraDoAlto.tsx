@@ -35,6 +35,7 @@ export function BarraDoAlto({ aba, aoEscolherAba, aoIrParaOInicio, preferencias,
         {ABAS.map(([id, rotulo]) => (
           <button key={id} type="button" className="tt-barra__aba" aria-current={aba === id ? "page" : undefined} onClick={() => aoEscolherAba(id)}>
             {rotulo}
+            {aba === id && <span className="tt-barra__traco" aria-hidden="true" />}
           </button>
         ))}
       </nav>

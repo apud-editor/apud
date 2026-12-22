@@ -7,7 +7,7 @@
 // src/estilo/trabalhos.css.
 
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
 import { armazenamento, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 import { escreverConferido, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
@@ -37,6 +37,7 @@ import { comCor, corDaPasta, CORES_DAS_PASTAS, escreverDadosDasPastas, lerDadosD
 import { JanelaDeApagarPasta, JanelaDoNome } from "./JanelasDaTela";
 import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lerAbertos, lerOrdem, lerVista, nomeDaLinha, nomeLidoDoTrabalho, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
 import { usePrevias, type PecasDasPrevias } from "./usePrevias";
+import { useArrastarTrabalhos } from "./useArrastarTrabalhos";
 import { JanelaDestravar } from "../obras/JanelaDestravar";
 import { destravarSemAbrir, prepararODestravar, travarSemAbrir, type DestravarSemAbrir } from "./travar-sem-abrir";
 import type { EscolhaAoDestravar } from "../../biblioteca/trava";
@@ -92,8 +93,6 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   const ancoraDoShift = useRef<string | null>(null);
   const [janela, setJanela] = useState<JanelaAberta | null>(null);
   const [menu, setMenu] = useState<MenuAberto | null>(null);
-  const [arrastando, setArrastando] = useState<string[] | null>(null);
-  const [alvo, setAlvo] = useState<string | null | undefined>(undefined);
   // O item com a vez do Tab em cada lista (a parada só do Tab; as setas andam dentro).
   const [vezDaPasta, setVezDaPasta] = useState<string | null>(null);
   const [vezDoTrabalho, setVezDoTrabalho] = useState<string | null>(trabalhoDeOndeVeio ?? null);
@@ -642,34 +641,15 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
 
   // ---- arrastar --------------------------------------------------------------------------------------------------
 
-  const comecarAArrastar = (e: DragEvent, arquivo: string) => {
-    // Com vários escolhidos, arrastar um leva todos (R3e, escolha 21).
-    const vao = escolhidos.has(arquivo) ? [...escolhidos] : [arquivo];
-    e.dataTransfer.setData("text/plain", vao.join("\n"));
-    e.dataTransfer.effectAllowed = "move";
-    setArrastando(vao);
-  };
-  const pararDeArrastar = () => {
-    setArrastando(null);
-    setAlvo(undefined);
-  };
-  const comoAlvo = (pasta: string | null) => ({
-    onDragOver: (ev: DragEvent) => {
-      if (arrastando === null) return;
-      ev.preventDefault();
-      ev.dataTransfer.dropEffect = "move";
-      setAlvo(pasta);
-    },
-    onDragLeave: (ev: DragEvent) => {
-      if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) setAlvo(undefined);
-    },
-    onDrop: (ev: DragEvent) => {
-      ev.preventDefault();
-      const vao = arrastando;
-      pararDeArrastar();
-      if (vao) void moverPara(vao, pasta);
-    },
-  });
+  // O hook quer funções que não mudam: elas leem sempre o que a tela tem agora.
+  const agora = useRef({ linhas, moverPara });
+  agora.current = { linhas, moverPara };
+  const nomeDe = useCallback((arquivo: string) => {
+    const l = agora.current.linhas.find((x) => x.arquivo === arquivo);
+    return l ? nomeDaLinha(l) : partesDoArquivo(arquivo).nome;
+  }, []);
+  const levar = useCallback((arquivos: string[], pasta: string | null) => void agora.current.moverPara(arquivos, pasta), []);
+  const { arrastando, alvo, apertar, etiquetaNaTela } = useArrastarTrabalhos({ nomeDe, aoSoltar: levar });
 
   // ---- o clique num cartão ---------------------------------------------------------------------------------------
 
@@ -764,9 +744,10 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     "data-arquivo": l.arquivo,
     "data-escolhido": escolhidos.has(l.arquivo) ? "" : undefined,
     "data-arrastando": arrastando?.includes(l.arquivo) ? "" : undefined,
-    draggable: true,
-    onDragStart: (e: DragEvent) => comecarAArrastar(e, l.arquivo),
-    onDragEnd: pararDeArrastar,
+    // Com vários escolhidos, arrastar um leva todos (R3e, escolha 21).
+    onMouseDown: (e: EventoDoMouse) => apertar(e, escolhidos.has(l.arquivo) ? [...escolhidos] : [l.arquivo]),
+    // O arrastar do navegador (a imagem de um link ou de um texto marcado) não entra no meio.
+    onDragStart: (e: React.DragEvent) => e.preventDefault(),
   });
 
   const botaoDoItem = (l: Linha, filhos: React.ReactNode, naLista = false) => (
@@ -876,7 +857,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
               const cor = corDaPasta(dados, p);
               const aceso = menu?.tipo === "pasta" && menu.pasta === p;
               return (
-                <li key={p} className="tt-pasta" data-cartao="" data-alvo={alvo === p ? "" : undefined} {...comoAlvo(p)}>
+                <li key={p} className="tt-pasta" data-cartao="" data-alvo={alvo === p ? "" : undefined} data-destino={p}>
                   <button
                     type="button"
                     className="tt-pasta__abrir"
@@ -1006,7 +987,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
               <h1 className="tt-cabeca__titulo">Trabalhos</h1>
             ) : (
               <nav className="tt-caminho" aria-label="Onde você está">
-                <button type="button" className="tt-caminho__inicio" data-alvo={alvo === null ? "" : undefined} onClick={() => irParaPasta(null)} {...comoAlvo(null)}>
+                <button type="button" className="tt-caminho__inicio" data-alvo={alvo === null ? "" : undefined} data-destino="" onClick={() => irParaPasta(null)}>
                   Trabalhos
                 </button>
                 <Icone nome="seta-direita" />
@@ -1098,6 +1079,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
           aoDestravar={(escolhas) => void terminarODestravar(destravando.arquivo, destravando.trabalho.nome, destravando, escolhas)}
         />
       ) : null}
+      {etiquetaNaTela}
     </div>
   );
 }

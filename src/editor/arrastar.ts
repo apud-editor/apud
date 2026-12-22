@@ -6,13 +6,18 @@
 //
 // Com vários blocos selecionados, a alça de um deles leva todos, na ordem (R9a, W5).
 //
+// R14e: uma cópia do bloco segue o mouse, a linha desliza e, ao soltar, a cópia pousa e os vizinhos deslizam
+// (copia-do-arrasto.ts). Esc, ou soltar onde nada muda, devolve a cópia à origem.
+//
 // Esc cancela. Perto da borda de cima ou de baixo da folha, ela rola sozinha. Um clique na alça,
 // sem arrastar, só põe o cursor no bloco.
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent as MouseDoReact, type RefObject } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
+import type { Node as NoPM } from "@tiptap/pm/model";
 import { destacar } from "./destaque";
+import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "./copia-do-arrasto";
 import { alturaDaLinha, blocosDoArrasto, grupoFicaNoLugar, lacunaDaSoltura, moverGrupo, type Faixa } from "./mover";
 import { medidorDaRolagem, velocidadeDaRolagem } from "./rolagem-ao-arrastar";
 
@@ -47,6 +52,16 @@ export function faixasDosBlocos(editor: EditorTipTap): Faixa[] {
   return faixas;
 }
 
+/** Os blocos do topo, cada um com o seu nó: o nó não muda quando o bloco muda de lugar, o desenho pode mudar. */
+function blocosDesenhados(editor: EditorTipTap) {
+  const lista: (readonly [NoPM, HTMLElement])[] = [];
+  editor.state.doc.forEach((no, pos) => {
+    const el = editor.view.nodeDOM(pos) as HTMLElement | null;
+    if (el?.getBoundingClientRect) lista.push([no, el]);
+  });
+  return lista;
+}
+
 export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement | null>) {
   const [arrasto, setArrasto] = useState<Arrasto | null>(null);
   const encerrar = useRef<(() => void) | null>(null);
@@ -73,6 +88,7 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
       let lacuna: number | null = null;
       let y = inicioY;
       let quadro = 0;
+      let copia: Copia | null = null;
 
       const atualizar = () => {
         const faixas = faixasDosBlocos(editor);
@@ -109,10 +125,14 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
         if (!comecou) {
           if (Math.hypot(e.clientX - inicioX, e.clientY - inicioY) < LIMIAR) return;
           comecou = true;
+          const texto = editor.view.dom as HTMLElement;
+          const levados = blocosDesenhados(editor).slice(primeiro, ultimo + 1).map(([, el]) => el);
+          if (texto.parentElement && levados.length) copia = levantarCopia(texto.parentElement, levados, texto);
           destacar(editor.view, { arrastando: primeiro, arrastandoAte: ultimo });
           document.body.classList.add("arrastando-bloco");
           quadro = requestAnimationFrame(rolar);
         }
+        copia?.mover(e.clientX - inicioX, e.clientY - inicioY);
         atualizar();
       };
 
@@ -126,7 +146,7 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
         emCurso.current = false;
         setArrasto(null);
         if (!editor.isDestroyed) destacar(editor.view, { arrastando: null, arrastandoAte: null });
-        if (editor.isDestroyed) return;
+        if (editor.isDestroyed) return copia?.remover();
         if (!comecou) {
           // Um clique na alça, sem arrastar: o cursor vai para dentro do bloco.
           const doc = editor.state.doc;
@@ -136,11 +156,24 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
           editor.view.focus();
           return;
         }
-        if (aplicar && lacuna !== null) {
-          const tr = moverGrupo(editor.state, primeiro, ultimo, lacuna);
-          if (tr) editor.view.dispatch(tr);
+        const tr = aplicar && lacuna !== null ? moverGrupo(editor.state, primeiro, ultimo, lacuna) : null;
+        if (!tr) {
+          // Nada muda: a cópia volta, e o bloco reaparece quando ela chega.
+          for (const [, el] of blocosDesenhados(editor).slice(primeiro, ultimo + 1)) esconderAteOPouso(el);
+          copia?.voltar();
+          editor.view.focus();
+          return;
         }
+        const antes = medirAntes(blocosDesenhados(editor));
+        const levados = blocosDesenhados(editor).slice(primeiro, ultimo + 1).map(([no]) => no);
+        editor.view.dispatch(tr);
         editor.view.focus();
+        const depois = blocosDesenhados(editor);
+        const pousados = depois.filter(([no]) => levados.includes(no)).map(([, el]) => el);
+        deslizar(antes, depois, new Set(pousados));
+        pousados.forEach(esconderAteOPouso);
+        if (pousados[0]) copia?.pousar({ left: (editor.view.dom as HTMLElement).getBoundingClientRect().left, top: pousados[0].getBoundingClientRect().top });
+        else copia?.remover();
       };
       const aoSoltar = () => terminar(true);
       const aoApertar = (e: KeyboardEvent) => {

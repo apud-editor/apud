@@ -61,7 +61,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 | --- | --- |
 | Estrutura | `layout-left` |
 | Referências | `book` |
-| Prévia | `page` |
+| Prévia | desenhado (abaixo) |
 | Opções do bloco | `layout-right` |
 | Configurar (o ⚙ do bloco) | `settings` |
 | Modo foco | desenhado (abaixo) |
@@ -130,6 +130,7 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 - **Preferências** (três linhas, cada uma com um botão redondo):
   linhas: `M4 6H6M11 6H20M4 12H13M18 12H20M4 18H8M13 18H20`; botões: círculos de raio 2 em (8,5, 6), (15,5, 12) e (10,5, 18).
 - **Juntar células**: retângulo em x 2,5, y 4,5, largura 19, altura 15, canto 1,5; `M12 4.5v3M12 16.5v3M4.5 12H10M7.5 9.5 10 12l-2.5 2.5M19.5 12H14M16.5 9.5 14 12l2.5 2.5`.
+- **Prévia (o PDF)** (R14e, 22/12/2026, desenho aprovado pelo Francisco): uma folha com uma faixa cheia e "PDF" escrito nela, com 24 px na coluna de ícones. As letras têm a cor do que está atrás do botão. `M4.75 10.2V3.1a.85.85 0 0 1 .85-.85h9.05a.85.85 0 0 1 .6.25l3.75 3.75a.85.85 0 0 1 .25.6v3.35`, o canto dobrado, a faixa (retângulo 21 × 9,6 em 1,5; 12,2, canto 2,2) e as letras com traço de 1,35.
 - **Alça** (R6n-1, a pedido do Francisco: ele gostava do ⠿; a Iconoir não tem seis pontos): seis círculos cheios de raio 1,25 em x 9 e 15, y 6, 12 e 18.
 - **Modo foco** (R8g, 19/12/2026, escolha do Francisco entre várias, depois de recusar o `maximize` — "tela cheia" — e três opções da Iconoir; ele pediu a barra de destaque e "mais visível"): três linhas de texto, a do meio em barra cheia. `M5 6H19` e `M5 18H19` com 55% de opacidade, e a barra `M3 10H21V14H3Z` com preenchimento em `currentColor`. O desenho diz o que o modo faz: destacar a linha onde se escreve.
 - **Mais (⋯)** (R8g, 19/12/2026, a pedido do Francisco: o `more-horiz` da Iconoir tem pontos de uns 2 px, em cinza, e quase some; o "⋯" do Claude foi o exemplo): três pontos cheios de 3 px, círculos de raio 1,8 em x 4,8, 12 e 19,2, y 12, **sem traço em volta**. Na peça do botão a cor é `texto`, e não `icone`; ligado, em azul, perigoso e desligado valem as cores de sempre. Vale para todo "⋯".

@@ -557,10 +557,15 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Duplicar um trabalho de nome comprido: o cartão começa com "(cópia)".
     3. Em "Nova obra", ler o exemplo de um livro e o de um artigo.
     4. Olhar a busca em Trabalhos, Biblioteca e Configurações: são iguais.
-76. **O Editor de modelo, as janelinhas e "faltam dados" (R14f)** (`documentos/estado/R14f.md`):
+76. **Os movimentos da tela e o botão do PDF (R14e)** (`documentos/estado/R14e.md`):
+    1. Arrastar um parágrafo pela alça por três outros: a cópia segue o mouse, a linha de mel desliza e ela pousa; um Ctrl+Z desfaz.
+    2. Arrastar um trabalho para uma pasta e de volta para "Trabalhos": a etiqueta segue o mouse e entra na pasta. O Esc não leva nada.
+    3. Trocar de aba e abrir e voltar de um trabalho: tudo passa macio, sem a barra antiga por cima e sem os botões da janela piscarem.
+    4. Em Preferências › Aparência, ligar "Reduzir o movimento": tudo funciona sem deslizar.
+    5. Ver o botão da Prévia (agora em cima de Referências): o "PDF" se lê nos dois temas, com o botão marcado e solto.
+77. **O Editor de modelo, as janelinhas e "faltam dados" (R14f)** (`documentos/estado/R14f.md`):
     1. Num trabalho, abrir o ⚙ de um parágrafo e passar o mouse pelos outros: o ⚙ fica parado. Rolar a folha com a roda do mouse: a janelinha fecha.
     2. Clicar numa citação, escrever uma página e rolar até o trecho sumir: aparece "Citação não salva". Clicar em "Continuar": a janelinha volta com a página escrita.
     3. Num modelo seu, abrir "Texto" e "Estilo" na coluna da direita, na sua janela de sempre: nada termina em "…", e "como no estilo" vem com o valor.
     4. No mesmo modelo, clicar em "Fechar" sem mudar nada: volta direto. Mudar uma regra e clicar em "Cancelar": pergunta "Sair sem salvar?".
     5. Na lista de obras de um trabalho seu, abrir as que têm "faltam dados": o que ela pede falta mesmo.
-

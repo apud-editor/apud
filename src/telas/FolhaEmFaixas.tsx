@@ -40,6 +40,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import MembrosDaBanca from "./MembrosDaBanca";
 import { formaDasAfiliacoes } from "./afiliacoes";
 import ListaDeAfiliacoes, { type FormaNaTela } from "./ListaDeAfiliacoes";
+import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "../editor/copia-do-arrasto";
 import { medidorDaRolagem, velocidadeDaRolagem } from "../editor/rolagem-ao-arrastar";
 import { comTituloCurto, faixasDaFolha, funcaoPadraoDoOrientador, linhaDoCabecalho, mudarPartesDaPeca, mudarPeca, tituloCurtoLimpo, type FolhaComPecas, type Peca } from "./abertura";
 import {
@@ -344,6 +345,7 @@ export default function FolhaEmFaixas(p: Props) {
     let lacuna: LacunaDaPeca | null = null;
     let y = ev.clientY;
     let quadro = 0;
+    let copia: Copia | null = null;
     const rolavel = el.closest<HTMLElement>(".folha");
 
     const atualizar = () => {
@@ -375,11 +377,16 @@ export default function FolhaEmFaixas(p: Props) {
       if (!comecou) {
         if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 4) return;
         comecou = true;
+        const origem = el.querySelector<HTMLElement>(`[data-lugar="${chaveDoLugar(de)}"]`);
+        if (origem) copia = levantarCopia(el, [origem]);
         document.body.classList.add("arrastando-bloco");
         quadro = requestAnimationFrame(rolar);
       }
+      copia?.mover(e.clientX - inicio.x, e.clientY - inicio.y);
       atualizar();
     };
+    /** As peças da folha, achadas depois pelo que está escrito nelas (o índice muda com a mudança). */
+    const pecasDesenhadas = () => Array.from(el.querySelectorAll<HTMLElement>(".ab-peca-lugar")).map((x) => [x.textContent ?? "", x] as const);
     const terminar = (aplicar: boolean) => {
       document.removeEventListener("mousemove", aoMover);
       document.removeEventListener("mouseup", aoSoltar);
@@ -387,13 +394,35 @@ export default function FolhaEmFaixas(p: Props) {
       cancelAnimationFrame(quadro);
       document.body.classList.remove("arrastando-bloco");
       encerrar.current = null;
-      setArrasto(null);
+      const muda = aplicar && comecou && !!lacuna && !pecaFicaNoMesmoLugar(de, lacuna);
+      if (!muda) setArrasto(null);
       if (!comecou) {
         // Um clique na alça, sem arrastar: o foco fica na alça (as setas movem).
         el.querySelector<HTMLElement>(`[data-lugar="${chaveDoLugar(de)}"] .ab-alca`)?.focus();
         return;
       }
-      if (aplicar && lacuna) moverPara(de, lacuna);
+      const origem = () => el.querySelector<HTMLElement>(`[data-lugar="${chaveDoLugar(de)}"]`);
+      if (!muda || !lacuna) {
+        const o = origem();
+        if (o) esconderAteOPouso(o);
+        copia?.voltar();
+        return;
+      }
+      const antes = medirAntes(pecasDesenhadas());
+      const texto = origem()?.textContent ?? "";
+      const para = lacuna;
+      // A folha é redesenhada na hora, para medir os lugares novos.
+      flushSync(() => {
+        setArrasto(null);
+        moverPara(de, para);
+      });
+      const depois = pecasDesenhadas();
+      const lugar = lugarDepoisDeMover(de, para);
+      const pousada = el.querySelector<HTMLElement>(`[data-lugar="${chaveDoLugar(lugar)}"]`) ?? depois.find(([t]) => t === texto)?.[1];
+      deslizar(antes, depois, new Set(pousada ? [pousada] : []));
+      if (!pousada) return copia?.remover();
+      esconderAteOPouso(pousada);
+      copia?.pousar(pousada.getBoundingClientRect());
     };
     const aoSoltar = () => terminar(true);
     const aoApertar = (e: KeyboardEvent) => {
