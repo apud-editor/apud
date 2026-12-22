@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "../editor/copia-do-arrasto";
 import type { Editor as EditorTipTap } from "@tiptap/core";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { comportamentoDaRolagem } from "../tema/movimento";
@@ -309,7 +311,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   };
 
   // A página em branco é um bloco solto (3n-4b): a alça (e as setas, e o ⚙) a passam para depois de outro bloco.
-  const [arrasto, setArrasto] = useState<{ de: number; ancora: number | null } | null>(null);
+  const [arrasto, setArrasto] = useState<{ de: number; linha: { top: number; left: number; largura: number } | null } | null>(null);
   const encerrarArrasto = useRef<(() => void) | null>(null);
   useEffect(() => () => encerrarArrasto.current?.(), []);
   /** Depois de mover pelo teclado, o foco volta à alça do bloco, que agora está em outro índice. */
@@ -342,6 +344,19 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     const inicio = { x: ev.clientX, y: ev.clientY };
     let comecou = false;
     let ancora: number | null = null;
+    let copia: Copia | null = null;
+    /** Os cartões da abertura, achados depois pela chave. */
+    const cartoes = () => Array.from(el.querySelectorAll<HTMLElement>(".ab-bloco")).map((x) => [x.dataset.chave ?? "", x] as const);
+    const cartaoDe = (i: number) => el.querySelectorAll<HTMLElement>(".ab-lugar")[i]?.querySelector<HTMLElement>(":scope > .ab-bloco");
+    /** Onde a linha de mel fica: no pé do bloco a que a página vai se prender. Nada muda: sem linha. */
+    const linhaEm = (ate: number | null) => {
+      const blocosAgora = aberturaAtual.current.blocos;
+      const alvo = ate === null ? undefined : cartaoDe(ate);
+      if (!alvo || ate === null || moverSolto(blocosAgora, de, ate) === blocosAgora) return null;
+      const r = alvo.getBoundingClientRect();
+      const s = el.getBoundingClientRect();
+      return { top: r.bottom - s.top + 4, left: r.left - s.left, largura: r.width };
+    };
     /** O bloco, pela posição do ponteiro: na metade de baixo de um bloco, depois dele; na de cima, depois do de antes. */
     const calcular = (y: number) => {
       const blocosAgora = aberturaAtual.current.blocos;
@@ -362,10 +377,13 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
       if (!comecou) {
         if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 4) return;
         comecou = true;
+        const cartao = cartaoDe(de);
+        if (cartao) copia = levantarCopia(el, [cartao]);
         document.body.classList.add("arrastando-bloco");
       }
+      copia?.mover(e.clientX - inicio.x, e.clientY - inicio.y);
       ancora = calcular(e.clientY);
-      setArrasto({ de, ancora });
+      setArrasto({ de, linha: linhaEm(ancora) });
     };
     const terminar = (aplicar: boolean) => {
       document.removeEventListener("mousemove", aoMover);
@@ -373,13 +391,34 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
       document.removeEventListener("keydown", aoApertar, true);
       document.body.classList.remove("arrastando-bloco");
       encerrarArrasto.current = null;
-      setArrasto(null);
+      const muda = aplicar && comecou && linhaEm(ancora) !== null;
+      if (!muda) setArrasto(null);
       if (!comecou) {
         // Um clique na alça, sem arrastar: o foco fica nela (as setas movem).
         el.querySelectorAll<HTMLElement>(".ab-lugar")[de]?.querySelector<HTMLElement>("[data-alca]")?.focus();
         return;
       }
-      if (aplicar && ancora !== null) moverParaDepoisDe(de, ancora);
+      if (!muda || ancora === null) {
+        const cartao = cartaoDe(de);
+        if (cartao) esconderAteOPouso(cartao);
+        copia?.voltar();
+        return;
+      }
+      const antes = medirAntes(cartoes());
+      const bloco = aberturaAtual.current.blocos[de];
+      const para = ancora;
+      const novos = moverSolto(aberturaAtual.current.blocos, de, para);
+      const chave = chaveDoBloco(novos, novos.indexOf(bloco));
+      flushSync(() => {
+        setArrasto(null);
+        moverParaDepoisDe(de, para);
+      });
+      const depois = cartoes();
+      const pousado = depois.find(([c]) => c === chave)?.[1];
+      deslizar(antes, depois, new Set(pousado ? [pousado] : []));
+      if (!pousado) return copia?.remover();
+      esconderAteOPouso(pousado);
+      copia?.pousar(pousado.getBoundingClientRect());
     };
     const aoSoltar = () => terminar(true);
     const aoApertar = (e: KeyboardEvent) => {
@@ -537,7 +576,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
           const linha = linhas[i];
           const ancoras = ehBlocoSolto(b) ? ancorasDoSolto(blocos, i) : null;
           return (
-            <div key={`${chave}:${versao}`} className={`ab-lugar ${arrasto?.de === i ? "arrastada" : ""} ${arrasto && arrasto.ancora === i ? "soltar-depois" : ""}`}>
+            <div key={`${chave}:${versao}`} className={`ab-lugar ${arrasto?.de === i ? "arrastada" : ""}`}>
               {linha && <LinhaDePaginaNova podeSair={linha.podeSair} nome={nomeDoBlocoDaAbertura(b)} aoTirar={() => mudarBloco(i, (x) => comPaginaNova(x, modelo, false, dados.tipo), true)} />}
               <BlocoNaTela
                 chave={chave}
@@ -589,6 +628,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
             </div>
           );
         })}
+      {arrasto?.linha && <div className="linha-de-soltura" aria-hidden="true" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} />}
     </section>
   );
 }

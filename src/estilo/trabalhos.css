@@ -66,8 +66,7 @@
   color: var(--texto);
   font-weight: 600;
 }
-.tt-barra__aba[aria-current="page"]::after {
-  content: "";
+.tt-barra__aba[aria-current="page"] > .tt-barra__traco {
   position: absolute;
   left: var(--esp-14);
   right: var(--esp-14);
@@ -174,10 +173,12 @@
   background: var(--hover);
   color: var(--texto);
 }
+/* "Trabalhos", no caminho, recebe o que se arrasta do mesmo jeito que uma pasta (R14e). */
 .tt-caminho__inicio[data-alvo] {
   background: var(--marcado);
   color: var(--texto);
-  box-shadow: var(--contorno-selecao);
+  outline: 2px solid var(--mel);
+  transform: scale(1.03);
 }
 .tt-caminho .tt-pasta__icone {
   width: 32px;
@@ -250,9 +251,21 @@
 .tt-pasta:hover {
   border-color: var(--borda);
 }
+/* A pasta sob o mouse, com um trabalho arrastado (R14e): cresce, fica em `marcado` e ganha o contorno de mel. */
 .tt-pasta[data-alvo] {
   background: var(--marcado);
-  box-shadow: var(--contorno-selecao);
+  border-color: var(--mel);
+  outline: 2px solid var(--mel);
+  outline-offset: -1px;
+  transform: scale(1.03);
+}
+.tt-pasta[data-alvo] .tt-pasta__icone {
+  transform: scale(1.12);
+}
+:where(html:not([data-movimento="reduzido"])) .tt-pasta,
+:where(html:not([data-movimento="reduzido"])) .tt-pasta__icone,
+:where(html:not([data-movimento="reduzido"])) .tt-caminho__inicio {
+  transition: transform 0.13s var(--curva);
 }
 .tt-pasta__abrir {
   box-sizing: border-box;
@@ -366,9 +379,47 @@
 .tt-cartao[data-escolhido] .tt-cartao__pe {
   border-radius: 0 0 var(--canto-10) var(--canto-10);
 }
+/* Os que vão com o mouse ficam no lugar, apagados (R14e). */
 .tt-cartao[data-arrastando],
 .tt-linha[data-arrastando] {
-  opacity: 0.5;
+  opacity: 0.35;
+}
+.tt-cartao,
+.tt-linha {
+  user-select: none;
+}
+body.arrastando-trabalho,
+body.arrastando-trabalho * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+/* A etiqueta que segue o mouse. */
+.tt-etiqueta-do-arrasto {
+  position: fixed;
+  z-index: var(--camada-flutua);
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  height: var(--altura-36);
+  padding: 0 var(--esp-12);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  font-weight: 500;
+  pointer-events: none;
+}
+.tt-etiqueta-do-arrasto__nome {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tt-item {
   display: flex;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { trocarComTransicao } from "../tema/transicao";
 import { armazenamento, arquivosDeFora } from "../arquivos/armazenamento";
 import type { Trabalho } from "../arquivos/formato";
 import { criarOTrabalho } from "./comecar/criar-o-trabalho";
@@ -88,9 +89,14 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
 
   /** A colmeia (e a aba "Trabalhos" já aberta): a tela Trabalhos de novo, fora das pastas (a lista lida fica guardada). */
   const irParaOInicio = () => {
-    setAba("trabalhos");
-    lembrarPasta(null);
-    setInicio((n) => n + 1);
+    const voltar = () => {
+      setAba("trabalhos");
+      lembrarPasta(null);
+      setInicio((n) => n + 1);
+    };
+    // Já nos Trabalhos, a tela só recomeça; vinda de outra aba, é uma troca de aba (R14e).
+    if (aba === "trabalhos") voltar();
+    else trocarComTransicao("aba", voltar);
   };
 
   const escolherArquivoDeFora = () => {
@@ -112,7 +118,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
         aba={aba}
         // R8f (linha 66): a aba "Trabalhos" clicada de dentro de uma pasta volta à tela inteira, como a colmeia. Vinda de
         // Modelos ou da Biblioteca, ela continua abrindo na pasta de antes.
-        aoEscolherAba={(a) => (a === "trabalhos" && aba === "trabalhos" ? irParaOInicio() : setAba(a))}
+        aoEscolherAba={(a) => (a === "trabalhos" && aba === "trabalhos" ? irParaOInicio() : a !== aba && trocarComTransicao("aba", () => setAba(a)))}
         aoIrParaOInicio={irParaOInicio}
         preferencias={preferencias}
         aoAbrirPreferencias={() => setPreferencias(true)}
