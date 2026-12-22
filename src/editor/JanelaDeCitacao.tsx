@@ -219,7 +219,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, referenci
         itens={itensDaLista}
         ancora={ancoraDaLista}
         aoFechar={voltarDaLista}
-        busca={{ rotulo: "Buscar por autor ou título", dica: "Autor ou título" }}
+        busca={{ rotulo: "Buscar por autor ou título" }}
         emPalco
       />
     </div>

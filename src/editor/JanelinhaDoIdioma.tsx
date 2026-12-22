@@ -47,12 +47,12 @@ export default function JanelinhaDoIdioma({ estado, ancora, aoEscolher, aoTirar,
   );
 
   return (
-    <Janelinha nome="Idioma do trecho" titulo="Idioma do trecho" ancora={ancoraDaPeca} largura={300} aoFechar={aoFechar}>
+    <Janelinha nome="Idioma do trecho" titulo="Idioma do trecho" ancora={ancoraDaPeca} largura={240} aoFechar={aoFechar}>
       <div ref={corpo} className="jx-corpo">
         <p className="jx-trecho">
           <span className="jx-rotulo">Trecho</span> “{trecho.texto.length > 60 ? `${trecho.texto.slice(0, 60)}…` : trecho.texto}”
         </p>
-        <div onClickCapture={() => (clicou.current = true)}>
+        <div className="jx-idiomas" onClickCapture={() => (clicou.current = true)}>
           <Menu
             rotulo="Idioma do trecho"
             itens={itens}

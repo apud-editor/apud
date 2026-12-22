@@ -131,7 +131,8 @@ const anoDaObra = (r: Referencia): number | undefined => r.data?.ano ?? (r.dataI
  */
 export function ordenarParaGaveta(referencias: Referencia[], ordem: OrdemDaGaveta = "autor"): Referencia[] {
   if (ordem === "cadastro") return [...referencias].reverse();
-  const chave = (r: Referencia) => [simplificar(r.autores.map(nomeDoAutor).join(" ")), anoDaObra(r) ?? 9999, simplificar(r.titulo)] as const;
+  // A obra sem autor entra pelo título, no meio das outras, como na lista de referências (R14c).
+  const chave = (r: Referencia) => [simplificar(r.autores.map(nomeDoAutor).join(" ") || r.titulo), anoDaObra(r) ?? 9999, simplificar(r.titulo)] as const;
   const porAutor = (a: Referencia, b: Referencia) => {
     const [x, y] = [chave(a), chave(b)];
     return x[0].localeCompare(y[0], "pt-BR") || x[1] - y[1] || x[2].localeCompare(y[2], "pt-BR");

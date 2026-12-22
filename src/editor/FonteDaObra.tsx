@@ -6,6 +6,7 @@
 // ligada ao cadastro: muda com ele, entra na lista de referências e acompanha a norma.
 // Enter escolhe e confirma, Esc fecha e volta para o texto.
 
+import { CampoDeBusca } from "../pecas/CampoDeBusca";
 import { useMemo, useState } from "react";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
@@ -30,6 +31,8 @@ interface Props {
   lerReferencias: () => Referencia[];
   /** A citação entrou no texto (o Editor refaz a contagem das citações). */
   aoAcrescentar?: () => void;
+  /** "Cadastrar uma obra", quando o trabalho não tem nenhuma (o mesmo botão da janela Citar; R14c). */
+  aoCadastrar?: () => void;
   /** Fecha a janelinha (com `voltarAoTexto`, o cursor volta para o texto). */
   aoFechar: (voltarAoTexto: boolean) => void;
   /** Começa com esta obra escolhida (só nos testes de tela). */
@@ -37,7 +40,7 @@ interface Props {
 }
 
 /** O miolo da janelinha: a busca da obra e, com ela escolhida, a página e "Adaptado de". */
-export function ConteudoDaFonte({ editor, posDoBloco, lerReferencias, aoAcrescentar, aoFechar, escolhidaDeInicio }: Props) {
+export function ConteudoDaFonte({ editor, posDoBloco, lerReferencias, aoAcrescentar, aoCadastrar, aoFechar, escolhidaDeInicio }: Props) {
   const [busca, setBusca] = useState("");
   const [escolhida, setEscolhida] = useState<Referencia | null>(escolhidaDeInicio ?? null);
   const [pagina, setPagina] = useState("");
@@ -101,12 +104,23 @@ export function ConteudoDaFonte({ editor, posDoBloco, lerReferencias, aoAcrescen
       </div>
     );
   }
-  if (referencias.length === 0) return <p className="fo-fonte__vazio">Nenhuma obra cadastrada ainda. Cadastre na gaveta de referências, e ela aparece aqui.</p>;
+  if (referencias.length === 0)
+    return (
+      <SemObras
+        {...(aoCadastrar
+          ? {
+              aoCadastrar: () => {
+                aoFechar(false);
+                aoCadastrar();
+              },
+            }
+          : {})}
+      />
+    );
   return (
     <div className="fo-fonte">
-      <CampoDeTexto
+      <CampoDeBusca
         rotulo="Buscar a obra por autor ou título"
-        type="search"
         value={busca}
         placeholder="Buscar por autor ou título"
         data-foco-inicial=""
@@ -137,6 +151,20 @@ export function ConteudoDaFonte({ editor, posDoBloco, lerReferencias, aoAcrescen
           })}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** O que se vê onde se escolhe uma obra e o trabalho não tem nenhuma: a frase e o botão de cadastrar (R14c). */
+export function SemObras({ aoCadastrar }: { aoCadastrar?: () => void }) {
+  return (
+    <div className="fo-fonte__vazio">
+      <p>Nenhuma obra cadastrada ainda.</p>
+      {aoCadastrar ? (
+        <Botao variante="quieto" altura={28} icone="novo" onClick={aoCadastrar}>
+          Cadastrar uma obra
+        </Botao>
+      ) : null}
     </div>
   );
 }

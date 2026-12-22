@@ -1,3 +1,4 @@
+import { CampoDeBusca } from "../pecas/CampoDeBusca";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Abertura, DadosDoTrabalho, Documento, Referencia, TipoDeTrabalho } from "../documento/modelo";
 import type { MudarTodos } from "../editor/Ajustes";
@@ -5,7 +6,7 @@ import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { Linha } from "../editor/LinhaNaTela";
 import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
 import { Botao } from "../pecas/Botao";
-import { CampoComLista, CampoDeTexto } from "../pecas/Campo";
+import { CampoComLista } from "../pecas/Campo";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import Icone from "../pecas/Icone";
 import { Interruptor } from "../pecas/Interruptor";
@@ -452,7 +453,7 @@ export default function Configuracoes(p: Props) {
     <Janela titulo="Configurações do trabalho" aoFechar={fecharOuLimpar} largura={960} semFolga>
       <div className="cfg-janela">
         <div ref={buscaRef} className="cfg-busca">
-          <CampoDeTexto type="search" rotulo="Procurar configuração" placeholder="Procurar configuração (ex.: margem)" value={consulta} onChange={setConsulta} />
+          <CampoDeBusca rotulo="Buscar configuração" placeholder="Buscar configuração (ex.: margem)" value={consulta} onChange={setConsulta} />
         </div>
         <div className="cfg-corpo">
           {/* A 1000 px ou menos, a lista vira esta lista suspensa no alto. */}

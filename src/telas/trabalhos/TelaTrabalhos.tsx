@@ -6,6 +6,7 @@
 // M-73); o visual, reforma-decisoes-visual.md, seções 6 a 8, e a ficha sistema-de-design.md. O estilo está em
 // src/estilo/trabalhos.css.
 
+import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
 import { armazenamento, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 import { escreverConferido, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
@@ -17,7 +18,6 @@ import { useEspera } from "../../marca/espera";
 import { modeloEmbutidoSeHouver } from "../../modelos/embutidos";
 import { avisar } from "../../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
-import { CampoDeTexto } from "../../pecas/Campo";
 import { Etiqueta, type TomDaEtiqueta } from "../../pecas/Etiqueta";
 import Icone from "../../pecas/Icone";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
@@ -896,7 +896,8 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
                       <Icone nome="pasta" />
                     </span>
                     <span className="tt-pasta__textos">
-                      <span className="tt-pasta__nome">{p}</span>
+                      {/* A dica repete o nome: só aparece quando ele está cortado (R14c). */}
+                      <span className="tt-pasta__nome" data-dica={p}>{p}</span>
                       <span className="tt-pasta__quantos">{quantosTrabalhos(quantos)}</span>
                     </span>
                   </button>
@@ -934,8 +935,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
         </h2>
         <span className="tt-secao__resto" />
         <span className="tt-busca">
-          <Icone nome="buscar" />
-          <CampoDeTexto rotulo="Buscar trabalho" placeholder="Buscar trabalho" type="search" value={busca} onChange={setBusca} />
+          <CampoDeBusca rotulo="Buscar trabalho" placeholder="Buscar trabalho" value={busca} onChange={setBusca} />
         </span>
         <BotaoDeMenu
           texto={rotuloDaOrdem}

@@ -4,6 +4,7 @@
 // escolher (nunca a primeira sozinha). A busca não salva nada: achando, quem usa abre o formulário já
 // preenchido, e a pessoa confere e salva.
 
+import { CampoDeBusca } from "../pecas/CampoDeBusca";
 import { useEffect, useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
 import { igualEntre, jaNaBiblioteca } from "../biblioteca/mesma-obra";
@@ -15,7 +16,6 @@ import { oQueFoiColado, type ObraEncontrada } from "../referencias/buscaIsbn";
 import type { PedidoDeEndereco } from "../referencias/rede";
 import { resumoDaReferencia } from "../referencias/lista";
 import { Botao } from "../pecas/Botao";
-import { CampoDeTexto } from "../pecas/Campo";
 import { Etiqueta } from "../pecas/Etiqueta";
 import Icone from "../pecas/Icone";
 import { AbelhaDaEspera } from "../marca/Marca";
@@ -80,6 +80,8 @@ interface Props {
    * internet. Com isto, o campo tem a lupa e nenhum botão ao lado; com texto escrito, aparece embaixo a linha "Buscar … na
    * internet", com o botão. Sem isto, o campo de sempre, com "Buscar" ao lado (a janela Nova obra da Biblioteca e o "@").
    */
+  /** O que o campo já traz ao aparecer (o filtro que ficou quando o formulário fechou). */
+  textoInicial?: string;
   aoFiltrar?: (texto: string) => void;
 }
 
@@ -109,8 +111,8 @@ type EstadoDaBusca =
   | { tipo: "lista"; obras: ObraEncontrada[] }
   | { tipo: "usada" };
 
-export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial, aoFiltrar }: Props) {
-  const [texto, setTextoDaBusca] = useState("");
+export default function BuscaDeObra({ textoInicial, referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial, aoFiltrar }: Props) {
+  const [texto, setTextoDaBusca] = useState(textoInicial ?? "");
   const junto = !!aoFiltrar;
   /** O texto do campo; no campo único, o filtro de quem usa acompanha. */
   const setTexto = (t: string) => {
@@ -228,8 +230,8 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           </label>
         )}
         <div className={junto ? "doi-linha doi-linha--junto" : "doi-linha"}>
-          {junto ? <Icone nome="buscar" /> : null}
-          <CampoDeTexto
+          <CampoDeBusca
+            type="text"
             id="busca-de-obra"
             // Alt+R leva o foco para cá, e não para o cadeado "Travar as obras" que vem antes (R8a, linha 14).
             data-foco-da-peca=""

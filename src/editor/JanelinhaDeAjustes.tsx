@@ -47,10 +47,9 @@ const SO_NAS_AVANCADAS = "Do meio para a direita";
 
 const ICONE_DO_ALINHAMENTO: Record<string, NomeDeIcone> = {
   "À esquerda": "alinhar-esquerda",
-  Justificado: "alinhar-justificado",
-  Centralizado: "alinhar-centro",
-  Centralizada: "alinhar-centro",
+  "Ao centro": "alinhar-centro",
   "À direita": "alinhar-direita",
+  Justificado: "alinhar-justificado",
 };
 
 interface PropsDaLinha {

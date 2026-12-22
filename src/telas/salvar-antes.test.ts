@@ -62,16 +62,16 @@ describe("salvar antes de sair do trabalho (R8f)", () => {
 });
 
 describe("Duplicar (R6f na tela Trabalhos; R8f no trabalho aberto)", () => {
-  it("faz “(cópia)” ao lado, na mesma pasta, com as datas de agora, e o original não muda", async () => {
+  it("faz “(cópia) …” ao lado, na mesma pasta, com as datas de agora, e o original não muda", async () => {
     await armazenamento.criarPasta("Coleção");
     const original = await armazenamento.criar("Ensaio", escreverArquivo(trabalho("Ensaio")), "Coleção");
     const antes = await armazenamento.ler(original);
     const agora = new Date("2026-12-19T20:00:00.000Z");
     const copia = await fazerACopia(original, agora);
-    expect(copia).toEqual({ arquivo: "Coleção/Ensaio (cópia).apud", nome: "Ensaio (cópia)" });
+    expect(copia).toEqual({ arquivo: "Coleção/(cópia) Ensaio.apud", nome: "(cópia) Ensaio" });
     const lida = lerArquivo(await armazenamento.ler(copia.arquivo));
     if (!lida.ok) throw new Error(lida.erro);
-    expect(lida.trabalho).toMatchObject({ nome: "Ensaio (cópia)", criadoEm: agora.toISOString(), modificadoEm: agora.toISOString() });
+    expect(lida.trabalho).toMatchObject({ nome: "(cópia) Ensaio", criadoEm: agora.toISOString(), modificadoEm: agora.toISOString() });
     expect(await armazenamento.ler(original)).toBe(antes);
   });
 

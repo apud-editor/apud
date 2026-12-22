@@ -72,7 +72,7 @@ describe("Configurações do trabalho", () => {
     expect(html).toMatch(/id="cfg-aba-mais-usadas"[^>]*aria-selected="false"/);
     expect(html).toMatch(/primeiro-de-baixo[^>]*>(<svg[^>]*>.*?<\/svg>)?<span>Fora da norma/);
     // A busca no alto e o menu suspenso que a lista vira a 1000 px.
-    expect(html).toContain('placeholder="Procurar configuração (ex.: margem)"');
+    expect(html).toContain('placeholder="Buscar configuração (ex.: margem)"');
     expect(html).toContain('class="cfg-menu"');
   });
 

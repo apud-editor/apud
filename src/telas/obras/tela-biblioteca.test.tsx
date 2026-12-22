@@ -322,18 +322,42 @@ describe("a tela Biblioteca (R6j)", () => {
     await desenhar({}, []);
     expect(div.querySelector(".ap-vazio")?.textContent).toContain("Nenhuma obra ainda");
     // Polimento da R6m-2: sem obras, nada de busca, filtros, Importar/Exportar no alto; o vazio traz os dois botões.
-    expect(div.querySelector('input[aria-label="Buscar na Biblioteca"]')).toBeNull();
+    expect(div.querySelector('input[aria-label="Buscar obra ou DOI"]')).toBeNull();
     expect(botao("Exportar…")).toBeUndefined();
     expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(true);
     expect(botao("Nova obra", div.querySelector(".ap-vazio")!)).toBeTruthy();
     expect(botao("Importar…", div.querySelector(".ap-vazio")!)).toBeTruthy();
+    // R14c (33): "Importar…" antes de "Nova obra", que continua a principal.
+    const textos = Array.from(div.querySelectorAll(".ap-vazio button")).map((b) => b.textContent?.trim());
+    expect(textos).toEqual(["Importar…", "Nova obra"]);
   });
 
   it("com obras, a barra do alto tem a busca e o Exportar (polimento da R6m-2)", async () => {
     await desenhar();
-    expect(div.querySelector('input[aria-label="Buscar na Biblioteca"]')).not.toBeNull();
+    expect(div.querySelector('input[aria-label="Buscar obra ou DOI"]')).not.toBeNull();
     expect(botao("Exportar…")).toBeTruthy();
     expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(false);
+  });
+
+  // R14c (13): a obra salva aparece; a busca que a esconderia se limpa.
+  it("salvar uma obra que a busca esconderia limpa a busca", async () => {
+    await desenhar();
+    const busca = div.querySelector<HTMLInputElement>('input[aria-label="Buscar obra ou DOI"]')!;
+    const escrever = async (el: HTMLInputElement, texto: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, texto);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await escrever(busca, "Escuta");
+    await clicar(item("Escuta no CAPS").querySelector("[data-mais]"));
+    await clicar(linhaDoMenu("Editar…"));
+    const janela = document.querySelector('[role="dialog"]')!;
+    const titulo = Array.from(janela.querySelectorAll("label")).find((l) => /^Título/.test(l.textContent ?? ""))!;
+    await escrever(document.getElementById(titulo.htmlFor) as HTMLInputElement, "Outro nome");
+    await act(async () => void janela.querySelector<HTMLFormElement>("form")!.requestSubmit());
+    await esperar(100);
+    expect(busca.value).toBe("");
+    expect(item("Outro nome")).toBeTruthy();
   });
 
   // R11b: "Ignorar os dados que faltam" no ⋯ da obra com a etiqueta; o aviso tem "Desfazer".

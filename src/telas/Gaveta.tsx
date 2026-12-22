@@ -215,9 +215,12 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
   /** Para onde o foco volta quando o formulário fecha (R8a, linha 13): o "Editar" da obra (o código dela) ou o "Nova obra". */
   const voltarA = useRef<{ obra: string } | "nova" | null>(null);
+  /** A obra que acabou de ser salva: a lista rola até ela, e ela abre (R14c). */
+  const [recemSalva, setRecemSalva] = useState<string | null>(null);
   /** Abre o formulário e lembra de onde veio, para o foco voltar lá quando ele fechar. */
   const abrirOFormulario = (f: NonNullable<typeof formulario>, volta: { obra: string } | "nova" | null) => {
     voltarA.current = volta;
+    setRecemSalva(null);
     abrirFormulario(f);
   };
   /** O formulário aberto tem algo escrito (a chave do rascunho), ou nada (R8b, via `aoMudarFormulario`). */
@@ -429,6 +432,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       aoEditarRepetida={(existente) => abrirOFormulario({ base: existente }, null)}
       aoMostrarLista={setListaAberta}
       aoFiltrar={setBusca}
+      textoInicial={busca}
     />
   );
   const menuDaOrdem =
@@ -464,9 +468,34 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     return { entraram: r.entraram, ligadas: r.ligadas, jaEstavam: r.jaEstavam };
   };
 
+  /** As escolhas do autor e o caminho para a Biblioteca: rolam com a lista. */
+  const depoisDaLista = (
+    <>
+      <section className="ob-g-escolhas" aria-label="Escolhas do autor">
+        {escolhas.length > 0 ? (
+          <Botao altura={28} onClick={aoAbrirEscolhas} data-dica={`A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`}>
+            Escolhas do autor…
+          </Botao>
+        ) : (
+          <p className="ob-g-apoio">A {nomeDaNorma} não tem escolhas para o autor.</p>
+        )}
+      </section>
+
+      {daBiblioteca && (
+        <div className="ob-g-rodape">
+          <Botao variante="quieto" altura={28} icone="biblioteca" onClick={() => (daBiblioteca.aoAbrirABiblioteca ? daBiblioteca.aoAbrirABiblioteca() : setAba("biblioteca"))}>
+            Abrir a Biblioteca
+          </Botao>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <aside
       className="gaveta gaveta-referencias"
+      // Com a lista, as abas, a busca e a ordem ficam paradas e só a lista rola (R14c); o formulário rola inteiro.
+      data-lista={formulario ? undefined : ""}
       aria-label="Referências do trabalho"
       ref={gaveta}
       // O Esc fecha a gaveta enquanto ela mostra a lista; com um formulário ou uma importação aberta, o Esc não perde o que se escreveu (M-39).
@@ -584,6 +613,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           aoSalvar={(r) => {
             descartarORascunhoDe(formulario);
             aoSalvar(r);
+            // Uma busca ou o filtro "só as que faltam" esconderiam a obra salva: eles se limpam.
+            if (!buscarReferencias([r], busca).length) setBusca("");
+            soAsQueFaltam?.aoMostrarTodas();
+            setRecemSalva(r.id);
             // A obra do "@" foi salva: a citação entra no texto (5f-4c).
             const depois = aoSalvarDoPedido.current;
             aoSalvarDoPedido.current = null;
@@ -636,13 +669,18 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             </p>
           )}
 
-          {referencias.length === 0 ? (
-            <Vazio titulo="Nenhuma obra ainda" tamanho={64} nivel={3}>
-              Use “Nova obra” para cadastrar a primeira.
-            </Vazio>
-          ) : vistas.length === 0 ? (
-            // Um DOI, ISBN ou endereço não é para filtrar: a linha de buscar na internet já diz o que fazer com ele.
-            oQueFoiColado(busca).tipo === "texto" && <p className="ob-g-apoio">Nenhuma obra deste trabalho tem esse texto.</p>
+          {referencias.length === 0 || vistas.length === 0 ? (
+            <div className="ob-g-rolagem">
+              {referencias.length === 0 ? (
+                <Vazio titulo="Nenhuma obra ainda" tamanho={64} nivel={3}>
+                  Use “Nova obra” para cadastrar a primeira.
+                </Vazio>
+              ) : (
+                // Um DOI, ISBN ou endereço não é para filtrar: a linha de buscar na internet já diz o que fazer com ele.
+                oQueFoiColado(busca).tipo === "texto" && <p className="ob-g-apoio">Nenhuma obra deste trabalho tem esse texto.</p>
+              )}
+              {depoisDaLista}
+            </div>
           ) : (
             <ObrasDaGaveta
               obras={vistas}
@@ -655,7 +693,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               estilo={estilo}
               {...(aoCitar ? { aoCitar } : {})}
               aoEditar={(r) => abrirOFormulario({ base: r }, { obra: r.id })}
-              abertaInicial={typeof voltarA.current === "object" && voltarA.current ? voltarA.current.obra : null}
+              depois={depoisDaLista}
+              abertaInicial={recemSalva ?? (typeof voltarA.current === "object" && voltarA.current ? voltarA.current.obra : null)}
               aoNovoCapitulo={(r) => abrirOFormulario({ rascunho: { formulario: capituloDoLivro(r), titulo: "Novo capítulo deste livro" } }, { obra: r.id })}
               {...(aoMarcar ? { aoMarcar } : {})}
               {...(aoForaDaLista ? { aoForaDaLista } : {})}
@@ -666,23 +705,6 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             />
           )}
 
-          <section className="ob-g-escolhas" aria-label="Escolhas do autor">
-            {escolhas.length > 0 ? (
-              <Botao altura={28} onClick={aoAbrirEscolhas} data-dica={`A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`}>
-                Escolhas do autor…
-              </Botao>
-            ) : (
-              <p className="ob-g-apoio">A {nomeDaNorma} não tem escolhas para o autor.</p>
-            )}
-          </section>
-
-          {daBiblioteca && (
-            <div className="ob-g-rodape">
-              <Botao variante="quieto" altura={28} icone="biblioteca" onClick={() => (daBiblioteca.aoAbrirABiblioteca ? daBiblioteca.aoAbrirABiblioteca() : setAba("biblioteca"))}>
-                Abrir a Biblioteca
-              </Botao>
-            </div>
-          )}
           </>
           )}
         </PainelDaAba>

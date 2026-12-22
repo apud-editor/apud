@@ -163,16 +163,71 @@ function amostraCom(tipo: TipoDeReferencia, ligados: ReadonlySet<ChaveMostrada>,
   return f;
 }
 
+/** O nome do título na obra de exemplo de cada tipo (R14c, 24). */
+export const TITULO_DE_EXEMPLO: Record<TipoDeReferencia, string> = {
+  livro: "Título do livro",
+  capitulo: "Título do capítulo",
+  artigo: "Título do artigo",
+  site: "Título da página",
+  lei: "Título da lei",
+  tese: "Título da tese",
+  relatorio: "Título do relatório",
+  evento: "Título do trabalho",
+  noticia: "Título da notícia",
+  "rede-social": "Texto da postagem",
+  jurisprudencia: "Tipo e número do processo",
+  "norma-tecnica": "Título da norma",
+  patente: "Título da invenção",
+  verbete: "Título do verbete",
+  "documento-de-arquivo": "Título do documento",
+  generica: "Título da obra",
+  "filme-e-video": "Título do filme ou do vídeo",
+  "documento-sonoro": "Título da gravação",
+  "entrevista-e-correspondencia": "Título da entrevista ou da carta",
+  "software-e-dados": "Título do programa ou dos dados",
+  "pre-impressao": "Título do artigo",
+  imagem: "Título da imagem",
+  mapa: "Título do mapa",
+  apresentacao: "Título da apresentação",
+};
+
+/** Os tipos cujo exemplo leva o endereço (e o acesso): o que se costuma ler na internet. */
+const EXEMPLO_COM_ENDERECO: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["artigo", "site", "noticia", "rede-social", "pre-impressao", "lei"]);
+/** E os que levam o DOI. */
+const EXEMPLO_COM_DOI: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["artigo", "pre-impressao"]);
+
+/** O que o exemplo escreve de outro jeito que o campo do formulário (que sugere, não preenche). */
+const EXEMPLO_PROPRIO: Partial<Record<TipoDeReferencia, Partial<Record<ChaveDoCampo, string>>>> = {
+  capitulo: { "publicacao.titulo": "Título do livro" },
+  // Sem isto a lei sai "[s. n.]": a sondagem do modelo usa um autor pessoa, e a lei é outra coisa.
+  lei: { editora: "Presidência da República" },
+  tese: { tipoDoTrabalho: "Tese", editora: "Universidade Estadual de Londrina" },
+};
+
+/** O dado é comum no tipo? O que é complemento, raro ou de grupo que abre por pergunta fica fora do exemplo. */
+function comumNoExemplo(tipo: TipoDeReferencia, c: { chave: ChaveDoCampo; raro?: boolean; grupo?: unknown }): boolean {
+  if (c.chave === "url") return EXEMPLO_COM_ENDERECO.has(tipo);
+  if (c.chave === "doi") return EXEMPLO_COM_DOI.has(tipo);
+  return !c.raro && !c.grupo && !COMPLEMENTOS.has(c.chave);
+}
+
 /**
- * Uma obra de exemplo do tipo (R8g, linha 73): é o que a coluna "Como fica na lista" da janela "Nova obra" mostra, apagada,
- * enquanto a pessoa ainda não escreveu o título. Leva os campos que o modelo mostra neste tipo (`mostrados`, se já se sabe) e
- * que têm exemplo escrito; o resto fica de fora, para o exemplo não trazer "Amostra …" no meio da frase.
+ * Uma obra de exemplo do tipo (R8g, linha 73; R14c, 24): é o que a coluna "Como fica na lista" da janela "Nova obra" mostra
+ * enquanto a pessoa ainda não escreveu o título. Leva só os dados comuns do tipo que o modelo mostra (`mostrados`, se já se
+ * sabe) e que têm exemplo escrito, para não juntar o que não sai junto nem trazer "Amostra …" no meio da frase.
  */
 export function obraDeExemploDoTipo(tipo: TipoDeReferencia, caso: string | undefined, mostrados: ReadonlySet<ChaveMostrada> | null): Referencia | null {
   const campos = camposDoTipo(tipo, caso || undefined);
-  const ligados = new Set<ChaveMostrada>(campos.filter((c) => c.exemplo !== undefined && (!mostrados || mostrados.has(c.chave))).map((c) => c.chave));
+  const proprio = EXEMPLO_PROPRIO[tipo] ?? {};
+  const ligados = new Set<ChaveMostrada>(
+    campos.filter((c) => proprio[c.chave] !== undefined || (c.exemplo !== undefined && comumNoExemplo(tipo, c) && (!mostrados || mostrados.has(c.chave)))).map((c) => c.chave),
+  );
   const f = amostraCom(tipo, ligados, caso);
-  f.texto.titulo = "Título da obra";
+  f.texto.titulo = TITULO_DE_EXEMPLO[tipo];
+  for (const [chave, texto] of Object.entries(proprio)) if (ligados.has(chave as ChaveDoCampo)) f.texto[chave as ChaveDoCampo] = texto;
+  // A lei, a decisão e a norma saem pela jurisdição ou por quem publica, como se escrevem, e não por uma pessoa.
+  const instituicao = DESCRICAO_DOS_TIPOS[tipo].exemploDosAutores;
+  if (instituicao) f.autores = [{ tipo: "instituicao", nome: instituicao }];
   const r = formularioParaReferencia(f, { existentes: [] });
   return r.ok ? r.referencia : null;
 }

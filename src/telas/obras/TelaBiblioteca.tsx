@@ -11,7 +11,9 @@
 // "Repetidas" ou com duas obras escolhidas. A lista anda pelas setas; Enter abre; a tecla de menu abre o ⋯; Delete
 // apaga.
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
+import { rolarAteCaber } from "../ObrasDaGaveta";
+import { CampoDeBusca } from "../../pecas/CampoDeBusca";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse, useLayoutEffect } from "react";
 import { armazenamento, arquivosDeObras, type ArquivoEscolhido } from "../../arquivos/armazenamento";
 import { apagarDaBiblioteca, cadastrarNaBiblioteca, juntarNaBiblioteca, mudarNaBiblioteca, obraDaBiblioteca, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import type { TrabalhoDaPasta } from "../../biblioteca/dos-trabalhos";
@@ -25,8 +27,6 @@ import { normaDoTrabalho } from "../../modelos/norma";
 import type { PdfParaLer } from "../../pdf/obra-do-pdf";
 import { avisar } from "../../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
-import { CampoDeTexto } from "../../pecas/Campo";
-import Icone from "../../pecas/Icone";
 import { ConfirmacaoDePerda } from "../../pecas/Janela";
 import { Etiqueta } from "../../pecas/Etiqueta";
 import { Janelinha } from "../../pecas/Janelinha";
@@ -173,6 +173,9 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
     })()));
     setJanela(null);
     if (!feito) return;
+    // A obra salva tem de estar à vista (R14c): a busca ou o filtro que a esconderiam se limpam.
+    if (!buscarReferencias([{ ...r, id: feito.valor }], busca).length) setBusca("");
+    if (!codigo && (filtro.tipo === "trabalho" || filtro.tipo === "repetidas")) setFiltro({ tipo: "todas" });
     const usos = uso?.get(feito.valor) ?? [];
     // "Salvar" fica no formulário: a mudança vai para todos os trabalhos, e o aviso diz para quais (R3c).
     const frase = codigo ? fraseDaCorrecao(usos.map((u) => u.nome)) : null;
@@ -471,11 +474,9 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
         {pronta && todas.length > 0 ? (
           <>
             <span className="tt-busca ob-busca">
-              <Icone nome="buscar" />
-              <CampoDeTexto
-                rotulo="Buscar na Biblioteca"
-                placeholder="Nome, título, ano, DOI, ISBN ou endereço"
-                type="search"
+              <CampoDeBusca
+                rotulo="Buscar obra ou DOI"
+                placeholder="Buscar obra ou DOI"
                 value={busca}
                 onChange={setBusca}
                 onKeyDown={(e) => {
@@ -544,11 +545,11 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
           ) : null}
           {todas.length === 0 ? (
             <Vazio titulo="Nenhuma obra ainda" nivel={3}>
-              <Botao variante="principal" altura={36} icone="novo" onClick={() => setJanela({ tipo: "nova" })}>
-                Nova obra
-              </Botao>
               <Botao altura={36} icone="importar" onClick={() => void importar()}>
                 Importar…
+              </Botao>
+              <Botao variante="principal" altura={36} icone="novo" onClick={() => setJanela({ tipo: "nova" })}>
+                Nova obra
               </Botao>
             </Vazio>
           ) : vistas.length === 0 ? (
@@ -708,8 +709,11 @@ function ObraAbertaNaBiblioteca({ obra, estilo, aoEditar, itensDeAdicionar }: { 
       viva = false;
     };
   }, [obra, estilo]);
+  const caixa = useRef<HTMLDivElement>(null);
+  // A obra aberta (a recém-salva, por exemplo) fica inteira à vista, também quando a referência chega (R14c).
+  useLayoutEffect(() => rolarAteCaber(caixa.current?.closest("li") ?? caixa.current), [pronta]);
   return (
-    <div className="ob-aberta">
+    <div className="ob-aberta" ref={caixa}>
       <p className="ob-aberta__referencia">{pronta ? <PedacosDaLista pedacos={pronta} /> : obra.obra.titulo}</p>
       <div className="ob-aberta__acoes">
         <Botao altura={28} icone="renomear" onClick={aoEditar}>

@@ -548,4 +548,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Clicar num título distante na Estrutura: ele para no meio da tela.
     3. Preencher a capa só com o Tab.
     4. Trocar de ABNT para APA e clicar em "Voltar à ABNT": tudo como antes.
+75. **Obras, trabalhos e acabamento (R14c)** (`documentos/estado/R14c.md`):
+    1. Cadastrar uma obra na coluna Referências: ela aparece aberta.
+    2. Duplicar um trabalho de nome comprido: o cartão começa com "(cópia)".
+    3. Em "Nova obra", ler o exemplo de um livro e o de um artigo.
+    4. Olhar a busca em Trabalhos, Biblioteca e Configurações: são iguais.
 

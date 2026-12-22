@@ -236,6 +236,10 @@
 .ap-menu__linha:is(:hover, :focus-visible, [data-forcar~="hover"]):not([aria-disabled]) {
   background: var(--hover);
 }
+/* A linha da seta, nas listas que abrem no texto (R14c): só pintada; o ✓ é de quem "é este". */
+.ap-menu__linha[data-na-seta]:not([aria-disabled]) {
+  background: var(--hover);
+}
 .ap-menu__linha:is(:focus-visible, [data-forcar~="foco"]) {
   outline: var(--contorno-foco);
   outline-offset: calc(-1 * var(--contorno-foco-folga));
@@ -250,7 +254,7 @@
 .ap-menu__linha[data-marcado] > .ap-icone {
   color: var(--texto);
 }
-.ap-menu__linha[data-marcado]:is(:hover, :focus-visible, [data-forcar~="hover"]):not([aria-disabled]) {
+.ap-menu__linha[data-marcado]:is(:hover, :focus-visible, [data-forcar~="hover"], [data-na-seta]):not([aria-disabled]) {
   background: var(--hover-marcado);
 }
 .ap-menu__linha[data-marcado] .ap-menu__atalho {

@@ -17,7 +17,7 @@ const EXPLICACAO_CURTA = 90;
 const abnt = carregarModelo("abnt.txt");
 
 describe("um nome por coisa (item 5)", () => {
-  it("o ⚙ do parágrafo usa os nomes do painel: Entrelinha, À esquerda, Centralizado, À direita, Fonte, Tamanho", () => {
+  it("o ⚙ do parágrafo usa os nomes do painel: Entrelinha, À esquerda, Ao centro, À direita, Fonte, Tamanho", () => {
     const linhas = linhasDaJanelinha(abnt, "tcc", { elemento: "paragrafo", tipo: "parágrafo" }, "todos");
     const rotulos = linhas.map((l) => l.rotulo);
     expect(rotulos).toEqual(expect.arrayContaining(["Entrelinha", "Alinhamento", "Fonte", "Tamanho"]));
@@ -25,7 +25,7 @@ describe("um nome por coisa (item 5)", () => {
     expect(rotulos).not.toContain("Fonte do trabalho");
     expect(rotulos).not.toContain("Tamanho da letra");
     const alinhamento = linhas.find((l) => l.rotulo === "Alinhamento")!;
-    expect(alinhamento.opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Justificado", "Centralizado", "À direita"]);
+    expect(alinhamento.opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Ao centro", "À direita", "Justificado"]);
   });
 
   it("a interface diz “obra”, e não “fonte”, para o que se cadastra (“fonte” fica para a fonte da ilustração)", () => {

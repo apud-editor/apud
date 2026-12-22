@@ -503,14 +503,14 @@ describe("a tela Trabalhos", () => {
     }
   });
 
-  it("duplicar faz “(cópia)” ao lado, na mesma pasta", async () => {
+  it("duplicar faz “(cópia) …” ao lado, na mesma pasta", async () => {
     await semear();
     await desenhar();
     await clicar(porRotulo(`Mais opções de ${nomes.dentro}`));
     await clicar(linhaDoMenu("Duplicar"));
     await esperar(60);
     const arquivos = (await armazenamento.listar()).map((a) => a.arquivo);
-    expect(arquivos).toContain(`${nomes.pasta}/${nomes.dentro} (cópia).apud`);
+    expect(arquivos).toContain(`${nomes.pasta}/(cópia) ${nomes.dentro}.apud`);
   });
 });
 

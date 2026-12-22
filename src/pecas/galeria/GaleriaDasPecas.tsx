@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { aplicarTema } from "../../tema/tema";
 import { Botao, BotaoDeIcone, type AlturaDoBotao, type VarianteDoBotao } from "../Botao";
 import { CampoComLista, CampoDeTexto, PontoQueFalta } from "../Campo";
+import { CampoDeBusca } from "../CampoDeBusca";
 import { Ajuda } from "../Ajuda";
 import { EscolhaComDescricao, EscolhaEntrePoucas } from "../Escolha";
 import { Etiqueta, MarcaDeEstado, TONS_DA_ETIQUETA } from "../Etiqueta";
@@ -125,6 +126,7 @@ function GrupoDosBotoes() {
 function GrupoDosCampos() {
   const [texto, setTexto] = useState("Estudo de caso");
   const [vazio, setVazio] = useState("");
+  const [busca, setBusca] = useState("escuta");
   const [valor, setValor] = useState("1,5");
   const [aberta, setAberta] = useState(false);
   const [semCaixa, setSemCaixa] = useState("Justificado");
@@ -145,6 +147,12 @@ function GrupoDosCampos() {
       <Linha titulo="Vazio, com dica">
         <div className="ap-galeria__largo">
           <CampoDeTexto rotulo="Instituição" placeholder="Nome da instituição" value={vazio} onChange={setVazio} />
+        </div>
+      </Linha>
+      <Linha titulo="Busca (vazia e com texto)">
+        <div className="ap-galeria__largo">
+          <CampoDeBusca rotulo="Buscar trabalho" placeholder="Buscar trabalho" value={vazio} onChange={setVazio} />
+          <CampoDeBusca rotulo="Buscar trabalho" value={busca} onChange={setBusca} />
         </div>
       </Linha>
       <Linha titulo="O que falta">

@@ -261,7 +261,7 @@ function chave(rotulo: string, propriedades: string[], ligada: boolean, escrita:
 }
 
 /** Os alinhamentos da legenda como os botões os escrevem. */
-const NOME_DO_ALINHAMENTO: Record<(typeof ALINHAMENTOS_DA_LEGENDA)[number], string> = { "à esquerda": "À esquerda", centralizado: "Centralizado", "à direita": "À direita" };
+const NOME_DO_ALINHAMENTO: Record<(typeof ALINHAMENTOS_DA_LEGENDA)[number], string> = { "à esquerda": "À esquerda", centralizado: "Ao centro", "à direita": "À direita" };
 
 /** O valor do "fios" que tira os fios das laterais (o que a ABNT pede). */
 const FIOS_SEM_LATERAIS = "acima e abaixo do cabeçalho e no fim, sem fios nas laterais";
@@ -346,9 +346,9 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     linhas.push(
       opcoes("Alinhamento", "alinhamento", [
         { rotulo: "À esquerda", escrito: "à esquerda", ativa: alinhamento === "à esquerda" },
-        { rotulo: "Justificado", escrito: "justificado", ativa: alinhamento === "justificado" },
-        { rotulo: "Centralizado", escrito: "centralizado", ativa: alinhamento === "centralizado" },
+        { rotulo: "Ao centro", escrito: "centralizado", ativa: alinhamento === "centralizado" },
         { rotulo: "À direita", escrito: "à direita", ativa: alinhamento === "à direita" },
+        { rotulo: "Justificado", escrito: "justificado", ativa: alinhamento === "justificado" },
       ]),
     );
     const recuoDaPrimeira = v("recuo da primeira linha");
@@ -446,8 +446,8 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     const posicao = opcao("posição");
     linhas.push(
       opcoes("Posição", "posição", [
-        { rotulo: "Centralizada", escrito: "centralizada", ativa: posicao === "centralizada" },
         { rotulo: "À esquerda", escrito: "à esquerda", ativa: posicao === "à esquerda" },
+        { rotulo: "Ao centro", escrito: "centralizada", ativa: posicao === "centralizada" },
       ]),
     );
     if (bloco.tipo === "tabela") {
@@ -515,7 +515,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     linhas.push(
       opcoes("Posição", "posição", [
         { rotulo: "À esquerda", escrito: "à esquerda", ativa: posicao === "à esquerda" },
-        { rotulo: "Centralizado", escrito: "centralizado", ativa: posicao === "centralizado" },
+        { rotulo: "Ao centro", escrito: "centralizado", ativa: posicao === "centralizado" },
         { rotulo: "Com recuo", escrito: "com recuo", ativa: posicao === "com recuo" },
       ]),
     );

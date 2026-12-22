@@ -84,7 +84,7 @@ import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertur
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { naLinha, noPonto } from "../pecas/posicao";
 import type { Ancora } from "../pecas/useFlutuar";
-import type { TipoDeBloco } from "./blocos";
+import { blocoAtual, type TipoDeBloco } from "./blocos";
 import { ondeFica, type Posicao } from "./posicao";
 import { topoLivre } from "./seguir";
 import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
@@ -1073,12 +1073,12 @@ export default function Editor({
         estrutura={{ aberta: estruturaAberta, aoAlternar: alternarEstrutura, ...(esquerda ? { nome: esquerda.nome } : {}) }}
         contextoNoTipo={
           // Revisão das fotos da R6c: o "Tabela ▾" (ou o "Figura ▾") no lugar do campo do tipo.
-          <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} parte="menu" {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+          <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} parte="menu" {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0), ...(aoCadastrarReferencia ? { aoCadastrar: () => aoCadastrarReferencia() } : {}) } : {})} />
         }
         contexto={
           // R6c (M-14): as barras do bloco onde o cursor está moram na barra de ferramentas, no lugar dos botões de inserir.
           <>
-            <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} parte="barra" {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+            <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} parte="barra" {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0), ...(aoCadastrarReferencia ? { aoCadastrar: () => aoCadastrarReferencia() } : {}) } : {})} />
             <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
             <BarraDoIndice editor={editor} aoAbrirRemissivas={setRemissivasDoBloco} />
           </>
@@ -1159,7 +1159,7 @@ export default function Editor({
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
       <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} />
       <BlocosDaObra listas={listas} editor={editor} controle={obraNoBloco} />
-      <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} />
+      <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} {...(aoCadastrarReferencia ? { aoCadastrar: () => aoCadastrarReferencia() } : {})} />
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} />
       <AvisoDeCitacao controle={reconhecimento} />
       {podeCitar && dicaOutraObra && !estadoDaEdicao.aberta && (
@@ -1550,7 +1550,7 @@ function irAteOBloco(editor: EditorTipTap, nome: string): boolean {
 }
 
 /** A "/": a mesma lista do menu Inserir e do "Inserir ▾" (R6b), na peça `Menu`. O texto fica com o foco; as setas e o Enter são do
- * `ControleDaBarra`, e a linha marcada se vê (✓ e fundo). */
+ * `ControleDaBarra`, a linha da seta fica pintada e o ✓ está no tipo do bloco. */
 /** Onde a nota abre (R6b): embaixo da marca da nota, ou do cursor numa nota nova. */
 function medirOLugarDaNota(editor: EditorTipTap | null, de: number): Ancora {
   try {
@@ -1568,22 +1568,24 @@ function MenuDeBlocos({ controle, editor }: { controle: ControleDaBarra; editor:
   const { idDaLista } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1, (lista, i) => `${lista}-${estado.itens[i]?.id}`);
   const ancora = useMemo(() => (estado.posicao ? naLinha(estado.posicao) : null), [estado.posicao]);
   if (!aberta || !ancora) return null;
-  const marcado = estado.itens[estado.selecionado]?.id ?? null;
-  const itens = itensDaBarra(estado.itens, marcado, (t) => controle.confirmar(estado.itens.findIndex((x) => x.id === t)), editor ? jaExistem(editor.state) : undefined);
+  const naSeta = estado.itens[estado.selecionado]?.id ?? null;
+  // O ✓ fica no tipo que o bloco já tem, e a seta só pinta a linha (R14c).
+  const atual = editor ? blocoAtual(editor).id : null;
+  const itens = itensDaBarra(estado.itens, naSeta, atual, (t) => controle.confirmar(estado.itens.findIndex((x) => x.id === t)), editor ? jaExistem(editor.state) : undefined);
   return <Menu papel="lista" id={idDaLista} rotulo="Escolha o tipo de bloco" itens={itens} ancora={ancora} aoFechar={() => controle.fechar()} largura={272} alturaMaxima={ALTURA_DA_LISTA_DE_INSERIR} escolhaNoTexto />;
 }
 
 /** As linhas da "/": os tipos que só mudam o bloco (Parágrafo e os Títulos) e, em seguida, a lista de inserir, só o que a busca deixou. */
-function itensDaBarra(tipos: TipoDeBloco[], marcado: string | null, aoEscolher: (id: string) => void, existentes?: ReturnType<typeof jaExistem>): ItemDoMenu[] {
+function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string | null, aoEscolher: (id: string) => void, existentes?: ReturnType<typeof jaExistem>): ItemDoMenu[] {
   const daLista = new Set(ITENS_DE_INSERIR.map((i) => i.id));
   const pecas = tipos.flatMap((t) => (t.peca ? [t.peca] : []));
   const deEstilo = tipos.filter((t) => !daLista.has(t.id) && !t.peca);
   const saida: ItemDoMenu[] = [];
   if (deEstilo.length) {
     saida.push({ tipo: "grupo", id: "grupo-tipo", rotulo: "Tipo do bloco" });
-    for (const t of deEstilo) saida.push({ tipo: "item", id: t.id, rotulo: t.rotulo, ...(t.atalho ? { atalho: t.atalho } : {}), ...(marcado === t.id ? { marcado: true } : {}), aoEscolher: () => aoEscolher(t.id) });
+    for (const t of deEstilo) saida.push({ tipo: "item", id: t.id, rotulo: t.rotulo, ...(t.atalho ? { atalho: t.atalho } : {}), naSeta: naSeta === t.id, ...(atual === t.id ? { marcado: true } : {}), aoEscolher: () => aoEscolher(t.id) });
   }
-  saida.push(...itensDoMenuDeInserir({ somente: tipos.map((t) => t.id), marcado, existentes, aoEscolher: (i) => aoEscolher(i.id), ...(pecas.length ? { abertura: { pecas, lugar: "barra" as const, aoEscolher: (p: PecaDaAbertura) => aoEscolher(p.id) } } : {}) }));
+  saida.push(...itensDoMenuDeInserir({ somente: tipos.map((t) => t.id), naSeta, marcado: atual, existentes, aoEscolher: (i) => aoEscolher(i.id), ...(pecas.length ? { abertura: { pecas, lugar: "barra" as const, aoEscolher: (p: PecaDaAbertura) => aoEscolher(p.id) } } : {}) }));
   return saida;
 }
 
@@ -1597,14 +1599,14 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
   const ancora = useMemo(() => (estado.posicao ? naLinha(estado.posicao) : null), [estado.posicao]);
   if (!aberta || !ancora) return null;
   // As figuras e tabelas do texto, na peça `Menu` (a mesma lista do "@" e da "/", R6m-1). O texto fica com o foco; as setas e o
-  // Enter são do controle, e a linha marcada se vê (✓ e fundo). Sem figuras nem tabelas, uma linha apagada explica o que fazer.
+  // Enter são do controle, e a linha da seta fica pintada (sem ✓). Sem figuras nem tabelas, uma linha apagada explica o que fazer.
   const itens: ItemDoMenu[] = [];
   estado.itens.forEach((item, i) => {
     const id = idDaLinhaDaReferencia(item, i);
-    const marcado = i === estado.selecionado ? { marcado: true as const } : {};
+    const naSeta = { naSeta: i === estado.selecionado };
     if (item.tipo === "apagar") {
       itens.push({ tipo: "separador", id: "separador-apagar" });
-      itens.push({ tipo: "item", id, rotulo: "Apagar a referência", icone: "apagar", perigoso: true, ...marcado, aoEscolher: () => controle.confirmar(i) });
+      itens.push({ tipo: "item", id, rotulo: "Apagar a referência", icone: "apagar", perigoso: true, ...naSeta, aoEscolher: () => controle.confirmar(i) });
       return;
     }
     itens.push({
@@ -1614,7 +1616,7 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
       detalhe: item.alvo.titulo || "(sem título ainda)",
       icone: item.alvo.tipo === "tabela" ? "tabela" : "figura",
       ...(item.atual ? { marca: "marcado" as const, marcaDica: "É o alvo de agora" } : {}),
-      ...marcado,
+      ...naSeta,
       aoEscolher: () => controle.confirmar(i),
     });
   });

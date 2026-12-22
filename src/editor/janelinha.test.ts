@@ -94,7 +94,7 @@ describe("as linhas do parágrafo", () => {
     const bloco = paragrafo({ alinhamento: "centralizado" });
     const este = linhasDaJanelinha(abnt, "disciplina", bloco, "este");
     const todos = linhasDaJanelinha(abnt, "disciplina", bloco, "todos");
-    expect(ativas(linha(este, "Alinhamento"))).toEqual(["Centralizado"]);
+    expect(ativas(linha(este, "Alinhamento"))).toEqual(["Ao centro"]);
     expect(linha(este, "Alinhamento").deExcecao).toBe(true);
     expect(linha(este, "Entrelinha").deExcecao).toBe(false);
     expect(ativas(linha(todos, "Alinhamento"))).toEqual(["Justificado"]);
@@ -510,7 +510,7 @@ describe("3n-4c: a legenda da figura e da tabela no ⚙", () => {
     // Na ABNT a identificação vai em cima.
     expect(ativas(lugar)).toEqual(["Em cima"]);
     const identificacao = linha(linhas, "Alinhar a identificação");
-    expect(identificacao.opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Centralizado", "À direita"]);
+    expect(identificacao.opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Ao centro", "À direita"]);
     expect(identificacao.opcoes[1].escrita).toEqual([["alinhamento da identificação", "centralizado"]]);
     expect(linha(linhas, "Alinhar a fonte").opcoes[2].escrita).toEqual([["alinhamento da fonte", "à direita"]]);
     // “Só esta” e “todos” já existem por dentro (3n-2a).

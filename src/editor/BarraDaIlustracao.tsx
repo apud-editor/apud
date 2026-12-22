@@ -47,6 +47,7 @@ export default function BarraDaIlustracao({
   emDuasColunas,
   lerReferencias,
   aoCitar,
+  aoCadastrar,
   parte,
 }: {
   editor: EditorTipTap | null;
@@ -58,6 +59,8 @@ export default function BarraDaIlustracao({
   /** Sem isto (o documento de exemplo do Editor de modelo), não há citações: a barra não tem "Fonte…". */
   lerReferencias?: () => Referencia[];
   aoCitar?: () => void;
+  /** "Cadastrar uma obra" na "Fonte da obra" sem nenhuma obra (R14c). */
+  aoCadastrar?: () => void;
   /** Onde esta parte mora na barra de ferramentas (revisão das fotos da R6c): o "Tabela ▾" (ou o "Figura ▾") no lugar do
    * campo do tipo ("menu"); o resto no lugar dos botões de inserir ("barra"). Sem isto, as duas juntas (os testes). */
   parte?: "menu" | "barra";
@@ -153,7 +156,7 @@ export default function BarraDaIlustracao({
         />
       ) : null}
       {janelinha?.qual === "fonte" && lerReferencias ? (
-        <JanelinhaDaFonte editor={editor} posDoBloco={estado.pos} lerReferencias={lerReferencias} aoAcrescentar={aoCitar} ancora={janelinha.ancora} aoFechar={() => setJanelinha(null)} />
+        <JanelinhaDaFonte editor={editor} posDoBloco={estado.pos} lerReferencias={lerReferencias} aoAcrescentar={aoCitar} aoCadastrar={aoCadastrar} ancora={janelinha.ancora} aoFechar={() => setJanelinha(null)} />
       ) : null}
     </>
   );

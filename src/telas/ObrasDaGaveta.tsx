@@ -26,6 +26,8 @@ interface Props {
   obras: Referencia[];
   /** O menu da ordem ("Autor (A–Z)"), à esquerda do "Selecionar", na mesma linha (polimento da R6m-2). */
   ordem?: ReactNode;
+  /** O que vem depois da lista, rolando com ela (as escolhas do autor e a Biblioteca; R14c: só a lista rola). */
+  depois?: ReactNode;
   /** O ano com a letra, das obras que a têm ("2025a"). */
   anos: Record<string, string>;
   citacoes: ReadonlyMap<string, number>;
@@ -150,7 +152,7 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
   );
 }
 
-export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, abertaInicial, soAsQueFaltam }: Props) {
+export default function ObrasDaGaveta({ obras: todas, ordem, depois, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, abertaInicial, soAsQueFaltam }: Props) {
   const [aberta, setAberta] = useState<string | null>(abertaInicial ?? null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
@@ -211,6 +213,7 @@ export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nos
           </Botao>
         </p>
       )}
+      <div className="obras-da-gaveta__rolagem">
       <ul className="obras-da-gaveta__lista">
         {obras.map((r) => {
           const resumo = resumoDaReferencia(r);
@@ -302,6 +305,7 @@ export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nos
           );
         })}
       </ul>
+      {depois}
       {apagando && porId.get(apagando)
         ? (() => {
             const r = porId.get(apagando)!;
@@ -335,6 +339,7 @@ export default function ObrasDaGaveta({ obras: todas, ordem, anos, citacoes, nos
           </Botao>
         </div>
       )}
+      </div>
     </div>
   );
 }

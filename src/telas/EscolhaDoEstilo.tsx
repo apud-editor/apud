@@ -2,12 +2,12 @@
 // do Apud (pelo nome, pela sigla ou pelo ISSN, sem internet) ou um arquivo .csl que a revista mandou. Morava na janela
 // "Novo modelo…", que saiu na R6h e voltou na R11a (decisão do Francisco, 21/12/2026: modelos/JanelaDoNovoModelo.tsx, que usa
 // esta busca como está); serve também ao Editor de modelo
-// ("Trocar o estilo das referências"), refeito na R6l com as peças comuns (CampoDeTexto, Interruptor, Botao).
+// ("Trocar o estilo das referências"), refeito na R6l com as peças comuns (Interruptor, Botao).
 
+import { CampoDeBusca } from "../pecas/CampoDeBusca";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { Botao } from "../pecas/Botao";
-import { CampoDeTexto } from "../pecas/Campo";
 import { Interruptor } from "../pecas/Interruptor";
 import { useEspera } from "../marca/espera";
 import type { CatalogoDoZotero, EstiloAchado } from "../citacoes/catalogo";
@@ -96,12 +96,11 @@ export function EscolhaDoEstilo({
           </Botao>
         </div>
       )}
-      <CampoDeTexto
-        type="search"
-        rotulo="Procurar a revista ou o estilo"
+      <CampoDeBusca
+        rotulo="Buscar a revista ou o estilo"
         value={busca}
         onChange={setBusca}
-        placeholder="Nome da revista, sigla ou ISSN"
+        placeholder="Buscar revista, sigla ou ISSN"
         autoComplete="off"
         spellCheck={false}
         disabled={catalogo.estado !== "pronto"}

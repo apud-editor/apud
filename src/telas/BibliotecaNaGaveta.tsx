@@ -8,6 +8,7 @@
 // (02/12/2026): a biblioteca é uma aba da gaveta, e o "@" continua só com as
 // obras do trabalho.
 
+import { CampoDeBusca } from "../pecas/CampoDeBusca";
 import { useEffect, useMemo, useState } from "react";
 import { novoIdDeReferencia, type Referencia } from "../documento/modelo";
 import { buscarNaBiblioteca, trazerParaOTrabalho, usadaEm, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
@@ -19,7 +20,6 @@ import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { useEspera } from "../marca/espera";
 import { fraseDeUsadaEm } from "./biblioteca-da-gaveta";
 import { Botao } from "../pecas/Botao";
-import { CampoDeTexto } from "../pecas/Campo";
 import { Etiqueta } from "../pecas/Etiqueta";
 import { Selecionar } from "../pecas/Selecionar";
 import { Vazio } from "../pecas/Vazio";
@@ -125,10 +125,9 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
           ) : (
             <>
               <div className="bib-gaveta__busca">
-                <CampoDeTexto
+                <CampoDeBusca
                   rotulo="Buscar na biblioteca por autor ou título"
                   placeholder="Buscar por autor ou título"
-                  type="search"
                   id="busca-na-biblioteca"
                   value={busca}
                   autoComplete="off"
@@ -161,6 +160,7 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
                   Lendo os trabalhos
                 </p>
               )}
+              <div className="bib-gaveta__rolagem">
               {todasForaDoTrabalho === 0 && !jaNoTrabalho.length ? (
                 <p className="bib-gaveta__estado">Todas as obras da biblioteca já estão neste trabalho.</p>
               ) : vistas.length === 0 && !jaNoTrabalho.length ? (
@@ -214,6 +214,7 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
                   })}
                 </ul>
               )}
+              </div>
             </>
           )}
         </>
