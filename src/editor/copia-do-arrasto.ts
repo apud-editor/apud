@@ -66,7 +66,7 @@ export function levantarCopia(pai: HTMLElement, itens: HTMLElement[], envoltorio
     miolo.appendChild(clone);
   }
   // A cópia é só desenho: nada nela se escreve, se acha pelo id ou leva o foco.
-  for (const el of [miolo, ...miolo.querySelectorAll<HTMLElement>("*")]) {
+  for (const el of [miolo, ...Array.from(miolo.querySelectorAll<HTMLElement>("*"))]) {
     el.removeAttribute("id");
     el.removeAttribute("contenteditable");
     el.removeAttribute("tabindex");
