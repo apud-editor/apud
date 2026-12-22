@@ -227,7 +227,7 @@ body.arrastando-bloco * {
 .copia-do-arrasto {
   position: fixed;
   /* Por cima do texto e por baixo da linha de mel, que continua à vista. */
-  z-index: calc(var(--camada-gaveta) - 1);
+  z-index: 3;
   box-sizing: border-box;
   border-radius: var(--canto-6);
   background: color-mix(in srgb, var(--superficie) 94%, transparent);
