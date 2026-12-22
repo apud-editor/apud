@@ -389,7 +389,7 @@ export default function JanelinhaDaCitacao({
       nome="Editar citação"
       titulo="Citação"
       apoio={maisDeUma ? `${linhas.length} obras` : undefined}
-      ancora={ancoraDaPeca}
+      aoRolar="escrever" ancora={ancoraDaPeca}
       largura={420}
       aoFechar={fecharSemGravar}
       pe={

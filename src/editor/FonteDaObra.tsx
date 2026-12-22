@@ -176,7 +176,7 @@ export function JanelinhaDaFonte({ ancora, ...props }: Props & { ancora: Ancora 
     if (voltarAoTexto) props.editor.commands.focus();
   };
   return (
-    <Janelinha nome="Fonte da obra" titulo="Fonte da obra" ancora={ancora} largura={360} aoFechar={() => fechar(false)}>
+    <Janelinha nome="Fonte da obra" titulo="Fonte da obra" aoRolar="ficar" ancora={ancora} largura={360} aoFechar={() => fechar(false)}>
       <ConteudoDaFonte {...props} aoFechar={fechar} />
     </Janelinha>
   );

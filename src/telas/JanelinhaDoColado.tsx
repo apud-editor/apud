@@ -84,7 +84,7 @@ export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, 
   const rotulo = colado.tipo === "doi" ? "Cadastrar e citar o DOI" : colado.tipo === "isbn" ? "Cadastrar e citar o ISBN" : "Cadastrar e citar a página";
 
   return (
-    <Janelinha nome={rotulo} titulo={rotulo} ancora={ancora} largura={420} aoFechar={aoFechar}>
+    <Janelinha nome={rotulo} titulo={rotulo} aoRolar="ficar" ancora={ancora} largura={420} aoFechar={aoFechar}>
       <div ref={miolo} className="citar-janelinha citar-do-colado">
         {estado.tipo === "buscando" && (
           <p className="citar-apoio" role="status">

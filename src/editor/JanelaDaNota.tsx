@@ -297,7 +297,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   );
 
   return (
-    <Janelinha nome={editando ? "Editar nota de rodapé" : "Nota de rodapé"} titulo={editando ? "Editar nota de rodapé" : "Nota de rodapé"} ancora={ancora ?? noPonto(200, 200)} largura={380} aoFechar={() => fecharPelaJanelinhaRef.current()}>
+    <Janelinha nome={editando ? "Editar nota de rodapé" : "Nota de rodapé"} titulo={editando ? "Editar nota de rodapé" : "Nota de rodapé"} aoRolar="escrever" ancora={ancora ?? noPonto(200, 200)} largura={380} aoFechar={() => fecharPelaJanelinhaRef.current()}>
       <form
         ref={janela}
         className="janelinha-da-nota"

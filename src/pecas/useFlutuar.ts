@@ -29,7 +29,7 @@ type Opcoes = {
 };
 
 /** A beira de baixo do que fica no alto da tela (o cabeçalho, a barra), contando só o que está à vista. */
-function beiraDeCima(seletor: string): number {
+export function beiraDeCima(seletor: string): number {
   let beira = 0;
   for (const e of Array.from(document.querySelectorAll(seletor))) {
     const b = e.getBoundingClientRect();

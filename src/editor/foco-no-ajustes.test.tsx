@@ -160,6 +160,39 @@ describe("o Alt+F e o Esc no ⚙ (M-39)", () => {
     expect(janelinha()!.textContent).not.toContain("Iguais");
   });
 
+  // R14f: o mouse que entra na janelinha sai da folha. O ⚙ ia para o bloco do cursor, e a janelinha pulava atrás dele.
+  it("com a janelinha aberta, o ⚙ e o contorno ficam no bloco dela, com o cursor em cima ou embaixo do outro", async () => {
+    const texto = await abrirOTrabalho();
+    const paragrafos = Array.from(texto.querySelectorAll<HTMLElement>(":scope > p"));
+    paragrafos.forEach((p, i) => (p.getBoundingClientRect = () => ({ top: 100 + i * 100, bottom: 150 + i * 100, left: 100, right: 500, width: 400, height: 50, x: 100, y: 100 + i * 100, toJSON: () => ({}) }) as DOMRect));
+    const editor = (texto as unknown as { editor: { commands: { setTextSelection: (p: number) => void } } }).editor;
+    const folha = div.querySelector<HTMLElement>(".engrenagem")!.parentElement!;
+    Object.defineProperty(folha, "scrollTop", { get: () => 0, set: () => {} });
+    const topoDoEngrenagem = () => div.querySelector<HTMLElement>(".engrenagem")!.style.top;
+    for (const [cursor, outro] of [
+      [2, 1],
+      [24, 0],
+    ]) {
+      await act(async () => {
+        editor.commands.setTextSelection(cursor);
+        await espera(20);
+        folha.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 120 + outro * 100 }));
+        await espera(20);
+      });
+      expect(topoDoEngrenagem()).toBe(`${100 + outro * 100}px`);
+      await act(async () => div.querySelector<HTMLElement>(".engrenagem")!.click());
+      expect(janelinha()).not.toBeNull();
+      await act(async () => {
+        folha.dispatchEvent(new MouseEvent("mouseleave"));
+        await espera(20);
+      });
+      expect(topoDoEngrenagem()).toBe(`${100 + outro * 100}px`);
+      expect(texto.querySelectorAll(":scope > p")[outro].className).toContain("bloco-sobre");
+      await apertar(document.activeElement!, { key: "Escape", code: "Escape" });
+      await act(async () => void (await espera(20)));
+    }
+  });
+
   it("no Editor de modelo, o ⚙ não diz “Só este”", async () => {
     const texto = await abrirOTrabalho(undefined, true);
     await apertar(texto, { altKey: true, code: "KeyF", key: "ƒ" });

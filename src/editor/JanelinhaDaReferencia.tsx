@@ -121,7 +121,7 @@ function Aberta({ estado, controle, listas, editor }: Props & { estado: ReturnTy
     <Janelinha
       nome="Referência da lista"
       titulo="Referência da lista"
-      ancora={ancora}
+      aoRolar="escrever" ancora={ancora}
       largura={440}
       devolverFoco={devolverFoco}
       aoFechar={() => ultimo.current.fecharSemGravar()}

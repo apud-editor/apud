@@ -4,7 +4,12 @@ import { BotaoDeIcone } from "./Botao";
 import { primeiraParada } from "./foco";
 import { DentroDeUmaPecaLeve } from "./camadas";
 import { useCamadaLeve } from "./useCamadaLeve";
+import { useFecharAoRolar, type AoRolar } from "./useFecharAoRolar";
 import { useFlutuar, type Ancora } from "./useFlutuar";
+
+/** As beiras de baixo e de cima do que está à vista: a janelinha não passa delas. */
+const BARRA_DE_ESTADO = ".md-estado";
+const CABECALHO_E_BARRA = ".md-cabecalho, .md-barra";
 
 type Props = {
   /** O nome da janelinha para o leitor de tela. */
@@ -20,6 +25,8 @@ type Props = {
   largura?: number;
   /** Quem recebe o foco ao fechar. Sem isto, o que tinha o foco quando a janelinha abriu. */
   devolverFoco?: RefObject<HTMLElement | null>;
+  /** O que ela faz quando a tela rola (R14f). Sem isto, é de ajustar: fecha depois de uns 40 px. */
+  aoRolar?: AoRolar;
   /** Só para a galeria das peças: parada no palco, sem calcular a posição nem pegar o foco. */
   emPalco?: boolean;
   /** O pé (os botões "OK", "Remover…"; R7u-2): fica parado embaixo, fora do miolo que rola, sempre à vista. */
@@ -33,13 +40,16 @@ type Props = {
  * só eles gravam (quem a usa decide o que o `aoFechar` faz: fechar sem gravar, com o aviso "… não salva").
  * Fecha com Esc, ✕ ou clique fora; o foco entra nela e volta para onde estava. Uma peça leve por vez. A altura nunca passa
  * do espaço da tela: só o miolo rola, e o título e o pé (`pe`) ficam sempre à vista (R7u-2). Não passa do cabeçalho nem da
- * barra, e, quando o conteúdo cresce depois de aberta, se recoloca (R8e). */
-export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devolverFoco, emPalco, pe, children }: Props) {
+ * barra, e, quando o conteúdo cresce depois de aberta, se recoloca (R8e). Quando a tela rola, a de ajustar fecha, e a de
+ * escrever só fecha quando o trecho dela sai da vista (`aoRolar`, R14f). */
+export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devolverFoco, aoRolar = "ajustar", emPalco, pe, children }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const corpo = useRef<HTMLDivElement>(null);
   const idDoTitulo = useId();
-  useFlutuar({ aberta: true, ancora, caixa, folga: 8, largura, acimaDe: ".md-estado", abaixoDe: ".md-cabecalho, .md-barra", parada: emPalco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 8, largura, acimaDe: BARRA_DE_ESTADO, abaixoDe: CABECALHO_E_BARRA, parada: emPalco });
   const { fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
+  // O foco volta (sem rolar a tela) para onde estava: a janelinha some debaixo dele.
+  useFecharAoRolar({ modo: emPalco ? "ficar" : aoRolar, caixa, ancora, aoFechar: () => fechar(true), acimaDe: BARRA_DE_ESTADO, abaixoDe: CABECALHO_E_BARRA });
 
   // O foco entra: no primeiro controle do conteúdo; se não há, no ✕.
   useEffect(() => {

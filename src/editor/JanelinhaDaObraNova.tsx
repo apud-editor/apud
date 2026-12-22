@@ -56,7 +56,7 @@ export default function JanelinhaDaObraNova({ sobrenome, posicao, existentes, ao
   };
 
   return (
-    <Janelinha nome="Nova obra" titulo="Nova obra" apoio="faltam dados" ancora={ancora} largura={380} aoFechar={aoFechar}>
+    <Janelinha nome="Nova obra" titulo="Nova obra" apoio="faltam dados" aoRolar="ficar" ancora={ancora} largura={380} aoFechar={aoFechar}>
       <div className="citar-janelinha citar-obra-nova" onKeyDown={enter}>
         <div className="citar-obra-nova__linha">
           <span className="citar-campo">

@@ -142,6 +142,17 @@ export function AjustesDoBloco({
     };
   }, [editor, folha]);
 
+  // Com a janelinha aberta, o contorno também fica no bloco dela, e não segue o mouse (R14f).
+  const indiceDaJanela = useRef<number | null>(null);
+  indiceDaJanela.current = janela?.indice ?? null;
+  useEffect(() => {
+    if (!janela) return;
+    destacar(editor.view, { sobre: janela.indice });
+    return () => {
+      if (!editor.isDestroyed) destacar(editor.view, { sobre: null });
+    };
+  }, [editor, janela]);
+
   // O bloco sob o mouse. Pela altura, e não pelo alvo do mouse: o ⚙ fica na margem, fora do texto.
   useEffect(() => {
     const el = folha.current;
@@ -155,14 +166,14 @@ export function AjustesDoBloco({
         const indice = blocoNaAltura(editor, ev.clientY);
         setPassando(indice);
         // O contorno tracejado e a etiqueta do bloco sob o mouse (só desenho).
-        destacar(editor.view, { sobre: indice });
+        if (indiceDaJanela.current === null) destacar(editor.view, { sobre: indice });
       });
     };
     const sair = () => {
       cancelAnimationFrame(quadro);
       if (emArrasto.current) return;
       setPassando(null);
-      if (!editor.isDestroyed) destacar(editor.view, { sobre: null });
+      if (!editor.isDestroyed && indiceDaJanela.current === null) destacar(editor.view, { sobre: null });
     };
     el.addEventListener("mousemove", mover);
     el.addEventListener("mouseleave", sair);
@@ -181,7 +192,8 @@ export function AjustesDoBloco({
   };
   const fechar = () => {
     setJanela(null);
-    editor.commands.focus();
+    // Sem rolar (R14f): a janelinha também fecha porque a pessoa rolou a tela, e voltar ao cursor desfaria a rolagem.
+    editor.commands.focus(null, { scrollIntoView: false });
   };
 
   // Alt+F e o quadro da barra abrem (ou fecham) os ajustes do bloco do cursor.
@@ -215,7 +227,9 @@ export function AjustesDoBloco({
     if (janela && !bloco) setJanela(null);
   }, [janela, bloco]);
 
-  const alvo = arrasto?.de ?? (passando !== null && podeMover(doc.maybeChild(passando)) ? passando : doCursor());
+  // Com a janelinha aberta, o bloco em destaque é o dela até ela fechar (R14f). O mouse que entra na janelinha sai da folha, e o
+  // alvo passava a ser o bloco do cursor: o ⚙, em que a janelinha se prende, mudava de bloco, e ela pulava atrás dele.
+  const alvo = arrasto?.de ?? janela?.indice ?? (passando !== null && podeMover(doc.maybeChild(passando)) ? passando : doCursor());
   const blocoDoAlvo = blocoAjustavel(doc.maybeChild(alvo));
   const lugarDoAlvo = folha.current && podeMover(doc.maybeChild(alvo)) ? medirBloco(editor, folha.current, alvo) : null;
   // O ⚙ de um bloco diferente do modelo (com um "só este") fica em `mudou` (mel escuro), sem fundo e sem ponto (R6b).
