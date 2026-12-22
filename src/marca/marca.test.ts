@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Logo, Simbolo } from "./Marca";
 import { comMovimentoReduzido } from "../tema/movimento-css";
-import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
+import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DE_EDITOR, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
 
 const css = readFileSync(new URL("./marca.css", import.meta.url), "utf8");
 const tema = readFileSync(new URL("../tema/tema.css", import.meta.url), "utf8");
@@ -90,6 +90,67 @@ describe("logo e símbolo", () => {
 });
 
 const numeros = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+/** As bordas de um desenho com os comandos M, C, Q, L, H, V e Z (os pontos de controle contam). */
+function bordas(d: string) {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [, comando, resto] of d.matchAll(/([A-Z])([^A-Z]*)/g)) {
+    const n = numeros(resto);
+    if (comando === "H") xs.push(...n);
+    else if (comando === "V") ys.push(...n);
+    else n.forEach((v, i) => (i % 2 === 0 ? xs : ys).push(v));
+  }
+  return { esquerda: Math.min(...xs), direita: Math.max(...xs), topo: Math.min(...ys), pe: Math.max(...ys) };
+}
+
+describe('a palavra "editor" (R12b)', () => {
+  const com = renderToStaticMarkup(createElement(Logo, { altura: 34, comEditor: true }));
+  const sem = renderToStaticMarkup(createElement(Logo, { altura: 34 }));
+  const c = LOGO_HORIZONTAL.caixa;
+
+  it("entra como desenho, sem transform e sem texto digitado", () => {
+    expect(com).toContain(`<path class="mk-editor" d="${LETRAS_DE_EDITOR}">`);
+    expect(com).not.toContain("<text");
+    expect(com).not.toContain("<tspan");
+  });
+
+  it('termina onde o "d" termina e fica embaixo do nome', () => {
+    const editor = bordas(LETRAS_DE_EDITOR);
+    const dx = numeros(LOGO_HORIZONTAL.nome)[0];
+    const fimDoD = Math.max(...[...LETRAS_DO_NOME.matchAll(/(-?[\d.]+) -?[\d.]+/g)].map((m) => Number(m[1]))) + dx;
+    expect(Math.abs(editor.direita - fimDoD)).toBeLessThan(1);
+    expect(editor).toMatchObject({ esquerda: 2330, topo: 66, pe: 356 });
+  });
+
+  it("o logo ganha embaixo o espaço da palavra, sem encolher o favo nem o nome", () => {
+    const altura = bordas(LETRAS_DE_EDITOR).pe - c.y;
+    expect(com).toContain(`viewBox="${c.x} ${c.y} ${c.largura} ${altura}"`);
+    // A mesma escala (px por unidade do desenho) de antes: a largura não muda, a altura cresce uns 5 px.
+    expect(com).toContain(`height:${(34 * altura) / c.altura}px;width:${(34 * c.largura) / c.altura}px`);
+  });
+
+  it("a cor é a do texto de apoio, pelo tema, nunca mel", () => {
+    expect(css).toMatch(/\.mk-editor \{\s*fill: var\(--texto-2\);/);
+  });
+
+  it('o leitor de tela lê "Apud Editor"', () => {
+    expect(com).toContain('aria-label="Apud Editor"');
+  });
+
+  it("sem a opção, o logo sai como antes, e o símbolo não muda", () => {
+    expect(sem).not.toContain("mk-editor");
+    expect(sem).toContain(`viewBox="${c.x} ${c.y} ${c.largura} ${c.altura}"`);
+    expect(sem).toContain('aria-label="apud"');
+    expect(renderToStaticMarkup(createElement(Simbolo, { altura: 34 }))).not.toContain("mk-editor");
+  });
+
+  it('só a janela "Sobre" pede a palavra', () => {
+    const ler = (caminho: string) => readFileSync(new URL(caminho, import.meta.url), "utf8");
+    expect(ler("../telas/Sobre.tsx")).toContain("<Logo altura={34} comEditor />");
+    expect(ler("../telas/trabalhos/BarraDoAlto.tsx")).not.toContain("comEditor");
+  });
+});
 
 describe("a animação \"o favo vira página\"", () => {
   it("cada linha vira página com os mesmos pontos (para a forma poder mudar aos poucos)", () => {

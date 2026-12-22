@@ -523,3 +523,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     5. Dê dois cliques num arquivo .apud: ele abre no Apud Editor, e o arquivo tem o ícone próprio.
     6. Se o ícone antigo estava preso na barra de tarefas, solte e prenda o novo.
     7. Com o Apud antigo aberto ao instalar: o instalador avisa e oferece fechá-lo.
+70. **A palavra "editor" no logo (R12b)** (`documentos/estado/R12b.md`):
+    1. Abrir "Sobre o Apud Editor": o logo tem "editor" embaixo, à direita, dá para ler e não encosta na frase de baixo.
+    2. Olhar a tela de início: no alto, o logo continua só "apud".
