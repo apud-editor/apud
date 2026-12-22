@@ -5,6 +5,7 @@ import { aberturaNaTela, documentoDaTela, type TituloRepetidoNaTela } from "../f
 import { modeloComAjustes } from "../modelos/ajustes";
 import { mudarIdiomaDoTexto } from "../editor/idioma-do-texto";
 import Editor from "../editor/Editor";
+import type { PalavrasEscolhidas } from "../editor/Editor";
 import type { ComandosDoEditor } from "../editor/comandos";
 import {
   VERSAO_DO_FORMATO,
@@ -473,7 +474,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // A contagem de palavras (17c): o número da barra de status e a janela por parte. Refeita 300 ms depois de uma mudança
   // no texto, na Abertura, nas citações ou nas listas montadas (molde: LinhaDoTituloRepetido).
   const [contagem, setContagem] = useState<Contagem | null>(null);
-  const [selecionadas, setSelecionadas] = useState<number | null>(null);
+  const [selecionadas, setSelecionadas] = useState<PalavrasEscolhidas | null>(null);
   const [contagemAberta, setContagemAberta] = useState(false);
   const contar = useCallback((): Contagem | null => {
     try {
@@ -715,7 +716,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const [exportado, setExportado] = useState<{ onde: string; salvo: string } | null>(null);
   // A exportação que não se salvou (R6g): o aviso de erro diz o que fazer e oferece "Tentar de novo" com as mesmas escolhas.
   const [erroDeExportar, setErroDeExportar] = useState<{ texto: string; tentar?: { formato: FormatoDeExportacao; markdown?: OpcoesDoMarkdownNaJanela } } | null>(null);
-  const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
+  // R14b: a pergunta leva junto o nome do modelo de antes e a marca do passo da troca, para "Voltar" desfazê-la.
+  const [trocaDeNorma, setTrocaDeNorma] = useState<{ pergunta: PerguntaDaTroca; nomeDeAntes: string; marca: number | null } | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
 
   // A "Última edição" (R9a, W9): só muda quando a pessoa mexe no trabalho; o que o Apud grava sozinho ao abrir (a conversão de
@@ -1033,10 +1035,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
 
   /** O trabalho passa a usar outro modelo (o do Apud, um da pessoa, ou o que acabou de ser salvo). É um passo do Ctrl+Z. */
   const usarModelo = (m: ModeloResolvido, perguntar = true, novosAjustes?: typeof trabalho.ajustes) => {
+    const nomeDeAntes = modeloAtual.current.identificacao.nome;
     const r = configuracao.trocarModelo(m, novosAjustes);
     if (!r.ok) return setProblema(`Não consegui trocar o modelo: ${r.erro}.`);
     // A norma é um ponto de partida: nada sai da Abertura sozinho. A pergunta diz o que a nova norma não pede e o que ela põe de início.
-    if (perguntar) setTrocaDeNorma(perguntaDaTroca(abertura.current, m, dados.current.tipo));
+    const pergunta = perguntar ? perguntaDaTroca(abertura.current, m, dados.current.tipo) : null;
+    if (perguntar) setTrocaDeNorma(pergunta && { pergunta, nomeDeAntes, marca: r.marca });
   };
 
   /**
@@ -1997,7 +2001,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       {contagemAberta && contagem && <JanelaDaContagem contagem={contagem} aoFechar={() => setContagemAberta(false)} />}
       {trocaDeNorma && (
         <TrocaDeNorma
-          pergunta={trocaDeNorma}
+          pergunta={trocaDeNorma.pergunta}
+          nomeDeAntes={trocaDeNorma.nomeDeAntes}
+          aoVoltar={() => {
+            setTrocaDeNorma(null);
+            if (trocaDeNorma.marca !== null) desfazerDoAviso(trocaDeNorma.marca);
+          }}
           aoManter={manterDepoisDaTroca}
           aoAplicar={(tirar, por) => {
             setTrocaDeNorma(null);

@@ -5,7 +5,7 @@ interface Props {
   /** As palavras do texto (do primeiro título até antes das referências, sem as notas). null: ainda não contou. */
   palavras: number | null;
   /** As palavras do trecho selecionado no texto, ou null sem seleção. */
-  selecionadas: number | null;
+  selecionadas: { noTexto: number; fora: number } | null;
   /** Abre a janela com a contagem por parte. */
   aoAbrirContagem: () => void;
   /** O "Salvo às 14:32" (a mesma peça de antes, que morava no alto da tela). */

@@ -143,7 +143,7 @@ describe("a barra de contexto na barra de ferramentas", () => {
     await desenhar();
     const desfazer = vi.fn();
     const refazer = vi.fn();
-    await act(async () => focoNaAbertura.pôr({ nome: "Capa", campo: null, desfazer, refazer }));
+    await act(async () => focoNaAbertura.pôr({ nome: "Capa", campo: null, desfazer, refazer, podeDesfazer: true, podeRefazer: true }));
     expect(div.querySelector('[data-testid="contexto"]')).toBeNull();
     expect(nomes()).not.toContain("Inserir");
     const tipo = div.querySelector<HTMLInputElement>('input[aria-label="Tipo do bloco"]')!;
@@ -157,6 +157,13 @@ describe("a barra de contexto na barra de ferramentas", () => {
     await act(async () => botao("Refazer").click());
     expect(desfazer).toHaveBeenCalledTimes(1);
     expect(refazer).toHaveBeenCalledTimes(1);
+    // R14b: sem passo no histórico da Abertura, os dois ficam apagados.
+    await act(async () => focoNaAbertura.passos(false, false));
+    expect(botao("Desfazer").disabled).toBe(true);
+    expect(botao("Refazer").disabled).toBe(true);
+    await act(async () => focoNaAbertura.passos(true, false));
+    expect(botao("Desfazer").disabled).toBe(false);
+    expect(botao("Refazer").disabled).toBe(true);
     // O foco volta ao texto: a barra volta a ser a do texto.
     await act(async () => focoNaAbertura.pôr(null));
     expect(div.querySelector('[data-testid="contexto"]')).not.toBeNull();
@@ -167,7 +174,7 @@ describe("a barra de contexto na barra de ferramentas", () => {
     await desenhar();
     const campo = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: "<p>Dedicatória</p>" });
     try {
-      await act(async () => focoNaAbertura.pôr({ nome: "Dedicatória", campo, desfazer: () => {}, refazer: () => {} }));
+      await act(async () => focoNaAbertura.pôr({ nome: "Dedicatória", campo, desfazer: () => {}, refazer: () => {}, podeDesfazer: false, podeRefazer: false }));
       const negrito = Array.from(div.querySelectorAll("button")).find((b) => b.getAttribute("aria-label")?.startsWith("Negrito"))!;
       expect(negrito.disabled).toBe(false);
       await act(async () => void campo.commands.selectAll());

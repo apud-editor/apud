@@ -7,7 +7,9 @@ import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from ".
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
 import { opcoesDoCursor } from "./opcoes-do-bloco";
-import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DA_PARTE, NO_DA_REFERENCIA_CRUZADA, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
+import type { Node as NoDoPM } from "@tiptap/pm/model";
+import { textoDaMontada } from "../telas/contagem-na-tela";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 import { novoIdDeReferencia, type Bloco, type Citacao, type NotaDeRodape, type Referencia, type Remissiva } from "../documento/modelo";
@@ -66,7 +68,6 @@ import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocaliz
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
-import { textoDaCitacao } from "../citacoes/todas";
 import { citacaoDoCadastro, ControleDoArroba, tirarOColado, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
@@ -92,7 +93,7 @@ import { aplicandoConfiguracao, andarNaJanela, desfazer, desfazerOPasso, ligarAC
 import { destacar } from "./destaque";
 import { tirarExcecaoNoTexto } from "./voltar-ao-modelo-no-texto";
 import { AjustesDoBloco, ControleDosAjustes, type MudarTodos } from "./Ajustes";
-import { margemPorCausaDoAviso, quantoRolarPorCausaDoAviso } from "./longe-do-aviso";
+import { margemDeBaixo, margemPorCausaDoAviso, quantoRolarPorCausaDoAviso } from "./longe-do-aviso";
 import { ouvirOLugarDoAviso } from "../pecas/Aviso";
 
 interface Props {
@@ -105,7 +106,7 @@ interface Props {
   /** O cursor mudou de bloco (a posição do bloco no texto), para a prévia acompanhar. */
   aoMoverCursor?: (indice: number) => void;
   /** As palavras do trecho selecionado no texto (a barra de status, 17c), ou null quando nada está selecionado. */
-  aoMudarSelecao?: (palavras: number | null) => void;
+  aoMudarSelecao?: (palavras: PalavrasEscolhidas | null) => void;
   /** Coluna estreita de ícones, à direita de tudo (Prévia e Referências). */
   colunaDeIcones?: React.ReactNode;
   /** O que está aberto à direita (R6a): a Prévia (560 px) ou uma coluna (Referências, Opções do bloco: 400 px, 340 px na
@@ -352,7 +353,9 @@ export default function Editor({
   reconhecimento.lerReferencias = lerReferencias ?? (() => []);
 
   // W40: a margem da rolagem do editor (17e-C: no alto, as barras do bloco; embaixo, o aviso, quando há um sobre o texto).
-  const [margemDaRolagem] = useState(() => ({ top: 56, right: 5, bottom: 5, left: 5 }));
+  const [margemDaRolagem] = useState(() => ({ top: 56, right: 5, bottom: margemDeBaixo(0), left: 5 }));
+  // R14b: o editor só rola quando o cursor passa do limiar; sem ele, a margem só valeria depois de o cursor sair da tela.
+  const [limiarDaRolagem] = useState(() => ({ top: 0, right: 0, bottom: margemDeBaixo(0), left: 0 }));
   const editor = useEditor({
     extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, referenciasCruzadas, listaDaReferencia, listas),
     content: editorDosBlocos(inicial),
@@ -361,11 +364,12 @@ export default function Editor({
       // 17e-C: as barras do bloco flutuam sobre o alto da folha; o cursor que a escrita leva para lá fica abaixo delas.
       // W40: a margem de baixo muda enquanto um aviso está à mostra (useLongeDoAviso): o ProseMirror a lê a cada rolagem.
       scrollMargin: margemDaRolagem,
+      scrollThreshold: limiarDaRolagem,
     },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
     onSelectionUpdate: ({ editor }) => {
       aoMoverCursorRef.current?.(editor.state.selection.$head.index(0));
-      aoMudarSelecaoRef.current?.(palavrasDaSelecao(editor.state, citacoes));
+      aoMudarSelecaoRef.current?.(palavrasDaSelecao(editor.state, citacoes, referenciasCruzadas));
     },
     onUpdate: ({ editor }) => {
       aoMudarRef.current?.();
@@ -392,7 +396,7 @@ export default function Editor({
       if (!folha) return;
       const area = folha.getBoundingClientRect();
       const texto = view.dom.getBoundingClientRect();
-      margemDaRolagem.bottom = Math.max(5, margemPorCausaDoAviso(aviso, area, texto));
+      margemDaRolagem.bottom = limiarDaRolagem.bottom = margemDeBaixo(margemPorCausaDoAviso(aviso, area, texto));
       if (!aviso || !view.hasFocus()) return;
       try {
         const cursor = view.coordsAtPos(view.state.selection.head);
@@ -403,7 +407,7 @@ export default function Editor({
         // Sem medidas (os testes): nada a rolar.
       }
     });
-  }, [editor, margemDaRolagem]);
+  }, [editor, margemDaRolagem, limiarDaRolagem]);
 
   useEffect(() => {
     if (!focarAoAbrir || !editor || editor.isDestroyed || focouAoAbrir.current) return;
@@ -1695,17 +1699,38 @@ function useDentroDaTela(caixa: React.RefObject<HTMLDivElement | null>, posicao:
   }, [caixa, posicao, dependencia]);
 }
 
+/** As palavras escolhidas: as que são do "Texto" da contagem e as que estão fora dele (apêndice, anexo, glossário). */
+export interface PalavrasEscolhidas {
+  noTexto: number;
+  fora: number;
+}
+
 /**
- * As palavras do trecho selecionado (17c), ou null sem seleção. A citação conta pelo texto que mostra na norma; a nota
- * de rodapé e os outros nós sem texto, não.
+ * As palavras do trecho selecionado (17c), ou null sem seleção. Contam como o "Texto" da contagem (R14b): o que está num
+ * apêndice, num anexo ou no glossário vai à parte, para a barra nunca dizer mais escolhidas que o total. A citação conta
+ * pelo texto que mostra na norma e a referência cruzada, pelo rótulo ("Tabela 2"); a nota de rodapé, não.
  */
-export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto): number | null {
+export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto, referencias?: ReferenciasCruzadasNoTexto): PalavrasEscolhidas | null {
   const { from, to, empty } = estado.selection;
   if (empty) return null;
-  const texto = estado.doc.textBetween(from, to, " ", (no) => {
+  const doNo = (no: NoDoPM) => {
+    if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return referencias?.textoDe(String(no.attrs.alvo ?? "")).texto ?? "";
     if (no.type.name !== NO_DA_CITACAO) return "";
     const m = citacoes.textoDe(no);
-    return m ? textoDaCitacao(m) : "";
+    return m ? textoDaMontada(m).corpo : "";
+  };
+  const soma: PalavrasEscolhidas = { noTexto: 0, fora: 0 };
+  let naParte = false;
+  estado.doc.forEach((no, pos) => {
+    const tipo = no.type.name;
+    if (tipo === NO_DA_PARTE) naParte = true;
+    else if (tipo === NO_DO_GLOSSARIO || tipo === NO_DO_INDICE || tipo === NO_DA_LISTA_DE_REFERENCIAS) naParte = false;
+    const a = Math.max(from, pos);
+    const b = Math.min(to, pos + no.nodeSize);
+    if (a >= b) return;
+    const palavras = contarTexto(estado.doc.textBetween(a, b, " ", doNo)).palavras;
+    if (naParte || tipo === NO_DO_GLOSSARIO) soma.fora += palavras;
+    else soma.noTexto += palavras;
   });
-  return contarTexto(texto).palavras || null;
+  return soma.noTexto || soma.fora ? soma : null;
 }

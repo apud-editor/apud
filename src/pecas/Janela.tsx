@@ -1,6 +1,7 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
+import { engolirCliqueDuplo, PRAZO_DO_CLIQUE_DUPLO } from "./clique-duplo";
 import { DentroDeUmaPecaLeve, fecharAPecaLeve, haPecaLeveAberta, registrarEsc } from "./camadas";
 import { paradasDoTab, prenderTab, primeiraParada } from "./foco";
 import { useRola } from "./useRola";
@@ -78,6 +79,12 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
       };
       fecharAPecaLeve();
     }
+    // R14b: a janela que fecha por um clique engole o segundo clique do mesmo clique duplo.
+    let clicouEm = -Infinity;
+    const aoClicar = (ev: MouseEvent) => {
+      if (ev.detail > 0) clicouEm = performance.now();
+    };
+    el.addEventListener("click", aoClicar, true);
     const soltarEsc = registrarEsc(() => fecharRef.current());
     const aoTab = (ev: KeyboardEvent) => {
       if (ev.key !== "Tab" || ev.altKey || ev.ctrlKey || ev.metaKey) return;
@@ -89,6 +96,8 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
     document.addEventListener("keydown", aoTab, true);
     return () => {
       soltarEsc();
+      el.removeEventListener("click", aoClicar, true);
+      if (performance.now() - clicouEm < PRAZO_DO_CLIQUE_DUPLO) engolirCliqueDuplo();
       document.removeEventListener("keydown", aoTab, true);
       pararDeVigiar();
       if (voltarPara instanceof HTMLElement && document.contains(voltarPara)) voltarPara.focus();

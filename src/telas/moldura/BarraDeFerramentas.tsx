@@ -244,8 +244,8 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
       <div ref={raiz} className="md-barra" role="toolbar" aria-label="Formatação do texto" data-estreita={estreita ? "" : undefined} {...teclado}>
         {botaoDaEstrutura}
         {botaoDaEstrutura ? <Separador /> : null}
-        <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={!naAbertura && !estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.desfazer : () => andarDaBarra(desfazer)} />
-        <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={!naAbertura && !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : () => andarDaBarra(refazer)} />
+        <BotaoDeIcone nome="Desfazer (Ctrl+Z)" icone="desfazer" disabled={naAbertura ? !naAbertura.podeDesfazer : !estado.podeDesfazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.desfazer : () => andarDaBarra(desfazer)} />
+        <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={naAbertura ? !naAbertura.podeRefazer : !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : () => andarDaBarra(refazer)} />
         <Separador />
         {!naAbertura && estado.naTabela && contextoNoTipo ? (
           contextoNoTipo

@@ -20,6 +20,8 @@
 // fina e editável ali mesmo (o título curto é um dado do trabalho).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as MouseDoReact } from "react";
+import { flushSync } from "react-dom";
+import { paradasDoTab } from "../pecas/foco";
 import type { ItemDoMenu } from "../pecas/Menu";
 import { MaisEntre } from "./AberturaEmBlocos";
 import { AbelhaDaEspera } from "../marca/Marca";
@@ -72,6 +74,9 @@ import {
 
 /** Muda as faixas da folha: recebe uma cópia das que valem e devolve as novas (null: nada muda). `depois`: a peça que fica em foco. */
 export type Arrumar = (fazer: (faixas: FaixasDaFolha) => FaixasDaFolha | null, depois?: Foco) => void;
+
+/** Guarda o campo aberto (`origem` é a caixa dele) e abre o vizinho. `false`: não há vizinho, e nada foi feito. */
+type Passar = (origem: HTMLElement, sentido: 1 | -1, guardar: () => boolean) => boolean;
 
 /** O que pegar o foco depois de uma mudança. */
 export interface Foco {
@@ -265,6 +270,7 @@ export default function FolhaEmFaixas(p: Props) {
   const campoDoTextoNovo = (faixa: NomeDaFaixa, indice: number) =>
     novoTexto && novoTexto.faixa === faixa && novoTexto.indice === indice ? (
       <PecaNaTela
+        aoPassar={passar}
         peca={{ tipo: "texto", rotulo: "Texto a mais", valor: "", editavel: "", linhas: true, dica: "Só nesta folha (o programa de pós-graduação, o volume…)." }}
         dados={{} as DadosDoTrabalho}
         aoMudarDados={() => undefined}
@@ -281,6 +287,30 @@ export default function FolhaEmFaixas(p: Props) {
     if (edicao) return void (await lerLogoDoModelo());
     const imagem = await lerLogo();
     if (imagem) p.aoTrocarLogo(imagem);
+  };
+
+  // ---- R14b: a folha se preenche pelo teclado. Tab e Enter guardam o campo aberto e abrem o de baixo; Shift+Tab, o de cima.
+  /** `false`: não há vizinho nessa direção, e a tecla segue o caminho dela. */
+  const passar: Passar = (origem, sentido, guardar) => {
+    // Os lugares de escrever, de cima para baixo (a logo não se escreve: ela fica fora).
+    const lugares = () => Array.from(folha.current?.querySelectorAll<HTMLElement>(".ab-faixa .ab-peca:not(.logo)") ?? []);
+    const antes = lugares();
+    const de = antes.indexOf(origem);
+    if (de < 0 || de + sentido < 0 || de + sentido >= antes.length) return false;
+    let guardou = false;
+    flushSync(() => {
+      guardou = guardar();
+    });
+    // Um valor recusado fica aberto, com o erro.
+    if (!guardou) return true;
+    const depois = lugares();
+    // O de agora pode ter saído (um texto apagado): o de baixo subiu para o lugar dele.
+    const alvo = depois[sentido < 0 ? de - 1 : depois.length < antes.length ? de : de + 1];
+    if (!alvo) return true;
+    flushSync(() => alvo.click());
+    // Voltando para um grupo de vários campos, o cursor entra pelo último.
+    if (sentido < 0) Array.from(lugares()[de - 1]?.querySelectorAll<HTMLElement>("input, textarea") ?? []).at(-1)?.focus();
+    return true;
   };
 
   // ---- arrastar pela alça
@@ -406,7 +436,7 @@ export default function FolhaEmFaixas(p: Props) {
             {f.chave && campoDoTextoNovo(f.chave, 0)}
             {f.pecas.map((peca, i) => {
               const lugar = peca.lugar;
-              if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} formaDasAfiliacoes={formaDaAfiliacao} />;
+              if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} aoPassar={passar} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} formaDasAfiliacoes={formaDaAfiliacao} />;
               const original = pecaEm(lugar)!;
               return (
                 <div
@@ -441,6 +471,7 @@ export default function FolhaEmFaixas(p: Props) {
                     />
                   </span>
                   <PecaNaTela
+                    aoPassar={passar}
                     peca={peca}
                     dados={dados}
                     aoMudarDados={p.aoMudarDados}
@@ -528,9 +559,11 @@ interface PropsDaPeca {
   funcaoDoOrientador?: string;
   /** A forma das afiliações (para a prévia da lista, na peça Afiliação). */
   formaDasAfiliacoes?: FormaNaTela;
+  /** Tab e Enter no campo aberto: passar à linha vizinha (R14b). */
+  aoPassar?: Passar;
 }
 
-export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem, funcaoDoOrientador, formaDasAfiliacoes }: PropsDaPeca) {
+export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem, funcaoDoOrientador, formaDasAfiliacoes, aoPassar }: PropsDaPeca) {
   // A banca (um cartão por membro) e a lista de afiliações editam ao vivo: cada letra já muda os dados, e "Pronto" fecha.
   const porMembros = !!peca.membros && !peca.soAqui;
   const porAfiliacoes = !!peca.afiliacoes && !peca.soAqui;
@@ -585,24 +618,51 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     aoFimDoSoAqui?.();
     if (voltarFoco) requestAnimationFrame(() => botao.current?.focus());
   };
-  const guardar = (voltarFoco = true) => {
+  /** Guarda o que está escrito e fecha. `false`: o valor foi recusado, e o campo fica aberto. */
+  const guardar = (voltarFoco = true): boolean => {
+    const feito = () => {
+      fechar(voltarFoco);
+      return true;
+    };
+    const recusado = (frase: string) => {
+      setErro(frase);
+      return false;
+    };
     if (editando === "partes") {
-      if (JSON.stringify(partes) === inicialDasPartes.current) return fechar(voltarFoco);
+      if (JSON.stringify(partes) === inicialDasPartes.current) return feito();
       const r = mudarPartesDaPeca(dados, peca.campo!, partes);
-      if (!r.ok) return setErro(r.erro);
+      if (!r.ok) return recusado(r.erro);
       aoMudarDados(r.dados);
-      return fechar(voltarFoco);
+      return feito();
     }
-    if (texto === inicial.current) return fechar(voltarFoco);
+    if (texto === inicial.current) return feito();
     if (editando === "peca") {
       fechar(voltarFoco);
       aoEscrever?.(texto);
-      return;
+      return true;
     }
     const r = mudarPeca(dados, peca.campo!, texto);
-    if (!r.ok) return setErro(r.erro);
+    if (!r.ok) return recusado(r.erro);
     aoMudarDados(r.dados);
-    fechar(voltarFoco);
+    return feito();
+  };
+  /** A banca e as afiliações: o Tab anda pelos campos e, na ponta, passa para a linha vizinha (cada letra já valeu). */
+  const teclasDoGrupo = (ev: React.KeyboardEvent<HTMLDivElement>) => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      return fechar();
+    }
+    if (ev.key !== "Tab" || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    const paradas = paradasDoTab(ev.currentTarget);
+    if (ev.target !== (ev.shiftKey ? paradas[0] : paradas.at(-1))) return;
+    if (
+      aoPassar?.(ev.currentTarget, ev.shiftKey ? -1 : 1, () => {
+        fechar(false);
+        return true;
+      })
+    )
+      ev.preventDefault();
   };
 
   if (!editando) {
@@ -657,12 +717,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     return (
       <div
         className="ab-peca editando ab-peca-banca"
-        onKeyDown={(ev) => {
-          if (ev.key !== "Escape") return;
-          ev.preventDefault();
-          ev.stopPropagation();
-          fechar();
-        }}
+        onKeyDown={teclasDoGrupo}
       >
         <span className="ab-peca-rotulo">{peca.rotulo}</span>
         <MembrosDaBanca dados={dados} aoMudar={aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} focarAoAbrir />
@@ -680,12 +735,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     return (
       <div
         className="ab-peca editando ab-peca-banca"
-        onKeyDown={(ev) => {
-          if (ev.key !== "Escape") return;
-          ev.preventDefault();
-          ev.stopPropagation();
-          fechar();
-        }}
+        onKeyDown={teclasDoGrupo}
       >
         <span className="ab-peca-rotulo">{peca.rotulo}</span>
         <ListaDeAfiliacoes dados={dados} aoMudar={aoMudarDados} forma={formaDasAfiliacoes} focarAoAbrir comMarcasNosAutores />
@@ -709,18 +759,24 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
         aoMudar={(chave, valor) => setPartes((v) => ({ ...v, [chave]: valor }))}
         aoGuardar={guardar}
         aoDesistir={fechar}
+        aoPassar={aoPassar}
       />
     );
   }
 
-  const teclas = (ev: React.KeyboardEvent) => {
+  const teclas = (ev: React.KeyboardEvent<HTMLElement>) => {
+    const caixa = ev.currentTarget.closest<HTMLElement>(".ab-peca")!;
     if (ev.key === "Escape") {
       ev.preventDefault();
       ev.stopPropagation();
       fechar();
+    } else if (ev.key === "Tab" && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+      // Sem vizinho, o Tab segue o caminho de sempre (e o campo guarda ao perder o foco).
+      if (aoPassar?.(caixa, ev.shiftKey ? -1 : 1, () => guardar(false))) ev.preventDefault();
     } else if (ev.key === "Enter" && (!(peca.linhas || editando === "peca") || ev.ctrlKey)) {
       ev.preventDefault();
-      guardar();
+      // No último campo da folha, guarda e fecha.
+      if (!aoPassar?.(caixa, 1, () => guardar(false))) guardar();
     }
   };
   const varias = peca.linhas || editando === "peca";
@@ -780,14 +836,16 @@ function PartesNaTela({
   aoMudar,
   aoGuardar,
   aoDesistir,
+  aoPassar,
 }: {
   peca: Peca;
   id: string;
   valores: Record<string, string>;
   erro: string | null;
   aoMudar: (chave: string, valor: string) => void;
-  aoGuardar: (voltarFoco?: boolean) => void;
+  aoGuardar: (voltarFoco?: boolean) => boolean;
   aoDesistir: () => void;
+  aoPassar?: Passar;
 }) {
   return (
     <div
@@ -804,9 +862,21 @@ function PartesNaTela({
           ev.preventDefault();
           ev.stopPropagation();
           aoDesistir();
-        } else if (ev.key === "Enter" && ev.ctrlKey) {
+          return;
+        }
+        const grupo = ev.currentTarget;
+        const alvo = ev.target as HTMLElement;
+        const campos = Array.from(grupo.querySelectorAll<HTMLElement>("input, textarea"));
+        const passar = (sentido: 1 | -1) => !!aoPassar?.(grupo, sentido, () => aoGuardar(false));
+        if (ev.key === "Tab" && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+          const naPonta = ev.shiftKey ? alvo === campos[0] : alvo === campos.at(-1) || alvo === paradasDoTab(grupo).at(-1);
+          if (naPonta && passar(ev.shiftKey ? -1 : 1)) ev.preventDefault();
+        } else if (ev.key === "Enter" && (ev.ctrlKey || alvo.tagName === "INPUT")) {
+          // Enter numa parte de uma linha só vai à parte de baixo; na última (e com Ctrl), guarda e segue.
           ev.preventDefault();
-          aoGuardar();
+          const proxima = ev.ctrlKey ? undefined : campos[campos.indexOf(alvo) + 1];
+          if (proxima) proxima.focus();
+          else if (!passar(1)) aoGuardar();
         }
       }}
     >

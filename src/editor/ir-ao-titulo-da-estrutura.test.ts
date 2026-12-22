@@ -6,10 +6,10 @@ import { alinhamentoAoIrAoBloco } from "./ir-ao-titulo-da-estrutura";
 
 describe("alinhamentoAoIrAoBloco (onde o bloco para na folha ao clicar na Estrutura)", () => {
   it("um bloco que cabe na folha fica no meio dela, como sempre", () => {
-    expect(alinhamentoAoIrAoBloco(60, 700)).toEqual({ bloco: "center", rolarAoCursor: true });
-    expect(alinhamentoAoIrAoBloco(700, 700)).toEqual({ bloco: "center", rolarAoCursor: true });
+    expect(alinhamentoAoIrAoBloco(60, 700)).toEqual("center");
+    expect(alinhamentoAoIrAoBloco(700, 700)).toEqual("center");
   });
   it("um bloco mais alto que a folha (a lista de referências) começa no alto, pelo título, e o cursor não o arrasta para o fim", () => {
-    expect(alinhamentoAoIrAoBloco(1500, 700)).toEqual({ bloco: "start", rolarAoCursor: false });
+    expect(alinhamentoAoIrAoBloco(1500, 700)).toEqual("start");
   });
 });

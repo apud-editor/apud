@@ -320,6 +320,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **W3, a barra "Texto | Prévia" por cima de "Abertura"** (R9a): o resto da W3 foi feito, mas esta parte não se reproduziu (a Prévia aberta a 695 px, trocada para Texto, rolada, aberta em tela cheia e depois estreitada, e o modo foco). Conferir em meia tela no Windows (passo 2 do mesmo item);
   - **a conferência do .docx sugere ignorar a introdução da APA como se fosse capa** (visto na R9c, W42): no artigo em APA exportado pelo Apud e importado de volta, a introdução não tem título, e a sugestão "ignorar até…" aponta para antes do primeiro título ("Metodologia"). Ela vem como uma escolha, e a pessoa escolhe o ponto; ver se incomoda.
 - **"Na norma", no pé da lista do "@", quebra a citação em várias linhas** quando ela tem itálico ou nota (visto na R11d, no trabalho de teste com a citação em nota; já era assim): cada pedaço cai numa linha. Ver se incomoda.
+- **Depois de "Aplicar" na troca de modelo, o Ctrl+Z desfaz o modelo, mas não as folhas** (R14b, já era assim): as folhas tiradas ou postas estão no desfazer da Abertura, à parte.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -542,3 +543,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     3. Criar um trabalho: a dica cinza aparece na linha vazia.
     4. Abrir um trabalho antigo: o "Desfazer" está apagado.
     5. Se tiver um PDF que pede senha para abrir, tentar usá-lo como capa: o programa explica e não aceita.
+74. **Escrever, a capa e a troca de modelo (R14b)** (`documentos/estado/R14b.md`):
+    1. Escrever no fim de um trabalho: sobram algumas linhas livres embaixo.
+    2. Clicar num título distante na Estrutura: ele para no meio da tela.
+    3. Preencher a capa só com o Tab.
+    4. Trocar de ABNT para APA e clicar em "Voltar à ABNT": tudo como antes.
+

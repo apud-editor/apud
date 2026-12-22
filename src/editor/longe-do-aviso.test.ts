@@ -1,6 +1,6 @@
 // W40: o aviso do canto de baixo não cobre a linha do cursor.
 import { describe, expect, it } from "vitest";
-import { margemPorCausaDoAviso, quantoRolarPorCausaDoAviso } from "./longe-do-aviso";
+import { FOLGA_EMBAIXO_DO_CURSOR, margemDeBaixo, margemPorCausaDoAviso, quantoRolarPorCausaDoAviso } from "./longe-do-aviso";
 
 const area = { top: 100, bottom: 820, left: 300, right: 1100 };
 const texto = { top: 100, bottom: 5000, left: 346, right: 1054 };
@@ -23,5 +23,13 @@ describe("W40: o aviso e a linha do cursor", () => {
     expect(margemPorCausaDoAviso(aviso, area, texto)).toBe(68);
     expect(margemPorCausaDoAviso(null, area, texto)).toBe(0);
     expect(margemPorCausaDoAviso({ ...aviso, left: 1060 }, area, texto)).toBe(0);
+  });
+});
+
+describe("R14b: a linha que se escreve não cola no pé", () => {
+  it("há sempre uma folga de três ou quatro linhas, e o aviso, quando pede mais, vale", () => {
+    expect(margemDeBaixo(0)).toBe(FOLGA_EMBAIXO_DO_CURSOR);
+    expect(margemDeBaixo(68)).toBe(FOLGA_EMBAIXO_DO_CURSOR);
+    expect(margemDeBaixo(140)).toBe(140);
   });
 });

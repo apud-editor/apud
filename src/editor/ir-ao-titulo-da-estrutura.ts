@@ -2,7 +2,6 @@
 // folha (a lista de referências) começa no alto, pelo título: no meio, a pessoa via o meio da lista, e o cursor, posto no bloco, a
 // arrastava para o fim.
 
-export function alinhamentoAoIrAoBloco(alturaDoBloco: number, alturaDaFolha: number): { bloco: "center" | "start"; rolarAoCursor: boolean } {
-  const alto = alturaDoBloco > alturaDaFolha;
-  return { bloco: alto ? "start" : "center", rolarAoCursor: !alto };
+export function alinhamentoAoIrAoBloco(alturaDoBloco: number, alturaDaFolha: number): "center" | "start" {
+  return alturaDoBloco > alturaDaFolha ? "start" : "center";
 }

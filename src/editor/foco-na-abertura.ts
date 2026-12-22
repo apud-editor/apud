@@ -13,6 +13,9 @@ export interface FocoNaAbertura {
   /** O Ctrl+Z e o Ctrl+Y da Abertura inteira. */
   desfazer: () => void;
   refazer: () => void;
+  /** Há passo para desfazer e para refazer no histórico da Abertura? (R14b: sem passo, o botão fica apagado.) */
+  podeDesfazer: boolean;
+  podeRefazer: boolean;
 }
 
 let atual: FocoNaAbertura | null = null;
@@ -28,8 +31,14 @@ export const focoNaAbertura = {
   },
   /** O foco entrou num elemento (ou passou para outro campo dele). Nada muda quando é o mesmo. */
   pôr: (novo: FocoNaAbertura | null) => {
-    if (atual === novo || (atual && novo && atual.nome === novo.nome && atual.campo === novo.campo && atual.desfazer === novo.desfazer)) return;
+    if (atual === novo || (atual && novo && atual.nome === novo.nome && atual.campo === novo.campo && atual.desfazer === novo.desfazer && atual.podeDesfazer === novo.podeDesfazer && atual.podeRefazer === novo.podeRefazer)) return;
     atual = novo;
+    quem.forEach((a) => a());
+  },
+  /** O histórico da Abertura mudou com o foco nela. */
+  passos: (podeDesfazer: boolean, podeRefazer: boolean) => {
+    if (!atual || (atual.podeDesfazer === podeDesfazer && atual.podeRefazer === podeRefazer)) return;
+    atual = { ...atual, podeDesfazer, podeRefazer };
     quem.forEach((a) => a());
   },
 };
