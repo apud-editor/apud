@@ -5,14 +5,18 @@ import { Etiqueta } from "../pecas/Etiqueta";
 import { Janela } from "../pecas/Janela";
 import { Selecionar } from "../pecas/Selecionar";
 import { quemPede } from "./abertura";
-import type { ItemDaTroca, PerguntaDaTroca } from "./troca-de-norma";
+import { rotuloDeVoltar, type ItemDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
 
 interface Props {
   pergunta: PerguntaDaTroca;
   /** A resposta: o que tirar da abertura (o texto fica guardado) e o que pôr. */
   aoAplicar: (tirar: TipoDaAbertura[], por: TipoDaAbertura[]) => void;
-  /** "Deixar como está" (e Esc): nada muda; tudo continua saindo no PDF. */
+  /** "Manter as folhas": o modelo novo fica, e a abertura não muda; tudo continua saindo no PDF. */
   aoManter: () => void;
+  /** O nome do modelo de antes, para o botão de voltar. */
+  nomeDeAntes: string;
+  /** "Voltar à …" (e Esc, e o ✕): desfaz a troca de modelo (R14b). */
+  aoVoltar: () => void;
 }
 
 /**
@@ -20,7 +24,7 @@ interface Props {
  * norma não pede (marcado para tirar) e o que ela põe num trabalho novo
  * (marcado para pôr). Nada muda sem a pessoa escolher. (R6m-1: na peça `Janela`; os círculos são os de "Selecionar".)
  */
-export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter }: Props) {
+export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter, nomeDeAntes, aoVoltar }: Props) {
   // O que perderia algo além do texto (a arrumação de uma folha, a ficha posta) começa desmarcado.
   const [tirar, setTirar] = useState(() => new Set(pergunta.naoPede.filter((i) => !i.perde).map((i) => i.tipo)));
   const [por, setPor] = useState(() => new Set(pergunta.comecaCom.map((i) => i.tipo)));
@@ -49,12 +53,15 @@ export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter }: Props) {
   return (
     <Janela
       titulo={`O trabalho agora segue a ${pergunta.norma}`}
-      aoFechar={aoManter}
+      aoFechar={aoVoltar}
       largura={640}
       acoes={
         <>
+          <Botao altura={36} onClick={aoVoltar}>
+            {rotuloDeVoltar(nomeDeAntes)}
+          </Botao>
           <Botao altura={36} onClick={aoManter}>
-            Deixar como está
+            Manter as folhas
           </Botao>
           <Botao altura={36} variante="principal" data-foco-inicial onClick={() => aoAplicar([...tirar], [...por])}>
             {textoDoAplicar}

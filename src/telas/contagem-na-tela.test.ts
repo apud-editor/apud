@@ -16,11 +16,11 @@ describe("o texto da barra de status", () => {
     expect(textoDaBarra(0, null)).toBe("0 palavras");
   });
   it("com um trecho selecionado, diz quantas são dele", () => {
-    expect(textoDaBarra(8430, 120)).toBe("120 de 8.430 palavras");
-    expect(textoDaBarra(1, 1)).toBe("1 de 1 palavra");
+    expect(textoDaBarra(8430, { noTexto: 120, fora: 0 })).toBe("120 de 8.430 palavras");
+    expect(textoDaBarra(1, { noTexto: 1, fora: 0 })).toBe("1 de 1 palavra");
   });
   it("seleção vazia vale como nenhuma seleção", () => {
-    expect(textoDaBarra(50, 0)).toBe("50 palavras");
+    expect(textoDaBarra(50, { noTexto: 0, fora: 0 })).toBe("50 palavras");
   });
 });
 

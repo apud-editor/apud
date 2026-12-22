@@ -463,3 +463,11 @@ Cada pergunta que a etapa 3 deixou para o código, com a parte que a responde. *
 | A regra de onde a frase começa e acaba no modo foco (ponto, interrogação, abreviaturas como "p." e "et al.") | R3b | Etapa 6 (o modo foco) |
 | A linha do cursor fica na mesma altura ao deslizar ou ajustar o texto | R3a | Etapa 6 (a moldura) |
 | O campo aberto com o menu junto: ao clicar no campo do tamanho ou da entrelinha, o menu abre para a escolha "Todos os iguais · Só este" ficar à vista (no Word a lista só abre pela seta) | R3d | Etapa 6 (a barra) |
+
+## 11. O que a R13 achou e o Francisco escolheu deixar como está (22/12/2026)
+
+Não são defeitos; não reabrir.
+
+- **O nome no alto e o título da capa são independentes.** É assim no Google Docs e no Word, e ele não quer mais um aviso.
+- **O Enter no nome do alto** continua sem levar o cursor ao texto.
+- **Reabrir um trabalho** continua no começo do texto.

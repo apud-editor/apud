@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { aberturaVazia, type Abertura } from "../documento/modelo";
-import { aplicarTroca, perguntaDaTroca } from "./troca-de-norma";
+import { aplicarTroca, perguntaDaTroca, rotuloDeVoltar } from "./troca-de-norma";
 import TrocaDeNorma from "./TrocaDeNorma";
 
 const abnt = carregarNorma("abnt.txt").modelo;
@@ -67,7 +67,7 @@ describe("a pergunta ao trocar de norma (paridade entre as normas)", () => {
     expect(p.naoPede.find((i) => i.tipo === "capa")?.perde).toContain("arrumação desta folha");
     expect(p.naoPede.find((i) => i.tipo === "fichaCatalografica")?.perde).toContain("ficha da biblioteca");
     expect(p.naoPede.find((i) => i.tipo === "folhaDeRosto")?.perde).toBeUndefined();
-    const html = renderToStaticMarkup(createElement(TrocaDeNorma, { pergunta: p, aoAplicar: () => {}, aoManter: () => {} }));
+    const html = renderToStaticMarkup(createElement(TrocaDeNorma, { pergunta: p, aoAplicar: () => {}, aoManter: () => {}, aoVoltar: () => {}, nomeDeAntes: "ABNT" }));
     // Só a folha de rosto e a página de título vêm marcadas.
     expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
     // Os que perdem algo ficam num grupo à parte, com um selo curto (a frase inteira vai na dica do mouse).
@@ -78,19 +78,30 @@ describe("a pergunta ao trocar de norma (paridade entre as normas)", () => {
     expect(html).toContain("Aplicar 2 mudanças");
   });
 
-  it("“Deixar como está” não muda nada (aplicar sem escolhas devolve a mesma Abertura)", () => {
+  it("“Manter as folhas” não muda a abertura (aplicar sem escolhas devolve a mesma Abertura)", () => {
     expect(aplicarTroca(tcc, [], [])).toBe(tcc);
   });
 
-  it("a janela: as duas listas marcadas, Aplicar e Deixar como está", () => {
-    const html = renderToStaticMarkup(createElement(TrocaDeNorma, { pergunta: perguntaDaTroca(tcc, apa, "tcc")!, aoAplicar: () => {}, aoManter: () => {} }));
+  it("a janela: as duas listas marcadas, Voltar, Manter as folhas e Aplicar", () => {
+    const html = renderToStaticMarkup(createElement(TrocaDeNorma, { pergunta: perguntaDaTroca(tcc, apa, "tcc")!, aoAplicar: () => {}, aoManter: () => {}, aoVoltar: () => {}, nomeDeAntes: "ABNT" }));
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain("O trabalho agora segue a APA");
     expect(html).toMatch(/A APA não pede estes \d+ elementos/);
     expect(html).not.toContain("Ficam, para não perder");
     expect(html).toContain("A APA já traz, num trabalho novo");
     expect(html.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(5);
-    expect(html).toContain("Deixar como está");
+    expect(html.indexOf("Voltar à ABNT")).toBeGreaterThan(-1);
+    expect(html.indexOf("Voltar à ABNT")).toBeLessThan(html.indexOf("Manter as folhas"));
+    expect(html.indexOf("Manter as folhas")).toBeLessThan(html.indexOf("Aplicar"));
     expect(html).toContain("Aplicar");
+  });
+});
+
+describe("R14b: o botão que desfaz a troca", () => {
+  it("diz o modelo de antes, com o artigo certo, e corta um nome comprido", () => {
+    expect(rotuloDeVoltar("ABNT")).toBe("Voltar à ABNT");
+    expect(rotuloDeVoltar("APA")).toBe("Voltar à APA");
+    expect(rotuloDeVoltar("Revista X")).toBe("Voltar a “Revista X”");
+    expect(rotuloDeVoltar("Revista Brasileira de Psicologia e Saúde Coletiva")).toBe("Voltar a “Revista Brasileira de Ps…”");
   });
 });

@@ -73,3 +73,13 @@ export function aplicarTroca(abertura: Abertura, tirar: TipoDaAbertura[], por: T
   for (const t of por) a = adicionarAAbertura(a, t);
   return a;
 }
+
+/** Até onde o nome do modelo entra no botão de voltar (um nome comprido quebraria o pé da janela). */
+const NOME_NO_BOTAO = 24;
+
+/** O botão que desfaz a troca (R14b): "Voltar à ABNT", "Voltar à APA", "Voltar a “Revista X”". */
+export function rotuloDeVoltar(nomeDeAntes: string): string {
+  if (/^(ABNT|APA)$/.test(nomeDeAntes)) return `Voltar à ${nomeDeAntes}`;
+  const letras = Array.from(nomeDeAntes);
+  return `Voltar a “${letras.length > NOME_NO_BOTAO ? `${letras.slice(0, NOME_NO_BOTAO).join("").trimEnd()}…` : nomeDeAntes}”`;
+}

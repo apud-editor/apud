@@ -72,10 +72,12 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
     let pos = 0;
     for (let i = 0; i < indice; i++) pos += doc.child(i).nodeSize;
     const dom = editor.view.nodeDOM(pos) as HTMLElement | null;
-    // Um bloco mais alto que a folha (a lista de referências) começa no alto, pelo título, e o cursor não o arrasta para o fim (M-27).
+    // Um bloco mais alto que a folha (a lista de referências) começa no alto, pelo título (M-27).
     const alinhar = alinhamentoAoIrAoBloco(dom?.getBoundingClientRect?.().height ?? 0, editor.view.dom.closest(".folha")?.getBoundingClientRect?.().height ?? Infinity);
-    dom?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: alinhar.bloco });
-    editor.chain().focus(undefined, { scrollIntoView: alinhar.rolarAoCursor }).setTextSelection(pos + 1).run();
+    // R14b: o cursor vai para o título sem rolar (o rolar dele, que vai só o mínimo, interrompia o rolar suave no meio do
+    // caminho); quem rola é só a linha de baixo.
+    editor.chain().focus(undefined, { scrollIntoView: false }).setTextSelection(pos + 1).run();
+    dom?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: alinhar });
     aoEscolher?.();
   };
 

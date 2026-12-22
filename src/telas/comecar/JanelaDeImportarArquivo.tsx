@@ -15,6 +15,7 @@ import { AbelhaDaEspera } from "../../marca/Marca";
 import { useEspera } from "../../marca/espera";
 import { modeloEmbutido } from "../../modelos/embutidos";
 import type { ModeloResolvido } from "../../modelos/tipos";
+import { normalizar } from "../../perfis/texto";
 import { Botao } from "../../pecas/Botao";
 import Icone from "../../pecas/Icone";
 import type { NomeDeIcone } from "../../pecas/funcoes";
@@ -72,6 +73,15 @@ export function respostasDoArquivo(a: ArquivoAberto): RespostasDoComeco {
   return { titulo: d?.titulo ?? a.titulo ?? "", tipo: "semTipo", autores: d?.autores?.length ? d.autores : [""], idioma: d?.idioma ?? "pt-BR" };
 }
 
+/**
+ * As sugestões que já vêm marcadas (R14b): o parágrafo que repete o título que o arquivo pôs no campo "Título" sai do
+ * texto (a pessoa pode desmarcar). As outras começam desmarcadas.
+ */
+export function marcadasDeInicio(a: ArquivoAberto): ReadonlySet<string> {
+  const titulo = normalizar(respostasDoArquivo(a).titulo);
+  return new Set(a.trazido.conferencia.sugestoes.flatMap((s) => (s.tipo === "tituloDoTrabalho" && !!titulo && normalizar(s.texto) === titulo ? [s.id] : [])));
+}
+
 export default function JanelaDeImportarArquivo({ arquivo, apoio = SEM_APOIO, aoCriar, aoCancelar, armazem }: Props) {
   const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
   const espera = useEspera(leitura.tipo === "lendo");
@@ -127,6 +137,7 @@ export default function JanelaDeImportarArquivo({ arquivo, apoio = SEM_APOIO, ao
           if (!vivo) return;
           if ("erro" in r) return setLeitura({ tipo: "erro", mensagem: r.erro });
           setLeitura({ tipo: "lido", aberto: r });
+          setMarcadas(marcadasDeInicio(r));
           if (!jaPreencheu.current) {
             jaPreencheu.current = true;
             setRespostas(respostasDoArquivo(r));

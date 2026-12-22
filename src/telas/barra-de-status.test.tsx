@@ -9,7 +9,7 @@ import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
 import { Situacao } from "./TelaDoTrabalho";
 
-const desenhar = (palavras: number | null, selecionadas: number | null = null) =>
+const desenhar = (palavras: number | null, selecionadas: { noTexto: number; fora: number } | null = null) =>
   renderToStaticMarkup(
     <BarraDeStatus palavras={palavras} selecionadas={selecionadas} aoAbrirContagem={() => {}}>
       <Situacao s={{ tipo: "salvo", quando: new Date(2026, 11, 9, 14, 32) }} />
@@ -24,7 +24,14 @@ describe("a barra de status", () => {
   });
 
   it("com um trecho selecionado, mostra as dele e as do texto", () => {
-    expect(desenhar(8430, 120)).toContain(">120 de 8.430 palavras</button>");
+    expect(desenhar(8430, { noTexto: 120, fora: 0 })).toContain(">120 de 8.430 palavras</button>");
+  });
+
+  // R14b: um trecho só fora do Texto (num apêndice) não é "de" o total.
+  it("com o trecho só fora do texto, diz só quantas foram escolhidas", () => {
+    expect(desenhar(8430, { noTexto: 0, fora: 40 })).toContain(">40 palavras escolhidas</button>");
+    expect(desenhar(8430, { noTexto: 0, fora: 1 })).toContain(">1 palavra escolhida</button>");
+    expect(desenhar(8430, { noTexto: 12, fora: 40 })).toContain(">12 de 8.430 palavras</button>");
   });
 
   it("antes da primeira conta, só o Salvo (nenhum zero falso)", () => {
