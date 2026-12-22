@@ -1199,7 +1199,7 @@ export function comAMaoNaNota(c: Citacao, montada: CitacaoMontada): CitacaoMonta
   if (pedacosComoTexto(automatica) !== aMao.automatica) {
     avisos.push({
       tipo: "a-mao-mudou",
-      mensagem: `esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${automatica.map(textoDoPedacoNoAviso).join("")}”. Para voltar ao automático, abra a citação.`,
+      mensagem: `esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “${automatica.map(textoDoPedacoNoAviso).join("")}”. Para voltar ao automático, abra a citação.`,
     });
   }
   const daPessoa = juntar(aMao.texto.map((p) => (p.italico ? it(p.texto) : t(p.texto))));
@@ -1345,7 +1345,7 @@ export function comAMao(c: Citacao, montada: CitacaoMontada): CitacaoMontada {
   if (pedacosComoTexto(semAMao.pedacos) !== aMao.automatica) {
     avisos.push({
       tipo: "a-mao-mudou",
-      mensagem: `esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${semAMao.pedacos.map(textoDoPedacoNoAviso).join("")}”. Para voltar ao automático, abra a citação.`,
+      mensagem: `esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “${semAMao.pedacos.map(textoDoPedacoNoAviso).join("")}”. Para voltar ao automático, abra a citação.`,
     });
   }
   return { ...semAMao, pedacos: juntar(aMao.texto.map((p) => (p.italico ? it(p.texto) : t(p.texto)))), automatica: semAMao.pedacos, avisos };

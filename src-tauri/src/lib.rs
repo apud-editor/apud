@@ -470,7 +470,7 @@ async fn conferir_pasta_nova(app: AppHandle, nova: String) -> Result<TrocaParaAT
     .await
 }
 
-const MUDANCA_PENDENTE: &str = "os arquivos do Apud ainda estão mudando para a pasta “Arquivos do Apud” (R3g-3). Feche e abra o Apud, e tente de novo";
+const MUDANCA_PENDENTE: &str = "os arquivos do programa ainda estão mudando para a pasta “Arquivos do Apud” (R3g-3). Feche e abra o programa, e tente de novo";
 
 /// Leva tudo para a pasta nova (apud_arquivos::trocar_a_pasta) e passa a usá-la. Roda inteira na fila: nenhuma gravação
 /// acontece no meio (a de um trabalho aberto espera, e grava depois na pasta nova). Devolve a pasta nova e o que ficou na
@@ -689,7 +689,7 @@ async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Reque
         .map(|v| percent_decode(v))
         .unwrap_or_else(|| format!("Modelo{EXTENSAO_DO_MODELO}"));
     let nome = nome_sugerido(&nome, &format!("Modelo{EXTENSAO_DO_MODELO}"));
-    let mut janela = janela_de_arquivo(&app).set_title("Mandar o modelo").set_file_name(&nome).add_filter("Modelo do Apud", &["apudmodelo"]);
+    let mut janela = janela_de_arquivo(&app).set_title("Mandar o modelo").set_file_name(&nome).add_filter("Modelo do Apud Editor", &["apudmodelo"]);
     if let Ok(raiz) = estado.raiz() {
         janela = janela.set_directory(raiz);
     }
@@ -716,7 +716,7 @@ async fn salvar_copia_do_trabalho(app: AppHandle, estado: State<'_, Estado>, req
     };
     let nome = request.headers().get("nome").and_then(|v| v.to_str().ok()).map(|v| percent_decode(v)).unwrap_or_else(|| "Trabalho sem título.apud".into());
     let nome = nome_sugerido(&nome, "Trabalho sem título.apud");
-    let mut janela = janela_de_arquivo(&app).set_title("Salvar uma cópia do trabalho").set_file_name(&nome).add_filter("Trabalho do Apud", &["apud"]);
+    let mut janela = janela_de_arquivo(&app).set_title("Salvar uma cópia do trabalho").set_file_name(&nome).add_filter("Trabalho do Apud Editor", &["apud"]);
     if let Some(raiz) = estado.raiz().ok().filter(|r| r.is_dir()) {
         janela = janela.set_directory(raiz);
     }
@@ -739,7 +739,7 @@ struct ModeloEscolhido {
 /// Pergunta qual arquivo de modelo importar (janela "Abrir" do Windows) e o lê. Nada se a pessoa cancelou.
 #[tauri::command]
 async fn escolher_modelo(app: AppHandle, estado: State<'_, Estado>) -> Result<Option<ModeloEscolhido>, String> {
-    let mut janela = janela_de_arquivo(&app).set_title("Importar um modelo").add_filter("Modelo do Apud", &["apudmodelo"]);
+    let mut janela = janela_de_arquivo(&app).set_title("Importar um modelo").add_filter("Modelo do Apud Editor", &["apudmodelo"]);
     if let Ok(raiz) = estado.raiz() {
         janela = janela.set_directory(raiz);
     }
@@ -799,7 +799,7 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
 async fn escolher_arquivos_para_abrir(app: AppHandle, estado: State<'_, Estado>, titulo: String, filtro: String, extensoes: Vec<String>) -> Result<Response, String> {
     let extensoes = extensoes_validas(&extensoes);
     if extensoes.is_empty() {
-        return Err("os tipos de arquivo que o Apud abre não chegaram".into());
+        return Err("os tipos de arquivo que o programa abre não chegaram".into());
     }
     let refs: Vec<&str> = extensoes.iter().map(String::as_str).collect();
     let mut janela = janela_de_arquivo(&app).set_title(&titulo).add_filter(&filtro, &refs);
@@ -1089,5 +1089,5 @@ pub fn run() {
             ler_pagina
         ])
         .run(tauri::generate_context!())
-        .expect("erro ao iniciar o Apud");
+        .expect("erro ao iniciar o Apud Editor");
 }

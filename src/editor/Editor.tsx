@@ -962,11 +962,11 @@ export default function Editor({
       colar: (soTexto) => {
         void lerAreaDeTransferencia().then((dados) => {
           if (editor.isDestroyed) return;
-          if (!dados) return setProblemaDaImagem("O Windows não deixou o Apud ler o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
+          if (!dados) return setProblemaDaImagem("O Windows não deixou o programa ler o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
           editor.commands.focus();
           // O mesmo que o Ctrl+V (R0d-2): se nada entrou, o aviso, e nunca um colar que não faz nada.
           const colou = colarPeloMenu(editor, dados, soTexto, { imagens: () => imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.() });
-          if (!colou) setProblemaDaImagem("O Apud não conseguiu colar pelo menu o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
+          if (!colou) setProblemaDaImagem("Não deu para colar pelo menu o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
         });
       },
       copiar: (recortar) => {
@@ -979,7 +979,7 @@ export default function Editor({
         } catch {
           copiou = false;
         }
-        if (!copiou) setProblemaDaImagem(`O Windows não deixou o Apud ${recortar ? "recortar" : "copiar"} pelo menu. Use ${recortar ? "Ctrl+X" : "Ctrl+C"}.`);
+        if (!copiou) setProblemaDaImagem(`O Windows não deixou o programa ${recortar ? "recortar" : "copiar"} pelo menu. Use ${recortar ? "Ctrl+X" : "Ctrl+C"}.`);
       },
       inserir: (o) => insercaoDoEditor.current?.(o),
       citarObras: (ids) => {

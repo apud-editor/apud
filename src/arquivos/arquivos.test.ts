@@ -352,9 +352,9 @@ describe("formato do arquivo .apud", () => {
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
     novo.documento.versao = VERSAO_DO_FORMATO + 1;
-    expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
+    expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que o programa não conhece" });
     novo.documento.versao = 4;
-    expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
+    expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que o programa não conhece" });
   });
 
   it("aponta qual bloco está estragado, em vez de jogar o bloco fora", () => {
@@ -2170,7 +2170,7 @@ describe("a forma do autor “nome do cadastro” (5g-2, versão 34)", () => {
 });
 
 describe("arquivos da versão de testes (versões 1 a 4)", () => {
-  const MENSAGEM = "este trabalho foi feito na versão de testes do Apud e não abre nesta versão";
+  const MENSAGEM = "este trabalho foi feito na versão de testes do Apud Editor e não abre nesta versão";
 
   it("são recusados com uma mensagem clara, qualquer que seja a versão", () => {
     for (const versao of [1, 2, 3, 4]) {

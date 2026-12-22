@@ -295,7 +295,7 @@ describe("os blocos que o Word ainda não escreve", () => {
     doc.blocos.push({ tipo: "glossario", termos: [] }, { tipo: "equacao" } as never);
     const avisos: string[] = [];
     const { documento } = await partes(doc, n.modelo, n.csl, avisos);
-    expect(avisos).toEqual([`Um bloco do tipo “equacao” (o ${textoDe(doc).length}º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.`]);
+    expect(avisos).toEqual([`Um bloco do tipo “equacao” (o ${textoDe(doc).length}º do texto) não sai no Word: esta versão do programa ainda não sabe escrevê-lo.`]);
     expect(documento).toContain("GLOSSÁRIO");
     expect(documento).toContain("O estágio mostrou que o acolhimento");
     expect(documento).toContain("Fluxo do acolhimento no serviço");
@@ -347,7 +347,7 @@ describe("W29: a propriedade \"Autores\" do .docx", () => {
   it("sem autor, continua dizendo Apud; o \"Salvo por\" não muda", async () => {
     const sem = await autoresDoArquivo([]);
     const com = await autoresDoArquivo(["Maria da Silva"]);
-    expect(sem.criador).toBe("Apud");
+    expect(sem.criador).toBe("Apud Editor");
     expect(com.salvoPor).toBe(sem.salvoPor);
   });
 });

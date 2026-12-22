@@ -82,7 +82,7 @@ export function avisoGeralDaLista(avisos: AvisoDaLista[]): string {
   if (mudou) frases.push(mudou === 1 ? "Uma referência escrita à mão não acompanha as mudanças." : `${mudou} referências escritas à mão não acompanham as mudanças.`);
   if (letra) frases.push(letra === 1 ? "Uma referência escrita à mão não traz a letra do ano das citações." : `${letra} referências escritas à mão não trazem a letra do ano das citações.`);
   if (!frases.length) return "";
-  return `${frases.join(" ")} ${letra ? "Clique na referência para ver o aviso." : "Clique nela para ver o que o Apud escreveria agora."}`;
+  return `${frases.join(" ")} ${letra ? "Clique na referência para ver o aviso." : "Clique nela para ver o que o programa escreveria agora."}`;
 }
 
 interface Props {

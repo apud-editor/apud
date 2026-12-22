@@ -109,7 +109,7 @@ const MENSAGENS_DO_CROSSREF: Record<string, string> = {
   "sem-internet": "Não consegui buscar a obra. Confira a internet ou preencha à mão.",
   servico: "A busca não está respondendo agora. Tente de novo daqui a pouco ou preencha à mão.",
   demorou: "A busca demorou demais. Tente de novo ou preencha à mão.",
-  "fora-do-esperado": "A busca respondeu de um jeito que o Apud não entendeu. Tente de novo ou preencha à mão.",
+  "fora-do-esperado": "A busca respondeu de um jeito que o programa não entendeu. Tente de novo ou preencha à mão.",
   "nao-existe": MENSAGEM_DO_TITULO_SEM_RESULTADO,
 };
 

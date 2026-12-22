@@ -35,6 +35,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 - **Um aviso informa sem assustar.** Diz o que aconteceu e oferece no máximo duas ações: "“Estudo de caso” foi para a Lixeira · Desfazer".
 - **Diferente da norma não é erro.** O app diz o que mudou ("Na APA: 2"), sem tom de alerta.
 - **Só o que não tem volta pede confirmação,** e a frase diz a consequência: "Os 3 trabalhos passam a usar esta obra. Não dá para desfazer."
+- **O programa se chama "Apud Editor", por inteiro** (R12a). Nas frases de ajuda e nos avisos, prefira não dizer o nome: tire o sujeito ("o número entra sozinho") ou diga "o programa". "Apud Editor" só em títulos, no "Sobre", na versão e no tipo do arquivo. Ficam "Do Apud" e "Modelos do Apud" (os modelos que vêm prontos).
 - Termos fixos: "modelo" (não "perfil"); "ajustável" (não "depende da faculdade"); "trabalho" (não "documento"); "obra" (o que entra na Biblioteca e na lista de referências).
 - Sentença com maiúscula só na primeira palavra. Nomes de grupo, em maiúsculas pequenas (`letra-etiqueta`).
 

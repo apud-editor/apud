@@ -100,7 +100,7 @@ describe("trazer o que outro programa levou (sem a cópia do Apud)", () => {
       semForma: { note: "tex.ids: lane2006", keyword: "psicologia social; compromisso" },
     });
     expect(referencia.id).not.toBe("http://zotero.org/users/1/items/ABC");
-    expect(perdas).toEqual(["ficou guardado sem lugar no Apud: o campo Extra (note), as palavras-chave"]);
+    expect(perdas).toEqual(["ficou guardado sem lugar no programa: o campo Extra (note), as palavras-chave"]);
     // O que ficou guardado volta igual ao levar de novo.
     expect(paraCslJson(referencia)).toMatchObject({ note: "tex.ids: lane2006", keyword: "psicologia social; compromisso" });
   });
@@ -108,7 +108,7 @@ describe("trazer o que outro programa levou (sem a cópia do Apud)", () => {
   it("um tipo que o Apud não tem vira o mais parecido, e a tela diz; o livro só de organizadores leva o (org.)", () => {
     const { referencia, perdas } = trazida({ type: "review", title: "Resenha de um livro", author: [{ family: "Silva", given: "Ana" }], "container-title": "Revista X" });
     expect(referencia.tipo).toBe("artigo");
-    expect(perdas[0]).toMatch(/“review” não existe no Apud/);
+    expect(perdas[0]).toMatch(/“review” não existe no programa/);
     const organizado = trazida({ type: "book", title: "Clínica ampliada", editor: [{ family: "Spink", given: "Mary Jane" }], issued: { "date-parts": [[2011]] } }).referencia;
     expect(organizado).toMatchObject({ autores: [{ sobrenome: "Spink", prenomes: "Mary Jane" }], autoresOrganizadores: true });
   });
@@ -139,7 +139,7 @@ describe("nada some sem aviso: o autor e a data escritos como texto", () => {
     expect(referencia.autores).toEqual([]);
     expect(referencia.data).toBeUndefined();
     expect(referencia.semForma).toEqual({ author: "João Silva e Ana Costa", issued: "no inverno passado" });
-    expect(perdas).toEqual(["ficou guardado sem lugar no Apud: os autores, a data"]);
+    expect(perdas).toEqual(["ficou guardado sem lugar no programa: os autores, a data"]);
   });
 
   it("um nome que não se lê no meio de outros: os outros entram, e a tela diz qual ficou de fora", () => {
@@ -160,7 +160,7 @@ describe("nada some sem aviso: o autor e a data escritos como texto", () => {
     expect(referencia.original).toBeUndefined();
     expect(referencia.acesso).toBeUndefined();
     expect(referencia.semForma).toEqual({ "original-date": { literal: "[1950?]" }, accessed: "15-03-20" });
-    expect(perdas).toEqual(["ficou guardado sem lugar no Apud: a data da obra original, a data de acesso"]);
+    expect(perdas).toEqual(["ficou guardado sem lugar no programa: a data da obra original, a data de acesso"]);
   });
 
   it("uma data impossível: o dia (ou o mês) que não existe é recusado, com aviso", () => {
@@ -187,7 +187,7 @@ describe("o site trazido do Zotero", () => {
     // Uma editora diferente do site fica guardada com a obra, com aviso.
     const outra = trazida({ type: "post-weblog", title: "Uma postagem", "container-title": "Blog X", publisher: "Editora Y" });
     expect([outra.referencia.editora, outra.referencia.semForma]).toEqual(["Blog X", { publisher: "Editora Y" }]);
-    expect(outra.perdas).toEqual(["ficou guardado sem lugar no Apud: a editora"]);
+    expect(outra.perdas).toEqual(["ficou guardado sem lugar no programa: a editora"]);
   });
 
   it("o endereço sem “https://” é completado ao trazer, como no formulário", () => {

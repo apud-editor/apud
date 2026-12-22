@@ -278,7 +278,7 @@ describe("menus do cabeçalho", () => {
     const menus = montarMenus(contexto({ aoPedirAjuda }));
     expect(menus.map((m) => m.rotulo)).toEqual(["Arquivo", "Editar", "Exibir", "Inserir", "Modelo", "Referências", "Ajuda"]);
     const ajuda = menus[menus.length - 1].itens;
-    expect(rotulos(ajuda)).toEqual(["Atalhos do teclado", "Sobre o Apud"]);
+    expect(rotulos(ajuda)).toEqual(["Atalhos do teclado", "Sobre o Apud Editor"]);
     expect(ajuda[0]).toMatchObject({ atalho: "F1" });
     for (const item of ajuda) if (item.tipo === "acao") item.aoEscolher();
     expect(aoPedirAjuda.mock.calls).toEqual([["atalhos"], ["sobre"]]);

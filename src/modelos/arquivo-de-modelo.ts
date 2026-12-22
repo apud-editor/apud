@@ -178,9 +178,9 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
   } catch {
     return { ok: false, erro: "o arquivo do modelo está estragado (o texto está incompleto ou foi alterado)" };
   }
-  if (!objeto(dados) || dados.formato !== "apud-modelo") return { ok: false, erro: "o arquivo não é um modelo do Apud" };
+  if (!objeto(dados) || dados.formato !== "apud-modelo") return { ok: false, erro: "o arquivo não é um modelo do Apud Editor" };
   if (typeof dados.versao !== "number" || !Number.isInteger(dados.versao) || dados.versao < 1) return { ok: false, erro: "falta a versão do arquivo do modelo" };
-  if (dados.versao > VERSAO_DO_ARQUIVO_DE_MODELO) return { ok: false, erro: "este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo" };
+  if (dados.versao > VERSAO_DO_ARQUIVO_DE_MODELO) return { ok: false, erro: "este modelo foi feito numa versão mais nova do Apud Editor. Atualize o programa para usá-lo" };
   // Até a versão 3, as regras da lista que viraram uma só na 5c: convertidas ao ler.
   if (dados.versao < 4) for (const m of [dados.modelo, ...(Array.isArray(dados.deCima) ? dados.deCima : [])]) modeloAntesDa5c(m);
   // Até a 15, "travessão" num separador escrevia a meia-risca: passa a "meia-risca" (3n-2b, decisão A).
@@ -238,7 +238,7 @@ function modeloDoJson(m: unknown): Modelo | string {
   // Um elemento que este Apud não conhece (mesmo sem valores) é sinal de um arquivo de outro Apud ou estragado.
   for (const grupo of [m.valores, m.atalhos]) {
     const desconhecido = objeto(grupo) ? Object.keys(grupo).find((el) => !elementoPeloId(el)) : undefined;
-    if (desconhecido) return `o modelo está estragado: o elemento “${desconhecido}” não existe neste Apud`;
+    if (desconhecido) return `o modelo está estragado: o elemento “${desconhecido}” não existe nesta versão do programa`;
   }
   const diferencas = valoresDoArquivo(m.valores, false, nome);
   if (typeof diferencas === "string") return `o modelo está estragado: ${diferencas}`;

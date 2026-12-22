@@ -119,7 +119,7 @@ describe("o texto", () => {
     const avisos: string[] = [];
     const { texto } = md([{ tipo: "paragrafo", trechos: [tx("Antes")] }, { tipo: "equacao" } as never, { tipo: "paragrafo", trechos: [tx("Depois")] }], { avisar: (a) => avisos.push(a.mensagem) });
     expect(corpo(texto)).toBe("Antes\n\nDepois\n");
-    expect(avisos).toEqual(["Um bloco do tipo “equacao” (o 2º do texto) não sai no Markdown: esta versão do Apud ainda não sabe escrevê-lo."]);
+    expect(avisos).toEqual(["Um bloco do tipo “equacao” (o 2º do texto) não sai no Markdown: esta versão do programa ainda não sabe escrevê-lo."]);
   });
 });
 

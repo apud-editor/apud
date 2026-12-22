@@ -25,7 +25,7 @@ import { JanelaDaTroca, escolherAPastaNova } from "./JanelaDaTroca";
 
 /** O "?" do e-mail: a frase que ficava fixa no formulário da obra (R3d: ela vira um "?"). */
 export const FRASE_DO_EMAIL =
-  "O Crossref é o serviço que acha uma obra pelo DOI. Com um e-mail, ele atende o Apud mais depressa e pode avisar se algo der errado. O e-mail fica só neste computador e vai apenas para o Crossref.";
+  "O Crossref é o serviço que acha uma obra pelo DOI. Com um e-mail, ele atende o programa mais depressa e pode avisar se algo der errado. O e-mail fica só neste computador e vai apenas para o Crossref.";
 
 interface Props {
   temaEscolhido: EscolhaDeTema;
@@ -124,7 +124,7 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
       frase={
         <span className="pf-sobre">
           <Botao variante="quieto" altura={32} icone="sobre-o-apud" onClick={aoAbrirSobre}>
-            Sobre o Apud
+            Sobre o Apud Editor
           </Botao>
         </span>
       }

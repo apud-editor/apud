@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Apud",
+  "productName": "Apud Editor",
   "version": "0.0.1",
   "identifier": "app.apud.editor",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Apud",
+        "title": "Apud Editor",
         "width": 1200,
         "height": 800,
         "minWidth": 800,
@@ -47,7 +47,7 @@
           "apud"
         ],
         "name": "Apud.Trabalho",
-        "description": "Trabalho do Apud",
+        "description": "Trabalho do Apud Editor",
         "role": "Editor",
         "mimeType": "application/x-apud"
       }

@@ -59,7 +59,7 @@ describe("os exemplos de fora", () => {
     expect(textos[0]).toBe("O acolhimento começa antes da consulta, como mostra Silva 2019 e o trabalho de Lima.");
     expect(textos[1]).toBe("Uma ideia importante aqui, com um bloco que dá para referenciar.");
     expect(rotulos(r, "naoVeio")).toEqual(
-      expect.arrayContaining(["Dado do alto do arquivo que o Apud não tem", "Comentário", "Nota incorporada de outro arquivo", "Equação", "Imagem (insira pela Figura)"]),
+      expect.arrayContaining(["Dado do alto do arquivo que o programa não tem", "Comentário", "Nota incorporada de outro arquivo", "Equação", "Imagem (insira pela Figura)"]),
     );
     expect(rotulos(r, "simples")).toEqual(["Destaque do Obsidian (entrou como citação longa)"]);
   });

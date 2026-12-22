@@ -116,7 +116,7 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
   /** Um arquivo chegou (da janela "Abrir" ou arrastado): confere e deixa a pessoa decidir. Nada é gravado ainda. */
   const receber = (arquivo: string, texto: string) => {
     if (!ehArquivoDeModelo(arquivo)) {
-      avisar({ texto: `“${arquivo}” não é um arquivo de modelo do Apud (os modelos terminam em .apudmodelo).`, erro: true });
+      avisar({ texto: `“${arquivo}” não é um arquivo de modelo do Apud Editor (os modelos terminam em .apudmodelo).`, erro: true });
       return;
     }
     const r = planoDaImportacao(texto, textosDosModelos(), modelos, true);

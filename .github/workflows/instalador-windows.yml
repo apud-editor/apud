@@ -36,12 +36,18 @@ jobs:
       - run: npm ci
 
       # Pull request: só monta o instalador, sem publicar.
-      # O número do instalador vai para a janela "Sobre o Apud" (R9d, W27): vite.config.ts o lê ao montar a interface.
+      # O número do instalador vai para a janela "Sobre o Apud Editor" (R9d, W27): vite.config.ts o lê ao montar a interface.
       - name: Montar o instalador (teste do PR)
         if: github.event_name == 'pull_request'
         uses: tauri-apps/tauri-action@v0
         env:
           APUD_INSTALADOR: pr-${{ github.event.pull_request.number }}-${{ github.run_number }}
+
+      # R12a: instala por cima do último "Apud" publicado e confere que sobra um programa só, sem tocar nos arquivos.
+      - name: Prova do instalador (trocar o "Apud" pelo "Apud Editor")
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: ./scripts/prova-do-instalador.ps1
 
       - name: Guardar o instalador para baixar
         if: github.event_name == 'pull_request'
@@ -60,7 +66,7 @@ jobs:
           APUD_INSTALADOR: teste-${{ github.run_number }}
         with:
           tagName: teste-${{ github.run_number }}
-          releaseName: "Apud (teste ${{ github.run_number }})"
+          releaseName: "Apud Editor (teste ${{ github.run_number }})"
           releaseBody: "Instalador de teste para Windows. Baixe o arquivo .exe abaixo."
           releaseDraft: false
           prerelease: true

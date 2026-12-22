@@ -92,6 +92,6 @@ describe("modelos que vêm no programa", () => {
     expect(errada.problemas).toHaveLength(1);
     expect(errada.perfil.regras.get("estilo, prenomes")?.texto).toBe("iniciais");
     expect(perfilEmbutido("APA").regras.get("citação, rótulo de várias páginas")?.texto).toBe("pp.");
-    expect(() => modeloEmbutido("Vancouver")).toThrow("o Apud não tem o modelo Vancouver");
+    expect(() => modeloEmbutido("Vancouver")).toThrow("o programa não tem o modelo Vancouver");
   });
 });

@@ -1,6 +1,6 @@
-# Apud
+# Apud Editor
 
-Editor de texto acadêmico em que você escreve o conteúdo e a ferramenta aplica a norma (ABNT ou APA) sozinha.
+O Apud Editor é um editor de texto acadêmico em que você escreve o conteúdo e a ferramenta aplica a norma (ABNT ou APA) sozinha.
 
 **Estado atual:** versão 2 em construção. Cada trabalho é um arquivo .apud que leva uma cópia do modelo (Em branco, ABNT, APA ou um modelo da pessoa, de uma faculdade ou de uma revista), e as obras citadas ficam também na biblioteca da pessoa. O andamento de cada parte está em `documentos/plano-v2.md`.
 
@@ -45,7 +45,7 @@ As regras de trabalho para quem programa (inclusive o Claude) estão em `CLAUDE.
 ## Como baixar a versão de teste
 
 1. Abra a aba **Releases** deste repositório.
-2. Entre na versão mais recente ("Apud (teste N)").
+2. Entre na versão mais recente ("Apud Editor (teste N)").
 3. Baixe o arquivo `.exe` e execute.
 
 O Windows vai mostrar "O Windows protegeu o computador", porque o programa ainda não tem assinatura digital.
@@ -71,4 +71,4 @@ npm run catalogo -- <pasta>  # gera de novo o catálogo de estilos do Zotero (pu
 
 ## Licença
 
-O código do Apud é livre, pela licença MIT (arquivo `LICENSE`). As peças de outros que vão no programa mantêm a licença delas: o citeproc-js (CPAL 1.0), o Typst e o typst.ts (Apache 2.0), as fontes (SIL Open Font License, com a licença na pasta `public/fontes/`) e os estilos e os termos do CSL (CC BY-SA 3.0). A lista completa, com o texto de cada licença, está na janela "Sobre o Apud".
+O código do Apud é livre, pela licença MIT (arquivo `LICENSE`). As peças de outros que vão no programa mantêm a licença delas: o citeproc-js (CPAL 1.0), o Typst e o typst.ts (Apache 2.0), as fontes (SIL Open Font License, com a licença na pasta `public/fontes/`) e os estilos e os termos do CSL (CC BY-SA 3.0). A lista completa, com o texto de cada licença, está na janela "Sobre o Apud Editor".

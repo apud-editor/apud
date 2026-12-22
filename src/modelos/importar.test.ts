@@ -262,8 +262,8 @@ describe("importar com conferência", () => {
     expect(planejarImportacao("{ quebrado", doApud, [])).toEqual({ ok: false, erro: "não deu para importar o modelo: o arquivo do modelo está estragado (o texto está incompleto ou foi alterado)." });
     const novo = JSON.parse(u);
     novo.versao = VERSAO_DO_ARQUIVO_DE_MODELO + 1;
-    expect(planejarImportacao(JSON.stringify(novo), doApud, [])).toEqual({ ok: false, erro: "não deu para importar o modelo: este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo." });
-    expect(planejarImportacao(JSON.stringify({ formato: "apud", versao: 22 }), doApud, [])).toEqual({ ok: false, erro: "não deu para importar o modelo: o arquivo não é um modelo do Apud." });
+    expect(planejarImportacao(JSON.stringify(novo), doApud, [])).toEqual({ ok: false, erro: "não deu para importar o modelo: este modelo foi feito numa versão mais nova do Apud Editor. Atualize o programa para usá-lo." });
+    expect(planejarImportacao(JSON.stringify({ formato: "apud", versao: 22 }), doApud, [])).toEqual({ ok: false, erro: "não deu para importar o modelo: o arquivo não é um modelo do Apud Editor." });
   });
 
   it("falta um modelo de cima (um arquivo sem os de cima): recusa, dizendo qual", () => {
@@ -278,7 +278,7 @@ describe("importar com conferência", () => {
     const comNome = { ...daUniversidade(), identificacao: { ...daUniversidade().identificacao, nome: "ABNT" } };
     const r = planejarImportacao(escreverArquivoDeModelo(comNome), doApud, []);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.erro).toMatch(/já tem um modelo chamado “ABNT”/);
+    if (!r.ok) expect(r.erro).toMatch(/já existe um modelo chamado “ABNT”/);
   });
 
   it("o mesmo modelo, igual: nada a gravar", async () => {
@@ -339,7 +339,7 @@ describe("importar com conferência", () => {
     const r = planejarImportacao(escreverArquivoDeModelo(maisNova), doApud, []);
     if (!r.ok) throw new Error(r.erro);
     expect(r.plano.avisos).toEqual([
-      `O modelo “ABNT – Universidade Y” foi feito sobre a revisão ${abnt.identificacao.revisao + 2} de ABNT, mais nova que a do seu Apud (revisão ${abnt.identificacao.revisao}). Atualize o Apud; até lá, ele pode sair um pouco diferente.`,
+      `O modelo “ABNT – Universidade Y” foi feito sobre a revisão ${abnt.identificacao.revisao + 2} de ABNT, mais nova que a deste programa (revisão ${abnt.identificacao.revisao}). Atualize o programa; até lá, ele pode sair um pouco diferente.`,
     ]);
   });
 });

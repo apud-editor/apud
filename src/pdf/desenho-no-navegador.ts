@@ -17,7 +17,7 @@ const ARQUIVOS: Record<string, Map<string, string>> = { standardFontDataUrl: pel
 class ArquivosDoPdfjs {
   async fetch({ kind, filename }: { kind: string; filename: string }): Promise<Uint8Array> {
     const url = ARQUIVOS[kind]?.get(filename);
-    if (!url) throw new Error(`o pdf.js pediu um arquivo que o Apud não tem: ${filename}`);
+    if (!url) throw new Error(`o pdf.js pediu um arquivo que o programa não tem: ${filename}`);
     return new Uint8Array(await (await fetch(url)).arrayBuffer());
   }
 }

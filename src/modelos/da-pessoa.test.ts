@@ -179,7 +179,7 @@ describe("os modelos da pessoa (decisão 4), em arquivos .apudmodelo", () => {
   it("recusa, explicando: o nome de um modelo do Apud, o código repetido, o modelo de cima que não existe", () => {
     const comNome = (nome: string, codigo: string) => escreverArquivoDeModelo({ ...revista, identificacao: { ...revista.identificacao, nome, id: codigo } });
     const r = conferirModelosDaPessoa(doApud, [arquivo("1.apudmodelo", comNome("APA", "m-111111111111")), arquivo("2.apudmodelo", comNome("Revista", "m-aaaaaaaaaaaa")), arquivo("3.apudmodelo", comNome("Outra", "m-aaaaaaaaaaaa"))]);
-    expect(r[0].mensagens[0].texto).toBe("o Apud já tem um modelo chamado “APA”. Dê outro nome a este.");
+    expect(r[0].mensagens[0].texto).toBe("já existe um modelo chamado “APA”. Dê outro nome a este.");
     expect(r[1].mensagens).toEqual([]);
     expect(r[2].mensagens[0].texto).toBe("o código m-aaaaaaaaaaaa já é de outro modelo (2.apudmodelo). Este arquivo parece uma cópia dele.");
     const orfao = modeloAPartirDe({ ...apa, identificacao: { ...apa.identificacao, id: "m-cccccccccccc", nome: "Apagado" } }, "Órfão", { codigo: "m-dddddddddddd" });
@@ -194,15 +194,15 @@ describe("os modelos da pessoa (decisão 4), em arquivos .apudmodelo", () => {
       return lerArquivoDeModelo(JSON.stringify(j));
     };
     expect(lerArquivoDeModelo("{ quebrado")).toEqual({ ok: false, erro: "o arquivo do modelo está estragado (o texto está incompleto ou foi alterado)" });
-    expect(ler((j) => (j.formato = "apud"))).toEqual({ ok: false, erro: "o arquivo não é um modelo do Apud" });
-    expect(ler((j) => (j.versao = 21))).toEqual({ ok: false, erro: "este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo" });
+    expect(ler((j) => (j.formato = "apud"))).toEqual({ ok: false, erro: "o arquivo não é um modelo do Apud Editor" });
+    expect(ler((j) => (j.versao = 21))).toEqual({ ok: false, erro: "este modelo foi feito numa versão mais nova do Apud Editor. Atualize o programa para usá-lo" });
     // A versão 1 (4a-2, antes dos estilos importados) abre como está.
     expect(ler((j) => (j.versao = 1)).ok).toBe(true);
     expect(ler((j) => (j.modelo.id = "apa"))).toEqual({ ok: false, erro: "o código do modelo (apa) está estragado" });
     expect(ler((j) => delete j.modelo.herdaDe)).toEqual({ ok: false, erro: "o modelo não diz de qual modelo ele vem" });
     expect(ler((j) => (j.modelo.dataDaRevisao = "31/02/2026"))).toEqual({ ok: false, erro: "a data da revisão do modelo precisa estar no formato dia/mês/ano" });
     expect(ler((j) => (j.modelo.valores.texto.tamanho = { valor: "99 pt", origem: "x" }))).toMatchObject({ ok: false, erro: expect.stringContaining("o valor de “tamanho” em “texto” está estragado") });
-    expect(ler((j) => (j.modelo.valores.inexistente = {}))).toEqual({ ok: false, erro: "o modelo está estragado: o elemento “inexistente” não existe neste Apud" });
+    expect(ler((j) => (j.modelo.valores.inexistente = {}))).toEqual({ ok: false, erro: "o modelo está estragado: o elemento “inexistente” não existe nesta versão do programa" });
     expect(ler((j) => (j.modelo.valores.citacoes = { "estilo csl": { valor: "apa.csl", origem: "x", situacao: "desligada" } }))).toEqual({
       ok: false,
       erro: "o modelo está estragado: “estilo csl” tem efeito nas citações e não pode ficar desligada",

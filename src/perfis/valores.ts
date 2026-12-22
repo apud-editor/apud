@@ -182,7 +182,7 @@ export function opcao(...valores: string[]): TipoValor {
         return {
           ok: false,
           erro:
-            `“${regra}” só aceita “${valores[0]}”, que é como o Apud aplica esta regra. ` +
+            `“${regra}” só aceita “${valores[0]}”, que é como o programa aplica esta regra. ` +
             `Outro valor exige mudar o programa; anote o pedido e fale com quem programa.`,
         };
       }
@@ -343,7 +343,7 @@ export function destaque(): TipoValor {
           return {
             ok: false,
             erro:
-              `“${p}” não é um destaque que o Apud conheça, em “${regra}”. ` +
+              `“${p}” não é um destaque que o programa conheça, em “${regra}”. ` +
               `Use ${listarComE(PARTES_DO_DESTAQUE)} (pode juntar com vírgula) ou “normal”.`,
           };
         }

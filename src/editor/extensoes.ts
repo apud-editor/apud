@@ -974,15 +974,15 @@ export function extensoesDoApud(
       placeholder: ({ node, pos, editor }) => {
         switch (node.type.name) {
           case "heading":
-            return titulos.numera(node.attrs.level) ? "Título (o número, o Apud põe sozinho)" : "Título. Para numerar, escreva o número antes: 1.1 Contexto";
+            return titulos.numera(node.attrs.level) ? "Título (o número entra sozinho)" : "Título. Para numerar, escreva o número antes: 1.1 Contexto";
           case NO_DO_TITULO_DA_ILUSTRACAO:
-            return "Título (o número, como “Figura 1”, o Apud põe sozinho)";
+            return "Título (o número, como “Figura 1”, entra sozinho)";
           case NO_DA_FONTE_DA_ILUSTRACAO:
             return "Fonte: de onde vem (ou marque “Elaborado pelo próprio autor”)";
           case NO_DA_NOTA_DA_ILUSTRACAO:
             return "Nota (opcional)";
           case NO_DA_PARTE:
-            return "Título (a letra, como “A”, o Apud põe sozinho)";
+            return "Título (a letra, como “A”, entra sozinha)";
           case NO_DA_PALAVRA_DO_TERMO:
             return "Termo";
           case NO_DA_DEFINICAO:

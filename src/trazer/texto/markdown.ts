@@ -318,7 +318,7 @@ class LeitorDeMarkdown {
     if (!url) return comTitulo({ tipo: "figura", descricao: alt || "imagem sem endereço" });
     if (url.startsWith("data:")) {
       const imagem = imagemDeDados(url);
-      return comTitulo({ tipo: "figura", ...(imagem ? { imagem } : {}), descricao: alt || (imagem ? "imagem" : "imagem que o Apud não abre") });
+      return comTitulo({ tipo: "figura", ...(imagem ? { imagem } : {}), descricao: alt || (imagem ? "imagem" : "imagem que o programa não abre") });
     }
     if (caminhoDoEndereco(url) === null) return comTitulo({ tipo: "figura", descricao: `${nome || alt || url} (está na internet)` });
     const arquivo = acharNoApoio(this.contexto.apoio, this.pasta, url);
@@ -333,7 +333,7 @@ class LeitorDeMarkdown {
     const formato = formatoDosBytes(bytes);
     if (!formato) {
       const doNome = formatoDaImagem("", arquivo.caminho);
-      return comTitulo({ tipo: "figura", descricao: `${caminho} (${doNome === "pdf" ? "um PDF, que a figura não aceita" : "formato que o Apud não abre"})` });
+      return comTitulo({ tipo: "figura", descricao: `${caminho} (${doNome === "pdf" ? "um PDF, que a figura não aceita" : "formato que o programa não abre"})` });
     }
     return comTitulo({ tipo: "figura", imagem: { bytes, formato, nome: nomeDoCaminho(arquivo.caminho) }, descricao: caminho });
   }

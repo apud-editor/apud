@@ -29,7 +29,7 @@ export type OQueFazerComOAviso = { tipo: "mostrar"; texto: string } | { tipo: "t
  */
 const MOTIVOS: Array<[RegExp, string]> = [
   // A primeira: a mensagem dela traz dentro a de outro erro.
-  [/cópia do arquivo de antes/i, "O Apud não conseguiu guardar a cópia do arquivo de antes da conversão, e só grava por cima dele depois de guardá-la."],
+  [/cópia do arquivo de antes/i, "O programa não conseguiu guardar a cópia do arquivo de antes da conversão, e só grava por cima dele depois de guardá-la."],
   [/somente leitura/i, "O arquivo está marcado como “Somente leitura”."],
   [/não está mais na pasta|não foi encontrado|não está mais lá/i, "O arquivo não está mais na pasta: ele, ou a pasta, foi apagado, renomeado ou levado para outro lugar."],
   [/não deu permissão/i, "O Windows não deu permissão para gravar o arquivo."],

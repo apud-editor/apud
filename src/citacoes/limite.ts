@@ -77,12 +77,12 @@ export function avisoDeLimite(trechos: Trecho[], indice: number, limite: Limite)
     const n = palavrasDe(passagem);
     if (n < limite.apartirDe) return null;
     return aviso(
-      `o trecho citado tem ${n} palavras. A norma pede citação em bloco a partir de ${limite.apartirDe}. Digite / e escolha “Citação longa” se quiser trocar (o Apud não troca sozinho).`,
+      `o trecho citado tem ${n} palavras. A norma pede citação em bloco a partir de ${limite.apartirDe}. Digite / e escolha “Citação longa” se quiser trocar (a troca não é automática).`,
     );
   }
   const linhas = Math.ceil((passagem.length + 2) / CARACTERES_POR_LINHA);
   if (linhas <= limite.ate) return null;
   return aviso(
-    `o trecho citado ocupa cerca de ${linhas} linhas. A norma pede citação longa (bloco recuado, sem aspas) acima de ${limite.ate} linhas. Digite / e escolha “Citação longa” se quiser trocar (o Apud não troca sozinho).`,
+    `o trecho citado ocupa cerca de ${linhas} linhas. A norma pede citação longa (bloco recuado, sem aspas) acima de ${limite.ate} linhas. Digite / e escolha “Citação longa” se quiser trocar (a troca não é automática).`,
   );
 }

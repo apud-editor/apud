@@ -135,7 +135,7 @@ describe("a lista de trabalhos sem ler tudo (B-M2)", () => {
     });
     const linhas = await lista.linhas();
     expect(linhas.map((l) => [l.arquivo, l.erro ?? "abre"]).sort()).toEqual([
-      ["A.apud", "o arquivo não é um .apud válido (o Apud não conseguiu lê-lo)"],
+      ["A.apud", "o arquivo não é um .apud válido (não deu para lê-lo)"],
       ["B.apud", "abre"],
     ]);
   });

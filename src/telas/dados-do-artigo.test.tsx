@@ -76,14 +76,14 @@ describe("Configurações › Dados: a natureza em outro idioma (3n-4d)", () => 
 
   it("em português, a explicação de sempre: o Apud monta a frase", () => {
     const frase = natureza({ ...dadosVazios(), tipo: "tcc" });
-    expect(frase).toContain("Deixe em branco: o Apud monta a frase");
+    expect(frase).toContain("Deixe em branco: o programa monta a frase");
     expect(frase).not.toContain("só monta esta frase em português");
   });
 
   it("em outro idioma, a explicação diz que o Apud não monta a frase, no lugar da de sempre", () => {
     for (const idioma of ["en", "es", "fr", "it", "de"]) {
       const frase = natureza({ ...dadosVazios(), tipo: "tcc", idioma });
-      expect(frase).toContain("O Apud só monta esta frase em português. Em outro idioma, escreva a sua; em branco, ela não sai.");
+      expect(frase).toContain("Esta frase só é montada em português. Em outro idioma, escreva a sua; em branco, ela não sai.");
       expect(frase).not.toContain("Deixe em branco: o Apud monta a frase");
       act(() => raiz?.unmount());
       raiz = undefined;

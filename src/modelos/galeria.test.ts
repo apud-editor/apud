@@ -83,7 +83,7 @@ describe("os nomes", () => {
   it("recusa o vazio, o de um modelo do Apud e o de outro modelo da pessoa (sem ligar para maiúsculas)", () => {
     const apud = ["Em branco", "ABNT", "APA"];
     expect(problemaDoNome("  ", apud, [])).toMatch(/Escreva/);
-    expect(problemaDoNome("abnt", apud, [])).toMatch(/modelo do Apud/);
+    expect(problemaDoNome("abnt", apud, [])).toMatch(/modelo que vem pronto/);
     expect(problemaDoNome("revista  x", apud, ["Revista X"])).toMatch(/já tem/);
     expect(problemaDoNome("Revista X", apud, ["Revista X"], "Revista X")).toBeUndefined();
     expect(problemaDoNome("Revista Z", apud, ["Revista X"])).toBeUndefined();

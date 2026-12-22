@@ -14,7 +14,7 @@ describe("a nota do estilo: neste estilo não muda nada", () => {
   it("as regras que só o estilo da ABNT do Apud lê: com outro estilo, a nota; no da ABNT, nada", () => {
     for (const regra of ["referências, destaque do título", "referências, sem local", "referências, sem editora", "referências, sem local e editora"]) {
       expect(notaDoEstilo(regra, "abnt.csl")).toBeUndefined();
-      expect(notaDoEstilo(regra, "apa.csl")).toBe("Neste estilo, não muda nada: só o estilo da ABNT do Apud lê esta regra.");
+      expect(notaDoEstilo(regra, "apa.csl")).toBe("Neste estilo, não muda nada: só o estilo da ABNT que vem no programa lê esta regra.");
       expect(notaDoEstilo(regra, "revista-x.csl")).toMatch(/^Neste estilo, não muda nada/);
     }
     // O et al. da ABNT: na chamada vale sempre; na lista, só no estilo dela.
@@ -30,7 +30,7 @@ describe("a nota do estilo: neste estilo não muda nada", () => {
     const apa = carregarModelo("apa.txt");
     const linhas = painelDoElemento(apa, apa, "citacoes", undefined, "APA").secoes[0].abas.montagem.concat(painelDoElemento(apa, apa, "citacoes", undefined, "APA").secoes[0].abas.opções);
     const destaque = linhas.find((l) => l.propriedade === "referências, destaque do título");
-    expect(destaque?.nota).toBe("Neste estilo, não muda nada: só o estilo da ABNT do Apud lê esta regra.");
+    expect(destaque?.nota).toBe("Neste estilo, não muda nada: só o estilo da ABNT que vem no programa lê esta regra.");
     const abnt = carregarModelo("abnt.txt");
     const daAbnt = painelDoElemento(abnt, abnt, "citacoes", undefined, "ABNT").secoes[0];
     const todas = [...daAbnt.abas.montagem, ...daAbnt.abas.opções, ...daAbnt.abas.aparência];

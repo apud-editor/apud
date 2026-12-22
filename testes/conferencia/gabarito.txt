@@ -2523,28 +2523,28 @@ Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 == Referências ==
 - Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Lima et al., 2018, p. 4)”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “(Lima et al., 2018, p. 4)”. Para voltar ao automático, abra a citação.
 --- APA, no Word
 (o mesmo texto do PDF)
 --- ABNT numérica (entre parênteses)
 Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 == REFERÊNCIAS ==
 - 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(1, p. 4)”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “(1, p. 4)”. Para voltar ao automático, abra a citação.
 --- ABNT numérica (entre parênteses), no Word
 (o mesmo texto do PDF)
 --- ABNT numérica (entre colchetes)
 Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 == REFERÊNCIAS ==
 - 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “[1, p. 4]”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “[1, p. 4]”. Para voltar ao automático, abra a citação.
 --- ABNT numérica (entre colchetes), no Word
 (o mesmo texto do PDF)
 --- ABNT numérica (sobrescrito)
 Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 == REFERÊNCIAS ==
 - 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “¹, p. ⁴”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “¹, p. ⁴”. Para voltar ao automático, abra a citação.
 --- ABNT numérica (sobrescrito), no Word
 (o mesmo texto do PDF)
 --- ABNT com o Vancouver
@@ -2563,7 +2563,7 @@ Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 Texto[nota: (Lima; Costa; Reis, 2018, p. 4, *passim*).].
 == REFERÊNCIAS ==
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “LIMA; COSTA; REIS, 2018. p. 4.”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “LIMA; COSTA; REIS, 2018. p. 4.”. Para voltar ao automático, abra a citação.
 --- ABNT em notas, no Word
 (o mesmo texto do PDF)
 
@@ -3346,49 +3346,49 @@ Texto[nota: Garcia, 2015, p. 7.] e[nota: Garcia, 2015.].
 Texto Ver SILVA, 2019, p. 15, *passim*.
 == REFERÊNCIAS ==
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
 --- ABNT, no Word
 (o mesmo texto do PDF)
 --- APA
 Texto Ver SILVA, 2019, p. 15, *passim*.
 == Referências ==
 - Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
 --- APA, no Word
 (o mesmo texto do PDF)
 --- ABNT numérica (entre parênteses)
 Texto Ver SILVA, 2019, p. 15, *passim*.
 == REFERÊNCIAS ==
 - 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(1, p. 15)”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “(1, p. 15)”. Para voltar ao automático, abra a citação.
 --- ABNT numérica (entre parênteses), no Word
 (o mesmo texto do PDF)
 --- ABNT numérica (entre colchetes)
 Texto Ver SILVA, 2019, p. 15, *passim*.
 == REFERÊNCIAS ==
 - 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “[1, p. 15]”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “[1, p. 15]”. Para voltar ao automático, abra a citação.
 --- ABNT numérica (entre colchetes), no Word
 (o mesmo texto do PDF)
 --- ABNT numérica (sobrescrito)
 Texto Ver SILVA, 2019, p. 15, *passim*.
 == REFERÊNCIAS ==
 - 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “¹, p. ¹⁵”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “¹, p. ¹⁵”. Para voltar ao automático, abra a citação.
 --- ABNT numérica (sobrescrito), no Word
 (o mesmo texto do PDF)
 --- ABNT com o Vancouver
 Texto Ver SILVA, 2019, p. 15, *passim*.
 == REFERÊNCIAS ==
 - 1. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
 --- ABNT com o Vancouver, no Word
 (o mesmo texto do PDF)
 --- ABNT com o IEEE
 Texto Ver SILVA, 2019, p. 15, *passim*.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o programa escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
 --- ABNT com o IEEE, no Word
 (o mesmo texto do PDF)
 --- ABNT em notas

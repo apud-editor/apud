@@ -21,8 +21,8 @@ describe("o bloco de dados do alto (A-D20)", () => {
     const lido = lerOCabecalho(yaml);
     expect(performance.now() - antes).toBeLessThan(500);
     expect(lido.dados).toMatchObject({ titulo: "Um título", autores: ["Ana Souza"] });
-    // O que o Apud não tem aparece na conferência, com o texto curto.
-    const avisos = lido.avisos.filter((a) => a.rotulo === "Dado do alto do arquivo que o Apud não tem");
+    // O que o programa não tem aparece na conferência, com o texto curto.
+    const avisos = lido.avisos.filter((a) => a.rotulo === "Dado do alto do arquivo que o programa não tem");
     expect(avisos.length).toBeGreaterThan(0);
     for (const a of avisos) expect((a.detalhe ?? "").length).toBeLessThanOrEqual(160);
   });
