@@ -34,6 +34,13 @@ O registro da parte pode dizer "subiu para a 33", mas nenhum documento de orient
 
 ## Antes de abrir o PR (obrigatório)
 Faça o commit de tudo e rode `npm run conferir-tudo`. Ele roda, na ordem, os mesmos passos do check "Testes" do GitHub mais o build, para no primeiro que falhar e, quando todos passam, grava a marca do commit testado (`.conferir-tudo-ok`, fora do git). A lista dos passos mora em `scripts/conferir-tudo.mjs`, e só lá.
+- **Quanto testar** (decisão do Francisco, 22/12/2026):
+  - durante o trabalho, rode só os testes do que mudou;
+  - no fim, com tudo pronto e no commit (os documentos também), rode o `conferir-tudo` uma vez. Se falhar, corrija e rode de novo;
+  - não repita um teste que passou se nada mudou depois dele, e não faça medições ou comparações que ninguém pediu;
+  - a conferência das telas no Chrome também é uma vez, no fim, e só nas telas novas ou mexidas;
+  - **sem limite** quando a mudança pode perder ou estragar arquivos da pessoa (os casos em que o merge espera o "sim") ou quando o erro é difícil de repetir: confira o quanto for preciso.
+- **Achou outra coisa para melhorar no caminho?** Anote em `documentos/pendencias.md`, conte no PR e não faça nesta parte.
 - **O gancho:** o `.claude/settings.json` liga um gancho (`.claude/hooks/antes-do-pr.mjs`) que barra a abertura do PR (`gh pr create` ou `gh api repos/…/pulls`, o jeito das sessões na nuvem) se a marca não existir, se for de outro commit ou se houver mudanças sem commit. Ele não roda teste: só lê a marca. Nunca crie a marca à mão.
 - Se mudar o que o check "Testes" roda (`.github/workflows/testes.yml`), ponha o mesmo passo no `scripts/conferir-tudo.mjs`: um teste avisa se faltar.
 - **Todo erro corrigido ganha um teste** que falharia sem a correção.
@@ -56,7 +63,12 @@ Todo PR leva, junto com o código:
 ## PRs e merge
 - Um PR por parte (ou subparte), a partir do `main` atualizado.
 - Se um PR depende de outro e o de baixo já entrou, refazer o de cima sobre o `main` e rodar tudo de novo antes do merge.
-- O Claude faz o merge só depois do "sim" do Francisco **e** com os testes verdes. Ele sempre pergunta antes.
+- **O Claude faz o merge sozinho** quando o `npm run conferir-tudo` passou e o check "Testes" do GitHub está verde (decisão do Francisco, 22/12/2026).
+- **Espera o "sim" do Francisco** só quando a mudança pode perder ou estragar arquivos da pessoa:
+  - muda o formato ou a conversão do .apud, da biblioteca ou do `.apudmodelo`;
+  - muda o código que grava, apaga, move ou substitui arquivos da pessoa.
+
+  Nesse caso, deixe o PR pronto e diga, em linguagem simples, o que poderia se perder, o que foi testado e o que falta conferir. Enquanto espera, siga com o que não depende dele. Na dúvida se a mudança entra aqui, ela entra.
 - **Cada merge chega logo ao computador do Francisco** (o canal de teste), e só ele libera uma versão para as pessoas, pelo botão "Liberar versão" (`documentos/consulta/atualizacoes.md`).
 - **Mudança em `.github/workflows` vai em destaque no PR, com o motivo:** essas receitas publicam o que o programa instala.
 
@@ -71,6 +83,8 @@ Todo PR leva, junto com o código:
   - **A área de clique de todo botão tem no mínimo 24 × 24 px (M-76),** mesmo que o desenho seja menor: o que falta vira uma área transparente em volta (`src/estilo/area-de-clique.css`). Para conferir, `node scripts/medir-areas-de-clique.mjs` (com o `npm run dev` ligado) mede tudo no Chrome.
   - O Claude decide sozinho e conta no PR: pequenos ajustes, como espaçamentos, tamanhos e estados que a ficha não mostra.
   - O Claude pergunta antes: disposição, elemento importante, cor, tipografia, ícone, logo, animação ou o jeito de uma funcionalidade. Para animação ou ícone, mostra GIFs das opções.
+  - **Antes de mostrar opções de desenho,** o Claude critica o próprio trabalho como um designer exigente (parece protótipo? conversa com o resto do Apud? dá para entender rápido?) e corrige, no máximo duas vezes. Mostra só 2 ou 3 opções acabadas, e diz qual recomenda (decisão do Francisco, 22/12/2026).
+  - **Quando o Francisco manda um print marcado,** o que não está marcado fica como está.
   - O que for aprovado e valer para as próximas telas entra na ficha do sistema de design e nos documentos.
   - A marca vale pelo kit v3, "tinta e mel" (a regra em `documentos/consulta/v2-marca-revisao.md`, seção "A regra da marca, kit v3"), não pelo protótipo. Os ícones do programa e do .apud saem dos roteiros `scripts/icone-do-programa.ts` e `scripts/icone-do-trabalho.ts`.
   - Em decisões de UX/UI, o Claude diz o que tomou das referências do Francisco: iA Writer, Bear, Ulysses, Notion, Obsidian e Zotero (`documentos/consulta/v2-ux-referencias.md`).
@@ -81,8 +95,9 @@ Todo PR leva, junto com o código:
 
 ## Modelo (Opus ou Sonnet)
 O Francisco escolhe o modelo; o Claude não troca sozinho. No início de cada parte, o Claude diz qual basta (a linha da parte no plano já indica). Se a conversa estiver no Opus e o Sonnet bastar, avisa para trocar.
-- **Opus:** arquitetura e planejamento, o conversor para Typst, os motores de citação e de referências, os modelos de norma, o exportador para Word, a interpretação das normas, erros difíceis e tudo o que pode perder ou corromper arquivos (formato do .apud, conversão de arquivos antigos).
-- **Sonnet:** telas, textos da interface, testes, configuração, instalador, pequenas correções e documentação.
+- **Opus:** arquitetura e planejamento, o conversor para Typst, os motores de citação e de referências, os modelos de norma, o exportador para Word, a interpretação das normas, erros difíceis e tudo o que pode perder ou corromper arquivos (formato do .apud, conversão de arquivos antigos) e o desenho de telas (criar opções, esboços, ler prints e imagens).
+- **Sonnet:** telas já decididas, textos da interface, testes, configuração, instalador, pequenas correções e documentação.
+- **O desenho não vai mais para o Fable** (decisão do Francisco, 22/12/2026): vai para o Opus. As menções ao Fable no plano são de partes já feitas.
 - Na dúvida, começar pelo Sonnet. Se ele travar ou errar duas vezes na mesma coisa, passar para o Opus.
 - Tarefas isoladas e bem definidas, durante uma parte no Opus, podem ir para um agente com Sonnet, desde que isso economize de verdade. Para tarefas pequenas não vale, porque cada agente começa do zero.
 
