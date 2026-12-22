@@ -495,7 +495,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     10. **Word** (R9c, W29): exportar em Word e abrir Propriedades › Detalhes do arquivo: "Autores" diz os autores do trabalho.
     11. **O resto** (R9a): arrastar dois parágrafos pela alça (vão juntos); exportar com uma citação de obra apagada ("1 citação aponta para uma obra apagada · Ver"); abrir um trabalho antigo e voltar à lista (a "Última edição" não muda); apagar um trabalho de teste: "foi para a Lixeira do Windows" (R9d), e a miniatura sai de `Arquivos do Apud\Prévias`.
 63. **A etapa 10 inteira (R10a e R10b), o kit "tinta e mel"**, com o instalador da tag `teste-NNN` que o `main` criou depois do merge da R10b (o número está em "Sobre o Apud" e na aba Releases do GitHub; ele tem as duas partes). O que mudou está em `documentos/estado/R10a.md` e `R10b.md`. **O Windows guarda os ícones antigos por um tempo:** se algum continuar azul, reinicie o computador e olhe de novo.
-    1. **O ícone do programa:** ver o item 65 (a R10d deixou o ícone maior).
+    1. **O ícone do programa:** ver o item 65 (as proporções da R10g).
     2. **Um arquivo .apud no Explorador** (Documentos › Apud): a folha clara com o canto dobrado e o favo de mel, em "Ícones grandes" e em "Detalhes".
     3. **O logo:** passar o mouse em cima do favo no alto à esquerda: o favo vira página, com as linhas de mel e a abelha de tinta (branca no tema escuro).
     4. **Exportar um PDF** e ver o carregando: as linhas de mel e a abelha escrevendo.
@@ -503,7 +503,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     6. **As pastas:** as que eram âmbar ficaram Mel, e as que eram petróleo, Azul. No "⋯" de uma pasta, as seis cores novas.
     7. **No tema escuro,** a prévia dos cartões em Trabalhos: o carregando pequeno aparece sobre a folha branca.
 
-65. **O ícone do programa maior (R10d)** (`documentos/estado/R10d.md`): instalar por cima e ver o ícone maior, a folha clara com o favo de mel quase até a beira, na barra de tarefas (com o Apud aberto e fechado), no menu Iniciar e na área de trabalho, nos temas claro e escuro do Windows. **O Windows guarda os ícones antigos por um tempo:** se continuar o de antes, reinicie o computador; se ainda assim o da barra de tarefas não mudar, desafixe e afixe de novo.
+65. **O ícone do programa, com as proporções novas (R10d e R10g)** (`documentos/estado/R10g.md`): atualizar o programa e ver, na barra de tarefas (com ele aberto e fechado), no menu Iniciar e na área de trabalho, nos temas claro e escuro do Windows, a folha do tamanho do quadrado do Claude e o favo com folga em volta. **O Windows guarda os ícones antigos por um tempo:** se continuar o de antes, reinicie o computador; se ainda assim o da barra de tarefas não mudar, desafixe e afixe de novo.
 
 64. **O cabeçalho e o fundo (R10c)** (o passo a passo está em `documentos/estado/R10c.md`, "A conferir no Windows"):
     1. Num trabalho, ver o nome, o selo e os menus: "Exportar…" e o modo foco ficam na linha dos menus, embaixo dos botões da janela (–, □, ✕), e nada encosta neles.

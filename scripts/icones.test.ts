@@ -71,23 +71,29 @@ describe("o ícone do programa", () => {
       expect(svg).toContain('fill="#4a3a10"');
       expect(svg).not.toContain("stroke=");
     }
-    expect(svgGrandeOuMedio("grande")).toContain("translate(512 504) scale(1.13) translate(-512 -517)");
-    expect(svgGrandeOuMedio("medio")).toContain("translate(512 504) scale(1.13) translate(-512 -517)");
+    expect(svgGrandeOuMedio("grande")).toContain("translate(512 505) scale(0.99) translate(-512 -517)");
+    expect(svgGrandeOuMedio("medio")).toContain("translate(512 504) scale(0.99) translate(-512 -517)");
     expect(svgGrandeOuMedio("medio")).toContain('r="58.4"');
   });
 
-  it("R10d: a folha ocupa ao menos 96% do quadro (100% no pequeno) e o favo ao menos 82%", () => {
+  it("R10g: a folha ocupa ao menos 99% do quadro (100% no pequeno) e o favo, de 72% a 76% da folha", () => {
+    const proporcao = (favo: number, folha: number) => {
+      expect(favo / folha).toBeGreaterThanOrEqual(0.72);
+      expect(favo / folha).toBeLessThanOrEqual(0.76);
+    };
     for (const qual of ["grande", "medio"] as const) {
       const svg = svgGrandeOuMedio(qual);
-      const folha = Number(/<rect x="14" y="8" width="(\d+)"[^>]*fill="#fffdf7"/.exec(svg)?.[1]);
-      expect(folha / 1024).toBeGreaterThanOrEqual(0.96);
+      const folha = Number(/<rect x="\d+" y="\d+" width="(\d+)"[^>]*fill="#fffdf7"/.exec(svg)?.[1]);
+      expect(folha / 1024).toBeGreaterThanOrEqual(0.99);
       const escala = Number(/scale\(([\d.]+)\)/.exec(svg)?.[1]);
-      expect((CAIXA_DO_FAVO.largura * escala) / 1024).toBeGreaterThanOrEqual(0.82);
+      proporcao(CAIXA_DO_FAVO.largura * escala, folha);
     }
     const p = svgPequeno();
-    expect(p).toContain('<rect width="16" height="15" rx="3.5" fill="#fffdf7"/>');
-    expect(14 / 16).toBeGreaterThanOrEqual(0.82); // o favo vai de x=1 a x=15
-    expect(p).toContain("M1 8h14v2H1z");
+    const folha = Number(/<rect width="(\d+)"[^>]*fill="#fffdf7"/.exec(p)?.[1]);
+    expect(folha / 16).toBe(1);
+    // As linhas do favo e a abelha: cada retângulo é um "Mx yhL" no desenho.
+    const retangulos = [...p.matchAll(/M(\d+) \d+h(\d+)/g)].map((m) => [Number(m[1]), Number(m[1]) + Number(m[2])]);
+    proporcao(Math.max(...retangulos.map((r) => r[1])) - Math.min(...retangulos.map((r) => r[0])), folha);
   });
 
   it("montarIco e montarIcns guardam o que recebem", () => {
