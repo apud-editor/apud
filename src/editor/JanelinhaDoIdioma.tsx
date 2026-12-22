@@ -10,7 +10,6 @@ import { noPonto } from "../pecas/posicao";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 import type { EstadoDaMarcaDoIndice } from "./edicao-do-termo";
 import type { TrechoDoIdioma } from "./idioma-na-tela";
-import { Teclas } from "./Teclas";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 
 interface Props {
@@ -71,7 +70,6 @@ export default function JanelinhaDoIdioma({ estado, ancora, aoEscolher, aoTirar,
             </Botao>
           </div>
         )}
-        <Teclas className="arroba-teclas" dicas={[["↑ ↓", "escolhe"], ["Enter", "marca"], ["Esc", "fecha"]]} />
       </div>
     </Janelinha>
   );

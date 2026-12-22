@@ -452,19 +452,6 @@ export default function JanelinhaDaCitacao({
               aoFechar={voltarDaLista}
               busca={{ rotulo: "Buscar por autor ou título", dica: "Autor ou título" }}
               emPalco
-              rodape={
-                <p className="arroba-teclas">
-                  <span className="teclas-par">
-                    <kbd>↑ ↓</kbd> escolher
-                  </span>
-                  <span className="teclas-par">
-                    <kbd>Enter</kbd> {escolhendo === "nova" ? "acrescentar" : "trocar"}
-                  </span>
-                  <span className="teclas-par">
-                    <kbd>Esc</kbd> voltar
-                  </span>
-                </p>
-              }
             />
             {referencias.length === 0 && biblioteca.length === 0 && <p className="citar-apoio">Você ainda não cadastrou nenhuma obra.</p>}
             {erro && <p className="citar-erro">{erro.mensagem}</p>}

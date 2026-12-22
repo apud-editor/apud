@@ -11,10 +11,10 @@ import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
 import { nomeNaLista, resumoDaReferencia } from "../referencias/lista";
 import { resumosComDistintivo } from "../referencias/distintivo";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
+import { Teclas, type DicaDeTecla } from "../pecas/Teclas";
 import { noPonto } from "../pecas/posicao";
 import { ControleDoArroba, formaDoNomeDigitado, MAXIMO_DA_BIBLIOTECA, type EstadoDoArroba, type ItemDoArroba } from "./arroba";
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
-import { Teclas } from "./Teclas";
 import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
 
 /** O endereço sem o "https://", cortado para caber na linha da lista. */
@@ -132,22 +132,26 @@ export function ListaDoArroba({ controle, previa, referenciaDaNota, nomeDaNorma 
   const haObras = estado.itens.some((i) => i.tipo === "obra" || i.tipo === "identificador");
   const restantes = estado.itens.find((i): i is Extract<ItemDoArroba, { tipo: "restantes" }> => i.tipo === "restantes");
   const itens = itensDoMenu(estado, controle, distintivos);
-  const dicas: [string, string][] =
+  // Só o que a pessoa não adivinha (R11d): as setas, o Enter que só escolhe e o Esc ficam sem dica.
+  const dicas: DicaDeTecla[] =
     controle.modo === "outra-obra"
-      ? [["↑ ↓", "escolher"], ["Enter", "acrescentar"], ["Esc", "fechar"]]
+      ? []
       : estado.soOAno
-        ? [["↑ ↓", "escolher"], ["Enter", "inserir só o ano"], ["Esc", "fechar"]]
-        : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", nomeCompletoDigitado(estado) ? "nome completo no texto" : "autor na frase"], ["-@", "só o ano"], ["Esc", "fechar"]];
-  const rodape = (
-    <>
-      {!haObras ? (
-        <p className="arroba-aviso">{estado.totalDeObras === 0 && controle.lerBiblioteca().length === 0 ? "Você ainda não cadastrou nenhuma obra." : "Nenhuma obra com esse nome. Continue escrevendo para seguir como texto."}</p>
-      ) : null}
-      {restantes ? <p className="arroba-aviso">e mais {restantes.quantas}: continue digitando para achar a obra</p> : null}
-      <NaNorma estado={estado} nomeDaNorma={nomeDaNorma} previa={previa} referenciaDaNota={referenciaDaNota} />
-      <Teclas className="arroba-teclas" dicas={dicas} />
-    </>
-  );
+        ? [["Enter", "inserir só o ano"]]
+        : [["Enter", "inserir"], [["Shift", "Enter"], nomeCompletoDigitado(estado) ? "nome completo no texto" : "autor na frase"], ["-@", "só o ano"]];
+  // O pé (e o traço dele) só existe quando tem o que mostrar.
+  const temNaNorma = estado.itens[estado.selecionado]?.tipo === "obra";
+  const rodape =
+    !haObras || restantes || temNaNorma || dicas.length ? (
+      <>
+        {!haObras ? (
+          <p className="arroba-aviso">{estado.totalDeObras === 0 && controle.lerBiblioteca().length === 0 ? "Você ainda não cadastrou nenhuma obra." : "Nenhuma obra com esse nome. Continue escrevendo para seguir como texto."}</p>
+        ) : null}
+        {restantes ? <p className="arroba-aviso">e mais {restantes.quantas}: continue digitando para achar a obra</p> : null}
+        <NaNorma estado={estado} nomeDaNorma={nomeDaNorma} previa={previa} referenciaDaNota={referenciaDaNota} />
+        <Teclas dicas={dicas} />
+      </>
+    ) : undefined;
   return (
     <Menu
       papel="lista"

@@ -1,7 +1,7 @@
 import { type PreviaDaCitacao } from "./previa-da-citacao";
 import { idiomaDoTexto, seguirIdiomaDoTexto } from "./idioma-do-texto";
 import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
-import { Teclas } from "./Teclas";
+import { Tecla, Teclas } from "../pecas/Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
@@ -1611,7 +1611,6 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
     });
   });
   if (estado.semAlvos || itens.length === 0) itens.unshift({ tipo: "item", id: "sem-alvos", rotulo: "O texto ainda não tem figuras nem tabelas", detalhe: "Insira uma para poder apontar para ela.", desativado: true, aoEscolher: () => {} });
-  const dicas: [string, string][] = estado.modo === "trocar" ? [["↑ ↓", "escolher"], ["Enter", "trocar"], ["Esc", "fechar"]] : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Esc", `fechar (ou digite ${SINAL_DA_REFERENCIA} no texto)`]];
   return (
     <Menu
       papel="lista"
@@ -1620,11 +1619,11 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
       itens={itens}
       ancora={ancora}
       aoFechar={() => controle.fechar()}
-      // 440, e não 340 (R9b, W14): a largura pedida agora vale (antes a lista crescia com o texto), e com 340 o pé das
-      // teclas quebrava a linha. 440 cabe o pé numa linha só, como antes.
+      // 440, e não 340 (R9b, W14): a largura pedida agora vale (antes a lista crescia com o texto).
       largura={440}
       escolhaNoTexto
-      rodape={<Teclas className="arroba-teclas" dicas={dicas} />}
+      // Só quem abriu pelo menu aprende o sinal; nas outras vezes o pé não existe (R11d).
+      rodape={estado.peloMenu ? <Teclas dicas={[[SINAL_DA_REFERENCIA, "abre esta lista no texto"]]} /> : undefined}
     />
   );
 }
@@ -1649,10 +1648,12 @@ function AvisoDeCitacao({ controle }: { controle: ControleDoReconhecimento }) {
         }}
       >
         <Botao variante="comum" altura={28} tabIndex={-1}>
-          <kbd className="citar-dica__tecla">Tab</kbd> transformar em citação
+          <Tecla>Tab</Tecla> transformar em citação
         </Botao>
       </span>
-      <span className="citar-dica__apoio">Esc deixa como texto</span>
+      <span className="citar-dica__apoio">
+        <Tecla>Esc</Tecla> deixa como texto
+      </span>
     </div>
   );
 }
@@ -1670,7 +1671,7 @@ function DicaOutraObra({ posicao, aoClicar }: { posicao: Posicao; aoClicar: () =
         </Botao>
       </span>
       <span className="citar-dica__apoio">
-        ou digite <kbd className="citar-dica__tecla">;</kbd>
+        ou digite <Tecla>;</Tecla>
       </span>
     </div>
   );

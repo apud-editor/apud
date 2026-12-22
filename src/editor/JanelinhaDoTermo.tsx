@@ -11,7 +11,7 @@ import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { Janelinha } from "../pecas/Janelinha";
 import { noPonto } from "../pecas/posicao";
 import type { EstadoDaMarcaDoIndice } from "./edicao-do-termo";
-import { Teclas } from "./Teclas";
+import { Teclas } from "../pecas/Teclas";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 import type { DadosDoTermo } from "./termo-do-indice";
 
@@ -109,7 +109,7 @@ export default function JanelinhaDoTermo({ estado, ancora, aoAplicar, aoTirar, a
             </Botao>
           </span>
         </div>
-        <Teclas className="arroba-teclas" dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
+        <Teclas dicas={[["Enter", "salva"], ["Esc", "fecha sem salvar"]]} />
       </div>
     </Janelinha>
   );

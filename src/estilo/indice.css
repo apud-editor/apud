@@ -21,6 +21,7 @@
 @import "./pecas-janela.css";
 @import "./pecas-aviso.css";
 @import "./pecas-dica.css";
+@import "./pecas-teclas.css";
 
 /* A etapa 6: as telas refeitas. */
 @import "./moldura.css";
