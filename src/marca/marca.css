@@ -12,6 +12,11 @@
   color: var(--logo); /* o nome usa currentColor */
 }
 
+/* A palavra "editor" embaixo do nome (R12b): na cor do texto de apoio, nunca em mel. */
+.mk-editor {
+  fill: var(--texto-2);
+}
+
 .mk-linha {
   fill: var(--mel);
 }

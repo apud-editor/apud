@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 
 import { semMovimento } from "../tema/movimento";
-import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
+import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DE_EDITOR, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL, PE_DE_EDITOR } from "./desenho";
 
 /**
  * Marca do Apud (kit v2, 01/12/2026) em SVG "de verdade" (não imagem): as
@@ -10,13 +10,16 @@ import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGI
  * cima, as linhas se alinham num parágrafo (`LINHAS_DA_PAGINA`) e a abelha vai
  * para o fim da última; ao sair, tudo volta a ser favo.
  *
- * - `Logo`: a versão horizontal, o favo e o nome "apud" (Painel, assistente,
- *   "Sobre o Apud"). O nome é desenho, nunca texto digitado, e não leva ponto:
- *   o ponto mora no favo (é a abelha).
+ * - `Logo`: a versão horizontal, o favo e o nome "apud" (o alto da tela de
+ *   início e a janela "Sobre o Apud Editor"). O nome é desenho, nunca texto
+ *   digitado, e não leva ponto: o ponto mora no favo (é a abelha). Com
+ *   `comEditor` (R12b), a palavra "editor" entra embaixo do nome, à direita: só
+ *   nas versões grandes do logo (hoje, o "Sobre"), nunca no alto do programa.
  * - `Simbolo`: só o favo (cabeçalho do editor).
  *
  * Cores (etapa 10, o kit "tinta e mel"): favo em mel (`--mel`); nome e
- * abelha, junto do favo, na cor da logo (tinta; branco no escuro).
+ * abelha, junto do favo, na cor da logo (tinta; branco no escuro); a palavra
+ * "editor", na cor do texto de apoio (`--texto-2`).
  *
  * A animação acontece quando o elemento de fora com a classe `mk-gatilho`
  * recebe o mouse ou o foco do teclado, e não acontece para quem pediu menos
@@ -63,15 +66,19 @@ function propsDeAcessibilidade(titulo: string) {
   };
 }
 
-export function Logo({ altura, titulo = "apud" }: PropsDaMarca) {
+/** `altura` é a do favo e do nome: com a palavra "editor", o desenho ganha embaixo o espaço dela. */
+export function Logo({ altura, comEditor = false, titulo = comEditor ? "Apud Editor" : "apud" }: PropsDaMarca & { comEditor?: boolean }) {
   const c = LOGO_HORIZONTAL.caixa;
-  const estilo: CSSProperties = { height: altura, width: (altura * c.largura) / c.altura };
+  const alturaDaCaixa = comEditor ? PE_DE_EDITOR - c.y : c.altura;
+  const escala = altura / c.altura;
+  const estilo: CSSProperties = { height: alturaDaCaixa * escala, width: c.largura * escala };
   return (
-    <svg className="mk-logo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} {...propsDeAcessibilidade(titulo)}>
+    <svg className="mk-logo" viewBox={`${c.x} ${c.y} ${c.largura} ${alturaDaCaixa}`} style={estilo} {...propsDeAcessibilidade(titulo)}>
       <g className="mk-favo" transform={LOGO_HORIZONTAL.favo}>
         <Favo />
       </g>
       <path className="mk-nome" transform={LOGO_HORIZONTAL.nome} fill="currentColor" fillRule="evenodd" d={LETRAS_DO_NOME} />
+      {comEditor && <path className="mk-editor" d={LETRAS_DE_EDITOR} />}
     </svg>
   );
 }
