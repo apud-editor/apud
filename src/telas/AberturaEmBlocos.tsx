@@ -174,15 +174,20 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   aberturaAtual.current = abertura;
   // Desfazer redesenha os blocos (os textos longos só leem o que está escrito quando aparecem).
   const [versao, setVersao] = useState(0);
+  const avisarPassos = () => focoNaAbertura.passos(historico.current.podeDesfazer, historico.current.podeRefazer);
   const aoMudar = (fazer: (a: Abertura) => Abertura, redesenhar: boolean, grupo?: string) =>
     aoMudarDeFora((a) => {
       const novo = fazer(a);
-      if (novo !== a) historico.current.guardar({ abertura: a, dados: dadosAtuais.current }, grupo);
+      if (novo !== a) {
+        historico.current.guardar({ abertura: a, dados: dadosAtuais.current }, grupo);
+        avisarPassos();
+      }
       aberturaAtual.current = novo;
       return novo;
     }, redesenhar);
   const aoMudarDados = (d: DadosDoTrabalho) => {
     historico.current.guardar({ abertura: aberturaAtual.current, dados: dadosAtuais.current }, "dados");
+    avisarPassos();
     dadosAtuais.current = d;
     aoMudarDadosDeFora(d);
   };
@@ -195,6 +200,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     }, true);
     const d = (destino as ReturnType<HistoricoDaAbertura["desfazer"]>)?.dados;
     if (!destino) return;
+    avisarPassos();
     setAjustes(null);
     if (d && d !== dadosAtuais.current) {
       dadosAtuais.current = d;
@@ -423,7 +429,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
         const cartao = alvo.closest<HTMLElement>("[data-chave]");
         // O TipTap guarda o editor no elemento do campo: o negrito e o itálico da barra valem nele.
         const campo = (alvo.closest(".ProseMirror") as (HTMLElement & { editor?: EditorTipTap }) | null)?.editor ?? null;
-        focoNaAbertura.pôr({ nome: cartao?.dataset.etiqueta ?? "Abertura", campo, desfazer: desfazerDaBarra, refazer: refazerDaBarra });
+        focoNaAbertura.pôr({ nome: cartao?.dataset.etiqueta ?? "Abertura", campo, desfazer: desfazerDaBarra, refazer: refazerDaBarra, podeDesfazer: historico.current.podeDesfazer, podeRefazer: historico.current.podeRefazer });
         setSelecionado(cartao?.dataset.chave ?? null);
       } else if (alvo.closest(".folha")) {
         // O foco voltou ao texto: a barra volta a ser a do texto.

@@ -57,8 +57,13 @@ export function contagemDaTela(e: EntradaDaTela): Contagem {
 
 const numero = (n: number) => n.toLocaleString("pt-BR");
 
-/** "8.430 palavras", "1 palavra" ou, com um trecho selecionado, "120 de 8.430 palavras". */
-export function textoDaBarra(palavras: number, selecionadas: number | null): string {
-  const rotulo = palavras === 1 ? "palavra" : "palavras";
-  return selecionadas ? `${numero(selecionadas)} de ${numero(palavras)} ${rotulo}` : `${numero(palavras)} ${rotulo}`;
+/**
+ * "8.430 palavras", "1 palavra" ou, com um trecho selecionado, "120 de 8.430 palavras". Um trecho só fora do Texto (num
+ * apêndice, por exemplo) não é parte do total: "40 palavras escolhidas".
+ */
+export function textoDaBarra(palavras: number, escolhidas: { noTexto: number; fora: number } | null): string {
+  const rotulo = (n: number) => (n === 1 ? "palavra" : "palavras");
+  if (escolhidas?.noTexto) return `${numero(escolhidas.noTexto)} de ${numero(palavras)} ${rotulo(palavras)}`;
+  if (escolhidas?.fora) return `${numero(escolhidas.fora)} ${rotulo(escolhidas.fora)} ${escolhidas.fora === 1 ? "escolhida" : "escolhidas"}`;
+  return `${numero(palavras)} ${rotulo(palavras)}`;
 }

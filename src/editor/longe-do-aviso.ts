@@ -25,3 +25,9 @@ export function quantoRolarPorCausaDoAviso(aviso: Caixa | null, cursor: Caixa, t
   if (cursor.bottom <= aviso.top - FOLGA_DO_AVISO || cursor.top >= aviso.bottom) return 0;
   return Math.ceil(cursor.bottom - (aviso.top - FOLGA_DO_AVISO));
 }
+
+/** R14b: a folga embaixo do cursor, três ou quatro linhas: o texto sobe antes de a linha que se escreve chegar ao pé. */
+export const FOLGA_EMBAIXO_DO_CURSOR = 96;
+
+/** A margem de baixo da rolagem do editor: a folga de sempre, ou a do aviso, se ele pede mais. */
+export const margemDeBaixo = (porCausaDoAviso: number) => Math.max(FOLGA_EMBAIXO_DO_CURSOR, porCausaDoAviso);
