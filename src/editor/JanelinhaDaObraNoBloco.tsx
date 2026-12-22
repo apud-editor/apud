@@ -167,7 +167,7 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar, ao
   }, [etapa]);
 
   return (
-    <Janelinha nome="Referência da obra" titulo="Referência da obra" ancora={ancora} largura={440} devolverFoco={devolverFoco} aoFechar={fecharSemGravar}>
+    <Janelinha nome="Referência da obra" titulo="Referência da obra" aoRolar="escrever" ancora={ancora} largura={440} devolverFoco={devolverFoco} aoFechar={fecharSemGravar}>
       <div
         ref={corpo}
         className="citar-janelinha citar-da-citacao"

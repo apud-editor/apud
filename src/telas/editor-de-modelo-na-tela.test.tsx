@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // O Editor de modelo refeito (R6l), inteiro, sem navegador: o cabeçalho, o índice (com os assuntos, os números e "Só o que
-// mudou"), as regras em cartões, o rodapé, "Descartar", as janelas de salvar e de sair, e o "usado em N trabalhos".
+// mudou"), as regras em cartões, o rodapé, "Cancelar" e "Fechar", as janelas de salvar e de sair, e o "usado em N trabalhos".
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -64,7 +64,7 @@ async function abrirEmUso() {
 async function mudarOCitacaoLonga() {
   clicar(item("Citação longa"));
   await esperar(100);
-  escolherNaLista(document.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="recuo à esquerda"] input')!, "2 cm");
+  escolherNaLista(document.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="recuo à esquerda"] .ap-campo__entrada')!, "2 cm");
   await esperar(100);
 }
 
@@ -78,8 +78,10 @@ describe("o cabeçalho do Editor de modelo", () => {
     expect(cab.textContent).not.toContain("ainda não salvo");
     expect(cab.textContent).not.toContain("por salvar");
     expect(rodape()).toBe("Nada por salvar");
-    // Sem mudança, “Descartar” e “Salvar” esperam.
-    expect(botao("Descartar", cab)?.disabled).toBe(true);
+    // Sem mudança, “Salvar” espera, e o botão ao lado se chama “Fechar” (R14f).
+    expect(botao("Fechar", cab)?.disabled).toBe(false);
+    expect(botao("Cancelar", cab)).toBeFalsy();
+    expect(botao("Descartar", cab)).toBeFalsy();
     expect(botao("Salvar modelo", cab)?.disabled).toBe(true);
   });
 
@@ -196,15 +198,21 @@ describe("o índice e a largura da janela (R6l: o índice, o texto e as regras n
   });
 });
 
-describe("mudar, descartar, salvar e sair", () => {
-  it("“Descartar” volta ao modelo salvo e zera a conta", async () => {
+describe("mudar, cancelar, salvar e sair", () => {
+  it("“Fechar” sai direto quando nada mudou; com mudanças, ele é “Cancelar” e pergunta antes (R14f)", async () => {
     await abrir();
+    const cab = () => document.querySelector(".em-cabecalho")!;
+    clicar(botao("Fechar", cab()));
+    expect(saiu).toBe(1);
+    saiu = 0;
     await mudarOCitacaoLonga();
-    expect(botao("Descartar")?.disabled).toBe(false);
-    clicar(botao("Descartar"));
+    expect(botao("Fechar", cab())).toBeFalsy();
+    clicar(botao("Cancelar", cab()));
     await esperar(100);
-    expect(rodape()).toBe("Nada por salvar");
-    expect(botao("Descartar")?.disabled).toBe(true);
+    expect(saiu).toBe(0);
+    expect(document.body.textContent).toContain("Sair sem salvar?");
+    clicar(botao("Sair sem salvar"));
+    expect(saiu).toBe(1);
   });
 
   it("o Ctrl+Z desfaz a regra mudada fora do texto (um desfazer só, R6k-2), e a conta e o índice voltam", async () => {

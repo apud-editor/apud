@@ -290,7 +290,7 @@ function JanelinhaDoOutroIdioma({
     aoPor(rotulos);
   };
   return (
-    <Janelinha nome="Resumo em outro idioma" titulo="Resumo em outro idioma" ancora={ancora} largura={340} devolverFoco={ancora} aoFechar={aoFechar}>
+    <Janelinha nome="Resumo em outro idioma" titulo="Resumo em outro idioma" aoRolar="ficar" ancora={ancora} largura={340} devolverFoco={ancora} aoFechar={aoFechar}>
       <form
         className="jx-corpo"
         onSubmit={(ev) => {

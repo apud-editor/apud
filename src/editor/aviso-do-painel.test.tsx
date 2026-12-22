@@ -54,15 +54,26 @@ describe("o aviso de fora da norma no Editor de modelo (pendência 4)", () => {
     );
   }
 
-  it("a frase “o modelo sai da norma neste ponto” aparece uma vez só: na linha, e não também na faixa do alto", () => {
+  it("“o modelo sai da norma neste ponto” só se lê na dica do nome, que o Tab alcança: nem na linha, nem na faixa do alto (R14f)", () => {
     act(() => raiz.render(createElement(NoEditorDeModelo)));
-    const espacoAntes = div.querySelector<HTMLInputElement>("input[id^='pc-titulos-espa']");
+    const espacoAntes = div.querySelector<HTMLInputElement>(".ap-campo__entrada[id^='pc-titulos-espa']");
     expect(espacoAntes).not.toBeNull();
+    const nome = () => espacoAntes!.closest(".pc-linha")!.querySelector<HTMLElement>(".pc-rotulo")!;
+    expect(nome().hasAttribute("tabindex")).toBe(false);
     escolherNaLista(espacoAntes!, "2 linhas");
     const aviso = "o modelo sai da norma neste ponto";
-    expect(div.textContent!.split(aviso).length - 1).toBe(1);
+    expect(div.textContent).not.toContain(aviso);
     expect(div.querySelector(".pc-aviso")).toBeNull();
-    expect(espacoAntes!.closest(".pc-linha")!.querySelector(".pc-fora")?.textContent).toContain(aviso);
+    expect(nome().dataset.dica).toContain(aviso);
+    expect(nome().tabIndex).toBe(0);
+  });
+
+  it("“Voltar ao da …” fica com o nome da regra e “na …: …”, e não embaixo do campo (R14f)", () => {
+    act(() => raiz.render(createElement(NoEditorDeModelo)));
+    const espacoAntes = div.querySelector<HTMLInputElement>(".ap-campo__entrada[id^='pc-titulos-espa']");
+    escolherNaLista(espacoAntes!, "2 linhas");
+    const doNome = espacoAntes!.closest(".pc-linha")!.querySelector(".pc-rotulo-linha")!;
+    expect(Array.from(doNome.children).map((e) => (e.hasAttribute("data-voltar") ? "voltar" : e.className))).toEqual(["pc-rotulo", "pc-fora-na-norma", "voltar"]);
   });
 });
 

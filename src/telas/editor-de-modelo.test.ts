@@ -175,7 +175,7 @@ describe("o que o modelo muda, contado pelo que difere do modelo de cima (R6l)",
       expect(elementosAlterados(abnt, porCimaDe(abnt, atual)).has(e), e).toBe(true);
     }
     expect(feitas).toBeGreaterThanOrEqual(3);
-    // Descartar: a tela recomeça do salvo.
+    // Sair sem salvar: a tela recomeça do salvo.
     expect(mudancasNaoSalvas(salvo, salvo)).toEqual([]);
   });
 });

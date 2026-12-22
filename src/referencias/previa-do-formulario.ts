@@ -271,6 +271,8 @@ export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: Per
     sem.delete(k);
     pedir(`sem:${k}`, sem);
     pedir(`so:${k}`, ehNome(k) ? [k] : [...nomes, k]);
+    // A lei que não veio de uma publicação (R14f): "Quem publicou" só sai sem o Diário Oficial, que as outras amostras têm.
+    if (tipo === "lei" && !ehNome(k)) pedir(`solta:${k}`, [k]);
   }
   // O caso do tipo: a obra mínima de cada um dos outros casos.
   const outrosCasos = casosDoTipo(tipo).filter((c) => c !== casoDaConta);
@@ -303,7 +305,8 @@ export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: Per
     const semOCampo = texto(`sem:${k}`);
     const soOCampo = texto(`so:${k}`);
     const referencia = texto(ehNome(k) ? "minima" : "com-nomes");
-    if ((semOCampo !== undefined && semOCampo !== texto("completa")) || (soOCampo !== undefined && referencia !== undefined && soOCampo !== referencia)) mostrados.add(k);
+    const solta = texto(`solta:${k}`);
+    if ((solta !== undefined && solta !== texto("minima")) || (semOCampo !== undefined && semOCampo !== texto("completa")) || (soOCampo !== undefined && referencia !== undefined && soOCampo !== referencia)) mostrados.add(k);
   }
   const minima = texto("minima");
   if (minima !== undefined && outrosCasos.some((c) => texto(`caso:${c}`) !== undefined && texto(`caso:${c}`) !== minima)) mostrados.add("caso");

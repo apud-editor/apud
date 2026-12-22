@@ -152,3 +152,62 @@ describe("o que falta e o que foi ignorado (R11b)", () => {
     expect("ignorados" in semAsMarcas(marcada, ["autor", "paginas"])).toBe(false);
   });
 });
+
+// ---------------------------------------------------------------------------
+// R14f: a etiqueta só aparece quando falta mesmo. Um caso para cada linha da tabela do pedido, nas duas normas.
+
+describe("o que não falta por causa dos outros dados da obra (R14f)", () => {
+  const brasil = [{ instituicao: "Brasil" }] as Referencia["autores"];
+  const obra = (r: Partial<Referencia>) => ({ id: "x", autores: [{ sobrenome: "Silva", prenomes: "Ana" }], titulo: "Um título", data: { ano: 2019 }, ...r }) as Referencia;
+  const lei = (r: Partial<Referencia> = {}) => obra({ tipo: "lei", autores: brasil, titulo: "Lei nº 10.216, de 6 de abril de 2001", ementa: "Dispõe sobre a proteção.", ...r } as Partial<Referencia>);
+  const naAbnt = async (r: Referencia) => (await oQueFaltaNaObra(r, NORMAS[0][1])).faltam.map((d) => d.chave);
+  const DE_ONDE_SAIU = ["cidade", "editora", "publicacao.titulo", "publicacao.subtitulo", "publicacao.cidade", "publicacao.volume", "publicacao.numero", "paginas"];
+
+  for (const [nome, estilo] of NORMAS) {
+    const faltam = async (r: Referencia) => (await oQueFaltaNaObra(r, estilo)).faltam.map((d) => d.chave);
+    it(`${nome}: a lei com endereço não pede de onde saiu`, async () => {
+      expect(await faltam(lei({ url: "https://www.planalto.gov.br/l10216" }))).toEqual([]);
+      const comPublicacao = lei({ url: "https://www.in.gov.br/1", publicacao: { titulo: "Diário Oficial da União" } } as Partial<Referencia>);
+      for (const k of DE_ONDE_SAIU) expect(await faltam(comPublicacao), k).not.toContain(k);
+    });
+    it(`${nome}: a lei com a publicação não pede “Cidade”, “Quem publicou” nem o volume dela`, async () => {
+      const doDiario = await faltam(lei({ publicacao: { titulo: "Diário Oficial da União" } } as Partial<Referencia>));
+      for (const k of doDiario) expect(["publicacao.cidade", "publicacao.numero", "paginas"]).toContain(k);
+    });
+    it(`${nome}: a lei sem endereço e sem publicação não pede os campos do Diário Oficial`, async () => {
+      for (const k of await faltam(lei())) expect(["cidade", "editora"]).toContain(k);
+    });
+    it(`${nome}: onde o rótulo diz “se houver”, o autor não falta; nos outros, falta`, async () => {
+      for (const tipo of ["noticia", "rede-social", "verbete", "filme-e-video", "documento-sonoro"] as const) expect(await faltam(obra({ tipo, autores: [] })), tipo).not.toContain("autor");
+      for (const tipo of ["livro", "artigo", "lei", "site"] as const) expect(await faltam(obra({ tipo, autores: [] })), tipo).toContain("autor");
+    });
+    it(`${nome}: o volume e o número só faltam quando os dois estão vazios`, async () => {
+      const artigo = (publicacao: object) => obra({ tipo: "artigo", paginas: "1-9", publicacao: { titulo: "Revista", cidade: "São Paulo", ...publicacao } } as Partial<Referencia>);
+      expect(await faltam(artigo({ volume: "3" }))).toEqual([]);
+      expect(await faltam(artigo({ numero: "2" }))).toEqual([]);
+      expect(await faltam(artigo({}))).toEqual(["publicacao.volume", "publicacao.numero"]);
+    });
+    it(`${nome}: a tese não pede o total de folhas`, async () => {
+      expect(await faltam(obra({ tipo: "tese" }))).not.toContain("folhas");
+    });
+  }
+
+  it("ABNT: a lei do Diário Oficial pode ter falta de cidade, número e páginas dele; a sem nada, de “Cidade” e “Quem publicou”", async () => {
+    expect(await naAbnt(lei({ publicacao: { titulo: "Diário Oficial da União" } } as Partial<Referencia>))).toEqual(["publicacao.cidade", "publicacao.numero", "paginas"]);
+    expect(await naAbnt(lei())).toEqual(["cidade", "editora"]);
+  });
+  it("ABNT: a Constituição não pede ementa; as outras leis pedem", async () => {
+    const url = "https://www.planalto.gov.br/c";
+    for (const titulo of ["Constituição da República Federativa do Brasil de 1988", "[Constituição (1988)]. Constituição da República"]) expect(await naAbnt(lei({ titulo, ementa: undefined, url }))).toEqual([]);
+    expect(await naAbnt(lei({ ementa: undefined, url }))).toEqual(["ementa"]);
+  });
+  it("ABNT: a cidade da revista e a do jornal não faltam com endereço ou DOI; sem eles, faltam", async () => {
+    const artigo = (r: Partial<Referencia>) => obra({ tipo: "artigo", paginas: "1-9", publicacao: { titulo: "Revista", volume: "3" }, ...r } as Partial<Referencia>);
+    expect(await naAbnt(artigo({}))).toEqual(["publicacao.cidade"]);
+    expect(await naAbnt(artigo({ doi: "10.1000/x" }))).toEqual([]);
+    expect(await naAbnt(artigo({ url: "https://revista.br/1" }))).toEqual([]);
+    const noticia = obra({ tipo: "noticia", publicacao: { titulo: "Jornal do Litoral" } } as Partial<Referencia>);
+    expect(await naAbnt(noticia)).toContain("publicacao.cidade");
+    expect(await naAbnt({ ...noticia, url: "https://jornal.br/1" } as Referencia)).toEqual([]);
+  });
+});

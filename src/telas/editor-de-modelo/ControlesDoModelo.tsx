@@ -26,7 +26,7 @@ const daOuDo = (nome: string) => (nome === "Em branco" ? "do" : "da");
  */
 function LinhaDoCartao({ id, rotulo, naDeCima, nomeDeCima, children }: { id: string; rotulo: string; naDeCima?: string; nomeDeCima: string; children: ReactNode }) {
   return (
-    <div className="pc-linha" data-diferente={naDeCima !== undefined ? "" : undefined}>
+    <div className="pc-linha" data-diferente={naDeCima !== undefined ? "" : undefined} data-largo="">
       <div className="pc-rotulo-linha">
         <label htmlFor={id} className="pc-rotulo">
           {rotulo}
@@ -151,6 +151,7 @@ function CampoDaInstituicao({ campo, rotulo, valor, deCima, nomeDeCima, aoMudar 
         id={id}
         rotulo={rotulo}
         value={rascunho}
+        quebra
         placeholder={deCima ?? "vazio: o trabalho preenche"}
         onChange={setRascunho}
         onBlur={() => rascunho.trim() !== valor && aoMudar(rascunho.trim())}

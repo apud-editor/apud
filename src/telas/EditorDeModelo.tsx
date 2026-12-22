@@ -3,7 +3,7 @@
 //
 // A tela é a do trabalho (TelaDoTrabalho, com `edicao`): o texto de exemplo com a barra de formatar, a Abertura, o ⚙ de cada
 // bloco, as regras do bloco à direita (PainelCompleto, em cartões) e a Prévia no lugar delas, pelo ícone. Aqui ficam o
-// cabeçalho ("Modelo: Univali", "Editando", "Vem de ABNT · usado em 5 trabalhos", Descartar e Salvar), o índice "Regras do
+// cabeçalho ("Modelo: Univali", "Editando", "Vem de ABNT · usado em 5 trabalhos", Cancelar e Salvar), o índice "Regras do
 // modelo" na gaveta da esquerda (editor-de-modelo/IndiceDasRegras.tsx), o pé e o salvar: "Salvar modelo" grava uma revisão nova
 // (os trabalhos que usam o modelo recebem o aviso "o modelo mudou"). Um modelo do Apud não se edita: desde a R11a, "Novo
 // modelo…" cria o modelo da pessoa antes, com nome, e só então o Editor abre nele (antes abria uma cópia sem nome, que se
@@ -175,7 +175,7 @@ function EditorAberto({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [janela, setJanela] = useState<"salvar" | "sair" | "estilo" | null>(null);
-  // Sobe a cada "Descartar" e "Salvar": o Ctrl+Z das regras recomeça dali (R6k-2).
+  // Sobe a cada "Salvar": o Ctrl+Z das regras recomeça dali (R6k-2).
   const [marco, setMarco] = useState(0);
   /** O Ctrl+Z (R6k-2) devolve o modelo de antes. */
   const porModelo = (m: Modelo): ModeloResolvido => {
@@ -197,7 +197,7 @@ function EditorAberto({
     }
   };
 
-  /** "Descartar" e "Salvar": a tela recomeça do modelo salvo, e o Ctrl+Z não volta às regras de antes (R6k-2). */
+  /** "Salvar": a tela recomeça do modelo salvo, e o Ctrl+Z não volta às regras de antes (R6k-2). */
   const recomecar = (m: Modelo) => {
     atualAgora.current = m;
     setAtual(m);
@@ -269,7 +269,7 @@ function EditorAberto({
   // Uma atualização do programa não fecha com o modelo por salvar (R12c): ele só se salva pela janela.
   const porSalvar = useRef(false);
   porSalvar.current = naoSalvas.length > 0;
-  useEffect(() => registrarImpedimento(() => (porSalvar.current ? "o modelo aberto tem mudanças por salvar; salve ou descarte" : null)), []);
+  useEffect(() => registrarImpedimento(() => (porSalvar.current ? "o modelo aberto tem mudanças por salvar; salve ou saia sem salvar" : null)), []);
 
   const cabecalho = (
     <header className="md-cabecalho em-cabecalho" data-tauri-drag-region>
@@ -296,9 +296,8 @@ function EditorAberto({
         )}
         <span className="md-cabecalho__resto" data-tauri-drag-region />
         <span className="em-acoes">
-          <Botao disabled={!naoSalvas.length} onClick={() => recomecar(edicao.salvo)} data-dica="Desfaz as mudanças desde a última vez que o modelo foi salvo">
-            Descartar
-          </Botao>
+          {/* R14f: com mudanças, pergunta antes ("Sair sem salvar?"); sem nada por salvar, só volta aos modelos. */}
+          <Botao onClick={sair}>{naoSalvas.length ? "Cancelar" : "Fechar"}</Botao>
           <Botao variante="principal" disabled={!naoSalvas.length} onClick={pedirOSalvar}>
             Salvar modelo
           </Botao>

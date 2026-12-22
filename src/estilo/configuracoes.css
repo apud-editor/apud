@@ -238,58 +238,73 @@
   justify-content: flex-end;
   min-width: 0;
 }
-:is(.cfg-conteudo, .pc[data-do-modelo]) .pc-linha > .pc-nota,
-:is(.cfg-conteudo, .pc[data-do-modelo]) .pc-linha > .pc-fora {
+:is(.cfg-conteudo, .pc[data-do-modelo]) .pc-linha > .pc-nota {
   grid-column: 1 / -1;
 }
 :is(.cfg-conteudo, .pc[data-do-modelo]) .pc-linha[data-controle="chave"] {
   display: grid;
 }
-/* Os campos com lista e os campos de texto têm a mesma largura; o valor se escreve direto neles. Na coluna do Editor de modelo
-   (440 px), um pouco mais estreitos, para o nome da regra caber em menos linhas. */
+/* Os campos com lista e os campos de texto têm a mesma largura; o valor se escreve direto neles. */
 :is(.cfg-conteudo, .pc[data-do-modelo]) .pc-controle .ap-campo,
 :is(.cfg-conteudo, .pc[data-do-modelo]) .pc-controle .pc-lista-personalizar {
   width: 200px;
 }
+/* A coluna do Editor de modelo (R14f; 340 px na janela estreita): as medidas, as quantidades, a entrelinha e o liga e desliga
+   ficam à direita, com o campo de 128 px. As linhas com palavras (`data-largo`: listas de opções, botões com texto, texto
+   escrito) descem para baixo do nome e ocupam a largura toda. O que ainda não couber quebra em mais linhas, inteiro. */
 .pc[data-do-modelo] .pc-controle .ap-campo,
 .pc[data-do-modelo] .pc-controle .pc-lista-personalizar {
-  width: 176px;
+  width: 128px;
 }
-/* Na coluna estreita, o "Voltar ao da ABNT" desce para baixo do nome, para o nome não ficar espremido entre ele e o controle. */
 .pc[data-do-modelo] .pc-linha {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .pc[data-do-modelo] .pc-linha > .pc-controle {
   grid-column: 2;
-  grid-row: 1;
 }
-.pc[data-do-modelo] .pc-linha:has(> [data-voltar]) > .pc-controle {
-  grid-row: 1 / span 2;
+.pc[data-do-modelo] .pc-rotulo,
+.pc[data-do-modelo] .pc-fora-na-norma {
+  overflow-wrap: anywhere;
 }
-.pc[data-do-modelo] .pc-linha > [data-voltar] {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
+/* "Voltar ao da APA" embaixo do nome, junto de "na APA: duplo". A folga do botão sai para a letra se alinhar com a do nome. */
+.pc[data-do-modelo] .pc-rotulo-linha > [data-voltar] {
+  height: auto;
+  min-height: var(--altura-24);
   margin-left: calc(var(--esp-8) * -1);
+  color: var(--texto);
+  font-size: var(--letra-apoio);
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
 }
-/* As escolhas com palavras são largas para a coluna: o controle desce para uma linha sua,
-   embaixo do nome, e o "Voltar" fica à direita do nome. Os quatro ícones do alinhamento cabem ao lado. */
-/* A linha com o controle embaixo do nome ganha respiro: um espaço entre os dois e um pouco mais embaixo, antes da divisória. */
-.pc[data-do-modelo] .pc-linha:has(.ap-escolha__opcao:not([data-so-icone])) {
-  row-gap: var(--esp-8);
+.pc[data-do-modelo] .pc-linha[data-largo] {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--esp-6);
   padding-block: var(--esp-12) var(--esp-16);
 }
-.pc[data-do-modelo] .pc-linha:has(.ap-escolha__opcao:not([data-so-icone])) > .pc-controle {
-  grid-column: 1 / -1;
+.pc[data-do-modelo] .pc-linha[data-largo] > .pc-controle {
+  grid-column: 1;
   grid-row: 2;
   justify-self: stretch;
   justify-content: flex-start;
 }
-.pc[data-do-modelo] .pc-linha:has(.ap-escolha__opcao:not([data-so-icone])) > [data-voltar] {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  margin-left: 0;
+.pc[data-do-modelo] .pc-linha[data-largo] .pc-controle :is(.ap-campo, .pc-lista-personalizar) {
+  width: 100%;
+}
+.pc[data-do-modelo] .pc-linha[data-largo] .pc-controle .pc-destaque {
+  align-items: flex-start;
+}
+/* A folga do interruptor sai, para "Como no título" começar embaixo do nome. */
+.pc[data-do-modelo] .pc-linha[data-largo] .pc-destaque > .ap-interruptor {
+  margin-left: calc(var(--esp-8) * -1);
+}
+.pc[data-do-modelo] .pc-linha[data-largo] .ap-escolha {
+  flex-wrap: wrap;
+}
+.pc[data-do-modelo] .pc-linha[data-largo] .ap-escolha__opcao {
+  height: auto;
+  min-height: calc(var(--altura-32) - 6px);
+  white-space: normal;
 }
 :is(.cfg-conteudo, .pc[data-do-modelo]) .pc-controle .pc-destaque {
   justify-content: flex-end;

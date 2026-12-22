@@ -32,18 +32,55 @@ export interface OQueFalta {
   ignorados: DadoQueFalta[];
 }
 
+/** O campo da obra já está escrito? */
+const tem = (f: Formulario, chave: ChaveDoCampo) => f.texto[chave].trim() !== "";
+/** Os campos da lei que são da publicação de onde ela veio (o Diário Oficial). */
+const DA_PUBLICACAO_DA_LEI: ReadonlySet<ChaveDoCampo> = new Set<ChaveDoCampo>(["publicacao.titulo", "publicacao.subtitulo", "publicacao.cidade", "publicacao.volume", "publicacao.numero", "paginas"]);
+/** Destes, os que podem faltar quando a lei veio mesmo de uma publicação. */
+const PEDIDOS_DA_PUBLICACAO_DA_LEI: ReadonlySet<ChaveDoCampo> = new Set<ChaveDoCampo>(["publicacao.cidade", "publicacao.numero", "paginas"]);
+
+/**
+ * O campo está vazio, mas os outros dados DESTA obra o dispensam (R14f; `fazFalta` só olha o tipo):
+ * - a lei: com endereço, nada de onde ela saiu falta; com o nome da publicação, só a cidade, o número e as páginas dela
+ *   podem faltar; sem um nem outro, a cidade e quem publicou. A Constituição não tem ementa;
+ * - o volume e o número: só faltam quando os dois estão vazios;
+ * - a cidade da revista ou do jornal: não falta no que se lê na internet;
+ * - o total de folhas da tese é complementar.
+ */
+function dispensado(f: Formulario, chave: ChaveDoCampo): boolean {
+  if ((chave === "publicacao.volume" && tem(f, "publicacao.numero")) || (chave === "publicacao.numero" && tem(f, "publicacao.volume"))) return true;
+  const naInternet = tem(f, "url") || tem(f, "doi");
+  switch (f.tipo) {
+    case "lei": {
+      if (chave === "ementa") return /^\[?constituição(?!\p{L})/iu.test(f.texto.titulo.trim());
+      const daPublicacao = DA_PUBLICACAO_DA_LEI.has(chave);
+      if (!daPublicacao && chave !== "cidade" && chave !== "editora") return false;
+      if (naInternet) return true;
+      return tem(f, "publicacao.titulo") ? !PEDIDOS_DA_PUBLICACAO_DA_LEI.has(chave) : daPublicacao;
+    }
+    case "artigo":
+    case "noticia":
+      return chave === "publicacao.cidade" && naInternet;
+    case "tese":
+      return chave === "folhas";
+    default:
+      return false;
+  }
+}
+
 const nomeVazio = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim());
 
 /**
  * O que falta na obra, com o que o modelo mostra (`mostrados`, de `camposMostrados`). Um campo de texto falta quando não é
  * raro, o modelo o mostra, ele faz falta no tipo (`fazFalta`) e está vazio; as páginas não faltam no artigo com o número
- * eletrônico (o "Número do artigo (sem páginas)", R11b). Um papel falta quando está aberto (ou é essencial no tipo), vazio e
+ * eletrônico (o "Número do artigo (sem páginas)", R11b), e os outros dados da obra podem dispensá-lo (`dispensado`, R14f). O
+ * autor não falta onde o rótulo diz "se houver". Um papel falta quando está aberto (ou é essencial no tipo), vazio e
  * o modelo o mostra; uma data do tipo, quando está vazia e o modelo a mostra.
  */
 export function oQueFalta(f: Formulario, mostrados: ReadonlySet<ChaveMostrada>): OQueFalta {
   const todos: DadoQueFalta[] = [];
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
-  if (f.autores.every(nomeVazio)) todos.push({ chave: "autor", rotulo: descricao.rotuloDosAutores, etiqueta: true });
+  if (f.autores.every(nomeVazio) && !descricao.rotuloDosAutores.includes("se houver")) todos.push({ chave: "autor", rotulo: descricao.rotuloDosAutores, etiqueta: true });
   for (const p of papeisDoTipo(f.tipo, f.subtipo)) {
     const chave = `papel:${p.papel}` as const;
     const linhas = f.papeis[p.papel] ?? (papelEhEssencial(p, f.subtipo) ? [] : undefined);
@@ -51,6 +88,7 @@ export function oQueFalta(f: Formulario, mostrados: ReadonlySet<ChaveMostrada>):
   }
   for (const c of camposDoTipo(f.tipo, f.subtipo)) {
     if (c.raro || !mostrados.has(c.chave) || !fazFalta(f.tipo, c.chave) || f.texto[c.chave].trim()) continue;
+    if (dispensado(f, c.chave)) continue;
     if (c.chave === "paginas" && f.texto.numeroEletronico.trim()) continue;
     todos.push({ chave: c.chave, rotulo: c.rotulo, etiqueta: true, campo: c.chave });
   }

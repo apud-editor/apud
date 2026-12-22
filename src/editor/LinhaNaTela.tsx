@@ -16,6 +16,7 @@ import { ehDestaqueOuPalavra, type LinhaDoPainel } from "../modelos/painel";
 import { soANorma } from "../modelos/excecoes";
 import { COMO_NO_TITULO } from "../modelos/valores";
 import { elementoPeloId } from "../modelos/elementos";
+import { opcaoDoEstilo, useComoNoEstilo, valorDoEstiloNoCampo, type ComoNoEstilo } from "./como-no-estilo";
 import { avisoParaOModelo, type EdicaoDoModelo } from "./edicao-do-modelo";
 import {
   destaqueDepoisDe,
@@ -71,6 +72,10 @@ export function Linha({
   aoVoltar: () => void;
 }) {
   const soLer = linhaSoParaLer(l, modo);
+  // "Como no estilo" (R14f): o campo diz o que o estilo faz, e a frase vai embaixo do nome.
+  const doEstilo = useComoNoEstilo(l);
+  const segueOEstilo = !!doEstilo && valor === doEstilo.frase;
+  const detalheDoEstilo = segueOEstilo && doEstilo.valor && doEstilo.valor !== "lendo" ? doEstilo.valor.detalhe : undefined;
   // No Editor de modelo, um valor que o elemento só segue (do Texto, por exemplo) volta no elemento de onde vem.
   const voltar = !soLer && podeVoltarAoDoModelo(l, modo) && !(edicao && l.onde && l.onde !== l.todosEm);
   const id = `pc-${l.todosEm}-${l.propriedade}`.replace(/[^\w-]+/g, "-");
@@ -97,16 +102,30 @@ export function Linha({
   const dicaDoRotulo =
     [
       soLer && "Esta opção só muda para todos os iguais.",
-      dicaDaNorma,
+      dicaDaNorma ?? (edicao && l.foraDaNorma && !soLer ? avisoParaOModelo(l.foraDaNorma.aviso) : undefined),
+      detalheDoEstilo,
       !edicao && l.nota,
       l.situacao.tipo === "escolha" && !l.foraDaNorma && !soLer ? `A ${l.situacao.norma} oferece: ${l.situacao.opcoes.join(", ").replace(/\.$/, "")}.` : "",
     ]
       .filter(Boolean)
       .join(" ") || undefined;
+  // No Editor de modelo, por que o valor sai da norma ("A APA pede…") só se lê na dica do nome: o Tab também chega nela (R14f).
+  const dicaNoFoco = !!edicao && !!l.foraDaNorma && !soLer;
+  const botaoDeVoltar = voltar && (
+    <Botao
+      variante="quieto"
+      altura={24}
+      data-voltar=""
+      onClick={aoVoltar}
+      data-dica={edicao ? `Volta ao valor ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
+    >
+      {edicao ? `Voltar ao ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : "Voltar ao do modelo"}
+    </Botao>
+  );
   return (
-    <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade} data-diferente={diferente ? "" : undefined} data-controle={controle}>
+    <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade} data-diferente={diferente ? "" : undefined} data-controle={controle} data-largo={edicao && comPalavras(l, controle) ? "" : undefined}>
       <div className="pc-rotulo-linha">
-        <label htmlFor={id} className="pc-rotulo" data-dica={dicaDoRotulo}>
+        <label htmlFor={id} className="pc-rotulo" data-dica={dicaDoRotulo} tabIndex={dicaNoFoco ? 0 : undefined}>
           {rotulo}
         </label>
         {mostrarOrigem && (
@@ -116,33 +135,37 @@ export function Linha({
         )}
         {diferente && (edicao ? doModeloDeCima !== undefined : l.daNorma) && (
           <span className="pc-fora-na-norma" data-dica={edicao ? (l.foraDaNorma ? avisoParaOModelo(l.foraDaNorma.aviso) : dicaDaOrigem) : l.foraDaNorma?.aviso}>
-            na {edicao ? edicao.nomeDeCima : l.daNorma!.norma}: {edicao ? doModeloDeCima : l.daNorma!.texto}
+            na {edicao ? edicao.nomeDeCima : l.daNorma!.norma}: {comOValorDoEstilo((edicao ? doModeloDeCima : l.daNorma!.texto)!, doEstilo)}
           </span>
         )}
+        {segueOEstilo && <span className="pc-fora-na-norma">como no estilo {doEstilo.nome}</span>}
+        {/* No Editor de modelo, "Voltar ao da APA" fica embaixo do nome, junto de "na APA: duplo" (R14f). */}
+        {edicao && botaoDeVoltar}
       </div>
       <div className="pc-controle">
-        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} semCaixa={semCaixa} naJanela={naJanela} soNesteBloco={modo === "este"} aoEscrever={aoEscrever} />
+        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} semCaixa={semCaixa} naJanela={naJanela} soNesteBloco={modo === "este"} doEstilo={doEstilo} quebra={!!edicao || !!doEstilo} aoEscrever={aoEscrever} />
       </div>
       {edicao && exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {edicao && l.nota && <p className="pc-nota pc-nota-da-regra">{l.nota}</p>}
-      {edicao && l.foraDaNorma && !soLer && (
-        <p className="pc-fora" role="note">
-          {avisoParaOModelo(l.foraDaNorma.aviso)}
-        </p>
-      )}
-      {voltar && (
-        <Botao
-          variante="quieto"
-          altura={24}
-          data-voltar=""
-          onClick={aoVoltar}
-          data-dica={edicao ? `Volta ao valor ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
-        >
-          {edicao ? `Voltar ao ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : "Voltar ao do modelo"}
-        </Botao>
-      )}
+      {!edicao && botaoDeVoltar}
     </div>
   );
+}
+
+/** "na APA: como no estilo" também diz o valor: "na APA: como no estilo (iniciais)". */
+function comOValorDoEstilo(texto: string, e: ComoNoEstilo | null): string {
+  if (!e || texto !== e.frase || !e.valor || e.valor === "lendo") return texto;
+  return `${texto} (${e.valor.naLista ?? e.valor.campo})`;
+}
+
+/**
+ * A linha com palavras (R14f): a lista de opções, os botões com texto e o texto escrito descem para baixo do nome, na largura
+ * toda da coluna. As medidas, as quantidades, a entrelinha, o liga e desliga, o destaque e os ícones do alinhamento ficam à direita.
+ */
+function comPalavras(l: LinhaDoPainel, controle: ReturnType<typeof linhasNaTela>[number]["controle"]): boolean {
+  if (controle === "texto" || controle === "lista") return true;
+  if (controle === "botões" || controle === "opções") return !soComIcones(opcoesDaLinha(l));
+  return controle === "destaque" && ehDestaqueOuPalavra(l.tipo);
 }
 
 // ---------------------------------------------------------------------------
@@ -158,6 +181,8 @@ function Controle({
   semCaixa,
   naJanela,
   soNesteBloco,
+  doEstilo,
+  quebra,
   aoEscrever,
 }: {
   l: LinhaDoPainel;
@@ -170,8 +195,18 @@ function Controle({
   naJanela?: boolean;
   /** "Só este": o tamanho e a entrelinha não podem seguir o texto (R6k-3), então "Como no texto" sai da lista. */
   soNesteBloco?: boolean;
+  /** A regra pode ficar com o estilo: a opção "como no estilo" diz o valor (R14f). */
+  doEstilo: ComoNoEstilo | null;
+  /** O valor comprido quebra em mais linhas, no campo e na lista (R14f). */
+  quebra: boolean;
   aoEscrever: (texto: string) => void;
 }) {
+  if (doEstilo) {
+    // As opções da regra ou, quando ela se escreve (o et al., "Disponível em", os meses), a do estilo e as comuns.
+    const comOpcoes = !!l.opcoes?.length;
+    const valores = comOpcoes ? opcoesDaLinha(l) : (valoresComuns(l) ?? [doEstilo.frase, ...(l.propriedade.startsWith("estilo, et al.") ? ET_AL_COMUNS : [])]);
+    return <ListaDeValores id={id} l={l} valores={valores} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar={!comOpcoes} escrevivel={naJanela && !comOpcoes} doEstilo={doEstilo} quebra={quebra} aoEscrever={aoEscrever} />;
+  }
   switch (controle) {
     case "chave": {
       const ligada = valor.trim().toLocaleLowerCase("pt-BR") === "sim";
@@ -183,7 +218,7 @@ function Controle({
     }
     case "espaçamento":
       // Como no Word: uma lista com os espaçamentos comuns e o "Personalizar…" para os outros múltiplos (1,25, 1,75…).
-      return <ListaDeValores id={id} l={l} valores={espacamentosDaLinha(l, soNesteBloco)} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={espacamentosDaLinha(l, soNesteBloco)} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} quebra={quebra} aoEscrever={aoEscrever} />;
     case "botões":
     case "opções": {
       const opcoes = naOrdemDaBarra([...opcoesDaLinha(l)]);
@@ -192,10 +227,10 @@ function Controle({
         // Na tela o nome é o da barra ("ao centro"); o modelo continua gravando "centralizado".
         const linha = l.daNorma ? { ...l, daNorma: { ...l.daNorma, texto: nomeDoAlinhamento(l.daNorma.texto) } } : l;
         return (
-          <ListaDeValores id={id} l={linha} valores={opcoes.map(nomeDoAlinhamento)} valor={nomeDoAlinhamento(valor)} desligado={desligado} diferente={diferente} semCaixa={semCaixa} aoEscrever={(t) => aoEscrever(opcoes.find((o) => nomeDoAlinhamento(o) === t) ?? t)} />
+          <ListaDeValores id={id} l={linha} valores={opcoes.map(nomeDoAlinhamento)} valor={nomeDoAlinhamento(valor)} desligado={desligado} diferente={diferente} semCaixa={semCaixa} quebra={quebra} aoEscrever={(t) => aoEscrever(opcoes.find((o) => nomeDoAlinhamento(o) === t) ?? t)} />
         );
       }
-      return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} quebra={quebra} aoEscrever={aoEscrever} />;
     }
     case "destaque": {
       const partes = partesDoDestaqueNaLinha(l);
@@ -230,18 +265,21 @@ function Controle({
     default: {
       const todas = valoresComuns(l);
       const comuns = todas && soNesteBloco && SEGUEM_O_TEXTO.has(l.propriedade) ? todas.filter((v) => v !== "como no texto") : todas;
-      if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} aoEscrever={aoEscrever} />;
-      return <Campo id={id} l={l} valor={valor} desligado={desligado} diferente={diferente} aoEscrever={aoEscrever} />;
+      if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} quebra={quebra} aoEscrever={aoEscrever} />;
+      return <Campo id={id} l={l} valor={valor} desligado={desligado} diferente={diferente} quebra={quebra} aoEscrever={aoEscrever} />;
     }
   }
 }
+
+/** Os jeitos comuns do et al. por cima do estilo; qualquer outro número se escreve no campo. */
+const ET_AL_COMUNS = ["todos os autores", "a partir de 3 autores", "a partir de 4 autores", "a partir de 7 autores, os 6 primeiros"];
 
 /** Até quatro opções curtas cabem em botões lado a lado, à direita da linha (o resto fica na lista). */
 export const OPCOES_LADO_A_LADO = 4;
 export const LETRAS_LADO_A_LADO = 26;
 export function cabemLadoALado(opcoes: readonly string[]): boolean {
   if (opcoes.length < 2 || opcoes.length > OPCOES_LADO_A_LADO) return false;
-  if (opcoes.every((o) => ICONE_DO_ALINHAMENTO[o.toLocaleLowerCase("pt-BR")])) return true;
+  if (soComIcones(opcoes)) return true;
   return opcoes.reduce((n, o) => n + o.length, 0) <= LETRAS_LADO_A_LADO;
 }
 
@@ -252,6 +290,8 @@ const ICONE_DO_ALINHAMENTO: Record<string, NomeDeIcone> = {
   centralizado: "alinhar-centro",
   "à direita": "alinhar-direita",
 };
+
+const soComIcones = (opcoes: readonly string[]) => opcoes.length > 1 && opcoes.length <= OPCOES_LADO_A_LADO && opcoes.every((o) => ICONE_DO_ALINHAMENTO[o.toLocaleLowerCase("pt-BR")]);
 
 const comMaiuscula = (t: string) => t[0].toLocaleUpperCase("pt-BR") + t.slice(1);
 
@@ -301,6 +341,8 @@ function ListaDeValores({
   semCaixa,
   comPersonalizar,
   escrevivel,
+  doEstilo,
+  quebra,
   aoEscrever,
 }: {
   id: string;
@@ -313,23 +355,28 @@ function ListaDeValores({
   comPersonalizar?: boolean;
   /** Nas Configurações (R6k): o valor se escreve direto no campo, sem o "Personalizar…"; Enter ou sair do campo grava. */
   escrevivel?: boolean;
+  doEstilo?: ComoNoEstilo;
+  quebra?: boolean;
   aoEscrever: (texto: string) => void;
 }) {
   const [aberta, setAberta] = useState(false);
   const [personalizando, setPersonalizando] = useState(false);
-  const [rascunho, setRascunho] = useState(valor);
+  // O que se lê no campo: o valor ou, com a regra do estilo, o que o estilo faz (R14f). O que se grava não muda.
+  const lido = doEstilo && valor === doEstilo.frase ? valorDoEstiloNoCampo(doEstilo) : valor;
+  const [rascunho, setRascunho] = useState(lido);
   // O campo fecha quando o valor mudou (o modelo aceitou); se o modelo recusou, fica aberto com o que a pessoa escreveu.
   useEffect(() => {
     setPersonalizando(false);
-    setRascunho(valor);
-  }, [valor]);
+    setRascunho(lido);
+  }, [valor, lido]);
   const minusculo = valor.toLocaleLowerCase("pt-BR");
   const escrito = rascunho.trim();
-  const novo = !!escrevivel && escrito !== "" && escrito.toLocaleLowerCase("pt-BR") !== minusculo;
+  const novo = !!escrevivel && escrito !== "" && ![minusculo, lido.toLocaleLowerCase("pt-BR")].includes(escrito.toLocaleLowerCase("pt-BR"));
   const gravar = () => {
     if (novo) aoEscrever(escrito);
-    else setRascunho(valor);
+    else setRascunho(lido);
   };
+  const nomeDaOpcao = (o: string) => (doEstilo ? (o === doEstilo.frase ? opcaoDoEstilo(doEstilo) : comMaiuscula(o)) : o);
   const itens: ItemDoMenu[] = [
     // O que a pessoa escreveu e ainda não gravou: o primeiro da lista, com o Enter ao lado.
     ...(novo && !valores.some((o) => o.toLocaleLowerCase("pt-BR") === escrito.toLocaleLowerCase("pt-BR"))
@@ -338,12 +385,12 @@ function ListaDeValores({
     ...valores.map<ItemDoMenu>((o) => ({
       tipo: "item",
       id: o,
-      rotulo: o,
+      rotulo: nomeDaOpcao(o),
       marcado: o.toLocaleLowerCase("pt-BR") === minusculo,
       ...(ehOPadraoDaNorma(o, l.daNorma) ? { atalho: l.daNorma!.norma } : {}),
       aoEscolher: () => {
         setPersonalizando(false);
-        setRascunho(o);
+        setRascunho(doEstilo && o === doEstilo.frase ? valorDoEstiloNoCampo(doEstilo) : o);
         aoEscrever(o);
       },
     })),
@@ -356,9 +403,10 @@ function ListaDeValores({
       <CampoComLista
         id={id}
         rotulo={l.rotulo}
-        value={escrevivel ? rascunho : valor}
+        value={escrevivel ? rascunho : lido}
         readOnly={!escrevivel}
         semCaixa={semCaixa}
+        quebra={quebra}
         disabled={desligado}
         data-diferente={diferente ? "" : undefined}
         data-escrevivel={escrevivel ? "" : undefined}
@@ -366,15 +414,15 @@ function ListaDeValores({
         aoConfirmar={escrevivel ? gravar : undefined}
         aberta={aberta}
         aoAlternar={setAberta}
-        lista={(idDaLista, ancora) => <Menu papel="lista" id={idDaLista} rotulo={l.rotulo} ancora={ancora} aoFechar={() => setAberta(false)} itens={itens} />}
+        lista={(idDaLista, ancora) => <Menu papel="lista" id={idDaLista} rotulo={l.rotulo} ancora={ancora} quebra={quebra} aoFechar={() => setAberta(false)} itens={itens} />}
         onKeyDown={
           escrevivel
             ? (ev) => {
                 // Esc com o texto mudado desfaz o que se escreveu; sem mudança, segue para fechar a lista ou a janela.
-                if (ev.key === "Escape" && !aberta && rascunho !== valor) {
+                if (ev.key === "Escape" && !aberta && rascunho !== lido) {
                   ev.preventDefault();
                   ev.stopPropagation();
-                  setRascunho(valor);
+                  setRascunho(lido);
                 }
               }
             : undefined
@@ -397,13 +445,13 @@ function ListaDeValores({
               }
         }
       />
-      {personalizando && <Campo id={`${id}-personalizar`} l={l} valor={valor} desligado={desligado} diferente={diferente} aoEscrever={aoEscrever} aoFechar={() => setPersonalizando(false)} comFoco />}
+      {personalizando && <Campo id={`${id}-personalizar`} l={l} valor={valor} desligado={desligado} diferente={diferente} quebra={quebra} aoEscrever={aoEscrever} aoFechar={() => setPersonalizando(false)} comFoco />}
     </div>
   );
 }
 
 /** Medida, quantidade, texto e lista: um campo que escreve ao sair dele ou ao apertar Enter. Esc desfaz. */
-function Campo({ id, l, valor, desligado, diferente, aoEscrever, aoFechar, comFoco }: { id: string; l: LinhaDoPainel; valor: string; desligado: boolean; diferente?: boolean; aoEscrever: (texto: string) => void; aoFechar?: () => void; comFoco?: boolean }) {
+function Campo({ id, l, valor, desligado, diferente, quebra, aoEscrever, aoFechar, comFoco }: { id: string; l: LinhaDoPainel; valor: string; desligado: boolean; diferente?: boolean; quebra?: boolean; aoEscrever: (texto: string) => void; aoFechar?: () => void; comFoco?: boolean }) {
   const [rascunho, setRascunho] = useState(valor);
   useEffect(() => setRascunho(valor), [valor]);
   // Esc desfaz: o blur que vem logo depois não pode escrever o rascunho (o estado ainda é o de antes do Esc).
@@ -429,6 +477,7 @@ function Campo({ id, l, valor, desligado, diferente, aoEscrever, aoFechar, comFo
       value={rascunho}
       disabled={desligado}
       autoFocus={comFoco}
+      quebra={quebra}
       data-dica={l.tipo}
       data-diferente={diferente ? "" : undefined}
       onChange={setRascunho}

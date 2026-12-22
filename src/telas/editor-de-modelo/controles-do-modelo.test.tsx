@@ -25,7 +25,7 @@ afterEach(() => {
 const desenhar = (el: ReactElement) => act(() => raiz.render(el));
 const digitar = (el: HTMLInputElement, texto: string) =>
   act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, texto);
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, texto);
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
@@ -74,13 +74,13 @@ describe("o cartão da instituição", () => {
     expect(div.querySelector(".cfg-grupo-titulo")?.textContent).toBe("Instituição e logo");
     const rotulos = Array.from(div.querySelectorAll(".pc-rotulo")).map((r) => r.textContent);
     expect(rotulos).toEqual(["Nome da instituição", "Curso", "Cidade", "Logo"]);
-    expect(div.querySelector<HTMLInputElement>("input")!.placeholder).toBe("Universidade Y");
+    expect(div.querySelector<HTMLInputElement>(".ap-campo__entrada")!.placeholder).toBe("Universidade Y");
   });
 
   it("escrever e sair do campo grava; Enter também; Esc desfaz o que se escreveu", () => {
     const gravados: unknown[] = [];
     montar((d) => gravados.push(d));
-    const nome = div.querySelector<HTMLInputElement>("input")!;
+    const nome = div.querySelector<HTMLInputElement>(".ap-campo__entrada")!;
     digitar(nome, "  Faculdade Z ");
     expect(gravados).toEqual([]);
     act(() => nome.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));

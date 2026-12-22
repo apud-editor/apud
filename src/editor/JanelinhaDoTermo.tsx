@@ -61,7 +61,7 @@ export default function JanelinhaDoTermo({ estado, ancora, aoAplicar, aoTirar, a
   const ancoraDaPeca = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
 
   return (
-    <Janelinha nome="Marcar no índice" titulo="Marcar no índice" ancora={ancoraDaPeca} largura={340} aoFechar={fecharSemGravar}>
+    <Janelinha nome="Marcar no índice" titulo="Marcar no índice" aoRolar="escrever" ancora={ancoraDaPeca} largura={340} aoFechar={fecharSemGravar}>
       <div
         className="jx-corpo"
         onKeyDown={(ev) => {

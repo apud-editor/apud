@@ -278,7 +278,7 @@ describe("com a janela Configurações aberta", () => {
   });
 });
 
-describe("no Editor de modelo, “Descartar” e “Salvar” zeram o histórico das regras", () => {
+describe("no Editor de modelo, “Salvar” zera o histórico das regras", () => {
   it("as regras de antes deixam de voltar; o texto de exemplo continua desfazendo na ordem", () => {
     const { ed, tela, escrever, mudarTamanho, texto } = montar();
     let geracao: GeracaoDosPassos = { valida: true };
