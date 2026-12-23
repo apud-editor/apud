@@ -393,3 +393,47 @@ describe("copiar, recortar e colar blocos", () => {
     expect(t.diz).toEqual(["→ dois"]);
   });
 });
+
+// Achado no Chrome (R15c): o acento do teclado chega em duas partes ("´" e depois "É"), e a volta da loja no meio delas
+// escrevia "´É".
+describe("a letra que ainda se monta (os acentos do teclado)", () => {
+  const comUmaCitacaoNova = async () => {
+    const x = await duasPaginas([texto("a1", "já havia")]);
+    const { doTrabalho: t } = abrirAsDuas(x);
+    t.view.dispatch(porCitacaoDaObra(t.editor.state, obraDe("cndh"))!);
+    return { ...x, t };
+  };
+  const compor = (m: Mesa, sim: boolean) => {
+    (m.view as unknown as { input: { composing: boolean } }).input.composing = sim;
+    if (!sim) m.view.dom.dispatchEvent(new Event("compositionend", { bubbles: true }));
+  };
+  const trocar = (m: Mesa, letra: string) => {
+    const { from } = m.editor.state.selection;
+    m.view.dispatch(m.editor.state.tr.insertText(letra, from - 1, from));
+  };
+
+  it("nada vai nem volta até ela ficar pronta; pronta, vai uma vez só", async () => {
+    const { loja, t: mesa } = await comUmaCitacaoNova();
+    const antes = loja.atual()!;
+    compor(mesa, true);
+    mesa.view.dispatch(mesa.editor.state.tr.insertText("´"));
+    expect(loja.atual()).toBe(antes);
+    trocar(mesa, "É");
+    compor(mesa, false);
+    await new Promise((f) => setTimeout(f, 60));
+    expect(mesa.diz[0]).toBe("→ “É”");
+    expect(mesa.naLoja![0]).toBe("→ “É”");
+    mesa.escrever(" a");
+    expect(mesa.naLoja![0]).toBe("→ “É a”");
+    expect([...loja.atual()!.values()].filter((p) => p.dono.tipo === "obra").flatMap((p) => p.blocos)).toHaveLength(2);
+  });
+
+  it("quem troca de página no meio dela não perde o que escreveu", async () => {
+    const { loja, obra, t: mesa } = await comUmaCitacaoNova();
+    compor(mesa, true);
+    mesa.view.dispatch(mesa.editor.state.tr.insertText("´"));
+    trocar(mesa, "É");
+    mesa.fechar();
+    expect(dizem(loja, obra)![1]).toBe("“É”");
+  });
+});

@@ -168,7 +168,7 @@ function linhasDeFora(schema: Schema, html: string, texto: string): NoPM[] {
   const linhas: NoPM[] = [];
   if (html) {
     const dentro = new DOMParser().parseFromString(html, "text/html").body;
-    for (const e of dentro.querySelectorAll("style,script,title")) e.remove();
+    for (const e of Array.from(dentro.querySelectorAll("style,script,title"))) e.remove();
     LeitorDeHtml.fromSchema(schema)
       .parse(dentro)
       .forEach((no) => {

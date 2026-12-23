@@ -106,8 +106,11 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
   /** As que já se avisou que foram para a obra: um Ctrl+Z e um refazer não avisam de novo. */
   const avisadas = new Set<string>();
 
+  /** No meio de um acento ou de uma letra que ainda se monta (o "´" antes do "é"), mexer no texto a repetiria. Espera acabar. */
+  const montandoALetra = () => !editor.isDestroyed && editor.view.composing;
+
   const receber = () => {
-    if (!codigo || editor.isDestroyed) return;
+    if (!codigo || editor.isDestroyed || montandoALetra()) return;
     const daLoja = loja.atual()?.get(codigo);
     // A página não está mais lá: foi apagada, ou só tinha uma citação que saiu num Ctrl+Z da página do trabalho. O que se
     // escrever aqui agora faz nascer outra.
@@ -117,9 +120,10 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
     entregue = editor.state.doc;
   };
 
-  const entregar = (transacoes: readonly Transaction[]) => {
+  /** `aoSair`: a pessoa trocou de página no meio de uma letra, e não há mais o que esperar. */
+  const entregar = (transacoes: readonly Transaction[], aoSair = false) => {
     const doc = editor.state.doc;
-    if (doc === entregue || entregando || transacoes.some((t) => t.getMeta(DA_LOJA))) return;
+    if (doc === entregue || entregando || (montandoALetra() && !aoSair) || transacoes.some((t) => t.getMeta(DA_LOJA))) return;
     entregando = true;
     entregue = doc;
     try {
@@ -129,7 +133,7 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
         codigo = loja.criarPagina(dono, blocos)?.codigo ?? null;
         if (!codigo) return;
         nasceuAqui = true;
-        aoNascer?.(codigo);
+        if (!aoSair) aoNascer?.(codigo);
       } else {
         const guardados = new Set(loja.atual()?.get(codigo)?.blocos.map((b) => b.codigo));
         const como: ComoMudou = {};
@@ -145,6 +149,7 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
     } finally {
       entregando = false;
     }
+    if (aoSair) return;
     if (aoIrParaAObra && dono.tipo === "trabalho") {
       const eram = new Set(blocosDeCima(doc).flatMap(({ no }) => (no.type.name === "citacao" && no.attrs.obra && !no.attrs.anotacao ? [no.attrs.codigo as string] : [])));
       const foram = eram.size ? (loja.atual()?.get(codigo)?.blocos ?? []).filter((b) => b.tipo === "aparece" && eram.has(b.codigo) && !avisadas.has(b.codigo)) : [];
@@ -161,8 +166,24 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
     if (!entregando) receber();
   });
   receber();
+  // O que esperou a letra: o que se escreveu e o que mudou em outra página.
+  const dom = editor.view.dom;
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  const aoMontar = () => {
+    clearTimeout(espera);
+    // O editor acerta o texto dele logo depois de a letra ficar pronta.
+    espera = setTimeout(() => {
+      if (editor.isDestroyed || montandoALetra()) return;
+      entregar([]);
+      receber();
+    }, 30);
+  };
+  dom.addEventListener("compositionend", aoMontar);
   const desligar = () => {
+    clearTimeout(espera);
+    dom.removeEventListener("compositionend", aoMontar);
     editor.off("transaction", aoMudar);
+    entregar([], true);
     parar();
     // A página que nasceu nesta visita e ficou sem nada não fica.
     const c = codigo;

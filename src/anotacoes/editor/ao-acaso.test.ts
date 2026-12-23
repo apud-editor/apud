@@ -20,7 +20,11 @@ function sorteio(semente: number) {
   };
 }
 
-const semAsDoFim = (l: string[]) => l.slice(0, l.findLastIndex((x) => x !== "") + 1);
+const semAsDoFim = (l: string[]) => {
+  let fim = l.length;
+  while (fim && l[fim - 1] === "") fim--;
+  return l.slice(0, fim);
+};
 
 function conferir(loja: LojaDasAnotacoes, mesas: Mesa[], passo: string) {
   const a = loja.atual()!;

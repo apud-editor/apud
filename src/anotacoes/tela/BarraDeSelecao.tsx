@@ -20,6 +20,22 @@ const CORES: [CorDoMarcaTexto, string][] = [
   ["rosa", "Marca-texto rosa"],
 ];
 
+/** O que há dentro da barra, sem saber do texto: é o que a galeria mostra parado. */
+export function BotoesDaSelecao({ ligada, aoMarcar, aoPintar }: { ligada: (m: MarcaDaAnotacao | CorDoMarcaTexto) => boolean; aoMarcar: (m: MarcaDaAnotacao) => void; aoPintar: (cor: CorDoMarcaTexto | null) => void }) {
+  return (
+    <>
+      {MARCAS.map(([marca, nome, icone, atalho]) => (
+        <BotaoDeIcone key={marca} nome={nome} icone={icone} altura={28} ligado={ligada(marca)} data-dica={atalho ? `${nome} (${atalho})` : nome} onClick={() => aoMarcar(marca)} />
+      ))}
+      <span className="an-selecao__fio" aria-hidden="true" />
+      {CORES.map(([cor, nome]) => (
+        <button key={cor} type="button" className="an-selecao__cor" data-cor={cor} aria-label={nome} data-dica={nome} aria-pressed={ligada(cor)} onClick={() => aoPintar(cor)} />
+      ))}
+      <button type="button" className="an-selecao__cor" data-cor="nenhuma" aria-label="Tirar o marca-texto" data-dica="Tirar o marca-texto" onClick={() => aoPintar(null)} />
+    </>
+  );
+}
+
 /** `folha`: quem envolve o texto, e em relação a quem a barra se põe. `teto`: onde a barra do alto termina, na tela. */
 export function BarraDeSelecao({ editor, folha, teto }: { editor: Editor; folha: RefObject<HTMLElement | null>; teto: () => number }) {
   const [, refazer] = useReducer((n: number) => n + 1, 0);
@@ -72,10 +88,6 @@ export function BarraDeSelecao({ editor, folha, teto }: { editor: Editor; folha:
   });
 
   if (!aberta) return null;
-  const alternar = (f: () => void) => () => {
-    f();
-    refazer();
-  };
   return (
     <div
       ref={caixa}
@@ -100,14 +112,18 @@ export function BarraDeSelecao({ editor, folha, teto }: { editor: Editor; folha:
       }}
       onBlur={() => requestAnimationFrame(refazer)}
     >
-      {MARCAS.map(([marca, nome, icone, atalho]) => (
-        <BotaoDeIcone key={marca} nome={nome} icone={icone} altura={28} ligado={editor.isActive(marca)} data-dica={atalho ? `${nome} (${atalho})` : nome} onClick={alternar(() => editor.commands.toggleMark(marca))} />
-      ))}
-      <span className="an-selecao__fio" aria-hidden="true" />
-      {CORES.map(([cor, nome]) => (
-        <button key={cor} type="button" className="an-selecao__cor" data-cor={cor} aria-label={nome} data-dica={nome} aria-pressed={editor.isActive("marcaTexto", { cor })} onClick={alternar(() => editor.commands.setMark("marcaTexto", { cor }))} />
-      ))}
-      <button type="button" className="an-selecao__cor" data-cor="nenhuma" aria-label="Tirar o marca-texto" data-dica="Tirar o marca-texto" onClick={alternar(() => editor.commands.unsetMark("marcaTexto"))} />
+      <BotoesDaSelecao
+        ligada={(m) => (m === "mel" || m === "verde" || m === "rosa" ? editor.isActive("marcaTexto", { cor: m }) : editor.isActive(m))}
+        aoMarcar={(marca) => {
+          editor.commands.toggleMark(marca);
+          refazer();
+        }}
+        aoPintar={(cor) => {
+          if (cor) editor.commands.setMark("marcaTexto", { cor });
+          else editor.commands.unsetMark("marcaTexto");
+          refazer();
+        }}
+      />
     </div>
   );
 }

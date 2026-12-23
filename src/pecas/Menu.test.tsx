@@ -223,6 +223,25 @@ describe("o Menu", () => {
       expect(f.map((i) => i.id)).toEqual(["g1", "tabela", "x", "y"]);
     });
 
+    it("a linha do pé (R15c) fica à vista com qualquer busca, depois da lista, e as setas chegam nela", async () => {
+      const aoEscolher = vi.fn();
+      await abrir({ busca, itens: [...itens(), { tipo: "item", id: "nova", rotulo: "Nova obra", noPe: true, aoEscolher }] });
+      expect(document.body.querySelector(".ap-menu__fixas")?.textContent).toBe("Nova obra");
+      const campo = document.body.querySelector<HTMLInputElement>("input")!;
+      await act(async () => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        set.call(campo, "sumário");
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(linhas().map((l) => l.textContent)).toEqual(["Sumárioir até", "Nova obra"]);
+      await m.tecla(campo, "ArrowDown");
+      await m.tecla(foco()!, "ArrowDown");
+      expect(foco()?.textContent).toBe("Nova obra");
+      await m.clicar(foco()!);
+      expect(aoEscolher).toHaveBeenCalledTimes(1);
+      expect(menu()).toBeNull();
+    });
+
     it("Enter na busca escolhe a primeira linha que sobrou; sem nada, mostra que não achou", async () => {
       const aoEscolher = vi.fn();
       await abrir({ busca, itens: itens(aoEscolher) });

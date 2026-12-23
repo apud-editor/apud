@@ -1,3 +1,4 @@
+import { BotoesDaSelecao } from "../../anotacoes/tela/BarraDeSelecao";
 import { useRef, useState, type ReactNode } from "react";
 import { Ajuda } from "../Ajuda";
 import { Aviso, LugarDosAvisos, avisar } from "../Aviso";
@@ -218,6 +219,29 @@ function GrupoDosMenus() {
         <Palco tamanho="menu">
           <Menu rotulo="Letra" alcance={{ titulo: "Trabalho todo" }} itens={ITENS_DA_ENTRELINHA(valor, setValor)} ancora={ANCORA_QUALQUER} aoFechar={NADA} emPalco />
         </Palco>
+      </Linha>
+      <Linha titulo="Com uma linha no pé (`noPe`): fica à vista enquanto a lista rola, com qualquer busca, como “+ Nova obra” em “Nova página”">
+        <Palco tamanho="menu">
+          <Menu
+            rotulo="Nova página"
+            largura={272}
+            busca={{ rotulo: "Buscar obra ou trabalho" }}
+            itens={[
+              { tipo: "grupo", id: "obras", rotulo: "Obras" },
+              { tipo: "item", id: "a", forte: "Almeida", rotulo: "2016", detalhe: "Banco de praça", aoEscolher: NADA },
+              { tipo: "item", id: "b", forte: "Nunes", rotulo: "2023", detalhe: "Quem fica, quem passa", aoEscolher: NADA },
+              { tipo: "item", id: "nova", rotulo: "Nova obra", icone: "novo", noPe: true, aoEscolher: NADA },
+            ]}
+            ancora={ANCORA_QUALQUER}
+            aoFechar={NADA}
+            emPalco
+          />
+        </Palco>
+      </Linha>
+      <Linha titulo="A barra de seleção das anotações (R15c): o negrito e o marca-texto verde ligados">
+        <div className="an-selecao ap-galeria__parada" role="toolbar" aria-label="Aparência do que está selecionado">
+          <BotoesDaSelecao ligada={(m) => m === "negrito" || m === "verde"} aoMarcar={NADA} aoPintar={NADA} />
+        </div>
       </Linha>
       <GrupoDoMenuDoCampo />
       <Linha titulo="A lista do campo com lista (aberta, na largura do campo)">
