@@ -1,0 +1,178 @@
+// Gerado pelo Apud com o modelo APA 7, revisão 36.
+#set document(title: "10 anos de \"acolhimento\" #1 & *cuidado*")
+#set page(
+  paper: "a4",
+  margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),
+  foreground: context { if calc.odd(here().page()) { place(top + right, dx: -2.54cm, dy: 1.27cm, text(size: 12pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } else { place(top + left, dx: 2.54cm, dy: 1.27cm, text(size: 12pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) }; { let apud-texto = query(<apud-texto>); let apud-titulos = query(heading.where(level: 1, outlined: true)).filter(h => h.location().page() <= here().page() and (apud-texto.len() == 0 or h.location().page() >= apud-texto.first().location().page())); if apud-titulos.len() == 0 { none } else { let apud-secao = { show footnote: none; apud-titulos.last().body }; place(top + left, dx: 2.54cm, dy: 1.27cm, text(size: 12pt, top-edge: "cap-height", bottom-edge: "baseline")[#upper(apud-secao)]) } } },
+)
+#set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
+#set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 1.27cm, all: true))
+#let destaque-do-titulo(n, x) = {
+  if n == 1 { strong(x) }
+  else if n == 2 { strong(x) }
+  else if n == 3 { emph(strong(x)) }
+  else if n == 4 { strong(x) }
+  else if n == 5 { emph(strong(x)) }
+  else { x }
+}
+#let posicao-do-titulo(n, x) = {
+  if n == 1 { align(center, x) }
+  else if n == 2 { x }
+  else if n == 3 { x }
+  else if n == 4 { pad(left: 1.27cm, x) }
+  else if n == 5 { pad(left: 1.27cm, x) }
+  else { x }
+}
+#show heading: it => {
+  set par(justify: false, first-line-indent: 0pt)
+  let d(x) = destaque-do-titulo(it.level, x)
+  let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }
+  block(width: 100%, above: 1.15em + 0 * 2.3em, below: 1.15em + 0 * 2.3em, sticky: true, posicao-do-titulo(it.level, corpo))
+}
+#show heading: set text(size: 12pt, weight: "regular")
+#set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.8em, gap: 0em, indent: 0pt)
+#show footnote.entry: it => {
+  let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
+  set text(size: 10pt)
+  set par(justify: false, leading: 0em, spacing: 0em, first-line-indent: 0pt)
+  [#super(n) #it.note.body]
+}
+#let apud-nota-de-fim(n, propria, corpo) = {
+  let entre = 0em
+  set text(size: 10pt)
+  set par(justify: false, leading: entre, spacing: entre, first-line-indent: 0pt)
+  block(spacing: entre, [#super(n) #corpo])
+}
+#let alinea(recuo, marcador, corpo) = block(above: 1.15em, below: 1.15em, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {
+  set par(first-line-indent: 0pt)
+  corpo
+})))
+
+#block(width: 100%, height: 100%, {
+  set par(first-line-indent: 0pt, justify: false)
+  grid(columns: (100%,), rows: (auto, 1fr, 1fr), stack(v(3 * 2.3em), align(center)[#strong[10 anos de "acolhimento" \#1 \& \*cuidado\*: um relato\_de estágio]], v(1 * 2.3em + 1.15em), align(center)[Ana Beatriz Ferreira \
+Universidade de teste]), [], [])
+})
+#pagebreak(to: "odd")
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[Resumo])
+#{
+  set text(lang: "pt", region: "BR")
+  set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 0pt, all: true))
+  [O texto do resumo\, em poucas palavras\.]
+  parbreak()
+  set par(first-line-indent: (amount: 1.27cm, all: true))
+  [#emph[Palavras\-chave\:] acolhimento\, estágio]
+}
+#pagebreak(to: "odd")
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[Sumário])
+#{
+  set par(first-line-indent: 0pt, justify: false, leading: 1.15em, spacing: 1.15em)
+  show <apud-final>: none
+  context {
+  let numeros = (destaque-do-titulo(1, [1]), destaque-do-titulo(1, [2]))
+  let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))
+  let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
+  show outline.entry: it => context {
+    let numero = if it.element.numbering == none { [] } else { destaque-do-titulo(it.level, numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
+    block(above: 1.15em, below: 1.15em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-do-titulo(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()]))
+  }
+  outline(title: none, depth: 5)
+  }
+}
+#pagebreak(to: "odd")
+
+#metadata("texto") <apud-texto>
+#heading(level: 1, numbering: none, outlined: false)[10 anos de "acolhimento" \#1 \& \*cuidado\*: um relato\_de estágio]
+
+Um parágrafo antes do primeiro capítulo #metadata("apud-obra")\(Silva\, 2019\, p\. 15\)\.#super[1]
+
+#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, breakable: false, width: 100%)[
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 1.15em, sticky: true)[#strong[Figura 0\.1]]
+#block(above: 0pt, below: 1.15em, sticky: true)[#emph[Fluxo do acolhimento]]
+#block(above: 0pt, below: 0pt, width: 100%, align(center, block(width: 100%)[#image("/imagens/0-6a4e80a049583610.png", width: 100%)]))
+]
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[Notas])
+#apud-nota-de-fim("1", none, [A nota de antes do primeiro capítulo\.])
+
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "1")[Introdução]
+
+O acolhimento é a primeira forma de cuidado #metadata("apud-obra")\(Silva\, 2019\, p\. 15\)\.#super[1] Volta a dizer o mesmo #metadata("apud-obra")\(Silva\, 2019\, p\. 16\)\.
+
+#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+let grade(colunas, topo: true) = {
+  set par(leading: 1.15em, spacing: 1.15em)
+  let ultima = 1
+  table(columns: colunas, stroke: (x, y) => if y == ultima { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 1 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, table.hline(stroke: 0.5pt), [Mês], [Atendimentos], table.hline(stroke: 0.5pt),),
+    [Março], [12],
+    table.cell(colspan: 2, inset: 0pt, breakable: false)[],
+  )
+}
+[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 1.15em, sticky: true)[#strong[Tabela 1\.1]]
+#block(above: 0pt, below: 1.15em, sticky: true)[#emph[Atendimentos por mês]]
+#block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 1))))
+]
+})
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[Notas])
+#apud-nota-de-fim("1", none, [A primeira nota do capítulo 1\.])
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[Referências])
+#{
+  set par(justify: false, first-line-indent: 0pt, hanging-indent: 1.27cm, leading: 1.15em, spacing: 1.15em + 0 * 1.15em)
+  set block(spacing: 1.15em + 0 * 1.15em)
+  show link: set text(lang: "en")
+  block(par[#"Silva, J. P. (2019). "#emph[#"Psicologia clínica: Fundamentos e prática"]#" (2ª ed.). Vozes."])
+}
+
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "2")[Método]
+
+Foram dez meses\, segundo #metadata("apud-obra")Lima et al\. \(2018\, p\. 20\)\.#super[1] E de novo #metadata("apud-obra")\(Silva\, 2019\, p\. 17\)\.
+
+#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, breakable: false, width: 100%)[
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 1.15em, sticky: true)[#strong[Figura 1\.1]]
+#block(above: 0pt, below: 1.15em, sticky: true)[#emph[Outro fluxo]]
+#block(above: 0pt, below: 0pt, width: 100%, align(center, block(width: 100%)[#image("/imagens/0-6a4e80a049583610.png", width: 100%)]))
+]
+
+#block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
+let grade(colunas, topo: true) = {
+  set par(leading: 1.15em, spacing: 1.15em)
+  let ultima = 1
+  table(columns: colunas, stroke: (x, y) => if y == ultima { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.725em), align: (x, y) => if y < 1 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, table.hline(stroke: 0.5pt), [Grupo], [Total], table.hline(stroke: 0.5pt),),
+    [A], [5],
+    table.cell(colspan: 2, inset: 0pt, breakable: false)[],
+  )
+}
+[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 1.15em, sticky: true)[#strong[Tabela 1\.1]]
+#block(above: 0pt, below: 1.15em, sticky: true)[#emph[Participantes]]
+#block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 1))))
+]
+})
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[Notas])
+#apud-nota-de-fim("1", none, [A primeira nota do capítulo 2\.])
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[Referências])
+#{
+  set par(justify: false, first-line-indent: 0pt, hanging-indent: 1.27cm, leading: 1.15em, spacing: 1.15em + 0 * 1.15em)
+  set block(spacing: 1.15em + 0 * 1.15em)
+  show link: set text(lang: "en")
+  block(par[#"Lima, A., Costa, B., & Reis, C. (2018). "#emph[#"Saúde mental na atenção básica"]#". Artmed."])
+  block(par[#"Silva, J. P. (2019). "#emph[#"Psicologia clínica: Fundamentos e prática"]#" (2ª ed.). Vozes."])
+}
+
