@@ -12,12 +12,12 @@ const coluna = (aberto: "previa" | "referencias" | null) =>
   );
 
 describe("a tira de ícones (R6a)", () => {
-  it("tem Prévia, Referências e Opções do bloco, nesta ordem (R14e), cada um com nome e atalho", () => {
+  it("tem Prévia, Referências, Anotações (R15d) e Opções do bloco, nesta ordem (R14e), cada um com nome e atalho", () => {
     const html = coluna(null);
     const nomes = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((n) => n !== "Painéis");
-    // R8a, linha 19: a tira inteira fica numa área com nome; os três botões vêm depois, nesta ordem.
+    // R8a, linha 19: a tira inteira fica numa área com nome; os quatro botões vêm depois, nesta ordem.
     expect(nomes.shift()).toBe("Atalhos dos painéis");
-    expect(nomes).toEqual(["Prévia (Alt+P)", "Referências (Alt+R)", "Opções do bloco (Alt+O)"]);
+    expect(nomes).toEqual(["Prévia (Alt+P)", "Referências (Alt+R)", "Anotações (Alt+A)", "Opções do bloco (Alt+O)"]);
     expect(html).toContain('aria-keyshortcuts="Alt+P"');
     expect(html).toContain('aria-keyshortcuts="Alt+R"');
   });

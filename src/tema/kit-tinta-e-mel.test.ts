@@ -96,8 +96,8 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
       ["src/estilo/moldura.css", /md-estrutura__item/], // onde você está: a Estrutura
       ["src/estilo/configuracoes.css", /cfg-assunto|amostra|pb-|cfg-barra|barra/], // onde você está e as marcas da amostra
       ["src/estilo/editor-de-modelo.css", /em-item/], // onde você está: o Editor de modelo
-      ["src/estilo/anotacoes.css", /an-item/], // onde você está: a lista das anotações (R15c)
-      ["src/estilo/texto-do-editor.css", /linha-de-soltura|linha-do-mais|barras-do-alcance|ProseMirror-selectednode|citacao-aberta/], // arrastar, ajustar, onde o parágrafo entra (R14g), a citação selecionada e a aberta (R14g)
+      ["src/estilo/anotacoes.css", /an-item|data-chegou/], // onde você está: a lista das anotações (R15c) e a que acabou de chegar à coluna (R15d)
+      ["src/estilo/texto-do-editor.css", /linha-de-soltura|linha-do-mais|barras-do-alcance|ProseMirror-selectednode|citacao-aberta|onde-o-trecho-cai/], // onde o trecho anotado cai (R15d), arrastar, ajustar, onde o parágrafo entra (R14g), a citação selecionada e a aberta (R14g)
       ["src/estilo/tabela-e-figura.css", /divisa/], // a divisa da coluna da tabela
       ["src/estilo/trabalhos.css", /data-alvo/], // a pasta que recebe o que se arrasta (R14e)
     ];

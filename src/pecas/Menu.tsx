@@ -58,6 +58,8 @@ export type ItemDoMenu =
       dica?: string;
       /** Fica parada embaixo da lista, à vista, com qualquer busca ("Nova obra", em "Nova página"; R15c). */
       noPe?: boolean;
+      /** Só aparece com algo escrito na busca, e o grupo dela vem depois dos outros (os trechos, no menu das páginas; R15d). */
+      soNaBusca?: boolean;
       aoEscolher: () => void;
       /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
       forcar?: string;
@@ -156,7 +158,12 @@ const comecaPeloDigitado = (texto: string, q: string) => texto.startsWith(q) || 
  * escolhe a primeira linha). Fora isso, a ordem é a de sempre. */
 export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
   const q = semAcento(busca.trim());
-  if (!q) return itens;
+  if (!q) {
+    if (!itens.some((i) => i.tipo === "item" && i.soNaBusca)) return itens;
+    const ficam = itens.filter((i) => i.tipo !== "item" || !i.soNaBusca);
+    // O nome de um grupo que ficou sem nada também sai.
+    return ficam.filter((i, n) => i.tipo !== "grupo" || ficam[n + 1]?.tipo === "item");
+  }
   // Os trechos: o que vem antes do primeiro grupo e cada grupo (ou linha fina) com as linhas dele.
   type Linha = Extract<ItemDoMenu, { tipo: "item" }>;
   const trechos: { cabecalho: ItemDoMenu | null; linhas: { it: Linha; nota: number }[] }[] = [{ cabecalho: null, linhas: [] }];
@@ -173,7 +180,8 @@ export function filtrarItens(itens: ItemDoMenu[], busca: string): ItemDoMenu[] {
   const comLinhas = trechos.filter((t) => t.linhas.length > 0);
   const melhor = (t: (typeof comLinhas)[number]) => Math.min(...t.linhas.map((l) => l.nota));
   // `sort` é estável: os iguais ficam na ordem de sempre.
-  comLinhas.sort((a, b) => melhor(a) - melhor(b));
+  const soNaBusca = (t: (typeof comLinhas)[number]) => Number(!!t.linhas[0].it.soNaBusca);
+  comLinhas.sort((a, b) => soNaBusca(a) - soNaBusca(b) || melhor(a) - melhor(b));
   const sobra: ItemDoMenu[] = [];
   for (const t of comLinhas) {
     // A linha fina só entra entre dois grupos de linhas; o nome do grupo entra sempre.

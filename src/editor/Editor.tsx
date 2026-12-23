@@ -70,6 +70,8 @@ import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { abrirACitacao, acabouDeMudar, ControleDaCitacaoAberta } from "./citacao-aberta";
+import { comoEntraria, obraNoCursor, usarOTrecho } from "./usar-trecho";
+import { OndeOTrechoCai, type ControleDoTraco } from "./OndeOTrechoCai";
 import { rotuloDaPagina } from "../citacoes/motor";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { citacaoDoCadastro, ControleDoArroba, itensDaOutraObra, tirarOColado, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
@@ -148,6 +150,8 @@ interface Props {
   lerReferencias?: () => Referencia[];
   /** As obras da biblioteca da pessoa, para as citações escritas à mão num trecho colado (16f-2) e para a lista do "@" (R6i). */
   lerBiblioteca?: () => readonly ObraDaBiblioteca[];
+  /** Os trechos anotados de uma obra, para a lista do "@" (R15d). */
+  lerTrechos?: ControleDoArroba["lerTrechos"];
   /** O ano com a letra das obras que a têm ("2025a"), para a lista do "@" distinguir obras do mesmo autor (R6i, M-21). */
   lerAnosComLetra?: () => Record<string, string>;
   /** O nome da norma do trabalho ("ABNT"), para "Na norma · ABNT" no pé da lista do "@" (R6i). */
@@ -221,6 +225,7 @@ export default function Editor({
   listas: listasDadas,
   lerReferencias,
   lerBiblioteca,
+  lerTrechos,
   lerAnosComLetra,
   nomeDaNorma,
   aoTrazerObras,
@@ -286,6 +291,9 @@ export default function Editor({
   }, []);
   const aparencia = useMemo(() => aparenciaDada ?? new AparenciaDaNorma(), [aparenciaDada]);
   const titulos = useMemo(() => titulosDados ?? new TitulosDoTrabalho(), [titulosDados]);
+  // O traço de onde o trecho anotado vai cair (R15d).
+  const ondeCai = useRef<ControleDoTraco>(null);
+  const lerModelo = useCallback(() => titulos.modelo, [titulos]);
   // As notas que recomeçam a cada capítulo (14d-2): o contador do texto recomeça no título de nível 1, como no PDF.
   const notasPorCapitulo = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && numeracaoPorCapitulo(titulos.modelo));
   // O modelo tem duas colunas (3n-4b): só então a figura e a tabela oferecem "Ocupar as duas colunas".
@@ -438,6 +446,11 @@ export default function Editor({
     });
   arroba.docDoTrabalho = editor ? () => editor.state.doc : null;
   outraObra.docDoTrabalho = arroba.docDoTrabalho;
+  // Os trechos anotados da obra escolhida no "@" (R15d).
+  const doModelo = titulos.modelo;
+  arroba.lerTrechos = lerTrechos && editor && doModelo ? lerTrechos : null;
+  arroba.entraComoLonga = (t) => !!editor && !!doModelo && !!comoEntraria(editor.state, t.texto, doModelo, !!campoDaNota.current)?.forma.longo;
+  arroba.usarTrecho = (e, t, trocar) => void (doModelo && usarOTrecho(e.view, t, doModelo, { naNota: e !== editor, trocar }));
   // O "#" de dentro da nota escolhe as figuras e tabelas do texto; a antiga, sem identificador, ganha um no texto.
   const alvosDoTexto = useMemo<AlvosDeFora | null>(
     () =>
@@ -977,6 +990,17 @@ export default function Editor({
         editor.commands.focus();
         citacoes.agendar(0);
       },
+      usarTrecho: (t) => {
+        const a = alvo();
+        ondeCai.current?.mostrar(null);
+        if (!a || editor.isDestroyed || !titulos.modelo) return false;
+        const usou = usarOTrecho(a.editor.view, t, titulos.modelo, { naNota: a.editor !== editor });
+        a.citacoes.agendar(0);
+        return usou;
+      },
+      mostrarOndeCai: (texto) => ondeCai.current?.mostrar(campoDaNota.current ? null : texto),
+      obraNoCursor: () => (editor.isDestroyed ? null : obraNoCursor(editor.state)),
+      escrevendoNaNota: () => !!campoDaNota.current,
       jaExistem: () => jaExistem(editor.state),
       podeCitar,
       irParaBloco: (indice) => {
@@ -1116,6 +1140,7 @@ export default function Editor({
               aoAbrirPainel={aoAbrirPainel}
             />
           )}
+          {editor && <OndeOTrechoCai ref={ondeCai} editor={editor} folha={folha} modelo={lerModelo} />}
         </main>
         {localizando && editor && (
           // Um ponto sem largura entre o texto e a gaveta da direita: a barrinha se prende à borda direita do texto.

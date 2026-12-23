@@ -105,9 +105,9 @@ describe("tema.css contra a ficha do sistema de design (seção 3: a escala)", (
     }
   });
 
-  it("as cinco sombras, nos dois temas", () => {
+  it("as seis sombras, nos dois temas", () => {
     const sombras = linhas(trecho("### As sombras"));
-    expect(sombras.map((c) => semCrases(c[0]))).toEqual(["sombra-relevo", "sombra-topo", "sombra-folha", "sombra-flutua", "sombra-janela"]);
+    expect(sombras.map((c) => semCrases(c[0]))).toEqual(["sombra-relevo", "sombra-topo", "sombra-folha", "sombra-ficha", "sombra-flutua", "sombra-janela"]);
     for (const [nome, vClaro, vEscuro] of sombras.map((c) => [semCrases(c[0]), semCrases(c[1]), semCrases(c[2])])) {
       expect(claro.get(`--${nome}`), `--${nome} no claro`).toBe(normalizar(vClaro));
       expect(escuro.get(`--${nome}`), `--${nome} no escuro`).toBe(normalizar(vEscuro));

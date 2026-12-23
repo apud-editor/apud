@@ -65,9 +65,10 @@ const semPontoNoNumero = (s: string) => s.replace(/(\d)\.(?=\d{3}\b)/g, "$1");
  * Tudo em que a busca procura: autores (e organizadores, com o nome pelo qual a pessoa é conhecida,
  * 5g-2: "chico castro" acha "Francisco Diniz Só de Castro"), título, subtítulo, ano e onde foi publicada.
  * Desde a 5g-3, também o número (o da norma técnica) e o título e o número sem o ponto ("13840").
+ * Desde a R15d, também a sigla da entidade, que é como a citação a escreve ("cndh").
  */
 function textoDeBusca(r: Referencia): string {
-  const nomes = (autores: Autor[] = []) => autores.map((a) => (ehInstituicao(a) ? a.instituicao : `${a.sobrenome} ${a.prenomes ?? ""} ${a.nomeConhecido ?? ""}`));
+  const nomes = (autores: Autor[] = []) => autores.map((a) => (ehInstituicao(a) ? `${a.instituicao} ${a.sigla ?? ""}` : `${a.sobrenome} ${a.prenomes ?? ""} ${a.nomeConhecido ?? ""}`));
   const comNumero = [r.titulo, r.numero ?? ""];
   const semPonto = comNumero.map(semPontoNoNumero).filter((s, i) => s !== comNumero[i]);
   return simplificar(

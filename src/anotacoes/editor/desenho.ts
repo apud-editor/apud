@@ -24,6 +24,10 @@ export interface LinhaDaCitacao {
   /** "também em " e o que leva lá. */
   tambemEm: string | null;
   comentada: boolean;
+  /** "CNDH (2019)": o trecho é de outra obra, que a lida transcreve (R15d). */
+  original: string | null;
+  /** Na coluna do editor de trabalhos: o "Usar no texto", o "No texto" ou o botão apagado. Nulo onde não se usa. */
+  usar: "pode" | "ja-esta" | "sem-a-obra" | null;
 }
 
 export interface OpcoesDoDesenho {
@@ -34,6 +38,16 @@ export interface OpcoesDoDesenho {
   aoEditar: (codigo: string) => void;
   aoComentar: (codigo: string) => void;
   aoIrAosTrabalhos: (codigo: string, botao: HTMLElement) => void;
+  /** Clicaram em "de CNDH (2019)". */
+  aoEditarAOriginal: (codigo: string) => void;
+  /** Só na coluna do editor de trabalhos (R15d). */
+  usar?: {
+    aoUsar: (codigo: string) => void;
+    /** Com o mouse ou o foco no botão, o texto do trabalho mostra onde o trecho vai cair. Nulo: saiu dele. */
+    aoApontar: (codigo: string | null) => void;
+    /** O botão foi apertado, antes do clique. */
+    aoApertar: (e: MouseEvent) => void;
+  };
   /** O lugar onde a linha se edita, enquanto está aberta. Nulo quando fecha. */
   lugarDaEdicao: (lugar: { codigo: string; el: HTMLElement } | null) => void;
   /** O "@" abre a lista das anotações: só na página de um trabalho. */
@@ -53,11 +67,13 @@ interface EstadoDoDesenho {
   gatilho: Gatilho | null;
   /** O Esc fechou a lista: ela não abre de novo enquanto o cursor estiver nesta linha. */
   calado: boolean;
+  /** A anotação que acabou de chegar, ou que a busca achou. */
+  realce: string | null;
   desenho: DecorationSet;
 }
 
 export const DESENHO = new PluginKey<EstadoDoDesenho>("desenhoDaPagina");
-type Pedido = { editando?: string | null; calar?: boolean; refazer?: boolean };
+type Pedido = { editando?: string | null; calar?: boolean; refazer?: boolean; realce?: string | null };
 
 const pedir = (view: EditorView, p: Pedido) => view.dispatch(view.state.tr.setMeta(DESENHO, p).setMeta("addToHistory", false));
 /** Abre (ou fecha, com nulo) a edição da linha de uma citação. */
@@ -65,6 +81,13 @@ export const editarALinha = (view: EditorView, codigo: string | null) => pedir(v
 export const calarALista = (view: EditorView) => pedir(view, { calar: true });
 /** Algo de fora do texto mudou (o nome de uma obra, os trabalhos em que uma anotação aparece). */
 export const refazerODesenho = (view: EditorView) => pedir(view, { refazer: true });
+/** Um contorno que some sozinho mostra a anotação que chegou. O tempo é o da animação `an-chegou`, em anotacoes.css. */
+export function realcar(view: EditorView, codigo: string) {
+  pedir(view, { realce: codigo });
+  setTimeout(() => {
+    if (!view.isDestroyed && desenhoDe(view.state)?.realce === codigo) pedir(view, { realce: null });
+  }, 2000);
+}
 export const desenhoDe = (estado: EditorState) => DESENHO.getState(estado);
 
 const DICAS: Record<string, string> = { titulo: "Título", subtitulo: "Subtítulo", item: "Lista", "item-numerado": "Lista", tarefa: "Tarefa" };
@@ -93,6 +116,29 @@ const botao = (classe: string, texto: string, aoClicar: (el: HTMLButtonElement) 
   return b;
 };
 
+/** O trecho já está no trabalho: só diz. Usar de novo fica no menu da alça. */
+function noTexto(): HTMLElement {
+  const el = document.createElement("span");
+  el.className = "an-marca__no-texto";
+  el.innerHTML = `${iconeEmHtml("marcado")}<span>No texto</span>`;
+  return el;
+}
+
+function botaoDeUsar(codigo: string, pode: boolean, { aoUsar, aoApontar, aoApertar }: NonNullable<OpcoesDoDesenho["usar"]>): HTMLElement {
+  const b = botao("an-marca__usar", "", () => pode && aoUsar(codigo));
+  b.innerHTML = `${iconeEmHtml("usar-no-texto")}<span>Usar no texto</span>`;
+  b.setAttribute("aria-label", "Usar no texto");
+  if (!pode) {
+    b.setAttribute("aria-disabled", "true");
+    b.dataset.dica = "Esta obra não está mais na Biblioteca";
+    return b;
+  }
+  b.addEventListener("mousedown", aoApertar);
+  for (const e of ["mouseenter", "focus"]) b.addEventListener(e, () => aoApontar(codigo));
+  for (const e of ["mouseleave", "blur"]) b.addEventListener(e, () => aoApontar(null));
+  return b;
+}
+
 export function criarODesenho(opcoes: OpcoesDoDesenho) {
   const linhaDaCitacao = (codigo: string, l: LinhaDaCitacao) => (): HTMLElement => {
     const linha = document.createElement("div");
@@ -110,6 +156,14 @@ export function criarODesenho(opcoes: OpcoesDoDesenho) {
       b.setAttribute("aria-label", `${l.pagina}: mudar a página`);
       linha.append(b);
     }
+    if (l.original) {
+      const b = botao("an-marca__original", "", () => opcoes.aoEditarAOriginal(codigo));
+      const nome = document.createElement("b");
+      nome.textContent = l.original;
+      b.append("de ", nome);
+      b.setAttribute("aria-label", `O trecho é de ${l.original}: mudar`);
+      linha.append(b);
+    }
     if (l.tambemEm) {
       const tambem = document.createElement("span");
       tambem.className = "an-marca__tambem";
@@ -117,23 +171,27 @@ export function criarODesenho(opcoes: OpcoesDoDesenho) {
       linha.append(tambem);
     }
     if (!l.comentada) {
-      const b = botao("an-marca__comentar", "Comentar", () => opcoes.aoComentar(codigo));
-      b.insertAdjacentHTML("afterbegin", iconeEmHtml("comentario"));
+      const b = botao("an-marca__comentar", "", () => opcoes.aoComentar(codigo));
+      b.innerHTML = `${iconeEmHtml("comentario")}<span>Comentar</span>`;
       linha.append(b);
     }
+    if (l.usar && opcoes.usar) linha.append(l.usar === "ja-esta" ? noTexto() : botaoDeUsar(codigo, l.usar === "pode", opcoes.usar));
     return linha;
   };
 
-  const desenhar = (estado: EditorState, editando: string | null): DecorationSet => {
+  const desenhar = (estado: EditorState, editando: string | null, realce: string | null): DecorationSet => {
     const marcas: Decoration[] = [];
     const blocos = blocosDeCima(estado.doc);
     const cursor = estado.selection.empty ? blocoDoCursor(estado) : null;
     blocos.forEach(({ no, pos }, i) => {
+      if (realce && no.attrs.codigo === realce) marcas.push(Decoration.node(pos, pos + no.nodeSize, { "data-chegou": "" }));
       if (no.type.name === "linha") {
         const { tipo } = no.attrs as { tipo: string };
         const ultimo = i === blocos.length - 1;
-        if (no.content.size || (tipo === "texto" && !ultimo && cursor?.pos !== pos)) return;
-        marcas.push(Decoration.node(pos, pos + no.nodeSize, { "data-dica-da-linha": tipo === "texto" ? opcoes.dica : (DICAS[tipo] ?? "") }));
+        if (no.content.size) return;
+        const comCursor = cursor?.pos === pos;
+        const comDica = tipo !== "texto" || ultimo || comCursor;
+        marcas.push(Decoration.node(pos, pos + no.nodeSize, { "data-vazia": comCursor ? "com o cursor" : "", ...(comDica ? { "data-dica-da-linha": tipo === "texto" ? opcoes.dica : (DICAS[tipo] ?? "") } : {}) }));
         return;
       }
       if (no.type.name !== "citacao") return;
@@ -169,15 +227,16 @@ export function criarODesenho(opcoes: OpcoesDoDesenho) {
         new Plugin<EstadoDoDesenho>({
           key: DESENHO,
           state: {
-            init: (_, estado) => ({ editando: null, gatilho: null, calado: false, desenho: desenhar(estado, null) }),
+            init: (_, estado) => ({ editando: null, gatilho: null, calado: false, realce: null, desenho: desenhar(estado, null, null) }),
             apply(tr, antes, _era, estado) {
               const p = tr.getMeta(DESENHO) as Pedido | undefined;
               if (!p && !tr.docChanged && !tr.selectionSet) return antes;
               const editando = p?.editando !== undefined ? p.editando : antes.editando;
+              const realce = p?.realce !== undefined ? p.realce : antes.realce;
               const gatilho = acharOGatilho(estado, opcoes.comArroba);
               // Um Ctrl+Z que traz o "@" de volta desfaz o que se escolheu: a lista não abre de novo por cima.
               const calado = !!gatilho && (!!p?.calar || antes.calado || !!doHistorico(tr));
-              return { editando, gatilho: calado ? null : gatilho, calado, desenho: desenhar(estado, editando) };
+              return { editando, gatilho: calado ? null : gatilho, calado, realce, desenho: desenhar(estado, editando, realce) };
             },
           },
           props: { decorations: (estado) => DESENHO.getState(estado)?.desenho },

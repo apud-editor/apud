@@ -121,18 +121,40 @@ const abrirAAbertura = async (page, seletor, comObras = false) => {
   return p;
 };
 // As anotações (R15c): o exemplo inteiro, com a Biblioteca e os trabalhos dele, no lugar do trabalho de teste.
-const nasAnotacoes = (comAnotacoes, ir = async () => {}) => async (page) => {
+const comAsAnotacoes = async (page, comAnotacoes = true) => {
   await page.evaluate(async (com) => {
     const m = await import("/src/anotacoes/tela/exemplo-de-prova.ts");
     for (const [chave, valor] of Object.entries(m.guardadoDoExemplo(m.exemploDeProva(), com))) localStorage.setItem(chave, valor);
   }, comAnotacoes);
   await page.reload();
   await page.waitForTimeout(800);
+};
+const nasAnotacoes = (comAnotacoes, ir = async () => {}) => async (page) => {
+  await comAsAnotacoes(page, comAnotacoes);
   await page.getByRole("button", { name: "Anotações", exact: true }).first().click();
   await page.waitForTimeout(500);
   return ir(page);
 };
 const naPaginaDe = (nome, ir) => nasAnotacoes(true, async (page) => { await clicar(page, nome); await page.waitForTimeout(400); return ir?.(page); });
+/** "De outra obra…", na alça da citação em que o mouse está (R15d). */
+async function deOutraObra(page) {
+  const p = await pontoDe(page, ".an-citacao__trecho", 1);
+  await page.mouse.move(p.x, p.y);
+  await page.waitForTimeout(300);
+  await clicar(page, "Opções do bloco");
+  await page.getByRole("menuitem", { name: /^De outra obra/ }).click();
+}
+// A coluna Anotações do editor de trabalhos (R15d), com o mouse numa citação.
+const naColuna = (e = () => {}) => async (page) => {
+  await comAsAnotacoes(page);
+  await page.getByText("Praças de passagem", { exact: true }).first().click();
+  await page.waitForTimeout(1200);
+  await page.keyboard.press("Alt+a");
+  await page.waitForTimeout(800);
+  await e(page);
+  return page.locator(".an-coluna .an-citacao__trecho").count().then((n) => (n ? pontoDe(page, ".an-coluna .an-citacao__trecho", 0) : undefined));
+};
+
 export const TELAS = {
   "Trabalhos": async () => {},
   "Trabalhos › Novo trabalho": async (page) => clicar(page, "Novo trabalho"),
@@ -162,6 +184,10 @@ export const TELAS = {
   "Escrita › ⚙ do bloco": async (page) => { await entrar(page); await page.locator(".ProseMirror p").nth(3).click(); await page.keyboard.press("Alt+f"); },
   "Escrita › nota": async (page) => { await entrar(page); await page.locator("sup[aria-label^='Nota de rodapé']").first().click(); },
   "Escrita › citação": async (page) => { await entrar(page); await page.locator("[aria-label^='Citação (Silva, 2019']").first().click(); },
+  "Escrita › coluna Anotações": naColuna(),
+  "Escrita › coluna Anotações, + Anotar": naColuna((page) => clicar(page, "Anotar neste trabalho")),
+  "Escrita › coluna Anotações, as páginas": naColuna((page) => clicar(page, /^Página: /)),
+  "Escrita › trechos do “@”": async (page) => { await naColuna()(page); await page.keyboard.press("Escape"); await page.locator(".ProseMirror p").last().click(); await page.keyboard.type(" @ieu"); },
   "Editor de modelo": async (page) => { await clicar(page, "Modelos"); await page.waitForTimeout(800); await page.getByText("ABNT", { exact: true }).first().click(); },
   "Anotações › primeira vez": nasAnotacoes(false),
   "Anotações › Nova página": nasAnotacoes(false, (page) => clicar(page, "Nova página")),
@@ -170,6 +196,7 @@ export const TELAS = {
   "Anotações › barra de seleção": naPaginaDe(/^IEU/, (page) => page.locator(".an-linha__texto").first().click({ clickCount: 2 })),
   "Anotações › filtro": naPaginaDe(/^IEU/, async (page) => { await clicar(page, "Filtrar"); await page.getByRole("menuitemradio", { name: /^Estudo de caso/ }).click(); }),
   "Anotações › página de um trabalho": naPaginaDe(/^Praças de passagem/),
+  "Anotações › de outra obra": naPaginaDe(/^IEU/, deOutraObra),
   "Anotações › editar a página da citação": naPaginaDe(/^Praças de passagem/, (page) => page.locator(".an-marca__citacao").first().click()),
 };
 

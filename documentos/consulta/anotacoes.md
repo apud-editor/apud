@@ -1,6 +1,6 @@
 # As anotações: o formato, onde ficam e o que acontece quando o dono muda
 
-Guia da etapa 15, feito na R15b e completado na R15c (a tela). Este documento acompanha o código: quem mudar o comportamento muda aqui também. As versões dos dois arquivos estão em `VERSAO_DAS_ANOTACOES` e `VERSAO_DAS_ETIQUETAS`, em `src/anotacoes/arquivo.ts`.
+Guia da etapa 15, feito na R15b e completado na R15c (a tela) e na R15d (a coluna no editor de trabalhos). Este documento acompanha o código: quem mudar o comportamento muda aqui também. As versões dos dois arquivos estão em `VERSAO_DAS_ANOTACOES` e `VERSAO_DAS_ETIQUETAS`, em `src/anotacoes/arquivo.ts`.
 
 **O cuidado que manda em tudo:** a Biblioteca estragada se refaz pelos trabalhos; as anotações não. Nada é apagado sem cópia, e um problema numa página nunca atinge as outras nem a Biblioteca.
 
@@ -50,7 +50,7 @@ A anotação de uma obra mora na página da obra. A página do trabalho guarda u
 Para pôr uma anotação da obra num trabalho, a tela usa `blocoQueAparece` (`mudancas.ts`).
 
 ## O que uma tela entrega à loja
-A R15d (a coluna e o "@" no editor de trabalhos) e a R15e (o pop-up) escrevem nas mesmas páginas. A loja confia no **código** de cada bloco, e um engano só aparece depois, e noutra página. Quem escreve usa o editor de `src/anotacoes/editor/`, que já cumpre estas regras, ou as cumpre por conta própria:
+A coluna do editor de trabalhos (R15d) e o pop-up (R15e) escrevem nas mesmas páginas. A loja confia no **código** de cada bloco, e um engano só aparece depois, e noutra página. Quem escreve usa o editor de `src/anotacoes/editor/`, que já cumpre estas regras, ou as cumpre por conta própria:
 
 | O caso | O que tem de acontecer | Quem faz |
 | --- | --- | --- |
@@ -68,6 +68,15 @@ A R15d (a coluna e o "@" no editor de trabalhos) e a R15e (o pop-up) escrevem na
 - **A página nasce com a primeira letra** (`criarPagina` com os blocos), e não quando se abre.
 - **Copiar e recortar** levam os blocos com o código num atributo do HTML. Recortada, a anotação é a mesma ao colar; copiada, é outra. Fora daqui, sai texto comum.
 - O teste `src/anotacoes/editor/ao-acaso.test.ts` digita, cola, move, apaga e desfaz ao acaso, com uma página aberta ou com duas ligadas (o sorteio é de `ao-acaso.ts`). Antes de um PR que mexa na ligação, vale rodar uma vez 500 sorteios em cada arranjo: os erros raros só apareceram assim. Uma tela nova que escreva entra nele.
+
+## Uma anotação no trabalho aberto (R15d)
+"Usar no texto" e o "@" **só leem** a anotação. O que entra no trabalho é uma cópia, com uma citação comum: mudar uma não muda a outra, e nada no .apud diz de onde o trecho veio.
+
+- **As obras são as do trabalho na tela** (`TrabalhoAberto`), e não as do arquivo: a que acabou de ser citada ainda não foi gravada.
+- **"No texto"** se descobre olhando o texto: a mesma obra e as mesmas palavras (`soAsPalavras`), sem gravar nada.
+- **Um trecho de outra obra** leva a original em `original`, como se escreve na citação ("CNDH, 2019"), e `referenciaOriginal` se ela é da Biblioteca. No trabalho, a citação só se liga à original se ele já a tem.
+- **As fichas são desenho:** juntar tarefas ou itens seguidos numa ficha é só do CSS.
+- **O que se escreve no "+ Anotar"** ainda não é anotação: fica num rascunho da tela, e só entra na página com "Salvar", pelo editor (`porNoFim`), para o Ctrl+Z da página o alcançar.
 
 ## As etiquetas
 São da obra, e não da página. O arquivo guarda a lista (código e nome) e os códigos das de cada obra. "Método" e "método" são a mesma; "Metodo", sem acento, é outra. Um nome tem até 40 letras. Renomear para o nome de outra junta as duas. As contas estão em `etiquetas.ts`.
@@ -117,4 +126,7 @@ O estragado, o de um programa mais novo e o que não deu para ler ficam fora da 
 | Em que trabalhos uma anotação aparece | `trabalhosEmQueAparece` |
 | As obras de um trabalho que têm página; os trabalhos de uma obra | `paginasDasObrasDoTrabalho`, `trabalhosDaObra` |
 | Anotar uma obra que está "só neste trabalho" | `porNaBibliotecaComPagina` (`por-na-biblioteca.ts`), que devolve como voltar atrás |
+| Os trechos de uma obra, prontos para o trabalho aberto | `trechosDaObra`, `obrasAoAlcance` e `trechoParaUsar` (`usar.ts`) |
+| Pôr um trecho no texto do trabalho | `usarTrecho`, nos comandos do editor (`src/editor/comandos.ts`); como ele se escreve, em `src/citacoes/trecho.ts` |
+| Dizer de quem é um trecho | `DeQuemEOTrecho` (`tela/`) |
 | As etiquetas | `mudarEtiquetas` com as contas de `etiquetas.ts` |

@@ -8,6 +8,11 @@ it.each(Array.from({ length: 20 }, (_, i) => i + 1))("as duas páginas abertas, 
 it.each(Array.from({ length: 10 }, (_, i) => i + 1))("só a do trabalho aberta, sorteio %i", (semente) => aoAcaso(semente, 200, "só o trabalho"));
 it.each(Array.from({ length: 10 }, (_, i) => i + 1))("só a da obra aberta, sorteio %i", (semente) => aoAcaso(semente, 200, "só a obra"));
 
+// Com o "+ Anotar" da coluna do editor de trabalhos (R15d).
+it.each([["as duas", 10], ["só o trabalho", 6], ["só a obra", 6]] as const)("com o “+ Anotar”, %s", async (arranjo, sementes) => {
+  for (let semente = 1; semente <= sementes; semente++) await aoAcaso(semente, 200, arranjo, true);
+});
+
 // Os que o Projeto achou com mais sorteios (PR 280).
 it("o Ctrl+Z não trava com a mesma anotação duas vezes na página", () => aoAcaso(5459, 200, "só o trabalho"));
 it("nem com as duas páginas abertas", () => aoAcaso(1089, 300, "as duas"));

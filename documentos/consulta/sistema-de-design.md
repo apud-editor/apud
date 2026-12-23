@@ -20,7 +20,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 
 ### A direção, em poucas linhas
 
-- **O texto é a base da janela,** sempre ali. Os painéis laterais (Estrutura, Referências, Opções do bloco, Prévia) são gavetas brancas e retas, da altura toda, que abrem e fecham, separadas por uma linha fina (`linha`).
+- **O texto é a base da janela,** sempre ali. Os painéis laterais (Estrutura, Referências, Anotações, Opções do bloco, Prévia) são gavetas brancas e retas, da altura toda, que abrem e fecham, separadas por uma linha fina (`linha`).
 - **O cabeçalho e a barra de ferramentas são uma peça só,** na cor `superficie`, com a `sombra-topo` embaixo.
 - **O fundo do editor é `fundo`,** o papel (um branco quase puro), só na área do texto. A tela Trabalhos usa o mesmo fundo.
 - **Cada cor tem um papel só (etapa 10, o kit "tinta e mel"):** a tinta (`texto`, `principal`) é tudo o que se lê e se aperta; o mel (`mel`, `citacao`, `mudou`) é só a marca, a citação, o valor mudado e o "onde você está"; as flores (lavanda, papoula, borragem) são os avisos. Nada de cor de destaque solta: cada uso se julga pelo papel (seção 2).
@@ -52,6 +52,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | --- | --- | --- | --- |
 | `fundo` | #fcfcfc | #161616 | Papel. Fundo do editor e das telas. |
 | `superficie` | #ffffff | #1e1e1e | Papel. Barras, gavetas, cartões, menus, janelas. |
+| `fundo-fichas` | #f7f7f7 | #121212 | O fundo da coluna Anotações, embaixo das fichas de papel. |
 | `campo` | #ffffff | #191919 | Papel. Fundo de campo. |
 | `linha` | #e5e5e5 | #363636 | Divisórias. |
 | `linha-leve` | #efefef | #2b2b2b | Divisória entre linhas de uma lista. |
@@ -232,6 +233,7 @@ A família: `"IBM Plex Sans", "Segoe UI", system-ui, sans-serif` (licença OFL).
 | `esp-8` | 8px | Vão entre botões; folga de linha. |
 | `esp-10` | 10px | Vão entre ícone e texto numa linha de menu; folga lateral de linha. |
 | `esp-12` | 12px | Folga lateral de barra e de campo. |
+| `esp-13` | 13px | Respiro de cima e de baixo da ficha de uma anotação. |
 | `esp-14` | 14px | Vão entre o texto e a ação, no aviso. |
 | `esp-16` | 16px | Distância do aviso à barra de estado; folga de cartão. |
 | `esp-20` | 20px | Folga lateral do cabeçalho. |
@@ -247,6 +249,7 @@ Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas j
 | `sombra-relevo` | `0 1px 2px rgba(20,20,20,0.14)` | `0 1px 2px rgba(0,0,0,0.30)` | O botão branco dentro da faixa cinza (escolha entre poucas). |
 | `sombra-topo` | `0 1px 0 #e5e5e5, 0 6px 16px -6px rgba(20,20,20,0.12)` | `0 1px 0 #363636, 0 6px 16px -6px rgba(0,0,0,0.31)` | O cabeçalho com a barra de ferramentas, uma peça só. |
 | `sombra-folha` | `0 0 0 1px #d6d6d6, 0 2px 8px rgba(20,20,20,0.08)` | `0 0 0 1px #464646, 0 2px 8px rgba(0,0,0,0.30)` | A página do PDF, as prévias, a folha de Novo trabalho. |
+| `sombra-ficha` | `0 1px 2px rgba(20,20,20,0.05), 0 4px 12px -6px rgba(20,20,20,0.12)` | `0 1px 2px rgba(0,0,0,0.30)` | A ficha de uma anotação, na coluna Anotações. |
 | `sombra-flutua` | `0 12px 32px -8px rgba(20,20,20,0.24), 0 1px 2px rgba(20,20,20,0.06)` | `0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16)` | Menus, janelinhas, avisos, a dica do mouse, o Localizar. |
 | `sombra-janela` | `0 24px 60px -12px rgba(20,20,20,0.30)` | `0 24px 60px -12px rgba(0,0,0,0.72)` | As janelas. |
 
@@ -411,7 +414,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 ### Gaveta
 
-- Estrutura, Referências, Opções do bloco e Prévia. `superficie`, reta, da altura toda, separada do texto por uma linha `linha`. Cabeçalho de 40 px.
+- Estrutura, Referências, Anotações, Opções do bloco e Prévia. `superficie`, reta, da altura toda, separada do texto por uma linha `linha`. Cabeçalho de 40 px.
 - Abre e fecha em 0,24 s. Abrir leva o foco para ela, menos a Prévia, que é só para olhar.
 - Abaixo de 1360 px de janela, abrir uma coluna à direita tira a Estrutura.
 
@@ -481,6 +484,17 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **A margem de cada bloco:** o "+" (os tipos de bloco) e a alça ⋮⋮ (arrastar e o menu), que só aparecem com o mouse no bloco, com o menu deles aberto ou com o foco do teclado. Não é o "+" do vão entre blocos, do editor de trabalhos.
 - **A barra de seleção:** flutua em cima do que se selecionou (embaixo, se não couber): cartão `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, folga de 4 px, botões de 28 px. Negrito, itálico, sublinhado e riscado; um fio; as três bolinhas do marca-texto (16 px, com a borda `marca-*-borda`) e uma vazia, que tira. O ligado tem fundo `marcado`. As setas andam nela, e o Esc volta ao texto.
 - **No código:** `src/anotacoes/tela/` (`BarraDeSelecao.tsx`, `PaginaAberta.tsx`, `Margem.tsx`), estilo em `src/estilo/anotacoes.css`. A barra está na galeria.
+
+### A coluna Anotações (R15d; as fotos e as medidas são do Francisco)
+
+- **O alto:** o cabeçalho da gaveta, com o número das anotações em `letra-apoio`, e embaixo a linha da página: o nome com a setinha (abre o menu das páginas) e "+ Anotar" (botão de 28 px, com contorno). Os dois não rolam. Tudo começa a 16 px da borda.
+- **As fichas:** a lista tem o fundo `fundo-fichas`; cada anotação é um papel `superficie`, borda `tabela-linha`, `canto-10` e `sombra-ficha`, com 12 px entre uma e outra e respiro de 13 × 16 px. Texto em 15 px. Tarefas ou itens seguidos ficam numa ficha só. O título fica solto, com 24 px em cima.
+- **O trecho:** o traço de 3 px; embaixo, a página e "Usar no texto"; o comentário numa caixa `etiqueta`, `canto-8`, com o balão de 16 px, em 13,5 px. Sem comentário, não há caixa.
+- **"Usar no texto":** parado, só o ícone; com o mouse na ficha ou o foco, o botão inteiro, e a borda da ficha escurece. A ficha não muda de altura. O que já está no trabalho mostra o ✓ e "No texto".
+- **A alça** fica na margem de 16 px, com o desenho de 16 px; os 24 px do clique passam, transparentes, para o respiro da ficha. Não há "+" na margem.
+- **A que acabou de chegar** tem um contorno de `mel` que some sozinho; com "reduzir movimento", não anima.
+- **Onde vai cair:** com o mouse em "Usar no texto", um traço de `mel` no texto, em pé no cursor ou deitado embaixo do parágrafo.
+- **No código:** `src/anotacoes/tela/ColunaDasAnotacoes.tsx` e `AnotacaoNova.tsx`, estilo em `src/estilo/anotacoes.css`.
 
 ### Selecionar
 

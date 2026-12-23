@@ -6,11 +6,12 @@
 // para funcionar em qualquer teclado. Com Ctrl junto (o AltGr do teclado
 // brasileiro manda Ctrl+Alt), o atalho não vale.
 
-export type Painel = "previa" | "referencias" | "ajustes";
+export type Painel = "previa" | "referencias" | "anotacoes" | "ajustes";
 
 export const ATALHOS_DOS_PAINEIS: Record<Painel, { codigo: string; texto: string }> = {
   referencias: { codigo: "KeyR", texto: "Alt+R" },
   previa: { codigo: "KeyP", texto: "Alt+P" },
+  anotacoes: { codigo: "KeyA", texto: "Alt+A" },
   /** O painel completo das opções do bloco (etapa 3e). */
   ajustes: { codigo: "KeyO", texto: "Alt+O" },
 };

@@ -36,6 +36,12 @@ export const comPagina = (o: Pick<ObraNaTela, "nome" | "ano">, pagina = "") => [
 /** "p. 31"; o que não é uma página se diz por extenso ("cap. 3"). */
 export const paginaNaTela = (l: Localizador | null | undefined) => (l ? (l.tipo === "pagina" ? `p. ${l.valor}` : textoDoLocalizador(l)) : "");
 
+/** "CNDH (2019)": a obra original de um trecho, guardada como na citação ("CNDH, 2019") ou como a pessoa a escreveu. */
+export const originalNaTela = (original: string) => {
+  const m = /^(.*[^\s,]),?\s+(\d{4}[a-z]?|\[?s\. ?d\.?\]?|n\.d\.)$/.exec(original.trim());
+  return m ? `${m[1]} (${m[2]})` : original.trim();
+};
+
 export type ComoSeChama = (o: ObraDaAnotacao) => ObraNaTela;
 
 /** Uma instituição com sigla se chama por ela, como na citação ("CNDH"). */

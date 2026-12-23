@@ -1,5 +1,5 @@
 // A tira de ícones da direita da tela de escrita (R6a): 48 px, `superficie`, parada, sempre no mesmo lugar. Abre e fecha
-// as Referências, a Prévia e as Opções do bloco (os mesmos painéis dos menus e dos atalhos). É uma parada só do Tab;
+// a Prévia, as Referências, as Anotações e as Opções do bloco (os mesmos painéis dos menus e dos atalhos). É uma parada só do Tab;
 // dentro dela andam ↑ e ↓ (reforma-decisoes-ux.md, seção 3.1).
 
 import { useRef } from "react";
@@ -11,6 +11,7 @@ import { useParadaUnica } from "./moldura/paradas";
 const BOTOES: { painel: Painel; icone: NomeDeIcone; rotulo: string }[] = [
   { painel: "previa", icone: "previa", rotulo: "Prévia" },
   { painel: "referencias", icone: "referencias", rotulo: "Referências" },
+  { painel: "anotacoes", icone: "anotacoes", rotulo: "Anotações" },
   { painel: "ajustes", icone: "opcoes-do-bloco", rotulo: "Opções do bloco" },
 ];
 

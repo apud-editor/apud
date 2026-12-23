@@ -130,6 +130,9 @@ export const FUNCOES = {
   divisoria: f("Divisória", "iconoir:minus"),
   "mover-para-cima": f("Mover para cima", "iconoir:arrow-up"),
   "mover-para-baixo": f("Mover para baixo", "iconoir:arrow-down"),
+  // R15d: a coluna Anotações (escolhidos pelo Francisco no desenho da parte)
+  anotacoes: f("Anotações", "iconoir:page-edit"),
+  "usar-no-texto": f("Usar no texto", "iconoir:long-arrow-left-down"),
   // O ✓ do menu, do círculo de Selecionar e de quem marca (não é uma função da tabela: é o sinal de "marcado")
   marcado: f("O ✓ de marcado", "iconoir:check"),
 } as const satisfies Record<string, Funcao>;

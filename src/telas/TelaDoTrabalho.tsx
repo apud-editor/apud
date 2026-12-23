@@ -44,7 +44,13 @@ import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type
 import { bibliotecaDaPessoa, desfazerDoColar, gravarDoTrabalho, receberDoColar } from "../biblioteca/guardada";
 import { avisoDasObrasColadas } from "../biblioteca/levar-ao-colar";
 import type { ObrasDoColar } from "../editor/comandos";
-import { ligarAoAbrir, trazerParaOTrabalho } from "../biblioteca/biblioteca";
+import { anotacoesDaPessoa } from "../anotacoes/guardada";
+import type { ObraDaAnotacao } from "../anotacoes/modelo";
+import { porNaBibliotecaComPagina } from "../anotacoes/por-na-biblioteca";
+import { ColunaDasAnotacoes, type AnotacaoNaoSalva, type PedidoDaColuna } from "../anotacoes/tela/ColunaDasAnotacoes";
+import { obraDaAnotacao } from "../anotacoes/tela/lista";
+import { trechosNoArroba, type TrabalhoAberto } from "../anotacoes/usar";
+import { codigoNaBiblioteca, ligarAoAbrir, obraDaBiblioteca, trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { destravarObras, oQueMostrarAoDestravar, podeTravar, porNaBiblioteca, travarObra, type EscolhaAoDestravar } from "../biblioteca/trava";
 import { trocarAsMarcasDoTrabalho, trocarNoValor } from "../biblioteca/trocar-obras";
 import { linhasDasObrasQueMudaram, type LinhaDaObraQueMudou } from "./obras-mudaram";
@@ -228,7 +234,7 @@ interface Props {
 }
 
 /** As gavetas da tira de ícones no trabalho: as opções do bloco moram nas Configurações (R6k), e não numa gaveta. */
-const PAINEIS_DO_TRABALHO: Painel[] = ["referencias", "previa"];
+const PAINEIS_DO_TRABALHO: Painel[] = ["referencias", "previa", "anotacoes"];
 
 export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAbrirABiblioteca, aoAbrirOutro, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
@@ -435,7 +441,24 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const larguraDaJanela = useLarguraDaJanela();
   const previaNaJanela = usePreviaNaJanela(painel === "previa", larguraDaJanela);
   const { ampliacao, alternar: alternarAAmpliacao, reduzir: reduzirAPrevia } = previaNaJanela;
+  // O que se pediu à coluna Anotações (R15d): a página de uma obra ou a anotação que ficou sem salvar. Vale até ela fechar.
+  const [pedidoDaColuna, setPedidoDaColuna] = useState<PedidoDaColuna | null>(null);
+  const pedirAColuna = (p: { tipo: "obra"; obra: ObraDaAnotacao } | { tipo: "continuar"; rascunho: AnotacaoNaoSalva }) => {
+    if (lerExibicao().modoFoco) sairDoModoFoco();
+    setPedidoDaColuna((antes) => ({ ...p, n: (antes?.n ?? 0) + 1 }));
+    setPainel("anotacoes");
+  };
+  useEffect(() => {
+    if (painel !== "anotacoes") setPedidoDaColuna(null);
+  }, [painel]);
+  const aindaAberto = useRef(false);
+  useEffect(() => {
+    aindaAberto.current = true;
+    return () => void (aindaAberto.current = false);
+  }, []);
   const alternarPainel = (qual: Painel) => {
+    // No Editor de modelo não há trabalho: nada para anotar.
+    if (qual === "anotacoes" && edicao) return;
     // Abaixo de 1200 px, com a Prévia aberta, o ícone e o Alt+P fazem a troca "Texto | Prévia" (R8d); o ✕ e o Esc a fecham.
     if (qual === "previa" && painel === "previa" && previaNaJanela.vista && !lerExibicao().modoFoco) {
       previaNaJanela.mostrar(previaNaJanela.vista === "previa" ? "texto" : "previa");
@@ -1370,6 +1393,44 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     };
   };
 
+  /** O trabalho como está na tela, para a coluna Anotações e para os trechos do "@" (R15d). */
+  const trabalhoAberto: TrabalhoAberto = {
+    arquivo: salvamento.arquivo,
+    nome: nomeSalvo.current,
+    criadoEm: trabalho.criadoEm,
+    referencias: referencias.current,
+    modelo: modeloAtual.current,
+    ajustes: ajustes.current,
+  };
+  /** "Anotações", no ⋯ da coluna Referências. A obra que está só neste trabalho vai para a Biblioteca antes. */
+  const abrirAsAnotacoesDaObra = (id: string) => {
+    const r = referencias.current.find((x) => x.id === id);
+    if (!r) return;
+    const b = bibliotecaDaPessoa.atual();
+    const codigo = b && codigoNaBiblioteca(b, trabalho.criadoEm, r);
+    const o = b && codigo ? obraDaBiblioteca(b, codigo) : undefined;
+    if (o) return pedirAColuna({ tipo: "obra", obra: obraDaAnotacao(o) });
+    const posta = porNaBibliotecaComPagina(bibliotecaDaPessoa, anotacoesDaPessoa, r);
+    if (!posta || posta.pagina.dono.tipo !== "obra") return void avisar({ texto: b ? "As anotações desta obra não abrem agora. Tente de novo daqui a pouco." : "A Biblioteca não abriu. Tente de novo daqui a pouco.", erro: true });
+    referencias.current = referencias.current.map((x) => (x.id === id ? posta.obra : x));
+    depoisDeMudarOsDados();
+    pedirAColuna({ tipo: "obra", obra: posta.pagina.dono.obra });
+    avisar({
+      texto: "A obra foi para a Biblioteca",
+      acoes: [
+        {
+          rotulo: "Desfazer",
+          aoClicar: () => {
+            setPainel("referencias");
+            posta.voltar();
+            referencias.current = referencias.current.map((x) => (x.id === id ? { ...x, biblioteca: r.biblioteca } : x));
+            depoisDeMudarOsDados();
+          },
+        },
+      ],
+    });
+  };
+
   /** O formulário que o "Conferir no formulário" do "@" pede à gaveta, e o que fazer se a pessoa salvar (5f-4c). */
   const [pedidoDeFormulario, setPedidoDeFormulario] = useState<PedidoDeFormulario | null>(null);
   /** Colar um DOI ou ISBN no "@": o editor chama estas funções (a identidade é fixa; o que elas fazem se lê na hora). */
@@ -1814,7 +1875,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               modelos: opcoes,
               aoSalvarComoModelo: () => setSalvarComoModelo(true),
               painelAberto: painel,
-              ...(edicao ? {} : { opcoesNaJanela: true }),
+              ...(edicao ? {} : { opcoesNaJanela: true, temAnotacoes: true }),
               estruturaRecolhida: exibicao.estruturaRecolhida,
               verElementos: exibicao.verElementos,
               modoFoco: exibicao.modoFoco,
@@ -1874,6 +1935,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         citacoes={citacoes}
         listas={listasNoTexto}
         lerReferencias={lerReferencias}
+        lerTrechos={(obra, daBiblioteca, localizador) => (edicao ? [] : trechosNoArroba(anotacoesDaPessoa.atual() ?? new Map(), bibliotecaDaPessoa.atual(), { criadoEm: trabalho.criadoEm, referencias: referencias.current }, obra, daBiblioteca, localizador))}
         lerBiblioteca={() => (edicao ? [] : (bibliotecaDaPessoa.atual()?.obras ?? []))}
         lerAnosComLetra={lerAnosComLetra}
         nomeDaNorma={nomeDaNorma}
@@ -1983,6 +2045,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               {...(edicao
                 ? {}
                 : {
+                    aoAbrirAnotacoes: abrirAsAnotacoesDaObra,
                     biblioteca: {
                       loja: bibliotecaDaPessoa,
                       arquivo,
@@ -2002,6 +2065,19 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
                     },
                   })}
             />
+          ) : painel === "anotacoes" ? (
+            (editor) => (
+              <ColunaDasAnotacoes
+                trabalho={trabalhoAberto}
+                editor={editor}
+                comandos={() => comandos.current}
+                aoTrazer={trazerDaBiblioteca}
+                pedido={pedidoDaColuna}
+                aoContinuar={(rascunho) => pedirAColuna({ tipo: "continuar", rascunho })}
+                noTrabalho={() => aindaAberto.current}
+                aoFechar={() => setPainel(null)}
+              />
+            )
           ) : painel === "ajustes" ? (
             (editor) => (
               <PainelDoCursor
