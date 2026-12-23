@@ -9,7 +9,7 @@
 // - os títulos: o `<text:h>` com o nível, os estilos "Heading 1" a "Heading 5" (o LibreOffice guarda o nome em
 //   inglês, "Heading_20_1", em qualquer idioma; o Word e outros guardam os deles, que também valem), os estilos da
 //   pessoa baseados neles e os que têm o "nível de estrutura" (`default-outline-level`);
-// - o itálico, o negrito e o sobrescrito (direto no texto ou por um estilo de caractere, como o "Strong Emphasis");
+// - o itálico, o negrito, o sublinhado (menos o de um link) e o sobrescrito (direto no texto ou por um estilo de caractere, como o "Strong Emphasis");
 // - as listas numeradas e com marcadores, uma dentro da outra (o tipo vem do estilo de lista);
 // - as citações longas pelo estilo ("Quotations", "Quote", "Citação");
 // - as notas de rodapé e as de fim, no lugar delas;
@@ -131,11 +131,12 @@ function decodificar(nomeDoEstilo: string): string {
 interface Marcas {
   negrito: boolean;
   italico: boolean;
+  sublinhado: boolean;
   posicao: "sobrescrito" | "subscrito" | null;
   /** O tamanho da letra em pontos (16f-2: só a pista do título feito à mão com a letra maior, como no .docx). */
   tamanho?: number | null;
 }
-const SEM_MARCAS: Marcas = { negrito: false, italico: false, posicao: null };
+const SEM_MARCAS: Marcas = { negrito: false, italico: false, sublinhado: false, posicao: null };
 
 interface Estilo {
   familia: string;
@@ -147,6 +148,7 @@ interface Estilo {
   nivelDeEstrutura: number | null;
   negrito: boolean | null;
   italico: boolean | null;
+  sublinhado: boolean | null;
   /** Nulo quando o estilo põe o texto na linha de base; indefinido quando não diz. */
   posicao: "sobrescrito" | "subscrito" | null | undefined;
   /** O tamanho da letra (`fo:font-size`), em pontos; nulo quando o estilo não diz (ou diz em porcentagem). */
@@ -201,6 +203,7 @@ class Estilos {
           nivelDeEstrutura: nivel >= 1 ? nivel : null,
           negrito: texto ? pesoLigado(atributo(texto, "fo:font-weight")) : null,
           italico: texto ? italicoLigado(atributo(texto, "fo:font-style")) : null,
+          sublinhado: texto ? sublinhadoLigado(atributo(texto, "style:text-underline-style")) : null,
           posicao: texto ? posicaoDoTexto(atributo(texto, "style:text-position")) : undefined,
           tamanho: texto ? tamanhoEmPontos(atributo(texto, "fo:font-size")) : null,
         });
@@ -256,9 +259,11 @@ class Estilos {
     if (!cadeia.length) return de;
     const negrito = cadeia.find((e) => e.negrito !== null)?.negrito;
     const italico = cadeia.find((e) => e.italico !== null)?.italico;
+    // O estilo do link ("Internet Link") sublinha o link, e não a pessoa (R15a).
+    const sublinhado = cadeia.find((e) => e.sublinhado !== null && !e.nomes.some((n) => ESTILO_DE_LINK.test(n)))?.sublinhado;
     const posicao = cadeia.find((e) => e.posicao !== undefined)?.posicao;
     const tamanho = cadeia.find((e) => e.tamanho)?.tamanho;
-    return { negrito: negrito ?? de.negrito, italico: italico ?? de.italico, posicao: posicao === undefined ? de.posicao : posicao, tamanho: tamanho ?? de.tamanho };
+    return { negrito: negrito ?? de.negrito, italico: italico ?? de.italico, sublinhado: sublinhado ?? de.sublinhado, posicao: posicao === undefined ? de.posicao : posicao, tamanho: tamanho ?? de.tamanho };
   }
 
   /** O tamanho da letra de um estilo de parágrafo (o primeiro da cadeia que diz) ou, sem ele, o do estilo padrão (16f-2). */
@@ -279,7 +284,7 @@ function tamanhoEmPontos(v: string | null): number | null {
 
 /** Um estilo que o arquivo usa e não define: só o nome. */
 function semDefinicao(familia: string, nomeDoEstilo: string): Estilo {
-  return { familia, nome: nomeDoEstilo, nomes: [decodificar(nomeDoEstilo)], pai: null, nivelDeEstrutura: null, negrito: null, italico: null, posicao: undefined, tamanho: null };
+  return { familia, nome: nomeDoEstilo, nomes: [decodificar(nomeDoEstilo)], pai: null, nivelDeEstrutura: null, negrito: null, italico: null, sublinhado: null, posicao: undefined, tamanho: null };
 }
 
 /** `fo:font-weight`: "bold" ou um número de 100 a 900. */
@@ -296,6 +301,13 @@ function italicoLigado(v: string | null): boolean | null {
   if (v === "normal") return false;
   return v === "italic" || v === "oblique" ? true : null;
 }
+
+/** `style:text-underline-style`: "none" ou o tipo do traço ("solid", "dotted", "wave"…): no Apud, todos são o mesmo. */
+function sublinhadoLigado(v: string | null): boolean | null {
+  return v ? v !== "none" : null;
+}
+/** O nome do estilo de caractere dos links ("Internet Link", "Visited Internet Link") e o do Word salvo como .odt. */
+const ESTILO_DE_LINK = /hyperlink|internet link|link da internet/i;
 
 /** `style:text-position`: "super 58%", "sub 58%", "33% 58%" (sobe), "-33% 58%" (desce), "0% 100%" (linha de base). */
 function posicaoDoTexto(v: string | null): Estilo["posicao"] {
@@ -607,7 +619,9 @@ class LeitorDoOdt {
       }
       case "text:a": {
         const inicio = s.partes.length;
+        this.linksAbertos++;
         for (const c of Array.from(el.childNodes)) this.emLinha(c, s, marcas);
+        this.linksAbertos--;
         const endereco = atributo(el, "xlink:href");
         // O link para um lugar do próprio documento (#…) não tem endereço para a conferência mostrar.
         if (endereco && !endereco.startsWith("#")) this.avisoDoLink(endereco, s, inicio);
@@ -701,9 +715,13 @@ class LeitorDoOdt {
     const lista: MarcaDeFora[] = [];
     if (marcas.negrito) lista.push("negrito");
     if (marcas.italico) lista.push("italico");
+    if (marcas.sublinhado && !this.linksAbertos) lista.push("sublinhado");
     if (marcas.posicao) lista.push(marcas.posicao);
     s.push({ tipo: "texto", texto: x, ...(lista.length ? { marcas: lista } : {}), ...(marcas.tamanho && x.trim() ? { tamanho: marcas.tamanho } : {}) });
   }
+
+  /** Os links em volta do texto de agora: o sublinhado deles não é da pessoa (R15a). */
+  private linksAbertos = 0;
 
   /** O link: o texto entra; o endereço (de um link para fora do documento) vai para a conferência. */
   private avisoDoLink(endereco: string, s: Saida, inicio: number) {

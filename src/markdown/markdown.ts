@@ -279,7 +279,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         pecas.push(pecaDeTexto(n ? textoDaReferencia(n) : REFERENCIA_SEM_ALVO));
       } else if (ehTexto(t)) {
         const m = t.marcas ?? [];
-        pecas.push(pecaDeTexto(aspas.trocar(t.texto, t.idioma ?? doc.dados.idioma), { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}) }));
+        pecas.push(pecaDeTexto(aspas.trocar(t.texto, t.idioma ?? doc.dados.idioma), { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}) }));
       }
     }
     return pecas;

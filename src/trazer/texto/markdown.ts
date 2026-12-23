@@ -175,8 +175,8 @@ function altSignificativo(alt: string, url: string): boolean {
 // ---------------------------------------------------------------------------
 // A leitura da árvore
 
-type Estado = { marcas: ReadonlySet<MarcaDeFora>; sup: number; sub: number; negrito: number; italico: number };
-const ESTADO_INICIAL = (): Estado => ({ marcas: new Set(), sup: 0, sub: 0, negrito: 0, italico: 0 });
+type Estado = { marcas: ReadonlySet<MarcaDeFora>; sup: number; sub: number; negrito: number; italico: number; sublinhado: number };
+const ESTADO_INICIAL = (): Estado => ({ marcas: new Set(), sup: 0, sub: 0, negrito: 0, italico: 0, sublinhado: 0 });
 
 /** As propriedades que o Notion põe em toda página exportada (em inglês e em português). */
 const PROPRIEDADES_DO_NOTION = new Set(["created", "created by", "created time", "last edited", "last edited by", "last edited time", "tags", "status", "criado", "criado em", "criado por", "última edição", "última edição em", "editado em", "editado por", "etiquetas"]);
@@ -460,6 +460,7 @@ class LeitorDeMarkdown {
       if (estado.sub > 0) m.add("subscrito");
       if (estado.negrito > 0) m.add("negrito");
       if (estado.italico > 0) m.add("italico");
+      if (estado.sublinhado > 0) m.add("sublinhado");
       return [...m];
     };
     const texto = (valor: string) => {
@@ -547,7 +548,7 @@ class LeitorDeMarkdown {
     }
   }
 
-  /** O HTML de dentro do parágrafo: `<sup>`, `<sub>`, `<br>`, `<b>`, `<i>` valem; o resto (`<u>`, `<span>`, `<mark>`) é aparência. */
+  /** O HTML de dentro do parágrafo: `<sup>`, `<sub>`, `<br>`, `<b>`, `<i>`, `<u>` valem; o resto (`<span>`, `<mark>`) é aparência. */
   private htmlEmLinha(valor: string, estado: Estado, saida: PedacoDeFora[]) {
     const comentario = /^<!--([\s\S]*?)-->$/.exec(valor.trim());
     if (comentario) {
@@ -570,6 +571,7 @@ class LeitorDeMarkdown {
     else if (nome === "sub") estado.sub = Math.max(0, estado.sub + passo);
     else if (nome === "b" || nome === "strong") estado.negrito = Math.max(0, estado.negrito + passo);
     else if (nome === "i" || nome === "em") estado.italico = Math.max(0, estado.italico + passo);
+    else if (nome === "u") estado.sublinhado = Math.max(0, estado.sublinhado + passo);
   }
 }
 

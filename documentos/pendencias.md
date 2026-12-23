@@ -590,7 +590,10 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     4. Abrir a Prévia de um trabalho pela primeira vez e exportar um PDF: a página se escreve e vira colmeia.
     5. Importar vários PDFs em "Importar obras" e ver o mel pingando.
     6. A tela sem nenhum trabalho (ou uma pasta vazia): a colmeia apagada e a abelha longe.
-82. **Guardar as anotações (R15b)** (`documentos/estado/R15b.md`), **antes do "sim" para o merge.** Nada muda na tela. Com o instalador de teste do PR:
+82. **O sublinhado (R15a)** (`documentos/estado/R15a.md`), **antes do "sim" para o merge.** Com o instalador de teste do PR e uma **cópia** de um trabalho (o programa de antes não abre um trabalho já gravado por este):
+    1. Sublinhar um trecho com o botão e outro com Ctrl+U.
+    2. Exportar em PDF e em Word e ver os dois.
+83. **Guardar as anotações (R15b)** (`documentos/estado/R15b.md`), **antes do "sim" para o merge.** Nada muda na tela. Com o instalador de teste do PR:
     1. Abrir o programa: os trabalhos, as pastas e a Biblioteca estão lá, como antes.
     2. Abrir um trabalho de teste, escrever uma palavra e fechar o programa pelo X: ele fecha. Abrir de novo: a palavra está lá.
     3. Renomear um trabalho de teste, movê-lo para uma pasta e clicar em "Desfazer": tudo funciona como antes.

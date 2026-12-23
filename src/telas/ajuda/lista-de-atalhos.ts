@@ -60,7 +60,7 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Copiar", teclas: [ATALHOS_DE_COPIAR.copiar] },
       { acao: "Colar", teclas: [ATALHOS_DO_COLAR.colar] },
       { acao: "Colar só o texto", teclas: [ATALHOS_DO_COLAR.soOTexto], buscas: ["sem formatação"] },
-      { acao: "Negrito e itálico", teclas: ["Ctrl+B", "Ctrl+I"], buscas: ["destaque"] },
+      { acao: "Negrito, itálico e sublinhado", teclas: ["Ctrl+B", "Ctrl+I", "Ctrl+U"], comoSeMostra: "Ctrl+B, Ctrl+I e Ctrl+U", buscas: ["destaque"] },
       { acao: "Sobrescrito", teclas: ["Ctrl+."], buscas: ["expoente"] },
       { acao: "Parágrafo", teclas: [T.texto], buscas: ["tipo do bloco", "texto"] },
       { acao: "Título 1 a 5", teclas: [T.titulo1, T.titulo2, T.titulo3, T.titulo4, T.titulo5], comoSeMostra: `${T.titulo1} a 5`, buscas: ["tipo do bloco", "seção", "capítulo"] },

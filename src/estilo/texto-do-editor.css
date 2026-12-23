@@ -1043,6 +1043,14 @@ body.arrastando-bloco * {
 
 /* ── As marcas dentro do texto (R6n-1: vieram de marcas-no-texto.css, citar-no-texto.css, biblioteca.css e
    lista-de-referencias-no-texto.css, de antes da reforma) ─────────────────────────────────────────────────────── */
+/* O sublinhado da pessoa (R15a): um traço contínuo e fino, da cor da letra e colado nela. O pontilhado do termo do índice
+   e o da citação possível são grossos, cinza e mais embaixo (e descem mais um pouco no trecho que tem os dois). */
+:is(.texto, .campo-da-nota, .campo-da-abertura) u {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 1px;
+  text-decoration-skip-ink: none;
+}
 /* Termo do índice remissivo: sublinhado pontilhado discreto; a dica diz como o termo entra no índice. */
 :is(.texto, .campo-da-nota) .termo-do-indice {
   text-decoration: underline dotted;
@@ -1068,6 +1076,9 @@ body.arrastando-bloco * {
   text-decoration: underline dotted var(--icone);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+:is(.texto, .campo-da-nota) :is(u .termo-do-indice, .termo-do-indice:has(u), u .cit-possivel, .cit-possivel:has(u)) {
+  text-underline-offset: 4px;
 }
 /* A referência da obra no texto: só a referência, na forma da lista, sem moldura de bloco de lista. */
 .texto .referencia-da-obra {

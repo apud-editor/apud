@@ -177,4 +177,20 @@ describe("o menu do tamanho na barra (R6k-4)", () => {
     expect(document.querySelector(".ap-menu[data-painel]")).not.toBeNull();
     expect(t.escolhas()).toEqual({});
   });
+
+  it("o sublinhado (R15a): o botão vem logo depois do itálico, sublinha a seleção e acende", async () => {
+    const { editor } = await abrir();
+    const botoes = () => Array.from(div.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')).map((b) => b.getAttribute("aria-label"));
+    const nomes = botoes();
+    expect(nomes.slice(nomes.indexOf("Itálico (Ctrl+I)"), nomes.indexOf("Itálico (Ctrl+I)") + 2)).toEqual(["Itálico (Ctrl+I)", "Sublinhado (Ctrl+U)"]);
+    const botao = () => div.querySelector<HTMLButtonElement>('button[aria-label="Sublinhado (Ctrl+U)"]')!;
+    expect(botao().getAttribute("aria-pressed")).toBe("false");
+    await act(async () => void editor().commands.setTextSelection({ from: 1, to: 9 }));
+    await act(async () => {
+      botao().click();
+      await espera(20);
+    });
+    expect(blocosDoEditor(editor().getJSON() as never)[0]).toEqual({ tipo: "paragrafo", trechos: [{ texto: "Primeiro", marcas: ["sublinhado"] }, { texto: " parágrafo." }] });
+    expect(botao().getAttribute("aria-pressed")).toBe("true");
+  });
 });

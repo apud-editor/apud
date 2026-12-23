@@ -13,8 +13,8 @@
 import { strFromU8 } from "fflate";
 import type { DadosDoTrabalho, Localizador, Referencia } from "../../documento/modelo";
 
-/** As marcas que o texto de fora pode ter. O subscrito não existe no Apud: o tradutor o deixa como texto e avisa. */
-export type MarcaDeFora = "negrito" | "italico" | "sobrescrito" | "subscrito";
+/** As marcas que o texto de fora pode ter. O subscrito não existe no Apud: o tradutor o deixa como texto e avisa. O sublinhado (R15a) é o que a pessoa pôs: o leitor de cada formato não conta o de um link. */
+export type MarcaDeFora = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito";
 
 /** Um pedaço de texto com as mesmas marcas. */
 export interface TextoDeFora {

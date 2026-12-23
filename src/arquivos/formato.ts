@@ -544,6 +544,16 @@
 // src/arquivos/exemplos/). A cópia do modelo não muda. Um Apud de antes recusa o
 // arquivo novo, com o aviso de sempre, em vez de mostrar o título duas vezes.
 //
+// Versão 56 (parte R15a): o texto pode ser sublinhado. A marca "sublinhado"
+// entra em "marcas", ao lado de "negrito", "italico" e "sobrescrito", em todo
+// lugar em que elas já valiam:
+//   { "texto": "um trecho", "marcas": ["negrito", "sublinhado"] }
+// Não há conversão: um arquivo de antes não tem a marca e abre como está, com o
+// mesmo PDF, o mesmo Word e o mesmo Markdown (os exemplos da 55 em
+// src/arquivos/exemplos/). Num arquivo até a 55, a marca estraga o bloco, como
+// qualquer outra que não existia. A cópia do modelo não muda. Um Apud de antes
+// recusa o arquivo novo, com o aviso de sempre, em vez de perder o sublinhado.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -575,6 +585,7 @@ import {
   TIPOS_DE_TRABALHO,
   PRIMEIRA_VERSAO_DO_FORMATO,
   VERSAO_DO_FORMATO,
+  ORDEM_DAS_MARCAS,
   ORDEM_DA_ABERTURA,
   ehBlocoSolto,
   ordenarAbertura,
@@ -665,7 +676,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 55;
+export const VERSAO_DO_ARQUIVO = 56;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1367,17 +1378,15 @@ function conferirItens(v: unknown, versao: number): ItemDeLista[] | null {
   return itens;
 }
 
-const MARCAS = ["negrito", "italico", "sobrescrito"];
-
-/** O que um pedaço de texto pode levar além das marcas, conforme o lugar e a versão do arquivo. */
-type OQueOTrechoAceita = { indice: boolean; idioma: boolean };
+/** O que um pedaço de texto pode levar, conforme o lugar e a versão do arquivo. */
+type OQueOTrechoAceita = { indice: boolean; idioma: boolean; sublinhado: boolean };
 
 /**
  * Um pedaço de texto com as marcas. A marca do termo do índice (3n-2b,
  * versão 44) só vale nos textos do texto: nos da Abertura, no termo do
  * glossário e num arquivo de antes, ela estraga o bloco. A do trecho em outro
  * idioma (3n-3b, versão 47) vale também nos da Abertura; só os seis códigos do
- * Apud valem.
+ * Apud valem. O sublinhado (R15a) existe desde a versão 56, em todo lugar.
  */
 function conferirTrechoDeTexto(t: Record<string, unknown>, aceita: OQueOTrechoAceita): TrechoDeTexto | null {
   if (typeof t.texto !== "string") return null;
@@ -1386,8 +1395,10 @@ function conferirTrechoDeTexto(t: Record<string, unknown>, aceita: OQueOTrechoAc
   if (t.idioma !== undefined && !(aceita.idioma && IDIOMAS_DO_APUD.some((i) => i.codigo === t.idioma))) return null;
   const comIndice = { ...(indice ? { indice } : {}), ...(t.idioma !== undefined ? { idioma: t.idioma as string } : {}) };
   if (t.marcas === undefined) return { texto: t.texto, ...comIndice };
-  if (!Array.isArray(t.marcas) || !t.marcas.every((m) => MARCAS.includes(m))) return null;
-  const marcas = MARCAS.filter((m) => (t.marcas as string[]).includes(m)) as ("negrito" | "italico" | "sobrescrito")[];
+  const lidas: unknown[] | null = Array.isArray(t.marcas) ? t.marcas : null;
+  const aceitas = ORDEM_DAS_MARCAS.filter((m) => m !== "sublinhado" || aceita.sublinhado);
+  if (!lidas?.every((m) => (aceitas as readonly unknown[]).includes(m))) return null;
+  const marcas = aceitas.filter((m) => lidas.includes(m));
   return marcas.length ? { texto: t.texto, marcas, ...comIndice } : { texto: t.texto, ...comIndice };
 }
 
@@ -1431,7 +1442,7 @@ function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] |
       trechos.push({ nota: { trechos: dentro, ...ex } });
       continue;
     }
-    const tt = conferirTrechoDeTexto(t, { indice: versao >= 44, idioma: versao >= 47 });
+    const tt = conferirTrechoDeTexto(t, { indice: versao >= 44, idioma: versao >= 47, sublinhado: versao >= 56 });
     if (!tt) return null;
     trechos.push(tt);
   }
@@ -1465,7 +1476,7 @@ function conferirRemissivas(v: unknown): Remissiva[] | null {
  */
 function conferirSoTexto(v: unknown, versao?: number): TrechoDeTexto[] | null {
   if (!Array.isArray(v)) return null;
-  const aceita = { indice: false, idioma: versao !== undefined && versao >= 47 };
+  const aceita = { indice: false, idioma: versao !== undefined && versao >= 47, sublinhado: versao !== undefined && versao >= 56 };
   const trechos: TrechoDeTexto[] = [];
   for (const t of v) {
     const tt = objeto(t) ? conferirTrechoDeTexto(t, aceita) : null;

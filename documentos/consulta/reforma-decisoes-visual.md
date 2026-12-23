@@ -175,6 +175,7 @@ Escolhidos entre três conjuntos (as fotos ficaram com a R6n-2). Recusados: B (`
 | --- | --- |
 | Negrito | `bold`, desenhado com o traço de 2,5 (para parecer negrito) |
 | Itálico | `italic` |
+| Sublinhado (R15a) | `underline` |
 | Sobrescrito | desenhado (um x com o 2 em cima, no mesmo traço; a Iconoir não tem) |
 | Lista em sequência | `numbered-list-left` (o mesmo do Sumário) |
 | Citar | `at-sign` (o @, que já é o jeito de citar no texto) |

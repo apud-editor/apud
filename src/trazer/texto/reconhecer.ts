@@ -25,7 +25,7 @@
 // de importar e refaz as citações e a bibliografia depois; aqui, o Apud leva esses pedaços para o lugar certo
 // e avisa o que não veio, só no fim.
 
-import { ehTexto, novoIdDeReferencia, type Bloco, type BlocoDaAbertura, type Citacao, type ItemDeLista, type NivelDeTitulo, type Referencia, type Trecho, type TrechoDeTexto } from "../../documento/modelo";
+import { ehTexto, novoIdDeReferencia, type Bloco, type BlocoDaAbertura, type Citacao, type ItemDeLista, type Marca, type NivelDeTitulo, type Referencia, type Trecho, type TrechoDeTexto } from "../../documento/modelo";
 import { criarReconhecedor, type CitacaoReconhecida } from "../../citacoes/rapida";
 import { numeroEscritoNoTitulo } from "../../modelos/titulos";
 import { trazerParaOTrabalho, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
@@ -173,8 +173,8 @@ export function trocarNosTrechos(trechos: readonly Trecho[], cortes: ReadonlyArr
 // ---------------------------------------------------------------------------
 // Como o texto parece
 
-/** Todo o texto em negrito (ou em itálico). */
-function todoCom(trechos: readonly Trecho[], marca: "negrito" | "italico"): boolean {
+/** Todo o texto com a marca. */
+function todoCom(trechos: readonly Trecho[], marca: Marca): boolean {
   const comTexto = trechos.filter((t): t is TrechoDeTexto => ehTexto(t) && t.texto.trim() !== "");
   return comTexto.length > 0 && comTexto.every((t) => t.marcas?.includes(marca));
 }
@@ -248,7 +248,7 @@ function aparar(trechos: Trecho[]): Trecho[] {
 }
 
 /** Os trechos sem uma marca (o título feito à mão em negrito: o destaque vem do modelo). */
-function semAMarca(trechos: readonly Trecho[], marca: "negrito" | "italico"): Trecho[] {
+function semAMarca(trechos: readonly Trecho[], marca: Marca): Trecho[] {
   return trechos.map((t) => {
     if (!ehTexto(t) || !t.marcas?.includes(marca)) return t;
     const marcas = t.marcas.filter((m) => m !== marca);
@@ -929,11 +929,11 @@ export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoD
         const daLista = (cortes.get(`${i}:${k}`) ?? []).sort((x, y) => x.de - y.de);
         return daLista.length ? trocarNosTrechos(trechos, daLista) : trechos;
       });
-    // O título feito à mão: sem o negrito (o destaque vem do modelo), e sem o itálico quando todo o título era.
+    // O título feito à mão: sem o negrito (o destaque vem do modelo), e sem o itálico e o sublinhado quando todo o título era.
     const nivel = titulos.get(i);
     if (nivel && b.tipo === "paragrafo") {
       let trechos = semAMarca(b.trechos, "negrito");
-      if (todoCom(trechos, "italico")) trechos = semAMarca(trechos, "italico");
+      for (const marca of ["italico", "sublinhado"] as const) if (todoCom(trechos, marca)) trechos = semAMarca(trechos, marca);
       b = { tipo: "titulo", nivel, trechos: aparar(trechos.map((x) => (ehTexto(x) ? { ...x, texto: x.texto.replace(/\s+/g, " ") } : x))) };
     }
     // A legenda e a fonte.

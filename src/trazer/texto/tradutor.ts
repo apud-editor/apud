@@ -13,7 +13,7 @@
 //   refazer à mão: o comentário (com o texto dele), o endereço de um link (com o texto e o endereço), a
 //   imagem que não foi achada, a equação, o texto apagado no controle de alterações.
 // - **é aparência:** não entra e não é listado, porque o modelo decide (a fonte, o tamanho, a cor, o
-//   sublinhado, o tachado, o alinhamento, o recuo, a quebra de página feita à mão, a linha horizontal).
+//   tachado, o alinhamento, o recuo, a quebra de página feita à mão, a linha horizontal).
 // - **a quebra de linha dentro do bloco** (Shift+Enter no Word, <br>) vira um parágrafo novo, como no
 //   colar só o texto; no título, na célula e na nota, vira um espaço.
 

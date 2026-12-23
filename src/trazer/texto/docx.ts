@@ -8,7 +8,7 @@
 // O que vem (a estrutura; a aparência é do modelo):
 // - os títulos pelos estilos: Título 1 a 5 (o Word guarda o nome em inglês, "heading 1", em qualquer
 //   idioma), os estilos da pessoa baseados neles e os que têm o "nível de estrutura" do Word;
-// - o itálico, o negrito e o sobrescrito (direto no texto ou por um estilo de caractere, como o "Forte");
+// - o itálico, o negrito, o sublinhado (menos o de um link) e o sobrescrito (direto no texto ou por um estilo de caractere, como o "Forte");
 // - as listas numeradas e com marcadores, uma dentro da outra (numbering.xml);
 // - as citações longas pelo estilo ("Citação", "Quote", "Citação longa", "Block Text");
 // - as notas de rodapé e as de fim, no lugar delas;
@@ -168,6 +168,13 @@ function ligada(el: Element | null): boolean | null {
   const v = valor(el);
   return v === null || !/^(0|false|off|none)$/i.test(v);
 }
+/** O sublinhado (<w:u w:val="single"/>), de qualquer tipo de traço; nulo quando não está escrito (ou só diz a cor). */
+function sublinhadoDoRPr(rPr: Element | null): boolean | null {
+  const v = valor(filho(rPr, "w:u"));
+  return v === null ? null : v !== "none";
+}
+/** O nome do estilo de caractere dos links no Word ("Hyperlink", "FollowedHyperlink") e no LibreOffice. */
+const ESTILO_DE_LINK = /hyperlink|internet link|link da internet/i;
 /** O texto de dentro de um elemento: só os <w:t> (sem o apagado e sem as instruções dos campos). */
 function textoDosT(el: Element): string {
   return Array.from(el.getElementsByTagName("w:t"))
@@ -189,6 +196,7 @@ interface Estilo {
   nivelDeEstrutura: number | null;
   numeracao: { numId: string; ilvl: number } | null;
   negrito: boolean | null;
+  sublinhado: boolean | null;
   italico: boolean | null;
   posicao: string | null;
   /** O tamanho da letra em pontos (16f: só a pista do título feito à mão com a letra maior). */
@@ -246,6 +254,7 @@ class Estilos {
         numeracao: numId ? { numId, ilvl: Number(valor(filho(numPr, "w:ilvl")) ?? 0) } : null,
         negrito: ligada(filho(rPr, "w:b")),
         italico: ligada(filho(rPr, "w:i")),
+        sublinhado: sublinhadoDoRPr(rPr),
         posicao: valor(filho(rPr, "w:vertAlign")),
         tamanho: tamanhoDoRPr(rPr),
       });
@@ -300,12 +309,14 @@ class Estilos {
   }
 
   /** As marcas que um estilo de caractere põe (o "Forte" é negrito; a "Ênfase", itálico). */
-  marcasDoCaractere(id: string | null): { negrito: boolean | null; italico: boolean | null; posicao: string | null } {
-    const saida = { negrito: null as boolean | null, italico: null as boolean | null, posicao: null as string | null };
+  marcasDoCaractere(id: string | null): { negrito: boolean | null; italico: boolean | null; sublinhado: boolean | null; posicao: string | null } {
+    const saida = { negrito: null as boolean | null, italico: null as boolean | null, sublinhado: null as boolean | null, posicao: null as string | null };
     for (const e of this.cadeia(id)) {
       if (e.tipo !== "character") continue;
       saida.negrito ??= e.negrito;
       saida.italico ??= e.italico;
+      // O estilo "Hyperlink" sublinha o link, e não a pessoa (R15a).
+      if (!ESTILO_DE_LINK.test(e.nome)) saida.sublinhado ??= e.sublinhado;
       saida.posicao ??= e.posicao;
     }
     return saida;
@@ -406,6 +417,7 @@ function jsonDoMendeleyCite(etiqueta: string): DadosDaCitacao | null {
 interface MarcasDoRun {
   negrito: boolean;
   italico: boolean;
+  sublinhado: boolean;
   posicao: "sobrescrito" | "subscrito" | null;
   tamanho: number | null;
 }
@@ -626,9 +638,10 @@ class LeitorDoDocx {
     const doEstilo = this.estilos.marcasDoCaractere(valor(filho(rPr, "w:rStyle")));
     const negrito = ligada(filho(rPr, "w:b")) ?? doEstilo.negrito ?? false;
     const italico = ligada(filho(rPr, "w:i")) ?? doEstilo.italico ?? false;
+    const sublinhado = !this.noLink && (sublinhadoDoRPr(rPr) ?? doEstilo.sublinhado ?? false);
     const pos = valor(filho(rPr, "w:vertAlign")) ?? doEstilo.posicao;
     const tamanho = tamanhoDoRPr(rPr) ?? this.estilos.tamanho(valor(filho(rPr, "w:rStyle")), "character") ?? this.tamanhoDoParagrafo;
-    return { negrito, italico, posicao: pos === "superscript" ? "sobrescrito" : pos === "subscript" ? "subscrito" : null, tamanho };
+    return { negrito, italico, sublinhado, posicao: pos === "superscript" ? "sobrescrito" : pos === "subscript" ? "subscrito" : null, tamanho };
   }
 
   private run(r: Element, s: Saida) {
@@ -728,6 +741,7 @@ class LeitorDoDocx {
     const lista: MarcaDeFora[] = [];
     if (marcas.negrito) lista.push("negrito");
     if (marcas.italico) lista.push("italico");
+    if (marcas.sublinhado) lista.push("sublinhado");
     if (marcas.posicao) lista.push(marcas.posicao);
     s.push({ tipo: "texto", texto: t, ...(lista.length ? { marcas: lista } : {}), ...(marcas.tamanho ? { tamanho: marcas.tamanho } : {}) });
   }
@@ -794,10 +808,20 @@ class LeitorDoDocx {
     this.terminarCampo(c, s);
   }
 
+  /** Os `w:hyperlink` em volta do texto de agora. */
+  private linksAbertos = 0;
+
+  /** O texto de agora é o de um link (o `w:hyperlink` ou o campo HYPERLINK): o sublinhado dele não é da pessoa (R15a). */
+  private get noLink(): boolean {
+    return this.linksAbertos > 0 || this.campos.some((c) => c.fase === "resultado" && c.tipo === "link");
+  }
+
   /** O link: o texto entra; o endereço (de um link para fora do documento) vai para a conferência. */
   private link(el: Element, s: Saida) {
     const inicio = s.partes.length;
+    this.linksAbertos++;
     for (const f of filhos(el)) this.emLinha(f, s);
+    this.linksAbertos--;
     const id = el.getAttribute("r:id");
     const endereco = id ? this.pacote.rels(this.parte).get(id) : undefined;
     if (endereco?.externa) this.avisoDoLink(endereco.alvo, s, inicio);

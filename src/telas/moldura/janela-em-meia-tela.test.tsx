@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // R9a, W3: a janela encaixada em meia tela no Windows (uns 695 px; o encaixe passa por cima do `minWidth` de 800). A barra de
-// ferramentas não cabia inteira e ficava cortada na ponta (o "B", o "Inserir ▾" e o "Ver elementos" sumiam): abaixo de 920 px
+// ferramentas não cabia inteira e ficava cortada na ponta (o "B", o "Inserir ▾" e o "Ver elementos" sumiam): abaixo de 956 px
 // a letra, o tamanho e a entrelinha saem dela (ficam no ⚙ do bloco, Alt+F). O resto da conta (a Estrutura e a coluna da
 // direita) está em lugar-do-texto.test.ts; o cabeçalho, em src/estilo/telas-estreitas.test.ts.
 
@@ -40,13 +40,13 @@ describe("a barra de ferramentas na janela em meia tela (R9a, W3)", () => {
   };
   const campos = () => Array.from(div.querySelectorAll("[data-campo-da-barra]")).map((c) => c.getAttribute("data-campo-da-barra"));
 
-  it("a partir de 920 px, a letra, o tamanho e a entrelinha ficam na barra", async () => {
-    expect(JANELA_DA_BARRA_INTEIRA).toBe(920);
-    await abrirCom(920);
+  it("a partir de 956 px, a letra, o tamanho e a entrelinha ficam na barra", async () => {
+    expect(JANELA_DA_BARRA_INTEIRA).toBe(956);
+    await abrirCom(956);
     expect(campos()).toEqual(expect.arrayContaining(["letra", "tamanho", "entrelinha"]));
   });
 
-  it("abaixo de 920 px, eles saem da barra; o tipo do bloco, o alinhamento, o negrito e o Inserir ficam", async () => {
+  it("abaixo de 956 px, eles saem da barra; o tipo do bloco, o alinhamento, o negrito e o Inserir ficam", async () => {
     await abrirCom(695);
     expect(campos()).not.toEqual(expect.arrayContaining(["letra"]));
     expect(campos()).not.toContain("tamanho");
