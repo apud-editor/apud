@@ -108,7 +108,10 @@ import { arquivosDoMarkdown } from "../exportar/do-markdown";
 import { lerLembrancaDeExportar, lembrarExportado, nomeDoCaminho, type ExportadoUmaVez } from "../exportar/lembrancas";
 import { mensagemDoErroDeExportar } from "../exportar/erro";
 import { montarESalvar } from "../exportar/exportar-trabalho";
-import { lembrancaMovida } from "./trabalhos/lembrancas";
+import { nomeArrumado } from "./trabalhos/nomes-dos-trabalhos";
+import { usePerguntaDoNome } from "./trabalhos/PerguntaDoNome";
+import { avisarQueSubstituiu, conferirONome, renomearOTrabalho, semTrocaDeNome, substituirOTrabalho } from "./trabalhos/renomear";
+import { registrarTrabalhoAberto } from "./trabalhos/trabalho-aberto";
 import { gravarFormatoDeExportacao, gravarOpcoesDoMarkdown, lerFormatoDeExportacao, lerOpcoesDoMarkdown, type OpcoesDoMarkdownNaJanela } from "../exportar/preferencia";
 import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
@@ -806,11 +809,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
    * Antes de "Novo trabalho…", "Duplicar" e "Mostrar na pasta" (R8f): grava o trabalho na hora. Se não gravar, a pessoa
    * fica no trabalho, com o aviso "O trabalho não está sendo salvo" (R8b), e a ação não acontece.
    */
-  const salvarAntes = () =>
-    salvarAntesDe(
+  const salvarAntes = async () => {
+    await nomeDecidido();
+    return salvarAntesDe(
       () => salvamento.salvarAgora(),
       () => fazerComOAvisoRef.current(avisoDeNaoSalvar.aoFalharAPedido(salvamento.situacao)),
     );
+  };
   /** "Salvar uma cópia em…": o .apud inteiro, como seria gravado, onde a pessoa escolher. */
   const salvarUmaCopia = async () => {
     let conteudo: string;
@@ -843,6 +848,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     // (O documento de exemplo do Editor de modelo não é gravado: quem pergunta é o editor.)
     const desregistrar = edicao ? () => {} : registrarAntesDeSair(async () => {
       try {
+        await decisaoDoNome.current.ateAPergunta;
         await salvamento.salvarAgora();
         return null;
       } catch (e) {
@@ -877,29 +883,82 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     if (atualizadoAoAbrir) salvamento.houveMudanca();
   }, [atualizadoAoAbrir, salvamento]);
 
-  const confirmarNome = async () => {
-    const limpo = nome.replace(/\s+/g, " ").trim();
+  // O nome do alto (R14d). A troca é decidida depois de ler a pasta e, com o nome de outro trabalho, depois da resposta da
+  // pessoa: quem sai do trabalho nesse meio-tempo espera (`nomeDecidido`). Fechar o programa espera só até a pergunta.
+  const { perguntar: perguntarDoNome, janela: perguntaDoNome } = usePerguntaDoNome();
+  const decisaoDoNome = useRef<{ fim: Promise<void>; ateAPergunta: Promise<void> }>({ fim: Promise.resolve(), ateAPergunta: Promise.resolve() });
+  const nomeDecidido = async () => {
+    await decisaoDoNome.current.fim;
+    await semTrocaDeNome();
+  };
+  const confirmarNome = () => {
+    const limpo = nomeArrumado(nome);
     if (!limpo) {
       setNome(nomeSalvo.current);
       return;
     }
     if (limpo === nomeSalvo.current) return;
-    nomeSalvo.current = limpo;
     setNome(limpo);
-    mudouPelaPessoa();
+    let perguntou = () => {};
+    const ateAPergunta = new Promise<void>((r) => (perguntou = r));
+    const fim = decisaoDoNome.current.fim.then(() => trocarONome(limpo, perguntou)).finally(perguntou);
+    decisaoDoNome.current = { fim, ateAPergunta };
+  };
+  const trocarONome = async (limpo: string, perguntou: () => void) => {
+    const este = { arquivo: salvamento.arquivo, nome: nomeSalvo.current, criadoEm: trabalho.criadoEm };
     try {
-      const antes = salvamento.arquivo;
-      const depois = await salvamento.renomear(limpo);
-      // O que o Apud lembra do trabalho (a última abertura e o que se exportou; R6f, R6g) vai com o nome novo.
-      lembrancaMovida(antes, depois);
-      if (depois !== antes) {
-        moverOsRascunhos(lugarDoTrabalho(trabalho.criadoEm, antes), lugarDoTrabalho(trabalho.criadoEm, depois));
-        setArquivoDoRascunho(depois);
+      const { outros, livre } = await conferirONome(este, limpo);
+      if (outros.length) perguntou();
+      const resposta = outros.length ? await perguntarDoNome({ nome: limpo, livre, quantos: outros.length }) : "renomear";
+      if (resposta === "substituir") avisarQueSubstituiu(await substituirOTrabalho(este, limpo, outros[0]), limpo);
+      else if (resposta !== "cancelar") {
+        const para = resposta === "manter" ? livre : limpo;
+        if (para !== este.nome) await renomearOTrabalho(este, para);
       }
     } catch (e) {
-      setProblema(`Não consegui trocar o nome do arquivo: ${(e as Error).message}.`);
+      setProblema(`Não consegui trocar o nome do trabalho: ${(e as Error).message}.`);
     }
+    // O que valeu: o nome novo, ou o de antes (cancelou, ou não deu).
+    setNome(nomeSalvo.current);
   };
+  // Quem troca o nome deste trabalho (o campo do alto e o "Desfazer" de um aviso) passa por aqui: o arquivo muda na fila do
+  // salvamento, e o que se escreve no meio vai para o arquivo certo.
+  useEffect(() => {
+    if (edicao) return;
+    return registrarTrabalhoAberto({
+      get arquivo() {
+        return salvamento.arquivo;
+      },
+      preparar: async () => {},
+      renomearArquivo: async (para, voltando) => {
+        const antes = salvamento.arquivo;
+        const depois = await salvamento.renomear(para, !voltando);
+        moverOsRascunhos(lugarDoTrabalho(trabalho.criadoEm, antes), lugarDoTrabalho(trabalho.criadoEm, depois));
+        setArquivoDoRascunho(depois);
+        return depois;
+      },
+      gravarNome: async (para, voltar) => {
+        const nomeDeAntes = nomeSalvo.current;
+        const antes = dataDaEdicao.atual;
+        nomeSalvo.current = para;
+        if (voltar) dataDaEdicao.voltar(voltar.depois, voltar.antes);
+        else dataDaEdicao.mudou();
+        const depois = dataDaEdicao.atual;
+        salvamento.houveMudanca();
+        try {
+          await salvamento.salvarAgora();
+        } catch (e) {
+          nomeSalvo.current = nomeDeAntes;
+          dataDaEdicao.voltar(depois, antes);
+          throw e;
+        }
+        setNome(para);
+        return { antes, depois };
+      },
+    });
+    // Um registro por trabalho aberto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [salvamento]);
 
   /** Abre a janela Exportar, no último formato que a pessoa escolheu. */
   const abrirExportar = () => {
@@ -1519,6 +1578,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
    * 02/12/2026), volta à lista geral, e não à pasta aberta da última vez.
    */
   const voltar = async (mesmoSemSalvar = false, paraOInicio = false) => {
+    await nomeDecidido();
     if (!mesmoSemSalvar) {
       try {
         await salvamento.salvarAgora();
@@ -1591,6 +1651,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
 
   /** "Abrir a Biblioteca" (R6j): salva e sai para a Biblioteca, que mostra "Voltar a “<o trabalho>”". */
   const abrirABiblioteca = async () => {
+    await nomeDecidido();
     try {
       await salvamento.salvarAgora();
     } catch (e) {
@@ -1598,7 +1659,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       return;
     }
     obraPelaMetade.aoSair();
-    aoAbrirABiblioteca?.(salvamento.arquivo, nome);
+    aoAbrirABiblioteca?.(salvamento.arquivo, nomeSalvo.current);
   };
 
   // O índice do Editor de modelo pediu as regras de um elemento: o painel mostra ele (até a pessoa clicar no texto).
@@ -1691,6 +1752,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         if (!escolha) return;
         const separada = separarAEscolha(escolha);
         if ("erro" in separada) return void avisar({ texto: separada.erro, erro: true });
+        await nomeDecidido();
         try {
           await salvamento.salvarAgora();
         } catch (e) {
@@ -1723,7 +1785,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             onChange={(e) => setNome(e.target.value)}
             onBlur={confirmarNome}
             onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "Enter") {
+                // Sem o preventDefault, a mesma tecla clicaria no botão da pergunta que abre logo depois (R14d).
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
               if (e.key === "Escape") {
                 // O Esc do nome desfaz o que se escreveu (e não volta ao texto, como o resto da moldura).
                 e.preventDefault();
@@ -2056,6 +2122,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           aoDestravar={(escolhas) => void aplicarODestravar(escolhas, destravando.quais)}
         />
       ) : null}
+      {perguntaDoNome}
       {salvarComoModelo && (
         <JanelaDeSalvarComoModelo
           nomeDoModelo={nomeDaNorma}

@@ -10,12 +10,18 @@ import { avisar } from "../../pecas/Aviso";
 import { lojaDeModelos } from "../modelos-disponiveis";
 import { modeloAoAbrir, type TrabalhoAoAbrir } from "../modelo-ao-abrir";
 import { lembrarAberto } from "./lembrancas";
+import { semTrocaDeNome } from "./renomear";
+import { comecouAAbrir } from "./trabalho-aberto";
 
 /** Quem recebe o trabalho aberto (a assinatura do `aoAbrir` do Painel). */
 export type AoAbrirOTrabalho = (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], convertidoDaVersao?: number) => void;
 
 /** Abre o trabalho do arquivo; o que der errado vira aviso de erro, e o arquivo não muda. */
 export async function abrirOTrabalho(arquivo: string, aoAbrir: AoAbrirOTrabalho): Promise<boolean> {
+  // No meio de uma troca de nome, o arquivo pedido pode ser outro daqui a pouco (R14d).
+  await semTrocaDeNome();
+  const naoAbriu = comecouAAbrir();
+  let abriu = false;
   try {
     const r = lerArquivoSemDerrubar(await armazenamento.ler(arquivo));
     if (!r.ok) {
@@ -33,10 +39,14 @@ export async function abrirOTrabalho(arquivo: string, aoAbrir: AoAbrirOTrabalho)
     const convertido = r.versaoDoArquivo < VERSAO_DO_ARQUIVO || juntadas ? r.versaoDoArquivo : undefined;
     lembrarAberto(arquivo);
     aoAbrir(arquivo, trabalho, false, ao.atualizado || juntadas > 0, "aPerguntar" in ao ? ao.aPerguntar : undefined, convertido);
+    abriu = true;
     if (juntadas) avisar({ texto: juntadas === 1 ? "Uma obra juntada na Biblioteca virou uma só também neste trabalho." : `${juntadas} obras juntadas na Biblioteca viraram uma só também neste trabalho.` });
     return true;
   } catch (e) {
     avisar({ texto: `Não consegui abrir ${arquivo}: ${(e as Error).message}.`, erro: true });
     return false;
+  } finally {
+    // Aberto, quem diz que terminou é a tela do trabalho, ao se registrar.
+    if (!abriu) naoAbriu();
   }
 }

@@ -5,6 +5,7 @@ import TelaDoTrabalho from "./telas/TelaDoTrabalho";
 import { ligarAAtualizacao } from "./atualizacao";
 import { vigiarFechamento } from "./telas/sair";
 import { ligarOCtrlNDoPrograma, ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
+import { mudancaDe, ouvirOsNomes } from "./telas/trabalhos/renomear";
 import { useTema } from "./tema/useTema";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import { LugarDosAvisos } from "./pecas/Aviso";
@@ -38,6 +39,18 @@ export default function App() {
   useEffect(() => ligarOCtrlNDoPrograma(), []);
   // O .apud aberto com dois cliques no Explorador (R9d, W25): a tela da frente o abre (src/janela/pedido-de-abrir.ts).
   useEffect(() => ouvirOsPedidosDoPrograma(), []);
+  // O "Desfazer" de uma troca de nome com a Biblioteca aberta (R14d): o "Voltar a “…”" segue o trabalho, e não o arquivo.
+  useEffect(
+    () =>
+      ouvirOsNomes((mudancas) =>
+        porTela((atual) => {
+          if (atual.tipo !== "painel" || !atual.voltarA) return atual;
+          const m = mudancaDe(atual.voltarA.arquivo, mudancas);
+          return m ? { ...atual, voltarA: { arquivo: m.para, nome: m.nome ?? atual.voltarA.nome }, deOndeVeio: m.para } : atual;
+        }),
+      ),
+    [],
+  );
 
   return (
     <>

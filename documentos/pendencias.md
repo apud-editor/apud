@@ -324,6 +324,9 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **nas Configurações do trabalho, uma lista comprida ainda termina em "…"** ("Acrescentar iniciais no mes…", em Citações). A R14f mexeu só na coluna do Editor de modelo;
   - **na coluna do Editor de modelo, o Esc depois de abrir uma lista pela setinha, com o mouse, fecha a coluna inteira** em vez de só a lista (não foi conferido se já era assim antes da R14f);
   - **"faltam dados" na jurisprudência, e "Instituição (se houver)" no documento de arquivo,** não entraram na tabela da R14f e continuam com a regra de antes.
+- **Vistos na R14d e deixados como estão:**
+  - **criar, importar ou mover um trabalho** para onde já há um com o mesmo nome deixa os dois iguais na tela (só o arquivo ganha número). A pergunta da R14d vale só ao renomear;
+  - **renomear ou apagar uma pasta logo depois de apagar um trabalho dela,** com o aviso ainda na tela, faz o trabalho reaparecer na lista. Ele não se perde.
 - **Depois de "Aplicar" na troca de modelo, o Ctrl+Z desfaz o modelo, mas não as folhas** (R14b, já era assim): as folhas tiradas ou postas estão no desfazer da Abertura, à parte.
 
 ## A conferir no Windows pelo Francisco
@@ -569,3 +572,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     3. Num modelo seu, abrir "Texto" e "Estilo" na coluna da direita, na sua janela de sempre: nada termina em "…", e "como no estilo" vem com o valor.
     4. No mesmo modelo, clicar em "Fechar" sem mudar nada: volta direto. Mudar uma regra e clicar em "Cancelar": pergunta "Sair sem salvar?".
     5. Na lista de obras de um trabalho seu, abrir as que têm "faltam dados": o que ela pede falta mesmo.
+78. **Renomear com o nome de outro (R14d)** (`documentos/estado/R14d.md`), **antes do "sim" para o merge.** Com dois trabalhos de teste, "Teste A" e "Teste B", cada um com um texto:
+    1. Renomear "Teste B" para "Teste A" e clicar em "Manter os dois": ele fica "Teste A (2)".
+    2. Renomear "Teste A (2)" para "Teste A" e clicar em "Substituir": sobra um só, com o texto do B.
+    3. Clicar em "Desfazer": os dois voltam.
+    4. Substituir outra vez, esperar o aviso sair e olhar a Lixeira do Windows: o substituído está lá.

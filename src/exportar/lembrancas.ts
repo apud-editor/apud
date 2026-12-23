@@ -106,7 +106,8 @@ export function lembrarExportado(arquivo: string, formato: FormatoDeExportacao, 
 /** O trabalho mudou de nome ou de pasta no Apud: a lembrança vai junto. */
 export function lembrancaDeExportarMovida(de: string, para: string, armazem: Armazem | null = armazemPadrao()) {
   const tudo = lerTudo(armazem);
-  if (de === para || !tudo[de]) return;
-  const { [de]: lembranca, ...resto } = tudo;
-  gravarTudo({ ...resto, [para]: lembranca }, armazem);
+  if (de === para || (!tudo[de] && !tudo[para])) return;
+  // O que se lembrava do nome novo era de um trabalho que não está mais lá (R14d): não passa para este.
+  const { [de]: lembranca, [para]: _deOutro, ...resto } = tudo;
+  gravarTudo(lembranca ? { ...resto, [para]: lembranca } : resto, armazem);
 }

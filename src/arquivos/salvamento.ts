@@ -98,10 +98,13 @@ export class SalvamentoAutomatico {
     });
   }
 
-  /** Troca o nome do arquivo, na mesma fila das gravações. Devolve o nome novo. */
-  renomear(nome: string): Promise<string> {
+  /**
+   * Troca o nome do arquivo, na mesma fila das gravações. Devolve o nome novo. `gravarAntes` falso só ao desfazer uma troca
+   * que falhou (R14d): o que não gravou continua por gravar, e não segura a volta do nome.
+   */
+  renomear(nome: string, gravarAntes = true): Promise<string> {
     return this.enfileirar(async () => {
-      await this.gravar();
+      if (gravarAntes) await this.gravar();
       this.arquivoAtual = await this.o.armazenamento.renomear(this.arquivoAtual, nome);
       return this.arquivoAtual;
     });

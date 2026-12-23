@@ -123,8 +123,14 @@ export function usePrevias(linhas: LinhaDoPainel[] | null, pecas: Partial<PecasD
         setFazendo(arquivo);
         let png: Uint8Array | undefined;
         try {
-          const lido = lerArquivo(await pecasRef.current.ler(arquivo));
+          const texto = await pecasRef.current.ler(arquivo);
+          const lido = lerArquivo(texto);
           png = lido.ok ? await pecasRef.current.fazer(lido.trabalho) : undefined;
+          // Enquanto a prévia era feita, o nome pode ter passado para outro trabalho (R14d): a prévia não é dele.
+          if (png && (await pecasRef.current.ler(arquivo)) !== texto) {
+            denovo.current = true;
+            continue;
+          }
         } catch {
           png = undefined;
         }

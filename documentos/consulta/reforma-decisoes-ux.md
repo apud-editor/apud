@@ -471,3 +471,10 @@ Não são defeitos; não reabrir.
 - **O nome no alto e o título da capa são independentes.** É assim no Google Docs e no Word, e ele não quer mais um aviso.
 - **O Enter no nome do alto** continua sem levar o cursor ao texto.
 - **Reabrir um trabalho** continua no começo do texto.
+
+## 12. Renomear um trabalho com o nome de outro (Francisco, 22/12/2026)
+
+- **O programa pergunta** quando o nome já é de outro trabalho da mesma pasta, em "Renomear…" e no nome do alto: "Cancelar", "Substituir" ou "Manter os dois" (o principal). Maiúsculas e espaços a mais não contam.
+- **Manter os dois** põe um número neste, na tela e no arquivo: "TCC (2)".
+- **Substituir** manda o outro para a Lixeira do Windows, com "Desfazer" no aviso. O outro nunca é gravado por cima.
+- Pastas e modelos ficam de fora, e também criar, importar e mover. Registro: `documentos/estado/R14d.md`.
