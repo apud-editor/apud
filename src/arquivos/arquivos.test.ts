@@ -3158,3 +3158,32 @@ describe("o arquivo desde a 51 (R3g-4): os tipos novos e o título sem a dica", 
     expect(comDica(47).ok).toBe(false);
   });
 });
+
+describe("os exemplos da versão 55 (R15a): os trabalhos de antes do sublinhado abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud de antes da R15a (main em f32769d, 23/12/2026): o trabalho de teste e um trabalho em APA, os dois
+  // com o título do trabalho no começo do texto (R14h) e um pedaço dele em negrito e itálico. Ao lado, o código Typst, o Word (o XML, como o npm
+  // run word) e o Markdown daquele Apud. A R15a pôs o sublinhado entre as marcas do texto: o trabalho de antes não muda.
+  const pasta = join(import.meta.dirname, "exemplos");
+  for (const nome of ["trabalho-de-teste-versao-55", "titulo-capitulos-apa-versao-55"]) {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    const opcoes = { titulo: t.nome, csl: n.csl };
+
+    it(`${nome}: o mesmo código Typst (o mesmo PDF), o mesmo Word e o mesmo Markdown`, async () => {
+      expect(JSON.parse(texto).versao).toBe(55);
+      expect(r.versaoDoArquivo).toBe(55);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(readFileSync(join(pasta, `${nome}.typ`), "utf8"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(readFileSync(join(pasta, `${nome}.word.xml`), "utf8"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(readFileSync(join(pasta, `${nome}.md`), "utf8"));
+    }, 60_000);
+
+    it(`${nome}: regravado na versão de hoje, abre igual`, () => {
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+    });
+  }
+});

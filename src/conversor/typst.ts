@@ -510,6 +510,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   );
   const recuo = medidaTypst(forma.texto.recuo);
   l(`#set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo}, all: true))`);
+  const depoisDasRegrasDoTexto = linhas.length;
 
   // A etiqueta de cada figura e tabela, quando alguém precisa dela (etapa 3g).
   const comListas = elementos.some((el) => el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas");
@@ -717,6 +718,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     // (folha, número impresso) de cada folha que leva o número (R8d, linha 61).
     l(`#context [#metadata(query(<${MARCA_DO_NUMERO_DA_FOLHA}>).map(m => (m.location().page(), m.value))) <${MARCA_DOS_NUMEROS}>]`);
   }
+  if (linhas.some((x) => x.includes(`#${SUBLINHADO}`))) linhas.splice(depoisDasRegrasDoTexto, 0, ...REGRAS_DO_SUBLINHADO);
   return linhas.join("\n") + "\n";
 }
 
@@ -2897,7 +2899,24 @@ function notaParaTypst(numero: number, conteudo: string, e: Escrita, extra: { pr
   return `#super[${n}]`;
 }
 
-/** Um pedaço de texto com as marcas (sobrescrito, itálico, negrito). */
+/** As funções do sublinhado da pessoa (R15a) no código do PDF. */
+const SUBLINHADO = "apud-sublinhado";
+const SUBLINHADO_ALTO = "apud-sublinhado-alto";
+
+/**
+ * O sublinhado que a pessoa põe no texto (R15a): um traço só, na mesma altura e da mesma grossura no texto comum, no
+ * negrito, no itálico e no sobrescrito, sem parar na perna do "g". O do Typst, sozinho, para nas pernas, engrossa no
+ * negrito e sobe com o sobrescrito. No sobrescrito, a subida da letra (a da Times e da Arial) fica escrita, e o traço
+ * desce o mesmo tanto. Dentro de um título que o modelo já sublinha, só o traço do modelo sai.
+ * Um trabalho sem sublinhado não leva nada disto: o código dele é o de antes.
+ */
+const REGRAS_DO_SUBLINHADO = [
+  `#let ${SUBLINHADO}(x) = underline(evade: false, offset: 0.12em, stroke: 0.05em, x)`,
+  `#let ${SUBLINHADO_ALTO}(x) = { set super(typographic: false, baseline: -0.477em); underline(evade: false, offset: 0.597em, stroke: 0.05em, x) }`,
+  `#show underline.where(evade: true): it => { show underline.where(evade: false): dentro => dentro.body; it }`,
+];
+
+/** Um pedaço de texto com as marcas (sobrescrito, itálico, negrito, sublinhado). */
 function textoComMarcas(t: TrechoDeTexto): string {
   // O endereço escrito no texto ou na nota, em caixas que não se partem (R0d-5).
   let s = comEnderecos([t.texto], [false], escaparTexto)[0].conteudo;
@@ -2905,6 +2924,7 @@ function textoComMarcas(t: TrechoDeTexto): string {
   if (m.includes("sobrescrito")) s = `#super[${s}]`;
   if (m.includes("italico")) s = `#emph[${s}]`;
   if (m.includes("negrito")) s = `#strong[${s}]`;
+  if (m.includes("sublinhado")) s = `#${m.includes("sobrescrito") ? SUBLINHADO_ALTO : SUBLINHADO}[${s}]`;
   return s;
 }
 

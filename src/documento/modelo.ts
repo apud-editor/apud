@@ -193,19 +193,22 @@
 //      um Título 1 do texto, com a marca `doTrabalho`; o bloco `repetido`
 //      continua, só para dizer onde a Abertura termina. Um documento até a 54 em
 //      que o título saía ganha o bloco. Detalhes em src/arquivos/formato.ts.
+//  56. Parte R15a. O texto pode ser sublinhado (a marca "sublinhado", em todo
+//      lugar em que o negrito vale). Sem conversão. Detalhes em
+//      src/arquivos/formato.ts.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 55;
+export const VERSAO_DO_FORMATO = 56;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
 
-/** Marcas dentro do texto. Itálico, por exemplo, para palavras estrangeiras. */
-export type Marca = "negrito" | "italico" | "sobrescrito";
+/** Marcas dentro do texto. Itálico, por exemplo, para palavras estrangeiras. O sublinhado é da versão 56 (R15a). */
+export type Marca = "negrito" | "italico" | "sublinhado" | "sobrescrito";
 
 /**
  * A marca do termo do índice remissivo (3n-2b, NBR 6034:2004; versão 44): o
@@ -223,7 +226,7 @@ export interface TermoDoIndice {
 /** Um pedaço de texto com as mesmas marcas. */
 export interface TrechoDeTexto {
   texto: string;
-  /** Sempre na ordem negrito, italico, sobrescrito. Ausente quando não há marcas. */
+  /** Sempre na ordem de ORDEM_DAS_MARCAS. Ausente quando não há marcas. */
   marcas?: Marca[];
   /** O termo do índice remissivo (3n-2b): pedaços vizinhos com a mesma marca são uma ocorrência só. */
   indice?: TermoDoIndice;
@@ -1305,7 +1308,7 @@ export interface Documento {
   obrasTravadasEm?: string;
 }
 
-export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sobrescrito"];
+export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sublinhado", "sobrescrito"];
 
 /** Junta o texto de vários trechos, sem as marcas, sem as citações, sem as notas e sem as referências cruzadas. */
 export function textoSimples(trechos: Trecho[]): string {

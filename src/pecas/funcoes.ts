@@ -108,6 +108,8 @@ export const FUNCOES = {
   // Os cinco da barra de ferramentas (R6a; o Francisco aprovou em 16/12/2026, com o B mais grosso)
   negrito: f("Negrito", "desenhado:negrito"),
   italico: f("Itálico", "iconoir:italic"),
+  // R15a: aprovado no desenho da parte
+  sublinhado: f("Sublinhado", "iconoir:underline"),
   sobrescrito: f("Sobrescrito", "desenhado:sobrescrito"),
   "lista-em-sequencia": f("Lista em sequência", "iconoir:numbered-list-left"),
   citar: f("Citar (@)", "iconoir:at-sign"),

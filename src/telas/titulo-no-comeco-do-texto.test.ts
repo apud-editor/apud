@@ -226,6 +226,22 @@ describe("o título acompanha os Dados", () => {
     expect(depois).toContainEqual(nota);
   });
 
+  it("sublinhar é formatar, e não editar (R15a): ele continua acompanhando os Dados e sai na troca de norma", () => {
+    const t = abrir(novo(apa));
+    t.ed.commands.setTextSelection({ from: 3, to: 14 });
+    t.ed.commands.toggleUnderline();
+    const sublinhado = [{ texto: "O " }, { texto: "acolhimento", marcas: ["sublinhado"] }, { texto: " na escola: um relato" }];
+    expect((t.texto()[0] as Titulo).trechos).toEqual(sublinhado);
+    expect((textoDe(t.gravarEAbrir().documento)[0] as Titulo)).toMatchObject({ doTrabalho: true, trechos: sublinhado });
+    t.mudarDados({ titulo: "O acolhimento na clínica" });
+    expect(t.doComeco()).toBeDefined();
+    expect((t.texto()[0] as Titulo).trechos).toEqual([...sublinhado.slice(0, 2), { texto: " na clínica: um relato" }]);
+    t.trocar(abnt);
+    expect(t.escritos()).not.toContain("O acolhimento na clínica: um relato");
+    desfazer(t.ed.view);
+    expect(t.doComeco()).toBeDefined();
+  });
+
   it("apagado, os Dados mudam e o Ctrl+Z o traz: volta com o título de agora", () => {
     const t = abrir(novo(apa));
     apagarComecando(t);

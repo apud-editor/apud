@@ -1,6 +1,6 @@
 {
   "formato": "apud",
-  "versao": 55,
+  "versao": 56,
   "nome": "A adesão ao tratamento da hipertensão na atenção primária (TCC, ABNT com o Vancouver)",
   "modelo": {
     "id": "m-0e0e0e0e0e0e",
@@ -5992,7 +5992,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 55,
+    "versao": 56,
     "dados": {
       "tipo": "tcc",
       "idioma": "pt-BR",

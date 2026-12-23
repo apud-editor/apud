@@ -37,7 +37,7 @@ interface Props {
 }
 
 /**
- * Só texto com negrito, itálico, sobrescrito e o trecho em outro idioma: nada de títulos, listas ou citações. O
+ * Só texto com negrito, itálico, sublinhado, sobrescrito e o trecho em outro idioma: nada de títulos, listas ou citações. O
  * colar (16f-2) traz só isso, pela porta de entrada; `aoColar` mostra o que não veio.
  */
 export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoColar?: () => ((c: Conferencia) => void) | null } = {}) => [
@@ -54,7 +54,6 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoCo
     listKeymap: false,
     orderedList: false,
     strike: false,
-    underline: false,
   }),
   Superscript,
   // 3n-3b: o trecho em outro idioma (a epígrafe em inglês, por exemplo).
@@ -66,8 +65,8 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoCo
 /**
  * Um texto da Abertura (dedicatória, epígrafe, agradecimentos, resumo), direto
  * no fluxo do texto, sem moldura de formulário (etapa 3, parte 3a). Negrito,
- * itálico e sobrescrito pelos atalhos (Ctrl+B, Ctrl+I, Ctrl+.); o idioma do
- * trecho, por Alt+L (3n-4d).
+ * itálico, sublinhado e sobrescrito pelos atalhos (Ctrl+B, Ctrl+I, Ctrl+U,
+ * Ctrl+.); o idioma do trecho, por Alt+L (3n-4d).
  */
 export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, convite = "", autoFocar, aoEnter }: Props) {
   // O Enter chama sempre a função mais nova (a tabela muda de linha quando alguém é tirado).

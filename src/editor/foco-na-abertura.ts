@@ -8,7 +8,7 @@ import type { Editor } from "@tiptap/core";
 export interface FocoNaAbertura {
   /** O elemento da Abertura onde o foco está ("Capa", "Resumo (Português)"). */
   nome: string;
-  /** O campo de texto do foco (o resumo, a dedicatória…): o negrito, o itálico e o sobrescrito da barra valem nele. */
+  /** O campo de texto do foco (o resumo, a dedicatória…): o negrito, o itálico, o sublinhado e o sobrescrito da barra valem nele. */
   campo: Editor | null;
   /** O Ctrl+Z e o Ctrl+Y da Abertura inteira. */
   desfazer: () => void;

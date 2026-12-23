@@ -119,7 +119,7 @@ export function notaSelecionada(state: EditorState): { pos: number; nota: NotaDe
 // ---------------------------------------------------------------------------
 // O campo de texto da janela é um editorzinho de um parágrafo só. Estas duas
 // funções levam a nota para ele e de volta, com a mesma conversão do editor
-// grande (negrito, itálico e sobrescrito e, desde a 14c, as citações e as
+// grande (negrito, itálico, sublinhado e sobrescrito e, desde a 14c, as citações e as
 // referências cruzadas).
 
 export function notaParaCampo(nota: NotaDeRodape | null) {

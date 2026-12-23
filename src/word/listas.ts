@@ -47,14 +47,14 @@ const LIGACAO_E_PAGINA = /<w:r><w:tab\/><\/w:r><w:r><w:fldChar w:fldCharType="be
 /** Escapa um texto para o XML. */
 export const noXml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** O título da legenda nos trechos do Word: só o texto (sem as citações e as notas, como no PDF), com o negrito, o itálico e o sobrescrito dele. */
+/** O título da legenda nos trechos do Word: só o texto (sem as citações e as notas, como no PDF), com o negrito, o itálico, o sublinhado e o sobrescrito dele. */
 export function tituloEmTrechos(trechos: Trecho[]): string {
   return trechos
     .filter(ehTexto)
     .filter((t) => t.texto)
     .map((t) => {
       const m = t.marcas ?? [];
-      const rPr = `${m.includes("negrito") ? "<w:b/><w:bCs/>" : ""}${m.includes("italico") ? "<w:i/><w:iCs/>" : ""}${m.includes("sobrescrito") ? `<w:vertAlign w:val="superscript"/>` : ""}`;
+      const rPr = `${m.includes("negrito") ? "<w:b/><w:bCs/>" : ""}${m.includes("italico") ? "<w:i/><w:iCs/>" : ""}${m.includes("sublinhado") ? `<w:u w:val="single"/>` : ""}${m.includes("sobrescrito") ? `<w:vertAlign w:val="superscript"/>` : ""}`;
       return `<w:r>${rPr ? `<w:rPr>${rPr}</w:rPr>` : ""}<w:t xml:space="preserve">${noXml(t.texto)}</w:t></w:r>`;
     })
     .join("");

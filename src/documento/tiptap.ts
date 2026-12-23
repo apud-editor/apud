@@ -121,11 +121,13 @@ const mesmoTermo = (a: TermoDoIndice | undefined, b: TermoDoIndice | undefined) 
 const MARCA_DO_EDITOR: Record<Marca, string> = {
   negrito: "bold",
   italico: "italic",
+  sublinhado: "underline",
   sobrescrito: "superscript",
 };
 const MARCA_DO_APUD: Record<string, Marca> = {
   bold: "negrito",
   italic: "italico",
+  underline: "sublinhado",
   superscript: "sobrescrito",
 };
 
