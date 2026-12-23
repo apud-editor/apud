@@ -30,11 +30,13 @@ interface Props {
   folha: RefObject<HTMLElement | null>;
   soCitacoes: boolean;
   daPagina: OQueOBlocoTem;
+  /** Na coluna do editor de trabalhos: sem o "+", e a alça menor, na margem estreita. */
+  soAAlca?: boolean;
 }
 
 type Aberto = { tipo: "mais" | "alca" | "outro"; indice: number; itens?: ItemDoMenu[]; nome?: string };
 
-export function Margem({ editor, folha, soCitacoes, daPagina }: Props) {
+export function Margem({ editor, folha, soCitacoes, daPagina, soAAlca }: Props) {
   const [, refazer] = useReducer((n: number) => n + 1, 0);
   const [passando, setPassando] = useState<number | null>(null);
   const [aberto, setAberto] = useState<Aberto | null>(null);
@@ -167,7 +169,7 @@ export function Margem({ editor, folha, soCitacoes, daPagina }: Props) {
     <>
       {/* Escondidos, os dois continuam no lugar do bloco do cursor: é onde o Tab os acha. */}
       <div className="an-margem" data-escondida={aVista ? undefined : ""} style={{ top }}>
-        {soCitacoes ? null : (
+        {soCitacoes || soAAlca ? null : (
           <button
             ref={mais}
             type="button"
@@ -195,7 +197,7 @@ export function Margem({ editor, folha, soCitacoes, daPagina }: Props) {
           // Com o mouse, quem abre é o arrastar que não saiu do lugar; aqui, o teclado.
           onClick={(e) => (soCitacoes || e.detail === 0) && abrirAAlca(alvo)}
         >
-          <Icone nome="mover" tamanho={18} />
+          <Icone nome="mover" tamanho={soAAlca ? 16 : 18} />
         </button>
       </div>
       {arrasto?.linha ? <div className="linha-de-soltura" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} aria-hidden="true" /> : null}

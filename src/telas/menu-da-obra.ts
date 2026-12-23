@@ -12,6 +12,8 @@ export interface OpcoesDoMenuDaObra {
   marca?: { atual: ObraSemCitacao | null | undefined; aoMarcar: (m: ObraSemCitacao | null) => void };
   /** A obra que o texto cita: tirar da lista de referências, ou pôr de volta. */
   foraDaLista?: { fora: boolean; aoMudar: (fora: boolean) => void };
+  /** "Anotações" (R15d): abre a página da obra na coluna. */
+  aoAbrirAnotacoes?: () => void;
   /** "Pôr na biblioteca" (R6j): a obra "só neste trabalho" volta a ela, com o código de antes. */
   aoPorNaBiblioteca?: () => void;
   /** "Ignorar os dados que faltam" (R11b): só na obra com a etiqueta "faltam dados". */
@@ -26,6 +28,7 @@ export interface OpcoesDoMenuDaObra {
 /** Os itens do "⋯" da obra, na ordem: o que se faz com a obra, e por último, separado, o Apagar. */
 export function itensDoMenuDaObra(o: OpcoesDoMenuDaObra): ItemDeMenu[] {
   const itens: ItemDeMenu[] = [];
+  if (o.aoAbrirAnotacoes) itens.push({ tipo: "acao", id: "anotacoes", rotulo: "Anotações", aoEscolher: o.aoAbrirAnotacoes });
   if (o.aoNovoCapitulo) itens.push({ tipo: "acao", id: "capitulo", rotulo: "Novo capítulo deste livro", aoEscolher: o.aoNovoCapitulo });
   if (o.marca) {
     const { atual, aoMarcar } = o.marca;

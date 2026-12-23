@@ -17,7 +17,7 @@ import { EditorDeBlocos, type ControleDoTexto } from "./EditorDeBlocos";
 import { autoresPorInteiro, contagem, nomeDaPagina, obrasAnotadasDoTrabalho } from "./lista";
 import { itemDaObra, itensDeAdicionar, itensDeLigar } from "./menus";
 
-export interface ControleDaPagina extends ControleDoTexto {
+export interface ControleDaPagina extends Pick<ControleDoTexto, "focar" | "irAoBloco" | "adotar"> {
   rolagem(): number;
 }
 

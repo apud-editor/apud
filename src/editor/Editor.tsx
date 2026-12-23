@@ -70,6 +70,8 @@ import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { abrirACitacao, acabouDeMudar, ControleDaCitacaoAberta } from "./citacao-aberta";
+import { obraNoCursor, usarOTrecho } from "./usar-trecho";
+import { OndeOTrechoCai, type ControleDoTraco } from "./OndeOTrechoCai";
 import { rotuloDaPagina } from "../citacoes/motor";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { citacaoDoCadastro, ControleDoArroba, itensDaOutraObra, tirarOColado, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
@@ -286,6 +288,9 @@ export default function Editor({
   }, []);
   const aparencia = useMemo(() => aparenciaDada ?? new AparenciaDaNorma(), [aparenciaDada]);
   const titulos = useMemo(() => titulosDados ?? new TitulosDoTrabalho(), [titulosDados]);
+  // O traço de onde o trecho anotado vai cair (R15d).
+  const ondeCai = useRef<ControleDoTraco>(null);
+  const lerModelo = useCallback(() => titulos.modelo, [titulos]);
   // As notas que recomeçam a cada capítulo (14d-2): o contador do texto recomeça no título de nível 1, como no PDF.
   const notasPorCapitulo = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && numeracaoPorCapitulo(titulos.modelo));
   // O modelo tem duas colunas (3n-4b): só então a figura e a tabela oferecem "Ocupar as duas colunas".
@@ -977,6 +982,17 @@ export default function Editor({
         editor.commands.focus();
         citacoes.agendar(0);
       },
+      usarTrecho: (t) => {
+        const a = alvo();
+        ondeCai.current?.mostrar(null);
+        if (!a || editor.isDestroyed || !titulos.modelo) return false;
+        const usou = usarOTrecho(a.editor.view, t, titulos.modelo, { naNota: a.editor !== editor });
+        a.citacoes.agendar(0);
+        return usou;
+      },
+      mostrarOndeCai: (texto) => ondeCai.current?.mostrar(campoDaNota.current ? null : texto),
+      obraNoCursor: () => (editor.isDestroyed ? null : obraNoCursor(editor.state)),
+      escrevendoNaNota: () => !!campoDaNota.current,
       jaExistem: () => jaExistem(editor.state),
       podeCitar,
       irParaBloco: (indice) => {
@@ -1116,6 +1132,7 @@ export default function Editor({
               aoAbrirPainel={aoAbrirPainel}
             />
           )}
+          {editor && <OndeOTrechoCai ref={ondeCai} editor={editor} folha={folha} modelo={lerModelo} />}
         </main>
         {localizando && editor && (
           // Um ponto sem largura entre o texto e a gaveta da direita: a barrinha se prende à borda direita do texto.

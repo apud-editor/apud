@@ -60,6 +60,8 @@ interface Props {
   aoPorNaBiblioteca?: (id: string) => void;
   /** "Ignorar os dados que faltam" (R11b), no ⋯ da obra com a etiqueta: o que falta agora, para marcar e dizer no aviso. */
   aoIgnorarOQueFalta?: (obra: Referencia, faltam: DadoQueFalta[]) => void;
+  /** "Anotações", no ⋯ da obra (R15d): abre a página dela na coluna Anotações. */
+  aoAbrirAnotacoes?: (id: string) => void;
 }
 
 /** A referência da obra como sai na lista do modelo (nula enquanto não chega, ou sem estilo). */
@@ -152,7 +154,7 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
   );
 }
 
-export default function ObrasDaGaveta({ obras: todas, ordem, depois, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, abertaInicial, soAsQueFaltam }: Props) {
+export default function ObrasDaGaveta({ obras: todas, ordem, depois, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, aoAbrirAnotacoes, abertaInicial, soAsQueFaltam }: Props) {
   const [aberta, setAberta] = useState<string | null>(abertaInicial ?? null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
@@ -227,6 +229,7 @@ export default function ObrasDaGaveta({ obras: todas, ordem, depois, anos, citac
             ...(aoForaDaLista && vezes > 0 ? { foraDaLista: { fora: foraDaLista.includes(r.id), aoMudar: (f: boolean) => aoForaDaLista(r.id, f) } } : {}),
             ...(aoPorNaBiblioteca && r.biblioteca?.soNesteTrabalho ? { aoPorNaBiblioteca: () => aoPorNaBiblioteca(r.id) } : {}),
             ...(aoIgnorarOQueFalta && faltam.has(r.id) ? { aoIgnorarOQueFalta: () => aoIgnorarOQueFalta(r, faltam.get(r.id)!) } : {}),
+            ...(aoAbrirAnotacoes ? { aoAbrirAnotacoes: () => aoAbrirAnotacoes(r.id) } : {}),
             aoApagar: () => setApagando(r.id),
             rotuloDeApagar: "Tirar deste trabalho…",
           }).flatMap((i): ItemDoMenu[] => {

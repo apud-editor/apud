@@ -229,6 +229,21 @@ body.arrastando-bloco * {
     width 0.13s var(--curva);
 }
 
+/* Onde o trecho anotado vai entrar (R15d): em pé na frase, ou deitado embaixo do parágrafo. */
+.onde-o-trecho-cai {
+  position: absolute;
+  z-index: 5;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: var(--canto-redondo);
+  background: var(--mel);
+  pointer-events: none;
+}
+.onde-o-trecho-cai[data-deitado] {
+  height: 3px;
+  margin: calc(var(--esp-2) * -1) 0 0;
+}
+
 /* O "+" no vão entre dois blocos (R14g), no lugar do ⚙, e a linha de mel de onde o parágrafo vai entrar. */
 .mais-entre-blocos {
   position: absolute;

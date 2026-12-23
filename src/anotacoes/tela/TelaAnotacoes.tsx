@@ -9,15 +9,14 @@ import type { LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
 import { obraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { avisar } from "../../pecas/Aviso";
 import { Botao } from "../../pecas/Botao";
-import Icone from "../../pecas/Icone";
 import { nomeEntreAspas } from "../../percurso/aspas";
 import { adicionarAoTrabalho, avisoDasAdicionadas } from "../../telas/obras/adicionar-ao-trabalho";
-import { paginaDoTrabalho } from "../contas";
 import type { DonoDaPagina } from "../modelo";
-import { ligarAUmaObra, nomeDaObra, paginaDaObra } from "../mudancas";
-import { donoDoTrabalho, FONTES, useDadosDasAnotacoes, type DadosDasAnotacoes, type Fontes } from "./dados";
+import { ligarAUmaObra, nomeDaObra } from "../mudancas";
+import { alvoDoDono, donoDoTrabalho, esquecerOErroAvisado, FONTES, useAvisoDeNaoGravar, useDadosDasAnotacoes, type Fontes } from "./dados";
 import { ListaDePaginas } from "./ListaDePaginas";
 import { chaveDoAlvo, comAno, gruposDaLista, linhasDosGrupos, nomeDaPagina, type Alvo } from "./lista";
+import { NaoAbriu } from "./NaoAbriu";
 import { ObraNaJanela } from "./ObraNaJanela";
 import { PaginaAberta, type ControleDaPagina } from "./PaginaAberta";
 import { PrimeiraVez } from "./PrimeiraVez";
@@ -49,29 +48,12 @@ interface Aberta {
 
 /** A última página aberta: trocar de aba e voltar traz a ela, no mesmo ponto. */
 let lembrada: { alvo: Alvo; rolagem: number } | null = null;
-/** O erro de gravação de que já se avisou. */
-let avisado: string | null = null;
 let contador = 0;
 
 /** Só os testes: como se o programa tivesse acabado de abrir. */
 export function esquecerAUltimaPagina() {
   lembrada = null;
-  avisado = null;
-}
-
-/** A página que já existe de um dono, ou uma que ainda vai nascer. */
-function alvoDoDono(d: DadosDasAnotacoes, dono: DonoDaPagina): Alvo {
-  if (dono.tipo === "obra") {
-    const p = paginaDaObra(d.anotacoes, dono.obra.codigo, d.deHoje);
-    if (p) return { tipo: "pagina", codigo: p.codigo };
-    const problema = d.problemas.find((x) => x.obra !== undefined && d.deHoje(x.obra) === d.deHoje(dono.obra.codigo));
-    if (problema) return { tipo: "problema", arquivo: problema.arquivo };
-  }
-  if (dono.tipo === "trabalho") {
-    const p = paginaDoTrabalho(d.anotacoes, dono.arquivo, d.trabalhos ?? []);
-    if (p) return { tipo: "pagina", codigo: p.codigo };
-  }
-  return { tipo: "nova", dono };
+  esquecerOErroAvisado();
 }
 
 export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerNaBiblioteca, aoTerPagina, guarda = armazenamento }: Props) {
@@ -147,11 +129,7 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [temPagina]);
 
-  const erro = loja.erroAoGravar();
-  useEffect(() => {
-    if (erro && !avisado) avisar({ texto: `Não consegui salvar as anotações: ${erro}. O programa tenta de novo na próxima mudança.`, erro: true });
-    avisado = erro;
-  }, [erro]);
+  useAvisoDeNaoGravar(loja);
 
   // ---- as ações ------------------------------------------------------------------------------------------------------
 
@@ -320,22 +298,4 @@ async function mostrarNaPasta(arquivo: string) {
   } catch (e) {
     avisar({ texto: `Não consegui mostrar o arquivo: ${(e as Error).message}.`, erro: true });
   }
-}
-
-/** O cartão no lugar do que não abriu, no desenho do da Biblioteca. */
-function NaoAbriu({ titulo, erro, children }: { titulo: string; erro: string; children: React.ReactNode }) {
-  return (
-    <section className="ob-indisp" aria-labelledby="an-nao-abriu">
-      <span className="ob-indisp__icone">
-        <Icone nome="aviso" />
-      </span>
-      <h2 id="an-nao-abriu" className="ob-indisp__titulo">
-        {titulo}
-      </h2>
-      <p className="ob-indisp__texto">
-        {erro.charAt(0).toUpperCase() + erro.slice(1)}. {titulo === "Esta página não abriu" ? "O arquivo continua como está, e as outras páginas funcionam." : "Os arquivos continuam como estão."}
-      </p>
-      {children}
-    </section>
-  );
 }

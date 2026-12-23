@@ -1,6 +1,6 @@
 // Os atalhos dos painéis da direita e o foco (R2d-1, M-39).
 //
-// Alt+R (a gaveta), Alt+O (o painel "Opções do bloco") e Alt+P (a Prévia) abrem e fecham o painel. Decisão do Francisco
+// Alt+R e Alt+A (as gavetas), Alt+O (o painel "Opções do bloco") e Alt+P (a Prévia) abrem e fecham o painel. Decisão do Francisco
 // (13/12/2026): a gaveta e o painel recebem o foco, para quem usa o teclado chegar a eles sem o mouse; o Esc, dentro da
 // peça, a fecha e devolve o cursor ao mesmo ponto do texto. A Prévia não tem nada para mexer: o cursor fica no texto.
 
@@ -10,7 +10,7 @@ import { painelDoAtalho, type Painel } from "./atalhos";
 import { focarNaPeca } from "./foco-na-peca";
 
 /** Onde mora cada painel que recebe o foco. */
-const RAIZ_DO_PAINEL: Partial<Record<Painel, string>> = { referencias: ".gaveta", ajustes: ".pc" };
+const RAIZ_DO_PAINEL: Partial<Record<Painel, string>> = { referencias: ".gaveta", anotacoes: ".an-coluna", ajustes: ".pc" };
 
 /** A peça põe esta marca na raiz quando o Esc, dentro dela, a fecha (a gaveta só a leva enquanto mostra a lista, e não um formulário). */
 export const MARCA_DO_ESC = "data-fecha-com-esc";
@@ -36,7 +36,7 @@ export function useAtalhosDosPaineis({ painel, alternar, fechar, devolverOCursor
   ultimas.current = { alternar, fechar, devolverOCursor };
   const pedido = useRef<{ em: number } | null>(null);
 
-  // Alt+R, Alt+P, Alt+O. Com uma janela aberta na frente (como a do "@"), os atalhos esperam.
+  // Alt+R, Alt+A, Alt+P, Alt+O. Com uma janela aberta na frente (como a do "@"), os atalhos esperam.
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
       const qual = painelDoAtalho(ev);

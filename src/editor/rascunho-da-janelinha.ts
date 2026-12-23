@@ -17,7 +17,7 @@ import type { Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { avisar } from "../pecas/Aviso";
 
-export type TipoDoRascunho = "nota" | "citacao" | "termo" | "referencia";
+export type TipoDoRascunho = "nota" | "citacao" | "termo" | "referencia" | "original";
 
 /** O texto do aviso, por tipo. */
 export const AVISO_DO_RASCUNHO: Record<TipoDoRascunho, string> = {
@@ -25,6 +25,7 @@ export const AVISO_DO_RASCUNHO: Record<TipoDoRascunho, string> = {
   citacao: "Citação não salva",
   termo: "Termo não salvo",
   referencia: "Referência não salva",
+  original: "Obra original não salva",
 };
 
 /** O que o rascunho precisa do editor: o documento de agora e ouvir as mudanças (o TipTap). */

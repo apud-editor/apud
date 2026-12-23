@@ -184,6 +184,7 @@
   /* As cores do sistema de design (seção 2 da ficha, o kit "tinta e mel" da etapa 10) e as sombras (seção 3). */
   --fundo: #fcfcfc; /* Papel. Fundo do editor e das telas. */
   --superficie: #ffffff; /* Papel. Barras, gavetas, cartões, menus, janelas. */
+  --fundo-fichas: #f7f7f7; /* O fundo da coluna Anotações, embaixo das fichas de papel. */
   --campo: #ffffff; /* Papel. Fundo de campo. */
   --linha: #e5e5e5; /* Divisórias. */
   --linha-leve: #efefef; /* Divisória entre linhas de uma lista. */
@@ -251,6 +252,7 @@
   --sombra-relevo: 0 1px 2px rgba(20,20,20,0.14); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
   --sombra-topo: 0 1px 0 #e5e5e5, 0 6px 16px -6px rgba(20,20,20,0.12); /* O cabeçalho com a barra de ferramentas, uma peça só. */
   --sombra-folha: 0 0 0 1px #d6d6d6, 0 2px 8px rgba(20,20,20,0.08); /* A página do PDF, as prévias, a folha de Novo trabalho. */
+  --sombra-ficha: 0 1px 2px rgba(20,20,20,0.05), 0 4px 12px -6px rgba(20,20,20,0.12); /* A ficha de uma anotação, na coluna Anotações. */
   --sombra-flutua: 0 12px 32px -8px rgba(20,20,20,0.24), 0 1px 2px rgba(20,20,20,0.06); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
   --sombra-janela: 0 24px 60px -12px rgba(20,20,20,0.30); /* As janelas. */
 
@@ -265,6 +267,7 @@
   /* As cores do sistema de design (seção 2 da ficha, o kit "tinta e mel" da etapa 10) e as sombras (seção 3). */
   --fundo: #161616; /* Papel. Fundo do editor e das telas. */
   --superficie: #1e1e1e; /* Papel. Barras, gavetas, cartões, menus, janelas. */
+  --fundo-fichas: #121212; /* O fundo da coluna Anotações, embaixo das fichas de papel. */
   --campo: #191919; /* Papel. Fundo de campo. */
   --linha: #363636; /* Divisórias. */
   --linha-leve: #2b2b2b; /* Divisória entre linhas de uma lista. */
@@ -332,6 +335,7 @@
   --sombra-relevo: 0 1px 2px rgba(0,0,0,0.30); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
   --sombra-topo: 0 1px 0 #363636, 0 6px 16px -6px rgba(0,0,0,0.31); /* O cabeçalho com a barra de ferramentas, uma peça só. */
   --sombra-folha: 0 0 0 1px #464646, 0 2px 8px rgba(0,0,0,0.30); /* A página do PDF, as prévias, a folha de Novo trabalho. */
+  --sombra-ficha: 0 1px 2px rgba(0,0,0,0.30); /* A ficha de uma anotação, na coluna Anotações. */
   --sombra-flutua: 0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
   --sombra-janela: 0 24px 60px -12px rgba(0,0,0,0.72); /* As janelas. */
 

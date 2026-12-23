@@ -52,6 +52,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | --- | --- | --- | --- |
 | `fundo` | #fcfcfc | #161616 | Papel. Fundo do editor e das telas. |
 | `superficie` | #ffffff | #1e1e1e | Papel. Barras, gavetas, cartões, menus, janelas. |
+| `fundo-fichas` | #f7f7f7 | #121212 | O fundo da coluna Anotações, embaixo das fichas de papel. |
 | `campo` | #ffffff | #191919 | Papel. Fundo de campo. |
 | `linha` | #e5e5e5 | #363636 | Divisórias. |
 | `linha-leve` | #efefef | #2b2b2b | Divisória entre linhas de uma lista. |
@@ -246,6 +247,7 @@ Os cantos juntam: 4 (de 1,5 a 5); 8 (7, 8 e 9); redondo (11 e 50%). As alturas j
 | `sombra-relevo` | `0 1px 2px rgba(20,20,20,0.14)` | `0 1px 2px rgba(0,0,0,0.30)` | O botão branco dentro da faixa cinza (escolha entre poucas). |
 | `sombra-topo` | `0 1px 0 #e5e5e5, 0 6px 16px -6px rgba(20,20,20,0.12)` | `0 1px 0 #363636, 0 6px 16px -6px rgba(0,0,0,0.31)` | O cabeçalho com a barra de ferramentas, uma peça só. |
 | `sombra-folha` | `0 0 0 1px #d6d6d6, 0 2px 8px rgba(20,20,20,0.08)` | `0 0 0 1px #464646, 0 2px 8px rgba(0,0,0,0.30)` | A página do PDF, as prévias, a folha de Novo trabalho. |
+| `sombra-ficha` | `0 1px 2px rgba(20,20,20,0.05), 0 4px 12px -6px rgba(20,20,20,0.12)` | `0 1px 2px rgba(0,0,0,0.30)` | A ficha de uma anotação, na coluna Anotações. |
 | `sombra-flutua` | `0 12px 32px -8px rgba(20,20,20,0.24), 0 1px 2px rgba(20,20,20,0.06)` | `0 12px 32px -8px rgba(0,0,0,0.62), 0 1px 2px rgba(0,0,0,0.16)` | Menus, janelinhas, avisos, a dica do mouse, o Localizar. |
 | `sombra-janela` | `0 24px 60px -12px rgba(20,20,20,0.30)` | `0 24px 60px -12px rgba(0,0,0,0.72)` | As janelas. |
 

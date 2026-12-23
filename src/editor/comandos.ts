@@ -5,6 +5,7 @@ import type { Transaction } from "@tiptap/pm/state";
 import type { ItemDeInserir, OpcaoDeInserir } from "./lista-de-inserir";
 import type { GeracaoDosPassos } from "./historico-unico";
 import type { OpcoesDoBloco } from "./opcoes-do-bloco";
+import type { TrechoAnotado } from "./usar-trecho";
 
 /** O que a lista de inserir pede ao editor (R6b: a mesma para a "/", o "Inserir ▾" e o menu Inserir). */
 export type PedidoDeInsercao = OpcaoDeInserir;
@@ -32,6 +33,14 @@ export interface ComandosDoEditor {
   inserir: (o: PedidoDeInsercao) => void;
   /** "Citar" na gaveta Referências (R6i): a citação das obras entra onde está o cursor; com várias, uma citação só. */
   citarObras: (ids: string[]) => void;
+  /** "Usar no texto" (R15d): o trecho anotado entra onde está o cursor do texto (ou no campo da nota aberta). False se não deu. */
+  usarTrecho: (t: TrechoAnotado) => boolean;
+  /** Mostra onde o trecho vai cair, com o mouse em "Usar no texto"; null apaga. */
+  mostrarOndeCai: (texto: TrechoAnotado["texto"] | null) => void;
+  /** A obra da citação em que o cursor está. */
+  obraNoCursor: () => string | null;
+  /** O campo de uma nota está aberto por cima do texto. */
+  escrevendoNaNota: () => boolean;
   /** O que, entre os itens únicos da lista de inserir, já existe no trabalho (para mostrar "ir até"). */
   jaExistem: () => ReadonlySet<NonNullable<ItemDeInserir["unico"]>>;
   /** Sem referências cadastráveis a tela não tem "Citar @". */

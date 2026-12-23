@@ -112,6 +112,8 @@ interface Props {
   soAsQueFaltam?: { aoMostrarTodas: () => void };
   /** "Ignorar os dados que faltam" no ⋯ da obra (R11b): grava a obra marcada, como o Salvar do formulário, e avisa. */
   aoIgnorarOQueFalta?: (obra: Referencia, faltam: DadoQueFalta[]) => void;
+  /** "Anotações", no ⋯ da obra (R15d): abre a página dela na coluna Anotações. */
+  aoAbrirAnotacoes?: (id: string) => void;
   trava?: {
     travado: boolean;
     aoTravarTudo: () => void;
@@ -168,7 +170,7 @@ function formularioDoRascunho(r: RascunhoDaObra, referencias: readonly Referenci
   };
 }
 
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava, rascunhos, soAsQueFaltam, aoIgnorarOQueFalta }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, aoCitar, biblioteca: daBiblioteca, trava, rascunhos, soAsQueFaltam, aoIgnorarOQueFalta, aoAbrirAnotacoes }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
@@ -701,6 +703,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               aoApagar={aoApagar}
               {...(soAsQueFaltam ? { soAsQueFaltam } : {})}
               {...(aoIgnorarOQueFalta ? { aoIgnorarOQueFalta } : {})}
+              {...(aoAbrirAnotacoes ? { aoAbrirAnotacoes } : {})}
               {...(trava ? { aoTravar: trava.aoTravarObra, trabalhoTravado: trava.travado, aoPorNaBiblioteca: trava.aoPorNaBiblioteca } : {})}
             />
           )}

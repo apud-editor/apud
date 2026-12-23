@@ -787,3 +787,371 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* O trecho que é de outra obra (R15d): "de CNDH (2019)", ao lado da página. */
+.an-marca__original {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  max-width: 100%;
+  min-height: var(--altura-24);
+  padding: 0 var(--esp-8);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: var(--etiqueta);
+  color: var(--texto);
+  font-size: var(--letra-apoio);
+  text-align: left;
+  cursor: pointer;
+}
+.an-marca__original > b {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an-marca__original:hover {
+  background: var(--hover-marcado);
+}
+
+/* ---------- A coluna Anotações do editor de trabalhos (R15d) ---------- */
+
+.an-coluna {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+}
+.md-gaveta .an-coluna > .gaveta-topo {
+  flex: none;
+  margin: 0;
+}
+/* De quem é a página e o "+ Anotar": parados, na linha dos 16 px. */
+.an-coluna__alto {
+  flex: none;
+  padding: var(--esp-10) var(--esp-16);
+  border-bottom: 1px solid var(--linha);
+}
+.an-coluna__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12);
+}
+.an-coluna__linha > .ap-botao[data-variante="quieto"] {
+  min-width: 0;
+  margin-left: calc(var(--esp-12) * -1);
+  color: var(--texto);
+  font-weight: 600;
+}
+.an-coluna__linha > .ap-botao[aria-expanded="true"] {
+  background: var(--marcado);
+}
+.an-coluna__linha > .ap-botao:last-child:not(:first-child) {
+  flex: none;
+}
+.an-coluna__nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* O bloco de escrever do "+ Anotar". */
+.an-nova {
+  margin-top: var(--esp-10);
+  padding: var(--esp-10) var(--esp-10) var(--esp-8) var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+}
+.an-nova:focus-within {
+  border-color: var(--destaque);
+}
+.an-nova__campo {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  max-height: 40vh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-titulo);
+  line-height: 1.5;
+  outline: none;
+  overflow-y: auto;
+  resize: none;
+}
+.an-nova__campo::placeholder {
+  color: var(--texto-2);
+  opacity: 1;
+}
+.an-nova__pe {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin-top: var(--esp-6);
+}
+.an-nova__pe > .ap-teclas {
+  margin: 0;
+}
+.an-nova__resto {
+  flex: 1;
+}
+
+.an-coluna__rolo,
+.an-coluna__parada {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  background: var(--fundo-fichas);
+}
+.an-coluna__parada,
+.an-coluna__rolo > .ob-indisp {
+  padding: var(--esp-24) var(--esp-16);
+}
+.an-coluna__rolo > .ap-vazio {
+  padding: 64px var(--esp-16);
+}
+
+/* As fichas. São só desenho: cada bloco continua um bloco, e os itens e as tarefas seguidos se juntam na tela. */
+.an-coluna .an-folha {
+  margin: 0;
+  padding: var(--esp-16) var(--esp-16) 64px;
+}
+.an-coluna .an-texto {
+  font-size: var(--letra-titulo);
+  line-height: 1.5;
+}
+.an-coluna .an-texto > * + *,
+.an-coluna .an-texto > * + .an-citacao,
+.an-coluna .an-texto > .an-citacao + * {
+  margin-top: var(--esp-12);
+}
+.an-coluna .an-texto > :is(.an-linha, .an-citacao) {
+  padding: 13px var(--esp-16);
+  border: 1px solid var(--tabela-linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-ficha);
+}
+.an-coluna .an-texto > :is(.an-linha, .an-citacao):hover,
+.an-coluna .an-texto > .an-citacao:has(.an-marca__usar:focus-visible) {
+  border-color: var(--borda);
+}
+/* O título fica solto entre as fichas. */
+.an-coluna .an-texto > .an-linha:is([data-tipo="titulo"], [data-tipo="subtitulo"]) {
+  padding: 0;
+  border-color: transparent;
+  border-width: 0;
+  background: none;
+  box-shadow: none;
+  font-size: var(--letra-titulo);
+  line-height: 1.5;
+}
+.an-coluna .an-texto > * + .an-linha:is([data-tipo="titulo"], [data-tipo="subtitulo"]) {
+  margin-top: var(--esp-24);
+}
+.an-coluna .an-texto > .an-linha[data-tipo="subtitulo"] {
+  font-size: var(--letra-base);
+}
+.an-coluna .an-texto > .an-divisoria {
+  padding: var(--esp-6) 0;
+}
+/* A linha vazia é só o lugar de escrever: vira ficha quando o cursor entra nela. */
+.an-coluna .an-texto:not(:focus) > .an-linha[data-tipo="texto"][data-vazia],
+.an-coluna .an-texto > .an-linha[data-tipo="texto"][data-vazia=""] {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.an-coluna .an-texto:not(:focus) > .an-linha[data-tipo="texto"][data-vazia]::after,
+.an-coluna .an-texto > .an-linha[data-tipo="texto"][data-vazia=""]::after {
+  content: none;
+}
+.an-coluna .an-linha[data-dica-da-linha]::after {
+  top: 13px;
+  left: var(--esp-16);
+}
+.an-coluna .an-linha:is([data-tipo="titulo"], [data-tipo="subtitulo"])[data-dica-da-linha]::after {
+  top: 0;
+  left: 0;
+}
+
+/* As listas e as tarefas. */
+.an-coluna .an-texto > .an-linha:is([data-tipo="item"], [data-tipo="item-numerado"], [data-tipo="tarefa"]) {
+  padding-left: calc(var(--esp-16) + var(--esp-28));
+}
+.an-coluna .an-linha:is([data-tipo="item"], [data-tipo="item-numerado"])::before {
+  left: calc(var(--esp-16) - var(--esp-4));
+}
+.an-coluna .an-linha[data-tipo="tarefa"] > .an-linha__quadrado {
+  top: calc(13px + (1.5em - var(--altura-24)) / 2);
+  left: calc(var(--esp-16) - var(--esp-4));
+}
+.an-coluna .an-linha:is([data-tipo="item"], [data-tipo="item-numerado"], [data-tipo="tarefa"])[data-dica-da-linha]::after {
+  left: calc(var(--esp-16) + var(--esp-28));
+}
+/* Os seguidos, do mesmo jeito, numa ficha só. */
+.an-coluna .an-texto > .an-linha:is([data-tipo="item"]:has(+ .an-linha[data-tipo="item"]), [data-tipo="item-numerado"]:has(+ .an-linha[data-tipo="item-numerado"]), [data-tipo="tarefa"]:has(+ .an-linha[data-tipo="tarefa"])) {
+  padding-bottom: var(--esp-2);
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  clip-path: inset(-20px -20px 0 -20px);
+}
+.an-coluna .an-texto > .an-linha[data-tipo="item"] + .an-linha[data-tipo="item"],
+.an-coluna .an-texto > .an-linha[data-tipo="item-numerado"] + .an-linha[data-tipo="item-numerado"],
+.an-coluna .an-texto > .an-linha[data-tipo="tarefa"] + .an-linha[data-tipo="tarefa"] {
+  margin-top: 0;
+  padding-top: var(--esp-2);
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.an-coluna .an-texto > .an-linha[data-tipo="item"] + .an-linha[data-tipo="item"][data-dica-da-linha]::after,
+.an-coluna .an-texto > .an-linha[data-tipo="item-numerado"] + .an-linha[data-tipo="item-numerado"][data-dica-da-linha]::after,
+.an-coluna .an-texto > .an-linha[data-tipo="tarefa"] + .an-linha[data-tipo="tarefa"][data-dica-da-linha]::after {
+  top: var(--esp-2);
+}
+.an-coluna .an-texto > .an-linha[data-tipo="tarefa"] + .an-linha[data-tipo="tarefa"] > .an-linha__quadrado {
+  top: calc(var(--esp-2) + (1.5em - var(--altura-24)) / 2);
+}
+
+/* A citação: o trecho, a página com o "Usar no texto" à direita e, numa caixa, o comentário. */
+.an-coluna .an-marca {
+  column-gap: var(--esp-10);
+  padding-right: 0;
+}
+.an-coluna .an-marca:is(:last-child, :has(+ .ProseMirror-widget:last-child)) {
+  margin-bottom: calc(var(--esp-4) * -1);
+}
+.an-coluna :is(.an-marca__pagina, .an-marca__citacao, .an-marca__falta) {
+  font-size: var(--letra-apoio);
+  font-weight: 400;
+}
+.an-coluna .an-marca__pagina {
+  color: var(--texto-2);
+}
+.an-coluna .an-marca__comentar > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.an-coluna .an-marca__comentar {
+  justify-content: center;
+  min-width: 24px;
+  opacity: 0;
+}
+.an-coluna .an-citacao:is(:hover, :focus-within) .an-marca__comentar,
+.an-coluna .an-marca__comentar:focus-visible {
+  opacity: 1;
+}
+.an-coluna .an-marca svg,
+.an-coluna .an-citacao__icone svg {
+  width: 16px;
+  height: 16px;
+}
+/* Parado, só o ícone, sem contorno; com o mouse na ficha ou o foco do teclado, o botão inteiro. */
+.an-marca__usar,
+.an-marca__no-texto {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  min-height: var(--altura-28);
+  margin-left: auto;
+  padding: 0 var(--esp-8);
+  border: 1px solid transparent;
+  border-radius: var(--canto-8);
+  background: none;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-apoio);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.an-marca__usar {
+  cursor: pointer;
+}
+.an-marca__usar > svg {
+  color: var(--icone);
+}
+.an-marca__usar > span {
+  display: none;
+}
+.an-citacao:hover .an-marca__usar,
+.an-marca__usar:focus-visible {
+  border-color: var(--borda);
+  background: var(--superficie);
+}
+.an-citacao:hover .an-marca__usar > span,
+.an-marca__usar:focus-visible > span {
+  display: inline;
+}
+.an-marca__usar:hover {
+  background: var(--hover);
+}
+.an-marca__usar[aria-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.an-marca__no-texto {
+  color: var(--texto-2);
+  font-weight: 400;
+}
+.an-coluna .an-citacao__comentario {
+  padding: var(--esp-6) var(--esp-12) var(--esp-6) 34px;
+  background: var(--etiqueta);
+  font-size: 13.5px;
+}
+.an-coluna .an-citacao__icone {
+  top: calc(var(--esp-6) + 2px);
+  left: var(--esp-10);
+}
+.an-coluna .an-citacao__comentario[data-dica-da-linha]::after {
+  top: var(--esp-6);
+  left: 34px;
+}
+
+/* A que acabou de chegar, ou que a busca achou: um contorno que some. O tempo é o de `realcar`, em editor/desenho.ts. */
+.an-coluna .an-texto > [data-chegou] {
+  outline: 2px solid var(--mel);
+  outline-offset: 1px;
+}
+:where(html:not([data-movimento="reduzido"])) .an-coluna .an-texto > [data-chegou] {
+  animation: an-chegou 2s var(--curva) forwards;
+}
+@keyframes an-chegou {
+  0%,
+  60% {
+    outline-color: var(--mel);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+
+/* A alça mora na margem, fora da ficha. */
+.an-coluna .an-margem {
+  left: 0;
+  width: 16px;
+  overflow: visible;
+  justify-content: center;
+}
+.an-coluna .an-margem__botao {
+  flex: none;
+  width: 24px;
+  height: var(--altura-24);
+  margin-top: 2px;
+}

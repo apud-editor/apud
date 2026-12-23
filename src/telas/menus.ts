@@ -130,6 +130,8 @@ export interface ContextoDosMenus {
   painelAberto: Painel | null;
   /** As opções do bloco abrem nas Configurações (o trabalho, R6k), e não numa gaveta (o Editor de modelo). */
   opcoesNaJanela?: boolean;
+  /** A coluna Anotações (R15d): só no trabalho. */
+  temAnotacoes?: boolean;
   /** O que o menu Exibir mostra marcado (17c): a Estrutura escondida, o "Ver elementos" e o modo foco. */
   estruturaRecolhida: boolean;
   verElementos: boolean;
@@ -331,6 +333,9 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
         { tipo: "opcao", chave: true, id: "estrutura", rotulo: "Estrutura", marcado: !c.estruturaRecolhida && !c.modoFoco, atalho: ATALHO_DA_ESTRUTURA.texto, aoEscolher: c.aoAlternarEstrutura },
         { tipo: "opcao", chave: true, id: "previa", rotulo: "Prévia", marcado: c.painelAberto === "previa" && !c.modoFoco, atalho: ATALHOS_DOS_PAINEIS.previa.texto, aoEscolher: () => c.aoAlternarPainel("previa") },
         { tipo: "opcao", chave: true, id: "referencias", rotulo: "Referências", marcado: c.painelAberto === "referencias" && !c.modoFoco, atalho: ATALHOS_DOS_PAINEIS.referencias.texto, aoEscolher: () => c.aoAlternarPainel("referencias") },
+        ...(c.temAnotacoes
+          ? ([{ tipo: "opcao", chave: true, id: "anotacoes", rotulo: "Anotações", marcado: c.painelAberto === "anotacoes" && !c.modoFoco, atalho: ATALHOS_DOS_PAINEIS.anotacoes.texto, aoEscolher: () => c.aoAlternarPainel("anotacoes") }] as ItemDeMenu[])
+          : []),
         // No trabalho (R6k), as opções do bloco abrem nas Configurações: o item é uma ação, e não uma gaveta que se liga.
         c.opcoesNaJanela
           ? { tipo: "acao", id: "opcoes-do-bloco", rotulo: "Opções do bloco…", atalho: ATALHOS_DOS_PAINEIS.ajustes.texto, aoEscolher: () => c.aoAlternarPainel("ajustes") }
