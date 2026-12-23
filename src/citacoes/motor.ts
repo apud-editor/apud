@@ -712,6 +712,12 @@ const depoisDoAutor = (regras: Regras) => (regras.e("citação, depois do autor"
 /** O traço entre duas páginas de um intervalo ("10-15", "10 – 15"). */
 const TRACO_DO_INTERVALO = /(?<=[\p{L}\p{N}.])\s*[-–—]\s*(?=[\p{L}\p{N}.])/u;
 
+/** O rótulo que a norma põe antes da página: "p.", ou "pp." para várias na APA ("" quando o modelo não usa nenhum). */
+export function rotuloDaPagina(valor: string, regras: LeitorDeCitacoes): string {
+  const varias = TRACO_DO_INTERVALO.test(valor) || /[,&]/u.test(valor);
+  return regras.textoOuVazio(varias ? "citação, rótulo de várias páginas" : "citação, rótulo da página");
+}
+
 /**
  * "p. 15", "pp. 4–5" (APA), "local. 7". Várias páginas (o rótulo da regra "citação, rótulo de
  * várias páginas"): um intervalo, ou páginas separadas por vírgula ou por "&" (R0c-5, A-D8; APA 7,
@@ -723,8 +729,7 @@ function localizadorComoTexto(l: Localizador, regras: Regras): string {
   const valor = l.valor.trim();
   if (!valor) return "";
   if (l.tipo === "outro") return `${l.rotulo.trim()} ${valor}`.trim();
-  const varias = TRACO_DO_INTERVALO.test(valor) || /[,&]/u.test(valor);
-  const rotulo = regras.textoOuVazio(varias ? "citação, rótulo de várias páginas" : "citação, rótulo da página");
+  const rotulo = rotuloDaPagina(valor, regras);
   const pagina = valor.replace(new RegExp(TRACO_DO_INTERVALO, "gu"), regras.texto("citação, traço entre páginas"));
   return `${rotulo} ${pagina}`.trim();
 }

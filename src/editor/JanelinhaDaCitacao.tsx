@@ -86,8 +86,6 @@ interface Props {
   trazerDaBiblioteca?: (obra: ObraDaBiblioteca) => Referencia;
   /** "Editar a obra": abre a obra no formulário da gaveta (o formulário novo é da R6j). */
   aoEditarObra?: (obra: Referencia) => void;
-  /** Abre já na lista de "Outra obra" (o "+ outra obra" que aparece depois de citar pelo "@"). */
-  comecarPorOutraObra?: boolean;
 }
 
 /** O que a janelinha tinha quando fechou sem gravar (R8e): volta assim pelo "Continuar". */
@@ -166,7 +164,6 @@ export default function JanelinhaDaCitacao({
   anosComLetra = {},
   trazerDaBiblioteca,
   aoEditarObra,
-  comecarPorOutraObra,
 }: Props) {
   const original = estado.citacao!;
   const paginasDoOriginal = useMemo(() => descreverJanelinha(original).linhas.map((l) => l.pagina), [original]);
@@ -176,7 +173,7 @@ export default function JanelinhaDaCitacao({
   const [textos, setTextos] = useState<TextoLivre[]>(() => retomado?.textos ?? textosLivresDa(original));
   const [abertos, setAbertos] = useState<Set<number>>(() => (retomado ? new Set(retomado.abertos) : comTexto(textosLivresDa(original))));
   /** Escolhendo a obra: a linha a trocar, ou "nova" para acrescentar outra. */
-  const [escolhendo, setEscolhendo] = useState<number | "nova" | null>(comecarPorOutraObra && !retomado ? "nova" : null);
+  const [escolhendo, setEscolhendo] = useState<number | "nova" | null>(null);
   const [erro, setErro] = useState<{ indice: number; mensagem: string } | null>(null);
   /** As obras que vieram da biblioteca enquanto a janelinha está aberta: a lista do trabalho ainda não as tem. */
   const [trazidas, setTrazidas] = useState<Referencia[]>(retomado?.trazidas ?? []);

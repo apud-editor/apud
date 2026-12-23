@@ -22,7 +22,7 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { NO_DA_CITACAO } from "../documento/tiptap";
 import type { Citacao, Localizador } from "../documento/modelo";
-import { comLocalizadorDigitado, localizadorDepoisDaVirgula } from "../citacoes/leve";
+import { comLocalizadorDigitado, localizadorDepoisDaVirgula, podeVirarLocalizador } from "../citacoes/leve";
 
 /** O que fecha o localizador. O ":" não está aqui de propósito: ele é do tempo (3:20). */
 export const FECHAM_O_LOCALIZADOR = [" ", ".", ",", ";", ")", "?", "!"];
@@ -53,7 +53,8 @@ export function juncaoNoCursor(doc: NoPM, cursor: number): Juncao | null {
   const no = doc.nodeAt(pos);
   if (no?.type.name !== NO_DA_CITACAO || !no.attrs.dados) return null;
   const escrito = antes.slice(i + 1);
-  const localizador = localizadorDepoisDaVirgula(escrito);
+  // Só o que tem cara de localizador (R14g): ", com 5 pessoas" é texto, e não o lugar "com. 5" da obra.
+  const localizador = podeVirarLocalizador(escrito) ? localizadorDepoisDaVirgula(escrito) : null;
   if (!localizador) return null;
   const citacao = comLocalizadorDigitado(no.attrs.dados as Citacao, localizador);
   if (!citacao) return null;

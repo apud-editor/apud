@@ -28,7 +28,7 @@ export const FUNCOES = {
   "citacao-longa": f("Citação longa", "iconoir:quote"),
   tabela: f("Tabela", "iconoir:table-2-columns"),
   figura: f("Figura", "iconoir:media-image"),
-  "nota-de-rodape": f("Nota de rodapé", "iconoir:notes"),
+  "nota-de-rodape": f("Nota de rodapé", "desenhado:nota-de-rodape"),
   "alinhar-justificado": f("Alinhamento (justificado; à esquerda, ao centro, à direita)", "iconoir:align-justify"),
   "alinhar-esquerda": f("Alinhamento (justificado; à esquerda, ao centro, à direita)", "iconoir:align-left"),
   "alinhar-centro": f("Alinhamento (justificado; à esquerda, ao centro, à direita)", "iconoir:align-center"),
@@ -97,7 +97,7 @@ export const FUNCOES = {
   "juntar-celulas": f("Juntar células", "desenhado:juntar-celulas"),
   "separar-celulas": f("Separar células", "desenhado:separar-celulas"),
   // Os sete do menu Inserir (R5d) e a Lista de referências, que usa o `book`
-  "quebra-de-pagina": f("Quebra de página", "iconoir:page-flip"),
+  "quebra-de-pagina": f("Quebra de página", "desenhado:quebra-de-pagina"),
   "pagina-em-branco": f("Página em branco", "iconoir:empty-page"),
   sumario: f("Sumário", "iconoir:numbered-list-left"),
   glossario: f("Glossário", "iconoir:open-book"),

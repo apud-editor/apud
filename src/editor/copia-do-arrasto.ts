@@ -140,7 +140,7 @@ export function medirAntes<K>(itens: readonly (readonly [K, Element])[]): Map<K,
 }
 
 /** Depois da mudança: quem saiu do lugar desliza até o novo. `pular`: os que a cópia já leva. */
-export function deslizar<K>(antes: Map<K, DOMRect[]>, depois: readonly (readonly [K, Element])[], pular: ReadonlySet<Element> = new Set()): void {
+export function deslizar<K>(antes: Map<K, DOMRect[]>, depois: readonly (readonly [K, Element])[], pular: ReadonlySet<Element> = new Set(), tempo = TEMPO_DO_POUSO): void {
   if (semMovimento()) return;
   const janela = window.innerHeight;
   for (const [chave, el] of depois) {
@@ -151,6 +151,6 @@ export function deslizar<K>(antes: Map<K, DOMRect[]>, depois: readonly (readonly
     const dy = de.top - para.top;
     // Fora da tela, antes e depois: não há o que ver.
     if ((!dx && !dy) || (de.bottom < 0 && para.bottom < 0) || (de.top > janela && para.top > janela)) continue;
-    animar(el, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: TEMPO_DO_POUSO });
+    animar(el, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: tempo });
   }
 }

@@ -572,7 +572,14 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     3. Num modelo seu, abrir "Texto" e "Estilo" na coluna da direita, na sua janela de sempre: nada termina em "…", e "como no estilo" vem com o valor.
     4. No mesmo modelo, clicar em "Fechar" sem mudar nada: volta direto. Mudar uma regra e clicar em "Cancelar": pergunta "Sair sem salvar?".
     5. Na lista de obras de um trabalho seu, abrir as que têm "faltam dados": o que ela pede falta mesmo.
-78. **Renomear com o nome de outro (R14d)** (`documentos/estado/R14d.md`), **antes do "sim" para o merge.** Com dois trabalhos de teste, "Teste A" e "Teste B", cada um com um texto:
+78. **A citação aberta e o "+" na margem (R14g)** (`documentos/estado/R14g.md`):
+    1. Num trabalho, digitar "@", parte de um sobrenome e Enter. A citação fica com fundo e contorno, com as teclas embaixo. Digitar ", 15": a página aparece dentro. Apertar espaço: a citação fecha, com a página nela.
+    2. Citar de novo e digitar ";", parte de outro sobrenome, Enter e espaço: as duas obras ficam na mesma citação. Fazer o mesmo dentro de uma nota de rodapé.
+    3. Citar e continuar a frase sem parar, com ", que afirma" e com ". Outra frase": nada some nem troca de lugar.
+    4. Escrever um pouco: a margem fica vazia. Mexer o mouse: a alça e o ⚙ voltam no bloco em que ele está.
+    5. Levar o mouse à margem esquerda, entre dois blocos, e clicar no "+": entra um parágrafo vazio ali, com o cursor dentro. Ctrl+Z o tira. Experimentar também entre duas tabelas e depois do último bloco.
+    6. Na barra, ver se os ícones da nota de rodapé e da quebra de página se distinguem de longe.
+79. **Renomear com o nome de outro (R14d)** (`documentos/estado/R14d.md`), **antes do "sim" para o merge.** Com dois trabalhos de teste, "Teste A" e "Teste B", cada um com um texto:
     1. Renomear "Teste B" para "Teste A" e clicar em "Manter os dois": ele fica "Teste A (2)".
     2. Renomear "Teste A (2)" para "Teste A" e clicar em "Substituir": sobra um só, com o texto do B.
     3. Clicar em "Desfazer": os dois voltam.
