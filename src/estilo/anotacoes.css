@@ -880,9 +880,6 @@
   border-radius: var(--canto-10);
   background: var(--superficie);
 }
-.an-nova:focus-within {
-  border-color: var(--destaque);
-}
 .an-nova__campo {
   box-sizing: border-box;
   display: block;
@@ -947,7 +944,7 @@
   margin-top: var(--esp-12);
 }
 .an-coluna .an-texto > :is(.an-linha, .an-citacao) {
-  padding: 13px var(--esp-16);
+  padding: var(--esp-13) var(--esp-16);
   border: 1px solid var(--tabela-linha);
   border-radius: var(--canto-10);
   background: var(--superficie);
@@ -992,7 +989,7 @@
   content: none;
 }
 .an-coluna .an-linha[data-dica-da-linha]::after {
-  top: 13px;
+  top: var(--esp-13);
   left: var(--esp-16);
 }
 .an-coluna .an-linha:is([data-tipo="titulo"], [data-tipo="subtitulo"])[data-dica-da-linha]::after {
@@ -1008,7 +1005,7 @@
   left: calc(var(--esp-16) - var(--esp-4));
 }
 .an-coluna .an-linha[data-tipo="tarefa"] > .an-linha__quadrado {
-  top: calc(13px + (1.5em - var(--altura-24)) / 2);
+  top: calc(var(--esp-13) + (1.5em - var(--altura-24)) / 2);
   left: calc(var(--esp-16) - var(--esp-4));
 }
 .an-coluna .an-linha:is([data-tipo="item"], [data-tipo="item-numerado"], [data-tipo="tarefa"])[data-dica-da-linha]::after {
@@ -1020,19 +1017,17 @@
   border-bottom: 0;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-  --corta-embaixo: 0;
-  clip-path: inset(var(--corta-em-cima, -20px) -20px var(--corta-embaixo, -20px) -20px);
+  box-shadow: none; /* a sombra é da última; ela não passa por cima das outras */
+  z-index: 1;
 }
 .an-coluna .an-texto > .an-linha[data-tipo="item"] + .an-linha[data-tipo="item"],
 .an-coluna .an-texto > .an-linha[data-tipo="item-numerado"] + .an-linha[data-tipo="item-numerado"],
 .an-coluna .an-texto > .an-linha[data-tipo="tarefa"] + .an-linha[data-tipo="tarefa"] {
-  margin-top: -1px; /* sem fresta entre as duas */
-  padding-top: calc(var(--esp-2) + 1px);
+  margin-top: 0;
+  padding-top: var(--esp-2);
   border-top: 0;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
-  --corta-em-cima: 0;
-  clip-path: inset(var(--corta-em-cima, -20px) -20px var(--corta-embaixo, -20px) -20px);
 }
 .an-coluna .an-texto > .an-linha[data-tipo="item"] + .an-linha[data-tipo="item"][data-dica-da-linha]::after,
 .an-coluna .an-texto > .an-linha[data-tipo="item-numerado"] + .an-linha[data-tipo="item-numerado"][data-dica-da-linha]::after,
@@ -1166,7 +1161,7 @@
 .an-coluna .an-citacao__comentario {
   padding: var(--esp-6) var(--esp-12) var(--esp-6) 34px;
   background: var(--etiqueta);
-  font-size: 13.5px;
+  font-size: var(--letra-base);
 }
 .an-coluna .an-citacao__icone {
   top: calc(var(--esp-6) + 2px);
@@ -1178,22 +1173,15 @@
 }
 
 /* A que acabou de chegar, ou que a busca achou: um contorno que some. O tempo é o de `realcar`, em editor/desenho.ts. */
-.an-coluna .an-texto > .an-linha[data-chegou][data-tipo] {
-  clip-path: none;
-}
 .an-coluna .an-texto > [data-chegou] {
   outline: 2px solid var(--mel);
   outline-offset: 1px;
 }
 :where(html:not([data-movimento="reduzido"])) .an-coluna .an-texto > [data-chegou] {
-  animation: an-chegou 2s var(--curva) forwards;
+  animation: an-chegou 0.8s var(--curva) 1.2s forwards;
 }
 @keyframes an-chegou {
-  0%,
-  60% {
-    outline-color: var(--mel);
-  }
-  100% {
+  to {
     outline-color: transparent;
   }
 }
@@ -1209,5 +1197,5 @@
   flex: none;
   width: 24px;
   height: var(--altura-24);
-  margin-top: 2px;
+  margin-top: var(--esp-2);
 }

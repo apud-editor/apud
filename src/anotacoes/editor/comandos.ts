@@ -305,3 +305,11 @@ export function porOQueALojaDiz(tr: Transaction, pos: number, novo: NoPM): void 
     trocarDentro(no.child(0), novo.child(0), pos + 2);
   }
 }
+
+/** O "+ Anotar" da coluna do editor de trabalhos (R15d): a anotação vai para o fim da página, antes das linhas vazias, como na loja. */
+export function porNoFim(state: EditorState, bloco: BlocoDaAnotacao): Transaction {
+  const { doc } = state;
+  let pos = doc.content.size;
+  for (let i = doc.childCount - 1; i >= 0 && ehLinhaVazia(doc.child(i)); i--) pos -= doc.child(i).nodeSize;
+  return state.tr.insert(pos, noDoBloco(state.schema, bloco));
+}

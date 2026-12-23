@@ -234,7 +234,7 @@ body.arrastando-bloco * {
   position: absolute;
   z-index: 5;
   width: 3px;
-  margin-left: -1px;
+  transform: translateX(-1px);
   border-radius: var(--canto-redondo);
   background: var(--mel);
   pointer-events: none;

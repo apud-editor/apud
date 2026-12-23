@@ -57,6 +57,19 @@ describe("o Menu", () => {
     expect(linhas()[0].getAttribute("role")).toBe("menuitem");
   });
 
+  it("o que é só da busca aparece quando se escreve, e sempre depois do resto (R15d)", () => {
+    const lista: ItemDoMenu[] = [
+      { tipo: "grupo", id: "t", rotulo: "Trechos" },
+      { tipo: "item", id: "trecho", rotulo: "Praça cheia", soNaBusca: true, aoEscolher: () => {} },
+      { tipo: "grupo", id: "o", rotulo: "Obras" },
+      { tipo: "item", id: "obra", rotulo: "O relatório da praça", aoEscolher: () => {} },
+    ];
+    const ids = (busca: string) => filtrarItens(lista, busca).map((i) => i.id);
+    expect(ids("")).toEqual(["o", "obra"]);
+    expect(ids("praça")).toEqual(["o", "obra", "t", "trecho"]);
+    expect(ids("cheia")).toEqual(["t", "trecho"]);
+  });
+
   it("as setas andam entre as linhas, pulam a desativada e dão a volta; Home e End vão às pontas", async () => {
     await abrir();
     const nomes = () => foco()?.textContent;

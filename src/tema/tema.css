@@ -86,6 +86,7 @@
   --esp-8: 8px; /* [escala] o espaço de todo dia: tabelas, rótulos, ações de formulário (o mais usado) */
   --esp-10: 10px; /* [escala] campos e linhas de formulário, itens de janela */
   --esp-12: 12px; /* [escala] entre grupos: o transformar-em, a estrutura, os ícones */
+  --esp-13: 13px; /* o respiro de cima e de baixo da ficha de uma anotação (R15d) */
   --esp-14: 14px; /* [escala] o topo, a barra de ferramentas e os botões */
   --esp-16: 16px; /* [escala] a tira da estrutura, o espaço, as caixas */
   --esp-20: 20px; /* [escala] o topo, a estrutura e as faixas de aviso */

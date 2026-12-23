@@ -232,6 +232,7 @@ A família: `"IBM Plex Sans", "Segoe UI", system-ui, sans-serif` (licença OFL).
 | `esp-8` | 8px | Vão entre botões; folga de linha. |
 | `esp-10` | 10px | Vão entre ícone e texto numa linha de menu; folga lateral de linha. |
 | `esp-12` | 12px | Folga lateral de barra e de campo. |
+| `esp-13` | 13px | Respiro de cima e de baixo da ficha de uma anotação. |
 | `esp-14` | 14px | Vão entre o texto e a ação, no aviso. |
 | `esp-16` | 16px | Distância do aviso à barra de estado; folga de cartão. |
 | `esp-20` | 20px | Folga lateral do cabeçalho. |

@@ -14,8 +14,8 @@ import { avisar } from "../../pecas/Aviso";
 import { Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { ondeAparecem, paginaDoTrabalho, trabalhosEmQueAparece } from "../contas";
 import { blocosDeCima } from "../editor/codigos";
-import { blocoDoCodigo, comentar, irParaALinhaDeBaixo, tirarOsBlocos } from "../editor/comandos";
-import { blocoDoNo, ehLinhaVazia, noDoBloco, textoDoNo } from "../editor/conversao";
+import { blocoDoCodigo, comentar, irParaALinhaDeBaixo, porNoFim, tirarOsBlocos } from "../editor/comandos";
+import { blocoDoNo, noDoBloco, textoDoNo } from "../editor/conversao";
 import { opcoesDoEditor } from "../editor/criar";
 import { criarODesenho, editarALinha, realcar, refazerODesenho, type LinhaDaCitacao } from "../editor/desenho";
 import { ligarALoja, type Ligacao } from "../editor/ligacao";
@@ -219,12 +219,8 @@ export function EditorDeBlocos({ dados, dono, pagina, soCitacoes, rolo, aoNascer
       },
       adotar: (p) => ligacao.current?.adotar(p),
       acrescentar: (bloco) => {
-        const { doc } = editor.state;
-        // Antes das linhas vazias do fim, como na loja.
-        let pos = doc.content.size;
-        for (let i = doc.childCount - 1; i >= 0 && ehLinhaVazia(doc.child(i)); i--) pos -= doc.child(i).nodeSize;
         // Um passo só dele no Ctrl+Z.
-        editor.view.dispatch(closeHistory(editor.state.tr.insert(pos, noDoBloco(editor.schema, bloco))));
+        editor.view.dispatch(closeHistory(porNoFim(editor.state, bloco)));
         editor.view.dispatch(closeHistory(editor.state.tr));
         // Na página que estava vazia, o texto só aparece depois que a tela se refaz.
         requestAnimationFrame(() => !editor.isDestroyed && mostrar(bloco.codigo));

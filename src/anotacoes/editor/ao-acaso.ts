@@ -1,12 +1,14 @@
 // Só para os testes (R15c): centenas de coisas ao acaso, em duas páginas ligadas. A cada passo, o que está na tela é o que está na
 // loja, nenhum código se repete, e o que aparece num trabalho diz o mesmo que na obra. No fim, é o que se lê do disco.
 
+import { closeHistory } from "@tiptap/pm/history";
 import { TextSelection } from "@tiptap/pm/state";
 import { expect } from "vitest";
 import type { LojaDasAnotacoes } from "../guardada";
+import { novoCodigo } from "../modelo";
 import { ondeMora, conteudoDo } from "../mudancas";
 import { blocosDeCima } from "./codigos";
-import { blocosDaSelecao, comentar, duplicar, moverUmLugar, porBlocos, porCitacaoDaObra, tirarOsBlocos, transformar, type TipoDoBloco } from "./comandos";
+import { blocosDaSelecao, comentar, duplicar, moverUmLugar, porBlocos, porNoFim, porCitacaoDaObra, tirarOsBlocos, transformar, type TipoDoBloco } from "./comandos";
 import { blocoQueAparece } from "../mudancas";
 import { nadaEscrito } from "./ligacao";
 import { citacao, daObra, disco, dizem, doTrabalho, Mesa, obraDe, paginaDe, texto } from "./para-testes";
@@ -57,7 +59,8 @@ function conferir(loja: LojaDasAnotacoes, mesas: Mesa[], passo: string) {
 /** Quais das duas páginas estão abertas numa tela. */
 export type Arranjo = "só a obra" | "só o trabalho" | "as duas";
 
-export async function aoAcaso(semente: number, quantos: number, arranjo: Arranjo) {
+/** `comAnotar`: também o "+ Anotar" da coluna (R15d). Fica à parte porque um passo a mais muda o que sai de cada semente antiga. */
+export async function aoAcaso(semente: number, quantos: number, arranjo: Arranjo, comAnotar = false) {
   const d = disco();
   const loja = await d.abrir();
   const obra = loja.criarPagina(daObra("cndh"), [texto("a1", "Uma ideia sobre o texto"), citacao("a2", "O trecho que chamou a atenção", "bom"), texto("a3", "Mais uma", "item")])!.codigo;
@@ -111,6 +114,18 @@ export async function aoAcaso(semente: number, quantos: number, arranjo: Arranjo
         if (tr) m.view.dispatch(tr);
       },
       "citação da obra": () => { if (qual === 1) { const tr = porCitacaoDaObra(e(), obraDe(n(3) ? "cndh" : "outra")); if (tr) { m.view.dispatch(tr); if (n(3)) m.escrever("novo"); } } },
+      ...(comAnotar
+        ? {
+            // O bloco de escrever da coluna: o digitado, o colado e o que o "@" dele traz.
+            "+ Anotar": () => {
+              const qualDeles = n(qual === 1 ? 3 : 2);
+              const daObra = loja.atual()!.get(obra)?.blocos.filter((b) => b.tipo !== "divisoria") ?? [];
+              const codigo = novoCodigo("a");
+              const b = qualDeles === 2 ? (daObra.length ? blocoQueAparece(loja.atual()!, daObra[n(daObra.length)].codigo) : undefined) : qualDeles ? citacao(codigo, "um trecho\ncolado") : texto(codigo, "uma ideia");
+              if (b) m.view.dispatch(closeHistory(porNoFim(e(), b)));
+            },
+          }
+        : {}),
     };
     const nomes = Object.keys(passos);
     const nome = nomes[n(nomes.length)];

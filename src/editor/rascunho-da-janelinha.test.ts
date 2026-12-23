@@ -70,7 +70,7 @@ describe("o rascunho de uma janelinha de escrever (R8e)", () => {
   });
 
   it("cada tipo tem o seu aviso", () => {
-    expect(AVISO_DO_RASCUNHO).toEqual({ nota: "Nota não salva", citacao: "Citação não salva", termo: "Termo não salvo", referencia: "Referência não salva" });
+    expect(AVISO_DO_RASCUNHO).toEqual({ nota: "Nota não salva", citacao: "Citação não salva", termo: "Termo não salvo", referencia: "Referência não salva", original: "Obra original não salva" });
   });
 
   it("escrever antes do bloco não perde o lugar dele", () => {

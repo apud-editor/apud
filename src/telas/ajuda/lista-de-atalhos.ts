@@ -102,6 +102,7 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Estrutura", teclas: [ATALHO_DA_ESTRUTURA.texto], buscas: ["sumário", "títulos"] },
       { acao: "Prévia", teclas: [ATALHOS_DOS_PAINEIS.previa.texto], buscas: ["pdf"] },
       { acao: "Referências", teclas: [ATALHOS_DOS_PAINEIS.referencias.texto], buscas: ["obras", "coluna"] },
+      { acao: "Anotações", teclas: [ATALHOS_DOS_PAINEIS.anotacoes.texto], buscas: ["obras", "trechos", "coluna"] },
       { acao: "Opções do bloco", teclas: [ATALHOS_DOS_PAINEIS.ajustes.texto] },
       { acao: "Ver elementos", teclas: [ATALHO_DE_VER_ELEMENTOS.texto] },
       { acao: "Modo foco (Esc sai)", teclas: [ATALHO_DO_FOCO.texto, "Esc"], comoSeMostra: ATALHO_DO_FOCO.texto, buscas: ["tela cheia", "concentrar"] },
