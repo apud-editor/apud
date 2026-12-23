@@ -598,3 +598,11 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Abrir um trabalho de teste, escrever uma palavra e fechar o programa pelo X: ele fecha. Abrir de novo: a palavra está lá.
     3. Renomear um trabalho de teste, movê-lo para uma pasta e clicar em "Desfazer": tudo funciona como antes.
     4. Em `Documentos\Apud\Arquivos do Apud`, ver que **não** apareceu a pasta "Anotações": ela só nasce com a primeira anotação.
+84. **A aba Anotações (R15c)** (`documentos/estado/R15c.md`), **antes do "sim" para o merge.** Com o instalador de teste do PR:
+    1. Abrir "Anotações", criar a página de uma obra e escrever uma conclusão, com acentos.
+    2. Copiar um trecho de um PDF de verdade, pôr num bloco de citação e ver se ficou num parágrafo só.
+    3. Comentar, arrastar o bloco, fechar e abrir o programa: está tudo lá, na mesma ordem.
+    4. Na página do artigo, digitar "@", trazer um trecho que já existe e criar um novo de outra obra. O novo aparece na página da obra, uma vez só.
+    5. Mudar o comentário desse trecho na página da obra: ele muda na do artigo.
+    6. Abrir "com anotações", na linha "Obras" da página do artigo, e ver se estão todas.
+    7. Apagar uma página de teste, esperar o aviso sair e olhar a Lixeira do Windows: ela está lá.

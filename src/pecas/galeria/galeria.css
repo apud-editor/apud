@@ -340,6 +340,6 @@
   font-size: var(--letra-base);
 }
 /* A barra de seleção das anotações flutua sobre o texto; aqui fica parada. */
-.an-selecao.ap-galeria__parada {
+.ap-galeria .ap-galeria__parada {
   position: static;
 }
