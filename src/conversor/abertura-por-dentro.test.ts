@@ -311,7 +311,7 @@ describe("o exemplo para conferir no Windows (testes/exemplos/abertura-por-dentr
     const lido = lerArquivo(readFileSync(join(raiz, "testes", "exemplos", "abertura-por-dentro.apud"), "utf8"));
     if (!lido.ok) throw new Error(lido.erro);
     const t = lido.trabalho;
-    const abertura = aberturaDoTrabalho(t).abertura;
+    const abertura = aberturaDoTrabalho(t);
     const tipos = abertura.blocos.map((b) => b.tipo);
     expect(tipos.slice(0, 3)).toEqual(["capa", "paginaEmBranco", "folhaDeRosto"]);
     expect(abertura.blocos[0]).toMatchObject({ pdf: "capa-pronta-3n1b" });

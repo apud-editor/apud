@@ -32,6 +32,8 @@ export function textosDasReferencias(listas: ListasDoEditor | null | undefined):
 export interface EntradaDaTela {
   abertura: Abertura;
   blocos: Bloco[];
+  /** O título do trabalho, por extenso. */
+  titulo: string;
   /** O que o motor montou para cada citação, na ordem do texto (CitacoesNoTexto.montadasNaOrdem). */
   montadas: Array<CitacaoMontada | undefined> | null;
   referenciasDasNotas?: ReferenciasDasNotas;
@@ -48,6 +50,7 @@ export function contagemDaTela(e: EntradaDaTela): Contagem {
   return contarTrabalho({
     abertura: e.abertura,
     blocos: e.blocos,
+    titulo: e.titulo,
     citacao: (c) => textos.get(c) ?? { corpo: "" },
     referenciaCruzada: e.referenciaCruzada,
     rotuloDoResumo: e.rotuloDoResumo,

@@ -1,5 +1,5 @@
 /* A Abertura (R6c): a linha "Abertura" com "+ Adicionar", cada página num cartão, o "+" entre os elementos, a quebra de
-   página com o cadeado e o título repetido como um título do texto (M-29 a M-35). Só usa as variáveis do sistema de
+   página com o cadeado (M-29 a M-35). Só usa as variáveis do sistema de
    design (documentos/consulta/sistema-de-design.md); as medidas do desenho estão em reforma-decisoes-visual.md, seção 7,
    "A Abertura" (R4b-2). A largura e as margens da coluna vêm da moldura (moldura.css, `.md-colunas > .folha .ab`): o
    ⚙ e a alça moram na margem de 64 px, fora do cartão. O conteúdo da janelinha do ⚙ é da R6k e não mora aqui. */
@@ -993,82 +993,4 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--esp-8);
-}
-
-/* ---------------------------------------------------------------------------------------------------------------- */
-/* O título repetido (APA, M-35): no alto do texto, igual a um Título 1 do texto (a mesma letra, à esquerda) e com o jeito
-   de um bloco do texto (revisão das fotos da R6c): o contorno do bloco selecionado e o nome na margem, no lugar da etiqueta
-   dos blocos. Delete com ele selecionado tira; "só este" deixa o título riscado, com "Repetir aqui". */
-
-.ab-titulo-repetido-lugar {
-  padding-top: var(--esp-16);
-  font-size: var(--texto-paragrafo);
-}
-.ab-titulo-repetido {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--esp-4) var(--esp-12);
-  width: calc(100% + 2 * var(--esp-8));
-  box-sizing: border-box;
-  margin: 0 calc(var(--esp-8) * -1);
-  padding: 0 var(--esp-8);
-  border: 0;
-  border-radius: var(--canto-6);
-  background: none;
-  color: var(--texto);
-  font-family: var(--fonte-interface);
-  font-size: 1.3em;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: left;
-  user-select: none;
-}
-button.ab-titulo-repetido {
-  cursor: text;
-}
-.ab-titulo-repetido-texto {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-/* Selecionado, para o Delete (R0c-12, percepção 9): acende também com o clique do mouse, como um bloco do texto. */
-button.ab-titulo-repetido:focus {
-  outline: none;
-  box-shadow: var(--contorno-bloco);
-}
-/* O nome na margem, como a etiqueta dos blocos (texto-do-editor.css): com o mouse em cima, selecionado ou com "Ver
-   elementos". */
-.ab-titulo-repetido::after {
-  content: "Título repetido";
-  position: absolute;
-  top: 0.35em;
-  right: calc(100% + 62px);
-  width: 80px;
-  opacity: 0;
-  text-align: right;
-  white-space: pre-line;
-  font-family: var(--fonte-interface);
-  font-size: var(--letra-etiqueta);
-  font-style: normal;
-  font-weight: 400;
-  line-height: var(--letra-etiqueta-linha);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--texto-2);
-  pointer-events: none;
-}
-button.ab-titulo-repetido:hover::after,
-button.ab-titulo-repetido:focus::after,
-.ab-titulo-repetido-lugar.ver-elementos .ab-titulo-repetido::after {
-  opacity: 1;
-}
-.ab-titulo-repetido.apagada .ab-titulo-repetido-texto {
-  color: var(--texto-2);
-  text-decoration: line-through;
-}
-.ab-titulo-repetido-volta {
-  display: inline-flex;
-  font-size: var(--letra-base);
-  font-weight: 400;
 }

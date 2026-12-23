@@ -189,13 +189,17 @@
 //      conversão. Detalhes em src/arquivos/formato.ts.
 //  54. Parte R11b. A obra ganha os dados que a pessoa mandou ignorar
 //      (Referencia.ignorados). Sem conversão. Detalhes em src/arquivos/formato.ts.
+//  55. Parte R14h. O título do trabalho no começo do texto (APA) passa a ser
+//      um Título 1 do texto, com a marca `doTrabalho`; o bloco `repetido`
+//      continua, só para dizer onde a Abertura termina. Um documento até a 54 em
+//      que o título saía ganha o bloco. Detalhes em src/arquivos/formato.ts.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 54;
+export const VERSAO_DO_FORMATO = 55;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -320,6 +324,12 @@ export interface Titulo {
   tipo: "titulo";
   nivel: NivelDeTitulo;
   trechos: Trecho[];
+  /**
+   * O programa pôs este bloco: é o título do trabalho no começo do texto (R14h,
+   * versão 55). A marca não aparece na tela; o que ela muda está em
+   * documento/titulo-do-comeco.ts.
+   */
+  doTrabalho?: true;
   excecoes?: Excecoes;
 }
 
@@ -1171,25 +1181,20 @@ export type TextoGuardavel = TextoDaAbertura | Epigrafe | Resumo | Errata | List
 export const TIPOS_GUARDAVEIS: readonly TextoGuardavel["tipo"][] = ["errata", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "listaDeSiglas", "listaDeSimbolos"];
 
 /**
- * O título do trabalho repetido no começo do texto (APA; decisão 19, etapa 3j).
- * Desde a R3g-1 (versão 49) é um bloco de título na lista do trabalho, o último
- * da Abertura: ele fecha a Abertura, e o texto começa logo depois dele. O texto
- * dele é o título do trabalho (Configurações › Dados), como numa linha da capa.
- * Ele sai quando o modelo pede ("Títulos › Nível 1 › Título repetido") e o
- * texto não começa já pelo título: na ABNT, fica no trabalho e não sai (como a
- * capa num trabalho em APA). Na tela de hoje, é a linha fina no alto do texto;
- * Delete guarda nele o "só este: não repetir". Sem ele na lista, vale o modelo.
+ * O fim da Abertura na lista do trabalho (R3g-1, versão 49): o último bloco
+ * dela, e o texto começa logo depois. Sem ele, a epígrafe, a quebra de página e
+ * a página em branco do começo do texto passariam para a Abertura. Até a versão
+ * 54, este bloco também era o título repetido no começo do texto (a APA), que
+ * hoje é um bloco do texto (`Titulo.doTrabalho`, R14h): dele ficou a forma no
+ * arquivo, um título com `repetido`, e ele não aparece na tela, no PDF nem no Word.
  */
-export interface TituloRepetido {
+export interface FimDaAbertura {
   tipo: "titulo";
   nivel: 1;
   repetido: true;
-  /** { "repetir no começo do texto": "não" }. */
-  excecoes?: Excecoes;
 }
 
-/** O título repetido sem o "só este" (o que entra num trabalho novo e na conversão). */
-export const TITULO_REPETIDO: TituloRepetido = { tipo: "titulo", nivel: 1, repetido: true };
+export const FIM_DA_ABERTURA: FimDaAbertura = { tipo: "titulo", nivel: 1, repetido: true };
 
 /**
  * Uma linha de uma página da Abertura (R3g-1, versão 49): uma peça da folha (um
@@ -1228,11 +1233,11 @@ export type PecaDaAbertura = PaginaDaAbertura | ListaMontada | TextoDaAbertura |
 
 /**
  * Um bloco da Abertura na lista do trabalho (R3g-1): uma peça, a quebra de
- * página entre duas peças ou o título repetido, que fecha a Abertura. A
+ * página entre duas peças ou o fim da Abertura. A
  * epígrafe, a página em branco e a quebra têm o mesmo tipo das do texto: o
- * lugar na lista (antes ou depois do título repetido) diz de qual parte são.
+ * lugar na lista (antes ou depois do fim da Abertura) diz de qual parte são.
  */
-export type BlocoNaAbertura = PecaDaAbertura | QuebraDePagina | TituloRepetido;
+export type BlocoNaAbertura = PecaDaAbertura | QuebraDePagina | FimDaAbertura;
 
 /** Um bloco da lista do trabalho: da Abertura ou do texto (documento/lista.ts separa as duas partes). */
 export type BlocoDoTrabalho = BlocoNaAbertura | Bloco;
@@ -1265,7 +1270,7 @@ export interface Documento {
   dados: DadosDoTrabalho;
   /**
    * A lista do trabalho (R3g-1, versão 49): a Abertura (as peças, as quebras
-   * entre elas e o título repetido, que a fecha) e depois o texto. Quem lê só
+   * entre elas e o fim dela) e depois o texto. Quem lê só
    * uma das partes usa documento/lista.ts (aberturaDe, textoDe).
    */
   blocos: BlocoDoTrabalho[];
@@ -1320,7 +1325,7 @@ export function documentoVazio(): Documento {
   return {
     versao: VERSAO_DO_FORMATO,
     dados: dadosVazios(),
-    blocos: [{ ...TITULO_REPETIDO }, { tipo: "paragrafo", trechos: [] }],
+    blocos: [{ ...FIM_DA_ABERTURA }, { tipo: "paragrafo", trechos: [] }],
     referencias: [],
     imagens: [],
   };

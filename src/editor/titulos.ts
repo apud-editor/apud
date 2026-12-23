@@ -55,6 +55,8 @@ export class TitulosDoTrabalho extends EventTarget {
   /** O modelo do trabalho sem as escolhas dele: a norma, para ver o que sai dela. */
   base: ModeloResolvido | null = null;
   tipo: TipoDeTrabalho = "disciplina";
+  /** O título do trabalho, por extenso: o bloco dele no começo do texto não é um capítulo e acompanha os Dados (R14h). */
+  titulo = "";
   /** Sobe a cada mudança: quem desenha o que depende do modelo ou do tipo sabe que precisa refazer. */
   versao = 0;
 
@@ -70,6 +72,17 @@ export class TitulosDoTrabalho extends EventTarget {
   ouvir = (f: () => void) => {
     this.addEventListener("mudou", f);
     return () => this.removeEventListener("mudou", f);
+  };
+
+  mudarOTitulo(titulo: string) {
+    if (titulo === this.titulo) return;
+    this.titulo = titulo;
+    this.dispatchEvent(new Event("titulo"));
+  }
+
+  ouvirOTitulo = (f: () => void) => {
+    this.addEventListener("titulo", f);
+    return () => this.removeEventListener("titulo", f);
   };
 
   /** Se o nível de título sai com número automático (para a dica do título vazio). */

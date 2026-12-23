@@ -188,7 +188,7 @@ describe("o exemplo para conferir no Windows (testes/exemplos/ilustracoes-por-de
     const lido = lerArquivo(readFileSync(join(raiz, "testes", "exemplos", "ilustracoes-por-dentro.apud"), "utf8"));
     if (!lido.ok) throw new Error(lido.erro);
     const t = lido.trabalho;
-    expect(aberturaDoTrabalho(t).abertura.blocos.filter((b) => b.tipo === "listaDeIlustracoes").map((b) => (b.tipo === "listaDeIlustracoes" ? (b.especie ?? "todas") : ""))).toEqual([
+    expect(aberturaDoTrabalho(t).blocos.filter((b) => b.tipo === "listaDeIlustracoes").map((b) => (b.tipo === "listaDeIlustracoes" ? (b.especie ?? "todas") : ""))).toEqual([
       "todas",
       "Fotografia",
       "Mapa",

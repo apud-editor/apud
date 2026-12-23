@@ -46,6 +46,9 @@ Texto
 └ Citações e referências
 ```
 
+O "Título repetido" ("repetir no começo do texto") diz só se um trabalho novo começa pelo título
+do trabalho. Na tela, a regra se chama "Trabalho novo começa pelo título".
+
 A lista completa, com o que cada elemento aceita, está em
 `src/modelos/elementos.ts`.
 

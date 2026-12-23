@@ -1,0 +1,59 @@
+{
+  "linhas": [
+    {
+      "id": "texto",
+      "rotulo": "Texto",
+      "palavras": 55,
+      "caracteres": 327,
+      "semEspacos": 289
+    },
+    {
+      "id": "capitulo-0",
+      "rotulo": "Introdução",
+      "recuada": true,
+      "palavras": 25,
+      "caracteres": 147,
+      "semEspacos": 129
+    },
+    {
+      "id": "capitulo-1",
+      "rotulo": "Método",
+      "recuada": true,
+      "palavras": 19,
+      "caracteres": 106,
+      "semEspacos": 95
+    },
+    {
+      "id": "notas",
+      "rotulo": "Notas",
+      "palavras": 19,
+      "caracteres": 97,
+      "semEspacos": 81
+    },
+    {
+      "id": "referencias",
+      "rotulo": "Referências",
+      "palavras": 0,
+      "caracteres": 0,
+      "semEspacos": 0,
+      "semDados": true
+    },
+    {
+      "id": "total",
+      "rotulo": "Total",
+      "palavras": 74,
+      "caracteres": 424,
+      "semEspacos": 370
+    }
+  ],
+  "texto": {
+    "palavras": 55,
+    "caracteres": 327,
+    "semEspacos": 289
+  },
+  "total": {
+    "palavras": 74,
+    "caracteres": 424,
+    "semEspacos": 370
+  }
+}

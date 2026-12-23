@@ -22,7 +22,8 @@ import { textoDe } from "../documento/lista";
 import { aberturaNaTela } from "../forma/abertura-na-lista";
 import { ehFolhaMontada, FAIXAS, textosDosBlocos, type Documento, type Excecoes, type NomeDaFaixa } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
-import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../forma/abertura";
+import { ELEMENTO_DA_ABERTURA } from "../forma/abertura";
+import { excecoesDaPessoa, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { elementoDaPeca } from "../forma/pecas";
 import { atalho as definicaoDoAtalho, propriedade as definicaoDaPropriedade } from "./elementos";
 import { avisoDeEscolha, avisoDeNorma, ELEMENTO_DA_NOTA, elementoDoBloco, valorNoBloco } from "./excecoes";
@@ -125,9 +126,7 @@ export type LugarDoBloco =
   | { parte: "texto"; bloco: number }
   | { parte: "nota"; bloco: number; nota: number }
   | { parte: "abertura"; bloco: number }
-  | { parte: "peça"; bloco: number; faixa: NomeDaFaixa; peca: number }
-  /** O título repetido no começo do texto (etapa 3j): fica antes do primeiro bloco. */
-  | { parte: "tituloRepetido"; bloco: 0 };
+  | { parte: "peça"; bloco: number; faixa: NomeDaFaixa; peca: number };
 
 export interface ForaDaNormaNoTrabalho {
   /** As escolhas do trabalho ("Todos os iguais") que saem da norma. */
@@ -145,18 +144,17 @@ export function foraDaNormaNoTrabalho(base: ModeloResolvido, modelo: ModeloResol
   };
   // R3g-1: a Abertura como as telas de hoje a mostram (a quebra que foge da norma é o "só este: página nova" da peça).
   const naTela = aberturaNaTela(documento, modelo);
-  naTela.abertura.blocos.forEach((b, i) => {
+  naTela.blocos.forEach((b, i) => {
     juntar({ parte: "abertura", bloco: i }, ELEMENTO_DA_ABERTURA[b.tipo], b.excecoes);
     if (ehFolhaMontada(b) && b.faixas) {
       const folha = b.tipo === "paginaDeTitulo" ? "paginaDeTitulo" : "capa";
       for (const faixa of FAIXAS) b.faixas[faixa].forEach((p, k) => juntar({ parte: "peça", bloco: i, faixa, peca: k }, elementoDaPeca(p, folha), p.excecoes));
     }
   });
-  // Etapa 3j: o "só este" do título repetido no começo do texto (na APA, "não repetir" sai da norma).
-  juntar({ parte: "tituloRepetido", bloco: 0 }, ELEMENTO_DO_TITULO_REPETIDO, naTela.tituloRepetido?.excecoes);
+  const doComeco = tituloDoComecoDe(documento);
   textoDe(documento).forEach((b, i) => {
     const elemento = elementoDoBloco(b);
-    if (elemento && "excecoes" in b) juntar({ parte: "texto", bloco: i }, elemento, b.excecoes);
+    if (elemento && "excecoes" in b) juntar({ parte: "texto", bloco: i }, elemento, b === doComeco ? excecoesDaPessoa(b.excecoes) : b.excecoes);
     let k = 0;
     for (const trechos of textosDosBlocos([b])) {
       for (const t of trechos) if ("nota" in t) juntar({ parte: "nota", bloco: i, nota: k++ }, ELEMENTO_DA_NOTA, t.nota.excecoes);

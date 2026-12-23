@@ -64,8 +64,8 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "abertura.listas.ilustracoes": ["página nova"],
   "abertura.listas.tabelas": ["página nova"],
   // Etapa 3j: as listas de siglas e de símbolos (podem ficar na mesma página da
-  // lista anterior) e o título repetido no começo do texto (Delete na linha fina
-  // do editor: "só este: não repetir").
+  // lista anterior). O título repetido no começo do texto só tinha "só este" até
+  // a versão 54 do arquivo: fica aqui para a conversão ler esses trabalhos (R14h).
   "abertura.listas.siglas": ["página nova"],
   "abertura.listas.simbolos": ["página nova"],
   "titulos.repetido": ["repetir no começo do texto"],

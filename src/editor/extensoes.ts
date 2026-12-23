@@ -64,6 +64,7 @@ import { ControleDaReferenciaCruzada, referenciaCruzadaRapida, type AlvosDeFora 
 import { excecoesQueValem } from "../modelos/excecoes";
 import type { Excecoes } from "../documento/modelo";
 import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
+import { tituloDoComecoNoTexto } from "./titulo-do-comeco";
 import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
 import { destaqueDosBlocos } from "./destaque";
@@ -980,6 +981,7 @@ export function extensoesDoApud(
     ExcecoesDoBloco,
     ListasQueLevamAsExcecoes,
     titulosAutomaticos(titulos),
+    tituloDoComecoNoTexto(titulos),
     foraDaNormaNosBlocos(titulos),
     notaDoQuadroNoTexto(titulos),
     destaqueDosBlocos,

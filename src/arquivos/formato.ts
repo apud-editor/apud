@@ -528,6 +528,22 @@
 // do modelo não muda. Um Apud de antes recusa o arquivo novo, com o aviso de
 // sempre, em vez de perder as marcas na próxima gravação.
 //
+// Versão 55 (parte R14h): o título do trabalho no começo do texto (APA) vira um
+// Título 1 como os outros, com a marca de que foi o programa que o pôs:
+//   { "tipo": "titulo", "nivel": 1, "doTrabalho": true, "trechos": [{ "texto": "Título: subtítulo" }] }
+// Até a 54, o título repetido não ficava no texto: ele saía na hora de fazer o
+// PDF, o Word e a tela. O bloco "repetido" continua na lista só como o fim da
+// Abertura, e o "só este" dele acabou (numa 55, estraga o bloco). A conversão põe
+// o título no texto onde ele saía, com a mesma conta de antes (o modelo do
+// trabalho, as escolhas dele e o "só este" da linha), e nada onde não saía:
+// quem o tirou, quem já começa o texto por ele e quem tem a página de título no
+// alto do texto (comOTituloQueSaia, em forma/titulo-do-comeco.ts). A escolha
+// "repetir no começo do texto" de um trabalho antigo sai dos "ajustes": ela já
+// disse o que tinha a dizer, e a regra do modelo passa a valer só para trabalhos
+// novos. O PDF, o Word, o Markdown e a contagem não mudam (os exemplos da 54 em
+// src/arquivos/exemplos/). A cópia do modelo não muda. Um Apud de antes recusa o
+// arquivo novo, com o aviso de sempre, em vez de mostrar o título duas vezes.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -562,7 +578,7 @@ import {
   ORDEM_DA_ABERTURA,
   ehBlocoSolto,
   ordenarAbertura,
-  TITULO_REPETIDO,
+  FIM_DA_ABERTURA,
   type BlocoDoTrabalho,
   type BlocoNaAbertura,
   type LinhaDaPagina,
@@ -640,15 +656,16 @@ import { ehEstiloDoApud, ESTILOS_PRONTOS, estiloParaMontar } from "../citacoes/e
 import { aMaoSemONumero } from "../citacoes/lista-a-mao";
 import { numeraNaMargem } from "../citacoes/numerico";
 import { conferirExcecoes, ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
-import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../forma/abertura";
-import { listaDaAbertura, type TituloRepetidoNaTela } from "../forma/abertura-na-lista";
+import { ELEMENTO_DA_ABERTURA } from "../forma/abertura";
+import { listaDaAbertura } from "../forma/abertura-na-lista";
+import { comOTituloQueSaia, ELEMENTO_DO_TITULO_NO_COMECO, REPETIR_NO_COMECO } from "../forma/titulo-do-comeco";
 import { elementoDaPeca } from "../forma/pecas";
-import { modeloComAjustes } from "../modelos/ajustes";
+import { destinoDaEscolha, modeloComAjustes } from "../modelos/ajustes";
 import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 54;
+export const VERSAO_DO_ARQUIVO = 55;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -863,11 +880,13 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
     const ate5c = anteriorA5c ? ajustesDaVersao24(ate3h, estilo) : ate3h;
     return anteriorA3n2b ? ajustesDaVersao43(ate5c) : ate5c;
   };
-  const ajustes = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
+  const lidas = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
   // R3g-1 (versão 49): a Abertura de antes vira blocos na lista do trabalho, com as quebras pelo modelo do trabalho.
-  const daNorma = modeloComAjustes(modelo, ajustes);
+  const daNorma = modeloComAjustes(modelo, lidas);
   const conferido = conferirDocumento(dados.documento, daNorma);
   if (typeof conferido === "string") return { ok: false, erro: conferido };
+  // Até a 54, o trabalho podia escolher se o título se repetia no começo do texto: já valeu na conversão do documento (R14h).
+  const ajustes = dados.versao < 55 ? semORepetir(lidas) : lidas;
   // Até a 35, num estilo de revista que numera na margem, a referência à mão guardava o número (14b-1).
   const documento = dados.versao < 36 && numeraNaMargemDoModelo(modelo, estilo) ? comAMaoSemONumero(conferido) : conferido;
   return {
@@ -894,6 +913,15 @@ function numeraNaMargemDoModelo(modelo: ModeloResolvido, nome: string): boolean 
   if (!nome || ehEstiloDoApud(nome)) return false;
   const achado = estiloParaMontar(nome, modelo.estilos ?? [], []);
   return typeof achado === "string" ? ESTILOS_PRONTOS.some((e) => e.nome === nome) : numeraNaMargem(achado.conteudo);
+}
+
+/** As escolhas do trabalho sem a de repetir o título no começo do texto, que acabou na versão 55 (R14h). */
+function semORepetir(ajustes: AjustesDoTrabalho): AjustesDoTrabalho {
+  const fica = (chave: string) => {
+    const d = destinoDaEscolha(chave);
+    return d?.elemento !== ELEMENTO_DO_TITULO_NO_COMECO || d.propriedade !== REPETIR_NO_COMECO;
+  };
+  return Object.fromEntries(Object.entries(ajustes).map(([norma, regras]) => [norma, Object.fromEntries(Object.entries(regras).filter(([chave]) => fica(chave)))]));
 }
 
 /** O documento com as referências à mão das listas sem o número (aMaoSemONumero). */
@@ -931,7 +959,8 @@ function conferirAjustes(v: unknown): AjustesDoTrabalho | null {
 
 /**
  * Devolve o documento conferido, ou o motivo do erro. `modelo` (com as
- * escolhas do trabalho) põe as quebras da Abertura de um arquivo até a 48.
+ * escolhas do trabalho) põe as quebras da Abertura de um arquivo até a 48 e o
+ * título no começo do texto de um arquivo até a 54.
  */
 function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | string {
   if (!objeto(v) || !Array.isArray(v.blocos)) return "falta o texto do trabalho";
@@ -950,7 +979,7 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     referencias.push(ref);
   }
 
-  // R3g-1 (versão 49): a Abertura e o texto numa lista só. A Abertura vai até o título repetido (documento/lista.ts).
+  // R3g-1 (versão 49): a Abertura e o texto numa lista só. A Abertura vai até a marca do fim dela (documento/lista.ts).
   const naLista = v.versao >= 49 ? separarALista(v.blocos) : { abertura: [], texto: v.blocos };
   const blocos: Bloco[] = [];
   const idsDasIlustracoes = new Set<string>();
@@ -971,24 +1000,26 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   if (!dados) return "os dados do trabalho (título, autores, curso...) estão estragados";
   // A Abertura: até a 48, à parte (nas versões 5 e 6, em caixas de marcar), convertida em blocos da lista; desde a 49, na lista.
   let abertura: { blocos: BlocoNaAbertura[]; guardados: TextoGuardavel[]; semIdentificacao: boolean };
+  // Até a 54, o "só este" do título repetido no começo do texto: diz, na conversão, se ele saía (R14h).
+  let doRepetido: Excecoes | undefined;
   if (v.versao < 49) {
     const antiga = v.versao < 7 ? conferirAberturaDaVersao6(v.abertura) : conferirAbertura(v.abertura, v.versao);
     if (typeof antiga === "string") return antiga;
     // Versão 14 (etapa 3j): o "só este" do título repetido no começo do texto.
-    let tituloRepetido: TituloRepetidoNaTela;
     if (v.tituloRepetido !== undefined) {
       if (!objeto(v.tituloRepetido)) return "o título repetido no começo do texto está estragado";
-      const ex = excecoesDoBloco(v.tituloRepetido, ELEMENTO_DO_TITULO_REPETIDO);
+      const ex = excecoesDoBloco(v.tituloRepetido, ELEMENTO_DO_TITULO_NO_COMECO);
       if (typeof ex === "string") return `o título repetido no começo do texto está estragado: ${ex}`;
-      tituloRepetido = ex;
+      doRepetido = ex.excecoes;
     }
     // A ordem de antes era sempre a da norma (o bloco solto preso ao de cima): é a ordem em que o PDF saía.
-    abertura = { ...antiga, blocos: listaDaAbertura(ordenarAbertura(antiga.blocos), tituloRepetido, modelo) };
+    abertura = { ...antiga, blocos: listaDaAbertura(ordenarAbertura(antiga.blocos), modelo) };
   } else {
     if (v.abertura !== undefined || v.tituloRepetido !== undefined) return "a Abertura do trabalho está estragada (ela fica na lista dos blocos)";
     const nova = conferirAberturaNaLista(naLista.abertura, v.guardados, v.semIdentificacao, v.versao);
     if (typeof nova === "string") return nova;
     abertura = nova;
+    doRepetido = nova.doRepetido;
   }
   if (!Array.isArray(v.imagens)) return "falta a lista de imagens do trabalho";
   const imagens: Imagem[] = [];
@@ -1018,7 +1049,7 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   // Versão 50 (R3g-2): as obras do trabalho travadas, com a data.
   if (v.obrasTravadasEm !== undefined && (v.versao < 50 || !texto(v.obrasTravadasEm) || !v.obrasTravadasEm)) return "a trava das obras do trabalho está estragada";
   // Figura com imagem que não está no arquivo não estraga o trabalho: o Apud avisa na figura.
-  return {
+  const documento: Documento = {
     versao: VERSAO_DO_FORMATO,
     dados,
     blocos: [...abertura.blocos, ...blocos],
@@ -1031,6 +1062,7 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
     ...(foraDaLista?.length ? { foraDaLista } : {}),
     ...(typeof v.obrasTravadasEm === "string" ? { obrasTravadasEm: v.obrasTravadasEm } : {}),
   };
+  return v.versao < 55 ? comOTituloQueSaia(documento, modelo, doRepetido) : documento;
 }
 
 const MARCAS_DA_REFERENCIA = ["italico", "negrito", "sublinhado", "versalete", "sobrescrito", "subscrito"] as const;
@@ -1094,7 +1126,9 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       // 16d (versões 48 a 50): a orientação da seção, uma frase (texto não vazio). Fora delas, estraga o bloco.
       // R3g-4 (versão 51): a conversão a tira (era só da tela: não saía no PDF, no Word nem no Markdown).
       if (b.dica !== undefined && (versao < 48 || versao > 50 || !texto(b.dica) || !b.dica.trim())) return null;
-      return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, trechos: t, ...ex };
+      // Versão 55 (R14h): a marca do título do trabalho, que o programa pôs no começo do texto.
+      if (b.doTrabalho !== undefined && (versao < 55 || b.doTrabalho !== true)) return null;
+      return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, ...(b.doTrabalho ? { doTrabalho: true as const } : {}), trechos: t, ...ex };
     }
     case "lista": {
       const itens = conferirItens(b.itens, versao);
@@ -1801,16 +1835,18 @@ function conferirPecaNaLista(v: Record<string, unknown>, versao: number): PecaDa
 }
 
 /**
- * A Abertura da versão 49 (R3g-1): as peças, as quebras e o título repetido do
+ * A Abertura da versão 49 (R3g-1): as peças, as quebras e a marca do fim dela no
  * começo da lista, os guardados e a versão sem identificação. A ordem das peças
  * é livre (uma peça fora da ordem da norma sai onde está). Quebras no começo, no
- * fim ou repetidas não querem dizer nada: o Apud as tira. Sem o título
- * repetido, ele entra no fim da Abertura (o modelo decide se sai); sem
- * nenhuma peça, a lista fica sem ele (é só o texto, e vale o modelo).
+ * fim ou repetidas não querem dizer nada: o Apud as tira. Sem a marca
+ * do fim, ela entra depois das peças; sem nenhuma peça, a lista fica sem ela (é
+ * só o texto). `doRepetido`: até a 54, o "só este" que a marca guardava, de
+ * quando ela era o título repetido no começo do texto (R14h).
  */
-function conferirAberturaNaLista(lista: unknown[], guardadosNoArquivo: unknown, semIdentificacao: unknown, versao: number): { blocos: BlocoNaAbertura[]; guardados: TextoGuardavel[]; semIdentificacao: boolean } | string {
+function conferirAberturaNaLista(lista: unknown[], guardadosNoArquivo: unknown, semIdentificacao: unknown, versao: number): { blocos: BlocoNaAbertura[]; guardados: TextoGuardavel[]; semIdentificacao: boolean; doRepetido?: Excecoes } | string {
   const blocos: BlocoNaAbertura[] = [];
-  let titulo: BlocoNaAbertura | undefined;
+  let temFim = false;
+  let doRepetido: Excecoes | undefined;
   for (const [i, b] of lista.entries()) {
     if (!objeto(b)) return `o bloco ${i + 1} da Abertura está estragado`;
     if (b.tipo === "quebra") {
@@ -1819,9 +1855,11 @@ function conferirAberturaNaLista(lista: unknown[], guardadosNoArquivo: unknown, 
     }
     if (b.tipo === "titulo") {
       if (b.repetido !== true || b.nivel !== 1 || i !== lista.length - 1) return `o bloco ${i + 1} da Abertura está estragado`;
-      const ex = excecoesDoBloco(b, ELEMENTO_DO_TITULO_REPETIDO);
+      if (versao >= 55 && b.excecoes !== undefined) return `o bloco ${i + 1} da Abertura está estragado`;
+      const ex = excecoesDoBloco(b, ELEMENTO_DO_TITULO_NO_COMECO);
       if (typeof ex === "string") return `o título repetido no começo do texto está estragado: ${ex}`;
-      titulo = { ...TITULO_REPETIDO, ...ex };
+      temFim = true;
+      doRepetido = ex.excecoes;
       continue;
     }
     const peca = conferirPecaNaLista(b, versao);
@@ -1844,9 +1882,9 @@ function conferirAberturaNaLista(lista: unknown[], guardadosNoArquivo: unknown, 
   const guardadoDobrado = repetido(guardados, true);
   if (guardadoDobrado) return `a abertura tem ${NOME_NA_ABERTURA[guardadoDobrado.tipo]} guardado duas vezes`;
   if (semIdentificacao !== undefined && semIdentificacao !== true) return "a versão sem identificação está estragada";
-  // Sem o título repetido: ele entra no fim da Abertura (vale o modelo). Sem Abertura, a lista é só o texto.
-  const fecho = titulo ?? (blocos.length ? { ...TITULO_REPETIDO } : undefined);
-  return { blocos: fecho ? [...blocos, fecho] : blocos, guardados, semIdentificacao: semIdentificacao === true };
+  // Sem a marca do fim, ela entra depois das peças. Sem Abertura, a lista é só o texto.
+  const lidos: BlocoNaAbertura[] = temFim || blocos.length ? [...blocos, { ...FIM_DA_ABERTURA }] : blocos;
+  return { blocos: lidos, guardados, semIdentificacao: semIdentificacao === true, ...(doRepetido ? { doRepetido } : {}) };
 }
 
 /**

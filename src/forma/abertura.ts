@@ -6,10 +6,9 @@
 // A forma de cada elemento na página (medidas, destaques, rótulos da norma)
 // fica em `folhas.ts` (`formaDaAbertura`, a forma resolvida da 6a-1c).
 
-import { aberturaDe, pecasDe, textoDe, tituloRepetidoDe } from "../documento/lista";
+import { aberturaDe } from "../documento/lista";
 import {
   ehTexto,
-  type Bloco,
   type DadosDoTrabalho,
   type Data,
   type Epigrafe,
@@ -379,64 +378,6 @@ export function palavrasChave(palavras: string[], separador: "ponto e vírgula" 
   const lista = palavras.map((p) => p.trim().replace(/[.;,]+$/, "")).filter(Boolean);
   if (!lista.length) return "";
   return lista.join(sep) + (final === "ponto" ? "." : "");
-}
-
-/**
- * APA: o título do trabalho se repete no começo do texto, menos quando o texto
- * já começa por ele (a pessoa escreveu o título como primeiro título do texto).
- */
-export function repetirTituloNoTexto(d: DadosDoTrabalho, blocos: Bloco[]): boolean {
-  const titulo = d.titulo.trim();
-  if (!titulo) return false;
-  const primeiro = blocos.find((b) => !(b.tipo === "paragrafo" && !b.trechos.some((t) => !ehTexto(t) || t.texto.trim())));
-  if (primeiro?.tipo !== "titulo") return true;
-  const texto = primeiro.trechos.map((t) => (ehTexto(t) ? t.texto : "")).join("").trim();
-  const simples = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ");
-  const completo = d.subtitulo?.trim() ? `${titulo}: ${d.subtitulo.trim()}` : titulo;
-  return simples(texto) !== simples(titulo) && simples(texto) !== simples(completo);
-}
-
-/** O elemento do título repetido na árvore, e a propriedade que o "só este" muda. */
-export const ELEMENTO_DO_TITULO_REPETIDO = "titulos.repetido";
-export const REPETIR_NO_COMECO = "repetir no começo do texto";
-
-/** O título repetido no começo do texto, como o editor mostra e o PDF escreve (decisão 19, etapa 3j). */
-export interface LinhaDoTituloRepetido {
-  /** O título como sai: "Título: subtítulo". */
-  texto: string;
-  /** Se sai no PDF. */
-  sai: boolean;
-  /**
-   * Por que não sai: a pessoa tirou com "só este", o texto já começa pelo
-   * título, ou a página de título fica no alto do texto, com o título (etapa 3k-1b).
-   */
-  motivo?: "só este" | "o texto já começa pelo título" | "a página de título fica no alto do texto";
-}
-
-/**
- * O título do trabalho repetido no começo do texto (APA; decisão 19). Tudo o
- * que sai no PDF aparece no editor: a 3j-2 mostra esta linha fina no alto do
- * texto, e Delete guarda o "só este: não repetir" no bloco do título repetido.
- * Null quando não há linha: o trabalho não tem título, ou nem o modelo (com as
- * escolhas do trabalho) nem o "só este" pedem a repetição.
- */
-export function tituloRepetido(modelo: ModeloResolvido, doc: Pick<Documento, "dados" | "blocos">): LinhaDoTituloRepetido | null {
-  const titulo = doc.dados.titulo.trim();
-  if (!titulo) return null;
-  const sim = (v: { valor: { tipo: string; valor?: unknown } } | undefined) => v?.valor.tipo === "simnao" && v.valor.valor === true;
-  const doModelo = sim(valorEfetivo(modelo, ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO));
-  // R3g-1: o "só este" fica no bloco do título repetido, o último da Abertura.
-  const vale = sim(valorNoBloco(modelo, ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO, tituloRepetidoDe(doc)?.excecoes));
-  if (!doModelo && !vale) return null;
-  const sub = doc.dados.subtitulo?.trim();
-  const texto = sub ? `${titulo}: ${sub}` : titulo;
-  if (!vale) return { texto, sai: false, motivo: "só este" };
-  if (!repetirTituloNoTexto(doc.dados, textoDe(doc))) return { texto, sai: false, motivo: "o texto já começa pelo título" };
-  // Etapa 3k-1b: a página de título no alto da primeira página já mostra o título, logo acima do texto (MLA).
-  if (pecasDe(doc).some((b) => b.tipo === "paginaDeTitulo") && !paginaDeTituloPropria(modelo)) {
-    return { texto, sai: false, motivo: "a página de título fica no alto do texto" };
-  }
-  return { texto, sai: true };
 }
 
 // ---------------------------------------------------------------------------

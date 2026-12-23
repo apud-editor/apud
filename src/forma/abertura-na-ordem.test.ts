@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { criarCompiladorDeTeste } from "../../scripts/compilador-de-teste";
 import { describe, expect, it } from "vitest";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
-import { documentoVazio, TITULO_REPETIDO, type BlocoDoTrabalho, type Documento } from "../documento/modelo";
+import { documentoVazio, FIM_DA_ABERTURA, type BlocoDoTrabalho, type Documento } from "../documento/modelo";
 import { modeloEmbutido } from "../modelos/embutidos";
 import { elementosDaAbertura } from "./abertura";
 
@@ -29,7 +29,7 @@ const texto: BlocoDoTrabalho[] = [
 
 function documento(abertura: BlocoDoTrabalho[]): Documento {
   const base = documentoVazio();
-  return { ...base, dados: { ...base.dados, titulo: "O acolhimento", autores: ["Ana Souza"], instituicao: "Universidade", cidade: "Itajaí", ano: 2026 }, blocos: [...abertura, { ...TITULO_REPETIDO }, ...texto] };
+  return { ...base, dados: { ...base.dados, titulo: "O acolhimento", autores: ["Ana Souza"], instituicao: "Universidade", cidade: "Itajaí", ano: 2026 }, blocos: [...abertura, { ...FIM_DA_ABERTURA }, ...texto] };
 }
 
 /** Quantas páginas o PDF tem (a página do fim do texto, pelo Typst). */

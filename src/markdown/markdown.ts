@@ -30,6 +30,7 @@
 // página, que o Markdown não tem.
 
 import { textoDe } from "../documento/lista";
+import { soTemTexto, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import {
   ehCitacao,
   ehNota,
@@ -136,6 +137,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   const dentroDeParte = blocosDentroDeParte(doc);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const letras = letrasDasPartes(doTexto);
+  const doComeco = tituloDoComecoDe(doc);
 
   // As notas: o número do Apud (o "ref." de outra nota) e o que ele é no Markdown (a ordem em que as notas chegam).
   const definicoes: string[] = [];
@@ -290,10 +292,11 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   // Os blocos
 
   const titulo = (b: Titulo) => {
-    if (!temConteudo(b.trechos)) return;
+    // O título do trabalho no começo do texto (R14h) já está no cabeçalho do arquivo; só sai com uma nota ou uma citação da pessoa.
+    if (!temConteudo(b.trechos) || (b === doComeco && soTemTexto(b))) return;
     const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
     const automatico = !dentroDeParte.has(b) && nivel.numeraSozinho;
-    const { numero, trechos } = numeroETexto(b, automatico, formasDosTitulosDoTexto.get(b)?.numero);
+    const { numero, trechos } = numeroETexto(b, automatico, formasDosTitulosDoTexto.get(b)?.numero, doComeco);
     const texto = escrever([...(numero ? [pecaDeTexto(`${numero} `)] : []), ...pecasDosTrechos(trechos)], { quebra: " ", comecoDeLinha: false });
     bloco(linhaDeTitulo(b.nivel, texto.trim()));
   };

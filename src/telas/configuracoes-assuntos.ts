@@ -197,10 +197,7 @@ const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly
     { elemento: "pagina", titulo: "Página" },
     { elemento: "listas", titulo: "Listas" },
   ],
-  titulos: [
-    ...[1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}` })),
-    { elemento: "titulos.repetido", titulo: "Título repetido no começo" },
-  ],
+  titulos: [1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}` })),
   citacoes: [{ elemento: "citacaoLonga", titulo: "Citação longa" }],
   ilustracoes: [
     { elemento: "ilustracoes.figura", titulo: "Figura" },

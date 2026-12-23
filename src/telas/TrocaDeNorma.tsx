@@ -5,13 +5,13 @@ import { Etiqueta } from "../pecas/Etiqueta";
 import { Janela } from "../pecas/Janela";
 import { Selecionar } from "../pecas/Selecionar";
 import { quemPede } from "./abertura";
-import { rotuloDeVoltar, type ItemDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
+import { rotuloDeVoltar, TITULO_NO_COMECO, type ItemDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
 
 interface Props {
   pergunta: PerguntaDaTroca;
-  /** A resposta: o que tirar da abertura (o texto fica guardado) e o que pôr. */
-  aoAplicar: (tirar: TipoDaAbertura[], por: TipoDaAbertura[]) => void;
-  /** "Manter as folhas": o modelo novo fica, e a abertura não muda; tudo continua saindo no PDF. */
+  /** A resposta: o que tirar da abertura (o texto fica guardado), o que pôr e se o texto começa pelo título do trabalho. */
+  aoAplicar: (tirar: TipoDaAbertura[], por: TipoDaAbertura[], comOTitulo: boolean) => void;
+  /** "Manter as folhas" (ou "Deixar como está", sem folhas na pergunta): o modelo novo fica, e a abertura não muda; tudo continua saindo no PDF. */
   aoManter: () => void;
   /** O nome do modelo de antes, para o botão de voltar. */
   nomeDeAntes: string;
@@ -28,6 +28,7 @@ export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter, nomeDeAnte
   // O que perderia algo além do texto (a arrumação de uma folha, a ficha posta) começa desmarcado.
   const [tirar, setTirar] = useState(() => new Set(pergunta.naoPede.filter((i) => !i.perde).map((i) => i.tipo)));
   const [por, setPor] = useState(() => new Set(pergunta.comecaCom.map((i) => i.tipo)));
+  const [comOTitulo, setComOTitulo] = useState(!!pergunta.tituloNoComeco);
   const quem = quemPede(pergunta.norma);
 
   const alternar = (conjunto: Set<TipoDaAbertura>, mudar: (s: Set<TipoDaAbertura>) => void, t: TipoDaAbertura) => {
@@ -37,7 +38,9 @@ export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter, nomeDeAnte
     mudar(novo);
   };
 
-  const mudancas = tirar.size + por.size;
+  // Quando a janela só oferece o título no começo do texto (R14h), não há folhas para manter.
+  const temFolhas = pergunta.naoPede.length + pergunta.comecaCom.length > 0;
+  const mudancas = tirar.size + por.size + (comOTitulo ? 1 : 0);
   const textoDoAplicar = mudancas === 0 ? "Aplicar" : mudancas === 1 ? "Aplicar 1 mudança" : `Aplicar ${mudancas} mudanças`;
   // Os que perderiam mais que o texto vêm em outro grupo, desmarcados: o nome diz por quê.
   const simples = pergunta.naoPede.filter((i) => !i.perde);
@@ -61,9 +64,9 @@ export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter, nomeDeAnte
             {rotuloDeVoltar(nomeDeAntes)}
           </Botao>
           <Botao altura={36} onClick={aoManter}>
-            Manter as folhas
+            {temFolhas ? "Manter as folhas" : "Deixar como está"}
           </Botao>
-          <Botao altura={36} variante="principal" data-foco-inicial onClick={() => aoAplicar([...tirar], [...por])}>
+          <Botao altura={36} variante="principal" data-foco-inicial onClick={() => aoAplicar([...tirar], [...por], comOTitulo)}>
             {textoDoAplicar}
           </Botao>
         </>
@@ -85,10 +88,18 @@ export default function TrocaDeNorma({ pergunta, aoAplicar, aoManter, nomeDeAnte
             <div className="je-itens">{comPerda.map((i) => linha(i, tirar, setTirar))}</div>
           </fieldset>
         )}
-        {pergunta.comecaCom.length > 0 && (
+        {(pergunta.comecaCom.length > 0 || pergunta.tituloNoComeco) && (
           <fieldset className="je-grupo">
             <legend className="je-pergunta">{quem} já traz, num trabalho novo</legend>
-            <div className="je-itens">{pergunta.comecaCom.map((i) => linha(i, por, setPor))}</div>
+            <div className="je-itens">
+              {pergunta.comecaCom.map((i) => linha(i, por, setPor))}
+              {pergunta.tituloNoComeco && (
+                <label className="je-item">
+                  <Selecionar nome={TITULO_NO_COMECO} marcado={comOTitulo} aoMudar={() => setComOTitulo((v) => !v)} />
+                  <span className="je-item__nome">{TITULO_NO_COMECO}</span>
+                </label>
+              )}
+            </div>
           </fieldset>
         )}
       </div>

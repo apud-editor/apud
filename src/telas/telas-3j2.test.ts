@@ -2,25 +2,23 @@
 // (renderToStaticMarkup) e a prova de que nada se perde ao salvar e reabrir.
 // O uso de verdade (digitar, clicar, arrastar) é visto num Chrome real.
 
-import { createElement, type ComponentProps } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
-import { aberturaDe, tituloRepetidoDe } from "../documento/lista";
+import { aberturaDe } from "../documento/lista";
 import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
-import { aberturaVazia, dadosVazios, documentoVazio, IDIOMA_OUTRO, type Abertura, type Bloco, type DadosDoTrabalho, type Documento } from "../documento/modelo";
+import { aberturaVazia, dadosVazios, documentoVazio, IDIOMA_OUTRO, type Abertura, type DadosDoTrabalho, type Documento } from "../documento/modelo";
 import { ImagensNoEditor } from "../editor/imagens";
 import { escolhasDoAutor } from "../referencias/escolhas";
 import { modeloEmbutido } from "../modelos/embutidos";
 import AberturaEmBlocos from "./AberturaEmBlocos";
 import { resumoDaAbertura, situacaoDaPaginaDeTitulo } from "./abertura";
 import Configuracoes from "./Configuracoes";
-import LinhaDoTituloRepetido from "./LinhaDoTituloRepetido";
 import MembrosDaBanca from "./MembrosDaBanca";
 import TabelaDaAbertura from "./TabelaDaAbertura";
 import { limparDados } from "./trabalho";
-import { naoRepetirAqui } from "./titulo-repetido";
 
 const nada = () => {};
 const abnt = carregarPerfil("abnt.txt");
@@ -210,54 +208,6 @@ describe("o Resumo e seus rótulos", () => {
   });
 });
 
-describe("o título repetido no alto do texto", () => {
-  const linha = (
-    norma: "ABNT" | "APA",
-    valor: ComponentProps<typeof LinhaDoTituloRepetido>["valor"],
-    blocos: Bloco[] = [{ tipo: "paragrafo", trechos: t("Texto.") }],
-    verElementos = false,
-  ) =>
-    renderToStaticMarkup(
-      createElement(LinhaDoTituloRepetido, {
-        modelo: (norma === "ABNT" ? abnt : apa).modelo,
-        dados: dados({ subtitulo: "e o subtítulo" }),
-        valor,
-        aoMudar: nada,
-        lerBlocos: () => blocos,
-        verElementos,
-      }),
-    );
-
-  it("na APA, mostra o título (com o subtítulo) em cinza, com o Delete avisado", () => {
-    const html = linha("APA", undefined);
-    expect(html).toContain("Título repetido");
-    expect(html).toContain("Meu trabalho: e o subtítulo");
-    expect(html).toContain("Delete");
-  });
-
-  it("com “Ver elementos”, o nome “Título repetido” fica à vista na margem, como a etiqueta dos blocos (revisão das fotos da R6c)", () => {
-    expect(linha("APA", undefined)).not.toContain("ver-elementos");
-    expect(linha("APA", undefined, undefined, true)).toContain('class="ab-titulo-repetido-lugar ver-elementos"');
-    expect(linha("APA", naoRepetirAqui(apa.modelo, undefined), undefined, true)).toContain('class="ab-titulo-repetido-lugar ver-elementos"');
-  });
-
-  it("na ABNT, não há linha", () => {
-    expect(linha("ABNT", undefined)).toBe("");
-  });
-
-  it("com o “só este: não repetir”, a linha fica apagada e oferece “Repetir aqui”", () => {
-    const html = linha("APA", naoRepetirAqui(apa.modelo, undefined));
-    expect(html).toContain("Título não repetido");
-    expect(html).toContain("Repetir aqui");
-    expect(html).toContain("apagada");
-  });
-
-  it("quando o texto já começa pelo título, não mostra nada: o título do texto já está ali (R6c, M-33)", () => {
-    const html = linha("APA", undefined, [{ tipo: "titulo", nivel: 1, trechos: t("Meu trabalho: e o subtítulo") }]);
-    expect(html).toBe("");
-  });
-});
-
 describe("Configurações › Dados do trabalho", () => {
   const dadosDaAba = (d: DadosDoTrabalho, norma: "ABNT" | "APA" = "ABNT") => {
     const { modelo, perfil } = norma === "ABNT" ? abnt : apa;
@@ -334,7 +284,7 @@ describe("salvar e reabrir não perde nada", () => {
         { tipo: "sumario" },
       ],
     }),
-    tituloRepetido: naoRepetirAqui(apa.modelo, undefined),
+    tituloRepetido: { excecoes: { "repetir no começo do texto": "não" } },
   };
   const documento: Documento = naListaDoTrabalho(deAntes, apa.modelo);
   const trabalho: Trabalho = {
@@ -346,13 +296,13 @@ describe("salvar e reabrir não perde nada", () => {
     documento,
   };
 
-  it("a abertura completa, a banca, a data e o título repetido voltam iguais", () => {
+  it("a abertura completa, a banca e a data voltam iguais", () => {
     const lido = lerArquivo(escreverArquivo(trabalho));
     expect(lido.ok ? "" : lido.erro).toBe("");
     if (!lido.ok) return;
     expect(aberturaDe(lido.trabalho.documento)).toEqual(aberturaDe(documento));
     expect(lido.trabalho.documento.dados).toEqual(documento.dados);
-    expect(tituloRepetidoDe(lido.trabalho.documento)).toEqual(tituloRepetidoDe(documento));
+    expect(lido.trabalho.documento.blocos).toEqual(documento.blocos);
   });
 
   it("os dados limpos para salvar guardam a banca e tiram só o membro em branco", () => {

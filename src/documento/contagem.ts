@@ -10,7 +10,8 @@
 //   - Texto: tudo o que não é das outras linhas, na ordem do texto: títulos, parágrafos, listas, citações longas,
 //     epígrafes, legendas e células de tabela. Blocos soltos antes do primeiro título também. A citação conta pelo
 //     texto que mostra ("(SILVA, 2020)"), como o Word; a referência cruzada, pelo rótulo ("Tabela 2");
-//   - Capítulos: cada título de nível 1 e o que vem até o próximo. É uma divisão do Texto: não entra na soma;
+//   - Capítulos: cada título de nível 1 e o que vem até o próximo. É uma divisão do Texto: não entra na soma. O título
+//     do trabalho no começo do texto (R14h) não é um capítulo, e as palavras dele não contam, como na capa;
 //   - Notas: o texto de todas as notas de rodapé (as da pessoa e as que o Apud monta), que não entram no Texto;
 //   - Glossário, Referências e cada Apêndice e Anexo: linhas à parte (o Glossário só quando existe);
 //   - Total: a soma de tudo, sem repetir os capítulos.
@@ -18,6 +19,7 @@
 // não conta; os textos que saíram dela e ficam guardados também não.
 
 import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, textoSimples, textosDosBlocos, type Abertura, type Bloco, type Citacao, type Resumo, type Trecho } from "./modelo";
+import { ehCapitulo, tituloDoComeco } from "./titulo-do-comeco";
 import { letrasDasPartes, parteDeCadaBloco } from "./partes";
 
 /** Quanto tem um trecho de texto. Os caracteres não contam o fim de parágrafo. */
@@ -53,6 +55,8 @@ export interface TextoDaCitacao {
 export interface EntradaDaContagem {
   abertura: Pick<Abertura, "blocos">;
   blocos: Bloco[];
+  /** O título do trabalho, por extenso (`tituloPorExtenso`), para achar o bloco dele no começo do texto. */
+  titulo: string;
   /** O texto de cada citação do trabalho, na norma. */
   citacao: (c: Citacao) => TextoDaCitacao;
   /** O texto da referência cruzada ("Tabela 2") pelo código do alvo. */
@@ -161,6 +165,7 @@ export function contarTrabalho(e: EntradaDaContagem): Contagem {
   const partes = new Map<Bloco, { rotulo: string; soma: Soma }>();
   const letras = letrasDasPartes(e.blocos);
   const daParte = parteDeCadaBloco(e.blocos);
+  const doComeco = tituloDoComeco(e.blocos, e.titulo);
   let capitulo: { rotulo: string; soma: Soma } | null = null;
 
   e.blocos.forEach((b, i) => {
@@ -185,7 +190,8 @@ export function contarTrabalho(e: EntradaDaContagem): Contagem {
       capitulo = null;
       return;
     }
-    if (b.tipo === "titulo" && b.nivel === 1) {
+    if (b === doComeco) return;
+    if (ehCapitulo(b, doComeco)) {
       capitulo = { rotulo: tituloDe(b) || "Capítulo sem título", soma: new Soma() };
       capitulos.push(capitulo);
     }

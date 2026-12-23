@@ -7,6 +7,7 @@
 
 import { textoDe } from "../documento/lista";
 import { listaDaAbertura } from "../forma/abertura-na-lista";
+import { comecandoPeloTitulo } from "../forma/titulo-do-comeco";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 import type { Trabalho } from "../arquivos/formato";
 import {
@@ -220,7 +221,8 @@ export function comDadosDoModelo(dados: DadosDoTrabalho, modelo: ModeloResolvido
 
 /**
  * O trabalho novo, com o que o assistente coletou. O nome do arquivo é o título.
- * O texto começa com as seções do tipo, como títulos (R3g-4), ou com um parágrafo vazio ("Sem tipo").
+ * O texto começa com as seções do tipo, como títulos (R3g-4), ou com um parágrafo vazio ("Sem tipo"); num modelo
+ * que o pede (APA), com o título do trabalho antes delas (R14h).
  */
 export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, agora = new Date()): Trabalho {
   const dados = limparDados(comDadosDoModelo(r.dados, modelo));
@@ -240,14 +242,14 @@ export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, 
     if (r.texto.referencias?.length) documento.referencias = [...r.texto.referencias];
   }
   // R3g-1: a Abertura entra na lista do trabalho, antes do texto, na ordem da norma e com as quebras do modelo.
-  documento.blocos = [...listaDaAbertura(abertura.blocos, undefined, modelo, dados.tipo), ...texto];
+  documento.blocos = [...listaDaAbertura(abertura.blocos, modelo, dados.tipo), ...texto];
   return {
     nome: dados.titulo.slice(0, 80) || "Trabalho sem título",
     modelo,
     ajustes: {},
     criadoEm: iso,
     modificadoEm: iso,
-    documento,
+    documento: comecandoPeloTitulo(documento, modelo),
   };
 }
 

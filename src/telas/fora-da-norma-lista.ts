@@ -15,7 +15,6 @@ const resumo = (texto: string) => (texto.length > 44 ? `${texto.slice(0, 44).tri
 
 /** Em palavras, onde fica o bloco: "Título 2 · Método", "Capa · peça da parte de cima", "Nota 2 do parágrafo «Neste trabalho…»". */
 export function descreverLugar(lugar: LugarDoBloco, documento: Documento): string {
-  if (lugar.parte === "tituloRepetido") return "Título repetido no começo do texto";
   if (lugar.parte === "abertura" || lugar.parte === "peça") {
     const b = pecasDe(documento)[lugar.bloco];
     const nome = b ? nomeDoBlocoDaAbertura(b) : "Abertura";
@@ -35,5 +34,5 @@ export function descreverLugar(lugar: LugarDoBloco, documento: Documento): strin
 
 /** Para onde "Ir ao bloco" leva: o bloco do texto (a nota fica nele) ou o da Abertura (a peça fica na folha dela). */
 export function paraOndeIr(lugar: LugarDoBloco): { onde: "texto" | "abertura"; bloco: number } {
-  return { onde: lugar.parte === "texto" || lugar.parte === "nota" || lugar.parte === "tituloRepetido" ? "texto" : "abertura", bloco: lugar.bloco };
+  return { onde: lugar.parte === "texto" || lugar.parte === "nota" ? "texto" : "abertura", bloco: lugar.bloco };
 }

@@ -229,7 +229,7 @@ export function transformar(state: EditorState, para: TipoDoTransformar, base?: 
       const nivel = para === "texto" ? null : Number(para.slice(6));
       for (const l of linhas) {
         const ex = doBloco(l.bloco);
-        const no = nivel === null ? novoParagrafo(l.conteudo, ex) : schema.nodes.heading.create({ level: nivel, ...(ex ? { excecoes: ex } : {}) }, l.conteudo);
+        const no = nivel === null ? novoParagrafo(l.conteudo, ex) : schema.nodes.heading.create({ level: nivel, ...(g.nos[l.bloco].attrs.doTrabalho ? { doTrabalho: true } : {}), ...(ex ? { excecoes: ex } : {}) }, l.conteudo);
         inicios.push(desloc + 1);
         desloc += no.nodeSize;
         novos.push(no);

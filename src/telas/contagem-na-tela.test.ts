@@ -7,7 +7,7 @@ import { contagemDaTela, textoDaBarra, textoDaMontada, textosDasReferencias } fr
 const montada = (texto: string, resto: Partial<CitacaoMontada> = {}): CitacaoMontada => ({ pedacos: [{ texto }], obras: [], avisos: [], ...resto });
 const cit = (texto: string): Citacao => ({ tipo: "sem-referencia", texto });
 const t = (texto: string): Trecho => ({ texto });
-const base = { abertura: { blocos: [], guardados: [], semIdentificacao: false }, listas: null, referenciaCruzada: () => "Figura 1", rotuloDoResumo: () => "Resumo" };
+const base = { titulo: "", abertura: { blocos: [], guardados: [], semIdentificacao: false }, listas: null, referenciaCruzada: () => "Figura 1", rotuloDoResumo: () => "Resumo" };
 
 describe("o texto da barra de status", () => {
   it("diz as palavras com o ponto dos milhares", () => {

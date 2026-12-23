@@ -22,8 +22,8 @@ import { aplicarAjustes } from "../modelos/ajustes";
 import { foraDaNormaNasEscolhas, foraDaNormaNoTrabalho } from "../modelos/fora-da-norma";
 import { valorEfetivo } from "../modelos/herdar";
 import { limparDados } from "../telas/trabalho";
-import { descreverLugar, paraOndeIr } from "../telas/fora-da-norma-lista";
-import { elementosDaAbertura, pedidoNoModelo, rotulosDoResumo, tituloRepetido } from "../forma/abertura";
+import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
+import { elementosDaAbertura, pedidoNoModelo, rotulosDoResumo } from "../forma/abertura";
 import { idiomaParaTypst } from "./typst";
 import { faixasDoModelo, linhasDoDado, membrosDaBanca, textoDaPeca } from "../forma/pecas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
@@ -213,28 +213,30 @@ describe("o título repetido no começo do texto (decisão 19)", () => {
   const doc = (mais: Partial<DocumentoDeAntes> = {}, modelo = apa): Documento =>
     naLista({ dados: dados({ subtitulo: "um relato" }), blocos: [{ tipo: "titulo", nivel: 1, trechos: tx("Introdução") }], ...mais }, modelo);
 
-  it("na APA, sai; com o “só este: não repetir”, não sai, mas a linha continua (para voltar)", () => {
-    expect(tituloRepetido(apa, doc())).toEqual({ texto: "O acolhimento: um relato", sai: true });
-    const tirado = doc({ tituloRepetido: { excecoes: { "repetir no começo do texto": "não" } } });
-    expect(tituloRepetido(apa, tirado)).toEqual({ texto: "O acolhimento: um relato", sai: false, motivo: "só este" });
+  const comeco = (d: Documento) => tituloDoComecoDe(d)?.trechos;
+  const comSoEste = (valor: "sim" | "não") => ({ tituloRepetido: { excecoes: { "repetir no começo do texto": valor } } });
+
+  it("na APA, sai, fora do sumário; num trabalho de antes com o “só este: não repetir”, não sai", () => {
+    expect(comeco(doc())).toEqual(tx("O acolhimento: um relato"));
+    const tirado = doc(comSoEste("não"));
+    expect(comeco(tirado)).toBeUndefined();
     expect(documentoParaTypst(doc(), apa)).toContain("#heading(level: 1, numbering: none, outlined: false)[O acolhimento: um relato]");
     expect(documentoParaTypst(tirado, apa)).not.toContain("outlined: false)[O acolhimento");
   });
 
-  it("quando o texto já começa pelo título, não sai (como antes); na ABNT não há linha, a não ser com o “só este: repetir”", () => {
-    expect(tituloRepetido(apa, doc({ blocos: [{ tipo: "titulo", nivel: 1, trechos: tx("O acolhimento") }] }))).toMatchObject({ sai: false, motivo: "o texto já começa pelo título" });
-    expect(tituloRepetido(abnt, doc({}, abnt))).toBeNull();
-    expect(tituloRepetido(abnt, doc({ tituloRepetido: { excecoes: { "repetir no começo do texto": "sim" } } }, abnt))).toEqual({ texto: "O acolhimento: um relato", sai: true });
-    expect(tituloRepetido(apa, doc({ dados: dados({ titulo: " " }) }))).toBeNull();
+  it("quando o texto já começa pelo título, não entra; na ABNT, só num trabalho de antes com o “só este: repetir”", () => {
+    expect(comeco(doc({ blocos: [{ tipo: "titulo", nivel: 1, trechos: tx("O acolhimento") }] }))).toBeUndefined();
+    expect(comeco(doc({}, abnt))).toBeUndefined();
+    expect(comeco(doc(comSoEste("sim"), abnt))).toEqual(tx("O acolhimento: um relato"));
+    expect(comeco(doc({ dados: dados({ titulo: " " }) }))).toBeUndefined();
   });
 
-  it("“não repetir” na APA sai da norma e aparece na lista do trabalho, no começo do texto", () => {
-    const tirado = doc({ tituloRepetido: { excecoes: { "repetir no começo do texto": "não" } } });
-    const f = foraDaNormaNoTrabalho(apa, apa, tirado);
-    expect(f.blocos).toEqual([expect.objectContaining({ lugar: { parte: "tituloRepetido", bloco: 0 }, elemento: "titulos.repetido" })]);
-    expect(descreverLugar(f.blocos[0].lugar, tirado)).toBe("Título repetido no começo do texto");
-    expect(paraOndeIr(f.blocos[0].lugar)).toEqual({ onde: "texto", bloco: 0 });
-    expect(foraDaNormaNoTrabalho(apa, apa, doc()).blocos).toEqual([]);
+  it("o que o programa grava nele para um modelo que numera não é uma diferença da norma; o que a pessoa muda, é", () => {
+    const d = doc(comSoEste("sim"), abnt);
+    expect(tituloDoComecoDe(d)?.excecoes).toEqual({ "numerar sozinho": "não", "página nova": "não" });
+    expect(foraDaNormaNoTrabalho(abnt, abnt, d).blocos).toEqual([]);
+    const mudado = { ...d, blocos: d.blocos.map((b) => (b.tipo === "titulo" && "doTrabalho" in b ? { ...b, excecoes: { ...b.excecoes, tamanho: "20 pt" } } : b)) };
+    expect(foraDaNormaNoTrabalho(abnt, abnt, mudado).blocos.flatMap((b) => b.itens.map((i) => i.propriedade))).toEqual(["tamanho"]);
   });
 });
 

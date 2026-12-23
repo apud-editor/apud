@@ -3,8 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
-import { dadosVazios, TITULO_REPETIDO, type DadosDoTrabalho, type Errata, type ListaDeSiglas, type TituloRepetido } from "../documento/modelo";
-import { tituloRepetido } from "../forma/abertura";
+import { dadosVazios, type DadosDoTrabalho, type Errata, type ListaDeSiglas } from "../documento/modelo";
 import { haOrientadorNaBanca, comMembroNovo, comOrientadorNaBanca, comParteDoMembro, membroEmBranco, membrosNaTela, moverMembro, semMembro } from "./banca";
 import {
   comCelulaDaErrata,
@@ -18,10 +17,8 @@ import {
   semLinhaNaErrata,
   semParNaLista,
 } from "./tabelas-da-abertura";
-import { HistoricoDoTituloRepetido, naoRepetirAqui, repetirAqui } from "./titulo-repetido";
 
 const abnt = carregarPerfil("abnt.txt").modelo;
-const apa = carregarPerfil("apa.txt").modelo;
 const dados = (p: Partial<DadosDoTrabalho> = {}): DadosDoTrabalho => ({ ...dadosVazios(), titulo: "Meu trabalho", autores: ["Ana Souza"], ...p });
 const t = (texto: string) => [{ texto }];
 
@@ -126,38 +123,5 @@ describe("as listas de siglas e de símbolos", () => {
   it("a dica diz em que ordem o PDF escreve: alfabética nas siglas da ABNT", () => {
     expect(dicaDaOrdemDaLista(abnt, "listaDeSiglas")).toContain("ordem alfabética");
     expect(dicaDaOrdemDaLista(abnt, "listaDeSimbolos")).toContain("ordem em que você escrever");
-  });
-});
-
-describe("o título repetido no alto do texto", () => {
-  // O "só este" fica no bloco do título repetido, que fecha a Abertura (R3g-1).
-  const doc = (tituloRepetidoDoDoc?: { excecoes?: TituloRepetido["excecoes"] }) => ({
-    dados: dados({ titulo: "Um título", subtitulo: "e o subtítulo" }),
-    blocos: [{ ...TITULO_REPETIDO, ...(tituloRepetidoDoDoc ? { excecoes: tituloRepetidoDoDoc.excecoes } : {}) }, { tipo: "paragrafo" as const, trechos: t("Texto.") }],
-  });
-
-  it("a APA repete o título; a ABNT não tem linha", () => {
-    expect(tituloRepetido(apa, doc())).toEqual({ texto: "Um título: e o subtítulo", sai: true });
-    expect(tituloRepetido(abnt, doc())).toBeNull();
-  });
-
-  it("Delete grava o “só este: não repetir”; “Repetir aqui” tira a exceção e o arquivo fica como se nada tivesse mudado", () => {
-    const sem = naoRepetirAqui(apa, undefined);
-    expect(sem).toEqual({ excecoes: { "repetir no começo do texto": "não" } });
-    expect(tituloRepetido(apa, doc(sem))).toEqual({ texto: "Um título: e o subtítulo", sai: false, motivo: "só este" });
-    expect(repetirAqui(apa, sem)).toBeUndefined();
-    expect(tituloRepetido(apa, doc(repetirAqui(apa, sem)))).toMatchObject({ sai: true });
-  });
-
-  it("o desfazer da linha: Ctrl+Z volta, Ctrl+Y refaz, e uma mudança nova limpa o refazer", () => {
-    const h = new HistoricoDoTituloRepetido();
-    expect(h.desfazer(undefined)).toBeNull();
-    const sem = naoRepetirAqui(apa, undefined);
-    h.guardar(undefined);
-    expect(h.desfazer(sem)).toEqual({ valor: undefined });
-    expect(h.refazer(undefined)).toEqual({ valor: sem });
-    expect(h.desfazer(sem)).toEqual({ valor: undefined });
-    h.guardar(undefined);
-    expect(h.refazer(sem)).toBeNull();
   });
 });

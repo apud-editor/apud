@@ -12,6 +12,8 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { elementoDoNo, NO_DA_PARTE } from "../documento/tiptap";
 import type { Excecoes } from "../documento/modelo";
 import { foraDaNormaNoBloco } from "../modelos/fora-da-norma";
+import { excecoesDaPessoa } from "../documento/titulo-do-comeco";
+import { tituloDoComecoNoEditor } from "./titulo-do-comeco";
 import type { TitulosDoTrabalho } from "./titulos";
 
 const CHAVE = new PluginKey("foraDaNormaNosBlocos");
@@ -55,15 +57,18 @@ export function dicaDoSoEste(excecoes: Excecoes): string {
 
 function desenhar(estado: EditorState, titulos: TitulosDoTrabalho): DecorationSet {
   const marcas: Decoration[] = [];
+  // O "só este" que o programa põe no título do começo (sem número, sem página nova) não é uma diferença da pessoa (R14h).
+  const doComeco = tituloDoComecoNoEditor(estado.doc, titulos.titulo)?.no;
   estado.doc.forEach((no, inicio) => {
-    if (!no.attrs.excecoes) return;
+    const excecoes = no === doComeco ? excecoesDaPessoa(no.attrs.excecoes ?? undefined) : (no.attrs.excecoes as Excecoes | null);
+    if (!excecoes) return;
     const nivel = no.type.name === NO_DA_PARTE ? no.attrs.tipo : no.attrs.level;
-    const avisos = avisosDoBloco(titulos, no.type.name, nivel, no.attrs.excecoes as Excecoes);
-    const mudou = oQueMudouNoBloco(titulos, no.type.name, nivel, no.attrs.excecoes as Excecoes);
+    const avisos = avisosDoBloco(titulos, no.type.name, nivel, excecoes);
+    const mudou = oQueMudouNoBloco(titulos, no.type.name, nivel, excecoes);
     const atributos: Record<string, string> = {};
     if (avisos.length) Object.assign(atributos, { "data-fora-da-norma": "", "data-dica": avisos.join("\n") });
     if (mudou) atributos["data-diferente"] = mudou;
-    if (mudou && !atributos["data-dica"]) atributos["data-dica"] = dicaDoSoEste(no.attrs.excecoes as Excecoes);
+    if (mudou && !atributos["data-dica"]) atributos["data-dica"] = dicaDoSoEste(excecoes);
     if (Object.keys(atributos).length) marcas.push(Decoration.node(inicio, inicio + no.nodeSize, atributos));
   });
   return DecorationSet.create(estado.doc, marcas);

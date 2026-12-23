@@ -13,7 +13,8 @@ import { escreverArquivoDeModelo } from "../modelos/arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
-import { elementosDaAbertura, pedidoNoModelo, tituloRepetido } from "../forma/abertura";
+import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
+import { elementosDaAbertura, pedidoNoModelo } from "../forma/abertura";
 import { camposDaFolha, elementoDaPeca, valorDaPeca } from "../forma/pecas";
 import { elemento as definicaoDoElemento } from "../modelos/elementos";
 import { CAMPOS_DAS_PECAS, documentoVazio, FOLHAS_EM_FAIXAS, ORDEM_DA_ABERTURA, TIPOS_SOLTOS_DA_ABERTURA, type BlocoDaAbertura, type TipoDaAbertura } from "../documento/modelo";
@@ -193,13 +194,13 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
         }
       });
 
-      it("o título repetido no começo do texto: o “só este” liga e desliga em qualquer modelo (etapa 3j)", () => {
+      it("o título no começo do texto: num trabalho de antes da 55, o “só este” o liga e desliga em qualquer modelo (etapa 3j)", () => {
         // Sem a página de título: no alto do texto (a ABNT, R8f), ela já mostra o título, e o título repetido não sai.
         const comTudo = documentoComTudo();
         const doc = { ...comTudo, abertura: { ...comTudo.abertura, blocos: comTudo.abertura.blocos.filter((b) => b.tipo !== "paginaDeTitulo") } };
         const comSoEste = (valor: "sim" | "não") => naListaDoTrabalho({ ...doc, tituloRepetido: { excecoes: { "repetir no começo do texto": valor } } }, modelo);
-        expect(tituloRepetido(modelo, comSoEste("sim"))?.sai).toBe(true);
-        expect(tituloRepetido(modelo, comSoEste("não"))?.sai ?? false).toBe(false);
+        expect(tituloDoComecoDe(comSoEste("sim"))).toBeDefined();
+        expect(tituloDoComecoDe(comSoEste("não"))).toBeUndefined();
         expect(documentoParaTypst(comSoEste("sim"), modelo, {})).not.toBe(documentoParaTypst(comSoEste("não"), modelo, {}));
       });
     });

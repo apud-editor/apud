@@ -7,7 +7,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
-import { aberturaDe, comAbertura, ehTituloRepetido } from "../documento/lista";
+import { aberturaDe, comAbertura, ehFimDaAbertura } from "../documento/lista";
 import type { Tabela } from "../documento/modelo";
 import { formaResolvida } from "../forma";
 import { carregarNorma } from "../../scripts/prova-lib";
@@ -289,7 +289,7 @@ describe("as listas de ilustrações e de tabelas no Word", () => {
   it("a lista de tabelas, pelo estilo da legenda da tabela; a figura fica na de ilustrações", async () => {
     const p = pedidoDoCaso("prova-abnt");
     const abertura = aberturaDe(p.doc);
-    const fim = abertura.findIndex(ehTituloRepetido);
+    const fim = abertura.findIndex(ehFimDaAbertura);
     abertura.splice(fim < 0 ? abertura.length : fim, 0, { tipo: "quebra" }, { tipo: "listaDeIlustracoes" }, { tipo: "quebra" }, { tipo: "listaDeTabelas" });
     p.doc = comAbertura(p.doc, abertura);
     const { documento } = await montar(p);

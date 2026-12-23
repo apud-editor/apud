@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { pacoteDoMarkdownComLista } from "../../markdown/com-lista";
 import { pedidoDaProva, pedidoDoArtigo, type Pedido } from "../../../scripts/word-lib";
 import { pecasDe, textoDe } from "../../documento/lista";
+import { tituloDoComecoDe } from "../../documento/titulo-do-comeco";
 import { textoSimples, type Bloco, type Documento } from "../../documento/modelo";
 import { abrirArquivo, type ArquivoAberto } from "./abrir";
 import { AVISO_DA_CITACAO_SEM_OBRA } from "./reconhecer";
@@ -68,7 +69,8 @@ for (const caso of CASOS) {
         const volta = (await idaEVolta(p, jeito)).trazido;
         // Os títulos do corpo (o "REFERÊNCIAS" do texto pronto é a lista escrita, não um título do trabalho).
         const dosTitulos = titulos(volta.blocos).filter((t) => !(jeito === "pronto" && /^1 referencias$/.test(semAcento(t))));
-        expect(dosTitulos).toEqual(titulos(textoDe(original)));
+        // O título do trabalho no começo do texto (APA) não se repete no .md (R14h).
+        expect(dosTitulos).toEqual(titulos(textoDe(original).filter((b) => b !== tituloDoComecoDe(original))));
         for (const tipo of ["tabela", "figura"] as const) expect(contar(volta.blocos, tipo), tipo).toBe(contar(textoDe(original), tipo));
         // A dedicatória e a epígrafe não têm título no .md: ficam como citações longas no alto do texto (a 16f as sugere).
         const soltas = pecasDe(original).filter((b) => b.tipo === "dedicatoria" || b.tipo === "epigrafe").length;

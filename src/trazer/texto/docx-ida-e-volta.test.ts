@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { pedidoDoApud } from "../../../scripts/word-lib";
 import { documentoParaWordComLista } from "../../word/com-lista";
 import { textoDe } from "../../documento/lista";
+import { tituloDoComecoDe } from "../../documento/titulo-do-comeco";
 import { ehNota, textoSimples, type Bloco, type Imagem, type Trecho } from "../../documento/modelo";
 import { lerDocx } from "./docx";
 import { traduzir } from "./tradutor";
@@ -46,7 +47,8 @@ describe("ida e volta: os trabalhos do marco exportados pelo Apud em .docx volta
       const bytes = await documentoParaWordComLista(p.doc, p.modelo, { ...p.opcoes, avisar: () => {} });
       const lido = lerDocx(bytes);
       const volta = await traduzir(lido.documento);
-      const original = textoDe(p.doc);
+      // O título do trabalho no começo do texto (APA, R14h) sai no arquivo fora do sumário: não conta como título do texto.
+      const original = textoDe(p.doc).filter((b) => b !== tituloDoComecoDe(p.doc));
       expect([titulos(original).length, notas(original).length, paragrafosDasCitacoes(original).length, tabelas(original).length, figuras(original, p.doc.imagens).length]).toEqual(QUANTOS[pasta]);
 
       // Os títulos, com os níveis, na mesma ordem; depois deles, só o título das referências.

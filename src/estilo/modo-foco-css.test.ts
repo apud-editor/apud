@@ -82,6 +82,6 @@ describe("o CSS do modo foco", () => {
   });
 
   it("a Abertura fica apagada, a menos que o cursor esteja nela", () => {
-    expect(regra(".folha.modo-foco .ab:not(:focus-within), .folha.modo-foco .ab-titulo-repetido-lugar:not(:focus-within)")).toContain("opacity:");
+    expect(regra(".folha.modo-foco .ab:not(:focus-within)")).toContain("opacity:");
   });
 });

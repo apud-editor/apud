@@ -41,6 +41,8 @@ export interface OpcoesDosAvisos {
   semCitacao?: boolean;
   /** O sistema numérico, num modelo que não aceita notas de rodapé com ele (14a). */
   numericoSemNotas?: boolean;
+  /** O título do trabalho, por extenso (`tituloPorExtenso`; R14h). */
+  titulo?: string;
 }
 
 /**

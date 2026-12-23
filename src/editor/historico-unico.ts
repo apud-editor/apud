@@ -217,6 +217,9 @@ export function ligarAConfiguracao(editor: { view: EditorView; on: (e: "transact
   return () => void editor.off("transaction", aoMudar);
 }
 
+/** A transação é a de um Ctrl+Z ou de um Ctrl+Y daqui. */
+export const andouNoHistorico = (tr: Transaction): boolean => !!tr.getMeta(CHAVE_DO_ANDAR);
+
 /** As marcas dos passos do Apud que um Ctrl+Z ou um Ctrl+Y desfez ou refez nesta transação (vazio em qualquer outra). */
 export function marcasDoAndar(tr: Transaction): number[] {
   if (!tr.getMeta(CHAVE_DO_ANDAR)) return [];

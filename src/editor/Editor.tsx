@@ -92,8 +92,9 @@ import { blocoAtual, type TipoDeBloco } from "./blocos";
 import { ondeFica, type Posicao } from "./posicao";
 import { topoLivre } from "./seguir";
 import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
-import { cortarNumerosEscritos, TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
-import { aplicandoConfiguracao, andarNaJanela, desfazer, desfazerOPasso, ligarAConfiguracao, mudarConfiguracao, oTopoEPassoDoApud, refazer } from "./historico-unico";
+import { TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
+import { osTitulosJunto, tituloDoComecoNoEditor } from "./titulo-do-comeco";
+import { aplicandoConfiguracao, andarNaJanela, desfazer, desfazerOPasso, despacharComoPasso, ligarAConfiguracao, mudarConfiguracao, oTopoEPassoDoApud, refazer } from "./historico-unico";
 import { destacar } from "./destaque";
 import { tirarExcecaoNoTexto } from "./voltar-ao-modelo-no-texto";
 import { AjustesDoBloco, ControleDosAjustes, type MudarTodos } from "./Ajustes";
@@ -375,7 +376,7 @@ export default function Editor({
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
     onSelectionUpdate: ({ editor }) => {
       aoMoverCursorRef.current?.(editor.state.selection.$head.index(0));
-      aoMudarSelecaoRef.current?.(palavrasDaSelecao(editor.state, citacoes, referenciasCruzadas));
+      aoMudarSelecaoRef.current?.(palavrasDaSelecao(editor.state, citacoes, referenciasCruzadas, titulos.titulo));
     },
     onUpdate: ({ editor }) => {
       aoMudarRef.current?.();
@@ -937,18 +938,7 @@ export default function Editor({
         refazer(editor.view);
         if (comFoco) editor.commands.focus();
       },
-      mudarConfiguracao: (antes, fazer, geracao, junto) =>
-        editor.isDestroyed
-          ? (fazer(), null)
-          : mudarConfiguracao(editor.view, antes, fazer, {
-              ...(geracao ? { geracao } : {}),
-              junto: (tr) => {
-                // O que muda no texto junto (R6k-4: o "só este" dos blocos) vem antes do corte dos números.
-                junto?.(tr);
-                // O número escrito à mão nos títulos sai com a numeração automática no mesmo passo (o modelo já é o novo).
-                if (titulos.modelo) cortarNumerosEscritos(tr, titulos.modelo);
-              },
-            }),
+      mudarConfiguracao: (antes, fazer, geracao, junto) => (editor.isDestroyed ? (fazer(), null) : mudarConfiguracao(editor.view, antes, fazer, { ...(geracao ? { geracao } : {}), junto: osTitulosJunto(titulos, junto) })),
       desfazerOPasso: (marca) => !editor.isDestroyed && desfazerOPasso(editor.view, marca),
       andarNaJanela: (acao, desde) => !editor.isDestroyed && andarNaJanela(editor.view, acao, desde),
       colar: (soTexto) => {
@@ -1005,6 +995,12 @@ export default function Editor({
         // O cursor logo depois da citação (ou do número da nota): a janelinha dela diz o que houve.
         editor.chain().focus().setTextSelection(primeira.pos + primeira.no.nodeSize).run();
         (editor.view.nodeDOM(primeira.pos) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
+      },
+      mudarTexto: (fazer) => {
+        if (editor.isDestroyed) return;
+        const tr = editor.state.tr;
+        fazer(tr);
+        despacharComoPasso(editor.view, tr);
       },
       tirarExcecao: (bloco, nota, propriedade) => tirarExcecaoNoTexto(editor, bloco, nota, propriedade),
       devolverOCursor: () => {
@@ -1082,7 +1078,7 @@ export default function Editor({
           }}
         />
       )}
-      <AvisosDoTexto citacoes={citacoes} editor={editor} />
+      <AvisosDoTexto titulos={titulos} citacoes={citacoes} editor={editor} />
       {/* Abaixo de 1200 px, com a Prévia aberta no lugar do texto, o alto da área é da troca "Texto | Prévia" (R8d). */}
       <div className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`} data-troca-da-previa={lugar.previa?.noLugar ? "" : undefined}>
         <GavetaDaMoldura lado="esquerda" largura={LARGURA_DA_ESTRUTURA} porCima={porCima} rotulo={esquerda?.nome ?? "Estrutura"}>
@@ -1486,7 +1482,7 @@ export default function Editor({
 
 /** Avisos sobre o texto todo (falta a lista de referências, ou ela aparece mais de uma vez). Não impedem o PDF. Desde a R6a
  *  (M-55) vão para o aviso do canto de baixo, cada vez que mudam, e não empurram mais o texto. */
-function AvisosDoTexto({ citacoes, editor }: { citacoes: CitacoesNoTexto; editor: EditorTipTap | null }) {
+function AvisosDoTexto({ citacoes, editor, titulos }: { citacoes: CitacoesNoTexto; editor: EditorTipTap | null; titulos: TitulosDoTrabalho }) {
   useSyncExternalStore(citacoes.ouvir, citacoes.ler);
   const mensagens = citacoes.avisosDoTexto.map((a) => a.mensagem).join(" ");
   const faltam = citacoes.avisosDoTexto.some((a) => a.tipo === "capitulo-sem-lista");
@@ -1500,13 +1496,13 @@ function AvisosDoTexto({ citacoes, editor }: { citacoes: CitacoesNoTexto; editor
       if (!e) return;
       const tipo = e.schema.nodes[NO_DA_LISTA_DE_REFERENCIAS];
       const tr = e.state.tr;
-      for (const pos of posicoesDasListasQueFaltam(e.state.doc)) tr.insert(pos, tipo.create());
+      for (const pos of posicoesDasListasQueFaltam(e.state.doc, titulos.titulo)) tr.insert(pos, tipo.create());
       if (!tr.docChanged) return;
       e.view.dispatch(tr);
       citacoes.agendar(0);
     };
     avisar({ texto: mensagens, ...(faltam ? { acoes: [{ rotulo: "Inserir as listas que faltam", aoClicar: inserirAsQueFaltam }] } : {}) });
-  }, [mensagens, faltam, citacoes]);
+  }, [mensagens, faltam, citacoes, titulos]);
   return null;
 }
 
@@ -1750,9 +1746,10 @@ export interface PalavrasEscolhidas {
 /**
  * As palavras do trecho selecionado (17c), ou null sem seleção. Contam como o "Texto" da contagem (R14b): o que está num
  * apêndice, num anexo ou no glossário vai à parte, para a barra nunca dizer mais escolhidas que o total. A citação conta
- * pelo texto que mostra na norma e a referência cruzada, pelo rótulo ("Tabela 2"); a nota de rodapé, não.
+ * pelo texto que mostra na norma e a referência cruzada, pelo rótulo ("Tabela 2"); a nota de rodapé e o título do
+ * trabalho no começo do texto (`titulo`; R14h), não.
  */
-export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto, referencias?: ReferenciasCruzadasNoTexto): PalavrasEscolhidas | null {
+export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto, referencias?: ReferenciasCruzadasNoTexto, titulo = ""): PalavrasEscolhidas | null {
   const { from, to, empty } = estado.selection;
   if (empty) return null;
   const doNo = (no: NoDoPM) => {
@@ -1763,7 +1760,9 @@ export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto
   };
   const soma: PalavrasEscolhidas = { noTexto: 0, fora: 0 };
   let naParte = false;
+  const doComeco = tituloDoComecoNoEditor(estado.doc, titulo)?.no;
   estado.doc.forEach((no, pos) => {
+    if (no === doComeco) return;
     const tipo = no.type.name;
     if (tipo === NO_DA_PARTE) naParte = true;
     else if (tipo === NO_DO_GLOSSARIO || tipo === NO_DO_INDICE || tipo === NO_DA_LISTA_DE_REFERENCIAS) naParte = false;

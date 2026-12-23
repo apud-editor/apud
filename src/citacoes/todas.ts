@@ -8,6 +8,7 @@
 // na ordem, com o mesmo motor que faz o PDF.
 
 import { textoDe } from "../documento/lista";
+import { ehCapitulo, tituloDoComeco, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import type { PerfilResolvido } from "../perfis";
 import {
   documentoVazio,
@@ -40,7 +41,8 @@ export function montarTodas(doc: Documento, perfil: PerfilResolvido): CitacaoMon
   const montadas: CitacaoMontada[] = [];
   const semNota = textosSemNota(doTexto);
   // Os títulos de nível 1 (14d-2): o motor sabe onde começa cada capítulo, como no conversor.
-  const capitulos = new Set(doTexto.flatMap((b) => (b.tipo === "titulo" && b.nivel === 1 ? [b.trechos] : [])));
+  const doComeco = tituloDoComecoDe(doc);
+  const capitulos = new Set(doTexto.flatMap((b) => (ehCapitulo(b, doComeco) ? [b.trechos] : [])));
   // A mesma ordem de citacoesDoTexto (o motor depende dela). As notas da pessoa contam no ponto do
   // número delas (14d: uma numeração só com as do Apud), como no conversor (trechosParaTypst).
   for (const trechos of textosDosBlocos(doTexto)) {
@@ -102,8 +104,9 @@ export interface AvisoDoTexto {
  * - (14a) o sistema numérico e notas de rodapé, quando o modelo não as aceita
  *   juntos ("sistema numérico, com notas explicativas: não pode", a ABNT):
  *   o Apud avisa e não impede, porque a pessoa pode precisar da nota.
+ * `titulo`: o título do trabalho, por extenso (o bloco dele no começo do texto não é um capítulo; R14h).
  */
-export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; semCitacao?: boolean; numericoSemNotas?: boolean } = {}): AvisoDoTexto[] {
+export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; semCitacao?: boolean; numericoSemNotas?: boolean; titulo?: string } = {}): AvisoDoTexto[] {
   const listas = blocos.filter((b) => b.tipo === "referencias").length;
   const citaObras = citacoesDoTexto(blocos).some((c) => obrasDaCitacao(c).length > 0);
   const avisos: AvisoDoTexto[] = [];
@@ -114,7 +117,7 @@ export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; 
     });
   }
   if (opcoes.porCapitulo) {
-    if (listas > 0) avisos.push(...capitulosSemLista(blocos));
+    if (listas > 0) avisos.push(...capitulosSemLista(blocos, opcoes.titulo ?? ""));
   } else if (listas > 1) {
     avisos.push({
       tipo: "lista-repetida",
@@ -131,7 +134,8 @@ export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; 
 }
 
 /** Com a lista ao fim de cada capítulo (5d-1b): os capítulos (do título de nível 1 ao próximo) com citações e sem o bloco da lista. */
-function capitulosSemLista(blocos: Bloco[]): AvisoDoTexto[] {
+function capitulosSemLista(blocos: Bloco[], tituloDoTrabalho: string): AvisoDoTexto[] {
+  const doComeco = tituloDoComeco(blocos, tituloDoTrabalho);
   const avisos: AvisoDoTexto[] = [];
   let titulo: string | undefined;
   let inicio = 0;
@@ -146,7 +150,7 @@ function capitulosSemLista(blocos: Bloco[]): AvisoDoTexto[] {
     }
   };
   blocos.forEach((b, i) => {
-    if (b.tipo !== "titulo" || b.nivel !== 1) return;
+    if (!ehCapitulo(b, doComeco)) return;
     fechar(i);
     titulo = textoSimples(b.trechos).trim() || "sem título";
     inicio = i;

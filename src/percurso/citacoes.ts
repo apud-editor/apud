@@ -11,6 +11,7 @@
 // as citações chegam prontas do processador (`comAsCitacoesProntas`).
 
 import { textoDe } from "../documento/lista";
+import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { ehCitacao, ehNota, textosDosBlocos, textosSemNota, trechosNaOrdemDeLeitura, type Citacao, type Documento, type NotaDeRodape } from "../documento/modelo";
 import { comAsCitacoesProntas, criarMotor, type CitacaoMontada } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -34,7 +35,8 @@ export function citacoesDoTrabalho(doc: Documento, modelo: ModeloResolvido, pron
   const montadas = new Map<Citacao, CitacaoMontada>();
   const notas = new Map<NotaDeRodape, number>();
   const semNota = textosSemNota(doTexto);
-  const capitulos = new Set(doTexto.flatMap((b) => (b.tipo === "titulo" && b.nivel === 1 ? [b.trechos] : [])));
+  const doComeco = tituloDoComecoDe(doc);
+  const capitulos = new Set(doTexto.flatMap((b) => (ehCapitulo(b, doComeco) ? [b.trechos] : [])));
   const notasPedemReferencias = motor.obrasDasNotas.length > 0;
   for (const trechos of textosDosBlocos(doTexto)) {
     if (capitulos.has(trechos)) motor.novoCapitulo();

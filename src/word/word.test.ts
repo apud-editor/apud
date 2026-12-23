@@ -13,9 +13,9 @@ import { depoisDaAbertura, pedidoDoCaso } from "../../scripts/word-lib";
 import { citacoesDoTexto } from "../citacoes/motor";
 import { montarTodas } from "../citacoes/todas";
 import { aberturaDe, textoDe } from "../documento/lista";
-import type { Documento, Trecho } from "../documento/modelo";
+import { textoSimples, type Documento, type Trecho } from "../documento/modelo";
 import { formaResolvida } from "../forma";
-import { tituloRepetido } from "../forma/abertura";
+import { tituloDoComecoDe, tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { modeloNoIdioma } from "../modelos/idiomas";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -133,15 +133,15 @@ describe("os títulos: a numeração automática do Word dá o mesmo número do 
     const forma = formaResolvida(modelo, doc.dados.idioma);
     const doIdioma = modeloNoIdioma(modelo, doc.dados.idioma);
     const formas = formasDosTitulos(doc, doIdioma, blocosDentroDeParte(doc));
+    const doComeco = tituloDoComecoDe(doc);
     // O número do Apud de cada título que sai (o que a pessoa escreveu à mão também conta: ele vai como texto).
     const doApud = textoDe(doc).flatMap((b) =>
-      b.tipo === "titulo" && formas.has(b) ? [formas.get(b)!.numero] : [],
+      b.tipo === "titulo" && b !== doComeco && formas.has(b) ? [formas.get(b)!.numero] : [],
     );
     const pontoDepois = /<w:lvlText w:val="%1\."\/>/.test(numeracao);
     // O título do trabalho repetido no começo do texto (APA) tem o estilo do nível 1, mas não é um título do texto.
-    const repetido = tituloRepetido(modelo, doc);
     const ehTitulo = (p: { estilo?: string; texto: string }) =>
-      !!p.estilo?.startsWith("Heading") && !(repetido?.sai && p.texto === repetido.texto);
+      !!p.estilo?.startsWith("Heading") && !(doComeco && p.texto === textoSimples(doComeco.trechos));
     const doWord = numerosDoWord(
       documento,
       forma.titulos.niveis.map((n) => n.numeraSozinho),
@@ -168,6 +168,7 @@ describe("os títulos que correm no parágrafo (APA, níveis 4 e 5)", () => {
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     doc.blocos = [
       ...aberturaDe(doc),
+      tituloDoComecoDe(doc)!,
       { tipo: "titulo", nivel: 4, trechos: tx("Escuta inicial") },
       { tipo: "paragrafo", trechos: tx("O texto continua na linha.") },
       { tipo: "titulo", nivel: 5, trechos: tx("Com o ponto da pessoa.") },
@@ -178,7 +179,7 @@ describe("os títulos que correm no parágrafo (APA, níveis 4 e 5)", () => {
     const ps = paragrafos((await partes(doc, n.modelo, n.csl)).texto);
     expect(ps.map((p) => [p.estilo, p.escondida, p.texto])).toEqual([
       // O título do trabalho repetido no começo do texto (6c).
-      ["Heading1", false, tituloRepetido(n.modelo, doc)!.texto],
+      ["Heading1", false, tituloPorExtenso(doc.dados)],
       ["Heading4", true, "Escuta inicial"],
       [undefined, false, ". O texto continua na linha."],
       ["Heading5", true, "Com o ponto da pessoa"],

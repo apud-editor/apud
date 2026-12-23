@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { JSONContent } from "@tiptap/core";
 import { aberturaDe, pecasDe, textoDe } from "./lista";
-import { comALogoDoModelo, documentoVazio, imagensUsadas, textoSimples, textosDosBlocos, TITULO_REPETIDO, type Bloco, type Citacao } from "./modelo";
+import { comALogoDoModelo, documentoVazio, imagensUsadas, textoSimples, textosDosBlocos, FIM_DA_ABERTURA, type Bloco, type Citacao } from "./modelo";
 import {
   blocosDoEditor,
   editorDosBlocos,
@@ -404,10 +404,10 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
 
   it("um documento vazio tem a abertura sem blocos e os dados sem título", () => {
     const d = documentoVazio();
-    expect(d.versao).toBe(54);
+    expect(d.versao).toBe(55);
     expect(d.dados).toEqual({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [] });
-    // A Abertura é só o título repetido; o texto, um parágrafo vazio; os guardados ficam no topo.
-    expect(aberturaDe(d)).toEqual([TITULO_REPETIDO]);
+    // A Abertura é só a marca do fim dela; o texto, um parágrafo vazio; os guardados ficam no topo.
+    expect(aberturaDe(d)).toEqual([FIM_DA_ABERTURA]);
     expect(pecasDe(d)).toEqual([]);
     expect(textoDe(d)).toEqual([{ tipo: "paragrafo", trechos: [] }]);
     expect(d.guardados).toBeUndefined();

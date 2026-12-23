@@ -593,7 +593,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "titulos.repetido",
     nome: "Título repetido",
     pai: "titulos.nivel1",
-    descricao: "O título do trabalho repetido no começo do texto (APA).",
+    descricao: "O título do trabalho no começo do texto de um trabalho novo (APA).",
     propriedades: [opcoes("repetir no começo do texto", simNao()), ...daNorma("início do texto, destaque", "início do texto, título introdução")],
   },
   {

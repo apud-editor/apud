@@ -13,6 +13,7 @@ function entrada(blocos: Bloco[], resto: Partial<EntradaDaContagem> = {}): Entra
   return {
     abertura: { blocos: [] },
     blocos,
+    titulo: "O acolhimento",
     citacao: (c) => ({ corpo: c.tipo === "sem-referencia" ? `(${c.texto})` : "(X, 2020)" }),
     referenciaCruzada: () => "Tabela 2",
     rotuloDoResumo: (r) => (r.idioma === "en" ? "Abstract" : "Resumo"),

@@ -28,6 +28,18 @@ export const ParagrafoDoApud = Paragraph.extend({ addKeyboardShortcuts: () => ({
 export const TituloDoApud = Heading.extend({
   addKeyboardShortcuts: () => ({}),
   addInputRules: () => [],
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      // A marca do título do trabalho no começo do texto (R14h; titulo-do-comeco.ts). Não aparece na tela. Ela fica nas duas
+      // partes de um título dividido: com o Enter no começo dele, o título inteiro é a parte de baixo.
+      doTrabalho: {
+        default: false,
+        parseHTML: (el: HTMLElement) => el.hasAttribute("data-do-trabalho"),
+        renderHTML: (attrs: Record<string, unknown>) => (attrs.doTrabalho ? { "data-do-trabalho": "" } : {}),
+      },
+    };
+  },
 });
 export const ListaDoApud = BulletList.extend({ addKeyboardShortcuts: () => ({}) });
 export const ListaEmSequenciaDoApud = OrderedList.extend({ addKeyboardShortcuts: () => ({}) });
