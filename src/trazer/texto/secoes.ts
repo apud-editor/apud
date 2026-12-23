@@ -190,9 +190,11 @@ const IDENTIFICACAO = /^(\p{L}+\.?)\s+(\d+(?:\.\d+)?)\s*(?:[–—:.-]\s*)?(.*)$
  * A figura cujo texto alternativo é o título que o Apud escreve na identificação ("Figura 1 – Título", ou em duas
  * linhas na APA): a identificação, em cima ou embaixo da imagem, entra no título da figura e sai dos parágrafos.
  * Só vale quando o título é igual ao texto da imagem (a marca do Apud); sem isso, ela fica como parágrafo.
+ * O título fica como está na identificação, com as marcas e as notas (R15a): o texto da imagem não as leva.
  */
 export function juntarAsIdentificacoes(blocos: BlocoDeFora[]): BlocoDeFora[] {
   const fora = new Set<number>();
+  const titulos = new Map<number, PedacoDeFora[]>();
   const doParagrafo = (i: number) => {
     const b = blocos[i];
     return b && b.tipo === "paragrafo" && !fora.has(i) ? textoCorrido(b.conteudo) : null;
@@ -210,13 +212,21 @@ export function juntarAsIdentificacoes(blocos: BlocoDeFora[]): BlocoDeFora[] {
       return !!t && /^\p{L}+\.?\s+\d+(?:\.\d+)?$/u.test(t);
     };
     const soTitulo = (j: number) => paraComparar(doParagrafo(j) ?? "") === titulo;
+    /** O título sai do parágrafo `j`, sem o rótulo; os parágrafos dados somem. */
+    const juntar = (j: number, ...somem: number[]) => {
+      const p = blocos[j] as Extract<BlocoDeFora, { tipo: "paragrafo" }>;
+      const m = completa(j) ? IDENTIFICACAO.exec(textoCorrido(p.conteudo)) : null;
+      const semRotulo = m ? semOComeco(p.conteudo, m[0].length - m[3].length) : p.conteudo;
+      if (paraComparar(textoCorrido(semRotulo)) === titulo) titulos.set(i, semRotulo);
+      somem.forEach((x) => fora.add(x));
+    };
     // Em cima: a identificação inteira, ou o rótulo e depois o título; embaixo, igual.
-    if (completa(i - 1)) fora.add(i - 1);
-    else if (soTitulo(i - 1) && soRotulo(i - 2)) [i - 1, i - 2].forEach((j) => fora.add(j));
-    else if (completa(i + 1)) fora.add(i + 1);
-    else if (soRotulo(i + 1) && soTitulo(i + 2)) [i + 1, i + 2].forEach((j) => fora.add(j));
+    if (completa(i - 1)) juntar(i - 1, i - 1);
+    else if (soTitulo(i - 1) && soRotulo(i - 2)) juntar(i - 1, i - 1, i - 2);
+    else if (completa(i + 1)) juntar(i + 1, i + 1);
+    else if (soRotulo(i + 1) && soTitulo(i + 2)) juntar(i + 2, i + 1, i + 2);
   });
-  return blocos.filter((_, i) => !fora.has(i));
+  return blocos.map((b, i) => (b.tipo === "figura" && titulos.has(i) ? { ...b, titulo: titulos.get(i)! } : b)).filter((_, i) => !fora.has(i));
 }
 
 /** Os três ajustes, na ordem. */

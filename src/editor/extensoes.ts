@@ -1,5 +1,5 @@
 // As peças do editor: o que ele aceita (títulos, parágrafos, listas, negrito,
-// itálico, sobrescrito) e o que ele recusa de propósito.
+// itálico, sublinhado, sobrescrito) e o que ele recusa de propósito.
 
 import { moverSelecao } from "./mover";
 import { pedacosNoDom } from "./previa-da-citacao";
@@ -16,6 +16,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
 import type { Posicao } from "./posicao";
 import { LinhaDoFim } from "./linha-do-fim";
+import { SublinhadoSoNasLetras } from "./sublinhado-so-nas-letras";
 import type { OpcaoDeInserir } from "./lista-de-inserir";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
 import {
@@ -959,7 +960,6 @@ export function extensoesDoApud(
       horizontalRule: false,
       link: false,
       strike: false,
-      underline: false,
       // R6k-2: o histórico é o de historico-unico.ts, que também guarda as mudanças de configuração.
       undoRedo: false,
       // R14a: a linha do fim é a de linha-do-fim.ts.
@@ -975,6 +975,7 @@ export function extensoesDoApud(
     // Ctrl+Shift+0 a 8 e a digitação no começo da linha (decisão 25).
     TipoDoBlocoRapido,
     Superscript,
+    SublinhadoSoNasLetras,
     QuebraDePagina,
     EspacoEntreBlocos,
     TransformarBloco,
@@ -1075,7 +1076,7 @@ export function posDaCelulaDoCursor(state: EditorState): number | null {
 
 /**
  * O editorzinho da janela da nota: uma frase (ou um trecho) com negrito,
- * itálico e sobrescrito (nada de títulos, listas ou outra nota) e, desde a 14c,
+ * itálico, sublinhado e sobrescrito (nada de títulos, listas ou outra nota) e, desde a 14c,
  * a citação e a referência cruzada, que entram como no texto: o "@", o ";", a
  * citação escrita à mão (o sublinhado e o Tab) e o "#". Os controles são os do
  * texto (a tela abre as listas e as janelas para o editor da vez); as citações
@@ -1111,9 +1112,9 @@ export function extensoesDaNota(opcoes: {
       listKeymap: false,
       orderedList: false,
       strike: false,
-      underline: false,
     }),
     Superscript,
+    SublinhadoSoNasLetras,
     // 3n-2b: o termo do índice também numa nota de rodapé.
     TermoDoIndiceNoEditor,
     // 3n-3b: e o trecho em outro idioma.

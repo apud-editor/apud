@@ -95,7 +95,7 @@ describe("a lista de atalhos (R8f, linha 71)", () => {
     expect(acoes("nota")).toContain("Nota de rodapé");
     expect(acoes("alt+n")).toContain("Nota de rodapé");
     expect(acoes("indice")).toContain("Marcar no índice");
-    expect(acoes("destaque")).toEqual(["Negrito e itálico"]);
+    expect(acoes("destaque")).toEqual(["Negrito, itálico e sublinhado"]);
     expect(acoes("titulo 1")).toContain("Título 1 a 5");
     expect(acoes("zzz")).toEqual([]);
     expect(buscarAtalhos("  ")).toHaveLength(GRUPOS_DE_ATALHOS.length);

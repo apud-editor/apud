@@ -2,8 +2,8 @@
 // marcas, as citações montadas, as notas e as referências cruzadas) viram os
 // pedaços de um parágrafo do Word ("runs").
 //
-// - As marcas: itálico, negrito, sobrescrito; nas citações e nas referências,
-//   também o subscrito, o versalete e o sublinhado; o endereço vira um
+// - As marcas: itálico, negrito, sublinhado, sobrescrito; nas citações e nas
+//   referências, também o subscrito e o versalete; o endereço vira um
 //   hiperlink, sem a cor nem o sublinhado do Word (como no PDF).
 // - O trecho em outro idioma (3n-3b): o idioma do pedaço (`w:lang`), para o
 //   corretor e a hifenização do Word.
@@ -150,7 +150,7 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
       pecas.push({
         tipo: "texto",
         texto: t.texto,
-        marcas: { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}) },
+        marcas: { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}) },
         ...(t.idioma ? { idioma: t.idioma } : {}),
       });
       const o = termos?.get(i);

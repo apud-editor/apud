@@ -44,4 +44,13 @@ describe("a lista de referências e as figuras", () => {
     const r = juntarAsIdentificacoes([par("Figura 1 – Fluxo do serviço"), figura, par("Fonte: autores")]);
     expect(nomes(r)).toEqual(["figura", "paragrafo:Fonte: autores"]);
   });
+
+  it("o título da figura fica com o itálico, o sublinhado e a nota que a identificação traz (R15a)", () => {
+    const figura: BlocoDeFora = { tipo: "figura", titulo: t("Fluxo do serviço") } as unknown as BlocoDeFora;
+    const nota: PedacoDeFora = { tipo: "nota", conteudo: [t("Uma nota.")] } as unknown as PedacoDeFora;
+    const escrito: PedacoDeFora[] = [{ tipo: "texto", texto: "Fluxo do " }, { tipo: "texto", texto: "serviço", marcas: ["italico", "sublinhado"] }, nota];
+    const emUmaLinha: BlocoDeFora = { tipo: "paragrafo", conteudo: [{ tipo: "texto", texto: "Figura 1 – Fluxo do " }, ...escrito.slice(1)] };
+    const emDuas: BlocoDeFora[] = [par("Figura 1"), { tipo: "paragrafo", conteudo: escrito }];
+    for (const blocos of [[emUmaLinha, figura], [figura, emUmaLinha], [...emDuas, figura], [figura, ...emDuas]]) expect(juntarAsIdentificacoes(blocos)).toEqual([{ ...figura, titulo: escrito }]);
+  });
 });

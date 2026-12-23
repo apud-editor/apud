@@ -466,7 +466,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
       if (!alvo || !sec || !alvo.closest) return;
       if (sec.contains(alvo)) {
         const cartao = alvo.closest<HTMLElement>("[data-chave]");
-        // O TipTap guarda o editor no elemento do campo: o negrito e o itálico da barra valem nele.
+        // O TipTap guarda o editor no elemento do campo: o negrito, o itálico e o sublinhado da barra valem nele.
         const campo = (alvo.closest(".ProseMirror") as (HTMLElement & { editor?: EditorTipTap }) | null)?.editor ?? null;
         focoNaAbertura.pôr({ nome: cartao?.dataset.etiqueta ?? "Abertura", campo, desfazer: desfazerDaBarra, refazer: refazerDaBarra, podeDesfazer: historico.current.podeDesfazer, podeRefazer: historico.current.podeRefazer });
         setSelecionado(cartao?.dataset.chave ?? null);

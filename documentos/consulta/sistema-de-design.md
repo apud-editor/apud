@@ -147,6 +147,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | O cartão escolhido em Trabalhos | Fio de 1,5 px em `texto` com o `halo` em volta (`contorno-selecao`) |
 | O texto selecionado no editor e na Prévia; as células selecionadas da tabela | `selecao` |
 | O pontilhado do termo do índice e da citação possível | `icone` |
+| O sublinhado que a pessoa põe no texto (R15a) | A cor da letra: um traço contínuo de 1 px, colado nela. O pontilhado fica mais embaixo, para os dois se verem no mesmo trecho |
 
 O que não estiver na tabela se julga pelo papel: se a pessoa aperta, é tinta; se mostra um lugar, é mel; se pede atenção, é flor.
 

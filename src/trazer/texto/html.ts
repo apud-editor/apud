@@ -599,7 +599,8 @@ class LeitorDeHtml {
       const lugar = this.notas.get(el);
       if (lugar) return [{ tipo: "nota", conteudo: this.textoDaNota(lugar) }];
     }
-    const novas = marcasDoElemento(el, tag, marcas);
+    // O sublinhado de um link é do link, e não da pessoa (R15a). A âncora sem endereço (a que o Word põe nos títulos) não é um link.
+    const novas = marcasDoElemento(el, tag, marcas).filter((m) => m !== "sublinhado" || !el.closest("a[href]"));
     const pedacos = Array.from(el.childNodes).flatMap((filho) => this.emLinha(filho, novas));
     if (tag === "a") {
       const endereco = (el.getAttribute("href") ?? "").trim();
@@ -681,6 +682,7 @@ function marcasDoElemento(el: Element, tag: string, de: MarcaDeFora[]): MarcaDeF
   const marcas = new Set(de);
   if (tag === "b" || tag === "strong") marcas.add("negrito");
   if (tag === "i" || tag === "em" || tag === "cite" || tag === "dfn" || tag === "var") marcas.add("italico");
+  if (tag === "u") marcas.add("sublinhado");
   if (tag === "sup") marcas.add("sobrescrito");
   if (tag === "sub") marcas.add("subscrito");
   const estilo = (el.getAttribute("style") ?? "").toLowerCase();
@@ -693,6 +695,12 @@ function marcasDoElemento(el: Element, tag: string, de: MarcaDeFora[]): MarcaDeF
   if (forma) {
     if (forma === "italic" || forma === "oblique") marcas.add("italico");
     else if (forma === "normal") marcas.delete("italico");
+  }
+  // Como no navegador, o "none" de um elemento de dentro não tira o traço que vem de fora; só o da própria etiqueta.
+  const traco = /(?:^|;)\s*text-decoration(?:-line)?:([^;]*)/.exec(estilo)?.[1];
+  if (traco) {
+    if (/\bunderline\b/.test(traco)) marcas.add("sublinhado");
+    else if (/\bnone\b/.test(traco) && !de.includes("sublinhado")) marcas.delete("sublinhado");
   }
   const alinhamento = /(?:^|;)\s*vertical-align:\s*([a-z]+)/.exec(estilo)?.[1];
   if (alinhamento === "super") {

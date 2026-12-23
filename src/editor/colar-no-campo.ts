@@ -2,7 +2,7 @@
 // parágrafos da Abertura (a dedicatória, a epígrafe, os agradecimentos, o resumo).
 //
 // O que vem do Word, do Google Docs e de uma página da web passa pela mesma porta de entrada do texto
-// (src/trazer/texto), com o tradutor limitado ao que o campo aceita: o itálico, o negrito e o sobrescrito. O resto
+// (src/trazer/texto), com o tradutor limitado ao que o campo aceita: o itálico, o negrito, o sublinhado e o sobrescrito. O resto
 // entra como texto (o título, a lista, a citação longa e a tabela viram parágrafos ou uma linha) e a conferência
 // diz; o que não tem como entrar (a figura, a nota dentro do campo) fica em "não veio", com o texto à vista. O
 // Ctrl+Shift+V cola só o texto, como no texto principal.
@@ -24,7 +24,7 @@ export type JeitoDoCampo = "nota" | "paragrafos" | "unico";
 const textoDe = (trechos: readonly Trecho[]) => trechos.filter(ehTexto).map((t) => t.texto).join("").replace(/\s+/g, " ").trim();
 
 /**
- * O texto traduzido, limitado ao que o campo aceita: só parágrafos, com o itálico, o negrito e o sobrescrito (e, na
+ * O texto traduzido, limitado ao que o campo aceita: só parágrafos, com o itálico, o negrito, o sublinhado e o sobrescrito (e, na
  * nota, as citações). Na nota e no campo de um parágrafo só, um parágrafo. A conferência ganha o que mudou.
  */
 export function limitarAoCampo(blocos: readonly Bloco[], conferencia: Conferencia, jeito: JeitoDoCampo): { paragrafos: Trecho[][]; conferencia: Conferencia } {

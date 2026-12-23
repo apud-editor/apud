@@ -1276,6 +1276,12 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R14d, renomear um trabalho com o nome de outro: **feita em 22/12/2026** (`documentos/estado/R14d.md`) | O programa pergunta: "Manter os dois" (este ganha um número), "Substituir" (o outro vai para a Lixeira, com "Desfazer") ou "Cancelar". O outro nunca é gravado por cima. Nenhum formato muda; o merge espera o "sim" do Francisco, porque move e apaga arquivos | Opus | Sobre o `main` com a R14f (PR 273), refeita sobre a R14g (PR 274) |
         | R14h, o título da APA no começo do texto é um bloco: **feita em 23/12/2026** (`documentos/estado/R14h.md`). **Com ela, a R14 está feita** | Num trabalho em APA, o texto começa com um Título 1 normal, que se edita, se move e se apaga, e que acompanha os Dados até a pessoa mexer nele. Fica fora do sumário e não é um capítulo. O .apud sobe para a 55, e os trabalhos antigos são convertidos com o mesmo PDF, Word e Markdown; o merge espera o "sim" do Francisco | Opus | Sobre o `main` com a R14d (PR 275) |
 
+      - **Etapa 15, as anotações (começou em 23/12/2026).** A pessoa anota no próprio programa. O sublinhado vem primeiro, porque as anotações o usam.
+
+        | Parte | O que leva | Modelo | Roda |
+        | --- | --- | --- | --- |
+        | R15a, o sublinhado no editor: **feita em 23/12/2026** (`documentos/estado/R15a.md`) | O botão e o Ctrl+U, em todo lugar em que o negrito vale; sai no PDF, no Word e no Markdown e entra ao colar e importar. O .apud sobe para a 56, sem conversão: os trabalhos antigos abrem como estão; o merge espera o "sim" do Francisco | Opus | Sobre o `main` com a R16 (PR 277); pode rodar junto com a R15b, e a segunda a entrar se refaz sobre o `main` |
+
       - **Etapa 16, a marca nova (23/12/2026).** O kit v4, "a colmeia que pinga", troca o desenho do kit v3 (a regra está em `documentos/consulta/v2-marca-revisao.md`). As cores continuam as mesmas.
 
         | Parte | O que leva | Modelo | Roda |
