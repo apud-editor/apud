@@ -33,6 +33,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   const e = useOPopUp(canal, prazo);
   const { acoes, foco, alvo, ficha, r, tambem, aberto, seguro, vendo, aviso } = e;
   const algo = temAlgo(r);
+  const raiz = useRef<HTMLDivElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const campo = useRef<CampoEmMaos>(null);
   const comentario = useRef<CampoEmMaos>(null);
@@ -120,7 +121,11 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
     if (m.avisoVenceu) {
       m.avisoVenceu = false;
       relogios.current.encolher = setTimeout(acoes.fimDoAviso, ENCOLHE_MS);
-    } else if (aberto && !seguro && vendo === "anotacao" && !algo && !e.erro) relogios.current.encolher = setTimeout(() => acoes.recolher(focoDentro()), ENCOLHE_MS);
+    } else if (aberto && !seguro && vendo === "anotacao" && !algo && !e.erro) relogios.current.encolher = setTimeout(() => {
+        // Encolheu pelo mouse: a pastilha não mostra o contorno do teclado até uma tecla.
+        if (raiz.current) raiz.current.dataset.peloMouse = "";
+        acoes.recolher(focoDentro());
+      }, ENCOLHE_MS);
   };
 
   // ---- "Salvo" e "Descartada" ----
@@ -147,6 +152,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   // ---- o teclado ----
 
   const aoTeclarAntes = (ev: KeyboardEvent) => {
+    delete raiz.current?.dataset.peloMouse;
     if (ev.key !== "Enter" || !(ev.ctrlKey || ev.metaKey) || ev.nativeEvent.isComposing) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -188,7 +194,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   const trabalho = tambem?.trabalho.nome;
 
   return (
-    <div className="al-raiz" onKeyDownCapture={aoTeclarAntes} onKeyDown={aoTeclar} onPaste={aoColar} onPointerMove={aoMexer} onPointerLeave={aoSair}>
+    <div ref={raiz} className="al-raiz" onKeyDownCapture={aoTeclarAntes} onKeyDown={aoTeclar} onPaste={aoColar} onPointerMove={aoMexer} onPointerLeave={aoSair}>
       <div className="ap-so-leitor" role="status">
         {aviso?.texto ?? ""}
       </div>

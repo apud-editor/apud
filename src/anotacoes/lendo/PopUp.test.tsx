@@ -78,7 +78,7 @@ async function cena(abertura: Partial<Abertura> | null = {}, { calada = false } 
   await montar();
   const achar = <T extends HTMLElement>(s: string) => m.div.querySelector<T>(s) ?? document.querySelector<T>(s);
   const botao = (nome: string | RegExp) =>
-    [...document.querySelectorAll<HTMLElement>("button, [role='menuitem'], [role='option'], [role='menuitemradio'], [role='checkbox'], input[type='checkbox']")].find((b) => {
+    Array.from(document.querySelectorAll<HTMLElement>("button, [role^='menuitem'], [role='checkbox']")).find((b) => {
       const n = (b.getAttribute("aria-label") ?? b.textContent ?? "").trim();
       return typeof nome === "string" ? n === nome : nome.test(n);
     })!;

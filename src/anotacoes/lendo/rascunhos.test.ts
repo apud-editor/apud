@@ -6,7 +6,7 @@ import { guardarLugar, guardarRascunho, lembrarTambemEm, lerLugar, lerRascunhos,
 
 const trabalho = (nome: string, temAObra = false) => ({ arquivo: `${nome}.apud`, criadoEm: `2026-01-01 ${nome}`, nome, temAObra });
 const so = ({ arquivo, criadoEm, nome }: ReturnType<typeof trabalho>) => ({ arquivo, criadoEm, nome });
-const obra = (codigo: string) => ({ tipo: "obra" as const, obra: { codigo, chave: null, nome: { autor: codigo, ano: "", titulo: "" } } });
+const obra = (codigo: string) => ({ tipo: "obra" as const, obra: { codigo, nome: { autores: codigo, ano: "", titulo: "" } } });
 const r = (codigo: string, alvo: Rascunho["alvo"], texto = "Um trecho"): Rascunho => ({ codigo, alvo, tipo: "citacao", texto: texto ? [{ texto }] : [], comentario: [], pagina: "31" });
 
 beforeEach(() => localStorage.clear());

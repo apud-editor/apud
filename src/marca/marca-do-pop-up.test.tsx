@@ -19,6 +19,12 @@ const NOMES = ["recolhido", "vazio", "escrito", "volta"] as const;
 const desenho = (momento: (typeof NOMES)[number]) => renderToStaticMarkup(<MarcaDoPopUp momento={momento} />);
 
 describe("a colmeia do pop-up", () => {
+  it("é mais um lugar da abelha, e só do pop-up: nenhuma outra tela a usa, e ele não usa as esperas", () => {
+    const fontes = import.meta.glob<string>("/src/**/*.tsx", { query: "?raw", import: "default", eager: true });
+    const usa = (x: RegExp) => Object.keys(fontes).filter((f) => !f.includes(".test.") && x.test(fontes[f]));
+    expect(usa(/<MarcaDoPopUp/)).toEqual(["/src/anotacoes/lendo/PopUp.tsx"]);
+    expect(usa(/<(MelPingando|Escrevendo|AbelhaDaEspera)/).filter((f) => f.includes("/lendo/"))).toEqual([]);
+  });
   it("a colmeia tem sempre o pingo; a abelha é uma só, em casa ou fora, e com algo escrito ela não está", () => {
     const abelhas = (s: string) => (s.match(/r="2\.1"/g) ?? []).length;
     expect(NOMES.map((m) => abelhas(desenho(m)))).toEqual([1, 1, 0, 1]);

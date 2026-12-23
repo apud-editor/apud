@@ -79,8 +79,9 @@ html.al-janela body {
   outline: none;
   cursor: default;
 }
-/* Logo depois de salvar, o contorno do teclado não aparece: ele brigaria com a volta da abelha. O Tab vai para "Desfazer". */
-.al-pastilha:not([data-aviso]) .al-pastilha__abrir:focus-visible {
+/* Logo depois de salvar, o contorno do teclado não aparece: ele brigaria com a volta da abelha, e o Tab vai para "Desfazer".
+   Nem quando ele encolheu pelo mouse. */
+.al-raiz:not([data-pelo-mouse]) .al-pastilha:not([data-aviso]) .al-pastilha__abrir:focus-visible {
   outline: var(--contorno-foco);
   outline-offset: -3px;
 }

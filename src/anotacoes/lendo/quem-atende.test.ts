@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { resumoDoTrabalho } from "../../arquivos/lista-dos-trabalhos";
 import type { GuardaDasAnotacoes } from "../../arquivos/armazenamento";
 import { arquivoDaPagina, escreverPagina } from "../arquivo";
-import { dizem, disco, Mesa, paginaDe } from "../editor/para-testes";
+import { dizem, Mesa, paginaDe } from "../editor/para-testes";
 import { criarLojaDasAnotacoes } from "../guardada";
 import { novoCodigo } from "../modelo";
 import { exemploDeProva } from "../tela/exemplo-de-prova";
