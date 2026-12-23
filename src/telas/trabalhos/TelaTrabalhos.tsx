@@ -53,6 +53,8 @@ export interface PropsDaTelaTrabalhos {
   aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], convertidoDaVersao?: number) => void;
   aoNovoTrabalho: () => void;
   aoImportar: () => void;
+  /** Abre a página de anotações de um trabalho (R15c). */
+  aoAbrirAnotacoes?: (arquivo: string) => void;
   /** O trabalho de onde se acabou de sair: o Tab entra na lista por ele, sem marca nem foco (R10f). */
   trabalhoDeOndeVeio?: string;
   /** Só para os testes: as peças das prévias e da guarda. */
@@ -81,7 +83,7 @@ const umInstante = () => new Promise((r) => setTimeout(r));
 
 const tomDaPasta = (cor: CorDaPasta): TomDaEtiqueta => `pasta-${cor}`;
 
-export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, trabalhoDeOndeVeio, pecasDasPrevias, guarda = guardaDaTelaTrabalhos, noPrograma = rodandoNoPrograma, pecasDoExportar }: PropsDaTelaTrabalhos) {
+export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoAbrirAnotacoes, trabalhoDeOndeVeio, pecasDasPrevias, guarda = guardaDaTelaTrabalhos, noPrograma = rodandoNoPrograma, pecasDoExportar }: PropsDaTelaTrabalhos) {
   // O "Exportar…" do ⋯ (R6h): o arquivo do trabalho, enquanto a janela está aberta.
   const [exportarDe, setExportarDe] = useState<string | null>(null);
   const [destravando, setDestravando] = useState<(DestravarSemAbrir & { arquivo: string }) | null>(null);
@@ -575,6 +577,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       // R6h (pendência 27): "Abrir" saiu do ⋯ (o clique no cartão e o Enter abrem); entram "Mostrar na pasta" e "Exportar…".
       ...(noPrograma ? [{ tipo: "item" as const, id: "mostrar", rotulo: "Mostrar na pasta", icone: "mostrar-na-pasta" as const, aoEscolher: () => void mostrarNaPasta(l.arquivo) }] : []),
       { tipo: "item", id: "exportar", rotulo: "Exportar…", icone: "exportar", desativado: !legivel, aoEscolher: () => setExportarDe(l.arquivo) },
+      ...(aoAbrirAnotacoes ? [{ tipo: "item" as const, id: "anotacoes", rotulo: "Anotações", icone: "comentario" as const, desativado: !legivel, aoEscolher: () => aoAbrirAnotacoes(l.arquivo) }] : []),
       // R6j: um ou outro, conforme o caso (decisão do Francisco na R6h).
       l.trabalho?.obrasTravadas
         ? { tipo: "item", id: "destravar-obras", rotulo: "Destravar as obras…", icone: "destravado", aoEscolher: () => void pedirODestravar(l) }

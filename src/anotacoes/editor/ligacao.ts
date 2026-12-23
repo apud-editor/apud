@@ -7,7 +7,7 @@
 import type { Editor } from "@tiptap/core";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { ComoMudou, LojaDasAnotacoes } from "../guardada";
-import { novoCodigo, type BlocoDaAnotacao, type DonoDaPagina } from "../modelo";
+import { novoCodigo, type BlocoDaAnotacao, type DonoDaPagina, type ObraDaAnotacao } from "../modelo";
 import { conteudoDo } from "../mudancas";
 import { blocosDeCima } from "./codigos";
 import { porOQueALojaDiz } from "./comandos";
@@ -87,14 +87,24 @@ export interface OpcoesDaLigacao {
   pagina: string | null;
   dono: DonoDaPagina;
   aoNascer?: (pagina: string) => void;
+  /** Uma citação escrita aqui, na página de um trabalho, entrou agora na página da obra dela. */
+  aoIrParaAObra?: (obra: ObraDaAnotacao) => void;
 }
 
-/** Liga um editor a uma página da loja. Devolve como desligar. */
-export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, dono, aoNascer }: OpcoesDaLigacao): () => void {
+export interface Ligacao {
+  desligar(): void;
+  /** A página nasceu por fora do texto (o título de uma página sem obra): o que se escrever vai para ela. */
+  adotar(pagina: string): void;
+}
+
+/** Liga um editor a uma página da loja. */
+export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, dono, aoNascer, aoIrParaAObra }: OpcoesDaLigacao): Ligacao {
   let codigo = pagina;
   let entregue = editor.state.doc;
   let entregando = false;
   let nasceuAqui = false;
+  /** As que já se avisou que foram para a obra: um Ctrl+Z e um refazer não avisam de novo. */
+  const avisadas = new Set<string>();
 
   const receber = () => {
     if (!codigo || editor.isDestroyed) return;
@@ -135,6 +145,13 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
     } finally {
       entregando = false;
     }
+    if (aoIrParaAObra && dono.tipo === "trabalho") {
+      const eram = new Set(blocosDeCima(doc).flatMap(({ no }) => (no.type.name === "citacao" && no.attrs.obra && !no.attrs.anotacao ? [no.attrs.codigo as string] : [])));
+      const foram = eram.size ? (loja.atual()?.get(codigo)?.blocos ?? []).filter((b) => b.tipo === "aparece" && eram.has(b.codigo) && !avisadas.has(b.codigo)) : [];
+      for (const b of foram) avisadas.add(b.codigo);
+      const primeira = foram[0];
+      if (primeira?.tipo === "aparece") aoIrParaAObra(primeira.obra);
+    }
     receber();
   };
 
@@ -144,7 +161,7 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
     if (!entregando) receber();
   });
   receber();
-  return () => {
+  const desligar = () => {
     editor.off("transaction", aoMudar);
     parar();
     // A página que nasceu nesta visita e ficou sem nada não fica.
@@ -157,5 +174,14 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
         return { anotacoes: semEla, valor: null };
       });
     } else void loja.gravando();
+  };
+  return {
+    desligar,
+    adotar(nova) {
+      if (codigo) return;
+      codigo = nova;
+      nasceuAqui = true;
+      receber();
+    },
   };
 }

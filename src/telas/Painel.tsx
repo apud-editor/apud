@@ -16,6 +16,7 @@ import { bibliotecaDaPessoa } from "../biblioteca/guardada";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import { TelaBiblioteca } from "./obras/TelaBiblioteca";
+import { TelaAnotacoes, type PedidoDePagina } from "../anotacoes/tela/TelaAnotacoes";
 import { abrirOTrabalho } from "./trabalhos/abrir-o-trabalho";
 import { abrirOPedido, atenderPedidos } from "../janela/pedido-de-abrir";
 import { registrarAvisoAoSair } from "./sair";
@@ -53,8 +54,19 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   const [sobre, setSobre] = useState(false);
   const [preferencias, setPreferencias] = useState(false);
   const [pasta, setPasta] = useState("");
-  // As abas do alto (4b-1): os trabalhos, a galeria dos modelos e a biblioteca.
+  // As abas do alto (4b-1): os trabalhos, a galeria dos modelos, a biblioteca e as anotações (R15c).
   const [aba, setAba] = useState<Aba>(abaInicial ?? "trabalhos");
+  // Os caminhos entre as anotações e as outras abas (R15c): que página abrir ao chegar nelas e, na Biblioteca, que obra e para
+  // onde voltar. Escolher uma aba à mão esquece os dois.
+  const [paginaPedida, setPaginaPedida] = useState<PedidoDePagina | null>(null);
+  const [obraPedida, setObraPedida] = useState<{ obra: string; nome: string } | null>(null);
+  const [comPagina, setComPagina] = useState(false);
+  const irPara = (nova: Aba, pedida: { pagina?: PedidoDePagina; obra?: { obra: string; nome: string } } = {}) =>
+    trocarComTransicao("aba", () => {
+      setAba(nova);
+      setPaginaPedida(pedida.pagina ?? null);
+      setObraPedida(pedida.obra ?? null);
+    });
   // A colmeia volta para a tela Trabalhos, fora das pastas: a tela começa de novo (a lista lida fica guardada).
   const [inicio, setInicio] = useState(0);
 
@@ -117,14 +129,14 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       <BarraDoAlto
         aba={aba}
         // R8f (linha 66): a aba "Trabalhos" clicada de dentro de uma pasta volta à tela inteira, como a colmeia. Vinda de
-        // Modelos ou da Biblioteca, ela continua abrindo na pasta de antes.
-        aoEscolherAba={(a) => (a === "trabalhos" && aba === "trabalhos" ? irParaOInicio() : a !== aba && trocarComTransicao("aba", () => setAba(a)))}
+        // outra aba, ela continua abrindo na pasta de antes.
+        aoEscolherAba={(a) => (a === "trabalhos" && aba === "trabalhos" ? irParaOInicio() : a !== aba && irPara(a))}
         aoIrParaOInicio={irParaOInicio}
         preferencias={preferencias}
         aoAbrirPreferencias={() => setPreferencias(true)}
       />
-      {/* As três abas são as refeitas: Trabalhos (R6f), Modelos (R6h) e Biblioteca (R6j). */}
-      <main className="tt-conteudo">
+      {/* As abas: Trabalhos (R6f), Modelos (R6h), Biblioteca (R6j) e Anotações (R15c), que rola por dentro. */}
+      <main className="tt-conteudo" data-encostada={aba === "anotacoes" ? "" : undefined}>
         <div className="tt-conteudo__miolo">
           {aba === "modelos" ? (
             <TelaModelos aoUsar={(modelo) => setNovoTrabalho({ modelo })} aoEditar={(alvo) => aoEditarModelo?.(alvo)} />
@@ -133,20 +145,31 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
               loja={bibliotecaDaPessoa}
               lerTrabalhos={() => lerOsTrabalhosDaPasta(listaDosTrabalhos)}
               aoAbrirTrabalho={(arquivo) => void abrirOTrabalho(arquivo, aoAbrir)}
-              {...(bibliotecaVoltarA ? { voltarA: bibliotecaVoltarA } : {})}
+              aoAbrirAnotacoes={(codigo) => irPara("anotacoes", { pagina: { tipo: "obra", codigo } })}
+              {...(obraPedida ? { obraAberta: obraPedida.obra, voltarA: { nome: obraPedida.nome, aoVoltar: () => irPara("anotacoes") } } : bibliotecaVoltarA ? { voltarA: bibliotecaVoltarA } : {})}
+            />
+          ) : aba === "anotacoes" ? (
+            <TelaAnotacoes
+              {...(paginaPedida ? { pedido: paginaPedida } : {})}
+              aoAbrirTrabalho={(arquivo) => void abrirOTrabalho(arquivo, aoAbrir)}
+              aoVerNaBiblioteca={(obra, nome) => irPara("biblioteca", { obra: { obra, nome } })}
+              aoTerPagina={setComPagina}
             />
           ) : (
-            <TelaTrabalhos key={inicio} aoAbrir={aoAbrir} aoNovoTrabalho={() => setNovoTrabalho({})} aoImportar={escolherArquivoDeFora} trabalhoDeOndeVeio={inicio === 0 ? trabalhoDeOndeVeio : undefined} />
+            <TelaTrabalhos key={inicio} aoAbrir={aoAbrir} aoNovoTrabalho={() => setNovoTrabalho({})} aoImportar={escolherArquivoDeFora} aoAbrirAnotacoes={(arquivo) => irPara("anotacoes", { pagina: { tipo: "trabalho", arquivo } })} trabalhoDeOndeVeio={inicio === 0 ? trabalhoDeOndeVeio : undefined} />
           )}
           {novoTrabalho && <JanelaNovoTrabalho modeloInicial={novoTrabalho.modelo} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setNovoTrabalho(null)} />}
           {arquivoDeFora && <JanelaDeImportarArquivo arquivo={arquivoDeFora.principal} apoio={arquivoDeFora.apoio} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setArquivoDeFora(null)} />}
         </div>
       </main>
       {/* A licença do citeproc-js (CPAL) pede o crédito toda vez que o Apud abre (parte 5a, decisão 9). R8f (linha 45):
-          preso ao pé da tela nas três abas, fora do que rola, para estar sempre à vista e no mesmo lugar. */}
-      <footer className="tt-pe">
-        <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
-      </footer>
+          preso ao pé da tela, fora do que rola, para estar sempre à vista e no mesmo lugar. Com uma página de anotações aberta,
+          a barra de estado dela toma este lugar (R15c). */}
+      {comPagina ? null : (
+        <footer className="tt-pe">
+          <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
+        </footer>
+      )}
       {preferencias && (
         <JanelaPreferencias
           temaEscolhido={temaEscolhido}

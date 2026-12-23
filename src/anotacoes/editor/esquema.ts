@@ -10,6 +10,7 @@
 import { Extension, Mark, Node } from "@tiptap/core";
 import { UndoRedo } from "@tiptap/extensions";
 import type { Node as NoPM } from "@tiptap/pm/model";
+import { iconeEmHtml } from "../../pecas/icone-em-html";
 import { CORES_DO_MARCA_TEXTO, type CorDoMarcaTexto } from "../modelo";
 
 /** Os atributos que nunca vão para o HTML: o que se copia leva os blocos à parte (area-de-transferencia.ts). */
@@ -91,7 +92,7 @@ const Linha = Node.create({
         dom.dataset.feita = feita ? "sim" : "nao";
         quadrado.setAttribute("aria-checked", String(feita));
         quadrado.setAttribute("aria-label", feita ? "Tarefa feita" : "Tarefa por fazer");
-        quadrado.firstElementChild!.innerHTML = feita ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13L9 17L19 7"/></svg>' : "";
+        quadrado.firstElementChild!.innerHTML = feita ? iconeEmHtml("marcado", 15) : "";
       };
       desenhar(node);
       return {
@@ -118,7 +119,20 @@ const Citacao = Node.create({
   renderHTML: () => ["div", { class: "an-citacao" }, 0],
 });
 const Trecho = Node.create({ name: "trecho", content: "inline*", isolating: true, defining: true, renderHTML: () => ["p", { class: "an-citacao__trecho" }, 0] });
-const Comentario = Node.create({ name: "comentario", content: "inline*", isolating: true, defining: true, renderHTML: () => ["div", { class: "an-citacao__comentario" }, ["p", 0]] });
+const Comentario = Node.create({
+  name: "comentario",
+  content: "inline*",
+  isolating: true,
+  defining: true,
+  renderHTML: () => ["div", { class: "an-citacao__comentario" }, ["p", 0]],
+  addNodeView: () => () => {
+    const dom = document.createElement("div");
+    dom.className = "an-citacao__comentario";
+    dom.innerHTML = `<span class="an-citacao__icone" contenteditable="false">${iconeEmHtml("comentario")}</span><p></p>`;
+    const contentDOM = dom.lastElementChild as HTMLElement;
+    return { dom, contentDOM, ignoreMutation: (m) => m.type !== "selection" && !contentDOM.contains(m.target) };
+  },
+});
 
 const Divisoria = Node.create({
   name: "divisoria",

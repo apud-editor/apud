@@ -47,6 +47,7 @@ const TELAS_REFEITAS = [
   "notas-e-fora-da-norma.css",
   "abertura-adicionar.css",
   "afiliacoes.css",
+  "anotacoes.css",
   "movimentos.css",
   "area-de-clique.css",
 ];

@@ -66,8 +66,12 @@ interface Props {
   lerTrabalhos: () => Promise<TrabalhoDaPasta[]>;
   /** Abre um trabalho ("Usada em", "Voltar a …"). */
   aoAbrirTrabalho: (arquivo: string) => void;
-  /** O trabalho de onde a pessoa veio pela coluna Referências: o botão "Voltar a “nome”". */
-  voltarA?: { arquivo: string; nome: string };
+  /** De onde a pessoa veio, para o botão "Voltar a “nome”": o trabalho, pela coluna Referências, ou uma página de anotações (R15c). */
+  voltarA?: { arquivo: string; nome: string } | { aoVoltar: () => void; nome: string };
+  /** A obra que já vem aberta (R15c). */
+  obraAberta?: string;
+  /** Abre a página de anotações de uma obra (R15c). */
+  aoAbrirAnotacoes?: (codigo: string) => void;
   /** Quem consulta o Crossref e pede o ISBN e o título. Só os testes trocam. */
   consultar?: Consultador;
   pedir?: PedidoDeEndereco;
@@ -92,7 +96,7 @@ type JanelaAberta =
   | { tipo: "juntar"; codigos: [string, string] };
 
 /** A norma da referência na Biblioteca: a ABNT (a Biblioteca não tem trabalho; R3c). */
-const estiloDaBiblioteca = (() => {
+export const estiloDaBiblioteca = (() => {
   let guardado: EstiloDoFormulario | null = null;
   return () => (guardado ??= estiloDoFormulario(() => normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos())));
 })();
@@ -105,7 +109,7 @@ const buscaDeFora = (texto: string) => {
   return t === "doi" || t === "isbn" || t === "endereco";
 };
 
-export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, consultar, pedir, estilo = estiloDaBiblioteca(), guarda = armazenamento }: Props) {
+export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, obraAberta, aoAbrirAnotacoes, consultar, pedir, estilo = estiloDaBiblioteca(), guarda = armazenamento }: Props) {
   const { estado, biblioteca, erroAoGravar } = useBibliotecaDaPessoa(loja);
   const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
   const [releitura, setReleitura] = useState(0);
@@ -113,10 +117,10 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroDaBiblioteca>({ tipo: "todas" });
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
-  const [abertaNoLugar, setAbertaNoLugar] = useState<string | null>(null);
+  const [abertaNoLugar, setAbertaNoLugar] = useState<string | null>(obraAberta ?? null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
-  const [vez, setVez] = useState<string | null>(null);
+  const [vez, setVez] = useState<string | null>(obraAberta ?? null);
   const [aberto, setAberto] = useState<Aberto | null>(null);
   const [janela, setJanela] = useState<JanelaAberta | null>(null);
   const [trazendo, setTrazendo] = useState<ArquivoEscolhido | null>(null);
@@ -161,8 +165,8 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
       const ficam = new Set([...atual].filter((c) => porCodigo.has(c)));
       return ficam.size === atual.size ? atual : ficam;
     });
-    if (abertaNoLugar && !porCodigo.has(abertaNoLugar)) setAbertaNoLugar(null);
-  }, [porCodigo, abertaNoLugar]);
+    if (biblioteca && abertaNoLugar && !porCodigo.has(abertaNoLugar)) setAbertaNoLugar(null);
+  }, [biblioteca, porCodigo, abertaNoLugar]);
 
   // ---- as ações ------------------------------------------------------------------------------------------------
 
@@ -430,7 +434,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
             }}
           />
         </span>
-        {aberta ? <ObraAbertaNaBiblioteca obra={o} estilo={estilo} aoEditar={() => setJanela({ tipo: "editar", codigo: o.codigo })} itensDeAdicionar={() => itensDeAdicionar([o.codigo])} /> : null}
+        {aberta ? <ObraAbertaNaBiblioteca obra={o} estilo={estilo} aoEditar={() => setJanela({ tipo: "editar", codigo: o.codigo })} itensDeAdicionar={() => itensDeAdicionar([o.codigo])} {...(aoAbrirAnotacoes ? { aoAbrirAnotacoes: () => aoAbrirAnotacoes(o.codigo) } : {})} /> : null}
       </li>
     );
   };
@@ -466,7 +470,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
     >
       <div className="tt-cabeca">
         {voltarA ? (
-          <Botao variante="quieto" altura={36} icone="seta-esquerda" onClick={() => aoAbrirTrabalho(voltarA.arquivo)}>
+          <Botao variante="quieto" altura={36} icone="seta-esquerda" onClick={() => ("arquivo" in voltarA ? aoAbrirTrabalho(voltarA.arquivo) : voltarA.aoVoltar())}>
             Voltar a {nomeEntreAspas(voltarA.nome)}
           </Botao>
         ) : null}
@@ -700,7 +704,7 @@ const tituloCurto = (r: Referencia) => nomeEntreAspas(r.titulo.length > 60 ? `${
 const tipoDaObra = (r: Referencia) => NOME_DO_TIPO_NA_TELA[r.tipo];
 
 /** A obra aberta no lugar: a referência como sai na ABNT, "Editar" e "Adicionar a um trabalho". */
-function ObraAbertaNaBiblioteca({ obra, estilo, aoEditar, itensDeAdicionar }: { obra: ObraDaBiblioteca; estilo: EstiloDoFormulario; aoEditar: () => void; itensDeAdicionar: () => ItemDoMenu[] }) {
+function ObraAbertaNaBiblioteca({ obra, estilo, aoEditar, itensDeAdicionar, aoAbrirAnotacoes }: { obra: ObraDaBiblioteca; estilo: EstiloDoFormulario; aoEditar: () => void; itensDeAdicionar: () => ItemDoMenu[]; aoAbrirAnotacoes?: () => void }) {
   const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
   useEffect(() => {
     let viva = true;
@@ -723,6 +727,11 @@ function ObraAbertaNaBiblioteca({ obra, estilo, aoEditar, itensDeAdicionar }: { 
           Editar
         </Botao>
         <BotaoDeMenu texto="Adicionar a um trabalho" nome="Adicionar a um trabalho" icone="trabalho" itens={itensDeAdicionar} />
+        {aoAbrirAnotacoes ? (
+          <Botao variante="quieto" altura={28} icone="comentario" onClick={aoAbrirAnotacoes}>
+            Anotações
+          </Botao>
+        ) : null}
       </div>
     </div>
   );

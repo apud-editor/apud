@@ -1,5 +1,5 @@
 // A barra do alto da tela Trabalhos (R6f): 60 px, em `superficie`, com a `sombra-topo` embaixo. A colmeia (o logo) volta
-// para a tela Trabalhos; as três abas (Trabalhos, Modelos, Biblioteca); e, no canto, o ícone das Preferências, discreto,
+// para a tela Trabalhos; as quatro abas (Trabalhos, Modelos, Biblioteca e, desde a R15c, Anotações); e, no canto, o ícone das Preferências, discreto,
 // sem texto (R3e: três controles deslizantes, que não se confundem com o ⚙ dos blocos).
 //
 // O ícone abre a janela "Preferências" (R6h), que mora no Painel.
@@ -7,12 +7,13 @@
 import { Logo } from "../../marca/Marca";
 import { BotaoDeIcone } from "../../pecas/Botao";
 
-export type Aba = "trabalhos" | "modelos" | "biblioteca";
+export type Aba = "trabalhos" | "modelos" | "biblioteca" | "anotacoes";
 
 const ABAS: [Aba, string][] = [
   ["trabalhos", "Trabalhos"],
   ["modelos", "Modelos"],
   ["biblioteca", "Biblioteca"],
+  ["anotacoes", "Anotações"],
 ];
 
 interface Props {

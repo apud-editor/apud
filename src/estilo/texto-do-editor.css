@@ -1045,7 +1045,7 @@ body.arrastando-bloco * {
    lista-de-referencias-no-texto.css, de antes da reforma) ─────────────────────────────────────────────────────── */
 /* O sublinhado da pessoa (R15a): um traço contínuo e fino, da cor da letra e colado nela. O pontilhado do termo do índice
    e o da citação possível são grossos, cinza e mais embaixo (e descem mais um pouco no trecho que tem os dois). */
-:is(.texto, .campo-da-nota, .campo-da-abertura) u {
+:is(.texto, .campo-da-nota, .campo-da-abertura, .an-texto) u {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 1px;

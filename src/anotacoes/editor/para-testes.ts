@@ -62,7 +62,7 @@ export class Mesa {
     const element = document.createElement("div");
     document.body.append(element);
     this.editor = new Editor({ element, ...opcoesDoEditor({ loja, dono, blocos: pagina ? loja.atual()!.get(pagina)!.blocos : [], ...mais }) });
-    const desligar = ligarALoja(this.editor, loja, { pagina: pagina ?? null, dono, aoNascer: (c) => void (this.pagina = c) });
+    const { desligar } = ligarALoja(this.editor, loja, { pagina: pagina ?? null, dono, aoNascer: (c) => void (this.pagina = c) });
     this.fechar = () => {
       desligar();
       this.editor.destroy();

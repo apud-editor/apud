@@ -97,7 +97,11 @@ export interface LojaDasAnotacoes {
   /** Ao fechar: manda para a Lixeira o que esperava, grava o que falta (tentando de novo o que falhou) e devolve o erro, ou nulo. */
   gravarAoSair(): Promise<string | null>;
   erroAoGravar(): string | null;
+  /** Há algo na memória que ainda não está no disco. */
+  salvando(): boolean;
   ouvir(f: () => void): () => void;
+  /** Só a gravação: quando algo passa a esperar por ela, e quando ela termina. */
+  ouvirAGravacao(f: () => void): () => void;
 }
 
 export interface OpcoesDaLoja {
@@ -152,6 +156,15 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     for (const o of [...ouvintes]) o();
   };
 
+  const ouvintesDaGravacao = new Set<() => void>();
+  let haviaASalvar = false;
+  const acertarOSalvando = () => {
+    const ha = pendentes.length > 0 || agendada;
+    if (ha === haviaASalvar) return;
+    haviaASalvar = ha;
+    for (const o of [...ouvintesDaGravacao]) o();
+  };
+
   // ---- gravar --------------------------------------------------------------------------------------------------------
 
   let pendentes: Grupo[] = [];
@@ -170,6 +183,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       return false;
     });
     pendentes.push(grupo);
+    acertarOSalvando();
   };
 
   const gravarGrupo = async (g: Grupo) => {
@@ -241,6 +255,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
         }
       }
       acertarOErro(antes);
+      acertarOSalvando();
     });
   };
 
@@ -500,9 +515,14 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       return erro;
     },
     erroAoGravar: () => erro,
+    salvando: () => haviaASalvar,
     ouvir(f) {
       ouvintes.add(f);
       return () => void ouvintes.delete(f);
+    },
+    ouvirAGravacao(f) {
+      ouvintesDaGravacao.add(f);
+      return () => void ouvintesDaGravacao.delete(f);
     },
   };
   return loja;

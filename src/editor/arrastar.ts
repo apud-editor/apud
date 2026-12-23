@@ -62,7 +62,19 @@ function blocosDesenhados(editor: EditorTipTap) {
   return lista;
 }
 
-export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement | null>) {
+/** O que muda no arrastar das anotações (R15c). */
+export interface OpcoesDoArrastar {
+  /** O clique na alça, sem arrastar, no lugar de pôr o cursor no bloco. */
+  aoClicar?: (indice: number) => void;
+  /** Metade do espaço entre dois blocos, onde a linha de mel aparece. */
+  meiaMargem?: number;
+  /** A última lacuna em que se pode soltar (a linha vazia do fim da página fica sempre no fim). */
+  ultimaLacuna?: () => number;
+}
+
+export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement | null>, opcoes?: OpcoesDoArrastar) {
+  const daTela = useRef(opcoes);
+  daTela.current = opcoes;
   const [arrasto, setArrasto] = useState<Arrasto | null>(null);
   const encerrar = useRef<(() => void) | null>(null);
   /** Verdadeiro do apertar do mouse na alça até soltar. Vale na hora (o `arrasto` da tela chega depois). */
@@ -92,8 +104,8 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
 
       const atualizar = () => {
         const faixas = faixasDosBlocos(editor);
-        lacuna = lacunaDaSoltura(faixas, y);
-        const altura = alturaDaLinha(faixas, lacuna);
+        lacuna = Math.min(lacunaDaSoltura(faixas, y), daTela.current?.ultimaLacuna?.() ?? Infinity);
+        const altura = alturaDaLinha(faixas, lacuna, daTela.current?.meiaMargem);
         if (grupoFicaNoLugar(primeiro, ultimo, lacuna) || altura === null) return setArrasto({ de, linha: null });
         const folhaR = el.getBoundingClientRect();
         const doTopo = (editor.view.nodeDOM(0) as HTMLElement | null)?.getBoundingClientRect();
@@ -147,6 +159,10 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
         setArrasto(null);
         if (!editor.isDestroyed) destacar(editor.view, { arrastando: null, arrastandoAte: null });
         if (editor.isDestroyed) return copia?.remover();
+        if (!comecou && daTela.current?.aoClicar) {
+          if (aplicar) daTela.current.aoClicar(de);
+          return;
+        }
         if (!comecou) {
           // Um clique na alça, sem arrastar: o cursor vai para dentro do bloco.
           const doc = editor.state.doc;

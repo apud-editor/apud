@@ -5,7 +5,7 @@
 import { flushSync } from "react-dom";
 import { semMovimento } from "./movimento";
 
-/** "aba": entre Trabalhos, Modelos e Biblioteca (a barra fica parada). "tela": abrir um trabalho e voltar. */
+/** "aba": entre as telas do alto (a barra fica parada). "tela": abrir um trabalho e voltar. */
 export type TipoDeTroca = "aba" | "tela";
 
 type ComTransicao = Document & { startViewTransition?: (troca: () => void) => { ready: Promise<void>; finished: Promise<void> } };
