@@ -67,7 +67,7 @@ export function trabalhoSublinhado(modelo: ModeloResolvido): Trabalho {
   const abertura = ABERTURA_SUBLINHADA.reduce((a, b) => {
     const com = adicionarAAbertura(a, b.tipo, "idioma" in b ? b.idioma : undefined);
     return { ...com, blocos: com.blocos.map((x) => (x.tipo === b.tipo ? b : x)) };
-  }, { blocos: [{ tipo: "folhaDeRosto" }, { tipo: "sumario" }] as BlocoDaAbertura[], guardados: [] as BlocoDaAbertura[] });
+  }, { blocos: [{ tipo: "folhaDeRosto" }, { tipo: "sumario" }] as BlocoDaAbertura[], guardados: [] as BlocoDaAbertura[], semIdentificacao: false });
   return {
     ...novo,
     documento: { ...novo.documento, imagens: [{ id: "ponto", formato: "png", dados: PNG, largura: 4, altura: 4 }], blocos: [...listaDaAbertura(abertura.blocos, modelo, "tcc"), ...TEXTO_SUBLINHADO] },
