@@ -4,10 +4,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ABELHA, CAIXA_DO_FAVO, LINHAS_DO_FAVO } from "../src/marca/desenho";
+import { ABELHA, CAIXA_DO_FAVO, LINHAS_DO_FAVO, SEGUNDA_LINHA_SEM_PINGO } from "../src/marca/desenho";
 import {
   MEL,
-  MEL_DO_ICONE,
+  ALTURAS,
+  COLMEIA,
+  FIM_DO_PINGO,
   PARTES_DO_ICNS,
   PEQUENOS,
   PNGS,
@@ -19,9 +21,11 @@ import {
   montarIco,
   svgDoTamanho,
   svgGrandeOuMedio,
+  svgPequeno,
   tamanhosDoIco,
 } from "./icone-do-programa";
-import { BORDA, DOBRA, FOLHA_DO_TRABALHO, OPCAO_A, OPCAO_A_16 } from "./icone-do-trabalho";
+import { bordas, comandos, numeros } from "../src/marca/medir-no-teste";
+import { BORDA, DOBRA, FOLHA_DO_TRABALHO, OPCAO_A, OPCAO_A_16, folhaPequena, trabalhoDoTamanho } from "./icone-do-trabalho";
 
 const RAIZ = join(import.meta.dirname, "..");
 const ler = (...partes: string[]) => new Uint8Array(readFileSync(join(RAIZ, ...partes)));
@@ -35,8 +39,8 @@ const doEscuro = (nome: string) => [...TEMA.matchAll(new RegExp(`--${nome}:\\s*(
 const ladoDoPng = (png: Uint8Array) => new DataView(png.buffer, png.byteOffset).getUint32(16);
 
 describe("o ícone do programa", () => {
-  it("o icon.ico tem os tamanhos 16, 20, 24, 32, 40, 48, 64, 128 e 256", () => {
-    expect(TAMANHOS_DO_ICO).toEqual([16, 20, 24, 32, 40, 48, 64, 128, 256]);
+  it("o icon.ico tem os tamanhos de 16 a 256, com os das telas ampliadas", () => {
+    expect(TAMANHOS_DO_ICO).toEqual([16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 96, 128, 256]);
     expect(tamanhosDoIco(ler("src-tauri", "icons", "icon.ico"))).toEqual(TAMANHOS_DO_ICO);
   });
 
@@ -60,16 +64,16 @@ describe("o ícone do programa", () => {
     expect(achadas).toEqual(PARTES_DO_ICNS);
   });
 
-  it("o desenho vem pelo tamanho: pequeno até 24 px, médio de 25 a 64, grande acima", () => {
-    expect([16, 20, 24].map(desenhoDoTamanho)).toEqual(["pequeno", "pequeno", "pequeno"]);
-    expect([30, 32, 40, 48, 50, 64].map(desenhoDoTamanho)).toEqual(Array(6).fill("medio"));
-    expect([71, 128, 256, 1024].map(desenhoDoTamanho)).toEqual(Array(4).fill("grande"));
+  it("o desenho vem pelo tamanho: o próprio nos pequenos, o médio nos outros até 96 px, o grande acima", () => {
+    expect([16, 20, 24, 30, 32, 36, 40, 48, 60, 64].map(desenhoDoTamanho)).toEqual(Array(10).fill("pequeno"));
+    expect([44, 50, 71, 72, 89, 96].map(desenhoDoTamanho)).toEqual(Array(6).fill("medio"));
+    expect([107, 128, 256, 1024].map(desenhoDoTamanho)).toEqual(Array(4).fill("grande"));
   });
 
   it("R16: o quadrado de mel de cantos redondos, com a colmeia e a abelha em tinta, sem sombra e sem borda", () => {
-    for (const lado of [16, 20, 24, 32, 256]) {
+    for (const lado of [...Object.keys(PEQUENOS).map(Number), 72, 256]) {
       const svg = svgDoTamanho(lado);
-      expect([...new Set([...svg.matchAll(/fill="([^"]+)"/g)].map((m) => m[1]))], String(lado)).toEqual([MEL_DO_ICONE, TINTA]);
+      expect([...new Set([...svg.matchAll(/fill="([^"]+)"/g)].map((m) => m[1]))], String(lado)).toEqual([MEL, TINTA]);
       expect(svg).not.toMatch(/stroke=|filter|opacity/);
       // O quadrado ocupa o quadro inteiro, com o canto de 22% do lado.
       const [, largura, altura, canto] = /<rect width="(\d+)" height="(\d+)" rx="([\d.]+)"/.exec(svg)!;
@@ -80,7 +84,7 @@ describe("o ícone do programa", () => {
   });
 
   it("o grande e o médio levam o desenho da marca inteiro, sem redesenhar, cada um na sua escala", () => {
-    for (const [qual, escala] of [["grande", "0.975"], ["medio", "1.034"]] as const) {
+    for (const [qual, escala] of [["grande", "0.98"], ["medio", "1.039"]] as const) {
       const svg = svgGrandeOuMedio(qual);
       LINHAS_DO_FAVO.forEach((d) => expect(svg).toContain(`<path d="${d}"/>`));
       expect(svg).toContain(`<circle cx="${ABELHA.cx}" cy="${ABELHA.cy}" r="${ABELHA.r}"/>`);
@@ -92,14 +96,42 @@ describe("o ícone do programa", () => {
     }
   });
 
-  it("cada tamanho pequeno tem o seu desenho, na grade dele, com as linhas em pixels inteiros; outro tamanho pequeno é recusado", () => {
-    for (const [lado, svg] of Object.entries(PEQUENOS)) {
+  /** As linhas de um ícone pequeno e a bolinha dele. */
+  const pecas = (svg: string) => ({ linhas: [...svg.matchAll(/<path d="([^"]+)" fill="[^"]+"\/>/g)].map((m) => m[1]), bolinhas: svg.match(/<circle/g)?.length });
+
+  it("os pequenos são o desenho da marca, com cada linha em pixels inteiros; outro tamanho pequeno é recusado", () => {
+    for (const lado of Object.keys(PEQUENOS).map(Number) as (keyof typeof PEQUENOS)[]) {
+      const svg = svgPequeno(lado);
+      expect(svgDoTamanho(lado)).toBe(svg);
       expect(svg).toContain(`width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}"`);
-      const linhas = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
-      expect(linhas).toHaveLength(LINHAS_DO_FAVO.length);
-      linhas.flat().forEach((n) => expect(Number.isInteger(n)).toBe(true));
+      const { linhas, bolinhas } = pecas(svg);
+      expect(bolinhas).toBe(1);
+      expect(linhas.map(comandos)).toEqual(LINHAS_DO_FAVO.map(comandos));
+      const { topo, linha, vao, ponta } = PEQUENOS[lado];
+      linhas.forEach((d, i) => {
+        const b = bordas(d);
+        const comeca = topo + i * (linha + vao);
+        expect(Number.isInteger(comeca) && Number.isInteger(linha)).toBe(true);
+        expect(b.topo, `${lado} px, linha ${i + 1}`).toBeCloseTo(comeca, 2);
+        // Na segunda, o corpo acaba num pixel inteiro, e o pingo, na ponta dele.
+        expect(b.pe, `${lado} px, linha ${i + 1}`).toBeCloseTo(i === 1 ? ponta : comeca + linha, 2);
+        if (i === 1) expect(numeros(d).filter((v, k) => k % 2 === 1 && Math.abs(v - comeca - linha) < 0.005).length).toBeGreaterThan(5);
+      });
     }
     expect(() => svgDoTamanho(18)).toThrow("18 px");
+  });
+
+  it("as medidas do encaixe são as do desenho da marca (se ela mudar, o ícone não fica para trás)", () => {
+    const b = LINHAS_DO_FAVO.map(bordas);
+    ALTURAS.forEach(([de, ate], i) => {
+      expect(b[i].topo).toBeCloseTo(de, 1);
+      if (i !== 1) expect(b[i].pe).toBeCloseTo(ate, 1);
+    });
+    expect(bordas(SEGUNDA_LINHA_SEM_PINGO).pe).toBeCloseTo(ALTURAS[1][1], 1);
+    expect(b[1].pe).toBeCloseTo(FIM_DO_PINGO, 1);
+    const esquerda = Math.min(...b.map((x) => x.esquerda));
+    expect(Math.abs(esquerda - COLMEIA.x)).toBeLessThan(0.5);
+    expect(Math.abs(Math.max(...b.map((x) => x.direita)) - esquerda - COLMEIA.largura)).toBeLessThan(0.5);
   });
 
   it("montarIco e montarIcns guardam o que recebem", () => {
@@ -110,20 +142,29 @@ describe("o ícone do programa", () => {
 });
 
 describe("um mel só", () => {
-  it("os roteiros dos ícones usam o mel dos dois temas e a tinta do claro", () => {
+  it("os roteiros dos ícones usam o mel do tema, igual nos dois, e a tinta do claro", () => {
     expect(MEL).toBe(doClaro("mel"));
-    expect(MEL_DO_ICONE).toBe(doEscuro("mel"));
-    expect(MEL_DO_ICONE).not.toBe(MEL);
+    expect(MEL).toBe(doEscuro("mel"));
     expect(TINTA).toBe(doClaro("logo"));
   });
 
-  it("o ícone do .apud: a folha clara com a dobra, a borda, o favo de mel e a abelha de tinta, também em 16 px", () => {
-    expect([FOLHA_DO_TRABALHO, DOBRA, BORDA]).toEqual(["#fffdf7", "#f4f2ea", "#a39b86"]);
-    for (const svg of [OPCAO_A, OPCAO_A_16]) {
+  it("o ícone do .apud: a folha clara com a dobra, a borda, o favo de mel e a abelha de tinta, também nos pequenos", () => {
+    expect([FOLHA_DO_TRABALHO, DOBRA, BORDA]).toEqual(["#fffdf7", "#f6eedd", "#b09a7c"]);
+    for (const svg of [OPCAO_A, OPCAO_A_16, folhaPequena(20), folhaPequena(24), folhaPequena(32)]) {
       for (const cor of [FOLHA_DO_TRABALHO, DOBRA, MEL, TINTA]) expect(svg).toContain(`fill="${cor}"`);
       expect(svg).toContain(`stroke="${BORDA}"`);
       expect(svg.toLowerCase()).not.toMatch(/#1248d2|#8eabff|#262626/);
     }
+  });
+
+  it("R16c: 20, 24 e 32 px têm a colmeia da marca inteira, em pixels inteiros; 16 px tem desenho próprio, e os outros usam a folha grande", () => {
+    for (const lado of [20, 24, 32]) {
+      const linhas = [...trabalhoDoTamanho(lado).matchAll(new RegExp(`<path d="([^"]+)" fill="${MEL}"/>`, "g"))].map((m) => m[1]);
+      expect(linhas.map(comandos)).toEqual(LINHAS_DO_FAVO.map(comandos));
+      linhas.forEach((d) => expect(bordas(d).topo % 1).toBeCloseTo(0, 2));
+    }
+    expect(trabalhoDoTamanho(16)).toBe(OPCAO_A_16);
+    for (const lado of [40, 48, 64, 96, 128, 256]) expect(trabalhoDoTamanho(lado)).toBe(OPCAO_A);
   });
 
   it("o ícone do .apud gravado tem de 16 a 256 px", () => {

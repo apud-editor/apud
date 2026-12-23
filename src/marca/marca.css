@@ -1,4 +1,4 @@
-/* Marca do Apud, kit v4, "a colmeia que pinga" (componentes em Marca.tsx; regras em documentos/consulta/v2-marca-revisao.md).
+/* Marca do Apud, kit v5, "a colmeia que pinga" no desenho do Francisco (componentes em Marca.tsx; regras em documentos/consulta/v2-marca-revisao.md).
    Todas as classes começam com "mk-" para não esbarrar nas de outras telas.
 
    Cores (etapa 10, o kit "tinta e mel"): o favo em mel (`--mel`); o nome e a
@@ -12,9 +12,9 @@
   color: var(--logo); /* o nome usa currentColor */
 }
 
-/* A palavra "editor" embaixo do nome (R12b): na cor do texto de apoio, nunca em mel. */
+/* A palavra "editor" embaixo do nome (R12b): numa cor só dela (R16c), nunca em mel. */
 .mk-editor {
-  fill: var(--texto-2);
+  fill: var(--logo-2);
 }
 
 .mk-linha {
@@ -33,17 +33,18 @@
    um ponto final, com um quique. Ao sair, tudo volta a ser colmeia. O corpo das linhas
    só muda de largura, nunca de altura (viraria um equalizador de som); a única exceção
    é o pingo da segunda. Cada linha traz a sua forma de página em --mk-pagina (Marca.tsx).
+   A segunda linha se mexe por código, nos mesmos tempos (`seguirOGatilho`, Marca.tsx): na volta
+   ela fecha reta, e só então o mel entra, da esquerda para a direita (R16c).
 
    A ordem existe para a abelha nunca encostar nas linhas: na ida, ela sai primeiro e a
    terceira linha, que cresce por cima dela, só começa 0,22 s depois; na volta, a terceira
    recua primeiro, e a abelha sai 0,2 s depois. */
 /* Só para quem não pediu menos movimento (src/tema/movimento.ts). Quem pediu vê a colmeia parada,
    pronta, com a abelha no lugar (nada disto vale para ele). */
-:where(html:not([data-movimento="reduzido"])) .mk-linha {
+:where(html:not([data-movimento="reduzido"])) .mk-linha:not(.mk-linha-2) {
   transition: d 0.45s ease-in-out var(--volta, 0s);
 }
-.mk-linha-1,
-.mk-linha-2 { --volta: 0.09s; }
+.mk-linha-1 { --volta: 0.09s; }
 .mk-linha-3 { --ida: 0.22s; }
 .mk-linha-4 { --volta: 0.15s; }
 :where(html:not([data-movimento="reduzido"])) .mk-abelha {
@@ -51,8 +52,8 @@
     translate 0.42s ease-in-out 0.2s,
     scale 0.42s ease-in-out 0.2s;
 }
-:where(html:not([data-movimento="reduzido"])) .mk-gatilho:hover .mk-linha,
-:where(html:not([data-movimento="reduzido"])) .mk-gatilho:focus-visible .mk-linha {
+:where(html:not([data-movimento="reduzido"])) .mk-gatilho:hover .mk-linha:not(.mk-linha-2),
+:where(html:not([data-movimento="reduzido"])) .mk-gatilho:focus-visible .mk-linha:not(.mk-linha-2) {
   d: var(--mk-pagina);
   transition-delay: var(--ida, 0s);
 }

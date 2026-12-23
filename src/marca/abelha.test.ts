@@ -1,5 +1,5 @@
 // A abelha na interface (0d-2): o favo se escrevendo (Prévia, botão do PDF), o mel
-// pingando (as outras esperas com espaço, R16), o ponto ao lado do "Salvo" e o favo apagado das telas vazias. Confere o desenho,
+// pingando (as outras esperas com espaço, R16; o movimento do kit v5, R16c), o ponto ao lado do "Salvo" e o favo apagado das telas vazias. Confere o desenho,
 // os estados e as regras do kit (documentos/consulta/v2-marca-revisao.md): a abelha é
 // sempre o ponto, de tinta junto do favo e de mel sozinha (etapa 10, o kit "tinta e
 // mel"), sem pisca, tremor, giro nem linhas subindo e descendo, e parada para quem
@@ -9,8 +9,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { ACELERAR_AO_TERMINAR, FINAL_CURTO, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, AbelhaDaEspera, FIM_DO_MEL, MEL, MelPingando, PASSO_DA_ABELHA, PINGO, PULSO_DAS_PALAVRAS, RECUO, TRANCO, linhaComPingo, misturarCaminhos, pingoNoCiclo, terminarAEscrita, terminarAsPalavras, terminarOMel } from "./Marca";
+import { ACELERAR_AO_TERMINAR, FINAL_CURTO, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, AbelhaDaEspera, MEL, MelPingando, PASSO_DA_ABELHA, CHEGADA_DO_MEL, FIM_DO_MEL, PASSOS_DO_MEL, PULSO_DAS_PALAVRAS, RECUO, TRANCO, misturarCaminhos, pingar, quadrosDaCor, quadrosDaGota, quadrosDoMel, quadrosDoPingo, terminarAEscrita, terminarAsPalavras, terminarOMel } from "./Marca";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, SEGUNDA_LINHA_SEM_PINGO } from "./desenho";
+import { bordas, distancia } from "./medir-no-teste";
+import { melChegando } from "./mel";
 import { Situacao } from "../telas/TelaDoTrabalho";
 import { comMovimentoReduzido } from "../tema/movimento-css";
 
@@ -64,10 +66,11 @@ describe("o favo se escrevendo (carregando)", () => {
     // Na página, a abelha fica um ponto à frente da escrita (sem encostar nela)
     // e termina logo depois da última linha, onde fica a abelha da página.
     const xs = passosDaAbelha().map((p) => p.x);
-    const vao = 69;
+    const vao = 67.1;
     expect(vao).toBeGreaterThan(ABELHA.r * ABELHA_NA_PAGINA.escala);
-    expect(xs[1]).toBeCloseTo(834 + vao - ABELHA.cx, 0);
-    expect(xs[2]).toBeCloseTo(190 + vao - ABELHA.cx, 0);
+    expect(xs[0]).toBeCloseTo(bordas(LINHAS_DA_PAGINA[0]).esquerda + vao - ABELHA.cx, 0);
+    expect(xs[1]).toBeCloseTo(bordas(LINHAS_DA_PAGINA[0]).direita + vao - ABELHA.cx, 0);
+    expect(xs[2]).toBeCloseTo(bordas(LINHAS_DA_PAGINA[1]).esquerda + vao - ABELHA.cx, 0);
     expect(xs[xs.length - 1]).toBeCloseTo(ABELHA_NA_PAGINA.cx - ABELHA.cx, 0);
   });
 
@@ -81,10 +84,9 @@ describe("o favo se escrevendo (carregando)", () => {
     expect(passos[0].y).toBeLessThan(-500);
   });
 
-  it("as únicas repetições do arquivo são a abelha do carregando respirando, o mel pingando e as palavrinhas das esperas pequenas", () => {
-    // A respiração + o pingo e a abelha dele + as três palavrinhas e a abelha delas.
-    expect(conta(css, "infinite")).toBe(7);
-    expect(conta(css, "1.8s linear infinite")).toBe(2);
+  it("as únicas repetições do arquivo são a abelha do carregando respirando e as palavrinhas das esperas pequenas", () => {
+    // A respiração + as três palavrinhas e a abelha delas. (O mel pingando se repete por código: `pingar`.)
+    expect(conta(css, "infinite")).toBe(5);
     expect(conta(css, "1.35s linear infinite")).toBe(4);
     expect(css).toMatch(/mk-respira 1\.9s ease-in-out 1\.68s infinite/);
     expect(css).toMatch(/@keyframes mk-respira\s*\{[^}]*\}[^}]*scale: calc\(var\(--mk-escala\) \* 1\.16\)/s);
@@ -121,11 +123,12 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
     expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 0)).toBe("M0 10 L20 10Z");
     expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 1)).toBe("M10 10 L10 10Z");
     expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 0.5)).toBe("M5 10 L15 10Z");
-    // As linhas da página e do favo têm os mesmos y: o recuo só muda a largura.
+    // O alto e o pé da página e do favo são os mesmos: o recuo só muda a largura.
     // (A segunda se encaixa primeiro na forma sem o pingo.)
     LINHAS_DA_PAGINA.forEach((p, i) => {
-      const ys = (c: string) => (c.match(/-?\d+(?:\.\d+)?/g) ?? []).filter((_, k) => k % 2 === 1).map(Number);
-      ys(misturarCaminhos(p, alvo(i), 1 - RECUO)).forEach((y, k) => expect(y).toBeCloseTo(ys(alvo(i))[k], 1));
+      const [recuo, favo] = [bordas(misturarCaminhos(p, alvo(i), 1 - RECUO)), bordas(alvo(i))];
+      expect(recuo.topo).toBeCloseTo(favo.topo, 1);
+      expect(recuo.pe).toBeCloseTo(favo.pe, 1);
     });
   });
 
@@ -160,12 +163,15 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
       }
     });
     expect((linhas[0].opcoes.duration as number) - (linhas[ultima].opcoes.duration as number)).toBe(ultima * ONDA);
-    // O mel só desce quando a onda da segunda linha acaba: passa um fio do ponto e assenta no favo.
+    // O mel só chega quando a onda da segunda linha acaba, e corre da esquerda para a direita (`melChegando`).
     const [, pingo] = feitas.filter((f) => f.classe === "linha 1");
     expect(pingo.opcoes.delay).toBe(PAUSA_ANTES + (linhas[1].opcoes.duration as number));
     expect((pingo.opcoes.delay as number) - PAUSA_ANTES - ATRACAO).toBe(210); // 0,2 s depois da batida
-    expect(pingo.opcoes.duration).toBe(PINGO.descer + PINGO.assentar);
-    expect(pingo.quadros.map((q) => q.d)).toEqual([SEGUNDA_LINHA_SEM_PINGO, linhaComPingo(1.07), LINHAS_DO_FAVO[1]].map((d) => `path("${d}")`));
+    expect(pingo.opcoes.duration).toBe(CHEGADA_DO_MEL);
+    expect(CHEGADA_DO_MEL).toBe(950);
+    expect(pingo.quadros).toEqual(quadrosDoMel(melChegando));
+    expect(pingo.quadros).toHaveLength(PASSOS_DO_MEL + 1);
+    expect(pingo.quadros.at(-1)!.d).toBe(`path("${LINHAS_DO_FAVO[1]}")`);
     expect(feitas.filter((f) => f.classe.startsWith("linha"))).toHaveLength(LINHAS_DO_FAVO.length + 1);
     const [anda, carga, cresce, mola] = feitas.filter((f) => f.classe === "abelha");
     expect(anda.quadros[0].translate).toBe(PASSO_DA_ABELHA);
@@ -180,7 +186,7 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
     expect((carga.opcoes.delay as number) + (carga.opcoes.duration as number)).toBe(PAUSA_ANTES);
     expect(mola.opcoes.delay).toBe(PAUSA_ANTES + ATRACAO);
     expect(mola.quadros.map((q) => q.scale)).toEqual(MOLA_DA_ABELHA.map(([, e]) => e));
-    expect(MOLA_DA_ABELHA.map(([, e]) => e)).toEqual([0.85, 1.28, 0.95, 1.03, 1]);
+    expect(MOLA_DA_ABELHA.map(([, e]) => e)).toEqual([0.85, 1.2, 0.95, 1.03, 1]);
     // A colmeia fica à vista um instante antes do aviso.
     expect(avisou).toBe(false);
     await vi.advanceTimersByTimeAsync(COLMEIA_A_VISTA);
@@ -206,6 +212,8 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
     // O encaixe inteiro, depois da página acabada, cabe em meio segundo.
     const maior = Math.max(...feitas.map((f) => ((f.opcoes.delay as number) ?? 0) + (f.opcoes.duration as number)));
     expect(maior / FINAL_CURTO.ritmoDoEncaixe + FINAL_CURTO.colmeiaAVista).toBeLessThan(400);
+    // O mel leva ali o mesmo tempo que o pingo levava antes (110 + 45 ms).
+    expect(feitas.filter((f) => f.classe === "linha 1")[1].opcoes.duration).toBe(155);
     // Com a página acabada depressa, o final não passa do que era antes do pingo (2,02 s de escrita e 0,46 s de encaixe).
     const final = (escrita: number, encaixe: number) => escrita / FINAL_CURTO.acelerar + encaixe / FINAL_CURTO.ritmoDoEncaixe + FINAL_CURTO.colmeiaAVista;
     expect(final(1600, maior)).toBeLessThanOrEqual(final(2020, 460));
@@ -245,34 +253,90 @@ describe("o mel pingando (R16)", () => {
     expect(Number(/width:([\d.]+)px/.exec(html)![1])).toBeCloseTo((64 * CAIXA_DO_FAVO.largura) / CAIXA_DO_FAVO.altura, 0);
   });
 
-  it("o pingo vai de 12% a 100% e volta, no mesmo desenho", () => {
-    expect(linhaComPingo(0)).toBe(misturarCaminhos(SEGUNDA_LINHA_SEM_PINGO, SEGUNDA_LINHA_SEM_PINGO, 0));
-    expect(linhaComPingo(1)).toBe(misturarCaminhos(LINHAS_DO_FAVO[1], LINHAS_DO_FAVO[1], 0));
-    expect(html).toContain(`--mk-pingo-minimo:path(&quot;${linhaComPingo(MEL.minimo)}&quot;)`);
-    expect(html).toContain(`--mk-pingo-cheio:path(&quot;${LINHAS_DO_FAVO[1]}&quot;)`);
-    expect([0, 0.4, 0.56, 0.9].map(pingoNoCiclo)).toEqual([0.12, 1, 0.12, 0.12]);
+  /** O valor de um número dos quadros num momento da animação (0 a 1), como o navegador faz: mistura os dois quadros vizinhos. */
+  const suave = (x: number) => {
+    // cubic-bezier(0.42, 0, 0.58, 1), o ease-in-out do CSS.
+    let [a, b] = [0, 1];
+    for (let k = 0; k < 30; k++) {
+      const s = (a + b) / 2;
+      if (3 * (1 - s) ** 2 * s * 0.42 + 3 * (1 - s) * s ** 2 * 0.58 + s ** 3 < x) a = s;
+      else b = s;
+    }
+    return 3 * (1 - a) * a ** 2 + a ** 3;
+  };
+  function quadroEm(quadros: Keyframe[], x: number): Record<string, string> {
+    const com = quadros.map((q, k) => ({ ...q, offset: q.offset ?? k / (quadros.length - 1) }));
+    const i = Math.max(1, com.findIndex((q, k) => k > 0 && q.offset! >= x && q.offset! > com[k - 1].offset!));
+    const [de, ate] = [com[i - 1], com[i]];
+    const parte = Math.max(0, Math.min(1, (x - de.offset!) / (ate.offset! - de.offset!)));
+    const t = de.easing === "ease-in-out" ? suave(parte) : parte;
+    return Object.fromEntries(Object.keys(ate).filter((n) => ["d", "translate", "scale"].includes(n)).map((n) => [n, misturarFino(String((de as Keyframe)[n]), String((ate as Keyframe)[n]), t)]));
+  }
+  /** Como `misturarCaminhos`, sem arredondar. */
+  const misturarFino = (de: string, para: string, t: number) => {
+    const ns = para.match(/-?\d+(?:\.\d+)?/g)!;
+    let i = 0;
+    return de.replace(/-?\d+(?:\.\d+)?/g, (n) => String(Number(n) + (Number(ns[i++]) - Number(n)) * t));
+  };
+  const semPath = (d: string) => d.slice(6, -2);
+  /** A folga entre a abelha (ou a gota) e a linha que pinga: negativa quando estão juntas. Fica no centro, então basta a vertical. */
+  const folga = (abelha: { translate: string; scale: string }, d: string) => {
+    const [, y] = abelha.translate.match(/-?[\d.]+(?:e-?\d+)?/g)!.map(Number);
+    const [, sy] = abelha.scale.split(" ").map(Number);
+    return ABELHA.cy + y - ABELHA.r * sy - bordas(d).pe;
+  };
+
+  it("uma volta de 2 s: o pingo entra até 1,03 s, recolhe inteiro até 1,32 s e a linha fica reta", () => {
+    expect(MEL).toEqual({ ciclo: 2000, sumiu: 720, solta: 1010, entrou: 1030, recolheu: 1320, virou: 1980 });
+    const q = quadrosDoPingo();
+    q.forEach((x, k) => k && expect(x.offset!).toBeGreaterThanOrEqual(q[k - 1].offset!));
+    const pe = (ms: number) => bordas(semPath(quadroEm(q, ms / 2000).d)).pe;
+    expect(pe(0)).toBeCloseTo(476, 0);
+    expect(pe(1030)).toBeCloseTo(665.1, 1);
+    expect(q.find((x) => Math.abs(x.offset! - 0.515) < 1e-9)!.d).toBe(`path("${LINHAS_DO_FAVO[1]}")`);
+    for (const ms of [1320, 1600, 2000]) expect(pe(ms), String(ms)).toBeCloseTo(476, 0);
   });
 
-  it("os momentos do ciclo no CSS são os do código, e a gota sai de mel e chega da cor da abelha", () => {
-    const bloco = (nome: string) => css.slice(css.indexOf(`@keyframes ${nome} {`), css.indexOf("\n}", css.indexOf(`@keyframes ${nome} {`)));
-    expect(css).toContain(`mk-m-pingo ${MEL.ciclo / 1000}s linear infinite`);
-    expect(css).toContain(`mk-m-abelha ${MEL.ciclo / 1000}s linear infinite`);
-    const pct = (v: number) => `${Math.round(v * 100)}% {`;
-    expect(bloco("mk-m-pingo")).toContain(pct(MEL.cheio));
-    expect(bloco("mk-m-pingo")).toContain(`${Math.round(MEL.vazio * 100)}%,`);
-    const quadro = (v: number) => bloco("mk-m-abelha").split(pct(v))[1].split("}")[0];
-    expect(quadro(MEL.nasce)).toMatch(/translate: 0 -236px;\s*scale: 0\.72 0\.72;\s*fill: var\(--mel\);/);
-    expect(quadro(MEL.chega)).toMatch(/translate: 0 0;\s*scale: 1 1;\s*fill: var\(--logo\);/);
+  it("a abelha encolhe até sumir em 0,72 s; a gota sai do pingo em 1,01 s, de mel, e em 1,98 s é a abelha", () => {
+    const q = quadrosDaGota();
+    q.forEach((x, k) => k && expect(x.offset!).toBeGreaterThanOrEqual(q[k - 1].offset!));
+    expect(q[0]).toMatchObject({ offset: 0, translate: "0px 0.00px", scale: "1.0000 1.0000", easing: "ease-in-out" });
+    expect(q[1]).toMatchObject({ offset: 0.36, scale: "0.0000 0.0000" });
+    expect(q[3]).toMatchObject({ offset: 0.505, translate: "0px -192.40px", scale: "1.1950 1.1950" });
+    expect(q.at(-2)).toMatchObject({ offset: 0.99, translate: "0px 0.00px", scale: "1.0000 1.0000" });
+    const cor = quadrosDaCor();
+    cor.forEach((x, k) => k && expect(x.offset!).toBeGreaterThanOrEqual(cor[k - 1].offset!));
+    expect(cor.map((x) => x.fill)).toEqual(["var(--logo)", "var(--logo)", "var(--mel)", "var(--mel)", "var(--logo)", "var(--logo)"]);
+    expect(cor[2].offset).toBeCloseTo(0.505, 6);
   });
 
-  /** Um desenho de mentira, parado em `momento` do ciclo. */
+  it("depois que se solta, a gota nunca mais encosta no pingo", () => {
+    const [pingo, gota] = [quadrosDoPingo(), quadrosDaGota()];
+    let solta = false;
+    for (let ms = MEL.solta + 1; ms <= MEL.ciclo; ms += 5) {
+      const f = folga(quadroEm(gota, ms / 2000) as never, semPath(quadroEm(pingo, ms / 2000).d));
+      if (f > 0) solta = true;
+      else expect(solta, String(ms)).toBe(false);
+    }
+    expect(solta).toBe(true);
+  });
+
+  /** Um desenho de mentira, parado em `momento` ms da terceira volta. */
   function falso(momento: number) {
-    const feitas: { classe: string; quadros: Keyframe[]; ms: number }[] = [];
-    const doCiclo = [0, 1].map(() => ({ pausada: false, effect: { getComputedTiming: () => ({ progress: momento }) }, pause() { this.pausada = true; } }));
+    const feitas: { classe: string; quadros: Keyframe[]; ms: number; espera: number }[] = [];
+    const doCiclo = [0, 1, 2].map(() => ({
+      pausada: false,
+      ritmo: 1,
+      tempo: {} as OptionalEffectTiming,
+      finished: Promise.resolve(),
+      effect: { getComputedTiming: () => ({ progress: momento / MEL.ciclo, currentIteration: 2 }), updateTiming: (t: OptionalEffectTiming) => void doCiclo.forEach((a) => (a.tempo = t)) },
+      pause() { this.pausada = true; },
+      updatePlaybackRate(r: number) { this.ritmo = r; },
+    }));
     const desenho = {
       getAnimations: () => doCiclo as unknown as Animation[],
       querySelectorAll: (classe: string) => [
-        { animate: (quadros: Keyframe[], o: KeyframeAnimationOptions) => (feitas.push({ classe, quadros, ms: o.duration as number }), { finished: Promise.resolve() } as unknown as Animation) },
+        { animate: (quadros: Keyframe[], o: KeyframeAnimationOptions) => (feitas.push({ classe, quadros, ms: o.duration as number, espera: (o.delay as number) ?? 0 }), { finished: Promise.resolve() } as unknown as Animation) },
       ],
     };
     return { desenho, feitas, doCiclo };
@@ -283,34 +347,77 @@ describe("o mel pingando (R16)", () => {
     return f;
   };
 
-  it("quando a espera acaba com a gota no ar, ela termina de cair em até 0,3 s, o pingo desce e fica, a abelha dá um pulso e avisa", async () => {
-    const { feitas, doCiclo } = await acabar(0.4);
-    doCiclo.forEach((a) => expect(a.pausada).toBe(true));
-    expect(feitas.map((f) => f.classe)).toEqual([".mk-m-abelha", ".mk-m-pingo", ".mk-m-abelha"]);
-    expect(feitas[0].ms).toBe(FIM_DO_MEL.gota);
-    expect(feitas[0].quadros.at(-1)).toMatchObject({ translate: "0px 0px", scale: "1 1", fill: "var(--logo)" });
-    expect(feitas[1].quadros.at(-1)!.d).toBe(`path("${LINHAS_DO_FAVO[1]}")`);
-    expect(feitas[2].quadros.map((q) => q.scale)).toEqual(["1.16 1.16", "1 1"]);
-    expect(feitas[2].ms).toBe(300);
-    // Quase no chão, ela só leva o que falta.
-    expect((await acabar(0.6)).feitas[0].ms).toBeCloseTo(18, 0);
+  it("pingar: três animações sem fim, de 2 s, e parar cancela as três", () => {
+    const feitas: KeyframeAnimationOptions[] = [];
+    let canceladas = 0;
+    const peca = { animate: (_: Keyframe[], o: KeyframeAnimationOptions) => (feitas.push(o), { cancel: () => canceladas++ } as unknown as Animation) };
+    const parar = pingar({ querySelectorAll: () => [peca] });
+    expect(feitas).toEqual(Array(3).fill({ duration: 2000, iterations: Infinity }));
+    parar();
+    expect(canceladas).toBe(3);
   });
 
-  it("sem gota no ar, só o pingo e o pulso; nada passa de 0,9 s", async () => {
-    for (const momento of [0, 0.2, 0.35, 0.61, 0.9]) {
-      const { feitas } = await acabar(momento);
-      expect(feitas.map((f) => f.classe), String(momento)).toEqual([".mk-m-pingo", ".mk-m-abelha"]);
+  it("quando a espera acaba antes de a gota sair, o pingo segue de onde está até ficar pronto, a abelha volta a crescer, dá um pulso e avisa", async () => {
+    for (const momento of [0, 300, 700, 900, 1000]) {
+      const { feitas, doCiclo } = await acabar(momento);
+      doCiclo.forEach((a) => expect(a.pausada).toBe(true));
+      const [pingo, cresce, pulso] = feitas;
+      expect(feitas.map((f) => f.classe)).toEqual([".mk-m-pingo", ".mk-m-abelha", ".mk-m-abelha"]);
+      // Do mesmo desenho em que parou, sem pular.
+      const parado = bordas(semPath(quadroEm(quadrosDoPingo(), momento / 2000).d)).pe;
+      expect(Math.abs(bordas(semPath(String(pingo.quadros[0].d))).pe - parado), String(momento)).toBeLessThan(1);
+      expect(pingo.quadros.at(-1)!.d).toBe(`path("${LINHAS_DO_FAVO[1]}")`);
+      expect(pingo.ms).toBeLessThanOrEqual(FIM_DO_MEL.pingo);
+      expect(FIM_DO_MEL.pingo).toBe(450);
+      expect(cresce.quadros).toEqual([{ scale: "1 1" }]);
+      expect(pulso.quadros.map((q) => q.scale)).toEqual(["1.16 1.16", "1 1"]);
+      expect(pulso.ms).toBe(300);
     }
-    for (let m = 0; m < 1; m += 0.02) expect((await acabar(m)).feitas.reduce((s, f) => s + f.ms, 0)).toBeLessThanOrEqual(900);
+  });
+
+  it("quando a gota já saiu, ela acaba de cair, o pingo acaba de recolher e entra de novo, sem encostar nela", async () => {
+    for (let momento = MEL.solta + 1; momento < MEL.ciclo; momento += 15) {
+      const { feitas, doCiclo } = await acabar(momento);
+      expect(feitas.map((f) => f.classe)).toEqual([".mk-m-pingo", ".mk-m-abelha"]);
+      const { ritmo, tempo, pausada } = doCiclo[0];
+      expect(pausada).toBe(false);
+      // A volta de agora é a última.
+      expect(tempo).toEqual({ iterations: 3, fill: "forwards" });
+      expect(ritmo).toBeGreaterThanOrEqual(1);
+      expect(ritmo).toBeLessThan(1.15);
+      const [entra] = feitas;
+      expect(entra.ms).toBe(450);
+      let solta = false;
+      for (let ms = 0; ms <= 1000; ms += 20) {
+        const noCiclo = Math.min(1, (momento + ms * ritmo) / 2000);
+        const d = ms < entra.espera ? quadroEm(quadrosDoPingo(), noCiclo).d : quadroEm(entra.quadros, Math.min(1, (ms - entra.espera) / entra.ms)).d;
+        const f = folga(quadroEm(quadrosDaGota(), noCiclo) as never, semPath(d));
+        if (f > 0) solta = true;
+        else expect(solta, `${momento} + ${ms}`).toBe(false);
+      }
+    }
+  });
+
+  it("o fim inteiro cabe em 1,2 s, em qualquer momento", async () => {
+    for (let momento = 0; momento < MEL.ciclo; momento += 10) {
+      const { feitas, doCiclo } = await acabar(momento);
+      const pulso = feitas.pop()!;
+      const volta = doCiclo[0].pausada ? 0 : (MEL.ciclo - momento) / doCiclo[0].ritmo;
+      expect(Math.max(volta, ...feitas.map((f) => f.espera + f.ms)) + pulso.ms, String(momento)).toBeLessThanOrEqual(1200.001);
+    }
+  });
+
+  it("no lugar, a abelha fica longe do pingo e das outras linhas", () => {
+    for (const d of LINHAS_DO_FAVO) expect(distancia([ABELHA.cx, ABELHA.cy], d) - ABELHA.r).toBeGreaterThan(30);
   });
 
   it("para quem pediu menos movimento, avisa na hora; e se a tela sai no meio, não avisa", async () => {
     let avisou = 0;
-    const { desenho, feitas } = falso(0.5);
+    const { desenho, feitas } = falso(1000);
     terminarOMel(desenho, true, () => avisou++);
     expect(avisou).toBe(1);
     expect(feitas).toHaveLength(0);
-    terminarOMel(falso(0.5).desenho, false, () => avisou++)();
+    terminarOMel(falso(1000).desenho, false, () => avisou++)();
     await new Promise((r) => setTimeout(r, 0));
     expect(avisou).toBe(1);
   });
@@ -376,8 +483,8 @@ describe("as regras do kit para a abelha na interface", () => {
     expect(css).not.toMatch(/scaleY|translateY|rotate|blink|shake|skew/);
     // Os únicos `scale` são os da abelha (o ponto e a respiração); as linhas só usam clip-path e `d`.
     expect(css).not.toMatch(/\.mk-[em]-linha[^}]*scale/);
-    // No mel pingando, só a linha do pingo tem animação.
-    expect(css).not.toMatch(/\.mk-m-linha[^}]*animation/);
+    // No mel pingando, só a linha do pingo se mexe, e por código.
+    expect(css).not.toMatch(/\.mk-m-(linha|pingo)[^}]*animation/);
   });
 
   it("as cores vêm do tema, nunca uma cor fixa nem outro amarelo (e nenhuma regra do botão .btn de antes da reforma)", () => {

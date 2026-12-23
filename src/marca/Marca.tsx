@@ -1,15 +1,17 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { semMovimento } from "../tema/movimento";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DE_EDITOR, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL, PE_DE_EDITOR, SEGUNDA_LINHA_SEM_PINGO } from "./desenho";
+import { gota, GOTA_CHEGA, melChegando, melEntrando, melRecolhendo } from "./mel";
 
 /**
- * Marca do Apud (kit v4, "a colmeia que pinga", R16) em SVG "de verdade" (não
+ * Marca do Apud (kit v5, "a colmeia que pinga" no desenho do Francisco, R16c) em SVG "de verdade" (não
  * imagem): as cores vêm do tema e cada linha do favo é uma peça separada, para a
  * animação "a colmeia vira página" (marca.css, classes `mk-*`): enquanto o mouse
  * está em cima, as linhas se alinham num parágrafo (`LINHAS_DA_PAGINA`), o pingo
  * se recolhe e a abelha vai, menor, para o fim da última; ao sair, tudo volta a
- * ser colmeia.
+ * ser colmeia, e o mel entra por último, da esquerda para a direita (a segunda
+ * linha se mexe por código: `seguirOGatilho`).
  *
  * - `Logo`: a versão horizontal, o favo e o nome "apud" (o alto da tela de
  *   início e a janela "Sobre o Apud Editor"). O nome é desenho, nunca texto
@@ -20,7 +22,7 @@ import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DE_EDITOR, LETRAS_DO_NO
  *
  * Cores (etapa 10, o kit "tinta e mel"): favo em mel (`--mel`); nome e
  * abelha, junto do favo, na cor da logo (tinta; branco no escuro); a palavra
- * "editor", na cor do texto de apoio (`--texto-2`).
+ * "editor", na cor dela (`--logo-2`).
  *
  * A animação acontece quando o elemento de fora com a classe `mk-gatilho`
  * recebe o mouse ou o foco do teclado, e não acontece para quem pediu menos
@@ -37,13 +39,95 @@ type PropsDaMarca = {
 /** Quanto a abelha anda do lugar dela no favo até o fim da página (um `translate` do CSS). */
 export const PASSO_DA_ABELHA = `${(ABELHA_NA_PAGINA.cx - ABELHA.cx).toFixed(1)}px ${(ABELHA_NA_PAGINA.cy - ABELHA.cy).toFixed(1)}px`;
 
+const ACELERA = "cubic-bezier(0.5, 0, 0.75, 0)";
+const FREIA = "cubic-bezier(0.33, 1, 0.68, 1)";
+const SUAVE = "cubic-bezier(0.65, 0, 0.35, 1)";
+
+/** A segunda linha do favo é a que pinga. */
+const LINHA_QUE_PINGA = 1;
+
+/** Em quantos passos de tempo igual o movimento do mel é desenhado; entre dois passos, o navegador mistura os números. */
+export const PASSOS_DO_MEL = 30;
+
+const caminho = (d: string) => `path("${d}")`;
+
+/** Os quadros do mel: a forma `mel(t)` em passos de tempo igual, de t = `de` a t = `ate` (1 é o fim do movimento). */
+export function quadrosDoMel(mel: (t: number) => string, de = 0, ate = 1): Keyframe[] {
+  return Array.from({ length: PASSOS_DO_MEL + 1 }, (_, k) => ({ d: caminho(mel(k === PASSOS_DO_MEL ? ate : de + ((ate - de) * k) / PASSOS_DO_MEL)) })) as Keyframe[];
+}
+
+/**
+ * Os tempos (ms) da segunda linha quando o mouse entra e sai do logo. Os da ida e da volta são os das outras
+ * linhas (marca.css); na volta, ela fecha reta, e só então o mel entra.
+ */
+export const LINHA_NO_GATILHO = { duracao: 450, atrasoDaVolta: 90, mel: 630 };
+
+/** O mínimo da segunda linha que `moverALinha` usa (dá para testar sem navegador). */
+export interface LinhaQueSeMove {
+  animate(quadros: Keyframe[], opcoes: KeyframeAnimationOptions): Animation;
+}
+
+/**
+ * Leva a segunda linha, de onde ela está (`agora`), para a página ou de volta para a colmeia. As animações de antes
+ * (`antes`) só param depois de a nova saber de onde sair: nada pula, mesmo se o mouse entrar e sair no meio do caminho.
+ */
+export function moverALinha(linha: LinhaQueSeMove, paraPagina: boolean, agora: string, antes: Animation[] = []): Animation[] {
+  antes.forEach((a) => a.cancel());
+  const { duracao, atrasoDaVolta, mel } = LINHA_NO_GATILHO;
+  if (paraPagina) return [linha.animate([{ d: agora }, { d: caminho(LINHAS_DA_PAGINA[LINHA_QUE_PINGA]) }] as Keyframe[], { duration: duracao, easing: "ease-in-out", fill: "both" })];
+  return [
+    linha.animate([{ d: agora }, { d: caminho(SEGUNDA_LINHA_SEM_PINGO) }] as Keyframe[], { duration: duracao, delay: atrasoDaVolta, easing: "ease-in-out", fill: "both" }),
+    linha.animate(quadrosDoMel(melEntrando), { duration: mel, delay: atrasoDaVolta + duracao, fill: "forwards" }),
+  ];
+}
+
+/**
+ * A segunda linha acompanha as outras por código, porque o caminho do mel tem passos demais para o CSS. O sinal é o
+ * começo da transição da primeira linha (marca.css): assim as duas mudam pelo mesmo motivo (o mouse ou o teclado), e
+ * quem pediu menos movimento, que não tem transição nenhuma, não tem movimento aqui também.
+ */
+function seguirOGatilho(linha: SVGPathElement): () => void {
+  const gatilho = linha.closest(".mk-gatilho");
+  const desenho = linha.ownerSVGElement;
+  if (!gatilho || !desenho || typeof linha.animate !== "function") return () => {};
+  let feitas: Animation[] = [];
+  const ligado = () => gatilho.matches(":hover, :focus-visible");
+  let naPagina = false;
+  const mover = (agora: string) => {
+    naPagina = ligado();
+    const novas = moverALinha(linha, naPagina, agora, feitas);
+    feitas = novas;
+    if (naPagina) return;
+    // O mel chegou: o desenho parado é o mesmo do último quadro.
+    void novas[novas.length - 1].finished.then(() => novas.forEach((a) => a.cancel())).catch(() => undefined);
+  };
+  const aoMudar = (e: Event) => {
+    const { propertyName, target } = e as TransitionEvent;
+    if (propertyName !== "d" || !(target as Element).classList.contains("mk-linha-1") || ligado() === naPagina) return;
+    mover(getComputedStyle(linha).getPropertyValue("d"));
+  };
+  // O desenho nasceu com o mouse já em cima: as outras linhas nascem página, sem transição, e a segunda também.
+  if (ligado() && !semMovimento()) mover(caminho(LINHAS_DA_PAGINA[LINHA_QUE_PINGA]));
+  // `transitioncancel`: o mouse saiu antes de a primeira linha chegar a se mexer, e não há transição de volta.
+  desenho.addEventListener("transitionrun", aoMudar);
+  desenho.addEventListener("transitioncancel", aoMudar);
+  return () => {
+    desenho.removeEventListener("transitionrun", aoMudar);
+    desenho.removeEventListener("transitioncancel", aoMudar);
+    feitas.forEach((a) => a.cancel());
+  };
+}
+
 /** As linhas e a abelha. Cada linha leva a sua forma de página numa variável do CSS. */
 function Favo() {
+  const pinga = useRef<SVGPathElement>(null);
+  useLayoutEffect(() => (pinga.current ? seguirOGatilho(pinga.current) : undefined), []);
   return (
     <>
       {LINHAS_DO_FAVO.map((d, i) => (
         <path
           key={i}
+          ref={i === LINHA_QUE_PINGA ? pinga : undefined}
           className={`mk-linha mk-linha-${i + 1}`}
           d={d}
           style={{ ["--mk-pagina" as string]: `path("${LINHAS_DA_PAGINA[i]}")` }}
@@ -113,10 +197,11 @@ export const ACELERAR_AO_TERMINAR = 5;
  *   cada uma volta um fio (RECUO do caminho, para o lado da página) em TRANCO e
  *   assenta em ASSENTAR;
  * - na batida, a abelha solta: cresce e balança até parar (MOLA_DA_ABELHA);
- * - quando a onda da segunda linha acaba, o mel desce (PINGO; R16): passa um fio do ponto e assenta;
+ * - quando a onda da segunda linha acaba, o mel chega (CHEGADA_DO_MEL; R16c): corre pela linha, da esquerda
+ *   para a direita, e para em cima da abelha (`melChegando`, mel.ts);
  * - depois, a colmeia fica à vista COLMEIA_A_VISTA antes de quem espera mostrar o resultado.
- * Só a largura das linhas muda, nunca a altura (a exceção é o pingo da segunda, que
- * desce); nada treme nem gira.
+ * Só a largura das linhas muda, nunca a altura (a exceção é o pingo da
+ * segunda); nada treme nem gira.
  */
 export const PAUSA_ANTES = 500;
 export const CARGA = { ate: 0.85, duracao: 350 };
@@ -128,13 +213,13 @@ export const RECUO = 0.07;
 /** O tamanho da abelha depois da batida: [ms desde a batida, escala]. */
 export const MOLA_DA_ABELHA: [number, number][] = [
   [0, 0.85],
-  [30, 1.28],
+  [30, 1.2],
   [140, 0.95],
   [230, 1.03],
   [310, 1],
 ];
-/** O mel que desce no fim: em quanto tempo (ms), quanto passa do ponto (uma parte do pingo) e em quanto assenta. */
-export const PINGO = { descer: 300, passar: 0.07, assentar: 120 };
+/** Em quanto tempo (ms) o mel chega, no fim. */
+export const CHEGADA_DO_MEL = 950;
 export const COLMEIA_A_VISTA = 200;
 
 /**
@@ -142,14 +227,10 @@ export const COLMEIA_A_VISTA = 200;
  * muito devagar"): no botão, o PDF já estava pronto e o botão ainda esperava 1,3 s
  * a colmeia se encaixar num desenho de 14 px. No final curto, a abelha acaba a
  * página bem mais depressa, sem a pausa antes do encaixe, e a colmeia fica à vista
- * só um instante: uns 0,4 s ao todo. O pingo (R16) desce em menos tempo ali, para
+ * só um instante: uns 0,4 s ao todo. O mel chega em menos tempo ali, para
  * exportar não demorar mais do que antes dele.
  */
-export const FINAL_CURTO = { acelerar: 15, pausaAntes: 0, colmeiaAVista: 60, ritmoDoEncaixe: 2, pingo: { descer: 110, assentar: 45 } };
-
-const ACELERA = "cubic-bezier(0.5, 0, 0.75, 0)";
-const FREIA = "cubic-bezier(0.33, 1, 0.68, 1)";
-const SUAVE = "cubic-bezier(0.65, 0, 0.35, 1)";
+export const FINAL_CURTO = { acelerar: 15, pausaAntes: 0, colmeiaAVista: 60, ritmoDoEncaixe: 2, chegadaDoMel: 155 };
 
 /** Um caminho entre dois de mesma forma (mesmos comandos, mesmos números na mesma ordem): t = 0 é `de`, t = 1 é `para`; t pode passar de 1. */
 export function misturarCaminhos(de: string, para: string, t: number): string {
@@ -160,12 +241,6 @@ export function misturarCaminhos(de: string, para: string, t: number): string {
     return String(Math.round(v * 10) / 10);
   });
 }
-
-/** A segunda linha do favo é a que pinga. */
-const LINHA_QUE_PINGA = 1;
-
-/** A segunda linha com uma parte do pingo: 0 é recolhido, 1 é inteiro, e pode passar um fio de 1. */
-export const linhaComPingo = (quanto: number) => misturarCaminhos(SEGUNDA_LINHA_SEM_PINGO, LINHAS_DO_FAVO[LINHA_QUE_PINGA], quanto);
 
 /**
  * Os momentos de uma peça no encaixe (sem contar a pausa): a página; a batida no
@@ -199,7 +274,7 @@ export interface DesenhoAnimado {
  * andam ACELERAR_AO_TERMINAR vezes mais rápido), para de respirar, e a página
  * se encaixa na colmeia (ver PAUSA_ANTES): a pausa com a abelha carregando, as
  * linhas puxadas todas juntas, a batida em onda de baixo para cima, a abelha,
- * do fim da página ao lugar dela, soltando na batida, e o mel que desce. A colmeia
+ * do fim da página ao lugar dela, soltando na batida, e o mel que chega. A colmeia
  * fica à vista um instante e então `pronto()`. Sem animação (quem pediu menos movimento, ou
  * um navegador sem `getAnimations`), chama `pronto()` na hora.
  */
@@ -224,24 +299,14 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
     linhas.forEach((linha, i) => {
       const pagina = LINHAS_DA_PAGINA[i];
       const pinga = i === LINHA_QUE_PINGA;
-      // A página se encaixa no favo sem o pingo; o mel só desce depois.
+      // A página se encaixa no favo sem o pingo; o mel só chega depois.
       const favo = pinga ? SEGUNDA_LINHA_SEM_PINGO : LINHAS_DO_FAVO[i];
       // A onda começa embaixo (a última linha) e sobe.
       const espera = (linhas.length - 1 - i) * ONDA;
       const { quadros, duracao } = quadrosDoEncaixe("d", `path("${pagina}")`, `path("${favo}")`, `path("${misturarCaminhos(pagina, favo, 1 - RECUO)}")`, espera);
       viradas.push(linha.animate(quadros, { duration: duracao, delay: pausa, fill: "both" }));
       if (!pinga) return;
-      const { descer, assentar } = curto ? FINAL_CURTO.pingo : PINGO;
-      viradas.push(
-        linha.animate(
-          [
-            { d: `path("${SEGUNDA_LINHA_SEM_PINGO}")`, easing: SUAVE },
-            { d: `path("${linhaComPingo(1 + PINGO.passar)}")`, offset: descer / (descer + assentar), easing: SUAVE },
-            { d: `path("${LINHAS_DO_FAVO[i]}")` },
-          ] as Keyframe[],
-          { duration: descer + assentar, delay: pausa + duracao, fill: "forwards" },
-        ),
-      );
+      viradas.push(linha.animate(quadrosDoMel(melChegando), { duration: curto ? FINAL_CURTO.chegadaDoMel : CHEGADA_DO_MEL, delay: pausa + duracao, fill: "forwards" }));
     });
     const abelha = desenho.querySelectorAll(".mk-e-abelha")[0];
     if (abelha) {
@@ -321,26 +386,69 @@ export function Escrevendo({ altura, pronto = false, aoTerminar, curto = false }
 }
 
 /**
- * O ciclo do mel pingando (R16), em partes do ciclo (abelha.css, `mk-m-pingo` e
- * `mk-m-abelha`): o pingo cresce até CHEIO e volta ao mínimo em VAZIO; a gota nasce
- * em NASCE e chega ao lugar da abelha em CHEGA.
+ * O ciclo do mel pingando (R16c), em ms desde o começo da volta: o pingo entra até `entrou` e recolhe até `recolheu`; a
+ * abelha encolhe até `sumiu`; a gota sai do pingo em `solta` e vira a abelha em `virou`.
  */
-export const MEL = { ciclo: 1800, minimo: 0.12, cheio: 0.4, vazio: 0.56, nasce: 0.38, chega: 0.61 };
-/** O fim do mel pingando: a gota acaba de cair em até `gota` ms, o pingo desce em até `pingo` ms, e a abelha dá um pulso. */
-export const FIM_DO_MEL = { gota: 300, pingo: 300, pulso: 300, ate: 1.16 };
+export const MEL = { ciclo: 2000, sumiu: 720, solta: 1010, entrou: 1030, recolheu: 1320, virou: 1980 };
 
-/** Quanto do pingo está à vista num momento do ciclo (0 a 1), sem contar a suavidade: serve para a descida final não demorar à toa. */
-export function pingoNoCiclo(momento: number): number {
-  if (momento < MEL.cheio) return MEL.minimo + (1 - MEL.minimo) * (momento / MEL.cheio);
-  if (momento < MEL.vazio) return 1 - (1 - MEL.minimo) * ((momento - MEL.cheio) / (MEL.vazio - MEL.cheio));
-  return MEL.minimo;
+/** O pingo numa volta inteira: entra, recolhe e a linha fica reta até a volta seguinte. */
+export function quadrosDoPingo(): Keyframe[] {
+  const trecho = (mel: (t: number) => string, de: number, ate: number) =>
+    quadrosDoMel(mel).map((q, k) => ({ ...q, offset: (de + ((ate - de) * k) / PASSOS_DO_MEL) / MEL.ciclo }));
+  const recolhe = trecho(melRecolhendo, MEL.entrou, MEL.recolheu);
+  // O fim de um trecho e o começo do outro são o mesmo desenho: fica um só.
+  return [...trecho(melEntrando, 0, MEL.entrou), ...recolhe.slice(1), { ...recolhe[PASSOS_DO_MEL], offset: 1 }];
+}
+
+/** A abelha numa volta inteira: encolhe até sumir; a gota sai do pingo, cai, muda de cor e vira a abelha (o mesmo círculo). */
+export function quadrosDaGota(): Keyframe[] {
+  const quadro = (ms: number, x: { dy: number; sx: number; sy: number }) => ({ offset: ms / MEL.ciclo, translate: `0px ${x.dy.toFixed(2)}px`, scale: `${x.sx.toFixed(4)} ${x.sy.toFixed(4)}` });
+  const parada = { dy: 0, sx: 1, sy: 1 };
+  const sumida = { dy: 0, sx: 0, sy: 0 };
+  const queda = MEL.virou - MEL.solta;
+  return [
+    { ...quadro(0, parada), easing: "ease-in-out" },
+    quadro(MEL.sumiu, sumida),
+    quadro(MEL.solta, sumida),
+    ...Array.from({ length: PASSOS_DO_MEL + 1 }, (_, k) => quadro(MEL.solta + (queda * k) / PASSOS_DO_MEL, gota(k / PASSOS_DO_MEL))),
+    quadro(MEL.ciclo, parada),
+  ];
+}
+
+/** A cor na volta inteira: a gota sai de mel e, a partir de pouco mais da metade da queda, passa para a cor da abelha (o `cor` de `gota`). */
+export function quadrosDaCor(): Keyframe[] {
+  const naQueda = (parte: number) => (MEL.solta + (MEL.virou - MEL.solta) * GOTA_CHEGA * parte) / MEL.ciclo;
+  const [mel, abelha] = ["var(--mel)", "var(--logo)"];
+  return [
+    { offset: 0, fill: abelha },
+    { offset: naQueda(0), fill: abelha },
+    { offset: naQueda(0), fill: mel },
+    { offset: naQueda(0.55), fill: mel },
+    { offset: naQueda(1), fill: abelha },
+    { offset: 1, fill: abelha },
+  ];
+}
+
+/** Põe o mel para pingar, sem parar. Devolve como parar (a tela saiu). */
+export function pingar(desenho: DesenhoAnimado): () => void {
+  const linha = desenho.querySelectorAll(".mk-m-pingo")[0];
+  const abelha = desenho.querySelectorAll(".mk-m-abelha")[0];
+  const sempre = { duration: MEL.ciclo, iterations: Infinity };
+  const voltas = [linha.animate(quadrosDoPingo(), sempre), abelha.animate(quadrosDaGota(), sempre), abelha.animate(quadrosDaCor(), sempre)];
+  return () => voltas.forEach((a) => a.cancel());
 }
 
 /**
- * A espera acabou: tudo para onde está; a gota que estiver caindo termina de cair,
- * o pingo desce inteiro e fica, a abelha dá um pulso só (de onde e do tamanho em que
- * está) e então `pronto()`. Cada animação sai do ponto em que a outra parou: o primeiro
- * quadro fica por conta do navegador. Sem animação, `pronto()` na hora.
+ * O fim do mel pingando, em ms: o pingo fica pronto em até `pingo`; a abelha volta ao tamanho dela em `abelha`; a gota
+ * que já saiu acaba de cair em até `gota`; e a abelha dá um pulso.
+ */
+export const FIM_DO_MEL = { pingo: 450, abelha: 300, gota: 900, pulso: 300, ate: 1.16 };
+
+/**
+ * A espera acabou, e tudo segue de onde está, sem pular:
+ * - se a gota ainda não saiu, o pingo acaba de entrar e fica, e a abelha volta a crescer no lugar dela;
+ * - se já saiu, ela acaba de cair, e o pingo acaba de recolher (senão ela passaria por cima dele) e entra de novo.
+ * Depois a abelha dá um pulso só e então `pronto()`. Sem animação, `pronto()` na hora.
  */
 export function terminarOMel(desenho: DesenhoAnimado, semMovimento: boolean, pronto: () => void): () => void {
   let cancelado = false;
@@ -354,17 +462,26 @@ export function terminarOMel(desenho: DesenhoAnimado, semMovimento: boolean, pro
     pronto();
     return parar;
   }
-  doCiclo.forEach((a) => a.pause());
-  const momento = doCiclo[0].effect?.getComputedTiming().progress ?? 0;
+  const tempo = doCiclo[0].effect?.getComputedTiming();
+  const momento = (tempo?.progress ?? 0) * MEL.ciclo;
   const acabar = (a: Animation) => a.finished.catch(() => undefined);
+  const fim: Animation[] = [];
+  if (momento < MEL.solta) {
+    doCiclo.forEach((a) => a.pause());
+    fim.push(linha.animate(quadrosDoMel(melEntrando, momento / MEL.entrou), { duration: Math.min(FIM_DO_MEL.pingo, MEL.entrou - momento), fill: "forwards" }));
+    fim.push(abelha.animate([{ scale: "1 1" }] as Keyframe[], { duration: FIM_DO_MEL.abelha, easing: "ease-in-out", fill: "forwards" }));
+  } else {
+    // A volta de agora vai até o fim, um fio mais depressa se for preciso, e é a última: o fim dela é a abelha no lugar e a linha reta.
+    const ritmo = Math.max(1, (MEL.ciclo - momento) / FIM_DO_MEL.gota);
+    doCiclo.forEach((a) => {
+      a.effect?.updateTiming({ iterations: (tempo?.currentIteration ?? 0) + 1, fill: "forwards" });
+      a.updatePlaybackRate(ritmo);
+    });
+    fim.push(...doCiclo);
+    fim.push(linha.animate(quadrosDoMel(melEntrando), { duration: FIM_DO_MEL.pingo, delay: Math.max(0, MEL.recolheu - momento) / ritmo, fill: "forwards" }));
+  }
   void (async () => {
-    if (momento >= MEL.nasce && momento < MEL.chega) {
-      const falta = Math.min(FIM_DO_MEL.gota, (MEL.chega - momento) * MEL.ciclo);
-      await acabar(abelha.animate([{ translate: "0px 0px", scale: "1 1", fill: "var(--logo)" }] as Keyframe[], { duration: falta, easing: "cubic-bezier(0.4, 0.2, 0.9, 0.7)", fill: "forwards" }));
-    }
-    if (cancelado) return;
-    const descida = Math.max(FIM_DO_MEL.pingo / 3, FIM_DO_MEL.pingo * (1 - pingoNoCiclo(momento)));
-    await acabar(linha.animate([{ d: `path("${LINHAS_DO_FAVO[LINHA_QUE_PINGA]}")` }] as Keyframe[], { duration: descida, easing: SUAVE, fill: "forwards" }));
+    await Promise.all(fim.map(acabar));
     if (cancelado) return;
     await acabar(
       abelha.animate([{ scale: `${FIM_DO_MEL.ate} ${FIM_DO_MEL.ate}`, offset: 0.4, easing: SUAVE }, { scale: "1 1" }] as Keyframe[], { duration: FIM_DO_MEL.pulso, easing: "ease-out", fill: "forwards" }),
@@ -375,10 +492,10 @@ export function terminarOMel(desenho: DesenhoAnimado, semMovimento: boolean, pro
 }
 
 /**
- * O mel pingando (R16, escolha do Francisco): as esperas com espaço que não montam
+ * O mel pingando (R16, escolha do Francisco; o movimento do kit v5 desde a R16c): as esperas com espaço que não montam
  * páginas (a troca da pasta dos trabalhos e as duas janelas "Importar obras"). O pingo
- * da segunda linha cresce, solta uma gota de mel, e a gota cai no lugar da abelha e
- * vira a abelha (abelha.css). Quando `pronto` fica verdadeiro, `terminarOMel` e
+ * nasce no meio da segunda linha, desliza para a direita enquanto cresce, solta uma gota de mel e recolhe; a gota cai
+ * no lugar da abelha e vira a abelha (`pingar`). Quando `pronto` fica verdadeiro, `terminarOMel` e
  * `aoTerminar`. Use com `useEspera`, como o `Escrevendo`. Parado e pronto (a colmeia)
  * para quem pediu menos movimento. É só enfeite: o texto embaixo diz o que acontece.
  */
@@ -388,19 +505,20 @@ export function MelPingando({ altura, pronto = false, aoTerminar }: { altura: nu
   const desenho = useRef<SVGSVGElement>(null);
   const aviso = useRef(aoTerminar);
   aviso.current = aoTerminar;
+  // Antes de a tela aparecer: a primeira imagem já é a do começo da volta, e não a colmeia pronta.
+  useLayoutEffect(() => {
+    if (!desenho.current || semMovimento() || typeof desenho.current.animate !== "function") return;
+    return pingar(desenho.current);
+  }, []);
   useEffect(() => {
     if (!pronto || !desenho.current) return;
     return terminarOMel(desenho.current, semMovimento(), () => aviso.current?.());
   }, [pronto]);
   return (
     <svg ref={desenho} className="mk-mel" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
-      {LINHAS_DO_FAVO.map((d, i) =>
-        i === LINHA_QUE_PINGA ? (
-          <path key={i} className="mk-m-linha mk-m-pingo" d={d} style={{ ["--mk-pingo-minimo" as string]: `path("${linhaComPingo(MEL.minimo)}")`, ["--mk-pingo-cheio" as string]: `path("${d}")` }} />
-        ) : (
-          <path key={i} className="mk-m-linha" d={d} />
-        ),
-      )}
+      {LINHAS_DO_FAVO.map((d, i) => (
+        <path key={i} className={i === LINHA_QUE_PINGA ? "mk-m-linha mk-m-pingo" : "mk-m-linha"} d={d} />
+      ))}
       <circle className="mk-m-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
     </svg>
   );

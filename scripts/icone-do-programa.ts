@@ -1,10 +1,10 @@
-// O ícone do programa (R16, o kit v4, "a colmeia que pinga"): um quadrado de cantos redondos cor de mel, com a colmeia e a
-// abelha em tinta. Sem sombra e sem borda, com o fundo transparente nos cantos. O desenho é o de src/marca/desenho.ts, sem
-// redesenhar. O grande (acima de 64 px) e o médio (de 25 a 64 px) mudam só a escala da colmeia dentro do quadrado; em 16,
-// 20 e 24 px, cada tamanho tem um desenho próprio, na grade dele, para as linhas caírem em pixels inteiros.
+// O ícone do programa (R16c, o kit v5, "a colmeia que pinga" no desenho do Francisco): um quadrado de cantos redondos cor de
+// mel, com a colmeia e a abelha em tinta. Sem sombra e sem borda, com o fundo transparente nos cantos. O desenho é o de
+// src/marca/desenho.ts, sem redesenhar. O grande (acima de 96 px) e o médio (de 25 a 96 px) mudam só a escala da colmeia
+// dentro do quadrado; nos tamanhos de `PEQUENOS`, as linhas da marca se encaixam em pixels inteiros, para não borrar.
 //
 // Gera de uma vez: src-tauri/icons/ (os PNG, o icon.ico, o icon.icns, os Square… e o StoreLogo) e public/favicon.ico.
-// As cores são as mesmas nos dois temas do Windows. O fundo é o `--mel` do tema escuro, e a tinta, o
+// As cores são as mesmas nos dois temas do Windows. O mel é o `--mel` do tema, e a tinta, o
 // `--logo` do tema claro (um teste confere).
 //
 // Uso: npx tsx scripts/icone-do-programa.ts            (grava todos os arquivos)
@@ -16,52 +16,90 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { ABELHA, LINHAS_DO_FAVO } from "../src/marca/desenho";
 
-/** O mel da marca no claro: o `--mel` do tema claro (src/tema/tema.css). É o do ícone do .apud. */
-export const MEL = "#e8a200";
-/** O fundo do ícone do programa: o `--mel` do tema escuro, que contrasta mais com a tinta. */
-export const MEL_DO_ICONE = "#f4b92a";
+/** O mel da marca, um só: o `--mel` dos dois temas (src/tema/tema.css). É o do ícone do programa e o do .apud. */
+export const MEL = "#ffb113";
 /** A tinta: a abelha junto do favo (o `--logo` do tema claro). */
-export const TINTA = "#201e19";
+export const TINTA = "#271602";
 
 type Desenho = "grande" | "medio" | "pequeno";
 
-/** Qual desenho vale para cada tamanho: pequeno até 24 px; médio de 25 a 64 px; grande acima de 64 px. */
+/** Qual desenho vale para cada tamanho: o próprio, se estiver em `PEQUENOS`; senão, o médio até 96 px e o grande acima. */
 export function desenhoDoTamanho(lado: number): Desenho {
-  if (lado <= 24) return "pequeno";
-  if (lado <= 64) return "medio";
+  if (lado in PEQUENOS || lado <= 24) return "pequeno";
+  if (lado <= 96) return "medio";
   return "grande";
 }
 
 /** A escala da colmeia dentro do quadrado: um pouco maior no médio, para se ler melhor. */
-const ESCALA = { grande: 0.975, medio: 1.034 } as const;
+const ESCALA = { grande: 0.98, medio: 1.039 } as const;
 
 /** O grande e o médio, na grade de 1024, com o fundo transparente. */
 export function svgGrandeOuMedio(qual: "grande" | "medio"): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">` +
-    `<rect width="1024" height="1024" rx="225" fill="${MEL_DO_ICONE}"/>` +
+    `<rect width="1024" height="1024" rx="225" fill="${MEL}"/>` +
     `<g transform="translate(512 512) scale(${ESCALA[qual]}) translate(-512 -512)" fill="${TINTA}">${LINHAS_DO_FAVO.map((d) => `<path d="${d}"/>`).join("")}` +
     `<circle cx="${ABELHA.cx}" cy="${ABELHA.cy}" r="${ABELHA.r}"/></g></svg>`
   );
 }
 
-/** Os pequenos: um desenho para cada tamanho, na grade dele, sem redimensionar. */
+/**
+ * As medidas dos ícones pequenos, em pixels do próprio ícone: `topo` é onde começa a primeira linha; `linha` e `vao`, a altura
+ * das linhas e do espaço entre elas (sempre inteiros, para não borrar); `margem` e `largura`, o lugar da colmeia na
+ * horizontal; `ponta`, onde o pingo acaba; e a bolinha. O desenho é sempre o da marca.
+ */
+export type Encaixe = { topo: number; linha: number; vao: number; margem: number; largura: number; ponta: number; bolinha: { cx: number; cy: number; r: number } };
 export const PEQUENOS = {
-  16: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" rx="3.52" fill="${MEL_DO_ICONE}"/><rect x="5" y="2.0" width="6" height="2" rx="0.5" fill="${TINTA}"/><rect x="2" y="5.0" width="12" height="2" rx="0.5" fill="${TINTA}"/><rect x="2" y="8.0" width="6" height="2" rx="0.5" fill="${TINTA}"/><rect x="4" y="11.0" width="4" height="2" rx="0.5" fill="${TINTA}"/><path d="M10 6.4h3v1.1a1.5 0.8 0 0 1 -3 0z" fill="${TINTA}"/><circle cx="11.5" cy="12" r="2" fill="${TINTA}"/></svg>`,
-  20: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect width="20" height="20" rx="4.40" fill="${MEL_DO_ICONE}"/><rect x="6" y="3" width="8" height="2" rx="0.5" fill="${TINTA}"/><rect x="3" y="7" width="14" height="2" rx="0.5" fill="${TINTA}"/><rect x="3" y="11" width="7" height="2" rx="0.5" fill="${TINTA}"/><rect x="5" y="15" width="5" height="2" rx="0.5" fill="${TINTA}"/><path d="M12 8.4h4v1.6a2.0 1.3 0 0 1 -4 0z" fill="${TINTA}"/><circle cx="14" cy="15.5" r="2.5" fill="${TINTA}"/></svg>`,
-  24: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="5.28" fill="${MEL_DO_ICONE}"/><rect x="8" y="3" width="8" height="3" rx="0.5" fill="${TINTA}"/><rect x="3" y="8" width="18" height="3" rx="0.5" fill="${TINTA}"/><rect x="3" y="13" width="9" height="3" rx="0.5" fill="${TINTA}"/><rect x="6" y="18" width="6" height="3" rx="0.5" fill="${TINTA}"/><path d="M14 10.4h5v1.85a2.5 1.55 0 0 1 -5 0z" fill="${TINTA}"/><circle cx="17" cy="18" r="3.2" fill="${TINTA}"/></svg>`,
-} as const;
+  16: { topo: 2, linha: 2, vao: 1, margem: 2, largura: 12, ponta: 9.4, bolinha: { cx: 11.5, cy: 12, r: 1.5 } },
+  20: { topo: 3, linha: 2, vao: 2, margem: 2.5, largura: 15, ponta: 11.9, bolinha: { cx: 14, cy: 15.5, r: 1.75 } },
+  24: { topo: 3, linha: 3, vao: 2, margem: 2.5, largura: 19, ponta: 14.6, bolinha: { cx: 17.5, cy: 18.8, r: 2.1 } },
+  30: { topo: 4, linha: 4, vao: 2, margem: 3, largura: 24, ponta: 19.4, bolinha: { cx: 21.5, cy: 23.75, r: 2.5 } },
+  32: { topo: 5, linha: 4, vao: 2, margem: 4, largura: 24, ponta: 20.4, bolinha: { cx: 22.5, cy: 24.75, r: 2.5 } },
+  36: { topo: 5, linha: 5, vao: 2, margem: 4, largura: 28, ponta: 24.2, bolinha: { cx: 25.5, cy: 28.3, r: 2.9 } },
+  40: { topo: 5, linha: 5, vao: 3, margem: 4, largura: 32, ponta: 26.4, bolinha: { cx: 29, cy: 31.2, r: 3.1 } },
+  48: { topo: 8, linha: 6, vao: 3, margem: 6, largura: 36, ponta: 32.4, bolinha: { cx: 34, cy: 38, r: 3.5 } },
+  60: { topo: 8, linha: 8, vao: 4, margem: 7, largura: 46, ponta: 40.6, bolinha: { cx: 42.5, cy: 48, r: 4.45 } },
+  64: { topo: 10, linha: 8, vao: 4, margem: 9, largura: 46, ponta: 42.6, bolinha: { cx: 44.5, cy: 50, r: 4.45 } },
+} as const satisfies Record<number, Encaixe>;
+
+/** Onde cada linha da colmeia começa e acaba na vertical, no espaço de 1024 do desenho, e onde o pingo acaba. */
+export const ALTURAS = [[179.5, 296.6], [358.9, 476], [539.2, 656.3], [719.5, 836.6]] as const;
+export const FIM_DO_PINGO = 665.1;
+/** O começo e a largura da colmeia na horizontal, no mesmo espaço. */
+export const COLMEIA = { x: 166.57, largura: 689.82 } as const;
+
+/** A colmeia da marca com cada linha encaixada em pixels inteiros: só a altura das linhas e do pingo se ajusta; as pontas e as curvas são as do desenho. */
+export function colmeiaEncaixada(m: Encaixe, linhas: string, bolinha: string): string {
+  const escala = m.largura / COLMEIA.largura;
+  const caminhos = LINHAS_DO_FAVO.map((d, i) => {
+    const [de, ate] = ALTURAS[i];
+    const topo = m.topo + i * (m.linha + m.vao);
+    const y = (v: number) => {
+      const w = Math.max(de, v);
+      return w <= ate ? topo + ((w - de) / (ate - de)) * m.linha : i === 1 ? topo + m.linha + ((w - ate) / (FIM_DO_PINGO - ate)) * (m.ponta - topo - m.linha) : topo + m.linha;
+    };
+    return `<path d="${d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => `${(m.margem + (Number(a) - COLMEIA.x) * escala).toFixed(2)} ${y(Number(b)).toFixed(2)}`)}" fill="${linhas}"/>`;
+  });
+  return `${caminhos.join("")}<circle cx="${m.bolinha.cx}" cy="${m.bolinha.cy}" r="${m.bolinha.r}" fill="${bolinha}"/>`;
+}
+
+/** O ícone do programa num dos tamanhos de `PEQUENOS`. */
+export function svgPequeno(lado: keyof typeof PEQUENOS): string {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}">` +
+    `<rect width="${lado}" height="${lado}" rx="${(lado * 0.22).toFixed(2)}" fill="${MEL}"/>${colmeiaEncaixada(PEQUENOS[lado], TINTA, TINTA)}</svg>`
+  );
+}
 
 export function svgDoTamanho(lado: number): string {
   const qual = desenhoDoTamanho(lado);
   if (qual !== "pequeno") return svgGrandeOuMedio(qual);
-  const pequeno = PEQUENOS[lado as keyof typeof PEQUENOS];
-  if (!pequeno) throw new Error(`Não há desenho pequeno de ${lado} px: só de ${Object.keys(PEQUENOS).join(", ")}.`);
-  return pequeno;
+  if (!(lado in PEQUENOS)) throw new Error(`Não há desenho pequeno de ${lado} px: só de ${Object.keys(PEQUENOS).join(", ")}.`);
+  return svgPequeno(lado as keyof typeof PEQUENOS);
 }
 
-/** Os tamanhos de dentro do icon.ico (o Windows escolhe o mais perto de cada lugar). */
-export const TAMANHOS_DO_ICO = [16, 20, 24, 32, 40, 48, 64, 128, 256];
+/** Os tamanhos de dentro do icon.ico (o Windows escolhe o mais perto de cada lugar; vários são os das telas ampliadas). */
+export const TAMANHOS_DO_ICO = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 96, 128, 256];
 /** Os do favicon.ico (a aba do navegador, na prévia do `npm run dev`). */
 export const TAMANHOS_DO_FAVICON = [16, 32, 48];
 /** Os PNG soltos de src-tauri/icons (os nomes do Tauri). */
@@ -176,7 +214,7 @@ async function principal() {
     mkdirSync(pasta, { recursive: true });
     writeFileSync(join(pasta, "grande.svg"), svgGrandeOuMedio("grande"));
     writeFileSync(join(pasta, "medio.svg"), svgGrandeOuMedio("medio"));
-    for (const [lado, desenho] of Object.entries(PEQUENOS)) writeFileSync(join(pasta, `pequeno-${lado}.svg`), desenho);
+    for (const lado of Object.keys(PEQUENOS)) writeFileSync(join(pasta, `pequeno-${lado}.svg`), svgDoTamanho(Number(lado)));
     for (const lado of lados) writeFileSync(join(pasta, `${lado}.png`), png(lado));
     console.log(`Amostra gravada em ${pasta}`);
     return;
