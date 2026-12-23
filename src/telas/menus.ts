@@ -132,6 +132,8 @@ export interface ContextoDosMenus {
   opcoesNaJanela?: boolean;
   /** A coluna Anotações (R15d): só no trabalho. */
   temAnotacoes?: boolean;
+  /** O pop-up que fica por cima do PDF (R15e): só no trabalho. */
+  aoAnotarLendo?: () => void;
   /** O que o menu Exibir mostra marcado (17c): a Estrutura escondida, o "Ver elementos" e o modo foco. */
   estruturaRecolhida: boolean;
   verElementos: boolean;
@@ -386,6 +388,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           atalho: ATALHOS_DOS_PAINEIS.referencias.texto,
           aoEscolher: () => c.aoAlternarPainel("referencias"),
         },
+        ...(c.aoAnotarLendo ? [{ tipo: "acao" as const, id: "anotar-lendo", rotulo: "Anotar lendo", aoEscolher: c.aoAnotarLendo }] : []),
         ...(c.temEscolhasDoAutor
           ? ([
               { tipo: "separador", id: "sep-escolhas" },

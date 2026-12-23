@@ -47,7 +47,9 @@ import type { ObrasDoColar } from "../editor/comandos";
 import { anotacoesDaPessoa } from "../anotacoes/guardada";
 import type { ObraDaAnotacao } from "../anotacoes/modelo";
 import { porNaBibliotecaComPagina } from "../anotacoes/por-na-biblioteca";
-import { ColunaDasAnotacoes, type AnotacaoNaoSalva, type PedidoDaColuna } from "../anotacoes/tela/ColunaDasAnotacoes";
+import { abrirAsPaginasPedidas } from "../anotacoes/lendo/principal";
+import type { AlvoDoPopUp } from "../anotacoes/lendo/conversa";
+import { anotarLendoNoTrabalho, ColunaDasAnotacoes, type AnotacaoNaoSalva, type PedidoDaColuna } from "../anotacoes/tela/ColunaDasAnotacoes";
 import { obraDaAnotacao } from "../anotacoes/tela/lista";
 import { trechosNoArroba, type TrabalhoAberto } from "../anotacoes/usar";
 import { codigoNaBiblioteca, ligarAoAbrir, obraDaBiblioteca, trazerParaOTrabalho } from "../biblioteca/biblioteca";
@@ -210,6 +212,8 @@ interface Props {
   aoVoltar: (arquivo?: string) => void;
   /** "Abrir a Biblioteca" da gaveta Referências (R3c, R6j): salva, sai e abre a Biblioteca com "Voltar a “<o trabalho>”". */
   aoAbrirABiblioteca?: (arquivo: string, nome: string) => void;
+  /** Uma página de anotações que não cabe na coluna daqui (a de outro trabalho, a sem obra), pedida no pop-up "Anotar lendo". */
+  aoAbrirAPagina?: (alvo: AlvoDoPopUp, arquivo: string) => void;
   /**
    * Abre outro trabalho no lugar deste (R8f): o novo de Arquivo › "Novo trabalho…" (Ctrl+N) e a cópia de "Duplicar".
    * Sem isto (o Editor de modelo), esses itens não aparecem.
@@ -236,7 +240,7 @@ interface Props {
 /** As gavetas da tira de ícones no trabalho: as opções do bloco moram nas Configurações (R6k), e não numa gaveta. */
 const PAINEIS_DO_TRABALHO: Painel[] = ["referencias", "previa", "anotacoes"];
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAbrirABiblioteca, aoAbrirOutro, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAbrirABiblioteca, aoAbrirAPagina, aoAbrirOutro, aoImportar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -443,7 +447,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const { ampliacao, alternar: alternarAAmpliacao, reduzir: reduzirAPrevia } = previaNaJanela;
   // O que se pediu à coluna Anotações (R15d): a página de uma obra ou a anotação que ficou sem salvar. Vale até ela fechar.
   const [pedidoDaColuna, setPedidoDaColuna] = useState<PedidoDaColuna | null>(null);
-  const pedirAColuna = (p: { tipo: "obra"; obra: ObraDaAnotacao } | { tipo: "continuar"; rascunho: AnotacaoNaoSalva }) => {
+  const pedirAColuna = (p: { tipo: "trabalho" } | { tipo: "obra"; obra: ObraDaAnotacao } | { tipo: "continuar"; rascunho: AnotacaoNaoSalva }) => {
     if (lerExibicao().modoFoco) sairDoModoFoco();
     setPedidoDaColuna((antes) => ({ ...p, n: (antes?.n ?? 0) + 1 }));
     setPainel("anotacoes");
@@ -1705,16 +1709,29 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
 
   /** "Abrir a Biblioteca" (R6j): salva e sai para a Biblioteca, que mostra "Voltar a “<o trabalho>”". */
   const abrirABiblioteca = async () => {
+    if (await salvarParaSair()) aoAbrirABiblioteca?.(salvamento.arquivo, nomeSalvo.current);
+  };
+  const salvarParaSair = async (): Promise<boolean> => {
     await nomeDecidido();
     try {
       await salvamento.salvarAgora();
     } catch (e) {
       setProblema(`Não consegui salvar: ${(e as Error).message}.`);
-      return;
+      return false;
     }
     obraPelaMetade.aoSair();
-    aoAbrirABiblioteca?.(salvamento.arquivo, nomeSalvo.current);
+    return true;
   };
+  // "Abrir a página", no pop-up "Anotar lendo" (R15e): a de uma obra e a deste trabalho abrem na coluna; as outras, na aba.
+  const abrirPaginaPedida = async (alvo: AlvoDoPopUp) => {
+    if (alvo.tipo === "obra") pedirAColuna({ tipo: "obra", obra: alvo.obra });
+    else if (alvo.tipo === "trabalho" && alvo.trabalho.arquivo === salvamento.arquivo && alvo.trabalho.criadoEm === trabalho.criadoEm) pedirAColuna({ tipo: "trabalho" });
+    else if (await salvarParaSair()) aoAbrirAPagina?.(alvo, salvamento.arquivo);
+  };
+  const abrirPaginaPedidaAgora = useRef(abrirPaginaPedida);
+  abrirPaginaPedidaAgora.current = abrirPaginaPedida;
+  const noEditorDeModelo = !!edicao;
+  useEffect(() => (noEditorDeModelo ? undefined : abrirAsPaginasPedidas((alvo) => void abrirPaginaPedidaAgora.current(alvo))), [noEditorDeModelo]);
 
   // O índice do Editor de modelo pediu as regras de um elemento: o painel mostra ele (até a pessoa clicar no texto).
   const alvoDoIndiceNoPainel: AlvoDoPainel | null = alvoDoIndice
@@ -1875,7 +1892,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               modelos: opcoes,
               aoSalvarComoModelo: () => setSalvarComoModelo(true),
               painelAberto: painel,
-              ...(edicao ? {} : { opcoesNaJanela: true, temAnotacoes: true }),
+              ...(edicao ? {} : { opcoesNaJanela: true, temAnotacoes: true, aoAnotarLendo: () => anotarLendoNoTrabalho(trabalhoAberto, painel === "anotacoes") }),
               estruturaRecolhida: exibicao.estruturaRecolhida,
               verElementos: exibicao.verElementos,
               modoFoco: exibicao.modoFoco,

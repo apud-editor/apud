@@ -4,6 +4,8 @@ import Painel from "./telas/Painel";
 import type { Aba } from "./telas/trabalhos/BarraDoAlto";
 import TelaDoTrabalho from "./telas/TelaDoTrabalho";
 import { ligarAsAnotacoes } from "./anotacoes/guardada";
+import type { AlvoDoPopUp } from "./anotacoes/lendo/conversa";
+import { atenderOPopUp } from "./anotacoes/lendo/principal";
 import { ligarAAtualizacao } from "./atualizacao";
 import { vigiarFechamento } from "./telas/sair";
 import { ligarOCtrlNDoPrograma, ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
@@ -19,7 +21,7 @@ import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
 import { ouvirOsPedidosDoPrograma } from "./janela/pedido-de-abrir";
 
 type Tela =
-  | { tipo: "painel"; aba?: Aba; deFora?: { principal: File; apoio: File[] }; deOndeVeio?: string; voltarA?: { arquivo: string; nome: string } }
+  | { tipo: "painel"; aba?: Aba; deFora?: { principal: File; apoio: File[] }; deOndeVeio?: string; voltarA?: { arquivo: string; nome: string }; pagina?: AlvoDoPopUp }
   | { tipo: "modelo"; alvo: ModeloParaEditar }
   | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"]; convertidoDaVersao?: number };
 
@@ -35,6 +37,8 @@ export default function App() {
   }, []);
   // As anotações carregam com o programa e seguem a Biblioteca, em qualquer tela (R15b).
   useEffect(() => ligarAsAnotacoes(), []);
+  // O pop-up "Anotar lendo" pergunta e grava por aqui (R15e): só esta janela tem as anotações.
+  useEffect(() => atenderOPopUp(), []);
   // O programa procura a versão nova sozinho (R12c); nada é instalado sem o clique.
   useEffect(() => ligarAAtualizacao(), []);
   // O Ctrl+S nunca abre a janela de salvar do navegador embutido (R8b): o trabalho e o Editor de modelo o atendem antes.
@@ -73,6 +77,7 @@ export default function App() {
           convertidoDaVersao={tela.convertidoDaVersao}
           aoVoltar={(deOndeVeio) => setTela({ tipo: "painel", deOndeVeio })}
           aoAbrirABiblioteca={(arquivo, nome) => setTela({ tipo: "painel", aba: "biblioteca", voltarA: { arquivo, nome }, deOndeVeio: arquivo })}
+          aoAbrirAPagina={(pagina, arquivo) => setTela({ tipo: "painel", aba: "anotacoes", pagina, deOndeVeio: arquivo })}
           aoAbrirOutro={(arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao) =>
             setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao })
           }
@@ -91,6 +96,7 @@ export default function App() {
           abaInicial={tela.aba}
           trabalhoDeOndeVeio={tela.deOndeVeio}
           {...(tela.voltarA ? { bibliotecaVoltarA: tela.voltarA } : {})}
+          {...(tela.pagina ? { paginaInicial: tela.pagina } : {})}
           {...(tela.deFora ? { arquivoDeForaInicial: tela.deFora } : {})}
         />
       )}

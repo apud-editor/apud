@@ -18,7 +18,8 @@
                     obras"; R16);
    - mk-palavras    a abelha escreve três palavrinhas e volta voando, nas esperas pequenas (0d-6);
    - mk-ponto       o ponto ao lado de "Salvando… / Salvo";
-   - mk-apagado     o favo apagado com a abelha esperando, nas telas vazias. */
+   - mk-apagado     o favo apagado com a abelha esperando, nas telas vazias;
+   - mk-volta       a colmeia do pop-up "Anotar lendo": a abelha sai para buscar um trecho e volta com ele (R15e). */
 
 /* ---------- O favo se escrevendo ---------- */
 
@@ -460,5 +461,39 @@
   fill: color-mix(in srgb, var(--mel) 20%, var(--superficie));
 }
 .mk-a-abelha {
+  fill: var(--mel);
+}
+
+/* ---------- A abelha do pop-up "Anotar lendo" (R15e) ---------- */
+
+/* A colmeia tem 22 px de largura; o voo passa da caixa, por cima do que está ao lado. Os momentos e a volta estão em
+   MarcaDoPopUp.tsx, que anima por código. */
+.mk-volta {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+.mk-volta__colmeia {
+  display: block;
+  width: 22px;
+  overflow: visible;
+  fill: var(--mel);
+}
+.mk-volta__voo {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 42px;
+  height: 22px;
+  overflow: visible;
+}
+.mk-volta__abelha {
+  fill: var(--logo);
+}
+.mk-volta__fora {
   fill: var(--mel);
 }

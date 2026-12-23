@@ -19,7 +19,11 @@ export default defineConfig({
   clearScreen: false,
   // O programa roda no computador, sem baixar nada pela internet: um arquivo
   // grande de interface não atrasa nada, então o aviso de tamanho fica mais alto.
-  build: { chunkSizeWarningLimit: 2000 },
+  build: {
+    chunkSizeWarningLimit: 2000,
+    // Duas janelas, duas entradas (R15e): o programa e o pop-up "Anotar lendo", que não carrega o resto.
+    rollupOptions: { input: ["index.html", "anotar-lendo.html"] },
+  },
   // O motor de PDF roda num "worker" (separado da tela), no formato moderno de módulos.
   worker: { format: "es" },
   // O decodificador do catálogo de estilos (brotli-dec-wasm) acha o arquivo .wasm dele ao lado do

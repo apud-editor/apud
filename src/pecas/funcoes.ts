@@ -133,6 +133,9 @@ export const FUNCOES = {
   // R15d: a coluna Anotações (escolhidos pelo Francisco no desenho da parte)
   anotacoes: f("Anotações", "iconoir:page-edit"),
   "usar-no-texto": f("Usar no texto", "iconoir:long-arrow-left-down"),
+  // R15e: o pop-up "Anotar lendo" (os do desenho da parte)
+  "anotar-lendo": f("Anotar lendo", "iconoir:open-new-window"),
+  "recolher-o-pop-up": f("Recolher o pop-up", "iconoir:minus"),
   // O ✓ do menu, do círculo de Selecionar e de quem marca (não é uma função da tabela: é o sinal de "marcado")
   marcado: f("O ✓ de marcado", "iconoir:check"),
 } as const satisfies Record<string, Funcao>;

@@ -11,6 +11,8 @@ import { avisar } from "../../pecas/Aviso";
 import { Botao } from "../../pecas/Botao";
 import { nomeEntreAspas } from "../../percurso/aspas";
 import { adicionarAoTrabalho, avisoDasAdicionadas } from "../../telas/obras/adicionar-ao-trabalho";
+import type { AlvoDoPopUp } from "../lendo/conversa";
+import { abrirAnotarLendo, alvoDaPagina } from "../lendo/principal";
 import type { DonoDaPagina } from "../modelo";
 import { ligarAUmaObra, nomeDaObra } from "../mudancas";
 import { alvoDoDono, donoDoTrabalho, esquecerOErroAvisado, FONTES, useAvisoDeNaoGravar, useDadosDasAnotacoes, type Fontes } from "./dados";
@@ -21,8 +23,8 @@ import { ObraNaJanela } from "./ObraNaJanela";
 import { PaginaAberta, type ControleDaPagina } from "./PaginaAberta";
 import { PrimeiraVez } from "./PrimeiraVez";
 
-/** De onde se chega: a obra aberta na Biblioteca ou o ⋯ de um trabalho. */
-export type PedidoDePagina = { tipo: "obra"; codigo: string } | { tipo: "trabalho"; arquivo: string };
+/** De onde se chega: a obra aberta na Biblioteca, o ⋯ de um trabalho ou "Abrir a página", no pop-up "Anotar lendo" (R15e). */
+export type PedidoDePagina = { tipo: "obra"; codigo: string } | { tipo: "trabalho"; arquivo: string } | { tipo: "do-pop-up"; alvo: AlvoDoPopUp };
 
 interface Props {
   fontes?: Fontes;
@@ -44,6 +46,8 @@ interface Aberta {
   /** O cursor entra na página, ou num bloco dela. */
   focar?: boolean;
   bloco?: string;
+  /** A página nasceu pelo pop-up, com esta aberta: se ela sair ("Desfazer"), volta a ser a que ainda não nasceu. */
+  era?: Extract<Alvo, { tipo: "nova" }>;
 }
 
 /** A última página aberta: trocar de aba e voltar traz a ela, no mesmo ponto. */
@@ -61,6 +65,12 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
   const { loja, estado, anotacoes, problemas, biblioteca } = dados;
   const [aberta, setAberta] = useState<Aberta | null>(null);
   const [pedidoPorAtender, setPedidoPorAtender] = useState(pedido ?? null);
+  // Um pedido pode chegar com a aba já aberta.
+  const [visto, setVisto] = useState(pedido);
+  if (pedido !== visto) {
+    setVisto(pedido);
+    setPedidoPorAtender(pedido ?? null);
+  }
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<string | null>(null);
   const [janela, setJanela] = useState<{ codigo?: string } | null>(null);
@@ -82,7 +92,22 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
   // Um pedido espera o que ele precisa para achar a página: a Biblioteca, ou a lista dos trabalhos.
   let atual = aberta;
   if (pronta) {
-    if (pedidoPorAtender) {
+    if (pedidoPorAtender?.tipo === "do-pop-up") {
+      // A página de um trabalho só se reconhece com a pasta lida.
+      const jaDa = pedidoPorAtender.alvo.tipo !== "trabalho" || dados.pastaLida;
+      const x = pedidoPorAtender.alvo;
+      const t = x.tipo === "trabalho" ? dados.trabalhos?.find((l) => l.arquivo === x.trabalho.arquivo && l.trabalho?.criadoEm === x.trabalho.criadoEm) : undefined;
+      const daqui: Alvo =
+        x.tipo === "pagina"
+          ? { tipo: "pagina", codigo: x.codigo }
+          : alvoDoDono(dados, x.tipo === "obra" ? { tipo: "obra", obra: x.obra } : x.tipo === "trabalho" ? ((t && donoDoTrabalho(t)) ?? { tipo: "trabalho", ...x.trabalho }) : { tipo: "ninguem", titulo: "" });
+      // Já aberta: fica no ponto em que está.
+      if (jaDa && existe(daqui) && (!aberta || chaveDoAlvo(daqui, dados.deHoje) !== chaveDoAlvo(aberta.alvo, dados.deHoje))) {
+        atual = { alvo: daqui, vez: ++contador };
+        setAberta(atual);
+      }
+      if (jaDa) setPedidoPorAtender(null);
+    } else if (pedidoPorAtender) {
       const obra = pedidoPorAtender.tipo === "obra" && biblioteca ? obraDaBiblioteca(biblioteca, pedidoPorAtender.codigo) : undefined;
       const t = pedidoPorAtender.tipo === "trabalho" ? dados.trabalhos?.find((x) => x.arquivo === pedidoPorAtender.arquivo) : undefined;
       const dono = obra ? ({ tipo: "obra", obra: { codigo: obra.codigo, nome: nomeDaObra(obra.obra) } } as const) : t ? donoDoTrabalho(t) : null;
@@ -92,6 +117,13 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
         setAberta(atual);
         setPedidoPorAtender(null);
       } else if (pedidoPorAtender.tipo === "trabalho" ? dados.pastaLida : !!biblioteca) setPedidoPorAtender(null);
+    } else if (aberta?.alvo.tipo === "nova" && aberta.alvo.dono.tipo !== "ninguem" && alvoDoDono(dados, aberta.alvo.dono).tipo === "pagina") {
+      atual = { ...aberta, alvo: alvoDoDono(dados, aberta.alvo.dono), era: aberta.alvo };
+      setAberta(atual);
+    } else if (aberta?.era && !existe(aberta.alvo)) {
+      const { era, ...resto } = aberta;
+      atual = { ...resto, alvo: era };
+      setAberta(atual);
     } else if (!aberta || !existe(aberta.alvo)) {
       atual = deEntrada();
       if (atual || aberta) setAberta(atual);
@@ -121,6 +153,12 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
     // só ao abrir outra
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vez]);
+
+  // A página que o pop-up fez nascer: o que se escrever aqui vai para ela, e não para uma segunda.
+  const codigoAberto = alvo?.tipo === "pagina" ? alvo.codigo : null;
+  useLayoutEffect(() => {
+    if (codigoAberto) pagina.current?.adotar(codigoAberto);
+  }, [codigoAberto]);
 
   const temPagina = !!alvo;
   useLayoutEffect(() => {
@@ -268,11 +306,12 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
               aoAdicionar={(obra, t) => void adicionar(obra, t)}
               aoLigar={ligar}
               aoApagar={apagar}
+              aoAnotarLendo={() => void abrirAnotarLendo({ alvo: alvoDaPagina(dono, paginaAberta?.codigo ?? null) })}
             />
           ) : null}
         </div>
       ) : (
-        <PrimeiraVez dados={dados} aoAbrir={abrirDono} aoNovaObra={() => setJanela({})} />
+        <PrimeiraVez dados={dados} aoAbrir={abrirDono} aoNovaObra={() => setJanela({})} aoAnotarLendo={() => void abrirAnotarLendo({ alvo: null, abrirAoSalvar: true })} />
       )}
       {janela ? (
         <ObraNaJanela

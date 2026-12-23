@@ -1,0 +1,339 @@
+// @vitest-environment jsdom
+// O pop-up "Anotar lendo" na tela (R15e), falando com uma janela principal de verdade (quem-atende.ts) por um canal de teste.
+
+import { act } from "react";
+import type { Editor } from "@tiptap/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resumoDoTrabalho } from "../../arquivos/lista-dos-trabalhos";
+import { arquivoDaPagina, escreverPagina } from "../arquivo";
+import { dizem } from "../editor/para-testes";
+import { criarLojaDasAnotacoes } from "../guardada";
+import { exemploDeProva } from "../tela/exemplo-de-prova";
+import { montagem } from "../../pecas/montar-no-teste";
+import { canalDeTeste } from "./canal";
+import { responder, type Abertura, type Perguntas } from "./conversa";
+import type { JanelaDoPopUp } from "./janela";
+import { ABRE_MS, DESCARTADA_MS, DESFAZER_ESPERA_MS, ENCOLHE_MS, PopUp, SALVO_MS } from "./PopUp";
+import { criarQuemAtende } from "./quem-atende";
+
+const m = montagem();
+const e = exemploDeProva();
+const obra = (nome: string) => ({ tipo: "obra" as const, obra: e.obra(nome) });
+const artigo = { arquivo: e.trabalhos.artigo.arquivo, criadoEm: e.trabalhos.artigo.trabalho.criadoEm, nome: e.trabalhos.artigo.trabalho.nome };
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance", "Date"] });
+  localStorage.clear();
+  document.documentElement.dataset.movimento = "reduzido";
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+  document.elementFromPoint ??= () => null;
+});
+afterEach(() => {
+  vi.useRealTimers();
+  delete document.documentElement.dataset.movimento;
+});
+
+const passar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+/** A janela principal, com a loja e um disco que pode falhar, e o pop-up. */
+async function cena(abertura: Partial<Abertura> | null = {}, { calada = false } = {}) {
+  const disco = new Map(e.paginas.map((p) => [arquivoDaPagina(p.codigo), escreverPagina(p)]));
+  const recusa = { motivo: null as string | null };
+  const loja = criarLojaDasAnotacoes({
+    ler: async () => [...disco].map(([arquivo, conteudo]) => ({ arquivo, conteudo })),
+    gravar: async ({ gravar, tirar }) => {
+      if (recusa.motivo) throw new Error(recusa.motivo);
+      for (const g of gravar) disco.set(g.arquivo, g.conteudo);
+      for (const a of tirar) disco.delete(a);
+    },
+    mandarParaALixeira: async () => {},
+  });
+  await loja.carregar();
+  const linhas = Object.values(e.trabalhos).map((t, i) => ({ arquivo: t.arquivo, modificado: 100 - i, trabalho: resumoDoTrabalho(t.trabalho) }));
+  let vez: Abertura | null = abertura && { alvo: obra("ieu"), abrirAoSalvar: false, ...abertura };
+  const aoAbrirAPagina = vi.fn();
+  const canais = canalDeTeste();
+  const quem = criarQuemAtende({
+    loja,
+    biblioteca: { carregar: async () => ({}) as never, atual: () => e.biblioteca },
+    lerTrabalhos: async () => linhas,
+    pegarAAbertura: () => {
+      const era = vez;
+      vez = null;
+      return era;
+    },
+    aoAbrirAPagina,
+    aoChegar: () => {},
+  });
+  const ouvidas: (keyof Perguntas)[] = [];
+  const espiado = Object.fromEntries(Object.entries(quem).map(([n, f]) => [n, (d: never) => (ouvidas.push(n as keyof Perguntas), calada ? new Promise(() => {}) : (f as (d: never) => unknown)(d))])) as unknown as typeof quem;
+  responder(canais.principal, espiado);
+  const copiado = { texto: "" };
+  const janela: JanelaDoPopUp = { arrumar: async () => ({ direita: true, baixo: true }), arrastar: async () => {}, canto: () => ({ direita: true, baixo: true }), fechar: () => {}, mostrarOPrograma: () => {}, copiado: vi.fn(async () => copiado.texto) };
+  const montar = async () => {
+    await m.desenhar(<PopUp canal={canais["pop-up"]} janela={janela} prazo={1000} />);
+    await passar(calada ? 3000 : 0);
+  };
+  await montar();
+  const achar = <T extends HTMLElement>(s: string) => m.div.querySelector<T>(s) ?? document.querySelector<T>(s);
+  const botao = (nome: string | RegExp) =>
+    [...document.querySelectorAll<HTMLElement>("button, [role='menuitem'], [role='option'], [role='menuitemradio'], [role='checkbox'], input[type='checkbox']")].find((b) => {
+      const n = (b.getAttribute("aria-label") ?? b.textContent ?? "").trim();
+      return typeof nome === "string" ? n === nome : nome.test(n);
+    })!;
+  const editor = (rotulo = "Trecho ou anotação") => (achar(`[role="textbox"][aria-label="${rotulo}"]`) as unknown as { editor: Editor }).editor;
+  const clicar = async (nome: string | RegExp) => {
+    await m.clicar(botao(nome));
+    await passar(0);
+  };
+  const tecla = async (key: string, mais: KeyboardEventInit = {}) => {
+    await act(async () => void (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mais })));
+    await passar(0);
+  };
+  const colar = async (texto: string) => {
+    const ev = new Event("paste", { bubbles: true, cancelable: true });
+    Object.assign(ev, { clipboardData: { getData: (t: string) => (t === "text/plain" ? texto : ""), files: [], items: [] } });
+    await act(async () => void (document.activeElement ?? m.div).dispatchEvent(ev));
+    await passar(0);
+  };
+  const escrever = async (rotulo: string, texto: string) => {
+    await act(async () => void editor(rotulo).commands.insertContentAt(editor(rotulo).state.doc.content.size - 1, texto));
+    await passar(0);
+  };
+  const mouse = async (tipo: "pointermove" | "pointerout", x = 10) => {
+    const raiz = m.div.querySelector(".al-raiz")!;
+    // O React faz o "leave" a partir do "out" para fora.
+    await act(async () => void raiz.dispatchEvent(new MouseEvent(tipo, { bubbles: true, screenX: x, screenY: 10, relatedTarget: tipo === "pointerout" ? document.body : null })));
+  };
+  const dizFora = () => achar(".al-pastilha")?.textContent;
+  const pagina = () => achar<HTMLInputElement>(".al-pagina input");
+  return { loja, disco, recusa, ouvidas, aoAbrirAPagina, canais, copiado, janela, montar, achar, botao, editor, clicar, tecla, colar, escrever, mouse, dizFora, pagina, chamar: (a: Partial<Abertura>) => ((vez = { alvo: obra("ieu"), abrirAoSalvar: false, ...a }), act(async () => canais.principal.mandar({ tipo: "chamada" }))) };
+}
+const ultima = (c: Awaited<ReturnType<typeof cena>>, pagina: string) => dizem(c.loja, pagina)!.at(-1);
+
+describe("os quatro estados", () => {
+  it("abre já aberto, com o cursor no campo, e fica até o mouse entrar uma vez; depois encolhe 400 ms depois de ele sair", async () => {
+    const c = await cena();
+    expect(c.achar(".al-nome")!.textContent).toBe("IEU(2024)");
+    expect(document.activeElement!.getAttribute("aria-label")).toBe("Trecho ou anotação");
+    await passar(60_000);
+    expect(c.dizFora()).toBeUndefined();
+    await c.mouse("pointermove");
+    await c.mouse("pointerout");
+    await passar(ENCOLHE_MS - 10);
+    expect(c.dizFora()).toBeUndefined();
+    await passar(10);
+    expect(c.dizFora()).toBe("IEU");
+  });
+  it("com o mouse em cima, abre depois de 120 ms; só de passar, não", async () => {
+    const c = await cena();
+    await c.tecla("Escape");
+    await c.mouse("pointermove", 10);
+    await c.mouse("pointermove", 20);
+    await passar(ABRE_MS - 20);
+    await c.mouse("pointerout");
+    await passar(500);
+    expect(c.dizFora()).toBe("IEU");
+    await c.mouse("pointermove", 10);
+    await passar(ABRE_MS);
+    expect(c.dizFora()).toBeUndefined();
+    // Abrir com o mouse não leva o cursor para o campo.
+    expect(document.activeElement!.getAttribute("aria-label")).not.toBe("Trecho ou anotação");
+  });
+  it("com algo escrito, não encolhe sozinho; recolhido, avisa que não foi salva; Esc não perde nada", async () => {
+    const c = await cena();
+    await c.escrever("Trecho ou anotação", "Uma ideia");
+    await c.mouse("pointermove");
+    await c.mouse("pointerout");
+    await passar(5000);
+    expect(c.dizFora()).toBeUndefined();
+    await c.tecla("Escape");
+    expect(c.dizFora()).toBe("IEU· não salva");
+    expect(c.botao("Anotar: IEU, não salva")).toBe(document.activeElement);
+    await c.clicar("Anotar: IEU, não salva");
+    expect(c.editor().getText()).toBe("Uma ideia");
+  });
+  it("sem uma obra, pergunta de que obra, e a primeira anotação abre a página dela", async () => {
+    const c = await cena({ alvo: null, abrirAoSalvar: true });
+    expect(c.achar(".al-nome")!.textContent).toBe("De que obra?");
+    expect(document.activeElement!.tagName).toBe("INPUT");
+    await c.clicar(/^Castro/);
+    await c.colar("Um trecho");
+    await c.tecla("Enter", { ctrlKey: true });
+    expect(c.aoAbrirAPagina).toHaveBeenCalledTimes(1);
+    expect(c.dizFora()).toMatch(/^Salvo/);
+  });
+  it("troca de obra levando o que está escrito; sem resultado, diz", async () => {
+    const c = await cena();
+    await c.escrever("Trecho ou anotação", "Levar comigo");
+    await c.clicar("IEU. Trocar de obra");
+    const busca = document.activeElement as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(busca, "zzz");
+      busca.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(m.div.textContent).toContain("Nenhuma obra ou trabalho com essa busca");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(busca, "");
+      busca.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await c.clicar(/^Castro/);
+    expect(c.editor().getText()).toBe("Levar comigo");
+    await c.tecla("Enter", { ctrlKey: true });
+    expect(JSON.stringify([...c.loja.atual()!.values()].find((p) => p.dono.tipo === "obra" && p.dono.obra.nome.autores === "Castro")!.blocos)).toContain("Levar comigo");
+  });
+  it("escolhido um trabalho no alto, o “Também em” some e o que se escreve é só dele", async () => {
+    const c = await cena({ alvo: { tipo: "trabalho", trabalho: artigo } });
+    await c.escrever("Trecho ou anotação", "Só daqui");
+    expect(c.achar(".al-tambem")).toBeNull();
+    await c.clicar("Salvar");
+    expect(ultima(c, "p-artigo")).toBe("Só daqui");
+  });
+});
+
+describe("colar, conferir a página e salvar", () => {
+  it("o que se cola é citação, remendada, com a página da última e o número selecionado; Enter vai para o comentário; Ctrl+Enter salva nas duas", async () => {
+    const c = await cena();
+    await c.colar("As cida-\ndes se\nmovem");
+    expect(c.editor().getText()).toBe("As cidades se movem");
+    const p = c.pagina()!;
+    expect([p.value, document.activeElement === p, p.selectionStart, p.selectionEnd]).toEqual(["31", true, 0, 2]);
+    await c.tecla("Enter");
+    expect(document.activeElement!.getAttribute("aria-label")).toBe("Comentário");
+    await c.escrever("Comentário", "Bom");
+    await c.tecla("Enter", { ctrlKey: true });
+    expect(ultima(c, "p-ieu")).toBe("“As cidades se movem” (Bom)");
+    expect(ultima(c, "p-artigo")).toBe("→ “As cidades se movem” (Bom)");
+    expect(c.dizFora()).toBe("Salvo, p. 31Desfazer");
+    expect(m.div.querySelector("[role=status]")!.textContent).toBe("Salvo, p. 31");
+    await passar(SALVO_MS);
+    expect(c.dizFora()).toBe("IEU");
+  });
+  it("o botão “Colar” só lê o que foi copiado no clique", async () => {
+    const c = await cena();
+    c.copiado.texto = "Do PDF";
+    expect(c.janela.copiado).not.toHaveBeenCalled();
+    await c.clicar("Colar");
+    expect(c.editor().getText()).toBe("Do PDF");
+    expect(document.activeElement).toBe(c.pagina());
+  });
+  it("o que se digita é texto, sem página; um clique troca", async () => {
+    const c = await cena();
+    await c.escrever("Trecho ou anotação", "Minha ideia");
+    expect(c.pagina()).toBeNull();
+    await c.clicar("É um texto. Trocar para citação");
+    expect(c.pagina()!.value).toBe("31");
+    await c.clicar("É uma citação. Trocar para texto");
+    await c.clicar("Salvar");
+    expect(ultima(c, "p-ieu")).toBe("Minha ideia");
+    expect(c.dizFora()).toBe("SalvoDesfazer");
+  });
+  it("desmarcado uma vez, continua desmarcado nos próximos trechos daquela obra", async () => {
+    const c = await cena({ trabalho: artigo });
+    const antes = dizem(c.loja, "p-artigo");
+    for (const t of ["Um", "Dois"]) {
+      await c.colar(t);
+      const caixa = c.botao("Também em Praças de passagem");
+      expect(caixa.getAttribute("aria-checked") ?? String((caixa as HTMLInputElement).checked)).toBe(String(t === "Um"));
+      if (t === "Um") await c.clicar("Também em Praças de passagem");
+      await c.clicar("Salvar");
+      await c.clicar(/Anotar de novo$/);
+    }
+    expect(dizem(c.loja, "p-ieu")!.slice(-2)).toEqual(["“Um”", "“Dois”"]);
+    expect(dizem(c.loja, "p-artigo")).toEqual(antes);
+  });
+  it("quem anota rápido não espera: passar o mouse no “Salvo” já abre", async () => {
+    const c = await cena();
+    await c.colar("Um");
+    await c.clicar("Salvar");
+    await c.mouse("pointermove", 10);
+    await c.mouse("pointermove", 30);
+    await passar(ABRE_MS);
+    expect(c.dizFora()).toBeUndefined();
+    expect(c.editor().getText()).toBe("");
+  });
+});
+
+describe("voltar atrás e falhar", () => {
+  it("“Desfazer” tira das duas páginas e volta ao que estava escrito; um clique duplo em “Salvar” não chega nele", async () => {
+    const c = await cena();
+    const antes = JSON.stringify([...c.loja.atual()!.values()]);
+    await c.colar("Um trecho");
+    await c.clicar("Salvar");
+    await passar(DESFAZER_ESPERA_MS - 50);
+    await c.clicar("Desfazer");
+    expect(ultima(c, "p-ieu")).toBe("“Um trecho”");
+    await passar(50);
+    await c.clicar("Desfazer");
+    expect(JSON.stringify([...c.loja.atual()!.values()])).toBe(antes);
+    expect([c.editor().getText(), c.pagina()!.value]).toEqual(["Um trecho", "31"]);
+    await c.clicar("Salvar");
+    expect(ultima(c, "p-artigo")).toBe("→ “Um trecho”");
+  });
+  it("com o movimento ligado, “Desfazer” só aceita depois do pouso da abelha", async () => {
+    document.documentElement.dataset.movimento = "normal";
+    const c = await cena();
+    await c.colar("Um");
+    await c.clicar("Salvar");
+    await passar(950);
+    await c.clicar("Desfazer");
+    expect(ultima(c, "p-ieu")).toBe("“Um”");
+    await passar(60);
+    await c.clicar("Desfazer");
+    expect(ultima(c, "p-ieu")).not.toBe("“Um”");
+  });
+  it("“Descartar” tem volta por 5 segundos", async () => {
+    const c = await cena();
+    await c.colar("Um trecho");
+    await c.clicar("Descartar");
+    expect(c.dizFora()).toBe("DescartadaDesfazer");
+    await c.clicar("Desfazer");
+    expect(c.editor().getText()).toBe("Um trecho");
+    await c.clicar("Descartar");
+    await passar(DESCARTADA_MS);
+    expect(c.dizFora()).toBe("IEU");
+  });
+  it("se a gravação falha, o texto continua ali com o motivo, e salvar de novo não põe outra igual", async () => {
+    const c = await cena();
+    await c.colar("Um trecho");
+    c.recusa.motivo = "o disco está cheio";
+    await c.clicar("Salvar");
+    expect(c.achar(".al-erro")!.textContent).toBe("Não foi salva: o disco está cheio.");
+    expect(c.editor().getText()).toBe("Um trecho");
+    await c.clicar("Salvar");
+    c.recusa.motivo = null;
+    await c.clicar("Salvar");
+    expect(c.dizFora()).toBe("Salvo, p. 31Desfazer");
+    expect(dizem(c.loja, "p-ieu")!.filter((t) => t === "“Um trecho”")).toHaveLength(1);
+  });
+  it("se a janela principal não responde, o texto fica, com o motivo", async () => {
+    const c = await cena(null, { calada: true });
+    expect(c.achar(".al-raiz")).not.toBeNull();
+    expect(m.div.textContent).toContain("o programa não respondeu");
+  });
+  it("fechado com algo escrito, volta como estava; o que já foi guardado não volta", async () => {
+    const c = await cena();
+    await c.colar("Não salvo");
+    m.desmontar();
+    await c.montar();
+    expect([c.achar(".al-nome")!.textContent, c.editor().getText()]).toEqual(["IEU(2024)", "Não salvo"]);
+    // A resposta de um "Salvar" que se perdeu: ao abrir, a janela principal diz que já guardou.
+    await c.clicar("Salvar");
+    const guardado = c.loja.atual()!.get("p-ieu")!.blocos.at(-1)!.codigo;
+    m.desmontar();
+    localStorage.setItem("apud:anotar-lendo:rascunhos", JSON.stringify([{ codigo: guardado, alvo: obra("ieu"), tipo: "citacao", texto: [{ texto: "Não salvo" }], comentario: [], pagina: "31", mandado: { codigo: guardado, alvo: obra("ieu"), tipo: "citacao", texto: [{ texto: "Não salvo" }], localizador: { tipo: "pagina", valor: "31" }, tambemEm: null }, mexido: false }]));
+    await c.montar();
+    expect(c.editor().getText()).toBe("");
+  });
+  it("abrir de outra obra troca a obra e guarda o que estava escrito na de antes", async () => {
+    const c = await cena();
+    await c.escrever("Trecho ou anotação", "Da IEU");
+    await c.chamar({ alvo: obra("castro") });
+    await passar(0);
+    expect([c.achar(".al-nome")!.textContent, c.editor().getText()]).toEqual([expect.stringMatching(/^Castro/), ""]);
+    await c.chamar({ alvo: obra("ieu") });
+    await passar(0);
+    expect(c.editor().getText()).toBe("Da IEU");
+  });
+});

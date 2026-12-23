@@ -63,6 +63,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "trash",
+ "windows",
 ]
 
 [[package]]
