@@ -109,11 +109,18 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `pasta-violeta-fundo` | #ebe4fa | #2f2647 | O fundo da pasta violeta. |
 | `pasta-terra` | #8a4526 | #e8a583 | Pasta terra: o desenho e a letra do rótulo. |
 | `pasta-terra-fundo` | #f7e5da | #4a2c1d | O fundo da pasta terra. |
+| `marca-mel` | #fbe5a3 | #54431a | O marca-texto mel das anotações (R15c). Quem pinta é a pessoa: é a exceção à regra do mel. |
+| `marca-mel-borda` | #d9a21b | #d9a21b | A borda da bolinha do marca-texto mel, na barra de seleção. |
+| `marca-verde` | #cfe8ca | #2c4a2b | O marca-texto verde das anotações. |
+| `marca-verde-borda` | #7fb377 | #7fb377 | A borda da bolinha do marca-texto verde. |
+| `marca-rosa` | #f7cfe2 | #58283f | O marca-texto rosa das anotações. |
+| `marca-rosa-borda` | #d58aae | #d58aae | A borda da bolinha do marca-texto rosa. |
 
 **As regras de uso**
 
 - **Texto:** todo par de letra da tabela passa de 4,5:1 nos dois temas, menos `foco-outros` e `foco-citacao-fora`, de propósito (no modo foco, a hierarquia vale mais que o contraste fora da frase do cursor). O teste `src/tema/kit-tinta-e-mel.test.ts` confere.
 - **O mel perto de 2:1 no claro, de propósito:** por isso ele nunca é o único jeito de saber algo (onde você está também leva o fundo `marcado` e o peso 600 (R10e: no claro o traço tem só 2,2:1, e o negrito não distingue entre vizinhos também em negrito); a citação é só a letra em `citacao`, peso 500, e o fundo aparece com o mouse).
+- **O marca-texto das anotações (R15c) é a exceção à regra do mel, com o aval do Francisco:** `marca-mel`, `marca-verde` e `marca-rosa` só pintam o que a pessoa escolheu pintar, numa página de anotações. O mel não quer dizer "onde você está" porque quem pinta é ela, e não a interface; e amarelo é a cor que se espera de um marca-texto. Nenhuma tela usa as três para outra coisa. A letra em cima delas é sempre `texto`, a 4,5:1 ou mais nos dois temas (`src/pecas/contraste.test.ts`).
 - **Bordas:** `borda` em campo, botão e círculo, porque ali a borda sozinha mostra onde fica o controle (3:1 ou mais). `linha` e `linha-leve` só separam.
 - **O tema escuro** troca cada cor pelo par dela. No escuro, o botão principal é claro com a letra escura (`sobre-principal`), e o vermelho também.
 - **Sobre a folha branca** (a página da Prévia, as prévias de Trabalhos, a folha de Novo trabalho, a amostra das Configurações, as miniaturas da logo) **valem sempre as cores do claro**, também no tema escuro. A lista das folhas mora num lugar só: o seletor do tema claro, no `src/tema/tema.css`; o teste confere que toda regra com o fundo `folha` está nela.
@@ -129,7 +136,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | Letra de ação com ícone ou sem fundo ("+ Adicionar", "Voltar ao do modelo", "Desfazer" no aviso, "Conferir ›") | `texto`, peso 600 |
 | Ligação ("6 trabalhos" na Biblioteca, nos Modelos e no Editor de modelo; o endereço no "Sobre") | `texto`, peso 600, com sublinhado de 2 px em `quebra` (em `texto` com o mouse em cima), a 4 px da letra |
 | Onde você está: o título na Estrutura, o assunto nas Configurações, a regra no Editor de modelo | Fundo `marcado` (`hover-marcado` com o mouse em cima, R10e), letra em `texto`, peso 600, e um traço de mel encostado na beirada esquerda da gaveta ou da janela: 3 px de largura, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas (2 px) |
-| A aba atual na barra do alto (Trabalhos, Modelos, Biblioteca) | Sem fundo, letra em `texto` e peso 600, com o traço de mel de 3 px embaixo, encostado na linha da barra |
+| A aba atual na barra do alto (Trabalhos, Modelos, Biblioteca, Anotações) | Sem fundo, letra em `texto` e peso 600, com o traço de mel de 3 px embaixo, encostado na linha da barra |
 | Item marcado num menu (com o ✓), botão ligado da barra e da tira da direita, selo do modelo, "Neste trabalho" / "Biblioteca", "Ver elementos" ligado | Fundo `marcado`, letra e ícone em `texto` |
 | A citação no texto | **Só a letra** em `citacao` (âmbar no claro, mel no escuro), peso 500, sem fundo. Com o mouse em cima: fundo `citacao-marcada`. Selecionada, com a janelinha aberta: o mesmo fundo e contorno de 1,5 px em `mel`. No texto selecionado e em toda palavra achada pelo Localizar, a letra fica em `texto` (R10f). Aberta, logo depois de citar: fundo `marcado` e contorno de 1 px em `mel` (R14g) |
 | A citação com aviso e a citação de obra apagada | Fundo `falta-*` (lavanda) ou `hover-perigo`, peso 500 e sem o traço embaixo: sem fundo na citação comum, a que tem problema já se destaca |
@@ -368,6 +375,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Um aviso que vale para várias linhas vira o nome de um grupo, dito uma vez** (R11c: "A ABNT não pede" no "+ Adicionar"); não se repete em cada linha.
 - **Etiqueta de linha não leva texto livre** (nome de modelo, de trabalho ou de obra): ele pode ser comprido. Quem não cabe é a etiqueta, que encolhe e termina em "…"; o nome da linha fica inteiro enquanto couber no cartão.
 - As setas andam; a lista rola por dentro.
+- **Uma linha no pé (`noPe`, R15c):** fica parada embaixo da lista, depois de um fio, à vista com qualquer busca, e as setas chegam nela. É para criar o que a busca não achou ("Nova obra" em "Nova página").
 - **O menu de um campo da barra (R6k-4):** um painel de 320 px (`dialog`), com a mesma margem de 12 px para tudo. No topo, a escolha entre poucas "Só este · Iguais · Trabalho todo" com as três opções da mesma largura; com uma escolha só, o nome em `letra-etiqueta` ("Trabalho todo"). Embaixo, a frase do que muda em `letra-apoio` e `texto-2` (o erro do "Outro" vai no lugar dela, em `texto`, sem vermelho). Os valores numa lista, como no Word: uma linha de 32 px por valor (como as linhas do menu), o nome do modelo à direita em `letra-apoio` e `texto-2` (o nome comprido termina em "…"), o de agora com fundo `marcado`, letra em `texto`, peso 600 e o ✓; no fim, "Outro…", que vira um campo no lugar. No pé, depois de uma linha fina, o interruptor e a ação, num botão pequeno com contorno `borda` e letra `texto` (não um link). O alinhamento usa as mesmas linhas, com ícone, e o que não vale fica apagado, com a dica. (Revisão do Francisco, 18/12/2026: ele escolheu a lista entre três prévias e, para o alto, o seletor de sempre com as opções da mesma largura, entre três.) A letra continua com o menu de sempre e o nome "Trabalho todo" no alto.
 - **O menu Inserir:** a busca no alto, com o foco; o que já existe e é único mostra "ir até" em `texto` e peso 600, no lugar do atalho. É a mesma lista da "/".
 
@@ -462,6 +470,16 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **A margem fica vazia enquanto se escreve (R14g):** a alça e o ⚙ só aparecem com o mouse na folha, no bloco dele, com a janelinha do ⚙ aberta, ao arrastar ou com o foco do teclado neles.
 - **O "+" da margem (R14g):** um círculo de 24 px, `superficie` com contorno `linha` e o ícone `novo` de 18 px, no lugar do ⚙ e no meio do vão entre dois blocos, com o mouse na margem a até 16 px dali; entra em 0,12 s. Com o mouse nele: fundo `texto`, "+" em `superficie`, e uma linha de `mel` de 3 px na coluna, onde o parágrafo entra. Os blocos de baixo abrem espaço em 0,2 s (nada desliza com o movimento reduzido).
 - O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o âmbar (mel no escuro) quer dizer só "citação").
+
+### A página de anotações (R15c; aval do Francisco nas fotos do Projeto)
+
+- **A tela:** encostada na barra do alto, sem margem. À esquerda, a lista (280 px, `superficie`, com a `linha` à direita): a busca na largura toda, "Nova página" e "Filtrar", e os grupos em `letra-etiqueta`. A página aberta tem o fundo `marcado` e o traço de mel de 3 px na beirada.
+- **A página:** o texto começa a 72 px da lista, com no máximo 640 px. A barra do alto (52 px) fica parada; quando o título some ao rolar, o nome aparece nela, com o fio embaixo. No pé, a barra de estado do trabalho.
+- **O texto:** `texto-citacao-longa` (17 px); Título e Subtítulo, 1,15 e 1,05 vezes ele, peso 600. O título da página é `letra-grande`. Os dados são linhas de nome e valor, com 84 px para o nome em `texto-2`.
+- **O bloco de citação:** o traço de 3 px à esquerda do trecho, sem recuo no traço. Embaixo, a página em peso 600 (na página de um trabalho, a obra e a página em `citacao`); sem página, "Página" com o ponto lavanda. O comentário em `hover`, `canto-8`, com o ícone `comentario`.
+- **A margem de cada bloco:** o "+" (os tipos de bloco) e a alça ⋮⋮ (arrastar e o menu), que só aparecem com o mouse no bloco, com o menu deles aberto ou com o foco do teclado. Não é o "+" do vão entre blocos, do editor de trabalhos.
+- **A barra de seleção:** flutua em cima do que se selecionou (embaixo, se não couber): cartão `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, folga de 4 px, botões de 28 px. Negrito, itálico, sublinhado e riscado; um fio; as três bolinhas do marca-texto (16 px, com a borda `marca-*-borda`) e uma vazia, que tira. O ligado tem fundo `marcado`. As setas andam nela, e o Esc volta ao texto.
+- **No código:** `src/anotacoes/tela/` (`BarraDeSelecao.tsx`, `PaginaAberta.tsx`, `Margem.tsx`), estilo em `src/estilo/anotacoes.css`. A barra está na galeria.
 
 ### Selecionar
 

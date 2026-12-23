@@ -122,6 +122,14 @@ export const FUNCOES = {
   "marcar-no-indice": f("Marcar no índice", "iconoir:bookmark"),
   "idioma-do-trecho": f("Idioma do trecho", "iconoir:language"),
   espaco: f("Espaço", "iconoir:align-vertical-spacing"),
+  // R15c: as anotações (aprovados no desenho da parte)
+  filtrar: f("Filtrar", "iconoir:filter-list"),
+  comentario: f("Comentário (de uma citação anotada)", "iconoir:message-text"),
+  riscado: f("Riscado", "iconoir:strikethrough"),
+  tarefa: f("Tarefa", "iconoir:task-list"),
+  divisoria: f("Divisória", "iconoir:minus"),
+  "mover-para-cima": f("Mover para cima", "iconoir:arrow-up"),
+  "mover-para-baixo": f("Mover para baixo", "iconoir:arrow-down"),
   // O ✓ do menu, do círculo de Selecionar e de quem marca (não é uma função da tabela: é o sinal de "marcado")
   marcado: f("O ✓ de marcado", "iconoir:check"),
 } as const satisfies Record<string, Funcao>;

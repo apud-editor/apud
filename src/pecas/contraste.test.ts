@@ -44,6 +44,10 @@ const TEXTO: [Lado, Lado][] = [
   ["mudou", "hover"],
   ["mudou", "hover-linha"],
   ["texto", "selecao"], // o texto selecionado (etapa 10)
+  // Os três marca-textos das anotações (R15c): a pessoa lê o que marcou.
+  ["texto", "marca-mel"],
+  ["texto", "marca-verde"],
+  ["texto", "marca-rosa"],
   ["texto", "etiqueta"], // o número da nota de rodapé (etapa 10)
   ["sobre-perigo", "perigo"],
   ["sobre-perigo", { mistura: ["perigo", 88, "texto"] }], // com o mouse

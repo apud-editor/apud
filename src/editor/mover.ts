@@ -40,10 +40,10 @@ export function lacunaDaSoltura(faixas: Faixa[], y: number): number {
 export const ficaNoMesmoLugar = (de: number, lacuna: number) => lacuna === de || lacuna === de + 1;
 
 /** A altura da linha de mel: logo abaixo do bloco de cima (ou logo acima do primeiro). */
-export function alturaDaLinha(faixas: Faixa[], lacuna: number): number | null {
+export function alturaDaLinha(faixas: Faixa[], lacuna: number, meiaMargem = MEIA_MARGEM): number | null {
   if (faixas.length === 0) return null;
-  if (lacuna <= 0) return faixas[0].topo - MEIA_MARGEM;
-  return faixas[Math.min(lacuna, faixas.length) - 1].base + MEIA_MARGEM;
+  if (lacuna <= 0) return faixas[0].topo - meiaMargem;
+  return faixas[Math.min(lacuna, faixas.length) - 1].base + meiaMargem;
 }
 
 /** O bloco pode ser movido? Só a lista de Referências, montada pelo Apud, fica no lugar. */

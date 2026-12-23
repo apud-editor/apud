@@ -241,6 +241,12 @@
   --pasta-violeta-fundo: #ebe4fa; /* O fundo da pasta violeta. */
   --pasta-terra: #8a4526; /* Pasta terra: o desenho e a letra do rótulo. */
   --pasta-terra-fundo: #f7e5da; /* O fundo da pasta terra. */
+  --marca-mel: #fbe5a3; /* O marca-texto mel das anotações (R15c). Quem pinta é a pessoa: é a exceção à regra do mel. */
+  --marca-mel-borda: #d9a21b; /* A borda da bolinha do marca-texto mel, na barra de seleção. */
+  --marca-verde: #cfe8ca; /* O marca-texto verde das anotações. */
+  --marca-verde-borda: #7fb377; /* A borda da bolinha do marca-texto verde. */
+  --marca-rosa: #f7cfe2; /* O marca-texto rosa das anotações. */
+  --marca-rosa-borda: #d58aae; /* A borda da bolinha do marca-texto rosa. */
 
   --sombra-relevo: 0 1px 2px rgba(20,20,20,0.14); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
   --sombra-topo: 0 1px 0 #e5e5e5, 0 6px 16px -6px rgba(20,20,20,0.12); /* O cabeçalho com a barra de ferramentas, uma peça só. */
@@ -316,6 +322,12 @@
   --pasta-violeta-fundo: #2f2647; /* O fundo da pasta violeta. */
   --pasta-terra: #e8a583; /* Pasta terra: o desenho e a letra do rótulo. */
   --pasta-terra-fundo: #4a2c1d; /* O fundo da pasta terra. */
+  --marca-mel: #54431a; /* O marca-texto mel das anotações (R15c). Quem pinta é a pessoa: é a exceção à regra do mel. */
+  --marca-mel-borda: #d9a21b; /* A borda da bolinha do marca-texto mel, na barra de seleção. */
+  --marca-verde: #2c4a2b; /* O marca-texto verde das anotações. */
+  --marca-verde-borda: #7fb377; /* A borda da bolinha do marca-texto verde. */
+  --marca-rosa: #58283f; /* O marca-texto rosa das anotações. */
+  --marca-rosa-borda: #d58aae; /* A borda da bolinha do marca-texto rosa. */
 
   --sombra-relevo: 0 1px 2px rgba(0,0,0,0.30); /* O botão branco dentro da faixa cinza (escolha entre poucas). */
   --sombra-topo: 0 1px 0 #363636, 0 6px 16px -6px rgba(0,0,0,0.31); /* O cabeçalho com a barra de ferramentas, uma peça só. */

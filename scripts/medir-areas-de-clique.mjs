@@ -19,7 +19,7 @@ export const MINIMO = 24;
 
 /** O que não entra na conta, e por quê. */
 export const FORA_DA_CONTA = [
-  { seletor: ".ProseMirror *", motivo: "o texto do trabalho: citação, nota e termo são palavras no meio da frase (WCAG 2.5.8 isenta o que está em linha no texto)" },
+  { seletor: ".ProseMirror:not(.an-texto) *", motivo: "o texto do trabalho: citação, nota e termo são palavras no meio da frase (WCAG 2.5.8 isenta o que está em linha no texto)" },
   { seletor: "[aria-hidden='true'], [hidden]", motivo: "o que o leitor de tela e o teclado não veem" },
   { seletor: ".ap-so-leitor", motivo: "o texto só para o leitor de tela" },
 ];
@@ -120,6 +120,19 @@ const abrirAAbertura = async (page, seletor, comObras = false) => {
   const p = await pontoDe(page, seletor, seletor === ".ab-peca" ? 2 : 1, 200);
   return p;
 };
+// As anotações (R15c): o exemplo inteiro, com a Biblioteca e os trabalhos dele, no lugar do trabalho de teste.
+const nasAnotacoes = (comAnotacoes, ir = async () => {}) => async (page) => {
+  await page.evaluate(async (com) => {
+    const m = await import("/src/anotacoes/tela/exemplo-de-prova.ts");
+    for (const [chave, valor] of Object.entries(m.guardadoDoExemplo(m.exemploDeProva(), com))) localStorage.setItem(chave, valor);
+  }, comAnotacoes);
+  await page.reload();
+  await page.waitForTimeout(800);
+  await page.getByRole("button", { name: "Anotações", exact: true }).first().click();
+  await page.waitForTimeout(500);
+  return ir(page);
+};
+const naPaginaDe = (nome, ir) => nasAnotacoes(true, async (page) => { await clicar(page, nome); await page.waitForTimeout(400); return ir?.(page); });
 export const TELAS = {
   "Trabalhos": async () => {},
   "Trabalhos › Novo trabalho": async (page) => clicar(page, "Novo trabalho"),
@@ -150,6 +163,14 @@ export const TELAS = {
   "Escrita › nota": async (page) => { await entrar(page); await page.locator("sup[aria-label^='Nota de rodapé']").first().click(); },
   "Escrita › citação": async (page) => { await entrar(page); await page.locator("[aria-label^='Citação (Silva, 2019']").first().click(); },
   "Editor de modelo": async (page) => { await clicar(page, "Modelos"); await page.waitForTimeout(800); await page.getByText("ABNT", { exact: true }).first().click(); },
+  "Anotações › primeira vez": nasAnotacoes(false),
+  "Anotações › Nova página": nasAnotacoes(false, (page) => clicar(page, "Nova página")),
+  "Anotações › página de uma obra": naPaginaDe(/^IEU/, (page) => pontoDe(page, ".an-citacao__trecho", 1)),
+  "Anotações › menu da alça": naPaginaDe(/^IEU/, async (page) => { const p = await pontoDe(page, ".an-citacao__trecho", 1); await page.mouse.move(p.x, p.y); await page.waitForTimeout(300); await clicar(page, "Opções do bloco"); return p; }),
+  "Anotações › barra de seleção": naPaginaDe(/^IEU/, (page) => page.locator(".an-linha__texto").first().click({ clickCount: 2 })),
+  "Anotações › filtro": naPaginaDe(/^IEU/, async (page) => { await clicar(page, "Filtrar"); await page.getByRole("menuitemradio", { name: /^Estudo de caso/ }).click(); }),
+  "Anotações › página de um trabalho": naPaginaDe(/^Praças de passagem/),
+  "Anotações › editar a página da citação": naPaginaDe(/^Praças de passagem/, (page) => page.locator(".an-marca__citacao").first().click()),
 };
 
 async function principal() {

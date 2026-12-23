@@ -1,0 +1,341 @@
+// A aba Anotações (R15c): a lista das páginas à esquerda e a página aberta. Sem nenhuma, a primeira vez, na tela inteira.
+//
+// A página nasce com a primeira letra: até lá ela só existe aqui, como `{ tipo: "nova", dono }`. O `vez` de quem está aberto é a
+// chave do editor: ele não muda quando a página nasce, e o cursor não sai do lugar.
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { armazenamento, caminhoNaPasta, rodandoNoPrograma } from "../../arquivos/armazenamento";
+import type { LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
+import { obraDaBiblioteca } from "../../biblioteca/biblioteca";
+import { avisar } from "../../pecas/Aviso";
+import { Botao } from "../../pecas/Botao";
+import Icone from "../../pecas/Icone";
+import { nomeEntreAspas } from "../../percurso/aspas";
+import { adicionarAoTrabalho, avisoDasAdicionadas } from "../../telas/obras/adicionar-ao-trabalho";
+import { paginaDoTrabalho } from "../contas";
+import type { DonoDaPagina } from "../modelo";
+import { ligarAUmaObra, nomeDaObra, paginaDaObra } from "../mudancas";
+import { donoDoTrabalho, FONTES, useDadosDasAnotacoes, type DadosDasAnotacoes, type Fontes } from "./dados";
+import { ListaDePaginas } from "./ListaDePaginas";
+import { chaveDoAlvo, comAno, gruposDaLista, linhasDosGrupos, nomeDaPagina, type Alvo } from "./lista";
+import { ObraNaJanela } from "./ObraNaJanela";
+import { PaginaAberta, type ControleDaPagina } from "./PaginaAberta";
+import { PrimeiraVez } from "./PrimeiraVez";
+
+/** De onde se chega: a obra aberta na Biblioteca ou o ⋯ de um trabalho. */
+export type PedidoDePagina = { tipo: "obra"; codigo: string } | { tipo: "trabalho"; arquivo: string };
+
+interface Props {
+  fontes?: Fontes;
+  /** O que abrir ao chegar. Sem isto, a última página aberta ou a primeira da lista. */
+  pedido?: PedidoDePagina;
+  aoAbrirTrabalho: (arquivo: string) => void;
+  /** Abre a Biblioteca com a obra já aberta; `nome` é o da página, para o "Voltar a…". */
+  aoVerNaBiblioteca: (obra: string, nome: string) => void;
+  /** Há uma página na tela: a barra de estado dela toma o lugar do pé da tela. */
+  aoTerPagina?: (tem: boolean) => void;
+  /** Só os testes trocam. */
+  guarda?: Parameters<typeof adicionarAoTrabalho>[0];
+}
+
+interface Aberta {
+  alvo: Alvo;
+  vez: number;
+  rolagem?: number;
+  /** O cursor entra na página, ou num bloco dela. */
+  focar?: boolean;
+  bloco?: string;
+}
+
+/** A última página aberta: trocar de aba e voltar traz a ela, no mesmo ponto. */
+let lembrada: { alvo: Alvo; rolagem: number } | null = null;
+/** O erro de gravação de que já se avisou. */
+let avisado: string | null = null;
+let contador = 0;
+
+/** Só os testes: como se o programa tivesse acabado de abrir. */
+export function esquecerAUltimaPagina() {
+  lembrada = null;
+  avisado = null;
+}
+
+/** A página que já existe de um dono, ou uma que ainda vai nascer. */
+function alvoDoDono(d: DadosDasAnotacoes, dono: DonoDaPagina): Alvo {
+  if (dono.tipo === "obra") {
+    const p = paginaDaObra(d.anotacoes, dono.obra.codigo, d.deHoje);
+    if (p) return { tipo: "pagina", codigo: p.codigo };
+    const problema = d.problemas.find((x) => x.obra !== undefined && d.deHoje(x.obra) === d.deHoje(dono.obra.codigo));
+    if (problema) return { tipo: "problema", arquivo: problema.arquivo };
+  }
+  if (dono.tipo === "trabalho") {
+    const p = paginaDoTrabalho(d.anotacoes, dono.arquivo, d.trabalhos ?? []);
+    if (p) return { tipo: "pagina", codigo: p.codigo };
+  }
+  return { tipo: "nova", dono };
+}
+
+export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerNaBiblioteca, aoTerPagina, guarda = armazenamento }: Props) {
+  const dados = useDadosDasAnotacoes(fontes);
+  const { loja, estado, anotacoes, problemas, biblioteca } = dados;
+  const [aberta, setAberta] = useState<Aberta | null>(null);
+  const [pedidoPorAtender, setPedidoPorAtender] = useState(pedido ?? null);
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<string | null>(null);
+  const [janela, setJanela] = useState<{ codigo?: string } | null>(null);
+  const pagina = useRef<ControleDaPagina>(null);
+
+  const abrir = useCallback((alvo: Alvo, como: Omit<Aberta, "alvo" | "vez"> = {}) => setAberta({ alvo, vez: ++contador, ...como }), []);
+
+  // ---- o que está aberto agora ---------------------------------------------------------------------------------------
+
+  const pronta = estado?.tipo === "pronta";
+  const existe = (a: Alvo) => (a.tipo === "pagina" ? anotacoes.has(a.codigo) : a.tipo === "nova" || problemas.some((p) => p.arquivo === a.arquivo));
+  const primeira = () => linhasDosGrupos(gruposDaLista(dados))[0]?.alvo;
+  /** O que mostrar enquanto nada foi escolhido, ou se o que estava aberto não existe mais. */
+  const deEntrada = (): Aberta | null => {
+    if (lembrada && existe(lembrada.alvo)) return { alvo: lembrada.alvo, vez: ++contador, rolagem: lembrada.rolagem };
+    const alvo = primeira();
+    return alvo ? { alvo, vez: ++contador } : null;
+  };
+  // Um pedido espera o que ele precisa para achar a página: a Biblioteca, ou a lista dos trabalhos.
+  let atual = aberta;
+  if (pronta) {
+    if (pedidoPorAtender) {
+      const obra = pedidoPorAtender.tipo === "obra" && biblioteca ? obraDaBiblioteca(biblioteca, pedidoPorAtender.codigo) : undefined;
+      const t = pedidoPorAtender.tipo === "trabalho" ? dados.trabalhos?.find((x) => x.arquivo === pedidoPorAtender.arquivo) : undefined;
+      const dono = obra ? ({ tipo: "obra", obra: { codigo: obra.codigo, nome: nomeDaObra(obra.obra) } } as const) : t ? donoDoTrabalho(t) : null;
+      if (dono) {
+        const alvo = alvoDoDono(dados, dono);
+        atual = { alvo, vez: ++contador, focar: alvo.tipo === "nova" };
+        setAberta(atual);
+        setPedidoPorAtender(null);
+      } else if (pedidoPorAtender.tipo === "trabalho" ? dados.pastaLida : !!biblioteca) setPedidoPorAtender(null);
+    } else if (!aberta || !existe(aberta.alvo)) {
+      atual = deEntrada();
+      if (atual || aberta) setAberta(atual);
+    }
+  }
+  const alvo = atual?.alvo ?? null;
+  const paginaAberta = alvo?.tipo === "pagina" ? (anotacoes.get(alvo.codigo) ?? null) : null;
+  const dono = paginaAberta?.dono ?? (alvo?.tipo === "nova" ? alvo.dono : null);
+  const nome = dono ? nomeDaPagina(dono, dados) : "";
+
+  // Trocar de aba e voltar traz à mesma página. A que não nasceu só fica se foi dela que se saiu para a Biblioteca.
+  const saida = useRef({ alvo, comANova: false });
+  saida.current.alvo = alvo;
+  useLayoutEffect(() => {
+    const s = saida.current;
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      const rolagem = pagina.current?.rolagem() ?? 0;
+      lembrada = s.alvo && (s.alvo.tipo !== "nova" || s.comANova) ? { alvo: s.alvo, rolagem } : null;
+    };
+  }, []);
+
+  const vez = atual?.vez;
+  useEffect(() => {
+    if (atual?.bloco) pagina.current?.irAoBloco(atual.bloco);
+    else if (atual?.focar) pagina.current?.focar();
+    // só ao abrir outra
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vez]);
+
+  const temPagina = !!alvo;
+  useLayoutEffect(() => {
+    aoTerPagina?.(temPagina);
+    return () => aoTerPagina?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [temPagina]);
+
+  const erro = loja.erroAoGravar();
+  useEffect(() => {
+    if (erro && !avisado) avisar({ texto: `Não consegui salvar as anotações: ${erro}. O programa tenta de novo na próxima mudança.`, erro: true });
+    avisado = erro;
+  }, [erro]);
+
+  // ---- as ações ------------------------------------------------------------------------------------------------------
+
+  const abrirDono = (d: DonoDaPagina) => abrir(alvoDoDono(dados, d), { focar: true });
+  const abrirATrabalho = (arquivo: string) => {
+    const t = dados.trabalhos?.find((x) => x.arquivo === arquivo);
+    const d = t && donoDoTrabalho(t);
+    if (!d) return;
+    const a = alvoDoDono(dados, d);
+    abrir(a, { focar: a.tipo === "nova" });
+  };
+
+  const apagar = () => {
+    if (!paginaAberta) return;
+    const { codigo } = paginaAberta;
+    const apagada = loja.apagarPagina(codigo);
+    if (!apagada) return;
+    let desfeito = false;
+    avisar({
+      texto: `A página de ${nome} foi para a Lixeira`,
+      acoes: [
+        {
+          rotulo: "Desfazer",
+          aoClicar: () => {
+            desfeito = true;
+            if (apagada.desfazer()) abrir({ tipo: "pagina", codigo });
+          },
+        },
+      ],
+      aoSumir: () => {
+        if (desfeito) return;
+        void apagada.mandar().then((motivo) => motivo && avisar({ texto: `Não consegui mandar a página para a Lixeira: ${motivo}.`, erro: true }));
+      },
+    });
+    lembrada = null;
+  };
+
+  const ligar = (codigo: string) => {
+    const o = biblioteca && obraDaBiblioteca(biblioteca, codigo);
+    if (!o) return;
+    const obra = { codigo: o.codigo, nome: nomeDaObra(o.obra) };
+    if (!paginaAberta) return abrirDono({ tipo: "obra", obra });
+    const daqui = paginaAberta.codigo;
+    const feito = loja.mudar((a, ao) => {
+      const r = ligarAUmaObra(a, daqui, obra, ao);
+      return { anotacoes: r?.anotacoes ?? a, valor: r };
+    })?.valor;
+    if (!feito) return void avisar({ texto: `A página de ${comAno(dados.chamar(obra))} não abre, e por isso não recebe estas anotações.`, erro: true });
+    abrir({ tipo: "pagina", codigo: feito.fica });
+    if (!feito.juntou) return;
+    avisar({
+      texto: `As anotações foram para a página de ${comAno(dados.chamar(obra))}`,
+      acoes: [
+        {
+          rotulo: "Desfazer",
+          aoClicar: () => {
+            loja.mudar((a, ao) => ({ anotacoes: feito.volta(a, ao.agora), valor: null }));
+            abrir({ tipo: "pagina", codigo: daqui });
+          },
+        },
+      ],
+    });
+  };
+
+  const adicionar = async (codigo: string, t: LinhaDoPainel) => {
+    const o = biblioteca && obraDaBiblioteca(biblioteca, codigo);
+    const noTrabalho = t.trabalho?.nome ?? t.arquivo;
+    if (!o) return;
+    try {
+      avisar({ texto: avisoDasAdicionadas(await adicionarAoTrabalho(guarda, t.arquivo, [o]), noTrabalho), acoes: [{ rotulo: "Abrir", aoClicar: () => aoAbrirTrabalho(t.arquivo) }] });
+      dados.relerOsTrabalhos();
+    } catch (e) {
+      avisar({ texto: `Não consegui adicionar a obra a ${nomeEntreAspas(noTrabalho)}: ${(e as Error).message}.`, erro: true });
+    }
+  };
+
+  // ---- a tela --------------------------------------------------------------------------------------------------------
+
+  if (estado?.tipo === "indisponivel")
+    return (
+      <div className="an-primeira">
+        <NaoAbriu titulo="As anotações não abriram" erro={estado.erro}>
+          <Botao altura={36} onClick={dados.tentarDeNovo}>
+            Tentar de novo
+          </Botao>
+        </NaoAbriu>
+      </div>
+    );
+  // As anotações carregam com o programa: quase nunca há o que esperar, e a tela não pisca um "nenhuma anotação".
+  if (!estado) return <div className="an-primeira" aria-busy="true" />;
+
+  const comProblema = alvo?.tipo === "problema" ? problemas.find((p) => p.arquivo === alvo.arquivo) : undefined;
+  return (
+    <>
+      {alvo ? (
+        <div className="an-tela">
+          <ListaDePaginas
+            dados={dados}
+            aberta={chaveDoAlvo(alvo, dados.deHoje)}
+            nova={alvo.tipo === "nova" ? alvo.dono : null}
+            busca={busca}
+            aoBuscar={setBusca}
+            filtro={filtro}
+            aoFiltrar={setFiltro}
+            aoAbrir={(a) => chaveDoAlvo(a) !== chaveDoAlvo(alvo) && abrir(a)}
+            aoNovaPagina={abrirDono}
+            aoNovaObra={() => setJanela({})}
+          />
+          {comProblema ? (
+            <div className="an-pagina an-pagina--parada">
+              <NaoAbriu titulo="Esta página não abriu" erro={comProblema.erro}>
+                {rodandoNoPrograma ? (
+                  <Botao altura={36} icone="mostrar-na-pasta" onClick={() => void mostrarNaPasta(comProblema.arquivo)}>
+                    Mostrar na pasta
+                  </Botao>
+                ) : null}
+              </NaoAbriu>
+            </div>
+          ) : dono ? (
+            <PaginaAberta
+              key={atual!.vez}
+              ref={pagina}
+              dados={dados}
+              dono={dono}
+              pagina={paginaAberta}
+              {...(atual!.rolagem ? { rolagemInicial: atual!.rolagem } : {})}
+              aoNascer={(codigo) => setAberta((a) => (a ? { ...a, alvo: { tipo: "pagina", codigo } } : a))}
+              aoAbrirPagina={(codigo, bloco) => abrir({ tipo: "pagina", codigo }, bloco ? { bloco } : {})}
+              aoAbrirATrabalho={abrirATrabalho}
+              aoVerNaBiblioteca={(obra) => {
+                saida.current.comANova = true;
+                aoVerNaBiblioteca(obra, nome);
+              }}
+              aoIrAoTrabalho={aoAbrirTrabalho}
+              aoEditarAObra={(codigo) => setJanela({ codigo })}
+              aoAdicionar={(obra, t) => void adicionar(obra, t)}
+              aoLigar={ligar}
+              aoApagar={apagar}
+            />
+          ) : null}
+        </div>
+      ) : (
+        <PrimeiraVez dados={dados} aoAbrir={abrirDono} aoNovaObra={() => setJanela({})} />
+      )}
+      {janela ? (
+        <ObraNaJanela
+          dados={dados}
+          loja={fontes.biblioteca}
+          {...(janela.codigo ? { codigo: janela.codigo } : {})}
+          aoSalvar={(codigo) => {
+            if (janela.codigo) return;
+            const o = fontes.biblioteca.atual() && obraDaBiblioteca(fontes.biblioteca.atual()!, codigo);
+            if (o) abrirDono({ tipo: "obra", obra: { codigo, nome: nomeDaObra(o.obra) } });
+          }}
+          aoFechar={() => setJanela(null)}
+          aoReabrir={() => setJanela(janela)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+async function mostrarNaPasta(arquivo: string) {
+  try {
+    await armazenamento.mostrarArquivo(caminhoNaPasta(await armazenamento.pasta(), `Arquivos do Apud/Anotações/${arquivo}`));
+  } catch (e) {
+    avisar({ texto: `Não consegui mostrar o arquivo: ${(e as Error).message}.`, erro: true });
+  }
+}
+
+/** O cartão no lugar do que não abriu, no desenho do da Biblioteca. */
+function NaoAbriu({ titulo, erro, children }: { titulo: string; erro: string; children: React.ReactNode }) {
+  return (
+    <section className="ob-indisp" aria-labelledby="an-nao-abriu">
+      <span className="ob-indisp__icone">
+        <Icone nome="aviso" />
+      </span>
+      <h2 id="an-nao-abriu" className="ob-indisp__titulo">
+        {titulo}
+      </h2>
+      <p className="ob-indisp__texto">
+        {erro.charAt(0).toUpperCase() + erro.slice(1)}. {titulo === "Esta página não abriu" ? "O arquivo continua como está, e as outras páginas funcionam." : "Os arquivos continuam como estão."}
+      </p>
+      {children}
+    </section>
+  );
+}

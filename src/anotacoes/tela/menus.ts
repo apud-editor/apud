@@ -1,0 +1,66 @@
+// Os menus da aba Anotações que mostram obras e trabalhos (R15c).
+
+import type { LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
+import type { ItemDoMenu } from "../../pecas/Menu";
+import type { DonoDaPagina } from "../modelo";
+import { donoDoTrabalho, type DadosDasAnotacoes } from "./dados";
+import { obraDaAnotacao, quemNaoTemPagina, trabalhosDoFiltro, type ObraNaTela } from "./lista";
+
+const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
+
+/** Uma obra em duas linhas: o autor e o ano, e o título. */
+export const itemDaObra = (id: string, n: ObraNaTela, aoEscolher: () => void): ItemDoMenu => ({
+  tipo: "item",
+  id,
+  forte: n.nome,
+  rotulo: `(${n.ano})`,
+  detalhe: n.embaixo,
+  textoDeBusca: `${n.nome} ${n.ano} ${n.titulo}`,
+  aoEscolher,
+});
+
+export function itensDeNovaPagina(d: DadosDasAnotacoes, aoAbrir: (dono: DonoDaPagina) => void, aoNovaObra: () => void): ItemDoMenu[] {
+  const { obras, trabalhos } = quemNaoTemPagina(d);
+  return [
+    ...(obras.length ? [{ tipo: "grupo" as const, id: "g-obras", rotulo: "Obras" }] : []),
+    ...obras.map((o) => {
+      const obra = obraDaAnotacao(o);
+      return itemDaObra(`o-${o.codigo}`, d.chamar(obra), () => aoAbrir({ tipo: "obra", obra }));
+    }),
+    ...(trabalhos.length ? [{ tipo: "grupo" as const, id: "g-trabalhos", rotulo: "Trabalhos" }] : []),
+    ...trabalhos.map((t): ItemDoMenu => ({ tipo: "item", id: `t-${t.arquivo}`, rotulo: t.nome, aoEscolher: () => aoAbrir({ tipo: "trabalho", criadoEm: t.criadoEm, arquivo: t.arquivo, nome: t.nome }) })),
+    { tipo: "item", id: "nova-obra", rotulo: "Nova obra", icone: "novo", noPe: true, desativado: !d.biblioteca, aoEscolher: aoNovaObra },
+    { tipo: "item", id: "sem-obra", rotulo: "Página sem obra", icone: "trabalho", noPe: true, aoEscolher: () => aoAbrir({ tipo: "ninguem", titulo: "" }) },
+  ];
+}
+
+export function itensDoFiltro(d: DadosDasAnotacoes, filtro: string | null, aoMudar: (arquivo: string | null) => void): ItemDoMenu[] {
+  return [
+    { tipo: "grupo", id: "g-trabalho", rotulo: "Trabalho" },
+    ...trabalhosDoFiltro(d).map(
+      (t): ItemDoMenu => ({
+        tipo: "item",
+        id: t.arquivo,
+        rotulo: t.nome,
+        ...(t.obras ? { atalho: plural(t.obras, "obra", "obras") } : {}),
+        marcado: filtro === t.arquivo,
+        aoEscolher: () => aoMudar(filtro === t.arquivo ? null : t.arquivo),
+      }),
+    ),
+  ];
+}
+
+/** "Ligar a uma obra…": todas as obras da Biblioteca, com ou sem página. */
+export const itensDeLigar = (d: DadosDasAnotacoes, aoEscolher: (codigo: string) => void): ItemDoMenu[] =>
+  [...(d.biblioteca?.obras ?? [])]
+    .map((o) => ({ codigo: o.codigo, n: d.chamar(obraDaAnotacao(o)) }))
+    .sort((x, y) => x.n.nome.localeCompare(y.n.nome, "pt-BR") || x.n.ano.localeCompare(y.n.ano))
+    .map(({ codigo, n }) => itemDaObra(codigo, n, () => aoEscolher(codigo)));
+
+/** Os trabalhos em que uma obra ainda não está. */
+export function itensDeAdicionar(d: DadosDasAnotacoes, obra: string, aoEscolher: (t: LinhaDoPainel) => void): ItemDoMenu[] {
+  const ja = new Set((d.uso?.get(d.deHoje(obra)) ?? []).map((u) => u.arquivo));
+  const outros = (d.trabalhos ?? []).filter((t) => donoDoTrabalho(t) && !ja.has(t.arquivo));
+  if (!outros.length) return [{ tipo: "item", id: "nenhum", rotulo: d.trabalhos ? "Nenhum outro trabalho" : "Lendo os trabalhos…", desativado: true, aoEscolher: () => {} }];
+  return [...outros].sort((a, b) => a.trabalho!.nome.localeCompare(b.trabalho!.nome, "pt-BR")).map((t) => ({ tipo: "item", id: t.arquivo, rotulo: t.trabalho!.nome, icone: "trabalho", aoEscolher: () => aoEscolher(t) }));
+}

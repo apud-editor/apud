@@ -177,6 +177,16 @@ function abrir<T>(conteudo: string, formato: string, versaoDeHoje: number, confe
   }
 }
 
+/** Blocos que vêm de fora da loja (a área de transferência; R15c): conferidos como os de um arquivo. Nulo se não estão certos. */
+export function lerBlocos(v: unknown): BlocoDaAnotacao[] | null {
+  try {
+    return Array.isArray(v) ? v.map(conferirBloco) : null;
+  } catch (e) {
+    if (e instanceof Estragado) return null;
+    throw e;
+  }
+}
+
 /** Lê e confere uma página. `codigo` é o do nome do arquivo: um arquivo copiado com outro nome não passa por duas páginas. */
 export function lerPagina(conteudo: string, codigo: string, versaoDeHoje = VERSAO_DAS_ANOTACOES): Leitura<PaginaDeAnotacoes> {
   return abrir(conteudo, "apud-anotacoes", versaoDeHoje, (dados) => {

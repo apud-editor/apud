@@ -72,6 +72,14 @@
   width: 100%;
 }
 
+/* As linhas que ficam paradas embaixo da lista (R15c): "Nova obra" e "Página sem obra" em "Nova página". */
+.ap-menu__fixas {
+  flex: none;
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--linha);
+}
+
 /* A linha: 32 px, canto de 8 px, ícone de 18 px em --icone, atalho à direita. */
 .ap-menu__linha {
   box-sizing: border-box;

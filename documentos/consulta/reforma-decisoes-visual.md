@@ -113,6 +113,13 @@ Feita em 14 e 15/12/2026, em sete partes de desenho (R4a; R4b-1 a R4b-6), no Pro
 | Dados do trabalho | `info-circle` |
 | Idiomas (o índice do Editor de modelo; R6m-1) | `language` |
 | Aviso (a biblioteca que não abre) | `warning-triangle` |
+| Filtrar | `filter-list` |
+| Comentário (de uma citação anotada) | `message-text` |
+| Riscado | `strikethrough` |
+| Tarefa | `task-list` |
+| Divisória | `minus` |
+| Mover para cima | `arrow-up` |
+| Mover para baixo | `arrow-down` |
 
 **Os quatro da Lucide** (https://lucide.dev; pacote `lucide-static`, versão 1.92.0 na conferência; licença **ISC**, sem condições; mesmo traço de 1,5), só na barra da tabela (a Iconoir não tem os de linha e de coluna):
 

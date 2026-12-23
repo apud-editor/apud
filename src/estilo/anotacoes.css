@@ -1,0 +1,789 @@
+/* A aba Anotações (R15c): a lista das páginas, a página aberta com os blocos dela, a barra de seleção e a primeira vez. As medidas
+   estão em documentos/consulta/sistema-de-design.md, seção 5, "A página de anotações". */
+
+/* A tela encosta na barra do alto e nas beiradas: quem rola é a lista e a página, cada uma por si. */
+.tt-conteudo[data-encostada] {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.tt-conteudo[data-encostada] > .tt-conteudo__miolo {
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+.tt-conteudo[data-encostada] > .tt-conteudo__miolo > :is(.an-tela, .an-primeira) {
+  flex: 1;
+  min-height: 0;
+}
+.an-tela {
+  display: flex;
+}
+
+/* ---------- A lista, à esquerda ---------- */
+
+.an-lista {
+  flex: none;
+  box-sizing: border-box;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--linha);
+  background: var(--superficie);
+}
+.an-lista__alto {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-10);
+  padding: var(--esp-16) var(--esp-16) var(--esp-4);
+}
+.an-lista__botoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+.an-lista__resto {
+  flex: 1;
+}
+/* O filtro ligado: o nome do trabalho e o ✕ que o tira. */
+.an-lista__filtro {
+  align-self: flex-start;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  max-width: 100%;
+  height: var(--altura-28);
+  padding: 0 var(--esp-6) 0 var(--esp-10);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: var(--marcado);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+.an-lista__filtro > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an-lista__filtro > svg {
+  flex: none;
+  color: var(--icone);
+}
+.an-lista__filtro:hover {
+  background: var(--hover-marcado);
+}
+.an-lista__rolo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  padding-bottom: var(--esp-24);
+}
+.an-lista__rolo ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.an-lista__grupo {
+  margin: 0;
+  padding: var(--esp-12) var(--esp-16) var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-etiqueta);
+  line-height: var(--letra-etiqueta-linha);
+  font-weight: var(--letra-etiqueta-peso);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.an-lista__rolo > section + section > .an-lista__grupo {
+  padding-top: var(--esp-20);
+}
+.an-lista__problemas:not(:first-child) {
+  padding-top: var(--esp-12);
+}
+.an-lista__nada {
+  margin: 0;
+  padding: var(--esp-12) var(--esp-16);
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.an-item {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  width: 100%;
+  padding: var(--esp-6) var(--esp-16);
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  text-align: left;
+  cursor: pointer;
+}
+.an-item__nome,
+.an-item__embaixo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an-item b {
+  font-weight: 600;
+}
+.an-item__embaixo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
+/* O nome sozinho (um trabalho) tem uma linha só: a altura não aperta. */
+.an-item__nome:only-child {
+  padding: var(--esp-2) 0;
+}
+.an-item:hover {
+  background: var(--hover);
+}
+/* Onde você está: o fundo, o peso e o traço de mel na beirada. */
+.an-item[data-marcado] {
+  background: var(--marcado);
+  font-weight: 600;
+}
+.an-item[data-marcado]:hover {
+  background: var(--hover-marcado);
+}
+.an-item[data-marcado] .an-item__embaixo {
+  color: var(--texto);
+  font-weight: 400;
+}
+.an-item[data-marcado]::before {
+  content: "";
+  position: absolute;
+  top: var(--esp-4);
+  bottom: var(--esp-4);
+  left: 0;
+  width: 3px;
+  border-radius: 0 var(--esp-2) var(--esp-2) 0;
+  background: var(--mel);
+}
+.an-item:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--contorno-foco-folga) * -1);
+}
+
+/* ---------- A página ---------- */
+
+.an-pagina {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.an-pagina--parada {
+  overflow-y: auto;
+  padding: 0 var(--esp-24);
+}
+.an-pagina--parada > .ob-indisp {
+  margin-top: 15vh;
+}
+/* A barra do alto: 52 px, parada. O fio de baixo só aparece com a página rolada. */
+.an-pagina__barra {
+  flex: none;
+  box-sizing: border-box;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  padding: 0 var(--esp-16) 0 72px;
+  border-bottom: 1px solid transparent;
+}
+.an-pagina__barra[data-rolada] {
+  border-bottom-color: var(--linha);
+}
+.an-pagina__barra > * {
+  flex: none;
+}
+.an-pagina__nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an-pagina__rolo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+}
+/* 72 px à esquerda (o lugar do "+" e da alça) e, no máximo, 640 px de texto. */
+.an-pagina__miolo {
+  box-sizing: border-box;
+  max-width: calc(72px + 640px + var(--esp-24));
+  min-height: 100%;
+  padding: var(--esp-24) var(--esp-24) 96px 72px;
+}
+.an-titulo {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 0;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-grande);
+  line-height: var(--letra-grande-linha);
+  font-weight: var(--letra-grande-peso);
+  overflow-wrap: anywhere;
+}
+.an-titulo--escrito {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  resize: none;
+}
+.an-titulo--escrito:focus {
+  outline: none;
+}
+.an-titulo--escrito::placeholder {
+  color: var(--texto-2);
+  opacity: 1;
+}
+.an-autor {
+  margin: var(--esp-6) 0 0;
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.an-dados {
+  margin: var(--esp-16) 0 0;
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.an-dados__linha {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  column-gap: var(--esp-12);
+  align-items: start;
+  min-height: var(--altura-28);
+}
+.an-dados dt {
+  padding: var(--esp-6) 0;
+  color: var(--texto-2);
+}
+.an-dados dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--esp-16);
+  min-width: 0;
+  min-height: var(--altura-28);
+  margin: 0;
+}
+/* O botão quieto começa na mesma linha dos nomes: o respiro dele fica para fora. */
+.an-dados dd > .ap-botao {
+  margin-left: calc(var(--esp-12) * -1);
+}
+.an-dados__nada {
+  color: var(--texto-2);
+}
+/* Um nome que leva a outro lugar: tinta, com o sublinhado leve. */
+.an-ligacao,
+.an-marca__trabalho {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--borda);
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--esp-4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.an-ligacao {
+  line-height: var(--altura-28);
+}
+.an-marca__trabalho {
+  line-height: var(--altura-24);
+}
+.an-ligacao:hover,
+.an-marca__trabalho:hover {
+  text-decoration-color: var(--texto);
+}
+.an-ligacao:focus-visible,
+.an-lista__filtro:focus-visible,
+.an-cartao:focus-visible,
+.an-marca button:focus-visible,
+.an-margem__botao:focus-visible,
+.an-selecao__cor:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+  border-radius: var(--canto-4);
+}
+.an-fio {
+  margin: var(--esp-16) 0 var(--esp-16);
+  border: 0;
+  border-top: 1px solid var(--linha);
+}
+.an-pagina .ap-vazio {
+  padding: 48px 0;
+}
+
+/* ---------- Os blocos ---------- */
+
+/* A folha vai até a lista: é nela que o mouse acha o bloco, também em cima da margem. */
+.an-folha {
+  position: relative;
+  margin-left: -72px;
+  padding-left: 72px;
+}
+.an-texto {
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-citacao-longa);
+  line-height: var(--texto-citacao-longa-linha);
+  overflow-wrap: break-word;
+  outline: none;
+}
+.an-texto p {
+  margin: 0;
+}
+.an-texto > * + * {
+  margin-top: var(--esp-10);
+}
+.an-texto > .bloco-arrastado {
+  opacity: 0.28;
+}
+.an-texto mark {
+  color: inherit;
+  background: var(--marca-mel);
+}
+.an-texto mark[data-cor="verde"] {
+  background: var(--marca-verde);
+}
+.an-texto mark[data-cor="rosa"] {
+  background: var(--marca-rosa);
+}
+.an-linha {
+  position: relative;
+  counter-reset: an-item;
+}
+.an-citacao,
+.an-divisoria {
+  counter-reset: an-item;
+}
+.an-linha[data-tipo="titulo"] {
+  font-size: calc(var(--texto-citacao-longa) * 1.15);
+  line-height: 1.35;
+  font-weight: 600;
+}
+.an-linha[data-tipo="subtitulo"] {
+  font-size: calc(var(--texto-citacao-longa) * 1.05);
+  line-height: 1.35;
+  font-weight: 600;
+}
+.an-texto > * + .an-linha[data-tipo="titulo"] {
+  margin-top: var(--esp-24);
+}
+.an-texto > * + .an-linha[data-tipo="subtitulo"] {
+  margin-top: var(--esp-20);
+}
+.an-linha:is([data-tipo="item"], [data-tipo="item-numerado"]) {
+  padding-left: var(--esp-28);
+}
+.an-linha:is([data-tipo="item"], [data-tipo="item-numerado"])::before {
+  position: absolute;
+  left: 0;
+  width: var(--esp-20);
+  text-align: right;
+}
+.an-linha[data-tipo="item"]::before {
+  content: "•";
+  text-align: center;
+}
+.an-linha[data-tipo="item-numerado"] {
+  counter-reset: none;
+  counter-increment: an-item;
+}
+.an-linha[data-tipo="item-numerado"]::before {
+  content: counter(an-item) ".";
+  font-variant-numeric: tabular-nums;
+}
+.an-texto > .an-linha[data-tipo="item"] + .an-linha[data-tipo="item"],
+.an-texto > .an-linha[data-tipo="item-numerado"] + .an-linha[data-tipo="item-numerado"],
+.an-texto > .an-linha[data-tipo="tarefa"] + .an-linha[data-tipo="tarefa"] {
+  margin-top: var(--esp-4);
+}
+.an-linha[data-tipo="tarefa"] {
+  padding-left: var(--esp-28);
+}
+.an-linha__quadrado {
+  position: absolute;
+  top: calc((var(--texto-citacao-longa) * var(--texto-citacao-longa-linha) - var(--altura-24)) / 2);
+  left: calc(var(--esp-2) * -1);
+}
+.an-linha[data-feita="sim"] > .an-linha__texto {
+  color: var(--texto-2);
+}
+/* A dica de uma linha vazia. */
+.an-linha[data-dica-da-linha]::after,
+.an-citacao__trecho[data-dica-da-linha]::before {
+  content: attr(data-dica-da-linha);
+  color: var(--texto-2);
+  font-weight: 400;
+  pointer-events: none;
+}
+.an-linha[data-dica-da-linha]::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an-linha:is([data-tipo="titulo"], [data-tipo="subtitulo"])[data-dica-da-linha]::after {
+  font-weight: 600;
+}
+.an-linha:is([data-tipo="item"], [data-tipo="item-numerado"], [data-tipo="tarefa"])[data-dica-da-linha]::after {
+  left: var(--esp-28);
+}
+.an-citacao__trecho[data-dica-da-linha]::before {
+  float: left;
+  height: 0;
+}
+
+.an-divisoria {
+  padding: var(--esp-10) 0;
+}
+.an-divisoria hr {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--borda);
+}
+.an-divisoria.ProseMirror-selectednode {
+  border-radius: var(--canto-4);
+  background: var(--marcado);
+}
+
+/* O trecho: o traço de 3 px à esquerda, sem recuo. Embaixo, a página; e o comentário. */
+.an-texto > * + .an-citacao,
+.an-texto > .an-citacao + * {
+  margin-top: var(--esp-16);
+}
+.an-citacao > .an-citacao__trecho {
+  padding-left: var(--esp-14);
+  box-shadow: inset 3px 0 0 var(--borda);
+}
+.an-marca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--esp-16);
+  min-height: var(--altura-28);
+  padding-left: var(--esp-14);
+  padding-top: var(--esp-4);
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  user-select: none;
+}
+.an-marca button {
+  font-family: var(--fonte-interface);
+}
+.an-marca__pagina,
+.an-marca__citacao,
+.an-marca__falta,
+.an-marca__comentar {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--altura-24);
+  margin: 0 calc(var(--esp-4) * -1);
+  padding: 0 var(--esp-4);
+  border: 0;
+  border-radius: var(--canto-4);
+  background: none;
+  color: var(--texto);
+  font-size: var(--letra-base);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.an-marca__citacao {
+  color: var(--citacao);
+}
+.an-marca__citacao:hover {
+  background: var(--citacao-marcada);
+}
+.an-marca__pagina:hover,
+.an-marca__falta:hover,
+.an-marca__comentar:hover {
+  background: var(--hover);
+}
+.an-marca__falta,
+.an-marca__comentar {
+  color: var(--texto-2);
+  font-weight: 400;
+}
+/* O ponto lavanda do que falta. */
+.an-marca__falta::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: var(--esp-6);
+  border-radius: var(--canto-redondo);
+  background: var(--falta-faixa);
+}
+.an-marca__comentar {
+  gap: var(--esp-6);
+}
+.an-marca__comentar > svg {
+  color: var(--icone);
+}
+.an-marca__tambem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--esp-4);
+  min-width: 0;
+  white-space: nowrap;
+}
+.an-marca__campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-8);
+}
+.an-marca__campos .ap-campo {
+  width: 120px;
+}
+.an-marca__erro {
+  color: var(--perigo);
+}
+.an-citacao__comentario {
+  position: relative;
+  margin: var(--esp-4) 0 0 var(--esp-14);
+  padding: var(--esp-8) var(--esp-14) var(--esp-8) 40px;
+  border-radius: var(--canto-8);
+  background: var(--hover);
+  font-size: var(--letra-titulo);
+  line-height: 1.5;
+}
+.an-citacao__icone {
+  position: absolute;
+  top: calc(var(--esp-8) + 2px);
+  left: var(--esp-12);
+  color: var(--icone);
+  line-height: 0;
+  user-select: none;
+}
+.an-citacao__comentario[data-dica-da-linha]::after {
+  content: attr(data-dica-da-linha);
+  position: absolute;
+  top: var(--esp-8);
+  left: 40px;
+  color: var(--texto-2);
+  pointer-events: none;
+}
+
+.an-folha[data-so-citacoes] .an-texto > :not(.an-citacao) {
+  display: none;
+}
+
+/* ---------- O "+" e a alça ---------- */
+
+.an-margem {
+  position: absolute;
+  left: 14px;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+  width: 50px;
+}
+.an-margem__botao {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: var(--altura-28);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--icone);
+  cursor: pointer;
+}
+.an-margem__alca:not([data-parada]) {
+  cursor: grab;
+}
+.an-margem__botao:is(:hover, [aria-expanded="true"]) {
+  background: var(--hover);
+  color: var(--texto);
+}
+.an-margem[data-escondida]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- A barra de seleção ---------- */
+
+.an-selecao {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-4);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutua);
+}
+.an-selecao__fio {
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--esp-4);
+  background: var(--linha);
+}
+.an-selecao__cor {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--altura-28);
+  height: var(--altura-28);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  cursor: pointer;
+}
+.an-selecao__cor::before {
+  content: "";
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--marca-mel-borda);
+  border-radius: var(--canto-redondo);
+  background: var(--marca-mel);
+}
+.an-selecao__cor[data-cor="verde"]::before {
+  border-color: var(--marca-verde-borda);
+  background: var(--marca-verde);
+}
+.an-selecao__cor[data-cor="rosa"]::before {
+  border-color: var(--marca-rosa-borda);
+  background: var(--marca-rosa);
+}
+/* "Tirar": a bolinha vazia. */
+.an-selecao__cor[data-cor="nenhuma"]::before {
+  border-color: var(--borda);
+  background: none;
+}
+.an-selecao__cor:hover {
+  background: var(--hover);
+}
+.an-selecao__cor[aria-pressed="true"] {
+  background: var(--marcado);
+}
+
+/* ---------- A primeira vez ---------- */
+
+.an-primeira {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: 0 var(--esp-24) 64px;
+}
+.an-primeira > .ap-vazio {
+  padding-top: 9vh;
+}
+.an-primeira > .ob-indisp {
+  margin-top: 15vh;
+}
+.an-comece {
+  flex: none;
+  width: 100%;
+  max-width: 640px;
+  margin-top: 64px;
+}
+.an-comece__titulo {
+  margin: 0 0 var(--esp-12);
+  color: var(--texto);
+  font-size: var(--letra-titulo);
+  line-height: var(--letra-titulo-linha);
+  font-weight: var(--letra-titulo-peso);
+}
+.an-comece__cartoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.an-comece__cartoes > li {
+  display: flex;
+}
+.an-cartao {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-height: 88px;
+  padding: var(--esp-14) var(--esp-16);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  text-align: left;
+  cursor: pointer;
+}
+.an-cartao:hover {
+  border-color: var(--borda);
+  background: var(--hover-linha);
+}
+.an-cartao b {
+  font-weight: 600;
+}
+.an-cartao__titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--texto-2);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 720px) {
+  .an-comece__cartoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

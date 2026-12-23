@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { trocarComTransicao } from "./tema/transicao";
 import Painel from "./telas/Painel";
+import type { Aba } from "./telas/trabalhos/BarraDoAlto";
 import TelaDoTrabalho from "./telas/TelaDoTrabalho";
 import { ligarAsAnotacoes } from "./anotacoes/guardada";
 import { ligarAAtualizacao } from "./atualizacao";
@@ -18,7 +19,7 @@ import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
 import { ouvirOsPedidosDoPrograma } from "./janela/pedido-de-abrir";
 
 type Tela =
-  | { tipo: "painel"; aba?: "trabalhos" | "modelos" | "biblioteca"; deFora?: { principal: File; apoio: File[] }; deOndeVeio?: string; voltarA?: { arquivo: string; nome: string } }
+  | { tipo: "painel"; aba?: Aba; deFora?: { principal: File; apoio: File[] }; deOndeVeio?: string; voltarA?: { arquivo: string; nome: string } }
   | { tipo: "modelo"; alvo: ModeloParaEditar }
   | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"]; convertidoDaVersao?: number };
 

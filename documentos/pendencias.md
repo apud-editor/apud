@@ -160,6 +160,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 20. **O título das figuras e das tabelas na ABNT** (achado na R6k-4): é uma dúvida de **tamanho**, não de alinhamento. Os manuais pedem "legendas" em letra menor; no Apud só a linha "Fonte:" está em 10 e o título segue o texto em 12. Falta conferir, na norma e no manual da Univali, se "legenda" inclui o título; só então decidir com o Francisco.
 21. **A máquina do "Personalizar" só é lida por testes** (R8h, linha 76): `comPersonalizar`, `PersonalizarDaLinha` e o que sai deles (`src/editor/janelinha.ts`, `src/telas/abertura.ts`, `src/telas/pecas.ts`) guardam o "Personalizar…" que a barra e a janelinha tinham antes da R6a; hoje nenhuma tela os desenha. Apagar de uma vez, com os testes que só os conferem, ou voltar a usar.
 22. **Os testes do PDF ainda leem as letras do computador** (R8h, linha 77): o compilador dos testes (`typst-ts-node-compiler`, versão 0.8.0-rc4) não tem opção para ignorá-las. A R8h pôs o compilador num lugar só (`scripts/compilador-de-teste.ts`) e uma guarda (`src/pdf/fontes-dos-testes.test.ts`) que acusa a letra do computador que tome o lugar de uma do Apud. Quando uma versão nova trouxer a opção, ela entra em `compilador-de-teste.ts`.
+23. **O Ctrl+Z do editor dos trabalhos pode ter o mesmo defeito que o das anotações tinha** (achado na R15c, não conferido): o histórico do ProseMirror não conta aos passos que faltam desfazer o que o editor acerta logo depois de um Ctrl+Z, e o editor dos trabalhos também faz acertos assim (`linha-do-fim.ts`, `titulo-do-comeco.ts`, `citacao-aberta.ts` e outros com `appendTransaction`). Conferir com um teste ao acaso como o `src/anotacoes/editor/ao-acaso.ts`; o conserto está pronto em `src/anotacoes/editor/historico.ts`.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **A lista comprida do "@" aberta para cima passa por cima da barra** (visto na R14a, numa janela de 760 px de altura): a lista só respeita a beira da janela, e não o cabeçalho. Já era assim antes.
@@ -598,3 +599,11 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Abrir um trabalho de teste, escrever uma palavra e fechar o programa pelo X: ele fecha. Abrir de novo: a palavra está lá.
     3. Renomear um trabalho de teste, movê-lo para uma pasta e clicar em "Desfazer": tudo funciona como antes.
     4. Em `Documentos\Apud\Arquivos do Apud`, ver que **não** apareceu a pasta "Anotações": ela só nasce com a primeira anotação.
+84. **A aba Anotações (R15c)** (`documentos/estado/R15c.md`), **antes do "sim" para o merge.** Com o instalador de teste do PR:
+    1. Abrir "Anotações", criar a página de uma obra e escrever uma conclusão, com acentos.
+    2. Copiar um trecho de um PDF de verdade, pôr num bloco de citação e ver se ficou num parágrafo só.
+    3. Comentar, arrastar o bloco, fechar e abrir o programa: está tudo lá, na mesma ordem.
+    4. Na página do artigo, digitar "@", trazer um trecho que já existe e criar um novo de outra obra. O novo aparece na página da obra, uma vez só.
+    5. Mudar o comentário desse trecho na página da obra: ele muda na do artigo.
+    6. Abrir "com anotações", na linha "Obras" da página do artigo, e ver se estão todas.
+    7. Apagar uma página de teste, esperar o aviso sair e olhar a Lixeira do Windows: ela está lá.

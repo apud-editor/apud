@@ -8,6 +8,9 @@
 //   dele. Uma mudança que toca numa página à espera entra no mesmo lote dela.
 // - **O arquivo com problema fica fora:** o estragado ou o de um programa mais novo não entra na memória, e por isso nunca é
 //   gravado por cima. A tela sabe quais são e por quê (`problemas`).
+// - **Escrever não grava a cada tecla** (R15c): uma citação que está na obra e num trabalho são três gravações inteiras no disco.
+//   A loja espera uma pausa curta, e nunca mais de dois segundos. Qualquer outra mudança, trocar de página e fechar o programa
+//   gravam na hora.
 // - **A loja segue a Biblioteca** (`acertarComABiblioteca`, chamada a cada mudança dela e ao abrir): obras juntadas, apagadas
 //   ou corrigidas. Se a Biblioteca voltar atrás (um "Desfazer"), as anotações e as etiquetas voltam também. O que muda por
 //   causa dela só é gravado depois dela.
@@ -23,6 +26,7 @@ import { SEM_ETIQUETAS, type Anotacoes, type BlocoDaAnotacao, type DonoDaPagina,
 import {
   comAPastaRenomeada,
   comAsCopiasCertas,
+  comAsQueVoltaram,
   comBlocos,
   comObrasJuntadas,
   comOsNomesDaBiblioteca,
@@ -57,6 +61,14 @@ export interface PaginaApagada {
   mandar(): Promise<string | null>;
 }
 
+/** O que a tela sabe da mudança, e os blocos sozinhos não dizem (R15c). */
+export interface ComoMudou {
+  /** As anotações recortadas da página de uma obra e coladas aqui: voltam para lá com o mesmo código. */
+  recortadas?: ReadonlySet<string>;
+  /** Foi um Ctrl+Z: a citação que nasceu aqui e saiu agora sai da obra também. */
+  desfazendo?: boolean;
+}
+
 export interface LojaDasAnotacoes {
   /** Carrega tudo (uma vez só). Se a pasta não abriu, a chamada seguinte tenta de novo. */
   carregar(): Promise<EstadoDasAnotacoes>;
@@ -69,10 +81,11 @@ export interface LojaDasAnotacoes {
   /** Muda as páginas na memória agora e grava em seguida, juntas, as que mudaram. Nulo se elas não carregaram. */
   mudar<T>(f: (a: Anotacoes, ao: Required<AoMudar>) => { anotacoes: Anotacoes; valor: T }): { valor: T } | null;
   /** Os blocos de uma página, nesta ordem. As outras páginas em que eles aparecem acompanham (`comBlocos`). */
-  mudarBlocos(pagina: string, blocos: readonly BlocoDaAnotacao[]): void;
+  mudarBlocos(pagina: string, blocos: readonly BlocoDaAnotacao[], como?: ComoMudou): void;
   /** Falso se as etiquetas não abriram: nada muda. */
   mudarEtiquetas(f: (e: Etiquetas) => Etiquetas): boolean;
-  criarPagina(dono: DonoDaPagina): PaginaDeAnotacoes | null;
+  /** Com `blocos`, a página nasce já com o que se escreveu nela, numa mudança só (R15c). */
+  criarPagina(dono: DonoDaPagina, blocos?: readonly BlocoDaAnotacao[]): PaginaDeAnotacoes | null;
   apagarPagina(pagina: string): PaginaApagada | null;
   /** Trabalhos que mudaram de nome ou de pasta no programa, na ordem em que mudaram. */
   levarOsTrabalhos(movidos: readonly TrabalhoMovido[]): Promise<void>;
@@ -80,17 +93,24 @@ export interface LojaDasAnotacoes {
   /** A lista dos trabalhos foi lida: os nomes guardados acompanham. */
   acertarComOsTrabalhos(trabalhos: readonly { arquivo: string; criadoEm: string; nome: string }[]): void;
   acertarComABiblioteca(b: Biblioteca): void;
+  /** Grava agora o que espera uma pausa, e termina quando tudo foi (ou falhou). */
   gravando(): Promise<void>;
   /** Ao fechar: manda para a Lixeira o que esperava, grava o que falta (tentando de novo o que falhou) e devolve o erro, ou nulo. */
   gravarAoSair(): Promise<string | null>;
   erroAoGravar(): string | null;
+  /** Há algo na memória que ainda não está no disco. */
+  salvando(): boolean;
   ouvir(f: () => void): () => void;
+  /** Só a gravação: quando algo passa a esperar por ela, e quando ela termina. */
+  ouvirAGravacao(f: () => void): () => void;
 }
 
 export interface OpcoesDaLoja {
   /** Espera a Biblioteca ir para o disco. Devolve o motivo, se ela não foi. */
   depoisDaBiblioteca?: () => Promise<string | null>;
   agora?: () => Date;
+  /** Quanto esperar por uma pausa de quem escreve, em milésimos de segundo. Zero: grava na hora. */
+  pausa?: number;
   /** Só para os testes da conversão. */
   versaoDeHoje?: number;
 }
@@ -105,12 +125,14 @@ interface Grupo {
 }
 
 const ETIQUETAS = "etiquetas";
+/** Escrevendo sem parar, grava pelo menos a cada dois segundos. */
+const MAIOR_ESPERA = 2000;
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** A data no relógio da pessoa, e não a de Greenwich: a cópia é "do dia" dela. */
 const diaDe = (d: Date) => `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBiblioteca = async () => null, agora = () => new Date(), versaoDeHoje = VERSAO_DAS_ANOTACOES }: OpcoesDaLoja = {}): LojaDasAnotacoes {
+export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBiblioteca = async () => null, agora = () => new Date(), pausa = 0, versaoDeHoje = VERSAO_DAS_ANOTACOES }: OpcoesDaLoja = {}): LojaDasAnotacoes {
   let carregando: Promise<EstadoDasAnotacoes> | null = null;
   let estado: EstadoDasAnotacoes | null = null;
   let paginas: Anotacoes = new Map();
@@ -125,9 +147,23 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
   const juntadas = new Map<string, { paginas: Volta; etiquetas: (e: Etiquetas) => Etiquetas }>();
   const semEtiquetas = new Map<string, (e: Etiquetas) => Etiquetas>();
 
+  /** As citações que saíram da página da obra por causa da página de um trabalho (vazias ou desfeitas): refazer as traz de volta. */
+  const sairam = new Set<string>();
+  /** As que nasceram na página de um trabalho nesta sessão, e em que bloco dela. */
+  const nasceramEm = new Map<string, string>();
+
   const ouvintes = new Set<() => void>();
   const avisar = () => {
     for (const o of [...ouvintes]) o();
+  };
+
+  const ouvintesDaGravacao = new Set<() => void>();
+  let haviaASalvar = false;
+  const acertarOSalvando = () => {
+    const ha = pendentes.length > 0 || agendada;
+    if (ha === haviaASalvar) return;
+    haviaASalvar = ha;
+    for (const o of [...ouvintesDaGravacao]) o();
   };
 
   // ---- gravar --------------------------------------------------------------------------------------------------------
@@ -148,6 +184,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       return false;
     });
     pendentes.push(grupo);
+    acertarOSalvando();
   };
 
   const gravarGrupo = async (g: Grupo) => {
@@ -190,7 +227,20 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     if (erro !== antes) avisar();
   };
 
+  /** Quem escreve ainda está escrevendo: a gravação espera a pausa. */
+  let relogio: ReturnType<typeof setTimeout> | null = null;
+  let desde = 0;
+  const gravarNaPausa = () => {
+    if (!pausa) return gravar();
+    const hora = Date.now();
+    if (relogio === null) desde = hora;
+    else clearTimeout(relogio);
+    relogio = setTimeout(gravar, Math.min(pausa, Math.max(0, desde + MAIOR_ESPERA - hora)));
+  };
+
   const gravar = () => {
+    if (relogio !== null) clearTimeout(relogio);
+    relogio = null;
     if (agendada || !pendentes.length) return;
     agendada = true;
     fila = fila.then(async () => {
@@ -206,6 +256,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
         }
       }
       acertarOErro(antes);
+      acertarOSalvando();
     });
   };
 
@@ -219,7 +270,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     etiquetas?: Etiquetas;
   }
   /** `separadas`: as páginas mudaram cada uma por si, e cada uma é gravada sozinha. Devolve se algo mudou. */
-  const aplicar = (n: Novidade, { daBiblioteca = false, separadas = false } = {}): boolean => {
+  const aplicar = (n: Novidade, { daBiblioteca = false, separadas = false, naPausa = false } = {}): boolean => {
     const chaves = new Set([...(n.paginas ? mudaram(paginas, n.paginas) : []), ...(n.escondidas ? mudaram(escondidas, n.escondidas) : [])]);
     if (n.paginas) paginas = n.paginas;
     if (n.escondidas) escondidas = n.escondidas;
@@ -230,15 +281,36 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     if (!chaves.size) return false;
     if (separadas) for (const c of chaves) esperar(new Set([c]), daBiblioteca);
     else esperar(chaves, daBiblioteca);
-    gravar();
+    if (naPausa) gravarNaPausa();
+    else gravar();
     return true;
   };
 
-  const ao = (): Required<AoMudar> => {
+  const ao = (como?: ComoMudou): Required<AoMudar> => {
     const deHoje = codigoDeHoje(biblioteca);
-    return { agora: agora().toISOString(), deHoje, semAbrir: (obra) => problemas.some((p) => p.obra !== undefined && deHoje(p.obra) === deHoje(obra)) };
+    return {
+      agora: agora().toISOString(),
+      deHoje,
+      semAbrir: (obra) => problemas.some((p) => p.obra !== undefined && deHoje(p.obra) === deHoje(obra)),
+      voltam: (c) => sairam.has(c) || !!como?.recortadas?.has(c),
+      desfeita: (b) => !!como?.desfazendo && nasceramEm.get(b.anotacao) === b.codigo,
+    };
   };
   const pronta = () => estado?.tipo === "pronta";
+
+  /** `base`: as páginas de agora, ou já com uma página nova. Devolve se algo mudou. */
+  const escreverNaPagina = (base: Anotacoes, pagina: string, blocos: readonly BlocoDaAnotacao[], como?: ComoMudou): boolean => {
+    const antes = paginas;
+    if (!aplicar({ paginas: comBlocos(base, pagina, blocos, ao(como)) }, { naPausa: true })) return false;
+    const desta = paginas.get(pagina);
+    if (desta?.dono.tipo === "trabalho") {
+      const nasObras = (a: Anotacoes, outra: Anotacoes) => new Set([...a.values()].flatMap((p) => (p.dono.tipo !== "trabalho" && outra.get(p.codigo) !== p ? p.blocos.map((b) => b.codigo) : [])));
+      const [tinha, tem] = [nasObras(antes, paginas), nasObras(paginas, antes)];
+      for (const c of tinha) if (!tem.has(c)) sairam.add(c);
+      for (const b of desta.blocos) if (b.tipo === "aparece" && tem.has(b.anotacao) && !tinha.has(b.anotacao)) nasceramEm.set(b.anotacao, b.codigo);
+    }
+    return true;
+  };
 
   // ---- seguir a Biblioteca -------------------------------------------------------------------------------------------
 
@@ -296,7 +368,9 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     semEla.delete(codigo);
     escondidas = semEla;
     // Para o disco nada mudou: ela só esteve fora da vista.
+    const antes = paginas;
     paginas = new Map(paginas).set(codigo, pagina);
+    aplicar({ paginas: comAsQueVoltaram(antes, paginas) }, { separadas: true });
     const dona = (d: DonoDaPagina) => (d.tipo === "obra" ? `obra ${deHoje(d.obra.codigo)}` : d.tipo === "trabalho" ? `trabalho ${d.criadoEm} ${d.arquivo}` : null);
     const dela = dona(pagina.dono);
     for (const p of [...paginas.values()]) if (dela && p.codigo !== codigo && dona(p.dono) === dela) aplicar({ paginas: juntarPaginas(paginas, p.codigo, codigo, quando).anotacoes });
@@ -375,17 +449,22 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       if (aplicar({ paginas: anotacoes })) avisar();
       return { valor };
     },
-    mudarBlocos: (pagina, blocos) => void loja.mudar((a, o) => ({ anotacoes: comBlocos(a, pagina, blocos, o), valor: undefined })),
+    mudarBlocos(pagina, blocos, como) {
+      if (pronta() && escreverNaPagina(paginas, pagina, blocos, como)) avisar();
+    },
     mudarEtiquetas(f) {
       if (etiquetas?.tipo !== "pronta") return false;
       if (aplicar({ etiquetas: f(etiquetas.etiquetas) })) avisar();
       return true;
     },
-    criarPagina: (dono) =>
-      loja.mudar((a, o) => {
-        const { anotacoes, pagina } = criarPagina(a, dono, o.agora);
-        return { anotacoes, valor: pagina };
-      })?.valor ?? null,
+    criarPagina(dono, blocos = []) {
+      if (!pronta()) return null;
+      const { anotacoes, pagina } = criarPagina(paginas, dono, agora().toISOString());
+      if (blocos.length) escreverNaPagina(anotacoes, pagina.codigo, blocos);
+      else aplicar({ paginas: anotacoes });
+      avisar();
+      return paginas.get(pagina.codigo)!;
+    },
     apagarPagina(codigo) {
       const pagina = pronta() ? paginas.get(codigo) : undefined;
       if (!pagina) return null;
@@ -425,7 +504,10 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       // O que esperava por ela (a gravação dela tinha falhado) tenta de novo.
       gravar();
     },
-    gravando: () => fila,
+    gravando() {
+      if (relogio !== null) gravar();
+      return fila;
+    },
     async gravarAoSair() {
       if (!pronta()) return null;
       // Uma página que não foi para a Lixeira continua na pasta: não segura o fechar.
@@ -436,9 +518,14 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       return erro;
     },
     erroAoGravar: () => erro,
+    salvando: () => haviaASalvar,
     ouvir(f) {
       ouvintes.add(f);
       return () => void ouvintes.delete(f);
+    },
+    ouvirAGravacao(f) {
+      ouvintesDaGravacao.add(f);
+      return () => void ouvintesDaGravacao.delete(f);
     },
   };
   return loja;
@@ -446,6 +533,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
 
 /** As anotações da pessoa (no programa, Documentos\Apud\Arquivos do Apud\Anotações). */
 export const anotacoesDaPessoa: LojaDasAnotacoes = criarLojaDasAnotacoes(guardaDasAnotacoes, {
+  pausa: 400,
   depoisDaBiblioteca: async () => {
     await bibliotecaDaPessoa.gravando();
     return bibliotecaDaPessoa.erroAoGravar();

@@ -56,6 +56,8 @@ export type ItemDoMenu =
       desativado?: boolean;
       /** O que se diz ao passar o mouse (por que a linha está apagada, por exemplo), como nos menus de antes (R6a). */
       dica?: string;
+      /** Fica parada embaixo da lista, à vista, com qualquer busca ("Nova obra", em "Nova página"; R15c). */
+      noPe?: boolean;
       aoEscolher: () => void;
       /** Só para a galeria das peças: força um estado parado ("hover" ou "foco"). */
       forcar?: string;
@@ -188,8 +190,8 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
   const [erroDoOutro, setErroDoOutro] = useState<string | null>(fileira?.outro?.inicial?.erro ?? null);
   const caixa = useRef<HTMLDivElement>(null);
   const [texto, setTexto] = useState("");
-  const visiveis = useMemo(() => filtrarItens(itens, texto), [itens, texto]);
-  const algumIcone = visiveis.some((i) => i.tipo === "item" && i.icone);
+  const visiveis = useMemo(() => filtrarItens(itens.filter((i) => i.tipo !== "item" || !i.noPe), texto), [itens, texto]);
+  const noPe = itens.filter((i) => i.tipo === "item" && i.noPe);
 
   useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !alcance, alturaMaxima, parada: emPalco });
 
@@ -308,6 +310,83 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
     it.aoEscolher();
   };
 
+  const desenhar = (it: ItemDoMenu, _i: number, daParte: ItemDoMenu[]) => {
+    const algumIcone = daParte.some((i) => i.tipo === "item" && i.icone);
+    if (it.tipo === "separador")
+      // Numa lista de escolher (listbox) só cabem opções: o traço fica só para quem vê (R8a, linha 22).
+      return <div key={it.id} className="ap-menu__separador" role={papel === "lista" ? undefined : "separator"} aria-hidden={papel === "lista" ? true : undefined} />;
+    if (it.tipo === "grupo")
+      return (
+        <div key={it.id} className="ap-menu__grupo" role="presentation">
+          {it.rotulo}
+        </div>
+      );
+    const papelDaLinha = painel ? undefined : papel === "lista" ? "option" : it.marcado !== undefined ? (it.chave ? "menuitemcheckbox" : "menuitemradio") : "menuitem";
+    return (
+      <button
+        key={it.id}
+        type="button"
+        data-linha
+        id={id ? `${id}-${it.id}` : undefined}
+        className="ap-menu__linha"
+        role={papelDaLinha}
+        aria-checked={!painel && papel !== "lista" && it.marcado !== undefined ? it.marcado : undefined}
+        aria-pressed={painel && it.marcado !== undefined ? it.marcado : undefined}
+        aria-selected={papel === "lista" ? !!(it.naSeta ?? it.marcado) : undefined}
+        aria-disabled={it.desativado || undefined}
+        aria-keyshortcuts={it.atalho}
+        data-dica={it.dica}
+        data-marcado={it.marcado ? "" : undefined}
+        data-na-seta={it.naSeta ? "" : undefined}
+        data-fora-da-seta={it.naSeta === false ? "" : undefined}
+        data-perigoso={it.perigoso ? "" : undefined}
+        data-forcar={it.forcar}
+        tabIndex={painel && linhaDeEntrada(visiveis) === it.id ? 0 : -1}
+        // A lista de um campo não tira o foco dele (o texto continua com o cursor enquanto se escolhe).
+        onMouseDown={papel === "lista" ? (e) => e.preventDefault() : undefined}
+        onClick={() => escolher(it)}
+      >
+        {it.icone ? (
+          <Icone nome={it.icone} tamanho={18} />
+        ) : it.amostra ? (
+          <span className="ap-menu__amostra" data-cor={it.amostra} aria-hidden="true" />
+        ) : algumIcone ? (
+          <span className="ap-menu__sem-icone" aria-hidden="true" />
+        ) : null}
+        {it.detalhe || it.forte ? (
+          <span className="ap-menu__texto">
+            <span className="ap-menu__rotulo">
+              {it.forte ? <b className="ap-menu__forte">{it.forte}</b> : null}
+              {it.forte ? " " : null}
+              {it.rotulo}
+            </span>
+            {it.detalhe ? (
+              <span className="ap-menu__detalhe" data-em-linhas={it.detalheEmLinhas ? "" : undefined}>
+                {it.detalhe}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span className="ap-menu__rotulo">{it.rotulo}</span>
+        )}
+        {it.selo ? <Etiqueta tom="cinza">{it.selo}</Etiqueta> : null}
+        {it.marca ? (
+          <span className="ap-menu__marca-da-linha" data-dica={it.marcaDica}>
+            <Icone nome={it.marca} tamanho={15} />
+          </span>
+        ) : null}
+        {it.estado ? (
+          <span className="ap-menu__estado">
+            <Icone nome={it.estado.icone} tamanho={15} />
+            {it.estado.texto}
+          </span>
+        ) : null}
+        {it.irAte ? <span className="ap-menu__ir-ate">{it.estado ? "Ir até" : "ir até"}</span> : it.atalho ? <span className="ap-menu__atalho">{it.atalho}</span> : null}
+        {it.marcado ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
+      </button>
+    );
+  };
+
   const conteudo = (
     <div
       ref={caixa}
@@ -353,83 +432,14 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
             Nada encontrado
           </div>
         ) : null}
-        {visiveis.map((it) => {
-          if (it.tipo === "separador")
-            // Numa lista de escolher (listbox) só cabem opções: o traço fica só para quem vê (R8a, linha 22).
-            return <div key={it.id} className="ap-menu__separador" role={papel === "lista" ? undefined : "separator"} aria-hidden={papel === "lista" ? true : undefined} />;
-          if (it.tipo === "grupo")
-            return (
-              <div key={it.id} className="ap-menu__grupo" role="presentation">
-                {it.rotulo}
-              </div>
-            );
-          const papelDaLinha = painel ? undefined : papel === "lista" ? "option" : it.marcado !== undefined ? (it.chave ? "menuitemcheckbox" : "menuitemradio") : "menuitem";
-          return (
-            <button
-              key={it.id}
-              type="button"
-              data-linha
-              id={id ? `${id}-${it.id}` : undefined}
-              className="ap-menu__linha"
-              role={papelDaLinha}
-              aria-checked={!painel && papel !== "lista" && it.marcado !== undefined ? it.marcado : undefined}
-              aria-pressed={painel && it.marcado !== undefined ? it.marcado : undefined}
-              aria-selected={papel === "lista" ? !!(it.naSeta ?? it.marcado) : undefined}
-              aria-disabled={it.desativado || undefined}
-              aria-keyshortcuts={it.atalho}
-              data-dica={it.dica}
-              data-marcado={it.marcado ? "" : undefined}
-              data-na-seta={it.naSeta ? "" : undefined}
-              data-fora-da-seta={it.naSeta === false ? "" : undefined}
-              data-perigoso={it.perigoso ? "" : undefined}
-              data-forcar={it.forcar}
-              tabIndex={painel && linhaDeEntrada(visiveis) === it.id ? 0 : -1}
-              // A lista de um campo não tira o foco dele (o texto continua com o cursor enquanto se escolhe).
-              onMouseDown={papel === "lista" ? (e) => e.preventDefault() : undefined}
-              onClick={() => escolher(it)}
-            >
-              {it.icone ? (
-                <Icone nome={it.icone} tamanho={18} />
-              ) : it.amostra ? (
-                <span className="ap-menu__amostra" data-cor={it.amostra} aria-hidden="true" />
-              ) : algumIcone ? (
-                <span className="ap-menu__sem-icone" aria-hidden="true" />
-              ) : null}
-              {it.detalhe || it.forte ? (
-                <span className="ap-menu__texto">
-                  <span className="ap-menu__rotulo">
-                    {it.forte ? <b className="ap-menu__forte">{it.forte}</b> : null}
-                    {it.forte ? " " : null}
-                    {it.rotulo}
-                  </span>
-                  {it.detalhe ? (
-                    <span className="ap-menu__detalhe" data-em-linhas={it.detalheEmLinhas ? "" : undefined}>
-                      {it.detalhe}
-                    </span>
-                  ) : null}
-                </span>
-              ) : (
-                <span className="ap-menu__rotulo">{it.rotulo}</span>
-              )}
-              {it.selo ? <Etiqueta tom="cinza">{it.selo}</Etiqueta> : null}
-              {it.marca ? (
-                <span className="ap-menu__marca-da-linha" data-dica={it.marcaDica}>
-                  <Icone nome={it.marca} tamanho={15} />
-                </span>
-              ) : null}
-              {it.estado ? (
-                <span className="ap-menu__estado">
-                  <Icone nome={it.estado.icone} tamanho={15} />
-                  {it.estado.texto}
-                </span>
-              ) : null}
-              {it.irAte ? <span className="ap-menu__ir-ate">{it.estado ? "Ir até" : "ir até"}</span> : it.atalho ? <span className="ap-menu__atalho">{it.atalho}</span> : null}
-              {it.marcado ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
-            </button>
-          );
-        })}
+        {visiveis.map(desenhar)}
       </div>
       )}
+      {noPe.length ? (
+        <div className="ap-menu__fixas" role="menu" aria-label={`${rotulo}: mais`}>
+          {noPe.map(desenhar)}
+        </div>
+      ) : null}
       {pe && (pe.interruptor || pe.acao) ? (
         <div className="ap-menu__pe" data-pe>
           {pe.interruptor ? (

@@ -339,3 +339,7 @@
   color: var(--texto);
   font-size: var(--letra-base);
 }
+/* A barra de seleção das anotações flutua sobre o texto; aqui fica parada. */
+.ap-galeria .ap-galeria__parada {
+  position: static;
+}
