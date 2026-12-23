@@ -220,6 +220,23 @@ function GrupoDosMenus() {
           <Menu rotulo="Letra" alcance={{ titulo: "Trabalho todo" }} itens={ITENS_DA_ENTRELINHA(valor, setValor)} ancora={ANCORA_QUALQUER} aoFechar={NADA} emPalco />
         </Palco>
       </Linha>
+      <Linha titulo="Que fica aberto, como o menu “Etiquetas” (R15g): o traço da “só algumas”, renomear e apagar no fim da linha, e a linha “Criar” conforme o que se escreve">
+        <Palco tamanho="menu">
+          <Menu
+            rotulo="Etiquetas"
+            largura={272}
+            busca={{ rotulo: "Buscar ou criar", criar: (t) => (t.trim() ? { tipo: "item", id: "criar", rotulo: `Criar “${t.trim()}”`, icone: "novo", manterAberto: true, aoEscolher: NADA } : null) }}
+            itens={[
+              { tipo: "item", id: "a", rotulo: "direito à cidade", marcado: true, manterAberto: true, renomear: NADA, apagar: NADA, aoEscolher: NADA },
+              { tipo: "item", id: "b", rotulo: "método", marcado: "mixed", manterAberto: true, renomear: NADA, apagar: NADA, forcar: "hover", aoEscolher: NADA },
+              { tipo: "item", id: "c", rotulo: "para ler", marcado: false, manterAberto: true, renomear: NADA, apagar: NADA, aoEscolher: NADA },
+            ]}
+            ancora={ANCORA_QUALQUER}
+            aoFechar={NADA}
+            emPalco
+          />
+        </Palco>
+      </Linha>
       <Linha titulo="Com uma linha no pé (`noPe`): fica à vista enquanto a lista rola, com qualquer busca, como “+ Nova obra” em “Nova página”">
         <Palco tamanho="menu">
           <Menu

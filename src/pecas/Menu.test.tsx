@@ -537,3 +537,46 @@ describe("o Menu com linhas de duas linhas, marca, busca por outro texto e rodap
     expect(menu()?.style.left).toBe("300px");
   });
 });
+
+// R15g: as opções do menu "Etiquetas".
+describe("o Menu que fica aberto, com ações na linha e “Criar”", () => {
+  const m = montagem();
+  const linha = (texto: string) => linhas().find((l) => l.textContent === texto)!;
+  async function abrir(itens: ItemDoMenu[], criar?: (t: string) => ItemDoMenu | null) {
+    await m.desenhar(<BotaoDeMenu texto="Etiquetas" nome="Etiquetas" itens={itens} {...(criar ? { busca: { rotulo: "Buscar ou criar", criar } } : {})} />);
+    await m.clicar(m.div.querySelector("button")!);
+  }
+
+  it("a linha que mantém aberto não fecha o menu; a “só algumas” diz isso ao leitor de tela", async () => {
+    const aoEscolher = vi.fn();
+    await abrir([{ tipo: "item", id: "a", rotulo: "método", marcado: "mixed", manterAberto: true, aoEscolher }]);
+    expect(linha("método").getAttribute("aria-checked")).toBe("mixed");
+    await m.clicar(linha("método"));
+    expect(aoEscolher).toHaveBeenCalled();
+    expect(menu()).not.toBeNull();
+  });
+
+  it("F2 troca a linha por um campo (Esc desiste, sem fechar o menu) e Delete apaga", async () => {
+    const renomear = vi.fn();
+    const apagar = vi.fn();
+    await abrir([{ tipo: "item", id: "a", rotulo: "método", marcado: false, manterAberto: true, renomear, apagar, aoEscolher: () => {} }]);
+    await m.tecla(linha("método"), "F2");
+    await m.tecla(document.querySelector(".ap-menu__renomear input")!, "Escape");
+    expect(renomear).not.toHaveBeenCalled();
+    expect(menu()).not.toBeNull();
+    await m.tecla(linha("método"), "Delete");
+    expect(apagar).toHaveBeenCalled();
+  });
+
+  it("a linha “Criar” aparece conforme o que se escreveu, depois das achadas", async () => {
+    const criar = (t: string): ItemDoMenu | null => (t.trim() ? { tipo: "item", id: "criar", rotulo: `Criar “${t}”`, aoEscolher: () => {} } : null);
+    await abrir([{ tipo: "item", id: "a", rotulo: "método", aoEscolher: () => {} }], criar);
+    expect(linhas()).toHaveLength(1);
+    const busca = menu()!.querySelector("input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(busca, "mét");
+      busca.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(linhas().map((l) => l.textContent)).toEqual(["método", "Criar “mét”"]);
+  });
+});

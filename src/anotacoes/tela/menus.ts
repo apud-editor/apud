@@ -5,8 +5,10 @@ import type { ItemDoMenu } from "../../pecas/Menu";
 import type { DonoDaPagina } from "../modelo";
 import { donoDoTrabalho, type DadosDasAnotacoes } from "./dados";
 import { obraDaAnotacao, quemNaoTemPagina, trabalhosDoFiltro, type ObraNaTela } from "./lista";
-
-const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
+import { obraDaBiblioteca } from "../../biblioteca/biblioteca";
+import type { EstadoDasEtiquetas } from "../guardada";
+import { listaDeEtiquetas } from "./MenuDeEtiquetas";
+import { obrasComEtiqueta } from "../etiquetas";
 
 /** Uma obra em duas linhas: o autor e o ano, e o título. */
 export const itemDaObra = (id: string, n: ObraNaTela, aoEscolher: () => void): ItemDoMenu => ({
@@ -34,19 +36,33 @@ export function itensDeNovaPagina(d: DadosDasAnotacoes, aoAbrir: (dono: DonoDaPa
   ];
 }
 
-export function itensDoFiltro(d: DadosDasAnotacoes, filtro: string | null, aoMudar: (arquivo: string | null) => void): ItemDoMenu[] {
+/** O que o "Filtrar" da lista tem escolhido: um por vez. */
+export type FiltroDasAnotacoes = { tipo: "trabalho"; arquivo: string } | { tipo: "etiqueta"; codigo: string } | null;
+
+/** As etiquetas em uso, em ordem de nome, com as obras da Biblioteca que as têm. */
+export function etiquetasDoFiltro(d: DadosDasAnotacoes, estado: EstadoDasEtiquetas | null): Array<{ codigo: string; nome: string; obras: string[] }> {
+  if (estado?.tipo !== "pronta") return [];
+  return listaDeEtiquetas(estado)
+    .map((e) => ({ codigo: e.codigo, nome: e.nome, obras: obrasComEtiqueta(estado.etiquetas, e.codigo).filter((c) => !!d.biblioteca && !!obraDaBiblioteca(d.biblioteca, c)) }))
+    .filter((e) => e.obras.length);
+}
+
+export function itensDoFiltro(d: DadosDasAnotacoes, estado: EstadoDasEtiquetas | null, filtro: FiltroDasAnotacoes, aoMudar: (filtro: FiltroDasAnotacoes) => void): ItemDoMenu[] {
+  const opcao = (id: string, rotulo: string, quantas: number, novo: FiltroDasAnotacoes, marcado: boolean): ItemDoMenu => ({
+    tipo: "item",
+    id,
+    rotulo,
+    ...(quantas ? { atalho: String(quantas) } : {}),
+    marcado,
+    aoEscolher: () => aoMudar(marcado ? null : novo),
+  });
+  const etiquetas = etiquetasDoFiltro(d, estado);
+  const trabalhos = trabalhosDoFiltro(d);
   return [
-    { tipo: "grupo", id: "g-trabalho", rotulo: "Trabalho" },
-    ...trabalhosDoFiltro(d).map(
-      (t): ItemDoMenu => ({
-        tipo: "item",
-        id: t.arquivo,
-        rotulo: t.nome,
-        ...(t.obras ? { atalho: plural(t.obras, "obra", "obras") } : {}),
-        marcado: filtro === t.arquivo,
-        aoEscolher: () => aoMudar(filtro === t.arquivo ? null : t.arquivo),
-      }),
-    ),
+    ...(etiquetas.length ? [{ tipo: "grupo" as const, id: "g-etiqueta", rotulo: "Etiqueta" }] : []),
+    ...etiquetas.map((e) => opcao(`e-${e.codigo}`, e.nome, e.obras.length, { tipo: "etiqueta", codigo: e.codigo }, filtro?.tipo === "etiqueta" && filtro.codigo === e.codigo)),
+    ...(trabalhos.length ? [{ tipo: "grupo" as const, id: "g-trabalho", rotulo: "Trabalho" }] : []),
+    ...trabalhos.map((t) => opcao(t.arquivo, t.nome, t.obras, { tipo: "trabalho", arquivo: t.arquivo }, filtro?.tipo === "trabalho" && filtro.arquivo === t.arquivo)),
   ];
 }
 

@@ -1,6 +1,7 @@
 // Uma página de anotações aberta (R15c): a barra do alto, o nome, os dados em linhas de nome e valor, o texto e a barra de estado.
 // O nome e o autor vêm do cadastro e não se editam aqui; só o título de uma página sem obra se escreve nela mesma.
 
+import { EtiquetasDaObra } from "./EtiquetasDaObra";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import type { LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
 import { obraDaBiblioteca } from "../../biblioteca/biblioteca";
@@ -206,6 +207,14 @@ export function PaginaAberta({ dados, dono, pagina, rolagemInicial = 0, aoNascer
           {deQuem ? <p className="an-autor">{deQuem}</p> : null}
           {daBiblioteca || dono.tipo === "trabalho" ? (
             <dl className="an-dados">
+              {daBiblioteca ? (
+                <div className="an-dados__linha">
+                  <dt>Etiquetas</dt>
+                  <dd>
+                    <EtiquetasDaObra obra={daBiblioteca.codigo} existe={(c) => !!obraDaBiblioteca(dados.biblioteca!, c)} loja={dados.loja} />
+                  </dd>
+                </div>
+              ) : null}
               {daBiblioteca ? (
                 <div className="an-dados__linha">
                   <dt>Usada em</dt>

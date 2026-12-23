@@ -1,25 +1,25 @@
-// A tela Biblioteca (R6j; M-45, M-46, M-48, M-52; desenho R3c, R4b-3 e R4b-6). A barra do alto é a da tela Trabalhos;
-// no alto, "Biblioteca", a busca (nome, título, ano, DOI, ISBN ou endereço), "Importar…", "Exportar…" e "Nova obra";
-// embaixo, o filtro ("Trabalho: todos", um trabalho, "Sem trabalho", "Repetidas"), a ordem e "Selecionar"; a lista é
-// a mesma caixa das telas Trabalhos e Modelos: as colunas Obra, Tipo e "Usada em" (como ligação, em tinta com o sublinhado de mel) e o ⋯.
-//
-// A obra clicada abre no lugar (fundo marcado), com a referência como sai na ABNT, "Editar", "Adicionar a um trabalho"
-// e o ⋯; clicar de novo fecha; uma só aberta. "Usada em" com um trabalho abre o trabalho; com mais de um, a lista dos
-// nomes, e cada nome abre o trabalho. Quem chegou pela coluna Referências encontra "Voltar a “o trabalho”" (R3e: só
-// nesse caso). "Editar" e "Nova obra" abrem uma janela (R3c). Apagar uma obra em uso pode, com a confirmação de perda:
-// os trabalhos ficam com a cópia, "só neste trabalho" (M-45). "Juntar" (M-46) pelo ⋯ de uma repetida, pelo filtro
-// "Repetidas" ou com duas obras escolhidas. A lista anda pelas setas; Enter abre; a tecla de menu abre o ⋯; Delete
-// apaga.
+// A tela Biblioteca (R6j; redesenhada na R15g). No alto, numa linha: "Biblioteca", o número de obras, a busca (nome,
+// título, ano, DOI, ISBN, endereço ou etiqueta), "Filtrar", o ⋯ (Importar, Exportar, Selecionar, a ordem do cadastro) e
+// "Nova obra". A tabela usa a tela inteira: Autor, Ano, Título, Etiquetas e quantas anotações a obra tem; a ordem se troca
+// no cabeçalho. Clicar numa obra abre a ficha dela num painel à direita (na janela estreita, embaixo da própria linha);
+// ✕, Esc ou clicar de novo fecham. "Voltar a …" aparece para quem veio de um trabalho ou de uma página de anotações.
+// "Editar" e "Nova obra" abrem uma janela (R3c). Apagar uma obra em uso pode, com a confirmação de perda: os trabalhos
+// ficam com a cópia, "só neste trabalho" (M-45). "Juntar" (M-46) pelo ⋯ de uma repetida, pelo filtro "Repetidas" ou com
+// duas obras escolhidas. A lista anda pelas setas; Enter abre; a tecla de menu abre o menu da obra; Delete apaga.
 
 import { ouvirOsNomes } from "../trabalhos/renomear";
 import { rolarAteCaber } from "../ObrasDaGaveta";
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse, useLayoutEffect } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse, type ReactNode } from "react";
+import { anotacoesDaPessoa, type LojaDasAnotacoes } from "../../anotacoes/guardada";
+import { codigoDeHoje } from "../../anotacoes/contas";
+import { MenuDeEtiquetas, listaDeEtiquetas, useEtiquetas } from "../../anotacoes/tela/MenuDeEtiquetas";
+import { nomesDasObras, obraDaAnotacao, quantasAnotacoes } from "../../anotacoes/tela/lista";
+import { paginaDaObra } from "../../anotacoes/mudancas";
 import { armazenamento, arquivosDeObras, type ArquivoEscolhido } from "../../arquivos/armazenamento";
 import { apagarDaBiblioteca, cadastrarNaBiblioteca, juntarNaBiblioteca, mudarNaBiblioteca, obraDaBiblioteca, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import type { TrabalhoDaPasta } from "../../biblioteca/dos-trabalhos";
 import type { LojaDaBiblioteca } from "../../biblioteca/guardada";
-import type { PedacoDaLista } from "../../citacoes/lista";
 import type { Referencia } from "../../documento/modelo";
 import { AbelhaDaEspera } from "../../marca/Marca";
 import { useEspera } from "../../marca/espera";
@@ -30,25 +30,21 @@ import { avisar } from "../../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import { ConfirmacaoDePerda } from "../../pecas/Janela";
 import { Etiqueta } from "../../pecas/Etiqueta";
-import { Janelinha } from "../../pecas/Janelinha";
+import Icone from "../../pecas/Icone";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { Selecionar } from "../../pecas/Selecionar";
 import { Vazio } from "../../pecas/Vazio";
 import { nomeEntreAspas } from "../../percurso/aspas";
 import type { Consultador } from "../../referencias/buscaDoi";
 import { oQueFoiColado } from "../../referencias/buscaIsbn";
-import { NOME_DO_TIPO_NA_TELA } from "../../referencias/formulario";
-import { resumosComDistintivo } from "../../referencias/distintivo";
-import { buscarReferencias, NOME_DA_ORDEM_DA_GAVETA, nomeNaLista, ORDENS_DA_GAVETA, ordenarParaGaveta, type OrdemDaGaveta } from "../../referencias/lista";
+import { buscarReferencias } from "../../referencias/lista";
 import type { PedidoDeEndereco } from "../../referencias/rede";
 import { trazerParaALoja } from "../../trazer/biblioteca";
 import { escolhaDeArquivos, type EscolhaDeObras } from "../../trazer/arquivos-soltos";
 import BibliotecaIndisponivel from "../BibliotecaIndisponivel";
 import type { BuscaInicial } from "../BuscaDeObra";
 import { estiloDoFormulario, type EstiloDoFormulario } from "../estilo-do-formulario";
-import LevarObras from "../LevarObras";
-import { PedacosDaLista } from "../ListaDeReferenciasNoTexto";
-import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "../ordem-da-gaveta";
+import LevarObras, { JanelaExportarObras } from "../LevarObras";
 import { useFaltam } from "../ObrasDaGaveta";
 import TrazerObras, { type AoTrazer } from "../TrazerObras";
 import TrazerPdfs from "../TrazerPdfs";
@@ -57,8 +53,10 @@ import { adicionarAoTrabalho, avisoDasAdicionadas } from "./adicionar-ao-trabalh
 import { fraseDaCorrecao } from "./correcao-em-outros";
 import { JanelaDaObra } from "./JanelaDaObra";
 import { JanelaJuntar } from "./JanelaJuntar";
+import { FichaDaObra } from "./FichaDaObra";
+import { clicarNaColuna, gravarOrdemDaBiblioteca, lerOrdemDaBiblioteca, ordenarObras, sobe, type ColunaDaOrdem, type OrdemDaBiblioteca } from "./ordem-da-biblioteca";
 import { ignorarOQueFaltaComAviso } from "./ignorar-o-que-falta";
-import { aQueFica, filtrarAsObras, fraseDeApagar, gruposDeRepetidas, nomeDoFiltro, repetidaDe, trabalhosDaJuntada, usadaEmNaLista, usoDasObras, type FiltroDaBiblioteca, type UsoDaObra } from "./lista-da-biblioteca";
+import { aQueFica, filtrarAsObras, fraseDeApagar, gruposDeRepetidas, nomeDoFiltro, repetidaDe, trabalhosDaJuntada, usoDasObras, type FiltroDaBiblioteca, type UsoDaObra } from "./lista-da-biblioteca";
 
 interface Props {
   loja: LojaDaBiblioteca;
@@ -75,19 +73,20 @@ interface Props {
   /** Quem consulta o Crossref e pede o ISBN e o título. Só os testes trocam. */
   consultar?: Consultador;
   pedir?: PedidoDeEndereco;
-  /** O estilo da referência (a ABNT). Só os testes trocam. */
+  /** O estilo da referência. Sem isto, a norma do trabalho mexido por último (sem trabalho, a ABNT). Só os testes trocam. */
   estilo?: EstiloDoFormulario;
+  /** A etiqueta já filtrada, quando se vem das Anotações (R15g). */
+  etiquetaPedida?: string;
+  /** As anotações e as etiquetas. Só os testes trocam. */
+  anotacoes?: LojaDasAnotacoes;
   /** Só os testes trocam: quem lê e grava o arquivo de um trabalho ("Adicionar a um trabalho"). */
   guarda?: Parameters<typeof adicionarAoTrabalho>[0];
 }
 
 type Leitura = { tipo: "lendo" } | { tipo: "lidos"; trabalhos: TrabalhoDaPasta[] } | { tipo: "falhou" };
 
-/** O que flutua: o ⋯ de uma obra, a lista do "Usada em", ou a lista de trabalhos de "Adicionar a um trabalho". */
-type Aberto =
-  | { tipo: "menu"; codigo: string; ancora: HTMLElement }
-  | { tipo: "usada"; codigo: string; usos: readonly UsoDaObra[]; ancora: HTMLElement }
-  | { tipo: "adicionar"; codigos: string[]; ancora: HTMLElement };
+/** O menu de uma obra, pela tecla de menu (e, no "Selecionar", o das etiquetas). */
+type Aberto = { tipo: "menu"; codigo: string; ancora: HTMLElement };
 
 type JanelaAberta =
   | { tipo: "editar"; codigo: string }
@@ -95,10 +94,16 @@ type JanelaAberta =
   | { tipo: "apagar"; codigos: string[] }
   | { tipo: "juntar"; codigos: [string, string] };
 
-/** A norma da referência na Biblioteca: a ABNT (a Biblioteca não tem trabalho; R3c). */
+/** A norma se monta uma vez: o "Faltam dados" a pede a cada obra, e numa biblioteca grande montá-la de novo pesa (R15g). */
+function umaVez<T>(f: () => T): () => T {
+  let feito: { valor: T } | null = null;
+  return () => (feito ??= { valor: f() }).valor;
+}
+
+/** A norma sem nenhum trabalho: a ABNT. A tela usa a do trabalho mexido por último (R15g). */
 export const estiloDaBiblioteca = (() => {
   let guardado: EstiloDoFormulario | null = null;
-  return () => (guardado ??= estiloDoFormulario(() => normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos())));
+  return () => (guardado ??= estiloDoFormulario(umaVez(() => normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos()))));
 })();
 
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
@@ -109,15 +114,31 @@ const buscaDeFora = (texto: string) => {
   return t === "doi" || t === "isbn" || t === "endereco";
 };
 
-export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, obraAberta, aoAbrirAnotacoes, consultar, pedir, estilo = estiloDaBiblioteca(), guarda = armazenamento }: Props) {
+/** A janela tem menos que isto? Na estreita a obra abre embaixo da linha, sem painel. */
+function useMenorQue(largura: number): boolean {
+  const consulta = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(`(max-width: ${largura - 1}px)`) : null);
+  const [menor, setMenor] = useState(() => !!consulta()?.matches);
+  useEffect(() => {
+    const c = consulta();
+    if (!c) return;
+    const mudou = () => setMenor(c.matches);
+    mudou();
+    c.addEventListener?.("change", mudou);
+    return () => c.removeEventListener?.("change", mudou);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [largura]);
+  return menor;
+}
+
+export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, obraAberta, etiquetaPedida, anotacoes = anotacoesDaPessoa, aoAbrirAnotacoes, consultar, pedir, estilo: estiloDeFora, guarda = armazenamento }: Props) {
   const { estado, biblioteca, erroAoGravar } = useBibliotecaDaPessoa(loja);
   const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
   const [releitura, setReleitura] = useState(0);
   const esperaDosTrabalhos = useEspera(leitura.tipo === "lendo");
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<FiltroDaBiblioteca>({ tipo: "todas" });
-  const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
-  const [abertaNoLugar, setAbertaNoLugar] = useState<string | null>(obraAberta ?? null);
+  const [filtro, setFiltro] = useState<FiltroDaBiblioteca>(() => (etiquetaPedida ? { tipo: "etiqueta", codigo: etiquetaPedida, nome: "" } : { tipo: "todas" }));
+  const [ordem, setOrdem] = useState<OrdemDaBiblioteca>(lerOrdemDaBiblioteca);
+  const [aberta, setAberta] = useState<string | null>(obraAberta ?? null);
   const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
   const [vez, setVez] = useState<string | null>(obraAberta ?? null);
@@ -126,7 +147,19 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
   const [trazendo, setTrazendo] = useState<ArquivoEscolhido | null>(null);
   const [pdfs, setPdfs] = useState<PdfParaLer[] | null>(null);
   const [soltando, setSoltando] = useState(false);
+  const [filtrando, setFiltrando] = useState(false);
+  const [maisAberto, setMaisAberto] = useState(false);
+  const [exportando, setExportando] = useState(false);
+  const [etiquetando, setEtiquetando] = useState(false);
+  const [menuDeEtiquetasAberto, setMenuDeEtiquetasAberto] = useState(false);
+  /** A obra recém-salva, a mostrar (R14c). */
+  const [aMostrar, setAMostrar] = useState<string | null>(obraAberta ?? null);
+  const estreita = useMenorQue(1100);
+  const apertada = useMenorQue(1300);
   const lista = useRef<HTMLUListElement>(null);
+  const botaoDoFiltro = useRef<HTMLButtonElement>(null);
+  const botaoMais = useRef<HTMLButtonElement>(null);
+  const botaoDasEtiquetas = useRef<HTMLButtonElement>(null);
 
   // Os trabalhos, lidos ao abrir a tela e depois de "Adicionar a um trabalho": é deles que vem o "Usada em".
   useEffect(() => {
@@ -143,30 +176,80 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
   // O "Desfazer" de uma troca de nome chega aqui com a tela aberta (R14d): o "Usada em" diz os nomes de agora.
   useEffect(() => ouvirOsNomes(() => setReleitura((n) => n + 1)), []);
 
+  const [, mudouAsAnotacoes] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => anotacoes.ouvir(mudouAsAnotacoes), [anotacoes]);
+  const asEtiquetas = useEtiquetas(anotacoes);
+  const etiquetas = asEtiquetas?.tipo === "pronta" ? asEtiquetas.etiquetas : null;
+  const daAnotacao = anotacoes.atual();
+
   const trabalhos = leitura.tipo === "lidos" ? leitura.trabalhos : null;
   const uso = useMemo(() => (biblioteca && trabalhos ? usoDasObras(biblioteca, trabalhos) : null), [biblioteca, trabalhos]);
   const repetidas = useMemo(() => (biblioteca ? gruposDeRepetidas(biblioteca) : []), [biblioteca]);
   const todas = useMemo(() => biblioteca?.obras ?? [], [biblioteca]);
   const porCodigo = useMemo(() => new Map(todas.map((o) => [o.codigo, o])), [todas]);
   const referencias = useMemo(() => todas.map((o) => o.obra), [todas]);
-  const resumos = useMemo(() => resumosComDistintivo(referencias), [referencias]);
-  // "Faltam dados" (R4b-3): a mesma conta da gaveta, com a norma da Biblioteca (a ABNT; a obra não tem trabalho aqui).
-  const faltam = useFaltam(referencias, estilo);
-  const vistas = useMemo(() => {
-    const filtradas = filtrarAsObras(todas, filtro, uso, repetidas);
-    const achadas = new Set(buscarReferencias(filtradas.map((o) => o.obra), busca).map((r) => r.id));
-    const ordenadas = filtro.tipo === "repetidas" ? filtradas.map((o) => o.obra) : ordenarParaGaveta(filtradas.map((o) => o.obra), ordem);
-    return ordenadas.filter((r) => achadas.has(r.id)).map((r) => porCodigo.get(r.id)!);
-  }, [todas, filtro, uso, repetidas, busca, ordem, porCodigo]);
+  const chamar = useMemo(() => nomesDasObras(biblioteca), [biblioteca]);
+  const nomes = useMemo(() => new Map(todas.map((o) => [o.codigo, chamar(obraDaAnotacao(o))])), [todas, chamar]);
 
-  // Escolhidas que sumiram (apagadas, juntadas) saem da escolha; a obra aberta que sumiu fecha.
+  // Uma norma só na tela: a do trabalho mexido por último; enquanto os trabalhos são lidos, os pontos esperam.
+  const ultimo = useMemo(() => trabalhos?.filter((t) => t.modelo).sort((a, b) => (b.modificado ?? 0) - (a.modificado ?? 0))[0], [trabalhos]);
+  const estiloDaNorma = useMemo(() => {
+    if (estiloDeFora) return estiloDeFora;
+    if (!ultimo?.modelo) return estiloDaBiblioteca();
+    const { modelo, ajustes, idioma } = ultimo;
+    return estiloDoFormulario(umaVez(() => normaDoTrabalho(modelo, estilosEmbutidos(), ajustes?.[modelo.identificacao.nome] ?? {}, idioma)));
+  }, [estiloDeFora, ultimo]);
+  // "Faltam dados" (R4b-3): a mesma conta da gaveta.
+  const faltam = useFaltam(referencias, leitura.tipo === "lendo" ? undefined : estiloDaNorma);
+
+  /** Quantas anotações cada obra tem, pelo código dela. */
+  const comAnotacoes = useMemo(() => {
+    const saida = new Map<string, number>();
+    if (!daAnotacao) return saida;
+    const deHoje = codigoDeHoje(biblioteca);
+    for (const o of todas) {
+      const p = paginaDaObra(daAnotacao, o.codigo, deHoje);
+      const n = p ? quantasAnotacoes(p) : 0;
+      if (n) saida.set(o.codigo, n);
+    }
+    return saida;
+  }, [daAnotacao, todas, biblioteca]);
+  const paginaDe = (codigo: string) => (daAnotacao ? paginaDaObra(daAnotacao, codigo, codigoDeHoje(biblioteca)) : undefined);
+
+  const sobre = useMemo(() => ({ anotacoes: comAnotacoes, faltam, ...(etiquetas ? { etiquetas: etiquetas.obras } : {}) }), [comAnotacoes, faltam, etiquetas]);
+  const nomesDasEtiquetas = useMemo(() => new Map((etiquetas?.lista ?? []).map((e) => [e.codigo, e.nome])), [etiquetas]);
+  const vistas = useMemo(() => {
+    const filtradas = filtrarAsObras(todas, filtro, uso, repetidas, sobre);
+    const porObra = (r: Referencia) => (etiquetas?.obras[r.id] ?? []).map((c) => nomesDasEtiquetas.get(c) ?? "").join(" ");
+    const achadas = new Set(buscarReferencias(filtradas.map((o) => o.obra), busca, porObra).map((r) => r.id));
+    const ordenadas = filtro.tipo === "repetidas" ? filtradas.map((o) => o.obra) : ordenarObras(filtradas.map((o) => o.obra), ordem);
+    return ordenadas.filter((r) => achadas.has(r.id)).map((r) => porCodigo.get(r.id)!);
+  }, [todas, filtro, uso, repetidas, sobre, busca, ordem, porCodigo, etiquetas, nomesDasEtiquetas]);
+
+  // A etiqueta do filtro que foi apagada (ou tirada da última obra) leva o filtro com ela.
+  const etiquetaSumiu = filtro.tipo === "etiqueta" && !!etiquetas && !!biblioteca && !todas.some((o) => etiquetas.obras[o.codigo]?.includes(filtro.codigo));
+  useEffect(() => {
+    if (etiquetaSumiu) setFiltro({ tipo: "todas" });
+  }, [etiquetaSumiu]);
+
+  // Escolhidas que sumiram (apagadas, juntadas) saem da escolha; a obra aberta que sumiu, ou que a busca ou o filtro
+  // escondem, fecha (não enquanto o menu de etiquetas dela está aberto).
   useEffect(() => {
     setEscolhidas((atual) => {
       const ficam = new Set([...atual].filter((c) => porCodigo.has(c)));
       return ficam.size === atual.size ? atual : ficam;
     });
-    if (biblioteca && abertaNoLugar && !porCodigo.has(abertaNoLugar)) setAbertaNoLugar(null);
-  }, [biblioteca, porCodigo, abertaNoLugar]);
+    if (biblioteca && aberta && !menuDeEtiquetasAberto && !vistas.some((o) => o.codigo === aberta)) setAberta(null);
+  }, [biblioteca, porCodigo, vistas, aberta, menuDeEtiquetasAberto]);
+
+  const linhaDe = (codigo: string) => Array.from(lista.current?.querySelectorAll<HTMLElement>("[data-item]") ?? []).find((el) => el.dataset.item === codigo);
+  useEffect(() => {
+    if (!aMostrar) return;
+    const el = linhaDe(aMostrar)?.closest("li");
+    if (!el) return;
+    rolarAteCaber(el);
+    setAMostrar(null);
+  });
 
   // ---- as ações ------------------------------------------------------------------------------------------------
 
@@ -182,13 +265,15 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
     if (!feito) return;
     // A obra salva tem de estar à vista (R14c): a busca ou o filtro que a esconderiam se limpam.
     if (!buscarReferencias([{ ...r, id: feito.valor }], busca).length) setBusca("");
-    if (!codigo && (filtro.tipo === "trabalho" || filtro.tipo === "repetidas")) setFiltro({ tipo: "todas" });
+    // A obra nova não está em trabalho, não tem etiqueta nem anotação; a editada pode ter deixado de faltar dados.
+    if (codigo ? filtro.tipo === "faltam" : !["todas", "sem-trabalho", "sem-etiqueta"].includes(filtro.tipo)) setFiltro({ tipo: "todas" });
     const usos = uso?.get(feito.valor) ?? [];
     // "Salvar" fica no formulário: a mudança vai para todos os trabalhos, e o aviso diz para quais (R3c).
     const frase = codigo ? fraseDaCorrecao(usos.map((u) => u.nome)) : null;
     if (frase) avisar({ texto: frase });
-    setAbertaNoLugar(feito.valor);
+    setAberta(feito.valor);
     setVez(feito.valor);
+    setAMostrar(feito.valor);
   };
 
   const apagar = (codigos: string[]) => {
@@ -203,7 +288,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
     const trabalhosQueMudam = trabalhosDaJuntada(uso, [fica.codigo, sai.codigo]);
     loja.mudar((b) => ({ biblioteca: juntarNaBiblioteca(b, sai.codigo, fica.codigo, agora(), dados), valor: null }));
     cancelarSelecao();
-    setAbertaNoLugar(fica.codigo);
+    setAberta(fica.codigo);
     setVez(fica.codigo);
     avisar({ texto: trabalhosQueMudam ? `As duas obras viraram uma. ${trabalhosQueMudam === 1 ? "O trabalho passa" : `Os ${trabalhosQueMudam} trabalhos passam`} a usá-la quando abrir${trabalhosQueMudam === 1 ? "" : "em"}.` : "As duas obras viraram uma." });
   };
@@ -279,7 +364,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
       alternarEscolha(o.codigo);
       return;
     }
-    setAbertaNoLugar((a) => (a === o.codigo ? null : o.codigo));
+    setAberta((a) => (a === o.codigo ? null : o.codigo));
   };
 
   /**
@@ -296,16 +381,17 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
 
   // ---- os menus ------------------------------------------------------------------------------------------------------
 
-  const itensDaObra = (o: ObraDaBiblioteca): ItemDoMenu[] => {
+  /** O que a ficha tem a mais, e a tecla de menu na linha (que também edita). */
+  const itensDoMais = (o: ObraDaBiblioteca): ItemDoMenu[] => {
     const outra = repetidaDe(o.codigo, repetidas);
     return [
-      { tipo: "item", id: "editar", rotulo: "Editar…", icone: "renomear", atalho: "Enter", aoEscolher: () => setJanela({ tipo: "editar", codigo: o.codigo }) },
       ...(outra ? [{ tipo: "item" as const, id: "juntar", rotulo: "Juntar com a repetida…", icone: "duplicar" as const, aoEscolher: () => setJanela({ tipo: "juntar", codigos: [o.codigo, outra.codigo] }) }] : []),
       ...(faltam.has(o.codigo) ? [{ tipo: "item" as const, id: "ignorar-o-que-falta", rotulo: "Ignorar os dados que faltam", aoEscolher: () => ignorarOQueFalta(o) }] : []),
       { tipo: "separador", id: "s1" },
       { tipo: "item", id: "apagar", rotulo: "Apagar da biblioteca…", icone: "apagar", atalho: "Delete", perigoso: true, aoEscolher: () => setJanela({ tipo: "apagar", codigos: [o.codigo] }) },
     ];
   };
+  const itensDaObra = (o: ObraDaBiblioteca): ItemDoMenu[] => [{ tipo: "item", id: "editar", rotulo: "Editar…", icone: "renomear", aoEscolher: () => setJanela({ tipo: "editar", codigo: o.codigo }) }, ...itensDoMais(o)];
 
   const itensDeAdicionar = (codigos: string[]): ItemDoMenu[] => {
     if (!trabalhos) return [{ tipo: "item", id: "lendo", rotulo: leitura.tipo === "falhou" ? "Não consegui ler os trabalhos" : "Lendo os trabalhos…", desativado: true, aoEscolher: () => {} }];
@@ -315,19 +401,45 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
       .map((t): ItemDoMenu => ({ tipo: "item", id: t.arquivo, rotulo: t.nome, icone: "trabalho", aoEscolher: () => void adicionar(codigos, t) }));
   };
 
-  const itensDoFiltro = (): ItemDoMenu[] => [
-    { tipo: "item", id: "todas", rotulo: "Todos os trabalhos", marcado: filtro.tipo === "todas", aoEscolher: () => setFiltro({ tipo: "todas" }) },
-    { tipo: "item", id: "sem-trabalho", rotulo: "Sem trabalho", marcado: filtro.tipo === "sem-trabalho", desativado: !uso, aoEscolher: () => setFiltro({ tipo: "sem-trabalho" }) },
-    { tipo: "item", id: "repetidas", rotulo: "Repetidas", marcado: filtro.tipo === "repetidas", detalhe: repetidas.length ? undefined : "Nenhuma obra repetida", desativado: repetidas.length === 0, aoEscolher: () => setFiltro({ tipo: "repetidas" }) },
-    ...(trabalhos?.length
-      ? [
-          { tipo: "grupo" as const, id: "g-trabalhos", rotulo: "Trabalhos" },
-          ...[...trabalhos]
-            .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
-            .map((t): ItemDoMenu => ({ tipo: "item", id: `t-${t.arquivo}`, rotulo: t.nome, marcado: filtro.tipo === "trabalho" && filtro.arquivo === t.arquivo, aoEscolher: () => setFiltro({ tipo: "trabalho", arquivo: t.arquivo, nome: t.nome }) })),
-        ]
-      : []),
+  /** "Filtrar": um filtro por vez; escolher de novo tira. */
+  const itensDoFiltro = (): ItemDoMenu[] => {
+    const opcao = (id: string, rotulo: string, novo: FiltroDaBiblioteca, marcado: boolean): ItemDoMenu => ({
+      tipo: "item",
+      id,
+      rotulo,
+      atalho: String(filtrarAsObras(todas, novo, uso, repetidas, sobre).length),
+      marcado,
+      aoEscolher: () => setFiltro(marcado ? { tipo: "todas" } : novo),
+    });
+    const comObras = listaDeEtiquetas(asEtiquetas).filter((e) => todas.some((o) => etiquetas?.obras[o.codigo]?.includes(e.codigo)));
+    return [
+      ...(comObras.length ? [{ tipo: "grupo" as const, id: "g-etiqueta", rotulo: "Etiqueta" }] : []),
+      ...comObras.map((e) => opcao(`e-${e.codigo}`, e.nome, { tipo: "etiqueta", codigo: e.codigo, nome: e.nome }, filtro.tipo === "etiqueta" && filtro.codigo === e.codigo)),
+      ...(trabalhos?.length ? [{ tipo: "grupo" as const, id: "g-trabalho", rotulo: "Trabalho" }] : []),
+      ...[...(trabalhos ?? [])]
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+        .map((t) => opcao(`t-${t.arquivo}`, t.nome, { tipo: "trabalho", arquivo: t.arquivo, nome: t.nome }, filtro.tipo === "trabalho" && filtro.arquivo === t.arquivo)),
+      { tipo: "grupo", id: "g-mostrar", rotulo: "Mostrar" },
+      opcao("com-anotacoes", "Com anotações", { tipo: "com-anotacoes" }, filtro.tipo === "com-anotacoes"),
+      opcao("faltam", "Faltam dados", { tipo: "faltam" }, filtro.tipo === "faltam"),
+      ...(etiquetas ? [opcao("sem-etiqueta", "Sem etiqueta", { tipo: "sem-etiqueta" }, filtro.tipo === "sem-etiqueta")] : []),
+      opcao("sem-trabalho", "Sem trabalho", { tipo: "sem-trabalho" }, filtro.tipo === "sem-trabalho"),
+      ...(repetidas.length ? [opcao("repetidas", "Repetidas", { tipo: "repetidas" }, filtro.tipo === "repetidas")] : []),
+    ];
+  };
+
+  const itensDoAlto = (): ItemDoMenu[] => [
+    { tipo: "item", id: "importar", rotulo: "Importar…", icone: "importar", dica: "Importar obras do Zotero, do Mendeley, de outro programa ou de PDFs", aoEscolher: () => void importar() },
+    { tipo: "item", id: "exportar", rotulo: "Exportar…", icone: "exportar", dica: "Exportar as obras para o Zotero, o Mendeley ou outro programa", aoEscolher: () => setExportando(true) },
+    { tipo: "item", id: "selecionar", rotulo: "Selecionar", icone: "selecionar", chave: true, marcado: modoDeEscolha, aoEscolher: () => (modoDeEscolha ? cancelarSelecao() : setSelecionando(true)) },
+    { tipo: "separador", id: "s-ordem" },
+    { tipo: "item", id: "cadastro", rotulo: "Cadastro (últimas)", chave: true, marcado: ordem.por === "cadastro", desativado: filtro.tipo === "repetidas", aoEscolher: () => trocarOrdem({ por: ordem.por === "cadastro" ? "autor" : "cadastro", invertida: false }) },
   ];
+
+  const trocarOrdem = (nova: OrdemDaBiblioteca) => {
+    setOrdem(nova);
+    gravarOrdemDaBiblioteca(nova);
+  };
 
   // ---- o teclado: a lista é uma parada do Tab; as setas andam, Enter abre, a tecla de menu abre o ⋯ ----------------
 
@@ -342,6 +454,8 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
       const alvo = itens[Math.max(0, Math.min(itens.length - 1, j))];
       setVez(alvo.dataset.item!);
       alvo.focus();
+      // Com o painel aberto, as setas passam para a obra de cima ou de baixo.
+      if (aberta && !estreita && !modoDeEscolha) setAberta(alvo.dataset.item!);
     };
     if (e.key === "ArrowDown") ir(i + 1);
     else if (e.key === "ArrowUp") ir(i - 1);
@@ -349,8 +463,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
     else if (e.key === "End") ir(itens.length - 1);
     else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       e.preventDefault();
-      const mais = itens[i].closest("li")?.querySelector<HTMLElement>("[data-mais]");
-      if (mais) setAberto({ tipo: "menu", codigo: o.codigo, ancora: mais });
+      setAberto({ tipo: "menu", codigo: o.codigo, ancora: itens[i] });
     } else if (e.key === "Delete") {
       e.preventDefault();
       setJanela({ tipo: "apagar", codigos: modoDeEscolha && escolhidas.size ? [...escolhidas] : [o.codigo] });
@@ -362,79 +475,104 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
 
   // ---- a linha ------------------------------------------------------------------------------------------------------
 
+  const fecharOPainel = () => {
+    const voltar = aberta;
+    setAberta(null);
+    if (voltar) setTimeout(() => linhaDe(voltar)?.focus());
+  };
+
+  const pronta = estado?.tipo === "pronta";
+  const painelAberto = !estreita && !modoDeEscolha && !!aberta && !!porCodigo.get(aberta);
+  const semEtiquetas = estreita || painelAberto;
+
+  const ficha = (o: ObraDaBiblioteca) => (
+    <FichaDaObra
+      key={o.codigo}
+      obra={o}
+      estilo={estiloDaNorma}
+      pagina={paginaDe(o.codigo)}
+      usos={uso ? (uso.get(o.codigo) ?? []) : null}
+      faltam={faltam.get(o.codigo)}
+      estreita={estreita}
+      itensDoMais={() => itensDoMais(o)}
+      itensDeAdicionar={() => itensDeAdicionar([o.codigo])}
+      existe={(c) => porCodigo.has(c)}
+      anotacoes={anotacoes}
+      aoEditar={() => setJanela({ tipo: "editar", codigo: o.codigo })}
+      aoAbrirTrabalho={aoAbrirTrabalho}
+      {...(aoAbrirAnotacoes ? { aoAbrirAnotacoes: () => aoAbrirAnotacoes(o.codigo) } : {})}
+      aoFechar={fecharOPainel}
+      aoAbrirOMenuDeEtiquetas={setMenuDeEtiquetasAberto}
+    />
+  );
+
   const linha = (o: ObraDaBiblioteca, primeira: boolean) => {
-    const resumo = resumos.get(o.codigo);
-    const nome = resumo ? nomeNaLista(o.obra, resumo) : null;
-    const usos = uso?.get(o.codigo);
-    const usada = usadaEmNaLista(usos);
-    const aberta = abertaNoLugar === o.codigo && !modoDeEscolha;
+    const n = nomes.get(o.codigo);
+    const semAutor = n?.embaixo === "sem autor";
+    const aberturaAqui = aberta === o.codigo && !modoDeEscolha;
     const escolhida = escolhidas.has(o.codigo);
-    const menuAberto = aberto?.tipo === "menu" && aberto.codigo === o.codigo;
     const naVez = vez === o.codigo || (!vez && primeira) || (!!vez && !vistas.some((x) => x.codigo === vez) && primeira);
+    const falta = faltam.get(o.codigo);
+    const textoDaFalta = falta ? `Faltam dados: ${falta.map((d) => d.rotulo).join(", ")}` : "";
+    const delaEtiquetas = etiquetas ? (etiquetas.obras[o.codigo] ?? []).map((c) => nomesDasEtiquetas.get(c)).filter((x): x is string => !!x).sort((x, y) => x.localeCompare(y, "pt-BR")) : [];
+    const quantas = comAnotacoes.get(o.codigo);
+    const titulo = n?.titulo ?? o.obra.titulo;
     return (
-      <li key={o.codigo} className="ob-linha" data-aberta={aberta ? "" : undefined} data-escolhida={escolhida ? "" : undefined}>
-        {modoDeEscolha ? (
-          <span className="ob-linha__escolha">
-            <Selecionar nome={`Escolher ${resumo?.titulo ?? o.obra.titulo}`} marcado={escolhida} tabIndex={-1} aoMudar={() => alternarEscolha(o.codigo)} />
-          </span>
-        ) : null}
-        <button
-          type="button"
-          className="ob-item"
-          data-item={o.codigo}
-          tabIndex={naVez ? 0 : -1}
-          aria-expanded={modoDeEscolha ? undefined : aberta}
-          aria-pressed={modoDeEscolha ? escolhida : undefined}
-          onFocus={() => setVez(o.codigo)}
-          onClick={(e) => clicarNaObra(o, e)}
-        >
-          <span className="ob-col-obra">
-            <span className="ob-linha__topo">
-              <span className="ob-linha__nome">
-                {/* Sem autor, a obra aparece pelo título, como na coluna Referências e na norma (R8e, linha 37). */}
-                <b>{nome?.nome}</b> ({resumo?.ano}){resumo?.pista ? <span className="ob-linha__pista"> · {resumo.pista}</span> : null}
-              </span>
-              {faltam.has(o.obra.id) ? <Etiqueta tom="falta">faltam dados</Etiqueta> : null}
+      <li key={o.codigo} className="ob-linha" data-aberta={aberturaAqui ? "" : undefined} data-escolhida={escolhida ? "" : undefined}>
+        <div className="ob-faixa">
+          {modoDeEscolha ? (
+            <span className="ob-linha__escolha">
+              <Selecionar nome={`Escolher ${titulo}`} marcado={escolhida} tabIndex={-1} aoMudar={() => alternarEscolha(o.codigo)} />
             </span>
-            <span className="ob-linha__titulo">{nome?.embaixo}</span>
+          ) : null}
+          <button
+            type="button"
+            className="ob-item"
+            data-item={o.codigo}
+            tabIndex={naVez ? 0 : -1}
+            aria-expanded={modoDeEscolha ? undefined : aberturaAqui}
+            aria-pressed={modoDeEscolha ? escolhida : undefined}
+            aria-current={aberturaAqui && !estreita ? "true" : undefined}
+            onFocus={() => setVez(o.codigo)}
+            onClick={(e) => clicarNaObra(o, e)}
+          >
+            <span className="ob-col-autor">{semAutor ? <span className="ob-sem-autor">Sem autor</span> : n?.nome}</span>
+            <span className="ob-col-ano">{n?.ano}</span>
+            <span className="ob-col-titulo">
+              {falta ? <span className="ob-ponto" role="img" aria-label={textoDaFalta} data-dica={textoDaFalta} /> : null}
+              <span className="ob-titulo-texto">{titulo}</span>
+            </span>
+            {semEtiquetas ? null : (
+              <span className="ob-col-etiquetas">
+                {delaEtiquetas.slice(0, 2).map((e) => (
+                  <Etiqueta key={e} tom="cinza">
+                    {e}
+                  </Etiqueta>
+                ))}
+                {delaEtiquetas.length > 2 ? <span className="ob-mais-etiquetas">+{delaEtiquetas.length - 2}</span> : null}
+              </span>
+            )}
+          </button>
+          <span className="ob-col-anotacoes">
+            {quantas ? (
+              aoAbrirAnotacoes ? (
+                <button type="button" className="ob-anotacoes" aria-label={`Abrir as anotações de ${titulo}: ${quantas}`} data-dica={quantas === 1 ? "Abrir a anotação" : "Abrir as anotações"} tabIndex={-1} onClick={() => aoAbrirAnotacoes(o.codigo)}>
+                  <Icone nome="anotacoes" tamanho={15} />
+                  {quantas}
+                </button>
+              ) : (
+                <span className="ob-anotacoes">
+                  <Icone nome="anotacoes" tamanho={15} />
+                  {quantas}
+                </span>
+              )
+            ) : null}
           </span>
-          <span className="ob-col-tipo">{tipoDaObra(o.obra)}</span>
-        </button>
-        <span className="ob-col-usada">
-          {usos === undefined && !uso ? null : !usada ? (
-            <span className="ob-usada-nenhum">Nenhum</span>
-          ) : (
-            <button
-              type="button"
-              className="ob-usada"
-              aria-haspopup={usos!.length > 1 ? "dialog" : undefined}
-              aria-expanded={usos!.length > 1 ? aberto?.tipo === "usada" && aberto.codigo === o.codigo : undefined}
-              data-dica={usos!.length === 1 ? `Abrir “${usos![0].nome}”` : undefined}
-              onClick={(e) => {
-                if (usos!.length === 1) return aoAbrirTrabalho(usos![0].arquivo);
-                const el = e.currentTarget;
-                setAberto((a) => (a?.tipo === "usada" && a.codigo === o.codigo ? null : { tipo: "usada", codigo: o.codigo, usos: usos!, ancora: el }));
-              }}
-            >
-              {usada}
-            </button>
-          )}
-        </span>
-        <span className="ob-mais">
-          <BotaoDeIcone
-            nome={`Mais opções de ${resumo?.titulo ?? o.obra.titulo}`}
-            icone="mais"
-            data-mais=""
-            aria-haspopup="menu"
-            aria-expanded={menuAberto}
-            ligado={menuAberto}
-            onClick={(e) => {
-              const el = e.currentTarget;
-              setAberto((a) => (a?.tipo === "menu" && a.codigo === o.codigo ? null : { tipo: "menu", codigo: o.codigo, ancora: el }));
-            }}
-          />
-        </span>
-        {aberta ? <ObraAbertaNaBiblioteca obra={o} estilo={estilo} aoEditar={() => setJanela({ tipo: "editar", codigo: o.codigo })} itensDeAdicionar={() => itensDeAdicionar([o.codigo])} {...(aoAbrirAnotacoes ? { aoAbrirAnotacoes: () => aoAbrirAnotacoes(o.codigo) } : {})} /> : null}
+          <span className="ob-seta" aria-hidden="true">
+            <Icone nome="seta-direita" tamanho={15} />
+          </span>
+        </div>
+        {estreita && aberturaAqui ? ficha(o) : null}
       </li>
     );
   };
@@ -445,14 +583,45 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
   const janelaDeApagar = janela?.tipo === "apagar" ? janela.codigos.map((c) => porCodigo.get(c)).filter((o): o is ObraDaBiblioteca => !!o) : null;
   const juntando = janela?.tipo === "juntar" ? janela.codigos.map((c) => porCodigo.get(c)) : null;
   const editando = janela?.tipo === "editar" ? porCodigo.get(janela.codigo) : undefined;
-  const pronta = estado?.tipo === "pronta";
   const comArquivos = (e: React.DragEvent) => [...e.dataTransfer.types].includes("Files");
+  const comAlgo = pronta && todas.length > 0;
+  const nomeDoEscolhido = filtro.tipo === "etiqueta" ? (nomesDasEtiquetas.get(filtro.codigo) ?? filtro.nome) : nomeDoFiltro(filtro);
+  const irDeVolta = () => (voltarA ? ("arquivo" in voltarA ? aoAbrirTrabalho(voltarA.arquivo) : voltarA.aoVoltar()) : undefined);
+  const cabecalho = (por: ColunaDaOrdem, rotulo: string, classe: string): ReactNode => {
+    const vale = ordem.por === por && filtro.tipo !== "repetidas";
+    return (
+      <span className={classe}>
+        <button
+          type="button"
+          className="ob-ordenar"
+          disabled={filtro.tipo === "repetidas"}
+          aria-label={vale ? `${rotulo}, ordenado ${sobe(ordem) ? "do primeiro ao último" : "do último ao primeiro"}; inverter` : `Ordenar por ${rotulo.toLowerCase()}`}
+          onClick={() => trocarOrdem(clicarNaColuna(ordem, por))}
+        >
+          {rotulo}
+          {vale ? <Icone nome={sobe(ordem) ? "subir" : "descer"} tamanho={15} /> : null}
+        </button>
+      </span>
+    );
+  };
 
   return (
     <div
       className="tt-tela ob-tela"
+      data-painel={painelAberto ? "" : undefined}
       data-soltando={soltando ? "" : undefined}
-      onKeyDown={(e) => e.key === "Escape" && modoDeEscolha && !aberto && !janela && (e.preventDefault(), cancelarSelecao())}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.defaultPrevented || aberto || janela) return;
+        const alvo = e.target as HTMLInputElement;
+        if (alvo.tagName === "INPUT" && alvo.value) return;
+        if (modoDeEscolha) {
+          e.preventDefault();
+          cancelarSelecao();
+        } else if (aberta) {
+          e.preventDefault();
+          fecharOPainel();
+        }
+      }}
       onDragEnter={(e) => comArquivos(e) && pronta && setSoltando(true)}
       onDragOver={(e) => {
         if (!comArquivos(e) || !pronta) return;
@@ -468,123 +637,124 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
         void soltar(arquivos);
       }}
     >
-      <div className="tt-cabeca">
-        {voltarA ? (
-          <Botao variante="quieto" altura={36} icone="seta-esquerda" onClick={() => ("arquivo" in voltarA ? aoAbrirTrabalho(voltarA.arquivo) : voltarA.aoVoltar())}>
-            Voltar a {nomeEntreAspas(voltarA.nome)}
-          </Botao>
-        ) : null}
-        <h1 className="tt-cabeca__titulo">Biblioteca</h1>
-        <span className="tt-cabeca__resto" />
-        {/* Sem nenhuma obra, a busca, os filtros e o Exportar não têm o que fazer: o vazio, no meio, já traz Nova obra e
-            Importar (polimento da R6m-2). */}
-        {pronta && todas.length > 0 ? (
-          <>
-            <span className="tt-busca ob-busca">
-              <CampoDeBusca
-                rotulo="Buscar obra ou DOI"
-                placeholder="Buscar obra ou DOI"
-                value={busca}
-                onChange={setBusca}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && buscaDeFora(busca)) setJanela({ tipo: "nova", inicial: { chave: Date.now(), texto: busca.trim(), buscarJa: true } });
-                }}
-              />
-            </span>
-            <Botao altura={36} icone="importar" onClick={() => void importar()} data-dica="Importar obras do Zotero, do Mendeley, de outro programa ou de PDFs">
-              Importar…
-            </Botao>
-            <LevarObras altura={36} obras={referencias} nomeDoArquivo="Biblioteca do Apud Editor" />
-            <Botao altura={36} variante="principal" icone="novo" onClick={() => setJanela({ tipo: "nova" })}>
-              Nova obra
-            </Botao>
-          </>
-        ) : null}
-      </div>
-
-      {estado === null ? (
-        <p className="tt-procurando">Abrindo a biblioteca…</p>
-      ) : estado.tipo === "indisponivel" ? (
-        <BibliotecaIndisponivel erro={estado.erro} esperaAMudanca={estado.esperaAMudanca} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={(f) => avisar({ texto: `A biblioteca foi refeita com ${plural(f.obras, "obra", "obras")}. O arquivo de antes ficou como “${f.copia}”, na pasta dos trabalhos.` })} />
-      ) : (
-        <section className="tt-secao" aria-labelledby="ob-titulo-das-obras">
-          <div className="tt-secao__cabeca" hidden={todas.length === 0}>
-            <h2 id="ob-titulo-das-obras" className="tt-secao__titulo">
+      <div className="ob-corpo">
+        <div className="tt-cabeca ob-cabeca">
+          {voltarA ? (
+            apertada && painelAberto ? (
+              <BotaoDeIcone nome={`Voltar a ${nomeEntreAspas(voltarA.nome)}`} icone="seta-esquerda" altura={36} onClick={irDeVolta} />
+            ) : (
+              <span className="ob-voltar">
+                <Botao variante="quieto" altura={36} icone="seta-esquerda" onClick={irDeVolta}>
+                  Voltar a {nomeEntreAspas(voltarA.nome)}
+                </Botao>
+              </span>
+            )
+          ) : null}
+          <h1 className="tt-cabeca__titulo">Biblioteca</h1>
+          {comAlgo ? (
+            <span className="ob-contagem" aria-live="polite">
               {/* Com filtro ou busca ligados, o número acompanha o que a lista mostra: "48 de 133 obras" (R8g, linha 38). */}
               {vistas.length === todas.length ? plural(todas.length, "obra", "obras") : `${vistas.length} de ${plural(todas.length, "obra", "obras")}`}
-            </h2>
-            <span className="tt-secao__resto" />
-            {leitura.tipo === "lendo" && esperaDosTrabalhos.visivel ? (
-              <span className="ob-lendo" role="status">
-                <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />
-                Lendo os trabalhos
-              </span>
-            ) : null}
-            <BotaoDeMenu texto={nomeDoFiltro(filtro)} nome="Filtrar as obras" itens={itensDoFiltro} />
-            {filtro.tipo !== "repetidas" ? (
-              <BotaoDeMenu
-                texto={NOME_DA_ORDEM_DA_GAVETA[ordem]}
-                nome="Ordenar as obras"
-                itens={() =>
-                  ORDENS_DA_GAVETA.map(
-                    (o): ItemDoMenu => ({
-                      tipo: "item",
-                      id: o,
-                      rotulo: NOME_DA_ORDEM_DA_GAVETA[o],
-                      marcado: o === ordem,
-                      aoEscolher: () => {
-                        setOrdem(o);
-                        gravarOrdemDaGaveta(o);
-                      },
-                    }),
-                  )
-                }
-              />
-            ) : null}
-            <Botao variante="quieto" icone="selecionar" aria-pressed={modoDeEscolha} disabled={todas.length === 0} onClick={() => (modoDeEscolha ? cancelarSelecao() : setSelecionando(true))}>
-              Selecionar
-            </Botao>
-          </div>
-          {erroAoGravar ? (
-            <p className="ob-erro" role="status">
-              {erroAoGravar.charAt(0).toUpperCase() + erroAoGravar.slice(1)}. O programa tenta de novo na próxima mudança.
-            </p>
+            </span>
           ) : null}
-          {todas.length === 0 ? (
-            <Vazio titulo="Nenhuma obra ainda" nivel={3}>
-              <Botao altura={36} icone="importar" onClick={() => void importar()}>
-                Importar…
-              </Botao>
-              <Botao variante="principal" altura={36} icone="novo" onClick={() => setJanela({ tipo: "nova" })}>
+          {comAlgo && leitura.tipo === "lendo" && esperaDosTrabalhos.visivel ? (
+            <span className="ob-lendo" role="status">
+              <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />
+              Lendo os trabalhos
+            </span>
+          ) : null}
+          <span className="tt-cabeca__resto" />
+          {/* Sem nenhuma obra, a busca, os filtros e o resto não têm o que fazer: o vazio, no meio, já traz Nova obra e
+              Importar (polimento da R6m-2). */}
+          {comAlgo ? (
+            <>
+              {filtro.tipo !== "todas" ? (
+                <button type="button" className="ob-filtro" data-dica="Tirar o filtro" aria-label={`Tirar o filtro ${nomeDoEscolhido}`} onClick={() => setFiltro({ tipo: "todas" })}>
+                  <span>{nomeDoEscolhido}</span>
+                  <Icone nome="fechar" tamanho={15} />
+                </button>
+              ) : null}
+              <span className="tt-busca ob-busca">
+                <CampoDeBusca
+                  rotulo="Buscar obra ou DOI"
+                  placeholder="Buscar obra ou DOI"
+                  value={busca}
+                  onChange={setBusca}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && buscaDeFora(busca)) setJanela({ tipo: "nova", inicial: { chave: Date.now(), texto: busca.trim(), buscarJa: true } });
+                  }}
+                />
+              </span>
+              <BotaoDeIcone ref={botaoDoFiltro} nome="Filtrar" icone="filtrar" altura={36} aria-haspopup="menu" aria-expanded={filtrando} ligado={filtrando || filtro.tipo !== "todas"} onClick={() => setFiltrando((f) => !f)} />
+              {filtrando ? <Menu rotulo="Filtrar" itens={itensDoFiltro()} ancora={botaoDoFiltro} largura={280} alturaMaxima={480} aoFechar={() => setFiltrando(false)} /> : null}
+              <BotaoDeIcone ref={botaoMais} nome="Mais opções da Biblioteca" icone="mais" altura={36} aria-haspopup="menu" aria-expanded={maisAberto} ligado={maisAberto} onClick={() => setMaisAberto((a) => !a)} />
+              {maisAberto ? <Menu rotulo="Mais opções da Biblioteca" itens={itensDoAlto()} ancora={botaoMais} largura={264} aoFechar={() => setMaisAberto(false)} /> : null}
+              <Botao altura={36} variante="principal" icone="novo" onClick={() => setJanela({ tipo: "nova" })}>
                 Nova obra
               </Botao>
-            </Vazio>
-          ) : vistas.length === 0 ? (
-            busca.trim() && buscaDeFora(busca) ? (
-              <Vazio titulo="Esta obra não está na Biblioteca" tamanho={64} nivel={3}>
-                <Botao variante="principal" altura={36} icone="buscar" onClick={() => setJanela({ tipo: "nova", inicial: { chave: Date.now(), texto: busca.trim(), buscarJa: true } })}>
-                  Buscar e cadastrar
+            </>
+          ) : null}
+        </div>
+
+        {estado === null ? (
+          <p className="tt-procurando">Abrindo a biblioteca…</p>
+        ) : estado.tipo === "indisponivel" ? (
+          <BibliotecaIndisponivel erro={estado.erro} esperaAMudanca={estado.esperaAMudanca} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={(f) => avisar({ texto: `A biblioteca foi refeita com ${plural(f.obras, "obra", "obras")}. O arquivo de antes ficou como “${f.copia}”, na pasta dos trabalhos.` })} />
+        ) : (
+          <section className="ob-secao" aria-label="Obras">
+            {erroAoGravar ? (
+              <p className="ob-erro" role="status">
+                {erroAoGravar.charAt(0).toUpperCase() + erroAoGravar.slice(1)}. O programa tenta de novo na próxima mudança.
+              </p>
+            ) : null}
+            {todas.length === 0 ? (
+              <Vazio titulo="Nenhuma obra ainda" nivel={2}>
+                <Botao altura={36} icone="importar" onClick={() => void importar()}>
+                  Importar…
+                </Botao>
+                <Botao variante="principal" altura={36} icone="novo" onClick={() => setJanela({ tipo: "nova" })}>
+                  Nova obra
                 </Botao>
               </Vazio>
+            ) : vistas.length === 0 ? (
+              busca.trim() && buscaDeFora(busca) ? (
+                <Vazio titulo="Esta obra não está na Biblioteca" tamanho={64} nivel={2}>
+                  <Botao variante="principal" altura={36} icone="buscar" onClick={() => setJanela({ tipo: "nova", inicial: { chave: Date.now(), texto: busca.trim(), buscarJa: true } })}>
+                    Buscar e cadastrar
+                  </Botao>
+                </Vazio>
+              ) : (
+                <Vazio titulo={busca.trim() ? "Nenhuma obra com essa busca" : "Nenhuma obra neste filtro"} tamanho={64} nivel={2}>
+                  <Botao altura={36} onClick={() => (busca.trim() ? setBusca("") : setFiltro({ tipo: "todas" }))}>
+                    {busca.trim() ? "Limpar a busca" : "Tirar o filtro"}
+                  </Botao>
+                </Vazio>
+              )
             ) : (
-              <Vazio titulo={busca.trim() ? "Nenhuma obra com essa busca" : filtro.tipo === "sem-trabalho" ? "Todas as obras estão em algum trabalho" : filtro.tipo === "repetidas" ? "Nenhuma obra repetida" : "Nenhuma obra neste filtro"} tamanho={64} nivel={3} />
-            )
-          ) : (
-            <div className="ob-lista" data-escolhendo={modoDeEscolha ? "" : undefined}>
-              <div className="ob-lista__cabeca" aria-hidden="true">
-                {modoDeEscolha ? <span /> : null}
-                <span className="ob-col-obra">Obra</span>
-                <span className="ob-col-tipo">Tipo</span>
-                <span className="ob-col-usada">Usada em</span>
-                <span />
+              <div className="ob-lista" data-escolhendo={modoDeEscolha ? "" : undefined} data-sem-etiquetas={semEtiquetas ? "" : undefined}>
+                <div className="ob-lista__cabeca">
+                  {modoDeEscolha ? <span /> : null}
+                  {cabecalho("autor", "Autor", "ob-col-autor")}
+                  {cabecalho("ano", "Ano", "ob-col-ano")}
+                  {cabecalho("titulo", "Título", "ob-col-titulo")}
+                  {semEtiquetas ? null : <span className="ob-col-etiquetas">Etiquetas</span>}
+                  <span className="ob-col-anotacoes">Anotações</span>
+                  <span />
+                </div>
+                <ul ref={lista} className="ob-linhas" aria-label="Obras da Biblioteca" onKeyDown={teclar}>
+                  {vistas.map((o, i) => linha(o, i === 0))}
+                </ul>
               </div>
-              <ul ref={lista} className="ob-linhas" data-escolhendo={modoDeEscolha ? "" : undefined} aria-label="Obras da Biblioteca" onKeyDown={teclar}>
-                {vistas.map((o, i) => linha(o, i === 0))}
-              </ul>
-            </div>
-          )}
-        </section>
-      )}
+            )}
+          </section>
+        )}
+      </div>
+
+      {painelAberto ? (
+        <aside className="ob-painel" aria-label="Obra aberta">
+          {ficha(porCodigo.get(aberta!)!)}
+        </aside>
+      ) : null}
 
       {soltando ? (
         <div className="tm-solta" aria-hidden="true">
@@ -601,6 +771,14 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
             Selecionar todas
           </Botao>
           {escolhidas.size > 0 ? <BotaoDeMenu texto="Adicionar a um trabalho" nome="Adicionar as escolhidas a um trabalho" icone="trabalho" itens={() => itensDeAdicionar(escolhidasNaOrdem.map((o) => o.codigo))} /> : null}
+          {escolhidas.size > 0 ? (
+            <>
+              <Botao ref={botaoDasEtiquetas} variante="quieto" altura={28} aria-haspopup="menu" aria-expanded={etiquetando} onClick={() => setEtiquetando((a) => !a)}>
+                Etiquetas
+              </Botao>
+              {etiquetando ? <MenuDeEtiquetas ancora={botaoDasEtiquetas} obras={escolhidasNaOrdem.map((o) => o.codigo)} existe={(c) => porCodigo.has(c)} comDesfazer loja={anotacoes} aoFechar={() => setEtiquetando(false)} /> : null}
+            </>
+          ) : null}
           {escolhidas.size === 2 ? (
             <Botao variante="quieto" altura={28} onClick={() => setJanela({ tipo: "juntar", codigos: [escolhidasNaOrdem[0].codigo, escolhidasNaOrdem[1].codigo] })}>
               Juntar…
@@ -617,19 +795,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
       {aberto?.tipo === "menu" && porCodigo.get(aberto.codigo) ? (
         <Menu key={aberto.codigo} rotulo="Mais opções da obra" largura={264} ancora={{ current: aberto.ancora }} itens={itensDaObra(porCodigo.get(aberto.codigo)!)} aoFechar={() => setAberto(null)} />
       ) : null}
-      {aberto?.tipo === "usada" ? (
-        <Janelinha nome="Trabalhos que usam a obra" titulo="Usada em" apoio={plural(aberto.usos.length, "trabalho", "trabalhos")} ancora={{ current: aberto.ancora }} largura={300} aoFechar={() => setAberto(null)}>
-          <ul className="ob-usada-lista">
-            {aberto.usos.map((u) => (
-              <li key={u.arquivo}>
-                <button type="button" className="ob-usada" onClick={() => aoAbrirTrabalho(u.arquivo)}>
-                  {u.nome}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Janelinha>
-      ) : null}
+      {exportando ? <JanelaExportarObras grupos={[{ id: "todas", rotulo: "", obras: referencias }]} nomeDoArquivo="Biblioteca do Apud Editor" levar={arquivosDeObras.levar} aoFechar={() => setExportando(false)} /> : null}
 
       {pdfs ? (
         <TrazerPdfs
@@ -656,7 +822,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
           base={editando?.obra}
           existentes={todas.map((o) => o.codigo)}
           outras={referencias}
-          estilo={estilo}
+          estilo={estiloDaNorma}
           inicial={janela?.tipo === "nova" ? janela.inicial : undefined}
           consultar={consultar}
           pedir={pedir}
@@ -684,7 +850,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
       {juntando && juntando[0] && juntando[1] ? (
         (() => {
           const { fica, sai } = aQueFica(juntando[0]!, juntando[1]!, uso, todas);
-          return <JanelaJuntar fica={fica} sai={sai} uso={uso} trabalhos={trabalhosDaJuntada(uso, [fica.codigo, sai.codigo])} estilo={estilo} aoCancelar={() => setJanela(null)} aoJuntar={(dados) => juntar(fica, sai, dados)} />;
+          return <JanelaJuntar fica={fica} sai={sai} uso={uso} trabalhos={trabalhosDaJuntada(uso, [fica.codigo, sai.codigo])} estilo={estiloDaNorma} aoCancelar={() => setJanela(null)} aoJuntar={(dados) => juntar(fica, sai, dados)} />;
         })()
       ) : null}
     </div>
@@ -701,38 +867,3 @@ function usosJuntos(uso: ReadonlyMap<string, readonly UsoDaObra[]> | null, codig
 
 const tituloCurto = (r: Referencia) => nomeEntreAspas(r.titulo.length > 60 ? `${r.titulo.slice(0, 57).trimEnd()}…` : r.titulo);
 
-const tipoDaObra = (r: Referencia) => NOME_DO_TIPO_NA_TELA[r.tipo];
-
-/** A obra aberta no lugar: a referência como sai na ABNT, "Editar" e "Adicionar a um trabalho". */
-function ObraAbertaNaBiblioteca({ obra, estilo, aoEditar, itensDeAdicionar, aoAbrirAnotacoes }: { obra: ObraDaBiblioteca; estilo: EstiloDoFormulario; aoEditar: () => void; itensDeAdicionar: () => ItemDoMenu[]; aoAbrirAnotacoes?: () => void }) {
-  const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
-  useEffect(() => {
-    let viva = true;
-    estilo.montar([obra.obra]).then(
-      ([p]) => viva && setPronta(p?.length ? p : null),
-      () => viva && setPronta(null),
-    );
-    return () => {
-      viva = false;
-    };
-  }, [obra, estilo]);
-  const caixa = useRef<HTMLDivElement>(null);
-  // A obra aberta (a recém-salva, por exemplo) fica inteira à vista, também quando a referência chega (R14c).
-  useLayoutEffect(() => rolarAteCaber(caixa.current?.closest("li") ?? caixa.current), [pronta]);
-  return (
-    <div className="ob-aberta" ref={caixa}>
-      <p className="ob-aberta__referencia">{pronta ? <PedacosDaLista pedacos={pronta} /> : obra.obra.titulo}</p>
-      <div className="ob-aberta__acoes">
-        <Botao altura={28} icone="renomear" onClick={aoEditar}>
-          Editar
-        </Botao>
-        <BotaoDeMenu texto="Adicionar a um trabalho" nome="Adicionar a um trabalho" icone="trabalho" itens={itensDeAdicionar} />
-        {aoAbrirAnotacoes ? (
-          <Botao variante="quieto" altura={28} icone="comentario" onClick={aoAbrirAnotacoes}>
-            Anotações
-          </Botao>
-        ) : null}
-      </div>
-    </div>
-  );
-}

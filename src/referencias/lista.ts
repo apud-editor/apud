@@ -101,11 +101,11 @@ export function palavrasDaBusca(consulta: string): string[] {
 }
 
 /** Quando a consulta está vazia, todas. Senão, só as fontes que têm todas as palavras digitadas (em qualquer ordem). */
-export function buscarReferencias(referencias: Referencia[], consulta: string): Referencia[] {
+export function buscarReferencias(referencias: Referencia[], consulta: string, tambem?: (r: Referencia) => string): Referencia[] {
   const palavras = palavrasDaBusca(consulta);
   if (palavras.length === 0) return referencias;
   return referencias.filter((r) => {
-    const texto = textoDeBusca(r);
+    const texto = tambem ? `${textoDeBusca(r)} ${simplificar(tambem(r))}` : textoDeBusca(r);
     return palavras.every((p) => texto.includes(p));
   });
 }
@@ -123,7 +123,7 @@ export const NOME_DA_ORDEM_DA_GAVETA: Record<OrdemDaGaveta, string> = {
   cadastro: "Cadastro (últimas)",
 };
 
-const anoDaObra = (r: Referencia): number | undefined => r.data?.ano ?? (r.dataIncerta?.match(/\d{4}/) ? Number(r.dataIncerta.match(/\d{4}/)![0]) : undefined);
+export const anoDaObra = (r: Referencia): number | undefined => r.data?.ano ?? (r.dataIncerta?.match(/\d{4}/) ? Number(r.dataIncerta.match(/\d{4}/)![0]) : undefined);
 
 /**
  * Ordem da gaveta. "autor": por autor, depois por ano e por título. "ano": as mais novas primeiro

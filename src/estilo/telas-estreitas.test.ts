@@ -53,21 +53,12 @@ describe("a lista da tela Trabalhos na janela estreita (R9a, W2)", () => {
   });
 });
 
-describe("a lista da Biblioteca na janela estreita (R9a, W2)", () => {
-  it("abaixo de 760 px o Tipo sai, e a obra fica com o lugar", () => {
-    expect(regra(".ob-lista")).toMatch(/container-type:\s*inline-size/);
-    const sem = noContainer(759);
-    expect(colunas(sem)).toEqual(["minmax(0, 1fr)", "0", "170px", "36px"]);
-    expect(sem).toMatch(/\.ob-col-tipo \{\s*visibility: hidden;/);
-  });
-
-  it("a busca desce para a linha dela, e o título não vira “Bibli…”", () => {
-    const i = css.indexOf("@media (max-width: 899px) {\n  .ob-tela .tt-cabeca {");
-    expect(i).toBeGreaterThanOrEqual(0);
-    const bloco = css.slice(i, css.indexOf("\n}\n", i));
-    expect(bloco).toMatch(/flex-wrap:\s*wrap/);
-    expect(bloco).toMatch(/\.ob-tela \.ob-busca \{[^}]*flex: 1 0 100%/);
-    expect(bloco).toMatch(/\.ob-tela \.tt-cabeca__titulo \{[^}]*flex: none/);
+describe("o alto da Biblioteca na janela estreita (R9a, W2; R15g)", () => {
+  it("nada quebra: o título não vira “Bibli…”, a busca encolhe até 180 px e o filtro escolhido corta com “…”", () => {
+    expect(regra(".ob-cabeca .tt-cabeca__titulo")).toMatch(/flex:\s*none/);
+    expect(regra(".ob-busca")).toMatch(/flex:\s*0 1 280px[^}]*min-width:\s*180px/);
+    expect(regra(".ob-filtro > span")).toMatch(/text-overflow:\s*ellipsis/);
+    expect(css).not.toMatch(/\.ob-cabeca \{[^}]*flex-wrap:\s*wrap/);
   });
 });
 

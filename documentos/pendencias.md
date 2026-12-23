@@ -132,6 +132,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
    - **A etapa 3 deixou lugar marcado nos quadros** para o Ctrl+K (no texto e no campo "Buscar trabalho" do Painel, onde depois acha também trabalhos, obras, modelos, ações e configurações), para a nota no pé da página (e o "@" dentro dela), para "ir até a citação" (as setas da janelinha da referência) e para clicar na Prévia levar ao bloco (e a barra mostrar os valores dele). A construção continua depois da V2 (`documentos/consulta/reforma-decisoes-ux.md`, seção 9).
 10. **Os ícones dos tipos de obra** (a linha 48 da lista final, a pergunta 15; vai para cá por escolha do Francisco, 19/12/2026): os ícones de `src/editor/icones.tsx` saíram na R6n-1. Falta trocar os 24 ícones dos tipos de obra de `src/telas/IconeDoTipo.tsx` (desenhados no estilo Tabler, MIT, e creditados assim em "Sobre o Apud") pela Iconoir, com o aval do Francisco: não há na Iconoir um para cada tipo, e cada ícone novo precisa ser aprovado. A moldura da tela de escrita já usa os ícones novos (R6a).
 11. **O Localizar na Abertura** (a linha 59 da lista final; vem do item 32): o Ctrl+F não acha o que está na capa, no resumo, na dedicatória e nas outras peças da Abertura ("Itajaí", da capa, dá "0 de 0"). As peças dela são campos e cartões fechados, fora do texto do editor: achar nos dados, abrir o cartão e marcar a palavra no campo é um caminho próprio (`documentos/estado/R8d.md`).
+12. **Recomeçar um arquivo de etiquetas estragado** (R15g): hoje ele fica como está, o menu diz por que não abriu e mostra o arquivo na pasta, e o resto funciona sem etiquetas. Falta um "Começar de novo" que guarde o estragado antes, como o da Biblioteca.
 
 ## Sem parte ainda: decidir com o Francisco
 1. **A tabela longa no pé da página pode não se acertar** (3l-1). Quando só a primeira linha cabe no fim da página, o "(continua)" aumenta o cabeçalho, a tabela pula de página, o "(continua)" some, e ela volta. O Typst desiste depois de 5 tentativas ("layout did not converge"), e a tabela sai repetindo o título sem o "(continua)". A correção muda o PDF das tabelas de hoje. Na 3m, o Francisco preferiu deixar fora; a recomendação do Claude é uma parte curta própria, no Opus.
@@ -615,3 +616,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     3. Digitar "@" e o nome de uma obra anotada: com Enter direto, cita; com a seta para baixo, usa o trecho.
     4. Marcar um trecho como de outra obra e usá-lo: na APA, sai "como citado em".
     5. Exportar em Word e conferir as citações.
+86. **As etiquetas e a Biblioteca (R15g)** (`documentos/estado/R15g.md`). Com a versão de teste:
+    1. Na Biblioteca, ⋯ › "Selecionar", escolher três obras e pôr "para ler" nas três de uma vez.
+    2. Filtrar por "para ler" na Biblioteca e nas Anotações.
+    3. Numa obra, "Abrir anotações", e na página, "Ver na Biblioteca": ir e voltar.
+    4. Olhar a Biblioteca: ficou mais leve sem sumir nada de que você precisa?

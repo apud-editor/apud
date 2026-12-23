@@ -50,8 +50,12 @@ describe("o rascunho da janela da obra na Biblioteca (R7u-3)", () => {
     await esperar();
   };
   const abrirEditar = async (titulo: string) => {
-    const linha = Array.from(div.querySelectorAll<HTMLElement>(".ob-linha")).find((l) => l.querySelector(".ob-linha__titulo")?.textContent === titulo)!;
-    await clicar(linha.querySelector("[data-mais]"));
+    const linha = Array.from(div.querySelectorAll<HTMLElement>(".ob-linha")).find((l) => l.querySelector(".ob-titulo-texto")?.textContent === titulo)!;
+    const item = linha.querySelector<HTMLElement>(".ob-item")!;
+    await act(async () => {
+      item.focus();
+      item.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true }));
+    });
     await clicar(Array.from(document.querySelectorAll<HTMLElement>('[role^="menuitem"]')).find((b) => b.textContent?.includes("Editar…")));
     await esperar();
   };

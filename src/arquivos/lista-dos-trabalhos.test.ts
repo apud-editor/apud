@@ -103,6 +103,8 @@ describe("a lista de trabalhos sem ler tudo (B-M2)", () => {
       criadoEm: "2026-12-01T10:00:00.000Z",
       modificadoEm: "2026-12-02T10:00:00.000Z",
       referencias: lido.trabalho.documento.referencias,
+      // A Biblioteca (R15g) monta a referência na norma e no idioma do trabalho mexido por último.
+      idioma: lido.trabalho.documento.dados.idioma,
       // A tela Trabalhos (R6f) mostra o tipo na lista e o cadeado das obras travadas.
       tipo: lido.trabalho.documento.dados.tipo,
       obrasTravadas: false,

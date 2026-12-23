@@ -12,7 +12,7 @@
   min-height: 0;
   padding: 0;
 }
-.tt-conteudo[data-encostada] > .tt-conteudo__miolo > :is(.an-tela, .an-primeira) {
+.tt-conteudo[data-encostada] > .tt-conteudo__miolo > :is(.an-tela, .an-primeira, .ob-tela) {
   flex: 1;
   min-height: 0;
 }
@@ -1207,4 +1207,30 @@
 .an-coluna .an-margem__botao:is(:hover, [aria-expanded="true"]) svg {
   border-radius: var(--canto-4);
   background: var(--hover);
+}
+
+/* As etiquetas de uma obra (R15g): as fichas e o "+ Etiqueta", na página e na ficha da Biblioteca. */
+.et-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+.et-linha > .ap-etiqueta {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* "3 obras sem anotações", no fim da lista filtrada por uma etiqueta. */
+.an-lista__sem {
+  margin: var(--esp-8) 0 0;
+  padding: 0 var(--esp-16);
+  font-size: var(--letra-apoio);
+}
+.an-lista__sem .an-ligacao {
+  min-height: var(--altura-24);
+}
+/* O "+ Etiqueta" quieto quase sem recuo: quando ele desce de linha, fica alinhado com as fichas. */
+.et-linha > .ap-botao {
+  padding-inline: var(--esp-6);
 }

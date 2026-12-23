@@ -6,11 +6,17 @@
 
 import type { ListaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import type { Referencia } from "../documento/modelo";
+import type { ModeloResolvido } from "../modelos/tipos";
 import type { TrabalhoComNome } from "./biblioteca";
 
 /** Um trabalho lido da pasta, com o arquivo dele ("Pasta/Trabalho.apud"). */
 export interface TrabalhoDaPasta extends TrabalhoComNome {
   arquivo: string;
+  /** Para a norma da Biblioteca, que é a do trabalho mexido por último (R15g). */
+  modificado?: number;
+  modelo?: ModeloResolvido;
+  ajustes?: Record<string, Record<string, string>>;
+  idioma?: string;
 }
 
 /** O trabalho aberto, como a tela o tem agora. */
@@ -24,7 +30,7 @@ export interface TrabalhoAberto {
 /** Os trabalhos da pasta que abrem (um arquivo estragado fica de fora), com o nome que a pessoa vê. */
 export async function lerOsTrabalhosDaPasta(lista: Pick<ListaDosTrabalhos, "linhas">): Promise<TrabalhoDaPasta[]> {
   // Cada arquivo à parte: um que não abre fica de fora sem derrubar os outros (R0c-4, B-D20).
-  return (await lista.linhas()).flatMap((l) => (l.trabalho ? [{ arquivo: l.arquivo, nome: l.trabalho.nome, criadoEm: l.trabalho.criadoEm, referencias: l.trabalho.referencias }] : []));
+  return (await lista.linhas()).flatMap((l) => (l.trabalho ? [{ arquivo: l.arquivo, nome: l.trabalho.nome, criadoEm: l.trabalho.criadoEm, referencias: l.trabalho.referencias, modificado: l.modificado, modelo: l.trabalho.modelo, ajustes: l.trabalho.ajustes, idioma: l.trabalho.idioma }] : []));
 }
 
 /**
