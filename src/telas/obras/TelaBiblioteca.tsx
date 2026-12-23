@@ -11,6 +11,7 @@
 // "Repetidas" ou com duas obras escolhidas. A lista anda pelas setas; Enter abre; a tecla de menu abre o ⋯; Delete
 // apaga.
 
+import { ouvirOsNomes } from "../trabalhos/renomear";
 import { rolarAteCaber } from "../ObrasDaGaveta";
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse, useLayoutEffect } from "react";
@@ -135,6 +136,8 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, c
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [releitura]);
+  // O "Desfazer" de uma troca de nome chega aqui com a tela aberta (R14d): o "Usada em" diz os nomes de agora.
+  useEffect(() => ouvirOsNomes(() => setReleitura((n) => n + 1)), []);
 
   const trabalhos = leitura.tipo === "lidos" ? leitura.trabalhos : null;
   const uso = useMemo(() => (biblioteca && trabalhos ? usoDasObras(biblioteca, trabalhos) : null), [biblioteca, trabalhos]);

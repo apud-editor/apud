@@ -51,12 +51,16 @@ export interface OQueNaoGravou {
 /** Grava tudo o que falta antes de o programa sair: ao fechar a janela e antes de instalar uma atualização (R12c). */
 export async function gravarTudo(loja: Pick<LojaDaBiblioteca, "gravarAoSair">, apagando: Pick<ApagarDepois, "mandarTudo">): Promise<OQueNaoGravou> {
   // Os trabalhos apagados que ainda esperavam o aviso sair (R6f) vão para a Lixeira agora.
-  const lixeira = await apagando.mandarTudo().then(
-    (falhas) => falhas[0]?.erro ?? null,
-    (e) => (e as Error).message,
-  );
+  const mandar = () =>
+    apagando.mandarTudo().then(
+      (falhas) => falhas[0]?.erro ?? null,
+      (e) => (e as Error).message,
+    );
+  const antes = await mandar();
   const biblioteca = await loja.gravarAoSair();
   const trabalho = atual ? await atual() : null;
+  // O trabalho aberto pode ter terminado agora uma troca de nome que substituiu outro (R14d): o outro vai também.
+  const lixeira = antes ?? (await mandar());
   return { trabalho, biblioteca, lixeira };
 }
 

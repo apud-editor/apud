@@ -1514,6 +1514,30 @@ mod testes {
     }
 
     #[test]
+    fn um_trabalho_toma_o_nome_de_outro_sem_gravar_por_cima_e_volta() {
+        // R14d, "Substituir": o outro sai do nome primeiro, este o toma, e o outro vai inteiro para a Lixeira. O "Desfazer" faz
+        // o caminho de volta. Os textos nunca mudam, nem o de um arquivo que o programa não abre ou é só de leitura.
+        let p = pasta_de_teste("substituir");
+        p.criar("TCC", "estragado {").unwrap();
+        p.criar("Outro", "b").unwrap();
+        let do_outro = p.raiz().join("TCC.apud");
+        let mut permissoes = fs::metadata(&do_outro).unwrap().permissions();
+        permissoes.set_readonly(true);
+        fs::set_permissions(&do_outro, permissoes).unwrap();
+        // Com o nome ainda ocupado, este não passa por cima.
+        assert_eq!(p.renomear("Outro.apud", "TCC").unwrap(), "TCC (2).apud");
+        assert_eq!(p.renomear("TCC (2).apud", "Outro").unwrap(), "Outro.apud");
+        assert_eq!(p.renomear("TCC.apud", "TCC (2)").unwrap(), "TCC (2).apud");
+        assert_eq!(p.renomear("Outro.apud", "TCC").unwrap(), "TCC.apud");
+        assert_eq!((p.ler("TCC.apud").unwrap(), p.ler("TCC (2).apud").unwrap()), ("b".to_string(), "estragado {".to_string()));
+        // O "Desfazer".
+        assert_eq!(p.renomear("TCC.apud", "Outro").unwrap(), "Outro.apud");
+        assert_eq!(p.renomear("TCC (2).apud", "TCC").unwrap(), "TCC.apud");
+        assert_eq!((p.ler("TCC.apud").unwrap(), p.ler("Outro.apud").unwrap()), ("estragado {".to_string(), "b".to_string()));
+        assert_eq!(fs::read_dir(p.raiz()).unwrap().count(), 2);
+    }
+
+    #[test]
     fn renomear_para_o_mesmo_nome_nao_muda_nada() {
         let p = pasta_de_teste("mesmo");
         let a = p.criar("Artigo", "x").unwrap();

@@ -9,7 +9,7 @@
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
 import { armazenamento, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
-import { escreverConferido, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
+import type { Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
 import { bibliotecaDaPessoa, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
 import { nomeDoTipo } from "../../documento/tipos-de-trabalho";
@@ -36,6 +36,9 @@ import { ExportarSemAbrir } from "./ExportarSemAbrir";
 import { comCor, corDaPasta, CORES_DAS_PASTAS, escreverDadosDasPastas, lerDadosDasPastas, NOME_DA_COR, pastaApagada, pastaRenomeada, type CorDaPasta, type DadosDasPastas } from "./dados-das-pastas";
 import { JanelaDeApagarPasta, JanelaDoNome } from "./JanelasDaTela";
 import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lerAbertos, lerOrdem, lerVista, nomeDaLinha, nomeLidoDoTrabalho, ORDENS, ordenar, quando, type Ordem, type Vista } from "./lembrancas";
+import { nomeArrumado } from "./nomes-dos-trabalhos";
+import { usePerguntaDoNome } from "./PerguntaDoNome";
+import { avisarQueSubstituiu, conferirONome, ouvirOsNomes, renomearOTrabalho, substituirOTrabalho, type ARenomear, type PecasDeRenomear } from "./renomear";
 import { usePrevias, type PecasDasPrevias } from "./usePrevias";
 import { useArrastarTrabalhos } from "./useArrastarTrabalhos";
 import { JanelaDestravar } from "../obras/JanelaDestravar";
@@ -65,13 +68,15 @@ type JanelaAberta =
   | { tipo: "nova-pasta"; depois?: string[] }
   | { tipo: "renomear-pasta"; pasta: string }
   | { tipo: "apagar-pasta"; pasta: string }
-  | { tipo: "renomear-trabalho"; linha: Linha };
+  | { tipo: "renomear-trabalho"; linha: Linha; nome?: string };
 
 /** O menu aberto: o ⋯ de um trabalho ou de uma pasta, ou a lista de "Mover para…". */
 type MenuAberto =
   | { tipo: "trabalho"; linha: Linha; ancora: HTMLElement }
   | { tipo: "pasta"; pasta: string; ancora: HTMLElement }
   | { tipo: "mover"; arquivos: string[]; ancora: HTMLElement };
+
+const umInstante = () => new Promise((r) => setTimeout(r));
 
 const tomDaPasta = (cor: CorDaPasta): TomDaEtiqueta => `pasta-${cor}`;
 
@@ -209,6 +214,16 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     () =>
       apagarDepois.ouvir(() => {
         setEscondidosMudaram((n) => n + 1);
+        void carregar();
+      }),
+    [carregar],
+  );
+
+  // Um trabalho mudou de nome (aqui, ou pelo "Desfazer" de um aviso que veio do trabalho aberto; R14d): a lista e as lembranças.
+  useEffect(
+    () =>
+      ouvirOsNomes(() => {
+        setAbertos(lerAbertos());
         void carregar();
       }),
     [carregar],
@@ -376,7 +391,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     setSelecionando(false);
     const primeiro = linhas.find((l) => l.arquivo === arquivos[0]);
     let desfeito = false;
-    avisar({
+    const tirar = avisar({
       texto: arquivos.length === 1 ? `${nomeEntreAspas(primeiro ? nomeDaLinha(primeiro) : partesDoArquivo(arquivos[0]).nome)} foi para a Lixeira do Windows.` : `${arquivos.length} trabalhos foram para a Lixeira do Windows.`,
       acoes: [
         {
@@ -394,40 +409,58 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
         });
       },
     });
+    apagarDepois.comAviso(leva, tirar);
   };
 
-  /** O texto do trabalho, lido do disco. Um arquivo de versão antiga ganha antes a cópia de segurança (R0c-4) se for gravado. */
-  const lerOTrabalho = async (arquivo: string) => {
-    const r = lerArquivo(await armazenamento.ler(arquivo));
-    if (!r.ok) throw new Error(r.erro);
-    return r;
-  };
+  const { perguntar, janela: perguntaDoNome } = usePerguntaDoNome();
 
-  const renomearTrabalho = async (l: Linha, nome: string) => {
-    const limpo = nome.trim().replace(/\s+/g, " ");
-    const antes = l.trabalho?.nome ?? "";
-    if (!limpo || limpo === antes) {
+  /** Renomear (F2). Com o nome de outro da mesma pasta, pergunta (R14d); a pergunta toma o lugar da janela do nome, e "Cancelar" a traz de volta,
+   *  com o que a pessoa escreveu. */
+  const renomearTrabalho = async (l: Linha, nome: string): Promise<void> => {
+    const limpo = nomeArrumado(nome);
+    const este = { arquivo: l.arquivo, nome: l.trabalho?.nome ?? "", criadoEm: l.trabalho?.criadoEm };
+    if (!limpo || limpo === este.nome) {
       setJanela(null);
       return;
     }
-    const trocar = async (arquivo: string, para: string): Promise<string> => {
-      const r = await lerOTrabalho(arquivo);
-      if (r.versaoDoArquivo < VERSAO_DO_ARQUIVO) await armazenamento.guardarCopia(arquivo, r.versaoDoArquivo);
-      await armazenamento.salvar(arquivo, escreverConferido({ ...r.trabalho, nome: para }));
-      const novo = await armazenamento.renomear(arquivo, para);
-      if (novo !== arquivo) {
-        await guarda.moverPrevia(arquivo, novo).catch(() => {});
-        lembrancaMovida(arquivo, novo);
+    const pecas: PecasDeRenomear = { armazenamento, guarda, apagar: apagarDepois, linhas: () => listaDosTrabalhos.linhas() };
+    const { outros, livre } = await conferirONome(este, limpo, pecas);
+    if (outros.length) {
+      // Uma janela fecha antes de a outra abrir: o foco volta para o trabalho, e é para ele que a segunda o devolve.
+      setJanela(null);
+      await umInstante();
+      const resposta = await perguntar({ nome: limpo, livre, quantos: outros.length });
+      if (resposta === "cancelar") {
+        await umInstante();
+        if (vivo.current) setJanela({ tipo: "renomear-trabalho", linha: l, nome });
+        return;
       }
-      return novo;
-    };
-    const novo = await trocar(l.arquivo, limpo);
+      // A janela do nome não está mais na tela: o erro vai para um aviso.
+      await fazer(() => (resposta === "substituir" ? substituir(este, limpo, outros[0], pecas) : darONome(este, livre, pecas)), "Não consegui renomear o trabalho");
+      return;
+    }
+    await darONome(este, limpo, pecas);
+  };
+
+  const substituir = async (este: ARenomear, limpo: string, outro: Linha, pecas: PecasDeRenomear) => {
+    const feito = await substituirOTrabalho(este, limpo, outro, pecas);
+    setVezDoTrabalho(feito.arquivo);
+    await carregar();
+    avisarQueSubstituiu(feito, limpo);
+  };
+
+  const darONome = async (este: ARenomear, para: string, pecas: PecasDeRenomear) => {
+    if (para === este.nome) {
+      setJanela(null);
+      return;
+    }
+    const feito = await renomearOTrabalho(este, para, pecas);
     setJanela(null);
-    setVezDoTrabalho(novo);
+    setVezDoTrabalho(feito.arquivo);
     await carregar();
     avisar({
-      texto: `Renomeado para ${nomeEntreAspas(limpo)}.`,
-      acoes: [{ rotulo: "Desfazer", aoClicar: () => void fazer(() => trocar(novo, antes), "Não consegui desfazer") }],
+      texto: `Renomeado para ${nomeEntreAspas(para)}.`,
+      acoes: [{ rotulo: "Desfazer", aoClicar: () => void fazer(feito.desfazer, "Não consegui desfazer") }],
     });
   };
 
@@ -1058,10 +1091,11 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
           aoCancelar={() => setJanela(null)}
         />
       ) : janela?.tipo === "renomear-trabalho" ? (
-        <JanelaDoNome titulo="Renomear o trabalho" rotuloDoCampo="Nome do trabalho" inicial={janela.linha.trabalho?.nome ?? ""} botao="Renomear" aoConfirmar={(n) => renomearTrabalho(janela.linha, n)} aoCancelar={() => setJanela(null)} />
+        <JanelaDoNome titulo="Renomear o trabalho" rotuloDoCampo="Nome do trabalho" inicial={janela.nome ?? janela.linha.trabalho?.nome ?? ""} botao="Renomear" aoConfirmar={(n) => renomearTrabalho(janela.linha, n)} aoCancelar={() => setJanela(null)} />
       ) : janela?.tipo === "apagar-pasta" ? (
         <JanelaDeApagarPasta pasta={janela.pasta} quantos={trabalhosDaPasta(linhas, janela.pasta).length} aoConfirmar={() => void apagarAPasta(janela.pasta)} aoCancelar={() => setJanela(null)} />
       ) : null}
+      {perguntaDoNome}
       {exportarDe ? (
         <ExportarSemAbrir
           key={exportarDe}

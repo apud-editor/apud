@@ -90,9 +90,10 @@ export function lembrancaMovida(de: string, para: string, armazem = armazemPadra
   // O que o Exportar lembra do trabalho (a pasta e o último arquivo de cada formato; R6g) vai junto.
   lembrancaDeExportarMovida(de, para, armazem);
   const abertos = lerAbertos(armazem);
-  if (de === para || abertos[de] === undefined) return;
-  const { [de]: quando, ...resto } = abertos;
-  gravarAbertos({ ...resto, [para]: quando }, armazem);
+  if (de === para || (abertos[de] === undefined && abertos[para] === undefined)) return;
+  // O que se lembrava do nome novo era de um trabalho que não está mais lá (R14d): não passa para este.
+  const { [de]: quando, [para]: _deOutro, ...resto } = abertos;
+  gravarAbertos(quando === undefined ? resto : { ...resto, [para]: quando }, armazem);
 }
 
 /** A data da última edição: a de dentro do trabalho (abrir sem mexer não a muda), ou a do arquivo. */

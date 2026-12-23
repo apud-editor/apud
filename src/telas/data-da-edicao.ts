@@ -21,6 +21,11 @@ export class DataDaEdicao {
     return this.valor;
   }
 
+  /** Desfazer uma troca de nome (R14d): se nada mudou depois dela, a data volta à de antes. */
+  voltar(de: string, para: string) {
+    if (this.valor === de) this.valor = para;
+  }
+
   /** A pessoa fez um gesto na tela (tecla, clique, colar…): o que mudar daqui em diante é dela. */
   mexeu() {
     this.pessoaMexeu = true;

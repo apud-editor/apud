@@ -12,6 +12,7 @@ import { modeloEmbutido } from "../../modelos/embutidos";
 import { LugarDosAvisos, limparOsAvisos } from "../../pecas/Aviso";
 import { lembrarPasta } from "../pastas";
 import TelaTrabalhos from "./TelaTrabalhos";
+import { comecouAAbrir } from "./trabalho-aberto";
 import Painel from "../Painel";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -76,6 +77,8 @@ describe("a tela Trabalhos", () => {
     div.remove();
     limparOsAvisos();
     localStorage.clear();
+    // Aqui o trabalho clicado não abre de verdade: ninguém diz que a tela dele chegou (R14d).
+    comecouAAbrir()();
   });
 
   const porRotulo = (rotulo: string) => document.querySelector<HTMLElement>(`[aria-label="${rotulo}"]`);
@@ -487,6 +490,103 @@ describe("a tela Trabalhos", () => {
     const r = lerArquivo(await armazenamento.ler(`Caderno ${n}.apud`));
     expect(r.ok && r.trabalho.nome).toBe(`Caderno ${n}`);
     expect(document.querySelector(".ap-aviso")?.textContent).toContain("Desfazer");
+  });
+
+  // ---- R14d: o nome de outro trabalho ----
+  const botaoDaJanela = (texto: string) => Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find((b) => b.textContent === texto);
+  const pedirONome = async (de: string, para: string) => {
+    await tecla(itemDoTrabalho(de)!, "F2");
+    await esperar();
+    const campo = document.querySelector<HTMLInputElement>("#tt-campo-do-nome")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, para);
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await clicar(botaoDaJanela("Renomear"));
+    await esperar(60);
+  };
+  const nomeNoArquivo = async (arquivo: string) => {
+    const r = lerArquivo(await armazenamento.ler(arquivo));
+    return r.ok ? r.trabalho.nome : r.erro;
+  };
+  const aPergunta = () => Array.from(document.querySelectorAll('[role="dialog"]')).find((j) => j.textContent?.includes("Já existe um trabalho com este nome"));
+
+  it("R14d: com o nome de outro da mesma pasta, pergunta, com o foco em “Manter os dois”; o Esc volta ao campo, com o que se escreveu", async () => {
+    await semear();
+    await desenhar();
+    await pedirONome(nomes.outro, `  ${nomes.solto.toUpperCase()}`);
+    expect(aPergunta()?.textContent).toContain(`“${nomes.solto.toUpperCase()}” já está nesta pasta. Se mantiver os dois, este fica “${nomes.solto.toUpperCase()}\u00a0(2)”.`);
+    expect(document.activeElement?.textContent).toBe("Manter os dois");
+    await tecla(document.activeElement!, "Escape");
+    await esperar();
+    expect(aPergunta()).toBeUndefined();
+    const campo = document.querySelector<HTMLInputElement>("#tt-campo-do-nome")!;
+    expect(campo.value).toBe(`  ${nomes.solto.toUpperCase()}`);
+    expect(document.activeElement).toBe(campo);
+    expect(await nomeNoArquivo(`${nomes.outro}.apud`)).toBe(nomes.outro);
+  });
+
+  it("R14d: “Manter os dois” põe o número na tela e no arquivo; em outra pasta, não pergunta", async () => {
+    await semear();
+    await desenhar();
+    await pedirONome(nomes.outro, nomes.solto);
+    await clicar(botaoDaJanela("Manter os dois"));
+    await esperar(60);
+    expect(itemDoTrabalho(`${nomes.solto} (2)`)).not.toBeNull();
+    expect(await nomeNoArquivo(`${nomes.solto} (2).apud`)).toBe(`${nomes.solto} (2)`);
+    await pedirONome(`${nomes.solto} (2)`, nomes.dentro);
+    expect(aPergunta()).toBeUndefined();
+    expect(await nomeNoArquivo(`${nomes.dentro}.apud`)).toBe(nomes.dentro);
+  });
+
+  it("R14d: “Substituir” deixa um só na lista, com o aviso; “Desfazer” devolve os dois", async () => {
+    await semear();
+    await desenhar();
+    await pedirONome(nomes.outro, nomes.solto);
+    await clicar(botaoDaJanela("Substituir"));
+    await esperar(60);
+    const naTela = () => Array.from(div.querySelectorAll(".tt-cartao__nome")).map((e) => e.textContent);
+    expect(naTela().filter((x) => x?.startsWith(nomes.solto))).toEqual([nomes.solto]);
+    expect(itemDoTrabalho(nomes.outro)).toBeNull();
+    expect(document.querySelector(".ap-aviso")?.textContent).toContain(`Renomeado para “${nomes.solto}”. O outro foi para a Lixeira do Windows.`);
+    await clicar(Array.from(document.querySelectorAll(".ap-aviso button")).find((b) => b.textContent === "Desfazer"));
+    await esperar(80);
+    expect(naTela()).toEqual([nomes.solto, nomes.dentro, nomes.outro]);
+    expect(await nomeNoArquivo(`${nomes.outro}.apud`)).toBe(nomes.outro);
+  });
+
+  it("R14d: apagar e, com o “Desfazer” na tela, dar o nome dele a outro: não pergunta, e o aviso do apagado sai", async () => {
+    await semear();
+    await desenhar();
+    await tecla(itemDoTrabalho(nomes.solto)!, "Delete");
+    await esperar();
+    await pedirONome(nomes.outro, nomes.solto);
+    expect(aPergunta()).toBeUndefined();
+    expect(await nomeNoArquivo(`${nomes.solto}.apud`)).toBe(nomes.solto);
+    await expect(armazenamento.ler(`${nomes.outro}.apud`)).rejects.toThrow();
+    expect(document.querySelector(".ap-aviso")?.textContent).toContain("Renomeado para");
+  });
+
+  it("R14d: a prévia que era feita quando o nome passou para outro trabalho não fica nele", async () => {
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => "blob:x");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    n++;
+    const nome = `Trocado ${n}`;
+    const arquivo = await armazenamento.criar(nome, escreverArquivo(trabalho(nome)));
+    const PNG = (b: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, b]);
+    const soltar: ((p: Uint8Array) => void)[] = [];
+    const fazer = vi.fn(() => new Promise<Uint8Array>((r) => void soltar.push(r)));
+    await desenhar({ pecasDasPrevias: { guarda, fazer, esperaAntes: 0 } });
+    expect(fazer).toHaveBeenCalledTimes(1);
+    await armazenamento.salvar(arquivo, escreverArquivo({ ...trabalho(nome), criadoEm: "2026-01-01T00:00:00.000Z" }));
+    await act(async () => soltar[0](PNG(1)));
+    await esperar();
+    expect(await guarda.lerPrevia(arquivo)).toBeNull();
+    expect(fazer).toHaveBeenCalledTimes(2);
+    await act(async () => soltar[1](PNG(2)));
+    await esperar();
+    expect((await guarda.lerPrevia(arquivo))?.at(-1)).toBe(2);
+    vi.restoreAllMocks();
   });
 
   it("a prévia da primeira página: a folha em branco com o nome até ela ficar pronta; depois, guardada e usada de novo", async () => {
