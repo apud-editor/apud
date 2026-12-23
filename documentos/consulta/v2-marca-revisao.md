@@ -1,8 +1,10 @@
-# Marca do Apud: a regra do kit v4, "a colmeia que pinga" (22/12/2026), com o registro dos kits v2 e v3
+# Marca do Apud: a regra do kit v5, "a colmeia que pinga" no desenho do Francisco (23/12/2026), com o registro dos kits v2, v3 e v4
 
 Continuação de claude/v2-identidade-visual.md (decisão 3). O Francisco aprovou o **favo de parágrafo com recuo e abelha maior** (quadro 22) e o nome em **Outfit Medium**. O kit completo, com aplicações, está no **quadro 23**. **A troca da marca no app entrou no plano da V2 como a parte 0d**, entre a 4a e a 4b (decisão 36 de claude/v2-modelos-configuraveis.md). **A 0d-1 (PR #76, 01/12/2026) já trocou a marca no app** (claude/estado-v2-etapa-0d.md).
 
-**Kit atual: o kit v4, "a colmeia que pinga"** (22/12/2026; no programa desde a R16, 23/12/2026): https://claude.ai/artifact/7xjKjBXiofjv7kdg5CByRA (só o Francisco abre). A regra dele está logo abaixo, em "A regra da marca, kit v4". O resto deste documento é registro: onde discordar dela, vale ela.
+**Kit atual: o kit v5, "a colmeia que pinga" no desenho do Francisco** (23/12/2026; no programa desde a R16c): https://claude.ai/artifact/9vBGDGfANYghjBYR1bDPq6 (só o Francisco abre). A regra dele está logo abaixo, em "A regra da marca, kit v5". O resto deste documento é registro: onde discordar dela, vale ela.
+
+**Kit de antes: o kit v4** (22/12/2026; no programa só na R16): https://claude.ai/artifact/7xjKjBXiofjv7kdg5CByRA (só o Francisco abre).
 
 **Kit de antes: o kit v3, "tinta e mel"** (20/12/2026): https://claude.ai/artifact/LKidM3xLdmNqfybLAzrBPA (só o Francisco abre).
 
@@ -12,9 +14,29 @@ Canvas dos kits de antes: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
 
 Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235focP7
 
-> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a letra da citação e do valor mudado, o "onde você está" e a pasta Mel (R10e, 21/12/2026: a citação é só a letra em mel escuro, sem fundo) (`documentos/consulta/sistema-de-design.md`, seção 2). A regra do kit v3 entrou na R10b, e a do kit v4 a substituiu na R16. O texto de depois delas não foi apagado: onde ele discorda da regra do kit v4, vale a do kit v4.
+> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a letra da citação e do valor mudado, o "onde você está" e a pasta Mel (R10e, 21/12/2026: a citação é só a letra em mel escuro, sem fundo) (`documentos/consulta/sistema-de-design.md`, seção 2). A regra do kit v3 entrou na R10b, a do kit v4 a substituiu na R16, e a do kit v5, na R16c. O texto de depois não foi apagado: onde ele discorda da regra do kit v5, vale a do kit v5.
 
-## A regra da marca, kit v4 "a colmeia que pinga" (aprovada pelo Francisco em 22/12/2026)
+## A regra da marca, kit v5 "a colmeia que pinga", no desenho do Francisco (aprovada por ele em 23/12/2026)
+- **O desenho:** uma colmeia de **quatro linhas** de cantos macios, com recuo na primeira. A segunda linha traz um **pingo de mel**, que desce até perto da **abelha**: a bolinha embaixo dele, no lugar do ponto final. A terceira linha se curva para dar lugar ao pingo. Tudo é feito de curvas de verdade e mora em `src/marca/desenho.ts`, que saiu do kit: **não redesenhar à mão**, e nunca escrever a quantidade de linhas como número fixo.
+- **O nome "apud":** como desenho, com as **pontas retas e um canto arredondado em cada letra** (decisão do Francisco). A colmeia fica **no meio da altura do nome**, do alto do "d" ao pé do "p".
+- **A bolinha nunca encosta no pingo,** parada ou em movimento (um teste confere). A única hora em que os dois se tocam é quando a gota nasce de dentro do pingo, no mel pingando.
+- **A abelha** é sempre a bolinha, uma só por tela, sem asas, listras nem carinha. Junto da colmeia, de tinta (branca no escuro); sozinha, de mel.
+- **As cores:** um mel só, `#ffb113`, igual nos dois temas. O nome e a bolinha são de tinta (`#271602`) no claro e brancos no escuro. Nenhum outro amarelo entra na marca. O nome nunca vai em mel, e branco sobre mel não pode. Numa cor só, tudo em tinta ou tudo em branco.
+- **A palavra "editor":** `#6b5a48` no claro e `#c9b8a3` no escuro (`--logo-2`), pequena, embaixo do nome, à direita. Só nas versões grandes do logo (hoje, a janela "Sobre o Apud Editor"); no alto do programa, só "apud".
+- **O movimento do mel:** ele **sempre entra da esquerda para a direita**: nasce na linha, corre por ela enquanto engrossa e só então pinga no lugar. **Nunca desce direto da linha.** Os números estão em `src/marca/mel.ts`, também do kit: não ajustar à mão.
+- **O resto do movimento:** só a largura das linhas muda, nunca a altura; a única exceção é o mel. A abelha não pisca, não treme e não gira. Com "Reduzir o movimento", tudo aparece parado e pronto.
+- **O mouse em cima do símbolo, "o favo vira página":** o pingo se recolhe, as linhas viram um parágrafo e a bolinha vai para o fim da última. Na volta, a bolinha chega antes, e o mel corre pela linha e pinga por último.
+- **As três esperas,** cada uma no seu lugar:
+  - **a página que se escreve e vira colmeia** (`Escrevendo`): só onde o programa monta páginas, a primeira montagem da Prévia e o exportar. No fim, o mel chega pela linha e pinga;
+  - **o mel pingando** (`MelPingando`, uma volta a cada 2 s): as outras esperas com espaço, a troca da pasta dos trabalhos e as duas janelas de Importar obras. O pingo solta a gota, que cai e vira a bolinha;
+  - **as palavrinhas e a abelha** (`AbelhaDaEspera`): todas as outras, sempre antes do texto.
+- **O vazio:** a colmeia apagada, com o lugar da bolinha em pontilhado, e a abelha longe. Parado.
+- **O ícone do programa:** um quadrado de cantos redondos cor de mel (`#ffb113`), com a colmeia e a bolinha de tinta (`#271602`), sem folha, sem borda e sem sombra. É igual nos dois temas do Windows. Nos tamanhos pequenos, a mesma colmeia tem as linhas encaixadas em pixels inteiros, para não borrar. As medidas estão em `scripts/icone-do-programa.ts`, que grava todos os arquivos.
+- **O ícone do .apud:** a folha de canto dobrado, com a colmeia de mel e a bolinha de tinta (`scripts/icone-do-trabalho.ts`).
+
+## A regra de antes, kit v4 "a colmeia que pinga" (aprovada pelo Francisco em 22/12/2026)
+> **Substituída pelo kit v5 na R16c (23/12/2026).** Fica como registro. Mudaram o desenho da colmeia e do nome, as cores, o jeito de o mel chegar e os ícones; os lugares das três esperas são os mesmos.
+
 - **O desenho:** uma colmeia de **quatro linhas** de cantos macios, com recuo na primeira. A segunda linha traz um **pingo de mel**, que desce até perto da **abelha**: a bolinha no fim da última linha. O nome "apud" é em Outfit SemiBold, como desenho. Tudo mora em `src/marca/desenho.ts`, que saiu do kit: **não redesenhar à mão**, e nunca escrever a quantidade de linhas como número fixo.
 - **A bolinha nunca encosta no pingo,** parada ou em movimento (um teste confere).
 - **A abelha** é sempre a bolinha, uma só por tela, sem asas, listras nem carinha. Junto da colmeia, de tinta (branca no escuro); sozinha, de mel.
@@ -31,7 +53,7 @@ Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235f
 - **O ícone do .apud:** a folha de canto dobrado do kit v3, com a colmeia nova (`scripts/icone-do-trabalho.ts`).
 
 ## A regra de antes, kit v3 "tinta e mel" (aprovada pelo Francisco em 20/12/2026)
-> **Substituída pelo kit v4 na R16 (23/12/2026).** Fica como registro. As cores continuam valendo; o desenho, o peso do nome, o movimento e o ícone "papel" não.
+> **Substituída pelo kit v4 na R16 (23/12/2026).** Fica como registro (as cores valeram até a R16c).
 
 - **Entra:** o favo é de mel; o nome "apud" é de tinta, e branco no escuro. O mel é a cor da marca, e a tinta, a da letra.
 - **Continua:** o desenho do favo e do nome, sem mexer (`src/marca/desenho.ts`); a abelha é o ponto, uma só por tela, sem asas, listras nem carinha; o movimento.

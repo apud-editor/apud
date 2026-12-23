@@ -442,7 +442,7 @@ export function pingar(desenho: DesenhoAnimado): () => void {
  * O fim do mel pingando, em ms: o pingo fica pronto em até `pingo`; a abelha volta ao tamanho dela em `abelha`; a gota
  * que já saiu acaba de cair em até `gota`; e a abelha dá um pulso.
  */
-export const FIM_DO_MEL = { pingo: 450, abelha: 300, gota: 900, pulso: 300, ate: 1.16 };
+export const FIM_DO_MEL = { pingo: 450, abelha: 300, gota: 870, pulso: 300, ate: 1.16 };
 
 /**
  * A espera acabou, e tudo segue de onde está, sem pular:
@@ -467,7 +467,12 @@ export function terminarOMel(desenho: DesenhoAnimado, semMovimento: boolean, pro
   const acabar = (a: Animation) => a.finished.catch(() => undefined);
   const fim: Animation[] = [];
   if (momento < MEL.solta) {
-    doCiclo.forEach((a) => a.pause());
+    // A pausa sozinha só valeria no quadro seguinte, e a gota poderia nascer nele: o instante vai dito.
+    doCiclo.forEach((a) => {
+      const agora = a.currentTime;
+      a.pause();
+      a.currentTime = agora;
+    });
     fim.push(linha.animate(quadrosDoMel(melEntrando, momento / MEL.entrou), { duration: Math.min(FIM_DO_MEL.pingo, MEL.entrou - momento), fill: "forwards" }));
     fim.push(abelha.animate([{ scale: "1 1" }] as Keyframe[], { duration: FIM_DO_MEL.abelha, easing: "ease-in-out", fill: "forwards" }));
   } else {
@@ -495,8 +500,8 @@ export function terminarOMel(desenho: DesenhoAnimado, semMovimento: boolean, pro
  * O mel pingando (R16, escolha do Francisco; o movimento do kit v5 desde a R16c): as esperas com espaço que não montam
  * páginas (a troca da pasta dos trabalhos e as duas janelas "Importar obras"). O pingo
  * nasce no meio da segunda linha, desliza para a direita enquanto cresce, solta uma gota de mel e recolhe; a gota cai
- * no lugar da abelha e vira a abelha (`pingar`). Quando `pronto` fica verdadeiro, `terminarOMel` e
- * `aoTerminar`. Use com `useEspera`, como o `Escrevendo`. Parado e pronto (a colmeia)
+ * no lugar da abelha e vira a abelha (`pingar`). Quando `pronto` fica verdadeiro, `terminarOMel` leva
+ * o desenho até a colmeia parada e avisa `aoTerminar`. Use com `useEspera`, como o `Escrevendo`. Parado e pronto (a colmeia)
  * para quem pediu menos movimento. É só enfeite: o texto embaixo diz o que acontece.
  */
 export function MelPingando({ altura, pronto = false, aoTerminar }: { altura: number; pronto?: boolean; aoTerminar?: () => void }) {

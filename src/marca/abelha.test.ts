@@ -326,11 +326,13 @@ describe("o mel pingando (R16)", () => {
     const feitas: { classe: string; quadros: Keyframe[]; ms: number; espera: number }[] = [];
     const doCiclo = [0, 1, 2].map(() => ({
       pausada: false,
+      currentTime: 2 * MEL.ciclo + momento,
       ritmo: 1,
       tempo: {} as OptionalEffectTiming,
       finished: Promise.resolve(),
       effect: { getComputedTiming: () => ({ progress: momento / MEL.ciclo, currentIteration: 2 }), updateTiming: (t: OptionalEffectTiming) => void doCiclo.forEach((a) => (a.tempo = t)) },
-      pause() { this.pausada = true; },
+      // Como no navegador: a pausa só vale no quadro seguinte (uns 16 ms depois), a não ser que se diga o instante.
+      pause() { this.pausada = true; this.currentTime += 16; },
       updatePlaybackRate(r: number) { this.ritmo = r; },
     }));
     const desenho = {
@@ -361,6 +363,8 @@ describe("o mel pingando (R16)", () => {
     for (const momento of [0, 300, 700, 900, 1000]) {
       const { feitas, doCiclo } = await acabar(momento);
       doCiclo.forEach((a) => expect(a.pausada).toBe(true));
+      // Param no instante em que estavam: um quadro a mais, e a gota poderia nascer e ficar presa no alto.
+      doCiclo.forEach((a) => expect(a.currentTime).toBe(2 * MEL.ciclo + momento));
       const [pingo, cresce, pulso] = feitas;
       expect(feitas.map((f) => f.classe)).toEqual([".mk-m-pingo", ".mk-m-abelha", ".mk-m-abelha"]);
       // Do mesmo desenho em que parou, sem pular.
