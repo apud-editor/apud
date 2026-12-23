@@ -1,12 +1,14 @@
 // O ⚙ do bloco, a alça de arrastar, a janelinha de ajustes e o quadro de valores da barra (etapas 2c e 2d da v2).
 // A conta do que mostrar e do que escrever está em janelinha.ts (testada); aqui só se desenha.
 //
-// - O ⚙ aparece na margem do bloco sob o mouse (ou do cursor). Clicar nele, clicar no
+// - O ⚙ aparece na margem do bloco sob o mouse. Quem escreve tem a margem vazia (R14g): ao digitar, a alça e o ⚙ somem, e
+//   voltam quando o mouse anda. Pelo teclado (Tab), eles aparecem no bloco do cursor quando recebem o foco. Clicar nele, clicar no
 //   quadro da barra ou apertar Alt+F abre a janelinha.
 // - A janelinha escolhe entre "Todos os iguais" (muda o elemento inteiro, nas escolhas do
 //   trabalho) e "Só este" (uma exceção neste bloco). Vale no PDF; o editor não imita o PDF.
 // - A alça (o ícone `mover`, o mesmo das peças da Abertura), ao lado do ⚙, arrasta o bloco para outro lugar (arrastar.ts). A janelinha tem
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
+// - O "+" (R14g), na margem, no vão entre dois blocos: põe um parágrafo ali. A conta está em mais-entre-blocos.ts.
 
 import type { Transaction } from "@tiptap/pm/state";
 import { despacharComoPasso } from "./historico-unico";
@@ -19,6 +21,7 @@ import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
 import Icone from "../pecas/Icone";
+import { adicionarParagrafo, LADO_DO_MAIS, vaoPerto, vaosDoTexto } from "./mais-entre-blocos";
 import { indiceDepoisDeMover, lacunaAoMover, moverBloco, podeMover } from "./mover";
 import {
   blocoAjustavel,
@@ -82,6 +85,28 @@ function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): {
   return { top: r.top - f.top + folha.scrollTop, left: r.left - f.left + folha.scrollLeft, altura: r.height };
 }
 
+/** Onde fica o "+" e a linha dele: à esquerda do texto, no lugar do ⚙, no meio do vão. Na medida da folha que rola. */
+function medirVao(editor: EditorTipTap, folha: HTMLElement, indice: number): { meio: number; esquerda: number; largura: number } | null {
+  const vao = vaosDoTexto(editor).find((v) => v.indice === indice);
+  if (!vao) return null;
+  const { esquerda, largura } = colunaDoTexto(editor);
+  const f = folha.getBoundingClientRect();
+  return { meio: (vao.de + vao.ate) / 2 - f.top + folha.scrollTop, esquerda: esquerda - f.left + folha.scrollLeft, largura };
+}
+
+/** A coluna do texto na tela, com os 8 px de folga que os blocos têm de cada lado. */
+function colunaDoTexto(editor: EditorTipTap): { esquerda: number; largura: number; texto: number } {
+  const el = editor.view.dom as HTMLElement;
+  const r = el.getBoundingClientRect();
+  const estilo = getComputedStyle(el);
+  const folga = (v: string) => parseFloat(v) || 0;
+  const texto = r.left + folga(estilo.paddingLeft);
+  return { esquerda: texto - 8, largura: r.width - folga(estilo.paddingLeft) - folga(estilo.paddingRight) + 16, texto };
+}
+
+/** Algo aberto por cima do texto (uma janelinha, um menu, a lista do "@", uma janela): o "+" espera. */
+const algoAberto = () => !!document.querySelector('.ap-janelinha, .ap-menu, [aria-modal="true"]');
+
 /** Qual bloco do topo está na altura `y` (da tela): o primeiro cujo fim, mais meia margem, ainda passa de y. */
 function blocoNaAltura(editor: EditorTipTap, y: number): number | null {
   const doc = editor.state.doc;
@@ -123,6 +148,9 @@ export function AjustesDoBloco({
   const [, refazer] = useReducer((n: number) => n + 1, 0);
   const [passando, setPassando] = useState<number | null>(null);
   const [janela, setJanela] = useState<JanelaAberta | null>(null);
+  /** O vão perto do mouse, com ele na margem: o "+" põe um parágrafo antes do bloco deste número. */
+  const [vao, setVao] = useState<number | null>(null);
+  const [noMais, setNoMais] = useState(false);
   const edicao = useEdicaoDoModelo();
   const engrenagem = useRef<HTMLButtonElement>(null);
   // Durante o arrastar, o bloco sob o mouse não vira o alvo (a alça fica no bloco que se arrasta).
@@ -153,16 +181,41 @@ export function AjustesDoBloco({
     };
   }, [editor, janela]);
 
+  // Ao escrever, a margem fica vazia até o mouse andar de verdade (R14g).
+  const escrevendo = useRef(false);
+  const doMouse = useRef({ x: -1, y: -1 });
+  useEffect(() => {
+    const aoMudar = ({ transaction }: { transaction: Transaction }) => {
+      if (!transaction.docChanged || emArrasto.current) return;
+      escrevendo.current = true;
+      setPassando(null);
+      setVao(null);
+      setNoMais(false);
+    };
+    editor.on("transaction", aoMudar);
+    return () => void editor.off("transaction", aoMudar);
+  }, [editor, emArrasto]);
+
   // O bloco sob o mouse. Pela altura, e não pelo alvo do mouse: o ⚙ fica na margem, fora do texto.
   useEffect(() => {
     const el = folha.current;
     if (!el) return;
     let quadro = 0;
     const mover = (ev: MouseEvent) => {
-      if (emArrasto.current || (ev.target as Element | null)?.closest?.("[data-ajustes]")) return;
+      // O texto que anda debaixo de um mouse parado também dispara este evento: enquanto se escreve, não conta.
+      const parado = ev.clientX === doMouse.current.x && ev.clientY === doMouse.current.y;
+      doMouse.current = { x: ev.clientX, y: ev.clientY };
+      if (emArrasto.current || (escrevendo.current && parado)) return;
+      escrevendo.current = false;
+      const alvoDoMouse = ev.target as Element | null;
+      if (alvoDoMouse?.closest?.(".mais-entre-blocos")) return;
+      const naAlcaOuNoEngrenagem = !!alvoDoMouse?.closest?.("[data-ajustes]");
       cancelAnimationFrame(quadro);
       quadro = requestAnimationFrame(() => {
-        if (editor.isDestroyed || emArrasto.current) return;
+        if (editor.isDestroyed || emArrasto.current || escrevendo.current) return;
+        const podeOMais = ev.buttons === 0 && editor.isEditable && ev.clientX < colunaDoTexto(editor).texto && !algoAberto();
+        setVao(podeOMais ? (vaoPerto(vaosDoTexto(editor), ev.clientY)?.indice ?? null) : null);
+        if (naAlcaOuNoEngrenagem) return;
         const indice = blocoNaAltura(editor, ev.clientY);
         setPassando(indice);
         // O contorno tracejado e a etiqueta do bloco sob o mouse (só desenho).
@@ -173,6 +226,8 @@ export function AjustesDoBloco({
       cancelAnimationFrame(quadro);
       if (emArrasto.current) return;
       setPassando(null);
+      setVao(null);
+      setNoMais(false);
       if (!editor.isDestroyed && indiceDaJanela.current === null) destacar(editor.view, { sobre: null });
     };
     el.addEventListener("mousemove", mover);
@@ -235,6 +290,9 @@ export function AjustesDoBloco({
   // O ⚙ de um bloco diferente do modelo (com um "só este") fica em `mudou` (mel escuro), sem fundo e sem ponto (R6b).
   const blocoDiferente = Object.keys((doc.maybeChild(alvo)?.attrs.excecoes as Record<string, string> | null | undefined) ?? {}).length > 0;
   const modelo = titulos.modelo;
+  // Sem o mouse em nenhum bloco, a alça e o ⚙ ficam no bloco do cursor, invisíveis: é onde o Tab os acha.
+  const aVista = !!arrasto || !!janela || (passando !== null && alvo === passando && !noMais);
+  const lugarDoVao = vao !== null && !janela && !arrasto && folha.current ? medirVao(editor, folha.current, vao) : null;
 
   const escolher = (escrita: Escrita, todosEm?: string) => {
     if (!janela || !bloco || !modelo) return;
@@ -261,7 +319,7 @@ export function AjustesDoBloco({
     const tr = lacuna === null ? null : moverBloco(editor.state, indice, lacuna);
     if (lacuna === null || !tr) return null;
     editor.view.dispatch(tr);
-    // O cursor foi para o bloco movido: ele passa a ser o alvo da alça e do ⚙.
+    // O cursor foi para o bloco movido: ele passa a ser o alvo da alça (que está com o foco) e do ⚙.
     setPassando(null);
     return indiceDepoisDeMover(indice, lacuna);
   };
@@ -280,6 +338,7 @@ export function AjustesDoBloco({
           type="button"
           className="alca"
           data-ajustes=""
+          data-escondida={aVista ? undefined : ""}
           style={{ top: lugarDoAlvo.top, left: lugaresDaAlcaEDoEngrenagem(lugarDoAlvo.left).alca }}
           aria-label={`Arrastar ${blocoDoAlvo ? `${ehFeminino(blocoDoAlvo) ? "a" : "o"} ${nomeDoBloco(blocoDoAlvo).toLowerCase()}` : "o bloco"} para outro lugar`}
           data-dica="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ também movem."
@@ -302,6 +361,7 @@ export function AjustesDoBloco({
           ref={engrenagem}
           className="engrenagem"
           data-ajustes=""
+          data-escondida={aVista ? undefined : ""}
           data-diferente={blocoDiferente ? "" : undefined}
           style={{ top: lugarDoAlvo.top, left: lugaresDaAlcaEDoEngrenagem(lugarDoAlvo.left).engrenagem }}
           aria-label={`Ajustes: ${nomeDoBloco(blocoDoAlvo)} (${ATALHO_DOS_AJUSTES.texto})`}
@@ -312,6 +372,23 @@ export function AjustesDoBloco({
           <Icone nome="configurar" tamanho={18} />
         </button>
       )}
+      {lugarDoVao && (
+        <button
+          type="button"
+          className="mais-entre-blocos"
+          // Só com o mouse: pelo teclado, o Enter no fim do bloco faz o mesmo.
+          tabIndex={-1}
+          style={{ top: lugarDoVao.meio - LADO_DO_MAIS / 2, left: lugaresDaAlcaEDoEngrenagem(lugarDoVao.esquerda).engrenagem }}
+          aria-label="Adicionar um parágrafo aqui"
+          onMouseEnter={() => setNoMais(true)}
+          onMouseLeave={() => setNoMais(false)}
+          onMouseDown={(ev) => ev.preventDefault()}
+          onClick={() => vao !== null && adicionarParagrafo(editor, vao)}
+        >
+          <Icone nome="novo" tamanho={18} />
+        </button>
+      )}
+      {lugarDoVao && noMais && <div className="linha-do-mais" aria-hidden="true" style={{ top: lugarDoVao.meio - 1.5, left: lugarDoVao.esquerda, width: lugarDoVao.largura }} />}
       {arrasto?.linha && <div className="linha-de-soltura" aria-hidden="true" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} />}
       {janela && bloco && modelo && (
         <JanelinhaDeAjustes

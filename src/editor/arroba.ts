@@ -8,7 +8,8 @@
 // Várias obras sem a janela (parte 3i): logo depois de uma citação entre
 // parênteses, o ";" abre a mesma lista para escolher a próxima obra, que entra
 // na mesma citação: (Silva, 2019; Costa, 2020). É o mesmo controle e a mesma
-// tela, com outro sinal e outro destino (arrobaDoPontoEVirgula).
+// tela, com outro sinal e outro destino (arrobaDoPontoEVirgula). Desde a R14g, a citação que acabou de entrar fica aberta
+// (citacao-aberta.ts), e o ";" abre a lista na hora.
 //
 // Só o ano (5c-2, escolha do Francisco): "-@silva", com o traço antes do "@",
 // como no Pandoc e no Obsidian, insere a citação com o autor no texto e só o
@@ -34,6 +35,7 @@ import { identificadorNoTexto, type IdentificadorColado } from "../referencias/b
 import { citacaoRapida, consultaRapida, obrasDoArroba, type ConsultaRapida } from "../citacoes/rapida";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia, simplificar, vezesDasObras, type ResumoDaReferencia } from "../referencias/lista";
 import type { ControleDaJanela } from "./citacoes";
+import { abrirACitacao, citacaoAberta } from "./citacao-aberta";
 import { citacoesDaNota, inserirCitacao } from "./citar";
 import type { Posicao } from "./posicao";
 
@@ -216,6 +218,20 @@ export function itensDoPontoEVirgula(referencias: Referencia[], busca: string, b
   return itens;
 }
 
+/**
+ * As linhas da lista do ";" com a citação aberta (R14g): as mesmas do "@", na mesma ordem, sem as que já estão na citação e
+ * sem as linhas de cadastrar. Aqui o ";" só pode ser um pedido de outra obra: a lista abre sem busca e aceita uma palavra do
+ * título.
+ */
+export function itensDaOutraObra(referencias: Referencia[], citacao: Citacao, digitado: string, vezes?: ReadonlyMap<string, number>, biblioteca: readonly ObraDaBiblioteca[] = []): ItemDoArroba[] {
+  const usadas = new Set(obrasDaCitacao(citacao).map((o) => o.referencia));
+  const livres = referencias.filter((r) => !usadas.has(r.id));
+  // As da biblioteca se comparam com todas as do trabalho: a que já está na citação não volta por ela.
+  const daBiblioteca = biblioteca.length ? new Set(obrasDaBibliotecaNoArroba(biblioteca, referencias, "").map((o) => o.codigo)) : null;
+  const itens = itensDoArroba(livres, consultaRapida(digitado), vezes, null, daBiblioteca ? biblioteca.filter((o) => daBiblioteca.has(o.codigo)) : []);
+  return itens.filter((i) => i.tipo !== "cadastrar");
+}
+
 export interface EstadoDoArroba {
   aberta: boolean;
   itens: ItemDoArroba[];
@@ -262,8 +278,6 @@ export class ControleDoArroba {
   lerAnosComLetra: () => Record<string, string> = () => ({});
   /** A lista pede para cadastrar uma obra: a tela abre a gaveta, no formulário de obra nova (17e-B). */
   aoCadastrar: ((pedido: PedidoDeCadastro) => void) | null = null;
-  /** Uma citação entrou no texto pela lista, na posição `pos`: a tela oferece o "+ outra obra" embaixo dela (R6i, M-22). */
-  aoCitar: ((pos: number, citacao: Citacao) => void) | null = null;
   /** Um DOI ou ISBN foi escolhido na lista (5f-4c): a tela busca a obra e abre a janelinha. */
   aoColar: ((pedido: PedidoDeColar) => void) | null = null;
   /** O texto do trabalho, para contar as obras mais citadas também de dentro da janela da nota (14c). Sem isto, o do editor da lista. */
@@ -421,7 +435,7 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
             if (item.tipo === "identificador") {
               // A obra que o trabalho já tem é citada na hora; senão, o texto fica onde está e a janelinha busca a obra.
               if (item.existente) {
-                editor.view.dispatch(inserirCitacao(editor.state, range.from, range.to, citacaoRapida(item.existente.id, undefined, autorNoTexto)));
+                editor.view.dispatch(abrirACitacao(inserirCitacao(editor.state, range.from, range.to, citacaoRapida(item.existente.id, undefined, autorNoTexto)), range.from));
                 return;
               }
               const texto = editor.state.doc.textBetween(range.from, range.to, undefined, "￼");
@@ -436,8 +450,7 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
               // Uma obra só da biblioteca entra no trabalho (ligada a ela, sem pergunta) antes de ser citada.
               const obra = item.daBiblioteca ? (controle.trazerDaBiblioteca?.(item.daBiblioteca) ?? item.referencia) : item.referencia;
               const citacao = citacaoDaObraEscolhida(obra, { autorNoTexto, localizador, depois, busca }, soOAno);
-              editor.view.dispatch(inserirCitacao(editor.state, de, range.to, citacao));
-              controle.aoCitar?.(de, citacao);
+              editor.view.dispatch(abrirACitacao(inserirCitacao(editor.state, de, range.to, citacao), de));
               return;
             }
             const soOAno = tracoDoSoOAno(editor.state, range.from);
@@ -494,6 +507,9 @@ export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: Contro
           allowSpaces: true,
           allow: ({ editor, state, range }) => {
             if (!controle.ativo) return false;
+            // Com a citação aberta (R14g), a lista abre com o ";" sozinho: citacao-aberta.ts já viu que há obra para juntar.
+            const aberta = citacaoAberta(state);
+            if (aberta) return aberta.pos + 1 === range.from;
             const antes = citacaoAntes(editor, range.from);
             // Só a citação entre parênteses aceita outra obra sem a janela.
             if (antes?.citacao.tipo !== "parenteses") return false;
@@ -502,7 +518,12 @@ export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: Contro
             // Também as obras da biblioteca que o trabalho ainda não tem (R9b, W13), pela mesma regra exigente.
             return itensDoPontoEVirgula(controle.lerReferencias(), consultaRapida(digitado).busca, bibliotecaDoPontoEVirgula(), usadas).some((i) => i.tipo === "obra");
           },
-          items: ({ query }) => itensDoPontoEVirgula(controle.lerReferencias(), consultaRapida(query).busca, bibliotecaDoPontoEVirgula()),
+          items: ({ query, editor }) => {
+            const aberta = citacaoAberta(editor.state);
+            const citacao = aberta && (editor.state.doc.nodeAt(aberta.pos)?.attrs.dados as Citacao | undefined);
+            if (!citacao) return itensDoPontoEVirgula(controle.lerReferencias(), consultaRapida(query).busca, bibliotecaDoPontoEVirgula());
+            return itensDaOutraObra(controle.lerReferencias(), citacao, query, vezesDasObras(citacoesDoEditor(controle.docDoTrabalho?.() ?? editor.state.doc)), bibliotecaDoPontoEVirgula());
+          },
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
             const { item, localizador, depois } = props;
             const alvo = citacaoAntes(editor, range.from);
@@ -514,7 +535,7 @@ export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: Contro
               if (!nova.ok) return;
               // Uma mudança só: tira o que foi digitado depois do ";" (e o ";") e acrescenta a obra. Ctrl+Z desfaz as duas coisas.
               const tr = editor.state.tr.delete(range.from, range.to).setNodeMarkup(alvo.pos, undefined, { dados: nova.citacao });
-              editor.view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(alvo.pos + 1), 1)).scrollIntoView());
+              editor.view.dispatch(abrirACitacao(tr.setSelection(Selection.near(tr.doc.resolve(alvo.pos + 1), 1)).scrollIntoView(), alvo.pos));
               return;
             }
             // "Mais opções…": tira o que foi digitado e abre a janela completa, na citação.

@@ -195,12 +195,6 @@ describe("a janelinha da citação (R6i)", () => {
     expect(obras[1].localizador).toEqual({ tipo: "pagina", valor: "4" });
   });
 
-  it("abre já na lista de “Outra obra” quando vem do “+ outra obra” do “@”", async () => {
-    await m.desenhar(<Janelinha comecarPorOutraObra />);
-    expect(doc().querySelector(".ap-menu__busca input")).not.toBeNull();
-    expect(doc().querySelector(".citar-apoio")?.textContent).toContain("Outra obra");
-  });
-
   it("tirar uma de duas obras deixa a outra", async () => {
     const aoAplicar = vi.fn();
     await m.desenhar(<Janelinha citacao={{ tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "lima" }] }} aoAplicar={aoAplicar} />);

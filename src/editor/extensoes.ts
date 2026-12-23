@@ -45,6 +45,7 @@ import { arrobaRapido, arrobaDoPontoEVirgula, ControleDoArroba } from "./arroba"
 import { ListasNoTexto } from "./listas-no-texto";
 import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
 import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
+import { citacaoAberta, citacaoQueFicaAberta, ControleDaCitacaoAberta, desenhadaAberta, porOFecho, tirarOFecho } from "./citacao-aberta";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada } from "./citar";
 import { colarDoApud, type ColagemComSugestoes } from "./colar";
@@ -732,7 +733,8 @@ export function citacaoNoEditor(
         new Plugin({
           key: new PluginKey("localizadorDigitado"),
           props: {
-            handleTextInput: (view, de, ate, texto) => aoDigitar(view, de, ate, texto),
+            // Com a citação ainda aberta (R14g), quem lê o que se digita é citacao-aberta.ts.
+            handleTextInput: (view, de, ate, texto) => !citacaoAberta(view.state) && aoDigitar(view, de, ate, texto),
             // Enter logo depois de ", 15" também fecha o localizador (o Enter segue depois como Enter).
             handleKeyDown: (view, ev) => (ev.key === "Enter" && !ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey ? aoApertarEnter(view) : false),
           },
@@ -740,14 +742,16 @@ export function citacaoNoEditor(
       ];
     },
     addNodeView() {
-      return ({ node, getPos, editor }) => {
+      return ({ node, getPos, editor, decorations }) => {
         let atual = node;
+        // Aberta (R14g): o ")" sai da peça e é desenhado depois do que se digita.
+        let aberta = desenhadaAberta(decorations as readonly Decoration[]);
         const dom = document.createElement("span");
         dom.setAttribute("role", "button");
         dom.tabIndex = -1;
         // O que está desenhado: com a mesma citação e o mesmo texto montado, não redesenha (14a-2: num trabalho
         // com 400 citações, cada pausa refazia as 400).
-        let desenhado: { dados: unknown; m: unknown; cola: boolean } | null = null;
+        let desenhado: { dados: unknown; m: unknown; cola: boolean; aberta: boolean } | null = null;
         const desenhar = () => {
           const dados = atual.attrs.dados as Citacao | null;
           const m = citacoes.textoDe(atual);
@@ -758,11 +762,11 @@ export function citacaoNoEditor(
           const textoAntes = antes?.isText ? antes.text : undefined;
           // O número da nota do Apud (14d) também cola, como no PDF, quando a citação não deixa nada no texto.
           const cola = chamadaColaNaPalavra(m?.pedacos, textoAntes) || (!!m && m.nota?.numero !== undefined && !m.pedacos.length && /\s$/.test(textoAntes ?? ""));
-          if (desenhado && desenhado.dados === dados && desenhado.m === m && desenhado.cola === cola) return;
-          desenhado = { dados, m, cola };
+          if (desenhado && desenhado.dados === dados && desenhado.m === m && desenhado.cola === cola && desenhado.aberta === aberta) return;
+          desenhado = { dados, m, cola, aberta };
           const avisos = m?.avisos ?? [];
           const apagada = avisos.some((a) => a.tipo === "referencia-apagada");
-          dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}${cola ? " cola" : ""}`;
+          dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}${cola ? " cola" : ""}${aberta ? " citacao-aberta" : ""}`;
           // O que a citação diz e o que falta nela vêm no cartão ao passar o mouse (cartao-da-citacao.ts).
           // No sistema de notas (14d), o número da nota do Apud, na conta das notas da pessoa (o contador do CSS);
           // num título, a nota sai no lugar.
@@ -772,9 +776,14 @@ export function citacaoNoEditor(
           dom.replaceChildren(...(m ? [...pedacosNoDom(m.pedacos), ...comANota] : [document.createTextNode(dados ? descrever(dados) : "")]));
           const comNota = nota?.numero !== undefined ? `${m!.pedacos.length ? ", " : ""}nota: ${textoDaNotaComALatina(nota, referenciaDaNota)}` : "";
           dom.setAttribute("aria-label", `Citação ${dom.textContent}${comNota}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
+          if (aberta) tirarOFecho(dom);
         };
         desenhar();
-        citacoes.addEventListener("mudou", desenhar);
+        const redesenhar = () => {
+          desenhar();
+          if (aberta) porOFecho(editor.view);
+        };
+        citacoes.addEventListener("mudou", redesenhar);
         dom.addEventListener("mouseenter", () => agendarOCartao(dom, () => conteudoDoCartao(citacoes.textoDe(atual), citacoes.referencias(), referenciaDaNota)));
         dom.addEventListener("mouseleave", esconderOCartao);
         dom.addEventListener("click", () => {
@@ -785,14 +794,15 @@ export function citacaoNoEditor(
         });
         return {
           dom,
-          update(novo) {
+          update(novo, decoracoes) {
             if (novo.type !== atual.type) return false;
             atual = novo;
+            aberta = desenhadaAberta(decoracoes as readonly Decoration[]);
             desenhar();
             return true;
           },
           destroy() {
-            citacoes.removeEventListener("mudou", desenhar);
+            citacoes.removeEventListener("mudou", redesenhar);
             esconderOCartao();
           },
         };
@@ -916,7 +926,7 @@ export function extensoesDoApud(
   janela: ControleDaJanela = new ControleDaJanela(),
   controles?: ControlesDosNos,
   /** O "@" rápido e a citação escrita à mão. Sem isto (nos testes), o "@" é só um @. */
-  rapido: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento; outraObra?: ControleDoArroba; edicao?: ControleDaEdicaoDaCitacao } = {
+  rapido: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento; outraObra?: ControleDoArroba; edicao?: ControleDaEdicaoDaCitacao; aberta?: ControleDaCitacaoAberta } = {
     arroba: new ControleDoArroba(),
     reconhecimento: new ControleDoReconhecimento(),
   },
@@ -1003,6 +1013,7 @@ export function extensoesDoApud(
     arrobaRapido(rapido.arroba, janela),
     // O ";" logo depois de uma citação entre parênteses: escolher outra obra para a mesma citação (parte 3i).
     ...(rapido.outraObra ? [arrobaDoPontoEVirgula(rapido.outraObra, janela)] : []),
+    citacaoQueFicaAberta(rapido.aberta ?? new ControleDaCitacaoAberta(), () => !!rapido.outraObra?.ler().aberta),
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao(), listas.referenciaDaNota),
     listaDeReferenciasNoEditor(aparencia, listas),
@@ -1073,7 +1084,7 @@ export function extensoesDaNota(opcoes: {
   /** O guardador das citações da janela (citar-na-nota.ts). */
   citacoes?: CitacoesNoTexto;
   janela?: ControleDaJanela;
-  rapido?: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento; outraObra?: ControleDoArroba; edicao?: ControleDaEdicaoDaCitacao };
+  rapido?: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento; outraObra?: ControleDoArroba; edicao?: ControleDaEdicaoDaCitacao; aberta?: ControleDaCitacaoAberta };
   titulos?: TitulosDoTrabalho;
   /** Os textos das referências cruzadas: os do texto principal. */
   referencias?: ReferenciasCruzadasNoTexto;
@@ -1107,6 +1118,7 @@ export function extensoesDaNota(opcoes: {
     IdiomaDoTrechoNoEditor,
     arrobaRapido(rapido.arroba, janela),
     ...(rapido.outraObra ? [arrobaDoPontoEVirgula(rapido.outraObra, janela)] : []),
+    citacaoQueFicaAberta(rapido.aberta ?? new ControleDaCitacaoAberta(), () => !!rapido.outraObra?.ler().aberta),
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(opcoes.descrever ?? descricaoSimples, opcoes.citacoes ?? new CitacoesNoTexto(() => []), janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
     // Só a peça: o plugin que atualiza os textos das referências é do texto principal (aqui não há figuras nem tabelas).

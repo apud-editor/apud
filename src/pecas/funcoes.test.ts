@@ -72,11 +72,15 @@ describe("a tabela função → ícone (reforma-decisoes-visual.md, seção 4)",
 
   it("os sete do menu Inserir, mais a Lista de referências (que usa o book)", () => {
     for (const [funcao, icone] of inserir) {
+      if (icone.startsWith("desenhado")) {
+        expect(porFuncao(funcao).every((n) => FUNCOES[n].traco.startsWith("desenhado:")), funcao).toBe(true);
+        continue;
+      }
       expect(porFuncao(funcao).map((n) => FUNCOES[n].traco), funcao).toEqual([`iconoir:${nomesIconoir(icone)[0]}`]);
     }
     expect(FUNCOES["lista-de-referencias"].traco).toBe("iconoir:book");
     // a ficha do sistema de design (seção 6) repete os mesmos sete
-    for (const [funcao, icone] of inserir) expect(ficha).toContain(`${funcao} \`${nomesIconoir(icone)[0]}\``);
+    for (const [funcao, icone] of inserir) if (!icone.startsWith("desenhado")) expect(ficha).toContain(`${funcao} \`${nomesIconoir(icone)[0]}\``);
   });
 
   it("os oito que faltavam no menu Inserir (R6n-2, conjunto A escolhido pelo Francisco em 19/12/2026)", () => {
@@ -114,6 +118,13 @@ describe("a tabela função → ícone (reforma-decisoes-visual.md, seção 4)",
     expect(tracos.filter((t) => t.strokeOpacity)).toHaveLength(2);
     expect(visual).toContain("**Modo foco**");
     expect(visual).toContain(tracos[1].d!);
+  });
+
+  it("a Nota de rodapé e a Quebra de página são desenhos do Apud, diferentes um do outro (R14g), e estão no documento", () => {
+    for (const nome of ["nota-de-rodape", "quebra-de-pagina"] as const) {
+      expect(FUNCOES[nome].traco).toBe(`desenhado:${nome}`);
+      for (const t of TRACOS[FUNCOES[nome].traco]) expect(visual).toContain(t.d!);
+    }
   });
 
   it("o desenho do Destravado e dos outros desenhados é o do documento", () => {
