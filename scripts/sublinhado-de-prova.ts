@@ -2,7 +2,7 @@
 // itálico e o sobrescrito. É o que os testes levam e trazem pelo .apud, pelo editor, pelo .docx e pelo Markdown
 // (src/documento/sublinhado.test.ts).
 
-import { adicionarAAbertura, documentoVazio, type Bloco, type BlocoDaAbertura, type Marca, type TrechoDeTexto } from "../src/documento/modelo";
+import { adicionarAAbertura, documentoVazio, type Abertura, type Bloco, type BlocoDaAbertura, type Marca, type TrechoDeTexto } from "../src/documento/modelo";
 import { listaDaAbertura } from "../src/forma/abertura-na-lista";
 import type { ModeloResolvido } from "../src/modelos/tipos";
 import { trabalhoNovo } from "../src/telas/trabalho";
@@ -64,10 +64,10 @@ const ABERTURA_SUBLINHADA: BlocoDaAbertura[] = [
 export function trabalhoSublinhado(modelo: ModeloResolvido): Trabalho {
   const dados = { ...documentoVazio().dados, tipo: "tcc" as const, titulo: "O traço embaixo das letras" };
   const novo = trabalhoNovo({ dados } as Parameters<typeof trabalhoNovo>[0], modelo, new Date("2026-12-23T12:00:00Z"));
-  const abertura = ABERTURA_SUBLINHADA.reduce((a, b) => {
+  const abertura = ABERTURA_SUBLINHADA.reduce<Abertura>((a, b) => {
     const com = adicionarAAbertura(a, b.tipo, "idioma" in b ? b.idioma : undefined);
     return { ...com, blocos: com.blocos.map((x) => (x.tipo === b.tipo ? b : x)) };
-  }, { blocos: [{ tipo: "folhaDeRosto" }, { tipo: "sumario" }] as BlocoDaAbertura[], guardados: [] as BlocoDaAbertura[], semIdentificacao: false });
+  }, { blocos: [{ tipo: "folhaDeRosto" }, { tipo: "sumario" }] as BlocoDaAbertura[], guardados: [], semIdentificacao: false });
   return {
     ...novo,
     documento: { ...novo.documento, imagens: [{ id: "ponto", formato: "png", dados: PNG, largura: 4, altura: 4 }], blocos: [...listaDaAbertura(abertura.blocos, modelo, "tcc"), ...TEXTO_SUBLINHADO] },
