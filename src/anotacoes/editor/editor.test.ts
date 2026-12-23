@@ -2,6 +2,8 @@
 // R15c: o que o editor entrega às anotações. O editor de verdade, com o teclado e a área de transferência, e a loja de verdade.
 // Cada caso olha as duas páginas: é na outra que um engano daqui aparece.
 
+import { Extension } from "@tiptap/core";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LojaDasAnotacoes } from "../guardada";
 import type { AnotacaoQueAparece, BlocoDaAnotacao, DonoDaPagina } from "../modelo";
@@ -435,5 +437,101 @@ describe("a letra que ainda se monta (os acentos do teclado)", () => {
     trocar(mesa, "É");
     mesa.fechar();
     expect(dizem(loja, obra)![1]).toBe("“É”");
+  });
+});
+
+// Achado pelo Projeto no PR 280, com muitos sorteios (`ao-acaso.test.ts`); aqui, passo a passo.
+describe("a página da obra que volta dizendo outra coisa", () => {
+  const abrirVazia = async () => {
+    const x = await duasPaginas([citacao("a1", "O trecho de antes")], ["a1"]);
+    return { x, ...abrirAsDuas(x) };
+  };
+
+  it("cada um fica com o seu texto, e o do trabalho passa a ser só dele", async () => {
+    const { x, doTrabalho: t } = await abrirVazia();
+    const copia = x.loja.atual()!.get(x.trabalho)!.blocos;
+    // A página da obra some, com o trabalho ainda ligado; e volta com outro texto no mesmo bloco.
+    x.loja.mudar((a) => ({ anotacoes: new Map([...a].filter(([c]) => c !== x.obra)), valor: null }));
+    x.loja.criarPagina(daObra("cndh"), [citacao("a1", "O trecho mudado")]);
+    expect(t.diz).toEqual(["“O trecho de antes”"]);
+    expect(x.loja.atual()!.get(x.trabalho)!.blocos[0]).toMatchObject({ codigo: copia[0].codigo, tipo: "citacao", soltaDe: "a1" });
+    expect(dizem(x.loja, paginaDe(x.loja, "cndh")!.codigo)).toEqual(["“O trecho mudado”"]);
+  });
+
+  it("dizendo o mesmo, continua ligada", async () => {
+    const { x, doTrabalho: t } = await abrirVazia();
+    x.loja.mudar((a) => ({ anotacoes: new Map([...a].filter(([c]) => c !== x.obra)), valor: null }));
+    x.loja.criarPagina(daObra("cndh"), [citacao("a1", "O trecho de antes")]);
+    expect(t.diz).toEqual(["→ “O trecho de antes”"]);
+  });
+
+  it("a que volta no trabalho por um Ctrl+Z, com a página da obra já apagada, não fica ligada ao nada", async () => {
+    const { x, doTrabalho: t } = await abrirVazia();
+    t.view.dispatch(tirarOsBlocos(t.editor.state, 0, 0));
+    x.loja.mudar((a) => ({ anotacoes: new Map([...a].filter(([c]) => c !== x.obra)), valor: null }));
+    t.desfazer();
+    expect(t.diz).toContain("“O trecho de antes”");
+    // A obra ganha uma página nova, sem ela: a do trabalho continua só dele.
+    const nova = x.loja.criarPagina(daObra("cndh"), [citacao("b1", "Outro trecho")])!.codigo;
+    expect(t.diz).toContain("“O trecho de antes”");
+    // E, se ela voltar à obra dizendo o mesmo, as duas se ligam de novo.
+    x.loja.mudarBlocos(nova, [citacao("b1", "Outro trecho"), citacao("a1", "O trecho de antes")]);
+    expect(t.diz).toContain("→ “O trecho de antes”");
+  });
+
+  it("também quando quem a traz é o “Desfazer” de apagar a página", async () => {
+    const { x, doTrabalho: t } = await abrirVazia();
+    const apagada = x.loja.apagarPagina(x.obra)!;
+    // Um Ctrl+Z no trabalho, nesse meio-tempo, trouxe a versão de antes.
+    x.loja.mudar((a) => {
+      const p = a.get(x.trabalho)!;
+      return { anotacoes: new Map(a).set(x.trabalho, { ...p, blocos: p.blocos.map((b) => (b.tipo === "aparece" ? { ...b, copia: { tipo: "citacao" as const, trecho: [{ texto: "Uma versão antiga" }] } } : b)) }), valor: null };
+    });
+    expect(apagada.desfazer()).toBe(true);
+    expect(t.diz).toEqual(["“Uma versão antiga”"]);
+    expect(dizem(x.loja, x.obra)).toEqual(["“O trecho de antes”"]);
+  });
+});
+
+describe("com a página toda selecionada e nada escrito nela", () => {
+  // Sem este limite, um erro aqui não falharia: ficaria rodando até acabar a memória.
+  const comLimite = () => {
+    let voltas = 0;
+    const appendTransaction = () => {
+      if (++voltas > 200) throw new Error("uma volta sem fim");
+      return null;
+    };
+    return Extension.create({ name: "limite", addProseMirrorPlugins: () => [new Plugin({ appendTransaction })] });
+  };
+  // Do começo da primeira linha ao fim da última, como com o mouse.
+  const selecionarTudo = (m: Mesa) => {
+    const { doc, tr } = m.editor.state;
+    m.view.dispatch(tr.setSelection(TextSelection.create(doc, 1, doc.content.size - 1)));
+  };
+  const vazia = async () => {
+    const loja = await disco().abrir();
+    const pagina = loja.criarPagina(daObra("cndh"), [texto("a1", "Uma ideia"), texto("a2", "")])!.codigo;
+    const m = new Mesa(loja, daObra("cndh"), pagina, { mais: [comLimite()] });
+    m.view.dispatch(m.editor.state.tr.delete(1, 1 + "Uma ideia".length));
+    selecionarTudo(m);
+    return m;
+  };
+
+  it("mudar o tipo de uma linha não congela, e os códigos ficam", async () => {
+    const m = await vazia();
+    m.view.dispatch(transformar(m.editor.state, 0, "titulo")!);
+    expect(m.editor.state.doc.firstChild!.attrs.tipo).toBe("titulo");
+    expect(m.codigos).toEqual(["a1", "a2"]);
+  });
+
+  it("um Ctrl+Z que deixa a página sem texto também não", async () => {
+    const loja = await disco().abrir();
+    const pagina = loja.criarPagina(daObra("cndh"), [texto("a1", ""), texto("a2", "")])!.codigo;
+    const m = new Mesa(loja, daObra("cndh"), pagina, { mais: [comLimite()] });
+    m.view.dispatch(m.editor.state.tr.insertText("abc", 1));
+    selecionarTudo(m);
+    m.desfazer();
+    expect(m.editor.state.doc.textContent).toBe("");
+    expect(m.codigos).toEqual(["a1", "a2"]);
   });
 });

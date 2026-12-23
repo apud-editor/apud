@@ -167,8 +167,6 @@ export function comBlocos(a: Anotacoes, codigo: string, entregues: readonly Bloc
     dela ??= criarPagina(saida, { tipo: "obra", obra }, agora).pagina;
     const naObra: BlocoProprio = { codigo: naObraCom, ...conteudoDo(conteudo) };
     por(dela, porNoFim(dela.blocos, naObra));
-    // Os outros trabalhos que a mostravam se ligam de novo, se ninguém mexeu neles.
-    nasOutras((o) => (proprio(o) && o.soltaDe === naObraCom && dizemOMesmo(o, naObra) ? { codigo: o.codigo, tipo: "aparece", anotacao: naObraCom, obra, copia: conteudoDo(naObra) } : o));
     return { codigo: b.codigo, tipo: "aparece", anotacao: naObraCom, obra, copia: conteudoDo(conteudo) };
   };
 
@@ -209,16 +207,18 @@ export function comBlocos(a: Anotacoes, codigo: string, entregues: readonly Bloc
         mudarDeObra(mora, b.obra);
         mora = ondeMora(saida, b.anotacao)!;
       }
+      // Voltou para a obra nesta mesma mudança, dizendo outra coisa: a daqui fica só daqui.
+      if (mora && !dizemOMesmo(mora.bloco, b.copia) && !ondeMora(a, b.anotacao)) return soltar(b);
       if (mora) return { ...b, obra: mora.pagina.dono.tipo === "obra" ? mora.pagina.dono.obra : b.obra, copia: conteudoDo(mora.bloco) };
       if (voltam(b.anotacao) && !semAbrir(b.obra.codigo)) {
         if (!citacaoVazia(b.copia)) return levarParaAObra(b, b.copia, b.anotacao);
         return { codigo: b.codigo, ...conteudoDo(b.copia), obra: b.obra };
       }
       // A anotação não está mais lá: o que se escreve aqui fica só aqui, e a página da obra, se voltar, não passa por cima.
-      // O mesmo com a que volta para cá (um Ctrl+Z) depois de apagada na obra.
+      // O mesmo com a que volta para cá (um Ctrl+Z) depois de apagada na obra: se um dia ela voltar lá, liga-se de novo.
       const era = antes.get(b.codigo);
       const jaEstava = era?.tipo === "aparece" && era.anotacao === b.anotacao;
-      return mudouAqui(b) || (!jaEstava && paginaDaObra(saida, b.obra.codigo, deHoje) && !semAbrir(b.obra.codigo)) ? soltar(b) : b;
+      return mudouAqui(b) || (!jaEstava && !semAbrir(b.obra.codigo)) ? soltar(b) : b;
     }
 
     // Só as que ainda não moram na obra: novas, as que ganharam a obra agora, e as que esperavam a página dela abrir. Sem
@@ -249,20 +249,33 @@ export function comBlocos(a: Anotacoes, codigo: string, entregues: readonly Bloc
       if (!proprio(b)) nasOutras((o) => (o.tipo === "aparece" && o.anotacao === era.codigo ? soltar(o) : o));
       else if (!proprio(era) || !dizemOMesmo(era, b)) espalhar(b.codigo, b);
     }
-    // Voltou para cá (um "Desfazer", ou recortar e colar): os que a mostravam se ligam de novo, se ninguém mexeu neles.
-    // Uma citação que diz ser de outra obra não: nos trabalhos, ela continua dizendo de qual.
-    if (daObra) {
-      const voltaram = new Map(novos.filter((b): b is BlocoProprio => proprio(b) && !b.obra && !antes.has(b.codigo)).map((b) => [b.codigo, b]));
-      if (voltaram.size) {
-        nasOutras((o) => {
-          const b = proprio(o) && o.soltaDe ? voltaram.get(o.soltaDe) : undefined;
-          return b && proprio(o) && dizemOMesmo(o, b) ? { codigo: o.codigo, tipo: "aparece", anotacao: b.codigo, obra: daObra, copia: conteudoDo(b) } : o;
-        });
-      }
-    }
   }
   por(pagina, novos);
-  return saida;
+  return comAsQueVoltaram(a, saida);
+}
+
+/**
+ * Anotações que não estavam em nenhuma obra e agora estão: recortar e colar, um Ctrl+Z, o "Desfazer" de apagar a página. Os
+ * trabalhos que dizem o mesmo se ligam a elas de novo. O que diz outra coisa fica com o texto dele, só dele: nenhum dos dois
+ * pode sumir. Uma citação que diz ser de outra obra não liga ninguém: nos trabalhos, ela continua dizendo de qual.
+ */
+export function comAsQueVoltaram(antes: Anotacoes, depois: Anotacoes): Anotacoes {
+  const voltaram = new Map<string, { bloco: BlocoProprio; dono: DonoDaPagina }>();
+  for (const p of depois.values()) {
+    const era = antes.get(p.codigo);
+    if (p === era || p.dono.tipo === "trabalho") continue;
+    const tinha = new Set(era?.blocos.map((b) => b.codigo));
+    for (const b of p.blocos) if (proprio(b) && !tinha.has(b.codigo) && !ondeMora(antes, b.codigo)) voltaram.set(b.codigo, { bloco: b, dono: p.dono });
+  }
+  if (!voltaram.size) return depois;
+  return trocarBlocos(depois, (b, p) => {
+    if (p.dono.tipo !== "trabalho" || b.tipo === "divisoria") return b;
+    const la = voltaram.get((b.tipo === "aparece" ? b.anotacao : b.soltaDe) ?? "");
+    if (!la) return b;
+    if (b.tipo === "aparece") return dizemOMesmo(b.copia, la.bloco) ? b : soltar(b);
+    if (la.dono.tipo !== "obra" || la.bloco.obra || !dizemOMesmo(b, la.bloco)) return b;
+    return { codigo: b.codigo, tipo: "aparece", anotacao: la.bloco.codigo, obra: la.dono.obra, copia: conteudoDo(la.bloco) };
+  });
 }
 
 /** O bloco entra no fim, antes das linhas vazias em que a pessoa escreve. */

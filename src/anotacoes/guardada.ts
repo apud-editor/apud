@@ -26,6 +26,7 @@ import { SEM_ETIQUETAS, type Anotacoes, type BlocoDaAnotacao, type DonoDaPagina,
 import {
   comAPastaRenomeada,
   comAsCopiasCertas,
+  comAsQueVoltaram,
   comBlocos,
   comObrasJuntadas,
   comOsNomesDaBiblioteca,
@@ -367,7 +368,9 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     semEla.delete(codigo);
     escondidas = semEla;
     // Para o disco nada mudou: ela só esteve fora da vista.
+    const antes = paginas;
     paginas = new Map(paginas).set(codigo, pagina);
+    aplicar({ paginas: comAsQueVoltaram(antes, paginas) }, { separadas: true });
     const dona = (d: DonoDaPagina) => (d.tipo === "obra" ? `obra ${deHoje(d.obra.codigo)}` : d.tipo === "trabalho" ? `trabalho ${d.criadoEm} ${d.arquivo}` : null);
     const dela = dona(pagina.dono);
     for (const p of [...paginas.values()]) if (dela && p.codigo !== codigo && dona(p.dono) === dela) aplicar({ paginas: juntarPaginas(paginas, p.codigo, codigo, quando).anotacoes });

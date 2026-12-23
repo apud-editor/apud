@@ -12,6 +12,7 @@ import { conteudoDo } from "../mudancas";
 import { blocosDeCima } from "./codigos";
 import { porOQueALojaDiz } from "./comandos";
 import { blocosDoDoc, linhaVazia, noDoBloco } from "./conversao";
+import { doHistorico } from "./historico";
 
 /** O que a loja devolve. As outras partes do editor não respondem a isto como a algo que a pessoa fez. */
 export const DA_LOJA = "daLoja";
@@ -140,9 +141,7 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
         for (const t of transacoes) {
           const recortadas = t.getMeta(RECORTADAS) as ReadonlySet<string> | undefined;
           if (recortadas?.size) como.recortadas = recortadas;
-          // O Ctrl+Z (e não o de refazer), como o plugin do histórico o marca.
-          const historico = t.getMeta("history$") as { redo?: boolean } | undefined;
-          if (historico && !historico.redo) como.desfazendo = true;
+          if (doHistorico(t) === "desfazer") como.desfazendo = true;
         }
         loja.mudarBlocos(codigo, blocosDoDoc(doc, (c) => guardados.has(c)), como);
       }

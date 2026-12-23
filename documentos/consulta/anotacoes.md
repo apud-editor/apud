@@ -44,7 +44,7 @@ A anotação de uma obra mora na página da obra. A página do trabalho guarda u
 | Muda o trecho, a página ou o comentário em qualquer dos lugares | Muda em todos |
 | Escreve, na página do trabalho, uma citação que diz de que obra é | Ela entra no fim da página da obra (criada, se não existir), e aqui passa a aparecer |
 | Tira da página do trabalho | A da obra não muda |
-| Apaga na página da obra | Nos trabalhos ela fica, e passa a ser só de cada um (`soltaDe` guarda de onde veio). Se o bloco voltar à obra dizendo o mesmo, liga-se de novo |
+| Apaga na página da obra | Nos trabalhos ela fica, e passa a ser só de cada um (`soltaDe` guarda de onde veio). Se o bloco voltar à obra dizendo o mesmo, liga-se de novo. Se um trabalho ainda ligado disser outra coisa, ele fica com o texto dele, só dele (`comAsQueVoltaram`): nenhum dos dois some |
 | Muda no trabalho enquanto a página da obra falta | Passa a ser só daquele trabalho |
 
 Para pôr uma anotação da obra num trabalho, a tela usa `blocoQueAparece` (`mudancas.ts`).
@@ -63,10 +63,11 @@ A R15d (a coluna e o "@" no editor de trabalhos) e a R15e (o pop-up) escrevem na
 
 - **Entregar na hora,** a cada mudança. Se gravar pesar, quem espera é a loja: ela junta as teclas de 0,4 s (no máximo 2 s), e fechar o programa não espera por isso.
 - **O que muda em mais de uma página é um `mudar` só,** e não duas chamadas.
-- **O Ctrl+Z é de cada página** e começa vazio ao trocar de página. O que veio de fora não entra nele.
+- **O Ctrl+Z é de cada página** e começa vazio ao trocar de página. O que veio de fora não entra nele. É o `HistoricoDaPagina` (`historico.ts`), e não o do TipTap: um acerto que o editor faz logo depois de um Ctrl+Z (`appendTransaction`) tem de contar para os passos que faltam desfazer, e um passo que não dá mais para desfazer é pulado.
+- **O editor nasce de `opcoesDoEditor` (`criar.ts`),** que desliga a limpeza automática do TipTap. Com ela, uma página só de linhas vazias, toda selecionada, congela o programa.
 - **A página nasce com a primeira letra** (`criarPagina` com os blocos), e não quando se abre.
 - **Copiar e recortar** levam os blocos com o código num atributo do HTML. Recortada, a anotação é a mesma ao colar; copiada, é outra. Fora daqui, sai texto comum.
-- O teste `src/anotacoes/editor/ao-acaso.test.ts` digita, cola, move, apaga e desfaz ao acaso em duas páginas ligadas. Uma tela nova que escreva entra nele.
+- O teste `src/anotacoes/editor/ao-acaso.test.ts` digita, cola, move, apaga e desfaz ao acaso, com uma página aberta ou com duas ligadas (o sorteio é de `ao-acaso.ts`). Antes de um PR que mexa na ligação, vale rodar uma vez 500 sorteios em cada arranjo: os erros raros só apareceram assim. Uma tela nova que escreva entra nele.
 
 ## As etiquetas
 São da obra, e não da página. O arquivo guarda a lista (código e nome) e os códigos das de cada obra. "Método" e "método" são a mesma; "Metodo", sem acento, é outra. Um nome tem até 40 letras. Renomear para o nome de outra junta as duas. As contas estão em `etiquetas.ts`.

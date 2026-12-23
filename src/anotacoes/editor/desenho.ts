@@ -11,6 +11,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { iconeEmHtml } from "../../pecas/icone-em-html";
 import { blocosDeCima } from "./codigos";
 import { blocoDoCursor } from "./comandos";
+import { doHistorico } from "./historico";
 
 /** O que a linha de uma citação diz. */
 export interface LinhaDaCitacao {
@@ -175,7 +176,7 @@ export function criarODesenho(opcoes: OpcoesDoDesenho) {
               const editando = p?.editando !== undefined ? p.editando : antes.editando;
               const gatilho = acharOGatilho(estado, opcoes.comArroba);
               // Um Ctrl+Z que traz o "@" de volta desfaz o que se escolheu: a lista não abre de novo por cima.
-              const calado = !!gatilho && (!!p?.calar || antes.calado || !!tr.getMeta("history$"));
+              const calado = !!gatilho && (!!p?.calar || antes.calado || !!doHistorico(tr));
               return { editando, gatilho: calado ? null : gatilho, calado, desenho: desenhar(estado, editando) };
             },
           },

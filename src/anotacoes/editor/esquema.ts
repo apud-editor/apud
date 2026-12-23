@@ -8,10 +8,10 @@
 // Todos levam o `codigo` e, quando a anotação mora na página de uma obra, a `anotacao` e a `obra` (`aparece`, em modelo.ts).
 
 import { Extension, Mark, Node } from "@tiptap/core";
-import { UndoRedo } from "@tiptap/extensions";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { iconeEmHtml } from "../../pecas/icone-em-html";
 import { CORES_DO_MARCA_TEXTO, type CorDoMarcaTexto } from "../modelo";
+import { HistoricoDaPagina } from "./historico";
 
 /** Os atributos que nunca vão para o HTML: o que se copia leva os blocos à parte (area-de-transferencia.ts). */
 const guardado = (padrao: unknown = null) => ({ default: padrao, rendered: false, keepOnSplit: false });
@@ -168,4 +168,4 @@ const MarcaTexto = Mark.create({
 });
 
 /** O texto e as marcas, sem o que cada tela liga em volta. */
-export const EXTENSOES_DO_TEXTO: Extension[] = [Documento, Letras, Quebra, Linha, Citacao, Trecho, Comentario, Divisoria, Negrito, Italico, Sublinhado, Riscado, MarcaTexto, UndoRedo] as unknown as Extension[];
+export const EXTENSOES_DO_TEXTO: Extension[] = [Documento, Letras, Quebra, Linha, Citacao, Trecho, Comentario, Divisoria, Negrito, Italico, Sublinhado, Riscado, MarcaTexto, HistoricoDaPagina] as unknown as Extension[];
