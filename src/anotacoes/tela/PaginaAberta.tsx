@@ -37,10 +37,12 @@ interface Props {
   aoAdicionar: (obra: string, t: LinhaDoPainel) => void;
   aoLigar: (obra: string) => void;
   aoApagar: () => void;
+  /** Abre o pop-up que fica por cima do PDF, já nesta página (R15e). */
+  aoAnotarLendo: () => void;
   ref?: Ref<ControleDaPagina>;
 }
 
-export function PaginaAberta({ dados, dono, pagina, rolagemInicial = 0, aoNascer, aoAbrirPagina, aoAbrirATrabalho, aoVerNaBiblioteca, aoIrAoTrabalho, aoEditarAObra, aoAdicionar, aoLigar, aoApagar, ref }: Props) {
+export function PaginaAberta({ dados, dono, pagina, rolagemInicial = 0, aoNascer, aoAbrirPagina, aoAbrirATrabalho, aoVerNaBiblioteca, aoIrAoTrabalho, aoEditarAObra, aoAdicionar, aoLigar, aoApagar, aoAnotarLendo, ref }: Props) {
   const rolo = useRef<HTMLDivElement>(null);
   const nomeNoTexto = useRef<HTMLElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
@@ -154,6 +156,9 @@ export function PaginaAberta({ dados, dono, pagina, rolagemInicial = 0, aoNascer
           valor={soCitacoes ? "citacoes" : "tudo"}
           aoMudar={(v) => setSoCitacoes(v === "citacoes")}
         />
+        <Botao altura={32} icone="anotar-lendo" onClick={aoAnotarLendo}>
+          Anotar lendo
+        </Botao>
         {daBiblioteca ? <BotaoDeIcone nome="Ver na Biblioteca" icone="referencias" altura={32} onClick={() => aoVerNaBiblioteca(daBiblioteca.codigo)} /> : null}
         {trabalho?.trabalho ? <BotaoDeIcone nome="Abrir o trabalho" icone="trabalho" altura={32} onClick={() => aoIrAoTrabalho(trabalho.arquivo)} /> : null}
         <BotaoDeIcone ref={mais} nome="Mais opções da página" icone="mais" altura={32} aria-haspopup="menu" aria-expanded={menu !== null} ligado={menu !== null} onClick={() => setMenu((m) => (m ? null : "opcoes"))} />

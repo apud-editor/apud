@@ -5,9 +5,10 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
+mod anotar_lendo;
 mod atualizacao;
 
-use apud_arquivos::{AGravar, Anotacoes, Lote, ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
+use apud_arquivos::{AGravar, Anotacoes, Lote, ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas, pode_chamar, JANELA_PRINCIPAL};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -421,7 +422,7 @@ struct AnotacoesAGravar {
 /// Só a janela principal grava as anotações: a outra (R15e) manda para ela o que mudou. Duas janelas, cada uma com a sua
 /// memória, gravariam uma por cima da outra.
 fn so_a_janela_principal(janela: &tauri::WebviewWindow) -> Result<(), String> {
-    (janela.label() == "main").then_some(()).ok_or_else(|| "só a janela principal grava as anotações".to_string())
+    (janela.label() == JANELA_PRINCIPAL).then_some(()).ok_or_else(|| "só a janela principal grava as anotações".to_string())
 }
 
 #[tauri::command]
@@ -1044,6 +1045,19 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&saida).into_owned()
 }
 
+/// A barreira dos comandos (R15e): cada janela só chama os dela. As permissões do Tauri (`capabilities/`) não valem para os
+/// comandos do próprio programa. A regra e o teste moram em apud-arquivos (`janelas.rs`).
+fn so_o_que_a_janela_pode(comandos: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    move |chamada| {
+        if !pode_chamar(chamada.message.webview_ref().label(), chamada.message.command()) {
+            let recusa = format!("esta janela não pode chamar {}", chamada.message.command());
+            chamada.resolver.reject(recusa);
+            return true;
+        }
+        comandos(chamada)
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1052,11 +1066,7 @@ pub fn run() {
         // Com dois cliques num .apud e o Apud já aberto (W25), o pedido vem por aqui: a janela vem para a frente e a
         // interface abre o trabalho (salvando antes o que estava aberto).
         .plugin(tauri_plugin_single_instance::init(|app, argumentos, pasta| {
-            if let Some(janela) = app.get_webview_window("main") {
-                let _ = janela.unminimize();
-                let _ = janela.show();
-                let _ = janela.set_focus();
-            }
+            anotar_lendo::trazer_a_principal(app);
             if let Some(caminho) = trabalho_pedido(&argumentos, Some(Path::new(&pasta))) {
                 if let Some(e) = app.try_state::<Estado>() {
                     *e.pedido.lock().unwrap_or_else(|e| e.into_inner()) = Some(caminho);
@@ -1070,6 +1080,9 @@ pub fn run() {
         // Procura, baixa e instala a versão nova (R12c): só pelos comandos de atualizacao.rs.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(atualizacao::Atualizacao::default())
+        .manage(anotar_lendo::PopUp::default())
+        // O pop-up "Anotar lendo" (R15e) fecha junto com a janela principal, por qualquer caminho.
+        .on_window_event(anotar_lendo::ao_acontecer)
         .setup(|app| {
             // A pasta dos trabalhos: no Windows, Documentos\Apud. Os outros lugares saem dela (R3g-3).
             // Se a pessoa trocou a pasta nas Preferências (R6h), a escolhida, guardada na pasta de configuração do programa.
@@ -1103,7 +1116,12 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(so_o_que_a_janela_pode(tauri::generate_handler![
+            anotar_lendo::abrir_anotar_lendo,
+            anotar_lendo::arrumar_anotar_lendo,
+            anotar_lendo::arrastar_anotar_lendo,
+            anotar_lendo::fechar_anotar_lendo,
+            anotar_lendo::mostrar_o_programa,
             atualizacao::recebe_versoes_de_teste,
             atualizacao::procurar_atualizacao,
             atualizacao::baixar_atualizacao,
@@ -1166,7 +1184,7 @@ pub fn run() {
             trabalho_pedido_ao_abrir,
             ler_trabalho_de_fora,
             ler_pagina
-        ])
+        ]))
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Apud Editor");
 }

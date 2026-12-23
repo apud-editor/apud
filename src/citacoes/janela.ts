@@ -8,6 +8,7 @@
 
 import { conferirCitacao } from "../arquivos/formato";
 import type { Citacao, CitacaoAMao, FormaDoAutorNoTexto, Localizador, ObraCitada } from "../documento/modelo";
+import { TEMPO } from "./localizador";
 
 /** O que a pessoa está citando. */
 export type OQueSeCita =
@@ -19,9 +20,6 @@ export type OQueSeCita =
   | "fala";
 
 export type OndeNaObra = "pagina" | "tempo" | "outro";
-
-/** O tempo de um vídeo ou áudio: 1:56, 0:04, 1:02:30, ou um trecho, 1:56-2:10. */
-export const TEMPO = /^\d{1,2}(:[0-5]\d){1,2}(\s*[-–]\s*\d{1,2}(:[0-5]\d){1,2})?$/;
 
 /** Uma obra na janela. */
 export interface ObraNoFormulario {

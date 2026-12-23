@@ -48,6 +48,7 @@ const TELAS_REFEITAS = [
   "abertura-adicionar.css",
   "afiliacoes.css",
   "anotacoes.css",
+  "anotar-lendo.css",
   "movimentos.css",
   "area-de-clique.css",
 ];

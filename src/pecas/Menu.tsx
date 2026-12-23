@@ -127,6 +127,8 @@ export type PropsDoMenu = {
   busca?: {
     rotulo: string;
     dica?: string;
+    /** Sem nenhuma linha com o que se escreveu; antes de escrever, nada é dito (R15e). */
+    semNada?: string;
     /** A linha que depende do que se escreveu ("Criar “nome”"; R15g), depois das outras. Escolhê-la limpa a busca. */
     criar?: (texto: string) => ItemDoMenu | null;
   };
@@ -507,9 +509,9 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
       ) : null}
       {painel && itens.length === 0 ? null : (
       <div className="ap-menu__lista" role={painel ? "group" : papel === "lista" ? "listbox" : "menu"} id={painel ? undefined : id} aria-label={rotulo}>
-        {visiveis.length === 0 ? (
+        {visiveis.length === 0 && (texto.trim() || !busca?.semNada) ? (
           <div className="ap-menu__nada" role="presentation">
-            Nada encontrado
+            {busca?.semNada ?? "Nada encontrado"}
           </div>
         ) : null}
         {visiveis.map(desenhar)}

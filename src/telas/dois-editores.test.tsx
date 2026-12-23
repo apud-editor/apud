@@ -275,6 +275,55 @@ describe("a coluna Anotações", () => {
   });
 });
 
+describe("o pop-up “Anotar lendo” (R15e)", () => {
+  const ligar = async () => {
+    const { atenderOPopUp } = await import("../anotacoes/lendo/principal");
+    const { canalDeTeste } = await import("../anotacoes/lendo/canal");
+    const { abrirOCorreio } = await import("../anotacoes/lendo/conversa");
+    const canais = canalDeTeste();
+    vi.spyOn(window, "open").mockReturnValue(null);
+    const parar = atenderOPopUp(undefined, canais.principal);
+    const correio = abrirOCorreio(canais["pop-up"], {});
+    return { correio, abertura: async () => (await correio.perguntar("ola", { rascunhos: [] })).abertura, parar: () => (parar(), correio.desligar(), vi.restoreAllMocks()) };
+  };
+  const artigo = () => ({ arquivo: e.trabalhos.artigo.arquivo, criadoEm: e.trabalhos.artigo.trabalho.criadoEm, nome: e.trabalhos.artigo.trabalho.nome });
+
+  it("na coluna, à esquerda do ✕, abre no que ela mostra: o trabalho ou a obra, sempre com o trabalho", async () => {
+    await abrir();
+    const l = await ligar();
+    await abrirAColuna();
+    const nomes = todos(".an-coluna button").map(nome);
+    expect(nomes.indexOf("Fechar as Anotações")).toBe(nomes.indexOf("Anotar lendo") + 1);
+    await m.clicar(botao("Anotar lendo", ".an-coluna"));
+    expect(await l.abertura()).toEqual({ alvo: { tipo: "trabalho", trabalho: artigo() }, trabalho: artigo() });
+    await irPara(/^IEU/);
+    await m.clicar(botao("Anotar lendo", ".an-coluna"));
+    expect(await l.abertura()).toMatchObject({ alvo: { tipo: "obra", obra: { codigo: e.obra("ieu").codigo } }, trabalho: artigo() });
+    l.parar();
+  });
+  it("vinte seguidas, com a coluna aberta e alguém escrevendo nela: as vinte entram uma vez, nada some e o trabalho não muda", async () => {
+    await abrir();
+    const l = await ligar();
+    await abrirAColuna();
+    await act(async () => void (daColuna().commands.setTextSelection(daColuna().state.doc.content.size), daColuna().view.focus()));
+    const [antes, doTrabalho] = [pagina("p-artigo").blocos.map((b) => b.codigo), texto()];
+    for (let i = 0; i < 20; i++) {
+      const indo = l.correio.perguntar("salvar", { anotacao: { codigo: `a-v${i}`, alvo: { tipo: "obra", obra: e.obra("ieu") }, tipo: "citacao", texto: [{ texto: `Trecho ${i}.` }], tambemEm: artigo() }, abrir: false });
+      await escrever(daColuna(), "z");
+      await act(async () => void (await indo));
+    }
+    await calma(20);
+    const depois = pagina("p-artigo").blocos;
+    expect(antes.filter((c) => !depois.some((b) => b.codigo === c))).toEqual([]);
+    expect(depois.filter((b) => b.tipo === "aparece" && b.anotacao.startsWith("a-v"))).toHaveLength(20);
+    expect(pagina("p-ieu").blocos.filter((b) => b.codigo.startsWith("a-v"))).toHaveLength(20);
+    expect(daColuna().getText()).toContain("z".repeat(20));
+    for (let i = 0; i < 20; i++) expect(daColuna().getText().split(`Trecho ${i}.`)).toHaveLength(2);
+    expect(texto()).toEqual(doTrabalho);
+    l.parar();
+  });
+});
+
 describe("“Usar no texto”", () => {
   it("entra onde o cursor estava, com o foco no texto; um Ctrl+Z desfaz, e a anotação não muda; depois, “No texto” e “Usar de novo”", async () => {
     await abrir();

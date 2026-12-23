@@ -19,6 +19,7 @@ import { blocoDoNo, noDoBloco, textoDoNo } from "../editor/conversao";
 import { opcoesDoEditor } from "../editor/criar";
 import { criarODesenho, editarALinha, realcar, refazerODesenho, type LinhaDaCitacao } from "../editor/desenho";
 import { ligarALoja, type Ligacao } from "../editor/ligacao";
+import { ouvirAsQueChegam } from "../lendo/principal";
 import type { BlocoDaAnotacao, CitacaoAnotada, DonoDaPagina, ObraDaAnotacao } from "../modelo";
 import { comAnotacaoNoTrabalho, ondeMora, semAnotacaoNoTrabalho } from "../mudancas";
 import { letrasDoTrecho } from "../usar";
@@ -229,6 +230,23 @@ export function EditorDeBlocos({ dados, dono, pagina, soCitacoes, rolo, aoNascer
       desfazer: () => void editor.commands.undo(),
       refazer: () => void editor.commands.redo(),
     }),
+    [editor],
+  );
+
+  // O que o pop-up "Anotar lendo" acabou de guardar aparece com o contorno. Se a pessoa está nesta janela, a página não rola
+  // sozinha. No quadro seguinte: a página que estava vazia só então aparece.
+  useEffect(
+    () =>
+      ouvirAsQueChegam((codigo) =>
+        requestAnimationFrame(() => {
+          if (editor.isDestroyed) return;
+          const b = blocosDeCima(editor.state.doc).find(({ no }) => no.attrs.codigo === codigo || no.attrs.anotacao === codigo);
+          if (b && document.hasFocus()) realcar(editor.view, b.no.attrs.codigo as string);
+          else if (b) mostrar(codigo);
+        }),
+      ),
+    // `mostrar` só lê o editor
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [editor],
   );
 

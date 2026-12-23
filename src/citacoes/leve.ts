@@ -19,31 +19,11 @@
 import { conferirCitacao } from "../arquivos/formato";
 import { obrasDaCitacao, type Citacao, type FormaDoAutorNoTexto, type Localizador, type ObraCitada, type Referencia } from "../documento/modelo";
 import { temNomeConhecido } from "./nome-completo";
-import { localizadorDoTexto } from "./rapida";
+import { lerLocalizador, localizadorDoTexto, textoDoLocalizador } from "./localizador";
+
+export { lerLocalizador, textoDoLocalizador };
 
 export type Resultado = { ok: true; citacao: Citacao } | { ok: false; mensagem: string };
-
-// ---------------------------------------------------------------------------
-// O localizador como texto: "15", "4-5", "1:56", "cap. 3"
-
-/** O localizador como a pessoa o escreveria no campo da janelinha ("" quando não há). */
-export function textoDoLocalizador(l?: Localizador): string {
-  if (!l) return "";
-  if (l.tipo === "pagina") return l.valor;
-  // O tempo do vídeo ou áudio é um localizador sem tipo.
-  return l.rotulo.trim() ? `${l.rotulo} ${l.valor}` : l.valor;
-}
-
-export type LeituraDoLocalizador = { ok: true; localizador?: Localizador } | { ok: false; mensagem: string };
-
-/** Lê o campo: vazio tira o localizador; o resto precisa ser uma página, um tempo ou "tipo número". */
-export function lerLocalizador(texto: string): LeituraDoLocalizador {
-  const t = texto.trim();
-  if (!t) return { ok: true };
-  const l = localizadorDoTexto(t);
-  if (!l) return { ok: false, mensagem: `Não entendi “${t}”. Escreva a página (15 ou 4-5), o tempo (1:56) ou o tipo e o número (cap. 3).` };
-  return { ok: true, localizador: l };
-}
 
 // ---------------------------------------------------------------------------
 // Mexer nas obras de uma citação

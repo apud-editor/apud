@@ -19,6 +19,7 @@ import { MARCA_DO_FECHAR, MARCA_DO_FOCO_DA_PECA } from "../../telas/foco-na-peca
 import { MARCA_DO_ESC } from "../../telas/foco-dos-paineis";
 import { codigoDeHoje } from "../contas";
 import { nadaEscrito } from "../editor/ligacao";
+import { abrirAnotarLendo } from "../lendo/principal";
 import { novoCodigo, type DonoDaPagina, type ObraDaAnotacao } from "../modelo";
 import { blocoQueAparece } from "../mudancas";
 import { letrasDoTrecho, obrasAoAlcance, textoNoTrabalho, trechoParaUsar, trechosDaPagina, type TrabalhoAberto } from "../usar";
@@ -36,7 +37,7 @@ type Pagina = { tipo: "trabalho" } | { tipo: "obra"; obra: ObraDaAnotacao };
 export type AnotacaoNaoSalva = RascunhoDaAnotacao & { pagina: Pagina };
 
 /** O que a tela do trabalho pede à coluna: a página de uma obra (o ⋯ das Referências) ou a anotação que ficou sem salvar. */
-export type PedidoDaColuna = { n: number } & ({ tipo: "obra"; obra: ObraDaAnotacao } | { tipo: "continuar"; rascunho: AnotacaoNaoSalva });
+export type PedidoDaColuna = { n: number } & ({ tipo: "trabalho" } | { tipo: "obra"; obra: ObraDaAnotacao } | { tipo: "continuar"; rascunho: AnotacaoNaoSalva });
 
 interface Props {
   fontes?: Fontes;
@@ -71,6 +72,14 @@ function retomar(chave: string): AnotacaoNaoSalva | undefined {
 export function esquecerAColuna() {
   ultimas.clear();
   rascunhos.clear();
+}
+
+/** Abre o pop-up "Anotar lendo" na página que a coluna mostra; sem ela, a pessoa escolhe a obra. O trabalho vai junto: o "Também em"
+ * já vem com ele (R15e). */
+export function anotarLendoNoTrabalho(t: TrabalhoAberto, colunaAberta: boolean) {
+  const trabalho = { arquivo: t.arquivo, criadoEm: t.criadoEm, nome: t.nome };
+  const onde = colunaAberta ? ultimas.get(chaveDoTrabalho(t)) : undefined;
+  void abrirAnotarLendo({ alvo: !onde ? null : onde.tipo === "obra" ? { tipo: "obra", obra: onde.obra } : { tipo: "trabalho", trabalho }, trabalho });
 }
 
 const mesma = (a: Pagina, b: Pagina, deHoje: (c: string) => string) => (a.tipo === "obra" ? b.tipo === "obra" && deHoje(a.obra.codigo) === deHoje(b.obra.codigo) : b.tipo === "trabalho");
@@ -110,7 +119,7 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
   const [ficou] = useState(() => (pedido ? undefined : rascunhos.get(chave)?.r));
   if (pronta && ((pedido && pedido.n !== atendido) || !aberta)) {
     const rascunho = pedido ? (pedido.tipo === "continuar" ? pedido.rascunho : undefined) : ficou;
-    atual = { pagina: pedido?.tipo === "obra" ? { tipo: "obra", obra: pedido.obra } : (rascunho?.pagina ?? deEntrada()), vez: (aberta?.vez ?? 0) + 1 };
+    atual = { pagina: pedido?.tipo === "obra" ? { tipo: "obra", obra: pedido.obra } : pedido?.tipo === "trabalho" ? { tipo: "trabalho" } : (rascunho?.pagina ?? deEntrada()), vez: (aberta?.vez ?? 0) + 1 };
     setAberta(atual);
     if (pedido) setAtendido(pedido.n);
     if (rascunho) setNova({ inicial: rascunho });
@@ -142,7 +151,12 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
   const doEditor = useRef<{ vez: number; pagina: string | null }>({ vez: 0, pagina: null });
   if (atual && alvo && doEditor.current.vez !== atual.vez) doEditor.current = { vez: atual.vez, pagina: pagina?.codigo ?? null };
   useLayoutEffect(() => {
-    if (pagina && doEditor.current.pagina !== pagina.codigo) setAberta((a) => a && { ...a, vez: a.vez + 1 });
+    if (!pagina || doEditor.current.pagina === pagina.codigo) return;
+    // A que nasceu pelo pop-up "Anotar lendo" (R15e): o editor passa a ser dela, sem tirar o cursor do lugar.
+    if (doEditor.current.pagina === null && texto.current) {
+      doEditor.current.pagina = pagina.codigo;
+      texto.current.adotar(pagina.codigo);
+    } else setAberta((a) => a && { ...a, vez: a.vez + 1 });
   }, [pagina]);
 
   // ---- a anotação que se escreve ------------------------------------------------------------------------------------------
@@ -321,6 +335,7 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
           </span>
         ) : null}
         <span className="ob-g-resto" />
+        <BotaoDeIcone nome="Anotar lendo" icone="anotar-lendo" altura={28} onClick={() => anotarLendoNoTrabalho(trabalho, true)} />
         <BotaoDeIcone nome="Fechar as Anotações" icone="fechar" altura={28} {...{ [MARCA_DO_FECHAR]: "" }} onClick={aoFechar} />
       </div>
       {estado?.tipo === "indisponivel" ? (

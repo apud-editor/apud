@@ -13,6 +13,11 @@ it.each([["as duas", 10], ["só o trabalho", 6], ["só a obra", 6]] as const)("c
   for (let semente = 1; semente <= sementes; semente++) await aoAcaso(semente, 200, arranjo, true);
 });
 
+// Com o pop-up "Anotar lendo" salvando e desfazendo no meio (R15e).
+it.each([["as duas", 10], ["só o trabalho", 6], ["só a obra", 6]] as const)("com o pop-up, %s", async (arranjo, sementes) => {
+  for (let semente = 1; semente <= sementes; semente++) await aoAcaso(semente, 200, arranjo, true, true);
+});
+
 // Os que o Projeto achou com mais sorteios (PR 280).
 it("o Ctrl+Z não trava com a mesma anotação duas vezes na página", () => aoAcaso(5459, 200, "só o trabalho"));
 it("nem com as duas páginas abertas", () => aoAcaso(1089, 300, "as duas"));

@@ -16,6 +16,8 @@ import { bibliotecaDaPessoa } from "../biblioteca/guardada";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import { TelaBiblioteca } from "./obras/TelaBiblioteca";
+import type { AlvoDoPopUp } from "../anotacoes/lendo/conversa";
+import { abrirAsPaginasPedidas } from "../anotacoes/lendo/principal";
 import { TelaAnotacoes, type PedidoDePagina } from "../anotacoes/tela/TelaAnotacoes";
 import { abrirOTrabalho } from "./trabalhos/abrir-o-trabalho";
 import { abrirOPedido, atenderPedidos } from "../janela/pedido-de-abrir";
@@ -44,9 +46,11 @@ interface Props {
   trabalhoDeOndeVeio?: string;
   /** A Biblioteca aberta pela coluna Referências de um trabalho (R3c, R3e): "Voltar a “nome”" no alto. */
   bibliotecaVoltarA?: { arquivo: string; nome: string };
+  /** A página de anotações que o pop-up "Anotar lendo" pediu com um trabalho aberto (R15e). */
+  paginaInicial?: AlvoDoPopUp;
 }
 
-export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial, arquivoDeForaInicial, trabalhoDeOndeVeio, bibliotecaVoltarA }: Props) {
+export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial, arquivoDeForaInicial, trabalhoDeOndeVeio, bibliotecaVoltarA, paginaInicial }: Props) {
   // A janela "Novo trabalho" aberta (R6g), com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
   const [novoTrabalho, setNovoTrabalho] = useState<{ modelo?: ModeloResolvido } | null>(null);
   // O que a pessoa escolheu em "Importar…" (16a; R3e): o texto e, se escolheu, as imagens e o .bib que vão com ele.
@@ -58,7 +62,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   const [aba, setAba] = useState<Aba>(abaInicial ?? "trabalhos");
   // Os caminhos entre as anotações e as outras abas (R15c): que página abrir ao chegar nelas e, na Biblioteca, que obra e para
   // onde voltar. Escolher uma aba à mão esquece os dois.
-  const [paginaPedida, setPaginaPedida] = useState<PedidoDePagina | null>(null);
+  const [paginaPedida, setPaginaPedida] = useState<PedidoDePagina | null>(paginaInicial ? { tipo: "do-pop-up", alvo: paginaInicial } : null);
   const [obraPedida, setObraPedida] = useState<{ obra: string; nome: string } | null>(null);
   const [etiquetaPedida, setEtiquetaPedida] = useState<string | null>(null);
   const [comPagina, setComPagina] = useState(false);
@@ -69,6 +73,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       setObraPedida(pedida.obra ?? null);
       setEtiquetaPedida(pedida.etiqueta ?? null);
     });
+  // "Abrir a página", no pop-up "Anotar lendo" (R15e).
+  useEffect(() => abrirAsPaginasPedidas((alvo) => irPara("anotacoes", { pagina: { tipo: "do-pop-up", alvo } })), []);
   // A colmeia volta para a tela Trabalhos, fora das pastas: a tela começa de novo (a lista lida fica guardada).
   const [inicio, setInicio] = useState(0);
 

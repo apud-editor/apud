@@ -1,0 +1,331 @@
+/* O pop-up "Anotar lendo" (R15e): uma janela à parte, transparente, do tamanho do que mostra. Quem o desenha é
+   src/anotacoes/lendo/PopUp.tsx; quem muda o tamanho, Caixa.tsx; a colmeia, src/marca/abelha.css (mk-volta). */
+
+html.al-janela,
+html.al-janela body {
+  background: transparent;
+}
+.al-raiz {
+  position: absolute;
+  inset: 0;
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+  user-select: none;
+}
+
+/* A caixa fica no canto que está parado na tela, e cresce para dentro dela. */
+.al-caixa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  /* Sem sombra: ela pediria uma janela maior que o desenho. A linha é a que separa do papel branco. */
+  border: 1px solid var(--linha-mais);
+  border-radius: var(--canto-12);
+  background: var(--superficie);
+}
+.al-caixa[data-direita="true"] {
+  right: 0;
+  left: auto;
+}
+.al-caixa[data-baixo="true"] {
+  top: auto;
+  bottom: 0;
+}
+.al-caixa[data-pastilha] {
+  border-radius: var(--canto-redondo);
+}
+:where(html:not([data-movimento="reduzido"])) .al-caixa {
+  transition:
+    width var(--tempo-gaveta) var(--curva),
+    height var(--tempo-gaveta) var(--curva);
+}
+/* Ao encolher, o canto só fica redondo quando ele já tem a altura da pastilha. */
+:where(html:not([data-movimento="reduzido"])) .al-caixa[data-pastilha] {
+  transition:
+    width var(--tempo-gaveta) var(--curva),
+    height var(--tempo-gaveta) var(--curva),
+    border-radius 0s var(--tempo-gaveta);
+}
+.al-dentro {
+  width: max-content;
+}
+
+/* ---------- Recolhido: a pastilha de 38 px ---------- */
+
+.al-pastilha {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  max-width: 300px;
+  touch-action: none;
+}
+.al-pastilha__abrir {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--esp-14) 0 var(--esp-12);
+  border: 0;
+  border-radius: var(--canto-redondo);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  outline: none;
+  cursor: default;
+}
+/* Logo depois de salvar, o contorno do teclado não aparece: ele brigaria com a volta da abelha, e o Tab vai para "Desfazer".
+   Nem quando ele encolheu pelo mouse. */
+.al-raiz:not([data-pelo-mouse]) .al-pastilha:not([data-aviso]) .al-pastilha__abrir:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: -3px;
+}
+.al-pastilha__nome {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.al-pastilha__resto {
+  flex: none;
+  margin-left: calc(var(--esp-4) * -1);
+}
+.al-pastilha[data-aviso] .al-pastilha__abrir {
+  padding-right: var(--esp-6);
+}
+.al-pastilha__desfazer {
+  flex: none;
+  padding-right: var(--esp-6);
+}
+.al-pastilha__desfazer .ap-botao {
+  border-radius: var(--canto-redondo);
+  color: var(--texto);
+}
+/* As palavras esperam a abelha pousar (VOLTA, em src/marca/MarcaDoPopUp.tsx). */
+:where(html:not([data-movimento="reduzido"])) .al-pastilha[data-aviso="salva"] .al-pastilha__nome {
+  animation: al-aparecer 0.1s linear 1s backwards;
+}
+@keyframes al-aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Aberto: o cartão ---------- */
+
+.al-cartao {
+  position: relative;
+  width: 358px;
+}
+.al-cartao[data-vazio] {
+  width: 328px;
+}
+.al-alto {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-8) var(--esp-8) var(--esp-4) var(--esp-12);
+  touch-action: none;
+}
+.al-alto__resto {
+  flex: 1;
+}
+.al-nome {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  min-width: 0;
+  height: var(--altura-28);
+  margin-left: var(--esp-4);
+  padding: 0 var(--esp-4) 0 var(--esp-6);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.al-nome:hover {
+  background: var(--hover);
+}
+.al-nome[aria-expanded="true"] {
+  background: var(--marcado);
+}
+.al-nome:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: -1px;
+}
+.al-nome--so,
+.al-nome--so:hover {
+  background: transparent;
+  font-weight: 600;
+  cursor: default;
+}
+.al-nome__obra {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.al-nome__ano {
+  flex: none;
+}
+.al-nome > .ap-icone {
+  color: var(--icone);
+}
+/* Com o voo (42 px), o nome chega mais para a direita: a abelha não passa por cima dele. */
+.al-alto > .mk-volta[data-momento="vazio"] {
+  margin-right: var(--esp-20);
+}
+
+.al-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding: var(--esp-4) var(--esp-12) var(--esp-12);
+}
+.al-escrever {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.al-escrever[data-tipo] {
+  align-items: stretch;
+}
+
+/* O trecho e o comentário: o mesmo campo. */
+.al-campo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
+}
+.al-campo__lugar {
+  max-height: 180px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.al-campo--comentario .al-campo__lugar {
+  max-height: 122px;
+}
+.al-campo__texto {
+  outline: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+  cursor: text;
+}
+.al-campo p {
+  margin: 0;
+}
+.al-campo[data-vazio]::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  content: attr(data-dica-do-campo);
+  color: var(--texto-2);
+  pointer-events: none;
+}
+.al-campo mark {
+  border-radius: var(--canto-4);
+  color: inherit;
+}
+.al-campo mark[data-cor="mel"] {
+  background: var(--marca-mel);
+}
+.al-campo mark[data-cor="verde"] {
+  background: var(--marca-verde);
+}
+.al-campo mark[data-cor="rosa"] {
+  background: var(--marca-rosa);
+}
+.al-escrever[data-tipo="citacao"] > .al-campo {
+  padding-left: var(--esp-14);
+  box-shadow: inset 3px 0 0 var(--borda);
+}
+
+.al-linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.al-pagina {
+  padding-left: var(--esp-14);
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+}
+.al-pagina .ap-campo {
+  width: 64px;
+  height: var(--altura-28);
+}
+.al-comentario {
+  display: flex;
+  gap: var(--esp-8);
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  background: var(--hover);
+}
+.al-campo--comentario .al-campo__texto {
+  min-height: calc(2 * 1.5em);
+}
+.al-comentario > .ap-icone {
+  margin-top: var(--esp-2);
+  color: var(--icone);
+}
+
+/* "Também em…": a caixa de marcar, o trabalho e a setinha que o troca. */
+.al-tambem {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  margin: 0 calc(var(--esp-4) * -1) 0 calc(var(--esp-2) * -1);
+}
+.al-tambem__rotulo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+.al-tambem__rotulo b {
+  font-weight: 600;
+}
+.al-erro {
+  margin: 0;
+  color: var(--perigo);
+  user-select: text;
+}
+.al-lista + .al-erro {
+  padding: 0 var(--esp-12) var(--esp-12);
+}
+.al-pe {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-6);
+}
+
+/* A troca de obra, e a de trabalho do "Também em": o Menu, sem outro cartão em volta. */
+.al-lista {
+  min-height: 120px;
+  padding: var(--esp-4) var(--esp-8) var(--esp-8);
+}
+.al-lista .ap-menu[data-em-palco] {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.al-lista .ap-menu[data-em-palco] .ap-menu__lista {
+  max-height: 340px;
+}

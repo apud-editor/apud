@@ -1,6 +1,6 @@
 # As anotações: o formato, onde ficam e o que acontece quando o dono muda
 
-Guia da etapa 15, feito na R15b e completado na R15c (a tela) e na R15d (a coluna no editor de trabalhos). Este documento acompanha o código: quem mudar o comportamento muda aqui também. As versões dos dois arquivos estão em `VERSAO_DAS_ANOTACOES` e `VERSAO_DAS_ETIQUETAS`, em `src/anotacoes/arquivo.ts`.
+Guia da etapa 15, feito na R15b e completado na R15c (a tela), na R15d (a coluna no editor de trabalhos) e na R15e (o pop-up). Este documento acompanha o código: quem mudar o comportamento muda aqui também. As versões dos dois arquivos estão em `VERSAO_DAS_ANOTACOES` e `VERSAO_DAS_ETIQUETAS`, em `src/anotacoes/arquivo.ts`.
 
 **O cuidado que manda em tudo:** a Biblioteca estragada se refaz pelos trabalhos; as anotações não. Nada é apagado sem cópia, e um problema numa página nunca atinge as outras nem a Biblioteca.
 
@@ -78,6 +78,21 @@ A coluna do editor de trabalhos (R15d) e o pop-up (R15e) escrevem nas mesmas pá
 - **As fichas são desenho:** juntar tarefas ou itens seguidos numa ficha é só do CSS.
 - **O que se escreve no "+ Anotar"** ainda não é anotação: fica num rascunho da tela, e só entra na página com "Salvar", pelo editor (`porNoFim`), para o Ctrl+Z da página o alcançar.
 
+## O pop-up "Anotar lendo" (R15e)
+É outra janela, com a sua própria memória, e por isso **não tem as anotações nem grava nada**: pergunta à principal e espera a resposta (`src/anotacoes/lendo/conversa.ts`). A lista do que ela pode pedir ao programa é uma só, em `src-tauri/arquivos/src/janelas.rs`: um comando novo fica barrado para ela, até alguém o pôr na lista.
+
+| O caso | O que tem de acontecer | Quem faz |
+| --- | --- | --- |
+| Salvar duas vezes, ou de novo depois de uma falha | O código da anotação nasce com o rascunho, no pop-up. Se ela já está nas páginas, a principal só confere e grava; se mudou, troca no lugar | `criarQuemAtende` (`quem-atende.ts`) |
+| "Salvo" | Só depois de `gravando()`, que manda gravar na hora, e de `erroAoGravar()`: a principal pode estar minimizada, e a pausa de 0,4 s da loja não se cumpre a tempo | O mesmo |
+| "Desfazer" | Tira do trabalho e da obra num `mudar` só. Uma página que nasceu com ela, e ficou sem nada, sai também | `semAAnotacao` |
+| A resposta não veio | O texto fica, com o motivo. Se ela chega depois, vale. Ao abrir de novo, a principal diz o que já tinha guardado | `usar-o-pop-up.ts` |
+| A página está aberta na aba ou na coluna | Aparece pela loja, como qualquer mudança. O contorno vem de `ouvirAsQueChegam` | `EditorDeBlocos` |
+
+- **O que não foi salvo** fica no computador (`rascunhos.ts`), a cada tecla, um por obra ou trabalho. Também ficam ali a escolha do "Também em" de cada obra e o lugar na tela.
+- **A entrada dela é leve** (`src/anotar-lendo.tsx`): o teste `entrada.test.ts` barra o que abre a Biblioteca, grava, vigia o fechar, atualiza ou ouve o duplo clique.
+- **Fecha com a principal, sempre** (`ao_acontecer`, em `src-tauri/src/anotar_lendo.rs`).
+
 ## As etiquetas
 São da obra, e não da página. O arquivo guarda a lista (código e nome) e os códigos das de cada obra. "Método" e "método" são a mesma; "Metodo", sem acento, é outra. Um nome tem até 40 letras. Renomear para o nome de outra junta as duas. As contas estão em `etiquetas.ts`.
 
@@ -85,7 +100,7 @@ São da obra, e não da página. O arquivo guarda a lista (código e nome) e os 
 - **A loja** (`guardada.ts`, `anotacoesDaPessoa`) tem tudo na memória: a mudança vale na hora e é gravada em seguida, uma gravação por vez. O que se escreve espera 0,4 s sem teclas (no máximo 2 s); trocar de página e fechar não esperam. As telas ouvem com `ouvir`.
 - **O que muda junto é gravado junto,** num lote que muda inteiro ou não muda (`src-tauri/arquivos/src/anotacoes.rs`). Antes de tocar no primeiro arquivo, o lote inteiro vai para um diário, um arquivo escondido na mesma pasta. Se o computador desligar no meio, a abertura seguinte termina o que o diário diz. Se um arquivo não aceitar a gravação, os outros do lote voltam a ser como eram.
 - **Páginas que não têm a ver uma com a outra** vão em lotes separados: um arquivo preso segura só o dele, e é tentado de novo na mudança seguinte e ao fechar.
-- **Só a janela principal grava.** O programa recusa o pedido de qualquer outra (a R15e precisa mandar as mudanças dela para a principal).
+- **Só a janela principal grava.** O programa recusa o pedido de qualquer outra. O pop-up manda as dele para ela (ver "O pop-up").
 - **Fechar e atualizar** esperam as anotações, como esperam a Biblioteca.
 
 ### As cópias de segurança
@@ -136,3 +151,4 @@ O estragado, o de um programa mais novo e o que não deu para ler ficam fora da 
 | Pôr um trecho no texto do trabalho | `usarTrecho`, nos comandos do editor (`src/editor/comandos.ts`); como ele se escreve, em `src/citacoes/trecho.ts` |
 | Dizer de quem é um trecho | `DeQuemEOTrecho` (`tela/`) |
 | As etiquetas | `mudarEtiquetas` com as contas de `etiquetas.ts` |
+| Abrir o pop-up numa obra, num trabalho ou sem obra | `abrirAnotarLendo` (`lendo/principal.ts`) |

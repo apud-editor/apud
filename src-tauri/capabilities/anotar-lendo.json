@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "anotar-lendo",
+  "description": "Permissões do pop-up \"Anotar lendo\" (R15e): só conversar com a janela principal",
+  "windows": [
+    "anotar-lendo"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to"
+  ]
+}

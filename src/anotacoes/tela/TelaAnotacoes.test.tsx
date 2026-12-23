@@ -14,6 +14,9 @@ import { montagem } from "../../pecas/montar-no-teste";
 import { arquivoDaPagina, escreverPagina } from "../arquivo";
 import { dizem, disco, paginaDe } from "../editor/para-testes";
 import { criarLojaDasAnotacoes, type LojaDasAnotacoes } from "../guardada";
+import { canalDeTeste } from "../lendo/canal";
+import { abrirOCorreio, type AnotacaoMandada } from "../lendo/conversa";
+import { atenderOPopUp } from "../lendo/principal";
 import { exemploDeProva, type Exemplo } from "./exemplo-de-prova";
 import { esquecerAUltimaPagina, TelaAnotacoes } from "./TelaAnotacoes";
 import type { Fontes } from "./dados";
@@ -436,5 +439,90 @@ describe("a primeira vez e o que não abre", () => {
     await escrever("b");
     await act(() => loja.gravando());
     expect(aviso() ?? "").toBe("");
+  });
+});
+
+describe("o pop-up “Anotar lendo” (R15e)", () => {
+  const nova = (c: Montada, codigo: string, mais: Partial<AnotacaoMandada> = {}): AnotacaoMandada => ({ codigo, alvo: { tipo: "obra", obra: c.e.obra("teles") }, tipo: "citacao", texto: [{ texto: `Trecho ${codigo}` }], tambemEm: null, ...mais });
+  const ligado = (c: Montada) => {
+    const canais = canalDeTeste();
+    const parar = atenderOPopUp(c.fontes, canais.principal);
+    const chamadas: string[] = [];
+    const correio = abrirOCorreio(canais["pop-up"], { aoSerChamado: () => chamadas.push("chamada") });
+    return { correio, chamadas, parar: () => (parar(), correio.desligar()) };
+  };
+  const salvar = async (l: ReturnType<typeof ligado>, a: AnotacaoMandada, abrir = false) => {
+    await act(async () => void (await l.correio.perguntar("salvar", { anotacao: a, abrir })));
+    await quadro();
+  };
+
+  it("o botão fica antes de “Ver na Biblioteca” e abre o pop-up já na obra; na primeira vez, sem obra, e abrindo a página ao salvar", async () => {
+    vi.spyOn(window, "open").mockReturnValue(null);
+    let c = await montar();
+    let l = ligado(c);
+    await abrirPagina("IEU");
+    const doAlto = todos<HTMLButtonElement>("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(doAlto.indexOf("Ver na Biblioteca")).toBe(doAlto.indexOf("Anotar lendo") + 1);
+    await m.clicar(botao("Anotar lendo"));
+    expect(l.chamadas).toHaveLength(1);
+    expect((await l.correio.perguntar("ola", { rascunhos: [] })).abertura).toMatchObject({ alvo: { tipo: "obra", obra: { codigo: c.e.obra("ieu").codigo } } });
+    l.parar();
+    m.desmontar();
+    esquecerAUltimaPagina();
+    c = await montar({ comAnotacoes: false });
+    l = ligado(c);
+    await m.clicar(botao("Anotar lendo"));
+    expect((await l.correio.perguntar("ola", { rascunhos: [] })).abertura).toEqual({ alvo: null, abrirAoSalvar: true });
+    l.parar();
+  });
+  it("a anotação aparece na página aberta na hora, com o contorno", async () => {
+    const c = await montar();
+    const l = ligado(c);
+    await abrirPagina("Praças de passagem");
+    await salvar(l, nova(c, "a-nova", { tambemEm: { arquivo: c.e.trabalhos.artigo.arquivo, criadoEm: c.e.trabalhos.artigo.trabalho.criadoEm, nome: c.e.trabalhos.artigo.trabalho.nome } }));
+    expect(ed().getText()).toContain("Trecho a-nova");
+    expect(document.body.querySelector("[data-chegou]")?.textContent).toContain("Trecho a-nova");
+    l.parar();
+  });
+  it("com a página ainda sem nada aberta, a que nasce pelo pop-up é a mesma: o que se escreve aqui não faz uma segunda, e “Desfazer” a devolve vazia", async () => {
+    const c = await montar();
+    const l = ligado(c);
+    await m.clicar(botao(/^Nova página/));
+    await escolher(/^Teles/);
+    await calma();
+    const antes = c.loja.atual()!.size;
+    const editor = ed();
+    await salvar(l, nova(c, "a-um"));
+    expect(ed()).toBe(editor);
+    await noFim();
+    await escrever(" mais");
+    await calma();
+    expect(c.loja.atual()!.size).toBe(antes + 1);
+    expect(dizem(c.loja, paginaDe(c.loja, c.e.obra("teles").codigo)!.codigo)!.join()).toContain("mais");
+    l.parar();
+  });
+  it("“Desfazer” tira a página que nasceu; a que se via vazia continua ali", async () => {
+    const c = await montar();
+    const l = ligado(c);
+    await m.clicar(botao(/^Nova página/));
+    await escolher(/^Teles/);
+    await calma();
+    const antes = c.loja.atual()!.size;
+    await salvar(l, nova(c, "a-um"));
+    await act(async () => void (await l.correio.perguntar("desfazer", { codigo: "a-um" })));
+    await calma();
+    expect(c.loja.atual()!.size).toBe(antes);
+    expect(ed().getText().trim()).toBe("");
+    await noFim();
+    await escrever("Agora sim");
+    await calma();
+    expect(dizem(c.loja, paginaDe(c.loja, c.e.obra("teles").codigo)!.codigo)).toEqual(["Agora sim"]);
+    l.parar();
+  });
+  it("“Abrir a página”, com a aba já aberta, troca para ela", async () => {
+    const c = await montar();
+    expect(aberta()).toBe("Almeida");
+    await c.desenhar({ pedido: { tipo: "do-pop-up", alvo: { tipo: "obra", obra: c.e.obra("castro") } } });
+    expect(aberta()).toBe("Castro");
   });
 });

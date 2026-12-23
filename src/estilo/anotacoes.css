@@ -1172,12 +1172,13 @@
   left: 34px;
 }
 
-/* A que acabou de chegar, ou que a busca achou: um contorno que some. O tempo é o de `realcar`, em editor/desenho.ts. */
-.an-coluna .an-texto > [data-chegou] {
+/* A que acabou de chegar (o pop-up "Anotar lendo" a guardou; R15e), ou que a busca achou: um contorno que some. O tempo é o de `realcar`, em editor/desenho.ts. */
+.an-texto > [data-chegou] {
+  border-radius: var(--canto-4);
   outline: 2px solid var(--mel);
   outline-offset: 1px;
 }
-:where(html:not([data-movimento="reduzido"])) .an-coluna .an-texto > [data-chegou] {
+:where(html:not([data-movimento="reduzido"])) .an-texto > [data-chegou] {
   animation: an-chegou 0.8s var(--curva) 1.2s forwards;
 }
 @keyframes an-chegou {

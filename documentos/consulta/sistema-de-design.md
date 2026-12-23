@@ -25,7 +25,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 - **O fundo do editor é `fundo`,** o papel (um branco quase puro), só na área do texto. A tela Trabalhos usa o mesmo fundo.
 - **Cada cor tem um papel só (etapa 10, o kit "tinta e mel"):** a tinta (`texto`, `principal`) é tudo o que se lê e se aperta; o mel (`mel`, `citacao`, `mudou`) é só a marca, a citação, o valor mudado e o "onde você está"; as flores (lavanda, papoula, borragem) são os avisos. Nada de cor de destaque solta: cada uso se julga pelo papel (seção 2).
 - **IBM Plex Sans** no texto do editor e em toda a interface. O logo é a colmeia que pinga e o nome "apud", os dois como desenho (R16c, o kit v5, no desenho do Francisco); nas versões grandes (hoje, a janela "Sobre"), leva embaixo a palavra "editor" (em `--logo-2`), e no alto do programa, só "apud".
-- **A abelha fica só no logo, no vazio, nos três carregandos e no ponto do "Salvo".** Nenhum ícone de botão ou de menu, divisória ou aba leva abelha ou favo.
+- **A abelha fica só no logo, no vazio, nos três carregandos, no ponto do "Salvo" e no pop-up "Anotar lendo" (R15e, com o aval do Francisco).** Nenhum ícone de botão ou de menu, divisória ou aba leva abelha ou favo.
 - A organização vem de divisórias finas, alinhamento preciso e espaço em branco. Não usar: sombras pesadas, cartões dentro de cartões, degradês decorativos, cantos muito arredondados, emojis nos menus, ícones de "brilho de IA".
 
 ### A voz dos textos
@@ -171,7 +171,7 @@ O que não estiver na tabela se julga pelo papel: se a pessoa aperta, é tinta; 
 | Letra em `texto` e peso 600 com o sublinhado cinza (`quebra`) | Uma ligação |
 | A letra em âmbar, ou mel no escuro (`citacao`), dentro do texto | Uma citação |
 | A moldura de 1 px em `moldura-do-bloco` | O bloco selecionado |
-| O ponto | Só no "Salvo" (a abelha é o ponto, um só por tela, em mel) |
+| O ponto | Só no "Salvo" (a abelha é o ponto, um só por tela, em mel). O "Salvo" do pop-up "Anotar lendo" não tem o ponto: a abelha dele é a da colmeia |
 | A barra de mel de 3 px na margem, forte no bloco selecionado e suave nos outros | O que vai mudar, enquanto o menu de um campo da barra está aberto; fica 1,5 s depois de escolher e volta no Ctrl+Z (R6k-4). Fica do lado de fora da linha cinza da citação longa |
 | `perigo` (papoula) | Só o que apaga ou não tem volta |
 | A lavanda (`falta-*`) | O que falta numa obra ou numa citação |
@@ -381,7 +381,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - As setas andam; a lista rola por dentro.
 - **Uma linha no pé (`noPe`, R15c):** fica parada embaixo da lista, depois de um fio, à vista com qualquer busca, e as setas chegam nela. É para criar o que a busca não achou ("Nova obra" em "Nova página").
 - **O menu de um campo da barra (R6k-4):** um painel de 320 px (`dialog`), com a mesma margem de 12 px para tudo. No topo, a escolha entre poucas "Só este · Iguais · Trabalho todo" com as três opções da mesma largura; com uma escolha só, o nome em `letra-etiqueta` ("Trabalho todo"). Embaixo, a frase do que muda em `letra-apoio` e `texto-2` (o erro do "Outro" vai no lugar dela, em `texto`, sem vermelho). Os valores numa lista, como no Word: uma linha de 32 px por valor (como as linhas do menu), o nome do modelo à direita em `letra-apoio` e `texto-2` (o nome comprido termina em "…"), o de agora com fundo `marcado`, letra em `texto`, peso 600 e o ✓; no fim, "Outro…", que vira um campo no lugar. No pé, depois de uma linha fina, o interruptor e a ação, num botão pequeno com contorno `borda` e letra `texto` (não um link). O alinhamento usa as mesmas linhas, com ícone, e o que não vale fica apagado, com a dica. (Revisão do Francisco, 18/12/2026: ele escolheu a lista entre três prévias e, para o alto, o seletor de sempre com as opções da mesma largura, entre três.) A letra continua com o menu de sempre e o nome "Trabalho todo" no alto.
-- **O menu que fica aberto (R15g, o "Etiquetas"):** `manterAberto` não fecha na escolha; `marcado: "mixed"` mostra um traço no lugar do ✓ ("só algumas das escolhidas têm"); `renomear` e `apagar` põem dois botões de ícone no fim da linha, só com o mouse ou o foco (F2 e Delete no teclado); a busca pode ter `criar`, a linha que depende do que se escreveu ("Criar “nome”").
+- **O menu que fica aberto (R15g, o "Etiquetas"):** `manterAberto` não fecha na escolha; `marcado: "mixed"` mostra um traço no lugar do ✓ ("só algumas das escolhidas têm"); `renomear` e `apagar` põem dois botões de ícone no fim da linha, só com o mouse ou o foco (F2 e Delete no teclado); a busca pode ter `criar`, a linha que depende do que se escreveu ("Criar “nome”"), e `semNada`, a frase de quando nada combina com o que se escreveu (R15e).
 - **O menu Inserir:** a busca no alto, com o foco; o que já existe e é único mostra "ir até" em `texto` e peso 600, no lugar do atalho. É a mesma lista da "/".
 
 - **No código (R5e-2):** `src/pecas/Menu.tsx` (`Menu` e `BotaoDeMenu`; `papel="lista"` é a lista do campo com lista), a posição em `src/pecas/posicao.ts` e `useFlutuar.ts`, estilo em `src/estilo/pecas-menu.css`.
@@ -502,6 +502,16 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **A que acabou de chegar** tem um contorno de `mel` que some sozinho; com "reduzir movimento", não anima.
 - **Onde vai cair:** com o mouse em "Usar no texto", um traço de `mel` no texto, em pé no cursor ou deitado embaixo do parágrafo.
 - **No código:** `src/anotacoes/tela/ColunaDasAnotacoes.tsx` e `AnotacaoNova.tsx`, estilo em `src/estilo/anotacoes.css`.
+
+### O pop-up "Anotar lendo" (R15e; as fotos, as medidas e o movimento são do Francisco)
+
+- **A janela** tem o tamanho do que mostra, sem sombra (a parte transparente roubaria os cliques do PDF): fundo `superficie`, borda `linha-mais`, `canto-12`. Segue o tema do programa, também por cima de um PDF branco.
+- **Recolhido:** uma pastilha de 38 px, toda redonda, com a colmeia (22 px de largura) e o nome da obra em peso 600; "· não salva" se ficou algo escrito.
+- **Aberto e vazio:** 330 px. O nome com a setinha, os três botões de ícone de 28 px e uma linha com o campo e "Colar".
+- **Com algo escrito, e na troca de obra:** 360 px. O trecho com o traço de 3 px, a página, o comentário na caixa `etiqueta`, "Também em…" com o quadrado do Selecionar, "Descartar" (quieto) e "Salvar" (principal). A troca de obra é o Menu, dentro do cartão.
+- **Cresce e encolhe** em 0,24 s, com a curva das gavetas, a partir do canto da tela em que está. Abre 120 ms depois de o mouse chegar e encolhe 400 ms depois de ele sair, se nada foi escrito.
+- **A colmeia** (`src/marca/MarcaDoPopUp.tsx`): recolhido, inteira, com a bolinha em `logo`; aberto e vazio, a bolinha está fora, em `mel`, no fim de cinco pontinhos; com algo escrito, sem ela. Ao salvar, em 1,35 s, ela volta voando e pousa, e o mel corre pela linha e para em cima dela. A bolinha nunca encosta no pingo nem passa por cima das letras. Com "reduzir movimento", só troca.
+- **No código:** `src/anotacoes/lendo/`, estilo em `src/estilo/anotar-lendo.css`.
 
 ### Selecionar
 

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { armazenamento } from "../../arquivos/armazenamento";
 import { lerArquivoSemDerrubar } from "../../arquivos/formato";
 import type { ObraDaBiblioteca } from "../../biblioteca/biblioteca";
+import { Botao } from "../../pecas/Botao";
 import { Vazio } from "../../pecas/Vazio";
 import type { DonoDaPagina } from "../modelo";
 import type { DadosDasAnotacoes } from "./dados";
@@ -55,12 +56,15 @@ function useObrasDosCartoes({ biblioteca, trabalhos, pastaLida }: DadosDasAnotac
 
 const lerDaPasta = (arquivo: string) => armazenamento.ler(arquivo);
 
-export function PrimeiraVez({ dados, aoAbrir, aoNovaObra, ler = lerDaPasta }: { dados: DadosDasAnotacoes; aoAbrir: (dono: DonoDaPagina) => void; aoNovaObra: () => void; ler?: (arquivo: string) => Promise<string> }) {
+export function PrimeiraVez({ dados, aoAbrir, aoNovaObra, aoAnotarLendo, ler = lerDaPasta }: { dados: DadosDasAnotacoes; aoAbrir: (dono: DonoDaPagina) => void; aoNovaObra: () => void; aoAnotarLendo: () => void; ler?: (arquivo: string) => Promise<string> }) {
   const obras = useObrasDosCartoes(dados, ler);
   return (
     <div className="an-primeira">
       <Vazio titulo="Nenhuma anotação ainda">
         <NovaPagina dados={dados} aoAbrir={aoAbrir} aoNovaObra={aoNovaObra} principal />
+        <Botao altura={36} icone="anotar-lendo" onClick={aoAnotarLendo}>
+          Anotar lendo
+        </Botao>
       </Vazio>
       {obras?.length ? (
         <section className="an-comece" aria-labelledby="an-comece-titulo">
