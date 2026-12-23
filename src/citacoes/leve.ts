@@ -200,6 +200,71 @@ export function comLocalizadorDigitado(c: Citacao, l: Localizador): Citacao | nu
   return r.ok ? r.citacao : null;
 }
 
+/** Os tipos de localizador que se escrevem antes do número, por extenso e abreviados ("p.", "art.", "capítulo"). */
+const TIPOS_DE_LOCALIZADOR = [
+  ...["p", "pp", "pág", "pag", "págs", "pags", "página", "pagina", "páginas", "paginas", "f", "fl", "fls", "folha", "folhas"],
+  ...["art", "arts", "artigo", "artigos", "inc", "inciso", "incisos", "al", "alínea", "alinea", "par", "parágrafo", "paragrafo", "cl", "cláusula", "clausula"],
+  ...["cap", "caps", "capítulo", "capitulo", "capítulos", "capitulos", "sec", "seç", "seção", "secao", "item", "itens", "n", "núm", "num", "número", "numero"],
+  ...["v", "vol", "vols", "volume", "t", "tomo", "l", "ln", "linha", "linhas", "loc", "local", "posição", "posicao", "slide", "slides", "nota", "min", "minuto"],
+  ...["fig", "figura", "tab", "tabela", "quadro", "gráfico", "grafico", "ver", "verso", "versos", "vers", "versículo", "versiculo", "estrofe", "canto", "ato", "cena"],
+];
+
+/**
+ * O que foi escrito depois da citação ainda pode virar um localizador? ", ", ", 1", ", p", ", art. " e ", 3:2" sim;
+ * ", que", ", 15 " e ", 15c" não. É o que mantém a citação aberta (R14g).
+ */
+export function podeVirarLocalizador(escrito: string): boolean {
+  const m = escrito.match(/^,\s?(.*)$/su);
+  if (!m) return false;
+  const t = m[1];
+  if (!t || /^\d+(?:[-–]\d*)?$/.test(t) || /^\d{1,2}(?::\d{0,2}){1,2}(?:[-–](?:\d{1,2}(?::\d{0,2}){0,2})?)?$/.test(t)) return true;
+  const comTipo = t.match(/^(§|\p{L}+)(\.?)(\s?)(.*)$/su);
+  if (!comTipo) return false;
+  const [, tipo, ponto, espaco, numero] = comTipo;
+  const escritoAssim = tipo.toLocaleLowerCase("pt-BR");
+  if (tipo !== "§") {
+    // Só o começo do tipo ("ca", de "cap."): a pessoa ainda está escrevendo a palavra.
+    if (!ponto && !espaco && !numero) return TIPOS_DE_LOCALIZADOR.some((n) => n.startsWith(escritoAssim));
+    if (!TIPOS_DE_LOCALIZADOR.includes(escritoAssim)) return false;
+  }
+  return !numero || /^\d[\p{L}\d\-–/º°ª§]*$/u.test(numero);
+}
+
+/** O localizador escrito depois da citação e quanto do que foi escrito é dele (o resto é a pontuação que o fechou). */
+export interface LocalizadorEscrito {
+  localizador: Localizador;
+  tamanho: number;
+}
+
+/** O que depois de um localizador mostra que ele acabou: um espaço ou uma pontuação, nunca outra letra. */
+const FIM_DO_LOCALIZADOR = /^[\s.,;:)\]?!…"'”’»]/u;
+
+/** O localizador no começo do que foi escrito depois da citação: ", 15" em ", 15.", nada em ", 15casos" nem em ", que". */
+export function localizadorNoComeco(escrito: string): LocalizadorEscrito | null {
+  for (let n = escrito.length; n > 1; n--) {
+    const parte = escrito.slice(0, n);
+    const resto = escrito.slice(n);
+    if ((resto && !FIM_DO_LOCALIZADOR.test(resto)) || !/[\p{L}\d§º°ª]$/u.test(parte) || !podeVirarLocalizador(parte)) continue;
+    const localizador = localizadorDepoisDaVirgula(parte);
+    if (localizador) return { localizador, tamanho: n };
+  }
+  return null;
+}
+
+/** A última obra da citação aceita uma página? (Ela existe e ainda não tem.) */
+export function ultimaObraSemLocalizador(c: Citacao): boolean {
+  const ultima = c.tipo === "sem-referencia" ? undefined : obrasDaCitacao(c).at(-1);
+  return !!ultima && !ultima.localizador;
+}
+
+/** Põe o localizador na última obra da citação, a que acabou de entrar (R14g). Null se ela já tem um. */
+export function comLocalizadorNaUltima(c: Citacao, l: Localizador): Citacao | null {
+  if (!ultimaObraSemLocalizador(c)) return null;
+  const obras = obrasDaCitacao(c);
+  const r = conferida(comAsObras(c, obras.map((o, i) => (i === obras.length - 1 ? { ...o, localizador: l } : o))));
+  return r.ok ? r.citacao : null;
+}
+
 // ---------------------------------------------------------------------------
 // O que a janelinha mostra
 

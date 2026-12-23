@@ -59,8 +59,9 @@ describe("as camadas da tela de escrita (R6e, pendência 30)", () => {
       ["moldura.css", ".md-barra", "barra"],
       ["moldura.css", ".md-cabecalho", "cabecalho"],
       ["pecas-aviso.css", ".ap-aviso", "aviso"],
-      // R6i: o cartãozinho "Tab transformar em citação" e "+ outra obra" embaixo da citação é um aviso.
+      // R6i: o cartãozinho "Tab transformar em citação" e as teclas da citação aberta (R14g) são um aviso; na nota, ficam por cima da janelinha dela.
       ["citar.css", ".citar-dica", "aviso"],
+      ["citar.css", ".citar-dica[data-na-nota]", "flutua"],
       ["pecas-janela.css", ".ap-janela-veu", "janela"],
       ["pecas-menu.css", ".ap-menu", "flutua"],
       ["pecas-janelinha.css", ".ap-janelinha", "flutua"],

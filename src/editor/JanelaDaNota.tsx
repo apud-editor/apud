@@ -11,6 +11,7 @@ import type { ControleDoReconhecimento } from "./reconhecer";
 import type { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import type { AlvosDeFora, ControleDaReferenciaCruzada } from "./referencia-cruzada";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
+import { acabouDeMudar, citacaoAberta, fecharACitacao, type ControleDaCitacaoAberta } from "./citacao-aberta";
 import { aoApertarEnter } from "./localizador-digitado";
 import { Janelinha } from "../pecas/Janelinha";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
@@ -43,7 +44,7 @@ export interface CitarNaNota {
   /** As citações do texto: o mesmo motor (e as mesmas obras, para o cartão). */
   citacoes: CitacoesNoTexto;
   janela: ControleDaJanela;
-  rapido: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento; outraObra: ControleDoArroba; edicao: ControleDaEdicaoDaCitacao };
+  rapido: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento; outraObra: ControleDoArroba; edicao: ControleDaEdicaoDaCitacao; aberta: ControleDaCitacaoAberta };
   listaDaReferencia: ControleDaReferenciaCruzada;
   referencias: ReferenciasCruzadasNoTexto;
   alvos: AlvosDeFora;
@@ -149,9 +150,9 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
         return true;
       },
     },
-    onUpdate: () => {
+    onUpdate: ({ editor }) => {
       setErro(null);
-      citacoesDoCampo?.agendar();
+      citacoesDoCampo?.agendar(acabouDeMudar(editor.state) ? 0 : undefined);
     },
   });
   const campoAgora = useRef(campo);
@@ -171,6 +172,8 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
 
   const confirmar = (opcoes?: { painel?: AplicarA }) => {
     if (!campo) return;
+    // A citação ainda aberta (R14g) fecha antes: a página digitada entra nela.
+    fecharACitacao(campo.view);
     const nota = campoParaNota(campo.getJSON());
     if (!nota) {
       setErro("Escreva o texto da nota. Para apagar a nota, use “Remover nota”.");
@@ -245,7 +248,8 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
         escDecidido.current = true;
         setTimeout(() => (escDecidido.current = false), 0);
       }
-      if (ev.key !== "Escape" || !escFechaANota(abertas(), !!janela.current?.contains(document.activeElement))) return;
+      // Com a citação aberta (R14g), o primeiro Esc fecha só ela.
+      if (ev.key !== "Escape" || (campoAgora.current && citacaoAberta(campoAgora.current.state)) || !escFechaANota(abertas(), !!janela.current?.contains(document.activeElement))) return;
       ev.preventDefault();
       fecharSemGravarRef.current();
     };
@@ -312,7 +316,14 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
           {botao("Sobrescrito", "Sobrescrito", !!campo?.isActive("superscript"), () => campo?.chain().focus().toggleSuperscript().run(), "sobrescrito")}
           {citar?.podeCitar && botao("Citar", "Citar (@)", false, () => campo && citar.janela.abrirParaInserir("botao", campo.state.selection.to), "citar")}
         </div>
-        <EditorContent editor={campo} className="area-da-nota" />
+        <EditorContent
+          editor={campo}
+          className="area-da-nota"
+          // O Esc que fechou a lista ou a citação aberta fica aqui: a janelinha o trataria como dela, e o cursor sairia da nota.
+          onKeyDown={(ev) => {
+            if (ev.key === "Escape") ev.stopPropagation();
+          }}
+        />
         {colado && (
           <div className="colado-no-campo" role="status">
             <p className="jn-colado">

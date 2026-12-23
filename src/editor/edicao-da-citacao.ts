@@ -18,8 +18,6 @@ export interface EstadoDaEdicao {
   pos: number;
   citacao: Citacao | null;
   posicao: Posicao | null;
-  /** Abre já na lista de "Outra obra": o "+ outra obra" que aparece depois de citar pelo "@" (R6i, M-22). */
-  outraObra?: boolean;
   /** O "Continuar" do aviso "Citação não salva" (R8e): a janelinha volta como estava. */
   rascunho?: RascunhoDaCitacao;
 }
@@ -41,8 +39,8 @@ export class ControleDaEdicaoDaCitacao {
     this.ouvintes.forEach((f) => f());
   }
 
-  abrir(pos: number, citacao: Citacao, posicao: Posicao, outraObra = false, rascunho?: RascunhoDaCitacao) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, citacao, posicao, ...(outraObra ? { outraObra: true } : {}), ...(rascunho ? { rascunho } : {}) });
+  abrir(pos: number, citacao: Citacao, posicao: Posicao, rascunho?: RascunhoDaCitacao) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, citacao, posicao, ...(rascunho ? { rascunho } : {}) });
   }
 
   fechar() {

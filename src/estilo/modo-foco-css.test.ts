@@ -65,6 +65,7 @@ describe("o CSS do modo foco", () => {
   it("digitando, nada na tela: a alça, o ⚙, o contorno do bloco, as etiquetas e o mouse somem", () => {
     expect(regra('.tela.em-foco[data-foco-mouse="0"], .tela.em-foco[data-foco-mouse="0"] *')).toContain("cursor: none");
     expect(regra(".tela.em-foco :is(.alca, .engrenagem)")).toContain("visibility: hidden");
+    expect(regra(".tela.em-foco .mais-entre-blocos")).toContain("visibility: hidden");
     expect(regra(".tela.em-foco .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra)")).toContain("box-shadow: none");
     expect(css).toContain(".tela.em-foco .texto > *::after");
   });

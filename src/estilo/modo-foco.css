@@ -144,6 +144,9 @@
 .tela.em-foco :is(.alca, .engrenagem) {
   visibility: hidden;
 }
+.tela.em-foco .mais-entre-blocos {
+  visibility: hidden;
+}
 .tela.em-foco .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
   box-shadow: none;
 }

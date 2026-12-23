@@ -1,9 +1,10 @@
+import { createPortal } from "react-dom";
 import { type PreviaDaCitacao } from "./previa-da-citacao";
 import { idiomaDoTexto, seguirIdiomaDoTexto } from "./idioma-do-texto";
 import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
 import { Tecla, Teclas } from "../pecas/Teclas";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { impressaoSoDeFrente, numeracaoPorCapitulo, perfilDeCitacoes, textoEmDuasColunas } from "../modelos/ponte";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
 import { opcoesDoCursor } from "./opcoes-do-bloco";
@@ -68,7 +69,10 @@ import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocaliz
 import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
-import { citacaoDoCadastro, ControleDoArroba, tirarOColado, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
+import { abrirACitacao, acabouDeMudar, ControleDaCitacaoAberta } from "./citacao-aberta";
+import { rotuloDaPagina } from "../citacoes/motor";
+import { LeitorDeCitacoes } from "../modelos/citacoes";
+import { citacaoDoCadastro, ControleDoArroba, itensDaOutraObra, tirarOColado, trechoDoColado, type CadastroNaGaveta, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
 import { botaoDoColar, fraseDoColar } from "../trazer/texto/conferencia";
@@ -239,6 +243,8 @@ export default function Editor({
   const arroba = useMemo(() => new ControleDoArroba(), []);
   // O ";" logo depois de uma citação: acrescentar outra obra a ela (parte 3i).
   const outraObra = useMemo(() => new ControleDoArroba("outra-obra"), []);
+  // A citação que acabou de entrar fica aberta, à espera da página ou de outra obra (R14g).
+  const aberta = useMemo(() => new ControleDaCitacaoAberta(), []);
   // A janelinha de editar a citação, embaixo dela (parte 3i).
   const edicao = useMemo(() => new ControleDaEdicaoDaCitacao(), []);
   // No Editor de modelo, as opções do bloco ainda são a gaveta ao lado do texto (até a R6l).
@@ -296,8 +302,6 @@ export default function Editor({
   const [colar, setColar] = useState<{ pedido: PedidoDeColar; posicao: Posicao } | null>(null);
   /** O formulário curto da "Nova obra" do "@" (R6i). */
   const [novaObra, setNovaObra] = useState<{ pedido: PedidoDeCadastro; posicao: Posicao } | null>(null);
-  /** O "+ outra obra" que fica embaixo da citação que acabou de entrar pelo "@" (R6i, M-22). Some na próxima tecla ou ao mover o cursor. */
-  const [dicaOutraObra, setDicaOutraObra] = useState<{ pos: number; citacao: Citacao; posicao: Posicao } | null>(null);
   const notaCtl = useMemo(() => new ControleDaNota(), []);
   /** A janela do cronograma (3n-4a): a chave da abertura de agora (ela nasce do zero a cada vez), ou null se fechada. */
   const [cronograma, setCronograma] = useState<number | null>(null);
@@ -350,6 +354,8 @@ export default function Editor({
           }
         : null;
   }
+  aberta.haOutraObra = (citacao, busca) => podeCitar && itensDaOutraObra(outraObra.lerReferencias(), citacao, busca, undefined, outraObra.trazerDaBiblioteca ? outraObra.lerBiblioteca() : []).some((i) => i.tipo === "obra");
+  aberta.rotuloDaPagina = (valor) => (titulos.modelo ? rotuloDaPagina(valor, new LeitorDeCitacoes(perfilDeCitacoes(titulos.modelo))) : "");
   reconhecimento.lerReferencias = lerReferencias ?? (() => []);
 
   // W40: a margem da rolagem do editor (17e-C: no alto, as barras do bloco; embaixo, o aviso, quando há um sobre o texto).
@@ -357,7 +363,7 @@ export default function Editor({
   // R14b: o editor só rola quando o cursor passa do limiar; sem ele, a margem só valeria depois de o cursor sair da tela.
   const [limiarDaRolagem] = useState(() => ({ top: 0, right: 0, bottom: margemDeBaixo(0), left: 0 }));
   const editor = useEditor({
-    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, referenciasCruzadas, listaDaReferencia, listas),
+    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao, aberta }, titulos, referenciasCruzadas, listaDaReferencia, listas),
     content: editorDosBlocos(inicial),
     editorProps: {
       attributes: () => ({ class: "texto", "aria-label": "Texto do trabalho", lang: idiomaDoTexto() }),
@@ -374,7 +380,7 @@ export default function Editor({
     onUpdate: ({ editor }) => {
       aoMudarRef.current?.();
       // As citações na norma dependem do texto todo: refeitas depois de uma pausa.
-      citacoes.agendar();
+      citacoes.agendar(acabouDeMudar(editor.state) ? 0 : undefined);
       // A estrutura da esquerda só é refeita depois de uma pausa, para não pesar em textos longos.
       window.clearTimeout(espera.current);
       espera.current = window.setTimeout(() => setBlocos(blocosDoEditor(editor.getJSON())), 300);
@@ -467,7 +473,8 @@ export default function Editor({
         const e = a.editor;
         const trecho = trechoDoColado(e.state.doc, pedido);
         const { from, to } = e.state.selection;
-        e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(obra, pedido)));
+        const de = trecho?.de ?? from;
+        e.view.dispatch(abrirACitacao(inserirCitacao(e.state, de, trecho?.ate ?? to, citacaoDoCadastro(obra, pedido)), de));
         e.commands.focus();
         a.citacoes.agendar(0);
       },
@@ -480,27 +487,6 @@ export default function Editor({
         else abrirOFormularioCompleto(pedido);
       }
     : null;
-  // Depois de citar pelo "@", a dica "+ outra obra" aparece embaixo da citação (só quando há outra obra para juntar).
-  arroba.aoCitar = (pos, citacao) => {
-    const e = alvo()?.editor;
-    if (!e || citacao.tipo !== "parenteses" || (lerReferencias?.().length ?? 0) < 2) return;
-    const dom = e.view.nodeDOM(pos);
-    if (!(dom instanceof HTMLElement)) return;
-    setDicaOutraObra({ pos, citacao, posicao: posicaoDoRetangulo(dom.getBoundingClientRect()) });
-  };
-  useEffect(() => {
-    if (!dicaOutraObra || !editor) return;
-    const sumir = () => setDicaOutraObra(null);
-    const dom = editor.view.dom;
-    editor.on("selectionUpdate", sumir);
-    dom.addEventListener("keydown", sumir);
-    dom.addEventListener("mousedown", sumir);
-    return () => {
-      editor.off("selectionUpdate", sumir);
-      dom.removeEventListener("keydown", sumir);
-      dom.removeEventListener("mousedown", sumir);
-    };
-  }, [dicaOutraObra, editor]);
   /** A citação entra no lugar do trecho "@…" (ou onde está o cursor, se o texto mudou). */
   const citarColado = (pedido: PedidoDeColar, obra: Referencia) => {
     const a = alvo();
@@ -508,7 +494,8 @@ export default function Editor({
     const e = a.editor;
     const trecho = trechoDoColado(e.state.doc, pedido);
     const { from, to } = e.state.selection;
-    e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoRapida(obra.id, undefined, pedido.autorNoTexto)));
+    const de = trecho?.de ?? from;
+    e.view.dispatch(abrirACitacao(inserirCitacao(e.state, de, trecho?.ate ?? to, citacaoRapida(obra.id, undefined, pedido.autorNoTexto)), de));
     e.commands.focus();
     a.citacoes.agendar(0);
   };
@@ -1162,15 +1149,7 @@ export default function Editor({
       <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} {...(aoCadastrarReferencia ? { aoCadastrar: () => aoCadastrarReferencia() } : {})} />
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} />
       <AvisoDeCitacao controle={reconhecimento} />
-      {podeCitar && dicaOutraObra && !estadoDaEdicao.aberta && (
-        <DicaOutraObra
-          posicao={dicaOutraObra.posicao}
-          aoClicar={() => {
-            edicao.abrir(dicaOutraObra.pos, dicaOutraObra.citacao, dicaOutraObra.posicao, true);
-            setDicaOutraObra(null);
-          }}
-        />
-      )}
+      {podeCitar && <DicaDaCitacaoAberta controle={aberta} />}
       {cronograma !== null && (
         <JanelaDoCronograma
           key={`cronograma-${cronograma}`}
@@ -1197,7 +1176,7 @@ export default function Editor({
               principal: () => editor?.state ?? null,
               citacoes,
               janela,
-              rapido: { arroba, reconhecimento, outraObra, edicao },
+              rapido: { arroba, reconhecimento, outraObra, edicao, aberta },
               listaDaReferencia,
               referencias: referenciasCruzadas,
               alvos: alvosDoTexto,
@@ -1280,7 +1259,8 @@ export default function Editor({
             const e = a.editor;
             const trecho = trechoDoColado(e.state.doc, pedido);
             const { from, to } = e.state.selection;
-            e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(salva, pedido)));
+            const de = trecho?.de ?? from;
+            e.view.dispatch(abrirACitacao(inserirCitacao(e.state, de, trecho?.ate ?? to, citacaoDoCadastro(salva, pedido)), de));
             e.commands.focus();
             a.citacoes.agendar(0);
           }}
@@ -1414,7 +1394,6 @@ export default function Editor({
           anosComLetra={lerAnosComLetra?.() ?? {}}
           trazerDaBiblioteca={arroba.trazerDaBiblioteca ?? undefined}
           {...(aoEditarReferencia ? { aoEditarObra: aoEditarReferencia } : {})}
-          comecarPorOutraObra={!!estadoDaEdicao.outraObra}
           aoFechar={fecharEdicao}
           rascunho={estadoDaEdicao.rascunho}
           aoGuardarRascunho={(r) => {
@@ -1432,7 +1411,7 @@ export default function Editor({
                 if (!no?.attrs.dados) return;
                 trazerParaAVista(a.editor.view, p);
                 const r2 = a.editor.view.coordsAtPos(p);
-                edicao.abrir(p, no.attrs.dados as Citacao, { x: r2.left, y: r2.bottom + 6, acima: r2.top - 6 }, false, r);
+                edicao.abrir(p, no.attrs.dados as Citacao, { x: r2.left, y: r2.bottom + 6, acima: r2.top - 6 }, r);
               },
             });
           }}
@@ -1668,22 +1647,85 @@ function AvisoDeCitacao({ controle }: { controle: ControleDoReconhecimento }) {
   );
 }
 
-/** O "+ outra obra" embaixo da citação que acabou de entrar pelo "@" (R6i, M-22): um clique abre a janelinha já na lista de obras. */
-function DicaOutraObra({ posicao, aoClicar }: { posicao: Posicao; aoClicar: () => void }) {
+/**
+ * As teclas da citação aberta (R14g), embaixo da linha em que se escreve, enquanto ela estiver aberta. "outra obra" também se
+ * clica: faz o mesmo que o ";". Enquanto a lista do ";" está à mostra, ela ocupa o lugar da dica.
+ */
+function DicaDaCitacaoAberta({ controle }: { controle: ControleDaCitacaoAberta }) {
+  const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const caixa = useRef<HTMLDivElement>(null);
-  useDentroDaTela(caixa, posicao, posicao);
-  return (
-    <div ref={caixa} className="citar-dica" role="status">
-      {/* O clique não tira o foco do texto até a janelinha abrir. */}
-      <span onMouseDown={(ev) => ev.preventDefault()}>
-        <Botao variante="comum" altura={28} icone="novo" tabIndex={-1} onClick={aoClicar}>
-          outra obra
-        </Botao>
-      </span>
-      <span className="citar-dica__apoio">
-        ou digite <Tecla>;</Tecla>
+  const [, medirDeNovo] = useReducer((n: number) => n + 1, 0);
+  // O leitor de tela ouve uma vez por citação que se abre, com o que ela aceita naquela hora.
+  const [anuncio, setAnuncio] = useState("");
+  const vez = estado?.vez ?? 0;
+  useEffect(() => {
+    setAnuncio(estado ? `Citação aberta. ${estado.aceitaPagina ? "Vírgula e o número: página. " : ""}${estado.aceitaOutraObra ? "Ponto e vírgula: outra obra. " : ""}Espaço: termina.` : "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vez]);
+  const aVista = !!estado && !estado.escolhendoObra;
+  useEffect(() => {
+    if (!aVista) return;
+    // A folha rolou ou a janela mudou de tamanho: a dica acompanha a linha.
+    window.addEventListener("scroll", medirDeNovo, true);
+    window.addEventListener("resize", medirDeNovo);
+    return () => {
+      window.removeEventListener("scroll", medirDeNovo, true);
+      window.removeEventListener("resize", medirDeNovo);
+    };
+  }, [aVista]);
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!el || !estado || estado.view.isDestroyed) return;
+    const cursor = estado.view.coordsAtPos(estado.ate);
+    const peca = estado.view.nodeDOM(estado.pos);
+    const comeco = peca instanceof Element ? peca.getClientRects()[0] : undefined;
+    // Embaixo do começo da citação, ou do cursor, se ela passou para outra linha.
+    const x = comeco && comeco.bottom > cursor.top ? comeco.left : cursor.left;
+    // A caixa da citação aberta passa um pouco da linha do cursor: a dica fica abaixo das duas.
+    const base = Math.max(cursor.bottom, comeco && comeco.bottom > cursor.top ? comeco.bottom : 0);
+    const r = el.getBoundingClientRect();
+    const onde = ondeFica({ x, y: base + 6, acima: cursor.top - 6 }, r.width, r.height, window.innerWidth, window.innerHeight, topoLivre());
+    el.style.left = `${onde.x}px`;
+    el.style.top = `${onde.y}px`;
+    // A linha saiu da vista: a dica não fica solta por cima da barra.
+    const area = estado.view.dom.closest(".folha")?.getBoundingClientRect();
+    el.style.visibility = area && (cursor.bottom < area.top || cursor.top > area.bottom) ? "hidden" : "";
+  });
+  // Na nota de rodapé, a dica fica por cima da janelinha dela, que mora no corpo da página.
+  const naNota = !!estado?.view.dom.closest(".ap-janelinha");
+  const dica = aVista && (
+    <div
+      ref={caixa}
+      className="citar-dica citar-dica--aberta"
+      data-na-nota={naNota ? "" : undefined}
+      // O clique não tira o foco do texto (a citação continua aberta) nem conta como fora da janelinha da nota (que fecharia).
+      onMouseDown={(ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }}
+    >
+      {estado.aceitaPagina && (
+        <span className="citar-dica__apoio" aria-hidden="true">
+          <Tecla>, 15</Tecla> página
+        </span>
+      )}
+      {estado.aceitaOutraObra && (
+        <button type="button" className="citar-dica__apoio citar-dica__outra" tabIndex={-1} onClick={() => estado.view.dispatch(estado.view.state.tr.insertText(";"))}>
+          <Tecla>;</Tecla> outra obra
+        </button>
+      )}
+      <span className="citar-dica__apoio" aria-hidden="true">
+        <Tecla>Espaço</Tecla> termina
       </span>
     </div>
+  );
+  return (
+    <>
+      <span className="ap-so-leitor" role="status">
+        {anuncio}
+      </span>
+      {naNota ? createPortal(dica, document.body) : dica}
+    </>
   );
 }
 

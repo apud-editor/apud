@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Citar pelo "@" (R6i): a obra da biblioteca entra no trabalho ao ser citada, o "+ outra obra" aparece embaixo da citação
-// e some na próxima tecla, a "Nova obra" é um formulário curto, e o cartão da citação também vem pelo teclado (M-74).
+// Citar pelo "@" (R6i): a obra da biblioteca entra no trabalho ao ser citada, a citação fica aberta, com a dica das teclas embaixo
+// (R14g), a "Nova obra" é um formulário curto, e o cartão da citação também vem pelo teclado (M-74).
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -89,35 +89,93 @@ describe("citar pelo @ (R6i)", () => {
     expect(c[0].obras?.[0].referencia).toBe(aoTrazerObras.mock.calls[0][0][0].id);
   });
 
-  it("depois de citar, o “+ outra obra” aparece embaixo; um clique abre a janelinha já na lista de obras", async () => {
+  const dica = () => document.body.querySelector<HTMLElement>(".citar-dica--aberta");
+  const anuncio = () => Array.from(document.body.querySelectorAll('.ap-so-leitor[role="status"]')).map((e) => e.textContent).join("");
+  const citar = async (texto: Element, editor: EditorTipTap, busca = "@silva", shiftKey = false) => {
+    await digitar(editor, busca);
+    await act(async () => void texto.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", shiftKey, bubbles: true, cancelable: true })));
+    await act(async () => void (await espera(30)));
+  };
+
+  it("depois de citar, a citação fica aberta e a dica diz as três teclas até ela fechar (R14g)", async () => {
     const { texto, editor } = await abrirOTexto();
-    await digitar(editor, "@silva");
-    await apertar(texto, "Enter");
-    await act(async () => void (await espera(30)));
-    const dica = document.body.querySelector<HTMLElement>(".citar-dica");
-    expect(dica?.textContent).toContain("outra obra");
-    await act(async () => void dica!.querySelector("button")!.click());
-    await act(async () => void (await espera(30)));
-    expect(document.body.querySelector(".citar-dica")).toBeNull();
-    expect(document.body.querySelector(".citar-da-citacao .ap-menu__busca input")).not.toBeNull();
+    await citar(texto, editor);
+    expect(dica()?.textContent).toBe(", 15 página; outra obraEspaço termina");
+    expect(anuncio()).toBe("Citação aberta. Vírgula e o número: página. Ponto e vírgula: outra obra. Espaço: termina.");
+    await digitar(editor, ", 1");
+    expect(dica()).not.toBeNull();
+    await digitar(editor, " ");
+    expect(dica()).toBeNull();
+    expect(anuncio()).toBe("");
   });
 
-  it("o “+ outra obra” some na próxima tecla", async () => {
+  it("o leitor de tela ouve a citação aberta uma vez, e não a cada tecla", async () => {
     const { texto, editor } = await abrirOTexto();
-    await digitar(editor, "@silva");
-    await apertar(texto, "Enter");
+    await citar(texto, editor);
+    const lugar = document.body.querySelector('.ap-so-leitor[role="status"]')!;
+    const mudou = vi.fn();
+    const olho = new MutationObserver(mudou);
+    olho.observe(lugar, { childList: true, characterData: true, subtree: true });
+    await digitar(editor, ", 15");
+    await digitar(editor, ";");
     await act(async () => void (await espera(30)));
-    expect(document.body.querySelector(".citar-dica")).not.toBeNull();
-    await apertar(texto, "a");
-    expect(document.body.querySelector(".citar-dica")).toBeNull();
+    olho.disconnect();
+    expect(mudou).not.toHaveBeenCalled();
   });
 
-  it("com uma obra só no trabalho, não há o que juntar: o “+ outra obra” não aparece", async () => {
+  it("clicar em “outra obra” faz o mesmo que o “;”: a lista abre, sem a obra que já está na citação", async () => {
+    const { texto, editor } = await abrirOTexto();
+    await citar(texto, editor);
+    await act(async () => void dica()!.querySelector("button")!.click());
+    await act(async () => void (await espera(30)));
+    const linhas = Array.from(document.body.querySelectorAll("[role=listbox].ap-menu__lista [role=option]")).map((l) => l.textContent);
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0]).toContain("Santos");
+    expect(dica()).toBeNull();
+    await apertar(texto, "Enter");
+    await act(async () => void (await espera(30)));
+    expect(citacoesNoTexto(editor)[0].obras?.map((o) => o.referencia)).toEqual(["silva", "santos"]);
+    // A citação continua aberta; sem mais nenhuma obra para juntar, a dica não fala do ";".
+    expect(dica()?.textContent).toBe(", 15 páginaEspaço termina");
+  });
+
+  it.each([
+    ["a citação aberta", "@silva", ""],
+    ["a citação aberta com a lista do “;” à mostra", "@silva", ";san"],
+    ["a lista do “@” à mostra", "@sil", null],
+  ])("na nota de rodapé, a dica fica por cima da janelinha, e o Esc com %s fecha só isso: a nota e o cursor nela continuam", async (_, busca, depois) => {
+    const { texto } = await abrirOTexto();
+    await act(async () => void texto.dispatchEvent(new KeyboardEvent("keydown", { key: "n", code: "KeyN", altKey: true, bubbles: true, cancelable: true })));
+    await act(async () => void (await espera(30)));
+    const campo = document.body.querySelector<HTMLElement>(".campo-da-nota")!;
+    campo.setAttribute("tabindex", "0");
+    const daNota = (campo as unknown as { editor: EditorTipTap }).editor;
+    await act(async () => campo.focus());
+    if (depois === null) await digitar(daNota, busca);
+    else {
+      await citar(campo, daNota, busca);
+      expect(dica()!.parentElement).toBe(document.body);
+      expect(dica()!.hasAttribute("data-na-nota")).toBe(true);
+      if (depois) await digitar(daNota, depois);
+    }
+    await apertar(campo, "Escape");
+    await act(async () => void (await espera(30)));
+    expect(document.body.contains(campo)).toBe(true);
+    expect(document.activeElement).toBe(campo);
+    expect(dica()).toBeNull();
+    expect(document.body.querySelector("[role=listbox].ap-menu__lista [role=option]")).toBeNull();
+  });
+
+  it("com uma obra só no trabalho, e com o autor na frase, a dica não mostra o “;”", async () => {
     const { texto, editor } = await abrirOTexto({ lerReferencias: () => [obras[0]] });
-    await digitar(editor, "@silva");
-    await apertar(texto, "Enter");
-    await act(async () => void (await espera(30)));
-    expect(document.body.querySelector(".citar-dica")).toBeNull();
+    await citar(texto, editor);
+    expect(dica()?.textContent).toBe(", 15 páginaEspaço termina");
+    await digitar(editor, " ");
+    act(() => raiz.unmount());
+    raiz = createRoot(div);
+    const outro = await abrirOTexto();
+    await citar(outro.texto, outro.editor, "@silva", true);
+    expect(dica()?.textContent).toBe(", 15 páginaEspaço termina");
   });
 
   it("o cartão da citação aparece também quando se chega nela pelo teclado (M-74), e não vem com o clique", async () => {

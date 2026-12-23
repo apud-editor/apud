@@ -287,7 +287,7 @@
   background: var(--hover-marcado);
 }
 
-/* Os avisos soltos embaixo da citação: o "Tab transformar em citação" e o "+ outra obra" depois do "@". */
+/* Os avisos soltos embaixo da citação: o "Tab transformar em citação" e as teclas da citação aberta (R14g). */
 .citar-dica {
   position: fixed;
   left: 0;
@@ -314,6 +314,30 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
   white-space: nowrap;
+}
+/* As teclas da citação aberta: três dicas numa linha, sem botão desenhado. "outra obra" também se clica. */
+.citar-dica--aberta {
+  gap: var(--esp-6);
+  padding: var(--esp-4) var(--esp-6);
+}
+/* Na nota de rodapé, por cima da janelinha dela. */
+.citar-dica[data-na-nota] {
+  z-index: var(--camada-flutua);
+}
+.citar-dica--aberta .citar-dica__apoio {
+  min-height: var(--altura-28);
+  padding: 0 var(--esp-6);
+}
+.citar-dica__outra {
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  font-family: var(--fonte-interface);
+  cursor: pointer;
+}
+.citar-dica__outra:hover {
+  background: var(--hover);
+  color: var(--texto);
 }
 /* O casco da gaveta Referências, o alto, as abas, a busca e a ordem estão em obras.css (R6m-2). */
 .obras-da-gaveta {

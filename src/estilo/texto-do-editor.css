@@ -174,6 +174,12 @@
 [data-com-barras-do-alcance] > .engrenagem {
   visibility: hidden;
 }
+/* Enquanto se escreve, a margem fica vazia (R14g). O Tab ainda os acha: com o foco, aparecem. */
+.alca[data-escondida]:not(:focus),
+.engrenagem[data-escondida]:not(:focus) {
+  opacity: 0;
+  pointer-events: none;
+}
 .alca:hover,
 .engrenagem:hover {
   background: var(--hover);
@@ -221,6 +227,49 @@ body.arrastando-bloco * {
     top 0.13s var(--curva),
     left 0.13s var(--curva),
     width 0.13s var(--curva);
+}
+
+/* O "+" no vão entre dois blocos (R14g), no lugar do ⚙, e a linha de mel de onde o parágrafo vai entrar. */
+.mais-entre-blocos {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-redondo);
+  background: var(--superficie);
+  color: var(--icone);
+  cursor: pointer;
+}
+.mais-entre-blocos:hover {
+  border-color: var(--texto);
+  background: var(--texto);
+  color: var(--superficie);
+}
+:where(html:not([data-movimento="reduzido"])) .mais-entre-blocos {
+  animation: mais-entre-blocos 0.12s ease-out;
+}
+@keyframes mais-entre-blocos {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+[data-com-barras-do-alcance] > .mais-entre-blocos {
+  visibility: hidden;
+}
+.linha-do-mais {
+  position: absolute;
+  z-index: 4;
+  height: 3px;
+  border-radius: var(--canto-redondo);
+  background: var(--mel);
+  pointer-events: none;
 }
 
 /* A cópia que segue o mouse (R14e, copia-do-arrasto.ts): a 0,78, sobre um fundo quase opaco, sem etiqueta nem contagem. */
@@ -510,6 +559,42 @@ body.arrastando-bloco * {
 }
 :is(.texto, .campo-da-nota) .citacao.aviso-grave:hover {
   background: var(--hover-perigo);
+}
+
+/* A citação aberta (R14g): a peça, o que se digita e o ")" são três pedaços que se desenham como um só, com o fundo
+   `marcado` e um contorno de 1 px em mel. O contorno é uma sombra para dentro: nada muda de lugar ao abrir e fechar. */
+:is(.texto, .campo-da-nota) .citacao.citacao-aberta,
+:is(.texto, .campo-da-nota) .citacao.citacao-aberta:hover,
+:is(.texto, .campo-da-nota) :is(.citacao-aberta__digitado, .citacao-aberta__fim) {
+  background: var(--marcado);
+  color: var(--citacao);
+  font-weight: 500;
+  box-shadow:
+    inset 0 1px 0 var(--mel),
+    inset 0 -1px 0 var(--mel);
+}
+:is(.texto, .campo-da-nota) .citacao.citacao-aberta,
+:is(.texto, .campo-da-nota) .citacao.citacao-aberta:hover {
+  margin-right: 0;
+  padding-right: 0;
+  border-radius: var(--canto-4) 0 0 var(--canto-4);
+  box-shadow:
+    inset 1px 0 0 var(--mel),
+    inset 0 1px 0 var(--mel),
+    inset 0 -1px 0 var(--mel);
+}
+:is(.texto, .campo-da-nota) .citacao-aberta__fim {
+  margin-right: calc(var(--esp-4) * -1);
+  padding-right: var(--esp-4);
+  border-radius: 0 var(--canto-4) var(--canto-4) 0;
+  box-shadow:
+    inset -1px 0 0 var(--mel),
+    inset 0 1px 0 var(--mel),
+    inset 0 -1px 0 var(--mel);
+}
+/* O ";" digitado e a busca da outra obra: o espaço entre os dois é só desenho. */
+:is(.texto, .campo-da-nota) .citacao-aberta__sinal {
+  padding-right: 0.25em;
 }
 
 /* R10f: a letra da citação sobre a seleção não tem contraste: selecionada junto com o texto, ela fica em tinta. */
