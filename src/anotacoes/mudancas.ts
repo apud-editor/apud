@@ -125,11 +125,18 @@ export function blocoQueAparece(a: Anotacoes, anotacao: string): AnotacaoQueApar
  * - uma citação nova, na página de um trabalho, que diz de que obra é entra também na página da obra (criada, se não existir),
  *   assim que o trecho tem texto; se ele for apagado e o bloco sair daqui, a vazia sai da obra também (R15c);
  * - tirar da página do trabalho não mexe na da obra; apagar na da obra deixa a cópia nos trabalhos, só deles;
- * - a anotação de outra página, posta na página de uma obra, vira uma anotação própria daquela obra (R15c).
+ * - a anotação de outra página, posta na página de uma obra, vira uma anotação própria daquela obra (R15c);
+ * - um bloco que chega aqui com o código de um que está em outra página (um Ctrl+Z traz de volta o que foi recortado e já se
+ *   colou lá) ganha outro código: a anotação é a que está lá (R15c).
  */
-export function comBlocos(a: Anotacoes, codigo: string, blocos: readonly BlocoDaAnotacao[], { agora, deHoje = oMesmo, semAbrir = naoTem, voltam = naoTem, desfeita = naoTem }: AoMudar): Anotacoes {
+export function comBlocos(a: Anotacoes, codigo: string, entregues: readonly BlocoDaAnotacao[], { agora, deHoje = oMesmo, semAbrir = naoTem, voltam = naoTem, desfeita = naoTem }: AoMudar): Anotacoes {
   const pagina = a.get(codigo);
-  if (!pagina || JSON.stringify(blocos) === JSON.stringify(pagina.blocos)) return a;
+  if (!pagina || JSON.stringify(entregues) === JSON.stringify(pagina.blocos)) return a;
+  const daqui = new Set(pagina.blocos.map((b) => b.codigo));
+  const chegaram = new Set(entregues.filter((b) => !daqui.has(b.codigo)).map((b) => b.codigo));
+  const jaEstao = new Set<string>();
+  if (chegaram.size) for (const p of a.values()) if (p !== pagina) for (const b of p.blocos) if (chegaram.has(b.codigo)) jaEstao.add(b.codigo);
+  const blocos = jaEstao.size ? entregues.map((b) => (jaEstao.has(b.codigo) ? { ...b, codigo: novoCodigo("a") } : b)) : entregues;
   const saida = new Map(a);
   const por = (p: PaginaDeAnotacoes, novos: BlocoDaAnotacao[]) => void saida.set(p.codigo, { ...p, blocos: novos, mudadaEm: agora });
   /** Troca, nas outras páginas, os blocos que `f` devolver diferentes. */
@@ -208,7 +215,10 @@ export function comBlocos(a: Anotacoes, codigo: string, blocos: readonly BlocoDa
         return { codigo: b.codigo, ...conteudoDo(b.copia), obra: b.obra };
       }
       // A anotação não está mais lá: o que se escreve aqui fica só aqui, e a página da obra, se voltar, não passa por cima.
-      return mudouAqui(b) ? soltar(b) : b;
+      // O mesmo com a que volta para cá (um Ctrl+Z) depois de apagada na obra.
+      const era = antes.get(b.codigo);
+      const jaEstava = era?.tipo === "aparece" && era.anotacao === b.anotacao;
+      return mudouAqui(b) || (!jaEstava && paginaDaObra(saida, b.obra.codigo, deHoje) && !semAbrir(b.obra.codigo)) ? soltar(b) : b;
     }
 
     // Só as que ainda não moram na obra: novas, as que ganharam a obra agora, e as que esperavam a página dela abrir. Sem
@@ -240,8 +250,9 @@ export function comBlocos(a: Anotacoes, codigo: string, blocos: readonly BlocoDa
       else if (!proprio(era) || !dizemOMesmo(era, b)) espalhar(b.codigo, b);
     }
     // Voltou para cá (um "Desfazer", ou recortar e colar): os que a mostravam se ligam de novo, se ninguém mexeu neles.
+    // Uma citação que diz ser de outra obra não: nos trabalhos, ela continua dizendo de qual.
     if (daObra) {
-      const voltaram = new Map(novos.filter((b): b is BlocoProprio => proprio(b) && !antes.has(b.codigo)).map((b) => [b.codigo, b]));
+      const voltaram = new Map(novos.filter((b): b is BlocoProprio => proprio(b) && !b.obra && !antes.has(b.codigo)).map((b) => [b.codigo, b]));
       if (voltaram.size) {
         nasOutras((o) => {
           const b = proprio(o) && o.soltaDe ? voltaram.get(o.soltaDe) : undefined;

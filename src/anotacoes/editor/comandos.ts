@@ -10,6 +10,9 @@ import { novoCodigo, type BlocoDaAnotacao, type ObraDaAnotacao, type TipoDeTexto
 import { blocosDeCima } from "./codigos";
 import { ehLinhaVazia, linhaVazia, noDoBloco } from "./conversao";
 
+/** Esta mudança é um passo inteiro do Ctrl+Z: o que se escreve depois não se junta a ela. */
+export const PASSO_INTEIRO = "passoInteiro";
+
 export type TipoDaLinha = TipoDeTexto | "tarefa";
 export type TipoDoBloco = TipoDaLinha | "citacao" | "divisoria";
 
@@ -199,7 +202,7 @@ export function transformar(estado: EditorState, pos: number, tipo: TipoDoBloco)
   if (tipo === "citacao") {
     if (!eraLinha && no.type.name !== "divisoria") return null;
     const tr = estado.tr.replaceWith(pos, pos + no.nodeSize, citacao.create(ligacao, trecho.create(null, no.content)));
-    return tr.setSelection(TextSelection.create(tr.doc, pos + 2 + offset));
+    return tr.setSelection(TextSelection.create(tr.doc, pos + 2 + offset)).setMeta(PASSO_INTEIRO, true);
   }
   if (!vazio(no)) return null;
   const tr = estado.tr.replaceWith(pos, pos + no.nodeSize, divisoria.create({ codigo }));
@@ -266,7 +269,7 @@ export function porCitacaoDaObra(estado: EditorState, obra: ObraDaAnotacao | nul
   const noLugar = b.no.type.name === "linha" && !b.no.content.size;
   const de = noLugar ? b.pos : b.pos + b.no.nodeSize;
   const tr = estado.tr.replaceWith(de, b.pos + b.no.nodeSize, novoBloco(estado, "citacao", obra));
-  return tr.setSelection(TextSelection.create(tr.doc, de + 2)).scrollIntoView();
+  return tr.setSelection(TextSelection.create(tr.doc, de + 2)).setMeta(PASSO_INTEIRO, true).scrollIntoView();
 }
 
 /** Abre o comentário da citação, com o cursor nele. */

@@ -76,7 +76,8 @@ export function blocoDoNo(no: NoPM): BlocoDaAnotacao {
 }
 
 export const linhaVazia = (schema: Schema, codigo: string | null = null) => schema.nodes.linha.create({ codigo });
-export const ehLinhaVazia = (no: NoPM | null | undefined) => no?.type.name === "linha" && no.attrs.tipo === "texto" && no.content.size === 0;
+/** Um lugar de escrever: a linha de texto sem nada. A que mora na página de uma obra não é: escrever nela mudaria a de lá. */
+export const ehLinhaVazia = (no: NoPM | null | undefined) => no?.type.name === "linha" && no.attrs.tipo === "texto" && !no.attrs.anotacao && no.content.size === 0;
 
 /** O texto da página, com uma linha vazia no fim, onde se continua a escrever. */
 export function docDosBlocos(schema: Schema, blocos: readonly BlocoDaAnotacao[], codigoNovo: () => string): NoPM {

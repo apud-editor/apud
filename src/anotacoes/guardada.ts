@@ -8,6 +8,9 @@
 //   dele. Uma mudança que toca numa página à espera entra no mesmo lote dela.
 // - **O arquivo com problema fica fora:** o estragado ou o de um programa mais novo não entra na memória, e por isso nunca é
 //   gravado por cima. A tela sabe quais são e por quê (`problemas`).
+// - **Escrever não grava a cada tecla** (R15c): uma citação que está na obra e num trabalho são três gravações inteiras no disco.
+//   A loja espera uma pausa curta, e nunca mais de dois segundos. Qualquer outra mudança, trocar de página e fechar o programa
+//   gravam na hora.
 // - **A loja segue a Biblioteca** (`acertarComABiblioteca`, chamada a cada mudança dela e ao abrir): obras juntadas, apagadas
 //   ou corrigidas. Se a Biblioteca voltar atrás (um "Desfazer"), as anotações e as etiquetas voltam também. O que muda por
 //   causa dela só é gravado depois dela.
@@ -89,6 +92,7 @@ export interface LojaDasAnotacoes {
   /** A lista dos trabalhos foi lida: os nomes guardados acompanham. */
   acertarComOsTrabalhos(trabalhos: readonly { arquivo: string; criadoEm: string; nome: string }[]): void;
   acertarComABiblioteca(b: Biblioteca): void;
+  /** Grava agora o que espera uma pausa, e termina quando tudo foi (ou falhou). */
   gravando(): Promise<void>;
   /** Ao fechar: manda para a Lixeira o que esperava, grava o que falta (tentando de novo o que falhou) e devolve o erro, ou nulo. */
   gravarAoSair(): Promise<string | null>;
@@ -100,6 +104,8 @@ export interface OpcoesDaLoja {
   /** Espera a Biblioteca ir para o disco. Devolve o motivo, se ela não foi. */
   depoisDaBiblioteca?: () => Promise<string | null>;
   agora?: () => Date;
+  /** Quanto esperar por uma pausa de quem escreve, em milésimos de segundo. Zero: grava na hora. */
+  pausa?: number;
   /** Só para os testes da conversão. */
   versaoDeHoje?: number;
 }
@@ -114,12 +120,14 @@ interface Grupo {
 }
 
 const ETIQUETAS = "etiquetas";
+/** Escrevendo sem parar, grava pelo menos a cada dois segundos. */
+const MAIOR_ESPERA = 2000;
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** A data no relógio da pessoa, e não a de Greenwich: a cópia é "do dia" dela. */
 const diaDe = (d: Date) => `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBiblioteca = async () => null, agora = () => new Date(), versaoDeHoje = VERSAO_DAS_ANOTACOES }: OpcoesDaLoja = {}): LojaDasAnotacoes {
+export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBiblioteca = async () => null, agora = () => new Date(), pausa = 0, versaoDeHoje = VERSAO_DAS_ANOTACOES }: OpcoesDaLoja = {}): LojaDasAnotacoes {
   let carregando: Promise<EstadoDasAnotacoes> | null = null;
   let estado: EstadoDasAnotacoes | null = null;
   let paginas: Anotacoes = new Map();
@@ -204,7 +212,20 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     if (erro !== antes) avisar();
   };
 
+  /** Quem escreve ainda está escrevendo: a gravação espera a pausa. */
+  let relogio: ReturnType<typeof setTimeout> | null = null;
+  let desde = 0;
+  const gravarNaPausa = () => {
+    if (!pausa) return gravar();
+    const hora = Date.now();
+    if (relogio === null) desde = hora;
+    else clearTimeout(relogio);
+    relogio = setTimeout(gravar, Math.min(pausa, Math.max(0, desde + MAIOR_ESPERA - hora)));
+  };
+
   const gravar = () => {
+    if (relogio !== null) clearTimeout(relogio);
+    relogio = null;
     if (agendada || !pendentes.length) return;
     agendada = true;
     fila = fila.then(async () => {
@@ -233,7 +254,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     etiquetas?: Etiquetas;
   }
   /** `separadas`: as páginas mudaram cada uma por si, e cada uma é gravada sozinha. Devolve se algo mudou. */
-  const aplicar = (n: Novidade, { daBiblioteca = false, separadas = false } = {}): boolean => {
+  const aplicar = (n: Novidade, { daBiblioteca = false, separadas = false, naPausa = false } = {}): boolean => {
     const chaves = new Set([...(n.paginas ? mudaram(paginas, n.paginas) : []), ...(n.escondidas ? mudaram(escondidas, n.escondidas) : [])]);
     if (n.paginas) paginas = n.paginas;
     if (n.escondidas) escondidas = n.escondidas;
@@ -244,7 +265,8 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     if (!chaves.size) return false;
     if (separadas) for (const c of chaves) esperar(new Set([c]), daBiblioteca);
     else esperar(chaves, daBiblioteca);
-    gravar();
+    if (naPausa) gravarNaPausa();
+    else gravar();
     return true;
   };
 
@@ -263,7 +285,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
   /** `base`: as páginas de agora, ou já com uma página nova. Devolve se algo mudou. */
   const escreverNaPagina = (base: Anotacoes, pagina: string, blocos: readonly BlocoDaAnotacao[], como?: ComoMudou): boolean => {
     const antes = paginas;
-    if (!aplicar({ paginas: comBlocos(base, pagina, blocos, ao(como)) })) return false;
+    if (!aplicar({ paginas: comBlocos(base, pagina, blocos, ao(como)) }, { naPausa: true })) return false;
     const desta = paginas.get(pagina);
     if (desta?.dono.tipo === "trabalho") {
       const nasObras = (a: Anotacoes, outra: Anotacoes) => new Set([...a.values()].flatMap((p) => (p.dono.tipo !== "trabalho" && outra.get(p.codigo) !== p ? p.blocos.map((b) => b.codigo) : [])));
@@ -464,7 +486,10 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       // O que esperava por ela (a gravação dela tinha falhado) tenta de novo.
       gravar();
     },
-    gravando: () => fila,
+    gravando() {
+      if (relogio !== null) gravar();
+      return fila;
+    },
     async gravarAoSair() {
       if (!pronta()) return null;
       // Uma página que não foi para a Lixeira continua na pasta: não segura o fechar.
@@ -485,6 +510,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
 
 /** As anotações da pessoa (no programa, Documentos\Apud\Arquivos do Apud\Anotações). */
 export const anotacoesDaPessoa: LojaDasAnotacoes = criarLojaDasAnotacoes(guardaDasAnotacoes, {
+  pausa: 400,
   depoisDaBiblioteca: async () => {
     await bibliotecaDaPessoa.gravando();
     return bibliotecaDaPessoa.erroAoGravar();

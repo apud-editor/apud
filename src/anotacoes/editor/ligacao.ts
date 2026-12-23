@@ -56,8 +56,15 @@ export function doQueALojaDiz(estado: EditorState, blocos: readonly BlocoDaAnota
   });
   if (naTela.length === blocos.length && certos.every((c, i) => !c || mesmoBloco(naTela[i], blocosDoDoc(schema.topNodeType.create(null, c), () => true)[0]))) return null;
   const tr = estado.tr.setMeta("addToHistory", false).setMeta(DA_LOJA, true);
+  // Os que ganharam outro código, no mesmo lugar.
+  if (naTela.length === blocos.length) {
+    const codigosDaTela = new Set(naTela.map((b) => b.codigo));
+    blocosDeCima(estado.doc).slice(0, naTela.length).forEach(({ no, pos }, i) => {
+      if (no.attrs.codigo !== blocos[i].codigo && !daLoja.has(no.attrs.codigo as string) && !codigosDaTela.has(blocos[i].codigo)) tr.setNodeAttribute(pos, "codigo", blocos[i].codigo);
+    });
+  }
   // O que saiu.
-  for (const { no, pos } of blocosDeCima(estado.doc).slice(0, naTela.length).reverse()) if (!daLoja.has(no.attrs.codigo as string)) tr.delete(pos, pos + no.nodeSize);
+  for (const { no, pos } of blocosDeCima(tr.doc).slice(0, naTela.length).reverse()) if (!daLoja.has(no.attrs.codigo as string)) tr.delete(pos, pos + no.nodeSize);
   // O que entrou, mudou de lugar ou de conteúdo.
   let pos = 0;
   blocos.forEach((b) => {
@@ -87,12 +94,15 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
   let codigo = pagina;
   let entregue = editor.state.doc;
   let entregando = false;
+  let nasceuAqui = false;
 
   const receber = () => {
-    const daLoja = codigo ? loja.atual()?.get(codigo) : undefined;
-    // A página saiu da vista (apagada, ou foi para o fim de outra): a tela troca de página.
-    if (!daLoja || editor.isDestroyed) return;
-    const tr = doQueALojaDiz(editor.state, daLoja.blocos);
+    if (!codigo || editor.isDestroyed) return;
+    const daLoja = loja.atual()?.get(codigo);
+    // A página não está mais lá: foi apagada, ou só tinha uma citação que saiu num Ctrl+Z da página do trabalho. O que se
+    // escrever aqui agora faz nascer outra.
+    if (!daLoja) codigo = null;
+    const tr = doQueALojaDiz(editor.state, daLoja?.blocos ?? []);
     if (tr) editor.view.dispatch(tr);
     entregue = editor.state.doc;
   };
@@ -108,6 +118,7 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
         if (nadaEscrito(blocos)) return;
         codigo = loja.criarPagina(dono, blocos)?.codigo ?? null;
         if (!codigo) return;
+        nasceuAqui = true;
         aoNascer?.(codigo);
       } else {
         const guardados = new Set(loja.atual()?.get(codigo)?.blocos.map((b) => b.codigo));
@@ -136,5 +147,15 @@ export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, don
   return () => {
     editor.off("transaction", aoMudar);
     parar();
+    // A página que nasceu nesta visita e ficou sem nada não fica.
+    const c = codigo;
+    const ficou = c ? loja.atual()?.get(c) : undefined;
+    if (nasceuAqui && c && ficou && nadaEscrito(ficou.blocos) && !(ficou.dono.tipo === "ninguem" && ficou.dono.titulo.trim())) {
+      loja.mudar((a) => {
+        const semEla = new Map(a);
+        semEla.delete(c);
+        return { anotacoes: semEla, valor: null };
+      });
+    } else void loja.gravando();
   };
 }

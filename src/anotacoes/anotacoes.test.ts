@@ -881,3 +881,35 @@ it("as telas ouvem cada mudança, e param de ouvir", async () => {
   l.mudarEtiquetas((e) => etiquetar(e, ["b1"], "y"));
   expect(ouviu).toHaveBeenCalledTimes(3);
 });
+
+describe("escrever não grava a cada tecla (R15c)", () => {
+  it("espera a pausa, mas nunca mais de dois segundos, e fechar não perde a última letra", async () => {
+    const loja = await abrir({ pausa: 400 });
+    const p = loja.criarPagina(daObra("o1"))!.codigo;
+    await loja.gravando();
+    const antes = lotes.length;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      for (let i = 1; i <= 5; i++) loja.mudarBlocos(p, [texto("a1", "x".repeat(i))]);
+      expect(lotes.length).toBe(antes);
+      vi.advanceTimersByTime(400);
+      vi.useRealTimers();
+      await loja.gravando();
+      expect(lotes.length).toBe(antes + 1);
+
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      for (let i = 1; i <= 8; i++) {
+        loja.mudarBlocos(p, [texto("a1", "y".repeat(i))]);
+        vi.advanceTimersByTime(300);
+      }
+      vi.useRealTimers();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(lotes.length).toBeGreaterThan(antes + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+    loja.mudarBlocos(p, [texto("a1", "a última frase")]);
+    expect(await loja.gravarAoSair()).toBeNull();
+    expect((await abrir()).atual()!.get(p)!.blocos.map(diz)).toEqual(loja.atual()!.get(p)!.blocos.map(diz));
+  });
+});

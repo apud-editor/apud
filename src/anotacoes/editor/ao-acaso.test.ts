@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+// R15c: centenas de coisas ao acaso, em duas páginas ligadas e abertas ao mesmo tempo. A cada passo, o que está na tela é o que
+// está na loja, nenhum código se repete, e o que aparece num trabalho diz o mesmo que na obra. No fim, é o que se lê do disco.
+
+import { expect, it } from "vitest";
+import type { LojaDasAnotacoes } from "../guardada";
+import { ondeMora, conteudoDo } from "../mudancas";
+import { blocosDeCima } from "./codigos";
+import { blocosDaSelecao, comentar, duplicar, moverUmLugar, porBlocos, porCitacaoDaObra, tirarOsBlocos, transformar, type TipoDoBloco } from "./comandos";
+import { blocoQueAparece } from "../mudancas";
+import { nadaEscrito } from "./ligacao";
+import { citacao, daObra, disco, dizem, doTrabalho, Mesa, obraDe, paginaDe, texto } from "./para-testes";
+
+/** Um sorteio que se repete: o mesmo número dá sempre os mesmos passos. */
+function sorteio(semente: number) {
+  let s = semente;
+  return (n: number) => {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    return Math.floor((s / 2147483648) * n);
+  };
+}
+
+const semAsDoFim = (l: string[]) => l.slice(0, l.findLastIndex((x) => x !== "") + 1);
+
+function conferir(loja: LojaDasAnotacoes, mesas: Mesa[], passo: string) {
+  const a = loja.atual()!;
+  const codigos = [...a.values()].flatMap((p) => p.blocos.map((b) => b.codigo));
+  expect(new Set(codigos).size, `código repetido depois de ${passo}`).toBe(codigos.length);
+  for (const m of mesas) {
+    expect(new Set(m.codigos).size, `código repetido na tela depois de ${passo}`).toBe(m.codigos.length);
+    const guardados = m.pagina ? (a.get(m.pagina)?.blocos ?? []) : [];
+    // Sem página guardada, a tela só pode ter o que ainda não tem nada escrito.
+    if (!m.pagina || !a.has(m.pagina)) {
+      expect(nadaEscrito(m.blocos), `só na tela depois de ${passo}`).toBe(true);
+      continue;
+    }
+    // As linhas vazias do fim da tela são só o lugar de escrever.
+    expect(semAsDoFim(m.diz), `a tela e a loja depois de ${passo}`).toEqual(semAsDoFim(m.naLoja ?? []));
+    expect(m.codigos.slice(0, guardados.length)).toEqual(guardados.map((b) => b.codigo));
+    for (const [i, b] of guardados.entries()) {
+      const no = m.editor.state.doc.child(i);
+      expect(no.attrs.anotacao, `a ligação depois de ${passo}`).toBe(b.tipo === "aparece" ? b.anotacao : null);
+      if (b.tipo !== "aparece") continue;
+      const la = ondeMora(a, b.anotacao);
+      if (!la && !paginaDe(loja, b.obra.codigo)) continue;
+      expect(la, `ligada ao nada depois de ${passo}`).toBeDefined();
+      expect(conteudoDo(b.copia)).toEqual(conteudoDo(la!.bloco));
+    }
+  }
+  for (const p of a.values()) if (p.dono.tipo === "obra") expect(p.blocos.every((b) => b.tipo !== "aparece")).toBe(true);
+}
+
+it.each(Array.from({ length: 20 }, (_, i) => i + 1))("sorteio %i", async (semente) => {
+  const d = disco();
+  const loja = await d.abrir();
+  const obra = loja.criarPagina(daObra("cndh"), [texto("a1", "Uma ideia sobre o texto"), citacao("a2", "O trecho que chamou a atenção", "bom"), texto("a3", "Mais uma", "item")])!.codigo;
+  const trabalho = loja.criarPagina(doTrabalho("artigo"), [blocoQueAparece(loja.atual()!, "a2")!, texto("t1", "O plano")])!.codigo;
+  const mesas = [new Mesa(loja, daObra("cndh"), obra), new Mesa(loja, doTrabalho("artigo"), trabalho)];
+  const n = sorteio(semente);
+  let guardado: Record<string, string> = { "text/plain": "de fora\ncom duas linhas" };
+  const TIPOS: TipoDoBloco[] = ["texto", "titulo", "item", "tarefa", "citacao", "divisoria"];
+
+  for (let passo = 0; passo < 300; passo++) {
+    const qual = n(2);
+    const m = mesas[qual];
+    const e = () => m.editor.state;
+    const total = e().doc.childCount;
+    // O cursor, ou uma seleção, num lugar qualquer.
+    if (n(2)) {
+      const textos: number[] = [];
+      e().doc.descendants((no, pos) => (no.isTextblock ? (textos.push(pos + 1 + n(no.content.size + 1)), false) : true));
+      if (textos.length) {
+        const de = textos[n(textos.length)];
+        const ate = n(4) ? de : textos[n(textos.length)];
+        const { TextSelection } = await import("@tiptap/pm/state");
+        m.view.dispatch(e().tr.setSelection(TextSelection.create(e().doc, Math.min(de, ate), Math.max(de, ate))));
+      }
+    }
+    const bloco = blocosDeCima(e().doc)[n(total)];
+    const passos: Record<string, () => void> = {
+      escrever: () => m.escrever(["abc ", "x", "- ", "> ", "# "][n(5)]),
+      enter: () => m.tecla("Enter"),
+      backspace: () => m.tecla("Backspace"),
+      delete: () => m.tecla("Delete"),
+      quebra: () => m.tecla("Enter", { shiftKey: true }),
+      mover: () => m.tecla(n(2) ? "ArrowUp" : "ArrowDown", { altKey: true }),
+      desfazer: () => m.desfazer(),
+      "desfazer muito": () => { for (let i = 0; i < 6; i++) m.desfazer(); },
+      refazer: () => m.refazer(),
+      copiar: () => { const c = m.copiar(); if (c["text/plain"]) guardado = c; },
+      recortar: () => { if (blocosDaSelecao(e()).length < 1 || e().selection.empty) return; const c = m.recortar(); if (c["text/plain"]) guardado = c; },
+      colar: () => m.colar(guardado),
+      duplicar: () => { const tr = duplicar(e(), bloco.pos); if (tr) m.view.dispatch(tr); },
+      apagar: () => { const i = n(total); m.view.dispatch(tirarOsBlocos(e(), i, i)); },
+      transformar: () => { const tr = transformar(e(), bloco.pos, TIPOS[n(TIPOS.length)]); if (tr) m.view.dispatch(tr); },
+      comentar: () => { const tr = comentar(e(), bloco.pos); if (tr) { m.view.dispatch(tr); m.escrever("nota"); } },
+      "mover pelo menu": () => { const i = n(total); const tr = moverUmLugar(e(), i, i, n(2) ? "cima" : "baixo"); if (tr) m.view.dispatch(tr); },
+      "trazer uma anotação": () => {
+        if (qual === 0) return;
+        const daObra = loja.atual()!.get(obra)?.blocos.filter((b) => b.tipo !== "divisoria") ?? [];
+        const b = daObra.length ? blocoQueAparece(loja.atual()!, daObra[n(daObra.length)].codigo) : undefined;
+        const tr = b && porBlocos(e(), [b]);
+        if (tr) m.view.dispatch(tr);
+      },
+      "citação da obra": () => { if (qual === 1) { const tr = porCitacaoDaObra(e(), obraDe(n(3) ? "cndh" : "outra")); if (tr) { m.view.dispatch(tr); if (n(3)) m.escrever("novo"); } } },
+    };
+    const nomes = Object.keys(passos);
+    const nome = nomes[n(nomes.length)];
+    passos[nome]();
+    conferir(loja, mesas, `${nome} (passo ${passo}, página ${qual})`);
+  }
+
+  await loja.gravando();
+  expect(loja.erroAoGravar()).toBeNull();
+  const relida = await d.abrir();
+  for (const m of mesas) expect(dizem(relida, m.pagina)).toEqual(m.naLoja);
+  expect([...relida.atual()!.keys()].sort()).toEqual([...loja.atual()!.keys()].sort());
+  for (const m of mesas) m.fechar();
+});

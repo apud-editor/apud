@@ -42,7 +42,7 @@ export function acertarOsCodigos(antes: NoPM, tr: Transaction): Transaction {
 /** Depois do último bloco há sempre uma linha de texto: sem ela, não haveria onde escrever depois de uma citação. */
 function comLinhaNoFim(tr: Transaction): Transaction {
   const ultimo = tr.doc.lastChild;
-  if (ultimo?.type.name === "linha" && ultimo.attrs.tipo === "texto") return tr;
+  if (ultimo?.type.name === "linha" && ultimo.attrs.tipo === "texto" && !ultimo.attrs.anotacao) return tr;
   return tr.insert(tr.doc.content.size, linhaVazia(tr.doc.type.schema, novoCodigo("a")));
 }
 
