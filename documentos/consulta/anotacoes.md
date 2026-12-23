@@ -1,0 +1,95 @@
+# As anotações: o formato, onde ficam e o que acontece quando o dono muda
+
+Guia da etapa 15, feito na R15b. Este documento acompanha o código: quem mudar o comportamento muda aqui também. As versões dos dois arquivos estão em `VERSAO_DAS_ANOTACOES` e `VERSAO_DAS_ETIQUETAS`, em `src/anotacoes/arquivo.ts`.
+
+**O cuidado que manda em tudo:** a Biblioteca estragada se refaz pelos trabalhos; as anotações não. Nada é apagado sem cópia, e um problema numa página nunca atinge as outras nem a Biblioteca.
+
+## Onde ficam
+| O quê | Onde |
+| --- | --- |
+| Uma página (da obra, do trabalho ou de ninguém ainda) | `Arquivos do Apud\Anotações\<código>.apudanotacoes`, um arquivo por página |
+| As etiquetas de todas as obras | `Arquivos do Apud\Anotações\Etiquetas.apudetiquetas` |
+| As cópias dos dois | `Arquivos do Apud\Cópias de segurança\Anotações\<nome> (AAAA-MM-DD)…` |
+
+São textos em JSON, legíveis no Bloco de Notas. O nome da página é só o código dela, que não se repete: o nome da obra e o do trabalho mudam, e o arquivo não precisa mudar junto. A pasta só nasce na primeira gravação.
+
+**As anotações e as etiquetas nunca saem com o trabalho:** nem no .apud, nem no PDF, no Word, no Markdown, na exportação de obras ou em "Salvar uma cópia em…". Um teste (`src/anotacoes/anotacoes.test.ts`) barra quem escreve esses arquivos de usar `src/anotacoes`.
+
+## A página
+As formas estão em `src/anotacoes/modelo.ts`.
+
+- **`dono`:** `obra` (o código na Biblioteca e o nome: autores, ano e título), `trabalho` (o `criadoEm`, o arquivo e o nome) ou `ninguem` (só um título).
+- **`criadaEm`, `mudadaEm`** e os **`blocos`**, na ordem.
+
+A ligação com o dono **fica guardada mesmo quando ele some**. "Sem obra" e "sem trabalho" não se gravam: calculam-se na hora (`destinoDoCodigo` na Biblioteca; `trabalhoDaPagina` em `contas.ts`). Assim, se o dono volta, a página já está ligada.
+
+### Os blocos
+Cada um tem o seu `codigo`.
+
+| Tipo | O que tem |
+| --- | --- |
+| `texto`, `titulo`, `subtitulo`, `item`, `item-numerado` | O texto |
+| `tarefa` | O texto e se está feita |
+| `divisoria` | Nada |
+| `citacao` | O trecho; pode ter o `localizador` (o das citações), o `comentario`, a `obra` de onde veio (na página de um trabalho) e a obra original (`original` e `referenciaOriginal`, os dados da citação `apud`) |
+| `aparece` | Só na página de um trabalho: o código da anotação que mora na página da obra, a obra e uma cópia do que ela diz |
+
+O texto é uma lista de pedaços, cada um com `marcas` (negrito, itálico, sublinhado, riscado) e `marcaTexto` (mel, verde ou rosa).
+
+### Uma anotação só, que aparece em dois lugares
+A anotação de uma obra mora na página da obra. A página do trabalho guarda um bloco `aparece`. **A página da obra manda; a cópia serve para quando ela falta.** Tudo passa por `mudarBlocos(pagina, blocos)`: a tela entrega os blocos como ficaram, e a loja acerta as outras páginas na mesma gravação.
+
+| O que a pessoa faz | O que acontece |
+| --- | --- |
+| Muda o trecho, a página ou o comentário em qualquer dos lugares | Muda em todos |
+| Escreve, na página do trabalho, uma citação que diz de que obra é | Ela entra no fim da página da obra (criada, se não existir), e aqui passa a aparecer |
+| Tira da página do trabalho | A da obra não muda |
+| Apaga na página da obra | Nos trabalhos ela fica, e passa a ser só de cada um (`soltaDe` guarda de onde veio). Se o bloco voltar à obra dizendo o mesmo, liga-se de novo |
+| Muda no trabalho enquanto a página da obra falta | Passa a ser só daquele trabalho |
+
+Para pôr uma anotação da obra num trabalho, a tela usa `blocoQueAparece` (`mudancas.ts`).
+
+## As etiquetas
+São da obra, e não da página. O arquivo guarda a lista (código e nome) e os códigos das de cada obra. "Método" e "método" são a mesma; "Metodo", sem acento, é outra. Um nome tem até 40 letras. Renomear para o nome de outra junta as duas. As contas estão em `etiquetas.ts`.
+
+## A gravação
+- **A loja** (`guardada.ts`, `anotacoesDaPessoa`) tem tudo na memória: a mudança vale na hora e é gravada em seguida, uma gravação por vez. As telas ouvem com `ouvir`.
+- **O que muda junto é gravado junto,** num lote que muda inteiro ou não muda (`src-tauri/arquivos/src/anotacoes.rs`). Antes de tocar no primeiro arquivo, o lote inteiro vai para um diário, um arquivo escondido na mesma pasta. Se o computador desligar no meio, a abertura seguinte termina o que o diário diz. Se um arquivo não aceitar a gravação, os outros do lote voltam a ser como eram.
+- **Páginas que não têm a ver uma com a outra** vão em lotes separados: um arquivo preso segura só o dele, e é tentado de novo na mudança seguinte e ao fechar.
+- **Só a janela principal grava.** O programa recusa o pedido de qualquer outra (a R15e precisa mandar as mudanças dela para a principal).
+- **Fechar e atualizar** esperam as anotações, como esperam a Biblioteca.
+
+### As cópias de segurança
+- Na primeira mudança de cada dia, o arquivo como estava vai para as cópias. Ficam as dez últimas de cada um.
+- Ganham sempre uma cópia, a qualquer hora: a página que sai da pasta (foi para o fim de outra ou para a Lixeira) e o arquivo que mudou por fora do programa desde a última leitura.
+- Antes de converter um formato antigo, uma cópia com a versão no nome, que não conta entre as dez e não é tirada.
+- Se a cópia não der certo, a gravação não acontece.
+
+### O arquivo com problema
+O estragado, o de um programa mais novo e o que não deu para ler ficam fora da memória, e por isso nunca são gravados por cima. A tela sabe quais são e por quê: `problemas()`, para as páginas, e `etiquetas()`, para as etiquetas. Um arquivo cujo nome não é o código de dentro (uma cópia feita à mão, um conflito do OneDrive) também conta como estragado.
+
+## Quando o dono muda
+| O que acontece | A página |
+| --- | --- |
+| Duas obras são juntadas | As anotações da que sai vão para o fim da página da que fica, depois de uma divisória, com os mesmos códigos, e as etiquetas se somam. A página de antes fica nas cópias. Se a Biblioteca voltar atrás enquanto o programa está aberto, as duas coisas voltam |
+| A obra é apagada da Biblioteca | Continua, com o nome guardado. As etiquetas dela saem, e voltam se a obra voltar enquanto o programa está aberto |
+| A página da obra é apagada | Vai para a Lixeira do Windows quando o aviso sai. As anotações dela que apareciam em trabalhos continuam lá, com a cópia. "Desfazer" liga de novo |
+| A Biblioteca é refeita | Página e etiquetas continuam ligadas pelo código. Se ele não existir mais, ficam guardadas, à espera |
+| O trabalho é renomeado ou movido no programa, ou a pasta dele muda de nome | Acompanha, também no "Desfazer" |
+| O trabalho toma o nome de outro ("Substituir", R14d) | Cada página segue o seu trabalho, também no "Desfazer" e quando um passo falha |
+| O trabalho é renomeado ou movido no Windows | Acha pelo `criadoEm`. Com mais de um da mesma data, vale o arquivo. Na dúvida, fica sem trabalho |
+| O trabalho é duplicado | Fica só com o original |
+| O trabalho vai para a Lixeira | Continua. Se ele volta, liga de novo |
+| A pasta dos trabalhos é trocada nas Preferências | Vai junto, com as cópias |
+
+**O arquivo sozinho nunca liga uma página:** numa troca de nomes, o arquivo antigo de um trabalho passa a ser o de outro. O `criadoEm` confere sempre.
+
+## Para as próximas partes
+| Precisa de | Usa |
+| --- | --- |
+| Abrir, criar e mudar uma página | `anotacoesDaPessoa`: `carregar`, `criarPagina`, `mudarBlocos`, `apagarPagina` |
+| A página de uma obra ou de um trabalho | `paginaDaObra` (`mudancas.ts`), `paginaDoTrabalho` (`contas.ts`) |
+| Em que trabalhos uma anotação aparece | `trabalhosEmQueAparece` |
+| As obras de um trabalho que têm página; os trabalhos de uma obra | `paginasDasObrasDoTrabalho`, `trabalhosDaObra` |
+| Anotar uma obra que está "só neste trabalho" | `porNaBibliotecaComPagina` (`por-na-biblioteca.ts`), que devolve como voltar atrás |
+| As etiquetas | `mudarEtiquetas` com as contas de `etiquetas.ts` |

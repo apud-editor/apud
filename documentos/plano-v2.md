@@ -1276,6 +1276,18 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R14d, renomear um trabalho com o nome de outro: **feita em 22/12/2026** (`documentos/estado/R14d.md`) | O programa pergunta: "Manter os dois" (este ganha um número), "Substituir" (o outro vai para a Lixeira, com "Desfazer") ou "Cancelar". O outro nunca é gravado por cima. Nenhum formato muda; o merge espera o "sim" do Francisco, porque move e apaga arquivos | Opus | Sobre o `main` com a R14f (PR 273), refeita sobre a R14g (PR 274) |
         | R14h, o título da APA no começo do texto é um bloco: **feita em 23/12/2026** (`documentos/estado/R14h.md`). **Com ela, a R14 está feita** | Num trabalho em APA, o texto começa com um Título 1 normal, que se edita, se move e se apaga, e que acompanha os Dados até a pessoa mexer nele. Fica fora do sumário e não é um capítulo. O .apud sobe para a 55, e os trabalhos antigos são convertidos com o mesmo PDF, Word e Markdown; o merge espera o "sim" do Francisco | Opus | Sobre o `main` com a R14d (PR 275) |
 
+      - **Etapa 15, as anotações (planejada em 22/12/2026).** Uma página de anotações por obra da Biblioteca e uma por trabalho, com etiquetas nas obras. O guia é `documentos/consulta/anotacoes.md`.
+
+        | Parte | O que leva | Modelo | Roda |
+        | --- | --- | --- | --- |
+        | R15a, o sublinhado | O sublinhado | A decidir | Pode rodar junto com a R15b |
+        | R15b, guardar: **feita em 23/12/2026** (`documentos/estado/R15b.md`) | O formato das páginas e das etiquetas, a gravação, as cópias de segurança e o que acontece quando a obra ou o trabalho muda. Nenhuma tela muda, os outros formatos não mudam e o PDF, o Word e o Markdown saem iguais; o merge espera o "sim" do Francisco | Opus | Sobre o `main` com a R16 (PR 277) |
+        | R15c, a aba e a página | A aba Anotações e a página em que se escreve | A decidir | Depois da R15b |
+        | R15g, as etiquetas e a ligação com a Biblioteca | As etiquetas na tela e as anotações vistas da Biblioteca | A decidir | Depois da R15c |
+        | R15d, a coluna no editor e o "@" | As anotações ao lado do texto, e o "@" | A decidir | Depois da R15g |
+        | R15e, o pop-up | Uma janela pequena para anotar durante a leitura | A decidir | Depois da R15d |
+        | R15f, importar, exportar e criar fichamento | As anotações entram e saem só quando a pessoa manda | A decidir | Depois da R15e |
+
       - **Etapa 16, a marca nova (23/12/2026).** O kit v4, "a colmeia que pinga", troca o desenho do kit v3 (a regra está em `documentos/consulta/v2-marca-revisao.md`). As cores continuam as mesmas.
 
         | Parte | O que leva | Modelo | Roda |
