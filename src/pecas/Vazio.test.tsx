@@ -46,15 +46,15 @@ describe("o Vazio", () => {
     }
   });
 
-  it("o favo do vazio é o da marca, com o anel de 16 pontos no lugar da abelha e o voo sem encostar nele (R16)", () => {
+  it("o favo do vazio é o da marca, com o anel de 14 pontos no lugar da abelha e o voo sem encostar nele (R16c)", () => {
     for (const nome of ["vazio-claro.svg", "vazio-escuro.svg"]) {
       const svg = readFileSync(`src/pecas/vazio/${nome}`, "utf-8");
       expect([...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]), nome).toEqual([...LINHAS_DO_FAVO]);
       const circulos = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
-      const doCentro = circulos.map(([x, y]) => Math.hypot(x - 65.15, y - 73.16));
-      doCentro.slice(0, 16).forEach((d) => expect(d).toBeCloseTo(10.74, 1));
-      doCentro.slice(16).forEach((d) => expect(d).toBeGreaterThan(10.74 + 1.9));
-      expect(circulos.at(-1)).toEqual([141.42, 48.05, 9.6]);
+      const doCentro = circulos.map(([x, y]) => Math.hypot(x - 68.86, y - 76.41));
+      doCentro.slice(0, 14).forEach((d) => expect(d).toBeCloseTo(7.49, 1));
+      doCentro.slice(14).forEach((d) => expect(d).toBeGreaterThan(7.49 + 1.9));
+      expect(circulos.at(-1)).toEqual([141.42, 48.05, 8.6]);
     }
   });
 });

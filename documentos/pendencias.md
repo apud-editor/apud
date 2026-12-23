@@ -95,7 +95,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
    - a ordem das peças da página de título é fixa (`ORDEM_DA_PAGINA_DE_TITULO`, src/forma/pecas.ts), com o título primeiro. O MLA pede nome, professor, disciplina e data, à esquerda, e o título depois. O modelo vai precisar que a ordem venha dele, e o "espaço antes" do título em zero;
    - o título curto na chamada como jeito de separar o mesmo autor e ano.
 2. **O BibTeX clássico** (o do abnTeX2), além do BibLaTeX, se fizer falta (5f-2b).
-3. **A versão do Mac** (0d): a animação "o favo vira página" usa a propriedade `d` do CSS, que o WebKit não anima; desde a R16, o pingo de mel também a usa. Refazer o mesmo movimento por código (ou por SMIL).
+3. **A versão do Mac** (0d): a animação "o favo vira página" usa a propriedade `d` do CSS, que o WebKit não anima; desde a R16, o mel também a usa. Desde a R16c, a segunda linha do logo e o mel são movidos por código (`src/marca/Marca.tsx`), mas ainda mudando o `d`: no Mac as linhas ficariam paradas. As formas de cada instante já saem prontas de `src/marca/mel.ts`; falta escrevê-las no atributo do desenho, quadro a quadro, e fazer o mesmo com as outras linhas.
 4. **Na abertura ao público** (0d): as peças de fora do app (o site com a colmeia sendo escrita, posts, capa de apresentação e adesivos).
 5. **Ler o texto de um PDF escaneado (só imagem)** (OCR; 5f-5a): hoje o Apud diz que não achou texto e abre a busca por título.
 6. **Ler o PDF direto do endereço colado** (5f-5b): hoje a mensagem pede para baixar o PDF e arrastar para a gaveta (o leitor de Rust devolve só texto). Guardar o PDF junto da obra também fica para depois.
@@ -376,7 +376,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
    - o tamanho do instalador (cerca de 3 MB a mais pelo catálogo); "Novo modelo…" › "O da revista" (a busca responde e escolher funciona); "Importar um arquivo .csl…"; um trabalho com o estilo da revista e o PDF.
 9. **O crédito do citeproc-js e a lista** (5a): o crédito ao abrir o Apud, a janela "Sobre o Apud", a lista na Prévia em ABNT e em APA (na APA, a segunda linha de cada referência recuada 1,27 cm) e o PDF exportado.
 10. **A pasta dos modelos** (4a-2): depois de abrir o Apud, a pasta Documentos\Apud\Arquivos do Apud\Modelos existe (desde a R3g-3; antes, Documentos\Apud\Modelos).
-11. **A marca no WebView2** (0d; o desenho novo da R16 está no item 81): o ponto do "Salvo"; com "Reduzir o movimento" ligado nas Preferências (ou no Windows, se a pessoa nunca mexeu no interruptor), tudo parado e pronto (R6h-2).
+11. **A marca no WebView2** (0d; o desenho novo, da R16c, está no item 81): o ponto do "Salvo"; com "Reduzir o movimento" ligado nas Preferências (ou no Windows, se a pessoa nunca mexeu no interruptor), tudo parado e pronto (R6h-2).
 12. **O teclado** (3m-1 e 3m-3): o Ctrl+Shift+Enter do Espaço (o Ctrl+Shift pode trocar o idioma), o Shift+Enter dentro da citação longa e do item de lista, o Alt+Enter e o Enter que sai da lista.
 13. **As tabelas** (3l-2): arrastar a divisa entre as colunas com o mouse de verdade (o cursor de redimensionar e o balão com os números).
 14. **A página e as afiliações** (3k-1a e 3k-2):
@@ -505,7 +505,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     10. **Word** (R9c, W29): exportar em Word e abrir Propriedades › Detalhes do arquivo: "Autores" diz os autores do trabalho.
     11. **O resto** (R9a): arrastar dois parágrafos pela alça (vão juntos); exportar com uma citação de obra apagada ("1 citação aponta para uma obra apagada · Ver"); abrir um trabalho antigo e voltar à lista (a "Última edição" não muda); apagar um trabalho de teste: "foi para a Lixeira do Windows" (R9d), e a miniatura sai de `Arquivos do Apud\Prévias`.
 63. **A etapa 10 inteira (R10a e R10b), o kit "tinta e mel"**, com o instalador da tag `teste-NNN` que o `main` criou depois do merge da R10b (o número está em "Sobre o Apud" e na aba Releases do GitHub; ele tem as duas partes). O que mudou está em `documentos/estado/R10a.md` e `R10b.md`. **O Windows guarda os ícones antigos por um tempo:** se algum continuar azul, reinicie o computador e olhe de novo.
-    1. **Os ícones, o logo e o carregando** (os passos 1 a 4 de antes): ver o item 81, a marca nova da R16.
+    1. **Os ícones, o logo e o carregando** (os passos 1 a 4 de antes): ver o item 81, a marca nova da R16c.
     2. **As telas nos dois temas** (Preferências › Aparência): Trabalhos, um trabalho com a Estrutura aberta, a Prévia e as Configurações. O botão principal é preto no claro e claro no escuro; o lugar onde você está tem o traço de mel; as citações têm a letra em âmbar no claro e mel no escuro, sem fundo (desde a R10e), e o fundo claro só ao passar o mouse ou ao selecionar.
     3. **As pastas:** as que eram âmbar ficaram Mel, e as que eram petróleo, Azul. No "⋯" de uma pasta, as seis cores novas.
     4. **No tema escuro,** a prévia dos cartões em Trabalhos: o carregando pequeno aparece sobre a folha branca.
@@ -584,13 +584,14 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     1. Abrir o trabalho: o título está no mesmo lugar, agora com a alça e o ⚙.
     2. Mudar uma palavra dele e exportar em PDF: o PDF sai com a palavra nova.
     3. Apagar o bloco, salvar, fechar e abrir: ele não volta.
-81. **A marca nova, a colmeia que pinga (R16)** (`documentos/estado/R16.md`). **O Windows guarda os ícones antigos por um tempo:** se algum não mudar, reinicie o computador; se o da barra de tarefas continuar o de antes, desafixe e afixe de novo.
-    1. O ícone na área de trabalho, na barra de tarefas e no menu Iniciar: um quadrado cor de mel com a colmeia escura.
-    2. O ícone de um arquivo .apud no Explorador, em "Detalhes" e em "Ícones grandes".
-    3. O logo no alto e no "Sobre o Apud Editor". Dentro de um trabalho, passar o mouse em cima do símbolo e tirar: ele vira página e volta, e o mel pinga por último.
-    4. Abrir a Prévia de um trabalho pela primeira vez e exportar um PDF: a página se escreve e vira colmeia.
-    5. Importar vários PDFs em "Importar obras" e ver o mel pingando.
-    6. A tela sem nenhum trabalho (ou uma pasta vazia): a colmeia apagada e a abelha longe.
+81. **A marca nova, no desenho do Francisco (R16c)** (`documentos/estado/R16c.md`; toma o lugar da conferência da R16). **O Windows guarda os ícones antigos por um tempo:** se algum não mudar, reinicie o computador; se o da barra de tarefas continuar o de antes, desafixe e afixe de novo.
+    1. O ícone na barra de tarefas, no menu Iniciar e na área de trabalho.
+    2. Passar o mouse no programa, na barra de tarefas: no ícone pequeno ao lado do nome, o pingo e a bolinha estão nítidos.
+    3. O ícone de um arquivo .apud no Explorador, em "Detalhes" e em "Ícones grandes".
+    4. O logo no alto e no "Sobre o Apud Editor", nos dois temas.
+    5. Dentro de um trabalho, passar o mouse no símbolo e tirar: o mel volta da esquerda para a direita.
+    6. Abrir a Prévia de um trabalho pela primeira vez e exportar um PDF.
+    7. Importar vários PDFs em "Importar obras" e ver o mel pingando.
 82. **O sublinhado (R15a)** (`documentos/estado/R15a.md`), **antes do "sim" para o merge.** Com o instalador de teste do PR e uma **cópia** de um trabalho (o programa de antes não abre um trabalho já gravado por este):
     1. Sublinhar um trecho com o botão e outro com Ctrl+U.
     2. Exportar em PDF e em Word e ver os dois.

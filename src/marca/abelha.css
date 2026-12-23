@@ -3,7 +3,7 @@
    "tinta e mel"): junto do favo, a abelha é de tinta (`--logo`); sozinha, é de mel
    (`--mel`); nunca em cor de aviso. O favo é de mel. Movimento
    calmo; nada pisca, treme ou gira; nunca linhas subindo e descendo (só o pingo da segunda
-   linha cresce e se recolhe; R16). Quem pediu
+   linha entra e se recolhe; R16). Quem pediu
    "reduzir movimento" (Preferências › Aparência, que começa como o Windows) vê
    tudo parado e pronto (todo o movimento fica em regras que levam
    `:where(html:not([data-movimento="reduzido"]))` no seletor; ver src/tema/movimento.ts).
@@ -52,7 +52,7 @@
    alinhadas, a última curta, sem o pingo): cada uma em 0,34 s, a seguinte 0,42 s
    depois da anterior, 1,6 s ao todo. A página só vira colmeia quando a espera acaba, e
    isso é feito por código (`terminarAEscrita`, Marca.tsx): a abelha acaba a
-   página depressa, as linhas voltam à forma do favo e o mel desce. Só a largura muda,
+   página depressa, as linhas voltam à forma do favo e o mel chega. Só a largura muda,
    nunca a altura (menos no pingo). Cada linha traz a forma de página em --mk-pagina
    (Marca.tsx). */
 :where(html:not([data-movimento="reduzido"])) .mk-e-linha {
@@ -82,32 +82,32 @@
 @keyframes mk-escreve-abelha {
   0% {
     opacity: 0;
-    translate: -310.7px -520.4px;
+    translate: -389.9px -540px;
   }
   3% {
     opacity: 1;
   }
   21.25% {
-    translate: 223.3px -520.4px;
+    translate: 205.7px -540px;
   }
   26.25% {
-    translate: -420.7px -336.2px;
+    translate: -459.7px -360.7px;
   }
   47.5% {
-    translate: 223.3px -336.2px;
+    translate: 205.7px -360.7px;
   }
   52.5% {
-    translate: -420.7px -152px;
+    translate: -459.7px -180.4px;
   }
   73.75% {
-    translate: 223.3px -152px;
+    translate: 205.7px -180.4px;
   }
   78.75% {
-    translate: -420.7px 32.2px;
+    translate: -459.7px 0px;
   }
   100% {
     opacity: 1;
-    translate: -67.7px 32.2px;
+    translate: -124.4px 0px;
   }
 }
 @keyframes mk-respira {
@@ -120,14 +120,14 @@
   }
 }
 
-/* ---------- O mel pingando (R16) ----------
-   Escolha do Francisco para as esperas com espaço que não montam páginas. Um ciclo de
-   1,8 s: o pingo da segunda linha cresce enquanto a abelha encolhe até sumir; uma gota
-   de mel nasce dentro dele, cai cada vez mais rápido, vira a abelha no caminho (do mel
-   à cor dela), chega, amassa de leve e balança até parar. As outras três linhas ficam
-   paradas. A gota e a abelha são o mesmo círculo: uma abelha só. As formas do pingo vêm
-   de Marca.tsx (--mk-pingo-minimo e --mk-pingo-cheio), e os momentos do ciclo estão
-   também em `MEL`. Quando a espera acaba, `terminarOMel` (Marca.tsx). */
+/* ---------- O mel pingando (R16; o movimento do kit v5 na R16c) ----------
+   Escolha do Francisco para as esperas com espaço que não montam páginas. Uma volta de 2 s:
+   o pingo nasce no meio da segunda linha, desliza para a direita enquanto cresce e para em
+   cima da abelha, que encolhe até sumir; uma gota de mel sai dele, cai, vira a abelha no
+   caminho (do mel à cor dela), amassa de leve e para; o pingo recolhe inteiro. As outras três
+   linhas ficam paradas. A gota e a abelha são o mesmo círculo: uma abelha só. O movimento tem
+   passos demais para o CSS e é feito por código (`pingar` e, quando a espera acaba,
+   `terminarOMel`, em Marca.tsx; as formas, em mel.ts). */
 .mk-m-linha {
   fill: var(--mel);
 }
@@ -135,81 +135,6 @@
   fill: var(--logo);
   transform-box: fill-box;
   transform-origin: center;
-}
-:where(html:not([data-movimento="reduzido"])) .mk-m-pingo {
-  animation: mk-m-pingo 1.8s linear infinite;
-}
-:where(html:not([data-movimento="reduzido"])) .mk-m-abelha {
-  animation: mk-m-abelha 1.8s linear infinite;
-}
-@keyframes mk-m-pingo {
-  0% {
-    d: var(--mk-pingo-minimo);
-    animation-timing-function: ease-in-out;
-  }
-  40% {
-    d: var(--mk-pingo-cheio);
-    animation-timing-function: ease-in-out;
-  }
-  56%,
-  100% {
-    d: var(--mk-pingo-minimo);
-  }
-}
-@keyframes mk-m-abelha {
-  0% {
-    translate: 0 0;
-    scale: 1 1;
-    fill: var(--logo);
-    animation-timing-function: ease-in-out;
-  }
-  /* Sumiu no lugar dela; a gota nasce dentro do pingo. */
-  30% {
-    translate: 0 0;
-    scale: 0 0;
-    fill: var(--logo);
-    animation-timing-function: step-end;
-  }
-  38% {
-    translate: 0 -236px;
-    scale: 0.72 0.72;
-    fill: var(--mel);
-    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.55);
-  }
-  /* Metade da queda: esticada (1,16 na vertical) e ainda de mel; daqui em diante passa para a cor da abelha. */
-  49.5% {
-    scale: 0.82 0.95;
-    fill: var(--mel);
-    animation-timing-function: linear;
-  }
-  61% {
-    translate: 0 0;
-    scale: 1 1;
-    fill: var(--logo);
-    animation-timing-function: ease-out;
-  }
-  64% {
-    scale: 1.06 0.8;
-    animation-timing-function: ease-in-out;
-  }
-  69% {
-    scale: 0.95 1.07;
-    animation-timing-function: ease-in-out;
-  }
-  76% {
-    scale: 1.02 0.97;
-    animation-timing-function: ease-in-out;
-  }
-  84% {
-    scale: 0.99 1.015;
-    animation-timing-function: ease-in-out;
-  }
-  93%,
-  100% {
-    translate: 0 0;
-    scale: 1 1;
-    fill: var(--logo);
-  }
 }
 
 /* ---------- A abelha das esperas pequenas (0d-6) ----------

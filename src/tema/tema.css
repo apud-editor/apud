@@ -194,7 +194,7 @@
   --principal: #262626; /* Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. */
   --sobre-principal: #ffffff; /* Letra e desenho sobre principal. */
   --principal-hover: #454545; /* principal com o mouse em cima. */
-  --mel: #e8a200; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
+  --mel: #ffb113; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
   --citacao: #aa5b02; /* Mel. A letra da citação no texto (âmbar). Só para citação. */
   --citacao-marcada: #fff2e2; /* Mel. O fundo claro da citação com o mouse em cima ou selecionada. Só para citação. */
   --moldura-do-bloco: #bebebe; /* Neutra. A moldura de 1 px do bloco selecionado. */
@@ -254,7 +254,8 @@
   --sombra-flutua: 0 12px 32px -8px rgba(20,20,20,0.24), 0 1px 2px rgba(20,20,20,0.06); /* Menus, janelinhas, avisos, a dica do mouse, o Localizar. */
   --sombra-janela: 0 24px 60px -12px rgba(20,20,20,0.30); /* As janelas. */
 
-  --logo: #201e19; /* A marca: o nome "apud" e a abelha junto do favo (tinta no claro, branco no escuro). */
+  --logo: #271602; /* A marca: o nome "apud" e a abelha junto do favo (tinta no claro, branco no escuro). */
+  --logo-2: #6b5a48; /* A marca: a palavra "editor" do logo, e mais nada. */
 
 }
 
@@ -275,7 +276,7 @@
   --principal: #eeeeee; /* Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. */
   --sobre-principal: #141414; /* Letra e desenho sobre principal. */
   --principal-hover: #ffffff; /* principal com o mouse em cima. */
-  --mel: #f4b92a; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
+  --mel: #ffb113; /* Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. */
   --citacao: #d9b25b; /* Mel. A letra da citação no texto (mel). Só para citação. */
   --citacao-marcada: #504019; /* Mel. O fundo claro da citação com o mouse em cima ou selecionada. Só para citação. */
   --moldura-do-bloco: #585858; /* Neutra. A moldura de 1 px do bloco selecionado. */
@@ -336,6 +337,7 @@
   --sombra-janela: 0 24px 60px -12px rgba(0,0,0,0.72); /* As janelas. */
 
   --logo: #ffffff; /* A marca: o nome "apud" e a abelha junto do favo (tinta no claro, branco no escuro). */
+  --logo-2: #c9b8a3; /* A marca: a palavra "editor" do logo, e mais nada. */
 
 }
 

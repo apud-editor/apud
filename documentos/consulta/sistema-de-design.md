@@ -24,7 +24,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 - **O cabeçalho e a barra de ferramentas são uma peça só,** na cor `superficie`, com a `sombra-topo` embaixo.
 - **O fundo do editor é `fundo`,** o papel (um branco quase puro), só na área do texto. A tela Trabalhos usa o mesmo fundo.
 - **Cada cor tem um papel só (etapa 10, o kit "tinta e mel"):** a tinta (`texto`, `principal`) é tudo o que se lê e se aperta; o mel (`mel`, `citacao`, `mudou`) é só a marca, a citação, o valor mudado e o "onde você está"; as flores (lavanda, papoula, borragem) são os avisos. Nada de cor de destaque solta: cada uso se julga pelo papel (seção 2).
-- **IBM Plex Sans** no texto do editor e em toda a interface. O logo é a colmeia que pinga (R16) e o nome "apud" em Outfit SemiBold, como desenho; nas versões grandes (hoje, a janela "Sobre"), leva embaixo a palavra "editor" (Outfit Regular, em `texto-2`, R12b), e no alto do programa, só "apud".
+- **IBM Plex Sans** no texto do editor e em toda a interface. O logo é a colmeia que pinga e o nome "apud", os dois como desenho (R16c, o kit v5, no desenho do Francisco); nas versões grandes (hoje, a janela "Sobre"), leva embaixo a palavra "editor" (em `--logo-2`), e no alto do programa, só "apud".
 - **A abelha fica só no logo, no vazio, nos três carregandos e no ponto do "Salvo".** Nenhum ícone de botão ou de menu, divisória ou aba leva abelha ou favo.
 - A organização vem de divisórias finas, alinhamento preciso e espaço em branco. Não usar: sombras pesadas, cartões dentro de cartões, degradês decorativos, cantos muito arredondados, emojis nos menus, ícones de "brilho de IA".
 
@@ -62,7 +62,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `principal` | #262626 | #eeeeee | Tinta. O botão principal, o interruptor ligado, o quadrado e o círculo escolhidos. |
 | `sobre-principal` | #ffffff | #141414 | Letra e desenho sobre `principal`. |
 | `principal-hover` | #454545 | #ffffff | `principal` com o mouse em cima. |
-| `mel` | #e8a200 | #f4b92a | Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. |
+| `mel` | #ffb113 | #ffb113 | Mel. O favo, o traço de "onde você está", a abelha sozinha ("Salvo", vazio, carregando pequeno) e as marcas de arrastar e ajustar. Nunca é letra nem fundo de botão. |
 | `citacao` | #aa5b02 | #d9b25b | Âmbar no claro, mel no escuro. **A letra** da citação no texto (era o fundo até a R10e). Só para citação. |
 | `citacao-marcada` | #fff2e2 | #504019 | Mel claro. O fundo da citação com o mouse em cima ou selecionada. Só para citação. |
 | `moldura-do-bloco` | #bebebe | #585858 | Neutra. A moldura de 1 px do bloco selecionado. |
@@ -126,7 +126,8 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 - **Sobre a folha branca** (a página da Prévia, as prévias de Trabalhos, a folha de Novo trabalho, a amostra das Configurações, as miniaturas da logo) **valem sempre as cores do claro**, também no tema escuro. A lista das folhas mora num lugar só: o seletor do tema claro, no `src/tema/tema.css`; o teste confere que toda regra com o fundo `folha` está nela.
 - **As pastas** escolhem uma de seis cores: **Mel** (a padrão, de quem nunca escolheu), Azul, Verde, Rosa, Violeta e Terra. O cartão da pasta fica neutro; a cor vai só no quadrado do ícone e no rótulo com o nome da pasta. No escuro, o quadrado também usa o fundo suave com o desenho na cor (R10e). O `Pastas.json` subiu para a versão 2 (âmbar vira mel; petróleo vira azul; sem cor vira mel).
 - **O que saiu na etapa 10:** `destaque`, `sobre-destaque`, `interruptor-hover`, `pasta-ambar`, `pasta-ambar-fundo`, `pasta-petroleo` e `pasta-petroleo-fundo`, na lista de `src/tema/variaveis-de-antes.ts`, que barra a volta. O nome `destaque` saiu de propósito: cada uso foi julgado de novo pelo papel.
-- **`--logo`** (o nome "apud" e a abelha junto do favo): `#201e19` no claro e `#ffffff` no escuro.
+- **`--logo`** (o nome "apud" e a abelha junto do favo): `#271602` no claro e `#ffffff` no escuro.
+- **`--logo-2`** (a palavra "editor" do logo, e mais nada; R16c): `#6b5a48` no claro e `#c9b8a3` no escuro.
 
 ### Para onde foi cada uso do `destaque` (etapa 10)
 | Antes | Agora |
@@ -178,7 +179,7 @@ O que não estiver na tabela se julga pelo papel: se a pessoa aperta, é tinta; 
 **O que saiu da lista de cores na R6n-1:**
 - `previa-fundo` e `previa-escolhida` saíram, porque a tela Trabalhos deixou de usá-las na R6f (os cartões mostram a prévia do PDF sobre `hover`, sem fundo próprio) e nenhuma outra tela as usa.
 - `vazio-favo`, `vazio-voo-inicio` e `vazio-voo-fim` também saíram: as cores do vazio moram dentro dos dois desenhos (`src/pecas/vazio/*.svg`), e nenhuma regra de CSS as lia.
-- O tema não tem mais nenhuma variável "de antes da reforma". A lista das que saíram está em `src/tema/variaveis-de-antes.ts`, e o teste `src/sem-pecas-antigas.test.ts` barra qualquer volta. A única que ficou fora do sistema de cores é `--logo` (o nome e a abelha junto do favo; na etapa 10, `#201e19` no claro e branco no escuro).
+- O tema não tem mais nenhuma variável "de antes da reforma". A lista das que saíram está em `src/tema/variaveis-de-antes.ts`, e o teste `src/sem-pecas-antigas.test.ts` barra qualquer volta. As únicas que ficam fora do sistema de cores são as duas do logo, `--logo` e `--logo-2` (os valores estão na seção 2).
 
 ## 3. A escala (R5b)
 
