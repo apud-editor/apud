@@ -24,6 +24,8 @@ export interface ResumoDoTrabalho {
   /** O tipo do trabalho e se as obras estão travadas: a lista da tela Trabalhos os mostra (R6f). */
   tipo: Trabalho["documento"]["dados"]["tipo"];
   obrasTravadas: boolean;
+  /** O idioma do trabalho: a referência da Biblioteca segue a norma do trabalho mexido por último (R15g). */
+  idioma?: string;
 }
 
 /** Um trabalho na lista: o resumo dele, ou o motivo de não abrir. */
@@ -43,6 +45,7 @@ export function resumoDoTrabalho(t: Trabalho): ResumoDoTrabalho {
     criadoEm: t.criadoEm,
     modificadoEm: t.modificadoEm,
     referencias: t.documento.referencias,
+    idioma: t.documento.dados.idioma,
     tipo: t.documento.dados.tipo,
     obrasTravadas: !!t.documento.obrasTravadasEm,
   };

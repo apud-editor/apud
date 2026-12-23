@@ -82,9 +82,26 @@ describe("a tela Biblioteca (R6j)", () => {
       el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
     });
   const linhas = () => Array.from(div.querySelectorAll<HTMLElement>(".ob-linha"));
-  const item = (titulo: string) => linhas().find((l) => l.querySelector(".ob-linha__titulo")?.textContent === titulo)!;
+  const item = (titulo: string) => linhas().find((l) => l.querySelector(".ob-titulo-texto")?.textContent === titulo)!;
   const botao = (texto: string, onde: ParentNode = document) => Array.from(onde.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === texto);
   const linhaDoMenu = (texto: string) => Array.from(document.querySelectorAll<HTMLElement>('[role^="menuitem"]')).find((b) => b.textContent?.includes(texto));
+  const rotulado = (nome: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${nome}"]`);
+  const titulos = () => linhas().map((l) => l.querySelector(".ob-titulo-texto")?.textContent);
+  const painel = () => div.querySelector<HTMLElement>(".ob-painel");
+  const abrirObra = async (titulo: string) => {
+    await clicar(item(titulo).querySelector(".ob-item"));
+    await esperar();
+  };
+  /** A tecla de menu na linha: Editar, Juntar, Ignorar e Apagar. */
+  const menuDaObra = (titulo: string) => tecla(item(titulo).querySelector(".ob-item")!, "ContextMenu");
+  const doAlto = async (texto: string) => {
+    await clicar(rotulado("Mais opções da Biblioteca"));
+    await clicar(linhaDoMenu(texto));
+  };
+  const filtrar = async (texto: string) => {
+    await clicar(rotulado("Filtrar"));
+    await clicar(linhaDoMenu(texto));
+  };
 
   beforeEach(() => {
     localStorage.clear();
@@ -104,51 +121,78 @@ describe("a tela Biblioteca (R6j)", () => {
     limparOsAvisos();
   });
 
-  it("a lista: as colunas Obra, Tipo e Usada em, cada obra com o autor, o ano e o título; “Usada em” diz o trabalho ou quantos", async () => {
+  it("a lista: Autor, Ano, Título, Etiquetas e Anotações; o autor em cima da ordem, e o número de obras no alto", async () => {
     await desenhar();
-    expect(Array.from(div.querySelectorAll(".ob-lista__cabeca span")).map((s) => s.textContent)).toEqual(["Obra", "Tipo", "Usada em", ""]);
+    expect(Array.from(div.querySelectorAll(".ob-lista__cabeca > span")).map((s) => s.textContent)).toEqual(["Autor", "Ano", "Título", "Etiquetas", "Anotações", ""]);
     expect(div.querySelector("h1")?.textContent).toBe("Biblioteca");
-    expect(div.querySelector(".tt-secao__titulo")?.textContent).toBe("4 obras");
-    expect(item("Escuta no CAPS").querySelector(".ob-usada")?.textContent).toBe("Relatório");
-    expect(item("Psicologia social").querySelector(".ob-usada")?.textContent).toBe("2 trabalhos");
-    expect(item("Clínica e cuidado.").querySelector(".ob-usada-nenhum")?.textContent).toBe("Nenhum");
-    // As duas do Silva, do mesmo ano, ganham o que as distingue? Não: o mesmo autor e o mesmo sobrenome não pedem inicial.
-    expect(item("Escuta no CAPS").querySelector(".ob-linha__nome")?.textContent).toBe("Costa (2019)");
+    expect(div.querySelector(".ob-contagem")?.textContent).toBe("4 obras");
+    expect(item("Escuta no CAPS").querySelector(".ob-col-autor")?.textContent).toBe("Costa");
+    expect(item("Escuta no CAPS").querySelector(".ob-col-ano")?.textContent).toBe("2019");
+    expect(painel()).toBeNull();
     expect(botao("Voltar a “Relatório”")).toBeUndefined();
   });
 
-  // R8e (linha 37 da lista final): a obra sem autor aparece pelo título, como na gaveta e na norma, e não como "(sem autor)".
-  it("a obra sem autor aparece pelo título, com “sem autor” embaixo", async () => {
+  it("a obra sem autor aparece pelo título, com “Sem autor” na coluna do autor", async () => {
     const g = gravarNaBiblioteca(montar().b, { id: "lei", tipo: "livro", autores: [], titulo: "Manual de redação", data: { ano: 2020 } } as unknown as Referencia, { trabalho: "solta", doTrabalho: [], agora: AGORA, sorteio: proximo });
     gravada = escreverBiblioteca(g.biblioteca);
     await desenhar();
-    const linha = linhas().find((l) => l.textContent?.includes("Manual de redação"))!;
-    expect(linha.querySelector(".ob-linha__nome")?.textContent).toBe("Manual de redação (2020)");
-    expect(linha.querySelector(".ob-linha__titulo")?.textContent).toBe("sem autor");
+    expect(item("Manual de redação").querySelector(".ob-col-autor")?.textContent).toBe("Sem autor");
     expect(div.textContent).not.toContain("(sem autor)");
   });
 
-  it("“Usada em” com um trabalho o abre; com dois, a lista dos nomes, e cada nome abre o trabalho", async () => {
+  it("clicar numa obra abre a ficha no painel, com a referência, Editar e “Usada em”; clicar de novo fecha", async () => {
     await desenhar();
-    await clicar(item("Escuta no CAPS").querySelector(".ob-usada"));
-    expect(aoAbrirTrabalho).toHaveBeenCalledWith("Relatório.apud");
-    await clicar(item("Psicologia social").querySelector(".ob-usada"));
-    const lista = document.querySelector(".ob-usada-lista")!;
-    expect(Array.from(lista.querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Artigo", "Relatório"]);
-    await clicar(botao("Artigo", lista));
-    expect(aoAbrirTrabalho).toHaveBeenLastCalledWith("Artigo.apud");
+    await abrirObra("Escuta no CAPS");
+    expect(painel()!.textContent).toContain("COSTA. Escuta no CAPS.");
+    expect(botao("Editar", painel()!)).toBeTruthy();
+    expect(painel()!.textContent).toContain("Usada em");
+    await abrirObra("Escuta no CAPS");
+    expect(painel()).toBeNull();
+    // Com o painel aberto, a coluna das etiquetas sai da tabela.
+    await abrirObra("Escuta no CAPS");
+    expect(div.querySelector(".ob-lista__cabeca")?.textContent).not.toContain("Etiquetas");
   });
 
-  it("clicar numa obra a abre no lugar, com a referência, Editar e Adicionar a um trabalho; clicar de novo fecha", async () => {
+  it("o ✕ e o Esc fecham o painel, e o foco volta para a linha", async () => {
     await desenhar();
-    await clicar(item("Escuta no CAPS").querySelector(".ob-item"));
+    await abrirObra("Escuta no CAPS");
+    await clicar(rotulado("Fechar o painel"));
     await esperar();
-    const aberta = item("Escuta no CAPS").querySelector(".ob-aberta")!;
-    expect(aberta.textContent).toContain("COSTA. Escuta no CAPS.");
-    expect(botao("Editar", aberta)).toBeTruthy();
-    expect(aberta.textContent).toContain("Adicionar a um trabalho");
-    await clicar(item("Escuta no CAPS").querySelector(".ob-item"));
-    expect(item("Escuta no CAPS").querySelector(".ob-aberta")).toBeNull();
+    expect(painel()).toBeNull();
+    expect(document.activeElement).toBe(item("Escuta no CAPS").querySelector(".ob-item"));
+    await abrirObra("Escuta no CAPS");
+    await tecla(item("Escuta no CAPS").querySelector(".ob-item")!, "Escape");
+    expect(painel()).toBeNull();
+  });
+
+  it("com o painel aberto, ↓ passa para a obra de baixo", async () => {
+    await desenhar();
+    await abrirObra("Escuta no CAPS");
+    const proxima = titulos()[titulos().indexOf("Escuta no CAPS") + 1]!;
+    await tecla(item("Escuta no CAPS").querySelector(".ob-item")!, "ArrowDown");
+    await esperar();
+    expect(painel()!.querySelector("h2")?.textContent).toBe(proxima);
+  });
+
+  it("“Usada em” lista os trabalhos, e cada nome abre o seu", async () => {
+    await desenhar();
+    await abrirObra("Psicologia social");
+    expect(Array.from(painel()!.querySelectorAll(".ob-usada")).map((b) => b.textContent)).toEqual(["Artigo", "Relatório"]);
+    await clicar(botao("Artigo", painel()!));
+    expect(aoAbrirTrabalho).toHaveBeenLastCalledWith("Artigo.apud");
+    await abrirObra("Clínica e cuidado.");
+    expect(painel()!.textContent).toContain("Adicionar a um trabalho");
+  });
+
+  it("a ordem se troca no cabeçalho: Ano começa nas mais novas, e de novo inverte", async () => {
+    const g = gravarNaBiblioteca(montar().b, livro("zeta", "Zeta", "A mais nova", { data: { ano: 2024 } }), { trabalho: "solta", doTrabalho: [], agora: AGORA, sorteio: proximo });
+    gravada = escreverBiblioteca(g.biblioteca);
+    await desenhar();
+    expect(titulos().at(-1)).toBe("A mais nova");
+    await clicar(rotulado("Ordenar por ano"));
+    expect(titulos()[0]).toBe("A mais nova");
+    await clicar(div.querySelector('button[aria-label^="Ano, ordenado"]'));
+    expect(titulos().at(-1)).toBe("A mais nova");
   });
 
   it("as setas andam pela lista, Home e End vão às pontas", async () => {
@@ -164,36 +208,33 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(itens().filter((i) => i.tabIndex === 0)).toHaveLength(1);
   });
 
-  it("o filtro: um trabalho, Sem trabalho e Repetidas", async () => {
+  it("o filtro: um trabalho, Sem trabalho e Repetidas, com o número de cada um", async () => {
     await desenhar();
-    const titulos = () => linhas().map((l) => l.querySelector(".ob-linha__titulo")?.textContent);
-    await clicar(botao("Trabalho: todos▾") ?? Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.startsWith("Trabalho: todos")));
-    await clicar(linhaDoMenu("Artigo"));
+    await filtrar("Artigo");
     expect(titulos()).toEqual(["Psicologia social"]);
-    await clicar(Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.startsWith("Trabalho: Artigo")));
-    await clicar(linhaDoMenu("Sem trabalho"));
+    expect(div.querySelector(".ob-filtro")?.textContent).toBe("Artigo");
+    await filtrar("Sem trabalho");
     expect(titulos()).toEqual(["Clínica e cuidado."]);
-    await clicar(Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.startsWith("Sem trabalho")));
-    await clicar(linhaDoMenu("Repetidas"));
+    await filtrar("Repetidas");
     expect(titulos()).toEqual(["Clínica e cuidado", "Clínica e cuidado."]);
+    // Na lista das repetidas, o cabeçalho não ordena: as iguais ficam juntas.
+    expect(rotulado("Ordenar por ano")?.disabled).toBe(true);
+    await clicar(div.querySelector(".ob-filtro"));
+    expect(titulos()).toHaveLength(4);
   });
 
-  // R8g, linha 38: o número do título acompanha o filtro ("48 de 133 obras"); sem filtro, é o total.
-  it("com um filtro ligado, o título diz quantas obras aparecem de quantas há", async () => {
+  it("com um filtro ligado, o alto diz quantas obras aparecem de quantas há", async () => {
     await desenhar();
-    const titulo = () => div.querySelector(".tt-secao__titulo")?.textContent;
-    expect(titulo()).toBe("4 obras");
-    await clicar(botao("Trabalho: todos▾") ?? Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.startsWith("Trabalho: todos")));
-    await clicar(linhaDoMenu("Artigo"));
-    expect(titulo()).toBe("1 de 4 obras");
-    await clicar(Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.startsWith("Trabalho: Artigo")));
-    await clicar(linhaDoMenu("Todos os trabalhos"));
-    expect(titulo()).toBe("4 obras");
+    const contagem = () => div.querySelector(".ob-contagem")?.textContent;
+    await filtrar("Artigo");
+    expect(contagem()).toBe("1 de 4 obras");
+    await clicar(div.querySelector(".ob-filtro"));
+    expect(contagem()).toBe("4 obras");
   });
 
   it("apagar uma obra em uso (M-45): a confirmação diz quem fica com a cópia; o foco começa em Cancelar; apagar tira da biblioteca", async () => {
     await desenhar();
-    await clicar(item("Escuta no CAPS").querySelector("[data-mais]"));
+    await menuDaObra("Escuta no CAPS");
     await clicar(linhaDoMenu("Apagar da biblioteca…"));
     const janela = document.querySelector('[role="alertdialog"], [role="dialog"]')!;
     expect(janela.textContent).toContain("Apagar “Escuta no CAPS” da Biblioteca?");
@@ -201,14 +242,14 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(document.activeElement?.textContent).toBe("Cancelar");
     await clicar(botao("Apagar a obra"));
     await esperar();
-    expect(linhas().map((l) => l.querySelector(".ob-linha__titulo")?.textContent)).not.toContain("Escuta no CAPS");
+    expect(linhas().map((l) => l.querySelector(".ob-titulo-texto")?.textContent)).not.toContain("Escuta no CAPS");
     expect(loja.atual()!.obras).toHaveLength(3);
     expect(loja.atual()!.apagadas).toHaveLength(1);
   });
 
   it("Juntar (M-46): duas escolhidas, a janela só com os campos diferentes, “Juntar” em vermelho; fica uma obra só", async () => {
     await desenhar();
-    await clicar(botao("Selecionar"));
+    await doAlto("Selecionar");
     await clicar(item("Clínica e cuidado").querySelector(".ob-item"));
     await clicar(item("Clínica e cuidado.").querySelector(".ob-item"));
     expect(div.querySelector(".tt-selecionar")?.textContent).toContain("2 escolhidas");
@@ -234,7 +275,7 @@ describe("a tela Biblioteca (R6j)", () => {
     const t: Trabalho = { nome: "Artigo", modelo: modeloEmbutido("ABNT")!, ajustes: {}, criadoEm: T2, modificadoEm: T2, documento: { ...documentoVazio(), referencias: [] } };
     arquivos["Artigo.apud"] = escreverConferido(t);
     await desenhar();
-    await clicar(botao("Selecionar"));
+    await doAlto("Selecionar");
     await clicar(item("Escuta no CAPS").querySelector(".ob-item"));
     await clicar(item("Clínica e cuidado").querySelector(".ob-item"));
     await clicar(Array.from(div.querySelectorAll(".tt-selecionar button")).find((b) => b.textContent?.startsWith("Adicionar a um trabalho")));
@@ -250,7 +291,7 @@ describe("a tela Biblioteca (R6j)", () => {
 
   it("Editar abre a janela com o formulário; Salvar muda a obra na biblioteca", async () => {
     await desenhar();
-    await clicar(item("Escuta no CAPS").querySelector("[data-mais]"));
+    await menuDaObra("Escuta no CAPS");
     await clicar(linhaDoMenu("Editar…"));
     const janela = document.querySelector('[role="dialog"]')!;
     expect(janela.querySelector(".ap-janela__titulo, h2")?.textContent).toContain("Editar obra");
@@ -323,8 +364,8 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(div.querySelector(".ap-vazio")?.textContent).toContain("Nenhuma obra ainda");
     // Polimento da R6m-2: sem obras, nada de busca, filtros, Importar/Exportar no alto; o vazio traz os dois botões.
     expect(div.querySelector('input[aria-label="Buscar obra ou DOI"]')).toBeNull();
-    expect(botao("Exportar…")).toBeUndefined();
-    expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(true);
+    expect(rotulado("Mais opções da Biblioteca")).toBeNull();
+    expect(rotulado("Filtrar")).toBeNull();
     expect(botao("Nova obra", div.querySelector(".ap-vazio")!)).toBeTruthy();
     expect(botao("Importar…", div.querySelector(".ap-vazio")!)).toBeTruthy();
     // R14c (33): "Importar…" antes de "Nova obra", que continua a principal.
@@ -332,11 +373,14 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(textos).toEqual(["Importar…", "Nova obra"]);
   });
 
-  it("com obras, a barra do alto tem a busca e o Exportar (polimento da R6m-2)", async () => {
+  it("com obras, o alto tem a busca, o Filtrar e, no ⋯, Importar, Exportar e Selecionar", async () => {
     await desenhar();
     expect(div.querySelector('input[aria-label="Buscar obra ou DOI"]')).not.toBeNull();
-    expect(botao("Exportar…")).toBeTruthy();
-    expect(div.querySelector<HTMLElement>(".tt-secao__cabeca")?.hidden).toBe(false);
+    expect(rotulado("Filtrar")).not.toBeNull();
+    await clicar(rotulado("Mais opções da Biblioteca"));
+    for (const texto of ["Importar…", "Exportar…", "Selecionar", "Cadastro (últimas)"]) expect(linhaDoMenu(texto), texto).toBeTruthy();
+    await clicar(linhaDoMenu("Exportar…"));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Exportar");
   });
 
   // R14c (13): a obra salva aparece; a busca que a esconderia se limpa.
@@ -349,7 +393,7 @@ describe("a tela Biblioteca (R6j)", () => {
         el.dispatchEvent(new Event("input", { bubbles: true }));
       });
     await escrever(busca, "Escuta");
-    await clicar(item("Escuta no CAPS").querySelector("[data-mais]"));
+    await menuDaObra("Escuta no CAPS");
     await clicar(linhaDoMenu("Editar…"));
     const janela = document.querySelector('[role="dialog"]')!;
     const titulo = Array.from(janela.querySelectorAll("label")).find((l) => /^Título/.test(l.textContent ?? ""))!;
@@ -364,22 +408,22 @@ describe("a tela Biblioteca (R6j)", () => {
   it("“Ignorar os dados que faltam” só na obra com a etiqueta; grava a marca, e o “Desfazer” do aviso a tira", async () => {
     const comEditora: EstiloDoFormulario = { ...estilo, camposMostrados: async () => new Set(["editora"] as never[]) };
     await desenhar({ estilo: comEditora });
-    expect(item("Escuta no CAPS").textContent).toContain("faltam dados");
-    expect(item("Clínica e cuidado").textContent).not.toContain("faltam dados");
-    await clicar(item("Clínica e cuidado").querySelector("[data-mais]"));
+    expect(item("Escuta no CAPS").querySelector(".ob-ponto")?.getAttribute("aria-label")).toContain("Faltam dados");
+    expect(item("Clínica e cuidado").querySelector(".ob-ponto")).toBeNull();
+    await menuDaObra("Clínica e cuidado");
     expect(linhaDoMenu("Ignorar os dados que faltam")).toBeUndefined();
     await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    await clicar(item("Escuta no CAPS").querySelector("[data-mais]"));
+    await menuDaObra("Escuta no CAPS");
     await clicar(linhaDoMenu("Ignorar os dados que faltam"));
     await esperar();
     expect(document.querySelector(".ap-aviso")?.textContent).toContain("Editora: ignorado em Costa (2019).");
-    expect(item("Escuta no CAPS").textContent).not.toContain("faltam dados");
+    expect(item("Escuta no CAPS").querySelector(".ob-ponto")).toBeNull();
     const costa = () => JSON.parse(gravada!).obras.find((o: { obra: Referencia }) => o.obra.titulo === "Escuta no CAPS");
     expect(costa().obra.ignorados).toEqual(["editora"]);
     expect(costa().revisao).toBe(2);
     await clicar(botao("Desfazer", document.querySelector(".ap-aviso")!));
     await esperar();
     expect(costa().obra.ignorados).toBeUndefined();
-    expect(item("Escuta no CAPS").textContent).toContain("faltam dados");
+    expect(item("Escuta no CAPS").querySelector(".ob-ponto")?.getAttribute("aria-label")).toContain("Faltam dados");
   });
 });

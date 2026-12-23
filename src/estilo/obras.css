@@ -1,77 +1,171 @@
 /* As obras (R6j): a tela Biblioteca, o formulário da obra, as janelas de juntar, destravar, exportar e da obra, e a marca
-   "Obras travadas". A lista da Biblioteca é a mesma caixa das telas Trabalhos e Modelos (cabeçalho de 34 px, linhas de
-   duas alturas: o autor e o ano em cima, o título embaixo); o alto e as seções usam as regras da tela Trabalhos (tt-cabeca,
-   tt-secao). O formulário mora na gaveta e na janela da Biblioteca; as regras dele ficam presas ao `.form-ref`, porque
+   "Obras travadas". A tela Biblioteca (R15g) encosta na barra do alto e no pé: a tabela usa
+   a largura toda, cada parte rola por si, e a ficha da obra abre num painel à direita (na janela estreita, embaixo da
+   linha). O formulário mora na gaveta e na janela da Biblioteca; as regras dele ficam presas ao `.form-ref`, porque
    `.campo-form` e `.grade-form` também servem à janela de configurações, que ainda não foi refeita. Só as variáveis do
    sistema de design. */
 
-/* ── A tela Biblioteca ───────────────────────────────────────────────────── */
-.ob-tela {
+/* ── A tela Biblioteca (R15g) ────────────────────────────────────────────── */
+.tt-tela.ob-tela {
   position: relative;
+  flex-direction: row;
+  gap: 0;
   font-family: var(--fonte-interface);
   color: var(--texto);
 }
-.ob-busca {
-  width: 240px;
+.ob-corpo {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-24);
+  padding: 36px 40px var(--esp-16);
 }
-/* Na janela estreita (encaixada em meia tela, R9a, W2), a busca desce para uma linha só dela, da largura toda: o título e os
-   três botões ficam em cima, sem o "Bibli…". */
-@media (max-width: 899px) {
-  .ob-tela .tt-cabeca {
-    flex-wrap: wrap;
-    row-gap: var(--esp-12);
-  }
-  .ob-tela .tt-cabeca__titulo {
-    flex: none;
-  }
-  .ob-tela .ob-busca {
-    order: 1;
-    flex: 1 0 100%;
-    width: auto;
-  }
+/* Com o cartão do "Selecionar" embaixo, a última linha não fica escondida atrás dele. */
+.ob-tela:has(> .tt-selecionar) .ob-corpo {
+  padding-bottom: 72px;
 }
-/* Sem nenhuma obra, a linha "0 obras" com os filtros some (polimento da R6m-2): o título dela continua dando nome à seção. */
-.tt-secao__cabeca[hidden] {
-  display: none;
+
+/* O alto, numa linha só: nada quebra; a busca é quem encolhe, e o filtro escolhido corta com "…". */
+.ob-cabeca {
+  flex: none;
+  min-width: 0;
+}
+.ob-cabeca .tt-cabeca__titulo {
+  flex: none;
+}
+.ob-voltar {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ob-contagem,
+.ob-lendo {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ob-lendo {
   display: inline-flex;
   align-items: center;
   gap: var(--esp-6);
-  color: var(--texto-2);
+}
+.ob-busca {
+  flex: 0 1 280px;
+  width: 280px;
+  min-width: 180px;
+}
+.ob-filtro {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 56px;
+  max-width: 240px;
+  height: var(--altura-28);
+  padding: 0 var(--esp-8) 0 var(--esp-12);
+  border: 0;
+  border-radius: var(--canto-redondo);
+  background: var(--marcado);
+  color: var(--texto);
+  font: inherit;
   font-size: var(--letra-apoio);
+  cursor: pointer;
+}
+.ob-filtro:hover {
+  background: var(--hover-marcado);
+}
+.ob-filtro > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-filtro > .icone {
+  flex: none;
+}
+.ob-filtro:focus-visible,
+.ob-ordenar:focus-visible,
+.ob-anotacoes:focus-visible,
+.ob-usada:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: var(--contorno-foco-folga);
+}
+
+.ob-secao {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
 }
 .ob-erro {
   margin: 0 0 var(--esp-12);
   color: var(--perigo);
   font-size: var(--letra-apoio);
 }
+
+/* A tabela, como a dos Modelos: termina na última obra; comprida demais, rola por dentro com o cabeçalho parado. */
 .ob-lista {
-  /* A lista mede a própria largura (R9a, W2): quando falta espaço, o Tipo sai e a obra fica com o lugar (abaixo). */
-  container-type: inline-size;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   border: 1px solid var(--linha);
   border-radius: var(--canto-10);
   background: var(--superficie);
-  overflow: hidden;
 }
 .ob-lista__cabeca,
-.ob-linha {
+.ob-faixa {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px 170px 36px;
+  grid-template-columns: 220px 44px minmax(0, 1fr) 230px 74px 16px;
   align-items: center;
   column-gap: var(--esp-12);
-  padding: 0 var(--esp-8) 0 var(--esp-14);
+  padding: 0 var(--esp-14);
+}
+.ob-lista[data-sem-etiquetas] :is(.ob-lista__cabeca, .ob-faixa) {
+  grid-template-columns: 220px 44px minmax(0, 1fr) 74px 16px;
 }
 /* Em "Selecionar", o círculo ganha uma coluna à frente. */
-.ob-lista[data-escolhendo] .ob-lista__cabeca,
-.ob-lista[data-escolhendo] .ob-linha {
-  grid-template-columns: 28px minmax(0, 1fr) 190px 170px 36px;
+.ob-lista[data-escolhendo] :is(.ob-lista__cabeca, .ob-faixa) {
+  grid-template-columns: 28px 220px 44px minmax(0, 1fr) 230px 74px 16px;
+}
+.ob-lista[data-escolhendo][data-sem-etiquetas] :is(.ob-lista__cabeca, .ob-faixa) {
+  grid-template-columns: 28px 220px 44px minmax(0, 1fr) 74px 16px;
 }
 .ob-lista__cabeca {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   height: 34px;
   border-bottom: 1px solid var(--linha);
+  background: var(--superficie);
   color: var(--texto-2);
   font-size: var(--letra-apoio);
+}
+.ob-ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  min-width: var(--altura-24);
+  min-height: var(--altura-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ob-ordenar:hover:not(:disabled) {
+  color: var(--texto);
+}
+.ob-ordenar:disabled {
+  cursor: default;
 }
 .ob-linhas {
   margin: 0;
@@ -79,115 +173,299 @@
   list-style: none;
 }
 .ob-linha {
-  position: relative;
   border-bottom: 1px solid var(--linha-leve);
   font-size: var(--letra-base);
 }
 .ob-linha:last-child {
   border-bottom: 0;
 }
-.ob-linha:hover {
+.ob-faixa {
+  position: relative;
+  min-height: 46px;
+}
+.ob-faixa:hover {
   background: var(--hover-linha);
 }
-/* A obra aberta no lugar (R4b-3): o fundo `hover`, com a referência e as ações embaixo. */
-.ob-linha[data-aberta],
-.ob-linha[data-aberta]:hover {
-  background: var(--hover);
+/* A obra aberta: "onde você está" (fundo `marcado`, peso 600 no autor e o traço de mel na beirada). */
+.ob-linha[data-aberta] > .ob-faixa {
+  background: var(--marcado);
 }
-.ob-linha[data-escolhida],
-.ob-linha[data-escolhida]:hover {
+.ob-linha[data-aberta] > .ob-faixa::before {
+  content: "";
+  position: absolute;
+  top: var(--esp-2);
+  bottom: var(--esp-2);
+  left: 0;
+  width: 3px;
+  border-radius: 0 var(--esp-2) var(--esp-2) 0;
+  background: var(--mel);
+}
+.ob-linha[data-escolhida] > .ob-faixa {
   background: var(--marcado);
 }
 .ob-linha__escolha {
   display: flex;
   align-items: center;
 }
-/* O botão da linha cobre a obra e o tipo; "Usada em" e o ⋯ ficam fora dele (não há botão dentro de botão). */
+/* O botão cobre a linha inteira (`::after`); as anotações ficam por cima, porque não há botão dentro de botão. */
 .ob-item {
-  grid-column: span 2;
+  grid-column: span 4;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px;
+  grid-template-columns: subgrid;
   align-items: center;
-  column-gap: var(--esp-12);
-  min-height: 54px;
-  margin-left: calc(var(--esp-6) * -1);
-  padding: var(--esp-8) 0 var(--esp-8) var(--esp-6);
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--canto-6);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.ob-item:focus-visible,
-.ob-usada:focus-visible {
+.ob-lista[data-sem-etiquetas] .ob-item {
+  grid-column: span 3;
+}
+.ob-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ob-item:focus-visible {
+  outline: none;
+}
+.ob-item:focus-visible::after {
   outline: var(--contorno-foco);
-  outline-offset: var(--contorno-foco-folga);
+  outline-offset: -2px;
 }
-.ob-col-obra {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
+.ob-col-autor {
   min-width: 0;
-}
-.ob-linha__topo {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
-  min-width: 0;
-}
-.ob-linha__topo > .ap-etiqueta {
-  flex: none;
-}
-.ob-linha__nome,
-.ob-linha__titulo {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ob-linha__nome {
-  line-height: var(--letra-base-linha);
-}
-.ob-linha__nome b {
+.ob-item > .ob-col-autor {
   font-weight: 600;
 }
-.ob-linha__pista,
-.ob-linha__titulo,
-.ob-item .ob-col-tipo,
-.ob-usada-nenhum {
+.ob-sem-autor {
+  color: var(--texto-2);
+  font-weight: 400;
+}
+.ob-col-ano {
+  white-space: nowrap;
+}
+.ob-item > .ob-col-ano {
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+.ob-col-titulo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.ob-titulo-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* "Faltam dados": o ponto de lavanda no vão entre o ano e o título, numa coluna só; os títulos ficam alinhados. */
+.ob-ponto {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--canto-redondo);
+  background: var(--falta-faixa);
+}
+.ob-col-titulo > .ob-ponto {
+  position: absolute;
+  z-index: 1;
+  left: -10px;
+}
+.ob-col-etiquetas {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  min-width: 0;
+  overflow: hidden;
+}
+.ob-col-etiquetas > .ap-etiqueta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-mais-etiquetas {
+  flex: none;
   color: var(--texto-2);
   font-size: var(--letra-apoio);
 }
-.ob-item .ob-col-tipo,
-.ob-usada-nenhum {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ob-col-usada {
-  min-width: 0;
-}
-.ob-mais {
+.ob-col-anotacoes {
   display: flex;
+  align-items: center;
 }
-@container (max-width: 759px) {
-  .ob-lista__cabeca,
-  .ob-linha {
-    grid-template-columns: minmax(0, 1fr) 0 170px 36px;
+.ob-anotacoes {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  min-height: var(--altura-24);
+  padding: 0 var(--esp-4);
+  margin-left: calc(var(--esp-4) * -1);
+  border: 0;
+  border-radius: var(--canto-4);
+  background: transparent;
+  color: var(--texto-2);
+  font: inherit;
+  font-size: var(--letra-apoio);
+  font-variant-numeric: tabular-nums;
+}
+button.ob-anotacoes {
+  cursor: pointer;
+}
+button.ob-anotacoes:hover {
+  background: var(--hover);
+  color: var(--texto);
+}
+.ob-seta {
+  display: flex;
+  color: var(--texto-2);
+  opacity: 0;
+}
+.ob-faixa:hover > .ob-seta,
+.ob-item:focus-visible ~ .ob-seta {
+  opacity: 1;
+}
+
+/* ── A ficha da obra: no painel à direita ou embaixo da linha ────────────── */
+.ob-painel {
+  box-sizing: border-box;
+  flex: none;
+  width: 460px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 36px var(--esp-24) var(--esp-24);
+  border-left: 1px solid var(--linha);
+  background: var(--superficie);
+}
+@keyframes ob-entra {
+  from {
+    transform: translateX(100%);
   }
-  .ob-lista[data-escolhendo] .ob-lista__cabeca,
-  .ob-lista[data-escolhendo] .ob-linha {
-    grid-template-columns: 28px minmax(0, 1fr) 0 170px 36px;
-  }
-  .ob-item {
-    grid-template-columns: minmax(0, 1fr) 0;
-  }
-  /* A coluna fica (com 0 px), para as outras não mudarem de lugar; o que está nela some. */
-  .ob-col-tipo {
-    visibility: hidden;
-    overflow: hidden;
-  }
+}
+:where(html:not([data-movimento="reduzido"])) .ob-painel {
+  animation: ob-entra 0.2s var(--curva);
+}
+.ob-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ob-linha > .ob-ficha {
+  padding: var(--esp-8) var(--esp-14) var(--esp-16);
+  background: var(--hover);
+}
+.ob-ficha__tipo,
+.ob-ficha__dados-da-obra {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-ficha__alto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-8);
+  margin-top: calc(var(--esp-6) * -1);
+}
+.ob-ficha__titulo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--letra-nome);
+  font-weight: var(--letra-nome-peso);
+  line-height: var(--letra-nome-linha);
+}
+.ob-ficha__dados-da-obra {
+  margin-top: calc(var(--esp-6) * -1);
+}
+.ob-ficha__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.ob-ficha__linhas {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: var(--esp-10) var(--esp-12);
+  margin: var(--esp-4) 0 0;
+  padding-top: var(--esp-16);
+  border-top: 1px solid var(--linha);
+  font-size: var(--letra-base);
+  line-height: var(--letra-base-linha);
+}
+.ob-ficha__linhas dt {
+  padding-top: var(--esp-6);
+  color: var(--texto-2);
+}
+.ob-ficha__linhas dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--esp-16);
+  min-width: 0;
+  min-height: var(--altura-28);
+  margin: 0;
+}
+.ob-ficha__linhas dd > .ap-botao {
+  margin-left: calc(var(--esp-12) * -1);
+}
+.ob-ficha__linhas dd.ob-ficha__referencia {
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: var(--esp-6);
+}
+.ob-ficha__referencia p {
+  margin: 0;
+  max-width: 760px;
+  line-height: 1.5;
+}
+.ob-ficha__falta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.ob-ficha__ultimas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  padding-top: var(--esp-16);
+  border-top: 1px solid var(--linha);
+}
+.ob-ficha__ultimas h3 {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  font-weight: 600;
+}
+.ob-ficha__ultimas p {
+  margin: 0;
+  font-size: var(--letra-titulo);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.ob-ficha__citacao {
+  padding-left: var(--esp-14);
+  box-shadow: inset 3px 0 0 var(--borda);
+}
+.ob-ficha__citacao span {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
 }
 /* "Usada em": a ligação (R4b-3, opção A do Francisco), como "Usado em" nos modelos. Etapa 10: em tinta, peso 600, com o
    sublinhado de 2 px em `quebra`, a 4 px da letra. */
@@ -210,44 +488,8 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.ob-usada:hover,
-.ob-usada[aria-expanded="true"] {
+.ob-usada:hover {
   text-decoration-color: var(--texto);
-}
-.ob-usada-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ob-usada-lista .ob-usada {
-  margin: 0;
-  font-size: var(--letra-base);
-}
-.ob-aberta {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-10);
-  padding: 0 var(--esp-14) var(--esp-14) 0;
-}
-.ob-lista[data-escolhendo] .ob-aberta {
-  padding-left: 40px;
-}
-.ob-aberta__referencia {
-  margin: 0;
-  max-width: 760px;
-  font-size: var(--letra-base);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.ob-aberta__acoes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-8);
 }
 .ob-apagar {
   margin: 0;

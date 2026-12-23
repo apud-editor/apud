@@ -60,12 +60,14 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   // onde voltar. Escolher uma aba à mão esquece os dois.
   const [paginaPedida, setPaginaPedida] = useState<PedidoDePagina | null>(null);
   const [obraPedida, setObraPedida] = useState<{ obra: string; nome: string } | null>(null);
+  const [etiquetaPedida, setEtiquetaPedida] = useState<string | null>(null);
   const [comPagina, setComPagina] = useState(false);
-  const irPara = (nova: Aba, pedida: { pagina?: PedidoDePagina; obra?: { obra: string; nome: string } } = {}) =>
+  const irPara = (nova: Aba, pedida: { pagina?: PedidoDePagina; obra?: { obra: string; nome: string }; etiqueta?: string } = {}) =>
     trocarComTransicao("aba", () => {
       setAba(nova);
       setPaginaPedida(pedida.pagina ?? null);
       setObraPedida(pedida.obra ?? null);
+      setEtiquetaPedida(pedida.etiqueta ?? null);
     });
   // A colmeia volta para a tela Trabalhos, fora das pastas: a tela começa de novo (a lista lida fica guardada).
   const [inicio, setInicio] = useState(0);
@@ -136,7 +138,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
         aoAbrirPreferencias={() => setPreferencias(true)}
       />
       {/* As abas: Trabalhos (R6f), Modelos (R6h), Biblioteca (R6j) e Anotações (R15c), que rola por dentro. */}
-      <main className="tt-conteudo" data-encostada={aba === "anotacoes" ? "" : undefined}>
+      <main className="tt-conteudo" data-encostada={aba === "anotacoes" || aba === "biblioteca" ? "" : undefined}>
         <div className="tt-conteudo__miolo">
           {aba === "modelos" ? (
             <TelaModelos aoUsar={(modelo) => setNovoTrabalho({ modelo })} aoEditar={(alvo) => aoEditarModelo?.(alvo)} />
@@ -146,6 +148,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
               lerTrabalhos={() => lerOsTrabalhosDaPasta(listaDosTrabalhos)}
               aoAbrirTrabalho={(arquivo) => void abrirOTrabalho(arquivo, aoAbrir)}
               aoAbrirAnotacoes={(codigo) => irPara("anotacoes", { pagina: { tipo: "obra", codigo } })}
+              {...(etiquetaPedida ? { etiquetaPedida } : {})}
               {...(obraPedida ? { obraAberta: obraPedida.obra, voltarA: { nome: obraPedida.nome, aoVoltar: () => irPara("anotacoes") } } : bibliotecaVoltarA ? { voltarA: bibliotecaVoltarA } : {})}
             />
           ) : aba === "anotacoes" ? (
@@ -153,6 +156,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
               {...(paginaPedida ? { pedido: paginaPedida } : {})}
               aoAbrirTrabalho={(arquivo) => void abrirOTrabalho(arquivo, aoAbrir)}
               aoVerNaBiblioteca={(obra, nome) => irPara("biblioteca", { obra: { obra, nome } })}
+              aoVerAEtiqueta={(etiqueta) => irPara("biblioteca", { etiqueta })}
               aoTerPagina={setComPagina}
             />
           ) : (

@@ -381,6 +381,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - As setas andam; a lista rola por dentro.
 - **Uma linha no pé (`noPe`, R15c):** fica parada embaixo da lista, depois de um fio, à vista com qualquer busca, e as setas chegam nela. É para criar o que a busca não achou ("Nova obra" em "Nova página").
 - **O menu de um campo da barra (R6k-4):** um painel de 320 px (`dialog`), com a mesma margem de 12 px para tudo. No topo, a escolha entre poucas "Só este · Iguais · Trabalho todo" com as três opções da mesma largura; com uma escolha só, o nome em `letra-etiqueta` ("Trabalho todo"). Embaixo, a frase do que muda em `letra-apoio` e `texto-2` (o erro do "Outro" vai no lugar dela, em `texto`, sem vermelho). Os valores numa lista, como no Word: uma linha de 32 px por valor (como as linhas do menu), o nome do modelo à direita em `letra-apoio` e `texto-2` (o nome comprido termina em "…"), o de agora com fundo `marcado`, letra em `texto`, peso 600 e o ✓; no fim, "Outro…", que vira um campo no lugar. No pé, depois de uma linha fina, o interruptor e a ação, num botão pequeno com contorno `borda` e letra `texto` (não um link). O alinhamento usa as mesmas linhas, com ícone, e o que não vale fica apagado, com a dica. (Revisão do Francisco, 18/12/2026: ele escolheu a lista entre três prévias e, para o alto, o seletor de sempre com as opções da mesma largura, entre três.) A letra continua com o menu de sempre e o nome "Trabalho todo" no alto.
+- **O menu que fica aberto (R15g, o "Etiquetas"):** `manterAberto` não fecha na escolha; `marcado: "mixed"` mostra um traço no lugar do ✓ ("só algumas das escolhidas têm"); `renomear` e `apagar` põem dois botões de ícone no fim da linha, só com o mouse ou o foco (F2 e Delete no teclado); a busca pode ter `criar`, a linha que depende do que se escreveu ("Criar “nome”").
 - **O menu Inserir:** a busca no alto, com o foco; o que já existe e é único mostra "ir até" em `texto` e peso 600, no lugar do atalho. É a mesma lista da "/".
 
 - **No código (R5e-2):** `src/pecas/Menu.tsx` (`Menu` e `BotaoDeMenu`; `papel="lista"` é a lista do campo com lista), a posição em `src/pecas/posicao.ts` e `useFlutuar.ts`, estilo em `src/estilo/pecas-menu.css`.
@@ -474,6 +475,12 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **A margem fica vazia enquanto se escreve (R14g):** a alça e o ⚙ só aparecem com o mouse na folha, no bloco dele, com a janelinha do ⚙ aberta, ao arrastar ou com o foco do teclado neles.
 - **O "+" da margem (R14g):** um círculo de 24 px, `superficie` com contorno `linha` e o ícone `novo` de 18 px, no lugar do ⚙ e no meio do vão entre dois blocos, com o mouse na margem a até 16 px dali; entra em 0,12 s. Com o mouse nele: fundo `texto`, "+" em `superficie`, e uma linha de `mel` de 3 px na coluna, onde o parágrafo entra. Os blocos de baixo abrem espaço em 0,2 s (nada desliza com o movimento reduzido).
 - O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o âmbar (mel no escuro) quer dizer só "citação").
+
+### A Biblioteca (R15g; fotos aprovadas no prompt)
+
+- **A tela:** encostada como a das Anotações, com 40 px dos lados e o título na altura do de Trabalhos. No alto, uma linha só, que nunca quebra: quem encolhe é a busca (280 a 180 px).
+- **A tabela:** como a dos Modelos (borda `linha`, `canto-10`, sem sombra), termina na última obra e, comprida, rola por dentro com o cabeçalho parado (34 px). Linhas de 47 px: Autor (220 px, peso 600), Ano (44 px), Título, Etiquetas (230 px, duas e "+N"; sai com o painel), Anotações (74 px) e a seta, só com o mouse ou o foco. "Faltam dados" é um ponto de 7 px em `falta-faixa`, no vão antes do título. A obra aberta é "onde você está": fundo `marcado` e o traço de mel.
+- **O painel:** 460 px, `superficie`, com a `linha` à esquerda; entra em 0,2 s (sem movimento reduzido). Na janela com menos de 1100 px, a ficha abre embaixo da linha.
 
 ### A página de anotações (R15c; aval do Francisco nas fotos do Projeto)
 

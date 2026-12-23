@@ -81,3 +81,22 @@ export function comAsObrasJuntadas(e: Etiquetas, sai: string, fica: string): { e
 }
 
 const existentes = (e: Etiquetas, codigos: readonly string[]) => codigos.filter((c) => e.lista.some((x) => x.codigo === c));
+
+// ---- o "Desfazer" (R15g): volta só o que aquela ação mudou, e não o arquivo como estava ------------------------------
+
+/** Põe de volta a etiqueta (com o mesmo código, ou na de mesmo nome que nasceu depois) nas obras que a tinham. */
+export function restaurarEtiqueta(e: Etiquetas, etiqueta: Etiqueta, obras: readonly string[]): Etiquetas {
+  const atual = e.lista.find((x) => x.codigo === etiqueta.codigo) ?? etiquetaComONome(e, etiqueta.nome);
+  const base = atual ? e : { ...e, lista: [...e.lista, etiqueta] };
+  return comObras(base, obras, (dela) => [...dela, (atual ?? etiqueta).codigo]);
+}
+
+/** Desfaz um "pôr": sai das obras que não a tinham; a que nasceu nessa ação e ficou sem obra some. */
+export function desfazerEtiquetar(e: Etiquetas, etiqueta: string, obras: readonly string[], nasceu: boolean): Etiquetas {
+  const sem = tirarEtiqueta(e, obras, etiqueta);
+  if (!nasceu || Object.values(sem.obras).some((dela) => dela.includes(etiqueta))) return sem;
+  return apagarEtiqueta(sem, etiqueta);
+}
+
+/** As obras que têm a etiqueta. */
+export const obrasComEtiqueta = (e: Etiquetas, etiqueta: string): string[] => Object.keys(e.obras).filter((obra) => e.obras[obra].includes(etiqueta));

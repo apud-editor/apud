@@ -77,15 +77,45 @@ export function gruposDeRepetidas(b: Biblioteca): ObraDaBiblioteca[][] {
   return [...grupos.values()].filter((g) => g.length > 1);
 }
 
-/** O filtro da lista. */
-export type FiltroDaBiblioteca = { tipo: "todas" } | { tipo: "trabalho"; arquivo: string; nome: string } | { tipo: "sem-trabalho" } | { tipo: "repetidas" };
+/** O filtro da lista: um por vez (R15g). */
+export type FiltroDaBiblioteca =
+  | { tipo: "todas" }
+  | { tipo: "etiqueta"; codigo: string; nome: string }
+  | { tipo: "trabalho"; arquivo: string; nome: string }
+  | { tipo: "com-anotacoes" }
+  | { tipo: "faltam" }
+  | { tipo: "sem-etiqueta" }
+  | { tipo: "sem-trabalho" }
+  | { tipo: "repetidas" };
 
-/** O nome do filtro no botão: "Trabalho: todos", "Trabalho: Relatório", "Sem trabalho", "Repetidas". */
+/** O nome do filtro escolhido, ao lado da busca; vazio sem filtro. */
 export function nomeDoFiltro(f: FiltroDaBiblioteca): string {
-  if (f.tipo === "trabalho") return `Trabalho: ${f.nome}`;
-  if (f.tipo === "sem-trabalho") return "Sem trabalho";
-  if (f.tipo === "repetidas") return "Repetidas";
-  return "Trabalho: todos";
+  switch (f.tipo) {
+    case "etiqueta":
+    case "trabalho":
+      return f.nome;
+    case "com-anotacoes":
+      return "Com anotações";
+    case "faltam":
+      return "Faltam dados";
+    case "sem-etiqueta":
+      return "Sem etiqueta";
+    case "sem-trabalho":
+      return "Sem trabalho";
+    case "repetidas":
+      return "Repetidas";
+    default:
+      return "";
+  }
+}
+
+/** O que os filtros de anotações, etiquetas e dados precisam saber, pelo código da obra. */
+export interface SobreAsObras {
+  /** Quantas anotações cada obra tem (só as que têm). */
+  anotacoes?: ReadonlyMap<string, number>;
+  faltam?: ReadonlyMap<string, unknown>;
+  /** Os códigos das etiquetas de cada obra. */
+  etiquetas?: Readonly<Record<string, readonly string[]>>;
 }
 
 /**
@@ -93,21 +123,33 @@ export function nomeDoFiltro(f: FiltroDaBiblioteca): string {
  * busca e a ordem valem dentro dele; sem uso conhecido (os trabalhos ainda não foram lidos), "Sem trabalho" e o filtro
  * por trabalho não mostram nada.
  */
-export function filtrarAsObras(obras: readonly ObraDaBiblioteca[], filtro: FiltroDaBiblioteca, uso: ReadonlyMap<string, readonly UsoDaObra[]> | null, repetidas: readonly ObraDaBiblioteca[][]): ObraDaBiblioteca[] {
-  if (filtro.tipo === "todas") return [...obras];
-  if (filtro.tipo === "repetidas") {
-    const grupoDe = new Map<string, number>();
-    repetidas.forEach((g, i) => g.forEach((o) => grupoDe.set(o.codigo, i)));
-    const ordemDosGrupos: number[] = [];
-    for (const o of obras) {
-      const g = grupoDe.get(o.codigo);
-      if (g !== undefined && !ordemDosGrupos.includes(g)) ordemDosGrupos.push(g);
+export function filtrarAsObras(obras: readonly ObraDaBiblioteca[], filtro: FiltroDaBiblioteca, uso: ReadonlyMap<string, readonly UsoDaObra[]> | null, repetidas: readonly ObraDaBiblioteca[][], sobre: SobreAsObras = {}): ObraDaBiblioteca[] {
+  switch (filtro.tipo) {
+    case "todas":
+      return [...obras];
+    case "repetidas": {
+      const grupoDe = new Map<string, number>();
+      repetidas.forEach((g, i) => g.forEach((o) => grupoDe.set(o.codigo, i)));
+      const ordemDosGrupos: number[] = [];
+      for (const o of obras) {
+        const g = grupoDe.get(o.codigo);
+        if (g !== undefined && !ordemDosGrupos.includes(g)) ordemDosGrupos.push(g);
+      }
+      return ordemDosGrupos.flatMap((g) => obras.filter((o) => grupoDe.get(o.codigo) === g));
     }
-    return ordemDosGrupos.flatMap((g) => obras.filter((o) => grupoDe.get(o.codigo) === g));
+    case "com-anotacoes":
+      return obras.filter((o) => sobre.anotacoes?.get(o.codigo));
+    case "faltam":
+      return obras.filter((o) => sobre.faltam?.has(o.codigo));
+    case "etiqueta":
+      return obras.filter((o) => sobre.etiquetas?.[o.codigo]?.includes(filtro.codigo));
+    case "sem-etiqueta":
+      return obras.filter((o) => !sobre.etiquetas?.[o.codigo]?.length);
+    case "sem-trabalho":
+      return uso ? obras.filter((o) => !uso.get(o.codigo)?.length) : [];
+    case "trabalho":
+      return uso ? obras.filter((o) => uso.get(o.codigo)?.some((u) => u.arquivo === filtro.arquivo)) : [];
   }
-  if (!uso) return [];
-  if (filtro.tipo === "sem-trabalho") return obras.filter((o) => !uso.get(o.codigo)?.length);
-  return obras.filter((o) => uso.get(o.codigo)?.some((u) => u.arquivo === filtro.arquivo));
 }
 
 /** A repetida de uma obra (a primeira outra do grupo dela), para "Juntar com a repetida…" no ⋯. */

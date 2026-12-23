@@ -113,6 +113,12 @@ O estragado, o de um programa mais novo e o que não deu para ler ficam fora da 
 
 **O arquivo sozinho nunca liga uma página:** numa troca de nomes, o arquivo antigo de um trabalho passa a ser o de outro. O `criadoEm` confere sempre.
 
+### Nas telas (R15g)
+- O menu é um só, `tela/MenuDeEtiquetas.tsx` (Biblioteca, página e "Selecionar"); a linha com as fichas e o "+ Etiqueta", `tela/EtiquetasDaObra.tsx`.
+- O "Desfazer" volta só o que a ação mudou (`restaurarEtiqueta`, `desfazerEtiquetar`), e não o arquivo como estava.
+- Se o arquivo não abriu, o menu diz o motivo e nada é gravado por cima.
+- A Biblioteca lê as anotações só para contar, mostrar as duas últimas e abrir a página. Etiquetar não cria a página da obra.
+
 ## Para as próximas partes
 | Precisa de | Usa |
 | --- | --- |
