@@ -70,7 +70,7 @@ import { ehAtalhoDaEstrutura } from "./estrutura-recolhida";
 import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, definirGavetaDaEsquerda, fecharEstruturaPorCima, sairDoModoFoco, useExibicao } from "../telas/exibicao";
 import { contarTexto } from "../documento/contagem";
 import { abrirACitacao, acabouDeMudar, ControleDaCitacaoAberta } from "./citacao-aberta";
-import { obraNoCursor, usarOTrecho } from "./usar-trecho";
+import { comoEntraria, obraNoCursor, usarOTrecho } from "./usar-trecho";
 import { OndeOTrechoCai, type ControleDoTraco } from "./OndeOTrechoCai";
 import { rotuloDaPagina } from "../citacoes/motor";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
@@ -150,6 +150,8 @@ interface Props {
   lerReferencias?: () => Referencia[];
   /** As obras da biblioteca da pessoa, para as citações escritas à mão num trecho colado (16f-2) e para a lista do "@" (R6i). */
   lerBiblioteca?: () => readonly ObraDaBiblioteca[];
+  /** Os trechos anotados de uma obra, para a lista do "@" (R15d). */
+  lerTrechos?: ControleDoArroba["lerTrechos"];
   /** O ano com a letra das obras que a têm ("2025a"), para a lista do "@" distinguir obras do mesmo autor (R6i, M-21). */
   lerAnosComLetra?: () => Record<string, string>;
   /** O nome da norma do trabalho ("ABNT"), para "Na norma · ABNT" no pé da lista do "@" (R6i). */
@@ -223,6 +225,7 @@ export default function Editor({
   listas: listasDadas,
   lerReferencias,
   lerBiblioteca,
+  lerTrechos,
   lerAnosComLetra,
   nomeDaNorma,
   aoTrazerObras,
@@ -443,6 +446,11 @@ export default function Editor({
     });
   arroba.docDoTrabalho = editor ? () => editor.state.doc : null;
   outraObra.docDoTrabalho = arroba.docDoTrabalho;
+  // Os trechos anotados da obra escolhida no "@" (R15d).
+  const doModelo = titulos.modelo;
+  arroba.lerTrechos = lerTrechos && editor && doModelo ? lerTrechos : null;
+  arroba.entraComoLonga = (t) => !!editor && !!doModelo && !!comoEntraria(editor.state, t.texto, doModelo, !!campoDaNota.current)?.forma.longo;
+  arroba.usarTrecho = (e, t, trocar) => void (doModelo && usarOTrecho(e.view, t, doModelo, { naNota: e !== editor, trocar }));
   // O "#" de dentro da nota escolhe as figuras e tabelas do texto; a antiga, sem identificador, ganha um no texto.
   const alvosDoTexto = useMemo<AlvosDeFora | null>(
     () =>

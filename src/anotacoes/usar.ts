@@ -4,10 +4,12 @@
 import type { ResumoDoTrabalho } from "../arquivos/lista-dos-trabalhos";
 import { codigoNaBiblioteca, destinoDoCodigo, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Localizador, Referencia, TrechoDeTexto } from "../documento/modelo";
+import { MAXIMO_DE_TRECHOS, type TrechoDoArroba } from "../editor/arroba";
 import type { TrechoAnotado } from "../editor/usar-trecho";
 import { codigoDeHoje } from "./contas";
 import type { Anotacoes, CitacaoAnotada, MarcaDaAnotacao, PaginaDeAnotacoes, TextoDaAnotacao } from "./modelo";
-import { paginaDaObra } from "./mudancas";
+import { nomeDaObra, paginaDaObra } from "./mudancas";
+import { comPagina, nomesDasObras, paginaNaTela } from "./tela/lista";
 
 /** O trabalho aberto, como está na tela: o do arquivo pode ainda não ter a obra que acabou de ser citada. */
 export interface TrabalhoAberto {
@@ -99,3 +101,14 @@ export function trechosDaPagina(p: PaginaDeAnotacoes | undefined, localizador?: 
 }
 
 export const trechosDaObra = (a: Anotacoes, b: Biblioteca | null, codigo: string, localizador?: Localizador): TrechoDaObra[] => trechosDaPagina(paginaDaObra(a, codigo, codigoDeHoje(b)), localizador);
+
+/** Os trechos anotados de uma obra, como a lista do "@" os mostra. `daBiblioteca`: a obra ainda não está no trabalho. */
+export function trechosNoArroba(a: Anotacoes, b: Biblioteca | null, trabalho: Pick<TrabalhoAberto, "criadoEm" | "referencias">, r: Referencia, daBiblioteca?: ObraDaBiblioteca, localizador?: Localizador): TrechoDoArroba[] {
+  if (!a.size) return [];
+  const alcance = obrasAoAlcance(b, trabalho);
+  const codigo = daBiblioteca?.codigo ?? alcance.codigoDe(r) ?? r.biblioteca?.codigo;
+  const trechos = codigo ? trechosDaObra(a, b, codigo, localizador).slice(0, MAXIMO_DE_TRECHOS) : [];
+  if (!codigo || !trechos.length) return [];
+  const obra = nomesDasObras(b)({ codigo, nome: nomeDaObra(r) });
+  return trechos.map(({ codigo: anotacao, citacao: c }) => ({ codigo: anotacao, onde: comPagina(obra, paginaNaTela(c.localizador)), trecho: trechoParaUsar(c, r.id, alcance) }));
+}

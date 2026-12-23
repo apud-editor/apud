@@ -6,6 +6,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { Citacao } from "../documento/modelo";
 import { acrescentarObra } from "../citacoes/leve";
+import { citacaoDoTrecho } from "../citacoes/trecho";
 import { citacaoRapida } from "../citacoes/rapida";
 import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
 import { nomeNaLista, resumoDaReferencia } from "../referencias/lista";
@@ -16,6 +17,7 @@ import { naLinha } from "../pecas/posicao";
 import { ControleDoArroba, formaDoNomeDigitado, MAXIMO_DA_BIBLIOTECA, type EstadoDoArroba, type ItemDoArroba } from "./arroba";
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { useListaLigadaAoCampo } from "./lista-ligada-ao-campo";
+import type { TrechoAnotado } from "./usar-trecho";
 
 /** O endereço sem o "https://", cortado para caber na linha da lista. */
 const enderecoCurto = (e: string) => {
@@ -32,7 +34,13 @@ const rotuloDoIdentificador = (i: Extract<ItemDoArroba, { tipo: "identificador" 
 };
 
 /** O id que a linha tem no menu (a lista aponta para ele enquanto a linha está marcada). */
-export const idDaLinhaDoArroba = (item: ItemDoArroba | undefined, i: number): string => (item?.tipo === "obra" ? `obra-${item.daBiblioteca ? "b-" : ""}${item.referencia.id}` : `${item?.tipo ?? "x"}-${i}`);
+export const idDaLinhaDoArroba = (item: ItemDoArroba | undefined, i: number): string => (item?.tipo === "obra" ? `obra-${item.daBiblioteca ? "b-" : ""}${item.referencia.id}` : item?.tipo === "trecho" ? `trecho-${item.anotado.codigo}` : `${item?.tipo ?? "x"}-${i}`);
+
+/** O começo do trecho, numa linha. */
+const comecoDoTrecho = (t: TrechoAnotado) => {
+  const letras = t.texto.map((x) => x.texto).join("").replace(/\s+/g, " ").trim();
+  return letras.length > 120 ? `${letras.slice(0, 120)}…` : letras;
+};
 
 /** A busca do "@" é o nome completo de quem escreveu a obra escolhida (5g-2): o Shift+Enter põe o nome como foi digitado. */
 function nomeCompletoDigitado(estado: EstadoDoArroba): boolean {
@@ -75,20 +83,78 @@ function NaNorma({ estado, nomeDaNorma, previa, referenciaDaNota }: { estado: Es
   );
 }
 
+/** Uma citação da pilha: todas ocupam o mesmo lugar, e só a da linha escolhida se vê. */
+function NaPilha({ citacao, aVista, previa, referenciaDaNota }: { citacao: Citacao; aVista: boolean; previa?: PreviaDaCitacao; referenciaDaNota?: ReferenciasDasNotas }) {
+  const montada = usePrevia(() => previa?.(citacao) ?? null, JSON.stringify(citacao));
+  return (
+    <span data-escondida={aVista ? undefined : ""} aria-hidden={aVista ? undefined : true}>
+      {montada ? <PedacosDaCitacao pedacos={chamadaComANota(montada, referenciaDaNota)} /> : null}
+    </span>
+  );
+}
+
+/**
+ * O pé quando a obra escolhida tem trechos anotados (R15d): a citação e, na linha do rótulo, como o trecho entra. A lista não muda de
+ * altura ao passar de uma linha a outra: as citações da obra e dos trechos dela dividem o mesmo lugar, do tamanho da mais comprida.
+ */
+function NaNormaComTrechos({ estado, controle, nomeDaNorma, previa, referenciaDaNota }: { estado: EstadoDoArroba; controle: ControleDoArroba; nomeDaNorma?: string; previa?: PreviaDaCitacao; referenciaDaNota?: ReferenciasDasNotas }) {
+  const primeiro = estado.itens.findIndex((i) => i.tipo === "trecho");
+  const dona = estado.itens[primeiro - 1];
+  const escolhido = estado.itens[estado.selecionado];
+  const citacoes = new Map<string, Citacao>();
+  const chaveDe = (item: ItemDoArroba | undefined): string | null => {
+    if (item?.tipo !== "obra" && item?.tipo !== "trecho") return null;
+    const { localizador, depois } = estado.consulta;
+    const c = item.tipo === "trecho" ? citacaoDoTrecho(item.anotado.trecho, item.anotado.trecho.texto) : citacaoRapida(item.referencia.id, localizador, false, undefined, depois);
+    const chave = JSON.stringify(c);
+    citacoes.set(chave, c);
+    return chave;
+  };
+  const chaves = [dona, ...estado.itens.filter((i) => i.tipo === "trecho")].map(chaveDe);
+  const agora = chaveDe(escolhido);
+  const daBiblioteca = dona?.tipo === "obra" && !!dona.daBiblioteca;
+  return (
+    <div className="arroba-na-norma">
+      <span className="arroba-na-norma__linha">
+        <span className="arroba-na-norma__rotulo">Na norma{nomeDaNorma ? ` · ${nomeDaNorma}` : ""}</span>
+        {escolhido?.tipo === "trecho" ? <span className="arroba-na-norma__como">{controle.entraComoLonga(escolhido.anotado.trecho) ? "Entra como citação longa" : "Entra na frase, entre aspas"}</span> : null}
+      </span>
+      {daBiblioteca ? (
+        <span className="arroba-na-norma__como">Está na sua biblioteca. Ao citar, a obra entra neste trabalho.</span>
+      ) : (
+        <span className="arroba-na-norma__pilha">
+          {[...new Set([...chaves, agora])].map((k) => (k ? <NaPilha key={k} citacao={citacoes.get(k)!} aVista={k === agora} {...(previa ? { previa } : {})} {...(referenciaDaNota ? { referenciaDaNota } : {})} /> : null))}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** As linhas do menu: o que o controle tem, na ordem dele. Só as do tipo "obra" têm grupo. */
 function itensDoMenu(estado: EstadoDoArroba, controle: ControleDoArroba, todasAsObras: ReturnType<typeof resumosComDistintivo>): ItemDoMenu[] {
   const saida: ItemDoMenu[] = [];
   let grupo: "trabalho" | "biblioteca" | null = null;
+  let nosTrechos = false;
   estado.itens.forEach((item, i) => {
     if (item.tipo === "restantes" || item.tipo === "janela") return;
     const id = idDaLinhaDoArroba(item, i);
     const naSeta = { naSeta: i === estado.selecionado };
+    if (item.tipo === "trecho") {
+      if (!nosTrechos) saida.push({ tipo: "grupo", id: "grupo-trechos", rotulo: "Trechos anotados" });
+      nosTrechos = true;
+      saida.push({ tipo: "item", id, rotulo: comecoDoTrecho(item.anotado.trecho), detalhe: item.anotado.onde, ...naSeta, aoEscolher: () => controle.confirmar(i) });
+      return;
+    }
     if (item.tipo === "obra") {
       const quando: "trabalho" | "biblioteca" = item.daBiblioteca ? "biblioteca" : "trabalho";
       if (quando !== grupo) {
         saida.push({ tipo: "grupo", id: `grupo-${quando}`, rotulo: quando === "trabalho" ? "Neste trabalho" : "Na biblioteca" });
         grupo = quando;
+      } else if (nosTrechos) {
+        // As outras obras do grupo, depois dos trechos da escolhida.
+        saida.push({ tipo: "separador", id: "separador-dos-trechos" });
       }
+      nosTrechos = false;
       const r = todasAsObras.get(item.referencia.id) ?? { autores: item.resumo.autores, ano: item.resumo.ano, titulo: item.resumo.titulo, pista: "" };
       // A obra sem autor aparece pelo título, com "sem autor" embaixo, como na coluna Referências (R8e; R9b, W15).
       const nome = nomeNaLista(item.referencia, r);
@@ -137,11 +203,14 @@ export function ListaDoArroba({ controle, previa, referenciaDaNota, nomeDaNorma 
     // Sem nenhuma obra na lista não há o que inserir: as teclas somem (R14c).
     controle.modo === "outra-obra" || !estado.itens.some((i) => i.tipo === "obra")
       ? []
-      : estado.soOAno
-        ? [["Enter", "inserir só o ano"]]
-        : [["Enter", "inserir"], [["Shift", "Enter"], nomeCompletoDigitado(estado) ? "nome completo no texto" : "autor na frase"], ["-@", "só o ano"]];
+      : estado.itens[estado.selecionado]?.tipo === "trecho"
+        ? [["Enter", "usar no texto"]]
+        : estado.soOAno
+          ? [["Enter", "inserir só o ano"]]
+          : [["Enter", "inserir"], [["Shift", "Enter"], nomeCompletoDigitado(estado) ? "nome completo no texto" : "autor na frase"], ["-@", "só o ano"]];
   // O pé (e o traço dele) só existe quando tem o que mostrar.
-  const temNaNorma = estado.itens[estado.selecionado]?.tipo === "obra";
+  const temTrechos = estado.itens.some((i) => i.tipo === "trecho");
+  const temNaNorma = temTrechos || estado.itens[estado.selecionado]?.tipo === "obra";
   const rodape =
     !haObras || restantes || temNaNorma || dicas.length ? (
       <>
@@ -149,7 +218,11 @@ export function ListaDoArroba({ controle, previa, referenciaDaNota, nomeDaNorma 
           <p className="arroba-aviso">{estado.totalDeObras === 0 && controle.lerBiblioteca().length === 0 ? "Você ainda não cadastrou nenhuma obra." : "Nenhuma obra com esse nome. Continue escrevendo para seguir como texto."}</p>
         ) : null}
         {restantes ? <p className="arroba-aviso">e mais {restantes.quantas}: continue digitando para achar a obra</p> : null}
-        <NaNorma estado={estado} nomeDaNorma={nomeDaNorma} previa={previa} referenciaDaNota={referenciaDaNota} />
+        {temTrechos ? (
+          <NaNormaComTrechos estado={estado} controle={controle} nomeDaNorma={nomeDaNorma} previa={previa} referenciaDaNota={referenciaDaNota} />
+        ) : (
+          <NaNorma estado={estado} nomeDaNorma={nomeDaNorma} previa={previa} referenciaDaNota={referenciaDaNota} />
+        )}
         <Teclas dicas={dicas} />
       </>
     ) : undefined;

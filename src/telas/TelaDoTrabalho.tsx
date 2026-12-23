@@ -49,7 +49,7 @@ import type { ObraDaAnotacao } from "../anotacoes/modelo";
 import { porNaBibliotecaComPagina } from "../anotacoes/por-na-biblioteca";
 import { ColunaDasAnotacoes, type AnotacaoNaoSalva, type PedidoDaColuna } from "../anotacoes/tela/ColunaDasAnotacoes";
 import { obraDaAnotacao } from "../anotacoes/tela/lista";
-import type { TrabalhoAberto } from "../anotacoes/usar";
+import { trechosNoArroba, type TrabalhoAberto } from "../anotacoes/usar";
 import { codigoNaBiblioteca, ligarAoAbrir, obraDaBiblioteca, trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { destravarObras, oQueMostrarAoDestravar, podeTravar, porNaBiblioteca, travarObra, type EscolhaAoDestravar } from "../biblioteca/trava";
 import { trocarAsMarcasDoTrabalho, trocarNoValor } from "../biblioteca/trocar-obras";
@@ -1935,6 +1935,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         citacoes={citacoes}
         listas={listasNoTexto}
         lerReferencias={lerReferencias}
+        lerTrechos={(obra, daBiblioteca, localizador) => (edicao ? [] : trechosNoArroba(anotacoesDaPessoa.atual() ?? new Map(), bibliotecaDaPessoa.atual(), { criadoEm: trabalho.criadoEm, referencias: referencias.current }, obra, daBiblioteca, localizador))}
         lerBiblioteca={() => (edicao ? [] : (bibliotecaDaPessoa.atual()?.obras ?? []))}
         lerAnosComLetra={lerAnosComLetra}
         nomeDaNorma={nomeDaNorma}

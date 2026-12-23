@@ -815,6 +815,17 @@
 .an-marca__original:hover {
   background: var(--hover-marcado);
 }
+/* A citação na norma: o lugar das duas linhas já fica guardado, para a janelinha não pular enquanto se escreve. */
+.citar-janelinha > .an-original__norma {
+  min-height: 52px;
+}
+/* As obras que o campo da original acha: dentro da janelinha, três à vista. */
+.an-original__lista:empty {
+  display: none;
+}
+.an-original__lista.citar-troca .ap-menu[data-em-palco] .ap-menu__lista {
+  max-height: 128px;
+}
 
 /* ---------- A coluna Anotações do editor de trabalhos (R15d) ---------- */
 
@@ -946,6 +957,10 @@
 .an-coluna .an-texto > .an-citacao:has(.an-marca__usar:focus-visible) {
   border-color: var(--borda);
 }
+/* A que a coluna rola para mostrar não encosta na borda dela. */
+.an-coluna .an-texto > * {
+  scroll-margin: var(--esp-16);
+}
 /* O título fica solto entre as fichas. */
 .an-coluna .an-texto > .an-linha:is([data-tipo="titulo"], [data-tipo="subtitulo"]) {
   padding: 0;
@@ -1005,16 +1020,19 @@
   border-bottom: 0;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-  clip-path: inset(-20px -20px 0 -20px);
+  --corta-embaixo: 0;
+  clip-path: inset(var(--corta-em-cima, -20px) -20px var(--corta-embaixo, -20px) -20px);
 }
 .an-coluna .an-texto > .an-linha[data-tipo="item"] + .an-linha[data-tipo="item"],
 .an-coluna .an-texto > .an-linha[data-tipo="item-numerado"] + .an-linha[data-tipo="item-numerado"],
 .an-coluna .an-texto > .an-linha[data-tipo="tarefa"] + .an-linha[data-tipo="tarefa"] {
-  margin-top: 0;
-  padding-top: var(--esp-2);
+  margin-top: -1px; /* sem fresta entre as duas */
+  padding-top: calc(var(--esp-2) + 1px);
   border-top: 0;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
+  --corta-em-cima: 0;
+  clip-path: inset(var(--corta-em-cima, -20px) -20px var(--corta-embaixo, -20px) -20px);
 }
 .an-coluna .an-texto > .an-linha[data-tipo="item"] + .an-linha[data-tipo="item"][data-dica-da-linha]::after,
 .an-coluna .an-texto > .an-linha[data-tipo="item-numerado"] + .an-linha[data-tipo="item-numerado"][data-dica-da-linha]::after,
@@ -1029,6 +1047,41 @@
 .an-coluna .an-marca {
   column-gap: var(--esp-10);
   padding-right: 0;
+}
+/* Uma linha só: o nome comprido encolhe, para o botão inteiro caber sem a ficha crescer debaixo do mouse. */
+.an-coluna .an-marca:not(:has(.an-marca__campos)) {
+  flex-wrap: nowrap;
+}
+.an-coluna :is(.an-marca__pagina, .an-marca__citacao) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  line-height: var(--altura-24);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an-coluna .an-marca__original {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* Na página do trabalho a citação já ocupa a linha: a obra original vai embaixo dela, parada. */
+.an-coluna .an-marca:has(> .an-marca__citacao):has(> .an-marca__original) {
+  flex-wrap: wrap;
+}
+.an-coluna .an-marca:has(> .an-marca__citacao):has(> .an-marca__original)::after {
+  content: "";
+  flex: 0 0 100%;
+  height: 0;
+}
+.an-coluna .an-marca__citacao ~ .an-marca__original {
+  order: 1;
+}
+.an-coluna .an-marca:has(> .an-marca__original) > .an-marca__citacao {
+  max-width: calc(100% - 128px); /* o que sobra do botão inteiro */
+}
+.an-coluna :is(.an-marca__usar, .an-marca__no-texto, .an-marca__comentar) {
+  flex: none;
 }
 .an-coluna .an-marca:is(:last-child, :has(+ .ProseMirror-widget:last-child)) {
   margin-bottom: calc(var(--esp-4) * -1);
@@ -1125,6 +1178,9 @@
 }
 
 /* A que acabou de chegar, ou que a busca achou: um contorno que some. O tempo é o de `realcar`, em editor/desenho.ts. */
+.an-coluna .an-texto > .an-linha[data-chegou][data-tipo] {
+  clip-path: none;
+}
 .an-coluna .an-texto > [data-chegou] {
   outline: 2px solid var(--mel);
   outline-offset: 1px;

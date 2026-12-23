@@ -150,7 +150,7 @@ function colocacaoNaBusca(r: Referencia, palavras: string[]): 0 | 1 | 2 | 3 {
   const nomesDe = (a: Referencia["autores"][number]) => {
     const inteiros = nomesDoAutor(a);
     // Um sobrenome composto ("de Souza", "Silva Neto") também vale pelas palavras dele.
-    return ehInstituicao(a) ? inteiros : [...inteiros, ...inteiros.flatMap((n) => n.split(/[\s-]+/))];
+    return ehInstituicao(a) ? [...inteiros, ...(a.sigla ? [simplificar(a.sigla)] : [])] : [...inteiros, ...inteiros.flatMap((n) => n.split(/[\s-]+/))];
   };
   const doPrimeiro = r.autores[0] ? nomesDe(r.autores[0]) : [];
   const dosOutros = r.autores.slice(1).flatMap(nomesDe);

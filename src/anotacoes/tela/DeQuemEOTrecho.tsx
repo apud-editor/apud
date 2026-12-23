@@ -2,6 +2,7 @@
 // ao autor errado. É uma janelinha de escrever: só o "Salvar" e o Enter gravam. O pé mostra a citação como ela sai na norma.
 
 import { useMemo, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { obraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { citacoesDoEstiloNoWorker } from "../../citacoes/lista-no-worker";
 import { origemDasCitacoes } from "../../citacoes/motor";
@@ -56,6 +57,8 @@ const OBRAS_NA_LISTA = 40;
 export function DeQuemEOTrecho({ ancora, dados, obra, localizador, trecho, de, inicial, aoSalvar, aoFechar }: Props) {
   const [e, setE] = useState<Escrito>(() => inicial ?? { deOutra: true, original: de?.original ?? "", ...(de?.referenciaOriginal ? { referenciaOriginal: de.referenciaOriginal } : {}) });
   const [lista, setLista] = useState(false);
+  /** Onde a lista do campo aparece: dentro da janelinha, embaixo dele. Um menu solto a fecharia (uma peça leve por vez). */
+  const [lugarDaLista, setLugarDaLista] = useState<HTMLElement | null>(null);
   const texto = e.original.trim();
   const mudou = e.deOutra ? texto !== (de?.original.trim() ?? "") || (texto !== "" && e.referenciaOriginal !== de?.referenciaOriginal) : !!de;
   const podeSalvar = !e.deOutra || texto !== "";
@@ -106,14 +109,14 @@ export function DeQuemEOTrecho({ ancora, dados, obra, localizador, trecho, de, i
       aoRolar="escrever"
       aoFechar={() => aoFechar(mudou ? agora.current : null)}
       pe={
-        <>
-          <Botao altura={32} onClick={() => aoFechar(null)}>
+        <div className="citar-acoes">
+          <Botao variante="quieto" altura={28} onClick={() => aoFechar(null)}>
             Cancelar
           </Botao>
-          <Botao variante="principal" altura={32} disabled={!podeSalvar} onClick={salvar}>
+          <Botao variante="principal" altura={28} disabled={!podeSalvar} onClick={salvar}>
             Salvar
           </Botao>
-        </>
+        </div>
       }
     >
       <div className="citar-janelinha">
@@ -145,22 +148,27 @@ export function DeQuemEOTrecho({ ancora, dados, obra, localizador, trecho, de, i
               }}
               aberta={lista && achadas.length > 0}
               aoAlternar={setLista}
-              lista={(id, campo) => (
-                <Menu
-                  papel="lista"
-                  id={id}
-                  rotulo="Obras da Biblioteca"
-                  ancora={campo}
-                  alturaMaxima={260}
-                  aoFechar={() => setLista(false)}
-                  itens={achadas.map(({ codigo, n }) => itemDaObra(codigo, n, () => setE({ deOutra: true, original: comPagina(n), referenciaOriginal: codigo })))}
-                />
-              )}
+              lista={(id, campo) =>
+                lugarDaLista &&
+                createPortal(
+                  <Menu
+                    papel="lista"
+                    id={id}
+                    rotulo="Obras da Biblioteca"
+                    ancora={campo}
+                    emPalco
+                    aoFechar={() => setLista(false)}
+                    itens={achadas.map(({ codigo, n }) => itemDaObra(codigo, n, () => setE({ deOutra: true, original: comPagina(n), referenciaOriginal: codigo })))}
+                  />,
+                  lugarDaLista,
+                )
+              }
             />
           </label>
         ) : null}
+        {e.deOutra ? <div ref={setLugarDaLista} className="citar-troca an-original__lista" /> : null}
         {norma && lida ? (
-          <div className="arroba-na-norma" aria-live="polite">
+          <div className="arroba-na-norma an-original__norma" aria-live="polite">
             <span className="arroba-na-norma__rotulo">Na norma · {norma.nome}</span>
             {montada ? (
               <span>

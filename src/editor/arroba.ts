@@ -38,14 +38,29 @@ import type { ControleDaJanela } from "./citacoes";
 import { abrirACitacao, citacaoAberta } from "./citacao-aberta";
 import { citacoesDaNota, inserirCitacao } from "./citar";
 import type { Posicao } from "./posicao";
+import type { TrechoAnotado } from "./usar-trecho";
 
 /** Quantas obras a lista mostra de uma vez; as outras aparecem ao digitar mais. */
 export const MAXIMO_NA_LISTA = 6;
 /** Quantas obras da biblioteca (que o trabalho ainda não tem) a lista mostra, embaixo das do trabalho (R6i). */
 export const MAXIMO_DA_BIBLIOTECA = 4;
 
+/** Quantos trechos anotados da obra escolhida aparecem embaixo dela (R15d). */
+export const MAXIMO_DE_TRECHOS = 5;
+
+/** Um trecho anotado, como a lista o mostra e o usa. O `obra` dele é o código da obra no trabalho (ou na Biblioteca, se ela só está lá). */
+export interface TrechoDoArroba {
+  /** O código da anotação. */
+  codigo: string;
+  /** "IEU, 2024, p. 31". */
+  onde: string;
+  trecho: TrechoAnotado;
+}
+
 export type ItemDoArroba =
   | { tipo: "obra"; referencia: Referencia; resumo: ResumoDaReferencia; /** A obra só está na biblioteca: escolhê-la a traz para o trabalho (R6i). */ daBiblioteca?: ObraDaBiblioteca }
+  /** Um trecho anotado da obra de cima (R15d): entra no texto pelo mesmo caminho do "Usar no texto". */
+  | { tipo: "trecho"; anotado: TrechoDoArroba; daBiblioteca?: ObraDaBiblioteca }
   /** Só informa que há mais obras; não se escolhe. */
   | { tipo: "restantes"; quantas: number }
   /** Abre a janela completa. */
@@ -280,6 +295,12 @@ export class ControleDoArroba {
   aoCadastrar: ((pedido: PedidoDeCadastro) => void) | null = null;
   /** Um DOI ou ISBN foi escolhido na lista (5f-4c): a tela busca a obra e abre a janelinha. */
   aoColar: ((pedido: PedidoDeColar) => void) | null = null;
+  /** Os trechos anotados de uma obra, os da página digitada antes (R15d). Sem isto, a lista só tem obras. */
+  lerTrechos: ((obra: Referencia, daBiblioteca?: ObraDaBiblioteca, localizador?: Localizador) => TrechoDoArroba[]) | null = null;
+  /** Põe o trecho escolhido no texto, no lugar do que foi digitado ("@cndh"). */
+  usarTrecho: ((editor: Editor, trecho: TrechoAnotado, trocar: { de: number; ate: number }) => void) | null = null;
+  /** O trecho entraria como citação longa? A lista diz antes. */
+  entraComoLonga: (trecho: TrechoAnotado) => boolean = () => false;
   /** O texto do trabalho, para contar as obras mais citadas também de dentro da janela da nota (14c). Sem isto, o do editor da lista. */
   docDoTrabalho: (() => NoDoEditor) | null = null;
   private ouvintes = new Set<() => void>();
@@ -296,6 +317,22 @@ export class ControleDoArroba {
     this.ouvintes.forEach((f) => f());
   }
 
+  /**
+   * A linha escolhida e, embaixo da obra dela, os trechos anotados (R15d). Numa linha que não é de obra ("Nova obra", um trecho),
+   * ficam os que já estavam: descer do último trecho não pode sumir com ele.
+   */
+  private comTrechos(e: EstadoDoArroba): EstadoDoArroba {
+    const escolhida = e.itens[e.selecionado];
+    if (escolhida?.tipo !== "obra" || !this.lerTrechos || e.base || e.soOAno) return e;
+    const sem = e.itens.filter((i) => i.tipo !== "trecho");
+    const selecionado = sem.indexOf(escolhida);
+    const { referencia, daBiblioteca } = escolhida;
+    const trechos = this.lerTrechos(referencia, daBiblioteca, e.consulta.localizador)
+      .slice(0, MAXIMO_DE_TRECHOS)
+      .map((anotado): ItemDoArroba => ({ tipo: "trecho", anotado, ...(daBiblioteca ? { daBiblioteca } : {}) }));
+    return { ...e, itens: [...sem.slice(0, selecionado + 1), ...trechos, ...sem.slice(selecionado + 1)], selecionado };
+  }
+
   abrir(p: SuggestionProps<ItemDoArroba, EscolhaDoArroba>) {
     this.comando = p.command;
     const r = p.clientRect?.();
@@ -304,16 +341,18 @@ export class ControleDoArroba {
     const base = this.modo === "outra-obra" ? citacaoAntes(p.editor, p.range.from)?.citacao ?? null : null;
     const usadas = new Set(base ? obrasDaCitacao(base).map((o) => o.referencia) : []);
     const itens = p.items.filter((i) => i.tipo !== "obra" || !usadas.has(i.referencia.id));
-    this.mudar({
-      aberta: true,
-      itens,
-      selecionado: itens.some((i) => i.tipo === "obra" || i.tipo === "identificador") ? 0 : -1,
-      posicao: r ? { x: r.left, y: r.bottom + 6, acima: r.top - 6 } : null,
-      consulta,
-      totalDeObras: this.lerReferencias().length,
-      base,
-      soOAno: this.modo === "arroba" && tracoDoSoOAno(p.editor.state, p.range.from),
-    });
+    this.mudar(
+      this.comTrechos({
+        aberta: true,
+        itens,
+        selecionado: itens.some((i) => i.tipo === "obra" || i.tipo === "identificador") ? 0 : -1,
+        posicao: r ? { x: r.left, y: r.bottom + 6, acima: r.top - 6 } : null,
+        consulta,
+        totalDeObras: this.lerReferencias().length,
+        base,
+        soOAno: this.modo === "arroba" && tracoDoSoOAno(p.editor.state, p.range.from),
+      }),
+    );
   }
 
   fechar() {
@@ -335,7 +374,7 @@ export class ControleDoArroba {
       const atual = vias.indexOf(this.estado.selecionado);
       const passo = e.key === "ArrowDown" ? 1 : -1;
       const proximo = vias[(atual + passo + vias.length) % vias.length];
-      this.mudar({ ...this.estado, selecionado: proximo });
+      this.mudar(this.comTrechos({ ...this.estado, selecionado: proximo }));
       return true;
     }
     if ((e.key === "Enter" || e.key === "Tab") && !e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -451,6 +490,13 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
               const obra = item.daBiblioteca ? (controle.trazerDaBiblioteca?.(item.daBiblioteca) ?? item.referencia) : item.referencia;
               const citacao = citacaoDaObraEscolhida(obra, { autorNoTexto, localizador, depois, busca }, soOAno);
               editor.view.dispatch(abrirACitacao(inserirCitacao(editor.state, de, range.to, citacao), de));
+              return;
+            }
+            if (item.tipo === "trecho") {
+              // A obra que só está na Biblioteca entra no trabalho antes, como ao ser citada.
+              const obra = item.daBiblioteca && controle.trazerDaBiblioteca?.(item.daBiblioteca).id;
+              const { trecho } = item.anotado;
+              controle.usarTrecho?.(editor, obra ? { ...trecho, obra } : trecho, { de: range.from, ate: range.to });
               return;
             }
             const soOAno = tracoDoSoOAno(editor.state, range.from);
