@@ -6,6 +6,7 @@
 // "Apagar", apagar-depois.ts). Cada passo que falha desfaz os de antes: os dois trabalhos ficam inteiros, com os nomes de antes.
 // As trocas andam em fila, uma de cada vez, e quem fecha o programa espera por elas.
 
+import { anotacoesDaPessoa, type LojaDasAnotacoes } from "../../anotacoes/guardada";
 import { armazenamento, guardaDaTelaTrabalhos, partesDoArquivo, type Armazenamento, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 import { escreverConferido, lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
@@ -23,9 +24,10 @@ export interface PecasDeRenomear {
   guarda: Pick<GuardaDaTelaTrabalhos, "moverPrevia" | "apagarPrevia">;
   apagar: ApagarDepois;
   linhas: () => Promise<LinhaDoPainel[]>;
+  anotacoes: Pick<LojaDasAnotacoes, "levarOsTrabalhos">;
 }
 
-const PECAS: PecasDeRenomear = { armazenamento, guarda: guardaDaTelaTrabalhos, apagar: apagarDepois, linhas: () => listaDosTrabalhos.linhas() };
+const PECAS: PecasDeRenomear = { armazenamento, guarda: guardaDaTelaTrabalhos, apagar: apagarDepois, linhas: () => listaDosTrabalhos.linhas(), anotacoes: anotacoesDaPessoa };
 
 const mensagem = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 /** O nome do arquivo sem a pasta e sem ".apud": pedido ao disco, devolve o mesmo arquivo. */
@@ -79,11 +81,13 @@ const contar = (mudancas: readonly MudancaDeNome[]) => {
   for (const o of [...ouvintes]) o(mudancas);
 };
 
-/** O que o programa lembra do trabalho vai com o nome novo: a última abertura, o Exportar, as obras pela metade e a prévia. */
+/** O que o programa lembra do trabalho vai com o nome novo: a última abertura, o Exportar, as obras pela metade, a página de anotações e a prévia. */
 async function levarOQueSeLembra(p: PecasDeRenomear, de: string, para: string, criadoEm: string | undefined): Promise<void> {
   if (de === para) return;
   lembrancaMovida(de, para);
   if (criadoEm !== undefined) moverOsRascunhos(lugarDoTrabalho(criadoEm, de), lugarDoTrabalho(criadoEm, para));
+  // A página das anotações confere o `criadoEm` (R15b): numa troca, este `para` era o arquivo do outro.
+  await p.anotacoes.levarOsTrabalhos([{ de, para, criadoEm }]);
   try {
     await p.guarda.moverPrevia(de, para);
   } catch {

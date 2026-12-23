@@ -1959,7 +1959,7 @@ const texto = (v: unknown): v is string => typeof v === "string";
 const opcional = <T>(v: unknown, conferir: (x: unknown) => x is T) => v === undefined || conferir(v);
 const simOuNao = (v: unknown): v is boolean => typeof v === "boolean";
 
-function conferirLocalizador(v: unknown): Localizador | null {
+export function conferirLocalizador(v: unknown): Localizador | null {
   if (!objeto(v) || !texto(v.valor)) return null;
   if (v.tipo === "pagina") return { tipo: "pagina", valor: v.valor };
   if (v.tipo === "outro" && texto(v.rotulo)) return { tipo: "outro", rotulo: v.rotulo, valor: v.valor };

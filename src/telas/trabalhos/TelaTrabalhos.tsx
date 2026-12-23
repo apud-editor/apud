@@ -8,6 +8,7 @@
 
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as EventoDoMouse } from "react";
+import { anotacoesDaPessoa } from "../../anotacoes/guardada";
 import { armazenamento, guardaDaTelaTrabalhos, partesDoArquivo, rodandoNoPrograma, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 import type { Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
@@ -85,6 +86,9 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
   const [exportarDe, setExportarDe] = useState<string | null>(null);
   const [destravando, setDestravando] = useState<(DestravarSemAbrir & { arquivo: string }) | null>(null);
   const [linhasLidas, setLinhas] = useState<Linha[] | null>(null);
+  // A lista de agora, para o "Desfazer" de um aviso, que é de um desenho anterior da tela.
+  const linhasRef = useRef(linhasLidas);
+  linhasRef.current = linhasLidas;
   const esperaDosTrabalhos = useEspera(linhasLidas === null);
   const [pastas, setPastas] = useState<string[]>([]);
   const [dados, setDados] = useState<DadosDasPastas>({ cores: {} });
@@ -130,6 +134,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
         return ficou;
       });
       setLinhas(lidas);
+      anotacoesDaPessoa.acertarComOsTrabalhos(lidas.flatMap((l) => (l.trabalho ? [{ arquivo: l.arquivo, criadoEm: l.trabalho.criadoEm, nome: l.trabalho.nome }] : [])));
       // A primeira abertura do Apud com a biblioteca (5e): as obras dos trabalhos que já existem entram nela, uma vez só.
       void trazerOsTrabalhosUmaVez(
         bibliotecaDaPessoa,
@@ -325,12 +330,14 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     await guarda.salvarDadosDasPastas(escreverDadosDasPastas(novos));
   };
 
-  /** Leva um trabalho (o arquivo, a prévia e a lembrança de quando foi aberto). Devolve o nome novo. */
+  /** Leva um trabalho (o arquivo, a prévia, a lembrança de quando foi aberto e a página de anotações). Devolve o nome novo. */
   const moverUm = async (arquivo: string, pasta: string | null): Promise<string> => {
     const novo = await armazenamento.mover(arquivo, pasta);
     if (novo !== arquivo) {
       await guarda.moverPrevia(arquivo, novo).catch(() => {});
       lembrancaMovida(arquivo, novo);
+      const criadoEm = linhasRef.current?.find((l) => l.arquivo === arquivo)?.trabalho?.criadoEm;
+      await anotacoesDaPessoa.levarOsTrabalhos([{ de: arquivo, para: novo, criadoEm }]);
     }
     return novo;
   };
@@ -423,7 +430,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
       setJanela(null);
       return;
     }
-    const pecas: PecasDeRenomear = { armazenamento, guarda, apagar: apagarDepois, linhas: () => listaDosTrabalhos.linhas() };
+    const pecas: PecasDeRenomear = { armazenamento, guarda, apagar: apagarDepois, linhas: () => listaDosTrabalhos.linhas(), anotacoes: anotacoesDaPessoa };
     const { outros, livre } = await conferirONome(este, limpo, pecas);
     if (outros.length) {
       // Uma janela fecha antes de a outra abrir: o foco volta para o trabalho, e é para ele que a segunda o devolve.
@@ -490,6 +497,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, tra
     if (nova !== pasta) {
       await guarda.moverPreviasDaPasta(pasta, nova).catch(() => {});
       for (const l of trabalhosDaPasta(linhas, pasta)) lembrancaMovida(l.arquivo, `${nova}/${partesDoArquivo(l.arquivo).nome}`);
+      await anotacoesDaPessoa.levarAPasta(pasta, nova);
       await gravarDados(pastaRenomeada(dados, pasta, nova)).catch(() => {});
     }
     if (pastaAberta === pasta) irParaPasta(nova);

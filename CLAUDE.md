@@ -15,6 +15,7 @@ Apud Editor é um editor de texto acadêmico (o programa se chamava só "Apud" a
 - o arquivo .apud: `VERSAO_DO_ARQUIVO` em `src/arquivos/formato.ts`, e o documento dentro dele: `VERSAO_DO_FORMATO` em `src/documento/modelo.ts`;
 - a biblioteca: `VERSAO_DA_BIBLIOTECA` em `src/biblioteca/arquivo.ts`;
 - o `.apudmodelo`: `VERSAO_DO_ARQUIVO_DE_MODELO` em `src/modelos/arquivo-de-modelo.ts`;
+- as anotações e as etiquetas: `VERSAO_DAS_ANOTACOES` e `VERSAO_DAS_ETIQUETAS` em `src/anotacoes/arquivo.ts`;
 - a revisão de cada modelo: a linha `revisão:` em `modelos/*.txt`;
 - os tipos de obra: `TIPOS_DE_REFERENCIA` em `src/documento/referencias.ts`.
 

@@ -3,7 +3,9 @@
 // o Windows), nunca deixa um arquivo tomar o lugar de outro e falha no passo que o teste mandar.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { partesDoArquivo } from "../../arquivos/armazenamento";
+import { trabalhoDaPagina } from "../../anotacoes/contas";
+import { criarLojaDasAnotacoes, type LojaDasAnotacoes } from "../../anotacoes/guardada";
+import { partesDoArquivo, type GuardaDasAnotacoes } from "../../arquivos/armazenamento";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../../arquivos/formato";
 import { ListaDosTrabalhos } from "../../arquivos/lista-dos-trabalhos";
 import { SalvamentoAutomatico } from "../../arquivos/salvamento";
@@ -99,6 +101,17 @@ const com = (titulo: string) => ({ dados: { ...documentoVazio().dados, titulo } 
 let disco: Disco;
 let apagar: ApagarDepois;
 let p: PecasDeRenomear;
+let anotacoes: LojaDasAnotacoes;
+
+/** A pasta das anotações: arquivo → texto. A gravação de verdade tem os testes dela (src-tauri/arquivos/src/anotacoes.rs). */
+const guardaNaMemoria = (arquivos = new Map<string, string>()): GuardaDasAnotacoes => ({
+  ler: async () => [...arquivos].map(([arquivo, conteudo]) => ({ arquivo, conteudo })),
+  gravar: async ({ gravar, tirar }) => {
+    for (const g of gravar) arquivos.set(g.arquivo, g.conteudo);
+    for (const a of tirar) arquivos.delete(a);
+  },
+  mandarParaALixeira: async (a) => void arquivos.delete(a),
+});
 
 /** Um trabalho de verdade, com um conteúdo que se reconhece (o título da capa). */
 const criar = (arquivo: string, nome: string, conteudo: string, mais: Partial<Trabalho["documento"]> = {}) =>
@@ -122,7 +135,8 @@ beforeEach(() => {
   disco = new Disco();
   apagar = new ApagarDepois(disco.apagar, disco.apagarPrevia);
   const lista = new ListaDosTrabalhos(disco);
-  p = { armazenamento: disco, guarda: disco, apagar, linhas: () => lista.linhas() };
+  anotacoes = criarLojaDasAnotacoes(guardaNaMemoria());
+  p = { armazenamento: disco, guarda: disco, apagar, linhas: () => lista.linhas(), anotacoes };
 });
 
 describe("quando pergunta", () => {
@@ -510,5 +524,123 @@ describe("com o trabalho aberto", () => {
     await t.salvamento.salvarAgora();
     expect(pasta()).toEqual({ "TCC.apud": "TCC: texto A", "B.apud": "B: texto do B +mais" });
     t.fechar();
+  });
+});
+
+describe("as anotações (R15b)", () => {
+  /** Uma página para o trabalho, com um bloco que diz de quem ela é. */
+  const anotar = async (arquivo: string, nome: string, conteudo: string) => {
+    await anotacoes.carregar();
+    const pagina = anotacoes.criarPagina({ tipo: "trabalho", criadoEm: criado(conteudo), arquivo, nome })!;
+    anotacoes.mudarBlocos(pagina.codigo, [{ codigo: `a${conteudo.length}`, tipo: "texto", texto: [{ texto: `anotação de ${conteudo}` }] }]);
+  };
+  /** O que cada trabalho da pasta tem na página dele: arquivo → texto. "sem trabalho" é o das páginas soltas. */
+  const deQuem = async () => {
+    const linhas = await p.linhas();
+    const saida: Record<string, string> = {};
+    for (const pagina of anotacoes.atual()!.values()) {
+      const b = pagina.blocos[0];
+      saida[trabalhoDaPagina(pagina.dono, linhas)?.arquivo ?? "sem trabalho"] = b.tipo === "texto" ? b.texto[0].texto : "";
+    }
+    return saida;
+  };
+  const caminhos = () => [...anotacoes.atual()!.values()].map((x) => (x.dono.tipo === "trabalho" ? x.dono.arquivo : ""));
+  const doisComAnotacoes = async () => {
+    criar("TCC.apud", "TCC", "texto A");
+    criar("B.apud", "B", "texto do B");
+    await anotar("TCC.apud", "TCC", "texto A");
+    await anotar("B.apud", "B", "texto do B");
+  };
+  const COMO_ERA = { "TCC.apud": "anotação de texto A", "B.apud": "anotação de texto do B" };
+
+  it("renomear leva a página, e o Desfazer a traz", async () => {
+    await doisComAnotacoes();
+    const r = await renomearOTrabalho(este("B.apud", "B", "texto do B"), "Tese", p);
+    expect(await deQuem()).toEqual({ "TCC.apud": "anotação de texto A", "Tese.apud": "anotação de texto do B" });
+    expect(caminhos()).toEqual(["TCC.apud", "Tese.apud"]);
+    await r.desfazer();
+    expect(await deQuem()).toEqual(COMO_ERA);
+    expect(caminhos()).toEqual(["TCC.apud", "B.apud"]);
+  });
+
+  it("substituir: cada página segue o seu trabalho; a do outro fica sem trabalho quando ele vai para a Lixeira", async () => {
+    await doisComAnotacoes();
+    const s = await substituirOTrabalho(este("B.apud", "B", "texto do B"), "TCC", await oOutro("TCC"), p);
+    expect(await deQuem()).toEqual({ "TCC.apud": "anotação de texto do B", "TCC (2).apud": "anotação de texto A" });
+    await apagar.mandar(s.leva);
+    expect(await deQuem()).toEqual({ "TCC.apud": "anotação de texto do B", "sem trabalho": "anotação de texto A" });
+    // Ele volta da Lixeira pelo Windows, com o nome que tinha lá: a página dele se liga de novo.
+    disco.por(disco.lixeira[0].arquivo, disco.lixeira[0].texto);
+    expect(await deQuem()).toEqual({ "TCC.apud": "anotação de texto do B", "TCC (2).apud": "anotação de texto A" });
+  });
+
+  it("o Desfazer do substituir devolve as duas", async () => {
+    await doisComAnotacoes();
+    const s = await substituirOTrabalho(este("B.apud", "B", "texto do B"), "TCC", await oOutro("TCC"), p);
+    await s.desfazer();
+    expect(await deQuem()).toEqual(COMO_ERA);
+    expect(caminhos()).toEqual(["TCC.apud", "B.apud"]);
+  });
+
+  it("se a Lixeira não aceita o outro, a página dele continua com ele", async () => {
+    await doisComAnotacoes();
+    const s = await substituirOTrabalho(este("B.apud", "B", "texto do B"), "TCC", await oOutro("TCC"), p);
+    disco.falhar = (op) => op === "lixeira";
+    expect(await apagar.mandar(s.leva)).toHaveLength(1);
+    expect(await deQuem()).toEqual({ "TCC.apud": "anotação de texto do B", "TCC (2).apud": "anotação de texto A" });
+  });
+
+  it("falhando em qualquer passo, na ida ou no Desfazer, com ou sem volta, cada página termina com o seu trabalho", async () => {
+    await doisComAnotacoes();
+    const s0 = await substituirOTrabalho(este("B.apud", "B", "texto do B"), "TCC", await oOutro("TCC"), p);
+    const daIda = disco.feito.length;
+    await s0.desfazer();
+    const passos = disco.feito.length;
+    expect(passos).toBeGreaterThan(daIda + 4);
+    const textoDe = () => Object.fromEntries(Object.entries(pasta()).map(([a, v]) => [a, `anotação de ${v.split(": ")[1]}`]));
+    for (const paraSempre of [false, true]) {
+      for (let n = 1; n <= passos; n++) {
+        disco.arquivos.clear();
+        disco.feito = [];
+        disco.falhar = () => false;
+        apagar = new ApagarDepois(disco.apagar, disco.apagarPrevia);
+        const lista = new ListaDosTrabalhos(disco);
+        anotacoes = criarLojaDasAnotacoes(guardaNaMemoria());
+        p = { armazenamento: disco, guarda: disco, apagar, linhas: () => lista.linhas(), anotacoes };
+        await doisComAnotacoes();
+        const outro = await oOutro("TCC");
+        disco.feito = [];
+        disco.falhar = () => (paraSempre ? disco.feito.length >= n : disco.feito.length === n);
+        try {
+          await (await substituirOTrabalho(este("B.apud", "B", "texto do B"), "TCC", outro, p)).desfazer();
+        } catch {
+          // A troca desistiu: os testes de cima conferem os trabalhos.
+        }
+        disco.falhar = () => false;
+        expect(await deQuem(), `passo ${n}${paraSempre ? " em diante" : ""}: ${disco.feito[n - 1]}`).toEqual(textoDe());
+        // E o que ficou guardado diz o arquivo certo, sem precisar da procura pela data.
+        expect(caminhos().sort(), `passo ${n}`).toEqual([...disco.arquivos.keys()].sort());
+      }
+    }
+  });
+
+  it("dois com a mesma data (uma cópia feita no Windows): substituir não troca nem junta as páginas", async () => {
+    criar("TCC.apud", "TCC", "texto A");
+    criar("B.apud", "B", "texto B");
+    await anotar("TCC.apud", "TCC", "texto A");
+    anotacoes.criarPagina({ tipo: "trabalho", criadoEm: criado("texto B"), arquivo: "B.apud", nome: "B" });
+    const s = await substituirOTrabalho(este("B.apud", "B", "texto B"), "TCC", await oOutro("TCC"), p);
+    expect(caminhos()).toEqual(["TCC (2).apud", "TCC.apud"]);
+    await s.desfazer();
+    expect(caminhos()).toEqual(["TCC.apud", "B.apud"]);
+  });
+
+  it("o outro que o programa não abre leva a página dele também", async () => {
+    await doisComAnotacoes();
+    disco.por("TCC.apud", "estragado");
+    const s = await substituirOTrabalho(este("B.apud", "B", "texto do B"), "TCC", await oOutro("TCC"), p);
+    expect(caminhos()).toEqual(["TCC (2).apud", "TCC.apud"]);
+    await s.desfazer();
+    expect(caminhos()).toEqual(["TCC.apud", "B.apud"]);
   });
 });

@@ -15,10 +15,12 @@
 //! Desde a R3g-3, o que é do Apud (a biblioteca, os modelos e as cópias de segurança) mora na subpasta
 //! "Arquivos do Apud"; onde fica cada coisa, e a mudança dos arquivos de antes, estão no módulo `lugares`.
 
+mod anotacoes;
 mod da_tela_trabalhos;
 mod do_windows;
 mod lugares;
 mod troca;
+pub use anotacoes::{AGravar, Anotacoes, AnotacoesLidas, Lote, ARQUIVO_DAS_ETIQUETAS, EXTENSAO_DAS_ANOTACOES, PASTA_DAS_ANOTACOES};
 pub use da_tela_trabalhos::{ler_dados_das_pastas, salvar_dados_das_pastas, PreviaFeita, Previas, ARQUIVO_DOS_DADOS_DAS_PASTAS, PASTA_DAS_PREVIAS};
 pub use do_windows::{caminho_para_o_explorador, ler_trabalho_de_fora, linha_do_explorador, trabalho_pedido};
 pub use troca::{gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Andamento, Fase, ItemDaTroca, PlanoDaTroca, ResultadoDaTroca, TipoDoItem, ARQUIVO_DA_PASTA_ESCOLHIDA, PASTA_DA_TROCA};

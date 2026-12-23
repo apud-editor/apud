@@ -5,6 +5,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { anotacoesDaPessoa } from "../../anotacoes/guardada";
 import { armazenamento, telaTrabalhosDoNavegador, type GuardaDaTelaTrabalhos } from "../../arquivos/armazenamento";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../../arquivos/formato";
 import { documentoVazio } from "../../documento/modelo";
@@ -81,6 +82,12 @@ describe("a tela Trabalhos", () => {
     comecouAAbrir()();
   });
 
+  /** Anota um trabalho (R15b): a conta devolve onde a página dele diz que ele está. */
+  const anotar = async (nome: string, arquivo: string) => {
+    await anotacoesDaPessoa.carregar();
+    const { codigo } = anotacoesDaPessoa.criarPagina({ tipo: "trabalho", criadoEm: "2026-12-01T10:00:00.000Z", arquivo, nome })!;
+    return () => (anotacoesDaPessoa.atual()!.get(codigo)!.dono as { arquivo: string }).arquivo;
+  };
   const porRotulo = (rotulo: string) => document.querySelector<HTMLElement>(`[aria-label="${rotulo}"]`);
   const linhaDoMenu = (texto: string) => Array.from(document.querySelectorAll<HTMLElement>('[role^="menuitem"]')).find((b) => b.textContent?.includes(texto));
   const itemDoTrabalho = (nome: string) => div.querySelector<HTMLButtonElement>(`.tt-item[aria-label^="${nome},"]`);
@@ -320,7 +327,8 @@ describe("a tela Trabalhos", () => {
     await esperar();
     expect(icone()?.dataset.cor).toBe("verde");
     expect(JSON.parse((await guarda.lerDadosDasPastas())!).pastas[nomes.pasta]).toEqual({ cor: "verde" });
-    // Renomear a pasta no Apud: a cor vai junto.
+    // Renomear a pasta no Apud: a cor vai junto, e as anotações dos trabalhos dela (R15b).
+    const anotado = await anotar(nomes.dentro, `${nomes.pasta}/${nomes.dentro}.apud`);
     await clicar(porRotulo(`Mais opções da pasta ${nomes.pasta}`));
     await clicar(linhaDoMenu("Renomear…"));
     await esperar();
@@ -334,13 +342,15 @@ describe("a tela Trabalhos", () => {
     await clicar(Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find((b) => b.textContent === "Renomear")!);
     await esperar(60);
     expect(await armazenamento.pastas()).toContain(`Prática ${n}`);
+    expect(anotado()).toBe(`Prática ${n}/${nomes.dentro}.apud`);
     const dados = JSON.parse((await guarda.lerDadosDasPastas())!).pastas;
     expect(dados[`Prática ${n}`]).toEqual({ cor: "verde" });
     expect(dados[nomes.pasta]).toBeUndefined();
   });
 
-  it("Selecionar: o círculo escolhe, o cartão no pé conta e move os escolhidos para uma pasta", async () => {
+  it("Selecionar: o círculo escolhe, o cartão no pé conta e move os escolhidos para uma pasta; as anotações acompanham, também no Desfazer (R15b)", async () => {
     await semear();
+    const anotado = await anotar(nomes.solto, `${nomes.solto}.apud`);
     await desenhar();
     await clicar(Array.from(div.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Selecionar")!);
     expect(div.querySelector(".tt-selecionar")?.textContent).toContain("Nenhum escolhido");
@@ -356,6 +366,10 @@ describe("a tela Trabalhos", () => {
     expect(arquivos).toContain(`${nomes.pasta}/${nomes.outro}.apud`);
     expect(div.querySelector(".tt-selecionar")).toBeNull();
     expect(document.querySelector(".ap-aviso")?.textContent).toContain("Desfazer");
+    expect(anotado()).toBe(`${nomes.pasta}/${nomes.solto}.apud`);
+    await clicar(Array.from(document.querySelectorAll<HTMLButtonElement>(".ap-aviso button")).find((b) => b.textContent === "Desfazer")!);
+    await esperar(60);
+    expect(anotado()).toBe(`${nomes.solto}.apud`);
   });
 
   // O Menu fecha antes de chamar a escolha: "Mover para…" lia a âncora do menu já fechado, e a lista não abria.
