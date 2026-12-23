@@ -7,9 +7,9 @@
 
 mod atualizacao;
 
-use apud_arquivos::{ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
+use apud_arquivos::{AGravar, Anotacoes, Lote, ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -55,6 +55,8 @@ struct Abertos {
     previas: Option<Previas>,
     /// A cor de cada pasta (R6f): Documentos\Apud\Arquivos do Apud\Pastas.json.
     dados_das_pastas: Option<PathBuf>,
+    /// As anotações e as etiquetas das obras (R15b): Documentos\Apud\Arquivos do Apud\Anotações.
+    anotacoes: Option<Anotacoes>,
 }
 
 /// Abre a pasta dos trabalhos e os lugares do Apud. Na primeira abertura depois da R3g-3, é aqui que os arquivos de antes
@@ -73,6 +75,7 @@ fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
     Abertos {
         previas: da_tela.and_then(|l| l.previas()).map(Previas::em),
         dados_das_pastas: da_tela.and_then(|l| l.dados_das_pastas()),
+        anotacoes: da_tela.and_then(|l| l.anotacoes()).map(|(raiz, copias)| Anotacoes::em(raiz, copias)),
         modelos: dos_arquivos.clone().and_then(|l| Pasta::abrir_modelos(&l.modelos)),
         biblioteca_no_lugar_de_antes: matches!(dos_arquivos.as_ref().map(|l| &l.mudanca), Ok(Mudanca::Pendente(_))),
         biblioteca: dos_arquivos.map(|l| l.biblioteca.clone()),
@@ -115,6 +118,10 @@ impl Estado {
 
     fn usar_dados_das_pastas<T>(&self, f: impl FnOnce(&PathBuf) -> Result<T, String>) -> Result<T, String> {
         self.fila.na_vez(|| f(self.abertos().dados_das_pastas.as_ref().ok_or_else(|| format!("a pasta “{PASTA_DO_APUD}” não está disponível"))?))
+    }
+
+    fn usar_anotacoes<T>(&self, f: impl FnOnce(&Anotacoes) -> Result<T, String>) -> Result<T, String> {
+        self.fila.na_vez(|| f(self.abertos().anotacoes.as_ref().ok_or_else(|| format!("a pasta “{PASTA_DO_APUD}” não está disponível"))?))
     }
 
     fn usar_biblioteca<T>(&self, f: impl FnOnce(&PathBuf) -> Result<T, String>) -> Result<T, String> {
@@ -389,6 +396,66 @@ async fn ler_dados_das_pastas(app: AppHandle) -> Result<Option<String>, String> 
 #[tauri::command]
 async fn salvar_dados_das_pastas(app: AppHandle, conteudo: String) -> Result<(), String> {
     no_fundo(move || estado(&app).usar_dados_das_pastas(|c| salvar_arquivo_dos_dados_das_pastas(c, &conteudo))).await
+}
+
+// As anotações e as etiquetas das obras (R15b): apud_arquivos::Anotacoes.
+
+/// Um arquivo da pasta das anotações: o texto, ou o motivo de não ter aberto.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AnotacoesDoArquivo {
+    arquivo: String,
+    conteudo: Option<String>,
+    erro: Option<String>,
+}
+
+/// Um arquivo a gravar, como a interface o manda.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AnotacoesAGravar {
+    arquivo: String,
+    conteudo: String,
+    versao_de_antes: Option<u32>,
+}
+
+/// Só a janela principal grava as anotações: a outra (R15e) manda para ela o que mudou. Duas janelas, cada uma com a sua
+/// memória, gravariam uma por cima da outra.
+fn so_a_janela_principal(janela: &tauri::WebviewWindow) -> Result<(), String> {
+    (janela.label() == "main").then_some(()).ok_or_else(|| "só a janela principal grava as anotações".to_string())
+}
+
+#[tauri::command]
+async fn ler_anotacoes(app: AppHandle) -> Result<Vec<AnotacoesDoArquivo>, String> {
+    no_fundo(move || {
+        estado(&app).usar_anotacoes(|a| {
+            Ok(a.ler()?
+                .into_iter()
+                .map(|l| {
+                    let (conteudo, erro) = match l.conteudo {
+                        Ok(c) => (Some(c), None),
+                        Err(e) => (None, Some(e)),
+                    };
+                    AnotacoesDoArquivo { arquivo: l.arquivo, conteudo, erro }
+                })
+                .collect())
+        })
+    })
+    .await
+}
+
+/// Grava tudo o que mudou junto, ou nada. `dia`: a data de hoje no relógio da pessoa, para o nome das cópias.
+#[tauri::command]
+async fn gravar_anotacoes(app: AppHandle, janela: tauri::WebviewWindow, dia: String, gravar: Vec<AnotacoesAGravar>, tirar: Vec<String>) -> Result<(), String> {
+    so_a_janela_principal(&janela)?;
+    let lote = Lote { dia, gravar: gravar.into_iter().map(|g| AGravar { arquivo: g.arquivo, conteudo: g.conteudo, versao_de_antes: g.versao_de_antes }).collect(), tirar };
+    no_fundo(move || estado(&app).usar_anotacoes(|a| a.gravar(&lote))).await
+}
+
+/// Manda uma página de anotações para a Lixeira do Windows, com uma cópia de segurança antes.
+#[tauri::command]
+async fn apagar_anotacoes(app: AppHandle, janela: tauri::WebviewWindow, arquivo: String, dia: String) -> Result<(), String> {
+    so_a_janela_principal(&janela)?;
+    no_fundo(move || estado(&app).usar_anotacoes(|a| a.mandar_para_a_lixeira(&arquivo, &dia, |caminho| trash::delete(caminho).map_err(|e| e.to_string())))).await
 }
 
 /// Abre a pasta dos trabalhos no Explorador de Arquivos.
@@ -1075,6 +1142,9 @@ pub fn run() {
             apagar_previas_da_pasta,
             ler_dados_das_pastas,
             salvar_dados_das_pastas,
+            ler_anotacoes,
+            gravar_anotacoes,
+            apagar_anotacoes,
             mostrar_pasta,
             escolher_pasta_nova,
             conferir_pasta_nova,

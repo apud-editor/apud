@@ -2,15 +2,16 @@
 // instalar, sem passar pelo fechar da janela: tudo o que o fechar grava é gravado aqui, e só depois a instalação começa.
 // Diferente do fechar, aqui não há "feche de novo para sair mesmo assim": se algo não gravar, não instala.
 
+import { anotacoesDaPessoa, type LojaDasAnotacoes } from "../anotacoes/guardada";
 import { bibliotecaDaPessoa, type LojaDaBiblioteca } from "../biblioteca/guardada";
 import { haObraPelaMetade } from "../telas/obras/rascunho-da-obra";
 import { gravarTudo } from "../telas/sair";
 import { apagarDepois, type ApagarDepois } from "../telas/trabalhos/apagar-depois";
 
 /** Grava o que falta. Devolve nulo se tudo está no disco, ou a frase de por que não. */
-export async function gravarAntesDeAtualizar(loja: Pick<LojaDaBiblioteca, "gravarAoSair"> = bibliotecaDaPessoa, apagando: Pick<ApagarDepois, "mandarTudo"> = apagarDepois): Promise<string | null> {
-  const { trabalho, biblioteca, lixeira } = await gravarTudo(loja, apagando);
-  return trabalho ?? biblioteca ?? (lixeira ? `não consegui mandar um trabalho apagado para a Lixeira: ${lixeira}` : null);
+export async function gravarAntesDeAtualizar(loja: Pick<LojaDaBiblioteca, "gravarAoSair"> = bibliotecaDaPessoa, apagando: Pick<ApagarDepois, "mandarTudo"> = apagarDepois, dasAnotacoes: Pick<LojaDasAnotacoes, "gravarAoSair"> = anotacoesDaPessoa): Promise<string | null> {
+  const { trabalho, biblioteca, lixeira, anotacoes } = await gravarTudo(loja, apagando, dasAnotacoes);
+  return trabalho ?? biblioteca ?? anotacoes ?? (lixeira ? `não consegui mandar um trabalho apagado para a Lixeira: ${lixeira}` : null);
 }
 
 // O que nenhum salvar automático guarda, e se perderia com o programa fechando sozinho.

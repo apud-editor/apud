@@ -743,6 +743,63 @@ export function telaTrabalhosDoNavegador(): GuardaDaTelaTrabalhos {
 
 export const guardaDaTelaTrabalhos: GuardaDaTelaTrabalhos = rodandoNoPrograma ? telaTrabalhosNoPrograma : telaTrabalhosDoNavegador();
 
+// ---------------------------------------------------------------------------------------------------------------------
+// As anotações e as etiquetas das obras (R15b): src/anotacoes. No programa, em Documentos\Apud\Arquivos do Apud\Anotações, com
+// as cópias em Cópias de segurança\Anotações (src-tauri/arquivos/src/anotacoes.rs); na prévia, na memória do navegador.
+
+/** Um arquivo da pasta das anotações: o texto, ou o motivo de não ter aberto. */
+export interface ArquivoDeAnotacoes {
+  arquivo: string;
+  conteudo?: string;
+  erro?: string;
+}
+
+/** O que muda junto: ou tudo, ou nada. */
+export interface LoteDeAnotacoes {
+  /** O dia de hoje no relógio da pessoa ("2026-12-23"): na primeira mudança do dia, o arquivo como estava ganha uma cópia. */
+  dia: string;
+  /** `versaoDeAntes`: a versão em que o arquivo está no disco, quando esta gravação o converte (uma cópia fica para sempre). */
+  gravar: Array<{ arquivo: string; conteudo: string; versaoDeAntes?: number }>;
+  /** As páginas que saem da pasta, com uma cópia. */
+  tirar: string[];
+}
+
+export interface GuardaDasAnotacoes {
+  /** Todos os arquivos, cada um à parte. Quem nunca anotou não tem nenhum. */
+  ler(): Promise<ArquivoDeAnotacoes[]>;
+  gravar(lote: LoteDeAnotacoes): Promise<void>;
+  /** Manda uma página para a Lixeira do Windows, com uma cópia de segurança antes. */
+  mandarParaALixeira(arquivo: string, dia: string): Promise<void>;
+}
+
+const anotacoesNoPrograma: GuardaDasAnotacoes = {
+  ler: () =>
+    chamar<Array<{ arquivo: string; conteudo: string | null; erro: string | null }>>("ler_anotacoes").then((l) =>
+      l.map((a) => ({ arquivo: a.arquivo, ...(a.conteudo !== null ? { conteudo: a.conteudo } : {}), ...(a.erro !== null ? { erro: a.erro } : {}) })),
+    ),
+  gravar: ({ dia, gravar, tirar }) => chamar("gravar_anotacoes", { dia, gravar, tirar }),
+  mandarParaALixeira: (arquivo, dia) => chamar("apagar_anotacoes", { arquivo, dia }),
+};
+
+/** As anotações na prévia do navegador: uma chave que não começa com a dos trabalhos. */
+const CHAVE_DAS_ANOTACOES = "apud:anotacoes-da-previa:";
+
+export function anotacoesDoNavegador(): GuardaDasAnotacoes {
+  return {
+    ler: async () =>
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith(CHAVE_DAS_ANOTACOES))
+        .map((k) => ({ arquivo: k.slice(CHAVE_DAS_ANOTACOES.length), conteudo: localStorage.getItem(k) ?? "" })),
+    gravar: async ({ gravar, tirar }) => {
+      for (const g of gravar) localStorage.setItem(CHAVE_DAS_ANOTACOES + g.arquivo, g.conteudo);
+      for (const a of tirar) localStorage.removeItem(CHAVE_DAS_ANOTACOES + a);
+    },
+    mandarParaALixeira: async (arquivo) => localStorage.removeItem(CHAVE_DAS_ANOTACOES + arquivo),
+  };
+}
+
+export const guardaDasAnotacoes: GuardaDasAnotacoes = rodandoNoPrograma ? anotacoesNoPrograma : anotacoesDoNavegador();
+
 /**
  * "A partir de um arquivo…" (R2d-2, M-6): a janela de escolher o texto (e o que vai com ele: as imagens e o .bib). No programa,
  * a janela do sistema, com o título e o filtro que dizem o que ela faz; na prévia no navegador, a janela do navegador.

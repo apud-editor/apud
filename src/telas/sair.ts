@@ -1,11 +1,12 @@
-// Antes de o programa fechar, a biblioteca e o trabalho aberto gravam o que faltar.
+// Antes de o programa fechar, a biblioteca, o trabalho aberto e as anotações (R15b) gravam o que faltar.
 //
 // Quando a pessoa fecha a janela, o Tauri avisa a interface e espera. Se a
-// gravação do trabalho ou a da biblioteca falhar, a janela não fecha: aparece
+// gravação do trabalho, a da biblioteca ou a das anotações falhar, a janela não fecha: aparece
 // um aviso na tela aberta, e um segundo clique em fechar sai mesmo assim (a
 // pessoa decide). A biblioteca que não gravou antes (OneDrive segurando o
 // arquivo, disco cheio) é tentada de novo ao fechar (R0c-4, B-D5).
 
+import { anotacoesDaPessoa, type LojaDasAnotacoes } from "../anotacoes/guardada";
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { bibliotecaDaPessoa, type LojaDaBiblioteca } from "../biblioteca/guardada";
 import { apagarDepois, type ApagarDepois } from "./trabalhos/apagar-depois";
@@ -33,10 +34,15 @@ export function registrarAvisoAoSair(f: (mensagem: string) => void): () => void 
   };
 }
 
-/** O aviso de fechar, com o que não foi gravado: o trabalho, a biblioteca ou os dois. */
-export function avisoAoFechar(trabalho: string | null, biblioteca: string | null): string {
-  const daBiblioteca = biblioteca && biblioteca.charAt(0).toUpperCase() + biblioteca.slice(1);
-  if (trabalho && daBiblioteca) return `Não consegui salvar antes de fechar: ${trabalho}. ${daBiblioteca}. Para sair mesmo assim, perdendo as últimas mudanças, feche a janela de novo.`;
+/** O aviso de fechar, com o que não foi gravado: o trabalho, a biblioteca, as anotações ou mais de um. */
+export function avisoAoFechar(trabalho: string | null, biblioteca: string | null, anotacoes: string | null = null): string {
+  const maiuscula = (s: string | null) => s && s.charAt(0).toUpperCase() + s.slice(1);
+  const daBiblioteca = maiuscula(biblioteca);
+  // As anotações que esperam pela biblioteca trazem o motivo dela: uma frase basta.
+  const dasAnotacoes = anotacoes !== biblioteca ? maiuscula(anotacoes) : null;
+  const partes = [trabalho && `Não consegui salvar antes de fechar: ${trabalho}`, daBiblioteca, dasAnotacoes].filter(Boolean);
+  if (partes.length > 1) return `${partes.join(". ")}. Para sair mesmo assim, perdendo as últimas mudanças, feche a janela de novo.`;
+  if (dasAnotacoes) return `${dasAnotacoes}. Para sair mesmo assim, perdendo as últimas anotações, feche a janela de novo.`;
   if (daBiblioteca) return `${daBiblioteca}. Para sair mesmo assim, perdendo as últimas mudanças da biblioteca, feche a janela de novo.`;
   return `Não consegui salvar antes de fechar: ${trabalho}. Para sair mesmo assim, perdendo as últimas mudanças, feche a janela de novo.`;
 }
@@ -46,10 +52,13 @@ export interface OQueNaoGravou {
   trabalho: string | null;
   biblioteca: string | null;
   lixeira: string | null;
+  anotacoes: string | null;
 }
 
+type AnotacoesAoSair = Pick<LojaDasAnotacoes, "gravarAoSair">;
+
 /** Grava tudo o que falta antes de o programa sair: ao fechar a janela e antes de instalar uma atualização (R12c). */
-export async function gravarTudo(loja: Pick<LojaDaBiblioteca, "gravarAoSair">, apagando: Pick<ApagarDepois, "mandarTudo">): Promise<OQueNaoGravou> {
+export async function gravarTudo(loja: Pick<LojaDaBiblioteca, "gravarAoSair">, apagando: Pick<ApagarDepois, "mandarTudo">, dasAnotacoes: AnotacoesAoSair = anotacoesDaPessoa): Promise<OQueNaoGravou> {
   // Os trabalhos apagados que ainda esperavam o aviso sair (R6f) vão para a Lixeira agora.
   const mandar = () =>
     apagando.mandarTudo().then(
@@ -61,20 +70,22 @@ export async function gravarTudo(loja: Pick<LojaDaBiblioteca, "gravarAoSair">, a
   const trabalho = atual ? await atual() : null;
   // O trabalho aberto pode ter terminado agora uma troca de nome que substituiu outro (R14d): o outro vai também.
   const lixeira = antes ?? (await mandar());
-  return { trabalho, biblioteca, lixeira };
+  // Por último: uma troca de nome que terminou agora mudou de quem é a página, e o que vem da biblioteca espera por ela.
+  const anotacoes = await dasAnotacoes.gravarAoSair();
+  return { trabalho, biblioteca, lixeira, anotacoes };
 }
 
 /**
- * A janela pode fechar? A biblioteca (tentando de novo se a última gravação falhou) e o trabalho aberto gravam o
+ * A janela pode fechar? A biblioteca e as anotações (tentando de novo se a última gravação falhou) e o trabalho aberto gravam o
  * que falta. Se um deles não gravar, a tela aberta avisa, e a janela fica. Fechar de novo tenta mais uma vez
  * (a pessoa pode ter soltado o arquivo nesse meio-tempo) e sai mesmo assim.
  */
-export async function podeFechar(loja: LojaDaBiblioteca = bibliotecaDaPessoa, apagando: Pick<ApagarDepois, "mandarTudo"> = apagarDepois): Promise<boolean> {
+export async function podeFechar(loja: LojaDaBiblioteca = bibliotecaDaPessoa, apagando: Pick<ApagarDepois, "mandarTudo"> = apagarDepois, dasAnotacoes: AnotacoesAoSair = anotacoesDaPessoa): Promise<boolean> {
   // Um trabalho apagado que não foi para a Lixeira continua na pasta: não segura o fechar.
-  const { trabalho, biblioteca } = await gravarTudo(loja, apagando);
-  if (jaAvisou || (!biblioteca && !trabalho) || !avisar) return true;
+  const { trabalho, biblioteca, anotacoes } = await gravarTudo(loja, apagando, dasAnotacoes);
+  if (jaAvisou || (!biblioteca && !trabalho && !anotacoes) || !avisar) return true;
   jaAvisou = true;
-  avisar(avisoAoFechar(trabalho, biblioteca));
+  avisar(avisoAoFechar(trabalho, biblioteca, anotacoes));
   return false;
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { trocarComTransicao } from "./tema/transicao";
 import Painel from "./telas/Painel";
 import TelaDoTrabalho from "./telas/TelaDoTrabalho";
+import { ligarAsAnotacoes } from "./anotacoes/guardada";
 import { ligarAAtualizacao } from "./atualizacao";
 import { vigiarFechamento } from "./telas/sair";
 import { ligarOCtrlNDoPrograma, ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
@@ -31,6 +32,8 @@ export default function App() {
   useEffect(() => {
     void vigiarFechamento();
   }, []);
+  // As anotações carregam com o programa e seguem a Biblioteca, em qualquer tela (R15b).
+  useEffect(() => ligarAsAnotacoes(), []);
   // O programa procura a versão nova sozinho (R12c); nada é instalado sem o clique.
   useEffect(() => ligarAAtualizacao(), []);
   // O Ctrl+S nunca abre a janela de salvar do navegador embutido (R8b): o trabalho e o Editor de modelo o atendem antes.

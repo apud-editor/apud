@@ -128,6 +128,12 @@ impl Lugares {
         self.pasta_do_apud.as_ref().map(|p| p.join(crate::ARQUIVO_DOS_DADOS_DAS_PASTAS))
     }
 
+    /// A pasta das anotações (R15b) e a das cópias delas, na subpasta do Apud. As anotações nasceram depois da R3g-3: o
+    /// lugar delas é sempre o novo, também enquanto a mudança dos arquivos de antes não termina.
+    pub fn anotacoes(&self) -> Option<(PathBuf, PathBuf)> {
+        self.pasta_do_apud.as_ref().map(|p| (p.join(crate::PASTA_DAS_ANOTACOES), p.join(PASTA_DAS_COPIAS).join(crate::PASTA_DAS_ANOTACOES)))
+    }
+
     /// Os lugares de antes da R3g-3, na pasta dos trabalhos: valem enquanto a mudança não termina.
     fn antigos(trabalhos: &Path, pasta: Option<PathBuf>, motivo: String) -> Lugares {
         Lugares {
