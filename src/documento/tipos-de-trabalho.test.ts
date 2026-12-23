@@ -106,11 +106,13 @@ describe("o que liga sozinho na Abertura de um trabalho novo", () => {
     for (const { tipo } of TIPOS_DE_TRABALHO_DESCRITOS) expect(de(tipo, apa)).toEqual(tipo === "semTipo" ? [] : ["paginaDeTitulo"]);
   });
 
+  const semTitulo = { dados: dadosVazios(), texto: [] };
+
   it("“Sem tipo”: nada, em nenhuma norma; e a troca de norma não oferece nada para pôr", () => {
     expect([de("semTipo"), de("semTipo", apa)]).toEqual([[], []]);
-    expect(perguntaDaTroca(aberturaPadrao("semTipo", abnt), apa, "semTipo")).toBeNull();
+    expect(perguntaDaTroca(aberturaPadrao("semTipo", abnt), apa, "semTipo", semTitulo)).toBeNull();
     // Um trabalho de disciplina que vai para a APA continua recebendo a página de título.
-    expect(perguntaDaTroca(aberturaPadrao("estudoDeCaso", abnt), apa, "estudoDeCaso")?.comecaCom.map((i) => i.tipo)).toEqual(["paginaDeTitulo"]);
+    expect(perguntaDaTroca(aberturaPadrao("estudoDeCaso", abnt), apa, "estudoDeCaso", semTitulo)?.comecaCom.map((i) => i.tipo)).toEqual(["paginaDeTitulo"]);
   });
 });
 

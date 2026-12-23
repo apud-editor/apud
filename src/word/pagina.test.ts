@@ -17,7 +17,7 @@ import {
 import { comOFundoEmPdf, pedidoDoApud, pedidoDoCaso } from "../../scripts/word-lib";
 import { comOsPdfsDesenhados } from "../exportar/pdfs-desenhados";
 import { desenhistaDoNode } from "../pdf/desenho-no-node";
-import { aberturaDe, comAbertura, comTexto, ehTituloRepetido, textoDe } from "../documento/lista";
+import { aberturaDe, comAbertura, comTexto, ehFimDaAbertura, textoDe } from "../documento/lista";
 import type { BlocoNaAbertura, Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
@@ -215,7 +215,7 @@ describe("as seções e a numeração das páginas", () => {
   });
 
   it("sem Abertura: uma seção só, a contagem desde a página 1", async () => {
-    const p = daProva("abnt.txt", {}, (d) => comAbertura(d, aberturaDe(d).filter(ehTituloRepetido)));
+    const p = daProva("abnt.txt", {}, (d) => comAbertura(d, aberturaDe(d).filter(ehFimDaAbertura)));
     const s = secoes((await partes(p)).documento);
     expect(s).toHaveLength(1);
     expect(s[0]).toMatchObject({
@@ -301,13 +301,16 @@ describe("o frente e verso", () => {
 describe("o cabeçalho com o título da seção", () => {
   it("APA: o campo STYLEREF do Título 1 depois do título curto; antes do primeiro capítulo, só o título curto; nas referências, o título delas", async () => {
     const base = doCaso("titulo-da-secao-no-cabecalho-apa");
-    // Um parágrafo antes do primeiro capítulo, para ver o cabeçalho sem o campo.
+    // Um parágrafo antes do primeiro capítulo (depois do título do trabalho, que não é um), para ver o cabeçalho sem o campo.
+    const [doTrabalho, ...resto] = textoDe(base.doc);
+    expect(doTrabalho).toMatchObject({ tipo: "titulo", doTrabalho: true });
     const doc: Documento = comTexto(base.doc, [
+      doTrabalho,
       {
         tipo: "paragrafo",
         trechos: [{ texto: "Um parágrafo antes do primeiro capítulo." }],
       },
-      ...textoDe(base.doc),
+      ...resto,
     ]);
     const { documento, cabecalhos } = await partes({ ...base, doc });
     const lidos = cabecalhos.map(lerCabecalho);

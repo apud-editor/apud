@@ -146,7 +146,7 @@ export function blocosDoNo(no: JSONContent): Bloco[] {
     case "paragraph":
       return [{ tipo: "paragrafo", trechos: trechosDe(no), ...excecoesDe(no) }];
     case "heading":
-      return [{ tipo: "titulo", nivel: nivelValido(no.attrs?.level), trechos: trechosDe(no), ...excecoesDe(no) }];
+      return [{ tipo: "titulo", nivel: nivelValido(no.attrs?.level), ...(no.attrs?.doTrabalho ? { doTrabalho: true as const } : {}), trechos: trechosDe(no), ...excecoesDe(no) }];
     case "quebraDePagina":
       return [{ tipo: "quebra" }];
     case NO_DA_PAGINA_EM_BRANCO:
@@ -499,7 +499,7 @@ function noDoBloco(b: Bloco): JSONContent {
     case "paragrafo":
       return comTexto(b.excecoes ? { type: "paragraph", attrs: { excecoes: { ...b.excecoes } } } : { type: "paragraph" }, b.trechos);
     case "titulo":
-      return comTexto({ type: "heading", attrs: { level: b.nivel, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
+      return comTexto({ type: "heading", attrs: { level: b.nivel, ...(b.doTrabalho ? { doTrabalho: true } : {}), ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
     case "quebra":
       return { type: "quebraDePagina" };
     case "paginaEmBranco":

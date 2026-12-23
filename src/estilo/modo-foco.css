@@ -89,12 +89,10 @@
 }
 
 /* A Abertura (os cartões antes do texto) fica apagada, a menos que o cursor esteja nela. */
-.folha.modo-foco .ab:not(:focus-within),
-.folha.modo-foco .ab-titulo-repetido-lugar:not(:focus-within) {
+.folha.modo-foco .ab:not(:focus-within) {
   opacity: 0.35;
 }
-:where(html:not([data-movimento="reduzido"])) .folha .ab,
-:where(html:not([data-movimento="reduzido"])) .folha .ab-titulo-repetido-lugar {
+:where(html:not([data-movimento="reduzido"])) .folha .ab {
   transition: opacity var(--tempo-foco) var(--curva);
 }
 

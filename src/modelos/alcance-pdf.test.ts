@@ -13,6 +13,7 @@ import { carregarModelo, comoNaNorma, documentoDeProva, estilosDoApud, modeloDaP
 import { lerPdf, type Pedaco } from "../../scripts/pdf-de-teste";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { fimDaAbertura } from "../documento/lista";
+import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import type { Bloco, Documento, Trecho } from "../documento/modelo";
 import type { DocumentoDeAntes } from "../forma/abertura-na-lista";
 import { igualar, ligarCitacaoAcompanha, mudarOTrabalhoTodo, oQueMuda, type Escolhas, type PropriedadeDoAlcance } from "./alcance";
@@ -92,7 +93,8 @@ async function blocosNoPdf(doc: Documento, modelo: ModeloResolvido, csl: string 
   // Os pedaços na ordem em que a página os desenha, sem o número da página.
   // Só do começo do texto em diante: o sumário, antes, repete os títulos (com as marcas).
   const todos: Array<Pedaco & { pagina: number }> = pdf.flatMap((p, pagina) => (pagina < pdf.inicio ? [] : p.pedacos).filter((x) => !/^\d+$/.test(x.texto.trim())).map((x) => ({ ...x, pagina })));
-  const inicio = fimDaAbertura(doc.blocos);
+  // O título do trabalho no começo do texto (APA) não tem marca: elas contam a partir do bloco depois dele (R14h).
+  const inicio = fimDaAbertura(doc.blocos) + (tituloDoComecoDe(doc) ? 1 : 0);
   const comeco = new Map<number, number>();
   /** Os títulos que vão na linha do parágrafo (APA, níveis 4 e 5): sem linha própria, ficam de fora da conta. */
   const naLinhaDoSeguinte = new Set<number>();
@@ -216,7 +218,7 @@ function conferir(doc: Documento, diz: number[], antes: Map<number, string>, dep
 }
 
 /** O primeiro bloco do texto do tipo. */
-const primeiro = (doc: Documento, tipo: string, nivel?: number) => doc.blocos.findIndex((b, i) => i >= fimDaAbertura(doc.blocos) && b.tipo === tipo && (nivel === undefined || (b as { nivel?: number }).nivel === nivel));
+const primeiro = (doc: Documento, tipo: string, nivel?: number) => doc.blocos.findIndex((b, i) => i >= fimDaAbertura(doc.blocos) && b !== tituloDoComecoDe(doc) && b.tipo === tipo && (nivel === undefined || (b as { nivel?: number }).nivel === nivel));
 
 /** O valor que muda o elemento de verdade (diferente do que ele tem). */
 function valorQueMuda(base: ModeloResolvido, elemento: string, propriedade: string): string {

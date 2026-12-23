@@ -15,9 +15,11 @@ import {
   type DadosDoTrabalho,
   documentoVazio,
   type Resumo,
+  type Bloco,
 } from "../documento/modelo";
-import { carregarNorma } from "../../scripts/prova-lib";
+import { carregarModelo, carregarNorma } from "../../scripts/prova-lib";
 import { naListaDoTrabalho } from "./abertura-na-lista";
+import { cabeOTituloNoComeco } from "./titulo-do-comeco";
 import {
   dataPorExtenso,
   deNome,
@@ -26,7 +28,6 @@ import {
   juntarNomes,
   naturezaDoTrabalho,
   palavrasChave,
-  repetirTituloNoTexto,
   nomeDoIdiomaNoModelo,
 } from "./abertura";
 
@@ -152,12 +153,14 @@ describe("rótulos, datas, nomes e palavras-chave", () => {
     expect(palavrasChave([], "vírgula", "ponto")).toBe("");
   });
 
-  it("APA: o título se repete no texto, menos quando o texto já começa por ele", () => {
-    const d = { ...dadosVazios(), titulo: "O acolhimento", subtitulo: "um relato" };
-    expect(repetirTituloNoTexto(d, [{ tipo: "paragrafo", trechos: [{ texto: "Texto." }] }])).toBe(true);
-    expect(repetirTituloNoTexto(d, [{ tipo: "paragrafo", trechos: [] }, { tipo: "titulo", nivel: 1, trechos: [{ texto: "O Acolhimento: um relato" }] }])).toBe(false);
-    expect(repetirTituloNoTexto(d, [{ tipo: "titulo", nivel: 1, trechos: [{ texto: "o acolhimento" }] }])).toBe(false);
-    expect(repetirTituloNoTexto({ ...d, titulo: "" }, [])).toBe(false);
+  it("APA: o título cabe no começo do texto, menos quando o texto já começa por ele", () => {
+    const apa = carregarModelo("apa.txt");
+    const dados = { ...dadosVazios(), titulo: "O acolhimento", subtitulo: "um relato" };
+    const cabe = (d: typeof dados, blocos: Bloco[]) => cabeOTituloNoComeco({ dados: d, blocos }, apa);
+    expect(cabe(dados, [{ tipo: "paragrafo", trechos: [{ texto: "Texto." }] }])).toBe(true);
+    expect(cabe(dados, [{ tipo: "paragrafo", trechos: [] }, { tipo: "titulo", nivel: 1, trechos: [{ texto: "O Acolhimento: um relato" }] }])).toBe(false);
+    expect(cabe(dados, [{ tipo: "titulo", nivel: 1, trechos: [{ texto: "o acolhimento" }] }])).toBe(false);
+    expect(cabe({ ...dados, titulo: "" }, [])).toBe(false);
   });
 });
 

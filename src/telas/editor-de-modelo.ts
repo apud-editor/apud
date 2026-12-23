@@ -8,6 +8,7 @@
 // chegam na 4b-6b.
 
 import { listaDaAbertura } from "../forma/abertura-na-lista";
+import { comecandoPeloTitulo } from "../forma/titulo-do-comeco";
 import { documentoVazio, ordenarAbertura, VERSAO_DO_FORMATO, type Bloco, type Documento, type Imagem, type Referencia, type Trecho } from "../documento/modelo";
 import { caminho, elemento as definicaoDoElemento, elementoPeloId } from "../modelos/elementos";
 import { linhaDoModelo } from "../editor/como-no-texto-do-modelo";
@@ -147,7 +148,7 @@ export const ASSUNTOS: readonly AssuntoDoIndice[] = [
   {
     id: "titulos",
     nome: "Títulos",
-    itens: [1, 2, 3, 4, 5].map((n) => item(`titulos.nivel${n}`, `Título ${n}`)).concat(item("titulos.repetido", "Título repetido no começo")),
+    itens: [1, 2, 3, 4, 5].map((n) => item(`titulos.nivel${n}`, `Título ${n}`)).concat(item("titulos.repetido", "Título no começo do texto")),
   },
   {
     id: "abertura",
@@ -438,7 +439,7 @@ const BLOCOS_DO_EXEMPLO: Bloco[] = [
  * de cada tipo (títulos dos cinco níveis, parágrafo com citações e nota,
  * citação longa, as duas listas, figura, tabela e a lista de referências) e a
  * Abertura que o modelo põe num TCC (capa e folha de rosto na ABNT, a página
- * de título na APA), com o resumo. Não é salvo: serve para ver as regras.
+ * de título na APA), com o resumo e, na APA, o título no começo do texto. Não é salvo: serve para ver as regras.
  */
 export function documentoDeExemplo(modelo: ModeloResolvido, agora = new Date()): Documento {
   const doc = documentoVazio();
@@ -466,11 +467,12 @@ export function documentoDeExemplo(modelo: ModeloResolvido, agora = new Date()):
     "acolhimento; escuta; serviço-escola",
   );
   if (resumo) abertura = { ...abertura, blocos: ordenarAbertura([...abertura.blocos, resumo]) };
-  return {
+  const exemplo: Documento = {
     versao: VERSAO_DO_FORMATO,
     dados,
-    blocos: [...listaDaAbertura(abertura.blocos, undefined, modelo), ...BLOCOS_DO_EXEMPLO],
+    blocos: [...listaDaAbertura(abertura.blocos, modelo), ...BLOCOS_DO_EXEMPLO],
     referencias: REFERENCIAS_DO_EXEMPLO,
     imagens: [FIGURA_DO_EXEMPLO],
   };
+  return comecandoPeloTitulo(exemplo, modelo);
 }

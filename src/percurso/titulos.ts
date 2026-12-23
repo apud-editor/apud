@@ -49,10 +49,11 @@ export function numeroDoTitulo(trechos: Trecho[]): { numero: string; trechos: Tr
  * (`automatico`), o número é o do Apud (`doApud`), e um número de seção escrito
  * à mão no começo sai do texto (para não sair duas vezes). Sem ela (o nível não
  * numera, ou o título está dentro de um apêndice), o número é o que a pessoa
- * escreveu.
+ * escreveu. O título do trabalho no começo do texto (`doComeco`, R14h) não é uma
+ * seção: o "10" de "10 anos de estágio" é do título, e não um número.
  */
-export function numeroETexto(b: Titulo, automatico: boolean, doApud: string | undefined): { numero: string; trechos: Trecho[] } {
-  if (!automatico) return numeroDoTitulo(b.trechos);
+export function numeroETexto(b: Titulo, automatico: boolean, doApud: string | undefined, doComeco?: Titulo): { numero: string; trechos: Trecho[] } {
+  if (!automatico) return b === doComeco ? { numero: "", trechos: b.trechos } : numeroDoTitulo(b.trechos);
   const primeiro = b.trechos[0];
   const escrito = primeiro && ehTexto(primeiro) ? numeroEscritoNoTitulo(primeiro.texto) : undefined;
   return { numero: doApud ?? "", trechos: escrito ? [{ ...primeiro, texto: escrito.resto }, ...b.trechos.slice(1)] : b.trechos };

@@ -6,11 +6,14 @@
 //   - o que a nova norma não pede (a capa, a folha de rosto, o sumário na APA):
 //     "Tirar da abertura" guarda o texto, e ele volta com "Adicionar à abertura";
 //   - o que a nova norma põe num trabalho novo deste tipo e falta aqui (a página
-//     de título na APA): "Pôr na abertura" (com o texto guardado, se houver).
+//     de título na APA): "Pôr na abertura" (com o texto guardado, se houver). O
+//     título do trabalho no começo do texto (R14h) entra na mesma lista.
 // Funções puras: a tela (TrocaDeNorma.tsx) só desenha.
 
 import { pedidoNoModelo } from "../forma/abertura";
-import { adicionarAAbertura, tirarDaAbertura, type Abertura, type TipoDaAbertura, type TipoDeTrabalho } from "../documento/modelo";
+import { documentoDaTela } from "../forma/abertura-na-lista";
+import { cabeOTituloNoComeco, pedeOTituloNoComeco } from "../forma/titulo-do-comeco";
+import { adicionarAAbertura, tirarDaAbertura, VERSAO_DO_FORMATO, type Abertura, type Bloco, type DadosDoTrabalho, type TipoDaAbertura, type TipoDeTrabalho } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { NOMES_DA_ABERTURA } from "./abertura";
 import { aberturaPadrao } from "./trabalho";
@@ -26,6 +29,9 @@ export interface ItemDaTroca {
   perde?: string;
 }
 
+/** O que mais a norma nova traz num trabalho novo, fora da Abertura (R14h). */
+export const TITULO_NO_COMECO = "Título no começo do texto";
+
 export interface PerguntaDaTroca {
   /** O nome da norma nova ("APA"). */
   norma: string;
@@ -33,6 +39,8 @@ export interface PerguntaDaTroca {
   naoPede: ItemDaTroca[];
   /** O que a norma nova põe num trabalho novo deste tipo e que a Abertura não tem. */
   comecaCom: ItemDaTroca[];
+  /** A norma nova começa o texto pelo título do trabalho, e o texto não o tem (R14h). */
+  tituloNoComeco?: true;
 }
 
 const item = (tipo: TipoDaAbertura): ItemDaTroca => ({ tipo, rotulo: NOMES_DA_ABERTURA[tipo] });
@@ -45,8 +53,17 @@ function oQuePerde(abertura: Abertura, tipo: TipoDaAbertura): string | undefined
   return undefined;
 }
 
+/**
+ * O título do trabalho falta no começo do texto: o modelo novo o pede, o texto não começa por ele (escrito pela pessoa ou
+ * posto pelo programa, mesmo que ela o tenha mudado) e a página de título não o mostra no alto do texto.
+ */
+function faltaOTitulo(abertura: Abertura, novo: ModeloResolvido, t: { dados: DadosDoTrabalho; texto: Bloco[] }): boolean {
+  if (!pedeOTituloNoComeco(novo) || t.texto.some((b) => b.tipo === "titulo" && b.doTrabalho)) return false;
+  return cabeOTituloNoComeco(documentoDaTela({ versao: VERSAO_DO_FORMATO, dados: t.dados, referencias: [], imagens: [] }, abertura, t.texto, novo), novo, true);
+}
+
 /** O que perguntar depois de trocar para o modelo `novo`. Nada a perguntar: null. */
-export function perguntaDaTroca(abertura: Abertura, novo: ModeloResolvido, tipo: TipoDeTrabalho): PerguntaDaTroca | null {
+export function perguntaDaTroca(abertura: Abertura, novo: ModeloResolvido, tipo: TipoDeTrabalho, trabalho: { dados: DadosDoTrabalho; texto: Bloco[] }): PerguntaDaTroca | null {
   const pede = pedidoNoModelo(novo, tipo);
   const tipos = [...new Set(abertura.blocos.map((b) => b.tipo))];
   const naoPede = tipos
@@ -56,8 +73,10 @@ export function perguntaDaTroca(abertura: Abertura, novo: ModeloResolvido, tipo:
       return perde ? { ...item(t), perde } : item(t);
     });
   const comecaCom = [...new Set(aberturaPadrao(tipo, novo).blocos.map((b) => b.tipo))].filter((t) => !tipos.includes(t)).map(item);
-  if (!naoPede.length && !comecaCom.length) return null;
-  return { norma: novo.identificacao.nome, naoPede, comecaCom };
+  const comAsNovas = comecaCom.reduce((a, i) => adicionarAAbertura(a, i.tipo), abertura);
+  const titulo = faltaOTitulo(comAsNovas, novo, trabalho);
+  if (!naoPede.length && !comecaCom.length && !titulo) return null;
+  return { norma: novo.identificacao.nome, naoPede, comecaCom, ...(titulo ? { tituloNoComeco: true as const } : {}) };
 }
 
 /**

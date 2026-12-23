@@ -246,6 +246,8 @@ const MODO_DO_ARTIGO = "modo quando o trabalho é artigo";
 /** A mudança não muda este trabalho (R8f): entra sozinha. */
 function naoAfetaOTrabalho(elemento: string, propriedade: string, tem: OQueOTrabalhoTem | undefined): boolean {
   if (propriedade === "existe" && elemento.startsWith("abertura.")) return true;
+  // R14h: se o trabalho novo começa pelo título. O bloco de um trabalho que já existe é da pessoa.
+  if (elemento === "titulos.repetido") return true;
   // A página nova entre os blocos da Abertura fica na lista do trabalho, como as quebras (R3g-1): o modelo só a decide
   // quando a pessoa põe um bloco.
   if (propriedade === "página nova" && (elemento === "abertura" || elemento.startsWith("abertura."))) return true;

@@ -8,9 +8,10 @@
 // Apud (o mesmo modelo que o editor grava), que passa pelo motor de citações e
 // pelo conversor de verdade.
 
-import { aberturaDe, comAbertura, ehTituloRepetido } from "../src/documento/lista";
+import { aberturaDe, comAbertura, comTexto, ehFimDaAbertura } from "../src/documento/lista";
 import type { BlocoDaAbertura, TipoDaAbertura } from "../src/documento/modelo";
 import { naListaDoTrabalho } from "../src/forma/abertura-na-lista";
+import { comOTituloQueSaia } from "../src/forma/titulo-do-comeco";
 import { textoDe } from "../src/documento/lista";
 import type { Documento } from "../src/documento/modelo";
 import type { DocumentoDeAntes } from "../src/forma/abertura-na-lista";
@@ -350,17 +351,19 @@ export function documentoDoArtigo(dir: string): { documento: DocumentoDeAntes; e
  * trabalho de teste têm na Abertura os elementos das duas normas (capa e
  * página de título); desde a paridade entre as normas (29/11/2026), tudo o
  * que está na Abertura sai em qualquer norma, então cada caso fica só com os
- * da sua norma, como antes. O caso da paridade não passa por aqui.
+ * da sua norma, como antes. O caso da paridade não passa por aqui. O título no
+ * começo do texto (R14h) também é o da norma: entra na APA e sai na ABNT.
  */
 export function comoNaNorma(doc: DocumentoDeAntes | Documento, modelo: ModeloResolvido): Documento {
   const pede = pedidoNoModelo(modelo);
   // Já na lista (um trabalho lido de um .apud): sai cada peça que a norma não pede, com a quebra de antes dela.
   if (!("abertura" in doc)) {
     const abertura = aberturaDe(doc);
-    const fica = abertura.map((b) => b.tipo === "quebra" || ehTituloRepetido(b) || ehBlocoSolto(b as BlocoDaAbertura) || pede(b.tipo as TipoDaAbertura));
+    const fica = abertura.map((b) => b.tipo === "quebra" || ehFimDaAbertura(b) || ehBlocoSolto(b as BlocoDaAbertura) || pede(b.tipo as TipoDaAbertura));
     const lista = abertura.filter((b, i) => fica[i] && !(b.tipo === "quebra" && !fica[i + 1]));
     while (lista[0]?.tipo === "quebra") lista.shift();
-    return comAbertura(doc, lista);
+    const semTitulo = comTexto(comAbertura(doc, lista), textoDe(doc).filter((b) => !(b.tipo === "titulo" && b.doTrabalho)));
+    return comOTituloQueSaia(semTitulo, modelo, undefined);
   }
   return naLista(comoNaNormaDeAntes(doc, modelo), modelo);
 }

@@ -18,7 +18,7 @@ describe("trabalho de teste do Apud", () => {
   it("tem todos os elementos do Apud", () => {
     const { referencias, imagens } = trabalho.documento;
     const blocos = textoDe(trabalho.documento);
-    const { abertura } = aberturaDoTrabalho(trabalho);
+    const abertura = aberturaDoTrabalho(trabalho);
     const tipos = new Set(blocos.map((b) => b.tipo));
     for (const t of ["titulo", "paragrafo", "lista", "citacaoLonga", "figura", "tabela", "quebra", "referencias"]) expect(tipos).toContain(t);
     expect(new Set(blocos.flatMap((b) => (b.tipo === "titulo" ? [b.nivel] : [])))).toEqual(new Set([1, 2, 3, 4, 5]));
@@ -94,7 +94,7 @@ describe("trabalho de teste do Apud", () => {
     const semAfiliacoes = { ...trabalho.documento, dados: { ...trabalho.documento.dados, afiliacoes: undefined } };
     expect(documentoParaTypst(trabalho.documento, abnt.modelo, { csl: abnt.csl })).toBe(documentoParaTypst(semAfiliacoes, abnt.modelo, { csl: abnt.csl }));
     const apa = carregarNorma("apa.txt");
-    const comPaginaDeTitulo = comAberturaDoTrabalho(trabalho, { ...aberturaDoTrabalho(trabalho).abertura, blocos: [{ tipo: "paginaDeTitulo" as const }] }).documento;
+    const comPaginaDeTitulo = comAberturaDoTrabalho(trabalho, { ...aberturaDoTrabalho(trabalho), blocos: [{ tipo: "paginaDeTitulo" as const }] }).documento;
     const typst = documentoParaTypst(comPaginaDeTitulo, apa.modelo, { csl: apa.csl });
     expect(typst).toContain("Ana Beatriz Souza \\\nCurso de Psicologia\\, Universidade do Vale do Itajaí \\\nCentro de Atenção Psicossocial \\(CAPS II\\) de Itajaí");
     expect(typst).not.toContain("Souza#super[");

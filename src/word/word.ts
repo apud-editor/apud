@@ -36,6 +36,7 @@
 // (decisão 33): quem exporta recebe o aviso (`BLOCOS_DO_WORD`).
 
 import { textoDe } from "../documento/lista";
+import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import {
   AlignmentType,
   Document,
@@ -77,7 +78,6 @@ import {
   cabecalhoComTituloCurto,
   sobrenomeNoCabecalho,
   tituloCurtoDoTrabalho,
-  tituloRepetido,
 } from "../forma/abertura";
 import {
   elementosQueSaem,
@@ -411,6 +411,8 @@ function montar(
   const semTermos: Escrita = { ...escrita, termos: undefined };
 
   const dentroDeParte = blocosDentroDeParte(doc);
+  // O título do trabalho no começo do texto (R14h): fora do sumário, e não é um capítulo.
+  const doComeco = tituloDoComecoDe(doc);
   // A letra de cada apêndice e anexo (6b-2b; a mesma conta do PDF).
   const letras = letrasDasPartes(doTexto);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
@@ -497,7 +499,7 @@ function montar(
         ? documentoDasSecoes(
             [
               ...secoes.map((x) => ({ ...x, paragrafos: x.paragrafos.map((y) => (ehBlocoPronto(y) ? y : { ...y })) })),
-              { parte: "texto", quebra: "continua", paragrafos: sondaDoTexto(doTexto[0]) },
+              { parte: "texto", quebra: "continua", paragrafos: sondaDoTexto(doComeco && doTexto[0] === doComeco ? doTexto[1] : doTexto[0]) },
             ],
             {},
           )
@@ -775,17 +777,12 @@ function montar(
     secoes.push(saida);
   }
 
-  // APA: o título do trabalho se repete no começo do texto, como no PDF (decisão 19; até a 6c, o Word não o escrevia).
-  // O estilo do título de nível 1, sem número e fora do sumário (o nível de tópico do texto, como os títulos das partes).
-  const repetido = tituloRepetido(modelo, doc);
-  if (repetido?.sai) por({ style: ESTILOS.titulo(1), numbering: false, outlineLevel: 9, children: [new TextRun(comAspasCurvas(repetido.texto, doc.dados.idioma))] });
-
   for (let i = 0; i < doTexto.length; i++) {
     const b = doTexto[i];
     // Onde o PDF fecha as notas de fim (typst.ts): antes de cada capítulo e do que vem depois do texto (no fim de
     // cada capítulo), ou antes do primeiro elemento depois do texto (no fim do trabalho). A numeração do rodapé
     // que recomeça a cada capítulo também ganha uma seção por capítulo.
-    const capitulo = b.tipo === "titulo" && b.nivel === 1;
+    const capitulo = ehCapitulo(b, doComeco);
     const depoisDoTexto =
       b.tipo === "referencias" ||
       b.tipo === "glossario" ||
@@ -814,7 +811,7 @@ function montar(
         const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
         // O capítulo (6b-1a): em frente e verso, na página ímpar (uma seção nova do Word); com o título da seção
         // no cabeçalho, uma seção com o campo, a partir do primeiro capítulo.
-        if (b.nivel === 1 && !dentroDeParte.has(b)) {
+        if (capitulo && !dentroDeParte.has(b)) {
           const impar =
             impressa.secaoPrimariaEmPaginaImpar &&
             !!formasDosTitulosDoTexto.get(b)?.paginaNova;
@@ -830,7 +827,7 @@ function montar(
               true,
             );
         }
-        const juntar = correNoParagrafo(nivel.naMesmaLinha, b, seguinte);
+        const juntar = correNoParagrafo(nivel.naMesmaLinha && b !== doComeco, b, seguinte);
         for (const p of tituloParaWord(b, juntar ? seguinte : undefined))
           por(p);
         if (juntar) i++;
@@ -1037,6 +1034,7 @@ function montar(
       b,
       automatico,
       formaDoTitulo?.numero,
+      doComeco,
     );
     const numeracao = numeracaoDoTitulo(
       b.nivel - 1,
@@ -1049,7 +1047,7 @@ function montar(
       !automatico && numero
         ? [new TextRun({ text: `${numero} `, ...extra })]
         : [];
-    const naMesmaLinha = geral.naMesmaLinha || nivel.naMesmaLinha;
+    const naMesmaLinha = b !== doComeco && (geral.naMesmaLinha || nivel.naMesmaLinha);
     // Junto do parágrafo, o ponto que a pessoa escreveu também sai do título (para o sumário ficar sem ele) e vai para o parágrafo.
     const semPonto =
       juntoCom && naMesmaLinha && forma.titulos.finalNaMesmaLinha
@@ -1062,13 +1060,13 @@ function montar(
         : "";
     const base: ParagrafoDoWord = {
       style: ESTILOS.titulo(b.nivel),
-      ...(numeracao === false
+      ...(numeracao === false || (b === doComeco && numeracao === undefined)
         ? { numbering: false as const }
         : numeracao !== undefined
           ? { numbering: { reference: LISTA_DOS_TITULOS, level: numeracao } }
           : {}),
       ...(formaDoTitulo?.paginaNova ? { pageBreakBefore: true } : {}),
-      ...(dentroDeParte.has(b) ? { outlineLevel: 9 } : {}),
+      ...(dentroDeParte.has(b) || b === doComeco ? { outlineLevel: 9 } : {}),
       ...paragrafoDoTituloProprio(geral, nivel),
       ...(proprio ? { run: proprio } : {}),
     };

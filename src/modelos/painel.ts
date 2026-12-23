@@ -344,11 +344,12 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   // Etapa 3k-1b: a página de título no alto do texto (MLA), ligada (ocupa a página) em todos os modelos de hoje.
   "abertura.paginaDeTitulo": ["modo quando o trabalho é artigo", "campos no modo estudante", "campos no modo profissional", "posição do meio", "entrelinha", DA_DATA, "ocupa uma página própria"],
   "abertura.fichaCatalografica": ["contada", "posição na página", "largura"],
-  // Etapa 3j: a errata, a folha de aprovação, as listas de siglas e de símbolos e o título repetido.
+  // Etapa 3j: a errata, a folha de aprovação e as listas de siglas e de símbolos.
   "abertura.errata": ["título", "colunas", "fios"],
   "abertura.folhaDeAprovacao": DAS_FAIXAS_COM_DATA,
   "abertura.listas.siglas": DA_LISTA_DE_SIGLAS,
   "abertura.listas.simbolos": DA_LISTA_DE_SIGLAS,
+  // R14h: só no Editor de modelo (o que um trabalho novo traz).
   "titulos.repetido": ["repetir no começo do texto"],
   // 3n-1b (ideia 17): a posição da dedicatória e da epígrafe na folha. A página em branco solta só "existe".
   "abertura.dedicatoria": ["posição"],
@@ -428,12 +429,14 @@ export function rotuloDaRegra(p: string): string {
   const curto = p.replace(/^(citação|referências|estilo), /, "");
   return curto.charAt(0).toLocaleUpperCase("pt-BR") + curto.slice(1);
 }
-const rotuloDe = (p: string) => p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice(1);
+/** As regras que a tela chama de outro jeito: o nome guardado nos modelos não muda (R14h). */
+const NOMES_NA_TELA: Record<string, string> = { "repetir no começo do texto": "Trabalho novo começa pelo título" };
+
+const rotuloDe = (p: string) => NOMES_NA_TELA[p] ?? p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice(1);
 
 /** Os nomes dos blocos para "Só neste parágrafo", "Só nesta lista". */
 const NOME_DO_BLOCO: Array<[prefixo: string, frase: string]> = [
   ["paragrafo", "neste parágrafo"],
-  ["titulos.repetido", "neste título repetido"],
   ["titulos.", "neste título"],
   ["citacaoLonga", "nesta citação longa"],
   ["listas", "nesta lista"],
@@ -548,7 +551,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       if (v && v.situacao.tipo !== "desligada") oQueANormaDiz.push({ propriedade: prop.nome, texto: v.texto, origem: v.origem, ...(v.nota ? { nota: v.nota } : {}) });
     }
   }
-  return { elemento, nome: def.nome, caminho: caminho(elemento), abas, oQueANormaDiz };
+  return { elemento, nome: def.nome, caminho: caminho(elemento).replace(/Título repetido$/, "Título no começo do texto"), abas, oQueANormaDiz };
 }
 
 /**

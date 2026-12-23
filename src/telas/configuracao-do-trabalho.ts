@@ -170,8 +170,11 @@ export class ConfiguracaoDoTrabalho {
     });
   }
 
-  /** O trabalho passa a usar outro modelo (as escolhas de cada modelo ficam guardadas, por nome). */
-  trocarModelo(m: ModeloResolvido, ajustes?: AjustesDoTrabalho): Resultado {
+  /**
+   * O trabalho passa a usar outro modelo (as escolhas de cada modelo ficam guardadas, por nome). `junto`: o que muda no
+   * texto com ele (o título no começo do texto; R14h).
+   */
+  trocarModelo(m: ModeloResolvido, ajustes?: AjustesDoTrabalho, junto?: (tr: Transaction) => void): Resultado {
     return this.mudar<object>((antes) => {
       const novos = ajustes ?? antes.ajustes;
       try {
@@ -181,7 +184,7 @@ export class ConfiguracaoDoTrabalho {
         return { ok: false, erro: (e as Error).message };
       }
       return { ok: true, estado: { ...antes, modelo: m, ajustes: novos } };
-    });
+    }, junto);
   }
 
   /**

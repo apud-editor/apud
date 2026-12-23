@@ -103,7 +103,6 @@ import {
   palavrasChave,
   rotulosDoResumo,
   tituloCurtoDoTrabalho,
-  tituloRepetido,
   type ElementoDaAbertura,
 } from "../forma/abertura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
@@ -121,6 +120,7 @@ import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
 import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
 import { textoDe } from "../documento/lista";
+import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import type { FormaDoTitulo } from "../modelos/titulos";
@@ -336,6 +336,10 @@ interface Medidas {
   letras: Map<Bloco, LetraDaParte>;
   /** Os blocos que estão dentro de um apêndice ou anexo (os títulos deles não entram no sumário). */
   dentroDeParte: Set<Bloco>;
+  /** O título do trabalho no começo do texto (R14h): fora do sumário e do cabeçalho, e não é um capítulo. */
+  doComeco: Titulo | undefined;
+  /** O título do trabalho com o subtítulo depois de dois-pontos, como ele sai no começo do texto. */
+  tituloDoTrabalho: string;
   /** O tipo do trabalho, para a página nova "menos em artigo" da lista de referências. */
   tipoDoTrabalho: TipoDeTrabalho;
 }
@@ -514,6 +518,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   const etiquetas = new Map<Bloco, string>(comListas || comReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
   const alvos = ilustracoesPeloId(numeros);
   const dentroDeParte = blocosDentroDeParte(doc);
+  const doComeco = tituloDoComecoDe(doc);
 
   // Títulos
   const medidas: Medidas = {
@@ -535,12 +540,14 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     espacosDosParagrafos: espacosDosParagrafos(doc, modelo, entre, passo),
     linhasEmVolta: linhasEmVolta(doc, modelo),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
-    titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, forma) : new Map(),
+    titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, forma, doComeco) : new Map(),
     notasComExcecao: notasComExcecao(doc),
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     etiquetas,
     letras: letrasDasPartes(doTexto),
     dentroDeParte,
+    doComeco,
+    tituloDoTrabalho: tituloParaTypst(doc),
     tipoDoTrabalho: doc.dados.tipo,
   };
   escreverTitulos(l, medidas);
@@ -640,11 +647,6 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     l(`#show footnote.entry: set par.line(numbering: none)`);
     l(`#set footnote.entry(separator: { set par.line(numbering: none); ${separadorDasNotas(forma.notas)} })`);
   }
-  // APA: o título do trabalho se repete no começo do texto (menos com o "só este: não repetir", etapa 3j).
-  if (tituloRepetido(modelo, doc)?.sai) {
-    l(`#heading(level: 1, numbering: none, outlined: false)[${tituloParaTypst(doc, (x) => x)}]`);
-    l();
-  }
   // Etapa 3k-1a: em frente e verso, a seção primária (e as partes depois do texto) começa numa página ímpar.
   const paginaNovaDaSecaoPrimaria = impressa.secaoPrimariaEmPaginaImpar ? PAGINA_NOVA_IMPAR : PAGINA_NOVA;
   const marcar = (i: number) => {
@@ -670,7 +672,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
       l(`// O bloco ${i + 1} (${String(b.tipo).replace(/[^\p{L}\p{N}]/gu, "")}): este conversor ainda não o escreve.`);
       continue;
     }
-    const capitulo = b.tipo === "titulo" && b.nivel === 1;
+    const capitulo = ehCapitulo(b, doComeco);
     const depoisDoTexto = b.tipo === "referencias" || b.tipo === "glossario" || b.tipo === "indice" || ehParteDepoisDoTexto(b);
     if (formaDasNotas.lugar === "capitulo" && (capitulo || depoisDoTexto)) fecharAsNotasDeFim();
     if (fimDoTrabalho && depoisDoTexto && !notasDoTrabalhoSairam) {
@@ -678,7 +680,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
       notasDoTrabalhoSairam = true;
     }
     // A página nova vem antes da marca da prévia: a marca fica na página do título.
-    if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) l(b.nivel === 1 ? paginaNovaDaSecaoPrimaria : PAGINA_NOVA);
+    if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) l(capitulo ? paginaNovaDaSecaoPrimaria : PAGINA_NOVA);
     // A numeração das notas que recomeça a cada capítulo (14d-2, ideia 23): no título de nível 1 do texto.
     // O motor também recomeça: a primeira nota de cada obra no capítulo volta a ter a referência completa.
     if (capitulo) motor.novoCapitulo();
@@ -695,7 +697,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     if (separa) l(`${paginaNova ? "" : `${paginaNovaDaSecaoPrimaria}\n`}${separa}\n${paginaNovaDaSecaoPrimaria}`);
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doTexto[i + 1];
-    if (b.tipo === "titulo" && correNoParagrafo(medidas.naMesmaLinha.has(b.nivel), b, seguinte)) {
+    if (b.tipo === "titulo" && correNoParagrafo(medidas.naMesmaLinha.has(b.nivel) && b !== doComeco, b, seguinte)) {
       marcar(i);
       marcar(i + 1);
       l(tituloNaMesmaLinha(b, seguinte, medidas, escrita));
@@ -1181,12 +1183,15 @@ function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | unde
 // ---------------------------------------------------------------------------
 // Abertura: os elementos antes do texto
 
-/** O título do trabalho, com o subtítulo depois de dois-pontos. `destacar` vale só para o título. */
-function tituloParaTypst(doc: Documento, destacar: (x: string) => string): string {
+/** O título do trabalho, com o subtítulo depois de dois-pontos. */
+function tituloParaTypst(doc: Documento): string {
   const titulo = escaparTexto(doc.dados.titulo.trim());
   const sub = doc.dados.subtitulo?.trim();
-  return sub ? `${destacar(titulo)}: ${escaparTexto(sub)}` : destacar(titulo);
+  return sub ? `${titulo}: ${escaparTexto(sub)}` : titulo;
 }
+
+/** O título do começo do texto está como o programa o escreveu: um pedaço só, sem formatação. */
+const soOTituloEscrito = (b: Titulo): boolean => b.trechos.length === 1 && ehTexto(b.trechos[0]) && Object.keys(b.trechos[0]).length === 1;
 
 /**
  * Um rótulo da norma (RESUMO, AGRADECIMENTOS, SUMÁRIO) como título sem número,
@@ -1659,7 +1664,7 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
     // R0c-11 (B-D17): a coluna mede só os números que o sumário mostra: não os dos níveis que ele não traz, nem os
     // dos títulos de dentro de um apêndice ou anexo (fora do sumário), nem o do título que corre no parágrafo (ele
     // entra no sumário sem número).
-    if (b.nivel > f.niveis || m.dentroDeParte.has(b) || correNoParagrafo(m.naMesmaLinha.has(b.nivel), b, doTexto[i + 1])) return [];
+    if (b.nivel > f.niveis || m.dentroDeParte.has(b) || b === m.doComeco || correNoParagrafo(m.naMesmaLinha.has(b.nivel), b, doTexto[i + 1])) return [];
     const { numero: n } = numeroETexto(b, m);
     if (!n) return [];
     return [proprio ? proprio(`[${escaparTexto(n)}]`) : `${base}(${b.nivel}, [${escaparTexto(n)}])`];
@@ -2073,10 +2078,11 @@ const temDestaqueProprio = (ex: Excecoes | undefined) => !!ex && Object.keys(ex)
 /**
  * Os títulos com destaque próprio, cada um com uma etiqueta pela posição dele
  * no texto: os de "só este" e (3n-2b) os apêndices e anexos com as maiúsculas
- * só no rótulo, para o sumário mostrá-los como saem no texto.
+ * só no rótulo, para o sumário mostrá-los como saem no texto. O do trabalho, no
+ * começo do texto, não vai ao sumário nem entra na conta das posições (R14h).
  */
-function titulosComDestaque(doc: Documento, forma: FormaResolvida): Map<Bloco, string> {
-  const doTexto = textoDe(doc);
+function titulosComDestaque(doc: Documento, forma: FormaResolvida, doComeco: Titulo | undefined): Map<Bloco, string> {
+  const doTexto = textoDe(doc).filter((b) => b !== doComeco);
   const saida = new Map<Bloco, string>();
   doTexto.forEach((b, i) => {
     if (b.tipo === "titulo" && temConteudo(b.trechos) && temDestaqueProprio(b.excecoes)) saida.set(b, `apud-titulo-${i}`);
@@ -2108,7 +2114,7 @@ function notasComExcecao(doc: Documento): Map<NotaDeRodape, string> {
 function numeroETexto(b: Titulo, m: Medidas): { numero: string; trechos: Trecho[] } {
   // Dentro de um apêndice ou anexo, vale o número que a pessoa escreveu (etapa 3g).
   const automatico = !m.dentroDeParte.has(b) && m.forma.titulos.doNivel(b.nivel, b.excecoes).numeraSozinho;
-  return numeroDoTituloNoPercurso(b, automatico, m.formasDosTitulos.get(b)?.numero);
+  return numeroDoTituloNoPercurso(b, automatico, m.formasDosTitulos.get(b)?.numero, m.doComeco);
 }
 
 /** A quebra antes de um título que começa em página nova ("fraca": não deixa página em branco). */
@@ -2149,16 +2155,16 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       // Nos níveis que correm no parágrafo, o sinal do fim (o da pessoa ou o que falta) vai numa marca que o sumário
       // esconde: o título entra nele sem o ponto, como no Word (decisão do Claude, 09/12/2026).
       // Sem sumário que mostre o nível, o código fica o de antes.
-      const corre = m.naMesmaLinha.has(b.nivel);
+      const corre = m.naMesmaLinha.has(b.nivel) && b !== m.doComeco;
       const marcado = corre && m.noSumario.has(b.nivel);
       const semFinal = marcado ? semOFinal(trechos, m.finalNaMesmaLinha) : undefined;
       const sinal = semFinal ? m.finalNaMesmaLinha : corre ? finalQueFalta(trechos, m.finalNaMesmaLinha) : "";
       const fim = !sinal ? "" : marcado ? `#[${escaparTexto(sinal)}]<${MARCA_DO_FINAL}>` : escaparTexto(sinal);
       // Com destaque próprio, uma etiqueta: o sumário mostra o título como ele sai no texto (etapa 3d).
       const etiqueta = m.titulosComDestaque.get(b);
-      // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g).
-      const fora = m.dentroDeParte.has(b) ? ", outlined: false" : "";
-      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
+      // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g); o do trabalho no começo do texto também não.
+      const fora = m.dentroDeParte.has(b) || b === m.doComeco ? ", outlined: false" : "";
+      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${b === m.doComeco && soOTituloEscrito(b) ? m.tituloDoTrabalho : trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
       // 3n-2b: os termos do índice do título deixam a marca depois do heading (dentro dele, o sumário a repetiria).
       const termos = e.termos ? [...marcasDosTermos(b.trechos, e.termos).values()].join("") : "";
       const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m);

@@ -1,7 +1,8 @@
 import type { Transaction } from "@tiptap/pm/state";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { textoDe } from "../documento/lista";
-import { aberturaNaTela, documentoDaTela, type TituloRepetidoNaTela } from "../forma/abertura-na-lista";
+import { aberturaNaTela, documentoDaTela } from "../forma/abertura-na-lista";
+import { tituloPorExtenso } from "../documento/titulo-do-comeco";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { mudarIdiomaDoTexto } from "../editor/idioma-do-texto";
 import Editor from "../editor/Editor";
@@ -126,9 +127,9 @@ import { FRASE_DO_DESFAZER_RECUSADO, ultimaMarca, zerarGeracao, type GeracaoDosP
 import { ligarAsTeclasDoHistorico } from "./teclas-do-historico";
 import AberturaEmBlocos from "./AberturaEmBlocos";
 import { pecasDaAbertura, type PedidoDaAbertura } from "./pecas-da-abertura";
-import LinhaDoTituloRepetido from "./LinhaDoTituloRepetido";
 import { funcaoPadraoDoOrientador, situacaoDaPaginaDeTitulo } from "./abertura";
 import TrocaDeNorma from "./TrocaDeNorma";
+import { oQueSaiNaTroca, trocarComOTitulo } from "./titulo-na-troca";
 import { aplicarTroca, perguntaDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
 import Configuracoes from "./Configuracoes";
 import { assuntoDoElemento, type AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
@@ -237,7 +238,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // (forma/abertura-na-lista.ts), com o modelo do trabalho e as escolhas dele (o mesmo da conversão dos arquivos antigos).
   const [naTela] = useState(() => ({
     texto: textoDe(trabalho.documento),
-    ...aberturaNaTela(trabalho.documento, modeloComAjustes(trabalho.modelo, trabalho.ajustes)),
+    abertura: aberturaNaTela(trabalho.documento, modeloComAjustes(trabalho.modelo, trabalho.ajustes)),
   }));
   const ultimoTexto = useRef<Bloco[]>(naTela.texto);
   // As referências não passam pelo editor: ficam aqui, e o documento é montado
@@ -270,9 +271,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   mudarIdiomaDoTexto(dados.current.idioma);
   const abertura = useRef<Abertura>(naTela.abertura);
   const imagens = useRef<Imagem[]>(trabalho.documento.imagens);
-  // O "só este" do título repetido no começo do texto (etapa 3j) também fica aqui e volta inteiro ao gravar.
-  // A linha fina que o mostra no alto do texto, e o Delete que o muda, são da 3j-2 (LinhaDoTituloRepetido).
-  const tituloRepetido = useRef<TituloRepetidoNaTela>(naTela.tituloRepetido);
   // Etapa 3m-1: a Abertura aberta ou recolhida, lembrada por trabalho (começa recolhida).
   const aberturaAberta = useRef(!!trabalho.documento.aberturaAberta);
   // As figuras buscam e guardam as imagens aqui. A imagem de uma figura apagada
@@ -324,16 +322,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   };
   /**
    * "Voltar ao modelo" numa linha de Fora da norma de um bloco: tira só a exceção dessa propriedade do bloco do texto, da
-   * nota, da peça ou do bloco da Abertura, ou do título repetido. O texto vai pelo editor (um passo do Ctrl+Z).
+   * nota, da peça ou do bloco da Abertura. O texto vai pelo editor (um passo do Ctrl+Z).
    */
   const tirarExcecaoDoBloco = (lugar: LugarDoBloco, propriedade: string) => {
     if (lugar.parte === "texto" || lugar.parte === "nota") {
       comandos.current?.tirarExcecao(lugar.bloco, lugar.parte === "nota" ? lugar.nota : undefined, propriedade);
-      return;
-    }
-    if (lugar.parte === "tituloRepetido") {
-      const novas = tirarExcecao(tituloRepetido.current?.excecoes, propriedade);
-      mudarTituloRepetido(novas ? { excecoes: novas } : undefined);
       return;
     }
     const onde: LugarNaAbertura = lugar.parte === "abertura" ? { tipo: "bloco", bloco: lugar.bloco } : { tipo: "peça", bloco: lugar.bloco, faixa: lugar.faixa, peca: lugar.peca };
@@ -352,7 +345,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     setConfiguracoes(null);
     requestAnimationFrame(() => setPedidoDeIr({ bloco, n: Date.now() }));
   };
-  const avisarTitulos = () => titulos.mudar(lerNorma.current().modelo, dados.current.tipo, modeloAtual.current);
+  const avisarTitulos = () => {
+    titulos.mudarOTitulo(tituloPorExtenso(dados.current));
+    titulos.mudar(lerNorma.current().modelo, dados.current.tipo, modeloAtual.current);
+  };
   if (!titulos.modelo) avisarTitulos();
   // O texto de cada citação na norma: o motor monta todas juntas, na ordem do
   // texto, depois de uma pausa, e refaz quando as referências, a norma ou as
@@ -362,7 +358,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const citacoes = useMemo(
     () =>
       new CitacoesNoTexto((blocos) => {
-        const doc = documentoDaTela({ versao: VERSAO_DO_FORMATO, dados: dados.current, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() }, abertura.current, tituloRepetido.current, blocos, lerNorma.current().modelo);
+        const doc = documentoDaTela({ versao: VERSAO_DO_FORMATO, dados: dados.current, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() }, abertura.current, blocos, lerNorma.current().modelo);
         const n = lerNorma.current();
         return origemDasCitacoes(n.perfil) === "estilo" ? citacoesDoEstiloNoWorker(doc, n.modelo, n.csl) : montarTodas(doc, n.perfil);
       }, () => ({
@@ -372,6 +368,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         semCitacao: temObraSemCitacao(obrasSemCitacao.current, referencias.current.map((r) => r.id)),
         // O sistema numérico com notas de rodapé (14a): avisa, sem impedir. Num estilo importado, o numérico é o do estilo (14a-2).
         numericoSemNotas: numericoSemNotas(lerNorma.current().perfil, lerNorma.current().csl),
+        titulo: tituloPorExtenso(dados.current),
       }), () => referencias.current),
     [],
   );
@@ -380,7 +377,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   const listasNoTexto = useMemo(
     () =>
       new ListasNoTexto(async (blocos) => {
-        const doc = documentoDaTela({ versao: VERSAO_DO_FORMATO, dados: dados.current, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() }, abertura.current, tituloRepetido.current, blocos, lerNorma.current().modelo);
+        const doc = documentoDaTela({ versao: VERSAO_DO_FORMATO, dados: dados.current, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() }, abertura.current, blocos, lerNorma.current().modelo);
         const n = lerNorma.current();
         const { listas } = await doProcessadorNoWorker(doc, n.modelo, n.csl);
         return listasDoEditor(doc, listas, textoNoModelo(n.modelo, "referencias", "título das obras consultadas") || "Obras consultadas");
@@ -394,7 +391,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     const doc = documentoDaTela(
       { versao: VERSAO_DO_FORMATO, dados: limparDados(dados.current), referencias: referencias.current, ...marcasDoTrabalho(), imagens: imagens.current },
       abertura.current,
-      tituloRepetido.current,
       ultimoTexto.current,
       lerNorma.current().modelo,
     );
@@ -477,7 +473,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   useEffect(() => restaurarExibicao, []);
 
   // A contagem de palavras (17c): o número da barra de status e a janela por parte. Refeita 300 ms depois de uma mudança
-  // no texto, na Abertura, nas citações ou nas listas montadas (molde: LinhaDoTituloRepetido).
+  // no texto, na Abertura, nas citações ou nas listas montadas.
   const [contagem, setContagem] = useState<Contagem | null>(null);
   const [selecionadas, setSelecionadas] = useState<PalavrasEscolhidas | null>(null);
   const [contagemAberta, setContagemAberta] = useState(false);
@@ -489,6 +485,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       return contagemDaTela({
         abertura: abertura.current,
         blocos,
+        titulo: tituloPorExtenso(dados.current),
         montadas: citacoes.montadasNaOrdem(),
         referenciasDasNotas: listasNoTexto.referenciaDaNota,
         listas: listasNoTexto.pronta,
@@ -722,7 +719,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // A exportação que não se salvou (R6g): o aviso de erro diz o que fazer e oferece "Tentar de novo" com as mesmas escolhas.
   const [erroDeExportar, setErroDeExportar] = useState<{ texto: string; tentar?: { formato: FormatoDeExportacao; markdown?: OpcoesDoMarkdownNaJanela } } | null>(null);
   // R14b: a pergunta leva junto o nome do modelo de antes e a marca do passo da troca, para "Voltar" desfazê-la.
-  const [trocaDeNorma, setTrocaDeNorma] = useState<{ pergunta: PerguntaDaTroca; nomeDeAntes: string; marca: number | null } | null>(null);
+  const [trocaDeNorma, setTrocaDeNorma] = useState<{ pergunta: PerguntaDaTroca; nomeDeAntes: string; marca: number | null; modelo: ModeloResolvido } | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
 
   // A "Última edição" (R9a, W9): só muda quando a pessoa mexe no trabalho; o que o Apud grava sozinho ao abrir (a conversão de
@@ -1097,11 +1094,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   /** O trabalho passa a usar outro modelo (o do Apud, um da pessoa, ou o que acabou de ser salvo). É um passo do Ctrl+Z. */
   const usarModelo = (m: ModeloResolvido, perguntar = true, novosAjustes?: typeof trabalho.ajustes) => {
     const nomeDeAntes = modeloAtual.current.identificacao.nome;
-    const r = configuracao.trocarModelo(m, novosAjustes);
+    // O título do trabalho no começo do texto (R14h; titulo-na-troca.ts). Salvar o trabalho como modelo (`perguntar` falso) não
+    // mexe no texto.
+    const r = configuracao.trocarModelo(m, novosAjustes, perguntar ? oQueSaiNaTroca(m, dados.current) : undefined);
     if (!r.ok) return setProblema(`Não consegui trocar o modelo: ${r.erro}.`);
     // A norma é um ponto de partida: nada sai da Abertura sozinho. A pergunta diz o que a nova norma não pede e o que ela põe de início.
-    const pergunta = perguntar ? perguntaDaTroca(abertura.current, m, dados.current.tipo) : null;
-    if (perguntar) setTrocaDeNorma(pergunta && { pergunta, nomeDeAntes, marca: r.marca });
+    const pergunta = perguntar ? perguntaDaTroca(abertura.current, m, dados.current.tipo, { dados: dados.current, texto: lerBlocos() }) : null;
+    if (perguntar) setTrocaDeNorma(pergunta && { pergunta, nomeDeAntes, marca: r.marca, modelo: m });
   };
 
   /**
@@ -1446,17 +1445,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     depoisDeMudarDadosOuAbertura(true);
   };
 
-  /** O "só este" do título repetido mudou (a linha fina no alto do texto): vai para o arquivo e para o PDF. */
   /** A Abertura abriu ou se recolheu: só o arquivo muda (o PDF, não). */
   const mudarAberturaAberta = useCallback((aberta: boolean) => {
     aberturaAberta.current = aberta;
     salvamento.houveMudanca();
   }, [salvamento]);
-
-  const mudarTituloRepetido = (novo: TituloRepetidoNaTela) => {
-    tituloRepetido.current = novo;
-    depoisDeMudarDadosOuAbertura(true);
-  };
 
   const mudarAbertura = (fazer: (a: Abertura) => Abertura, redesenhar: boolean) => {
     abertura.current = fazer(abertura.current);
@@ -1939,16 +1932,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             titulos={titulos}
             rotuloDasReferencias={aparencia.rotuloDasReferencias}
           />
-          <LinhaDoTituloRepetido
-            modelo={lerNorma.current().modelo}
-            dados={dados.current}
-            valor={tituloRepetido.current}
-            aoMudar={mudarTituloRepetido}
-            lerBlocos={lerBlocos}
-            mudancas={mudancas}
-            abertura={abertura.current}
-            verElementos={exibicao.verElementos}
-          />
           </>
         }
         direita={painel === "previa" ? "previa" : painel ? "coluna" : null}
@@ -2076,8 +2059,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             if (trocaDeNorma.marca !== null) desfazerDoAviso(trocaDeNorma.marca);
           }}
           aoManter={manterDepoisDaTroca}
-          aoAplicar={(tirar, por) => {
+          aoAplicar={(tirar, por, comOTitulo) => {
             setTrocaDeNorma(null);
+            if (comOTitulo)
+              trocarComOTitulo({
+                configuracao,
+                modelo: trocaDeNorma.modelo,
+                marca: trocaDeNorma.marca,
+                ler: () => ({ dados: dados.current, modelo: lerNorma.current().modelo }),
+                desfazerOPasso: (marca) => !!comandos.current?.desfazerOPasso(marca),
+                mudarTexto: (fazer) => comandos.current?.mudarTexto(fazer),
+              });
             if (tirar.length || por.length) mudarAbertura((a) => aplicarTroca(a, tirar, por), true);
           }}
         />

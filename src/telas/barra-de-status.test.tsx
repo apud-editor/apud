@@ -53,7 +53,7 @@ describe("a janela da contagem por parte", () => {
     { tipo: "paragrafo", trechos: [{ texto: "um dois três quatro" }] },
     { tipo: "apendice", trechos: [{ texto: "Roteiro" }] },
   ] as Bloco[];
-  const contagem = contarTrabalho({ abertura: { blocos: [] }, blocos, citacao: () => ({ corpo: "" }), referenciaCruzada: () => "", rotuloDoResumo: () => "Resumo", referencias: null });
+  const contagem = contarTrabalho({ abertura: { blocos: [] }, blocos, titulo: "", citacao: () => ({ corpo: "" }), referenciaCruzada: () => "", rotuloDoResumo: () => "Resumo", referencias: null });
   const html = renderToStaticMarkup(<JanelaDaContagem contagem={contagem} aoFechar={() => {}} />);
 
   // R8g, linha 39: janela só de leitura: o “Fechar” é de contorno, e não o azul cheio da ação principal.

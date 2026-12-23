@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { escreverArquivo, escreverConferido, lerArquivo, TextoQueNaoAbre, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
-import { adicionarAAbertura, documentoVazio, TITULO_REPETIDO, VERSAO_DO_FORMATO, type Bloco, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
+import { adicionarAAbertura, documentoVazio, FIM_DA_ABERTURA, VERSAO_DO_FORMATO, type Bloco, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
 import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { aberturaDoTrabalho, comAberturaDoTrabalho, naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
 import { fimDaAbertura, textoDe, comTexto } from "../documento/lista";
+import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
 import { aMaoSemONumero, comAsMudancas } from "../citacoes/lista-a-mao";
@@ -218,18 +219,18 @@ function soGanhouOQueEDa14a(antigo: string, regravado: string) {
  */
 /**
  * O JSON de um arquivo gravado hoje, na forma de antes da 49 (a Abertura à parte da lista, com o
- * título repetido), para conferir a leitura das versões antigas com os recursos de hoje.
+ * título do começo do texto fora dele, que até a 54 não era um bloco), para conferir a leitura das versões antigas com os
+ * recursos de hoje.
  */
 function naFormaDeAntes(gravado: string, versao: number) {
   const lido = lerArquivo(gravado);
   if (!lido.ok) throw new Error(lido.erro);
-  const { abertura, tituloRepetido } = aberturaDoTrabalho(lido.trabalho);
+  const abertura = aberturaDoTrabalho(lido.trabalho);
   const j = JSON.parse(gravado);
   j.versao = versao;
   j.documento.versao = versao;
-  j.documento.blocos = JSON.parse(JSON.stringify(textoDe(lido.trabalho.documento)));
+  j.documento.blocos = JSON.parse(JSON.stringify(textoDe(lido.trabalho.documento).filter((b) => !(b.tipo === "titulo" && b.doTrabalho))));
   j.documento.abertura = JSON.parse(JSON.stringify(abertura));
-  if (tituloRepetido) j.documento.tituloRepetido = JSON.parse(JSON.stringify(tituloRepetido));
   delete j.documento.guardados;
   delete j.documento.semIdentificacao;
   return j;
@@ -432,7 +433,7 @@ describe("formato do arquivo .apud", () => {
     };
     arquivo.documento.abertura.blocos = [{ tipo: "capa", faixas }, { tipo: "folhaDeRosto" }];
     const r = lerArquivo(JSON.stringify(arquivo));
-    expect(r.ok && aberturaDoTrabalho(r.trabalho).abertura.blocos).toEqual([
+    expect(r.ok && aberturaDoTrabalho(r.trabalho).blocos).toEqual([
       {
         tipo: "capa",
         faixas: {
@@ -511,7 +512,7 @@ describe("formato do arquivo .apud", () => {
     const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-9.apud"), "utf8");
     const r = lerArquivo(texto);
     if (!r.ok) throw new Error(r.erro);
-    const capa = aberturaDoTrabalho(r.trabalho).abertura.blocos.find((b) => b.tipo === "capa");
+    const capa = aberturaDoTrabalho(r.trabalho).blocos.find((b) => b.tipo === "capa");
     expect(capa && "faixas" in capa && capa.faixas?.meio.map((p) => p.tipo)).toEqual(["dado", "dado", "texto"]);
     expect(capa && "faixas" in capa && capa.faixas?.topo[0]).toMatchObject({ tipo: "logo", excecoes: { largura: "2 cm" } });
     // Etapas 3d a 3f: nada do que já existia muda; 3g: a cópia do modelo só ganha as propriedades novas.
@@ -553,7 +554,7 @@ describe("formato do arquivo .apud", () => {
     if (!r.ok) throw new Error(r.erro);
     const d = r.trabalho.documento;
     expect(d.blocos.filter((b) => b.tipo === "apendice" || b.tipo === "anexo" || b.tipo === "glossario").length).toBe(4);
-    expect(aberturaDoTrabalho(r.trabalho).abertura.blocos.some((b) => b.tipo === "listaDeIlustracoes")).toBe(true);
+    expect(aberturaDoTrabalho(r.trabalho).blocos.some((b) => b.tipo === "listaDeIlustracoes")).toBe(true);
     soGanhouOQueEDa3g(texto, escreverArquivo(r.trabalho), false);
   });
 
@@ -593,7 +594,7 @@ describe("formato do arquivo .apud", () => {
     expect(v("abertura.folhaDeAprovacao", "peças do pé")).toMatchObject({ texto: "banca", de: "Em branco" });
     expect(v("abertura.pecas.banca", "função do orientador")?.texto).toBe("Orientador(a)");
     // Os resumos abrem como estavam: nenhum ganha rótulo próprio.
-    expect(aberturaDoTrabalho(r.trabalho).abertura.blocos.filter((b) => b.tipo === "resumo").every((b) => b.tipo === "resumo" && b.rotulo === undefined)).toBe(true);
+    expect(aberturaDoTrabalho(r.trabalho).blocos.filter((b) => b.tipo === "resumo").every((b) => b.tipo === "resumo" && b.rotulo === undefined)).toBe(true);
     expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
@@ -924,8 +925,9 @@ describe("formato do arquivo .apud", () => {
     if (!r.ok) throw new Error(r.erro);
     expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     expect(r.trabalho.documento.dados.banca?.[0]).toEqual({ orientador: true, titulacao: "Profa. Dra.", instituicao: "Univali" });
-    expect(aberturaDoTrabalho(r.trabalho).tituloRepetido).toEqual({ excecoes: { "repetir no começo do texto": "não" } });
-    expect(aberturaDoTrabalho(r.trabalho).abertura.blocos.map((b) => b.tipo)).toEqual(["errata", "folhaDeAprovacao", "resumo", "listaDeSiglas", "listaDeSimbolos"]);
+    // O "só este" do título repetido já disse o que tinha a dizer (R14h): ele não saía, e nada entra no texto.
+    expect(tituloDoComecoDe(r.trabalho.documento)).toBeUndefined();
+    expect(aberturaDoTrabalho(r.trabalho).blocos.map((b) => b.tipo)).toEqual(["errata", "folhaDeAprovacao", "resumo", "listaDeSiglas", "listaDeSimbolos"]);
     // Estragados: o motivo vem junto.
     expect(da3j((a) => (a.documento.dados.banca = [{ orientador: true, nome: "Outro nome" }])).ok).toBe(false);
     expect(da3j((a) => (a.documento.dados.banca = [{ nome: 3 }])).ok).toBe(false);
@@ -968,7 +970,7 @@ describe("formato do arquivo .apud", () => {
     const r = da3h();
     if (!r.ok) throw new Error(r.erro);
     expect(r.trabalho.documento.dados.notaDoAutor?.contato).toBe("francisco@exemplo.com");
-    expect(aberturaDoTrabalho(r.trabalho).abertura.blocos[2]).toEqual({ tipo: "fichaCatalografica", imagem: "pdf-1" });
+    expect(aberturaDoTrabalho(r.trabalho).blocos[2]).toEqual({ tipo: "fichaCatalografica", imagem: "pdf-1" });
     const regravado = escreverArquivo(r.trabalho);
     expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     // A imagem da ficha é usada: fica no arquivo.
@@ -1097,7 +1099,7 @@ describe("formato do arquivo .apud", () => {
       if (!r.ok) throw new Error(r.erro);
       expect(textoDe(r.trabalho.documento)).toEqual(trabalho.documento.blocos);
       expect(r.trabalho.documento.versao).toBe(VERSAO_DO_FORMATO);
-      expect(aberturaDoTrabalho(r.trabalho).abertura).toEqual({
+      expect(aberturaDoTrabalho(r.trabalho)).toEqual({
         blocos: [
           { tipo: "capa" },
           { tipo: "paginaDeTitulo" },
@@ -1146,11 +1148,11 @@ describe("formato do arquivo .apud", () => {
     // Desde a 49, ela é a falta da quebra antes do resumo; as telas de hoje a mostram como antes.
     const emPortugues = { ...resumo, idioma: "pt-BR" };
     const semPagina = comAbertura({ ...base, blocos: [emPortugues, { ...resumo, excecoes: { "Página nova": "Não" } }] });
-    expect(semPagina.ok && aberturaDoTrabalho(semPagina.trabalho).abertura.blocos[1]).toEqual({ ...resumo, excecoes: { "página nova": "não" } });
+    expect(semPagina.ok && aberturaDoTrabalho(semPagina.trabalho).blocos[1]).toEqual({ ...resumo, excecoes: { "página nova": "não" } });
     expect(semPagina.ok && semPagina.trabalho.documento.blocos.map((b) => b.tipo)).toEqual(["resumo", "resumo", "titulo", ...trabalho.documento.blocos.map((b) => b.tipo)]);
     // Na primeira peça, ela não mudava nada (a Abertura começa numa página): some.
     const naPrimeira = comAbertura({ ...base, blocos: [{ ...resumo, excecoes: { "Página nova": "Não" } }] });
-    expect(naPrimeira.ok && aberturaDoTrabalho(naPrimeira.trabalho).abertura.blocos[0]).toEqual(resumo);
+    expect(naPrimeira.ok && aberturaDoTrabalho(naPrimeira.trabalho).blocos[0]).toEqual(resumo);
     expect(comAbertura({ ...base, blocos: [{ tipo: "capa", excecoes: { "página nova": "não" } }] })).toEqual({
       ok: false,
       erro: "o bloco 1 da abertura está estragado: “página nova” não pode ser uma exceção de Abertura › Capa",
@@ -1621,8 +1623,8 @@ describe("o trabalho de teste da versão 41 (3n-1a), de onde parte a 3n-1b", () 
       { tipo: "epigrafe", paragrafos: [[{ texto: "A vida é a arte do encontro." }]], autoria: "Vinicius de Moraes" },
     ];
     const comAAbertura = comAberturaDoTrabalho(t, {
-      ...aberturaDoTrabalho(t).abertura,
-      blocos: aberturaDoTrabalho(t).abertura.blocos.flatMap((b) =>
+      ...aberturaDoTrabalho(t),
+      blocos: aberturaDoTrabalho(t).blocos.flatMap((b) =>
         b.tipo === "capa" ? [{ ...b, pdf }, { tipo: "paginaEmBranco" as const }] : b.tipo === "folhaDeRosto" ? [{ ...b, pdf }] : [b],
       ),
     });
@@ -1729,7 +1731,7 @@ describe("o trabalho de teste da versão 42 (3n-1b), de onde parte a 3n-2a", () 
           blocos: t.documento.blocos.map((b, k) => (k === i && b.tipo === "figura" ? { ...b, especie: "Fotografia", excecoes: { ...b.excecoes, "lugar da identificação": "embaixo" } } : b)),
         },
       },
-      adicionarAAbertura(aberturaDoTrabalho(t).abertura, "listaDeIlustracoes", undefined, undefined, "Fotografia"),
+      adicionarAAbertura(aberturaDoTrabalho(t), "listaDeIlustracoes", undefined, undefined, "Fotografia"),
     );
     const gravado = escreverArquivo(comNovos);
     const lido = lerArquivo(gravado);
@@ -1748,7 +1750,7 @@ describe("o trabalho de teste da versão 42 (3n-1b), de onde parte a 3n-2a", () 
     };
     expect(daVersao42(() => {})).toBe(true);
     expect(daVersao42((j) => (j.documento.blocos[i - fimDaAbertura(t.documento.blocos)].especie = "Fotografia"))).toBe(false);
-    const lugarDaLista = aberturaDoTrabalho(comNovos).abertura.blocos.findIndex((b) => b.tipo === "listaDeIlustracoes");
+    const lugarDaLista = aberturaDoTrabalho(comNovos).blocos.findIndex((b) => b.tipo === "listaDeIlustracoes");
     expect(daVersao42((j) => j.documento.abertura.blocos.splice(lugarDaLista, 0, { tipo: "listaDeIlustracoes", especie: "Fotografia" }))).toBe(false);
     // Duas listas da mesma espécie (sem acento e sem maiúsculas, a mesma) não podem; de espécies diferentes, podem.
     const comOutra = (especie: string) => {
@@ -2008,8 +2010,8 @@ describe("o trabalho de teste da versão 46 (3n-3a), de onde parte a 3n-3b", () 
     const i = t.documento.blocos.findIndex((b) => b.tipo === "paragrafo" && b.trechos.length > 0);
     const p = t.documento.blocos[i];
     if (p.tipo !== "paragrafo") throw new Error("sem parágrafo");
-    const e = aberturaDoTrabalho(t).abertura.blocos.findIndex((b) => b.tipo === "epigrafe");
-    const epigrafe = aberturaDoTrabalho(t).abertura.blocos[e];
+    const e = aberturaDoTrabalho(t).blocos.findIndex((b) => b.tipo === "epigrafe");
+    const epigrafe = aberturaDoTrabalho(t).blocos[e];
     if (epigrafe.tipo !== "epigrafe") throw new Error("sem epígrafe");
     const comOTrecho: Trabalho = comAberturaDoTrabalho({
       ...t,
@@ -2019,7 +2021,7 @@ describe("o trabalho de teste da versão 46 (3n-3a), de onde parte a 3n-3b", () 
           k === i ? { ...p, trechos: [{ texto: "le soin", idioma: "fr" }, { texto: " e " }, { texto: "a nota", idioma: "pt-BR" }, { nota: { trechos: [{ texto: "care", idioma: "en", marcas: ["italico" as const] }] } }, ...p.trechos] } : b,
         ),
       },
-    }, { ...aberturaDoTrabalho(t).abertura, blocos: aberturaDoTrabalho(t).abertura.blocos.map((b, k) => (k === e ? { ...epigrafe, paragrafos: [[{ texto: "No one escapes the dream of flying.", idioma: "en" }]] } : b)) });
+    }, { ...aberturaDoTrabalho(t), blocos: aberturaDoTrabalho(t).blocos.map((b, k) => (k === e ? { ...epigrafe, paragrafos: [[{ texto: "No one escapes the dream of flying.", idioma: "en" }]] } : b)) });
     const gravado = escreverArquivo(comOTrecho);
     const lido = lerArquivo(gravado);
     if (!lido.ok) throw new Error(lido.erro);
@@ -2607,7 +2609,7 @@ describe("um trabalho com tudo", () => {
 
   it("o texto tirado da abertura fica guardado no arquivo", () => {
     const r = lerArquivo(escreverArquivo(completo));
-    expect(r.ok && aberturaDoTrabalho(r.trabalho).abertura.guardados).toEqual(aberturaDoTrabalho(completo).abertura.guardados);
+    expect(r.ok && aberturaDoTrabalho(r.trabalho).guardados).toEqual(aberturaDoTrabalho(completo).guardados);
   });
 
   it("os arquivos .apud dos artigos de teste abrem inteiros", () => {
@@ -2758,10 +2760,10 @@ describe("os exemplos da versão 48 (R3g-1): a Abertura à parte vira a lista do
 
     it(`${nome}: as telas de hoje mostram a mesma Abertura, e o arquivo regravado abre igual`, () => {
       const antes = JSON.parse(texto).documento;
-      const { abertura, tituloRepetido } = aberturaDoTrabalho(t);
-      expect(JSON.parse(JSON.stringify(abertura))).toEqual(antes.abertura);
-      expect(tituloRepetido).toEqual(antes.tituloRepetido);
-      expect(textoDe(t.documento)).toEqual(antes.blocos);
+      expect(JSON.parse(JSON.stringify(aberturaDoTrabalho(t)))).toEqual(antes.abertura);
+      // R14h: onde o título repetido saía, ele é o primeiro bloco do texto; o resto não muda.
+      const doComeco = tituloDoComecoDe(t.documento);
+      expect(textoDe(t.documento)).toEqual(doComeco ? [doComeco, ...antes.blocos] : antes.blocos);
       expect(lerArquivo(escreverArquivo(t))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     });
   }
@@ -2775,8 +2777,9 @@ describe("os exemplos da versão 48 (R3g-1): a Abertura à parte vira a lista do
     expect(antesDe("resumo", 1)).toBe("resumo");
     expect(antesDe("listaDeSimbolos")).toBe("listaDeSiglas");
     expect(antesDe("sumario")).toBe("quebra");
-    // O título repetido fecha a Abertura, com o "só este".
-    expect(lista[lista.length - 1]).toEqual({ ...TITULO_REPETIDO, excecoes: { "repetir no começo do texto": "sim" } });
+    // A marca do fim fecha a Abertura; o título repetido, ligado com o "só este", é o primeiro bloco do texto (R14h).
+    expect(lista[lista.length - 1]).toEqual(FIM_DA_ABERTURA);
+    expect(textoDe(r.trabalho.documento)[0]).toBe(tituloDoComecoDe(r.trabalho.documento));
     // A página nova das peças saiu delas: é a quebra.
     expect(lista.some((b) => "excecoes" in b && b.excecoes && "página nova" in b.excecoes)).toBe(false);
   });
@@ -2795,9 +2798,9 @@ describe("o arquivo desde a 49 (R3g-1): a Abertura na lista do trabalho", () => 
   };
   const lista = (r: ReturnType<typeof lerArquivo>) => (r.ok ? r.trabalho.documento.blocos.slice(0, fimDaAbertura(r.trabalho.documento.blocos)) : r.erro);
 
-  it("as peças, as quebras e o título repetido vão e voltam; a errata com as linhas da tabela dela também", () => {
+  it("as peças, as quebras e o fim da Abertura vão e voltam; a errata com as linhas da tabela dela também", () => {
     const errata = { tipo: "errata", referencia: [{ texto: "SOUZA, Ana." }], linhas: [{ folha: "16", linha: "10", ondeSeLe: [{ texto: "acolhimeto" }], leiaSe: [{ texto: "acolhimento" }] }] };
-    const abertura = [capa, { tipo: "quebra" }, errata, { tipo: "quebra" }, resumo("pt-BR"), resumo("en"), { tipo: "quebra" }, { tipo: "sumario" }, { ...TITULO_REPETIDO }];
+    const abertura = [capa, { tipo: "quebra" }, errata, { tipo: "quebra" }, resumo("pt-BR"), resumo("en"), { tipo: "quebra" }, { tipo: "sumario" }, { ...FIM_DA_ABERTURA }];
     const r = comALista(abertura);
     expect(lista(r)).toEqual(abertura);
     expect(r.ok && textoDe(r.trabalho.documento)).toEqual(textoDoTrabalho);
@@ -2805,23 +2808,22 @@ describe("o arquivo desde a 49 (R3g-1): a Abertura na lista do trabalho", () => 
     expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
   });
 
-  it("as quebras soltas não querem dizer nada: a do começo, a repetida e a de antes do título repetido saem", () => {
-    const r = comALista([{ tipo: "quebra" }, capa, { tipo: "quebra" }, { tipo: "quebra" }, resumo("pt-BR"), { tipo: "quebra" }, { ...TITULO_REPETIDO }]);
-    expect(lista(r)).toEqual([capa, { tipo: "quebra" }, resumo("pt-BR"), { ...TITULO_REPETIDO }]);
+  it("as quebras soltas não querem dizer nada: a do começo, a repetida e a de antes do fim saem", () => {
+    const r = comALista([{ tipo: "quebra" }, capa, { tipo: "quebra" }, { tipo: "quebra" }, resumo("pt-BR"), { tipo: "quebra" }, { ...FIM_DA_ABERTURA }]);
+    expect(lista(r)).toEqual([capa, { tipo: "quebra" }, resumo("pt-BR"), { ...FIM_DA_ABERTURA }]);
   });
 
-  it("sem o título repetido, ele entra no fim da Abertura; sem nenhuma peça, a lista é só o texto", () => {
-    expect(lista(comALista([capa, { tipo: "quebra" }, resumo("pt-BR")]))).toEqual([capa, { tipo: "quebra" }, resumo("pt-BR"), { ...TITULO_REPETIDO }]);
+  it("sem a marca do fim, ela entra depois das peças; sem nenhuma peça, a lista é só o texto", () => {
+    expect(lista(comALista([capa, { tipo: "quebra" }, resumo("pt-BR")]))).toEqual([capa, { tipo: "quebra" }, resumo("pt-BR"), { ...FIM_DA_ABERTURA }]);
     const soTexto = comALista([]);
     expect(soTexto.ok && soTexto.trabalho.documento.blocos).toEqual(textoDoTrabalho);
-    // O título repetido sozinho (um trabalho sem Abertura, com o "só este"), fica.
-    const soOTitulo = { ...TITULO_REPETIDO, excecoes: { "repetir no começo do texto": "não" } };
-    expect(lista(comALista([soOTitulo]))).toEqual([soOTitulo]);
+    // A marca do fim sozinha (um trabalho sem Abertura) fica.
+    expect(lista(comALista([{ ...FIM_DA_ABERTURA }]))).toEqual([FIM_DA_ABERTURA]);
   });
 
   it("a página guarda as linhas, cada uma na sua faixa; sem linhas, valem as do modelo", () => {
     const folha = { tipo: "folhaDeRosto", linhas: [{ tipo: "dado", campo: "autores", faixa: "topo" }, { tipo: "texto", texto: "Volume único", faixa: "pe" }, { tipo: "dado", campo: "ano" }] };
-    expect(lista(comALista([folha]))).toEqual([folha, { ...TITULO_REPETIDO }]);
+    expect(lista(comALista([folha]))).toEqual([folha, { ...FIM_DA_ABERTURA }]);
     expect(comALista([{ ...folha, linhas: [{ tipo: "dado", campo: "ano", faixa: "rodape" }] }]).ok).toBe(false);
     expect(comALista([{ ...folha, linhas: [{ tipo: "dado", campo: "telefone" }] }]).ok).toBe(false);
     // As faixas de antes da 49 não valem mais: a página tem linhas.
@@ -2840,7 +2842,7 @@ describe("o arquivo desde a 49 (R3g-1): a Abertura na lista do trabalho", () => 
     const r = comALista([capa], (a) => ((a.documento.guardados = [guardado]), (a.documento.semIdentificacao = true)));
     if (!r.ok) throw new Error(r.erro);
     expect([r.trabalho.documento.guardados, r.trabalho.documento.semIdentificacao]).toEqual([[guardado], true]);
-    expect(aberturaDoTrabalho(r.trabalho).abertura).toMatchObject({ guardados: [guardado], semIdentificacao: true });
+    expect(aberturaDoTrabalho(r.trabalho)).toMatchObject({ guardados: [guardado], semIdentificacao: true });
     expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
     // A Abertura à parte, num arquivo da 49, estraga o arquivo.
     expect(comALista([capa], (a) => (a.documento.abertura = { blocos: [], guardados: [], semIdentificacao: false })).ok).toBe(false);
@@ -2849,7 +2851,7 @@ describe("o arquivo desde a 49 (R3g-1): a Abertura na lista do trabalho", () => 
 
   it("uma peça repetida (a mesma capa duas vezes) estraga o arquivo; fora da ordem da norma, não (sai onde está)", () => {
     expect(comALista([capa, { tipo: "quebra" }, capa])).toEqual({ ok: false, erro: "a abertura tem capa duas vezes" });
-    expect(lista(comALista([{ tipo: "sumario" }, { tipo: "quebra" }, capa]))).toEqual([{ tipo: "sumario" }, { tipo: "quebra" }, capa, { ...TITULO_REPETIDO }]);
+    expect(lista(comALista([{ tipo: "sumario" }, { tipo: "quebra" }, capa]))).toEqual([{ tipo: "sumario" }, { tipo: "quebra" }, capa, { ...FIM_DA_ABERTURA }]);
   });
 });
 

@@ -9,7 +9,10 @@ import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import { documentoVazio, moverAutor, reordenarAutores, tirarAutor, type Abertura, type DadosDoTrabalho, type Documento, type FaixasDaFolha } from "../documento/modelo";
 import { limparDados } from "../telas/trabalho";
 import { afiliacoesDoTrabalho, marcaDaAfiliacao, marcasEmSobrescrito } from "../forma/afiliacoes";
-import { ocupaAFolha, paginaDeTituloPropria, paginaNovaPodeSair, sobrenomeDoAutor, sobrenomeNoCabecalho, tituloRepetido } from "../forma/abertura";
+import { comTexto, textoDe } from "../documento/lista";
+import { tituloDoComecoDe } from "../documento/titulo-do-comeco";
+import { cabeOTituloNoComeco } from "../forma/titulo-do-comeco";
+import { ocupaAFolha, paginaDeTituloPropria, paginaNovaPodeSair, sobrenomeDoAutor, sobrenomeNoCabecalho } from "../forma/abertura";
 import { afiliacoesDaFolha, faixasDaFolha, textoDaPeca } from "../forma/pecas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { naListaDoTrabalho, type DocumentoDeAntes } from "../forma/abertura-na-lista";
@@ -266,9 +269,11 @@ describe("as marcas do MLA", () => {
 
   it("com “não”, a página de título fica no alto da primeira página, o texto começa logo abaixo e o título não se repete", () => {
     const mla = norma("apa.txt", { "Abertura › Página de título › ocupa uma página própria": "não" });
-    const d = doc(dados(), paginaDeTitulo());
-    expect(tituloRepetido(apa.modelo, d)?.sai).toBe(true);
-    expect(tituloRepetido(mla.modelo, d)).toEqual({ texto: "O acolhimento", sai: false, motivo: "a página de título fica no alto do texto" });
+    // O texto sem o título: na APA ele cabe; neste modelo, a página de título já o mostra.
+    const naApa = doc(dados(), paginaDeTitulo());
+    const d = comTexto(naApa, textoDe(naApa).filter((b) => b !== tituloDoComecoDe(naApa)));
+    expect(cabeOTituloNoComeco(d, apa.modelo)).toBe(true);
+    expect(cabeOTituloNoComeco(d, mla.modelo)).toBe(false);
     const typst = documentoParaTypst(d, mla.modelo, { csl: mla.csl });
     expect(typst).not.toContain("height: 100%");
     expect(typst).not.toMatch(/#heading\(level: 1, numbering: none, outlined: false\)/);

@@ -21,7 +21,7 @@ describe("as palavras do trecho escolhido", () => {
   const editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) });
   const citacoes = new CitacoesNoTexto(() => []);
   const texto = () =>
-    contarTrabalho({ abertura: { blocos: [] }, blocos: blocosDoEditor(editor.getJSON()), citacao: () => ({ corpo: "" }), referenciaCruzada: () => "", rotuloDoResumo: () => "Resumo", referencias: null }).texto.palavras;
+    contarTrabalho({ abertura: { blocos: [] }, blocos: blocosDoEditor(editor.getJSON()), titulo: "", citacao: () => ({ corpo: "" }), referenciaCruzada: () => "", rotuloDoResumo: () => "Resumo", referencias: null }).texto.palavras;
 
   it("escolhido tudo, são as palavras do Texto, sem as do apêndice", () => {
     editor.commands.selectAll();

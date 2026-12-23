@@ -290,8 +290,7 @@
 /* O texto: a coluna de 580 px numa área de 708 px (64 px de cada lado, para a alça e o ⚙), no centro da janela quando nada
    está aberto à direita, deslizando junto com as gavetas (useTextoNoLugar.ts). */
 .md-colunas > .folha .texto,
-.md-colunas > .folha .ab,
-.md-colunas > .folha .ab-titulo-repetido-lugar {
+.md-colunas > .folha .ab {
   box-sizing: border-box;
   width: calc(var(--md-coluna, 580px) + 2 * var(--md-margem, 64px));
   max-width: none;

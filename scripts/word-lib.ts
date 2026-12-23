@@ -384,8 +384,8 @@ export function comOSumario(p: Pedido): Pedido {
  * as peças voltam à lista na ordem da norma, com as quebras pelo modelo do pedido.
  */
 function comAAberturaMudada(p: Pedido, mudar: (blocos: BlocoDaAbertura[]) => BlocoDaAbertura[]): Pedido {
-  const { abertura, tituloRepetido } = aberturaNaTela(p.doc, p.modelo);
-  return { ...p, doc: comAberturaDaTela(p.doc, { ...abertura, blocos: ordenarAbertura(mudar(abertura.blocos)) }, tituloRepetido, p.modelo) };
+  const abertura = aberturaNaTela(p.doc, p.modelo);
+  return { ...p, doc: comAberturaDaTela(p.doc, { ...abertura, blocos: ordenarAbertura(mudar(abertura.blocos)) }, p.modelo) };
 }
 
 /** O pedido com as listas de ilustrações e de tabelas na Abertura. */

@@ -3,7 +3,7 @@
 // Desde a versão 49 do formato, a Abertura mora na lista do trabalho
 // (Documento.blocos): as peças na ordem em que saem, uma quebra de página
 // ("quebra") onde a peça seguinte começa numa página nova, as páginas feitas
-// de linhas e, no fim, o título repetido. As telas de hoje (a Abertura
+// de linhas e, no fim, o fim da Abertura. As telas de hoje (a Abertura
 // recolhida numa linha, as Configurações, o ⚙ e o painel) continuam vendo a
 // Abertura como antes (o tipo Abertura, a "visão"): as peças sem as quebras,
 // cada uma com o "só este: página nova" quando foge da norma, e as páginas em
@@ -19,7 +19,7 @@
 import {
   FOLHAS_EM_FAIXAS,
   type Bloco,
-  TITULO_REPETIDO,
+  FIM_DA_ABERTURA,
   type Abertura,
   type BlocoDaAbertura,
   type BlocoNaAbertura,
@@ -31,16 +31,13 @@ import {
   ordenarAbertura,
   type PecaDaAbertura,
   type TipoDeTrabalho,
-  type TituloRepetido,
 } from "../documento/modelo";
-import { aberturaDe, comAbertura, ehTituloRepetido } from "../documento/lista";
+import { aberturaDe, comAbertura, ehFimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { modeloComAjustes } from "../modelos/ajustes";
 import { comecaEmPaginaNovaNaAbertura, PODEM_FICAR_SEM_PAGINA_NOVA } from "./abertura";
 import { faixasDasLinhas, linhasDasFaixas } from "./pecas";
-
-/** O "só este" do título repetido, como as telas de hoje o guardam. Ausente: vale o modelo. */
-export type TituloRepetidoNaTela = { excecoes?: Excecoes } | undefined;
+import { comOTituloQueSaia } from "./titulo-do-comeco";
 
 /** A propriedade "página nova" das peças da Abertura: desde a R3g-1, é a quebra na lista. */
 const PAGINA_NOVA = "página nova";
@@ -68,19 +65,17 @@ function pecaNaLista(b: BlocoDaAbertura): PecaDaAbertura {
 /**
  * A Abertura da visão (ou a de um arquivo até a 48) na lista do trabalho: as
  * peças na mesma ordem, com a quebra antes de cada uma que começa numa página
- * nova pelo modelo e pelo "só este", e o título repetido no fim. Sem
- * nenhuma peça e sem "só este" no título repetido, a lista fica vazia (o
- * trabalho é só o texto, e vale o modelo), como o leitor do arquivo a deixa.
+ * nova pelo modelo e pelo "só este", e o fim da Abertura depois delas. Sem
+ * nenhuma peça, a lista fica vazia (o trabalho é só o texto), como o leitor do
+ * arquivo a deixa.
  */
-export function listaDaAbertura(blocos: readonly BlocoDaAbertura[], tituloRepetido: TituloRepetidoNaTela, modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeTrabalho): BlocoNaAbertura[] {
+export function listaDaAbertura(blocos: readonly BlocoDaAbertura[], modelo: ModeloResolvido, tipoDoTrabalho?: TipoDeTrabalho): BlocoNaAbertura[] {
   const lista: BlocoNaAbertura[] = [];
   blocos.forEach((b, i) => {
     if (i > 0 && comecaEmPaginaNovaNaAbertura(modelo, b.tipo, b.excecoes, tipoDoTrabalho)) lista.push({ tipo: "quebra" });
     lista.push(pecaNaLista(b));
   });
-  if (!lista.length && !tituloRepetido?.excecoes) return lista;
-  lista.push(tituloRepetido?.excecoes ? { ...TITULO_REPETIDO, excecoes: tituloRepetido.excecoes } : { ...TITULO_REPETIDO });
-  return lista;
+  return lista.length ? [...lista, { ...FIM_DA_ABERTURA }] : lista;
 }
 
 /** Uma peça da lista como as telas de hoje a mostram, com o "só este: página nova" quando a quebra foge da norma. */
@@ -97,40 +92,35 @@ function pecaNaTela(b: PecaDaAbertura, quebraAntes: boolean | undefined, modelo:
   return { ...resto, ...(ex ? { excecoes: ex } : {}) } as BlocoDaAbertura;
 }
 
-/** A Abertura do trabalho como as telas de hoje a mostram, e o "só este" do título repetido. */
-export function aberturaNaTela(doc: Pick<Documento, "blocos" | "guardados" | "semIdentificacao" | "dados">, modelo: ModeloResolvido): { abertura: Abertura; tituloRepetido: TituloRepetidoNaTela } {
+/** A Abertura do trabalho como as telas de hoje a mostram. */
+export function aberturaNaTela(doc: Pick<Documento, "blocos" | "guardados" | "semIdentificacao" | "dados">, modelo: ModeloResolvido): Abertura {
   const blocos: BlocoDaAbertura[] = [];
   let quebraAntes = false;
-  let tituloRepetido: TituloRepetido | undefined;
   for (const b of aberturaDe(doc)) {
     if (b.tipo === "quebra") quebraAntes = true;
-    else if (ehTituloRepetido(b)) tituloRepetido = b;
-    else {
+    else if (!ehFimDaAbertura(b)) {
       blocos.push(pecaNaTela(b, blocos.length ? quebraAntes : undefined, modelo, doc.dados));
       quebraAntes = false;
     }
   }
-  return {
-    abertura: { blocos, guardados: doc.guardados ?? [], semIdentificacao: !!doc.semIdentificacao },
-    tituloRepetido: tituloRepetido?.excecoes ? { excecoes: tituloRepetido.excecoes } : undefined,
-  };
+  return { blocos, guardados: doc.guardados ?? [], semIdentificacao: !!doc.semIdentificacao };
 }
 
 /** O documento com a Abertura que as telas de hoje mudaram (o texto fica). */
-export function comAberturaDaTela<D extends Pick<Documento, "blocos" | "guardados" | "semIdentificacao"> & { dados?: DadosDoTrabalho }>(doc: D, abertura: Abertura, tituloRepetido: TituloRepetidoNaTela, modelo: ModeloResolvido): D {
+export function comAberturaDaTela<D extends Pick<Documento, "blocos" | "guardados" | "semIdentificacao"> & { dados?: DadosDoTrabalho }>(doc: D, abertura: Abertura, modelo: ModeloResolvido): D {
   const { guardados: _g, semIdentificacao: _s, ...resto } = doc;
   return {
-    ...comAbertura(resto as D, listaDaAbertura(abertura.blocos, tituloRepetido, modelo, doc.dados?.tipo)),
+    ...comAbertura(resto as D, listaDaAbertura(abertura.blocos, modelo, doc.dados?.tipo)),
     ...(abertura.guardados.length ? { guardados: abertura.guardados } : {}),
     ...(abertura.semIdentificacao ? { semIdentificacao: true as const } : {}),
   };
 }
 
 /** O documento das telas de hoje: a Abertura da visão na lista, antes do texto do editor. */
-export function documentoDaTela(base: Omit<Documento, "blocos" | "guardados" | "semIdentificacao">, abertura: Abertura, tituloRepetido: TituloRepetidoNaTela, texto: Bloco[], modelo: ModeloResolvido): Documento {
+export function documentoDaTela(base: Omit<Documento, "blocos" | "guardados" | "semIdentificacao">, abertura: Abertura, texto: Bloco[], modelo: ModeloResolvido): Documento {
   return {
     ...base,
-    blocos: [...listaDaAbertura(abertura.blocos, tituloRepetido, modelo, base.dados?.tipo), ...texto],
+    blocos: [...listaDaAbertura(abertura.blocos, modelo, base.dados?.tipo), ...texto],
     ...(abertura.guardados.length ? { guardados: abertura.guardados } : {}),
     ...(abertura.semIdentificacao ? { semIdentificacao: true as const } : {}),
   };
@@ -138,7 +128,8 @@ export function documentoDaTela(base: Omit<Documento, "blocos" | "guardados" | "
 
 /**
  * Um documento na forma de até a versão 48 do formato: a Abertura à parte (a
- * visão), o "só este" do título repetido à parte e o texto em blocos. É a forma
+ * visão), o "só este" do título repetido à parte (`tituloRepetido`; até a 54, o
+ * título do começo do texto não era um bloco) e o texto em blocos. É a forma
  * dos documentos de prova (scripts/) e de muitos testes, escritos antes da
  * R3g-1; naListaDoTrabalho o passa para a lista, como a conversão dos arquivos.
  */
@@ -151,11 +142,12 @@ export interface DocumentoDeAntes extends Omit<Documento, "blocos" | "guardados"
 /**
  * Um documento da forma de antes na lista do trabalho, como a conversão de um
  * arquivo até a 48 (arquivos/formato.ts): as peças na ordem da norma, as
- * quebras pelo modelo e pelo "só este", o título repetido no fim da Abertura.
+ * quebras pelo modelo e pelo "só este", o fim da Abertura e, onde ele saía, o
+ * título do trabalho no começo do texto.
  */
 export function naListaDoTrabalho(d: DocumentoDeAntes, modelo: ModeloResolvido): Documento {
   const { abertura, tituloRepetido, blocos, ...resto } = d;
-  return documentoDaTela(resto, { ...abertura, blocos: ordenarAbertura(abertura.blocos) }, tituloRepetido, blocos, modelo);
+  return comOTituloQueSaia(documentoDaTela(resto, { ...abertura, blocos: ordenarAbertura(abertura.blocos) }, blocos, modelo), modelo, tituloRepetido?.excecoes);
 }
 
 /** Um trabalho: o documento, a cópia do modelo e as escolhas de cada modelo (como em arquivos/formato.ts). */
@@ -166,11 +158,9 @@ interface TrabalhoComModelo {
 }
 
 /** A Abertura de um trabalho como as telas de hoje a mostram, com o modelo do trabalho e as escolhas dele. */
-export function aberturaDoTrabalho(t: TrabalhoComModelo): { abertura: Abertura; tituloRepetido: TituloRepetidoNaTela } {
-  return aberturaNaTela(t.documento, modeloComAjustes(t.modelo, t.ajustes));
-}
+export const aberturaDoTrabalho = (t: TrabalhoComModelo): Abertura => aberturaNaTela(t.documento, modeloComAjustes(t.modelo, t.ajustes));
 
 /** O trabalho com a Abertura mudada como as telas de hoje a mudam (o texto fica). */
-export function comAberturaDoTrabalho<T extends TrabalhoComModelo>(t: T, abertura: Abertura, tituloRepetido: TituloRepetidoNaTela = aberturaDoTrabalho(t).tituloRepetido): T {
-  return { ...t, documento: comAberturaDaTela(t.documento, abertura, tituloRepetido, modeloComAjustes(t.modelo, t.ajustes)) };
+export function comAberturaDoTrabalho<T extends TrabalhoComModelo>(t: T, abertura: Abertura): T {
+  return { ...t, documento: comAberturaDaTela(t.documento, abertura, modeloComAjustes(t.modelo, t.ajustes)) };
 }
