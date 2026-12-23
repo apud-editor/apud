@@ -10,6 +10,8 @@ Os testes de `src/trazer/texto/` e `src/editor/colar.test.ts` leem estes arquivo
 | `pagina-da-web.html` | uma página da web com menu, rodapé, link, vídeo e notas no estilo da Wikipédia | escrito para o teste |
 | `com-linhas-em-branco.txt`, `sem-linhas-em-branco.txt` | o .txt com e sem linhas em branco entre os parágrafos (o segundo com quebras do Windows) | escrito para o teste |
 | `word-texto-sem-formatacao.txt` | o .txt do Word (Texto sem Formatação, Windows-1252): um parágrafo por linha e, no fim, a nota entre linhas em branco e uma linha de traços | **refeito** à mão, no jeito que o Word grava (R0d-3) |
+| `pdf-em-coluna.txt`, `pdf-em-pagina.txt` | o que se copia de um PDF, para o colar das anotações (R15c): um fim de linha a cada linha e as palavras cortadas com hífen. No da página, a palavra que já tem hífen o repete na outra linha, como manda o português | **real:** 24 parágrafos do artigo `testes/artigos/univali-abnt/`, postos num PDF pelo Typst em colunas de 5,5 e de 8 cm e tirados dele com o `pdftotext` |
+| `pdf-esperado.txt` | os mesmos parágrafos, um por linha, como têm de ficar | do artigo |
 | `capturar.html` | **não é um exemplo:** a página para gravar um colar de verdade | — |
 
 **Para trocar os refeitos pelos de verdade:** abra `capturar.html` no Chrome ou no Edge, copie um trecho do Word (ou do Google Docs), clique na caixa, aperte Ctrl+V e baixe o `colado.html`. Ele entra aqui no lugar de `word.html` (ou de `google-docs.html`), e os testes dizem o que mudou.

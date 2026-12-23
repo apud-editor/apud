@@ -57,6 +57,14 @@ export interface PaginaApagada {
   mandar(): Promise<string | null>;
 }
 
+/** O que a tela sabe da mudança, e os blocos sozinhos não dizem (R15c). */
+export interface ComoMudou {
+  /** As anotações recortadas da página de uma obra e coladas aqui: voltam para lá com o mesmo código. */
+  recortadas?: ReadonlySet<string>;
+  /** Foi um Ctrl+Z: a citação que nasceu aqui e saiu agora sai da obra também. */
+  desfazendo?: boolean;
+}
+
 export interface LojaDasAnotacoes {
   /** Carrega tudo (uma vez só). Se a pasta não abriu, a chamada seguinte tenta de novo. */
   carregar(): Promise<EstadoDasAnotacoes>;
@@ -69,10 +77,11 @@ export interface LojaDasAnotacoes {
   /** Muda as páginas na memória agora e grava em seguida, juntas, as que mudaram. Nulo se elas não carregaram. */
   mudar<T>(f: (a: Anotacoes, ao: Required<AoMudar>) => { anotacoes: Anotacoes; valor: T }): { valor: T } | null;
   /** Os blocos de uma página, nesta ordem. As outras páginas em que eles aparecem acompanham (`comBlocos`). */
-  mudarBlocos(pagina: string, blocos: readonly BlocoDaAnotacao[]): void;
+  mudarBlocos(pagina: string, blocos: readonly BlocoDaAnotacao[], como?: ComoMudou): void;
   /** Falso se as etiquetas não abriram: nada muda. */
   mudarEtiquetas(f: (e: Etiquetas) => Etiquetas): boolean;
-  criarPagina(dono: DonoDaPagina): PaginaDeAnotacoes | null;
+  /** Com `blocos`, a página nasce já com o que se escreveu nela, numa mudança só (R15c). */
+  criarPagina(dono: DonoDaPagina, blocos?: readonly BlocoDaAnotacao[]): PaginaDeAnotacoes | null;
   apagarPagina(pagina: string): PaginaApagada | null;
   /** Trabalhos que mudaram de nome ou de pasta no programa, na ordem em que mudaram. */
   levarOsTrabalhos(movidos: readonly TrabalhoMovido[]): Promise<void>;
@@ -124,6 +133,11 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
   /** O que a Biblioteca fez nesta sessão, para desfazer se ela voltar atrás: pelo código da obra que saiu. */
   const juntadas = new Map<string, { paginas: Volta; etiquetas: (e: Etiquetas) => Etiquetas }>();
   const semEtiquetas = new Map<string, (e: Etiquetas) => Etiquetas>();
+
+  /** As citações que saíram da página da obra por causa da página de um trabalho (vazias ou desfeitas): refazer as traz de volta. */
+  const sairam = new Set<string>();
+  /** As que nasceram na página de um trabalho nesta sessão, e em que bloco dela. */
+  const nasceramEm = new Map<string, string>();
 
   const ouvintes = new Set<() => void>();
   const avisar = () => {
@@ -234,11 +248,31 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     return true;
   };
 
-  const ao = (): Required<AoMudar> => {
+  const ao = (como?: ComoMudou): Required<AoMudar> => {
     const deHoje = codigoDeHoje(biblioteca);
-    return { agora: agora().toISOString(), deHoje, semAbrir: (obra) => problemas.some((p) => p.obra !== undefined && deHoje(p.obra) === deHoje(obra)) };
+    return {
+      agora: agora().toISOString(),
+      deHoje,
+      semAbrir: (obra) => problemas.some((p) => p.obra !== undefined && deHoje(p.obra) === deHoje(obra)),
+      voltam: (c) => sairam.has(c) || !!como?.recortadas?.has(c),
+      desfeita: (b) => !!como?.desfazendo && nasceramEm.get(b.anotacao) === b.codigo,
+    };
   };
   const pronta = () => estado?.tipo === "pronta";
+
+  /** `base`: as páginas de agora, ou já com uma página nova. Devolve se algo mudou. */
+  const escreverNaPagina = (base: Anotacoes, pagina: string, blocos: readonly BlocoDaAnotacao[], como?: ComoMudou): boolean => {
+    const antes = paginas;
+    if (!aplicar({ paginas: comBlocos(base, pagina, blocos, ao(como)) })) return false;
+    const desta = paginas.get(pagina);
+    if (desta?.dono.tipo === "trabalho") {
+      const nasObras = (a: Anotacoes, outra: Anotacoes) => new Set([...a.values()].flatMap((p) => (p.dono.tipo !== "trabalho" && outra.get(p.codigo) !== p ? p.blocos.map((b) => b.codigo) : [])));
+      const [tinha, tem] = [nasObras(antes, paginas), nasObras(paginas, antes)];
+      for (const c of tinha) if (!tem.has(c)) sairam.add(c);
+      for (const b of desta.blocos) if (b.tipo === "aparece" && tem.has(b.anotacao) && !tinha.has(b.anotacao)) nasceramEm.set(b.anotacao, b.codigo);
+    }
+    return true;
+  };
 
   // ---- seguir a Biblioteca -------------------------------------------------------------------------------------------
 
@@ -375,17 +409,22 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       if (aplicar({ paginas: anotacoes })) avisar();
       return { valor };
     },
-    mudarBlocos: (pagina, blocos) => void loja.mudar((a, o) => ({ anotacoes: comBlocos(a, pagina, blocos, o), valor: undefined })),
+    mudarBlocos(pagina, blocos, como) {
+      if (pronta() && escreverNaPagina(paginas, pagina, blocos, como)) avisar();
+    },
     mudarEtiquetas(f) {
       if (etiquetas?.tipo !== "pronta") return false;
       if (aplicar({ etiquetas: f(etiquetas.etiquetas) })) avisar();
       return true;
     },
-    criarPagina: (dono) =>
-      loja.mudar((a, o) => {
-        const { anotacoes, pagina } = criarPagina(a, dono, o.agora);
-        return { anotacoes, valor: pagina };
-      })?.valor ?? null,
+    criarPagina(dono, blocos = []) {
+      if (!pronta()) return null;
+      const { anotacoes, pagina } = criarPagina(paginas, dono, agora().toISOString());
+      if (blocos.length) escreverNaPagina(anotacoes, pagina.codigo, blocos);
+      else aplicar({ paginas: anotacoes });
+      avisar();
+      return paginas.get(pagina.codigo)!;
+    },
     apagarPagina(codigo) {
       const pagina = pronta() ? paginas.get(codigo) : undefined;
       if (!pagina) return null;

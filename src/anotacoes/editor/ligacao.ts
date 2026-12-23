@@ -1,0 +1,140 @@
+// O editor e a loja das anotações (R15c). A cada mudança, os blocos vão para a loja na hora, e o que ela fez com eles volta
+// para o editor: uma citação nova que entrou na página da obra, a anotação que passou a ser só desta página, o que mudou em
+// outra página. O que volta não entra no Ctrl+Z e não tira o cursor do lugar.
+//
+// Sem esta volta, a próxima tecla entregaria o bloco como ele era, e a loja criaria a mesma citação outra vez na obra.
+
+import type { Editor } from "@tiptap/core";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
+import type { ComoMudou, LojaDasAnotacoes } from "../guardada";
+import { novoCodigo, type BlocoDaAnotacao, type DonoDaPagina } from "../modelo";
+import { conteudoDo } from "../mudancas";
+import { blocosDeCima } from "./codigos";
+import { porOQueALojaDiz } from "./comandos";
+import { blocosDoDoc, linhaVazia, noDoBloco } from "./conversao";
+
+/** O que a loja devolve. As outras partes do editor não respondem a isto como a algo que a pessoa fez. */
+export const DA_LOJA = "daLoja";
+/** As anotações recortadas da página de uma obra que esta mudança cola aqui. */
+export const RECORTADAS = "recortadas";
+
+const semNada = (b: BlocoDaAnotacao): boolean => {
+  if (b.tipo === "divisoria") return true;
+  const c = b.tipo === "aparece" ? b.copia : b;
+  return c.tipo === "citacao" ? ![...c.trecho, ...(c.comentario ?? [])].some((t) => t.texto.trim()) : !c.texto.some((t) => t.texto.trim());
+};
+/** Nada escrito: só linhas vazias, divisórias e citações sem trecho. */
+export const nadaEscrito = (blocos: readonly BlocoDaAnotacao[]) => blocos.every(semNada);
+
+const chaves = new WeakMap<BlocoDaAnotacao, string>();
+/** Tudo o que um bloco diz e a que se liga, para comparar. */
+const chave = (b: BlocoDaAnotacao): string => {
+  let c = chaves.get(b);
+  if (c === undefined) {
+    const nome = b.tipo === "divisoria" ? undefined : b.obra?.nome;
+    c = JSON.stringify(
+      b.tipo === "divisoria"
+        ? [b.codigo]
+        : [b.codigo, b.tipo === "aparece" ? ["aparece", b.anotacao, conteudoDo(b.copia)] : [b.soltaDe ?? null, conteudoDo(b)], b.obra?.codigo, nome?.autores, nome?.ano, nome?.titulo],
+    );
+    chaves.set(b, c);
+  }
+  return c;
+};
+const mesmoBloco = (a: BlocoDaAnotacao, b: BlocoDaAnotacao) => a === b || chave(a) === chave(b);
+
+/** A mudança que leva o texto do editor ao que a loja diz, ou nulo se já é igual. */
+export function doQueALojaDiz(estado: EditorState, blocos: readonly BlocoDaAnotacao[]): Transaction | null {
+  const daLoja = new Map(blocos.map((b) => [b.codigo, b]));
+  const naTela = blocosDoDoc(estado.doc, (c) => daLoja.has(c));
+  const { schema } = estado;
+  // Cada bloco como o editor o escreveria: um texto guardado em mais pedaços do que precisa não é uma diferença.
+  const certos = blocos.map((b, i) => {
+    const agora = naTela[i];
+    if (agora && mesmoBloco(agora, b)) return null;
+    return noDoBloco(schema, b);
+  });
+  if (naTela.length === blocos.length && certos.every((c, i) => !c || mesmoBloco(naTela[i], blocosDoDoc(schema.topNodeType.create(null, c), () => true)[0]))) return null;
+  const tr = estado.tr.setMeta("addToHistory", false).setMeta(DA_LOJA, true);
+  // O que saiu.
+  for (const { no, pos } of blocosDeCima(estado.doc).slice(0, naTela.length).reverse()) if (!daLoja.has(no.attrs.codigo as string)) tr.delete(pos, pos + no.nodeSize);
+  // O que entrou, mudou de lugar ou de conteúdo.
+  let pos = 0;
+  blocos.forEach((b) => {
+    let agora = tr.doc.nodeAt(pos);
+    if (agora?.attrs.codigo !== b.codigo) {
+      const la = blocosDeCima(tr.doc).find((x) => x.pos > pos && x.no.attrs.codigo === b.codigo);
+      if (la) tr.delete(la.pos, la.pos + la.no.nodeSize);
+      tr.insert(pos, la?.no ?? noDoBloco(schema, b));
+      agora = tr.doc.nodeAt(pos)!;
+    }
+    porOQueALojaDiz(tr, pos, noDoBloco(schema, b));
+    pos += tr.doc.nodeAt(pos)!.nodeSize;
+  });
+  if (!tr.doc.childCount) tr.insert(0, linhaVazia(schema, novoCodigo("a")));
+  return tr.docChanged ? tr : null;
+}
+
+export interface OpcoesDaLigacao {
+  /** A página, ou nulo enquanto ela só está na tela: ela nasce com a primeira letra. */
+  pagina: string | null;
+  dono: DonoDaPagina;
+  aoNascer?: (pagina: string) => void;
+}
+
+/** Liga um editor a uma página da loja. Devolve como desligar. */
+export function ligarALoja(editor: Editor, loja: LojaDasAnotacoes, { pagina, dono, aoNascer }: OpcoesDaLigacao): () => void {
+  let codigo = pagina;
+  let entregue = editor.state.doc;
+  let entregando = false;
+
+  const receber = () => {
+    const daLoja = codigo ? loja.atual()?.get(codigo) : undefined;
+    // A página saiu da vista (apagada, ou foi para o fim de outra): a tela troca de página.
+    if (!daLoja || editor.isDestroyed) return;
+    const tr = doQueALojaDiz(editor.state, daLoja.blocos);
+    if (tr) editor.view.dispatch(tr);
+    entregue = editor.state.doc;
+  };
+
+  const entregar = (transacoes: readonly Transaction[]) => {
+    const doc = editor.state.doc;
+    if (doc === entregue || entregando || transacoes.some((t) => t.getMeta(DA_LOJA))) return;
+    entregando = true;
+    entregue = doc;
+    try {
+      if (!codigo) {
+        const blocos = blocosDoDoc(doc);
+        if (nadaEscrito(blocos)) return;
+        codigo = loja.criarPagina(dono, blocos)?.codigo ?? null;
+        if (!codigo) return;
+        aoNascer?.(codigo);
+      } else {
+        const guardados = new Set(loja.atual()?.get(codigo)?.blocos.map((b) => b.codigo));
+        const como: ComoMudou = {};
+        for (const t of transacoes) {
+          const recortadas = t.getMeta(RECORTADAS) as ReadonlySet<string> | undefined;
+          if (recortadas?.size) como.recortadas = recortadas;
+          // O Ctrl+Z (e não o de refazer), como o plugin do histórico o marca.
+          const historico = t.getMeta("history$") as { redo?: boolean } | undefined;
+          if (historico && !historico.redo) como.desfazendo = true;
+        }
+        loja.mudarBlocos(codigo, blocosDoDoc(doc, (c) => guardados.has(c)), como);
+      }
+    } finally {
+      entregando = false;
+    }
+    receber();
+  };
+
+  const aoMudar = ({ transaction, appendedTransactions = [] }: { transaction: Transaction; appendedTransactions?: Transaction[] }) => entregar([transaction, ...appendedTransactions]);
+  editor.on("transaction", aoMudar);
+  const parar = loja.ouvir(() => {
+    if (!entregando) receber();
+  });
+  receber();
+  return () => {
+    editor.off("transaction", aoMudar);
+    parar();
+  };
+}

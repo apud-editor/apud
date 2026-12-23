@@ -109,6 +109,12 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | `pasta-violeta-fundo` | #ebe4fa | #2f2647 | O fundo da pasta violeta. |
 | `pasta-terra` | #8a4526 | #e8a583 | Pasta terra: o desenho e a letra do rótulo. |
 | `pasta-terra-fundo` | #f7e5da | #4a2c1d | O fundo da pasta terra. |
+| `marca-mel` | #fbe5a3 | #54431a | O marca-texto mel das anotações (R15c). Quem pinta é a pessoa: é a exceção à regra do mel. |
+| `marca-mel-borda` | #d9a21b | #d9a21b | A borda da bolinha do marca-texto mel, na barra de seleção. |
+| `marca-verde` | #cfe8ca | #2c4a2b | O marca-texto verde das anotações. |
+| `marca-verde-borda` | #7fb377 | #7fb377 | A borda da bolinha do marca-texto verde. |
+| `marca-rosa` | #f7cfe2 | #58283f | O marca-texto rosa das anotações. |
+| `marca-rosa-borda` | #d58aae | #d58aae | A borda da bolinha do marca-texto rosa. |
 
 **As regras de uso**
 
