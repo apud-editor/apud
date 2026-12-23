@@ -308,7 +308,7 @@ describe("“Usar no texto”", () => {
     await abrir({
       mexer: (x) => {
         const d = x.trabalhos.artigo.trabalho.documento;
-        d.abertura = { ...d.abertura, dados: { ...d.abertura?.dados, titulo: [{ texto: "Os bancos da praça" }] } } as typeof d.abertura;
+        d.dados.titulo = "Os bancos da praça";
         d.blocos.unshift({ tipo: "titulo", nivel: 1, trechos: [{ texto: "Os bancos da praça" }], doTrabalho: true } as Bloco);
       },
     });
