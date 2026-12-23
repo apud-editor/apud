@@ -34,13 +34,22 @@
   overflow-wrap: anywhere;
 }
 
+/* Lendo (R16): o mel pingando no meio da área livre e o texto embaixo, como na troca da pasta. O lugar fica guardado
+   desde o começo, para a janela não pular quando a espera aparece. */
 .ob-imp__espera {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--esp-6);
-  margin: 0;
+  justify-content: center;
+  gap: var(--esp-14);
+  min-height: 132px;
   color: var(--texto-2);
   font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+  text-align: center;
+}
+.ob-imp__espera p {
+  margin: 0;
 }
 .ob-imp__erro {
   margin: 0;

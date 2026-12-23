@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Botao } from "./Botao";
 import { montagem } from "./montar-no-teste";
 import { Vazio } from "./Vazio";
+import { LINHAS_DO_FAVO } from "../marca/desenho";
 
 describe("o Vazio", () => {
   const m = montagem();
@@ -42,6 +43,18 @@ describe("o Vazio", () => {
       const original = readFileSync(`documentos/consulta/reforma-visual/${nome}`, "utf-8");
       const copia = readFileSync(`src/pecas/vazio/${nome}`, "utf-8");
       expect(copia, nome).toBe(original);
+    }
+  });
+
+  it("o favo do vazio é o da marca, com o anel de 16 pontos no lugar da abelha e o voo sem encostar nele (R16)", () => {
+    for (const nome of ["vazio-claro.svg", "vazio-escuro.svg"]) {
+      const svg = readFileSync(`src/pecas/vazio/${nome}`, "utf-8");
+      expect([...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]), nome).toEqual([...LINHAS_DO_FAVO]);
+      const circulos = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+      const doCentro = circulos.map(([x, y]) => Math.hypot(x - 65.15, y - 73.16));
+      doCentro.slice(0, 16).forEach((d) => expect(d).toBeCloseTo(10.74, 1));
+      doCentro.slice(16).forEach((d) => expect(d).toBeGreaterThan(10.74 + 1.9));
+      expect(circulos.at(-1)).toEqual([141.42, 48.05, 9.6]);
     }
   });
 });

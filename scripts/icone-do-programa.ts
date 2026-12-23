@@ -1,11 +1,11 @@
-// O ícone do programa (R10b, etapa 10, o kit "tinta e mel"; folha maior na R10d; proporções na R10g): o "papel". Uma folha clara de cantos redondos, sem borda,
-// solta do fundo por uma sombra leve, com o favo de mel e a abelha de tinta. O desenho do favo é o de
-// src/marca/desenho.ts, sem redesenhar. Três desenhos, pelo tamanho: o grande (acima de 64 px) e o médio (de 32 a 64 px),
-// na grade de 1024, e o pequeno (16, 20 e 24 px), na grade de 16, com a sombra virando só o fio de baixo. A folha ocupa 99% do quadro e o favo cerca de 74% da folha
-// (no pequeno, 12 dos 16 px), com folga em volta (R10g).
+// O ícone do programa (R16, o kit v4, "a colmeia que pinga"): um quadrado de cantos redondos cor de mel, com a colmeia e a
+// abelha em tinta. Sem sombra e sem borda, com o fundo transparente nos cantos. O desenho é o de src/marca/desenho.ts, sem
+// redesenhar. O grande (acima de 64 px) e o médio (de 25 a 64 px) mudam só a escala da colmeia dentro do quadrado; em 16,
+// 20 e 24 px, cada tamanho tem um desenho próprio, na grade dele, para as linhas caírem em pixels inteiros.
 //
 // Gera de uma vez: src-tauri/icons/ (os PNG, o icon.ico, o icon.icns, os Square… e o StoreLogo) e public/favicon.ico.
-// As cores são as mesmas nos dois temas do Windows. O mel é um só: o `--mel` do tema claro (um teste confere).
+// As cores são as mesmas nos dois temas do Windows. O fundo é o `--mel` do tema escuro, e a tinta, o
+// `--logo` do tema claro (um teste confere).
 //
 // Uso: npx tsx scripts/icone-do-programa.ts            (grava todos os arquivos)
 //      npx tsx scripts/icone-do-programa.ts --amostra D (grava em D os SVG e um PNG de cada tamanho, para olhar)
@@ -16,14 +16,12 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { ABELHA, LINHAS_DO_FAVO } from "../src/marca/desenho";
 
-/** O mel da marca: um só, o `--mel` do tema claro (src/tema/tema.css). */
+/** O mel da marca no claro: o `--mel` do tema claro (src/tema/tema.css). É o do ícone do .apud. */
 export const MEL = "#e8a200";
+/** O fundo do ícone do programa: o `--mel` do tema escuro, que contrasta mais com a tinta. */
+export const MEL_DO_ICONE = "#f4b92a";
 /** A tinta: a abelha junto do favo (o `--logo` do tema claro). */
 export const TINTA = "#201e19";
-/** A folha do ícone. */
-export const FOLHA = "#fffdf7";
-/** A cor da sombra (usada com opacidade). */
-export const SOMBRA = "#4a3a10";
 
 type Desenho = "grande" | "medio" | "pequeno";
 
@@ -34,52 +32,32 @@ export function desenhoDoTamanho(lado: number): Desenho {
   return "grande";
 }
 
-const MEDIDAS = {
-  grande: {
-    baixo: { x: 8, y: 18, l: 1008, a: 1002, rx: 218, opacidade: 0.34, desfoque: 9 },
-    volta: { x: 4, y: 2, l: 1016, a: 1006, rx: 218, opacidade: 0.3, desfoque: 5 },
-    favo: "translate(512 505) scale(0.99) translate(-512 -517)",
-    raio: ABELHA.r,
-  },
-  medio: {
-    baixo: { x: 8, y: 22, l: 1008, a: 998, rx: 218, opacidade: 0.45, desfoque: 10 },
-    volta: { x: 4, y: 2, l: 1016, a: 1004, rx: 218, opacidade: 0.5, desfoque: 8 },
-    favo: "translate(512 504) scale(0.99) translate(-512 -517)",
-    raio: 58.4,
-  },
-} as const;
+/** A escala da colmeia dentro do quadrado: um pouco maior no médio, para se ler melhor. */
+const ESCALA = { grande: 0.975, medio: 1.034 } as const;
 
 /** O grande e o médio, na grade de 1024, com o fundo transparente. */
 export function svgGrandeOuMedio(qual: "grande" | "medio"): string {
-  const m = MEDIDAS[qual];
-  const r = (q: { x: number; y: number; l: number; a: number; rx: number }, resto: string) =>
-    `<rect x="${q.x}" y="${q.y}" width="${q.l}" height="${q.a}" rx="${q.rx}" ${resto}/>`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">` +
-    `<defs><filter id="d1" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${m.baixo.desfoque}"/></filter>` +
-    `<filter id="d2" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${m.volta.desfoque}"/></filter></defs>` +
-    r(m.baixo, `fill="${SOMBRA}" opacity="${m.baixo.opacidade}" filter="url(#d1)"`) +
-    r(m.volta, `fill="${SOMBRA}" opacity="${m.volta.opacidade}" filter="url(#d2)"`) +
-    r(m.volta, `fill="${FOLHA}"`) +
-    `<g transform="${m.favo}">${LINHAS_DO_FAVO.map((d) => `<path d="${d}" fill="${MEL}"/>`).join("")}` +
-    `<circle cx="${ABELHA.cx}" cy="${ABELHA.cy}" r="${m.raio}" fill="${TINTA}"/></g></svg>`
+    `<rect width="1024" height="1024" rx="225" fill="${MEL_DO_ICONE}"/>` +
+    `<g transform="translate(512 512) scale(${ESCALA[qual]}) translate(-512 -512)" fill="${TINTA}">${LINHAS_DO_FAVO.map((d) => `<path d="${d}"/>`).join("")}` +
+    `<circle cx="${ABELHA.cx}" cy="${ABELHA.cy}" r="${ABELHA.r}"/></g></svg>`
   );
 }
 
-/** O pequeno (16, 20 e 24 px), na grade de 16. */
-export function svgPequeno(): string {
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">` +
-    `<rect width="16" height="16" rx="3.5" fill="${SOMBRA}" opacity="0.34"/>` +
-    `<rect width="16" height="15" rx="3.5" fill="${FOLHA}"/>` +
-    `<path d="M5 2h6v2H5z M3 5h10v2H3z M2 8h12v2H2z M4 11h4v2H4z" fill="${MEL}"/>` +
-    `<path d="M9 11h2v2H9z" fill="${TINTA}"/></svg>`
-  );
-}
+/** Os pequenos: um desenho para cada tamanho, na grade dele, sem redimensionar. */
+export const PEQUENOS = {
+  16: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" rx="3.52" fill="${MEL_DO_ICONE}"/><rect x="5" y="2.0" width="6" height="2" rx="0.5" fill="${TINTA}"/><rect x="2" y="5.0" width="12" height="2" rx="0.5" fill="${TINTA}"/><rect x="2" y="8.0" width="6" height="2" rx="0.5" fill="${TINTA}"/><rect x="4" y="11.0" width="4" height="2" rx="0.5" fill="${TINTA}"/><path d="M10 6.4h3v1.1a1.5 0.8 0 0 1 -3 0z" fill="${TINTA}"/><circle cx="11.5" cy="12" r="2" fill="${TINTA}"/></svg>`,
+  20: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect width="20" height="20" rx="4.40" fill="${MEL_DO_ICONE}"/><rect x="6" y="3" width="8" height="2" rx="0.5" fill="${TINTA}"/><rect x="3" y="7" width="14" height="2" rx="0.5" fill="${TINTA}"/><rect x="3" y="11" width="7" height="2" rx="0.5" fill="${TINTA}"/><rect x="5" y="15" width="5" height="2" rx="0.5" fill="${TINTA}"/><path d="M12 8.4h4v1.6a2.0 1.3 0 0 1 -4 0z" fill="${TINTA}"/><circle cx="14" cy="15.5" r="2.5" fill="${TINTA}"/></svg>`,
+  24: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="5.28" fill="${MEL_DO_ICONE}"/><rect x="8" y="3" width="8" height="3" rx="0.5" fill="${TINTA}"/><rect x="3" y="8" width="18" height="3" rx="0.5" fill="${TINTA}"/><rect x="3" y="13" width="9" height="3" rx="0.5" fill="${TINTA}"/><rect x="6" y="18" width="6" height="3" rx="0.5" fill="${TINTA}"/><path d="M14 10.4h5v1.85a2.5 1.55 0 0 1 -5 0z" fill="${TINTA}"/><circle cx="17" cy="18" r="3.2" fill="${TINTA}"/></svg>`,
+} as const;
 
 export function svgDoTamanho(lado: number): string {
   const qual = desenhoDoTamanho(lado);
-  return qual === "pequeno" ? svgPequeno() : svgGrandeOuMedio(qual);
+  if (qual !== "pequeno") return svgGrandeOuMedio(qual);
+  const pequeno = PEQUENOS[lado as keyof typeof PEQUENOS];
+  if (!pequeno) throw new Error(`Não há desenho pequeno de ${lado} px: só de ${Object.keys(PEQUENOS).join(", ")}.`);
+  return pequeno;
 }
 
 /** Os tamanhos de dentro do icon.ico (o Windows escolhe o mais perto de cada lugar). */
@@ -198,7 +176,7 @@ async function principal() {
     mkdirSync(pasta, { recursive: true });
     writeFileSync(join(pasta, "grande.svg"), svgGrandeOuMedio("grande"));
     writeFileSync(join(pasta, "medio.svg"), svgGrandeOuMedio("medio"));
-    writeFileSync(join(pasta, "pequeno.svg"), svgPequeno());
+    for (const [lado, desenho] of Object.entries(PEQUENOS)) writeFileSync(join(pasta, `pequeno-${lado}.svg`), desenho);
     for (const lado of lados) writeFileSync(join(pasta, `${lado}.png`), png(lado));
     console.log(`Amostra gravada em ${pasta}`);
     return;

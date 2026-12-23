@@ -12,6 +12,8 @@ Continuação de claude/v2-decisoes.md. Decisões tomadas com o Francisco numa c
 - A interface deve **se parecer com o Google Docs, sem ser igual**, para baixar a barreira inicial de uso.
 - O kit de marca é um **blueprint**: pode ser refeito ou complementado quando melhorar a aplicação na interface. **Foi refeito em 01/12/2026** (kit v2, claude/v2-marca-revisao.md) e aplicado na 0d-1.
 
+> **A marca mudou de novo na R16 (23/12/2026):** o símbolo é a colmeia que pinga, de quatro linhas, e "o favo vira página", os carregandos, o vazio e os ícones foram refeitos. As decisões 3, 4, 5 e 5b abaixo ficam como registro; vale a regra do kit v4 em `v2-marca-revisao.md`.
+
 ## Decisões
 1. **Paleta (do kit):** azul-cobalto #1248D2, grafite #262626, branco #FFFFFF, cobalto claro #8EABFF (acento só em fundo escuro). Os neutros da interface (fundo, bordas, textos de apoio) são derivados do grafite e não estão no kit. O texto é sempre grafite, nunca preto puro.
 2. **Tipografia:** Open Sans (Semibold para títulos e controles, Regular para textos), como no guia. Vem **dentro do programa** (licença OFL), como as fontes Liberation: o Apud não baixa nada da internet. Substitui o Inter da v1. **A Outfit não entra como fonte da interface:** o nome "apud" é desenho (SVG).

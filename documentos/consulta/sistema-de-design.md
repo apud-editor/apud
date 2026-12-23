@@ -24,8 +24,8 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 - **O cabeçalho e a barra de ferramentas são uma peça só,** na cor `superficie`, com a `sombra-topo` embaixo.
 - **O fundo do editor é `fundo`,** o papel (um branco quase puro), só na área do texto. A tela Trabalhos usa o mesmo fundo.
 - **Cada cor tem um papel só (etapa 10, o kit "tinta e mel"):** a tinta (`texto`, `principal`) é tudo o que se lê e se aperta; o mel (`mel`, `citacao`, `mudou`) é só a marca, a citação, o valor mudado e o "onde você está"; as flores (lavanda, papoula, borragem) são os avisos. Nada de cor de destaque solta: cada uso se julga pelo papel (seção 2).
-- **IBM Plex Sans** no texto do editor e em toda a interface. O logo é o favo de parágrafo e o nome "apud" em Outfit Medium, como desenho; nas versões grandes (hoje, a janela "Sobre"), leva embaixo a palavra "editor" (Outfit Regular, em `texto-2`, R12b), e no alto do programa, só "apud".
-- **A abelha fica só no logo, no vazio e no ponto do "Salvo".** Nenhum ícone, divisória, carregando ou aba leva abelha ou favo.
+- **IBM Plex Sans** no texto do editor e em toda a interface. O logo é a colmeia que pinga (R16) e o nome "apud" em Outfit SemiBold, como desenho; nas versões grandes (hoje, a janela "Sobre"), leva embaixo a palavra "editor" (Outfit Regular, em `texto-2`, R12b), e no alto do programa, só "apud".
+- **A abelha fica só no logo, no vazio, nos três carregandos e no ponto do "Salvo".** Nenhum ícone de botão ou de menu, divisória ou aba leva abelha ou favo.
 - A organização vem de divisórias finas, alinhamento preciso e espaço em branco. Não usar: sombras pesadas, cartões dentro de cartões, degradês decorativos, cantos muito arredondados, emojis nos menus, ícones de "brilho de IA".
 
 ### A voz dos textos
@@ -284,7 +284,11 @@ Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
 - **Arrastar (R14e):** uma cópia a 0,78 sobre fundo quase opaco segue o mouse (cortada em 240 px quando passa de 260); o original fica a 0,28; a linha de mel (3 px, bolinha de 9 px) desliza em 0,13 s; ao soltar, a cópia pousa e os vizinhos deslizam em 0,22 s; cancelado, a cópia volta. Num trabalho levado a uma pasta, o que segue o mouse é uma etiqueta (36 px), que encolhe para o ícone da pasta (0,2 s) e o ícone pulsa (0,4 s). Peça: `src/editor/copia-do-arrasto.ts`.
 - **Trocar de tela (R14e, `src/tema/transicao.ts`):** entre as abas, o traço de mel desliza (0,24 s), o conteúdo antigo some em 0,11 s e o novo sobe 10 px em 0,24 s, com a barra parada; ao abrir um trabalho e voltar, 0,13 s e 0,26 s. Nunca segura o clique.
 - Toda tela nova que anima segue isso: a animação mora numa regra com `:where(html:not([data-movimento="reduzido"]))` no seletor.
-- Dois carregandos, e só eles: o grande (a abelha escrevendo o favo: as linhas em `mel` e a abelha em `logo`, com o texto embaixo em `texto-2`; dentro de um botão, as duas na cor da letra do botão) e o pequeno (27 × 8 px, sempre antes do texto).
+- **Três carregandos, e só eles, cada um no seu lugar (R16):**
+  - **a página que se escreve e vira colmeia** (`Escrevendo`), só onde o programa monta páginas: a primeira montagem da Prévia e o exportar. As linhas em `mel` e a abelha em `logo`, com o texto embaixo em `texto-2`; dentro de um botão, as duas na cor da letra do botão;
+  - **o mel pingando** (`MelPingando`, 64 px), nas outras esperas com espaço: a troca da pasta dos trabalhos e as duas janelas de Importar obras. O texto fica embaixo, em `texto-2`;
+  - **as palavrinhas e a abelha** (`AbelhaDaEspera`, 27 × 8 px), em todas as outras, sempre antes do texto.
+- Nos três, só a largura das linhas muda, nunca a altura; a única exceção é o pingo de mel. A bolinha nunca encosta no pingo.
 - O vazio é parado.
 
 ## 5. As regras das peças
@@ -467,7 +471,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 ### O vazio
 
-- "A abelha saiu de casa": o favo apagado, um anel de pontos no lugar da abelha e o voo pontilhado com a voltinha. Parado.
+- "A abelha saiu de casa": a colmeia apagada (quatro linhas, com o pingo, desde a R16), um anel de pontos no lugar da abelha e o voo pontilhado com a voltinha. Parado.
 - 96 px nas telas inteiras, 64 px em colunas e janelas. Os arquivos estão em Assets › Vazio.
 
 - **No código (R5e-1):** `src/pecas/Vazio.tsx` (os dois desenhos estão copiados em `src/pecas/vazio/`, e um teste confere que são iguais aos de `reforma-visual/`), estilo em `src/estilo/pecas-vazio.css`.
