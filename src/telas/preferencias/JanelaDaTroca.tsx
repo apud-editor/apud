@@ -1,5 +1,5 @@
-// "Trocar a pasta dos trabalhos" (R6h, pendência 11): a janela que diz o que vai acontecer antes de começar, o carregando
-// grande enquanto os arquivos vão, e o aviso do fim. As regras são as da R3g-3 (src-tauri/arquivos/src/troca.rs): leva
+// "Trocar a pasta dos trabalhos" (R6h, pendência 11): a janela que diz o que vai acontecer antes de começar, o mel
+// pingando enquanto os arquivos vão, e o aviso do fim. As regras são as da R3g-3 (src-tauri/arquivos/src/troca.rs): leva
 // tudo (os trabalhos, as pastas e "Arquivos do Apud"), copia, confere cada cópia e só então tira da pasta antiga; se algo
 // der errado no meio, nada sai da antiga e ela continua valendo. A pasta nova precisa estar vazia ou ser uma pasta de
 // trabalhos do Apud sem nomes repetidos; com nomes repetidos, a troca nem começa e a janela diz quais são.
@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AndamentoDaTroca, TrocaDaPasta, TrocaDaPastaDosTrabalhos } from "../../arquivos/armazenamento";
-import { Escrevendo } from "../../marca/Marca";
+import { MelPingando } from "../../marca/Marca";
 import { useEspera } from "../../marca/espera";
 import { avisar } from "../../pecas/Aviso";
 import { Botao } from "../../pecas/Botao";
@@ -100,7 +100,7 @@ export function JanelaDaTroca({ troca, plano: planoInicial, antesDeTrocar, aoVol
     }
   };
 
-  // Acabou: a abelha termina a página, e só então a janela fecha e o aviso aparece.
+  // Acabou: o mel acaba de pingar, e só então a janela fecha e o aviso aparece.
   useEffect(() => {
     if (fase.tipo !== "terminou" || espera.visivel || avisado.current) return;
     avisado.current = true;
@@ -124,7 +124,7 @@ export function JanelaDaTroca({ troca, plano: planoInicial, antesDeTrocar, aoVol
     return (
       <Janela titulo="Trocando a pasta dos trabalhos" largura={520} aoFechar={() => {}} semFechar>
         <div className="pf-troca pf-troca--levando" role="status" aria-live="polite">
-          {espera.visivel ? <Escrevendo altura={64} pronto={espera.pronto} aoTerminar={espera.terminou} /> : null}
+          {espera.visivel ? <MelPingando altura={64} pronto={espera.pronto} aoTerminar={espera.terminou} /> : null}
           <p className="pf-troca__andamento">{fase.tipo === "terminou" ? "Pronto." : textoDoAndamento(andamento)}</p>
           <p className="pf-troca__de-para">
             {fase.plano.antiga} → {fase.plano.nova}

@@ -1,8 +1,10 @@
-# Marca do Apud: kit completo, versão 2 (aprovada em 01/12/2026), com a regra do kit v3 "tinta e mel" (20/12/2026)
+# Marca do Apud: a regra do kit v4, "a colmeia que pinga" (22/12/2026), com o registro dos kits v2 e v3
 
 Continuação de claude/v2-identidade-visual.md (decisão 3). O Francisco aprovou o **favo de parágrafo com recuo e abelha maior** (quadro 22) e o nome em **Outfit Medium**. O kit completo, com aplicações, está no **quadro 23**. **A troca da marca no app entrou no plano da V2 como a parte 0d**, entre a 4a e a 4b (decisão 36 de claude/v2-modelos-configuraveis.md). **A 0d-1 (PR #76, 01/12/2026) já trocou a marca no app** (claude/estado-v2-etapa-0d.md).
 
-**Kit atual: o kit v3, "tinta e mel"** (20/12/2026), no quadro "Apud: kit de marca, tinta e mel": https://claude.ai/artifact/LKidM3xLdmNqfybLAzrBPA (só o Francisco abre). A regra dele está logo abaixo, em "A regra da marca, kit v3".
+**Kit atual: o kit v4, "a colmeia que pinga"** (22/12/2026; no programa desde a R16, 23/12/2026): https://claude.ai/artifact/7xjKjBXiofjv7kdg5CByRA (só o Francisco abre). A regra dele está logo abaixo, em "A regra da marca, kit v4". O resto deste documento é registro: onde discordar dela, vale ela.
+
+**Kit de antes: o kit v3, "tinta e mel"** (20/12/2026): https://claude.ai/artifact/LKidM3xLdmNqfybLAzrBPA (só o Francisco abre).
 
 Canvas dos kits de antes: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
 - quadro 23 = kit v2, substituído pelo kit v3 em 20/12/2026;
@@ -10,9 +12,27 @@ Canvas dos kits de antes: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
 
 Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235focP7
 
-> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a letra da citação e do valor mudado, o "onde você está" e a pasta Mel (R10e, 21/12/2026: a citação é só a letra em mel escuro, sem fundo) (`documentos/consulta/sistema-de-design.md`, seção 2). A regra nova da marca entrou na R10b, logo abaixo. O texto de depois dela não foi apagado: onde ele discorda da regra nova, vale a regra nova (cada ponto que mudou tem uma nota).
+> **Nota (etapa 10, 20/12/2026).** O aplicativo passou para o kit de cores "tinta e mel" (R10a): o cobalto saiu das telas, e o mel ficou só para a marca, a letra da citação e do valor mudado, o "onde você está" e a pasta Mel (R10e, 21/12/2026: a citação é só a letra em mel escuro, sem fundo) (`documentos/consulta/sistema-de-design.md`, seção 2). A regra do kit v3 entrou na R10b, e a do kit v4 a substituiu na R16. O texto de depois delas não foi apagado: onde ele discorda da regra do kit v4, vale a do kit v4.
 
-## A regra da marca, kit v3 "tinta e mel" (aprovada pelo Francisco em 20/12/2026)
+## A regra da marca, kit v4 "a colmeia que pinga" (aprovada pelo Francisco em 22/12/2026)
+- **O desenho:** uma colmeia de **quatro linhas** de cantos macios, com recuo na primeira. A segunda linha traz um **pingo de mel**, que desce até perto da **abelha**: a bolinha no fim da última linha. O nome "apud" é em Outfit SemiBold, como desenho. Tudo mora em `src/marca/desenho.ts`, que saiu do kit: **não redesenhar à mão**, e nunca escrever a quantidade de linhas como número fixo.
+- **A bolinha nunca encosta no pingo,** parada ou em movimento (um teste confere).
+- **A abelha** é sempre a bolinha, uma só por tela, sem asas, listras nem carinha. Junto da colmeia, de tinta (branca no escuro); sozinha, de mel.
+- **As cores são as do kit v3:** colmeia de mel (`#e8a200` no claro, `#f4b92a` no escuro), nome e bolinha de tinta (`#201e19`) no claro e brancos no escuro. Nenhum outro amarelo. O nome nunca vai em mel, e branco sobre mel não pode. Numa cor só, tudo em tinta ou tudo em branco.
+- **A palavra "editor":** em Outfit Regular, cinza (`--texto-2`), pequena, embaixo do nome, à direita. Só nas versões grandes do logo (hoje, a janela "Sobre o Apud Editor", 34 px); no alto do programa, só "apud", com 30 px.
+- **O movimento:** só a largura das linhas muda, nunca a altura. **A única exceção é o pingo,** que desce e se recolhe. A abelha não pisca, não treme e não gira. Com "Reduzir o movimento", tudo aparece parado e pronto.
+- **O mouse em cima do símbolo, "o favo vira página":** o pingo se recolhe primeiro, as linhas viram um parágrafo e a bolinha vai para o fim da última. Na volta, a bolinha chega antes, e o mel pinga por último.
+- **As três esperas,** cada uma no seu lugar:
+  - **a página que se escreve e vira colmeia** (`Escrevendo`): só onde o programa monta páginas, a primeira montagem da Prévia e o exportar;
+  - **o mel pingando** (`MelPingando`): as outras esperas com espaço, a troca da pasta dos trabalhos e as duas janelas de Importar obras. A gota se solta, cai e vira a bolinha;
+  - **as palavrinhas e a abelha** (`AbelhaDaEspera`): todas as outras, sempre antes do texto.
+- **O vazio:** a colmeia apagada, com o lugar da bolinha em pontilhado, e a abelha longe. Parado.
+- **O ícone do programa:** um quadrado de cantos redondos cor de mel (`#f4b92a`), com a colmeia e a bolinha de tinta, sem folha, sem borda e sem sombra. É igual nos dois temas do Windows. Em 16, 20 e 24 px, cada tamanho tem um desenho próprio, na grade dele. As medidas estão em `scripts/icone-do-programa.ts`, que grava todos os arquivos.
+- **O ícone do .apud:** a folha de canto dobrado do kit v3, com a colmeia nova (`scripts/icone-do-trabalho.ts`).
+
+## A regra de antes, kit v3 "tinta e mel" (aprovada pelo Francisco em 20/12/2026)
+> **Substituída pelo kit v4 na R16 (23/12/2026).** Fica como registro. As cores continuam valendo; o desenho, o peso do nome, o movimento e o ícone "papel" não.
+
 - **Entra:** o favo é de mel; o nome "apud" é de tinta, e branco no escuro. O mel é a cor da marca, e a tinta, a da letra.
 - **Continua:** o desenho do favo e do nome, sem mexer (`src/marca/desenho.ts`); a abelha é o ponto, uma só por tela, sem asas, listras nem carinha; o movimento.
 - **A palavra "editor" (R12b, decisão do Francisco, 21/12/2026):** em Outfit Regular, como desenho, em cinza (`--texto-2`, nunca mel), pequena, embaixo do nome, alinhada à direita com o fim do "d". Entra só nas versões grandes do logo (hoje, a janela "Sobre o Apud Editor"); o cabeçalho do programa fica só com "apud".

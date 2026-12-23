@@ -29,7 +29,7 @@ export function BarraDoAlto({ aba, aoEscolherAba, aoIrParaOInicio, preferencias,
   return (
     <header className="tt-barra" data-tauri-drag-region>
       <button type="button" className="tt-barra__colmeia" aria-label="Ir para o início" data-dica="Ir para o início" onClick={aoIrParaOInicio}>
-        <Logo altura={28} />
+        <Logo altura={30} />
       </button>
       <nav className="tt-barra__abas" aria-label="Partes do programa">
         {ABAS.map(([id, rotulo]) => (

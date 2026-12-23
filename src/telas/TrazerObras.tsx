@@ -23,7 +23,7 @@ import { trazerParaABiblioteca } from "../trazer/biblioteca";
 import type { ObraTrazida } from "../trazer/csl-json";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { resumoDaReferencia } from "../referencias/lista";
-import { AbelhaDaEspera } from "../marca/Marca";
+import { MelPingando } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { avisar } from "../pecas/Aviso";
 import { Botao } from "../pecas/Botao";
@@ -467,15 +467,16 @@ export default function TrazerObras({ arquivo, existentes, outras, biblioteca, e
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arquivo]);
 
-  if (leitura.tipo === "lendo") {
+  // Acabou de ler: a lista só entra depois que o mel acaba de pingar (se ele chegou a aparecer).
+  if (leitura.tipo === "lendo" || espera.visivel) {
     return (
       <Janela titulo="Importar obras" largura={LARGURA} aoFechar={aoFechar} acoes={<Botao altura={36} onClick={aoFechar}>Cancelar</Botao>}>
-        <div className="ob-imp">
+        <div className="ob-imp__espera" role="status">
           {espera.visivel ? (
-            <p className="ob-imp__espera" role="status">
-              <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />
-              Lendo o arquivo
-            </p>
+            <>
+              <MelPingando altura={64} pronto={espera.pronto} aoTerminar={espera.terminou} />
+              <p>Lendo o arquivo</p>
+            </>
           ) : null}
         </div>
       </Janela>

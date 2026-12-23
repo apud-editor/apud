@@ -12,16 +12,16 @@
   color: var(--texto);
   font-family: var(--fonte-interface);
 }
-/* O desenho tem 147,8 px de largura na escala de 96 px (o favo e o voo). Não fica centrado pela largura total: o
-   centro ótico é x = 57 (nessa escala), alinhado com o centro do título; por isso desliza 16,9 px (11,3 px a 64 px). */
+/* O desenho tem 151,4 px de largura na escala de 96 px (o favo e o voo). Não fica centrado pela largura total: o
+   centro ótico é x = 57 (nessa escala), alinhado com o centro do título; por isso desliza 18,7 px (12,5 px a 64 px). */
 .ap-vazio__desenho {
-  width: 147.8px;
+  width: 151.4px;
   line-height: 0;
-  transform: translateX(16.9px);
+  transform: translateX(18.7px);
 }
 .ap-vazio[data-tamanho="64"] .ap-vazio__desenho {
-  width: 98.5px;
-  transform: translateX(11.3px);
+  width: 100.9px;
+  transform: translateX(12.5px);
 }
 .ap-vazio__desenho > svg {
   display: block;

@@ -86,12 +86,12 @@ Todo PR leva, junto com o código:
   - **Antes de mostrar opções de desenho,** o Claude critica o próprio trabalho como um designer exigente (parece protótipo? conversa com o resto do Apud? dá para entender rápido?) e corrige, no máximo duas vezes. Mostra só 2 ou 3 opções acabadas, e diz qual recomenda (decisão do Francisco, 22/12/2026).
   - **Quando o Francisco manda um print marcado,** o que não está marcado fica como está.
   - O que for aprovado e valer para as próximas telas entra na ficha do sistema de design e nos documentos.
-  - A marca vale pelo kit v3, "tinta e mel" (a regra em `documentos/consulta/v2-marca-revisao.md`, seção "A regra da marca, kit v3"), não pelo protótipo. Os ícones do programa e do .apud saem dos roteiros `scripts/icone-do-programa.ts` e `scripts/icone-do-trabalho.ts`.
+  - A marca vale pelo kit v4, "a colmeia que pinga" (a regra em `documentos/consulta/v2-marca-revisao.md`, seção "A regra da marca, kit v4"), não pelo protótipo. Os ícones do programa e do .apud saem dos roteiros `scripts/icone-do-programa.ts` e `scripts/icone-do-trabalho.ts`.
   - Em decisões de UX/UI, o Claude diz o que tomou das referências do Francisco: iA Writer, Bear, Ulysses, Notion, Obsidian e Zotero (`documentos/consulta/v2-ux-referencias.md`).
   - **Medidas com nome (0e):** toda tela nova ou mexida usa as variáveis de medida do `src/tema/tema.css` (`--letra-*` para o tamanho da letra, `--canto-*` para os cantos e `--esp-*` para os espaços de 1 a 28 px). Se faltar uma medida, use a mais próxima ou crie uma variável nova no `tema.css` e diga no PR. Nenhum número solto de letra, canto ou espaço no CSS nem num `style={{…}}` (o teste de `src/tema/tema.test.ts` barra). Os valores acima de 28 px, as larguras e alturas de peças, as alturas de linha e os pesos continuam escritos onde estão.
   - Evitar avisos e linhas de explicação desnecessárias na interface.
   - A moldura nunca rola: só as áreas de conteúdo rolam, e só na vertical (R0a).
-  - Toda espera nova usa um dos dois carregandos (o grande ou o pequeno) e entra numa das duas listas do teste de esperas (`src/marca/abelha.test.ts`).
+  - Toda espera nova usa um dos três carregandos (`Escrevendo` só onde se montam páginas; `MelPingando` nas outras com espaço; `AbelhaDaEspera` no resto) e entra numa das três listas do teste de esperas (`src/marca/abelha.test.ts`).
 
 ## Modelo (Opus ou Sonnet)
 O Francisco escolhe o modelo; o Claude não troca sozinho. No início de cada parte, o Claude diz qual basta (a linha da parte no plano já indica). Se a conversa estiver no Opus e o Sonnet bastar, avisa para trocar.

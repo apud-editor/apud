@@ -1,4 +1,4 @@
-// O ícone do arquivo .apud no Explorador do Windows (R9d, W25; cores do kit "tinta e mel" na R10b): a folha do trabalho
+// O ícone do arquivo .apud no Explorador do Windows (R9d, W25; cores do kit "tinta e mel" na R10b; a colmeia que pinga na R16): a folha do trabalho
 // com o canto dobrado e o favo da marca (src/marca/desenho.ts). Gera src-tauri/icons/trabalho-do-apud.svg e
 // src-tauri/icons/trabalho-do-apud.ico (16 a 256 px), que o instalador põe ao lado do Apud.exe e registra como o ícone
 // do .apud (src-tauri/windows/ganchos.nsh). As outras opções desenhadas na R9d (em cobalto) saíram com o kit novo.
@@ -30,7 +30,7 @@ function caminhoDaDobra(f = FOLHA): string {
   return `M${x + l - d} ${y} V${y + d - 8} Q${x + l - d} ${y + d} ${x + l - d + 8} ${y + d} H${x + l} Z`;
 }
 
-/** O favo (as cinco linhas e a abelha) com a largura `largura`, o centro em (cx, cy). */
+/** O favo (as linhas e a abelha) com a largura `largura`, o centro em (cx, cy). */
 function favo(cx: number, cy: number, largura: number, linhas: string, abelha: string): string {
   const k = largura / CAIXA_DO_FAVO.largura;
   const tx = cx - (CAIXA_DO_FAVO.x + CAIXA_DO_FAVO.largura / 2) * k;
@@ -44,19 +44,19 @@ const svg = (corpo: string, lado = 256) => `<svg xmlns="http://www.w3.org/2000/s
 export const OPCAO_A = svg(
   `<path d="${caminhoDaFolha()}" fill="${FOLHA_DO_TRABALHO}" stroke="${BORDA}" stroke-width="6" stroke-linejoin="round"/>` +
     `<path d="${caminhoDaDobra()}" fill="${DOBRA}" stroke="${BORDA}" stroke-width="6" stroke-linejoin="round"/>` +
-    favo(128, 146, 140, MEL, TINTA),
+    favo(128, 150, 140, MEL, TINTA),
 );
 
 /**
  * A mesma folha no grid de 16 px (como o ícone pequeno do kit): linhas inteiras, sem meio-pixel, para não borrar
  * no Explorador em "Detalhes" e "Lista". A folha com borda de 1 px e a dobra; o favo em três linhas de 2 px com o
- * recuo na primeira, e a abelha 2 × 2 no fim da última.
+ * recuo na primeira, e a abelha, um círculo de 3 px, no fim da última.
  */
 export const OPCAO_A_16 = svg(
   `<path d="M2.5 0.5 H10 L13.5 4 V15.5 H2.5 Z" fill="${FOLHA_DO_TRABALHO}" stroke="${BORDA}" stroke-width="1" shape-rendering="crispEdges"/>` +
     `<path d="M9.5 0.5 V4.5 H13.5 Z" fill="${DOBRA}" stroke="${BORDA}" stroke-width="1" shape-rendering="crispEdges"/>` +
-    `<g fill="${MEL}" shape-rendering="crispEdges"><rect x="6" y="5" width="5" height="2"/><rect x="4" y="8" width="8" height="2"/><rect x="5" y="11" width="3" height="2"/></g>` +
-    `<rect x="9" y="11" width="2" height="2" fill="${TINTA}" shape-rendering="crispEdges"/>`,
+    `<g fill="${MEL}" shape-rendering="crispEdges"><rect x="5" y="5" width="4" height="2"/><rect x="4" y="8" width="8" height="2"/><rect x="4" y="11" width="4" height="2"/></g>` +
+    `<circle cx="10.5" cy="12.5" r="1.5" fill="${TINTA}"/>`,
   16,
 );
 

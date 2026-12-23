@@ -914,3 +914,6 @@ As linhas W29 a W42 do roteiro no Windows; o detalhe está em `documentos/estado
 
 ## Resolvida na R14h, o título da APA é um bloco (23/12/2026)
 - **O título repetido no começo do texto não era um bloco** (parte da A-M12, "tudo como bloco no formato"): agora é um Título 1 com uma marca no arquivo. O detalhe está em `documentos/estado/R14h.md`.
+
+## Substituída na R16, a colmeia que pinga (23/12/2026)
+- **O ícone do programa, com as proporções da R10d e da R10g** (o antigo item 65 de "A conferir no Windows"): o ícone de papel saiu do programa. O ícone novo, um quadrado cor de mel com a colmeia escura, se confere no item 81. Os passos 1 a 4 do item 63, sobre os ícones, o logo e o carregando de antes, foram para o mesmo item.

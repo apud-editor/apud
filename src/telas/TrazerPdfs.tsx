@@ -17,7 +17,7 @@ import type { PedidoDeEndereco } from "../referencias/rede";
 import { lerObraDoPdf } from "../pdf/ler-obra";
 import type { CarregarPdfjs } from "../pdf/leitor";
 import { buscarObrasDosPdfs, type PdfParaLer } from "../pdf/obra-do-pdf";
-import { AbelhaDaEspera } from "../marca/Marca";
+import { MelPingando } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { BuscaInicial } from "./BuscaDeObra";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
@@ -85,7 +85,8 @@ export default function TrazerPdfs({ pdfs, existentes, outras, biblioteca, estil
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pdfs]);
 
-  if (fase.tipo === "lendo") {
+  // Acabou de ler: a lista só entra depois que o mel acaba de pingar (se ele chegou a aparecer).
+  if (fase.tipo === "lendo" || espera.visivel) {
     return (
       <Janela
         titulo="Importar obras"
@@ -97,12 +98,12 @@ export default function TrazerPdfs({ pdfs, existentes, outras, biblioteca, estil
           </Botao>
         }
       >
-        <div className="ob-imp">
+        <div className="ob-imp__espera" role="status">
           {espera.visivel ? (
-            <p className="ob-imp__espera" role="status">
-              <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />
-              {pdfs.length === 1 ? "Lendo o PDF" : `Lendo os PDFs (${fase.prontos} de ${pdfs.length})`}
-            </p>
+            <>
+              <MelPingando altura={64} pronto={espera.pronto} aoTerminar={espera.terminou} />
+              <p>{pdfs.length === 1 ? "Lendo o PDF" : `Lendo os PDFs (${fase.tipo === "lendo" ? fase.prontos : pdfs.length} de ${pdfs.length})`}</p>
+            </>
           ) : null}
         </div>
       </Janela>
