@@ -69,8 +69,8 @@ describe("as repetidas e o filtro", () => {
     expect(titulos(filtrarAsObras(b.obras, { tipo: "sem-trabalho" }, uso, grupos))).toEqual(["Clínica e cuidado em saúde mental", "Clínica e cuidado"]);
     expect(titulos(filtrarAsObras(b.obras, { tipo: "repetidas" }, uso, grupos))).toEqual(["Clínica e cuidado", "Clínica e cuidado em saúde mental"]);
     expect(filtrarAsObras(b.obras, { tipo: "sem-trabalho" }, null, grupos)).toEqual([]);
-    expect(nomeDoFiltro({ tipo: "todas" })).toBe("Trabalho: todos");
-    expect(nomeDoFiltro({ tipo: "trabalho", arquivo: "A.apud", nome: "Artigo" })).toBe("Trabalho: Artigo");
+    expect(nomeDoFiltro({ tipo: "todas" })).toBe("");
+    expect(nomeDoFiltro({ tipo: "trabalho", arquivo: "A.apud", nome: "Artigo" })).toBe("Artigo");
   });
 });
 

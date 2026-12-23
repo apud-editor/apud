@@ -281,6 +281,60 @@
   color: var(--texto-2);
 }
 
+/* R15g: a linha com os botões de renomear e apagar, que só aparecem com o mouse ou o foco nela. */
+.ap-menu__com-acoes {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.ap-menu__acoes-da-linha {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: var(--esp-6);
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  opacity: 0;
+  pointer-events: none;
+}
+.ap-menu__com-acoes:is(:hover, :focus-within, [data-forcar~="hover"]) > .ap-menu__acoes-da-linha {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ap-menu__com-acoes:is(:hover, :focus-within, [data-forcar~="hover"]) > .ap-menu__linha {
+  background: var(--hover);
+  padding-right: 64px;
+}
+.ap-menu__com-acoes:is(:hover, :focus-within) > .ap-menu__linha[data-marcado] {
+  background: var(--hover-marcado);
+}
+.ap-menu__renomear {
+  display: flex;
+  flex: none;
+  padding: var(--esp-2);
+}
+.ap-menu__renomear > * {
+  flex: 1;
+  min-width: 0;
+}
+/* R15g: "só algumas das escolhidas têm": o traço no lugar do ✓. */
+.ap-menu__alguns {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+.ap-menu__alguns::before {
+  content: "";
+  width: 10px;
+  height: 2px;
+  border-radius: var(--canto-redondo);
+  background: var(--texto);
+}
+
 /* Perigosa: só o que apaga ou não tem volta. */
 .ap-menu__linha[data-perigoso],
 .ap-menu__linha[data-perigoso] > .ap-icone {
@@ -505,4 +559,8 @@
 .ap-menu__acao:focus-visible {
   outline: var(--contorno-foco);
   outline-offset: calc(-1 * var(--contorno-foco-folga));
+}
+/* O campo de renomear (R15g) fica rente à lista, que corta o que passa: o contorno do foco vai por dentro. */
+.ap-menu__renomear > .ap-menu__outro-campo:focus-visible {
+  outline-offset: -1px;
 }

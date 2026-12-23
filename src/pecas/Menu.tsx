@@ -44,7 +44,13 @@ export type ItemDoMenu =
       detalheEmLinhas?: boolean;
       /** Uma escolha entre várias: `true` é a linha marcada (fundo `marcado`, letra em `destaque`, peso 600, com o ✓ à
        * direita); `false` é uma das outras. Sem isto, a linha é uma ação. */
-      marcado?: boolean;
+      marcado?: boolean | "mixed";
+      /** A escolha não fecha o menu (as etiquetas, R15g: um clique põe ou tira). */
+      manterAberto?: boolean;
+      /** R15g: o botão do fim da linha que troca o nome no lugar (e o F2). */
+      renomear?: (nome: string) => void;
+      /** R15g: o botão do fim da linha que apaga (e o Delete). */
+      apagar?: () => void;
       /** Nas listas que abrem no texto (o "@", o "#" e a "/"): a linha onde a seta do teclado está. Só pinta a linha; o ✓ é
        * do `marcado` ("é este", R14c). Com isto, é esta linha que o leitor de tela anuncia como escolhida. */
       naSeta?: boolean;
@@ -118,7 +124,14 @@ export type PropsDoMenu = {
   /** A altura máxima do cartão, em px (uma lista comprida rola por dentro; R8c). Sem isto, vai até onde a janela dá. */
   alturaMaxima?: number;
   /** A busca no alto (opcional), com o foco ao abrir. */
-  busca?: { rotulo: string; dica?: string; /** Sem nenhuma linha com o que se escreveu; antes de escrever, nada é dito (R15e). */ semNada?: string };
+  busca?: {
+    rotulo: string;
+    dica?: string;
+    /** Sem nenhuma linha com o que se escreveu; antes de escrever, nada é dito (R15e). */
+    semNada?: string;
+    /** A linha que depende do que se escreveu ("Criar “nome”"; R15g), depois das outras. Escolhê-la limpa a busca. */
+    criar?: (texto: string) => ItemDoMenu | null;
+  };
   /** `lista` é o menu do campo com lista: o foco fica no campo, e o ↓ do campo entra na lista (ver Campo.tsx). */
   papel?: "menu" | "lista";
   /** Quem recebe o foco ao fechar. Sem isto, o que tinha o foco quando o menu abriu. */
@@ -198,7 +211,11 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
   const [erroDoOutro, setErroDoOutro] = useState<string | null>(fileira?.outro?.inicial?.erro ?? null);
   const caixa = useRef<HTMLDivElement>(null);
   const [texto, setTexto] = useState("");
-  const visiveis = useMemo(() => filtrarItens(itens.filter((i) => i.tipo !== "item" || !i.noPe), texto), [itens, texto]);
+  const filtrados = useMemo(() => filtrarItens(itens.filter((i) => i.tipo !== "item" || !i.noPe), texto), [itens, texto]);
+  const criar = texto.trim() ? (busca?.criar?.(texto) ?? null) : null;
+  const visiveis = criar ? [...filtrados, criar] : filtrados;
+  const [renomeando, setRenomeando] = useState<string | null>(null);
+  const focarABusca = () => caixa.current?.querySelector<HTMLElement>(".ap-menu__busca input")?.focus();
   const noPe = itens.filter((i) => i.tipo === "item" && i.noPe);
 
   useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !alcance, alturaMaxima, parada: emPalco });
@@ -237,6 +254,19 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
     const l = linhas();
     const nasLinhas = l.indexOf(alvo);
     const naBusca = alvo.tagName === "INPUT";
+    if (nasLinhas >= 0 && (e.key === "F2" || e.key === "Delete")) {
+      const item = visiveis.find((i) => i.id === alvo.dataset.item);
+      if (item?.tipo === "item") {
+        const acao = e.key === "F2" ? item.renomear : item.apagar;
+        if (acao) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.key === "F2") setRenomeando(item.id);
+          else apagarLinha(item);
+        }
+      }
+      return;
+    }
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -307,8 +337,23 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
     }
   };
 
+  /** A linha some: o foco vai antes para a busca (ou a primeira linha), para não se perder. */
+  const apagarLinha = (it: Extract<ItemDoMenu, { tipo: "item" }>) => {
+    if (busca) focarABusca();
+    else linhas().find((l) => l.dataset.item !== it.id)?.focus();
+    it.apagar?.();
+  };
+
   const escolher = (it: Extract<ItemDoMenu, { tipo: "item" }>) => {
     if (it.desativado) return;
+    if (it.manterAberto) {
+      it.aoEscolher();
+      if (criar && it.id === criar.id) {
+        setTexto("");
+        focarABusca();
+      }
+      return;
+    }
     if (escolhaNoTexto) {
       it.aoEscolher();
       fechar(false);
@@ -330,11 +375,30 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
         </div>
       );
     const papelDaLinha = painel ? undefined : papel === "lista" ? "option" : it.marcado !== undefined ? (it.chave ? "menuitemcheckbox" : "menuitemradio") : "menuitem";
-    return (
+    if (renomeando === it.id && it.renomear)
+      return (
+        <RenomearALinha
+          key={it.id}
+          rotulo={`Novo nome de ${it.rotulo}`}
+          inicial={it.rotulo}
+          aoSalvar={(nome) => {
+            setRenomeando(null);
+            focarABusca();
+            it.renomear!(nome);
+          }}
+          aoCancelar={() => {
+            setRenomeando(null);
+            setTimeout(() => linhas().find((l) => l.dataset.item === it.id)?.focus());
+          }}
+        />
+      );
+    const temAcoes = !!(it.renomear || it.apagar);
+    const linhaEmSi = (
       <button
         key={it.id}
         type="button"
         data-linha
+        data-item={it.id}
         id={id ? `${id}-${it.id}` : undefined}
         className="ap-menu__linha"
         role={papelDaLinha}
@@ -342,9 +406,9 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
         aria-pressed={painel && it.marcado !== undefined ? it.marcado : undefined}
         aria-selected={papel === "lista" ? !!(it.naSeta ?? it.marcado) : undefined}
         aria-disabled={it.desativado || undefined}
-        aria-keyshortcuts={it.atalho}
+        aria-keyshortcuts={temAcoes ? [it.renomear ? "F2" : "", it.apagar ? "Delete" : ""].filter(Boolean).join(" ") : it.atalho}
         data-dica={it.dica}
-        data-marcado={it.marcado ? "" : undefined}
+        data-marcado={it.marcado === true ? "" : undefined}
         data-na-seta={it.naSeta ? "" : undefined}
         data-fora-da-seta={it.naSeta === false ? "" : undefined}
         data-perigoso={it.perigoso ? "" : undefined}
@@ -390,8 +454,18 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
           </span>
         ) : null}
         {it.irAte ? <span className="ap-menu__ir-ate">{it.estado ? "Ir até" : "ir até"}</span> : it.atalho ? <span className="ap-menu__atalho">{it.atalho}</span> : null}
-        {it.marcado ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
+        {it.marcado === "mixed" ? <span className="ap-menu__alguns" aria-hidden="true" /> : it.marcado ? <Icone nome="marcado" tamanho={18} className="ap-menu__marca" /> : null}
       </button>
+    );
+    if (!temAcoes) return linhaEmSi;
+    return (
+      <div key={it.id} className="ap-menu__com-acoes" role="none">
+        {linhaEmSi}
+        <span className="ap-menu__acoes-da-linha" role="none">
+          {it.renomear ? <BotaoDeIcone nome={`Renomear ${it.rotulo}`} data-dica="Renomear (F2)" icone="renomear" altura={24} tabIndex={-1} onClick={() => setRenomeando(it.id)} /> : null}
+          {it.apagar ? <BotaoDeIcone nome={`Apagar ${it.rotulo}`} data-dica="Apagar (Delete)" icone="apagar" altura={24} perigoso tabIndex={-1} onClick={() => apagarLinha(it)} /> : null}
+        </span>
+      </div>
     );
   };
 
@@ -467,6 +541,44 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
   );
 
   return emPalco || typeof document === "undefined" ? conteudo : createPortal(conteudo, document.body);
+}
+
+/** A linha que virou campo, para trocar o nome no lugar (R15g): Enter salva, Esc cancela, sair do campo cancela. */
+function RenomearALinha({ rotulo, inicial, aoSalvar, aoCancelar }: { rotulo: string; inicial: string; aoSalvar: (nome: string) => void; aoCancelar: () => void }) {
+  const [texto, setTexto] = useState(inicial);
+  const campo = useRef<HTMLInputElement>(null);
+  const feito = useRef(false);
+  useEffect(() => {
+    campo.current?.focus();
+    campo.current?.select();
+  }, []);
+  return (
+    <span className="ap-menu__renomear">
+      <input
+        ref={campo}
+        className="ap-menu__outro-campo"
+        aria-label={rotulo}
+        value={texto}
+        maxLength={40}
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={() => {
+          if (!feito.current) aoCancelar();
+        }}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            feito.current = true;
+            aoSalvar(texto);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            feito.current = true;
+            aoCancelar();
+          }
+        }}
+      />
+    </span>
+  );
 }
 
 /** A linha da lista que entra no Tab do painel: a marcada, ou a primeira que se escolhe. */

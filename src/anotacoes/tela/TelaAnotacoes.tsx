@@ -18,6 +18,7 @@ import { ligarAUmaObra, nomeDaObra } from "../mudancas";
 import { alvoDoDono, donoDoTrabalho, esquecerOErroAvisado, FONTES, useAvisoDeNaoGravar, useDadosDasAnotacoes, type Fontes } from "./dados";
 import { ListaDePaginas } from "./ListaDePaginas";
 import { chaveDoAlvo, comAno, gruposDaLista, linhasDosGrupos, nomeDaPagina, type Alvo } from "./lista";
+import type { FiltroDasAnotacoes } from "./menus";
 import { NaoAbriu } from "./NaoAbriu";
 import { ObraNaJanela } from "./ObraNaJanela";
 import { PaginaAberta, type ControleDaPagina } from "./PaginaAberta";
@@ -33,6 +34,8 @@ interface Props {
   aoAbrirTrabalho: (arquivo: string) => void;
   /** Abre a Biblioteca com a obra já aberta; `nome` é o da página, para o "Voltar a…". */
   aoVerNaBiblioteca: (obra: string, nome: string) => void;
+  /** Abre a Biblioteca filtrada pela etiqueta: "3 obras sem anotações" (R15g). */
+  aoVerAEtiqueta?: (etiqueta: string) => void;
   /** Há uma página na tela: a barra de estado dela toma o lugar do pé da tela. */
   aoTerPagina?: (tem: boolean) => void;
   /** Só os testes trocam. */
@@ -60,7 +63,7 @@ export function esquecerAUltimaPagina() {
   esquecerOErroAvisado();
 }
 
-export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerNaBiblioteca, aoTerPagina, guarda = armazenamento }: Props) {
+export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerNaBiblioteca, aoVerAEtiqueta, aoTerPagina, guarda = armazenamento }: Props) {
   const dados = useDadosDasAnotacoes(fontes);
   const { loja, estado, anotacoes, problemas, biblioteca } = dados;
   const [aberta, setAberta] = useState<Aberta | null>(null);
@@ -72,7 +75,7 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
     setPedidoPorAtender(pedido ?? null);
   }
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<FiltroDasAnotacoes>(null);
   const [janela, setJanela] = useState<{ codigo?: string } | null>(null);
   const pagina = useRef<ControleDaPagina>(null);
 
@@ -272,6 +275,7 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
             aoBuscar={setBusca}
             filtro={filtro}
             aoFiltrar={setFiltro}
+            {...(aoVerAEtiqueta ? { aoVerAEtiqueta } : {})}
             aoAbrir={(a) => chaveDoAlvo(a) !== chaveDoAlvo(alvo) && abrir(a)}
             aoNovaPagina={abrirDono}
             aoNovaObra={() => setJanela({})}

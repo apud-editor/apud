@@ -1,15 +1,16 @@
 // A lista à esquerda da aba Anotações (R15c): a busca, "Nova página", "Filtrar" e os grupos. Cada obra aparece uma vez só, e nunca
 // dentro de um trabalho.
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import Icone from "../../pecas/Icone";
 import { Menu } from "../../pecas/Menu";
 import type { DonoDaPagina } from "../modelo";
 import type { DadosDasAnotacoes } from "./dados";
-import { gruposDaLista, linhasDosGrupos, trabalhosDoFiltro, type Alvo, type LinhaDaLista } from "./lista";
-import { itensDeNovaPagina, itensDoFiltro } from "./menus";
+import { gruposDaLista, linhasDosGrupos, obrasSemPagina, trabalhosDoFiltro, type Alvo, type LinhaDaLista } from "./lista";
+import { useEtiquetas } from "./MenuDeEtiquetas";
+import { etiquetasDoFiltro, itensDeNovaPagina, itensDoFiltro, type FiltroDasAnotacoes } from "./menus";
 
 interface Props {
   dados: DadosDasAnotacoes;
@@ -19,20 +20,31 @@ interface Props {
   nova: DonoDaPagina | null;
   busca: string;
   aoBuscar: (busca: string) => void;
-  filtro: string | null;
-  aoFiltrar: (arquivo: string | null) => void;
+  filtro: FiltroDasAnotacoes;
+  aoFiltrar: (filtro: FiltroDasAnotacoes) => void;
+  /** "3 obras sem anotações": a Biblioteca filtrada por essa etiqueta. */
+  aoVerAEtiqueta?: (etiqueta: string) => void;
   aoAbrir: (alvo: Alvo) => void;
   aoNovaPagina: (dono: DonoDaPagina) => void;
   aoNovaObra: () => void;
 }
 
-export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, aoFiltrar, aoAbrir, aoNovaPagina, aoNovaObra }: Props) {
+export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, aoFiltrar, aoVerAEtiqueta, aoAbrir, aoNovaPagina, aoNovaObra }: Props) {
   const [vez, setVez] = useState<string | null>(null);
   const [filtrando, setFiltrando] = useState(false);
   const botaoDoFiltro = useRef<HTMLButtonElement>(null);
-  const grupos = gruposDaLista(dados, { busca, filtro, nova });
+  const asEtiquetas = useEtiquetas(dados.loja);
+  const etiquetas = etiquetasDoFiltro(dados, asEtiquetas);
+  const daEtiqueta = filtro?.tipo === "etiqueta" ? etiquetas.find((e) => e.codigo === filtro.codigo) : undefined;
+  // A etiqueta apagada (ou tirada da última obra) leva o filtro com ela.
+  const sumiu = filtro?.tipo === "etiqueta" && asEtiquetas?.tipo === "pronta" && !!dados.biblioteca && !daEtiqueta;
+  useEffect(() => {
+    if (sumiu) aoFiltrar(null);
+  }, [sumiu, aoFiltrar]);
+  const grupos = gruposDaLista(dados, { busca, nova, filtro: filtro?.tipo === "trabalho" ? filtro.arquivo : null, daEtiqueta: daEtiqueta?.obras ?? null });
   const linhas = linhasDosGrupos(grupos);
-  const filtrado = filtro === null ? undefined : dados.trabalhos?.find((t) => t.arquivo === filtro);
+  const semPagina = daEtiqueta && !busca.trim() ? obrasSemPagina(dados, daEtiqueta.obras) : 0;
+  const nomeDoFiltro = filtro?.tipo === "trabalho" ? (dados.trabalhos?.find((t) => t.arquivo === filtro.arquivo)?.trabalho?.nome ?? "Trabalho") : (daEtiqueta?.nome ?? "Etiqueta");
   // A lista é uma parada do Tab: a linha da vez, a aberta ou a primeira.
   const naVez = [vez, aberta].find((c) => c && linhas.some((l) => l.chave === c)) ?? linhas[0]?.chave;
 
@@ -70,14 +82,14 @@ export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, a
         <div className="an-lista__botoes">
           <NovaPagina dados={dados} aoAbrir={aoNovaPagina} aoNovaObra={aoNovaObra} />
           <span className="an-lista__resto" />
-          {dados.anotacoes.size && trabalhosDoFiltro(dados).length ? (
+          {dados.anotacoes.size && (etiquetas.length || trabalhosDoFiltro(dados).length) ? (
             <BotaoDeIcone ref={botaoDoFiltro} nome="Filtrar" icone="filtrar" aria-haspopup="menu" aria-expanded={filtrando} ligado={filtrando || filtro !== null} onClick={() => setFiltrando((f) => !f)} />
           ) : null}
-          {filtrando ? <Menu rotulo="Filtrar" itens={itensDoFiltro(dados, filtro, aoFiltrar)} ancora={botaoDoFiltro} largura={280} alturaMaxima={420} aoFechar={() => setFiltrando(false)} /> : null}
+          {filtrando ? <Menu rotulo="Filtrar" itens={itensDoFiltro(dados, asEtiquetas, filtro, aoFiltrar)} ancora={botaoDoFiltro} largura={280} alturaMaxima={420} aoFechar={() => setFiltrando(false)} /> : null}
         </div>
         {filtro !== null ? (
-          <button type="button" className="an-lista__filtro" data-dica="Tirar o filtro" aria-label={`Tirar o filtro ${filtrado?.trabalho?.nome ?? ""}`} onClick={() => aoFiltrar(null)}>
-            <span>{filtrado?.trabalho?.nome ?? "Trabalho"}</span>
+          <button type="button" className="an-lista__filtro" data-dica="Tirar o filtro" aria-label={`Tirar o filtro ${nomeDoFiltro}`} onClick={() => aoFiltrar(null)}>
+            <span>{nomeDoFiltro}</span>
             <Icone nome="fechar" tamanho={18} />
           </button>
         ) : null}
@@ -87,7 +99,14 @@ export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, a
         {grupo("Trabalhos", grupos.trabalhos)}
         {grupo("Sem obra", grupos.semObra)}
         {grupos.problemas.length ? <ul className="an-lista__problemas">{grupos.problemas.map(linha)}</ul> : null}
-        {linhas.length ? null : <p className="an-lista__nada">{busca.trim() ? "Nenhuma página com essa busca" : filtro !== null ? "Nenhuma página neste filtro" : ""}</p>}
+        {linhas.length || semPagina ? null : <p className="an-lista__nada">{busca.trim() ? "Nenhuma página com essa busca" : filtro?.tipo === "etiqueta" ? "Nenhuma página com esta etiqueta" : filtro ? "Nenhuma página neste filtro" : ""}</p>}
+        {semPagina && filtro?.tipo === "etiqueta" ? (
+          <p className="an-lista__sem">
+            <button type="button" className="an-ligacao" onClick={() => aoVerAEtiqueta?.(filtro.codigo)}>
+              {semPagina === 1 ? "1 obra sem anotações" : `${semPagina} obras sem anotações`}
+            </button>
+          </p>
+        ) : null}
       </div>
     </nav>
   );

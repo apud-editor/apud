@@ -173,16 +173,19 @@ export interface OpcoesDaLista {
   busca?: string;
   /** O arquivo do trabalho do filtro. */
   filtro?: string | null;
+  /** As obras da etiqueta do filtro (R15g): só as páginas delas. */
+  daEtiqueta?: readonly string[] | null;
   /** A página que está aberta e ainda não nasceu. */
   nova?: DonoDaPagina | null;
 }
 
-export function gruposDaLista(d: DadosDaLista, { busca = "", filtro = null, nova = null }: OpcoesDaLista = {}): GruposDaLista {
+export function gruposDaLista(d: DadosDaLista, { busca = "", filtro = null, daEtiqueta = null, nova = null }: OpcoesDaLista = {}): GruposDaLista {
   const { anotacoes, problemas, biblioteca, trabalhos, chamar } = d;
   const deHoje = codigoDeHoje(biblioteca);
   const palavras = palavrasDaBusca(busca);
   const doFiltro = filtro === null ? null : new Set(obrasAnotadasDoTrabalho(d, filtro).map((o) => o.pagina.codigo));
   const g: GruposDaLista = { obras: [], trabalhos: [], semObra: [], problemas: [] };
+  const comEtiqueta = daEtiqueta && new Set(daEtiqueta.map(deHoje));
 
   const por = (dono: DonoDaPagina, alvo: Alvo, pagina?: PaginaDeAnotacoes) => {
     const chave = chaveDoAlvo(alvo, deHoje);
@@ -208,6 +211,8 @@ export function gruposDaLista(d: DadosDaLista, { busca = "", filtro = null, nova
       nome = linha.nome;
       if (pagina && filtro !== null) return;
     }
+    // Página de trabalho e página sem obra não têm etiqueta.
+    if (pagina && comEtiqueta && !(dono.tipo === "obra" && comEtiqueta.has(deHoje(dono.obra.codigo)))) return;
     // A que acabou de ser escolhida fica à vista, mesmo com uma busca ou um filtro que não a acham.
     if (pagina && palavras.length && !temTudo(`${simplificar(nome)}\n${escrito(pagina)}`, palavras)) return;
     grupo.push(linha);
@@ -215,7 +220,7 @@ export function gruposDaLista(d: DadosDaLista, { busca = "", filtro = null, nova
   for (const p of anotacoes.values()) por(p.dono, { tipo: "pagina", codigo: p.codigo }, p);
   if (nova) por(nova, { tipo: "nova", dono: nova });
 
-  for (const p of filtro === null ? problemas : []) {
+  for (const p of filtro === null && !daEtiqueta ? problemas : []) {
     const obra = p.obra !== undefined && biblioteca ? obraDaBiblioteca(biblioteca, deHoje(p.obra)) : undefined;
     const o = obra && chamar(obraDaAnotacao(obra));
     const linha: LinhaDaLista = { chave: `x ${p.arquivo}`, alvo: { tipo: "problema", arquivo: p.arquivo }, ...(o ? { nome: o.nome, ano: o.ano, embaixo: o.embaixo } : { nome: "Página que não abriu" }) };
@@ -268,6 +273,13 @@ export function trabalhosDoFiltro(d: DadosDaLista): Array<{ arquivo: string; nom
   return (d.trabalhos ?? [])
     .flatMap((t) => (t.trabalho ? [{ arquivo: t.arquivo, nome: t.trabalho.nome, obras: obrasAnotadasDoTrabalho(d, t.arquivo).length }] : []))
     .sort((x, y) => porNome(x.nome, y.nome));
+}
+
+/** As obras com a etiqueta que ainda não têm página: a linha "3 obras sem anotações" (R15g). */
+export function obrasSemPagina(d: DadosDaLista, daEtiqueta: readonly string[]): number {
+  const semPagina = new Set(quemNaoTemPagina(d).obras.map((o) => o.codigo));
+  const deHoje = codigoDeHoje(d.biblioteca);
+  return new Set(daEtiqueta.map(deHoje).filter((c) => semPagina.has(c))).size;
 }
 
 // ---- "Nova página" ---------------------------------------------------------------------------------------------------
