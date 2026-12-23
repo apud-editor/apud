@@ -9,7 +9,7 @@
 // A abelha nunca encosta no pingo, só há uma por vez, e o mel nunca desce direto da linha. Os desenhos e as curvas são os do kit
 // (desenho.ts, mel.ts); aqui só há o caminho da volta e os tempos.
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { semMovimento } from "../tema/movimento";
 import { LINHAS_DO_FAVO, SEGUNDA_LINHA_SEM_PINGO } from "./desenho";
 import { quadrosDoMel } from "./Marca";
@@ -54,15 +54,17 @@ export function quadrosDaVolta(espaco = Infinity): Keyframe[] {
   return CAMINHO_DA_VOLTA.map(([offset, x, y]) => ({ offset, translate: `${Math.round(x * cabe * 10) / 10}px ${y}px`, easing: "cubic-bezier(.4,.05,.3,1)" }));
 }
 
-/** A colmeia e a abelha. `ate`: o que vem depois do lugar por onde a abelha volta ("Desfazer"). */
-export function MarcaDoPopUp({ momento, ate }: { momento: MomentoDaMarca; ate?: RefObject<HTMLElement | null> }) {
+/** A colmeia e a abelha. `ate`: o que vem depois do lugar por onde a abelha volta ("Desfazer"), na mesma pastilha. É um seletor, e
+ * não um `ref`: o de quem vem depois dela na página ainda está vazio quando ela começa a voltar. */
+export function MarcaDoPopUp({ momento, ate }: { momento: MomentoDaMarca; ate?: string }) {
   const linha = useRef<SVGPathElement>(null);
   const abelha = useRef<SVGCircleElement>(null);
   useLayoutEffect(() => {
     if (momento !== "volta" || semMovimento()) return;
     const [l, a] = [linha.current, abelha.current];
     if (!l || !a || typeof l.animate !== "function") return;
-    const espaco = ate?.current ? ate.current.getBoundingClientRect().left - a.ownerSVGElement!.getBoundingClientRect().left : undefined;
+    const fim = ate && a.closest("[data-pega]")?.querySelector(ate);
+    const espaco = fim ? fim.getBoundingClientRect().left - a.ownerSVGElement!.getBoundingClientRect().left : undefined;
     const reta = `path("${SEGUNDA_LINHA_SEM_PINGO}")`;
     const andam = [
       l.animate(quadrosDoMel(melRecolhendo), { duration: VOLTA.recolheu, fill: "forwards" }),

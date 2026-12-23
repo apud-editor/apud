@@ -14,25 +14,10 @@ import { comparavel, formaDosNomesEscritos, nomesDoAutor, type FormaDoNomeComple
 import { chaveDaObra, designacaoNoFim, designacoesNoTexto } from "./pelo-numero";
 import { buscarReferencias, ordenarParaGaveta, palavrasDaBusca, simplificar } from "../referencias/lista";
 import { identificadorNoTexto } from "../referencias/buscaDeObra";
-import { formularioNovo, formularioParaCitacao, obraVazia, TEMPO, type ObraNoFormulario } from "./janela";
+import { formularioNovo, formularioParaCitacao, obraVazia, type ObraNoFormulario } from "./janela";
+import { localizadorDoTexto, TEMPO } from "./localizador";
 
-// ---------------------------------------------------------------------------
-// Localizador escrito à mão: "p. 15", "15", "pp. 15-16", "cap. 3", "1:56"
-
-/** Lê o que veio depois da vírgula. Devolve null se não parecer um localizador. */
-export function localizadorDoTexto(texto: string): Localizador | null {
-  const t = texto.trim().replace(/[,;]+$/, "").trim();
-  if (!t) return null;
-  if (TEMPO.test(t)) return { tipo: "outro", rotulo: "", valor: t };
-  const pagina = t.match(/^(?:pp?\.?\s*)?(\d+(?:\s*[-–]\s*\d+)?)$/i);
-  if (pagina) return { tipo: "pagina", valor: pagina[1].replace(/\s*[-–]\s*/, "-") };
-  const outro = t.match(/^(\p{L}+\.?|§)\s*(\d\S*)$/u);
-  if (outro) {
-    const rotulo = outro[1] === "§" || outro[1].endsWith(".") ? outro[1] : `${outro[1]}.`;
-    return { tipo: "outro", rotulo, valor: outro[2] };
-  }
-  return null;
-}
+export { localizadorDoTexto };
 
 function obraNoFormulario(referencia: string, l?: Localizador, grifo = false, traducao = false, depois = ""): ObraNoFormulario {
   const base = { ...obraVazia(), referencia, grifo, traducao, depois };

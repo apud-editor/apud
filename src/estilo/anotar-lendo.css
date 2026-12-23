@@ -6,7 +6,6 @@ html.al-janela body {
   background: transparent;
 }
 .al-raiz {
-  --al-pastilha: 38px;
   position: absolute;
   inset: 0;
   color: var(--texto);
@@ -37,14 +36,19 @@ html.al-janela body {
   bottom: 0;
 }
 .al-caixa[data-pastilha] {
-  /* A metade da altura, e não um canto sem fim: assim o canto também cresce aos poucos. */
-  border-radius: calc(var(--al-pastilha) / 2);
+  border-radius: var(--canto-redondo);
 }
 :where(html:not([data-movimento="reduzido"])) .al-caixa {
   transition:
     width var(--tempo-gaveta) var(--curva),
+    height var(--tempo-gaveta) var(--curva);
+}
+/* Ao encolher, o canto só fica redondo quando ele já tem a altura da pastilha. */
+:where(html:not([data-movimento="reduzido"])) .al-caixa[data-pastilha] {
+  transition:
+    width var(--tempo-gaveta) var(--curva),
     height var(--tempo-gaveta) var(--curva),
-    border-radius var(--tempo-gaveta) var(--curva);
+    border-radius 0s var(--tempo-gaveta);
 }
 .al-dentro {
   width: max-content;
@@ -55,7 +59,7 @@ html.al-janela body {
 .al-pastilha {
   display: flex;
   align-items: center;
-  height: calc(var(--al-pastilha) - 2px);
+  height: 36px;
   max-width: 300px;
   touch-action: none;
 }
@@ -72,9 +76,11 @@ html.al-janela body {
   color: inherit;
   font: inherit;
   white-space: nowrap;
+  outline: none;
   cursor: default;
 }
-.al-pastilha__abrir:focus-visible {
+/* Logo depois de salvar, o contorno do teclado não aparece: ele brigaria com a volta da abelha. O Tab vai para "Desfazer". */
+.al-pastilha:not([data-aviso]) .al-pastilha__abrir:focus-visible {
   outline: var(--contorno-foco);
   outline-offset: -3px;
 }

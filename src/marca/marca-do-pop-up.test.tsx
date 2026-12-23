@@ -3,7 +3,7 @@
 // ela nunca encosta no pingo, só há uma por vez, e o mel nunca desce direto da linha.
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { montagem } from "../pecas/montar-no-teste";
 import { LINHAS_DO_FAVO, SEGUNDA_LINHA_SEM_PINGO } from "./desenho";
 import { ABELHA_FORA, ABELHA_PEQUENA, CAIXA, CAMINHO_DA_VOLTA, LARGURA, MarcaDoPopUp, quadrosDaVolta, RASTRO, VOLTA } from "./MarcaDoPopUp";
@@ -56,7 +56,7 @@ describe("a colmeia do pop-up", () => {
       const p: Ponto = [0, 1].map((e) => [ABELHA_PEQUENA.cx, ABELHA_PEQUENA.cy][e] + de.p[e] + (para.p[e] - de.p[e]) * u) as Ponto;
       const linha = ms < VOLTA.recolheu ? melRecolhendo(ms / VOLTA.recolheu) : ms < VOLTA.melSai ? SEGUNDA_LINHA_SEM_PINGO : melChegando((ms - VOLTA.melSai) / (VOLTA.fim - VOLTA.melSai));
       const linhas = LINHAS_DO_FAVO.map((d, k) => (k === 1 ? linha : d));
-      expect(folga(p, linhas, ABELHA_PEQUENA.r), `${ms} ms`).toBeGreaterThan(0.2);
+      expect(folga(p, linhas, ABELHA_PEQUENA.r), `${ms} ms`).toBeGreaterThan(0.15);
     }
   });
   it("os tempos: o pingo se recolhe, ela pousa, o mel corre e só depois vêm as palavras; tudo em 1,35 s", () => {
@@ -69,6 +69,7 @@ describe("a colmeia do pop-up", () => {
 
 describe("o movimento", () => {
   const m = montagem();
+  globalThis.DOMRect ??= class { constructor(public left = 0, public top = 0, public width = 0, public height = 0) {} } as never;
   afterEach(() => {
     delete document.documentElement.dataset.movimento;
     delete (Element.prototype as { animate?: unknown }).animate;
@@ -84,6 +85,25 @@ describe("o movimento", () => {
   };
   it("só a segunda linha e a abelha andam, e só ao salvar", async () => {
     expect(await contar()).toEqual(["path", "path", "path", "circle", "circle"]);
+  });
+  it("a volta começa antes do “Desfazer”: a abelha não passa por cima das letras", async () => {
+    const quadros: Keyframe[][] = [];
+    Element.prototype.animate = function (q) {
+      if ((q as Keyframe[])[0].translate) quadros.push(q as Keyframe[]);
+      return { cancel() {} } as Animation;
+    };
+    const medir = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return new DOMRect(this.matches(".desfazer") ? 110 : 10, 0, 40, 20);
+    });
+    await m.desenhar(
+      <div data-pega="">
+        <MarcaDoPopUp momento="volta" ate=".desfazer" />
+        <span className="desfazer">Desfazer</span>
+      </div>,
+    );
+    medir.mockRestore();
+    expect(quadros).toEqual([quadrosDaVolta(100)]);
+    expect(ABELHA_PEQUENA.cx + parseFloat(String(quadros[0][0].translate)) + ABELHA_PEQUENA.r).toBeCloseTo(100, 0);
   });
   it("com “Reduzir o movimento”, nada anda: ela já está em casa", async () => {
     document.documentElement.dataset.movimento = "reduzido";

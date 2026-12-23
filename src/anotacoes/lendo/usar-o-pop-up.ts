@@ -2,7 +2,7 @@
 // desfazer e descartar. Ele não grava anotações: manda à janela principal e espera a resposta (conversa.ts).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { lerLocalizador, textoDoLocalizador } from "../../citacoes/leve";
+import { lerLocalizador, textoDoLocalizador } from "../../citacoes/localizador";
 import type { Localizador } from "../../documento/referencias";
 import { novoCodigo, type TextoDaAnotacao } from "../modelo";
 import { abrirOCorreio, chaveDoAlvo, type Abertura, type AlvoDoPopUp, type AnotacaoMandada, type Canal, type Correio, type Ficha, type ListaDaTroca, type TrabalhoDoPopUp } from "./conversa";

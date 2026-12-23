@@ -29,7 +29,7 @@ function carrega(entrada: string): string[] {
   return [...vistos].map((x) => relative(raiz, x).replaceAll("\\", "/"));
 }
 
-const PROIBIDOS = /^(App|main)\.tsx$|^anotacoes\/(guardada|mudancas|arquivo)\.ts$|^anotacoes\/lendo\/(principal|quem-atende)\.ts$|^arquivos\/armazenamento|^biblioteca\/guardada|^atualizacao\/|sair|pedido-de-abrir|^telas\/|^typst|^conversor\//;
+const PROIBIDOS = /^(App|main)\.tsx$|^anotacoes\/(guardada|mudancas|arquivo)\.ts$|^anotacoes\/lendo\/(principal|quem-atende)\.ts$|^arquivos\/armazenamento|^biblioteca\/guardada|^atualizacao\/|sair|pedido-de-abrir|^telas\/|^typst|^conversor\/|^citacoes\/(leve|motor|montagem)\.ts$/;
 
 describe("a entrada do pop-up", () => {
   it("não traz o que abre, grava, vigia o fechar, atualiza ou ouve o duplo clique", () => {

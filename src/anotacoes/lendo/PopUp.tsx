@@ -34,7 +34,6 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   const { acoes, foco, alvo, ficha, r, tambem, aberto, seguro, vendo, aviso } = e;
   const algo = temAlgo(r);
   const caixa = useRef<HTMLDivElement>(null);
-  const botaoDesfazer = useRef<HTMLSpanElement>(null);
   const campo = useRef<CampoEmMaos>(null);
   const comentario = useRef<CampoEmMaos>(null);
   const nome = ficha?.nome ?? (alvo?.tipo === "trabalho" ? alvo.trabalho.nome : alvo ? "" : "Anotar lendo");
@@ -206,12 +205,12 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
         {!aberto ? (
           <div className="al-pastilha" data-pega="" data-aviso={aviso?.tipo}>
             <button type="button" className="al-pastilha__abrir" aria-label={aviso ? `${aviso.texto}. Anotar de novo` : `Anotar: ${nome}${algo ? ", não salva" : ""}`} aria-expanded={false} onClick={() => acoes.abrir("campo")}>
-              <MarcaDoPopUp key={aviso?.rascunho.codigo ?? "parada"} momento={momento} ate={botaoDesfazer} />
+              <MarcaDoPopUp key={aviso?.rascunho.codigo ?? "parada"} momento={momento} ate=".al-pastilha__desfazer" />
               <span className="al-pastilha__nome">{aviso?.texto ?? nome}</span>
               {!aviso && algo ? <span className="al-pastilha__resto">· não salva</span> : null}
             </button>
             {aviso ? (
-              <span ref={botaoDesfazer} className="al-pastilha__desfazer" data-nao-abre="">
+              <span className="al-pastilha__desfazer" data-nao-abre="">
                 <Botao variante="quieto" altura={28} onClick={desfazer}>
                   Desfazer
                 </Botao>

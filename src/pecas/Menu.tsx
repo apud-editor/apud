@@ -118,7 +118,7 @@ export type PropsDoMenu = {
   /** A altura máxima do cartão, em px (uma lista comprida rola por dentro; R8c). Sem isto, vai até onde a janela dá. */
   alturaMaxima?: number;
   /** A busca no alto (opcional), com o foco ao abrir. */
-  busca?: { rotulo: string; dica?: string; /** Sem nenhuma linha com o que se escreveu (R15e). */ semNada?: string };
+  busca?: { rotulo: string; dica?: string; /** Sem nenhuma linha com o que se escreveu; antes de escrever, nada é dito (R15e). */ semNada?: string };
   /** `lista` é o menu do campo com lista: o foco fica no campo, e o ↓ do campo entra na lista (ver Campo.tsx). */
   papel?: "menu" | "lista";
   /** Quem recebe o foco ao fechar. Sem isto, o que tinha o foco quando o menu abriu. */
@@ -435,7 +435,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
       ) : null}
       {painel && itens.length === 0 ? null : (
       <div className="ap-menu__lista" role={painel ? "group" : papel === "lista" ? "listbox" : "menu"} id={painel ? undefined : id} aria-label={rotulo}>
-        {visiveis.length === 0 ? (
+        {visiveis.length === 0 && (texto.trim() || !busca?.semNada) ? (
           <div className="ap-menu__nada" role="presentation">
             {busca?.semNada ?? "Nada encontrado"}
           </div>

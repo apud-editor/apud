@@ -94,6 +94,15 @@ describe("menus do cabeçalho", () => {
     expect(exportar).toMatchObject({ tipo: "acao", desativado: true, rotulo: "Exportar…", atalho: "Alt+X" });
   });
 
+  it("R15e: “Anotar lendo” fica no menu Referências, e só no trabalho", () => {
+    const aoAnotarLendo = vi.fn();
+    const item = menu("referencias", { aoAnotarLendo }).itens.find((i) => i.id === "anotar-lendo");
+    expect(item).toMatchObject({ rotulo: "Anotar lendo" });
+    (item as { aoEscolher: () => void }).aoEscolher();
+    expect(aoAnotarLendo).toHaveBeenCalledTimes(1);
+    expect(menu("referencias").itens.map((i) => i.id)).not.toContain("anotar-lendo");
+  });
+
   it("Editar: desfazer, refazer, recortar, copiar (W38), colar e colar só o texto (16a), com os atalhos que já valem", () => {
     const itens = menu("editar").itens.filter((i) => i.tipo === "acao");
     expect(itens.map((i) => (i as { atalho?: string }).atalho)).toEqual(["Ctrl+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Ctrl+Shift+V"]);
