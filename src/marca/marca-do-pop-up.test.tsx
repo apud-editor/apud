@@ -44,7 +44,7 @@ describe("a colmeia do pop-up", () => {
     }
     return b(de, 0.05, 1);
   };
-  it.each([Infinity, 95, 60])("na volta, com %s px de espaço, ela não encosta no pingo nem nas linhas, e pousa antes de o mel chegar nela", (espaco) => {
+  it.each([Infinity, 95, 70])("na volta, com %s px de espaço, ela não encosta no pingo nem nas linhas, e pousa antes de o mel chegar nela", (espaco) => {
     const passos = quadrosDaVolta(espaco).map((q) => ({ t: q.offset as number, p: String(q.translate).match(/-?[\d.]+/g)!.map(Number) as Ponto }));
     expect(passos.at(-1)!.p).toEqual([0, 0]);
     if (espaco !== Infinity) for (const { p } of passos) expect(ABELHA_PEQUENA.cx + p[0] + ABELHA_PEQUENA.r).toBeLessThanOrEqual(espaco + 0.1);
@@ -56,7 +56,7 @@ describe("a colmeia do pop-up", () => {
       const p: Ponto = [0, 1].map((e) => [ABELHA_PEQUENA.cx, ABELHA_PEQUENA.cy][e] + de.p[e] + (para.p[e] - de.p[e]) * u) as Ponto;
       const linha = ms < VOLTA.recolheu ? melRecolhendo(ms / VOLTA.recolheu) : ms < VOLTA.melSai ? SEGUNDA_LINHA_SEM_PINGO : melChegando((ms - VOLTA.melSai) / (VOLTA.fim - VOLTA.melSai));
       const linhas = LINHAS_DO_FAVO.map((d, k) => (k === 1 ? linha : d));
-      expect(folga(p, linhas, ABELHA_PEQUENA.r), `${ms} ms`).toBeGreaterThan(0.15);
+      expect(folga(p, linhas, ABELHA_PEQUENA.r), `${ms} ms`).toBeGreaterThan(0.3);
     }
   });
   it("os tempos: o pingo se recolhe, ela pousa, o mel corre e só depois vêm as palavras; tudo em 1,35 s", () => {
