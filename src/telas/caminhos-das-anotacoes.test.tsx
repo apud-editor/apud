@@ -65,7 +65,7 @@ describe("os caminhos das anotações", () => {
     await m.clicar(botao("Ver na Biblioteca"));
     await calma(50);
     // O botão da obra, e não a aba, que tem o mesmo nome.
-    await m.clicar(todos("main button").find((b) => b.textContent === "Anotações")!);
+    await m.clicar(todos("main button").find((b) => b.textContent === "Abrir anotações")!);
     await calma(50);
     expect(marcada()).toBe("Nunes");
   });
