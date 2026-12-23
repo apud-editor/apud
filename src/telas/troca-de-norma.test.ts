@@ -131,6 +131,9 @@ describe("R14h: o título no começo do texto, na lista do que a norma já traz"
     expect(html).toContain("A APA já traz, num trabalho novo");
     expect(html).toContain("Título no começo do texto");
     expect(html).toContain("Aplicar 1 mudança");
+    // Sem folhas na pergunta, o botão do meio não fala delas.
+    expect(html).toContain("Deixar como está");
+    expect(html).not.toContain("Manter as folhas");
   });
 });
 

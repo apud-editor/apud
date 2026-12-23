@@ -109,7 +109,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
    - **o protótipo ainda tem o logo, o ícone e as animações antigos.** Atualizar só se o Francisco quiser.
    - **o que a revisão do motor (R0b) deixou para a reforma** (os códigos são os de `documentos/revisao/`; ver o grupo "R0c", acima):
      - **colar levando a obra** (A-M11 = B-M6): a citação copiada leva só o código da obra; colada em outro trabalho onde a obra não está, hoje entra como o texto que mostrava (R0c-1). A reforma decide levar a obra junto;
-     - **tudo como bloco no formato** (A-M12): a Abertura (com o sumário) e o título repetido não são blocos do texto, e têm conferência própria;
+     - **tudo como bloco no formato** (A-M12): a Abertura (com o sumário) não é feita de blocos do texto, e tem conferência própria (o título repetido virou um bloco na R14h);
      - **quem manda, a biblioteca ou a cópia do trabalho** (B-M8): cada .apud guarda uma cópia de cada obra ligada à biblioteca por revisão. Desde a R0c-3, "manter a versão deste trabalho" fica registrado na biblioteca e não volta atrás (B-D2), mas o modelo da cópia ligada é o mesmo. **Decidir com o Francisco antes da etapa 3;**
      - **na lista "Trazer obras", os volumes de uma obra aparecem iguais** (visto na R0c-3): o resumo da linha (autor, ano, título, tipo) não mostra o volume, e "Obras completas" v. 1 e v. 2 parecem a mesma obra (a regra já as separa). A reforma decide o que a linha mostra;
      - **as imagens fora do texto do .apud, num pacote** (o segundo passo de B-M3): desde a R0c-4, o texto de cada imagem fica pronto, mas cada gravação ainda grava o arquivo inteiro, com as imagens em base64;
@@ -584,3 +584,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Renomear "Teste A (2)" para "Teste A" e clicar em "Substituir": sobra um só, com o texto do B.
     3. Clicar em "Desfazer": os dois voltam.
     4. Substituir outra vez, esperar o aviso sair e olhar a Lixeira do Windows: o substituído está lá.
+80. **O título da APA é um bloco (R14h)** (`documentos/estado/R14h.md`), **antes do "sim" para o merge.** Com o instalador de teste do PR e uma **cópia** de um trabalho antigo em APA (o programa de antes não abre um trabalho já gravado por este):
+    1. Abrir o trabalho: o título está no mesmo lugar, agora com a alça e o ⚙.
+    2. Mudar uma palavra dele e exportar em PDF: o PDF sai com a palavra nova.
+    3. Apagar o bloco, salvar, fechar e abrir: ele não volta.
