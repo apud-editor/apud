@@ -26,7 +26,7 @@ async function abrir(quantos: number) {
   return aoResponder;
 }
 const texto = () => document.body.textContent!.replace(/\u00a0/g, " ");
-const botoes = () => [...document.querySelectorAll("button")].map((b) => b.textContent).filter(Boolean);
+const botoes = () => Array.from(document.querySelectorAll("button")).map((b) => b.textContent).filter(Boolean);
 /** Aperta a tecla no que está com o foco; devolve se o navegador seguiria com ela (num botão, o Enter vira clique). */
 const apertar = (key: string, repeat = false) => {
   const e = new KeyboardEvent("keydown", { key, repeat, bubbles: true, cancelable: true });
