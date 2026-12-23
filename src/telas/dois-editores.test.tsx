@@ -304,6 +304,24 @@ describe("“Usar no texto”", () => {
     expect(texto()[0]).toBe(`A praça “${TRECHO}” [c] organiza quem passa.`);
   });
 
+  it("no título do começo do texto (R14h), entra como em qualquer título, e um Ctrl+Z o devolve como era", async () => {
+    await abrir({
+      mexer: (x) => {
+        const d = x.trabalhos.artigo.trabalho.documento;
+        d.abertura = { ...d.abertura, dados: { ...d.abertura?.dados, titulo: [{ texto: "Os bancos da praça" }] } } as typeof d.abertura;
+        d.blocos.unshift({ tipo: "titulo", nivel: 1, trechos: [{ texto: "Os bancos da praça" }], doTrabalho: true } as Bloco);
+      },
+    });
+    const antes = JSON.stringify(doTexto().getJSON());
+    expect(antes).toContain('"doTrabalho":true');
+    await cursor(doTexto(), "Os bancos");
+    await abrirAColuna();
+    await usar();
+    expect(texto()[0]).toBe(`Os bancos “${TRECHO}” [c] da praça`);
+    await tecla("z", { ctrlKey: true });
+    expect(JSON.stringify(doTexto().getJSON())).toBe(antes);
+  });
+
   it("no campo de uma nota aberta, entra na nota", async () => {
     await abrir({ blocos: [p("Com nota", { texto: "", nota: { trechos: [{ texto: "Ver" }] } }, ".")] });
     await act(async () => void todos(".ProseMirror [aria-label^='Nota de rodapé']")[0].click());

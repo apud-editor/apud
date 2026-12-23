@@ -1191,11 +1191,20 @@
   left: 0;
   width: 16px;
   overflow: visible;
-  justify-content: center;
+  justify-content: flex-start;
 }
+/* O desenho cabe nos 16 px da margem; o resto dos 24 px do clique passa, transparente, para o respiro da ficha. */
 .an-coluna .an-margem__botao {
   flex: none;
+  justify-content: flex-start;
   width: 24px;
   height: var(--altura-24);
   margin-top: var(--esp-2);
+}
+.an-coluna .an-margem__botao:is(:hover, [aria-expanded="true"]) {
+  background: none;
+}
+.an-coluna .an-margem__botao:is(:hover, [aria-expanded="true"]) svg {
+  border-radius: var(--canto-4);
+  background: var(--hover);
 }

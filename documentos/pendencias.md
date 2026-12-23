@@ -161,6 +161,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 21. **A máquina do "Personalizar" só é lida por testes** (R8h, linha 76): `comPersonalizar`, `PersonalizarDaLinha` e o que sai deles (`src/editor/janelinha.ts`, `src/telas/abertura.ts`, `src/telas/pecas.ts`) guardam o "Personalizar…" que a barra e a janelinha tinham antes da R6a; hoje nenhuma tela os desenha. Apagar de uma vez, com os testes que só os conferem, ou voltar a usar.
 22. **Os testes do PDF ainda leem as letras do computador** (R8h, linha 77): o compilador dos testes (`typst-ts-node-compiler`, versão 0.8.0-rc4) não tem opção para ignorá-las. A R8h pôs o compilador num lugar só (`scripts/compilador-de-teste.ts`) e uma guarda (`src/pdf/fontes-dos-testes.test.ts`) que acusa a letra do computador que tome o lugar de uma do Apud. Quando uma versão nova trouxer a opção, ela entra em `compilador-de-teste.ts`.
 23. **O Ctrl+Z do editor dos trabalhos pode ter o mesmo defeito que o das anotações tinha** (achado na R15c, não conferido): o histórico do ProseMirror não conta aos passos que faltam desfazer o que o editor acerta logo depois de um Ctrl+Z, e o editor dos trabalhos também faz acertos assim (`linha-do-fim.ts`, `titulo-do-comeco.ts`, `citacao-aberta.ts` e outros com `appendTransaction`). Conferir com um teste ao acaso como o `src/anotacoes/editor/ao-acaso.ts`; o conserto está pronto em `src/anotacoes/editor/historico.ts`.
+24. **A gaveta que se fecha monta de novo o que mostra** (visto na R15d; é de antes): durante os 0,24 s da saída, `GavetaDaMoldura` tira o conteúdo e o põe outra vez, com a rolagem no começo. Não se perde nada, porque ela já não recebe o mouse nem o teclado; é só trabalho à toa e, numa lista rolada, um pulo rápido na saída.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **A lista comprida do "@" aberta para cima passa por cima da barra** (visto na R14a, numa janela de 760 px de altura): a lista só respeita a beira da janela, e não o cabeçalho. Já era assim antes.
@@ -607,3 +608,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     5. Mudar o comentário desse trecho na página da obra: ele muda na do artigo.
     6. Abrir "com anotações", na linha "Obras" da página do artigo, e ver se estão todas.
     7. Apagar uma página de teste, esperar o aviso sair e olhar a Lixeira do Windows: ela está lá.
+85. **As anotações no editor (R15d)** (`documentos/estado/R15d.md`). Com a versão de teste e uma **cópia** do seu artigo:
+    1. Abrir a coluna com Alt+A e usar um trecho curto e um longo.
+    2. Mudar um comentário na coluna e apertar Ctrl+Z: volta o comentário, e o texto do artigo não muda.
+    3. Digitar "@" e o nome de uma obra anotada: com Enter direto, cita; com a seta para baixo, usa o trecho.
+    4. Marcar um trecho como de outra obra e usá-lo: na APA, sai "como citado em".
+    5. Exportar em Word e conferir as citações.

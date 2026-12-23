@@ -20,7 +20,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 
 ### A direção, em poucas linhas
 
-- **O texto é a base da janela,** sempre ali. Os painéis laterais (Estrutura, Referências, Opções do bloco, Prévia) são gavetas brancas e retas, da altura toda, que abrem e fecham, separadas por uma linha fina (`linha`).
+- **O texto é a base da janela,** sempre ali. Os painéis laterais (Estrutura, Referências, Anotações, Opções do bloco, Prévia) são gavetas brancas e retas, da altura toda, que abrem e fecham, separadas por uma linha fina (`linha`).
 - **O cabeçalho e a barra de ferramentas são uma peça só,** na cor `superficie`, com a `sombra-topo` embaixo.
 - **O fundo do editor é `fundo`,** o papel (um branco quase puro), só na área do texto. A tela Trabalhos usa o mesmo fundo.
 - **Cada cor tem um papel só (etapa 10, o kit "tinta e mel"):** a tinta (`texto`, `principal`) é tudo o que se lê e se aperta; o mel (`mel`, `citacao`, `mudou`) é só a marca, a citação, o valor mudado e o "onde você está"; as flores (lavanda, papoula, borragem) são os avisos. Nada de cor de destaque solta: cada uso se julga pelo papel (seção 2).
@@ -413,7 +413,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 ### Gaveta
 
-- Estrutura, Referências, Opções do bloco e Prévia. `superficie`, reta, da altura toda, separada do texto por uma linha `linha`. Cabeçalho de 40 px.
+- Estrutura, Referências, Anotações, Opções do bloco e Prévia. `superficie`, reta, da altura toda, separada do texto por uma linha `linha`. Cabeçalho de 40 px.
 - Abre e fecha em 0,24 s. Abrir leva o foco para ela, menos a Prévia, que é só para olhar.
 - Abaixo de 1360 px de janela, abrir uma coluna à direita tira a Estrutura.
 
@@ -483,6 +483,17 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **A margem de cada bloco:** o "+" (os tipos de bloco) e a alça ⋮⋮ (arrastar e o menu), que só aparecem com o mouse no bloco, com o menu deles aberto ou com o foco do teclado. Não é o "+" do vão entre blocos, do editor de trabalhos.
 - **A barra de seleção:** flutua em cima do que se selecionou (embaixo, se não couber): cartão `superficie`, borda `linha`, `canto-10`, `sombra-flutua`, folga de 4 px, botões de 28 px. Negrito, itálico, sublinhado e riscado; um fio; as três bolinhas do marca-texto (16 px, com a borda `marca-*-borda`) e uma vazia, que tira. O ligado tem fundo `marcado`. As setas andam nela, e o Esc volta ao texto.
 - **No código:** `src/anotacoes/tela/` (`BarraDeSelecao.tsx`, `PaginaAberta.tsx`, `Margem.tsx`), estilo em `src/estilo/anotacoes.css`. A barra está na galeria.
+
+### A coluna Anotações (R15d; as fotos e as medidas são do Francisco)
+
+- **O alto:** o cabeçalho da gaveta, com o número das anotações em `letra-apoio`, e embaixo a linha da página: o nome com a setinha (abre o menu das páginas) e "+ Anotar" (botão de 28 px, com contorno). Os dois não rolam. Tudo começa a 16 px da borda.
+- **As fichas:** a lista tem o fundo `fundo-fichas`; cada anotação é um papel `superficie`, borda `tabela-linha`, `canto-10` e `sombra-ficha`, com 12 px entre uma e outra e respiro de 13 × 16 px. Texto em 15 px. Tarefas ou itens seguidos ficam numa ficha só. O título fica solto, com 24 px em cima.
+- **O trecho:** o traço de 3 px; embaixo, a página e "Usar no texto"; o comentário numa caixa `etiqueta`, `canto-8`, com o balão de 16 px, em 13,5 px. Sem comentário, não há caixa.
+- **"Usar no texto":** parado, só o ícone; com o mouse na ficha ou o foco, o botão inteiro, e a borda da ficha escurece. A ficha não muda de altura. O que já está no trabalho mostra o ✓ e "No texto".
+- **A alça** fica na margem de 16 px, com o desenho de 16 px; os 24 px do clique passam, transparentes, para o respiro da ficha. Não há "+" na margem.
+- **A que acabou de chegar** tem um contorno de `mel` que some sozinho; com "reduzir movimento", não anima.
+- **Onde vai cair:** com o mouse em "Usar no texto", um traço de `mel` no texto, em pé no cursor ou deitado embaixo do parágrafo.
+- **No código:** `src/anotacoes/tela/ColunaDasAnotacoes.tsx` e `AnotacaoNova.tsx`, estilo em `src/estilo/anotacoes.css`.
 
 ### Selecionar
 
