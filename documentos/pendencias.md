@@ -630,3 +630,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     6. Crescer e encolher é suave?
     7. Minimizar o programa, salvar pelo pop-up e abrir o programa: a anotação está lá.
     8. Fechar o programa com o pop-up aberto: ele some junto. Abrir de novo, com dois cliques num trabalho: abre normalmente.
+88. **Importar, exportar e criar fichamento (R15f)** (`documentos/estado/R15f.md`), **antes do "sim" para o merge.** Com o instalador de teste do PR e uma cópia da pasta `Documentos\Apud` guardada antes:
+    1. Exportar do Notion a página de uma obra (Markdown) e importar: na aba Anotações, no ⋯ ao lado de "Filtrar", "Importar…".
+    2. Conferir a obra sugerida e as citações: sem linha quebrada, e com a página no lugar.
+    3. No ⋯ da página, "Criar fichamento…", criar e exportar em Word.
+    4. No ⋯ da página, "Exportar em Word…" e abrir: o Word não avisa de nenhum problema?
+    5. "Exportar tudo…", ver se o arquivo aparece onde você escolheu e importar o mesmo arquivo de volta: o aviso diz que não havia nada novo.
