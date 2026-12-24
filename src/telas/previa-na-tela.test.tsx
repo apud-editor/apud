@@ -178,13 +178,16 @@ describe("a Prévia abre deslizando, e só depois monta as páginas (R18b)", () 
     const lerTexto = vi.fn(() => ({ blocos: [] }) as never);
     const previa = () => <Previa {...props({ lerTexto: { current: lerTexto } })} />;
     const ligada = animarNoTeste();
+    // O relógio é o do teste: num computador lento, o tempo não passa sozinho.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       await render(previa());
-      await act(() => new Promise((r) => setTimeout(r, TEMPO_DA_GAVETA_MS - 40)));
+      await act(() => vi.advanceTimersByTimeAsync(TEMPO_DA_GAVETA_MS));
       expect(lerTexto).not.toHaveBeenCalled();
-      await act(() => new Promise((r) => setTimeout(r, 200)));
+      await act(() => vi.advanceTimersByTimeAsync(200));
       expect(lerTexto).toHaveBeenCalledOnce();
     } finally {
+      vi.useRealTimers();
       ligada.desligar();
     }
     lerTexto.mockClear();

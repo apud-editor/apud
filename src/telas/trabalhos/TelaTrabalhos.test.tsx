@@ -108,19 +108,24 @@ describe("a tela Trabalhos", () => {
     });
     // Tudo o que esteve à vista em algum momento: nunca a lista sem as pastas, nem o contrário.
     const vistos = new Set<string>();
-    const olhar = () => vistos.add([".tt-pasta", ".tt-item"].filter((c) => div.querySelector(c)).join("+"));
-    const olho = new MutationObserver(olhar);
+    const olho = new MutationObserver(() => vistos.add([".tt-pasta", ".tt-item"].filter((c) => div.querySelector(c)).join("+")));
     olho.observe(div, { childList: true, subtree: true });
-    await desenhar();
-    await act(() => new Promise((r) => setTimeout(r, 250)));
-    expect(div.textContent).not.toContain("Procurando");
-    await act(() => new Promise((r) => setTimeout(r, 250)));
-    expect(div.textContent).toContain("Procurando os trabalhos");
-    expect(div.querySelector(".tt-secao")).toBeNull();
+    // O relógio é o do teste: num computador lento, os 0,4 s não passam sozinhos.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const passar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    try {
+      await act(async () => raiz.render(<TelaTrabalhos aoAbrir={aoAbrir} aoNovoTrabalho={aoNovoTrabalho} aoImportar={aoImportar} guarda={guarda} pecasDasPrevias={{ guarda, fazer: async () => undefined, esperaAntes: 0 }} />));
+      await passar(390);
+      expect(div.textContent).not.toContain("Procurando");
+      await passar(20);
+      expect(div.textContent).toContain("Procurando os trabalhos");
+      expect(div.querySelector(".tt-secao")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      espera.mockRestore();
+      soltar();
+    }
     // A abelha acaba de escrever antes de sair: aqui basta a tela nova, com a leitura já pronta.
-    soltar();
-    await esperar();
-    espera.mockRestore();
     act(() => raiz.unmount());
     raiz = createRoot(div);
     await desenhar();

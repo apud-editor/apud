@@ -291,7 +291,7 @@ Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
 ### O movimento
 
 - **Três regras (R18b): o que abre, entra; o que fecha, sai; o que continua à vista não muda de lugar.** E nenhum movimento segura a pessoa: o clique, a tecla e o foco valem na hora, e o que está saindo já não recebe nada nem é lido pelo leitor de tela.
-- **Os tempos,** sempre com a curva `--curva` do tema (sai rápido, chega macio):
+- **Os tempos,** sempre com a curva `--curva` do tema, `cubic-bezier(.2,.8,.2,1)` (sai rápido, chega macio):
 
   | O que | Entra | Sai |
   | --- | --- | --- |
