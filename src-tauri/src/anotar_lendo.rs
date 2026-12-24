@@ -117,20 +117,6 @@ fn onde_esta(janela: &WebviewWindow) -> Result<Retangulo, String> {
     Ok(Retangulo { x: p.x, y: p.y, largura: t.width as i32, altura: t.height as i32 })
 }
 
-/// O lugar e o tamanho numa chamada só, sem tirar o teclado do programa que a pessoa está usando.
-#[cfg(windows)]
-fn por(janela: &WebviewWindow, r: Retangulo) -> Result<(), String> {
-    use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOZORDER};
-    let hwnd = janela.hwnd().map_err(mensagem)?;
-    // SAFETY: a janela é desta, e está viva: o comando veio dela.
-    unsafe { SetWindowPos(hwnd, None, r.x, r.y, r.largura, r.altura, SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE) }.map_err(|e| e.to_string())
-}
-#[cfg(not(windows))]
-fn por(janela: &WebviewWindow, r: Retangulo) -> Result<(), String> {
-    janela.set_size(tauri::PhysicalSize::new(r.largura as u32, r.altura as u32)).map_err(mensagem)?;
-    janela.set_position(PhysicalPosition::new(r.x, r.y)).map_err(mensagem)
-}
-
 /// A janela principal vem para a frente, mesmo minimizada.
 pub fn trazer_a_principal(app: &AppHandle) {
     if let Some(janela) = app.get_webview_window(JANELA_PRINCIPAL) {
@@ -204,16 +190,18 @@ pub async fn arrumar_anotar_lendo(janela: WebviewWindow, pop_up: State<'_, PopUp
     let agora = onde_esta(&janela)?;
     let posta = onde_fica(lugar.map(Lugar::from), Some(agora), &monitores(&janela)?).ok_or("nenhum monitor")?;
     let mudou = posta.janela != agora;
+    let na_janela = cartao.map(|c| {
+        let na_tela = c.na_tela(posta.lugar.x, posta.lugar.y, posta.monitor.escala);
+        Retangulo { x: na_tela.x - posta.janela.x, y: na_tela.y - posta.janela.y, ..na_tela }
+    });
     if mudou {
-        por(&janela, posta.janela)?;
+        pop_up.recorte.andar(&janela, posta.janela, na_janela)?;
         // Ao ir para um monitor de outra escala, o próprio Windows muda o tamanho: o certo é o da conta.
         if cfg!(windows) && onde_esta(&janela)? != posta.janela {
-            por(&janela, posta.janela)?;
+            pop_up.recorte.andar(&janela, posta.janela, na_janela)?;
         }
     }
-    if let Some(cartao) = cartao {
-        let na_tela = cartao.na_tela(posta.lugar.x, posta.lugar.y, posta.monitor.escala);
-        let na_janela = Retangulo { x: na_tela.x - posta.janela.x, y: na_tela.y - posta.janela.y, ..na_tela };
+    if let Some(na_janela) = na_janela {
         pop_up.recorte.por(&janela, na_janela, mudou)?;
         if !janela.is_visible().map_err(mensagem)? {
             janela.show().map_err(mensagem)?;
@@ -267,6 +255,10 @@ pub async fn arrastar_anotar_lendo(janela: WebviewWindow, pop_up: State<'_, PopU
     let muda = posta.janela != agora;
     // A janela vai ter de andar: até lá, só se vê o cartão que já está ali, e não a cópia que a interface desenha no lugar novo.
     pop_up.recorte.por(&janela, Retangulo { x: solto.x - agora.x, y: solto.y - agora.y, ..solto }, muda)?;
+    if muda {
+        // A cópia só se desenha depois da resposta: o recorte que a esconde tem de estar mesmo na tela.
+        pop_up.recorte.esperar_a_tela();
+    }
     Ok(Some(PostaNaTela::nova(&posta, muda)))
 }
 

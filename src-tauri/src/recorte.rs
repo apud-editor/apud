@@ -24,6 +24,11 @@ impl Recorte {
     pub fn arrastando(&self, _: &WebviewWindow, _: bool) -> Result<(), String> {
         Ok(())
     }
+    pub fn andar(&self, janela: &WebviewWindow, para: Retangulo, _: Option<Retangulo>) -> Result<(), String> {
+        janela.set_size(tauri::PhysicalSize::new(para.largura as u32, para.altura as u32)).map_err(|e| e.to_string())?;
+        janela.set_position(tauri::PhysicalPosition::new(para.x, para.y)).map_err(|e| e.to_string())
+    }
+    pub fn esperar_a_tela(&self) {}
     pub fn esquecer(&self) {}
 }
 
@@ -36,8 +41,9 @@ mod do_windows {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
     use windows::Win32::Foundation::{HWND, POINT, RECT};
+    use windows::Win32::Graphics::Dwm::DwmFlush;
     use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
-    use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect};
+    use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect, SetWindowPos, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOZORDER};
 
     /// O contorno fica inteiro dentro do recorte.
     const FOLGA: i32 = 1;
@@ -100,12 +106,38 @@ mod do_windows {
             self.mudar(janela, |e| {
                 e.cartao = Some(cartao);
                 e.so_o_cartao = so_o_cartao;
+                Ok(())
             })
         }
 
         /// Arrastado, o cartão pode ficar um instante para trás do mouse: o recorte é a janela inteira até soltar.
         pub fn arrastando(&self, janela: &WebviewWindow, sim: bool) -> Result<(), String> {
-            self.mudar(janela, |e| e.arrastando = sim)
+            self.mudar(janela, |e| {
+                e.arrastando = sim;
+                Ok(())
+            })
+        }
+
+        /// A janela vai para outro lugar, e o recorte com ela. São dois pedidos ao Windows, e um quadro da tela entre os dois mostraria a
+        /// janela num lugar e o recorte no outro: os dois saem logo depois de um quadro, sem nada no meio. O lugar e o tamanho vão numa
+        /// chamada só, sem tirar o teclado do programa que a pessoa está usando.
+        pub fn andar(&self, janela: &WebviewWindow, para: Retangulo, cartao: Option<Retangulo>) -> Result<(), String> {
+            self.mudar(janela, |e| {
+                self.esperar_a_tela();
+                // SAFETY: a janela é desta, e está viva: o comando veio dela.
+                unsafe { SetWindowPos(HWND(e.janela as *mut _), None, para.x, para.y, para.largura, para.altura, SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE) }?;
+                if cartao.is_some() {
+                    e.cartao = cartao;
+                    e.so_o_cartao = true;
+                }
+                Ok(())
+            })
+        }
+
+        /// Espera o Windows pôr na tela o que já se pediu.
+        pub fn esperar_a_tela(&self) {
+            // SAFETY: não recebe nada. Se falha, só não se espera.
+            let _ = unsafe { DwmFlush() };
         }
 
         /// Uma janela nova vai nascer.
@@ -113,13 +145,13 @@ mod do_windows {
             *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Estado::default();
         }
 
-        fn mudar(&self, janela: &WebviewWindow, f: impl FnOnce(&mut Estado)) -> Result<(), String> {
+        fn mudar(&self, janela: &WebviewWindow, f: impl FnOnce(&mut Estado) -> windows::core::Result<()>) -> Result<(), String> {
             let hwnd = janela.hwnd().map_err(|e| e.to_string())?.0 as isize;
             let mut e = self.0.lock().unwrap_or_else(|e| e.into_inner());
             if e.janela != hwnd {
                 *e = Estado { janela: hwnd, ..Estado::default() };
             }
-            f(&mut e);
+            f(&mut e).map_err(|e| e.to_string())?;
             if e.acertar().map_err(|e| e.to_string())? && !e.vigiando {
                 e.vigiando = true;
                 let estado = self.0.clone();
