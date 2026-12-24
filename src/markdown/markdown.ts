@@ -58,6 +58,7 @@ import { elementosDaAbertura, linhasDaErrata, palavrasChave, rotulosDoResumo } f
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_MARKDOWN, type AvisoDoConversor } from "../forma/blocos";
 import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
 import type { Destaque } from "../forma/medidas";
+import { dadosParaAsPropriedades } from "../forma/pecas";
 import { enfaseNosParagrafos, posicionarEnfase } from "../citacoes/enfase";
 import type { CitacaoMontada } from "../citacoes/motor";
 import type { ListaPronta, ListasProntas, PedacoDaLista } from "../citacoes/lista";
@@ -599,7 +600,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
 
 /** Os dados do trabalho no alto do arquivo (YAML): o que o Obsidian mostra como propriedades e o Pandoc lê. */
 function metadados(doc: Documento, bib: string | undefined, semCitar: string[] = []): string {
-  const d = doc.dados;
+  const d = dadosParaAsPropriedades(doc);
   const texto = (s: string) => JSON.stringify(s);
   const linhas: string[] = [];
   if (d.titulo.trim()) linhas.push(`title: ${texto(d.titulo.trim())}`);

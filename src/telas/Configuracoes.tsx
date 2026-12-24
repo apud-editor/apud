@@ -387,7 +387,7 @@ export default function Configuracoes(p: Props) {
         />
       </LinhaDaJanela>
       <LinhaDaJanela id="cfg-cega" rotulo="Avaliação cega">
-        <Interruptor id="cfg-cega" ligado={p.abertura.semIdentificacao} aoMudar={(ligado) => p.aoMudarAbertura((a) => ({ ...a, semIdentificacao: ligado }))} data-dica="Os nomes dos autores e do orientador e as afiliações ficam guardados, mas não saem no PDF.">
+        <Interruptor id="cfg-cega" ligado={p.abertura.semIdentificacao} aoMudar={(ligado) => p.aoMudarAbertura((a) => ({ ...a, semIdentificacao: ligado }))} data-dica="Os nomes dos autores e do orientador e as afiliações ficam guardados, mas não saem no arquivo exportado, em nenhum formato.">
           Versão sem identificação
         </Interruptor>
       </LinhaDaJanela>
