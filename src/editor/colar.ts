@@ -364,7 +364,8 @@ function colarTexto(editor: Editor, texto: string, html = "") {
     partes.length === 1 || soUmaLinha(editor.state)
       ? { type: "text", text: linhaColada(limpo, editor.state.selection) }
       : partes.map((p) => ({ type: "paragraph", content: [{ type: "text", text: p }] }));
-  editor.chain().focus().insertContent(conteudo).run();
+  // A tela vai até o fim do colado (R18c): o `focus` não rola quando o cursor já está no texto.
+  editor.chain().focus().insertContent(conteudo).scrollIntoView().run();
 }
 
 /** O que o colar precisa da tela do trabalho. */

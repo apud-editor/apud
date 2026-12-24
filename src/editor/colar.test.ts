@@ -70,6 +70,17 @@ describe("colar no editor", () => {
     return r.tratado;
   }
 
+  it("um texto simples comprido colado leva a tela até o fim dele (R18c)", async () => {
+    novo([{ tipo: "paragrafo", trechos: [{ texto: "Começo." }] }]);
+    cursorDepois("Começo.");
+    const rolagens: boolean[] = [];
+    editor.on("transaction", ({ transaction }) => {
+      if (transaction.docChanged) rolagens.push(transaction.scrolledIntoView);
+    });
+    await colar("", Array.from({ length: 40 }, (_, i) => `Linha ${i + 1} do texto colado.`).join("\n"), true);
+    expect(rolagens[0]).toBe(true);
+  });
+
   it("um parágrafo com itálico entra no meio da frase, com o itálico", async () => {
     novo([{ tipo: "paragrafo", trechos: [{ texto: "Começo  fim." }] }]);
     cursorDepois("Começo ");
