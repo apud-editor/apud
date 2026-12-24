@@ -21,7 +21,7 @@ import type { Trabalho } from "../arquivos/formato";
 import { novoIdDeReferencia, type Referencia } from "../documento/modelo";
 import { ligarAsObrasDoTrabalhoNovo } from "../trazer/biblioteca";
 import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "./arquivo";
-import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type TrabalhoParaABiblioteca } from "./biblioteca";
+import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type ObraDaBiblioteca, type TrabalhoParaABiblioteca } from "./biblioteca";
 import { trocarObrasNoDocumento } from "./trocar-obras";
 import { juntarAsBibliotecas } from "./juntar-de-fora";
 import { receberObrasColadas, tirarAsObrasColadas, type ObrasRecebidas } from "./levar-ao-colar";
@@ -83,6 +83,12 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
   let erro: string | null = null;
   /** A última biblioteca que era igual aqui e no arquivo (R17a): é a partir dela que se sabe quem mudou o quê. */
   let noArquivo: Biblioteca | null = null;
+  /** Como cada obra estava na última vez em que passou por aqui: a que foi apagada não volta de um arquivo atrasado. */
+  const vistas = new Map<string, ObraDaBiblioteca>();
+  const ficouNoArquivo = (b: Biblioteca) => {
+    noArquivo = b;
+    for (const o of b.obras) vistas.set(o.codigo, o);
+  };
   const ouvintes = new Set<(b: Biblioteca) => void>();
   const avisar = (b: Biblioteca) => {
     for (const o of ouvintes) o(b);
@@ -94,7 +100,7 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
       const { biblioteca } = estado;
       const deFora = await guarda.salvar(escreverBiblioteca(biblioteca), diaDeHoje());
       if (typeof deFora !== "string") {
-        noArquivo = biblioteca;
+        ficouNoArquivo(biblioteca);
         return;
       }
       const lida = lerBiblioteca(deFora);
@@ -108,8 +114,8 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
         // Estragada: a daqui está inteira, e a de fora já está nas cópias. Grava na próxima volta.
         continue;
       }
-      const juntas = juntarAsBibliotecas(noArquivo, estado.biblioteca, lida.biblioteca);
-      noArquivo = lida.biblioteca;
+      const juntas = juntarAsBibliotecas(noArquivo, estado.biblioteca, lida.biblioteca, vistas);
+      ficouNoArquivo(lida.biblioteca);
       estado = { tipo: "pronta", biblioteca: juntas };
       avisar(juntas);
     }
@@ -146,7 +152,7 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
           if (lida.versaoDoArquivo < VERSAO_DA_BIBLIOTECA && (await guarda.noLugarDeAntes?.())) {
             return (estado = { tipo: "indisponivel", erro: ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES, esperaAMudanca: true });
           }
-          noArquivo = lida.biblioteca;
+          ficouNoArquivo(lida.biblioteca);
           return (estado = { tipo: "pronta", biblioteca: lida.biblioteca });
         } catch (e) {
           return (estado = { tipo: "indisponivel", erro: `não consegui abrir a biblioteca: ${e instanceof Error ? e.message : String(e)}` });

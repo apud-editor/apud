@@ -308,6 +308,32 @@ async function prova() {
   await exportarTudo(em("Tudo, do segundo.apudnotas"));
   conferir("exportar de lá dá o mesmo arquivo", readFileSync(em("Tudo, do segundo.apudnotas"), "utf8") === readFileSync(em("Tudo, 2ª vez.apudnotas"), "utf8"));
   await foto("6-segundo-computador");
+  await fecharOAviso();
+
+  // R17a: um nome com três pontos no meio (o Windows os aceita), e o trabalho que muda por fora enquanto está aberto (o OneDrive
+  // trouxe o de outro computador).
+  passo("Um trabalho que muda por fora");
+  const NOME = "Memória... e esquecimento";
+  const trabalho = join(raiz, `${NOME}.apud`);
+  const deFora = JSON.stringify({ ...JSON.parse(readFileSync(join(import.meta.dirname, "..", "src", "arquivos", "exemplos", "trabalho-de-teste-versao-55.apud"), "utf8")), nome: NOME });
+  writeFileSync(trabalho, deFora);
+  await clicar("Trabalhos");
+  await clicar(`${NOME},`);
+  await ate("o texto do trabalho", () => pagina(`!!document.querySelector(".ProseMirror")`));
+  const escrever = async (texto) => {
+    await pagina(`document.querySelector(".ProseMirror").focus()`);
+    await pagina.mandar("Input.insertText", { text: texto });
+    await noDiscoAte(`“${texto}” está no arquivo`, () => readFileSync(trabalho, "utf8").includes(texto));
+  };
+  await escrever("PRIMEIRA");
+  writeFileSync(trabalho, deFora);
+  await escrever("SEGUNDA");
+  await dizem("mudou fora do programa");
+  await foto("7-mudou-por-fora");
+  const doTrabalho = arquivosDe(join(raiz, "Arquivos do Apud", "Cópias de segurança"));
+  conferir("o de fora, inteiro, está nas cópias de segurança", readFileSync(join(raiz, "Arquivos do Apud", "Cópias de segurança", `${NOME} (mudado por fora).apud`), "utf8") === deFora, doTrabalho.join(", "));
+  conferir("e só uma vez", doTrabalho.filter((n) => n.startsWith(NOME)).length === 1, doTrabalho.join(", "));
+  await fechar();
 }
 
 let codigo = 1;

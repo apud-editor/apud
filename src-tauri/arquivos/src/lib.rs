@@ -949,9 +949,7 @@ impl ArquivoDaBiblioteca {
         if let Some(bytes) = no_disco {
             let conhecida = *self.conhecida.lock().unwrap_or_else(|e| e.into_inner());
             if conhecida != Some(marca(&bytes)) && bytes != conteudo.as_bytes() {
-                for uma in [conteudo.as_bytes(), &bytes] {
-                    anotacoes::guardar_nas_copias_da_biblioteca(&self.caminho, copias, dia, uma).map_err(|e| format!("a biblioteca mudou fora do programa, e não consegui guardar uma cópia dela: {e}"))?;
-                }
+                anotacoes::guardar_as_que_se_juntam(&self.caminho, copias, dia, conteudo.as_bytes(), &bytes).map_err(|e| format!("a biblioteca mudou fora do programa, e não consegui guardar uma cópia dela: {e}"))?;
                 self.conhecer(Some(&bytes));
                 return Ok(Some(String::from_utf8_lossy(&bytes).into_owned()));
             }
@@ -1863,9 +1861,9 @@ mod testes {
         fs::write(&caminho, "a do outro computador").unwrap();
         assert_eq!(salvar(&b, "três obras").unwrap().as_deref(), Some("a do outro computador"));
         assert_eq!(fs::read_to_string(&caminho).unwrap(), "a do outro computador", "nada é gravado antes de juntar");
-        let mut nas_copias: Vec<String> = fs::read_dir(&copias).unwrap().map(|e| fs::read_to_string(e.unwrap().path()).unwrap()).collect();
-        nas_copias.sort();
-        assert_eq!(nas_copias, ["a do outro computador", "três obras"], "a de fora e a daqui");
+        for (qual, texto) in [("daqui", "três obras"), ("de fora", "a do outro computador")] {
+            assert_eq!(fs::read_to_string(copias.join(format!("Biblioteca ({qual}) (2026-12-24).apudbiblioteca"))).unwrap(), texto);
+        }
         assert_eq!(salvar(&b, "as duas juntas").unwrap(), None);
         assert_eq!(fs::read_to_string(&caminho).unwrap(), "as duas juntas");
         // Apareceu depois de o programa abrir sem nenhuma.

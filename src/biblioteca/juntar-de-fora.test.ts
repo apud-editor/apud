@@ -47,9 +47,12 @@ describe("a biblioteca mudou nos dois computadores (R17a)", () => {
     const emCadeia = juntarAsBibliotecas(base, juntarNaBiblioteca(base, a, b, dia(5)), juntarNaBiblioteca(base, b, c, dia(5)));
     expect(titulos(emCadeia)).toEqual(["C"]);
     expect(emCadeia.juntadas).toEqual({ [a]: c, [b]: c });
-    const aoContrario = juntarAsBibliotecas(base, juntarNaBiblioteca(base, a, b, dia(5)), juntarNaBiblioteca(base, b, a, dia(5)));
-    expect(titulos(aoContrario)).toEqual(["B", "C"]);
-    expect(aoContrario.juntadas).toEqual({ [a]: b });
+    const [aEmB, bEmA] = [juntarNaBiblioteca(base, a, b, dia(5)), juntarNaBiblioteca(base, b, a, dia(5))];
+    const aoContrario = juntarAsBibliotecas(base, aEmB, bEmA);
+    expect(aoContrario.juntadas).toEqual(a < b ? { [a]: b } : { [b]: a });
+    expect(titulos(aoContrario)).toEqual([a < b ? "B" : "A", "C"]);
+    // Os dois computadores chegam ao mesmo.
+    expect(juntarAsBibliotecas(bEmA, bEmA, aEmB).juntadas).toEqual(aoContrario.juntadas);
     const apagada = juntarAsBibliotecas(base, juntarNaBiblioteca(base, a, b, dia(5)), apagarDaBiblioteca(base, b));
     expect(destinoDoCodigo(apagada, a)).toMatchObject({ tipo: "obra", obra: { codigo: b } });
     for (const x of [emCadeia, aoContrario, apagada]) abre(x);
@@ -58,8 +61,9 @@ describe("a biblioteca mudou nos dois computadores (R17a)", () => {
   // O outro computador gravou antes de o OneDrive levar a ele o que este já tinha gravado: a base tem mais do que ele viu.
   it("o que já foi gravado aqui e o outro computador nunca viu não se perde: a obra nova, a correção, a apagada e a juntada", () => {
     const deles = por(base, "De lá");
+    const vistas = new Map(base.obras.map((o) => [o.codigo, o]));
     const conferir = (gravada: Biblioteca, esperados: string[]) => {
-      const juntas = juntarAsBibliotecas(gravada, por(gravada, "Nova"), deles);
+      const juntas = juntarAsBibliotecas(gravada, por(gravada, "Nova"), deles, vistas);
       expect(titulos(juntas)).toEqual([...esperados, "De lá", "Nova"].sort());
       abre(juntas);
       return juntas;
@@ -72,6 +76,25 @@ describe("a biblioteca mudou nos dois computadores (R17a)", () => {
     expect(conferir(juntarNaBiblioteca(base, a, b, dia(5)), ["B", "C"]).juntadas).toEqual({ [a]: b });
   });
 
+  it("a obra apagada e já gravada aqui: a correção que chega de lá, ou a obra posta de novo lá, fica", () => {
+    const semA = apagarDaBiblioteca(base, a);
+    const vistas = new Map(base.obras.map((o) => [o.codigo, o]));
+    expect(titulos(juntarAsBibliotecas(semA, por(semA, "Nova"), mudar(base, a, "A corrigido lá", 6), vistas))).toEqual(["A corrigido lá", "B", "C", "Nova"]);
+    const deNovo = { ...base, obras: base.obras.map((o) => (o.codigo === a ? { ...o, cadastradaEm: dia(9) } : o)) };
+    expect(titulos(juntarAsBibliotecas(semA, por(semA, "Nova"), deNovo, vistas))).toEqual(["A", "B", "C", "Nova"]);
+    // E a que tinha sido juntada a outra: posta de novo lá, volta a ser ela.
+    const juntada = juntarNaBiblioteca(base, a, b, dia(5));
+    const juntas = juntarAsBibliotecas(juntada, por(juntada, "Nova"), deNovo, vistas);
+    expect([titulos(juntas), juntas.juntadas]).toEqual([["A", "B", "C", "Nova"], undefined]);
+  });
+
+  it("a que recebeu outra numa juntada já gravada aqui fica, mesmo apagada lá por quem não viu a juntada", () => {
+    const juntada = juntarNaBiblioteca(base, a, b, dia(5));
+    const juntas = juntarAsBibliotecas(juntada, por(juntada, "Nova"), apagarDaBiblioteca(base, b), new Map(base.obras.map((o) => [o.codigo, o])));
+    expect(titulos(juntas)).toEqual(["B", "C", "Nova"]);
+    expect(juntas.juntadas).toEqual({ [a]: b });
+  });
+
   it("a obra que o “Desfazer” do colar tirou aqui não volta do arquivo", () => {
     const semA = { ...base, obras: base.obras.filter((o) => o.codigo !== a) };
     expect(titulos(juntarAsBibliotecas(base, semA, por(base, "De lá")))).toEqual(["B", "C", "De lá"]);
@@ -79,6 +102,68 @@ describe("a biblioteca mudou nos dois computadores (R17a)", () => {
 
   it("sem saber como era antes, fica tudo dos dois", () => {
     expect(titulos(juntarAsBibliotecas(null, por(BIBLIOTECA_VAZIA, "Daqui"), base))).toEqual(["A", "B", "C", "Daqui"]);
+  });
+});
+
+describe("dois computadores, em qualquer ordem (R17a)", () => {
+  it("nenhuma obra some sem que alguém a tenha apagado ou juntado, todo arquivo abre, e os dois chegam ao mesmo", async () => {
+    for (let s = 1; s <= 150; s++) {
+      let x = s * 7919;
+      const sorteio = () => (x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+      const um = (n: number) => Math.floor(sorteio() * n);
+      const inicio = escreverBiblioteca(por(por(por(BIBLIOTECA_VAZIA, "A"), "B"), "C"));
+      const maquinas = [0, 1].map(() => {
+        const d = { disco: inicio, conhecido: "" };
+        const loja = criarLojaDaBiblioteca({
+          ler: async () => (d.conhecido = d.disco),
+          salvar: async (t) => {
+            if (d.disco !== d.conhecido && d.disco !== t) return (d.conhecido = d.disco);
+            d.disco = d.conhecido = t;
+            return null;
+          },
+          guardarEstragada: async () => "",
+        });
+        return { d, loja };
+      });
+      for (const m of maquinas) await m.loja.carregar();
+      const [passos, tocadas] = [[] as string[], new Set<string>()];
+      const criadas = new Set(maquinas[0].loja.atual()!.obras.map((o) => o.codigo));
+      const mexer = (m: (typeof maquinas)[number], f: (b: Biblioteca) => Biblioteca) => m.loja.mudar((y) => ({ biblioteca: f(y), valor: null }));
+      for (let k = 1; k <= 12; k++) {
+        const i = um(2);
+        const m = maquinas[i];
+        const obras = m.loja.atual()!.obras;
+        const [c, outra, oQue] = [obras[um(obras.length)]?.codigo, obras[um(obras.length)]?.codigo, um(7)];
+        passos.push(`${i}:${oQue}:${c?.slice(0, 4)}:${outra?.slice(0, 4)}`);
+        if (oQue <= 1) {
+          m.loja.mudar((y) => {
+            const r = cadastrarNaBiblioteca(y, livro(`T${k}`), dia(k), sorteio);
+            criadas.add(r.obra.codigo);
+            return { biblioteca: r.biblioteca, valor: null };
+          });
+        } else if (oQue === 2 && c) mexer(m, (y) => mudar(y, c, `T${k}`, k));
+        else if (oQue === 3 && c) (tocadas.add(c), mexer(m, (y) => apagarDaBiblioteca(y, c)));
+        else if (oQue === 4 && c && outra && c !== outra) (tocadas.add(c), mexer(m, (y) => juntarNaBiblioteca(y, c, outra, dia(k))));
+        // O OneDrive leva o arquivo de um ao outro, agora ou mais tarde.
+        else if (oQue >= 5) m.d.disco = maquinas[1 - i].d.disco;
+        if (sorteio() < 0.8) await m.loja.gravando();
+      }
+      // Os dois gravam, e o OneDrive leva o que ficou, até ninguém ter mais nada de novo.
+      const resumo = (b: Biblioteca) => JSON.stringify([b.obras.map((o) => [o.codigo, o.revisao, o.obra.titulo]).sort(), Object.entries(b.juntadas ?? {}).sort()]);
+      for (let volta = 0; volta < 6; volta++) {
+        const [de, para] = volta % 2 ? maquinas : [...maquinas].reverse();
+        await de.loja.gravando();
+        para.d.disco = de.d.disco;
+        mexer(para, (y) => ({ ...y }));
+        await para.loja.gravando();
+      }
+      const [aqui, la] = maquinas.map((m) => m.loja.atual()!);
+      expect(resumo(aqui), `${s}: ${passos.join(" ")}`).toBe(resumo(la));
+      for (const m of maquinas) expect([m.loja.erroAoGravar(), lerBiblioteca(m.d.disco).ok], `${s}`).toEqual([null, true]);
+      const ficou = (codigo: string) => aqui.obras.some((o) => o.codigo === codigo);
+      expect([...criadas].filter((codigo) => !tocadas.has(codigo) && !ficou(codigo)), `${s}: ${passos.join(" ")}`).toEqual([]);
+      expect(Object.values(aqui.juntadas ?? {}).filter((codigo) => !tocadas.has(codigo) && !ficou(codigo)), `${s}`).toEqual([]);
+    }
   });
 });
 
