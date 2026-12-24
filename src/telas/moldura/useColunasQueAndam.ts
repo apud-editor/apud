@@ -31,7 +31,8 @@ const folhaDe = (raiz: HTMLElement) => raiz.querySelector<HTMLElement>(":scope >
 
 /** A borda onde a gaveta da direita encosta: a da tira de ícones (ou a da tela, sem ela, no modo foco). */
 function fimDaDireita(raiz: HTMLElement): number {
-  const tira = raiz.querySelector(":scope > .md-tira")?.getBoundingClientRect();
+  // Sem `:scope >`: a tira fica dentro da região dela (ColunaDeIcones.tsx). Sem achá-la, as colunas passavam 48 px do lugar.
+  const tira = raiz.querySelector(".md-tira")?.getBoundingClientRect();
   return tira?.width ? tira.left : raiz.getBoundingClientRect().right;
 }
 

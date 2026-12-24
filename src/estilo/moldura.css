@@ -273,10 +273,12 @@
   color: var(--texto);
 }
 
-/* A área do texto e as colunas: a moldura nunca rola; só o texto e o miolo das gavetas rolam, e só na vertical. */
+/* A área do texto e as colunas: a moldura nunca rola; só o texto e o miolo das gavetas rolam, e só na vertical. `clip`, e não
+   `hidden`: a coluna que se abre recebe o foco ainda fora da tela, e o navegador rolava a área inteira, com o texto e os
+   ícones, para mostrá-la (R18b). */
 .md-colunas {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   background: var(--fundo);
 }
 .md-colunas > .folha {

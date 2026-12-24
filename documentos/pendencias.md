@@ -648,7 +648,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Num computador com placa de vídeo, crescer e encolher é suave?
 89. **Os movimentos (R18b)** (`documentos/estado/R18b.md`). Com a versão de teste:
     1. Fechar o programa e abrir: aparece pronto, sem tela branca nem faixa preta?
-    2. No relatório, abrir e fechar a Prévia: desliza liso?
+    2. No relatório, abrir e fechar a Prévia e as Referências: deslizam liso e param no lugar, sem passar dele e voltar?
     3. Na Biblioteca, abrir e fechar uma obra.
     4. Em Exportar, passar por todos os formatos e abrir "Sai simplificado": o alto da janela não se mexe, e o pé desliza sem parar no meio?
     5. Abrir e fechar menus e janelas bem depressa: algo fica preso na tela?

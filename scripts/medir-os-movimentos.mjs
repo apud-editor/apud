@@ -6,6 +6,7 @@
 //
 // O que se confere:
 // - "exportar": o alto da janela não se mexe, em nenhum formato nem com a lista do que sai simplificado aberta;
+// - "colunas": a Prévia, as Referências e a Estrutura param no lugar delas, sem passar dele nem voltar, em cinco larguras de janela;
 // - "tabela": o negrito fica no mesmo lugar dentro e fora da tabela, a 1400, 1200 e 1000 px;
 // - "lista": a lista da "/" não troca de lado ao digitar "tab" perto do pé da tela, e o pé dela fica junto da linha;
 // - "biblioteca": entre a tabela e a ficha da obra não há vazio em nenhum quadro;
@@ -185,6 +186,35 @@ const CENAS = {
     }
   },
 
+  async colunas() {
+    // 1279 px: a tela de um notebook a 150%, em que a Prévia encolhe e tira a Estrutura.
+    for (const largura of [1400, 1340, 1279, 1200, 1100]) {
+      const p = await abrirOTrabalho({ largura, altura: 752 });
+      const passou = [];
+      for (const [nome, tecla] of [["abrir a Prévia", "Alt+p"], ["fechar a Prévia", "Alt+p"], ["abrir as Referências", "Alt+r"], ["das Referências à Prévia", "Alt+p"], ["da Prévia às Referências", "Alt+r"], ["fechar as Referências", "Alt+r"], ["recolher a Estrutura", "Alt+e"], ["mostrar a Estrutura", "Alt+e"]]) {
+        const gravando = p.evaluate(() =>
+          window.gravar(() => {
+            const tira = document.querySelector(".md-colunas").getBoundingClientRect().right - 48;
+            const direita = document.querySelector('.md-gaveta[data-lado="direita"]');
+            const alvo = direita.hasAttribute("data-camada") ? direita.querySelector(":scope > .md-gaveta__dentro") : direita;
+            // O que se vê de cada lado: a borda da coluna, nunca além da tira nem da beira da tela.
+            return { d: Math.min(alvo?.getBoundingClientRect().left ?? tira, tira), e: Math.max(window.caixa('.md-gaveta[data-lado="esquerda"]').r, 0), t: document.querySelector(".folha .texto").getBoundingClientRect().left, i: window.caixa(".md-tira").x };
+          }, 480),
+        );
+        await p.keyboard.press(tecla);
+        const quadros = await gravando;
+        // Quanto cada borda sai do caminho entre o primeiro lugar e o último.
+        const fora = Math.max(...["d", "e", "t", "i"].map((k) => {
+          const [de, ate] = [quadros[0][k], quadros.at(-1)[k]];
+          return Math.max(...quadros.map((q) => Math.max(Math.min(de, ate) - q[k], q[k] - Math.max(de, ate))));
+        }));
+        if (fora > 1.5) passou.push(`${nome}: ${mil(fora)} px`);
+        await p.waitForTimeout(150);
+      }
+      dizer(passou.length === 0, `as colunas a ${largura} px: ${passou.length ? `passam do lugar e voltam (${passou.join("; ")})` : "param no lugar, sem passar dele"}`);
+      await p.context().close();
+    }
+  },
 
   async tabela() {
     for (const largura of [1400, 1360, 1200, 1100, 1000]) {
