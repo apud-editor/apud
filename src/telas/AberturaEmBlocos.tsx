@@ -188,7 +188,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
       return novo;
     }, redesenhar);
   const aoMudarDados = (d: DadosDoTrabalho) => {
-    historico.current.guardar({ abertura: aberturaAtual.current, dados: dadosAtuais.current }, "dados");
+    historico.current.guardar({ abertura: aberturaAtual.current, dados: dadosAtuais.current }, "dados", d);
     avisarPassos();
     dadosAtuais.current = d;
     aoMudarDadosDeFora(d);

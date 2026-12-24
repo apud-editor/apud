@@ -57,6 +57,10 @@ export const LARGURA_MENOR_DO_CARTAO = 256;
 /** O espaço que fica entre a ponta das linhas do texto e o cartão. */
 const FOLGA_DO_TEXTO = 8;
 
+/** A pausa na digitação antes de procurar; uma letra só acha quase o texto todo, e espera mais (R17b). */
+const PAUSA_DA_BUSCA_MS = 150;
+const PAUSA_DA_PRIMEIRA_LETRA_MS = 500;
+
 /**
  * W37: a largura do cartão do Ctrl+H para não cobrir a ponta das linhas: o espaço livre entre o fim das linhas e a borda
  * direita do cartão (menos a folga), entre a menor e a de sempre. Quando nem a menor cabe (a janela muito estreita), fica a
@@ -106,12 +110,35 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
     return () => void editor.off("transaction", refazer);
   }, [editor]);
 
-  // A busca nova (ou as opções) pede as palavras achadas e leva a primeira à vista.
+  // A busca nova (ou as opções) pede as palavras achadas e leva a primeira à vista. Enquanto a pessoa digita, ela espera uma
+  // pausa curta (R17b): numa tese, procurar a cada letra travava a digitação. As teclas e os botões procuram na hora.
+  const porProcurar = useRef<{ buscar: () => void; relogio: ReturnType<typeof setTimeout> } | null>(null);
+  const procurarJa = () => {
+    const p = porProcurar.current;
+    if (!p) return;
+    clearTimeout(p.relogio);
+    porProcurar.current = null;
+    p.buscar();
+  };
+  const opcoesDeAntes = useRef({ diferenciar, ignorarAcentos });
   useEffect(() => {
-    if (editor.isDestroyed) return;
-    procurar(editor.view, { consulta, diferenciar, ignorarAcentos });
-    const e = localizarAgora(editor.state);
-    if (e.atual !== null) mostrarOAchado(editor, e.achados[e.atual]!);
+    const buscar = () => {
+      if (editor.isDestroyed) return;
+      procurar(editor.view, { consulta, diferenciar, ignorarAcentos });
+      const e = localizarAgora(editor.state);
+      if (e.atual !== null) mostrarOAchado(editor, e.achados[e.atual]!);
+    };
+    const mudouAOpcao = opcoesDeAntes.current.diferenciar !== diferenciar || opcoesDeAntes.current.ignorarAcentos !== ignorarAcentos;
+    opcoesDeAntes.current = { diferenciar, ignorarAcentos };
+    if (!consulta || mudouAOpcao || consulta === textoInicial) return buscar();
+    const relogio = setTimeout(procurarJa, [...consulta].length === 1 ? PAUSA_DA_PRIMEIRA_LETRA_MS : PAUSA_DA_BUSCA_MS);
+    porProcurar.current = { buscar, relogio };
+    return () => {
+      clearTimeout(relogio);
+      porProcurar.current = null;
+    };
+    // só quando o que se procura muda
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, consulta, diferenciar, ignorarAcentos]);
 
   // Abrir (ou pedir de novo): o foco vai para o campo e o que estava nele fica marcado.
@@ -138,15 +165,18 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
   // O "Substituir" só troca no texto corrido e no das notas (R8d): o que está nas citações e nas referências fica de fora.
   const trocaveis = estado.achados.filter(podeTrocar).length;
   const deFora = fraseDosDeFora(contarOsDeFora(estado.achados));
-  const conta = !consulta ? "" : total === 0 ? "0 de 0" : `${(estado.atual ?? 0) + 1} de ${total}`;
+  // Na pausa da digitação, a conta da busca de antes não vale para o que está escrito.
+  const conta = !consulta || estado.consulta !== consulta ? "" : total === 0 ? "0 de 0" : `${(estado.atual ?? 0) + 1} de ${total}`;
 
   const andar = (passo: 1 | -1) => {
+    procurarJa();
     const a = andarNosAchados(editor.view, passo);
     if (a) mostrarOAchado(editor, a);
   };
 
   /** Esc: o cursor vai para a palavra atual (selecionada) e o foco volta ao texto. */
   const fechar = () => {
+    procurarJa();
     const e = localizarAgora(editor.state);
     const atual = e.atual !== null ? e.achados[e.atual] : null;
     if (atual && !editor.isDestroyed) {
@@ -165,6 +195,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
   const voltarAoCampo = () => campo.current?.querySelector<HTMLInputElement>("input")?.focus();
 
   const substituirAtual = () => {
+    procurarJa();
     const e = localizarAgora(editor.state);
     if (e.atual === null) return;
     const tr = substituirUm(editor.state, e.achados[e.atual]!, substituir, { diferenciar });
@@ -187,6 +218,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
   };
 
   const substituirTudo = () => {
+    procurarJa();
     const r = substituirTodos(editor.state, consulta, { diferenciar, ignorarAcentos }, substituir);
     if (!r) {
       avisar({ texto: "Nada para trocar: essa palavra não está no texto." });

@@ -6,7 +6,7 @@ import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { history, undo } from "@tiptap/pm/history";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
-import { editorDosBlocos } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import type { Bloco } from "../documento/modelo";
 import { acharNoTexto, acharNaLinha, comAsMaiusculasDe, proximoAchado, substituirTodos, substituirUm, type OpcoesDaBusca } from "./localizar";
 
@@ -204,6 +204,15 @@ describe("substituir", () => {
     const negrito = r.tr!.doc.child(0).child(1);
     expect(negrito.text).toBe("coisa");
     expect(negrito.marks.map((m) => m.type.name)).toContain("bold");
+  });
+
+  it("a palavra trocada continua no índice remissivo e no idioma dela (R17b, nº 17)", () => {
+    const e = estadoCom([{ tipo: "paragrafo", trechos: [{ texto: "O " }, { texto: "habitus", idioma: "la", indice: { forma: "Habitus" } }, { texto: " de classe." }] }]);
+    const [a] = acharNoTexto(e.doc, "habitus", SEM);
+    const certo = [{ texto: "O " }, { texto: "ethos", idioma: "la", indice: { forma: "Habitus" } }, { texto: " de classe." }];
+    expect(blocosDoEditor(substituirUm(e, a!, "ethos")!.doc.toJSON())[0]).toEqual({ tipo: "paragrafo", trechos: certo });
+    expect(blocosDoEditor(substituirTodos(e, "habitus", SEM, "ethos")!.tr!.doc.toJSON())[0]).toEqual({ tipo: "paragrafo", trechos: certo });
+    expect(substituirUm(e, a!, "")!.doc.textContent).toBe("O  de classe.");
   });
 
   it("o cursor fica depois do que entrou", () => {

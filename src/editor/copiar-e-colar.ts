@@ -100,6 +100,11 @@ export function trocarObrasNoHtml(html: string, trocas: TrocasDeObra): string {
       if (novo !== v) el.setAttribute(atributo, JSON.stringify(novo));
     }
   }
+  // O bloco "Referência da obra" (R17b).
+  for (const el of Array.from(doc.querySelectorAll("[data-obra]"))) {
+    const troca = trocas[el.getAttribute("data-obra") ?? ""];
+    if (troca) el.setAttribute("data-obra", troca);
+  }
   return doc.body.innerHTML;
 }
 

@@ -7,7 +7,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Bloco } from "../documento/modelo";
-import { editorDosBlocos } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { Localizar, buscaDaSelecao, type ModoDoLocalizar } from "./TelaDoLocalizar";
 import { TextSelection } from "@tiptap/pm/state";
@@ -48,11 +48,13 @@ describe("o Localizar e substituir no editor", () => {
   });
 
   const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
-  const escrever = async (el: HTMLInputElement, valor: string) => {
+  const escrever = async (el: HTMLInputElement, valor: string, semEsperar = false) => {
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
       el.dispatchEvent(new Event("input", { bubbles: true }));
     });
+    // A busca espera uma pausa na digitação (R17b).
+    if (!semEsperar) await act(async () => new Promise((r) => setTimeout(r, 170)));
   };
   const tecla = async (el: Element, key: string, extra: KeyboardEventInit = {}) =>
     act(async () => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra })));
@@ -77,6 +79,24 @@ describe("o Localizar e substituir no editor", () => {
     expect(achadas()).toEqual(["casa", "casa", "casa", "Casa"]);
     expect(atual()).toEqual(["casa"]);
     expect(conta()).toBe("1 de 4");
+  });
+
+  it("a busca espera a pausa na digitação, e o Enter procura na hora (R17b, nº 34)", async () => {
+    await abrir();
+    const c = campo("Localizar no texto");
+    await escrever(c, "c", true);
+    await escrever(c, "ca", true);
+    await escrever(c, "casa", true);
+    expect(achadas()).toEqual([]);
+    expect(conta()).toBe("");
+    await tecla(c, "Enter");
+    expect(achadas()).toHaveLength(4);
+    expect(conta()).toBe("2 de 4");
+    // Esc no meio da pausa não deixa a busca voltar depois de fechar.
+    await escrever(c, "linha", true);
+    await act(async () => raiz.render(<div />));
+    await act(async () => new Promise((r) => setTimeout(r, 170)));
+    expect(achadas()).toEqual([]);
   });
 
   it("Enter vai para a seguinte, Shift+Enter para a anterior, e dá a volta", async () => {
@@ -260,14 +280,40 @@ describe("o Localizar lê as citações e as notas (R8d, linha 59)", () => {
   const abrir = async (modo: ModoDoLocalizar) =>
     act(async () => raiz.render(<Casca editor={editor} inicial={modo} aoFechado={() => {}} />));
   const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
-  const escrever = async (el: HTMLInputElement, valor: string) => {
+  const escrever = async (el: HTMLInputElement, valor: string, semEsperar = false) => {
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
       el.dispatchEvent(new Event("input", { bubbles: true }));
     });
+    // A busca espera uma pausa na digitação (R17b).
+    if (!semEsperar) await act(async () => new Promise((r) => setTimeout(r, 170)));
   };
   const conta = () => div.querySelector(".localizar__conta")?.textContent;
   const botao = (nome: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.includes(nome))!;
+
+  it("'Substituir' numa nota passa para a palavra seguinte, também quando a troca contém a procurada (R17b, nº 18)", async () => {
+    editor.commands.setContent(
+      editorDosBlocos([
+        { tipo: "paragrafo", trechos: [{ texto: "Fim" }, { nota: { trechos: [{ texto: "A casa, a casa e a casa." }] } }, { texto: " da casa." }] },
+        { tipo: "paragrafo", trechos: [{ texto: "Outra casa." }] },
+      ]),
+    );
+    await abrir("cartao");
+    await escrever(campo("Localizar"), "casa");
+    await escrever(campo("Substituir por"), "casas", true);
+    const nota = () => JSON.stringify(blocosDoEditor(editor.getJSON())[0]);
+    const trocar = () => act(async () => botao("Substituir").click());
+    await trocar();
+    expect(nota()).toContain("A casas, a casa e a casa.");
+    expect(conta()).toBe("2 de 5");
+    await trocar();
+    await trocar();
+    expect(nota()).toContain("A casas, a casas e a casas.");
+    expect(conta()).toBe("4 de 5");
+    await trocar();
+    await trocar();
+    expect(editor.state.doc.textContent).toBe("Fim da casas.Outra casas.");
+  });
 
   it("acha a palavra no texto da nota e o texto da citação; a citação fica marcada inteira", async () => {
     await abrir("barra");

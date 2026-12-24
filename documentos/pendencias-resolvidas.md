@@ -926,3 +926,6 @@ Desde esta data, a conferência no Windows é do Claude (decisão do Francisco: 
 
 ## Resolvida junto com o `CLAUDE.md` enxuto (24/12/2026)
 - **Um quadro torto ao soltar a pastilha do pop-up "Anotar lendo"** (R15h; estava em "Ver no uso"): era do programa, e não da gravação da tela. O detalhe está em `documentos/estado/claude-md-enxuto.md`.
+
+## Resolvida na R17b (24/12/2026)
+- **O Ctrl+Z do editor dos trabalhos podia ter o mesmo defeito que o das anotações tinha** (o item 23 da lista; achado na R15c): tinha. O conserto das anotações agora vale para os dois editores (`src/editor/historico-firme.ts`), com um teste ao acaso em `src/telas/titulo-no-comeco-do-texto.test.ts`.

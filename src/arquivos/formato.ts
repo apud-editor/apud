@@ -1117,6 +1117,14 @@ function conferirMovidas(v: unknown): MovidaNaLista[] | null {
   return saida;
 }
 
+/** O que a pessoa escreveu à mão ou moveu numa lista de referências colada (R17b), conferido; null se estiver estragado. */
+export function conferirMudancasDaLista(v: { aMao?: unknown; movidas?: unknown }): { aMao?: Record<string, ReferenciaAMao>; movidas?: MovidaNaLista[] } | null {
+  const aMao = v.aMao === undefined ? undefined : conferirReferenciasAMao(v.aMao);
+  const movidas = v.movidas === undefined ? undefined : conferirMovidas(v.movidas);
+  if (aMao === null || movidas === null) return null;
+  return { ...(aMao && Object.keys(aMao).length ? { aMao } : {}), ...(movidas?.length ? { movidas } : {}) };
+}
+
 /** O bloco conferido; null se estiver estragado; um texto com o motivo, quando há um (exceção estragada). */
 function conferirBloco(b: unknown, versao: number): Bloco | string | null {
   if (!objeto(b)) return null;

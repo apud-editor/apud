@@ -6,6 +6,7 @@ import { NodeSelection, Selection, TextSelection, type EditorState, type Transac
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { blocosDoEditor, NO_DA_CITACAO, NO_DA_NOTA } from "../documento/tiptap";
 import { ehCitacao, obrasDaCitacao, type Bloco, type Citacao, type NotaDeRodape } from "../documento/modelo";
+import { temAMarcaDaCopia } from "./copia-do-apud";
 
 /** As citações de dentro de uma nota de rodapé (14c), na ordem. */
 export const citacoesDaNota = (nota: NotaDeRodape): Citacao[] => nota.trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : []));
@@ -53,13 +54,20 @@ export function citacaoSelecionada(state: EditorState): { pos: number; citacao: 
 }
 
 /**
- * O que foi copiado veio do próprio Apud, com citações, termos do índice ou o
- * bloco do índice? Então a colagem os mantém (3n-4c-2: a marca do termo e o
- * bloco do índice se perdiam). O resto (Word, Docs, páginas da internet)
- * continua entrando como texto simples, sem formatação (decisão da versão 1).
+ * O que foi copiado leva uma peça que só o programa conhece: uma citação, um
+ * termo do índice, o bloco do índice (3n-4c-2), uma nota, uma referência cruzada
+ * ou um trecho em outro idioma (R17b)? Então o colar é o do próprio editor,
+ * também numa linha só (a célula da tabela, o título da figura).
  */
+export function colagemComPecas(html: string): boolean {
+  if (/\sdata-(citacao|termo-do-indice|indice-remissivo)\s*=/i.test(html)) return true;
+  // (Uma página da internet pode ter um "data-nota" dela: aqui vale a etiqueta certa, e só no que um editor copiou.)
+  return /\sdata-(apud|pm-slice)\s*=/i.test(html) && /<(sup[^>]*\sdata-nota|span[^>]*\sdata-(referencia-cruzada|idioma))\s*=/i.test(html);
+}
+
+/** O que foi copiado veio do texto do próprio programa? O resto (Word, Docs, páginas da internet) passa pela porta de entrada. */
 export function colagemDoApud(html: string): boolean {
-  return /\sdata-(citacao|termo-do-indice|indice-remissivo)\s*=/i.test(html);
+  return temAMarcaDaCopia(html) || colagemComPecas(html);
 }
 
 /** Uma citação do editor: um nó de citação, ou (14c) a citação `naNota` de dentro de um nó de nota de rodapé. */

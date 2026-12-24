@@ -8,7 +8,7 @@
 //
 // A conversão com o modelo do Apud fica em documento/tiptap.ts.
 
-import { Node } from "@tiptap/core";
+import { Node, type Attribute } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
@@ -25,8 +25,9 @@ import {
   NO_DO_TITULO_DA_ILUSTRACAO,
   notaDoNo,
 } from "../documento/tiptap";
-import type { NotaDeRodape } from "../documento/modelo";
+import { especieDaFigura, type NotaDeRodape } from "../documento/modelo";
 import { atributoDasObras, citacoesDaNota, notaColada, obrasQueVaoJunto, textosDasCitacoesDaNota } from "./copiar-e-colar";
+import { atributoNaCopia, codigoNaCopia, simNaoNaCopia } from "./copia-do-apud";
 import type { CitacoesNoTexto } from "./citacoes";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
@@ -188,6 +189,8 @@ const TituloDaIlustracao = parteDaIlustracao(NO_DO_TITULO_DA_ILUSTRACAO, "titulo
 const FonteDaIlustracao = parteDaIlustracao(NO_DA_FONTE_DA_ILUSTRACAO, "fonte-da-ilustracao", "Fonte");
 const NotaDaIlustracao = parteDaIlustracao(NO_DA_NOTA_DA_ILUSTRACAO, "nota-da-ilustracao", "Nota (opcional)");
 
+const idNaCopia: Attribute = { default: null, parseHTML: (el) => codigoNaCopia(el.getAttribute("data-id")) ?? null, renderHTML: (a) => (a.id ? { "data-id": a.id } : {}) } as Attribute;
+
 /**
  * Figura: a imagem (pelo código) e as três partes de texto, na ordem do PDF.
  * Na tela, a imagem aparece em cima, na largura escolhida; se ela não está no
@@ -203,20 +206,21 @@ const figura = (controles: ControlesDosNos) =>
     addAttributes() {
       return {
         // O identificador que não muda (etapa 3g), para a referência cruzada.
-        id: { default: null, parseHTML: (el) => el.getAttribute("data-id"), renderHTML: (a) => (a.id ? { "data-id": a.id } : {}) },
-        imagem: { default: "" },
-        especie: { default: null },
-        largura: { default: null },
+        id: idNaCopia,
+        imagem: { default: "", parseHTML: (el) => codigoNaCopia(el.getAttribute("data-figura")) ?? "", renderHTML: (a) => ({ "data-figura": a.imagem ?? "" }) },
+        especie: atributoNaCopia<string | null>("especie", null, especieDaFigura),
+        largura: atributoNaCopia<number | null>("largura", null, (v) => (typeof v === "number" && v >= 10 && v <= 100 ? v : undefined)),
         // 3n-1a: a figura ocupa as duas colunas do texto (quando o modelo põe o texto em duas colunas).
-        duasColunas: { default: false },
-        fontePropria: { default: false },
+        duasColunas: simNaoNaCopia("duasColunas"),
+        fontePropria: simNaoNaCopia("fontePropria"),
       };
     },
     parseHTML() {
-      return [{ tag: "figure[data-figura]" }];
+      // Sem o código de uma imagem, não é uma figura do programa: um arquivo com ela não abriria.
+      return [{ tag: "figure[data-figura]", getAttrs: (el) => (codigoNaCopia(el.getAttribute("data-figura")) ? null : false) }];
     },
     renderHTML({ HTMLAttributes }) {
-      return ["figure", { "data-figura": HTMLAttributes.imagem ?? "", class: "figura" }, 0];
+      return ["figure", { ...HTMLAttributes, class: "figura" }, 0];
     },
     addNodeView() {
       return ({ node, getPos, editor }) => {
@@ -292,7 +296,7 @@ const TabelaDoApud = Node.create({
   addAttributes() {
     return {
       // O identificador que não muda (etapa 3g), para a referência cruzada.
-      id: { default: null, parseHTML: (el) => el.getAttribute("data-id"), renderHTML: (a) => (a.id ? { "data-id": a.id } : {}) },
+      id: idNaCopia,
       // A espécie (etapa 3l-1): "quadro" é o Quadro feito como tabela. A etiqueta do bloco diz "Quadro".
       especie: {
         default: null,
@@ -300,8 +304,8 @@ const TabelaDoApud = Node.create({
         renderHTML: (a) => (a.especie === "quadro" ? { "data-especie": "quadro" } : {}),
       },
       // 3n-1a: a tabela ocupa as duas colunas do texto (quando o modelo põe o texto em duas colunas).
-      duasColunas: { default: false },
-      fontePropria: { default: false },
+      duasColunas: simNaoNaCopia("duasColunas"),
+      fontePropria: simNaoNaCopia("fontePropria"),
     };
   },
   addKeyboardShortcuts() {
@@ -326,16 +330,7 @@ const TabelaDoApud = Node.create({
   },
   renderHTML({ HTMLAttributes }) {
     // O "data-excecao" (etapa 3d) vem do atributo das exceções: a tela põe o selo "Exceção".
-    return [
-      "div",
-      {
-        "data-tabela": "",
-        class: "tabela",
-        ...("data-excecao" in HTMLAttributes ? { "data-excecao": "" } : {}),
-        ...(HTMLAttributes["data-especie"] ? { "data-especie": HTMLAttributes["data-especie"] } : {}),
-      },
-      0,
-    ];
+    return ["div", { ...HTMLAttributes, "data-tabela": "", class: "tabela" }, 0];
   },
 });
 
@@ -453,16 +448,27 @@ const alinhamentoDaCelula = {
     renderHTML: (a: Record<string, unknown>) => (a.alinhamento ? { "data-alinhamento": a.alinhamento } : {}),
   },
 };
+/** As larguras das colunas da célula (em % do texto, com casas depois da vírgula, e não em pixels inteiros como no TipTap). */
+const largurasDaCelula = {
+  colwidth: {
+    default: null,
+    parseHTML: (el: HTMLElement) => {
+      const lidas = (el.getAttribute("colwidth") ?? "").split(",").map(Number);
+      return lidas.every((w) => w > 0 && w <= 100) ? lidas : null;
+    },
+    renderHTML: (a: Record<string, unknown>) => (Array.isArray(a.colwidth) ? { colwidth: a.colwidth.join(",") } : {}),
+  },
+};
 const Celula = TableCell.extend({
   content: "paragraph",
   addAttributes() {
-    return { ...this.parent?.(), ...alinhamentoDaCelula };
+    return { ...this.parent?.(), ...alinhamentoDaCelula, ...largurasDaCelula };
   },
 });
 const CelulaDeCabecalho = TableHeader.extend({
   content: "paragraph",
   addAttributes() {
-    return { ...this.parent?.(), ...alinhamentoDaCelula };
+    return { ...this.parent?.(), ...alinhamentoDaCelula, ...largurasDaCelula };
   },
 });
 
