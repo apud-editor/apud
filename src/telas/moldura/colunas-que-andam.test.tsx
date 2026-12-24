@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { animarNoTeste } from "../../tema/animar-no-teste";
 import { montagem } from "../../pecas/montar-no-teste";
 import ColunaDeIcones from "../ColunaDeIcones";
-import { GavetaDaMoldura, TEMPO_DA_GAVETA_MS } from "./GavetaDaMoldura";
+import { ESPERA_DA_TROCA_MS, GavetaDaMoldura, TEMPO_DA_GAVETA_MS } from "./GavetaDaMoldura";
 import { ColunasQueAndam } from "./useColunasQueAndam";
 
 let ligada: ReturnType<typeof animarNoTeste> | null = null;
@@ -62,7 +62,7 @@ describe("a gaveta", () => {
     expect(montagens).toBe(1);
   });
 
-  it("trocar o que ela mostra: o de antes some por cima e o novo entra; mudando a largura junto, só troca", async () => {
+  it("trocar o que ela mostra: o de antes some por cima e o novo entra", async () => {
     ligada = animarNoTeste();
     await m.desenhar(gaveta(<Lista />));
     expect(ligada.animacoes).toHaveLength(0);
@@ -72,8 +72,54 @@ describe("a gaveta", () => {
     expect(ligada.de(".md-gaveta__dentro:not([data-saindo])", "translate")).toMatchObject([{ duracao: 220, quadros: { translate: ["0 10px", "0 0"] } }]);
     await passar(90);
     expect(m.div.querySelector("[data-saindo]")).toBeNull();
+  });
+
+  it("trocar com a largura junto (a Prévia pelas Referências): o de antes fica montado, sem receber nada, e some enquanto o novo aparece", async () => {
+    ligada = animarNoTeste();
     await m.desenhar(gaveta(<Lista />, 560));
-    expect(m.div.querySelector("[data-saindo]")).toBeNull();
+    const lista = m.div.querySelector<HTMLElement>(".lista")!;
+    await m.desenhar(gaveta(<Outra />, 400));
+    const saindo = m.div.querySelector<HTMLElement>("[data-saindo]")!;
+    // É o mesmo, e não uma cópia: tirá-lo da página no primeiro quadro é o que segurava o movimento.
+    expect(saindo.contains(lista)).toBe(true);
+    expect(saindo.hasAttribute("inert")).toBe(true);
+    expect(saindo.getAttribute("aria-hidden")).toBe("true");
+    expect(saindo.style.width).toBe("560px");
+    expect(m.div.querySelector<HTMLElement>(".md-gaveta__dentro:not([data-saindo])")!.style.width).toBe("400px");
+    expect(ligada.de("[data-saindo]", "opacity").at(-1)!.quadros.opacity.at(-1)).toBe(0);
+    expect(ligada.de(".md-gaveta__dentro:not([data-saindo])", "opacity").at(-1)!.quadros.opacity).toEqual(["0", 1]);
+    await passar(ESPERA_DA_TROCA_MS);
+    expect(m.div.querySelector("[data-saindo], .lista")).toBeNull();
+    expect(m.div.querySelector(".outra")).not.toBeNull();
+  });
+
+  it("voltar no meio da troca: é o mesmo conteúdo que volta, com a rolagem, e no fim só ele fica", async () => {
+    ligada = animarNoTeste();
+    await m.desenhar(gaveta(<Lista />, 560));
+    const lista = m.div.querySelector<HTMLElement>(".lista")!;
+    lista.scrollTop = 70;
+    for (const volta of [<Outra />, <Lista />, <Outra />, <Lista />]) await m.desenhar(gaveta(volta, volta.type === Lista ? 560 : 400));
+    expect(m.div.querySelector(".md-gaveta__dentro:not([data-saindo]) .lista")).toBe(lista);
+    expect(montagens).toBe(1);
+    expect(lista.scrollTop).toBe(70);
+    expect(m.div.querySelectorAll("[data-saindo]")).toHaveLength(1);
+    await passar(ESPERA_DA_TROCA_MS);
+    expect(m.div.querySelectorAll(".md-gaveta__dentro")).toHaveLength(1);
+    expect(m.div.querySelector(".lista")).toBe(lista);
+  });
+
+  it("fechar no meio da troca, e trocar com “Reduzir o movimento”: nada sobra", async () => {
+    ligada = animarNoTeste();
+    await m.desenhar(gaveta(<Lista />, 560));
+    await m.desenhar(gaveta(<Outra />, 400));
+    await m.desenhar(gaveta(null));
+    await passar(TEMPO_DA_GAVETA_MS);
+    expect(m.div.querySelector(".md-gaveta__dentro")).toBeNull();
+    document.documentElement.dataset.movimento = "reduzido";
+    await m.desenhar(gaveta(<Lista />, 560));
+    await m.desenhar(gaveta(<Outra />, 400));
+    expect(m.div.querySelectorAll(".md-gaveta__dentro")).toHaveLength(1);
+    delete document.documentElement.dataset.movimento;
   });
 });
 

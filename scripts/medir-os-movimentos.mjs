@@ -198,7 +198,7 @@ const CENAS = {
             const direita = document.querySelector('.md-gaveta[data-lado="direita"]');
             const alvo = direita.hasAttribute("data-camada") ? direita.querySelector(":scope > .md-gaveta__dentro") : direita;
             // O que se vê de cada lado: a borda da coluna, nunca além da tira nem da beira da tela.
-            return { d: Math.min(alvo?.getBoundingClientRect().left ?? tira, tira), e: Math.max(window.caixa('.md-gaveta[data-lado="esquerda"]').r, 0), t: document.querySelector(".folha .texto").getBoundingClientRect().left, i: window.caixa(".md-tira").x };
+            return { d: Math.min(alvo?.getBoundingClientRect().left ?? tira, tira), e: Math.max(window.caixa('.md-gaveta[data-lado="esquerda"]').r, 0), t: document.querySelector(".folha .texto").getBoundingClientRect().left, v: direita.hasAttribute("data-aberta") ? [...direita.querySelectorAll(":scope > .md-gaveta__dentro")].reduce((n, e) => n + Number(getComputedStyle(e).opacity), 0) : 1, i: window.caixa(".md-tira").x };
           }, 480),
         );
         await p.keyboard.press(tecla);
@@ -208,6 +208,9 @@ const CENAS = {
           const [de, ate] = [quadros[0][k], quadros.at(-1)[k]];
           return Math.max(...quadros.map((q) => Math.max(Math.min(de, ate) - q[k], q[k] - Math.max(de, ate))));
         }));
+        // Trocando a Prévia pelas Referências, uma some enquanto a outra aparece: a coluna nunca fica vazia no caminho.
+        const vazia = Math.min(...quadros.map((q) => q.v));
+        if (largura >= 1200 && / às? /.test(nome) && vazia < 0.6) passou.push(`${nome}: a coluna quase vazia (${mil(vazia)})`);
         if (fora > 1.5) passou.push(`${nome}: ${mil(fora)} px`);
         await p.waitForTimeout(150);
       }

@@ -300,6 +300,7 @@ Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
   | Janela | véu em 0,16 s; ela sobe 12 px em 0,24 s | 0,12 s; ela desce 6 px |
   | Menu e janelinha | desce 6 px em 0,14 s (sobe, se abre para cima) | 0,1 s |
   | O que a coluna da direita mostra | sobe 10 px em 0,22 s, a partir de 0,07 s | 0,09 s |
+  | A coluna da direita, trocando também de largura (a Prévia pelas Referências) | a coluna anda em 0,24 s, com os dois conteúdos presos a ela; o novo aparece em 0,2 s, a partir de 0,04 s | 0,15 s |
   | Abertura | desenrola em 0,24 s | recolhe em 0,24 s |
   | Botões da tabela, na barra | 0,16 s, sem andar | de uma vez |
   | Pastas e lista, ao abrir Trabalhos | juntas, uma vez, em 0,24 s | – |
