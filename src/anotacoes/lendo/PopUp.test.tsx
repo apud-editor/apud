@@ -349,6 +349,37 @@ describe("voltar atrás e falhar", () => {
     await desfazendo();
     expect(guardados()).toEqual(["Um"]);
   });
+  it("fechado antes de o “Desfazer” ser atendido, a que continua na página não volta como outra", async () => {
+    const c = await desfazendo();
+    c.segurar.nomes = [];
+    m.desmontar();
+    await c.montar();
+    expect([guardados(), c.editor().getText(), dizem(c.loja, "p-ieu")!.filter((t) => t === "“Um”")]).toEqual([[], "", ["“Um”"]]);
+  });
+  it("quem foi a outra obra e voltou, antes da resposta do “Desfazer”, vê o texto voltar", async () => {
+    const c = await desfazendo();
+    await c.clicar(/Anotar de novo$/);
+    await c.clicar("IEU. Trocar de obra");
+    await c.clicar(/^Castro/);
+    await c.clicar(/^Castro.*Trocar de obra$/);
+    await c.clicar(/^IEU \(2024\)/);
+    await c.tecla("Escape");
+    await c.soltar();
+    expect(c.editor().getText()).toBe("Um");
+  });
+  it("a que ia para a página que saiu com o “Desfazer” volta numa página nova, e salva", async () => {
+    const c = await desfazendo({ alvo: { tipo: "nova" } });
+    const antes = c.loja.atual()!.size;
+    await c.clicar(/Anotar de novo$/);
+    await c.escrever("Trecho ou anotação", "Dois");
+    c.segurar.nomes = ["desfazer", "salvar"];
+    await c.clicar("Salvar");
+    await c.soltar();
+    const alvos = JSON.parse(localStorage.getItem("apud:anotar-lendo:rascunhos")!).map((r: { alvo: unknown }) => r.alvo);
+    expect([guardados().sort(), alvos]).toEqual([["Dois", "Um"], [{ tipo: "nova" }, { tipo: "nova" }]]);
+    await c.clicar("Salvar");
+    expect([c.loja.atual()!.size, guardados()]).toEqual([antes, ["Um"]]);
+  });
   it("dois cliques em “Desfazer” desfazem uma vez, e volta um texto só", async () => {
     const c = await desfazendo();
     await c.clicar("Desfazer");
