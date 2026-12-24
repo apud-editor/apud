@@ -43,8 +43,8 @@ describe("a janela “Exportar obras” (M-51, R6j)", () => {
   const escolha = (texto: string) => Array.from(document.querySelectorAll<HTMLElement>('[role="radio"]')).find((r) => r.textContent?.includes(texto))!;
   const doPe = (texto: string) => Array.from(janela()!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === texto)!;
   // Exportar carrega o conversor na primeira vez, e com a máquina ocupada isso passa de qualquer espera fixa: espera o aviso sair.
-  const esperar = async () => {
-    for (let i = 0; i < 500 && !div.querySelector(".ap-aviso"); i++) await act(async () => new Promise((r) => setTimeout(r, 10)));
+  const esperar = async (jaFoi = () => !!div.querySelector(".ap-aviso")) => {
+    for (let i = 0; i < 500 && !jaFoi(); i++) await act(async () => new Promise((r) => setTimeout(r, 10)));
   };
 
   it("o botão “Exportar…” abre a janela com os três formatos, só com os nomes (sem a frase de cada um, R8g); o CSL-JSON vem escolhido", async () => {
@@ -103,10 +103,12 @@ describe("a janela “Exportar obras” (M-51, R6j)", () => {
   });
 
   it("cancelar a janela “Salvar como” deixa a janela aberta, sem aviso", async () => {
-    await montar([obra("a", "Silva")], async () => null);
+    const levar = vi.fn(async () => null);
+    await montar([obra("a", "Silva")], levar);
     await act(async () => botao().click());
     await act(async () => doPe("Exportar…").click());
-    await esperar();
+    await esperar(() => levar.mock.calls.length > 0);
+    expect(levar).toHaveBeenCalled();
     expect(janela()).not.toBeNull();
     expect(div.textContent).not.toContain("Exportei");
   });
