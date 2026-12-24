@@ -51,8 +51,17 @@
   align-items: center;
   gap: var(--esp-4);
 }
-.cm-autor > .ap-campo {
+.cm-autor > .cm-campo-do-autor {
   flex: 1;
+}
+/* O campo do autor e a lista dos nomes já usados (R18a), aqui e nos Dados do trabalho. */
+.cm-campo-do-autor {
+  display: flex;
+  min-width: 0;
+}
+.cm-campo-do-autor > .ap-campo {
+  flex: 1;
+  min-width: 0;
 }
 .cm-autores__mais {
   display: flex;

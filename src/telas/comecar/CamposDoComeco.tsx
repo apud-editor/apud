@@ -12,6 +12,8 @@ import { modelosDoApud } from "../../modelos/embutidos";
 import { nomeDoTipo, TIPOS_DE_TRABALHO_DESCRITOS } from "../../documento/tipos-de-trabalho";
 import type { ModeloResolvido } from "../../modelos/tipos";
 import { useModelos } from "../modelos-disponiveis";
+import { CampoDoAutor } from "./CampoDoAutor";
+import type { Armazem } from "./lembrancas";
 import { SeletorComLista } from "./SeletorComLista";
 
 /** O que a pessoa preenche. */
@@ -40,6 +42,8 @@ interface Props {
   erroDoTitulo?: string;
   /** Enter num campo de texto cria; a janela cuida disso no `onSubmit` do formulário que envolve os campos. */
   aoConfirmar: () => void;
+  /** Onde os nomes sugeridos ficam (os testes trocam). */
+  armazem?: Armazem | null;
 }
 
 /** Os modelos que a lista oferece: os do Apud (as normas e depois o Em branco) e os da pessoa; o que já estava escolhido sempre aparece. */
@@ -65,7 +69,7 @@ function Linha({ rotulo, para, children }: { rotulo: string; para: string; child
   );
 }
 
-export function CamposDoComeco({ respostas, aoMudar, modelo, aoMudarModelo, comTipo, erroDoTitulo, aoConfirmar }: Props) {
+export function CamposDoComeco({ respostas, aoMudar, modelo, aoMudarModelo, comTipo, erroDoTitulo, aoConfirmar, armazem }: Props) {
   const modelos = useModelos();
   // Os do Apud vêm no programa: aparecem já, antes de a pasta dos modelos ser lida.
   const doApud = modelos?.doApud ?? modelosDoApud();
@@ -126,14 +130,7 @@ export function CamposDoComeco({ respostas, aoMudar, modelo, aoMudarModelo, comT
         <legend className="cm-campo__rotulo">{autores.length > 1 ? "Autores" : "Autor"}</legend>
         {autores.map((a, i) => (
           <div key={i} className="cm-autor">
-            <CampoDeTexto
-              data-autor=""
-              rotulo={`Nome completo do autor ${i + 1}`}
-              placeholder="Nome completo"
-              autoComplete="off"
-              value={a}
-              onChange={(v) => mudarAutor(i, v)}
-            />
+            <CampoDoAutor numero={i + 1} value={a} outros={autores.filter((_, j) => j !== i)} aoMudar={(v) => mudarAutor(i, v)} armazem={armazem} />
             <BotaoDeIcone nome={`Tirar o autor ${i + 1}`} icone="fechar" altura={28} disabled={autores.length === 1 && !a} onClick={() => tirarAutor(i)} />
           </div>
         ))}

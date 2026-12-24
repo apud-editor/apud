@@ -233,9 +233,18 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   // "Ir ao bloco": abre a Abertura (se estava numa linha só) e leva até o bloco.
   useEffect(() => {
     if (!pedidoDeIr) return;
+    const estavaFechada = !aberta;
     setAberta(true);
-    const frame = requestAnimationFrame(() => secao.current?.querySelectorAll<HTMLElement>(".ab-lugar")[pedidoDeIr.bloco]?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: "center" }));
+    const frame = requestAnimationFrame(() => {
+      // Ela se abre acima de onde a pessoa está: o navegador segura o texto no lugar e, às vezes, corta o movimento no meio
+      // (R18a). Do alto da folha, onde ela fica, nada mais se mexe.
+      const folha = secao.current?.closest<HTMLElement>("main.folha");
+      if (estavaFechada && folha) folha.scrollTop = 0;
+      secao.current?.querySelectorAll<HTMLElement>(".ab-lugar")[pedidoDeIr.bloco]?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: "center" });
+    });
     return () => cancelAnimationFrame(frame);
+    // só quando chega um pedido novo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedidoDeIr]);
 
   useLayoutEffect(() => {
@@ -1250,6 +1259,34 @@ export function SumarioNaTela({
   );
 }
 
+/**
+ * Um campo de um valor só que cresce em altura até o texto caber todo (R18a: as palavras-chave e o título do resumo noutro
+ * idioma ficavam cortados). O Enter não cria linha, e uma quebra de linha colada vira espaço.
+ */
+function LinhaQueCresce({ inicial, placeholder, aoMudar }: { inicial: string; placeholder: string; aoMudar: (texto: string) => void }) {
+  return (
+    <textarea
+      rows={1}
+      defaultValue={inicial}
+      autoComplete="off"
+      placeholder={placeholder}
+      onKeyDown={(ev) => {
+        if (ev.key === "Enter") ev.preventDefault();
+      }}
+      onChange={(ev) => {
+        const campo = ev.target;
+        if (/[\r\n]/.test(campo.value)) {
+          const semQuebras = (t: string) => t.replace(/\s*[\r\n]+\s*/g, " ");
+          const cursor = semQuebras(campo.value.slice(0, campo.selectionEnd)).length;
+          campo.value = semQuebras(campo.value);
+          campo.setSelectionRange(cursor, cursor);
+        }
+        aoMudar(campo.value);
+      }}
+    />
+  );
+}
+
 function ResumoNaTela({
   bloco: b,
   base,
@@ -1287,12 +1324,10 @@ function ResumoNaTela({
       {comTitulo && (
         <label className="ab-linha">
           <span className="ab-linha-rotulo">Título neste idioma</span>
-          <input
-            defaultValue={b.titulo ?? ""}
-            autoComplete="off"
+          <LinhaQueCresce
+            inicial={b.titulo ?? ""}
             placeholder="Opcional (revistas pedem)"
-            onChange={(ev) => {
-              const t = ev.target.value;
+            aoMudar={(t) => {
               aoMudar((x) => {
                 const r = { ...(x as Resumo) };
                 if (t.trim()) r.titulo = t;
@@ -1324,12 +1359,11 @@ function ResumoNaTela({
       )}
       <label className="ab-linha">
         <span className="ab-linha-rotulo">{outro ? "Palavras-chave" : rotuloDasPalavras.replace(/:\s*$/, "")}</span>
-        <input
-          defaultValue={palavrasChaveParaTexto(b.palavrasChave)}
-          autoComplete="off"
+        <LinhaQueCresce
+          inicial={palavrasChaveParaTexto(b.palavrasChave)}
           placeholder="Separadas por ponto e vírgula"
-          onChange={(ev) => {
-            const palavrasChave = palavrasChaveDoTexto(ev.target.value);
+          aoMudar={(texto) => {
+            const palavrasChave = palavrasChaveDoTexto(texto);
             aoMudar((x) => ({ ...x, palavrasChave }) as BlocoDaAbertura);
           }}
         />

@@ -28,6 +28,7 @@ import {
   type BlocoDoTrabalho,
   type CampoDaPeca,
   type DadosDoTrabalho,
+  type Documento,
   type Data,
   type FaixasDaFolha,
   type FolhaEmFaixas,
@@ -362,7 +363,45 @@ export function faixasDaPagina(b: PaginaDaAbertura | FolhaMontada, modelo: Model
  * cega, a instituição de cada autor identifica (escolha do Francisco na 3k-2,
  * 30/11/2026).
  */
-const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(["autores", "orientador", "notaDoAutor", "banca", "afiliacao"]);
+const PECAS_DE_QUEM_ESCREVEU = ["autores", "orientador", "notaDoAutor", "banca", "afiliacao"] as const satisfies readonly CampoDaPeca[];
+const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(PECAS_DE_QUEM_ESCREVEU);
+
+/**
+ * De que dados do trabalho cada peça que identifica é feita (R18a). A disciplina anda com o professor: a folha pode
+ * mostrá-la, mas ao lado do curso ela diz de quem é a turma, e as propriedades do arquivo não precisam dela.
+ */
+const DADOS_DE_QUEM_ESCREVEU = {
+  autores: ["autores"],
+  orientador: ["orientador", "disciplina"],
+  notaDoAutor: ["notaDoAutor"],
+  banca: ["banca"],
+  afiliacao: ["afiliacoes", "curso", "instituicao"],
+} as const satisfies Record<(typeof PECAS_DE_QUEM_ESCREVEU)[number], readonly (keyof DadosDoTrabalho)[]>;
+
+/**
+ * Os dados do trabalho que podem ir para as propriedades do arquivo (o Word, o PDF/A, o alto do Markdown): todos, ou,
+ * na versão sem identificação, só os que a folha também mostra (a mesma lista, PECAS_DE_QUEM_ESCREVEU).
+ */
+export function dadosParaAsPropriedades(doc: Pick<Documento, "dados" | "semIdentificacao">): DadosDoTrabalho {
+  if (!doc.semIdentificacao) return doc.dados;
+  const dados: DadosDoTrabalho = { ...doc.dados };
+  for (const campo of PECAS_DE_QUEM_ESCREVEU) {
+    for (const dado of DADOS_DE_QUEM_ESCREVEU[campo]) {
+      if (dado === "autores") dados.autores = [];
+      else delete dados[dado];
+    }
+  }
+  return dados;
+}
+
+/**
+ * O título das propriedades do arquivo: o nome do trabalho no programa. Na versão sem identificação, o título escrito
+ * nos Dados: o nome do trabalho não aparece na folha, e muita gente põe o próprio nome nele ("Artigo da Ana").
+ */
+export function tituloDasPropriedades(doc: Pick<Documento, "dados" | "semIdentificacao">, nomeDoTrabalho: string | undefined): string | undefined {
+  if (!doc.semIdentificacao) return nomeDoTrabalho;
+  return [doc.dados.titulo, doc.dados.subtitulo].map((t) => t?.trim()).filter(Boolean).join(": ") || undefined;
+}
 
 /**
  * O dado do trabalho como sai na folha. Na página de título da APA, os

@@ -207,3 +207,10 @@ export function comecoDoTexto(texto: string, palavras = 8): string {
   if (todas.length <= palavras) return todas.join(" ");
   return `${todas.slice(0, palavras).join(" ")}…`;
 }
+
+/** Os autores do campo "Autores" das propriedades do arquivo: o Word e o LibreOffice os separam por ponto e vírgula (R18a). */
+export const autoresDasPropriedades = (autores: string | undefined): string[] =>
+  (autores ?? "")
+    .split(";")
+    .map((a) => a.trim())
+    .filter(Boolean);

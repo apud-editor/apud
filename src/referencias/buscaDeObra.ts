@@ -84,8 +84,9 @@ export const deOndeVieram = (servico: OrigemDaBusca, pdf?: PdfDaBusca, doEnderec
   return pdf && pdf.busca !== "titulo" ? `Estes dados vieram ${de}, pelo ${pdf.busca === "doi" ? "DOI" : "ISBN"} achado no PDF “${pdf.nome}”.` : `Estes dados vieram ${de}.`;
 };
 
-export function fraseDaOrigem(servico: OrigemDaBusca, pdf?: PdfDaBusca, doEndereco?: ViaDoEndereco): string {
-  return `${deOndeVieram(servico, pdf, doEndereco)} Confira cada campo e corrija o que precisar: a obra só é salva quando você clicar em “Salvar obra”. O que não veio ficou em branco.`;
+/** `botao`: o nome do botão que salva, como está escrito no lugar em que a frase aparece (R18a). */
+export function fraseDaOrigem(servico: OrigemDaBusca, pdf?: PdfDaBusca, doEndereco?: ViaDoEndereco, botao = "Salvar"): string {
+  return `${deOndeVieram(servico, pdf, doEndereco)} Confira cada campo e corrija o que precisar: a obra só é salva quando você clicar em “${botao}”. O que não veio ficou em branco.`;
 }
 
 // ---------------------------------------------------------------------------

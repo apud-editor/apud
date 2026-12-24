@@ -622,7 +622,8 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
     const destinos: (string | null)[] = [...([...atuais].some((p) => p !== null) ? [null] : []), ...pastas.filter((p) => p !== todosNaMesma)];
     return [
       ...destinos.map((d): ItemDoMenu => ({ tipo: "item", id: `para-${d ?? "nenhuma"}`, rotulo: d === null ? "Tirar da pasta" : d, icone: "pasta", aoEscolher: () => void moverPara(arquivos, d) })),
-      { tipo: "separador", id: "s-nova" },
+      // Sem nenhum destino, nada a separar (R18a).
+      ...(destinos.length ? [{ tipo: "separador" as const, id: "s-nova" }] : []),
       { tipo: "item", id: "nova-pasta", rotulo: "Nova pasta…", icone: "novo", aoEscolher: () => setJanela({ tipo: "nova-pasta", depois: arquivos }) },
     ];
   };

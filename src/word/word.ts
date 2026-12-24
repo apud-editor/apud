@@ -89,6 +89,7 @@ import {
   type AvisoDoConversor,
 } from "../forma/blocos";
 import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
+import { dadosParaAsPropriedades, tituloDasPropriedades } from "../forma/pecas";
 import { paginaNaoContadaSai } from "../forma/pagina";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import {
@@ -223,6 +224,9 @@ export function documentoDoWord(
   modelo: ModeloResolvido,
   opcoes: OpcoesDoWord = {},
 ): Document {
+  // R18a: o nome do arquivo de cada imagem vai no texto alternativo dela, e pode ter o nome da pessoa.
+  if (doc.semIdentificacao)
+    doc = { ...doc, imagens: doc.imagens.map(({ nome: _, ...i }) => i) };
   // As montagens para o paginador não avisam: o aviso dos blocos que não saem vem uma vez, da montagem final.
   const semAviso: OpcoesDoWord = { ...opcoes, avisar: undefined };
   // A Abertura medida (6b-1b): o espaço que sobra nas folhas em faixas e a Abertura do artigo que ocupa duas páginas.
@@ -973,10 +977,12 @@ function montar(
     finais: SecaoDoWord[],
     propriedades: Parameters<typeof secoesParaWord>[3],
   ): Document {
+    const titulo = tituloDasPropriedades(doc, opcoes.titulo);
     const documento = new Document({
-      ...(opcoes.titulo ? { title: opcoes.titulo } : {}),
-      // W29: a propriedade "Autores" do arquivo diz os autores do trabalho (o Word junta vários com "; ").
-      creator: autoresDoArquivo(doc.dados.autores),
+      ...(titulo ? { title: titulo } : {}),
+      // W29: a propriedade "Autores" do arquivo diz os autores do trabalho (o Word junta vários com "; "), menos na
+      // versão sem identificação (R18a).
+      creator: autoresDoArquivo(dadosParaAsPropriedades(doc).autores),
       styles: estilosDoWord(forma, doc.dados.idioma, {
         glossario: doTexto.some((b) => b.tipo === "glossario"),
         indice: !!termos,
@@ -1598,7 +1604,7 @@ function paginaDoWord(doc: Documento, forma: FormaResolvida): PaginaDoWord {
   };
 }
 
-/** W29: os autores do trabalho para a propriedade "Autores" do .docx; sem autor, "Apud", como antes. */
+/** W29: os autores do trabalho para a propriedade "Autores" do .docx; sem autor, o nome do programa. */
 function autoresDoArquivo(autores: readonly string[]): string {
   const nomes = autores.map((a) => a.trim()).filter((a) => a !== "");
   return nomes.length > 0 ? nomes.join("; ") : "Apud Editor";

@@ -86,6 +86,24 @@ describe("colar no editor", () => {
     expect(blocosDoEditor(editor.getJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "Começo um termo novo fim." }] }]);
   });
 
+  // R18a: "novo " colado entre duas palavras saía "Umnovotermo".
+  it.each([
+    ["Um|termo.", " novo ", "Um novo termo."],
+    ["Um| termo.", " novo ", "Um novo termo."],
+    ["Um |termo.", "\u00a0 novo\t", "Um novo termo."],
+    ["Um |termo.", "novo ", "Um novo termo."],
+    ["|Um termo.", " Eis ", "Eis Um termo."],
+    ["Um|termo.", " novo\nmesmo ", null],
+  ])("só o texto: em %j, %j entra com um espaço de cada lado, e nenhum no começo do bloco", async (onde, colado, esperado) => {
+    novo([{ tipo: "paragrafo", trechos: [{ texto: onde.replace("|", "") }] }]);
+    editor.commands.setTextSelection(1 + onde.indexOf("|"));
+    await colar("", colado, true);
+    const textos = blocosDoEditor(editor.getJSON()).map((b) => ("trechos" in b ? (b.trechos as { texto: string }[]).map((t) => t.texto).join("") : ""));
+    // Vários parágrafos: sem espaço sobrando no começo nem no fim de nenhum.
+    if (esperado === null) expect(textos.every((t) => t === t.trim())).toBe(true);
+    else expect(textos).toEqual([esperado]);
+  });
+
   it("vários blocos num parágrafo vazio: título, parágrafo e lista, numa transação só (um Ctrl+Z desfaz)", async () => {
     novo([{ tipo: "paragrafo", trechos: [{ texto: "Antes." }] }, { tipo: "paragrafo", trechos: [] }]);
     editor.commands.setTextSelection(editor.state.doc.content.size - 1);
@@ -440,7 +458,7 @@ describe("o lugar do que entra (R17b)", () => {
     Object.assign(evento, { clientX: 5, clientY: 5 });
     Object.defineProperty(evento, "dataTransfer", { value: { getData: (t: string) => (t === "text/plain" ? "se a <b e c> d, " : ""), types: ["text/plain"], files: [] } });
     editor.view.dom.dispatchEvent(evento);
-    expect(textos()).toEqual(["Selecionado.", "Solta se a <b e c> d,aqui."]);
+    expect(textos()).toEqual(["Selecionado.", "Solta se a <b e c> d, aqui."]);
   });
 
   it("nº 33: a figura é achada mesmo com o texto andando; apagada, o lugar dela não vale mais", () => {

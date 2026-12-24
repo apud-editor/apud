@@ -39,7 +39,7 @@ export default function BarraDeMenus({ menus, devolverOCursor }: Props) {
   const voltarAoLugar = () => {
     const antes = foraDosMenus.current;
     // O texto (ou nenhum lugar conhecido): o cursor volta onde estava. Outro controle: o foco volta a ele.
-    if (antes && document.contains(antes) && !antes.closest(".ProseMirror")) antes.focus();
+    if (antes && document.contains(antes) && !antes.closest(".ProseMirror")) antes.focus({ preventScroll: true });
     else devolverOCursor?.();
   };
   /** Cada item, ao ser escolhido, primeiro devolve o foco ao lugar e depois age: o que abre uma janela a vê fechar e voltar para lá. */
@@ -75,7 +75,8 @@ export default function BarraDeMenus({ menus, devolverOCursor }: Props) {
   // Com o menu aberto, ← e → (que o Menu não usa) passam para o vizinho. O evento sobe do cartão até aqui pela árvore.
   const aoApertarNoMenu = (ev: KeyboardEvent<HTMLDivElement>) => {
     if (aberto === null || (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft")) return;
-    if ((ev.target as HTMLElement).tagName === "INPUT") return;
+    // Na busca de "Inserir", com algo escrito, as setas andam no texto; vazia, passam ao vizinho como nos outros menus (R18a).
+    if (ev.target instanceof HTMLInputElement && ev.target.value) return;
     ev.preventDefault();
     abrir(menuVizinho(menus.length, aberto, ev.key === "ArrowRight" ? 1 : -1));
   };

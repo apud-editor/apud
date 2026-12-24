@@ -2,12 +2,13 @@
 // há algo escrito); a área de concentração mora na folha de aprovação, com o texto dela.
 
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
 import CamposDosDados from "./CamposDosDados";
+import { lerNomesDeAutor } from "./comecar/lembrancas";
 
 const desenhar = (d: DadosDoTrabalho, completo = true) => renderToStaticMarkup(<CamposDosDados dados={d} aoMudar={() => {}} nomeDaNorma="ABNT" completo={completo} />);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -116,5 +117,44 @@ describe("Configurações › Dados: a tela nova (R6m-1, polimento)", () => {
     const html = desenhar({ ...dadosVazios(), tipo: "tcc" }, false);
     expect(html).not.toContain("ap-linha-que-abre");
     expect(html).not.toContain("Disciplina");
+  });
+});
+
+describe("Configurações › Dados: o campo do autor (R18a)", () => {
+  function DadosComEstado({ inicial }: { inicial: DadosDoTrabalho }) {
+    const [d, setD] = useState(inicial);
+    return <CamposDosDados dados={d} aoMudar={setD} nomeDaNorma="ABNT" completo />;
+  }
+  const autor = () => document.body.querySelector<HTMLInputElement>("input[data-autor]")!;
+  const montar = () => {
+    localStorage.clear();
+    raiz = createRoot(document.body.appendChild(document.createElement("div")));
+    act(() => raiz!.render(<DadosComEstado inicial={dadosVazios()} />));
+    act(() => autor().focus());
+  };
+  const escrever = (valor: string) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(autor(), valor);
+      autor().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+  it("aprende o nome ao sair do campo, e não a cada letra; depois o sugere", () => {
+    montar();
+    escrever("Mari");
+    escrever("Maria Silva");
+    expect(lerNomesDeAutor()).toEqual([]);
+    act(() => autor().blur());
+    expect(lerNomesDeAutor()).toEqual(["Maria Silva"]);
+    act(() => autor().focus());
+    escrever("sil");
+    expect(Array.from(document.body.querySelectorAll('[role="option"]')).map((o) => o.textContent)).toEqual(["Maria Silva"]);
+  });
+
+  it("fechar a janela com o cursor no campo também aprende", () => {
+    montar();
+    escrever("João Souza");
+    act(() => raiz!.unmount());
+    raiz = undefined;
+    expect(lerNomesDeAutor()).toEqual(["João Souza"]);
   });
 });

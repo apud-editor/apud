@@ -125,9 +125,11 @@ describe("formulário que veio do DOI", () => {
     const html = abrir([]);
     expect(html).toContain("Conferir a obra do DOI");
     expect(html).toContain("vieram do Crossref");
-    expect(html).toContain("só é salva quando você clicar em “Salvar obra”");
+    expect(html).toContain("só é salva quando você clicar em “Salvar”");
     expect(html).toContain("ficou em branco");
-    expect(html).toContain("Salvar obra");
+    // R18a: o aviso diz o nome que o botão tem.
+    expect(html).toMatch(/type="submit"[^>]*>(<span[^>]*>)?Salvar</);
+    expect(html).not.toContain("Salvar obra");
     expect(html).toContain("Cancelar");
   });
 

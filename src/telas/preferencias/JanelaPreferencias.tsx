@@ -73,7 +73,7 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
   const [origem] = useState<Element | null>(() => (typeof document === "undefined" ? null : document.activeElement));
   useEffect(
     () => () => {
-      if (origem instanceof HTMLElement && document.contains(origem)) origem.focus();
+      if (origem instanceof HTMLElement && document.contains(origem)) origem.focus({ preventScroll: true });
     },
     [origem],
   );

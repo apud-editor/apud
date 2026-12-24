@@ -71,6 +71,26 @@ describe("a Abertura em cartões", () => {
     await act(async () => linha!.click());
   };
 
+  it("as palavras-chave e o título do resumo noutro idioma crescem com o texto; o Enter não cria linha e a quebra colada vira espaço (R18a)", async () => {
+    await montar(abertura({ blocos: [{ tipo: "resumo", idioma: "en-US", trechos: [], palavrasChave: ["one"], titulo: "A title" }] }));
+    const campo = (rotulo: RegExp) => Array.from(div.querySelectorAll<HTMLLabelElement>("label.ab-linha")).find((l) => rotulo.test(l.textContent!))!.querySelector<HTMLTextAreaElement>("textarea")!;
+    const escrever = async (el: HTMLTextAreaElement, texto: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, texto);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    for (const rotulo of [/Keywords/, /Título neste idioma/]) {
+      const ev = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+      await act(async () => void campo(rotulo).dispatchEvent(ev));
+      expect(ev.defaultPrevented).toBe(true);
+    }
+    await escrever(campo(/Keywords/), "health;\r\n school");
+    expect(campo(/Keywords/).value).toBe("health; school");
+    await escrever(campo(/Título neste idioma/), "A longer\ntitle");
+    expect(atual.blocos[0]).toMatchObject({ palavrasChave: ["health", "school"], titulo: "A longer title" });
+    expect(readFileSync("src/estilo/abertura.css", "utf-8")).toMatch(/\.ab-linha textarea \{[^}]*field-sizing: content;/);
+  });
+
   it("o “+” entre dois cartões oferece o que a norma põe ali, e o elemento entra naquele lugar", async () => {
     await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "sumario" }] }));
     // Antes da capa não cabe nada (ela é a primeira da norma): o vão fica sem "+".

@@ -43,7 +43,7 @@ import {
 import type { Citacao, ListaDeReferencias, Referencia, ReferenciaAMao } from "../documento/modelo";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
-import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
+import { chamadaColaNaPalavra, ehNumeroDeChamada } from "../citacoes/sobrescrito";
 import { pedacosDaNota, textoDaNotaComALatina, type ReferenciasDasNotas } from "../citacoes/notas";
 import { arrobaRapido, arrobaDoPontoEVirgula, ControleDoArroba } from "./arroba";
 import { ListasNoTexto } from "./listas-no-texto";
@@ -73,6 +73,8 @@ import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
 import { tituloDoComecoNoTexto } from "./titulo-do-comeco";
 import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
+import { CorretorNoPrimeiroClique } from "./corretor-no-primeiro-clique";
+import { JuntoDaPalavra } from "./junto-da-palavra";
 import { destaqueDosBlocos } from "./destaque";
 import { modoFocoNoTexto } from "./modo-foco";
 import { localizarNoTexto, type LeituraDasPecas } from "./localizar";
@@ -775,11 +777,12 @@ export function citacaoNoEditor(
           const textoAntes = antes?.isText ? antes.text : undefined;
           // O número da nota do Apud (14d) também cola, como no PDF, quando a citação não deixa nada no texto.
           const cola = chamadaColaNaPalavra(m?.pedacos, textoAntes) || (!!m && m.nota?.numero !== undefined && !m.pedacos.length && /\s$/.test(textoAntes ?? ""));
+          const chamada = ehNumeroDeChamada(m?.pedacos) || (!!m && m.nota?.numero !== undefined && !m.pedacos.length);
           if (desenhado && desenhado.dados === dados && desenhado.m === m && desenhado.cola === cola && desenhado.aberta === aberta) return;
           desenhado = { dados, m, cola, aberta };
           const avisos = m?.avisos ?? [];
           const apagada = avisos.some((a) => a.tipo === "referencia-apagada");
-          dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}${cola ? " cola" : ""}${aberta ? " citacao-aberta" : ""}`;
+          dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}${chamada ? " chamada" : ""}${cola ? " cola" : ""}${aberta ? " citacao-aberta" : ""}`;
           // O que a citação diz e o que falta nela vêm no cartão ao passar o mouse (cartao-da-citacao.ts).
           // No sistema de notas (14d), o número da nota do Apud, na conta das notas da pessoa (o contador do CSS);
           // num título, a nota sai no lugar.
@@ -997,6 +1000,9 @@ export function extensoesDoApud(
     tituloDoComecoNoTexto(titulos),
     foraDaNormaNosBlocos(titulos),
     notaDoQuadroNoTexto(titulos),
+    // R18a: o número da citação e o da nota não caem sozinhos na linha de baixo.
+    JuntoDaPalavra,
+    CorretorNoPrimeiroClique,
     destaqueDosBlocos,
     modoFocoNoTexto,
     localizarNoTexto.configure({ leitura: leituraDasPecas(descrever, citacoes, referencias) }),
@@ -1136,6 +1142,8 @@ export function extensoesDaNota(opcoes: {
     citacaoQueFicaAberta(rapido.aberta ?? new ControleDaCitacaoAberta(), () => !!rapido.outraObra?.ler().aberta),
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(opcoes.descrever ?? descricaoSimples, opcoes.citacoes ?? new CitacoesNoTexto(() => []), janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
+    JuntoDaPalavra,
+    CorretorNoPrimeiroClique,
     // Só a peça: o plugin que atualiza os textos das referências é do texto principal (aqui não há figuras nem tabelas).
     referenciaCruzadaNoEditor(opcoes.referencias ?? new ReferenciasCruzadasNoTexto()),
     referenciaCruzadaRapida(opcoes.listaDaReferencia ?? new ControleDaReferenciaCruzada(), titulos, opcoes.alvos),

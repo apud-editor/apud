@@ -391,6 +391,19 @@ describe("a tela Trabalhos", () => {
     expect((await armazenamento.listar()).map((a) => a.arquivo)).toContain(`${nomes.dentro}.apud`);
   });
 
+  it("“Mover para…” sem nenhuma pasta: só “Nova pasta…”, sem o traço solto em cima dela (R18a)", async () => {
+    n++;
+    await armazenamento.criar(`Só ${n}`, escreverArquivo(trabalho(`Só ${n}`)));
+    await desenhar();
+    await clicar(porRotulo(`Mais opções de Só ${n}`));
+    await clicar(linhaDoMenu("Mover para…"));
+    await esperar();
+    const menu = document.querySelector('[role="menu"]')!;
+    expect(menu.getAttribute("aria-label")).toBe("Mover para");
+    expect(Array.from(menu.querySelectorAll('[role^="menuitem"]')).map((e) => e.textContent)).toEqual(["Nova pasta…"]);
+    expect(menu.querySelector('[role="separator"]')).toBeNull();
+  });
+
   it("arrastar um trabalho até o cartão de uma pasta o move para ela; com vários escolhidos, leva todos", async () => {
     await semear();
     await desenhar();

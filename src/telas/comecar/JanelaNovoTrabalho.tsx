@@ -1,7 +1,7 @@
 // "Novo trabalho" (R4b-4, R6g): uma janela só, no lugar dos três passos do assistente. À esquerda, o formulário (título,
 // tipo, autores, modelo e idioma); à direita, a folha, que mostra as seções do tipo escolhido. Só o título é obrigatório.
-// Nada é criado antes do botão "Criar" (ou do Enter). A janela abre no último tipo usado e lembra os autores, o modelo e o
-// idioma do último trabalho (só neste computador).
+// Nada é criado antes do botão "Criar" (ou do Enter). A janela abre no último tipo, modelo e idioma usados; o campo do
+// autor vem vazio e sugere os nomes já usados (R18a). Tudo isso só neste computador.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Trabalho } from "../../arquivos/formato";
@@ -14,7 +14,7 @@ import { useModelos } from "../modelos-disponiveis";
 import { anoDeHoje, trabalhoNovo } from "../trabalho";
 import { CamposDoComeco, problemaDoTitulo, type RespostasDoComeco } from "./CamposDoComeco";
 import { FolhaDoNovoTrabalho } from "./FolhaDoNovoTrabalho";
-import { gravarLembrancaDoNovoTrabalho, lerLembrancaDoNovoTrabalho, type Armazem } from "./lembrancas";
+import { aprenderNomesDeAutor, gravarLembrancaDoNovoTrabalho, lerLembrancaDoNovoTrabalho, type Armazem } from "./lembrancas";
 
 interface Props {
   aoCriar: (trabalho: Trabalho) => void;
@@ -40,7 +40,7 @@ export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial,
   const lembrado = useMemo(() => lerLembrancaDoNovoTrabalho(armazem), [armazem]);
   const achar = (id: string | undefined, lista: ModeloResolvido[]) => (id ? lista.find((m) => m.identificacao.id === id) : undefined);
 
-  const [respostas, setRespostas] = useState<RespostasDoComeco>(() => ({ titulo: comeco?.titulo ?? "", tipo: comeco?.tipo ?? lembrado.tipo ?? "semTipo", autores: lembrado.autores ?? [""], idioma: lembrado.idioma ?? "pt-BR" }));
+  const [respostas, setRespostas] = useState<RespostasDoComeco>(() => ({ titulo: comeco?.titulo ?? "", tipo: comeco?.tipo ?? lembrado.tipo ?? "semTipo", autores: [""], idioma: lembrado.idioma ?? "pt-BR" }));
   const [modelo, setModelo] = useState<ModeloResolvido>(() => modeloInicial ?? achar(lembrado.modelo, modelos?.doApud ?? []) ?? abnt);
   // O modelo lembrado pode ser um da pessoa, que só aparece depois de a pasta ser lida: vale se a pessoa ainda não escolheu.
   const escolheuOModelo = useRef(!!modeloInicial);
@@ -69,7 +69,8 @@ export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial,
       const novo = trabalhoNovo({ dados, resumo: null }, modelo);
       const trabalho = comeco ? comeco.completar(novo) : novo;
       const { tipo, modelo: modeloLembrado } = comeco ? lembrado : { tipo: respostas.tipo, modelo: modelo.identificacao.id };
-      gravarLembrancaDoNovoTrabalho({ ...(tipo ? { tipo } : {}), autores: respostas.autores.map((a) => a.trim()).filter(Boolean), ...(modeloLembrado ? { modelo: modeloLembrado } : {}), idioma: respostas.idioma }, armazem);
+      gravarLembrancaDoNovoTrabalho({ ...(tipo ? { tipo } : {}), ...(modeloLembrado ? { modelo: modeloLembrado } : {}), idioma: respostas.idioma }, armazem);
+      aprenderNomesDeAutor(respostas.autores, armazem);
       aoCriar(trabalho);
     } catch (e) {
       criando.current = false;
@@ -106,6 +107,7 @@ export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial,
         >
           <CamposDoComeco
             comTipo
+            armazem={armazem}
             respostas={respostas}
             aoMudar={setRespostas}
             modelo={modelo}

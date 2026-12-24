@@ -10,6 +10,7 @@ import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
 import { marcarIdioma, tirarIdioma, trechoDoIdioma, type TrechoDoIdioma } from "./idioma-na-tela";
 import JanelinhaDoIdioma from "./JanelinhaDoIdioma";
 
+import { voltarAoTexto } from "./voltar-ao-texto";
 export function useMarcaDoIdioma(editor: () => Editor | null): { abrir: () => void; janelinha: ReactNode } {
   const controle = useMemo(() => new ControleDaMarcaDoIndice<TrechoDoIdioma>(), []);
   const estado = useSyncExternalStore(controle.ouvir, controle.ler, controle.ler);
@@ -33,7 +34,7 @@ export function useMarcaDoIdioma(editor: () => Editor | null): { abrir: () => vo
 
   const fechar = () => {
     controle.fechar();
-    editorAgora.current()?.commands.focus();
+    voltarAoTexto(editorAgora.current());
   };
   const aplicar = (conta: (e: Editor, t: TrechoDoIdioma) => ReturnType<typeof marcarIdioma>) => {
     const e = editorAgora.current();

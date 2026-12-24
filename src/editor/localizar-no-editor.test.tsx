@@ -134,6 +134,18 @@ describe("o Localizar e substituir no editor", () => {
     expect(achadas()).toEqual([]);
   });
 
+  it("sem achado, o Esc devolve o teclado ao texto sem rolar a folha até o cursor (R18a)", async () => {
+    await abrir();
+    const c = campo("Localizar no texto");
+    await escrever(c, "xyz");
+    let rolou = false;
+    editor.on("transaction", ({ transaction }) => void (rolou ||= transaction.scrolledIntoView));
+    await tecla(c, "Escape");
+    await act(async () => new Promise((r) => setTimeout(r, 40)));
+    expect(fechou).toBe(1);
+    expect(rolou).toBe(false);
+  });
+
   it("o Esc fecha também com o foco fora do cartão (no corpo da página)", async () => {
     await abrir("cartao");
     await escrever(campo("Localizar"), "casa");

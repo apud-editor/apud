@@ -64,6 +64,12 @@ describe("o autor do trabalho que vem de um .docx ou .odt", () => {
     expect(lerOdt(odtComPropriedades({ autor: "João Souza" })).autores).toEqual(["João Souza"]);
     expect(lerOdt(odtComPropriedades({ criador: "Ana Lima" })).autores).toEqual(["Ana Lima"]);
   });
+  it("dois autores nas propriedades, separados por ponto e vírgula, viram dois, no .docx e no .odt; a vírgula não separa (R18a)", () => {
+    expect(lerDocx(docxComPropriedades({ autor: "Maria Silva; João Souza" })).autores).toEqual(["Maria Silva", "João Souza"]);
+    expect(lerDocx(docxComPropriedades({ autor: "Silva, Maria;Souza, João; " })).autores).toEqual(["Silva, Maria", "Souza, João"]);
+    expect(lerOdt(odtComPropriedades({ autor: "Maria Silva; João Souza" })).autores).toEqual(["Maria Silva", "João Souza"]);
+    expect(lerDocx(docxComPropriedades({ autor: " ; " })).autores).toBeUndefined();
+  });
   it("chega aos dados do trabalho novo (o passo 2 do assistente já vem com o autor)", async () => {
     const aberto = await abrirArquivo("zotero.docx", docxComPropriedades({ autor: "Maria Silva" }));
     if ("erro" in aberto) throw new Error(aberto.erro);

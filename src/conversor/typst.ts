@@ -94,6 +94,8 @@ import {
   tituloEmOutroIdiomaNaFolha,
   type MembroNaFolha,
   type PedacoDaPeca,
+  dadosParaAsPropriedades,
+  tituloDasPropriedades,
 } from "../forma/pecas";
 import {
   cabecalhoComTituloCurto,
@@ -233,13 +235,14 @@ function fontes(familia: string): string {
 /**
  * As propriedades do PDF (título e, no PDF/A, os autores). No PDF comum, o nome
  * do trabalho, como sempre. No PDF/A (6e), o título que a pessoa escreveu nos
- * Dados, com o subtítulo, e os autores; a data o Typst põe sozinho (a da montagem).
+ * Dados, com o subtítulo, e os autores (menos na versão sem identificação, R18a); a data o Typst põe sozinho (a da montagem).
  */
 export function propriedadesDoPdf(doc: Documento, opcoes: OpcoesDoConversor): string {
   const campos: string[] = [];
-  const titulo = opcoes.paraPdfa ? [doc.dados.titulo, doc.dados.subtitulo].map((t) => t?.trim()).filter(Boolean).join(": ") || opcoes.titulo : opcoes.titulo;
+  const nome = tituloDasPropriedades(doc, opcoes.titulo);
+  const titulo = opcoes.paraPdfa ? [doc.dados.titulo, doc.dados.subtitulo].map((t) => t?.trim()).filter(Boolean).join(": ") || nome : nome;
   if (titulo) campos.push(`title: ${texto(titulo)}`);
-  const autores = opcoes.paraPdfa ? doc.dados.autores.map((a) => a.trim()).filter(Boolean) : [];
+  const autores = opcoes.paraPdfa ? dadosParaAsPropriedades(doc).autores.map((a) => a.trim()).filter(Boolean) : [];
   if (autores.length) campos.push(`author: (${autores.map(texto).join(", ")}${autores.length === 1 ? "," : ""})`);
   return campos.length ? `#set document(${campos.join(", ")})` : "";
 }

@@ -18,6 +18,7 @@ import type { Referencia } from "../documento/modelo";
 import { obrasDoArroba } from "../citacoes/rapida";
 import { resumoDaReferencia, vezesDasObras } from "../referencias/lista";
 import { citacoesDoEditor } from "./arroba";
+import { voltarAoTexto } from "./voltar-ao-texto";
 import { acrescentarFonte, citacaoDaFonte } from "./fonte-da-ilustracao";
 
 /** Quantas obras a janelinha mostra de uma vez; as outras aparecem ao digitar mais. */
@@ -171,9 +172,9 @@ export function SemObras({ aoCadastrar }: { aoCadastrar?: () => void }) {
 
 /** "Fonte…" da barra da figura e da tabela: a janelinha embaixo de quem a abriu (R6c: a peça Janelinha). */
 export function JanelinhaDaFonte({ ancora, ...props }: Props & { ancora: Ancora }) {
-  const fechar = (voltarAoTexto: boolean) => {
+  const fechar = (comOTeclado: boolean) => {
     props.aoFechar(false);
-    if (voltarAoTexto) props.editor.commands.focus();
+    if (comOTeclado) voltarAoTexto(props.editor);
   };
   return (
     <Janelinha nome="Fonte da obra" titulo="Fonte da obra" aoRolar="ficar" ancora={ancora} largura={360} aoFechar={() => fechar(false)}>

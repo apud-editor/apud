@@ -30,3 +30,11 @@ export function textoDoPedacoNoAviso(p: { texto: string; sobrescrito?: boolean }
 export function chamadaColaNaPalavra(pedacos: ReadonlyArray<{ texto: string; sobrescrito?: boolean }> | undefined, textoAntes: string | undefined): boolean {
   return !!pedacos?.[0]?.sobrescrito && /\s$/.test(textoAntes ?? "");
 }
+
+/** A chamada é um número, sobrescrito ou na linha ("(1)", "[1]"), e não autor e data: no editor, fica junto da palavra de antes (R18a). */
+export function ehNumeroDeChamada(pedacos: ReadonlyArray<{ texto: string; sobrescrito?: boolean }> | undefined): boolean {
+  const primeiro = pedacos?.find((p) => p.texto);
+  if (!primeiro) return false;
+  // Quatro algarismos são um ano ("Silva (2020)").
+  return !!primeiro.sobrescrito || /^[([]?\d{1,3}(?!\d)/.test(pedacos!.map((p) => p.texto).join(""));
+}

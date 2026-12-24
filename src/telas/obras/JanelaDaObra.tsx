@@ -12,7 +12,7 @@ import type { Consultador } from "../../referencias/buscaDoi";
 import type { PedidoDeEndereco } from "../../referencias/rede";
 import BuscaDeObra, { type BuscaInicial, type OrigemDaBuscaNaTela } from "../BuscaDeObra";
 import type { EstiloDoFormulario } from "../estilo-do-formulario";
-import FormularioDeReferencia from "../FormularioDeReferencia";
+import FormularioDeReferencia, { NOME_DO_BOTAO } from "../FormularioDeReferencia";
 import type { Formulario } from "../../referencias/formulario";
 import { chaveDoRascunho, descartarORascunho, guardarORascunho, LUGAR_DA_BIBLIOTECA, rascunhoDaObra } from "./rascunho-da-obra";
 
@@ -94,7 +94,7 @@ export function JanelaDaObra({ base, existentes, outras, estilo, inicial, consul
             Cancelar
           </Botao>
           <Botao altura={36} variante="principal" type="submit" form={id} disabled={listaAberta}>
-            Salvar
+            {NOME_DO_BOTAO}
           </Botao>
         </>
       }

@@ -4,6 +4,8 @@
 .ap-botao {
   box-sizing: border-box;
   display: inline-flex;
+  /* O texto do botão nunca sai da caixa dele (R18a): quem cede numa linha apertada é o que está ao lado. */
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: var(--esp-6);

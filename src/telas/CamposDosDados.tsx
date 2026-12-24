@@ -5,6 +5,7 @@ import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { LinhaQueAbre } from "../pecas/LinhaQueAbre";
 import { Etiqueta } from "../pecas/Etiqueta";
 import { CampoDeTexto } from "../pecas/Campo";
+import { CampoDoAutor } from "./comecar/CampoDoAutor";
 import { descricaoDoTipo } from "../documento/tipos-de-trabalho";
 import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../forma/abertura";
 import { ehPortugues } from "../modelos/idiomas";
@@ -113,13 +114,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
           <div className="dd-autores">
             {autores.map((a, i) => (
               <div key={i} className="dd-autor">
-                <CampoDeTexto
-                  rotulo={`Nome completo do autor ${i + 1}`}
-                  placeholder="Nome completo"
-                  value={a}
-                  autoComplete="off"
-                  onChange={(v) => mudar({ autores: autores.map((x, j) => (j === i ? v : x)) })}
-                />
+                <CampoDoAutor numero={i + 1} value={a} outros={autores.filter((_, j) => j !== i)} aoMudar={(v) => mudar({ autores: autores.map((x, j) => (j === i ? v : x)) })} aprenderAoSair />
                 {comAfiliacoes && autores.length > 1 && <MarcasDoAutor dados={{ ...dados, autores }} autor={i} aoMudar={aoMudar} />}
                 <BotaoDeIcone nome={`Subir o autor ${i + 1}`} icone="subir" altura={28} disabled={i === 0} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i - 1))} />
                 <BotaoDeIcone nome={`Descer o autor ${i + 1}`} icone="descer" altura={28} disabled={i === autores.length - 1} onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i + 1))} />

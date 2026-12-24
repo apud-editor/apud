@@ -12,6 +12,7 @@
 //
 // Aqui só a conta do que fazer: quem mostra é a tela do trabalho (TelaDoTrabalho.tsx), com `avisar`.
 
+import { nomeEntreAspas } from "../percurso/aspas";
 import type { SituacaoDoSalvamento } from "./salvamento";
 
 /** Quantas gravações seguidas falham antes do aviso que não some. */
@@ -48,6 +49,13 @@ export function textoDoAvisoDeNaoSalvar(mensagem: string): string {
   const motivo = motivoDaFalha(mensagem);
   return motivo ? `${TITULO_DO_AVISO_DE_NAO_SALVAR} ${motivo}` : TITULO_DO_AVISO_DE_NAO_SALVAR;
 }
+
+/**
+ * O arquivo mudou fora do programa e a outra versão foi guardada. O aviso fica até a pessoa o fechar, também na lista de
+ * trabalhos e com outro trabalho aberto: por isso diz de qual trabalho fala (R18a).
+ */
+export const textoDoQueMudouPorFora = (nome: string): string =>
+  `O trabalho ${nomeEntreAspas(nome)} mudou fora do programa (em outro computador, por exemplo). Ficou a versão que estava aberta aqui, e a outra foi guardada nas cópias de segurança.`;
 
 /** Quando mostrar e quando tirar o aviso. Uma por trabalho aberto. */
 export class AvisoDeNaoSalvar {

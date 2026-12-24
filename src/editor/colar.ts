@@ -259,10 +259,32 @@ export function reconhecerNoColado(t: TextoTrazido, sel: Selection, ctx: Context
  * Word (`\v`). Os outros caracteres de controle somem (R0c-1).
  */
 export function paragrafosColados(texto: string): string[] {
+  return linhasColadas(texto).map((l) => l.trim());
+}
+
+/** As linhas com texto, com um espaço no lugar de vários (também nas pontas). */
+function linhasColadas(texto: string): string[] {
   return semControles(texto.replace(/\r\n?/g, "\n"), "\n")
     .split("\n")
-    .map((l) => l.replace(/[\t\u00a0 ]+/g, " ").replace(/ {2,}/g, " ").trim())
-    .filter(Boolean);
+    .map((l) => l.replace(/[\t\u00a0 ]+/g, " "))
+    .filter((l) => l.trim());
+}
+
+/**
+ * O texto colado que entra numa linha só, no lugar da seleção. Quando o que se copiou já era uma linha, o espaço do começo e o
+ * do fim ficam (R18a: "palavra " colada entre duas palavras as juntava), um de cada lado: não no começo de um bloco, nem ao
+ * lado de um espaço que já está lá.
+ */
+export function linhaColada(texto: string, sel: Selection): string {
+  const linhas = linhasColadas(texto);
+  const limpa = linhas.map((l) => l.trim()).join(" ");
+  if (linhas.length !== 1) return limpa;
+  const { $from, $to } = sel;
+  const antes = $from.parent.textBetween(0, $from.parentOffset, null, "\ufffc");
+  const depois = $to.parent.textBetween($to.parentOffset, $to.parent.content.size, null, "\ufffc");
+  const noComeco = /^\s/.test(linhas[0]) && antes !== "" && !/\s$/.test(antes);
+  const noFim = /\s$/.test(linhas[0]) && !/^\s/.test(depois);
+  return `${noComeco ? " " : ""}${limpa}${noFim ? " " : ""}`;
 }
 
 /** Onde só cabe uma linha de texto: a célula da tabela, o título e a fonte da figura e os campos parecidos. */
@@ -335,11 +357,12 @@ function lugaresDasNotas(blocos: readonly BlocoDeFora[]): { antes: string; depoi
 
 /** Cola o texto simples: cada linha um parágrafo; onde só cabe uma linha, tudo numa linha. */
 function colarTexto(editor: Editor, texto: string, html = "") {
-  const partes = paragrafosColados(semMarcasDasNotas(texto, html));
+  const limpo = semMarcasDasNotas(texto, html);
+  const partes = paragrafosColados(limpo);
   if (partes.length === 0) return; // sem texto (uma imagem, por exemplo): ignora
   const conteudo =
     partes.length === 1 || soUmaLinha(editor.state)
-      ? { type: "text", text: partes.join(" ") }
+      ? { type: "text", text: linhaColada(limpo, editor.state.selection) }
       : partes.map((p) => ({ type: "paragraph", content: [{ type: "text", text: p }] }));
   editor.chain().focus().insertContent(conteudo).run();
 }
@@ -579,8 +602,8 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
             // Ele cai onde a pessoa solta, e entra como texto: um "<" escrito é um "<" (R17b).
             handleDrop: (view, event, _slice, moved) => {
               if (moved) return false;
-              const partes = paragrafosColados(event.dataTransfer?.getData("text/plain") ?? "");
-              if (partes.length === 0) return false;
+              const texto = event.dataTransfer?.getData("text/plain") ?? "";
+              if (paragrafosColados(texto).length === 0) return false;
               const onde = view.posAtCoords({ left: event.clientX, top: event.clientY });
               if (!onde) return true;
               const tr = view.state.tr;
@@ -588,7 +611,7 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
               const la = Selection.findFrom($onde, 1, true) ?? Selection.findFrom($onde, -1, true);
               if (!la) return true;
               tr.setSelection(la);
-              view.dispatch(tr.replaceSelectionWith(view.state.schema.text(partes.join(" ")), true).scrollIntoView());
+              view.dispatch(tr.replaceSelectionWith(view.state.schema.text(linhaColada(texto, la)), true).scrollIntoView());
               view.focus();
               return true;
             },

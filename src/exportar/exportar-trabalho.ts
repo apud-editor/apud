@@ -10,6 +10,7 @@ import { motor } from "../conversor/motor";
 import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
 import { documentoParaTypst } from "../conversor/typst";
 import type { Documento } from "../documento/modelo";
+import { tituloDasPropriedades } from "../forma/pecas";
 import { pacoteDoMarkdown } from "../markdown/pacote";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import { desenharNoWorker } from "../pdf/motor-do-desenho";
@@ -30,6 +31,15 @@ export interface PedidoDeExportar {
   pasta?: string;
 }
 
+/**
+ * O nome dos arquivos de dentro do Markdown (o .bib, que o texto cita, a pasta das imagens e a do .zip): o do trabalho.
+ * Na versão sem identificação, o título dos Dados, como nas propriedades dos outros formatos. O "Salvar como" continua a
+ * sugerir o nome do trabalho: a pessoa o vê e troca se quiser.
+ */
+export function nomeDentroDoMarkdown(doc: Documento, nomeDoTrabalho: string): string {
+  return nomeDoMarkdown(tituloDasPropriedades(doc, nomeDoTrabalho) ?? "").replace(/\.md$/, "");
+}
+
 /** Monta o arquivo e abre o "Salvar como". Devolve onde ficou, ou null se a pessoa cancelou. Lança se algo deu errado. */
 export function montarESalvar(pedido: PedidoDeExportar, guardar: Pick<Armazenamento, "exportarPdf" | "exportarDocx" | "exportarMarkdown">): Promise<string | null> {
   // Uma atualização do programa espera a exportação terminar (R12c).
@@ -48,7 +58,7 @@ async function montarESalvarAgora({ formato, doc, norma, titulo, markdown, pasta
   if (formato === "md") {
     // O Markdown (6d) é montado aqui mesmo: é só texto, sem paginar. As citações e os arquivos vêm da escolha da janela.
     const opcoes = markdown ?? lerOpcoesDoMarkdown();
-    const nomeBase = nomeDoMarkdown(titulo).replace(/\.md$/, "");
+    const nomeBase = nomeDentroDoMarkdown(doc, titulo);
     const pacote = await pacoteDoMarkdown(doc, modelo, { nomeBase, listas, citacoes, citacoesComo: opcoes.citacoes, arquivos: opcoes.arquivos });
     return guardar.exportarMarkdown((pacote.tipo === "zip" ? nomeDoZipDoMarkdown : nomeDoMarkdown)(titulo), pacote, pasta);
   }
