@@ -42,172 +42,180 @@ html.al-janela body {
 .al-caixa[data-pastilha] {
   border-radius: var(--canto-redondo);
 }
-:where(html:not([data-movimento="reduzido"])) .al-caixa {
-  transition:
-    width var(--tempo-gaveta) var(--curva),
-    height var(--tempo-gaveta) var(--curva),
-    inset var(--tempo-gaveta) var(--curva);
-}
-/* Ao encolher, o canto só fica redondo quando ele já tem a altura da pastilha. */
-:where(html:not([data-movimento="reduzido"])) .al-caixa[data-pastilha] {
-  transition:
-    width var(--tempo-gaveta) var(--curva),
-    height var(--tempo-gaveta) var(--curva),
-    inset var(--tempo-gaveta) var(--curva),
-    border-radius 0s var(--tempo-gaveta);
-}
 .al-dentro {
   width: max-content;
 }
-/* O que estava aqui antes da troca, apagando-se por cima do novo (Caixa.tsx). */
+/* Enquanto algo se dobra, com o canto parado embaixo (movimentos.ts): o pé fica onde está, e o alto é que anda. */
+.al-caixa[data-pe-parado] > .al-dentro {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+/* O que estava aqui antes da troca, apagando-se por cima do novo (movimentos.ts). */
 .al-saindo {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: max-content;
+  box-sizing: border-box;
+  margin: 0;
   pointer-events: none;
 }
-
-/* ---------- Recolhido: a pastilha de 38 px ---------- */
-
-.al-pastilha {
-  display: flex;
-  align-items: center;
-  height: 36px;
-  max-width: 300px;
-  touch-action: none;
+/* Os botões afundam de leve. As opções da escolha, as linhas das listas e o nome, não. */
+:where(html:not([data-movimento="reduzido"])) .al-caixa :is(.ap-botao, .ap-botao-de-icone) {
+  transition: scale 0.12s var(--curva);
 }
-.al-pastilha__abrir {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
-  min-width: 0;
-  height: 100%;
-  padding: 0 var(--esp-14) 0 var(--esp-12);
-  border: 0;
-  border-radius: var(--canto-redondo);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  white-space: nowrap;
-  outline: none;
-  cursor: default;
-}
-/* Logo depois de salvar, o contorno do teclado não aparece: ele brigaria com a volta da abelha, e o Tab vai para "Desfazer".
-   Nem quando ele encolheu pelo mouse. */
-.al-raiz:not([data-pelo-mouse]) .al-pastilha:not([data-aviso]) .al-pastilha__abrir:focus-visible {
-  outline: var(--contorno-foco);
-  outline-offset: -3px;
-}
-.al-pastilha__nome {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
-.al-pastilha__resto {
-  flex: none;
-  margin-left: calc(var(--esp-4) * -1);
-}
-.al-pastilha__abrir:not(:last-child) {
-  padding-right: var(--esp-6);
-}
-.al-pastilha__desfazer {
-  flex: none;
-  padding-right: var(--esp-6);
-}
-/* "Desfazer" só vem com "Salvo"; o lugar dele já está guardado durante o voo. */
-.al-pastilha[data-aviso="salvando"] .al-pastilha__desfazer .ap-botao {
-  visibility: hidden;
-}
-.al-pastilha__desfazer .ap-botao {
-  border-radius: var(--canto-redondo);
-  color: var(--texto);
-}
-/* As palavras esperam a abelha pousar (VOLTA, em src/marca/MarcaDoPopUp.tsx). O voo começa no clique em "Salvar", e a resposta pode
-   chegar no meio dele: a espera é uma só. */
-:where(html:not([data-movimento="reduzido"])) .al-pastilha:is([data-aviso="salva"], [data-aviso="salvando"]) .al-pastilha__nome {
-  animation: al-aparecer 0.1s linear 1s backwards;
-}
-@keyframes al-aparecer {
-  from {
-    opacity: 0;
-  }
+:where(html:not([data-movimento="reduzido"])) .al-caixa :is(.ap-botao, .ap-botao-de-icone):active:not(:disabled) {
+  scale: 0.96;
 }
 
-/* ---------- Aberto: o cartão ---------- */
+/* ---------- O alto: a colmeia e o nome, os mesmos na pastilha e no cartão ---------- */
 
-.al-cartao {
-  position: relative;
-  width: 358px;
-}
-.al-cartao[data-vazio] {
-  width: 328px;
-}
 .al-alto {
   display: flex;
   align-items: center;
   gap: var(--esp-2);
-  padding: var(--esp-8) var(--esp-8) var(--esp-4) var(--esp-12);
   touch-action: none;
 }
 .al-alto__resto {
   flex: 1;
 }
 .al-nome {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--esp-4);
   min-width: 0;
   height: var(--altura-28);
-  margin-left: var(--esp-4);
-  padding: 0 var(--esp-4) 0 var(--esp-6);
+  margin: 0;
+  padding: 0;
   border: 0;
   border-radius: var(--canto-8);
   background: transparent;
   color: inherit;
   font: inherit;
   white-space: nowrap;
-  cursor: pointer;
 }
-.al-nome:hover {
-  background: var(--hover);
-}
-.al-nome[aria-expanded="true"] {
-  background: var(--marcado);
-}
-.al-nome:focus-visible {
-  outline: var(--contorno-foco);
-  outline-offset: -1px;
-}
-.al-nome--so,
-.al-nome--so:hover {
-  background: transparent;
-  font-weight: 600;
-  cursor: default;
+.al-nome__rotulo,
+.al-no-nome {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  min-width: 0;
+  white-space: nowrap;
 }
 .al-nome__obra {
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
 }
-.al-nome__ano {
+.al-nome__ano,
+.al-nome__resto {
   flex: none;
 }
-.al-nome > .ap-icone {
+.al-nome > .ap-icone,
+.al-no-nome > .ap-icone {
+  flex: none;
   color: var(--icone);
 }
-/* Com o voo (42 px), o nome chega mais para a direita: a abelha não passa por cima dele. */
-.al-alto > .mk-volta[data-momento="vazio"] {
-  margin-right: var(--esp-20);
+:where(html:not([data-movimento="reduzido"])) .al-nome > .ap-icone {
+  transition: rotate 0.2s var(--curva);
+}
+.al-nome[aria-expanded="true"] > .ap-icone {
+  rotate: 180deg;
+}
+/* O lugar das palavras e do "Desfazer" já está guardado durante o voo. */
+.al-nome__rotulo[data-escondido],
+.al-desfazer[data-escondido] .ap-botao {
+  visibility: hidden;
+}
+
+/* ---------- Recolhido: a pastilha de 38 px ---------- */
+
+.al-pastilha {
+  max-width: 300px;
+}
+.al-pastilha > .al-alto {
+  height: 36px;
+  padding: 0 var(--esp-14) 0 var(--esp-12);
+}
+.al-pastilha .al-nome {
+  padding-left: var(--esp-6);
+  outline: none;
+  cursor: default;
+}
+/* A pastilha inteira é o botão, também em cima da colmeia. */
+.al-pastilha .al-nome::before {
+  position: absolute;
+  inset: calc(var(--esp-4) * -1) calc(var(--esp-14) * -1) calc(var(--esp-4) * -1) -36px;
+  border-radius: var(--canto-redondo);
+  content: "";
+}
+/* Logo depois de salvar, o contorno do teclado não aparece: ele brigaria com a volta da abelha, e o Tab vai para "Desfazer".
+   Nem quando ele encolheu pelo mouse. */
+.al-raiz:not([data-pelo-mouse]) .al-pastilha:not([data-aviso]) .al-nome:focus-visible::before {
+  outline: var(--contorno-foco);
+  outline-offset: -3px;
+}
+.al-pastilha > .al-alto:has(> .al-desfazer) {
+  padding-right: var(--esp-6);
+}
+.al-pastilha > .al-alto:has(> .al-desfazer) > .al-nome::before {
+  right: calc(var(--esp-4) * -1);
+}
+.al-desfazer {
+  flex: none;
+  margin-left: var(--esp-4);
+}
+.al-desfazer .ap-botao {
+  border-radius: var(--canto-redondo);
+  color: var(--texto);
+}
+
+/* ---------- Aberto: o cartão ---------- */
+
+.al-cartao {
+  width: 358px;
+}
+.al-cartao > .al-alto {
+  /* À direita, o lugar dos três botões. */
+  padding: var(--esp-8) calc(3 * var(--altura-28) + var(--esp-13)) var(--esp-4) var(--esp-12);
+}
+.al-cartao .al-nome {
+  margin-left: var(--esp-4);
+  padding: 0 var(--esp-4) 0 var(--esp-6);
+  cursor: pointer;
+}
+/* Com a abelha fora, o nome fica 20 px mais para a direita: ela não encosta nele. */
+.al-cartao[data-vazio] .al-nome {
+  margin-left: var(--esp-24);
+}
+.al-nome:not(.al-nome--so, .al-pastilha__abrir):hover {
+  background: var(--hover);
+}
+.al-cartao .al-nome[aria-expanded="true"] {
+  background: var(--marcado);
+}
+.al-cartao .al-nome:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: -1px;
+}
+.al-cartao .al-nome--so {
+  cursor: default;
+}
+/* Presos no canto da direita da caixa, e não do conteúdo: acompanham o cartão enquanto ele cresce. */
+.al-acoes {
+  position: absolute;
+  top: var(--esp-8);
+  right: var(--esp-8);
+  display: flex;
+  gap: var(--esp-2);
 }
 
 .al-corpo {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-8);
   padding: var(--esp-4) var(--esp-12) var(--esp-12);
 }
 .al-escrever {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--esp-8);
@@ -263,21 +271,50 @@ html.al-janela body {
 .al-campo mark[data-cor="rosa"] {
   background: var(--marca-rosa);
 }
-.al-escrever[data-tipo="citacao"] > .al-campo {
-  padding-left: var(--esp-14);
-  box-shadow: inset 3px 0 0 var(--borda);
+/* O trecho tem a mesma largura em "Citação" e em "Texto", para quebrar as linhas no mesmo lugar: em "Texto" ele só fica 14 px mais à
+   esquerda, e a linha cinza se recolhe. */
+.al-campo--trecho {
+  margin-left: var(--esp-14);
+  translate: calc(var(--esp-14) * -1) 0;
+}
+.al-escrever[data-tipo="citacao"] > .al-campo--trecho {
+  translate: 0 0;
+}
+.al-barra {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--borda);
+  transform-origin: top;
+}
+.al-escrever[data-tipo="texto"] > .al-barra {
+  scale: 1 0;
 }
 
-.al-linha {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
+/* O que abre e fecha: vazia, não tem altura. O espaço de cima é de quem está dentro. */
+.al-dobra {
+  position: relative;
+}
+.al-dobra[data-dobrando] {
+  overflow: hidden;
+}
+.al-dobra__dentro {
+  box-sizing: border-box;
+  width: 100%;
+  padding-top: var(--esp-8);
+}
+.al-dobra__dentro.al-saindo {
+  top: 0;
+  left: 0;
 }
 .al-pagina {
   padding-left: var(--esp-14);
   display: flex;
   align-items: center;
   gap: var(--esp-6);
+}
+.al-pagina + .al-erro {
+  padding-top: var(--esp-8);
 }
 .al-pagina .ap-campo {
   width: 64px;
@@ -303,7 +340,10 @@ html.al-janela body {
   display: flex;
   align-items: center;
   gap: var(--esp-6);
-  margin: 0 calc(var(--esp-4) * -1) 0 calc(var(--esp-2) * -1);
+  margin: var(--esp-8) calc(var(--esp-4) * -1) 0 calc(var(--esp-2) * -1);
+}
+:where(html:not([data-movimento="reduzido"])) .al-tambem {
+  transition: opacity 0.16s linear;
 }
 .al-tambem__rotulo {
   flex: 1;
@@ -327,8 +367,42 @@ html.al-janela body {
 .al-pe {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--esp-6);
+  margin-top: var(--esp-8);
+}
+/* "Citação" e "Texto": o fundo da escolhida é uma camada à parte, que desliza de uma à outra (movimentos.ts). Cada botão guarda a
+   largura da letra mais grossa: nada anda quando a escolha muda. */
+.al-pe > .ap-escolha {
+  isolation: isolate;
+  flex: none;
+}
+.al-pe .ap-escolha__opcao {
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+}
+.al-pe .ap-escolha__opcao[aria-checked="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+.al-pe .ap-escolha__opcao[aria-checked="true"]::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--canto-8);
+  background: var(--escolhida);
+  box-shadow: var(--sombra-relevo);
+  content: "";
+}
+.al-pe .ap-escolha__opcao::after {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+  content: attr(data-rotulo) / "";
 }
 /* O conteúdo acabou de trocar por um clique: "Salvar" pode ter chegado embaixo do mouse, e um segundo clique não o aperta. */
 .al-raiz[data-trocou-agora] .al-pe .ap-botao {
@@ -336,6 +410,7 @@ html.al-janela body {
 }
 /* Enquanto não se sabe com que trabalho, a linha já tem o lugar dela: nada empurra nada quando ele chega. */
 .al-tambem[data-esperando] {
+  opacity: 0;
   visibility: hidden;
 }
 

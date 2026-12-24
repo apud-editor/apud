@@ -54,24 +54,29 @@ public static class Prova {
 
   /// Grava a área por `ms`, e faz a ação depois de 60 ms. Devolve, de cada quadro, a caixa do que não é cor-de-rosa e o que há de escuro nela.
   static string Gravar(string pasta, int ms, Rectangle a, string acao) {
-    var quadros = new List<Bitmap>(); var tempos = new List<double>();
+    var quadros = new List<Bitmap>(); var tempos = new List<double>(); var janelas = new List<string>();
     var t = Stopwatch.StartNew(); double feita = -1; bool fez = false;
     while (t.Elapsed.TotalMilliseconds < ms) {
       if (!fez && t.Elapsed.TotalMilliseconds >= 60) { fez = true; Agir(acao); feita = t.Elapsed.TotalMilliseconds; }
       double agora = t.Elapsed.TotalMilliseconds;
       var b = new Bitmap(a.Width, a.Height, PixelFormat.Format32bppRgb);
       using (var g = Graphics.FromImage(b)) g.CopyFromScreen(a.Location, Point.Empty, a.Size);
-      quadros.Add(b); tempos.Add(agora); Thread.Sleep(4);
+      quadros.Add(b); tempos.Add(agora); janelas.Add(Janela()); Thread.Sleep(4);
     }
     var s = new StringBuilder("{\"acao\":" + N(feita) + ",\"quadros\":[");
     string antes = null; int guardados = 0;
     for (int i = 0; i < quadros.Count; i++) {
       string c = Medir(quadros[i]);
-      s.Append(i > 0 ? "," : "").Append("[" + N(tempos[i]) + "," + c + "]");
+      s.Append(i > 0 ? "," : "").Append("[" + N(tempos[i]) + "," + c + "," + janelas[i] + "]");
       if (c != antes && guardados < 40) { System.IO.Directory.CreateDirectory(pasta); quadros[i].Save(System.IO.Path.Combine(pasta, ((int)tempos[i]).ToString("0000") + ".png")); guardados++; }
       antes = c; quadros[i].Dispose();
     }
     return s.Append("]}").ToString();
+  }
+  /// Onde a janela está na tela e, a partir do canto dela, a caixa do recorte.
+  static string Janela() {
+    RECT r, g; var h = FindWindow(null, "Anotar lendo"); if (h == IntPtr.Zero || !GetWindowRect(h, out r)) return "null"; GetWindowRgnBox(h, out g);
+    return "[" + r.Left + "," + r.Top + "," + r.Right + "," + r.Bottom + "," + g.Left + "," + g.Top + "," + g.Right + "," + g.Bottom + "]";
   }
   static string N(double d) { return d.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture); }
   static string Medir(Bitmap b) {
@@ -89,9 +94,20 @@ public static class Prova {
   static void Agir(string acao) {
     var p = acao.Split(' ');
     if (p[0] == "clicar") Clicar();
+    else if (p[0] == "ir") { SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); Thread.Sleep(30); Clicar(); }
     else if (p[0] == "soltar") Botao(false);
     else if (p[0] == "mouse") Levar(int.Parse(p[1]), int.Parse(p[2]));
     else if (p[0] == "tecla") leitor.Invoke(new Action(() => SendKeys.SendWait(p[1])));
+  }
+
+  /// Faz a ação e clica em dois lugares enquanto o cartão ainda anda. Devolve os cliques que chegaram ao leitor e o tempo do último.
+  static string Durante(int[] l, string acao) {
+    Agir(acao);
+    var t = Stopwatch.StartNew(); double ultimo = 0;
+    Thread.Sleep(40);
+    for (int i = 0; i < 4; i += 2) { SetCursorPos(l[i], l[i + 1]); Thread.Sleep(5); ultimo = t.Elapsed.TotalMilliseconds; Clicar(); }
+    Thread.Sleep(120);
+    return "[" + cliques + "," + N(ultimo) + "]";
   }
 
   public static string Fazer(string linha) {
@@ -102,12 +118,13 @@ public static class Prova {
       case "pular": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); return "1";
       case "clicar": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); Thread.Sleep(int.Parse(p[3])); Clicar(); Thread.Sleep(120); return cliques.ToString();
       case "apertar": Botao(true); return "1";
+      case "pegar": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); Thread.Sleep(20); Botao(true); return "1";
       case "cliques": return cliques.ToString();
       case "leitor": leitor.Invoke(new Action(() => leitor.Activate())); Thread.Sleep(100); return "1";
       case "frente": { var s = new StringBuilder(200); GetWindowText(GetForegroundWindow(), s, 200); return "\"" + s + "\""; }
       case "copiar": leitor.Invoke(new Action(() => Clipboard.SetText(linha.Substring(7)))); return "1";
-      case "janela": { RECT r, g; var h = FindWindow(null, "Anotar lendo"); if (h == IntPtr.Zero || !GetWindowRect(h, out r)) return "null"; GetWindowRgnBox(h, out g);
-        return "[" + r.Left + "," + r.Top + "," + r.Right + "," + r.Bottom + "," + g.Left + "," + g.Top + "," + g.Right + "," + g.Bottom + "]"; }
+      case "janela": return Janela();
+      case "durante": return Durante(new[] { int.Parse(p[1]), int.Parse(p[2]), int.Parse(p[3]), int.Parse(p[4]) }, string.Join(" ", p, 5, p.Length - 5));
       case "gravar": return Gravar(p[1], int.Parse(p[2]), new Rectangle(int.Parse(p[3]), int.Parse(p[4]), int.Parse(p[5]), int.Parse(p[6])), string.Join(" ", p, 7, p.Length - 7));
     }
     return "null";

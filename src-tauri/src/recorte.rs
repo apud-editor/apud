@@ -73,10 +73,13 @@ mod do_windows {
             let inteiro = self.arrastando || (em_cima && !self.so_o_cartao);
             let certo = if inteiro { INTEIRO } else { folgado };
             if self.posto != Some(certo) {
+                // Fora do cartão a janela costuma estar vazia, e o Windows pode levar o seu tempo para tirá-la da tela. Com a cópia desenhada
+                // fora do recorte, não: ela não pode aparecer nem por um quadro.
+                let ja = self.so_o_cartao;
                 // SAFETY: se dá certo, o recorte passa a ser do Windows, que o apaga; se não, apaga-se aqui.
                 unsafe {
                     let r = CreateRectRgn(certo.x, certo.y, certo.x + certo.largura, certo.y + certo.altura);
-                    if SetWindowRgn(hwnd, Some(r), false) == 0 {
+                    if SetWindowRgn(hwnd, Some(r), ja) == 0 {
                         let _ = DeleteObject(r.into());
                         return Err(windows::core::Error::from_thread());
                     }

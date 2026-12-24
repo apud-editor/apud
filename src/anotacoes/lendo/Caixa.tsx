@@ -1,4 +1,5 @@
-// A caixa do pop-up "Anotar lendo" (R15e): cresce e encolhe até o tamanho do que está dentro, e se arrasta.
+// A caixa do pop-up "Anotar lendo" (R15e): cresce e encolhe até o tamanho do que está dentro, e se arrasta. O que anda lá dentro é de
+// movimentos.ts (R15i).
 //
 // A janela do programa não muda de tamanho (R15h): a caixa anda dentro dela, a partir do canto que está parado, no mesmo quadro em
 // que o conteúdo troca. Ninguém espera pelo programa. Ele só fica sabendo onde a caixa está, para que o resto da janela deixe passar
@@ -8,22 +9,12 @@ import { Component, useCallback, useEffect, useLayoutEffect, useRef, type Pointe
 import { semMovimento } from "../../tema/movimento";
 import type { JanelaDoPopUp } from "./janela";
 import { areaDoCartao, juntas, mesmaArea, mesmaPosta, type Area, type Posta } from "./lugar";
+import { CURVA, DOBRAR_MS, faltaDobrar, mesmaCena, mover, olhar, recolhido, tempoDoCartao, type Cena, type Olhada } from "./movimentos";
 
-/** O tempo das gavetas (--tempo-gaveta) e uma folga. */
-const CRESCER_MS = 260;
-/** O que sai se apaga enquanto o que entra aparece: nunca há um cartão vazio. */
-const TROCAR_MS = 100;
+/** Depois de parar, o programa ainda espera isto para fechar o recorte. */
+const FOLGA_MS = 20;
 /** Mais que isto, com o botão do mouse apertado, é arrastar, e não clicar. */
 const ARRASTAR_PX = 4;
-
-/** O que a caixa mostra. Mudou, o de antes se apaga por cima do novo; o que é igual nos dois fica parado. */
-export interface Cena {
-  aberto: boolean;
-  /** O que há embaixo do alto do cartão, ou na pastilha. */
-  corpo: string;
-  /** O que há embaixo do que se escreve. */
-  resto: string;
-}
 
 interface Props {
   janela: JanelaDoPopUp;
@@ -54,19 +45,32 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
   const posta = useRef<Posta | null>(null);
   /** O tamanho para onde a caixa vai. */
   const alvo = useRef({ largura: 0, altura: 0 });
+  /** O movimento de agora, e o canto arredondado do último desenho parado, em px. */
+  const andando = useRef<Animation | null>(null);
+  const redondo = useRef(0);
+  const eraCena = useRef(cena);
   /** O que se disse ao programa por último. */
   const dito = useRef<Area | null>(null);
   const relogio = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Arrastado, quem manda no lugar é o mouse: o que há a dizer espera soltar. */
   const arrastado = useRef(false);
 
-  /** Põe a caixa no lugar, andando até lá ou de uma vez. */
+  /** Onde a caixa está neste quadro, a partir do canto parado. */
+  const agora = useCallback((): Area => {
+    const [r, [x, y]] = [areaDe(caixa.current!), posta.current!.ancora];
+    return { ...r, x: r.x - x, y: r.y - y };
+  }, [caixa]);
+
+  /** Põe a caixa no lugar, andando até lá neste tempo, ou de uma vez. */
   const colocar = useCallback(
-    (deUmaVez: boolean): Area | null => {
+    (ms: number): Area | null => {
       const [el, p] = [caixa.current, posta.current];
       if (!el || !p) return null;
       const a = areaDoCartao(p, alvo.current.largura, alvo.current.altura);
-      if (deUmaVez) el.style.transition = "none";
+      const anda = ms > 0 && !semMovimento() && typeof el.animate === "function";
+      const de = anda ? { ...agora(), canto: andando.current?.playState === "running" ? parseFloat(getComputedStyle(el).borderTopLeftRadius) : redondo.current } : null;
+      andando.current?.cancel();
+      andando.current = null;
       // O canto parado é o da folha de estilo, e não uma conta a cada quadro: ele não treme enquanto o resto anda.
       el.style.left = p.direita ? "auto" : `${a.x}px`;
       el.style.right = p.direita ? `${-(a.x + a.largura)}px` : "auto";
@@ -75,16 +79,23 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
       el.style.width = `${a.largura}px`;
       el.style.height = `${a.altura}px`;
       el.toggleAttribute("data-rola", a.altura < alvo.current.altura);
+      el.toggleAttribute("data-baixo", p.baixo);
       const ancora = el.parentElement!;
       ancora.style.left = `${p.ancora[0]}px`;
       ancora.style.top = `${p.ancora[1]}px`;
-      if (deUmaVez) {
-        void el.offsetWidth;
-        el.style.transition = "";
-      }
+      // O canto todo redondo da pastilha é metade da altura dela: dali ao do cartão, ele muda no mesmo passo do tamanho.
+      redondo.current = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, a.altura / 2);
+      if (!de) return a;
+      const quadro = (q: Area, canto: number): Keyframe => ({ width: `${q.largura}px`, height: `${q.altura}px`, borderRadius: `${canto}px` });
+      const quadros = [quadro(de, de.canto), quadro(a, redondo.current)];
+      // Perto da borda da tela, um cartão grande não cabe a partir do canto: só então o lugar também anda.
+      const [x, y] = [(q: Area) => (p.direita ? -(q.x + q.largura) : q.x), (q: Area) => (p.baixo ? -(q.y + q.altura) : q.y)];
+      if (Math.abs(x(de) - x(a)) > 0.5) [de, a].forEach((q, i) => (quadros[i][p.direita ? "right" : "left"] = `${x(q)}px`));
+      if (Math.abs(y(de) - y(a)) > 0.5) [de, a].forEach((q, i) => (quadros[i][p.baixo ? "bottom" : "top"] = `${y(q)}px`));
+      andando.current = el.animate(quadros, { duration: ms, easing: CURVA, id: "al-caixa" });
       return a;
     },
-    [caixa],
+    [caixa, agora],
   );
 
   /** Diz ao programa onde a caixa está. A resposta só importa se a janela teve de mudar de lugar (um monitor que saiu). */
@@ -100,7 +111,7 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
         .then((nova) => {
           if (dito.current !== a || arrastado.current || !nova || !posta.current || mesmaPosta(nova, posta.current)) return;
           posta.current = nova;
-          const la = colocar(true);
+          const la = colocar(0);
           if (la) dizer(la, true);
         });
     },
@@ -109,54 +120,58 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
 
   /** Vai de onde está até o lugar certo: o programa sabe já do caminho inteiro e, no fim, só do lugar. */
   const andar = useCallback(
-    (de: Area, ate: Area) => {
+    (de: Area, ate: Area, ms: number) => {
       clearTimeout(relogio.current);
       if (semMovimento()) return dizer(ate);
       dizer(juntas(de, ate));
-      relogio.current = setTimeout(() => dizer(ate), CRESCER_MS);
+      relogio.current = setTimeout(() => dizer(ate), ms + FOLGA_MS);
     },
     [dizer],
   );
-  /** Onde a caixa está neste quadro, a partir do canto parado. */
-  const agora = useCallback((): Area => {
-    const [r, [x, y]] = [areaDe(caixa.current!), posta.current!.ancora];
-    return { ...r, x: r.x - x, y: r.y - y };
-  }, [caixa]);
 
-  const ajustar = useCallback(() => {
-    const [el, d] = [caixa.current, dentro.current];
-    if (!el || !d) return;
-    // Mais a borda da caixa.
-    const [largura, altura] = [Math.ceil(d.getBoundingClientRect().width) + 2, Math.ceil(d.getBoundingClientRect().height) + 2];
-    if (largura === alvo.current.largura && altura === alvo.current.altura) return;
-    const primeira = !alvo.current.largura;
-    alvo.current = { largura, altura };
-    if (!posta.current) {
-      if (!primeira) return;
-      posta.current = janela.posta();
+  const ajustar = useCallback(
+    (ms = DOBRAR_MS) => {
+      const [el, d] = [caixa.current, dentro.current];
+      if (!el || !d) return;
+      // Mais a borda da caixa. A altura não se arredonda: enquanto algo se dobra, a caixa e o conteúdo andam a mesma conta. O que uma dobra
+      // no meio do caminho ainda vai mudar já entra.
+      const r = d.getBoundingClientRect();
+      const [largura, altura] = [Math.ceil(r.width) + 2, r.height + faltaDobrar(d) + 2];
+      if (largura === alvo.current.largura && Math.abs(altura - alvo.current.altura) < 0.3) return;
+      const primeira = !alvo.current.largura;
+      alvo.current = { largura, altura };
       if (!posta.current) {
-        void janela
-          .arrumar(null)
-          .catch(() => null)
-          .then((p) => {
-            // Não veio: a próxima mudança pergunta de novo.
-            if (!p) return void (alvo.current = { largura: 0, altura: 0 });
-            posta.current = p;
-            const a = colocar(true);
-            if (a) dizer(a);
-          });
-        return;
+        if (!primeira) return;
+        posta.current = janela.posta();
+        if (!posta.current) {
+          void janela
+            .arrumar(null)
+            .catch(() => null)
+            .then((p) => {
+              // Não veio: a próxima mudança pergunta de novo.
+              if (!p) return void (alvo.current = { largura: 0, altura: 0 });
+              posta.current = p;
+              const a = colocar(0);
+              if (a) dizer(a);
+            });
+          return;
+        }
       }
-    }
-    if (primeira) return dizer(colocar(true)!);
-    const de = agora();
-    andar(de, colocar(false)!);
-  }, [caixa, janela, colocar, dizer, andar, agora]);
+      if (primeira) return dizer(colocar(0)!);
+      const de = agora();
+      andar(de, colocar(ms)!, ms);
+    },
+    [caixa, janela, colocar, dizer, andar, agora],
+  );
 
-  useLayoutEffect(ajustar);
+  useLayoutEffect(() => {
+    const era = eraCena.current;
+    eraCena.current = cena;
+    ajustar(mesmaCena(era, cena) ? DOBRAR_MS : tempoDoCartao(era, cena));
+  });
   useEffect(() => {
     if (!dentro.current || typeof ResizeObserver === "undefined") return;
-    const olho = new ResizeObserver(ajustar);
+    const olho = new ResizeObserver(() => ajustar());
     olho.observe(dentro.current);
     return () => {
       olho.disconnect();
@@ -183,14 +198,14 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
       copia = el.cloneNode(true) as HTMLElement;
       copia.inert = true;
       copia.setAttribute("aria-hidden", "true");
-      copia.style.cssText = `transition:none;left:${nova.ancora[0] + a.x}px;top:${nova.ancora[1] + a.y}px;width:${a.largura}px;height:${a.altura}px`;
+      copia.style.cssText = `left:${nova.ancora[0] + a.x}px;top:${nova.ancora[1] + a.y}px;width:${a.largura}px;height:${a.altura}px`;
       el.closest(".al-raiz")?.append(copia);
       await desenhado();
       dito.current = a;
       await janela.arrumar(a).catch(() => null);
     }
     posta.current = nova;
-    const la = colocar(true)!;
+    const la = colocar(0)!;
     copia?.remove();
     // Ainda se vê a cópia: o recorte só pode abrir quando ela tiver saído da tela.
     if (copia) await desenhado();
@@ -198,8 +213,8 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
     // Solto com um pedaço para fora da tela, ele entra.
     const [dx, dy] = nova.muda ? [0, 0] : [era.x - (nova.ancora[0] + la.x), era.y - (nova.ancora[1] + la.y)];
     if (Math.hypot(dx, dy) > 1 && !semMovimento() && typeof el.animate === "function") {
-      el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-      andar({ ...la, x: la.x + dx, y: la.y + dy }, la);
+      el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: DOBRAR_MS, easing: CURVA });
+      andar({ ...la, x: la.x + dx, y: la.y + dy }, la, DOBRAR_MS);
     } else dizer(la, true);
   };
 
@@ -260,7 +275,7 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
       <div
         ref={caixa}
         className="al-caixa"
-        data-pastilha={cena.aberto ? undefined : ""}
+        data-pastilha={recolhido(cena) ? "" : undefined}
         data-quadro-das-pecas=""
         onPointerDown={pegar}
         // Com o mouse em cima, o programa abre o recorte: o cartão pode crescer sem esperar.
@@ -272,7 +287,7 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
         }}
       >
         <div ref={dentro} className="al-dentro">
-          <Trocar cena={cena} dentro={dentro}>
+          <Trocar cena={cena} caixa={caixa}>
             {children}
           </Trocar>
         </div>
@@ -281,35 +296,13 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
   );
 }
 
-/** O que rola dentro do cartão: a cópia começa rolada do mesmo jeito. */
-const ROLAM = ".al-campo__lugar, .ap-menu__lista";
-
-/** O conteúdo que sai não some de uma vez: uma cópia dele se apaga por cima do que entra. É uma classe porque só ela vê a página como
- * era antes da troca. */
-class Trocar extends Component<{ cena: Cena; dentro: RefObject<HTMLDivElement | null>; children: ReactNode }> {
+/** O conteúdo que muda sai de onde estava (movimentos.ts). É uma classe porque só ela vê a página como era antes da troca. */
+class Trocar extends Component<{ cena: Cena; caixa: RefObject<HTMLDivElement | null>; children: ReactNode }> {
   getSnapshotBeforeUpdate({ cena: era }: { cena: Cena }) {
-    const { cena, dentro } = this.props;
-    const el = dentro.current;
-    if (!el || semMovimento() || typeof el.animate !== "function" || (era.aberto === cena.aberto && era.corpo === cena.corpo && era.resto === cena.resto)) return null;
-    const copia = el.cloneNode(true) as HTMLElement;
-    copia.className = "al-saindo";
-    copia.inert = true;
-    copia.setAttribute("aria-hidden", "true");
-    copia.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
-    return { copia, rolados: Array.from(el.querySelectorAll(ROLAM), (x) => x.scrollTop) };
+    return mesmaCena(era, this.props.cena) ? null : olhar(this.props.caixa.current);
   }
-  componentDidUpdate({ cena: era }: { cena: Cena }, _: unknown, saiu: { copia: HTMLElement; rolados: number[] } | null) {
-    const { cena, dentro } = this.props;
-    const el = dentro.current;
-    if (!saiu || !el) return;
-    // O alto do cartão e o que se escreve ficam parados, se estão nos dois.
-    const [novos, ficam] = era.aberto !== cena.aberto ? [[el], ""] : era.corpo !== cena.corpo ? [el.querySelectorAll(".al-corpo, .al-lista, .al-pastilha"), ".al-alto"] : [el.querySelectorAll(".al-corpo > :not(.al-escrever)"), ".al-alto, .al-escrever"];
-    if (ficam) saiu.copia.querySelectorAll<HTMLElement>(ficam).forEach((x) => (x.style.visibility = "hidden"));
-    el.after(saiu.copia);
-    saiu.copia.querySelectorAll(ROLAM).forEach((x, i) => (x.scrollTop = saiu.rolados[i] ?? 0));
-    novos.forEach((x: Element) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TROCAR_MS }));
-    const some = saiu.copia.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TROCAR_MS, fill: "forwards" });
-    some.onfinish = some.oncancel = () => saiu.copia.remove();
+  componentDidUpdate({ cena: era }: { cena: Cena }, _: unknown, foto: Olhada | null) {
+    if (foto && this.props.caixa.current) mover(this.props.caixa.current, foto, era, this.props.cena);
   }
   render() {
     return this.props.children;
