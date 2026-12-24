@@ -1306,7 +1306,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | --- | --- | --- |
         | R17a, os arquivos da pessoa: **feita em 24/12/2026** (`documentos/estado/R17a.md`) | Três pontos no nome; o que muda por fora (OneDrive); "Desfazer" fora de hora; fechar o programa; a tela que quebra | 1, 3, 7, 10 a 16, 45 a 49 |
         | R17b, o editor: **feita em 24/12/2026** (`documentos/estado/R17b.md`) | Copiar e colar no programa; Ctrl+Z depois de mudar o título; Localizar e substituir; arrastar e colar imagem; o Ctrl+Z da Abertura | 2, 4, 17 a 20, 33, 34, 44 |
-        | R17c, PDF, Markdown e importar | Número repetido em apêndice e anexo; imagens de mesmo nome no Markdown; linhas de tabela do LibreOffice | 6, 8, 9, 31, 32, 39, 40 |
+        | R17c, PDF, Markdown e importar: **feita em 24/12/2026** (`documentos/estado/R17c.md`) | O PDF com figuras por capítulo; imagens de mesmo nome no Markdown; linhas de tabela do LibreOffice; a memória da Prévia | 6, 8, 9, 31, 32, 39, 40 |
         | R17d, obras e citações | A coluna que reabre com a obra de antes; BibTeX, RIS e Zotero; "s.d." na APA | 5, 21 a 27, 35 a 38 |
         | R17e, modelos, anotações e publicação | "Voltar ao modelo"; exceções; a nota que se perde; publicar só com os testes verdes | 28 a 30, 41 a 43, 50 |
 

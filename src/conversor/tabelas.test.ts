@@ -93,6 +93,32 @@ describe("o Quadro feito como tabela na contagem (3l-1)", () => {
   });
 });
 
+describe("figuras e tabelas por capítulo (R17c)", () => {
+  const PORCAPITULO = { "Ilustrações › numeração": "por capítulo" };
+  const capitulo = (texto: string): Bloco => ({ tipo: "titulo", nivel: 1, trechos: t(texto) });
+
+  it("a tabela do apêndice A e a do anexo A têm o mesmo número, e o PDF sai com uma marca para cada uma", () => {
+    const typst = codigo(documento(capitulo("Um"), tabela(), { tipo: "apendice", trechos: t("Roteiro") } as Bloco, tabela(), { tipo: "anexo", trechos: t("Parecer") } as Bloco, tabela()), "abnt.txt", PORCAPITULO);
+    expect(typst).toContain("<apud-tabela-1.1-inicio>");
+    expect(typst).toContain("<apud-tabela-A.1-inicio>");
+    expect(typst).toContain("<apud-tabela-A.1-2-inicio>");
+    compila(typst);
+  });
+
+  it("a lista de referências ao fim de um capítulo não recomeça a contagem dos capítulos", () => {
+    const blocos: Bloco[] = [capitulo("Um"), tabela(), { tipo: "referencias" }, capitulo("Dois"), tabela(), { tipo: "referencias" }, capitulo("Três"), tabela()];
+    expect(numerarIlustracoes(blocos, carregarNorma("abnt.txt", PORCAPITULO).modelo).map(textoDaReferencia)).toEqual(["Tabela 1.1", "Tabela 2.1", "Tabela 3.1"]);
+  });
+
+  it("um capítulo depois do apêndice e da lista, do glossário ou do índice segue a contagem dos capítulos", () => {
+    const n = carregarNorma("abnt.txt", PORCAPITULO).modelo;
+    const apendice: Bloco = { tipo: "apendice", trechos: t("Roteiro") };
+    const textos = (...blocos: Bloco[]) => numerarIlustracoes(blocos, n).map(textoDaReferencia);
+    expect(textos(capitulo("Um"), tabela(), apendice, tabela(), { tipo: "referencias" }, tabela(), capitulo("Dois"), tabela())).toEqual(["Tabela 1.1", "Tabela A.1", "Tabela 1.2", "Tabela 2.1"]);
+    expect(textos(capitulo("Um"), tabela(), { tipo: "indice" } as Bloco, capitulo("Dois"), tabela())).toEqual(["Tabela 1.1", "Tabela 2.1"]);
+  });
+});
+
 describe("o Quadro feito como tabela no PDF (3l-1)", () => {
   it("na ABNT, sai como “Quadro 1”, fechado (todos os fios), com as células à esquerda e na largura do texto", () => {
     const typst = codigo(documento(tabela({ especie: "quadro" })));

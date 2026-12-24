@@ -27,6 +27,9 @@ let pronto: Promise<void> | null = null;
 
 const ARQUIVO = "/trabalho.typ";
 
+/** Quantas montagens um pedaço pronto espera sem ser usado antes de sair da memória. */
+const MONTAGENS_NA_MEMORIA = 5;
+
 function mensagemDoTypst(diagnosticos: unknown[] | undefined): string {
   const linhas = (diagnosticos ?? []).map((d) => (typeof d === "string" ? d : JSON.stringify(d)));
   return linhas.length ? linhas.join("\n") : "o Typst não conseguiu montar as páginas";
@@ -115,5 +118,9 @@ self.onmessage = async (e: MessageEvent<Pedido>) => {
   } catch (erro) {
     const quebrou = erro instanceof WebAssembly.RuntimeError;
     responder({ tipo: "erro", id: "id" in p ? p.id : null, mensagem: erro instanceof Error ? erro.message : String(erro), ...(quebrou ? { quebrou: true as const } : {}) });
+  } finally {
+    // O Typst guarda o que montou para a próxima vez, e sem esta limpeza guardaria todas as versões do trabalho, até faltar
+    // memória numa tarde de escrita (R17c). Fica o que as últimas montagens usaram: a Prévia continua tão rápida quanto antes.
+    if (p.tipo !== "iniciar") await compilador.evictCache(MONTAGENS_NA_MEMORIA).catch(() => undefined);
   }
 };

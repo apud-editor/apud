@@ -86,8 +86,8 @@ function comMarcas(t: TextoDaAnotacao, abertas: readonly Marca[], emHtml: boolea
 
 const tudoComBarra = (t: string) => t.replace(/[!-/:-@[-`{-~]/g, "\\$&");
 
-/** Como num trabalho, e o `==` da pessoa não é o do marca-texto. */
-const escaparAqui = (t: string) => escapar(t).replace(/=(?==)|(?<==)=|^=|=$/g, "\\=");
+/** Como num trabalho, e o `=` da ponta não se junta ao `==` do marca-texto. */
+const escaparAqui = (t: string) => escapar(t).replace(/(?<!\\)(?:^=|=$)/g, "\\=");
 
 export interface Onde {
   /** O que vale uma quebra de linha: a barra no fim da linha ou, num título, `<br>`. */

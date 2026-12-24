@@ -111,17 +111,22 @@ function cortarComeco(pedacos: PedacoDeFora[], n: number): PedacoDeFora[] {
  */
 export function legendaEFonteDentroDaTabela(bloco: TabelaDeFora, papeis: Papel[][][]) {
   const linhas = bloco.linhas;
+  // A linha sem célula é a coberta por uma junção da de cima (o LibreOffice as escreve): some com a legenda ou a fonte que a cobria.
+  const vazia = (i: number) => linhas.length > 1 && linhas[i].length === 0;
   const linhaDe = (i: number, papel: Papel) => linhas[i]?.length === 1 && papeis[i][0].length > 0 && papeis[i][0].every((p) => p === papel);
   if (linhas.length > 1 && linhaDe(0, "legenda")) {
     bloco.titulo = semORotulo(juntarParagrafos(linhas[0][0].conteudo));
-    linhas.shift();
-    papeis.shift();
-    if (bloco.cabecalho) bloco.cabecalho = bloco.cabecalho - 1 || null;
+    do {
+      linhas.shift();
+      papeis.shift();
+      if (bloco.cabecalho) bloco.cabecalho = bloco.cabecalho - 1 || null;
+    } while (vazia(0));
   }
-  if (linhas.length > 1 && linhaDe(linhas.length - 1, "fonte")) {
-    bloco.fonte = semOComecoDaFonte(juntarParagrafos(linhas[linhas.length - 1][0].conteudo));
-    linhas.pop();
-    papeis.pop();
+  let ultima = linhas.length - 1;
+  while (ultima > 0 && !linhas[ultima].length) ultima--;
+  if (ultima > 0 && linhaDe(ultima, "fonte")) {
+    bloco.fonte = semOComecoDaFonte(juntarParagrafos(linhas[ultima][0].conteudo));
+    linhas.length = papeis.length = ultima;
   }
 }
 

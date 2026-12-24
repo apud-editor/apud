@@ -140,7 +140,7 @@ Foram dez meses\, segundo #metadata("apud-obra")Lima et al\. \(2018\, p\. 20\)\.
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, breakable: false, width: 100%)[
 #set par(first-line-indent: 0pt, justify: false)
-#block(above: 0pt, below: 1.15em, sticky: true)[#strong[Figura 1\.1]]
+#block(above: 0pt, below: 1.15em, sticky: true)[#strong[Figura 2\.1]]
 #block(above: 0pt, below: 1.15em, sticky: true)[#emph[Outro fluxo]]
 #block(above: 0pt, below: 0pt, width: 100%, align(center, block(width: 100%)[#image("/imagens/0-6a4e80a049583610.png", width: 100%)]))
 ]
@@ -158,7 +158,7 @@ let grade(colunas, topo: true) = {
 [
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
-#block(above: 0pt, below: 1.15em, sticky: true)[#strong[Tabela 1\.1]]
+#block(above: 0pt, below: 1.15em, sticky: true)[#strong[Tabela 2\.1]]
 #block(above: 0pt, below: 1.15em, sticky: true)[#emph[Participantes]]
 #block(above: 0pt, below: 0pt, grade((auto, ..((1fr,) * 1))))
 ]

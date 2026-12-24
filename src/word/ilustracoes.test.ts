@@ -69,6 +69,27 @@ describe("a legenda no Word", () => {
     expect(texto(figura).startsWith("Figura III.1 – ")).toBe(true);
   });
 
+  it("por capítulo: a lista de referências não recomeça a conta, e o número depois de um apêndice sai escrito até o capítulo seguinte (R17c)", async () => {
+    const p = pedidoDoCaso("titulos-romanos-e-figuras-por-capitulo-abnt");
+    const figura = p.doc.blocos.find((b) => b.tipo === "figura")!;
+    const outra = () => structuredClone({ ...figura, id: undefined }) as typeof figura;
+    p.doc.blocos = [
+      { tipo: "titulo", nivel: 1, trechos: [{ texto: "Um" }] },
+      outra(),
+      { tipo: "referencias" },
+      { tipo: "titulo", nivel: 1, trechos: [{ texto: "Dois" }] },
+      outra(),
+      { tipo: "apendice", trechos: [{ texto: "Roteiro" }] },
+      outra(),
+      { tipo: "referencias" },
+      outra(),
+    ];
+    const { documento } = await montar(p);
+    const ls = legendas(documento);
+    expect(ls.map((l) => texto(l).split(" – ")[0])).toEqual(["Figura I.1", "Figura II.1", "Figura A.1", "Figura II.2"]);
+    expect(ls.map((l) => l.includes("STYLEREF"))).toEqual([true, true, false, false]);
+  });
+
   it("a identificação embaixo e centralizada: a imagem, a identificação e a fonte, nessa ordem", async () => {
     const { documento } = await montar(pedidoDoCaso("ilustracoes-identificacao-embaixo-abnt"));
     const ps = paragrafos(documento);

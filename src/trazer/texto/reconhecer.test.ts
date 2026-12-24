@@ -99,6 +99,26 @@ describe("o que é claro, sem perguntar", () => {
     expect(r.conferencia.naoVeio).toEqual([{ rotulo: AVISO_DO_SUMARIO_ESCRITO, ocorrencias: [{ detalhe: "SUMÁRIO: 3 linhas" }] }]);
   });
 
+  it("no que vai para a Abertura, a nota e a citação ligada ficam como texto, e não somem (R17c)", async () => {
+    const nota: PedacoDeFora = { tipo: "nota", conteudo: [t(" (dados de 2024)")] };
+    const citacao: PedacoDeFora = { tipo: "citacao", forma: "parenteses", obras: [{ chave: "silva" }], textoOriginal: "(Silva, 2020)" };
+    const obra = { id: "r1", tipo: "livro", autores: [{ sobrenome: "Silva", prenome: "Ana" }], titulo: "A escuta", ano: "2020" } as unknown as Referencia;
+    const comPecas = (texto: string): BlocoDeFora => ({ tipo: "paragrafo", conteudo: [t(texto, { tamanho: 12 }), citacao, nota, t(".", { tamanho: 12 })] });
+    const lido = await traduzir({ blocos: [negrito("RESUMO"), comPecas("A escuta importa "), corpo("Palavras-chave: escuta."), negrito("AGRADECIMENTOS"), comPecas("A todos "), negrito("1 Introdução"), corpo(LONGO)], abertura: [], avisos: [], obras: [{ chave: "silva", referencia: obra }] });
+    const r = reconhecer(lido, {});
+    expect(r.abertura).toEqual([{ tipo: "resumo", idioma: "pt-BR", trechos: [{ texto: "A escuta importa (Silva, 2020) (dados de 2024)." }], palavrasChave: ["escuta"] }]);
+    const [s] = doTipo(r.conferencia.sugestoes, "abertura");
+    expect(s.bloco.tipo === "agradecimentos" && s.bloco.paragrafos.map((x) => x.map((y) => y.texto).join(""))).toEqual(["A todos (Silva, 2020) (dados de 2024)."]);
+    expect(r.conferencia.simples.map((l) => l.rotulo)).toContain("Citação num texto da Abertura (ficou como texto)");
+  });
+
+  it("a nota na linha da autoria da epígrafe vai para a epígrafe, e não para o nome do autor (R17c)", async () => {
+    const epigrafe: BlocoDeFora = { tipo: "citacaoLonga", paragrafos: [[t("Tudo no mundo começou com um sim.")], [t("— Clarice Lispector"), { tipo: "nota", conteudo: [t("Em A hora da estrela.")] }]] };
+    const r = await reconhecido([epigrafe, negrito("1 Introdução"), corpo(LONGO)]);
+    const [s] = doTipo(r.conferencia.sugestoes, "abertura");
+    expect(s.bloco).toEqual({ tipo: "epigrafe", autoria: "Clarice Lispector", paragrafos: [[{ texto: "Tudo no mundo começou com um sim." }, { texto: " " }, { texto: "Em A hora da estrela." }]] });
+  });
+
   it("o título “Sumário” sem as linhas das páginas fica (pode ser uma seção do texto)", async () => {
     const r = await reconhecido([negrito("Sumário"), corpo(LONGO)]);
     expect(r.blocos.map(textoDe)).toEqual(["Sumário", LONGO]);

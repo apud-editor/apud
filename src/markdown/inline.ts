@@ -43,7 +43,9 @@ function escaparSinais(texto: string, sublinhado = true): string {
   return texto
     .replace(sublinhado ? /[\\`*_[\]<>~|$^]/g : /[\\`*[\]<>~|$^]/g, "\\$&")
     .replace(/(^|[^\p{L}\p{N}])@/gu, "$1\\@")
-    .replace(/&(?=#?[A-Za-z0-9]+;)/g, "\\&");
+    .replace(/&(?=#?[A-Za-z0-9]+;)/g, "\\&")
+    // O comentário e o destaque do Obsidian (`%%x%%` some da página, `==x==` pinta): R17c. Num endereço, a barra o quebraria.
+    .replace(sublinhado ? /%{2,}|={2,}/g : /(?!)/g, (s) => s.replace(/./g, "\\$&"));
 }
 
 /** O endereço sem a pontuação que vem colada depois dele (o ponto da frase, a vírgula, o parêntese que fecha o de fora). */
@@ -89,6 +91,7 @@ export function linhaSegura(linha: string): string {
     .replace(/^[ \t]+/, "")
     .replace(/^([#>+-])(?=\s|$|#)/, "\\$1")
     .replace(/^(\d+)([.)])(?=\s|$)/, "$1\\$2")
+    .replace(/^:::/, "\\:::")
     .replace(/^(=+|-+)[ \t]*$/, "\\$1");
 }
 
@@ -109,14 +112,31 @@ function juntar(pecas: Peca[]): Peca[] {
   return saida;
 }
 
-/** O texto de um pedaço dentro das marcas dele. */
-function comMarcas(escrito: string, m: MarcasDoMarkdown | undefined): string {
+const PONTUACAO = /^[\p{P}\p{S}]$/u;
+const primeira = (s: string): string => [...s][0] ?? "";
+const ultima = (s: string): string => [...s.slice(-2)].pop() ?? "";
+/** Do lado de fora. O emoji conta como letra: há leitor que o vê assim, e o HTML vale em todos. */
+const ehLetra = (c: string): boolean => c !== "" && !/\s/.test(c) && (c.length > 1 || !PONTUACAO.test(c));
+
+/**
+ * Se os asteriscos valem entre o que está dentro e o que está fora deles. A regra do Markdown: com pontuação do lado de
+ * dentro e letra do lado de fora (`**“x”**y`), eles não abrem nem fecham, e apareceriam escritos na página (R17c).
+ */
+const asteriscosValem = (dentro: string, fora: string): boolean => !(PONTUACAO.test(dentro) && ehLetra(fora));
+
+/** O texto de um pedaço dentro das marcas dele. `antesDele` e `depoisDele`: a letra vizinha de cada lado ("" quando não há). `colado`: outro pedaço com asteriscos encosta neste. */
+function comMarcas(escrito: string, m: MarcasDoMarkdown | undefined, antesDele = "", depoisDele = "", colado = false): string {
   if (!m) return escrito;
   // Sem nada além de espaço, a marca não tem o que marcar.
   if (!escrito.trim()) return escrito;
   const [, antes, miolo, depois] = /^(\s*)([\s\S]*?)(\s*)$/.exec(escrito)!;
   let s = miolo;
-  if (m.italico && m.negrito) s = `***${s}***`;
+  // Com `<u>`, `<sup>` ou `<sub>` em volta, o vizinho dos asteriscos é o sinal deles, e não a letra.
+  const embrulhado = m.sublinhado || m.sobrescrito || m.subscrito;
+  if (!embrulhado && (m.italico || m.negrito) && ((colado && m.italico && m.negrito) || !(asteriscosValem(primeira(miolo), antes ? "" : antesDele) && asteriscosValem(ultima(miolo), depois ? "" : depoisDele)))) {
+    if (m.italico) s = `<em>${s}</em>`;
+    if (m.negrito) s = `<strong>${s}</strong>`;
+  } else if (m.italico && m.negrito) s = `***${s}***`;
   else if (m.negrito) s = `**${s}**`;
   else if (m.italico) s = `*${s}*`;
   if (m.sublinhado) s = `<u>${s}</u>`;
@@ -151,13 +171,28 @@ export interface OpcoesDaEscrita {
 /** Os pedaços como o texto de uma linha, ou de um parágrafo, em Markdown. */
 export function escrever(pecas: Peca[], opcoes: OpcoesDaEscrita = {}): string {
   const quebra = opcoes.quebra ?? "\\\n";
-  const texto = juntar(pecas)
-    .map((p) => {
+  const juntas = juntar(pecas).filter((p) => p.texto);
+  const escritos = juntas.map((p) => (p.bruto || enderecoQueAbre(p.endereco) ? p.texto : escapar(p.texto).replace(/\r?\n/g, quebra)));
+  // A letra vizinha de um pedaço. O link e o pedaço com `<u>`, `<sup>` ou `<sub>` começam e acabam num sinal, e não numa letra.
+  const vizinha = (k: number, borda: (s: string) => string): string => {
+    const p = juntas[k];
+    if (!p) return "";
+    const m = p.marcas;
+    const comSinal = !p.bruto && (enderecoQueAbre(p.endereco) || ((m?.sublinhado || m?.sobrescrito || m?.subscrito) && !/\s/.test(borda(escritos[k]))));
+    return comSinal ? "<" : borda(escritos[k]);
+  };
+  /** Se o pedaço e o seguinte dele têm asteriscos encostados: `***a****b*`, que os leitores não separam certo. */
+  const encosta = (k: number): boolean => {
+    const comAsteriscos = (p: Peca | undefined) => !!p && !p.bruto && !enderecoQueAbre(p.endereco) && !!(p.marcas?.negrito || p.marcas?.italico) && !(p.marcas.sublinhado || p.marcas.sobrescrito || p.marcas.subscrito);
+    return comAsteriscos(juntas[k]) && comAsteriscos(juntas[k + 1]) && !/\s$/.test(escritos[k]) && !/^\s/.test(escritos[k + 1]);
+  };
+  const texto = juntas
+    .map((p, k) => {
       if (p.bruto) return p.texto;
       // Só http, https e mailto viram link (R0c-1): outro começo (como "javascript:") sai como texto.
       const endereco = enderecoQueAbre(p.endereco);
       if (endereco) return comLink(p.texto, endereco, p.marcas);
-      return comMarcas(escapar(p.texto).replace(/\r?\n/g, quebra), p.marcas);
+      return comMarcas(escritos[k], p.marcas, vizinha(k - 1, ultima), vizinha(k + 1, primeira), encosta(k - 1) || encosta(k));
     })
     .join("");
   const linhas = texto.split("\n");

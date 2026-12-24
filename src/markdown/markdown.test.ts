@@ -283,6 +283,16 @@ describe("as figuras e as tabelas", () => {
     expect(corpo(r.texto)).toBe("Antes[^1]\n\n[^1]: Primeira.\n\nFigura 1 – Fluxo[^2]\n\n![Fluxo](imagens/figura-1.png)\n\nFonte: IBGE (2020)\n\n[^2]: Da figura.\n\nDepois[^3]\n\n[^3]: Terceira.\n");
   });
 
+  it("duas figuras com o mesmo número (apêndice A e anexo A, por capítulo) saem em dois arquivos (R17c)", () => {
+    const n = carregarNorma("abnt.txt", { "Ilustrações › numeração": "por capítulo" });
+    const figura = (imagem: string): Bloco => ({ tipo: "figura", imagem, titulo: [{ texto: imagem }], fonte: [] });
+    const { doc } = comBlocos([{ tipo: "apendice", trechos: [{ texto: "Um" }] } as Bloco, figura("a"), { tipo: "anexo", trechos: [{ texto: "Dois" }] } as Bloco, figura("b")]);
+    doc.imagens = [png("a"), png("b")];
+    const r = documentoParaMarkdownComLista(doc, n.modelo, { csl: n.csl, pastaDasImagens: "imagens" });
+    expect(r.imagens.map((i) => i.caminho)).toEqual(["imagens/figura-a-1.png", "imagens/figura-a-1-2.png"]);
+    expect(r.texto).toContain("(imagens/figura-a-1-2.png)");
+  });
+
   it("a mesma imagem em duas figuras é um arquivo só; imagens diferentes, dois, e a pasta é a que a exportação manda", () => {
     const { doc } = comBlocos([figura("a", "Um"), figura("a", "Dois"), figura("b", "Três")]);
     doc.imagens = [png("a"), png("b")];

@@ -131,6 +131,7 @@ import {
   REFERENCIA_SEM_ALVO,
   entraNaListaDeIlustracoes,
   ilustracoesPeloId,
+  marcasDasTabelas,
   numerarIlustracoes,
   textoDaReferencia,
   tituloDaListaDaEspecie,
@@ -326,6 +327,8 @@ interface Medidas {
   notasComExcecao: Map<NotaDeRodape, string>;
   /** O número de cada figura e tabela, na ordem do texto (modelos/ilustracoes.ts, a mesma conta do editor). */
   numeros: Map<Bloco, NumeroDaIlustracao>;
+  /** O nome da marca de cada tabela, sem repetir (`marcasDasTabelas`). */
+  marcasDasTabelas: Map<Bloco, string>;
   /**
    * A etiqueta de cada figura e tabela, só quando há uma lista de ilustrações
    * ou de tabelas, ou uma referência cruzada: a lista lê a página da etiqueta,
@@ -544,6 +547,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, forma, doComeco) : new Map(),
     notasComExcecao: notasComExcecao(doc),
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
+    marcasDasTabelas: marcasDasTabelas(numeros),
     etiquetas,
     letras: letrasDasPartes(doTexto),
     dentroDeParte,
@@ -2481,7 +2485,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   // A grade e a medida da primeira coluna leem daqui, sem montar a citação de novo.
   const daCelula = new Map<Trecho[], string>();
   const escreverAsCelulas = () => b.linhas.forEach((linha) => linha.forEach((c) => daCelula.set(c, trechosParaTypst(c, e))));
-  const { acima, abaixo, titulo, numero: n } = identificacao(b, m, e, il, escreverAsCelulas);
+  const { acima, abaixo, titulo } = identificacao(b, m, e, il, escreverAsCelulas);
   const textoDaCelula = (c: Trecho[]) => daCelula.get(c)!;
   const colunas = b.linhas[0]?.length ?? 1;
   const fio = il.fios ? "table.hline(stroke: 0.5pt)," : "";
@@ -2491,8 +2495,8 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   // Sem linhas no corpo não há o que continuar (e as marcas não teriam onde ficar).
   const continuidade = corpo.length > 0 ? il.continuidade : null;
   // O quadro feito como tabela (3l-1) tem a contagem dele (Quadro 3.2 e Tabela 3.2 podem existir juntos).
-  const inicio = `apud-${b.especie ?? "tabela"}-${n}-inicio`;
-  const fim = `apud-${b.especie ?? "tabela"}-${n}-fim`;
+  const inicio = `apud-${m.marcasDasTabelas.get(b)!}-inicio`;
+  const fim = `apud-${m.marcasDasTabelas.get(b)!}-fim`;
   // Com o título dentro da tabela, as linhas do cabeçalho da pessoa começam na segunda.
   const primeira = continuidade ? 1 : 0;
   // Células juntadas, alinhamento de célula e fio de linha (3f): a tabela que

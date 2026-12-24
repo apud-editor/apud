@@ -358,7 +358,13 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
-    const caminho = `${pastaDasImagens}/${base || "imagem"}.${EXTENSAO_DA_IMAGEM[imagem.formato] ?? imagem.formato}`;
+    // Dois números podem dar o mesmo nome (a "Figura A.1" do apêndice e a do anexo, por capítulo): a segunda leva a vez
+    // dela, senão uma imagem tomaria o lugar da outra (R17c).
+    const extensao = EXTENSAO_DA_IMAGEM[imagem.formato] ?? imagem.formato;
+    const caminhoDaVez = (vez: number) => `${pastaDasImagens}/${base || "imagem"}${vez > 1 ? `-${vez}` : ""}.${extensao}`;
+    let vez = 1;
+    while (imagens.some((i) => i.caminho === caminhoDaVez(vez))) vez++;
+    const caminho = caminhoDaVez(vez);
     caminhosDasImagens.set(id, caminho);
     imagens.push({ caminho, dados: deBase64(imagem.dados) });
     return caminho;

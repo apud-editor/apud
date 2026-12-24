@@ -933,7 +933,8 @@ class LeitorDoOdt {
             papeisDaLinha.push(deCada);
           }
         }
-        if (!linha.length) continue;
+        // A linha toda coberta por junções das de cima não tem célula sua, mas conta: sem ela, as de baixo subiriam (R17c).
+        if (!linha.length && !filhosDe(tr, "table:covered-table-cell").length) continue;
         for (let k = 0; k < numero(tr, "table:number-rows-repeated", 1, 100); k++) {
           linhas.push(linha);
           papeis.push(papeisDaLinha);
