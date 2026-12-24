@@ -8,7 +8,8 @@ import { novoCodigo, type TextoDaAnotacao } from "../modelo";
 import { abrirOCorreio, chaveDoAlvo, type Abertura, type AlvoDoPopUp, type AnotacaoMandada, type Canal, type Correio, type Ficha, type ListaDaTroca, type TrabalhoDoPopUp } from "./conversa";
 import { guardarRascunho, guardarUltimoAlvo, lembrarTambemEm, lerRascunhos, lerUltimoAlvo, rascunhoDe, tambemEmDaObra, temAlgo, tirarRascunho, type Rascunho, type TambemEm } from "./rascunhos";
 
-export type Aviso = { tipo: "salva" | "descartada"; texto: string; rascunho: Rascunho; tambem: TambemEm | null };
+/** "salvando": já saiu daqui, e a janela principal ainda não disse que está no disco. O texto é o que ele vai dizer quando disser. */
+export type Aviso = { tipo: "salvando" | "salva" | "descartada"; texto: string; rascunho: Rascunho; tambem: TambemEm | null };
 /** O que o cartão mostra embaixo do nome. */
 export type Vendo = "anotacao" | "obras" | "trabalhos";
 /** Onde o cursor deve ficar depois da próxima troca de tela. */
@@ -19,6 +20,8 @@ export interface EstadoDoPopUp {
   pronto: boolean;
   alvo: AlvoDoPopUp | null;
   ficha: Ficha | null;
+  /** Acabou de trocar de lugar: já se sabe o nome, e o resto da ficha está para chegar. */
+  esperandoAFicha: boolean;
   r: Rascunho;
   tambem: TambemEm | null;
   aberto: boolean;
@@ -27,11 +30,12 @@ export interface EstadoDoPopUp {
   vendo: Vendo;
   lista: ListaDaTroca | null;
   aviso: Aviso | null;
-  salvando: boolean;
   erro: string | null;
   erroDaPagina: string | null;
 }
 
+const comP = (l: Localizador | undefined) => (l ? (l.tipo === "pagina" ? `p. ${l.valor}` : textoDoLocalizador(l)) : "");
+const avisoDe = (tipo: "salvando" | "salva", rascunho: Rascunho, a: AnotacaoMandada, tambem: TambemEm | null): Aviso => ({ tipo, texto: ["Salvo", comP(a.localizador)].filter(Boolean).join(", "), rascunho, tambem });
 const novo = (alvo: AlvoDoPopUp | null): Rascunho => ({ codigo: novoCodigo("a"), alvo: alvo ?? { tipo: "nova" }, tipo: "texto", texto: [], comentario: [], pagina: null });
 
 /** Sem os espaços e as linhas vazias das pontas. */
@@ -45,7 +49,9 @@ function aparar(t: TextoDaAnotacao): TextoDaAnotacao {
 /** O que o campo da página mostra: o que a pessoa escreveu, ou a página da última anotação daqui. */
 export const paginaDe = (e: Pick<EstadoDoPopUp, "r" | "ficha">) => e.r.pagina ?? textoDoLocalizador(e.ficha?.ultimaPagina ?? undefined);
 export const lerPagina = (valor: string) => lerLocalizador(valor.replace(/^\s*pp?\.\s*/i, ""));
-const comP = (l: Localizador | undefined) => (l ? (l.tipo === "pagina" ? `p. ${l.valor}` : textoDoLocalizador(l)) : "");
+const naoFoiSalva = (porque: string) => `Não foi salva: ${porque.replace(/\.$/, "")}.`;
+/** O que se vê ao abrir o que não foi salvo. */
+const erroDo = (r: Rascunho) => (r.falhou ? naoFoiSalva(r.falhou) : null);
 const motivo = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function useOPopUp(canal: Canal, prazo?: number) {
@@ -53,6 +59,7 @@ export function useOPopUp(canal: Canal, prazo?: number) {
     pronto: false,
     alvo: null,
     ficha: null,
+    esperandoAFicha: false,
     r: novo(null),
     tambem: null,
     aberto: true,
@@ -60,7 +67,6 @@ export function useOPopUp(canal: Canal, prazo?: number) {
     vendo: "anotacao",
     lista: null,
     aviso: null,
-    salvando: false,
     erro: null,
     erroDaPagina: null,
   }));
@@ -75,6 +81,10 @@ export function useOPopUp(canal: Canal, prazo?: number) {
   const deOnde = useRef<TrabalhoDoPopUp | null>(null);
   const escolhidas = useRef(new Set<string>());
   const abrirAoSalvar = useRef(false);
+  /** O que foi mandado salvar e ainda não teve resposta. */
+  const aCaminho = useRef(new Set<string>());
+  /** A página que está para nascer, e a que nasceu dela: duas anotações seguidas numa página nova vão para a mesma. */
+  const daNova = useRef<{ nasce: Promise<AlvoDoPopUp | null> | null }>({ nasce: null });
   const correio = useRef<Correio | null>(null);
 
   const acoes = useMemo(() => {
@@ -83,6 +93,9 @@ export function useOPopUp(canal: Canal, prazo?: number) {
     const tambemDe = (f: Ficha): TambemEm | null =>
       f.alvo.tipo === "obra" ? tambemEmDaObra(f.alvo.obra.codigo, f.trabalhos, escolhidas.current.has(f.alvo.obra.codigo) ? null : deOnde.current) : null;
 
+    /** O que há para escrever ali: o que ficou por salvar, ou nada ainda. */
+    const oQueHa = (alvo: AlvoDoPopUp) => rascunhoDe(alvo, aCaminho.current) ?? novo(alvo);
+
     /** Os nomes de hoje, a última página e os trabalhos. `false`: a página não existe mais. */
     const buscarAFicha = async (): Promise<boolean> => {
       const alvo = agora.current.alvo;
@@ -90,7 +103,7 @@ export function useOPopUp(canal: Canal, prazo?: number) {
       const ficha = await perguntar("ficha", { alvo }).catch(() => undefined);
       if (ficha === undefined || !agora.current.alvo || chaveDoAlvo(agora.current.alvo) !== chaveDoAlvo(alvo)) return true;
       if (!ficha) {
-        mudar({ alvo: null, ficha: null, tambem: null });
+        mudar({ alvo: null, ficha: null, esperandoAFicha: false, tambem: null });
         if (agora.current.aberto) verAsObras();
         return false;
       }
@@ -98,27 +111,37 @@ export function useOPopUp(canal: Canal, prazo?: number) {
       // A obra pode ter sido juntada a outra, ou a página, ligada a uma.
       const deLa = { ...r, alvo: ficha.alvo };
       if (chaveDoAlvo(ficha.alvo) !== chaveDoAlvo(alvo) && temAlgo(r)) guardarRascunho(deLa);
-      mudar({ alvo: ficha.alvo, ficha, r: deLa, tambem: tambemDe(ficha) });
+      mudar({ alvo: ficha.alvo, ficha, esperandoAFicha: false, r: deLa, tambem: tambemDe(ficha) });
       return true;
     };
 
-    /** Passa a anotar noutro lugar. `levar`: o que está escrito vai junto; o que já havia escrito lá fica, e o de cá também. */
-    const irPara = async (alvo: AlvoDoPopUp, levar: boolean) => {
+    /** Passa a anotar noutro lugar. `levar`: o que está escrito vai junto; o que já havia escrito lá fica, e o de cá também.
+     * O nome dele aparece já, e o resto da ficha chega depois; `pronta`: já chegou. */
+    const irPara = async (alvo: AlvoDoPopUp, levar: boolean, { nome, ano }: Pick<Ficha, "nome" | "ano">, pronta?: Ficha) => {
       const { r, ficha } = agora.current;
-      const deLa = rascunhoDe(alvo);
-      const rascunho = deLa ?? (levar && temAlgo(r) ? { ...r, alvo, ...(r.mandado ? { mexido: true } : {}) } : novo(alvo));
+      const mesmo = chaveDoAlvo(r.alvo) === chaveDoAlvo(alvo);
+      const deLa = mesmo && temAlgo(r) ? r : rascunhoDe(alvo, aCaminho.current);
+      const rascunho = deLa ?? (levar && temAlgo(r) ? { ...r, alvo, falhou: undefined, ...(r.mandado ? { mexido: true } : {}) } : novo(alvo));
       if (rascunho !== deLa && temAlgo(rascunho)) guardarRascunho(rascunho);
       guardarUltimoAlvo(alvo);
+      if (alvo.tipo === "nova") daNova.current = { nasce: null };
       const mesma = ficha && chaveDoAlvo(ficha.alvo) === chaveDoAlvo(alvo);
-      mudar({ alvo, r: rascunho, ...(mesma ? {} : { ficha: null, tambem: null }), erro: null, erroDaPagina: null });
-      return buscarAFicha();
+      mudar({
+        alvo,
+        r: rascunho,
+        ...(pronta ? { ficha: pronta, esperandoAFicha: false, tambem: tambemDe(pronta) } : mesma ? {} : { ficha: { alvo, nome, ano, ultimaPagina: null, trabalhos: [] }, esperandoAFicha: true, tambem: null }),
+        erro: erroDo(rascunho),
+        erroDaPagina: null,
+      });
+      return pronta ? true : buscarAFicha();
     };
 
     const mexer = (p: Partial<Rascunho>) => {
       const { alvo, r: antes } = agora.current;
-      let r = { ...antes, ...p, ...(antes.mandado ? { mexido: true } : {}) };
+      let r: Rascunho = { ...antes, ...p, falhou: undefined, ...(antes.mandado ? { mexido: true } : {}) };
       if (!temAlgo(r)) {
         // Apagou tudo à mão: como descartar, sem aviso.
+        tirarRascunho(r.codigo);
         if (r.mandado) void perguntar("desfazer", { codigo: r.codigo }).catch(() => {});
         r = { ...novo(alvo), pagina: r.pagina };
       }
@@ -136,43 +159,57 @@ export function useOPopUp(canal: Canal, prazo?: number) {
       if (r.mandado) mexer({});
     };
 
-    const guardada = (r: Rascunho, a: AnotacaoMandada, alvo: AlvoDoPopUp) => {
-      tirarRascunho(r.codigo);
-      guardarUltimoAlvo(alvo);
-      abrirAoSalvar.current = false;
-      const { ficha, tambem } = agora.current;
-      foco.current = "pastilha";
+    /** A janela principal disse que está no disco. */
+    const foiSalva = (codigo: string, a: AnotacaoMandada, alvo: AlvoDoPopUp, nova = daNova.current) => {
+      tirarRascunho(codigo);
+      const era = agora.current;
+      // A página nova já tem código: o que se escrever aqui vai para ela.
+      const nasceu = a.alvo.tipo === "nova" && era.alvo?.tipo === "nova" && nova === daNova.current;
+      if (nasceu) guardarUltimoAlvo(alvo);
+      if (nasceu && temAlgo(era.r)) guardarRascunho({ ...era.r, alvo });
       mudar({
-        alvo,
-        r: novo(alvo),
-        ficha: ficha && { ...ficha, alvo, ultimaPagina: a.localizador ?? ficha.ultimaPagina },
-        aviso: { tipo: "salva", texto: ["Salvo", comP(a.localizador)].filter(Boolean).join(", "), rascunho: r, tambem },
-        aberto: false,
-        salvando: false,
-        erro: null,
+        ...(nasceu ? { alvo, r: { ...era.r, alvo }, ficha: era.ficha && { ...era.ficha, alvo } } : {}),
+        ...(era.aviso?.tipo === "salvando" && era.aviso.rascunho.codigo === codigo ? { aviso: { ...era.aviso, tipo: "salva" } } : {}),
       });
-      if (chaveDoAlvo(alvo) !== chaveDoAlvo(a.alvo)) void buscarAFicha();
+      if (nasceu) void buscarAFicha();
+    };
+
+    /** Não foi: ela volta para a frente, se ninguém começou outra; senão, espera a vez dela como "não salva". */
+    const naoFoi = (mandado: Rascunho, porque: string, abrirDepois: boolean) => {
+      const r: Rascunho = { ...mandado, falhou: porque };
+      guardarRascunho(r);
+      if (abrirDepois) abrirAoSalvar.current = true;
+      const era = agora.current;
+      if (era.r.codigo !== r.codigo && temAlgo(era.r)) guardarRascunho(era.r);
+      if (era.aviso?.rascunho.codigo === r.codigo) {
+        foco.current = "campo";
+        return mudar({ r, tambem: era.aviso.tambem, aviso: null, aberto: true, seguro: true, vendo: "anotacao", erro: erroDo(r) });
+      }
+      if (era.aberto) return mudar({ erro: `A anterior não foi salva: ${porque.replace(/\.$/, "")}.` });
+      if (!temAlgo(era.r) && era.alvo && chaveDoAlvo(era.alvo) === chaveDoAlvo(r.alvo)) mudar({ r });
     };
 
     const verAsObras = () => {
       foco.current = "busca";
       mudar({ aberto: true, vendo: "obras", aviso: null });
-      perguntar("lista", {}).then(
+      return perguntar("lista", {}).then(
         (lista) => mudar({ lista }),
         (e) => mudar({ erro: `Não consegui ver as obras: ${motivo(e)}.` }),
       );
     };
 
     const abrir = (onde: Foco | null = null) => {
-      const { alvo, aviso } = agora.current;
+      const { alvo, aviso, r, lista, erro } = agora.current;
       if (!alvo) {
         verAsObras();
         if (!onde) foco.current = null;
         return;
       }
       foco.current = onde;
-      mudar({ aberto: true, vendo: "anotacao", ...(aviso ? { aviso: null } : {}) });
+      mudar({ aberto: true, vendo: "anotacao", erro: erroDo(r) ?? erro, ...(aviso ? { aviso: null } : {}) });
       void buscarAFicha();
+      // Trocar de obra não espera: a lista já está aqui no primeiro clique.
+      if (!lista) void perguntar("lista", {}).then((l) => mudar({ lista: agora.current.lista ?? l }), () => {});
     };
 
     return {
@@ -181,7 +218,7 @@ export function useOPopUp(canal: Canal, prazo?: number) {
         let abertura: Abertura | null = null;
         let erro: string | null = null;
         try {
-          const rascunhos = lerRascunhos().flatMap((r) => (r.mandado && !r.mexido ? [r.mandado] : []));
+          const rascunhos = lerRascunhos().flatMap((r) => (r.mandado && !r.mexido && !aCaminho.current.has(r.codigo) ? [r.mandado] : []));
           const la = await perguntar("ola", { rascunhos });
           abertura = la.abertura;
           for (const codigo of la.guardadas) {
@@ -196,29 +233,40 @@ export function useOPopUp(canal: Canal, prazo?: number) {
         escolhidas.current.clear();
         abrirAoSalvar.current = !!abertura?.abrirAoSalvar;
         const alvo = abertura ? abertura.alvo : lerUltimoAlvo();
-        mudar({ aberto: true, seguro: true, vendo: "anotacao", aviso: null, salvando: false });
-        if (alvo) {
-          const existe = await irPara(alvo, false);
+        // Primeiro os dados, depois a troca: enquanto eles não chegam, fica o que estava.
+        const ficha = alvo && (await perguntar("ficha", { alvo }).catch(() => undefined));
+        mudar({ aberto: true, seguro: true, vendo: "anotacao", aviso: null });
+        if (alvo && ficha !== null) {
+          // A obra que foi juntada a outra passa a ser a outra: `irPara` pergunta de novo e leva junto o que não foi salvo.
+          const existe = await irPara(alvo, false, ficha ?? { nome: alvo.tipo === "trabalho" ? alvo.trabalho.nome : "", ano: "" }, ficha && chaveDoAlvo(ficha.alvo) === chaveDoAlvo(alvo) ? ficha : undefined);
           foco.current = "campo";
-          if (existe) mudar({ pronto: true, erro });
-        } else mudar({ alvo: null, ficha: null, tambem: null, r: novo(null) });
+          if (existe) mudar({ pronto: true, erro: erro ?? agora.current.erro });
+        } else mudar({ alvo: null, ficha: null, esperandoAFicha: false, tambem: null, r: novo(null) });
         if (!agora.current.alvo) {
-          verAsObras();
-          mudar({ pronto: true, erro });
+          await verAsObras();
+          mudar({ pronto: true, ...(erro ? { erro } : {}) });
         }
       },
 
       aoAtrasar(nome: string, dados: unknown, valor: unknown) {
-        const { r, salvando } = agora.current;
         const [d, v] = [dados as { anotacao?: AnotacaoMandada }, valor as { ok?: boolean; alvo?: AlvoDoPopUp } | null];
-        if (nome === "salvar" && v?.ok && v.alvo && d.anotacao?.codigo === r.codigo && r.mandado && !r.mexido && !salvando) guardada(r, d.anotacao, v.alvo);
+        if (nome !== "salvar" || !v?.ok || !v.alvo || !d.anotacao || aCaminho.current.has(d.anotacao.codigo)) return;
+        const guardado = lerRascunhos().find((x) => x.codigo === d.anotacao!.codigo);
+        if (!guardado || guardado.mexido) return;
+        const { r, tambem } = agora.current;
+        if (r.codigo === guardado.codigo) {
+          foco.current = "pastilha";
+          mudar({ r: novo(r.alvo), aviso: avisoDe("salva", guardado, d.anotacao, tambem), aberto: false, erro: null });
+        }
+        foiSalva(guardado.codigo, d.anotacao, v.alvo);
       },
 
       abrir,
       recolher(comOFoco: boolean) {
         foco.current = comOFoco ? "pastilha" : null;
         // Um aviso de erro sem nada escrito já foi lido.
-        mudar({ aberto: false, seguro: false, vendo: "anotacao", ...(temAlgo(agora.current.r) ? {} : { erro: null }) });
+        const { alvo, r } = agora.current;
+        mudar({ aberto: false, seguro: false, vendo: "anotacao", ...(temAlgo(r) ? {} : { erro: null, ...(alvo ? { r: oQueHa(alvo) } : {}) }) });
       },
       /** O mouse entrou: dali em diante, ele encolhe quando o mouse sai. */
       entrou: () => agora.current.seguro && mudar({ seguro: false }),
@@ -231,12 +279,14 @@ export function useOPopUp(canal: Canal, prazo?: number) {
         foco.current = "campo";
         mudar({ vendo: "anotacao" });
       },
-      async escolher(alvo: AlvoDoPopUp) {
-        foco.current = "campo";
+      async escolher(alvo: AlvoDoPopUp, chama: Pick<Ficha, "nome" | "ano">) {
         // Ao trocar a lista pela linha de escrever, ele pode sair de baixo do mouse.
         mudar({ aberto: true, vendo: "anotacao", seguro: true });
-        const existe = await irPara(alvo, true);
-        if (existe && agora.current.r.tipo === "citacao") foco.current = "pagina";
+        const chegou = irPara(alvo, true, chama);
+        const pagina = () => agora.current.r.tipo === "citacao" && agora.current.r.pagina === null;
+        foco.current = pagina() ? "pagina" : "campo";
+        // A página da última anotação chegou: ela vem selecionada, para se escrever por cima.
+        if ((await chegou) && pagina()) foco.current = "pagina";
       },
       escolherOTrabalho(trabalho: TrabalhoDoPopUp) {
         lembrar({ trabalho, marcada: true });
@@ -273,16 +323,17 @@ export function useOPopUp(canal: Canal, prazo?: number) {
         return l.ok;
       },
 
+      /** Responde no clique: o pop-up se recolhe, e a gravação continua atrás. "Salvo" só quando ela estiver no disco. */
       async salvar() {
-        const { alvo, r, tambem, salvando } = agora.current;
-        if (salvando || !alvo || !temAlgo(r)) return;
+        const { alvo, r, tambem, ficha } = agora.current;
+        if (!alvo || !temAlgo(r)) return;
         const l = r.tipo === "citacao" ? lerPagina(paginaDe(agora.current)) : { ok: true as const };
         if (!l.ok) {
           foco.current = "pagina";
           return mudar({ erroDaPagina: l.mensagem });
         }
         const comentario = aparar(r.comentario);
-        const a: AnotacaoMandada = {
+        let a: AnotacaoMandada = {
           codigo: r.codigo,
           alvo,
           tipo: r.tipo,
@@ -291,20 +342,24 @@ export function useOPopUp(canal: Canal, prazo?: number) {
           ...(comentario.length ? { comentario } : {}),
           tambemEm: alvo.tipo === "obra" && tambem?.marcada ? tambem.trabalho : null,
         };
-        const mandado: Rascunho = { ...r, pagina: r.tipo === "citacao" ? paginaDe(agora.current) : r.pagina, mandado: a, mexido: false };
+        const mandado: Rascunho = { ...r, pagina: r.tipo === "citacao" ? paginaDe(agora.current) : r.pagina, mandado: a, mexido: false, falhou: undefined };
         guardarRascunho(mandado);
-        mudar({ r: mandado, salvando: true, erro: null });
-        const resposta = await perguntar("salvar", { anotacao: a, abrir: abrirAoSalvar.current }).catch((e) => ({ ok: false as const, motivo: motivo(e) }));
-        const depois = agora.current.r;
-        // Enquanto se salvava, o pop-up foi para outra obra.
-        if (depois.codigo !== r.codigo) {
-          if (resposta.ok) tirarRascunho(r.codigo);
-          return mudar({ salvando: false });
-        }
-        if (!resposta.ok) return mudar({ salvando: false, erro: `Não foi salva: ${resposta.motivo.replace(/\.$/, "")}.` });
-        // O que se escreveu enquanto se salvava continua aqui, e "Salvar" o põe no lugar do que foi.
-        if (depois.mexido) return mudar({ salvando: false });
-        guardada(depois, a, resposta.alvo);
+        aCaminho.current.add(r.codigo);
+        const abrirDepois = abrirAoSalvar.current;
+        abrirAoSalvar.current = false;
+        foco.current = "pastilha";
+        mudar({ r: oQueHa(alvo), ficha: ficha && { ...ficha, ultimaPagina: a.localizador ?? ficha.ultimaPagina }, aviso: avisoDe("salvando", mandado, a, tambem), aberto: false, erro: null, erroDaPagina: null });
+
+        // Numa página nova, a segunda anotação espera a primeira dizer que página nasceu.
+        const { current: nova } = daNova;
+        const nascida = alvo.tipo === "nova" ? await nova.nasce : null;
+        if (nascida) a = { ...a, alvo: nascida };
+        const indo = perguntar("salvar", { anotacao: a, abrir: abrirDepois }).catch((e) => ({ ok: false as const, motivo: motivo(e) }));
+        if (alvo.tipo === "nova") nova.nasce = indo.then((x) => (x.ok ? x.alvo : nascida));
+        const resposta = await indo;
+        aCaminho.current.delete(r.codigo);
+        if (resposta.ok) foiSalva(r.codigo, a, resposta.alvo, nova);
+        else naoFoi({ ...mandado, alvo: a.alvo, mandado: a }, resposta.motivo, abrirDepois);
       },
 
       descartar() {
@@ -313,16 +368,18 @@ export function useOPopUp(canal: Canal, prazo?: number) {
         tirarRascunho(r.codigo);
         if (r.mandado) void perguntar("desfazer", { codigo: r.codigo }).catch(() => {});
         foco.current = "pastilha";
-        mudar({ r: novo(alvo), aviso: { tipo: "descartada", texto: "Descartada", rascunho: r, tambem }, aberto: false, erro: null, erroDaPagina: null });
+        mudar({ r: alvo ? oQueHa(alvo) : novo(alvo), aviso: { tipo: "descartada", texto: "Descartada", rascunho: r, tambem }, aberto: false, erro: null, erroDaPagina: null });
       },
 
       async desfazer() {
         const { aviso, alvo } = agora.current;
-        if (!aviso || !alvo) return;
+        if (!aviso || !alvo || aviso.tipo === "salvando") return;
         const voltar = () => {
-          const { mandado: _m, mexido: _x, ...resto } = aviso.rascunho;
+          const { mandado: _m, mexido: _x, falhou: _f, ...resto } = aviso.rascunho;
           const r: Rascunho = { ...resto, alvo, codigo: novoCodigo("a") };
           guardarRascunho(r);
+          // Já se escreve outra: a que voltou espera a vez dela como "não salva".
+          if (agora.current.aberto && temAlgo(agora.current.r)) return guardarRascunho(agora.current.r);
           foco.current = "campo";
           mudar({ r, tambem: aviso.tambem, aviso: null, aberto: true, vendo: "anotacao", erro: null });
           void buscarAFicha();
@@ -330,8 +387,8 @@ export function useOPopUp(canal: Canal, prazo?: number) {
         if (aviso.tipo === "descartada") return voltar();
         const resposta = await perguntar("desfazer", { codigo: aviso.rascunho.codigo }).catch((e) => ({ ok: false, motivo: motivo(e) }));
         if (agora.current.aviso !== aviso && agora.current.aviso) return;
-        if (resposta.ok && !temAlgo(agora.current.r)) voltar();
-        else if (!resposta.ok) mudar({ aberto: true, aviso: null, erro: "Não consegui desfazer: a anotação continua na página." });
+        if (resposta.ok) voltar();
+        else mudar({ aberto: true, aviso: null, erro: "Não consegui desfazer: a anotação continua na página." });
       },
       fimDoAviso: () => mudar({ aviso: null }),
       /** Abre a página daqui na janela principal. */
@@ -352,5 +409,7 @@ export function useOPopUp(canal: Canal, prazo?: number) {
     };
   }, [canal, acoes, prazo]);
 
-  return { ...estado, acoes, foco };
+  /** Está sendo salvo agora: ainda não é "não salva". */
+  const indoAgora = useCallback((codigo: string) => aCaminho.current.has(codigo), []);
+  return { ...estado, acoes, foco, indoAgora };
 }

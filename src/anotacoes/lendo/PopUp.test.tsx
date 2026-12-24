@@ -70,7 +70,8 @@ async function cena(abertura: Partial<Abertura> | null = {}, { calada = false } 
   const espiado = Object.fromEntries(Object.entries(quem).map(([n, f]) => [n, (d: never) => (ouvidas.push(n as keyof Perguntas), calada ? new Promise(() => {}) : (f as (d: never) => unknown)(d))])) as unknown as typeof quem;
   responder(canais.principal, espiado);
   const copiado = { texto: "" };
-  const janela: JanelaDoPopUp = { arrumar: async () => ({ direita: true, baixo: true }), arrastar: async () => {}, canto: () => ({ direita: true, baixo: true }), fechar: () => {}, mostrarOPrograma: () => {}, copiado: vi.fn(async () => copiado.texto) };
+  const posta = { direita: true, baixo: true, ancora: [360, 640], livre: null, cabe: null } as const;
+  const janela: JanelaDoPopUp = { arrumar: async () => posta, arrastar: async () => null, posta: () => posta, fechar: () => {}, mostrarOPrograma: () => {}, copiado: vi.fn(async () => copiado.texto) };
   const montar = async () => {
     await m.desenhar(<PopUp canal={canais["pop-up"]} janela={janela} prazo={1000} />);
     await passar(calada ? 3000 : 0);

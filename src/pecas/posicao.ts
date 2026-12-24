@@ -18,6 +18,12 @@ export type Posicao = {
   alinhadaADireita: boolean;
 };
 
+/** O quadro de que as peças não saem: a janela. No pop-up "Anotar lendo", a janela é maior do que o cartão, e o quadro é ele (R15h). */
+export function quadroDasPecas(): Retangulo {
+  const r = document.querySelector("[data-quadro-das-pecas]")?.getBoundingClientRect();
+  return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+}
+
 /** O cursor é um âncora sem tamanho. */
 export const noPonto = (x: number, y: number): Retangulo => ({ left: x, top: y, right: x, bottom: y });
 

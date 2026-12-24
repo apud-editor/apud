@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from "react";
-import { alturaDaPeca, posicionar, type Retangulo } from "./posicao";
+import { alturaDaPeca, posicionar, quadroDasPecas, type Retangulo } from "./posicao";
 
 /** O âncora: um elemento (o botão, o campo) ou um ponto (o cursor, num clique com o botão direito). */
 export type Ancora = RefObject<Element | null> | Retangulo;
@@ -62,25 +62,27 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
       if (!ref) return;
       el.style.removeProperty("visibility");
       el.style.setProperty("max-height", "");
+      const quadro = quadroDasPecas();
+      const larguraDoQuadro = quadro.right - quadro.left;
       // O cursor é um âncora sem largura (a lista do "@", da "/" e do "#"): vale a largura pedida (R9b, W14).
       const larguraPedida = igualarAoAncora && ref.right > ref.left ? ref.right - ref.left : largura;
-      if (larguraPedida) el.style.setProperty("width", `${Math.min(larguraPedida, window.innerWidth - 2 * margem)}px`);
+      if (larguraPedida) el.style.setProperty("width", `${Math.min(larguraPedida, larguraDoQuadro - 2 * margem)}px`);
       const r = el.getBoundingClientRect();
       // A beira de baixo da janela é a de cima da barra de estado, quando há uma (R7u-2).
       const barra = acimaDe ? document.querySelector(acimaDe)?.getBoundingClientRect() : null;
-      const fundo = barra && barra.top > window.innerHeight / 2 ? Math.min(window.innerHeight, barra.top) : window.innerHeight;
+      const fundo = barra && barra.top > window.innerHeight / 2 ? Math.min(quadro.bottom, barra.top) : quadro.bottom;
       // A beira de cima é a de baixo do cabeçalho e da barra, quando estão à vista (no modo foco, somem; R8e).
       const topo = abaixoDe ? beiraDeCima(abaixoDe) : 0;
       const p = posicionar({
-        ancora: { left: ref.left, top: ref.top, right: ref.right, bottom: ref.bottom },
+        ancora: { left: ref.left - quadro.left, top: ref.top - quadro.top, right: ref.right - quadro.left, bottom: ref.bottom - quadro.top },
         peca: { largura: r.width, altura: alturaDaPeca(r.height, alturaMaxima) },
-        janela: { largura: window.innerWidth, altura: fundo },
+        janela: { largura: larguraDoQuadro, altura: fundo - quadro.top },
         folga,
         margem,
         topo,
       });
-      el.style.setProperty("left", `${p.left}px`);
-      el.style.setProperty("top", `${p.top}px`);
+      el.style.setProperty("left", `${p.left + quadro.left}px`);
+      el.style.setProperty("top", `${p.top + quadro.top}px`);
       el.style.setProperty("max-height", `${alturaMaxima ? Math.min(alturaMaxima, p.alturaMaxima) : p.alturaMaxima}px`);
       el.dataset.lado = p.paraCima ? "cima" : "baixo";
       el.dataset.alinhamento = p.alinhadaADireita ? "direita" : "esquerda";

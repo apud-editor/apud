@@ -1,10 +1,12 @@
-// A janela do pop-up "Anotar lendo" (R15e): a segunda janela do programa. Fica por cima dos outros programas, fora da barra de
-// tarefas, e é sempre do tamanho do que mostra: uma parte transparente roubaria os cliques do PDF que está embaixo.
+// A janela do pop-up "Anotar lendo" (R15e): a segunda janela do programa. Fica por cima dos outros programas e fora da barra de
+// tarefas. Ela não muda de tamanho (R15h): o cartão cresce e encolhe dentro dela, e o recorte (`recorte.rs`) deixa passar para o
+// PDF os cliques da parte vazia. Uma janela que muda de tamanho junto com o desenho salta: são dois processos.
 //
 // Ela não lê nem grava nada: fala com a janela principal por avisos (src/anotacoes/lendo/conversa.ts) e só chama os comandos
 // daqui (a barreira está em lib.rs). Onde ela fica na tela, e para onde cresce, é conta de apud-arquivos (`janelas.rs`).
 
-use apud_arquivos::{ao_soltar, onde_fica, Lugar, Monitor, Retangulo, JANELA_DE_ANOTAR, JANELA_PRINCIPAL};
+use crate::recorte::Recorte;
+use apud_arquivos::{ao_soltar, onde_fica, Lugar, Monitor, Posta, Retangulo, ALTURA_DO_CARTAO, JANELA_DE_ANOTAR, JANELA_PRINCIPAL, LARGURA_DO_CARTAO};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -14,8 +16,11 @@ use tauri::{AppHandle, Manager, PhysicalPosition, State, WebviewUrl, WebviewWind
 pub struct PopUp {
     /// Aberto pelo teclado: a janela recebe o teclado quando aparecer.
     com_o_teclado: AtomicBool,
-    /// Sendo arrastado: a distância do canto da janela até o mouse.
-    pego_em: Mutex<Option<(i32, i32)>>,
+    /// Sendo arrastado: a distância do canto da janela até o mouse, nas medidas do desenho: a escala muda de um monitor para outro.
+    pego_em: Mutex<Option<(f64, f64)>>,
+    /// O mouse está levando a janela: ninguém mais a tira do lugar.
+    arrastando: AtomicBool,
+    recorte: Recorte,
 }
 
 /// O lugar, como a interface o guarda.
@@ -34,6 +39,51 @@ impl From<Lugar> for LugarNaTela {
 impl From<LugarNaTela> for Lugar {
     fn from(l: LugarNaTela) -> Self {
         Lugar { x: l.x, y: l.y, direita: l.direita, baixo: l.baixo }
+    }
+}
+
+/// Um retângulo nas medidas do desenho.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+pub struct Area {
+    x: f64,
+    y: f64,
+    largura: f64,
+    altura: f64,
+}
+impl Area {
+    /// Em pontos da tela, arredondado para fora.
+    fn na_tela(&self, x: i32, y: i32, escala: f64) -> Retangulo {
+        let (de_x, de_y) = ((self.x * escala).floor() as i32, (self.y * escala).floor() as i32);
+        let (ate_x, ate_y) = (((self.x + self.largura) * escala).ceil() as i32, ((self.y + self.altura) * escala).ceil() as i32);
+        Retangulo { x: x + de_x, y: y + de_y, largura: ate_x - de_x, altura: ate_y - de_y }
+    }
+}
+
+/// Onde o cartão pode ficar, para a interface: tudo a partir do canto da janela, nas medidas do desenho.
+#[derive(Serialize)]
+pub struct PostaNaTela {
+    /// O que se guarda no computador.
+    lugar: LugarNaTela,
+    /// O canto parado do cartão.
+    ancora: (f64, f64),
+    /// A parte livre do monitor.
+    livre: Area,
+    /// O maior cartão que cabe.
+    cabe: (f64, f64),
+    /// A janela ainda está noutro lugar: vai para este no próximo `arrumar`.
+    muda: bool,
+}
+impl PostaNaTela {
+    fn nova(p: &Posta, muda: bool) -> Self {
+        let (j, l, e) = (p.janela, p.monitor.livre, p.monitor.escala);
+        let (livre_l, livre_a) = (f64::from(l.largura) / e, f64::from(l.altura) / e);
+        PostaNaTela {
+            lugar: p.lugar.into(),
+            ancora: (f64::from(p.lugar.x - j.x) / e, f64::from(p.lugar.y - j.y) / e),
+            livre: Area { x: f64::from(l.x - j.x) / e, y: f64::from(l.y - j.y) / e, largura: livre_l, altura: livre_a },
+            cabe: (livre_l.min(LARGURA_DO_CARTAO), livre_a.min(ALTURA_DO_CARTAO)),
+            muda,
+        }
     }
 }
 
@@ -65,8 +115,7 @@ fn onde_esta(janela: &WebviewWindow) -> Result<Retangulo, String> {
     Ok(Retangulo { x: p.x, y: p.y, largura: t.width as i32, altura: t.height as i32 })
 }
 
-/// O lugar e o tamanho numa chamada só, sem tirar o teclado do programa que a pessoa está usando: em duas, a janela pularia ao
-/// crescer para cima ou para a esquerda.
+/// O lugar e o tamanho numa chamada só, sem tirar o teclado do programa que a pessoa está usando.
 #[cfg(windows)]
 fn por(janela: &WebviewWindow, r: Retangulo) -> Result<(), String> {
     use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOZORDER};
@@ -99,8 +148,8 @@ pub fn ao_acontecer(janela: &Window, evento: &WindowEvent) {
     }
 }
 
-/// Abre o pop-up; se já está aberto, ele fica. A janela nasce escondida e aparece quando souber o tamanho
-/// (`arrumar_anotar_lendo`). `com_o_teclado`: quem abriu usou o teclado, e continua nele no pop-up; com o mouse, nada tira o
+/// Abre o pop-up; se já está aberto, ele fica. A janela nasce escondida e aparece quando o cartão já está
+/// desenhado (`arrumar_anotar_lendo`). `com_o_teclado`: quem abriu usou o teclado, e continua nele no pop-up; com o mouse, nada tira o
 /// teclado de onde está.
 #[tauri::command]
 pub async fn abrir_anotar_lendo(app: AppHandle, pop_up: State<'_, PopUp>, com_o_teclado: bool) -> Result<(), String> {
@@ -111,9 +160,13 @@ pub async fn abrir_anotar_lendo(app: AppHandle, pop_up: State<'_, PopUp>, com_o_
         return Ok(());
     }
     pop_up.com_o_teclado.store(com_o_teclado, Ordering::SeqCst);
+    pop_up.arrastando.store(false, Ordering::SeqCst);
+    pop_up.recorte.esquecer();
     WebviewWindowBuilder::new(&app, JANELA_DE_ANOTAR, WebviewUrl::App("anotar-lendo.html".into()))
         .title("Anotar lendo")
-        .inner_size(160.0, 38.0)
+        .inner_size(2.0 * LARGURA_DO_CARTAO, 2.0 * ALTURA_DO_CARTAO)
+        // Sem isto, o Windows não deixa a janela ser mais alta do que a tela.
+        .max_inner_size(2.0 * LARGURA_DO_CARTAO, 2.0 * ALTURA_DO_CARTAO)
         .visible(false)
         .focused(false)
         .decorations(false)
@@ -133,23 +186,35 @@ pub async fn abrir_anotar_lendo(app: AppHandle, pop_up: State<'_, PopUp>, com_o_
         .map_err(mensagem)
 }
 
-/// O pop-up passa a ter este tamanho (nas medidas do desenho), crescendo para dentro da tela a partir do lugar dele. Devolve o
-/// lugar que valeu.
+/// A janela fica onde o cartão, preso em `lugar`, cabe; se já serve, não sai do lugar. `cartao`: onde ele está desenhado, a partir de
+/// `lugar`. Só ali a janela recebe o mouse. Sem ele (na primeira vez, para saber onde desenhar), a janela não aparece.
 #[tauri::command]
-pub async fn arrumar_anotar_lendo(janela: WebviewWindow, pop_up: State<'_, PopUp>, largura: f64, altura: f64, lugar: Option<LugarNaTela>) -> Result<LugarNaTela, String> {
-    let (r, lugar) = onde_fica(lugar.map(Lugar::from), &monitores(&janela)?, largura, altura).ok_or("nenhum monitor")?;
-    por(&janela, r)?;
-    // Ao ir para um monitor de outra escala, o próprio Windows muda o tamanho: o certo é o da conta.
-    if cfg!(windows) && onde_esta(&janela)? != r {
-        por(&janela, r)?;
+pub async fn arrumar_anotar_lendo(janela: WebviewWindow, pop_up: State<'_, PopUp>, lugar: Option<LugarNaTela>, cartao: Option<Area>) -> Result<PostaNaTela, String> {
+    if pop_up.arrastando.load(Ordering::SeqCst) {
+        return Err("está sendo arrastado".into());
     }
-    if !janela.is_visible().map_err(mensagem)? {
-        janela.show().map_err(mensagem)?;
-        if pop_up.com_o_teclado.swap(false, Ordering::SeqCst) {
-            janela.set_focus().map_err(mensagem)?;
+    let agora = onde_esta(&janela)?;
+    let posta = onde_fica(lugar.map(Lugar::from), Some(agora), &monitores(&janela)?).ok_or("nenhum monitor")?;
+    let mudou = posta.janela != agora;
+    if mudou {
+        por(&janela, posta.janela)?;
+        // Ao ir para um monitor de outra escala, o próprio Windows muda o tamanho: o certo é o da conta.
+        if cfg!(windows) && onde_esta(&janela)? != posta.janela {
+            por(&janela, posta.janela)?;
         }
     }
-    Ok(lugar.into())
+    if let Some(cartao) = cartao {
+        let na_tela = cartao.na_tela(posta.lugar.x, posta.lugar.y, posta.monitor.escala);
+        let na_janela = Retangulo { x: na_tela.x - posta.janela.x, y: na_tela.y - posta.janela.y, ..na_tela };
+        pop_up.recorte.por(&janela, na_janela, mudou)?;
+        if !janela.is_visible().map_err(mensagem)? {
+            janela.show().map_err(mensagem)?;
+            if pop_up.com_o_teclado.swap(false, Ordering::SeqCst) {
+                janela.set_focus().map_err(mensagem)?;
+            }
+        }
+    }
+    Ok(PostaNaTela::nova(&posta, false))
 }
 
 #[derive(Deserialize)]
@@ -161,26 +226,40 @@ pub enum Arrasto {
 }
 
 /// A pessoa arrasta o pop-up. Quem diz onde o mouse está é o Windows, e não a página: a escala muda de um monitor para outro.
-/// Ao soltar, devolve o lugar novo.
+/// Ao soltar, `cartao` diz onde ele está desenhado, a partir do canto da janela, e a resposta é o canto que passa a ficar parado.
 #[tauri::command]
-pub async fn arrastar_anotar_lendo(janela: WebviewWindow, pop_up: State<'_, PopUp>, fase: Arrasto) -> Result<Option<LugarNaTela>, String> {
+pub async fn arrastar_anotar_lendo(janela: WebviewWindow, pop_up: State<'_, PopUp>, fase: Arrasto, cartao: Option<Area>) -> Result<Option<PostaNaTela>, String> {
     let mouse = janela.cursor_position().map_err(mensagem)?;
-    let (mx, my) = (mouse.x.round() as i32, mouse.y.round() as i32);
-    let mut pego_em = pop_up.pego_em.lock().unwrap_or_else(|e| e.into_inner());
+    let escala = || janela.scale_factor().map_err(mensagem);
     if matches!(fase, Arrasto::Pegou) {
-        let r = onde_esta(&janela)?;
-        *pego_em = Some((mx - r.x, my - r.y));
+        let (r, e) = (onde_esta(&janela)?, escala()?);
+        *pop_up.pego_em.lock().unwrap_or_else(|e| e.into_inner()) = Some(((mouse.x - f64::from(r.x)) / e, (mouse.y - f64::from(r.y)) / e));
         return Ok(None);
     }
-    let Some((dx, dy)) = *pego_em else { return Ok(None) };
-    let (x, y) = (mx - dx, my - dy);
-    janela.set_position(PhysicalPosition::new(x, y)).map_err(mensagem)?;
-    if matches!(fase, Arrasto::Moveu) {
-        return Ok(None);
+    let pego_em = {
+        let mut p = pop_up.pego_em.lock().unwrap_or_else(|e| e.into_inner());
+        if matches!(fase, Arrasto::Soltou) { p.take() } else { *p }
+    };
+    let Some((dx, dy)) = pego_em else { return Ok(None) };
+    let andando = matches!(fase, Arrasto::Moveu);
+    pop_up.arrastando.store(andando, Ordering::SeqCst);
+    let levar = |e: f64| janela.set_position(PhysicalPosition::new((mouse.x - dx * e).round() as i32, (mouse.y - dy * e).round() as i32)).map_err(mensagem);
+    let antes = escala()?;
+    levar(antes)?;
+    // Entrou num monitor de outra escala: o que está embaixo do mouse continua embaixo dele.
+    let depois = escala()?;
+    if depois != antes {
+        levar(depois)?;
     }
-    *pego_em = None;
-    let t = janela.outer_size().map_err(mensagem)?;
-    Ok(ao_soltar(Retangulo { x, y, largura: t.width as i32, altura: t.height as i32 }, &monitores(&janela)?).map(LugarNaTela::from))
+    pop_up.recorte.arrastando(&janela, andando)?;
+    let (Arrasto::Soltou, Some(cartao)) = (fase, cartao) else { return Ok(None) };
+    let (agora, todos) = (onde_esta(&janela)?, monitores(&janela)?);
+    let solto = cartao.na_tela(agora.x, agora.y, depois);
+    let Some(posta) = ao_soltar(solto, &todos).and_then(|l| onde_fica(Some(l), Some(agora), &todos)) else { return Ok(None) };
+    let muda = posta.janela != agora;
+    // A janela vai ter de andar: até lá, só se vê o cartão que já está ali, e não a cópia que a interface desenha no lugar novo.
+    pop_up.recorte.por(&janela, Retangulo { x: solto.x - agora.x, y: solto.y - agora.y, ..solto }, muda)?;
+    Ok(Some(PostaNaTela::nova(&posta, muda)))
 }
 
 #[tauri::command]

@@ -18,6 +18,8 @@ export interface Rascunho {
   mandado?: AnotacaoMandada;
   /** O que está escrito mudou depois de mandado. */
   mexido?: boolean;
+  /** Por que não foi salvo, na última vez. */
+  falhou?: string;
 }
 
 export interface TambemEm {
@@ -64,12 +66,13 @@ const rascunhoCerto = (v: unknown): v is Rascunho => objeto(v) && typeof v.codig
 const temLetra = (t: TextoDaAnotacao) => t.some((x) => x.texto.trim());
 export const temAlgo = (r: Pick<Rascunho, "texto" | "comentario">) => temLetra(r.texto) || temLetra(r.comentario);
 
-/** Um por lugar onde se anota. */
 export const lerRascunhos = (): Rascunho[] => (ler(CHAVES.rascunhos, (v): v is unknown[] => Array.isArray(v)) ?? []).filter(rascunhoCerto);
-export const rascunhoDe = (alvo: AlvoDoPopUp) => lerRascunhos().find((r) => chaveDoAlvo(r.alvo) === chaveDoAlvo(alvo));
-/** Guarda o que está escrito ali; sem nada escrito, ele sai. */
+/** O que se escreveu ali por último, fora os códigos de `menos` (os que estão sendo salvos agora). */
+export const rascunhoDe = (alvo: AlvoDoPopUp, menos?: ReadonlySet<string>) => lerRascunhos().find((r) => chaveDoAlvo(r.alvo) === chaveDoAlvo(alvo) && !menos?.has(r.codigo));
+/** Guarda o que está escrito; sem nada escrito, ele sai. No mesmo lugar pode haver mais de um: o que se escreve agora e o que ainda
+ * não se sabe se foi salvo. Um nunca tira o outro. */
 export function guardarRascunho(r: Rascunho) {
-  const outros = lerRascunhos().filter((x) => x.codigo !== r.codigo && chaveDoAlvo(x.alvo) !== chaveDoAlvo(r.alvo));
+  const outros = lerRascunhos().filter((x) => x.codigo !== r.codigo);
   gravar(CHAVES.rascunhos, temAlgo(r) ? [r, ...outros] : outros);
 }
 export const tirarRascunho = (codigo: string) => gravar(CHAVES.rascunhos, lerRascunhos().filter((r) => r.codigo !== codigo));
