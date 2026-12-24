@@ -233,9 +233,18 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   // "Ir ao bloco": abre a Abertura (se estava numa linha só) e leva até o bloco.
   useEffect(() => {
     if (!pedidoDeIr) return;
+    const estavaFechada = !aberta;
     setAberta(true);
-    const frame = requestAnimationFrame(() => secao.current?.querySelectorAll<HTMLElement>(".ab-lugar")[pedidoDeIr.bloco]?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: "center" }));
+    const frame = requestAnimationFrame(() => {
+      // Ela se abre acima de onde a pessoa está: o navegador segura o texto no lugar e, às vezes, corta o movimento no meio
+      // (R18a). Do alto da folha, onde ela fica, nada mais se mexe.
+      const folha = secao.current?.closest<HTMLElement>("main.folha");
+      if (estavaFechada && folha) folha.scrollTop = 0;
+      secao.current?.querySelectorAll<HTMLElement>(".ab-lugar")[pedidoDeIr.bloco]?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: "center" });
+    });
     return () => cancelAnimationFrame(frame);
+    // só quando chega um pedido novo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedidoDeIr]);
 
   useLayoutEffect(() => {

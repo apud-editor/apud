@@ -1310,6 +1310,14 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R17d, obras e citações: **feita em 24/12/2026** (`documentos/estado/R17d.md`) | A coluna que reabre com a obra de antes; BibTeX, RIS e Zotero; "s.d." na APA | 5, 21 a 27, 35 a 38 |
         | R17e, modelos, anotações e publicação: **feita em 24/12/2026** (`documentos/estado/R17e.md`) | "Voltar ao modelo"; exceções; a nota que se perde; publicar só com os testes verdes | 28 a 30, 41 a 43, 50 |
 
+      - **Etapa 18, a revisão de uso (24/12/2026).** O Francisco usou o programa inteiro e anotou o que atrapalha. As correções vêm primeiro; o movimento e o acabamento visual se desenham com ele, no Projeto.
+
+        | Parte | O que leva | Modelo | Roda |
+        | --- | --- | --- | --- |
+        | R18a, os defeitos: **feita em 24/12/2026** (`documentos/estado/R18a.md`) | A versão sem identificação sem nomes em todos os formatos; fechar uma janela não mexe na rolagem; o corretor marca o que já estava escrito; mais nove defeitos menores; os autores sugeridos no Novo trabalho. Nenhum formato muda | Opus | Sobre o `main` com a R17e (PR 294). Quando ela entrar, o Francisco libera uma versão para as pessoas |
+        | R18b, o movimento | As animações. A desenhar com o Francisco no Projeto | – | Depois da R18a |
+        | R18c, o acabamento visual | O número nas figuras, o tamanho da janelinha da citação, os números ao lado dos assuntos nas Configurações, a Prévia com a Estrutura, as telas vazias e os desenhos de tirar e adicionar autor. A desenhar com o Francisco no Projeto | – | Depois da R18a |
+
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

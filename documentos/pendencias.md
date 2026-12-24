@@ -166,6 +166,10 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 25. **O pop-up "Anotar lendo" arrastado de repente fica um pouco para trás do mouse** (visto na prova da R15i; é da R15e): o programa anota onde o mouse pegou o cartão uns milésimos depois do clique, e o que o mouse andou nesse meio-tempo (até uns 35 px, num arrasto muito rápido) vira uma distância fixa até soltar. O ponto certo é o do clique, que a interface já sabe (`arrastar_anotar_lendo`, em `src-tauri/src/anotar_lendo.rs`).
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **O corretor só marca os erros antigos depois do primeiro clique no texto** (R18a): é uma regra de privacidade do navegador (`documentos/estado/R18a.md`). Quem abre um trabalho e só usa o teclado vê as marcas apenas nos parágrafos em que escreve. Se incomodar, decidir com o Francisco se vale desligar essa proteção no WebView2, um ajuste interno que pode sumir numa atualização.
+- **Os dados dentro das fotos na versão sem identificação** (R18a): uma foto de celular ou de câmera pode trazer o autor e o lugar dentro do próprio arquivo, e o programa não os tira. Limpar pede regravar a imagem. Vale decidir antes de anunciar a versão sem identificação para revistas.
+- **Colar com formatação ainda perde o espaço das pontas** (R18a, achado da revisão, antigo): "␣novo␣" copiado de uma página da internet gruda nas palavras vizinhas. O texto simples já guarda.
+- **O número "(1)" ou "[1]" no PDF** (R18a): no editor ele fica junto da palavra; no PDF ainda pode cair na linha de baixo, como qualquer palavra entre parênteses. O sobrescrito e o da nota já ficam juntos nos dois.
 - **O marcador de "sem data" trocado na APA** (R17d): num modelo em que a pessoa mudou "s.d." para outro, a obra com letra leva o marcador dela ("n.d.-a"), e a sem letra continua "s.d." na lista. A lista já não seguia o marcador antes. Se incomodar, passar o marcador do modelo a todas as obras sem data.
 - **A logo recusada onde não havia nenhuma** (R17e): se o modelo ganhou uma logo, a pessoa a recusou e depois usou "Salvar como modelo", o modelo novo recebe a logo. O arquivo do modelo não tem como dizer "sem logo". Resolver pede mudar o formato.
 - **O "@" antes de a pasta ser lida** (R17e): quem traz uma anotação de outra obra e troca de página ou fecha a coluna antes do fim da leitura fica sem ela na página do trabalho. A anotação continua inteira na obra dela.
@@ -637,3 +641,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 87. **O pop-up "Anotar lendo" em dois monitores** (R15e, R15h e R15i; `documentos/estado/R15i.md`). O resto passou no Windows do GitHub e está nas resolvidas. Só se você tiver um segundo monitor:
     1. Arrastar o pop-up para o outro monitor, da mesma escala e de outra: ele cresce para dentro, sem salto, e o clique bem ao lado dele chega ao programa de baixo?
     2. Num computador com placa de vídeo, crescer e encolher é suave?
+88. **O Word e o corretor (R18a)** (`documentos/estado/R18a.md`). Com a versão de teste:
+    1. Exportar em Word um trabalho com a versão sem identificação ligada. No Word, Arquivo › Informações: sem autor.
+    2. Abrir um trabalho antigo com erros de digitação e clicar uma vez no texto: em uns dois segundos, os erros antigos ficam sublinhados.
