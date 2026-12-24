@@ -106,10 +106,10 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
     expect(fora.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
   });
 
-  it("`mudou` só nos dois usos: o valor que a pessoa mudou (e o ⚙ do bloco mudado) e a citação da frase do cursor no modo foco", () => {
+  it("`mudou` só nos dois usos: o valor que a pessoa mudou (e o ⚙ do bloco mudado e o “2 mudadas” das Configurações) e a citação da frase do cursor no modo foco", () => {
     const usos = TODAS_AS_REGRAS.filter((r) => /var\(--mudou\)/.test(r.corpo));
     expect(usos.length).toBeGreaterThan(4);
-    const fora = usos.filter((r) => !/data-diferente|\.fn-item__valor|\.foco-frase/.test(r.seletor));
+    const fora = usos.filter((r) => !/data-diferente|\.fn-item__valor|\.foco-frase|\.cfg-mudadas/.test(r.seletor));
     expect(fora.map((r) => `${r.arquivo}: ${r.seletor}`)).toEqual([]);
   });
 

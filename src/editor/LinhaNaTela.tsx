@@ -51,7 +51,10 @@ export function Linha({
   naJanela,
   aoEscrever,
   aoVoltar,
+  chave,
 }: {
+  /** Nas Configurações: a chave da linha mudada neste trabalho ("Ir à configuração" a procura; R18c). */
+  chave?: string;
   l: LinhaDoPainel;
   rotulo: string;
   controle: ReturnType<typeof linhasNaTela>[number]["controle"];
@@ -89,6 +92,8 @@ export function Linha({
   // No Editor de modelo (R8h) é o mesmo sinal, contra o modelo de cima: a linha que o modelo muda diz "na ABNT: 2 cm", e as que
   // seguem o de cima não levam nada (antes, "Da ABNT" em todas).
   const doModeloDeCima = edicao ? (l.atalho ? l.daNorma?.texto : (l.daNorma?.texto ?? l.deCima)) : undefined;
+  // Nas Configurações, a linha mudada neste trabalho fica onde está, com o valor em `mudou` (R18c), também quando o modelo não fixa o valor.
+  const mudada = !!chave && !soLer && !edicao;
   const diferente = !soLer && (edicao ? l.origem === "este trabalho" && doModeloDeCima !== undefined && doModeloDeCima.toLocaleLowerCase("pt-BR") !== valor.toLocaleLowerCase("pt-BR") : diferenteDaNorma(l, valor));
   // O valor do modelo, sem mais nada, não precisa de linha ("Do modelo ABNT" embaixo de tudo era ruído): a origem é um selo
   // só para o que mudou ("Deste trabalho"), para o "só este" ("Só neste parágrafo") e para o que vale para o texto todo.
@@ -126,7 +131,7 @@ export function Linha({
     </Botao>
   );
   return (
-    <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade} data-diferente={diferente ? "" : undefined} data-controle={controle} data-largo={edicao && comPalavras(l, controle) ? "" : undefined}>
+    <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade} data-diferente={diferente || mudada ? "" : undefined} data-chave={chave} data-controle={controle} data-largo={edicao && comPalavras(l, controle) ? "" : undefined}>
       <div className="pc-rotulo-linha">
         <label htmlFor={id} className="pc-rotulo" data-dica={dicaDoRotulo} tabIndex={dicaNoFoco ? 0 : undefined}>
           {rotulo}
@@ -146,7 +151,7 @@ export function Linha({
         {edicao && botaoDeVoltar}
       </div>
       <div className="pc-controle">
-        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente} semCaixa={semCaixa} naJanela={naJanela} soNesteBloco={modo === "este"} doEstilo={doEstilo} quebra={!!edicao || !!doEstilo} aoEscrever={aoEscrever} />
+        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente || mudada} semCaixa={semCaixa} naJanela={naJanela} soNesteBloco={modo === "este"} doEstilo={doEstilo} quebra={!!edicao || !!doEstilo} aoEscrever={aoEscrever} />
       </div>
       {edicao && exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {edicao && l.nota && <p className="pc-nota pc-nota-da-regra">{l.nota}</p>}

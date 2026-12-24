@@ -576,3 +576,9 @@
   gap: var(--esp-8);
   max-width: none;
 }
+
+/* "2 mudadas" no nome da parte recolhida (R18c): o valor mudado, no mesmo mel escuro. */
+.cfg-mudadas {
+  color: var(--mudou);
+  font-weight: 600;
+}
