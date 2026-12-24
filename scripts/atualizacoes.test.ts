@@ -193,7 +193,7 @@ describe("a montagem", () => {
 // ---------------------------------------------------------------------------
 // As receitas: a chave só existe no trabalho que assina, e só o main publica.
 
-type Passo = { name?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, unknown> };
+type Passo = { id?: string; if?: string; name?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, unknown> };
 type Trabalho = { steps: Passo[]; permissions?: Record<string, string>; environment?: string; if?: string; env?: Record<string, string>; "runs-on": string };
 type Receita = { on: Record<string, unknown>; permissions?: Record<string, string>; jobs: Record<string, Trabalho>; env?: Record<string, string> };
 const RECEITAS = readdirSync(join(RAIZ, ".github/workflows")).map((nome) => {
@@ -269,6 +269,20 @@ describe("a segurança das receitas", () => {
     const montar = RECEITAS.find((r) => r.nome === "instalador-windows.yml")!.r.jobs.montar;
     expect(JSON.stringify(montar)).not.toMatch(/token/i);
     expect(montar.steps.find((p) => p.uses?.startsWith("actions/checkout"))!.with).toEqual({ "persist-credentials": false });
+  });
+
+  it("o programa já montado só volta num pull request: o que se publica é sempre montado na hora", () => {
+    const { montar, provas } = RECEITAS.find((r) => r.nome === "instalador-windows.yml")!.r.jobs;
+    const guardam = RECEITAS.flatMap(({ nome, r }) => Object.entries(r.jobs).flatMap(([j, t]) => t.steps.filter((p) => p.uses?.startsWith("actions/cache")).map(() => `${nome}/${j}`)));
+    expect(guardam).toEqual(["instalador-windows.yml/montar"]);
+    const pronto = montar.steps.find((p) => p.id === "pronto")!;
+    expect(pronto.if).toBe("github.event_name == 'pull_request'");
+    // Fora da conta só o que não entra no programa: um arquivo novo conta até alguém dizer que não.
+    expect([...String(pronto.with!.key).matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual(["**", "!.git/**", "!documentos/**", "!testes/**", "!*.md", "!**/*.test.ts", "!**/*.test.tsx", "!scripts/prova-*", "!scripts/programa-no-windows.mjs"]);
+    // Sem o guardado, tudo se monta: todo passo pulado é pulado pelo mesmo motivo.
+    for (const p of montar.steps) if (p.if?.includes("cache-hit")) expect(p.if).toBe("steps.pronto.outputs.cache-hit != 'true'");
+    expect(provas.if).toBe("github.event_name == 'pull_request'");
+    expect(JSON.stringify(provas)).not.toMatch(/token/i);
   });
 
   it("“Liberar versão” só roda à mão e não monta nada", () => {

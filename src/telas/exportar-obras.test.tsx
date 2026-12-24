@@ -42,7 +42,10 @@ describe("a janela “Exportar obras” (M-51, R6j)", () => {
   const janela = () => document.querySelector<HTMLElement>('[role="dialog"]');
   const escolha = (texto: string) => Array.from(document.querySelectorAll<HTMLElement>('[role="radio"]')).find((r) => r.textContent?.includes(texto))!;
   const doPe = (texto: string) => Array.from(janela()!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === texto)!;
-  const esperar = () => act(async () => new Promise((r) => setTimeout(r, 50)));
+  // Exportar carrega o conversor na primeira vez, e com a máquina ocupada isso passa de qualquer espera fixa: espera o aviso sair.
+  const esperar = async () => {
+    for (let i = 0; i < 500 && !div.querySelector(".ap-aviso"); i++) await act(async () => new Promise((r) => setTimeout(r, 10)));
+  };
 
   it("o botão “Exportar…” abre a janela com os três formatos, só com os nomes (sem a frase de cada um, R8g); o CSL-JSON vem escolhido", async () => {
     await montar([obra("a", "Silva")]);

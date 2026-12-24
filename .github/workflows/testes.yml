@@ -1,18 +1,45 @@
 # Confere os modelos de norma e roda os testes a cada mudança.
-# Roda em todo pull request e em todo envio de branch. O resultado aparece
-# como um sinal verde (passou) ou vermelho (falhou) no PR.
+# Roda em todo pull request e em cada envio ao main. É aqui que tudo roda: antes do PR, o Claude só roda a conferência
+# rápida (npm run conferir). O resultado aparece como um sinal verde (passou) ou vermelho (falhou) no PR.
+#
+# Os testes do código correm em três partes ao mesmo tempo, com o resto ao lado. No fim, o trabalho "testes" junta tudo.
+# O nome "testes" é o que a trava do main exige (Settings › Branches): não mude sem mudar lá.
 name: Testes
 
 on:
   pull_request:
   push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  testes:
+  # Os testes do código, inclusive o gabarito do código Typst (testes/prova/codigo), em três partes.
+  parte:
+    runs-on: ubuntu-latest
+    strategy:
+      # Se uma parte falha, as outras vão até o fim: os erros aparecem todos de uma vez.
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
+    env:
+      PARTE: ${{ matrix.parte }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Testes
+        run: npx vitest run --shard=$PARTE/3
+
+  resto:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,37 +51,44 @@ jobs:
 
       - run: npm ci
 
-      # 1. Os modelos em modelos/ estão escritos certo? Mostra os erros em português.
+      # Os modelos em modelos/ estão escritos certo? Mostra os erros em português.
       - name: Conferir os modelos
         run: npm run conferir-modelos
 
-      # 2. Testes do código, inclusive o gabarito do código Typst (testes/prova/codigo).
-      - name: Testes
-        run: npm test
+      # O código da interface, e depois o dos testes e o dos comandos, sem erro de tipos.
+      - name: Montar o programa (build)
+        run: npm run build
 
-      # 3. Gravação dos arquivos .apud (módulo em Rust, sem precisar do Windows).
+      - name: Conferir os tipos dos testes
+        run: npx tsc -p tsconfig.node.json
+
+      # Gravação dos arquivos .apud (módulo em Rust, sem precisar do Windows).
       - name: Testes da gravação dos arquivos
         run: cargo test --manifest-path src-tauri/arquivos/Cargo.toml
 
-      # 3b. O leitor de páginas da internet (módulo em Rust: os limites e a recusa da rede local).
+      # O leitor de páginas da internet (módulo em Rust: os limites e a recusa da rede local).
       - name: Testes do leitor de páginas
         run: cargo test --manifest-path src-tauri/leitor/Cargo.toml
 
-      # 3c. As regras da atualização (módulo em Rust: os endereços, o que é mais novo e o que é recusado).
+      # As regras da atualização (módulo em Rust: os endereços, o que é mais novo e o que é recusado).
       - name: Testes das regras da atualização
         run: cargo test --manifest-path src-tauri/atualizacao/Cargo.toml
 
-      # 4. Documento de prova: compara com os gabaritos e gera os PDFs.
+      # Documento de prova: compara com os gabaritos e gera os PDFs.
       - name: Documento de prova
         run: npm run prova
 
-      # 5. Texto de exemplo em ABNT, para conferir a paginação (margens, títulos, alíneas).
+      # Texto de exemplo em ABNT, para conferir a paginação (margens, títulos, alíneas).
       - name: PDF de exemplo
         run: npm run exemplo-pdf
 
-      # 6. Artigos de teste: o .apud e o PDF de cada um, comparados com o gabarito.
+      # Artigos de teste: o .apud e o PDF de cada um, comparados com o gabarito.
       - name: Artigos de teste
         run: npm run artigos
+
+      # Os passos de cima regravam os .apud de testes/artigos quando o formato sobe de versão: eles precisam entrar no commit.
+      - name: Nenhum arquivo do repositório mudou
+        run: git status --short && test -z "$(git status --porcelain)"
 
       # Os PDFs ficam disponíveis para baixar na página desta execução, em "Artifacts".
       - name: Guardar os PDFs do documento de prova
@@ -76,3 +110,14 @@ jobs:
             testes/artigos/saida/*.pdf
             testes/artigos/*/*.apud
           if-no-files-found: ignore
+
+  # O sinal que a trava do main exige. Roda sempre: pulado, o GitHub o contaria como verde.
+  testes:
+    needs: [parte, resto]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      RESULTADOS: ${{ join(needs.*.result, ' ') }}
+    steps:
+      - name: Tudo passou?
+        run: echo "$RESULTADOS" && test "$RESULTADOS" = "success success"

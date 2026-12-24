@@ -6,12 +6,13 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { load } from "js-yaml";
 import { afterEach, describe, expect, it } from "vitest";
 
 const RAIZ = join(import.meta.dirname, "..");
 const GANCHO = join(RAIZ, ".claude", "hooks", "antes-do-pr.mjs");
 const SCRIPT = join(RAIZ, "scripts", "conferir-tudo.mjs");
-const FRASE = "rode npm run conferir-tudo antes de abrir o PR";
+const FRASE = "rode npm run conferir antes de abrir o PR";
 
 const git = (cwd: string, ...args: string[]) => {
   const r = spawnSync("git", args, { cwd, encoding: "utf8" });
@@ -221,18 +222,41 @@ describe("o .claude/settings.json", () => {
 });
 
 describe("a lista de scripts/conferir-tudo.mjs", () => {
-  const { marca, passos } = JSON.parse(spawnSync("node", [SCRIPT, "--listar"], { encoding: "utf8" }).stdout) as {
+  const { marca, passos, rapida } = JSON.parse(spawnSync("node", [SCRIPT, "--listar"], { encoding: "utf8" }).stdout) as {
     marca: string;
     passos: { nome: string; comando: string }[];
+    rapida: { nome: string; comando: string }[];
+  };
+  const receita = load(readFileSync(join(RAIZ, ".github", "workflows", "testes.yml"), "utf8")) as {
+    jobs: Record<string, { needs?: string[]; if?: string; strategy?: { matrix: { parte: number[] } }; env?: Record<string, string>; steps: { run?: string }[] }>;
   };
 
-  it("cobre tudo o que o check 'Testes' do GitHub roda (e o build)", () => {
-    const yml = readFileSync(join(RAIZ, ".github", "workflows", "testes.yml"), "utf8");
-    const doGitHub = [...yml.matchAll(/^\s+run:\s*(.+?)\s*$/gm)].map((m) => m[1]).filter((c) => c !== "npm ci");
-    expect(doGitHub.length).toBeGreaterThan(0);
-    const nossos = passos.map((p) => p.comando);
-    for (const c of doGitHub) expect(nossos, `falta "${c}" no conferir-tudo`).toContain(c);
-    expect(nossos[0]).toBe("npm run build");
+  it("o check 'Testes' do GitHub roda tudo o que ela roda, e ela cobre tudo o que ele roda", () => {
+    // O conferir-tudo chama o "npm test"; o GitHub o faz em dois: os tipos e os testes, estes divididos em partes.
+    const nossos = passos.flatMap((p) => (p.comando === "npm test" ? ["npx tsc -p tsconfig.node.json", "npx vitest run --shard=$PARTE/3"] : [p.comando]));
+    expect(JSON.parse(readFileSync(join(RAIZ, "package.json"), "utf8")).scripts.test).toBe("tsc -p tsconfig.node.json && vitest run");
+    const doGitHub = [...receita.jobs.parte.steps, ...receita.jobs.resto.steps].flatMap((p) => p.run ?? []).filter((c) => c !== "npm ci" && !c.startsWith("git status"));
+    expect(doGitHub.sort()).toEqual(nossos.sort());
+  });
+
+  it("as três partes dos testes rodam todas", () => {
+    expect(receita.jobs.parte.strategy!.matrix.parte).toEqual([1, 2, 3]);
+    expect(receita.jobs.parte.env!.PARTE).toBe("${{ matrix.parte }}");
+  });
+
+  it("o sinal que a trava do main exige se chama 'testes', roda sempre e só passa se todas as partes passaram", () => {
+    const { testes, ...outros } = receita.jobs;
+    expect([...testes.needs!].sort()).toEqual(Object.keys(outros).sort());
+    expect(testes.if).toBe("always()");
+    expect(testes.env!.RESULTADOS).toBe("${{ join(needs.*.result, ' ') }}");
+    const sinal = (resultados: string) => spawnSync("bash", ["-e", "-c", testes.steps[0].run!], { env: { ...process.env, RESULTADOS: resultados } }).status;
+    expect(sinal("success success")).toBe(0);
+    for (const r of ["failure success", "success failure", "success cancelled", "skipped skipped", "success skipped", "success", ""]) expect(sinal(r), r).not.toBe(0);
+  });
+
+  it("a rápida monta o programa, confere os modelos e os tipos e roda os testes do que mudou", () => {
+    expect(rapida.map((p) => p.comando)).toEqual(["npm run build", "npm run conferir-modelos", "npx tsc -p tsconfig.node.json", "npx vitest run --changed origin/main --passWithNoTests"]);
+    expect(JSON.parse(readFileSync(join(RAIZ, "package.json"), "utf8")).scripts.conferir).toBe("node scripts/conferir-tudo.mjs --rapida");
   });
 
   it("só usa comandos que existem no package.json", () => {
