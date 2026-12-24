@@ -817,6 +817,8 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     "aria-describedby": `${id}-dica`,
     onKeyDown: teclas,
     onBlur: () => guardar(false),
+    // Nomes de pessoa: o corretor não tem o que dizer (R18c).
+    ...(peca.campo === "autores" || peca.campo === "orientador" ? { spellCheck: false } : {}),
   };
   const explicacao =
     editando === "peca"

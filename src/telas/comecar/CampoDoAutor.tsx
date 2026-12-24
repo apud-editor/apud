@@ -94,6 +94,8 @@ export function CampoDoAutor({ numero, value, aoMudar, outros, aprenderAoSair, a
         rotulo={`Nome completo do autor ${numero}`}
         placeholder="Nome completo"
         autoComplete="off"
+        // Nome de pessoa: o corretor não tem o que dizer (R18c).
+        spellCheck={false}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={sugestoes.length > 0}

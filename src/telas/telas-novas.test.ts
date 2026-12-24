@@ -78,6 +78,8 @@ describe("Configurações do trabalho", () => {
 
   it("Dados do trabalho: os campos do trabalho", () => {
     const html = configuracoes("dados");
+    // R18c: o corretor não sublinha o nome do orientador.
+    expect(html).toMatch(/<input[^>]*spellcheck="false"[^>]*aria-label="Orientador[^"]*"/i);
     for (const c of ["Título do trabalho", "Autores", "Ano", "Cidade", "Curso", "Instituição", "Disciplina", "Data de entrega", "Natureza do trabalho"]) expect(html).toContain(c);
     expect(html).toContain("Meu trabalho");
     expect(html).toContain("Maria Silva");

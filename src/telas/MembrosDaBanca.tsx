@@ -52,6 +52,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                       rotulo={rotulo}
                       value={m[parte]}
                       autoComplete="off"
+                      {...(parte === "nome" ? { spellCheck: false } : {})}
                       data-dica={parte === "nome" && m.orientador ? "É o nome do campo Orientador: escrever aqui muda lá." : undefined}
                       placeholder={parte === "funcao" && m.orientador ? funcaoDoOrientador || exemplo : exemplo}
                       onChange={(texto) => aoMudar(comParteDoMembro(dados, i, parte, texto))}
@@ -127,6 +128,7 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
                       rotulo={rotulo}
                       value={m[parte]}
                       autoComplete="off"
+                      {...(parte === "nome" ? { spellCheck: false } : {})}
                       autoFocus={!!focarAoAbrir && i === 0 && j === 0}
                       placeholder={parte === "funcao" && m.orientador ? funcaoDoOrientador || exemplo : exemplo}
                       onChange={(texto) => aoMudar(comParteDoMembro(dados, i, parte, texto))}
