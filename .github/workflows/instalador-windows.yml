@@ -65,6 +65,21 @@ jobs:
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
 
+      # R15h: abre o programa montado, com outra janela embaixo, e mexe nele com o mouse: o pop-up "Anotar lendo" cresce e encolhe sem
+      # salto, e o clique ao lado dele chega à janela de baixo. Só lê o que já foi montado, e fica depois do instalador guardado: se
+      # falhar, ele continua na página.
+      - name: Prova do pop-up "Anotar lendo"
+        if: github.event_name == 'pull_request'
+        run: node scripts/prova-do-pop-up.mjs src-tauri/target/release/apud.exe fotos-do-pop-up
+
+      - name: Guardar as fotos do pop-up
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: fotos-do-pop-up
+          path: fotos-do-pop-up
+          if-no-files-found: ignore
+
   # Assina e publica o "teste-N". Só no main, e só com peças do GitHub e o assinador do Tauri.
   publicar:
     needs: montar

@@ -32,6 +32,6 @@ tauri-plugin-updater = "2.14"
 # Apagar um trabalho manda o arquivo para a Lixeira do Windows, de onde ele volta (R0c-12). Licença MIT.
 trash = { version = "5", default-features = false, features = ["coinit_apartmentthreaded", "freedesktop"] }
 
-# Mudar o lugar e o tamanho do pop-up "Anotar lendo" numa chamada só (R15e). A mesma versão que o Tauri usa. Licença MIT ou Apache 2.0.
+# Mudar o lugar e o tamanho do pop-up "Anotar lendo" numa chamada só (R15e) e recortar a janela dele (R15h). A mesma versão que o Tauri usa. Licença MIT ou Apache 2.0.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }

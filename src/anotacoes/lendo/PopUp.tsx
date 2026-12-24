@@ -2,7 +2,7 @@
 // recolhido (uma pastilha), aberto e vazio, com algo escrito, e a troca de obra. O que ele sabe e faz está em usar-o-pop-up.ts; o
 // tamanho e o arrastar, em Caixa.tsx.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type ClipboardEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { MarcaDoPopUp, VOLTA, type MomentoDaMarca } from "../../marca/MarcaDoPopUp";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
@@ -25,6 +25,10 @@ export const SALVO_MS = 4000;
 export const DESCARTADA_MS = 5000;
 /** "Desfazer" cai onde estava "Salvar": um clique duplo não pode desfazer o que se acabou de salvar. */
 export const DESFAZER_ESPERA_MS = 700;
+/** Um clique trocou o conteúdo: por este tempo, "Salvar" e "Descartar", que podem ter chegado embaixo do mouse, não o aceitam. */
+export const TROCOU_AGORA_MS = 300;
+/** Uma página sem obra ainda não tem nome (TITULO_PROVISORIO, em ../tela/lista.ts, que este lado não carrega). */
+export const PAGINA_NOVA = { nome: "Sem título", ano: "" };
 
 const comAno = ({ nome, ano }: { nome: string; ano: string }) => (ano ? `${nome} (${ano})` : nome);
 const editavel = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || !!el.closest("[contenteditable='true'], input, textarea"));
@@ -111,7 +115,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
       if (mouse.current.dentro && !mouse.current.arrastando) acoes.abrir();
     }, ABRE_MS);
   };
-  const aoSair = (ev: PointerEvent) => {
+  const aoSair = (ev: { pointerType: string }) => {
     const m = mouse.current;
     if (ev.pointerType === "touch" || m.arrastando) return;
     m.dentro = false;
@@ -127,15 +131,40 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
         acoes.recolher(focoDentro());
       }, ENCOLHE_MS);
   };
+  // Pelo navegador, e não pelo React: se o cartão cresceu embaixo de um mouse parado, a pastilha em que ele entrou já não existe, e o
+  // React não fica sabendo que ele saiu.
+  const sair = useRef(aoSair);
+  useLayoutEffect(() => void (sair.current = aoSair));
+  const porARaiz = useCallback((el: HTMLDivElement) => {
+    raiz.current = el;
+    const ouvir = (ev: globalThis.PointerEvent) => sair.current(ev);
+    el.addEventListener("pointerleave", ouvir);
+    return () => {
+      raiz.current = null;
+      el.removeEventListener("pointerleave", ouvir);
+    };
+  }, []);
 
   // ---- "Salvo" e "Descartada" ----
 
-  const desdeOAviso = useRef(0);
+  /** O voo da abelha começa no clique em "Salvar"; a resposta chega no meio dele, ou depois. */
+  const voo = useRef({ codigo: "", desde: 0, chegou: 0 });
+  /** A abelha pousou, e ainda não se sabe se a anotação está no disco. */
+  const [demorou, setDemorou] = useState<string | null>(null);
+  const salvando = aviso?.tipo === "salvando";
+  const aindaSalvando = salvando && (semMovimento() || demorou === aviso.rascunho.codigo);
   useEffect(() => {
     mouse.current.avisoVenceu = false;
     if (!aviso) return;
-    desdeOAviso.current = performance.now();
-    const espera = aviso.tipo === "descartada" ? DESCARTADA_MS : SALVO_MS + (semMovimento() ? 0 : VOLTA.palavrasProntas);
+    const agora = performance.now();
+    if (voo.current.codigo !== aviso.rascunho.codigo) voo.current = { codigo: aviso.rascunho.codigo, desde: agora, chegou: agora };
+    const doVoo = (ms: number) => (semMovimento() ? 0 : Math.max(0, voo.current.desde + ms - agora));
+    if (aviso.tipo === "salvando") {
+      const pousa = setTimeout(() => setDemorou(aviso.rascunho.codigo), doVoo(VOLTA.palavras));
+      return () => clearTimeout(pousa);
+    }
+    voo.current.chegou = agora;
+    const espera = aviso.tipo === "descartada" ? DESCARTADA_MS : SALVO_MS + doVoo(VOLTA.palavrasProntas);
     const relogio = setTimeout(() => {
       // Com o mouse em cima, espera ele sair.
       if (mouse.current.dentro) mouse.current.avisoVenceu = true;
@@ -144,15 +173,37 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
     return () => clearTimeout(relogio);
   }, [aviso, acoes]);
   const desfazer = () => {
-    const espera = semMovimento() ? DESFAZER_ESPERA_MS : Math.max(DESFAZER_ESPERA_MS, VOLTA.palavras);
-    if (aviso?.tipo === "salva" && performance.now() - desdeOAviso.current < espera) return;
+    const { desde, chegou } = voo.current;
+    const pousou = desde + (semMovimento() ? DESFAZER_ESPERA_MS : Math.max(DESFAZER_ESPERA_MS, VOLTA.palavras));
+    // Uma resposta que demorou: "Desfazer" acaba de aparecer, talvez embaixo do mouse.
+    if (aviso?.tipo === "salva" && performance.now() < Math.max(pousou, chegou >= pousou ? chegou + TROCOU_AGORA_MS : 0)) return;
     void acoes.desfazer();
   };
+
+  // ---- a troca de conteúdo ----
+
+  /** O último toque foi do mouse, e não do teclado. */
+  const peloMouse = useRef(false);
+  const cena = { aberto, corpo: aberto ? `${vendo} ${algo}` : aviso ? "aviso" : "nome", resto: aberto && algo ? r.tipo : "" };
+  const qual = `${cena.aberto} ${cena.corpo} ${cena.resto}`;
+  const eraQual = useRef(qual);
+  const trocouAgora = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useLayoutEffect(() => {
+    if (eraQual.current === qual) return;
+    eraQual.current = qual;
+    const el = raiz.current;
+    if (!el || !peloMouse.current) return;
+    el.dataset.trocouAgora = "";
+    clearTimeout(trocouAgora.current);
+    trocouAgora.current = setTimeout(() => delete el.dataset.trocouAgora, TROCOU_AGORA_MS);
+  }, [qual]);
+  useEffect(() => () => clearTimeout(trocouAgora.current), []);
 
   // ---- o teclado ----
 
   const aoTeclarAntes = (ev: KeyboardEvent) => {
     delete raiz.current?.dataset.peloMouse;
+    peloMouse.current = false;
     if (ev.key !== "Enter" || !(ev.ctrlKey || ev.metaKey) || ev.nativeEvent.isComposing) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -189,19 +240,20 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
 
   if (!e.pronto) return null;
 
-  const momento: MomentoDaMarca = aviso ? (aviso.tipo === "salva" ? "volta" : "recolhido") : !aberto ? "recolhido" : vendo !== "anotacao" || algo ? "escrito" : "vazio";
+  const momento: MomentoDaMarca = aviso ? (aviso.tipo === "descartada" ? "recolhido" : "volta") : !aberto ? "recolhido" : vendo !== "anotacao" || algo ? "escrito" : "vazio";
   const teto = () => caixa.current?.querySelector(".al-alto")?.getBoundingClientRect().bottom ?? 0;
   const trabalho = tambem?.trabalho.nome;
+  const doAviso = aindaSalvando ? "Salvando…" : aviso?.texto;
 
   return (
-    <div ref={raiz} className="al-raiz" onKeyDownCapture={aoTeclarAntes} onKeyDown={aoTeclar} onPaste={aoColar} onPointerMove={aoMexer} onPointerLeave={aoSair}>
+    <div ref={porARaiz} className="al-raiz" onKeyDownCapture={aoTeclarAntes} onKeyDown={aoTeclar} onPaste={aoColar} onPointerDownCapture={() => (peloMouse.current = true)} onPointerMove={aoMexer}>
       <div className="ap-so-leitor" role="status">
-        {aviso?.texto ?? ""}
+        {salvando && !aindaSalvando ? "" : (doAviso ?? "")}
       </div>
       <Caixa
         janela={janela}
         caixa={caixa}
-        pastilha={!aberto}
+        cena={cena}
         aoArrastar={(sim) => {
           mouse.current.arrastando = sim;
           pararOsRelogios();
@@ -210,12 +262,12 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
       >
         {!aberto ? (
           <div className="al-pastilha" data-pega="" data-aviso={aviso?.tipo}>
-            <button type="button" className="al-pastilha__abrir" aria-label={aviso ? `${aviso.texto}. Anotar de novo` : `Anotar: ${nome}${algo ? ", não salva" : ""}`} aria-expanded={false} onClick={() => acoes.abrir("campo")}>
+            <button type="button" className="al-pastilha__abrir" aria-label={aviso ? `${salvando ? "Salvando…" : `${aviso.texto}.`} Anotar de novo` : `Anotar: ${nome}${algo ? ", não salva" : ""}`} aria-expanded={false} onClick={() => acoes.abrir("campo")}>
               <MarcaDoPopUp key={aviso?.rascunho.codigo ?? "parada"} momento={momento} ate=".al-pastilha__desfazer" />
-              <span className="al-pastilha__nome">{aviso?.texto ?? nome}</span>
+              <span className="al-pastilha__nome">{doAviso ?? nome}</span>
               {!aviso && algo ? <span className="al-pastilha__resto">· não salva</span> : null}
             </button>
-            {aviso ? (
+            {aviso && !aindaSalvando ? (
               <span className="al-pastilha__desfazer" data-nao-abre="">
                 <Botao variante="quieto" altura={28} onClick={desfazer}>
                   Desfazer
@@ -319,8 +371,8 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
                         <CampoRico ref={comentario} rotulo="Comentário" dica="Comentário" classe="al-campo--comentario" valor={r.comentario} aoMudar={acoes.comentar} folha={caixa} teto={teto} />
                       </div>
                     ) : null}
-                    {alvo?.tipo === "obra" && ficha?.trabalhos.length ? (
-                      <div className="al-tambem">
+                    {alvo?.tipo === "obra" && (ficha?.trabalhos.length || (e.esperandoAFicha && e.lista?.trabalhos.length)) ? (
+                      <div className="al-tambem" data-esperando={e.esperandoAFicha ? "" : undefined}>
                         <Selecionar nome={trabalho ? `Também em ${trabalho}` : "Também em um trabalho"} marcado={!!tambem?.marcada} aoMudar={acoes.marcar} />
                         <span className="al-tambem__rotulo" aria-hidden="true" data-dica={trabalho} onClick={() => acoes.marcar(!tambem?.marcada)}>
                           Também em {trabalho ? <b>{trabalho}</b> : "um trabalho…"}
@@ -340,7 +392,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
                     <Botao variante="quieto" altura={28} onClick={acoes.descartar}>
                       Descartar
                     </Botao>
-                    <Botao variante="principal" altura={28} data-dica="Ctrl+Enter" aria-keyshortcuts="Control+Enter" aria-busy={e.salvando || undefined} onClick={() => void acoes.salvar()}>
+                    <Botao variante="principal" altura={28} data-dica="Ctrl+Enter" aria-keyshortcuts="Control+Enter" onClick={() => void acoes.salvar()}>
                       Salvar
                     </Botao>
                   </div>
@@ -387,10 +439,10 @@ function CampoDaPagina({ valor, aoMudar, aoAceitar }: { valor: string; aoMudar: 
 }
 
 function ListaDeObras({ e, aoFechar }: { e: ReturnType<typeof useOPopUp>; aoFechar: () => void }) {
-  const { lista, alvo, acoes, vendo } = e;
+  const { lista, alvo, acoes, vendo, indoAgora } = e;
   const ancora = useRef<HTMLDivElement>(null);
   const itens = useMemo(() => {
-    const escritas = new Set(lerRascunhos().map((x) => chaveDoAlvo(x.alvo)));
+    const escritas = new Set(lerRascunhos().filter((x) => !indoAgora(x.codigo)).map((x) => chaveDoAlvo(x.alvo)));
     const aqui = alvo && chaveDoAlvo(alvo);
     const linha = (l: LinhaDaTroca): ItemDoMenu => {
       const chave = chaveDoAlvo(l.alvo);
@@ -404,7 +456,7 @@ function ListaDeObras({ e, aoFechar }: { e: ReturnType<typeof useOPopUp>; aoFech
         ...(escrita ? { selo: "não salva" } : {}),
         soNaBusca: !l.recente && !escrita && chave !== aqui,
         marcado: chave === aqui,
-        aoEscolher: () => void acoes.escolher(l.alvo),
+        aoEscolher: () => void acoes.escolher(l.alvo, l),
       };
     };
     const grupo = (id: string, rotulo: string, linhas: LinhaDaTroca[] = []): ItemDoMenu[] => (linhas.length ? [{ tipo: "grupo", id, rotulo }, ...linhas.map(linha)] : []);
@@ -412,12 +464,12 @@ function ListaDeObras({ e, aoFechar }: { e: ReturnType<typeof useOPopUp>; aoFech
       ...grupo("g-obras", "Obras", lista?.obras),
       ...grupo("g-trabalhos", "Trabalhos", lista?.trabalhos),
       ...grupo("g-sem-obra", "Sem obra", lista?.semObra),
-      { tipo: "item", id: "nova", rotulo: "Página nova, sem obra", icone: "trabalho", noPe: true, aoEscolher: () => void acoes.escolher({ tipo: "nova" }) } satisfies ItemDoMenu,
+      { tipo: "item", id: "nova", rotulo: "Página nova, sem obra", icone: "trabalho", noPe: true, aoEscolher: () => void acoes.escolher({ tipo: "nova" }, PAGINA_NOVA) } satisfies ItemDoMenu,
     ];
-  }, [lista, alvo, acoes]);
+  }, [lista, alvo, acoes, indoAgora]);
   return (
     <div ref={ancora} className="al-lista" data-vendo={vendo}>
-      {lista ? <Menu emPalco rotulo="Obras e trabalhos" busca={{ rotulo: "Buscar obra ou trabalho", semNada: "Nenhuma obra ou trabalho com essa busca" }} ancora={ancora} aoFechar={aoFechar} itens={itens} /> : null}
+      <Menu emPalco rotulo="Obras e trabalhos" busca={{ rotulo: "Buscar obra ou trabalho", semNada: "Nenhuma obra ou trabalho com essa busca" }} ancora={ancora} aoFechar={aoFechar} itens={itens} />
     </div>
   );
 }
