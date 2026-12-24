@@ -85,6 +85,7 @@ async function prova() {
     // O quadro que falhou vai no registro da receita: o arquivo com as fotos nem sempre dá para baixar.
     if (tortos.length) {
       const foto = readdirSync(join(FOTOS, nome)).find((f) => Math.abs(parseInt(f) - tortos[0][0]) <= 1);
+      console.log(`  [ms, a caixa na foto, a tinta, a janela e o recorte dela]: ${quadros.filter((q, i) => JSON.stringify(q.slice(1)) !== JSON.stringify(quadros[i - 1]?.slice(1))).slice(0, 14).map((q) => JSON.stringify(q)).join(" ")}`);
       if (foto) console.log(`  a foto ${foto}: ${readFileSync(join(FOTOS, nome, foto)).toString("base64")}`);
     }
     conferir("nenhum quadro vazio", vazios.length === 0, vazios.length ? JSON.stringify(vazios.slice(0, 3)) : `tinta mínima ${Math.min(...quadros.map((q) => q[5]))}`);
