@@ -622,6 +622,32 @@ describe("o que entra e o que sai (R15f)", () => {
     expect(dizem(loja, "p-ieu")!.join()).toContain("no meio da escrita");
   });
 
+  it("com o pop-up salvando na mesma página: entra tudo uma vez, e “Desfazer” não tira o que ele salvou", async () => {
+    const c = await montar({ props: { deFora } });
+    const canais = canalDeTeste();
+    const parar = atenderOPopUp(c.fontes, canais.principal);
+    const correio = abrirOCorreio(canais["pop-up"], {});
+    const doPopUp = (codigo: string) => correio.perguntar("salvar", { anotacao: { codigo, alvo: { tipo: "obra", obra: c.e.obra("ieu") }, tipo: "citacao", texto: [{ texto: `Trecho ${codigo}` }], tambemEm: null }, abrir: false });
+    const quantas = (t: string) => ed().getText().split(t).length - 1;
+    await abrirPagina("IEU");
+    const antes = dizem(c.loja, "p-ieu")!;
+    await importar(arquivo("x.md", DO_NOTION));
+    // O primeiro sai do pop-up no mesmo instante em que a pessoa clica em "Importar".
+    let indo: ReturnType<typeof doPopUp>;
+    act(() => void (indo = doPopUp("a-um")));
+    await m.clicar(botao("Importar 1 página"));
+    await act(async () => void (await indo));
+    await act(async () => void (await doPopUp("a-dois")));
+    await calma();
+    for (const t of ["Primeiro trecho citado", "segundo trecho", "Trecho a-um", "Trecho a-dois"]) expect([t, quantas(t)]).toEqual([t, 1]);
+    await m.clicar(botao("Desfazer"));
+    await calma();
+    expect(quantas("Primeiro trecho citado")).toBe(0);
+    expect(dizem(c.loja, "p-ieu")).toEqual([...antes, "“Trecho a-um”", "“Trecho a-dois”"]);
+    parar();
+    correio.desligar();
+  });
+
   it("de novo, a janela diz que já está e não traz nada; marcar é escolha", async () => {
     await montar({ props: { deFora } });
     await importar(arquivo("x.md", DO_NOTION));

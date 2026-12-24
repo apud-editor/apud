@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import Icone from "../../pecas/Icone";
-import { BotaoDeMenu, Menu } from "../../pecas/Menu";
+import { Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { nadaParaExportar } from "../arquivo-de-tudo";
 import type { DonoDaPagina } from "../modelo";
 import type { DadosDasAnotacoes } from "./dados";
@@ -36,6 +36,8 @@ export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, a
   const [vez, setVez] = useState<string | null>(null);
   const [filtrando, setFiltrando] = useState(false);
   const botaoDoFiltro = useRef<HTMLButtonElement>(null);
+  const [mais, setMais] = useState(false);
+  const botoes = useRef<HTMLDivElement>(null);
   const asEtiquetas = useEtiquetas(dados.loja);
   const etiquetas = etiquetasDoFiltro(dados, asEtiquetas);
   const daEtiqueta = filtro?.tipo === "etiqueta" ? etiquetas.find((e) => e.codigo === filtro.codigo) : undefined;
@@ -50,6 +52,12 @@ export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, a
   const nomeDoFiltro = filtro?.tipo === "trabalho" ? (dados.trabalhos?.find((t) => t.arquivo === filtro.arquivo)?.trabalho?.nome ?? "Trabalho") : (daEtiqueta?.nome ?? "Etiqueta");
   // A lista é uma parada do Tab: a linha da vez, a aberta ou a primeira.
   const naVez = [vez, aberta].find((c) => c && linhas.some((l) => l.chave === c)) ?? linhas[0]?.chave;
+
+  const nada = nadaParaExportar(dados.anotacoes, asEtiquetas?.tipo === "pronta" ? asEtiquetas.etiquetas : null);
+  const doMais: ItemDoMenu[] = [
+    { tipo: "item", id: "importar", rotulo: "Importar…", icone: "importar", aoEscolher: aoImportar },
+    { tipo: "item", id: "exportar", rotulo: "Exportar tudo…", icone: "exportar", ...(nada ? { desativado: true, dica: "Ainda não há anotações para exportar" } : {}), aoEscolher: aoExportarTudo },
+  ];
 
   const teclar = (e: KeyboardEvent<HTMLElement>) => {
     const itens = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-item]"));
@@ -82,28 +90,16 @@ export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, a
     <nav className="an-lista" aria-label="Páginas de anotações">
       <div className="an-lista__alto">
         <CampoDeBusca rotulo="Buscar anotação" placeholder="Buscar anotação" value={busca} onChange={aoBuscar} />
-        <div className="an-lista__botoes">
+        <div ref={botoes} className="an-lista__botoes">
           <NovaPagina dados={dados} aoAbrir={aoNovaPagina} aoNovaObra={aoNovaObra} />
           <span className="an-lista__resto" />
           {dados.anotacoes.size && (etiquetas.length || trabalhosDoFiltro(dados).length) ? (
             <BotaoDeIcone ref={botaoDoFiltro} nome="Filtrar" icone="filtrar" aria-haspopup="menu" aria-expanded={filtrando} ligado={filtrando || filtro !== null} onClick={() => setFiltrando((f) => !f)} />
           ) : null}
           {filtrando ? <Menu rotulo="Filtrar" itens={itensDoFiltro(dados, asEtiquetas, filtro, aoFiltrar)} ancora={botaoDoFiltro} largura={280} alturaMaxima={420} aoFechar={() => setFiltrando(false)} /> : null}
-          <BotaoDeMenu
-            nome="Mais opções das anotações"
-            largura={240}
-            itens={() => [
-              { tipo: "item", id: "importar", rotulo: "Importar…", icone: "importar", aoEscolher: aoImportar },
-              {
-                tipo: "item",
-                id: "exportar",
-                rotulo: "Exportar tudo…",
-                icone: "exportar",
-                ...(nadaParaExportar(dados.anotacoes, asEtiquetas?.tipo === "pronta" ? asEtiquetas.etiquetas : null) ? { desativado: true, dica: "Ainda não há anotações para exportar" } : {}),
-                aoEscolher: aoExportarTudo,
-              },
-            ]}
-          />
+          <BotaoDeIcone nome="Mais opções das anotações" icone="mais" aria-haspopup="menu" aria-expanded={mais} ligado={mais} onClick={() => setMais((x) => !x)} />
+          {/* Na largura da coluna, para não cobrir a página aberta. */}
+          {mais ? <Menu rotulo="Mais opções das anotações" itens={doMais} ancora={botoes} largura={botoes.current?.offsetWidth || 240} aoFechar={() => setMais(false)} /> : null}
         </div>
         {filtro !== null ? (
           <button type="button" className="an-lista__filtro" data-dica="Tirar o filtro" aria-label={`Tirar o filtro ${nomeDoFiltro}`} onClick={() => aoFiltrar(null)}>

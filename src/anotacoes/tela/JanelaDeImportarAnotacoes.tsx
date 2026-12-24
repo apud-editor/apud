@@ -248,8 +248,8 @@ function PaginasParaImportar({ lidas, arquivos, dados, lojas, aoImportar, aoFech
                 <div className="ob-imp__obra">
                   <span className="ob-imp__nome">
                     <b>{titulo}</b>
-                    <span className="ob-imp__apoio">{oQueTem(pagina)}</span>
                   </span>
+                  <span className="ob-imp__apoio">{oQueTem(pagina)}</span>
                   <span className="ob-imp__destino">
                     <span className="ob-imp__apoio">Vai para</span>
                     <DestinoDaPagina nome={nome} pagina={titulo} itens={() => itensDoDestino(dados, destino, (d) => trocar(i, d))} />
