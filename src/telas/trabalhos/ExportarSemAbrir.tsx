@@ -59,7 +59,7 @@ export function ExportarSemAbrir({ arquivo, aoFechar, aoTentarDeNovo, carregar =
   const [origem] = useState<Element | null>(() => document.activeElement);
   useEffect(
     () => () => {
-      if (origem instanceof HTMLElement && document.contains(origem)) origem.focus();
+      if (origem instanceof HTMLElement && document.contains(origem)) origem.focus({ preventScroll: true });
     },
     [origem],
   );

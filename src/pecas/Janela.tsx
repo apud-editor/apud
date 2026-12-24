@@ -100,7 +100,8 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
       if (performance.now() - clicouEm < PRAZO_DO_CLIQUE_DUPLO) engolirCliqueDuplo();
       document.removeEventListener("keydown", aoTab, true);
       pararDeVigiar();
-      if (voltarPara instanceof HTMLElement && document.contains(voltarPara)) voltarPara.focus();
+      // Sem rolar (R18a): com o foco de volta ao texto, o navegador ia até o começo do trabalho.
+      if (voltarPara instanceof HTMLElement && document.contains(voltarPara)) voltarPara.focus({ preventScroll: true });
     };
     // só ao abrir e ao fechar
     // eslint-disable-next-line react-hooks/exhaustive-deps

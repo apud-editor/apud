@@ -39,7 +39,7 @@ export default function BarraDeMenus({ menus, devolverOCursor }: Props) {
   const voltarAoLugar = () => {
     const antes = foraDosMenus.current;
     // O texto (ou nenhum lugar conhecido): o cursor volta onde estava. Outro controle: o foco volta a ele.
-    if (antes && document.contains(antes) && !antes.closest(".ProseMirror")) antes.focus();
+    if (antes && document.contains(antes) && !antes.closest(".ProseMirror")) antes.focus({ preventScroll: true });
     else devolverOCursor?.();
   };
   /** Cada item, ao ser escolhido, primeiro devolve o foco ao lugar e depois age: o que abre uma janela a vê fechar e voltar para lá. */

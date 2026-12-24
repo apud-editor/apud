@@ -1959,8 +1959,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           />
           <span className="md-cabecalho__resto" data-tauri-drag-region />
           <BotaoDeIcone nome={`${exibicao.modoFoco ? "Sair do foco" : "Modo foco"} (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />
-          {/* Na janela estreita, o botão fica só com o ícone (moldura.css): o nome vai no aria-label. O modo foco vem antes, o "Exportar…" na ponta (R10c). */}
-          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} aria-label="Exportar…" data-exportar="" data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
+          {/* Na janela estreita, o botão fica só com o ícone (moldura.css): o nome vai no aria-label. O modo foco vem antes, o "Exportar…" na ponta (R10c).
+              O clique do mouse não tira o cursor do texto: ao fechar a janela, o teclado volta para ele (R18a). */}
+          <Botao variante="principal" icone="exportar" onMouseDown={(ev) => ev.preventDefault()} onClick={abrirExportar} disabled={exportando} aria-label="Exportar…" data-exportar="" data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
           </Botao>
         </div>

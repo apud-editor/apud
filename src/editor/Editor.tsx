@@ -72,6 +72,7 @@ import { alternarEstrutura, alternarVerElementos, definirEstruturaTirada, defini
 import { contarTexto } from "../documento/contagem";
 import { abrirACitacao, acabouDeMudar, ControleDaCitacaoAberta } from "./citacao-aberta";
 import { comoEntraria, obraNoCursor, usarOTrecho } from "./usar-trecho";
+import { porOCursorAVista, voltarAoTexto } from "./voltar-ao-texto";
 import { OndeOTrechoCai, type ControleDoTraco } from "./OndeOTrechoCai";
 import { rotuloDaPagina } from "../citacoes/motor";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
@@ -493,7 +494,7 @@ export default function Editor({
         e.commands.focus();
         a.citacoes.agendar(0);
       },
-      aoCancelar: () => alvo()?.editor.commands.focus(),
+      aoCancelar: () => voltarAoTexto(alvo()?.editor),
     });
   arroba.aoCadastrar = aoCadastrarReferencia
     ? (pedido: PedidoDeCadastro) => {
@@ -617,7 +618,7 @@ export default function Editor({
     () =>
       ligarOTecladoDaMoldura(() => {
         fecharEstruturaPorCima();
-        editorDoTeclado.current?.commands.focus();
+        voltarAoTexto(editorDoTeclado.current);
       }),
     [],
   );
@@ -711,13 +712,13 @@ export default function Editor({
 
   const fecharJanela = () => {
     janela.fechar();
-    alvo()?.editor.commands.focus();
+    voltarAoTexto(alvo()?.editor);
   };
   const estadoDaJanela = useSyncExternalStore(janela.ouvir, janela.ler);
   const estadoDaEdicao = useSyncExternalStore(edicao.ouvir, edicao.ler);
   const fecharEdicao = () => {
     edicao.fechar();
-    alvo()?.editor.commands.focus();
+    voltarAoTexto(alvo()?.editor);
   };
   // Abrir de novo, do zero, a mesma citação (ou nota, ou termo) apaga o rascunho dela: o "Continuar" traria o de antes (R8e).
   useEffect(() => {
@@ -883,6 +884,8 @@ export default function Editor({
   useEffect(() => {
     if (!editor) return;
     controle.aoPedir = (o) => {
+      // As que abrem uma lista ou uma janelinha embaixo do cursor: se a pessoa rolou para longe dele, ele volta à vista antes.
+      if (o === "nota" || o === "referencia" || o === "referencia-da-obra") porOCursorAVista(editor);
       if (o === "nota") notaCtl.abrirParaInserir(editor.state.selection.from, editor.state.selection.to);
       else if (o === "cronograma") setCronograma(++cronogramas.current);
       else if (o === "tabela" || o === "quadro") {
@@ -915,6 +918,9 @@ export default function Editor({
     if (!editor) return;
     const inserir = (o: PedidoDeInsercao) => {
       if (editor.isDestroyed) return;
+      // O que entra no texto entra onde está o cursor: se a pessoa rolou para longe, ele volta à vista. As duas que abrem
+      // uma janela no meio da tela deixam a folha parada (R18a).
+      if (o !== "cronograma" && o !== "citacao") porOCursorAVista(editor);
       if (o === "quebra") inserirQuebra(editor);
       else if (o === "espaco") editor.chain().focus().inserirEspaco().run();
       else if (o === "glossario" && irAteOBloco(editor, NO_DO_GLOSSARIO)) return;
@@ -1040,8 +1046,8 @@ export default function Editor({
       devolverOCursor: () => {
         if (editor.isDestroyed) return;
         // Na hora (R14a): o `commands.focus()` do Tiptap só foca no quadro seguinte, e tirava o teclado da janela que o menu abriu.
+        // Sem rolar (R18a): quem fecha uma janela ou sai de um menu continua vendo o mesmo pedaço do texto.
         editor.view.focus();
-        editor.commands.scrollIntoView();
       },
       trocarObras: (trocas) => {
         if (editor.isDestroyed) return;
@@ -1063,7 +1069,7 @@ export default function Editor({
     if (!a) return;
     fazer(a.editor);
     janela.fechar();
-    a.editor.commands.focus();
+    voltarAoTexto(a.editor);
     a.citacoes.agendar(0);
   };
 
@@ -1108,7 +1114,7 @@ export default function Editor({
           aoFechar={() => {
             setVendoColado(false);
             setColado(null);
-            editor?.commands.focus();
+            voltarAoTexto(editor);
           }}
         />
       )}
@@ -1177,7 +1183,7 @@ export default function Editor({
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
       <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} />
       <BlocosDaObra listas={listas} editor={editor} controle={obraNoBloco} />
-      <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} {...(aoCadastrarReferencia ? { aoCadastrar: () => aoCadastrarReferencia() } : {})} />
+      <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => voltarAoTexto(editor)} {...(aoCadastrarReferencia ? { aoCadastrar: () => aoCadastrarReferencia() } : {})} />
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} />
       <AvisoDeCitacao controle={reconhecimento} />
       {podeCitar && <DicaDaCitacaoAberta controle={aberta} />}
@@ -1186,12 +1192,12 @@ export default function Editor({
           key={`cronograma-${cronograma}`}
           aoCancelar={() => {
             setCronograma(null);
-            editor?.commands.focus();
+            voltarAoTexto(editor);
           }}
           aoConfirmar={(etapas, meses) => {
             if (editor) editor.view.dispatch(inserirCronograma(editor.state, etapas, meses));
             setCronograma(null);
-            editor?.commands.focus();
+            voltarAoTexto(editor);
           }}
         />
       )}
@@ -1221,11 +1227,11 @@ export default function Editor({
           }
           aoFechar={() => {
             notaCtl.fechar();
-            editor?.commands.focus();
+            voltarAoTexto(editor);
           }}
           aoGuardarRascunho={(r) => {
             notaCtl.fechar();
-            editor?.commands.focus();
+            voltarAoTexto(editor);
             if (!editor) return;
             // "Nota não salva", com "Continuar" (R8e): a janelinha volta como estava, onde a nota estiver agora. Uma nota
             // nova não deixou número no texto: o rascunho guarda o lugar em que ela entraria.
@@ -1259,7 +1265,7 @@ export default function Editor({
             }
             notaCtl.fechar();
             // "Mais opções…" no trabalho abre uma janela, que pega o foco (R6k): o texto não o toma de volta.
-            if (!(opcoes?.painel && aoAbrirPainel && !edicaoDoModelo)) editor.commands.focus();
+            if (!(opcoes?.painel && aoAbrirPainel && !edicaoDoModelo)) voltarAoTexto(editor);
             // "Mais opções…": a nota já está salva; o painel segue o cursor, então ele abre sobre ela.
             if (opcoes?.painel && aoAbrirPainel) {
               const no = editor.state.doc.nodeAt(estadoDaNota.de);
@@ -1272,7 +1278,7 @@ export default function Editor({
             const tr = trocarNota(editor.state, estadoDaNota.de, null);
             if (tr) editor.view.dispatch(tr);
             notaCtl.fechar();
-            editor.commands.focus();
+            voltarAoTexto(editor);
           }}
         />
       )}
@@ -1292,7 +1298,7 @@ export default function Editor({
             const { from, to } = e.state.selection;
             const de = trecho?.de ?? from;
             e.view.dispatch(abrirACitacao(inserirCitacao(e.state, de, trecho?.ate ?? to, citacaoDoCadastro(salva, pedido)), de));
-            e.commands.focus();
+            voltarAoTexto(e);
             a.citacoes.agendar(0);
           }}
           aoMaisDados={(dados) => {
@@ -1302,7 +1308,7 @@ export default function Editor({
           }}
           aoFechar={() => {
             setNovaObra(null);
-            editor?.commands.focus();
+            voltarAoTexto(editor);
           }}
         />
       )}
@@ -1326,11 +1332,11 @@ export default function Editor({
             const e = alvo()?.editor;
             const tr = e ? tirarOColado(e.state, pedido) : null;
             if (e && tr) e.view.dispatch(tr);
-            e?.commands.focus();
+            voltarAoTexto(e);
           }}
           aoDeixar={() => {
             setColar(null);
-            editor?.commands.focus();
+            voltarAoTexto(editor);
           }}
         />
       )}
@@ -1341,13 +1347,13 @@ export default function Editor({
           sugestoes={termosDoTexto(editor.state)}
           aoCancelar={() => {
             setRemissivasDoBloco(null);
-            editor.commands.focus();
+            voltarAoTexto(editor);
           }}
           aoConfirmar={(r) => {
             const no = editor.state.doc.nodeAt(remissivasDoBloco);
             if (no) editor.view.dispatch(editor.state.tr.setNodeMarkup(remissivasDoBloco, undefined, { ...no.attrs, remissivas: r }));
             setRemissivasDoBloco(null);
-            editor.commands.focus();
+            voltarAoTexto(editor);
           }}
         />
       )}
@@ -1370,13 +1376,13 @@ export default function Editor({
           }}
           aoFechar={() => {
             marcaDoIndice.fechar();
-            alvo()?.editor.commands.focus();
+            voltarAoTexto(alvo()?.editor);
           }}
           aoGuardarRascunho={(d) => {
             const a = alvo();
             const t = estadoDaMarca.trecho;
             marcaDoIndice.fechar();
-            a?.editor.commands.focus();
+            voltarAoTexto(a?.editor);
             if (!a || !t) return;
             // "Termo não salvo", com "Continuar" (R8e): os campos voltam como estavam, no trecho de agora.
             guardarRascunho({
@@ -1399,7 +1405,7 @@ export default function Editor({
             const tr = a && t ? marcarTermo(a.editor.state, t, d) : null;
             if (a && tr) a.editor.view.dispatch(tr);
             marcaDoIndice.fechar();
-            a?.editor.commands.focus();
+            voltarAoTexto(a?.editor);
           }}
           aoTirar={() => {
             const a = alvo();
@@ -1407,7 +1413,7 @@ export default function Editor({
             const tr = a && t ? tirarTermo(a.editor.state, t) : null;
             if (a && tr) a.editor.view.dispatch(tr);
             marcaDoIndice.fechar();
-            a?.editor.commands.focus();
+            voltarAoTexto(a?.editor);
           }}
         />
       )}
@@ -1459,7 +1465,7 @@ export default function Editor({
             const tr = trocarCitacao(a.editor.state, estadoDaEdicao.pos, c);
             if (tr) a.editor.view.dispatch(tr);
             edicao.fechar();
-            a.editor.commands.focus();
+            voltarAoTexto(a.editor);
             a.citacoes.agendar(0);
           }}
           aoAbrirJanela={(c, secao) => {
@@ -1472,7 +1478,7 @@ export default function Editor({
             const tr = trocarCitacao(a.editor.state, estadoDaEdicao.pos, null);
             if (tr) a.editor.view.dispatch(tr);
             edicao.fechar();
-            a.editor.commands.focus();
+            voltarAoTexto(a.editor);
             a.citacoes.agendar(0);
           }}
         />
