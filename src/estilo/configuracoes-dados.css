@@ -71,7 +71,7 @@
   align-items: center;
   gap: var(--esp-6);
 }
-.dd-autor > .ap-campo {
+.dd-autor > .cm-campo-do-autor {
   flex: 1;
   min-width: 0;
 }

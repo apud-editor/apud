@@ -51,6 +51,8 @@ export type ItemDoMenu =
       renomear?: (nome: string) => void;
       /** R15g: o botão do fim da linha que apaga (e o Delete). */
       apagar?: () => void;
+      /** R18a: o × no fim da linha, sempre à vista, que tira só a sugestão (um nome já usado). A lista fica aberta e o foco, no campo. */
+      esquecer?: () => void;
       /** Nas listas que abrem no texto (o "@", o "#" e a "/"): a linha onde a seta do teclado está. Só pinta a linha; o ✓ é
        * do `marcado` ("é este", R14c). Com isto, é esta linha que o leitor de tela anuncia como escolhida. */
       naSeta?: boolean;
@@ -392,7 +394,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
           }}
         />
       );
-    const temAcoes = !!(it.renomear || it.apagar);
+    const temAcoes = !!(it.renomear || it.apagar || it.esquecer);
     const linhaEmSi = (
       <button
         key={it.id}
@@ -406,7 +408,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
         aria-pressed={painel && it.marcado !== undefined ? it.marcado : undefined}
         aria-selected={papel === "lista" ? !!(it.naSeta ?? it.marcado) : undefined}
         aria-disabled={it.desativado || undefined}
-        aria-keyshortcuts={temAcoes ? [it.renomear ? "F2" : "", it.apagar ? "Delete" : ""].filter(Boolean).join(" ") : it.atalho}
+        aria-keyshortcuts={temAcoes ? [it.renomear ? "F2" : "", it.apagar || it.esquecer ? "Delete" : ""].filter(Boolean).join(" ") : it.atalho}
         data-dica={it.dica}
         data-marcado={it.marcado === true ? "" : undefined}
         data-na-seta={it.naSeta ? "" : undefined}
@@ -459,11 +461,12 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
     );
     if (!temAcoes) return linhaEmSi;
     return (
-      <div key={it.id} className="ap-menu__com-acoes" role="none">
+      <div key={it.id} className="ap-menu__com-acoes" data-esquecer={it.esquecer ? "" : undefined} role="none">
         {linhaEmSi}
         <span className="ap-menu__acoes-da-linha" role="none">
           {it.renomear ? <BotaoDeIcone nome={`Renomear ${it.rotulo}`} data-dica="Renomear (F2)" icone="renomear" altura={24} tabIndex={-1} onClick={() => setRenomeando(it.id)} /> : null}
           {it.apagar ? <BotaoDeIcone nome={`Apagar ${it.rotulo}`} data-dica="Apagar (Delete)" icone="apagar" altura={24} perigoso tabIndex={-1} onClick={() => apagarLinha(it)} /> : null}
+          {it.esquecer ? <BotaoDeIcone nome={`Esquecer ${it.rotulo}`} data-dica="Não sugerir mais" icone="fechar" altura={24} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={it.esquecer} /> : null}
         </span>
       </div>
     );

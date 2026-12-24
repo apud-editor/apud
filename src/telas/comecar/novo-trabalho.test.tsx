@@ -9,7 +9,7 @@ import { textoDe } from "../../documento/lista";
 import { modeloEmbutido } from "../../modelos/embutidos";
 import { montagem } from "../../pecas/montar-no-teste";
 import JanelaNovoTrabalho from "./JanelaNovoTrabalho";
-import { CHAVE_DO_NOVO_TRABALHO, lerLembrancaDoNovoTrabalho, type Armazem } from "./lembrancas";
+import { CHAVE_DO_NOVO_TRABALHO, lerLembrancaDoNovoTrabalho, lerNomesDeAutor, type Armazem } from "./lembrancas";
 
 const armazemVazio = (): Armazem & { dados: Map<string, string> } => {
   const dados = new Map<string, string>();
@@ -173,7 +173,7 @@ describe("a janela Novo trabalho", () => {
     expect(document.activeElement).toBe(campo("cm-titulo"));
   });
 
-  it("lembra o tipo, os autores, o modelo e o idioma do último trabalho e abre assim da vez seguinte", async () => {
+  it("lembra o tipo, o modelo e o idioma do último trabalho; o autor vem vazio, e os nomes viram sugestões (R18a)", async () => {
     const armazem = armazemVazio();
     const primeira = await abrir({ armazem });
     await escolherNaLista("cm-tipo", "Resenha");
@@ -184,15 +184,87 @@ describe("a janela Novo trabalho", () => {
     await escrever(autores()[1], "João Souza");
     await m.clicar(botao("Criar")!);
     expect(primeira.criados).toHaveLength(1);
-    expect(lerLembrancaDoNovoTrabalho(armazem)).toMatchObject({ tipo: "resenha", autores: ["Maria Silva", "João Souza"], idioma: "en", modelo: "abnt" });
+    expect(lerLembrancaDoNovoTrabalho(armazem)).toMatchObject({ tipo: "resenha", idioma: "en", modelo: "abnt" });
+    expect(lerNomesDeAutor(armazem)).toEqual(["Maria Silva", "João Souza"]);
     expect(armazem.dados.has(CHAVE_DO_NOVO_TRABALHO)).toBe(true);
 
     await m.desenhar(<div />);
     await abrir({ armazem });
     expect(campo("cm-tipo").value).toBe("Resenha");
     expect(campo("cm-idioma").value).toBe("Inglês");
-    expect(autores().map((a) => a.value)).toEqual(["Maria Silva", "João Souza"]);
+    expect(autores().map((a) => a.value)).toEqual([""]);
     expect(campo("cm-titulo").value).toBe("");
+  });
+
+  // R18a: o campo do autor vazio, com os nomes já usados.
+  const sugeridos = () => Array.from(doc().querySelectorAll('[role="option"]')).map((o) => o.textContent);
+  const comNomes = async (nomes: string[], props: Parameters<typeof abrir>[0] = {}) => {
+    const armazem = armazemVazio();
+    armazem.setItem(CHAVE_DO_NOVO_TRABALHO, JSON.stringify({ nomes }));
+    const r = await abrir({ armazem, ...props });
+    await escrever(campo("cm-titulo"), "Meu trabalho");
+    await act(async () => autores()[0].focus());
+    return { ...r, armazem };
+  };
+  /** O Enter do navegador: se ninguém o segurou, ele envia o formulário. */
+  const enter = async (el: HTMLInputElement) =>
+    act(async () => {
+      if (el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))) el.form!.requestSubmit();
+    });
+
+  it("ao entrar no campo do autor, os nomes aparecem e nenhum vem marcado: o Enter cria o trabalho com o que está escrito", async () => {
+    const { criados } = await comNomes(["Maria Silva", "João Souza"]);
+    expect(sugeridos()).toEqual(["Maria Silva", "João Souza"]);
+    expect(doc().querySelector('[role="option"][aria-selected="true"]')).toBeNull();
+    await escrever(autores()[0], "Mar");
+    expect(sugeridos()).toEqual(["Maria Silva"]);
+    await enter(autores()[0]);
+    expect(criados).toHaveLength(1);
+    expect(criados[0].documento.dados.autores).toEqual(["Mar"]);
+  });
+
+  it("a ↓ marca um nome, e aí o Enter o escolhe sem criar; o Enter seguinte cria", async () => {
+    const { criados, armazem } = await comNomes(["Maria Silva", "João Souza"]);
+    await tecla(autores()[0], "ArrowDown");
+    await tecla(autores()[0], "ArrowDown");
+    const marcada = doc().querySelector('[role="option"][aria-selected="true"]')!;
+    expect(marcada.textContent).toBe("João Souza");
+    expect(autores()[0].getAttribute("aria-activedescendant")).toBe(marcada.id);
+    await enter(autores()[0]);
+    expect(criados).toHaveLength(0);
+    expect(autores()[0].value).toBe("João Souza");
+    expect(sugeridos()).toEqual([]);
+    expect(document.activeElement).toBe(autores()[0]);
+    await enter(autores()[0]);
+    expect(criados[0].documento.dados.autores).toEqual(["João Souza"]);
+    expect(lerNomesDeAutor(armazem)).toEqual(["João Souza", "Maria Silva"]);
+  });
+
+  it("o Esc fecha só a lista; o seguinte, a janela", async () => {
+    const { cancelados } = await comNomes(["Maria Silva"]);
+    await tecla(autores()[0], "Escape");
+    expect(sugeridos()).toEqual([]);
+    expect(cancelados).toHaveLength(0);
+    await tecla(autores()[0], "Escape");
+    expect(cancelados).toHaveLength(1);
+  });
+
+  it("o nome que já está em outro campo não é sugerido, e o × esquece um nome sem fechar a lista", async () => {
+    const { armazem } = await comNomes(["Maria Silva", "João Souza", "Ana Reis"]);
+    await escrever(autores()[0], "Maria Silva");
+    await m.clicar(botao("Autor")!);
+    expect(document.activeElement).toBe(autores()[1]);
+    expect(sugeridos()).toEqual(["João Souza", "Ana Reis"]);
+    const x = botao("Esquecer João Souza")!;
+    const mouse = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    await act(async () => void x.dispatchEvent(mouse));
+    expect(mouse.defaultPrevented).toBe(true);
+    await m.clicar(x);
+    expect(sugeridos()).toEqual(["Ana Reis"]);
+    expect(autores()[1].value).toBe("");
+    expect(lerNomesDeAutor(armazem)).toEqual(["Maria Silva", "Ana Reis"]);
+    await m.clicar(doc().querySelector('[role="option"]')!);
+    expect(autores().map((a) => a.value)).toEqual(["Maria Silva", "Ana Reis"]);
   });
 
   it("“Criar fichamento…” (R15f): o tipo e o título já escritos, o que ele traz, e o tipo e o modelo lembrados ficam", async () => {
@@ -206,7 +278,8 @@ describe("a janela Novo trabalho", () => {
     expect(criados).toHaveLength(1);
     expect(criados[0].nome).toBe("Fichamento: Ética (com as anotações)");
     expect(criados[0].documento.dados.tipo).toBe("fichamento");
-    expect(lerLembrancaDoNovoTrabalho(armazem)).toMatchObject({ tipo: "artigo", modelo: modeloEmbutido("APA").identificacao.id, autores: ["Bruno Costa"] });
+    expect(lerLembrancaDoNovoTrabalho(armazem)).toMatchObject({ tipo: "artigo", modelo: modeloEmbutido("APA").identificacao.id });
+    expect(lerNomesDeAutor(armazem)).toEqual(["Bruno Costa", "Ana Silva"]);
   });
 
   it("o modelo que veio da galeria (“Usar este modelo”) vale mais que o lembrado", async () => {

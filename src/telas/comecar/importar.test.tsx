@@ -9,7 +9,8 @@ import { montagem } from "../../pecas/montar-no-teste";
 import JanelaDeImportarArquivo, { respostasDoArquivo, tamanhoDoArquivo } from "./JanelaDeImportarArquivo";
 import type { Armazem } from "./lembrancas";
 
-const armazemVazio = (): Armazem => ({ getItem: () => null, setItem: () => {} });
+let guardados: string[] = [];
+const armazemVazio = (): Armazem => ({ getItem: () => null, setItem: (_c, v) => void (guardados = (JSON.parse(v) as { nomes: string[] }).nomes) });
 const MARKDOWN = "---\ntitle: A rotina de estudo\nauthor:\n  - Maria Silva\n  - João Souza\n---\n\n# Introdução\n\nUm parágrafo de texto.\n\n# Considerações finais\n\nOutro parágrafo.\n";
 const arquivoMd = (nome = "rotina.md", texto = MARKDOWN) => {
   const f = new File([texto], nome, { type: "text/markdown" });
@@ -60,6 +61,8 @@ describe("a janela Importar", () => {
     expect(criados).toHaveLength(1);
     expect(criados[0].documento.dados.titulo).toBe("A rotina de estudo");
     expect(criados[0].documento.dados.autores).toEqual(["Maria Silva", "João Souza"]);
+    // R18a: importar também ensina os nomes que os campos de autor sugerem.
+    expect(guardados).toEqual(["Maria Silva", "João Souza"]);
     expect(JSON.stringify(criados[0].documento)).toContain("Um parágrafo de texto.");
   });
 

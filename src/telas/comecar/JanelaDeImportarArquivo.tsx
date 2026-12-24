@@ -28,7 +28,7 @@ import { ListasDaConferencia, sugestoesEscolhidas } from "../ConferenciaDoTexto"
 import { useModelos } from "../modelos-disponiveis";
 import { anoDeHoje, trabalhoNovo } from "../trabalho";
 import { CamposDoComeco, problemaDoTitulo, type RespostasDoComeco } from "./CamposDoComeco";
-import { lerLembrancaDoNovoTrabalho, type Armazem } from "./lembrancas";
+import { aprenderNomesDeAutor, lerLembrancaDoNovoTrabalho, type Armazem } from "./lembrancas";
 
 interface Props {
   arquivo: File;
@@ -173,6 +173,7 @@ export default function JanelaDeImportarArquivo({ arquivo, apoio = SEM_APOIO, ao
       // Tudo o que o arquivo declara (o bloco de dados de um Markdown, 16c) vale; o que a pessoa escreveu nos campos vale mais.
       const dados: DadosDoTrabalho = { tipo: "semTipo", ano: anoDeHoje(), ...aberto.trazido.dados, titulo: respostas.titulo, autores: respostas.autores, idioma: respostas.idioma };
       const { blocos, imagens, referencias, abertura } = aberto.trazido;
+      aprenderNomesDeAutor(respostas.autores, armazem);
       aoCriar(trabalhoNovo({ dados, resumo: null, texto: { blocos, imagens, referencias, abertura } }, modelo));
     } catch (e) {
       criando.current = false;
@@ -244,6 +245,7 @@ export default function JanelaDeImportarArquivo({ arquivo, apoio = SEM_APOIO, ao
               }}
             >
               <CamposDoComeco
+                armazem={armazem}
                 respostas={respostas}
                 aoMudar={setRespostas}
                 modelo={modelo}

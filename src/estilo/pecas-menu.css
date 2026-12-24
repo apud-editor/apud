@@ -309,6 +309,15 @@
 .ap-menu__com-acoes:is(:hover, :focus-within) > .ap-menu__linha[data-marcado] {
   background: var(--hover-marcado);
 }
+/* R18a: o × que esquece a sugestão está sempre à vista. */
+.ap-menu__com-acoes[data-esquecer] > .ap-menu__acoes-da-linha {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ap-menu__com-acoes[data-esquecer] > .ap-menu__linha,
+.ap-menu__com-acoes[data-esquecer]:is(:hover, :focus-within) > .ap-menu__linha {
+  padding-right: 36px;
+}
 .ap-menu__renomear {
   display: flex;
   flex: none;
