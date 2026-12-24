@@ -5,7 +5,7 @@
 //   node scripts/medir-os-movimentos.mjs [cena]     (em outro; sem a cena, todas)
 //
 // O que se confere:
-// - "exportar": o alto da janela não muda entre os formatos, se couber na tela;
+// - "exportar": o alto da janela não se mexe, em nenhum formato nem com a lista do que sai simplificado aberta;
 // - "tabela": o negrito fica no mesmo lugar dentro e fora da tabela, a 1400, 1200 e 1000 px;
 // - "lista": a lista da "/" não troca de lado ao digitar "tab" perto do pé da tela, e o pé dela fica junto da linha;
 // - "biblioteca": entre a tabela e a ficha da obra não há vazio em nenhum quadro;
@@ -66,7 +66,8 @@ function gravador() {
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
-const navegador = await chromium.launch();
+// Com as barras de rolagem à vista, como no Windows: escondidas, uma que aparece no meio do movimento passaria sem ninguém ver.
+const navegador = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
 const curto = readFileSync(ARQUIVO, "utf8");
 
 async function abrirOApud({ largura = 1400, altura = 900, tema = "claro", movimento = "normal", conteudo = curto } = {}) {
@@ -163,29 +164,27 @@ async function pesar(teclas) {
 
 const CENAS = {
   async exportar() {
-    for (const altura of [900, 700]) {
+    // 752 px: a tela de um notebook a 150%. A lista do que sai simplificado abre no meio, e fica aberta na segunda volta.
+    for (const altura of [900, 752, 700]) {
       const p = await abrirOTrabalho({ altura });
       await p.keyboard.press("Alt+x");
       await p.waitForTimeout(900);
       const altos = [];
-      const cabe = [];
-      for (const formato of ["Word (.docx)", "Markdown (.md)", "PDF/A", "Markdown (.md)", "PDF"]) {
+      const pes = [];
+      for (const clique of ["Word (.docx)", "Markdown (.md)", "Sai simplificado", "PDF/A", "Markdown (.md)", "Para o Pandoc", "Word (.docx)", "PDF"]) {
         const gravando = p.evaluate(() => window.gravar(() => ({ j: window.caixa(".ap-janela") }), 420));
-        await p.locator(".ap-janela").getByText(formato, { exact: true }).first().click();
+        await p.locator(".ap-janela").getByText(clique, { exact: clique !== "Sai simplificado" }).first().click();
         const quadros = await gravando;
         altos.push(...quadros.map((q) => q.j.y));
-        cabe.push(...quadros.map((q) => q.j.b));
-        const { a } = quadros.at(-1).j;
-        console.log(`  ${altura} px, ${formato}: alto ${mil(quadros.at(-1).j.y)}, altura ${mil(a)}, ${new Set(quadros.map((q) => Math.round(q.j.a))).size} alturas no caminho`);
+        pes.push(...quadros.map((q) => q.j.b));
+        console.log(`  ${altura} px, ${clique}: alto ${mil(quadros.at(-1).j.y)}, altura ${mil(quadros.at(-1).j.a)}, ${new Set(quadros.map((q) => Math.round(q.j.a))).size} alturas no caminho`);
       }
-      // Se não couber na tela, o alto sobe; descer, nunca.
-      const desceu = Math.max(0, ...altos.map((y, i) => (i ? y - altos[i - 1] : 0)));
-      if (altura > 800) dizer(varia(altos) < 0.6, `Exportar a ${altura} px: o alto andou ${varia(altos)} px entre os formatos`);
-      else dizer(desceu < 0.6, `Exportar a ${altura} px: o alto subiu ${varia(altos)} px para caber, e desceu ${mil(desceu)}`);
-      dizer(Math.max(...cabe) <= altura, `Exportar a ${altura} px: o pé não sai da tela (${mil(Math.max(...cabe))})`);
+      dizer(varia(altos) < 0.6, `Exportar a ${altura} px: o alto andou ${varia(altos)} px`);
+      dizer(Math.max(...pes) <= altura, `Exportar a ${altura} px: o pé não sai da tela (${mil(Math.max(...pes))})`);
       await p.context().close();
     }
   },
+
 
   async tabela() {
     for (const largura of [1400, 1360, 1200, 1100, 1000]) {

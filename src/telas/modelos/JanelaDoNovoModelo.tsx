@@ -32,6 +32,8 @@ interface Props {
   /** De onde vem o catálogo de estilos (os testes põem o deles). */
   abrirCatalogo?: () => Promise<CatalogoDoZotero>;
 }
+/** O que "O de uma revista" acrescenta à janela, em px: ela já nasce com lugar para isso, e o alto não se mexe (R18b). */
+const ALTURA_DA_REVISTA = 122;
 
 export function JanelaDoNovoModelo({ bases, baseInicial, problema, aoCriar, aoCancelar, abrirCatalogo = catalogoDoApud }: Props) {
   const idDoNome = useId();
@@ -90,6 +92,7 @@ export function JanelaDoNovoModelo({ bases, baseInicial, problema, aoCriar, aoCa
       titulo="Novo modelo"
       aoFechar={aoCancelar}
       largura={520}
+      vaiCrescer={ALTURA_DA_REVISTA}
       acoes={
         <>
           <Botao altura={36} onClick={aoCancelar}>

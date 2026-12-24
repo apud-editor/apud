@@ -33,6 +33,33 @@ describe("a janela Exportar", () => {
   const enviar = () => act(async () => void doc().querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   const grupo = (rotulo: string) => Array.from(doc().querySelectorAll<HTMLElement>(`[aria-label="${rotulo}"] [role="radio"]`));
 
+  it("mede todas as versões ao abrir, sem deixar a régua na tela, e nasce com lugar para a maior (R18b)", async () => {
+    const altura = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")!;
+    const medidas: string[] = [];
+    // De mentira: cada linha de texto do que está na régua conta 10 px.
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.parentElement?.className !== "ex-regua") return 0;
+        medidas.push(this.textContent!);
+        return this.querySelectorAll("li, .ex-markdown__campo, .ex-faltam").length * 10;
+      },
+    });
+    const observou = vi.fn();
+    vi.stubGlobal("ResizeObserver", class { observe = observou; disconnect() {} });
+    try {
+      await abrir({ aoVerObrasComFalta: () => {} });
+      // A de agora, e as cinco possíveis: o Markdown tem duas, pelas citações.
+      expect(medidas).toHaveLength(6);
+      expect(medidas.some((t) => t.includes("Arquivos") && t.includes("A aparência"))).toBe(true);
+      expect(doc().querySelector(".ex-regua")).toBeNull();
+      expect(doc().querySelectorAll(".ex-simplificado")).toHaveLength(0);
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, "offsetHeight", altura);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("lista os quatro formatos, na ordem PDF, PDF/A, Word e Markdown, no último que a pessoa escolheu, com o foco nele", async () => {
     await abrir({ formatoInicial: "docx" });
     expect(nomes()).toEqual(["PDF", "PDF/A", "Word (.docx)", "Markdown (.md)"]);
