@@ -518,7 +518,9 @@ export default function Editor({
     if (!lerTexto || !editor) return;
     lerTexto.current = () => blocosDoEditor(editor.getJSON());
     return () => {
-      lerTexto.current = null;
+      // O texto como ficou: se a tela quebrou, a última gravação ainda vai pedir por ele (R17a).
+      const ficou = blocosDoEditor(editor.getJSON());
+      lerTexto.current = () => ficou;
     };
   }, [editor, lerTexto]);
 

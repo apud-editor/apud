@@ -11,7 +11,7 @@
 // logo, o fundo) estão em editor-de-modelo/ControlesDoModelo.tsx.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { registrarImpedimento } from "../atualizacao/antes-de-fechar";
+import { registrarImpedimento } from "./o-que-se-perderia";
 import { ehAtalhoDeSalvar } from "./atalhos";
 import type { Trabalho } from "../arquivos/formato";
 import { ehCodigoDaPessoa, novaRevisao } from "../modelos/arquivo-de-modelo";

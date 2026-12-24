@@ -21,6 +21,7 @@ mod do_windows;
 mod janelas;
 mod lugares;
 mod troca;
+use anotacoes::marca;
 pub use anotacoes::{copiar_a_biblioteca, AGravar, Anotacoes, AnotacoesLidas, Lote, ARQUIVO_DAS_ETIQUETAS, EXTENSAO_DAS_ANOTACOES, PASTA_DAS_ANOTACOES};
 pub use da_tela_trabalhos::{ler_dados_das_pastas, salvar_dados_das_pastas, PreviaFeita, Previas, ARQUIVO_DOS_DADOS_DAS_PASTAS, PASTA_DAS_PREVIAS};
 pub use do_windows::{caminho_para_o_explorador, ler_trabalho_de_fora, linha_do_explorador, trabalho_pedido};
@@ -28,13 +29,14 @@ pub use janelas::{ao_soltar, onde_fica, pode_chamar, Lugar, Monitor, Posta, Reta
 pub use troca::{gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Andamento, Fase, ItemDaTroca, PlanoDaTroca, ResultadoDaTroca, TipoDoItem, ARQUIVO_DA_PASTA_ESCOLHIDA, PASTA_DA_TROCA};
 pub use lugares::{Lugares, Mudanca, MARCA_DA_MUDANCA, MARCA_DA_PASTA_DO_APUD, PASTA_DAS_COPIAS, PASTA_DAS_COPIAS_ANTIGA, PASTA_DO_APUD};
 
+use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::sleep;
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const EXTENSAO: &str = ".apud";
 /// A extensão dos modelos da pessoa (parte 4a-2, escolha do Francisco).
@@ -77,6 +79,33 @@ impl Fila {
     }
 }
 
+/// Algo que se abre no primeiro pedido e vale até ser trocado (R17a). O que não abriu direito serve ao pedido da vez, mas não
+/// fica: o próximo tenta de novo.
+pub struct UmaVezAberto<T>(Mutex<Option<Arc<T>>>);
+
+impl<T> Default for UmaVezAberto<T> {
+    fn default() -> Self {
+        UmaVezAberto(Mutex::new(None))
+    }
+}
+
+impl<T> UmaVezAberto<T> {
+    pub fn ou_abrir(&self, abrir: impl FnOnce() -> T, deu_certo: impl FnOnce(&T) -> bool) -> Arc<T> {
+        if let Some(a) = self.0.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            return a.clone();
+        }
+        let a = Arc::new(abrir());
+        if deu_certo(&a) {
+            *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(a.clone());
+        }
+        a
+    }
+
+    pub fn trocar(&self, novo: T) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(novo));
+    }
+}
+
 /// A pasta dos trabalhos (no Windows, Documentos\Apud) ou a dos modelos da
 /// pessoa (Documentos\Apud\Modelos). Cada uma só mexe nos arquivos da
 /// extensão dela.
@@ -93,6 +122,22 @@ pub struct Pasta {
     /// Onde ficam as cópias de segurança dos trabalhos convertidos (R0c-4). Sem `com_os_lugares`, o lugar de antes da
     /// R3g-3 (`PASTA_DAS_COPIAS_ANTIGA`, na pasta dos trabalhos).
     copias: PathBuf,
+    /// O que o programa leu para abrir, ou gravou por último, em cada trabalho (R17a). Se o disco tem outra coisa na hora de
+    /// gravar, alguém mudou o arquivo por fora (o OneDrive trazendo o de outro computador).
+    conhecidos: Mutex<HashMap<String, Conhecido>>,
+}
+
+/// Como um arquivo estava da última vez que o programa o leu para abrir ou o gravou.
+#[derive(Clone, Copy)]
+struct Conhecido {
+    marca: u64,
+    /// A data e o tamanho: iguais, o arquivo não precisa ser lido de novo para saber que é o mesmo.
+    data_e_tamanho: Option<(SystemTime, u64)>,
+}
+
+fn data_e_tamanho(caminho: &Path) -> Option<(SystemTime, u64)> {
+    let m = fs::metadata(caminho).ok()?;
+    Some((m.modified().ok()?, m.len()))
 }
 
 /// O nome da pasta dos modelos da pessoa, que fica dentro da dos trabalhos:
@@ -120,7 +165,7 @@ impl Pasta {
         fs::create_dir_all(&raiz)
             .map_err(|e| format!("não consegui criar a pasta {}: {}", raiz.display(), traduzir(&e)))?;
         let copias = raiz.join(PASTA_DAS_COPIAS_ANTIGA);
-        Ok(Pasta { raiz, extensao, sem_nome, com_pastas, pasta_do_apud: None, copias })
+        Ok(Pasta { raiz, extensao, sem_nome, com_pastas, pasta_do_apud: None, copias, conhecidos: Mutex::default() })
     }
 
     /// A pasta dos trabalhos com os lugares do Apud (R3g-3): esconde a subpasta do Apud da lista das pastas e guarda
@@ -129,6 +174,41 @@ impl Pasta {
         self.pasta_do_apud = lugares.pasta_do_apud.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
         self.copias = lugares.copias.clone();
         self
+    }
+
+    /// A pasta dos trabalhos mudou de lugar com um trabalho aberto: o que se sabia dos arquivos vale para os levados.
+    pub fn com_os_conhecidos_de(self, antiga: &Pasta) -> Pasta {
+        *self.dos_conhecidos() = antiga.dos_conhecidos().clone();
+        self
+    }
+
+    fn dos_conhecidos(&self) -> MutexGuard<'_, HashMap<String, Conhecido>> {
+        self.conhecidos.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn conhecer(&self, arquivo: &str, caminho: &Path, bytes: &[u8]) {
+        if self.com_pastas {
+            self.dos_conhecidos().insert(arquivo.to_string(), Conhecido { marca: marca(bytes), data_e_tamanho: data_e_tamanho(caminho) });
+        }
+    }
+
+    /// O arquivo mudou de nome ou de pasta: o que se sabia dele vai junto.
+    fn conhecer_com_outro_nome(&self, de: &str, para: &str) {
+        let mut c = self.dos_conhecidos();
+        match c.remove(de) {
+            Some(k) => c.insert(para.to_string(), k),
+            None => c.remove(para),
+        };
+    }
+
+    /// O arquivo no disco, se não é o que o programa abriu nem o que gravou por último. O que nunca foi aberto não conta.
+    fn mudado_por_fora(&self, arquivo: &str, caminho: &Path) -> io::Result<Option<Vec<u8>>> {
+        let Some(k) = self.dos_conhecidos().get(arquivo).copied() else { return Ok(None) };
+        if k.data_e_tamanho.is_some() && k.data_e_tamanho == data_e_tamanho(caminho) {
+            return Ok(None);
+        }
+        let bytes = fs::read(caminho)?;
+        Ok((marca(&bytes) != k.marca).then_some(bytes))
     }
 
     pub fn raiz(&self) -> &Path {
@@ -214,13 +294,24 @@ impl Pasta {
         fs::read_to_string(&caminho).map_err(|e| format!("não consegui abrir {arquivo}: {}", traduzir(&e)))
     }
 
+    /// Lê um trabalho para abri-lo na tela (R17a). É desta leitura que as próximas gravações partem: ler por outro motivo (a
+    /// lista, uma prévia) não conta, senão uma mudança de fora passaria por conhecida.
+    pub fn ler_para_abrir(&self, arquivo: &str) -> Result<String, String> {
+        let caminho = self.caminho(arquivo)?;
+        let texto = self.ler(arquivo)?;
+        self.conhecer(arquivo, &caminho, texto.as_bytes());
+        Ok(texto)
+    }
+
     /// Grava o conteúdo de um arquivo que já existe, sem risco de deixar o arquivo pela metade.
-    pub fn salvar(&self, arquivo: &str, conteudo: &str) -> Result<(), String> {
+    pub fn salvar(&self, arquivo: &str, conteudo: &str) -> Result<Option<String>, String> {
         self.salvar_bytes(arquivo, conteudo.as_bytes())
     }
 
     /// O mesmo, com o texto em bytes, como ele chega da tela (R0c-12): o que não é UTF-8 não chega ao disco.
-    pub fn salvar_bytes(&self, arquivo: &str, conteudo: &[u8]) -> Result<(), String> {
+    /// Se o arquivo mudou por fora desde que o programa o abriu (R17a), o de fora vai antes para as cópias de segurança, e
+    /// a resposta diz onde ele ficou. Sem a cópia, nada é gravado.
+    pub fn salvar_bytes(&self, arquivo: &str, conteudo: &[u8]) -> Result<Option<String>, String> {
         if std::str::from_utf8(conteudo).is_err() {
             return Err(format!("não consegui salvar {arquivo}: o que chegou não é texto válido"));
         }
@@ -233,7 +324,17 @@ impl Pasta {
         if fs::metadata(&destino).map(|m| m.permissions().readonly()).unwrap_or(false) {
             return Err(format!("não consegui salvar {arquivo}: o arquivo está marcado como “Somente leitura”"));
         }
-        gravar_atomico(&destino, conteudo).map_err(|e| format!("não consegui salvar {arquivo}: {}", traduzir(&e)))
+        let de_fora = self.mudado_por_fora(arquivo, &destino).map_err(|e| format!("não consegui salvar {arquivo}: {}", traduzir(&e)))?;
+        let copia = match de_fora {
+            Some(bytes) if bytes != conteudo => Some(
+                self.guardar_nas_copias(arquivo, "mudado por fora", &bytes)
+                    .map_err(|e| format!("o arquivo mudou fora do programa, e só gravo por cima dele depois de guardar uma cópia: {e}"))?,
+            ),
+            _ => None,
+        };
+        gravar_atomico(&destino, conteudo).map_err(|e| format!("não consegui salvar {arquivo}: {}", traduzir(&e)))?;
+        self.conhecer(arquivo, &destino, conteudo);
+        Ok(copia)
     }
 
     /// Guarda uma cópia do arquivo como ele está, antes de o Apud gravar por cima de um trabalho de uma versão
@@ -245,8 +346,13 @@ impl Pasta {
     /// a partir da pasta dos trabalhos.
     pub fn guardar_copia(&self, arquivo: &str, versao: u32) -> Result<String, String> {
         let origem = self.caminho(arquivo)?;
-        let (pasta, nome) = self.partes(arquivo)?;
         let bytes = fs::read(&origem).map_err(|e| format!("não consegui ler {arquivo} para guardar a cópia: {}", traduzir(&e)))?;
+        self.guardar_nas_copias(arquivo, &format!("versão {versao}"), &bytes)
+    }
+
+    /// Põe `bytes` nas cópias de segurança, com o nome do trabalho e `rotulo`: "Relato (versão 40).apud".
+    fn guardar_nas_copias(&self, arquivo: &str, rotulo: &str, bytes: &[u8]) -> Result<String, String> {
+        let (pasta, nome) = self.partes(arquivo)?;
         let mut dir = self.copias.clone();
         if let Some(p) = pasta {
             dir.push(p);
@@ -254,14 +360,14 @@ impl Pasta {
         // Onde a cópia ficou, a partir da pasta dos trabalhos (as cópias moram dentro dela).
         let relativa = dir.strip_prefix(&self.raiz).map(Path::to_path_buf).unwrap_or_else(|_| dir.clone());
         fs::create_dir_all(&dir).map_err(|e| format!("não consegui criar a pasta das cópias: {}", traduzir(&e)))?;
-        let base = format!("{} (versão {versao})", nome.strip_suffix(self.extensao).unwrap_or(nome));
+        let base = format!("{} ({rotulo})", nome.strip_suffix(self.extensao).unwrap_or(nome));
         for numero in 1u32..1000 {
             let novo = if numero == 1 { format!("{base}{}", self.extensao) } else { format!("{base} ({numero}){}", self.extensao) };
             let destino = dir.join(&novo);
             // `create_new` falha se o arquivo já existe: a cópia nunca passa por cima de outra.
             match OpenOptions::new().write(true).create_new(true).open(&destino) {
                 Ok(mut f) => {
-                    if let Err(e) = f.write_all(&bytes).and_then(|_| f.sync_all()) {
+                    if let Err(e) = f.write_all(bytes).and_then(|_| f.sync_all()) {
                         drop(f);
                         let _ = fs::remove_file(&destino); // a cópia pela metade não fica
                         return Err(format!("não consegui guardar a cópia de {arquivo}: {}", traduzir(&e)));
@@ -295,10 +401,12 @@ impl Pasta {
             .create_new(true)
             .open(&destino)
             .map_err(|e| format!("não consegui criar {nome_do_arquivo}: {}", traduzir(&e)))?;
-        f.write_all(conteudo.as_bytes())
-            .and_then(|_| f.sync_all())
-            .map_err(|e| format!("não consegui gravar {nome_do_arquivo}: {}", traduzir(&e)))?;
-        Ok(com_pasta(pasta, &nome_do_arquivo))
+        let gravado = f.write_all(conteudo.as_bytes()).and_then(|_| f.sync_all());
+        drop(f);
+        tirar_se_falhou(gravado, &destino).map_err(|e| format!("não consegui gravar {nome_do_arquivo}: {}", traduzir(&e)))?;
+        let criado = com_pasta(pasta, &nome_do_arquivo);
+        self.conhecer(&criado, &destino, conteudo.as_bytes());
+        Ok(criado)
     }
 
     /// Troca o nome do arquivo para combinar com o novo nome do trabalho. Devolve o novo nome do arquivo.
@@ -313,6 +421,7 @@ impl Pasta {
             if desejado != atual {
                 renomear_com_tentativas(&origem, &dir.join(&desejado))
                     .map_err(|e| format!("não consegui renomear: {}", traduzir(&e)))?;
+                self.conhecer_com_outro_nome(arquivo, &com_pasta(pasta, &desejado));
             }
             return Ok(com_pasta(pasta, &desejado));
         }
@@ -326,6 +435,7 @@ impl Pasta {
             return Err(format!("já existe um arquivo {novo}"));
         }
         renomear_com_tentativas(&origem, &destino).map_err(|e| format!("não consegui renomear: {}", traduzir(&e)))?;
+        self.conhecer_com_outro_nome(arquivo, &com_pasta(pasta, &novo));
         Ok(com_pasta(pasta, &novo))
     }
 
@@ -348,6 +458,7 @@ impl Pasta {
             return Err(format!("já existe um arquivo {novo}"));
         }
         renomear_com_tentativas(&origem, &destino).map_err(|e| format!("não consegui mover: {}", traduzir(&e)))?;
+        self.conhecer_com_outro_nome(arquivo, &com_pasta(para, &novo));
         Ok(com_pasta(para, &novo))
     }
 
@@ -518,7 +629,6 @@ pub fn nome_de_pasta_valido(pasta: &str) -> Result<(), String> {
         && !pasta.starts_with('.')
         && !pasta.ends_with(['.', ' '])
         && !pasta.contains(['/', '\\', ':'])
-        && !pasta.contains("..")
         && !pasta.eq_ignore_ascii_case(PASTA_DOS_MODELOS);
     if ok {
         Ok(())
@@ -791,6 +901,73 @@ pub fn salvar_biblioteca(caminho: &Path, conteudo: &str) -> Result<(), String> {
     gravar_atomico(caminho, conteudo.as_bytes()).map_err(|e| format!("não consegui salvar a biblioteca: {}", traduzir(&e)))
 }
 
+/// A biblioteca de referências, e o que o programa sabe do arquivo dela (R17a): o OneDrive pode trazer a de outro computador
+/// com o programa aberto, e gravar por cima perderia as obras cadastradas lá.
+pub struct ArquivoDaBiblioteca {
+    caminho: PathBuf,
+    /// A marca do que foi lido ou gravado por último. Nula: não havia arquivo.
+    conhecida: Mutex<Option<u64>>,
+}
+
+impl ArquivoDaBiblioteca {
+    pub fn em(caminho: impl Into<PathBuf>) -> ArquivoDaBiblioteca {
+        ArquivoDaBiblioteca { caminho: caminho.into(), conhecida: Mutex::default() }
+    }
+
+    pub fn caminho(&self) -> &Path {
+        &self.caminho
+    }
+
+    /// A pasta dos trabalhos mudou de lugar: a biblioteca levada é a mesma.
+    pub fn conhecida_de(&self, antiga: &ArquivoDaBiblioteca) {
+        let marca = *antiga.conhecida.lock().unwrap_or_else(|e| e.into_inner());
+        *self.conhecida.lock().unwrap_or_else(|e| e.into_inner()) = marca;
+    }
+
+    fn conhecer(&self, bytes: Option<&[u8]>) {
+        *self.conhecida.lock().unwrap_or_else(|e| e.into_inner()) = bytes.map(marca);
+    }
+
+    pub fn ler(&self) -> Result<Option<String>, String> {
+        // Um arquivo que não é texto também fica conhecido: refazer a biblioteca grava por cima dele, depois da cópia.
+        self.conhecer(fs::read(&self.caminho).ok().as_deref());
+        let texto = ler_biblioteca(&self.caminho)?;
+        if let Some(t) = &texto {
+            self.conhecer(Some(t.as_bytes()));
+        }
+        Ok(texto)
+    }
+
+    /// Grava, se o arquivo ainda é o que o programa conhece. Se mudou por fora, **não grava**: guarda uma cópia dele em
+    /// `copias` e devolve o texto, para a interface juntar os dois e gravar de novo.
+    pub fn salvar(&self, conteudo: &str, copias: &Path, dia: &str) -> Result<Option<String>, String> {
+        let no_disco = match fs::read(&self.caminho) {
+            Ok(b) => Some(b),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+            Err(e) => return Err(format!("não consegui salvar a biblioteca: {}", traduzir(&e))),
+        };
+        if let Some(bytes) = no_disco {
+            let conhecida = *self.conhecida.lock().unwrap_or_else(|e| e.into_inner());
+            if conhecida != Some(marca(&bytes)) && bytes != conteudo.as_bytes() {
+                copiar_a_biblioteca(&self.caminho, copias, dia).map_err(|e| format!("a biblioteca mudou fora do programa, e não consegui guardar uma cópia dela: {e}"))?;
+                self.conhecer(Some(&bytes));
+                return Ok(Some(String::from_utf8_lossy(&bytes).into_owned()));
+            }
+        }
+        salvar_biblioteca(&self.caminho, conteudo)?;
+        self.conhecer(Some(conteudo.as_bytes()));
+        Ok(None)
+    }
+}
+
+/// A escrita de um arquivo novo falhou (o disco encheu): ele não fica pela metade na pasta (R17a).
+fn tirar_se_falhou(gravado: io::Result<()>, destino: &Path) -> io::Result<()> {
+    if gravado.is_err() {
+        let _ = fs::remove_file(destino);
+    }
+    gravado
+}
+
 /// Guarda uma cópia do arquivo da biblioteca com outro nome, antes de a
 /// pessoa refazê-la (5e-2): "Biblioteca (estragada).apudbiblioteca" e, se esse
 /// já existe, "Biblioteca (estragada 2).apudbiblioteca", e assim por diante.
@@ -961,13 +1138,13 @@ pub fn nome_valido(arquivo: &str) -> Result<(), String> {
     nome_valido_com(arquivo, EXTENSAO)
 }
 
-/// Confere se é um nome de arquivo simples com a extensão pedida, sem pastas no meio.
+/// Confere se é um nome de arquivo simples com a extensão pedida, sem pastas no meio. Pontos seguidos no meio ("Entre o
+/// dito... e o silêncio") servem: sem barra, eles não sobem de pasta (R17a).
 pub fn nome_valido_com(arquivo: &str, extensao: &str) -> Result<(), String> {
     let ok = arquivo.ends_with(extensao)
         && arquivo.len() > extensao.len()
         && !arquivo.starts_with('.')
-        && !arquivo.contains(['/', '\\', ':'])
-        && !arquivo.contains("..");
+        && !arquivo.contains(['/', '\\', ':']);
     if ok {
         Ok(())
     } else {
@@ -1601,6 +1778,123 @@ mod testes {
             assert!(p.ler(ruim).is_err(), "{ruim} deveria ser recusado");
             assert!(p.salvar(ruim, "x").is_err());
         }
+    }
+
+    // R17a: os três pontos no meio do nome. O arquivo era criado, sumia da lista e não aceitava mais nenhuma gravação.
+    #[test]
+    fn um_nome_com_pontos_seguidos_no_meio_e_um_trabalho_como_outro() {
+        let p = pasta_de_teste("pontos");
+        let a = p.criar("Entre o dito... e o silêncio", "a").unwrap();
+        assert_eq!(a, "Entre o dito... e o silêncio.apud");
+        assert_eq!(p.listar().unwrap().len(), 1);
+        p.salvar(&a, "b").unwrap();
+        assert_eq!(p.ler(&a).unwrap(), "b");
+        let pasta = p.criar_pasta("Mestrado... enfim").unwrap();
+        assert_eq!(p.pastas().unwrap(), vec![pasta.clone()]);
+        let la = p.mover(&a, Some(&pasta)).unwrap();
+        assert_eq!(p.ler(&la).unwrap(), "b");
+        let outro = p.renomear(&la, "E... agora").unwrap();
+        assert_eq!(p.mover(&outro, None).unwrap(), "E... agora.apud");
+        // Subir de pasta continua recusado, com qualquer barra.
+        for ruim in ["../E... agora.apud", "..\\x.apud", "../../x.apud", "..", "...apud", "Mestrado... enfim/../x.apud"] {
+            assert!(p.ler(ruim).is_err(), "{ruim} deveria ser recusado");
+        }
+        for ruim in ["..", "...", ".", "a/..", "x.."] {
+            assert!(p.apagar_pasta(ruim).unwrap_err().contains("não aceito"), "{ruim} deveria ser recusado");
+        }
+    }
+
+    // R17a: o OneDrive traz o trabalho mudado em outro computador com ele aberto aqui. O salvamento gravava por cima, sem aviso.
+    #[test]
+    fn um_trabalho_que_mudou_por_fora_ganha_uma_copia_antes_de_ser_salvo() {
+        let p = pasta_de_teste("por-fora");
+        p.criar_pasta("TCC").unwrap();
+        let a = p.criar_em(Some("TCC"), "Relato", "aberto").unwrap();
+        assert_eq!(p.ler_para_abrir(&a).unwrap(), "aberto");
+        let disco = p.raiz().join("TCC").join("Relato.apud");
+        assert_eq!(p.salvar(&a, "aqui 1").unwrap(), None);
+        fs::write(&disco, "do outro computador").unwrap();
+        // Ler por outro motivo (a lista relê o que mudou) não faz a mudança de fora passar por conhecida.
+        assert_eq!(p.ler(&a).unwrap(), "do outro computador");
+        let copia = p.salvar(&a, "aqui 2").unwrap().expect("a versão de fora ganha uma cópia");
+        assert_eq!(copia, Path::new(PASTA_DAS_COPIAS_ANTIGA).join("TCC").join("Relato (mudado por fora).apud").display().to_string());
+        assert_eq!(fs::read_to_string(p.raiz().join(&copia)).unwrap(), "do outro computador");
+        assert_eq!(p.ler(&a).unwrap(), "aqui 2");
+        assert_eq!(p.salvar(&a, "aqui 3").unwrap(), None, "uma vez por mudança de fora");
+        // O nome novo e a pasta nova levam o que se sabe do arquivo.
+        let b = p.mover(&p.renomear(&a, "Outro").unwrap(), None).unwrap();
+        assert_eq!(p.salvar(&b, "aqui 4").unwrap(), None);
+        fs::write(p.raiz().join(&b), "de fora 2").unwrap();
+        assert!(p.salvar(&b, "aqui 5").unwrap().is_some());
+        // O mesmo texto com outra data (o OneDrive mexe nela), ou o que já é igual ao que se grava: nada a guardar.
+        fs::write(p.raiz().join(&b), "aqui 5").unwrap();
+        assert_eq!(p.salvar(&b, "aqui 6").unwrap(), None);
+        fs::write(p.raiz().join(&b), "aqui 7").unwrap();
+        assert_eq!(p.salvar(&b, "aqui 7").unwrap(), None);
+        // A pasta dos trabalhos trocada com o trabalho aberto.
+        let nova = Pasta::abrir(p.raiz()).unwrap().com_os_conhecidos_de(&p);
+        fs::write(p.raiz().join(&b), "de fora 3").unwrap();
+        assert!(nova.salvar(&b, "aqui 8").unwrap().is_some());
+    }
+
+    #[test]
+    fn sem_a_copia_do_que_mudou_por_fora_nada_e_gravado() {
+        let p = pasta_de_teste("por-fora-sem-copia");
+        let a = p.criar("Relato", "aberto").unwrap();
+        fs::write(p.raiz().join(&a), "de fora").unwrap();
+        fs::write(p.raiz().join(PASTA_DAS_COPIAS_ANTIGA), "um arquivo no lugar da pasta").unwrap();
+        assert!(p.salvar(&a, "aqui").unwrap_err().contains("mudou fora do programa"));
+        assert_eq!(p.ler(&a).unwrap(), "de fora");
+    }
+
+    #[test]
+    fn a_biblioteca_que_mudou_por_fora_nao_e_gravada_por_cima() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-biblioteca-fora-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        fs::create_dir_all(&raiz).unwrap();
+        let (caminho, copias) = (raiz.join(ARQUIVO_DA_BIBLIOTECA), raiz.join("Cópias"));
+        let salvar = |b: &ArquivoDaBiblioteca, t: &str| b.salvar(t, &copias, "2026-12-24");
+        let b = ArquivoDaBiblioteca::em(&caminho);
+        assert_eq!(b.ler().unwrap(), None);
+        assert_eq!(salvar(&b, "uma obra").unwrap(), None);
+        assert_eq!(salvar(&b, "duas obras").unwrap(), None);
+        fs::write(&caminho, "a do outro computador").unwrap();
+        assert_eq!(salvar(&b, "três obras").unwrap().as_deref(), Some("a do outro computador"));
+        assert_eq!(fs::read_to_string(&caminho).unwrap(), "a do outro computador", "nada é gravado antes de juntar");
+        assert_eq!(fs::read_to_string(copias.join("Biblioteca (2026-12-24).apudbiblioteca")).unwrap(), "a do outro computador");
+        assert_eq!(salvar(&b, "as duas juntas").unwrap(), None);
+        assert_eq!(fs::read_to_string(&caminho).unwrap(), "as duas juntas");
+        // Apareceu depois de o programa abrir sem nenhuma.
+        let outro = ArquivoDaBiblioteca::em(&caminho);
+        assert!(salvar(&outro, "x").unwrap().is_some());
+        // Estragada: conhecida ao ler, e refazer grava por cima.
+        fs::write(&caminho, [0xff, 0xfe]).unwrap();
+        assert!(b.ler().is_err());
+        assert_eq!(salvar(&b, "refeita").unwrap(), None);
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn o_que_nao_abriu_e_tentado_de_novo_no_proximo_pedido() {
+        let u: UmaVezAberto<Result<u8, &str>> = UmaVezAberto::default();
+        let abrir = |r| *u.ou_abrir(|| r, |a| a.is_ok());
+        assert_eq!(abrir(Err("o disco não estava lá")), Err("o disco não estava lá"));
+        assert_eq!(abrir(Ok(1)), Ok(1));
+        assert_eq!(abrir(Ok(2)), Ok(1), "aberto uma vez, vale o mesmo");
+        u.trocar(Ok(3));
+        assert_eq!(abrir(Ok(4)), Ok(3));
+    }
+
+    #[test]
+    fn um_arquivo_novo_que_nao_foi_ate_o_fim_nao_fica_na_pasta() {
+        let p = pasta_de_teste("pela-metade");
+        let meio = p.raiz().join("Meio.apud");
+        fs::write(&meio, "me").unwrap();
+        assert!(tirar_se_falhou(Err(io::Error::from_raw_os_error(28)), &meio).is_err());
+        assert!(!meio.exists());
+        fs::write(&meio, "inteiro").unwrap();
+        tirar_se_falhou(Ok(()), &meio).unwrap();
+        assert!(meio.exists());
     }
 
     #[test]

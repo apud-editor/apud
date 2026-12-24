@@ -36,13 +36,18 @@ export interface Armazenamento {
   pasta(): Promise<string>;
   /** Os trabalhos da pasta e das pastas de dentro, do mais recente para o mais antigo, sem abrir nenhum (R0c-12). */
   listar(): Promise<ArquivoListado[]>;
-  ler(arquivo: string): Promise<string>;
+  /** `abrindo`: a leitura de onde as próximas gravações deste trabalho partem (R17a; ver `salvar`). */
+  ler(arquivo: string, abrindo?: true): Promise<string>;
   /**
    * Cria um arquivo novo; devolve o nome do arquivo (pode ganhar "(2)").
    * Com `pasta`, o arquivo nasce dentro dela e o nome vem como "Pasta/Trabalho.apud".
    */
   criar(nome: string, conteudo: string, pasta?: string): Promise<string>;
-  salvar(arquivo: string, conteudo: string): Promise<void>;
+  /**
+   * Grava o trabalho. Se o arquivo mudou por fora desde que foi aberto (o OneDrive trouxe o de outro computador; R17a), o
+   * de fora vai antes para as cópias de segurança, e a resposta diz onde ele ficou, a partir da pasta dos trabalhos.
+   */
+  salvar(arquivo: string, conteudo: string): Promise<string | null | void>;
   /**
    * Guarda uma cópia do arquivo como ele está, antes da primeira gravação por cima de um trabalho de uma versão
    * antiga (R0c-4, B-M4). No programa, em Documentos\Apud\Arquivos do Apud\Cópias de segurança (até a R3g-3, em
@@ -139,8 +144,12 @@ export interface PastaDeModelos {
 export interface GuardaDaBiblioteca {
   /** O texto do arquivo, ou nulo quando ele ainda não existe (a biblioteca começa vazia). */
   ler(): Promise<string | null>;
-  /** Grava o arquivo inteiro (cria na primeira vez). */
-  salvar(conteudo: string): Promise<void>;
+  /**
+   * Grava o arquivo inteiro (cria na primeira vez). Se ele mudou por fora desde a última leitura ou gravação (R17a), **não
+   * grava**: guarda uma cópia dele (`dia`: a data no relógio da pessoa, para o nome) e devolve o texto, para quem chamou
+   * juntar as duas e gravar de novo.
+   */
+  salvar(conteudo: string, dia: string): Promise<string | null | void>;
   /**
    * Guarda o arquivo de agora com outro nome, antes de a pessoa refazer a
    * biblioteca (5e-2). Devolve onde a cópia ficou (para dizer à pessoa).
@@ -227,11 +236,11 @@ const noPrograma: Armazenamento = {
   listar: () => chamar<ArquivoListado[]>("listar_trabalhos"),
   // O texto do trabalho atravessa em bytes, nos dois sentidos (R0c-12): sem virar JSON de novo, o que levava uns
   // 100 ms (60 deles com a janela parada) a cada gravação de um trabalho de 40 fotos.
-  ler: async (arquivo) => new TextDecoder().decode(await chamar<ArrayBuffer>("ler_trabalho", { arquivo })),
+  ler: async (arquivo, abrindo) => new TextDecoder().decode(await chamar<ArrayBuffer>("ler_trabalho", { arquivo, abrindo: abrindo ?? false })),
   criar: (nome, conteudo, pasta) => chamar("criar_trabalho", { nome, conteudo, pasta: pasta ?? null }),
   salvar: async (arquivo, conteudo) => {
     try {
-      await invoke("salvar_trabalho", new TextEncoder().encode(conteudo), { headers: { arquivo: encodeURIComponent(arquivo) } });
+      return await invoke<string | null>("salvar_trabalho", new TextEncoder().encode(conteudo), { headers: { arquivo: encodeURIComponent(arquivo) } });
     } catch (e) {
       throw erro(e);
     }
@@ -330,7 +339,7 @@ const obrasNoPrograma: ArquivosDeObras = {
 
 const bibliotecaNoPrograma: GuardaDaBiblioteca = {
   ler: () => chamar<string | null>("ler_biblioteca"),
-  salvar: (conteudo) => chamar("salvar_biblioteca", { conteudo }),
+  salvar: (conteudo, dia) => chamar<string | null>("salvar_biblioteca", { conteudo, dia }),
   guardarEstragada: () => chamar<string>("guardar_biblioteca_estragada"),
   noLugarDeAntes: () => chamar<boolean>("biblioteca_no_lugar_de_antes"),
   copiar: (dia) => chamar("copiar_biblioteca", { dia }),

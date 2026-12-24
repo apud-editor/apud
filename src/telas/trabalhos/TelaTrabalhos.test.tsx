@@ -639,6 +639,30 @@ describe("a tela Trabalhos", () => {
     }
   });
 
+  it.each([["renomear", true], ["apagar", false]] as const)("R17a: %s a pasta com um trabalho dela à espera da Lixeira: ele vai antes, e não volta à lista", async (_, renomear) => {
+    await semear();
+    await desenhar();
+    const dentro = `${nomes.pasta}/${nomes.dentro}.apud`;
+    await clicar(porRotulo(`Mais opções de ${nomes.dentro}`));
+    await clicar(linhaDoMenu("Apagar"));
+    await clicar(porRotulo(`Mais opções da pasta ${nomes.pasta}`));
+    await clicar(linhaDoMenu(renomear ? "Renomear…" : "Apagar a pasta…"));
+    const janela = document.querySelector('[role="dialog"], [role="alertdialog"]')!;
+    if (renomear) {
+      const campo = janela.querySelector("input")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, `${nomes.pasta} novo`);
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+    await clicar(Array.from(janela.querySelectorAll("button")).find((b) => b.textContent === (renomear ? "Renomear" : "Apagar a pasta")));
+    await esperar(60);
+    const ficaram = (await armazenamento.listar()).map((a) => a.arquivo);
+    expect(ficaram.filter((a) => a.includes(nomes.dentro))).toEqual([]);
+    expect(ficaram).not.toContain(dentro);
+    expect(itemDoTrabalho(nomes.dentro)).toBeNull();
+  });
+
   it("duplicar faz “(cópia) …” ao lado, na mesma pasta", async () => {
     await semear();
     await desenhar();

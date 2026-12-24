@@ -4,7 +4,7 @@
 
 import { anotacoesDaPessoa, type LojaDasAnotacoes } from "../anotacoes/guardada";
 import { bibliotecaDaPessoa, type LojaDaBiblioteca } from "../biblioteca/guardada";
-import { haObraPelaMetade } from "../telas/obras/rascunho-da-obra";
+import { oQueSePerderia } from "../telas/o-que-se-perderia";
 import { gravarTudo } from "../telas/sair";
 import { apagarDepois, type ApagarDepois } from "../telas/trabalhos/apagar-depois";
 
@@ -14,21 +14,9 @@ export async function gravarAntesDeAtualizar(loja: Pick<LojaDaBiblioteca, "grava
   return trabalho ?? biblioteca ?? anotacoes ?? (lixeira ? `não consegui mandar um trabalho apagado para a Lixeira: ${lixeira}` : null);
 }
 
-// O que nenhum salvar automático guarda, e se perderia com o programa fechando sozinho.
-const impedimentos = new Set<() => string | null>();
-
-/** Uma tela com algo que só a pessoa pode salvar (o Editor de modelo). `f` diz o que falta, ou nulo. */
-export function registrarImpedimento(f: () => string | null): () => void {
-  impedimentos.add(f);
-  return () => void impedimentos.delete(f);
-}
-
 export function oQueImpede(): string | null {
-  for (const f of impedimentos) {
-    const motivo = f();
-    if (motivo) return motivo;
-  }
-  if (haObraPelaMetade()) return "há uma obra começada e ainda não salva; salve ou cancele o formulário dela";
+  const perderia = oQueSePerderia();
+  if (perderia) return perderia;
   // Uma nota, uma citação ou outra janela com o que a pessoa está escrevendo.
   if (document.querySelector('[role="dialog"] :is(input, textarea, [contenteditable="true"])')) return "há uma janela aberta com campos; termine o que está nela e feche-a";
   return null;

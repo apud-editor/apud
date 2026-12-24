@@ -64,6 +64,15 @@ describe("o cursor no texto ao abrir o trabalho (M-3)", () => {
     expect(selecao.anchorOffset).toBe(0);
   });
 
+  it("R17a: quando o editor sai de repente (a tela quebrou), a última gravação ainda lê o texto como ficou", async () => {
+    const lerTexto = { current: null as (() => unknown) | null };
+    await act(async () => raiz.render(<Editor inicial={inicial} lerTexto={lerTexto as never} />));
+    const antes = lerTexto.current!();
+    act(() => raiz.render(null));
+    expect(lerTexto.current?.()).toEqual(antes);
+    expect(JSON.stringify(antes)).toContain("Segundo parágrafo.");
+  });
+
   it("sem focarAoAbrir (o Editor de modelo), o foco não é tomado", async () => {
     await act(async () => raiz.render(<Editor inicial={inicial} />));
     await esperarOFoco();

@@ -61,7 +61,7 @@ describe("a tela Biblioteca (R6j)", () => {
   const aoAbrirTrabalho = vi.fn();
   let arquivos: Record<string, string>;
   let osTrabalhos: TrabalhoDaPasta[];
-  const guarda = { ler: async (a: string) => arquivos[a], salvar: async (a: string, t: string) => void (arquivos[a] = t) };
+  const guarda = { ler: async (a: string) => arquivos[a], guardarCopia: async () => "", salvar: async (a: string, t: string) => void (arquivos[a] = t) };
 
   const desenhar = async (extra: Partial<React.ComponentProps<typeof TelaBiblioteca>> = {}, trabalhos = osTrabalhos) => {
     await act(async () =>

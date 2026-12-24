@@ -23,6 +23,12 @@ export type DadosDoAviso = {
   /** Chamado quando o aviso sai da tela (o ✕, os 8 s, uma ação ou um aviso novo no lugar), mas não quando quem o mostrou
    *  o tira. Quem guarda o que o aviso diz (a tela do trabalho, R6a) fica sabendo que ele saiu. */
   aoSumir?: () => void;
+  /** As ações deste aviso não dependem do trabalho aberto: ele continua na tela quando a pessoa sai do trabalho (R17a). Os
+   *  outros avisos com ações mostrados por um trabalho saem com ele (`tirarOsAvisosDesde`). */
+  ficaAoSair?: true;
+  /** As ações mexem nestes arquivos direto no disco: abrir um deles tira o aviso (R17a), porque o trabalho aberto gravaria por
+   *  cima do que elas fizessem. */
+  ateAbrir?: readonly string[];
 };
 
 type Props = DadosDoAviso & {
@@ -162,6 +168,19 @@ function dispensar(numero: number, avisarQuemMostrou = true) {
     mudou();
   }
 }
+
+/** Quantos avisos já houve: quem vai mostrar os seus guarda este número, para `tirarOsAvisosDesde`. */
+export const contagemDosAvisos = (): number => contador;
+
+function tirarOsAvisos(quais: (a: NonNullable<Atual>) => boolean) {
+  for (const a of [esperando, atual]) if (a && quais(a)) dispensar(a.numero, false);
+}
+
+/** Tira os avisos com ações mostrados depois de `desde`: o trabalho deles saiu da tela, e a ação mexeria nele (R17a). */
+export const tirarOsAvisosDesde = (desde: number): void => tirarOsAvisos((a) => a.numero > desde && !!a.acoes?.length && !a.ficaAoSair);
+
+/** O trabalho deste arquivo vai abrir: sai o aviso cuja ação mexeria nele por fora. */
+export const tirarOsAvisosDoArquivo = (arquivo: string): void => tirarOsAvisos((a) => !!a.ateAbrir?.includes(arquivo));
 
 /** Há um aviso na tela agora? */
 export const haAvisoNaTela = (): boolean => atual !== null;

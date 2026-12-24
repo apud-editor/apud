@@ -74,7 +74,7 @@ describe("destravar as obras pela tela Trabalhos, sem abrir", () => {
     const p = await prepararODestravar(guarda, loja, "t.apud");
     expect(p.linhas.map((l) => l.obra)).toEqual(["silva2019"]);
     expect(p.outras).toBe(0);
-    const juntadas = await destravarSemAbrir(guarda, loja, "t.apud", p.trabalho, { silva2019: "atualizar" }, DEPOIS);
+    const juntadas = await destravarSemAbrir(guarda, loja, "t.apud", p, { silva2019: "atualizar" }, DEPOIS);
     expect(juntadas).toBe(0);
     const t = lido();
     expect(t.documento.obrasTravadasEm).toBeUndefined();
@@ -90,7 +90,7 @@ describe("destravar as obras pela tela Trabalhos, sem abrir", () => {
     const antes = d.texto;
     const loja = lojaCom(b);
     const p = await prepararODestravar(guarda, loja, "t.apud");
-    const juntadas = await destravarSemAbrir(guarda, loja, "t.apud", p.trabalho, {}, DEPOIS);
+    const juntadas = await destravarSemAbrir(guarda, loja, "t.apud", p, {}, DEPOIS);
     expect(juntadas).toBe(1);
     expect(d.copias).toEqual([antes]);
     const t = lido();

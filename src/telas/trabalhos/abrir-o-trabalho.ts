@@ -6,7 +6,7 @@ import { armazenamento } from "../../arquivos/armazenamento";
 import { lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../../arquivos/formato";
 import { bibliotecaDaPessoa, ligarAoAbrirComAsJuntadas } from "../../biblioteca/guardada";
 import { modeloEmbutidoSeHouver } from "../../modelos/embutidos";
-import { avisar } from "../../pecas/Aviso";
+import { avisar, tirarOsAvisosDoArquivo } from "../../pecas/Aviso";
 import { lojaDeModelos } from "../modelos-disponiveis";
 import { modeloAoAbrir, type TrabalhoAoAbrir } from "../modelo-ao-abrir";
 import { lembrarAberto } from "./lembrancas";
@@ -16,14 +16,17 @@ import { comecouAAbrir } from "./trabalho-aberto";
 /** Quem recebe o trabalho aberto (a assinatura do `aoAbrir` do Painel). */
 export type AoAbrirOTrabalho = (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], convertidoDaVersao?: number) => void;
 
-/** Abre o trabalho do arquivo; o que der errado vira aviso de erro, e o arquivo não muda. */
-export async function abrirOTrabalho(arquivo: string, aoAbrir: AoAbrirOTrabalho): Promise<boolean> {
+/**
+ * Abre o trabalho do arquivo; o que der errado vira aviso de erro, e o arquivo não muda. `antesDeTrocar`: com outro trabalho
+ * na tela, grava o que a pessoa escreveu nele enquanto este era lido (R17a); falso desiste de abrir.
+ */
+export async function abrirOTrabalho(arquivo: string, aoAbrir: AoAbrirOTrabalho, antesDeTrocar?: () => Promise<boolean>): Promise<boolean> {
   // No meio de uma troca de nome, o arquivo pedido pode ser outro daqui a pouco (R14d).
   await semTrocaDeNome();
   const naoAbriu = comecouAAbrir();
   let abriu = false;
   try {
-    const r = lerArquivoSemDerrubar(await armazenamento.ler(arquivo));
+    const r = lerArquivoSemDerrubar(await armazenamento.ler(arquivo, true));
     if (!r.ok) {
       avisar({ texto: `Não consegui abrir ${arquivo}: ${r.erro}. O arquivo não foi alterado.`, erro: true });
       return false;
@@ -37,7 +40,9 @@ export async function abrirOTrabalho(arquivo: string, aoAbrir: AoAbrirOTrabalho)
     // Um arquivo de versão antiga foi convertido agora, ou o texto mudou por uma juntada: a primeira gravação guarda
     // antes uma cópia dele (R0c-4, B-M4; R6j, caso c), e a juntada é gravada logo.
     const convertido = r.versaoDoArquivo < VERSAO_DO_ARQUIVO || juntadas ? r.versaoDoArquivo : undefined;
+    if (antesDeTrocar && !(await antesDeTrocar())) return false;
     lembrarAberto(arquivo);
+    tirarOsAvisosDoArquivo(arquivo);
     aoAbrir(arquivo, trabalho, false, ao.atualizado || juntadas > 0, "aPerguntar" in ao ? ao.aPerguntar : undefined, convertido);
     abriu = true;
     if (juntadas) avisar({ texto: juntadas === 1 ? "Uma obra juntada na Biblioteca virou uma só também neste trabalho." : `${juntadas} obras juntadas na Biblioteca viraram uma só também neste trabalho.` });

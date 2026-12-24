@@ -89,8 +89,11 @@ export function escreverBiblioteca(b: Biblioteca): string {
   );
 }
 
-/** `versaoDoArquivo`: a versão em que o arquivo estava escrito (abaixo da de hoje, ele é convertido na próxima gravação). */
-export type LeituraDaBiblioteca = { ok: true; biblioteca: Biblioteca; versaoDoArquivo: number } | { ok: false; erro: string };
+/**
+ * `versaoDoArquivo`: a versão em que o arquivo estava escrito (abaixo da de hoje, ele é convertido na próxima gravação).
+ * `maisNova`: o arquivo está em ordem, e é este programa que não o conhece.
+ */
+export type LeituraDaBiblioteca = { ok: true; biblioteca: Biblioteca; versaoDoArquivo: number } | { ok: false; erro: string; maisNova?: true };
 
 const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const inteiroPositivo = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 1;
@@ -132,7 +135,7 @@ export function lerBiblioteca(texto: string): LeituraDaBiblioteca {
   }
   if (!objeto(dados) || dados.formato !== "apud-biblioteca") return { ok: false, erro: "o arquivo não é uma biblioteca do Apud Editor" };
   if (!inteiroPositivo(dados.versao)) return { ok: false, erro: "falta a versão do arquivo da biblioteca" };
-  if (dados.versao > VERSAO_DA_BIBLIOTECA) return { ok: false, erro: "a biblioteca foi gravada por uma versão mais nova do Apud Editor. Atualize o programa para usá-la" };
+  if (dados.versao > VERSAO_DA_BIBLIOTECA) return { ok: false, erro: "a biblioteca foi gravada por uma versão mais nova do Apud Editor. Atualize o programa para usá-la", maisNova: true };
   if (!Array.isArray(dados.obras)) return { ok: false, erro: "falta a lista de obras da biblioteca" };
   if (dados.trabalhosLidos !== undefined && dados.trabalhosLidos !== true) return { ok: false, erro: "o arquivo da biblioteca está estragado" };
   const obras: ObraDaBiblioteca[] = [];

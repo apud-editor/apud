@@ -4,7 +4,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApagarDepois } from "../telas/trabalhos/apagar-depois";
 import { registrarAntesDeSair, registrarAvisoAoSair } from "../telas/sair";
-import { gravarAntesDeAtualizar, oQueImpede, pararATela, registrarImpedimento } from "./antes-de-fechar";
+import { gravarAntesDeAtualizar, oQueImpede, pararATela } from "./antes-de-fechar";
+import { registrarImpedimento } from "../telas/o-que-se-perderia";
 import { emAndamento, esperarOQueAnda } from "./em-andamento";
 import { esquecerOsRascunhosDasObras, guardarORascunho } from "../telas/obras/rascunho-da-obra";
 

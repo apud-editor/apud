@@ -4,12 +4,12 @@
 // gravado de volta: é uma ação pedida pela pessoa (como "Travar as obras" no ⋯ do trabalho); nada se perde, porque só
 // entram obras.
 
-import { escreverConferido, lerArquivoSemDerrubar } from "../../arquivos/formato";
+import { escreverConferido, lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO } from "../../arquivos/formato";
 import type { Armazenamento } from "../../arquivos/armazenamento";
 import type { ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { paraOTrabalhoDasTrazidas } from "../../trazer/biblioteca";
 
-type Guarda = Pick<Armazenamento, "ler" | "salvar">;
+type Guarda = Pick<Armazenamento, "ler" | "salvar" | "guardarCopia">;
 
 /** Quantas obras entraram e quantas o trabalho já tinha. */
 export interface Adicionadas {
@@ -22,6 +22,8 @@ export async function adicionarAoTrabalho(guarda: Guarda, arquivo: string, obras
   if (!r.ok) throw new Error(r.erro);
   const t = r.trabalho;
   const entram = paraOTrabalhoDasTrazidas(obras, t.documento.referencias, novoId);
+  // Gravar converte um arquivo de versão antiga: uma cópia dele vai antes (R17a).
+  if (entram.length && r.versaoDoArquivo < VERSAO_DO_ARQUIVO) await guarda.guardarCopia(arquivo, r.versaoDoArquivo);
   if (entram.length) await guarda.salvar(arquivo, escreverConferido({ ...t, documento: { ...t.documento, referencias: [...t.documento.referencias, ...entram] } }));
   return { entraram: entram.length, jaTinha: obras.length - entram.length };
 }

@@ -12,6 +12,9 @@
 // - Uma gravação que falha fica guardada na memória e é tentada de novo na
 //   próxima mudança, e ao fechar o Apud (gravarAoSair; R0c-4, B-D5): se ainda
 //   não der, fechar avisa, como o trabalho.
+// - Se o arquivo mudou por fora com o programa aberto (o OneDrive trouxe a biblioteca de outro computador; R17a), a
+//   gravação não passa por cima: as duas são juntadas (juntar-de-fora.ts), e o resultado é gravado. O de fora vai antes
+//   para as cópias de segurança.
 
 import { guardaDaBiblioteca, type GuardaDaBiblioteca } from "../arquivos/armazenamento";
 import type { Trabalho } from "../arquivos/formato";
@@ -20,6 +23,7 @@ import { ligarAsObrasDoTrabalhoNovo } from "../trazer/biblioteca";
 import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "./arquivo";
 import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type TrabalhoParaABiblioteca } from "./biblioteca";
 import { trocarObrasNoDocumento } from "./trocar-obras";
+import { juntarAsBibliotecas } from "./juntar-de-fora";
 import { receberObrasColadas, tirarAsObrasColadas, type ObrasRecebidas } from "./levar-ao-colar";
 
 /**
@@ -77,9 +81,39 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
   let fila: Promise<void> = Promise.resolve();
   let agendada = false;
   let erro: string | null = null;
+  /** A última biblioteca que era igual aqui e no arquivo (R17a): é a partir dela que se sabe quem mudou o quê. */
+  let noArquivo: Biblioteca | null = null;
   const ouvintes = new Set<(b: Biblioteca) => void>();
   const avisar = (b: Biblioteca) => {
     for (const o of ouvintes) o(b);
+  };
+
+  const gravarOuJuntar = async () => {
+    for (let vez = 0; vez < 5 && estado?.tipo === "pronta"; vez++) {
+      // O texto é montado na hora de gravar: sempre a biblioteca mais recente.
+      const { biblioteca } = estado;
+      const deFora = await guarda.salvar(escreverBiblioteca(biblioteca), diaDeHoje());
+      if (typeof deFora !== "string") {
+        noArquivo = biblioteca;
+        return;
+      }
+      const lida = lerBiblioteca(deFora);
+      if (!lida.ok) {
+        // De um programa mais novo, em outro computador: este não a conhece, e gravar por cima perderia o que ela tem.
+        if (lida.maisNova) {
+          estado = { tipo: "indisponivel", erro: lida.erro };
+          avisar(biblioteca);
+          throw new Error(lida.erro);
+        }
+        // Estragada: a daqui está inteira, e a de fora já está nas cópias. Grava na próxima volta.
+        continue;
+      }
+      const juntas = juntarAsBibliotecas(noArquivo, estado.biblioteca, lida.biblioteca);
+      noArquivo = lida.biblioteca;
+      estado = { tipo: "pronta", biblioteca: juntas };
+      avisar(juntas);
+    }
+    if (estado?.tipo === "pronta") throw new Error("a biblioteca está mudando fora do programa sem parar");
   };
 
   const gravar = () => {
@@ -90,8 +124,7 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
       if (estado?.tipo !== "pronta") return;
       const antes = erro;
       try {
-        // O texto é montado na hora de gravar: sempre a biblioteca mais recente.
-        await guarda.salvar(escreverBiblioteca(estado.biblioteca));
+        await gravarOuJuntar();
         erro = null;
       } catch (e) {
         erro = e instanceof Error ? e.message : String(e);
@@ -113,6 +146,7 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
           if (lida.versaoDoArquivo < VERSAO_DA_BIBLIOTECA && (await guarda.noLugarDeAntes?.())) {
             return (estado = { tipo: "indisponivel", erro: ERRO_DA_BIBLIOTECA_NO_LUGAR_DE_ANTES, esperaAMudanca: true });
           }
+          noArquivo = lida.biblioteca;
           return (estado = { tipo: "pronta", biblioteca: lida.biblioteca });
         } catch (e) {
           return (estado = { tipo: "indisponivel", erro: `não consegui abrir a biblioteca: ${e instanceof Error ? e.message : String(e)}` });
@@ -171,6 +205,12 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
 export const bibliotecaDaPessoa: LojaDaBiblioteca = criarLojaDaBiblioteca(guardaDaBiblioteca);
 
 const agoraEmTexto = () => new Date().toISOString();
+
+/** "2026-12-24", no relógio da pessoa. */
+const diaDeHoje = () => {
+  const d = new Date();
+  return `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 /**
  * A primeira abertura do Apud com a biblioteca (escolha do Francisco): as obras

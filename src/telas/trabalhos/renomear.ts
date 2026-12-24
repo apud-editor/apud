@@ -314,6 +314,7 @@ export function avisarQueSubstituiu(s: Substituido, nome: string, apagar: Apagar
   let desfeito = false;
   const tirar = avisar({
     texto: `Renomeado para ${nomeEntreAspas(nome)}. O outro foi para a Lixeira do Windows.`,
+    ficaAoSair: true,
     acoes: [
       {
         rotulo: "Desfazer",

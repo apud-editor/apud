@@ -21,7 +21,7 @@ describe("Adicionar a um trabalho (M-48)", () => {
     }
     const trabalho: Trabalho = { nome: "Artigo", modelo: modeloEmbutido("ABNT")!, ajustes: {}, criadoEm: T, modificadoEm: T, documento: { ...documentoVazio(), referencias: [{ ...doOutro[0], id: "silva" }] } };
     let texto = escreverConferido(trabalho);
-    const guarda = { ler: async () => texto, salvar: async (_: string, t: string) => void (texto = t) };
+    const guarda = { ler: async () => texto, guardarCopia: async () => "", salvar: async (_: string, t: string) => void (texto = t) };
     const feito = await adicionarAoTrabalho(guarda, "Artigo.apud", b.obras);
     expect(feito).toEqual({ entraram: 2, jaTinha: 1 });
     const r = lerArquivoSemDerrubar(texto);
