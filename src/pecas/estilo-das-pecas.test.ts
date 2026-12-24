@@ -15,7 +15,7 @@ const arquivosDeEstilo = nomesDoIndice().filter((n) => n.startsWith("pecas-"));
 const estiloDasPecas = arquivosDeEstilo.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
 const galeriaCss = { nome: "src/pecas/galeria/galeria.css", css: readFileSync("src/pecas/galeria/galeria.css", "utf-8") };
 /** As telas refeitas na etapa 6, no fim do índice, depois das peças: valem as mesmas regras de cor, medida, variável e letra
- *  (CLAUDE.md, "A regra das variáveis"). Cada parte que refaz uma tela põe o arquivo dela aqui. */
+ *  (a ficha do sistema de design, seção 8, "Só as variáveis do sistema"). Cada parte que refaz uma tela põe o arquivo dela aqui. */
 const TELAS_REFEITAS = [
   "moldura.css",
   "texto-do-editor.css",
