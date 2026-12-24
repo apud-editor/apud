@@ -49,6 +49,7 @@ const TELAS_REFEITAS = [
   "afiliacoes.css",
   "anotacoes.css",
   "anotar-lendo.css",
+  "tela-que-quebrou.css",
   "movimentos.css",
   "area-de-clique.css",
 ];
