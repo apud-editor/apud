@@ -32,6 +32,6 @@ export function pararATela(): () => void {
   document.body.setAttribute("inert", "");
   return () => {
     document.body.removeAttribute("inert");
-    if (foco instanceof HTMLElement && document.contains(foco)) foco.focus();
+    if (foco instanceof HTMLElement && document.contains(foco)) foco.focus({ preventScroll: true });
   };
 }

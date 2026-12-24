@@ -37,7 +37,7 @@ describe("o número não cai sozinho na linha de baixo", () => {
 
   it("o estilo não deixa quebrar no espaço marcado, nem antes do número da nota", () => {
     const css = lerOEstilo();
-    expect(css).toMatch(/\.espaco-antes-da-chamada:has\(\+ :is\(\.chamada, \.nota-de-rodape\)\) \{\s*white-space: nowrap;/);
+    expect(css).toMatch(/\.espaco-antes-da-chamada:has\(\+ :is\(\.chamada, \.nota-de-rodape\)\) \{\s*white-space: pre;/);
     const nota = css.slice(css.indexOf(".texto .nota-de-rodape {"));
     expect(nota.slice(0, nota.indexOf("}"))).not.toMatch(/display:\s*inline-block/);
     expect(css).toMatch(/\.nota-de-rodape::before \{\s*content: "\\2060" counter\(nota-de-rodape\);/);

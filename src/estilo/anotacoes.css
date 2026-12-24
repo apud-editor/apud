@@ -854,10 +854,14 @@
   gap: var(--esp-12);
 }
 .an-coluna__linha > .ap-botao[data-variante="quieto"] {
+  flex-shrink: 1;
   min-width: 0;
   margin-left: calc(var(--esp-12) * -1);
   color: var(--texto);
   font-weight: 600;
+}
+.an-coluna__linha > .ap-botao > .ap-botao__texto {
+  min-width: 0;
 }
 .an-coluna__linha > .ap-botao[aria-expanded="true"] {
   background: var(--marcado);

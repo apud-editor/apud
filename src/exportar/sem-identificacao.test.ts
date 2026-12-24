@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import type { Documento } from "../documento/modelo";
-import { documentoParaMarkdownComLista } from "../markdown/com-lista";
+import { documentoParaMarkdownComLista, pacoteDoMarkdownComLista } from "../markdown/com-lista";
 import { documentoParaWordComLista } from "../word/com-lista";
+import { nomeDentroDoMarkdown } from "./exportar-trabalho";
 
 /** Cada dado que diz quem escreveu, com uma palavra que não existe em mais nenhum lugar do trabalho. */
 const QUEM = {
@@ -59,6 +60,14 @@ async function formatos(arquivo: string, semIdentificacao: boolean): Promise<Rec
 
 const achados = (partes: Record<string, string>, palavras: string[]) => Object.entries(partes).flatMap(([parte, texto]) => palavras.filter((p) => texto.includes(p)).map((p) => `${parte}: ${p}`));
 
+/** O .zip do Markdown (o .md, o .bib e as imagens), com os nomes de arquivo como o programa os dá. */
+async function zipDoMarkdown(arquivo: string, semIdentificacao: boolean): Promise<Record<string, string>> {
+  const { doc, norma } = trabalho(arquivo, semIdentificacao);
+  const pacote = await pacoteDoMarkdownComLista(doc, norma.modelo, { csl: norma.csl, nomeBase: nomeDentroDoMarkdown(doc, nomeDoTrabalho), citacoesComo: "pandoc" });
+  if (pacote.tipo !== "zip") throw new Error("o trabalho de prova tem imagens e obras");
+  return Object.fromEntries(Object.entries(unzipSync(pacote.bytes)).map(([caminho, bytes]) => [caminho, `${caminho}\n${/\.(md|bib)$/.test(caminho) ? strFromU8(bytes) : ""}`]));
+}
+
 describe("a versão sem identificação não leva os nomes em nenhum formato", () => {
   for (const arquivo of ["abnt.txt", "apa.txt"]) {
     it(`${arquivo}: nenhum arquivo de dentro tem os nomes`, async () => {
@@ -69,6 +78,15 @@ describe("a versão sem identificação não leva os nomes em nenhum formato", (
       expect(partes.md).toContain('title: "Um título de teste"');
       expect(partes["docx: docProps/core.xml"]).toContain("Um título de teste");
       expect(partes.pdfa).toContain('#set document(title: "Um título de teste');
+    });
+
+    it(`${arquivo}: os arquivos do Markdown não levam o nome do trabalho, que pode ter o da pessoa`, async () => {
+      const anonimo = await zipDoMarkdown(arquivo, true);
+      expect(achados(anonimo, PALAVRAS)).toEqual([]);
+      expect(Object.keys(anonimo).some((c) => /^Um título de teste.*\/Um título de teste.*\.bib$/.test(c))).toBe(true);
+      const comNomes = await zipDoMarkdown(arquivo, false);
+      expect(Object.keys(comNomes)).toContain(`${nomeDoTrabalho}/${nomeDoTrabalho}.bib`);
+      expect(comNomes[`${nomeDoTrabalho}/${nomeDoTrabalho}.md`]).toContain(`${nomeDoTrabalho}.bib`);
     });
 
     it(`${arquivo}: com identificação, os nomes continuam nas propriedades`, async () => {

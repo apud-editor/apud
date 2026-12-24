@@ -14,6 +14,7 @@ import { CampoDeTexto } from "../pecas/Campo";
 import { Interruptor } from "../pecas/Interruptor";
 import { avisar } from "../pecas/Aviso";
 import { registrarEsc } from "../pecas/camadas";
+import { voltarAoTexto } from "./voltar-ao-texto";
 import { andarNosAchados, contarOsDeFora, irParaOAchado, fraseDosDeFora, limparABusca, localizarAgora, podeTrocar, procurar, substituirTodos, substituirUm, type Achado } from "./localizar";
 
 export type ModoDoLocalizar = "barra" | "cartao";
@@ -186,7 +187,8 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
       editor.view.dispatch(editor.state.tr.setSelection(selecao).setMeta("addToHistory", false));
     }
     aoFechar();
-    if (!editor.isDestroyed) editor.commands.focus();
+    // Sem um achado, a folha fica onde está (R18a); com um, ela já está nele.
+    voltarAoTexto(editor);
   };
 
   fecharRef.current = fechar;

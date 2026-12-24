@@ -57,11 +57,14 @@ describe("o primeiro clique no texto fica com o navegador, e é ele que faz o co
     expect(undoDepth(editor.state)).toBe(0);
   });
 
-  it("os cliques seguintes são do editor, e o duplo clique não se divide entre os dois", () => {
+  it("os cliques seguintes são do editor, e o duplo e o triplo que começam no primeiro também", () => {
     expect(clicar(6)).toBe(true);
-    expect(clicar(6, { detail: 2 })).toBe(true);
+    const aqui = { clientX: onde, clientY: 0 };
+    expect(clicar(6, { ...aqui, detail: 2 })).toBe(false);
+    expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to)).toBe("errro");
+    expect(clicar(6, { ...aqui, detail: 3 })).toBe(false);
+    expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to)).toBe("Um errro antigo.");
     expect(clicar(9)).toBe(false);
-    expect(clicar(4, { detail: 2 })).toBe(false);
   });
 
   it("o clique que estende, o que cai onde o cursor já está e o que cai numa peça não contam", () => {

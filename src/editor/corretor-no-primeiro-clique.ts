@@ -36,25 +36,23 @@ export const CorretorNoPrimeiroClique = Extension.create({
   priority: 1,
   addProseMirrorPlugins() {
     let conferido = 0;
-    let doNavegador = false;
     return [
       new Plugin({
         key: new PluginKey("corretorNoPrimeiroClique"),
         props: {
           handleDOMEvents: {
             mousedown: (view, ev) => {
-              // O segundo clique de um duplo clique continua com quem ficou com o primeiro.
-              if (doNavegador && ev.detail > 1) return true;
-              doNavegador = false;
               const vez = vezEmQueOCorretorLigou();
               const lugar = !vez || conferido === vez ? null : lugarNoTexto(view, ev);
               if (lugar === null) return false;
               conferido = vez;
-              doNavegador = true;
               // O foco que o programa pôs não vale para o navegador: ele sai, e o clique o põe de novo.
               view.dom.blur();
               // Só depois, sem o foco: assim quem põe o cursor na tela é o clique, e é isso que faz o navegador conferir.
               view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, lugar)).setMeta("pointer", true));
+              // O duplo e o triplo clique que comecem por este continuam do ProseMirror (a palavra sem o espaço de depois, o
+              // parágrafo inteiro mesmo com uma citação no meio): ele só precisa saber que este foi o primeiro.
+              (view as unknown as { input: { lastClick: object } }).input.lastClick = { time: Date.now(), x: ev.clientX, y: ev.clientY, type: "singleClick", button: ev.button };
               return true;
             },
           },

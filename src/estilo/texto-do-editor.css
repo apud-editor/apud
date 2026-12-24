@@ -555,9 +555,11 @@ body.arrastando-bloco * {
   margin-left: -0.28em;
 }
 /* O número da citação e o da nota não caem sozinhos na linha de baixo (R18a): a linha não quebra no espaço de antes
-   (junto-da-palavra.ts) nem, sem espaço, entre a palavra e o número (o \2060 é um sinal invisível que junta os dois). */
+   (junto-da-palavra.ts) nem, sem espaço, entre a palavra e o número (o \2060 é um sinal invisível que junta os dois).
+   É `pre`, e não `nowrap`: com `nowrap` o navegador junta os espaços, e por isso escreve um espaço que não quebra (U+00A0)
+   no lugar do que a pessoa digita ali. */
 :is(.texto, .campo-da-nota) .espaco-antes-da-chamada:has(+ :is(.chamada, .nota-de-rodape)) {
-  white-space: nowrap;
+  white-space: pre;
 }
 :is(.texto, .campo-da-nota) .citacao.chamada::before {
   content: "\2060";
