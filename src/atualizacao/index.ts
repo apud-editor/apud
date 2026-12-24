@@ -22,9 +22,9 @@ export const meiosDeVerdade = (peca: PecaDeAtualizacao): MeiosDaAtualizacao => (
     const parar = [ouvirOsAvisos(f), ouvirExibicao(f)];
     return () => parar.forEach((p) => p());
   },
-  avisarQueHa: (atualizar) => avisar({ texto: "Há uma versão nova do Apud Editor", fica: true, acoes: [{ rotulo: "Atualizar", aoClicar: atualizar }] }),
+  avisarQueHa: (atualizar) => avisar({ texto: "Há uma versão nova do Apud Editor", fica: true, ficaAoSair: true, acoes: [{ rotulo: "Atualizar", aoClicar: atualizar }] }),
   avisarQueBaixa: () => avisar({ texto: "Baixando a versão nova", espera: true }),
-  avisarErro: (texto, tentar) => void avisar({ texto, erro: true, ...(tentar ? { acoes: [{ rotulo: "Atualizar", aoClicar: tentar }] } : {}) }),
+  avisarErro: (texto, tentar) => void avisar({ texto, erro: true, ficaAoSair: true, ...(tentar ? { acoes: [{ rotulo: "Atualizar", aoClicar: tentar }] } : {}) }),
 });
 
 function criar(): Atualizador | null {

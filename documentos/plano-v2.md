@@ -1300,6 +1300,16 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R16b | Substituída pela R16c; não será feita | – | – |
         | R16c, a marca no desenho do Francisco: **feita em 23/12/2026** (`documentos/estado/R16c.md`). **Com ela, a etapa 16 está feita** | O kit v5: a colmeia e o nome no desenho do Francisco, um mel só nos dois temas (`#ffb113`), o mel que corre pela linha antes de pingar (no mouse, na Prévia, no exportar e nas três janelas de espera) e os ícones do programa e do .apud. Nenhum formato muda e o PDF, o Word e o Markdown saem iguais | Opus | Sobre o `main` com a R15c (PR 280); pode rodar junto com outra parte da etapa 15 |
 
+      - **Etapa 17, as correções da revisão do código (24/12/2026).** A pedido do Francisco, o código inteiro foi revisado: 50 defeitos, 9 deles graves. Ele escolheu corrigir todos em cinco partes, em ordem, cada uma com o seu PR. Todo defeito ganha um teste. O modelo é o Opus.
+
+        | Parte | O que corrige | Defeitos |
+        | --- | --- | --- |
+        | R17a, os arquivos da pessoa: **feita em 24/12/2026** (`documentos/estado/R17a.md`) | Três pontos no nome; o que muda por fora (OneDrive); "Desfazer" fora de hora; fechar o programa; a tela que quebra | 1, 3, 7, 10 a 16, 45 a 49 |
+        | R17b, o editor | Copiar e colar entre trabalhos; Ctrl+Z depois de mudar o título; Localizar e substituir; arrastar e colar imagem | 2, 4, 17 a 20, 33, 34, 44 |
+        | R17c, PDF, Markdown e importar | Número repetido em apêndice e anexo; imagens de mesmo nome no Markdown; linhas de tabela do LibreOffice | 6, 8, 9, 31, 32, 39, 40 |
+        | R17d, obras e citações | A coluna que reabre com a obra de antes; BibTeX, RIS e Zotero; "s.d." na APA | 5, 21 a 27, 35 a 38 |
+        | R17e, modelos, anotações e publicação | "Voltar ao modelo"; exceções; a nota que se perde; publicar só com os testes verdes | 28 a 30, 41 a 43, 50 |
+
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

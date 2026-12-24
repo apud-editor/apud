@@ -32,6 +32,8 @@ export interface OpcoesDoSalvamento {
    * `TextoQueNaoAbre` (escreverConferido): nada é gravado (R0c-1).
    */
   conteudo: () => string;
+  /** O arquivo tinha mudado por fora (R17a): o daqui foi gravado, e o de fora está em `copia`. */
+  aoGuardarODeFora?: (copia: string) => void;
   /** Espera depois da última mudança, em milissegundos. */
   espera?: number;
   /** Espera para tentar de novo depois de um erro. */
@@ -47,6 +49,8 @@ export class SalvamentoAutomatico {
   private ouvintes = new Set<(s: SituacaoDoSalvamento) => void>();
   /** As gravações seguidas que falharam (R8b): volta a zero quando uma dá certo. */
   private falhas = 0;
+  /** A tela do trabalho saiu (R17a): o que chegar depois não é mais dele, e nada volta a gravar sozinho. */
+  private encerrado = false;
   situacao: SituacaoDoSalvamento = { tipo: "salvo", quando: null };
 
   constructor(private o: OpcoesDoSalvamento) {
@@ -73,6 +77,7 @@ export class SalvamentoAutomatico {
 
   /** Avisa que o texto mudou. */
   houveMudanca() {
+    if (this.encerrado) return;
     this.sujo = true;
     if (this.situacao.tipo !== "erro") this.mudar({ tipo: "pendente" });
     this.agendar(this.o.espera ?? 800);
@@ -80,6 +85,7 @@ export class SalvamentoAutomatico {
 
   private agendar(ms: number) {
     clearTimeout(this.relogio);
+    if (this.encerrado) return;
     // A gravação da pausa grava uma vez: uma mudança durante ela agenda outra pausa (a digitação continua).
     this.relogio = setTimeout(() => void this.enfileirar(() => this.gravar()).catch(() => {}), ms);
   }
@@ -118,8 +124,18 @@ export class SalvamentoAutomatico {
     return this.o.conteudo();
   }
 
-  /** Para o relógio (ao fechar o trabalho). Não descarta nada: chame salvarAgora antes. */
+  /** A tela do trabalho está de pé (no desenvolvimento, o React a monta duas vezes). */
+  comecar() {
+    this.encerrado = false;
+  }
+
+  /**
+   * Para de salvar (ao fechar o trabalho). Não descarta nada: chame salvarAgora antes. Depois disto, uma mudança que chegue
+   * (o "Desfazer" de um aviso, uma leitura demorada) não grava mais: o texto que ela tem é velho, e o arquivo pode já ser
+   * outro (R17a).
+   */
   encerrar() {
+    this.encerrado = true;
     clearTimeout(this.relogio);
     this.ouvintes.clear();
   }
@@ -137,7 +153,8 @@ export class SalvamentoAutomatico {
     this.sujo = false;
     this.mudar({ tipo: "salvando" });
     try {
-      await this.o.armazenamento.salvar(this.arquivoAtual, this.o.conteudo());
+      const deFora = await this.o.armazenamento.salvar(this.arquivoAtual, this.o.conteudo());
+      if (deFora) this.o.aoGuardarODeFora?.(deFora);
     } catch (e) {
       this.sujo = true;
       this.falhas++;
@@ -169,7 +186,7 @@ export function comCopiaAntesDeGravar(armazenamento: Armazenamento, versao: numb
         }
         guardada = true;
       }
-      await armazenamento.salvar(arquivo, conteudo);
+      return armazenamento.salvar(arquivo, conteudo);
     },
   });
 }

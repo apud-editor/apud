@@ -293,13 +293,14 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
       await travarSemAbrir(armazenamento, l.arquivo);
       avisar({
         texto: `As obras de ${nomeEntreAspas(nomeDaLinha(l))} ficaram travadas.`,
+        ateAbrir: [l.arquivo],
         acoes: [
           {
             rotulo: "Desfazer",
             aoClicar: () =>
               void fazer(async () => {
                 const d = await prepararODestravar(armazenamento, bibliotecaDaPessoa, l.arquivo);
-                await destravarSemAbrir(armazenamento, bibliotecaDaPessoa, l.arquivo, d.trabalho, {});
+                await destravarSemAbrir(armazenamento, bibliotecaDaPessoa, l.arquivo, d, {});
               }, "Não consegui desfazer"),
           },
         ],
@@ -309,7 +310,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   const terminarODestravar = async (arquivo: string, nome: string, d: DestravarSemAbrir, escolhas: Record<string, EscolhaAoDestravar>) => {
     setDestravando(null);
     await fazer(async () => {
-      const juntadas = await destravarSemAbrir(armazenamento, bibliotecaDaPessoa, arquivo, d.trabalho, escolhas);
+      const juntadas = await destravarSemAbrir(armazenamento, bibliotecaDaPessoa, arquivo, d, escolhas);
       const mais = juntadas ? (juntadas === 1 ? " Uma obra juntada na Biblioteca virou uma só também nele." : ` ${juntadas} obras juntadas na Biblioteca viraram uma só também nele.`) : "";
       avisar({ texto: `As obras de ${nomeEntreAspas(nome)} foram destravadas.${mais}` });
     }, "Não consegui destravar as obras");
@@ -370,6 +371,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
           : `${feitos.length} trabalhos foram para ${nomeEntreAspas(pasta)}.`;
     avisar({
       texto,
+      ateAbrir: feitos.map((f) => f.para),
       acoes: [
         {
           rotulo: "Desfazer",
@@ -480,6 +482,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
       setVezDoTrabalho(copia.arquivo);
       avisar({
         texto: `${nomeEntreAspas(copia.nome)} foi criado.`,
+        ateAbrir: [copia.arquivo],
         acoes: [{ rotulo: "Desfazer", aoClicar: () => void fazer(() => armazenamento.apagar(copia.arquivo), "Não consegui desfazer") }],
       });
     } catch (e) {
@@ -494,7 +497,15 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
     if (depois?.length) await moverPara(depois, criada);
   };
 
+  /** Os trabalhos da pasta que esperam o aviso sair para ir à Lixeira vão agora (R17a): depois, o caminho deles seria outro. */
+  const mandarOsApagadosDaPasta = async (pasta: string) => {
+    const naoForam: { arquivo: string; erro: string }[] = [];
+    for (const a of [...apagarDepois.escondidos()]) if (partesDoArquivo(a).pasta === pasta) naoForam.push(...(await apagarDepois.mandarJa(a)));
+    if (naoForam.length) avisar({ texto: `Não consegui mandar ${naoForam[0].arquivo} para a Lixeira: ${naoForam[0].erro}.`, erro: true });
+  };
+
   const renomearPasta = async (pasta: string, nome: string) => {
+    await mandarOsApagadosDaPasta(pasta);
     const nova = await armazenamento.renomearPasta(pasta, nomeLimpoDaPasta(nome));
     if (nova !== pasta) {
       await guarda.moverPreviasDaPasta(pasta, nova).catch(() => {});
@@ -511,6 +522,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   const apagarAPasta = async (pasta: string) => {
     setJanela(null);
     await fazer(async () => {
+      await mandarOsApagadosDaPasta(pasta);
       const dela = (await armazenamento.listar()).filter((a) => partesDoArquivo(a.arquivo).pasta === pasta);
       for (const a of dela) await moverUm(a.arquivo, null);
       await armazenamento.apagarPasta(pasta);

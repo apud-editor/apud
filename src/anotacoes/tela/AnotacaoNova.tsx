@@ -2,7 +2,7 @@
 // Shift+Enter quebra a linha. Na página do trabalho, o "@" traz uma anotação de uma obra.
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { registrarImpedimento } from "../../atualizacao/antes-de-fechar";
+import { registrarImpedimento } from "../../telas/o-que-se-perderia";
 import { Botao } from "../../pecas/Botao";
 import { Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { Teclas } from "../../pecas/Teclas";

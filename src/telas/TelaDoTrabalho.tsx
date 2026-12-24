@@ -23,14 +23,14 @@ import {
   type ObraSemCitacao,
   type Referencia,
 } from "../documento/modelo";
-import { avisar, type AcaoDoAviso } from "../pecas/Aviso";
+import { avisar, contagemDosAvisos, tirarOsAvisosDesde, type AcaoDoAviso } from "../pecas/Aviso";
 import { useDataDaEdicao } from "./data-da-edicao";
 import { useAvisoDoModeloMudou } from "./aviso-do-modelo-mudou";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import SeloDoModelo from "./moldura/SeloDoModelo";
 import { MarcaDeEstado } from "../pecas/Etiqueta";
 import { separarAEscolha } from "../trazer/texto/abrir";
-import { armazenamento, arquivosDeFora, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { armazenamento, arquivosDeFora, caminhoNaPasta, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { AvisoDeNaoSalvar, motivoDaFalha, type OQueFazerComOAviso } from "../arquivos/aviso-de-nao-salvar";
@@ -760,6 +760,26 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         // Um trabalho de versão antiga ganha uma cópia do arquivo de antes, antes da primeira gravação por cima (R0c-4).
         armazenamento: edicao ? semGravar(armazenamento) : convertidoDaVersao ? comCopiaAntesDeGravar(armazenamento, convertidoDaVersao) : armazenamento,
         arquivo,
+        aoGuardarODeFora: (copia) =>
+          avisar({
+            texto: "Este trabalho mudou fora do programa (em outro computador, por exemplo). Ficou o que está nesta tela, e a outra versão foi guardada nas cópias de segurança.",
+            fica: true,
+            ficaAoSair: true,
+            ...(rodandoNoPrograma
+              ? {
+                  acoes: [
+                    {
+                      rotulo: "Mostrar na pasta",
+                      aoClicar: () =>
+                        void armazenamento
+                          .pasta()
+                          .then((raiz) => armazenamento.mostrarArquivo(caminhoNaPasta(raiz, copia)))
+                          .catch((e: unknown) => avisar({ texto: `Não consegui mostrar o arquivo: ${(e as Error).message}.`, erro: true })),
+                    },
+                  ],
+                }
+              : {}),
+          }),
         // Lido de volta antes de gravar (R0c-1, A-M3): o que não abriria não vai por cima do arquivo.
         conteudo: () =>
           escreverConferido(
@@ -781,6 +801,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
 
   // O trabalho que não salva (R8b, linha 49): a primeira falha fica discreta, no pé; a terceira seguida mostra um aviso
   // que não some sozinho, com "Tentar agora" e "Salvar uma cópia em…". As contas moram em aviso-de-nao-salvar.ts.
+  const avisosAntes = useRef(contagemDosAvisos());
   const avisoDeNaoSalvar = useMemo(() => new AvisoDeNaoSalvar(), [salvamento]);
   const tirarOAvisoDeNaoSalvar = useRef<(() => void) | null>(null);
   /** Sobe a cada gravação que a pessoa pediu e deu certo (Ctrl+S): o ponto do "Salvo" pulsa de novo. */
@@ -862,6 +883,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   };
 
   useEffect(() => {
+    salvamento.comecar();
     const parar = salvamento.ouvir((s) => {
       setSituacao(s);
       // O texto não abriria de novo (R0c-1): tentar de novo sozinho não resolve, então a faixa diz por quê.
@@ -886,6 +908,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       desregistrar();
       pararDeAvisar();
       salvamento.encerrar();
+      // As ações dos avisos que este trabalho mostrou ("Desfazer") mexeriam num trabalho que não está mais na tela (R17a).
+      tirarOsAvisosDesde(avisosAntes.current);
       // Fora do trabalho, o aviso de que ele não salva não fica na tela.
       tirarOAvisoDeNaoSalvar.current?.();
       tirarOAvisoDeNaoSalvar.current = null;
@@ -1244,7 +1268,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       void lerOsTrabalhosDaPasta(listaDosTrabalhos).then(
         (trabalhos) => {
           const b = bibliotecaDaPessoa.atual();
-          const frase = b ? fraseDaCorrecao(outrosQueUsam(b, trabalhos, codigo, arquivo)) : null;
+          const frase = b ? fraseDaCorrecao(outrosQueUsam(b, trabalhos, codigo, salvamento.arquivo)) : null;
           if (frase) avisar({ texto: frase });
         },
         () => {},
@@ -1665,7 +1689,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   atenderPedidoRef.current = async (pedido) => {
     if (pedido.naPasta === salvamento.arquivo) return true;
     if (!(await salvarAntes())) return true;
-    await abrirOPedido(pedido, (outro) => abrirOTrabalho(outro, abrirOutro));
+    // Enquanto o outro é lido, a pessoa pode ter escrito mais: grava de novo logo antes de trocar.
+    await abrirOPedido(pedido, (outro) => abrirOTrabalho(outro, abrirOutro, salvarAntes));
     return true;
   };
   useEffect(() => (edicao || !aoAbrirOutro ? undefined : atenderPedidos((pedido) => atenderPedidoRef.current(pedido))), [edicao, aoAbrirOutro]);
@@ -1691,7 +1716,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       const copia = await fazerACopia(salvamento.arquivo);
       avisar({
         texto: `Cópia criada: ${nomeEntreAspas(copia.nome)}.`,
-        acoes: [{ rotulo: "Abrir", aoClicar: () => void salvarAntes().then((ok) => ok && abrirOTrabalho(copia.arquivo, abrirOutro)) }],
+        acoes: [{ rotulo: "Abrir", aoClicar: () => void salvarAntes().then((ok) => ok && abrirOTrabalho(copia.arquivo, abrirOutro, salvarAntes)) }],
       });
     } catch (e) {
       avisar({ texto: `Não consegui duplicar o trabalho: ${(e as Error).message}.`, erro: true });
@@ -1830,6 +1855,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           setProblema(`Não consegui salvar: ${(e as Error).message}.`);
           return;
         }
+        obraPelaMetade.aoSair();
         aoImportar(separada);
       },
       (e: unknown) => avisar({ texto: e instanceof Error ? e.message : "Não consegui abrir o arquivo.", erro: true }),
@@ -2065,7 +2091,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
                     aoAbrirAnotacoes: abrirAsAnotacoesDaObra,
                     biblioteca: {
                       loja: bibliotecaDaPessoa,
-                      arquivo,
+                      arquivo: salvamento.arquivo,
                       nome,
                       criadoEm: trabalho.criadoEm,
                       lerTrabalhos: () => lerOsTrabalhosDaPasta(listaDosTrabalhos),

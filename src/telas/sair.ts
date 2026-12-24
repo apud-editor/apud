@@ -3,12 +3,15 @@
 // Quando a pessoa fecha a janela, o Tauri avisa a interface e espera. Se a
 // gravação do trabalho, a da biblioteca ou a das anotações falhar, a janela não fecha: aparece
 // um aviso na tela aberta, e um segundo clique em fechar sai mesmo assim (a
-// pessoa decide). A biblioteca que não gravou antes (OneDrive segurando o
+// pessoa decide). O que só a pessoa pode salvar (um modelo, uma anotação nova; o-que-se-perderia.ts) também segura o
+// primeiro clique (R17a). A biblioteca que não gravou antes (OneDrive segurando o
 // arquivo, disco cheio) é tentada de novo ao fechar (R0c-4, B-D5).
 
 import { anotacoesDaPessoa, type LojaDasAnotacoes } from "../anotacoes/guardada";
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { bibliotecaDaPessoa, type LojaDaBiblioteca } from "../biblioteca/guardada";
+import { avisar as mostrarOAviso } from "../pecas/Aviso";
+import { oQueSePerderia } from "./o-que-se-perderia";
 import { apagarDepois, type ApagarDepois } from "./trabalhos/apagar-depois";
 
 /** Grava o trabalho aberto. Devolve nulo se deu certo, ou o motivo de não ter gravado. */
@@ -16,14 +19,24 @@ type AntesDeSair = () => Promise<string | null>;
 
 let atual: AntesDeSair | null = null;
 let avisar: ((mensagem: string) => void) | null = null;
-let jaAvisou = false;
+/**
+ * De que a pessoa foi avisada, e quando (ms). O segundo clique em fechar só vale perto do aviso (horas depois, é outro fechar) e
+ * para o que ele disse: um motivo novo é avisado também.
+ */
+let avisou: { em: number; de: readonly string[] } | null = null;
+export const VALE_O_AVISO_POR = 60_000;
 
 export function registrarAntesDeSair(f: AntesDeSair): () => void {
   atual = f;
-  jaAvisou = false;
+  avisou = null;
   return () => {
     if (atual === f) atual = null;
   };
+}
+
+/** Grava o trabalho aberto, se há um (a tela dele quebrou; BarreiraDeErro.tsx). Devolve o motivo de não ter gravado, ou nulo. */
+export async function gravarOTrabalhoAberto(): Promise<string | null> {
+  return atual ? atual() : null;
 }
 
 /** A tela aberta (o Painel ou o trabalho) mostra o aviso de quando não dá para fechar sem perder (R0c-4). */
@@ -80,12 +93,20 @@ export async function gravarTudo(loja: Pick<LojaDaBiblioteca, "gravarAoSair">, a
  * que falta. Se um deles não gravar, a tela aberta avisa, e a janela fica. Fechar de novo tenta mais uma vez
  * (a pessoa pode ter soltado o arquivo nesse meio-tempo) e sai mesmo assim.
  */
-export async function podeFechar(loja: LojaDaBiblioteca = bibliotecaDaPessoa, apagando: Pick<ApagarDepois, "mandarTudo"> = apagarDepois, dasAnotacoes: AnotacoesAoSair = anotacoesDaPessoa): Promise<boolean> {
+export async function podeFechar(loja: LojaDaBiblioteca = bibliotecaDaPessoa, apagando: Pick<ApagarDepois, "mandarTudo"> = apagarDepois, dasAnotacoes: AnotacoesAoSair = anotacoesDaPessoa, agora = Date.now()): Promise<boolean> {
   // Um trabalho apagado que não foi para a Lixeira continua na pasta: não segura o fechar.
   const { trabalho, biblioteca, anotacoes } = await gravarTudo(loja, apagando, dasAnotacoes);
-  if (jaAvisou || (!biblioteca && !trabalho && !anotacoes) || !avisar) return true;
-  jaAvisou = true;
-  avisar(avisoAoFechar(trabalho, biblioteca, anotacoes));
+  const naoGravou = !!(biblioteca || trabalho || anotacoes);
+  const perderia = oQueSePerderia();
+  const motivos = [trabalho && "trabalho", biblioteca && "biblioteca", anotacoes && "anotacoes", perderia].filter((m) => m !== null);
+  if (!motivos.length) return true;
+  const { em, de } = avisou ?? { em: -Infinity, de: [] };
+  if (agora - em < VALE_O_AVISO_POR && motivos.every((m) => de.includes(m))) return true;
+  const oQueFalta = perderia && `${perderia.charAt(0).toUpperCase()}${perderia.slice(1)}. `;
+  if (naoGravou && avisar) avisar(`${oQueFalta ?? ""}${avisoAoFechar(trabalho, biblioteca, anotacoes)}`);
+  else if (oQueFalta) mostrarOAviso({ texto: `${oQueFalta}Para sair mesmo assim, feche a janela de novo.`, erro: true });
+  else return true;
+  avisou = { em: agora, de: motivos };
   return false;
 }
 

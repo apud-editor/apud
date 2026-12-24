@@ -10,6 +10,7 @@ import { ligarAAtualizacao } from "./atualizacao";
 import { vigiarFechamento } from "./telas/sair";
 import { ligarOCtrlNDoPrograma, ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
 import { mudancaDe, ouvirOsNomes } from "./telas/trabalhos/renomear";
+import { BarreiraDeErro } from "./telas/BarreiraDeErro";
 import { useTema } from "./tema/useTema";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import { LugarDosAvisos } from "./pecas/Aviso";
@@ -28,7 +29,17 @@ type Tela =
 export default function App() {
   const [tela, porTela] = useState<Tela>({ tipo: "painel" });
   // Abrir um trabalho (ou o Editor de modelo) e voltar tem movimento (R14e).
-  const setTela = useCallback((nova: Tela) => trocarComTransicao("tela", () => porTela(nova)), []);
+  // Cada troca é uma tela nova, mesmo que o arquivo tenha o nome do que estava aberto (R17a): um trabalho renomeado deixa o
+  // nome livre para outro, e a tela do primeiro não pode servir ao segundo.
+  const [vez, setVez] = useState(0);
+  const setTela = useCallback(
+    (nova: Tela) =>
+      trocarComTransicao("tela", () => {
+        porTela(nova);
+        setVez((n) => n + 1);
+      }),
+    [],
+  );
   // O tema vale para o programa todo; o seletor fica no Painel e em Arquivo › Preferências do editor.
   const tema = useTema();
 
@@ -64,42 +75,43 @@ export default function App() {
     <>
       {/* Uma vez só, fora das telas: o programa abre sem a barra do Windows. */}
       <ControlesDaJanela />
-      {tela.tipo === "modelo" ? (
-        <EditorDeModelo alvo={tela.alvo} aoVoltar={() => setTela({ tipo: "painel", aba: "modelos" })} temaEscolhido={tema.escolha} aoEscolherTema={tema.escolher} />
-      ) : tela.tipo === "trabalho" ? (
-        <TelaDoTrabalho
-          key={tela.arquivo}
-          arquivo={tela.arquivo}
-          trabalho={tela.trabalho}
-          novo={tela.novo}
-          atualizadoAoAbrir={tela.atualizado}
-          perguntaDoModelo={tela.aPerguntar}
-          convertidoDaVersao={tela.convertidoDaVersao}
-          aoVoltar={(deOndeVeio) => setTela({ tipo: "painel", deOndeVeio })}
-          aoAbrirABiblioteca={(arquivo, nome) => setTela({ tipo: "painel", aba: "biblioteca", voltarA: { arquivo, nome }, deOndeVeio: arquivo })}
-          aoAbrirAPagina={(pagina, arquivo) => setTela({ tipo: "painel", aba: "anotacoes", pagina, deOndeVeio: arquivo })}
-          aoAbrirOutro={(arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao) =>
-            setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao })
-          }
-          aoImportar={(deFora) => setTela({ tipo: "painel", deFora })}
-          temaEscolhido={tema.escolha}
-          aoEscolherTema={tema.escolher}
-        />
-      ) : (
-        <Painel
-          aoAbrir={(arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao) =>
-            setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao })
-          }
-          temaEscolhido={tema.escolha}
-          aoEscolherTema={tema.escolher}
-          aoEditarModelo={(alvo) => setTela({ tipo: "modelo", alvo })}
-          abaInicial={tela.aba}
-          trabalhoDeOndeVeio={tela.deOndeVeio}
-          {...(tela.voltarA ? { bibliotecaVoltarA: tela.voltarA } : {})}
-          {...(tela.pagina ? { paginaInicial: tela.pagina } : {})}
-          {...(tela.deFora ? { arquivoDeForaInicial: tela.deFora } : {})}
-        />
-      )}
+      <BarreiraDeErro key={vez} aoVoltar={() => setTela({ tipo: "painel" })}>
+        {tela.tipo === "modelo" ? (
+          <EditorDeModelo alvo={tela.alvo} aoVoltar={() => setTela({ tipo: "painel", aba: "modelos" })} temaEscolhido={tema.escolha} aoEscolherTema={tema.escolher} />
+        ) : tela.tipo === "trabalho" ? (
+          <TelaDoTrabalho
+            arquivo={tela.arquivo}
+            trabalho={tela.trabalho}
+            novo={tela.novo}
+            atualizadoAoAbrir={tela.atualizado}
+            perguntaDoModelo={tela.aPerguntar}
+            convertidoDaVersao={tela.convertidoDaVersao}
+            aoVoltar={(deOndeVeio) => setTela({ tipo: "painel", deOndeVeio })}
+            aoAbrirABiblioteca={(arquivo, nome) => setTela({ tipo: "painel", aba: "biblioteca", voltarA: { arquivo, nome }, deOndeVeio: arquivo })}
+            aoAbrirAPagina={(pagina, arquivo) => setTela({ tipo: "painel", aba: "anotacoes", pagina, deOndeVeio: arquivo })}
+            aoAbrirOutro={(arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao) =>
+              setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao })
+            }
+            aoImportar={(deFora) => setTela({ tipo: "painel", deFora })}
+            temaEscolhido={tema.escolha}
+            aoEscolherTema={tema.escolher}
+          />
+        ) : (
+          <Painel
+            aoAbrir={(arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao) =>
+              setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar, convertidoDaVersao })
+            }
+            temaEscolhido={tema.escolha}
+            aoEscolherTema={tema.escolher}
+            aoEditarModelo={(alvo) => setTela({ tipo: "modelo", alvo })}
+            abaInicial={tela.aba}
+            trabalhoDeOndeVeio={tela.deOndeVeio}
+            {...(tela.voltarA ? { bibliotecaVoltarA: tela.voltarA } : {})}
+            {...(tela.pagina ? { paginaInicial: tela.pagina } : {})}
+            {...(tela.deFora ? { arquivoDeForaInicial: tela.deFora } : {})}
+          />
+        )}
+      </BarreiraDeErro>
       {/* Os avisos do programa (R6a; M-55): um lugar só, perto da raiz, para todas as telas. */}
       <LugarDosAvisos />
       {/* A dica do mouse de todas as telas (R6n-2): um ouvinte só, para tudo o que leva `data-dica`. */}

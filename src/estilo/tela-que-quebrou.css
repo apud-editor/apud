@@ -1,0 +1,17 @@
+/* A tela que quebrou (R17a, src/telas/BarreiraDeErro.tsx): o vazio de sempre no meio da janela, com a volta aos trabalhos. */
+.tela-que-quebrou {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-12);
+  padding: var(--esp-24);
+  text-align: center;
+}
+.tela-que-quebrou__motivo {
+  margin: 0;
+  max-width: 480px;
+  color: var(--texto-2);
+  font-size: var(--letra-base);
+}

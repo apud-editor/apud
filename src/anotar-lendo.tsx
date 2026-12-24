@@ -6,6 +6,7 @@
 import ReactDOM from "react-dom/client";
 import { abrirOCanal, noPrograma } from "./anotacoes/lendo/canal";
 import { janelaDoNavegador, janelaDoPrograma } from "./anotacoes/lendo/janela";
+import { BarreiraDoPopUp } from "./anotacoes/lendo/BarreiraDoPopUp";
 import { PopUp } from "./anotacoes/lendo/PopUp";
 import { DicasDoApp } from "./pecas/DicaDoMouse";
 import { acompanharAOutraJanela, aplicarAparenciaInicial } from "./tema/entre-janelas";
@@ -26,7 +27,9 @@ const janela = noPrograma() ? janelaDoPrograma() : janelaDoNavegador();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <>
-    <PopUp canal={canal} janela={janela} />
+    <BarreiraDoPopUp>
+      <PopUp canal={canal} janela={janela} />
+    </BarreiraDoPopUp>
     <DicasDoApp />
   </>,
 );

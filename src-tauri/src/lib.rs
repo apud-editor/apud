@@ -9,7 +9,7 @@ mod anotar_lendo;
 mod atualizacao;
 mod recorte;
 
-use apud_arquivos::{copiar_a_biblioteca as copiar_o_arquivo_da_biblioteca, AGravar, Anotacoes, Lote, ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas, pode_chamar, JANELA_PRINCIPAL};
+use apud_arquivos::{ArquivoDaBiblioteca, UmaVezAberto, copiar_a_biblioteca as copiar_o_arquivo_da_biblioteca, AGravar, Anotacoes, Lote, ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas, pode_chamar, JANELA_PRINCIPAL};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ struct Estado {
     escolha: Option<PathBuf>,
     /// As pastas e o arquivo da biblioteca, abertos na fila, depois da mudança dos arquivos de antes (R3g-3); abertos
     /// de novo depois de uma troca da pasta.
-    lugares: RwLock<Option<Arc<Abertos>>>,
+    lugares: UmaVezAberto<Abertos>,
     /// Um pedido de arquivo por vez (R0c-12): os comandos rodam fora do fio da janela e podem chegar juntos.
     fila: Fila,
     /// O último arquivo exportado (o PDF ou o Word), para o botão "Abrir".
@@ -49,7 +49,7 @@ struct Abertos {
     /// Os modelos da pessoa: Documentos\Apud\Arquivos do Apud\Modelos (até a R3g-3, Documentos\Apud\Modelos).
     modelos: Result<Pasta, String>,
     /// A biblioteca de referências da pessoa: Documentos\Apud\Arquivos do Apud\Biblioteca.apudbiblioteca.
-    biblioteca: Result<PathBuf, String>,
+    biblioteca: Result<ArquivoDaBiblioteca, String>,
     /// A mudança da R3g-3 não terminou, e a biblioteca está no lugar de antes (Documentos\Apud): a conversão dela (R3g-2)
     /// não grava ali.
     biblioteca_no_lugar_de_antes: bool,
@@ -83,7 +83,7 @@ fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
         modelos: dos_arquivos.clone().and_then(|l| Pasta::abrir_modelos(&l.modelos)),
         biblioteca_no_lugar_de_antes: matches!(dos_arquivos.as_ref().map(|l| &l.mudanca), Ok(Mudanca::Pendente(_))),
         copias: dos_arquivos.as_ref().ok().map(|l| l.copias.clone()),
-        biblioteca: dos_arquivos.map(|l| l.biblioteca.clone()),
+        biblioteca: dos_arquivos.map(|l| ArquivoDaBiblioteca::em(&l.biblioteca)),
         pasta: pasta.map(|p| match &lugares {
             Ok(l) => p.com_os_lugares(l),
             Err(_) => p,
@@ -95,12 +95,9 @@ impl Estado {
     /// Os lugares, abertos no primeiro pedido. Só dentro da fila: a mudança dos arquivos de antes não pode correr junto
     /// com uma gravação.
     fn abertos(&self) -> Arc<Abertos> {
-        if let Some(a) = self.lugares.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
-            return a.clone();
-        }
-        let a = Arc::new(abrir_os_lugares(&self.raiz()));
-        *self.lugares.write().unwrap_or_else(|e| e.into_inner()) = Some(a.clone());
-        a
+        // A pasta que não abriu (o OneDrive ainda não respondia, um disco externo que chegou depois) é tentada de novo no
+        // próximo pedido (R17a): antes, o erro valia até fechar o programa.
+        self.lugares.ou_abrir(|| abrir_os_lugares(&self.raiz()), |a| a.pasta.is_ok())
     }
 
     /// A pasta dos trabalhos de agora.
@@ -129,7 +126,7 @@ impl Estado {
         self.fila.na_vez(|| f(self.abertos().anotacoes.as_ref().ok_or_else(|| format!("a pasta “{PASTA_DO_APUD}” não está disponível"))?))
     }
 
-    fn usar_biblioteca<T>(&self, f: impl FnOnce(&PathBuf) -> Result<T, String>) -> Result<T, String> {
+    fn usar_biblioteca<T>(&self, f: impl FnOnce(&ArquivoDaBiblioteca) -> Result<T, String>) -> Result<T, String> {
         self.fila.na_vez(|| f(self.abertos().biblioteca.as_ref().map_err(|e| e.clone())?))
     }
 }
@@ -208,10 +205,11 @@ async fn listar_trabalhos(app: AppHandle) -> Result<Vec<TrabalhoListado>, String
     .await
 }
 
-/// O texto do trabalho, em bytes (R0c-12): a tela o decodifica, sem passar por um JSON.
+/// O texto do trabalho, em bytes (R0c-12): a tela o decodifica, sem passar por um JSON. `abrindo`: a leitura de onde as
+/// próximas gravações partem (R17a).
 #[tauri::command]
-async fn ler_trabalho(app: AppHandle, arquivo: String) -> Result<Response, String> {
-    no_fundo(move || estado(&app).usar(|p| p.ler(&arquivo)).map(|t| Response::new(t.into_bytes()))).await
+async fn ler_trabalho(app: AppHandle, arquivo: String, abrindo: Option<bool>) -> Result<Response, String> {
+    no_fundo(move || estado(&app).usar(|p| if abrindo == Some(true) { p.ler_para_abrir(&arquivo) } else { p.ler(&arquivo) }).map(|t| Response::new(t.into_bytes()))).await
 }
 
 #[tauri::command]
@@ -247,8 +245,9 @@ async fn mover_trabalho(app: AppHandle, arquivo: String, pasta: Option<String>) 
 }
 
 /// Grava o trabalho. O texto chega em bytes, e o nome do arquivo no cabeçalho "arquivo" (R0c-12).
+/// Se ele mudou por fora desde que foi aberto, devolve onde ficou a cópia do de fora (R17a).
 #[tauri::command]
-async fn salvar_trabalho(app: AppHandle, request: Request<'_>) -> Result<(), String> {
+async fn salvar_trabalho(app: AppHandle, request: Request<'_>) -> Result<Option<String>, String> {
     let (texto, arquivo) = texto_e_arquivo(&request, "o texto do trabalho")?;
     no_fundo(move || estado(&app).usar(|p| p.salvar_bytes(&arquivo, &texto))).await
 }
@@ -295,7 +294,7 @@ async fn criar_modelo(app: AppHandle, nome: String, conteudo: String) -> Result<
 
 #[tauri::command]
 async fn salvar_modelo(app: AppHandle, arquivo: String, conteudo: String) -> Result<(), String> {
-    no_fundo(move || estado(&app).usar_modelos(|p| p.salvar(&arquivo, &conteudo))).await
+    no_fundo(move || estado(&app).usar_modelos(|p| p.salvar(&arquivo, &conteudo).map(|_| ()))).await
 }
 
 #[tauri::command]
@@ -314,13 +313,22 @@ async fn apagar_modelo(app: AppHandle, arquivo: String) -> Result<(), String> {
 /// O texto da biblioteca, ou nada quando ela ainda não existe.
 #[tauri::command]
 async fn ler_biblioteca(app: AppHandle) -> Result<Option<String>, String> {
-    no_fundo(move || estado(&app).usar_biblioteca(|c| ler_arquivo_da_biblioteca(c))).await
+    no_fundo(move || estado(&app).usar_biblioteca(|b| b.ler())).await
 }
 
-/// Grava a biblioteca inteira, sem risco de deixá-la pela metade.
+/// Grava a biblioteca inteira, sem risco de deixá-la pela metade. Se ela mudou por fora (o OneDrive trouxe a de outro
+/// computador; R17a), não grava: guarda uma cópia e devolve o texto dela, para a interface juntar as duas.
 #[tauri::command]
-async fn salvar_biblioteca(app: AppHandle, conteudo: String) -> Result<(), String> {
-    no_fundo(move || estado(&app).usar_biblioteca(|c| salvar_arquivo_da_biblioteca(c, &conteudo))).await
+async fn salvar_biblioteca(app: AppHandle, conteudo: String, dia: String) -> Result<Option<String>, String> {
+    no_fundo(move || {
+        let e = estado(&app);
+        e.fila.na_vez(|| {
+            let a = e.abertos();
+            let copias = a.copias.as_ref().ok_or_else(|| format!("a pasta “{PASTA_DO_APUD}” não está disponível"))?;
+            a.biblioteca.as_ref().map_err(|e| e.clone())?.salvar(&conteudo, copias, &dia)
+        })
+    })
+    .await
 }
 
 /// Uma cópia da biblioteca nas cópias de segurança, antes de uma importação das anotações pôr obras nela (R15f).
@@ -329,7 +337,7 @@ async fn copiar_biblioteca(app: AppHandle, dia: String) -> Result<(), String> {
     no_fundo(move || {
         let e = estado(&app);
         let copias = e.fila.na_vez(|| Ok::<_, String>(e.abertos().copias.clone()))?.ok_or_else(|| format!("a pasta “{PASTA_DO_APUD}” não está disponível"))?;
-        e.usar_biblioteca(|c| copiar_o_arquivo_da_biblioteca(c, &copias, &dia))
+        e.usar_biblioteca(|b| copiar_o_arquivo_da_biblioteca(b.caminho(), &copias, &dia))
     })
     .await
 }
@@ -348,7 +356,7 @@ async fn biblioteca_no_lugar_de_antes(app: AppHandle) -> Result<bool, String> {
 /// Guarda o arquivo da biblioteca com outro nome (a pessoa vai refazê-la) e devolve o nome da cópia.
 #[tauri::command]
 async fn guardar_biblioteca_estragada(app: AppHandle) -> Result<String, String> {
-    no_fundo(move || estado(&app).usar_biblioteca(|c| guardar_arquivo_da_biblioteca_estragada(c))).await
+    no_fundo(move || estado(&app).usar_biblioteca(|b| guardar_arquivo_da_biblioteca_estragada(b.caminho()))).await
 }
 
 // O que a tela Trabalhos guarda na subpasta do Apud (R6f): as prévias da primeira página e a cor das pastas.
@@ -582,7 +590,16 @@ async fn trocar_pasta_dos_trabalhos(app: AppHandle, nova: String) -> Result<Vec<
                     let escolha = e.escolha.as_deref().ok_or("não achei a pasta de configuração do programa para guardar a escolha")?;
                     gravar_pasta_escolhida(escolha, &nova)?;
                     *e.raiz.write().unwrap_or_else(|x| x.into_inner()) = Ok(nova.clone());
-                    *e.lugares.write().unwrap_or_else(|x| x.into_inner()) = Some(Arc::new(abrir_os_lugares(&Ok(nova.clone()))));
+                    // Um trabalho aberto continua aberto: o que se sabe do arquivo dele vai junto (R17a).
+                    let antes = e.abertos();
+                    let mut abertos = abrir_os_lugares(&Ok(nova.clone()));
+                    if let Ok(p) = &antes.pasta {
+                        abertos.pasta = abertos.pasta.map(|nova| nova.com_os_conhecidos_de(p));
+                    }
+                    if let (Ok(a), Ok(n)) = (&antes.biblioteca, &mut abertos.biblioteca) {
+                        n.conhecida_de(a);
+                    }
+                    e.lugares.trocar(abertos);
                     Ok(())
                 },
             )?;
@@ -1122,7 +1139,7 @@ pub fn run() {
                 raiz: RwLock::new(raiz),
                 padrao: padrao.ok(),
                 escolha,
-                lugares: RwLock::new(None),
+                lugares: UmaVezAberto::default(),
                 fila: Fila::default(),
                 ultimo_exportado: Mutex::new(None),
                 pedido: Mutex::new(pedido),

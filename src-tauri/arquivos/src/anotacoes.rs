@@ -369,11 +369,27 @@ impl Anotacoes {
 /// (2026-12-23).apudbiblioteca", com as mesmas regras das cópias das páginas. Sem o arquivo, não há o que copiar.
 pub fn copiar_a_biblioteca(caminho: &Path, copias: &Path, dia: &str) -> Result<(), String> {
     dia_valido(dia)?;
-    let (Some(pasta), Some(nome)) = (caminho.parent(), caminho.file_name().and_then(|n| n.to_str())) else { return Err("a biblioteca está num lugar que o programa não conhece".to_string()) };
+    let (pasta, nome) = lugar_da_biblioteca(caminho)?;
     match ler_se_existe(caminho)? {
         Some(bytes) => Anotacoes::em(pasta, copias).guardar_copia(nome, dia, &bytes, true),
         None => Ok(()),
     }
+}
+
+/// A biblioteca daqui e a de fora, antes de a interface juntar as duas (R17a): "Biblioteca (daqui) (2026-12-24).apudbiblioteca"
+/// e "Biblioteca (de fora) …". As regras são as mesmas, e as dez de cada uma são só dela: dois computadores usados ao mesmo
+/// tempo não tiram as cópias das importações.
+pub(crate) fn guardar_as_que_se_juntam(caminho: &Path, copias: &Path, dia: &str, daqui: &[u8], de_fora: &[u8]) -> Result<(), String> {
+    dia_valido(dia)?;
+    let (pasta, nome) = lugar_da_biblioteca(caminho)?;
+    let (base, extensao) = separar(nome);
+    let nas_copias = Anotacoes::em(pasta, copias);
+    nas_copias.guardar_copia(&format!("{base} (daqui){extensao}"), dia, daqui, true)?;
+    nas_copias.guardar_copia(&format!("{base} (de fora){extensao}"), dia, de_fora, true)
+}
+
+fn lugar_da_biblioteca(caminho: &Path) -> Result<(&Path, &str), String> {
+    caminho.parent().zip(caminho.file_name().and_then(|n| n.to_str())).ok_or_else(|| "a biblioteca está num lugar que o programa não conhece".to_string())
 }
 
 struct Copia {
@@ -425,7 +441,7 @@ fn ler_se_existe(caminho: &Path) -> Result<Option<Vec<u8>>, String> {
 }
 
 /// Uma marca do conteúdo (FNV-1a, 64 bits): só para saber se dois textos são o mesmo.
-fn marca(bytes: &[u8]) -> u64 {
+pub(crate) fn marca(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
 }
 
