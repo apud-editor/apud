@@ -196,7 +196,8 @@ describe("o texto no meio (R18c)", () => {
   it("sem a Prévia, no centro da janela; com ela ao lado, no meio do espaço livre", () => {
     // Uma janela de 1920 com a Estrutura (256) e a Prévia (700): a folha vai de 256 a 1172.
     expect(deslocamentoDoTexto(1920, 256, 916, 708)).toBe(208); // o centro da janela não cabe: encosta na direita
-    expect(deslocamentoDoTexto(1920, 256, 916, 708, true)).toBe(104);
+    // A folha de 916 px com a barra de rolagem de 15: o meio é o da folha inteira.
+    expect(deslocamentoDoTexto(1920, 256, 901, 708, 916)).toBe(104);
     expect(deslocamentoDoTexto(1400, 256, 1096, 708)).toBe(90);
   });
 });
