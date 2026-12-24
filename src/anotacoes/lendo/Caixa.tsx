@@ -192,6 +192,9 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
     posta.current = nova;
     const la = colocar(true)!;
     copia?.remove();
+    // Ainda se vê a cópia: o recorte só pode abrir quando ela tiver saído da tela.
+    if (copia) await desenhado();
+    if (arrastado.current) return;
     // Solto com um pedaço para fora da tela, ele entra.
     const [dx, dy] = nova.muda ? [0, 0] : [era.x - (nova.ancora[0] + la.x), era.y - (nova.ancora[1] + la.y)];
     if (Math.hypot(dx, dy) > 1 && !semMovimento() && typeof el.animate === "function") {

@@ -48,7 +48,7 @@ public static class Prova {
     fio.SetApartmentState(ApartmentState.STA); fio.IsBackground = true; fio.Start(); pronto.WaitOne();
   }
   // Em dois passos: uma mão de verdade nunca chega num salto só, e o pop-up não abre para um mouse que não andou.
-  static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(12); SetCursorPos(x, y); }
+  static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(40); SetCursorPos(x, y); }
   static void Botao(bool aperta) { mouse_event(aperta ? 2u : 4u, 0, 0, 0, UIntPtr.Zero); }
   static void Clicar() { Botao(true); Thread.Sleep(15); Botao(false); }
 

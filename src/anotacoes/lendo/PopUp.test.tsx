@@ -544,4 +544,28 @@ describe("a troca de conteúdo (R15h)", () => {
       delete (Element.prototype as { animate?: unknown }).animate;
     }
   });
+  it("solto onde a janela tem de andar, a cópia sai da tela antes de o recorte abrir de novo", async () => {
+    const c = await cena();
+    const caixas = () => document.querySelectorAll(".al-caixa").length;
+    let quadro = 0;
+    let saiu = 0;
+    const contar = () => {
+      quadro++;
+      if (caixas() > 1) saiu = quadro + 1;
+      conta = requestAnimationFrame(contar);
+    };
+    let conta = requestAnimationFrame(contar);
+    const pedidos: [caixas: number, quadrosDepoisDaCopia: number][] = [];
+    const nova = { ...(await c.janela.arrumar(null)), ancora: [360, 630] as const };
+    c.janela.arrumar = async () => (pedidos.push([caixas(), quadro - saiu]), nova);
+    c.janela.arrastar = async (fase) => (fase === "soltou" ? { ...nova, muda: true } : null);
+    const ponteiro = (tipo: string, x: number, onde: EventTarget = window) => act(async () => void onde.dispatchEvent(new MouseEvent(tipo, { bubbles: true, button: 0, screenX: x, screenY: 10 })));
+    await ponteiro("pointerdown", 10, c.achar(".al-alto")!);
+    await ponteiro("pointermove", 60);
+    await ponteiro("pointerup", 60);
+    await act(async () => void (await vi.waitFor(() => expect(pedidos.length).toBeGreaterThan(1))));
+    cancelAnimationFrame(conta);
+    expect(pedidos.map(([n]) => n)).toEqual([2, 1]);
+    expect(pedidos[1][1]).toBeGreaterThanOrEqual(1);
+  });
 });

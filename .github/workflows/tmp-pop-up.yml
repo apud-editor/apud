@@ -42,14 +42,6 @@ jobs:
         run: |
           pip install -q pillow
           python scripts/tmp-olhar.py fotos
-      - name: Parado
-        if: always()
-        shell: bash
-        run: |
-          curl -sSfL -o antes.exe https://github.com/apud-editor/apud/releases/download/teste-651/Apud-Editor-instalador.exe
-          ./antes.exe //S
-          ls "$LOCALAPPDATA/Apud Editor"
-          node scripts/tmp-parado.mjs "$LOCALAPPDATA/Apud Editor/apud.exe" src-tauri/target/release/apud.exe
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: fotos, path: fotos, if-no-files-found: ignore }
