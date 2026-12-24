@@ -206,6 +206,14 @@ export function mudancasNaoSalvas(salvo: Modelo, atual: Modelo): DiferencaEntreV
   };
   comparar(salvo.diferencas, atual.diferencas, true);
   comparar(salvo.atalhos, atual.atalhos, false);
+  // O estilo importado trocado por outra versão dele: o nome é o mesmo, e só o arquivo muda (R17e).
+  const estilos = (m: Modelo) => JSON.stringify((m.estilos ?? []).map((e) => [e.nome, e.conteudo]).sort());
+  if (estilos(salvo) !== estilos(atual) && !saida.some((d) => d.elemento === "citacoes" && d.propriedade === "estilo csl")) {
+    const nome = (m: Modelo) => m.diferencas.get("citacoes")?.get("estilo csl")?.texto ?? m.estilos?.[0]?.nome;
+    const antes = nome(salvo);
+    const depois = nome(atual);
+    saida.push({ elemento: "citacoes", propriedade: "estilo csl", ...(antes ? { antes } : {}), ...(depois ? { depois } : {}) });
+  }
   // Os dados da instituição (4b-6c): o nome, o curso, a cidade e a logo (pelo código da imagem).
   for (const campo of ["instituicao", "curso", "cidade"] as const) {
     const antes = salvo.dadosDaInstituicao?.[campo];

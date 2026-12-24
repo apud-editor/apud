@@ -3,6 +3,7 @@
 
 import { Editor, extensions, Extension, Node } from "@tiptap/core";
 import { UndoRedo } from "@tiptap/extensions";
+import { EditorState, Selection } from "@tiptap/pm/state";
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type RefObject } from "react";
 import { BarraDeSelecao } from "../tela/BarraDeSelecao";
 import { nosDoTexto, textoDoNo } from "../editor/conversao";
@@ -41,6 +42,8 @@ interface Props {
   aoMudar: (texto: TextoDaAnotacao) => void;
   /** Colaram com o campo vazio: devolver `true` diz que já se cuidou. O texto vem remendado. */
   aoColarNoVazio?: (texto: string) => boolean;
+  /** De que página é o texto: em outra (outra obra), o Ctrl+Z começa do zero (R17e). */
+  de?: string;
   classe: string;
   /** Quem envolve o cartão, para a barra de seleção. */
   folha: RefObject<HTMLElement | null>;
@@ -50,7 +53,7 @@ interface Props {
 /** O texto colado: o que veio de um PDF é remendado; o que já estava no programa, não. */
 export const colado = (texto: string, html: string) => (html.includes("data-pm-slice") || html.includes("data-anotacoes") ? texto.replace(/\r\n?/g, "\n") : remendar(texto)).trim();
 
-export function CampoRico({ ref, rotulo, dica, valor, aoMudar, aoColarNoVazio, classe, folha, teto }: Props) {
+export function CampoRico({ ref, rotulo, dica, valor, aoMudar, aoColarNoVazio, de, classe, folha, teto }: Props) {
   const lugar = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const agora = useRef({ aoMudar, aoColarNoVazio, valor });
@@ -104,12 +107,22 @@ export function CampoRico({ ref, rotulo, dica, valor, aoMudar, aoColarNoVazio, c
   }, []);
 
   // O que chegou de fora (o que se colou pelo botão, "Desfazer", outra obra) entra no lugar.
+  const era = useRef(de);
   useLayoutEffect(() => {
     const e = vivo.current;
+    const outra = era.current !== de;
+    era.current = de;
+    // Quem troca de obra levando o que está escrito continua no mesmo texto, com o Ctrl+Z dele.
+    if (e && outra && !(valor.some((t) => t.texto) && JSON.stringify(valor) === JSON.stringify(textoDoNo(e.state.doc.firstChild!)))) {
+      saiu.current = valor;
+      const doc = docDo(e, valor);
+      e.view.updateState(EditorState.create({ doc, selection: Selection.atEnd(doc), plugins: e.state.plugins }));
+      return;
+    }
     if (!e || valor === saiu.current || JSON.stringify(valor) === JSON.stringify(textoDoNo(e.state.doc.firstChild!))) return;
     saiu.current = valor;
     e.view.dispatch(e.state.tr.replaceWith(0, e.state.doc.content.size, docDo(e, valor).content).setMeta("preventUpdate", true));
-  }, [valor]);
+  }, [valor, de]);
 
   useImperativeHandle(ref, () => ({ focar: () => vivo.current?.view.focus() }), []);
 

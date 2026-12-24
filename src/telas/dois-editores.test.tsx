@@ -7,7 +7,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Exemplo } from "../anotacoes/tela/exemplo-de-prova";
-import type { BlocoDaAnotacao } from "../anotacoes/modelo";
+import type { BlocoDaAnotacao, ObraDaAnotacao } from "../anotacoes/modelo";
 import type { LojaDasAnotacoes } from "../anotacoes/guardada";
 import type { Bloco } from "../documento/modelo";
 import { montagem } from "../pecas/montar-no-teste";
@@ -224,6 +224,87 @@ describe("a coluna Anotações", () => {
     expect(botao(/^Página: /).textContent).toBe("Almeida (2016)");
     expect(document.body.querySelector<HTMLTextAreaElement>(".an-nova textarea")!.value).toBe("Pela metade");
     expect(loja.atual()!.get("p-almeida")!.blocos.map(letras)).not.toContain("Pela metade");
+  });
+
+  describe("antes de a pasta terminar de ser lida (R17e)", () => {
+    const campo = () => document.body.querySelector<HTMLTextAreaElement>(".an-nova textarea");
+    const doTrabalho = () => [...loja.atual()!.values()].find((q) => q.dono.tipo === "trabalho");
+    /** "Abrir a página", no pop-up "Anotar lendo". */
+    let pedirDeFora: Parameters<(typeof import("../anotacoes/lendo/principal"))["abrirAsPaginasPedidas"]>[0];
+    afterEach(() => vi.restoreAllMocks());
+    /** A coluna em "Neste trabalho", com "Não me perca" retomado no campo, e a lista dos trabalhos que ainda não chegou. */
+    async function comAPastaPorLer(mexer: (x: Exemplo) => void = (x) => void (x.paginas = x.paginas.filter((q) => q.codigo !== "p-artigo"))) {
+      const principal = await import("../anotacoes/lendo/principal");
+      const deVerdade = principal.abrirAsPaginasPedidas;
+      vi.spyOn(principal, "abrirAsPaginasPedidas").mockImplementation((quem) => deVerdade((pedirDeFora = quem)));
+      await abrir({ mexer });
+      await abrirAColuna();
+      if (botao(/^Página: /).textContent !== "Neste trabalho") await irPara("Neste trabalho");
+      await m.clicar(botao("Anotar neste trabalho"));
+      await digitar(campo()!, "Não me perca");
+      await tecla("Escape");
+      await calma(20);
+      await tecla("Escape");
+      await sair();
+      expect(coluna()).toBeNull();
+      const { listaDosTrabalhos } = await import("../arquivos/lista-dos-trabalhos");
+      const linhasDeVerdade = await listaDosTrabalhos.linhas();
+      let soltar = () => {};
+      const espera = vi.spyOn(listaDosTrabalhos, "linhas").mockImplementation(() => new Promise((r) => (soltar = () => r(linhasDeVerdade))));
+      await m.clicar(todos("button").find((b) => b.textContent === "Continuar")!);
+      await calma(20);
+      expect(document.body.querySelector(".an-coluna .an-texto")).toBeNull();
+      return async () => {
+        await act(async () => soltar());
+        await calma(30);
+        espera.mockRestore();
+      };
+    }
+
+    it("“Salvar” uma anotação retomada: ela entra quando a pasta é lida", async () => {
+      const ler = await comAPastaPorLer();
+      await m.clicar(botao("Salvar", ".an-nova"));
+      // Ainda não há onde pôr: o que se escreveu continua à vista.
+      expect(campo()!.value).toBe("Não me perca");
+      await ler();
+      expect(campo()).toBeNull();
+      expect(doTrabalho()!.blocos.map(letras)).toEqual(["Não me perca"]);
+    });
+
+    it("apagar o texto depois do “Salvar” desiste dele", async () => {
+      const ler = await comAPastaPorLer();
+      await m.clicar(botao("Salvar", ".an-nova"));
+      await digitar(campo()!, "");
+      await ler();
+      expect(doTrabalho()?.blocos ?? []).toEqual([]);
+    });
+
+    it("outra página pedida de fora, enquanto espera: nada entra nela, e o que se escreveu fica guardado", async () => {
+      const ler = await comAPastaPorLer();
+      await m.clicar(botao("Salvar", ".an-nova"));
+      const antes = pagina("p-almeida").blocos.map(letras);
+      await act(async () => pedirDeFora({ tipo: "obra", obra: (pagina("p-almeida").dono as { obra: ObraDaAnotacao }).obra }));
+      await ler();
+      expect(botao(/^Página: /).textContent).toBe("Almeida (2016)");
+      expect(pagina("p-almeida").blocos.map(letras)).toEqual(antes);
+      expect(campo()).toBeNull();
+      expect(avisos()).toEqual([expect.stringContaining("Anotação não salva")]);
+      await m.clicar(todos("button").find((b) => b.textContent === "Continuar")!);
+      await calma(20);
+      expect(botao(/^Página: /).textContent).toBe("Neste trabalho");
+      expect(campo()!.value).toBe("Não me perca");
+    });
+
+    it("o “@” não repete o que a página já mostra nem o que já se trouxe", async () => {
+      const ler = await comAPastaPorLer();
+      for (let i = 0; i < 2; i++) {
+        await digitar(campo()!, "Não me perca @muro baixo");
+        await tecla("Enter", {}, campo()!);
+        await calma(20);
+      }
+      await ler();
+      expect(doTrabalho()!.blocos.filter((b) => b.tipo === "aparece")).toHaveLength(1);
+    });
   });
 
   it("em “Neste trabalho”, o “@” do “+ Anotar” traz uma anotação de uma obra", async () => {

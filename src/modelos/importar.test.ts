@@ -310,6 +310,32 @@ describe("importar com conferência", () => {
     expect(lido.ok && lido.modelo.identificacao.revisao).toBe(2);
   });
 
+  it("o nome é o de outro modelo da pessoa: entra com “(recebido)” no nome, com aviso, e trazido de novo é o mesmo (R17e)", async () => {
+    const meu = daUniversidade();
+    const deOutra = daUniversidade(OUTRA_LOGO, "m-999999999999");
+    const curso = modeloAPartirDe(resolvidoDe(deOutra)(deOutra.identificacao.id), "Curso", { codigo: "m-888888888888", data: "01/12/2026" });
+    const mandado = arquivoParaMandar(curso, conferirModelosDaPessoa(doApud, [deOutra, curso].map(arquivoDe)));
+    const pasta = pastaNaMemoria([arquivoDe(meu)]);
+    const r = planejarImportacao(mandado, doApud, pasta.lista());
+    if (!r.ok) throw new Error(r.erro);
+    const novo = "ABNT – Universidade Y (recebido)";
+    expect(r.plano.deCima[0].acao).toEqual({ tipo: "novo" });
+    expect(r.plano.deCima[0].final.identificacao).toMatchObject({ id: "m-999999999999", nome: novo });
+    expect(r.plano.principal.final.identificacao.herdaDe).toMatchObject({ id: "m-999999999999", nome: novo });
+    expect(r.plano.avisos).toEqual([`Você já tem outro modelo chamado “ABNT – Universidade Y”: o recebido entra como “${novo}”.`]);
+    await importarModelo(r.plano, pasta);
+    expect(conferirModelosDaPessoa(doApud, pasta.lista()).every((c) => c.resolvido)).toBe(true);
+    const deNovo = planejarImportacao(escreverArquivoDeModelo(deOutra), doApud, pasta.lista());
+    expect(deNovo.ok && deNovo.plano.principal.acao.tipo).toBe("jaTem");
+    // E o arquivo inteiro, com o que veio junto: o de baixo aponta para o nome que o de cima tem aqui, e continua o mesmo.
+    const oArquivo = planejarImportacao(mandado, doApud, pasta.lista());
+    expect(oArquivo.ok && [...oArquivo.plano.deCima, oArquivo.plano.principal].map((d) => d.acao.tipo)).toEqual(["jaTem", "jaTem"]);
+    // Uma revisão nova dele atualiza o que entrou, com o nome que ele tem aqui.
+    const nova = planejarImportacao(escreverArquivoDeModelo(novaRevisao(deOutra, "outra")), doApud, pasta.lista());
+    expect(nova.ok && [nova.plano.principal.acao.tipo, nova.plano.principal.final.identificacao.nome]).toEqual(["atualizar", novo]);
+    expect(nova.ok && nova.plano.avisos).toEqual([`O seu modelo “${novo}” passa da revisão 1 para a 2. Os trabalhos feitos com ele vão mostrar o que mudou.`]);
+  });
+
   it("o recebido é mais velho: entra como cópia, com outro código, e os que vieram junto passam a apontar para ela", async () => {
     const { revista, daPessoa, universidade } = tresNiveis();
     const mandado = arquivoParaMandar(revista, daPessoa);

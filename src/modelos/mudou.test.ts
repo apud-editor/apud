@@ -10,7 +10,7 @@ import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from ".
 import { documentoVazio } from "../documento/modelo";
 import { escreverArquivoDeModelo, modeloAPartirDe, renomearModelo } from "./arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "./conferir";
-import { conferirModelosDaPessoa } from "./da-pessoa";
+import { conferirModelosDaPessoa, modeloDoTrabalho } from "./da-pessoa";
 import { propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
 import { aplicarMudancas, impressaoDigital, modeloAtualDaCopia, oQueMudou, oQueMudouNoTrabalho, trabalhoComModeloNovo, type MudancaNoValor } from "./mudou";
@@ -326,6 +326,68 @@ describe("o estilo importado que mudou", () => {
     const novo = aplicarMudancas(antes, agora, ["estilo › revista-brasileira-de-ciencias-do-esporte.csl"]);
     expect(novo.estilos?.map((e) => e.conteudo)).toEqual(agora.estilos?.map((e) => e.conteudo));
     expect(novo.estilos).toHaveLength(2);
+  });
+});
+
+describe("“Salvar como modelo” com mudanças recusadas (R17e)", () => {
+  const lerNovo = (arquivos: Arquivo[], m: Parameters<typeof escreverArquivoDeModelo>[0]) => {
+    const r = conferirModelosDaPessoa(arquivos, [{ nome: "n.apudmodelo", conteudo: escreverArquivoDeModelo(m) }])[0];
+    expect(r.mensagens.filter((x) => x.gravidade === "erro")).toEqual([]);
+    return r.resolvido!;
+  };
+
+  it("o que a pessoa recusou não volta: o modelo novo dá o que o trabalho mostra, e as escolhas valem por cima", () => {
+    const copia = aplicarMudancas(abnt, abntNova, []);
+    expect(copia.recusadas?.length).toBeGreaterThan(0);
+    const novo = lerNovo(abnt23, modeloDoTrabalho(copia, {}, "Meu").modelo!);
+    for (const r of copia.recusadas!) if ("elemento" in r) expect([r.elemento, r.propriedade, texto(novo, r.elemento, r.propriedade)]).toEqual([r.elemento, r.propriedade, texto(copia, r.elemento, r.propriedade)]);
+    expect(texto(novo, "paragrafo", "recuo da primeira linha")).toBe("1,25 cm");
+    const comEscolha = lerNovo(abnt23, modeloDoTrabalho(copia, { "Parágrafo › recuo da primeira linha": "2 cm" }, "Meu").modelo!);
+    expect(texto(comEscolha, "paragrafo", "recuo da primeira linha")).toBe("2 cm");
+  });
+
+  it("o estilo e a logo recusados também não voltam", () => {
+    const { arquivo, modelo: antes } = modeloComEstiloDoZotero("apa.txt", "dependentes/revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl");
+    const json = JSON.parse(arquivo);
+    json.modelo.revisao = 2;
+    json.modelo.estilos[0].conteudo = json.modelo.estilos[0].conteudo.replace(/<updated>[^<]*<\/updated>/, "<updated>2027-01-01T00:00:00+00:00</updated>");
+    const revista = { nome: "Revista de teste.apudmodelo", conteudo: JSON.stringify(json) };
+    const agora = conferirModelosDaPessoa(doApud, [revista])[0].resolvido!;
+    const copia = aplicarMudancas(antes, agora, []);
+    const m = modeloDoTrabalho(copia, {}, "Meu").modelo!;
+    const novo = conferirModelosDaPessoa(doApud, [revista, { nome: "n.apudmodelo", conteudo: escreverArquivoDeModelo(m) }])[1];
+    expect(novo.mensagens.filter((x) => x.gravidade === "erro")).toEqual([]);
+    expect(novo.resolvido!.estilos?.map((e) => e.conteudo).sort()).toEqual(antes.estilos?.map((e) => e.conteudo).sort());
+
+    // Outro arquivo de estilo no lugar do de antes: o recusado é a regra "estilo csl", e o arquivo vai junto.
+    const ieee = modeloComEstiloDoZotero("apa.txt", "ieee.csl");
+    const comIeee = JSON.parse(ieee.arquivo);
+    comIeee.modelo.id = json.modelo.id;
+    comIeee.modelo.revisao = 2;
+    const trocada = { nome: revista.nome, conteudo: JSON.stringify(comIeee) };
+    const outra = aplicarMudancas(antes, conferirModelosDaPessoa(doApud, [trocada])[0].resolvido!, []);
+    expect(outra.recusadas).toEqual(expect.arrayContaining([expect.objectContaining({ elemento: "citacoes", propriedade: "estilo csl" })]));
+    const doOutro = conferirModelosDaPessoa(doApud, [trocada, { nome: "n.apudmodelo", conteudo: escreverArquivoDeModelo(modeloDoTrabalho(outra, {}, "Meu").modelo!) }])[1];
+    expect(doOutro.mensagens.filter((x) => x.gravidade === "erro")).toEqual([]);
+    expect(texto(doOutro.resolvido!, "citacoes", "estilo csl")).toBe(texto(antes, "citacoes", "estilo csl"));
+
+    const logo = { id: "logo-velha", nome: "l.png" } as never;
+    const comLogo = { ...abnt, dadosDaInstituicao: { logo }, recusadas: [{ logo: "logo-nova" }] };
+    expect(modeloDoTrabalho(comLogo, {}, "Meu").modelo!.dadosDaInstituicao).toEqual({ logo });
+  });
+});
+
+describe("“Salvar como modelo” com mudanças recusadas e um estilo de “Como citar” (R17e)", () => {
+  it("as regras da lista são as do estilo, como no trabalho", () => {
+    const nova = comRevisaoNova("abnt.txt", [[/^estilo, prenomes: por extenso( +\|)/m, "estilo, prenomes: iniciais$1"]]);
+    const copia = aplicarMudancas(abnt, resolvido(nova, "ABNT"), []);
+    expect(copia.recusadas).toEqual(expect.arrayContaining([expect.objectContaining({ propriedade: "estilo, prenomes" })]));
+    const estilos = [...estilosDoApud, { nome: "ieee.csl", conteudo: lerModelo(join("estilos", "ieee.csl")) }];
+    const ajustes = { "estilo csl": "ieee.csl" };
+    const noTrabalho = normaDoTrabalho(copia, estilos, ajustes).modelo;
+    const m = modeloDoTrabalho(copia, ajustes, "Meu", { estilos }).modelo!;
+    const salvo = conferirModelosDaPessoa(nova, [{ nome: "n.apudmodelo", conteudo: escreverArquivoDeModelo(m) }])[0].resolvido!;
+    expect(texto(salvo, "citacoes", "estilo, prenomes")).toBe(texto(noTrabalho, "citacoes", "estilo, prenomes"));
   });
 });
 

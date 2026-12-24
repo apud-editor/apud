@@ -33,7 +33,7 @@ export function modeloParaSalvar(
 ): { modelo: Modelo } | { erro: string } {
   const r = modeloDoTrabalho(base, ajustes, nome, { estilos });
   if (!r.modelo) return { erro: r.mensagens.find((m) => m.gravidade === "erro")?.texto ?? "não consegui fazer o modelo com as escolhas deste trabalho" };
-  return { modelo: levarDados ? comDadosDaInstituicao(r.modelo, dadosDaInstituicaoDoTrabalho(doc)) : r.modelo };
+  return { modelo: levarDados ? comDadosDaInstituicao(r.modelo, { ...r.modelo.dadosDaInstituicao, ...dadosDaInstituicaoDoTrabalho(doc) }) : r.modelo };
 }
 
 /**

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { load } from "js-yaml";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { ARQUIVO_FIXO, atualizarOCanal, conferirAVersao, liberar, lockSoDoAssinador, montarLatest, nomeDoInstalador, porAVersao, verificarAssinatura, type Lancamentos, type Publicada } from "./atualizacoes.ts";
+import { ARQUIVO_FIXO, atualizarOCanal, conferirAVersao, liberar, lockSoDoAssinador, montarLatest, nomeDoInstalador, porAVersao, verificarAssinatura, type Lancamentos, type Publicada, esperarOsTestes, SINAL_DOS_TESTES, type Sinal } from "./atualizacoes.ts";
 
 const RAIZ = join(import.meta.dirname, "..");
 const TAURI = join(RAIZ, "node_modules/@tauri-apps/cli/tauri.js");
@@ -154,6 +154,35 @@ describe("liberar uma versão", () => {
   });
 });
 
+describe("esperar os testes antes de publicar (R17e)", () => {
+  const sinal = (status: string, conclusion: string | null = null): Sinal => ({ name: "testes", status, conclusion });
+  const correr = async (respostas: Array<Sinal[] | Error>, vezes = respostas.length) => {
+    let i = 0;
+    await esperarOsTestes(
+      async () => {
+        const r = respostas[Math.min(i++, respostas.length - 1)];
+        if (r instanceof Error) throw r;
+        return r;
+      },
+      async () => {},
+      vezes,
+    );
+    return i;
+  };
+
+  it("espera eles começarem e terminarem, mesmo com a internet falhando no meio", async () => {
+    expect(await correr([[], [sinal("queued")], new Error("502"), [sinal("in_progress")], [sinal("completed", "success")]])).toBe(5);
+    // Outro sinal verde não vale por ele.
+    await expect(correr([[{ name: "resto", status: "completed", conclusion: "success" }]], 3)).rejects.toThrow("não terminaram a tempo");
+  });
+
+  it("vermelhos, cancelados ou sem resposta: para, e nada se publica", async () => {
+    for (const c of ["failure", "cancelled", "timed_out", "skipped"]) await expect(correr([[sinal("completed", c)]], 5)).rejects.toThrow("não passaram");
+    await expect(correr([[sinal("in_progress")]], 4)).rejects.toThrow("não terminaram a tempo");
+    await expect(correr([new Error("sem rede")], 2)).rejects.toThrow("sem rede");
+  });
+});
+
 describe("depois de publicar", () => {
   it("confere a versão, o endereço e a assinatura do que está na internet", async () => {
     const t = teste(100);
@@ -194,7 +223,7 @@ describe("a montagem", () => {
 // As receitas: a chave só existe no trabalho que assina, e só o main publica.
 
 type Passo = { id?: string; if?: string; name?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, unknown> };
-type Trabalho = { steps: Passo[]; permissions?: Record<string, string>; environment?: string; if?: string; env?: Record<string, string>; "runs-on": string };
+type Trabalho = { needs?: string | string[]; steps: Passo[]; permissions?: Record<string, string>; environment?: string; if?: string; env?: Record<string, string>; "runs-on": string };
 type Receita = { on: Record<string, unknown>; permissions?: Record<string, string>; jobs: Record<string, Trabalho>; env?: Record<string, string> };
 const RECEITAS = readdirSync(join(RAIZ, ".github/workflows")).map((nome) => {
   const texto = readFileSync(join(RAIZ, ".github/workflows", nome), "utf8");
@@ -231,6 +260,19 @@ describe("a segurança das receitas", () => {
       expect(t.if, qual).toContain(SO_NO_MAIN);
     }
     expect(RECEITAS.find((r) => r.nome === "instalador-windows.yml")!.r.jobs.publicar.if).toContain("github.event_name != 'pull_request'");
+  });
+
+  it("só se publica depois de os testes daquele ponto passarem (R17e)", () => {
+    const { jobs } = RECEITAS.find((r) => r.nome === "instalador-windows.yml")!.r;
+    expect(jobs.publicar.needs).toContain("esperar-os-testes");
+    expect(jobs.canal.needs).toBe("publicar");
+    expect(jobs["esperar-os-testes"].permissions).toEqual({ contents: "read", checks: "read" });
+    expect(jobs["esperar-os-testes"].if).toBe(jobs.publicar.if);
+    expect(jobs["esperar-os-testes"].steps.at(-1)!.run).toContain("esperar-os-testes");
+    // O sinal esperado existe na receita dos testes, que também roda no main.
+    const testes = RECEITAS.find((r) => r.nome === "testes.yml")!.r;
+    expect(Object.keys(testes.jobs)).toContain(SINAL_DOS_TESTES);
+    expect(testes.on.push).toEqual({ branches: ["main"] });
   });
 
   it("a chave só é citada no passo que assina, e o ambiente dela só existe naquele trabalho", () => {

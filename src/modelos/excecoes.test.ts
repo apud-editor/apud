@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import { aplicarAjustes } from "./ajustes";
+import { mudarOTrabalhoTodo } from "./alcance";
 import { valorEfetivo } from "./herdar";
 import {
   chaveDaEscolha,
@@ -160,6 +161,17 @@ describe("só este", () => {
 });
 
 describe("todos os iguais", () => {
+  it("pedir o valor do modelo com o “Trabalho todo” mudado vale: a escolha fica escrita (R17e)", () => {
+    const todo = mudarOTrabalhoTodo(abnt, {}, "entrelinha", "1,15");
+    if (!todo.ok) throw new Error(todo.erro);
+    const r = mudarTodos(abnt, todo.resultado, "paragrafo", "entrelinha", "1,5");
+    expect(r).toMatchObject({ ok: true, resultado: { ...todo.resultado, "Parágrafo › entrelinha": "1,5" } });
+    const modelo = r.ok ? aplicarAjustes(abnt, r.resultado).modelo! : abnt;
+    expect([valorEfetivo(modelo, "paragrafo", "entrelinha")?.texto, valorEfetivo(modelo, "texto", "entrelinha")?.texto]).toEqual(["1,5", "1,15"]);
+    // Sem nada mudado em cima, o valor do modelo continua a apagar a escolha.
+    expect(mudarTodos(abnt, { "Parágrafo › entrelinha": "2" }, "paragrafo", "entrelinha", "1,5")).toEqual({ ok: true, resultado: {} });
+  });
+
   it("vai para as escolhas do trabalho pelo caminho do elemento", () => {
     expect(chaveDaEscolha("paragrafo", "alinhamento")).toBe("Parágrafo › alinhamento");
     expect(chaveDaEscolha("titulos.nivel2", "destaque")).toBe("Títulos › Nível 2 › destaque");

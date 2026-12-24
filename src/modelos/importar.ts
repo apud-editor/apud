@@ -81,17 +81,34 @@ export function planejarImportacao(texto: string, doApud: Arquivo[], pasta: Arqu
     if (l.ok) naPasta.set(l.modelo.identificacao.id, { arquivo: a.nome, modelo: l.modelo });
   }
   const nomesUsados = new Set([...naPasta.values()].map((m) => normalizar(m.modelo.identificacao.nome)));
+  /** Outro modelo já tem este nome: o recebido entra com "(recebido)" no nome, para não haver dois iguais na lista (R17e). */
+  const comNomeSo = (m: Modelo): Modelo => {
+    const nome = nomesUsados.has(normalizar(m.identificacao.nome)) ? nomeDaCopia(m.identificacao.nome, nomesUsados) : m.identificacao.nome;
+    nomesUsados.add(normalizar(nome));
+    return nome === m.identificacao.nome ? m : renomearModelo(m, nome);
+  };
+
+  /** O modelo de cima pode ter entrado antes com outro nome: as referências a ele, com o nome que ele tem na pasta (R17e). */
+  const comOsNomesDaPasta = (m: Modelo): Modelo => {
+    const { herdaDe, citacoesDe, ...resto } = m.identificacao;
+    const com = (r: ReferenciaAModelo) => ({ ...r, nome: (r.id && naPasta.get(r.id)?.modelo.identificacao.nome) || r.nome });
+    return { ...m, identificacao: { ...resto, ...(herdaDe ? { herdaDe: com(herdaDe) } : {}), ...(citacoesDe ? { citacoesDe: com(citacoesDe) } : {}) } };
+  };
 
   // O que fazer com cada um, sem ainda ajustar as referências.
   const recebidos = [...lido.deCima, lido.modelo];
   const decidir = (m: Modelo): { acao: AcaoNaImportacao; final: Modelo } => {
     const meu = naPasta.get(m.identificacao.id);
-    if (!meu) return { acao: { tipo: "novo" }, final: m };
+    if (!meu) return { acao: { tipo: "novo" }, final: comNomeSo(m) };
     const revisaoNaPasta = meu.modelo.identificacao.revisao;
-    if (escreverArquivoDeModelo(meu.modelo) === escreverArquivoDeModelo(m)) return { acao: { tipo: "jaTem", arquivo: meu.arquivo }, final: meu.modelo };
-    if (m.identificacao.revisao > revisaoNaPasta && atualizar) return { acao: { tipo: "atualizar", arquivo: meu.arquivo, revisaoNaPasta }, final: m };
+    // O que entrou antes com "(recebido)" no nome continua com ele: o mesmo arquivo, trazido de novo, é igual.
+    const nomeRecebido = m.identificacao.nome;
+    const meuNome = meu.modelo.identificacao.nome;
+    if (meuNome.startsWith(`${m.identificacao.nome} (${SUFIXO_DA_COPIA}`)) m = renomearModelo(m, meuNome);
+    if ([m, comOsNomesDaPasta(m)].some((x) => escreverArquivoDeModelo(meu.modelo) === escreverArquivoDeModelo(x))) return { acao: { tipo: "jaTem", arquivo: meu.arquivo }, final: meu.modelo };
+    if (m.identificacao.revisao > revisaoNaPasta && atualizar) return { acao: { tipo: "atualizar", arquivo: meu.arquivo, revisaoNaPasta }, final: normalizar(m.identificacao.nome) === normalizar(meuNome) ? m : comNomeSo(m) };
     const motivo = m.identificacao.revisao > revisaoNaPasta ? "a pessoa não quis atualizar" : m.identificacao.revisao < revisaoNaPasta ? "mais velho" : "diferente";
-    const nome = nomeDaCopia(m.identificacao.nome, nomesUsados);
+    const nome = nomeDaCopia(nomeRecebido, nomesUsados);
     nomesUsados.add(normalizar(nome));
     const copia = renomearModelo({ ...m, identificacao: { ...m.identificacao, id: novoCodigoDeModelo() } }, nome);
     return { acao: { tipo: "copia", arquivo: meu.arquivo, revisaoNaPasta, motivo }, final: copia };
@@ -99,7 +116,7 @@ export function planejarImportacao(texto: string, doApud: Arquivo[], pasta: Arqu
   const decididos = recebidos.map((m) => ({ recebido: m, ...decidir(m) }));
 
   // As referências dos que vieram junto passam a apontar para as cópias.
-  const trocas = new Map(decididos.filter((d) => d.acao.tipo === "copia").map((d) => [d.recebido.identificacao.id, d.final.identificacao]));
+  const trocas = new Map(decididos.filter((d) => d.acao.tipo !== "jaTem" && d.final.identificacao.nome !== d.recebido.identificacao.nome).map((d) => [d.recebido.identificacao.id, d.final.identificacao]));
   const apontar = (r: ReferenciaAModelo | undefined): ReferenciaAModelo | undefined => {
     const nova = r?.id ? trocas.get(r.id) : undefined;
     return nova && r ? { ...r, id: nova.id, nome: nova.nome } : r;
@@ -132,9 +149,12 @@ export function planejarImportacao(texto: string, doApud: Arquivo[], pasta: Arqu
   const avisos: string[] = [];
   avisos.push(...revisoesMaisNovasQueAsDoApud([...deCima, principal].map((d) => d.final), doApud));
   for (const d of [...deCima, principal]) {
-    const { nome } = d.recebido.identificacao;
-    if (d.acao.tipo === "jaTem" && d === principal) avisos.push(`Você já tem o modelo “${nome}”, igual a este: nada muda na sua pasta.`);
-    if (d.acao.tipo === "atualizar") avisos.push(`O seu modelo “${nome}” passa da revisão ${d.acao.revisaoNaPasta} para a ${d.recebido.identificacao.revisao}. Os trabalhos feitos com ele vão mostrar o que mudou.`);
+    const { id, nome } = d.recebido.identificacao;
+    /** O nome que ele tem na pasta: o que entrou antes com "(recebido)" continua assim. */
+    const meuNome = naPasta.get(id)?.modelo.identificacao.nome ?? nome;
+    if (d.acao.tipo === "jaTem" && d === principal) avisos.push(`Você já tem o modelo “${meuNome}”, igual a este: nada muda na sua pasta.`);
+    if (d.acao.tipo === "atualizar") avisos.push(`O seu modelo “${meuNome}” passa da revisão ${d.acao.revisaoNaPasta} para a ${d.recebido.identificacao.revisao}. Os trabalhos feitos com ele vão mostrar o que mudou.`);
+    if (d.acao.tipo !== "copia" && d.acao.tipo !== "jaTem" && ![nome, meuNome].some((n) => normalizar(n) === normalizar(d.final.identificacao.nome))) avisos.push(`Você já tem outro modelo chamado “${nome}”: o recebido entra como “${d.final.identificacao.nome}”.`);
     if (d.acao.tipo === "copia") {
       const porque =
         d.acao.motivo === "mais velho"
@@ -142,7 +162,7 @@ export function planejarImportacao(texto: string, doApud: Arquivo[], pasta: Arqu
           : d.acao.motivo === "diferente"
             ? "o seu, na mesma revisão, está diferente"
             : "você preferiu não atualizar o seu";
-      avisos.push(`Você já tem o modelo “${nome}”, e ${porque}: o recebido entra como “${d.final.identificacao.nome}”, sem mexer no seu.`);
+      avisos.push(`Você já tem o modelo “${meuNome}”, e ${porque}: o recebido entra como “${d.final.identificacao.nome}”, sem mexer no seu.`);
     }
   }
   return { ok: true, plano: { principal, deCima, avisos, atualiza: decididos.some((d) => d.acao.tipo === "atualizar") } };

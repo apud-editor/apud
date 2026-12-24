@@ -368,6 +368,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
                   dica="Escreva ou cole um trecho"
                   classe="al-campo--trecho"
                   valor={r.texto}
+                  de={chaveDoAlvo(r.alvo)}
                   aoMudar={acoes.escrever}
                   aoColarNoVazio={(texto) => {
                     acoes.colar(texto);
@@ -404,7 +405,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
                     {citacao || comentado ? (
                       <div className="al-comentario" onFocus={() => setComentando(r.codigo)} onBlur={() => setComentando(null)}>
                         <Icone nome="comentario" tamanho={18} />
-                        <CampoRico ref={comentario} rotulo="Comentário" dica="Comentário" classe="al-campo--comentario" valor={r.comentario} aoMudar={acoes.comentar} folha={caixa} teto={teto} />
+                        <CampoRico ref={comentario} rotulo="Comentário" dica="Comentário" classe="al-campo--comentario" valor={r.comentario} de={chaveDoAlvo(r.alvo)} aoMudar={acoes.comentar} folha={caixa} teto={teto} />
                       </div>
                     ) : null}
                   </Dobra>

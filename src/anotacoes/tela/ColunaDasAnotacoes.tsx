@@ -20,7 +20,7 @@ import { MARCA_DO_ESC } from "../../telas/foco-dos-paineis";
 import { codigoDeHoje } from "../contas";
 import { nadaEscrito } from "../editor/ligacao";
 import { abrirAnotarLendo } from "../lendo/principal";
-import { novoCodigo, type DonoDaPagina, type ObraDaAnotacao } from "../modelo";
+import { novoCodigo, type BlocoDaAnotacao, type DonoDaPagina, type ObraDaAnotacao, type PaginaDeAnotacoes } from "../modelo";
 import { blocoQueAparece } from "../mudancas";
 import { letrasDoTrecho, obrasAoAlcance, textoNoTrabalho, trechoParaUsar, trechosDaPagina, type TrabalhoAberto } from "../usar";
 import { AnotacaoNova, type RascunhoDaAnotacao } from "./AnotacaoNova";
@@ -84,6 +84,9 @@ export function anotarLendoNoTrabalho(t: TrabalhoAberto, colunaAberta: boolean) 
 
 const mesma = (a: Pagina, b: Pagina, deHoje: (c: string) => string) => (a.tipo === "obra" ? b.tipo === "obra" && deHoje(a.obra.codigo) === deHoje(b.obra.codigo) : b.tipo === "trabalho");
 
+/** As anotações de outras páginas que já aparecem nesta. */
+const aparecemNaPagina = (p: PaginaDeAnotacoes | null) => new Set((p?.blocos ?? []).flatMap((b) => (b.tipo === "aparece" ? [b.anotacao] : [])));
+
 /** O texto do trabalho mudou: "No texto" se confere depois de uma pausa. */
 const PAUSA = 400;
 
@@ -122,7 +125,8 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
     atual = { pagina: pedido?.tipo === "obra" ? { tipo: "obra", obra: pedido.obra } : pedido?.tipo === "trabalho" ? { tipo: "trabalho" } : (rascunho?.pagina ?? deEntrada()), vez: (aberta?.vez ?? 0) + 1 };
     setAberta(atual);
     if (pedido) setAtendido(pedido.n);
-    if (rascunho) setNova({ inicial: rascunho });
+    // A outra página que se pediu abre sem o que se escrevia na de antes, que fica guardado (guardarOEscrito).
+    if (rascunho || pedido) setNova(rascunho ? { inicial: rascunho } : null);
   }
   // O que se retomou não espera mais, nem o aviso dele.
   useEffect(() => {
@@ -156,19 +160,29 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
     if (doEditor.current.pagina === null && texto.current) {
       doEditor.current.pagina = pagina.codigo;
       texto.current.adotar(pagina.codigo);
-    } else setAberta((a) => a && { ...a, vez: a.vez + 1 });
+    } else {
+      setNova(null);
+      setAberta((a) => a && { ...a, vez: a.vez + 1 });
+    }
   }, [pagina]);
 
   // ---- a anotação que se escreve ------------------------------------------------------------------------------------------
 
   const escrita = useRef<RascunhoDaAnotacao | null>(null);
+  /** A página em que se escreve: a coluna pode já estar em outra quando o que ficou se guarda. */
+  const escritaEm = useRef<Pagina | null>(null);
+  /** O "Salvar" e o que se trouxe com o "@" antes de a pasta ser lida: entram assim que o texto da página aparece (R17e). */
+  const salvarDepois = useRef<(() => void) | null>(null);
+  const trazerDepois = useRef<BlocoDaAnotacao[]>([]);
   const agora = useRef({ onde, chave, aoContinuar, noTrabalho });
   agora.current = { onde, chave, aoContinuar, noTrabalho };
   /** O bloco de escrever fechou sem salvar: o que estava nele espera, e o aviso traz de volta. */
   const guardarOEscrito = useCallback(() => {
     const r = escrita.current;
     escrita.current = null;
-    const { onde: pagina, chave: c } = agora.current;
+    salvarDepois.current = null;
+    const { chave: c } = agora.current;
+    const pagina = escritaEm.current ?? agora.current.onde;
     if (!r || !pagina) return;
     const guardado: AnotacaoNaoSalva = { ...r, pagina };
     const tirarOAviso = avisar({
@@ -192,12 +206,14 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
   useEffect(() => guardarOEscrito, [guardarOEscrito]);
   const fecharANova = () => {
     escrita.current = null;
+    salvarDepois.current = null;
     setNova(null);
     requestAnimationFrame(() => anotar.current?.focus({ preventScroll: true }));
   };
 
   const ir = (p: Pagina, mostrar?: string) => {
     guardarOEscrito();
+    trazerDepois.current = [];
     setNova(null);
     setAberta((a) => ({ pagina: p, vez: (a?.vez ?? 0) + 1, ...(mostrar ? { mostrar } : {}) }));
   };
@@ -207,6 +223,14 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
     else if (d?.tipo === "trabalho") ir({ tipo: "trabalho" }, bloco);
   };
   const vez = atual?.vez;
+  // A página também muda por fora ("Abrir a página", no pop-up): o que se escrevia, ou esperava a pasta, não vai para a outra (R17e).
+  useLayoutEffect(
+    () => () => {
+      guardarOEscrito();
+      trazerDepois.current = [];
+    },
+    [vez, guardarOEscrito],
+  );
   useEffect(() => {
     if (aberta?.mostrar) texto.current?.mostrar(aberta.mostrar);
     // só ao abrir
@@ -214,14 +238,30 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
   }, [vez]);
 
   const salvar = (r: RascunhoDaAnotacao) => {
+    if (!texto.current) {
+      // Quem continuou escrevendo enquanto a pasta era lida salva o que está escrito agora.
+      salvarDepois.current = () => escrita.current && salvar({ ...escrita.current, texto: escrita.current.texto.trim() });
+      return;
+    }
     const codigo = novoCodigo("a");
     const letras = [{ texto: r.texto }];
-    texto.current?.acrescentar(r.colado ? { codigo, tipo: "citacao", trecho: letras } : { codigo, tipo: "texto", texto: letras });
+    texto.current.acrescentar(r.colado ? { codigo, tipo: "citacao", trecho: letras } : { codigo, tipo: "texto", texto: letras });
     fecharANova();
   };
+  useEffect(() => {
+    if (!texto.current) return;
+    if (trazerDepois.current.length) {
+      const naPagina = aparecemNaPagina(pagina);
+      for (const b of trazerDepois.current.splice(0)) {
+        if (b.tipo === "aparece" && naPagina.has(b.anotacao)) continue;
+        if (b.tipo === "aparece") naPagina.add(b.anotacao);
+        texto.current.acrescentar(b);
+      }
+    }
+    salvarDepois.current?.();
+  });
   const paraTrazer = useCallback(() => {
-    const naPagina = new Set((pagina?.blocos ?? []).flatMap((b) => (b.tipo === "aparece" ? [b.anotacao] : [])));
-    return anotacoesParaTrazer(dados, pagina, arquivo, naPagina);
+    return anotacoesParaTrazer(dados, pagina, arquivo, aparecemNaPagina(pagina));
   }, [dados, pagina, arquivo]);
 
   // ---- o texto do trabalho: "Usar no texto" e "No texto" ------------------------------------------------------------------
@@ -366,9 +406,16 @@ export function ColunaDasAnotacoes({ fontes = FONTES, trabalho, editor, comandos
                 {...(onde.tipo === "trabalho" ? { paraTrazer } : {})}
                 aoTrazer={(codigo) => {
                   const bloco = blocoQueAparece(loja.atual() ?? new Map(), codigo);
-                  if (bloco) texto.current?.acrescentar(bloco);
+                  if (!bloco) return;
+                  if (texto.current) texto.current.acrescentar(bloco);
+                  else trazerDepois.current.push(bloco);
                 }}
-                aoMudar={(r) => void (escrita.current = r)}
+                aoMudar={(r) => {
+                  escrita.current = r;
+                  escritaEm.current = onde;
+                  // Apagou tudo depois do "Salvar" que ainda esperava a pasta: não há mais o que salvar.
+                  if (!r) salvarDepois.current = null;
+                }}
                 aoCancelar={fecharANova}
                 aoFechar={() => {
                   guardarOEscrito();

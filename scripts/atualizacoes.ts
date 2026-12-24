@@ -176,6 +176,43 @@ export async function liberar(l: Lancamentos, campo: string, chavePublica: strin
   return n;
 }
 
+/** O sinal que junta os testes todos (testes.yml): é o mesmo que a trava do main exige. */
+export const SINAL_DOS_TESTES = "testes";
+
+/** Um sinal do GitHub num ponto do código: `conclusion` só vem quando ele termina. */
+export interface Sinal {
+  name: string;
+  status: string;
+  conclusion: string | null;
+}
+
+/** Os testes deste ponto passaram? Nulo: ainda não terminaram (ou nem começaram). Lança se não passaram. */
+export function testesPassaram(sinais: readonly Sinal[]): true | null {
+  const testes = sinais.filter((s) => s.name === SINAL_DOS_TESTES);
+  if (!testes.length || testes.some((s) => s.status !== "completed")) return null;
+  const ruim = testes.find((s) => s.conclusion !== "success");
+  if (ruim) throw new Error(`os testes deste ponto não passaram (${ruim.conclusion ?? "sem resposta"}): nada foi publicado`);
+  return true;
+}
+
+/** Olha os testes até eles terminarem. Uma falha da internet não conta: olha de novo. */
+export async function esperarOsTestes(olhar: () => Promise<Sinal[]>, esperar: () => Promise<void>, vezes: number): Promise<void> {
+  let ultimo = "";
+  for (let i = 0; i < vezes; i++) {
+    if (i) await esperar();
+    let sinais: Sinal[];
+    try {
+      sinais = await olhar();
+    } catch (e) {
+      ultimo = `: ${(e as Error).message}`;
+      continue;
+    }
+    ultimo = "";
+    if (testesPassaram(sinais)) return;
+  }
+  throw new Error(`os testes deste ponto não terminaram a tempo${ultimo}: nada foi publicado`);
+}
+
 type Resposta = { ok: boolean; status: number; bytes: Buffer };
 type Buscar = (url: string) => Promise<Resposta>;
 
@@ -291,6 +328,12 @@ async function principal([comando, ...args]: string[]): Promise<void> {
     if (achados.length !== 1) throw new Error(`esperava um instalador, achei ${achados.length}`);
     mkdirSync(args[2], { recursive: true });
     for (const nome of [nomeDoInstalador(versaoDe(n)), ARQUIVO_FIXO]) copyFileSync(join(args[1], achados[0]), join(args[2], nome));
+  } else if (comando === "esperar-os-testes") {
+    if (!/^[0-9a-f]{40}$/.test(args[0] ?? "")) throw new Error("falta o ponto do código");
+    const olhar = async () => JSON.parse(gh("api", `repos/${REPOSITORIO}/commits/${args[0]}/check-runs?check_name=${SINAL_DOS_TESTES}&filter=latest`, "--jq", "[.check_runs[] | {name, status, conclusion}]")) as Sinal[];
+    // Os testes levam uns 5 minutos; 50 dão conta de um GitHub com fila.
+    await esperarOsTestes(olhar, () => new Promise((r) => setTimeout(r, 20_000)), 150);
+    console.log("Os testes deste ponto passaram.");
   } else if (comando === "publicar") await publicar(lerNumero(args[0]), args[1]);
   else if (comando === "canal") {
     const desta = lerNumero(args[0]);

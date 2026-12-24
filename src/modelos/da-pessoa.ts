@@ -12,9 +12,10 @@ import { ehPaginaDaAbertura, pecasDe } from "../documento/lista";
 import type { ArquivoNaPasta } from "../arquivos/armazenamento";
 import type { Documento } from "../documento/modelo";
 import { estiloPronto } from "../citacoes/estilo-importado";
-import { ehCodigoDaPessoa, comEstiloImportado, escreverArquivoParaMandar, modeloAPartirDe } from "./arquivo-de-modelo";
-import { camadaDosAjustes, estiloEscolhido } from "./ajustes";
+import { ehCodigoDaPessoa, comEstiloImportado, escreverArquivoParaMandar, modeloAPartirDe, REGRAS_DA_LISTA_DO_MODELO_DE_CIMA } from "./arquivo-de-modelo";
+import { aplicarAjustes, camadaDosAjustes, estiloEscolhido } from "./ajustes";
 import { conferirModelos, type Arquivo, type ResultadoDaConferencia } from "./conferir";
+import { valorEfetivo } from "./herdar";
 import type { DadosDaInstituicao, Mensagem, Modelo, ModeloResolvido, ValoresPorElemento } from "./tipos";
 
 /** Um modelo da pessoa conferido: o arquivo, o que ele escreve e, sem erros, ele somado aos de cima. */
@@ -71,15 +72,48 @@ export function modeloDoTrabalho(
   const { camada, mensagens } = camadaDosAjustes(base, ajustes);
   if (!camada) return { mensagens };
   const { estilos, ...paraOModelo } = opcoes;
-  let modelo = modeloAPartirDe(base, nome, { diferencas: comAEscolhaNasOpcoes(camada.diferencas), atalhos: comAEscolhaNasOpcoes(camada.atalhos), ...paraOModelo });
-  // O estilo pronto que o trabalho escolheu em "Como citar" (14b-2) vai para o modelo novo, como num "ABNT com Vancouver".
   const doPronto = estiloEscolhido(ajustes);
-  if (doPronto && !base.estilos?.some((e) => e.nome === doPronto)) {
+  const trazOPronto = !!doPronto && !base.estilos?.some((e) => e.nome === doPronto);
+  let modelo = modeloAPartirDe(base, nome, { diferencas: comAEscolhaNasOpcoes(comORecusado(base, ajustes, camada.diferencas, trazOPronto)), atalhos: comAEscolhaNasOpcoes(camada.atalhos), ...paraOModelo });
+  // O estilo pronto que o trabalho escolheu em "Como citar" (14b-2) vai para o modelo novo, como num "ABNT com Vancouver".
+  if (trazOPronto) {
     const pronto = estiloPronto(doPronto, [...(base.estilos ?? []), ...(estilos ?? [])]);
     if (typeof pronto === "string") return { mensagens: [...mensagens, { gravidade: "erro", texto: `“estilo csl”: ${pronto}.` }] };
     modelo = comEstiloImportado(modelo, pronto);
-  }
+  } else if (base.estilos?.length && base.recusadas?.some((r) => "estilo" in r || ("elemento" in r && r.elemento === "citacoes" && r.propriedade === "estilo csl"))) modelo = { ...modelo, estilos: base.estilos };
+  const imagens = imagensRecusadas(base);
+  if (imagens) modelo = { ...modelo, dadosDaInstituicao: imagens };
   return { modelo, mensagens };
+}
+
+/**
+ * O que a pessoa recusou quando o modelo mudou (mudou.ts) vai escrito no modelo novo, com o valor que vale no trabalho:
+ * o modelo novo herda do de agora, e sem isso a mudança recusada voltaria (R17e). As escolhas do trabalho valem por cima.
+ * Com um estilo pronto de "Como citar" (`comOPronto`), as regras da lista são as dele, e o que se recusou nelas não vale.
+ */
+function comORecusado(base: ModeloResolvido, ajustes: Record<string, string>, diferencas: ValoresPorElemento, comOPronto: boolean): ValoresPorElemento {
+  if (!base.recusadas?.length) return diferencas;
+  const noTrabalho = aplicarAjustes(base, ajustes).modelo ?? base;
+  const saida: ValoresPorElemento = new Map([...diferencas].map(([el, props]) => [el, new Map(props)]));
+  for (const r of base.recusadas) {
+    if (!("elemento" in r) || saida.get(r.elemento)?.has(r.propriedade)) continue;
+    const v = valorEfetivo(noTrabalho, r.elemento, r.propriedade);
+    if (!v) continue;
+    const doProprio = ehCodigoDaPessoa(base.identificacao.id) && v.de === base.identificacao.nome;
+    if (comOPronto && !doProprio && r.elemento === "citacoes" && REGRAS_DA_LISTA_DO_MODELO_DE_CIMA.includes(r.propriedade)) continue;
+    const { atalho: _atalho, arquivo: _arquivo, linha: _linha, ...valor } = v;
+    if (!saida.has(r.elemento)) saida.set(r.elemento, new Map());
+    saida.get(r.elemento)!.set(r.propriedade, valor);
+  }
+  return saida;
+}
+
+/** A logo e a imagem de fundo que o trabalho manteve, quando a pessoa recusou as novas do modelo. */
+function imagensRecusadas(base: ModeloResolvido): DadosDaInstituicao | undefined {
+  const { logo, imagemDeFundo } = base.dadosDaInstituicao ?? {};
+  const recusou = (qual: "logo" | "imagemDeFundo") => base.recusadas?.some((r) => qual in r);
+  const imagens = { ...(logo && recusou("logo") ? { logo } : {}), ...(imagemDeFundo && recusou("imagemDeFundo") ? { imagemDeFundo } : {}) };
+  return Object.keys(imagens).length ? imagens : undefined;
 }
 
 /**
