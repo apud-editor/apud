@@ -923,3 +923,6 @@ Desde esta data, a conferência no Windows é do Claude (decisão do Francisco: 
 - **O pop-up "Anotar lendo" (R15e e R15h)** (o antigo item 87 de "A conferir no Windows"): sem salto ao crescer, trocar e arrastar pelos quatro cantos; o clique ao lado chega ao programa de baixo; por cima de um PDF em tela cheia; o lugar lembrado; salvar com o programa minimizado; fechar junto. Ficou aberto só o segundo monitor (item 87).
 - **Os movimentos do pop-up (R15i):** o caminho inteiro de quem anota (abrir, colar, trocar o tipo e a obra, salvar, desfazer, fechar), num canto de baixo e num de cima, devagar e depressa; e os cliques ao lado do cartão no meio de cada movimento.
 - **Importar, exportar e criar fichamento (R15f)** (o item 88 de "A conferir no Windows"): pelas janelas "Abrir" e "Salvar como" do Windows, olhando o que ficou no disco. O que a prova faz está em `documentos/estado/R15f.md`. Não há lá um arquivo saído do Notion de verdade nem o Word: ver "Ver no uso".
+
+## Resolvida junto com o `CLAUDE.md` enxuto (24/12/2026)
+- **Um quadro torto ao soltar a pastilha do pop-up "Anotar lendo"** (R15h; estava em "Ver no uso"): era do programa, e não da gravação da tela. O detalhe está em `documentos/estado/claude-md-enxuto.md`.

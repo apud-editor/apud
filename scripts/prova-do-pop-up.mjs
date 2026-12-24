@@ -256,7 +256,7 @@ async function prova() {
       const pega = (await na(".al-alto__resto")).meio;
       await pedir("apertar");
       await levar(...pega, la, baixo);
-      await pedir("gravar", join(FOTOS, "soltar-aberto"), 100, 0, 0, 10, 10, "soltar");
+      await pedir("gravar", join(FOTOS, "soltar-aberto"), 350, 0, 0, 10, 10, "soltar");
       await pedir("mouse", 960, 540);
       await espera(1300);
       const de = await caixa();
@@ -268,7 +268,6 @@ async function prova() {
       quantos += quadros.length;
       const [primeiro, ultimo] = [quadros[0], quadros.at(-1)];
       if (primeiro[6][0] !== ultimo[6][0] || primeiro[6][1] !== ultimo[6][1]) andou++;
-      console.log(`  ${n}: ${JSON.stringify(de)} ${JSON.stringify(primeiro)} ${JSON.stringify(ultimo[6])}`); // TEMPORÁRIO
       const torto = quadros.find((q) => q.slice(1, 5).some((v, i) => Math.abs(v - primeiro[i + 1]) > 1));
       if (torto) tortas.push([n, primeiro, torto, ultimo]);
       await pedir("mouse", 960, 540);
@@ -277,8 +276,7 @@ async function prova() {
     conferir("a janela andou em quase todas", andou >= vezes / 2, `${andou} de ${vezes}, ${quantos} quadros`);
     conferir("em nenhuma a pastilha se mexeu na tela", tortas.length === 0, tortas.length ? `${tortas.length} de ${vezes}: ${tortas.map((t) => JSON.stringify(t)).join(" ")}` : "");
   }
-  await soltarMuitasVezes(60);
-  return; // TEMPORÁRIO: só a medição
+  await soltarMuitasVezes(6);
 
   // Arrastar pelos quatro cantos: ao soltar, nada se mexe; e em cada um ele cresce para dentro.
   for (const [canto, fx, fy] of [["alto-esquerda", 0.1, 0.15], ["alto-direita", 0.9, 0.15], ["baixo-esquerda", 0.1, 0.9], ["baixo-direita", 0.9, 0.85]]) {
