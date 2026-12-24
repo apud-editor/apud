@@ -108,7 +108,7 @@ html.al-janela body {
   flex: none;
   margin-left: calc(var(--esp-4) * -1);
 }
-.al-pastilha[data-aviso] .al-pastilha__abrir {
+.al-pastilha__abrir:not(:last-child) {
   padding-right: var(--esp-6);
 }
 .al-pastilha__desfazer {

@@ -20,6 +20,8 @@ pub struct PopUp {
     pego_em: Mutex<Option<(f64, f64)>>,
     /// O mouse está levando a janela: ninguém mais a tira do lugar.
     arrastando: AtomicBool,
+    /// O pedido mais novo de `arrumar`: a interface não espera um para mandar outro, e eles podem chegar fora de ordem.
+    vez: Mutex<u32>,
     recorte: Recorte,
 }
 
@@ -161,6 +163,7 @@ pub async fn abrir_anotar_lendo(app: AppHandle, pop_up: State<'_, PopUp>, com_o_
     }
     pop_up.com_o_teclado.store(com_o_teclado, Ordering::SeqCst);
     pop_up.arrastando.store(false, Ordering::SeqCst);
+    *pop_up.vez.lock().unwrap_or_else(|e| e.into_inner()) = 0;
     pop_up.recorte.esquecer();
     WebviewWindowBuilder::new(&app, JANELA_DE_ANOTAR, WebviewUrl::App("anotar-lendo.html".into()))
         .title("Anotar lendo")
@@ -189,7 +192,12 @@ pub async fn abrir_anotar_lendo(app: AppHandle, pop_up: State<'_, PopUp>, com_o_
 /// A janela fica onde o cartão, preso em `lugar`, cabe; se já serve, não sai do lugar. `cartao`: onde ele está desenhado, a partir de
 /// `lugar`. Só ali a janela recebe o mouse. Sem ele (na primeira vez, para saber onde desenhar), a janela não aparece.
 #[tauri::command]
-pub async fn arrumar_anotar_lendo(janela: WebviewWindow, pop_up: State<'_, PopUp>, lugar: Option<LugarNaTela>, cartao: Option<Area>) -> Result<PostaNaTela, String> {
+pub async fn arrumar_anotar_lendo(janela: WebviewWindow, pop_up: State<'_, PopUp>, vez: u32, lugar: Option<LugarNaTela>, cartao: Option<Area>) -> Result<PostaNaTela, String> {
+    let mut mais_nova = pop_up.vez.lock().unwrap_or_else(|e| e.into_inner());
+    if vez < *mais_nova {
+        return Err("já veio um pedido mais novo".into());
+    }
+    *mais_nova = vez;
     if pop_up.arrastando.load(Ordering::SeqCst) {
         return Err("está sendo arrastado".into());
     }

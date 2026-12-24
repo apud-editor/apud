@@ -163,7 +163,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
     const { desde, chegou } = voo.current;
     const pousou = desde + (semMovimento() ? DESFAZER_ESPERA_MS : Math.max(DESFAZER_ESPERA_MS, VOLTA.palavras));
     // Uma resposta que demorou: "Desfazer" acaba de aparecer, talvez embaixo do mouse.
-    if (aviso?.tipo === "salva" && performance.now() < Math.max(pousou, chegou > pousou ? chegou + TROCOU_AGORA_MS : 0)) return;
+    if (aviso?.tipo === "salva" && performance.now() < Math.max(pousou, chegou >= pousou ? chegou + TROCOU_AGORA_MS : 0)) return;
     void acoes.desfazer();
   };
 

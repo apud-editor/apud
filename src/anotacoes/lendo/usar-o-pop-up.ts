@@ -198,6 +198,8 @@ export function useOPopUp(canal: Canal, prazo?: number) {
       );
     };
 
+    const adiantarALista = () => void perguntar("lista", {}).then((l) => mudar({ lista: agora.current.lista ?? l }), () => {});
+
     const abrir = (onde: Foco | null = null) => {
       const { alvo, aviso, r, lista, erro } = agora.current;
       if (!alvo) {
@@ -209,7 +211,7 @@ export function useOPopUp(canal: Canal, prazo?: number) {
       mudar({ aberto: true, vendo: "anotacao", erro: erroDo(r) ?? erro, ...(aviso ? { aviso: null } : {}) });
       void buscarAFicha();
       // Trocar de obra não espera: a lista já está aqui no primeiro clique.
-      if (!lista) void perguntar("lista", {}).then((l) => mudar({ lista: agora.current.lista ?? l }), () => {});
+      if (!lista) adiantarALista();
     };
 
     return {
@@ -241,6 +243,7 @@ export function useOPopUp(canal: Canal, prazo?: number) {
           const existe = await irPara(alvo, false, ficha ?? { nome: alvo.tipo === "trabalho" ? alvo.trabalho.nome : "", ano: "" }, ficha && chaveDoAlvo(ficha.alvo) === chaveDoAlvo(alvo) ? ficha : undefined);
           foco.current = "campo";
           if (existe) mudar({ pronto: true, erro: erro ?? agora.current.erro });
+          if (existe && !agora.current.lista) adiantarALista();
         } else mudar({ alvo: null, ficha: null, esperandoAFicha: false, tambem: null, r: novo(null) });
         if (!agora.current.alvo) {
           await verAsObras();

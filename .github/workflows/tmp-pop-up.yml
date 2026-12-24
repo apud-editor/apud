@@ -8,6 +8,7 @@ jobs:
   prova:
     runs-on: windows-latest
     timeout-minutes: 40
+    concurrency: { group: tmp, cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }

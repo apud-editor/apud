@@ -6,12 +6,13 @@
 //
 // Confere, na tela e não na página: o canto parado do cartão não sai do lugar em nenhum quadro, nunca há um quadro vazio, e um clique
 // ao lado da pastilha e ao lado do cartão chega ao programa de baixo.
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 const [exe, FOTOS = "fotos-do-pop-up"] = process.argv.slice(2);
+if (!exe || process.platform !== "win32") throw new Error("uso, só no Windows de provas: node scripts/prova-do-pop-up.mjs <apud.exe> [pasta das fotos]");
 const PORTA = 9333;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 let falhas = 0;
@@ -72,7 +73,11 @@ async function entrar(filtro) {
   };
 }
 
-const programa = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA} ${process.env.MAIS_DO_NAVEGADOR ?? ""}` }, stdio: "ignore" });
+// Num computador em que tudo roda como administrador, como o do GitHub, o WebView2 só aceita isto pelo registro.
+const POR_DENTRO = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+execFileSync("reg", ["add", POR_DENTRO, "/v", basename(exe), "/d", `--remote-debugging-port=${PORTA} --remote-allow-origins=* ${process.env.MAIS_DO_NAVEGADOR ?? ""}`.trim(), "/f"], { stdio: "ignore" });
+const programa = spawn(resolve(exe), [], { stdio: "ignore" });
+programa.on("exit", (c) => console.log(`o programa fechou (${c})`));
 
 async function prova() {
   mkdirSync(FOTOS, { recursive: true });
@@ -216,7 +221,10 @@ try {
   console.log(falhas ? `\n✗ ${falhas} conferência(s) falharam.` : "\n✓ Tudo certo.");
 } catch (e) {
   console.error("\n✗ A prova parou:", e);
+  console.error(await fetch(`http://127.0.0.1:${PORTA}/json`).then((r) => r.text(), String));
+  console.error(execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'apud|webview' } | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.CommandLine }"], { encoding: "utf8" }));
 } finally {
+  execFileSync("reg", ["delete", POR_DENTRO, "/v", basename(exe), "/f"], { stdio: "ignore" });
   programa.kill();
   ajudante.kill();
 }

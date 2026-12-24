@@ -57,7 +57,6 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
   /** O que se disse ao programa por último. */
   const dito = useRef<Area | null>(null);
   const relogio = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const fila = useRef<Promise<unknown>>(Promise.resolve());
   /** Arrastado, quem manda no lugar é o mouse: o que há a dizer espera soltar. */
   const arrastado = useRef(false);
 
@@ -94,15 +93,16 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
       if (!deNovo && mesmaArea(a, dito.current)) return;
       dito.current = a;
       if (arrastado.current) return;
-      fila.current = fila.current.then(async () => {
-        // Um pedido mais novo já vem atrás.
-        if (dito.current !== a || arrastado.current) return;
-        const nova = await janela.arrumar(a).catch(() => null);
-        if (!nova || !posta.current || mesmaPosta(nova, posta.current)) return;
-        posta.current = nova;
-        const la = colocar(true);
-        if (la) dizer(la, true);
-      });
+      // Sem esperar a resposta do pedido de antes: o programa sabe qual é o mais novo.
+      void janela
+        .arrumar(a)
+        .catch(() => null)
+        .then((nova) => {
+          if (dito.current !== a || arrastado.current || !nova || !posta.current || mesmaPosta(nova, posta.current)) return;
+          posta.current = nova;
+          const la = colocar(true);
+          if (la) dizer(la, true);
+        });
     },
     [janela, colocar],
   );
@@ -187,7 +187,7 @@ export function Caixa({ janela, cena, caixa, aoArrastar, children }: Props) {
       el.closest(".al-raiz")?.append(copia);
       await desenhado();
       dito.current = a;
-      await (fila.current = fila.current.then(() => janela.arrumar(a)).catch(() => null));
+      await janela.arrumar(a).catch(() => null);
     }
     posta.current = nova;
     const la = colocar(true)!;

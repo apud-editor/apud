@@ -27,6 +27,8 @@ export function janelaDoPrograma(): JanelaDoPopUp {
   const nucleo = import("@tauri-apps/api/core");
   const chamar = async <T>(comando: string, dados?: Record<string, unknown>) => (await nucleo).invoke<T>(comando, dados);
   let lugar = lerLugar();
+  /** Os pedidos podem chegar fora de ordem: o programa fica com o mais novo. */
+  let vez = 0;
   const daqui = ({ lugar: novo, ...p }: PostaDoPrograma) => {
     if (JSON.stringify(novo) !== JSON.stringify(lugar)) guardarLugar(novo);
     lugar = novo;
@@ -34,7 +36,7 @@ export function janelaDoPrograma(): JanelaDoPopUp {
   };
   return {
     posta: () => null,
-    arrumar: async (cartao) => daqui(await chamar<PostaDoPrograma>("arrumar_anotar_lendo", { lugar, cartao })),
+    arrumar: async (cartao) => daqui(await chamar<PostaDoPrograma>("arrumar_anotar_lendo", { vez: ++vez, lugar, cartao })),
     async arrastar(fase, cartao) {
       const p = await chamar<PostaDoPrograma | null>("arrastar_anotar_lendo", { fase, cartao });
       return p && daqui(p);
