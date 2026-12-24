@@ -55,7 +55,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
     opcoes: { ajuda?: string; cheio?: boolean; opcional?: boolean } = {},
   ) => (
     <CampoEmGrade id={id(chave)} rotulo={rotulo} ajuda={opcoes.ajuda} cheio={opcoes.cheio}>
-      <CampoDeTexto id={id(chave)} rotulo={rotulo} value={dados[chave] ?? ""} placeholder={opcoes.opcional ? "Opcional" : undefined} onChange={(v) => mudar({ [chave]: v })} autoComplete="off" />
+      <CampoDeTexto id={id(chave)} rotulo={rotulo} value={dados[chave] ?? ""} placeholder={opcoes.opcional ? "Opcional" : undefined} onChange={(v) => mudar({ [chave]: v })} autoComplete="off" {...(chave === "orientador" ? { spellCheck: false } : {})} />
     </CampoEmGrade>
   );
 
@@ -124,7 +124,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
           </div>
           <div className="dd-botoes">
             <Botao variante="quieto" altura={28} icone="novo" onClick={() => mudar({ autores: [...autores, ""] })}>
-              Adicionar autor
+              Autor
             </Botao>
           </div>
           {erros.autores && (

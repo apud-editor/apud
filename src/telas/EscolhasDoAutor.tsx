@@ -79,7 +79,7 @@ export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoE
     aoEscolher: () => aoEscolher(e, o.valor),
   }));
   return (
-    <div className="pc-linha cfg-linha ed-linha" data-escolha={e.chave} data-controle={lado ? "botoes" : texto ? "texto" : "lista"}>
+    <div className="pc-linha cfg-linha ed-linha" data-escolha={e.chave} data-chave={mudou ? `escolha/${e.chave}` : undefined} data-diferente={mudou ? "" : undefined} data-controle={lado ? "botoes" : texto ? "texto" : "lista"}>
       <div className="pc-rotulo-linha">
         {lado ? (
           <span className="pc-rotulo">{e.nome}</span>

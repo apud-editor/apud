@@ -104,6 +104,12 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   const [ordem, setOrdem] = useState<Ordem>(lerOrdem);
   const [abertos, setAbertos] = useState<Record<string, number>>(lerAbertos);
   const [busca, setBusca] = useState("");
+  const lugarDaBusca = useRef<HTMLSpanElement>(null);
+  /** "Limpar a busca" (R18c): o botão some junto, e o foco volta ao campo. */
+  const limparABusca = () => {
+    setBusca("");
+    lugarDaBusca.current?.querySelector("input")?.focus();
+  };
   const [escolhidos, setEscolhidos] = useState<Set<string>>(() => new Set());
   const [selecionando, setSelecionando] = useState(false);
   const ancoraDoShift = useRef<string | null>(null);
@@ -977,7 +983,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
           {pastaAberta === null ? "Todos os trabalhos" : "Nesta pasta"}
         </h2>
         <span className="tt-secao__resto" />
-        <span className="tt-busca">
+        <span className="tt-busca" ref={lugarDaBusca}>
           <CampoDeBusca rotulo="Buscar trabalho" placeholder="Buscar trabalho" value={busca} onChange={setBusca} />
         </span>
         <BotaoDeMenu
@@ -1007,7 +1013,11 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
       </div>
       {daVista.length === 0 ? (
         busca.trim() ? (
-          <Vazio titulo="Nenhum trabalho com esse nome" tamanho={64} nivel={3} />
+          <Vazio titulo="Nenhum trabalho com esse nome" tamanho={64} nivel={3}>
+            <Botao altura={36} onClick={limparABusca}>
+              Limpar a busca
+            </Botao>
+          </Vazio>
         ) : pastaAberta !== null ? (
           <Vazio titulo="Esta pasta está vazia" nivel={3}>
             <Botao variante="principal" altura={36} icone="novo" onClick={aoNovoTrabalho}>
@@ -1028,7 +1038,12 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   return (
     <div className="tt-tela" onKeyDown={(e) => e.key === "Escape" && modoDeEscolha && !menu && !janela && (e.preventDefault(), cancelarSelecao())}>
       {vazioDeTudo ? (
-        <Vazio titulo="Nenhum trabalho ainda" nivel={1}>
+        // R18c: o título da aba fica onde fica com trabalhos, e o vazio na mesma altura das outras abas.
+        <div className="vazio-de-aba">
+        <div className="tt-cabeca">
+          <h1 className="tt-cabeca__titulo">Trabalhos</h1>
+        </div>
+        <Vazio titulo="Nenhum trabalho ainda">
           {/* R8f (linha 43): a mesma ordem do alto da tela, com o principal à direita. */}
           <Botao altura={36} icone="importar" onClick={aoImportar}>
             Importar…
@@ -1037,6 +1052,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
             Novo trabalho
           </Botao>
         </Vazio>
+        </div>
       ) : (
         <>
           <div className="tt-cabeca">

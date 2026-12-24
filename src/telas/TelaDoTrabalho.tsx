@@ -2058,6 +2058,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               lerNorma={lerNorma}
               mudancas={mudancas}
               nome={nome}
+              {...(edicao ? {} : { guardarComo: `${arquivo}|${trabalho.criadoEm}` })}
               aoFechar={() => setPainel(null)}
               cursor={cursor}
               lerCursor={lerCursor}
@@ -2298,6 +2299,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           paginaDeTitulo={situacaoDaPaginaDeTitulo(lerNorma.current().modelo, dados.current, abertura.current)}
           funcaoDoOrientador={funcaoPadraoDoOrientador(lerNorma.current().modelo)}
           formaDasAfiliacoes={formaDasAfiliacoes(lerNorma.current().modelo, abertura.current)}
+          ajustes={ajustes.current[modeloAtual.current.identificacao.nome] ?? {}}
           lerForaDaNorma={() => {
             const documento = lerDocumento.current();
             return { fora: foraDaNormaNoTrabalho(modeloAtual.current, lerNorma.current().modelo, documento), documento };

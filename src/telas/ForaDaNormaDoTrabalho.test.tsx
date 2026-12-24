@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// A lista "Fora da norma" desenhada (etapa 3e-3).
+// A lista "O que mudou" desenhada (etapa 3e-3; R18c).
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -9,7 +9,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { carregarModelo, carregarNorma } from "../../scripts/prova-lib";
 import type { Documento } from "../documento/modelo";
 import { foraDaNormaNoTrabalho } from "../modelos/fora-da-norma";
+import { escolhasDoTrabalho } from "../referencias/como-citar";
 import ForaDaNormaDoTrabalho, { type VoltaDeUmaLinha } from "./ForaDaNormaDoTrabalho";
+import { ligadasNoTrabalho, linhasDoResto, linhasDosAssuntos } from "./configuracoes-assuntos";
+import { mudancasDoTrabalho } from "./o-que-mudou";
 
 const abnt = carregarModelo("abnt.txt");
 
@@ -23,13 +26,22 @@ const documento = (excecoes?: Record<string, string>) =>
     imagens: [],
   }) as unknown as Documento;
 
-const desenhar = (doc: Documento) =>
-  renderToStaticMarkup(<ForaDaNormaDoTrabalho fora={foraDaNormaNoTrabalho(abnt, abnt, doc)} documento={doc} nomeDaNorma="ABNT" aoIrAoBloco={() => {}} />);
+const mudancas = (modelo: typeof abnt, ajustes: Record<string, string>) =>
+  mudancasDoTrabalho(abnt, modelo, ajustes, linhasDosAssuntos(abnt, modelo, { paginaDeTitulo: false }), escolhasDoTrabalho(abnt, ajustes), linhasDoResto(abnt, modelo, ligadasNoTrabalho([])));
+const props = (doc: Documento, modelo = abnt, ajustes: Record<string, string> = {}) => ({
+  fora: foraDaNormaNoTrabalho(abnt, modelo, doc),
+  documento: doc,
+  nomeDaNorma: "ABNT",
+  mudancas: mudancas(modelo, ajustes),
+  aoIrAoBloco: () => {},
+  aoIrAConfiguracao: () => {},
+});
+const desenhar = (doc: Documento) => renderToStaticMarkup(<ForaDaNormaDoTrabalho {...props(doc)} />);
 
 describe("Fora da norma, na tela", () => {
   it("trabalho dentro da norma: diz isso, sem lista", () => {
     const html = desenhar(documento());
-    expect(html).toContain("Nada fora da norma");
+    expect(html).toContain("Nada mudou: o trabalho está como o modelo.");
     expect(html).not.toContain("Ir ao bloco");
   });
 
@@ -47,14 +59,16 @@ describe("Fora da norma, na tela", () => {
   // Polimento da R6m-1: o elemento é o título do bloco e cada propriedade é uma linha "Propriedade, pedido → valor, fonte".
   it("“Em todo o trabalho”: o elemento no título, e uma linha por propriedade com o que a norma pede, o que o trabalho tem e a fonte", () => {
     const doc = documento();
-    const modelo = carregarNorma("abnt.txt", { "Texto › tamanho": "14 pt" }).modelo;
-    const html = renderToStaticMarkup(<ForaDaNormaDoTrabalho fora={foraDaNormaNoTrabalho(abnt, modelo, doc)} documento={doc} nomeDaNorma="ABNT" aoIrAoBloco={() => {}} />);
-    expect(html).toContain("Em todo o trabalho");
-    expect(html).toContain('<span class="fn-titulo" data-dica="Texto">Texto</span>');
+    const ajustes = { "Texto › tamanho": "14 pt" };
+    const modelo = carregarNorma("abnt.txt", ajustes).modelo;
+    const html = renderToStaticMarkup(<ForaDaNormaDoTrabalho {...props(doc, modelo, ajustes)} />);
+    expect(html).toContain("Em todo o trabalho · 1");
+    expect(html).toContain('<span class="fn-titulo" data-dica="Página e texto">Página e texto</span>');
+    expect(html).toContain("Ir à configuração");
     expect(html).toContain('<span class="fn-item__nome" data-dica="Tamanho">Tamanho</span>');
     expect(html).toContain('<span class="fn-item__pedido">12 pt</span>');
     expect(html).toContain('<strong class="fn-item__valor">14 pt</strong>');
-    expect(html).toContain("A ABNT pede 12 pt; o trabalho tem 14 pt.");
+    expect(html).toContain("O modelo pede 12 pt; o trabalho tem 14 pt.");
     // Sem a frase de alarme de antes e sem “Ir ao bloco” (é do trabalho todo, não de um bloco).
     expect(html).not.toContain("Se o curso ou o orientador pediu assim");
     expect(html).not.toContain("Ir ao bloco");
@@ -69,10 +83,10 @@ describe("Fora da norma, na tela", () => {
   // O pedido do Francisco (18/12/2026): "Voltar ao modelo" em cada linha, sem mudar nada além daquela propriedade.
   describe("“Voltar ao modelo” em cada linha", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    const montar = (doc: Documento, modelo = abnt, aoVoltar?: (v: VoltaDeUmaLinha) => void) => {
+    const montar = (doc: Documento, modelo = abnt, aoVoltar?: (v: VoltaDeUmaLinha) => void, ajustes: Record<string, string> = {}) => {
       const alvo = document.body.appendChild(document.createElement("div"));
       const raiz = createRoot(alvo);
-      act(() => raiz.render(<ForaDaNormaDoTrabalho fora={foraDaNormaNoTrabalho(abnt, modelo, doc)} documento={doc} nomeDaNorma="ABNT" aoIrAoBloco={() => {}} {...(aoVoltar ? { aoVoltarAoModelo: aoVoltar } : {})} />));
+      act(() => raiz.render(<ForaDaNormaDoTrabalho {...props(doc, modelo, ajustes)} {...(aoVoltar ? { aoVoltarAoModelo: aoVoltar } : {})} />));
       return { alvo, raiz };
     };
 
@@ -94,10 +108,11 @@ describe("Fora da norma, na tela", () => {
     it("uma linha do trabalho todo pede o valor da norma para aquele elemento e propriedade", () => {
       const pedidos: VoltaDeUmaLinha[] = [];
       const doc = documento();
-      const modelo = carregarNorma("abnt.txt", { "Texto › tamanho": "14 pt" }).modelo;
-      const { alvo, raiz } = montar(doc, modelo, (v) => pedidos.push(v));
+      const ajustes = { "Texto › tamanho": "14 pt" };
+      const modelo = carregarNorma("abnt.txt", ajustes).modelo;
+      const { alvo, raiz } = montar(doc, modelo, (v) => pedidos.push(v), ajustes);
       act(() => alvo.querySelector<HTMLButtonElement>("[data-voltar]")!.click());
-      expect(pedidos).toEqual([{ tipo: "escolha", elemento: "texto", propriedade: "tamanho", valorDaNorma: "12 pt" }]);
+      expect(pedidos).toEqual([{ tipo: "linha", elemento: "texto", propriedade: "tamanho", valorDoModelo: "12 pt" }]);
       act(() => raiz.unmount());
       alvo.remove();
     });

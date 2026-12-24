@@ -134,9 +134,26 @@ describe("a tela Trabalhos", () => {
     expect([...vistos].filter((v) => v === ".tt-item" || v === ".tt-pasta")).toEqual([]);
   });
 
+  it("a busca sem resultado tem “Limpar a busca”, que limpa e devolve o foco ao campo (R18c)", async () => {
+    await semear();
+    await desenhar();
+    const campo = div.querySelector<HTMLInputElement>('[aria-label="Buscar trabalho"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, "zzzz");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const limpar = Array.from(div.querySelectorAll<HTMLButtonElement>(".ap-vazio button")).find((b) => b.textContent === "Limpar a busca");
+    await clicar(limpar);
+    expect(campo.value).toBe("");
+    expect(div.querySelector(".ap-vazio")).toBeNull();
+    expect(document.activeElement).toBe(campo);
+  });
+
   it("sem trabalho nenhum: o vazio, com Importar… e Novo trabalho na ordem do alto da tela, o principal à direita (R8f, linha 43)", async () => {
     await desenhar();
-    expect(div.querySelector("h1")?.textContent).toBe("Nenhum trabalho ainda");
+    // R18c: o título da aba fica no lugar; a frase do vazio passou a título de seção.
+    expect(div.querySelector("h1")?.textContent).toBe("Trabalhos");
+    expect(div.querySelector(".ap-vazio__titulo")?.textContent).toBe("Nenhum trabalho ainda");
     const botoes = Array.from(div.querySelectorAll<HTMLButtonElement>(".ap-vazio button"));
     expect(botoes.map((b) => b.textContent)).toEqual(["Importar…", "Novo trabalho"]);
     expect(botoes[1].getAttribute("data-variante")).toBe("principal");

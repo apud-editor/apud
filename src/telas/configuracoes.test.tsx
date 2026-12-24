@@ -12,10 +12,9 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { escolhasDoTrabalho } from "../referencias/como-citar";
 import { abrirALista, escolherNaLista, linhasDaLista } from "../editor/teste-de-lista";
 import Configuracoes from "./Configuracoes";
+import { mudancasDoTrabalho, mudancasPorAssunto } from "./o-que-mudou";
 import {
   ASSUNTOS,
-  assuntosComMudanca,
-  mudancasPorAssunto,
   buscar,
   caminhoAteOGrupo,
   contarLinhas,
@@ -72,40 +71,35 @@ describe("as linhas de cada assunto (a seção 5.4 da revisão)", () => {
   });
 });
 
-describe("o ponto: o assunto tem alguma linha diferente do modelo", () => {
-  it("sem escolha nenhuma, nenhum assunto tem ponto", () => {
-    const lido = linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false });
-    expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, {}))]).toEqual([]);
-  });
-
-  it("mudar a fonte (linha do painel) põe o ponto em Página e texto, e só nele", () => {
-    const r = escreverTodos(abnt, {}, "texto", [["fonte", "Arial"]]);
+describe("o número: quantas mudanças cada assunto tem", () => {
+  const contar = (ajustes: Record<string, string>) => {
+    const modelo = comAjustes(abnt, ajustes);
+    const lido = linhasDosAssuntos(abnt, modelo, { paginaDeTitulo: false });
+    const doResto = linhasDoResto(abnt, modelo, ligadasNoTrabalho([]));
+    return mudancasPorAssunto(mudancasDoTrabalho(abnt, modelo, ajustes, lido, escolhasDoTrabalho(abnt, ajustes), doResto));
+  };
+  const escrever = (elemento: string, escrita: Escrita) => {
+    const r = escreverTodos(abnt, {}, elemento, escrita);
     if (!r.ok) throw new Error(r.erro);
-    const lido = linhasDosAssuntos(abnt, comAjustes(abnt, r.ajustes), { paginaDeTitulo: false });
-    expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, r.ajustes))]).toEqual(["pagina-e-texto"]);
-    expect(lido["pagina-e-texto"][0].linhas[0]).toMatchObject({ valor: "Arial", origem: "este trabalho" });
+    return r.ajustes;
+  };
+
+  it("sem escolha nenhuma, nenhum assunto tem número", () => {
+    expect([...contar({})]).toEqual([]);
   });
 
-  it("uma Escolha do autor diferente do padrão põe o ponto no assunto dela (os prenomes, em Referências)", () => {
-    const escolhas = escolhasDoTrabalho(abnt, { "estilo, prenomes": "iniciais" });
-    const prenomes = escolhas.find((e) => e.chave === "estilo, prenomes")!;
-    expect(prenomes.atual).not.toBe(prenomes.padrao);
-    const lido = linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false });
-    expect([...assuntosComMudanca(lido, escolhas)]).toEqual(["referencias"]);
-    // Uma da citação no texto fica em Citações.
-    expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, { "citação, autor na chamada": "maiúsculas" }))]).toEqual(["citacoes"]);
+  it("mudar a fonte e o tamanho do texto: duas mudanças em Página e texto, e só nele", () => {
+    expect([...contar(escrever("texto", [["fonte", "Arial"], ["tamanho", "11 pt"]]))]).toEqual([["pagina-e-texto", 2]]);
   });
 
-  // R8g, linha 42: o assunto mostra quantas linhas mudaram, em cinza, no lugar do ponto azul.
-  it("conta as linhas diferentes de cada assunto", () => {
-    const r = escreverTodos(abnt, {}, "texto", [["fonte", "Arial"], ["tamanho", "11 pt"]]);
-    if (!r.ok) throw new Error(r.erro);
-    const lido = linhasDosAssuntos(abnt, comAjustes(abnt, r.ajustes), { paginaDeTitulo: false });
-    const conta = mudancasPorAssunto(lido, escolhasDoTrabalho(abnt, r.ajustes));
-    expect(conta.get("pagina-e-texto")).toBe(2);
-    const duas = mudancasPorAssunto(linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false }), escolhasDoTrabalho(abnt, { "estilo, prenomes": "iniciais", "estilo, sobrenome": "maiúsculas" }));
-    expect(duas.get("referencias")).toBeGreaterThanOrEqual(1);
-    expect(mudancasPorAssunto(linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false }), escolhasDoTrabalho(abnt, {})).size).toBe(0);
+  // R18c: a Figura, a Tabela e o Quadro herdam a mesma escolha; antes dava "Ilustrações 3".
+  it("a numeração das ilustrações conta uma vez só", () => {
+    expect([...contar({ "Ilustrações › numeração": "por capítulo" })]).toEqual([["ilustracoes", 1]]);
+  });
+
+  it("uma Escolha do autor conta no assunto dela (os prenomes, em Referências; o autor na chamada, em Citações)", () => {
+    expect([...contar({ "estilo, prenomes": "iniciais" })]).toEqual([["referencias", 1]]);
+    expect([...contar({ "citação, autor na chamada": "maiúsculas" })]).toEqual([["citacoes", 1]]);
   });
 });
 
@@ -233,34 +227,45 @@ describe("a Abertura: as folhas ligadas, e só elas", () => {
   });
 });
 
-describe("o ponto olha todas as linhas do assunto (decisão 4 da 17d-1)", () => {
-  it("uma linha do resto (a hifenização) põe o ponto em Página e texto", () => {
+describe("o número olha todas as linhas do assunto (decisão 4 da 17d-1)", () => {
+  const mudancas = (ajustes: Record<string, string>, blocos: BlocoDaAbertura[] = []) => {
+    const modelo = comAjustes(abnt, ajustes);
+    const lido = linhasDosAssuntos(abnt, modelo, { paginaDeTitulo: false });
+    return mudancasDoTrabalho(abnt, modelo, ajustes, lido, escolhasDoTrabalho(abnt, ajustes), linhasDoResto(abnt, modelo, ligadasNoTrabalho(blocos)));
+  };
+
+  it("uma linha do resto (a hifenização) conta em Página e texto", () => {
     const r = escreverTodos(abnt, {}, "texto", [["hifenização", "sim"]]);
     if (!r.ok) throw new Error(r.erro);
-    const modelo = comAjustes(abnt, r.ajustes);
-    const ligadas = ligadasNoTrabalho([]);
-    const lido = linhasDosAssuntos(abnt, modelo, { paginaDeTitulo: false });
-    // Só com as comuns, o ponto não via a mudança; com o resto, vê.
-    expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, r.ajustes))]).toEqual([]);
-    expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, r.ajustes), linhasDoResto(abnt, modelo, ligadas))]).toEqual(["pagina-e-texto"]);
+    expect([...mudancasPorAssunto(mudancas(r.ajustes))]).toEqual([["pagina-e-texto", 1]]);
+    expect(mudancas(r.ajustes)[0]).toMatchObject({ noResto: true, pedido: "não", valor: "sim" });
   });
 
-  it("uma Escolha do autor do resto (a de expressão) põe o ponto em Citações", () => {
+  it("uma Escolha do autor do resto (a de expressão) conta em Citações", () => {
     const resto = escolhasDoResto(escolhasDoTrabalho(abnt, {}))[0];
     const outra = resto.opcoes.find((o) => o !== resto.padrao)!;
-    const escolhas = escolhasDoTrabalho(abnt, { [resto.chave]: outra });
-    const lido = linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false });
-    expect([...assuntosComMudanca(lido, escolhas, linhasDoResto(abnt, abnt, ligadasNoTrabalho([])))]).toEqual(["citacoes"]);
+    expect([...mudancasPorAssunto(mudancas({ [resto.chave]: outra }))]).toEqual([["citacoes", 1]]);
   });
 
-  it("uma linha da folha põe o ponto nela e na Abertura", () => {
+  it("na APA, “Fonte e tamanho” é uma mudança só, sem contar de novo quem herda do Texto", () => {
+    const na = (elemento: string, linhas: Escrita) => {
+      const r = escreverTodos(apa, {}, elemento, linhas);
+      if (!r.ok) throw new Error(r.erro);
+      const modelo = comAjustes(apa, r.ajustes);
+      const lido = linhasDosAssuntos(apa, modelo, { paginaDeTitulo: true });
+      return mudancasDoTrabalho(apa, modelo, r.ajustes, lido, escolhasDoTrabalho(apa, r.ajustes), linhasDoResto(apa, modelo, ligadasNoTrabalho(capaEResumos))).map((m) => m.chave);
+    };
+    expect(na("texto", [["fonte e tamanho", "Arial 11 pt"]])).toEqual(["texto/fonte e tamanho"]);
+    expect(na("texto", [["recuo da primeira linha", "2 cm"]])).toEqual(["texto/recuo da primeira linha"]);
+  });
+
+  it("uma linha da folha conta nela e na Abertura", () => {
     const r = escreverTodos(abnt, {}, "abertura.sumario", [["níveis", "2 níveis"]]);
     if (!r.ok) throw new Error(r.erro);
-    const modelo = comAjustes(abnt, r.ajustes);
-    const lido = linhasDosAssuntos(abnt, modelo, { paginaDeTitulo: false });
-    const doResto = linhasDoResto(abnt, modelo, ligadasNoTrabalho(capaEResumos));
-    const com = assuntosComMudanca(lido, escolhasDoTrabalho(abnt, r.ajustes), doResto);
-    expect([...com].sort()).toEqual(["abertura", "folha:abertura.sumario"]);
+    expect([...mudancasPorAssunto(mudancas(r.ajustes, capaEResumos))].sort()).toEqual([
+      ["abertura", 1],
+      ["folha:abertura.sumario", 1],
+    ]);
   });
 });
 
@@ -316,6 +321,14 @@ afterEach(() => {
   div.remove();
 });
 
+type ForaLido = ReturnType<NonNullable<Parameters<typeof Configuracoes>[0]["lerForaDaNorma"]>>;
+
+const escrita = (elemento: string, linhas: Escrita) => {
+  const r = escreverTodos(abnt, {}, elemento, linhas);
+  if (!r.ok) throw new Error(r.erro);
+  return r.ajustes;
+};
+
 /** A janela com o estado que a tela do trabalho guarda: as escolhas do trabalho (ajustes) e o assunto aberto. */
 function abrir(
   opcoes: {
@@ -329,6 +342,9 @@ function abrir(
     aoEditarNaAbertura?: (bloco?: number) => void;
     modelos?: Array<{ id: string; nome: string; grupo: "apud" | "pessoa" }>;
     aoTrocarNorma?: (id: string) => void;
+    lerForaDaNorma?: () => ForaLido;
+    ajustes?: Record<string, string>;
+    aoTirarExcecaoDoBloco?: () => void;
   } = {},
 ) {
   const base = opcoes.norma === "apa" ? apa : abnt;
@@ -336,7 +352,7 @@ function abrir(
   const gravacoes: Array<[string, Escrita]> = [];
   const aoFechar = opcoes.aoFechar ?? vi.fn();
   function Tela() {
-    const [ajustes, setAjustes] = useState<Record<string, string>>({});
+    const [ajustes, setAjustes] = useState<Record<string, string>>(opcoes.ajustes ?? {});
     const [assunto, setAssunto] = useState<AssuntoDasConfiguracoes>(opcoes.assunto ?? "mais-usadas");
     const modelo = comAjustes(base, ajustes);
     return createElement(Configuracoes, {
@@ -350,6 +366,10 @@ function abrir(
       nomeDaNorma: base.identificacao.nome,
       modelo: base,
       lerModelo: () => modelo,
+      ajustes,
+      lerForaDaNorma: opcoes.lerForaDaNorma,
+      aoIrAoBloco: () => {},
+      aoTirarExcecaoDoBloco: opcoes.aoTirarExcecaoDoBloco,
       modelos: opcoes.modelos ?? [{ id: "abnt", nome: "ABNT", grupo: "apud" as const }],
       escolhas: escolhasDoTrabalho(perfil.modelo, ajustes),
       aoMudarDados: () => {},
@@ -582,86 +602,68 @@ describe("a janela aberta", () => {
     expect(aba("notas").getAttribute("aria-selected")).toBe("true");
   });
 
-  it("Fora da norma: o número aparece ao lado do assunto quando há o que mostrar", () => {
-    const lerForaDaNorma = () => ({
-      fora: { escolhas: [{ elemento: "texto", propriedade: "fonte", valor: "Arial", norma: "ABNT", pedido: "Times New Roman", origem: "NBR" }], blocos: [] },
-      documento: { blocos: [], abertura: aberturaVazia(), dados: dadosVazios(), referencias: [], imagens: [] },
-    });
-    const base = abnt;
-    act(() =>
-      raiz.render(
-        createElement(Configuracoes, {
-          assunto: "mais-usadas",
-          aoTrocarAssunto: () => {},
-          dados: dadosVazios(),
-          abertura: aberturaVazia(),
-          nomeDaNorma: "ABNT",
-          modelo: base,
-          lerModelo: () => base,
-          modelos: [],
-          escolhas: [],
-          aoMudarDados: () => {},
-          aoMudarAbertura: () => {},
-          aoTrocarNorma: () => {},
-          aoEscolher: () => {},
-          aoMudarTodos: () => ({ ok: true as const, avisos: [] }),
-          lerForaDaNorma: lerForaDaNorma as never,
-          aoIrAoBloco: () => {},
-          aoFechar: () => {},
-        }),
-      ),
-    );
-    expect(aba("fora-da-norma").querySelector(".cfg-numero")?.textContent).toBe("1");
+  const comBloco = (): ForaLido =>
+    ({
+    fora: {
+      escolhas: [],
+      blocos: [{ lugar: { parte: "texto", bloco: 0 }, elemento: "paragrafo", itens: [{ elemento: "paragrafo", propriedade: "entrelinha", valor: "simples", norma: "ABNT", pedido: "1,5", daNorma: "1,5", origem: "NBR", veioDe: "só este", aviso: "" }] }],
+    },
+    documento: { blocos: [{ tipo: "paragrafo", trechos: [{ texto: "Um parágrafo." }] }], abertura: aberturaVazia(), dados: dadosVazios(), referencias: [], imagens: [] },
+    }) as unknown as ForaLido;
+
+  it("O que mudou: o número é a soma dos dois grupos, também no menu suspenso", () => {
+    abrir({ ajustes: escrita("texto", [["tamanho", "14 pt"]]), lerForaDaNorma: comBloco });
+    expect(aba("fora-da-norma").querySelector(".cfg-numero")?.textContent).toBe("2");
+    expect(aba("pagina-e-texto").querySelector(".cfg-numero")?.textContent).toBe("1");
     abrirALista(document.body.querySelector<HTMLInputElement>('.cfg-menu input[aria-label="Assunto"]')!);
-    expect(linhasDaLista()).toContain("Fora da norma (1)");
+    expect(linhasDaLista()).toContain("O que mudou (2)");
   });
 
-  it("Fora da norma: “Voltar ao modelo” numa linha do trabalho todo escreve o valor da norma; numa de bloco, tira a exceção; e a lista é lida de novo", () => {
+  it("O que mudou: “Voltar ao modelo” numa linha do trabalho todo escreve o valor do modelo; numa de bloco, tira a exceção; e a lista é lida de novo", () => {
     let leituras = 0;
-    const lerForaDaNorma = () => {
-      leituras++;
-      return {
-        fora: {
-          escolhas: [{ elemento: "texto", propriedade: "tamanho", valor: "14 pt", norma: "ABNT", pedido: "12 pt", daNorma: "12 pt", origem: "NBR" }],
-          blocos: [{ lugar: { parte: "texto", bloco: 0 }, elemento: "paragrafo", itens: [{ elemento: "paragrafo", propriedade: "entrelinha", valor: "simples", norma: "ABNT", pedido: "1,5", daNorma: "1,5", origem: "NBR", veioDe: "só este", aviso: "" }] }],
-        },
-        documento: { blocos: [{ tipo: "paragrafo", trechos: [{ texto: "Um parágrafo." }] }], abertura: aberturaVazia(), dados: dadosVazios(), referencias: [], imagens: [] },
-      };
-    };
-    const aoMudarTodos = vi.fn(() => ({ ok: true as const, avisos: [] }));
     const aoTirarExcecaoDoBloco = vi.fn();
-    act(() =>
-      raiz.render(
-        createElement(Configuracoes, {
-          assunto: "fora-da-norma",
-          aoTrocarAssunto: () => {},
-          dados: dadosVazios(),
-          abertura: aberturaVazia(),
-          nomeDaNorma: "ABNT",
-          modelo: abnt,
-          lerModelo: () => abnt,
-          modelos: [],
-          escolhas: [],
-          aoMudarDados: () => {},
-          aoMudarAbertura: () => {},
-          aoTrocarNorma: () => {},
-          aoEscolher: () => {},
-          aoMudarTodos,
-          lerForaDaNorma: lerForaDaNorma as never,
-          aoIrAoBloco: () => {},
-          aoTirarExcecaoDoBloco,
-          aoFechar: () => {},
-        }),
-      ),
-    );
+    const { gravacoes } = abrir({
+      assunto: "fora-da-norma",
+      ajustes: escrita("texto", [["tamanho", "14 pt"]]),
+      lerForaDaNorma: () => (leituras++, comBloco()),
+      aoTirarExcecaoDoBloco,
+    });
     const botoes = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>("[data-voltar]"));
     expect(botoes()).toHaveLength(2);
     const antes = leituras;
-    act(() => botoes()[0].click());
-    expect(aoMudarTodos).toHaveBeenCalledWith("texto", [["tamanho", "12 pt"]]);
     act(() => botoes()[1].click());
     expect(aoTirarExcecaoDoBloco).toHaveBeenCalledWith({ parte: "texto", bloco: 0 }, "entrelinha");
-    expect(leituras).toBeGreaterThan(antes + 1);
+    expect(leituras).toBeGreaterThan(antes);
+    act(() => botoes()[0].click());
+    expect(gravacoes).toEqual([["texto", [["tamanho", "12 pt"]]]]);
+    expect(document.body.querySelector(".fora-da-norma-lista")?.textContent).not.toContain("Em todo o trabalho");
+  });
+
+  const irAConfiguracao = () => act(() => Array.from(document.body.querySelectorAll("button")).find((x) => x.textContent === "Ir à configuração")!.click());
+
+  it("“Ir à configuração” abre a página do assunto e põe o foco na linha mudada, sem a tirar do lugar", () => {
+    abrir({ assunto: "fora-da-norma", ajustes: escrita("texto", [["tamanho", "14 pt"]]), lerForaDaNorma: comBloco });
+    irAConfiguracao();
+    expect(aba("pagina-e-texto").getAttribute("aria-selected")).toBe("true");
+    const linha = document.activeElement!.closest<HTMLElement>(".pc-linha")!;
+    expect(linha.dataset.propriedade).toBe("tamanho");
+    expect(linha.dataset.diferente).toBeDefined();
+  });
+
+  it("“Ir à configuração” abre a parte recolhida quando a linha está lá, e o título dela conta as mudadas", () => {
+    abrir({ assunto: "fora-da-norma", ajustes: escrita("texto", [["hifenização", "sim"]]), lerForaDaNorma: comBloco });
+    irAConfiguracao();
+    const cabeca = document.body.querySelector(".cfg-resto .ap-linha-que-abre__cabeca")!;
+    expect(cabeca.getAttribute("aria-expanded")).toBe("true");
+    expect(cabeca.querySelector(".cfg-mudadas")?.textContent).toBe("1 mudada");
+    expect(document.activeElement!.closest<HTMLElement>(".pc-linha")!.dataset.propriedade).toBe("hifenização");
+  });
+
+  it("“Ir à configuração” de uma folha da Abertura abre a folha", () => {
+    abrir({ assunto: "fora-da-norma", blocos: capaEResumos, ajustes: escrita("abertura.sumario", [["níveis", "2 níveis"]]), lerForaDaNorma: comBloco });
+    irAConfiguracao();
+    expect(document.querySelector('[role="tab"][aria-selected="true"]')!.id).toContain("abertura");
+    expect(document.activeElement!.closest<HTMLElement>(".pc-linha")!.dataset.propriedade).toBe("níveis");
   });
 });
 

@@ -718,8 +718,16 @@
   overflow-y: auto;
   padding: 0 var(--esp-24) 64px;
 }
+/* O título, onde ele fica em Trabalhos e na Biblioteca (R18c). */
+.an-primeira__cabeca {
+  box-sizing: content-box;
+  align-self: stretch;
+  flex: none;
+  padding-top: 36px;
+  padding-inline: var(--esp-16);
+}
 .an-primeira > .ap-vazio {
-  padding-top: 9vh;
+  margin-top: max(var(--esp-24), calc(50vh - 200px)); /* a mesma descida nas três abas (pecas-vazio.css) */
 }
 .an-primeira > .ob-indisp {
   margin-top: 15vh;

@@ -14,9 +14,10 @@ import type { ColunasQueAndam } from "./useColunasQueAndam";
 const ESPACO_DA_ETIQUETA = 142;
 
 /** Quanto a área do texto anda para a direita, dentro da folha: o bastante para o centro dela cair no centro da janela,
- *  sem passar da borda direita da folha nem da esquerda. */
-export function deslocamentoDoTexto(janela: number, esquerdaDaFolha: number, larguraDaFolha: number, area: number): number {
-  const centro = (janela - area) / 2 - esquerdaDaFolha;
+ *  sem passar da borda direita da folha nem da esquerda. Com a Prévia ao lado (R18c), o centro é o do espaço entre a
+ *  Estrutura (ou a borda) e a Prévia: a folha inteira, com a barra de rolagem (`folhaInteira`). */
+export function deslocamentoDoTexto(janela: number, esquerdaDaFolha: number, larguraDaFolha: number, area: number, folhaInteira?: number): number {
+  const centro = folhaInteira !== undefined ? Math.round((folhaInteira - area) / 2) : (janela - area) / 2 - esquerdaDaFolha;
   return Math.max(0, Math.min(centro, larguraDaFolha - area));
 }
 
@@ -47,13 +48,13 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, lugar: Lug
   const arrumar = () => {
     const el = folha.current;
     if (!el) return;
-    const { coluna, margem } = atual.current;
+    const { coluna, margem, previa } = atual.current;
     const area = coluna + 2 * margem;
     const antes = topoDoCursor(editorAtual.current, el);
     escrever(el, "--md-coluna", `${coluna}px`);
     escrever(el, "--md-margem", `${margem}px`);
     const caixa = el.getBoundingClientRect();
-    const deslocar = Math.round(deslocamentoDoTexto(window.innerWidth, caixa.left, el.clientWidth, area));
+    const deslocar = Math.round(deslocamentoDoTexto(window.innerWidth, caixa.left, el.clientWidth, area, previa && !previa.noLugar ? el.offsetWidth : undefined));
     escrever(el, "--md-deslocar", `${deslocar}px`);
     // A etiqueta do tipo mora 142 px à esquerda do bloco: sem esse espaço, ela sai (moldura.css).
     el.toggleAttribute("data-sem-etiqueta", deslocar + margem < ESPACO_DA_ETIQUETA);

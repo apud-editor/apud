@@ -4,7 +4,7 @@ import Icone from "./Icone";
 
 type Props = {
   /** O nome da seção ("Folha de aprovação"). Em negrito, à esquerda. */
-  titulo: string;
+  titulo: ReactNode;
   /** Uma frase curta do que já está preenchido ("12/10/2026 · 3 membros na banca"): a pessoa decide sem abrir. */
   resumo?: ReactNode;
   /** Um aviso curto ao lado do resumo ("Desligado neste trabalho"): uma etiqueta cinza. */

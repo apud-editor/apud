@@ -1105,6 +1105,7 @@ function Autores(p: {
                     aria-label={nomeDe("Sobrenome", "do autor", i)}
                     aria-invalid={p.erroDe(`${p.prefixo}.${i}.sobrenome`) ? true : undefined}
                     placeholder="Sobrenome"
+                    spellCheck={false}
                     value={a.sobrenome}
                     onChange={(ev) => trocar(i, { ...a, sobrenome: ev.target.value })}
                   />
@@ -1113,6 +1114,7 @@ function Autores(p: {
                     className="autor__prenomes"
                     aria-label={nomeDe("Prenomes", "do autor", i)}
                     placeholder="Prenomes"
+                    spellCheck={false}
                     value={a.prenomes}
                     onChange={(ev) => trocar(i, { ...a, prenomes: ev.target.value })}
                   />
@@ -1124,12 +1126,13 @@ function Autores(p: {
                   aria-label={p.termo ? nomeDe("Nome da instituição", "", i) : `Nome da instituição ${i + 1}`}
                   aria-invalid={p.erroDe(`${p.prefixo}.${i}.nome`) ? true : undefined}
                   placeholder={p.exemplo ?? "Nome da instituição, ou a sigla"}
+                  spellCheck={false}
                   value={a.nome}
                   onChange={(ev) => trocar(i, { ...a, nome: ev.target.value })}
                 />
               )}
               <span className="autor__tirar">
-                <BotaoDeIcone nome={nomeDe("Tirar", "o autor", i)} icone="apagar" altura={28} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))} />
+                <BotaoDeIcone nome={nomeDe("Tirar", "o autor", i)} icone="fechar" altura={28} perigoso onClick={() => aoMudar(linhas.filter((_, j) => j !== i))} />
               </span>
             </div>
             {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && <span className="fr-erro autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.sobrenome`)}</span>}
@@ -1150,6 +1153,7 @@ function Autores(p: {
                     <input
                       id={p.id(`${p.prefixo}.${i}.conhecido`)}
                       placeholder="Francisco Castro"
+                      spellCheck={false}
                       value={a.conhecido}
                       onChange={(ev) => trocar(i, { ...a, conhecido: ev.target.value })}
                     />

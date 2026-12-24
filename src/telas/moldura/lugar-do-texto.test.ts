@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ampliacaoDaPrevia, JANELA_DA_COLUNA_AO_LADO, JANELA_DA_ESTRUTURA_AO_LADO, MENOR_JANELA, JANELA_DA_PREVIA_AO_LADO, JANELA_ESTREITA, larguraDaPreviaAoLado, lugarDoTexto, previaNoLugarDoTexto, rolagemParaManterOCursor, tiraAEstrutura } from "./lugar-do-texto";
+import { deslocamentoDoTexto } from "./useTextoNoLugar";
 
 describe("onde o texto fica (R6a)", () => {
   it("a 1400 px, com a Estrutura e nada à direita: 580 px numa área de 708", () => {
@@ -172,3 +173,31 @@ describe("a janela encaixada em meia tela (R9a, W3: uns 695 px no Windows, abaix
   });
 });
 
+describe("a Prévia com a Estrutura (R18c)", () => {
+  it("de 1536 px para cima, abrir a Prévia não tira a Estrutura; abaixo, tira", () => {
+    expect(lugarDoTexto({ janela: 1535, estrutura: true, direita: "previa" }).estrutura).toBe("fora");
+    expect(lugarDoTexto({ janela: 1536, estrutura: true, direita: "previa" })).toMatchObject({ estrutura: "ao-lado", direita: 560, coluna: 572, margem: 50 });
+    expect(lugarDoTexto({ janela: 1920, estrutura: false, direita: "previa" }).estrutura).toBe("fora");
+    // As Referências seguem como antes.
+    expect(lugarDoTexto({ janela: 1536, estrutura: true, direita: "coluna" }).estrutura).toBe("ao-lado");
+  });
+
+  it("a Prévia tem 560 px até 1572 px de janela e cresce por igual até 700 px, em 1920 ou mais", () => {
+    expect([1400, 1536, 1572, 1746, 1920, 2560].map((j) => larguraDaPreviaAoLado(j))).toEqual([560, 560, 560, 630, 700, 700]);
+  });
+
+  it("em qualquer largura com a Prévia ao lado, o texto tem 500 px ou mais", () => {
+    for (let janela = 1200; janela <= 2560; janela++)
+      for (const estrutura of [true, false]) expect(lugarDoTexto({ janela, estrutura, direita: "previa" }).coluna, `${janela} ${estrutura}`).toBeGreaterThanOrEqual(500);
+  });
+});
+
+describe("o texto no meio (R18c)", () => {
+  it("sem a Prévia, no centro da janela; com ela ao lado, no meio do espaço livre", () => {
+    // Uma janela de 1920 com a Estrutura (256) e a Prévia (700): a folha vai de 256 a 1172.
+    expect(deslocamentoDoTexto(1920, 256, 916, 708)).toBe(208); // o centro da janela não cabe: encosta na direita
+    // A folha de 916 px com a barra de rolagem de 15: o meio é o da folha inteira.
+    expect(deslocamentoDoTexto(1920, 256, 901, 708, 916)).toBe(104);
+    expect(deslocamentoDoTexto(1400, 256, 1096, 708)).toBe(90);
+  });
+});

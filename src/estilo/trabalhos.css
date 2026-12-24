@@ -139,8 +139,12 @@
 .tt-secao > .ap-vazio {
   padding: 48px 0;
 }
-.tt-tela > .ap-vazio {
-  padding-top: 15vh;
+/* Sem trabalho nenhum, não há o que rolar: sem o lugar da barra, o desenho fica no mesmo centro das outras abas. */
+.tt-conteudo:has(.vazio-de-aba) {
+  scrollbar-gutter: auto;
+}
+.tt-tela .vazio-de-aba > .ap-vazio {
+  margin-top: max(var(--esp-24), calc(50vh - 200px)); /* a mesma descida nas três abas (pecas-vazio.css) */
 }
 
 /* O alto: "Trabalhos" (ou Trabalhos › a pasta), Importar… e Novo trabalho. */

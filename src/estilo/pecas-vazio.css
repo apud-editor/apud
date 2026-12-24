@@ -55,3 +55,7 @@
 .ap-vazio[data-tamanho="64"] .ap-vazio__acoes {
   margin-top: var(--esp-14);
 }
+
+/* O vazio de uma aba inteira (Trabalhos, Biblioteca e Anotações, R18c): o título da aba em cima, no lugar de sempre, e o
+   desenho, a frase e os botões à mesma distância dele nas três, no meio da janela: `max(var(--esp-24), calc(50vh - 200px))`,
+   em trabalhos.css, obras.css (menos o vão do alto, que já existe ali) e anotacoes.css. */

@@ -27,7 +27,6 @@ import CamposDosDados from "./CamposDosDados";
 import {
   ASSUNTOS,
   ASSUNTOS_COM_LINHAS,
-  mudancasPorAssunto,
   buscar,
   caminhoAteOGrupo,
   contarLinhas,
@@ -38,6 +37,7 @@ import {
   escolhasDoResto,
   ligadasNoTrabalho,
   linhasDoResto,
+  linhaMudou,
   linhasDosAssuntos,
   nomeDoAssunto,
   type AssuntoComLinhas,
@@ -48,6 +48,7 @@ import {
 import EscolhasDoAutor, { Escolha } from "./EscolhasDoAutor";
 import ListaDaJanela from "./ListaDaJanela";
 import ForaDaNormaDoTrabalho from "./ForaDaNormaDoTrabalho";
+import { chaveDaLinha, mudancasDoTrabalho, mudancasPorAssunto, type Mudanca } from "./o-que-mudou";
 import type { FormaNaTela } from "./ListaDeAfiliacoes";
 import { IDIOMAS_DO_APUD, idiomaDoApud } from "../modelos/idiomas";
 import { TIPOS } from "./trabalho";
@@ -117,6 +118,8 @@ interface Props {
   funcaoDoOrientador?: string;
   /** A forma das afiliações no modelo, para a prévia em Dados (etapa 3k-2). */
   formaDasAfiliacoes?: FormaNaTela;
+  /** As escolhas que o trabalho guarda para este modelo ("O que mudou" conta também as que a janela não mostra). */
+  ajustes?: Readonly<Record<string, string>>;
   /** O que o trabalho tem fora da norma (e o documento, para dar nome aos blocos). */
   lerForaDaNorma?: () => { fora: ForaDaNormaNoTrabalho; documento: Documento };
   /** Fecha as Configurações e leva ao bloco. */
@@ -162,8 +165,12 @@ export default function Configuracoes(p: Props) {
   // O "só este" de um bloco não muda o modelo: depois de "Voltar ao modelo" numa linha de Fora da norma, a lista é lida de novo.
   const [leituraDoFora, setLeituraDoFora] = useState(0);
   const foraLido = useMemo(() => p.lerForaDaNorma?.(), [modeloAgora, leituraDoFora]); // eslint-disable-line react-hooks/exhaustive-deps
-  const totalFora = foraLido ? foraLido.fora.escolhas.length + foraLido.fora.blocos.length : 0;
-  const comMudanca = useMemo(() => mudancasPorAssunto(lido, p.escolhas, doResto), [lido, p.escolhas, doResto]);
+  // "O que mudou" e os números dos assuntos saem da mesma conta (R18c): cada mudança uma vez.
+  const mudancas = useMemo(() => mudancasDoTrabalho(p.modelo, modeloAgora, p.ajustes ?? {}, lido, p.escolhas, doResto), [p.modelo, modeloAgora, p.ajustes, lido, p.escolhas, doResto]);
+  const comMudanca = useMemo(() => mudancasPorAssunto(mudancas), [mudancas]);
+  const totalQueMudou = mudancas.length + (foraLido?.fora.blocos.length ?? 0);
+  /** "Ir à configuração": a linha que a página deve mostrar, com o foco nela. */
+  const [destino, setDestino] = useState<string | null>(null);
   const entradas = useMemo(() => entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto), [lido, p.escolhas, p.lerForaDaNorma, doResto]);
   const procurando = consulta.trim().length > 0;
   const resultados = useMemo(() => buscar(consulta, entradas), [consulta, entradas]);
@@ -179,6 +186,19 @@ export default function Configuracoes(p: Props) {
   useEffect(() => {
     conteudo.current?.scrollTo?.({ top: 0 });
   }, [assunto, procurando]);
+
+  // Depois do alto da página (acima): a primeira linha mudada, no meio do que se vê, com o foco no controle dela.
+  useEffect(() => {
+    if (!destino) return;
+    // Comparada à mão: a chave tem pontos e espaços, que num seletor teriam de ser escapados.
+    const linha = Array.from(conteudo.current?.querySelectorAll<HTMLElement>("[data-chave]") ?? []).find((l) => l.dataset.chave === destino);
+    setDestino(null);
+    if (!linha) return;
+    linha.scrollIntoView?.({ block: "center" });
+    // Numa escolha entre poucas, o foco vai para a marcada; nos outros, para o campo.
+    const controle = linha.querySelector<HTMLElement>(".pc-controle [aria-checked=true]") ?? linha.querySelector<HTMLElement>(".pc-controle :is(input, button, [tabindex]):not([disabled])");
+    controle?.focus({ preventScroll: true });
+  }, [destino, assunto, abertas]);
 
   // A lista da esquerda: com a Abertura aberta (ou uma folha dela), as folhas ligadas aparecem recuadas embaixo dela.
   const itens: ItemDaLista[] = ASSUNTOS.flatMap((a): ItemDaLista[] =>
@@ -198,6 +218,11 @@ export default function Configuracoes(p: Props) {
       return novo;
     });
 
+  const irAConfiguracao = (m: Mudanca) => {
+    abrirAssunto(m.pagina, m.noResto);
+    setDestino(m.chave);
+  };
+
   const moverAssunto = (ev: React.KeyboardEvent, i: number) => {
     const novo = ev.key === "ArrowDown" ? i + 1 : ev.key === "ArrowUp" ? i - 1 : ev.key === "Home" ? 0 : ev.key === "End" ? itens.length - 1 : null;
     if (novo === null) return;
@@ -208,9 +233,9 @@ export default function Configuracoes(p: Props) {
   };
 
   // --- Uma linha do painel, na janela: grava como o "Todos os iguais".
-  const chaveDaLinha = (l: LinhaDoPainel) => `${l.todosEm}/${l.propriedade}`;
+  const chaveDaMensagem = (l: LinhaDoPainel) => `${l.todosEm}/${l.propriedade}`;
   const resultadoDaEscrita = (l: LinhaDoPainel, r: ReturnType<MudarTodos>, comAvisos: boolean) =>
-    setMensagem(r.ok ? (comAvisos && r.avisos.length ? { chave: chaveDaLinha(l), avisos: r.avisos } : null) : { chave: chaveDaLinha(l), erro: r.erro, avisos: [] });
+    setMensagem(r.ok ? (comAvisos && r.avisos.length ? { chave: chaveDaMensagem(l), avisos: r.avisos } : null) : { chave: chaveDaMensagem(l), erro: r.erro, avisos: [] });
   const voltarAoDoModelo = (l: LinhaDoPainel) => {
     const texto = valorDoModeloNaLinha(p.modelo, l);
     if (texto === undefined) return;
@@ -218,10 +243,11 @@ export default function Configuracoes(p: Props) {
   };
   const desenharLinha = (grupo: GrupoLido, t: ReturnType<typeof linhasNaTela>[number]) => {
     const valor = valorNaTela(grupo.linhas, t.linha);
-    const minha = mensagem?.chave === chaveDaLinha(t.linha) ? mensagem : null;
+    const minha = mensagem?.chave === chaveDaMensagem(t.linha) ? mensagem : null;
     return (
       <Fragment key={`${grupo.secao.elemento}/${t.linha.propriedade}`}>
         <Linha
+          chave={linhaMudou(t.linha) ? chaveDaLinha(t.linha, grupo.secao.elemento) : undefined}
           l={t.linha}
           rotulo={t.rotulo}
           controle={t.controle}
@@ -268,7 +294,7 @@ export default function Configuracoes(p: Props) {
     return (
       <div className="cfg-resto">
         <div className="cfg-cartao">
-          <LinhaQueAbre titulo={`Todas as configurações de ${nomeDoAssunto(a).toLowerCase()} (${n})`} aberta={aberto} aoAlternar={() => alternarTodas(a)}>
+          <LinhaQueAbre titulo={tituloDoResto(a, n)} aberta={aberto} aoAlternar={() => alternarTodas(a)}>
             {aberto && (
               <div id={id} className="cfg-resto-linhas">
                 {dasEscolhas.length > 0 && (
@@ -284,6 +310,22 @@ export default function Configuracoes(p: Props) {
           </LinhaQueAbre>
         </div>
       </div>
+    );
+  };
+
+  /** "Todas as configurações de… (37)" e, se há mudança só lá dentro, "· 2 mudadas" (R18c). */
+  const tituloDoResto = (a: AssuntoComLinhas, n: number) => {
+    const mudadas = mudancas.filter((m) => m.assunto === a && m.noResto).length;
+    return (
+      <>
+        {`Todas as configurações de ${nomeDoAssunto(a).toLowerCase()} (${n})`}
+        {mudadas > 0 && (
+          <>
+            {" · "}
+            <span className="cfg-mudadas">{mudadas === 1 ? "1 mudada" : `${mudadas} mudadas`}</span>
+          </>
+        )}
+      </>
     );
   };
 
@@ -423,10 +465,13 @@ export default function Configuracoes(p: Props) {
             fora={foraLido.fora}
             documento={foraLido.documento}
             nomeDaNorma={p.nomeDaNorma}
+            mudancas={mudancas}
             aoIrAoBloco={p.aoIrAoBloco}
+            aoIrAConfiguracao={irAConfiguracao}
             aoVoltarAoModelo={(v) => {
-              // As escolhas do trabalho todo voltam pelo mesmo caminho da linha das outras páginas (valor igual ao da norma apaga a escolha).
-              if (v.tipo === "escolha") p.aoMudarTodos(v.elemento, [[v.propriedade, v.valorDaNorma]]);
+              // As do trabalho todo voltam pelo mesmo caminho da linha das outras páginas (o valor igual ao do modelo apaga a escolha).
+              if (v.tipo === "linha") p.aoMudarTodos(v.elemento, [[v.propriedade, v.valorDoModelo]]);
+              else if (v.tipo === "escolha") p.aoEscolher(v.escolha, v.escolha.padrao);
               else p.aoTirarExcecaoDoBloco?.(v.lugar, v.propriedade);
               setLeituraDoFora((n) => n + 1);
             }}
@@ -440,7 +485,7 @@ export default function Configuracoes(p: Props) {
   };
 
   const primeiroDeBaixo = itens.findIndex((a) => a.embaixo);
-  const marcaDoAssunto = (id: AssuntoDasConfiguracoes) => `${id === "fora-da-norma" && totalFora > 0 ? ` (${totalFora})` : ""}${comMudanca.has(id) ? ` (${comMudanca.get(id)})` : ""}`;
+  const marcaDoAssunto = (id: AssuntoDasConfiguracoes) => `${id === "fora-da-norma" && totalQueMudou > 0 ? ` (${totalQueMudou})` : ""}${comMudanca.has(id) ? ` (${comMudanca.get(id)})` : ""}`;
   const [menuDeAssuntos, setMenuDeAssuntos] = useState(false);
 
   // Esc: na busca com texto, limpa a busca; com ela vazia (ou fora dela), a Janela fecha tudo.
@@ -501,14 +546,14 @@ export default function Configuracoes(p: Props) {
                 >
                   {!a.folha && ICONE_DO_ASSUNTO[a.id] && <Icone nome={ICONE_DO_ASSUNTO[a.id]} tamanho={18} />}
                   <span>{a.nome}</span>
-                  {a.id === "fora-da-norma" && totalFora > 0 && (
-                    <span className="cfg-numero" role="img" aria-label={`${totalFora} fora da norma`}>
-                      {totalFora}
+                  {a.id === "fora-da-norma" && totalQueMudou > 0 && (
+                    <span className="cfg-numero" role="img" aria-label={`${totalQueMudou} ${totalQueMudou === 1 ? "mudança" : "mudanças"}`}>
+                      {totalQueMudou}
                     </span>
                   )}
                   {/* O número de linhas diferentes do modelo, em cinza (R8g, linha 42). O ponto azul é só do "Salvo". */}
                   {comMudanca.has(a.id) && (
-                    <span className="cfg-numero" role="img" aria-label={`${comMudanca.get(a.id)} ${comMudanca.get(a.id) === 1 ? "linha diferente" : "linhas diferentes"} do modelo`} data-dica="Linhas diferentes do modelo">
+                    <span className="cfg-numero" role="img" aria-label={`${comMudanca.get(a.id)} ${comMudanca.get(a.id) === 1 ? "mudança" : "mudanças"} neste assunto`} data-dica="Mudanças neste assunto">
                       {comMudanca.get(a.id)}
                     </span>
                   )}

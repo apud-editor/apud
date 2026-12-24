@@ -6,7 +6,7 @@
 //
 // O que se confere:
 // - "exportar": o alto da janela não se mexe, em nenhum formato nem com a lista do que sai simplificado aberta;
-// - "colunas": a Prévia, as Referências e a Estrutura param no lugar delas, sem passar dele nem voltar, em cinco larguras de janela;
+// - "colunas": a Prévia, as Referências e a Estrutura param no lugar delas, sem passar dele nem voltar, em nove larguras de janela;
 // - "tabela": o negrito fica no mesmo lugar dentro e fora da tabela, a 1400, 1200 e 1000 px;
 // - "lista": a lista da "/" não troca de lado ao digitar "tab" perto do pé da tela, e o pé dela fica junto da linha;
 // - "biblioteca": entre a tabela e a ficha da obra não há vazio em nenhum quadro;
@@ -187,8 +187,9 @@ const CENAS = {
   },
 
   async colunas() {
-    // 1279 px: a tela de um notebook a 150%, em que a Prévia encolhe e tira a Estrutura.
-    for (const largura of [1400, 1340, 1279, 1200, 1100]) {
+    // 1279 px: a tela de um notebook a 150%, em que a Prévia encolhe e tira a Estrutura. De 1536 px para cima, a Estrutura fica
+    // ao lado da Prévia, e de 1572 px para cima a Prévia cresce (R18c).
+    for (const largura of [1920, 1572, 1536, 1535, 1400, 1340, 1279, 1200, 1100]) {
       const p = await abrirOTrabalho({ largura, altura: 752 });
       const passou = [];
       for (const [nome, tecla] of [["abrir a Prévia", "Alt+p"], ["fechar a Prévia", "Alt+p"], ["abrir as Referências", "Alt+r"], ["das Referências à Prévia", "Alt+p"], ["da Prévia às Referências", "Alt+r"], ["fechar as Referências", "Alt+r"], ["recolher a Estrutura", "Alt+e"], ["mostrar a Estrutura", "Alt+e"]]) {

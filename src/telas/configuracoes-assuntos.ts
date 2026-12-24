@@ -40,7 +40,7 @@ export const elementoDaFolha = (a: FolhaDaLista) => a.slice("folha:".length);
 export interface Assunto {
   id: AssuntoDasConfiguracoes;
   nome: string;
-  /** Embaixo da lista, separado dos outros: o que fica fora da norma. */
+  /** Embaixo da lista, separado dos outros: o que o trabalho mudou. */
   embaixo?: true;
 }
 
@@ -56,7 +56,7 @@ export const ASSUNTOS: readonly Assunto[] = [
   { id: "ilustracoes", nome: "Ilustrações" },
   { id: "notas", nome: "Notas" },
   { id: "referencias", nome: "Referências" },
-  { id: "fora-da-norma", nome: "Fora da norma", embaixo: true },
+  { id: "fora-da-norma", nome: "O que mudou", embaixo: true },
 ];
 
 export const nomeDoAssunto = (id: AssuntoDasConfiguracoes): string => (ehFolha(id) ? nomeNoIndice(elementoDaFolha(id)) : ASSUNTOS.find((a) => a.id === id)!.nome);
@@ -294,43 +294,6 @@ export const escolhasDoResto = (escolhas: readonly EscolhaDoAutor[]) => escolhas
 export const linhaMudou = (l: LinhaDoPainel) => l.origem === "este trabalho";
 export const escolhaMudou = (e: EscolhaDoAutor) => e.atual !== e.padrao;
 
-/**
- * Os assuntos em que alguma linha está diferente do modelo (o "o que eu mexi?"). Olha todas as linhas do assunto, e não só as
- * comuns (17d-2): as do resto, todas as Escolhas do autor e, na Abertura, as de cada folha ligada (que também ganha o ponto dela).
- */
-export function assuntosComMudanca(
-  lido: Record<AssuntoComLinhas, GrupoLido[]>,
-  escolhas: readonly EscolhaDoAutor[],
-  doResto?: ConteudoDoResto,
-): Set<AssuntoDasConfiguracoes> {
-  return new Set(mudancasPorAssunto(lido, escolhas, doResto).keys());
-}
-
-/**
- * Quantas linhas de cada assunto estão diferentes do modelo (R8g, linha 42: a lista de assuntos mostra esse número, em
- * cinza, no lugar do ponto colorido, que é igual ao do "Salvo"). Só entram os assuntos com pelo menos uma; a Abertura soma as
- * linhas das folhas ligadas.
- */
-export function mudancasPorAssunto(
-  lido: Record<AssuntoComLinhas, GrupoLido[]>,
-  escolhas: readonly EscolhaDoAutor[],
-  doResto?: ConteudoDoResto,
-): Map<AssuntoDasConfiguracoes, number> {
-  const saida = new Map<AssuntoDasConfiguracoes, number>();
-  const somar = (assunto: AssuntoDasConfiguracoes, n: number) => {
-    if (n > 0) saida.set(assunto, (saida.get(assunto) ?? 0) + n);
-  };
-  const quantas = (grupos: readonly GrupoLido[]) => grupos.reduce((n, g) => n + g.linhas.filter(linhaMudou).length, 0);
-  for (const assunto of ASSUNTOS_COM_LINHAS) somar(assunto, quantas(lido[assunto]) + (doResto ? quantas(doResto.resto[assunto]) : 0));
-  for (const e of escolhas) if (escolhaMudou(e)) somar(assuntoDaEscolha(e), 1);
-  for (const folha of doResto?.folhas ?? []) {
-    const n = quantas(folha.grupos);
-    somar(folha.id, n);
-    somar("abertura", n);
-  }
-  return saida;
-}
-
 // ---------------------------------------------------------------------------
 // A busca
 
@@ -383,7 +346,7 @@ export function entradasDaBusca(
   for (const folha of doResto?.folhas ?? []) {
     for (const grupo of folha.grupos) daLinha(folha.id, { ...grupo, linhas: grupo.linhas.filter((l) => !ehComum(grupo.secao.elemento, l.propriedade)) });
   }
-  if (temForaDaNorma) saida.push({ tipo: "assunto", assunto: "fora-da-norma", caminho: ["Fora da norma"] });
+  if (temForaDaNorma) saida.push({ tipo: "assunto", assunto: "fora-da-norma", caminho: ["O que mudou"] });
   saida.push({ tipo: "assunto", assunto: "dados", caminho: ["Dados do trabalho"] });
   return saida;
 }

@@ -104,6 +104,10 @@
   flex-direction: column;
   overflow-y: auto;
 }
+/* A Biblioteca sem nenhuma obra (R18c): o vão do alto já é parte da descida das outras abas. */
+.ob-secao > .ap-vazio:not([data-tamanho="64"]) {
+  margin-top: calc(max(var(--esp-24), calc(50vh - 200px)) - var(--esp-24));
+}
 .ob-erro {
   margin: 0 0 var(--esp-12);
   color: var(--perigo);

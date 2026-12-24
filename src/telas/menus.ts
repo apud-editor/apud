@@ -370,7 +370,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
         {
           tipo: "acao",
           id: "fora-da-norma",
-          rotulo: "O que está fora da norma…",
+          rotulo: "O que mudou…",
           aoEscolher: () => c.aoAbrirConfiguracoes("fora-da-norma"),
         },
       ],
