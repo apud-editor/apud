@@ -61,7 +61,8 @@ function separaComLinhaEmBranco(texto: string): boolean {
 
 /**
  * O texto do arquivo, na codificação certa: o UTF-8 (o de hoje) ou, quando os bytes não são UTF-8, o
- * Windows-1252 (o "ANSI" do Bloco de Notas antigo, em que "ação" vira "aÃ§Ã£o" se lido errado).
+ * Windows-1252 (o "ANSI" do Bloco de Notas antigo, em que "ação" vira "aÃ§Ã£o" se lido errado). O UTF-8 com um ou
+ * outro byte estragado (dois arquivos juntados, um corte no fim) continua UTF-8: só aquele sinal se perde (R17d).
  */
 export function textoDosBytes(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes.subarray(2));
@@ -69,6 +70,9 @@ export function textoDosBytes(bytes: Uint8Array): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    return new TextDecoder("windows-1252").decode(bytes);
+    const comoUtf8 = new TextDecoder("utf-8").decode(bytes);
+    const estragados = comoUtf8.match(/\uFFFD/g)?.length ?? 0;
+    const certos = comoUtf8.match(/[^\x00-\x7F\uFFFD]/g)?.length ?? 0;
+    return certos > estragados ? comoUtf8 : new TextDecoder("windows-1252").decode(bytes);
   }
 }

@@ -217,6 +217,48 @@ describe("as marcas para a 5c", () => {
     expect(letras(modeloPronto("apa.txt"))).toEqual(["2020b", "2020a"]);
   });
 
+  /** A lista do trabalho com as obras citadas na ordem dada, e as chamadas delas. */
+  const listaDe = (m: ModeloResolvido, refs: Referencia[]) => {
+    const n = normaDoTrabalho(m, ESTILOS);
+    const doc: Documento = { ...documentoVazio(), referencias: refs, blocos: [{ tipo: "paragrafo", trechos: refs.map((r) => ({ citacao: par(obra(r.id)) })) }, { tipo: "referencias" }] };
+    return listaDoTrabalho(doc, n.modelo, n.csl)!.referencias.map(textoDaReferencia);
+  };
+
+  it("duas obras sem data do mesmo autor (APA 7, 8.19): s.d.-a e s.d.-b, na chamada e na lista; na ABNT, que pede a data provável, sem letra (R17d)", () => {
+    const refs = [livro("b", ["Souza, Ana"], undefined as never, "Barco"), livro("a", ["Souza, Ana"], undefined as never, "Areia"), livro("c", ["Souza, Ana"], 2020, "Céu"), livro("d", ["Lima, Eva"], undefined as never, "Dado")];
+    const apa = modeloPronto("apa.txt");
+    expect(montar(apa, refs, [par(obra("b")), par(obra("a")), par(obra("d")), par(obra("b"), obra("c"), obra("a"))])).toEqual(["(Souza, s.d.-b)", "(Souza, s.d.-a)", "(Lima, s.d.)", "(Souza, s.d.-a, s.d.-b, 2020)"]);
+    const lista = listaDe(apa, refs);
+    expect(lista.map((t) => /\((.+?)\)\. ([^.]+)\./.exec(t)?.slice(1).join(" "))).toEqual(["s.d. Dado", "s.d.-a Areia", "s.d.-b Barco", "2020 Céu"]);
+    expect(montar(modeloPronto("abnt.txt"), refs, [par(obra("a"))])).toEqual(["(Souza, s.d.)"]);
+  });
+
+  it("sem data, os nomes até diferenciar valem entre a obra com letra e a sem letra, como nas com data (APA 7, 8.18; R17d)", () => {
+    const refs = [livro("a", ["Souza, A", "Lima, B", "Reis, C", "Dias, D"], undefined as never, "Areia"), livro("b", ["Souza, A", "Lima, B", "Reis, C", "Dias, D"], undefined as never, "Barco"), livro("c", ["Souza, A", "Costa, B", "Reis, C", "Dias, D"], undefined as never, "Céu")];
+    expect(montar(modeloPronto("apa.txt"), refs, refs.map((r) => par(obra(r.id))))).toEqual(["(Souza, Lima, et al., s.d.-a)", "(Souza, Lima, et al., s.d.-b)", "(Souza, Costa, et al., s.d.)"]);
+  });
+
+  it("depois da 26ª obra do mesmo autor e ano, as letras seguem com aa e ab, na ordem (R17d)", () => {
+    const refs = Array.from({ length: 28 }, (_, i) => livro(`o${i}`, ["Souza, Ana"], 2020, `Obra ${String(i).padStart(2, "0")}`));
+    const abnt = modeloPronto("abnt.txt");
+    expect(montar(abnt, refs, [par(obra("o27"), obra("o1"), obra("o26")), par(obra("o25")), ...refs.map((r) => par(obra(r.id)))]).slice(0, 2)).toEqual(["(Souza, 2020b, 2020aa, 2020ab)", "(Souza, 2020z)"]);
+    const lista = listaDe(abnt, refs);
+    expect(lista.slice(24).map((t) => /2020[a-z]+/.exec(t)![0])).toEqual(["2020y", "2020z", "2020aa", "2020ab"]);
+  });
+
+  it("a página da notícia entra na referência, na ABNT e na APA; sem ela, nada muda (R17d)", () => {
+    const noticia = { id: "n", tipo: "noticia", autores: [pessoa("Souza, Ana")], titulo: "Abrigo amplia vagas", publicacao: { titulo: "Jornal do Litoral", cidade: "Itajaí" }, data: { ano: 2024, mes: 7, dia: 3 } } as Referencia;
+    const com = { ...noticia, paginas: "3" } as Referencia;
+    expect(listaDe(modeloPronto("abnt.txt"), [com])).toEqual(["SOUZA, Ana. Abrigo amplia vagas. Jornal do Litoral, Itajaí, p. 3, 3 jul. 2024."]);
+    expect(listaDe(modeloPronto("abnt.txt"), [noticia])).toEqual(["SOUZA, Ana. Abrigo amplia vagas. Jornal do Litoral, Itajaí, 3 jul. 2024."]);
+    expect(listaDe(modeloPronto("apa.txt"), [com])).toEqual(["Souza, A. (2024, 3 de julho). Abrigo amplia vagas. Jornal do Litoral, 3."]);
+  });
+
+  it("o nome sem prenomes e a instituição de mesmo nome são o mesmo autor: 2020a e 2020b (R17d)", () => {
+    const refs: Referencia[] = [livro("a", ["IBGE"], 2020, "Censo"), { ...livro("b", [], 2020, "Mapa"), autores: [{ instituicao: "IBGE" }] }];
+    expect(montar(modeloPronto("abnt.txt"), refs, [par(obra("a")), par(obra("b"))])).toEqual(["(IBGE, 2020a)", "(IBGE, 2020b)"]);
+  });
+
   it("“pela data” na ABNT (5c): a lista também sai em ordem cronológica, e as letras batem com ela", () => {
     const refs = [
       livro("set", ["Souza, Ana"], 2020, "A obra de setembro", { data: { ano: 2020, mes: 9 } }),

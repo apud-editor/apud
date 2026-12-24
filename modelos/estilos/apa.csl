@@ -677,7 +677,15 @@
           <text variable="year-suffix"/>
         </else-if>
         <else>
-          <text form="short" term="no date"/>
+          <!-- Apud: "s.d.-a", com a letra de mesmo autor sem data (APA 7, 8.19), já escrito. -->
+          <choose>
+            <if variable="call-number">
+              <text variable="call-number"/>
+            </if>
+            <else>
+              <text form="short" term="no date"/>
+            </else>
+          </choose>
           <text variable="year-suffix"/>
         </else>
       </choose>
@@ -712,7 +720,15 @@
           <text variable="year-suffix"/>
         </else-if>
         <else>
-          <text form="short" term="no date"/>
+          <!-- Apud: "s.d.-a", com a letra de mesmo autor sem data (APA 7, 8.19), já escrito. -->
+          <choose>
+            <if variable="call-number">
+              <text variable="call-number"/>
+            </if>
+            <else>
+              <text form="short" term="no date"/>
+            </else>
+          </choose>
           <text variable="year-suffix"/>
         </else>
       </choose>

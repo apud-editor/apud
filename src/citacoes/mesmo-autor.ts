@@ -23,9 +23,8 @@ import { autoresComAInstituicao, nivelDaEntidade, nomeDaInstituicao, siglaDaInst
  */
 export function chaveDoAutor(autores: readonly Autor[], semAutor: string): string {
   if (!autores.length) return `sem autor|${semAutor.trim().toLocaleLowerCase("pt-BR")}`;
-  const nomes = autores.map((a) =>
-    ehInstituicao(a) ? `instituição|${nomeDaInstituicao(a).trim()}` : `pessoa|${a.sobrenome.trim()}|${(a.prenomes ?? "").trim()}`,
-  );
+  // O nome sem prenomes ("IBGE", como muitos arquivos trazem) sai na chamada igual ao da instituição: é o mesmo autor (R17d).
+  const nomes = autores.map((a) => (ehInstituicao(a) ? `${nomeDaInstituicao(a).trim()}|` : `${a.sobrenome.trim()}|${(a.prenomes ?? "").trim()}`));
   return `autor|${JSON.stringify(nomes.map((n) => n.toLocaleLowerCase("pt-BR")))}`;
 }
 

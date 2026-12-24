@@ -16,6 +16,44 @@ const obras = (r: ReturnType<typeof lerBibtex>) => {
   return r.obras.map((o) => o.referencia);
 };
 
+describe("os defeitos da revisão do código (R17d)", () => {
+  const livro = (titulo: string) => ({ id: "k", tipo: "livro", autores: [{ sobrenome: "Silva_x", prenomes: "Ana" }, { instituicao: "C&A {x} 5%" }], titulo, editora: "A & B 100%", data: { ano: 2020 }, url: "https://x.org/a_b?c=%20&d#e" }) as Referencia;
+
+  it("os sinais que o BibTeX lê como comando vão e voltam iguais, e não estragam o arquivo", () => {
+    for (const titulo of ["100% de A & B", "#1", "x {y} z", "a { b", "a } b", "a \\ b", "~a", "x^2", "$5 e $6", "a_b_c", "\\textit{x}"]) {
+      const [volta] = obras(lerBibtex(textoEmBibtex([livro(titulo)]), opcoes()));
+      expect(volta).toMatchObject({ titulo, autores: livro("").autores, editora: "A & B 100%", url: "https://x.org/a_b?c=%20&d#e" });
+    }
+    const varios = { ...livro("a_ b # c"), autores: [{ sobrenome: "Silva_", prenomes: "A_" }, { sobrenome: "Lima", prenomes: "B}" }, { sobrenome: "Reis", prenomes: "C" }] } as Referencia;
+    expect(obras(lerBibtex(textoEmBibtex([varios]), opcoes()))[0]).toMatchObject({ titulo: varios.titulo, autores: varios.autores });
+    // Um "<b>" escrito pela pessoa, sem par, não estraga o arquivo inteiro.
+    expect(obras(lerBibtex(textoEmBibtex([livro("a <b> c"), livro("d < e")]), opcoes())).map((r) => r.titulo)).toEqual(["a c", "d < e"]);
+    expect(textoEmBibtex([livro("100% de A")])).toContain("100\\% de");
+  });
+
+  it("“and others” não vira um autor, e o tipo da tese não aparece como código", () => {
+    const r = lerBibtex("@phdthesis{b, author={Silva, Ana and others}, title={T}, school={USP}, year={2020}}\n@mastersthesis{c, author={Silva, Ana}, title={U}, school={USP}, year={2020}}", opcoes());
+    const [tese, dissertacao] = obras(r);
+    expect(tese).toMatchObject({ autores: [{ sobrenome: "Silva", prenomes: "Ana" }], tipoDoTrabalho: "Tese", grau: "Doutorado" });
+    expect(dissertacao).toMatchObject({ tipoDoTrabalho: "Dissertação", grau: "Mestrado" });
+    expect("obras" in r && r.obras[0].perdas.join()).toContain("others");
+  });
+
+  it("o itálico do título (<i>) não aparece como código", () => {
+    const [r] = obras(lerBibtex("@article{a, author={Silva, Ana}, title={A {\\textit{E. coli}} na água}, journal={R}, year={2020}}", opcoes()));
+    expect(r.titulo).toBe("A E. coli na água");
+  });
+
+  it("no RIS, a notícia vai e volta com o autor, o dia e as páginas", () => {
+    const noticia = { id: "k", tipo: "noticia", autores: [{ sobrenome: "Silva", prenomes: "Ana" }], titulo: "Abrigo amplia vagas", publicacao: { titulo: "Jornal do Litoral", cidade: "Itajaí" }, data: { ano: 2024, mes: 7, dia: 3 }, paginas: "3" } as Referencia;
+    const ris = textoEmRis([noticia]);
+    expect(ris).toContain("AU  - Silva, Ana");
+    expect(ris).toContain("DA  - 2024/7/3/");
+    const [volta] = obras(lerRis(ris, opcoes()));
+    expect(volta).toMatchObject({ tipo: "noticia", autores: noticia.autores, data: noticia.data, publicacao: noticia.publicacao, paginas: "3" });
+  });
+});
+
 describe("trazer um BibTeX como o Zotero e o Mendeley escrevem", () => {
   const bib = String.raw`
 @article{lane2006,

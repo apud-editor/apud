@@ -5,6 +5,7 @@
 import { MENSAGENS_DO_PDF, TAMANHO_MAXIMO_DO_PDF } from "../pdf/leitor";
 import { PDFS_DE_UMA_VEZ, type PdfParaLer } from "../pdf/obra-do-pdf";
 import { EXTENSOES_PARA_TRAZER, formatoDoArquivo } from "./arquivo";
+import { textoDosBytes } from "./texto/txt";
 
 /** O arquivo de obras que a pessoa escolheu: o nome e o texto. */
 export interface ArquivoDeObras {
@@ -53,7 +54,7 @@ export async function escolhaDeArquivos(arquivos: readonly File[]): Promise<Esco
   if (arquivos.length > 1) throw new Error(MENSAGEM_DE_VARIOS_ARQUIVOS);
   const [arquivo] = arquivos;
   if (!formatoDoArquivo(arquivo.name)) throw new Error(`“${arquivo.name}” não é um arquivo de obras (.json, .bib ou .ris) nem um PDF.`);
-  return { tipo: "arquivo", arquivo: { arquivo: arquivo.name, conteudo: await arquivo.text() } };
+  return { tipo: "arquivo", arquivo: { arquivo: arquivo.name, conteudo: textoDosBytes(new Uint8Array(await arquivo.arrayBuffer())) } };
 }
 
 /** Um arquivo do bloco que o programa devolve: o nome, o estado (0 inteiro, 1 grande demais, 2 sem abrir) e os dados. */
@@ -106,7 +107,7 @@ export function desempacotarEscolha(bloco: ArrayBuffer): EscolhaDeObras | null {
     };
   }
   const [um] = arquivos;
-  return um ? { tipo: "arquivo", arquivo: { arquivo: um.nome, conteudo: utf8.decode(um.dados) } } : null;
+  return um ? { tipo: "arquivo", arquivo: { arquivo: um.nome, conteudo: textoDosBytes(um.dados) } } : null;
 }
 
 /**

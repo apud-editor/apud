@@ -209,5 +209,7 @@ describe("o que não falta por causa dos outros dados da obra (R14f)", () => {
     const noticia = obra({ tipo: "noticia", publicacao: { titulo: "Jornal do Litoral" } } as Partial<Referencia>);
     expect(await naAbnt(noticia)).toContain("publicacao.cidade");
     expect(await naAbnt({ ...noticia, url: "https://jornal.br/1" } as Referencia)).toEqual([]);
+    // As páginas da notícia abrem pelo "+" e nunca faltam (R17d).
+    expect(await naAbnt(noticia)).not.toContain("paginas");
   });
 });

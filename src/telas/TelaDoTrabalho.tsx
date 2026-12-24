@@ -2082,6 +2082,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               aoFechar={() => setPainel(null)}
               estilo={estiloDoForm}
               pedidoDeFormulario={pedidoDeFormulario}
+              aoAtenderOPedido={() => setPedidoDeFormulario(null)}
               rascunhos={{ lugar: obraPelaMetade.lugar, aoMudar: obraPelaMetade.aoMudar, retomar: obraPelaMetade.retomar }}
               {...(soAsQueFaltam ? { soAsQueFaltam: { aoMostrarTodas: () => setSoAsQueFaltam(false) } } : {})}
               aoIgnorarOQueFalta={ignorarOQueFalta}

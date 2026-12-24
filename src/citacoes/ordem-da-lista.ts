@@ -19,7 +19,7 @@ import type { OrdemDasReferencias } from "../modelos/elementos";
 import type { ItemCsl } from "./csl-json";
 import { textoDaReferencia, type ListaPronta, type ReferenciaPronta } from "./lista";
 import { estiloNumerado, numeroNaLista } from "./numerico";
-import type { LetraDaObra } from "./preparar";
+import { compararComLetra, type LetraDaObra } from "./preparar";
 
 /** O que o plano das listas leva para ordenar (citacoes/dados-da-lista.ts). */
 export interface OrdemPedida {
@@ -100,7 +100,7 @@ export function nasLetras<T extends { id: string }>(lista: T[], letras: Record<s
   let nova: T[] | undefined;
   for (const lugares of grupos.values()) {
     if (lugares.length < 2) continue;
-    const membros = lugares.map((i) => lista[i]).sort((a, b) => compararTextos(letras[a.id].ano, letras[b.id].ano));
+    const membros = lugares.map((i) => lista[i]).sort((a, b) => compararComLetra(letras[a.id].ano, letras[b.id].ano));
     if (membros.every((m, k) => m === lista[lugares[k]])) continue;
     nova ??= [...lista];
     lugares.forEach((i, k) => (nova![i] = membros[k]));

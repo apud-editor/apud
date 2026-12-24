@@ -151,6 +151,28 @@ describe("a obra pela metade na coluna Referências (R8b, pendência 43a)", () =
     expect(titulo()?.value).toBe("Ainda não terminei");
   });
 
+  it("a obra achada na busca abre com os dados dela, e não com o rascunho de “Nova obra” (R17d)", async () => {
+    await abrirTrabalho();
+    await novaObra();
+    await escrever(titulo()!, "Ainda não terminei");
+    await clicar(botao("Fechar as Referências", coluna()!));
+    limparOsAvisos();
+    await act(async () => mudarPainel("referencias"));
+    await escrever(coluna()!.querySelector<HTMLInputElement>("#busca-de-obra")!, "10.1234/livro.2019.7");
+    await clicar(botao("Buscar", coluna()!));
+    await esperar(120);
+    expect(titulo()?.value).toBe("Um livro do DOI");
+    // O rascunho de "Nova obra" fica: nem escrever na obra achada, nem fechar, nem cancelar o apaga.
+    await escrever(titulo()!, "Um livro do DOI, corrigido");
+    await clicar(botao("Fechar as Referências", coluna()!));
+    await continuar();
+    await esperar();
+    expect(titulo()?.value).toBe("Um livro do DOI, corrigido");
+    await clicar(botao("Cancelar", coluna()!));
+    await novaObra();
+    expect(titulo()?.value).toBe("Ainda não terminei");
+  });
+
   it("“Editar”: o rascunho é daquela obra; salvar o apaga", async () => {
     const obras = [livro("a", "Silva", "Clínica e cuidado"), livro("b", "Souza", "Escuta no CAPS")];
     await abrirTrabalho(RELATO, obras);

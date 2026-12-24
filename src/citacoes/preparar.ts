@@ -25,6 +25,7 @@ import { chaveDoAutor, entraPeloTitulo, paraAChamada } from "./mesmo-autor";
 import { AUTORES_DA_CHAMADA, dataNoCsl, nomeNoCsl, PAPEL_NO_CSL, paraCslJson, TEXTO_PRONTO, tipoNoCsl, type ItemCsl, type NomeCsl } from "./csl-json";
 import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao } from "../documento/modelo";
+import { letraDaAlinea } from "../forma/listas";
 import { ehEstiloDoApud, type EstiloDoApud } from "./estilo-importado";
 
 export { PARTICULAS } from "./csl-json";
@@ -500,7 +501,7 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   }
   pos("publisher", editora);
   pos("publisher-place", cidade);
-  pos("page", PARTE_DE_LIVRO.has(ref.tipo) || ref.tipo === "artigo" || ref.tipo === "entrevista-e-correspondencia" || ref.tipo === "evento" || (ref.tipo === "lei" && p && abnt) || (ref.tipo === "jurisprudencia" && p) ? ref.paginas : undefined);
+  pos("page", PARTE_DE_LIVRO.has(ref.tipo) || ref.tipo === "artigo" || ref.tipo === "noticia" || ref.tipo === "entrevista-e-correspondencia" || ref.tipo === "evento" || (ref.tipo === "lei" && p && abnt) || (ref.tipo === "jurisprudencia" && p) ? ref.paginas : undefined);
   pos("number-of-pages", ref.tipo === "tese" ? ref.folhas : ref.tipo === "livro" || ref.tipo === "norma-tecnica" ? ref.numeroDePaginas : undefined);
   pos("edition", ref.tipo === "livro" || ref.tipo === "norma-tecnica" || (PARTE_DE_LIVRO.has(ref.tipo) && p) ? ref.edicao : undefined);
   // O livro e o capítulo (5f-1a): o volume do livro, o número de volumes e a coleção com o número.
@@ -571,9 +572,11 @@ function marcarLetras(referencias: Referencia[], itens: ItemCsl[], regras: Leito
   // "(Manual [...], 2019b)" (NBR 10520:2023; APA 7, 8.19). Antes, as obras sem autor do mesmo ano
   // eram "um autor só" e ganhavam letras com chamadas diferentes (A-D5 = B-D9).
   const naChamada = paraAChamada(regras);
+  // Sem data, só onde a norma escreve "s.d." e não pede a data provável (a APA 7, 8.19): "s.d.-a", "s.d.-b" (R17d).
+  const semData = regras.textoOuVazio("referências, data provável") ? "" : regras.textoOuVazio("citação, sem data, marcador");
   const grupos = new Map<string, ItemCsl[]>();
   itens.forEach((item, i) => {
-    const ano = anoDoItem(item);
+    const ano = anoDoItem(item) || semData;
     if (!ano) return;
     const ref = naChamada(referencias[i], item);
     // A lei e a jurisprudência que a chamada cita pelo título (a APA) contam como sem autor: pelo título.
@@ -586,11 +589,21 @@ function marcarLetras(referencias: Referencia[], itens: ItemCsl[], regras: Leito
     if (grupo.length < 2) continue;
     grupo.sort((a, b) => (pelaData ? dataParaOrdenar(a).localeCompare(dataParaOrdenar(b)) : 0) || comparar(String(a.title).toLowerCase(), String(b.title).toLowerCase()));
     grupo.forEach((item, i) => {
-      item["call-number"] = `${anoDoItem(item)}${String.fromCharCode(97 + i)}`;
+      item["call-number"] = `${anoDoItem(item) || `${semData}-`}${letraDaAlinea(i)}`;
       item[GRUPO_DAS_LETRAS] = chave;
     });
   }
 }
+
+/** Um ano (ou um "s.d.-") com a letra; depois da "z", vem "aa" (R17d). */
+const COM_LETRA = /(?:\d[\]?]*|-)[a-z]{1,2}$/;
+
+/** O ano sem a letra: "2020a" e "2020aa" viram "2020"; "s.d.-a", "s.d.". */
+export const semALetraDoAno = (ano: string): string => (COM_LETRA.test(ano) ? ano.replace(/-?[a-z]{1,2}$/, "") : ano);
+
+/** A ordem das letras: "2020z" antes de "2020aa". */
+export const compararComLetra = (a: string, b: string): number =>
+  (COM_LETRA.test(a) && COM_LETRA.test(b) ? /[a-z]+$/.exec(a)![0].length - /[a-z]+$/.exec(b)![0].length : 0) || a.localeCompare(b, "pt-BR");
 
 /** Uma obra com a letra do ano (5d-3): o ano escrito com a letra e o grupo do mesmo autor e ano. */
 export interface LetraDaObra {
@@ -607,14 +620,14 @@ export interface LetraDaObra {
  * letras dentro de cada grupo, em qualquer ordem que o modelo peça, e o aviso
  * da referência escrita à mão confere a letra. A letra é a última do ano já
  * escrito (call-number): um ano sem letra termina num número ou num colchete
- * ("[2020?]").
+ * ("[2020?]"), e o "s.d." tem o hífen antes da letra.
  */
 export function letrasDasObras(itens: ItemCsl[]): Record<string, LetraDaObra> {
   const letras: Record<string, LetraDaObra> = {};
   for (const item of itens) {
     const ano = item["call-number"];
     const grupo = item[GRUPO_DAS_LETRAS];
-    if (typeof ano !== "string" || typeof grupo !== "string" || !/\d[\]?]*[a-z]$/.test(ano)) continue;
+    if (typeof ano !== "string" || typeof grupo !== "string" || !COM_LETRA.test(ano)) continue;
     letras[item.id] = { ano, grupo };
   }
   return letras;
