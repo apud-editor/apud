@@ -36,6 +36,7 @@ export function EscolhaEntrePoucas<V extends string>({ rotulo, opcoes, valor, ao
           disabled={o.desabilitada}
           data-forcar={o.forcar}
           data-so-icone={soIcone ? "" : undefined}
+          data-rotulo={o.rotulo}
           // Sem o texto, o nome vai para o leitor de tela e para a dica do mouse.
           aria-label={soIcone ? o.rotulo : undefined}
           data-dica={soIcone ? o.rotulo : undefined}

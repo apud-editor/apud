@@ -86,7 +86,7 @@ A coluna do editor de trabalhos (R15d) e o pop-up (R15e) escrevem nas mesmas pá
 | Salvar duas vezes, ou de novo depois de uma falha | O código da anotação nasce com o rascunho, no pop-up. Se ela já está nas páginas, a principal só confere e grava; se mudou, troca no lugar | `criarQuemAtende` (`quem-atende.ts`) |
 | O clique em "Salvar" | O cartão recolhe na hora, sem esperar. "Salvo" só com a resposta; se ela não veio até a bolinha pousar, "Salvando…"; se falhou, ele reabre com o que estava escrito e o motivo. Se a pessoa já abriu outra anotação, a que falhou volta aos rascunhos, "não salva", e a nova não é trocada | `salvar`, `foiSalva` e `naoFoi` (`usar-o-pop-up.ts`) |
 | "Salvo" | Só depois de `gravando()`, que manda gravar na hora, e de `erroAoGravar()`: a principal pode estar minimizada, e a pausa de 0,4 s da loja não se cumpre a tempo | O mesmo |
-| "Desfazer" | Tira do trabalho e da obra num `mudar` só. Uma página que nasceu com ela, e ficou sem nada, sai também | `semAAnotacao` |
+| "Desfazer" | Tira do trabalho e da obra num `mudar` só. Uma página que nasceu com ela, e ficou sem nada, sai também, e o pop-up volta a uma página nova. O texto fica nos rascunhos desde o clique, antes da resposta: nada se perde se ela demora, se o pop-up fecha ou se a pessoa já foi a outra | `semAAnotacao`; `desfazer`, `foiDesfeita` e `voltar` (`usar-o-pop-up.ts`) |
 | A resposta não veio | O texto fica, com o motivo. Se ela chega depois, vale. Ao abrir de novo, a principal diz o que já tinha guardado | `usar-o-pop-up.ts` |
 | A página está aberta na aba ou na coluna | Aparece pela loja, como qualquer mudança. O contorno vem de `ouvirAsQueChegam` | `EditorDeBlocos` |
 
@@ -94,16 +94,29 @@ A coluna do editor de trabalhos (R15d) e o pop-up (R15e) escrevem nas mesmas pá
 - **A entrada dela é leve** (`src/anotar-lendo.tsx`): o teste `entrada.test.ts` barra o que abre a Biblioteca, grava, vigia o fechar, atualiza ou ouve o duplo clique.
 - **Fecha com a principal, sempre** (`ao_acontecer`, em `src-tauri/src/anotar_lendo.rs`).
 
-### O tamanho e o movimento (R15h)
+### O tamanho e o movimento (R15h e R15i)
 **A janela nunca muda de tamanho.** Ela é transparente e tem o dobro do maior cartão (360 × 640) em cada direção: assim o cartão cresce para qualquer lado a partir do canto que fica parado, e trocar de canto não mexe na janela. Mudar a janela junto com o conteúdo não tem conserto: o Windows muda o tamanho, o lugar e o desenho cada um na sua hora.
 
-- **Quem anda é o cartão,** por CSS (`.al-caixa`, 0,24 s), no mesmo quadro em que o React troca o conteúdo. Uma mudança no meio de outra sai de onde o cartão está.
-- **O conteúdo que sai** fica como uma cópia sem vida e se apaga em 0,1 s (`Trocar`, em `Caixa.tsx`). O que é igual nos dois não se mexe.
+- **O desenho parado é sempre o da folha de estilo.** O movimento só corre por cima dele: antes da troca olha-se onde tudo está (`olhar`), o React põe o desenho novo, e cada peça vem do lugar antigo até o novo (`mover`, em `movimentos.ts`). Uma mudança no meio de outra sai de onde as coisas estão. Peça nova no cartão entra no movimento por ali.
+- **O cartão** (`Caixa.tsx`) leva largura, altura e canto juntos, a partir do canto parado, no tempo de cada mudança (`tempoDoCartao`), sempre com a curva `cubic-bezier(.2, .8, .2, 1)`:
+
+| A mudança | Tempo |
+| --- | --- |
+| Abrir, desfazer, reabrir porque falhou | 0,28 s |
+| Fechar | 0,23 s |
+| Colar ou começar a escrever; abrir a lista de obras | 0,3 s |
+| "Citação" e "Texto"; fechar a lista; descartar; um erro que aparece | 0,24 s |
+| Escolher outra obra; salvar | 0,26 s |
+
+- **O que é igual dos dois lados desliza,** e nunca se apaga: a colmeia, o nome da obra, o que se escreve. **O que sai** vira uma cópia sem vida e some em 0,08 s, no lugar em que estava. **O que entra** sobe 6 px em 0,2 s, um bloco 0,02 s depois do outro.
+- **O que abre e fecha com a anotação no lugar** (a linha da página, o comentário, o erro) é uma dobra (`.al-dobra`). Com o canto parado embaixo, o conteúdo se prende embaixo enquanto dobra: o pé não sai do lugar.
+- **A abelha** (`src/marca/MarcaDoPopUp.tsx`) é uma só, a mesma o tempo todo. Só sai de casa com o cartão aberto e vazio, por um caminho dado, e ao salvar. O nome da obra desliza no tempo dela, para os dois não se encostarem.
+- **Ao salvar,** contando do clique: ela sai até 0,25 s, pousa em 1,2 s, o mel corre de 1,1 a 1,6 s e as palavras vêm em 1,25 s. O mel e as palavras só vêm com a anotação no disco.
 - **O recorte** (`SetWindowRgn`, em `src-tauri/src/recorte.rs`) diz ao Windows que a janela só existe onde está o cartão: o resto não recebe clique nem o mouse. Com o mouse em cima do cartão, o recorte é a janela inteira, para que crescer num clique não espere o programa; ao sair, volta a ser só o cartão. Quem percebe a saída é um fio à parte, que só trabalha enquanto o mouse está em cima. No Linux não há recorte.
 - **O lugar** (`onde_fica`, em `src-tauri/arquivos/src/janelas.rs`): o programa diz onde a janela ficou e em que ponto dela está o canto parado, e a interface põe o cartão ali. O Windows toma a escala do monitor em que está a maior parte da janela: perto de um monitor de outra escala, ela entra inteira no do cartão.
 - **Os pedidos têm número** (`vez`): a interface não espera a resposta de um para mandar o seguinte, e o programa ignora o que chega atrasado.
 - **O cartão nunca passa de 640 px de altura:** o que é comprido rola por dentro, e um conteúdo novo do pop-up tem de caber nisso.
-- **Para medir:** `node scripts/medir-o-pop-up.mjs` (com o `npm run dev` ligado) grava cada quadro no Chrome. No Windows, `scripts/prova-do-pop-up.mjs` roda em cada pull request, com o mouse e a tela de verdade.
+- **Para medir:** `node scripts/medir-o-pop-up.mjs` (com o `npm run dev` ligado) grava cada quadro no Chrome. No Windows, `scripts/prova-do-pop-up.mjs` roda em cada pull request, com o mouse e a tela de verdade. Quem mudar um nome de botão do pop-up muda também nas duas.
 
 ## Entrar e sair (R15f)
 As anotações só saem do programa quando a pessoa manda, pela aba. O caminho é daqui para fora: `src/anotacoes/` usa as peças de `src/word/`, `src/markdown/` e `src/trazer/`, e nunca o contrário.

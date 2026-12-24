@@ -5,9 +5,10 @@
 //   node scripts/prova-do-pop-up.mjs caminho\do\apud.exe [pasta das fotos]
 //
 // Confere, na tela e não na página: o canto parado do cartão não sai do lugar em nenhum quadro, nunca há um quadro vazio, e um clique
-// ao lado da pastilha e ao lado do cartão chega ao programa de baixo.
+// ao lado da pastilha e ao lado do cartão chega ao programa de baixo, também no meio de cada movimento (R15i). Faz o caminho inteiro
+// de quem anota (abrir, colar, trocar, outra obra, salvar, desfazer, fechar), num canto de baixo e num de cima, devagar e depressa.
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { abrirOPrograma, ate, entrar, espera, paginasAbertas } from "./programa-no-windows.mjs";
@@ -81,6 +82,12 @@ async function prova() {
     console.log(`\n== ${nome}: ${quadros.length} quadros; começou a andar ${mudou ? (mudou[0] - quando).toFixed(0) : "-"} ms depois do clique, e parou aos ${parou ? (parou[0] - quando).toFixed(0) : "-"} ms`);
     console.log(`  ${tamanhos.join(" ")}`);
     conferir("o canto parado não sai do lugar", tortos.length === 0, tortos.length ? `${tortos.length} quadros, o pior: ${JSON.stringify(tortos[0])}, de ${JSON.stringify(primeiro)}` : "");
+    // O quadro que falhou vai no registro da receita: o arquivo com as fotos nem sempre dá para baixar.
+    if (tortos.length) {
+      const foto = readdirSync(join(FOTOS, nome)).find((f) => Math.abs(parseInt(f) - tortos[0][0]) <= 1);
+      console.log(`  [ms, a caixa na foto, a tinta, a janela e o recorte dela]: ${quadros.filter((q, i) => JSON.stringify(q.slice(1)) !== JSON.stringify(quadros[i - 1]?.slice(1))).slice(0, 14).map((q) => JSON.stringify(q)).join(" ")}`);
+      if (foto) console.log(`  a foto ${foto}: ${readFileSync(join(FOTOS, nome, foto)).toString("base64")}`);
+    }
     conferir("nenhum quadro vazio", vazios.length === 0, vazios.length ? JSON.stringify(vazios.slice(0, 3)) : `tinta mínima ${Math.min(...quadros.map((q) => q[5]))}`);
     if (muda) conferir("andou aos poucos", tamanhos.length > 3, `${tamanhos.length} tamanhos`);
     return quadros;
@@ -118,17 +125,99 @@ async function prova() {
   console.log("janela", await pedir("janela"), "cartão", await caixa());
   await emVolta("o cartão aberto", false);
 
-  await olhar("1-encolher-escolher-a-obra", await clicarEm(botao("Página nova")));
-  await pedir("copiar", "Um trecho copiado do PDF, comprido o bastante para ocupar duas linhas do cartão, e um pouco mais.");
-  await olhar("2-crescer-colar", await clicarEm(botao("Colar")));
-  await olhar("3-encolher-citacao-texto", await clicarEm(botao("É uma citação")));
-  await olhar("4-crescer-texto-citacao", await clicarEm(botao("É um texto")));
-  await emVolta("o cartão com um trecho", true);
-  await olhar("5-crescer-trocar-de-obra", await clicarEm(".al-nome"));
-  await olhar("6-encolher-escolher-de-novo", await clicarEm(botao("Página nova")));
-  // Com o movimento, a pastilha sem palavras só tem a colmeia: menos tinta.
-  await olhar("7-salvar", await clicarEm(botao("Salvar")), { ms: 1700, vazio: 0 });
-  conferir("diz que salvou", /^Salvo/.test(await popUp(`document.querySelector(".al-pastilha__nome")?.textContent ?? ""`)));
+  const TRECHO = "Um trecho copiado do PDF, comprido o bastante para ocupar duas linhas do cartão, e um pouco mais.";
+  const diz = (seletor) => popUp(`document.querySelector(".al-dentro ${seletor}")?.textContent ?? ""`);
+  const abrir = async () => {
+    if (await diz(".al-cartao")) return;
+    // Com o mouse em cima, a pastilha já cresce.
+    await clicarEm(".al-pastilha__abrir");
+    await ate("o cartão aberto", () => diz(".al-cartao"));
+    await espera(400);
+  };
+  /** O que alguém faz com uma anotação, um passo de cada vez, com o cartão neste canto. */
+  async function caminho(canto) {
+    const passo = async (nome, seletor, mais) => olhar(`${canto}-${nome}`, await clicarEm(seletor), { canto, ...mais });
+    await pedir("copiar", TRECHO);
+    await passo("2-colar", botao("Colar"));
+    await passo("3-texto", botao("Texto"));
+    await passo("4-citacao", botao("Citação"));
+    await emVolta(`o cartão com um trecho, ${canto}`, true);
+    await passo("5-trocar-de-obra", ".al-cartao .al-nome");
+    await passo("6-escolher-de-novo", botao("Página nova"));
+    // Enquanto a abelha voa, a pastilha só tem a colmeia e ela: menos tinta.
+    await passo("7-salvar", botao("Salvar"), { ms: 2200, vazio: 0 });
+    conferir("diz que salvou", /^Salvo/.test(await diz(".al-nome__obra")));
+    await passo("8-desfazer", botao("Desfazer"), { vazio: 0 });
+    conferir("“Desfazer” traz de volta o que estava escrito", (await diz(".al-campo--trecho")).includes("comprido o bastante"));
+    await passo("9-salvar-de-novo", botao("Salvar"), { ms: 2200, vazio: 0 });
+    conferir("diz que salvou de novo", /^Salvo/.test(await diz(".al-nome__obra")));
+  }
+
+  /** Um clique de cada lado do cartão, enquanto ele anda e depois de parar, chega ao de baixo. */
+  async function cliquesNoMovimento(canto) {
+    console.log(`\n== cliques ao lado durante os movimentos, ${canto}`);
+    const direita = canto.includes("direita");
+    const passo = async (nome, seletor) => {
+      const c = await caixa();
+      // Aberto, o cartão tem sempre a mesma largura: dos dois lados dela, nunca há cartão.
+      const largo = Math.round(360 * (await popUp("devicePixelRatio")));
+      const x = direita ? c.x + c.l - largo : c.x;
+      const y = canto.includes("baixo") ? c.y + c.a - 16 : c.y + 16;
+      // Encostado na borda da tela, daquele lado não há nada: o clique vai embaixo ou em cima.
+      const ladoOuPe = (la) => (la >= 0 && la < LARGURA ? [la, y] : [x + largo / 2, canto.includes("baixo") ? c.y + c.a + 3 : c.y - 4]);
+      const lados = [...ladoOuPe(x - 4), ...ladoOuPe(x + largo + 3)].map(Math.round);
+      // Parado em cima da pastilha, o mouse já a abriria: ali, chegar e clicar são uma coisa só.
+      const acao = nome === "abrir" ? ["ir", ...(await na(seletor)).meio] : await clicarEm(seletor);
+      const antes = await pedir("cliques");
+      const [depois, quando] = await pedir("durante", ...lados, ...acao);
+      conferir(`${nome}: os dois cliques chegam durante`, depois === antes + 2, `${depois - antes}, o último aos ${quando} ms`);
+      await espera(300);
+      await pedir("clicar", lados[0], lados[1], 30);
+      conferir(`${nome}: e depois`, (await pedir("clicar", lados[2], lados[3], 30)) === antes + 4);
+    };
+    await pedir("mouse", 960, 540);
+    await espera(5000);
+    await passo("abrir", ".al-pastilha__abrir");
+    await abrir();
+    await pedir("copiar", TRECHO);
+    await passo("colar", botao("Colar"));
+    await passo("texto", botao("Texto"));
+    await passo("citação", botao("Citação"));
+    await passo("trocar de obra", ".al-cartao .al-nome");
+    await passo("escolher", botao("Página nova"));
+    await passo("fechar", botao("Recolher"));
+    await abrir();
+    await passo("descartar", botao("Descartar"));
+    await pedir("mouse", 960, 540);
+    await espera(5500);
+  }
+
+  /** Tudo depressa, uma coisa no meio da outra. */
+  async function depressa(canto) {
+    await abrir();
+    await pedir("copiar", TRECHO);
+    // O navegador só deixa ler o que foi copiado num clique de verdade: "Colar" é do mouse, e o resto vem em cima dele.
+    const colar = await clicarEm(botao("Colar"));
+    const apertar = (nome) => `aperta(${JSON.stringify(nome)})`;
+    const quais = ["Texto", "Citação", "Texto", "Trocar", "Página nova", "Citação", "Recolher", "Anotar", "Texto", "Citação"];
+    const mexer = espera(260).then(() =>
+      popUp(`(async () => {
+        const aperta = async (n) => { [...document.querySelectorAll(".al-dentro button, .al-dentro [role^=menuitem]")].find((b) => !b.closest("[inert]") && (b.getAttribute("aria-label") ?? b.textContent).trim().match(n === "Trocar" ? /Trocar de obra$/ : new RegExp("^" + n)))?.click(); await new Promise((r) => setTimeout(r, 90)); };
+        ${quais.map((q) => `await ${apertar(q)};`).join("\n")}
+        return 1;
+      })()`),
+    );
+    await olhar(`${canto}-depressa`, colar, { canto, ms: 2200, vazio: 0 });
+    await mexer;
+    const fim = await popUp(`(() => { const c = document.querySelector(".al-caixa"), d = c.querySelector(":scope > .al-dentro"); return { abelhas: c.querySelectorAll(".mk-volta__abelha").length, sobras: c.querySelectorAll(".al-saindo, [data-dobrando]").length, andando: c.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length, falta: Math.abs(c.offsetHeight - d.offsetHeight - 2), trecho: d.querySelector(".al-campo--trecho")?.textContent.length ?? 0 }; })()`);
+    conferir("nada ficou pela metade, com uma abelha só e o trecho inteiro", fim.abelhas === 1 && !fim.sobras && !fim.andando && fim.falta <= 1 && fim.trecho > 60, JSON.stringify(fim));
+    await clicarEm(botao("Descartar")).then((a) => pedir("durante", 960, 540, 960, 540, ...a));
+    await espera(5500);
+  }
+
+  // Tudo troca, até o nome: por um quadro, só a colmeia e os três ícones estão inteiros.
+  await olhar("1-escolher-a-obra", await clicarEm(botao("Página nova")), { vazio: 20 });
+  await caminho("baixo-direita");
   await pedir("mouse", 100, 100);
   await espera(4500);
   await pedir("leitor");
@@ -136,15 +225,21 @@ async function prova() {
   await pedir("mouse", 100, 100);
   await espera(700);
   const p = await caixa();
-  await olhar("8-crescer-com-o-mouse", ["mouse", p.x + 40, p.y + 18], { vazio: 0 });
-  await olhar("9-encolher-ao-sair", ["mouse", 100, 100], { ms: 1100, vazio: 0 });
+  await olhar("crescer-com-o-mouse", ["mouse", p.x + 40, p.y + 18], { vazio: 0 });
+  await olhar("encolher-ao-sair", ["mouse", 100, 100], { ms: 1100, vazio: 0 });
 
+  await popUp(`(() => { window.__mouse = []; for (const t of ["pointerdown", "pointerup", "pointercancel", "pointerover", "pointerout", "pointerleave", "lostpointercapture"]) addEventListener(t, (e) => window.__mouse.push([t, Math.round(performance.now()), e.screenX, e.screenY, String(e.target.className?.baseVal ?? e.target.className ?? e.target.nodeName).slice(0, 24), e.relatedTarget === null ? "fora" : ""]), true); return 1; })()`);
   // Arrastar pelos quatro cantos: ao soltar, nada se mexe; e em cada um ele cresce para dentro.
   for (const [canto, fx, fy] of [["alto-esquerda", 0.1, 0.15], ["alto-direita", 0.9, 0.15], ["baixo-esquerda", 0.1, 0.9], ["baixo-direita", 0.9, 0.85]]) {
     for (const aberto of [true, false]) {
       const de = await caixa();
-      await pedir("mouse", de.x + 60, de.y + 16);
+      if (!aberto) {
+        // Se não encolheu, o que se arrasta não é a pastilha: o que o mouse fez diz por quê.
+        const pastilha = await popUp(`!!document.querySelector(".al-pastilha")`);
+        conferir("longe do mouse, ele encolheu", pastilha, pastilha ? "" : `${JSON.stringify(await caixa())} ${JSON.stringify(await pedir("janela"))} ${JSON.stringify(await popUp("[Math.round(performance.now()), ...window.__mouse.slice(-24)]"))}`);
+      }
       if (aberto) {
+        await pedir("mouse", de.x + 60, de.y + 16);
         await espera(700);
         const alto = await na(".al-alto__resto");
         await pedir("mouse", ...alto.meio);
@@ -153,12 +248,18 @@ async function prova() {
       const [x0, y0] = aberto ? (await na(".al-alto__resto")).meio : [de.x + 60, de.y + 16];
       // Aberto, ele vai primeiro para o lado oposto: é o que gasta a folga da janela.
       const [x1, y1] = aberto ? [LARGURA * (1 - fx), ALTURA * (1 - fy)] : [LARGURA * fx, ALTURA * fy];
-      await pedir("apertar");
+      // Chegar na pastilha e apertar é uma coisa só: parado em cima dela, o mouse a abriria, e quem se arrasta seria o cartão.
+      if (aberto) await pedir("apertar");
+      else await pedir("pegar", x0, y0);
       for (let i = 1; i <= 20; i++) {
         await pedir("mouse", Math.round(x0 + ((x1 - x0) * i) / 20), Math.round(y0 + ((y1 - y0) * i) / 20));
         await espera(16);
       }
       await espera(250);
+      if (!aberto) {
+        const pastilha = await popUp(`!!document.querySelector(".al-pastilha")`);
+        conferir("arrastada, continua pastilha", pastilha, pastilha ? "" : `${JSON.stringify(await caixa())} ${JSON.stringify(await pedir("janela"))} ${JSON.stringify(await popUp("[Math.round(performance.now()), ...window.__mouse.slice(-24)]"))}`);
+      }
       const quadros = await olhar(`arrastar-${canto}-${aberto ? "aberto" : "pastilha"}`, ["soltar"], { canto: "", muda: false, vazio: 0, ms: 500 });
       conferir("ao soltar, nenhum lado se mexe", quadros.every((q) => q.slice(1, 5).every((v, i) => Math.abs(v - quadros[0][i + 1]) <= 1)), JSON.stringify([quadros[0], quadros.at(-1)]));
       await pedir("mouse", 960, 540);
@@ -172,6 +273,14 @@ async function prova() {
     await emVolta(`a pastilha em ${canto}`, false);
     await pedir("mouse", 960, 540);
     await espera(900);
+    if (canto === "alto-direita") {
+      await abrir();
+      await caminho(canto);
+    }
+    if (canto.includes("direita")) {
+      await cliquesNoMovimento(canto);
+      await depressa(canto);
+    }
   }
 }
 

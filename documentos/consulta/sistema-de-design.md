@@ -351,6 +351,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - Duas a quatro opções de nome curto: botões lado a lado dentro de uma faixa `hover` (canto `canto-10`, 3 px de folga); o escolhido é `escolhida` (branco no claro; no escuro, um passo mais claro que a faixa; R6a), em `sombra-relevo`, peso 600.
 - Cinco ou mais: lista.
+- **A troca direta entre poucas opções fica à vista,** com todas elas na tela (R15i). Um botão que diz só a escolhida e troca ao clicar não serve: a pessoa não vê o que mais há. **Uma setinha para baixo sempre abre uma lista ou um conteúdo;** nunca troca um valor direto.
 - Uma escolha só, com descrição (os formatos em Exportar, os campos em Juntar obras): o círculo de 18 px com borda `borda`; escolhido, anel de 5 px em `principal`.
 
 - **Botões na linha (R6g):** a linha da escolha com descrição aceita `junto` (colado depois do nome: o "?" do PDF/A) e `acoes` (na ponta direita da linha: "Mostrar na pasta"). Os dois ficam fora do botão que escolhe (não há botão dentro de botão): apertá-los não escolhe, e as setas neles não trocam a escolha.
@@ -503,14 +504,14 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Onde vai cair:** com o mouse em "Usar no texto", um traço de `mel` no texto, em pé no cursor ou deitado embaixo do parágrafo.
 - **No código:** `src/anotacoes/tela/ColunaDasAnotacoes.tsx` e `AnotacaoNova.tsx`, estilo em `src/estilo/anotacoes.css`.
 
-### O pop-up "Anotar lendo" (R15e; as fotos, as medidas e o movimento são do Francisco)
+### O pop-up "Anotar lendo" (R15e e R15i; as fotos, as medidas e o movimento são do Francisco)
 
 - **A janela** tem o tamanho do que mostra, sem sombra (a parte transparente roubaria os cliques do PDF): fundo `superficie`, borda `linha-mais`, `canto-12`. Segue o tema do programa, também por cima de um PDF branco.
 - **Recolhido:** uma pastilha de 38 px, toda redonda, com a colmeia (22 px de largura) e o nome da obra em peso 600; "· não salva" se ficou algo escrito.
-- **Aberto e vazio:** 330 px. O nome com a setinha, os três botões de ícone de 28 px e uma linha com o campo e "Colar".
-- **Com algo escrito, e na troca de obra:** 360 px. O trecho com o traço de 3 px, a página, o comentário na caixa `etiqueta`, "Também em…" com o quadrado do Selecionar, "Descartar" (quieto) e "Salvar" (principal). A troca de obra é o Menu, dentro do cartão.
-- **Cresce e encolhe** em 0,24 s, com a curva das gavetas, a partir do canto da tela em que está. Abre 120 ms depois de o mouse chegar e encolhe 400 ms depois de ele sair, se nada foi escrito.
-- **A colmeia** (`src/marca/MarcaDoPopUp.tsx`): recolhido, inteira, com a bolinha em `logo`; aberto e vazio, a bolinha está fora, em `mel`, no fim de cinco pontinhos; com algo escrito, sem ela. Ao salvar, em 1,35 s, ela volta voando e pousa, e o mel corre pela linha e para em cima dela. A bolinha nunca encosta no pingo nem passa por cima das letras. Com "reduzir movimento", só troca.
+- **Aberto,** o cartão tem sempre 360 px de largura. Vazio: o nome com a setinha, os três botões de ícone de 28 px e uma linha com o campo e "Colar".
+- **Com algo escrito:** o trecho com o traço de 3 px, a página, o comentário na caixa `etiqueta`, "Também em…" com o quadrado do Selecionar e o pé numa linha: "Citação" e "Texto" (`EscolhaEntrePoucas`) à esquerda, "Descartar" (quieto) e "Salvar" (principal) à direita. Em "Texto", não há traço nem linha da página, e o trecho quebra nas mesmas linhas. A troca de obra é o Menu, dentro do cartão.
+- **Cresce e encolhe** em 0,23 a 0,3 s, com a curva das gavetas, a partir do canto da tela em que está. O que é igual dos dois lados desliza; o que entra sobe 6 px, um bloco depois do outro; o que sai some em 0,08 s (os tempos estão em `documentos/consulta/anotacoes.md`). Os botões afundam a 0,96 ao apertar. Abre 120 ms depois de o mouse chegar e encolhe 400 ms depois de ele sair, se nada foi escrito.
+- **A colmeia** (`src/marca/MarcaDoPopUp.tsx`): **a bolinha só voa com o cartão aberto e vazio, à espera de um trecho, e ao salvar.** No vazio, ela está fora, em `mel`, no fim de cinco pontinhos; ao salvar, sai, dá a volta e pousa em 1,2 s, e o mel corre pela linha e para em cima dela. Em todo o resto está em casa, embaixo do pingo, em `logo`. A bolinha nunca encosta no pingo nem passa por cima das letras. Com "reduzir movimento", só troca.
 - **No código:** `src/anotacoes/lendo/`, estilo em `src/estilo/anotar-lendo.css`.
 
 ### Selecionar
