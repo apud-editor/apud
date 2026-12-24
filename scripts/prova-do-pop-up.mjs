@@ -92,7 +92,6 @@ async function prova() {
   await ate("o cartão", () => popUp(`!!document.querySelector(".al-caixa")?.offsetWidth`));
   await espera(800);
   await pedir("leitor");
-  await popUp(`window.__log = []; for (const t of ["pointerenter","pointerleave","pointermove","pointerdown","pointerup"]) document.querySelector(".al-raiz").addEventListener(t, (e) => { const u = __log.at(-1); if (t === "pointermove" && u?.t === t) { u.n++; u.ate = Math.round(performance.now()); } else __log.push({ t, n: 1, em: Math.round(performance.now()), x: e.clientX, y: e.clientY }); })`);
 
   /** Onde um elemento do pop-up está na tela. */
   const na = async (seletor) => {
@@ -123,8 +122,6 @@ async function prova() {
     const tamanhos = quadros.map(tamanho).filter((t, i, a) => t !== a[i - 1]);
     console.log(`\n== ${nome}: ${quadros.length} quadros; começou a andar ${mudou ? (mudou[0] - quando).toFixed(0) : "-"} ms depois do clique, e parou aos ${parou ? (parou[0] - quando).toFixed(0) : "-"} ms`);
     console.log(`  ${tamanhos.join(" ")}`);
-    console.log("  LOG", await popUp(`(() => { const l = JSON.stringify([Math.round(performance.now()), window.__log?.map((e) => [e.t.slice(7), e.n, e.em, e.ate, e.x, e.y].join(" "))]); window.__log = []; return l; })()`));
-    console.log("  ESTADO", await popUp(`(() => { const el = document.querySelector(".al-raiz"); let f = el[Object.keys(el).find((k) => k.startsWith("__reactFiber"))]; const v = {}; for (; f; f = f.return) for (let h = f.memoizedState; h && typeof h === "object" && "next" in h; h = h.next) { const x = h.memoizedState; if (x && typeof x === "object" && "seguro" in x) Object.assign(v, { aberto: x.aberto, seguro: x.seguro, vendo: x.vendo, erro: x.erro, texto: x.r?.texto, aviso: x.aviso?.tipo }); if (x?.current && typeof x.current === "object" && "esperarSair" in x.current) v.mouse = x.current; } return JSON.stringify(v); })()`));
     conferir("o canto parado não sai do lugar", tortos.length === 0, tortos.length ? `${tortos.length} quadros, o pior: ${JSON.stringify(tortos[0])}, de ${JSON.stringify(primeiro)}` : "");
     conferir("nenhum quadro vazio", vazios.length === 0, vazios.length ? JSON.stringify(vazios.slice(0, 3)) : `tinta mínima ${Math.min(...quadros.map((q) => q[5]))}`);
     if (muda) conferir("andou aos poucos", tamanhos.length > 3, `${tamanhos.length} tamanhos`);
@@ -144,8 +141,9 @@ async function prova() {
       if (x < 0 || y < 0 || x >= LARGURA || y >= ALTURA) continue;
       for (const [como, passa] of [["com o mouse vindo de longe", false], ["com o mouse saindo do cartão", true]]) {
         if (passa) {
-          await pedir("mouse", c.x + 30, c.y + 12);
-          await espera(60);
+          // Depressa: parado em cima da pastilha, ele cresceria, e o ponto ao lado passaria a ser dele.
+          await pedir("pular", c.x + 30, c.y + 12);
+          await espera(40);
         }
         const antes = await pedir("cliques");
         const depois = await pedir("clicar", Math.round(x), Math.round(y), passa ? 25 : 60);

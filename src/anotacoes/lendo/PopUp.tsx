@@ -2,7 +2,7 @@
 // recolhido (uma pastilha), aberto e vazio, com algo escrito, e a troca de obra. O que ele sabe e faz está em usar-o-pop-up.ts; o
 // tamanho e o arrastar, em Caixa.tsx.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { MarcaDoPopUp, VOLTA, type MomentoDaMarca } from "../../marca/MarcaDoPopUp";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
@@ -115,7 +115,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
       if (mouse.current.dentro && !mouse.current.arrastando) acoes.abrir();
     }, ABRE_MS);
   };
-  const aoSair = (ev: PointerEvent) => {
+  const aoSair = (ev: { pointerType: string }) => {
     const m = mouse.current;
     if (ev.pointerType === "touch" || m.arrastando) return;
     m.dentro = false;
@@ -131,6 +131,19 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
         acoes.recolher(focoDentro());
       }, ENCOLHE_MS);
   };
+  // Pelo navegador, e não pelo React: se o cartão cresceu embaixo de um mouse parado, a pastilha em que ele entrou já não existe, e o
+  // React não fica sabendo que ele saiu.
+  const sair = useRef(aoSair);
+  useLayoutEffect(() => void (sair.current = aoSair));
+  const porARaiz = useCallback((el: HTMLDivElement) => {
+    raiz.current = el;
+    const ouvir = (ev: globalThis.PointerEvent) => sair.current(ev);
+    el.addEventListener("pointerleave", ouvir);
+    return () => {
+      raiz.current = null;
+      el.removeEventListener("pointerleave", ouvir);
+    };
+  }, []);
 
   // ---- "Salvo" e "Descartada" ----
 
@@ -233,7 +246,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   const doAviso = aindaSalvando ? "Salvando…" : aviso?.texto;
 
   return (
-    <div ref={raiz} className="al-raiz" onKeyDownCapture={aoTeclarAntes} onKeyDown={aoTeclar} onPaste={aoColar} onPointerDownCapture={() => (peloMouse.current = true)} onPointerMove={aoMexer} onPointerLeave={aoSair}>
+    <div ref={porARaiz} className="al-raiz" onKeyDownCapture={aoTeclarAntes} onKeyDown={aoTeclar} onPaste={aoColar} onPointerDownCapture={() => (peloMouse.current = true)} onPointerMove={aoMexer}>
       <div className="ap-so-leitor" role="status">
         {salvando && !aindaSalvando ? "" : (doAviso ?? "")}
       </div>

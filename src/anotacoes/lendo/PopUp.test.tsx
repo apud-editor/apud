@@ -105,10 +105,9 @@ async function cena(abertura: Partial<Abertura> | null = {}, { calada = false, p
     await act(async () => void editor(rotulo).commands.insertContentAt(editor(rotulo).state.doc.content.size - 1, texto));
     await passar(0);
   };
-  const mouse = async (tipo: "pointermove" | "pointerout", x = 10) => {
+  const mouse = async (tipo: "pointermove" | "pointerleave", x = 10) => {
     const raiz = m.div.querySelector(".al-raiz")!;
-    // O React faz o "leave" a partir do "out" para fora.
-    await act(async () => void raiz.dispatchEvent(new MouseEvent(tipo, { bubbles: true, screenX: x, screenY: 10, relatedTarget: tipo === "pointerout" ? document.body : null })));
+    await act(async () => void raiz.dispatchEvent(new MouseEvent(tipo, { bubbles: tipo === "pointermove", screenX: x, screenY: 10 })));
   };
   const dizFora = () => achar(".al-pastilha")?.textContent;
   const pagina = () => achar<HTMLInputElement>(".al-pagina input");
@@ -129,7 +128,7 @@ describe("os quatro estados", () => {
     await passar(60_000);
     expect(c.dizFora()).toBeUndefined();
     await c.mouse("pointermove");
-    await c.mouse("pointerout");
+    await c.mouse("pointerleave");
     await passar(ENCOLHE_MS - 10);
     expect(c.dizFora()).toBeUndefined();
     await passar(10);
@@ -141,7 +140,7 @@ describe("os quatro estados", () => {
     await c.mouse("pointermove", 10);
     await c.mouse("pointermove", 20);
     await passar(ABRE_MS - 20);
-    await c.mouse("pointerout");
+    await c.mouse("pointerleave");
     await passar(500);
     expect(c.dizFora()).toBe("IEU");
     await c.mouse("pointermove", 10);
@@ -154,7 +153,7 @@ describe("os quatro estados", () => {
     const c = await cena();
     await c.escrever("Trecho ou anotação", "Uma ideia");
     await c.mouse("pointermove");
-    await c.mouse("pointerout");
+    await c.mouse("pointerleave");
     await passar(5000);
     expect(c.dizFora()).toBeUndefined();
     await c.tecla("Escape");

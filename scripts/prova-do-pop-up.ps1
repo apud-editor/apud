@@ -99,6 +99,7 @@ public static class Prova {
     switch (p[0]) {
       case "tela": return "[" + Screen.PrimaryScreen.Bounds.Width + "," + Screen.PrimaryScreen.Bounds.Height + "]";
       case "mouse": Levar(int.Parse(p[1]), int.Parse(p[2])); return "1";
+      case "pular": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); return "1";
       case "clicar": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); Thread.Sleep(int.Parse(p[3])); Clicar(); Thread.Sleep(120); return cliques.ToString();
       case "apertar": Botao(true); return "1";
       case "cliques": return cliques.ToString();
