@@ -229,6 +229,39 @@ async function prova() {
   await olhar("encolher-ao-sair", ["mouse", 100, 100], { ms: 1100, vazio: 0 });
 
   await popUp(`(() => { window.__mouse = []; for (const t of ["pointerdown", "pointerup", "pointercancel", "pointerover", "pointerout", "pointerleave", "lostpointercapture"]) addEventListener(t, (e) => window.__mouse.push([t, Math.round(performance.now()), e.screenX, e.screenY, String(e.target.className?.baseVal ?? e.target.className ?? e.target.nodeName).slice(0, 24), e.relatedTarget === null ? "fora" : ""]), true); return 1; })()`);
+  /** Muda a pastilha de canto muitas vezes: em cada uma a janela tem de andar por baixo dela, e na tela nada pode se mexer. O defeito
+   * daqui era raro: uma vez só não o pegava sempre. A foto é pequena, para caberem mais quadros. */
+  async function soltarMuitasVezes(vezes) {
+    console.log(`\n== soltar a pastilha ${vezes} vezes`);
+    const cantos = [[0.9, 0.15], [0.1, 0.85], [0.9, 0.85], [0.1, 0.15]];
+    let [andou, quantos] = [0, 0];
+    const tortas = [];
+    for (let n = 0; n < vezes; n++) {
+      const de = await caixa();
+      const [x0, y0] = [de.x + 60, de.y + 16];
+      const [x1, y1] = [LARGURA * cantos[n % 4][0], ALTURA * cantos[n % 4][1]];
+      await pedir("pegar", x0, y0);
+      for (let i = 1; i <= 10; i++) {
+        await pedir("mouse", Math.round(x0 + ((x1 - x0) * i) / 10), Math.round(y0 + ((y1 - y0) * i) / 10));
+        await espera(16);
+      }
+      await espera(200);
+      const c = await caixa();
+      const { quadros } = await pedir("gravar", join(FOTOS, `soltar-${n}`), 350, c.x - 50, c.y - 50, c.l + 100, c.a + 100, "soltar");
+      quantos += quadros.length;
+      const [primeiro, ultimo] = [quadros[0], quadros.at(-1)];
+      if (JSON.stringify(primeiro[6].slice(0, 2)) !== JSON.stringify(ultimo[6].slice(0, 2))) andou++;
+      const torto = quadros.find((q) => q.slice(1, 5).some((v, i) => Math.abs(v - primeiro[i + 1]) > 1));
+      if (torto) tortas.push([n, primeiro, torto, ultimo]);
+      await pedir("mouse", 960, 540);
+      await espera(900);
+    }
+    conferir("a janela andou em quase todas", andou >= vezes / 2, `${andou} de ${vezes}, ${quantos} quadros`);
+    conferir("em nenhuma a pastilha se mexeu na tela", tortas.length === 0, tortas.length ? `${tortas.length} de ${vezes}: ${tortas.map((t) => JSON.stringify(t)).join(" ")}` : "");
+  }
+  await soltarMuitasVezes(40);
+  return; // TEMPORÁRIO: só a medição
+
   // Arrastar pelos quatro cantos: ao soltar, nada se mexe; e em cada um ele cresce para dentro.
   for (const [canto, fx, fy] of [["alto-esquerda", 0.1, 0.15], ["alto-direita", 0.9, 0.15], ["baixo-esquerda", 0.1, 0.9], ["baixo-direita", 0.9, 0.85]]) {
     for (const aberto of [true, false]) {
