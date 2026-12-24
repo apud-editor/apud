@@ -97,6 +97,19 @@ describe("a gaveta", () => {
       expect(document.activeElement).toBe(campo("Sobrenome do autor 1"));
     });
 
+    it("atendido, o pedido sai: a coluna fechada e aberta de novo mostra a lista, e não a obra de antes (R17d)", async () => {
+      const aoAtenderOPedido = vi.fn();
+      await desenhar({ pedidoDeFormulario: pedido("Silva"), aoAtenderOPedido });
+      expect(aoAtenderOPedido).toHaveBeenCalledTimes(1);
+      // Quem pediu esquece o pedido, e o formulário continua aberto.
+      await desenhar({ pedidoDeFormulario: null, aoAtenderOPedido });
+      expect(campo("Sobrenome do autor 1").value).toBe("Silva");
+      await act(async () => raiz.unmount());
+      raiz = createRoot(div);
+      await desenhar({ pedidoDeFormulario: null, aoAtenderOPedido });
+      expect(div.querySelector('[aria-label="Nova obra"]')).toBeNull();
+    });
+
     it("Cancelar volta à lista e avisa quem pediu (o cursor volta ao texto), sem salvar nada", async () => {
       const aoSalvar = vi.fn();
       const aoCancelar = vi.fn();

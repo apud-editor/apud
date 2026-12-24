@@ -51,7 +51,7 @@ import {
 import type { ItemCsl } from "./csl-json";
 import { chaveDoAutor, entraPeloTitulo, paraAChamada } from "./mesmo-autor";
 import { ehNomeCompleto } from "./nome-completo";
-import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
+import { anoDoItem, compararComLetra, formaDosDados, PARTICULAS, prepararReferencias, semALetraDoAno } from "./preparar";
 import { comIntervalos, formaDoNumero, numeraPeloApud, numerosDasObras, sinaisDoNumero } from "./numerico";
 import { textoDoPedacoNoAviso } from "./sobrescrito";
 import { ehTextoDaNota, notaSemAsReferencias, notasPeloApud, notasPeloEstilo, originalEmNotaPeloApud, type LatinaDaNota, type NotaMontada, type PedacoDaNota } from "./notas";
@@ -501,7 +501,8 @@ function nomesDe(ref: Referencia): NomeNaChamada[] {
   );
 }
 
-const anoSemLetra = (o: Obra) => anoDoItem(o.item).replace(/[a-z]$/, "");
+/** Sem data, o marcador: a obra com "s.d.-a" e a sem letra são do mesmo "ano" (R17d). */
+const anoSemLetra = (o: Obra, regras: Regras) => semALetraDoAno(anoDoItem(o.item) || regras.texto("citação, sem data, marcador"));
 
 /**
  * Mesmo sobrenome, pessoas diferentes: entram as iniciais ("citação, mesmo sobrenome").
@@ -535,7 +536,7 @@ function coincidencias(obra: Obra, ctx: Contexto): string[] {
       !dele.instituicao &&
       dele.sobrenome.toLowerCase() === meu.sobrenome.toLowerCase() &&
       dele.prenomes.toLowerCase() !== meu.prenomes.toLowerCase() &&
-      (emQualquerAno || (anoSemLetra(outra) === anoSemLetra(obra) && naChamada(outra) === naChamada(obra)));
+      (emQualquerAno || (anoSemLetra(outra, regras) === anoSemLetra(obra, regras) && naChamada(outra) === naChamada(obra)));
     return coincide ? [dele.prenomes] : [];
   });
 }
@@ -573,7 +574,7 @@ function nomesAntesDoEtAl(obra: Obra, ctx: Contexto, limite: number): number {
   if (!ctx.regras.e("citação, obras iguais com et al.", "nomes até diferenciar")) return 1;
   const meus = nomesDe(obra.modelo).map((n) => n.sobrenome.toLowerCase());
   const parecidas = [...ctx.obras.values()]
-    .filter((o) => o !== obra && anoSemLetra(o) === anoSemLetra(obra))
+    .filter((o) => o !== obra && anoSemLetra(o, ctx.regras) === anoSemLetra(obra, ctx.regras))
     .map((o) => nomesDe(o.modelo).map((n) => n.sobrenome.toLowerCase()))
     .filter((deles) => deles.length >= limite && deles[0] === meus[0] && deles.join() !== meus.join());
   let k = 1;
@@ -699,7 +700,7 @@ function nomesDaChamada(id: string, obra: Obra, forma: FormaDaChamada, ctx: Cont
 function anoDaChamada(obra: Obra, regras: Regras): string {
   const ano = anoDoItem(obra.item);
   const original = obra.modelo.original?.data?.ano;
-  if (ano && original !== undefined && regras.e("citação, data da obra original", "antes do ano, com barra")) return `${original}/${ano}`;
+  if (ano && obra.item.issued && original !== undefined && regras.e("citação, data da obra original", "antes do ano, com barra")) return `${original}/${ano}`;
   return ano || regras.texto("citação, sem data, marcador");
 }
 
@@ -857,7 +858,7 @@ function compararNaCitacao(a: ObraCitada, b: ObraCitada, ctx: Contexto): number 
   const anoA = anoParaOrdenar(oa);
   const anoB = anoParaOrdenar(ob);
   if (anoA !== anoB) return anoA < anoB ? -1 : 1;
-  return anoDaChamada(oa, ctx.regras).localeCompare(anoDaChamada(ob, ctx.regras), "pt-BR");
+  return compararComLetra(anoDaChamada(oa, ctx.regras), anoDaChamada(ob, ctx.regras));
 }
 
 /**

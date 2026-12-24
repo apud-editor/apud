@@ -11,6 +11,14 @@ describe("escolher entre arquivo de obras e PDFs", () => {
     expect(await escolhaDeArquivos([arquivo("refs.bib", "@book{a}")])).toEqual({ tipo: "arquivo", arquivo: { arquivo: "refs.bib", conteudo: "@book{a}" } });
   });
 
+  it("um arquivo que não é UTF-8 (o Windows-1252 de programas antigos) entra com os acentos certos (R17d)", async () => {
+    const bytes = new Uint8Array([0x7b, 0xe7, 0xe3, 0x6f, 0x7d]);
+    expect(await escolhaDeArquivos([arquivo("refs.bib", bytes)])).toEqual({ tipo: "arquivo", arquivo: { arquivo: "refs.bib", conteudo: "{ção}" } });
+    // O UTF-8 com um byte estragado no fim continua UTF-8.
+    const cortado = new Uint8Array([...new TextEncoder().encode("ação e coração"), 0xe7]);
+    expect(await escolhaDeArquivos([arquivo("refs.bib", cortado)])).toMatchObject({ arquivo: { conteudo: "ação e coração\uFFFD" } });
+  });
+
   it("um ou vários PDFs: os bytes de cada um, na ordem", async () => {
     const r = await escolhaDeArquivos([arquivo("a.pdf", new Uint8Array([37, 80, 68, 70])), arquivo("B.PDF", new Uint8Array([1, 2]))]);
     expect(r).toMatchObject({ tipo: "pdfs", pdfs: [{ nome: "a.pdf", bytes: new Uint8Array([37, 80, 68, 70]) }, { nome: "B.PDF", bytes: new Uint8Array([1, 2]) }] });

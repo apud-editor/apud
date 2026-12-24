@@ -22,6 +22,8 @@ export interface RascunhoDaObra {
   achada?: { referencia: Referencia; origem?: OrigemDaBuscaNaTela };
   /** O título de um formulário que começou preenchido, na coluna ("Novo capítulo deste livro"). */
   titulo?: string;
+  /** Começou com o rascunho de "Nova obra" ainda guardado: tem o seu próprio, para não tomar o lugar dele (R17d). */
+  aParte?: true;
 }
 
 /** O lugar dos rascunhos da janela da obra da Biblioteca. */
@@ -34,8 +36,8 @@ export const LUGAR_DA_BIBLIOTECA = "biblioteca";
  */
 export const lugarDoTrabalho = (criadoEm: string, arquivo: string): string => `trabalho:${criadoEm}:${arquivo}`;
 
-/** A chave do rascunho: o lugar e "nova", ou "editar:<código>" para a obra que se edita. */
-export const chaveDoRascunho = (lugar: string, codigo?: string): string => `${lugar}|${codigo ? `editar:${codigo}` : "nova"}`;
+/** A chave do rascunho: o lugar e "nova" (ou "nova-a-parte"), ou "editar:<código>" para a obra que se edita. */
+export const chaveDoRascunho = (lugar: string, codigo?: string, aParte = false): string => `${lugar}|${codigo ? `editar:${codigo}` : aParte ? "nova-a-parte" : "nova"}`;
 
 const rascunhos = new Map<string, RascunhoDaObra>();
 /** O formulário que estava aberto, com algo escrito, quando a pessoa saiu do trabalho: a chave, por lugar. */

@@ -148,6 +148,12 @@ export function lerBibtex(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido
   return trazerItens(itens, opcoes);
 }
 
+/** A data com o mês de um registro RIS ("DA  - 2020/03/04/"), ou nada. */
+function dataInteira(registro: string): number[] | undefined {
+  const m = /^DA  - (\d{4})[/-](\d{1,2})(?:[/-](\d{1,2}))?(?!\d)/m.exec(registro);
+  return m ? m.slice(1).filter(Boolean).map(Number) : undefined;
+}
+
 /** O texto de um arquivo RIS (.ris), como o Zotero, o Mendeley e as bases de dados o escrevem. */
 export function lerRis(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | { erro: string } {
   const registros = registrosDoRis(texto);
@@ -160,7 +166,12 @@ export function lerRis(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | 
       item = undefined;
     }
     if (!item) return { erro: "o registro RIS está estragado" };
-    const { id, ...resto } = item;
+    const { id, reporter, ...resto } = item;
+    // Na notícia, a citation-js lê o autor como "reporter", e em vários tipos deixa de fora o mês e o dia do DA (R17d).
+    if (reporter) resto.author ??= reporter;
+    const inteira = dataInteira(registro);
+    const lida = (resto.issued as { "date-parts"?: unknown[][] } | undefined)?.["date-parts"]?.[0];
+    if (inteira && (!lida || (lida.length === 1 && Number(lida[0]) === inteira[0]))) resto.issued = { "date-parts": [inteira] };
     // A chave (ID) do registro volta como a chave legível; o código temporário da citation-js, não.
     const chave = typeof id === "string" && !/^temp_id_/.test(id) ? id : undefined;
     return {
@@ -188,13 +199,32 @@ function nomeParaLevar(nome: unknown, formato: "bibtex" | "ris"): unknown {
   const saida: Record<string, unknown> = { ...resto };
   if (typeof particula === "string" && particula.trim()) saida.given = [resto.given, particula].filter((p) => typeof p === "string" && p.trim()).join(" ");
   if (formato === "bibtex" && typeof resto.family === "string" && /\s/.test(resto.family.trim())) saida.family = `{${resto.family.trim()}}`;
+  // Depois de um sinal com a barra ("\\_"), a citation-js come o espaço, e o " and " deixaria de separar os autores (R17d).
+  if (formato === "bibtex" && typeof saida.given === "string" && /[^\p{L}\p{N}.]$/u.test(saida.given)) saida.given = `{${saida.given}}`;
   return saida;
+}
+
+/** Os sinais que o BibTeX lê como comando (R17d): sem a barra, um "%" ou uma chave solta estragava o arquivo inteiro. */
+const SINAL_DO_BIBTEX: Record<string, string> = { "\\": "\\textbackslash{}", "~": "\\textasciitilde{}", "^": "\\textasciicircum{}" };
+/** Um "<b>" que a pessoa escreveu não é marca de negrito: sem as chaves, a citation-js o abriria em código e não o fecharia. */
+const escaparNoBibtex = (t: string): string => t.replace(/[\\{}$&%#_~^]/g, (s) => SINAL_DO_BIBTEX[s] ?? `\\${s}`).replace(/<(?=[/a-z])/gi, "{<}");
+/** O que o BibLaTeX lê ao pé da letra, sem comandos, ou que não é texto. No endereço, só a chave, que fecharia o campo, vai em código. */
+const AO_PE_DA_LETRA = new Set(["id", "type", "citation-key", "URL", "DOI"]);
+
+/** Um valor do CSL-JSON com os textos escapados para o BibTeX. */
+function noBibtex(campo: string, valor: unknown): unknown {
+  if (campo === "URL" && typeof valor === "string") return valor.replace(/[{}]/g, encodeURIComponent);
+  if (AO_PE_DA_LETRA.has(campo)) return valor;
+  if (typeof valor === "string") return escaparNoBibtex(valor);
+  if (Array.isArray(valor)) return valor.map((v) => noBibtex("", v));
+  if (typeof valor === "object" && valor !== null) return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, noBibtex(k, v)]));
+  return valor;
 }
 
 /** Os itens do CSL-JSON para a citation-js: sem a cópia do Apud, que o BibTeX e o RIS não guardam, e com os nomes inteiros. */
 const semACopia = (obras: readonly Referencia[], formato: "bibtex" | "ris"): ItemCsl[] =>
   levarEmCslJson(obras).map(({ [CAMPO_DO_APUD]: _copia, ...item }) =>
-    Object.fromEntries(Object.entries(item).map(([campo, valor]) => [campo, Array.isArray(valor) ? valor.map((n) => nomeParaLevar(n, formato)) : valor])) as ItemCsl,
+    Object.fromEntries(Object.entries(formato === "bibtex" ? (noBibtex("", item) as ItemCsl) : item).map(([campo, valor]) => [campo, Array.isArray(valor) ? valor.map((n) => nomeParaLevar(n, formato)) : valor])) as ItemCsl,
   );
 
 /** O texto do arquivo .bib (no dialeto do BibLaTeX), com a chave legível de cada obra. */
@@ -221,10 +251,29 @@ function tyDoZotero(r: Referencia): string | undefined {
   return undefined;
 }
 
+/**
+ * O que a citation-js não escreve em alguns tipos (a notícia saía sem o autor e sem o dia; R17d): os autores e a data
+ * inteira, logo depois do TY, quando faltam.
+ */
+function comOQueFalta(registro: string, item: ItemCsl): string {
+  const tem = (...marcas: string[]) => marcas.some((m) => new RegExp(`^${m}  - .`, "m").test(registro));
+  const linhas: string[] = [];
+  if (!tem("AU", "A1")) {
+    for (const n of (item.author ?? []) as { family?: string; given?: string; literal?: string }[]) {
+      const nome = n.literal ?? [n.family, n.given].filter(Boolean).join(", ");
+      if (nome) linhas.push(`AU  - ${nome}`);
+    }
+  }
+  const [ano, mes, dia] = (item.issued as { "date-parts"?: number[][] } | undefined)?.["date-parts"]?.[0] ?? [];
+  if (mes && !tem("DA")) linhas.push(`DA  - ${ano}/${mes}/${dia ?? ""}/`);
+  return linhas.length ? registro.replace(/^(TY  - .*)$/m, (ty) => [ty, ...linhas].join("\n")) : registro;
+}
+
 /** O texto do arquivo .ris, com a chave legível de cada obra no ID. */
 export function textoEmRis(obras: readonly Referencia[]): string {
   if (!obras.length) return "";
-  const texto = new Cite(semACopia(obras, "ris")).format("ris", { format: "text" }) as string;
+  const itens = semACopia(obras, "ris");
+  const texto = new Cite(itens).format("ris", { format: "text" }) as string;
   // As linhas que a citation-js cortou a cada 70 letras voltam a ser uma só (o RIS não corta valores).
   const registros = registrosDoRis(texto, "");
   return registros
@@ -234,7 +283,7 @@ export function textoEmRis(obras: readonly Referencia[]): string {
       let saida = ty ? registro.replace(/^TY  - .*$/m, `TY  - ${ty}`) : registro;
       // A data incerta da ABNT ("[201-?]") vai no ano (PY), como escrita: a citation-js não a escreve.
       if (r && !r.data && r.dataIncerta && !/^PY  - /m.test(saida)) saida = saida.replace(/^(TY  - .*)$/m, `$1\nPY  - ${r.dataIncerta}`);
-      return saida;
+      return itens[i] ? comOQueFalta(saida, itens[i]) : saida;
     })
     .join("");
 }

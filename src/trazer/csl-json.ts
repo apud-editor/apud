@@ -120,8 +120,10 @@ const COM_ARQUIVO = new Set<TipoDeReferencia>(["documento-de-arquivo", "imagem",
 // Trazer: os pedaços
 
 const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** As marcas que o CSL aceita nos textos (o itálico do Zotero, "<i>E. coli</i>"): os campos do programa são texto simples (R17d). */
+const MARCAS_DO_CSL = /<\/?(?:i|b|em|strong|sup|sub|sc)>|<span(?:\s[^<>]*)?>|<\/span>/gi;
 const textoDe = (v: unknown): string | undefined => {
-  const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : typeof v === "number" ? String(v) : "";
+  const t = typeof v === "string" ? v.replace(MARCAS_DO_CSL, "").replace(/\s+/g, " ").trim() : typeof v === "number" ? String(v) : "";
   return t || undefined;
 };
 
@@ -156,6 +158,12 @@ function lerNomes(v: unknown): { autores: Autor[]; naoLidos: string[] } {
   const saida = { autores: [] as Autor[], naoLidos: [] as string[] };
   if (v === undefined || v === null) return saida;
   for (const n of Array.isArray(v) ? v : [v]) {
+    // "and others" no BibTeX, "et al." em outros: não é o nome de ninguém (R17d).
+    const nome = objeto(n) ? [n.given, n.family, n.literal].map(textoDe).filter(Boolean).join(" ") : textoDe(n);
+    if (nome && /^(?:(?:and\s+)?others|et\.?\s+al\.?|e\s+outros)$/i.test(nome)) {
+      saida.naoLidos.push(nome);
+      continue;
+    }
     if (objeto(n)) {
       const autor = autorDoCsl(n);
       const escrito = Object.values(n).map(textoDe).filter(Boolean).join(" ");
@@ -231,8 +239,18 @@ function separarSubtitulo(titulo: string): { titulo: string; subtitulo?: string 
   return { titulo: titulo.slice(0, i), subtitulo: titulo.slice(i + 2) };
 }
 
+/** Os códigos do BibTeX para o tipo do trabalho, que não são texto para a pessoa ler (R17d). */
+const TIPOS_DO_BIBTEX: Record<string, { tipoDoTrabalho: string; grau?: string }> = {
+  phdthesis: { tipoDoTrabalho: "Tese", grau: "Doutorado" },
+  mathesis: { tipoDoTrabalho: "Dissertação", grau: "Mestrado" },
+  mastersthesis: { tipoDoTrabalho: "Dissertação", grau: "Mestrado" },
+  bathesis: { tipoDoTrabalho: "Trabalho de conclusão de curso", grau: "Graduação" },
+};
+
 /** "Tese (Doutorado em Psicologia)" vira o tipo do trabalho e o grau; o resto fica como veio. */
 function tipoEGrau(genre: string): { tipoDoTrabalho: string; grau?: string } {
+  const doBibtex = TIPOS_DO_BIBTEX[genre.toLowerCase()];
+  if (doBibtex) return { ...doBibtex };
   const m = /^(.+?)\s*\((.+)\)$/.exec(genre);
   return m ? { tipoDoTrabalho: m[1], grau: m[2] } : { tipoDoTrabalho: genre };
 }

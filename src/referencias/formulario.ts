@@ -347,6 +347,8 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
       c("titulo", "Título da notícia"),
       c("publicacao.titulo", "Jornal ou site", "Jornal do Litoral"),
       c("publicacao.cidade", "Cidade do jornal", "Itajaí"),
+      // No "+" do fim (Francisco, 24/12/2026): só a notícia do jornal impresso tem página, e a da internet não a pede.
+      { ...c("paginas", "Páginas", "3", true), raro: true, emMais: true },
     ],
   },
   "rede-social": {
