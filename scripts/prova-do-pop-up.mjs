@@ -258,7 +258,7 @@ async function prova() {
       await levar(...pega, la, baixo);
       await pedir("gravar", join(FOTOS, "soltar-aberto"), 100, 0, 0, 10, 10, "soltar");
       await pedir("mouse", 960, 540);
-      await espera(900);
+      await espera(1300);
       const de = await caixa();
       await pedir("pegar", de.x + 60, de.y + 16);
       await levar(de.x + 60, de.y + 16, ca, cima);
@@ -277,7 +277,7 @@ async function prova() {
     conferir("a janela andou em quase todas", andou >= vezes / 2, `${andou} de ${vezes}, ${quantos} quadros`);
     conferir("em nenhuma a pastilha se mexeu na tela", tortas.length === 0, tortas.length ? `${tortas.length} de ${vezes}: ${tortas.map((t) => JSON.stringify(t)).join(" ")}` : "");
   }
-  await soltarMuitasVezes(30);
+  await soltarMuitasVezes(60);
   return; // TEMPORÁRIO: só a medição
 
   // Arrastar pelos quatro cantos: ao soltar, nada se mexe; e em cada um ele cresce para dentro.
