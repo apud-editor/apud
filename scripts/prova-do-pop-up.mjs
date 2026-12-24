@@ -260,7 +260,8 @@ async function prova() {
         const pastilha = await popUp(`!!document.querySelector(".al-pastilha")`);
         conferir("arrastada, continua pastilha", pastilha, pastilha ? "" : `${JSON.stringify(await caixa())} ${JSON.stringify(await pedir("janela"))} ${JSON.stringify(await popUp("[Math.round(performance.now()), ...window.__mouse.slice(-24)]"))}`);
       }
-      const quadros = await olhar(`arrastar-${canto}-${aberto ? "aberto" : "pastilha"}`, ["soltar"], { canto: "", muda: false, vazio: 0, ms: 500 });
+      // Aberto e solto com o mouse já fora dele, o cartão começa a encolher aos 400 ms, e está certo: a gravação acaba antes disso.
+      const quadros = await olhar(`arrastar-${canto}-${aberto ? "aberto" : "pastilha"}`, ["soltar"], { canto: "", muda: false, vazio: 0, ms: aberto ? 350 : 500 });
       conferir("ao soltar, nenhum lado se mexe", quadros.every((q) => q.slice(1, 5).every((v, i) => Math.abs(v - quadros[0][i + 1]) <= 1)), JSON.stringify([quadros[0], quadros.at(-1)]));
       await pedir("mouse", 960, 540);
       await espera(900);

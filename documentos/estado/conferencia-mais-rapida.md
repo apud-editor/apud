@@ -17,6 +17,7 @@ O Francisco disse que o que mais incomoda é a demora. Ele viu as medidas e esco
 - **No Windows, as provas separadas da montagem:** montar uma vez, e as três provas ao mesmo tempo, cada uma no seu computador. Se só mudou uma prova ou um documento, o programa volta pronto, sem montar de novo. No `main`, nunca: o que se publica é sempre montado na hora (um teste confere).
 - **Os envios a uma branch sem PR não rodam mais os testes:** com o PR aberto, eles rodavam duas vezes, iguais.
 - **Um teste instável corrigido:** o da janela "Exportar obras" esperava um tempo fixo e falhou com o computador ocupado. Agora espera o que tem de acontecer.
+- **A prova do pop-up acertada:** ela gravava 500 ms depois de soltar o cartão aberto, mas ele começa a encolher aos 400 ms quando o mouse já saiu, e está certo. Agora a gravação acaba aos 350 ms.
 
 ## A trava do `main`
 Já estava ligada: nada entra sem o sinal "testes" verde, nem por um administrador. O gancho `.claude/hooks/antes-do-pr.mjs` não dispara nas conversas da nuvem (conferido de novo em 24/12/2026).
