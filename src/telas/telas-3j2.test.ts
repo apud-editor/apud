@@ -102,15 +102,15 @@ describe("a folha de aprovação na Abertura", () => {
     expect(area(folha, "ABNT")).not.toContain("A ABNT não pede");
   });
 
-  it("os membros: o orientador mostra o campo Orientador e não tem o nome para apagar; os outros têm “Tirar”", () => {
+  it("os membros: o orientador mostra o campo Orientador e não tem o nome para apagar; os outros têm o × vermelho", () => {
     const html = renderToStaticMarkup(
       createElement(MembrosDaBanca, { dados: dados({ banca: [{ orientador: true }, { nome: "Caio Matos" }] }), aoMudar: nada, funcaoDoOrientador: "Orientador(a)" }),
     );
     expect(html).toContain("Orientador(a)");
     expect(html).toContain('value="Marta Ribeiro"');
     expect(html).toContain("É o nome do campo Orientador");
-    expect(html).toContain("Tirar da banca");
-    expect(html).toContain(">Tirar</span></button>");
+    expect(html).toContain('aria-label="Tirar o orientador da banca"');
+    expect(html).toMatch(/data-perigoso="" aria-label="Tirar o membro 2"/);
     expect(html).toContain("+ Membro");
     // O orientador já está na banca: não oferece “+ Orientador”.
     expect(html).not.toContain("+ Orientador");

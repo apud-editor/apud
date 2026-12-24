@@ -104,15 +104,14 @@ export default function MembrosDaBanca({ dados, aoMudar, funcaoDoOrientador = ""
               <Botao variante="quieto" altura={24} aria-label={`Descer ${nome.toLowerCase()}`} disabled={i === membros.length - 1} onClick={() => aoMudar(moverMembro(dados, i, "baixo"))}>
                 ↓
               </Botao>
-              <Botao
-                variante="quieto"
-                altura={24}
-                aria-label={m.orientador ? "Tirar o orientador da banca" : `Tirar o membro ${i + 1}`}
+              <BotaoDeIcone
+                nome={m.orientador ? "Tirar o orientador da banca" : `Tirar o membro ${i + 1}`}
                 data-dica={m.orientador ? "Tira só da banca: o nome continua no campo Orientador." : undefined}
+                icone="fechar"
+                altura={24}
+                perigoso
                 onClick={() => aoMudar(semMembro(dados, i))}
-              >
-                {m.orientador ? "Tirar da banca" : "Tirar"}
-              </Botao>
+              />
             </div>
             <div className="mb-campos">
               {PARTES_DO_MEMBRO.map((parte, j) => {

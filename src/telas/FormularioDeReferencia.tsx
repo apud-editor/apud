@@ -1129,7 +1129,7 @@ function Autores(p: {
                 />
               )}
               <span className="autor__tirar">
-                <BotaoDeIcone nome={nomeDe("Tirar", "o autor", i)} icone="apagar" altura={28} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))} />
+                <BotaoDeIcone nome={nomeDe("Tirar", "o autor", i)} icone="fechar" altura={28} perigoso onClick={() => aoMudar(linhas.filter((_, j) => j !== i))} />
               </span>
             </div>
             {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && <span className="fr-erro autor__abaixo">{p.erroDe(`${p.prefixo}.${i}.sobrenome`)}</span>}

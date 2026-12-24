@@ -63,14 +63,14 @@ function configuracoes(assunto: AssuntoDasConfiguracoes, norma: "ABNT" | "APA" =
 }
 
 describe("Configurações do trabalho", () => {
-  it("tem a lista de assuntos (17d-1), com o escolhido marcado e “Fora da norma” separado embaixo", () => {
+  it("tem a lista de assuntos (17d-1), com o escolhido marcado e “O que mudou” separado embaixo", () => {
     const html = configuracoes("dados");
-    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Dados do trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Fora da norma"]);
+    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Geral", "Trabalho", "Dados do trabalho", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "O que mudou"]);
     for (const a of ASSUNTOS) expect(html).toContain(`>${a.nome}</span>`);
     expect(html).toContain('role="tablist"');
     expect(html).toMatch(/id="cfg-aba-dados"[^>]*aria-selected="true"/);
     expect(html).toMatch(/id="cfg-aba-mais-usadas"[^>]*aria-selected="false"/);
-    expect(html).toMatch(/primeiro-de-baixo[^>]*>(<svg[^>]*>.*?<\/svg>)?<span>Fora da norma/);
+    expect(html).toMatch(/primeiro-de-baixo[^>]*>(<svg[^>]*>.*?<\/svg>)?<span>O que mudou/);
     // A busca no alto e o menu suspenso que a lista vira a 1000 px.
     expect(html).toContain('placeholder="Buscar configuração (ex.: margem)"');
     expect(html).toContain('class="cfg-menu"');

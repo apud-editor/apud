@@ -131,7 +131,7 @@ export function CamposDoComeco({ respostas, aoMudar, modelo, aoMudarModelo, comT
         {autores.map((a, i) => (
           <div key={i} className="cm-autor">
             <CampoDoAutor numero={i + 1} value={a} outros={autores.filter((_, j) => j !== i)} aoMudar={(v) => mudarAutor(i, v)} armazem={armazem} />
-            <BotaoDeIcone nome={`Tirar o autor ${i + 1}`} icone="fechar" altura={28} disabled={autores.length === 1 && !a} onClick={() => tirarAutor(i)} />
+            <BotaoDeIcone nome={`Tirar o autor ${i + 1}`} icone="fechar" altura={28} perigoso disabled={autores.length === 1 && !a} onClick={() => tirarAutor(i)} />
           </div>
         ))}
         <div className="cm-autores__mais">

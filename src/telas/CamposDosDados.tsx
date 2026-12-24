@@ -124,7 +124,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
           </div>
           <div className="dd-botoes">
             <Botao variante="quieto" altura={28} icone="novo" onClick={() => mudar({ autores: [...autores, ""] })}>
-              Adicionar autor
+              Autor
             </Botao>
           </div>
           {erros.autores && (
