@@ -22,11 +22,31 @@ public static class Janelas {
   [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr a, IntPtr b);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr a, string b);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Lados r);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+  [DllImport("user32.dll")] static extern uint SendInput(uint n, Tecla[] t, int tamanho);
+  struct Lados { public int E, C, D, B; }
+  [StructLayout(LayoutKind.Explicit, Size = 40)] struct Tecla {
+    [FieldOffset(0)] public uint Tipo; [FieldOffset(8)] public ushort Codigo; [FieldOffset(10)] public ushort Letra; [FieldOffset(12)] public uint Sinais;
+  }
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr a, StringBuilder b);
   static string Classe(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
   public static string Texto(IntPtr h) { var s = new StringBuilder(4096); SendMessage(h, 0x000D, (IntPtr)4096, s); return s.ToString(); }
-  public static void Escrever(IntPtr h, string texto) { SendMessage(h, 0x000C, IntPtr.Zero, texto); }
+  static void Apertar(ushort codigo, ushort letra, uint sinais) {
+    SendInput(1, new[] { new Tecla { Tipo = 1, Codigo = codigo, Letra = letra, Sinais = sinais } }, Marshal.SizeOf(typeof(Tecla)));
+  }
+  /// Clica no campo, marca tudo e digita, como a pessoa: trocar o texto do campo por fora não vale em "Salvar como", que grava com o nome sugerido.
+  public static void Digitar(IntPtr janela, IntPtr campo, string texto) {
+    SetForegroundWindow(janela);
+    Lados r; GetWindowRect(campo, out r);
+    SetCursorPos((r.E + r.D) / 2, (r.C + r.B) / 2);
+    mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+    System.Threading.Thread.Sleep(150);
+    Apertar(0x11, 0, 0); Apertar(0x41, 0, 0); Apertar(0x41, 0, 2); Apertar(0x11, 0, 2);
+    System.Threading.Thread.Sleep(50);
+    foreach (var c in texto) { Apertar(0, c, 4); Apertar(0, c, 6); }
+  }
   /// O campo do nome, ou zero: 1001 em "Salvar como"; em "Abrir", a letra mora dentro da lista 1148.
   public static IntPtr CampoDoNome(IntPtr janela) {
     var achado = IntPtr.Zero;
@@ -90,7 +110,7 @@ function Fazer($o) {
         # A janela ainda se arruma depois de aparecer: o nome sugerido chega por último.
         Start-Sleep -Milliseconds 800
         $r = @{ titulo = [Janelas]::Texto($h); sugerido = [Janelas]::Texto($campo) }
-        [void](Esperar "o nome entrar no campo" { [Janelas]::Escrever($campo, $o.caminho); Start-Sleep -Milliseconds 200; [Janelas]::Texto($campo) -eq $o.caminho })
+        [void](Esperar "o nome entrar no campo" { [Janelas]::Digitar($h, $campo, $o.caminho); Start-Sleep -Milliseconds 700; [Janelas]::Texto($campo) -eq $o.caminho })
         if ($o.foto) { Foto $o.foto }
         if (-not [Janelas]::Confirmar($h)) { throw "nao achei o botao de confirmar" }
         [void](Esperar "a janela do Windows fechar" { -not [Janelas]::IsWindow($h) })
