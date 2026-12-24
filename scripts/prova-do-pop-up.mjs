@@ -268,6 +268,7 @@ async function prova() {
       quantos += quadros.length;
       const [primeiro, ultimo] = [quadros[0], quadros.at(-1)];
       if (primeiro[6][0] !== ultimo[6][0] || primeiro[6][1] !== ultimo[6][1]) andou++;
+      console.log(`  ${n}: ${JSON.stringify(de)} ${JSON.stringify(primeiro)} ${JSON.stringify(ultimo[6])}`); // TEMPORÁRIO
       const torto = quadros.find((q) => q.slice(1, 5).some((v, i) => Math.abs(v - primeiro[i + 1]) > 1));
       if (torto) tortas.push([n, primeiro, torto, ultimo]);
       await pedir("mouse", 960, 540);
