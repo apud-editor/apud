@@ -2,7 +2,7 @@
 // títulos, as listas e as tarefas são os do Markdown; cada trecho é uma citação (`>`) que termina dizendo de onde é
 // (de-quem.ts), e o comentário vem embaixo dela, com "Comentário:" na frente.
 
-import type { ConteudoDoBloco, NomeDaObra, ObraDaAnotacao, PaginaDeAnotacoes, TextoDaAnotacao } from "../modelo";
+import type { BlocoDaAnotacao, CitacaoAnotada, ConteudoDoBloco, NomeDaObra, ObraDaAnotacao, PaginaDeAnotacoes, TextoDaAnotacao } from "../modelo";
 import { blocoVazio } from "../somar";
 import { corridoEmMarkdown, textoArrumado } from "./corrido";
 import { deOndeVem, lerDeOndeVem } from "./de-quem";
@@ -58,7 +58,18 @@ function partesPorLinha(t: TextoDaAnotacao): TextoDaAnotacao[] {
 
 const item = (sinal: string, t: TextoDaAnotacao) => sinal + corridoEmMarkdown(t).split("\n").join(`\n${" ".repeat(sinal.replace(/\[.\] $/, "").length)}`);
 
-export function paginaEmMarkdown(p: PaginaDeAnotacoes, { titulo, referencia, daPagina, nomeDaObra }: NomesParaExportar): string {
+/** De onde é o trecho de um bloco: o que vai entre parênteses no fim dele. */
+export const ondeDoBloco = (b: BlocoDaAnotacao, c: CitacaoAnotada, { daPagina, nomeDaObra }: NomesParaExportar): TextoDaAnotacao =>
+  deOndeVem({
+    ...(c.localizador ? { localizador: c.localizador } : {}),
+    ...(b.tipo !== "divisoria" && b.obra ? { obra: nomeDaObra(b.obra) } : {}),
+    ...(c.original?.trim() ? { original: c.original.trim() } : {}),
+    ...(c.referenciaOriginal ? { referenciaOriginal: nomeDaObra({ codigo: c.referenciaOriginal, nome: { autores: "", ano: "", titulo: "" } }) } : {}),
+    ...(daPagina ? { daPagina } : {}),
+  });
+
+export function paginaEmMarkdown(p: PaginaDeAnotacoes, nomes: NomesParaExportar): string {
+  const { titulo, referencia } = nomes;
   const partes: Array<{ texto: string; lista?: "item" | "item-numerado" }> = [];
   if (titulo) partes.push({ texto: `# ${emTitulo([{ texto: titulo }], " ")}` });
   if (referencia?.length) partes.push({ texto: `${REFERENCIA} ${corridoEmMarkdown(referencia, { noMeio: true })}` });
@@ -72,13 +83,7 @@ export function paginaEmMarkdown(p: PaginaDeAnotacoes, { titulo, referencia, daP
     if (blocoVazio(b)) continue;
     const c: ConteudoDoBloco = b.tipo === "aparece" ? b.copia : b;
     if (c.tipo === "citacao") {
-      const onde = deOndeVem({
-        ...(c.localizador ? { localizador: c.localizador } : {}),
-        ...(b.obra ? { obra: nomeDaObra(b.obra) } : {}),
-        ...(c.original?.trim() ? { original: c.original.trim() } : {}),
-        ...(c.referenciaOriginal ? { referenciaOriginal: nomeDaObra({ codigo: c.referenciaOriginal, nome: { autores: "", ano: "", titulo: "" } }) } : {}),
-        ...(daPagina ? { daPagina } : {}),
-      });
+      const onde = ondeDoBloco(b, c, nomes);
       partes.push({ texto: citacao(c.trecho, onde) });
       const comentario = c.comentario && corridoEmMarkdown(c.comentario, { noMeio: true });
       if (comentario) partes.push({ texto: `${COMENTARIO} ${comentario}` });
