@@ -172,7 +172,7 @@ Achados em 24/12/2026 nos testes da R18a no computador do Francisco (versão 0.1
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **A primeira abertura depois de instalar** (R18b): enquanto o Windows prepara o navegador de dentro do programa, não aparece nada na tela (8,9 s no computador do GitHub; 0,65 s da segunda vez em diante). Antes, aparecia uma janela vazia. Se alguém achar que o programa não abriu, pensar numa pequena janela de espera só para essa vez.
-- **A tela parada um instante ao trocar da Prévia para as Referências, e de volta** (R18b, vídeo do Francisco de 24/12): em três das cinco trocas, uns 0,25 s parada logo no começo, e depois o movimento continua de onde estava. Não se repetiu no Chrome, com um trabalho de tamanho parecido e o processador três vezes mais lento. O movimento retoma como se o tempo não tivesse passado, o que pode ser da gravação da tela; se ele sentir a parada sem gravar, medir no computador dele.
+- **A tela parada um instante ao trocar da Prévia para as Referências** (R18b, vídeo do Francisco de 24/12): uns 0,25 s no começo, em três das cinco trocas. Não se repetiu no Chrome. Depois disso, as páginas da Prévia passaram a sair da tela só no fim do movimento. Se ele ainda sentir a parada, medir no computador dele.
 - **O corretor só marca os erros antigos depois do primeiro clique no texto** (R18a): é uma regra de privacidade do navegador (`documentos/estado/R18a.md`). Quem abre um trabalho e só usa o teclado vê as marcas apenas nos parágrafos em que escreve. Se incomodar, decidir com o Francisco se vale desligar essa proteção no WebView2, um ajuste interno que pode sumir numa atualização.
 - **Os dados dentro das fotos na versão sem identificação** (R18a): uma foto de celular ou de câmera pode trazer o autor e o lugar dentro do próprio arquivo, e o programa não os tira. Limpar pede regravar a imagem. Vale decidir antes de anunciar a versão sem identificação para revistas.
 - **Colar com formatação ainda perde o espaço das pontas** (R18a, achado da revisão, antigo): "␣novo␣" copiado de uma página da internet gruda nas palavras vizinhas. O texto simples já guarda.
@@ -650,7 +650,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Num computador com placa de vídeo, crescer e encolher é suave?
 89. **Os movimentos (R18b)** (`documentos/estado/R18b.md`). Com a versão de teste:
     1. Fechar o programa e abrir: aparece pronto, sem tela branca nem faixa preta?
-    2. No relatório, abrir e fechar a Prévia e as Referências: deslizam liso e param no lugar, sem passar dele e voltar?
+    2. No relatório, abrir e fechar a Prévia e as Referências: deslizam liso e param no lugar, sem passar dele e voltar? Trocar de uma para a outra: a coluna muda de tamanho sem dar trancos nem parar no começo?
     3. Na Biblioteca, abrir e fechar uma obra.
     4. Em Exportar, passar por todos os formatos e abrir "Sai simplificado": o alto da janela não se mexe, e o pé desliza sem parar no meio?
     5. Abrir e fechar menus e janelas bem depressa: algo fica preso na tela?

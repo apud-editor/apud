@@ -9,7 +9,8 @@
 // Interrompido no meio, o movimento novo parte de onde o de antes ia. No fim, nada fica escrito nas peças.
 //
 // A gaveta que muda de largura fica, enquanto anda, com a maior das duas larguras, e uma margem negativa devolve a diferença:
-// para a página, ela já tem a largura final. O conteúdo da gaveta da esquerda não anda: ela o descobre e o cobre.
+// para a página, ela já tem a largura final. O conteúdo da gaveta da esquerda não anda: ela o descobre e o cobre. O da direita vai
+// preso à borda dela, também ao trocar uma coluna por outra de outra largura (a Prévia pelas Referências).
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { CURVA, podeAnimar } from "../../tema/saida";
@@ -112,8 +113,6 @@ export class ColunasQueAndam {
       const maior = Math.max(larguraDaDireita, eraDaDireita);
       if (!camada) this.emprestar(direita, maior, larguraDaDireita, "margin-left");
       this.andar(camada ? daDireita : direita, maior - eraDaDireita, maior - larguraDaDireita);
-      // Encolhendo sem fechar (a Prévia dá o lugar às Referências): o conteúdo já está no lugar dele, e não anda.
-      if (!camada && larguraDaDireita > 0 && larguraDaDireita < maior) this.andar(daDireita, maior - larguraDaDireita, 0);
     }
     if (Math.abs(anda) > 0.5) {
       // Abrindo a coluna, a folha vai ficar mais estreita: enquanto anda, ela continua até onde ia, por baixo da coluna.

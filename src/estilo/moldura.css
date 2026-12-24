@@ -343,6 +343,13 @@
   top: 0;
   right: 0;
 }
+/* Trocando com a largura junto (a Prévia pelas Referências): o de antes some preso à borda da coluna, que é quem anda. */
+.md-gaveta > .md-gaveta__dentro[data-saindo]:not(.md-gaveta__saindo) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+}
 /* Por cima do texto (a Estrutura pedida com uma coluna aberta, na janela estreita): uma camada, com a sombra das peças
    que flutuam. */
 .md-gaveta[data-por-cima] {
