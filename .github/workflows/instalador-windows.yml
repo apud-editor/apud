@@ -1,8 +1,8 @@
 # Monta o instalador do Apud Editor para Windows (guia: documentos/consulta/atualizacoes.md).
 # - Em cada pull request: o instalador fica para baixar na página da execução,
 #   em "Artifacts", para testar ANTES de juntar a mudança ao projeto. Não é assinado nem publicado. Depois, as provas o abrem.
-# - Em cada envio para a branch main: assina, publica o "teste-N" na aba "Releases" e avisa
-#   os programas que recebem versões de teste.
+# - Em cada envio para a branch main: espera os testes daquele ponto (testes.yml) passarem, assina, publica o "teste-N"
+#   na aba "Releases" e avisa os programas que recebem versões de teste. Com os testes vermelhos, nada sai.
 # Também dá para rodar manualmente pela aba Actions (fora do main, só monta).
 #
 # A chave que assina só existe no trabalho "publicar". Quem monta roda centenas de peças de outros,
@@ -159,9 +159,32 @@ jobs:
           path: fotos
           if-no-files-found: ignore
 
+  # Espera o sinal "testes" deste mesmo ponto do main (a receita testes.yml). Vermelho ou sem resposta: nada se publica.
+  # Para tentar de novo, rode de novo os testes e depois este trabalho.
+  esperar-os-testes:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Esperar os testes
+        run: node scripts/atualizacoes.ts esperar-os-testes "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   # Assina e publica o "teste-N". Só no main, e só com peças do GitHub e o assinador do Tauri.
   publicar:
-    needs: montar
+    needs: [montar, esperar-os-testes]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: atualizacoes

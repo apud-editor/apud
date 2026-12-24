@@ -10,6 +10,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import type { Bloco, Excecoes } from "../documento/modelo";
+import { aplicarAjustes } from "../modelos/ajustes";
 import { editorDosBlocos } from "../documento/tiptap";
 import type { MudarTodos } from "../editor/Ajustes";
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
@@ -179,7 +180,7 @@ describe("a página do bloco", () => {
     div?.remove();
   });
 
-  function abrir(modoInicial: "todos" | "este", excecoes?: Excecoes) {
+  function abrir(modoInicial: "todos" | "este", excecoes?: Excecoes, modelo = abnt) {
     const gravadas: (Excecoes | undefined)[] = [];
     const aoMudarTodos = vi.fn<MudarTodos>(() => ({ ok: true, avisos: [] }));
     const alvo: OpcoesDoBloco = {
@@ -194,7 +195,7 @@ describe("a página do bloco", () => {
     div = document.createElement("div");
     document.body.appendChild(div);
     raiz = createRoot(div);
-    act(() => raiz!.render(createElement(PaginaDoBloco, { alvo, modoInicial, base: abnt, modelo: abnt, aoMudarTodos })));
+    act(() => raiz!.render(createElement(PaginaDoBloco, { alvo, modoInicial, base: abnt, modelo, aoMudarTodos })));
     return { gravadas, aoMudarTodos };
   }
   const opcao = (nome: string) => Array.from(div!.querySelectorAll<HTMLElement>('[role="radio"]')).find((b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === nome)!;
@@ -226,6 +227,17 @@ describe("a página do bloco", () => {
     expect(gravadas.at(-1)).toEqual({ alinhamento: "centralizado" });
     // A amostra do bloco mostra a exceção.
     expect(div!.querySelector<HTMLElement>(".pb-trecho[data-este]")!.style.textAlign).toBe("center");
+  });
+
+  it("o valor do modelo escrito por cima do “Trabalho todo” não oferece “Voltar”; outro valor, sim (R17e)", () => {
+    const voltar = () => div!.querySelector('.pc-linha[data-propriedade="entrelinha"] [data-voltar]');
+    const com = (paragrafo: string) => aplicarAjustes(abnt, { "Texto › entrelinha": "1,15", "Parágrafo › entrelinha": paragrafo }).modelo!;
+    abrir("todos", undefined, com("1,5"));
+    expect(voltar()).toBeNull();
+    act(() => raiz!.unmount());
+    div!.remove();
+    abrir("todos", undefined, com("2"));
+    expect(voltar()).not.toBeNull();
   });
 
   it("abre em “Só este” quando a janelinha estava assim, e mostra a exceção que o bloco já tem", () => {

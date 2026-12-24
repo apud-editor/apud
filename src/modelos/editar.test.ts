@@ -113,6 +113,17 @@ describe("mudar um valor no modelo da pessoa", () => {
     expect(mudancasNaoSalvas(revista(), r.modelo).map((d) => `${d.propriedade}: ${d.depois}`)).toEqual(["espaço antes: 6 pt", "espaço depois: meia linha"]);
   });
 
+  it("o estilo importado trocado por outra versão dele, com o mesmo nome, conta como mudança não salva (R17e)", () => {
+    const importado = importarEstilo(readFileSync(join(raiz, "testes", "estilos", "ieee.csl"), "utf8"));
+    if (!importado.ok) throw new Error(importado.erro);
+    const com = comEstiloImportado(revista(), importado.estilo);
+    const outra = { ...com, estilos: com.estilos!.map((e) => ({ ...e, conteudo: `${e.conteudo}<!-- nova -->` })) };
+    const { nome } = importado.estilo;
+    expect(mudancasNaoSalvas(com, outra)).toEqual([{ elemento: "citacoes", propriedade: "estilo csl", antes: nome, depois: nome }]);
+    expect(mudancasNaoSalvas(com, { ...com })).toEqual([]);
+    expect(mudancasNaoSalvas(revista(), com).filter((d) => d.propriedade === "estilo csl")).toHaveLength(1);
+  });
+
   it("o estilo de uma revista entra e sai: volta ao da APA, sem o estilo guardado nem o recuo “como no estilo” (4b-6b)", () => {
     const csl = readFileSync(join(raiz, "testes", "estilos", "ieee.csl"), "utf8");
     const importado = importarEstilo(csl);

@@ -524,6 +524,24 @@ describe("voltar atrás e falhar", () => {
     await passar(0);
     expect(c.editor().getText()).toBe("Da IEU");
   });
+  it("em outra obra, o Ctrl+Z não traz o texto da obra de antes; na mesma, ele continua valendo (R17e)", async () => {
+    const c = await cena();
+    await c.escrever("Trecho ou anotação", "Da IEU");
+    await c.chamar({ alvo: obra("castro") });
+    await passar(0);
+    const antes = c.editor();
+    await act(async () => void c.editor().commands.undo());
+    expect(c.editor().getText()).toBe("");
+    await c.escrever("Trecho ou anotação", "Da Castro");
+    await act(async () => void c.editor().commands.undo());
+    expect(c.editor().getText()).toBe("");
+    await act(async () => void c.editor().commands.redo());
+    expect(c.editor().getText()).toBe("Da Castro");
+    expect(c.editor()).toBe(antes);
+    await c.chamar({ alvo: obra("ieu") });
+    await passar(0);
+    expect(c.editor().getText()).toBe("Da IEU");
+  });
 });
 
 describe("“Salvar” responde no clique, e a gravação continua atrás (R15h)", () => {

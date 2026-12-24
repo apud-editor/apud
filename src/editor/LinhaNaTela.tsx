@@ -23,6 +23,7 @@ import {
   destaqueLigado,
   diferenteDaNorma,
   ehOPadraoDaNorma,
+  escreveEmTodos,
   linhaSoParaLer,
   linhasNaTela,
   opcoesDaLinha,
@@ -77,7 +78,9 @@ export function Linha({
   const segueOEstilo = !!doEstilo && valor === doEstilo.frase;
   const detalheDoEstilo = segueOEstilo && doEstilo.valor && doEstilo.valor !== "lendo" ? doEstilo.valor.detalhe : undefined;
   // No Editor de modelo, um valor que o elemento só segue (do Texto, por exemplo) volta no elemento de onde vem.
-  const voltar = !soLer && podeVoltarAoDoModelo(l, modo) && !(edicao && l.onde && l.onde !== l.todosEm);
+  // O valor do modelo escrito de propósito, com o de cima mudado ("Trabalho todo" em 1,15 e "Iguais" em 1,5), já é o do modelo (R17e).
+  const jaEODoModelo = !edicao && escreveEmTodos(l, modo) && !!l.daNorma && !diferenteDaNorma(l, valor);
+  const voltar = !soLer && !jaEODoModelo && podeVoltarAoDoModelo(l, modo) && !(edicao && l.onde && l.onde !== l.todosEm);
   const id = `pc-${l.todosEm}-${l.propriedade}`.replace(/[^\w-]+/g, "-");
   const fixa = l.situacao.tipo === "fixa" ? l.situacao : null;
   const soEste = l.temExcecao && modo === "este";

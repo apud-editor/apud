@@ -18,6 +18,7 @@
 import type { Bloco, Excecoes } from "../documento/modelo";
 import { listarComE, normalizar } from "../perfis/texto";
 import { atalho as definicaoDoAtalho, caminho, elemento as definicaoDoElemento, propriedade as definicaoDaPropriedade, SEGUEM_O_TEXTO } from "./elementos";
+import { aplicarAjustes } from "./ajustes";
 import { deOndeVem, propriedadeNoTexto, valorEfetivo } from "./herdar";
 import { NOME_DO_EM_BRANCO, type ModeloResolvido, type ValorNoModelo } from "./tipos";
 import { COMO_NO_TEXTO, ehComoNoTexto } from "./valores";
@@ -343,6 +344,18 @@ export function mudarTodos(
   const novos = Object.fromEntries(Object.entries(ajustes).filter(([k]) => normalizar(k) !== normalizar(chave)));
   const igual = doModelo && normalizar(doModelo.texto) === normalizar(lido.texto);
   if (!igual) novos[chave] = lido.texto;
+  // O valor do modelo, com o elemento de cima mudado pela pessoa ("Trabalho todo" em 1,15 e "Iguais" em 1,5): sem a
+  // escolha escrita, o elemento seguiria o de cima, e o pedido não faria nada (R17e).
+  else if (!lido.atalho && Object.keys(novos).length) {
+    const vale = (escolhas: Record<string, string>) => {
+      const { modelo } = aplicarAjustes(base, escolhas);
+      const v = modelo && valorEfetivo(modelo, elemento, lido.nome);
+      return v && normalizar(v.texto);
+    };
+    const agora = vale(novos);
+    const escrita = { ...novos, [chave]: lido.texto };
+    if (agora !== undefined && agora !== normalizar(lido.texto) && vale(escrita) === normalizar(lido.texto)) novos[chave] = lido.texto;
+  }
   const aviso = igual ? undefined : (avisoDeNorma(base, doModelo, lido.texto) ?? avisoDeEscolha(doModelo, lido.texto));
   return { ok: true, resultado: novos, ...(aviso ? { aviso } : {}) };
 }

@@ -167,6 +167,8 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **O marcador de "sem data" trocado na APA** (R17d): num modelo em que a pessoa mudou "s.d." para outro, a obra com letra leva o marcador dela ("n.d.-a"), e a sem letra continua "s.d." na lista. A lista já não seguia o marcador antes. Se incomodar, passar o marcador do modelo a todas as obras sem data.
+- **A logo recusada onde não havia nenhuma** (R17e): se o modelo ganhou uma logo, a pessoa a recusou e depois usou "Salvar como modelo", o modelo novo recebe a logo. O arquivo do modelo não tem como dizer "sem logo". Resolver pede mudar o formato.
+- **O "@" antes de a pasta ser lida** (R17e): quem traz uma anotação de outra obra e troca de página ou fecha a coluna antes do fim da leitura fica sem ela na página do trabalho. A anotação continua inteira na obra dela.
 - **"Tabela A.1" no apêndice A e no anexo A** (R17c): com a numeração por capítulo, os dois têm o mesmo número, e a referência cruzada não diz qual. O PDF já sai certo. Se incomodar, decidir com o Francisco um número diferente para o anexo.
 - **A citação que vira texto numa sugestão da conferência** (R17c): nos agradecimentos, na dedicatória e na epígrafe, a conferência não avisa que ela deixa de ser ligada, porque a pessoa ainda pode recusar a sugestão. No resumo, que vai sozinho, avisa.
 - **O "só este" dos textos não vai na cópia** (R17b): um parágrafo centralizado só ali, copiado e colado, chega sem isso, como desde a etapa 2. A figura e a tabela inteiras levam o delas. Se alguém reclamar ao recortar e colar um parágrafo, levar também.
