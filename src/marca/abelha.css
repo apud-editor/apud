@@ -466,7 +466,7 @@
 
 /* ---------- A abelha do pop-up "Anotar lendo" (R15e) ---------- */
 
-/* A colmeia tem 22 px de largura; o voo passa da caixa, por cima do que está ao lado. Os momentos e a volta estão em
+/* A colmeia tem 22 px de largura; o voo passa da caixa, por cima do que está ao lado. Os momentos e os caminhos estão em
    MarcaDoPopUp.tsx, que anima por código. */
 .mk-volta {
   position: relative;
@@ -494,6 +494,7 @@
 .mk-volta__abelha {
   fill: var(--logo);
 }
-.mk-volta__fora {
+.mk-volta__abelha[data-fora],
+.mk-volta__pontinho {
   fill: var(--mel);
 }

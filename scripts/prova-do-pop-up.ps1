@@ -89,9 +89,20 @@ public static class Prova {
   static void Agir(string acao) {
     var p = acao.Split(' ');
     if (p[0] == "clicar") Clicar();
+    else if (p[0] == "ir") { SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); Thread.Sleep(30); Clicar(); }
     else if (p[0] == "soltar") Botao(false);
     else if (p[0] == "mouse") Levar(int.Parse(p[1]), int.Parse(p[2]));
     else if (p[0] == "tecla") leitor.Invoke(new Action(() => SendKeys.SendWait(p[1])));
+  }
+
+  /// Faz a ação e clica em dois lugares enquanto o cartão ainda anda. Devolve os cliques que chegaram ao leitor e o tempo do último.
+  static string Durante(int[] l, string acao) {
+    Agir(acao);
+    var t = Stopwatch.StartNew(); double ultimo = 0;
+    Thread.Sleep(40);
+    for (int i = 0; i < 4; i += 2) { SetCursorPos(l[i], l[i + 1]); Thread.Sleep(5); ultimo = t.Elapsed.TotalMilliseconds; Clicar(); }
+    Thread.Sleep(120);
+    return "[" + cliques + "," + N(ultimo) + "]";
   }
 
   public static string Fazer(string linha) {
@@ -108,6 +119,7 @@ public static class Prova {
       case "copiar": leitor.Invoke(new Action(() => Clipboard.SetText(linha.Substring(7)))); return "1";
       case "janela": { RECT r, g; var h = FindWindow(null, "Anotar lendo"); if (h == IntPtr.Zero || !GetWindowRect(h, out r)) return "null"; GetWindowRgnBox(h, out g);
         return "[" + r.Left + "," + r.Top + "," + r.Right + "," + r.Bottom + "," + g.Left + "," + g.Top + "," + g.Right + "," + g.Bottom + "]"; }
+      case "durante": return Durante(new[] { int.Parse(p[1]), int.Parse(p[2]), int.Parse(p[3]), int.Parse(p[4]) }, string.Join(" ", p, 5, p.Length - 5));
       case "gravar": return Gravar(p[1], int.Parse(p[2]), new Rectangle(int.Parse(p[3]), int.Parse(p[4]), int.Parse(p[5]), int.Parse(p[6])), string.Join(" ", p, 7, p.Length - 7));
     }
     return "null";

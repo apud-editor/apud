@@ -308,7 +308,7 @@ export function useOPopUp(canal: Canal, prazo?: number) {
       escrever: (texto: TextoDaAnotacao) => mexer({ texto }),
       comentar: (comentario: TextoDaAnotacao) => mexer({ comentario }),
       paginar: (pagina: string) => mexer({ pagina }),
-      trocarOTipo: () => mexer({ tipo: agora.current.r.tipo === "citacao" ? "texto" : "citacao" }),
+      mudarOTipo: (tipo: Rascunho["tipo"]) => tipo !== agora.current.r.tipo && mexer({ tipo }),
       /** Colaram, sem nada escrito: é uma citação, e a página é a primeira coisa a conferir. */
       colar(texto: string) {
         if (!agora.current.alvo) return;

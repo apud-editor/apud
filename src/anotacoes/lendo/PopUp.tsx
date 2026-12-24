@@ -1,12 +1,13 @@
 // O pop-up "Anotar lendo" (R15e): fica por cima do PDF, quase invisível, e cresce quando se precisa dele. São quatro estados:
 // recolhido (uma pastilha), aberto e vazio, com algo escrito, e a troca de obra. O que ele sabe e faz está em usar-o-pop-up.ts; o
-// tamanho e o arrastar, em Caixa.tsx.
+// tamanho e o arrastar, em Caixa.tsx; e o que se move dentro dele, em movimentos.ts (R15i).
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { MarcaDoPopUp, VOLTA, type MomentoDaMarca } from "../../marca/MarcaDoPopUp";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import { CampoDeTexto } from "../../pecas/Campo";
+import { EscolhaEntrePoucas } from "../../pecas/Escolha";
 import Icone from "../../pecas/Icone";
 import { Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { Selecionar } from "../../pecas/Selecionar";
@@ -15,6 +16,7 @@ import { CampoRico, colado, type CampoEmMaos } from "./CampoRico";
 import { Caixa } from "./Caixa";
 import { chaveDoAlvo, mesmoTrabalho, type Canal, type LinhaDaTroca } from "./conversa";
 import type { JanelaDoPopUp } from "./janela";
+import type { Cena, Modo } from "./movimentos";
 import { lerRascunhos, temAlgo } from "./rascunhos";
 import { lerPagina, paginaDe, useOPopUp } from "./usar-o-pop-up";
 
@@ -149,28 +151,34 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
 
   /** O voo da abelha começa no clique em "Salvar"; a resposta chega no meio dele, ou depois. */
   const voo = useRef({ codigo: "", desde: 0, chegou: 0 });
-  /** A abelha pousou, e ainda não se sabe se a anotação está no disco. */
-  const [demorou, setDemorou] = useState<string | null>(null);
+  /** De que anotação a abelha já pousou: as palavras só vêm depois. */
+  const [pousada, setPousada] = useState<string | null>(null);
   const salvando = aviso?.tipo === "salvando";
-  const aindaSalvando = salvando && (semMovimento() || demorou === aviso.rascunho.codigo);
+  const pousou = !!aviso && (aviso.tipo === "descartada" || semMovimento() || pousada === aviso.rascunho.codigo);
+  const aindaSalvando = salvando && pousou;
   useEffect(() => {
     mouse.current.avisoVenceu = false;
-    if (!aviso) return;
+    if (!aviso) {
+      // A que falhou é salva de novo com o mesmo código: é outro voo.
+      voo.current = { codigo: "", desde: 0, chegou: 0 };
+      return setPousada(null);
+    }
     const agora = performance.now();
     if (voo.current.codigo !== aviso.rascunho.codigo) voo.current = { codigo: aviso.rascunho.codigo, desde: agora, chegou: agora };
-    const doVoo = (ms: number) => (semMovimento() ? 0 : Math.max(0, voo.current.desde + ms - agora));
-    if (aviso.tipo === "salvando") {
-      const pousa = setTimeout(() => setDemorou(aviso.rascunho.codigo), doVoo(VOLTA.palavras));
-      return () => clearTimeout(pousa);
-    }
+    const ateAsPalavras = semMovimento() ? 0 : Math.max(0, voo.current.desde + VOLTA.palavras - agora);
+    const pousa = aviso.tipo === "descartada" ? undefined : setTimeout(() => setPousada(aviso.rascunho.codigo), ateAsPalavras);
+    if (aviso.tipo === "salvando") return () => clearTimeout(pousa);
     voo.current.chegou = agora;
-    const espera = aviso.tipo === "descartada" ? DESCARTADA_MS : SALVO_MS + doVoo(VOLTA.palavrasProntas);
+    const espera = aviso.tipo === "descartada" ? DESCARTADA_MS : SALVO_MS + ateAsPalavras;
     const relogio = setTimeout(() => {
       // Com o mouse em cima, espera ele sair.
       if (mouse.current.dentro) mouse.current.avisoVenceu = true;
       else acoes.fimDoAviso();
     }, espera);
-    return () => clearTimeout(relogio);
+    return () => {
+      clearTimeout(pousa);
+      clearTimeout(relogio);
+    };
   }, [aviso, acoes]);
   const desfazer = () => {
     const { desde, chegou } = voo.current;
@@ -184,8 +192,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
 
   /** O último toque foi do mouse, e não do teclado. */
   const peloMouse = useRef(false);
-  const cena = { aberto, corpo: aberto ? `${vendo} ${algo}` : aviso ? "aviso" : "nome", resto: aberto && algo ? r.tipo : "" };
-  const qual = `${cena.aberto} ${cena.corpo} ${cena.resto}`;
+  const qual = aberto ? `${vendo} ${algo} ${algo ? r.tipo : ""}` : aviso ? "aviso" : "nome";
   const eraQual = useRef(qual);
   const trocouAgora = useRef<ReturnType<typeof setTimeout>>(undefined);
   useLayoutEffect(() => {
@@ -240,10 +247,23 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
 
   if (!e.pronto) return null;
 
-  const momento: MomentoDaMarca = aviso ? (aviso.tipo === "descartada" ? "recolhido" : "volta") : !aberto ? "recolhido" : vendo !== "anotacao" || algo ? "escrito" : "vazio";
   const teto = () => caixa.current?.querySelector(".al-alto")?.getBoundingClientRect().bottom ?? 0;
   const trabalho = tambem?.trabalho.nome;
   const doAviso = aindaSalvando ? "Salvando…" : aviso?.texto;
+  const citacao = r.tipo === "citacao";
+  const comentado = r.comentario.some((t) => t.texto);
+
+  const recolhido: Modo = !aviso ? "pastilha" : aviso.tipo === "descartada" ? "descartada" : !pousou ? "voando" : salvando ? "demorou" : "salva";
+  const modo: Modo = !aberto ? recolhido : vendo !== "anotacao" ? vendo : algo ? "escrito" : "vazio";
+  const noAlto = !alvo && aberto ? "De que obra?" : nome;
+  const cena: Cena = {
+    modo,
+    tipo: modo === "escrito" ? r.tipo : "",
+    nome: aberto || !aviso ? noAlto : pousou ? doAviso! : "",
+    desfazer: !aberto && !!aviso && !salvando,
+    dobras: aberto ? JSON.stringify([e.erroDaPagina, citacao || comentado, e.erro]) : "",
+  };
+  const momento: MomentoDaMarca = modo === "vazio" ? "fora" : !aberto && aviso && aviso.tipo !== "descartada" ? (salvando ? "salvando" : "salva") : "casa";
 
   return (
     <div ref={porARaiz} className="al-raiz" onKeyDownCapture={aoTeclarAntes} onKeyDown={aoTeclar} onPaste={aoColar} onPointerDownCapture={() => (peloMouse.current = true)} onPointerMove={aoMexer}>
@@ -260,153 +280,178 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
           if (!sim) mouse.current.parado = "nao-se-sabe";
         }}
       >
-        {!aberto ? (
-          <div className="al-pastilha" data-pega="" data-aviso={aviso?.tipo}>
-            <button type="button" className="al-pastilha__abrir" aria-label={aviso ? `${salvando ? "Salvando…" : `${aviso.texto}.`} Anotar de novo` : `Anotar: ${nome}${algo ? ", não salva" : ""}`} aria-expanded={false} onClick={() => acoes.abrir("campo")}>
-              <MarcaDoPopUp key={aviso?.rascunho.codigo ?? "parada"} momento={momento} ate=".al-pastilha__desfazer" />
-              <span className="al-pastilha__nome">{doAviso ?? nome}</span>
-              {!aviso && algo ? <span className="al-pastilha__resto">· não salva</span> : null}
-            </button>
-            {aviso && !aindaSalvando ? (
-              <span className="al-pastilha__desfazer" data-nao-abre="">
+        <div className={aberto ? "al-cartao" : "al-pastilha"} data-vendo={aberto ? vendo : undefined} data-vazio={modo === "vazio" ? "" : undefined} data-aviso={aberto ? undefined : aviso?.tipo} role={aberto ? "group" : undefined} aria-label={aberto ? "Anotar lendo" : undefined}>
+          <div className="al-alto" data-pega="">
+            <MarcaDoPopUp momento={momento} qual={aviso?.rascunho.codigo} ate=".al-desfazer" />
+            {!aberto ? (
+              <button key="abrir" type="button" className="al-nome al-pastilha__abrir" aria-label={aviso ? `${salvando ? "Salvando…" : `${aviso.texto}.`} Anotar de novo` : `Anotar: ${nome}${algo ? ", não salva" : ""}`} aria-expanded={false} onClick={() => acoes.abrir("campo")}>
+                <span className="al-nome__rotulo" data-escondido={pousou || !aviso ? undefined : ""}>
+                  <span className="al-nome__obra">{doAviso ?? nome}</span>
+                </span>
+                {!aviso && algo ? <span className="al-nome__resto">· não salva</span> : null}
+              </button>
+            ) : alvo ? (
+              <button key="nome" type="button" className="al-nome" aria-expanded={vendo === "obras"} aria-label={`${nome}. Trocar de obra`} data-dica="Trocar de obra" onClick={() => (vendo === "obras" ? acoes.voltarAAnotacao() : acoes.verAsObras())}>
+                <span className="al-nome__rotulo">
+                  <span className="al-nome__obra">{nome}</span>
+                  {ficha?.ano ? <span className="al-nome__ano">({ficha.ano})</span> : null}
+                </span>
+                <Icone nome="abrir-lista" tamanho={18} />
+              </button>
+            ) : (
+              <span key="so" className="al-nome al-nome--so">
+                <span className="al-nome__rotulo">
+                  <span className="al-nome__obra">De que obra?</span>
+                </span>
+              </span>
+            )}
+            {aberto ? (
+              <>
+                <span className="al-alto__resto" />
+                <span className="al-acoes">
+                  {alvo && alvo.tipo !== "nova" ? (
+                    <BotaoDeIcone
+                      nome="Abrir a página"
+                      icone="abrir-trabalho"
+                      altura={28}
+                      onClick={() => {
+                        acoes.abrirAPagina();
+                        janela.mostrarOPrograma();
+                      }}
+                    />
+                  ) : null}
+                  <BotaoDeIcone nome="Recolher" icone="recolher-o-pop-up" altura={28} onClick={recolher} />
+                  <BotaoDeIcone nome="Fechar" icone="fechar" altura={28} onClick={() => janela.fechar()} />
+                </span>
+              </>
+            ) : aviso && !aindaSalvando ? (
+              <span className="al-desfazer" data-nao-abre="" data-escondido={salvando ? "" : undefined}>
                 <Botao variante="quieto" altura={28} onClick={desfazer}>
                   Desfazer
                 </Botao>
               </span>
             ) : null}
           </div>
-        ) : (
-          <div className="al-cartao" data-vendo={vendo} data-vazio={vendo === "anotacao" && !algo ? "" : undefined} role="group" aria-label="Anotar lendo">
-            <div className="al-alto" data-pega="">
-              <MarcaDoPopUp momento={momento} />
-              {alvo ? (
-                <button type="button" className="al-nome" aria-expanded={vendo === "obras"} aria-label={`${nome}. Trocar de obra`} data-dica="Trocar de obra" onClick={() => (vendo === "obras" ? acoes.voltarAAnotacao() : acoes.verAsObras())}>
-                  <span className="al-nome__obra">{nome}</span>
-                  {ficha?.ano ? <span className="al-nome__ano">({ficha.ano})</span> : null}
-                  <Icone nome="abrir-lista" tamanho={18} />
-                </button>
-              ) : (
-                <span className="al-nome al-nome--so">De que obra?</span>
-              )}
-              <span className="al-alto__resto" />
-              {alvo && alvo.tipo !== "nova" ? (
-                <BotaoDeIcone
-                  nome="Abrir a página"
-                  icone="abrir-trabalho"
-                  altura={28}
-                  onClick={() => {
-                    acoes.abrirAPagina();
-                    janela.mostrarOPrograma();
-                  }}
-                />
-              ) : null}
-              <BotaoDeIcone nome="Recolher" icone="recolher-o-pop-up" altura={28} onClick={recolher} />
-              <BotaoDeIcone nome="Fechar" icone="fechar" altura={28} onClick={() => janela.fechar()} />
-            </div>
 
-            {vendo === "obras" ? (
-              <ListaDeObras e={e} aoFechar={() => (alvo ? acoes.voltarAAnotacao() : recolher())} />
-            ) : vendo === "trabalhos" ? (
-              <div className="al-lista">
-                <Menu
-                  emPalco
-                  rotulo="Também em que trabalho?"
-                  busca={{ rotulo: "Buscar trabalho", semNada: "Nenhum trabalho com essa busca" }}
-                  ancora={caixa}
-                  aoFechar={acoes.voltarAAnotacao}
-                  itens={(ficha?.trabalhos ?? []).map((t) => ({ tipo: "item", id: `${t.criadoEm} ${t.arquivo}`, rotulo: t.nome, marcado: !!tambem?.marcada && mesmoTrabalho(t, tambem.trabalho), aoEscolher: () => acoes.escolherOTrabalho({ arquivo: t.arquivo, criadoEm: t.criadoEm, nome: t.nome }) }))}
+          {!aberto ? null : vendo === "obras" ? (
+            <ListaDeObras e={e} aoFechar={() => (alvo ? acoes.voltarAAnotacao() : recolher())} />
+          ) : vendo === "trabalhos" ? (
+            <div className="al-lista">
+              <Menu
+                emPalco
+                rotulo="Também em que trabalho?"
+                busca={{ rotulo: "Buscar trabalho", semNada: "Nenhum trabalho com essa busca" }}
+                ancora={caixa}
+                aoFechar={acoes.voltarAAnotacao}
+                itens={(ficha?.trabalhos ?? []).map((t) => ({ tipo: "item", id: `${t.criadoEm} ${t.arquivo}`, rotulo: t.nome, marcado: !!tambem?.marcada && mesmoTrabalho(t, tambem.trabalho), aoEscolher: () => acoes.escolherOTrabalho({ arquivo: t.arquivo, criadoEm: t.criadoEm, nome: t.nome }) }))}
+              />
+            </div>
+          ) : (
+            <div className="al-corpo">
+              <div className="al-escrever" data-tipo={algo ? r.tipo : undefined}>
+                <CampoRico
+                  ref={campo}
+                  rotulo="Trecho ou anotação"
+                  dica="Escreva ou cole um trecho"
+                  classe="al-campo--trecho"
+                  valor={r.texto}
+                  aoMudar={acoes.escrever}
+                  aoColarNoVazio={(texto) => {
+                    acoes.colar(texto);
+                    return true;
+                  }}
+                  folha={caixa}
+                  teto={teto}
                 />
-              </div>
-            ) : (
-              <div className="al-corpo">
-                <div className="al-escrever" data-tipo={algo ? r.tipo : undefined}>
-                  <CampoRico
-                    ref={campo}
-                    rotulo="Trecho ou anotação"
-                    dica="Escreva ou cole um trecho"
-                    classe="al-campo--trecho"
-                    valor={r.texto}
-                    aoMudar={acoes.escrever}
-                    aoColarNoVazio={(texto) => {
-                      acoes.colar(texto);
-                      return true;
-                    }}
-                    folha={caixa}
-                    teto={teto}
-                  />
-                  {algo ? null : (
-                    <Botao altura={28} onClick={() => void colarOCopiado()}>
-                      Colar
-                    </Botao>
-                  )}
-                </div>
                 {algo ? (
-                  <>
-                    <div className="al-linha">
-                      {r.tipo === "citacao" ? (
+                  <i className="al-barra" aria-hidden="true" />
+                ) : (
+                  <Botao altura={28} onClick={() => void colarOCopiado()}>
+                    Colar
+                  </Botao>
+                )}
+              </div>
+              {algo ? (
+                <>
+                  <Dobra nome="pagina">
+                    {citacao ? (
+                      <>
                         <span className="al-pagina" data-errada={e.erroDaPagina ? "" : undefined}>
                           <CampoDaPagina valor={paginaDe(e)} aoMudar={acoes.paginar} aoAceitar={() => (acoes.aceitarAPagina() ? comentario.current?.focar() : undefined)} />
                         </span>
-                      ) : null}
-                      <span className="al-alto__resto" />
-                      <Botao
-                        variante="quieto"
-                        altura={28}
-                        aria-label={r.tipo === "citacao" ? "É uma citação. Trocar para texto" : "É um texto. Trocar para citação"}
-                        data-dica={r.tipo === "citacao" ? "Trocar para texto" : "Trocar para citação"}
-                        onClick={acoes.trocarOTipo}
-                      >
-                        {r.tipo === "citacao" ? "Citação" : "Texto"}
-                        <Icone nome="abrir-lista" tamanho={18} />
-                      </Botao>
-                    </div>
-                    {e.erroDaPagina ? (
-                      <p className="al-erro" role="alert">
-                        {e.erroDaPagina}
-                      </p>
+                        {e.erroDaPagina ? (
+                          <p className="al-erro" role="alert">
+                            {e.erroDaPagina}
+                          </p>
+                        ) : null}
+                      </>
                     ) : null}
-                    {r.tipo === "citacao" || r.comentario.some((t) => t.texto) ? (
+                  </Dobra>
+                  <Dobra nome="comentario">
+                    {citacao || comentado ? (
                       <div className="al-comentario">
                         <Icone nome="comentario" tamanho={18} />
                         <CampoRico ref={comentario} rotulo="Comentário" dica="Comentário" classe="al-campo--comentario" valor={r.comentario} aoMudar={acoes.comentar} folha={caixa} teto={teto} />
                       </div>
                     ) : null}
-                    {alvo?.tipo === "obra" && (ficha?.trabalhos.length || (e.esperandoAFicha && e.lista?.trabalhos.length)) ? (
-                      <div className="al-tambem" data-esperando={e.esperandoAFicha ? "" : undefined}>
-                        <Selecionar nome={trabalho ? `Também em ${trabalho}` : "Também em um trabalho"} marcado={!!tambem?.marcada} aoMudar={acoes.marcar} />
-                        <span className="al-tambem__rotulo" aria-hidden="true" data-dica={trabalho} onClick={() => acoes.marcar(!tambem?.marcada)}>
-                          Também em {trabalho ? <b>{trabalho}</b> : "um trabalho…"}
-                        </span>
-                        <BotaoDeIcone nome="Trocar de trabalho" icone="abrir-lista" altura={28} onClick={acoes.verOsTrabalhos} />
-                      </div>
-                    ) : null}
-                  </>
-                ) : null}
+                  </Dobra>
+                  {alvo?.tipo === "obra" && (ficha?.trabalhos.length || (e.esperandoAFicha && e.lista?.trabalhos.length)) ? (
+                    <div className="al-tambem" data-esperando={e.esperandoAFicha ? "" : undefined}>
+                      <Selecionar nome={trabalho ? `Também em ${trabalho}` : "Também em um trabalho"} marcado={!!tambem?.marcada} aoMudar={acoes.marcar} />
+                      <span className="al-tambem__rotulo" aria-hidden="true" data-dica={trabalho} onClick={() => acoes.marcar(!tambem?.marcada)}>
+                        Também em {trabalho ? <b>{trabalho}</b> : "um trabalho…"}
+                      </span>
+                      <BotaoDeIcone nome="Trocar de trabalho" icone="abrir-lista" altura={28} onClick={acoes.verOsTrabalhos} />
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+              <Dobra nome="erro">
                 {e.erro ? (
                   <p className="al-erro" role="alert">
                     {e.erro}
                   </p>
                 ) : null}
-                {algo ? (
-                  <div className="al-pe">
-                    <Botao variante="quieto" altura={28} onClick={acoes.descartar}>
-                      Descartar
-                    </Botao>
-                    <Botao variante="principal" altura={28} data-dica="Ctrl+Enter" aria-keyshortcuts="Control+Enter" onClick={() => void acoes.salvar()}>
-                      Salvar
-                    </Botao>
-                  </div>
-                ) : null}
-              </div>
-            )}
-            {vendo !== "anotacao" && e.erro ? (
-              <p className="al-erro" role="alert">
-                {e.erro}
-              </p>
-            ) : null}
-          </div>
-        )}
+              </Dobra>
+              {algo ? (
+                <div className="al-pe">
+                  <EscolhaEntrePoucas
+                    rotulo="Citação ou texto"
+                    opcoes={[
+                      { valor: "citacao", rotulo: "Citação" },
+                      { valor: "texto", rotulo: "Texto" },
+                    ]}
+                    valor={r.tipo}
+                    aoMudar={acoes.mudarOTipo}
+                  />
+                  <span className="al-alto__resto" />
+                  <Botao variante="quieto" altura={28} onClick={acoes.descartar}>
+                    Descartar
+                  </Botao>
+                  <Botao variante="principal" altura={28} data-dica="Ctrl+Enter" aria-keyshortcuts="Control+Enter" onClick={() => void acoes.salvar()}>
+                    Salvar
+                  </Botao>
+                </div>
+              ) : null}
+            </div>
+          )}
+          {aberto && vendo !== "anotacao" && e.erro ? (
+            <p className="al-erro" role="alert">
+              {e.erro}
+            </p>
+          ) : null}
+        </div>
       </Caixa>
+    </div>
+  );
+}
+
+/** O que abre e fecha sem que o resto saia do lugar de repente: fechada, a dobra continua na página, vazia e sem altura, e
+ * movimentos.ts a leva de uma altura à outra. */
+function Dobra({ nome, children }: { nome: string; children: ReactNode }) {
+  return (
+    <div className="al-dobra" data-dobra={nome}>
+      {children ? <div className="al-dobra__dentro">{children}</div> : null}
     </div>
   );
 }

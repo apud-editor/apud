@@ -94,16 +94,29 @@ A coluna do editor de trabalhos (R15d) e o pop-up (R15e) escrevem nas mesmas pá
 - **A entrada dela é leve** (`src/anotar-lendo.tsx`): o teste `entrada.test.ts` barra o que abre a Biblioteca, grava, vigia o fechar, atualiza ou ouve o duplo clique.
 - **Fecha com a principal, sempre** (`ao_acontecer`, em `src-tauri/src/anotar_lendo.rs`).
 
-### O tamanho e o movimento (R15h)
+### O tamanho e o movimento (R15h e R15i)
 **A janela nunca muda de tamanho.** Ela é transparente e tem o dobro do maior cartão (360 × 640) em cada direção: assim o cartão cresce para qualquer lado a partir do canto que fica parado, e trocar de canto não mexe na janela. Mudar a janela junto com o conteúdo não tem conserto: o Windows muda o tamanho, o lugar e o desenho cada um na sua hora.
 
-- **Quem anda é o cartão,** por CSS (`.al-caixa`, 0,24 s), no mesmo quadro em que o React troca o conteúdo. Uma mudança no meio de outra sai de onde o cartão está.
-- **O conteúdo que sai** fica como uma cópia sem vida e se apaga em 0,1 s (`Trocar`, em `Caixa.tsx`). O que é igual nos dois não se mexe.
+- **O desenho parado é sempre o da folha de estilo.** O movimento só corre por cima dele: antes da troca olha-se onde tudo está (`olhar`), o React põe o desenho novo, e cada peça vem do lugar antigo até o novo (`mover`, em `movimentos.ts`). Uma mudança no meio de outra sai de onde as coisas estão. Peça nova no cartão entra no movimento por ali.
+- **O cartão** (`Caixa.tsx`) leva largura, altura e canto juntos, a partir do canto parado, no tempo de cada mudança (`tempoDoCartao`), sempre com a curva `cubic-bezier(.2, .8, .2, 1)`:
+
+| A mudança | Tempo |
+| --- | --- |
+| Abrir, desfazer, reabrir porque falhou | 0,28 s |
+| Fechar | 0,23 s |
+| Colar ou começar a escrever; abrir a lista de obras | 0,3 s |
+| "Citação" e "Texto"; fechar a lista; descartar; um erro que aparece | 0,24 s |
+| Escolher outra obra; salvar | 0,26 s |
+
+- **O que é igual dos dois lados desliza,** e nunca se apaga: a colmeia, o nome da obra, o que se escreve. **O que sai** vira uma cópia sem vida e some em 0,08 s, no lugar em que estava. **O que entra** sobe 6 px em 0,2 s, um bloco 0,02 s depois do outro.
+- **O que abre e fecha com a anotação no lugar** (a linha da página, o comentário, o erro) é uma dobra (`.al-dobra`). Com o canto parado embaixo, o conteúdo se prende embaixo enquanto dobra: o pé não sai do lugar.
+- **A abelha** (`src/marca/MarcaDoPopUp.tsx`) é uma só, a mesma o tempo todo. Só sai de casa com o cartão aberto e vazio, por um caminho dado, e ao salvar. O nome da obra desliza no tempo dela, para os dois não se encostarem.
+- **Ao salvar,** contando do clique: ela sai até 0,25 s, pousa em 1,2 s, o mel corre de 1,1 a 1,6 s e as palavras vêm em 1,25 s. O mel e as palavras só vêm com a anotação no disco.
 - **O recorte** (`SetWindowRgn`, em `src-tauri/src/recorte.rs`) diz ao Windows que a janela só existe onde está o cartão: o resto não recebe clique nem o mouse. Com o mouse em cima do cartão, o recorte é a janela inteira, para que crescer num clique não espere o programa; ao sair, volta a ser só o cartão. Quem percebe a saída é um fio à parte, que só trabalha enquanto o mouse está em cima. No Linux não há recorte.
 - **O lugar** (`onde_fica`, em `src-tauri/arquivos/src/janelas.rs`): o programa diz onde a janela ficou e em que ponto dela está o canto parado, e a interface põe o cartão ali. O Windows toma a escala do monitor em que está a maior parte da janela: perto de um monitor de outra escala, ela entra inteira no do cartão.
 - **Os pedidos têm número** (`vez`): a interface não espera a resposta de um para mandar o seguinte, e o programa ignora o que chega atrasado.
 - **O cartão nunca passa de 640 px de altura:** o que é comprido rola por dentro, e um conteúdo novo do pop-up tem de caber nisso.
-- **Para medir:** `node scripts/medir-o-pop-up.mjs` (com o `npm run dev` ligado) grava cada quadro no Chrome. No Windows, `scripts/prova-do-pop-up.mjs` roda em cada pull request, com o mouse e a tela de verdade.
+- **Para medir:** `node scripts/medir-o-pop-up.mjs` (com o `npm run dev` ligado) grava cada quadro no Chrome. No Windows, `scripts/prova-do-pop-up.mjs` roda em cada pull request, com o mouse e a tela de verdade. Quem mudar um nome de botão do pop-up muda também nas duas.
 
 ## Entrar e sair (R15f)
 As anotações só saem do programa quando a pessoa manda, pela aba. O caminho é daqui para fora: `src/anotacoes/` usa as peças de `src/word/`, `src/markdown/` e `src/trazer/`, e nunca o contrário.
