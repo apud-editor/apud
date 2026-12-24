@@ -195,3 +195,36 @@ describe("a Prévia abre deslizando, e só depois monta as páginas (R18b)", () 
     expect(lerTexto).toHaveBeenCalledOnce();
   });
 });
+
+describe("a Prévia reaberta (R18c)", () => {
+  afterEach(() => {
+    motorDeMentira.segurar = false;
+    motorDeMentira.liberar();
+  });
+  const fechar = () => {
+    const { root, container } = raizes.pop()!;
+    act(() => root.unmount());
+    container.remove();
+  };
+
+  it("mostra na hora as últimas páginas daquele trabalho, enquanto as refaz por trás", async () => {
+    await render(<Previa {...props()} guardarComo="um.apud" />);
+    await act(async () => new Promise((ok) => setTimeout(ok, 50)));
+    fechar();
+    motorDeMentira.segurar = true;
+    const { container } = await render(<Previa {...props()} guardarComo="um.apud" />);
+    expect(container.querySelectorAll("g.typst-page")).toHaveLength(3);
+    expect(container.textContent).not.toContain("Montando as páginas");
+  });
+
+  it("outro trabalho não vê essas páginas", async () => {
+    await render(<Previa {...props()} guardarComo="um.apud" />);
+    await act(async () => new Promise((ok) => setTimeout(ok, 50)));
+    fechar();
+    motorDeMentira.segurar = true;
+    const { container } = await render(<Previa {...props()} guardarComo="outro.apud" />);
+    expect(container.querySelector("g.typst-page")).toBeNull();
+    expect(container.textContent).toContain("Montando as páginas");
+  });
+});
+

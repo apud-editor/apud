@@ -2058,6 +2058,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               lerNorma={lerNorma}
               mudancas={mudancas}
               nome={nome}
+              {...(edicao ? {} : { guardarComo: `${arquivo}|${trabalho.criadoEm}` })}
               aoFechar={() => setPainel(null)}
               cursor={cursor}
               lerCursor={lerCursor}

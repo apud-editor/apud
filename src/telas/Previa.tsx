@@ -22,6 +22,7 @@ import { Escrevendo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { dividirPaginas, paginaNaTela, paginasParaMontar } from "./paginas-do-svg";
 import { alturaNaPrevia, lugarDoBloco, pontoDaRolagem, rolagemDoPonto, rolagemPara, rotuloDaPagina, type NumeroDaFolha, type PosicaoDoBloco } from "./acompanhar";
+import { guardarPrevia, lerPreviaGuardada, type PreviaGuardada } from "./previa-guardada";
 import { aoMudarOTexto, escolherPreviaAutomatica, lerPreviaAutomatica, ouvirPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
 interface Props {
@@ -42,6 +43,8 @@ interface Props {
   /** Abaixo de 1200 px, a Prévia ocupa o lugar do texto (R8d): a troca "Texto | Prévia" toma o lugar do título, e "Ampliar" não
    *  aparece (a página já usa o espaço todo). Com "Texto", só a troca e o ✕ ficam à vista; o resto fica montado e escondido. */
   troca?: { vista: VistaDaPrevia; aoMudar: (vista: VistaDaPrevia) => void };
+  /** O trabalho destas páginas (R18c): com ele, a Prévia reaberta mostra logo as últimas e as refaz por trás. */
+  guardarComo?: string;
 }
 
 const OPCOES_DA_TROCA = [
@@ -56,15 +59,17 @@ const FRASE_DA_ATUALIZACAO = "Ligado, a Prévia se refaz quando você para de di
 /** O espaço entre as folhas na prévia, em pt (as medidas do desenho do Typst). */
 const ESPACO = 16;
 
-export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, cursor, lerCursor, ampliada = null, aoAmpliar, troca }: Props) {
-  const [svg, setSvg] = useState<string | null>(null);
-  const [situacao, setSituacao] = useState<"montando" | "pronta" | "erro">("montando");
+export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, cursor, lerCursor, ampliada = null, aoAmpliar, troca, guardarComo }: Props) {
+  /** As páginas da última vez, deste trabalho (R18c). */
+  const [antes] = useState(() => (guardarComo ? lerPreviaGuardada(guardarComo) : null));
+  const [svg, setSvg] = useState<string | null>(antes?.svg ?? null);
+  const [situacao, setSituacao] = useState<"montando" | "pronta" | "erro">(antes ? "pronta" : "montando");
   const [erro, setErro] = useState("");
   /** Em que página a pessoa está olhando, e quantas há ("Página 3 de 12" no alto). */
   const [pagina, setPagina] = useState({ atual: 0, total: 0 });
   const [menuAberto, setMenuAberto] = useState(false);
   const ancoraDoMenu = useRef<HTMLButtonElement>(null);
-  const [avisoDaFonte, setAvisoDaFonte] = useState<string | null>(null);
+  const [avisoDaFonte, setAvisoDaFonte] = useState<string | null>(antes?.avisoDaFonte ?? null);
   /** "Atualizar automaticamente" (na janelinha da setinha do "Atualizar"): escolha do programa (como o tema), guardada neste computador. */
   const [automatica, setAutomatica] = useState(() => lerPreviaAutomatica());
   const automaticaRef = useRef(automatica);
@@ -74,7 +79,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   /** Há uma montagem em andamento (a de agora ou a que "Atualizar" pediu). */
   const [atualizando, setAtualizando] = useState(false);
   /** As páginas já foram mostradas: na primeira montagem, só depois de a página do carregando virar colmeia (0d-4). */
-  const [entregue, setEntregue] = useState(false);
+  const [entregue, setEntregue] = useState(!!antes);
   // Atualizar costuma levar centésimos de segundo: o aviso só aparece se demorar (marca/espera.ts).
   // Só depois da primeira entrega: na primeira montagem, o carregando grande do meio já mostra a espera (0d-5).
   const esperaDoAtualizar = useEspera(atualizando && entregue);
@@ -91,9 +96,9 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   const lateral = useRef<HTMLDivElement>(null);
   const aside = useRef<HTMLElement>(null);
   /** Onde cada bloco ficou na última montagem, e a altura de cada folha (pt). */
-  const posicoes = useRef<PosicaoDoBloco[]>([]);
+  const posicoes = useRef<PosicaoDoBloco[]>(antes?.posicoes ?? []);
   /** O número impresso em cada folha que leva o número (R8d, linha 61). */
-  const [numeros, setNumeros] = useState<NumeroDaFolha[]>([]);
+  const [numeros, setNumeros] = useState<NumeroDaFolha[]>(antes?.numeros ?? []);
   const alturas = useRef<number[]>([]);
   // Trabalho grande: a tela recebe as páginas vazias e cada uma ganha o conteúdo quando chega perto de ser vista (paginas-do-svg.ts).
   const partes = useMemo(() => (svg ? dividirPaginas(svg) : null), [svg]);
@@ -226,7 +231,10 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     if (primeiraVez.current && entregue) {
       // A primeira vez: as páginas já aparecem na página do cursor, sem passar por outra (R8d, linha 62).
       primeiraVez.current = false;
-      irAoCursorDeUmaVez();
+      // Reaberta com o cursor onde estava, ela volta ao ponto em que a pessoa parou (R18c); senão, à página do cursor.
+      const m = medir();
+      if (antes?.ponto !== undefined && m && m.escala > 0 && (lerCursorRef.current?.() ?? null) === antes.cursor) m.painel.scrollTop = rolagemDoPonto(antes.ponto, m.painel.clientHeight, m.topoDoDesenho, m.escala);
+      else irAoCursorDeUmaVez();
     } else acompanhar();
     montarAsVisiveis();
     contarAPagina();
@@ -279,6 +287,15 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     return () => cursor.removeEventListener("mudou", aoMover);
   }, [cursor]);
 
+  /** O que fica para a próxima vez: as páginas de agora e onde a pessoa estava (R18c). */
+  const paraGuardar = useRef<PreviaGuardada | null>(antes);
+  useEffect(
+    () => () => {
+      if (paraGuardar.current) guardarPrevia({ ...paraGuardar.current, ponto: ponto.current?.y ?? paraGuardar.current.ponto, cursor: lerCursorRef.current?.() ?? null });
+    },
+    [],
+  );
+
   const acabouDeAbrir = useRef(true);
   useEffect(() => {
     let ativo = true;
@@ -316,7 +333,12 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         setSvg(pronto.svg);
         setSituacao("pronta");
         const familia = textoNoModelo(modelo, "texto", "fonte");
-        setAvisoDaFonte(avisoDeFonte(familia, motor.fontesDoComputador, rodandoNoPrograma));
+        const aviso = avisoDeFonte(familia, motor.fontesDoComputador, rodandoNoPrograma);
+        setAvisoDaFonte(aviso);
+        if (guardarComo) {
+          paraGuardar.current = { trabalho: guardarComo, svg: pronto.svg, posicoes: pronto.posicoes, numeros: pronto.numeros, avisoDaFonte: aviso };
+          guardarPrevia(paraGuardar.current);
+        }
       } catch (e) {
         if (!ativo) return;
         const mensagem = (e as Error).message;
