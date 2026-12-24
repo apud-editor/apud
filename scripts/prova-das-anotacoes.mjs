@@ -332,7 +332,8 @@ async function prova() {
   await foto("7-mudou-por-fora");
   const doTrabalho = arquivosDe(join(raiz, "Arquivos do Apud", "Cópias de segurança"));
   conferir("o de fora, inteiro, está nas cópias de segurança", readFileSync(join(raiz, "Arquivos do Apud", "Cópias de segurança", `${NOME} (mudado por fora).apud`), "utf8") === deFora, doTrabalho.join(", "));
-  conferir("e só uma vez", doTrabalho.filter((n) => n.startsWith(NOME)).length === 1, doTrabalho.join(", "));
+  // (A outra cópia dele, "(versão 55)", é a de sempre: o exemplo é de uma versão antiga, e ela se guarda antes da conversão.)
+  conferir("e só uma vez", doTrabalho.filter((n) => n.startsWith(`${NOME} (mudado por fora`)).length === 1, doTrabalho.join(", "));
   await fechar();
 }
 
