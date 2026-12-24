@@ -5,11 +5,14 @@
 import type { Biblioteca } from "../biblioteca/biblioteca";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import type { TodasAsAnotacoes } from "./arquivo-de-tudo";
-import type { TrabalhoNaLista } from "./contas";
+import { paginaDoTrabalho, type TrabalhoNaLista } from "./contas";
 import { diaDe, type LojaDasAnotacoes, type OQueHa } from "./guardada";
-import type { Anotacoes, Etiquetas } from "./modelo";
-import { obrasDasAnotacoes, type AoMudar } from "./mudancas";
-import { oQueEntrou, semAsEtiquetasQueEntraram, semAsObrasQueEntraram, semOQueEntrou, somarObras, somarTudo, type OQueEntrou } from "./somar";
+import { obrasPeloTitulo } from "./markdown/de-quem";
+import { blocosPara, type PaginaLida } from "./markdown/ler";
+import { novoCodigo, type Anotacoes, type BlocoDaAnotacao, type DonoDaPagina, type Etiquetas } from "./modelo";
+import { blocoQueAparece, comBlocos, comPaginaNova, obrasDasAnotacoes, paginaDaObra, type AoMudar } from "./mudancas";
+import type { Destino } from "./trazer";
+import { chaveDoBloco, entrarNoFim, oQueEntrou, semAsEtiquetasQueEntraram, semAsObrasQueEntraram, semOQueEntrou, somarObras, somarTudo, type OQueEntrou } from "./somar";
 
 export interface Lojas {
   biblioteca: LojaDaBiblioteca;
@@ -114,4 +117,39 @@ export const importarTudo = (lojas: Lojas, tudo: TodasAsAnotacoes, trabalhos: re
       return { biblioteca, valor: daqui };
     },
     (ha, ao, b, daqui) => somarTudo(ha, tudo, b, daqui, trabalhos, ao),
+  );
+
+/** As páginas de arquivos de Markdown, cada uma para onde a pessoa disse. O que chega entra no fim, e nada é trocado. */
+export const importarPaginas = (lojas: Lojas, escolhidas: ReadonlyArray<{ pagina: PaginaLida; destino: Destino }>, trabalhos: readonly TrabalhoNaLista[]): Promise<Importacao> =>
+  entrar(
+    lojas,
+    (biblioteca) => ({ biblioteca, valor: undefined }),
+    (ha, ao, b) => {
+      const obras = obrasPeloTitulo(b);
+      const codigo = () => novoCodigo("a");
+      const deFora: string[] = [];
+      let anotacoes = ha.anotacoes;
+      for (const { pagina, destino } of escolhidas) {
+        const daObra = destino.tipo === "obra" ? destino.obra : null;
+        if (daObra && ao.semAbrir(daObra.codigo)) {
+          deFora.push(daObra.nome.titulo);
+          continue;
+        }
+        const existe = daObra ? paginaDaObra(anotacoes, daObra.codigo, ao.deHoje) : destino.tipo === "trabalho" ? paginaDoTrabalho(anotacoes, destino.dono.arquivo, trabalhos) : undefined;
+        const novos = blocosPara(pagina, obras, daObra).map((bloco): BlocoDaAnotacao => {
+          // Na página de um trabalho, o trecho que já está na da obra dele é o mesmo, e aparece aqui.
+          if (destino.tipo === "trabalho" && bloco.tipo === "citacao" && bloco.obra) {
+            const { obra, ...dito } = bloco;
+            const chave = chaveDoBloco({ ...dito, codigo: "" });
+            const la = paginaDaObra(anotacoes, obra.codigo, ao.deHoje)?.blocos.find((x) => x.tipo === "citacao" && chaveDoBloco(x) === chave);
+            const aparece = la && blocoQueAparece(anotacoes, la.codigo);
+            if (aparece) return aparece;
+          }
+          return { ...bloco, codigo: codigo() };
+        });
+        const dono: DonoDaPagina = destino.tipo === "ninguem" ? { tipo: "ninguem", titulo: pagina.titulo } : destino.tipo === "obra" ? { tipo: "obra", obra: destino.obra } : destino.dono;
+        anotacoes = existe ? comBlocos(anotacoes, existe.codigo, entrarNoFim(existe.blocos, novos, codigo), ao) : comPaginaNova(anotacoes, dono, novos, ao).anotacoes;
+      }
+      return { anotacoes, etiquetas: ha.etiquetas, deFora };
+    },
   );
