@@ -621,12 +621,12 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Filtrar por "para ler" na Biblioteca e nas Anotações.
     3. Numa obra, "Abrir anotações", e na página, "Ver na Biblioteca": ir e voltar.
     4. Olhar a Biblioteca: ficou mais leve sem sumir nada de que você precisa?
-87. **O pop-up "Anotar lendo" (R15e)** (`documentos/estado/R15e.md`). Com a versão de teste e um PDF qualquer:
+87. **O pop-up "Anotar lendo" (R15e e R15h)** (`documentos/estado/R15e.md` e `documentos/estado/R15h.md`). Com a versão de teste e um PDF qualquer:
     1. Abrir "Anotar lendo" numa página da aba Anotações e pôr um PDF por baixo: no navegador e no leitor que você usa.
-    2. Passar o mouse, colar um trecho, comentar e salvar. A bolinha volta e o mel pinga? A anotação está na página da obra e na do artigo?
-    3. Com o PDF em tela cheia, o pop-up continua por cima?
-    4. Clicar no PDF bem ao lado da pastilha: o clique chega ao PDF? E, com o mouse só passando por cima dela, o PDF continua com o teclado (as setas rolam)?
-    5. Arrastar para outro canto e para outro monitor, fechar e abrir: ele volta ao lugar.
-    6. Crescer e encolher é suave?
+    2. Passar o mouse, colar um trecho, trocar para "Texto" e voltar, trocar de obra: há algum salto?
+    3. Clicar no PDF bem ao lado da pastilha, e bem ao lado do cartão aberto: o clique chega ao PDF? E, com o mouse só passando por cima da pastilha, o PDF continua com o teclado (as setas rolam)?
+    4. Comentar e salvar: ele responde na hora? A bolinha volta e o mel pinga? A anotação está na página da obra e na do artigo?
+    5. Arrastar para os quatro cantos e para outro monitor, e abrir em cada um. Fechar e abrir: ele volta ao lugar?
+    6. Com o PDF em tela cheia, o pop-up continua por cima?
     7. Minimizar o programa, salvar pelo pop-up e abrir o programa: a anotação está lá.
     8. Fechar o programa com o pop-up aberto: ele some junto. Abrir de novo, com dois cliques num trabalho: abre normalmente.

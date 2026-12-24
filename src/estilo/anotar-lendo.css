@@ -1,13 +1,16 @@
-/* O pop-up "Anotar lendo" (R15e): uma janela à parte, transparente, do tamanho do que mostra. Quem o desenha é
-   src/anotacoes/lendo/PopUp.tsx; quem muda o tamanho, Caixa.tsx; a colmeia, src/marca/abelha.css (mk-volta). */
+/* O pop-up "Anotar lendo" (R15e): uma janela à parte, transparente e de tamanho fixo, com o cartão andando dentro dela (R15h). Quem o
+   desenha é src/anotacoes/lendo/PopUp.tsx; quem muda o tamanho, Caixa.tsx; a colmeia, src/marca/abelha.css (mk-volta). */
 
 html.al-janela,
 html.al-janela body {
+  overflow: hidden;
   background: transparent;
 }
+/* A parte vazia da janela não é de ninguém: o mouse só está no pop-up em cima do cartão. */
 .al-raiz {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   color: var(--texto);
   font-family: var(--fonte-interface);
   font-size: var(--letra-base);
@@ -15,25 +18,26 @@ html.al-janela body {
   user-select: none;
 }
 
-/* A caixa fica no canto que está parado na tela, e cresce para dentro dela. */
+/* O canto que está parado na tela. A caixa se prende nele e cresce para dentro dela: Caixa.tsx diz por que lados. */
+.al-ancora {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
 .al-caixa {
   position: absolute;
-  top: 0;
-  left: 0;
   box-sizing: border-box;
   overflow: hidden;
+  pointer-events: auto;
   /* Sem sombra: ela pediria uma janela maior que o desenho. A linha é a que separa do papel branco. */
   border: 1px solid var(--linha-mais);
   border-radius: var(--canto-12);
   background: var(--superficie);
 }
-.al-caixa[data-direita="true"] {
-  right: 0;
-  left: auto;
-}
-.al-caixa[data-baixo="true"] {
-  top: auto;
-  bottom: 0;
+/* Mais alto do que a tela: rola por dentro. */
+.al-caixa[data-rola] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .al-caixa[data-pastilha] {
   border-radius: var(--canto-redondo);
@@ -41,17 +45,27 @@ html.al-janela body {
 :where(html:not([data-movimento="reduzido"])) .al-caixa {
   transition:
     width var(--tempo-gaveta) var(--curva),
-    height var(--tempo-gaveta) var(--curva);
+    height var(--tempo-gaveta) var(--curva),
+    inset var(--tempo-gaveta) var(--curva);
 }
 /* Ao encolher, o canto só fica redondo quando ele já tem a altura da pastilha. */
 :where(html:not([data-movimento="reduzido"])) .al-caixa[data-pastilha] {
   transition:
     width var(--tempo-gaveta) var(--curva),
     height var(--tempo-gaveta) var(--curva),
+    inset var(--tempo-gaveta) var(--curva),
     border-radius 0s var(--tempo-gaveta);
 }
 .al-dentro {
   width: max-content;
+}
+/* O que estava aqui antes da troca, apagando-se por cima do novo (Caixa.tsx). */
+.al-saindo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  pointer-events: none;
 }
 
 /* ---------- Recolhido: a pastilha de 38 px ---------- */
@@ -94,19 +108,24 @@ html.al-janela body {
   flex: none;
   margin-left: calc(var(--esp-4) * -1);
 }
-.al-pastilha[data-aviso] .al-pastilha__abrir {
+.al-pastilha__abrir:not(:last-child) {
   padding-right: var(--esp-6);
 }
 .al-pastilha__desfazer {
   flex: none;
   padding-right: var(--esp-6);
 }
+/* "Desfazer" só vem com "Salvo"; o lugar dele já está guardado durante o voo. */
+.al-pastilha[data-aviso="salvando"] .al-pastilha__desfazer .ap-botao {
+  visibility: hidden;
+}
 .al-pastilha__desfazer .ap-botao {
   border-radius: var(--canto-redondo);
   color: var(--texto);
 }
-/* As palavras esperam a abelha pousar (VOLTA, em src/marca/MarcaDoPopUp.tsx). */
-:where(html:not([data-movimento="reduzido"])) .al-pastilha[data-aviso="salva"] .al-pastilha__nome {
+/* As palavras esperam a abelha pousar (VOLTA, em src/marca/MarcaDoPopUp.tsx). O voo começa no clique em "Salvar", e a resposta pode
+   chegar no meio dele: a espera é uma só. */
+:where(html:not([data-movimento="reduzido"])) .al-pastilha:is([data-aviso="salva"], [data-aviso="salvando"]) .al-pastilha__nome {
   animation: al-aparecer 0.1s linear 1s backwards;
 }
 @keyframes al-aparecer {
@@ -310,6 +329,14 @@ html.al-janela body {
   align-items: center;
   justify-content: flex-end;
   gap: var(--esp-6);
+}
+/* O conteúdo acabou de trocar por um clique: "Salvar" pode ter chegado embaixo do mouse, e um segundo clique não o aperta. */
+.al-raiz[data-trocou-agora] .al-pe .ap-botao {
+  pointer-events: none;
+}
+/* Enquanto não se sabe com que trabalho, a linha já tem o lugar dela: nada empurra nada quando ele chega. */
+.al-tambem[data-esperando] {
+  visibility: hidden;
 }
 
 /* A troca de obra, e a de trabalho do "Também em": o Menu, sem outro cartão em volta. */

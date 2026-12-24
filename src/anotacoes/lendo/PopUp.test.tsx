@@ -13,7 +13,8 @@ import { montagem } from "../../pecas/montar-no-teste";
 import { canalDeTeste } from "./canal";
 import { responder, type Abertura, type Perguntas } from "./conversa";
 import type { JanelaDoPopUp } from "./janela";
-import { ABRE_MS, DESCARTADA_MS, DESFAZER_ESPERA_MS, ENCOLHE_MS, PopUp, SALVO_MS } from "./PopUp";
+import { TITULO_PROVISORIO } from "../tela/lista";
+import { ABRE_MS, DESCARTADA_MS, DESFAZER_ESPERA_MS, ENCOLHE_MS, PAGINA_NOVA, PopUp, SALVO_MS, TROCOU_AGORA_MS } from "./PopUp";
 import { criarQuemAtende } from "./quem-atende";
 
 const m = montagem();
@@ -37,7 +38,7 @@ afterEach(() => {
 const passar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 /** A janela principal, com a loja e um disco que pode falhar, e o pop-up. */
-async function cena(abertura: Partial<Abertura> | null = {}, { calada = false } = {}) {
+async function cena(abertura: Partial<Abertura> | null = {}, { calada = false, prazo = 1000 } = {}) {
   const disco = new Map(e.paginas.map((p) => [arquivoDaPagina(p.codigo), escreverPagina(p)]));
   const recusa = { motivo: null as string | null };
   const loja = criarLojaDasAnotacoes({
@@ -67,12 +68,15 @@ async function cena(abertura: Partial<Abertura> | null = {}, { calada = false } 
     aoChegar: () => {},
   });
   const ouvidas: (keyof Perguntas)[] = [];
-  const espiado = Object.fromEntries(Object.entries(quem).map(([n, f]) => [n, (d: never) => (ouvidas.push(n as keyof Perguntas), calada ? new Promise(() => {}) : (f as (d: never) => unknown)(d))])) as unknown as typeof quem;
+  /** Os pedidos que esperam uma ordem para serem atendidos. */
+  const segurar = { nomes: [] as (keyof Perguntas)[], soltar: [] as (() => void)[] };
+  const espiado = Object.fromEntries(Object.entries(quem).map(([n, f]) => [n, (d: never) => (ouvidas.push(n as keyof Perguntas), calada ? new Promise(() => {}) : segurar.nomes.includes(n as keyof Perguntas) ? new Promise<void>((r) => segurar.soltar.push(r)).then(() => (f as (d: never) => unknown)(d)) : (f as (d: never) => unknown)(d))])) as unknown as typeof quem;
   responder(canais.principal, espiado);
   const copiado = { texto: "" };
-  const janela: JanelaDoPopUp = { arrumar: async () => ({ direita: true, baixo: true }), arrastar: async () => {}, canto: () => ({ direita: true, baixo: true }), fechar: () => {}, mostrarOPrograma: () => {}, copiado: vi.fn(async () => copiado.texto) };
+  const posta = { direita: true, baixo: true, ancora: [360, 640], livre: null, cabe: null } as const;
+  const janela: JanelaDoPopUp = { arrumar: async () => posta, arrastar: async () => null, posta: () => posta, fechar: () => {}, mostrarOPrograma: () => {}, copiado: vi.fn(async () => copiado.texto) };
   const montar = async () => {
-    await m.desenhar(<PopUp canal={canais["pop-up"]} janela={janela} prazo={1000} />);
+    await m.desenhar(<PopUp canal={canais["pop-up"]} janela={janela} prazo={prazo} />);
     await passar(calada ? 3000 : 0);
   };
   await montar();
@@ -101,14 +105,18 @@ async function cena(abertura: Partial<Abertura> | null = {}, { calada = false } 
     await act(async () => void editor(rotulo).commands.insertContentAt(editor(rotulo).state.doc.content.size - 1, texto));
     await passar(0);
   };
-  const mouse = async (tipo: "pointermove" | "pointerout", x = 10) => {
+  const mouse = async (tipo: "pointermove" | "pointerleave", x = 10) => {
     const raiz = m.div.querySelector(".al-raiz")!;
-    // O React faz o "leave" a partir do "out" para fora.
-    await act(async () => void raiz.dispatchEvent(new MouseEvent(tipo, { bubbles: true, screenX: x, screenY: 10, relatedTarget: tipo === "pointerout" ? document.body : null })));
+    await act(async () => void raiz.dispatchEvent(new MouseEvent(tipo, { bubbles: tipo === "pointermove", screenX: x, screenY: 10 })));
   };
   const dizFora = () => achar(".al-pastilha")?.textContent;
   const pagina = () => achar<HTMLInputElement>(".al-pagina input");
-  return { loja, disco, recusa, ouvidas, aoAbrirAPagina, canais, copiado, janela, montar, achar, botao, editor, clicar, tecla, colar, escrever, mouse, dizFora, pagina, chamar: (a: Partial<Abertura>) => ((vez = { alvo: obra("ieu"), abrirAoSalvar: false, ...a }), act(async () => canais.principal.mandar({ tipo: "chamada" }))) };
+  const soltar = async () => {
+    segurar.nomes = [];
+    await act(async () => segurar.soltar.splice(0).forEach((f) => f()));
+    await passar(0);
+  };
+  return { loja, disco, recusa, ouvidas, segurar, soltar, aoAbrirAPagina, canais, copiado, janela, montar, achar, botao, editor, clicar, tecla, colar, escrever, mouse, dizFora, pagina, chamar: (a: Partial<Abertura>) => ((vez = { alvo: obra("ieu"), abrirAoSalvar: false, ...a }), act(async () => canais.principal.mandar({ tipo: "chamada" }))) };
 }
 const ultima = (c: Awaited<ReturnType<typeof cena>>, pagina: string) => dizem(c.loja, pagina)!.at(-1);
 
@@ -120,7 +128,7 @@ describe("os quatro estados", () => {
     await passar(60_000);
     expect(c.dizFora()).toBeUndefined();
     await c.mouse("pointermove");
-    await c.mouse("pointerout");
+    await c.mouse("pointerleave");
     await passar(ENCOLHE_MS - 10);
     expect(c.dizFora()).toBeUndefined();
     await passar(10);
@@ -132,7 +140,7 @@ describe("os quatro estados", () => {
     await c.mouse("pointermove", 10);
     await c.mouse("pointermove", 20);
     await passar(ABRE_MS - 20);
-    await c.mouse("pointerout");
+    await c.mouse("pointerleave");
     await passar(500);
     expect(c.dizFora()).toBe("IEU");
     await c.mouse("pointermove", 10);
@@ -145,7 +153,7 @@ describe("os quatro estados", () => {
     const c = await cena();
     await c.escrever("Trecho ou anotação", "Uma ideia");
     await c.mouse("pointermove");
-    await c.mouse("pointerout");
+    await c.mouse("pointerleave");
     await passar(5000);
     expect(c.dizFora()).toBeUndefined();
     await c.tecla("Escape");
@@ -335,5 +343,228 @@ describe("voltar atrás e falhar", () => {
     await c.chamar({ alvo: obra("ieu") });
     await passar(0);
     expect(c.editor().getText()).toBe("Da IEU");
+  });
+});
+
+describe("“Salvar” responde no clique, e a gravação continua atrás (R15h)", () => {
+  const leitor = () => m.div.querySelector("[role=status]")!.textContent;
+  it("recolhe já; “Salvo” e “Desfazer” só quando está no disco; o rascunho fica até lá", async () => {
+    const c = await cena({}, { prazo: 60_000 });
+    await c.colar("Um trecho");
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    expect([c.dizFora(), leitor()]).toEqual(["Salvando…", "Salvando…"]);
+    expect(c.botao("Desfazer")).toBeUndefined();
+    expect(localStorage.getItem("apud:anotar-lendo:rascunhos")).toContain("Um trecho");
+    expect(ultima(c, "p-ieu")).not.toBe("“Um trecho”");
+    await passar(SALVO_MS * 2);
+    expect(c.dizFora()).toBe("Salvando…");
+    await c.soltar();
+    expect([c.dizFora(), leitor()]).toEqual(["Salvo, p. 31Desfazer", "Salvo, p. 31"]);
+    expect(localStorage.getItem("apud:anotar-lendo:rascunhos")).toBe("[]");
+    expect(ultima(c, "p-ieu")).toBe("“Um trecho”");
+    await passar(SALVO_MS);
+    expect(c.dizFora()).toBe("IEU");
+  });
+  it("com o movimento, as palavras esperam o pouso; “Desfazer” não se aperta antes de “Salvo”", async () => {
+    document.documentElement.dataset.movimento = "normal";
+    const c = await cena({}, { prazo: 60_000 });
+    await c.colar("Um");
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    // O lugar das palavras já está guardado, escondido (anotar-lendo.css), e o leitor de tela ainda não ouve nada.
+    expect([c.achar(".al-pastilha")!.dataset.aviso, leitor()]).toEqual(["salvando", ""]);
+    await c.clicar("Desfazer");
+    await passar(1000);
+    expect([c.dizFora(), leitor()]).toEqual(["Salvando…", "Salvando…"]);
+    await c.soltar();
+    expect(c.dizFora()).toBe("Salvo, p. 31Desfazer");
+    // Apareceu agora, talvez embaixo do mouse.
+    await c.clicar("Desfazer");
+    expect(ultima(c, "p-ieu")).toBe("“Um”");
+    await passar(TROCOU_AGORA_MS);
+    await c.clicar("Desfazer");
+    expect(ultima(c, "p-ieu")).not.toBe("“Um”");
+  });
+  it("dois cliques em “Salvar” salvam uma vez", async () => {
+    const c = await cena();
+    await c.colar("Um trecho");
+    c.segurar.nomes = ["salvar"];
+    const salvar = c.botao("Salvar");
+    await act(async () => (salvar.click(), salvar.click()));
+    await c.soltar();
+    expect(c.ouvidas.filter((n) => n === "salvar")).toHaveLength(1);
+  });
+  it("falhou: abre de novo com tudo e o motivo", async () => {
+    const c = await cena();
+    await c.colar("Um trecho");
+    await c.escrever("Comentário", "Bom");
+    c.recusa.motivo = "o disco está cheio";
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    expect(c.dizFora()).toBe("Salvando…");
+    await c.soltar();
+    expect([c.editor().getText(), c.editor("Comentário").getText(), c.pagina()!.value]).toEqual(["Um trecho", "Bom", "31"]);
+    expect(c.achar(".al-erro")!.textContent).toBe("Não foi salva: o disco está cheio.");
+  });
+  it("anotar outra antes da resposta: as duas entram, na ordem", async () => {
+    const c = await cena();
+    await c.colar("Um");
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    await c.clicar(/Anotar de novo$/);
+    expect(c.editor().getText()).toBe("");
+    await c.escrever("Trecho ou anotação", "Dois");
+    await c.soltar();
+    // A resposta da primeira não mexe no que se escreve.
+    expect(c.editor().getText()).toBe("Dois");
+    await c.clicar("Salvar");
+    expect(dizem(c.loja, "p-ieu")!.slice(-2)).toEqual(["“Um”", "Dois"]);
+    expect(localStorage.getItem("apud:anotar-lendo:rascunhos")).toBe("[]");
+  });
+  it("a de trás falhou enquanto se escreve outra: aparece como “não salva”, com o texto e o motivo, e nenhuma se perde", async () => {
+    const c = await cena();
+    await c.colar("Um");
+    c.recusa.motivo = "o disco está cheio";
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    await c.clicar(/Anotar de novo$/);
+    await c.escrever("Trecho ou anotação", "Dois");
+    await c.soltar();
+    expect([c.editor().getText(), c.achar(".al-erro")!.textContent]).toEqual(["Dois", "A anterior não foi salva: o disco está cheio."]);
+    // Fechado agora, as duas estão no computador.
+    expect(JSON.parse(localStorage.getItem("apud:anotar-lendo:rascunhos")!)).toHaveLength(2);
+    c.recusa.motivo = null;
+    await c.clicar("Salvar");
+    await passar(SALVO_MS);
+    expect(c.dizFora()).toBe("IEU· não salva");
+    await c.clicar("Anotar: IEU, não salva");
+    expect([c.editor().getText(), c.achar(".al-erro")!.textContent]).toEqual(["Um", "Não foi salva: o disco está cheio."]);
+    await c.clicar("Salvar");
+    expect(dizem(c.loja, "p-ieu")!.filter((t) => ["“Um”", "Dois"].includes(t))).toHaveLength(2);
+  });
+  it("com o cartão novo ainda vazio, a que falhou volta quando ele se recolhe", async () => {
+    const c = await cena();
+    await c.colar("Um");
+    c.recusa.motivo = "o disco está cheio";
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    await c.clicar(/Anotar de novo$/);
+    await c.soltar();
+    expect([c.editor().getText(), c.achar(".al-erro")!.textContent]).toEqual(["", "A anterior não foi salva: o disco está cheio."]);
+    await c.tecla("Escape");
+    expect(c.dizFora()).toBe("IEU· não salva");
+  });
+  it("na lista, a que está indo não é “não salva”; a que falhou, é", async () => {
+    const c = await cena();
+    await c.colar("Um");
+    c.recusa.motivo = "o disco está cheio";
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    await c.clicar(/Anotar de novo$/);
+    await c.clicar("IEU. Trocar de obra");
+    expect(m.div.querySelector(".al-lista")!.textContent).not.toContain("não salva");
+    await c.clicar(/^Castro/);
+    await c.soltar();
+    await c.clicar(/^Castro.*Trocar de obra$/);
+    expect(m.div.querySelector(".al-lista")!.textContent).toMatch(/IEU \(2024\)não salva/);
+    await c.clicar(/^IEU \(2024\)/);
+    expect([c.editor().getText(), c.achar(".al-erro")!.textContent]).toEqual(["Um", "Não foi salva: o disco está cheio."]);
+  });
+  it("duas seguidas numa página nova, sem esperar: a página é uma só", async () => {
+    const c = await cena({ alvo: { tipo: "nova" } });
+    const antes = c.loja.atual()!.size;
+    await c.colar("Um");
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    await c.clicar(/Anotar de novo$/);
+    await c.escrever("Trecho ou anotação", "Dois");
+    await c.clicar("Salvar");
+    await c.soltar();
+    expect(c.loja.atual()!.size).toBe(antes + 1);
+    const nova = [...c.loja.atual()!.values()].find((p) => JSON.stringify(p.blocos).includes("Dois"))!;
+    expect(dizem(c.loja, nova.codigo)).toEqual(["“Um”", "Dois"]);
+  });
+  it("se a principal não responde, volta com o motivo; se a resposta chega depois, vale", async () => {
+    const c = await cena();
+    await c.colar("Um trecho");
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    await passar(1000);
+    expect([c.editor().getText(), c.achar(".al-erro")!.textContent]).toEqual(["Um trecho", "Não foi salva: o programa não respondeu."]);
+    await c.soltar();
+    expect(c.dizFora()).toBe("Salvo, p. 31Desfazer");
+    expect(localStorage.getItem("apud:anotar-lendo:rascunhos")).toBe("[]");
+  });
+});
+
+describe("a troca de conteúdo (R15h)", () => {
+  it("escolhida uma obra, o nome dela aparece no clique, e o lugar do “Também em” já está guardado", async () => {
+    const c = await cena();
+    await c.colar("Levar comigo");
+    await c.clicar("IEU. Trocar de obra");
+    c.segurar.nomes = ["ficha"];
+    await c.clicar(/^Castro/);
+    expect(c.achar(".al-nome")!.textContent).toMatch(/^Castro\(\d+\)$/);
+    expect(c.achar(".al-tambem")!.dataset.esperando).toBe("");
+    expect(document.activeElement).toBe(c.pagina());
+    await c.soltar();
+    expect(c.achar(".al-tambem")!.dataset.esperando).toBeUndefined();
+    expect(c.achar(".al-nome")!.textContent).toMatch(/^Castro\(\d+\)$/);
+  });
+  it("a página nova tem o mesmo nome dos dois lados", () => expect(PAGINA_NOVA.nome).toBe(TITULO_PROVISORIO));
+  it("trocado por um clique do mouse, “Salvar” e “Descartar” esperam 0,3 s; pelo teclado, não", async () => {
+    const c = await cena();
+    const espera = () => "trocouAgora" in c.achar(".al-raiz")!.dataset;
+    const mouse = () => act(async () => void c.achar(".al-corpo")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 })));
+    await c.colar("Um trecho");
+    expect(espera()).toBe(false);
+    await mouse();
+    await c.clicar("É uma citação. Trocar para texto");
+    expect(espera()).toBe(true);
+    await passar(TROCOU_AGORA_MS);
+    expect(espera()).toBe(false);
+    act(() => c.botao("É um texto. Trocar para citação").focus());
+    await c.tecla("Enter");
+    await c.clicar("É um texto. Trocar para citação");
+    expect(espera()).toBe(false);
+  });
+  it("o que sai se apaga por cima do que entra, fora da vista do teclado e do leitor de tela", async () => {
+    document.documentElement.dataset.movimento = "normal";
+    const animar = vi.fn(() => ({ cancel() {} }) as Animation);
+    Element.prototype.animate = animar;
+    try {
+      const c = await cena();
+      await c.colar("Um trecho");
+      const saiu = c.achar(".al-saindo")!;
+      expect([saiu.textContent, saiu.getAttribute("aria-hidden"), saiu.querySelectorAll("[id]").length]).toEqual([expect.stringContaining("Colar"), "true", 0]);
+      expect(saiu.querySelector<HTMLElement>(".al-alto")!.style.visibility).toBe("hidden");
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+  it("solto onde a janela tem de andar, a cópia sai da tela antes de o recorte abrir de novo", async () => {
+    const c = await cena();
+    const caixas = () => document.querySelectorAll(".al-caixa").length;
+    let quadro = 0;
+    let saiu = 0;
+    const contar = () => {
+      quadro++;
+      if (caixas() > 1) saiu = quadro + 1;
+      conta = requestAnimationFrame(contar);
+    };
+    let conta = requestAnimationFrame(contar);
+    const pedidos: [caixas: number, quadrosDepoisDaCopia: number][] = [];
+    const nova = { ...(await c.janela.arrumar(null)), ancora: [360, 630] as const };
+    c.janela.arrumar = async () => (pedidos.push([caixas(), quadro - saiu]), nova);
+    c.janela.arrastar = async (fase) => (fase === "soltou" ? { ...nova, muda: true } : null);
+    const ponteiro = (tipo: string, x: number, onde: EventTarget = window) => act(async () => void onde.dispatchEvent(new MouseEvent(tipo, { bubbles: true, button: 0, screenX: x, screenY: 10 })));
+    await ponteiro("pointerdown", 10, c.achar(".al-alto")!);
+    await ponteiro("pointermove", 60);
+    await ponteiro("pointerup", 60);
+    await act(async () => void (await vi.waitFor(() => expect(pedidos.length).toBeGreaterThan(1))));
+    cancelAnimationFrame(conta);
+    expect(pedidos.map(([n]) => n)).toEqual([2, 1]);
+    expect(pedidos[1][1]).toBeGreaterThanOrEqual(1);
   });
 });

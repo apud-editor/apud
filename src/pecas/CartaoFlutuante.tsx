@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { quadroDasPecas } from "./posicao";
 import { useCamadaLeve } from "./useCamadaLeve";
 import { useFlutuar, type Ancora } from "./useFlutuar";
 
@@ -34,9 +35,10 @@ export function CartaoFlutuante({ id, papel, ancora, aoFechar, devolverFoco, cla
       const ref = "current" in ancora ? ancora.current?.getBoundingClientRect() : ancora;
       const dica = el.getBoundingClientRect();
       const MARGEM = 8;
-      const cabeADireita = peca.right + MARGEM + dica.width <= window.innerWidth - MARGEM;
-      const left = cabeADireita ? peca.right + MARGEM : Math.max(MARGEM, peca.left - MARGEM - dica.width);
-      const top = Math.max(MARGEM, Math.min(ref?.top ?? peca.top, window.innerHeight - MARGEM - dica.height));
+      const quadro = quadroDasPecas();
+      const cabeADireita = peca.right + MARGEM + dica.width <= quadro.right - MARGEM;
+      const left = cabeADireita ? peca.right + MARGEM : Math.max(quadro.left + MARGEM, peca.left - MARGEM - dica.width);
+      const top = Math.max(quadro.top + MARGEM, Math.min(ref?.top ?? peca.top, quadro.bottom - MARGEM - dica.height));
       el.style.setProperty("left", `${left}px`);
       el.style.setProperty("top", `${top}px`);
     };

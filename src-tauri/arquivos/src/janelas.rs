@@ -33,7 +33,7 @@ pub struct Retangulo {
 }
 
 impl Retangulo {
-    fn tem(&self, x: i32, y: i32) -> bool {
+    pub fn tem(&self, x: i32, y: i32) -> bool {
         x >= self.x && x < self.x + self.largura && y >= self.y && y < self.y + self.altura
     }
     fn meio(&self) -> (i32, i32) {
@@ -73,24 +73,72 @@ fn monitor_do_lugar<'a>(l: &Lugar, monitores: &'a [Monitor]) -> Option<&'a Monit
     monitores.iter().find(|m| m.inteiro.tem(l.x - i32::from(l.direita), l.y - i32::from(l.baixo)))
 }
 
-/// Onde fica o pop-up com este tamanho (nas medidas do desenho), sempre inteiro dentro da tela. O primeiro monitor é o principal.
-/// Sem um lugar guardado, ou se o monitor dele sumiu: o canto de baixo, à direita, do principal. O lugar devolvido é o mesmo que
-/// entrou: caber na tela enquanto está grande não o tira de onde a pessoa o pôs.
-pub fn onde_fica(lugar: Option<Lugar>, monitores: &[Monitor], largura: f64, altura: f64) -> Option<(Retangulo, Lugar)> {
-    let guardado = lugar.and_then(|l| monitor_do_lugar(&l, monitores).map(|m| (l, m)));
+/// O maior cartão, nas medidas do desenho: a largura dele aberto e a altura em que tudo cabe (o trecho e o comentário rolam por
+/// dentro, e o cartão também, se um dia passar disto). A interface recebe estas medidas daqui.
+pub const LARGURA_DO_CARTAO: f64 = 360.0;
+pub const ALTURA_DO_CARTAO: f64 = 640.0;
+
+/// A janela do pop-up, que não muda de tamanho (R15h): o cartão cresce e encolhe dentro dela. `lugar` é o canto parado do cartão, e
+/// a janela tem folga para os quatro lados dele: trocar de canto não a tira do lugar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Posta {
+    pub janela: Retangulo,
+    pub lugar: Lugar,
+    pub monitor: Monitor,
+}
+
+/// Onde fica um cartão com este tamanho (em pontos da tela), sempre inteiro na parte livre do monitor.
+fn cartao_em(l: &Lugar, livre: &Retangulo, largura: i32, altura: i32) -> Retangulo {
+    let (largura, altura) = (largura.clamp(1, livre.largura), altura.clamp(1, livre.altura));
+    let x = if l.direita { l.x - largura } else { l.x };
+    let y = if l.baixo { l.y - altura } else { l.y };
+    Retangulo { x: para_dentro(x, largura, livre.x, livre.largura), y: para_dentro(y, altura, livre.y, livre.altura), largura, altura }
+}
+
+/// A escala em que o Windows desenha uma janela daqui: a do monitor em que está a maior parte dela, e não a do cartão.
+fn escala_de(janela: &Retangulo, monitores: &[Monitor]) -> Option<f64> {
+    let area = |m: &Monitor| {
+        let i = m.inteiro;
+        let dx = (janela.x + janela.largura).min(i.x + i.largura) - janela.x.max(i.x);
+        let dy = (janela.y + janela.altura).min(i.y + i.altura) - janela.y.max(i.y);
+        i64::from(dx.max(0)) * i64::from(dy.max(0))
+    };
+    // Na dúvida entre dois iguais, o primeiro (`max_by_key` ficaria com o último).
+    monitores.iter().rev().max_by_key(|m| area(m)).map(|m| m.escala)
+}
+
+/// Onde fica a janela. O primeiro monitor é o principal. Sem um lugar guardado, ou se o monitor dele sumiu: o canto de baixo, à
+/// direita, do principal. `agora`: onde ela está; se ali o maior cartão cabe para dentro da tela, e na escala certa, ela fica.
+/// Senão, ela se centra no canto parado; e, se assim a maior parte dela caísse num monitor de outra escala, entra no do cartão.
+pub fn onde_fica(lugar: Option<Lugar>, agora: Option<Retangulo>, monitores: &[Monitor]) -> Option<Posta> {
+    let guardado = lugar.and_then(|l| monitor_do_lugar(&l, monitores).map(|m| (l, *m)));
     let (lugar, monitor) = match guardado {
         Some(x) => x,
         None => {
-            let m = monitores.first()?;
+            let m = *monitores.first()?;
             let margem = (MARGEM * m.escala).round() as i32;
             (Lugar { x: m.livre.x + m.livre.largura - margem, y: m.livre.y + m.livre.altura - margem, direita: true, baixo: true }, m)
         }
     };
-    let livre = monitor.livre;
-    let (largura, altura) = (((largura * monitor.escala).ceil() as i32).clamp(1, livre.largura), ((altura * monitor.escala).ceil() as i32).clamp(1, livre.altura));
-    let x = if lugar.direita { lugar.x - largura } else { lugar.x };
-    let y = if lugar.baixo { lugar.y - altura } else { lugar.y };
-    Some((Retangulo { x: para_dentro(x, largura, livre.x, livre.largura), y: para_dentro(y, altura, livre.y, livre.altura), largura, altura }, lugar))
+    let (largura, altura) = ((LARGURA_DO_CARTAO * monitor.escala).ceil() as i32, (ALTURA_DO_CARTAO * monitor.escala).ceil() as i32);
+    let maior = cartao_em(&lugar, &monitor.livre, largura, altura);
+    let serve = |j: &Retangulo| {
+        (j.largura, j.altura) == (2 * largura, 2 * altura)
+            && j.x <= maior.x
+            && j.y <= maior.y
+            && j.x + j.largura >= maior.x + maior.largura
+            && j.y + j.altura >= maior.y + maior.altura
+            && escala_de(j, monitores) == Some(monitor.escala)
+    };
+    let centrada = Retangulo { x: lugar.x - largura, y: lugar.y - altura, largura: 2 * largura, altura: 2 * altura };
+    let janela = agora.filter(serve).unwrap_or_else(|| {
+        if serve(&centrada) {
+            return centrada;
+        }
+        let i = monitor.inteiro;
+        Retangulo { x: para_dentro(centrada.x, centrada.largura, i.x, i.largura), y: para_dentro(centrada.y, centrada.altura, i.y, i.altura), ..centrada }
+    });
+    Some(Posta { janela, lugar, monitor })
 }
 
 /// A pessoa soltou o pop-up aqui: o canto que passa a ficar parado é o mais perto da borda da tela, para ele crescer para dentro.
@@ -145,44 +193,113 @@ mod tests {
         }
     }
 
+    /// O retângulo do cartão, como a interface o põe (src/anotacoes/lendo/lugar.ts).
+    fn cartao(p: &Posta, largura: f64, altura: f64) -> Retangulo {
+        cartao_em(&p.lugar, &p.monitor.livre, (largura * p.monitor.escala).ceil() as i32, (altura * p.monitor.escala).ceil() as i32)
+    }
+    fn dentro(de: &Retangulo, r: &Retangulo) -> bool {
+        r.x >= de.x && r.y >= de.y && r.x + r.largura <= de.x + de.largura && r.y + r.altura <= de.y + de.altura
+    }
+
     #[test]
     fn na_primeira_vez_fica_no_canto_de_baixo_a_direita() {
-        let (r, l) = onde_fica(None, &[TELA], 120.0, 38.0).unwrap();
-        assert_eq!(r, Retangulo { x: 1920 - 24 - 120, y: 1040 - 24 - 38, largura: 120, altura: 38 });
-        assert_eq!(l, Lugar { x: 1896, y: 1016, direita: true, baixo: true });
-        assert!(onde_fica(None, &[], 120.0, 38.0).is_none());
+        let p = onde_fica(None, None, &[TELA]).unwrap();
+        assert_eq!(p.lugar, Lugar { x: 1896, y: 1016, direita: true, baixo: true });
+        assert_eq!(cartao(&p, 120.0, 38.0), Retangulo { x: 1896 - 120, y: 1016 - 38, largura: 120, altura: 38 });
+        assert_eq!(p.janela, Retangulo { x: 1896 - 360, y: 1016 - 640, largura: 720, altura: 1280 });
+        assert!(onde_fica(None, None, &[]).is_none());
     }
 
     #[test]
     fn cresce_para_dentro_conforme_o_canto_e_volta_ao_mesmo_lugar() {
-        let l = Lugar { x: 1896, y: 1016, direita: true, baixo: true };
-        let (grande, depois) = onde_fica(Some(l), &[TELA], 360.0, 300.0).unwrap();
-        assert_eq!(grande, Retangulo { x: 1536, y: 716, largura: 360, altura: 300 });
-        assert_eq!(depois, l);
-        let alto = Lugar { x: 40, y: 30, direita: false, baixo: false };
-        assert_eq!(onde_fica(Some(alto), &[TELA], 360.0, 300.0).unwrap().0, Retangulo { x: 40, y: 30, largura: 360, altura: 300 });
+        let em = |x, y, direita, baixo| onde_fica(Some(Lugar { x, y, direita, baixo }), None, &[TELA]).unwrap();
+        assert_eq!(cartao(&em(1896, 1016, true, true), 360.0, 300.0), Retangulo { x: 1536, y: 716, largura: 360, altura: 300 });
+        assert_eq!(cartao(&em(40, 30, false, false), 360.0, 300.0), Retangulo { x: 40, y: 30, largura: 360, altura: 300 });
         // No meio da borda, sem espaço para cima: entra inteiro, e o lugar guardado não muda.
-        let meio = Lugar { x: 1900, y: 560, direita: true, baixo: true };
-        let (r, depois) = onde_fica(Some(meio), &[TELA], 360.0, 700.0).unwrap();
-        assert_eq!((r.y, r.altura), (0, 700));
-        assert_eq!(depois, meio);
+        let meio = em(1900, 560, true, true);
+        assert_eq!(cartao(&meio, 360.0, 640.0).y, 0);
+        assert_eq!(meio.lugar, Lugar { x: 1900, y: 560, direita: true, baixo: true });
+    }
+
+    #[test]
+    fn trocar_de_canto_nao_tira_a_janela_do_lugar() {
+        // Solta no alto, à esquerda, a pastilha que estava presa embaixo, à direita: a janela já tem folga para os quatro lados.
+        let p = onde_fica(Some(Lugar { x: 1896, y: 1016, direita: true, baixo: true }), None, &[TELA]).unwrap();
+        let (dx, dy) = (-1700, -900);
+        let arrastada = Retangulo { x: p.janela.x + dx, y: p.janela.y + dy, ..p.janela };
+        let pastilha = Retangulo { x: 1896 - 120 + dx, y: 1016 - 38 + dy, largura: 120, altura: 38 };
+        let lugar = ao_soltar(pastilha, &[TELA]).unwrap();
+        assert_eq!((lugar.direita, lugar.baixo), (false, false));
+        let depois = onde_fica(Some(lugar), Some(arrastada), &[TELA]).unwrap();
+        assert_eq!(depois.janela, arrastada);
+        assert_eq!(cartao(&depois, 120.0, 38.0), pastilha);
+        // E, já no lugar, perguntar de novo não a mexe.
+        assert_eq!(onde_fica(Some(lugar), Some(depois.janela), &[TELA]).unwrap(), depois);
+    }
+
+    /// Em qualquer lugar de qualquer arranjo de monitores, o maior cartão cabe na janela, e a janela fica na escala do monitor dele.
+    #[test]
+    fn o_maior_cartao_cabe_sempre_na_escala_certa() {
+        let m = |x, y, largura, altura, escala: f64| {
+            let inteiro = Retangulo { x, y, largura, altura };
+            Monitor { inteiro, livre: Retangulo { altura: altura - (40.0 * escala) as i32, ..inteiro }, escala }
+        };
+        let arranjos = [
+            vec![TELA],
+            vec![m(0, 0, 1366, 768, 1.0)],
+            vec![m(0, 0, 1920, 1080, 1.5)],
+            vec![m(0, 0, 2880, 1800, 2.0)],
+            vec![TELA, OUTRA],
+            // Um portátil ao lado de um monitor maior, que desce mais do que ele: o canto de baixo, à direita, é o caso difícil.
+            vec![m(0, 0, 1920, 1080, 1.25), m(1920, 0, 2560, 1440, 1.0)],
+            vec![m(0, 0, 2560, 1440, 1.0), m(2560, 0, 1920, 1080, 1.25)],
+            vec![m(0, 0, 1920, 1080, 1.0), m(200, 1080, 1920, 1200, 1.5)],
+        ];
+        for monitores in arranjos {
+            for dele in &monitores {
+                let l = dele.livre;
+                for (fx, fy) in (0..=20).flat_map(|i| (0..=20).map(move |j| (i, j))) {
+                    let r = Retangulo { x: l.x + (l.largura - 150) * fx / 20, y: l.y + (l.altura - 57) * fy / 20, largura: 150, altura: 57 };
+                    let lugar = ao_soltar(r, &monitores).unwrap();
+                    let p = onde_fica(Some(lugar), None, &monitores).unwrap();
+                    assert_eq!(p.monitor.escala, dele.escala, "{r:?}");
+                    assert_eq!(escala_de(&p.janela, &monitores), Some(dele.escala), "{r:?} {:?}", p.janela);
+                    let maior = cartao(&p, LARGURA_DO_CARTAO, ALTURA_DO_CARTAO);
+                    assert!(dentro(&p.janela, &maior) && dentro(&p.monitor.livre, &maior), "{r:?} {:?} {maior:?}", p.janela);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_janela_que_nao_serve_mais_se_refaz() {
+        let l = Lugar { x: 1896, y: 1016, direita: true, baixo: true };
+        let certa = onde_fica(Some(l), None, &[TELA]).unwrap().janela;
+        for torta in [
+            // Longe: o cartão cresceria para fora dela. De outra escala: o tamanho é outro.
+            Retangulo { x: certa.x + 200, ..certa },
+            Retangulo { largura: 1080, altura: 1920, ..certa },
+        ] {
+            assert_eq!(onde_fica(Some(l), Some(torta), &[TELA]).unwrap().janela, certa);
+        }
     }
 
     #[test]
     fn a_escala_do_windows_e_o_outro_monitor() {
         let l = Lugar { x: -100, y: 1300, direita: true, baixo: true };
-        let (r, _) = onde_fica(Some(l), &[TELA, OUTRA], 121.0, 38.0).unwrap();
+        let p = onde_fica(Some(l), None, &[TELA, OUTRA]).unwrap();
         // Arredonda para cima: nada do desenho fica cortado.
-        assert_eq!(r, Retangulo { x: -100 - 182, y: 1300 - 57, largura: 182, altura: 57 });
+        assert_eq!(cartao(&p, 121.0, 38.0), Retangulo { x: -100 - 182, y: 1300 - 57, largura: 182, altura: 57 });
+        assert_eq!((p.janela.largura, p.janela.altura), (1080, 1920));
         // Encostado na borda da direita de um monitor, é dele, e não do vizinho.
         let encostado = Lugar { x: 0, y: 1300, direita: true, baixo: true };
-        assert_eq!(onde_fica(Some(encostado), &[TELA, OUTRA], 100.0, 38.0).unwrap().0.x, -150);
+        assert_eq!(cartao(&onde_fica(Some(encostado), None, &[TELA, OUTRA]).unwrap(), 100.0, 38.0).x, -150);
     }
 
     #[test]
     fn o_monitor_que_sumiu_devolve_o_pop_up_ao_canto() {
         let la = Lugar { x: -100, y: 1300, direita: true, baixo: true };
-        assert_eq!(onde_fica(Some(la), &[TELA], 120.0, 38.0).unwrap().1, Lugar { x: 1896, y: 1016, direita: true, baixo: true });
+        assert_eq!(onde_fica(Some(la), None, &[TELA]).unwrap().lugar, Lugar { x: 1896, y: 1016, direita: true, baixo: true });
     }
 
     #[test]
@@ -195,8 +312,9 @@ mod tests {
         assert_eq!(ao_soltar(r(-300, 20), &[TELA, OUTRA]).unwrap(), Lugar { x: -180, y: 20, direita: true, baixo: false });
         // O que se solta fica onde se soltou, no mesmo tamanho.
         for (x, y) in [(30, 40), (1700, 900), (900, 500), (-1500, 700)] {
-            let solto = ao_soltar(r(x, y), &[TELA, Monitor { escala: 1.0, ..OUTRA }]).unwrap();
-            assert_eq!(onde_fica(Some(solto), &[TELA, Monitor { escala: 1.0, ..OUTRA }], 120.0, 38.0).unwrap().0, r(x, y));
+            let monitores = [TELA, Monitor { escala: 1.0, ..OUTRA }];
+            let solto = ao_soltar(r(x, y), &monitores).unwrap();
+            assert_eq!(cartao(&onde_fica(Some(solto), None, &monitores).unwrap(), 120.0, 38.0), r(x, y));
         }
     }
 }
