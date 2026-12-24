@@ -195,7 +195,9 @@ export default function Configuracoes(p: Props) {
     setDestino(null);
     if (!linha) return;
     linha.scrollIntoView?.({ block: "center" });
-    linha.querySelector<HTMLElement>(".pc-controle :is(input, button, [tabindex]):not([disabled])")?.focus({ preventScroll: true });
+    // Numa escolha entre poucas, o foco vai para a marcada; nos outros, para o campo.
+    const controle = linha.querySelector<HTMLElement>(".pc-controle [aria-checked=true]") ?? linha.querySelector<HTMLElement>(".pc-controle :is(input, button, [tabindex]):not([disabled])");
+    controle?.focus({ preventScroll: true });
   }, [destino, assunto, abertas]);
 
   // A lista da esquerda: com a Abertura aberta (ou uma folha dela), as folhas ligadas aparecem recuadas embaixo dela.
