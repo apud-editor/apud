@@ -136,8 +136,9 @@ let raiz = "";
 const pastaDasPaginas = () => join(raiz, "Arquivos do Apud", "Anotações");
 const arquivosDe = (pasta) => (existsSync(pasta) ? readdirSync(pasta).filter((n) => statSync(join(pasta, n)).isFile() && !n.startsWith(".")) : []);
 const noDisco = () => Object.fromEntries(arquivosDe(pastaDasPaginas()).map((n) => [n, readFileSync(join(pastaDasPaginas(), n), "utf8")]));
-/** O que as páginas dizem, sem a hora em que mudaram. */
-const oQueDizem = (d) => JSON.stringify(Object.entries(d).sort().map(([n, t]) => [n, { ...JSON.parse(t), mudadaEm: "" }]));
+/** O que as páginas dizem, sem a hora em que mudaram nem a ordem em que os dados de cada bloco foram escritos (a que chega vem na do leitor). */
+const naOrdem = (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+const oQueDizem = (d) => JSON.stringify(Object.keys(d).sort().map((n) => [n, { ...JSON.parse(d[n]), mudadaEm: "" }]), naOrdem);
 const paginas = () => Object.values(noDisco()).map((t) => JSON.parse(t)).filter((p) => p.dono);
 const textoDe = (b) => (b.trecho ?? b.texto ?? []).map((t) => t.texto).join("");
 const daObra = (titulo) => paginas().find((p) => p.dono.obra?.nome.titulo === titulo);
