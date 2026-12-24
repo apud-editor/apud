@@ -206,6 +206,15 @@ function notaComAsTrocas(dados: NotaDeRodape, trocas: readonly { trecho: number;
   return { ...dados, trechos };
 }
 
+/**
+ * Põe `texto` no lugar de de..ate com as marcas da primeira letra que sai (R17b): o `insertText` do ProseMirror deixa de fora as
+ * que não se estendem ao que se digita, e a palavra trocada saía do índice remissivo e perdia o idioma dela.
+ */
+function trocarPorTexto(tr: Transaction, de: number, ate: number, texto: string): Transaction {
+  if (!texto) return tr.delete(de, ate);
+  return tr.replaceWith(de, ate, tr.doc.type.schema.text(texto, tr.doc.resolve(de).nodeAfter?.marks));
+}
+
 /** Troca uma palavra achada por `por`: a mudança, com o cursor depois do que entrou. null se ela está numa peça que não se
  *  troca (a citação, a referência cruzada, a citação de dentro da nota). Com as `opcoes` da busca, a troca acompanha as
  *  maiúsculas da palavra achada quando "diferenciar maiúsculas" está desligado (W36); sem elas, entra como foi escrita. */
@@ -215,10 +224,10 @@ export function substituirUm(estado: EditorState, achado: Achado, por: string, o
   if (achado.onde === "nota" && achado.naNota && achado.naNota.trecho !== null) {
     const no = estado.doc.nodeAt(achado.de);
     if (!no?.attrs.dados) return null;
-    return estado.tr.setNodeMarkup(achado.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, [achado.naNota], troca) });
+    return estado.tr.setNodeMarkup(achado.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, [achado.naNota], troca) }).setMeta(CHAVE, { trocadaNaNota: true } satisfies Pedido);
   }
   const texto = troca(estado.doc.textBetween(achado.de, achado.ate));
-  const tr = estado.tr.insertText(texto, achado.de, achado.ate);
+  const tr = trocarPorTexto(estado.tr, achado.de, achado.ate, texto);
   return tr.setSelection(TextSelection.create(tr.doc, Math.min(achado.de + texto.length, tr.doc.content.size)));
 }
 
@@ -252,7 +261,7 @@ export function substituirTodos(
       feitas.add(a.de);
       const no = tr.doc.nodeAt(a.de);
       if (no?.attrs.dados) tr.setNodeMarkup(a.de, undefined, { ...no.attrs, dados: notaComAsTrocas(no.attrs.dados as NotaDeRodape, nasNotas.get(a.de) ?? [], troca) });
-    } else tr.insertText(troca(tr.doc.textBetween(a.de, a.ate)), a.de, a.ate);
+    } else trocarPorTexto(tr, a.de, a.ate, troca(tr.doc.textBetween(a.de, a.ate)));
   }
   return { tr: quantas ? tr : null, quantas, deFora: contarOsDeFora(achados) };
 }
@@ -272,7 +281,7 @@ const VAZIO: EstadoDoLocalizar = { consulta: "", diferenciar: false, ignorarAcen
 
 export const localizarAgora = (estado: EditorState): EstadoDoLocalizar => CHAVE.getState(estado) ?? VAZIO;
 
-type Pedido = { consulta?: string; diferenciar?: boolean; ignorarAcentos?: boolean; atual?: number | null; partindoDe?: number; refazer?: true };
+type Pedido = { consulta?: string; diferenciar?: boolean; ignorarAcentos?: boolean; atual?: number | null; partindoDe?: number; refazer?: true; trocadaNaNota?: true };
 
 /** A leitura das peças que o editor recebeu (a extensão configurada pela tela do trabalho), ou null. */
 export function leituraDoEstado(estado: EditorState): LeituraDasPecas | null {
@@ -339,8 +348,16 @@ export const localizarNoTexto = Extension.create<{ leitura: LeituraDasPecas | nu
             const atualAntes = valor.atual !== null ? (valor.achados[valor.atual] ?? null) : null;
             let e = valor;
             if (pedido?.refazer) return e.consulta ? recalcular(depois.doc, e, atualAntes, depois.selection.from, leitura) : valor;
+            if (pedido?.trocadaNaNota) {
+              // A atual foi trocada dentro de uma nota, onde todas as palavras têm o mesmo lugar no texto: a seguinte se acha
+              // pela conta (R17b). O que entrou pode ter a palavra também ("casa" por "casas"): essas ficam para trás.
+              if (!e.consulta || valor.atual === null) return valor;
+              const achados = acharNoTexto(depois.doc, e.consulta, e, leitura);
+              if (!achados.length) return { ...e, achados, atual: null };
+              return { ...e, achados, atual: (valor.atual + 1 + achados.length - valor.achados.length) % achados.length };
+            }
             if (pedido) {
-              const { atual, partindoDe, refazer: _r, ...mudancas } = pedido;
+              const { atual, partindoDe, refazer: _r, trocadaNaNota: _t, ...mudancas } = pedido;
               e = { ...valor, ...mudancas };
               // Uma troca só da atual (as setas): os achados são os mesmos.
               if (atual !== undefined && !("consulta" in mudancas) && !("diferenciar" in mudancas) && !("ignorarAcentos" in mudancas)) return { ...e, atual };

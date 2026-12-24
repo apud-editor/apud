@@ -61,7 +61,8 @@ import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, notaNaTransacao, trocarNota } from "./notas";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
-import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
+import { inserirCronograma, ilustracaoComOId, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
+import { seguirOBloco } from "./lugar-que-segue";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor, ObrasDoColar, PedidoDeInsercao } from "./comandos";
 import { trocarObrasNoTexto } from "./trocar-obras-no-texto";
@@ -840,21 +841,28 @@ export default function Editor({
     const campo = document.createElement("input");
     campo.type = "file";
     campo.accept = TIPOS_ACEITOS;
+    // A figura anda se a pessoa escreve acima dela enquanto escolhe ou enquanto a foto fica pronta (R17b).
+    const figura = pos === undefined ? null : { lugar: seguirOBloco(editor, pos), id: editor.state.doc.nodeAt(pos)?.attrs.id as string | null };
+    campo.oncancel = () => figura?.lugar.parar();
     campo.onchange = async () => {
       const arquivo = campo.files?.[0];
-      if (!arquivo) return;
+      if (!arquivo) return figura?.lugar.parar();
       setProblemaDaImagem(null);
       setPreparandoImagem(true);
       try {
         const imagem = await lerImagemDoArquivo(arquivo);
+        if (editor.isDestroyed) return;
+        const agora = figura && (figura.lugar.ler() ?? ilustracaoComOId(editor.state.doc, figura.id));
+        if (figura && agora === null) return setProblemaDaImagem("A figura não está mais no texto, e a imagem não entrou.");
         imagens.adicionar(imagem);
-        const tr = pos === undefined ? inserirFigura(editor.state, imagem.id) : mudarIlustracao(editor.state, pos, { imagem: imagem.id });
+        const tr = agora === null ? inserirFigura(editor.state, imagem.id) : mudarIlustracao(editor.state, agora, { imagem: imagem.id });
         if (tr) editor.view.dispatch(tr);
         editor.commands.focus();
         setProblemaDaImagem(null);
       } catch (e) {
         setProblemaDaImagem(e instanceof ImagemRecusada ? e.message : "Não consegui colocar essa imagem. Tente outro arquivo.");
       } finally {
+        figura?.lugar.parar();
         setPreparandoImagem(false);
       }
     };

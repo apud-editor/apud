@@ -3,6 +3,7 @@
 // mesmas peças da TelaDoTrabalho (osTitulosJunto, oQueSaiNaTroca, trocarComOTitulo).
 
 import { Editor } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
 import { afterEach, describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
@@ -251,6 +252,62 @@ describe("o título acompanha os Dados", () => {
     expect(t.doComeco()).toBeDefined();
     t.mudarDados({ titulo: "A escuta na escola" });
     expect(t.escritos()[0]).toBe("A escuta na escola: um relato");
+  });
+
+  it("R17b, nº 4: com o título mudado nos Dados no meio, vários Ctrl+Z voltam o texto letra por letra", () => {
+    const a = abrir(novo(apa, DADOS, [par("Primeiro parágrafo."), par("Segundo parágrafo.")]));
+    const fim = () => a.ed.state.doc.content.size - 1;
+    a.escrever(5, "XY");
+    const passo = (fazer: () => void) => {
+      a.ed.view.dispatch(closeHistory(a.ed.state.tr));
+      fazer();
+    };
+    passo(() => a.escrever(fim(), " Mais."));
+    expect(desfazer(a.ed.view) && desfazer(a.ed.view)).toBe(true);
+    // O título volta a ser o do trabalho, muda nos Dados e o texto segue.
+    passo(() => a.escrever(fim(), " Um."));
+    passo(() => a.apagar(0));
+    a.mudarDados({ titulo: "O acolhimento e o cuidado na escola pública", subtitulo: "" });
+    passo(() => a.escrever(fim(), " Dois."));
+    const vistos: string[][] = [];
+    while (podeDesfazer(a.ed.state)) {
+      expect(desfazer(a.ed.view)).toBe(true);
+      vistos.push(a.escritos());
+      expect(vistos.length).toBeLessThan(10);
+    }
+    const T = "O acolhimento e o cuidado na escola pública";
+    expect(vistos).toEqual([
+      ["Primeiro parágrafo.", "Segundo parágrafo. Um."],
+      [T, "Primeiro parágrafo.", "Segundo parágrafo. Um."],
+      [T, "Primeiro parágrafo.", "Segundo parágrafo."],
+    ]);
+  });
+
+  it("R17b, nº 4: mudanças sorteadas, e o Ctrl+Z desfaz tudo sem travar nem comer letras", () => {
+    for (let semente = 1; semente <= 40; semente++) {
+      let s = semente;
+      const sorteio = (n: number) => (s = (s * 48271) % 2147483647) % n;
+      const a = abrir(novo(apa, DADOS, [par("Primeiro parágrafo."), par("Segundo parágrafo.")]));
+      const daqui = a.escritos().slice(1);
+      for (let i = 0; i < 12; i++) {
+        a.ed.view.dispatch(closeHistory(a.ed.state.tr));
+        const o = sorteio(5);
+        const alvo = sorteio(a.ed.state.doc.childCount);
+        let pos = 1;
+        for (let k = 0; k < alvo; k++) pos += a.ed.state.doc.child(k).nodeSize;
+        if (o === 0) a.mudarDados({ titulo: ["O acolhimento na escola", "A escola", "O cuidado na escola", "Acolher"][sorteio(4)] });
+        else if (o === 1 && a.ed.state.doc.childCount > 1 && alvo === 0) a.apagar(0);
+        else if (o === 2) desfazer(a.ed.view);
+        else if (o === 3) refazer(a.ed.view);
+        else a.escrever(pos + sorteio(a.ed.state.doc.child(alvo).content.size + 1), "x");
+      }
+      for (let i = 0; podeDesfazer(a.ed.state); i++) {
+        desfazer(a.ed.view);
+        expect(i, `semente ${semente}`).toBeLessThan(40);
+      }
+      expect(a.escritos().slice(-2), `semente ${semente}`).toEqual(daqui.slice(-2));
+      expect(a.escritos()).toHaveLength(3);
+    }
   });
 
   it("apagado, ele não volta porque os Dados mudaram", () => {

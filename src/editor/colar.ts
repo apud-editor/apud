@@ -23,7 +23,7 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
-import { Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Bloco, Imagem, Referencia } from "../documento/modelo";
 import { aplicarSugestoes, reconhecer, type ContextoDoReconhecimento, type SugestaoDaConferencia } from "../trazer/texto/reconhecer";
 import { editorDosBlocos } from "../documento/tiptap";
@@ -33,10 +33,13 @@ import { formatoPelosBytes, type ImagemDeFora } from "../trazer/texto/forma";
 import { armazenamento } from "../arquivos/armazenamento";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { BlocoDeFora, DocumentoDeFora, PedacoDeFora } from "../trazer/texto/forma";
-import { colagemDoApud } from "./citar";
+import { colagemComPecas, colagemDoApud } from "./citar";
+import { EscritorDaCopia, guardarImagensDaCopia, semOQueEDoOutroTrabalho, trazerImagensDaCopia } from "./copia-do-apud";
 import { obrasNoHtmlColado, trocarObrasNoHtml } from "./copiar-e-colar";
 import { semControles } from "../documento/texto-limpo";
 import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
+import { acertarACopia, colarACopia } from "./pedacos-da-copia";
+import { seguirOTrecho } from "./lugar-que-segue";
 import { lerImagemDoArquivo, tipoDoFormato, type ImagensNoEditor } from "./imagens";
 
 export type JeitoDeColar = "apud" | "planilha" | "texto" | "estrutura";
@@ -44,7 +47,8 @@ export type JeitoDeColar = "apud" | "planilha" | "texto" | "estrutura";
 /** Como colar o que está na área de transferência. */
 export function jeitoDeColar(o: { html: string; texto: string; soTexto: boolean; naGrade: boolean }): JeitoDeColar {
   if (o.soTexto) return "texto";
-  if (colagemDoApud(o.html)) return "apud";
+  // Na célula da tabela, só o que tem uma peça do programa: os parágrafos copiados entram como texto, numa linha.
+  if (o.naGrade ? colagemComPecas(o.html) : colagemDoApud(o.html)) return "apud";
   if (o.naGrade) return planilhaColada(o.texto, o.html) ? "planilha" : "texto";
   if (!o.html.trim()) return "texto";
   if (ehDePlanilha(o.html) && planilhaColada(o.texto, o.html)) return "planilha";
@@ -91,6 +95,32 @@ export function traduzirColado(
  */
 export function colarBlocos(state: EditorState, blocos: Bloco[]): Transaction | null {
   return colarBlocosNa(state.tr, blocos);
+}
+
+/**
+ * O lugar onde se colou, quando o que entra só fica pronto depois (a foto grande, R17b): segue o texto que a pessoa continua
+ * escrevendo. `ler` dá a seleção de lá no texto de agora e se o cursor saiu dela.
+ */
+function lugarDoColar(editor: Editor) {
+  const sel = editor.state.selection;
+  const lugar = seguirOTrecho(editor, sel.from, sel.to);
+  return {
+    parar: lugar.parar,
+    ler(): { selecao: Selection; cursorSaiu: boolean } {
+      const { doc, selection } = editor.state;
+      const { de, ate } = lugar.ler();
+      if (selection.from === de && selection.to === ate) return { selecao: selection, cursorSaiu: false };
+      const no = de < ate && sel instanceof NodeSelection ? doc.nodeAt(de) : null;
+      if (no && NodeSelection.isSelectable(no) && de + no.nodeSize === ate) return { selecao: NodeSelection.create(doc, de), cursorSaiu: true };
+      return { selecao: TextSelection.between(doc.resolve(de), doc.resolve(ate)), cursorSaiu: true };
+    },
+  };
+}
+
+/** Põe o cursor no lugar do colar, se ele saiu de lá, para o texto simples entrar ali. */
+function irAoLugar(editor: Editor, lugar: ReturnType<typeof lugarDoColar>) {
+  const { selecao, cursorSaiu } = lugar.ler();
+  if (cursorSaiu) editor.view.dispatch(editor.state.tr.setSelection(selecao).setMeta("addToHistory", false));
 }
 
 /** O mesmo, numa transação que já começou (o trecho colado refeito com as sugestões, 16f-2). */
@@ -353,7 +383,8 @@ export function colarNoEditor(
   const estado = editor.state;
   const naGrade = cursorNaGrade(estado);
   const jeito = jeitoDeColar({ ...o, naGrade });
-  if (jeito === "apud") return { tratado: false, pronto: Promise.resolve() };
+  // Numa linha só (o título de uma figura, um termo do glossário), blocos inteiros não cabem: entra o texto.
+  if (jeito === "apud" && (colagemComPecas(o.html) || !soUmaLinha(estado))) return { tratado: false, pronto: Promise.resolve() };
   if (jeito === "planilha") {
     const planilha = planilhaColada(o.texto, o.html);
     const tr = planilha && (naGrade ? colarNaGrade(estado, planilha) : tabelaDaPlanilha(estado, planilha));
@@ -367,17 +398,22 @@ export function colarNoEditor(
   if (jeito === "texto" || soUmaLinha(estado)) {
     // O Ctrl+Shift+V traz só o texto: se ele pode ter a marca de uma nota do Word, o HTML diz onde (R0d-2).
     if (!o.html.trim() && opcoes.lerHtml && ESPACO_ANTES_DA_PONTUACAO.test(o.texto)) {
+      const lugar = lugarDoColar(editor);
       const pronto = opcoes
         .lerHtml()
         .catch(() => "")
         .then((html) => {
-          if (!editor.isDestroyed) colarTexto(editor, o.texto, html);
-        });
+          if (editor.isDestroyed) return;
+          irAoLugar(editor, lugar);
+          colarTexto(editor, o.texto, html);
+        })
+        .finally(lugar.parar);
       return { tratado: true, pronto };
     }
     colarTexto(editor, o.texto, o.html);
     return { tratado: true, pronto: Promise.resolve() };
   }
+  const lugar = lugarDoColar(editor);
   const pronto = traduzirColado(o.html, opcoes.prepararImagem)
     .then((lido) => {
       if (editor.isDestroyed) return;
@@ -385,16 +421,20 @@ export function colarNoEditor(
       let trazido = lido;
       if (!lido.blocos.length) {
         // O HTML não trouxe texto (uma imagem que não veio, por exemplo): fica o texto simples, se houver.
+        irAoLugar(editor, lugar);
         colarTexto(editor, o.texto, o.html);
       } else {
-        trazido = reconhecerNoColado(lido, editor.state.selection, opcoes.contexto?.() ?? {});
+        const { selecao: sel, cursorSaiu } = lugar.ler();
+        const cursor = editor.state.selection;
+        trazido = reconhecerNoColado(lido, sel, opcoes.contexto?.() ?? {});
         const guardar = opcoes.imagens?.();
         for (const i of trazido.imagens) guardar?.adicionar(i);
-        const sel = editor.state.selection;
         const { de, ate } = regiaoDaSelecao(sel);
         const antes = editor.state.doc.slice(de, ate).content;
-        const tr = colarBlocos(editor.state, trazido.blocos);
+        const tr = colarBlocosNa(editor.state.tr.setSelection(sel), trazido.blocos);
         if (tr) {
+          // Quem já escreve noutro ponto continua lá.
+          if (cursorSaiu) tr.setSelection(cursor.map(tr.doc, tr.mapping));
           if (trazido.conferencia.sugestoes.length) {
             colagem = { id: ++ultimoId, trazido, antes, selecao: deslocar(sel.toJSON(), -de) };
             tr.setMeta(CHAVE_DO_COLADO, { id: colagem.id, de: tr.mapping.map(de, -1), ate: tr.mapping.map(ate, 1) });
@@ -408,7 +448,12 @@ export function colarNoEditor(
       const r = colagem && CHAVE_DO_COLADO.getState(editor.state);
       if (colagem && r?.id === colagem.id) colagem.depois = editor.state.doc.slice(r.de, r.ate).content;
     })
-    .catch(() => colarTexto(editor, o.texto, o.html));
+    .catch(() => {
+      if (editor.isDestroyed) return;
+      irAoLugar(editor, lugar);
+      colarTexto(editor, o.texto, o.html);
+    })
+    .finally(lugar.parar);
   return { tratado: true, pronto };
 }
 
@@ -485,6 +530,8 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
     addProseMirrorPlugins() {
       const editor = this.editor;
       let soTextoAte = 0;
+      // O código deste editor na cópia: diz se o que se cola saiu deste mesmo trabalho.
+      const daqui = Math.random().toString(36).slice(2);
       return [
         plugueDoColado(),
         new Plugin({
@@ -494,29 +541,55 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
               if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyV") soTextoAte = Date.now() + JANELA_DO_SO_TEXTO_MS;
               return false;
             },
-            handlePaste: (_view, event) => {
+            handlePaste: (view, event, slice) => {
               // Sem os dados (um `pasteHTML` de fora): o editor cola como está. O menu manda os dados (colarPeloMenu).
               if (!event.clipboardData) return false;
               const soTexto = Date.now() < soTextoAte;
               soTextoAte = 0;
               const html = event.clipboardData?.getData("text/html") ?? "";
               const texto = event.clipboardData?.getData("text/plain") ?? "";
-              return colarNoEditor(editor, { html, texto, soTexto }, { lerHtml: lerHtmlCopiado, ...opcoes }).tratado;
+              if (colarNoEditor(editor, { html, texto, soTexto }, { lerHtml: lerHtmlCopiado, ...opcoes }).tratado) return true;
+              // O que veio do próprio programa: o colar do editor, menos onde ele estragaria o lugar.
+              const tr = colarACopia(view.state, slice, soUmaLinha(view.state));
+              if (tr === "texto") colarTexto(editor, texto, html);
+              else if (tr) view.dispatch(tr.setMeta("paste", true).setMeta("uiEvent", "paste"));
+              return tr !== null;
             },
             // O colar do próprio Apud (o ProseMirror lê o HTML): antes de ler, as obras que as citações levam entram
             // neste trabalho (R6j, M-17), e os códigos que mudaram são trocados. O Ctrl+Shift+V não passa por aqui.
             transformPastedHTML: (html) => {
               if (Date.now() < soTextoAte) return html;
+              const nosso = semOQueEDoOutroTrabalho(html, daqui);
               const receber = opcoes.levarObras?.();
-              const levadas = receber ? obrasNoHtmlColado(html) : [];
-              return levadas.length ? trocarObrasNoHtml(html, receber!(levadas)) : html;
+              const levadas = receber ? obrasNoHtmlColado(nosso) : [];
+              return levadas.length ? trocarObrasNoHtml(nosso, receber!(levadas)) : nosso;
+            },
+            // A cópia leva a marca do programa, e a figura copiada, a imagem dela (R17b, copia-do-apud.ts).
+            clipboardSerializer: new EscritorDaCopia(editor.schema, daqui),
+            transformCopied: (slice) => {
+              const certo = acertarACopia(slice);
+              guardarImagensDaCopia(certo, opcoes.imagens?.());
+              return certo;
+            },
+            transformPasted: (slice) => {
+              trazerImagensDaCopia(slice, opcoes.imagens?.());
+              return slice;
             },
             // Texto arrastado de fora entra sem formatação.
-            handleDrop: (_view, event, _slice, moved) => {
+            // Ele cai onde a pessoa solta, e entra como texto: um "<" escrito é um "<" (R17b).
+            handleDrop: (view, event, _slice, moved) => {
               if (moved) return false;
               const partes = paragrafosColados(event.dataTransfer?.getData("text/plain") ?? "");
               if (partes.length === 0) return false;
-              editor.chain().focus().insertContent(partes.join(" ")).run();
+              const onde = view.posAtCoords({ left: event.clientX, top: event.clientY });
+              if (!onde) return true;
+              const tr = view.state.tr;
+              const $onde = tr.doc.resolve(onde.pos);
+              const la = Selection.findFrom($onde, 1, true) ?? Selection.findFrom($onde, -1, true);
+              if (!la) return true;
+              tr.setSelection(la);
+              view.dispatch(tr.replaceSelectionWith(view.state.schema.text(partes.join(" ")), true).scrollIntoView());
+              view.focus();
               return true;
             },
           },

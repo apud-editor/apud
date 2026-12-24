@@ -161,6 +161,16 @@ export function mudarIlustracao(state: EditorState, pos: number, parcial: Record
   return state.tr.setNodeMarkup(pos, undefined, { ...no.attrs, ...parcial });
 }
 
+/** Onde está a figura ou a tabela com este identificador, ou null. */
+export function ilustracaoComOId(doc: NoPM, id: string | null | undefined): number | null {
+  let achada: number | null = null;
+  if (id)
+    doc.forEach((no, pos) => {
+      if (achada === null && (no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA) && no.attrs.id === id) achada = pos;
+    });
+  return achada;
+}
+
 /** Apaga a figura ou tabela inteira. Se era o único bloco do texto, deixa um parágrafo vazio. */
 export function apagarIlustracao(state: EditorState, pos: number): Transaction | null {
   const no = state.doc.nodeAt(pos);

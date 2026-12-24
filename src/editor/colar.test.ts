@@ -13,6 +13,8 @@ import { aplicarNoColado, colarNoEditor, colarPeloMenu, jeitoDeColar, lerImagemD
 import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Referencia } from "../documento/modelo";
 import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
+import { ilustracaoComOId } from "./ilustracoes";
+import { seguirOBloco } from "./lugar-que-segue";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { ImagemDeFora } from "../trazer/texto/forma";
@@ -386,5 +388,78 @@ describe("colar só o texto de um trecho do Word com nota (R0d-2, item 16 do rot
     await colarNoEditor(editor, { html: comNota, texto: "Texto com uma nota . Linha um", soTexto: true }).pronto;
     expect(blocosDoEditor(editor.getJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "Texto com uma nota. Linha um" }] }]);
     editor.destroy();
+  });
+});
+
+describe("o lugar do que entra (R17b)", () => {
+  let editor: Editor;
+  afterEach(() => editor?.destroy());
+  const par = (t: string): Bloco => ({ tipo: "paragrafo", trechos: t ? [{ texto: t }] : [] });
+  const abrir = (blocos: Bloco[]) => (editor = new Editor({ element: document.body.appendChild(document.createElement("div")), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) }));
+  const textos = () => blocosDoEditor(editor.getJSON()).map((b) => ("trechos" in b ? b.trechos.map((t) => ("texto" in t ? t.texto : "")).join("") : b.tipo));
+
+  it("nº 20: o que demora a ficar pronto entra onde se colou, e quem escreve noutro ponto continua lá", async () => {
+    abrir([par("Aqui vai."), par("E aqui se escreve.")]);
+    editor.commands.setTextSelection(6);
+    const { pronto } = colarNoEditor(editor, { html: "<p>um <b>forte</b> </p>", texto: "", soTexto: false });
+    // Enquanto isso, a pessoa escreve no começo do texto e vai para o fim.
+    editor.commands.insertContentAt(1, "Bem. ");
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    editor.commands.insertContent(" Já");
+    await pronto;
+    expect(textos()[0]).toMatch(/^Bem\. Aqui um forte ?vai\.$/);
+    expect(textos()[1]).toBe("E aqui se escreve. Já");
+    editor.commands.insertContent("!");
+    expect(textos()[1]).toBe("E aqui se escreve. Já!");
+  });
+
+  it("nº 20: continuar escrevendo no mesmo ponto deixa o colado antes do que se escreveu depois", async () => {
+    abrir([par("Aqui ")]);
+    editor.commands.setTextSelection(6);
+    const { pronto } = colarNoEditor(editor, { html: "<p>colado</p>", texto: "", soTexto: false });
+    editor.commands.insertContent(" depois");
+    await pronto;
+    expect(textos()).toEqual(["Aqui colado depois"]);
+  });
+
+  it("nº 20: colar por cima de uma palavra e continuar digitando não parte o que se digita", async () => {
+    abrir([par("abc velho fim")]);
+    editor.commands.setTextSelection({ from: 5, to: 10 });
+    const { pronto } = colarNoEditor(editor, { html: "<p>COLADO</p>", texto: "", soTexto: false });
+    for (const l of "casa") editor.view.dispatch(editor.state.tr.insertText(l));
+    await pronto;
+    expect(textos()).toEqual(["abc COLADOcasa fim"]);
+  });
+
+  it("nº 19: o texto arrastado de outro programa cai onde se solta, com os sinais de menor e maior, sem apagar o selecionado", () => {
+    abrir([par("Selecionado."), par("Solta aqui.")]);
+    editor.commands.setTextSelection({ from: 1, to: 13 });
+    const alvo = editor.state.doc.child(0).nodeSize + 1 + "Solta ".length;
+    editor.view.posAtCoords = () => ({ pos: alvo, inside: -1 });
+    const evento = new Event("drop", { bubbles: true, cancelable: true });
+    Object.assign(evento, { clientX: 5, clientY: 5 });
+    Object.defineProperty(evento, "dataTransfer", { value: { getData: (t: string) => (t === "text/plain" ? "se a <b e c> d, " : ""), types: ["text/plain"], files: [] } });
+    editor.view.dom.dispatchEvent(evento);
+    expect(textos()).toEqual(["Selecionado.", "Solta se a <b e c> d,aqui."]);
+  });
+
+  it("nº 33: a figura é achada mesmo com o texto andando; apagada, o lugar dela não vale mais", () => {
+    const figura = { tipo: "figura", id: "il-aaaaaaaa", imagem: "x1", titulo: [{ texto: "Um" }], fonte: [] } as unknown as Bloco;
+    abrir([par("Antes."), figura, { ...figura, id: "il-bbbbbbbb" } as Bloco, par("Fim.")]);
+    const pos = editor.state.doc.child(0).nodeSize;
+    const lugar = seguirOBloco(editor, pos);
+    editor.commands.insertContentAt(1, "Mais texto. ");
+    editor.commands.insertContentAt(0, { type: "paragraph", content: [{ type: "text", text: "Novo." }] });
+    expect(editor.state.doc.nodeAt(lugar.ler()!)?.attrs.id).toBe("il-aaaaaaaa");
+    // Encostado nela, um bloco novo antes, e uma mudança nela mesma.
+    editor.view.dispatch(editor.state.tr.insert(lugar.ler()!, editor.schema.nodes.paragraph.create()));
+    editor.view.dispatch(editor.state.tr.setNodeMarkup(lugar.ler()!, undefined, { ...editor.state.doc.nodeAt(lugar.ler()!)!.attrs, largura: 50 }));
+    expect(editor.state.doc.nodeAt(lugar.ler()!)?.attrs).toMatchObject({ id: "il-aaaaaaaa", largura: 50 });
+    const agora = lugar.ler()!;
+    editor.view.dispatch(editor.state.tr.delete(agora, agora + editor.state.doc.nodeAt(agora)!.nodeSize));
+    expect(lugar.ler()).toBeNull();
+    lugar.parar();
+    expect(ilustracaoComOId(editor.state.doc, "il-aaaaaaaa")).toBeNull();
+    expect(editor.state.doc.nodeAt(ilustracaoComOId(editor.state.doc, "il-bbbbbbbb")!)?.attrs.id).toBe("il-bbbbbbbb");
   });
 });

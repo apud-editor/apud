@@ -17,10 +17,11 @@
 
 import { Extension } from "@tiptap/core";
 import type { Node as NoDoPM, Schema } from "@tiptap/pm/model";
-import { closeHistory, history, redoDepth, redoNoScroll, undoDepth, undoNoScroll } from "@tiptap/pm/history";
+import { closeHistory, redoDepth, undoDepth } from "@tiptap/pm/history";
 import { PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Step, StepMap, StepResult } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
+import { historicoFirme, voltar } from "./historico-firme";
 
 /** Um grupo de passos que podem deixar de valer juntos (no Editor de modelo, "Salvar" zera as regras). */
 export interface GeracaoDosPassos {
@@ -103,13 +104,7 @@ const soPassosDoApud = (tr: Transaction) => tr.steps.length > 0 && tr.steps.ever
 const soPassosZerados = (tr: Transaction) => soPassosDoApud(tr) && passosDoApud(tr).every((p) => !p.geracao.valida);
 
 /** O que o próximo Ctrl+Z (ou Ctrl+Y) faria, sem fazer. */
-function espiar(state: EditorState, refazer: boolean): Transaction | null {
-  let tr: Transaction | null = null;
-  (refazer ? redoNoScroll : undoNoScroll)(state, (t) => {
-    tr = t;
-  });
-  return tr;
-}
+const espiar = (state: EditorState, refazer: boolean): Transaction | null => voltar(state, refazer ? "refazer" : "desfazer", true);
 
 /** Acerta a transação do histórico antes de despachar: só a configuração não mexe no cursor nem na rolagem. */
 function preparar(tr: Transaction, state: EditorState, refazer: boolean): Transaction {
@@ -252,7 +247,7 @@ export function oTopoEPassoDoApud(state: EditorState): boolean {
 }
 
 /**
- * O histórico do editor (no lugar do `undoRedo` do StarterKit): o mesmo do ProseMirror, com o Ctrl+Z e o Ctrl+Y daqui.
+ * O histórico do editor (no lugar do `undoRedo` do StarterKit): o do ProseMirror, com os acertos de historico-firme.ts, com o Ctrl+Z e o Ctrl+Y daqui.
  * Fica com prioridade alta para o atalho ser este, e não um de fábrica.
  */
 export const HistoricoUnico = Extension.create<{ depth: number; newGroupDelay: number }>({
@@ -262,7 +257,7 @@ export const HistoricoUnico = Extension.create<{ depth: number; newGroupDelay: n
     return { depth: 100, newGroupDelay: 500 };
   },
   addProseMirrorPlugins() {
-    return [history(this.options)];
+    return [historicoFirme(this.options)];
   },
   addKeyboardShortcuts() {
     const d = () => desfazer(this.editor.view);

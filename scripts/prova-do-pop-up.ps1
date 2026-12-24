@@ -105,7 +105,8 @@ public static class Prova {
     Agir(acao);
     var t = Stopwatch.StartNew(); double ultimo = 0;
     Thread.Sleep(40);
-    for (int i = 0; i < 4; i += 2) { SetCursorPos(l[i], l[i + 1]); Thread.Sleep(5); ultimo = t.Elapsed.TotalMilliseconds; Clicar(); }
+    // O programa vê o mouse sair do cartão em até 8 ms (VIGIAR, em recorte.rs), e mão nenhuma sai e clica antes disso: a prova também não.
+    for (int i = 0; i < 4; i += 2) { SetCursorPos(l[i], l[i + 1]); Thread.Sleep(16); ultimo = t.Elapsed.TotalMilliseconds; Clicar(); }
     Thread.Sleep(120);
     return "[" + cliques + "," + N(ultimo) + "]";
   }

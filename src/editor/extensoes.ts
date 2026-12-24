@@ -34,10 +34,13 @@ import {
   MARCA_DO_TERMO,
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DO_TITULO_DA_ILUSTRACAO,
+  NO_DA_FIGURA,
+  NO_DA_TABELA,
   NOS_COM_EXCECOES,
+  elementoDoNo,
   elementoDoNoDoEditor,
 } from "../documento/tiptap";
-import type { Citacao, Referencia } from "../documento/modelo";
+import type { Citacao, ListaDeReferencias, Referencia, ReferenciaAMao } from "../documento/modelo";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
@@ -51,6 +54,8 @@ import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer
 import { citacaoSelecionada } from "./citar";
 import { colarDoApud, type ColagemComSugestoes } from "./colar";
 import { atributoDasObras, citacaoColada, listaNoHtml, obrasQueVaoJunto, pedacosNoHtml, pedacosQueSaem, textoQueSai } from "./copiar-e-colar";
+import { conferirMudancasDaLista } from "../arquivos/formato";
+import { atributoNaCopia, excecoesNaCopia, htmlDasExcecoes, simNaoNaCopia } from "./copia-do-apud";
 import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
@@ -369,15 +374,15 @@ const PaginaEmBrancoNoEditor = Node.create({
   draggable: false,
   addAttributes() {
     return {
-      contar: { default: true, parseHTML: () => true, renderHTML: () => ({}) },
-      mostrarNumero: { default: false, parseHTML: () => false, renderHTML: () => ({}) },
+      contar: simNaoNaCopia("contar", true),
+      mostrarNumero: simNaoNaCopia("mostrarNumero"),
     };
   },
   parseHTML() {
     return [{ tag: "div[data-pagina-em-branco]" }];
   },
-  renderHTML() {
-    return ["div", { "data-pagina-em-branco": "", class: "quebra", contenteditable: "false" }, ["span", {}, "Página em branco"]];
+  renderHTML({ HTMLAttributes }) {
+    return ["div", { ...HTMLAttributes, "data-pagina-em-branco": "", class: "quebra", contenteditable: "false" }, ["span", {}, "Página em branco"]];
   },
 });
 
@@ -494,7 +499,7 @@ export class AparenciaDaNorma extends EventTarget {
  * voltar do arquivo sem se perder (documento/tiptap.ts). A tela (mostrar a
  * referência montada, escolher a obra, "também na lista", escrever à mão) é da 5f-3b.
  */
-function referenciaDaObraNoEditor(listas: ListasNoTexto) {
+function referenciaDaObraNoEditor(listas: ListasNoTexto, citacoes: CitacoesNoTexto) {
   return Node.create({
     name: NO_DA_REFERENCIA_DA_OBRA,
     group: "block",
@@ -503,13 +508,19 @@ function referenciaDaObraNoEditor(listas: ListasNoTexto) {
     draggable: false,
     addAttributes() {
       return {
-        obra: { default: null, parseHTML: (el) => el.getAttribute("data-obra"), renderHTML: (a) => (a.obra ? { "data-obra": a.obra } : {}) },
-        naLista: { default: false, parseHTML: () => false, renderHTML: () => ({}) },
-        aMao: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
+        obra: {
+          default: null,
+          parseHTML: (el) => el.getAttribute("data-obra"),
+          // A obra vai junto, como na citação (R6j): colado em outro trabalho, o bloco não fica sem ela.
+          renderHTML: (a) => (a.obra ? { "data-obra": a.obra, ...atributoDasObras(citacoes.obrasDoTrabalho() ? citacoes.referencias().filter((r) => r.id === a.obra) : []) } : {}),
+        },
+        naLista: simNaoNaCopia("naLista"),
+        aMao: atributoNaCopia<ReferenciaAMao | null>("aMao", null, (v) => conferirMudancasDaLista({ aMao: { obra: v } })?.aMao?.obra),
       };
     },
     parseHTML() {
-      return [{ tag: "div[data-referencia-da-obra]" }];
+      // Sem a obra neste trabalho, o bloco não entra (como a citação).
+      return [{ tag: "div[data-referencia-da-obra]", getAttrs: (el) => (citacoes.obrasDoTrabalho()?.has(el.getAttribute("data-obra") ?? "") === false ? false : null) }];
     },
     renderHTML({ HTMLAttributes }) {
       return ["div", { ...HTMLAttributes, "data-referencia-da-obra": "", class: "referencia-da-obra", contenteditable: "false" }, "Referência da obra"];
@@ -565,17 +576,17 @@ function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma, listas: ListasN
     // bloco (documento/tiptap.ts). As telas de escrever e mover são da 5d-2.
     addAttributes() {
       return {
-        aMao: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
-        movidas: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
+        aMao: atributoNaCopia<ListaDeReferencias["aMao"] | null>("aMao", null, (v) => conferirMudancasDaLista({ aMao: v })?.aMao),
+        movidas: atributoNaCopia<ListaDeReferencias["movidas"] | null>("movidas", null, (v) => conferirMudancasDaLista({ movidas: v })?.movidas),
       };
     },
     parseHTML() {
       return [{ tag: "div[data-lista-de-referencias]" }];
     },
     // Ao copiar, as referências vão escritas, como o bloco as mostra (R0c-1, A-D4); colada de volta no Apud, é o bloco.
-    renderHTML({ node }) {
+    renderHTML({ node, HTMLAttributes }) {
       const titulo = listas.pronta?.tituloDasConsultadas ?? "";
-      return ["div", { "data-lista-de-referencias": "", class: "lista-referencias" }, ...listaNoHtml(listas.doNo(node), node.attrs, aparencia.rotuloDasReferencias, titulo)];
+      return ["div", { ...HTMLAttributes, "data-lista-de-referencias": "", class: "lista-referencias" }, ...listaNoHtml(listas.doNo(node), node.attrs, aparencia.rotuloDasReferencias, titulo)];
     },
     addNodeView() {
       return ({ node, getPos }) => {
@@ -823,25 +834,26 @@ export function citacaoNoEditor(
  *   - Trocar o tipo do bloco (parágrafo para título, Título 1 para Título 2)
  *     deixa só as exceções que o elemento novo aceita: um parágrafo com outra
  *     entrelinha vira um título sem ela.
- *   - O texto colado não traz exceções.
+ *   - O texto colado não traz exceções. A figura e a tabela copiadas inteiras trazem as delas (R17b).
  * O bloco com exceção leva data-excecao, para a tela marcar.
  */
 export const ExcecoesDoBloco = Extension.create({
   name: "excecoesDoBloco",
   addGlobalAttributes() {
-    return [
-      {
-        types: [...NOS_COM_EXCECOES],
+    return NOS_COM_EXCECOES.map((tipo) => {
+      const inteiro = tipo === NO_DA_FIGURA || tipo === NO_DA_TABELA;
+      return {
+        types: [tipo],
         attributes: {
           excecoes: {
             default: null,
             keepOnSplit: false,
-            parseHTML: () => null,
-            renderHTML: (attrs) => (attrs.excecoes ? { "data-excecao": "" } : {}),
+            parseHTML: (el) => (inteiro ? excecoesNaCopia(el, elementoDoNo(tipo, el.getAttribute("data-especie"))!) : null),
+            renderHTML: (attrs) => (attrs.excecoes ? { "data-excecao": "", ...(inteiro ? htmlDasExcecoes(attrs.excecoes) : {}) } : {}),
           },
         },
-      },
-    ];
+      };
+    });
   },
   addProseMirrorPlugins() {
     return [new Plugin({ key: new PluginKey("excecoesQueValem"), appendTransaction: (trs, _antes, estado) => limparExcecoes(trs, estado) })];
@@ -1020,7 +1032,7 @@ export function extensoesDoApud(
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao(), listas.referenciaDaNota),
     listaDeReferenciasNoEditor(aparencia, listas),
-    referenciaDaObraNoEditor(listas),
+    referenciaDaObraNoEditor(listas, citacoes),
     PaginaEmBrancoNoEditor,
     IndiceNoEditor,
     TermoDoIndiceNoEditor,
