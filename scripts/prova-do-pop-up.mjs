@@ -207,7 +207,8 @@ async function prova() {
     await espera(5500);
   }
 
-  await olhar("1-escolher-a-obra", await clicarEm(botao("Página nova")));
+  // Tudo troca, até o nome: por um quadro, só a colmeia e os três ícones estão inteiros.
+  await olhar("1-escolher-a-obra", await clicarEm(botao("Página nova")), { vazio: 20 });
   await caminho("baixo-direita");
   await pedir("mouse", 100, 100);
   await espera(4500);

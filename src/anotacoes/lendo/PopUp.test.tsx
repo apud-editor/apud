@@ -282,6 +282,64 @@ describe("voltar atrás e falhar", () => {
     await c.clicar("Salvar");
     expect(ultima(c, "p-artigo")).toBe("→ “Um trecho”");
   });
+  it("“Desfazer” a primeira de uma página nova volta à página nova, com o que estava escrito; salva de novo, nasce outra", async () => {
+    const c = await cena({ alvo: { tipo: "nova" } });
+    const antes = c.loja.atual()!.size;
+    await c.colar("Um trecho");
+    await c.clicar("Salvar");
+    expect(c.loja.atual()!.size).toBe(antes + 1);
+    await passar(DESFAZER_ESPERA_MS);
+    await c.clicar("Desfazer");
+    expect([c.loja.atual()!.size, c.achar(".al-nome")!.textContent, c.editor().getText()]).toEqual([antes, PAGINA_NOVA.nome, "Um trecho"]);
+    await c.clicar("Salvar");
+    expect(c.loja.atual()!.size).toBe(antes + 1);
+    expect(localStorage.getItem("apud:anotar-lendo:rascunhos")).toBe("[]");
+  });
+  it("aberto no meio do “Desfazer” de uma página nova, também volta com o que estava escrito", async () => {
+    const c = await cena({ alvo: { tipo: "nova" } });
+    await c.colar("Um trecho");
+    await c.clicar("Salvar");
+    await passar(DESFAZER_ESPERA_MS);
+    c.segurar.nomes = ["desfazer"];
+    await c.clicar("Desfazer");
+    await c.clicar(/Anotar de novo$/);
+    await c.soltar();
+    expect([c.achar(".al-nome")!.textContent, c.editor().getText()]).toEqual([PAGINA_NOVA.nome, "Um trecho"]);
+  });
+  it("quem foi a outra obra no meio do “Desfazer” não leva a anotação para lá: ela espera onde estava", async () => {
+    const c = await cena();
+    await c.colar("Da IEU");
+    await c.clicar("Salvar");
+    await passar(DESFAZER_ESPERA_MS);
+    c.segurar.nomes = ["desfazer"];
+    await c.clicar("Desfazer");
+    await c.clicar(/Anotar de novo$/);
+    await c.clicar("IEU. Trocar de obra");
+    await c.clicar(/^Castro/);
+    await c.soltar();
+    expect([c.achar(".al-nome")!.textContent, c.editor().getText()]).toEqual([expect.stringMatching(/^Castro/), ""]);
+    await c.clicar(/^Castro.*Trocar de obra$/);
+    await c.clicar(/^IEU \(2024\)/);
+    expect(c.editor().getText()).toBe("Da IEU");
+  });
+  it("“Desfazer” a segunda de uma página nova continua na página que nasceu", async () => {
+    const c = await cena({ alvo: { tipo: "nova" } });
+    const antes = c.loja.atual()!.size;
+    await c.colar("Um");
+    c.segurar.nomes = ["salvar"];
+    await c.clicar("Salvar");
+    await c.clicar(/Anotar de novo$/);
+    await c.escrever("Trecho ou anotação", "Dois");
+    await c.clicar("Salvar");
+    await c.soltar();
+    await passar(DESFAZER_ESPERA_MS);
+    await c.clicar("Desfazer");
+    expect(c.editor().getText()).toBe("Dois");
+    await c.clicar("Salvar");
+    expect(c.loja.atual()!.size).toBe(antes + 1);
+    const nova = [...c.loja.atual()!.values()].find((p) => JSON.stringify(p.blocos).includes("Dois"))!;
+    expect(dizem(c.loja, nova.codigo)).toEqual(["“Um”", "Dois"]);
+  });
   it("com o movimento ligado, “Desfazer” só aceita depois do pouso da abelha", async () => {
     document.documentElement.dataset.movimento = "normal";
     const c = await cena();

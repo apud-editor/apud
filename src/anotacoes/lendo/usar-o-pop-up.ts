@@ -377,20 +377,36 @@ export function useOPopUp(canal: Canal, prazo?: number) {
       async desfazer() {
         const { aviso, alvo } = agora.current;
         if (!aviso || !alvo || aviso.tipo === "salvando") return;
-        const voltar = () => {
+        const voltar = (alvo: AlvoDoPopUp) => {
           const { mandado: _m, mexido: _x, falhou: _f, ...resto } = aviso.rascunho;
           const r: Rascunho = { ...resto, alvo, codigo: novoCodigo("a") };
           guardarRascunho(r);
           // Já se escreve outra: a que voltou espera a vez dela como "não salva".
           if (agora.current.aberto && temAlgo(agora.current.r)) return guardarRascunho(agora.current.r);
+          // Já se foi anotar noutro lugar: ela espera no dela.
+          const la = agora.current.alvo;
+          if (la && chaveDoAlvo(la) !== chaveDoAlvo(alvo)) return;
           foco.current = "campo";
           mudar({ r, tambem: aviso.tambem, aviso: null, aberto: true, vendo: "anotacao", erro: null });
           void buscarAFicha();
         };
-        if (aviso.tipo === "descartada") return voltar();
+        if (aviso.tipo === "descartada") return voltar(alvo);
         const resposta = await perguntar("desfazer", { codigo: aviso.rascunho.codigo }).catch((e) => ({ ok: false, motivo: motivo(e) }));
+        // A página que nasceu com ela saiu junto: volta-se a escrever numa página nova.
+        const nasceuDaNova = resposta.ok && alvo.tipo === "pagina" && aviso.rascunho.alvo?.tipo === "nova";
+        const saiu = nasceuDaNova && (await perguntar("ficha", { alvo }).catch(() => undefined)) === null;
         if (agora.current.aviso !== aviso && agora.current.aviso) return;
-        if (resposta.ok) voltar();
+        if (saiu) {
+          const nova = { tipo: "nova" } as const;
+          daNova.current = { nasce: null };
+          // Se já se abriu outra coisa, fica o que está aberto; se nada está, a página que saiu não é mais lugar.
+          const la = agora.current.alvo;
+          if (!la || chaveDoAlvo(la) === chaveDoAlvo(alvo)) {
+            guardarUltimoAlvo(nova);
+            mudar({ alvo: nova, r: { ...agora.current.r, alvo: nova } });
+          }
+          voltar(nova);
+        } else if (resposta.ok) voltar(alvo);
         else mudar({ aberto: true, aviso: null, erro: "Não consegui desfazer: a anotação continua na página." });
       },
       fimDoAviso: () => mudar({ aviso: null }),
