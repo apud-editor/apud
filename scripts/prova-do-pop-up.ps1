@@ -113,6 +113,7 @@ public static class Prova {
       case "pular": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); return "1";
       case "clicar": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); Thread.Sleep(int.Parse(p[3])); Clicar(); Thread.Sleep(120); return cliques.ToString();
       case "apertar": Botao(true); return "1";
+      case "pegar": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); Thread.Sleep(20); Botao(true); return "1";
       case "cliques": return cliques.ToString();
       case "leitor": leitor.Invoke(new Action(() => leitor.Activate())); Thread.Sleep(100); return "1";
       case "frente": { var s = new StringBuilder(200); GetWindowText(GetForegroundWindow(), s, 200); return "\"" + s + "\""; }

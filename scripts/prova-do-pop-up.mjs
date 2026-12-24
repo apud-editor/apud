@@ -157,7 +157,9 @@ async function prova() {
       const largo = Math.round(360 * (await popUp("devicePixelRatio")));
       const x = direita ? c.x + c.l - largo : c.x;
       const y = canto.includes("baixo") ? c.y + c.a - 16 : c.y + 16;
-      const lados = [x - 4, y, x + largo + 3, y].map(Math.round);
+      // Encostado na borda da tela, daquele lado não há nada: o clique vai embaixo ou em cima.
+      const ladoOuPe = (la) => (la >= 0 && la < LARGURA ? [la, y] : [x + largo / 2, canto.includes("baixo") ? c.y + c.a + 3 : c.y - 4]);
+      const lados = [...ladoOuPe(x - 4), ...ladoOuPe(x + largo + 3)].map(Math.round);
       // Parado em cima da pastilha, o mouse já a abriria: ali, chegar e clicar são uma coisa só.
       const acao = nome === "abrir" ? ["ir", ...(await na(seletor)).meio] : await clicarEm(seletor);
       const antes = await pedir("cliques");
@@ -224,8 +226,8 @@ async function prova() {
   for (const [canto, fx, fy] of [["alto-esquerda", 0.1, 0.15], ["alto-direita", 0.9, 0.15], ["baixo-esquerda", 0.1, 0.9], ["baixo-direita", 0.9, 0.85]]) {
     for (const aberto of [true, false]) {
       const de = await caixa();
-      await pedir("mouse", de.x + 60, de.y + 16);
       if (aberto) {
+        await pedir("mouse", de.x + 60, de.y + 16);
         await espera(700);
         const alto = await na(".al-alto__resto");
         await pedir("mouse", ...alto.meio);
@@ -234,7 +236,9 @@ async function prova() {
       const [x0, y0] = aberto ? (await na(".al-alto__resto")).meio : [de.x + 60, de.y + 16];
       // Aberto, ele vai primeiro para o lado oposto: é o que gasta a folga da janela.
       const [x1, y1] = aberto ? [LARGURA * (1 - fx), ALTURA * (1 - fy)] : [LARGURA * fx, ALTURA * fy];
-      await pedir("apertar");
+      // Chegar na pastilha e apertar é uma coisa só: parado em cima dela, o mouse a abriria, e quem se arrasta seria o cartão.
+      if (aberto) await pedir("apertar");
+      else await pedir("pegar", x0, y0);
       for (let i = 1; i <= 20; i++) {
         await pedir("mouse", Math.round(x0 + ((x1 - x0) * i) / 20), Math.round(y0 + ((y1 - y0) * i) / 20));
         await espera(16);
