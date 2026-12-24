@@ -162,6 +162,9 @@ async function prova() {
   await pedir("esconder-leitor");
   const edge = spawn(process.env.EDGE, ["--kiosk", process.env.PDF, "--edge-kiosk-type=fullscreen", "--no-first-run", `--user-data-dir=${process.env.RUNNER_TEMP}\\edge`], { stdio: "ignore" });
   await espera(9000);
+  // A janela preta do servidor sai da frente: o clique traz o PDF, que cobre a tela inteira.
+  await pedir("clicar", 1700, 700, 100);
+  await espera(1500);
   await pedir("foto", join(FOTOS, "pdf-1.png"));
   const c = await caixa();
   const oCartao = await pedir("de-quem", c.x + 60, c.y + 20);

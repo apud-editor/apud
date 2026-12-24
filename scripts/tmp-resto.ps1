@@ -105,7 +105,7 @@ public static class Prova {
   [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
   static IntPtr Principal() {
     IntPtr achada = IntPtr.Zero; var ps = Process.GetProcessesByName("apud"); if (ps.Length == 0) return achada; uint meu = (uint)ps[0].Id;
-    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); var s = new StringBuilder(200); GetWindowText(h, s, 200); if (p == meu && IsWindowVisible(h) && s.Length > 0 && s.ToString() != "Anotar lendo") { achada = h; return false; } return true; }, IntPtr.Zero);
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); var s = new StringBuilder(200); GetWindowText(h, s, 200); if (p == meu && IsWindowVisible(h) && s.ToString() == "Apud Editor") { achada = h; return false; } return true; }, IntPtr.Zero);
     return achada;
   }
   static string Titulo(IntPtr h) { var s = new StringBuilder(300); GetWindowText(h, s, 300); return "\"" + s.ToString().Replace("\\", "/").Replace("\"", "'") + "\""; }
@@ -127,7 +127,7 @@ public static class Prova {
       case "apertar": Botao(true); return "1";
       case "cliques": return cliques.ToString();
       case "leitor": leitor.Invoke(new Action(() => leitor.Activate())); Thread.Sleep(100); return "1";
-      case "frente": { var s = new StringBuilder(200); GetWindowText(GetForegroundWindow(), s, 200); return "\"" + s + "\""; }
+      case "frente": return Titulo(GetForegroundWindow());
       case "copiar": leitor.Invoke(new Action(() => Clipboard.SetText(linha.Substring(7)))); return "1";
       case "janela": { RECT r, g; var h = FindWindow(null, "Anotar lendo"); if (h == IntPtr.Zero || !GetWindowRect(h, out r)) return "null"; GetWindowRgnBox(h, out g);
         return "[" + r.Left + "," + r.Top + "," + r.Right + "," + r.Bottom + "," + g.Left + "," + g.Top + "," + g.Right + "," + g.Bottom + "]"; }
