@@ -1012,7 +1012,7 @@ export function extensoesDoApud(
           case "heading":
             return titulos.numera(node.attrs.level) ? "Título (o número entra sozinho)" : "Título. Para numerar, escreva o número antes: 1.1 Contexto";
           case NO_DO_TITULO_DA_ILUSTRACAO:
-            return "Título (o número, como “Figura 1”, entra sozinho)";
+            return "Título";
           case NO_DA_FONTE_DA_ILUSTRACAO:
             return "Fonte: de onde vem (ou marque “Elaborado pelo próprio autor”)";
           case NO_DA_NOTA_DA_ILUSTRACAO:

@@ -87,6 +87,18 @@
   line-height: var(--texto-fonte-linha);
   color: var(--texto-2);
 }
+/* O número posto pelo modelo, antes do título (R18c), como o dos títulos: não é texto. Com o título vazio, a dica
+   "Título" vem depois dele, sem ocupar lugar, para o cursor ficar no começo dela. */
+.texto .ilustracao-numero {
+  color: var(--texto-2);
+  font-weight: 400;
+  user-select: none;
+}
+.texto .titulo-da-ilustracao[data-vazio] > .ilustracao-numero::after {
+  content: "Título";
+  position: absolute;
+  pointer-events: none;
+}
 /* A legenda (o título da ilustração): a letra da tabela, em negrito. */
 .texto .titulo-da-ilustracao {
   min-height: 1.45em;

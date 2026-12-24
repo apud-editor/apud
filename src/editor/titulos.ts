@@ -23,7 +23,10 @@ import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../document
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { parteDeCadaBloco } from "../documento/partes";
-import { NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO, NO_DO_INDICE, NO_DO_TITULO_DA_ILUSTRACAO } from "../documento/tiptap";
+import { formaDasIlustracoes } from "../forma/ilustracoes";
+import { numerarIlustracoes } from "../modelos/ilustracoes";
+import { ilustracoesDoEditor } from "./partes";
 import { paginasNovasDasPartes, partesDoEditor, rotuloDaParte, tirarPaginaNova } from "./partes-na-tela";
 
 /**
@@ -249,7 +252,44 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
       ),
     );
   }
+  marcas.push(...numerosDasIlustracoes(estado.doc, modelo));
   return DecorationSet.create(estado.doc, marcas);
+}
+
+/** O começo do título de cada figura e tabela: "Figura 3.1 – " (com o título na linha de baixo do número, como na APA, "Figura 1 "). */
+export function rotulosNoTitulo(doc: NoPM, modelo: ModeloResolvido): { pos: number; texto: string; vazio: boolean }[] {
+  // A posição do título de cada figura e tabela, na ordem do texto: a mesma dos números.
+  const titulos: { pos: number; vazio: boolean }[] = [];
+  doc.forEach((no, pos) => {
+    if (no.type.name !== NO_DA_FIGURA && no.type.name !== NO_DA_TABELA) return;
+    no.forEach((filho, dentro) => {
+      if (filho.type.name === NO_DO_TITULO_DA_ILUSTRACAO) titulos.push({ pos: pos + 1 + dentro, vazio: filho.content.size === 0 });
+    });
+  });
+  if (!titulos.length) return [];
+  const forma = formaDasIlustracoes(modelo);
+  const sep = forma.tituloNaLinhaDeBaixo ? " " : forma.separador;
+  return numerarIlustracoes(ilustracoesDoEditor(doc), modelo).map((n, i) => ({ ...titulos[i], texto: `${n.rotulo} ${n.numeroEscrito}${sep}` }));
+}
+
+/** O número de cada figura e tabela antes do título (R18c): não é texto, como o número dos títulos. */
+function numerosDasIlustracoes(doc: NoPM, modelo: ModeloResolvido): Decoration[] {
+  return rotulosNoTitulo(doc, modelo).flatMap((r) => {
+    const widget = Decoration.widget(
+      r.pos + 1,
+      () => {
+        const n = document.createElement("span");
+        n.className = "ilustracao-numero";
+        n.contentEditable = "false";
+        n.textContent = r.texto;
+        n.setAttribute("data-dica", "Número posto pelo modelo");
+        return n;
+      },
+      { side: -1, key: `ilustracao-${r.texto}`, ignoreSelection: true },
+    );
+    // Com o título vazio, a dica "Título" vai depois do número (tabela-e-figura.css).
+    return r.vazio ? [widget, Decoration.node(r.pos, doc.nodeAt(r.pos)!.nodeSize + r.pos, { "data-vazio": "" })] : [widget];
+  });
 }
 
 /** A extensão: desenha as marcas e cuida do Delete na linha "Página nova". */
