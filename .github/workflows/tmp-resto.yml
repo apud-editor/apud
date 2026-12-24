@@ -1,0 +1,30 @@
+name: tmp resto
+on:
+  push:
+    branches: [claude/project-thread-6bwd5e]
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Prova
+        shell: bash
+        run: |
+          curl -sSfL -o instalador.exe https://github.com/apud-editor/apud/releases/download/teste-653/Apud-Editor-instalador.exe
+          ./instalador.exe //S
+          export EDGE="C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+          node -e 'require("fs").writeFileSync("texto.html","<body style=\"font:20px serif\">"+Array.from({length:300},(_,i)=>"<p>Linha "+(i+1)+" de um texto de teste, sem nada de ninguem.</p>").join(""))'
+          "$EDGE" --headless --no-first-run --user-data-dir="$RUNNER_TEMP\\e0" --print-to-pdf="$(pwd -W)/texto.pdf" "file:///$(pwd -W)/texto.html"
+          sleep 5; ls -la texto.pdf
+          export PDF="file:///$(pwd -W)/texto.pdf"
+          node scripts/tmp-resto.mjs "$LOCALAPPDATA/Apud Editor/apud.exe" fotos
+      - name: Fotos
+        if: always()
+        shell: bash
+        run: pip install -q pillow && python scripts/tmp-ver.py fotos
