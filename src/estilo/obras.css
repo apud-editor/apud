@@ -339,23 +339,18 @@ button.ob-anotacoes:hover {
 }
 
 /* ── A ficha da obra: no painel à direita ou embaixo da linha ────────────── */
+/* O painel abre e fecha como as gavetas do editor (GavetaDaMoldura.tsx), e a tabela anda junto (R18b). A linha que o separa
+   dela é a dele, e não a da gaveta: assim ela também aparece enquanto ele fecha. */
+.ob-tela > .md-gaveta[data-lado="direita"][data-aberta] {
+  border: 0;
+}
 .ob-painel {
   box-sizing: border-box;
-  flex: none;
-  width: 460px;
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 36px var(--esp-24) var(--esp-24);
   border-left: 1px solid var(--linha);
-  background: var(--superficie);
-}
-@keyframes ob-entra {
-  from {
-    transform: translateX(100%);
-  }
-}
-:where(html:not([data-movimento="reduzido"])) .ob-painel {
-  animation: ob-entra 0.2s var(--curva);
 }
 .ob-ficha {
   display: flex;
@@ -1849,8 +1844,9 @@ button.ob-anotacoes:hover {
 .gaveta-referencias[data-lista] > * {
   flex: none;
 }
+/* `data-painel-da-gaveta` vale para a cópia que some ao trocar de coluna (src/tema/saida.ts): ela não leva os `id`. */
 /* O painel rola só quando a janela é baixa demais para a lista ter um lugar mínimo (e com a lista de achados da internet). */
-.gaveta-referencias[data-lista] > :is(#painel-da-gaveta-trabalho, #painel-da-gaveta-biblioteca) {
+.gaveta-referencias[data-lista] > :is(#painel-da-gaveta-trabalho, #painel-da-gaveta-biblioteca, [data-painel-da-gaveta]) {
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
@@ -1859,7 +1855,7 @@ button.ob-anotacoes:hover {
   padding: 0 var(--esp-4);
   overflow-y: auto;
 }
-.gaveta-referencias[data-lista] :is(#painel-da-gaveta-trabalho, #painel-da-gaveta-biblioteca) > * {
+.gaveta-referencias[data-lista] :is(#painel-da-gaveta-trabalho, #painel-da-gaveta-biblioteca, [data-painel-da-gaveta]) > * {
   flex-shrink: 0;
 }
 .gaveta-referencias[data-lista] :is(.obras-da-gaveta, .bib-gaveta) {

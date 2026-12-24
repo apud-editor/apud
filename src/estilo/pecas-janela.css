@@ -71,6 +71,11 @@
   overscroll-behavior: contain;
 }
 
+/* A janela mudando de altura (R18b, useAlturaDaJanela.ts): o miolo não ganha uma barra de rolagem que não vai ficar. */
+.ap-janela[data-mudando] > .ap-janela__miolo {
+  overflow-y: hidden;
+}
+
 /* Sem folga: quem usa desenha até a borda (a folha de Novo trabalho, R6g). Nenhuma janela de antes usa. */
 .ap-janela__miolo[data-sem-folga] {
   padding: 0;

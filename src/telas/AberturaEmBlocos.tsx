@@ -18,6 +18,8 @@ import MenuDeAdicionar from "./MenuDeAdicionar";
 import ResumoDaAbertura from "./ResumoDaAbertura";
 import type { PedidoDaAbertura } from "./pecas-da-abertura";
 import { AbelhaDaEspera } from "../marca/Marca";
+import { AntesDeMudar } from "../tema/AntesDeMudar";
+import { useDesenrolar } from "./useDesenrolar";
 import MiniaturaDoPdf from "./MiniaturaDoPdf";
 import { useEspera } from "../marca/espera";
 import {
@@ -238,6 +240,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     const frame = requestAnimationFrame(() => {
       // Ela se abre acima de onde a pessoa está: o navegador segura o texto no lugar e, às vezes, corta o movimento no meio
       // (R18a). Do alto da folha, onde ela fica, nada mais se mexe.
+      desenrolar.terminar();
       const folha = secao.current?.closest<HTMLElement>("main.folha");
       if (estavaFechada && folha) folha.scrollTop = 0;
       secao.current?.querySelectorAll<HTMLElement>(".ab-lugar")[pedidoDeIr.bloco]?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: "center" });
@@ -263,6 +266,9 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     };
     focar();
   });
+
+  // Abre e recolhe desenrolando, sem o que está à vista sair do lugar (R18b). Ao abrir o trabalho, ela já vem como estava.
+  const desenrolar = useDesenrolar(secao, aberta);
 
   const adicionar = (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string) => {
     setAberta(true);
@@ -578,65 +584,69 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
           tabIndex={naLinha === 1 ? 0 : -1}
         />
       </div>
-      {aberta && blocos.length > 0 && maisDoVao(0)}
-      {aberta &&
-        blocos.map((b, i) => {
-          const chave = chaveDoBloco(blocos, i);
-          const linha = linhas[i];
-          const ancoras = ehBlocoSolto(b) ? ancorasDoSolto(blocos, i) : null;
-          return (
-            <div key={`${chave}:${versao}`} className={`ab-lugar ${arrasto?.de === i ? "arrastada" : ""}`}>
-              {linha && <LinhaDePaginaNova podeSair={linha.podeSair} nome={nomeDoBlocoDaAbertura(b)} aoTirar={() => mudarBloco(i, (x) => comPaginaNova(x, modelo, false, dados.tipo), true)} />}
-              <BlocoNaTela
-                chave={chave}
-                bloco={b}
-                abertura={abertura}
-                dados={dados}
-                modelo={modelo}
-                nomeDaNorma={nomeDaNorma}
-                semIdentificacao={abertura.semIdentificacao}
-                selecionado={selecionado === chave}
-                aoApagar={() => tirarComAviso(i)}
-                ajustesAbertos={ajustes === chave}
-                aoAlternarAjustes={() => setAjustes((x) => (x === chave ? null : chave))}
-                aoFecharAjustes={() => setAjustes(null)}
-                aoTirar={() => tirar(i)}
-                solto={
-                  ancoras && {
-                    podeCima: ancoras.cima !== null,
-                    podeBaixo: ancoras.baixo !== null,
-                    aoMover: (sentido) => moverSoltoPara(i, sentido),
-                    aoArrastar: (ev) => iniciarArrasto(i, ev),
+      <AntesDeMudar chave={aberta} fazer={desenrolar.fotografar} />
+      {aberta && blocos.length > 0 && (
+        <div className="ab-dentro">
+          {maisDoVao(0)}
+          {blocos.map((b, i) => {
+            const chave = chaveDoBloco(blocos, i);
+            const linha = linhas[i];
+            const ancoras = ehBlocoSolto(b) ? ancorasDoSolto(blocos, i) : null;
+            return (
+              <div key={`${chave}:${versao}`} className={`ab-lugar ${arrasto?.de === i ? "arrastada" : ""}`}>
+                {linha && <LinhaDePaginaNova podeSair={linha.podeSair} nome={nomeDoBlocoDaAbertura(b)} aoTirar={() => mudarBloco(i, (x) => comPaginaNova(x, modelo, false, dados.tipo), true)} />}
+                <BlocoNaTela
+                  chave={chave}
+                  bloco={b}
+                  abertura={abertura}
+                  dados={dados}
+                  modelo={modelo}
+                  nomeDaNorma={nomeDaNorma}
+                  semIdentificacao={abertura.semIdentificacao}
+                  selecionado={selecionado === chave}
+                  aoApagar={() => tirarComAviso(i)}
+                  ajustesAbertos={ajustes === chave}
+                  aoAlternarAjustes={() => setAjustes((x) => (x === chave ? null : chave))}
+                  aoFecharAjustes={() => setAjustes(null)}
+                  aoTirar={() => tirar(i)}
+                  solto={
+                    ancoras && {
+                      podeCima: ancoras.cima !== null,
+                      podeBaixo: ancoras.baixo !== null,
+                      aoMover: (sentido) => moverSoltoPara(i, sentido),
+                      aoArrastar: (ev) => iniciarArrasto(i, ev),
+                    }
                   }
-                }
-                aoMudar={(fazer, redesenhar) => mudarBloco(i, fazer, redesenhar)}
-                aoMudarDados={aoMudarDados}
-                aoArrumar={(fazer) =>
-                  arrumarFolha(i, (folha) => {
-                    if (!ehFolhaEmFaixas(folha.tipo)) return folha;
-                    const novas = fazer(copiaDasFaixas(modelo, folha.tipo, folha.faixas, dados));
-                    return novas ? comFaixas(folha, novas, modelo, dados) : folha;
-                  })
-                }
-                aoVoltarAoModelo={() => arrumarFolha(i, (folha) => comFaixas(folha, undefined, modelo))}
-                aoMudarTodos={aoMudarTodos}
-                aoAbrirPainel={aoAbrirPainel && ((lugar, modo) => aoAbrirPainel(lugar ? { tipo: "peça", bloco: i, ...lugar } : { tipo: "bloco", bloco: i }, modo))}
-                aoAbrirCabecalho={aoAbrirPainel && (() => aoAbrirPainel({ tipo: "cabeçalho" }, "todos"))}
-                aoDesfazer={desfazer}
-                aoRefazer={refazer}
-                imagens={imagens}
-                logoDoTrabalho={logoDoTrabalho(abertura)}
-                aoTrocarLogo={trocarLogo}
-                lerBlocos={lerBlocos}
-                mudancas={mudancas}
-                aoIrAoTitulo={aoIrAoTitulo}
-                titulos={titulos}
-                rotuloDasReferencias={rotuloDasReferencias}
-              />
-              {maisDoVao(i + 1)}
-            </div>
-          );
-        })}
+                  aoMudar={(fazer, redesenhar) => mudarBloco(i, fazer, redesenhar)}
+                  aoMudarDados={aoMudarDados}
+                  aoArrumar={(fazer) =>
+                    arrumarFolha(i, (folha) => {
+                      if (!ehFolhaEmFaixas(folha.tipo)) return folha;
+                      const novas = fazer(copiaDasFaixas(modelo, folha.tipo, folha.faixas, dados));
+                      return novas ? comFaixas(folha, novas, modelo, dados) : folha;
+                    })
+                  }
+                  aoVoltarAoModelo={() => arrumarFolha(i, (folha) => comFaixas(folha, undefined, modelo))}
+                  aoMudarTodos={aoMudarTodos}
+                  aoAbrirPainel={aoAbrirPainel && ((lugar, modo) => aoAbrirPainel(lugar ? { tipo: "peça", bloco: i, ...lugar } : { tipo: "bloco", bloco: i }, modo))}
+                  aoAbrirCabecalho={aoAbrirPainel && (() => aoAbrirPainel({ tipo: "cabeçalho" }, "todos"))}
+                  aoDesfazer={desfazer}
+                  aoRefazer={refazer}
+                  imagens={imagens}
+                  logoDoTrabalho={logoDoTrabalho(abertura)}
+                  aoTrocarLogo={trocarLogo}
+                  lerBlocos={lerBlocos}
+                  mudancas={mudancas}
+                  aoIrAoTitulo={aoIrAoTitulo}
+                  titulos={titulos}
+                  rotuloDasReferencias={rotuloDasReferencias}
+                />
+                {maisDoVao(i + 1)}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {arrasto?.linha && <div className="linha-de-soltura" aria-hidden="true" style={{ top: arrasto.linha.top, left: arrasto.linha.left, width: arrasto.linha.largura }} />}
     </section>
   );

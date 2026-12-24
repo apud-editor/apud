@@ -1,9 +1,11 @@
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
 import { engolirCliqueDuplo, PRAZO_DO_CLIQUE_DUPLO } from "./clique-duplo";
 import { DentroDeUmaPecaLeve, fecharAPecaLeve, haPecaLeveAberta, registrarEsc } from "./camadas";
+import { useEntrarESairDaJanela } from "./movimento-das-pecas";
 import { paradasDoTab, prenderTab, primeiraParada } from "./foco";
+import { useAlturaDaJanela } from "./useAlturaDaJanela";
 import { useRola } from "./useRola";
 
 type Props = {
@@ -42,9 +44,12 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
   const fechouUmaPecaLeve = useRef(false);
 
   // A largura é dado de cada janela (680 em Juntar e Destravar), por isso não está no CSS.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (largura) raiz.current?.style.setProperty("width", `${largura}px`);
   }, [largura]);
+  // O movimento (R18b): ela entra, sai e muda de altura com o alto parado.
+  useAlturaDaJanela(raiz, emPalco);
+  useEntrarESairDaJanela(raiz, emPalco);
 
   useEffect(() => {
     if (emPalco || !raiz.current) return;

@@ -24,9 +24,11 @@ import { avisar } from "../pecas/Aviso";
 import BarraDeFerramentas from "../telas/moldura/BarraDeFerramentas";
 import type { AlcanceDaTela } from "./menu-do-campo";
 import Estrutura from "../telas/moldura/Estrutura";
+import { AntesDeMudar } from "../tema/AntesDeMudar";
 import { GavetaDaMoldura } from "../telas/moldura/GavetaDaMoldura";
 import { LARGURA_DA_COLUNA, LARGURA_DA_ESTRUTURA, lugarDoTexto, tiraAEstrutura, type Direita, type VistaDaPrevia } from "../telas/moldura/lugar-do-texto";
 import { useLarguraDaJanela } from "../telas/moldura/useLarguraDaJanela";
+import { ColunasQueAndam, useColunasQueAndam } from "../telas/moldura/useColunasQueAndam";
 import { useTextoNoLugar } from "../telas/moldura/useTextoNoLugar";
 import { ligarOTecladoDaMoldura } from "../telas/moldura/teclado";
 import { ControleDaObraNoBloco, ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
@@ -1073,15 +1075,21 @@ export default function Editor({
     a.citacoes.agendar(0);
   };
 
-  useTextoNoLugar(folha, lugar, editor);
+  // As colunas e o texto andam juntos, sem refazer a página a cada quadro (R18b).
+  const colunas = useRef<HTMLDivElement>(null);
+  const andar = useMemo(() => new ColunasQueAndam(() => colunas.current), []);
+  useTextoNoLugar(folha, lugar, editor, andar);
   const estruturaAberta = lugar.estrutura !== "fora";
   const porCima = lugar.estrutura === "por-cima";
 
   // No modo foco a coluna da direita some, mas fica montada (o que estava escrito nela não se perde, 17c).
   const conteudoDaDireita = direita ? ((typeof lateral === "function" ? lateral(editor) : lateral) ?? null) : null;
+  const chaveDasColunas = [lugar.estrutura, lugar.direita, direitaAgora, lugar.colunaPorCima, modoFoco].join();
+  useColunasQueAndam(colunas, andar, chaveDasColunas);
 
   return (
     <div className="area md-area" ref={raizDaArea}>
+      <AntesDeMudar chave={chaveDasColunas} fazer={() => andar.fotografar()} />
       <BarraDeFerramentas
         editor={editor}
         janela={podeCitar ? janela : undefined}
@@ -1120,7 +1128,7 @@ export default function Editor({
       )}
       <AvisosDoTexto titulos={titulos} citacoes={citacoes} editor={editor} />
       {/* Abaixo de 1200 px, com a Prévia aberta no lugar do texto, o alto da área é da troca "Texto | Prévia" (R8d). */}
-      <div className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`} data-troca-da-previa={lugar.previa?.noLugar ? "" : undefined}>
+      <div ref={colunas} className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`} data-troca-da-previa={lugar.previa?.noLugar ? "" : undefined}>
         <GavetaDaMoldura lado="esquerda" largura={LARGURA_DA_ESTRUTURA} porCima={porCima} rotulo={esquerda?.nome ?? "Estrutura"}>
           {estruturaAberta ? (
             esquerda ? (

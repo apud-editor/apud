@@ -13,6 +13,7 @@ import { documentoVazio, type Referencia } from "../../documento/modelo";
 import { modeloEmbutido } from "../../modelos/embutidos";
 import { LugarDosAvisos, limparOsAvisos } from "../../pecas/Aviso";
 import type { EstiloDoFormulario } from "../estilo-do-formulario";
+import { TEMPO_DA_GAVETA_MS } from "../moldura/GavetaDaMoldura";
 import { TelaBiblioteca } from "./TelaBiblioteca";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -87,7 +88,8 @@ describe("a tela Biblioteca (R6j)", () => {
   const linhaDoMenu = (texto: string) => Array.from(document.querySelectorAll<HTMLElement>('[role^="menuitem"]')).find((b) => b.textContent?.includes(texto));
   const rotulado = (nome: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${nome}"]`);
   const titulos = () => linhas().map((l) => l.querySelector(".ob-titulo-texto")?.textContent);
-  const painel = () => div.querySelector<HTMLElement>(".ob-painel");
+  // O que está fechando ainda se vê por 0,24 s (R18b): aberto, só o da gaveta aberta.
+  const painel = () => div.querySelector<HTMLElement>(".md-gaveta[data-aberta] .ob-painel");
   const abrirObra = async (titulo: string) => {
     await clicar(item(titulo).querySelector(".ob-item"));
     await esperar();
@@ -148,9 +150,16 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(painel()!.textContent).toContain("Usada em");
     await abrirObra("Escuta no CAPS");
     expect(painel()).toBeNull();
-    // Com o painel aberto, a coluna das etiquetas sai da tabela.
+    // Com o painel aberto, a coluna das etiquetas sai da tabela, e só volta quando ele acabou de sair (R18b).
     await abrirObra("Escuta no CAPS");
-    expect(div.querySelector(".ob-lista__cabeca")?.textContent).not.toContain("Etiquetas");
+    const colunas = () => div.querySelector(".ob-lista__cabeca")!.textContent;
+    expect(colunas()).not.toContain("Etiquetas");
+    await abrirObra("Escuta no CAPS");
+    expect(div.querySelector(".md-gaveta[inert] .ob-painel")).not.toBeNull();
+    expect(colunas()).not.toContain("Etiquetas");
+    await act(() => new Promise((r) => setTimeout(r, TEMPO_DA_GAVETA_MS + 30)));
+    expect(div.querySelector(".ob-painel")).toBeNull();
+    expect(colunas()).toContain("Etiquetas");
   });
 
   it("o ✕ e o Esc fecham o painel, e o foco volta para a linha", async () => {

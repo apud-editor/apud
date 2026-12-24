@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { BotaoDeIcone } from "./Botao";
+import { useEntrarESairDoMenu } from "./movimento-das-pecas";
 import { primeiraParada } from "./foco";
 import { DentroDeUmaPecaLeve } from "./camadas";
 import { useCamadaLeve } from "./useCamadaLeve";
@@ -47,6 +48,7 @@ export function Janelinha({ nome, titulo, apoio, ancora, aoFechar, largura, devo
   const corpo = useRef<HTMLDivElement>(null);
   const idDoTitulo = useId();
   useFlutuar({ aberta: true, ancora, caixa, folga: 8, largura, acimaDe: BARRA_DE_ESTADO, abaixoDe: CABECALHO_E_BARRA, parada: emPalco });
+  useEntrarESairDoMenu(caixa, emPalco);
   const { fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
   // O foco volta (sem rolar a tela) para onde estava: a janelinha some debaixo dele.
   useFecharAoRolar({ modo: emPalco ? "ficar" : aoRolar, caixa, ancora, aoFechar: () => fechar(true), acimaDe: BARRA_DE_ESTADO, abaixoDe: CABECALHO_E_BARRA });

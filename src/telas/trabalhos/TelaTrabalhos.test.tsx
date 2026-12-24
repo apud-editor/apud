@@ -98,6 +98,37 @@ describe("a tela Trabalhos", () => {
       el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mais }));
     });
 
+  it("as pastas e a lista entram juntas; “Procurando…” só aparece depois de 0,4 s, no lugar da lista (R18b)", async () => {
+    await semear();
+    let soltar = () => {};
+    const pastas = armazenamento.pastas.bind(armazenamento);
+    const espera = vi.spyOn(armazenamento, "pastas").mockImplementation(async () => {
+      await new Promise<void>((r) => (soltar = r));
+      return pastas();
+    });
+    // Tudo o que esteve à vista em algum momento: nunca a lista sem as pastas, nem o contrário.
+    const vistos = new Set<string>();
+    const olhar = () => vistos.add([".tt-pasta", ".tt-item"].filter((c) => div.querySelector(c)).join("+"));
+    const olho = new MutationObserver(olhar);
+    olho.observe(div, { childList: true, subtree: true });
+    await desenhar();
+    await act(() => new Promise((r) => setTimeout(r, 250)));
+    expect(div.textContent).not.toContain("Procurando");
+    await act(() => new Promise((r) => setTimeout(r, 250)));
+    expect(div.textContent).toContain("Procurando os trabalhos");
+    expect(div.querySelector(".tt-secao")).toBeNull();
+    // A abelha acaba de escrever antes de sair: aqui basta a tela nova, com a leitura já pronta.
+    soltar();
+    await esperar();
+    espera.mockRestore();
+    act(() => raiz.unmount());
+    raiz = createRoot(div);
+    await desenhar();
+    olho.disconnect();
+    expect(div.querySelector(".tt-lidos .tt-pasta")).not.toBeNull();
+    expect([...vistos].filter((v) => v === ".tt-item" || v === ".tt-pasta")).toEqual([]);
+  });
+
   it("sem trabalho nenhum: o vazio, com Importar… e Novo trabalho na ordem do alto da tela, o principal à direita (R8f, linha 43)", async () => {
     await desenhar();
     expect(div.querySelector("h1")?.textContent).toBe("Nenhum trabalho ainda");

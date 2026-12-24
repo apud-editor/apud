@@ -3,13 +3,43 @@
 // fecha em 0,24 s (--tempo-gaveta, --curva); com "reduzir movimento", só troca. O que vai dentro é de cada parte; o
 // cabeçalho e a caixa são daqui.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { AntesDeMudar } from "../../tema/AntesDeMudar";
 import { BotaoDeIcone } from "../../pecas/Botao";
 import { semMovimento } from "../../tema/movimento";
+import { animar, deixarSair } from "../../tema/saida";
 import { MARCA_DO_FECHAR } from "../foco-na-peca";
 
 /** O tempo da gaveta, igual ao --tempo-gaveta do tema (0,24 s). O conteúdo de quem fechou fica até ela acabar de fechar. */
 export const TEMPO_DA_GAVETA_MS = 240;
+
+/** Verdadeiro enquanto está aberta e até acabar de fechar: o que fecha fica na tela durante o movimento. */
+export function useAteAcabarDeFechar(aberta: boolean): boolean {
+  const [fechando, setFechando] = useState(false);
+  const estavaAberta = useRef(aberta);
+  // Vale já neste desenho: um quadro sem o conteúdo o tiraria da página, e ele voltaria do zero (R18b, o piscar da Estrutura).
+  const acabouDeFechar = !aberta && estavaAberta.current && !semMovimento();
+  useLayoutEffect(() => {
+    const fechou = estavaAberta.current && !aberta && !semMovimento();
+    estavaAberta.current = aberta;
+    if (!fechou) {
+      if (aberta) setFechando(false);
+      return;
+    }
+    setFechando(true);
+  }, [aberta]);
+  useEffect(() => {
+    if (!fechando || aberta) return;
+    const relogio = window.setTimeout(() => setFechando(false), TEMPO_DA_GAVETA_MS);
+    return () => window.clearTimeout(relogio);
+  }, [fechando, aberta]);
+  return aberta || fechando || acabouDeFechar;
+}
+
+/** Trocar o que a coluna mostra, sem mudar a largura (R18b): o de antes some em 0,09 s, e o novo sobe 10 px, a partir de 0,07 s. */
+const SOME_MS = 90;
+const ENTRA_MS = 220;
+const ENTRA_DEPOIS_DE_MS = 70;
 
 interface Props {
   lado: "esquerda" | "direita";
@@ -25,16 +55,18 @@ interface Props {
   porCima?: boolean;
   /** Só o alto da camada aparece (R8d: a Prévia no lugar do texto, com "Texto" escolhido na troca). O resto fica montado. */
   soOAlto?: boolean;
-  /** O nome da área, para o leitor de tela e para o F6. */
-  rotulo: string;
+  /** O nome da área, para o leitor de tela e para o F6 (sem ele, o conteúdo já traz o seu). */
+  rotulo?: string;
 }
 
-/** A caixa da gaveta: anima a largura e guarda o conteúdo de quem está fechando até o fim da animação. */
+/** A caixa da gaveta: anima a largura e guarda o conteúdo de quem está fechando até o fim da animação. Na tela de escrita,
+ *  quem a anima é o useColunasQueAndam.ts. */
 export function GavetaDaMoldura({ lado, largura, larguraDaCamada, children, porCima, soOAlto, rotulo }: Props) {
   const aberta = children !== null && children !== undefined && children !== false;
-  const [fechando, setFechando] = useState<ReactNode | null>(null);
-  const ultimo = useRef<ReactNode | null>(null);
+  const naTela = useAteAcabarDeFechar(aberta);
+  const ultimo = useRef<ReactNode>(null);
   if (aberta) ultimo.current = children;
+  else if (!naTela) ultimo.current = null;
   // Quem está fechando fica como estava (a largura e se era camada) até a animação acabar.
   const larguraDeAgora = larguraDaCamada ?? largura;
   const ultimaLargura = useRef(larguraDeAgora);
@@ -43,24 +75,35 @@ export function GavetaDaMoldura({ lado, largura, larguraDaCamada, children, porC
     ultimaLargura.current = larguraDeAgora;
     eraCamada.current = larguraDeAgora > largura;
   }
-  const camada = aberta ? larguraDeAgora > largura : eraCamada.current && !!fechando;
+  const camada = aberta ? larguraDeAgora > largura : eraCamada.current && naTela;
 
-  useEffect(() => {
-    if (aberta) {
-      setFechando(null);
-      return;
-    }
-    if (!ultimo.current || semMovimento()) {
-      ultimo.current = null;
-      return;
-    }
-    setFechando(ultimo.current);
-    ultimo.current = null;
-    const relogio = window.setTimeout(() => setFechando(null), TEMPO_DA_GAVETA_MS);
-    return () => window.clearTimeout(relogio);
-  }, [aberta]);
+  // O que ela mostra: cada coluna é uma peça diferente.
+  const mostra = aberta && isValidElement(children) ? children.type : null;
+  const dentro = useRef<HTMLDivElement>(null);
+  const antes = useRef<{ mostra: unknown; largura: number } | null>(null);
+  const entrar = useRef(false);
+  useLayoutEffect(() => {
+    antes.current = mostra ? { mostra, largura: larguraDeAgora } : null;
+    if (entrar.current) animar(dentro.current, { opacity: [0, 1], translate: ["0 10px", "0 0"] }, ENTRA_MS, undefined, { delay: ENTRA_DEPOIS_DE_MS, fill: "backwards" });
+    entrar.current = false;
+  });
+  const trocar = () => {
+    const el = dentro.current;
+    // Mudando a largura junto (a Prévia), a coluna anda, e o conteúdo só troca.
+    if (!el || !mostra || !antes.current || antes.current.largura !== larguraDeAgora) return;
+    entrar.current = true;
+    const { opacity } = getComputedStyle(el);
+    deixarSair(
+      el,
+      SOME_MS,
+      (copia) => {
+        copia.classList.add("md-gaveta__saindo");
+        animar(copia, { opacity: [opacity, 0] }, SOME_MS, "linear", { fill: "forwards" });
+      },
+      el.parentElement!,
+    );
+  };
 
-  const vista = aberta ? children : fechando;
   return (
     <div
       className="md-gaveta"
@@ -76,9 +119,10 @@ export function GavetaDaMoldura({ lado, largura, larguraDaCamada, children, porC
       // Fechando: o conteúdo ainda aparece, mas não recebe o mouse nem o teclado.
       inert={!aberta || undefined}
     >
-      {vista ? (
-        <div className="md-gaveta__dentro" style={{ width: aberta ? larguraDeAgora : ultimaLargura.current }}>
-          {vista}
+      <AntesDeMudar chave={mostra} fazer={trocar} />
+      {naTela ? (
+        <div ref={dentro} className="md-gaveta__dentro" style={{ width: aberta ? larguraDeAgora : ultimaLargura.current }}>
+          {aberta ? children : ultimo.current}
         </div>
       ) : null}
     </div>

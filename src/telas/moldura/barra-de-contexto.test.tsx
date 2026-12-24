@@ -138,6 +138,25 @@ describe("a barra de contexto na barra de ferramentas", () => {
     expect(alinhamento).toBe("centralizado");
   });
 
+  it.each([1400, 1200, 1010])("a %i px, o “Tabela ▾” ocupa a largura do campo do tipo: nada depois dele sai do lugar (R18b)", async (janela) => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: janela });
+    const larguras = async () => {
+      await act(async () =>
+        raiz.render(
+          <BarraDeFerramentas key={janela} editor={editor as never} aoInserir={() => {}} aoInserirDaLista={() => {}} titulos={new TitulosDoTrabalho()} verElementos={false} aoAlternarVerElementos={() => {}} contexto={<span />} contextoNoTipo={<span data-testid="no-tipo">Tabela ▾</span>} />,
+        ),
+      );
+      return Array.from(div.querySelectorAll<HTMLElement>(".md-barra__campo")).map((c) => c.style.width);
+    };
+    cursorEm(2);
+    const fora = await larguras();
+    cursorEm(naTabela());
+    const dentro = await larguras();
+    expect(div.querySelector('.md-barra__campo > [data-testid="no-tipo"]')).not.toBeNull();
+    expect(fora).toHaveLength(4);
+    expect(dentro).toEqual(fora);
+  });
+
   it("na Abertura, nem inserir nem contexto: o campo do tipo diz o elemento, e o Desfazer é o da Abertura", async () => {
     cursorEm(naTabela());
     await desenhar();

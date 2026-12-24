@@ -15,6 +15,24 @@
 .md-contexto__menu {
   display: inline-flex;
 }
+/* "Tabela ▾" ocupa a mesma largura do campo do tipo, que ela substitui: a letra, o tamanho e o negrito não saem do lugar (R18b). */
+.md-contexto--tipo,
+.md-contexto--tipo > .md-contexto__menu,
+.md-contexto--tipo > .md-contexto__menu > .ap-botao {
+  width: 100%;
+}
+.md-contexto--tipo > .md-contexto__menu > .ap-botao {
+  justify-content: space-between;
+}
+/* Os botões da tabela, do quadro e da figura aparecem no lugar deles, sem andar. */
+:where(html:not([data-movimento="reduzido"])) .md-contexto:not(.md-contexto--tipo) {
+  animation: md-contexto-aparece 0.16s linear;
+}
+@keyframes md-contexto-aparece {
+  from {
+    opacity: 0;
+  }
+}
 /* Os botões que ligam e desligam (a página em branco: "Com número", "Não contar"), como "Ver elementos" ligado. */
 .md-contexto .ap-botao[aria-pressed="true"] {
   background: var(--marcado);

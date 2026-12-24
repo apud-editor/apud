@@ -117,6 +117,22 @@
   gap: 36px;
 }
 
+/* As pastas e a lista entram juntas quando acabam de ser lidas (R18b). */
+.tt-lidos {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+:where(html:not([data-movimento="reduzido"])) .tt-lidos {
+  animation: tt-lidos-entram 0.24s var(--curva);
+}
+@keyframes tt-lidos-entram {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 /* O crédito do citeproc-js (a licença pede que apareça), preso ao pé da tela, é de sobre.css. */
 
 /* O vazio: dentro de uma seção (a pasta vazia), com folga em cima e embaixo; sem trabalho nenhum, no meio da tela. */

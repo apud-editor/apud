@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import { alturaDaPeca, posicionar, quadroDasPecas, type Retangulo } from "./posicao";
 
 /** O âncora: um elemento (o botão, o campo) ou um ponto (o cursor, num clique com o botão direito). */
@@ -24,6 +24,9 @@ type Opcoes = {
   acimaDe?: string;
   /** Um seletor do que fica na beira de cima da tela (o cabeçalho e a barra): a peça não passa dele (R8e). */
   abaixoDe?: string;
+  /** A lista que abre no texto e encolhe com a busca (R18b): escolhe o lado ao abrir, pela maior altura que pode ter, e fica nele
+   * até fechar. Aberta para cima, o pé dela fica junto da linha. */
+  ladoFixo?: boolean;
   /** Só para a galeria: a peça fica onde o CSS a põe (dentro do palco), sem calcular a posição. */
   parada?: boolean;
 };
@@ -46,9 +49,11 @@ export function beiraDeCima(seletor: string): number {
  * tamanho ou algo rola. A peça tem `position: fixed` no CSS; aqui só entram `left`, `top` e `max-height`, que dependem
  * do lugar onde ela abriu e por isso não podem estar no CSS.
  */
-export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, parada }: Opcoes) {
+export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, ladoFixo, parada }: Opcoes) {
+  const lado = useRef<"cima" | "baixo" | null>(null);
   useLayoutEffect(() => {
     const el = caixa.current;
+    if (!aberta) lado.current = null;
     if (!aberta || !el || parada) return;
     const colocar = () => {
       // O botão de onde a peça abriu saiu da página (a lista se rearrumou: W8): a medida dele daria zero, e a peça iria para o
@@ -80,7 +85,9 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
         folga,
         margem,
         topo,
+        ...(ladoFixo ? { lado: lado.current, alturaParaOLado: Math.max(r.height, alturaMaxima ?? 0) } : {}),
       });
+      lado.current = p.paraCima ? "cima" : "baixo";
       el.style.setProperty("left", `${p.left + quadro.left}px`);
       el.style.setProperty("top", `${p.top + quadro.top}px`);
       el.style.setProperty("max-height", `${alturaMaxima ? Math.min(alturaMaxima, p.alturaMaxima) : p.alturaMaxima}px`);
@@ -114,5 +121,5 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
       window.removeEventListener("scroll", aoRolar, true);
       observador?.disconnect();
     };
-  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, parada]);
+  }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, ladoFixo, parada]);
 }

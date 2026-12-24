@@ -88,5 +88,70 @@ Instalar $novo[0].FullName
 ConferirOEstado
 
 foreach ($a in $seus) { Remove-Item -LiteralPath $a }
+
+# A janela só aparece pronta (R18b): escondida até a tela estar desenhada, já maximizada e na cor do tema, em no máximo 2 s.
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class DaTela {
+  public struct Lados { public int E, C, D, B; }
+  [StructLayout(LayoutKind.Sequential)] public struct Lugar { public int Tamanho, Sinais, Mostra, MinX, MinY, MaxX, MaxY; public Lados Solta; }
+  delegate bool Cada(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Cada c, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Lados r);
+  [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref Lugar l);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  /// A janela grande do programa, se já se vê; senão, zero.
+  public static IntPtr Achar(int processo) {
+    var achada = IntPtr.Zero;
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == processo && IsWindowVisible(h) && Medir(h).D - Medir(h).E > 300) achada = h; return achada == IntPtr.Zero; }, IntPtr.Zero);
+    return achada;
+  }
+  public static Lados Medir(IntPtr h) { Lados r; GetWindowRect(h, out r); return r; }
+  public static Lugar Como(IntPtr h) { var l = new Lugar(); l.Tamanho = Marshal.SizeOf(typeof(Lugar)); GetWindowPlacement(h, ref l); return l; }
+}
+'@
+$tela = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$ponto = New-Object System.Drawing.Bitmap 1, 1
+$pincel = [System.Drawing.Graphics]::FromImage($ponto)
+# Um lugar da tela em que o programa só tem o fundo: a margem da esquerda, no meio da altura.
+function Fundo() {
+  $pincel.CopyFromScreen($tela.X + 6, $tela.Y + [int]($tela.Height / 2), 0, 0, $ponto.Size)
+  $c = $ponto.GetPixel(0, 0)
+  "$($c.R),$($c.G),$($c.B)"
+}
+$TEMAS = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+foreach ($tema in @(@{ nome = "claro"; claro = 1 }, @{ nome = "escuro"; claro = 0 })) {
+  Write-Host "`n== Abrindo o programa no tema $($tema.nome)"
+  New-Item -Path $TEMAS -Force -ErrorAction SilentlyContinue | Out-Null
+  Set-ItemProperty -Path $TEMAS -Name AppsUseLightTheme -Value $tema.claro -Type DWord
+  $relogio = [Diagnostics.Stopwatch]::StartNew()
+  $programa = Start-Process -FilePath (Join-Path $PASTA_NOVA "apud.exe") -PassThru
+  $h = [IntPtr]::Zero
+  while ($h -eq [IntPtr]::Zero -and $relogio.ElapsedMilliseconds -lt 20000) { Start-Sleep -Milliseconds 5; $h = [DaTela]::Achar($programa.Id) }
+  $quando = $relogio.ElapsedMilliseconds
+  $como = [DaTela]::Como($h)
+  $cores = @()
+  while ($relogio.ElapsedMilliseconds -lt $quando + 1500) { $cores += Fundo; Start-Sleep -Milliseconds 5 }
+  Conferir "a janela apareceu ($quando ms depois de pedir)" ($h -ne [IntPtr]::Zero)
+  Conferir "já maximizada (mostra $($como.Mostra))" ($como.Mostra -eq 3)
+  $r = [DaTela]::Medir($h)
+  Conferir "do tamanho da tela livre ($($r.D - $r.E) x $($r.B - $r.C), a tela tem $($tela.Width) x $($tela.Height))" ([Math]::Abs(($r.D - $r.E) - $tela.Width) -le 24 -and [Math]::Abs(($r.B - $r.C) - $tela.Height) -le 24)
+  $solta = [DaTela]::Como($h).Solta
+  Conferir "solta, ela volta ao tamanho de sempre ($($solta.D - $solta.E) x $($solta.B - $solta.C))" (($solta.D - $solta.E) -lt 1400 -and ($solta.B - $solta.C) -lt 1000)
+  Conferir "com o teclado nela" ([DaTela]::GetForegroundWindow() -eq $h)
+  # O Windows a faz aparecer aos poucos: no caminho, só se vê a mesma claridade ou o que estava atrás; nunca um clarão branco no escuro.
+  $fim = $cores[-1]
+  $outras = @($cores | Select-Object -Unique)
+  Write-Host "  o fundo: $($outras -join ' → ')"
+  if ($tema.claro) { Conferir "acaba no claro ($fim)" ([int]($fim.Split(",")[0]) -gt 240) }
+  else { Conferir "acaba no escuro ($fim), sem um clarão" ([int]($fim.Split(",")[0]) -lt 60 -and @($cores | Where-Object { [int]($_.Split(",")[0]) -gt 200 }).Count -eq 0) }
+  Stop-Process -Id $programa.Id -Force
+  Start-Sleep -Seconds 2
+}
+
 if ($script:falhas -gt 0) { Write-Host "`n$($script:falhas) conferência(s) falharam."; exit 1 }
 Write-Host "`nTudo certo."

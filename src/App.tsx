@@ -12,6 +12,7 @@ import { ligarOCtrlNDoPrograma, ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
 import { mudancaDe, ouvirOsNomes } from "./telas/trabalhos/renomear";
 import { BarreiraDeErro } from "./telas/BarreiraDeErro";
 import { useTema } from "./tema/useTema";
+import { mostrarAJanela } from "./janela/aparecer";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import { LugarDosAvisos } from "./pecas/Aviso";
 import { DicasDoApp } from "./pecas/DicaDoMouse";
@@ -42,6 +43,8 @@ export default function App() {
   );
   // O tema vale para o programa todo; o seletor fica no Painel e em Arquivo › Preferências do editor.
   const tema = useTema();
+  // A janela nasce escondida e só aparece com a tela desenhada, na cor do tema (R18b).
+  useEffect(() => void mostrarAJanela(), [tema.aplicado]);
 
   useEffect(() => {
     void vigiarFechamento();

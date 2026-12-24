@@ -932,3 +932,6 @@ Desde esta data, a conferência no Windows é do Claude (decisão do Francisco: 
 
 ## Conferida no computador do Francisco (24/12/2026)
 - **O Word e o corretor (R18a)** (o item 88 de "A conferir no Windows"): conferida a pedido dele, na versão 0.1.693, com um trabalho de teste. Na versão sem identificação, o Word não mostra o nome do autor (em Arquivo › Informações, o campo Autor diz "Apud Editor", o nome do programa). Com o programa reaberto, um clique no texto marca os erros que já estavam escritos. Passaram também a rolagem com F1 e Esc e o campo de autor vazio com sugestões. Os dois defeitos pequenos achados ali estão em `documentos/pendencias.md`, no grupo da etapa 18.
+
+## Resolvida na R18b (24/12/2026)
+- **A gaveta que se fecha montava de novo o que mostra** (o item 24 de "Sem parte ainda"; visto na R15d): agora o conteúdo que sai é o mesmo que estava à vista, com a rolagem onde estava. O teste está em `src/telas/moldura/colunas-que-andam.test.tsx`.

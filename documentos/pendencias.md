@@ -167,7 +167,6 @@ Achados em 24/12/2026 nos testes da R18a no computador do Francisco (versão 0.1
 20. **O título das figuras e das tabelas na ABNT** (achado na R6k-4): é uma dúvida de **tamanho**, não de alinhamento. Os manuais pedem "legendas" em letra menor; no Apud só a linha "Fonte:" está em 10 e o título segue o texto em 12. Falta conferir, na norma e no manual da Univali, se "legenda" inclui o título; só então decidir com o Francisco.
 21. **A máquina do "Personalizar" só é lida por testes** (R8h, linha 76): `comPersonalizar`, `PersonalizarDaLinha` e o que sai deles (`src/editor/janelinha.ts`, `src/telas/abertura.ts`, `src/telas/pecas.ts`) guardam o "Personalizar…" que a barra e a janelinha tinham antes da R6a; hoje nenhuma tela os desenha. Apagar de uma vez, com os testes que só os conferem, ou voltar a usar.
 22. **Os testes do PDF ainda leem as letras do computador** (R8h, linha 77): o compilador dos testes (`typst-ts-node-compiler`, versão 0.8.0-rc4) não tem opção para ignorá-las. A R8h pôs o compilador num lugar só (`scripts/compilador-de-teste.ts`) e uma guarda (`src/pdf/fontes-dos-testes.test.ts`) que acusa a letra do computador que tome o lugar de uma do Apud. Quando uma versão nova trouxer a opção, ela entra em `compilador-de-teste.ts`.
-24. **A gaveta que se fecha monta de novo o que mostra** (visto na R15d; é de antes): durante os 0,24 s da saída, `GavetaDaMoldura` tira o conteúdo e o põe outra vez, com a rolagem no começo. Não se perde nada, porque ela já não recebe o mouse nem o teclado; é só trabalho à toa e, numa lista rolada, um pulo rápido na saída.
 25. **O pop-up "Anotar lendo" arrastado de repente fica um pouco para trás do mouse** (visto na prova da R15i; é da R15e): o programa anota onde o mouse pegou o cartão uns milésimos depois do clique, e o que o mouse andou nesse meio-tempo (até uns 35 px, num arrasto muito rápido) vira uma distância fixa até soltar. O ponto certo é o do clique, que a interface já sabe (`arrastar_anotar_lendo`, em `src-tauri/src/anotar_lendo.rs`).
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
@@ -646,3 +645,9 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 87. **O pop-up "Anotar lendo" em dois monitores** (R15e, R15h e R15i; `documentos/estado/R15i.md`). O resto passou no Windows do GitHub e está nas resolvidas. Só se você tiver um segundo monitor:
     1. Arrastar o pop-up para o outro monitor, da mesma escala e de outra: ele cresce para dentro, sem salto, e o clique bem ao lado dele chega ao programa de baixo?
     2. Num computador com placa de vídeo, crescer e encolher é suave?
+89. **Os movimentos (R18b)** (`documentos/estado/R18b.md`). Com a versão de teste:
+    1. Fechar o programa e abrir: aparece pronto, sem tela branca nem faixa preta?
+    2. No relatório, abrir e fechar a Prévia: desliza liso?
+    3. Na Biblioteca, abrir e fechar uma obra.
+    4. Em Exportar, passar por todos os formatos: o alto da janela não se mexe?
+    5. Abrir e fechar menus e janelas bem depressa: algo fica preso na tela?

@@ -171,7 +171,7 @@ export function criarEspera(aoMudar: (estado: EstadoDaEspera) => void, atraso = 
  * o aviso de que terminou. `visivel` só é verdadeiro para a espera que está com
  * a abelha: uma em movimento por vez (`quemSeMexe`).
  */
-export function useEspera(ativa: boolean, prioridade = PRIORIDADE_COMUM): { visivel: boolean; pronto: boolean; terminou: () => void } {
+export function useEspera(ativa: boolean, prioridade = PRIORIDADE_COMUM, atraso = ATRASO_DA_ESPERA): { visivel: boolean; pronto: boolean; terminou: () => void } {
   const [estado, setEstado] = useState<EstadoDaEspera>("escondida");
   const id = useRef(Symbol("espera")).current;
   const prioridadeAtual = useRef(prioridade);
@@ -182,7 +182,7 @@ export function useEspera(ativa: boolean, prioridade = PRIORIDADE_COMUM): { visi
       setEstado(novo);
       if (novo === "escondida") sairDaVista(id);
       else entrarNaVista(id, prioridadeAtual.current);
-    });
+    }, atraso);
   useEffect(() => {
     espera.current!.definir(ativa);
   }, [ativa]);
