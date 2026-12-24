@@ -31,9 +31,9 @@ import { formatoDaImagem } from "../../editor/imagens";
 import { acharNoApoio, caminhoDoEndereco, nomeDoCaminho, pastaDoCaminho, type ArquivoDeApoio } from "./apoio";
 import { lerArquivoDeFora } from "../arquivo";
 import { lerOCabecalho, separarOCabecalho } from "./cabecalho";
-import { prepararAFonte, MARCA_DA_LISTA_DE_REFERENCIAS } from "./fonte";
+import { prepararAFonte, semOsLiterais, MARCA_DA_LISTA_DE_REFERENCIAS } from "./fonte";
 import { lerHtml } from "./html";
-import { comecoDoTexto, textoCorrido, type AvisoDeFora, type CitacaoDeFora, type BlocoDeFora, type CelulaDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type ObraDeFora, type PedacoDeFora } from "./forma";
+import { comecoDoTexto, textoCorrido, type AvisoDeFora, type CitacaoDeFora, type BlocoDeFora, type CelulaDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type ObraDeFora, type PedacoDeFora, type TextoDeFora } from "./forma";
 import { criarProtetor, MARCA_DA_CITACAO, temCitacaoDoPandoc } from "./pandoc";
 import { ajustarAsSecoes } from "./secoes";
 
@@ -42,7 +42,16 @@ export interface ContextoDoMarkdown {
   nome: string;
   /** Os arquivos que vieram junto (as imagens, o .bib). */
   apoio: readonly ArquivoDeApoio[];
+  /**
+   * A leitura para as anotações (R15f): vêm também as tarefas, o riscado, o marca-texto, as linhas horizontais e o que há embaixo
+   * de um item; o endereço de um link fica ao lado do texto; e as citações do Pandoc e as seções de um trabalho são só texto.
+   * Sem ela, nada muda na leitura de um trabalho.
+   */
+  anotacoes?: boolean;
 }
+
+/** O rótulo do aviso de um link para outra página do Notion ou do Obsidian (o detalhe é o arquivo dela). */
+export const PAGINA_DE_DENTRO = "Página de dentro";
 
 export interface MarkdownLido {
   documento: DocumentoDeFora;
@@ -65,10 +74,10 @@ export async function lerMarkdown(texto: string, contexto: ContextoDoMarkdown): 
 
   // As obras: só se o texto tem alguma citação do Pandoc (a citation-js é pesada e só carrega se faz falta).
   let obras: ObraDeFora[] | null = null;
-  if (temCitacaoDoPandoc(resto)) obras = await lerAsObras(contexto, bibliografia, avisos);
+  if (!contexto.anotacoes && temCitacaoDoPandoc(resto)) obras = await lerAsObras(contexto, bibliografia, avisos);
 
   const protetor = criarProtetor(obras ? new Set(obras.map((o) => o.chave)) : null);
-  const preparada = prepararAFonte(resto, { comObras: obras !== null, proteger: (t) => protetor.proteger(t) });
+  const preparada = prepararAFonte(resto, { comObras: obras !== null, proteger: contexto.anotacoes ? (t) => t : (t) => protetor.proteger(t), ...(contexto.anotacoes ? { anotacoes: true } : {}) });
   avisos.push(...preparada.avisos);
   if (protetor.semObras.length) {
     avisos.push({
@@ -83,7 +92,7 @@ export async function lerMarkdown(texto: string, contexto: ContextoDoMarkdown): 
   await leitor.ler();
   avisos.push(...leitor.avisos);
 
-  const { blocos, abertura } = ajustarAsSecoes(leitor.blocos);
+  const { blocos, abertura } = contexto.anotacoes ? { blocos: leitor.blocos, abertura: [] } : ajustarAsSecoes(leitor.blocos);
   const documento: DocumentoDeFora = {
     blocos,
     avisos,
@@ -92,6 +101,16 @@ export async function lerMarkdown(texto: string, contexto: ContextoDoMarkdown): 
     ...(abertura.length ? { abertura } : {}),
   };
   return { documento, ...(dados.titulo ? { titulo: dados.titulo } : {}) };
+}
+
+/**
+ * O texto de um parágrafo, na leitura das anotações (R15f): quem escreve um Markdown confere com isto que ele se lê igual em
+ * qualquer editor (`comLiterais`: e como o arquivo inteiro será lido aqui). Vazio se não é um parágrafo só.
+ */
+export function pedacosDoMarkdown(texto: string, comLiterais = false): PedacoDeFora[] {
+  const { texto: pronto } = prepararAFonte(texto, { comObras: false, proteger: (t) => t, anotacoes: true });
+  const arvore = fromMarkdown(comLiterais ? pronto : semOsLiterais(pronto), { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+  return new LeitorDeMarkdown(arvore, [], { nome: "", apoio: [], anotacoes: true }).umParagrafo();
 }
 
 /** As obras do .bib (ou do CSL-JSON) do cabeçalho ou, sem ele, todos os .bib que vieram junto. Nulo se não há arquivo de obras. */
@@ -175,8 +194,9 @@ function altSignificativo(alt: string, url: string): boolean {
 // ---------------------------------------------------------------------------
 // A leitura da árvore
 
-type Estado = { marcas: ReadonlySet<MarcaDeFora>; sup: number; sub: number; negrito: number; italico: number; sublinhado: number };
-const ESTADO_INICIAL = (): Estado => ({ marcas: new Set(), sup: 0, sub: 0, negrito: 0, italico: 0, sublinhado: 0 });
+type Estado = { marcas: ReadonlySet<MarcaDeFora>; sup: number; sub: number; negrito: number; italico: number; sublinhado: number; riscado: number; realces: RealceDeFora[] };
+type RealceDeFora = NonNullable<TextoDeFora["marcaTexto"]>;
+const ESTADO_INICIAL = (): Estado => ({ marcas: new Set(), sup: 0, sub: 0, negrito: 0, italico: 0, sublinhado: 0, riscado: 0, realces: [] });
 
 /** As propriedades que o Notion põe em toda página exportada (em inglês e em português). */
 const PROPRIEDADES_DO_NOTION = new Set(["created", "created by", "created time", "last edited", "last edited by", "last edited time", "tags", "status", "criado", "criado em", "criado por", "última edição", "última edição em", "editado em", "editado por", "etiquetas"]);
@@ -223,6 +243,11 @@ class LeitorDeMarkdown {
     }
   }
 
+  umParagrafo(): PedacoDeFora[] {
+    const [n, ...outros] = this.raiz.children;
+    return n?.type === "paragraph" && !outros.length ? this.pedacos(n.children, "paragrafo") : [];
+  }
+
   /**
    * As propriedades que o Notion escreve logo abaixo do título ao exportar uma página ("Created: 9 de dezembro…",
    * "Tags: clínica, escuta"), uma por linha. Entram como parágrafos marcados, um por linha, e o reconhecimento
@@ -266,6 +291,8 @@ class LeitorDeMarkdown {
       case "html":
         return this.html(n.value, saida);
       case "thematicBreak":
+        if (this.contexto.anotacoes) saida.push({ tipo: "paragrafo", conteudo: [], divisoria: true });
+        return;
       case "definition":
       case "footnoteDefinition":
         return;
@@ -289,7 +316,7 @@ class LeitorDeMarkdown {
     }
     // Uma equação em bloco ($$ … $$) não tem lugar no Apud.
     const texto = n.children.map((c) => (c.type === "text" ? c.value : "")).join("").trim();
-    if (/^\$\$[\s\S]*\$\$$/.test(texto) && n.children.every((c) => c.type === "text" || c.type === "break")) {
+    if (!this.contexto.anotacoes && /^\$\$[\s\S]*\$\$$/.test(texto) && n.children.every((c) => c.type === "text" || c.type === "break")) {
       this.avisos.push({ grupo: "naoVeio", rotulo: "Equação", detalhe: texto.replace(/\s+/g, " ").slice(0, 80) });
       return;
     }
@@ -357,7 +384,8 @@ class LeitorDeMarkdown {
       }
     }
     const com = paragrafos.filter((p) => textoCorrido(p));
-    if (com.length) saida.push({ tipo: "citacaoLonga", paragrafos: com });
+    // Nas anotações, a citação vazia conta: o comentário que vem depois é dela.
+    if (com.length || this.contexto.anotacoes) saida.push({ tipo: "citacaoLonga", paragrafos: com });
   }
 
   /** O texto de blocos que o Apud não tem dentro de outro (a lista dentro de uma citação, o código dentro de um item): um parágrafo por linha de texto. */
@@ -404,15 +432,19 @@ class LeitorDeMarkdown {
     for (const item of lista.children as ListItem[]) {
       const paragrafos: PedacoDeFora[][] = [];
       const subitens: ItemDeFora[] = [];
-      for (const filho of item.children) {
-        if (filho.type === "list") subitens.push(...(await this.itens(filho)));
+      const blocos: BlocoDeFora[] = [];
+      for (const [i, filho] of item.children.entries()) {
+        // Nas anotações, o que vem embaixo do texto do item (o que o Notion põe dentro dele) é o que é: uma citação, uma lista.
+        if (this.contexto.anotacoes && (i || filho.type !== "paragraph")) await this.bloco(filho, blocos);
+        else if (filho.type === "list") subitens.push(...(await this.itens(filho)));
         else if (filho.type === "paragraph") {
           const semImagens = filho.children.filter((c) => c.type !== "image" && c.type !== "imageReference");
           if (semImagens.length !== filho.children.length) this.avisos.push({ grupo: "naoVeio", rotulo: "Imagem dentro de uma lista", detalhe: filho.children.flatMap((c) => (c.type === "image" ? [c.alt || nomeDoEndereco(c.url)] : [])).join(", ") });
           paragrafos.push(this.pedacos(semImagens, "paragrafo"));
         } else paragrafos.push(...this.paragrafosDeNo([filho], "paragrafo"));
       }
-      saida.push({ paragrafos, ...(subitens.length ? { subitens } : {}) });
+      const tarefa = this.contexto.anotacoes && typeof item.checked === "boolean" ? { tarefa: item.checked ? ("feita" as const) : ("por fazer" as const) } : {};
+      saida.push({ paragrafos, ...(subitens.length ? { subitens } : {}), ...tarefa, ...(blocos.length ? { blocos } : {}) });
     }
     return saida;
   }
@@ -463,17 +495,22 @@ class LeitorDeMarkdown {
       if (estado.sublinhado > 0) m.add("sublinhado");
       return [...m];
     };
+    const destaquesAgora = () => {
+      const marcaTexto = estado.realces[estado.realces.length - 1];
+      return { ...(estado.riscado > 0 ? { riscado: true as const } : {}), ...(marcaTexto ? { marcaTexto } : {}) };
+    };
     const texto = (valor: string) => {
       // Uma quebra de linha no meio do parágrafo é um espaço; a marca de uma citação vira a citação.
-      const limpo = valor.replace(/\s*\n\s*/g, " ");
+      // (nas anotações ele fica: dentro de uma citação, é a linha quebrada do PDF, com o remendo dela).
+      const limpo = this.contexto.anotacoes ? valor : valor.replace(/\s*\n\s*/g, " ");
       let ultimo = 0;
       for (const m of limpo.matchAll(MARCA_DA_CITACAO)) {
-        if (m.index! > ultimo) saida.push(pedacoDeTexto(limpo.slice(ultimo, m.index), marcasAgora()));
+        if (m.index! > ultimo) saida.push(pedacoDeTexto(limpo.slice(ultimo, m.index), marcasAgora(), destaquesAgora()));
         const citacao = this.citacoes[Number(m[1])];
         if (citacao) saida.push(citacao);
         ultimo = m.index! + m[0].length;
       }
-      if (ultimo < limpo.length) saida.push(pedacoDeTexto(limpo.slice(ultimo), marcasAgora()));
+      if (ultimo < limpo.length) saida.push(pedacoDeTexto(limpo.slice(ultimo), marcasAgora(), destaquesAgora()));
     };
     for (const f of filhos) {
       switch (f.type) {
@@ -487,8 +524,8 @@ class LeitorDeMarkdown {
           break;
         }
         case "delete":
-          // O tachado é aparência: só o texto entra.
-          this.inline(f.children, estado, onde, saida);
+          // O tachado é aparência: num trabalho, só o texto entra.
+          this.inline(f.children, this.contexto.anotacoes ? { ...estado, riscado: estado.riscado + 1 } : estado, onde, saida);
           break;
         case "inlineCode":
           texto(f.value);
@@ -502,6 +539,11 @@ class LeitorDeMarkdown {
           const antes = saida.length;
           this.inline(f.children, estado, onde, saida);
           const textoDoLink = textoCorrido(saida.slice(antes));
+          if (this.contexto.anotacoes) {
+            if (/^[^:?#]*\.(md|markdown)(#.*)?$/i.test(endereco)) this.avisos.push({ grupo: "naoVeio", rotulo: PAGINA_DE_DENTRO, detalhe: decodificar(nomeDoEndereco(endereco)) });
+            else if (/^(https?|mailto):/i.test(endereco) && !mesmoEndereco(semOsLiterais(textoDoLink), semOsLiterais(endereco))) texto(` (${semOsLiterais(endereco).replace(/^mailto:/i, "")})`);
+            break;
+          }
           if (endereco && !mesmoEndereco(textoDoLink, endereco) && !endereco.startsWith("#")) {
             this.avisos.push({ grupo: "naoVeio", rotulo: "Endereço de um link (o texto entrou, o endereço não)", detalhe: `${textoDoLink}: ${endereco.replace(/^mailto:/i, "")}` });
           }
@@ -572,11 +614,17 @@ class LeitorDeMarkdown {
     else if (nome === "b" || nome === "strong") estado.negrito = Math.max(0, estado.negrito + passo);
     else if (nome === "i" || nome === "em") estado.italico = Math.max(0, estado.italico + passo);
     else if (nome === "u") estado.sublinhado = Math.max(0, estado.sublinhado + passo);
+    else if (!this.contexto.anotacoes) return;
+    else if (nome === "s" || nome === "del" || nome === "strike") estado.riscado = Math.max(0, estado.riscado + passo);
+    else if (nome === "mark") {
+      if (fecha) estado.realces.pop();
+      else estado.realces.push(/green|verde/i.test(valor) ? "verde" : /pink|rosa/i.test(valor) ? "rosa" : "mel");
+    }
   }
 }
 
-function pedacoDeTexto(texto: string, marcas: MarcaDeFora[]): PedacoDeFora {
-  return { tipo: "texto", texto, ...(marcas.length ? { marcas } : {}) };
+function pedacoDeTexto(texto: string, marcas: MarcaDeFora[], destaques: Pick<TextoDeFora, "riscado" | "marcaTexto">): PedacoDeFora {
+  return { tipo: "texto", texto, ...(marcas.length ? { marcas } : {}), ...destaques };
 }
 
 /** O nome do arquivo de um endereço. */

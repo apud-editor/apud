@@ -128,10 +128,24 @@ export interface FontePreparada {
 }
 
 /**
+ * Depois de um sinal escrito com a barra (`\\)`), só para as anotações (R15f): `(p. 31\\)` é o texto do trecho, e não a página dele.
+ * Quem lê a tira no fim (`semOsLiterais`).
+ */
+export const LITERAL = "\uE010";
+export const semOsLiterais = (t: string): string => t.split(LITERAL).join("");
+
+/** O que muda na leitura das anotações (R15f): o marca-texto e os comentários ficam, e cada sinal com a barra vai marcado. */
+function paraAsAnotacoes(trecho: string): string {
+  return trecho
+    .replace(/(?<![\\=])==(?=[^\s=])((?:\\.|(?!==|\n[ \t>]*\n)[^\\])+?)(?<=\S)==(?!=)/gs, "<mark>$1</mark>")
+    .replace(/\\([!-/:-@[-`{-~])/g, `\\$1${LITERAL}`);
+}
+
+/**
  * Arruma o texto do Markdown para o leitor. `proteger` é o protetor de citações (pandoc.ts), chamado em cada
  * pedaço de texto de fora do código.
  */
-export function prepararAFonte(texto: string, opcoes: { comObras: boolean; proteger: (t: string) => string }): FontePreparada {
+export function prepararAFonte(texto: string, opcoes: { comObras: boolean; proteger: (t: string) => string; anotacoes?: boolean }): FontePreparada {
   const avisos: AvisoDeFora[] = [];
   const unico = texto.replace(/\r\n?/g, "\n");
   // As caixas `:::` primeiro, sobre o texto inteiro (uma caixa vale por vários parágrafos).
@@ -147,7 +161,7 @@ export function prepararAFonte(texto: string, opcoes: { comObras: boolean; prote
     // A nota escrita na linha (`^[assim]`) vira uma nota comum, com o texto no fim do arquivo.
     t = notasNaLinha(t, definicoes);
     // Comentários do Obsidian: %%…%%, que pode atravessar linhas.
-    t = t.replace(/%%([\s\S]*?)%%/g, (_m, c: string) => {
+    if (!opcoes.anotacoes) t = t.replace(/%%([\s\S]*?)%%/g, (_m, c: string) => {
       const detalhe = c.replace(/\s+/g, " ").trim();
       avisos.push({ grupo: "naoVeio", rotulo: "Comentário", ...(detalhe ? { detalhe } : {}) });
       return "";
@@ -172,7 +186,7 @@ export function prepararAFonte(texto: string, opcoes: { comObras: boolean; prote
       return texto2;
     });
     // O realce do Obsidian (==assim==) é aparência: só o texto entra.
-    t = t.replace(/==(?=\S)([^=\n]+?)(?<=\S)==/g, "$1");
+    t = opcoes.anotacoes ? paraAsAnotacoes(t) : t.replace(/==(?=\S)([^=\n]+?)(?<=\S)==/g, "$1");
     // O identificador de bloco do Obsidian (` ^abc123` no fim da linha) não é texto.
     t = t.replace(/[ \t]\^[A-Za-z0-9-]{3,}[ \t]*$/gm, "");
     // Os atributos do Pandoc num título (`# Título {#id .classe}`) não são texto.
