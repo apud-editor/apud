@@ -65,7 +65,7 @@ describe("o texto do trabalho atravessa em bytes (o que a R0c-4 deixou de B-M3)"
     invocar.mockResolvedValue(new TextEncoder().encode("{ \"nome\": \"Relato — ç\" }").buffer);
     const { armazenamento } = await noPrograma();
     expect(await armazenamento.ler("Relato.apud")).toBe("{ \"nome\": \"Relato — ç\" }");
-    expect(invocar).toHaveBeenLastCalledWith("ler_trabalho", { arquivo: "Relato.apud" });
+    expect(invocar).toHaveBeenLastCalledWith("ler_trabalho", { arquivo: "Relato.apud", abrindo: false });
   });
 
   it("\"Salvar uma cópia em…\" (R8b) manda o .apud inteiro em bytes, com o nome sugerido no cabeçalho, e devolve onde ficou", async () => {
