@@ -917,3 +917,8 @@ As linhas W29 a W42 do roteiro no Windows; o detalhe está em `documentos/estado
 
 ## Substituída na R16, a colmeia que pinga (23/12/2026)
 - **O ícone do programa, com as proporções da R10d e da R10g** (o antigo item 65 de "A conferir no Windows"): o ícone de papel saiu do programa. O ícone novo, um quadrado cor de mel com a colmeia escura, se confere no item 81. Os passos 1 a 4 do item 63, sobre os ícones, o logo e o carregando de antes, foram para o mesmo item.
+
+## Conferidas no Windows do GitHub, com o programa montado (24/12/2026)
+Desde esta data, a conferência no Windows é do Claude (decisão do Francisco: "Rode seus próprios testes do windows, se passar pode dar como resolvido"). As provas rodam em cada pull request, no check "Instalador Windows".
+- **O pop-up "Anotar lendo" (R15e e R15h)** (o antigo item 87 de "A conferir no Windows"): sem salto ao crescer, trocar e arrastar pelos quatro cantos; o clique ao lado chega ao programa de baixo; por cima de um PDF em tela cheia; o lugar lembrado; salvar com o programa minimizado; fechar junto. Ficou aberto só o segundo monitor (item 87).
+- **Importar, exportar e criar fichamento (R15f)** (o item 88 de "A conferir no Windows"): pelas janelas "Abrir" e "Salvar como" do Windows, olhando o que ficou no disco. O que a prova faz está em `documentos/estado/R15f.md`. Não há lá um arquivo saído do Notion de verdade nem o Word: ver "Ver no uso".

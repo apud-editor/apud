@@ -113,6 +113,8 @@ O arquivo `.apudnotas` (`arquivo-de-tudo.ts`) leva as páginas, as etiquetas e a
 
 As contas estão em `somar.ts`, sem disco; `importar.ts` as aplica, tudo ou nada.
 
+No Windows, `scripts/prova-das-anotacoes.mjs` roda em cada pull request: importa e exporta pelas janelas do Windows e lê o disco. Quem mudar um nome de botão ou de aviso daqui muda também nela.
+
 | O caso | O que tem de acontecer |
 | --- | --- |
 | A página não existe aqui | Entra como era |

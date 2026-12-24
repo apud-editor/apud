@@ -200,7 +200,7 @@ async function prova() {
   await importar([em("Exportação do Notion.zip")]);
   await ate("a janela de importar", () => pagina(`!!document.querySelector(".ob-imp__linha")`));
   const linha = await pagina(`document.querySelector(".ob-imp__linha").textContent`);
-  conferir("sugere a obra certa e conta as citações", /Silva \(2019a?\) · Relatório da missão/.test(linha) && linha.includes("2 citações"), linha);
+  conferir("sugere a obra certa e conta as citações", /Silva, A\. \(2019a?\) · Relatório da missão/.test(linha) && linha.includes("2 citações"), linha);
   await foto("3-janela-de-importar");
   await clicar("Importar 1 página", "[role=dialog]");
   await dizem("em páginas que já existiam");
@@ -260,7 +260,7 @@ async function prova() {
   await importar([em("Página.md")]);
   await ate("a janela de importar", () => pagina(`!!document.querySelector(".ob-imp__linha")`));
   conferir("importado de volta, a janela diz que já está nas anotações", (await pagina(`document.querySelector("[role=dialog]").textContent`)).includes("já está nas anotações"));
-  await clicar("Cancelar", "[role=dialog]");
+  await clicar("Fechar", "[role=dialog]");
 
   passo("Criar o fichamento e exportar em Word");
   await clicar("Mais opções da página");
