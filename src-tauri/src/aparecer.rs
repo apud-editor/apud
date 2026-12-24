@@ -1,6 +1,8 @@
 // A janela principal só aparece pronta (R18b): sem o clarão branco nem a tela pela metade. Ela nasce escondida
 // (`"visible": false`, em tauri.conf.json), já com o tamanho que vai ter, e a interface avisa quando se desenhou
 // (src/janela/aparecer.ts). Se ela não avisar em 2 s, a janela aparece assim mesmo: um programa que não abre é pior.
+// Os 2 s contam de quando a janela está montada: antes disso, o Windows ainda prepara o navegador de dentro do programa
+// (WebView2, demorado só na primeira vez depois de instalar), e mostrá-la seria mostrar a tela vazia.
 
 use apud_arquivos::JANELA_PRINCIPAL;
 use std::sync::OnceLock;
@@ -8,7 +10,7 @@ use std::time::Duration;
 use tauri::webview::Color;
 use tauri::{App, AppHandle, Manager, WebviewWindow};
 
-/// O máximo que a janela fica escondida, contado de quando o programa abre.
+/// O máximo que a janela, já montada, espera pela interface.
 const NO_MAXIMO: Duration = Duration::from_secs(2);
 
 /// Ao abrir o programa.

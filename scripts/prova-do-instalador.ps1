@@ -104,10 +104,10 @@ public static class DaTela {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Lados r);
   [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref Lugar l);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-  /// A janela grande do programa, se já se vê; senão, zero.
-  public static IntPtr Achar(int processo) {
+  /// A janela grande do programa, se já existe (e, com `aVista`, se já se vê); senão, zero.
+  public static IntPtr Achar(int processo, bool aVista) {
     var achada = IntPtr.Zero;
-    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == processo && IsWindowVisible(h) && Medir(h).D - Medir(h).E > 300) achada = h; return achada == IntPtr.Zero; }, IntPtr.Zero);
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == processo && (!aVista || IsWindowVisible(h)) && Medir(h).D - Medir(h).E > 300) achada = h; return achada == IntPtr.Zero; }, IntPtr.Zero);
     return achada;
   }
   public static Lados Medir(IntPtr h) { Lados r; GetWindowRect(h, out r); return r; }
@@ -131,12 +131,19 @@ foreach ($tema in @(@{ nome = "claro"; claro = 1 }, @{ nome = "escuro"; claro = 
   $relogio = [Diagnostics.Stopwatch]::StartNew()
   $programa = Start-Process -FilePath (Join-Path $PASTA_NOVA "apud.exe") -PassThru
   $h = [IntPtr]::Zero
-  while ($h -eq [IntPtr]::Zero -and $relogio.ElapsedMilliseconds -lt 20000) { Start-Sleep -Milliseconds 5; $h = [DaTela]::Achar($programa.Id) }
+  $existe = -1
+  while ($h -eq [IntPtr]::Zero -and $relogio.ElapsedMilliseconds -lt 20000) {
+    Start-Sleep -Milliseconds 5
+    if ($existe -lt 0 -and [DaTela]::Achar($programa.Id, $false) -ne [IntPtr]::Zero) { $existe = $relogio.ElapsedMilliseconds }
+    $h = [DaTela]::Achar($programa.Id, $true)
+  }
   $quando = $relogio.ElapsedMilliseconds
   $como = [DaTela]::Como($h)
   $cores = @()
   while ($relogio.ElapsedMilliseconds -lt $quando + 1500) { $cores += Fundo; Start-Sleep -Milliseconds 5 }
-  Conferir "a janela apareceu ($quando ms depois de pedir)" ($h -ne [IntPtr]::Zero)
+  Conferir "a janela apareceu ($quando ms depois de pedir; existia, escondida, aos $existe ms)" ($h -ne [IntPtr]::Zero)
+  # A primeira vez depois de instalar espera o Windows preparar o navegador de dentro do programa (WebView2): só a segunda diz o de sempre.
+  if (-not $tema.claro) { Conferir "ficou escondida menos de 2,5 s" (($quando - $existe) -lt 2500) }
   Conferir "já maximizada (mostra $($como.Mostra))" ($como.Mostra -eq 3)
   $r = [DaTela]::Medir($h)
   Conferir "do tamanho da tela livre ($($r.D - $r.E) x $($r.B - $r.C), a tela tem $($tela.Width) x $($tela.Height))" ([Math]::Abs(($r.D - $r.E) - $tela.Width) -le 24 -and [Math]::Abs(($r.B - $r.C) - $tela.Height) -le 24)
