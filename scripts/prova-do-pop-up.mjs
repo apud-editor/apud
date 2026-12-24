@@ -8,7 +8,7 @@
 // ao lado da pastilha e ao lado do cartão chega ao programa de baixo, também no meio de cada movimento (R15i). Faz o caminho inteiro
 // de quem anota (abrir, colar, trocar, outra obra, salvar, desfazer, fechar), num canto de baixo e num de cima, devagar e depressa.
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { abrirOPrograma, ate, entrar, espera, paginasAbertas } from "./programa-no-windows.mjs";
@@ -82,6 +82,11 @@ async function prova() {
     console.log(`\n== ${nome}: ${quadros.length} quadros; começou a andar ${mudou ? (mudou[0] - quando).toFixed(0) : "-"} ms depois do clique, e parou aos ${parou ? (parou[0] - quando).toFixed(0) : "-"} ms`);
     console.log(`  ${tamanhos.join(" ")}`);
     conferir("o canto parado não sai do lugar", tortos.length === 0, tortos.length ? `${tortos.length} quadros, o pior: ${JSON.stringify(tortos[0])}, de ${JSON.stringify(primeiro)}` : "");
+    // O quadro que falhou vai no registro da receita: o arquivo com as fotos nem sempre dá para baixar.
+    if (tortos.length) {
+      const foto = readdirSync(join(FOTOS, nome)).find((f) => Math.abs(parseInt(f) - tortos[0][0]) <= 1);
+      if (foto) console.log(`  a foto ${foto}: ${readFileSync(join(FOTOS, nome, foto)).toString("base64")}`);
+    }
     conferir("nenhum quadro vazio", vazios.length === 0, vazios.length ? JSON.stringify(vazios.slice(0, 3)) : `tinta mínima ${Math.min(...quadros.map((q) => q[5]))}`);
     if (muda) conferir("andou aos poucos", tamanhos.length > 3, `${tamanhos.length} tamanhos`);
     return quadros;

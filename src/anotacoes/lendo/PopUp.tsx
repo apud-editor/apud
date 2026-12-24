@@ -80,8 +80,10 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
     /** A pessoa mandou recolher: só abre de novo depois de o mouse sair e voltar. */
     esperarSair: boolean;
     arrastando: boolean;
+    /** Ele saiu com o cartão ainda a acabar de ser arrastado: solto depressa, o cartão pode ficar um pouco para trás do mouse. */
+    saiuNoFim: boolean;
     avisoVenceu: boolean;
-  }>({ dentro: false, parado: "nao-se-sabe", esperarSair: false, arrastando: false, avisoVenceu: false });
+  }>({ dentro: false, parado: "nao-se-sabe", esperarSair: false, arrastando: false, saiuNoFim: false, avisoVenceu: false });
   const pararOsRelogios = () => {
     clearTimeout(relogios.current.abrir);
     clearTimeout(relogios.current.encolher);
@@ -100,7 +102,9 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   };
   const aoMexer = (ev: PointerEvent) => {
     const m = mouse.current;
-    if (ev.pointerType === "touch" || m.arrastando) return;
+    if (ev.pointerType === "touch") return;
+    m.saiuNoFim = false;
+    if (m.arrastando) return;
     m.dentro = true;
     clearTimeout(relogios.current.encolher);
     if (aberto) return void acoes.entrou();
@@ -119,7 +123,8 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   };
   const aoSair = (ev: { pointerType: string }) => {
     const m = mouse.current;
-    if (ev.pointerType === "touch" || m.arrastando) return;
+    if (ev.pointerType === "touch") return;
+    if (m.arrastando) return void (m.saiuNoFim = true);
     m.dentro = false;
     m.esperarSair = false;
     m.parado = null;
@@ -140,9 +145,12 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   const porARaiz = useCallback((el: HTMLDivElement) => {
     raiz.current = el;
     const ouvir = (ev: globalThis.PointerEvent) => sair.current(ev);
+    const entrou = () => (mouse.current.saiuNoFim = false);
+    el.addEventListener("pointerenter", entrou);
     el.addEventListener("pointerleave", ouvir);
     return () => {
       raiz.current = null;
+      el.removeEventListener("pointerenter", entrou);
       el.removeEventListener("pointerleave", ouvir);
     };
   }, []);
@@ -280,7 +288,9 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
         aoArrastar={(sim) => {
           mouse.current.arrastando = sim;
           pararOsRelogios();
-          if (!sim) mouse.current.parado = "nao-se-sabe";
+          if (sim) return void (mouse.current.saiuNoFim = false);
+          mouse.current.parado = "nao-se-sabe";
+          if (mouse.current.saiuNoFim) sair.current({ pointerType: "mouse" });
         }}
       >
         <div className={aberto ? "al-cartao" : "al-pastilha"} data-vendo={aberto ? vendo : undefined} data-vazio={modo === "vazio" ? "" : undefined} data-aviso={aberto ? undefined : aviso?.tipo} role={aberto ? "group" : undefined} aria-label={aberto ? "Anotar lendo" : undefined}>

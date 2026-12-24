@@ -107,7 +107,7 @@ async function cena(abertura: Partial<Abertura> | null = {}, { calada = false, p
     await act(async () => void editor(rotulo).commands.insertContentAt(editor(rotulo).state.doc.content.size - 1, texto));
     await passar(0);
   };
-  const mouse = async (tipo: "pointermove" | "pointerleave", x = 10) => {
+  const mouse = async (tipo: "pointermove" | "pointerleave" | "pointerenter", x = 10) => {
     const raiz = m.div.querySelector(".al-raiz")!;
     await act(async () => void raiz.dispatchEvent(new MouseEvent(tipo, { bubbles: tipo === "pointermove", screenX: x, screenY: 10 })));
   };
@@ -123,6 +123,28 @@ async function cena(abertura: Partial<Abertura> | null = {}, { calada = false, p
 const ultima = (c: Awaited<ReturnType<typeof cena>>, pagina: string) => dizem(c.loja, pagina)!.at(-1);
 
 describe("os quatro estados", () => {
+  it("solto depressa, com o mouse já fora dele, o cartão encolhe como sempre", async () => {
+    const c = await cena();
+    let acabar = () => {};
+    c.janela.arrastar = (fase) => (fase === "soltou" ? new Promise((r) => (acabar = () => r(null))) : Promise.resolve(null));
+    const ponteiro = (tipo: string, x: number, onde: EventTarget = window) => act(async () => void onde.dispatchEvent(new MouseEvent(tipo, { bubbles: true, button: 0, screenX: x, screenY: 10 })));
+    const arrastarESair = async (volta: boolean) => {
+      await c.mouse("pointermove");
+      await ponteiro("pointerdown", 10, c.achar(".al-alto")!);
+      await ponteiro("pointermove", 60);
+      await ponteiro("pointerup", 60);
+      // O programa ainda está pondo a janela no lugar quando o mouse sai.
+      await c.mouse("pointerleave");
+      if (volta) await c.mouse("pointerenter");
+      await act(async () => acabar());
+      await passar(ENCOLHE_MS + 10);
+    };
+    await arrastarESair(true);
+    expect(c.achar(".al-cartao")).toBeTruthy();
+    await arrastarESair(false);
+    expect(c.achar(".al-cartao")).toBeNull();
+    expect(c.achar(".al-pastilha")).toBeTruthy();
+  });
   it("abre já aberto, com o cursor no campo, e fica até o mouse entrar uma vez; depois encolhe 400 ms depois de ele sair", async () => {
     const c = await cena();
     expect(c.achar(".al-nome")!.textContent).toBe("IEU(2024)");
