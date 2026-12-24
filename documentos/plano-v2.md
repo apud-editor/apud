@@ -1264,6 +1264,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 
       - **As regras de trabalho para o Opus 5.6 (22/12/2026; só documentos):** o merge, o quanto testar, as opções de desenho e o modelo nas telas (`documentos/estado/regras-de-trabalho.md`).
       - **A conferência mais rápida (24/12/2026; só os testes e as receitas do GitHub):** antes do PR, só os testes do que mudou; no GitHub, todos, em três partes ao mesmo tempo; no Windows, as provas separadas da montagem do programa (`documentos/estado/conferencia-mais-rapida.md`).
+      - **O `CLAUDE.md` enxuto (24/12/2026; só documentos):** as regras de como montar uma tela foram para a seção 8 da ficha, e entraram três regras novas: combinar antes de desenhar, parar depois de duas rodadas sem escolha e um revisor de fora nas partes de risco (`documentos/estado/claude-md-enxuto.md`).
       - **A revisão da tela (R13) e o que ela pede (R14).** A R13 foi uma revisão da tela inteira, só de olhar (22/12/2026, feita no Projeto, sem PR). Ela achou seis pontos em que o programa quebra ou não faz o que diz; o Francisco pediu cinco e deixou o Tab no parágrafo como está. O resto dos achados da R13 vem em partes seguintes, ainda por planejar.
 
         | Parte | O que leva | Modelo | Roda |
