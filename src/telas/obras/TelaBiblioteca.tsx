@@ -48,6 +48,7 @@ import LevarObras, { JanelaExportarObras } from "../LevarObras";
 import { useFaltam } from "../ObrasDaGaveta";
 import TrazerObras, { type AoTrazer } from "../TrazerObras";
 import TrazerPdfs from "../TrazerPdfs";
+import { GavetaDaMoldura, useAteAcabarDeFechar } from "../moldura/GavetaDaMoldura";
 import { useBibliotecaDaPessoa } from "../use-biblioteca-da-pessoa";
 import { adicionarAoTrabalho, avisoDasAdicionadas } from "./adicionar-ao-trabalho";
 import { fraseDaCorrecao } from "./correcao-em-outros";
@@ -57,6 +58,9 @@ import { FichaDaObra } from "./FichaDaObra";
 import { clicarNaColuna, gravarOrdemDaBiblioteca, lerOrdemDaBiblioteca, ordenarObras, sobe, type ColunaDaOrdem, type OrdemDaBiblioteca } from "./ordem-da-biblioteca";
 import { ignorarOQueFaltaComAviso } from "./ignorar-o-que-falta";
 import { aQueFica, filtrarAsObras, fraseDeApagar, gruposDeRepetidas, nomeDoFiltro, repetidaDe, trabalhosDaJuntada, usoDasObras, type FiltroDaBiblioteca, type UsoDaObra } from "./lista-da-biblioteca";
+
+/** A largura da ficha da obra, ao lado da tabela, em px. */
+const LARGURA_DA_FICHA = 460;
 
 interface Props {
   loja: LojaDaBiblioteca;
@@ -485,7 +489,9 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
 
   const pronta = estado?.tipo === "pronta";
   const painelAberto = !estreita && !modoDeEscolha && !!aberta && !!porCodigo.get(aberta);
-  const semEtiquetas = estreita || painelAberto;
+  // As etiquetas só voltam à tabela quando a ficha acabou de sair (R18b): antes disso, não há lugar para elas.
+  const painelNaTela = useAteAcabarDeFechar(painelAberto);
+  const semEtiquetas = estreita || painelNaTela;
 
   const ficha = (o: ObraDaBiblioteca) => (
     <FichaDaObra
@@ -752,11 +758,13 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
         )}
       </div>
 
-      {painelAberto ? (
-        <aside className="ob-painel" aria-label="Obra aberta">
-          {ficha(porCodigo.get(aberta!)!)}
-        </aside>
-      ) : null}
+      <GavetaDaMoldura lado="direita" largura={LARGURA_DA_FICHA}>
+        {painelAberto ? (
+          <aside className="ob-painel" aria-label="Obra aberta">
+            {ficha(porCodigo.get(aberta!)!)}
+          </aside>
+        ) : null}
+      </GavetaDaMoldura>
 
       {soltando ? (
         <div className="tm-solta" aria-hidden="true">

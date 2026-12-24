@@ -10,6 +10,7 @@
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
 // - O "+" (R14g), na margem, no vão entre dois blocos: põe um parágrafo ali. A conta está em mais-entre-blocos.ts.
 
+import { FORA_DA_COPIA } from "../tema/saida";
 import type { Transaction } from "@tiptap/pm/state";
 import { despacharComoPasso } from "./historico-unico";
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
@@ -105,7 +106,7 @@ function colunaDoTexto(editor: EditorTipTap): { esquerda: number; largura: numbe
 }
 
 /** Algo aberto por cima do texto (uma janelinha, um menu, a lista do "@", uma janela): o "+" espera. */
-const algoAberto = () => !!document.querySelector('.ap-janelinha, .ap-menu, [aria-modal="true"]');
+const algoAberto = () => !!document.querySelector(`:is(.ap-janelinha, .ap-menu, [aria-modal="true"])${FORA_DA_COPIA}`);
 
 /** Qual bloco do topo está na altura `y` (da tela): o primeiro cujo fim, mais meia margem, ainda passa de y. */
 function blocoNaAltura(editor: EditorTipTap, y: number): number | null {

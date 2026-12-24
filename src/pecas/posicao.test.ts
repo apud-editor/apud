@@ -78,3 +78,23 @@ describe("a lista encosta na linha em que se digita (R14a)", () => {
     expect(alturaDaPeca(900)).toBe(900);
   });
 });
+
+describe("a lista que se escreve no texto não troca de lado (R18b)", () => {
+  // A linha no meio da tela: embaixo cabem 344 px, e em cima 310.
+  const linha = { left: 100, top: 322, right: 100, bottom: 344 };
+  const lista = (altura: number, lado?: "cima" | "baixo") => posicionar({ ...base, ancora: linha, peca: { largura: 280, altura }, alturaParaOLado: 420, ...(lado ? { lado } : {}) });
+
+  it("escolhe pela maior altura que pode ter, e não pela de agora", () => {
+    const perto = { ...linha, top: 402, bottom: 424 };
+    expect(posicionar({ ...base, ancora: perto, peca: { largura: 280, altura: 120 }, alturaParaOLado: 420 }).paraCima).toBe(true);
+    expect(lista(120).paraCima).toBe(false);
+  });
+
+  it("aberta para cima, encolhe com o pé junto da linha, mesmo que já coubesse embaixo", () => {
+    for (const altura of [300, 120, 40]) {
+      const p = lista(altura, "cima");
+      expect(p.paraCima).toBe(true);
+      expect(p.top + altura).toBe(linha.top - base.folga);
+    }
+  });
+});

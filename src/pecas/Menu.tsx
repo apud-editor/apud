@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { createPortal } from "react-dom";
 import { Botao, BotaoDeIcone } from "./Botao";
 import { CampoDeBusca } from "./CampoDeBusca";
+import { useEntrarESairDoMenu } from "./movimento-das-pecas";
 import { EscolhaEntrePoucas } from "./Escolha";
 import { Etiqueta } from "./Etiqueta";
 import Icone from "./Icone";
@@ -220,7 +221,8 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
   const focarABusca = () => caixa.current?.querySelector<HTMLElement>(".ap-menu__busca input")?.focus();
   const noPe = itens.filter((i) => i.tipo === "item" && i.noPe);
 
-  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !alcance, alturaMaxima, parada: emPalco });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 4, largura, igualarAoAncora: papel === "lista" && !alcance, alturaMaxima, ladoFixo: escolhaNoTexto, parada: emPalco });
+  useEntrarESairDoMenu(caixa, emPalco);
 
   const linhas = () => Array.from(caixa.current?.querySelectorAll<HTMLElement>("[data-linha]:not([aria-disabled])") ?? []);
   const { origem, fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });

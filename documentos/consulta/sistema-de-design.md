@@ -290,7 +290,25 @@ Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
 
 ### O movimento
 
-- Abrir e fechar as gavetas: 0,24 s. Entrar e sair do modo foco: 0,36 s. A curva das duas: `cubic-bezier(.2,.8,.2,1)` (sai rápido, chega macio).
+- **Três regras (R18b): o que abre, entra; o que fecha, sai; o que continua à vista não muda de lugar.** E nenhum movimento segura a pessoa: o clique, a tecla e o foco valem na hora, e o que está saindo já não recebe nada nem é lido pelo leitor de tela.
+- **Os tempos,** sempre com a curva `--curva` do tema, `cubic-bezier(.2,.8,.2,1)` (sai rápido, chega macio):
+
+  | O que | Entra | Sai |
+  | --- | --- | --- |
+  | Gavetas do editor e ficha da obra | 0,24 s; o texto ou a tabela anda junto | igual |
+  | Modo foco | 0,36 s | igual |
+  | Janela | véu em 0,16 s; ela sobe 12 px em 0,24 s | 0,12 s; ela desce 6 px |
+  | Menu e janelinha | desce 6 px em 0,14 s (sobe, se abre para cima) | 0,1 s |
+  | O que a coluna da direita mostra | sobe 10 px em 0,22 s, a partir de 0,07 s | 0,09 s |
+  | Abertura | desenrola em 0,24 s | recolhe em 0,24 s |
+  | Botões da tabela, na barra | 0,16 s, sem andar | de uma vez |
+  | Pastas e lista, ao abrir Trabalhos | juntas, uma vez, em 0,24 s | – |
+
+- **Trocam de uma vez:** um menu pelo vizinho, na barra de menus; e o véu, quando uma janela abre no lugar de outra (só o cartão troca).
+- **A janela que muda de altura** nasce no centro, fica com o alto parado, e o pé desliza em 0,24 s. O alto só sobe se ela não couber na tela.
+- **A lista que abre junto do cursor** (a "/", o "@", a "#") escolhe o lado ao abrir, pela maior altura que pode ter, e fica nele até fechar.
+- **Uma espera curta não se anuncia:** "Procurando os trabalhos…" só aparece depois de 0,4 s, no lugar em que a lista vai ficar.
+- **No código:** `src/tema/saida.ts` (o que sai é uma cópia), `src/pecas/movimento-das-pecas.ts`, `src/telas/moldura/useColunasQueAndam.ts` e `src/telas/useDesenrolar.ts`. Movimento que mexe na página anda só no desenho, nunca numa medida a cada quadro: `node scripts/medir-os-movimentos.mjs` mede isso num trabalho comprido.
 - Com "reduzir movimento", nada se mexe: a tela só troca.
 - **Quem decide se há movimento (R6h-2, 18/12/2026) é a preferência do Apud, "Reduzir o movimento" (Preferências › Aparência), que começa como o Windows** (ligada se o Windows pede menos movimento) **e, depois que a pessoa mexe no interruptor, vale a escolha dela** (guardada neste computador, como o tema; o Apud deixa de olhar o Windows). Muda na hora, em todas as telas. Um lugar só no código (`semMovimento()` e `comportamentoDaRolagem()`, em `src/tema/movimento.ts`) e um atributo só no estilo (`data-movimento="reduzido"` no `<html>`): regra que só vale com movimento começa por `:where(html:not([data-movimento="reduzido"]))`, e a que só vale sem, por `:where(html[data-movimento="reduzido"])` (o `:where()` não pesa nada, então a regra mantém o peso que teria). Ninguém pergunta ao navegador pelo `prefers-reduced-motion` nem rola com `behavior: "smooth"` à mão: um teste (`src/tema/movimento.test.ts`) barra.
 - **Arrastar (R14e):** uma cópia a 0,78 sobre fundo quase opaco segue o mouse (cortada em 240 px quando passa de 260); o original fica a 0,28; a linha de mel (3 px, bolinha de 9 px) desliza em 0,13 s; ao soltar, a cópia pousa e os vizinhos deslizam em 0,22 s; cancelado, a cópia volta. Num trabalho levado a uma pasta, o que segue o mouse é uma etiqueta (36 px), que encolhe para o ícone da pasta (0,2 s) e o ícone pulsa (0,4 s). Peça: `src/editor/copia-do-arrasto.ts`.
@@ -483,8 +501,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 ### A Biblioteca (R15g; fotos aprovadas no prompt)
 
 - **A tela:** encostada como a das Anotações, com 40 px dos lados e o título na altura do de Trabalhos. No alto, uma linha só, que nunca quebra: quem encolhe é a busca (280 a 180 px).
-- **A tabela:** como a dos Modelos (borda `linha`, `canto-10`, sem sombra), termina na última obra e, comprida, rola por dentro com o cabeçalho parado (34 px). Linhas de 47 px: Autor (220 px, peso 600), Ano (44 px), Título, Etiquetas (230 px, duas e "+N"; sai com o painel), Anotações (74 px) e a seta, só com o mouse ou o foco. "Faltam dados" é um ponto de 7 px em `falta-faixa`, no vão antes do título. A obra aberta é "onde você está": fundo `marcado` e o traço de mel.
-- **O painel:** 460 px, `superficie`, com a `linha` à esquerda; entra em 0,2 s (sem movimento reduzido). Na janela com menos de 1100 px, a ficha abre embaixo da linha.
+- **A tabela:** como a dos Modelos (borda `linha`, `canto-10`, sem sombra), termina na última obra e, comprida, rola por dentro com o cabeçalho parado (34 px). Linhas de 47 px: Autor (220 px, peso 600), Ano (44 px), Título, Etiquetas (230 px, duas e "+N"; sai com o painel e só volta quando ele acabou de fechar), Anotações (74 px) e a seta, só com o mouse ou o foco. "Faltam dados" é um ponto de 7 px em `falta-faixa`, no vão antes do título. A obra aberta é "onde você está": fundo `marcado` e o traço de mel.
+- **O painel:** 460 px, `superficie`, com a `linha` à esquerda; abre e fecha como as gavetas do editor (R18b), e a tabela anda encostada nele. Na janela com menos de 1100 px, a ficha abre embaixo da linha.
 
 ### A página de anotações (R15c; aval do Francisco nas fotos do Projeto)
 

@@ -1,3 +1,4 @@
+import { FORA_DA_COPIA } from "../tema/saida";
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { CartaoFlutuante } from "./CartaoFlutuante";
 
@@ -86,7 +87,7 @@ const mesmaFrase = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLow
 /** A peça aberta (menu ou janelinha) que contém o elemento: a dica dele não pode cobri-la. */
 const PECA_QUE_NAO_SE_COBRE = ".ap-menu, .ap-janelinha";
 /** Qualquer peça leve aberta que não seja a dica (a peça existe no documento só enquanto está aberta). */
-const HA_OUTRA_PECA_ABERTA = ".ap-menu, .ap-janelinha, .ap-ajuda-cartao";
+const HA_OUTRA_PECA_ABERTA = `:is(.ap-menu, .ap-janelinha, .ap-ajuda-cartao)${FORA_DA_COPIA}`;
 
 type DicaAberta = { el: HTMLElement; ancora: { current: HTMLElement }; texto: string; id: string; aoLado: Element | null };
 

@@ -33,7 +33,7 @@ describe("o estilo novo da gaveta Referências fica no que a R6i refez", () => {
     const html = renderToStaticMarkup(
       createElement(Gaveta, { referencias: [], escolhas: [], nomeDaNorma: "ABNT", lerBlocos: () => [], aoSalvar: () => {}, aoApagar: () => {}, aoAbrirEscolhas: () => {}, aoFechar: () => {} } as never),
     );
-    expect(html).toContain('<div id="painel-da-gaveta-trabalho">');
+    expect(html).toContain('<div id="painel-da-gaveta-trabalho" data-painel-da-gaveta="">');
     expect(html).not.toContain('role="tabpanel"');
   });
 });

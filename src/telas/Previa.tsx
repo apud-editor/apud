@@ -4,7 +4,8 @@ import { comportamentoDaRolagem } from "../tema/movimento";
 import { Janelinha } from "../pecas/Janelinha";
 import { Ajuda } from "../pecas/Ajuda";
 import { Interruptor } from "../pecas/Interruptor";
-import { CabecalhoDaGaveta } from "./moldura/GavetaDaMoldura";
+import { podeAnimar } from "../tema/saida";
+import { CabecalhoDaGaveta, TEMPO_DA_GAVETA_MS } from "./moldura/GavetaDaMoldura";
 import type { Ampliacao, VistaDaPrevia } from "./moldura/lugar-do-texto";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -278,10 +279,12 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     return () => cursor.removeEventListener("mudou", aoMover);
   }, [cursor]);
 
+  const acabouDeAbrir = useRef(true);
   useEffect(() => {
     let ativo = true;
 
     const montar = async () => {
+      acabouDeAbrir.current = false;
       // Uma montagem por vez; se o texto mudar no meio, monta de novo no fim.
       // "De novo" é sempre com a montagem mais recente: se a prévia foi
       // reaberta no meio (ou a norma mudou), a antiga não pode deixar o pedido
@@ -340,9 +343,14 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       else setDesatualizada(true);
     };
     mudancas.addEventListener("mudou", aoMudar);
-    void montar();
+    // Acabou de abrir: a coluna anda primeiro, e as páginas se montam depois (R18b). Antes, a leitura do trabalho inteiro caía
+    // no meio do movimento, e a Prévia abria aos trancos num trabalho comprido.
+    let depoisDoMovimento: ReturnType<typeof setTimeout> | undefined;
+    if (acabouDeAbrir.current && podeAnimar()) depoisDoMovimento = setTimeout(() => void montarAtual.current?.(), TEMPO_DA_GAVETA_MS + 100);
+    else void montar();
     return () => {
       ativo = false;
+      clearTimeout(depoisDoMovimento);
       if (montarAtual.current === montar) montarAtual.current = null;
       clearTimeout(relogio.current);
       mudancas.removeEventListener("mudou", aoMudar);

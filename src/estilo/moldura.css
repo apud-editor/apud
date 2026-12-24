@@ -300,7 +300,8 @@
   padding-right: var(--md-margem, 64px);
 }
 
-/* A gaveta: superficie, reta, da altura toda, separada do texto por uma linha. Anda em 0,24 s. */
+/* A gaveta: superficie, reta, da altura toda, separada do texto por uma linha. Abre e fecha em 0,24 s: aqui, pela largura; na
+   tela de escrita, sem refazer a página a cada quadro (useColunasQueAndam.ts). */
 .md-gaveta {
   position: relative;
   z-index: var(--camada-gaveta);
@@ -311,14 +312,17 @@
   color: var(--texto);
   font-family: var(--fonte-interface);
 }
-.md-gaveta[data-lado="esquerda"][data-aberta] {
+.md-gaveta[data-lado="esquerda"]:is([data-aberta], [data-andando]) {
   border-right: 1px solid var(--linha);
 }
-.md-gaveta[data-lado="direita"][data-aberta] {
+.md-gaveta[data-lado="direita"]:is([data-aberta], [data-andando]) {
   border-left: 1px solid var(--linha);
 }
 :where(html:not([data-movimento="reduzido"])) .md-gaveta {
   transition: width var(--tempo-gaveta) var(--curva);
+}
+:where(html:not([data-movimento="reduzido"])) .md-colunas > .md-gaveta {
+  transition: none;
 }
 .md-gaveta__dentro {
   height: 100%;
@@ -327,6 +331,15 @@
 }
 .md-gaveta[data-lado="direita"] > .md-gaveta__dentro {
   margin-left: auto;
+}
+.md-gaveta[data-lado="direita"][data-andando] > .md-gaveta__dentro {
+  margin-left: 0;
+}
+/* O que a coluna mostrava, sumindo no lugar enquanto o novo aparece (a cópia de src/tema/saida.ts). */
+.md-gaveta > .md-gaveta__saindo {
+  position: absolute;
+  top: 0;
+  right: 0;
 }
 /* Por cima do texto (a Estrutura pedida com uma coluna aberta, na janela estreita): uma camada, com a sombra das peças
    que flutuam. */
@@ -361,21 +374,7 @@
   box-shadow: var(--sombra-flutua);
 }
 :where(html:not([data-movimento="reduzido"])) .md-gaveta[data-camada] > .md-gaveta__dentro {
-  transition:
-    width var(--tempo-gaveta) var(--curva),
-    transform var(--tempo-gaveta) var(--curva);
-}
-/* A camada que não ocupa lugar nenhum (abaixo de 1360 px) entra e sai deslizando pela direita. */
-:where(html:not([data-movimento="reduzido"])) .md-gaveta[data-solta] > .md-gaveta__dentro {
-  animation: md-camada-entra var(--tempo-gaveta) var(--curva);
-}
-:where(html:not([data-movimento="reduzido"])) .md-gaveta[data-solta]:not([data-aberta]) > .md-gaveta__dentro {
-  transform: translateX(100%);
-}
-@keyframes md-camada-entra {
-  from {
-    transform: translateX(100%);
-  }
+  transition: width var(--tempo-gaveta) var(--curva);
 }
 
 /* Abaixo de 1200 px, a Prévia ocupa o lugar do texto (R8d): o alto da área (40 px, a altura do cabeçalho das gavetas) é da

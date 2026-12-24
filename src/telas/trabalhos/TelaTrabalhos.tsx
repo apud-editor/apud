@@ -15,7 +15,7 @@ import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-
 import { bibliotecaDaPessoa, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
 import { nomeDoTipo } from "../../documento/tipos-de-trabalho";
 import { AbelhaDaEspera } from "../../marca/Marca";
-import { useEspera } from "../../marca/espera";
+import { PRIORIDADE_COMUM, useEspera } from "../../marca/espera";
 import { modeloEmbutidoSeHouver } from "../../modelos/embutidos";
 import { avisar } from "../../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
@@ -79,6 +79,9 @@ type MenuAberto =
   | { tipo: "pasta"; pasta: string; ancora: HTMLElement }
   | { tipo: "mover"; arquivos: string[]; ancora: HTMLElement };
 
+/** "Procurando os trabalhos…" só aparece se a leitura demorar mais do que isto, em ms. */
+const ATRASO_DE_PROCURAR = 400;
+
 const umInstante = () => new Promise((r) => setTimeout(r));
 
 const tomDaPasta = (cor: CorDaPasta): TomDaEtiqueta => `pasta-${cor}`;
@@ -91,7 +94,9 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   // A lista de agora, para o "Desfazer" de um aviso, que é de um desenho anterior da tela.
   const linhasRef = useRef(linhasLidas);
   linhasRef.current = linhasLidas;
-  const esperaDosTrabalhos = useEspera(linhasLidas === null);
+  const esperaDosTrabalhos = useEspera(linhasLidas === null, PRIORIDADE_COMUM, ATRASO_DE_PROCURAR);
+  // As pastas e a lista entram juntas, uma vez só (R18b): antes, a lista chegava num lugar e as pastas a empurravam.
+  const lidos = linhasLidas !== null && !esperaDosTrabalhos.visivel;
   const [pastas, setPastas] = useState<string[]>([]);
   const [dados, setDados] = useState<DadosDasPastas>({ cores: {} });
   const [pastaAberta, setPastaAberta] = useState<string | null>(pastaLembrada());
@@ -898,7 +903,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   );
 
   const secaoDasPastas =
-    pastaAberta === null && linhasLidas !== null && !vazioDeTudo ? (
+    pastaAberta === null && !vazioDeTudo ? (
       <section className="tt-secao" aria-labelledby="tt-titulo-das-pastas">
         <div className="tt-secao__cabeca">
           <h2 id="tt-titulo-das-pastas" className="tt-secao__titulo">
@@ -1000,12 +1005,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
           Selecionar
         </Botao>
       </div>
-      {linhasLidas === null || esperaDosTrabalhos.visivel ? (
-        <p className="tt-procurando">
-          {esperaDosTrabalhos.visivel && <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />}
-          Procurando os trabalhos{esperaDosTrabalhos.visivel ? "" : "…"}
-        </p>
-      ) : daVista.length === 0 ? (
+      {daVista.length === 0 ? (
         busca.trim() ? (
           <Vazio titulo="Nenhum trabalho com esse nome" tamanho={64} nivel={3} />
         ) : pastaAberta !== null ? (
@@ -1075,8 +1075,17 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
               Novo trabalho
             </Botao>
           </div>
-          {secaoDasPastas}
-          {secaoDosTrabalhos}
+          {lidos ? (
+            <div className="tt-lidos">
+              {secaoDasPastas}
+              {secaoDosTrabalhos}
+            </div>
+          ) : esperaDosTrabalhos.visivel ? (
+            <p className="tt-procurando">
+              <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />
+              Procurando os trabalhos
+            </p>
+          ) : null}
         </>
       )}
 

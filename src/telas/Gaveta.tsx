@@ -141,9 +141,9 @@ type AbaDaGaveta = "trabalho" | "biblioteca";
 /** A lista deste trabalho é o painel da aba "Neste trabalho" quando a gaveta tem abas (M-77); sem abas, não há painel. */
 function PainelDaAba({ comAbas, children }: { comAbas: boolean; children: React.ReactNode }) {
   // Sem as abas (sem a biblioteca), o mesmo lugar, sem o papel de aba: o estilo da R6i vale igual (R6j, pendência 34c).
-  if (!comAbas) return <div id="painel-da-gaveta-trabalho">{children}</div>;
+  if (!comAbas) return <div id="painel-da-gaveta-trabalho" data-painel-da-gaveta="">{children}</div>;
   return (
-    <div id="painel-da-gaveta-trabalho" role="tabpanel" aria-labelledby="aba-da-gaveta-trabalho">
+    <div id="painel-da-gaveta-trabalho" data-painel-da-gaveta="" role="tabpanel" aria-labelledby="aba-da-gaveta-trabalho">
       {children}
     </div>
   );
@@ -587,7 +587,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       )}
 
       {daBiblioteca && aba === "biblioteca" && !formulario ? (
-        <div id="painel-da-gaveta-biblioteca" role="tabpanel" aria-labelledby="aba-da-gaveta-biblioteca">
+        <div id="painel-da-gaveta-biblioteca" data-painel-da-gaveta="" role="tabpanel" aria-labelledby="aba-da-gaveta-biblioteca">
           <BibliotecaNaGaveta
             loja={daBiblioteca.loja}
             estado={naBiblioteca.estado}

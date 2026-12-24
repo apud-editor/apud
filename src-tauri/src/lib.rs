@@ -6,6 +6,7 @@
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
 mod anotar_lendo;
+mod aparecer;
 mod atualizacao;
 mod recorte;
 
@@ -1124,6 +1125,8 @@ pub fn run() {
         // O pop-up "Anotar lendo" (R15e) fecha junto com a janela principal, por qualquer caminho.
         .on_window_event(anotar_lendo::ao_acontecer)
         .setup(|app| {
+            // A janela principal nasce escondida e aparece com a tela desenhada (R18b).
+            aparecer::preparar(app);
             // A pasta dos trabalhos: no Windows, Documentos\Apud. Os outros lugares saem dela (R3g-3).
             // Se a pessoa trocou a pasta nas Preferências (R6h), a escolhida, guardada na pasta de configuração do programa.
             let padrao = app.path().document_dir().map(|d| d.join("Apud")).map_err(|e| format!("não encontrei a pasta Documentos: {e}"));
@@ -1157,6 +1160,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(so_o_que_a_janela_pode(tauri::generate_handler![
+            aparecer::a_tela_esta_pronta,
             anotar_lendo::abrir_anotar_lendo,
             anotar_lendo::arrumar_anotar_lendo,
             anotar_lendo::arrastar_anotar_lendo,

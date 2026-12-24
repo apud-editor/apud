@@ -56,7 +56,10 @@ export const JANELA_MUITO_ESTREITA = 1100;
 /** Abaixo desta janela (a janela encaixada em meia tela no Windows, R9a, W3), a barra não cabe inteira: os campos da letra, do
  *  tamanho e da entrelinha saem dela (ficam no ⚙ do bloco, Alt+F, e nas Configurações), e nada fica cortado na ponta. */
 export const JANELA_DA_BARRA_INTEIRA = 956;
-/** O mesmo com o cursor numa tabela, que tem mais botões (R15a: o sublinhado). */
+/** Abaixo desta janela, os campos do tipo, da letra e do tamanho cedem 8 px cada um, dentro e fora da tabela: assim os botões
+ *  dela cabem sem que nada saia do lugar (R18b). */
+export const JANELA_DOS_CAMPOS_APERTADOS = 1024;
+/** Como a JANELA_DA_BARRA_INTEIRA, com o cursor numa tabela, que tem mais botões (R15a: o sublinhado). */
 export const JANELA_DA_BARRA_DA_TABELA = 1000;
 
 /** O ícone do alinhamento de uma célula da tabela. */
@@ -232,6 +235,8 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
               { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: estado.listaEmSequencia, apagado: false, fazer: cmd((c) => (c.toggleOrderedList as () => ChainedCommands)()), some: muitoEstreita },
             ]),
       ].map((f) => (estado.emTabela && f.id === "sobrescrito" ? { ...f, some: false } : f));
+  const cede = largura < JANELA_DOS_CAMPOS_APERTADOS ? 8 : 0;
+  const larguraDoTipo = (estreita ? 112 : 150) - cede;
   const semOsCampos = largura < (estado.naTabela && !naAbertura ? JANELA_DA_BARRA_DA_TABELA : JANELA_DA_BARRA_INTEIRA);
   // A barra de contexto toma o lugar dos botões de inserir (M-14); na Abertura, nem uma nem outros (ela tem o "+ Adicionar").
   const comContexto = !naAbertura && estado.contexto && !!contexto;
@@ -253,14 +258,17 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         <BotaoDeIcone nome="Refazer (Ctrl+Y)" icone="refazer" disabled={naAbertura ? !naAbertura.podeRefazer : !estado.podeRefazer} onMouseDown={semTirarOFoco} onClick={naAbertura ? naAbertura.refazer : () => andarDaBarra(refazer)} />
         <Separador />
         {!naAbertura && estado.naTabela && contextoNoTipo ? (
-          contextoNoTipo
+          // Na largura do campo do tipo: o que vem depois não sai do lugar ao entrar na tabela (R18b).
+          <span className="md-barra__campo" style={{ width: larguraDoTipo }}>
+            {contextoNoTipo}
+          </span>
         ) : (
-          <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={estreita ? 112 : 150} resumo={naAbertura ? null : resumo} />
+          <CampoDoTipo editor={editor} rotulo={naAbertura?.nome ?? rotuloDoTipo} tipoAtual={naAbertura ? null : tipoAtual} podeMudar={!naAbertura && estado.podeMudarDeTipo} largura={larguraDoTipo} resumo={naAbertura ? null : resumo} />
         )}
         {semOsCampos ? null : (
           <>
-            <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={estreita ? 150 : 164} />
-            <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={muitoEstreita ? 76 : 84} />
+            <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={(estreita ? 150 : 164) - cede} />
+            <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={(muitoEstreita ? 76 : 84) - cede} />
             <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={muitoEstreita ? 72 : estreita ? 80 : 88} />
           </>
         )}

@@ -23,6 +23,8 @@ vi.mock("../conversor/typst", () => ({ documentoParaTypst: () => "" }));
 vi.mock("../conversor/elementos", () => ({ arquivosDasImagens: () => [] }));
 vi.mock("../modelos/embutidos", () => ({ textoNoModelo: () => "Times New Roman" }));
 
+import { animarNoTeste } from "../tema/animar-no-teste";
+import { TEMPO_DA_GAVETA_MS } from "./moldura/GavetaDaMoldura";
 import Previa from "./Previa";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -168,5 +170,28 @@ describe("a Prévia no lugar do texto, abaixo de 1200 px (R8d, linha 25)", () =>
     expect(container.querySelector(".previa-paginas")).not.toBeNull();
     await act(async () => botao(container, "Fechar a Prévia")!.click());
     expect(aoFechar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a Prévia abre deslizando, e só depois monta as páginas (R18b)", () => {
+  it("o trabalho não é lido no meio do movimento; sem movimento, é lido já", async () => {
+    const lerTexto = vi.fn(() => ({ blocos: [] }) as never);
+    const previa = () => <Previa {...props({ lerTexto: { current: lerTexto } })} />;
+    const ligada = animarNoTeste();
+    // O relógio é o do teste: num computador lento, o tempo não passa sozinho.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await render(previa());
+      await act(() => vi.advanceTimersByTimeAsync(TEMPO_DA_GAVETA_MS));
+      expect(lerTexto).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(lerTexto).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+      ligada.desligar();
+    }
+    lerTexto.mockClear();
+    await render(previa());
+    expect(lerTexto).toHaveBeenCalledOnce();
   });
 });
