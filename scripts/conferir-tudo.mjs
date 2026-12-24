@@ -1,5 +1,7 @@
-// Roda, na ordem, os passos que o Claude precisa ver passar antes de abrir um PR,
-// e para no primeiro que falhar. Uso: npm run conferir-tudo
+// As duas conferências daqui, que rodam os passos na ordem e param no primeiro que falhar:
+//   npm run conferir       a rápida, antes de abrir um PR: monta o programa e roda só os testes do que mudou.
+//                          Os testes todos rodam no check "Testes" do GitHub, e nada entra no main sem ele.
+//   npm run conferir-tudo  tudo o que o check "Testes" roda, para quando vale a pena ver antes.
 //
 // Quando todos passam, grava um arquivo de marca (.conferir-tudo-ok, fora do git)
 // com a identificação do commit testado. O gancho de .claude/hooks/antes-do-pr.mjs
@@ -7,7 +9,7 @@
 //
 // Está em Node puro (sem bash) para funcionar igual no Windows, no Mac e no Linux.
 // A lista dos passos mora SÓ aqui: o CLAUDE.md manda rodar este script, e o teste
-// scripts/conferir-tudo.test.ts confere que ela cobre tudo o que o check "Testes" do GitHub roda.
+// scripts/conferir-tudo.test.ts confere que ela e o check "Testes" do GitHub rodam a mesma coisa.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
@@ -28,6 +30,14 @@ export const PASSOS = [
   { nome: "Artigos de teste", comando: "npm run artigos" },
 ];
 
+// A rápida. O vitest acha sozinho os testes ligados aos arquivos que mudaram desde o main (o commit e o que veio antes dele).
+export const PASSOS_DA_RAPIDA = [
+  PASSOS[0],
+  PASSOS[1],
+  { nome: "Conferir os tipos dos testes", comando: "npx tsc -p tsconfig.node.json" },
+  { nome: "Testes do que mudou", comando: "npx vitest run --changed origin/main --passWithNoTests" },
+];
+
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const git = (...args) => execFileSync("git", args, { cwd: RAIZ, encoding: "utf8" }).trimEnd();
@@ -40,9 +50,13 @@ const minutos = (ms) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${Math.fl
 function principal() {
   if (process.argv.includes("--listar")) {
     // Usado pelo teste, para comparar a lista com o check do GitHub.
-    console.log(JSON.stringify({ marca: NOME_DA_MARCA, passos: PASSOS }));
+    console.log(JSON.stringify({ marca: NOME_DA_MARCA, passos: PASSOS, rapida: PASSOS_DA_RAPIDA }));
     return 0;
   }
+
+  const rapida = process.argv.includes("--rapida");
+  const passos = rapida ? PASSOS_DA_RAPIDA : PASSOS;
+  const comando = rapida ? "npm run conferir" : "npm run conferir-tudo";
 
   // Uma marca antiga nunca pode sobreviver a uma nova rodada.
   rmSync(join(RAIZ, NOME_DA_MARCA), { force: true });
@@ -61,23 +75,28 @@ function principal() {
     console.error(
       `✗ Há ${arquivos} arquivo(s) com mudanças sem commit. A marca diz "estes testes passaram neste commit", ` +
         "e isso só é verdade com tudo salvo num commit.\n" +
-        "  Faça o commit e rode npm run conferir-tudo de novo.",
+        `  Faça o commit e rode ${comando} de novo.`,
     );
     return 1;
   }
 
-  console.log(`Conferindo o commit ${curto(commit)}: ${PASSOS.length} passos, na ordem; paro no primeiro que falhar.\n`);
+  if (rapida) {
+    // Sem o main de agora, "o que mudou" seria contado desde um main velho: só rodaria testes a mais.
+    spawnSync("git", ["fetch", "--quiet", "origin", "main"], { cwd: RAIZ, stdio: "ignore" });
+  }
+
+  console.log(`Conferindo o commit ${curto(commit)}: ${passos.length} passos, na ordem; paro no primeiro que falhar.\n`);
   const inicio = Date.now();
-  for (const [i, passo] of PASSOS.entries()) {
-    console.log(`\n━━ Passo ${i + 1} de ${PASSOS.length}: ${passo.nome}  (${passo.comando})\n`);
+  for (const [i, passo] of passos.entries()) {
+    console.log(`\n━━ Passo ${i + 1} de ${passos.length}: ${passo.nome}  (${passo.comando})\n`);
     const t = Date.now();
     // shell: true faz o "npm" e o "cargo" funcionarem também no Windows.
     const r = spawnSync(passo.comando, { cwd: RAIZ, shell: true, stdio: "inherit" });
     if (r.status !== 0) {
       console.error(
         `\n✗ O passo ${i + 1} falhou (${passo.nome}${r.status === null ? "" : `, código ${r.status}`}). ` +
-          `Parei aqui: ${PASSOS.length - i - 1} passo(s) não rodaram e a marca não foi gravada.\n` +
-          "  Corrija, faça commit e rode npm run conferir-tudo de novo.",
+          `Parei aqui: ${passos.length - i - 1} passo(s) não rodaram e a marca não foi gravada.\n` +
+          `  Corrija, faça commit e rode ${comando} de novo.`,
       );
       return 1;
     }
@@ -96,13 +115,14 @@ function principal() {
       "\n✗ Todos os passos passaram, mas o commit mudou ou os testes mexeram em arquivos do repositório:\n" +
         `${depois.sujo || "(o commit mudou)"}\n` +
         "  Não gravei a marca. Se são os .apud de testes/artigos, o formato do arquivo mudou de versão e o\n" +
-        "  `npm run artigos` os regravou: confira o que mudou, faça o commit deles e rode npm run conferir-tudo de novo.\n" +
+        "  `npm run artigos` os regravou: confira o que mudou, faça o commit deles e " +
+        `rode ${comando} de novo.\n` +
         "  Se são outros arquivos, eles devem entrar no commit ou no .gitignore.",
     );
     return 1;
   }
 
-  writeFileSync(join(RAIZ, NOME_DA_MARCA), JSON.stringify({ commit, conferidoEm: new Date().toISOString(), passos: PASSOS.length }, null, 2) + "\n");
+  writeFileSync(join(RAIZ, NOME_DA_MARCA), JSON.stringify({ commit, conferidoEm: new Date().toISOString(), passos: passos.length }, null, 2) + "\n");
   console.log(`\n✓ Tudo passou em ${minutos(Date.now() - inicio)}. Marca gravada para o commit ${curto(commit)}: já pode abrir o PR.`);
   return 0;
 }

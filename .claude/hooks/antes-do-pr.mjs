@@ -1,7 +1,7 @@
 // Gancho (hook) do Claude Code: roda ANTES de uma chamada à ferramenta de terminal
 // (Bash ou PowerShell) e barra a abertura de um PR (`gh pr create` ou `gh api …/pulls`) se os testes não passaram no commit atual.
 // Configurado em .claude/settings.json. Não roda teste nenhum: só lê a marca que o
-// `npm run conferir-tudo` grava (scripts/conferir-tudo.mjs).
+// `npm run conferir` e o `npm run conferir-tudo` gravam (scripts/conferir-tudo.mjs).
 //
 // Protocolo (documentação oficial dos ganchos): o Claude Code manda um JSON pela entrada padrão
 // (tool_name, tool_input.command, cwd). Saída 0 = nada a opor; saída 2 = bloqueia, e o que
@@ -16,7 +16,7 @@ import { join } from "node:path";
 
 // Igual a NOME_DA_MARCA de scripts/conferir-tudo.mjs; o teste confere que os dois combinam.
 const NOME_DA_MARCA = ".conferir-tudo-ok";
-const PEDIDO = "rode npm run conferir-tudo antes de abrir o PR";
+const PEDIDO = "rode npm run conferir antes de abrir o PR";
 
 // Os dois jeitos de abrir um PR com o gh:
 //  1. `gh pr create` (vale no Claude Code do computador);
@@ -124,7 +124,7 @@ function principal() {
   console.error(
     `PR bloqueado: ${PEDIDO}.\n` +
       problemas.map((p) => `- ${p}`).join("\n") +
-      "\nDepois de commitar tudo e rodar o npm run conferir-tudo até o fim (ele grava a marca), abra o PR de novo.",
+      "\nDepois de commitar tudo e rodar o npm run conferir até o fim (ele grava a marca), abra o PR de novo.",
   );
   return 2;
 }

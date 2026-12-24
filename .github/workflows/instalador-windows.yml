@@ -1,6 +1,6 @@
 # Monta o instalador do Apud Editor para Windows (guia: documentos/consulta/atualizacoes.md).
 # - Em cada pull request: o instalador fica para baixar na página da execução,
-#   em "Artifacts", para testar ANTES de juntar a mudança ao projeto. Não é assinado nem publicado.
+#   em "Artifacts", para testar ANTES de juntar a mudança ao projeto. Não é assinado nem publicado. Depois, as provas o abrem.
 # - Em cada envio para a branch main: assina, publica o "teste-N" na aba "Releases" e avisa
 #   os programas que recebem versões de teste.
 # Também dá para rodar manualmente pela aba Actions (fora do main, só monta).
@@ -21,6 +21,98 @@ permissions:
 jobs:
   montar:
     runs-on: windows-latest
+    outputs:
+      numero: ${{ steps.numero.outputs.numero }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # No PR, o que já foi montado com os mesmos arquivos volta pronto: mudar só uma prova ou um documento não remonta o programa.
+      # Conta tudo o que está no repositório, menos o que não entra no programa. No main, nunca: o que se publica é sempre montado na hora.
+      - name: Procurar o programa já montado
+        id: pronto
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v6
+        with:
+          path: montado
+          key: programa-${{ hashFiles('**', '!.git/**', '!documentos/**', '!testes/**', '!*.md', '!**/*.test.ts', '!**/*.test.tsx', '!scripts/prova-*', '!scripts/programa-no-windows.mjs') }}
+
+      - uses: actions/setup-node@v7
+        if: steps.pronto.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable, 12/2026
+        if: steps.pronto.outputs.cache-hit != 'true'
+        with:
+          toolchain: stable
+
+      # Guarda o que o Rust já compilou, para as próximas montagens serem mais rápidas.
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.pronto.outputs.cache-hit != 'true'
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: npm ci
+        if: steps.pronto.outputs.cache-hit != 'true'
+
+      # A versão é 0.1.N, com N o número desta montagem: no programa, no instalador e na janela "Sobre".
+      - name: Pôr o número da versão
+        if: steps.pronto.outputs.cache-hit != 'true'
+        run: node scripts/atualizacoes.ts versao $env:GITHUB_RUN_NUMBER
+
+      # O número do instalador vai para a janela "Sobre o Apud Editor" (R9d, W27): vite.config.ts o lê ao montar a interface.
+      - name: Montar o instalador
+        if: steps.pronto.outputs.cache-hit != 'true'
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
+        env:
+          APUD_INSTALADOR: ${{ github.event_name == 'pull_request' && format('pr-{0}-{1}', github.event.pull_request.number, github.run_number) || format('teste-{0}', github.run_number) }}
+
+      - name: Juntar o que foi montado
+        if: steps.pronto.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force montado/instalador | Out-Null
+          Copy-Item src-tauri/target/release/bundle/nsis/*.exe montado/instalador
+          Copy-Item src-tauri/target/release/apud.exe montado
+          Set-Content montado/numero.txt $env:GITHUB_RUN_NUMBER
+
+      # O número de quando o programa foi montado, que pode ser de uma volta anterior: a prova do instalador o confere.
+      - name: O número do que foi montado
+        id: numero
+        shell: pwsh
+        run: '"numero=$((Get-Content montado/numero.txt).Trim())" >> $env:GITHUB_OUTPUT'
+
+      - name: Guardar o instalador para baixar
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ github.event_name == 'pull_request' && format('instalador-apud-pr-{0}', github.event.pull_request.number) || 'instalador' }}
+          path: montado/instalador/*.exe
+          if-no-files-found: error
+
+      - name: Guardar o programa para as provas
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: programa
+          path: montado
+          if-no-files-found: error
+
+  # As provas no Windows, em cada pull request, com o programa montado: cada uma no seu computador, todas ao mesmo tempo.
+  # Se uma falhar, dá para rodar só ela de novo.
+  provas:
+    needs: montar
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        prova: [instalador, pop-up, anotacoes]
+    env:
+      PROVA: ${{ matrix.prova }}
+      NUMERO: ${{ needs.montar.outputs.numero }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,68 +123,40 @@ jobs:
           node-version: 22
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable, 12/2026
+      - run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@v8
         with:
-          toolchain: stable
-
-      # Guarda o que o Rust já compilou, para as próximas montagens serem mais rápidas.
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: "./src-tauri -> target"
-
-      - run: npm ci
-
-      # A versão é 0.1.N, com N o número desta montagem: no programa, no instalador e na janela "Sobre".
-      - name: Pôr o número da versão
-        run: node scripts/atualizacoes.ts versao $env:GITHUB_RUN_NUMBER
-
-      # O número do instalador vai para a janela "Sobre o Apud Editor" (R9d, W27): vite.config.ts o lê ao montar a interface.
-      - name: Montar o instalador
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
-        env:
-          APUD_INSTALADOR: ${{ github.event_name == 'pull_request' && format('pr-{0}-{1}', github.event.pull_request.number, github.run_number) || format('teste-{0}', github.run_number) }}
+          name: programa
+          path: montado
 
       # R12a: instala por cima do último "Apud" publicado e confere que sobra um programa só, sem tocar nos arquivos.
+      # Ela procura o instalador onde ele é montado e compara a versão com a do tauri.conf.json.
       - name: Prova do instalador (trocar o "Apud" pelo "Apud Editor")
-        if: github.event_name == 'pull_request'
+        if: matrix.prova == 'instalador'
         shell: pwsh
-        run: ./scripts/prova-do-instalador.ps1
+        run: |
+          node scripts/atualizacoes.ts versao $env:NUMERO
+          New-Item -ItemType Directory -Force src-tauri/target/release/bundle/nsis | Out-Null
+          Copy-Item montado/instalador/*.exe src-tauri/target/release/bundle/nsis
+          ./scripts/prova-do-instalador.ps1
 
-      - name: Guardar o instalador para baixar
-        id: instalador
+      # R15h (pop-up): abre o programa com outra janela embaixo e mexe nele com o mouse: o "Anotar lendo" cresce e encolhe sem salto,
+      # e o clique ao lado dele chega à janela de baixo.
+      # R15f (anotacoes): importa, exporta e cria um fichamento pelas janelas do Windows, e confere o que ficou no disco.
+      - name: Prova com o programa aberto
+        if: matrix.prova != 'instalador'
+        shell: pwsh
+        run: |
+          $script = @{ 'pop-up' = 'prova-do-pop-up.mjs'; 'anotacoes' = 'prova-das-anotacoes.mjs' }[$env:PROVA]
+          node "scripts/$script" montado/apud.exe fotos
+
+      - name: Guardar as fotos
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ github.event_name == 'pull_request' && format('instalador-apud-pr-{0}', github.event.pull_request.number) || 'instalador' }}
-          path: src-tauri/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-
-      # R15h: abre o programa montado, com outra janela embaixo, e mexe nele com o mouse: o pop-up "Anotar lendo" cresce e encolhe sem
-      # salto, e o clique ao lado dele chega à janela de baixo. Só lê o que já foi montado, e fica depois do instalador guardado: se
-      # falhar, ele continua na página.
-      - name: Prova do pop-up "Anotar lendo"
-        if: github.event_name == 'pull_request'
-        run: node scripts/prova-do-pop-up.mjs src-tauri/target/release/apud.exe fotos-do-pop-up
-
-      - name: Guardar as fotos do pop-up
-        if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: fotos-do-pop-up
-          path: fotos-do-pop-up
-          if-no-files-found: ignore
-
-      # R15f: com o programa montado, importa, exporta e cria um fichamento pelas janelas do Windows, e confere o que ficou no disco. Vem
-      # depois do pop-up porque afasta a pasta dos trabalhos. Roda mesmo se a prova de cima falhar, para dizer as duas coisas de uma vez.
-      - name: Prova de importar e exportar as anotações
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.instalador.outcome == 'success' }}
-        run: node scripts/prova-das-anotacoes.mjs src-tauri/target/release/apud.exe fotos-das-anotacoes
-
-      - name: Guardar as fotos das anotações
-        if: ${{ always() && github.event_name == 'pull_request' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: fotos-das-anotacoes
-          path: fotos-das-anotacoes
+          name: fotos-${{ matrix.prova }}
+          path: fotos
           if-no-files-found: ignore
 
   # Assina e publica o "teste-N". Só no main, e só com peças do GitHub e o assinador do Tauri.

@@ -34,16 +34,16 @@ O registro da parte pode dizer "subiu para a 33", mas nenhum documento de orient
 - A cada parte, o Claude explica em linguagem simples o que mudou, por que mudou, que decisões tomou e como testar. Todo termo técnico vem explicado na primeira vez em que aparece.
 
 ## Antes de abrir o PR (obrigatório)
-Faça o commit de tudo e rode `npm run conferir-tudo`. Ele roda, na ordem, os mesmos passos do check "Testes" do GitHub mais o build, para no primeiro que falhar e, quando todos passam, grava a marca do commit testado (`.conferir-tudo-ok`, fora do git). A lista dos passos mora em `scripts/conferir-tudo.mjs`, e só lá.
+Faça o commit de tudo e rode `npm run conferir`. Ele monta o programa, confere os modelos e os tipos e roda os testes do que mudou; para no primeiro passo que falhar e, quando todos passam, grava a marca do commit testado (`.conferir-tudo-ok`, fora do git). **Os testes todos rodam no check "Testes" do GitHub,** e nada entra no `main` sem ele (decisão do Francisco, 24/12/2026, para não rodar tudo duas vezes). `npm run conferir-tudo` roda tudo aqui, para quando vale a pena ver antes. A lista dos passos dos dois mora em `scripts/conferir-tudo.mjs`, e só lá.
 - **Quanto testar** (decisão do Francisco, 22/12/2026):
   - durante o trabalho, rode só os testes do que mudou;
-  - no fim, com tudo pronto e no commit (os documentos também), rode o `conferir-tudo` uma vez. Se falhar, corrija e rode de novo;
+  - no fim, com tudo pronto e no commit (os documentos também), rode o `conferir` uma vez. Se falhar, corrija e rode de novo;
   - não repita um teste que passou se nada mudou depois dele, e não faça medições ou comparações que ninguém pediu;
   - a conferência das telas no Chrome também é uma vez, no fim, e só nas telas novas ou mexidas;
   - **sem limite** quando a mudança pode perder ou estragar arquivos da pessoa (os casos em que o merge espera o "sim") ou quando o erro é difícil de repetir: confira o quanto for preciso.
 - **Achou outra coisa para melhorar no caminho?** Anote em `documentos/pendencias.md`, conte no PR e não faça nesta parte.
 - **O gancho:** o `.claude/settings.json` liga um gancho (`.claude/hooks/antes-do-pr.mjs`) que barra a abertura do PR (`gh pr create` ou `gh api repos/…/pulls`, o jeito das sessões na nuvem) se a marca não existir, se for de outro commit ou se houver mudanças sem commit. Ele não roda teste: só lê a marca. Nunca crie a marca à mão.
-- Se mudar o que o check "Testes" roda (`.github/workflows/testes.yml`), ponha o mesmo passo no `scripts/conferir-tudo.mjs`: um teste avisa se faltar.
+- Se mudar o que o check "Testes" roda (`.github/workflows/testes.yml`), ponha o mesmo passo no `scripts/conferir-tudo.mjs`: um teste avisa se faltar. O trabalho "testes" dessa receita é o sinal que a trava do `main` exige: o nome dele não muda.
 - **Todo erro corrigido ganha um teste** que falharia sem a correção.
 - Teste o que der daqui: testes automáticos, PDFs e o editor num Chrome de verdade. Peça ao Francisco só o que não dá para testar daqui: o instalador no Windows, as fontes do Windows, a janela "Salvar como", a impressão de verdade e o .docx no Word.
 - **Toda tela nova ou mexida é conferida num Chrome de verdade:** nos dois temas, a 1400 e a 1000 px de largura, com e sem movimento reduzido, e sem erros no console. Nenhum teste automático desenha a tela do trabalho inteira, então é essa conferência que pega travamentos.
@@ -64,7 +64,7 @@ Todo PR leva, junto com o código:
 ## PRs e merge
 - Um PR por parte (ou subparte), a partir do `main` atualizado.
 - Se um PR depende de outro e o de baixo já entrou, refazer o de cima sobre o `main` e rodar tudo de novo antes do merge.
-- **O Claude faz o merge sozinho** quando o `npm run conferir-tudo` passou e o check "Testes" do GitHub está verde (decisão do Francisco, 22/12/2026).
+- **O Claude faz o merge sozinho** quando o `npm run conferir` passou e o check "Testes" do GitHub está verde (decisão do Francisco, 22/12/2026).
 - **Espera o "sim" do Francisco** só quando a mudança pode perder ou estragar arquivos da pessoa:
   - muda o formato ou a conversão do .apud, da biblioteca ou do `.apudmodelo`;
   - muda o código que grava, apaga, move ou substitui arquivos da pessoa.
