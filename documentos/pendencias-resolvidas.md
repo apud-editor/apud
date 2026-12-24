@@ -935,3 +935,18 @@ Desde esta data, a conferência no Windows é do Claude (decisão do Francisco: 
 
 ## Resolvida na R18b (24/12/2026)
 - **A gaveta que se fecha montava de novo o que mostra** (o item 24 de "Sem parte ainda"; visto na R15d): agora o conteúdo que sai é o mesmo que estava à vista, com a rolagem onde estava. O teste está em `src/telas/moldura/colunas-que-andam.test.tsx`.
+
+## Conferida no computador do Francisco (R18b, 24/12/2026)
+Aprovada por ele na versão 0.1.706. Os consertos que os vídeos dele pediram entraram nos PRs 298 a 300.
+
+89. **Os movimentos (R18b)** (`documentos/estado/R18b.md`). Com a versão de teste:
+    1. Fechar o programa e abrir: aparece pronto, sem tela branca nem faixa preta?
+    2. No relatório, abrir e fechar a Prévia e as Referências: deslizam liso e param no lugar, sem passar dele e voltar? Trocar de uma para a outra: a coluna muda de tamanho sem dar trancos nem parar no começo?
+    3. Na Biblioteca, abrir e fechar uma obra.
+    4. Em Exportar, passar por todos os formatos e abrir "Sai simplificado": o alto da janela não se mexe, e o pé desliza sem parar no meio?
+    5. Abrir e fechar menus e janelas bem depressa: algo fica preso na tela?
+
+## Resolvidas na R18c (24/12/2026)
+1. **Colar um texto comprido não leva a tela até o fim do que foi colado:** o texto entra inteiro, mas a página fica onde estava. Visto duas vezes, com vários parágrafos de texto simples, num trabalho vazio e no meio de um trabalho. Causa provável, lida no código: `colarTexto` (`src/editor/colar.ts`) usa o `insertContent`, que não rola a tela; os outros caminhos do colar já pedem `scrollIntoView`. A linha é de antes da R18a.
+2. **O corretor sublinha de vermelho o nome digitado no campo de autor** (R18a): falta `spellCheck={false}` em `src/telas/comecar/CampoDoAutor.tsx`, que serve ao Novo trabalho, ao Importar e aos Dados do trabalho. Conferir junto os outros campos de nome de pessoa, como o do orientador.
+3. **A Prévia recomeça do zero cada vez que é aberta** (visto no vídeo do Francisco de 24/12): voltando das Referências, ela mostra "Montando as páginas…" por uns segundos, mesmo sem nada ter mudado no texto. Guardar as últimas páginas e mostrá-las já, refazendo por trás se o texto mudou.

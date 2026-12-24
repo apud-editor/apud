@@ -120,6 +120,14 @@ export function mudancasDoTrabalho(
   const folhasDe = (chave: string): FolhaDaLista[] => (doResto?.folhas ?? []).filter((f) => f.grupos.some((g) => g.linhas.some((l) => chaveDaLinha(l, g.secao.elemento) === chave))).map((f) => f.id);
   const vistas = new Set<string>();
   const saida: Mudanca[] = [];
+  // O que o trabalho escreve. Uma linha que só segue outra (o texto da APA em "Fonte e tamanho", as palavras-chave no recuo do
+  // Texto) difere do modelo sem ter nada escrito nela: a mudança é a do lugar em que está escrita.
+  const escritas = new Set(
+    Object.keys(ajustes).flatMap((chave) => {
+      const d = destinoDaEscolha(chave);
+      return d ? [`${d.elemento}/${normalizar(d.propriedade)}`] : [];
+    }),
+  );
 
   /** A mudança de um elemento e propriedade; nada quando o valor é o do modelo (o "Iguais" com o de cima mudado, R17e). */
   const deValor = (chave: string, elemento: string, nome: string, assunto: AssuntoComLinhas, pagina: AssuntoDasConfiguracoes, noResto: boolean, rotulo: string, parte?: string) => {
@@ -142,7 +150,7 @@ export function mudancasDoTrabalho(
   };
 
   for (const a of naOrdemDaTela(lido, escolhas, doResto)) {
-    if (vistas.has(a.chave)) continue;
+    if (vistas.has(a.chave) || (a.linha && !escritas.has(a.chave))) continue;
     vistas.add(a.chave);
     if (a.escolha) {
       const e = a.escolha;

@@ -146,7 +146,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | A caixa "Na norma" ao citar (`.citar-referencia`, `.cj-norma`) | Fundo `hover`, letra em `texto` |
 | O número da obra no cartão da citação numérica | Como a citação no texto: sem fundo, letra em `citacao` |
 | A etiqueta "Editando" do Editor de modelo | Etiqueta neutra (cinza) |
-| O valor que a pessoa mudou (na barra, nas Configurações, no ⚙, em Fora da norma, no Editor de modelo) | **Só o valor**, em `mudou` e peso 700. O nome da regra fica em `texto`. O ⚙ do bloco mudado fica em `mudou`. Onde o valor não é escrito (o interruptor do ⚙), o nome dele faz as vezes do valor |
+| O valor que a pessoa mudou (na barra, nas Configurações, no ⚙, em "O que mudou", no Editor de modelo) | **Só o valor**, em `mudou` e peso 700. O nome da regra fica em `texto`. O ⚙ do bloco mudado fica em `mudou`. Onde o valor não é escrito (o interruptor do ⚙), o nome dele faz as vezes do valor |
 | O bloco selecionado no texto e na Abertura | Moldura cinza de 1 px em `moldura-do-bloco` (`contorno-bloco`), sem halo |
 | Campo com o cursor | Borda em `texto`, com o halo de 3 px em `halo` (`contorno-campo`) |
 | Foco do teclado | O contorno de 2 px em `texto` (`contorno-foco`) |
@@ -274,10 +274,10 @@ Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32
 | Barra de estado | 30 px |
 | Estrutura | 256 px |
 | Referências e Opções do bloco | 400 px (340 px na janela de 1000 px) |
-| Prévia | 560 px; de 1200 a 1359 px de janela, ao lado do texto (encolhe até 552 px); abaixo de 1200 px, no lugar do texto, com a troca "Texto \| Prévia" (`EscolhaEntrePoucas`) no alto (R8d) |
+| Prévia | 560 px até 1572 px de janela; dali cresce por igual até 700 px, em 1920 px ou mais (R18c). De 1200 a 1359 px, ao lado do texto (encolhe até 552 px); abaixo de 1200 px, no lugar do texto, com a troca "Texto \| Prévia" (`EscolhaEntrePoucas`) no alto (R8d). De 1536 px para cima, não fecha a Estrutura |
 | Tira de ícones da direita | 48 px |
 | Cabeçalho de gaveta | 40 px |
-| Coluna do texto | 580 px, numa área de 708 px; nunca menos de 500 px |
+| Coluna do texto | 580 px, numa área de 708 px; nunca menos de 500 px. Sem a Prévia, no centro da janela (abrir a Estrutura não o mexe); com a Prévia ao lado, no meio do espaço entre a Estrutura (ou a borda) e a Prévia (R18c) |
 | Ícone, na tela | 20 px (18 px em linha de menu) |
 
 ### Os ícones
@@ -340,6 +340,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Principal:** fundo `principal` (a tinta), letra `sobre-principal`, peso 600; com o mouse, `principal-hover`. Um só por peça. O mel nunca é fundo de botão.
 - **Quieto:** sem borda nem fundo, letra `texto-2`. Ao passar o mouse, fundo `hover`.
 - **Perigoso:** fundo `perigo`, letra `sobre-perigo`, peso 600. Só para o que apaga ou não tem volta. No menu e no botão de ícone, o texto e o ícone em `perigo` e, ao passar o mouse, fundo `hover-perigo`.
+- **Tirar um nome de uma lista é o × vermelho** (R18c, escolha do Francisco): autor, organizador, tradutor, afiliação, membro da banca. É uma exceção escrita à regra do vermelho, porque tirar um nome não apaga nada que não se escreva de novo. Adicionar é "+" com o nome do que entra ("+ Autor").
 - **Quieto-perigoso (R8e, linha 40 da lista final):** sem borda nem fundo, letra `perigo`; ao passar o mouse, fundo `hover-perigo`. Para o que apaga e o Ctrl+Z desfaz ("Remover nota", "Remover citação"), longe do botão principal. O vermelho cheio fica só para o que não tem volta.
 - **O texto do botão nunca é cortado nem sai da caixa** (R18a): numa linha apertada, quem encolhe é o que está ao lado. A exceção é o botão que mostra um nome da pessoa (a página, na coluna Anotações): o nome termina em "…".
 - **De ícone:** 32 × 32 px, ícone de 20 px em `icone`. Ligado: fundo `marcado`, ícone em `texto`.
@@ -417,6 +418,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
   - **De escrever** (a nota, a citação, o termo do índice, a referência escrita à mão): no pé, "Cancelar" e o botão principal "Salvar" ("Inserir nota" numa nota nova). Só ele e o Enter gravam, cada gravação num passo só do Ctrl+Z. O Esc, o ✕, "Cancelar" e o clique fora fecham sem gravar. O que pede uma janela maior ("Mais opções…", "Editar a obra", "Escrever à mão…") leva junto o que já foi mudado.
   - **Nada escrito se perde sem volta:** se o Esc, o ✕ ou o clique fora descartam algo mudado, aparece o aviso "Nota não salva" ("Citação não salva", "Termo não salvo", "Referência não salva") com "Continuar", que reabre a janelinha como estava, no lugar do bloco (a folha rola até ele, se preciso). É o jeito da obra pela metade (R7u e R8b). "Cancelar" descarta sem aviso; sem mudança, fecha calada. O rascunho mora só na memória, um de cada vez, e some quando o aviso sai, quando o bloco é apagado ou quando o mesmo bloco é aberto de novo, do zero (`src/editor/rascunho-da-janelinha.ts`). Abrir a janelinha de outro bloco não o apaga: o clique fora que fecha uma é muitas vezes o que abre a outra, e o aviso precisa ficar.
   - O Esc de uma lista aberta por cima (a do "@", a do "#", o aviso do Tab) fecha só a lista.
+- **A janelinha da citação** (R18c) tem 480 px, para as formas do autor caberem numa linha. "Na norma" fica sempre à vista, no pé, acima dos botões, e "+ Outra obra" fica na linha dos botões, ao lado do "⋯".
 - **A altura nunca passa do espaço da tela** (R7u): só o miolo rola; o título e o pé (`pe`, para os botões que não cabem no miolo) ficam sempre à vista, e a janelinha não passa de cima da barra de estado.
 - **Nem do cabeçalho** (R8e): na tela de escrita, a beira de cima é a de baixo do cabeçalho e da barra (`abaixoDe`); escondidos (o modo foco), não contam. Se o conteúdo cresce depois de aberta, ela se recoloca: aberta para cima, cresce para cima e não cobre o que foi clicado.
 - **O foco volta sem rolar a tela** (R8e): ao fechar, o foco volta para onde estava, sem levar a folha até o começo do texto.
@@ -435,6 +437,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Duas opções da `Janela` (R6g):** `semFolga` tira a folga do miolo (a janela "Novo trabalho" tem a folha encostada nas bordas) e `focoInicial` diz, com um seletor, onde o foco começa (Exportar: no formato escolhido).
 - **Uma opção da `Janela` (R6h):** `semFechar` tira o ✕, e o Esc não faz nada: só para uma espera que não dá para interromper no meio (a troca da pasta dos trabalhos, enquanto os arquivos são copiados). A janela fecha sozinha quando a espera acaba.
 - **No código (R5e-2):** `src/pecas/Janela.tsx` (`Janela` e `ConfirmacaoDePerda`), estilo em `src/estilo/pecas-janela.css`.
+
+- **"O que mudou", nas Configurações** (R18c, no lugar de "Fora da norma"): dois grupos com a conta no nome, "Em todo o trabalho" (cada configuração diferente do modelo, uma vez, com "Voltar ao modelo" e "Ir à configuração") e "Só em alguns blocos". Nenhuma configuração sai do lugar na página do assunto; a parte recolhida diz "· 2 mudadas" em `mudou`.
 
 ### Gaveta
 
@@ -497,6 +501,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **A citação aberta (R14g):** logo depois de citar, até o espaço, a peça, o que se digita e o ")" se desenham como uma caixa só, com o fundo `marcado` e um contorno de 1 px em `mel`. Embaixo da linha, a dica das teclas (", 15" página, ";" outra obra, "Espaço" termina), sem cobrir o que se escreve; na nota, por cima da janelinha.
 - **A margem fica vazia enquanto se escreve (R14g):** a alça e o ⚙ só aparecem com o mouse na folha, no bloco dele, com a janelinha do ⚙ aberta, ao arrastar ou com o foco do teclado neles.
 - **O "+" da margem (R14g):** um círculo de 24 px, `superficie` com contorno `linha` e o ícone `novo` de 18 px, no lugar do ⚙ e no meio do vão entre dois blocos, com o mouse na margem a até 16 px dali; entra em 0,12 s. Com o mouse nele: fundo `texto`, "+" em `superficie`, e uma linha de `mel` de 3 px na coluna, onde o parágrafo entra. Os blocos de baixo abrem espaço em 0,2 s (nada desliza com o movimento reduzido).
+- **O número das figuras, tabelas e quadros** (R18c) vem antes do título, na mesma linha, em `texto-2` e peso 400, posto pelo programa: não se seleciona nem se apaga, e não entra na cópia, na contagem nem no Localizar. Palavra, número e separador são os do PDF; se o modelo põe o título na linha de baixo, fica sem traço. Com o título vazio, a dica é "Título".
 - O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o âmbar (mel no escuro) quer dizer só "citação").
 
 ### A Biblioteca (R15g; fotos aprovadas no prompt)
@@ -547,6 +552,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - "A abelha saiu de casa": a colmeia apagada (quatro linhas, com o pingo, desde a R16), um anel de pontos no lugar da abelha e o voo pontilhado com a voltinha. Parado.
 - 96 px nas telas inteiras, 64 px em colunas e janelas. Os arquivos estão em Assets › Vazio.
+- **Nas abas da tela inicial** (R18c: Trabalhos, Biblioteca e Anotações), o título da aba fica no mesmo lugar de quando há conteúdo, e o desenho, a frase e os botões ficam na mesma altura nas três. Busca sem resultado oferece "Limpar a busca".
 
 - **No código (R5e-1):** `src/pecas/Vazio.tsx` (os dois desenhos estão copiados em `src/pecas/vazio/`, e um teste confere que são iguais aos de `reforma-visual/`), estilo em `src/estilo/pecas-vazio.css`.
 

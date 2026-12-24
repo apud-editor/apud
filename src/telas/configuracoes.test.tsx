@@ -247,6 +247,18 @@ describe("o número olha todas as linhas do assunto (decisão 4 da 17d-1)", () =
     expect([...mudancasPorAssunto(mudancas({ [resto.chave]: outra }))]).toEqual([["citacoes", 1]]);
   });
 
+  it("na APA, “Fonte e tamanho” é uma mudança só, sem contar de novo quem herda do Texto", () => {
+    const na = (elemento: string, linhas: Escrita) => {
+      const r = escreverTodos(apa, {}, elemento, linhas);
+      if (!r.ok) throw new Error(r.erro);
+      const modelo = comAjustes(apa, r.ajustes);
+      const lido = linhasDosAssuntos(apa, modelo, { paginaDeTitulo: true });
+      return mudancasDoTrabalho(apa, modelo, r.ajustes, lido, escolhasDoTrabalho(apa, r.ajustes), linhasDoResto(apa, modelo, ligadasNoTrabalho(capaEResumos))).map((m) => m.chave);
+    };
+    expect(na("texto", [["fonte e tamanho", "Arial 11 pt"]])).toEqual(["texto/fonte e tamanho"]);
+    expect(na("texto", [["recuo da primeira linha", "2 cm"]])).toEqual(["texto/recuo da primeira linha"]);
+  });
+
   it("uma linha da folha conta nela e na Abertura", () => {
     const r = escreverTodos(abnt, {}, "abertura.sumario", [["níveis", "2 níveis"]]);
     if (!r.ok) throw new Error(r.erro);

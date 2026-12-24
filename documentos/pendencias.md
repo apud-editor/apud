@@ -87,12 +87,6 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 40. **O que a R6k-4 deixou** (o detalhe está em `documentos/estado/R6k-4.md`): (c) o nome comprido de um modelo da pessoa embaixo do valor termina em "…" (o nome inteiro vai na dica): se incomodar, decidir com o Francisco um nome curto. **R7a:** não visto (o trabalho de teste não tem modelo da pessoa). **U4 da lista final:** ver no uso. (As letras a e b saíram na R6n-1.)
 42. **O que a R6m-1 deixou** (o detalhe está em `documentos/estado/R6m-1.md`): (c) "Espaço antes", "Afastar da peça de cima" e "Subtítulo na mesma linha" de uma peça da Abertura só aparecem nas Configurações (**U5 da lista final:** confere e não atrapalhou); (g) a data de entrega em Dados é o campo de data do sistema: ver no Windows e, se não aparecer dd/mm/aaaa, trocar por campo de texto (**U7;** está em "A conferir no Windows"); (h) as páginas Citações e Referências podem juntar os dois cartões de Referências se ficarem curtos no uso (**U6:** não atrapalhou). (As letras a, b, e e f foram feitas na etapa 6; a d, a janelinha da referência ao rolar, fechou na R7c.)
 
-## Etapa 18, as correções que ficaram para a R18c
-Achados em 24/12/2026 nos testes da R18a no computador do Francisco (versão 0.1.693). Cada um ganha um teste ao ser corrigido.
-1. **Colar um texto comprido não leva a tela até o fim do que foi colado:** o texto entra inteiro, mas a página fica onde estava. Visto duas vezes, com vários parágrafos de texto simples, num trabalho vazio e no meio de um trabalho. Causa provável, lida no código: `colarTexto` (`src/editor/colar.ts`) usa o `insertContent`, que não rola a tela; os outros caminhos do colar já pedem `scrollIntoView`. A linha é de antes da R18a.
-2. **O corretor sublinha de vermelho o nome digitado no campo de autor** (R18a): falta `spellCheck={false}` em `src/telas/comecar/CampoDoAutor.tsx`, que serve ao Novo trabalho, ao Importar e aos Dados do trabalho. Conferir junto os outros campos de nome de pessoa, como o do orientador.
-3. **A Prévia recomeça do zero cada vez que é aberta** (visto no vídeo do Francisco de 24/12): voltando das Referências, ela mostra "Montando as páginas…" por uns segundos, mesmo sem nada ter mudado no texto. Guardar as últimas páginas e mostrá-las já, refazendo por trás se o texto mudou.
-
 ## Em aberto, sem etapa
 - **Os detalhes de abelha e colmeia** (R4a): o Francisco quer detalhes sutis que deem mais personalidade ao Apud, mas nenhuma proposta serviu (o ponto em cada ícone, o voo como divisória, a "dança" no carregando, as cores em favo foram recusados). O vazio ("a abelha saiu de casa", `documentos/consulta/reforma-decisoes-visual.md`, seção 8) foi a única ideia de abelha que deu certo na etapa 4. Sem prazo.
 
@@ -171,8 +165,10 @@ Achados em 24/12/2026 nos testes da R18a no computador do Francisco (versão 0.1
 25. **O pop-up "Anotar lendo" arrastado de repente fica um pouco para trás do mouse** (visto na prova da R15i; é da R15e): o programa anota onde o mouse pegou o cartão uns milésimos depois do clique, e o que o mouse andou nesse meio-tempo (até uns 35 px, num arrasto muito rápido) vira uma distância fixa até soltar. O ponto certo é o do clique, que a interface já sabe (`arrastar_anotar_lendo`, em `src-tauri/src/anotar_lendo.rs`).
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **A janelinha da citação com três obras numa tela baixa** (R18c, 1280 × 752): com "Na norma" sempre à vista, o miolo mostra cerca de uma obra e meia; com o "⋯" do pé aberto, quase nada. Rolar funciona.
+- **A Prévia reaberta depois de se escrever no texto** (R18c): mostra as páginas guardadas e, quando as novas chegam, vai para a página do cursor, como faz quando está aberta.
+- **Tirar um autor pelo teclado, no Novo trabalho, perde o foco** (visto na R18c; é de antes): o Tab recomeça do alto da tela.
 - **A primeira abertura depois de instalar** (R18b): enquanto o Windows prepara o navegador de dentro do programa, não aparece nada na tela (8,9 s no computador do GitHub; 0,65 s da segunda vez em diante). Antes, aparecia uma janela vazia. Se alguém achar que o programa não abriu, pensar numa pequena janela de espera só para essa vez.
-- **A tela parada um instante ao trocar da Prévia para as Referências** (R18b, vídeo do Francisco de 24/12): uns 0,25 s no começo, em três das cinco trocas. Não se repetiu no Chrome. Depois disso, as páginas da Prévia passaram a sair da tela só no fim do movimento. Se ele ainda sentir a parada, medir no computador dele.
 - **O corretor só marca os erros antigos depois do primeiro clique no texto** (R18a): é uma regra de privacidade do navegador (`documentos/estado/R18a.md`). Quem abre um trabalho e só usa o teclado vê as marcas apenas nos parágrafos em que escreve. Se incomodar, decidir com o Francisco se vale desligar essa proteção no WebView2, um ajuste interno que pode sumir numa atualização.
 - **Os dados dentro das fotos na versão sem identificação** (R18a): uma foto de celular ou de câmera pode trazer o autor e o lugar dentro do próprio arquivo, e o programa não os tira. Limpar pede regravar a imagem. Vale decidir antes de anunciar a versão sem identificação para revistas.
 - **Colar com formatação ainda perde o espaço das pontas** (R18a, achado da revisão, antigo): "␣novo␣" copiado de uma página da internet gruda nas palavras vizinhas. O texto simples já guarda.
@@ -648,9 +644,3 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 87. **O pop-up "Anotar lendo" em dois monitores** (R15e, R15h e R15i; `documentos/estado/R15i.md`). O resto passou no Windows do GitHub e está nas resolvidas. Só se você tiver um segundo monitor:
     1. Arrastar o pop-up para o outro monitor, da mesma escala e de outra: ele cresce para dentro, sem salto, e o clique bem ao lado dele chega ao programa de baixo?
     2. Num computador com placa de vídeo, crescer e encolher é suave?
-89. **Os movimentos (R18b)** (`documentos/estado/R18b.md`). Com a versão de teste:
-    1. Fechar o programa e abrir: aparece pronto, sem tela branca nem faixa preta?
-    2. No relatório, abrir e fechar a Prévia e as Referências: deslizam liso e param no lugar, sem passar dele e voltar? Trocar de uma para a outra: a coluna muda de tamanho sem dar trancos nem parar no começo?
-    3. Na Biblioteca, abrir e fechar uma obra.
-    4. Em Exportar, passar por todos os formatos e abrir "Sai simplificado": o alto da janela não se mexe, e o pé desliza sem parar no meio?
-    5. Abrir e fechar menus e janelas bem depressa: algo fica preso na tela?
