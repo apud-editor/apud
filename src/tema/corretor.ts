@@ -48,15 +48,20 @@ export function aplicarCorretor(ligado: boolean, raiz: { setAttribute(nome: stri
 }
 
 let ligadoAgora = lerCorretor();
+let vezes = 1;
 const ouvintes = new Set<() => void>();
 
 /** Liga ou desliga, guarda e avisa as telas. */
 export function escolherCorretor(ligado: boolean): void {
+  if (ligado && !ligadoAgora) vezes++;
   ligadoAgora = ligado;
   gravarCorretor(ligado);
   aplicarCorretor(ligado);
   ouvintes.forEach((f) => f());
 }
+
+/** Em que vez o corretor foi ligado (0: está desligado). Religado, o texto precisa ser conferido de novo. */
+export const vezEmQueOCorretorLigou = () => (ligadoAgora ? vezes : 0);
 
 /** Na abertura do programa. */
 export const aplicarCorretorInicial = () => aplicarCorretor(ligadoAgora);

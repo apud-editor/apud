@@ -73,6 +73,7 @@ import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
 import { tituloDoComecoNoTexto } from "./titulo-do-comeco";
 import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
+import { CorretorNoPrimeiroClique } from "./corretor-no-primeiro-clique";
 import { JuntoDaPalavra } from "./junto-da-palavra";
 import { destaqueDosBlocos } from "./destaque";
 import { modoFocoNoTexto } from "./modo-foco";
@@ -1001,6 +1002,7 @@ export function extensoesDoApud(
     notaDoQuadroNoTexto(titulos),
     // R18a: o número da citação e o da nota não caem sozinhos na linha de baixo.
     JuntoDaPalavra,
+    CorretorNoPrimeiroClique,
     destaqueDosBlocos,
     modoFocoNoTexto,
     localizarNoTexto.configure({ leitura: leituraDasPecas(descrever, citacoes, referencias) }),
@@ -1141,6 +1143,7 @@ export function extensoesDaNota(opcoes: {
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(opcoes.descrever ?? descricaoSimples, opcoes.citacoes ?? new CitacoesNoTexto(() => []), janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
     JuntoDaPalavra,
+    CorretorNoPrimeiroClique,
     // Só a peça: o plugin que atualiza os textos das referências é do texto principal (aqui não há figuras nem tabelas).
     referenciaCruzadaNoEditor(opcoes.referencias ?? new ReferenciasCruzadasNoTexto()),
     referenciaCruzadaRapida(opcoes.listaDaReferencia ?? new ControleDaReferenciaCruzada(), titulos, opcoes.alvos),
