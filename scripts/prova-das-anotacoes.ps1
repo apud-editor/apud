@@ -5,7 +5,7 @@
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $entrada = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false))
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -17,29 +17,62 @@ public static class Janelas {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, Cada c, IntPtr l);
+  [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr a, IntPtr b);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr a, string b);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr a, StringBuilder b);
+  static string Classe(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
+  public static string Texto(IntPtr h) { var s = new StringBuilder(4096); SendMessage(h, 0x000D, (IntPtr)4096, s); return s.ToString(); }
+  public static void Escrever(IntPtr h, string texto) { SendMessage(h, 0x000C, IntPtr.Zero, texto); }
+  /// O campo do nome, ou zero: 1001 em "Salvar como"; em "Abrir", a letra mora dentro da lista 1148.
+  public static IntPtr CampoDoNome(IntPtr janela) {
+    var achado = IntPtr.Zero;
+    EnumChildWindows(janela, (h, l) => {
+      if (Classe(h) != "Edit" || !IsWindowVisible(h)) return true;
+      for (var x = h; x != IntPtr.Zero && x != janela; x = GetParent(x)) {
+        var c = GetDlgCtrlID(x);
+        if (c == 1001 && x == h || c == 1148) { achado = h; return false; }
+      }
+      return true;
+    }, IntPtr.Zero);
+    return achado;
+  }
+  /// Clica no botão de confirmar, que é sempre o 1.
+  public static bool Confirmar(IntPtr janela) {
+    var botao = IntPtr.Zero;
+    EnumChildWindows(janela, (h, l) => {
+      if (Classe(h) != "Button" || GetDlgCtrlID(h) != 1) return true;
+      botao = h; return false;
+    }, IntPtr.Zero);
+    if (botao == IntPtr.Zero) return false;
+    SetForegroundWindow(janela);
+    return PostMessage(botao, 0x00F5, IntPtr.Zero, IntPtr.Zero);
+  }
+  /// As peças da janela, para o registro quando algo não é achado.
+  public static string Pecas(IntPtr janela) {
+    var s = new StringBuilder(Classe(janela) + " \"" + Texto(janela) + "\"");
+    EnumChildWindows(janela, (h, l) => {
+      s.Append(" | " + Classe(h) + " " + GetDlgCtrlID(h) + (IsWindowVisible(h) ? "" : " (escondida)") + " \"" + Texto(h) + "\"");
+      return s.Length < 5000;
+    }, IntPtr.Zero);
+    return s.ToString();
+  }
   /// A janela "Abrir" ou "Salvar como" do programa, ou zero.
   public static IntPtr DeArquivo(uint processo) {
     var achada = IntPtr.Zero;
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
       if (p != processo || !IsWindowVisible(h)) return true;
-      var s = new StringBuilder(64); GetClassName(h, s, 64);
-      if (s.ToString() != "#32770") return true;
+      if (Classe(h) != "#32770") return true;
       achada = h; return false;
     }, IntPtr.Zero);
     return achada;
   }
 }
 '@
-$desc = [Windows.Automation.TreeScope]::Descendants
-function PorCodigo($raiz, [string[]]$codigos, $tipo) {
-  foreach ($c in $codigos) {
-    $e = $raiz.FindFirst($desc, [Windows.Automation.AndCondition]::new(
-      [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty, $c),
-      [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, $tipo)))
-    if ($e) { return $e }
-  }
-}
 function Esperar($oQue, $f, $ms = 20000) {
   $fim = [DateTime]::Now.AddMilliseconds($ms)
   while ($true) { $v = & $f; if ($v) { return $v }; if ([DateTime]::Now -gt $fim) { throw "nao aconteceu a tempo: $oQue" }; Start-Sleep -Milliseconds 100 }
@@ -52,18 +85,16 @@ function Fazer($o) {
     # Escreve o caminho na janela do Windows e a confirma. Devolve o título dela e o nome que ela sugeria.
     "arquivo" {
       $h = Esperar "a janela do Windows abrir" { $x = [Janelas]::DeArquivo($o.processo); if ($x -ne [IntPtr]::Zero) { $x } }
-      $janela = [Windows.Automation.AutomationElement]::FromHandle($h)
-      # 1001 é o campo do nome em "Salvar como", e 1148, em "Abrir".
-      $campo = Esperar "o campo do nome" { PorCodigo $janela @("1001", "1148") ([Windows.Automation.ControlType]::Edit) }
-      $valor = $campo.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-      Start-Sleep -Milliseconds 300
-      $r = @{ titulo = $janela.Current.Name; sugerido = $valor.Current.Value }
-      $valor.SetValue($o.caminho)
-      Start-Sleep -Milliseconds 200
-      if ($o.foto) { Foto $o.foto }
-      $botao = PorCodigo $janela @("1") ([Windows.Automation.ControlType]::Button)
-      $botao.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-      [void](Esperar "a janela do Windows fechar" { -not [Janelas]::IsWindow($h) })
+      try {
+        $campo = Esperar "o campo do nome" { $x = [Janelas]::CampoDoNome($h); if ($x -ne [IntPtr]::Zero) { $x } }
+        # A janela ainda se arruma depois de aparecer: o nome sugerido chega por último.
+        Start-Sleep -Milliseconds 800
+        $r = @{ titulo = [Janelas]::Texto($h); sugerido = [Janelas]::Texto($campo) }
+        [void](Esperar "o nome entrar no campo" { [Janelas]::Escrever($campo, $o.caminho); Start-Sleep -Milliseconds 200; [Janelas]::Texto($campo) -eq $o.caminho })
+        if ($o.foto) { Foto $o.foto }
+        if (-not [Janelas]::Confirmar($h)) { throw "nao achei o botao de confirmar" }
+        [void](Esperar "a janela do Windows fechar" { -not [Janelas]::IsWindow($h) })
+      } catch { throw "$_ [$([Janelas]::Pecas($h))]" }
       return $r
     }
     "prender" { $script:preso = [IO.File]::Open($o.caminho, "Open", "Read", "None"); return $true }
