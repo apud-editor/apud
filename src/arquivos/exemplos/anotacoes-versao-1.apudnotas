@@ -1,0 +1,278 @@
+{
+  "formato": "apud-todas-as-anotacoes",
+  "versao": 1,
+  "versoes": {
+    "anotacoes": 1,
+    "etiquetas": 1,
+    "biblioteca": 7
+  },
+  "paginas": [
+    {
+      "codigo": "p6ec3ngl1sfogsg9h",
+      "dono": {
+        "tipo": "obra",
+        "obra": {
+          "codigo": "bvk2who78c11u",
+          "nome": {
+            "autores": "Silva",
+            "ano": "2019",
+            "titulo": "Relatório da missão"
+          }
+        }
+      },
+      "criadaEm": "2026-12-24T02:35:03.719Z",
+      "mudadaEm": "2026-12-24T02:35:03.721Z",
+      "blocos": [
+        {
+          "codigo": "a1111111111111111",
+          "tipo": "titulo",
+          "texto": [
+            {
+              "texto": "O que o relatório diz"
+            }
+          ]
+        },
+        {
+          "codigo": "a2222222222222222",
+          "tipo": "subtitulo",
+          "texto": [
+            {
+              "texto": "As visitas"
+            }
+          ]
+        },
+        {
+          "codigo": "a3333333333333333",
+          "tipo": "texto",
+          "texto": [
+            {
+              "texto": "tudo ",
+              "marcas": [
+                "negrito",
+                "italico",
+                "sublinhado",
+                "riscado"
+              ],
+              "marcaTexto": "mel"
+            },
+            {
+              "texto": "verde",
+              "marcaTexto": "verde"
+            },
+            {
+              "texto": " e "
+            },
+            {
+              "texto": "rosa",
+              "marcaTexto": "rosa"
+            }
+          ]
+        },
+        {
+          "codigo": "a4444444444444444",
+          "tipo": "item",
+          "texto": [
+            {
+              "texto": "um item"
+            }
+          ]
+        },
+        {
+          "codigo": "a5555555555555555",
+          "tipo": "item-numerado",
+          "texto": [
+            {
+              "texto": "o primeiro"
+            }
+          ]
+        },
+        {
+          "codigo": "a6666666666666666",
+          "tipo": "tarefa",
+          "feita": true,
+          "texto": [
+            {
+              "texto": "feita"
+            }
+          ]
+        },
+        {
+          "codigo": "a7777777777777777",
+          "tipo": "divisoria"
+        },
+        {
+          "codigo": "a8888888888888888",
+          "tipo": "citacao",
+          "trecho": [
+            {
+              "texto": "O trecho que chamou a atenção."
+            }
+          ],
+          "localizador": {
+            "tipo": "pagina",
+            "valor": "31"
+          },
+          "comentario": [
+            {
+              "texto": "vale para o capítulo 2"
+            }
+          ]
+        },
+        {
+          "codigo": "a9999999999999999",
+          "tipo": "citacao",
+          "trecho": [
+            {
+              "texto": "A resolução, transcrita ali."
+            }
+          ],
+          "localizador": {
+            "tipo": "outro",
+            "rotulo": "cap.",
+            "valor": "3"
+          },
+          "original": "Conselho (2012)",
+          "referenciaOriginal": "b6d0zpplmt0ew"
+        }
+      ]
+    },
+    {
+      "codigo": "pg9lwon1fkz336gfb",
+      "dono": {
+        "tipo": "ninguem",
+        "titulo": "Ainda sem obra"
+      },
+      "criadaEm": "2026-12-24T02:35:03.722Z",
+      "mudadaEm": "2026-12-24T02:35:03.722Z",
+      "blocos": [
+        {
+          "codigo": "a1212121212121212",
+          "tipo": "tarefa",
+          "feita": false,
+          "texto": [
+            {
+              "texto": "achar a referência"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "codigo": "plka3321afsxuoblg",
+      "dono": {
+        "tipo": "trabalho",
+        "criadoEm": "2026-11-01T00:00:00.111Z",
+        "arquivo": "Artigo.apud",
+        "nome": "Artigo"
+      },
+      "criadaEm": "2026-12-24T02:35:03.722Z",
+      "mudadaEm": "2026-12-24T02:35:03.722Z",
+      "blocos": [
+        {
+          "codigo": "a1010101010101010",
+          "tipo": "texto",
+          "texto": [
+            {
+              "texto": "O plano do artigo"
+            }
+          ]
+        },
+        {
+          "codigo": "aedxx0gr9v1gzlxka",
+          "tipo": "aparece",
+          "anotacao": "a8888888888888888",
+          "obra": {
+            "codigo": "bvk2who78c11u",
+            "nome": {
+              "autores": "Silva",
+              "ano": "2019",
+              "titulo": "Relatório da missão"
+            }
+          },
+          "copia": {
+            "tipo": "citacao",
+            "trecho": [
+              {
+                "texto": "O trecho que chamou a atenção."
+              }
+            ],
+            "localizador": {
+              "tipo": "pagina",
+              "valor": "31"
+            },
+            "comentario": [
+              {
+                "texto": "vale para o capítulo 2"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "etiquetas": {
+    "etiquetas": [
+      {
+        "codigo": "eb7ozah8io6yh8dx4",
+        "nome": "Método"
+      },
+      {
+        "codigo": "e26nhs6ftmh1fnw3f",
+        "nome": "Ler de novo"
+      }
+    ],
+    "obras": {
+      "b6d0zpplmt0ew": [
+        "e26nhs6ftmh1fnw3f"
+      ],
+      "bvk2who78c11u": [
+        "eb7ozah8io6yh8dx4",
+        "e26nhs6ftmh1fnw3f"
+      ]
+    }
+  },
+  "obras": [
+    {
+      "codigo": "bvk2who78c11u",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-01T00:00:00.000Z",
+      "modificadaEm": "2026-12-01T00:00:00.000Z",
+      "obra": {
+        "id": "bvk2who78c11u",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Silva",
+            "prenomes": "Ana"
+          }
+        ],
+        "titulo": "Relatório da missão",
+        "data": {
+          "ano": 2019
+        },
+        "chave": "silva2019"
+      }
+    },
+    {
+      "codigo": "b6d0zpplmt0ew",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-01T00:00:00.000Z",
+      "modificadaEm": "2026-12-01T00:00:00.000Z",
+      "obra": {
+        "id": "b6d0zpplmt0ew",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Silva",
+            "prenomes": "Ana"
+          }
+        ],
+        "titulo": "Resolução sobre a consulta",
+        "data": {
+          "ano": 2019
+        },
+        "chave": "silva2019a"
+      }
+    }
+  ]
+}

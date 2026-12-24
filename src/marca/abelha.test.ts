@@ -598,6 +598,8 @@ describe("o carregando em todas as esperas (0d-5; três, cada um no seu lugar, d
     ["preferencias/JanelaDaTroca.tsx", "textoDoAndamento(andamento)"],
     ["TrazerObras.tsx", "Lendo o arquivo"],
     ["TrazerPdfs.tsx", "Lendo o PDF"],
+    // R15f: as páginas de anotações de um .md ou de um .zip.
+    ["../anotacoes/tela/JanelaDeImportarAnotacoes.tsx", "Lendo o arquivo"],
   ];
   // As pequenas, a abelha das palavrinhas antes do texto (no código o texto vem sem "…": as reticências voltam enquanto a abelha não aparece).
   const pequenas: [string, string][] = [

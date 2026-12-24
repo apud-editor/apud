@@ -21,7 +21,7 @@ mod do_windows;
 mod janelas;
 mod lugares;
 mod troca;
-pub use anotacoes::{AGravar, Anotacoes, AnotacoesLidas, Lote, ARQUIVO_DAS_ETIQUETAS, EXTENSAO_DAS_ANOTACOES, PASTA_DAS_ANOTACOES};
+pub use anotacoes::{copiar_a_biblioteca, AGravar, Anotacoes, AnotacoesLidas, Lote, ARQUIVO_DAS_ETIQUETAS, EXTENSAO_DAS_ANOTACOES, PASTA_DAS_ANOTACOES};
 pub use da_tela_trabalhos::{ler_dados_das_pastas, salvar_dados_das_pastas, PreviaFeita, Previas, ARQUIVO_DOS_DADOS_DAS_PASTAS, PASTA_DAS_PREVIAS};
 pub use do_windows::{caminho_para_o_explorador, ler_trabalho_de_fora, linha_do_explorador, trabalho_pedido};
 pub use janelas::{ao_soltar, onde_fica, pode_chamar, Lugar, Monitor, Posta, Retangulo, ALTURA_DO_CARTAO, COMANDOS_DO_POP_UP, JANELA_DE_ANOTAR, JANELA_PRINCIPAL, LARGURA_DO_CARTAO};

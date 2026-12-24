@@ -2,6 +2,7 @@
 // A aba Anotações inteira (R15c), com o editor e as lojas de verdade, gravando num disco de faz de conta.
 
 import type { Editor } from "@tiptap/core";
+import { strFromU8, unzipSync, zipSync } from "fflate";
 import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
@@ -20,6 +21,10 @@ import { atenderOPopUp } from "../lendo/principal";
 import { exemploDeProva, type Exemplo } from "./exemplo-de-prova";
 import { esquecerAUltimaPagina, TelaAnotacoes } from "./TelaAnotacoes";
 import type { Fontes } from "./dados";
+import type { GuardaDeFora } from "./levar";
+import type { ComecoDoTrabalho } from "../../telas/comecar/JanelaNovoTrabalho";
+import * as formulario from "../../telas/estilo-do-formulario";
+import { trabalhoNovo } from "../../telas/trabalho";
 
 const m = montagem();
 const medidas = { rolar: Element.prototype.scrollIntoView, caixas: Range.prototype.getClientRects, caixa: Range.prototype.getBoundingClientRect };
@@ -45,11 +50,11 @@ interface Montada {
   desenhar: (props?: Partial<React.ComponentProps<typeof TelaAnotacoes>>) => Promise<void>;
 }
 
-async function montar({ comAnotacoes = true, arquivos: mais = {} as Record<string, string>, props = {} as Partial<React.ComponentProps<typeof TelaAnotacoes>> } = {}): Promise<Montada> {
+async function montar({ comAnotacoes = true, arquivos: mais = {} as Record<string, string> | ((e: Exemplo) => Record<string, string>), props = {} as Partial<React.ComponentProps<typeof TelaAnotacoes>> } = {}): Promise<Montada> {
   const e = exemploDeProva();
   const d = disco();
   if (comAnotacoes) for (const p of e.paginas) d.arquivos.set(arquivoDaPagina(p.codigo), escreverPagina(p));
-  for (const [a, t] of Object.entries(mais)) d.arquivos.set(a, t);
+  for (const [a, t] of Object.entries(typeof mais === "function" ? mais(e) : mais)) d.arquivos.set(a, t);
   const loja = await d.abrir();
   let daBiblioteca = escreverBiblioteca(e.biblioteca);
   const biblioteca = criarLojaDaBiblioteca({ ler: async () => daBiblioteca, salvar: async (t) => void (daBiblioteca = t), guardarEstragada: async () => "copia" } as Parameters<typeof criarLojaDaBiblioteca>[0]);
@@ -524,5 +529,254 @@ describe("o pop-up “Anotar lendo” (R15e)", () => {
     expect(aberta()).toBe("Almeida");
     await c.desenhar({ pedido: { tipo: "do-pop-up", alvo: { tipo: "obra", obra: c.e.obra("castro") } } });
     expect(aberta()).toBe("Castro");
+  });
+});
+
+describe("o que entra e o que sai (R15f)", () => {
+  const salvos: Array<{ nome: string; bytes: Uint8Array }> = [];
+  let escolhidos: File[] = [];
+  const deFora: GuardaDeFora = {
+    mostra: true,
+    mostrarArquivo: async () => {},
+    exportarDocx: async (nome, bytes) => (salvos.push({ nome, bytes }), `C:\\Fora\\${nome}`),
+    exportarMarkdown: async (nome, pacote) => (salvos.push({ nome, bytes: (pacote as { bytes: Uint8Array }).bytes }), `C:\\Fora\\${nome}`),
+    anotacoes: {
+      escolher: async () => escolhidos,
+      exportarTudo: async (nome, texto) => (salvos.push({ nome, bytes: new TextEncoder().encode(texto) }), `C:\\Fora\\${nome}`),
+    },
+  };
+  beforeEach(() => {
+    salvos.length = 0;
+    escolhidos = [];
+  });
+  // Um aviso de erro só sai pelo ✕, e o do teste seguinte esperaria por ele.
+  afterEach(async () => {
+    while (aviso() !== undefined) await m.clicar(document.body.querySelector(".ap-aviso button:last-of-type")!);
+  });
+  const arquivo = (nome: string, conteudo: string | Uint8Array) => new File([conteudo as BlobPart], nome);
+  const DO_NOTION = [
+    "# INSTITUTO DE ESTUDOS URBANOS. Relatório sobre o uso das praças do centro. São Paulo, 2024.",
+    "",
+    "> Primeiro trecho citado, num parágrafo só.",
+    "> ",
+    "",
+    "> […] segundo trecho, com as linhas",
+    "quebradas que vieram do PDF e que",
+    "o Notion guardou assim",
+    "> ",
+    "",
+  ].join("\n");
+  /** O ⋯ do alto da lista (ou o botão da primeira vez) e a janela já com as páginas lidas. */
+  const importar = async (...arquivos: File[]) => {
+    escolhidos = arquivos;
+    if (botao("Importar…")) await m.clicar(botao("Importar…"));
+    else {
+      await m.clicar(botao("Mais opções das anotações"));
+      await escolher("Importar…");
+    }
+    await vi.waitFor(async () => {
+      await calma();
+      if (!document.body.querySelector(".ob-imp__lista, .ob-imp__erro, .ap-aviso:not([data-espera])")) throw new Error("ainda lendo");
+    });
+    await calma();
+  };
+  const linhas = () => todos(".ob-imp__linha").map((l) => l.querySelector(".ob-imp__destino-nome")!.textContent);
+  const janela = () => document.body.querySelector("[role=dialog]");
+  const texto = (i = 0) => new TextDecoder().decode(salvos[i].bytes);
+
+  it("a página do Notion entra no fim da página da obra sugerida, e “Desfazer” tira só o que entrou", async () => {
+    const { e, loja } = await montar({ props: { deFora } });
+    const antes = dizem(loja, "p-ieu")!;
+    await importar(arquivo("Relatório 0123456789abcdef0123456789abcdef.md", DO_NOTION));
+    expect(linhas()).toEqual(["IEU (2024) · Relatório sobre o uso das praças do centro"]);
+    expect(janela()!.textContent).toContain("2 citações");
+    await m.clicar(botao("Importar 1 página"));
+    await calma();
+    expect(janela()).toBeNull();
+    const novos = ["---", "“Primeiro trecho citado, num parágrafo só.”", "“[…] segundo trecho, com as linhas quebradas que vieram do PDF e que o Notion guardou assim”"];
+    expect(dizem(loja, "p-ieu")).toEqual([...antes, ...novos]);
+    expect(aviso()).toContain("Entraram 2 anotações em páginas que já existiam.");
+    // A página recebeu, e está na tela.
+    if (titulo() !== e.obra("ieu").nome.titulo) await abrirPagina("IEU");
+    expect(ed().getText()).toContain("Primeiro trecho citado");
+
+    await noFim();
+    await escrever("escrito depois");
+    await m.clicar(botao("Desfazer"));
+    await calma();
+    expect(dizem(loja, "p-ieu")).toEqual([...antes.slice(0, -1), antes.at(-1), ...dizem(loja, "p-ieu")!.slice(antes.length)]);
+    expect(dizem(loja, "p-ieu")!.join()).not.toContain("Primeiro trecho");
+    expect(dizem(loja, "p-ieu")!.join()).toContain("escrito depois");
+  });
+
+  it("com a página aberta, o que entra aparece nela na hora, e o que se escrevia fica", async () => {
+    const { loja } = await montar({ props: { deFora } });
+    await abrirPagina("IEU");
+    await noFim();
+    await escrever("no meio da escrita");
+    await importar(arquivo("x.md", DO_NOTION));
+    await m.clicar(botao("Importar 1 página"));
+    await calma();
+    expect(ed().getText()).toContain("no meio da escrita");
+    expect(ed().getText()).toContain("Primeiro trecho citado");
+    expect(dizem(loja, "p-ieu")!.join()).toContain("no meio da escrita");
+  });
+
+  it("com o pop-up salvando na mesma página: entra tudo uma vez, e “Desfazer” não tira o que ele salvou", async () => {
+    const c = await montar({ props: { deFora } });
+    const canais = canalDeTeste();
+    const parar = atenderOPopUp(c.fontes, canais.principal);
+    const correio = abrirOCorreio(canais["pop-up"], {});
+    const doPopUp = (codigo: string) => correio.perguntar("salvar", { anotacao: { codigo, alvo: { tipo: "obra", obra: c.e.obra("ieu") }, tipo: "citacao", texto: [{ texto: `Trecho ${codigo}` }], tambemEm: null }, abrir: false });
+    const quantas = (t: string) => ed().getText().split(t).length - 1;
+    await abrirPagina("IEU");
+    const antes = dizem(c.loja, "p-ieu")!;
+    await importar(arquivo("x.md", DO_NOTION));
+    // O primeiro sai do pop-up no mesmo instante em que a pessoa clica em "Importar".
+    let indo: ReturnType<typeof doPopUp>;
+    act(() => void (indo = doPopUp("a-um")));
+    await m.clicar(botao("Importar 1 página"));
+    await act(async () => void (await indo));
+    await act(async () => void (await doPopUp("a-dois")));
+    await calma();
+    for (const t of ["Primeiro trecho citado", "segundo trecho", "Trecho a-um", "Trecho a-dois"]) expect([t, quantas(t)]).toEqual([t, 1]);
+    await m.clicar(botao("Desfazer"));
+    await calma();
+    expect(quantas("Primeiro trecho citado")).toBe(0);
+    expect(dizem(c.loja, "p-ieu")).toEqual([...antes, "“Trecho a-um”", "“Trecho a-dois”"]);
+    parar();
+    correio.desligar();
+  });
+
+  it("de novo, a janela diz que já está e não traz nada; marcar é escolha", async () => {
+    await montar({ props: { deFora } });
+    await importar(arquivo("x.md", DO_NOTION));
+    await m.clicar(botao("Importar 1 página"));
+    await calma();
+    await importar(arquivo("x.md", DO_NOTION));
+    expect(janela()!.textContent).toContain("A página já está nas anotações. Não há nada novo para importar.");
+    expect(todos("[role=checkbox]").map((c) => c.getAttribute("aria-checked"))).toEqual(["false"]);
+    // Para outro lugar, ela não está: volta a marca.
+    await m.clicar(todos(".ob-imp__destino .ap-botao")[0]);
+    await escolher(/^Teles/);
+    expect(linhas()).toEqual(["Teles (2019) · Escutar a cidade"]);
+    expect(botao("Importar 1 página").disabled).toBe(false);
+  });
+
+  it("trocar por um trabalho ou por “Sem obra”, e várias páginas de uma vez", async () => {
+    const { loja, e } = await montar({ props: { deFora } });
+    await importar(arquivo("a.md", DO_NOTION), arquivo("b.md", "# Notas soltas\n\numa ideia"), arquivo("c.md", "# Outra\n\nmais uma"));
+    expect(linhas()).toEqual(["IEU (2024) · Relatório sobre o uso das praças do centro", "Sem obra", "Sem obra"]);
+    await m.clicar(todos(".ob-imp__destino .ap-botao")[0]);
+    await escolher("Sem obra");
+    await m.clicar(todos(".ob-imp__destino .ap-botao")[1]);
+    await escolher("Estudo de caso");
+    await m.clicar(todos("[role=checkbox]").at(-1)!);
+    expect(janela()!.textContent).toContain("2 de 3 selecionadas");
+    await m.clicar(botao("Importar 2 páginas"));
+    await calma();
+    const paginas = [...loja.atual()!.values()].filter((p) => !p.codigo.startsWith("p-"));
+    expect(paginas.map((p) => p.dono)).toEqual([{ tipo: "ninguem", titulo: "INSTITUTO DE ESTUDOS URBANOS. Relatório sobre o uso das praças do centro. São Paulo, 2024." }, e.trabalhos.caso.dono]);
+    expect(aviso()).toContain("Entraram 2 páginas.");
+  });
+
+  it("a obra cuja página não abriu fica de fora, com o motivo", async () => {
+    const { arquivos } = await montar({ props: { deFora }, arquivos: (e) => ({ "p-ieu.apudanotacoes": escreverPagina(e.paginas.find((x) => x.codigo === "p-ieu")!).replace('"blocos"', '"blocoz"') }) });
+    const era = arquivos.get("p-ieu.apudanotacoes");
+    await importar(arquivo("x.md", DO_NOTION));
+    expect(janela()!.textContent).toContain("A página desta obra não abriu, e por isso não recebe mais nada:");
+    expect(botao("Importar").disabled).toBe(true);
+    expect(arquivos.get("p-ieu.apudanotacoes")).toBe(era);
+  });
+
+  it("um .zip estragado, um sem .md e um arquivo de outro tipo dizem o motivo", async () => {
+    await montar({ props: { deFora } });
+    await importar(arquivo("Exportação.zip", new Uint8Array([80, 75, 3, 4, 9, 9, 9])));
+    expect(document.body.querySelector("[role=alert]")!.textContent).toMatch(/“Exportação\.zip”/);
+    await m.clicar(botao("Fechar"));
+    await importar(arquivo("Fotos.zip", zipSync({ "foto.png": new Uint8Array([1]) })));
+    expect(document.body.querySelector("[role=alert]")!.textContent).toMatch(/Markdown|\.md/);
+    await m.clicar(botao("Fechar"));
+    await importar(arquivo("tabela.xlsx", "x"));
+    expect(aviso()).toContain("“tabela.xlsx” não é um arquivo de anotações, nem .md, nem .zip.");
+  });
+
+  it("“Exportar tudo…” e importar o mesmo arquivo: não havia nada novo", async () => {
+    const { loja } = await montar({ props: { deFora } });
+    await m.clicar(botao("Mais opções das anotações"));
+    await escolher("Exportar tudo…");
+    await calma();
+    expect(salvos[0].nome).toMatch(/^Anotações do Apud \(\d{4}-\d\d-\d\d\)\.apudnotas$/);
+    expect(aviso()).toContain(`Anotações salvas: ${salvos[0].nome}`);
+    expect(botao("Mostrar na pasta")).toBeTruthy();
+    const antes = loja.atual();
+    await importar(arquivo("Anotações.apudnotas", salvos[0].bytes));
+    await vi.waitFor(async () => (await calma(), expect(aviso()).toContain("Não havia nada novo: tudo já está nas anotações.")));
+    expect(loja.atual()).toBe(antes);
+  });
+
+  it("num programa sem anotações, o arquivo traz todas, e estragado não muda nada", async () => {
+    await montar({ props: { deFora } });
+    await m.clicar(botao("Mais opções das anotações"));
+    await escolher("Exportar tudo…");
+    await calma();
+    const [{ bytes }] = salvos;
+    const { loja } = await montar({ comAnotacoes: false, props: { deFora } });
+    await importar(arquivo("a.apudnotas", bytes.slice(0, 900)));
+    await vi.waitFor(async () => (await calma(), expect(aviso()).toContain("Nada foi importado. “a.apudnotas” não abriu:")));
+    expect(loja.atual()!.size).toBe(0);
+    await importar(arquivo("a.apudnotas", bytes));
+    await vi.waitFor(async () => (await calma(), expect(loja.atual()!.size).toBe(6)));
+  });
+
+  it("“Exportar em Markdown…” e “em Word…”: a referência na norma, o aviso e a volta", async () => {
+    const montar_ = vi.spyOn(formulario, "estiloDoFormulario").mockReturnValue({ montar: async () => [[{ texto: "IEU. " }, { texto: "Relatório", negrito: true }, { texto: ". 2024." }]] } as never);
+    await montar({ props: { deFora } });
+    await abrirPagina("IEU");
+    for (const item of ["Exportar em Markdown…", "Exportar em Word…"]) {
+      await m.clicar(botao("Mais opções da página"));
+      await escolher(item);
+      await vi.waitFor(async () => (await calma(), expect(salvos).toHaveLength(item.includes("Word") ? 2 : 1)));
+    }
+    expect(montar_).toHaveBeenCalled();
+    expect(salvos.map((s) => s.nome)).toEqual(["Anotações - Relatório sobre o uso das praças do centro.md", "Anotações - Relatório sobre o uso das praças do centro.docx"]);
+    expect(texto().split("\n").slice(0, 3)).toEqual(["# Relatório sobre o uso das praças do centro", "", "Referência: IEU. **Relatório**. 2024."]);
+    expect(strFromU8(unzipSync(salvos[1].bytes)["word/document.xml"])).toContain("Os bancos com divisória no meio");
+    await vi.waitFor(async () => (await calma(), expect(aviso()).toContain("Documento do Word salvo: ")));
+    await importar(arquivo(salvos[0].nome, salvos[0].bytes));
+    expect(linhas()).toEqual(["IEU (2024) · Relatório sobre o uso das praças do centro"]);
+    expect(janela()!.textContent).toContain("A página já está nas anotações.");
+  });
+
+  it("sem nada escrito, os itens de exportar ficam apagados, com o motivo", async () => {
+    const { e, desenhar } = await montar({ comAnotacoes: false, props: { deFora } });
+    await desenhar({ pedido: { tipo: "obra", codigo: e.obra("teles").codigo } });
+    await m.clicar(botao("Mais opções das anotações"));
+    const tudo = linhasDoMenu().find((l) => l.textContent === "Exportar tudo…")!;
+    expect([tudo.getAttribute("aria-disabled") ?? String((tudo as HTMLButtonElement).disabled), tudo.dataset.dica]).toEqual(["true", "Ainda não há anotações para exportar"]);
+    await teclar("Escape");
+    await m.clicar(botao("Mais opções da página"));
+    for (const nome of ["Exportar em Word…", "Exportar em Markdown…"]) expect(linhasDoMenu().find((l) => l.textContent === nome)!.dataset.dica).toBe("Ainda não há nada escrito nesta página");
+  });
+
+  it("“Criar fichamento…” abre “Novo trabalho” já preenchido, com as anotações de quando se cria", async () => {
+    const pedidos: ComecoDoTrabalho[] = [];
+    const { e } = await montar({ props: { deFora, aoCriarFichamento: (c) => pedidos.push(c) } });
+    await abrirPagina("IEU");
+    await m.clicar(botao("Mais opções da página"));
+    await escolher("Criar fichamento…");
+    expect(pedidos).toMatchObject([{ tipo: "fichamento", titulo: "Fichamento: Relatório sobre o uso das praças do centro" }]);
+    const novo = pedidos[0].completar(trabalhoNovo({ dados: { tipo: "fichamento", idioma: "pt-BR", titulo: "F", autores: ["A"], ano: 2026 }, resumo: null }, e.trabalhos.caso.trabalho.modelo));
+    expect(JSON.stringify(novo.documento.blocos)).toContain("Os bancos com divisória no meio");
+  });
+
+  it("na tela sem nenhuma anotação: “Importar…”, “Anotar lendo” e “Nova página”, nesta ordem", async () => {
+    const { loja } = await montar({ comAnotacoes: false, props: { deFora } });
+    expect(todos(".an-primeira .ap-botao").slice(0, 3).map((b) => b.textContent)).toEqual(["Importar…", "Anotar lendo", "Nova página"]);
+    await importar(arquivo("x.md", DO_NOTION));
+    await m.clicar(botao("Importar 1 página"));
+    await calma();
+    expect(loja.atual()!.size).toBe(1);
+    expect(titulo()).toBe("Relatório sobre o uso das praças do centro");
   });
 });

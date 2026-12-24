@@ -324,6 +324,35 @@ describe("o pop-up “Anotar lendo” (R15e)", () => {
   });
 });
 
+describe("importar (R15f)", () => {
+  it("com a coluna aberta e alguém escrevendo nela: o que entra aparece na hora, nada some, e “Desfazer” deixa o que se escreveu", async () => {
+    await abrir();
+    await abrirAColuna();
+    await irPara(/^IEU/);
+    const { importarPaginas } = await import("../anotacoes/importar");
+    const { lerParaImportar } = await import("../anotacoes/trazer");
+    const { bibliotecaDaPessoa } = await import("../biblioteca/guardada");
+    const lidas = await lerParaImportar([{ nome: "x.md", bytes: new TextEncoder().encode("# Relatório\n\n> Trecho que chegou. (p. 9)\n\nTexto que chegou.\n") }]);
+    if ("erro" in lidas) throw new Error(lidas.erro);
+    await act(async () => void (daColuna().commands.setTextSelection(daColuna().state.doc.content.size), daColuna().view.focus()));
+    const [antes, doTrabalho] = [pagina("p-ieu").blocos.map((b) => b.codigo), texto()];
+    await escrever(daColuna(), "escrito antes ");
+    const indo = importarPaginas({ biblioteca: bibliotecaDaPessoa, anotacoes: loja }, [{ pagina: lidas.paginas[0], destino: { tipo: "obra", obra: e.obra("ieu") } }], []);
+    await escrever(daColuna(), "durante ");
+    const r = await act(async () => await indo);
+    await escrever(daColuna(), "depois");
+    await calma(20);
+    if (!r.ok) throw new Error(r.erro);
+    for (const t of ["Trecho que chegou.", "Texto que chegou.", "escrito antes durante depois"]) expect([t, daColuna().getText().split(t).length]).toEqual([t, 2]);
+    expect(antes.filter((c) => !pagina("p-ieu").blocos.some((b) => b.codigo === c))).toEqual([]);
+    expect(texto()).toEqual(doTrabalho);
+    await act(async () => void (await r.desfazer!()));
+    await calma(20);
+    expect(daColuna().getText()).not.toContain("que chegou");
+    expect(daColuna().getText()).toContain("escrito antes durante depois");
+  });
+});
+
 describe("“Usar no texto”", () => {
   it("entra onde o cursor estava, com o foco no texto; um Ctrl+Z desfaz, e a anotação não muda; depois, “No texto” e “Usar de novo”", async () => {
     await abrir();

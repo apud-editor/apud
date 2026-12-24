@@ -69,6 +69,16 @@ export interface ComoMudou {
   desfazendo?: boolean;
 }
 
+/** O que uma importação soma ao que já está aqui (R15f). */
+export interface OQueHa {
+  anotacoes: Anotacoes;
+  etiquetas: Etiquetas;
+  /** Os códigos de páginas e de blocos que uma página nova não pode ter: também os das apagadas há pouco e dos arquivos que não abriram. */
+  ocupados: ReadonlySet<string>;
+  /** Os códigos das páginas que não abriram. */
+  semAbrir: ReadonlySet<string>;
+}
+
 export interface LojaDasAnotacoes {
   /** Carrega tudo (uma vez só). Se a pasta não abriu, a chamada seguinte tenta de novo. */
   carregar(): Promise<EstadoDasAnotacoes>;
@@ -84,6 +94,11 @@ export interface LojaDasAnotacoes {
   mudarBlocos(pagina: string, blocos: readonly BlocoDaAnotacao[], como?: ComoMudou): void;
   /** Falso se as etiquetas não abriram: nada muda. */
   mudarEtiquetas(f: (e: Etiquetas) => Etiquetas): boolean;
+  /**
+   * Uma importação, ou o "Desfazer" dela (R15f): as páginas e as etiquetas mudam juntas, num lote só, depois da Biblioteca. Com
+   * `comCopia`, cada arquivo que muda ganha antes uma cópia de como está. Nulo se as páginas ou as etiquetas não abriram.
+   */
+  somar<T>(f: (de: OQueHa, ao: Required<AoMudar>) => { anotacoes: Anotacoes; etiquetas: Etiquetas; valor: T }, opcoes?: { comCopia?: boolean }): { valor: T } | null;
   /** Com `blocos`, a página nasce já com o que se escreveu nela, numa mudança só (R15c). */
   criarPagina(dono: DonoDaPagina, blocos?: readonly BlocoDaAnotacao[]): PaginaDeAnotacoes | null;
   apagarPagina(pagina: string): PaginaApagada | null;
@@ -120,6 +135,8 @@ interface Grupo {
   chaves: Set<string>;
   /** Mudou por causa da Biblioteca: espera por ela. */
   daBiblioteca: boolean;
+  /** Uma importação (R15f): cada arquivo ganha uma cópia de como está antes de mudar. */
+  comCopia: boolean;
   /** Já falhou nesta rodada: fica para a próxima. */
   falhou: string | null;
 }
@@ -130,7 +147,7 @@ const MAIOR_ESPERA = 2000;
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** A data no relógio da pessoa, e não a de Greenwich: a cópia é "do dia" dela. */
-const diaDe = (d: Date) => `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const diaDe = (d: Date) => `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBiblioteca = async () => null, agora = () => new Date(), pausa = 0, versaoDeHoje = VERSAO_DAS_ANOTACOES }: OpcoesDaLoja = {}): LojaDasAnotacoes {
   let carregando: Promise<EstadoDasAnotacoes> | null = null;
@@ -174,13 +191,14 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
   let erro: string | null = null;
 
   /** Junta ao que espera o que mudou agora: grupos com uma página em comum viram um só. */
-  const esperar = (chaves: Set<string>, daBiblioteca: boolean) => {
+  const esperar = (chaves: Set<string>, daBiblioteca: boolean, comCopia = false) => {
     if (!chaves.size) return;
-    const grupo: Grupo = { chaves: new Set(chaves), daBiblioteca, falhou: null };
+    const grupo: Grupo = { chaves: new Set(chaves), daBiblioteca, comCopia, falhou: null };
     pendentes = pendentes.filter((g) => {
       if (![...g.chaves].some((c) => grupo.chaves.has(c))) return true;
       for (const c of g.chaves) grupo.chaves.add(c);
       grupo.daBiblioteca ||= g.daBiblioteca;
+      grupo.comCopia ||= g.comCopia;
       return false;
     });
     pendentes.push(grupo);
@@ -212,12 +230,12 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       }
       if (!gravar.length && !tirar.length) return;
       const tirados = [...g.chaves].filter((c) => tirar.includes(arquivoDaPagina(c)));
-      await guarda.gravar({ dia: diaDe(agora()), gravar, tirar });
+      await guarda.gravar({ dia: diaDe(agora()), gravar, tirar, ...(g.comCopia ? { copiar: true } : {}) });
       for (const c of g.chaves) if (!tirados.includes(c)) noDisco.set(c, c === ETIQUETAS ? VERSAO_DAS_ETIQUETAS : versaoDeHoje);
       for (const c of tirados) noDisco.delete(c);
     } catch (e) {
       // Continua à espera, com o que tiver mudado nele nesse meio-tempo.
-      esperar(g.chaves, g.daBiblioteca);
+      esperar(g.chaves, g.daBiblioteca, g.comCopia);
       throw e;
     }
   };
@@ -270,7 +288,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     etiquetas?: Etiquetas;
   }
   /** `separadas`: as páginas mudaram cada uma por si, e cada uma é gravada sozinha. Devolve se algo mudou. */
-  const aplicar = (n: Novidade, { daBiblioteca = false, separadas = false, naPausa = false } = {}): boolean => {
+  const aplicar = (n: Novidade, { daBiblioteca = false, separadas = false, naPausa = false, comCopia = false } = {}): boolean => {
     const chaves = new Set([...(n.paginas ? mudaram(paginas, n.paginas) : []), ...(n.escondidas ? mudaram(escondidas, n.escondidas) : [])]);
     if (n.paginas) paginas = n.paginas;
     if (n.escondidas) escondidas = n.escondidas;
@@ -280,7 +298,7 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
     }
     if (!chaves.size) return false;
     if (separadas) for (const c of chaves) esperar(new Set([c]), daBiblioteca);
-    else esperar(chaves, daBiblioteca);
+    else esperar(chaves, daBiblioteca, comCopia);
     if (naPausa) gravarNaPausa();
     else gravar();
     return true;
@@ -456,6 +474,16 @@ export function criarLojaDasAnotacoes(guarda: GuardaDasAnotacoes, { depoisDaBibl
       if (etiquetas?.tipo !== "pronta") return false;
       if (aplicar({ etiquetas: f(etiquetas.etiquetas) })) avisar();
       return true;
+    },
+    somar(f, { comCopia = false } = {}) {
+      if (!pronta() || etiquetas?.tipo !== "pronta") return null;
+      const semAbrir = new Set(problemas.map((p) => p.arquivo.slice(0, -EXTENSAO_DAS_ANOTACOES.length)));
+      const ocupados = new Set([...semAbrir, ...[...paginas.values(), ...escondidas.values()].flatMap((p) => [p.codigo, ...p.blocos.map((b) => b.codigo)])]);
+      const { anotacoes, etiquetas: novas, valor } = f({ anotacoes: paginas, etiquetas: etiquetas.etiquetas, ocupados, semAbrir }, ao());
+      if (aplicar({ paginas: anotacoes, etiquetas: novas }, { daBiblioteca: true, comCopia })) avisar();
+      // O que a Biblioteca acabou de mudar aqui, por causa das obras que chegaram, é da mesma importação.
+      if (comCopia) for (const g of pendentes) g.comCopia = true;
+      return { valor };
     },
     criarPagina(dono, blocos = []) {
       if (!pronta()) return null;

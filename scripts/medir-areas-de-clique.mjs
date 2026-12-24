@@ -196,6 +196,13 @@ export const TELAS = {
   "Anotações › barra de seleção": naPaginaDe(/^IEU/, (page) => page.locator(".an-linha__texto").first().click({ clickCount: 2 })),
   "Anotações › filtro": naPaginaDe(/^IEU/, async (page) => { await clicar(page, "Filtrar"); await page.getByRole("menuitemradio", { name: /^Estudo de caso/ }).click(); }),
   "Anotações › página de um trabalho": naPaginaDe(/^Praças de passagem/),
+  "Anotações › ⋯ da lista": naPaginaDe(/^IEU/, (page) => clicar(page, "Mais opções das anotações")),
+  "Anotações › ⋯ da página": naPaginaDe(/^IEU/, (page) => clicar(page, "Mais opções da página")),
+  "Anotações › importar": naPaginaDe(/^IEU/, async (page) => {
+    const [escolha] = await Promise.all([page.waitForEvent("filechooser"), (async () => { await clicar(page, "Mais opções das anotações"); await page.getByRole("menuitem", { name: "Importar…" }).click(); })()]);
+    await escolha.setFiles(["Escutar a cidade", "Ideias soltas"].map((t) => ({ name: `${t}.md`, mimeType: "text/markdown", buffer: Buffer.from(`# ${t}\n\n> Um trecho. (p. 3)\n`) })));
+    await page.waitForTimeout(2000);
+  }),
   "Anotações › de outra obra": naPaginaDe(/^IEU/, deOutraObra),
   "Anotações › editar a página da citação": naPaginaDe(/^Praças de passagem/, (page) => page.locator(".an-marca__citacao").first().click()),
 };

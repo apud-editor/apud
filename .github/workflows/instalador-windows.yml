@@ -59,6 +59,7 @@ jobs:
         run: ./scripts/prova-do-instalador.ps1
 
       - name: Guardar o instalador para baixar
+        id: instalador
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.event_name == 'pull_request' && format('instalador-apud-pr-{0}', github.event.pull_request.number) || 'instalador' }}
@@ -78,6 +79,20 @@ jobs:
         with:
           name: fotos-do-pop-up
           path: fotos-do-pop-up
+          if-no-files-found: ignore
+
+      # R15f: com o programa montado, importa, exporta e cria um fichamento pelas janelas do Windows, e confere o que ficou no disco. Vem
+      # depois do pop-up porque afasta a pasta dos trabalhos. Roda mesmo se a prova de cima falhar, para dizer as duas coisas de uma vez.
+      - name: Prova de importar e exportar as anotações
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.instalador.outcome == 'success' }}
+        run: node scripts/prova-das-anotacoes.mjs src-tauri/target/release/apud.exe fotos-das-anotacoes
+
+      - name: Guardar as fotos das anotações
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fotos-das-anotacoes
+          path: fotos-das-anotacoes
           if-no-files-found: ignore
 
   # Assina e publica o "teste-N". Só no main, e só com peças do GitHub e o assinador do Tauri.

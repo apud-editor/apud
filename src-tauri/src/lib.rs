@@ -9,7 +9,7 @@ mod anotar_lendo;
 mod atualizacao;
 mod recorte;
 
-use apud_arquivos::{AGravar, Anotacoes, Lote, ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas, pode_chamar, JANELA_PRINCIPAL};
+use apud_arquivos::{copiar_a_biblioteca as copiar_o_arquivo_da_biblioteca, AGravar, Anotacoes, Lote, ler_trabalho_de_fora as ler_o_trabalho_de_fora, linha_do_explorador, trabalho_pedido, gravar_pasta_escolhida, ler_pasta_escolhida, planejar_a_troca, trocar_a_pasta, Fase, PlanoDaTroca, ARQUIVO_DA_PASTA_ESCOLHIDA, onde_mostrar, pasta_da_exportacao, extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_copia_do_trabalho, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_arquivos_para_abrir, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Lugares, Mudanca, Pasta, EXTENSAO_DO_MODELO, PASTA_DO_APUD, ler_dados_das_pastas as ler_arquivo_dos_dados_das_pastas, salvar_dados_das_pastas as salvar_arquivo_dos_dados_das_pastas, Previas, pode_chamar, JANELA_PRINCIPAL};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -53,6 +53,8 @@ struct Abertos {
     /// A mudança da R3g-3 não terminou, e a biblioteca está no lugar de antes (Documentos\Apud): a conversão dela (R3g-2)
     /// não grava ali.
     biblioteca_no_lugar_de_antes: bool,
+    /// A pasta das cópias de segurança: a da biblioteca, antes de uma importação das anotações (R15f).
+    copias: Option<PathBuf>,
     /// As prévias da primeira página, para a tela Trabalhos (R6f): Documentos\Apud\Arquivos do Apud\Prévias.
     previas: Option<Previas>,
     /// A cor de cada pasta (R6f): Documentos\Apud\Arquivos do Apud\Pastas.json.
@@ -80,6 +82,7 @@ fn abrir_os_lugares(raiz: &Result<PathBuf, String>) -> Abertos {
         anotacoes: da_tela.and_then(|l| l.anotacoes()).map(|(raiz, copias)| Anotacoes::em(raiz, copias)),
         modelos: dos_arquivos.clone().and_then(|l| Pasta::abrir_modelos(&l.modelos)),
         biblioteca_no_lugar_de_antes: matches!(dos_arquivos.as_ref().map(|l| &l.mudanca), Ok(Mudanca::Pendente(_))),
+        copias: dos_arquivos.as_ref().ok().map(|l| l.copias.clone()),
         biblioteca: dos_arquivos.map(|l| l.biblioteca.clone()),
         pasta: pasta.map(|p| match &lugares {
             Ok(l) => p.com_os_lugares(l),
@@ -320,6 +323,17 @@ async fn salvar_biblioteca(app: AppHandle, conteudo: String) -> Result<(), Strin
     no_fundo(move || estado(&app).usar_biblioteca(|c| salvar_arquivo_da_biblioteca(c, &conteudo))).await
 }
 
+/// Uma cópia da biblioteca nas cópias de segurança, antes de uma importação das anotações pôr obras nela (R15f).
+#[tauri::command]
+async fn copiar_biblioteca(app: AppHandle, dia: String) -> Result<(), String> {
+    no_fundo(move || {
+        let e = estado(&app);
+        let copias = e.fila.na_vez(|| Ok::<_, String>(e.abertos().copias.clone()))?.ok_or_else(|| format!("a pasta “{PASTA_DO_APUD}” não está disponível"))?;
+        e.usar_biblioteca(|c| copiar_o_arquivo_da_biblioteca(c, &copias, &dia))
+    })
+    .await
+}
+
 /// A biblioteca está no lugar de antes da R3g-3, porque a mudança para "Arquivos do Apud" não terminou nesta abertura (R3g-2):
 /// a interface não converte nem grava ali uma biblioteca de uma versão de antes.
 #[tauri::command]
@@ -445,11 +459,12 @@ async fn ler_anotacoes(app: AppHandle) -> Result<Vec<AnotacoesDoArquivo>, String
     .await
 }
 
-/// Grava tudo o que mudou junto, ou nada. `dia`: a data de hoje no relógio da pessoa, para o nome das cópias.
+/// Grava tudo o que mudou junto, ou nada. `dia`: a data de hoje no relógio da pessoa, para o nome das cópias. `copiar`: antes,
+/// uma cópia de cada arquivo como está agora (uma importação, R15f).
 #[tauri::command]
-async fn gravar_anotacoes(app: AppHandle, janela: tauri::WebviewWindow, dia: String, gravar: Vec<AnotacoesAGravar>, tirar: Vec<String>) -> Result<(), String> {
+async fn gravar_anotacoes(app: AppHandle, janela: tauri::WebviewWindow, dia: String, gravar: Vec<AnotacoesAGravar>, tirar: Vec<String>, copiar: Option<bool>) -> Result<(), String> {
     so_a_janela_principal(&janela)?;
-    let lote = Lote { dia, gravar: gravar.into_iter().map(|g| AGravar { arquivo: g.arquivo, conteudo: g.conteudo, versao_de_antes: g.versao_de_antes }).collect(), tirar };
+    let lote = Lote { dia, gravar: gravar.into_iter().map(|g| AGravar { arquivo: g.arquivo, conteudo: g.conteudo, versao_de_antes: g.versao_de_antes }).collect(), tirar, copiar: copiar.unwrap_or(false) };
     no_fundo(move || estado(&app).usar_anotacoes(|a| a.gravar(&lote))).await
 }
 
@@ -703,6 +718,13 @@ async fn exportar_pdf(app: AppHandle, estado: State<'_, Estado>, request: Reques
 #[tauri::command]
 async fn exportar_docx(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
     let e = Exportacao { titulo: "Salvar o documento do Word", filtro: "Documento do Word", extensao: "docx", sem_nome: "Trabalho sem título.docx", o_que: "o documento do Word" };
+    exportar_arquivo(app, estado, request, e).await
+}
+
+/// Pergunta onde salvar e grava todas as anotações num arquivo só, para levar a outro computador (R15f).
+#[tauri::command]
+async fn exportar_todas_as_anotacoes(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let e = Exportacao { titulo: "Exportar todas as anotações", filtro: "Anotações do Apud Editor", extensao: "apudnotas", sem_nome: "Anotações.apudnotas", o_que: "as anotações" };
     exportar_arquivo(app, estado, request, e).await
 }
 
@@ -1151,6 +1173,7 @@ pub fn run() {
             ler_biblioteca,
             salvar_biblioteca,
             guardar_biblioteca_estragada,
+            copiar_biblioteca,
             biblioteca_no_lugar_de_antes,
             listar_previas,
             ler_previa,
@@ -1172,6 +1195,7 @@ pub fn run() {
             ler_imagem_colada,
             exportar_pdf,
             exportar_docx,
+            exportar_todas_as_anotacoes,
             exportar_markdown,
             exportar_markdown_zip,
             exportar_markdown_pasta,

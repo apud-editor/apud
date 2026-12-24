@@ -159,6 +159,37 @@
   margin-top: var(--esp-4);
 }
 
+/* "Importar anotações" (R15f): para onde a página vai, embaixo do nome dela, e a frase do que não vem. */
+.ob-imp__destino {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+.ob-imp__destino > .ob-imp__apoio,
+.ob-imp__destino > .ap-etiqueta {
+  flex: none;
+}
+.ob-imp__destino > .ap-botao {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 var(--esp-6);
+}
+.ob-imp__destino .ap-botao__texto {
+  min-width: 0;
+}
+.ob-imp__destino-nome {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--texto);
+  text-overflow: ellipsis;
+}
+.ob-imp__nao-vem {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+  line-height: var(--letra-apoio-linha);
+}
 /* O aviso à vista na linha: o DOI achado no PDF pode ser de outra obra (5f-5a). */
 .ob-imp__alerta {
   display: block;

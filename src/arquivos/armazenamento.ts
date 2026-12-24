@@ -152,6 +152,11 @@ export interface GuardaDaBiblioteca {
    * Sem a função (a prévia no navegador), nunca.
    */
   noLugarDeAntes?(): Promise<boolean>;
+  /**
+   * Uma cópia do arquivo como está, nas cópias de segurança, antes de uma importação das anotações pôr obras nele (R15f).
+   * `dia`: a data no relógio da pessoa, para o nome. Sem a função (a prévia no navegador), não há onde guardar.
+   */
+  copiar?(dia: string): Promise<void>;
 }
 
 /**
@@ -328,6 +333,7 @@ const bibliotecaNoPrograma: GuardaDaBiblioteca = {
   salvar: (conteudo) => chamar("salvar_biblioteca", { conteudo }),
   guardarEstragada: () => chamar<string>("guardar_biblioteca_estragada"),
   noLugarDeAntes: () => chamar<boolean>("biblioteca_no_lugar_de_antes"),
+  copiar: (dia) => chamar("copiar_biblioteca", { dia }),
 };
 
 /** A biblioteca na prévia do navegador (5e): uma chave que não começa com a dos trabalhos nem a dos modelos. */
@@ -762,6 +768,8 @@ export interface LoteDeAnotacoes {
   gravar: Array<{ arquivo: string; conteudo: string; versaoDeAntes?: number }>;
   /** As páginas que saem da pasta, com uma cópia. */
   tirar: string[];
+  /** Uma importação (R15f): antes de mudar, cada arquivo ganha uma cópia de como está, mesmo se hoje já houver uma. */
+  copiar?: boolean;
 }
 
 export interface GuardaDasAnotacoes {
@@ -777,7 +785,7 @@ const anotacoesNoPrograma: GuardaDasAnotacoes = {
     chamar<Array<{ arquivo: string; conteudo: string | null; erro: string | null }>>("ler_anotacoes").then((l) =>
       l.map((a) => ({ arquivo: a.arquivo, ...(a.conteudo !== null ? { conteudo: a.conteudo } : {}), ...(a.erro !== null ? { erro: a.erro } : {}) })),
     ),
-  gravar: ({ dia, gravar, tirar }) => chamar("gravar_anotacoes", { dia, gravar, tirar }),
+  gravar: ({ dia, gravar, tirar, copiar = false }) => chamar("gravar_anotacoes", { dia, gravar, tirar, copiar }),
   mandarParaALixeira: (arquivo, dia) => chamar("apagar_anotacoes", { arquivo, dia }),
 };
 
@@ -821,20 +829,49 @@ const deForaNoPrograma: ArquivosDeFora = {
     ),
 };
 
-const deForaNoNavegador: ArquivosDeFora = {
-  escolher: () =>
-    new Promise<File[] | null>((resolve) => {
-      const campo = document.createElement("input");
-      campo.type = "file";
-      campo.accept = EXTENSOES_DA_ESCOLHA_DE_TEXTO;
-      campo.multiple = true;
-      campo.onchange = () => resolve(campo.files?.length ? Array.from(campo.files) : null);
-      campo.oncancel = () => resolve(null);
-      campo.click();
-    }),
-};
+const escolherNoNavegador = (extensoes: string) =>
+  new Promise<File[] | null>((resolve) => {
+    const campo = document.createElement("input");
+    campo.type = "file";
+    campo.accept = extensoes;
+    campo.multiple = true;
+    campo.onchange = () => resolve(campo.files?.length ? Array.from(campo.files) : null);
+    campo.oncancel = () => resolve(null);
+    campo.click();
+  });
+
+const deForaNoNavegador: ArquivosDeFora = { escolher: () => escolherNoNavegador(EXTENSOES_DA_ESCOLHA_DE_TEXTO) };
 
 export const arquivosDeFora: ArquivosDeFora = rodandoNoPrograma ? deForaNoPrograma : deForaNoNavegador;
+
+/** As anotações que chegam de fora e as que saem todas num arquivo só (R15f). */
+export interface ArquivosDeAnotacoes {
+  /** Os arquivos escolhidos, ou nulo se a pessoa cancelou. Lança o motivo se um não pôde ser lido. `extensoes`: com o ponto. */
+  escolher(extensoes: readonly string[]): Promise<File[] | null>;
+  /** Pergunta onde salvar e grava. Devolve onde ficou, ou nulo se a pessoa cancelou. */
+  exportarTudo(nomeSugerido: string, texto: string): Promise<string | null>;
+}
+
+const anotacoesDeForaNoPrograma: ArquivosDeAnotacoes = {
+  escolher: async (extensoes) =>
+    desempacotarArquivos(
+      await chamar<ArrayBuffer>("escolher_arquivos_para_abrir", { titulo: "Importar anotações", filtro: "Anotações, Markdown e .zip", extensoes: extensoes.map((e) => e.replace(/^\./, "")) }),
+    ),
+  exportarTudo: async (nomeSugerido, texto) => {
+    try {
+      return await emAndamento(invoke<string | null>("exportar_todas_as_anotacoes", new TextEncoder().encode(texto), { headers: cabecalhosDaExportacao(nomeSugerido) }));
+    } catch (e) {
+      throw erro(e);
+    }
+  },
+};
+
+const anotacoesDeForaNoNavegador: ArquivosDeAnotacoes = {
+  escolher: (extensoes) => escolherNoNavegador(extensoes.join(",")),
+  exportarTudo: async (nomeSugerido, texto) => baixar(nomeSugerido, new TextEncoder().encode(texto), "application/json"),
+};
+
+export const arquivosDeAnotacoes: ArquivosDeAnotacoes = rodandoNoPrograma ? anotacoesDeForaNoPrograma : anotacoesDeForaNoNavegador;
 
 /** Os arquivos de obras (5f-4b): as janelas do Windows no programa, o navegador na prévia. */
 export const arquivosDeObras: ArquivosDeObras = rodandoNoPrograma ? obrasNoPrograma : obrasDoNavegador();

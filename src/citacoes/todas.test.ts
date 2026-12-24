@@ -125,6 +125,12 @@ describe("avisos no texto: a lista de referências", () => {
     expect(avisosDoTexto([{ tipo: "paragrafo", trechos: [{ texto: "oi" }] }])).toEqual([]);
     expect(avisosDoTexto([paragrafo({ tipo: "sem-referencia", texto: "Usuária A" })])).toEqual([]);
   });
+  it("a obra que tem o bloco “Referência da obra” já está no trabalho, e a lista não a teria (R15f)", () => {
+    const bloco: Bloco = { tipo: "referenciaDaObra", obra: "a" };
+    expect(avisosDoTexto([bloco, comCitacao])).toEqual([]);
+    expect(avisosDoTexto([bloco, comCitacao, paragrafo(par("b"))]).map((x) => x.tipo)).toEqual(["sem-lista"]);
+    expect(avisosDoTexto([{ ...bloco, naLista: true }, comCitacao]).map((x) => x.tipo)).toEqual(["sem-lista"]);
+  });
   it("citação de obra dentro de lista conta; lista de referências de sobra sem citações também avisa", () => {
     expect(avisosDoTexto([{ tipo: "lista", sequencia: false, itens: [{ trechos: [{ citacao: par("a") }] }] }]).map((a) => a.tipo)).toEqual(["sem-lista"]);
     expect(avisosDoTexto([lista, lista]).map((a) => a.tipo)).toEqual(["lista-repetida"]);

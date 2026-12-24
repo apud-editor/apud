@@ -16,6 +16,7 @@ const PODEM_FICAR: { trecho: RegExp; motivo: string }[] = [
   { trecho: /^(Do|Modelos do) Apud$/g, motivo: "os modelos que vêm prontos (decisão do Francisco)" },
   { trecho: /^Lista do Apud$/g, motivo: "o nome interno da lista no .docx, que o programa procura pelo nome" },
   { trecho: /Gerado pelo Apud/g, motivo: "comentário do código Typst, que está nos gabaritos" },
+  { trecho: /^Anotações do Apud \($/g, motivo: "o nome sugerido do arquivo de \"Exportar tudo…\" (escolha do Francisco, no prompt da R15f)" },
   { trecho: /^Apud, grifo e tradução$/g, motivo: "o apud da citação, e não o programa" },
   { trecho: /^Apud\/\{\}/g, motivo: "o nome com que o programa se apresenta aos sites" },
 ];

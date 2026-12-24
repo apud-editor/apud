@@ -6,8 +6,8 @@
 //! - **Nada muda sem cópia.** Na primeira mudança de cada dia, o arquivo como estava vai para "Cópias de
 //!   segurança\Anotações", com a data no nome; ficam as dez últimas de cada um. O que sai da pasta (uma página que foi
 //!   para o fim de outra, ou para a Lixeira) e o que alguém mudou por fora desde a última leitura (o OneDrive, outro
-//!   computador) ganham sempre uma cópia. Antes de uma conversão, a cópia leva a versão no nome e nunca é tirada. Se a
-//!   cópia não der certo, a gravação não acontece.
+//!   computador) ganham sempre uma cópia, e também o que uma importação vai mudar (R15f). Antes de uma conversão, a cópia
+//!   leva a versão no nome e nunca é tirada. Se a cópia não der certo, a gravação não acontece.
 //! - **Um lote muda inteiro ou não muda.** Uma anotação pode mudar em duas páginas ao mesmo tempo. Antes de tocar na
 //!   primeira, tudo o que vai ser gravado vai para um diário, um arquivo escondido na mesma pasta. Se o computador desligar
 //!   no meio, a próxima leitura (ou gravação) termina o que o diário diz. Se um arquivo não aceitar a gravação, os que já
@@ -58,6 +58,8 @@ pub struct Lote {
     pub gravar: Vec<AGravar>,
     /// As páginas que saem da pasta (o que tinham foi para outra). A cópia fica.
     pub tirar: Vec<String>,
+    /// Uma importação (R15f): cada arquivo ganha uma cópia de como está agora, mesmo se hoje já houver a da primeira mudança.
+    pub copiar: bool,
 }
 
 /// Por que um lote parou. `Desligou` só existe nos testes: o computador desliga, e nada mais acontece.
@@ -166,7 +168,7 @@ impl Anotacoes {
                 if let Some(versao) = g.versao_de_antes {
                     self.guardar_copia_da_versao(&g.arquivo, versao, bytes)?;
                 }
-                self.guardar_copia(&g.arquivo, &lote.dia, bytes, self.mudou_por_fora(&g.arquivo, bytes))?;
+                self.guardar_copia(&g.arquivo, &lote.dia, bytes, lote.copiar || self.mudou_por_fora(&g.arquivo, bytes))?;
             }
             mudancas.push(Mudanca { arquivo: g.arquivo.clone(), novo: Some(g.conteudo.clone().into_bytes()), antes });
         }
@@ -363,6 +365,17 @@ impl Anotacoes {
     }
 }
 
+/// Uma cópia da Biblioteca como está agora, antes de uma importação das anotações pôr obras nela (R15f): "Biblioteca
+/// (2026-12-23).apudbiblioteca", com as mesmas regras das cópias das páginas. Sem o arquivo, não há o que copiar.
+pub fn copiar_a_biblioteca(caminho: &Path, copias: &Path, dia: &str) -> Result<(), String> {
+    dia_valido(dia)?;
+    let (Some(pasta), Some(nome)) = (caminho.parent(), caminho.file_name().and_then(|n| n.to_str())) else { return Err("a biblioteca está num lugar que o programa não conhece".to_string()) };
+    match ler_se_existe(caminho)? {
+        Some(bytes) => Anotacoes::em(pasta, copias).guardar_copia(nome, dia, &bytes, true),
+        None => Ok(()),
+    }
+}
+
 struct Copia {
     dia: String,
     numero: u32,
@@ -498,6 +511,7 @@ mod testes {
             dia: dia.into(),
             gravar: gravar.iter().map(|(a, c)| AGravar { arquivo: a.to_string(), conteudo: c.to_string(), versao_de_antes: None }).collect(),
             tirar: tirar.iter().map(|a| a.to_string()).collect(),
+            copiar: false,
         }
     }
 
@@ -617,6 +631,43 @@ mod testes {
         a.gravar(&lote(HOJE, &[(P1, "três")], &[])).unwrap();
         a.gravar(&lote(HOJE, &[(P1, "quatro")], &[])).unwrap();
         assert_eq!(tudo(&raiz.join("Cópias")), pares(&[("p1 (2026-12-23).apudanotacoes", "um"), ("p1 (2026-12-23, 2).apudanotacoes", "do outro computador")]));
+    }
+
+    #[test]
+    fn antes_de_uma_importacao_cada_arquivo_ganha_uma_copia_de_como_esta() {
+        let raiz = raiz_de_teste("importacao");
+        let a = abrir(&raiz);
+        a.gravar(&lote("2026-12-22", &[(P1, "ontem"), (ARQUIVO_DAS_ETIQUETAS, "e ontem")], &[])).unwrap();
+        a.gravar(&lote(HOJE, &[(P1, "de manhã"), (ARQUIVO_DAS_ETIQUETAS, "e de manhã")], &[])).unwrap();
+        a.gravar(&lote(HOJE, &[(P1, "à tarde")], &[])).unwrap();
+        // Sem o pedido, a de hoje já existe, e "à tarde" não teria cópia.
+        let importacao = Lote { copiar: true, ..lote(HOJE, &[(P1, "com o que chegou"), (P2, "nova"), (ARQUIVO_DAS_ETIQUETAS, "e com as que chegaram")], &[]) };
+        a.gravar(&importacao).unwrap();
+        assert_eq!(
+            tudo(&raiz.join("Cópias")),
+            pares(&[
+                ("Etiquetas (2026-12-23).apudetiquetas", "e ontem"),
+                ("Etiquetas (2026-12-23, 2).apudetiquetas", "e de manhã"),
+                ("p1 (2026-12-23).apudanotacoes", "ontem"),
+                ("p1 (2026-12-23, 2).apudanotacoes", "à tarde"),
+            ])
+        );
+    }
+
+    #[test]
+    fn a_biblioteca_ganha_uma_copia_antes_da_importacao() {
+        let raiz = raiz_de_teste("copia-da-biblioteca");
+        let (caminho, copias) = (raiz.join("Biblioteca.apudbiblioteca"), raiz.join("Cópias"));
+        copiar_a_biblioteca(&caminho, &copias, HOJE).unwrap();
+        assert!(!copias.exists(), "sem biblioteca, nada a copiar");
+        fs::write(&caminho, "uma obra").unwrap();
+        copiar_a_biblioteca(&caminho, &copias, HOJE).unwrap();
+        copiar_a_biblioteca(&caminho, &copias, HOJE).unwrap();
+        fs::write(&caminho, "duas obras").unwrap();
+        copiar_a_biblioteca(&caminho, &copias, HOJE).unwrap();
+        assert_eq!(tudo(&copias), pares(&[("Biblioteca (2026-12-23).apudbiblioteca", "uma obra"), ("Biblioteca (2026-12-23, 2).apudbiblioteca", "duas obras")]));
+        assert!(copiar_a_biblioteca(&caminho, &copias, "../fora").is_err());
+        assert_eq!(fs::read_to_string(&caminho).unwrap(), "duas obras");
     }
 
     #[test]

@@ -10,12 +10,18 @@ import { obraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { avisar } from "../../pecas/Aviso";
 import { Botao } from "../../pecas/Botao";
 import { nomeEntreAspas } from "../../percurso/aspas";
+import type { ComecoDoTrabalho } from "../../telas/comecar/JanelaNovoTrabalho";
+import { estiloDoUltimoTrabalho } from "../../telas/obras/TelaBiblioteca";
 import { adicionarAoTrabalho, avisoDasAdicionadas } from "../../telas/obras/adicionar-ao-trabalho";
 import type { AlvoDoPopUp } from "../lendo/conversa";
 import { abrirAnotarLendo, alvoDaPagina } from "../lendo/principal";
 import type { DonoDaPagina } from "../modelo";
-import { ligarAUmaObra, nomeDaObra } from "../mudancas";
+import type { FormatoDaPagina } from "../exportar";
+import { comAsAnotacoes } from "../fichamento";
+import { ligarAUmaObra, nomeDaObra, paginaDaObra } from "../mudancas";
 import { alvoDoDono, donoDoTrabalho, esquecerOErroAvisado, FONTES, useAvisoDeNaoGravar, useDadosDasAnotacoes, type Fontes } from "./dados";
+import { JanelaDeImportarAnotacoes } from "./JanelaDeImportarAnotacoes";
+import { avisarDaImportacao, escolherParaImportar, exportarPagina, exportarTudo, GUARDA_DE_FORA, type GuardaDeFora } from "./levar";
 import { ListaDePaginas } from "./ListaDePaginas";
 import { chaveDoAlvo, comAno, gruposDaLista, linhasDosGrupos, nomeDaPagina, type Alvo } from "./lista";
 import type { FiltroDasAnotacoes } from "./menus";
@@ -38,7 +44,10 @@ interface Props {
   aoVerAEtiqueta?: (etiqueta: string) => void;
   /** Há uma página na tela: a barra de estado dela toma o lugar do pé da tela. */
   aoTerPagina?: (tem: boolean) => void;
+  /** "Criar fichamento…" (R15f): abre a janela "Novo trabalho" já preenchida. */
+  aoCriarFichamento?: (comeco: ComecoDoTrabalho) => void;
   /** Só os testes trocam. */
+  deFora?: GuardaDeFora;
   guarda?: Parameters<typeof adicionarAoTrabalho>[0];
 }
 
@@ -63,7 +72,7 @@ export function esquecerAUltimaPagina() {
   esquecerOErroAvisado();
 }
 
-export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerNaBiblioteca, aoVerAEtiqueta, aoTerPagina, guarda = armazenamento }: Props) {
+export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerNaBiblioteca, aoVerAEtiqueta, aoTerPagina, aoCriarFichamento, deFora = GUARDA_DE_FORA, guarda = armazenamento }: Props) {
   const dados = useDadosDasAnotacoes(fontes);
   const { loja, estado, anotacoes, problemas, biblioteca } = dados;
   const [aberta, setAberta] = useState<Aberta | null>(null);
@@ -77,6 +86,7 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroDasAnotacoes>(null);
   const [janela, setJanela] = useState<{ codigo?: string } | null>(null);
+  const [importando, setImportando] = useState<File[] | null>(null);
   const pagina = useRef<ControleDaPagina>(null);
 
   const abrir = useCallback((alvo: Alvo, como: Omit<Aberta, "alvo" | "vez"> = {}) => setAberta({ alvo, vez: ++contador, ...como }), []);
@@ -247,6 +257,31 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
     }
   };
 
+  const lojas = { biblioteca: fontes.biblioteca, anotacoes: loja };
+  const importar = async () => {
+    // A lista da pasta pode ainda não ter chegado; se ela não abre, as páginas dos trabalhos ficam com o nome guardado.
+    const arquivos = await escolherParaImportar(lojas, async () => dados.trabalhos ?? (await fontes.lerTrabalhos().catch(() => [])), deFora);
+    if (arquivos) setImportando(arquivos);
+  };
+  const exportar = (formato: FormatoDaPagina) => {
+    if (!paginaAberta) return;
+    const estilo = async () => {
+      const linhas = dados.trabalhos ?? (await fontes.lerTrabalhos().catch(() => []));
+      return estiloDoUltimoTrabalho(linhas.flatMap((l) => (l.trabalho ? [{ ...l.trabalho, modificado: l.modificado }] : [])));
+    };
+    void exportarPagina(formato, paginaAberta, dados, estilo, deFora);
+  };
+  const criarFichamento = (codigo: string) => {
+    const o = biblioteca && obraDaBiblioteca(biblioteca, codigo);
+    if (!o) return;
+    aoCriarFichamento?.({
+      tipo: "fichamento",
+      titulo: `Fichamento: ${o.obra.titulo ?? ""}`,
+      // As anotações e a Biblioteca como estiverem na hora de criar.
+      completar: (t) => comAsAnotacoes(t, codigo, paginaDaObra(loja.atual() ?? new Map(), codigo, dados.deHoje) ?? null, fontes.biblioteca.atual() ?? biblioteca),
+    });
+  };
+
   // ---- a tela --------------------------------------------------------------------------------------------------------
 
   if (estado?.tipo === "indisponivel")
@@ -279,6 +314,8 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
             aoAbrir={(a) => chaveDoAlvo(a) !== chaveDoAlvo(alvo) && abrir(a)}
             aoNovaPagina={abrirDono}
             aoNovaObra={() => setJanela({})}
+            aoImportar={() => void importar()}
+            aoExportarTudo={() => void exportarTudo(dados, deFora)}
           />
           {comProblema ? (
             <div className="an-pagina an-pagina--parada">
@@ -310,13 +347,28 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
               aoAdicionar={(obra, t) => void adicionar(obra, t)}
               aoLigar={ligar}
               aoApagar={apagar}
+              {...(aoCriarFichamento ? { aoCriarFichamento: criarFichamento } : {})}
+              aoExportar={exportar}
               aoAnotarLendo={() => void abrirAnotarLendo({ alvo: alvoDaPagina(dono, paginaAberta?.codigo ?? null) })}
             />
           ) : null}
         </div>
       ) : (
-        <PrimeiraVez dados={dados} aoAbrir={abrirDono} aoNovaObra={() => setJanela({})} aoAnotarLendo={() => void abrirAnotarLendo({ alvo: null, abrirAoSalvar: true })} />
+        <PrimeiraVez dados={dados} aoAbrir={abrirDono} aoNovaObra={() => setJanela({})} aoImportar={() => void importar()} aoAnotarLendo={() => void abrirAnotarLendo({ alvo: null, abrirAoSalvar: true })} />
       )}
+      {importando ? (
+        <JanelaDeImportarAnotacoes
+          arquivos={importando}
+          dados={dados}
+          lojas={lojas}
+          aoImportar={(feita) => {
+            // Uma página só: ela abre, com o que entrou.
+            if (feita.ok && feita.paginas.length === 1 && feita.paginas[0] !== codigoAberto) abrir({ tipo: "pagina", codigo: feita.paginas[0] });
+            avisarDaImportacao(feita);
+          }}
+          aoFechar={() => setImportando(null)}
+        />
+      ) : null}
       {janela ? (
         <ObraNaJanela
           dados={dados}

@@ -165,6 +165,8 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 24. **A gaveta que se fecha monta de novo o que mostra** (visto na R15d; é de antes): durante os 0,24 s da saída, `GavetaDaMoldura` tira o conteúdo e o põe outra vez, com a rolagem no começo. Não se perde nada, porque ela já não recebe o mouse nem o teclado; é só trabalho à toa e, numa lista rolada, um pulo rápido na saída.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Um quadro torto ao soltar a pastilha do pop-up no alto à direita** (R15h): uma das voltas da prova no Windows gravou um quadro só com a pastilha 10 px mais alta, logo ao soltar o mouse; as outras voltas, com o mesmo programa, não. Pode ser a gravação da tela no meio do movimento. Se a prova voltar a falhar aí, ou alguém vir um tremor ao soltar, investigar.
+- **Importar do Notion e abrir no Word** (R15f): a prova no Windows usa um arquivo no formato do Notion, feito por nós, e confere o .docx com o conferidor da Microsoft, porque não há Word no computador dela. Se um arquivo que o Notion exportou entrar torto, ou o Word avisar de algum problema, dizer qual.
 - **A lista comprida do "@" aberta para cima passa por cima da barra** (visto na R14a, numa janela de 760 px de altura): a lista só respeita a beira da janela, e não o cabeçalho. Já era assim antes.
 - **O nome comprido de um modelo em outras telas** (R11c): só o "+ Adicionar", o cartão da Abertura e o selo do cabeçalho foram vistos com um nome de uns 60 caracteres. Passar a olho, com um modelo assim: os menus da barra, a troca de norma, as Configurações, Trabalhos e Modelos.
 - **Da R0d-4 (as telas pequenas):**
@@ -621,12 +623,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     2. Filtrar por "para ler" na Biblioteca e nas Anotações.
     3. Numa obra, "Abrir anotações", e na página, "Ver na Biblioteca": ir e voltar.
     4. Olhar a Biblioteca: ficou mais leve sem sumir nada de que você precisa?
-87. **O pop-up "Anotar lendo" (R15e e R15h)** (`documentos/estado/R15e.md` e `documentos/estado/R15h.md`). Com a versão de teste e um PDF qualquer:
-    1. Abrir "Anotar lendo" numa página da aba Anotações e pôr um PDF por baixo: no navegador e no leitor que você usa.
-    2. Passar o mouse, colar um trecho, trocar para "Texto" e voltar, trocar de obra: há algum salto?
-    3. Clicar no PDF bem ao lado da pastilha, e bem ao lado do cartão aberto: o clique chega ao PDF? E, com o mouse só passando por cima da pastilha, o PDF continua com o teclado (as setas rolam)?
-    4. Comentar e salvar: ele responde na hora? A bolinha volta e o mel pinga? A anotação está na página da obra e na do artigo?
-    5. Arrastar para os quatro cantos e para outro monitor, e abrir em cada um. Fechar e abrir: ele volta ao lugar?
-    6. Com o PDF em tela cheia, o pop-up continua por cima?
-    7. Minimizar o programa, salvar pelo pop-up e abrir o programa: a anotação está lá.
-    8. Fechar o programa com o pop-up aberto: ele some junto. Abrir de novo, com dois cliques num trabalho: abre normalmente.
+87. **O pop-up "Anotar lendo" em dois monitores** (R15e e R15h; `documentos/estado/R15h.md`). O resto passou no Windows do GitHub e está nas resolvidas. Só se você tiver um segundo monitor:
+    1. Arrastar o pop-up para o outro monitor, da mesma escala e de outra: ele cresce para dentro, sem salto, e o clique bem ao lado dele chega ao programa de baixo?
+    2. Num computador com placa de vídeo, crescer e encolher é suave?

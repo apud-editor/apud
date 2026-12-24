@@ -11,6 +11,7 @@ import { EscolhaEntrePoucas } from "../../pecas/Escolha";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
 import { Vazio } from "../../pecas/Vazio";
 import { trabalhoDaPagina } from "../contas";
+import { temAlgoEscrito, type FormatoDaPagina } from "../exportar";
 import type { DonoDaPagina, PaginaDeAnotacoes } from "../modelo";
 import { BarraDeEstado } from "./BarraDeEstado";
 import type { DadosDasAnotacoes } from "./dados";
@@ -37,12 +38,14 @@ interface Props {
   aoAdicionar: (obra: string, t: LinhaDoPainel) => void;
   aoLigar: (obra: string) => void;
   aoApagar: () => void;
+  aoCriarFichamento?: (obra: string) => void;
+  aoExportar: (formato: FormatoDaPagina) => void;
   /** Abre o pop-up que fica por cima do PDF, já nesta página (R15e). */
   aoAnotarLendo: () => void;
   ref?: Ref<ControleDaPagina>;
 }
 
-export function PaginaAberta({ dados, dono, pagina, rolagemInicial = 0, aoNascer, aoAbrirPagina, aoAbrirATrabalho, aoVerNaBiblioteca, aoIrAoTrabalho, aoEditarAObra, aoAdicionar, aoLigar, aoApagar, aoAnotarLendo, ref }: Props) {
+export function PaginaAberta({ dados, dono, pagina, rolagemInicial = 0, aoNascer, aoAbrirPagina, aoAbrirATrabalho, aoVerNaBiblioteca, aoIrAoTrabalho, aoEditarAObra, aoAdicionar, aoLigar, aoApagar, aoCriarFichamento, aoExportar, aoAnotarLendo, ref }: Props) {
   const rolo = useRef<HTMLDivElement>(null);
   const nomeNoTexto = useRef<HTMLElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
@@ -120,15 +123,20 @@ export function PaginaAberta({ dados, dono, pagina, rolagemInicial = 0, aoNascer
   // ---- os menus --------------------------------------------------------------------------------------------------------
 
   const ligavel = dono.tipo === "ninguem" || (dono.tipo === "obra" && !!dados.biblioteca && !daBiblioteca);
+  const semNada = temAlgoEscrito(blocos) ? {} : { desativado: true, dica: "Ainda não há nada escrito nesta página" };
   const opcoes: ItemDoMenu[] = [
     ...(daBiblioteca
       ? [
           { tipo: "item" as const, id: "editar", rotulo: "Editar a obra…", icone: "renomear" as const, aoEscolher: () => aoEditarAObra(daBiblioteca.codigo) },
           { tipo: "item" as const, id: "adicionar", rotulo: "Adicionar a um trabalho…", icone: "trabalho" as const, aoEscolher: () => setMenu("adicionar") },
+          ...(aoCriarFichamento ? [{ tipo: "item" as const, id: "fichamento", rotulo: "Criar fichamento…", icone: "anotacoes" as const, aoEscolher: () => aoCriarFichamento(daBiblioteca.codigo) }] : []),
         ]
       : []),
     ...(ligavel ? [{ tipo: "item" as const, id: "ligar", rotulo: "Ligar a uma obra…", icone: "referencias" as const, desativado: !dados.biblioteca?.obras.length, aoEscolher: () => setMenu("ligar") }] : []),
     ...(daBiblioteca || ligavel ? [{ tipo: "separador" as const, id: "s1" }] : []),
+    { tipo: "item", id: "word", rotulo: "Exportar em Word…", icone: "exportar", ...semNada, aoEscolher: () => aoExportar("word") },
+    { tipo: "item", id: "markdown", rotulo: "Exportar em Markdown…", icone: "exportar", ...semNada, aoEscolher: () => aoExportar("markdown") },
+    { tipo: "separador", id: "s2" },
     { tipo: "item", id: "apagar", rotulo: "Apagar a página", icone: "apagar", perigoso: true, desativado: !pagina, aoEscolher: aoApagar },
   ];
 

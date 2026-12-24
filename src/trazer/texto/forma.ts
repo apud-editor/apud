@@ -26,6 +26,9 @@ export interface TextoDeFora {
    * título feito à mão com a letra maior: a aparência vem do modelo, e o tamanho nunca entra no .apud.
    */
   tamanho?: number;
+  /** Só para as anotações (R15f): o riscado e o marca-texto, que num trabalho são aparência e não entram. */
+  riscado?: true;
+  marcaTexto?: "mel" | "verde" | "rosa";
 }
 
 /** Uma nota de rodapé (ou de fim), no ponto do texto onde fica o número dela. Nota dentro de nota não existe. */
@@ -70,6 +73,9 @@ export type PedacoDeFora = TextoDeFora | NotaDeFora | QuebraDeFora | CitacaoDeFo
 export interface ItemDeFora {
   paragrafos: PedacoDeFora[][];
   subitens?: ItemDeFora[];
+  /** Só para as anotações (R15f): `- [x]` é uma tarefa, feita ou não, e o que o item tem embaixo dele continua sendo o que é. */
+  tarefa?: "feita" | "por fazer";
+  blocos?: BlocoDeFora[];
 }
 
 /** Uma célula da tabela, como no HTML e no Word: só as células que aparecem, com quantas colunas e linhas cobrem. */
@@ -96,6 +102,8 @@ export type BlocoDeFora =
       conteudo: PedacoDeFora[];
       /** As propriedades que o Notion põe logo abaixo do título ("Created: …", "Tags: …"; 16f-2): o reconhecimento sugere tirá-las. */
       propriedades?: true;
+      /** Só para as anotações (R15f): uma linha horizontal (`---`), sem conteúdo. Num trabalho ela não entra. */
+      divisoria?: true;
     }
   /** Onde o arquivo manda a lista de referências (o `{#refs}` do Pandoc): vira o bloco da lista do Apud, montada das citações. */
   | { tipo: "listaDeReferencias" }

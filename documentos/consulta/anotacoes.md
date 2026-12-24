@@ -1,6 +1,6 @@
 # As anotações: o formato, onde ficam e o que acontece quando o dono muda
 
-Guia da etapa 15, feito na R15b e completado na R15c (a tela), na R15d (a coluna no editor de trabalhos) e na R15e (o pop-up). Este documento acompanha o código: quem mudar o comportamento muda aqui também. As versões dos dois arquivos estão em `VERSAO_DAS_ANOTACOES` e `VERSAO_DAS_ETIQUETAS`, em `src/anotacoes/arquivo.ts`.
+Guia da etapa 15, feito na R15b e completado na R15c (a tela), na R15d (a coluna no editor de trabalhos), na R15e (o pop-up) e na R15f (entrar e sair). Este documento acompanha o código: quem mudar o comportamento muda aqui também. As versões dos dois arquivos estão em `VERSAO_DAS_ANOTACOES` e `VERSAO_DAS_ETIQUETAS`, em `src/anotacoes/arquivo.ts`, e a do que leva tudo a outro computador, em `VERSAO_DO_ARQUIVO_DE_TUDO`, em `arquivo-de-tudo.ts`.
 
 **O cuidado que manda em tudo:** a Biblioteca estragada se refaz pelos trabalhos; as anotações não. Nada é apagado sem cópia, e um problema numa página nunca atinge as outras nem a Biblioteca.
 
@@ -105,6 +105,46 @@ A coluna do editor de trabalhos (R15d) e o pop-up (R15e) escrevem nas mesmas pá
 - **O cartão nunca passa de 640 px de altura:** o que é comprido rola por dentro, e um conteúdo novo do pop-up tem de caber nisso.
 - **Para medir:** `node scripts/medir-o-pop-up.mjs` (com o `npm run dev` ligado) grava cada quadro no Chrome. No Windows, `scripts/prova-do-pop-up.mjs` roda em cada pull request, com o mouse e a tela de verdade.
 
+## Entrar e sair (R15f)
+As anotações só saem do programa quando a pessoa manda, pela aba. O caminho é daqui para fora: `src/anotacoes/` usa as peças de `src/word/`, `src/markdown/` e `src/trazer/`, e nunca o contrário.
+
+### "Exportar tudo…" e somar
+O arquivo `.apudnotas` (`arquivo-de-tudo.ts`) leva as páginas, as etiquetas e as obras que elas usam, cada uma na forma do seu arquivo de sempre e com a versão dela. Quem lê usa os leitores de sempre, com as conversões deles; o que não abre inteiro não é aceito.
+
+As contas estão em `somar.ts`, sem disco; `importar.ts` as aplica, tudo ou nada.
+
+No Windows, `scripts/prova-das-anotacoes.mjs` roda em cada pull request: importa e exporta pelas janelas do Windows e lê o disco. Quem mudar um nome de botão ou de aviso daqui muda também nela.
+
+| O caso | O que tem de acontecer |
+| --- | --- |
+| A página não existe aqui | Entra como era |
+| A página existe | Entram no fim, depois de uma divisória, os blocos que ela não tem e os que lá dizem outra coisa. Nada daqui muda |
+| O mesmo arquivo de novo | Nada entra, nem a divisória. O bloco se reconhece pelo código **ou pelo que diz** (`chaveDoBloco`): o que lá era diferente entrou com um código novo |
+| A obra tem outro código aqui | Acha-se pelo código e, senão, por `mesma-obra.ts`; o código daqui vai para o dono, as citações, os `aparece`, a obra original e as etiquetas. A que falta entra na Biblioteca |
+| A pasta foi copiada de um computador para o outro | O mesmo código não quer dizer o mesmo conteúdo: os blocos se comparam um a um |
+| Um `aparece` | Continua apontando para a anotação da obra, no código daqui |
+| A página ou a obra daqui não abriu | A página fica de fora, e o aviso diz. Se a Biblioteca ou as etiquetas não abriram, nada entra |
+| "Desfazer" | Compara o antes e o depois com o que há **na hora**: sai o que entrou e continua igual, e volta o que mudou. O que se escreveu depois, até em cima do que chegou, fica |
+
+- **A cópia:** `somar(f, { comCopia: true })` faz a loja guardar cada arquivo como está antes de mudar, mesmo que hoje já haja uma cópia; a Biblioteca tem `guardarCopia`.
+- **O teste ao acaso** é de `dois-computadores.ts`. Quem mexer em `somar.ts` roda 500 sorteios antes do PR.
+
+### Markdown
+O leitor é o do programa (`src/trazer/texto/`), no modo `anotacoes`: só nele valem as tarefas, o riscado, o marca-texto e o `.zip` dentro de outro. Um trabalho importado não muda. `markdown/ler.ts` faz os blocos, e `markdown/escrever.ts` os escreve de um jeito que volta igual.
+
+| O quê | Como sai |
+| --- | --- |
+| O trecho e a página | Bloco com `>`, terminado em `(p. 31)` ou `(em: art. 5º)` |
+| De outra obra; a original | `(Silva, 2019, *Ética*, p. 31)`; `(Conama, 2005 *apud* Silva, 2019, p. 31)`. É o título em itálico que liga à obra na volta |
+| O comentário e a referência da obra | Um parágrafo que começa por "Comentário:" ou "Referência:". Se foi a pessoa que escreveu isso, os dois-pontos levam uma barra |
+| Marca-texto de mel, riscado | `==assim==`, `~~assim~~` |
+| Sublinhado, verde e rosa | `<u>` e `<mark style="…">`. Também o que os sinais não conseguem marcar: cada texto escrito é lido de volta na hora |
+
+**Só se liga ao que é certo:** a obra sugerida (`obraSugerida`, em `trazer.ts`) e a obra de um trecho precisam ser uma só e bater mesmo. Na dúvida, "Sem obra", e o que estava escrito fica no trecho.
+
+### Criar fichamento
+`comAsAnotacoes` (`fichamento.ts`) recebe o trabalho novo e põe as anotações nas seções, pelo mesmo caminho do "Usar no texto". É uma cópia: o trabalho não fica ligado a elas.
+
 ## As etiquetas
 São da obra, e não da página. O arquivo guarda a lista (código e nome) e os códigos das de cada obra. "Método" e "método" são a mesma; "Metodo", sem acento, é outra. Um nome tem até 40 letras. Renomear para o nome de outra junta as duas. As contas estão em `etiquetas.ts`.
 
@@ -164,3 +204,6 @@ O estragado, o de um programa mais novo e o que não deu para ler ficam fora da 
 | Dizer de quem é um trecho | `DeQuemEOTrecho` (`tela/`) |
 | As etiquetas | `mudarEtiquetas` com as contas de `etiquetas.ts` |
 | Abrir o pop-up numa obra, num trabalho ou sem obra | `abrirAnotarLendo` (`lendo/principal.ts`) |
+| Pôr nas anotações algo que vem de fora | `importarPaginas` ou `importarTudo` (`importar.ts`), que devolvem o "Desfazer" |
+| Uma página num arquivo | `bytesDaPagina` e `nomesParaExportar` (`exportar.ts`) |
+| Um trabalho novo com as anotações de uma obra | `comAsAnotacoes` (`fichamento.ts`) |

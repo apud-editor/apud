@@ -25,7 +25,7 @@ import {
   textosSemNota,
 } from "../documento/modelo";
 import { avisoDeLimite, limiteDoPerfil } from "./limite";
-import { citacoesDoTexto, criarMotor, pedacosComoTexto, type CitacaoMontada } from "./motor";
+import { blocosDaObra, citacoesDoTexto, criarMotor, pedacosComoTexto, type CitacaoMontada } from "./motor";
 
 /**
  * Todas as citações do documento, na ordem do texto, escritas na norma do
@@ -95,7 +95,8 @@ export interface AvisoDoTexto {
 
 /**
  * - há citações de obras (ou obras que entram sem citação, 5d-1b) e nenhum
- *   bloco "Lista de referências": as obras não aparecem no PDF;
+ *   bloco "Lista de referências": as obras não aparecem no PDF (a que tem o
+ *   bloco "Referência da obra", como num fichamento, aparece nele; R15f);
  * - há mais de um bloco "Lista de referências": a lista sai repetida. Com a
  *   lista ao fim de cada capítulo (5d-1b), vários blocos são o esperado, e o
  *   aviso é o do capítulo com citações e sem o bloco no fim: as obras dele saem
@@ -108,7 +109,9 @@ export interface AvisoDoTexto {
  */
 export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; semCitacao?: boolean; numericoSemNotas?: boolean; titulo?: string } = {}): AvisoDoTexto[] {
   const listas = blocos.filter((b) => b.tipo === "referencias").length;
-  const citaObras = citacoesDoTexto(blocos).some((c) => obrasDaCitacao(c).length > 0);
+  // A que tem o bloco "Referência da obra" já está ali, e só entraria na lista com a marca "também na lista" (como no motor).
+  const soNoBloco = new Set(blocosDaObra(blocos).filter((b) => !b.naLista).map((b) => b.obra));
+  const citaObras = citacoesDoTexto(blocos).some((c) => obrasDaCitacao(c).some((o) => !soNoBloco.has(o.referencia)));
   const avisos: AvisoDoTexto[] = [];
   if ((citaObras || opcoes.semCitacao) && listas === 0) {
     avisos.push({

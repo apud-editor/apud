@@ -60,11 +60,11 @@ export function conteudoDo(b: ConteudoDoBloco): ConteudoDoBloco {
 }
 const dizemOMesmo = (a: ConteudoDoBloco, b: ConteudoDoBloco) => JSON.stringify(conteudoDo(a)) === JSON.stringify(conteudoDo(b));
 
-const semLetra = (t: TextoDaAnotacao | undefined) => !t?.some((x) => x.texto.trim());
+export const semLetra = (t: TextoDaAnotacao | undefined) => !t?.some((x) => x.texto.trim());
 /** A citação não diz nada: nem o trecho, nem o comentário. */
 const citacaoVazia = (c: ConteudoDoBloco) => c.tipo === "citacao" && semLetra(c.trecho) && semLetra(c.comentario);
 
-const proprio = (b: BlocoDaAnotacao | undefined): b is BlocoProprio => !!b && b.tipo !== "divisoria" && b.tipo !== "aparece";
+export const proprio = (b: BlocoDaAnotacao | undefined): b is BlocoProprio => !!b && b.tipo !== "divisoria" && b.tipo !== "aparece";
 
 /** O bloco com outro conteúdo, no mesmo lugar e com as mesmas ligações. */
 const comConteudo = (b: BlocoProprio, c: ConteudoDoBloco): BlocoProprio => ({
@@ -75,7 +75,7 @@ const comConteudo = (b: BlocoProprio, c: ConteudoDoBloco): BlocoProprio => ({
 });
 
 /** A anotação da obra deixou de existir lá: o bloco passa a ser só desta página, com o que a cópia dizia. */
-const soltar = (b: AnotacaoQueAparece, conteudo: ConteudoDoBloco = b.copia): BlocoProprio => ({ codigo: b.codigo, ...conteudoDo(conteudo), obra: b.obra, soltaDe: b.anotacao });
+export const soltar = (b: AnotacaoQueAparece, conteudo: ConteudoDoBloco = b.copia): BlocoProprio => ({ codigo: b.codigo, ...conteudoDo(conteudo), obra: b.obra, soltaDe: b.anotacao });
 
 // ---- achar -----------------------------------------------------------------------------------------------------------
 

@@ -8,30 +8,17 @@
 // ao lado da pastilha e ao lado do cartão chega ao programa de baixo.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { abrirOPrograma, ate, entrar, espera, paginasAbertas } from "./programa-no-windows.mjs";
 
 const [exe, FOTOS = "fotos-do-pop-up"] = process.argv.slice(2);
 if (!exe || process.platform !== "win32") throw new Error("uso, só no Windows de provas: node scripts/prova-do-pop-up.mjs <apud.exe> [pasta das fotos]");
-const PORTA = 9333;
-const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 let falhas = 0;
 const conferir = (oQue, certo, mais = "") => {
   if (!certo) falhas++;
   console.log(`  ${certo ? "ok     " : "FALHOU "} ${oQue}${mais ? `  (${mais})` : ""}`);
 };
-async function ate(oQue, f, prazo = 30_000) {
-  const fim = Date.now() + prazo;
-  for (;;) {
-    const v = await Promise.resolve()
-      .then(f)
-      .catch(() => null);
-    if (v) return v;
-    if (Date.now() > fim) throw new Error(`não aconteceu a tempo: ${oQue}`);
-    await espera(100);
-  }
-}
-
 // ---- as mãos e os olhos ----
 
 const ajudante = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(import.meta.dirname, "prova-do-pop-up.ps1")], { stdio: ["pipe", "pipe", "inherit"] });
@@ -48,36 +35,7 @@ const pedir = (...partes) =>
     ajudante.stdin.write(`${partes.join(" ")}\n`);
   });
 
-// ---- as páginas do programa, por dentro ----
-
-const paginas = async () => (await (await fetch(`http://127.0.0.1:${PORTA}/json`)).json()).filter((p) => p.type === "page");
-async function entrar(filtro) {
-  const p = await ate("a página abrir", async () => (await paginas()).find((x) => filtro(x.url)));
-  const ws = new WebSocket(p.webSocketDebuggerUrl);
-  await new Promise((r, e) => ((ws.onopen = r), (ws.onerror = e)));
-  const respostas = new Map();
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    respostas.get(m.id)?.(m);
-    respostas.delete(m.id);
-  };
-  let n = 0;
-  return async (codigo) => {
-    const id = ++n;
-    const m = await new Promise((r) => {
-      respostas.set(id, r);
-      ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression: codigo, awaitPromise: true, returnByValue: true } }));
-    });
-    if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description ?? "erro na página");
-    return m.result?.result?.value;
-  };
-}
-
-// Num computador em que tudo roda como administrador, como o do GitHub, o WebView2 só aceita isto pelo registro.
-const POR_DENTRO = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
-execFileSync("reg", ["add", POR_DENTRO, "/v", basename(exe), "/d", `--remote-debugging-port=${PORTA} --remote-allow-origins=* ${process.env.MAIS_DO_NAVEGADOR ?? ""}`.trim(), "/f"], { stdio: "ignore" });
-const programa = spawn(resolve(exe), [], { stdio: "ignore" });
-programa.on("exit", (c) => console.log(`o programa fechou (${c})`));
+const programa = abrirOPrograma(exe);
 
 async function prova() {
   mkdirSync(FOTOS, { recursive: true });
@@ -224,11 +182,10 @@ try {
   console.log(falhas ? `\n✗ ${falhas} conferência(s) falharam.` : "\n✓ Tudo certo.");
 } catch (e) {
   console.error("\n✗ A prova parou:", e);
-  console.error(await fetch(`http://127.0.0.1:${PORTA}/json`).then((r) => r.text(), String));
+  console.error(await paginasAbertas().catch(String));
   console.error(execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'apud|webview' } | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.CommandLine }"], { encoding: "utf8" }));
 } finally {
-  execFileSync("reg", ["delete", POR_DENTRO, "/v", basename(exe), "/f"], { stdio: "ignore" });
-  programa.kill();
+  programa.acabar();
   ajudante.kill();
 }
 process.exit(codigo);
