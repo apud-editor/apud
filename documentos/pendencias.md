@@ -87,6 +87,11 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 40. **O que a R6k-4 deixou** (o detalhe está em `documentos/estado/R6k-4.md`): (c) o nome comprido de um modelo da pessoa embaixo do valor termina em "…" (o nome inteiro vai na dica): se incomodar, decidir com o Francisco um nome curto. **R7a:** não visto (o trabalho de teste não tem modelo da pessoa). **U4 da lista final:** ver no uso. (As letras a e b saíram na R6n-1.)
 42. **O que a R6m-1 deixou** (o detalhe está em `documentos/estado/R6m-1.md`): (c) "Espaço antes", "Afastar da peça de cima" e "Subtítulo na mesma linha" de uma peça da Abertura só aparecem nas Configurações (**U5 da lista final:** confere e não atrapalhou); (g) a data de entrega em Dados é o campo de data do sistema: ver no Windows e, se não aparecer dd/mm/aaaa, trocar por campo de texto (**U7;** está em "A conferir no Windows"); (h) as páginas Citações e Referências podem juntar os dois cartões de Referências se ficarem curtos no uso (**U6:** não atrapalhou). (As letras a, b, e e f foram feitas na etapa 6; a d, a janelinha da referência ao rolar, fechou na R7c.)
 
+## Etapa 18, as correções que ficaram para a R18c
+Achados em 24/12/2026 nos testes da R18a no computador do Francisco (versão 0.1.693). Cada um ganha um teste ao ser corrigido.
+1. **Colar um texto comprido não leva a tela até o fim do que foi colado:** o texto entra inteiro, mas a página fica onde estava. Visto duas vezes, com vários parágrafos de texto simples, num trabalho vazio e no meio de um trabalho. Causa provável, lida no código: `colarTexto` (`src/editor/colar.ts`) usa o `insertContent`, que não rola a tela; os outros caminhos do colar já pedem `scrollIntoView`. A linha é de antes da R18a.
+2. **O corretor sublinha de vermelho o nome digitado no campo de autor** (R18a): falta `spellCheck={false}` em `src/telas/comecar/CampoDoAutor.tsx`, que serve ao Novo trabalho, ao Importar e aos Dados do trabalho. Conferir junto os outros campos de nome de pessoa, como o do orientador.
+
 ## Em aberto, sem etapa
 - **Os detalhes de abelha e colmeia** (R4a): o Francisco quer detalhes sutis que deem mais personalidade ao Apud, mas nenhuma proposta serviu (o ponto em cada ícone, o voo como divisória, a "dança" no carregando, as cores em favo foram recusados). O vazio ("a abelha saiu de casa", `documentos/consulta/reforma-decisoes-visual.md`, seção 8) foi a única ideia de abelha que deu certo na etapa 4. Sem prazo.
 
@@ -641,6 +646,3 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 87. **O pop-up "Anotar lendo" em dois monitores** (R15e, R15h e R15i; `documentos/estado/R15i.md`). O resto passou no Windows do GitHub e está nas resolvidas. Só se você tiver um segundo monitor:
     1. Arrastar o pop-up para o outro monitor, da mesma escala e de outra: ele cresce para dentro, sem salto, e o clique bem ao lado dele chega ao programa de baixo?
     2. Num computador com placa de vídeo, crescer e encolher é suave?
-88. **O Word e o corretor (R18a)** (`documentos/estado/R18a.md`). Com a versão de teste:
-    1. Exportar em Word um trabalho com a versão sem identificação ligada. No Word, Arquivo › Informações: sem autor.
-    2. Abrir um trabalho antigo com erros de digitação e clicar uma vez no texto: em uns dois segundos, os erros antigos ficam sublinhados.
