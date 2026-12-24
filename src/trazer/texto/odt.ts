@@ -25,7 +25,7 @@
 // conferência avisa o que foi inserido e o que foi apagado.
 
 import { strFromU8 } from "fflate";
-import { comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
+import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { avisoDaLista, itensDaCitacao, jsonDaInstrucao, ObrasDoWord, type DadosDaCitacao } from "./citacoes-do-word";
 import { abrirZip, avisoDosGrandes, COM_ENTIDADES, LIMITE_ESCRITO, PARTE_DE_TEXTO } from "./zip-com-limite";
 import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type FiguraDeFora, type ItemDoCorpo, type Papel } from "./corpo-comum";
@@ -65,9 +65,9 @@ export function lerOdt(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?
   const titulo = leitor.tituloDoDocumento ?? (dasPropriedades || undefined);
   // O autor das propriedades: o "Autor" (dc:creator) ou, sem ele, o criador do arquivo (R2d-2, M-6).
   const limpo = (el: Element | undefined) => el?.textContent?.replace(/\s+/g, " ").trim() || undefined;
-  const autor = limpo(meta?.getElementsByTagNameNS(NS.dc, "creator")[0]) ?? limpo(meta?.getElementsByTagName("meta:initial-creator")[0]);
+  const autores = autoresDasPropriedades(limpo(meta?.getElementsByTagNameNS(NS.dc, "creator")[0]) ?? limpo(meta?.getElementsByTagName("meta:initial-creator")[0]));
   const obras = leitor.obrasDoZotero.obras;
-  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}), ...(autor ? { autores: [autor] } : {}) };
+  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}), ...(autores.length ? { autores } : {}) };
 }
 
 // ---------------------------------------------------------------------------

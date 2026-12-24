@@ -754,7 +754,7 @@
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
 }
-.ab-corpo .ab-linha input {
+.ab-corpo .ab-linha :is(input, textarea) {
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
@@ -765,10 +765,16 @@
   color: var(--texto);
   font: inherit;
 }
-.ab-corpo .ab-linha input:hover {
+/* O título do resumo e as palavras-chave (R18a): a caixa cresce com o texto, e nada fica cortado. */
+.ab-corpo .ab-linha textarea {
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+.ab-corpo .ab-linha :is(input, textarea):hover {
   background-color: var(--hover);
 }
-.ab-corpo .ab-linha input:focus {
+.ab-corpo .ab-linha :is(input, textarea):focus {
   border-color: var(--borda);
   background-color: var(--campo);
   outline: var(--contorno-foco);

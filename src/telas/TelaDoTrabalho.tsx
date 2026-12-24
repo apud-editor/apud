@@ -33,7 +33,7 @@ import { separarAEscolha } from "../trazer/texto/abrir";
 import { armazenamento, arquivosDeFora, caminhoNaPasta, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverConferido, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
-import { AvisoDeNaoSalvar, motivoDaFalha, type OQueFazerComOAviso } from "../arquivos/aviso-de-nao-salvar";
+import { AvisoDeNaoSalvar, motivoDaFalha, textoDoQueMudouPorFora, type OQueFazerComOAviso } from "../arquivos/aviso-de-nao-salvar";
 import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
 import Previa from "./Previa";
@@ -762,7 +762,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         arquivo,
         aoGuardarODeFora: (copia) =>
           avisar({
-            texto: "Este trabalho mudou fora do programa (em outro computador, por exemplo). Ficou o que está nesta tela, e a outra versão foi guardada nas cópias de segurança.",
+            texto: textoDoQueMudouPorFora(nomeSalvo.current),
             fica: true,
             ficaAoSair: true,
             ...(rodandoNoPrograma
@@ -1961,7 +1961,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
           <BotaoDeIcone nome={`${exibicao.modoFoco ? "Sair do foco" : "Modo foco"} (${ATALHO_DO_FOCO.texto})`} icone="modo-foco" ligado={exibicao.modoFoco} aria-keyshortcuts={ATALHO_DO_FOCO.texto} onClick={alternarModoFoco} />
           {/* Na janela estreita, o botão fica só com o ícone (moldura.css): o nome vai no aria-label. O modo foco vem antes, o "Exportar…" na ponta (R10c).
               O clique do mouse não tira o cursor do texto: ao fechar a janela, o teclado volta para ele (R18a). */}
-          <Botao variante="principal" icone="exportar" onMouseDown={(ev) => ev.preventDefault()} onClick={abrirExportar} disabled={exportando} aria-label="Exportar…" data-exportar="" data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
+          <Botao variante="principal" icone="exportar" onClick={abrirExportar} disabled={exportando} aria-label="Exportar…" data-exportar="" onMouseDown={(ev) => ev.preventDefault()} data-dica={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
           </Botao>
         </div>

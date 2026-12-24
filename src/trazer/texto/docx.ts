@@ -24,7 +24,7 @@
 // aceitas (o texto que a pessoa vê em "Final"; decisão do Claude, 16b), e a conferência avisa.
 
 import { strFromU8 } from "fflate";
-import { comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
+import { autoresDasPropriedades, comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
 import { simboloDoWord } from "./simbolos-do-word";
 import { comOsPrefixosDoWord } from "./prefixos-do-word";
@@ -59,9 +59,9 @@ export function lerDocx(bytes: Uint8Array): { documento: DocumentoDeFora; titulo
   const blocos = leitor.corpo(corpo);
   leitor.cabecalhosERodapes();
   const titulo = leitor.tituloDoDocumento ?? pacote.tituloDasPropriedades();
-  const autor = pacote.autorDasPropriedades();
+  const autores = autoresDasPropriedades(pacote.autorDasPropriedades());
   const obras = leitor.obrasDoWord.obras;
-  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}), ...(autor ? { autores: [autor] } : {}) };
+  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}), ...(autores.length ? { autores } : {}) };
 }
 
 // ---------------------------------------------------------------------------

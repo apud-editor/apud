@@ -1250,6 +1250,34 @@ export function SumarioNaTela({
   );
 }
 
+/**
+ * Um campo de um valor só que cresce em altura até o texto caber todo (R18a: as palavras-chave e o título do resumo noutro
+ * idioma ficavam cortados). O Enter não cria linha, e uma quebra de linha colada vira espaço.
+ */
+function LinhaQueCresce({ inicial, placeholder, aoMudar }: { inicial: string; placeholder: string; aoMudar: (texto: string) => void }) {
+  return (
+    <textarea
+      rows={1}
+      defaultValue={inicial}
+      autoComplete="off"
+      placeholder={placeholder}
+      onKeyDown={(ev) => {
+        if (ev.key === "Enter") ev.preventDefault();
+      }}
+      onChange={(ev) => {
+        const campo = ev.target;
+        if (/[\r\n]/.test(campo.value)) {
+          const semQuebras = (t: string) => t.replace(/\s*[\r\n]+\s*/g, " ");
+          const cursor = semQuebras(campo.value.slice(0, campo.selectionEnd)).length;
+          campo.value = semQuebras(campo.value);
+          campo.setSelectionRange(cursor, cursor);
+        }
+        aoMudar(campo.value);
+      }}
+    />
+  );
+}
+
 function ResumoNaTela({
   bloco: b,
   base,
@@ -1287,12 +1315,10 @@ function ResumoNaTela({
       {comTitulo && (
         <label className="ab-linha">
           <span className="ab-linha-rotulo">Título neste idioma</span>
-          <input
-            defaultValue={b.titulo ?? ""}
-            autoComplete="off"
+          <LinhaQueCresce
+            inicial={b.titulo ?? ""}
             placeholder="Opcional (revistas pedem)"
-            onChange={(ev) => {
-              const t = ev.target.value;
+            aoMudar={(t) => {
               aoMudar((x) => {
                 const r = { ...(x as Resumo) };
                 if (t.trim()) r.titulo = t;
@@ -1324,12 +1350,11 @@ function ResumoNaTela({
       )}
       <label className="ab-linha">
         <span className="ab-linha-rotulo">{outro ? "Palavras-chave" : rotuloDasPalavras.replace(/:\s*$/, "")}</span>
-        <input
-          defaultValue={palavrasChaveParaTexto(b.palavrasChave)}
-          autoComplete="off"
+        <LinhaQueCresce
+          inicial={palavrasChaveParaTexto(b.palavrasChave)}
           placeholder="Separadas por ponto e vírgula"
-          onChange={(ev) => {
-            const palavrasChave = palavrasChaveDoTexto(ev.target.value);
+          aoMudar={(texto) => {
+            const palavrasChave = palavrasChaveDoTexto(texto);
             aoMudar((x) => ({ ...x, palavrasChave }) as BlocoDaAbertura);
           }}
         />

@@ -119,6 +119,9 @@ interface Props {
 /** O que a pessoa digitou, sem o tipo nem o caso do tipo: o formulário só marca o que falta depois que ela começa a preencher. */
 const oQueFoiDigitado = (f: Formulario): string => JSON.stringify({ ...f, tipo: undefined, subtipo: undefined });
 
+/** O botão que salva, aqui e no pé da janela da Biblioteca (JanelaDaObra): o aviso da busca diz este mesmo nome (R18a). */
+export const NOME_DO_BOTAO = "Salvar";
+
 /** O que se diz de um campo preenchido que o modelo não mostra (descoberto em src/referencias/previa-do-formulario.ts). */
 const SEM_USO = "Este modelo não mostra este dado.";
 
@@ -627,7 +630,7 @@ export default function FormularioDeReferencia({
       )}
       {origemDaBusca && (
         <div className="fr-aviso" role="status">
-          <p>{fraseDaOrigem(origemDaBusca.servico, origemDaBusca.doPdf && origemDaBusca.busca !== "pagina" ? { nome: origemDaBusca.doPdf, busca: origemDaBusca.busca } : undefined, origemDaBusca.doEndereco)}</p>
+          <p>{fraseDaOrigem(origemDaBusca.servico, origemDaBusca.doPdf && origemDaBusca.busca !== "pagina" ? { nome: origemDaBusca.doPdf, busca: origemDaBusca.busca } : undefined, origemDaBusca.doEndereco, NOME_DO_BOTAO)}</p>
           {origemDaBusca.avisos.length > 0 && (
             <ul>
               {origemDaBusca.avisos.map((a) => (
@@ -950,7 +953,7 @@ export default function FormularioDeReferencia({
             {origemDoArquivo ? "Voltar à lista" : "Cancelar"}
           </Botao>
           <Botao altura={32} variante="principal" type="submit">
-            {origemDoArquivo ? "Guardar a correção" : "Salvar"}
+            {origemDoArquivo ? "Guardar a correção" : NOME_DO_BOTAO}
           </Botao>
         </div>
       ) : null}

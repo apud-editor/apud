@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BarreiraDoPopUp } from "../anotacoes/lendo/BarreiraDoPopUp";
 import type { Armazenamento } from "../arquivos/armazenamento";
 import { armazenamento } from "../arquivos/armazenamento";
-import { motivoDaFalha } from "../arquivos/aviso-de-nao-salvar";
+import { motivoDaFalha, textoDoQueMudouPorFora } from "../arquivos/aviso-de-nao-salvar";
 import { escreverConferido, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { comCopiaAntesDeGravar, SalvamentoAutomatico } from "../arquivos/salvamento";
 import { documentoVazio, type Referencia } from "../documento/modelo";
@@ -82,6 +82,15 @@ describe("o salvamento depois de sair do trabalho", () => {
       s.encerrar();
     }
     expect(motivoDaFalha("o arquivo mudou fora do programa, e só gravo por cima dele depois de guardar uma cópia: o disco está cheio")).toContain("mudou fora do programa");
+  });
+});
+
+describe("o aviso do trabalho que mudou por fora (R18a)", () => {
+  it("continua na lista e com outro trabalho aberto: diz o nome, e nada de “este trabalho” nem “nesta tela”", () => {
+    const texto = textoDoQueMudouPorFora("Relatório de estágio");
+    expect(texto).toMatch(/^O trabalho “Relatório de estágio” mudou fora do programa/);
+    expect(texto).not.toMatch(/este trabalho|nesta tela/i);
+    expect(readFileSync(join(process.cwd(), "src/telas/TelaDoTrabalho.tsx"), "utf8")).toContain("textoDoQueMudouPorFora(nomeSalvo.current)");
   });
 });
 

@@ -554,6 +554,14 @@ body.arrastando-bloco * {
 :is(.texto, .campo-da-nota) .citacao.cola {
   margin-left: -0.28em;
 }
+/* O número da citação e o da nota não caem sozinhos na linha de baixo (R18a): a linha não quebra no espaço de antes
+   (junto-da-palavra.ts) nem, sem espaço, entre a palavra e o número (o \2060 é um sinal invisível que junta os dois). */
+:is(.texto, .campo-da-nota) .espaco-antes-da-chamada:has(+ :is(.chamada, .nota-de-rodape)) {
+  white-space: nowrap;
+}
+:is(.texto, .campo-da-nota) .citacao.chamada::before {
+  content: "\2060";
+}
 :is(.texto, .campo-da-nota) .citacao.ProseMirror-selectednode {
   background: var(--citacao-marcada);
   outline: 1.5px solid var(--mel);
@@ -621,10 +629,10 @@ body.arrastando-bloco * {
 /* A nota de rodapé: o número em sobrescrito, a mesma marca. A nota abre numa janelinha embaixo dele (JanelaDaNota.tsx). */
 .texto .nota-de-rodape {
   counter-increment: nota-de-rodape;
-  display: inline-block;
-  min-width: 1.1em;
+  /* Na linha, e não num bloco: antes de um bloco o navegador pode quebrar a linha (R18a). */
   margin: 0 var(--esp-2);
-  padding: 0 var(--esp-2);
+  padding: 0.17em calc(var(--esp-2) + 0.2em);
+  white-space: nowrap;
   border-radius: var(--canto-4);
   background: var(--etiqueta);
   color: var(--texto);
@@ -636,7 +644,7 @@ body.arrastando-bloco * {
   cursor: pointer;
 }
 .texto .nota-de-rodape::before {
-  content: counter(nota-de-rodape);
+  content: "\2060" counter(nota-de-rodape);
 }
 /* A nota do Apud (14d): o número dela, dentro da citação, conta com as notas da pessoa (uma numeração só, como no PDF). */
 .texto .citacao .nota-do-apud {

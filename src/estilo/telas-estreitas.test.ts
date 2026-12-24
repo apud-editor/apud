@@ -92,3 +92,12 @@ describe("o cabeçalho do trabalho na janela estreita (R9a, W3)", () => {
     expect(readFileSync("src/telas/TelaDoTrabalho.tsx", "utf8")).toMatch(/<Botao variante="principal" icone="exportar"[^>]*aria-label="Exportar…" data-exportar=""/);
   });
 });
+
+describe("o botão com texto numa linha apertada (R18a)", () => {
+  it("o botão não encolhe abaixo do texto dele: quem cede é o que está ao lado", () => {
+    expect(regra("\n.ap-botao")).toMatch(/flex-shrink:\s*0/);
+    // Os dois lugares em que ele saía da caixa: o texto ao lado pode encolher.
+    expect(regra(".bib-gaveta__textos")).toMatch(/min-width:\s*0/);
+    expect(regra(".cfg-abertura-texto")).toMatch(/min-width:\s*0/);
+  });
+});

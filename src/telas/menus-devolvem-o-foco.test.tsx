@@ -112,4 +112,34 @@ describe("o foco depois de um item de menu", () => {
     act(() => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
     expect(document.activeElement).toBe(nome("Exibir"));
   });
+
+  // R18a: o foco de "Inserir" entra na busca, e as setas morriam ali.
+  it("→ e ← passam de “Inserir” ao vizinho com a busca vazia; com texto, andam no texto", () => {
+    montar({}, vi.fn());
+    const teclar = (key: string) => {
+      const ev = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      act(() => void document.activeElement!.dispatchEvent(ev));
+      return ev;
+    };
+    const abertos = () => Array.from(div.querySelectorAll('[role="menubar"] > button[aria-expanded="true"]')).map((b) => b.textContent);
+    const nomes = Array.from(div.querySelectorAll('[role="menubar"] > button')).map((b) => b.textContent!);
+    const i = nomes.indexOf("Inserir");
+    for (const [tecla, vizinho] of [
+      ["ArrowRight", nomes[i + 1]],
+      ["ArrowLeft", nomes[i - 1]],
+    ]) {
+      act(() => nome("Inserir").click());
+      expect(document.activeElement?.tagName).toBe("INPUT");
+      teclar(tecla);
+      expect(abertos()).toEqual([vizinho]);
+    }
+    act(() => nome("Inserir").click());
+    const busca = document.activeElement as HTMLInputElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(busca, "nota");
+      busca.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(teclar("ArrowLeft").defaultPrevented).toBe(false);
+    expect(abertos()).toEqual(["Inserir"]);
+  });
 });

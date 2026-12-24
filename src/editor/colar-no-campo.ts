@@ -16,7 +16,7 @@ import { lerHtml } from "../trazer/texto/html";
 import { traduzir, type Conferencia, type LinhaDaConferencia } from "../trazer/texto/tradutor";
 import { comecoDoTexto } from "../trazer/texto/forma";
 import { colagemComPecas } from "./citar";
-import { colarBlocos, paragrafosColados } from "./colar";
+import { colarBlocos, linhaColada, paragrafosColados } from "./colar";
 
 /** O campo: a nota (um parágrafo, com citações), um texto da Abertura com vários parágrafos ou com um só. */
 export type JeitoDoCampo = "nota" | "paragrafos" | "unico";
@@ -93,7 +93,7 @@ export function colarNoCampo(editor: Editor, o: { html: string; texto: string; s
   const soTexto = () => {
     const partes = paragrafosColados(o.texto);
     if (!partes.length) return;
-    const paragrafos = opcoes.jeito === "paragrafos" ? partes : [partes.join(" ")];
+    const paragrafos = partes.length > 1 && opcoes.jeito === "paragrafos" ? partes : [linhaColada(o.texto, editor.state.selection)];
     const tr = colarBlocos(editor.state, paragrafos.map((p) => ({ tipo: "paragrafo", trechos: [{ texto: p }] })));
     if (tr) editor.view.dispatch(tr);
   };
