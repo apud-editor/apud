@@ -86,7 +86,7 @@ A coluna do editor de trabalhos (R15d) e o pop-up (R15e) escrevem nas mesmas pá
 | Salvar duas vezes, ou de novo depois de uma falha | O código da anotação nasce com o rascunho, no pop-up. Se ela já está nas páginas, a principal só confere e grava; se mudou, troca no lugar | `criarQuemAtende` (`quem-atende.ts`) |
 | O clique em "Salvar" | O cartão recolhe na hora, sem esperar. "Salvo" só com a resposta; se ela não veio até a bolinha pousar, "Salvando…"; se falhou, ele reabre com o que estava escrito e o motivo. Se a pessoa já abriu outra anotação, a que falhou volta aos rascunhos, "não salva", e a nova não é trocada | `salvar`, `foiSalva` e `naoFoi` (`usar-o-pop-up.ts`) |
 | "Salvo" | Só depois de `gravando()`, que manda gravar na hora, e de `erroAoGravar()`: a principal pode estar minimizada, e a pausa de 0,4 s da loja não se cumpre a tempo | O mesmo |
-| "Desfazer" | Tira do trabalho e da obra num `mudar` só. Uma página que nasceu com ela, e ficou sem nada, sai também | `semAAnotacao` |
+| "Desfazer" | Tira do trabalho e da obra num `mudar` só. Uma página que nasceu com ela, e ficou sem nada, sai também, e o pop-up volta a uma página nova. O texto fica nos rascunhos desde o clique, antes da resposta: nada se perde se ela demora, se o pop-up fecha ou se a pessoa já foi a outra | `semAAnotacao`; `desfazer`, `foiDesfeita` e `voltar` (`usar-o-pop-up.ts`) |
 | A resposta não veio | O texto fica, com o motivo. Se ela chega depois, vale. Ao abrir de novo, a principal diz o que já tinha guardado | `usar-o-pop-up.ts` |
 | A página está aberta na aba ou na coluna | Aparece pela loja, como qualquer mudança. O contorno vem de `ouvirAsQueChegam` | `EditorDeBlocos` |
 

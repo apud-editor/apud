@@ -322,6 +322,72 @@ describe("voltar atrás e falhar", () => {
     await c.clicar(/^IEU \(2024\)/);
     expect(c.editor().getText()).toBe("Da IEU");
   });
+  /** Salva "Um", manda desfazer e segura a resposta. */
+  const desfazendo = async (abertura: Partial<Abertura> = {}, mais = {}) => {
+    const c = await cena(abertura, mais);
+    await c.colar("Um");
+    await c.clicar("Salvar");
+    await passar(DESFAZER_ESPERA_MS);
+    c.segurar.nomes = ["desfazer"];
+    await c.clicar("Desfazer");
+    return c;
+  };
+  const guardados = () => JSON.parse(localStorage.getItem("apud:anotar-lendo:rascunhos")!).map((r: { texto: { texto: string }[] }) => r.texto.map((t) => t.texto).join(""));
+  it.each(["Salvar", "Descartar"])("com outra no “%s” antes da resposta, a desfeita não some: fica como “não salva”", async (botao) => {
+    const c = await desfazendo();
+    await c.clicar(/Anotar de novo$/);
+    await c.escrever("Trecho ou anotação", "Dois");
+    await c.clicar(botao);
+    await c.soltar();
+    expect(guardados()).toEqual(["Um"]);
+    await passar(DESCARTADA_MS + SALVO_MS);
+    expect(c.dizFora()).toBe("IEU· não salva");
+    await c.clicar("Anotar: IEU, não salva");
+    expect(c.editor().getText()).toBe("Um");
+  });
+  it("fechado antes da resposta do “Desfazer”, o texto está guardado", async () => {
+    await desfazendo();
+    expect(guardados()).toEqual(["Um"]);
+  });
+  it("dois cliques em “Desfazer” desfazem uma vez, e volta um texto só", async () => {
+    const c = await desfazendo();
+    await c.clicar("Desfazer");
+    await c.soltar();
+    expect([c.ouvidas.filter((n) => n === "desfazer").length, guardados()]).toEqual([1, ["Um"]]);
+  });
+  it("a resposta do “Desfazer” que chega depois do prazo ainda traz o texto de volta", async () => {
+    const c = await desfazendo();
+    await passar(1000);
+    expect(c.achar(".al-erro")!.textContent).toBe("Não consegui desfazer: a anotação continua na página.");
+    await c.soltar();
+    expect([c.editor().getText(), c.achar(".al-erro"), guardados()]).toEqual(["Um", null, ["Um"]]);
+  });
+  it("o que se escreveu na página que saiu com o “Desfazer” passa para a página nova", async () => {
+    const c = await desfazendo({ alvo: { tipo: "nova" } });
+    await c.clicar(/Anotar de novo$/);
+    await c.escrever("Trecho ou anotação", "Dois");
+    await c.tecla("Escape");
+    await c.soltar();
+    const alvos = JSON.parse(localStorage.getItem("apud:anotar-lendo:rascunhos")!).map((r: { alvo: unknown }) => r.alvo);
+    expect([guardados().sort(), alvos]).toEqual([["Dois", "Um"], [{ tipo: "nova" }, { tipo: "nova" }]]);
+  });
+  it("a página que foi ligada a uma obra no meio do “Desfazer” não perde o texto", async () => {
+    const c = await cena({ alvo: { tipo: "nova" } });
+    await c.colar("Zero");
+    await c.clicar("Salvar");
+    await passar(SALVO_MS);
+    await c.clicar(/^Anotar: /);
+    await c.colar("Um");
+    await c.clicar("Salvar");
+    await passar(DESFAZER_ESPERA_MS);
+    const nova = [...c.loja.atual()!.values()].find((p) => JSON.stringify(p.blocos).includes("Zero"))!;
+    await act(async () => void c.loja.mudar((a) => ({ anotacoes: new Map(a).set(nova.codigo, { ...nova, dono: obra("teles") as never }), valor: null })));
+    c.segurar.nomes = ["desfazer"];
+    await c.clicar("Desfazer");
+    await c.clicar(/Anotar de novo$/);
+    await c.soltar();
+    expect(c.editor().getText()).toBe("Um");
+  });
   it("“Desfazer” a segunda de uma página nova continua na página que nasceu", async () => {
     const c = await cena({ alvo: { tipo: "nova" } });
     const antes = c.loja.atual()!.size;
@@ -587,6 +653,19 @@ describe("o desenho (R15i)", () => {
     await c.clicar("Texto");
     // A linha da página some inteira; o que já se comentou, não.
     expect([c.pagina(), c.editor("Comentário").getText()]).toEqual([null, "Bom"]);
+  });
+  it("em “Texto”, apagar o comentário inteiro não tira o campo de quem escreve; ao sair dele, some", async () => {
+    const c = await cena();
+    await c.colar("Um trecho");
+    await c.escrever("Comentário", "B");
+    await c.clicar("Texto");
+    act(() => c.editor("Comentário").view.dom.focus());
+    await act(async () => void c.editor("Comentário").commands.clearContent(true));
+    await passar(0);
+    expect(document.activeElement!.getAttribute("aria-label")).toBe("Comentário");
+    act(() => c.botao("Salvar").focus());
+    await passar(0);
+    expect(c.achar('[aria-label="Comentário"]')).toBeNull();
   });
   it("a abelha só está fora com o cartão aberto e vazio", async () => {
     const c = await cena();

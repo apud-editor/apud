@@ -187,19 +187,19 @@ async function prova() {
   /** Tudo depressa, uma coisa no meio da outra. */
   async function depressa(canto) {
     await abrir();
-    const c = await caixa();
-    await pedir("mouse", c.x + 60, c.y + (canto.includes("baixo") ? c.a - 16 : 16));
-    const apertar = (nome) => `aperta(${JSON.stringify(nome)})`;
-    const quais = ["Colar", "Texto", "Citação", "Texto", "Trocar", "Página nova", "Citação", "Recolher", "Anotar", "Texto", "Citação"];
     await pedir("copiar", TRECHO);
-    const mexer = espera(60).then(() =>
+    // O navegador só deixa ler o que foi copiado num clique de verdade: "Colar" é do mouse, e o resto vem em cima dele.
+    const colar = await clicarEm(botao("Colar"));
+    const apertar = (nome) => `aperta(${JSON.stringify(nome)})`;
+    const quais = ["Texto", "Citação", "Texto", "Trocar", "Página nova", "Citação", "Recolher", "Anotar", "Texto", "Citação"];
+    const mexer = espera(260).then(() =>
       popUp(`(async () => {
-        const aperta = async (n) => { [...document.querySelectorAll(".al-dentro button, .al-dentro [role^=menuitem]")].find((b) => !b.closest("[inert]") && (b.getAttribute("aria-label") ?? b.textContent).trim().match(n === "Trocar" ? /Trocar de obra$/ : new RegExp("^" + n)))?.click(); await new Promise((r) => setTimeout(r, n === "Colar" ? 180 : 90)); };
+        const aperta = async (n) => { [...document.querySelectorAll(".al-dentro button, .al-dentro [role^=menuitem]")].find((b) => !b.closest("[inert]") && (b.getAttribute("aria-label") ?? b.textContent).trim().match(n === "Trocar" ? /Trocar de obra$/ : new RegExp("^" + n)))?.click(); await new Promise((r) => setTimeout(r, 90)); };
         ${quais.map((q) => `await ${apertar(q)};`).join("\n")}
         return 1;
       })()`),
     );
-    await olhar(`${canto}-depressa`, ["nada"], { canto, ms: 2200, vazio: 0 });
+    await olhar(`${canto}-depressa`, colar, { canto, ms: 2200, vazio: 0 });
     await mexer;
     const fim = await popUp(`(() => { const c = document.querySelector(".al-caixa"), d = c.querySelector(":scope > .al-dentro"); return { abelhas: c.querySelectorAll(".mk-volta__abelha").length, sobras: c.querySelectorAll(".al-saindo, [data-dobrando]").length, andando: c.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length, falta: Math.abs(c.offsetHeight - d.offsetHeight - 2), trecho: d.querySelector(".al-campo--trecho")?.textContent.length ?? 0 }; })()`);
     conferir("nada ficou pela metade, com uma abelha só e o trecho inteiro", fim.abelhas === 1 && !fim.sobras && !fim.andando && fim.falta <= 1 && fim.trecho > 60, JSON.stringify(fim));

@@ -175,12 +175,14 @@ const blocos = (caixa: Element, e: Cena) =>
 function dobrar(caixa: HTMLElement, foto: Olhada) {
   const todas = Array.from(caixa.querySelectorAll<HTMLElement>(":scope > .al-dentro .al-dobra"), (el) => ({ el, ate: alturaDobrada(el), era: foto.dobras.get(chaveDaDobra(el)) ?? { altura: 0, ate: 0, dentro: null } }));
   if (todas.every(({ ate, era }) => Math.abs(ate - era.ate) < 0.5)) return;
+  let alguma = false;
   // Uma mudou de fim: todas partem juntas, com o cartão, de onde estão.
   for (const { el, ate, era } of todas) {
     parar(el);
     delete el.dataset.dobrando;
     el.querySelectorAll(".al-saindo").forEach((x) => x.remove());
     if (Math.abs(ate - era.altura) < 0.5) continue;
+    alguma = true;
     const vez = String(performance.now());
     el.dataset.dobrando = vez;
     const forca = era.dentro?.style.opacity || (era.dentro ? "1" : "0");
@@ -198,6 +200,8 @@ function dobrar(caixa: HTMLElement, foto: Olhada) {
       if (!caixa.querySelector(":scope > .al-dentro [data-dobrando]")) delete caixa.dataset.peParado;
     };
   }
+  // Trocado de volta antes de andar: já está no lugar.
+  if (!alguma) return void delete caixa.dataset.peParado;
   // Com o canto parado embaixo, o conteúdo se prende embaixo enquanto dobra: o pé não sai do lugar em nenhum quadro. Só se o cartão tem
   // agora a altura do conteúdo; no meio de outro movimento, os dois chegam juntos.
   const dentro = caixa.querySelector(":scope > .al-dentro")!;

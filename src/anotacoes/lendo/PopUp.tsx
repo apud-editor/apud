@@ -147,6 +147,9 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
     };
   }, []);
 
+  /** Em que rascunho o cursor está no comentário: apagado inteiro em "Texto", o campo não some debaixo de quem escreve. */
+  const [comentando, setComentando] = useState<string | null>(null);
+
   // ---- "Salvo" e "Descartada" ----
 
   /** O voo da abelha começa no clique em "Salvar"; a resposta chega no meio dele, ou depois. */
@@ -251,7 +254,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
   const trabalho = tambem?.trabalho.nome;
   const doAviso = aindaSalvando ? "Salvando…" : aviso?.texto;
   const citacao = r.tipo === "citacao";
-  const comentado = r.comentario.some((t) => t.texto);
+  const comentado = r.comentario.some((t) => t.texto) || comentando === r.codigo;
 
   const recolhido: Modo = !aviso ? "pastilha" : aviso.tipo === "descartada" ? "descartada" : !pousou ? "voando" : salvando ? "demorou" : "salva";
   const modo: Modo = !aberto ? recolhido : vendo !== "anotacao" ? vendo : algo ? "escrito" : "vazio";
@@ -389,7 +392,7 @@ export function PopUp({ canal, janela, prazo }: { canal: Canal; janela: JanelaDo
                   </Dobra>
                   <Dobra nome="comentario">
                     {citacao || comentado ? (
-                      <div className="al-comentario">
+                      <div className="al-comentario" onFocus={() => setComentando(r.codigo)} onBlur={() => setComentando(null)}>
                         <Icone nome="comentario" tamanho={18} />
                         <CampoRico ref={comentario} rotulo="Comentário" dica="Comentário" classe="al-campo--comentario" valor={r.comentario} aoMudar={acoes.comentar} folha={caixa} teto={teto} />
                       </div>
