@@ -85,11 +85,14 @@ async function prova() {
   console.log("tela", await pedir("tela"));
   const principal = await entrar((u) => !u.includes("anotar-lendo"));
   await ate("a tela principal", () => principal(`!!document.querySelector("#root button")`));
+  // Um servidor vem com as animações desligadas, e o programa obedece ao Windows: aqui, ele se mexe sempre.
+  await principal(`localStorage.setItem("apud:movimento", "normal")`);
   await principal(`window.__TAURI_INTERNALS__.invoke("abrir_anotar_lendo", { comOTeclado: false })`);
   const popUp = await entrar((u) => u.includes("anotar-lendo"));
   await ate("o cartão", () => popUp(`!!document.querySelector(".al-caixa")?.offsetWidth`));
   await espera(800);
   await pedir("leitor");
+  await popUp(`window.__log = []; for (const t of ["pointerenter","pointerleave","pointermove","pointerdown","pointerup"]) document.querySelector(".al-raiz").addEventListener(t, (e) => { const u = __log.at(-1); if (t === "pointermove" && u?.t === t) { u.n++; u.ate = Math.round(performance.now()); } else __log.push({ t, n: 1, em: Math.round(performance.now()), x: e.clientX, y: e.clientY }); })`);
 
   /** Onde um elemento do pop-up está na tela. */
   const na = async (seletor) => {
@@ -120,6 +123,7 @@ async function prova() {
     const tamanhos = quadros.map(tamanho).filter((t, i, a) => t !== a[i - 1]);
     console.log(`\n== ${nome}: ${quadros.length} quadros; começou a andar ${mudou ? (mudou[0] - quando).toFixed(0) : "-"} ms depois do clique, e parou aos ${parou ? (parou[0] - quando).toFixed(0) : "-"} ms`);
     console.log(`  ${tamanhos.join(" ")}`);
+    console.log("  LOG", await popUp(`(() => { const l = JSON.stringify([Math.round(performance.now()), window.__log?.map((e) => [e.t.slice(7), e.n, e.em, e.ate, e.x, e.y].join(" "))]); window.__log = []; return l; })()`));
     conferir("o canto parado não sai do lugar", tortos.length === 0, tortos.length ? `${tortos.length} quadros, o pior: ${JSON.stringify(tortos[0])}, de ${JSON.stringify(primeiro)}` : "");
     conferir("nenhum quadro vazio", vazios.length === 0, vazios.length ? JSON.stringify(vazios.slice(0, 3)) : `tinta mínima ${Math.min(...quadros.map((q) => q[5]))}`);
     if (muda) conferir("andou aos poucos", tamanhos.length > 3, `${tamanhos.length} tamanhos`);
@@ -179,7 +183,7 @@ async function prova() {
   await olhar("9-encolher-ao-sair", ["mouse", 100, 100], { ms: 1100, vazio: 0 });
 
   // Arrastar pelos quatro cantos: ao soltar, nada se mexe; e em cada um ele cresce para dentro.
-  for (const [canto, fx, fy] of [["alto-esquerda", 0.1, 0.1], ["alto-direita", 0.9, 0.1], ["baixo-esquerda", 0.1, 0.9], ["baixo-direita", 0.9, 0.85]]) {
+  for (const [canto, fx, fy] of [["alto-esquerda", 0.1, 0.15], ["alto-direita", 0.9, 0.15], ["baixo-esquerda", 0.1, 0.9], ["baixo-direita", 0.9, 0.85]]) {
     for (const aberto of [true, false]) {
       const de = await caixa();
       await pedir("mouse", de.x + 60, de.y + 16);

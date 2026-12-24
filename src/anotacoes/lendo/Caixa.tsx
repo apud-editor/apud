@@ -292,8 +292,8 @@ class Trocar extends Component<{ cena: Cena; dentro: RefObject<HTMLDivElement | 
     copia.className = "al-saindo";
     copia.inert = true;
     copia.setAttribute("aria-hidden", "true");
-    for (const x of copia.querySelectorAll("[id]")) x.removeAttribute("id");
-    return { copia, rolados: [...el.querySelectorAll(ROLAM)].map((x) => x.scrollTop) };
+    copia.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+    return { copia, rolados: Array.from(el.querySelectorAll(ROLAM), (x) => x.scrollTop) };
   }
   componentDidUpdate({ cena: era }: { cena: Cena }, _: unknown, saiu: { copia: HTMLElement; rolados: number[] } | null) {
     const { cena, dentro } = this.props;
@@ -301,10 +301,10 @@ class Trocar extends Component<{ cena: Cena; dentro: RefObject<HTMLDivElement | 
     if (!saiu || !el) return;
     // O alto do cartão e o que se escreve ficam parados, se estão nos dois.
     const [novos, ficam] = era.aberto !== cena.aberto ? [[el], ""] : era.corpo !== cena.corpo ? [el.querySelectorAll(".al-corpo, .al-lista, .al-pastilha"), ".al-alto"] : [el.querySelectorAll(".al-corpo > :not(.al-escrever)"), ".al-alto, .al-escrever"];
-    if (ficam) for (const x of saiu.copia.querySelectorAll<HTMLElement>(ficam)) x.style.visibility = "hidden";
+    if (ficam) saiu.copia.querySelectorAll<HTMLElement>(ficam).forEach((x) => (x.style.visibility = "hidden"));
     el.after(saiu.copia);
     saiu.copia.querySelectorAll(ROLAM).forEach((x, i) => (x.scrollTop = saiu.rolados[i] ?? 0));
-    for (const x of novos) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TROCAR_MS });
+    novos.forEach((x: Element) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TROCAR_MS }));
     const some = saiu.copia.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TROCAR_MS, fill: "forwards" });
     some.onfinish = some.oncancel = () => saiu.copia.remove();
   }

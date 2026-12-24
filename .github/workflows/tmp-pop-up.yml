@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - id: exe
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: src-tauri/target/release/apud.exe
           key: exe-${{ hashFiles('src/**', 'src-tauri/src/**', 'src-tauri/arquivos/src/**', 'src-tauri/Cargo.*', 'src-tauri/capabilities/**') }}
@@ -29,8 +29,27 @@ jobs:
         run: npm ci
       - if: steps.exe.outputs.cache-hit != 'true'
         run: npx tauri build --no-bundle
+      - if: steps.exe.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: src-tauri/target/release/apud.exe
+          key: ${{ steps.exe.outputs.cache-primary-key }}
       - name: Prova
         run: node scripts/prova-do-pop-up.mjs src-tauri/target/release/apud.exe fotos
+      - name: Olhar
+        if: always()
+        shell: bash
+        run: |
+          pip install -q pillow
+          python scripts/tmp-olhar.py fotos
+      - name: Parado
+        if: always()
+        shell: bash
+        run: |
+          curl -sSfL -o antes.exe https://github.com/apud-editor/apud/releases/download/teste-651/Apud-Editor-instalador.exe
+          ./antes.exe //S
+          ls "$LOCALAPPDATA/Apud Editor"
+          node scripts/tmp-parado.mjs "$LOCALAPPDATA/Apud Editor/apud.exe" src-tauri/target/release/apud.exe
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: fotos, path: fotos, if-no-files-found: ignore }

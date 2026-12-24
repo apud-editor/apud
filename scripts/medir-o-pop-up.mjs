@@ -102,15 +102,15 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const navegador = await chromium.launch();
 let falhas = 0;
-const conferir = (oQue, certo, mais = "") => {
-  if (!certo) falhas++;
-  if (!certo || process.env.TUDO) console.log(`    ${certo ? "ok     " : "FALHOU "} ${oQue}${mais ? `  (${mais})` : ""}`);
-};
 const botao = (page, nome) => page.locator(".al-dentro").getByRole("button", { name: nome }).first();
 
 async function rodar({ direita, baixo, reduzido = false, tema = "claro" }) {
   const nome = `${baixo ? "baixo" : "alto"}-${direita ? "direita" : "esquerda"}${reduzido ? ", sem movimento" : ""}, ${tema}`;
-  console.log(`\n== ${nome}`);
+  const relato = [`\n== ${nome}`];
+  const conferir = (oQue, certo, mais = "") => {
+    if (!certo) falhas++;
+    if (!certo || process.env.TUDO) relato.push(`    ${certo ? "ok     " : "FALHOU "} ${oQue}${mais ? `  (${mais})` : ""}`);
+  };
   const contexto = await navegador.newContext({ viewport: JANELA, deviceScaleFactor: FOTOS ? 2 : 1, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await contexto.newPage();
   const erros = [];
@@ -146,7 +146,7 @@ async function rodar({ direita, baixo, reduzido = false, tema = "claro" }) {
     const tamanho = ({ r }) => `${(r[2] - r[0]).toFixed(1)}x${(r[3] - r[1]).toFixed(1)}`;
     const andou = q.findIndex((x) => tamanho(x) !== tamanho(antes));
     const parou = q.findLastIndex((x) => tamanho(x) !== tamanho(q.at(-1))) + 1;
-    console.log(`  ${qual}: ${tamanho(antes)} → ${tamanho(q.at(-1))}, começa no quadro ${andou + 1} (${q[andou]?.t.toFixed(0)} ms) e para aos ${q[parou]?.t.toFixed(0)} ms`);
+    relato.push(`  ${qual}: ${tamanho(antes)} → ${tamanho(q.at(-1))}, começa no quadro ${andou + 1} (${q[andou]?.t.toFixed(0)} ms) e para aos ${q[parou]?.t.toFixed(0)} ms`);
     conferir("o canto parado não sai do lugar", tortos.length === 0, JSON.stringify(tortos[0]?.r));
     const minimo = Math.min(antes.tinta, q.at(-1).tinta) * 0.45;
     conferir("nenhum quadro vazio", q.every((x) => x.tinta >= minimo), `${Math.min(...q.map((x) => x.tinta)).toFixed(1)}, com o mínimo de ${minimo.toFixed(1)}`);
@@ -224,11 +224,13 @@ async function rodar({ direita, baixo, reduzido = false, tema = "claro" }) {
   conferir("a resposta chegou: “Salvo, p. 31”, com “Desfazer”", (await letras()) === "Salvo, p. 31" && (await page.locator(".al-dentro").getByRole("button", { name: "Desfazer" }).count()) === 1, await letras());
   conferir("sem erros no console", erros.length === 0, erros[0]);
   await contexto.close();
+  console.log(relato.join("\n"));
 }
 
-for (const [direita, baixo] of [[true, true], [false, false], [true, false], [false, true]]) await rodar({ direita, baixo });
-await rodar({ direita: true, baixo: true, tema: "escuro" });
-await rodar({ direita: true, baixo: true, reduzido: true });
+// Dois arranjos por vez: mais do que isso disputa o processador e estraga a medida do tempo.
+const direitaBaixo = { direita: true, baixo: true };
+const arranjos = [direitaBaixo, { direita: false, baixo: false }, { direita: true, baixo: false }, { direita: false, baixo: true }, { ...direitaBaixo, tema: "escuro" }, { ...direitaBaixo, reduzido: true }];
+for (let i = 0; i < arranjos.length; i += 2) await Promise.all(arranjos.slice(i, i + 2).map(rodar));
 await navegador.close();
 console.log(falhas ? `\n✗ ${falhas} conferência(s) falharam.` : "\n✓ Tudo certo.");
 process.exit(falhas ? 1 : 0);

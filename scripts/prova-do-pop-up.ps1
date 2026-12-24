@@ -47,6 +47,8 @@ public static class Prova {
     });
     fio.SetApartmentState(ApartmentState.STA); fio.IsBackground = true; fio.Start(); pronto.WaitOne();
   }
+  // Em dois passos: uma mão de verdade nunca chega num salto só, e o pop-up não abre para um mouse que não andou.
+  static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(12); SetCursorPos(x, y); }
   static void Botao(bool aperta) { mouse_event(aperta ? 2u : 4u, 0, 0, 0, UIntPtr.Zero); }
   static void Clicar() { Botao(true); Thread.Sleep(15); Botao(false); }
 
@@ -88,7 +90,7 @@ public static class Prova {
     var p = acao.Split(' ');
     if (p[0] == "clicar") Clicar();
     else if (p[0] == "soltar") Botao(false);
-    else if (p[0] == "mouse") SetCursorPos(int.Parse(p[1]), int.Parse(p[2]));
+    else if (p[0] == "mouse") Levar(int.Parse(p[1]), int.Parse(p[2]));
     else if (p[0] == "tecla") leitor.Invoke(new Action(() => SendKeys.SendWait(p[1])));
   }
 
@@ -96,7 +98,7 @@ public static class Prova {
     var p = linha.Split(' ');
     switch (p[0]) {
       case "tela": return "[" + Screen.PrimaryScreen.Bounds.Width + "," + Screen.PrimaryScreen.Bounds.Height + "]";
-      case "mouse": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); return "1";
+      case "mouse": Levar(int.Parse(p[1]), int.Parse(p[2])); return "1";
       case "clicar": SetCursorPos(int.Parse(p[1]), int.Parse(p[2])); Thread.Sleep(int.Parse(p[3])); Clicar(); Thread.Sleep(120); return cliques.ToString();
       case "apertar": Botao(true); return "1";
       case "cliques": return cliques.ToString();
