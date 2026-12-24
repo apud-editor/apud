@@ -16,6 +16,8 @@ export const CURVA = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 /** Para o fim de um seletor: só as peças de verdade, e não as cópias que estão sumindo. */
 export const FORA_DA_COPIA = ":not([data-saindo], [data-saindo] *)";
 
+const comTudo = (el: HTMLElement) => [el, ...Array.from(el.querySelectorAll<HTMLElement>("*"))];
+
 /** Dá para animar agora? */
 export function podeAnimar(): boolean {
   return typeof Element.prototype.animate === "function" && !semMovimento() && !document.documentElement.hasAttribute("data-transicao");
@@ -32,8 +34,8 @@ export function animar(el: Element | null | undefined, quadros: Quadros, ms: num
 /** A cópia de um elemento, com o que o `cloneNode` não leva: o que está escrito nos campos e o que está desenhado. */
 export function copiar(el: HTMLElement): HTMLElement {
   const copia = el.cloneNode(true) as HTMLElement;
-  const deLa = [el, ...el.querySelectorAll<HTMLElement>("*")];
-  const daqui = [copia, ...copia.querySelectorAll<HTMLElement>("*")];
+  const deLa = comTudo(el);
+  const daqui = comTudo(copia);
   deLa.forEach((de, i) => {
     const para = daqui[i];
     for (const nome of ["id", "role", "name", "aria-modal", "data-area", "autofocus"]) para.removeAttribute(nome);
@@ -52,12 +54,12 @@ export function copiar(el: HTMLElement): HTMLElement {
 /** Onde cada parte estava rolada (a cópia nasce no começo). Ler antes de a cópia entrar na página; pôr depois. */
 function rolagens(el: HTMLElement): (copia: HTMLElement) => void {
   const roladas: [number, number, number][] = [];
-  [el, ...el.querySelectorAll<HTMLElement>("*")].forEach((e, i) => {
+  comTudo(el).forEach((e, i) => {
     if (e.scrollTop || e.scrollLeft) roladas.push([i, e.scrollTop, e.scrollLeft]);
   });
   return (copia) => {
     if (!roladas.length) return;
-    const partes = [copia, ...copia.querySelectorAll<HTMLElement>("*")];
+    const partes = comTudo(copia);
     for (const [i, alto, lado] of roladas) partes[i].scrollTo({ top: alto, left: lado, behavior: "instant" });
   };
 }

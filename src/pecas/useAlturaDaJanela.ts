@@ -72,7 +72,7 @@ export function useAlturaDaJanela(janela: RefObject<HTMLElement | null>, parada?
     // O que dá a altura dela: a faixa do título, o pé e o que está dentro do miolo. O miolo em si muda a cada quadro do movimento.
     const observador = new ResizeObserver(conferir);
     const observar = () => {
-      for (const parte of el.querySelectorAll(":scope > :not(.ap-janela__miolo), :scope > .ap-janela__miolo > *")) observador.observe(parte);
+      for (const parte of Array.from(el.querySelectorAll(":scope > :not(.ap-janela__miolo), :scope > .ap-janela__miolo > *"))) observador.observe(parte);
     };
     observar();
     const mudou = new MutationObserver(() => {
