@@ -189,10 +189,6 @@
   flex: none;
   width: 84px;
 }
-.citar-outra-obra {
-  display: flex;
-  align-self: flex-start;
-}
 .citar-texto-livre {
   display: flex;
   flex-direction: column;
@@ -226,8 +222,8 @@
   color: var(--texto);
   font-weight: 600;
 }
-/* O pé da janelinha da citação (R7u-2, enxuto na R8e): o "⋯" à esquerda e "Cancelar" e "Salvar" à direita, parados
-   embaixo; o que o "⋯" abre fica logo acima deles, dentro do pé, sempre à vista. */
+/* O pé da janelinha da citação (R7u-2, enxuto na R8e): parado embaixo, com o que o "⋯" abre, "Na norma" (R18c) e, na
+   última linha, o "⋯" e "Outra obra" à esquerda e "Cancelar" e "Salvar" à direita. */
 .citar-da-citacao__pe {
   display: flex;
   flex-direction: column;

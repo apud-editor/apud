@@ -195,6 +195,14 @@ describe("a janelinha da citação (R6i)", () => {
     expect(obras[1].localizador).toEqual({ tipo: "pagina", valor: "4" });
   });
 
+  it("“Na norma” e “Outra obra” ficam no pé, fora do miolo que rola (R18c)", async () => {
+    await m.desenhar(<Janelinha />);
+    const pe = doc().querySelector(".ap-janelinha__pe")!;
+    expect(pe.textContent).toContain("Na norma");
+    expect(pe.textContent).toContain("Outra obra");
+    expect(doc().querySelector(".ap-janelinha__corpo")!.textContent).not.toContain("Na norma");
+  });
+
   it("tirar uma de duas obras deixa a outra", async () => {
     const aoAplicar = vi.fn();
     await m.desenhar(<Janelinha citacao={{ tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "lima" }] }} aoAplicar={aoAplicar} />);

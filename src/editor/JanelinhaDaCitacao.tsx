@@ -387,7 +387,7 @@ export default function JanelinhaDaCitacao({
       titulo="Citação"
       apoio={maisDeUma ? `${linhas.length} obras` : undefined}
       aoRolar="escrever" ancora={ancoraDaPeca}
-      largura={420}
+      largura={480}
       aoFechar={fecharSemGravar}
       pe={
         escolhendo !== null ? undefined : (
@@ -412,6 +412,28 @@ export default function JanelinhaDaCitacao({
                 </Botao>
               )}
             </div>
+            <div className="citar-referencia citar-da-citacao__previa" aria-live="polite">
+              <span className="arroba-na-norma__rotulo">Na norma</span>
+              {montada ? (
+                <>
+                  <span className="citar-da-citacao__texto">
+                    <PedacosDaCitacao pedacos={chamadaComANota(montada, referenciaDaNota)} />
+                  </span>
+                  {montada.automatica && (
+                    <span className="citar-apoio">
+                      Automático: <PedacosDaCitacao pedacos={montada.automatica} />
+                    </span>
+                  )}
+                  {montada.avisos.map((a, i) => (
+                    <span key={i} className="citar-apoio">
+                      Atenção: {a.mensagem}
+                    </span>
+                  ))}
+                </>
+              ) : (
+                <span className="citar-apoio">Escolha a obra para ver como fica na norma.</span>
+              )}
+            </div>
             <div className="citar-da-citacao__botoes">
               <BotaoDeIcone
                 id={`${idDoMais}-botao`}
@@ -426,6 +448,11 @@ export default function JanelinhaDaCitacao({
                   setMaisAberto((a) => !a);
                 }}
               />
+              {acoes.includes("outra-obra") && (
+                <Botao variante="quieto" altura={28} icone="novo" onClick={() => setEscolhendo("nova")}>
+                  Outra obra
+                </Botao>
+              )}
               <span className="citar-da-citacao__vao" />
               <Botao altura={28} onClick={cancelar}>
                 Cancelar
@@ -563,38 +590,8 @@ export default function JanelinhaDaCitacao({
               })}
             </ul>
 
-            {acoes.includes("outra-obra") && (
-              <span className="citar-outra-obra">
-                <Botao variante="quieto" altura={28} icone="novo" onClick={() => setEscolhendo("nova")}>
-                  Outra obra
-                </Botao>
-              </span>
-            )}
-
             {forma !== null && <FormasDoAutor id="jc-formas" rotulo="Como entra no texto" citacao={citacaoAgora} obra={porId.get(obrasDaCitacao(citacaoAgora)[0]?.referencia ?? "")} atual={forma} previa={previa} aoEscolher={trocarForma} />}
 
-            <div className="citar-referencia citar-da-citacao__previa" aria-live="polite">
-              <span className="arroba-na-norma__rotulo">Na norma</span>
-              {montada ? (
-                <>
-                  <span className="citar-da-citacao__texto">
-                    <PedacosDaCitacao pedacos={chamadaComANota(montada, referenciaDaNota)} />
-                  </span>
-                  {montada.automatica && (
-                    <span className="citar-apoio">
-                      Automático: <PedacosDaCitacao pedacos={montada.automatica} />
-                    </span>
-                  )}
-                  {montada.avisos.map((a, i) => (
-                    <span key={i} className="citar-apoio">
-                      Atenção: {a.mensagem}
-                    </span>
-                  ))}
-                </>
-              ) : (
-                <span className="citar-apoio">Escolha a obra para ver como fica na norma.</span>
-              )}
-            </div>
           </>
         )}
       </div>
