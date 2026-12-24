@@ -17,7 +17,7 @@ const diz = (b: BlocoDaAnotacao): string => {
 };
 const daObra = (c: Computador, titulo: string) => paginaDaObra(c.anotacoes.atual()!, obraNaBiblioteca(c, titulo)!.codigo);
 const doTcc = (c: Computador) => [...c.anotacoes.atual()!.values()].find((p) => p.dono.tipo === "trabalho");
-const nada = { ok: true, entrou: { paginas: 0, anotacoes: 0, obras: 0, etiquetas: 0, deFora: [] }, desfazer: null };
+const nada = { ok: true, paginas: [], entrou: { paginas: 0, anotacoes: 0, obras: 0, etiquetas: 0, deFora: [] }, desfazer: null };
 
 /** Uma obra com página, um trecho dela num trabalho, uma obra só com etiqueta e uma página sem obra. */
 async function comAnotacoes(marca: string): Promise<Computador> {

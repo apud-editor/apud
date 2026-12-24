@@ -3,7 +3,7 @@ import { trocarComTransicao } from "../tema/transicao";
 import { armazenamento, arquivosDeFora } from "../arquivos/armazenamento";
 import type { Trabalho } from "../arquivos/formato";
 import { criarOTrabalho } from "./comecar/criar-o-trabalho";
-import JanelaNovoTrabalho from "./comecar/JanelaNovoTrabalho";
+import JanelaNovoTrabalho, { type ComecoDoTrabalho } from "./comecar/JanelaNovoTrabalho";
 import JanelaDeImportarArquivo from "./comecar/JanelaDeImportarArquivo";
 import { separarAEscolha } from "../trazer/texto/abrir";
 import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
@@ -52,7 +52,7 @@ interface Props {
 
 export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial, arquivoDeForaInicial, trabalhoDeOndeVeio, bibliotecaVoltarA, paginaInicial }: Props) {
   // A janela "Novo trabalho" aberta (R6g), com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
-  const [novoTrabalho, setNovoTrabalho] = useState<{ modelo?: ModeloResolvido } | null>(null);
+  const [novoTrabalho, setNovoTrabalho] = useState<{ modelo?: ModeloResolvido; comeco?: ComecoDoTrabalho } | null>(null);
   // O que a pessoa escolheu em "Importar…" (16a; R3e): o texto e, se escolheu, as imagens e o .bib que vão com ele.
   const [arquivoDeFora, setArquivoDeFora] = useState<{ principal: File; apoio: File[] } | null>(arquivoDeForaInicial ?? null);
   const [sobre, setSobre] = useState(false);
@@ -164,11 +164,12 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
               aoVerNaBiblioteca={(obra, nome) => irPara("biblioteca", { obra: { obra, nome } })}
               aoVerAEtiqueta={(etiqueta) => irPara("biblioteca", { etiqueta })}
               aoTerPagina={setComPagina}
+              aoCriarFichamento={(comeco) => setNovoTrabalho({ comeco })}
             />
           ) : (
             <TelaTrabalhos key={inicio} aoAbrir={aoAbrir} aoNovoTrabalho={() => setNovoTrabalho({})} aoImportar={escolherArquivoDeFora} aoAbrirAnotacoes={(arquivo) => irPara("anotacoes", { pagina: { tipo: "trabalho", arquivo } })} trabalhoDeOndeVeio={inicio === 0 ? trabalhoDeOndeVeio : undefined} />
           )}
-          {novoTrabalho && <JanelaNovoTrabalho modeloInicial={novoTrabalho.modelo} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setNovoTrabalho(null)} />}
+          {novoTrabalho && <JanelaNovoTrabalho modeloInicial={novoTrabalho.modelo} {...(novoTrabalho.comeco ? { comeco: novoTrabalho.comeco } : {})} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setNovoTrabalho(null)} />}
           {arquivoDeFora && <JanelaDeImportarArquivo arquivo={arquivoDeFora.principal} apoio={arquivoDeFora.apoio} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setArquivoDeFora(null)} />}
         </div>
       </main>

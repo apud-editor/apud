@@ -25,6 +25,8 @@ export type Importacao =
       entrou: OQueEntrou;
       /** Tira o que entrou, e só isso. Nulo se não havia nada novo. Devolve o motivo, se o disco não aceitou. */
       desfazer: (() => Promise<string | null>) | null;
+      /** As páginas que receberam alguma coisa, na ordem em que chegaram (só de "Importar…" com Markdown). */
+      paginas: string[];
     }
   | { ok: false; erro: string };
 
@@ -53,7 +55,7 @@ export async function porQueNaoImportar({ biblioteca, anotacoes }: Lojas): Promi
 async function entrar<T>(
   lojas: Lojas,
   nasObras: (b: Biblioteca) => { biblioteca: Biblioteca; valor: T },
-  nasPaginas: (ha: OQueHa, ao: Required<AoMudar>, b: Biblioteca, valor: T) => { anotacoes: Anotacoes; etiquetas: Etiquetas; deFora: string[] },
+  nasPaginas: (ha: OQueHa, ao: Required<AoMudar>, b: Biblioteca, valor: T) => { anotacoes: Anotacoes; etiquetas: Etiquetas; deFora: string[]; receberam?: string[] },
 ): Promise<Importacao> {
   const { biblioteca, anotacoes } = lojas;
   const porQue = await porQueNaoImportar(lojas);
@@ -105,7 +107,7 @@ async function entrar<T>(
     await desfazer();
     return { ok: false, erro: `Nada entrou: ${erro}.` };
   }
-  return { ok: true, entrou: { ...oQueEntrou(antes, depois), deFora: paginas.depois.deFora }, desfazer: mudou ? desfazer : null };
+  return { ok: true, entrou: { ...oQueEntrou(antes, depois), deFora: paginas.depois.deFora }, paginas: paginas.depois.receberam ?? [], desfazer: mudou ? desfazer : null };
 }
 
 /** O "Exportar tudo…" de outro computador. `trabalhos`: os da pasta daqui. */
@@ -128,6 +130,7 @@ export const importarPaginas = (lojas: Lojas, escolhidas: ReadonlyArray<{ pagina
       const obras = obrasPeloTitulo(b);
       const codigo = () => novoCodigo("a");
       const deFora: string[] = [];
+      const receberam = new Set<string>();
       let anotacoes = ha.anotacoes;
       for (const { pagina, destino } of escolhidas) {
         const daObra = destino.tipo === "obra" ? destino.obra : null;
@@ -148,8 +151,15 @@ export const importarPaginas = (lojas: Lojas, escolhidas: ReadonlyArray<{ pagina
           return { ...bloco, codigo: codigo() };
         });
         const dono: DonoDaPagina = destino.tipo === "ninguem" ? { tipo: "ninguem", titulo: pagina.titulo } : destino.tipo === "obra" ? { tipo: "obra", obra: destino.obra } : destino.dono;
-        anotacoes = existe ? comBlocos(anotacoes, existe.codigo, entrarNoFim(existe.blocos, novos, codigo), ao) : comPaginaNova(anotacoes, dono, novos, ao).anotacoes;
+        if (existe) {
+          anotacoes = comBlocos(anotacoes, existe.codigo, entrarNoFim(existe.blocos, novos, codigo), ao);
+          receberam.add(existe.codigo);
+        } else {
+          const nova = comPaginaNova(anotacoes, dono, novos, ao);
+          anotacoes = nova.anotacoes;
+          receberam.add(nova.pagina.codigo);
+        }
       }
-      return { anotacoes, etiquetas: ha.etiquetas, deFora };
+      return { anotacoes, etiquetas: ha.etiquetas, deFora, receberam: [...receberam] };
     },
   );

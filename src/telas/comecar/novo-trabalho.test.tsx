@@ -195,6 +195,20 @@ describe("a janela Novo trabalho", () => {
     expect(campo("cm-titulo").value).toBe("");
   });
 
+  it("“Criar fichamento…” (R15f): o tipo e o título já escritos, o que ele traz, e o tipo e o modelo lembrados ficam", async () => {
+    const armazem = armazemVazio();
+    armazem.setItem(CHAVE_DO_NOVO_TRABALHO, JSON.stringify({ tipo: "artigo", modelo: modeloEmbutido("APA").identificacao.id, autores: ["Ana Silva"] }));
+    const comeco = { tipo: "fichamento" as const, titulo: "Fichamento: Ética", completar: (t: Trabalho): Trabalho => ({ ...t, nome: `${t.nome} (com as anotações)` }) };
+    const { criados } = await abrir({ armazem, comeco });
+    expect([campo("cm-tipo").value, campo("cm-titulo").value]).toEqual(["Fichamento", "Fichamento: Ética"]);
+    await escrever(autores()[0], "Bruno Costa");
+    await m.clicar(botao("Criar")!);
+    expect(criados).toHaveLength(1);
+    expect(criados[0].nome).toBe("Fichamento: Ética (com as anotações)");
+    expect(criados[0].documento.dados.tipo).toBe("fichamento");
+    expect(lerLembrancaDoNovoTrabalho(armazem)).toMatchObject({ tipo: "artigo", modelo: modeloEmbutido("APA").identificacao.id, autores: ["Bruno Costa"] });
+  });
+
   it("o modelo que veio da galeria (“Usar este modelo”) vale mais que o lembrado", async () => {
     const armazem = armazemVazio();
     armazem.setItem(CHAVE_DO_NOVO_TRABALHO, JSON.stringify({ modelo: "abnt" }));

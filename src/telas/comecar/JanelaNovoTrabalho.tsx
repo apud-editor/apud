@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Trabalho } from "../../arquivos/formato";
-import type { DadosDoTrabalho } from "../../documento/modelo";
+import type { DadosDoTrabalho, TipoDeTrabalho } from "../../documento/modelo";
 import { modeloEmbutido } from "../../modelos/embutidos";
 import type { ModeloResolvido } from "../../modelos/tipos";
 import { Botao } from "../../pecas/Botao";
@@ -21,17 +21,26 @@ interface Props {
   aoCancelar: () => void;
   /** O modelo já escolhido (o "Usar este modelo" da galeria, 4b-1): vale mais que o lembrado. */
   modeloInicial?: ModeloResolvido;
+  /** Um trabalho que nasce de outra coisa ("Criar fichamento…", R15f). A escolha do tipo e do modelo, aqui, não é a que fica lembrada. */
+  comeco?: ComecoDoTrabalho;
   /** Onde as lembranças ficam (os testes trocam). */
   armazem?: Armazem | null;
 }
 
-export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial, armazem }: Props) {
+export interface ComecoDoTrabalho {
+  tipo: TipoDeTrabalho;
+  titulo: string;
+  /** Põe no trabalho novo o que ele já traz. */
+  completar: (trabalho: Trabalho) => Trabalho;
+}
+
+export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial, comeco, armazem }: Props) {
   const modelos = useModelos();
   const abnt = useMemo(() => modeloEmbutido("ABNT"), []);
   const lembrado = useMemo(() => lerLembrancaDoNovoTrabalho(armazem), [armazem]);
   const achar = (id: string | undefined, lista: ModeloResolvido[]) => (id ? lista.find((m) => m.identificacao.id === id) : undefined);
 
-  const [respostas, setRespostas] = useState<RespostasDoComeco>(() => ({ titulo: "", tipo: lembrado.tipo ?? "semTipo", autores: lembrado.autores ?? [""], idioma: lembrado.idioma ?? "pt-BR" }));
+  const [respostas, setRespostas] = useState<RespostasDoComeco>(() => ({ titulo: comeco?.titulo ?? "", tipo: comeco?.tipo ?? lembrado.tipo ?? "semTipo", autores: lembrado.autores ?? [""], idioma: lembrado.idioma ?? "pt-BR" }));
   const [modelo, setModelo] = useState<ModeloResolvido>(() => modeloInicial ?? achar(lembrado.modelo, modelos?.doApud ?? []) ?? abnt);
   // O modelo lembrado pode ser um da pessoa, que só aparece depois de a pasta ser lida: vale se a pessoa ainda não escolheu.
   const escolheuOModelo = useRef(!!modeloInicial);
@@ -57,8 +66,10 @@ export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial,
     criando.current = true;
     try {
       const dados: DadosDoTrabalho = { tipo: respostas.tipo, idioma: respostas.idioma, titulo: respostas.titulo, autores: respostas.autores, ano: anoDeHoje() };
-      const trabalho = trabalhoNovo({ dados, resumo: null }, modelo);
-      gravarLembrancaDoNovoTrabalho({ tipo: respostas.tipo, autores: respostas.autores.map((a) => a.trim()).filter(Boolean), modelo: modelo.identificacao.id, idioma: respostas.idioma }, armazem);
+      const novo = trabalhoNovo({ dados, resumo: null }, modelo);
+      const trabalho = comeco ? comeco.completar(novo) : novo;
+      const { tipo, modelo: modeloLembrado } = comeco ? lembrado : { tipo: respostas.tipo, modelo: modelo.identificacao.id };
+      gravarLembrancaDoNovoTrabalho({ ...(tipo ? { tipo } : {}), autores: respostas.autores.map((a) => a.trim()).filter(Boolean), ...(modeloLembrado ? { modelo: modeloLembrado } : {}), idioma: respostas.idioma }, armazem);
       aoCriar(trabalho);
     } catch (e) {
       criando.current = false;

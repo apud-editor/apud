@@ -286,7 +286,7 @@ export async function umNoOutro(semente: number) {
   // De novo: nada.
   const depois = structuredClone(comoEsta(b));
   const outra = await importar(b, texto);
-  expect(outra).toEqual({ ok: true, entrou: { paginas: 0, anotacoes: 0, obras: 0, etiquetas: 0, deFora: [] }, desfazer: null });
+  expect(outra).toEqual({ ok: true, paginas: [], entrou: { paginas: 0, anotacoes: 0, obras: 0, etiquetas: 0, deFora: [] }, desfazer: null });
   expect(comoEsta(b)).toEqual(depois);
 
   // Abrir de novo dá o mesmo.

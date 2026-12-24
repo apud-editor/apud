@@ -59,7 +59,7 @@ export function blocoVazio(b: BlocoDaAnotacao): boolean {
 }
 
 /** Um bloco com algo escrito, que não é a divisória. */
-const comAlgo = (b: BlocoDaAnotacao) => b.tipo !== "divisoria" && !blocoVazio(b);
+export const comAlgo = (b: BlocoDaAnotacao) => b.tipo !== "divisoria" && !blocoVazio(b);
 
 // ---- as obras --------------------------------------------------------------------------------------------------------
 

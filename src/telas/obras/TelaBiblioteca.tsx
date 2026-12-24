@@ -106,6 +106,14 @@ export const estiloDaBiblioteca = (() => {
   return () => (guardado ??= estiloDoFormulario(umaVez(() => normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos()))));
 })();
 
+/** A norma do trabalho mexido por último, para mostrar uma referência fora de um trabalho (R15g; "Exportar em Word…", R15f). */
+export function estiloDoUltimoTrabalho(trabalhos: ReadonlyArray<Pick<TrabalhoDaPasta, "modelo" | "ajustes" | "idioma"> & { modificado?: number }> | null): EstiloDoFormulario {
+  const ultimo = trabalhos?.filter((t) => t.modelo).sort((a, b) => (b.modificado ?? 0) - (a.modificado ?? 0))[0];
+  if (!ultimo?.modelo) return estiloDaBiblioteca();
+  const { modelo, ajustes, idioma } = ultimo;
+  return estiloDoFormulario(umaVez(() => normaDoTrabalho(modelo, estilosEmbutidos(), ajustes?.[modelo.identificacao.nome] ?? {}, idioma)));
+}
+
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
 
 /** A busca é de endereço (DOI, ISBN, URL)? Então ela também pode buscar a obra fora (Nova obra). */
@@ -192,13 +200,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
   const nomes = useMemo(() => new Map(todas.map((o) => [o.codigo, chamar(obraDaAnotacao(o))])), [todas, chamar]);
 
   // Uma norma só na tela: a do trabalho mexido por último; enquanto os trabalhos são lidos, os pontos esperam.
-  const ultimo = useMemo(() => trabalhos?.filter((t) => t.modelo).sort((a, b) => (b.modificado ?? 0) - (a.modificado ?? 0))[0], [trabalhos]);
-  const estiloDaNorma = useMemo(() => {
-    if (estiloDeFora) return estiloDeFora;
-    if (!ultimo?.modelo) return estiloDaBiblioteca();
-    const { modelo, ajustes, idioma } = ultimo;
-    return estiloDoFormulario(umaVez(() => normaDoTrabalho(modelo, estilosEmbutidos(), ajustes?.[modelo.identificacao.nome] ?? {}, idioma)));
-  }, [estiloDeFora, ultimo]);
+  const estiloDaNorma = useMemo(() => estiloDeFora ?? estiloDoUltimoTrabalho(trabalhos), [estiloDeFora, trabalhos]);
   // "Faltam dados" (R4b-3): a mesma conta da gaveta.
   const faltam = useFaltam(referencias, leitura.tipo === "lendo" ? undefined : estiloDaNorma);
 

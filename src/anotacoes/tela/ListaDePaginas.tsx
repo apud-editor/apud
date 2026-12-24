@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
 import Icone from "../../pecas/Icone";
-import { Menu } from "../../pecas/Menu";
+import { BotaoDeMenu, Menu } from "../../pecas/Menu";
+import { nadaParaExportar } from "../arquivo-de-tudo";
 import type { DonoDaPagina } from "../modelo";
 import type { DadosDasAnotacoes } from "./dados";
 import { gruposDaLista, linhasDosGrupos, obrasSemPagina, trabalhosDoFiltro, type Alvo, type LinhaDaLista } from "./lista";
@@ -27,9 +28,11 @@ interface Props {
   aoAbrir: (alvo: Alvo) => void;
   aoNovaPagina: (dono: DonoDaPagina) => void;
   aoNovaObra: () => void;
+  aoImportar: () => void;
+  aoExportarTudo: () => void;
 }
 
-export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, aoFiltrar, aoVerAEtiqueta, aoAbrir, aoNovaPagina, aoNovaObra }: Props) {
+export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, aoFiltrar, aoVerAEtiqueta, aoAbrir, aoNovaPagina, aoNovaObra, aoImportar, aoExportarTudo }: Props) {
   const [vez, setVez] = useState<string | null>(null);
   const [filtrando, setFiltrando] = useState(false);
   const botaoDoFiltro = useRef<HTMLButtonElement>(null);
@@ -86,6 +89,21 @@ export function ListaDePaginas({ dados, aberta, nova, busca, aoBuscar, filtro, a
             <BotaoDeIcone ref={botaoDoFiltro} nome="Filtrar" icone="filtrar" aria-haspopup="menu" aria-expanded={filtrando} ligado={filtrando || filtro !== null} onClick={() => setFiltrando((f) => !f)} />
           ) : null}
           {filtrando ? <Menu rotulo="Filtrar" itens={itensDoFiltro(dados, asEtiquetas, filtro, aoFiltrar)} ancora={botaoDoFiltro} largura={280} alturaMaxima={420} aoFechar={() => setFiltrando(false)} /> : null}
+          <BotaoDeMenu
+            nome="Mais opções das anotações"
+            largura={240}
+            itens={() => [
+              { tipo: "item", id: "importar", rotulo: "Importar…", icone: "importar", aoEscolher: aoImportar },
+              {
+                tipo: "item",
+                id: "exportar",
+                rotulo: "Exportar tudo…",
+                icone: "exportar",
+                ...(nadaParaExportar(dados.anotacoes, asEtiquetas?.tipo === "pronta" ? asEtiquetas.etiquetas : null) ? { desativado: true, dica: "Ainda não há anotações para exportar" } : {}),
+                aoEscolher: aoExportarTudo,
+              },
+            ]}
+          />
         </div>
         {filtro !== null ? (
           <button type="button" className="an-lista__filtro" data-dica="Tirar o filtro" aria-label={`Tirar o filtro ${nomeDoFiltro}`} onClick={() => aoFiltrar(null)}>
