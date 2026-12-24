@@ -152,6 +152,11 @@ export interface GuardaDaBiblioteca {
    * Sem a função (a prévia no navegador), nunca.
    */
   noLugarDeAntes?(): Promise<boolean>;
+  /**
+   * Uma cópia do arquivo como está, nas cópias de segurança, antes de uma importação das anotações pôr obras nele (R15f).
+   * `dia`: a data no relógio da pessoa, para o nome. Sem a função (a prévia no navegador), não há onde guardar.
+   */
+  copiar?(dia: string): Promise<void>;
 }
 
 /**
@@ -328,6 +333,7 @@ const bibliotecaNoPrograma: GuardaDaBiblioteca = {
   salvar: (conteudo) => chamar("salvar_biblioteca", { conteudo }),
   guardarEstragada: () => chamar<string>("guardar_biblioteca_estragada"),
   noLugarDeAntes: () => chamar<boolean>("biblioteca_no_lugar_de_antes"),
+  copiar: (dia) => chamar("copiar_biblioteca", { dia }),
 };
 
 /** A biblioteca na prévia do navegador (5e): uma chave que não começa com a dos trabalhos nem a dos modelos. */
@@ -762,6 +768,8 @@ export interface LoteDeAnotacoes {
   gravar: Array<{ arquivo: string; conteudo: string; versaoDeAntes?: number }>;
   /** As páginas que saem da pasta, com uma cópia. */
   tirar: string[];
+  /** Uma importação (R15f): antes de mudar, cada arquivo ganha uma cópia de como está, mesmo se hoje já houver uma. */
+  copiar?: boolean;
 }
 
 export interface GuardaDasAnotacoes {
@@ -777,7 +785,7 @@ const anotacoesNoPrograma: GuardaDasAnotacoes = {
     chamar<Array<{ arquivo: string; conteudo: string | null; erro: string | null }>>("ler_anotacoes").then((l) =>
       l.map((a) => ({ arquivo: a.arquivo, ...(a.conteudo !== null ? { conteudo: a.conteudo } : {}), ...(a.erro !== null ? { erro: a.erro } : {}) })),
     ),
-  gravar: ({ dia, gravar, tirar }) => chamar("gravar_anotacoes", { dia, gravar, tirar }),
+  gravar: ({ dia, gravar, tirar, copiar = false }) => chamar("gravar_anotacoes", { dia, gravar, tirar, copiar }),
   mandarParaALixeira: (arquivo, dia) => chamar("apagar_anotacoes", { arquivo, dia }),
 };
 

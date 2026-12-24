@@ -54,6 +54,8 @@ export interface LojaDaBiblioteca {
   gravarAoSair(): Promise<string | null>;
   /** O erro da última gravação, se ela falhou. */
   erroAoGravar(): string | null;
+  /** Grava o que falta e deixa uma cópia do arquivo como está nas cópias de segurança (R15f). Lança o motivo, se não deu. */
+  guardarCopia(dia: string): Promise<void>;
   /**
    * Avisa a cada mudança da biblioteca e quando uma gravação falha ou volta a
    * dar certo (para as telas). Devolve como parar de ouvir.
@@ -141,6 +143,10 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
       return erro;
     },
     erroAoGravar: () => erro,
+    async guardarCopia(dia) {
+      await fila;
+      await guarda.copiar?.(dia);
+    },
     ouvir(f) {
       ouvintes.add(f);
       return () => ouvintes.delete(f);
