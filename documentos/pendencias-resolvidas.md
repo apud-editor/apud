@@ -929,3 +929,6 @@ Desde esta data, a conferência no Windows é do Claude (decisão do Francisco: 
 
 ## Resolvida na R17b (24/12/2026)
 - **O Ctrl+Z do editor dos trabalhos podia ter o mesmo defeito que o das anotações tinha** (o item 23 da lista; achado na R15c): tinha. O conserto das anotações agora vale para os dois editores (`src/editor/historico-firme.ts`), com um teste ao acaso em `src/telas/titulo-no-comeco-do-texto.test.ts`.
+
+## Conferida no computador do Francisco (24/12/2026)
+- **O Word e o corretor (R18a)** (o item 88 de "A conferir no Windows"): conferida a pedido dele, na versão 0.1.693, com um trabalho de teste. Na versão sem identificação, o Word não mostra o nome do autor (em Arquivo › Informações, o campo Autor diz "Apud Editor", o nome do programa). Com o programa reaberto, um clique no texto marca os erros que já estavam escritos. Passaram também a rolagem com F1 e Esc e o campo de autor vazio com sugestões. Os dois defeitos pequenos achados ali estão em `documentos/pendencias.md`, no grupo da etapa 18.
