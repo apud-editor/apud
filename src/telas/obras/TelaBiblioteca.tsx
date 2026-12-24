@@ -716,7 +716,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
               </p>
             ) : null}
             {todas.length === 0 ? (
-              <Vazio titulo="Nenhuma obra ainda" nivel={2}>
+              <Vazio titulo="Nenhuma obra ainda">
                 <Botao altura={36} icone="importar" onClick={() => void importar()}>
                   Importar…
                 </Botao>

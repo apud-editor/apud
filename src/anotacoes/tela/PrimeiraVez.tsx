@@ -60,6 +60,10 @@ export function PrimeiraVez({ dados, aoAbrir, aoNovaObra, aoAnotarLendo, aoImpor
   const obras = useObrasDosCartoes(dados, ler);
   return (
     <div className="an-primeira">
+      {/* R18c: o título da aba no lugar de sempre, como em Trabalhos e Biblioteca. */}
+      <div className="tt-cabeca an-primeira__cabeca">
+        <h1 className="tt-cabeca__titulo">Anotações</h1>
+      </div>
       <Vazio titulo="Nenhuma anotação ainda">
         <Botao altura={36} icone="importar" onClick={aoImportar}>
           Importar…
