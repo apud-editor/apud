@@ -222,10 +222,16 @@ async function prova() {
   await olhar("crescer-com-o-mouse", ["mouse", p.x + 40, p.y + 18], { vazio: 0 });
   await olhar("encolher-ao-sair", ["mouse", 100, 100], { ms: 1100, vazio: 0 });
 
+  await popUp(`(() => { window.__mouse = []; for (const t of ["pointerdown", "pointerup", "pointercancel", "pointerover", "pointerout", "pointerleave", "lostpointercapture"]) addEventListener(t, (e) => window.__mouse.push([t, Math.round(performance.now()), e.screenX, e.screenY, String(e.target.className?.baseVal ?? e.target.className ?? e.target.nodeName).slice(0, 24), e.relatedTarget === null ? "fora" : ""]), true); return 1; })()`);
   // Arrastar pelos quatro cantos: ao soltar, nada se mexe; e em cada um ele cresce para dentro.
   for (const [canto, fx, fy] of [["alto-esquerda", 0.1, 0.15], ["alto-direita", 0.9, 0.15], ["baixo-esquerda", 0.1, 0.9], ["baixo-direita", 0.9, 0.85]]) {
     for (const aberto of [true, false]) {
       const de = await caixa();
+      if (!aberto) {
+        // Se não encolheu, o que se arrasta não é a pastilha: o que o mouse fez diz por quê.
+        const pastilha = await popUp(`!!document.querySelector(".al-pastilha")`);
+        conferir("longe do mouse, ele encolheu", pastilha, pastilha ? "" : `${JSON.stringify(await caixa())} ${JSON.stringify(await pedir("janela"))} ${JSON.stringify(await popUp("[Math.round(performance.now()), ...window.__mouse.slice(-24)]"))}`);
+      }
       if (aberto) {
         await pedir("mouse", de.x + 60, de.y + 16);
         await espera(700);
@@ -244,6 +250,10 @@ async function prova() {
         await espera(16);
       }
       await espera(250);
+      if (!aberto) {
+        const pastilha = await popUp(`!!document.querySelector(".al-pastilha")`);
+        conferir("arrastada, continua pastilha", pastilha, pastilha ? "" : `${JSON.stringify(await caixa())} ${JSON.stringify(await pedir("janela"))} ${JSON.stringify(await popUp("[Math.round(performance.now()), ...window.__mouse.slice(-24)]"))}`);
+      }
       const quadros = await olhar(`arrastar-${canto}-${aberto ? "aberto" : "pastilha"}`, ["soltar"], { canto: "", muda: false, vazio: 0, ms: 500 });
       conferir("ao soltar, nenhum lado se mexe", quadros.every((q) => q.slice(1, 5).every((v, i) => Math.abs(v - quadros[0][i + 1]) <= 1)), JSON.stringify([quadros[0], quadros.at(-1)]));
       await pedir("mouse", 960, 540);
