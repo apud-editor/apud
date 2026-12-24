@@ -369,11 +369,17 @@ impl Anotacoes {
 /// (2026-12-23).apudbiblioteca", com as mesmas regras das cópias das páginas. Sem o arquivo, não há o que copiar.
 pub fn copiar_a_biblioteca(caminho: &Path, copias: &Path, dia: &str) -> Result<(), String> {
     dia_valido(dia)?;
-    let (Some(pasta), Some(nome)) = (caminho.parent(), caminho.file_name().and_then(|n| n.to_str())) else { return Err("a biblioteca está num lugar que o programa não conhece".to_string()) };
     match ler_se_existe(caminho)? {
-        Some(bytes) => Anotacoes::em(pasta, copias).guardar_copia(nome, dia, &bytes, true),
+        Some(bytes) => guardar_nas_copias_da_biblioteca(caminho, copias, dia, &bytes),
         None => Ok(()),
     }
+}
+
+/// Uma biblioteca inteira, que pode não ser a do disco, nas cópias (R17a): as mesmas regras.
+pub(crate) fn guardar_nas_copias_da_biblioteca(caminho: &Path, copias: &Path, dia: &str, bytes: &[u8]) -> Result<(), String> {
+    dia_valido(dia)?;
+    let (Some(pasta), Some(nome)) = (caminho.parent(), caminho.file_name().and_then(|n| n.to_str())) else { return Err("a biblioteca está num lugar que o programa não conhece".to_string()) };
+    Anotacoes::em(pasta, copias).guardar_copia(nome, dia, bytes, true)
 }
 
 struct Copia {

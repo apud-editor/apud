@@ -19,13 +19,16 @@ type AntesDeSair = () => Promise<string | null>;
 
 let atual: AntesDeSair | null = null;
 let avisar: ((mensagem: string) => void) | null = null;
-/** Quando a pessoa foi avisada (ms), ou nulo. O segundo clique em fechar só vale perto do aviso: horas depois, é outro fechar. */
-let avisouEm: number | null = null;
+/**
+ * De que a pessoa foi avisada, e quando (ms). O segundo clique em fechar só vale perto do aviso (horas depois, é outro fechar) e
+ * para o que ele disse: um motivo novo é avisado também.
+ */
+let avisou: { em: number; de: readonly string[] } | null = null;
 export const VALE_O_AVISO_POR = 60_000;
 
 export function registrarAntesDeSair(f: AntesDeSair): () => void {
   atual = f;
-  avisouEm = null;
+  avisou = null;
   return () => {
     if (atual === f) atual = null;
   };
@@ -95,12 +98,15 @@ export async function podeFechar(loja: LojaDaBiblioteca = bibliotecaDaPessoa, ap
   const { trabalho, biblioteca, anotacoes } = await gravarTudo(loja, apagando, dasAnotacoes);
   const naoGravou = !!(biblioteca || trabalho || anotacoes);
   const perderia = oQueSePerderia();
-  if (!naoGravou && !perderia) return true;
-  if (avisouEm !== null && agora - avisouEm < VALE_O_AVISO_POR) return true;
-  if (naoGravou && avisar) avisar(avisoAoFechar(trabalho, biblioteca, anotacoes));
-  else if (perderia) mostrarOAviso({ texto: `${perderia.charAt(0).toUpperCase()}${perderia.slice(1)}. Para sair mesmo assim, feche a janela de novo.`, erro: true });
+  const motivos = [trabalho && "trabalho", biblioteca && "biblioteca", anotacoes && "anotacoes", perderia].filter((m) => m !== null);
+  if (!motivos.length) return true;
+  const { em, de } = avisou ?? { em: -Infinity, de: [] };
+  if (agora - em < VALE_O_AVISO_POR && motivos.every((m) => de.includes(m))) return true;
+  const oQueFalta = perderia && `${perderia.charAt(0).toUpperCase()}${perderia.slice(1)}. `;
+  if (naoGravou && avisar) avisar(`${oQueFalta ?? ""}${avisoAoFechar(trabalho, biblioteca, anotacoes)}`);
+  else if (oQueFalta) mostrarOAviso({ texto: `${oQueFalta}Para sair mesmo assim, feche a janela de novo.`, erro: true });
   else return true;
-  avisouEm = agora;
+  avisou = { em: agora, de: motivos };
   return false;
 }
 

@@ -37,9 +37,13 @@ const base = (arquivo: string): string => semOFim(partesDoArquivo(arquivo).nome)
 
 let fila: Promise<unknown> = Promise.resolve();
 let naFila = 0;
+let trocas = 0;
+/** Quantas trocas de nome já foram pedidas: quem leu um arquivo antes de outra não sabe mais de quem ele é. */
+export const trocasPedidas = (): number => trocas;
 
 function emFila<T>(p: PecasDeRenomear, f: () => Promise<T>): Promise<T> {
   naFila++;
+  trocas++;
   const vez = fila.then(async () => {
     await semNadaAbrindo();
     return f();
@@ -104,7 +108,7 @@ function noDisco(arquivo: string, p: PecasDeRenomear): QuemRenomeia {
   let atual = arquivo;
   let preparado = false;
   const ler = async (): Promise<Trabalho> => {
-    const r = lerArquivoSemDerrubar(await p.armazenamento.ler(atual));
+    const r = lerArquivoSemDerrubar(await p.armazenamento.ler(atual, true));
     if (!r.ok) throw new Error(r.erro);
     if (r.versaoDoArquivo < VERSAO_DO_ARQUIVO && !preparado) await p.armazenamento.guardarCopia(atual, r.versaoDoArquivo);
     preparado = true;

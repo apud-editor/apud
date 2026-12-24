@@ -499,7 +499,9 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
 
   /** Os trabalhos da pasta que esperam o aviso sair para ir à Lixeira vão agora (R17a): depois, o caminho deles seria outro. */
   const mandarOsApagadosDaPasta = async (pasta: string) => {
-    for (const a of [...apagarDepois.escondidos()]) if (partesDoArquivo(a).pasta === pasta) await apagarDepois.mandarJa(a);
+    const naoForam: { arquivo: string; erro: string }[] = [];
+    for (const a of [...apagarDepois.escondidos()]) if (partesDoArquivo(a).pasta === pasta) naoForam.push(...(await apagarDepois.mandarJa(a)));
+    if (naoForam.length) avisar({ texto: `Não consegui mandar ${naoForam[0].arquivo} para a Lixeira: ${naoForam[0].erro}.`, erro: true });
   };
 
   const renomearPasta = async (pasta: string, nome: string) => {

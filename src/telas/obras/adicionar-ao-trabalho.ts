@@ -18,7 +18,7 @@ export interface Adicionadas {
 }
 
 export async function adicionarAoTrabalho(guarda: Guarda, arquivo: string, obras: readonly ObraDaBiblioteca[], novoId?: (existentes: string[]) => string): Promise<Adicionadas> {
-  const r = lerArquivoSemDerrubar(await guarda.ler(arquivo));
+  const r = lerArquivoSemDerrubar(await guarda.ler(arquivo, true));
   if (!r.ok) throw new Error(r.erro);
   const t = r.trabalho;
   const entram = paraOTrabalhoDasTrazidas(obras, t.documento.referencias, novoId);

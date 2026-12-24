@@ -16,7 +16,7 @@ type Guarda = Pick<Armazenamento, "ler" | "salvar" | "guardarCopia">;
 
 /** O trabalho e, se o arquivo é de uma versão antiga, qual: gravá-lo o converte, e uma cópia dele vai antes (R17a). */
 async function lerOTrabalho(guarda: Guarda, arquivo: string): Promise<{ trabalho: Trabalho; daVersao?: number }> {
-  const r = lerArquivoSemDerrubar(await guarda.ler(arquivo));
+  const r = lerArquivoSemDerrubar(await guarda.ler(arquivo, true));
   if (!r.ok) throw new Error(r.erro);
   return { trabalho: r.trabalho, ...(r.versaoDoArquivo < VERSAO_DO_ARQUIVO ? { daVersao: r.versaoDoArquivo } : {}) };
 }

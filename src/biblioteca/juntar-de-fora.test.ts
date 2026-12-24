@@ -55,6 +55,28 @@ describe("a biblioteca mudou nos dois computadores (R17a)", () => {
     for (const x of [emCadeia, aoContrario, apagada]) abre(x);
   });
 
+  // O outro computador gravou antes de o OneDrive levar a ele o que este já tinha gravado: a base tem mais do que ele viu.
+  it("o que já foi gravado aqui e o outro computador nunca viu não se perde: a obra nova, a correção, a apagada e a juntada", () => {
+    const deles = por(base, "De lá");
+    const conferir = (gravada: Biblioteca, esperados: string[]) => {
+      const juntas = juntarAsBibliotecas(gravada, por(gravada, "Nova"), deles);
+      expect(titulos(juntas)).toEqual([...esperados, "De lá", "Nova"].sort());
+      abre(juntas);
+      return juntas;
+    };
+    conferir(por(base, "X"), ["A", "B", "C", "X"]);
+    const corrigida = mudar(base, a, "A corrigido", 5);
+    // A que ficou não ganha uma revisão à toa: os trabalhos que já a têm não mudam.
+    expect(conferir(corrigida, ["A corrigido", "B", "C"]).obras.find((o) => o.codigo === a)!.revisao).toBe(corrigida.obras.find((o) => o.codigo === a)!.revisao);
+    expect(conferir(apagarDaBiblioteca(base, a), ["B", "C"]).apagadas).toEqual([a]);
+    expect(conferir(juntarNaBiblioteca(base, a, b, dia(5)), ["B", "C"]).juntadas).toEqual({ [a]: b });
+  });
+
+  it("a obra que o “Desfazer” do colar tirou aqui não volta do arquivo", () => {
+    const semA = { ...base, obras: base.obras.filter((o) => o.codigo !== a) };
+    expect(titulos(juntarAsBibliotecas(base, semA, por(base, "De lá")))).toEqual(["B", "C", "De lá"]);
+  });
+
   it("sem saber como era antes, fica tudo dos dois", () => {
     expect(titulos(juntarAsBibliotecas(null, por(BIBLIOTECA_VAZIA, "Daqui"), base))).toEqual(["A", "B", "C", "Daqui"]);
   });

@@ -36,7 +36,7 @@ export interface Armazenamento {
   pasta(): Promise<string>;
   /** Os trabalhos da pasta e das pastas de dentro, do mais recente para o mais antigo, sem abrir nenhum (R0c-12). */
   listar(): Promise<ArquivoListado[]>;
-  /** `abrindo`: a leitura de onde as próximas gravações deste trabalho partem (R17a; ver `salvar`). */
+  /** `abrindo`: a leitura de onde a próxima gravação deste trabalho parte, aberto na tela ou não (R17a; ver `salvar`). */
   ler(arquivo: string, abrindo?: true): Promise<string>;
   /**
    * Cria um arquivo novo; devolve o nome do arquivo (pode ganhar "(2)").

@@ -21,6 +21,7 @@ import { adicionarAoTrabalho } from "./obras/adicionar-ao-trabalho";
 import { registrarImpedimento } from "./o-que-se-perderia";
 import { podeFechar, registrarAntesDeSair, registrarAvisoAoSair, VALE_O_AVISO_POR } from "./sair";
 import { abrirOTrabalho } from "./trabalhos/abrir-o-trabalho";
+import { renomearOTrabalho, semTrocaDeNome } from "./trabalhos/renomear";
 import { travarSemAbrir } from "./trabalhos/travar-sem-abrir";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -142,6 +143,32 @@ describe("abrir outro trabalho com um aberto", () => {
   });
 });
 
+describe("abrir outro trabalho no meio de uma troca de nome", () => {
+  it("a troca passa na frente, sem um esperar pelo outro, e o arquivo é lido de novo", async () => {
+    const arquivo = await armazenamento.criar("Pedido", escreverConferido(trabalho("Pedido")));
+    const deLa = await armazenamento.criar("Fechado", escreverConferido(trabalho("Fechado")));
+    let leituras = 0;
+    const daGuarda = armazenamento.ler.bind(armazenamento);
+    const ler = vi.spyOn(armazenamento, "ler").mockImplementation(async (a, abrindo) => (leituras += a === arquivo ? 1 : 0, daGuarda(a, abrindo)));
+    let troca: Promise<unknown> | null = null;
+    const abriu = vi.fn();
+    const comeco = Date.now();
+    try {
+      await abrirOTrabalho(arquivo, abriu, async () => {
+        troca ??= renomearOTrabalho({ arquivo: deLa, nome: "Fechado" }, "Outro nome");
+        await semTrocaDeNome();
+        return true;
+      });
+    } finally {
+      ler.mockRestore();
+    }
+    expect(Date.now() - comeco).toBeLessThan(5000);
+    expect(abriu).toHaveBeenCalledTimes(1);
+    expect(leituras).toBe(2);
+    await troca;
+  });
+});
+
 describe("mexer num trabalho sem abri-lo", () => {
   const antigo = readFileSync(join(import.meta.dirname, "..", "arquivos", "exemplos", "trabalho-de-teste-versao-40.apud"), "utf8");
   const disco = (texto: string) => {
@@ -182,6 +209,25 @@ describe("fechar o programa", () => {
     tirar();
     expect(await fechar(2000)).toBe(true);
     parar();
+  });
+
+  it("diz tudo o que falta, e um motivo novo é avisado também", async () => {
+    const avisos: string[] = [];
+    const pararDeAvisar = registrarAvisoAoSair((m) => avisos.push(m));
+    let falha: string | null = null;
+    const parar = registrarAntesDeSair(async () => falha);
+    await act(async () => raiz.render(<LugarDosAvisos />));
+    const tirar = registrarImpedimento(() => "há uma anotação por salvar");
+    let pode = true;
+    await act(async () => void (pode = await fechar(0)));
+    expect(pode).toBe(false);
+    falha = "o disco está cheio";
+    expect(await fechar(1000)).toBe(false);
+    expect(avisos).toEqual(["Há uma anotação por salvar. Não consegui salvar antes de fechar: o disco está cheio. Para sair mesmo assim, perdendo as últimas mudanças, feche a janela de novo."]);
+    expect(await fechar(2000)).toBe(true);
+    tirar();
+    parar();
+    pararDeAvisar();
   });
 
   it("um aviso de muito antes não vale mais: a falha de agora também é avisada", async () => {

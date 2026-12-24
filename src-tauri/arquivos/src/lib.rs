@@ -938,8 +938,8 @@ impl ArquivoDaBiblioteca {
         Ok(texto)
     }
 
-    /// Grava, se o arquivo ainda é o que o programa conhece. Se mudou por fora, **não grava**: guarda uma cópia dele em
-    /// `copias` e devolve o texto, para a interface juntar os dois e gravar de novo.
+    /// Grava, se o arquivo ainda é o que o programa conhece. Se mudou por fora, **não grava**: guarda em `copias` uma
+    /// cópia da daqui e uma dele, e devolve o texto, para a interface juntar as duas e gravar de novo.
     pub fn salvar(&self, conteudo: &str, copias: &Path, dia: &str) -> Result<Option<String>, String> {
         let no_disco = match fs::read(&self.caminho) {
             Ok(b) => Some(b),
@@ -949,7 +949,9 @@ impl ArquivoDaBiblioteca {
         if let Some(bytes) = no_disco {
             let conhecida = *self.conhecida.lock().unwrap_or_else(|e| e.into_inner());
             if conhecida != Some(marca(&bytes)) && bytes != conteudo.as_bytes() {
-                copiar_a_biblioteca(&self.caminho, copias, dia).map_err(|e| format!("a biblioteca mudou fora do programa, e não consegui guardar uma cópia dela: {e}"))?;
+                for uma in [conteudo.as_bytes(), &bytes] {
+                    anotacoes::guardar_nas_copias_da_biblioteca(&self.caminho, copias, dia, uma).map_err(|e| format!("a biblioteca mudou fora do programa, e não consegui guardar uma cópia dela: {e}"))?;
+                }
                 self.conhecer(Some(&bytes));
                 return Ok(Some(String::from_utf8_lossy(&bytes).into_owned()));
             }
@@ -1861,7 +1863,9 @@ mod testes {
         fs::write(&caminho, "a do outro computador").unwrap();
         assert_eq!(salvar(&b, "três obras").unwrap().as_deref(), Some("a do outro computador"));
         assert_eq!(fs::read_to_string(&caminho).unwrap(), "a do outro computador", "nada é gravado antes de juntar");
-        assert_eq!(fs::read_to_string(copias.join("Biblioteca (2026-12-24).apudbiblioteca")).unwrap(), "a do outro computador");
+        let mut nas_copias: Vec<String> = fs::read_dir(&copias).unwrap().map(|e| fs::read_to_string(e.unwrap().path()).unwrap()).collect();
+        nas_copias.sort();
+        assert_eq!(nas_copias, ["a do outro computador", "três obras"], "a de fora e a daqui");
         assert_eq!(salvar(&b, "as duas juntas").unwrap(), None);
         assert_eq!(fs::read_to_string(&caminho).unwrap(), "as duas juntas");
         // Apareceu depois de o programa abrir sem nenhuma.
