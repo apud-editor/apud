@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, useEffect } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { animarNoTeste } from "../../tema/animar-no-teste";
 import { montagem } from "../../pecas/montar-no-teste";
+import ColunaDeIcones from "../ColunaDeIcones";
 import { GavetaDaMoldura, TEMPO_DA_GAVETA_MS } from "./GavetaDaMoldura";
 import { ColunasQueAndam } from "./useColunasQueAndam";
 
@@ -76,9 +78,13 @@ describe("a gaveta", () => {
 });
 
 describe("o movimento das colunas", () => {
-  /** A tela em medidas: a janela tem 1400 px, a tira 48; `direita` é a largura da coluna da direita. */
+  /**
+   * A tela em medidas: a janela tem 1400 px, a tira 48; `direita` é a largura da coluna da direita. A tira é a do programa:
+   * a daqui, escrita à mão, não tinha a região em volta, e a conta que não a achava passava (a Prévia ia 48 px além e voltava).
+   */
   function tela() {
-    document.body.innerHTML = `<div class="md-colunas"><div class="md-gaveta" data-lado="esquerda" data-aberta><div class="md-gaveta__dentro"></div></div><main class="folha"><div class="texto"></div></main><div class="md-gaveta" data-lado="direita"></div><div class="md-tira"></div></div>`;
+    const tira = renderToStaticMarkup(<ColunaDeIcones aberto={null} aoAlternar={() => {}} />);
+    document.body.innerHTML = `<div class="md-colunas"><div class="md-gaveta" data-lado="esquerda" data-aberta><div class="md-gaveta__dentro"></div></div><main class="folha"><div class="texto"></div></main><div class="md-gaveta" data-lado="direita"></div>${tira}</div>`;
     const el = (s: string) => document.querySelector<HTMLElement>(s)!;
     const por = (e: Element, x: number, l: number) => (e.getBoundingClientRect = () => ({ x, left: x, right: x + l, width: l, top: 0, bottom: 800, height: 800, y: 0 }) as DOMRect);
     const raiz = el(".md-colunas");
@@ -117,6 +123,30 @@ describe("o movimento das colunas", () => {
     for (const e of [el(".folha"), el('[data-lado="direita"]')]) expect(e.getAttribute("style") ?? "").toBe("");
   });
 
+  it("a coluna para no lugar dela, ao lado da tira: abrindo, trocando de largura ou fechando, nunca passa dele", () => {
+    ligada = animarNoTeste();
+    const { raiz, el, direitaAberta } = tela();
+    const colunas = new ColunasQueAndam(() => raiz);
+    const direita = el('[data-lado="direita"]');
+    // A gaveta fica encostada na tira: a largura emprestada mais o que ela anda dá a parte à vista, no começo e no fim.
+    for (const [de, ate] of [[0, 560], [560, 400], [400, 560], [560, 0]]) {
+      direitaAberta(de);
+      colunas.fotografar();
+      direitaAberta(ate);
+      if (!ate) {
+        // Fechando, o conteúdo continua montado até o fim, já do lado de fora.
+        direita.innerHTML = `<div class="md-gaveta__dentro"></div>`;
+        direita.firstElementChild!.getBoundingClientRect = () => ({ left: 1352, right: 1352 + de, width: de }) as DOMRect;
+      }
+      colunas.partir();
+      const maior = Math.max(de, ate);
+      expect(direita.style.minWidth).toBe(`${maior}px`);
+      expect(direita.style.marginLeft).toBe(`${ate - maior}px`);
+      expect(ligada.de('[data-lado="direita"]', "transform").at(-1)!.quadros.transform).toEqual([`translateX(${maior - de}px)`, `translateX(${maior - ate}px)`]);
+      colunas.parar();
+    }
+  });
+
   it("sem nada que mude de lugar, nada anda; com “Reduzir o movimento”, também não", () => {
     ligada = animarNoTeste();
     const { raiz, direitaAberta } = tela();
@@ -129,6 +159,13 @@ describe("o movimento das colunas", () => {
     colunas.partir();
     delete document.documentElement.dataset.movimento;
     expect(ligada.animacoes).toHaveLength(0);
+  });
+
+  it("a área das colunas não rola para mostrar o foco que cai numa coluna ainda fora da tela", () => {
+    const css = readFileSync(join(import.meta.dirname, "..", "..", "estilo", "moldura.css"), "utf8");
+    // Com `hidden`, o navegador rola: ao abrir as Referências, o texto e a tira de ícones iam até 339 px para a esquerda e voltavam.
+    expect(css).toMatch(/\n\.md-colunas \{[^}]*overflow: clip;/);
+    expect(css).not.toMatch(/\n\.md-colunas \{[^}]*overflow: hidden/);
   });
 
   it("na tela de escrita, a largura das gavetas não é animada pelo CSS", () => {
