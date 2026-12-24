@@ -6,6 +6,14 @@
   gap: var(--esp-16);
   font-family: var(--fonte-interface);
 }
+/* A régua (R18b): todas as versões do que vem embaixo dos formatos, só para medir ao abrir. Sai antes de a janela aparecer.
+   No fluxo, com a largura do formulário (as linhas quebram igual); a margem desfaz o vão dela. */
+.ex-regua {
+  height: 0;
+  margin-top: calc(-1 * var(--esp-16));
+  overflow: hidden;
+  visibility: hidden;
+}
 .ex-grupo,
 .ex-markdown {
   min-width: 0;

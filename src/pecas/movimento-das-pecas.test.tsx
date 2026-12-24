@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // O que abre, entra; o que fecha, sai (R18b): as janelas, os menus e as janelinhas.
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, StrictMode, useRef } from "react";
 import { animarNoTeste } from "../tema/animar-no-teste";
 import { Janela } from "./Janela";
@@ -98,5 +98,80 @@ describe("a janela", () => {
     // Mais alta que a tela: não passa do começo. Encolhendo de novo, não volta a descer.
     expect(altoDaJanela(146, 900, 24, 676)).toBe(24);
     expect(altoDaJanela(146, 336, 24, 676)).toBe(146);
+  });
+
+  describe("com as medidas de mentira", () => {
+    // A tela tem 752 px, com 24 de folga; a janela tem 120 além do que está no miolo.
+    let conteudo = 200;
+    let avisar = () => {};
+    const guardadas = (["offsetHeight", "offsetTop"] as const).map((p) => [p, Object.getOwnPropertyDescriptor(HTMLElement.prototype, p)!] as const);
+    beforeEach(() => {
+      conteudo = 200;
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(fazer: () => void) {
+            if (String(fazer).includes("cancelAnimationFrame")) return;
+            avisar = fazer;
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      // No meio de um movimento, a janela mede o caminho: aqui, 400.
+      const andando = () => ligada.de(".ap-janela", "height").some((a) => !a.parada);
+      const altura = (el: HTMLElement) => (el.matches(".ap-janela") ? (andando() ? 400 : conteudo + 120) : el.id === "conteudo" ? conteudo : 0);
+      Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: function (this: HTMLElement) { return altura(this); } });
+      Object.defineProperty(HTMLElement.prototype, "offsetTop", { configurable: true, get: function (this: HTMLElement) { return this.style.marginTop ? parseFloat(this.style.marginTop) + 24 : (752 - altura(this)) / 2; } });
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(752);
+      const estilo = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation((el) => (el.matches(".ap-janela-veu") ? ({ paddingTop: "24px", opacity: "1" } as CSSStyleDeclaration) : estilo(el)));
+    });
+    afterEach(() => {
+      for (const [p, d] of guardadas) Object.defineProperty(HTMLElement.prototype, p, d);
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+    const abrir = (vaiCrescer?: number) =>
+      m.desenhar(
+        <Janela titulo="J" aoFechar={() => {}} vaiCrescer={vaiCrescer}>
+          <div id="conteudo" />
+        </Janela>,
+      );
+    const alto = () => document.querySelector<HTMLElement>(".ap-janela")!.offsetTop;
+    const mudarPara = (n: number) => {
+      conteudo = n;
+      avisar();
+    };
+
+    it("quem sabe quanto vai crescer já nasce onde a maior versão cabe, e o alto não se mexe mais", async () => {
+      await abrir(280);
+      // No centro seria 216, e a maior (600) passaria do pé da tela: 728 - 600.
+      expect(alto()).toBe(128);
+      for (const n of [480, 200, 330, 480]) {
+        mudarPara(n);
+        expect(alto()).toBe(128);
+      }
+    });
+
+    it("cabendo do centro, nasce no centro", async () => {
+      await abrir(50);
+      expect(alto()).toBe(216);
+    });
+
+    it("um aviso no meio do movimento, sem nada ter mudado, não o interrompe nem o recomeça", async () => {
+      await abrir(280);
+      mudarPara(330);
+      const doPe = () => ligada.de(".ap-janela", "height");
+      expect(doPe()).toHaveLength(1);
+      avisar();
+      avisar();
+      expect(doPe()).toHaveLength(1);
+      expect(doPe()[0].parada).toBe(false);
+      // Mudou mesmo: começa outro, de onde está.
+      mudarPara(200);
+      expect(doPe()).toHaveLength(2);
+      expect(doPe()[0].parada).toBe(true);
+    });
   });
 });

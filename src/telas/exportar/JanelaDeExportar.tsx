@@ -6,7 +6,7 @@
 // que têm a etiqueta "faltam dados", uma linha discreta diz quantas, com "Ver"; não impede exportar. R9a (W6): o mesmo para
 // as citações que apontam para uma obra apagada (as que saem como "(referência apagada)"), em todos os formatos.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Escrevendo } from "../../marca/Marca";
 import { PRIORIDADE_DA_EXPORTACAO, useEspera } from "../../marca/espera";
 import { descricaoDoFormato, FORMATOS_DE_EXPORTACAO, FRASE_DO_PDFA, type FormatoDeExportacao } from "../../exportar/formatos";
@@ -58,10 +58,21 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
   const [formato, setFormato] = useState(formatoInicial);
   const [markdown, setMarkdown] = useState(markdownInicial);
   const [simplificadoAberto, setSimplificadoAberto] = useState(!!simplificadoAbertoDeInicio);
-  const vaiJunto = formato === "md" ? arquivosDoMarkdown(markdown.citacoes) : null;
   // A exportação tem a abelha: se a Prévia atualiza ao mesmo tempo, só esta se mexe (marca/espera.ts).
   const espera = useEspera(exportando, PRIORIDADE_DA_EXPORTACAO);
   const avisos = useMemo(() => avisosDe(formato), [avisosDe, formato]);
+
+  // Quanto ela ainda pode crescer (R18b): a maior de todas as versões, medida uma vez, ao abrir, sem aparecer. Com isso, a
+  // janela já nasce onde a maior cabe, e o alto não se mexe mais. (O primeiro filho de cada versão faz as vezes dos formatos.)
+  const regua = useRef<HTMLDivElement>(null);
+  const [medindo, setMedindo] = useState(true);
+  const [vaiCrescer, setVaiCrescer] = useState(0);
+  useLayoutEffect(() => {
+    if (!medindo) return;
+    const [desta, ...todas] = Array.from(regua.current?.children ?? [], (v) => (v as HTMLElement).offsetHeight);
+    setVaiCrescer(Math.max(0, ...todas) - (desta ?? 0));
+    setMedindo(false);
+  }, [medindo]);
 
   // Salvou: a janela espera a abelha terminar a página e então fecha.
   useEffect(() => {
@@ -95,11 +106,83 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
     return { valor: f.id, rotulo: f.rotulo, ...(ultimo ? { descricao: `${nomeDoCaminho(ultimo.caminho)} · ${quando(ultimo.quando)}` } : {}), ...(junto ? { junto } : {}), ...(acoes ? { acoes } : {}) };
   });
 
+  /** O que vem embaixo dos formatos: muda com o formato, com as citações do Markdown e com a lista do que sai simplificado. */
+  const embaixo = (f: FormatoDeExportacao, citacoes: OpcoesDoMarkdownNaJanela["citacoes"], avisos: string[], aberto: boolean) => (
+    <>
+      {f === "md" ? (
+        <fieldset className="ex-markdown" disabled={ocupada}>
+          <div className="ex-markdown__campo">
+            <span className="ex-markdown__rotulo">Citações</span>
+            <EscolhaEntrePoucas
+              rotulo="Citações"
+              opcoes={[
+                { valor: "pronto", rotulo: "Texto pronto" },
+                { valor: "pandoc", rotulo: "Para o Pandoc" },
+              ]}
+              valor={citacoes}
+              aoMudar={(novas) => escolherMarkdown({ citacoes: novas })}
+            />
+          </div>
+          {f === "md" && arquivosDoMarkdown(citacoes) ? (
+            <div className="ex-markdown__campo">
+              <span className="ex-markdown__rotulo">Arquivos</span>
+              <EscolhaEntrePoucas
+                rotulo="Arquivos"
+                opcoes={[
+                  { valor: "zip", rotulo: "Um .zip com tudo" },
+                  { valor: "pasta", rotulo: "Uma pasta ao lado" },
+                ]}
+                valor={markdown.arquivos}
+                aoMudar={(arquivos) => escolherMarkdown({ arquivos })}
+              />
+            </div>
+          ) : null}
+        </fieldset>
+      ) : null}
+
+      {avisos.length > 0 ? (
+        <div className="ex-simplificado" role="status">
+          <Botao variante="quieto" altura={28} aria-expanded={aberto} onClick={() => setSimplificadoAberto((a) => !a)}>
+            {`Sai simplificado (${avisos.length})`}
+            <Icone nome="abrir-lista" tamanho={18} />
+          </Botao>
+          {aberto ? (
+            <ul className="ex-simplificado__lista">
+              {avisos.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
+      {obrasComFalta > 0 && aoVerObrasComFalta ? (
+        <p className="ex-faltam" role="status">
+          {`${obrasComFalta} ${obrasComFalta === 1 ? "obra" : "obras"} com dados faltando`}
+          <span aria-hidden="true">·</span>
+          <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerObrasComFalta} aria-label="Ver as obras com dados faltando">
+            Ver
+          </Botao>
+        </p>
+      ) : null}
+      {citacoesApagadas > 0 && aoVerCitacoesApagadas ? (
+        <p className="ex-faltam ex-apagadas" role="status">
+          {citacoesApagadas === 1 ? "1 citação aponta para uma obra apagada" : `${citacoesApagadas} citações apontam para uma obra apagada`}
+          <span aria-hidden="true">·</span>
+          <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerCitacoesApagadas} aria-label="Ver as citações de obra apagada">
+            Ver
+          </Botao>
+        </p>
+      ) : null}
+    </>
+  );
+
   return (
     <Janela
       titulo="Exportar"
       aoFechar={() => !ocupada && aoFechar()}
       largura={520}
+      vaiCrescer={vaiCrescer}
       focoInicial='[role="radio"][aria-checked="true"]'
       acoes={
         <>
@@ -139,70 +222,30 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
           <EscolhaComDescricao rotulo="Formato" opcoes={opcoes} valor={formato} aoMudar={escolher} />
         </fieldset>
 
-        {formato === "md" ? (
-          <fieldset className="ex-markdown" disabled={ocupada}>
-            <div className="ex-markdown__campo">
-              <span className="ex-markdown__rotulo">Citações</span>
-              <EscolhaEntrePoucas
-                rotulo="Citações"
-                opcoes={[
-                  { valor: "pronto", rotulo: "Texto pronto" },
-                  { valor: "pandoc", rotulo: "Para o Pandoc" },
-                ]}
-                valor={markdown.citacoes}
-                aoMudar={(citacoes) => escolherMarkdown({ citacoes })}
-              />
+        {embaixo(formato, markdown.citacoes, avisos, simplificadoAberto)}
+        {medindo ? (
+          <div ref={regua} className="ex-regua" aria-hidden="true" inert>
+            <div className="ex-formulario">
+              <span />
+              {embaixo(formato, markdown.citacoes, avisos, simplificadoAberto)}
             </div>
-            {vaiJunto ? (
-              <div className="ex-markdown__campo">
-                <span className="ex-markdown__rotulo">Arquivos</span>
-                <EscolhaEntrePoucas
-                  rotulo="Arquivos"
-                  opcoes={[
-                    { valor: "zip", rotulo: "Um .zip com tudo" },
-                    { valor: "pasta", rotulo: "Uma pasta ao lado" },
-                  ]}
-                  valor={markdown.arquivos}
-                  aoMudar={(arquivos) => escolherMarkdown({ arquivos })}
-                />
-              </div>
-            ) : null}
-          </fieldset>
-        ) : null}
-
-        {avisos.length > 0 ? (
-          <div className="ex-simplificado" role="status">
-            <Botao variante="quieto" altura={28} aria-expanded={simplificadoAberto} onClick={() => setSimplificadoAberto((a) => !a)}>
-              {`Sai simplificado (${avisos.length})`}
-              <Icone nome="abrir-lista" tamanho={18} />
-            </Botao>
-            {simplificadoAberto ? (
-              <ul className="ex-simplificado__lista">
-                {avisos.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-            ) : null}
+            {FORMATOS_DE_EXPORTACAO.flatMap(({ id }) =>
+              (id === "md" ? (["pronto", "pandoc"] as const) : (["pronto"] as const)).map((citacoes) => (
+                <div key={`${id} ${citacoes}`} className="ex-formulario">
+                  <span />
+                  {embaixo(id, citacoes, avisosDe(id), true)}
+                  {/* As obras com dados faltando são contadas depois de a janela abrir: a linha delas já tem lugar. */}
+                  {obrasComFalta === 0 && aoVerObrasComFalta ? (
+                    <p className="ex-faltam">
+                      <Botao variante="quieto" altura={24}>
+                        Ver
+                      </Botao>
+                    </p>
+                  ) : null}
+                </div>
+              )),
+            )}
           </div>
-        ) : null}
-
-        {obrasComFalta > 0 && aoVerObrasComFalta ? (
-          <p className="ex-faltam" role="status">
-            {`${obrasComFalta} ${obrasComFalta === 1 ? "obra" : "obras"} com dados faltando`}
-            <span aria-hidden="true">·</span>
-            <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerObrasComFalta} aria-label="Ver as obras com dados faltando">
-              Ver
-            </Botao>
-          </p>
-        ) : null}
-        {citacoesApagadas > 0 && aoVerCitacoesApagadas ? (
-          <p className="ex-faltam ex-apagadas" role="status">
-            {citacoesApagadas === 1 ? "1 citação aponta para uma obra apagada" : `${citacoesApagadas} citações apontam para uma obra apagada`}
-            <span aria-hidden="true">·</span>
-            <Botao variante="quieto" altura={24} disabled={ocupada} onClick={aoVerCitacoesApagadas} aria-label="Ver as citações de obra apagada">
-              Ver
-            </Botao>
-          </p>
         ) : null}
       </form>
     </Janela>

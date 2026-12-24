@@ -305,7 +305,7 @@ Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
   | Pastas e lista, ao abrir Trabalhos | juntas, uma vez, em 0,24 s | – |
 
 - **Trocam de uma vez:** um menu pelo vizinho, na barra de menus; e o véu, quando uma janela abre no lugar de outra (só o cartão troca).
-- **A janela que muda de altura** nasce no centro, fica com o alto parado, e o pé desliza em 0,24 s. O alto só sobe se ela não couber na tela.
+- **A janela que muda de altura** fica com o alto parado, e o pé desliza em 0,24 s. Ela nasce no centro ou, se a maior versão dela não couber dali, mais em cima, onde cabe (`vaiCrescer`, na `Janela`: Exportar e Novo modelo). Nas que não sabem quanto vão crescer, o alto só sobe se ela não couber na tela.
 - **A lista que abre junto do cursor** (a "/", o "@", a "#") escolhe o lado ao abrir, pela maior altura que pode ter, e fica nele até fechar.
 - **Uma espera curta não se anuncia:** "Procurando os trabalhos…" só aparece depois de 0,4 s, no lugar em que a lista vai ficar.
 - **No código:** `src/tema/saida.ts` (o que sai é uma cópia), `src/pecas/movimento-das-pecas.ts`, `src/telas/moldura/useColunasQueAndam.ts` e `src/telas/useDesenrolar.ts`. Movimento que mexe na página anda só no desenho, nunca numa medida a cada quadro: `node scripts/medir-os-movimentos.mjs` mede isso num trabalho comprido.

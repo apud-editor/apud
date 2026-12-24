@@ -650,5 +650,5 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     1. Fechar o programa e abrir: aparece pronto, sem tela branca nem faixa preta?
     2. No relatório, abrir e fechar a Prévia: desliza liso?
     3. Na Biblioteca, abrir e fechar uma obra.
-    4. Em Exportar, passar por todos os formatos: o alto da janela não se mexe?
+    4. Em Exportar, passar por todos os formatos e abrir "Sai simplificado": o alto da janela não se mexe, e o pé desliza sem parar no meio?
     5. Abrir e fechar menus e janelas bem depressa: algo fica preso na tela?

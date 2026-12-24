@@ -26,12 +26,15 @@ type Props = {
   semFechar?: boolean;
   /** O miolo sem a folga de 24 px: quem usa desenha até a borda (a folha de "Novo trabalho", à direita do formulário). */
   semFolga?: boolean;
+  /** Quanto ela ainda pode crescer com o que tem dentro, em px (Exportar): ela já nasce num alto em que a maior versão cabe, para não
+   *  subir depois. Sem isto, nasce no centro. */
+  vaiCrescer?: number;
   children: ReactNode;
 };
 
 /** A janela: no meio da tela, sobre o véu. Clicar fora não fecha. O foco fica preso dentro dela, e volta para onde estava
  * ao fechar. A faixa do título (com o ✕) e o pé (com os botões) ficam parados; só o miolo rola. */
-export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFolga, semFechar, focoInicial, children }: Props) {
+export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFolga, semFechar, focoInicial, vaiCrescer, children }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const miolo = useRef<HTMLDivElement>(null);
   const idDoTitulo = useId();
@@ -48,7 +51,7 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
     if (largura) raiz.current?.style.setProperty("width", `${largura}px`);
   }, [largura]);
   // O movimento (R18b): ela entra, sai e muda de altura com o alto parado.
-  useAlturaDaJanela(raiz, emPalco);
+  useAlturaDaJanela(raiz, emPalco, vaiCrescer);
   useEntrarESairDaJanela(raiz, emPalco);
 
   useEffect(() => {
