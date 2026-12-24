@@ -1537,9 +1537,10 @@ function capitulosDasIlustracoes(
       pelaWord = numera && !dentroDeParte.has(b);
     } else if (ehParteDepoisDoTexto(b)) {
       parte = true;
+      pelaWord = false;
     } else if (b.tipo === "glossario" || b.tipo === "indice" || b.tipo === "referencias") {
+      // Depois deles, e antes do capítulo seguinte, a sequência do Word pode ter recomeçado: o número sai escrito.
       parte = false;
-      capitulo = 0;
       pelaWord = false;
     } else if (b.tipo === "figura" || b.tipo === "tabela") {
       saida.set(b, !parte && capitulo > 0 && pelaWord ? "campo" : "escrito");

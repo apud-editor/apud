@@ -130,29 +130,28 @@ export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): Nu
   const saida: NumeroDaIlustracao[] = [];
   // Por capítulo: de que seção primária ou apêndice/anexo a ilustração é.
   let capitulo = 0;
-  let parte: string | undefined;
+  let parte: { tipo: "apendice" | "anexo"; letra: string } | undefined;
   const letras = { apendice: 0, anexo: 0 };
   blocos.forEach((b, indice) => {
     if (porCapitulo) {
       if (b.tipo === "titulo" && !parte && b.nivel === 1 && b.trechos.some((t) => !("texto" in t) || t.texto.trim()) && numeraSozinho(modelo, 1, b.excecoes)) {
         capitulo++;
-        contagem.clear();
       } else if (b.tipo === "apendice" || b.tipo === "anexo") {
-        parte = numeroEmLetra(++letras[b.tipo]);
-        contagem.clear();
+        parte = { tipo: b.tipo, letra: numeroEmLetra(++letras[b.tipo]) };
       } else if (b.tipo === "glossario" || b.tipo === "indice" || b.tipo === "referencias") {
-        // Depois do glossário, do índice e das referências não há mais apêndice nem capítulo.
+        // Fecham o apêndice, e não a contagem dos capítulos: os títulos seguem contando depois deles, e a lista de
+        // referências pode sair ao fim de cada capítulo (R17c).
         parte = undefined;
-        capitulo = 0;
-        contagem.clear();
       }
     }
     if (b.tipo !== "figura" && b.tipo !== "tabela") return;
     const especie = especieDoBloco(b);
     const chave = r.chave(especie, b.tipo === "tabela");
-    const numero = (contagem.get(chave) ?? 0) + 1;
-    contagem.set(chave, numero);
-    const prefixo = parte ?? (capitulo === 0 ? "0" : numeroNaForma(capitulo, formaDoCapitulo));
+    // Cada capítulo e cada apêndice ou anexo tem a contagem dele, e quem volta a um capítulo continua a dele.
+    const daVez = porCapitulo ? `${parte ? `${parte.tipo} ${parte.letra}` : capitulo} ${chave}` : chave;
+    const numero = (contagem.get(daVez) ?? 0) + 1;
+    contagem.set(daVez, numero);
+    const prefixo = parte?.letra ?? (capitulo === 0 ? "0" : numeroNaForma(capitulo, formaDoCapitulo));
     saida.push({
       bloco: b,
       indice,
@@ -184,6 +183,24 @@ export const textoDaReferencia = (n: Pick<NumeroDaIlustracao, "rotulo" | "numero
 
 /** O que a referência cruzada escreve quando a figura ou tabela não existe mais. */
 export const REFERENCIA_SEM_ALVO = "[ilustração apagada]";
+
+/**
+ * O nome da marca de cada tabela no Typst ("tabela-1", "quadro-2.1"), sem repetir: por capítulo, o apêndice A e o anexo A
+ * têm os dois a "Tabela A.1", e duas marcas iguais não deixavam o PDF sair (R17c). A segunda leva a vez dela ("tabela-A.1-2").
+ */
+export function marcasDasTabelas(numeros: NumeroDaIlustracao[]): Map<Bloco, string> {
+  const usadas = new Set<string>();
+  const saida = new Map<Bloco, string>();
+  for (const n of numeros) {
+    if (n.bloco.tipo !== "tabela") continue;
+    const base = `${n.bloco.especie ?? "tabela"}-${n.numeroEscrito}`;
+    let marca = base;
+    for (let vez = 2; usadas.has(marca); vez++) marca = `${base}-${vez}`;
+    usadas.add(marca);
+    saida.set(n.bloco, marca);
+  }
+  return saida;
+}
 
 /** As ilustrações pelo identificador, para a referência cruzada achar o alvo. */
 export function ilustracoesPeloId(numeros: NumeroDaIlustracao[]): Map<string, NumeroDaIlustracao> {

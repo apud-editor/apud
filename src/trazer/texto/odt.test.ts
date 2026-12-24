@@ -451,6 +451,28 @@ describe("as tabelas", () => {
     expect(tabela.cabecalho).toBe(1);
   });
 
+  it("uma linha toda coberta por junções conta: as linhas de baixo não sobem (R17c)", async () => {
+    const alta = (tx: string) => `<table:table-cell table:number-rows-spanned="2"><text:p>${tx}</text:p></table:table-cell>`;
+    const comum = (tx: string) => `<table:table-cell><text:p>${tx}</text:p></table:table-cell>`;
+    const t = await trazerBytes(
+      odt(`<table:table><table:table-row>${alta("A")}${alta("B")}</table:table-row><table:table-row><table:covered-table-cell/><table:covered-table-cell/></table:table-row><table:table-row>${comum("C")}${comum("D")}</table:table-row></table:table>`),
+    );
+    const tabela = t.blocos[0];
+    if (tabela.tipo !== "tabela") throw new Error("esperava a tabela");
+    expect(tabela.linhas.map((l) => l.map(textoSimples))).toEqual([["A", "B"], ["", ""], ["C", "D"]]);
+    expect(tabela.juncoes).toEqual([{ linha: 0, coluna: 0, linhas: 2, colunas: 1 }, { linha: 0, coluna: 1, linhas: 2, colunas: 1 }]);
+  });
+
+  it("a legenda e a fonte dentro da tabela, juntadas por duas linhas, saem com as linhas que cobriam (R17c)", async () => {
+    const estilos = estiloDeParagrafo("Legenda", ' style:display-name="Legenda"') + estiloDeParagrafo("Fonte", ' style:display-name="Fonte da ilustração"');
+    const alta = (tx: string, estilo: string) => `<table:table-row><table:table-cell table:number-rows-spanned="2"><text:p text:style-name="${estilo}">${tx}</text:p></table:table-cell></table:table-row><table:table-row><table:covered-table-cell/></table:table-row>`;
+    const t = await trazerBytes(odt(`<table:table>${alta("Tabela 1 – Os números", "Legenda")}<table:table-row><table:table-cell><text:p>A</text:p></table:table-cell></table:table-row>${alta("Fonte: Os autores", "Fonte")}</table:table>`, { estilos }));
+    const tabela = t.blocos[0];
+    if (tabela.tipo !== "tabela") throw new Error("esperava a tabela");
+    expect(tabela.linhas.map((l) => l.map(textoSimples))).toEqual([["A"]]);
+    expect([tabela.titulo, tabela.fonte]).toEqual([[{ texto: "Os números" }], [{ texto: "Os autores" }]]);
+  });
+
   it("as células repetidas (number-columns-repeated) e as linhas repetidas valem; a tabela dentro de uma célula entra como texto", async () => {
     const t = await trazerBytes(
       odt(`<table:table><table:table-row table:number-rows-repeated="2"><table:table-cell table:number-columns-repeated="2"><text:p>x</text:p></table:table-cell><table:table-cell><table:table><table:table-row><table:table-cell><text:p>dentro</text:p></table:table-cell></table:table-row></table:table></table:table-cell></table:table-row></table:table>`),

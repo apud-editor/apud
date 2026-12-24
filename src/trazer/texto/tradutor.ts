@@ -364,6 +364,7 @@ class Traducao {
     else if (c.forma === "soAno" && obras.length === 1) citacao = { tipo: "narrativa", autor: "só o ano", obra: obras[0] };
     else citacao = { tipo: "parenteses", obras };
     for (const a of achadas) if (!this.usadas.has(a.referencia!.id)) this.usadas.set(a.referencia!.id, a.referencia!);
+    comoEstavaEscrita.set(citacao, c.textoOriginal);
     return { citacao };
   }
 }
@@ -417,6 +418,30 @@ function textoDoBloco(b: BlocoDeFora): string {
     case "listaDeReferencias":
       return "";
   }
+}
+
+/** Como a citação que virou citação do programa estava escrita no arquivo: o reconhecimento precisa do texto quando ela vai para a Abertura, que não aceita citações. */
+const comoEstavaEscrita = new WeakMap<Citacao, string>();
+
+/** O texto com as marcas, sem citação nem nota (a Abertura não as aceita): elas ficam como texto, no lugar (R17c). */
+export function soOTexto(trechos: readonly Trecho[], aoTirarCitacao?: (escrita: string) => void): TrechoDeTexto[] {
+  const saida: TrechoDeTexto[] = [];
+  for (const t of trechos) {
+    if ("texto" in t) saida.push({ ...t });
+    else if ("nota" in t) {
+      const nota = soOTexto(t.nota.trechos, aoTirarCitacao);
+      if (!nota.length) continue;
+      // A nota vem colada à palavra: no meio do texto, um espaço as separa.
+      if (saida.length && !/\s$/.test(saida[saida.length - 1].texto)) saida.push({ texto: " " });
+      saida.push(...nota);
+    } else {
+      const escrita = "citacao" in t ? comoEstavaEscrita.get(t.citacao) : undefined;
+      if (!escrita) continue;
+      aoTirarCitacao?.(escrita);
+      saida.push({ texto: escrita });
+    }
+  }
+  return normalizar(saida) as TrechoDeTexto[];
 }
 
 /**

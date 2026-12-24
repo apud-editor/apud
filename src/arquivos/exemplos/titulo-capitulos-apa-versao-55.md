@@ -49,13 +49,13 @@ Foram dez meses, segundo Lima et al. (2018, p. 20).[^3] E de novo (Silva, 2019, 
 
 [^3]: A primeira nota do capítulo 2.
 
-**Figura 1.1**
+**Figura 2.1**
 
 *Outro fluxo*
 
 ![Outro fluxo](imagens/figura-0-1.png)
 
-**Tabela 1.1**
+**Tabela 2.1**
 
 *Participantes*
 

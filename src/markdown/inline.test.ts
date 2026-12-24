@@ -14,6 +14,13 @@ describe("o escape do Markdown", () => {
     expect(escapar("ana@exemplo.org")).toBe("ana@exemplo.org");
   });
 
+  it("o comentário e o destaque do Obsidian e o bloco do Pandoc ficam como texto (R17c)", () => {
+    expect(escapar("a %%b%% ==c== 10% x = y")).toBe("a \\%\\%b\\%\\% \\=\\=c\\=\\= 10% x = y");
+    expect(linhaSegura("::: aviso")).toBe("\\::: aviso");
+    // Num endereço, a barra não é escape: ele vai como está.
+    expect(escapar("www.x.com/?id=abc==")).toBe("www.x.com/?id=abc==");
+  });
+
   it("o que viraria lista, título, citação ou linha horizontal no começo da linha leva a barra", () => {
     expect(linhaSegura("# não é título")).toBe("\\# não é título");
     expect(linhaSegura("- não é lista")).toBe("\\- não é lista");
@@ -41,6 +48,18 @@ describe("as marcas", () => {
 
   it("sobrescrito, subscrito e sublinhado saem como HTML, que o Obsidian, o GitHub e o Pandoc leem", () => {
     expect(escrever([pecaDeTexto("m"), pecaDeTexto("2", { sobrescrito: true }), pecaDeTexto("H"), pecaDeTexto("2", { subscrito: true }), pecaDeTexto("x", { sublinhado: true })])).toBe("m<sup>2</sup>H<sub>2</sub><u>x</u>");
+  });
+
+  it("com pontuação do lado de dentro e letra do lado de fora, os asteriscos não valem: sai como HTML (R17c)", () => {
+    expect(escrever([pecaDeTexto("a"), pecaDeTexto("“x”", { negrito: true }), pecaDeTexto("b")])).toBe("a<strong>“x”</strong>b");
+    expect(escrever([pecaDeTexto("(auto)", { italico: true }), pecaDeTexto("biografia")])).toBe("<em>(auto)</em>biografia");
+    expect(escrever([pecaDeTexto("“x”", { negrito: true, italico: true }), pecaDeTexto("s", { italico: true })])).toBe("<strong><em>“x”</em></strong>*s*");
+    expect(escrever([pecaDeTexto("😀"), pecaDeTexto("%", { negrito: true })])).toBe("😀<strong>%</strong>");
+    expect(escrever([pecaDeTexto("z", { negrito: true, italico: true }), pecaDeTexto("a", { italico: true })])).toBe("<strong><em>z</em></strong>*a*");
+    // Com espaço, pontuação ou nada do lado de fora, ou letra do lado de dentro, os asteriscos valem.
+    expect(escrever([pecaDeTexto("a "), pecaDeTexto("“x”", { negrito: true }), pecaDeTexto(", b")])).toBe("a **“x”**, b");
+    expect(escrever([pecaDeTexto("re"), pecaDeTexto("fazer", { italico: true }), pecaDeTexto("mos")])).toBe("re*fazer*mos");
+    expect(escrever([pecaDeTexto("“x”", { negrito: true }), pecaDeTexto("2", { sobrescrito: true })])).toBe("**“x”**<sup>2</sup>");
   });
 
   it("o espaço do começo e do fim de um pedaço marcado fica fora da marca (`**a **b` não vale em leitor nenhum)", () => {

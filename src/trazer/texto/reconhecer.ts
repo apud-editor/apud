@@ -31,7 +31,7 @@ import { numeroEscritoNoTitulo } from "../../modelos/titulos";
 import { trazerParaOTrabalho, type ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { comecoDoTexto, type DadosDeFora } from "./forma";
 import { PALAVRAS_CHAVE, RESUMOS, TITULOS_DAS_REFERENCIAS, paraComparar } from "./secoes";
-import type { LinhaDaConferencia, PistaDoBloco, TextoTrazido } from "./tradutor";
+import { soOTexto, type LinhaDaConferencia, type PistaDoBloco, type TextoTrazido } from "./tradutor";
 
 // ---------------------------------------------------------------------------
 // As sugestões
@@ -334,7 +334,7 @@ export function reconhecer(t: TextoTrazido, ctx: ContextoDoReconhecimento = {}, 
 
   pecas = tirarOsSumarios(pecas, conta);
   if (!colar) {
-    const r = resumosComRotulo(pecas, abertura);
+    const r = resumosComRotulo(pecas, abertura, conta);
     pecas = r.pecas;
     if (r.quantos) reconhecido.textosDaAbertura = (reconhecido.textosDaAbertura ?? 0) + r.quantos;
   }
@@ -455,7 +455,7 @@ function tirarOsSumarios(pecas: Peca[], conta: Conta): Peca[] {
 }
 
 /** "Resumo" (ou "Resumo: o texto…") e os parágrafos até as palavras-chave: o resumo da Abertura, no idioma do rótulo. */
-function resumosComRotulo(pecas: Peca[], abertura: BlocoDaAbertura[]): { pecas: Peca[]; quantos: number } {
+function resumosComRotulo(pecas: Peca[], abertura: BlocoDaAbertura[], conta: Conta): { pecas: Peca[]; quantos: number } {
   const fora = new Set<number>();
   let quantos = 0;
   for (let i = 0; i < pecas.length; i++) {
@@ -487,7 +487,7 @@ function resumosComRotulo(pecas: Peca[], abertura: BlocoDaAbertura[]): { pecas: 
     }
     if (!palavras || !textos.length) continue;
     const trechos = textos
-      .map((p) => p.filter(ehTexto).map((x) => ({ ...x })))
+      .map((p) => soOTexto(p, (escrita) => conta.avisar("simples", "Citação num texto da Abertura (ficou como texto)", { detalhe: escrita })))
       .flatMap((p, k) => (k ? [{ texto: " " }, ...p] : p)) as TrechoDeTexto[];
     abertura.push({ tipo: "resumo", idioma, trechos: aparar(trechos) as TrechoDeTexto[], palavrasChave: palavras });
     for (let k = i; k <= j; k++) fora.add(k);
@@ -567,7 +567,7 @@ function agradecimentosNoComeco(pecas: readonly Peca[], inicio: number, usados: 
     for (; j < inicio; j++) {
       const p = pecas[j].bloco;
       if (!ehParagrafo(p) || ehRotulo(p)) break;
-      paragrafos.push(aparar(p.trechos.filter(ehTexto).map((t) => ({ ...t }))) as TrechoDeTexto[]);
+      paragrafos.push(aparar(soOTexto(p.trechos)) as TrechoDeTexto[]);
     }
     if (!paragrafos.length) return [];
     for (let k = i; k < j; k++) usados.add(k);
@@ -594,11 +594,16 @@ function dedicatoriaEEpigrafe(pecas: readonly Peca[], ate: number, usados: Set<n
     // capa e da folha de rosto são curtas e não param a busca.
     if (b.tipo === "paragrafo" && !usados.has(i) && textoDeUmBloco(b).trim().length >= PARAGRAFO_DO_CORPO) break;
     if (b.tipo !== "citacaoLonga" || usados.has(i)) continue;
-    let paragrafos = b.paragrafos.map((p) => aparar(p.filter(ehTexto).map((t) => ({ ...t }))) as TrechoDeTexto[]).filter((p) => p.some((t) => t.texto.trim()));
-    if (!paragrafos.length || paragrafos.flat().reduce((n, t) => n + t.texto.length, 0) > 1200) continue;
-    const ultima = paragrafos[paragrafos.length - 1].map((t) => t.texto).join("").trim();
-    const autoria = /^[—–-]\s*(\S.*)$/u.exec(ultima)?.[1].trim();
-    if (autoria) paragrafos = paragrafos.slice(0, -1);
+    let paragrafos = b.paragrafos.map((p) => aparar(soOTexto(p)) as TrechoDeTexto[]).filter((p) => p.some((t) => t.texto.trim()));
+    if (!paragrafos.length || textoDeUmBloco(b).length > 1200) continue;
+    // A autoria é a linha sem as notas dela: a nota ("Em A hora da estrela, p. 3.") vai para o fim da epígrafe.
+    const daUltima = [...b.paragrafos].reverse().find((p) => soOTexto(p).some((t) => t.texto.trim()))!;
+    const autoria = /^[—–-]\s*(\S.*)$/u.exec(soOTexto(daUltima.filter((t) => !("nota" in t))).map((t) => t.texto).join("").trim())?.[1].trim();
+    if (autoria) {
+      const notas = soOTexto(daUltima.filter((t) => "nota" in t));
+      paragrafos = paragrafos.slice(0, -1);
+      if (notas.length && paragrafos.length) paragrafos.push([...paragrafos.pop()!, { texto: " " }, ...notas]);
+    }
     const tipo = autoria || tem("dedicatoria") ? "epigrafe" : "dedicatoria";
     if (tem(tipo) || !paragrafos.length) continue;
     usados.add(i);
