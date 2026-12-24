@@ -209,12 +209,13 @@ const CENAS = {
           return Math.max(...quadros.map((q) => Math.max(Math.min(de, ate) - q[k], q[k] - Math.max(de, ate))));
         }));
         // Trocando a Prévia pelas Referências, uma some enquanto a outra aparece: a coluna nunca fica vazia no caminho.
+        // Pelos tempos da troca, o mínimo é 0,55, quando a de antes acaba de sumir; trocando de uma vez no primeiro quadro, seria 0.
         const vazia = Math.min(...quadros.map((q) => q.v));
-        if (largura >= 1200 && / às? /.test(nome) && vazia < 0.6) passou.push(`${nome}: a coluna quase vazia (${mil(vazia)})`);
+        if (largura >= 1200 && / às? /.test(nome) && vazia < 0.5) passou.push(`${nome}: a coluna quase vazia (${mil(vazia)})`);
         if (fora > 1.5) passou.push(`${nome}: ${mil(fora)} px`);
         await p.waitForTimeout(150);
       }
-      dizer(passou.length === 0, `as colunas a ${largura} px: ${passou.length ? `passam do lugar e voltam (${passou.join("; ")})` : "param no lugar, sem passar dele"}`);
+      dizer(passou.length === 0, `as colunas a ${largura} px: ${passou.length ? `fora do lugar (${passou.join("; ")})` : "param no lugar, sem passar dele"}`);
       await p.context().close();
     }
   },
