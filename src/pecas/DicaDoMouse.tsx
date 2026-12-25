@@ -84,6 +84,9 @@ function nomeDoElemento(el: HTMLElement): string {
 }
 const mesmaFrase = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
 
+/** A barra que leva este atributo tem as dicas à esquerda de cada botão (a tira de ícones da direita, R19a). */
+export const ATRIBUTO_DICA_A_ESQUERDA = "data-dica-a-esquerda";
+
 /** A peça aberta (menu ou janelinha) que contém o elemento: a dica dele não pode cobri-la. */
 const PECA_QUE_NAO_SE_COBRE = ".ap-menu, .ap-janelinha";
 /** Qualquer peça leve aberta que não seja a dica (a peça existe no documento só enquanto está aberta). */
@@ -231,6 +234,7 @@ export function DicasDoApp() {
       }}
       leve={!dica.aoLado}
       aoLado={dica.aoLado ?? undefined}
+      aEsquerda={!!dica.el.closest(`[${ATRIBUTO_DICA_A_ESQUERDA}]`)}
     >
       {dica.texto}
     </CartaoFlutuante>

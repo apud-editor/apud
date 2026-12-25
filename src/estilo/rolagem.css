@@ -1,0 +1,36 @@
+/* A barra de rolagem (R19a): uma só, fina, em todo lugar que rola. Área de 12 px com o polegar de 6 px à vista (os 3 px de
+   borda transparente de cada lado), pontas redondas, sem setas e sem trilho. Nunca use `scrollbar-width` nem
+   `scrollbar-color` com um valor de cor ou "thin": no WebView2, qualquer um dos dois desliga estas regras e volta a barra do
+   Windows (um teste barra). A única exceção é o `none` do modo foco, que não mostra barra nenhuma.
+   Regra: documentos/consulta/sistema-de-design.md, seção 5, "Barra de rolagem". */
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  min-width: 40px;
+  min-height: 40px;
+  border: 3px solid transparent;
+  border-radius: var(--canto-redondo);
+  background-color: var(--apagado);
+  background-clip: content-box;
+}
+/* A ordem importa: a área que rola primeiro, o polegar depois (os dois têm a mesma força). */
+*:hover::-webkit-scrollbar-thumb {
+  background-color: var(--quebra);
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--borda);
+}
+
+/* Dentro das janelas, a barra para antes do canto arredondado. */
+.ap-janela__miolo:last-child::-webkit-scrollbar-track:vertical,
+.ap-janela__miolo[data-sem-folga] ::-webkit-scrollbar-track:vertical {
+  margin-bottom: var(--canto-12);
+}

@@ -1,0 +1,23 @@
+/* O toque (R19a): a cor, o fundo e a borda mudam em 0,1 s; botões e cartões afundam a 0,98 ao apertar. Com "Reduzir o
+   movimento", nada disso acontece. O `:where()` não pesa nada: a tela que já tem a sua transição continua com ela.
+   Só a descida anda devagar: ao soltar, a peça volta de uma vez, e a janelinha que abre presa a ela mede o lugar certo.
+   Regra: documentos/consulta/sistema-de-design.md, seção 4, "O movimento". */
+
+:where(html:not([data-movimento="reduzido"])) :where(.ap-botao, .ap-botao-de-icone, .ap-marca-de-estado, .ap-menu__linha, .ap-escolha__opcao, .ap-escolha-descrita__opcao, .ap-grupo-de-ligados__botao, .md-selo, .md-menus__nome, .md-cabecalho__simbolo, .md-estado__palavras, .md-estrutura__item, .cfg-assunto, .tt-barra__aba, .tt-barra__colmeia, .tt-cartao, .tt-linha, .tm-linha) {
+  transition:
+    color 0.1s var(--curva),
+    background-color 0.1s var(--curva),
+    border-color 0.1s var(--curva);
+}
+
+:where(html:not([data-movimento="reduzido"])) :is(.ap-botao, .ap-botao-de-icone, .md-selo):active:not(:disabled),
+/* Arrastando (Trabalhos), o botão continua apertado, e o cartão não fica encolhido. */
+:where(html:not([data-movimento="reduzido"])) body:not(.arrastando-trabalho) .tt-cartao:has(> .tt-item:active),
+:where(html:not([data-movimento="reduzido"])) body:not(.arrastando-trabalho) .tt-pasta:has(> .tt-pasta__abrir:active) {
+  scale: 0.98;
+  transition:
+    scale 0.1s var(--curva),
+    color 0.1s var(--curva),
+    background-color 0.1s var(--curva),
+    border-color 0.1s var(--curva);
+}

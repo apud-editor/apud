@@ -97,7 +97,9 @@
 }
 .md-cabecalho__nome {
   flex: 0 1 auto;
-  min-width: 120px;
+  /* A largura do que está escrito (R19a): o selo do modelo vem logo depois; o nome comprido encolhe e termina em "…". */
+  field-sizing: content;
+  min-width: 48px;
   max-width: 520px;
   box-sizing: border-box;
   height: var(--altura-32);
@@ -245,6 +247,15 @@
 }
 .md-barra__campo > .ap-campo {
   width: 100%;
+}
+/* Sem contorno nem fundo (R19a): só o valor e a setinha. Com o mouse, fundo `hover`; com o foco ou o menu aberto, a caixa e o
+   halo de sempre; desligado, só a letra apagada. A largura não muda (a borda fica, transparente). */
+.md-barra__campo > .ap-campo:not(:focus-within, :has([aria-expanded="true"])) {
+  border-color: transparent;
+  background: transparent;
+}
+.md-barra__campo > .ap-campo:hover:not(:focus-within, :has([aria-expanded="true"]), [data-desabilitado]) {
+  background: var(--hover);
 }
 .md-barra__campo .ap-campo__entrada {
   padding: 0 var(--esp-8);
@@ -432,6 +443,8 @@
    o cabeçalho de cada um ganha os 40 px, parado no alto enquanto o resto rola. A Prévia tem o estilo dela em previa.css. */
 .md-gaveta .gaveta,
 .md-gaveta .pc {
+  scrollbar-gutter: stable;
+  padding-right: var(--esp-8);
   width: 100%;
   min-height: 0;
   flex: 1 1 auto;
@@ -482,7 +495,9 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: var(--esp-8);
+  /* 12 px de cada lado (R19a): à direita, são os 12 px da barra de rolagem, reservados mesmo sem ela. */
+  scrollbar-gutter: stable;
+  padding: var(--esp-8) 0 var(--esp-8) var(--esp-12);
 }
 .md-estrutura__item {
   position: relative;
@@ -520,7 +535,7 @@
   background: var(--hover);
 }
 /* Onde você está (etapa 10; fundo `marcado` na R10e): letra em tinta e peso 600, e o traço de mel encostado na beirada esquerda da gaveta
-   (3 px, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas). A lista tem 8 px de margem. */
+   (3 px, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas). A lista tem 12 px de folga. */
 .md-estrutura__item[data-marcado] {
   background: var(--marcado);
   color: var(--texto);
@@ -534,7 +549,7 @@
   position: absolute;
   top: var(--esp-4);
   bottom: var(--esp-4);
-  left: calc(var(--esp-8) * -1);
+  left: calc(var(--esp-12) * -1);
   width: 3px;
   border-radius: 0 var(--esp-2) var(--esp-2) 0;
   background: var(--mel);

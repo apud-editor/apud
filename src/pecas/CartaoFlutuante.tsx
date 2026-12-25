@@ -19,14 +19,16 @@ type Props = {
   leve?: boolean;
   /** A peça que a dica não pode cobrir (o menu ou a janelinha aberta): a dica fica ao lado dela, na altura do âncora. */
   aoLado?: Element;
+  /** À esquerda do âncora, na altura dele, a 8 px (a tira de ícones da direita, R19a): embaixo, cobriria o ícone seguinte. */
+  aEsquerda?: boolean;
   children: ReactNode;
 };
 
 /** O cartão pequeno e leve da dica do mouse e da ajuda (o "?"): `superficie`, borda `linha`, `canto-8`, `sombra-flutua`.
  * Abre embaixo do âncora, não sai da janela, e é uma peça leve (abrir outra a fecha). */
-export function CartaoFlutuante({ id, papel, ancora, aoFechar, devolverFoco, classe, emPalco, leve = true, aoLado, children }: Props) {
+export function CartaoFlutuante({ id, papel, ancora, aoFechar, devolverFoco, classe, emPalco, leve = true, aoLado, aEsquerda, children }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
-  useFlutuar({ aberta: true, ancora, caixa, folga: 6, parada: emPalco || !!aoLado });
+  useFlutuar({ aberta: true, ancora, caixa, folga: 6, parada: emPalco || !!aoLado || aEsquerda });
   useLayoutEffect(() => {
     const el = caixa.current;
     if (!aoLado || !el) return;
@@ -46,6 +48,22 @@ export function CartaoFlutuante({ id, papel, ancora, aoFechar, devolverFoco, cla
     window.addEventListener("resize", colocar);
     return () => window.removeEventListener("resize", colocar);
   }, [aoLado, ancora]);
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!aEsquerda || aoLado || !el) return;
+    const colocar = () => {
+      const ref = "current" in ancora ? ancora.current?.getBoundingClientRect() : ancora;
+      if (!ref) return;
+      const dica = el.getBoundingClientRect();
+      const quadro = quadroDasPecas();
+      const MARGEM = 8;
+      el.style.setProperty("left", `${Math.max(quadro.left + MARGEM, ref.left - MARGEM - dica.width)}px`);
+      el.style.setProperty("top", `${Math.max(quadro.top + MARGEM, Math.min((ref.top + ref.bottom - dica.height) / 2, quadro.bottom - MARGEM - dica.height))}px`);
+    };
+    colocar();
+    window.addEventListener("resize", colocar);
+    return () => window.removeEventListener("resize", colocar);
+  }, [aEsquerda, aoLado, ancora]);
   useCamadaLeve({ ativa: !emPalco && leve, caixa, ancora, aoFechar, devolverFoco });
   const cartao = (
     <div ref={caixa} id={id} role={papel} className={classe} data-em-palco={emPalco ? "" : undefined}>

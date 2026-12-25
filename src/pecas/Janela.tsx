@@ -14,7 +14,7 @@ type Props = {
   aoFechar: () => void;
   /** A largura, em px (680 em Juntar e Destravar). A janela nunca passa da tela. */
   largura?: number;
-  /** A frase do pé, à esquerda ("Os 3 trabalhos passam a usar esta obra. Não dá para desfazer."). */
+  /** O que fica à esquerda no pé: um recado curto ("3 marcadas") ou um botão. A consequência de uma confirmação não vai aqui: vai no miolo (R19a). */
   frase?: ReactNode;
   /** Os botões do pé, à direita (`altura` 36): o principal por último. */
   acoes?: ReactNode;
@@ -29,12 +29,14 @@ type Props = {
   /** Quanto ela ainda pode crescer com o que tem dentro, em px (Exportar): ela já nasce num alto em que a maior versão cabe, para não
    *  subir depois. Sem isto, nasce no centro. */
   vaiCrescer?: number;
+  /** O id do que o leitor de tela lê ao abrir, além do título (a frase da consequência de uma confirmação). */
+  descritaPor?: string;
   children: ReactNode;
 };
 
 /** A janela: no meio da tela, sobre o véu. Clicar fora não fecha. O foco fica preso dentro dela, e volta para onde estava
  * ao fechar. A faixa do título (com o ✕) e o pé (com os botões) ficam parados; só o miolo rola. */
-export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFolga, semFechar, focoInicial, vaiCrescer, children }: Props) {
+export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFolga, semFechar, focoInicial, vaiCrescer, descritaPor, children }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const miolo = useRef<HTMLDivElement>(null);
   const idDoTitulo = useId();
@@ -128,6 +130,7 @@ export function Janela({ titulo, aoFechar, largura, frase, acoes, emPalco, semFo
         role="dialog"
         aria-modal="true"
         aria-labelledby={idDoTitulo}
+        aria-describedby={descritaPor}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.preventDefault();
@@ -183,13 +186,14 @@ type PropsDaConfirmacao = {
 /** A confirmação de perda: só para o que não tem volta. O foco começa em "Cancelar", e só o botão perigoso age
  * (Enter e Espaço agem no botão que tem o foco; o Esc cancela). */
 export function ConfirmacaoDePerda({ titulo, frase, rotuloDoPerigo, aoConfirmar, aoCancelar, emPalco, children }: PropsDaConfirmacao) {
+  const idDaFrase = useId();
   return (
     <Janela
       titulo={titulo}
       aoFechar={aoCancelar}
       largura={480}
       emPalco={emPalco}
-      frase={frase}
+      descritaPor={idDaFrase}
       acoes={
         <>
           <Botao altura={36} data-foco-inicial onClick={aoCancelar}>
@@ -202,6 +206,9 @@ export function ConfirmacaoDePerda({ titulo, frase, rotuloDoPerigo, aoConfirmar,
       }
     >
       {children}
+      <p id={idDaFrase} className="ap-janela__consequencia">
+        {frase}
+      </p>
     </Janela>
   );
 }

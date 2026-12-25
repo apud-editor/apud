@@ -1318,6 +1318,14 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R18b, o movimento: **feita em 24/12/2026** (`documentos/estado/R18b.md`) | O que abre, entra; o que fecha, sai; o que continua à vista não muda de lugar: as janelas, os menus, as colunas, a Abertura, a ficha da obra, as listas da "/", do "@" e do "#", a barra na tabela e a abertura do programa. Nenhum formato muda | Opus | Sobre o `main` com a R18a (PR 295) |
         | R18c, o acabamento visual: **feita em 24/12/2026** (`documentos/estado/R18c.md`). **Com ela, a etapa 18 está feita** | O número nas figuras e tabelas, a janelinha da citação, "O que mudou" nas Configurações, a Prévia com a Estrutura, as telas vazias, tirar e adicionar autor, e três defeitos (colar um texto comprido, o corretor nos nomes, a Prévia reaberta). Nenhum formato muda | Sonnet | Sobre o `main` com a R18b (PR 300) |
 
+
+      - **Etapa 19, o acabamento (25/12/2026).** O Francisco passou por todas as telas, com fotos de hoje e de depois, e aprovou o que muda. Os prompts estão no Projeto.
+
+        | Parte | O que leva | Modelo | Depende |
+        | --- | --- | --- | --- |
+        | R19a, a base: **feita em 25/12/2026** (`documentos/estado/R19a.md`) | O que aparece em todas as telas: barra de rolagem fina, campos da barra sem caixa, o toque, a mesma margem nas quatro abas, o selo e a Estrutura, a dica da tira à esquerda e a frase das confirmações no miolo. Nenhum formato muda | Sonnet | |
+        | R19b, Trabalhos, Configurações e Editor de modelo | Inclui as listas das Configurações e do Editor de modelo | Sonnet | R19a |
+        | R19c, as outras telas e os defeitos pequenos | Inclui a arrumação da coluna Referências | Sonnet | R19a |
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

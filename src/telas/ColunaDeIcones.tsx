@@ -33,7 +33,7 @@ export default function ColunaDeIcones({
   const teclado = useParadaUnica(raiz, true);
   return (
     <aside className="md-regiao" aria-label="Atalhos dos painéis">
-      <div ref={raiz} className="md-tira" role="toolbar" aria-label="Painéis" aria-orientation="vertical" data-area="Painéis" {...teclado}>
+      <div ref={raiz} className="md-tira" role="toolbar" aria-label="Painéis" aria-orientation="vertical" data-area="Painéis" data-dica-a-esquerda="" {...teclado}>
         {BOTOES.filter((b) => !paineis || paineis.includes(b.painel)).map((b) => {
           const rotulo = b.painel === "ajustes" && rotuloDasOpcoes ? rotuloDasOpcoes : b.rotulo;
           const atalho = ATALHOS_DOS_PAINEIS[b.painel].texto;

@@ -23,6 +23,10 @@
 @import "./pecas-dica.css";
 @import "./pecas-teclas.css";
 
+/* Em todas as telas (R19a): a barra de rolagem e o toque. */
+@import "./rolagem.css";
+@import "./toque.css";
+
 /* A etapa 6: as telas refeitas. */
 @import "./moldura.css";
 @import "./texto-do-editor.css";

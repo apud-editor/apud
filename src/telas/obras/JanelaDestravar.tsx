@@ -3,7 +3,7 @@
 // "Atualizar · Continuar travada". No pé, quantas obras não mudaram, "Cancelar" e "Destravar" (o botão principal, com o
 // foco: destravar não é ação perigosa, R4b-4).
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { EscolhaAoDestravar } from "../../biblioteca/trava";
 import { Botao } from "../../pecas/Botao";
 import { EscolhaEntrePoucas } from "../../pecas/Escolha";
@@ -27,13 +27,14 @@ export function fraseDasOutras(outras: number): string | undefined {
 }
 
 export function JanelaDestravar({ linhas, outras, titulo = "Destravar as obras", aoCancelar, aoDestravar }: Props) {
+  const idDaFrase = useId();
   const [escolhas, setEscolhas] = useState<Record<string, EscolhaAoDestravar>>(() => Object.fromEntries(linhas.map((l) => [l.obra, "atualizar" as const])));
   return (
     <Janela
       titulo={titulo}
       largura={680}
       aoFechar={aoCancelar}
-      frase={fraseDasOutras(outras)}
+      descritaPor={outras > 0 ? idDaFrase : undefined}
       acoes={
         <>
           <Botao altura={36} onClick={aoCancelar}>
@@ -45,6 +46,11 @@ export function JanelaDestravar({ linhas, outras, titulo = "Destravar as obras",
         </>
       }
     >
+      {outras > 0 ? (
+        <p id={idDaFrase} className="ap-janela__consequencia">
+          {fraseDasOutras(outras)}
+        </p>
+      ) : null}
       <ul className="ob-destravar" aria-label="Obras que mudaram na Biblioteca">
         {linhas.map((l) => (
           <li key={l.obra} className="ob-destravar__linha">

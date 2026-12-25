@@ -173,6 +173,19 @@ async function prova() {
   writeFileSync(em("estragado.zip"), "PK\u0003\u0004 isto não é um zip");
   await abrir();
 
+  passo("A barra de rolagem do Apud (R19a)");
+  // No WebView2, um `scrollbar-width` ou `scrollbar-color` esquecido desliga a barra do programa e volta a do Windows.
+  const larguraDaBarra = await pagina(`(() => {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;width:100px;height:100px;overflow:scroll";
+    document.body.append(d);
+    const largura = d.offsetWidth - d.clientWidth;
+    d.remove();
+    return largura;
+  })()`);
+  conferir("a barra de rolagem tem os 12 px dela, e não os do Windows", larguraDaBarra === 12, `${larguraDaBarra} px`);
+  await foto("0-a-barra-de-rolagem");
+
   passo("Num programa vazio, as anotações de outro computador");
   const janela = await importar([EXEMPLO], { foto: join(FOTOS, "1-abrir-do-windows.png") });
   console.log("  a janela do Windows:", JSON.stringify(janela));

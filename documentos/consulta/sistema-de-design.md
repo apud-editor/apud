@@ -186,6 +186,10 @@ O que não estiver na tabela se julga pelo papel: se a pessoa aperta, é tinta; 
 
 O que a R4b-6 contou solto nos desenhos (12 tamanhos de letra, 7 cantos, 9 alturas de botão, 16 sombras) vira poucos degraus com nome.
 
+### As abas da tela inicial (R19a)
+
+Trabalhos, Modelos, Biblioteca e Anotações usam a janela toda, sem largura máxima: o título a 40 px da borda da esquerda e o botão principal a 40 px da direita, com rolagem ou sem ela. A página de anotações aberta continua encostada (R15c).
+
 ### A letra
 
 | Nome | Tamanho | Entrelinha | Peso | Uso |
@@ -305,6 +309,7 @@ Nunca emoji. Nunca ícone com abelha, favo ou hexágono.
   | Botões da tabela, na barra | 0,16 s, sem andar | de uma vez |
   | Pastas e lista, ao abrir Trabalhos | juntas, uma vez, em 0,24 s | – |
 
+- **O toque** (R19a, escolha do Francisco): a cor, o fundo e a borda mudam em 0,1 s nos botões, itens de menu, cartões, pastas, itens da Estrutura e assuntos das Configurações; botões e cartões afundam a 0,98 ao apertar (o pop-up "Anotar lendo" fica com o 0,96 dele). Só a descida é animada: ao soltar, a peça volta de uma vez, para a janelinha presa a ela medir o lugar certo. Com "reduzir movimento", nada disso. Em `src/estilo/toque.css`.
 - **Trocam de uma vez:** um menu pelo vizinho, na barra de menus; e o véu, quando uma janela abre no lugar de outra (só o cartão troca).
 - **A janela que muda de altura** fica com o alto parado, e o pé desliza em 0,24 s. Ela nasce no centro ou, se a maior versão dela não couber dali, mais em cima, onde cabe (`vaiCrescer`, na `Janela`: Exportar e Novo modelo). Nas que não sabem quanto vão crescer, o alto só sobe se ela não couber na tela.
 - **A lista que abre junto do cursor** (a "/", o "@", a "#") escolhe o lado ao abrir, pela maior altura que pode ter, e fica nele até fechar.
@@ -351,6 +356,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 ### Campo
 
+- **Na barra de ferramentas** (R19a), o campo não tem contorno nem fundo: só o valor e a setinha. Com o mouse, fundo `hover`; com o foco ou o menu aberto, a caixa e o halo de sempre; desligado, só a letra apagada. A largura não muda.
 - Caixa com borda `borda`, canto `canto-8`, fundo `campo`. Com o foco: borda `texto` e o `halo` de 3 px em volta (`contorno-campo`).
 - Entrelinha, tamanho, recuos, margens e espaços: campo com lista (escreve-se o valor e Enter, ou escolhe-se).
 - Num formulário curto, todos os campos têm caixa. Na janela de configurações, as listas ficam sem caixa (só o valor e a setinha); a caixa fica onde se escreve.
@@ -432,7 +438,8 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - No meio da tela, sobre um véu escuro. Clicar fora não fecha.
 - `superficie`, borda `linha`, `canto-12`, `sombra-janela`. Título numa faixa de 52 px (`letra-titulo`), com o ✕. Pé de 60 px, com os botões à direita (`altura-36`).
 - **Fechar uma janela nunca mexe na rolagem** (R18a), com o cursor à vista ou não: o teclado volta para o texto, com o cursor onde estava, e a folha fica parada (`src/editor/voltar-ao-texto.ts`). Vale também para as janelinhas, os menus e o Localizar. Só rola quem promete levar a um lugar ("Ir ao bloco", "Editar na Abertura").
-- **Confirmação de perda:** só para o que não tem volta. O foco começa em "Cancelar"; só o botão perigoso age. A frase do pé diz a consequência.
+- **Confirmação de perda:** só para o que não tem volta. O foco começa em "Cancelar"; só o botão perigoso age.
+- **A frase da consequência fica no miolo, na largura toda** (R19a), nas confirmações, em Juntar e em Destravar; o pé fica só com os botões, e o leitor de tela lê a frase ao abrir. O lado esquerdo do pé é para um recado curto ("3 marcadas") ou um botão.
 
 - **Duas opções da `Janela` (R6g):** `semFolga` tira a folga do miolo (a janela "Novo trabalho" tem a folha encostada nas bordas) e `focoInicial` diz, com um seletor, onde o foco começa (Exportar: no formato escolhido).
 - **Uma opção da `Janela` (R6h):** `semFechar` tira o ✕, e o Esc não faz nada: só para uma espera que não dá para interromper no meio (a troca da pasta dos trabalhos, enquanto os arquivos são copiados). A janela fecha sozinha quando a espera acaba.
@@ -481,6 +488,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - Cartão `superficie`, letra `texto-2`, borda `linha`, `canto-8`, `sombra-flutua`, 6 × 10 px de folga. Várias linhas valem (o `\n` do texto quebra a linha).
 - **Aparece** 500 ms depois de o mouse chegar; com o foco que anda pelo teclado (Tab e setas), na hora. **Some** ao sair, ao apertar o botão, ao rolar, com o Esc e quando quem a abriu sai da tela. Com o mouse apertado (um arrasto), nunca abre. Um botão apagado também mostra a dica: é onde ela diz por que está apagado.
+- **Na tira de ícones da direita** (R19a), abre à esquerda do ícone, na altura dele, a 8 px (`data-dica-a-esquerda` na barra). No resto do programa, embaixo.
 - **Não abre por cima de um menu nem de uma janelinha:** se há um aberto, a dica do que está fora dele não abre; a de uma linha de dentro vai para o lado dele, na altura da linha, e o menu continua aberto.
 - **O leitor de tela ouve o nome uma vez:** a dica só vira a descrição do botão (`aria-describedby`, enquanto aparece) se diz algo além do `aria-label` ou do texto. A dica igual ao texto que está na tela, inteiro, não aparece; cortada com reticências, aparece (mostra o texto todo).
 - **Como se usa (R6n-2):** quem explica leva `data-dica="a frase"`, **nunca `title`** (o `title` mostra a dica do Windows). `BotaoDeIcone`, a `EscolhaEntrePoucas` só com ícone, o `GrupoDeLigados` e as linhas do `Menu` já levam o nome ou a `dica` no `data-dica`. O que o editor põe no texto (a nota, o termo do índice, o espaço, o idioma do trecho, o "fora da norma") leva o atributo no `renderHTML` ou na decoração, e não entra no documento nem no histórico. Um só ouvinte, `DicasDoApp`, montado em `App.tsx`, mostra o cartão; o teste `src/pecas/sem-dica-do-navegador.test.ts` barra o `title` nas telas.
@@ -557,6 +565,13 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **No código (R5e-1):** `src/pecas/Vazio.tsx` (os dois desenhos estão copiados em `src/pecas/vazio/`, e um teste confere que são iguais aos de `reforma-visual/`), estilo em `src/estilo/pecas-vazio.css`.
 
 **A galeria das peças (R5e-1):** `npm run dev` e o endereço `http://localhost:1420/#/galeria-das-pecas` mostram cada peça em todos os estados, nos dois temas (o seletor do alto troca o tema). Só existe no `npm run dev`; o programa montado não a leva. As peças que flutuam (menu, janelinha, janela, aviso, dica, o "?") e as seis da seção 6 entraram na R5e-2: a galeria as mostra paradas num palco (para a foto) e de verdade (o botão abre a peça).
+
+### Barra de rolagem (R19a)
+
+- Uma só, em todo lugar que rola: 12 px de área, polegar de 6 px à vista, pontas redondas, sem setas e sem trilho. Parado em `apagado`; com o mouse na área que rola, em `quebra`; com o mouse no polegar, em `borda`. Nas janelas, para antes do canto arredondado.
+- Onde a barra aparece e some conforme o conteúdo, o lugar dela é reservado (`scrollbar-gutter: stable`), e a folga da direita desconta os 12 px. Menus e janelinhas ficam de fora (a folga ficaria à vista em quase todos, que não rolam).
+- **Nunca `scrollbar-width` nem `scrollbar-color`** (só o `none` do modo foco): no WebView2, desligam a barra do programa.
+- **No código:** `src/estilo/rolagem.css`.
 
 ### As duas peças da R6m-1 (polimento, 18/12/2026; aval do Francisco nas prévias)
 

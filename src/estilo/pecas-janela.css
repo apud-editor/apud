@@ -68,6 +68,9 @@
   padding: var(--esp-24);
   overflow-x: hidden;
   overflow-y: auto;
+  /* O lugar da barra é reservado mesmo sem ela (R19a): o conteúdo não muda de largura. São os 12 px dela mais 12. */
+  scrollbar-gutter: stable;
+  padding-right: var(--esp-12);
   overscroll-behavior: contain;
 }
 
@@ -79,6 +82,7 @@
 /* Sem folga: quem usa desenha até a borda (a folha de Novo trabalho, R6g). Nenhuma janela de antes usa. */
 .ap-janela__miolo[data-sem-folga] {
   padding: 0;
+  scrollbar-gutter: auto;
 }
 
 /* O pé: 60 px, a frase da consequência à esquerda e os botões à direita (altura 36). */
@@ -106,6 +110,17 @@
   align-items: center;
   gap: var(--esp-8);
   margin-left: auto;
+}
+
+/* A frase da consequência de uma confirmação (R19a): no miolo, na largura toda, depois do que houver nele. */
+.ap-janela__consequencia {
+  margin: 0;
+}
+.ap-janela__consequencia:not(:first-child) {
+  margin-top: var(--esp-12);
+}
+.ap-janela__consequencia:not(:last-child) {
+  margin-bottom: var(--esp-16);
 }
 
 /* O miolo que rola recebe o foco do teclado (R8a): o contorno vai por dentro, para a borda da janela não o cortar. */
