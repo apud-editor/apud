@@ -211,8 +211,10 @@ describe("o kit “tinta e mel”: sobre a folha branca valem as cores do claro,
     expect(folhas).toContain(".tt-cartao__previa"); // o carregando pequeno nas prévias de Trabalhos
     expect(folhas).toContain(".pb-folha"); // a barra na amostra do parágrafo, nas Configurações
     expect(folhas).toContain(".previa-folha"); // a seleção na Prévia
-    // E o bloco do claro é o único lugar: nenhum CSS de tela redefine cor para a folha no escuro.
-    for (const r of TODAS_AS_REGRAS) expect(`${r.arquivo}: ${r.seletor}`).not.toMatch(/data-tema="escuro"\][^,]*(previa-folha|pb-folha|tt-cartao__previa|cm-folha)/);
+    // E o bloco do claro é o único lugar: nenhum CSS de tela redefine cor para a folha no escuro. A única exceção (R19b,
+    // pedido do Francisco) é o brilho um pouco menor da miniatura em Trabalhos, que não troca cor nenhuma.
+    const soBrilho = /^\s*filter:\s*brightness\(0\.9\);?\s*$/;
+    for (const r of TODAS_AS_REGRAS.filter((r) => !soBrilho.test(r.corpo))) expect(`${r.arquivo}: ${r.seletor}`).not.toMatch(/data-tema="escuro"\][^,]*(previa-folha|pb-folha|tt-cartao__previa|cm-folha)/);
   });
 
   it("toda regra com o fundo `folha` (que não seja uma imagem) está na lista, ou mora dentro de uma folha da lista", () => {

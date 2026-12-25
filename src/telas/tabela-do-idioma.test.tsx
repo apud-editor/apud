@@ -135,6 +135,6 @@ describe("a tabela do idioma", () => {
     recusar = "“meses por extenso” precisa de 12 meses.";
     await escrever(campo("meses por extenso"), "January");
     await sair(campo("meses por extenso"));
-    expect(linha("meses por extenso").querySelector('[role="alert"]')?.textContent).toBe("“meses por extenso” precisa de 12 meses.");
+    expect(linha("meses por extenso").querySelector('[role="alert"]')?.textContent).toBe("“Meses por extenso” precisa de 12 meses.");
   });
 });

@@ -102,7 +102,7 @@ export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoE
         ) : lado ? (
           <EscolhaEntrePoucas rotulo={e.nome} opcoes={opcoes} valor={e.atual} aoMudar={(v) => aoEscolher(e, v)} />
         ) : (
-          <ListaDaJanela id={id} rotulo={e.nome} valor={rotuloDoValor(opcoes, e.atual)} itens={itens} />
+          <ListaDaJanela semCaixa id={id} rotulo={e.nome} valor={rotuloDoValor(opcoes, e.atual)} itens={itens} />
         )}
       </div>
       {aviso && (

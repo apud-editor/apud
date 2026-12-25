@@ -3,6 +3,7 @@
 // página (o bloco marcado por uma barra na margem; em "Só este", os vizinhos apagados); embaixo, todas as opções do elemento
 // em cartões, como as outras páginas da janela. Escreve pelas mesmas funções do painel (escreverNaLinha, voltarNaLinha).
 
+import { erroNaTela } from "../editor/erro-na-tela";
 import { Fragment, useMemo, useState } from "react";
 import type { Excecoes } from "../documento/modelo";
 import type { MudarTodos } from "../editor/Ajustes";
@@ -153,7 +154,7 @@ export default function PaginaDoBloco({ alvo, modoInicial, base, modelo, aoMudar
                 />
                 {minha?.erro && (
                   <p className="pc-erro" role="alert">
-                    {minha.erro}
+                    {erroNaTela(minha.erro)}
                   </p>
                 )}
                 {minha?.avisos

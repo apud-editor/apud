@@ -360,10 +360,10 @@
   color: var(--pasta-terra);
 }
 
-/* ---------- Os trabalhos em prévias: cartões de no mínimo 236 px, 18 px entre eles ---------- */
+/* ---------- Os trabalhos em prévias: cartões de no mínimo 196 px (R19b), 18 px entre eles ---------- */
 .tt-cartoes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
   gap: calc(var(--esp-16) + var(--esp-2)); /* 18 px */
   margin: 0;
   padding: 0;
@@ -453,21 +453,23 @@ body.arrastando-trabalho * {
   text-align: left;
   cursor: pointer;
 }
-/* A prévia: a folha inteira na largura do cartão, cortada embaixo (o alto da primeira página é o que diz qual trabalho é). */
+/* A prévia (R19b): a proporção 1 × 1,2, cortada embaixo (o alto da primeira página é o que diz qual trabalho é). A folha é
+   aproximada e centralizada pelas margens do trabalho (enquadramento.ts, no `style` da imagem). */
 .tt-cartao__previa {
   position: relative;
   display: block;
-  height: 200px;
+  aspect-ratio: 1 / 1.2;
   overflow: hidden;
   border-bottom: 1px solid var(--linha);
   border-radius: var(--canto-10) var(--canto-10) 0 0;
   background: var(--folha);
 }
-/* A folha um pouco maior que o cartão (116%), centrada: as margens da página saem dos lados e a letra fica maior. */
+/* No escuro, o branco da folha fica um pouco mais suave (90% do brilho). É a única exceção à folha branca (R19b). */
+:root[data-tema="escuro"] .tt-cartao__previa {
+  filter: brightness(0.9);
+}
 .tt-folha {
   display: block;
-  width: 116%;
-  margin-left: -8%;
   background: var(--folha);
 }
 .tt-folha__imagem {
@@ -500,18 +502,38 @@ body.arrastando-trabalho * {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  /* O lugar das duas linhas (R19b): a pasta, a data e o ⋯ ficam na mesma altura em todos os cartões. */
+  box-sizing: content-box;
+  min-height: calc(var(--letra-base) * var(--letra-base-linha) * 2);
   padding: var(--esp-10) var(--esp-12) 0;
   font-size: var(--letra-base);
   font-weight: 600;
   line-height: var(--letra-base-linha);
 }
+/* Uma linha só: a etiqueta da pasta termina em "…" antes de empurrar a data. */
 .tt-cartao__pe {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--esp-6);
-  min-height: var(--altura-28);
+  box-sizing: border-box;
+  /* A altura com a etiqueta (24 px): a data fica no mesmo lugar com ela ou sem ela. */
+  min-height: calc(var(--altura-24) + var(--esp-6) + var(--esp-10));
+  margin-top: auto;
   padding: var(--esp-6) 44px var(--esp-10) var(--esp-12);
+}
+.tt-cartao__pe > * {
+  flex: none;
+}
+.tt-cartao__pe > .tt-etiqueta-da-pasta {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.tt-cartao__pe .ap-etiqueta {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
 }
 .tt-data {
   color: var(--texto-2);
@@ -576,13 +598,13 @@ body.arrastando-trabalho * {
   background: var(--superficie);
   overflow: hidden;
 }
-/* A terceira coluna é a das marcas (a pasta, o cadeado), da largura delas: o nome comprido termina em "…" antes delas
-   (R8f, linha 29), e não por baixo. Ela nunca passa de 40% da linha (R9a, W2): a etiqueta da pasta comprida termina em "…",
+/* A terceira coluna é a das marcas (a pasta, o cadeado), da largura delas, logo depois do nome (a quarta é a folga até o
+   tipo): o nome comprido termina em "…" antes delas (R8f, linha 29), e não por baixo. Ela nunca passa de 40% da linha (R9a, W2): a etiqueta da pasta comprida termina em "…",
    e o nome sempre aparece. */
 .tt-lista__cabeca,
 .tt-linha {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) fit-content(40%) 190px 150px 110px 36px;
+  grid-template-columns: 32px minmax(0, max-content) fit-content(40%) minmax(0, 1fr) 190px 150px 110px 36px;
   align-items: center;
   column-gap: var(--esp-8);
   padding: 0 var(--esp-8) 0 var(--esp-6);
@@ -594,27 +616,27 @@ body.arrastando-trabalho * {
   font-size: var(--letra-apoio);
 }
 .tt-lista__cabeca > .tt-lista__col-nome {
-  grid-column: 2 / 4;
+  grid-column: 2 / 5;
 }
 /* Cada coluna no seu lugar (e não pela ordem), para uma coluna que sai não empurrar as outras. */
 .tt-lista__cabeca > .tt-lista__col-tipo {
-  grid-column: 4;
+  grid-column: 5;
 }
 /* Na linha, o botão do trabalho vai da coluna do nome à da data, e as colunas dele contam a partir do nome. */
 .tt-linha > .tt-item > .tt-lista__col-tipo {
-  grid-column: 3;
-}
-.tt-lista__cabeca > .tt-lista__col-modelo {
-  grid-column: 5;
-}
-.tt-lista__cabeca > .tt-lista__col-data {
-  grid-column: 6;
-}
-.tt-linha > .tt-item > .tt-lista__col-modelo {
   grid-column: 4;
 }
-.tt-linha > .tt-item > .tt-lista__col-data {
+.tt-lista__cabeca > .tt-lista__col-modelo {
+  grid-column: 6;
+}
+.tt-lista__cabeca > .tt-lista__col-data {
+  grid-column: 7;
+}
+.tt-linha > .tt-item > .tt-lista__col-modelo {
   grid-column: 5;
+}
+.tt-linha > .tt-item > .tt-lista__col-data {
+  grid-column: 6;
 }
 .tt-linhas {
   margin: 0;
@@ -637,10 +659,10 @@ body.arrastando-trabalho * {
   background: var(--marcado);
 }
 .tt-linha > .tt-item {
-  grid-column: 2 / 7;
+  grid-column: 2 / 8;
   grid-row: 1;
   display: grid;
-  /* As colunas da linha (o nome, as marcas, o tipo, o modelo e a data): o botão cobre as marcas, que ficam por cima. */
+  /* As colunas da linha (o nome, as marcas, a folga, o tipo, o modelo e a data): o botão cobre as marcas, que ficam por cima. */
   grid-template-columns: subgrid;
   align-items: center;
   min-height: 46px;
@@ -662,11 +684,11 @@ body.arrastando-trabalho * {
   color: var(--texto-2);
   font-size: var(--letra-apoio);
 }
-/* As marcas (a pasta, o cadeado) ficam na coluna delas, logo depois do nome. */
+/* As marcas (a pasta, o cadeado) ficam na coluna delas, encostadas no nome (R19b: não numa coluna distante). */
 .tt-linha__marcas {
   grid-column: 3;
   grid-row: 1;
-  justify-self: end;
+  justify-self: start;
   position: relative;
   z-index: 1;
   display: flex;
@@ -695,7 +717,7 @@ body.arrastando-trabalho * {
 @container (max-width: 899px) {
   .tt-lista__cabeca,
   .tt-linha {
-    grid-template-columns: 32px minmax(0, 1fr) fit-content(40%) 190px 0 110px 36px;
+    grid-template-columns: 32px minmax(0, max-content) fit-content(40%) minmax(0, 1fr) 190px 0 110px 36px;
   }
   .tt-lista__col-modelo {
     display: none;
@@ -704,7 +726,7 @@ body.arrastando-trabalho * {
 @container (max-width: 699px) {
   .tt-lista__cabeca,
   .tt-linha {
-    grid-template-columns: 32px minmax(0, 1fr) fit-content(40%) 0 0 110px 36px;
+    grid-template-columns: 32px minmax(0, max-content) fit-content(40%) minmax(0, 1fr) 0 0 110px 36px;
   }
   .tt-lista__col-tipo {
     display: none;
@@ -716,7 +738,7 @@ body.arrastando-trabalho * {
   justify-content: center;
 }
 .tt-linha > .tt-mais {
-  grid-column: 7;
+  grid-column: 8;
   grid-row: 1;
 }
 
