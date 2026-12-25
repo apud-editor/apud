@@ -59,11 +59,20 @@ export function useGestosDoZoom(folha: RefObject<HTMLElement | null>, pinca: Pin
 
     /** A pinça na tela: a distância entre os dedos e o tamanho que o texto tinha no começo. */
     let dedos: { distancia: number; tamanho: number } | null = null;
-    const medir = ([a, b]: TouchList | [Touch, Touch]) => ({
+    const medir = ({ 0: a, 1: b }: TouchList) => ({
       distancia: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
       x: (a.clientX + b.clientX) / 2,
       y: (a.clientY + b.clientY) / 2,
     });
+    /** O toque é sempre do elemento em que o dedo desceu: se ele sair da página no meio, só ele fica sabendo que o dedo saiu. */
+    let tocados: EventTarget[] = [];
+    const seguir = (novos: EventTarget[]) => {
+      for (const nome of ["touchend", "touchcancel"]) {
+        for (const t of tocados) t.removeEventListener(nome, aoSoltar);
+        for (const t of novos) t.addEventListener(nome, aoSoltar);
+      }
+      tocados = novos;
+    };
     const aoTocar = (ev: TouchEvent) => {
       if (ev.touches.length !== 2 || !Array.from(ev.touches).every((t) => noTexto(t.target))) {
         if (dedos) aoSoltar();
@@ -72,6 +81,7 @@ export function useGestosDoZoom(folha: RefObject<HTMLElement | null>, pinca: Pin
       // Com dois dedos, nada rola nem clica; com um, continua como sempre.
       if (ev.cancelable) ev.preventDefault();
       const { distancia, x, y } = medir(ev.touches);
+      seguir(Array.from(ev.touches, (t) => t.target));
       pinca.comecar(x, y);
       dedos = { distancia, tamanho: pinca.pedido };
     };
@@ -84,6 +94,7 @@ export function useGestosDoZoom(folha: RefObject<HTMLElement | null>, pinca: Pin
     const aoSoltar = () => {
       if (!dedos) return;
       dedos = null;
+      seguir([]);
       pinca.terminar();
     };
 
@@ -96,6 +107,7 @@ export function useGestosDoZoom(folha: RefObject<HTMLElement | null>, pinca: Pin
     el.addEventListener("touchend", aoSoltar);
     el.addEventListener("touchcancel", aoSoltar);
     return () => {
+      seguir([]);
       document.removeEventListener("keydown", aoTeclar, true);
       document.removeEventListener("keyup", aoTeclar, true);
       window.removeEventListener("blur", aoSair);

@@ -8,7 +8,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { avisarQueOTextoMudouDeTamanho } from "../../pecas/zoom";
-import { definirZoom, lerZoom, ouvirZoom, ZOOM_NORMAL } from "../zoom-do-texto";
+import { definirZoom, lerZoom, mostrandoAPinca, ouvirZoom, ZOOM_NORMAL } from "../zoom-do-texto";
 import { TEXTO_MINIMO, lugarDoTexto, rolagemParaManterOCursor, type Lugar, type Situacao } from "./lugar-do-texto";
 import { PincaDoTexto } from "./pinca-do-texto";
 import { pontoDoTeclado, type PontoParado } from "./ponto-parado";
@@ -59,6 +59,8 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
   /** O tamanho com que o texto está na página (nulo antes da primeira vez: abrir o trabalho não é mudar de tamanho). */
   const posto = useRef<number | null>(null);
   const presoPelosDedos = useRef<{ ponto: PontoParado; altura: number } | null>(null);
+  /** Quem está mudando o tamanho é a pinça, que acabou ou parou. */
+  const assentando = useRef(false);
 
   const zoomAgora = () => (atual.current.onde.comZoom ? lerZoom() : ZOOM_NORMAL);
 
@@ -71,6 +73,8 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
   const arrumar = (preso: { ponto: PontoParado; altura: number } | null = null) => {
     const el = folha.current;
     if (!el) return;
+    // O lugar mudou no meio de uma pinça (uma coluna abriu, a janela mudou de largura): ela acaba ali, no tamanho a que chegou.
+    if (pinca.emCurso && !assentando.current) pinca.terminar();
     const zoom = zoomAgora();
     const mudouOTamanho = posto.current !== null && zoom !== posto.current;
     const ponto = preso?.ponto ?? (mudouOTamanho ? pontoDoTeclado(el, atual.current.editor) : null);
@@ -109,11 +113,13 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
         aoComecar: () => colunas?.parar(),
         assentar: (zoom, preso) => {
           const sozinho = zoom === posto.current;
+          assentando.current = true;
           presoPelosDedos.current = preso;
           definirZoom(zoom);
           presoPelosDedos.current = null;
           // Os dedos voltaram ao tamanho de antes: nada mudou para avisar a tela, mas o desenho aumentado ainda sai dela.
           if (sozinho) arrumarRef.current(preso);
+          assentando.current = false;
         },
       }),
   );
@@ -126,6 +132,11 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
   useLayoutEffect(
     () =>
       ouvirZoom(() => {
+        if (pinca.emCurso && !assentando.current) {
+          if (mostrandoAPinca()) return;
+          // Um botão ou um atalho no meio de uma pinça: vale o que a pessoa pediu por último, e ela sai de cena.
+          pinca.desistir();
+        }
         if (zoomAgora() !== posto.current) arrumarRef.current(presoPelosDedos.current);
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

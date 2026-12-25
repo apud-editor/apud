@@ -31,9 +31,9 @@ describe("o zoom no rodapé (R20b)", () => {
   it("no limite, o sinal se apaga", async () => {
     definirZoom(80);
     await m.desenhar(<ZoomNoRodape />);
-    expect(botoes().map((b) => b.disabled)).toEqual([true, false, false]);
+    expect(botoes().map((b) => b.getAttribute("aria-disabled") === "true")).toEqual([true, false, false]);
     await act(async () => definirZoom(150));
-    expect(botoes().map((b) => b.disabled)).toEqual([false, false, true]);
+    expect(botoes().map((b) => b.getAttribute("aria-disabled") === "true")).toEqual([false, false, true]);
   });
   it("no meio da pinça, o número acompanha os dedos, e o tamanho guardado ainda não", async () => {
     await m.desenhar(<ZoomNoRodape />);
@@ -44,8 +44,11 @@ describe("o zoom no rodapé (R20b)", () => {
     expect(numero()).toBe("100%");
   });
   it("clicar nele não tira o cursor do texto", async () => {
+    // No limite também: um botão `disabled` não avisaria do clique, e o foco se perderia.
+    definirZoom(150);
     await m.desenhar(<ZoomNoRodape />);
     for (const b of botoes()) {
+      expect(b.disabled).toBe(false);
       const ev = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
       b.dispatchEvent(ev);
       expect(ev.defaultPrevented).toBe(true);

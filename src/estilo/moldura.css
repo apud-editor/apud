@@ -678,11 +678,11 @@ html {
   width: 44px;
   text-align: center;
 }
-.md-zoom > button:hover:not(:disabled) {
+.md-zoom > button:hover:not([aria-disabled="true"]) {
   background: var(--hover);
   color: var(--texto);
 }
-.md-zoom > button:disabled {
+.md-zoom > button[aria-disabled="true"] {
   color: var(--apagado);
   cursor: default;
 }

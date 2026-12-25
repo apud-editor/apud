@@ -92,6 +92,9 @@ export function mostrarZoom(zoom: number | null): void {
   avisar();
 }
 
+/** O rodapé mostra o tamanho de uma pinça em curso, e não o do texto. */
+export const mostrandoAPinca = (): boolean => mostrado !== null;
+
 export const aumentarOTexto = () => definirZoom(proximoDegrau(lerZoomMostrado(), 1));
 export const diminuirOTexto = () => definirZoom(proximoDegrau(lerZoomMostrado(), -1));
 export const tamanhoNormalDoTexto = () => definirZoom(ZOOM_NORMAL);

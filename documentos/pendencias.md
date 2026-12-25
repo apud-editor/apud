@@ -168,6 +168,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **A lista do "@" perto do pé da tela** (visto na R20b; é de antes dela, também a 100%): ela abre para baixo mesmo quando cabem só uma ou duas obras ali e há mais lugar para cima. Com o texto aumentado, acontece mais vezes.
 - **Uma palavra na ponta da linha anda para o lado na pinça** (R20b): a coluna continua no centro da janela, e só a altura fica parada.
+- **Mudar o zoom pelo teclado no meio do arrasto de um bloco** (R20b): o texto muda, e a cópia que segue o mouse fica do tamanho de antes até soltar. O bloco cai no lugar certo.
 - **A miniatura com capa de imagem de fundo** (R19b): a aproximação segue as margens do trabalho; uma capa de PDF importado com imagem até a borda pode perder um pouco dos lados.
 - **"Usado em" no Editor de modelo** (R19c) continua só com os nomes: a R19c ligou os da tela Modelos. Se virar ligação ali, abrir o trabalho tem de perguntar antes, quando o modelo tem mudanças por salvar.
 - **A ordem "Cadastro (últimas)" na coluna Referências** (R19c): a Biblioteca passou a dizer "Cadastradas por último", e o menu da coluna continua com o nome de antes.

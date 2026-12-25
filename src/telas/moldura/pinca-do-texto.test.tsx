@@ -5,9 +5,10 @@ import { useRef } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { montagem } from "../../pecas/montar-no-teste";
-import { definirZoom, lerZoom, lerZoomMostrado, zerarZoom } from "../zoom-do-texto";
+import { aumentarOTexto, definirZoom, lerZoom, lerZoomMostrado, tamanhoNormalDoTexto, zerarZoom } from "../zoom-do-texto";
 import { PARADA_DOS_DEDOS_MS, PincaDoTexto, doDesenho } from "./pinca-do-texto";
 import { tamanhoPelaRoda, useGestosDoZoom } from "./useGestosDoZoom";
+import { useTextoNoLugar } from "./useTextoNoLugar";
 
 describe("a conta dos gestos", () => {
   it("com o Ctrl, um passo da roda são 10 pontos", () => {
@@ -152,6 +153,16 @@ describe("os gestos na tela", () => {
     expect(toque("touchmove", [[100, 90]]).defaultPrevented).toBe(false);
     expect(lerZoom()).toBe(100);
   });
+  it("o elemento tocado sai da página no meio: a pinça acaba quando os dedos saem", async () => {
+    await m.desenhar(<Tela />);
+    toque("touchstart", [[100, 50], [200, 50]]);
+    toque("touchmove", [[90, 50], [210, 50]]);
+    const p = document.getElementById("p")!;
+    p.remove();
+    act(() => void p.dispatchEvent(new Event("touchend", { bubbles: true })));
+    expect(pinca.emCurso).toBe(false);
+    expect(lerZoom()).toBe(120);
+  });
   it("não passa dos limites", async () => {
     await m.desenhar(<Tela />);
     toque("touchstart", [[100, 50], [200, 50]]);
@@ -168,5 +179,66 @@ describe("os gestos na tela", () => {
     for (let i = 0; i < 10; i++) roda("p", -3);
     parar();
     expect(lerZoom()).toBe(100);
+  });
+});
+
+describe("algo muda no meio da pinça", () => {
+  const m = montagem();
+  let previa: "previa" | null = null;
+  function TelaInteira() {
+    const folha = useRef<HTMLElement>(null);
+    pinca = useTextoNoLugar(folha, { situacao: { janela: 1400, estrutura: true, direita: previa }, comZoom: true }, null);
+    return (
+      <main className="folha" ref={folha}>
+        <div>
+          <div className="texto" />
+        </div>
+      </main>
+    );
+  }
+  const folha = () => document.querySelector<HTMLElement>("main")!;
+  const abrirOsDedos = async () => {
+    previa = null;
+    await m.desenhar(<TelaInteira />);
+    act(() => {
+      pinca.comecar(10, 10);
+      pinca.mudar(120, 10, false);
+      vi.advanceTimersByTime(20);
+    });
+    expect(lerZoomMostrado()).toBe(120);
+    expect(lerZoom()).toBe(100);
+  };
+  const acabou = (zoom: number) => {
+    act(() => void vi.advanceTimersByTime(PARADA_DOS_DEDOS_MS + 40));
+    expect([lerZoom(), lerZoomMostrado(), pinca.emCurso, folha().hasAttribute("data-na-pinca")]).toEqual([zoom, zoom, false, false]);
+    expect(folha().style.getPropertyValue("--zoom-do-texto")).toBe(zoom === 100 ? "" : String(zoom / 100));
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    zerarZoom();
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("Ctrl e +: vale o atalho, a partir do número à vista", async () => {
+    await abrirOsDedos();
+    act(() => aumentarOTexto());
+    acabou(125);
+  });
+  it("Ctrl+0, com o texto ainda em 100% na página: fica em 100%", async () => {
+    await abrirOsDedos();
+    act(() => tamanhoNormalDoTexto());
+    acabou(100);
+  });
+  it("uma coluna abre: a pinça acaba no tamanho a que chegou", async () => {
+    await abrirOsDedos();
+    previa = "previa";
+    await m.desenhar(<TelaInteira />);
+    acabou(120);
+  });
+  it("a janela muda de largura: também", async () => {
+    await abrirOsDedos();
+    act(() => void window.dispatchEvent(new Event("resize")));
+    acabou(120);
   });
 });
