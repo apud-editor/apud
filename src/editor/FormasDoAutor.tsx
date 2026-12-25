@@ -37,9 +37,14 @@ export function nomeDaForma(forma: FormaNoTexto, obra: Referencia | undefined): 
   return forma === "nome completo" && temNomeConhecido(obra) ? "Nome pelo qual é conhecida no texto" : NOME_DA_FORMA[forma];
 }
 
-/** Os exemplos de todas as formas; nos estilos importados chegam depois (do worker), e até lá ficam os de antes. */
-function useExemplos(exemplos: (Citacao | null)[], previa: PreviaDaCitacao): (CitacaoMontada | null)[] {
-  const chave = JSON.stringify(exemplos);
+type Montadas = Partial<Record<FormaNoTexto, CitacaoMontada | null>>;
+
+/**
+ * Os exemplos de todas as formas. Nos estilos importados chegam depois (do worker): até lá, cada botão fica com o que
+ * tinha (pela forma, e não pela posição: a lista muda de tamanho de uma obra para outra), e `deAgora` é falso.
+ */
+function useExemplos(formas: readonly FormaNoTexto[], exemplos: (Citacao | null)[], previa: PreviaDaCitacao): { montadas: Montadas; deAgora: boolean } {
+  const chave = JSON.stringify([formas, exemplos]);
   const pedido = useMemo(
     () => {
       const cada = exemplos.map((e) => {
@@ -49,22 +54,23 @@ function useExemplos(exemplos: (Citacao | null)[], previa: PreviaDaCitacao): (Ci
           return null;
         }
       });
-      return cada.some((c) => c instanceof Promise) ? Promise.all(cada.map((c) => Promise.resolve(c).catch(() => null))) : (cada as (CitacaoMontada | null)[]);
+      const porForma = (lista: (CitacaoMontada | null)[]): Montadas => Object.fromEntries(formas.map((f, i) => [f, lista[i]]));
+      return cada.some((c) => c instanceof Promise) ? Promise.all(cada.map((c) => Promise.resolve(c).catch(() => null))).then(porForma) : porForma(cada as (CitacaoMontada | null)[]);
     },
     // A chave diz quando a citação mudou.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [chave],
   );
-  const [chegou, setChegou] = useState<(CitacaoMontada | null)[]>([]);
+  const [chegou, setChegou] = useState<{ de: unknown; montadas: Montadas }>({ de: null, montadas: {} });
   useEffect(() => {
     if (!(pedido instanceof Promise)) return;
     let viva = true;
-    void pedido.then((r) => viva && setChegou(r));
+    void pedido.then((montadas) => viva && setChegou({ de: pedido, montadas }));
     return () => {
       viva = false;
     };
   }, [pedido]);
-  return pedido instanceof Promise ? chegou : pedido;
+  return pedido instanceof Promise ? { montadas: chegou.montadas, deAgora: chegou.de === pedido } : { montadas: pedido, deAgora: true };
 }
 
 const textoDe = (m: CitacaoMontada | null | undefined) => (m?.pedacos.length ? m.pedacos.map((p) => p.texto).join("") : null);
@@ -93,12 +99,14 @@ export function FormasDoAutor({
   aoEscolher: (forma: FormaNoTexto) => void;
 }) {
   const formas = formasNoTexto(obra);
-  const montadas = useExemplos(
+  const { montadas, deAgora } = useExemplos(
+    formas,
     formas.map((f) => (citacao ? exemploDaForma(citacao, f) : null)),
     previa,
   );
   // O mesmo texto, um botão só: o da primeira forma que o escreve. Sem o texto (ainda não chegou), nada se junta.
-  const textos = montadas.map(textoDe);
+  // Só se juntam botões com a prévia desta citação: a de antes é de outra.
+  const textos = formas.map((f) => (deAgora ? textoDe(montadas[f]) : null));
   const ficam = formas.map((_, i) => i).filter((i) => !textos[i] || textos.indexOf(textos[i]) === i);
   // Se a forma da citação é uma das que saíram, acende a que ficou com o mesmo texto (a citação não muda).
   const daCitacao = formas.indexOf(formaNaLinha(atual, obra));
@@ -112,9 +120,10 @@ export function FormasDoAutor({
         {ficam.map((i) => {
           const f = formas[i];
           const nome = nomeDaForma(f, obra);
+          const montada = montadas[f];
           return (
             <button key={f} type="button" className={i === acesa ? "on" : ""} aria-pressed={i === acesa} data-dica={nome} aria-label={nome} onClick={() => aoEscolher(f)}>
-              {montadas[i]?.pedacos.length ? <PedacosDaCitacao pedacos={montadas[i]!.pedacos} /> : nome}
+              {montada?.pedacos.length ? <PedacosDaCitacao pedacos={montada.pedacos} /> : nome}
             </button>
           );
         })}

@@ -414,6 +414,14 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
   // "Selecionar" (R19c): o botão fica ao lado da busca, e o estado aqui; a lista só o obedece.
   const [selecionando, setSelecionando] = useState(false);
+  // Se a lista tem o que escolher (o filtro "só as que faltam" é dela, e pode deixá-la vazia).
+  const [haObras, setHaObras] = useState(true);
+
+  // Como antes, "Selecionar" acaba quando a lista sai da tela: outra aba, o formulário, a busca sem resultado.
+  const semLista = !!formulario || (!!daBiblioteca && aba === "biblioteca") || listaAberta || vistas.length === 0 || !haObras;
+  useEffect(() => {
+    if (semLista) setSelecionando(false);
+  }, [semLista]);
 
   const buscaDeObra = (
     <BuscaDeObra
@@ -455,7 +463,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       aoFiltrar={setBusca}
       textoInicial={busca}
       aoLado={
-        aoCitar && vistas.length > 0 && !listaAberta ? (
+        aoCitar && vistas.length > 0 && haObras && !listaAberta ? (
           <BotaoDeIcone nome="Selecionar obras" data-dica="Selecionar" icone="selecionar" ligado={selecionando} onClick={() => setSelecionando((s) => !s)} />
         ) : null
       }
@@ -713,6 +721,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
               obras={vistas}
               selecionando={selecionando}
               aoMudarSelecao={setSelecionando}
+              aoSaberSeHaObras={setHaObras}
               anos={anos}
               citacoes={citacoes}
               nosBlocos={nosBlocos}

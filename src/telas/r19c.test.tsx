@@ -33,6 +33,16 @@ describe("o alto da coluna Referências (R19c)", () => {
     expect(document.querySelectorAll('[role="checkbox"]')).toHaveLength(0);
   });
 
+  // Achado da revisão: o modo não pode sobreviver à lista (antes morria com ela), senão a obra salva não reabre.
+  it("abrir o formulário encerra o Selecionar", async () => {
+    await m.desenhar(gaveta(true));
+    await m.clicar(selecionar()!);
+    await m.clicar(document.querySelector<HTMLElement>("[data-nova-obra]")!);
+    await m.clicar(Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Cancelar")!);
+    expect(selecionar()!.getAttribute("aria-pressed")).toBe("false");
+    expect(document.querySelectorAll('[role="checkbox"]')).toHaveLength(0);
+  });
+
   it("sem “Citar” (o documento de exemplo), não há Selecionar", async () => {
     await m.desenhar(gaveta(false));
     expect(selecionar()).toBeNull();

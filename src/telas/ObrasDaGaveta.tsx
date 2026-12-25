@@ -27,6 +27,8 @@ interface Props {
   /** Se está em "Selecionar" (o botão fica ao lado da busca, na Gaveta; R19c). */
   selecionando: boolean;
   aoMudarSelecao: (selecionando: boolean) => void;
+  /** Se, com os filtros da lista, sobra alguma obra (sem nenhuma, não há o que selecionar). */
+  aoSaberSeHaObras?: (ha: boolean) => void;
   /** O que vem depois da lista, rolando com ela (as escolhas do autor e a Biblioteca; R14c: só a lista rola). */
   depois?: ReactNode;
   /** O ano com a letra, das obras que a têm ("2025a"). */
@@ -165,7 +167,7 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
   );
 }
 
-export default function ObrasDaGaveta({ obras: todas, selecionando, aoMudarSelecao, depois, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, aoAbrirAnotacoes, abertaInicial, soAsQueFaltam }: Props) {
+export default function ObrasDaGaveta({ obras: todas, selecionando, aoMudarSelecao, aoSaberSeHaObras, depois, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, aoAbrirAnotacoes, abertaInicial, soAsQueFaltam }: Props) {
   const [aberta, setAberta] = useState<string | null>(abertaInicial ?? null);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
   const [apagando, setApagando] = useState<string | null>(null);
@@ -173,6 +175,9 @@ export default function ObrasDaGaveta({ obras: todas, selecionando, aoMudarSelec
   // O "Ver" do Exportar mostra só as que faltam dados e saem no que se exporta (R9b, W19: a "ainda não citada" não sai).
   const obras = useMemo(() => (soAsQueFaltam ? todas.filter((o) => faltam.has(o.id) && obraSai(o.id, citacoes, nosBlocos, marcas)) : todas), [todas, faltam, soAsQueFaltam, citacoes, nosBlocos, marcas]);
   const porId = useMemo(() => new Map(obras.map((o) => [o.id, o])), [obras]);
+
+  const ha = obras.length > 0;
+  useEffect(() => aoSaberSeHaObras?.(ha), [ha, aoSaberSeHaObras]);
 
   // Saiu do "Selecionar" (pelo botão ou pelo "Cancelar"): a escolha se esvazia; entrou: a obra aberta fecha.
   useEffect(() => {
