@@ -11,7 +11,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { abrirOPrograma, ate, entrar, espera, paginasAbertas } from "./programa-no-windows.mjs";
+import { abrirOPrograma, ate, depoisDaAbertura, entrar, espera, paginasAbertas } from "./programa-no-windows.mjs";
 
 const [exe, FOTOS = "fotos-do-pop-up"] = process.argv.slice(2);
 if (!exe || process.platform !== "win32") throw new Error("uso, só no Windows de provas: node scripts/prova-do-pop-up.mjs <apud.exe> [pasta das fotos]");
@@ -43,7 +43,7 @@ async function prova() {
   await pronto;
   console.log("tela", await pedir("tela"));
   const principal = await entrar((u) => !u.includes("anotar-lendo"));
-  await ate("a tela principal", () => principal(`!!document.querySelector("#root button")`));
+  await depoisDaAbertura(principal);
   // Um servidor vem com as animações desligadas, e o programa obedece ao Windows: aqui, ele se mexe sempre.
   await principal(`localStorage.setItem("apud:movimento", "normal")`);
   await principal(`window.__TAURI_INTERNALS__.invoke("abrir_anotar_lendo", { comOTeclado: false })`);

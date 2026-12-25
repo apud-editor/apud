@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { abrirOPrograma, ate, entrar, espera, paginasAbertas } from "./programa-no-windows.mjs";
+import { abrirOPrograma, ate, depoisDaAbertura, entrar, espera, paginasAbertas } from "./programa-no-windows.mjs";
 
 const [exe, pastaDasFotos = "fotos-das-anotacoes"] = process.argv.slice(2);
 if (!exe || process.platform !== "win32") throw new Error("uso, só no Windows de provas: node scripts/prova-das-anotacoes.mjs <apud.exe> [pasta das fotos]");
@@ -68,7 +68,7 @@ async function abrir() {
   await ate("o programa de antes sair", async () => !(await paginasAbertas().then((p) => p.length, () => 0)));
   programa = abrirOPrograma(exe);
   pagina = await entrar((u) => !u.includes("anotar-lendo"));
-  await ate("a tela principal", () => pagina(`!!document.querySelector("#root button")`));
+  await depoisDaAbertura(pagina);
   await clicar("Anotações");
   await ate("a aba Anotações", () => pagina(`!!document.querySelector(".an-item") || document.body.innerText.includes("Nenhuma anotação ainda")`));
 }
@@ -172,6 +172,18 @@ async function prova() {
   writeFileSync(em("Solta, sem obra.md"), "# Ideias soltas da prova\n\nComeçar pela praça às seis da tarde.\n");
   writeFileSync(em("estragado.zip"), "PK\u0003\u0004 isto não é um zip");
   await abrir();
+
+  passo("A tela de abertura, com o crédito que a licença do citeproc-js pede");
+  await pagina.mandar("Page.reload", {});
+  const credito = await ate("a tela de abertura", () => pagina(`document.querySelector(".mk-abrindo") && document.querySelector(".sb-abertura")?.textContent`));
+  const comecou = Date.now();
+  await foto("0-abertura");
+  await depoisDaAbertura(pagina);
+  const durou = Date.now() - comecou;
+  conferir("o crédito está inteiro", ["(c) Frank Bennett", "citeproc-js implements the Citation Style Language", "citationstyles.org"].every((t) => credito.includes(t)), credito);
+  conferir("fica uns 3 s e sai sozinha", durou > 2300 && durou < 6000, `${durou} ms`);
+  conferir("a tela de início não tem barra embaixo", await pagina(`!document.querySelector("footer")`));
+  await clicar("Anotações");
 
   passo("A barra de rolagem do Apud (R19a)");
   // No WebView2, um `scrollbar-width` ou `scrollbar-color` esquecido desliga a barra do programa e volta a do Windows.
