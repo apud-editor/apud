@@ -31,7 +31,7 @@ describe("a Estrutura marca o que foi clicado", () => {
     titulos.mudar(carregarPerfil("abnt.txt").modelo, "tcc");
     const aoIr = vi.fn();
     await act(async () => raiz.render(<Estrutura blocos={blocosDoEditor(editor.getJSON())} editor={editor} aparencia={new AparenciaDaNorma()} titulos={titulos} aoEsconder={() => {}} aoIrAoBloco={aoIr} />));
-    const itens = () => [...div.querySelectorAll<HTMLButtonElement>(".md-estrutura__item")];
+    const itens = () => Array.from(div.querySelectorAll<HTMLButtonElement>(".md-estrutura__item"));
     await act(async () => itens()[1].click());
     expect(itens().map((i) => i.hasAttribute("data-marcado"))).toEqual([false, true, false]);
     expect(aoIr).toHaveBeenCalledWith(2);
