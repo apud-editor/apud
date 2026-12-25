@@ -2,6 +2,7 @@
 // data e os meses. Um campo vazio quer dizer "sem tradução": a palavra sai como no modelo. Cada campo grava ao sair dele
 // (Tab ou clique fora) ou no Enter; Esc volta ao que estava. As contas estão em idiomas-do-modelo.ts.
 
+import { erroNaTela } from "../editor/erro-na-tela";
 import { useState } from "react";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { Botao } from "../pecas/Botao";
@@ -27,7 +28,7 @@ export default function TabelaDoIdioma({ elemento, modelo, deCima, nomeDoModelo,
   const [erro, setErro] = useState<{ propriedade: string; texto: string } | null>(null);
   const escrever = (propriedade: string, texto: string) => {
     const r = aoEscrever(elemento, propriedade, texto);
-    setErro(r.ok ? null : { propriedade, texto: r.erro });
+    setErro(r.ok ? null : { propriedade, texto: erroNaTela(r.erro) });
     return r.ok;
   };
   return (

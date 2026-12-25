@@ -6,11 +6,12 @@
 // - "Todos os iguais" muda o elemento inteiro, neste trabalho (as escolhas do
 //   trabalho); "Só este" põe uma exceção no bloco do cursor.
 // - Cada linha mostra o controle do tipo, de onde vem o valor, o cadeado quando a
-//   norma fixa, o aviso quando sai da norma e "Voltar ao do modelo".
+//   norma fixa, o aviso quando sai da norma e "Voltar ao modelo".
 // - No fim, recolhido, "O que a norma diz": regras que o Apud guarda sem aplicar sozinho.
 // - Segue o bloco do cursor. Vale no PDF; o editor não imita o PDF (veja a Prévia).
 // - As linhas ficam em cartões (CartaoDeLinhas), um por grupo (Aparência, Montagem, Opções), como nas Configurações.
 
+import { erroNaTela } from "./erro-na-tela";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import CartaoDeLinhas from "../telas/CartaoDeLinhas";
 import type { Excecoes } from "../documento/modelo";
@@ -257,7 +258,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
       {erro && (
         <p className="pc-erro" role="alert">
-          {erro}
+          {erroNaTela(erro)}
         </p>
       )}
       {/* O aviso de fora da norma a própria linha já mostra, junto do controle: aqui só o que a linha não diz (pendência 4 do Polimento). */}

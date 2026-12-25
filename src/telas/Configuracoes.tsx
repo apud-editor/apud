@@ -1,4 +1,5 @@
 import { CampoDeBusca } from "../pecas/CampoDeBusca";
+import { erroNaTela } from "../editor/erro-na-tela";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Abertura, DadosDoTrabalho, Documento, Referencia, TipoDeTrabalho } from "../documento/modelo";
 import type { MudarTodos } from "../editor/Ajustes";
@@ -11,6 +12,7 @@ import type { NomeDeIcone } from "../pecas/funcoes";
 import Icone from "../pecas/Icone";
 import { Interruptor } from "../pecas/Interruptor";
 import { Janela } from "../pecas/Janela";
+import { Vazio } from "../pecas/Vazio";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, valorNaTela, type ModoDoPainel } from "../editor/painel-controles";
 import type { OpcoesDoBloco } from "../editor/opcoes-do-bloco";
@@ -169,8 +171,8 @@ export default function Configuracoes(p: Props) {
   const mudancas = useMemo(() => mudancasDoTrabalho(p.modelo, modeloAgora, p.ajustes ?? {}, lido, p.escolhas, doResto), [p.modelo, modeloAgora, p.ajustes, lido, p.escolhas, doResto]);
   const comMudanca = useMemo(() => mudancasPorAssunto(mudancas), [mudancas]);
   const totalQueMudou = mudancas.length + (foraLido?.fora.blocos.length ?? 0);
-  /** "Ir à configuração": a linha que a página deve mostrar, com o foco nela. */
-  const [destino, setDestino] = useState<string | null>(null);
+  /** "Ir à configuração": a linha que a página deve mostrar, com o foco nela (pela chave da mudança ou pelo lugar dela). */
+  const [destino, setDestino] = useState<{ chave: string } | { lugar: string } | { primeira: true } | null>(null);
   const entradas = useMemo(() => entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto), [lido, p.escolhas, p.lerForaDaNorma, doResto]);
   const procurando = consulta.trim().length > 0;
   const resultados = useMemo(() => buscar(consulta, entradas), [consulta, entradas]);
@@ -191,7 +193,10 @@ export default function Configuracoes(p: Props) {
   useEffect(() => {
     if (!destino) return;
     // Comparada à mão: a chave tem pontos e espaços, que num seletor teriam de ser escapados.
-    const linha = Array.from(conteudo.current?.querySelectorAll<HTMLElement>("[data-chave]") ?? []).find((l) => l.dataset.chave === destino);
+    const linha =
+      "primeira" in destino
+        ? conteudo.current?.querySelector<HTMLElement>(".pc-linha")
+        : Array.from(conteudo.current?.querySelectorAll<HTMLElement>("[data-chave], [data-lugar]") ?? []).find((l) => ("chave" in destino ? l.dataset.chave === destino.chave : l.dataset.lugar === destino.lugar));
     setDestino(null);
     if (!linha) return;
     linha.scrollIntoView?.({ block: "center" });
@@ -220,8 +225,30 @@ export default function Configuracoes(p: Props) {
 
   const irAConfiguracao = (m: Mudanca) => {
     abrirAssunto(m.pagina, m.noResto);
-    setDestino(m.chave);
+    setDestino({ chave: m.chave });
   };
+
+  /**
+   * "Mais usadas", na busca sem resultado (R19b): limpa a busca e leva à linha, com o foco nela. O que o trabalho não tem
+   * (a capa e o sumário de quem não os liga) não aparece.
+   */
+  const limparEFocar = () => {
+    setConsulta("");
+    campoDaBusca()?.focus();
+  };
+  const folhaDaCapa = doResto.folhas.find((f) => f.elemento === "abertura.capa");
+  const temLinha = (a: AssuntoComLinhas, elemento: string, propriedade: string) => lido[a].some((g) => g.secao.elemento === elemento && g.linhas.some((l) => l.propriedade === propriedade));
+  const irA = (a: AssuntoDasConfiguracoes, lugar: { lugar: string } | { primeira: true }) => () => {
+    abrirAssunto(a);
+    setDestino(lugar);
+  };
+  const atalhos = [
+    temLinha("pagina-e-texto", "pagina", "margem superior") && { nome: "Margens", ir: irA("pagina-e-texto", { lugar: "pagina/margem superior" }) },
+    temLinha("pagina-e-texto", "texto", "fonte") && { nome: "Fonte", ir: irA("pagina-e-texto", { lugar: "texto/fonte" }) },
+    temLinha("pagina-e-texto", "texto", "entrelinha") && { nome: "Entrelinha", ir: irA("pagina-e-texto", { lugar: "texto/entrelinha" }) },
+    folhaDaCapa && { nome: "Capa", ir: irA(folhaDaCapa.id, { primeira: true }) },
+    ligadas.folhas.includes("abertura.sumario") && temLinha("abertura", "abertura.sumario", "níveis") && { nome: "Sumário", ir: irA("abertura", { lugar: "abertura.sumario/níveis" }) },
+  ].filter((a): a is { nome: string; ir: () => void } => !!a);
 
   const moverAssunto = (ev: React.KeyboardEvent, i: number) => {
     const novo = ev.key === "ArrowDown" ? i + 1 : ev.key === "ArrowUp" ? i - 1 : ev.key === "Home" ? 0 : ev.key === "End" ? itens.length - 1 : null;
@@ -248,6 +275,7 @@ export default function Configuracoes(p: Props) {
       <Fragment key={`${grupo.secao.elemento}/${t.linha.propriedade}`}>
         <Linha
           chave={linhaMudou(t.linha) ? chaveDaLinha(t.linha, grupo.secao.elemento) : undefined}
+          lugar={`${grupo.secao.elemento}/${t.linha.propriedade}`}
           l={t.linha}
           rotulo={t.rotulo}
           controle={t.controle}
@@ -262,7 +290,7 @@ export default function Configuracoes(p: Props) {
         />
         {minha?.erro && (
           <p className="pc-erro" role="alert">
-            {minha.erro}
+            {erroNaTela(minha.erro)}
           </p>
         )}
         {/* O aviso de fora da norma a própria linha já mostra: aqui só o que a linha não diz. */}
@@ -380,9 +408,32 @@ export default function Configuracoes(p: Props) {
     r.tipo === "linha" && !ehFolha(r.assunto) ? doResto.resto[r.assunto].includes(r.grupo) : r.tipo === "escolha" ? escolhasDoResto(p.escolhas).includes(r.escolha) : false;
   const desenharResultados = () => (
     <>
-      <p className="cfg-contagem" role="status">
+      <p className={resultados.length === 0 ? "cfg-contagem ap-so-leitor" : "cfg-contagem"} role="status">
         {resultados.length === 0 ? `Nada encontrado para “${consulta.trim()}”.` : resultados.length === 1 ? "1 resultado" : `${resultados.length} resultados`}
       </p>
+      {resultados.length === 0 && (
+        <div className="cfg-nada">
+          <Vazio titulo={`Nada encontrado para “${consulta.trim()}”`} tamanho={64} nivel={3}>
+            <Botao altura={32} onClick={limparEFocar}>
+              Limpar a busca
+            </Botao>
+          </Vazio>
+          {atalhos.length > 0 && (
+            <div className="cfg-nada__usadas" role="group" aria-label="Mais usadas">
+              <span className="cfg-nada__titulo" aria-hidden="true">
+                Mais usadas
+              </span>
+              <div className="cfg-nada__botoes">
+                {atalhos.map((a) => (
+                  <Botao key={a.nome} variante="quieto" altura={28} onClick={a.ir}>
+                    {a.nome}
+                  </Botao>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       {resultados.map((r, i) => (
         <div key={`${r.caminho.join("/")}-${i}`} className="cfg-resultado">
           {/* Os resultados seguidos do mesmo lugar (as quatro linhas do Nível 2) dividem um caminho só. */}
@@ -404,6 +455,7 @@ export default function Configuracoes(p: Props) {
       <CartaoDeLinhas>
       <LinhaDaJanela id="cfg-tipo" rotulo="Tipo de trabalho">
         <ListaDaJanela
+          semCaixa
           id="cfg-tipo"
           rotulo="Tipo de trabalho"
           valor={TIPOS.find((t) => t.tipo === p.dados.tipo)?.nome ?? ""}
@@ -413,6 +465,7 @@ export default function Configuracoes(p: Props) {
       {/* M-40: todos os modelos que o trabalho pode usar, os do Apud e os da pessoa, numa lista só. */}
       <LinhaDaJanela id="cfg-modelo" rotulo="Modelo">
         <ListaDaJanela
+          semCaixa
           id="cfg-modelo"
           rotulo="Modelo do trabalho"
           valor={p.modelo.identificacao.nome}
@@ -422,6 +475,7 @@ export default function Configuracoes(p: Props) {
       {/* 3n-3a: o idioma do trabalho, que vale para o texto todo (a hifenização, as aspas e as palavras do modelo). */}
       <LinhaDaJanela id="cfg-idioma" rotulo="Idioma do trabalho">
         <ListaDaJanela
+          semCaixa
           id="cfg-idioma"
           rotulo="Idioma do trabalho"
           valor={idiomaDoApud(p.dados.idioma).nome}
@@ -497,10 +551,11 @@ export default function Configuracoes(p: Props) {
   return (
     <Janela titulo="Configurações do trabalho" aoFechar={fecharOuLimpar} largura={960} semFolga>
       <div className="cfg-janela">
-        <div ref={buscaRef} className="cfg-busca">
-          <CampoDeBusca rotulo="Buscar configuração" placeholder="Buscar configuração (ex.: margem)" value={consulta} onChange={setConsulta} />
-        </div>
         <div className="cfg-corpo">
+          {/* A busca (R19b): no alto da coluna dos assuntos, parada; a 1000 px ou menos, no alto da janela. */}
+          <div ref={buscaRef} className="cfg-busca">
+            <CampoDeBusca rotulo="Buscar configuração" placeholder="Buscar" value={consulta} onChange={setConsulta} />
+          </div>
           {/* A 1000 px ou menos, a lista vira esta lista suspensa no alto. */}
           <div className="cfg-menu">
             <CampoComLista

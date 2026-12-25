@@ -106,7 +106,7 @@ describe("a página de título é uma folha arrumável na tela", () => {
     expect(rotulos).toContain("Posição na página");
     expect(rotulos).toContain("Negrito");
 
-    // "Só esta": a exceção fica na peça, e o ⚙ a mostra; "Voltar ao do modelo" a tira.
+    // "Só esta": a exceção fica na peça, e o ⚙ a mostra; "Voltar ao modelo" a tira.
     const r = escreverSoEstaPeca(apa, titulo, [["posição", "à esquerda"]], "paginaDeTitulo");
     expect(r.ok).toBe(true);
     if (!r.ok) return;

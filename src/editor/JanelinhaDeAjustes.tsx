@@ -4,6 +4,7 @@
 // "O trabalho todo" também (é da barra de ferramentas). A lista de linhas é a mesma do painel completo (`linhasDaJanelinha`,
 // editor/janelinha.ts): a barra, o ⚙ e as Opções do bloco leem a mesma conta.
 
+import { erroNaTela } from "./erro-na-tela";
 import { useId, useState, type ReactNode } from "react";
 import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
@@ -219,7 +220,7 @@ export function JanelinhaDeAjustes({ nome, ancora, linhas, aoEscolher, excecoes,
       <LinhasDoEngrenagem linhas={linhas} aoEscolher={aoEscolher} />
       {erro ? (
         <p className="aj-erro" role="alert">
-          {erro}
+          {erroNaTela(erro)}
         </p>
       ) : null}
       {extras}

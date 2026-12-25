@@ -8,22 +8,26 @@
   min-height: 360px;
   font-family: var(--fonte-interface);
 }
-.cfg-busca {
-  flex: none;
-  padding: var(--esp-14) var(--esp-24) var(--esp-12);
-  border-bottom: 1px solid var(--linha-leve);
-}
-.cfg-busca .ap-campo {
-  width: 320px;
-  max-width: 100%;
-}
+/* A coluna da esquerda é a busca, parada, e a lista dos assuntos, que rola (R19b). */
 .cfg-corpo {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: 208px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.cfg-busca {
+  grid-column: 1;
+  grid-row: 1;
+  padding: var(--esp-12) var(--esp-12) 0;
+  border-right: 1px solid var(--linha-leve);
+}
+.cfg-busca .ap-campo {
+  width: 100%;
 }
 .cfg-lista {
+  grid-column: 1;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
@@ -128,6 +132,8 @@
   display: none;
 }
 .cfg-conteudo {
+  grid-column: 2;
+  grid-row: 1 / -1;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
@@ -348,6 +354,31 @@
   flex-direction: column;
   gap: var(--esp-16);
 }
+/* A busca sem resultado (R19b): no meio da área da direita, o vazio, "Limpar a busca" e os atalhos. */
+.cfg-nada {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-28);
+}
+.cfg-nada__usadas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.cfg-nada__titulo {
+  color: var(--texto-2);
+  font-size: var(--letra-apoio);
+}
+.cfg-nada__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--esp-4);
+}
 .cfg-contagem {
   margin: 0;
   color: var(--texto-2);
@@ -482,7 +513,19 @@
 @media (max-width: 1000px) {
   .cfg-corpo {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .cfg-busca {
+    padding: var(--esp-12) var(--esp-24);
+    border-right: 0;
+    border-bottom: 1px solid var(--linha-leve);
+  }
+  .cfg-menu {
+    grid-row: 2;
+  }
+  .cfg-conteudo {
+    grid-column: 1;
+    grid-row: 3;
   }
   .cfg-lista {
     display: none;
@@ -583,4 +626,41 @@
 .cfg-mudadas {
   color: var(--mudou);
   font-weight: 600;
+}
+
+/* ---------- R19b ---------- */
+/* As listas sem caixa: o valor alinhado à direita, junto da setinha. */
+:is(.cfg-conteudo, .pc[data-do-modelo]) .pc-controle .ap-campo[data-sem-caixa] > .ap-campo__entrada {
+  padding-right: var(--esp-4);
+  text-align: right;
+}
+.cfg-conteudo .cfg-linha .ap-campo[data-sem-caixa] > .ap-campo__entrada[readonly],
+.pc[data-do-modelo] .ap-campo[data-sem-caixa] > .ap-campo__entrada[readonly] {
+  cursor: pointer;
+}
+/* No Editor de modelo, o valor que desce para baixo do nome alinha à esquerda, na linha do nome, com a setinha logo depois. */
+.pc[data-do-modelo] .pc-linha[data-largo] .pc-controle .ap-campo[data-sem-caixa] {
+  justify-self: start;
+  width: fit-content;
+  max-width: calc(100% + var(--esp-12) + 1px);
+  margin-left: calc(var(--esp-12) * -1);
+  position: relative;
+  left: -1px; /* a borda do campo */
+}
+.pc[data-do-modelo] .pc-linha[data-largo] .pc-controle .ap-campo[data-sem-caixa] > .ap-campo__entrada {
+  field-sizing: content;
+  flex: 0 1 auto;
+  text-align: left;
+}
+/* A mesma margem de dentro em todos os cartões: o que tinha recuo próprio não soma o dele ao do cartão. A linha que abre
+   continua com o fundo do mouse até as beiradas. */
+.cfg-cartao .fn-bloco,
+.cfg-cartao > .dd-grade,
+.cfg-cartao > .dd-bloco,
+.cfg-cartao .ap-linha-que-abre__corpo {
+  padding-inline: 0;
+}
+.cfg-cartao .ap-linha-que-abre__cabeca {
+  width: calc(100% + var(--esp-16) * 2);
+  margin-inline: calc(var(--esp-16) * -1);
 }

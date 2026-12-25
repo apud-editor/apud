@@ -404,7 +404,7 @@ export function escreverSoEstaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, e
   return { ok: true, peca: comExcecoes(peca, excecoes), avisos };
 }
 
-/** "Voltar ao do modelo": a peça perde todas as exceções (o texto escrito só aqui fica). */
+/** "Voltar ao modelo": a peça perde todas as exceções (o texto escrito só aqui fica). */
 export function pecaSemExcecoes(peca: PecaDaFolha, folha: FolhaEmFaixas = "capa"): PecaDaFolha {
   let ex = peca.excecoes;
   for (const nome of excecoesDaPeca(peca, folha)) ex = tirarExcecao(ex, nome);

@@ -29,27 +29,28 @@ describe("a lista da tela Trabalhos na janela estreita (R9a, W2)", () => {
 
   it("a coluna das marcas (a pasta) nunca passa de 40% da linha, e o nome sempre fica com o resto", () => {
     const c = colunas(regra(".tt-lista__cabeca,\n.tt-linha"));
-    expect(c[1]).toBe("minmax(0, 1fr)");
+    expect(c[1]).toBe("minmax(0, max-content)");
     expect(c[2]).toBe("fit-content(40%)");
+    expect(c[3]).toBe("minmax(0, 1fr)");
     expect(regra(".tt-linha__marcas > .tt-etiqueta-da-pasta > .ap-etiqueta")).toMatch(/text-overflow:\s*ellipsis/);
   });
 
   it("abaixo de 900 px sai o Modelo, e abaixo de 700 px sai também o Tipo; a data e o ⋯ ficam", () => {
     const sem900 = noContainer(899);
-    expect(colunas(sem900)[4]).toBe("0");
+    expect(colunas(sem900)[5]).toBe("0");
     expect(sem900).toMatch(/\.tt-lista__col-modelo \{\s*display: none;/);
     const sem700 = noContainer(699);
-    expect(colunas(sem700).slice(3, 7)).toEqual(["0", "0", "110px", "36px"]);
+    expect(colunas(sem700).slice(4, 8)).toEqual(["0", "0", "110px", "36px"]);
     expect(sem700).toMatch(/\.tt-lista__col-tipo \{\s*display: none;/);
   });
 
   it("cada coluna tem o seu lugar marcado, para a que sai não empurrar as outras para a coluna do nome", () => {
-    expect(regra(".tt-lista__cabeca > .tt-lista__col-tipo")).toMatch(/grid-column:\s*4/);
-    expect(regra(".tt-lista__cabeca > .tt-lista__col-modelo")).toMatch(/grid-column:\s*5/);
-    expect(regra(".tt-lista__cabeca > .tt-lista__col-data")).toMatch(/grid-column:\s*6/);
-    expect(regra(".tt-linha > .tt-item > .tt-lista__col-tipo")).toMatch(/grid-column:\s*3/);
-    expect(regra(".tt-linha > .tt-item > .tt-lista__col-modelo")).toMatch(/grid-column:\s*4/);
-    expect(regra(".tt-linha > .tt-item > .tt-lista__col-data")).toMatch(/grid-column:\s*5/);
+    expect(regra(".tt-lista__cabeca > .tt-lista__col-tipo")).toMatch(/grid-column:\s*5/);
+    expect(regra(".tt-lista__cabeca > .tt-lista__col-modelo")).toMatch(/grid-column:\s*6/);
+    expect(regra(".tt-lista__cabeca > .tt-lista__col-data")).toMatch(/grid-column:\s*7/);
+    expect(regra(".tt-linha > .tt-item > .tt-lista__col-tipo")).toMatch(/grid-column:\s*4/);
+    expect(regra(".tt-linha > .tt-item > .tt-lista__col-modelo")).toMatch(/grid-column:\s*5/);
+    expect(regra(".tt-linha > .tt-item > .tt-lista__col-data")).toMatch(/grid-column:\s*6/);
   });
 });
 

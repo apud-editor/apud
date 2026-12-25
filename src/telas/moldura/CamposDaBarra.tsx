@@ -10,6 +10,7 @@
 // Não há mais aviso depois de mudar: o Ctrl+Z e o botão Desfazer desfazem, as barras mostram onde mudou e o leitor de
 // tela ouve o que foi feito ("Tamanho 11: 14 parágrafos"). O aviso fica só para o erro, que a pessoa não veria.
 
+import { erroNaTela } from "../../editor/erro-na-tela";
 import { useEdicaoDoModelo } from "../../editor/edicao-do-modelo";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
@@ -129,9 +130,9 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
   };
   const mostrarOErro = (texto: string, erro: string) => {
     // Sem bloco para mudar o menu não abre: o erro vai para o aviso.
-    if (campo.apagado || !alcanceDaTela) return void avisar({ texto: erro });
+    if (campo.apagado || !alcanceDaTela) return void avisar({ texto: erroNaTela(erro) });
     if (!aberto) abrir();
-    setRascunho((antes) => ({ texto, erro, numero: (antes?.numero ?? 0) + 1 }));
+    setRascunho((antes) => ({ texto, erro: erroNaTela(erro), numero: (antes?.numero ?? 0) + 1 }));
   };
   const fechar = () => {
     setAberto(false);
@@ -212,7 +213,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
     const { ctx } = leitura;
     const alcances = alcancesDoMenu(ctx, id);
     const valores = valoresDoMenu(ctx, id, alcance);
-    const ouAvisa = (erro: string | null) => erro && avisar({ texto: erro });
+    const ouAvisa = (erro: string | null) => erro && avisar({ texto: erroNaTela(erro) });
     const pe = (() => {
       if (id === "alinhamento") return undefined;
       const chave = interruptorDoMenu(ctx, id, alcance);
@@ -229,7 +230,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
                   if (ligar) antesDoInterruptor.set(editor, { ...guardado, [id]: valoresDoGrupo(ctx, id) });
                   const escolhas = alternarOInterruptor(ctx, id, ligar, guardado[id] ?? {});
                   const r = gravar(leitura, escolhas, []);
-                  if (!r.ok) return void avisar({ texto: r.erro });
+                  if (!r.ok) return void avisar({ texto: erroNaTela(r.erro) });
                   anunciar(ligar ? `${chave.rotulo}: ligado` : `${chave.rotulo}: desligado`);
                   reler();
                 },
@@ -243,7 +244,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
                 aoClicar: () => {
                   const r = aplicarIgualar(ctx, id);
                   const feito = gravar(leitura, r.escolhas, r.excecoes);
-                  if (!feito.ok) return void avisar({ texto: feito.erro });
+                  if (!feito.ok) return void avisar({ texto: erroNaTela(feito.erro) });
                   anunciar(`${igualar.replace(/^Igualar /, "Igualado: ")}`);
                   reler();
                 },
@@ -299,7 +300,7 @@ function useMenuDoCampo({ campo, editor, alcanceDaTela, anunciar }: PropsDoUso) 
             ...(rascunho ? { inicial: { texto: rascunho.texto, erro: rascunho.erro } } : {}),
             aoConfirmar: (escrito) => {
               const lido = lerOOutro(id, escrito);
-              if (!lido.ok) return lido.erro;
+              if (!lido.ok) return erroNaTela(lido.erro);
               return escolher(lido.escrito);
             },
           },
@@ -386,7 +387,7 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
     if (!modelo || !aoMudarTodos) return avisar({ texto: "Aqui não dá para mudar a letra." });
     const { elemento, escrita } = escritaDaLetra(modelo, escrito);
     const r = aoMudarTodos(elemento, escrita);
-    if (!r.ok) return avisar({ texto: r.erro });
+    if (!r.ok) return avisar({ texto: erroNaTela(r.erro) });
     anunciar(`Letra ${escrito}: todo o texto`);
   };
   const itens = (): ItemDoMenu[] =>

@@ -1,6 +1,6 @@
 // A linha do painel (etapa 3e) e os controles de cada tipo, separados do PainelCompleto na 17d-1 para
 // a janela de configurações desenhar a mesma linha, sem copiar código: o controle, "de onde vem",
-// o aviso de fora da norma e "Voltar ao do modelo". Só desenha: quem escreve é quem usa (o painel, a janela).
+// o aviso de fora da norma e "Voltar ao modelo". Só desenha: quem escreve é quem usa (o painel, a janela).
 
 import { SEGUEM_O_TEXTO } from "../modelos/elementos";
 import { useEffect, useRef, useState } from "react";
@@ -47,14 +47,16 @@ export function Linha({
   modo,
   frase,
   edicao,
-  semCaixa,
   naJanela,
   aoEscrever,
   aoVoltar,
   chave,
+  lugar,
 }: {
   /** Nas Configurações: a chave da linha mudada neste trabalho ("Ir à configuração" a procura; R18c). */
   chave?: string;
+  /** Nas Configurações: o elemento e a propriedade da linha, para os atalhos da busca sem resultado a acharem (R19b). */
+  lugar?: string;
   l: LinhaDoPainel;
   rotulo: string;
   controle: ReturnType<typeof linhasNaTela>[number]["controle"];
@@ -65,8 +67,6 @@ export function Linha({
   frase: string;
   /** No Editor de modelo: o que o modelo escreve é "Alterado", e Voltar volta ao de cima. */
   edicao?: EdicaoDoModelo | null;
-  /** As listas sem a caixa: só o valor e a setinha (a janela de configurações). O campo onde se escreve continua com caixa. */
-  semCaixa?: boolean;
   /**
    * Nas Configurações (R6k, aprovado em 18/12/2026): as escolhas curtas viram botões lado a lado, e as medidas aceitam o
    * valor escrito direto no campo (a lista traz os comuns). O mesmo jeito em todas as páginas da janela.
@@ -127,11 +127,11 @@ export function Linha({
       onClick={aoVoltar}
       data-dica={edicao ? `Volta ao valor ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
     >
-      {edicao ? `Voltar ao ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : "Voltar ao do modelo"}
+      {edicao ? `Voltar ao ${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : "Voltar ao modelo"}
     </Botao>
   );
   return (
-    <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade} data-diferente={diferente || mudada ? "" : undefined} data-chave={chave} data-controle={controle} data-largo={edicao && comPalavras(l, controle) ? "" : undefined}>
+    <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade} data-diferente={diferente || mudada ? "" : undefined} data-chave={chave} data-lugar={lugar} data-controle={controle} data-largo={edicao && comPalavras(l, controle) ? "" : undefined}>
       <div className="pc-rotulo-linha">
         <label htmlFor={id} className="pc-rotulo" data-dica={dicaDoRotulo} tabIndex={dicaNoFoco ? 0 : undefined}>
           {rotulo}
@@ -151,7 +151,7 @@ export function Linha({
         {edicao && botaoDeVoltar}
       </div>
       <div className="pc-controle">
-        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente || mudada} semCaixa={semCaixa} naJanela={naJanela} soNesteBloco={modo === "este"} doEstilo={doEstilo} quebra={!!edicao || !!doEstilo} aoEscrever={aoEscrever} />
+        <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} diferente={diferente || mudada} naJanela={naJanela} soNesteBloco={modo === "este"} doEstilo={doEstilo} quebra={!!edicao || !!doEstilo} aoEscrever={aoEscrever} />
       </div>
       {edicao && exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {edicao && l.nota && <p className="pc-nota pc-nota-da-regra">{l.nota}</p>}
@@ -186,7 +186,6 @@ function Controle({
   valor,
   desligado,
   diferente,
-  semCaixa,
   naJanela,
   soNesteBloco,
   doEstilo,
@@ -199,7 +198,6 @@ function Controle({
   valor: string;
   desligado: boolean;
   diferente: boolean;
-  semCaixa?: boolean;
   naJanela?: boolean;
   /** "Só este": o tamanho e a entrelinha não podem seguir o texto (R6k-3), então "Como no texto" sai da lista. */
   soNesteBloco?: boolean;
@@ -213,20 +211,21 @@ function Controle({
     // As opções da regra ou, quando ela se escreve (o et al., "Disponível em", os meses), a do estilo e as comuns.
     const comOpcoes = !!l.opcoes?.length;
     const valores = comOpcoes ? opcoesDaLinha(l) : (valoresComuns(l) ?? [doEstilo.frase, ...(l.propriedade.startsWith("estilo, et al.") ? ET_AL_COMUNS : [])]);
-    return <ListaDeValores id={id} l={l} valores={valores} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar={!comOpcoes} escrevivel={naJanela && !comOpcoes} doEstilo={doEstilo} quebra={quebra} aoEscrever={aoEscrever} />;
+    return <ListaDeValores id={id} l={l} valores={valores} valor={valor} desligado={desligado} diferente={diferente} comPersonalizar={!comOpcoes} escrevivel={naJanela && !comOpcoes} doEstilo={doEstilo} quebra={quebra} aoEscrever={aoEscrever} />;
   }
   switch (controle) {
     case "chave": {
       const ligada = valor.trim().toLocaleLowerCase("pt-BR") === "sim";
       return (
+        // Sem "Sim" nem "Não" ao lado (R19b): o desenho já diz, e o leitor de tela ouve o nome da linha e se está ligado.
         <Interruptor id={id} ligado={ligada} disabled={desligado} aoMudar={() => aoEscrever(ligada ? "não" : "sim")}>
-          {ligada ? "Sim" : "Não"}
+          {null}
         </Interruptor>
       );
     }
     case "espaçamento":
       // Como no Word: uma lista com os espaçamentos comuns e o "Personalizar…" para os outros múltiplos (1,25, 1,75…).
-      return <ListaDeValores id={id} l={l} valores={espacamentosDaLinha(l, soNesteBloco)} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} quebra={quebra} aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={espacamentosDaLinha(l, soNesteBloco)} valor={valor} desligado={desligado} diferente={diferente} comPersonalizar escrevivel={naJanela} quebra={quebra} aoEscrever={aoEscrever} />;
     case "botões":
     case "opções": {
       const opcoes = naOrdemDaBarra([...opcoesDaLinha(l)]);
@@ -235,10 +234,10 @@ function Controle({
         // Na tela o nome é o da barra ("ao centro"); o modelo continua gravando "centralizado".
         const linha = l.daNorma ? { ...l, daNorma: { ...l.daNorma, texto: nomeDoAlinhamento(l.daNorma.texto) } } : l;
         return (
-          <ListaDeValores id={id} l={linha} valores={opcoes.map(nomeDoAlinhamento)} valor={nomeDoAlinhamento(valor)} desligado={desligado} diferente={diferente} semCaixa={semCaixa} quebra={quebra} aoEscrever={(t) => aoEscrever(opcoes.find((o) => nomeDoAlinhamento(o) === t) ?? t)} />
+          <ListaDeValores id={id} l={linha} valores={opcoes.map(nomeDoAlinhamento)} valor={nomeDoAlinhamento(valor)} desligado={desligado} diferente={diferente} quebra={quebra} aoEscrever={(t) => aoEscrever(opcoes.find((o) => nomeDoAlinhamento(o) === t) ?? t)} />
         );
       }
-      return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} quebra={quebra} aoEscrever={aoEscrever} />;
+      return <ListaDeValores id={id} l={l} valores={opcoes} valor={valor} desligado={desligado} diferente={diferente} quebra={quebra} aoEscrever={aoEscrever} />;
     }
     case "destaque": {
       const partes = partesDoDestaqueNaLinha(l);
@@ -273,7 +272,9 @@ function Controle({
     default: {
       const todas = valoresComuns(l);
       const comuns = todas && soNesteBloco && SEGUEM_O_TEXTO.has(l.propriedade) ? todas.filter((v) => v !== "como no texto") : todas;
-      if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} semCaixa={semCaixa} comPersonalizar escrevivel={naJanela} quebra={quebra} aoEscrever={aoEscrever} />;
+      // Os níveis do sumário (R19b) só têm os cinco da lista: sem escrever e sem "Outro valor…".
+      const soDaLista = l.tipo === "um número de níveis";
+      if (comuns) return <ListaDeValores id={id} l={l} valores={comuns} valor={valor} desligado={desligado} diferente={diferente} comPersonalizar={!soDaLista} escrevivel={naJanela && !soDaLista} quebra={quebra} aoEscrever={aoEscrever} />;
       return <Campo id={id} l={l} valor={valor} desligado={desligado} diferente={diferente} quebra={quebra} aoEscrever={aoEscrever} />;
     }
   }
@@ -346,7 +347,6 @@ function ListaDeValores({
   valor,
   desligado,
   diferente,
-  semCaixa,
   comPersonalizar,
   escrevivel,
   doEstilo,
@@ -359,7 +359,6 @@ function ListaDeValores({
   valor: string;
   desligado: boolean;
   diferente: boolean;
-  semCaixa?: boolean;
   comPersonalizar?: boolean;
   /** Nas Configurações (R6k): o valor se escreve direto no campo, sem o "Personalizar…"; Enter ou sair do campo grava. */
   escrevivel?: boolean;
@@ -384,6 +383,11 @@ function ListaDeValores({
     if (novo) aoEscrever(escrito);
     else setRascunho(lido);
   };
+  const escreverNoCampo = () => {
+    const campo = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+    campo?.focus();
+    campo?.select();
+  };
   const nomeDaOpcao = (o: string) => (doEstilo ? (o === doEstilo.frase ? opcaoDoEstilo(doEstilo) : comMaiuscula(o)) : o);
   const itens: ItemDoMenu[] = [
     // O que a pessoa escreveu e ainda não gravou: o primeiro da lista, com o Enter ao lado.
@@ -403,6 +407,9 @@ function ListaDeValores({
       },
     })),
     ...(comPersonalizar && !escrevivel ? [{ tipo: "item" as const, id: "__personalizar__", rotulo: "Personalizar…", aoEscolher: () => setPersonalizando(true) }] : []),
+    // Sem a caixa parada, é o que diz que dá para escrever (R19b): leva o cursor ao campo, com o valor selecionado, depois
+    // de o menu devolver o foco, e sem gravar nada.
+    ...(escrevivel ? [{ tipo: "separador" as const, id: "__sep-outro__" }, { tipo: "item" as const, id: "__outro__", rotulo: "Outro valor…", aoEscolher: () => escreverNoCampo() }] : []),
   ];
   const naLista = valores.some((o) => o.toLocaleLowerCase("pt-BR") === minusculo);
   if (!naLista && valor) itens.splice(novo ? 2 : 0, 0, { tipo: "item", id: valor, rotulo: valor, marcado: true, aoEscolher: () => {} });
@@ -413,7 +420,8 @@ function ListaDeValores({
         rotulo={l.rotulo}
         value={escrevivel ? rascunho : lido}
         readOnly={!escrevivel}
-        semCaixa={semCaixa}
+        semCaixa
+       
         quebra={quebra}
         disabled={desligado}
         data-diferente={diferente ? "" : undefined}
@@ -444,9 +452,16 @@ function ListaDeValores({
               }
             : undefined
         }
+        // Chegar ao campo seleciona o valor, pronto para escrever por cima (R19b).
+        onFocus={escrevivel ? (ev) => ev.currentTarget.select() : undefined}
         onMouseDown={
           escrevivel
-            ? undefined
+            ? (ev) => {
+                // O clique que dá o foco não desfaz a seleção ao soltar o botão do mouse.
+                if (desligado || document.activeElement === ev.currentTarget) return;
+                ev.preventDefault();
+                ev.currentTarget.focus();
+              }
             : (ev) => {
                 ev.preventDefault();
                 if (!desligado) setAberta(!aberta);
