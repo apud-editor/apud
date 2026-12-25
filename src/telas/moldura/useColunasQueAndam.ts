@@ -21,6 +21,8 @@ export interface LugarDasColunas {
   /** A borda esquerda do texto escrito, e a direita da folha (onde fica a barra de rolagem). */
   texto: number;
   folha: number;
+  /** A largura da folha na página. */
+  larguraDaFolha: number;
   /** A borda direita da gaveta da esquerda e a borda esquerda do que está aberto à direita. */
   esquerda: number;
   direita: number;
@@ -48,10 +50,14 @@ export function medirAsColunas(raiz: HTMLElement): LugarDasColunas | null {
   return {
     texto: texto.getBoundingClientRect().left + parseFloat(getComputedStyle(texto).paddingLeft),
     folha: folha.getBoundingClientRect().right,
+    larguraDaFolha: folha.getBoundingClientRect().width,
     esquerda: esquerda && dentroDe(esquerda) ? esquerda.getBoundingClientRect().right : comeco,
     direita: Math.min(direita?.width ? direita.left : Infinity, fimDaDireita(raiz)),
   };
 }
+
+/** A folha avisa quando o movimento acaba: quem mediu alguma coisa dentro dela no meio do caminho mede de novo. */
+export const COLUNAS_PARADAS = "apud:colunas-paradas";
 
 export class ColunasQueAndam {
   private antes: LugarDasColunas | null = null;
@@ -114,22 +120,40 @@ export class ColunasQueAndam {
       if (!camada) this.emprestar(direita, maior, larguraDaDireita, "margin-left");
       this.andar(camada ? daDireita : direita, maior - eraDaDireita, maior - larguraDaDireita);
     }
-    if (Math.abs(anda) > 0.5) {
-      // Abrindo a coluna, a folha vai ficar mais estreita: enquanto anda, ela continua até onde ia, por baixo da coluna.
-      const sobra = antes.folha - (agora.folha + anda);
-      if (sobra > 0) this.escrever(folha, "margin-right", `${-sobra}px`);
-      this.andar(folha, anda, 0);
+    // A folha: a borda direita dela (a barra de rolagem) sai de onde estava e anda junto com a coluna; o que ela mostra anda
+    // só o que o texto anda. Enquanto isso, fica com a maior das duas larguras, sobrando para a esquerda, por baixo do que
+    // houver ali: a sobra cobre o fundo, e a barra nunca fica por baixo da coluna da direita (ela piscava).
+    const borda = antes.folha - agora.folha;
+    const sobra = Math.max(0, antes.larguraDaFolha - agora.larguraDaFolha);
+    if (Math.abs(anda) > 0.5 || Math.abs(borda) > 0.5) {
+      if (sobra > 0) this.escrever(folha, "margin-left", `${-sobra}px`);
+      if (Math.abs(borda) > 0.5) this.andar(folha, borda, 0);
+      for (const filho of Array.from(folha.children)) this.deslocar(filho as HTMLElement, anda - borda + sobra, sobra);
     }
     const lugarDoLocalizar = raiz.querySelector<HTMLElement>(":scope > .localizar-lugar");
     if (lugarDoLocalizar && antes.folha !== agora.folha) this.andar(lugarDoLocalizar, antes.folha - agora.folha, 0);
 
     const ultima = this.andando.at(-1);
-    if (ultima) ultima.onfinish = () => this.andando.at(-1) === ultima && this.parar();
+    if (ultima)
+      ultima.onfinish = () => {
+        if (this.andando.at(-1) !== ultima) return;
+        this.parar();
+        folha.dispatchEvent(new Event(COLUNAS_PARADAS));
+      };
   }
 
   private andar(el: HTMLElement | null, de: number, ate: number) {
+    this.animar(el, { transform: [`translateX(${de}px)`, `translateX(${ate}px)`] });
+  }
+
+  /** Como `andar`, mas por `translate`, que se soma ao `transform` que a peça já tenha. */
+  private deslocar(el: HTMLElement, de: number, ate: number) {
+    if (Math.abs(de) > 0.5 || Math.abs(ate) > 0.5) this.animar(el, { translate: [`${de}px`, `${ate}px`] });
+  }
+
+  private animar(el: HTMLElement | null, quadros: Record<string, string[]>) {
     if (!el) return;
-    this.andando.push(el.animate({ transform: [`translateX(${de}px)`, `translateX(${ate}px)`] }, { duration: TEMPO_DA_GAVETA_MS, easing: CURVA, fill: "both" }));
+    this.andando.push(el.animate(quadros, { duration: TEMPO_DA_GAVETA_MS, easing: CURVA, fill: "both" }));
   }
 
   private emprestar(gaveta: HTMLElement, maior: number, daPagina: number, margem: "margin-left" | "margin-right") {
