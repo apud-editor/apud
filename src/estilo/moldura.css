@@ -306,13 +306,13 @@
 .md-colunas > .folha .texto,
 .md-colunas > .folha .ab {
   box-sizing: border-box;
-  zoom: var(--zoom-do-texto, 1);
-  width: calc((var(--md-coluna, 580px) + 2 * var(--md-margem, 64px)) / var(--zoom-do-texto, 1));
+  zoom: var(--md-zoom, 1);
+  width: calc((var(--md-coluna, 580px) + 2 * var(--md-margem, 64px)) / var(--md-zoom, 1));
   max-width: none;
-  margin-left: calc(var(--md-deslocar, 0px) / var(--zoom-do-texto, 1));
+  margin-left: calc(var(--md-deslocar, 0%) / var(--md-zoom, 1));
   margin-right: 0;
-  padding-left: calc(var(--md-margem, 64px) / var(--zoom-do-texto, 1));
-  padding-right: calc(var(--md-margem, 64px) / var(--zoom-do-texto, 1));
+  padding-left: calc(var(--md-margem, 64px) / var(--md-zoom, 1));
+  padding-right: calc(var(--md-margem, 64px) / var(--md-zoom, 1));
 }
 /* O zoom do texto (R20b): o texto e a Abertura crescem inteiros, por esta propriedade. As três medidas acima vêm em px da tela
    (lugar-do-texto.ts), e dividi-las pelo zoom as deixa do tamanho certo: a coluna cresce junto com a letra, e a margem não.
@@ -321,7 +321,7 @@
 .md-colunas > .folha :is(.divisa-da-coluna, .balao-da-divisa, .espaco-tamanhos, .ab-margem, .ab-peca-margem, .ab-mais__botao),
 .md-colunas > .folha .texto > *::after,
 .md-colunas > .folha .texto.ver-elementos.ProseMirror-focused > .bloco-selecionado[data-palavras]::before {
-  zoom: calc(1 / var(--zoom-do-texto, 1));
+  zoom: calc(1 / var(--md-zoom, 1));
 }
 /* A pinça na tela de toque é do texto (useGestosDoZoom.ts): em lugar nenhum ela aumenta o programa inteiro. Um dedo continua rolando. */
 html {
@@ -704,7 +704,7 @@ html {
   display: none;
 }
 .md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > * {
-  margin-top: calc(var(--esp-16) + (var(--esp-2) + var(--esp-20)) / var(--zoom-do-texto, 1));
+  margin-top: calc(var(--esp-16) + (var(--esp-2) + var(--esp-20)) / var(--md-zoom, 1));
 }
 .md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > *::after {
   top: auto;

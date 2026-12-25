@@ -63,7 +63,7 @@
 .texto > *::after {
   position: absolute;
   /* Com o zoom do texto (R20b), a etiqueta fica do tamanho de sempre, no meio da primeira linha, que cresceu (meia linha: 15 px). */
-  top: calc(0.35em + 15px * (var(--zoom-do-texto, 1) - 1));
+  top: calc(0.35em + 15px * (var(--md-zoom, 1) - 1));
   right: calc(100% + 62px);
   width: 80px;
   opacity: 0;
@@ -134,7 +134,7 @@
   content: attr(data-palavras);
   position: absolute;
   top: calc(var(--esp-2) * -1);
-  right: calc(var(--esp-8) * var(--zoom-do-texto, 1));
+  right: calc(var(--esp-8) * var(--md-zoom, 1));
   transform: translateY(-100%);
   padding: 0 var(--esp-4);
   border-radius: var(--canto-4);
@@ -705,7 +705,7 @@ body.arrastando-bloco * {
   --etiqueta-do-bloco: "Citação longa";
 }
 .texto > blockquote.citacao-longa::after {
-  right: calc(100% + 62px + 56px * var(--zoom-do-texto, 1));
+  right: calc(100% + 62px + 56px * var(--md-zoom, 1));
 }
 .texto > blockquote.citacao-longa > p {
   margin: 0 0 var(--esp-6);

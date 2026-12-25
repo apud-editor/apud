@@ -81,7 +81,7 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
     const antes = preso?.altura ?? (mudouOTamanho ? ponto?.altura() ?? null : topoDoCursor(atual.current.editor, el));
     pinca.limpar();
     posto.current = zoom;
-    escrever(el, "--zoom-do-texto", zoom === ZOOM_NORMAL ? "" : String(zoom / 100));
+    escrever(el, "--md-zoom", zoom === ZOOM_NORMAL ? "" : String(zoom / 100));
     const lugar = lugarDoTexto({ ...atual.current.onde.situacao, zoom });
     escrever(el, "--md-coluna", `${lugar.coluna}px`);
     escrever(el, "--md-margem", `${lugar.margem}px`);

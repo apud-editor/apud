@@ -211,7 +211,7 @@ describe("algo muda no meio da pinça", () => {
   const acabou = (zoom: number) => {
     act(() => void vi.advanceTimersByTime(PARADA_DOS_DEDOS_MS + 40));
     expect([lerZoom(), lerZoomMostrado(), pinca.emCurso, folha().hasAttribute("data-na-pinca")]).toEqual([zoom, zoom, false, false]);
-    expect(folha().style.getPropertyValue("--zoom-do-texto")).toBe(zoom === 100 ? "" : String(zoom / 100));
+    expect(folha().style.getPropertyValue("--md-zoom")).toBe(zoom === 100 ? "" : String(zoom / 100));
   };
   beforeEach(() => {
     vi.useFakeTimers();
