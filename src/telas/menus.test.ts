@@ -397,3 +397,23 @@ describe("o menu Exibir (17c)", () => {
     expect(c.aoAlternarPainel.mock.calls).toEqual([["previa"], ["referencias"], ["ajustes"]]);
   });
 });
+
+describe("o zoom do texto no menu Exibir (R20b)", () => {
+  const acoes = { aumentar: () => {}, diminuir: () => {}, normal: () => {} };
+  const doZoom = (limite: -1 | 0 | 1) => menu("exibir", { zoom: { limite, ...acoes } }).itens.filter((i) => ["aumentar-o-texto", "diminuir-o-texto", "tamanho-normal"].includes(i.id)) as { rotulo: string; atalho: string; desativado?: boolean }[];
+
+  it("três itens, com os atalhos", () => {
+    expect(doZoom(0).map((i) => [i.rotulo, i.atalho, !!i.desativado])).toEqual([
+      ["Aumentar o texto na tela", "Ctrl++", false],
+      ["Diminuir o texto na tela", "Ctrl+−", false],
+      ["Tamanho normal", "Ctrl+0", false],
+    ]);
+  });
+  it("no limite, o item daquela direção se apaga", () => {
+    expect(doZoom(1).map((i) => !!i.desativado)).toEqual([true, false, false]);
+    expect(doZoom(-1).map((i) => !!i.desativado)).toEqual([false, true, false]);
+  });
+  it("no Editor de modelo, não aparecem", () => {
+    expect(menu("exibir").itens.some((i) => i.id === "tamanho-normal")).toBe(false);
+  });
+});

@@ -10,6 +10,7 @@ import { notaSemAsReferencias, numeroQueSai, pedacosDaLatina, pedacosDaNota, typ
 import { resumoDaReferencia } from "../referencias/lista";
 import { ondeFica } from "./posicao";
 import { posicaoDoRetangulo, topoLivre } from "./seguir";
+import { aoMudarDeTamanho } from "../pecas/zoom";
 
 export interface ObraNoCartao {
   autores: string;
@@ -165,11 +166,13 @@ function mostrar(ancora: HTMLElement, c: ConteudoDoCartao) {
   document.addEventListener("mousedown", fechar, true);
   document.addEventListener("keydown", fechar, true);
   window.addEventListener("blur", fechar);
+  const pararDeOuvir = aoMudarDeTamanho(fechar);
   parar = () => {
     document.removeEventListener("scroll", fechar, true);
     document.removeEventListener("mousedown", fechar, true);
     document.removeEventListener("keydown", fechar, true);
     window.removeEventListener("blur", fechar);
+    pararDeOuvir();
   };
 }
 

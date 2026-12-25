@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { beiraDeCima, type Ancora } from "./useFlutuar";
+import { beiraDeCima, medirAAncora, type Ancora } from "./useFlutuar";
+import { aoMudarDeTamanho, rolouPeloZoom } from "./zoom";
 
 /**
  * O que a janelinha faz quando a tela rola (R14f):
@@ -7,6 +8,7 @@ import { beiraDeCima, type Ancora } from "./useFlutuar";
  * - "escrever" (a nota, a citação, o termo, a referência à mão): só fecha quando o trecho dela sai da vista, e quem a usa avisa
  *   "… não salva", com "Continuar";
  * - "ficar": não fecha. É a de escrever que não guarda rascunho: fechar ali perderia o que foi escrito.
+ * Quando o texto muda de tamanho (R20b), a de ajustar fecha, como nos 40 px, e as outras duas acompanham a palavra.
  */
 export type AoRolar = "ajustar" | "escrever" | "ficar";
 
@@ -34,12 +36,12 @@ export function useFecharAoRolar({ modo, caixa, ancora, aoFechar, acimaDe, abaix
   useEffect(() => {
     if (modo === "ficar") return;
     const inicial = agora.current.ancora;
-    const ponto = "current" in inicial ? null : inicial;
+    const ponto = "current" in inicial || "medir" in inicial ? null : inicial;
     // O âncora que é só um ponto da tela: o que está debaixo dele diz qual rolagem o leva.
     const doPonto = ponto ? (document.elementsFromPoint?.(ponto.left, (ponto.top + ponto.bottom) / 2).find((e) => !caixa.current?.contains(e)) ?? null) : null;
     const elemento = () => {
       const a = agora.current.ancora;
-      return "current" in a ? a.current : doPonto;
+      return "current" in a ? a.current : "medir" in a ? a.dentroDe() : doPonto;
     };
     const comecos = new Map<EventTarget, number>();
     const marcar = () => {
@@ -53,7 +55,8 @@ export function useFecharAoRolar({ modo, caixa, ancora, aoFechar, acimaDe, abaix
       const e = elemento();
       if (!e?.isConnected) return false;
       const andou = ponto ? alturaRolada(alvo) - (doPontoNoComeco.get(alvo) ?? 0) : 0;
-      const r = ponto ? { top: ponto.top - andou, bottom: ponto.bottom - andou } : e.getBoundingClientRect();
+      const r = ponto ? { top: ponto.top - andou, bottom: ponto.bottom - andou } : medirAAncora(agora.current.ancora);
+      if (!r) return false;
       const barra = document.querySelector(acimaDe)?.getBoundingClientRect();
       const fundo = barra && barra.top > window.innerHeight / 2 ? barra.top : window.innerHeight;
       return r.bottom <= beiraDeCima(abaixoDe) || r.top >= fundo;
@@ -67,11 +70,14 @@ export function useFecharAoRolar({ modo, caixa, ancora, aoFechar, acimaDe, abaix
       const alvo = ev.target;
       const e = elemento();
       if (!valendo || !alvo || !e || !(alvo as Node).contains(e)) return;
+      if (rolouPeloZoom()) return;
       const fecha = agora.current.modo === "ajustar" ? Math.abs(alturaRolada(alvo) - (comecos.get(alvo) ?? 0)) >= ROLAGEM_QUE_FECHA : saiuDaVista(alvo);
       if (fecha) agora.current.aoFechar();
     };
     window.addEventListener("scroll", aoRolar, true);
+    const pararDeOuvir = aoMudarDeTamanho(() => agora.current.modo === "ajustar" && agora.current.aoFechar());
     return () => {
+      pararDeOuvir();
       window.clearTimeout(espera);
       window.removeEventListener("scroll", aoRolar, true);
     };

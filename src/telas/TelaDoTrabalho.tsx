@@ -101,7 +101,9 @@ import { estiloDoFormulario } from "./estilo-do-formulario";
 import { contarObrasComFalta, obrasQueSaem, type DadoQueFalta } from "../referencias/faltam";
 import { ignorarOQueFaltaComAviso } from "./obras/ignorar-o-que-falta";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeNovoTrabalho, ehAtalhoDeVerElementos, ehAtalhoDoFoco, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ATALHO_DO_FOCO, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ehAtalhoDeExportar, ehAtalhoDeNovoTrabalho, ehAtalhoDeVerElementos, ehAtalhoDoFoco, zoomDoAtalho, type Painel } from "./atalhos";
+import { aumentarOTexto, diminuirOTexto, tamanhoNormalDoTexto, useLimiteDoZoom } from "./zoom-do-texto";
+import ZoomNoRodape from "./ZoomNoRodape";
 import { useAtalhosDosPaineis } from "./foco-dos-paineis";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
@@ -632,7 +634,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       }),
     [],
   );
-  // Alt+M: o modo foco (não existe no Editor de modelo); Alt+V: o "Ver elementos". Com uma janela aberta na frente, esperam.
+  const limiteDoZoom = useLimiteDoZoom();
+  // Alt+M: o modo foco (não existe no Editor de modelo); Alt+V: o "Ver elementos"; Ctrl e +, − ou 0: o zoom do texto. Com uma janela aberta na frente, esperam.
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
       if (document.querySelector('[aria-modal="true"]')) return;
@@ -643,6 +646,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
         ev.preventDefault();
         alternarVerElementos();
       }
+      // O zoom do texto (R20b): o tamanho é só do texto na tela, e o programa inteiro não aumenta junto.
+      const zoom = edicao ? null : zoomDoAtalho(ev);
+      if (zoom === null) return;
+      ev.preventDefault();
+      if (zoom === 0) tamanhoNormalDoTexto();
+      else if (zoom === 1) aumentarOTexto();
+      else diminuirOTexto();
     };
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
@@ -1925,6 +1935,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               aoAlternarEstrutura: alternarEstrutura,
               aoAlternarVerElementos: alternarVerElementos,
               aoAlternarModoFoco: alternarModoFoco,
+              ...(edicao ? {} : { zoom: { limite: limiteDoZoom, aumentar: aumentarOTexto, diminuir: diminuirOTexto, normal: tamanhoNormalDoTexto } }),
               podeCitar: true,
               exportando,
               temEscolhasDoAutor: escolhas.length > 0,
@@ -2156,6 +2167,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
             setContagemAberta(true);
           }}
         >
+          <ZoomNoRodape />
           <Situacao s={situacao} pulso={pulsoDoSalvo} />
         </BarraDeStatus>
       )}

@@ -3,18 +3,21 @@
 // formulário completo, da gaveta, já com o que foi escrito aqui. O texto "@silva" fica no lugar até a pessoa citar
 // (a citação entra no lugar dele) ou fechar (ele continua como texto).
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { novoIdDeReferencia, type Referencia } from "../documento/modelo";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import { Janelinha } from "../pecas/Janelinha";
 import { noPonto } from "../pecas/posicao";
 import type { Posicao } from "./posicao";
+import type { Ancora } from "../pecas/useFlutuar";
 
 interface Props {
   /** O que a pessoa digitou depois do "@": vai para o campo do autor. */
   sobrenome: string;
   posicao: Posicao;
+  /** O "@…" no texto: a janelinha abre embaixo dele e o acompanha. Sem ele (os testes), vale `posicao`. */
+  noTexto?: Ancora;
   /** Os códigos das obras que o trabalho já tem (o da obra nova não repete nenhum). */
   existentes: string[];
   /** "Citar": a obra pronta, para a tela salvar e pôr a citação no lugar do "@…". */
@@ -38,11 +41,11 @@ export function obraDoFormularioCurto(autor: string, titulo: string, ano: string
   };
 }
 
-export default function JanelinhaDaObraNova({ sobrenome, posicao, existentes, aoCitar, aoMaisDados, aoFechar }: Props) {
+export default function JanelinhaDaObraNova({ sobrenome, posicao, noTexto, existentes, aoCitar, aoMaisDados, aoFechar }: Props) {
   const [autor, setAutor] = useState(sobrenome);
   const [ano, setAno] = useState("");
   const [titulo, setTitulo] = useState("");
-  const ancora = useMemo(() => noPonto(posicao.x, posicao.y - 6), [posicao]);
+  const [ancora] = useState<Ancora>(() => noTexto ?? noPonto(posicao.x, posicao.y - 6));
   const anoInvalido = ano.trim() !== "" && !/^\d{4}$/.test(ano.trim());
   const podeCitar = titulo.trim() !== "" && !anoInvalido;
 

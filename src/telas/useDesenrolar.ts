@@ -10,6 +10,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { animar, copiar, CURVA, podeAnimar } from "../tema/saida";
 import { TEMPO_DA_GAVETA_MS } from "./moldura/GavetaDaMoldura";
+import { zoomDe } from "../pecas/zoom";
 
 /** A folga da linha "Abertura" até o alto da folha, quando ela é trazida para lá, em px. */
 const FOLGA_NO_ALTO = 12;
@@ -97,11 +98,13 @@ export function useDesenrolar(secao: RefObject<HTMLElement | null>, aberta: bool
       const a = animar(e, quadros, TEMPO_DA_GAVETA_MS, curva, { fill: "both" });
       if (a) andando.current.push(a);
     };
+    // A Abertura cresce com o zoom do texto (R20b), e o que se escreve nela também: as contas são em px da tela.
+    const zoom = zoomDe(el);
     /** A parte de `e` (que começa em `alto`, com `altura`) entre a linha "Abertura" e o texto que anda. */
-    const recorte = (alto: number, altura: number, pe: number, cobertoPelaLinha: number) => `inset(${cobertoPelaLinha}px ${LADOS} ${Math.max(0, alto + altura - pe)}px ${LADOS})`;
+    const recorte = (alto: number, altura: number, pe: number, cobertoPelaLinha: number) => `inset(${cobertoPelaLinha / zoom}px ${LADOS} ${Math.max(0, alto + altura - pe) / zoom}px ${LADOS})`;
 
     for (const e of texto) andar(e, { transform: [`translateY(${de - textoNovo}px)`, `translateY(${ate - textoNovo}px)`] });
-    if (!linhaAVista) andar(linha, { transform: [`translateY(${Math.max(foto.linha.top, caixa.top - linhaNova.height) - linhaNova.top}px)`, "none"] });
+    if (!linhaAVista) andar(linha, { transform: [`translateY(${(Math.max(foto.linha.top, caixa.top - linhaNova.height) - linhaNova.top) / zoom}px)`, "none"] });
     const dentro = dentroDe(el);
     if (dentro) {
       const d = dentro.getBoundingClientRect();
@@ -110,10 +113,10 @@ export function useDesenrolar(secao: RefObject<HTMLElement | null>, aberta: bool
     } else if (foto.copia) {
       const copia = foto.copia;
       const secaoAgora = el.getBoundingClientRect();
-      Object.assign(copia.style, { position: "absolute", top: `${foto.dentro - secaoAgora.top}px`, left: `${linhaNova.left - secaoAgora.left}px`, width: `${linhaNova.width}px` });
+      Object.assign(copia.style, { position: "absolute", top: `${(foto.dentro - secaoAgora.top) / zoom}px`, left: `${(linhaNova.left - secaoAgora.left) / zoom}px`, width: `${linhaNova.width / zoom}px` });
       el.appendChild(copia);
       saindo.current = copia;
-      const altura = copia.offsetHeight;
+      const altura = copia.offsetHeight * zoom;
       const coberto = Math.max(0, linhaNova.bottom - foto.dentro);
       andar(copia, { clipPath: [recorte(foto.dentro, altura, de, Math.max(0, Math.min(coberto, caixa.top - foto.dentro))), recorte(foto.dentro, altura, ate, coberto)] });
       andar(copia, { opacity: [foto.forca, 0] }, "linear");

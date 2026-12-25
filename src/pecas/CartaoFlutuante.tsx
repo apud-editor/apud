@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { quadroDasPecas } from "./posicao";
 import { useCamadaLeve } from "./useCamadaLeve";
-import { useFlutuar, type Ancora } from "./useFlutuar";
+import { medirAAncora, useFlutuar, type Ancora } from "./useFlutuar";
 
 type Props = {
   id: string;
@@ -34,7 +34,7 @@ export function CartaoFlutuante({ id, papel, ancora, aoFechar, devolverFoco, cla
     if (!aoLado || !el) return;
     const colocar = () => {
       const peca = aoLado.getBoundingClientRect();
-      const ref = "current" in ancora ? ancora.current?.getBoundingClientRect() : ancora;
+      const ref = medirAAncora(ancora);
       const dica = el.getBoundingClientRect();
       const MARGEM = 8;
       const quadro = quadroDasPecas();
@@ -52,7 +52,7 @@ export function CartaoFlutuante({ id, papel, ancora, aoFechar, devolverFoco, cla
     const el = caixa.current;
     if (!aEsquerda || aoLado || !el) return;
     const colocar = () => {
-      const ref = "current" in ancora ? ancora.current?.getBoundingClientRect() : ancora;
+      const ref = medirAAncora(ancora);
       if (!ref) return;
       const dica = el.getBoundingClientRect();
       const quadro = quadroDasPecas();

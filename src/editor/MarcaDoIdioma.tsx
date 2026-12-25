@@ -11,6 +11,7 @@ import { marcarIdioma, tirarIdioma, trechoDoIdioma, type TrechoDoIdioma } from "
 import JanelinhaDoIdioma from "./JanelinhaDoIdioma";
 
 import { voltarAoTexto } from "./voltar-ao-texto";
+import { ancoraNoTexto } from "./seguir";
 export function useMarcaDoIdioma(editor: () => Editor | null): { abrir: () => void; janelinha: ReactNode } {
   const controle = useMemo(() => new ControleDaMarcaDoIndice<TrechoDoIdioma>(), []);
   const estado = useSyncExternalStore(controle.ouvir, controle.ler, controle.ler);
@@ -44,23 +45,13 @@ export function useMarcaDoIdioma(editor: () => Editor | null): { abrir: () => vo
     fechar();
   };
 
+  const doTrecho = editorAgora.current();
   const janelinha =
     estado.aberta && estado.trecho ? (
       <JanelinhaDoIdioma
         key={`idioma-${estado.chave}`}
         estado={estado}
-        ancora={() => {
-          const e = editorAgora.current();
-          const t = controle.ler().trecho;
-          if (!e || !t) return null;
-          try {
-            const ini = e.view.coordsAtPos(t.from);
-            const fim = e.view.coordsAtPos(t.to);
-            return { isConnected: true, getBoundingClientRect: () => ({ left: ini.left, top: ini.top, bottom: fim.bottom }) } as unknown as Element;
-          } catch {
-            return null;
-          }
-        }}
+        {...(doTrecho ? { ancora: ancoraNoTexto(doTrecho.view, estado.trecho.from, estado.trecho.to) } : {})}
         aoFechar={fechar}
         aoEscolher={(codigo) => aplicar((e, t) => marcarIdioma(e.state, t, codigo))}
         aoTirar={() => aplicar((e, t) => tirarIdioma(e.state, t))}

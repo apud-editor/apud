@@ -6,6 +6,7 @@ import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/st
 import { deslizar, medirAntes } from "./copia-do-arrasto";
 import { despacharComoPasso } from "./historico-unico";
 import { MEIA_MARGEM } from "./mover";
+import { zoomDe } from "../pecas/zoom";
 
 /** A até quantos px da altura do vão o "+" aparece. */
 export const PERTO_DO_VAO = 16;
@@ -48,6 +49,7 @@ export function vaoPerto(vaos: readonly Vao[], y: number): Vao | null {
 export function vaosDoTexto(editor: EditorTipTap): Vao[] {
   const vaos: Vao[] = [];
   const { doc } = editor.state;
+  const margem = 2 * MEIA_MARGEM * zoomDe(editor.view.dom);
   let pos = 0;
   for (let i = 0; i < doc.childCount; i++) {
     const el = editor.view.nodeDOM(pos) as HTMLElement | null;
@@ -56,7 +58,7 @@ export function vaosDoTexto(editor: EditorTipTap): Vao[] {
     const de = el.getBoundingClientRect().bottom;
     let vizinho = el.nextElementSibling;
     while (vizinho && vizinho.getBoundingClientRect().height === 0) vizinho = vizinho.nextElementSibling;
-    vaos.push({ indice: i + 1, de, ate: vizinho && i + 1 < doc.childCount ? Math.max(de, vizinho.getBoundingClientRect().top) : de + 2 * MEIA_MARGEM });
+    vaos.push({ indice: i + 1, de, ate: vizinho && i + 1 < doc.childCount ? Math.max(de, vizinho.getBoundingClientRect().top) : de + margem });
   }
   return vaos;
 }

@@ -16,6 +16,7 @@ import { avisar } from "../pecas/Aviso";
 import { registrarEsc } from "../pecas/camadas";
 import { voltarAoTexto } from "./voltar-ao-texto";
 import { andarNosAchados, contarOsDeFora, irParaOAchado, fraseDosDeFora, limparABusca, localizarAgora, podeTrocar, procurar, substituirTodos, substituirUm, type Achado } from "./localizar";
+import { zoomDe } from "../pecas/zoom";
 
 export type ModoDoLocalizar = "barra" | "cartao";
 
@@ -92,7 +93,7 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
       const paragrafo = texto.querySelector<HTMLElement>(":scope > p");
       const r = (paragrafo ?? texto).getBoundingClientRect();
       if (!r.width) return;
-      const fimDasLinhas = paragrafo ? r.right : r.right - (parseFloat(getComputedStyle(texto).paddingRight) || 0);
+      const fimDasLinhas = paragrafo ? r.right : r.right - (parseFloat(getComputedStyle(texto).paddingRight) || 0) * zoomDe(texto);
       setLargura(larguraDoCartao(el.getBoundingClientRect().right - fimDasLinhas));
     };
     medir();

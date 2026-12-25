@@ -13,6 +13,7 @@ import type { Citacao, Referencia } from "../documento/modelo";
 import { criarReconhecedor, type CitacaoReconhecida } from "../citacoes/rapida";
 import { inserirCitacao } from "./citar";
 import type { Posicao } from "./posicao";
+import { aoMudarDeTamanho } from "../pecas/zoom";
 
 export interface TrechoReconhecido {
   /** Posições no texto todo (ProseMirror). */
@@ -167,14 +168,22 @@ export function reconhecerCitacaoEscrita(controle: ControleDoReconhecimento) {
               return false;
             },
           },
-          view: () => {
+          view: (naTela) => {
+            // O texto mudou de tamanho (R20b): o aviso vai para baixo do trecho de novo.
+            const pararDeOuvir = aoMudarDeTamanho(() => controle.ler().visivel && atualizar(naTela));
             const atualizar = (view: EditorView) => {
               const t = trechoDoAviso(view);
               if (!t) return controle.mostrar({ visivel: false, posicao: null, trecho: null });
               const c = view.coordsAtPos(t.ate);
               controle.mostrar({ visivel: true, posicao: { x: c.left, y: c.bottom + 6, acima: c.top - 6 }, trecho: t });
             };
-            return { update: atualizar, destroy: () => controle.mostrar({ visivel: false, posicao: null, trecho: null }) };
+            return {
+              update: atualizar,
+              destroy: () => {
+                pararDeOuvir();
+                controle.mostrar({ visivel: false, posicao: null, trecho: null });
+              },
+            };
           },
         }),
       ];

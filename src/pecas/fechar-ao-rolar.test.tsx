@@ -6,6 +6,7 @@ import { act } from "react";
 import { Janelinha } from "./Janelinha";
 import { montagem } from "./montar-no-teste";
 import type { AoRolar } from "./useFecharAoRolar";
+import { avisarQueOTextoMudouDeTamanho } from "./zoom";
 
 const janelinha = () => document.body.querySelector<HTMLElement>(".ap-janelinha");
 
@@ -98,5 +99,37 @@ describe("a janelinha e a rolagem (R14f)", () => {
     await passarAEspera();
     await rolar("folha", 900);
     expect(janelinha()).not.toBeNull();
+  });
+});
+
+describe("a janelinha e o zoom do texto (R20b)", () => {
+  const m = montagem();
+  const mudar = () => act(async () => avisarQueOTextoMudouDeTamanho());
+
+  it("a de ajustar fecha quando o texto muda de tamanho", async () => {
+    const fechou = vi.fn();
+    await m.desenhar(<Tela aoFechar={fechou} />);
+    await mudar();
+    expect(janelinha()).toBeNull();
+    expect(fechou).toHaveBeenCalledTimes(1);
+  });
+  it("a de escrever não fecha, nem com a rolagem que o zoom faz, e acompanha o trecho", async () => {
+    vi.useFakeTimers();
+    await m.desenhar(<Tela modo="escrever" aoFechar={() => {}} />);
+    await act(async () => void vi.advanceTimersByTime(400));
+    const trecho = document.getElementById("trecho")!;
+    const em = (top: number) => (trecho.getBoundingClientRect = () => ({ top, bottom: top + 20, left: 100, right: 160, width: 60, height: 20, x: 100, y: top, toJSON: () => ({}) }) as DOMRect);
+    em(200);
+    await mudar();
+    expect(janelinha()!.style.left).toBe("100px");
+    const antes = parseFloat(janelinha()!.style.top);
+    em(260);
+    await mudar();
+    expect(parseFloat(janelinha()!.style.top) - antes).toBe(60);
+    // Por um instante o trecho sai da vista, com a página se refazendo: a rolagem é do zoom, e não da pessoa.
+    em(-500);
+    await act(async () => void document.getElementById("folha")!.dispatchEvent(new Event("scroll")));
+    expect(janelinha()).not.toBeNull();
+    vi.useRealTimers();
   });
 });

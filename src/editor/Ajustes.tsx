@@ -23,7 +23,7 @@ import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
 import Icone from "../pecas/Icone";
 import { adicionarParagrafo, LADO_DO_MAIS, vaoPerto, vaosDoTexto } from "./mais-entre-blocos";
-import { indiceDepoisDeMover, lacunaAoMover, moverBloco, podeMover } from "./mover";
+import { indiceDepoisDeMover, lacunaAoMover, MEIA_MARGEM, moverBloco, podeMover } from "./mover";
 import {
   blocoAjustavel,
   desteBloco,
@@ -38,6 +38,7 @@ import {
 } from "./janelinha";
 import type { TitulosDoTrabalho } from "./titulos";
 import { COLUNAS_PARADAS } from "../telas/moldura/useColunasQueAndam";
+import { aoMudarDeTamanho, zoomDe } from "../pecas/zoom";
 
 /** Quem pede para abrir os ajustes de fora (o quadro da barra). */
 export class ControleDosAjustes extends EventTarget {
@@ -74,8 +75,13 @@ export function lugaresDaAlcaEDoEngrenagem(esquerda: number): { alca: number; en
   return { alca: Math.max(0, esquerda - l * 2 - FOLGA_DA_MARGEM), engrenagem: Math.max(l, esquerda - l - FOLGA_DA_MARGEM) };
 }
 
+/** Meia linha do texto a 100%. */
+const MEIA_LINHA = 15;
+/** Quanto a alça, o ⚙ e a etiqueta descem com o zoom do texto (R20b): eles não crescem, e a primeira linha do bloco, sim. */
+export const descidaPeloZoom = (zoom: number): number => MEIA_LINHA * (zoom - 1);
+
 /** A posição de um bloco do topo do texto, dentro da folha que rola. */
-function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): { top: number; left: number; altura: number } | null {
+function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): { top: number; left: number } | null {
   const doc = editor.state.doc;
   if (indice < 0 || indice >= doc.childCount) return null;
   let pos = 0;
@@ -84,7 +90,7 @@ function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): {
   if (!el?.getBoundingClientRect) return null;
   const r = el.getBoundingClientRect();
   const f = folha.getBoundingClientRect();
-  return { top: r.top - f.top + folha.scrollTop, left: r.left - f.left + folha.scrollLeft, altura: r.height };
+  return { top: r.top - f.top + folha.scrollTop + descidaPeloZoom(zoomDe(editor.view.dom)), left: r.left - f.left + folha.scrollLeft };
 }
 
 /** Onde fica o "+" e a linha dele: à esquerda do texto, no lugar do ⚙, no meio do vão. Na medida da folha que rola. */
@@ -96,14 +102,15 @@ function medirVao(editor: EditorTipTap, folha: HTMLElement, indice: number): { m
   return { meio: (vao.de + vao.ate) / 2 - f.top + folha.scrollTop, esquerda: esquerda - f.left + folha.scrollLeft, largura };
 }
 
-/** A coluna do texto na tela, com os 8 px de folga que os blocos têm de cada lado. */
+/** A coluna do texto na tela, com os 8 px de folga que os blocos têm de cada lado (mais, com o zoom). */
 function colunaDoTexto(editor: EditorTipTap): { esquerda: number; largura: number; texto: number } {
   const el = editor.view.dom as HTMLElement;
   const r = el.getBoundingClientRect();
   const estilo = getComputedStyle(el);
-  const folga = (v: string) => parseFloat(v) || 0;
+  const zoom = zoomDe(el);
+  const folga = (v: string) => (parseFloat(v) || 0) * zoom;
   const texto = r.left + folga(estilo.paddingLeft);
-  return { esquerda: texto - 8, largura: r.width - folga(estilo.paddingLeft) - folga(estilo.paddingRight) + 16, texto };
+  return { esquerda: texto - 8 * zoom, largura: r.width - folga(estilo.paddingLeft) - folga(estilo.paddingRight) + 16 * zoom, texto };
 }
 
 /** Algo aberto por cima do texto (uma janelinha, um menu, a lista do "@", uma janela): o "+" espera. */
@@ -112,14 +119,15 @@ const algoAberto = () => !!document.querySelector(`:is(.ap-janelinha, .ap-menu, 
 /** Qual bloco do topo está na altura `y` (da tela): o primeiro cujo fim, mais meia margem, ainda passa de y. */
 function blocoNaAltura(editor: EditorTipTap, y: number): number | null {
   const doc = editor.state.doc;
+  const meia = MEIA_MARGEM * zoomDe(editor.view.dom);
   let pos = 0;
   for (let i = 0; i < doc.childCount; i++) {
     const el = editor.view.nodeDOM(pos) as HTMLElement | null;
     pos += doc.child(i).nodeSize;
     if (!el?.getBoundingClientRect) continue;
     const r = el.getBoundingClientRect();
-    if (y < r.top - 9) return null;
-    if (y < r.bottom + 9) return i;
+    if (y < r.top - meia) return null;
+    if (y < r.bottom + meia) return i;
   }
   return null;
 }
@@ -165,12 +173,14 @@ export function AjustesDoBloco({
     window.addEventListener("resize", refazer);
     const area = folha.current;
     area?.addEventListener(COLUNAS_PARADAS, refazer);
+    const pararDeOuvir = aoMudarDeTamanho(refazer);
     const tamanhos = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => refazer());
     if (tamanhos && folha.current) for (const filho of Array.from(folha.current.children)) tamanhos.observe(filho);
     return () => {
       editor.off("transaction", refazer);
       window.removeEventListener("resize", refazer);
       area?.removeEventListener(COLUNAS_PARADAS, refazer);
+      pararDeOuvir();
       tamanhos?.disconnect();
     };
   }, [editor, folha]);

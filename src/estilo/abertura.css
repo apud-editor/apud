@@ -151,7 +151,8 @@
    do texto, colados ao cartão (R8c, linha 23): nenhum cobre o outro, nem a margem passa para baixo da Estrutura. */
 .ab-margem {
   position: absolute;
-  top: var(--esp-6);
+  /* No meio do nome do cartão, que cresce com o zoom do texto; os botões, não (R20b). */
+  top: calc(var(--esp-6) + 21px * (var(--md-zoom, 1) - 1));
   right: calc(100% + var(--esp-2));
   display: flex;
   flex-direction: row-reverse;
@@ -410,9 +411,9 @@
 /* A alça e o ⚙ da peça: fora do cartão, na margem, à altura da linha. */
 .ab-peca-margem {
   position: absolute;
-  top: var(--esp-4);
+  top: calc(var(--esp-4) + 18px * (var(--md-zoom, 1) - 1));
   /* O cartão tem 16 px de folga por dentro: a margem começa 2 px antes da borda dele (R8c, linha 23). */
-  right: calc(100% + var(--esp-16) + var(--esp-2));
+  right: calc(100% + var(--esp-16) * var(--md-zoom, 1) + var(--esp-2));
   display: flex;
   gap: 0;
   opacity: 0;

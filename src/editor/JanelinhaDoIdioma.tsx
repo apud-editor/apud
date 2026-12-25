@@ -2,7 +2,7 @@
 // marca o trecho na hora; "Tirar a marca" desmarca; Esc, o ✕ ou um clique fora fecham sem mudar nada. Os seis idiomas são
 // uma lista (a peça `Menu`, parada dentro da janelinha): o idioma de agora vem marcado (✓) e com o foco.
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Botao } from "../pecas/Botao";
 import { Janelinha } from "../pecas/Janelinha";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
@@ -11,11 +11,12 @@ import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 import type { EstadoDaMarcaDoIndice } from "./edicao-do-termo";
 import type { TrechoDoIdioma } from "./idioma-na-tela";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
+import type { Ancora } from "../pecas/useFlutuar";
 
 interface Props {
   estado: EstadoDaMarcaDoIndice<TrechoDoIdioma>;
   /** O trecho no texto: a janelinha abre embaixo dele e anda com ele quando a tela rola. */
-  ancora?: () => Element | null;
+  ancora?: Ancora;
   aoEscolher: (codigo: string) => void;
   aoTirar: () => void;
   /** Fecha sem mudar nada. */
@@ -29,9 +30,8 @@ export default function JanelinhaDoIdioma({ estado, ancora, aoEscolher, aoTirar,
   const clicou = useRef(false);
   useUmaJanelinhaPorVez(aoFechar);
 
-  // A janelinha abre embaixo do trecho (o elemento dele); sem ele (os testes), no ponto que a tela deu.
-  const elemento = ancora?.() ?? null;
-  const ancoraDaPeca = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
+  // A janelinha abre embaixo do trecho e o acompanha; sem ele (os testes), no ponto que a tela deu.
+  const [ancoraDaPeca] = useState<Ancora>(() => ancora ?? noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6));
 
   // O foco começa no idioma que o trecho já tem; sem marca, no primeiro da lista. (A Janelinha dá o foco a quem leva `data-foco-inicial`.)
   useLayoutEffect(() => {

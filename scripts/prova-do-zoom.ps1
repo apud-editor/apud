@@ -1,0 +1,111 @@
+# As mãos da prova do zoom do texto (R20b), no Windows: quem a conduz é scripts/prova-do-zoom.mjs.
+# Mexe no mouse, na roda e no teclado de verdade, e põe dedos de mentira na tela pelo próprio Windows (InjectTouchInput): para o
+# programa, eles são uma tela de toque.
+# Lê uma ordem por linha, em JSON, e responde com uma linha. Pede o PowerShell 7 (pwsh).
+$ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$entrada = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false))
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+public static class Maos {
+  [StructLayout(LayoutKind.Sequential)] public struct Ponto { public int X, Y; }
+  [StructLayout(LayoutKind.Sequential)] public struct Lados { public int E, C, D, B; }
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, int d, UIntPtr e);
+  [DllImport("user32.dll")] static extern void keybd_event(byte codigo, byte varredura, uint sinais, UIntPtr e);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int como);
+  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref Ponto p);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettings(ref DEVMODE d, int f);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string n, int m, ref DEVMODE d);
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct DEVMODE {
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string nome; public short spec, driver, size, extra; public int fields;
+    public int px, py, orient, fixo; public short cor, duplex, yres, tt, collate; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string form;
+    public short logpix; public int bpp, largura, altura, flags, freq, a, b, c, d, e, f, g, h;
+  }
+  /// A tela de 1920 por 1080, quando o computador a tem, e a janela do programa inteira nela.
+  public static void Preparar() {
+    SetProcessDPIAware();
+    var m = new DEVMODE(); m.size = (short)Marshal.SizeOf(typeof(DEVMODE));
+    if (EnumDisplaySettings(null, -1, ref m)) { m.largura = 1920; m.altura = 1080; m.fields = 0x80000 | 0x100000; ChangeDisplaySettings(ref m, 0); }
+  }
+  public static int[] Janela(IntPtr h) {
+    ShowWindow(h, 3); SetForegroundWindow(h); Thread.Sleep(600);
+    var p = new Ponto(); ClientToScreen(h, ref p); return new[] { p.X, p.Y };
+  }
+  public static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(40); SetCursorPos(x, y); Thread.Sleep(40); }
+  public static void Clicar(int x, int y) { Levar(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(20); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
+  static void Tecla(int codigo, bool aperta) { keybd_event((byte)codigo, 0, aperta ? 0u : 2u, UIntPtr.Zero); Thread.Sleep(30); }
+  public static void Teclar(int[] codigos) {
+    foreach (var c in codigos) Tecla(c, true);
+    for (var i = codigos.Length - 1; i >= 0; i--) Tecla(codigos[i], false);
+  }
+  public static void Roda(int x, int y, int passos, bool ctrl) {
+    Levar(x, y);
+    if (ctrl) Tecla(0x11, true);
+    for (var i = 0; i < Math.Abs(passos); i++) { mouse_event(0x0800, 0, 0, passos > 0 ? 120 : -120, UIntPtr.Zero); Thread.Sleep(50); }
+    if (ctrl) Tecla(0x11, false);
+  }
+
+  // POINTER_TOUCH_INFO: o `vazio` é o espaço que o Windows deixa no fim da primeira parte dela (POINTER_INFO).
+  [StructLayout(LayoutKind.Sequential)] struct Dedo {
+    public uint tipo, id, quadro, sinais; public IntPtr aparelho, janela; public Ponto lugar, lugarHi, cru, cruHi;
+    public uint hora, historia; public int dado; public uint teclas; public ulong contador; public int botao, vazio;
+    public uint sinaisDoToque, mascara; public Lados contato, contatoCru; public uint orientacao, pressao;
+  }
+  [DllImport("user32.dll", SetLastError = true)] static extern bool InitializeTouchInjection(uint quantos, uint modo);
+  [DllImport("user32.dll", SetLastError = true)] static extern bool InjectTouchInput(uint quantos, [In] Dedo[] dedos);
+  static bool? temToque;
+  static bool Por(int[] xs, int y, uint sinais) {
+    var d = new Dedo[xs.Length];
+    for (var i = 0; i < xs.Length; i++) {
+      d[i].tipo = 2; d[i].id = (uint)i; d[i].sinais = sinais; d[i].lugar = new Ponto { X = xs[i], Y = y };
+      d[i].mascara = 7; d[i].contato = new Lados { E = xs[i] - 2, C = y - 2, D = xs[i] + 2, B = y + 2 }; d[i].orientacao = 90; d[i].pressao = 512;
+    }
+    return InjectTouchInput((uint)xs.Length, d);
+  }
+  const uint DESCE = 0x10006, ANDA = 0x20006, SOBE = 0x40000;
+  /// Um ou dois dedos (com `de` acima de zero, separados por essa distância), que vão até a outra distância e andam `descer` px. Devolve
+  /// "" ou o porquê de este Windows não aceitar dedos de mentira.
+  public static string Tocar(int x, int y, int de, int ate, int descer, int passos) {
+    temToque = temToque ?? InitializeTouchInjection(2, 3);
+    if (temToque == false) return "InitializeTouchInjection " + Marshal.GetLastWin32Error();
+    Func<double, int[]> em = t => de == 0 ? new[] { x } : new[] { (int)(x - (de + (ate - de) * t) / 2), (int)(x + (de + (ate - de) * t) / 2) };
+    if (!Por(em(0), y, DESCE)) return "InjectTouchInput " + Marshal.GetLastWin32Error();
+    for (var i = 1; i <= passos; i++) { Thread.Sleep(16); if (!Por(em((double)i / passos), y + descer * i / passos, ANDA)) return "InjectTouchInput " + Marshal.GetLastWin32Error(); }
+    Thread.Sleep(30);
+    Por(em(1), y + descer, SOBE);
+    return "";
+  }
+}
+'@
+function Foto($caminho) {
+  $a = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $b = [Drawing.Bitmap]::new($a.Width, $a.Height)
+  $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($a.Location, [Drawing.Point]::Empty, $a.Size); $g.Dispose()
+  $b.Save($caminho); $b.Dispose()
+}
+function Fazer($o) {
+  switch ($o.ordem) {
+    "documentos" { return [Environment]::GetFolderPath("MyDocuments") }
+    "janela" { return [Maos]::Janela((Get-Process -Id $o.processo).MainWindowHandle) }
+    "clicar" { [Maos]::Clicar($o.x, $o.y); return $true }
+    "teclar" { [Maos]::Teclar([int[]]$o.codigos); return $true }
+    "roda" { [Maos]::Roda($o.x, $o.y, $o.passos, $o.ctrl); return $true }
+    "tocar" { return [Maos]::Tocar($o.x, $o.y, $o.de, $o.ate, $o.descer, $o.passos) }
+    "foto" { Foto $o.caminho; return $true }
+    # O X da janela, como a pessoa fecha.
+    "fechar" { return (Get-Process -Id $o.processo).CloseMainWindow() }
+  }
+  throw "ordem desconhecida: $($o.ordem)"
+}
+[Maos]::Preparar()
+[Console]::Out.WriteLine('"pronto"')
+while ($null -ne ($linha = $entrada.ReadLine())) {
+  try { $r = Fazer ($linha | ConvertFrom-Json); [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 5 -InputObject $r)) }
+  catch { [Console]::Out.WriteLine((ConvertTo-Json -Compress -InputObject @{ erro = "$_ ($($_.InvocationInfo.PositionMessage))" })) }
+}

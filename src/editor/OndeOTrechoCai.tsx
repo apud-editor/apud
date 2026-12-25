@@ -4,6 +4,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEffect, useImperativeHandle, useState, type Ref, type RefObject } from "react";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { zoomDe } from "../pecas/zoom";
 import { comoEntraria, type LugarDoTrecho, type TrechoAnotado } from "./usar-trecho";
 
 export interface ControleDoTraco {
@@ -28,7 +29,8 @@ function medir(editor: Editor, folha: HTMLElement, { pos, naFrase }: LugarDoTrec
     const bloco = antes && (editor.view.nodeDOM(pos - antes.nodeSize) as HTMLElement | null)?.getBoundingClientRect?.();
     const texto = editor.view.dom.firstElementChild?.getBoundingClientRect();
     if (!texto) return null;
-    return { deitado: true, top: topo(bloco ? bloco.bottom + MEIO_VAO : texto.top - MEIO_VAO), left: lado(texto.left), tamanho: texto.width };
+    const meioVao = MEIO_VAO * zoomDe(editor.view.dom);
+    return { deitado: true, top: topo(bloco ? bloco.bottom + meioVao : texto.top - meioVao), left: lado(texto.left), tamanho: texto.width };
   } catch {
     // Sem medidas (os testes): nada a mostrar.
     return null;

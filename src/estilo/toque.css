@@ -3,7 +3,7 @@
    Só a descida anda devagar: ao soltar, a peça volta de uma vez, e a janelinha que abre presa a ela mede o lugar certo.
    Regra: documentos/consulta/sistema-de-design.md, seção 4, "O movimento". */
 
-:where(html:not([data-movimento="reduzido"])) :where(.ap-botao, .ap-botao-de-icone, .ap-marca-de-estado, .ap-menu__linha, .ap-escolha__opcao, .ap-escolha-descrita__opcao, .ap-grupo-de-ligados__botao, .md-selo, .md-menus__nome, .md-cabecalho__simbolo, .md-estado__palavras, .md-estrutura__item, .cfg-assunto, .tt-barra__aba, .tt-barra__colmeia, .tt-cartao, .tt-linha, .tm-linha) {
+:where(html:not([data-movimento="reduzido"])) :where(.ap-botao, .ap-botao-de-icone, .ap-marca-de-estado, .ap-menu__linha, .ap-escolha__opcao, .ap-escolha-descrita__opcao, .ap-grupo-de-ligados__botao, .md-selo, .md-menus__nome, .md-cabecalho__simbolo, .md-estado__palavras, .md-zoom > button, .md-estrutura__item, .cfg-assunto, .tt-barra__aba, .tt-barra__colmeia, .tt-cartao, .tt-linha, .tm-linha) {
   transition:
     color 0.1s var(--curva),
     background-color 0.1s var(--curva),

@@ -18,6 +18,9 @@
 //   cima dele. Abaixo de 988 px, a coluna da direita (Referências, Opções do bloco) abre por cima do texto, como camada. Abaixo
 //   de 648 px, o texto cede o que falta (492 px a 640, a menor janela).
 //     Na vista "Texto", a Prévia fica montada (a página não se perde) e só a troca aparece. Aqui não há "Ampliar".
+// - Com o zoom do texto (R20b), a coluna cresce e encolhe junto com a letra (580 px a 100%, 725 a 125%), e as linhas quebram no
+//   mesmo lugar. As margens não crescem: moram ali a alça, o ⚙ e a etiqueta, que são do programa. Quando a coluna aumentada não
+//   cabe, ela para na largura que há, com a margem mínima de cada lado, e o texto se reajusta: nunca há rolagem para o lado.
 
 export const LARGURA_DA_ESTRUTURA = 256;
 export const LARGURA_DA_TIRA = 48;
@@ -69,6 +72,8 @@ export interface Situacao {
   previaAmpliada?: boolean;
   /** Abaixo de 1200 px, com a Prévia aberta: o que a área mostra (sem isto, a Prévia). */
   vistaDaPrevia?: VistaDaPrevia;
+  /** O zoom do texto, em porcentagem (R20b; sem isto, 100). */
+  zoom?: number;
 }
 
 /** Como a Prévia está desenhada: ao lado do texto, como camada por cima dele (ampliada) ou no lugar dele (abaixo de 1200 px). */
@@ -89,9 +94,11 @@ export interface Lugar {
   estrutura: "ao-lado" | "por-cima" | "fora";
   /** A largura da coluna da direita (0 sem coluna). */
   direita: number;
-  /** A largura da coluna do texto e a margem de cada lado. */
+  /** A largura da coluna do texto e a margem de cada lado, em px da tela (já com o zoom). */
   coluna: number;
   margem: number;
+  /** O zoom do texto, em porcentagem. */
+  zoom: number;
   /** A Prévia, quando é ela que está aberta à direita. */
   previa: PreviaNoLugar | null;
   /** A coluna da direita aberta por cima do texto (abaixo de 988 px, R9a): a largura dela; senão, null. */
@@ -151,17 +158,19 @@ function previaNoLugar(janela: number, ladoDireito: number, ampliada: boolean, v
   return { camada: true, ampliada: true, largura: LARGURA_DA_PREVIA_AMPLIADA, noLugar: false, vista: null };
 }
 
-export function lugarDoTexto({ janela, estrutura, direita, estruturaPorCima, previaAmpliada, vistaDaPrevia }: Situacao): Lugar {
+export function lugarDoTexto({ janela, estrutura, direita, estruturaPorCima, previaAmpliada, vistaDaPrevia, zoom = 100 }: Situacao): Lugar {
   const lugarDaEstrutura: Lugar["estrutura"] = !tiraAEstrutura(janela, direita) ? (estrutura ? "ao-lado" : "fora") : estruturaPorCima ? "por-cima" : "fora";
   const esquerda = lugarDaEstrutura === "ao-lado" ? LARGURA_DA_ESTRUTURA : 0;
   const larguraDireita = larguraDaDireita(janela, direita);
   const livre = janela - esquerda - larguraDireita - LARGURA_DA_TIRA;
-  const area = Math.min(COLUNA_DO_TEXTO + 2 * MARGEM_DO_TEXTO, livre);
-  // O texto nunca fica com menos de 500 px, a não ser que a janela inteira não tenha esse lugar (abaixo de 648 px, R9a, W3).
-  const coluna = Math.max(Math.min(TEXTO_MINIMO, area - 2 * MARGEM_MINIMA), Math.min(COLUNA_DO_TEXTO, area - 2 * MARGEM_MINIMA));
-  const margem = Math.max(MARGEM_MINIMA, Math.min(MARGEM_DO_TEXTO, Math.floor((area - coluna) / 2)));
+  // A coluna do tamanho do zoom, ou a que cabe. A 100%, isso dá pelo menos 500 px, a não ser que a janela inteira não tenha esse
+  // lugar (abaixo de 648 px, R9a, W3).
+  const inteira = (COLUNA_DO_TEXTO * zoom) / 100;
+  const area = Math.min(inteira + 2 * MARGEM_DO_TEXTO, livre);
+  const coluna = Math.min(inteira, area - 2 * MARGEM_MINIMA);
+  const margem = Math.max(MARGEM_MINIMA, Math.min(MARGEM_DO_TEXTO, Math.floor((area - coluna) / 2 + 1e-6)));
   const previa = direita === "previa" ? previaNoLugar(janela, larguraDireita, !!previaAmpliada, vistaDaPrevia ?? "previa") : null;
-  return { estrutura: lugarDaEstrutura, direita: larguraDireita, coluna, margem, previa, colunaPorCima: colunaPorCima(janela, direita) ? LARGURA_DA_COLUNA_ESTREITA : null };
+  return { estrutura: lugarDaEstrutura, direita: larguraDireita, coluna, margem, zoom, previa, colunaPorCima: colunaPorCima(janela, direita) ? LARGURA_DA_COLUNA_ESTREITA : null };
 }
 
 /**

@@ -30,6 +30,8 @@ import { citacoesDoEditor } from "./arroba";
 import type { ControleDaObraNoBloco, ListasNoTexto } from "./listas-no-texto";
 import { Teclas } from "../pecas/Teclas";
 import { guardarRascunho, trazerParaAVista, type EditorDoRascunho } from "./rascunho-da-janelinha";
+import { ancoraNoTexto } from "./seguir";
+import type { Ancora } from "../pecas/useFlutuar";
 
 interface Props {
   controle: ControleDaObraNoBloco;
@@ -153,9 +155,10 @@ function Aberta({ estado, controle, listas, editor, lerReferencias, aoFechar, ao
       else setEtapa("ver");
     });
 
-  // A janelinha abre embaixo da referência (o elemento dela); ao inserir, no ponto que a tela deu.
+  // A janelinha abre embaixo da referência (o elemento dela); ao inserir, na linha do cursor.
   const elemento = estado.modo === "bloco" ? ((editor.view.nodeDOM(estado.pos) as Element | null)?.querySelector("[data-obra-ref]") ?? null) : null;
-  const ancora = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
+  const [doCursor] = useState(() => editor.state.selection.from);
+  const ancora = useMemo<Ancora>(() => (elemento ? { current: elemento } : estado.modo === "inserir" ? ancoraNoTexto(editor.view, doCursor) : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao, estado.modo, editor, doCursor]);
   const devolverFoco = useMemo(() => ({ current: editor.view.dom as HTMLElement }), [editor]);
 
   useEffect(() => {

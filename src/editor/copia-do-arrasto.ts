@@ -5,6 +5,7 @@
 // segue o mouse (é o próprio gesto) e, ao soltar, some na hora. Nada aqui espera a animação para fazer a mudança.
 
 import { semMovimento } from "../tema/movimento";
+import { zoomDe } from "../pecas/zoom";
 
 export const CURVA = "cubic-bezier(.2,.8,.2,1)";
 /** Quanto duram o pouso, o deslizar dos vizinhos e a volta. */
@@ -48,7 +49,9 @@ export function levantarCopia(pai: HTMLElement, itens: HTMLElement[], envoltorio
   // Com o envoltório (o `.texto`), a cópia tem a largura da coluna do texto, e cada bloco guarda o recuo que tem nela.
   const molde = envoltorio?.getBoundingClientRect();
   const folgas = envoltorio ? getComputedStyle(envoltorio) : null;
-  const folga = (v: string | undefined) => parseFloat(v ?? "") || 0;
+  // O texto pode estar aumentado na tela (R20b): as medidas de cima já vêm da tela, e as do estilo, não.
+  const zoomDoMolde = zoomDe(envoltorio);
+  const folga = (v: string | undefined) => (parseFloat(v ?? "") || 0) * zoomDoMolde;
   const esquerda = molde ? molde.left + folga(folgas?.paddingLeft) : (rects[0]?.left ?? 0);
   const largura = molde ? molde.width - folga(folgas?.paddingLeft) - folga(folgas?.paddingRight) : (rects[0]?.width ?? 0);
   const altura = (rects.at(-1)?.bottom ?? topo) - topo;
@@ -81,6 +84,12 @@ export function levantarCopia(pai: HTMLElement, itens: HTMLElement[], envoltorio
   if (primeiro) primeiro.style.marginTop = "0";
   if (ultimo) ultimo.style.marginBottom = "0";
   copia.appendChild(miolo);
+  // Dentro da Abertura aumentada, a caixa da cópia volta aos px da tela (é onde o mouse anda), e só o desenho dela cresce.
+  const zoomDoPai = zoomDe(pai);
+  if (zoomDoPai !== 1) {
+    copia.style.zoom = String(1 / zoomDoPai);
+    miolo.style.zoom = String(zoomDoPai);
+  }
   copia.style.width = `${largura}px`;
   if (altura > ALTURA_LIMITE) {
     copia.classList.add("copia-do-arrasto--cortada");
@@ -147,8 +156,9 @@ export function deslizar<K>(antes: Map<K, DOMRect[]>, depois: readonly (readonly
     const de = antes.get(chave)?.shift();
     if (!de || pular.has(el)) continue;
     const para = el.getBoundingClientRect();
-    const dx = de.left - para.left;
-    const dy = de.top - para.top;
+    const zoom = zoomDe(el);
+    const dx = (de.left - para.left) / zoom;
+    const dy = (de.top - para.top) / zoom;
     // Fora da tela, antes e depois: não há o que ver.
     if ((!dx && !dy) || (de.bottom < 0 && para.bottom < 0) || (de.top > janela && para.top > janela)) continue;
     animar(el, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: tempo });

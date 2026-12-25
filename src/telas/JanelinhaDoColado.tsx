@@ -3,7 +3,7 @@
 // no formulário" abre a gaveta com os dados. Fechar sem citar (Esc, ✕ ou clique fora) tira o "@…" do texto (R9a, W4); só
 // o "Deixar como texto" do erro o deixa lá. O foco começa no ✕ enquanto busca e passa ao botão principal quando a obra chega.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
 import type { PedacoDaLista } from "../citacoes/lista";
 import type { ResolvidoDoColado } from "../referencias/buscaDeObra";
@@ -17,6 +17,7 @@ import { useEspera } from "../marca/espera";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 import { deOndeVieram } from "../referencias/buscaDeObra";
+import type { Ancora } from "../pecas/useFlutuar";
 
 /** O que a tela do trabalho faz pelo "@": buscar, montar a referência, salvar e abrir o formulário. */
 export interface CadastroPeloArroba {
@@ -34,6 +35,8 @@ interface Props {
   colado: IdentificadorColado;
   cadastro: CadastroPeloArroba;
   posicao: Posicao;
+  /** O "@…" no texto: a janelinha abre embaixo dele e o acompanha. Sem ele (os testes), vale `posicao`. */
+  noTexto?: Ancora;
   /** A obra está no trabalho (já estava, ou acabou de ser salva): a citação entra no lugar do "@…". */
   aoCitar: (obra: Referencia) => void;
   /** "Conferir no formulário": a janelinha fecha e o formulário abre na gaveta (a citação entra se a pessoa salvar). */
@@ -46,7 +49,7 @@ interface Props {
 
 type Estado = { tipo: "buscando" } | { tipo: "erro"; mensagem: string } | { tipo: "pronta"; referencia: Referencia; avisos: string[]; origem: OrigemDaBuscaNaTela; pedacos: PedacoDaLista[] | null };
 
-export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, aoConferir, aoFechar, aoDeixar }: Props) {
+export default function JanelinhaDoColado({ colado, cadastro, posicao, noTexto, aoCitar, aoConferir, aoFechar, aoDeixar }: Props) {
   const [estado, setEstado] = useState<Estado>({ tipo: "buscando" });
   const miolo = useRef<HTMLDivElement>(null);
   // Quando a obra (ou o erro) chega, o foco passa do ✕ ao botão principal: o Enter cita, e não fecha (W4). Só se o foco
@@ -58,7 +61,7 @@ export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, 
     if (ativo && ativo !== document.body && !caixa?.contains(ativo)) return;
     miolo.current?.querySelector<HTMLElement>("[data-foco-inicial]")?.focus();
   }, [estado.tipo]);
-  const ancora = useMemo(() => noPonto(posicao.x, posicao.y - 6), [posicao]);
+  const [ancora] = useState<Ancora>(() => noTexto ?? noPonto(posicao.x, posicao.y - 6));
   const espera = useEspera(estado.tipo === "buscando");
   const aoCitarRef = useRef(aoCitar);
   aoCitarRef.current = aoCitar;
