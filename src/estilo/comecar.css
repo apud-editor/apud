@@ -67,11 +67,11 @@
   display: flex;
   margin-left: calc(var(--esp-8) * -1);
 }
-/* O modelo e o idioma lado a lado. */
+/* O modelo e o idioma, um embaixo do outro, na largura toda: o nome de um modelo é comprido (R20a). */
 .cm-par {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--esp-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
 }
 
 /* ---------- Novo trabalho: o formulário à esquerda, a folha à direita ---------- */

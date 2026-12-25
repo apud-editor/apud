@@ -19,6 +19,7 @@
 // editor. A tela da lista está em CitarRapido.tsx; a lógica de consulta e de
 // montar a citação, em citacoes/rapida.ts (sem editor, testada à parte).
 
+import { CLASSE_DO_SINAL_SEM_BUSCA } from "./sinal-da-busca";
 import { Extension, type Editor, type Range } from "@tiptap/core";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import { PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
@@ -444,6 +445,7 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
     addProseMirrorPlugins() {
       return [
         Suggestion<ItemDoArroba, EscolhaDoArroba>({
+          decorationEmptyClass: CLASSE_DO_SINAL_SEM_BUSCA,
           editor: this.editor,
           pluginKey: CHAVE_DO_ARROBA,
           char: "@",
@@ -545,6 +547,7 @@ export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: Contro
     addProseMirrorPlugins() {
       return [
         Suggestion<ItemDoArroba, EscolhaDoArroba>({
+          decorationEmptyClass: CLASSE_DO_SINAL_SEM_BUSCA,
           editor: this.editor,
           pluginKey: new PluginKey("arrobaDoPontoEVirgula"),
           char: ";",

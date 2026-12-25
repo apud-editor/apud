@@ -17,7 +17,7 @@ import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "r
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
 import { useArrastar } from "./arrastar";
-import { destacar } from "./destaque";
+import { destacar, blocosDaSelecao, destaqueAtual } from "./destaque";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import { JanelinhaDeAjustes, linhasDoEngrenagem } from "./JanelinhaDeAjustes";
@@ -188,11 +188,16 @@ export function AjustesDoBloco({
 
   // Ao escrever, a margem fica vazia até o mouse andar de verdade (R14g).
   const escrevendo = useRef(false);
+  // R20a: a moldura do bloco também sai ao escrever (o estado, para redesenhar quando o mouse a traz de volta).
+  const [escrito, setEscrito] = useState(false);
   const doMouse = useRef({ x: -1, y: -1 });
   useEffect(() => {
     const aoMudar = ({ transaction }: { transaction: Transaction }) => {
       if (!transaction.docChanged || emArrasto.current) return;
       escrevendo.current = true;
+      // A moldura só sai com o que a pessoa escreve: não com o que o programa ajusta sozinho (fora do Ctrl+Z), com a janelinha
+      // do ⚙ nem com a alça.
+      if (transaction.getMeta("addToHistory") !== false && indiceDaJanela.current === null && !document.activeElement?.closest("[data-ajustes]")) setEscrito(true);
       setPassando(null);
       setVao(null);
       setNoMais(false);
@@ -208,10 +213,12 @@ export function AjustesDoBloco({
     let quadro = 0;
     const mover = (ev: MouseEvent) => {
       // O texto que anda debaixo de um mouse parado também dispara este evento: enquanto se escreve, não conta.
-      const parado = ev.clientX === doMouse.current.x && ev.clientY === doMouse.current.y;
+      // Sem lugar ainda conhecido (o ponteiro já estava ali quando o trabalho abriu), o primeiro evento só o anota.
+      const parado = doMouse.current.x < 0 || (ev.clientX === doMouse.current.x && ev.clientY === doMouse.current.y);
       doMouse.current = { x: ev.clientX, y: ev.clientY };
       if (emArrasto.current || (escrevendo.current && parado)) return;
       escrevendo.current = false;
+      setEscrito(false);
       const alvoDoMouse = ev.target as Element | null;
       if (alvoDoMouse?.closest?.(".mais-entre-blocos")) return;
       const naAlcaOuNoEngrenagem = !!alvoDoMouse?.closest?.("[data-ajustes]");
@@ -296,8 +303,27 @@ export function AjustesDoBloco({
   const blocoDiferente = Object.keys((doc.maybeChild(alvo)?.attrs.excecoes as Record<string, string> | null | undefined) ?? {}).length > 0;
   const modelo = titulos.modelo;
   // Sem o mouse em nenhum bloco, a alça e o ⚙ ficam no bloco do cursor, invisíveis: é onde o Tab os acha.
-  const aVista = !!arrasto || !!janela || (passando !== null && alvo === passando && !noMais);
+  // R20a: com "Ver elementos" ou mais de um bloco selecionado, escrever não esconde nada.
+  const sempreAVista = destaqueAtual(editor.state).verTudo || blocosDaSelecao(editor.state).length > 1;
+  const semMoldura = escrito && !sempreAVista && !janela;
+  const aVista = !!arrasto || !!janela || (passando !== null && alvo === passando && !noMais) || (escrito && sempreAVista);
   const lugarDoVao = vao !== null && !janela && !arrasto && folha.current ? medirVao(editor, folha.current, vao) : null;
+
+  const jaSaiu = useRef(false);
+  useEffect(() => {
+    const el = folha.current;
+    if (!el) return;
+    if (semMoldura) {
+      jaSaiu.current = true;
+      el.dataset.moldura = "fora";
+      return;
+    }
+    if (!jaSaiu.current) return;
+    jaSaiu.current = false;
+    el.dataset.moldura = "volta";
+    const fim = window.setTimeout(() => delete el.dataset.moldura, 200);
+    return () => window.clearTimeout(fim);
+  }, [semMoldura, folha]);
 
   const escolher = (escrita: Escrita, todosEm?: string) => {
     if (!janela || !bloco || !modelo) return;

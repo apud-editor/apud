@@ -50,7 +50,7 @@ interface Props {
 export function itensDeModelo(escolhido: ModeloResolvido, doApud: ModeloResolvido[], daPessoa: ModeloResolvido[], escolher: (m: ModeloResolvido) => void): ItemDoMenu[] {
   const ordenadosDoApud = [...doApud.filter((m) => m.identificacao.herdaDe), ...doApud.filter((m) => !m.identificacao.herdaDe)];
   const aparece = [...ordenadosDoApud, ...daPessoa].some((m) => m.identificacao.id === escolhido.identificacao.id);
-  const linha = (m: ModeloResolvido): ItemDoMenu => ({ tipo: "item", id: `m-${m.identificacao.id}`, rotulo: m.identificacao.nome, marcado: m.identificacao.id === escolhido.identificacao.id, aoEscolher: () => escolher(m) });
+  const linha = (m: ModeloResolvido): ItemDoMenu => ({ tipo: "item", id: `m-${m.identificacao.id}`, rotulo: m.identificacao.nome, dicaSeCortado: true, marcado: m.identificacao.id === escolhido.identificacao.id, aoEscolher: () => escolher(m) });
   return [
     ...(aparece ? [] : [linha(escolhido)]),
     ...(ordenadosDoApud.length ? [{ tipo: "grupo" as const, id: "g-apud", rotulo: "Do Apud" }, ...ordenadosDoApud.map(linha)] : []),

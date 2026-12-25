@@ -20,7 +20,7 @@ import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type Editor
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { espacoEmBranco, tamanhoDoValor } from "../modelos/valores";
 import { LINHAS_DO_ESPACO, MAIOR_ESPACO, mesmoTamanho, tamanhoDoEspacoValido, textoDoTamanho, type TamanhoDoEspaco } from "../documento/modelo";
-import { atributosDoTamanho, NO_DA_CITACAO_LONGA, NO_DO_ESPACO, tamanhoDoNo } from "../documento/tiptap";
+import { atributosDoTamanho, NO_DA_CITACAO_LONGA, NO_DA_PARTE, NO_DO_ESPACO, tamanhoDoNo } from "../documento/tiptap";
 import { aoApertarEnter } from "./localizador-digitado";
 
 declare module "@tiptap/core" {
@@ -40,19 +40,21 @@ export const rotuloDoEspaco = (t: TamanhoDoEspaco) => `Espaço · ${textoDoTaman
 export const DICA_DA_ITEM_VAZIO = "Enter sai da lista. Alt+Enter vai ao parágrafo seguinte";
 export const DICA_DA_LINHA_VAZIA = "Linha vazia não sai no PDF. Para espaço: Ctrl+Shift+Enter";
 
+/** O convite para escrever: depois de um título e num trabalho sem nada escrito. */
+export const DICA_DO_CONVITE = "Escreva aqui. Digite / para escolher o tipo de bloco e @ para citar.";
+
 /**
- * Se o nó em `pos` (na raiz do documento) é um parágrafo vazio que tem um bloco
- * em cima e outro embaixo: é onde quem vem do Word aperta Enter para "dar um
- * espaço", e o Apud avisa que isso não sai no PDF. No começo ou no fim do texto
- * não avisa (ali é só a linha onde se vai escrever).
+ * A dica do parágrafo vazio do cursor, pelo que vem antes dele (R20a): depois de um título (ou do divisor de um apêndice),
+ * o convite para escrever; depois de outra linha vazia, o aviso de que ela não sai no PDF (quem vem do Word aperta Enter
+ * duas vezes para "dar um espaço"); num trabalho sem nada escrito, o convite; nos outros lugares, nada ("").
  */
-export function linhaVaziaEntreBlocos(doc: NoPM, pos: number): boolean {
+export function dicaDoParagrafoVazio(doc: NoPM, pos: number): string {
   const $pos = doc.resolve(pos);
-  if ($pos.depth !== 0) return false;
-  const no = doc.nodeAt(pos);
-  if (!no || no.type.name !== "paragraph" || no.content.size !== 0) return false;
-  const i = $pos.index();
-  return i > 0 && i < doc.childCount - 1;
+  const i = $pos.depth === 0 ? $pos.index() : -1;
+  const antes = i > 0 ? doc.child(i - 1) : null;
+  if (antes && (antes.type.name === "heading" || antes.type.name === NO_DA_PARTE)) return DICA_DO_CONVITE;
+  if (antes && antes.type.name === "paragraph" && antes.content.size === 0) return DICA_DA_LINHA_VAZIA;
+  return doc.textContent === "" ? DICA_DO_CONVITE : "";
 }
 
 /** A dica do Espaço (a que aparece ao passar o mouse): como mudar o tamanho e apagar. */

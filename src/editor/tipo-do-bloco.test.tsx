@@ -10,7 +10,7 @@ import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { ATALHO_DO_TIPO, COMECO_DA_LINHA, fraseDoQueSaiu, tipoDaDigitacao, tipoDoAtalho, TIPOS_POR_NUMERO, type TeclaDoTipo } from "./atalhos-do-tipo";
 import { TIPOS_DE_BLOCO, TIPOS_DO_MENU } from "./blocos";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
-import { DICA_DA_ITEM_VAZIO, DICA_DA_LINHA_VAZIA, dicaDoItemVazio, DICA_DO_ESPACO, enterNaCitacao, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, rotuloDoTamanhoDoEspaco, sairParaOProximo } from "./fluidez";
+import { DICA_DA_ITEM_VAZIO, DICA_DA_LINHA_VAZIA, DICA_DO_CONVITE, dicaDoItemVazio, dicaDoParagrafoVazio, DICA_DO_ESPACO, enterNaCitacao, inicioDoTextoDeBaixo, rotuloDoTamanhoDoEspaco, sairParaOProximo } from "./fluidez";
 import { blocoAjustavel, linhasDaJanelinha } from "./janelinha";
 import { ehTransformavel, META_DO_TRANSFORMAR, transformar, TIPOS_DO_TRANSFORMAR, type MarcaDoTransformar, type TipoDoTransformar } from "./transformar";
 import { carregarModelo } from "../../scripts/prova-lib";
@@ -176,20 +176,37 @@ describe("o Espaço e a linha vazia", () => {
     expect(DICA_DO_ESPACO).toContain("1 a 5");
   });
 
-  it("a dica da linha vazia só vale num parágrafo vazio entre dois blocos", () => {
-    const vazio: Bloco = { tipo: "paragrafo", trechos: [] };
-    const a: Bloco = { tipo: "paragrafo", trechos: t("a") };
-    const entre = estado([a, vazio, a]);
-    expect(linhaVaziaEntreBlocos(entre.doc, entre.doc.child(0).nodeSize)).toBe(true);
-    // No começo, no fim, com texto ou num título: não.
-    const comeco = estado([vazio, a]);
-    expect(linhaVaziaEntreBlocos(comeco.doc, 0)).toBe(false);
-    const fim = estado([a, vazio]);
-    expect(linhaVaziaEntreBlocos(fim.doc, fim.doc.child(0).nodeSize)).toBe(false);
-    expect(linhaVaziaEntreBlocos(entre.doc, 0)).toBe(false);
-    const titulo = estado([a, { tipo: "titulo", nivel: 1, trechos: [] }, a]);
-    expect(linhaVaziaEntreBlocos(titulo.doc, titulo.doc.child(0).nodeSize)).toBe(false);
+  // R20a: a dica depende do que vem antes do parágrafo vazio do cursor.
+  const vazio: Bloco = { tipo: "paragrafo", trechos: [] };
+  const a: Bloco = { tipo: "paragrafo", trechos: t("a") };
+  const titulo: Bloco = { tipo: "titulo", nivel: 1, trechos: t("Introdução") };
+  const naPosicao = (blocos: Bloco[], i: number) => {
+    const s = estado(blocos);
+    let pos = 0;
+    for (let k = 0; k < i; k++) pos += s.doc.child(k).nodeSize;
+    return dicaDoParagrafoVazio(s.doc, pos);
+  };
+
+  it("logo depois de um título, o convite, também na última seção antes das Referências", () => {
+    expect(naPosicao([titulo, vazio, a], 1)).toBe(DICA_DO_CONVITE);
+    expect(naPosicao([titulo, vazio], 1)).toBe(DICA_DO_CONVITE);
+    expect(naPosicao([a, titulo, vazio, { tipo: "referencias" } as Bloco], 2)).toBe(DICA_DO_CONVITE);
+  });
+
+  it("num trabalho sem nada escrito, o convite", () => {
+    expect(naPosicao([vazio], 0)).toBe(DICA_DO_CONVITE);
+  });
+
+  it("depois de outra linha vazia, o aviso, só na segunda", () => {
+    expect(naPosicao([a, vazio, vazio, a], 2)).toBe(DICA_DA_LINHA_VAZIA);
+    expect(naPosicao([titulo, vazio, vazio], 2)).toBe(DICA_DA_LINHA_VAZIA);
     expect(DICA_DA_LINHA_VAZIA).toContain("Ctrl+Shift+Enter");
+  });
+
+  it("nos outros lugares, nada", () => {
+    expect(naPosicao([a, vazio, a], 1)).toBe("");
+    expect(naPosicao([a, vazio], 1)).toBe("");
+    expect(naPosicao([vazio, a], 0)).toBe("");
   });
 });
 

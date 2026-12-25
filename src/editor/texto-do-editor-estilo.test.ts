@@ -19,20 +19,20 @@ describe("o texto e os blocos (R6b)", () => {
     expect(css).toMatch(/\.texto\.ProseMirror-focused > \.bloco-selecionado[^{]*\{[^}]*box-shadow: var\(--contorno-bloco\)/);
     expect(css).not.toMatch(/\.bloco-sobre[^{]*\{[^}]*dashed/);
   });
-  it("a citação no texto (R10e): só a letra em citacao (âmbar no claro), peso 500, sem fundo, canto de 4 px, sem ocupar espaço", () => {
+  it("a citação no texto (R10e): só a letra em citacao (âmbar no claro), peso 500, sem fundo, canto de 4 px, sem ocupar espaço (R20a: 2 px de cada lado)", () => {
     const r = regra(":is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada)");
     expect(r).toMatch(/background: none/);
     expect(r).toMatch(/color: var\(--citacao\)/);
     expect(r).toMatch(/font-weight: 500/);
     expect(r).toMatch(/border-radius: var\(--canto-4\)/);
-    expect(r).toMatch(/margin-inline: calc\(var\(--esp-4\) \* -1\)/);
-    expect(r).toMatch(/padding: 0 var\(--esp-4\)/);
+    expect(r).toMatch(/margin-inline: calc\(var\(--esp-2\) \* -1\)/);
+    expect(r).toMatch(/padding: 0 var\(--esp-2\)/);
   });
-  it("a citação com o mouse em cima ganha o fundo citacao-marcada; selecionada, também, com o contorno de mel", () => {
+  it("a citação com o mouse em cima ganha o fundo citacao-marcada; selecionada, também, sem contorno (R20a)", () => {
     expect(regra(":is(.texto, .campo-da-nota) .citacao:hover")).toMatch(/background: var\(--citacao-marcada\)/);
     const s = regra(":is(.texto, .campo-da-nota) .citacao.ProseMirror-selectednode");
     expect(s).toMatch(/background: var\(--citacao-marcada\)/);
-    expect(s).toMatch(/outline: 1\.5px solid var\(--mel\)/);
+    expect(s).toMatch(/outline: none/);
   });
   it("R10f: a citação dentro do texto selecionado fica com a letra em texto, no texto e na nota", () => {
     const r = regra(":is(.texto, .campo-da-nota) .citacao::selection,\n:is(.texto, .campo-da-nota) .citacao ::selection");
