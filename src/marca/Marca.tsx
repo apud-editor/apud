@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { semMovimento } from "../tema/movimento";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DE_EDITOR, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL, PE_DE_EDITOR, SEGUNDA_LINHA_SEM_PINGO } from "./desenho";
@@ -384,6 +384,41 @@ export function Escrevendo({ altura, pronto = false, aoTerminar, curto = false }
     </svg>
   );
 }
+
+/** Quando a página do logo da abertura começa a virar colmeia, em ms: antes disso, a abelha escreve no passo de sempre. */
+export const ESCRITA_DA_ABERTURA = 500;
+
+/**
+ * O logo que se monta ao abrir o programa (25/12/2026, pedido do Francisco): a abelha escreve a página, ela vira colmeia, o
+ * mel pinga (`Escrevendo`), e o nome aparece da esquerda para a direita. O último quadro é o do `Logo` parado, que é o que vê,
+ * desde o começo, quem pediu menos movimento.
+ */
+export function LogoSeAbrindo({ altura }: { altura: number }) {
+  const [pronto, setPronto] = useState(false);
+  useEffect(() => {
+    const relogio = setTimeout(() => setPronto(true), ESCRITA_DA_ABERTURA);
+    return () => clearTimeout(relogio);
+  }, []);
+  const c = LOGO_HORIZONTAL.caixa;
+  const { passo, escala, y } = FAVO_NO_LOGO;
+  const px = altura / c.altura;
+  return (
+    <div className="mk-abrindo" role="img" aria-label="apud" style={{ height: altura, width: c.largura * px }}>
+      <div className="mk-abrindo__favo" style={{ left: (passo + CAIXA_DO_FAVO.x * escala - c.x) * px, top: (y + CAIXA_DO_FAVO.y * escala - c.y) * px }}>
+        <Escrevendo altura={CAIXA_DO_FAVO.altura * escala * px} pronto={pronto} />
+      </div>
+      <svg className="mk-abrindo__nome" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} aria-hidden="true" focusable="false">
+        <path transform={LOGO_HORIZONTAL.nome} fill="currentColor" fillRule="evenodd" d={LETRAS_DO_NOME} />
+      </svg>
+    </div>
+  );
+}
+
+/** Onde o favo fica no logo: os números de `LOGO_HORIZONTAL.favo`. */
+const FAVO_NO_LOGO = (() => {
+  const [passo, y, escala] = LOGO_HORIZONTAL.favo.match(/-?[\d.]+/g)!.map(Number);
+  return { passo, y, escala };
+})();
 
 /**
  * O ciclo do mel pingando (R16c), em ms desde o começo da volta: o pingo entra até `entrou` e recolhe até `recolheu`; a

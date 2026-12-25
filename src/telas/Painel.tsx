@@ -6,7 +6,7 @@ import { criarOTrabalho } from "./comecar/criar-o-trabalho";
 import JanelaNovoTrabalho, { type ComecoDoTrabalho } from "./comecar/JanelaNovoTrabalho";
 import JanelaDeImportarArquivo from "./comecar/JanelaDeImportarArquivo";
 import { separarAEscolha } from "../trazer/texto/abrir";
-import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
+import { JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { TelaModelos } from "./modelos/TelaModelos";
@@ -65,7 +65,6 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   const [paginaPedida, setPaginaPedida] = useState<PedidoDePagina | null>(paginaInicial ? { tipo: "do-pop-up", alvo: paginaInicial } : null);
   const [obraPedida, setObraPedida] = useState<{ obra: string; nome: string } | null>(null);
   const [etiquetaPedida, setEtiquetaPedida] = useState<string | null>(null);
-  const [comPagina, setComPagina] = useState(false);
   const irPara = (nova: Aba, pedida: { pagina?: PedidoDePagina; obra?: { obra: string; nome: string }; etiqueta?: string } = {}) =>
     trocarComTransicao("aba", () => {
       setAba(nova);
@@ -163,7 +162,6 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
               aoAbrirTrabalho={(arquivo) => void abrirOTrabalho(arquivo, aoAbrir)}
               aoVerNaBiblioteca={(obra, nome) => irPara("biblioteca", { obra: { obra, nome } })}
               aoVerAEtiqueta={(etiqueta) => irPara("biblioteca", { etiqueta })}
-              aoTerPagina={setComPagina}
               aoCriarFichamento={(comeco) => setNovoTrabalho({ comeco })}
             />
           ) : (
@@ -173,14 +171,6 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
           {arquivoDeFora && <JanelaDeImportarArquivo arquivo={arquivoDeFora.principal} apoio={arquivoDeFora.apoio} aoCriar={(t) => void criarTrabalho(t)} aoCancelar={() => setArquivoDeFora(null)} />}
         </div>
       </main>
-      {/* A licença do citeproc-js (CPAL) pede o crédito toda vez que o Apud abre (parte 5a, decisão 9). R8f (linha 45):
-          preso ao pé da tela, fora do que rola, para estar sempre à vista e no mesmo lugar. Com uma página de anotações aberta,
-          a barra de estado dela toma este lugar (R15c). */}
-      {comPagina ? null : (
-        <footer className="tt-pe">
-          <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
-        </footer>
-      )}
       {preferencias && (
         <JanelaPreferencias
           temaEscolhido={temaEscolhido}

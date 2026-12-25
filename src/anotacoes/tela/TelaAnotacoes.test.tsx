@@ -365,17 +365,14 @@ describe("a página de um trabalho", () => {
 
 describe("a primeira vez e o que não abre", () => {
   it("sem nenhuma página: o vazio na tela inteira, e um cartão abre a página da obra com o cursor nela", async () => {
-    const aoTerPagina = vi.fn();
-    await montar({ comAnotacoes: false, props: { aoTerPagina } });
+    await montar({ comAnotacoes: false });
     await calma();
     expect(document.body.textContent).toContain("Nenhuma anotação ainda");
     expect(document.body.querySelector(".an-lista")).toBeNull();
-    expect(aoTerPagina).toHaveBeenLastCalledWith(false);
     const cartoes = todos(".an-cartao");
     expect(cartoes).toHaveLength(4);
     await m.clicar(cartoes[0]);
     expect(document.body.querySelector(".an-lista")).not.toBeNull();
-    expect(aoTerPagina).toHaveBeenLastCalledWith(true);
     expect(document.activeElement).toBe(ed().view.dom);
   });
 

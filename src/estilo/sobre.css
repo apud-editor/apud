@@ -1,23 +1,39 @@
-/* O Sobre o Apud e o crédito do citeproc-js (R6m-2). O crédito (a licença CPAL pede que apareça toda vez que o Apud abre)
-   fica preso ao pé da tela de início, nas três abas, fora do que rola (R8f, linha 45): sempre à vista, no mesmo lugar, em
-   cinza. Só as variáveis do sistema de design. */
-.tt-pe {
-  flex: none;
-  border-top: 1px solid var(--linha-leve);
+/* O Sobre o Apud e a tela de abertura (25/12/2026), com o crédito do citeproc-js, que a licença CPAL pede toda vez que o Apud
+   abre (TelaDeAbertura.tsx). Só as variáveis do sistema de design. */
+/* Cobre a tela inteira, menos os botões da janela, que vêm depois dela na mesma camada. */
+.sb-abertura {
+  position: fixed;
+  inset: 0;
+  z-index: var(--camada-flutua);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--fundo);
   font-family: var(--fonte-interface);
 }
-.tt-pe > .sb-credito {
-  box-sizing: border-box;
-  padding: var(--esp-4) 40px;
-  display: flex;
-  flex-wrap: wrap;
-  /* O texto e o botão na mesma linha de base (polimento da R6m-2). */
-  align-items: baseline;
-  column-gap: var(--esp-8);
+/* O clique no logo ou no crédito também arrasta a janela. */
+.sb-abertura > * {
+  pointer-events: none;
+}
+.sb-abertura__logo {
+  height: 64px;
+}
+.sb-abertura__credito {
+  position: absolute;
+  inset: auto var(--esp-24) 32px;
+  margin: 0;
+  text-align: center;
   color: var(--texto-2);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
+}
+:where(html:not([data-movimento="reduzido"])) .sb-abertura[data-saindo] {
+  animation: sb-abertura-sai 0.2s ease both;
+}
+@keyframes sb-abertura-sai {
+  to {
+    opacity: 0;
+  }
 }
 .sb {
   display: flex;

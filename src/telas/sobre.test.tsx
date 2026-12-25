@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Painel from "./Painel";
-import { CODIGO_DO_CITEPROC, CREDITO_DO_CITEPROC, CreditoDoCiteproc, JanelaSobre, textoDaVersao, VERSAO_NA_JANELA } from "./Sobre";
+import { CODIGO_DO_CITEPROC, CREDITO_DO_CITEPROC, JanelaSobre, textoDaVersao, VERSAO_NA_JANELA } from "./Sobre";
 
 const nada = () => {};
 
@@ -13,31 +13,10 @@ describe("o crédito do citeproc-js (CPAL, decisão 9)", () => {
     expect(CREDITO_DO_CITEPROC).toBe("(c) Frank Bennett · citeproc-js implements the Citation Style Language · citationstyles.org");
   });
 
-  it("aparece na tela de início, a primeira que o Apud mostra ao abrir, com a entrada para o Sobre", () => {
+  it("a tela de início não tem mais a barra de baixo (25/12/2026): o crédito está na tela de abertura", () => {
     const html = renderToStaticMarkup(<Painel aoAbrir={nada} temaEscolhido="claro" aoEscolherTema={nada} />);
-    expect(html).toContain(CREDITO_DO_CITEPROC);
-    expect(html).toContain(">Sobre o Apud Editor</span></button>");
-    // Preso ao pé da tela, fora do que rola, nas três abas (R8f, linha 45): a CPAL pede o crédito em lugar visível,
-    // nunca menos que outros créditos, e ele não pode sair nem sumir.
-    expect(html).toContain('class="sb-credito"');
-    expect(html).toMatch(/<\/main><footer class="tt-pe"><p class="sb-credito">/);
-  });
-
-  it("o pé não rola e o crédito é cinza (R8f, linha 45)", () => {
-    const css = readFileSync("src/estilo/sobre.css", "utf8");
-    const regra = (seletor: string) => css.slice(css.indexOf(`${seletor} {`), css.indexOf("}", css.indexOf(`${seletor} {`)));
-    expect(regra(".tt-pe")).toMatch(/flex: none;/);
-    expect(regra(".tt-pe > .sb-credito")).toMatch(/color: var\(--texto-2\);/);
-    // A tela de início é uma coluna que não rola: só a área do meio (.tt-conteudo) rola, e o pé fica embaixo dela.
-    expect(readFileSync("src/estilo/trabalhos.css", "utf8")).toMatch(/\.tt-conteudo \{\s*flex: 1;\s*min-height: 0;\s*overflow-y: auto;/);
-  });
-
-  it("a linha sozinha", () => {
-    const html = renderToStaticMarkup(<CreditoDoCiteproc aoAbrirSobre={nada} />);
-    // Polimento da R6m-2: o "·" no fim saiu; o espaço entre o crédito e o botão separa os dois.
-    expect(html).toContain(`Referências: ${CREDITO_DO_CITEPROC.replace(/&/g, "&amp;")}</span>`);
-    expect(html).toContain(">Sobre o Apud Editor</span></button>");
-    expect(html.startsWith('<p class="sb-credito">')).toBe(true);
+    expect(html).not.toContain("<footer");
+    expect(html).not.toContain("Frank Bennett");
   });
 });
 

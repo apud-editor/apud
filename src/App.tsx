@@ -16,6 +16,7 @@ import { mostrarAJanela } from "./janela/aparecer";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import { LugarDosAvisos } from "./pecas/Aviso";
 import { DicasDoApp } from "./pecas/DicaDoMouse";
+import { TelaDeAbertura } from "./telas/TelaDeAbertura";
 import { AjudaDoApp } from "./telas/ajuda/AjudaDoApp";
 import type { Trabalho } from "./arquivos/formato";
 import type { TrabalhoAoAbrir } from "./telas/modelo-ao-abrir";
@@ -44,7 +45,8 @@ export default function App() {
   // O tema vale para o programa todo; o seletor fica no Painel e em Arquivo › Preferências do editor.
   const tema = useTema();
   // A janela nasce escondida e só aparece com a tela desenhada, na cor do tema (R18b).
-  useEffect(() => void mostrarAJanela(), [tema.aplicado]);
+  const [aVista, setAVista] = useState(false);
+  useEffect(() => void mostrarAJanela().then(() => setAVista(true)), [tema.aplicado]);
 
   useEffect(() => {
     void vigiarFechamento();
@@ -78,6 +80,8 @@ export default function App() {
     <>
       {/* Uma vez só, fora das telas: o programa abre sem a barra do Windows. */}
       <ControlesDaJanela />
+      {/* O logo e o crédito do citeproc-js, uma vez, ao abrir o programa. */}
+      <TelaDeAbertura aVista={aVista} />
       <BarreiraDeErro key={vez} aoVoltar={() => setTela({ tipo: "painel" })}>
         {tela.tipo === "modelo" ? (
           <EditorDeModelo alvo={tela.alvo} aoVoltar={() => setTela({ tipo: "painel", aba: "modelos" })} temaEscolhido={tema.escolha} aoEscolherTema={tema.escolher} />

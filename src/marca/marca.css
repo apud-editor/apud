@@ -82,3 +82,29 @@
     transform: scale(1);
   }
 }
+
+/* O logo que se monta ao abrir o programa (`LogoSeAbrindo`): o favo é o `Escrevendo` (abelha.css), e o nome aparece da
+   esquerda para a direita quando a página vira colmeia. */
+.mk-abrindo {
+  position: relative;
+  flex: none;
+  color: var(--logo);
+}
+.mk-abrindo__favo {
+  position: absolute;
+}
+.mk-abrindo__nome {
+  position: absolute;
+  inset: 0;
+}
+:where(html:not([data-movimento="reduzido"])) .mk-abrindo__nome {
+  animation: mk-nome-aparece 0.6s var(--curva) 1.45s both;
+}
+@keyframes mk-nome-aparece {
+  from {
+    clip-path: inset(0 75% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}

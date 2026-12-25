@@ -42,8 +42,6 @@ interface Props {
   aoVerNaBiblioteca: (obra: string, nome: string) => void;
   /** Abre a Biblioteca filtrada pela etiqueta: "3 obras sem anotações" (R15g). */
   aoVerAEtiqueta?: (etiqueta: string) => void;
-  /** Há uma página na tela: a barra de estado dela toma o lugar do pé da tela. */
-  aoTerPagina?: (tem: boolean) => void;
   /** "Criar fichamento…" (R15f): abre a janela "Novo trabalho" já preenchida. */
   aoCriarFichamento?: (comeco: ComecoDoTrabalho) => void;
   /** Só os testes trocam. */
@@ -72,7 +70,7 @@ export function esquecerAUltimaPagina() {
   esquecerOErroAvisado();
 }
 
-export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerNaBiblioteca, aoVerAEtiqueta, aoTerPagina, aoCriarFichamento, deFora = GUARDA_DE_FORA, guarda = armazenamento }: Props) {
+export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerNaBiblioteca, aoVerAEtiqueta, aoCriarFichamento, deFora = GUARDA_DE_FORA, guarda = armazenamento }: Props) {
   const dados = useDadosDasAnotacoes(fontes);
   const { loja, estado, anotacoes, problemas, biblioteca } = dados;
   const [aberta, setAberta] = useState<Aberta | null>(null);
@@ -172,13 +170,6 @@ export function TelaAnotacoes({ fontes = FONTES, pedido, aoAbrirTrabalho, aoVerN
   useLayoutEffect(() => {
     if (codigoAberto) pagina.current?.adotar(codigoAberto);
   }, [codigoAberto]);
-
-  const temPagina = !!alvo;
-  useLayoutEffect(() => {
-    aoTerPagina?.(temPagina);
-    return () => aoTerPagina?.(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [temPagina]);
 
   useAvisoDeNaoGravar(loja);
 

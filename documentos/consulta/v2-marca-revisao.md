@@ -27,7 +27,7 @@ Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235f
 - **O resto do movimento:** só a largura das linhas muda, nunca a altura; a única exceção é o mel. A abelha não pisca, não treme e não gira. Com "Reduzir o movimento", tudo aparece parado e pronto.
 - **O mouse em cima do símbolo, "o favo vira página":** o pingo se recolhe, as linhas viram um parágrafo e a bolinha vai para o fim da última. Na volta, a bolinha chega antes, e o mel corre pela linha e pinga por último.
 - **As três esperas,** cada uma no seu lugar:
-  - **a página que se escreve e vira colmeia** (`Escrevendo`): só onde o programa monta páginas, a primeira montagem da Prévia e o exportar. No fim, o mel chega pela linha e pinga;
+  - **a página que se escreve e vira colmeia** (`Escrevendo`): só onde o programa monta páginas, a primeira montagem da Prévia e o exportar. No fim, o mel chega pela linha e pinga. O mesmo desenho monta o logo na tela de abertura (25/12/2026);
   - **o mel pingando** (`MelPingando`, uma volta a cada 2 s): as outras esperas com espaço, a troca da pasta dos trabalhos e as duas janelas de Importar obras. O pingo solta a gota, que cai e vira a bolinha;
   - **as palavrinhas e a abelha** (`AbelhaDaEspera`): todas as outras, sempre antes do texto.
 - **O vazio:** a colmeia apagada, com o lugar da bolinha em pontilhado, e a abelha longe. Parado.

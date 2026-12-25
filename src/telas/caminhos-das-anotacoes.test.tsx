@@ -31,17 +31,15 @@ describe("os caminhos das anotações", () => {
   });
   afterEach(() => localStorage.clear());
 
-  it("“Anotações” é a quarta aba; com uma página aberta, o crédito dá lugar à barra de estado, e volta ao sair", async () => {
+  it("“Anotações” é a quarta aba; com uma página aberta, aparece a barra de estado, que some ao sair", async () => {
     expect(todos(".tt-abas button, [role=tablist] button, nav button").map((b) => b.textContent).slice(0, 4)).toEqual(["Trabalhos", "Modelos", "Biblioteca", "Anotações"]);
-    expect(document.body.querySelector(".tt-pe")).not.toBeNull();
     await m.clicar(botao("Anotações"));
     await calma(50);
     expect(marcada()).toBe("Almeida");
-    expect(document.body.querySelector(".tt-pe")).toBeNull();
     expect(document.body.querySelector(".an-estado")).not.toBeNull();
     await m.clicar(botao("Trabalhos"));
     await calma(50);
-    expect(document.body.querySelector(".tt-pe")).not.toBeNull();
+    expect(document.body.querySelector(".an-estado")).toBeNull();
   });
 
   it("da página à obra na Biblioteca, e de volta à mesma página", async () => {
