@@ -185,6 +185,15 @@ describe("a Janela", () => {
 describe("a confirmação de perda", () => {
   const m = montagem();
 
+  it("a confirmação diz a consequência no miolo, na largura toda, e o leitor de tela a lê ao abrir (R19a)", async () => {
+    await m.desenhar(<ConfirmacaoDePerda titulo="Apagar a pasta?" frase="Nenhum trabalho é apagado." rotuloDoPerigo="Apagar" aoConfirmar={() => {}} aoCancelar={() => {}} />);
+    const j = janela()!;
+    const frase = j.querySelector(".ap-janela__miolo .ap-janela__consequencia")!;
+    expect(frase.textContent).toBe("Nenhum trabalho é apagado.");
+    expect(j.querySelector(".ap-janela__pe")!.textContent).toBe("CancelarApagar");
+    expect(j.getAttribute("aria-describedby")).toBe(frase.id);
+  });
+
   it("o foco começa em 'Cancelar', e só o botão perigoso age", async () => {
     const aoConfirmar = vi.fn();
     const aoCancelar = vi.fn();

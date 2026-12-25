@@ -165,6 +165,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 25. **O pop-up "Anotar lendo" arrastado de repente fica um pouco para trás do mouse** (visto na prova da R15i; é da R15e): o programa anota onde o mouse pegou o cartão uns milésimos depois do clique, e o que o mouse andou nesse meio-tempo (até uns 35 px, num arrasto muito rápido) vira uma distância fixa até soltar. O ponto certo é o do clique, que a interface já sabe (`arrastar_anotar_lendo`, em `src-tauri/src/anotar_lendo.rs`).
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **A barra de rolagem nos menus e nas janelinhas** (R19a): o lugar dela não é reservado, e a linha encolhe 12 px quando ela aparece (ao limpar a busca do "Inserir", por exemplo). Reservar deixaria uma folga à vista em todos os menus.
 - **A janelinha da citação com três obras numa tela baixa** (R18c, 1280 × 752): com "Na norma" sempre à vista, o miolo mostra cerca de uma obra e meia; com o "⋯" do pé aberto, quase nada. Rolar funciona.
 - **A Prévia reaberta depois de se escrever no texto** (R18c): mostra as páginas guardadas e, quando as novas chegam, vai para a página do cursor, como faz quando está aberta.
 - **Tirar um autor pelo teclado, no Novo trabalho, perde o foco** (visto na R18c; é de antes): o Tab recomeça do alto da tela.

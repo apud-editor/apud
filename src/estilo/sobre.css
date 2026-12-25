@@ -9,8 +9,6 @@
 }
 .tt-pe > .sb-credito {
   box-sizing: border-box;
-  max-width: 1840px;
-  margin: 0 auto;
   padding: var(--esp-4) 40px;
   display: flex;
   flex-wrap: wrap;

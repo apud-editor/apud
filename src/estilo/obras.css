@@ -119,6 +119,8 @@
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
+  /* O lugar da barra de rolagem é reservado mesmo sem ela (R19a): o conteúdo não muda de largura. */
+  scrollbar-gutter: stable;
   border: 1px solid var(--linha);
   border-radius: var(--canto-10);
   background: var(--superficie);
@@ -353,7 +355,9 @@ button.ob-anotacoes:hover {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 36px var(--esp-24) var(--esp-24);
+  /* O lugar da barra de rolagem é reservado mesmo sem ela (R19a): o conteúdo não muda de largura. */
+  scrollbar-gutter: stable;
+  padding: 36px var(--esp-12) var(--esp-24) var(--esp-24);
   border-left: 1px solid var(--linha);
 }
 .ob-ficha {
@@ -1872,6 +1876,8 @@ button.ob-anotacoes:hover {
   margin: 0 calc(var(--esp-4) * -1);
   padding: 0 var(--esp-4) var(--esp-24);
   overflow-y: auto;
+  /* O lugar da barra de rolagem é reservado mesmo sem ela (R19a): o conteúdo não muda de largura. */
+  scrollbar-gutter: stable;
 }
 .gaveta-referencias[data-lista] .ob-g-rolagem {
   min-height: 180px;

@@ -7,7 +7,6 @@
   scrollbar-gutter: auto;
 }
 .tt-conteudo[data-encostada] > .tt-conteudo__miolo {
-  max-width: none;
   height: 100%;
   min-height: 0;
   padding: 0;
@@ -84,6 +83,8 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: clip;
+  /* O lugar da barra de rolagem é reservado mesmo sem ela (R19a): o conteúdo não muda de largura. */
+  scrollbar-gutter: stable;
   padding-bottom: var(--esp-24);
 }
 .an-lista__rolo ul {

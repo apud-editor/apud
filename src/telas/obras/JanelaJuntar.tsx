@@ -4,7 +4,7 @@
 // usar a obra, "Não dá para desfazer.", "Cancelar" (com o foco) e "Juntar" em vermelho. A conta é `juntarNaBiblioteca`;
 // os trabalhos trocam a obra nas citações ao abrir (ou ao destravar).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 import { camposDiferentes } from "../../biblioteca/biblioteca";
 import type { PedacoDaLista } from "../../citacoes/lista";
@@ -45,6 +45,7 @@ export function JanelaJuntar({ fica, sai, uso, trabalhos, estilo, aoCancelar, ao
   // De início, o valor da obra que fica; um campo vazio nela pega o da outra (nada se perde sem a pessoa escolher).
   const [daQueSai, setDaQueSai] = useState<ReadonlySet<string>>(() => new Set(campos.filter((c) => valorDoCampo(fica.obra, c) === "(vazio)")));
   const dados = useMemo(() => dadosJuntados(fica.obra, sai.obra, daQueSai), [fica, sai, daQueSai]);
+  const idDaFrase = useId();
   const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
   useEffect(() => {
     if (!estilo) return;
@@ -63,7 +64,7 @@ export function JanelaJuntar({ fica, sai, uso, trabalhos, estilo, aoCancelar, ao
       titulo="Juntar obras"
       largura={680}
       aoFechar={aoCancelar}
-      frase={fraseDaJuntada(trabalhos)}
+      descritaPor={idDaFrase}
       acoes={
         <>
           <Botao altura={36} data-foco-inicial onClick={aoCancelar}>
@@ -75,6 +76,9 @@ export function JanelaJuntar({ fica, sai, uso, trabalhos, estilo, aoCancelar, ao
         </>
       }
     >
+      <p id={idDaFrase} className="ap-janela__consequencia">
+        {fraseDaJuntada(trabalhos)}
+      </p>
       <div className="ob-juntar">
         <div className="ob-juntar__cabecalho">
           <span />

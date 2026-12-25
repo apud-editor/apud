@@ -101,10 +101,9 @@
 }
 .tt-conteudo__miolo {
   box-sizing: border-box;
-  max-width: 1840px;
   min-height: 100%;
-  margin: 0 auto;
-  padding: 36px 40px 96px;
+  /* 40 px de cada lado nas quatro abas (R19a): a barra de rolagem (12 px, sempre reservada) já ocupa parte da direita. */
+  padding: 36px var(--esp-28) 96px 40px;
   display: flex;
   flex-direction: column;
 }
@@ -138,10 +137,6 @@
 /* O vazio: dentro de uma seção (a pasta vazia), com folga em cima e embaixo; sem trabalho nenhum, no meio da tela. */
 .tt-secao > .ap-vazio {
   padding: 48px 0;
-}
-/* Sem trabalho nenhum, não há o que rolar: sem o lugar da barra, o desenho fica no mesmo centro das outras abas. */
-.tt-conteudo:has(.vazio-de-aba) {
-  scrollbar-gutter: auto;
 }
 .tt-tela .vazio-de-aba > .ap-vazio {
   margin-top: max(var(--esp-24), calc(50vh - 200px)); /* a mesma descida nas três abas (pecas-vazio.css) */
@@ -285,7 +280,11 @@
 :where(html:not([data-movimento="reduzido"])) .tt-pasta,
 :where(html:not([data-movimento="reduzido"])) .tt-pasta__icone,
 :where(html:not([data-movimento="reduzido"])) .tt-caminho__inicio {
-  transition: transform 0.13s var(--curva);
+  transition:
+    transform 0.13s var(--curva),
+    color 0.1s var(--curva),
+    background-color 0.1s var(--curva),
+    border-color 0.1s var(--curva);
 }
 .tt-pasta__abrir {
   box-sizing: border-box;

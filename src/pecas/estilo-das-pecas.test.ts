@@ -17,6 +17,8 @@ const galeriaCss = { nome: "src/pecas/galeria/galeria.css", css: readFileSync("s
 /** As telas refeitas na etapa 6, no fim do índice, depois das peças: valem as mesmas regras de cor, medida, variável e letra
  *  (a ficha do sistema de design, seção 8, "Só as variáveis do sistema"). Cada parte que refaz uma tela põe o arquivo dela aqui. */
 const TELAS_REFEITAS = [
+  "rolagem.css",
+  "toque.css",
   "moldura.css",
   "texto-do-editor.css",
   "trabalhos.css",

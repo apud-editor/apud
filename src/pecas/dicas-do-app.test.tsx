@@ -219,4 +219,24 @@ describe("a dica de todas as telas (data-dica)", () => {
     await avancar(500);
     expect(dica()).toBeNull();
   });
+
+  it("na tira da direita, a dica abre à esquerda do ícone, na altura dele, a 8 px (R19a)", async () => {
+    await m.desenhar(
+      <>
+        <div data-dica-a-esquerda="">
+          <BotaoDeIcone nome="Prévia (Alt+P)" icone="previa" />
+        </div>
+        <DicasDoApp />
+      </>,
+    );
+    const b = botao(m, "Prévia (Alt+P)");
+    const medida = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return (this === b ? { left: 960, top: 100, right: 992, bottom: 132, width: 32, height: 32 } : { left: 0, top: 0, right: 100, bottom: 30, width: 100, height: 30 }) as DOMRect;
+    });
+    await sobre(b);
+    await avancar(ATRASO_DA_DICA_MS);
+    expect(dica()!.style.left).toBe("852px"); // 960 - 8 - 100
+    expect(dica()!.style.top).toBe("101px"); // o meio do ícone (116) menos meia dica (15)
+    medida.mockRestore();
+  });
 });
