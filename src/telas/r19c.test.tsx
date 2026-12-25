@@ -68,3 +68,18 @@ describe("o botão da ordem (R19c)", () => {
     expect(NOME_DA_ORDEM_DA_GAVETA.cadastro).toBe("Cadastro (últimas)");
   });
 });
+
+// Na coluna sobrava o lugar de duas barras de rolagem à direita: o da coluna, vazio, e o da lista, longe da borda.
+describe("a barra de rolagem da coluna Referências (R19c)", () => {
+  const css = readFileSync("src/estilo/obras.css", "utf8");
+  const regra = (seletor: string) => css.slice(css.indexOf(`\n${seletor} {`)).split("}")[0];
+  it("só a lista reserva o lugar da barra, e ela fica na borda", () => {
+    expect(regra(".md-gaveta .gaveta.gaveta-referencias[data-lista]")).toMatch(/scrollbar-gutter:\s*auto/);
+    const lista = regra(".gaveta-referencias[data-lista] :is(.obras-da-gaveta__rolagem, .bib-gaveta__rolagem, .ob-g-rolagem)");
+    expect(lista).toMatch(/margin:\s*0 calc\(var\(--esp-24\) \* -1\) 0 calc\(var\(--esp-4\) \* -1\);/);
+    expect(lista).toMatch(/padding:\s*0 var\(--esp-12\) var\(--esp-24\) var\(--esp-4\);/);
+  });
+  it("no formulário, o conteúdo fica a 24 px das duas bordas", () => {
+    expect(regra(".md-gaveta .gaveta.gaveta-referencias:not([data-lista])")).toMatch(/padding-right:\s*var\(--esp-12\)/);
+  });
+});
