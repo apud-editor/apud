@@ -425,12 +425,12 @@ describe("a janela aberta", () => {
     expect(fonte.value).toBe("Times New Roman");
     escolherNaLista(fonte, "Arial");
     expect(gravacoes).toEqual([["texto", [["fonte", "Arial"]]]]);
-    // A linha mostra o que vale agora, com “na ABNT: …” (sem repetir “Deste trabalho”) e o “Voltar ao do modelo”.
+    // A linha mostra o que vale agora, com “na ABNT: …” (sem repetir “Deste trabalho”) e o “Voltar ao modelo”.
     expect(document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!.value).toBe("Arial");
     const linha = document.body.querySelector('.pc-linha[data-propriedade="fonte"]')!;
     expect(linha.textContent).toContain("na ABNT: Times New Roman");
     expect(linha.textContent).not.toContain("Deste trabalho");
-    expect(linha.textContent).toContain("Voltar ao do modelo");
+    expect(linha.textContent).toContain("Voltar ao modelo");
     // O número de linhas diferentes aparece em Página e texto (e só nele), em cinza; o ponto azul não existe mais.
     expect(aba("pagina-e-texto").querySelector(".cfg-numero")?.textContent).toBe("1");
     expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).toBeNull();
@@ -520,7 +520,7 @@ describe("a janela aberta", () => {
     expect(document.body.querySelector(".pc-aviso")).toBeNull();
   });
 
-  it("“Voltar ao do modelo” grava o valor do modelo e o ponto some", () => {
+  it("“Voltar ao modelo” grava o valor do modelo e o ponto some", () => {
     const { gravacoes } = abrir();
     escolherNaLista(document.body.querySelector<HTMLInputElement>("input#pc-texto-fonte")!, "Arial");
     const voltar = document.body.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="fonte"] [data-voltar]')!;
@@ -760,10 +760,9 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
   it("a folha com linha diferente do modelo leva o ponto, e a Abertura também", () => {
     abrir({ blocos: capaEResumos, assunto: "folha:abertura.sumario" });
     expect(aba("folha:abertura.sumario").querySelector(".cfg-numero")).toBeNull();
-    const campo = document.body.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="níveis"] input')!;
-    act(() => campo.focus());
-    digitar(campo, "2");
-    act(() => campo.blur());
+    // R19b: os níveis são uma lista, sem escrever.
+    act(() => document.body.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="níveis"] .ap-campo--lista button')!.click());
+    act(() => Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find((o) => o.textContent?.startsWith("2 níveis"))!.click());
     expect(aba("folha:abertura.sumario").querySelector(".cfg-numero")).not.toBeNull();
     expect(aba("abertura").querySelector(".cfg-numero")).not.toBeNull();
     expect(aba("folha:abertura.capa").querySelector(".cfg-numero")).toBeNull();

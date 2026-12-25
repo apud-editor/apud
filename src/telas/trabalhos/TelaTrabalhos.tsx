@@ -40,6 +40,7 @@ import { dataDaOrdem, gravarOrdem, gravarVista, lembrancaMovida, lerAbertos, ler
 import { nomeArrumado } from "./nomes-dos-trabalhos";
 import { usePerguntaDoNome } from "./PerguntaDoNome";
 import { avisarQueSubstituiu, conferirONome, ouvirOsNomes, renomearOTrabalho, substituirOTrabalho, type ARenomear, type PecasDeRenomear } from "./renomear";
+import { enquadramentoDoTrabalho } from "./enquadramento";
 import { usePrevias, type PecasDasPrevias } from "./usePrevias";
 import { useArrastarTrabalhos } from "./useArrastarTrabalhos";
 import { JanelaDestravar } from "../obras/JanelaDestravar";
@@ -842,6 +843,13 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
     </button>
   );
 
+  /** A foto aproximada e centralizada pelas margens do trabalho (R19b). */
+  const estiloDaFolha = (l: Linha): React.CSSProperties | undefined => {
+    if (!l.trabalho) return undefined;
+    const e = enquadramentoDoTrabalho(l.trabalho);
+    return { width: `${e.largura}%`, marginLeft: `${e.esquerda}%`, marginTop: `${e.cima}%` };
+  };
+
   const cartoes = (
     <ul ref={listaDosCartoes} className="tt-cartoes" aria-label={pastaAberta ? `Trabalhos da pasta ${pastaAberta}` : "Trabalhos"} data-escolhendo={modoDeEscolha ? "" : undefined} onKeyDown={teclarNosTrabalhos}>
       {daVista.map((l) => {
@@ -854,7 +862,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
               <>
                 <span className="tt-cartao__previa" aria-hidden="true">
                   <span className="tt-folha" data-com-previa={url ? "" : undefined}>
-                    {url ? <img className="tt-folha__imagem" src={url} alt="" draggable={false} /> : <span className="tt-folha__nome" data-nome={nomeDaLinha(l)} />}
+                    {url ? <img className="tt-folha__imagem" src={url} alt="" draggable={false} style={estiloDaFolha(l)} /> : <span className="tt-folha__nome" data-nome={nomeDaLinha(l)} />}
                   </span>
                   {fazendo && !url ? <PreviaFazendo /> : null}
                 </span>

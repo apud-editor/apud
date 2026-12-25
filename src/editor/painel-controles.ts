@@ -56,7 +56,8 @@ export const VALORES_COMUNS: Record<FamiliaDaLista, readonly string[]> = {
 export function familiaDaLista(l: Pick<LinhaDoPainel, "controle" | "tipo" | "propriedade">): FamiliaDaLista | null {
   // O espaço troca de controle com o valor (linhas são uma quantidade; pontos, uma medida): a família é a mesma.
   if ((l.controle === "quantidade" || l.controle === "medida") && l.tipo.includes("meia linha")) return "espaço";
-  if (l.controle === "quantidade" && /^um número de [^,]+, como “/.test(l.tipo)) return "quantidade";
+  // Os níveis do sumário chegam do modelo só como "um número de níveis" (R19b): sem o "como “3 níveis”".
+  if (l.controle === "quantidade" && /^um número de ([^,]+, como “|níveis$)/.test(l.tipo)) return "quantidade";
   if (l.controle !== "medida") return null;
   if (l.propriedade.startsWith("recuo") && l.tipo.startsWith("uma medida em cm")) return "recuo";
   if (l.propriedade === "tamanho" && l.tipo.startsWith("uma medida em pt")) return "tamanho";
@@ -137,13 +138,13 @@ export function escreveEmTodos(l: LinhaDoPainel, modo: ModoDoPainel): boolean {
   return modo === "todos" || !!l.doTrabalho;
 }
 
-/** "Voltar ao do modelo" aparece quando há o que tirar: a exceção do bloco, ou a escolha do trabalho. */
+/** "Voltar ao modelo" aparece quando há o que tirar: a exceção do bloco, ou a escolha do trabalho. */
 export function podeVoltarAoDoModelo(l: LinhaDoPainel, modo: ModoDoPainel): boolean {
   if (l.doTrabalho) return l.origem === "este trabalho";
   return modo === "este" ? l.temExcecao : l.origem === "este trabalho";
 }
 
-/** O texto que o modelo (sem as escolhas do trabalho) dá à linha: para "Voltar ao do modelo" em "todos os iguais". */
+/** O texto que o modelo (sem as escolhas do trabalho) dá à linha: para "Voltar ao modelo" em "todos os iguais". */
 export function valorDoModeloNaLinha(base: ModeloResolvido, l: LinhaDoPainel): string | undefined {
   if (l.atalho) return base.atalhos.get(l.todosEm)?.get(l.atalho)?.texto;
   return valorEfetivo(base, l.todosEm, l.propriedade)?.texto;
@@ -210,7 +211,7 @@ export function escreverNaLinha(l: LinhaDoPainel, modo: ModoDoPainel, escrita: E
   return { erro: null, avisos: r.avisos };
 }
 
-/** "Voltar ao do modelo" de uma linha: o valor do modelo nas escolhas do trabalho, ou sem a exceção do alvo. */
+/** "Voltar ao modelo" de uma linha: o valor do modelo nas escolhas do trabalho, ou sem a exceção do alvo. */
 export function voltarNaLinha(l: LinhaDoPainel, modo: ModoDoPainel, base: ModeloResolvido, alvo: AlvoQueEscreve, aoMudarTodos: MudarTodos): DepoisDeEscrever {
   if (escreveEmTodos(l, modo)) {
     const texto = valorDoModeloNaLinha(base, l);
@@ -222,7 +223,7 @@ export function voltarNaLinha(l: LinhaDoPainel, modo: ModoDoPainel, base: Modelo
   return { erro: null, avisos: [] };
 }
 
-/** "Voltar ao do modelo" no "só este": tira a exceção de uma propriedade. */
+/** "Voltar ao modelo" no "só este": tira a exceção de uma propriedade. */
 export function voltarSoEsteNoAlvo(alvo: { excecoes?: Excecoes }, propriedade: string): Excecoes | undefined {
   return tirarExcecao(alvo.excecoes, propriedade);
 }

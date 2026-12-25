@@ -124,7 +124,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 - **O marca-texto das anotações (R15c) é a exceção à regra do mel, com o aval do Francisco:** `marca-mel`, `marca-verde` e `marca-rosa` só pintam o que a pessoa escolheu pintar, numa página de anotações. O mel não quer dizer "onde você está" porque quem pinta é ela, e não a interface; e amarelo é a cor que se espera de um marca-texto. Nenhuma tela usa as três para outra coisa. A letra em cima delas é sempre `texto`, a 4,5:1 ou mais nos dois temas (`src/pecas/contraste.test.ts`).
 - **Bordas:** `borda` em campo, botão e círculo, porque ali a borda sozinha mostra onde fica o controle (3:1 ou mais). `linha` e `linha-leve` só separam.
 - **O tema escuro** troca cada cor pelo par dela. No escuro, o botão principal é claro com a letra escura (`sobre-principal`), e o vermelho também.
-- **Sobre a folha branca** (a página da Prévia, as prévias de Trabalhos, a folha de Novo trabalho, a amostra das Configurações, as miniaturas da logo) **valem sempre as cores do claro**, também no tema escuro. A lista das folhas mora num lugar só: o seletor do tema claro, no `src/tema/tema.css`; o teste confere que toda regra com o fundo `folha` está nela.
+- **Sobre a folha branca** (a página da Prévia, as prévias de Trabalhos, a folha de Novo trabalho, a amostra das Configurações, as miniaturas da logo) **valem sempre as cores do claro**, também no tema escuro. A lista das folhas mora num lugar só: o seletor do tema claro, no `src/tema/tema.css`; o teste confere que toda regra com o fundo `folha` está nela. **Única exceção (R19b):** no escuro, a miniatura de Trabalhos fica a 90% do brilho, para o branco não ofuscar; nenhuma cor muda.
 - **As pastas** escolhem uma de seis cores: **Mel** (a padrão, de quem nunca escolheu), Azul, Verde, Rosa, Violeta e Terra. O cartão da pasta fica neutro; a cor vai só no quadrado do ícone e no rótulo com o nome da pasta. No escuro, o quadrado também usa o fundo suave com o desenho na cor (R10e). O `Pastas.json` subiu para a versão 2 (âmbar vira mel; petróleo vira azul; sem cor vira mel).
 - **O que saiu na etapa 10:** `destaque`, `sobre-destaque`, `interruptor-hover`, `pasta-ambar`, `pasta-ambar-fundo`, `pasta-petroleo` e `pasta-petroleo-fundo`, na lista de `src/tema/variaveis-de-antes.ts`, que barra a volta. O nome `destaque` saiu de propósito: cada uso foi julgado de novo pelo papel.
 - **`--logo`** (o nome "apud" e a abelha junto do favo): `#271602` no claro e `#ffffff` no escuro.
@@ -135,7 +135,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | --- | --- |
 | Botão principal, interruptor ligado, quadrado do "Selecionar", círculo escolhido, "Atualizar" da Prévia em destaque | `principal` com `sobre-principal`; a bolinha do interruptor ligado em `sobre-principal` |
 | "Exportar…" no cabeçalho | Continua o botão principal: tinta com letra branca no claro, claro com letra escura no escuro |
-| Letra de ação com ícone ou sem fundo ("+ Adicionar", "Voltar ao do modelo", "Desfazer" no aviso, "Conferir ›") | `texto`, peso 600 |
+| Letra de ação com ícone ou sem fundo ("+ Adicionar", "Voltar ao modelo", "Desfazer" no aviso, "Conferir ›") | `texto`, peso 600 |
 | Ligação ("6 trabalhos" na Biblioteca, nos Modelos e no Editor de modelo; o endereço no "Sobre") | `texto`, peso 600, com sublinhado de 2 px em `quebra` (em `texto` com o mouse em cima), a 4 px da letra |
 | Onde você está: o título na Estrutura, o assunto nas Configurações, a regra no Editor de modelo | Fundo `marcado` (`hover-marcado` com o mouse em cima, R10e), letra em `texto`, peso 600, e um traço de mel encostado na beirada esquerda da gaveta ou da janela: 3 px de largura, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas (2 px) |
 | A aba atual na barra do alto (Trabalhos, Modelos, Biblioteca, Anotações) | Sem fundo, letra em `texto` e peso 600, com o traço de mel de 3 px embaixo, encostado na linha da barra |
@@ -359,7 +359,9 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Na barra de ferramentas** (R19a), o campo não tem contorno nem fundo: só o valor e a setinha. Com o mouse, fundo `hover`; com o foco ou o menu aberto, a caixa e o halo de sempre; desligado, só a letra apagada. A largura não muda.
 - Caixa com borda `borda`, canto `canto-8`, fundo `campo`. Com o foco: borda `texto` e o `halo` de 3 px em volta (`contorno-campo`).
 - Entrelinha, tamanho, recuos, margens e espaços: campo com lista (escreve-se o valor e Enter, ou escolhe-se).
-- Num formulário curto, todos os campos têm caixa. Na janela de configurações, as listas ficam sem caixa (só o valor e a setinha); a caixa fica onde se escreve.
+- Num formulário curto, todos os campos têm caixa. **Na janela de configurações e no Editor de modelo, as listas ficam sem caixa** (só o valor, alinhado à direita, e a setinha; com o mouse, fundo `hover`; com o foco, a caixa); a caixa fica onde só se escreve. No Editor de modelo, a lista que desce para baixo do nome (`data-largo`) alinha o valor à esquerda, na linha do nome (R19b).
+- **Valor próprio numa lista sem caixa** (R19b): clicar no valor mostra a caixa com o valor selecionado, pronto para escrever por cima; a setinha abre a lista. A lista que aceita valor escrito termina em **"Outro valor…"**, depois de um fio, que fecha a lista e leva o cursor ao campo, com o valor selecionado. A que só tem as opções (os níveis do sumário) não tem o item.
+- **"Voltar ao modelo"** é o nome único de desfazer uma mudança na janela de configurações; no Editor de modelo, "Voltar ao da APA" (ou da ABNT) continua (R19b).
 - O campo que falta numa obra ganha um ponto `falta-faixa` de 7 px depois do nome do campo (`PontoQueFalta`); a caixa fica igual às outras, e o leitor de tela ouve "Falta preencher". (R6j, escolha do Francisco, 18/12/2026, entre três prévias; a faixa de 4 px na borda esquerda, da R4b-6, saiu: ele a achou um vício de desenho.)
 - Embaixo da referência pronta do formulário, a linha "Faltam: revista e páginas" leva um botão quieto de 24 px, **"Ignorar"**, que marca na obra os dados que ela não tem: o ponto e os colchetes somem, e a linha vira "Ignorados: revista e páginas" com **"Avisar de novo"** (o foco passa de um botão para o outro). As duas linhas podem aparecer juntas. No ⋯ da obra com a etiqueta "faltam dados" (coluna Referências e Biblioteca), "Ignorar os dados que faltam", com o aviso "Páginas: ignorado em Silva (2019)." e "Desfazer". A conta do que falta é uma só (`src/referencias/faltam.ts`). (R11b, 21/12/2026.)
 - **Na coluna do Editor de modelo, nada termina em "…"** (R14f, 22/12/2026; decisão do Francisco): o campo e a lista com palavras descem para baixo do nome, na largura toda (`data-largo`); medida, quantidade, entrelinha e liga-desliga ficam à direita, com 128 px. O texto que não cabe quebra em linhas, no campo (`quebra` no `CampoComLista`), na lista aberta (`quebra` no `Menu`) e no título da coluna. "Voltar ao da APA" fica embaixo do nome, junto de "na APA: duplo", e a explicação longa vai para a dica do nome.
@@ -372,6 +374,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - **Uma só no programa inteiro** (R14c, achados 30 e 31): `CampoDeBusca`, a caixa do campo com a lupa de 18 px na frente. Com texto, o ✕ dos ícones do programa (cinza, área de clique de 24 px) limpa e devolve o cursor ao campo.
 - O nome diz sempre **"Buscar"**, na tela e para o leitor de tela: "Buscar trabalho", "Buscar configuração (ex.: margem)", "Buscar atalho (ex.: nota)", "Buscar regra (ex.: recuo)", "Buscar obra ou DOI".
 - **A busca de obra** (R19c) tem uma dica só: "Buscar obra ou DOI" onde o DOI é aceito (a coluna Referências e a tela Biblioteca) e "Buscar obra" onde não é (a aba Biblioteca da coluna, as listas de escolher obra).
+- Nas Configurações (R19b), a busca fica no alto da coluna dos assuntos, na largura dela, e não rola; com a janela em 1000 px ou menos, no alto, acima da lista de assuntos. Diz "Buscar".
 - O lugar, a largura e o que o Esc faz são de cada tela. O "Localizar" (Ctrl+F) fica de fora: procura dentro do texto.
 - **No código:** `src/pecas/CampoDeBusca.tsx`, estilo em `src/estilo/pecas-campo.css`. O teste `src/busca-unica.test.ts` barra um campo de busca feito fora da peça.
 
@@ -393,6 +396,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - Com o mouse: desligado, borda e bolinha em `texto-2`; ligado, `principal-hover`.
 - Sem poder mexer: `apagado` sobre `apagado-fundo`.
 - A linha inteira liga e desliga.
+- **Sem "Sim" nem "Não" ao lado** (R19b): o desenho já diz. O leitor de tela ouve o nome e se está ligado.
 
 - **No código (R5e-1):** `src/pecas/Interruptor.tsx`, estilo em `src/estilo/pecas-interruptor.css`.
 
@@ -562,10 +566,18 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 - "A abelha saiu de casa": a colmeia apagada (quatro linhas, com o pingo, desde a R16), um anel de pontos no lugar da abelha e o voo pontilhado com a voltinha. Parado.
 - 96 px nas telas inteiras, 64 px em colunas e janelas. Os arquivos estão em Assets › Vazio.
 - **Nas abas da tela inicial** (R18c: Trabalhos, Biblioteca e Anotações), o título da aba fica no mesmo lugar de quando há conteúdo, e o desenho, a frase e os botões ficam na mesma altura nas três. Busca sem resultado oferece "Limpar a busca".
+- **A busca vazia das Configurações** (R19b): o desenho de 64 px, "Nada encontrado para “…”", "Limpar a busca" e, embaixo, "Mais usadas" com cinco botões quietos (Margens, Fonte, Entrelinha, Capa e Sumário), que levam à linha com o foco nela. O que o trabalho não tem não aparece.
 
 - **No código (R5e-1):** `src/pecas/Vazio.tsx` (os dois desenhos estão copiados em `src/pecas/vazio/`, e um teste confere que são iguais aos de `reforma-visual/`), estilo em `src/estilo/pecas-vazio.css`.
 
 **A galeria das peças (R5e-1):** `npm run dev` e o endereço `http://localhost:1420/#/galeria-das-pecas` mostram cada peça em todos os estados, nos dois temas (o seletor do alto troca o tema). Só existe no `npm run dev`; o programa montado não a leva. As peças que flutuam (menu, janelinha, janela, aviso, dica, o "?") e as seis da seção 6 entraram na R5e-2: a galeria as mostra paradas num palco (para a foto) e de verdade (o botão abre a peça).
+
+### A miniatura de Trabalhos (R19b; desenho aprovado pelo Francisco em 25/12/2026)
+
+- A foto é a da primeira folha de verdade. O cartão tem no mínimo 196 px de largura e a foto, a proporção 1 × 1,2, cortada embaixo.
+- **A folha fica centralizada e um pouco aproximada:** 7% de branco de cada lado do texto e 4% para cima, conta das margens do trabalho (`src/telas/trabalhos/enquadramento.ts`). Com margens estreitas, aparece inteira. Nenhuma linha é cortada.
+- Embaixo, o nome ocupa até duas linhas (o lugar das duas é reservado), e a pasta, a data e o "⋯" ficam na mesma altura em todos os cartões.
+- **Recusados:** a página inteira pequena sobre fundo cinza e a página redesenhada com letra maior.
 
 ### Barra de rolagem (R19a)
 

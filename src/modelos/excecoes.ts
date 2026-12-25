@@ -312,7 +312,7 @@ export function mudarSoEste(modelo: ModeloResolvido, elemento: string, excecoes:
   return { ok: true, resultado, ...(aviso ? { aviso } : {}) };
 }
 
-/** "Voltar ao do modelo": tira a exceção de uma propriedade. */
+/** "Voltar ao modelo": tira a exceção de uma propriedade. */
 export function tirarExcecao(excecoes: Excecoes | undefined, propriedade: string): Excecoes | undefined {
   if (!excecoes) return undefined;
   const novas = Object.fromEntries(Object.entries(excecoes).filter(([k]) => normalizar(k) !== normalizar(propriedade)));

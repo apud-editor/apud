@@ -385,7 +385,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
                     setErroDoAjuste(null);
                   }}
                 >
-                  Voltar ao do modelo
+                  Voltar ao modelo
                 </Botao>
               ) : (
                 <span />

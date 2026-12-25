@@ -2,8 +2,8 @@ import { useState } from "react";
 import { CampoComLista } from "../pecas/Campo";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
 
-/** Uma lista de valores com os itens que o Menu mostra (com a caixa, como as listas das outras linhas da janela). */
-export default function ListaDaJanela({ id, rotulo, valor, itens }: { id: string; rotulo: string; valor: string; itens: ItemDoMenu[] }) {
+/** Uma lista de valores com os itens que o Menu mostra. Nas Configurações, sem a caixa (R19b), como as outras linhas. */
+export default function ListaDaJanela({ id, rotulo, valor, itens, semCaixa }: { id: string; rotulo: string; valor: string; itens: ItemDoMenu[]; semCaixa?: boolean }) {
   const [aberta, setAberta] = useState(false);
   return (
     <CampoComLista
@@ -11,6 +11,7 @@ export default function ListaDaJanela({ id, rotulo, valor, itens }: { id: string
       rotulo={rotulo}
       value={valor}
       readOnly
+      semCaixa={semCaixa}
       onChange={() => {}}
       aberta={aberta}
       aoAlternar={setAberta}

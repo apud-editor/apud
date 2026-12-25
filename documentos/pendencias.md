@@ -165,6 +165,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 25. **O pop-up "Anotar lendo" arrastado de repente fica um pouco para trás do mouse** (visto na prova da R15i; é da R15e): o programa anota onde o mouse pegou o cartão uns milésimos depois do clique, e o que o mouse andou nesse meio-tempo (até uns 35 px, num arrasto muito rápido) vira uma distância fixa até soltar. O ponto certo é o do clique, que a interface já sabe (`arrastar_anotar_lendo`, em `src-tauri/src/anotar_lendo.rs`).
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **A miniatura com capa de imagem de fundo** (R19b): a aproximação segue as margens do trabalho; uma capa de PDF importado com imagem até a borda pode perder um pouco dos lados.
 - **"Usado em" no Editor de modelo** (R19c) continua só com os nomes: a R19c ligou os da tela Modelos. Se virar ligação ali, abrir o trabalho tem de perguntar antes, quando o modelo tem mudanças por salvar.
 - **A ordem "Cadastro (últimas)" na coluna Referências** (R19c): a Biblioteca passou a dizer "Cadastradas por último", e o menu da coluna continua com o nome de antes.
 - **O campo da janela "Nova obra"** (R19c) continua dizendo "Cole o DOI, o ISBN ou o endereço, ou escreva o título": é um campo de formulário, com nome em cima, e não a busca de obra.
