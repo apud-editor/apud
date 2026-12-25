@@ -730,6 +730,34 @@
 .an-primeira > .ap-vazio {
   margin-top: max(var(--esp-24), calc(50vh - 200px)); /* a mesma descida nas três abas (pecas-vazio.css) */
 }
+/* Com as obras embaixo, os dois vãos encolhem quando falta altura, para nada ficar cortado: a 1279 × 752 a descida das outras
+   abas e os 64 px antes das obras empurravam os cartões para fora. Com altura de sobra, os vãos são os mesmos de sempre.
+   O `order` põe cada vão no seu lugar: título, vão, vazio, vão, obras. */
+.an-primeira:has(> .an-comece) {
+  padding-bottom: var(--esp-24);
+}
+.an-primeira:has(> .an-comece) > .an-primeira__cabeca {
+  order: -3;
+}
+.an-primeira:has(> .an-comece)::before {
+  content: "";
+  order: -2;
+  flex: 0 1 max(var(--esp-24), calc(50vh - 200px));
+  min-height: var(--esp-24);
+}
+.an-primeira:has(> .an-comece) > .ap-vazio {
+  order: -1;
+  margin-top: 0;
+}
+.an-primeira:has(> .an-comece)::after {
+  content: "";
+  flex: 0 1 64px;
+  min-height: var(--esp-24);
+}
+.an-primeira:has(> .an-comece) > .an-comece {
+  order: 1;
+  margin-top: 0;
+}
 .an-primeira > .ob-indisp {
   margin-top: 15vh;
 }
