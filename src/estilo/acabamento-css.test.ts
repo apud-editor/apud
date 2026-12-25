@@ -58,3 +58,14 @@ describe("o cabeçalho, a Estrutura e os campos da barra", () => {
     expect(regra('.md-barra__campo > .ap-campo:not(:focus-within, :has([aria-expanded="true"]))')).toMatch(/border-color:\s*transparent;\s*background:\s*transparent/);
   });
 });
+
+// R19a-2: a 1279 × 752 (a tela do Francisco) as obras de "Comece por uma obra" ficavam cortadas. Os vãos eram margens fixas.
+describe("a primeira tela das Anotações cabe na janela", () => {
+  const tela = ".an-primeira:has(> .an-comece)";
+  it("os dois vãos, o de cima e o que separa as obras, encolhem quando falta altura, até 24 px", () => {
+    expect(regra(`${tela}::before`)).toMatch(/flex:\s*0 1 max\(var\(--esp-24\), calc\(50vh - 200px\)\);[\s\S]*min-height:\s*var\(--esp-24\)/);
+    expect(regra(`${tela}::after`)).toMatch(/flex:\s*0 1 64px;[\s\S]*min-height:\s*var\(--esp-24\)/);
+    expect(regra(`${tela} > .ap-vazio`)).toMatch(/margin-top:\s*0/);
+    expect(regra(`${tela} > .an-comece`)).toMatch(/margin-top:\s*0/);
+  });
+});
