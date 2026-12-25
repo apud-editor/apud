@@ -14,6 +14,7 @@ import type { Bloco } from "../documento/modelo";
 import { editorDosBlocos } from "../documento/tiptap";
 import { alternarVerElementos, restaurarExibicao } from "../telas/exibicao";
 import { ControleDoArroba } from "./arroba";
+import { destacar } from "./destaque";
 import Editor from "./Editor";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { ControleDoReconhecimento } from "./reconhecer";
@@ -73,6 +74,24 @@ describe("a moldura, a alça e o ⚙ ao escrever", () => {
       folha().dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX, clientY }));
       await espera(10);
     });
+
+  it("o toque põe o cursor na palavra, mesmo com o bloco ganhando destaque antes do aviso do navegador (R20b)", async () => {
+    await act(async () => {
+      editor().view.focus();
+      editor().commands.setTextSelection(2);
+      await espera(60); // o editor passa 50 ms sem ouvir o navegador depois de pôr ele mesmo o cursor
+    });
+    const terceiro = div.querySelectorAll(".ProseMirror > p")[2].firstChild!;
+    const doTerceiro = editor().view.posAtDOM(terceiro, 3);
+    // O navegador pôs o cursor no terceiro bloco e o aviso ainda não chegou ao editor.
+    const calar = (e: Event) => void (e.isTrusted && e.stopImmediatePropagation());
+    window.addEventListener("selectionchange", calar, true);
+    getSelection()!.collapse(terceiro, 3);
+    act(() => destacar(editor().view, { sobre: 2 }));
+    window.removeEventListener("selectionchange", calar, true);
+    expect(editor().state.selection.head).toBe(doTerceiro);
+    expect(editor().view.posAtDOM(getSelection()!.focusNode!, getSelection()!.focusOffset)).toBe(doTerceiro);
+  });
 
   it("o lugar do cursor é dito ao abrir, antes do primeiro clique (a Prévia abre na folha dele)", () => {
     expect(cursorDito).toHaveBeenCalledWith(0);

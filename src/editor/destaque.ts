@@ -27,11 +27,23 @@ const CHAVE = new PluginKey<EstadoDoDestaque>("destaqueDosBlocos");
 
 const VAZIO: EstadoDoDestaque = { sobre: null, arrastando: null, arrastandoAte: null, verTudo: false };
 
+/**
+ * Faz o editor ler já o cursor que o navegador acabou de pôr. O aviso do navegador (`selectionchange`) vem um pouco depois do
+ * clique, e quem redesenha o texto nesse meio-tempo devolve o cursor ao lugar antigo. No toque isso acontecia quase sempre:
+ * o dedo não passa por cima do bloco antes, e o destaque dele muda junto com o clique (R20b). O aviso de verdade, quando
+ * chega, não encontra nada de novo.
+ */
+function lerOCursorDoNavegador(view: EditorView) {
+  if (view.composing || !view.hasFocus()) return;
+  view.dom.ownerDocument.dispatchEvent(new Event("selectionchange"));
+}
+
 /** Muda uma parte do destaque (só desenho: não entra no histórico do Ctrl+Z). */
 export function destacar(view: EditorView, mudanca: Partial<EstadoDoDestaque>) {
   const atual = CHAVE.getState(view.state) ?? VAZIO;
   const novo = { ...atual, ...mudanca };
   if (novo.sobre === atual.sobre && novo.arrastando === atual.arrastando && (novo.arrastandoAte ?? null) === (atual.arrastandoAte ?? null) && novo.verTudo === atual.verTudo) return;
+  lerOCursorDoNavegador(view);
   view.dispatch(view.state.tr.setMeta(CHAVE, mudanca).setMeta("addToHistory", false));
 }
 
