@@ -158,9 +158,12 @@ describe("o movimento das colunas", () => {
     direitaAberta(400);
     colunas.partir();
     expect(ligada.de('[data-lado="direita"]', "transform")[0].quadros.transform).toEqual(["translateX(400px)", "translateX(0px)"]);
-    expect(ligada.de(".folha", "transform")[0].quadros.transform).toEqual(["translateX(76px)", "translateX(0px)"]);
-    // Só `transform`: largura e margem animadas refariam a página a cada quadro.
-    expect(new Set(ligada.animacoes.flatMap((a) => Object.keys(a.quadros)))).toEqual(new Set(["transform"]));
+    // A folha sai de onde a borda direita dela estava; o texto, dentro dela, anda só o que é dele (76 px).
+    expect(ligada.de(".folha", "transform")[0].quadros.transform).toEqual(["translateX(400px)", "translateX(0px)"]);
+    expect(el(".folha").style.marginLeft).toBe("-400px");
+    expect(ligada.de(".texto", "translate")[0].quadros.translate).toEqual(["76px", "400px"]);
+    // Só `transform` e `translate`: largura e margem animadas refariam a página a cada quadro.
+    expect(new Set(ligada.animacoes.flatMap((a) => Object.keys(a.quadros)))).toEqual(new Set(["transform", "translate"]));
     expect(colunas.emMovimento).toBe(true);
     colunas.parar();
     expect(colunas.emMovimento).toBe(false);
@@ -190,6 +193,24 @@ describe("o movimento das colunas", () => {
       expect(direita.style.marginLeft).toBe(`${ate - maior}px`);
       expect(ligada.de('[data-lado="direita"]', "transform").at(-1)!.quadros.transform).toEqual([`translateX(${maior - de}px)`, `translateX(${maior - ate}px)`]);
       colunas.parar();
+    }
+  });
+
+  // A barra de rolagem do texto piscava: a folha ficava por baixo da coluna que abria, e a barra reaparecia só no fim.
+  it("a borda direita da folha, onde fica a barra de rolagem, anda junto com a coluna: nunca fica por baixo dela", () => {
+    ligada = animarNoTeste();
+    const { raiz, el, direitaAberta } = tela();
+    const colunas = new ColunasQueAndam(() => raiz);
+    for (const [de, ate] of [[0, 400], [400, 560], [560, 0]]) {
+      direitaAberta(de);
+      colunas.fotografar();
+      direitaAberta(ate);
+      colunas.partir();
+      // A borda direita no lugar final é a da coluna; no começo, o `transform` a põe onde a coluna estava.
+      expect(ligada.de(".folha", "transform").at(-1)!.quadros.transform).toEqual([`translateX(${ate - de}px)`, "translateX(0px)"]);
+      expect(el(".folha").style.marginRight).toBe("");
+      colunas.parar();
+      expect(el(".folha").getAttribute("style") ?? "").toBe("");
     }
   });
 

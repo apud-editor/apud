@@ -37,6 +37,7 @@ import {
   type Escrita,
 } from "./janelinha";
 import type { TitulosDoTrabalho } from "./titulos";
+import { COLUNAS_PARADAS } from "../telas/moldura/useColunasQueAndam";
 
 /** Quem pede para abrir os ajustes de fora (o quadro da barra). */
 export class ControleDosAjustes extends EventTarget {
@@ -162,11 +163,14 @@ export function AjustesDoBloco({
   useEffect(() => {
     editor.on("transaction", refazer);
     window.addEventListener("resize", refazer);
+    const area = folha.current;
+    area?.addEventListener(COLUNAS_PARADAS, refazer);
     const tamanhos = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => refazer());
     if (tamanhos && folha.current) for (const filho of Array.from(folha.current.children)) tamanhos.observe(filho);
     return () => {
       editor.off("transaction", refazer);
       window.removeEventListener("resize", refazer);
+      area?.removeEventListener(COLUNAS_PARADAS, refazer);
       tamanhos?.disconnect();
     };
   }, [editor, folha]);
