@@ -5,8 +5,10 @@ import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 
 /** O que a conta precisa de um trabalho: o nome e o código do modelo dele. */
 export type TrabalhoParaContar = { nome: string; modelo: { identificacao: { id: string } } };
+/** E o arquivo, para o "Usado em" da tela Modelos abrir o trabalho certo. */
+export type TrabalhoDaTelaModelos = TrabalhoParaContar & { arquivo: string };
 
-export async function lerOsTrabalhosDosModelos(): Promise<TrabalhoParaContar[]> {
+export async function lerOsTrabalhosDosModelos(): Promise<TrabalhoDaTelaModelos[]> {
   const linhas = await listaDosTrabalhos.linhas();
-  return linhas.flatMap((l) => (l.trabalho ? [l.trabalho] : []));
+  return linhas.flatMap((l) => (l.trabalho ? [{ ...l.trabalho, arquivo: l.arquivo }] : []));
 }

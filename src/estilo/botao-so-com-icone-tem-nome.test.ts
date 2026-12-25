@@ -22,13 +22,4 @@ describe("o texto de um botão que fica só com o ícone", () => {
     );
     expect(culpadas).toEqual([]);
   });
-
-  it.each([
-    ["citar.css", ".obras-da-gaveta__selecionar .ap-botao[aria-pressed] .ap-botao__texto"],
-  ])("%s: %s some só da vista", (arq, seletor) => {
-    const r = regras(readFileSync(join(__dirname, arq), "utf8")).find((x) => x.seletor === seletor);
-    expect(r, "a regra continua lá").toBeDefined();
-    expect(r!.corpo).toMatch(/clip-path:\s*inset\(50%\)/);
-    expect(r!.corpo).toMatch(/position:\s*absolute/);
-  });
 });

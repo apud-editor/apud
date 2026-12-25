@@ -121,9 +121,9 @@ export function ConteudoDaFonte({ editor, posDoBloco, lerReferencias, aoAcrescen
   return (
     <div className="fo-fonte">
       <CampoDeBusca
-        rotulo="Buscar a obra por autor ou título"
+        rotulo="Buscar obra"
         value={busca}
-        placeholder="Buscar por autor ou título"
+        placeholder="Buscar obra"
         data-foco-inicial=""
         onChange={setBusca}
         onKeyDown={(ev) => {

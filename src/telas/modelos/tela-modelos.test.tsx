@@ -27,17 +27,18 @@ describe("a tela Modelos", () => {
   const m = montagem();
   const aoUsar = vi.fn();
   const aoEditar = vi.fn();
+  const aoAbrirTrabalho = vi.fn();
   // "Curso de Letras" está em dois trabalhos; "Revista X", em nenhum.
   const lerTrabalhos = async () => [
-    { nome: "Monografia", modelo: { identificacao: { id: curso.identificacao.id } } },
-    { nome: "Artigo", modelo: { identificacao: { id: curso.identificacao.id } } },
-    { nome: "Resenha", modelo: { identificacao: { id: abnt.identificacao.id } } },
+    { arquivo: "Monografia.apud", nome: "Monografia", modelo: { identificacao: { id: curso.identificacao.id } } },
+    { arquivo: "Artigo.apud", nome: "Artigo", modelo: { identificacao: { id: curso.identificacao.id } } },
+    { arquivo: "Resenha.apud", nome: "Resenha", modelo: { identificacao: { id: abnt.identificacao.id } } },
   ];
 
   const desenhar = async () => {
     await m.desenhar(
       <>
-        <TelaModelos aoUsar={aoUsar} aoEditar={aoEditar} lerTrabalhos={lerTrabalhos} />
+        <TelaModelos aoUsar={aoUsar} aoEditar={aoEditar} aoAbrirTrabalho={aoAbrirTrabalho} lerTrabalhos={lerTrabalhos} />
         <LugarDosAvisos />
       </>,
     );
@@ -57,6 +58,7 @@ describe("a tela Modelos", () => {
     await lojaDeModelos().recarregar();
     aoUsar.mockClear();
     aoEditar.mockClear();
+    aoAbrirTrabalho.mockClear();
   });
   afterEach(() => act(() => limparOsAvisos()));
 
@@ -85,6 +87,29 @@ describe("a tela Modelos", () => {
     await desenhar();
     await m.clicar(linha("Curso de Letras").querySelector(".tm-usado")!);
     expect(textos(document.querySelectorAll(".tm-usado-lista li"))).toEqual(["Artigo", "Monografia"]);
+  });
+
+  // R19c: cada nome é uma ligação que abre o arquivo dele, também quando dois trabalhos de pastas diferentes têm o mesmo nome.
+  it("\"Usado em\": clicar num nome abre aquele arquivo, e não o de mesmo nome de outra pasta", async () => {
+    const id = { identificacao: { id: curso.identificacao.id } };
+    await m.desenhar(
+      <TelaModelos
+        aoUsar={aoUsar}
+        aoEditar={aoEditar}
+        aoAbrirTrabalho={aoAbrirTrabalho}
+        lerTrabalhos={async () => [
+          { arquivo: "Projeto.apud", nome: "Projeto", modelo: id },
+          { arquivo: "Antigos/Projeto.apud", nome: "Projeto", modelo: id },
+        ]}
+      />,
+    );
+    await esperar();
+    await m.clicar(linha("Curso de Letras").querySelector(".tm-usado")!);
+    const links = document.querySelectorAll<HTMLButtonElement>(".tm-usado-lista button");
+    expect(textos(links)).toEqual(["Projeto", "Projeto"]);
+    await m.clicar(links[1]);
+    expect(aoAbrirTrabalho).toHaveBeenCalledWith("Antigos/Projeto.apud");
+    expect(document.querySelector(".tm-usado-lista")).toBeNull();
   });
 
   it("sem modelos da pessoa: o vazio, sem lista", async () => {

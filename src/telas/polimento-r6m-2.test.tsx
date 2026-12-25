@@ -55,7 +55,7 @@ describe("o campo único da gaveta", () => {
   const obras = [livro("a", "Silva", "Psicologia clínica"), livro("b", "Souza", "O diário de campo")];
   const gaveta = (consultar?: Consultador) =>
     desenhar(<Gaveta referencias={obras} escolhas={[]} nomeDaNorma="ABNT" lerBlocos={() => []} mudancas={new EventTarget()} aoSalvar={nada} aoApagar={nada} aoAbrirEscolhas={nada} aoFechar={nada} {...(consultar ? { consultar } : {})} />);
-  const campo = () => div.querySelector<HTMLInputElement>('input[aria-label="Buscar obra ou colar DOI, ISBN ou endereço"]')!;
+  const campo = () => div.querySelector<HTMLInputElement>('input[aria-label="Buscar obra ou DOI"]')!;
   const titulos = () => Array.from(div.querySelectorAll(".obra-da-gaveta__titulo")).map((t) => t.textContent);
 
   it("escrever filtra as obras deste trabalho e mostra a linha de buscar na internet, com o botão Buscar", async () => {
@@ -145,7 +145,7 @@ describe("a obra sem autor na gaveta", () => {
   it("começa pelo título (com o ano), e o “sem autor” fica em letra de apoio", () => {
     const semAutor = { id: "s", tipo: "livro", autores: [], titulo: "Constituição comentada", data: { ano: 2019 } } as unknown as Referencia;
     const html = renderToStaticMarkup(
-      <ObrasDaGaveta obras={[semAutor]} anos={{ s: "2019" }} citacoes={new Map()} nosBlocos={new Map()} marcas={{}} foraDaLista={[]} aoEditar={nada} aoNovoCapitulo={nada} aoApagar={nada} />,
+      <ObrasDaGaveta selecionando={false} aoMudarSelecao={nada} obras={[semAutor]} anos={{ s: "2019" }} citacoes={new Map()} nosBlocos={new Map()} marcas={{}} foraDaLista={[]} aoEditar={nada} aoNovoCapitulo={nada} aoApagar={nada} />,
     );
     expect(html).toMatch(/<b>Constituição comentada<\/b> \(2019\)/);
     expect(html).toContain('<span class="obra-da-gaveta__apoio">sem autor</span>');
@@ -185,15 +185,5 @@ describe("o Sobre", () => {
     expect(enderecoCurto("https://citationstyles.org/")).toBe("citationstyles.org");
     expect(enderecoCurto("https://github.com/Juris-M/citeproc-js")).toBe("github.com/Juris-M/citeproc-js");
     expect(enderecoCurto("http://exemplo.org")).toBe("exemplo.org");
-  });
-});
-
-describe("a gaveta na coluna estreita (a 1000 px)", () => {
-  // Erro achado na foto a 1000 px: a regra que deixa "Selecionar" só com o ícone escondia também o nome da ordem.
-  it("só o Selecionar perde o nome; a ordem continua com o nome", async () => {
-    const { readFileSync } = await import("node:fs");
-    const css = readFileSync("src/estilo/citar.css", "utf-8");
-    const regra = css.slice(css.indexOf("@media (max-width: 1100px)"));
-    expect(regra).toMatch(/^@media \(max-width: 1100px\) \{\s*\.obras-da-gaveta__selecionar \.ap-botao\[aria-pressed\] \.ap-botao__texto \{/);
   });
 });

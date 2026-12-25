@@ -166,6 +166,9 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **A miniatura com capa de imagem de fundo** (R19b): a aproximação segue as margens do trabalho; uma capa de PDF importado com imagem até a borda pode perder um pouco dos lados.
+- **"Usado em" no Editor de modelo** (R19c) continua só com os nomes: a R19c ligou os da tela Modelos. Se virar ligação ali, abrir o trabalho tem de perguntar antes, quando o modelo tem mudanças por salvar.
+- **A ordem "Cadastro (últimas)" na coluna Referências** (R19c): a Biblioteca passou a dizer "Cadastradas por último", e o menu da coluna continua com o nome de antes.
+- **O campo da janela "Nova obra"** (R19c) continua dizendo "Cole o DOI, o ISBN ou o endereço, ou escreva o título": é um campo de formulário, com nome em cima, e não a busca de obra.
 - **A barra de rolagem nos menus e nas janelinhas** (R19a): o lugar dela não é reservado, e a linha encolhe 12 px quando ela aparece (ao limpar a busca do "Inserir", por exemplo). Reservar deixaria uma folga à vista em todos os menus.
 - **A janelinha da citação com três obras numa tela baixa** (R18c, 1280 × 752): com "Na norma" sempre à vista, o miolo mostra cerca de uma obra e meia; com o "⋯" do pé aberto, quase nada. Rolar funciona.
 - **A Prévia reaberta depois de se escrever no texto** (R18c): mostra as páginas guardadas e, quando as novas chegam, vai para a página do cursor, como faz quando está aberta.

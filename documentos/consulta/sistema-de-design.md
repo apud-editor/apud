@@ -373,6 +373,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - **Uma só no programa inteiro** (R14c, achados 30 e 31): `CampoDeBusca`, a caixa do campo com a lupa de 18 px na frente. Com texto, o ✕ dos ícones do programa (cinza, área de clique de 24 px) limpa e devolve o cursor ao campo.
 - O nome diz sempre **"Buscar"**, na tela e para o leitor de tela: "Buscar trabalho", "Buscar configuração (ex.: margem)", "Buscar atalho (ex.: nota)", "Buscar regra (ex.: recuo)", "Buscar obra ou DOI".
+- **A busca de obra** (R19c) tem uma dica só: "Buscar obra ou DOI" onde o DOI é aceito (a coluna Referências e a tela Biblioteca) e "Buscar obra" onde não é (a aba Biblioteca da coluna, as listas de escolher obra).
 - Nas Configurações (R19b), a busca fica no alto da coluna dos assuntos, na largura dela, e não rola; com a janela em 1000 px ou menos, no alto, acima da lista de assuntos. Diz "Buscar".
 - O lugar, a largura e o que o Esc faz são de cada tela. O "Localizar" (Ctrl+F) fica de fora: procura dentro do texto.
 - **No código:** `src/pecas/CampoDeBusca.tsx`, estilo em `src/estilo/pecas-campo.css`. O teste `src/busca-unica.test.ts` barra um campo de busca feito fora da peça.
@@ -632,7 +633,18 @@ O mesmo cartão do ⋯ de um trabalho (R4b-4): superfície, linha, canto de 10 p
 - "Tirar da abertura" fica no pé, à esquerda do ⋯, num botão quieto com a letra em `perigo` (como as ações de apagar nos menus), e não mais escondido dentro do ⋯.
 
 ### O cartão do Ctrl+H (R9c, W37)
+- A barrinha do Localizar (Ctrl+F) tem 344 px (R19c).
 - O cartão do Localizar e substituir fica a 20 px (`esp-20`) da borda direita do texto, com 312 px de largura; se a folha estiver perto demais, encolhe até 256 px para não cobrir o texto (fica 8 px longe da linha).
+
+### O alto da coluna Referências (R19c)
+- Em "Neste trabalho", duas linhas entre as abas e a primeira obra: a busca com o "Selecionar" ao lado (só o ícone, o nome na dica e no leitor de tela, ligado com fundo `marcado`); embaixo, "Nova obra", o "⋯" e, à direita, a ordem. Em "Biblioteca", só a primeira.
+- O botão da ordem diz o nome curto ("Autor (A–Z)", "Mais novas", "Cadastro"), e o menu o inteiro: o comprido não cabia ao lado de "Nova obra" na coluna de 340 px.
+
+### A quebra de página na Abertura (R19c)
+- O desenho da quebra do texto: "Quebra de página" à esquerda, o cadeado (ou o ✕) ao lado do nome e a linha tracejada depois.
+
+### O Sobre (R19c)
+- As licenças das peças de outros ficam em texto simples (`texto-2`, `letra-apoio`), à direita, sem etiqueta.
 
 ### O "?"
 - O "?" aceso fica em `texto`, com um fundo redondo de item marcado.
@@ -641,7 +653,7 @@ O mesmo cartão do ⋯ de um trabalho (R4b-4): superfície, linha, canto de 10 p
 
 ### "Modelo mudou"
 - **O aviso:** o cartão do canto de baixo (R4b-2), com "O modelo APA mudou", a ação "Ver o que mudou" e o ✕.
-- **A marca de estado (Francisco, "ok"):** uma etiqueta redonda como o selo do modelo (22 px de altura), cinza (fundo da etiqueta cinza, letra no texto secundário, 11,5 px, peso 600), ao lado do selo. Com a janelinha aberta, fica com o fundo de item marcado e a letra em `texto`. A marca "Obras travadas" é igual.
+- **A marca de estado (Francisco, "ok"):** uma etiqueta redonda como o selo do modelo (22 px de altura), cinza (fundo da etiqueta cinza, letra no texto secundário, 11,5 px, peso 600), ao lado do selo. Com a janelinha aberta, fica com o fundo de item marcado e a letra em `texto`. A marca "Obras travadas" é igual; a janelinha dela tem 372 px, para o título caber numa linha (R19c).
 - **A janelinha (Francisco, "ok"):** abre embaixo da marca, 468 px. No alto, "O modelo APA mudou", o número de mudanças e o ✕. Uma linha por mudança: onde é ("Citação longa · recuo") e, embaixo, o antes → o depois (o depois mais escuro); à direita, "Manter" e "Atualizar". No pé, "Manter tudo" e "Atualizar tudo" (o botão principal). Vale na hora, sem "OK", e o Ctrl+Z desfaz, como as outras janelinhas.
 
 ### Juntar obras

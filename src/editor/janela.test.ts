@@ -58,7 +58,7 @@ describe("janela da citação na tela", () => {
     for (const fonte of ["Obra", "Citação de citação", "Entrevista ou conversa"]) expect(html).toContain(`>${fonte}</button>`);
     // A obra ainda não foi escolhida: a lista já vem aberta, com a busca.
     expect(html).toContain("Escolha a obra");
-    expect(html).toContain("Buscar por autor ou título");
+    expect(html).toContain("Buscar obra");
     expect(html).toContain("Silva");
     expect(html).toContain("Psicologia clínica");
     expect(html).toContain("Inserir citação");
@@ -92,7 +92,7 @@ describe("janela da citação na tela", () => {
     expect(html).toContain("Atenção: a citação direta de Silva está sem página");
     expect(html).toContain("Escrever à mão…");
     // Com a obra escolhida, a lista fica fechada.
-    expect(html).not.toContain("Buscar por autor ou título");
+    expect(html).not.toContain("Buscar obra");
   });
 
   it("citação com página completa não tem aviso", () => {
@@ -122,7 +122,7 @@ describe("janela da citação na tela", () => {
     expect(fala).toContain(">Quem fala</h3>");
     expect(fala).toContain("Não entra na lista de referências.");
     expect(fala).toContain("(Usuária A)");
-    expect(fala).not.toContain("Buscar por autor ou título");
+    expect(fala).not.toContain("Buscar obra");
     expect(fala).not.toContain(">Indireta</button>");
     expect(fala).not.toContain("Trocar a obra");
   });

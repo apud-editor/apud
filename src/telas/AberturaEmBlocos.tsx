@@ -689,14 +689,14 @@ export function MaisEntre({ nome, itens, soTeclado }: { nome: string; itens: () 
 }
 
 /**
- * A quebra de página entre dois cartões (R4b-2): uma linha tracejada em `quebra`, com "quebra de página" no meio. A fixa
+ * A quebra de página entre dois cartões (R4b-2): uma linha tracejada em `quebra`, com "Quebra de página" à esquerda, como a do texto (R19c). A fixa
  * (depois de um elemento que ocupa a folha inteira) leva o cadeado; a que se tira leva o ✕ (e o Delete, com o foco nela).
  */
 function LinhaDePaginaNova({ podeSair, nome, aoTirar }: { podeSair: boolean; nome: string; aoTirar: () => void }) {
   if (!podeSair) {
     return (
       <div className="ab-pagina-nova fixa" data-dica={`${nome} começa numa página nova: o elemento de cima ocupa a folha inteira.`}>
-        <span className="ab-pagina-nova__texto">quebra de página</span>
+        <span className="ab-pagina-nova__texto">Quebra de página</span>
         <IconeDaPeca nome="travado" tamanho={15} />
       </div>
     );
@@ -715,7 +715,7 @@ function LinhaDePaginaNova({ podeSair, nome, aoTirar }: { podeSair: boolean; nom
         }
       }}
     >
-      <span className="ab-pagina-nova__texto">quebra de página</span>
+      <span className="ab-pagina-nova__texto">Quebra de página</span>
       <BotaoDeIcone nome={`Tirar a quebra de página antes de ${nome}`} icone="fechar" altura={24} onClick={aoTirar} />
     </div>
   );

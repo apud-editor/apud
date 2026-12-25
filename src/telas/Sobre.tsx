@@ -13,7 +13,6 @@
 // Tauri; na prévia do navegador, numa aba nova.
 
 import { Botao } from "../pecas/Botao";
-import { Etiqueta } from "../pecas/Etiqueta";
 import { Janela } from "../pecas/Janela";
 import { avisar } from "../pecas/Aviso";
 import { abrirNoNavegadorDoSistema } from "../janela/abrir-endereco";
@@ -153,7 +152,7 @@ export function JanelaSobre({ aoFechar, atualizador = atualizadorDoPrograma }: {
           </Botao>
           {atualizador ? <SituacaoDaAtualizacao atualizador={atualizador} /> : null}
         </p>
-        {/* Uma peça por linha (polimento da R6m-2): o nome e o que faz; a licença numa etiqueta, à direita; o endereço embaixo. */}
+        {/* Uma peça por linha (polimento da R6m-2): o nome e o que faz; a licença em texto simples, à direita (R19c); o endereço embaixo. */}
         <h3 className="sb-secao">Peças de outros que vêm no programa</h3>
         <ul className="sb-pecas">
           {PECAS_DE_OUTROS.map((p) => (
@@ -161,9 +160,7 @@ export function JanelaSobre({ aoFechar, atualizador = atualizadorDoPrograma }: {
               <span className="sb-peca__nome">
                 <b>{p.nome}</b> <span className="sb-papel">· {p.papel}</span>
               </span>
-              <span className="sb-peca__licenca">
-                <Etiqueta>{p.licenca}</Etiqueta>
-              </span>
+              <span className="sb-peca__licenca">{p.licenca}</span>
               <span className="sb-licenca">
                 <Endereco url={p.endereco} curto />
               </span>

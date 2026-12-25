@@ -15,8 +15,8 @@ import { useEspera } from "../../marca/espera";
 import type { ModeloDaPessoa } from "../../modelos/da-pessoa";
 import { modeloEmbutidoSeHouver, textosDosModelos } from "../../modelos/embutidos";
 import { nomeDaCopia, problemaDoModelo, problemaDoNome, quemDependeDe } from "../../modelos/galeria";
-import { lerOsTrabalhosDosModelos } from "../../modelos/ler-os-trabalhos";
-import { estiloDeCitacaoNaLista, trabalhosQueUsam, usadoEmNaLista, vemDeNaLista } from "../../modelos/lista-dos-modelos";
+import { lerOsTrabalhosDosModelos, type TrabalhoDaTelaModelos } from "../../modelos/ler-os-trabalhos";
+import { estiloDeCitacaoNaLista, trabalhosDoModelo, usadoEmNaLista, vemDeNaLista } from "../../modelos/lista-dos-modelos";
 import { NOME_DO_EM_BRANCO, type ModeloResolvido } from "../../modelos/tipos";
 import { avisar } from "../../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
@@ -40,8 +40,10 @@ interface Props {
   aoUsar: (modelo: ModeloResolvido) => void;
   /** O Editor de modelo, num modelo seu (também logo depois de "Criar e editar"). */
   aoEditar: (alvo: ModeloParaEditar) => void;
+  /** Um nome de "Usado em" foi clicado: abre aquele arquivo (dois trabalhos podem ter o mesmo nome). */
+  aoAbrirTrabalho: (arquivo: string) => void;
   /** Só para os testes: os trabalhos de onde sai "Usado em". */
-  lerTrabalhos?: () => Promise<Array<{ nome: string; modelo: { identificacao: { id: string } } }>>;
+  lerTrabalhos?: () => Promise<TrabalhoDaTelaModelos[]>;
 }
 
 /** Uma linha da lista: um modelo seu (que pode não abrir), um arquivo que nem foi lido, ou um modelo do Apud. */
@@ -50,18 +52,18 @@ type Linha =
   | { tipo: "ilegivel"; chave: string; nome: string; erro: string }
   | { tipo: "apud"; chave: string; nome: string; m: ModeloResolvido };
 
-type Aberto = { tipo: "menu"; linha: Linha; ancora: HTMLElement } | { tipo: "usado"; nome: string; trabalhos: string[]; ancora: HTMLElement };
+type Aberto = { tipo: "menu"; linha: Linha; ancora: HTMLElement } | { tipo: "usado"; nome: string; trabalhos: TrabalhoDaTelaModelos[]; ancora: HTMLElement };
 
 /** A janela aberta: o modelo novo (com a base marcada), o nome novo ou a confirmação de apagar. */
 type JanelaAberta = { tipo: "novo"; base: ModeloResolvido } | { tipo: "renomear"; m: ModeloDaPessoa } | { tipo: "apagar"; m: ModeloDaPessoa };
 
 const comPonto = (frase: string) => (/[.!?]$/.test(frase) ? frase : `${frase}.`);
 
-export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDosModelos }: Props) {
+export function TelaModelos({ aoUsar, aoEditar, aoAbrirTrabalho, lerTrabalhos = lerOsTrabalhosDosModelos }: Props) {
   const modelos = useModelos();
   const espera = useEspera(!modelos);
   const loja = lojaDeModelos();
-  const [trabalhos, setTrabalhos] = useState<Array<{ nome: string; modelo: { identificacao: { id: string } } }> | null>(null);
+  const [trabalhos, setTrabalhos] = useState<TrabalhoDaTelaModelos[] | null>(null);
   const [aberto, setAberto] = useState<Aberto | null>(null);
   const [janela, setJanela] = useState<JanelaAberta | null>(null);
   const [recebido, setRecebido] = useState<{ arquivo: string; texto: string; atualizar: boolean } | null>(null);
@@ -232,7 +234,7 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
   const linhaDaLista = (lista: string, l: Linha, primeira: boolean) => {
     const resolvido = l.tipo === "apud" ? l.m : l.tipo === "pessoa" ? l.m.resolvido : undefined;
     const lido = l.tipo === "apud" ? l.m : l.tipo === "pessoa" ? l.m.modelo : undefined;
-    const usado = resolvido && trabalhos ? trabalhosQueUsam(resolvido.identificacao.id, trabalhos) : null;
+    const usado = resolvido && trabalhos ? trabalhosDoModelo(resolvido.identificacao.id, trabalhos) : null;
     const estilo = resolvido ? estiloDeCitacaoNaLista(resolvido, l.tipo === "pessoa" ? deCima(resolvido) : undefined) : "";
     const naoAbre = l.tipo === "ilegivel" || (l.tipo === "pessoa" && !!l.problema);
     const menuAberto = aberto?.tipo === "menu" && aberto.linha.chave === l.chave;
@@ -320,7 +322,7 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
   };
 
   const janelaDeApagar = janela?.tipo === "apagar" ? janela.m : null;
-  const usadosDoApagado = janelaDeApagar?.resolvido && trabalhos ? trabalhosQueUsam(janelaDeApagar.resolvido.identificacao.id, trabalhos).length : 0;
+  const usadosDoApagado = janelaDeApagar?.resolvido && trabalhos ? trabalhosDoModelo(janelaDeApagar.resolvido.identificacao.id, trabalhos).length : 0;
 
   return (
     <div
@@ -380,8 +382,20 @@ export function TelaModelos({ aoUsar, aoEditar, lerTrabalhos = lerOsTrabalhosDos
       {aberto?.tipo === "usado" ? (
         <Janelinha nome={`Trabalhos que usam ${aberto.nome}`} titulo="Usado em" apoio={usadoEmNaLista(aberto.trabalhos.length)} ancora={{ current: aberto.ancora }} largura={300} aoFechar={() => setAberto(null)}>
           <ul className="tm-usado-lista">
-            {aberto.trabalhos.map((t, i) => (
-              <li key={`${t}-${i}`}>{t}</li>
+            {aberto.trabalhos.map((t) => (
+              <li key={t.arquivo}>
+                <button
+                  type="button"
+                  className="tm-usado-link"
+                  data-dica={`Abrir “${t.nome}”`}
+                  onClick={() => {
+                    setAberto(null);
+                    aoAbrirTrabalho(t.arquivo);
+                  }}
+                >
+                  {t.nome}
+                </button>
+              </li>
             ))}
           </ul>
         </Janelinha>

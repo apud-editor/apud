@@ -14,6 +14,7 @@ const refs = [
   livro("pavan", "Pavan", "Leonel", 2025),
   livro("lima", "Lima", "Ana", 2018),
   { ...livro("juliana", "Pavan", "Juliana Martins", 2024), autores: [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }] },
+  { id: "ministerio", tipo: "livro", autores: [{ instituicao: "Ministério da Saúde" }], titulo: "Obra do ministério", data: { ano: 2020 } } as Referencia,
 ];
 const nada = () => {};
 
@@ -70,6 +71,17 @@ describe("a janelinha da citação com a forma do autor", () => {
     expect(html.match(/<button type="button"[^>]*aria-pressed/g)).toHaveLength(4);
     expect(html).toContain('class="on" aria-pressed="true" data-dica="Nome completo no texto"');
     expect(html).not.toContain("Nome completo do cadastro no texto");
+  });
+
+  // R19c: numa instituição, "autor no texto" e "nome completo" escrevem o mesmo texto; fica um botão só, o primeiro.
+  it("instituição: a forma repetida sai, e a citação que a usava acende a que ficou, sem mudar nada", () => {
+    for (const autor of [undefined, "nome completo", "nome do cadastro"] as const) {
+      const html = janelinha({ tipo: "narrativa", obra: { referencia: "ministerio" }, autor });
+      expect(html.match(/>Ministério da Saúde \(2020\)<\/button>/g)).toHaveLength(1);
+      expect(html.match(/<button type="button"[^>]*aria-pressed/g)).toHaveLength(3);
+      expect(html).toContain('class="on" aria-pressed="true" data-dica="Autor no texto"');
+      expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+    }
   });
 
   it("com várias obras, e na citação de citação, a linha não aparece", () => {

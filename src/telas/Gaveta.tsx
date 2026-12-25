@@ -8,7 +8,7 @@ import ObrasDaGaveta from "./ObrasDaGaveta";
 import type { MarcasDasObras } from "../referencias/marcas";
 import type { DadoQueFalta } from "../referencias/faltam";
 import type { ObraSemCitacao } from "../documento/modelo";
-import { buscarReferencias, contarBlocosDaObra, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, type OrdemDaGaveta } from "../referencias/lista";
+import { buscarReferencias, contarBlocosDaObra, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, NOME_NO_BOTAO_DA_ORDEM, ORDENS_DA_GAVETA, ordenarParaGaveta, type OrdemDaGaveta } from "../referencias/lista";
 import { capituloDoLivro, type Formulario } from "../referencias/formulario";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
@@ -412,6 +412,17 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
   const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca), ordem), [referencias, busca, ordem]);
 
+  // "Selecionar" (R19c): o botão fica ao lado da busca, e o estado aqui; a lista só o obedece.
+  const [selecionando, setSelecionando] = useState(false);
+  // Se a lista tem o que escolher (o filtro "só as que faltam" é dela, e pode deixá-la vazia).
+  const [haObras, setHaObras] = useState(true);
+
+  // Como antes, "Selecionar" acaba quando a lista sai da tela: outra aba, o formulário, a busca sem resultado.
+  const semLista = !!formulario || (!!daBiblioteca && aba === "biblioteca") || listaAberta || vistas.length === 0 || !haObras;
+  useEffect(() => {
+    if (semLista) setSelecionando(false);
+  }, [semLista]);
+
   const buscaDeObra = (
     <BuscaDeObra
       {...paraABusca}
@@ -451,12 +462,17 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       aoMostrarLista={setListaAberta}
       aoFiltrar={setBusca}
       textoInicial={busca}
+      aoLado={
+        aoCitar && vistas.length > 0 && haObras && !listaAberta ? (
+          <BotaoDeIcone nome="Selecionar obras" data-dica="Selecionar" icone="selecionar" ligado={selecionando} onClick={() => setSelecionando((s) => !s)} />
+        ) : null
+      }
     />
   );
   const menuDaOrdem =
     referencias.length > 1 ? (
       <BotaoDeMenu
-        texto={NOME_DA_ORDEM_DA_GAVETA[ordem]}
+        texto={NOME_NO_BOTAO_DA_ORDEM[ordem]}
         nome="Ordem das obras"
         itens={() =>
           ORDENS_DA_GAVETA.map(
@@ -677,6 +693,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                 ]}
               />
             )}
+            {vistas.length > 0 && menuDaOrdem ? <span className="ob-g-ordem">{menuDaOrdem}</span> : null}
           </div>
           {exportando && daBiblioteca ? (
             <JanelaExportarObras grupos={[{ id: "todas", rotulo: "", obras: referencias }]} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} levar={arquivosDeObras.levar} aoFechar={() => setExportando(false)} />
@@ -702,7 +719,9 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           ) : (
             <ObrasDaGaveta
               obras={vistas}
-              ordem={menuDaOrdem}
+              selecionando={selecionando}
+              aoMudarSelecao={setSelecionando}
+              aoSaberSeHaObras={setHaObras}
               anos={anos}
               citacoes={citacoes}
               nosBlocos={nosBlocos}

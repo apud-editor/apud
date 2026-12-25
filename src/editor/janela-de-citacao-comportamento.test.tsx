@@ -45,7 +45,8 @@ describe("a janela da citação refeita (R6i)", () => {
         <JanelaDeCitacao
           estado={estado(citacao, mais)}
           referencias={refs}
-          previa={() => montada}
+          // Cada forma escreve um texto: formas com o mesmo texto viram um botão só (R19c).
+          previa={(c) => (c.tipo === "narrativa" ? { ...montada, pedacos: [{ texto: `Silva (2019) ${c.autor ?? ""}` }] } : montada)}
           aoConfirmar={(c) => (confirmada = c)}
           aoRemover={() => {}}
           aoFechar={() => fechou++}

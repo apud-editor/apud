@@ -161,7 +161,7 @@ describe("a Abertura em cartões", () => {
     await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] }));
     const quebra = bloco("Folha de rosto").parentElement!.querySelector(".ab-pagina-nova")!;
     expect(quebra.className).toContain("fixa");
-    expect(quebra.textContent).toBe("quebra de página");
+    expect(quebra.textContent).toBe("Quebra de página");
     expect(quebra.querySelector("button")).toBeNull();
     expect(quebra.querySelector("svg")).not.toBeNull();
   });

@@ -123,6 +123,13 @@ export const NOME_DA_ORDEM_DA_GAVETA: Record<OrdemDaGaveta, string> = {
   cadastro: "Cadastro (últimas)",
 };
 
+/** No botão da coluna, o nome curto (R19c): o comprido não cabia ao lado de "Nova obra" a 1000 px. O menu diz o inteiro. */
+export const NOME_NO_BOTAO_DA_ORDEM: Record<OrdemDaGaveta, string> = {
+  autor: "Autor (A–Z)",
+  ano: "Mais novas",
+  cadastro: "Cadastro",
+};
+
 export const anoDaObra = (r: Referencia): number | undefined => r.data?.ano ?? (r.dataIncerta?.match(/\d{4}/) ? Number(r.dataIncerta.match(/\d{4}/)![0]) : undefined);
 
 /**

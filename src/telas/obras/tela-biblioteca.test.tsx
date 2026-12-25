@@ -387,9 +387,20 @@ describe("a tela Biblioteca (R6j)", () => {
     expect(div.querySelector('input[aria-label="Buscar obra ou DOI"]')).not.toBeNull();
     expect(rotulado("Filtrar")).not.toBeNull();
     await clicar(rotulado("Mais opções da Biblioteca"));
-    for (const texto of ["Importar…", "Exportar…", "Selecionar", "Cadastro (últimas)"]) expect(linhaDoMenu(texto), texto).toBeTruthy();
+    for (const texto of ["Importar…", "Exportar…", "Selecionar", "Cadastradas por último"]) expect(linhaDoMenu(texto), texto).toBeTruthy();
     await clicar(linhaDoMenu("Exportar…"));
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Exportar");
+  });
+
+  // R19c: enquanto a Biblioteca ainda conta, o filtro "Faltam dados" não diz "0".
+  it("“Faltam dados” só mostra o número quando a conta termina", async () => {
+    let chegar: (t: TrabalhoDaPasta[]) => void = () => {};
+    await desenhar({ lerTrabalhos: () => new Promise<TrabalhoDaPasta[]>((r) => (chegar = r)) });
+    await clicar(rotulado("Filtrar"));
+    expect(linhaDoMenu("Faltam dados")?.textContent).toBe("Faltam dados");
+    await act(async () => chegar(osTrabalhos));
+    await esperar();
+    expect(linhaDoMenu("Faltam dados")?.textContent).toMatch(/^Faltam dados\d+$/);
   });
 
   // R14c (13): a obra salva aparece; a busca que a esconderia se limpa.
