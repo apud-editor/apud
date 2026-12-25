@@ -140,9 +140,9 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | Onde você está: o título na Estrutura, o assunto nas Configurações, a regra no Editor de modelo | Fundo `marcado` (`hover-marcado` com o mouse em cima, R10e), letra em `texto`, peso 600, e um traço de mel encostado na beirada esquerda da gaveta ou da janela: 3 px de largura, 4 px menor que a linha em cima e embaixo, as pontas de dentro arredondadas (2 px) |
 | A aba atual na barra do alto (Trabalhos, Modelos, Biblioteca, Anotações) | Sem fundo, letra em `texto` e peso 600, com o traço de mel de 3 px embaixo, encostado na linha da barra |
 | Item marcado num menu (com o ✓), botão ligado da barra e da tira da direita, selo do modelo, "Neste trabalho" / "Biblioteca", "Ver elementos" ligado | Fundo `marcado`, letra e ícone em `texto` |
-| A citação no texto | **Só a letra** em `citacao` (âmbar no claro, mel no escuro), peso 500, sem fundo. Com o mouse em cima: fundo `citacao-marcada`. Selecionada, com a janelinha aberta: o mesmo fundo e contorno de 1,5 px em `mel`. No texto selecionado e em toda palavra achada pelo Localizar, a letra fica em `texto` (R10f). Aberta, logo depois de citar: fundo `marcado` e contorno de 1 px em `mel` (R14g) |
+| A citação no texto | **Só a letra** em `citacao` (âmbar no claro, mel no escuro), peso 500, sem fundo. Com o mouse em cima, selecionada ou aberta (logo depois de citar): fundo `citacao-marcada`, `canto-4`, **sem contorno**; o fundo passa 2 px de cada lado (R20a). No texto selecionado e em toda palavra achada pelo Localizar, a letra fica em `texto` (R10f) |
 | A citação com aviso e a citação de obra apagada | Fundo `falta-*` (lavanda) ou `hover-perigo`, peso 500 e sem o traço embaixo: sem fundo na citação comum, a que tem problema já se destaca |
-| O número da nota de rodapé e a referência cruzada | Fundo `etiqueta`, letra em `texto` (a referência cruzada em peso 500) |
+| O número da nota de rodapé e a referência cruzada | Fundo `etiqueta`, letra em `texto` (a referência cruzada em peso 500, com o fundo 2 px de cada lado; selecionada, fundo `hover-marcado`, sem contorno) |
 | A caixa "Na norma" ao citar (`.citar-referencia`, `.cj-norma`) | Fundo `hover`, letra em `texto` |
 | O número da obra no cartão da citação numérica | Como a citação no texto: sem fundo, letra em `citacao` |
 | A etiqueta "Editando" do Editor de modelo | Etiqueta neutra (cinza) |
@@ -511,9 +511,19 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 - Selecionado: a moldura de 1 px em `moldura-do-bloco` (`contorno-bloco`), sem halo. À esquerda, a alça de mover e o ⚙.
 - O ⚙ de um bloco diferente do modelo fica em `mudou`, sem fundo e sem ponto.
-- A citação: só a letra em `citacao` (âmbar no claro, mel no escuro), peso 500, `canto-4`, sem fundo. Com o mouse em cima, ganha o fundo `citacao-marcada`; selecionada, esse fundo e um contorno de 1,5 px em `mel`. No texto selecionado e nas palavras achadas pelo Localizar, a letra fica em `texto`.
-- **A citação aberta (R14g):** logo depois de citar, até o espaço, a peça, o que se digita e o ")" se desenham como uma caixa só, com o fundo `marcado` e um contorno de 1 px em `mel`. Embaixo da linha, a dica das teclas (", 15" página, ";" outra obra, "Espaço" termina), sem cobrir o que se escreve; na nota, por cima da janelinha.
+- A citação: só a letra em `citacao` (âmbar no claro, mel no escuro), peso 500, `canto-4`, sem fundo. Com o mouse em cima ou selecionada, o fundo `citacao-marcada`, **sem contorno** (R20a). O fundo passa **2 px** de cada lado, para não encostar na palavra de antes nem no ponto, e nada muda de lugar quando ele aparece. No texto selecionado e nas palavras achadas pelo Localizar, a letra fica em `texto`. A citação com aviso e a de obra apagada também não ganham contorno.
+- **A citação aberta (R14g; R20a):** logo depois de citar, até o espaço, a peça, o que se digita e o ")" se desenham como uma coisa só, com o fundo `citacao-marcada`, sem contorno. Embaixo da linha, a dica das teclas (", 15" página, ";" outra obra, "Espaço" termina), sem cobrir o que se escreve; na nota, por cima da janelinha.
 - **A margem fica vazia enquanto se escreve (R14g):** a alça e o ⚙ só aparecem com o mouse na folha, no bloco dele, com a janelinha do ⚙ aberta, ao arrastar ou com o foco do teclado neles.
+- **A moldura também sai ao escrever (R20a):** digitar, apagar, colar ou apertar Enter tira a moldura, a alça e o ⚙; só o mouse que anda sobre a área do texto os traz de volta (as setas e a pausa, não). Saem e voltam em 0,16 s; com o movimento reduzido, de uma vez. Ficam sempre à vista com "Ver elementos", com mais de um bloco selecionado e com a janelinha do ⚙ aberta. O cartão da figura e o da tabela não mudam.
+- **O tipo e a contagem de palavras do bloco (R20a):** a etiqueta da margem e o número de palavras só aparecem com "Ver elementos".
+- **A dica do parágrafo vazio do cursor (R20a):**
+
+  | Onde está | O que diz |
+  | --- | --- |
+  | Logo depois de um título (ou do divisor de um apêndice ou anexo) | "Escreva aqui. Digite / para escolher o tipo de bloco e @ para citar." |
+  | Num trabalho sem nada escrito | O mesmo convite |
+  | Depois de outra linha vazia | "Linha vazia não sai no PDF. Para espaço: Ctrl+Shift+Enter" |
+  | Nos outros lugares | Nada |
 - **O "+" da margem (R14g):** um círculo de 24 px, `superficie` com contorno `linha` e o ícone `novo` de 18 px, no lugar do ⚙ e no meio do vão entre dois blocos, com o mouse na margem a até 16 px dali; entra em 0,12 s. Com o mouse nele: fundo `texto`, "+" em `superficie`, e uma linha de `mel` de 3 px na coluna, onde o parágrafo entra. Os blocos de baixo abrem espaço em 0,2 s (nada desliza com o movimento reduzido).
 - **O número das figuras, tabelas e quadros** (R18c) vem antes do título, na mesma linha, em `texto-2` e peso 400, posto pelo programa: não se seleciona nem se apaga, e não entra na cópia, na contagem nem no Localizar. Palavra, número e separador são os do PDF; se o modelo põe o título na linha de baixo, fica sem traço. Com o título vazio, a dica é "Título".
 - O número da nota de rodapé e a referência cruzada: fundo `etiqueta`, letra em `texto` (no texto, o âmbar (mel no escuro) quer dizer só "citação").

@@ -27,6 +27,8 @@ export type ItemDoMenu =
       atalho?: string;
       /** Uma linha embaixo do nome, em `texto-2` (o título da obra na lista do "@"; R6i). A linha passa a ter duas linhas de altura. */
       detalhe?: string;
+      /** O nome comprido, que termina em "…", aparece inteiro na dica; o que coube não ganha dica (R20a: a lista dos modelos). */
+      dicaSeCortado?: boolean;
       /** A parte do nome em negrito, antes do `rotulo` ("Silva" em "Silva (2019)"; R6i). */
       forte?: string;
       /** Um ícone pequeno à direita, em `texto-2` (a estante: a obra é da biblioteca; R6i). Com `marcaDica`, o que ele quer dizer. */
@@ -443,7 +445,9 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
             ) : null}
           </span>
         ) : (
-          <span className="ap-menu__rotulo">{it.rotulo}</span>
+          <span className="ap-menu__rotulo" data-dica={it.dicaSeCortado ? it.rotulo : undefined}>
+            {it.rotulo}
+          </span>
         )}
         {it.selo ? <Etiqueta tom="cinza">{it.selo}</Etiqueta> : null}
         {it.marca ? (

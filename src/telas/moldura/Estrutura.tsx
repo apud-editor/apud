@@ -2,7 +2,8 @@
 // O título da seção onde está o cursor fica marcado (fundo `marcado`, letra em `destaque`). É uma parada só do Tab; dentro
 // dela andam ↑ e ↓, e Enter leva o cursor ao título. O cabeçalho tem o ✕, que a esconde (o mesmo que Alt+E).
 
-import { useRef, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { Selection } from "@tiptap/pm/state";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { avisosDosTitulos, estrutura } from "../../documento/estrutura";
 import { comportamentoDaRolagem } from "../../tema/movimento";
@@ -37,9 +38,11 @@ interface Props {
   aoEsconder: () => void;
   /** Por cima do texto (na janela estreita, com uma coluna aberta): escolher um título a fecha. */
   aoEscolher?: () => void;
+  /** Ir a um bloco sem texto próprio (a lista de referências) não move o cursor: a tela fica sabendo por aqui (a Prévia). */
+  aoIrAoBloco?: (indice: number) => void;
 }
 
-export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder, aoEscolher }: Props) {
+export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder, aoEscolher, aoIrAoBloco }: Props) {
   useSyncExternalStore(doTrabalho.ouvir, () => doTrabalho.modelo);
   // A Estrutura é uma parada só do Tab, com o ✕ dentro dela; o Tab entra pelo primeiro título (↑ chega ao ✕).
   const raiz = useRef<HTMLElement>(null);
@@ -57,11 +60,16 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
     },
     () => aparencia.rotuloDasReferencias,
   );
-  const cursor = useEditorState({ editor, selector: ({ editor: e }) => (e ? e.state.selection.$from.index(0) : null) }) ?? null;
-  const atual = tituloDoCursor(
-    titulos.map((t) => t.indice),
-    cursor,
-  );
+  const lugar = useEditorState({ editor, selector: ({ editor: e }) => (e ? { bloco: e.state.selection.$from.index(0), selecao: e.state.selection } : null) }) ?? null;
+  // R20a: o que foi clicado e não recebe o cursor fica marcado até o cursor andar.
+  const [clicado, setClicado] = useState<{ indice: number; selecao: unknown } | null>(null);
+  const atual =
+    clicado && clicado.selecao === editor?.state.selection
+      ? clicado.indice
+      : tituloDoCursor(
+          titulos.map((t) => t.indice),
+          lugar?.bloco ?? null,
+        );
 
   const irPara = (indice: number) => {
     if (!editor) return;
@@ -76,7 +84,22 @@ export default function Estrutura({ blocos, editor, aparencia, titulos: doTrabal
     const alinhar = alinhamentoAoIrAoBloco(dom?.getBoundingClientRect?.().height ?? 0, editor.view.dom.closest(".folha")?.getBoundingClientRect?.().height ?? Infinity);
     // R14b: o cursor vai para o título sem rolar (o rolar dele, que vai só o mínimo, interrompia o rolar suave no meio do
     // caminho); quem rola é só a linha de baixo.
-    editor.chain().focus(undefined, { scrollIntoView: false }).setTextSelection(pos + 1).run();
+    const no = doc.child(indice);
+    if (no.isAtom) {
+      // R20a: a lista de referências e o índice não têm texto onde pôr o cursor (ele caía no bloco de baixo, e a Estrutura
+      // marcava o item seguinte). E selecionar o bloco inteiro faria a próxima tecla apagá-lo: o cursor fica onde está.
+      setClicado({ indice, selecao: editor.state.selection });
+      aoIrAoBloco?.(indice);
+    } else {
+      let onde = pos + 1;
+      // O glossário: o cursor vai para o primeiro termo dele.
+      if (no.isTextblock === false) {
+        const dentro = Selection.findFrom(doc.resolve(onde), 1, true);
+        if (dentro && dentro.from < pos + no.nodeSize) onde = dentro.from;
+      }
+      setClicado(null);
+      editor.chain().focus(undefined, { scrollIntoView: false }).setTextSelection(onde).run();
+    }
     dom?.scrollIntoView?.({ behavior: comportamentoDaRolagem(), block: alinhar });
     aoEscolher?.();
   };

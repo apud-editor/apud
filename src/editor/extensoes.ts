@@ -1,6 +1,7 @@
 // As peças do editor: o que ele aceita (títulos, parágrafos, listas, negrito,
 // itálico, sublinhado, sobrescrito) e o que ele recusa de propósito.
 
+import { CLASSE_DO_SINAL_SEM_BUSCA } from "./sinal-da-busca";
 import { moverSelecao } from "./mover";
 import { pedacosNoDom } from "./previa-da-citacao";
 import { Extension, Mark, Node, type Editor, type Range } from "@tiptap/core";
@@ -62,7 +63,7 @@ import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { nosDaEpigrafe } from "./epigrafe";
 import { DestaqueNaTabela } from "./destaque-na-tabela";
 import { EntrarNasReferencias } from "./entrar-nas-referencias";
-import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
+import { DICA_DO_CONVITE, dicaDoParagrafoVazio, EspacoEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
@@ -308,6 +309,7 @@ function barraDeBlocos(controle: ControleDaBarra) {
     addProseMirrorPlugins() {
       return [
         Suggestion<TipoDeBloco, TipoDeBloco>({
+          decorationEmptyClass: CLASSE_DO_SINAL_SEM_BUSCA,
           editor: this.editor,
           pluginKey: new PluginKey("barraDeBlocos"),
           char: "/",
@@ -1024,7 +1026,7 @@ export function extensoesDoApud(
           case NO_DA_DEFINICAO:
             return "Definição (Enter começa outro termo)";
           default:
-            return linhaVaziaEntreBlocos(editor.state.doc, pos) ? DICA_DA_LINHA_VAZIA : "Escreva aqui. Digite / para escolher o tipo de bloco e @ para citar.";
+            return node.type.name === "paragraph" ? dicaDoParagrafoVazio(editor.state.doc, pos) : DICA_DO_CONVITE;
         }
       },
     }),

@@ -403,6 +403,12 @@ export default function Editor({
   // Criar ou abrir um trabalho: o botão que tinha o foco (no assistente ou no Painel) some, e o foco cairia no fundo da
   // página. O cursor vai para o começo do texto, uma vez, quando o editor fica pronto (M-3). O Apud não guarda o lugar
   // onde a pessoa parou; se guardar um dia, é aqui que ele entra no lugar do "start".
+  // R20a: o lugar do cursor é dito também ao abrir (e não só quando a seleção muda): a Prévia aberta antes do primeiro clique
+  // abre na folha dele, e não na capa.
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) aoMoverCursorRef.current?.(editor.state.selection.$head.index(0));
+  }, [editor]);
+
   const focouAoAbrir = useRef(false);
   // W40: o aviso do canto de baixo não cobre a linha do cursor. Ao aparecer sobre ela, o texto rola o que falta; enquanto
   // ele está à mostra, a escrita não desce para baixo dele (a margem de baixo da rolagem).
@@ -1141,6 +1147,7 @@ export default function Editor({
                 titulos={titulos}
                 aoEsconder={porCima ? fecharEstruturaPorCima : alternarEstrutura}
                 {...(porCima ? { aoEscolher: fecharEstruturaPorCima } : {})}
+                aoIrAoBloco={(indice) => aoMoverCursorRef.current?.(indice)}
               />
             )
           ) : null}

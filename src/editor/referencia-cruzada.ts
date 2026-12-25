@@ -15,6 +15,7 @@
 // A parte daqui é a lógica (funções puras sobre o estado do ProseMirror e o
 // controle da lista), testada sem navegador. A tela da lista está em Editor.tsx.
 
+import { CLASSE_DO_SINAL_SEM_BUSCA } from "./sinal-da-busca";
 import { Extension, type Editor, type Range } from "@tiptap/core";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import type { Node as NoPM } from "@tiptap/pm/model";
@@ -287,6 +288,7 @@ export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, t
     addProseMirrorPlugins() {
       return [
         Suggestion<AlvoDaReferencia, AlvoDaReferencia>({
+          decorationEmptyClass: CLASSE_DO_SINAL_SEM_BUSCA,
           editor: this.editor,
           pluginKey: CHAVE_DO_SINAL,
           char: SINAL_DA_REFERENCIA,

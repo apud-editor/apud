@@ -42,13 +42,22 @@
 .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
   box-shadow: var(--contorno-bloco);
 }
+/* R20a: ao escrever, a moldura sai; o mouse que anda a traz de volta (Ajustes.tsx põe `data-moldura` na folha: "fora" ou,
+   por um instante, "volta"). Só a cor muda: o bloco não muda de altura. A transição vale só nesses dois estados, para a
+   moldura que anda de um bloco a outro continuar como antes. */
+.folha[data-moldura="fora"] .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
+  box-shadow: 0 0 0 1px transparent;
+}
+:where(html:not([data-movimento="reduzido"])) .folha[data-moldura] .texto > * {
+  transition: box-shadow 0.16s var(--curva);
+}
 .texto > .bloco-arrastado {
   opacity: 0.28;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* A etiqueta do tipo, na margem: só texto, à direita da margem e a 66 px do texto (o espaço da alça e do ⚙: a etiqueta termina 62 px antes da caixa do bloco, que tem 8 px de folga). Aparece no
-   bloco sob o mouse, no do cursor, ou em todos com "Ver elementos". A segunda linha, o que está diferente do modelo
+/* A etiqueta do tipo, na margem: só texto, à direita da margem e a 66 px do texto (o espaço da alça e do ⚙: a etiqueta termina 62 px antes da caixa do bloco, que tem 8 px de folga). Aparece em
+   todos os blocos com "Ver elementos", e só com ele (R20a). A segunda linha, o que está diferente do modelo
    ("na APA: 2"), vem do atributo data-diferente (fora-da-norma.ts). */
 
 .texto > *::after {
@@ -69,9 +78,8 @@
   color: var(--texto-2);
   pointer-events: none;
 }
-.texto > .bloco-sobre::after,
-.texto.ver-elementos > *::after,
-.texto.ProseMirror-focused > .bloco-selecionado::after {
+/* R20a: só com "Ver elementos". O `content` fica sempre: é a legenda que o leitor de tela ouve. */
+.texto.ver-elementos > *::after {
   opacity: 1;
 }
 /* Com uma segunda linha (o que está diferente do modelo), ela vem na mesma etiqueta. */
@@ -120,8 +128,8 @@
   --etiqueta-do-bloco: "Quadro";
 }
 
-/* O número de palavras, só no bloco selecionado, em cima à direita, na moldura dele. */
-.texto.ProseMirror-focused > .bloco-selecionado[data-palavras]::before {
+/* O número de palavras, só no bloco selecionado e com "Ver elementos" (R20a), em cima à direita, na moldura dele. */
+.texto.ver-elementos.ProseMirror-focused > .bloco-selecionado[data-palavras]::before {
   content: attr(data-palavras);
   position: absolute;
   top: calc(var(--esp-2) * -1);
@@ -179,6 +187,10 @@
 .engrenagem[data-escondida]:not(:focus) {
   opacity: 0;
   pointer-events: none;
+}
+/* R20a: somem e voltam suavemente, como a moldura. */
+:where(html:not([data-movimento="reduzido"])) :is(.alca, .engrenagem) {
+  transition: opacity 0.16s var(--curva);
 }
 .alca:hover,
 .engrenagem:hover {
@@ -523,11 +535,12 @@ body.arrastando-bloco * {
    (âmbar no claro, mel no escuro; peso 500), sem fundo; o fundo `citacao-marcada` só aparece com o mouse em cima ou com ela selecionada. A
    referência cruzada e o número da nota ficam no fundo neutro `etiqueta`, com a letra em tinta.
    M-28: o fundo não ocupa lugar no texto (a margem lateral compensa o respiro de dentro), por isso nada muda de lugar quando
-   ele aparece, e o ponto final encosta no parêntese. Selecionada (com a janelinha aberta), ganha o contorno de 1,5 px em mel. */
+   ele aparece. R20a: o fundo passa 2 px de cada lado (não encosta na palavra de antes nem no ponto), e não há contorno: a
+   selecionada e a aberta são como a do mouse em cima. */
 
 :is(.texto, .campo-da-nota) :is(.citacao, .referencia-cruzada) {
-  margin-inline: calc(var(--esp-4) * -1);
-  padding: 0 var(--esp-4);
+  margin-inline: calc(var(--esp-2) * -1);
+  padding: 0 var(--esp-2);
   border-radius: var(--canto-4);
   background: none;
   color: var(--citacao);
@@ -573,12 +586,11 @@ body.arrastando-bloco * {
 }
 :is(.texto, .campo-da-nota) .citacao.ProseMirror-selectednode {
   background: var(--citacao-marcada);
-  outline: 1.5px solid var(--mel);
-  outline-offset: 0;
+  outline: none;
 }
 :is(.texto, .campo-da-nota) .referencia-cruzada.ProseMirror-selectednode {
-  outline: 1.5px solid var(--texto);
-  outline-offset: 0;
+  background: var(--hover-marcado);
+  outline: none;
 }
 :is(.texto, .campo-da-nota) .citacao.aviso.ProseMirror-selectednode {
   background: var(--falta-fundo);
@@ -594,35 +606,24 @@ body.arrastando-bloco * {
 }
 
 /* A citação aberta (R14g): a peça, o que se digita e o ")" são três pedaços que se desenham como um só, com o fundo
-   `marcado` e um contorno de 1 px em mel. O contorno é uma sombra para dentro: nada muda de lugar ao abrir e fechar. */
+   `citacao-marcada` e sem contorno (R20a). */
 :is(.texto, .campo-da-nota) .citacao.citacao-aberta,
 :is(.texto, .campo-da-nota) .citacao.citacao-aberta:hover,
 :is(.texto, .campo-da-nota) :is(.citacao-aberta__digitado, .citacao-aberta__fim) {
-  background: var(--marcado);
+  background: var(--citacao-marcada);
   color: var(--citacao);
   font-weight: 500;
-  box-shadow:
-    inset 0 1px 0 var(--mel),
-    inset 0 -1px 0 var(--mel);
 }
 :is(.texto, .campo-da-nota) .citacao.citacao-aberta,
 :is(.texto, .campo-da-nota) .citacao.citacao-aberta:hover {
   margin-right: 0;
   padding-right: 0;
   border-radius: var(--canto-4) 0 0 var(--canto-4);
-  box-shadow:
-    inset 1px 0 0 var(--mel),
-    inset 0 1px 0 var(--mel),
-    inset 0 -1px 0 var(--mel);
 }
 :is(.texto, .campo-da-nota) .citacao-aberta__fim {
-  margin-right: calc(var(--esp-4) * -1);
-  padding-right: var(--esp-4);
+  margin-right: calc(var(--esp-2) * -1);
+  padding-right: var(--esp-2);
   border-radius: 0 var(--canto-4) var(--canto-4) 0;
-  box-shadow:
-    inset -1px 0 0 var(--mel),
-    inset 0 1px 0 var(--mel),
-    inset 0 -1px 0 var(--mel);
 }
 /* O ";" digitado e a busca da outra obra: o espaço entre os dois é só desenho. */
 :is(.texto, .campo-da-nota) .citacao-aberta__sinal {
