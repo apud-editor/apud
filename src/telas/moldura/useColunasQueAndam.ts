@@ -128,7 +128,7 @@ export class ColunasQueAndam {
     if (Math.abs(anda) > 0.5 || Math.abs(borda) > 0.5) {
       if (sobra > 0) this.escrever(folha, "margin-left", `${-sobra}px`);
       if (Math.abs(borda) > 0.5) this.andar(folha, borda, 0);
-      for (const filho of folha.children) this.deslocar(filho as HTMLElement, anda - borda + sobra, sobra);
+      for (const filho of Array.from(folha.children)) this.deslocar(filho as HTMLElement, anda - borda + sobra, sobra);
     }
     const lugarDoLocalizar = raiz.querySelector<HTMLElement>(":scope > .localizar-lugar");
     if (lugarDoLocalizar && antes.folha !== agora.folha) this.andar(lugarDoLocalizar, antes.folha - agora.folha, 0);
