@@ -117,10 +117,9 @@ describe("nada de antes da reforma em src/ inteiro (R6n-1)", () => {
     }
   });
 
-  it("o crédito do citeproc-js fica no pé do conteúdo das três abas (Painel), e não em cada aba", () => {
-    const painel = texto("src/telas/Painel.tsx");
-    expect(painel.match(/<CreditoDoCiteproc /g)).toHaveLength(1);
-    for (const aba of ["<TelaModelos", "<TelaBiblioteca", "<TelaTrabalhos"]) expect(painel.indexOf("<CreditoDoCiteproc")).toBeGreaterThan(painel.indexOf(aba));
+  it("o crédito do citeproc-js fica na tela de abertura, que o App mostra uma vez, e em nenhuma tela de dentro", () => {
+    expect(texto("src/App.tsx").match(/<TelaDeAbertura /g)).toHaveLength(1);
+    expect(codigos.filter((a) => /<TelaDeAbertura /.test(texto(a)))).toEqual(["src/App.tsx"]);
   });
 
   it("a JanelaDoNome antiga não mora mais em JanelasDosModelos, e nenhuma faixa-erro/faixa-ok sobrou no código", () => {

@@ -28,6 +28,7 @@ Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235f
 - **O mouse em cima do símbolo, "o favo vira página":** o pingo se recolhe, as linhas viram um parágrafo e a bolinha vai para o fim da última. Na volta, a bolinha chega antes, e o mel corre pela linha e pinga por último.
 - **As três esperas,** cada uma no seu lugar:
   - **a página que se escreve e vira colmeia** (`Escrevendo`): só onde o programa monta páginas, a primeira montagem da Prévia e o exportar. No fim, o mel chega pela linha e pinga;
+  - **a abertura do logo** (`LogoSeAbrindo`): só na tela de abertura do programa (25/12/2026, escolha do Francisco). As linhas se escrevem, o mel chega, a gota cai e vira a abelha, e as letras do nome sobem uma a uma;
   - **o mel pingando** (`MelPingando`, uma volta a cada 2 s): as outras esperas com espaço, a troca da pasta dos trabalhos e as duas janelas de Importar obras. O pingo solta a gota, que cai e vira a bolinha;
   - **as palavrinhas e a abelha** (`AbelhaDaEspera`): todas as outras, sempre antes do texto.
 - **O vazio:** a colmeia apagada, com o lugar da bolinha em pontilhado, e a abelha longe. Parado.

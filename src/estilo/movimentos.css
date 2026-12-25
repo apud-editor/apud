@@ -13,6 +13,17 @@ html[data-transicao] .jn-controles {
   view-transition-name: controles-da-janela;
 }
 
+/* A tela de abertura não se mexe quando o trabalho de um duplo clique abre por baixo dela. */
+html[data-transicao] .sb-abertura {
+  view-transition-name: tela-de-abertura;
+}
+html[data-transicao]::view-transition-old(tela-de-abertura) {
+  display: none;
+}
+html[data-transicao]::view-transition-new(tela-de-abertura) {
+  animation: none;
+}
+
 /* Abrir um trabalho e voltar: a tela antiga some em 0,13 s e a nova aparece subindo 10 px, em 0,26 s. */
 html[data-transicao="tela"]::view-transition-old(root) {
   animation: troca-sumir 0.13s ease both;
@@ -21,7 +32,7 @@ html[data-transicao="tela"]::view-transition-new(root) {
   animation: troca-subir 0.26s var(--curva) both;
 }
 
-/* Entre as abas: a barra do alto e o pé ficam parados (cada um com o seu nome), o traço de mel desliza até a aba nova e o
+/* Entre as abas: a barra do alto fica parada (com o nome dela), o traço de mel desliza até a aba nova e o
    conteúdo troca. */
 html[data-transicao="aba"] .tt-barra {
   view-transition-name: barra-do-alto;
@@ -29,20 +40,15 @@ html[data-transicao="aba"] .tt-barra {
 html[data-transicao="aba"] .tt-barra__traco {
   view-transition-name: traco-da-aba;
 }
-html[data-transicao="aba"] .tt-pe {
-  view-transition-name: pe-da-tela;
-}
 html[data-transicao="aba"] .tt-conteudo {
   view-transition-name: conteudo-da-aba;
 }
 html[data-transicao="aba"]::view-transition-old(root),
-html[data-transicao="aba"]::view-transition-old(barra-do-alto),
-html[data-transicao="aba"]::view-transition-old(pe-da-tela) {
+html[data-transicao="aba"]::view-transition-old(barra-do-alto) {
   display: none;
 }
 html[data-transicao="aba"]::view-transition-new(root),
-html[data-transicao="aba"]::view-transition-new(barra-do-alto),
-html[data-transicao="aba"]::view-transition-new(pe-da-tela) {
+html[data-transicao="aba"]::view-transition-new(barra-do-alto) {
   animation: none;
 }
 html[data-transicao="aba"]::view-transition-group(traco-da-aba) {

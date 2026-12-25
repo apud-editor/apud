@@ -98,7 +98,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
      - é o mesmo motor do Zotero e do Mendeley, então os cerca de 10 mil estilos de revistas e universidades saem como saem lá;
      - na prova, foi muito mais correto que o hayagriva com estilos reais.
    - **O que a CPAL pede:**
-     - **um crédito na tela, toda vez que o Apud abre, em lugar visível** (a tela de início): "(c) Frank Bennett · citeproc-js implements the Citation Style Language · citationstyles.org";
+     - **um crédito na tela, toda vez que o Apud abre, em lugar visível** (a tela de início; desde 25/12/2026, a tela de abertura): "(c) Frank Bennett · citeproc-js implements the Citation Style Language · citationstyles.org";
      - **o código do citeproc-js disponível com a licença dele**: sem modificação, basta apontar para o repositório público;
      - **na nuvem, vale o mesmo.**
 
@@ -1326,6 +1326,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | R19a, a base: **feita em 25/12/2026** (`documentos/estado/R19a.md`) | O que aparece em todas as telas: barra de rolagem fina, campos da barra sem caixa, o toque, a mesma margem nas quatro abas, o selo e a Estrutura, a dica da tira à esquerda e a frase das confirmações no miolo. Nenhum formato muda | Sonnet | |
         | R19b, Trabalhos, Configurações e Editor de modelo: **feita em 25/12/2026** (`documentos/estado/R19b.md`) | Inclui as listas das Configurações e do Editor de modelo | Sonnet | R19a |
         | R19c, as outras telas e os defeitos pequenos: **feita em 25/12/2026** (`documentos/estado/R19c.md`) | A coluna Referências com uma linha a menos, o ponto de "faltam dados", a quebra da Abertura, "Usado em" com ligações, as licenças no Sobre, duas janelinhas e três defeitos (a opção repetida na citação, a dica do bloco vazio, o "Faltam dados 0"). Nenhum formato muda. Com ela e a R19b, a etapa 19 está feita | Sonnet | R19a |
+        | A tela de abertura: **feita em 25/12/2026** (`documentos/estado/tela-de-abertura.md`) | A barra de baixo da tela de início saiu; o crédito do citeproc-js aparece numa tela de abertura de 3 s, com a "Abertura do logo" do kit. Nenhum formato muda | Opus | Sobre o `main` com a R19c |
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

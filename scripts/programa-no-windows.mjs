@@ -48,6 +48,9 @@ export async function entrar(filtro) {
   return Object.assign(rodar, { mandar });
 }
 
+/** Espera a tela de abertura sair: enquanto ela está ali, os cliques não chegam à tela de baixo. */
+export const depoisDaAbertura = (pagina) => ate("a tela de abertura sair", () => pagina(`!!document.querySelector("#root button") && !document.querySelector(".sb-abertura")`));
+
 /** Abre o programa de um jeito que `entrar` consegue ver. `acabar` o fecha à força e desfaz o que ficou no registro. */
 export function abrirOPrograma(exe) {
   // Num computador em que tudo roda como administrador, como o do GitHub, o WebView2 só aceita isto pelo registro.

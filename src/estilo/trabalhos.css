@@ -132,8 +132,6 @@
   }
 }
 
-/* O crédito do citeproc-js (a licença pede que apareça), preso ao pé da tela, é de sobre.css. */
-
 /* O vazio: dentro de uma seção (a pasta vazia), com folga em cima e embaixo; sem trabalho nenhum, no meio da tela. */
 .tt-secao > .ap-vazio {
   padding: 48px 0;
@@ -746,8 +744,7 @@ body.arrastando-trabalho * {
 .tt-selecionar {
   position: fixed;
   left: 50%;
-  /* Acima do pé com o crédito (33 px, sobre.css; R8f), com a mesma folga de antes. */
-  bottom: calc(33px + var(--esp-16));
+  bottom: var(--esp-16);
   z-index: 6;
   transform: translateX(-50%);
   box-sizing: border-box;

@@ -1,13 +1,12 @@
-// O crédito do citeproc-js na tela de início e a janela "Sobre o Apud" (parte 5a).
+// O crédito do citeproc-js e a janela "Sobre o Apud" (parte 5a).
 //
 // O citeproc-js (o processador de CSL do Zotero, que monta a lista de
 // referências) entra no Apud pela licença CPAL-1.0, escolhida pelo Francisco em
 // 30/11/2026 (decisão 9). A CPAL pede, toda vez que o programa abre, o crédito
 // do autor original em lugar visível, nunca menos visível que outros créditos:
-// a linha fica no pé das três abas da tela de início (Trabalhos, Modelos e
-// Biblioteca; a primeira que o Apud mostra é a dos Trabalhos): no pé do que
-// rola, descendo junto quando a lista é longa (R6m-2). A janela "Sobre" diz onde
-// está o código do citeproc-js e traz a licença.
+// ele fica na tela de abertura (TelaDeAbertura.tsx; 25/12/2026). A janela "Sobre"
+// diz onde está o código do citeproc-js e traz a licença; abre pelas Preferências
+// e pelo menu Ajuda.
 //
 // Os endereços abrem o navegador (17b): no programa, pelo plugin "opener" do
 // Tauri; na prévia do navegador, numa aba nova.
@@ -100,18 +99,6 @@ export function Endereco({ url, curto = false }: { url: string; curto?: boolean 
     >
       {curto ? enderecoCurto(url) : url}
     </a>
-  );
-}
-
-/** A linha do crédito no pé da tela de início (nas três abas), com a entrada para a janela "Sobre". */
-export function CreditoDoCiteproc({ aoAbrirSobre }: { aoAbrirSobre: () => void }) {
-  return (
-    <p className="sb-credito">
-      <span>Referências: {CREDITO_DO_CITEPROC}</span>
-      <Botao variante="quieto" altura={24} onClick={aoAbrirSobre}>
-        Sobre o Apud Editor
-      </Botao>
-    </p>
   );
 }
 

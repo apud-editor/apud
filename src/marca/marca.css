@@ -82,3 +82,21 @@
     transform: scale(1);
   }
 }
+
+/* O logo que se abre na tela de abertura (`LogoSeAbrindo`): o movimento é feito por código (`abrirOLogo`, Marca.tsx). */
+.mk-abrindo {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.mk-abre-linha {
+  fill: var(--mel);
+}
+.mk-abre-abelha {
+  fill: var(--logo);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mk-abre-letra {
+  fill: var(--logo);
+}
