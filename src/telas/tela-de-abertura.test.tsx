@@ -4,8 +4,11 @@
 import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LOGO_HORIZONTAL } from "../marca/desenho";
+import { LINHAS_DO_FAVO } from "../marca/desenho";
+import { abrirOLogo, LETRAS_SEPARADAS, Logo } from "../marca/Marca";
+import { melEntrando } from "../marca/mel";
 import { CREDITO_DO_CITEPROC } from "./Sobre";
 import { SAIDA_DA_ABERTURA, TelaDeAbertura, TEMPO_DA_ABERTURA } from "./TelaDeAbertura";
 
@@ -55,14 +58,70 @@ describe("a tela de abertura", () => {
     expect(tela()).toBeNull();
   });
 
-  it("o favo fica no mesmo lugar e tamanho do logo parado", () => {
+  it("o logo da abertura acaba igual ao logo parado", () => {
     act(() => raiz.render(<TelaDeAbertura aVista />));
-    const px = 64 / LOGO_HORIZONTAL.caixa.altura;
-    const favo = div.querySelector<HTMLElement>(".mk-abrindo__favo")!;
-    // translate(-200.0 -870.6) scale(1.2008), com a caixa do favo em (166, 179) e 666 de altura.
-    expect(parseFloat(favo.style.left)).toBeCloseTo((-200 + 166 * 1.2008) * px, 2);
-    expect(parseFloat(favo.style.top)).toBeCloseTo((-870.6 + 179 * 1.2008 + 723) * px, 2);
-    expect(parseFloat(favo.querySelector("svg")!.style.height)).toBeCloseTo(666 * 1.2008 * px, 2);
+    const pecas = (d: ParentNode) => Array.from(d.querySelectorAll("path, circle"));
+    const contornos = (d: ParentNode) => pecas(d).map((p) => p.getAttribute("d")).join("");
+    const abrindo = div.querySelector<SVGElement>(".mk-abrindo")!;
+    const parado = document.createElement("div");
+    parado.innerHTML = renderToStaticMarkup(<Logo altura={64} />);
+    const logo = parado.querySelector<SVGElement>("svg")!;
+    expect(contornos(abrindo)).toBe(contornos(logo));
+    expect(LETRAS_SEPARADAS.map((l) => l.split("M").length - 1)).toEqual([2, 2, 1, 2]);
+    expect(abrindo.getAttribute("viewBox")).toBe(logo.getAttribute("viewBox"));
+    expect(parseFloat(abrindo.style.width)).toBeCloseTo(parseFloat(logo.style.width), 3);
+    const lugares = (d: ParentNode) => Array.from(d.querySelectorAll("[transform]")).map((g) => g.getAttribute("transform"));
+    expect(lugares(abrindo)).toEqual(lugares(logo));
+    // As classes são só dela: com um nome de outra peça da marca, o favo herdaria a cor da outra (o apagado das telas vazias).
+    const outras = readFileSync("src/marca/abelha.css", "utf8");
+    pecas(abrindo).forEach((p) => expect(outras).not.toMatch(new RegExp(`\\.${p.getAttribute("class")}\\b`)));
+  });
+
+  it("a abertura é a do sistema de design: linhas, mel, gota e letras, nos tempos do kit, e cabe no tempo da tela", () => {
+    const feitas: { peca: string; quadros: Keyframe[]; opcoes: KeyframeAnimationOptions; cancel: () => void }[] = [];
+    const quantas: Record<string, number> = { ".mk-abre-linha": 4, ".mk-abre-abelha": 1, ".mk-abre-letra": 4 };
+    const parar = abrirOLogo({
+      querySelectorAll: (seletor) =>
+        Array.from({ length: quantas[seletor] }, (_, i) => ({
+          animate: (quadros: Keyframe[], opcoes: KeyframeAnimationOptions) => {
+            const a = { peca: `${seletor} ${i}`, quadros, opcoes, cancel: vi.fn() };
+            feitas.push(a);
+            return a as unknown as Animation;
+          },
+        })),
+    });
+    const de = (peca: string) => feitas.filter((a) => a.peca.startsWith(peca));
+    const tempos = (peca: string) => de(peca).map((a) => [a.opcoes.delay ?? 0, a.opcoes.duration]);
+    expect(tempos(".mk-abre-linha")).toEqual([[0, 440], [110, 440], [220, 440], [330, 440], [264, 968]]);
+    expect(tempos(".mk-abre-abelha")).toEqual([[0, 1188], [1188, 792], [1188, 792]]);
+    expect(tempos(".mk-abre-letra")).toEqual([[1254, 484], [1331, 484], [1408, 484], [1485, 484]]);
+    // O mel é o que entra da esquerda para a direita, e acaba no desenho parado.
+    const mel = de(".mk-abre-linha 1")[1].quadros as unknown as { d: string }[];
+    expect(mel[0].d).toBe(`path("${melEntrando(0)}")`);
+    expect(mel[mel.length - 1].d).toBe(`path("${LINHAS_DO_FAVO[1]}")`);
+    expect(de(".mk-abre-abelha")[1].quadros.at(-1)).toEqual({ translate: "0px 0.00px", scale: "1.0000 1.0000" });
+    const fim = Math.max(...feitas.map((a) => Number(a.opcoes.delay ?? 0) + Number(a.opcoes.duration)));
+    expect(fim).toBe(1980);
+    expect(fim).toBeLessThan(TEMPO_DA_ABERTURA);
+    parar();
+    feitas.forEach((a) => expect(a.cancel).toHaveBeenCalled());
+  });
+
+  it("com o movimento reduzido, o logo nasce pronto", () => {
+    const animate = vi.fn(() => ({ cancel: () => {} }));
+    const antes = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
+    Object.defineProperty(Element.prototype, "animate", { configurable: true, value: animate });
+    try {
+      document.documentElement.setAttribute("data-movimento", "reduzido");
+      act(() => raiz.render(<TelaDeAbertura key="a" aVista />));
+      expect(animate).not.toHaveBeenCalled();
+      document.documentElement.removeAttribute("data-movimento");
+      act(() => raiz.render(<TelaDeAbertura key="b" aVista />));
+      expect(animate).toHaveBeenCalledTimes(12);
+    } finally {
+      if (antes) Object.defineProperty(Element.prototype, "animate", antes);
+      else delete (Element.prototype as { animate?: unknown }).animate;
+    }
   });
 
   it("cobre a tela na camada dos botões da janela, que vêm depois e continuam por cima", () => {

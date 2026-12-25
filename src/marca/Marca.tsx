@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { semMovimento } from "../tema/movimento";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DE_EDITOR, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL, PE_DE_EDITOR, SEGUNDA_LINHA_SEM_PINGO } from "./desenho";
@@ -385,40 +385,87 @@ export function Escrevendo({ altura, pronto = false, aoTerminar, curto = false }
   );
 }
 
-/** Quando a página do logo da abertura começa a virar colmeia, em ms: antes disso, a abelha escreve no passo de sempre. */
-export const ESCRITA_DA_ABERTURA = 500;
-
 /**
- * O logo que se monta ao abrir o programa (25/12/2026, pedido do Francisco): a abelha escreve a página, ela vira colmeia, o
- * mel pinga (`Escrevendo`), e o nome aparece da esquerda para a direita. O último quadro é o do `Logo` parado, que é o que vê,
- * desde o começo, quem pediu menos movimento.
+ * A abertura do logo (kit v5, "Abertura do logo"), em ms desde o começo: cada linha se escreve em `linha`, a seguinte `entreLinhas`
+ * depois; o mel entra de `melDe` a `melAte`; a gota sai em `solta` e está parada, já abelha, em `virou`; cada letra do nome
+ * sobe `sobe` (no espaço do desenho) em `letra`, a primeira em `nome` e a seguinte `entreLetras` depois.
  */
-export function LogoSeAbrindo({ altura }: { altura: number }) {
-  const [pronto, setPronto] = useState(false);
-  useEffect(() => {
-    const relogio = setTimeout(() => setPronto(true), ESCRITA_DA_ABERTURA);
-    return () => clearTimeout(relogio);
-  }, []);
-  const c = LOGO_HORIZONTAL.caixa;
-  const { passo, escala, y } = FAVO_NO_LOGO;
-  const px = altura / c.altura;
-  return (
-    <div className="mk-abrindo" role="img" aria-label="apud" style={{ height: altura, width: c.largura * px }}>
-      <div className="mk-abrindo__favo" style={{ left: (passo + CAIXA_DO_FAVO.x * escala - c.x) * px, top: (y + CAIXA_DO_FAVO.y * escala - c.y) * px }}>
-        <Escrevendo altura={CAIXA_DO_FAVO.altura * escala * px} pronto={pronto} />
-      </div>
-      <svg className="mk-abrindo__nome" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} aria-hidden="true" focusable="false">
-        <path transform={LOGO_HORIZONTAL.nome} fill="currentColor" fillRule="evenodd" d={LETRAS_DO_NOME} />
-      </svg>
-    </div>
-  );
+export const ABERTURA_DO_LOGO = { linha: 440, entreLinhas: 110, melDe: 264, melAte: 1232, solta: 1188, virou: 1980, nome: 1254, letra: 484, entreLetras: 77, sobe: 110 };
+/** Em que parte da queda e do assentar (0 a 1) a gota da abertura acaba de virar da cor da abelha: começa ao chegar. */
+const COR_DA_ABERTURA = 0.548;
+
+/** As letras de "apud", uma a uma: "a", "p" e "d" têm o contorno e o buraco. */
+export const LETRAS_SEPARADAS: readonly string[] = (() => {
+  const partes = LETRAS_DO_NOME.split(/(?=M)/);
+  return [partes.slice(0, 2), partes.slice(2, 4), partes.slice(4, 5), partes.slice(5)].map((p) => p.join(""));
+})();
+
+/** Põe a abertura do logo para andar, uma vez só. O fim de cada peça é o desenho parado. Devolve como parar (a tela saiu). */
+export function abrirOLogo(desenho: DesenhoAnimado): () => void {
+  const T = ABERTURA_DO_LOGO;
+  const pecas = (seletor: string) => Array.from(desenho.querySelectorAll(seletor));
+  const [abelha] = pecas(".mk-abre-abelha");
+  const linhas = pecas(".mk-abre-linha");
+  const queda = { duration: T.virou - T.solta, delay: T.solta, fill: "backwards" } as const;
+  const feitas = [
+    ...linhas.map((l, i) =>
+      l.animate([{ clipPath: "inset(-1px 100% -1px -1px)" }, { clipPath: "inset(-1px -1% -1px -1px)" }], { duration: T.linha, delay: i * T.entreLinhas, easing: FREIA, fill: "backwards" }),
+    ),
+    linhas[LINHA_QUE_PINGA].animate(quadrosDoMel(melEntrando), { duration: T.melAte - T.melDe, delay: T.melDe, fill: "backwards" }),
+    // Antes de a gota sair do pingo, não há abelha.
+    abelha.animate([{ opacity: 0 }, { opacity: 0 }], { duration: T.solta }),
+    abelha.animate(
+      Array.from({ length: PASSOS_DO_MEL + 1 }, (_, k) => {
+        const { dy, sx, sy } = gota(k / PASSOS_DO_MEL);
+        return { translate: `0px ${dy.toFixed(2)}px`, scale: `${sx.toFixed(4)} ${sy.toFixed(4)}` };
+      }) as Keyframe[],
+      queda,
+    ),
+    abelha.animate(
+      [
+        { offset: 0, fill: "var(--mel)" },
+        { offset: GOTA_CHEGA, fill: "var(--mel)" },
+        { offset: COR_DA_ABERTURA, fill: "var(--logo)" },
+        { offset: 1, fill: "var(--logo)" },
+      ] as Keyframe[],
+      queda,
+    ),
+    ...pecas(".mk-abre-letra").map((l, i) =>
+      l.animate([{ translate: `0px ${T.sobe}px`, opacity: 0 }, { translate: "0px 0px", opacity: 1 }] as Keyframe[], { duration: T.letra, delay: T.nome + i * T.entreLetras, easing: FREIA, fill: "backwards" }),
+    ),
+  ];
+  return () => feitas.forEach((a) => a.cancel());
 }
 
-/** Onde o favo fica no logo: os números de `LOGO_HORIZONTAL.favo`. */
-const FAVO_NO_LOGO = (() => {
-  const [passo, y, escala] = LOGO_HORIZONTAL.favo.match(/-?[\d.]+/g)!.map(Number);
-  return { passo, y, escala };
-})();
+/**
+ * O logo que se abre na tela de abertura (25/12/2026, escolha do Francisco: a "Abertura do logo" do sistema de design): as
+ * linhas se escrevem, o mel chega, a gota cai e vira a abelha, e as letras do nome sobem uma a uma. Uns 2 s, uma vez só; o
+ * último quadro é o do `Logo` parado, que é o que vê, desde o começo, quem pediu menos movimento.
+ */
+export function LogoSeAbrindo({ altura }: { altura: number }) {
+  const c = LOGO_HORIZONTAL.caixa;
+  const desenho = useRef<SVGSVGElement>(null);
+  // Antes de a tela aparecer: a primeira imagem já é a do começo, e não o logo pronto.
+  useLayoutEffect(() => {
+    if (!desenho.current || semMovimento() || typeof desenho.current.animate !== "function") return;
+    return abrirOLogo(desenho.current);
+  }, []);
+  return (
+    <svg ref={desenho} className="mk-abrindo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={{ height: altura, width: (altura * c.largura) / c.altura }} {...propsDeAcessibilidade("apud")}>
+      <g transform={LOGO_HORIZONTAL.favo}>
+        {LINHAS_DO_FAVO.map((d, i) => (
+          <path key={i} className="mk-abre-linha" d={d} />
+        ))}
+        <circle className="mk-abre-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
+      </g>
+      <g transform={LOGO_HORIZONTAL.nome}>
+        {LETRAS_SEPARADAS.map((d, i) => (
+          <path key={i} className="mk-abre-letra" fillRule="evenodd" d={d} />
+        ))}
+      </g>
+    </svg>
+  );
+}
 
 /**
  * O ciclo do mel pingando (R16c), em ms desde o começo da volta: o pingo entra até `entrou` e recolhe até `recolheu`; a
