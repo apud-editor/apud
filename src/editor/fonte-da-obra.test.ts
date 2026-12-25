@@ -28,7 +28,7 @@ const desenhar = (p: Partial<Parameters<typeof ConteudoDaFonte>[0]>) =>
 describe("a janelinha “Fonte da obra”", () => {
   it("busca a obra: lista as cadastradas, com a busca", () => {
     const html = desenhar({});
-    expect(html).toContain('placeholder="Buscar por autor ou título"');
+    expect(html).toContain('placeholder="Buscar obra"');
     expect(html).toContain("Silva</b> (2019)");
     expect(html).toContain("Costa</b> (2021)");
     expect(html).not.toContain("Pôr na fonte");
@@ -45,6 +45,6 @@ describe("a janelinha “Fonte da obra”", () => {
     expect(html).toContain("Adaptado de");
     expect(html).toContain("Pôr na fonte");
     expect(html).toContain("Trocar");
-    expect(html).not.toContain("Buscar por autor ou título");
+    expect(html).not.toContain("Buscar obra");
   });
 });

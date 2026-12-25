@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // A lista de obras da gaveta Referências (R6i, M-27, M-47): abrir a obra no lugar, "Selecionar", as marcas.
 
-import { act } from "react";
+import { act, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { Referencia } from "../documento/modelo";
 import { montagem } from "../pecas/montar-no-teste";
@@ -15,9 +15,15 @@ const lima = livro("lima", "Lima", 2018, { biblioteca: { codigo: "b1", revisao: 
 const costa = livro("costa", "Costa", 2020, { biblioteca: { codigo: "b2", revisao: 1, soNesteTrabalho: true } });
 const estilo = { montar: async () => [[{ texto: "SILVA, Ana. Obra de Silva. 2019." }]], camposMostrados: async () => new Set(["editora"]) } as unknown as EstiloDoFormulario;
 
+// O botão "Selecionar" mora ao lado da busca, na Gaveta (R19c): aqui, um igual.
 function Lista(props: Partial<React.ComponentProps<typeof ObrasDaGaveta>>) {
+  const [selecionando, setSelecionando] = useState(false);
   return (
+    <>
+    <button type="button" aria-label="Selecionar obras" onClick={() => setSelecionando((s) => !s)} />
     <ObrasDaGaveta
+      selecionando={selecionando}
+      aoMudarSelecao={setSelecionando}
       obras={[silva, lima, costa]}
       anos={{}}
       citacoes={new Map()}
@@ -30,6 +36,7 @@ function Lista(props: Partial<React.ComponentProps<typeof ObrasDaGaveta>>) {
       aoApagar={() => {}}
       {...props}
     />
+    </>
   );
 }
 const resumos = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>(".obra-da-gaveta__resumo"));
@@ -97,9 +104,8 @@ describe("a lista de obras da gaveta (R6i)", () => {
     expect(document.body.querySelector(".obra-da-gaveta__aberta")).toBeNull();
   });
 
-  it("sem “Citar” na tela (o documento de exemplo), não há Selecionar nem o botão Citar", async () => {
+  it("sem “Citar” na tela (o documento de exemplo), não há o botão Citar", async () => {
     await m.desenhar(<Lista aoCitar={undefined} />);
-    expect(document.body.querySelector(".obras-da-gaveta__selecionar")).toBeNull();
     await m.clicar(resumos()[0]);
     expect(Array.from(document.body.querySelectorAll("button")).some((b) => b.textContent?.trim() === "Citar")).toBe(false);
   });

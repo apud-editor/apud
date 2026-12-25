@@ -474,7 +474,7 @@ export default function JanelinhaDaCitacao({
               itens={itensDaLista}
               ancora={ancoraDaPeca}
               aoFechar={voltarDaLista}
-              busca={{ rotulo: "Buscar por autor ou título" }}
+              busca={{ rotulo: "Buscar obra" }}
               emPalco
             />
             {referencias.length === 0 && biblioteca.length === 0 && <p className="citar-apoio">Você ainda não cadastrou nenhuma obra.</p>}

@@ -19,7 +19,7 @@ import { AbelhaDaEspera } from "../marca/Marca";
 import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { useEspera } from "../marca/espera";
 import { fraseDeUsadaEm } from "./biblioteca-da-gaveta";
-import { Botao } from "../pecas/Botao";
+import { Botao, BotaoDeIcone } from "../pecas/Botao";
 import { Etiqueta } from "../pecas/Etiqueta";
 import { Selecionar } from "../pecas/Selecionar";
 import { Vazio } from "../pecas/Vazio";
@@ -126,8 +126,8 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
             <>
               <div className="bib-gaveta__busca">
                 <CampoDeBusca
-                  rotulo="Buscar na biblioteca por autor ou título"
-                  placeholder="Buscar por autor ou título"
+                  rotulo="Buscar obra"
+                  placeholder="Buscar obra"
                   id="busca-na-biblioteca"
                   value={busca}
                   autoComplete="off"
@@ -137,16 +137,13 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
                   }}
                 />
                 {vistas.length > 0 && (
-                  <Botao
-                    variante="quieto"
-                    altura={28}
+                  <BotaoDeIcone
+                    nome="Selecionar obras da biblioteca"
+                    data-dica="Selecionar"
                     icone="selecionar"
-                    aria-pressed={selecionando}
-                    aria-label="Selecionar obras da biblioteca"
+                    ligado={selecionando}
                     onClick={() => (selecionando ? sairDaEscolha() : setSelecionando(true))}
-                  >
-                    Selecionar
-                  </Botao>
+                  />
                 )}
               </div>
               {trouxe && (

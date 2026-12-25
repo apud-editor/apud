@@ -24,8 +24,9 @@ import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 
 interface Props {
   obras: Referencia[];
-  /** O menu da ordem ("Autor (A–Z)"), à esquerda do "Selecionar", na mesma linha (polimento da R6m-2). */
-  ordem?: ReactNode;
+  /** Se está em "Selecionar" (o botão fica ao lado da busca, na Gaveta; R19c). */
+  selecionando: boolean;
+  aoMudarSelecao: (selecionando: boolean) => void;
   /** O que vem depois da lista, rolando com ela (as escolhas do autor e a Biblioteca; R14c: só a lista rola). */
   depois?: ReactNode;
   /** O ano com a letra, das obras que a têm ("2025a"). */
@@ -86,19 +87,29 @@ function useReferenciaPronta(obra: Referencia, estilo?: EstiloDoFormulario): Ped
  * o que o modelo usa). A conta é a de src/referencias/faltam.ts (R11b): o que a pessoa mandou ignorar não conta.
  */
 export function useFaltam(obras: Referencia[], estilo?: EstiloDoFormulario): ReadonlyMap<string, DadoQueFalta[]> {
+  return useContaDasFaltas(obras, estilo).faltam;
+}
+
+/** A mesma conta, dizendo se já terminou para estas obras e este estilo (R19c: a Biblioteca só mostra o número depois). */
+export function useContaDasFaltas(obras: Referencia[], estilo?: EstiloDoFormulario): { faltam: ReadonlyMap<string, DadoQueFalta[]>; contou: boolean } {
   const [faltam, setFaltam] = useState<ReadonlyMap<string, DadoQueFalta[]>>(new Map());
+  const [contada, setContada] = useState<{ obras: Referencia[]; estilo: EstiloDoFormulario } | null>(null);
   useEffect(() => {
     if (!estilo) return setFaltam(new Map());
     let viva = true;
     Promise.all(obras.map((o) => oQueFaltaNaObra(o, estilo).then((c) => (c.faltam.some((d) => d.etiqueta) ? ([o.id, c.faltam] as const) : null)))).then(
-      (pares) => viva && setFaltam(new Map(pares.filter((p): p is readonly [string, DadoQueFalta[]] => p !== null))),
+      (pares) => {
+        if (!viva) return;
+        setFaltam(new Map(pares.filter((p): p is readonly [string, DadoQueFalta[]] => p !== null)));
+        setContada({ obras, estilo });
+      },
       () => viva && setFaltam(new Map()),
     );
     return () => {
       viva = false;
     };
   }, [obras, estilo]);
-  return faltam;
+  return { faltam, contou: contada?.obras === obras && contada.estilo === estilo };
 }
 
 /** O cadeado da obra aberta (R6j): o que ele faz e como se chama. Nulo: a obra não se trava (sem ligação, ou só neste trabalho). */
@@ -154,15 +165,20 @@ function ObraAberta({ obra, estilo, aoCitar, aoEditar, itensDoMais, cadeado, aoC
   );
 }
 
-export default function ObrasDaGaveta({ obras: todas, ordem, depois, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, aoAbrirAnotacoes, abertaInicial, soAsQueFaltam }: Props) {
+export default function ObrasDaGaveta({ obras: todas, selecionando, aoMudarSelecao, depois, anos, citacoes, nosBlocos, marcas, foraDaLista, estilo, aoCitar, aoEditar, aoNovoCapitulo, aoMarcar, aoForaDaLista, aoApagar, aoTravar, trabalhoTravado, aoPorNaBiblioteca, aoIgnorarOQueFalta, aoAbrirAnotacoes, abertaInicial, soAsQueFaltam }: Props) {
   const [aberta, setAberta] = useState<string | null>(abertaInicial ?? null);
-  const [selecionando, setSelecionando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<ReadonlySet<string>>(new Set());
   const [apagando, setApagando] = useState<string | null>(null);
   const faltam = useFaltam(todas, estilo);
   // O "Ver" do Exportar mostra só as que faltam dados e saem no que se exporta (R9b, W19: a "ainda não citada" não sai).
   const obras = useMemo(() => (soAsQueFaltam ? todas.filter((o) => faltam.has(o.id) && obraSai(o.id, citacoes, nosBlocos, marcas)) : todas), [todas, faltam, soAsQueFaltam, citacoes, nosBlocos, marcas]);
   const porId = useMemo(() => new Map(obras.map((o) => [o.id, o])), [obras]);
+
+  // Saiu do "Selecionar" (pelo botão ou pelo "Cancelar"): a escolha se esvazia; entrou: a obra aberta fecha.
+  useEffect(() => {
+    if (selecionando) setAberta(null);
+    else setEscolhidas(new Set());
+  }, [selecionando]);
 
   // Uma obra apagada ou que a busca escondeu sai da escolha.
   useEffect(() => {
@@ -180,10 +196,7 @@ export default function ObrasDaGaveta({ obras: todas, ordem, depois, anos, citac
       return novo;
     });
 
-  const sairDaEscolha = () => {
-    setSelecionando(false);
-    setEscolhidas(new Set());
-  };
+  const sairDaEscolha = () => aoMudarSelecao(false);
 
   const citarEscolhidas = () => {
     const lista = obras.filter((o) => escolhidas.has(o.id));
@@ -193,20 +206,6 @@ export default function ObrasDaGaveta({ obras: todas, ordem, depois, anos, citac
 
   return (
     <div className="obras-da-gaveta">
-      {(ordem || (aoCitar && obras.length > 0)) && (
-        <div className="obras-da-gaveta__selecionar">
-          {ordem ?? <span />}
-          {aoCitar && obras.length > 0 ? (
-          <Botao variante="quieto" altura={28} icone="selecionar" aria-pressed={selecionando} aria-label="Selecionar obras" onClick={() => {
-              if (selecionando) return sairDaEscolha();
-              setAberta(null);
-              setSelecionando(true);
-            }}>
-            Selecionar
-          </Botao>
-          ) : null}
-        </div>
-      )}
       {soAsQueFaltam && (
         <p className="obras-da-gaveta__filtro" role="status">
           {obras.length === 0 ? "Nenhuma obra com dados faltando" : "Só as obras com dados faltando"}
@@ -248,8 +247,7 @@ export default function ObrasDaGaveta({ obras: todas, ordem, depois, anos, citac
                   onClick={(ev) => {
                     // Ctrl ou Shift: escolhe a obra sem abri-la (e liga a escolha).
                     if ((ev.ctrlKey || ev.metaKey || ev.shiftKey) && aoCitar) {
-                      setAberta(null);
-                      setSelecionando(true);
+                      aoMudarSelecao(true);
                       alternar(r.id, !escolhidas.has(r.id));
                       return;
                     }

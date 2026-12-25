@@ -29,7 +29,7 @@
   line-height: var(--letra-base-linha);
 }
 .localizar--barra {
-  width: 380px;
+  width: 344px;
 }
 /* O cartão tem 312 px (R8d, linha 26; com 340 px, cobria 6 px a 1400 px e 23 a 1366). W37: ainda cobria a ponta das linhas
    a 1366 e a 1280 px (e a 1389 no Windows, com a barra de rolagem mais larga): ele mede o espaço livre e encolhe até 256 px

@@ -333,7 +333,8 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------- */
-/* A quebra de página entre dois cartões: tracejada em `quebra`, com "quebra de página" no meio. A fixa leva o cadeado;
+/* A quebra de página entre dois cartões, desenhada como a do texto (R19c): "Quebra de página" à esquerda e a linha
+   tracejada em `quebra` depois. A fixa leva o cadeado ao lado do nome;
    a que se tira leva o ✕ (e o Delete, com o foco nela). */
 
 .ab-pagina-nova {
@@ -348,7 +349,6 @@
   line-height: var(--letra-apoio-linha);
   user-select: none;
 }
-.ab-pagina-nova::before,
 .ab-pagina-nova::after {
   content: "";
   flex: 1;

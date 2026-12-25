@@ -356,10 +356,17 @@ body.arrastando-bloco * {
   font-size: 0.72em;
 }
 /* Texto de ajuda nos blocos vazios. */
+/* R19c: a dica conta na altura do bloco (na janela estreita ela quebra em duas linhas e invadia o bloco de baixo). Ela
+   é um float que não ocupa largura (a margem negativa), para o cursor continuar no começo, e o bloco o contém
+   (`flow-root`). */
+.texto .is-empty {
+  display: flow-root;
+}
 .texto .is-empty::before {
   content: attr(data-placeholder);
   float: left;
-  height: 0;
+  max-width: 100%;
+  margin-right: -100%;
   color: var(--texto-2);
   pointer-events: none;
 }
@@ -754,6 +761,7 @@ body.arrastando-bloco * {
   order: 2;
   float: none;
   height: auto;
+  margin-right: 0;
 }
 .texto > .parte-depois.is-empty[data-titulo-embaixo] {
   flex-direction: column;

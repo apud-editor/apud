@@ -48,7 +48,7 @@ describe("a aba Biblioteca da gaveta: várias de uma vez (R6j)", () => {
     await act(async () =>
       raiz.render(<BibliotecaNaGaveta loja={{} as LojaDaBiblioteca} estado={{ tipo: "pronta", biblioteca: b }} biblioteca={b} aberto={{ arquivo: "B.apud", nome: "Relato", criadoEm: "2026-12-01T10:00:00.000Z", referencias: [ja] }} lerTrabalhos={async () => []} aoTrazer={aoTrazer} />),
     );
-    await act(async () => botao("Selecionar")!.click());
+    await act(async () => div.querySelector<HTMLButtonElement>('button[aria-label="Selecionar obras da biblioteca"]')!.click());
     const circulos = Array.from(div.querySelectorAll<HTMLElement>('[role="checkbox"]'));
     expect(circulos).toHaveLength(3);
     await act(async () => circulos[0].click());

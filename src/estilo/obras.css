@@ -286,7 +286,7 @@
 .ob-col-titulo > .ob-ponto {
   position: absolute;
   z-index: 1;
-  left: -10px;
+  left: -13px;
 }
 .ob-col-etiquetas {
   display: flex;
@@ -1206,8 +1206,6 @@ button.ob-anotacoes:hover {
 
 /* ── A aba Biblioteca da gaveta (R6j) ───────────────────────────────────── */
 .bib-gaveta {
-  /* A aba mede a própria largura: na coluna estreita, "Selecionar" fica só com o ícone (R9b, W24). */
-  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--esp-6);
@@ -1225,19 +1223,6 @@ button.ob-anotacoes:hover {
 .bib-gaveta__busca > .ap-campo {
   flex: 1 1 auto;
   min-width: 0;
-}
-/* W24 (R9b): na coluna de até 420 px, o campo de busca dividia a linha com "Selecionar" e a dica saía cortada
-   ("Buscar por autor ou…"). "Selecionar" fica só com o ícone, como na aba "Neste trabalho" a 1000 px; o nome continua
-   para o leitor de tela e na dica. */
-@container (max-width: 420px) {
-  .bib-gaveta__busca .ap-botao[aria-pressed] .ap-botao__texto {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 .bib-gaveta__estado {
   display: flex;
@@ -1630,6 +1615,10 @@ button.ob-anotacoes:hover {
   align-items: center;
   gap: var(--esp-4);
   margin: var(--esp-12) 0 var(--esp-8);
+}
+/* A ordem ("Autor (A–Z)") à direita de "Nova obra" (R19c). */
+.ob-g-ordem {
+  margin-left: auto;
 }
 .ob-g-escolhas {
   display: flex;

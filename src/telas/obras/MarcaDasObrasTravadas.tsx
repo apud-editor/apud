@@ -22,7 +22,7 @@ export function MarcaDasObrasTravadas({ travadasEm, aoDestravar }: { travadasEm:
         Obras travadas
       </MarcaDeEstado>
       {aberta ? (
-        <Janelinha nome="Obras travadas" titulo="Obras travadas" apoio={desdeQuando(travadasEm) || undefined} ancora={marca} largura={320} aoFechar={() => setAberta(false)}>
+        <Janelinha nome="Obras travadas" titulo="Obras travadas" apoio={desdeQuando(travadasEm) || undefined} ancora={marca} largura={372} aoFechar={() => setAberta(false)}>
           <div className="ob-marca-travadas">
             <Botao
               altura={32}

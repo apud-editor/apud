@@ -5,7 +5,7 @@
 // preenchido, e a pessoa confere e salva.
 
 import { CampoDeBusca } from "../pecas/CampoDeBusca";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Referencia } from "../documento/modelo";
 import { igualEntre, jaNaBiblioteca } from "../biblioteca/mesma-obra";
 import type { Biblioteca, ObraDaBiblioteca } from "../biblioteca/biblioteca";
@@ -83,6 +83,8 @@ interface Props {
   /** O que o campo já traz ao aparecer (o filtro que ficou quando o formulário fechou). */
   textoInicial?: string;
   aoFiltrar?: (texto: string) => void;
+  /** No campo único: o que fica à direita dele, na mesma linha (o "Selecionar" da coluna; R19c). */
+  aoLado?: ReactNode;
 }
 
 /** O que a linha da busca na internet diz, conforme o que foi escrito ou colado. */
@@ -111,7 +113,7 @@ type EstadoDaBusca =
   | { tipo: "lista"; obras: ObraEncontrada[] }
   | { tipo: "usada" };
 
-export default function BuscaDeObra({ textoInicial, referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial, aoFiltrar }: Props) {
+export default function BuscaDeObra({ textoInicial, referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial, aoFiltrar, aoLado }: Props) {
   const [texto, setTextoDaBusca] = useState(textoInicial ?? "");
   const junto = !!aoFiltrar;
   /** O texto do campo; no campo único, o filtro de quem usa acompanha. */
@@ -235,9 +237,9 @@ export default function BuscaDeObra({ textoInicial, referencias, consultar, pedi
             id="busca-de-obra"
             // Alt+R leva o foco para cá, e não para o cadeado "Travar as obras" que vem antes (R8a, linha 14).
             data-foco-da-peca=""
-            rotulo={junto ? "Buscar obra ou colar DOI, ISBN ou endereço" : "Buscar por DOI, ISBN, endereço ou título"}
+            rotulo={junto ? "Buscar obra ou DOI" : "Buscar por DOI, ISBN, endereço ou título"}
             value={texto}
-            placeholder={junto ? "Buscar obra ou colar DOI" : "Cole o DOI, o ISBN ou o endereço, ou escreva o título"}
+            placeholder={junto ? "Buscar obra ou DOI" : "Cole o DOI, o ISBN ou o endereço, ou escreva o título"}
             autoComplete="off"
             spellCheck={false}
             readOnly={buscando}
@@ -253,7 +255,7 @@ export default function BuscaDeObra({ textoInicial, referencias, consultar, pedi
               if (junto && estado.tipo === "lista") setEstado({ tipo: "parado" });
             }}
           />
-          {junto ? null : buscando ? (
+          {junto ? (aoLado ?? null) : buscando ? (
             <Botao key="cancelar" onClick={cancelarBusca}>
               Cancelar
             </Botao>

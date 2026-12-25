@@ -50,13 +50,11 @@ const itens = () => Array.from(document.querySelectorAll<HTMLElement>('[role="me
 const clicar = (el: HTMLElement) => act(async () => el.click());
 
 describe("o ⋯ da coluna Referências", () => {
-  it("a fileira tem “Nova obra” e o ⋯; “Importar…” e “Exportar…” não ficam à vista, e “Selecionar” (com a ordem) continua", async () => {
+  it("a fileira tem “Nova obra” e o ⋯; “Importar…” e “Exportar…” não ficam à vista, o “Selecionar” fica ao lado da busca, e a ordem nesta fileira", async () => {
     await gaveta([livro("a", "Silva", "Um livro"), livro("b", "Souza", "Outro livro")]);
     const acoes = div.querySelector(".ob-g-acoes")!;
-    expect(Array.from(acoes.querySelectorAll("button")).map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim())).toEqual(["Nova obra", "Importar e exportar obras"]);
+    expect(Array.from(acoes.querySelectorAll("button")).map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim())).toEqual(["Nova obra", "Importar e exportar obras", "Autor (A–Z)"]);
     expect(botoes().some((b) => b.textContent?.trim() === "Importar…" || b.textContent?.trim() === "Exportar…")).toBe(false);
-    expect(botoes().some((b) => b.textContent?.includes("Selecionar"))).toBe(true);
-    expect(botoes().some((b) => b.textContent?.includes("Autor (A–Z)"))).toBe(true);
   });
 
   it("o ⋯ abre um menu com Importar… e Exportar…; Exportar… abre a janela “Exportar obras”", async () => {

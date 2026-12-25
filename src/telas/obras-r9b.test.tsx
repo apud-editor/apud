@@ -117,13 +117,10 @@ describe("R9b", () => {
     area.remove();
   });
 
-  it("W20 e W24: o botão do cartão não encolhe, e a aba estreita deixa o “Selecionar” só com o ícone", () => {
+  it("W20: o botão do cartão não encolhe", () => {
     const pasta = join(import.meta.dirname, "..", "estilo");
     const citar = readFileSync(join(pasta, "citar.css"), "utf8");
     expect(citar).toMatch(/\.obras-da-gaveta__cartao > \.ap-botao \{\s*flex: none;/);
     expect(citar).toMatch(/\.obras-da-gaveta__quantas \{[^}]*min-width: 0;/);
-    const obras = readFileSync(join(pasta, "obras.css"), "utf8");
-    expect(obras).toMatch(/\.bib-gaveta \{[^}]*container-type: inline-size;/);
-    expect(obras).toMatch(/@container \(max-width: 420px\) \{\s*\.bib-gaveta__busca \.ap-botao\[aria-pressed\] \.ap-botao__texto \{[^}]*clip-path: inset\(50%\);/);
   });
 });

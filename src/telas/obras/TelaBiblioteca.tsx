@@ -45,7 +45,7 @@ import BibliotecaIndisponivel from "../BibliotecaIndisponivel";
 import type { BuscaInicial } from "../BuscaDeObra";
 import { estiloDoFormulario, type EstiloDoFormulario } from "../estilo-do-formulario";
 import LevarObras, { JanelaExportarObras } from "../LevarObras";
-import { useFaltam } from "../ObrasDaGaveta";
+import { useContaDasFaltas } from "../ObrasDaGaveta";
 import TrazerObras, { type AoTrazer } from "../TrazerObras";
 import TrazerPdfs from "../TrazerPdfs";
 import { GavetaDaMoldura, useAteAcabarDeFechar } from "../moldura/GavetaDaMoldura";
@@ -206,7 +206,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
   // Uma norma só na tela: a do trabalho mexido por último; enquanto os trabalhos são lidos, os pontos esperam.
   const estiloDaNorma = useMemo(() => estiloDeFora ?? estiloDoUltimoTrabalho(trabalhos), [estiloDeFora, trabalhos]);
   // "Faltam dados" (R4b-3): a mesma conta da gaveta.
-  const faltam = useFaltam(referencias, leitura.tipo === "lendo" ? undefined : estiloDaNorma);
+  const { faltam, contou: contouAsFaltas } = useContaDasFaltas(referencias, leitura.tipo === "lendo" ? undefined : estiloDaNorma);
 
   /** Quantas anotações cada obra tem, pelo código dela. */
   const comAnotacoes = useMemo(() => {
@@ -413,7 +413,8 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
       tipo: "item",
       id,
       rotulo,
-      atalho: String(filtrarAsObras(todas, novo, uso, repetidas, sobre).length),
+      // "Faltam dados" não diz um número antes de a conta terminar (R19c: dizia 0).
+      ...(novo.tipo === "faltam" && !contouAsFaltas ? {} : { atalho: String(filtrarAsObras(todas, novo, uso, repetidas, sobre).length) }),
       marcado,
       aoEscolher: () => setFiltro(marcado ? { tipo: "todas" } : novo),
     });
@@ -439,7 +440,7 @@ export function TelaBiblioteca({ loja, lerTrabalhos, aoAbrirTrabalho, voltarA, o
     { tipo: "item", id: "exportar", rotulo: "Exportar…", icone: "exportar", dica: "Exportar as obras para o Zotero, o Mendeley ou outro programa", aoEscolher: () => setExportando(true) },
     { tipo: "item", id: "selecionar", rotulo: "Selecionar", icone: "selecionar", chave: true, marcado: modoDeEscolha, aoEscolher: () => (modoDeEscolha ? cancelarSelecao() : setSelecionando(true)) },
     { tipo: "separador", id: "s-ordem" },
-    { tipo: "item", id: "cadastro", rotulo: "Cadastro (últimas)", chave: true, marcado: ordem.por === "cadastro", desativado: filtro.tipo === "repetidas", aoEscolher: () => trocarOrdem({ por: ordem.por === "cadastro" ? "autor" : "cadastro", invertida: false }) },
+    { tipo: "item", id: "cadastro", rotulo: "Cadastradas por último", chave: true, marcado: ordem.por === "cadastro", desativado: filtro.tipo === "repetidas", aoEscolher: () => trocarOrdem({ por: ordem.por === "cadastro" ? "autor" : "cadastro", invertida: false }) },
   ];
 
   const trocarOrdem = (nova: OrdemDaBiblioteca) => {

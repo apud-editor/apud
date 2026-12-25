@@ -39,7 +39,7 @@ describe("a aba Biblioteca da gaveta", () => {
     expect(html).toContain("Silva</b> (2019)");
     expect(html).toContain("Costa</b> (2021)");
     expect(html.match(/Usar neste trabalho/g)).toHaveLength(2);
-    expect(html).toContain('placeholder="Buscar por autor ou título"');
+    expect(html).toContain('placeholder="Buscar obra"');
   });
 
   it("a obra que o trabalho já tem não aparece; todas aqui, diz isso", () => {
@@ -84,13 +84,13 @@ describe("as abas da gaveta", () => {
     expect(html).toContain("Neste trabalho");
     expect(html).toContain(">Biblioteca<");
     expect(html).toMatch(/id="aba-da-gaveta-trabalho"[^>]*aria-selected="true"/);
-    expect(html).toContain("Buscar obra ou colar DOI, ISBN ou endereço");
+    expect(html).toContain("Buscar obra ou DOI");
   });
 
   it("sem a biblioteca (o documento de exemplo do Editor de modelo), a gaveta é a de antes", () => {
     const html = gaveta();
     expect(html).not.toContain('role="tablist"');
-    expect(html).toContain("Buscar obra ou colar DOI, ISBN ou endereço");
+    expect(html).toContain("Buscar obra ou DOI");
   });
 
   it("a gravação da biblioteca que falhou aparece no alto, com o motivo", () => {

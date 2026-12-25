@@ -147,7 +147,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       <main className="tt-conteudo" data-encostada={aba === "anotacoes" || aba === "biblioteca" ? "" : undefined}>
         <div className="tt-conteudo__miolo">
           {aba === "modelos" ? (
-            <TelaModelos aoUsar={(modelo) => setNovoTrabalho({ modelo })} aoEditar={(alvo) => aoEditarModelo?.(alvo)} />
+            <TelaModelos aoUsar={(modelo) => setNovoTrabalho({ modelo })} aoEditar={(alvo) => aoEditarModelo?.(alvo)} aoAbrirTrabalho={(arquivo) => void abrirOTrabalho(arquivo, aoAbrir)} />
           ) : aba === "biblioteca" ? (
             <TelaBiblioteca
               loja={bibliotecaDaPessoa}

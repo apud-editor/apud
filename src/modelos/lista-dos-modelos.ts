@@ -27,11 +27,13 @@ export function estiloDeCitacaoNaLista(m: ModeloResolvido, deCima?: ModeloResolv
 }
 
 /** Os trabalhos que usam o modelo (pelo código, que não muda quando o modelo é renomeado), em ordem de nome. */
+export function trabalhosDoModelo<T extends { nome: string; modelo: { identificacao: { id: string } } }>(codigo: string, trabalhos: ReadonlyArray<T>): T[] {
+  return trabalhos.filter((t) => t.modelo.identificacao.id === codigo).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/** Só os nomes (a conta e o Editor de modelo). */
 export function trabalhosQueUsam(codigo: string, trabalhos: ReadonlyArray<{ nome: string; modelo: { identificacao: { id: string } } }>): string[] {
-  return trabalhos
-    .filter((t) => t.modelo.identificacao.id === codigo)
-    .map((t) => t.nome)
-    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return trabalhosDoModelo(codigo, trabalhos).map((t) => t.nome);
 }
 
 /** "Usado em": "1 trabalho", "3 trabalhos" ou "Nenhum". */
