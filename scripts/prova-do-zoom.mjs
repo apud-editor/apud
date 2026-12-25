@@ -207,8 +207,11 @@ async function prova() {
     const m = await medir();
     conferir("com um dedo, a tela rola e o tamanho fica", m.texto === antes.texto && m.rolagem > antes.rolagem + 100, `${antes.rolagem} → ${m.rolagem}`);
     const y2 = await escolherALetra(x, 400);
-    await pedir("tocar", { ...naTela(x, y2), de: 0, ate: 0, descer: 0, passos: 2 });
-    await espera(700);
+    // O que a página recebe do toque, para o registro: sem o `click`, o Windows não o tomou por um toque.
+    await pagina(`(() => { window.recebeu = []; for (const t of ["pointerdown", "pointercancel", "touchstart", "touchend", "touchcancel", "mousedown", "contextmenu", "click"]) document.addEventListener(t, (e) => recebeu.push(t + (e.defaultPrevented ? " (barrado)" : "") + (e.target.closest?.(".texto") ? "" : " em " + e.target.className)), { capture: false, passive: true }); })()`);
+    await pedir("tocar", { ...naTela(x, y2), de: 0, ate: 0, descer: 0, passos: 5 });
+    await espera(1200);
+    console.log("   a página recebeu:", await pagina(`recebeu.join(", ") + "; o foco está em " + document.activeElement.className`));
     const longe = await pagina(`(() => { const { view, state } = document.querySelector(".folha .ProseMirror.texto").editor; const c = view.coordsAtPos(state.selection.head); return [c.left - ${x}, (c.top + c.bottom) / 2 - ${y2}]; })()`);
     conferir("e um toque põe o cursor na palavra tocada", Math.abs(longe[0]) < 30 && Math.abs(longe[1]) < 30, longe.map(Math.round).join(", "));
   }
