@@ -1837,6 +1837,18 @@ button.ob-anotacoes:hover {
   flex-direction: column;
   overflow: hidden;
   padding-bottom: 0;
+  /* Quem rola é a lista: a coluna não reserva o lugar de uma segunda barra. */
+  scrollbar-gutter: auto;
+}
+/* No formulário e na busca na internet rola a coluna inteira: os 12 px da barra mais 12 de folga dão os 24 do outro lado. */
+.md-gaveta .gaveta.gaveta-referencias:not([data-lista]) {
+  padding-right: var(--esp-12);
+}
+.md-gaveta .gaveta.gaveta-referencias:not([data-lista]) :is(.gaveta-topo, .pe-do-form) {
+  margin-right: calc(var(--esp-12) * -1);
+}
+.md-gaveta .gaveta.gaveta-referencias:not([data-lista]) .form-ref .pe-do-form {
+  padding-right: var(--esp-12);
 }
 .gaveta-referencias[data-lista] > * {
   flex: none;
@@ -1848,8 +1860,9 @@ button.ob-anotacoes:hover {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin: 0 calc(var(--esp-4) * -1);
-  padding: 0 var(--esp-4);
+  /* Vai até a borda da coluna, para a barra de rolagem da lista ficar nela. */
+  margin: 0 calc(var(--esp-24) * -1) 0 calc(var(--esp-4) * -1);
+  padding: 0 var(--esp-24) 0 var(--esp-4);
   overflow-y: auto;
 }
 .gaveta-referencias[data-lista] :is(#painel-da-gaveta-trabalho, #painel-da-gaveta-biblioteca, [data-painel-da-gaveta]) > * {
@@ -1862,8 +1875,8 @@ button.ob-anotacoes:hover {
 .gaveta-referencias[data-lista] :is(.obras-da-gaveta__rolagem, .bib-gaveta__rolagem, .ob-g-rolagem) {
   flex: 1 1 0;
   min-height: 0;
-  margin: 0 calc(var(--esp-4) * -1);
-  padding: 0 var(--esp-4) var(--esp-24);
+  margin: 0 calc(var(--esp-24) * -1) 0 calc(var(--esp-4) * -1);
+  padding: 0 var(--esp-12) var(--esp-24) var(--esp-4);
   overflow-y: auto;
   /* O lugar da barra de rolagem é reservado mesmo sem ela (R19a): o conteúdo não muda de largura. */
   scrollbar-gutter: stable;

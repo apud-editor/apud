@@ -639,6 +639,7 @@ O mesmo cartão do ⋯ de um trabalho (R4b-4): superfície, linha, canto de 10 p
 ### O alto da coluna Referências (R19c)
 - Em "Neste trabalho", duas linhas entre as abas e a primeira obra: a busca com o "Selecionar" ao lado (só o ícone, o nome na dica e no leitor de tela, ligado com fundo `marcado`); embaixo, "Nova obra", o "⋯" e, à direita, a ordem. Em "Biblioteca", só a primeira.
 - O botão da ordem diz o nome curto ("Autor (A–Z)", "Mais novas", "Cadastro"), e o menu o inteiro: o comprido não cabia ao lado de "Nova obra" na coluna de 340 px.
+- A barra de rolagem da lista fica na borda da coluna, e o conteúdo a 24 px das duas bordas. Só quem rola reserva o lugar da barra.
 
 ### A quebra de página na Abertura (R19c)
 - O desenho da quebra do texto: "Quebra de página" à esquerda, o cadeado (ou o ✕) ao lado do nome e a linha tracejada depois.
