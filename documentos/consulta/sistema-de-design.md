@@ -281,8 +281,20 @@ Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32
 | Prévia | 560 px até 1572 px de janela; dali cresce por igual até 700 px, em 1920 px ou mais (R18c). De 1200 a 1359 px, ao lado do texto (encolhe até 552 px); abaixo de 1200 px, no lugar do texto, com a troca "Texto \| Prévia" (`EscolhaEntrePoucas`) no alto (R8d). De 1536 px para cima, não fecha a Estrutura |
 | Tira de ícones da direita | 48 px |
 | Cabeçalho de gaveta | 40 px |
-| Coluna do texto | 580 px, numa área de 708 px; nunca menos de 500 px. Sem a Prévia, no centro da janela (abrir a Estrutura não o mexe); com a Prévia ao lado, no meio do espaço entre a Estrutura (ou a borda) e a Prévia (R18c) |
+| Coluna do texto | 580 px, numa área de 708 px; nunca menos de 500 px. Sem a Prévia, no centro da janela (abrir a Estrutura não o mexe); com a Prévia ao lado, no meio do espaço entre a Estrutura (ou a borda) e a Prévia (R18c). São as medidas a 100%: a coluna cresce com o zoom do texto, e a margem não (R20b) |
 | Ícone, na tela | 20 px (18 px em linha de menu) |
+
+### O zoom do texto (R20b; desenho decidido pelo Francisco)
+
+- **O controle:** no rodapé, à direita, antes do "Salvo": **− 100% +**, na letra do rodapé, sem contorno. Os sinais em `texto`, o número em `texto-2`, com largura fixa; no limite, o sinal se apaga (`apagado`). Clicar no número volta a 100%. Nunca na barra de ferramentas: ao lado do tamanho da letra, alguém mudaria a letra do trabalho achando que era zoom.
+- **Os degraus:** 80, 90, 100, 110, 125 e 150%, nos botões, no menu Exibir e no teclado. A pinça e o Ctrl com a roda vão a qualquer porcentagem inteira entre 80 e 150, e param em 100% a até 3 pontos dele.
+- **Cresce:** o texto e a Abertura, com tudo que é conteúdo deles. **Não cresce:** tudo que é do programa, inclusive a alça, o ⚙, o "+", as etiquetas de "Ver elementos", os menus, as listas, as janelinhas e as dicas.
+- **O que fica parado:** na pinça e com a roda, a altura do ponto debaixo dos dedos ou do mouse; nos botões e no teclado, a linha do cursor ou, com ela fora da vista, o meio da tela.
+- **Toda peça nova presa ao texto abre no lugar certo fora de 100%, sem crescer:**
+  - a que abre num trecho recebe a âncora viva (`ancoraNoTexto`), e não um ponto da tela guardado; a que mostra ou escolhe fecha quando o tamanho muda, e a em que se escreve acompanha a palavra;
+  - a que mora dentro do texto entra na lista do zoom contrário, no `moldura.css`;
+  - conta que junta uma medida da tela com uma do estilo passa pelo `zoomDe` (`src/pecas/zoom.ts`).
+- **Para conferir:** `node scripts/medir-o-zoom.mjs`, com o programa montado; a peça nova entra na lista `PECAS` dele.
 
 ### Os ícones
 

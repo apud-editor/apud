@@ -1,10 +1,19 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { alturaDaPeca, posicionar, quadroDasPecas, type Retangulo } from "./posicao";
+import { aoMudarDeTamanho } from "./zoom";
 
-/** O âncora: um elemento (o botão, o campo) ou um ponto (o cursor, num clique com o botão direito). */
-export type Ancora = RefObject<Element | null> | Retangulo;
+/** Um lugar do texto que não é um elemento (o cursor, um trecho): mede-se de novo a cada vez, e a peça acompanha a palavra quando a
+ *  tela rola ou o texto muda de tamanho (R20b). `dentroDe`: o elemento que o contém. */
+export type AncoraNoTexto = { medir: () => Retangulo | null; dentroDe: () => Element | null };
 
-const ehRetangulo = (a: Ancora): a is Retangulo => "left" in a && "bottom" in a;
+/** O âncora: um elemento (o botão, o campo), um lugar do texto ou um ponto da tela (um clique com o botão direito). */
+export type Ancora = RefObject<Element | null> | AncoraNoTexto | Retangulo;
+
+/** Onde o âncora está na tela agora. */
+export function medirAAncora(a: Ancora): Retangulo | null {
+  if ("medir" in a) return a.medir();
+  return "current" in a ? (a.current?.getBoundingClientRect() ?? null) : a;
+}
 
 type Opcoes = {
   aberta: boolean;
@@ -58,12 +67,12 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
     const colocar = () => {
       // O botão de onde a peça abriu saiu da página (a lista se rearrumou: W8): a medida dele daria zero, e a peça iria para o
       // canto da janela. Ela fica onde estava; se ainda não tinha lugar, fica escondida até ter.
-      const doAncora = ehRetangulo(ancora) ? null : ancora.current;
+      const doAncora = "current" in ancora ? ancora.current : null;
       if (doAncora && !doAncora.isConnected) {
         if (!el.style.left) el.style.setProperty("visibility", "hidden");
         return;
       }
-      const ref = ehRetangulo(ancora) ? ancora : doAncora?.getBoundingClientRect();
+      const ref = medirAAncora(ancora);
       if (!ref) return;
       el.style.removeProperty("visibility");
       el.style.setProperty("max-height", "");
@@ -103,6 +112,7 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
     };
     window.addEventListener("resize", colocar);
     window.addEventListener("scroll", aoRolar, true);
+    const pararDeOuvir = aoMudarDeTamanho(colocar);
     // O conteúdo cresce depois de aberta (o "Texto antes e depois" da citação): a peça se recoloca. Aberta para cima, ela
     // cresce para cima e não cobre o que foi clicado (R8e, pendência 43c). A altura que ela mesma põe não refaz a conta.
     let alturaPosta = el.getBoundingClientRect().height;
@@ -119,6 +129,7 @@ export function useFlutuar({ aberta, ancora, caixa, folga, margem = 8, largura, 
     return () => {
       window.removeEventListener("resize", colocar);
       window.removeEventListener("scroll", aoRolar, true);
+      pararDeOuvir();
       observador?.disconnect();
     };
   }, [aberta, ancora, caixa, folga, margem, largura, igualarAoAncora, alturaMaxima, acimaDe, abaixoDe, ladoFixo, parada]);

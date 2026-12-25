@@ -96,6 +96,7 @@ import {
   type CelulaDaErrata,
   type CelulaDoPar,
 } from "./tabelas-da-abertura";
+import { zoomDe } from "../pecas/zoom";
 
 interface Props {
   abertura: Abertura;
@@ -370,7 +371,8 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
       if (!alvo || ate === null || moverSolto(blocosAgora, de, ate) === blocosAgora) return null;
       const r = alvo.getBoundingClientRect();
       const s = el.getBoundingClientRect();
-      return { top: r.bottom - s.top + 4, left: r.left - s.left, largura: r.width };
+      const zoom = zoomDe(el);
+      return { top: (r.bottom - s.top) / zoom + 4, left: (r.left - s.left) / zoom, largura: r.width / zoom };
     };
     /** O bloco, pela posição do ponteiro: na metade de baixo de um bloco, depois dele; na de cima, depois do de antes. */
     const calcular = (y: number) => {

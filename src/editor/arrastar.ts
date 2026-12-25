@@ -18,7 +18,8 @@ import { Selection } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { destacar } from "./destaque";
 import { deslizar, esconderAteOPouso, levantarCopia, medirAntes, type Copia } from "./copia-do-arrasto";
-import { alturaDaLinha, blocosDoArrasto, grupoFicaNoLugar, lacunaDaSoltura, moverGrupo, type Faixa } from "./mover";
+import { alturaDaLinha, blocosDoArrasto, grupoFicaNoLugar, lacunaDaSoltura, MEIA_MARGEM, moverGrupo, type Faixa } from "./mover";
+import { zoomDe } from "../pecas/zoom";
 import { medidorDaRolagem, velocidadeDaRolagem } from "./rolagem-ao-arrastar";
 
 /** O que a tela desenha durante o arrastar. */
@@ -105,7 +106,7 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
       const atualizar = () => {
         const faixas = faixasDosBlocos(editor);
         lacuna = Math.min(lacunaDaSoltura(faixas, y), daTela.current?.ultimaLacuna?.() ?? Infinity);
-        const altura = alturaDaLinha(faixas, lacuna, daTela.current?.meiaMargem);
+        const altura = alturaDaLinha(faixas, lacuna, daTela.current?.meiaMargem ?? MEIA_MARGEM * zoomDe(editor.view.dom));
         if (grupoFicaNoLugar(primeiro, ultimo, lacuna) || altura === null) return setArrasto({ de, linha: null });
         const folhaR = el.getBoundingClientRect();
         const doTopo = (editor.view.nodeDOM(0) as HTMLElement | null)?.getBoundingClientRect();

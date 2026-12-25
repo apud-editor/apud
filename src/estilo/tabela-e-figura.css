@@ -44,6 +44,8 @@
 
 .texto > figure.figura,
 .texto > div.tabela {
+  box-sizing: content-box;
+  width: calc(100% - 2px - 2 * var(--esp-12));
   padding: var(--esp-12) var(--esp-12) var(--esp-10);
   border: 1px solid var(--linha);
   border-radius: var(--canto-10);
@@ -189,6 +191,10 @@
 .texto .tabela table.com-larguras td,
 .texto .tabela table.com-larguras th {
   min-width: 0;
+}
+/* O texto aumentado numa coluna que não tem mais para onde crescer (R20b, useTextoNoLugar.ts): a tabela não passa da folha. */
+.folha[data-coluna-justa] .texto .tabela :is(td, th) {
+  overflow-wrap: anywhere;
 }
 /* A nota discreta do quadro numa norma sem quadro (a APA), embaixo da tabela (3l-2). */
 .texto .tabela .nota-do-quadro {

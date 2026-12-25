@@ -4,7 +4,7 @@
 // "Continuar". "Tirar do índice" desmarca. Os três campos: como o termo entra no índice (a forma, "Freud, Sigmund"), o
 // subcabeçalho e se é um assunto ou um nome.
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Botao } from "../pecas/Botao";
 import { CampoDeTexto } from "../pecas/Campo";
 import { EscolhaEntrePoucas } from "../pecas/Escolha";
@@ -14,11 +14,12 @@ import type { EstadoDaMarcaDoIndice } from "./edicao-do-termo";
 import { Teclas } from "../pecas/Teclas";
 import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 import type { DadosDoTermo } from "./termo-do-indice";
+import type { Ancora } from "../pecas/useFlutuar";
 
 interface Props {
   estado: EstadoDaMarcaDoIndice;
   /** O trecho no texto: a janelinha abre embaixo dele e anda com ele quando a tela rola. */
-  ancora?: () => Element | null;
+  ancora?: Ancora;
   aoAplicar: (d: DadosDoTermo) => void;
   aoTirar: () => void;
   /** Fecha sem mudar nada ("Cancelar", ou nada mudou). */
@@ -56,9 +57,8 @@ export default function JanelinhaDoTermo({ estado, ancora, aoAplicar, aoTirar, a
 
   useUmaJanelinhaPorVez(fecharSemGravar);
 
-  // A janelinha abre embaixo do trecho (o elemento dele); sem ele (os testes), no ponto que a tela deu.
-  const elemento = ancora?.() ?? null;
-  const ancoraDaPeca = useMemo(() => (elemento ? { current: elemento } : noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6)), [elemento, estado.posicao]);
+  // A janelinha abre embaixo do trecho e o acompanha; sem ele (os testes), no ponto que a tela deu.
+  const [ancoraDaPeca] = useState<Ancora>(() => ancora ?? noPonto(estado.posicao?.x ?? 200, (estado.posicao?.y ?? 206) - 6));
 
   return (
     <Janelinha nome="Marcar no índice" titulo="Marcar no índice" aoRolar="escrever" ancora={ancoraDaPeca} largura={340} aoFechar={fecharSemGravar}>

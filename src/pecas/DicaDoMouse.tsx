@@ -1,6 +1,7 @@
 import { FORA_DA_COPIA } from "../tema/saida";
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { CartaoFlutuante } from "./CartaoFlutuante";
+import { aoMudarDeTamanho } from "./zoom";
 
 /** O tempo entre o mouse chegar e a dica aparecer. (A ficha não diz: valor da sessão; ver estado/R5e-2.md.) */
 export const ATRASO_DA_DICA_MS = 500;
@@ -191,6 +192,7 @@ export function DicasDoApp() {
     const aoRolar = () => fechar(true);
     document.addEventListener("dragstart", aoRolar, true);
     window.addEventListener("scroll", aoRolar, true);
+    const pararDeOuvir = aoMudarDeTamanho(aoRolar);
     window.addEventListener("blur", aoDesfocar);
     return () => {
       parar();
@@ -203,6 +205,7 @@ export function DicasDoApp() {
       document.removeEventListener("mousedown", aoApertar, true);
       document.removeEventListener("dragstart", aoRolar, true);
       window.removeEventListener("scroll", aoRolar, true);
+      pararDeOuvir();
       window.removeEventListener("blur", aoDesfocar);
     };
   }, []);

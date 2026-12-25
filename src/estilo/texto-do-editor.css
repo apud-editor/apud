@@ -62,7 +62,8 @@
 
 .texto > *::after {
   position: absolute;
-  top: 0.35em;
+  /* Com o zoom do texto (R20b), a etiqueta fica do tamanho de sempre, no meio da primeira linha, que cresceu (meia linha: 15 px). */
+  top: calc(0.35em + 15px * (var(--zoom-do-texto, 1) - 1));
   right: calc(100% + 62px);
   width: 80px;
   opacity: 0;
@@ -133,7 +134,7 @@
   content: attr(data-palavras);
   position: absolute;
   top: calc(var(--esp-2) * -1);
-  right: var(--esp-8);
+  right: calc(var(--esp-8) * var(--zoom-do-texto, 1));
   transform: translateY(-100%);
   padding: 0 var(--esp-4);
   border-radius: var(--canto-4);
@@ -690,7 +691,11 @@ body.arrastando-bloco * {
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* A citação longa e a epígrafe: recuadas, sem aspas, como saem no PDF. */
 
+/* Os blocos com traço ou borda dizem a largura das linhas deles (a da coluna, menos os recuos e o traço): o navegador arredonda o
+   traço para pixels inteiros, e com o zoom do texto (R20b) a sobra mudaria a palavra em que uma linha quebra. */
 .texto > blockquote.citacao-longa {
+  box-sizing: content-box;
+  width: calc(100% - 48px - 3px - var(--esp-12) - var(--esp-8));
   margin: 0 0 var(--esp-16) 48px;
   padding-left: var(--esp-12);
   border-radius: 0;
@@ -700,7 +705,7 @@ body.arrastando-bloco * {
   --etiqueta-do-bloco: "Citação longa";
 }
 .texto > blockquote.citacao-longa::after {
-  right: calc(100% + 118px);
+  right: calc(100% + 62px + 56px * var(--zoom-do-texto, 1));
 }
 .texto > blockquote.citacao-longa > p {
   margin: 0 0 var(--esp-6);
@@ -773,6 +778,8 @@ body.arrastando-bloco * {
   margin-right: 0;
 }
 .texto > .glossario {
+  box-sizing: content-box;
+  width: calc(100% - 2px - 2 * var(--esp-12));
   margin: var(--esp-16) 0;
   padding: var(--esp-10) var(--esp-12);
   border: 1px solid var(--linha);
@@ -828,6 +835,8 @@ body.arrastando-bloco * {
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
+  box-sizing: content-box;
+  width: calc(100% - 2px - 2 * var(--esp-14));
   margin: var(--esp-16) 0;
   padding: var(--esp-12) var(--esp-14);
   border: 1px dashed var(--borda);

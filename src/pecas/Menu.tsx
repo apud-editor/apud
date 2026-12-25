@@ -13,6 +13,7 @@ export { paradasDoPainel };
 import type { NomeDeIcone } from "./funcoes";
 import { useCamadaLeve } from "./useCamadaLeve";
 import { useFlutuar, type Ancora } from "./useFlutuar";
+import { aoMudarDeTamanho } from "./zoom";
 
 export type ItemDoMenu =
   | {
@@ -228,6 +229,10 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
 
   const linhas = () => Array.from(caixa.current?.querySelectorAll<HTMLElement>("[data-linha]:not([aria-disabled])") ?? []);
   const { origem, fechar } = useCamadaLeve({ ativa: !emPalco, caixa, ancora, aoFechar, devolverFoco });
+  // O texto mudou de tamanho debaixo dele (R20b): fecha. O que está parado dentro de uma janelinha é dela, e fica.
+  const fecharAgora = useRef(aoFechar);
+  fecharAgora.current = aoFechar;
+  useEffect(() => (emPalco ? undefined : aoMudarDeTamanho(() => fecharAgora.current())), [emPalco]);
 
   // O foco entra: na busca, ou na primeira linha. (O menu do campo com lista deixa o foco no campo.)
   useEffect(() => {

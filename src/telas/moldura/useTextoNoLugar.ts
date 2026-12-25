@@ -5,13 +5,18 @@
 //
 // A linha do cursor fica na mesma altura da tela quando o texto muda de largura (pendência 7; M-16 e M-42).
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
-import { rolagemParaManterOCursor, type Lugar } from "./lugar-do-texto";
+import { avisarQueOTextoMudouDeTamanho } from "../../pecas/zoom";
+import { definirZoom, lerZoom, ouvirZoom, ZOOM_NORMAL } from "../zoom-do-texto";
+import { TEXTO_MINIMO, lugarDoTexto, rolagemParaManterOCursor, type Lugar, type Situacao } from "./lugar-do-texto";
+import { PincaDoTexto } from "./pinca-do-texto";
+import { pontoDoTeclado, type PontoParado } from "./ponto-parado";
 import type { ColunasQueAndam } from "./useColunasQueAndam";
 
-/** O espaço que a etiqueta do tipo do bloco pede à esquerda do texto (texto-do-editor.css: 62 px da caixa do bloco mais 80 px de largura). */
-const ESPACO_DA_ETIQUETA = 142;
+/** O espaço que a etiqueta do tipo do bloco pede à esquerda do texto (texto-do-editor.css): 80 px de largura e 62 px até a caixa do
+ *  bloco, que passa 8 px do texto. A etiqueta não cresce com o zoom; a folga do bloco, sim. */
+export const espacoDaEtiqueta = (zoom: number): number => 80 + 62 - 8 + (8 * zoom) / 100;
 
 /** Quanto a área do texto anda para a direita, dentro da folha: o bastante para o centro dela cair no centro da janela,
  *  sem passar da borda direita da folha nem da esquerda. Com a Prévia ao lado (R18c), o centro é o do espaço entre a
@@ -38,43 +43,104 @@ function escrever(el: HTMLElement, nome: string, valor: string) {
   if (el.style.getPropertyValue(nome) !== valor) el.style.setProperty(nome, valor);
 }
 
-export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, lugar: Lugar, editor: EditorTipTap | null, colunas?: ColunasQueAndam) {
-  const atual = useRef(lugar);
-  atual.current = lugar;
-  const editorAtual = useRef(editor);
-  editorAtual.current = editor;
+/** O que a tela de escrita diz: a situação da janela, sem o zoom, e se ele vale ali (no Editor de modelo, não). */
+export interface OndeOTextoFica {
+  situacao: Omit<Situacao, "zoom">;
+  comZoom: boolean;
+}
 
-  /** Escreve as medidas na folha e devolve a rolagem para a linha do cursor não sair do lugar. */
-  const arrumar = () => {
+/**
+ * Põe o texto no lugar e, com o zoom (R20b), no tamanho. O zoom não passa pelo React: a tela do trabalho não precisa se refazer
+ * para o texto crescer. Devolve a pinça, para os gestos (useGestosDoZoom.ts).
+ */
+export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: OndeOTextoFica, editor: EditorTipTap | null, colunas?: ColunasQueAndam): PincaDoTexto {
+  const atual = useRef({ onde, editor });
+  atual.current = { onde, editor };
+  /** O tamanho com que o texto está na página (nulo antes da primeira vez: abrir o trabalho não é mudar de tamanho). */
+  const posto = useRef<number | null>(null);
+  const presoPelosDedos = useRef<{ ponto: PontoParado; altura: number } | null>(null);
+
+  const zoomAgora = () => (atual.current.onde.comZoom ? lerZoom() : ZOOM_NORMAL);
+
+  /** O deslocamento da coluna neste lugar, medindo a folha. */
+  const deslocamentoNa = (el: HTMLElement, { coluna, margem, previa }: Lugar) =>
+    Math.round(deslocamentoDoTexto(window.innerWidth, el.getBoundingClientRect().left, el.clientWidth, coluna + 2 * margem, previa && !previa.noLugar ? el.offsetWidth : undefined));
+
+  /** Escreve as medidas na folha e rola o que for preciso para o ponto olhado não sair do lugar: o que a pinça segura ou, sem
+   *  ela, a linha do cursor (com o zoom mudando e ela fora da vista, o meio da tela). */
+  const arrumar = (preso: { ponto: PontoParado; altura: number } | null = null) => {
     const el = folha.current;
     if (!el) return;
-    const { coluna, margem, previa } = atual.current;
-    const area = coluna + 2 * margem;
-    const antes = topoDoCursor(editorAtual.current, el);
-    escrever(el, "--md-coluna", `${coluna}px`);
-    escrever(el, "--md-margem", `${margem}px`);
-    const caixa = el.getBoundingClientRect();
-    const deslocar = Math.round(deslocamentoDoTexto(window.innerWidth, caixa.left, el.clientWidth, area, previa && !previa.noLugar ? el.offsetWidth : undefined));
+    const zoom = zoomAgora();
+    const mudouOTamanho = posto.current !== null && zoom !== posto.current;
+    const ponto = preso?.ponto ?? (mudouOTamanho ? pontoDoTeclado(el, atual.current.editor) : null);
+    const antes = preso?.altura ?? (mudouOTamanho ? ponto?.altura() ?? null : topoDoCursor(atual.current.editor, el));
+    pinca.limpar();
+    posto.current = zoom;
+    escrever(el, "--zoom-do-texto", zoom === ZOOM_NORMAL ? "" : String(zoom / 100));
+    const lugar = lugarDoTexto({ ...atual.current.onde.situacao, zoom });
+    escrever(el, "--md-coluna", `${lugar.coluna}px`);
+    escrever(el, "--md-margem", `${lugar.margem}px`);
+    const deslocar = deslocamentoNa(el, lugar);
     escrever(el, "--md-deslocar", `${deslocar}px`);
-    // A etiqueta do tipo mora 142 px à esquerda do bloco: sem esse espaço, ela sai (moldura.css).
-    el.toggleAttribute("data-sem-etiqueta", deslocar + margem < ESPACO_DA_ETIQUETA);
-    if (antes === null) return;
-    const depois = topoDoCursor(editorAtual.current, el);
-    if (depois !== null) el.scrollTop += rolagemParaManterOCursor(antes, depois);
+    // A etiqueta do tipo mora à esquerda do bloco: sem o espaço dela, ela sai (moldura.css).
+    el.toggleAttribute("data-sem-etiqueta", deslocar + lugar.margem < espacoDaEtiqueta(zoom));
+    // Aumentado sem lugar para crescer, o texto cabe menos por linha do que em qualquer janela a 100%: a palavra comprida demais
+    // para a célula da tabela quebra, em vez de empurrar a tabela para fora da folha (tabela-e-figura.css).
+    el.toggleAttribute("data-coluna-justa", (lugar.coluna * 100) / zoom < TEXTO_MINIMO);
+    if (antes !== null) {
+      const depois = ponto ? ponto.altura() : topoDoCursor(atual.current.editor, el);
+      if (depois !== null) el.scrollTop += ponto ? depois - antes : rolagemParaManterOCursor(antes, depois);
+    }
+    if (mudouOTamanho || preso) avisarQueOTextoMudouDeTamanho();
   };
   const arrumarRef = useRef(arrumar);
   arrumarRef.current = arrumar;
 
+  const [pinca] = useState(
+    () =>
+      new PincaDoTexto({
+        folha: () => folha.current,
+        zoom: zoomAgora,
+        coluna: (zoom) => {
+          const lugar = lugarDoTexto({ ...atual.current.onde.situacao, zoom });
+          return { esquerda: (folha.current ? deslocamentoNa(folha.current, lugar) : 0) + lugar.margem, largura: lugar.coluna, area: lugar.coluna + 2 * lugar.margem };
+        },
+        aoComecar: () => colunas?.parar(),
+        assentar: (zoom, preso) => {
+          const sozinho = zoom === posto.current;
+          presoPelosDedos.current = preso;
+          definirZoom(zoom);
+          presoPelosDedos.current = null;
+          // Os dedos voltaram ao tamanho de antes: nada mudou para avisar a tela, mas o desenho aumentado ainda sai dela.
+          if (sozinho) arrumarRef.current(preso);
+        },
+      }),
+  );
+
   // A coluna do texto muda uma vez, quando o lugar muda.
-  useLayoutEffect(() => arrumarRef.current(), [lugar.coluna, lugar.margem, lugar.estrutura, lugar.direita]);
+  const { coluna, margem, estrutura, direita } = lugarDoTexto(onde.situacao);
+  useLayoutEffect(() => arrumarRef.current(), [coluna, margem, estrutura, direita, onde.comZoom]);
+
+  // O tamanho mudou: pelo rodapé, pelo menu, pelo teclado ou porque os dedos pararam.
+  useLayoutEffect(
+    () =>
+      ouvirZoom(() => {
+        if (zoomAgora() !== posto.current) arrumarRef.current(presoPelosDedos.current);
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  useLayoutEffect(() => () => pinca.desistir(), [pinca]);
 
   // A folha muda de largura (as gavetas andando, a janela mudando): o deslocamento acompanha.
   useLayoutEffect(() => {
     const el = folha.current;
     if (!el) return;
-    // No meio do movimento, a folha está com uma largura emprestada; quando ele acaba, ela volta, e o texto se confere.
+    // No meio do movimento, a folha está com uma largura emprestada; quando ele acaba, ela volta, e o texto se confere. No meio
+    // de uma pinça, quem arruma é ela.
     const fazer = () => {
-      if (!colunas?.emMovimento) arrumarRef.current();
+      if (!colunas?.emMovimento && !pinca.emCurso) arrumarRef.current();
     };
     const aoMudarAJanela = () => {
       colunas?.parar();
@@ -87,5 +153,6 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, lugar: Lug
       observador?.disconnect();
       window.removeEventListener("resize", aoMudarAJanela);
     };
-  }, [folha, colunas]);
+  }, [folha, colunas, pinca]);
+  return pinca;
 }

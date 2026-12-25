@@ -18,6 +18,7 @@ import { TableMap } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
 import { arrastarDivisa, largurasDaGrade, porLarguras, porcentagemEscrita, repartir } from "./tabela";
 import { completarLarguras, larguraDaTabela } from "../documento/tabela";
+import { zoomDe } from "../pecas/zoom";
 
 /** Quantos pixels de cada lado da borda ainda pegam a divisa. */
 const PERTO = 5;
@@ -93,7 +94,8 @@ export function gradeNaTela(view: EditorView, posDaGrade: number): GradeNaTela |
   }
   const rt = table.getBoundingClientRect();
   const estilo = getComputedStyle(lugar);
-  const larguraDoTexto = lugar.clientWidth - (parseFloat(estilo.paddingLeft) || 0) - (parseFloat(estilo.paddingRight) || 0);
+  // Em px da tela, como as bordas e o mouse: com o zoom do texto (R20b), o que se lê do estilo ainda não cresceu.
+  const larguraDoTexto = (lugar.clientWidth - (parseFloat(estilo.paddingLeft) || 0) - (parseFloat(estilo.paddingRight) || 0)) * zoomDe(lugar);
   if (!(larguraDoTexto > 0)) return null;
   return { posDaGrade, no, lugar, table, colgroup, divisa, balao, bordas, topo: rt.top, base: rt.bottom, larguraDoTexto };
 }

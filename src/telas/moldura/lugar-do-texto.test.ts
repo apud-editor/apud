@@ -2,9 +2,51 @@ import { describe, expect, it } from "vitest";
 import { ampliacaoDaPrevia, JANELA_DA_COLUNA_AO_LADO, JANELA_DA_ESTRUTURA_AO_LADO, MENOR_JANELA, JANELA_DA_PREVIA_AO_LADO, JANELA_ESTREITA, larguraDaPreviaAoLado, lugarDoTexto, previaNoLugarDoTexto, rolagemParaManterOCursor, tiraAEstrutura } from "./lugar-do-texto";
 import { deslocamentoDoTexto } from "./useTextoNoLugar";
 
+describe("com o zoom do texto (R20b)", () => {
+  const so = { janela: 1400, estrutura: false, direita: null } as const;
+
+  it("a coluna cresce e encolhe com a letra, e a margem fica: é ali que moram a alça, o ⚙ e a etiqueta", () => {
+    for (const [zoom, coluna] of [
+      [80, 464],
+      [100, 580],
+      [125, 725],
+      [150, 870],
+    ])
+      expect(lugarDoTexto({ ...so, zoom }), `${zoom}%`).toMatchObject({ coluna, margem: 64, zoom });
+  });
+
+  it("num tamanho do meio, a margem não perde um pixel na conta", () => {
+    for (let zoom = 80; zoom <= 150; zoom++) {
+      const l = lugarDoTexto({ ...so, zoom });
+      expect(l.coluna, `${zoom}%`).toBeCloseTo(5.8 * zoom);
+      expect(l.margem, `${zoom}%`).toBe(64);
+    }
+  });
+
+  it("quando não cabe, a coluna para na largura que há, e nada passa da folha", () => {
+    const l = lugarDoTexto({ janela: 1279, estrutura: true, direita: "previa", zoom: 150 });
+    expect(l.margem).toBe(50);
+    expect(l.coluna + 2 * l.margem + l.direita + 48).toBe(1279);
+    for (const janela of [640, 700, 900, 1000, 1200, 1400, 1600, 1920])
+      for (const direita of [null, "coluna", "previa"] as const)
+        for (const zoom of [80, 100, 125, 150]) {
+          const l = lugarDoTexto({ janela, estrutura: true, direita, zoom });
+          expect(l.coluna + 2 * l.margem + l.direita + 48 + (l.estrutura === "ao-lado" ? 256 : 0), `${janela} ${direita} ${zoom}`).toBeLessThanOrEqual(janela);
+        }
+  });
+
+  it("o zoom não mexe no que não é o texto: a Estrutura e as colunas ficam como a 100%", () => {
+    for (const direita of [null, "coluna", "previa"] as const) {
+      const tudo = (zoom: number) => ({ ...lugarDoTexto({ janela: 1400, estrutura: true, direita, zoom }), coluna: 0, margem: 0, zoom: 0 });
+      expect(tudo(150)).toEqual(tudo(100));
+      expect(tudo(80)).toEqual(tudo(100));
+    }
+  });
+});
+
 describe("onde o texto fica (R6a)", () => {
   it("a 1400 px, com a Estrutura e nada à direita: 580 px numa área de 708", () => {
-    expect(lugarDoTexto({ janela: 1400, estrutura: true, direita: null })).toEqual({ estrutura: "ao-lado", direita: 0, coluna: 580, margem: 64, previa: null, colunaPorCima: null });
+    expect(lugarDoTexto({ janela: 1400, estrutura: true, direita: null })).toEqual({ estrutura: "ao-lado", direita: 0, coluna: 580, margem: 64, zoom: 100, previa: null, colunaPorCima: null });
   });
 
   it("a 1400 px, com uma coluna à direita: a coluna tem 400 px, a Estrutura fica e o texto continua com 580", () => {
@@ -18,7 +60,7 @@ describe("onde o texto fica (R6a)", () => {
   });
 
   it("a 1000 px, abrir uma coluna à direita tira a Estrutura, a coluna tem 340 px e o texto ajusta para 512", () => {
-    expect(lugarDoTexto({ janela: 1000, estrutura: true, direita: "coluna" })).toEqual({ estrutura: "fora", direita: 340, coluna: 512, margem: 50, previa: null, colunaPorCima: null });
+    expect(lugarDoTexto({ janela: 1000, estrutura: true, direita: "coluna" })).toEqual({ estrutura: "fora", direita: 340, coluna: 512, margem: 50, zoom: 100, previa: null, colunaPorCima: null });
   });
 
   it("a 1000 px, pedir a Estrutura com a coluna aberta a abre por cima do texto, e o texto não se mexe", () => {

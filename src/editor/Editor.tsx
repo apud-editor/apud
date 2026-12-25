@@ -30,11 +30,12 @@ import { LARGURA_DA_COLUNA, LARGURA_DA_ESTRUTURA, lugarDoTexto, tiraAEstrutura, 
 import { useLarguraDaJanela } from "../telas/moldura/useLarguraDaJanela";
 import { ColunasQueAndam, useColunasQueAndam } from "../telas/moldura/useColunasQueAndam";
 import { useTextoNoLugar } from "../telas/moldura/useTextoNoLugar";
+import { useGestosDoZoom } from "../telas/moldura/useGestosDoZoom";
 import { ligarOTecladoDaMoldura } from "../telas/moldura/teclado";
 import { ControleDaObraNoBloco, ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
 import JanelinhaDaObraNoBloco from "./JanelinhaDaObraNoBloco";
 import { BlocosDaObra } from "../telas/ReferenciaDaObraNoTexto";
-import { posicaoDoRetangulo } from "./seguir";
+import { ancoraNoTexto, posicaoDoRetangulo } from "./seguir";
 import { Botao } from "../pecas/Botao";
 import JanelinhaDaReferenciaNaLista from "./JanelinhaDaReferencia";
 import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
@@ -106,6 +107,7 @@ import { tirarExcecaoNoTexto } from "./voltar-ao-modelo-no-texto";
 import { AjustesDoBloco, ControleDosAjustes, type MudarTodos } from "./Ajustes";
 import { margemDeBaixo, margemPorCausaDoAviso, quantoRolarPorCausaDoAviso } from "./longe-do-aviso";
 import { ouvirOLugarDoAviso } from "../pecas/Aviso";
+import { aoMudarDeTamanho } from "../pecas/zoom";
 
 interface Props {
   /** Os blocos do texto. As referências não passam pelo editor: a tela do trabalho as guarda. */
@@ -271,7 +273,8 @@ export default function Editor({
   // O lugar do texto (R6a): a Estrutura ao lado, por cima ou fora; a largura da coluna da direita; a coluna do texto.
   const largura = useLarguraDaJanela();
   const direitaAgora: Direita = modoFoco ? null : (direita ?? null);
-  const lugar = lugarDoTexto({ janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima, previaAmpliada, ...(vistaDaPrevia ? { vistaDaPrevia } : {}) });
+  const situacao = { janela: largura, estrutura: !estruturaRecolhida && !modoFoco, direita: direitaAgora, estruturaPorCima, previaAmpliada, ...(vistaDaPrevia ? { vistaDaPrevia } : {}) };
+  const lugar = lugarDoTexto(situacao);
   // A gaveta da esquerda é a Estrutura ou, no Editor de modelo, o índice das regras: cada uma guarda a sua escolha de esconder.
   const indiceNaEsquerda = !!esquerda;
   useLayoutEffect(() => {
@@ -312,9 +315,9 @@ export default function Editor({
   const obraNoBloco = useMemo(() => new ControleDaObraNoBloco(), []);
   const podeCitar = !!lerReferencias;
   /** O DOI ou ISBN colado no "@" que a janelinha está buscando, e onde ela aparece (5f-4c). */
-  const [colar, setColar] = useState<{ pedido: PedidoDeColar; posicao: Posicao } | null>(null);
+  const [colar, setColar] = useState<{ pedido: PedidoDeColar; posicao: Posicao; ancora: Ancora } | null>(null);
   /** O formulário curto da "Nova obra" do "@" (R6i). */
-  const [novaObra, setNovaObra] = useState<{ pedido: PedidoDeCadastro; posicao: Posicao } | null>(null);
+  const [novaObra, setNovaObra] = useState<{ pedido: PedidoDeCadastro; posicao: Posicao; ancora: Ancora } | null>(null);
   const notaCtl = useMemo(() => new ControleDaNota(), []);
   /** A janela do cronograma (3n-4a): a chave da abertura de agora (ela nasce do zero a cada vez), ou null se fechada. */
   const [cronograma, setCronograma] = useState<number | null>(null);
@@ -481,7 +484,7 @@ export default function Editor({
         const e = alvo()?.editor;
         if (!e) return;
         const c = e.view.coordsAtPos(pedido.ate);
-        setColar({ pedido, posicao: posicaoDoRetangulo(c) });
+        setColar({ pedido, posicao: posicaoDoRetangulo(c), ancora: ancoraNoTexto(e.view, pedido.ate) });
       }
     : null;
   // "Nova obra" no "@" (R6i, M-24): o formulário curto numa janelinha, sem sair da frase. Sem o cadastro da tela (os testes), vale o
@@ -507,7 +510,7 @@ export default function Editor({
   arroba.aoCadastrar = aoCadastrarReferencia
     ? (pedido: PedidoDeCadastro) => {
         const e = alvo()?.editor;
-        if (cadastro && e) setNovaObra({ pedido, posicao: posicaoDoRetangulo(e.view.coordsAtPos(pedido.ate)) });
+        if (cadastro && e) setNovaObra({ pedido, posicao: posicaoDoRetangulo(e.view.coordsAtPos(pedido.ate)), ancora: ancoraNoTexto(e.view, pedido.ate) });
         else abrirOFormularioCompleto(pedido);
       }
     : null;
@@ -833,10 +836,10 @@ export default function Editor({
     // só a cada abertura
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estadoDaNota.chave]);
-  // A janelinha da nota guarda o lugar em que abriu: uma medida por abertura (a chave muda a cada uma).
+  // A janelinha da nota fica embaixo da marca dela, e a acompanha quando a tela rola ou o texto muda de tamanho (R20b).
   const ancoraDaNota = useRef<{ chave: number; ancora: Ancora } | null>(null);
   const ancoraDaNotaAberta = (chave: number, de: number): Ancora => {
-    if (ancoraDaNota.current?.chave !== chave) ancoraDaNota.current = { chave, ancora: medirOLugarDaNota(editor, de) };
+    if (ancoraDaNota.current?.chave !== chave) ancoraDaNota.current = { chave, ancora: editor ? ancoraNoTexto(editor.view, de) : noPonto(200, 200) };
     return ancoraDaNota.current.ancora;
   };
 
@@ -1084,7 +1087,8 @@ export default function Editor({
   // As colunas e o texto andam juntos, sem refazer a página a cada quadro (R18b).
   const colunas = useRef<HTMLDivElement>(null);
   const andar = useMemo(() => new ColunasQueAndam(() => colunas.current), []);
-  useTextoNoLugar(folha, lugar, editor, andar);
+  const pinca = useTextoNoLugar(folha, { situacao, comZoom: !edicaoDoModelo }, editor, andar);
+  useGestosDoZoom(folha, pinca, !edicaoDoModelo);
   const estruturaAberta = lugar.estrutura !== "fora";
   const porCima = lugar.estrutura === "por-cima";
 
@@ -1301,6 +1305,7 @@ export default function Editor({
         <JanelinhaDaObraNova
           sobrenome={novaObra.pedido.sobrenome}
           posicao={novaObra.posicao}
+          noTexto={novaObra.ancora}
           existentes={(lerReferencias?.() ?? []).map((r) => r.id)}
           aoCitar={(obra) => {
             const pedido = novaObra.pedido;
@@ -1332,6 +1337,7 @@ export default function Editor({
           colado={colar.pedido.colado}
           cadastro={cadastro}
           posicao={colar.posicao}
+          noTexto={colar.ancora}
           aoCitar={(obra) => {
             citarColado(colar.pedido, obra);
             setColar(null);
@@ -1377,18 +1383,7 @@ export default function Editor({
         <JanelinhaDoTermo
           key={`termo-${estadoDaMarca.chave}`}
           estado={estadoDaMarca}
-          ancora={() => {
-            const a = alvo();
-            const t = estadoDaMarca.trecho;
-            if (!a || !t) return null;
-            try {
-              const ini = a.editor.view.coordsAtPos(t.from);
-              const fim = a.editor.view.coordsAtPos(t.to);
-              return { isConnected: true, getBoundingClientRect: () => ({ left: ini.left, top: ini.top, bottom: fim.bottom }) } as unknown as Element;
-            } catch {
-              return null;
-            }
-          }}
+          {...(alvo() ? { ancora: ancoraNoTexto(alvo()!.editor.view, estadoDaMarca.trecho.from, estadoDaMarca.trecho.to) } : {})}
           aoFechar={() => {
             marcaDoIndice.fechar();
             voltarAoTexto(alvo()?.editor);
@@ -1582,17 +1577,6 @@ function irAteOBloco(editor: EditorTipTap, nome: string): boolean {
 
 /** A "/": a mesma lista do menu Inserir e do "Inserir ▾" (R6b), na peça `Menu`. O texto fica com o foco; as setas e o Enter são do
  * `ControleDaBarra`, a linha da seta fica pintada e o ✓ está no tipo do bloco. */
-/** Onde a nota abre (R6b): embaixo da marca da nota, ou do cursor numa nota nova. */
-function medirOLugarDaNota(editor: EditorTipTap | null, de: number): Ancora {
-  try {
-    const c = editor?.view.coordsAtPos(de);
-    if (c) return { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
-  } catch {
-    // Sem medida (testes), a janelinha abre num canto.
-  }
-  return noPonto(200, 200);
-}
-
 function MenuDeBlocos({ controle, editor }: { controle: ControleDaBarra; editor: EditorTipTap | null }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const aberta = estado.aberta && !!estado.posicao;
@@ -1720,7 +1704,9 @@ function DicaDaCitacaoAberta({ controle }: { controle: ControleDaCitacaoAberta }
     // A folha rolou ou a janela mudou de tamanho: a dica acompanha a linha.
     window.addEventListener("scroll", medirDeNovo, true);
     window.addEventListener("resize", medirDeNovo);
+    const pararDeOuvir = aoMudarDeTamanho(medirDeNovo);
     return () => {
+      pararDeOuvir();
       window.removeEventListener("scroll", medirDeNovo, true);
       window.removeEventListener("resize", medirDeNovo);
     };

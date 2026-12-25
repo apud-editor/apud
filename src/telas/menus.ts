@@ -3,7 +3,7 @@
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
-import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHOS_DE_COPIAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_NOVO_TRABALHO, ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_ATALHOS, ATALHO_DO_FOCO, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHOS_DE_COPIAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ATALHO_DE_EXPORTAR, ATALHO_DE_NOVO_TRABALHO, ATALHO_DE_VER_ELEMENTOS, ATALHO_DOS_ATALHOS, ATALHO_DO_FOCO, ATALHOS_DO_ZOOM, type Painel } from "./atalhos";
 import type { PedidoDeInsercao } from "../editor/comandos";
 import { ALTURA_DA_LISTA_DE_INSERIR, GRUPOS_DE_INSERIR, ITENS_DE_INSERIR, pecasDaListaDeInserir, ROTULO_DO_GRUPO_DA_ABERTURA, type ItemDeInserir } from "../editor/lista-de-inserir";
 import type { PecaDaAbertura } from "./pecas-da-abertura";
@@ -141,6 +141,9 @@ export interface ContextoDosMenus {
   aoAlternarEstrutura: () => void;
   aoAlternarVerElementos: () => void;
   aoAlternarModoFoco: () => void;
+  /** O zoom do texto (R20b): o tamanho está no limite de baixo (-1), no de cima (1) ou entre eles (0). Sem isto (o Editor de modelo),
+   *  os três itens não aparecem. */
+  zoom?: { limite: -1 | 0 | 1; aumentar: () => void; diminuir: () => void; normal: () => void };
   podeCitar: boolean;
   exportando: boolean;
   temEscolhasDoAutor: boolean;
@@ -345,6 +348,14 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
         { tipo: "separador", id: "sep-ver" },
         { tipo: "opcao", chave: true, id: "ver-elementos", rotulo: "Ver elementos", marcado: c.verElementos, atalho: ATALHO_DE_VER_ELEMENTOS.texto, aoEscolher: c.aoAlternarVerElementos },
         { tipo: "opcao", chave: true, id: "modo-foco", rotulo: "Modo foco", marcado: c.modoFoco, atalho: ATALHO_DO_FOCO.texto, aoEscolher: c.aoAlternarModoFoco },
+        ...(c.zoom
+          ? ([
+              { tipo: "separador", id: "sep-zoom" },
+              { tipo: "acao", id: "aumentar-o-texto", rotulo: "Aumentar o texto na tela", atalho: ATALHOS_DO_ZOOM.aumentar, desativado: c.zoom.limite === 1, aoEscolher: c.zoom.aumentar },
+              { tipo: "acao", id: "diminuir-o-texto", rotulo: "Diminuir o texto na tela", atalho: ATALHOS_DO_ZOOM.diminuir, desativado: c.zoom.limite === -1, aoEscolher: c.zoom.diminuir },
+              { tipo: "acao", id: "tamanho-normal", rotulo: "Tamanho normal", atalho: ATALHOS_DO_ZOOM.normal, aoEscolher: c.zoom.normal },
+            ] as ItemDeMenu[])
+          : []),
       ],
     },
     {

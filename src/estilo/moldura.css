@@ -82,6 +82,7 @@
 .md-selo:focus-visible,
 .md-menus__nome:focus-visible,
 .md-estado__palavras:focus-visible,
+.md-zoom > button:focus-visible,
 .md-estrutura__item:focus-visible {
   outline: var(--contorno-foco);
   outline-offset: var(--contorno-foco-folga);
@@ -305,12 +306,30 @@
 .md-colunas > .folha .texto,
 .md-colunas > .folha .ab {
   box-sizing: border-box;
-  width: calc(var(--md-coluna, 580px) + 2 * var(--md-margem, 64px));
+  zoom: var(--zoom-do-texto, 1);
+  width: calc((var(--md-coluna, 580px) + 2 * var(--md-margem, 64px)) / var(--zoom-do-texto, 1));
   max-width: none;
-  margin-left: var(--md-deslocar, auto);
+  margin-left: calc(var(--md-deslocar, 0px) / var(--zoom-do-texto, 1));
   margin-right: 0;
-  padding-left: var(--md-margem, 64px);
-  padding-right: var(--md-margem, 64px);
+  padding-left: calc(var(--md-margem, 64px) / var(--zoom-do-texto, 1));
+  padding-right: calc(var(--md-margem, 64px) / var(--zoom-do-texto, 1));
+}
+/* O zoom do texto (R20b): o texto e a Abertura crescem inteiros, por esta propriedade. As três medidas acima vêm em px da tela
+   (lugar-do-texto.ts), e dividi-las pelo zoom as deixa do tamanho certo: a coluna cresce junto com a letra, e a margem não.
+   O que é do programa e mora dentro do texto (as etiquetas, os botões da margem, a divisa da tabela) leva o zoom contrário, e
+   fica do tamanho de sempre: a peça nova desse tipo entra nesta lista. */
+.md-colunas > .folha :is(.divisa-da-coluna, .balao-da-divisa, .espaco-tamanhos, .ab-margem, .ab-peca-margem, .ab-mais__botao),
+.md-colunas > .folha .texto > *::after,
+.md-colunas > .folha .texto.ver-elementos.ProseMirror-focused > .bloco-selecionado[data-palavras]::before {
+  zoom: calc(1 / var(--zoom-do-texto, 1));
+}
+/* A pinça na tela de toque é do texto (useGestosDoZoom.ts): em lugar nenhum ela aumenta o programa inteiro. Um dedo continua rolando. */
+html {
+  touch-action: pan-x pan-y;
+}
+/* No meio da pinça, o que fica solto na margem some: volta no lugar certo quando os dedos param. */
+.md-colunas > .folha[data-na-pinca] > :is(.alca, .engrenagem, .mais-entre-blocos, .linha-do-mais, .barras-do-alcance) {
+  visibility: hidden;
 }
 
 /* A gaveta: superficie, reta, da altura toda, separada do texto por uma linha. Abre e fecha em 0,24 s: aqui, pela largura; na
@@ -628,6 +647,44 @@
 .md-estado__resto {
   margin-left: auto;
   display: inline-flex;
+  align-items: center;
+  gap: var(--esp-16);
+}
+/* O zoom do texto (R20b): − 100% +, sem contorno, na letra do rodapé. O número tem largura fixa: os sinais não andam debaixo do
+   mouse quando ele muda. */
+.md-zoom {
+  display: inline-flex;
+  align-items: center;
+}
+.md-zoom > button {
+  box-sizing: border-box;
+  height: var(--altura-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--canto-4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.md-zoom__passo {
+  width: var(--altura-24);
+}
+.md-zoom > .md-zoom__passo {
+  color: var(--texto);
+}
+.md-zoom__numero {
+  width: 44px;
+  text-align: center;
+}
+.md-zoom > button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--texto);
+}
+.md-zoom > button:disabled {
+  color: var(--apagado);
+  cursor: default;
 }
 .md-estado .aviso {
   color: var(--texto-2);
@@ -647,7 +704,7 @@
   display: none;
 }
 .md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > * {
-  margin-top: calc(var(--esp-16) + var(--esp-2) + var(--esp-20));
+  margin-top: calc(var(--esp-16) + (var(--esp-2) + var(--esp-20)) / var(--zoom-do-texto, 1));
 }
 .md-colunas > .folha[data-sem-etiqueta] .texto.ver-elementos > *::after {
   top: auto;

@@ -15,6 +15,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { CURVA, podeAnimar } from "../../tema/saida";
 import { TEMPO_DA_GAVETA_MS } from "./GavetaDaMoldura";
+import { zoomDe } from "../../pecas/zoom";
 
 /** Onde cada coisa está na tela, em px. */
 export interface LugarDasColunas {
@@ -48,7 +49,7 @@ export function medirAsColunas(raiz: HTMLElement): LugarDasColunas | null {
   const esquerda = gavetaDe(raiz, "esquerda");
   const comeco = raiz.getBoundingClientRect().left;
   return {
-    texto: texto.getBoundingClientRect().left + parseFloat(getComputedStyle(texto).paddingLeft),
+    texto: texto.getBoundingClientRect().left + parseFloat(getComputedStyle(texto).paddingLeft) * zoomDe(texto),
     folha: folha.getBoundingClientRect().right,
     larguraDaFolha: folha.getBoundingClientRect().width,
     esquerda: esquerda && dentroDe(esquerda) ? esquerda.getBoundingClientRect().right : comeco,
@@ -146,9 +147,11 @@ export class ColunasQueAndam {
     this.animar(el, { transform: [`translateX(${de}px)`, `translateX(${ate}px)`] });
   }
 
-  /** Como `andar`, mas por `translate`, que se soma ao `transform` que a peça já tenha. */
+  /** Como `andar`, mas por `translate`, que se soma ao `transform` que a peça já tenha. A Abertura tem o zoom do texto (R20b), e o
+   *  que se escreve nela cresce com ele: a conta vem em px da tela. */
   private deslocar(el: HTMLElement, de: number, ate: number) {
-    if (Math.abs(de) > 0.5 || Math.abs(ate) > 0.5) this.animar(el, { translate: [`${de}px`, `${ate}px`] });
+    const zoom = zoomDe(el);
+    if (Math.abs(de) > 0.5 || Math.abs(ate) > 0.5) this.animar(el, { translate: [`${de / zoom}px`, `${ate / zoom}px`] });
   }
 
   private animar(el: HTMLElement | null, quadros: Record<string, string[]>) {

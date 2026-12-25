@@ -22,6 +22,7 @@ import {
   ATALHO_DOS_AJUSTES,
   ATALHOS_DO_COLAR, ATALHOS_DE_COPIAR,
   ATALHOS_DOS_PAINEIS,
+  ATALHOS_DO_ZOOM,
   ATALHO_DE_NOVO_TRABALHO,
   ATALHO_DOS_ATALHOS,
 } from "../atalhos";
@@ -106,6 +107,9 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Opções do bloco", teclas: [ATALHOS_DOS_PAINEIS.ajustes.texto] },
       { acao: "Ver elementos", teclas: [ATALHO_DE_VER_ELEMENTOS.texto] },
       { acao: "Modo foco (Esc sai)", teclas: [ATALHO_DO_FOCO.texto, "Esc"], comoSeMostra: ATALHO_DO_FOCO.texto, buscas: ["tela cheia", "concentrar"] },
+      { acao: "Aumentar o texto na tela", teclas: [ATALHOS_DO_ZOOM.aumentar], buscas: ["zoom", "ampliar", "maior"] },
+      { acao: "Diminuir o texto na tela", teclas: [ATALHOS_DO_ZOOM.diminuir], buscas: ["zoom", "reduzir", "menor"] },
+      { acao: "Tamanho normal", teclas: [ATALHOS_DO_ZOOM.normal], buscas: ["zoom", "100%", "texto na tela"] },
     ],
   },
   {

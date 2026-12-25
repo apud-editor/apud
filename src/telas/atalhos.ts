@@ -96,6 +96,21 @@ export function ehAtalhoDeVerElementos(t: Tecla): boolean {
 }
 
 /**
+ * O zoom do texto (R20b), com as teclas do Word e do navegador. O "+" fica junto do "=" (com o Shift, no teclado brasileiro também)
+ * e o teclado numérico tem os seus. Segurar a tecla continua.
+ */
+export const ATALHOS_DO_ZOOM = { aumentar: "Ctrl++", diminuir: "Ctrl+−", normal: "Ctrl+0" };
+
+/** O que a tecla faz com o tamanho do texto: um degrau acima (1), um abaixo (-1), o tamanho normal (0), ou nada (null). */
+export function zoomDoAtalho(t: Tecla & { key: string }): 1 | -1 | 0 | null {
+  if (!(t.ctrlKey || t.metaKey) || t.altKey) return null;
+  if (t.key === "+" || t.key === "=" || t.code === "NumpadAdd") return 1;
+  if (t.shiftKey) return null;
+  if (t.key === "-" || t.code === "NumpadSubtract") return -1;
+  return t.key === "0" ? 0 : null;
+}
+
+/**
  * O colar (16a): Ctrl+V traz a estrutura (títulos, itálico, notas, tabelas), Ctrl+Shift+V cola só o texto,
  * como no Google Docs. Quem atende é o editor (editor/colar.ts); aqui ficam só os textos, para o menu Editar.
  */

@@ -166,6 +166,8 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **As colunas vazias da Biblioteca** (R20a, 25/12/2026): com 95 obras, Etiquetas e Anotações ficaram vazias enquanto títulos longos apareciam cortados. A ordem deste, do clique na Prévia que leva ao texto e do Ctrl+K se decide depois do teste com os colegas.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **A lista do "@" perto do pé da tela** (visto na R20b; é de antes dela, também a 100%): ela abre para baixo mesmo quando cabem só uma ou duas obras ali e há mais lugar para cima. Com o texto aumentado, acontece mais vezes.
+- **Uma palavra na ponta da linha anda para o lado na pinça** (R20b): a coluna continua no centro da janela, e só a altura fica parada.
 - **A miniatura com capa de imagem de fundo** (R19b): a aproximação segue as margens do trabalho; uma capa de PDF importado com imagem até a borda pode perder um pouco dos lados.
 - **"Usado em" no Editor de modelo** (R19c) continua só com os nomes: a R19c ligou os da tela Modelos. Se virar ligação ali, abrir o trabalho tem de perguntar antes, quando o modelo tem mudanças por salvar.
 - **A ordem "Cadastro (últimas)" na coluna Referências** (R19c): a Biblioteca passou a dizer "Cadastradas por último", e o menu da coluna continua com o nome de antes.
@@ -651,3 +653,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 87. **O pop-up "Anotar lendo" em dois monitores** (R15e, R15h e R15i; `documentos/estado/R15i.md`). O resto passou no Windows do GitHub e está nas resolvidas. Só se você tiver um segundo monitor:
     1. Arrastar o pop-up para o outro monitor, da mesma escala e de outra: ele cresce para dentro, sem salto, e o clique bem ao lado dele chega ao programa de baixo?
     2. Num computador com placa de vídeo, crescer e encolher é suave?
+88. **O zoom do texto (R20b)** (`documentos/estado/R20b.md`). O Ctrl com a roda, os atalhos e o tamanho que continua ao abrir de novo passam no Windows do GitHub. Falta o que pede os dedos:
+    1. No touchpad, abrir e fechar a pinça sobre o texto: ele acompanha os dedos sem engasgar, e a frase que você olhava continua ali?
+    2. A 125%, digitar "@" e clicar numa citação: o menu abre junto da palavra, no tamanho de sempre?
+    3. Fazer a pinça sobre a barra e sobre a Prévia: nada cresce?
+    4. Se houver um computador com tela de toque por perto, repetir o 1 com os dedos na tela.

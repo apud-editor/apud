@@ -72,6 +72,7 @@ import {
   type LacunaDaPeca,
   type LugarDaPeca,
 } from "./pecas";
+import { zoomDe } from "../pecas/zoom";
 
 /** Muda as faixas da folha: recebe uma cópia das que valem e devolve as novas (null: nada muda). `depois`: a peça que fica em foco. */
 export type Arrumar = (fazer: (faixas: FaixasDaFolha) => FaixasDaFolha | null, depois?: Foco) => void;
@@ -357,7 +358,8 @@ export default function FolhaEmFaixas(p: Props) {
       const pecas = el.querySelector<HTMLElement>(`[data-faixa="${lacuna.faixa}"] .ab-pecas`)?.getBoundingClientRect();
       // A linha começa onde começa o texto das peças (depois da alça e do ⚙).
       const margem = 46;
-      setArrasto({ de, linha: { top: altura - rf.top, left: pecas ? pecas.left - rf.left + margem : 0, largura: pecas ? pecas.width - margem : rf.width } });
+      const zoom = zoomDe(el);
+      setArrasto({ de, linha: { top: (altura - rf.top) / zoom, left: pecas ? (pecas.left - rf.left) / zoom + margem : 0, largura: pecas ? pecas.width / zoom - margem : rf.width / zoom } });
     };
     const medidor = medidorDaRolagem();
     const rolar = (agora: number) => {

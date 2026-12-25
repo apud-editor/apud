@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATALHO_DE_SALVAR, ehAtalhoDeSalvar } from "./atalhos";
+import { ATALHO_DE_SALVAR, ehAtalhoDeSalvar, zoomDoAtalho } from "./atalhos";
 import { ATALHO_DAS_CONFIGURACOES, ATALHO_DAS_PREFERENCIAS, ehAtalhoDasConfiguracoes, ehAtalhoDasPreferencias, ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 
@@ -177,5 +177,30 @@ describe("Ctrl+S salva na hora (R8b, linha 50)", () => {
     expect(ehAtalhoDeSalvar(t("KeyS", { ctrlKey: true, shiftKey: true }))).toBe(false);
     expect(ehAtalhoDeSalvar(t("KeyS", { ctrlKey: true, altKey: true }))).toBe(false);
     expect(ehAtalhoDeSalvar(t("KeyD", { ctrlKey: true }))).toBe(false);
+  });
+});
+
+describe("os atalhos do zoom do texto (R20b)", () => {
+  const ctrl = (key: string, code: string, extra: Partial<Tecla> = {}) => zoomDoAtalho({ key, code, altKey: false, ctrlKey: true, shiftKey: false, metaKey: false, ...extra });
+
+  it("Ctrl com o +, o − e o 0", () => {
+    expect(ctrl("=", "Equal")).toBe(1);
+    expect(ctrl("-", "Minus")).toBe(-1);
+    expect(ctrl("0", "Digit0")).toBe(0);
+  });
+  it("no teclado brasileiro, o + pede o Shift", () => {
+    expect(ctrl("+", "Equal", { shiftKey: true })).toBe(1);
+  });
+  it("no teclado numérico", () => {
+    expect(ctrl("+", "NumpadAdd")).toBe(1);
+    expect(ctrl("-", "NumpadSubtract")).toBe(-1);
+    expect(ctrl("0", "Numpad0")).toBe(0);
+  });
+  it("sem o Ctrl, com o Alt (AltGr) ou em outra tecla, não é atalho", () => {
+    expect(ctrl("+", "Equal", { ctrlKey: false })).toBeNull();
+    expect(ctrl("=", "Equal", { altKey: true })).toBeNull();
+    expect(ctrl(")", "Digit0", { shiftKey: true })).toBeNull();
+    expect(ctrl("_", "Minus", { shiftKey: true })).toBeNull();
+    expect(ctrl("b", "KeyB")).toBeNull();
   });
 });
