@@ -129,6 +129,9 @@
 }
 .pf-amostra {
   box-sizing: border-box;
+  /* A largura da amostra acompanha a do texto, na mesma proporção (Larga é a caixa toda). */
+  width: 88%;
+  margin-inline: auto;
   height: 140px;
   overflow: hidden;
   padding: var(--esp-16);
