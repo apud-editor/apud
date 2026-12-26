@@ -10,8 +10,9 @@
 // R20c: o Texto na tela. As quatro letras aparecem mesmo, o Justificado parte as palavras em português (ou a prova diz que o
 // WebView2 não sabe), e as escolhas continuam depois de fechar e abrir, sem mudar o arquivo.
 // Tudo vem do próprio Windows: o mouse, a roda, o teclado, os dedos na tela e os dois dedos no touchpad. A pinça do touchpad já foi
-// simulada pelo navegador, e a prova passou com ela quebrada: o WebView2 a jogava fora antes de o navegador saber dela. Por isso um
-// Windows que não aceite o touchpad de mentira reprova a prova. (Os dedos na tela, se não os aceitar, vão pelo navegador.)
+// simulada pelo navegador, e a prova passou com ela quebrada: o WebView2 a jogava fora antes de o navegador saber dela. O touchpad de
+// mentira só existe no Windows 11: a prova o usa quando COM_TOUCHPAD está definido (o "touchpad" do check), e ali um Windows que não o
+// aceite reprova a prova. (Os dedos na tela, se não os aceitar, vão pelo navegador.)
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -22,6 +23,7 @@ const [exe, pastaDasFotos = "fotos-do-zoom"] = process.argv.slice(2);
 if (!exe || process.platform !== "win32") throw new Error("uso, só no Windows de provas: node scripts/prova-do-zoom.mjs <apud.exe> [pasta das fotos]");
 const FOTOS = resolve(pastaDasFotos);
 const NOME = "Trabalho comprido da prova";
+const COM_TOUCHPAD = !!process.env.COM_TOUCHPAD;
 let falhas = 0;
 const conferir = (oQue, certo, mais = "") => {
   if (!certo) falhas++;
@@ -81,6 +83,15 @@ const meioDe = (elemento) => ate(elemento, () => pagina(`(() => { const r = (${e
 const clicarEm = async (elemento) => {
   await pedir("clicar", naTela(...(await meioDe(elemento))));
   await espera(300);
+};
+/** Dois dedos no touchpad, com o ponteiro no lugar; sem COM_TOUCHPAD, não faz nada. */
+const noTouchpad = async (dados) => {
+  if (!COM_TOUCHPAD) return;
+  await pagina(`(() => { if (window.rodas) return; window.rodas = []; document.addEventListener("wheel", (e) => rodas.push([Math.round(e.deltaY * 10) / 10, e.ctrlKey]), { capture: true, passive: true }); })()`);
+  const recusa = await pedir("touchpad", { passos: 30, descer: 0, ...dados });
+  if (recusa) conferir("este Windows aceita um touchpad de mentira", false, recusa);
+  await espera(400);
+  console.log("   a roda que chegou:", await pagina(`JSON.stringify(rodas.splice(0).slice(0, 12))`));
 };
 const foto = (nome) => pedir("foto", { caminho: join(FOTOS, `${nome}.png`) });
 
@@ -142,7 +153,7 @@ async function prova() {
       ["o Ctrl e +", () => pedir("teclar", { codigos: [CTRL, TECLA.mais] })],
       ["o Ctrl e o + do teclado numérico", () => pedir("teclar", { codigos: [CTRL, TECLA.maisNumerico] })],
       ["a pinça na tela", () => pedir("tocar", { ...meio, de: 100, ate: 220, descer: 0, passos: 20 })],
-      ["a pinça do touchpad", () => pedir("touchpad", { ...meio, de: 3000, ate: 4200, descer: 0, passos: 30 })],
+      ...(COM_TOUCHPAD ? [["a pinça do touchpad", () => noTouchpad({ ...meio, de: 3000, ate: 4200 })]] : []),
     ]) {
       await fazer();
       await espera(500);
@@ -241,28 +252,23 @@ async function prova() {
     conferir("e um toque põe o cursor na palavra tocada", Math.abs(longe[0]) < 30 && Math.abs(longe[1]) < 30, longe.map(Math.round).join(", "));
   }
 
-  passo("A pinça do touchpad");
-  await teclar(CTRL, TECLA.zero);
-  await depois("Ctrl+0", 100);
-  await pagina(`(() => { window.rodas = []; document.addEventListener("wheel", (e) => rodas.push([Math.round(e.deltaY * 10) / 10, e.ctrlKey]), { capture: true, passive: true }); })()`);
-  const noTouchpad = async (dados) => {
-    const recusa = await pedir("touchpad", { passos: 30, descer: 0, ...dados });
-    if (recusa) conferir("este Windows aceita um touchpad de mentira", false, recusa);
-    await espera(400);
-    console.log("   a roda que chegou:", await pagina(`JSON.stringify(rodas.splice(0).slice(0, 12))`));
-  };
-  y = await escolherALetra(x, 480);
-  await noTouchpad({ ...naTela(x, y), de: 3000, ate: 4200 });
-  const aberta = await depois("abrindo os dedos", (t) => t >= 115, { palavra: true });
-  await foto("3b-pinca-no-touchpad");
-  y = await escolherALetra(x, 480);
-  await noTouchpad({ ...naTela(x, y), de: 4200, ate: 3000 });
-  await depois("fechando os dedos", (t) => t >= 80 && t < aberta.texto - 10, { palavra: true });
-  const paradaNo = await medir();
-  await noTouchpad({ ...naTela(x, y), de: 3000, ate: 3000, descer: 2000 });
-  await espera(1200);
-  const comDois = await medir();
-  conferir("dois dedos juntos rolam, e o tamanho fica", comDois.texto === paradaNo.texto && Math.abs(comDois.rolagem - paradaNo.rolagem) > 50, `${paradaNo.rolagem} → ${comDois.rolagem}`);
+  if (COM_TOUCHPAD) {
+    passo("A pinça do touchpad");
+    await teclar(CTRL, TECLA.zero);
+    await depois("Ctrl+0", 100);
+    y = await escolherALetra(x, 480);
+    await noTouchpad({ ...naTela(x, y), de: 3000, ate: 4200 });
+    const aberta = await depois("abrindo os dedos", (t) => t >= 115, { palavra: true });
+    await foto("3b-pinca-no-touchpad");
+    y = await escolherALetra(x, 480);
+    await noTouchpad({ ...naTela(x, y), de: 4200, ate: 3000 });
+    await depois("fechando os dedos", (t) => t >= 80 && t < aberta.texto - 10, { palavra: true });
+    const paradaNo = await medir();
+    await noTouchpad({ ...naTela(x, y), de: 3000, ate: 3000, descer: 2000 });
+    await espera(1200);
+    const comDois = await medir();
+    conferir("dois dedos juntos rolam, e o tamanho fica", comDois.texto === paradaNo.texto && Math.abs(comDois.rolagem - paradaNo.rolagem) > 50, `${paradaNo.rolagem} → ${comDois.rolagem}`);
+  }
 
   passo("Fora do texto, nada cresce");
   await teclar(CTRL, TECLA.zero);

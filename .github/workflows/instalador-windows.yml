@@ -105,11 +105,12 @@ jobs:
   provas:
     needs: montar
     if: github.event_name == 'pull_request'
-    runs-on: windows-latest
+    # O touchpad de mentira só existe no Windows 11, e as outras máquinas são o Windows de servidor.
+    runs-on: ${{ matrix.prova == 'touchpad' && 'windows-11-arm' || 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        prova: [instalador, pop-up, anotacoes, zoom]
+        prova: [instalador, pop-up, anotacoes, zoom, touchpad]
     env:
       PROVA: ${{ matrix.prova }}
       NUMERO: ${{ needs.montar.outputs.numero }}
@@ -145,11 +146,14 @@ jobs:
       # e o clique ao lado dele chega à janela de baixo.
       # R15f (anotacoes): importa, exporta e cria um fichamento pelas janelas do Windows, e confere o que ficou no disco.
       # R20b (zoom): o Ctrl com a roda, os atalhos e dois dedos na tela aumentam só o texto, e o tamanho continua ao fechar e abrir.
+      # R20b (touchpad): a mesma prova num Windows 11, com a pinça do touchpad.
       - name: Prova com o programa aberto
         if: matrix.prova != 'instalador'
         shell: pwsh
+        env:
+          COM_TOUCHPAD: ${{ matrix.prova == 'touchpad' && 'sim' || '' }}
         run: |
-          $script = @{ 'pop-up' = 'prova-do-pop-up.mjs'; 'anotacoes' = 'prova-das-anotacoes.mjs'; 'zoom' = 'prova-do-zoom.mjs' }[$env:PROVA]
+          $script = @{ 'pop-up' = 'prova-do-pop-up.mjs'; 'anotacoes' = 'prova-das-anotacoes.mjs'; 'zoom' = 'prova-do-zoom.mjs'; 'touchpad' = 'prova-do-zoom.mjs' }[$env:PROVA]
           node "scripts/$script" montado/apud.exe fotos
 
       - name: Guardar as fotos
