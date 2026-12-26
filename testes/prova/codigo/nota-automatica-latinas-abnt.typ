@@ -32,7 +32,7 @@
 #set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.225em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
-  set text(size: 10pt)
+  set text(size: 10pt, hyphenate: auto)
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: 0pt)
   grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
 }
@@ -139,6 +139,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #metadata("texto") <apud-texto>
 #set text(hyphenate: auto)
 #show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #pagebreak(weak: true)
 #heading(level: 1, numbering: (..n) => "1")[Introdução]
 

@@ -902,6 +902,7 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // Até a 45, sem as tabelas de Idiomas da 3n-3a: entram com o valor do Em branco.
   const comA3n3a = dados.versao < 46 ? copiaDaVersao45(comA3n2c, embutido("Em branco")) : comA3n2c;
   // Até a 15, a página de título sempre ocupava a página dela: entra com o valor do Em branco, e não com o da ABNT de hoje (R8f).
+  // Até a 14, sem a hifenização: também com o do Em branco ("não"), porque a ABNT de hoje a liga (R23).
   const comA3k1b = dados.versao < 16 ? copiaDaVersao15(comA3n3a, embutido("Em branco")) : comA3n3a;
   const modelo = incompleta ? completarCopia(comA3k1b, referenciaDaCopia(comA3k1b, embutido)) : comA3k1b;
   const lidos = conferirAjustes(dados.ajustes);

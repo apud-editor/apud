@@ -15,15 +15,24 @@ import {
   apagarReferenciaCruzada,
   ControleDaReferenciaCruzada,
   filtrarAlvos,
+  grupoDoAlvo,
   inserirReferenciaCruzada,
+  mostrarSoONumero,
   referenciaSelecionada,
   SINAL_DA_REFERENCIA,
   trocarReferenciaCruzada,
 } from "./referencia-cruzada";
 import { buscarBlocos } from "./blocos";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { TitulosDoTrabalho } from "./titulos";
 
-const abnt = carregarModelo("abnt.txt");
-const apa = carregarModelo("apa.txt");
+const comModelo = (modelo: ModeloResolvido | null) => {
+  const titulos = new TitulosDoTrabalho();
+  titulos.mudar(modelo, "tcc");
+  return titulos;
+};
+const abnt = comModelo(carregarModelo("abnt.txt"));
+const apa = comModelo(carregarModelo("apa.txt"));
 const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
 const t = (texto: string) => [{ texto }];
 const estado = (blocos: Bloco[]) => EditorState.create({ doc: NoPM.fromJSON(esquema, editorDosBlocos(blocos)), schema: esquema });
@@ -57,7 +66,7 @@ describe("a lista de figuras e tabelas", () => {
 
   it("na APA, quadro e figura são todos “Figura”; sem modelo, a lista fica vazia", () => {
     expect(alvosDaReferencia(estado(BLOCOS).doc, apa).map((a) => a.texto)).toEqual(["Figura 1", "Figura 2", "Tabela 1"]);
-    expect(alvosDaReferencia(estado(BLOCOS).doc, null)).toEqual([]);
+    expect(alvosDaReferencia(estado(BLOCOS).doc, comModelo(null))).toEqual([]);
   });
 
   it("filtra pelo número, pelo nome e pelo título, sem acento nem maiúscula", () => {
@@ -167,11 +176,11 @@ describe("as teclas da lista", () => {
     expect(c.tecla(tecla("Enter"))).toBe(false);
   });
 
-  it("ao trocar, o alvo de agora vem marcado e escolhido, e “Apagar a referência” é a última linha", () => {
+  it("ao trocar, o alvo de agora vem marcado e escolhido, com “só o número” e “Apagar a referência” no fim", () => {
     const c = new ControleDaReferenciaCruzada();
-    c.abrirManual(alvos, null, "trocar", "tab", () => {});
+    c.abrirManual(alvos, null, "trocar", { alvo: "tab" }, () => {});
     expect(c.estado.selecionado).toBe(2);
-    expect(c.estado.itens.map((i) => i.tipo)).toEqual(["alvo", "alvo", "alvo", "apagar"]);
+    expect(c.estado.itens.map((i) => i.tipo)).toEqual(["alvo", "alvo", "alvo", "soNumero", "apagar"]);
     expect(c.estado.itens[2]).toMatchObject({ atual: true });
   });
 
@@ -188,5 +197,87 @@ describe("os jeitos de abrir", () => {
     expect(buscarBlocos("cruzada").find((b) => b.id === "referencia-cruzada")!.pedir).toBe("referencia");
     expect(SINAL_DA_REFERENCIA).toBe("#");
     expect(SINAL_DA_REFERENCIA).not.toBe("&");
+  });
+});
+
+describe("as seções, os apêndices e os anexos (R23)", () => {
+  const titulo = (texto: string, nivel: 1 | 2 | 3 = 1): Bloco => ({ tipo: "titulo", nivel, trechos: texto ? t(texto) : [] });
+  const TRABALHO: Bloco[] = [
+    { tipo: "titulo", nivel: 1, doTrabalho: true, trechos: t("O título do trabalho"), excecoes: { "numerar sozinho": "não" } },
+    paragrafo("Veja: "),
+    titulo("Introdução"),
+    { tipo: "tabela", id: "tab", linhas: [[t("a")], [t("1")]], cabecalho: 1, titulo: t("Dados"), fonte: [] },
+    titulo("Método"),
+    titulo("Área de estudo", 2),
+    titulo(""),
+    { tipo: "referencias" },
+    { tipo: "glossario", termos: [] },
+    { tipo: "apendice", trechos: t("Roteiro") },
+    { tipo: "anexo", trechos: t("Parecer") },
+    { tipo: "indice", lista: "todos" },
+  ];
+  const titulos = comModelo(carregarModelo("abnt.txt"));
+  titulos.mudarOTitulo("O título do trabalho");
+  const lista = (blocos = TRABALHO, com = titulos) => alvosDaReferencia(estado(blocos).doc, com);
+
+  it("vêm depois das figuras e tabelas, cada grupo com o nome, com o número, o título e o nível", () => {
+    expect(lista().map((a) => [grupoDoAlvo(a), a.texto, a.titulo, a.nivel])).toEqual([
+      ["Figuras e tabelas", "Tabela 1", "Dados", undefined],
+      ["Seções", "seção 1", "Introdução", 1],
+      ["Seções", "seção 2", "Método", 1],
+      ["Seções", "seção 2.1", "Área de estudo", 2],
+      ["Apêndices e anexos", "Apêndice A", "Roteiro", undefined],
+      ["Apêndices e anexos", "Anexo A", "Parecer", undefined],
+    ]);
+  });
+
+  it("a busca acha pelo número e pelo título, sem acento", () => {
+    expect(filtrarAlvos(lista(), "2.1").map((a) => a.texto)).toEqual(["seção 2.1"]);
+    expect(filtrarAlvos(lista(), "area").map((a) => a.texto)).toEqual(["seção 2.1"]);
+    expect(filtrarAlvos(lista(), "secao").map((a) => a.texto)).toEqual(["seção 1", "seção 2", "seção 2.1"]);
+    expect(filtrarAlvos(lista(), "roteiro").map((a) => a.texto)).toEqual(["Apêndice A"]);
+  });
+
+  /** O editor de verdade, com o cursor no fim do parágrafo. */
+  const inserir = (indice: number) => {
+    const e = estado(TRABALHO);
+    const fim = e.doc.child(0).nodeSize + e.doc.child(1).content.size + 1;
+    const alvo = alvosDaReferencia(e.doc, titulos)[indice];
+    return e.apply(inserirReferenciaCruzada(e, fim, fim, alvo)!);
+  };
+
+  it("a seção, o apêndice e o anexo ganham o código só ao serem apontados, na mesma mudança", () => {
+    for (const [indice, bloco] of [[3, 5], [4, 9], [5, 10]]) {
+      const blocos = blocosDoEditor(inserir(indice).doc.toJSON());
+      const ref = (blocos[1] as { trechos: Array<{ referenciaCruzada?: { alvo: string } }> }).trechos[1].referenciaCruzada!;
+      expect(ref.alvo).toMatch(/^sec-[a-z0-9]{8}$/);
+      expect(blocos.flatMap((b, i) => ("id" in b && b.id && b.tipo !== "tabela" ? [[i, b.id]] : []))).toEqual([[bloco, ref.alvo]]);
+    }
+  });
+
+  it("“só o número” liga e desliga na peça, fica guardado e some da peça quando desligado; trocar o alvo o mantém", () => {
+    const e = inserir(3);
+    const pos = e.doc.child(0).nodeSize + e.doc.child(1).child(0).nodeSize + 1;
+    const peca = (x: EditorState) => (blocosDoEditor(x.doc.toJSON())[1] as { trechos: Array<{ referenciaCruzada?: object }> }).trechos[1].referenciaCruzada;
+    const so = e.apply(mostrarSoONumero(e, pos, true)!);
+    expect(peca(so)).toMatchObject({ soNumero: true });
+    const outra = so.apply(trocarReferenciaCruzada(so, pos, alvosDaReferencia(so.doc, titulos)[1])!);
+    expect(peca(outra)).toMatchObject({ soNumero: true });
+    expect(peca(so.apply(mostrarSoONumero(so, pos, false)!))).toEqual(peca(e));
+    expect(mostrarSoONumero(e, 1, true)).toBeNull();
+  });
+
+  it("“só o número” só é oferecido quando o alvo tem número", () => {
+    const abrir = (alvos: ReturnType<typeof lista>, alvo: string) => {
+      const c = new ControleDaReferenciaCruzada();
+      c.abrirManual(alvos, null, "trocar", { alvo }, () => {});
+      return c.estado.itens.map((i) => i.tipo).filter((x) => x !== "alvo");
+    };
+    const comId = lista().map((a, i) => ({ ...a, id: `x${i}` }));
+    expect(abrir(comId, "x3")).toEqual(["soNumero", "apagar"]);
+    const naApa = lista(TRABALHO, apa).map((a, i) => ({ ...a, id: `x${i}` }));
+    expect(naApa.map((a) => a.texto)).toContain("“Método”");
+    expect(abrir(naApa, `x${naApa.findIndex((a) => a.texto === "“Método”")}`)).toEqual(["apagar"]);
+    expect(abrir(comId, "sumiu")).toEqual(["apagar"]);
   });
 });

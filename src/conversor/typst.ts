@@ -565,7 +565,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     tipoDoTrabalho: doc.dados.tipo,
   };
   escreverTitulos(l, medidas);
-  escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha);
+  escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha, forma.texto.hifenizacao);
 
   // Itens de lista: o marcador numa coluna, o texto alinhado ao lado.
   l(`#let alinea(recuo, marcador, corpo) = block(above: ${entre}, below: ${entre}, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {`);
@@ -671,6 +671,8 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   if (forma.texto.hifenizacao) {
     l(`#set text(hyphenate: auto)`);
     l(`#show heading: set text(hyphenate: false)`);
+    // Como no Word (doNotHyphenateCaps): a sigla e a palavra toda em maiúsculas ficam inteiras.
+    l(`#show regex("\\b\\p{Lu}{2,}\\b"): set text(hyphenate: false)`);
   }
   // As notas de fim (14d-2): no fim de cada capítulo, antes do título seguinte de nível 1 (e antes da lista do
   // capítulo, ou do que vem depois do texto); no fim do trabalho, antes da lista de referências (ou do primeiro
@@ -1068,8 +1070,10 @@ function separadorDasNotas(forma: FormaDasNotas): string {
  * linhas seguintes ficam sob a primeira letra da nota (o número numa coluna
  * própria); na APA, a nota corre como no Word.
  */
-function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, entrelinhaDoTexto: number) {
+function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, entrelinhaDoTexto: number, hifenizacao: boolean) {
   const tamanho = medidaTypst(forma.tamanho);
+  // R23: as notas de rodapé ficam fora do "set" do texto, e dizem por si que se partem (só quando justificadas).
+  const partir = hifenizacao ? `, hyphenate: auto` : "";
   const entre = entreLinhas(forma.entrelinha);
   const sob = forma.sobAPrimeiraLetra;
   l(`#set footnote.entry(separator: ${separadorDasNotas(forma)}, clearance: ${afastamentoDasNotas(entrelinhaDoTexto)}, gap: ${entre}, indent: 0pt)`);
@@ -1085,10 +1089,10 @@ function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificad
   if (proprias.length) {
     l(`  let propria = if it.note.has("label") { apud-notas.at(str(it.note.label), default: none) } else { none }`);
     l(`  let entre = if propria == none { ${entre} } else { propria.entre }`);
-    l(`  set text(size: if propria == none { ${tamanho} } else { propria.tamanho })`);
+    l(`  set text(size: if propria == none { ${tamanho} } else { propria.tamanho }${partir})`);
     l(`  set par(justify: ${justificado}, leading: entre, spacing: entre, first-line-indent: 0pt)`);
   } else {
-    l(`  set text(size: ${tamanho})`);
+    l(`  set text(size: ${tamanho}${partir})`);
     l(`  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: 0pt)`);
   }
   l(sob ? `  grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)` : `  [#super(n) #it.note.body]`);
@@ -1107,10 +1111,10 @@ function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificad
     if (proprias.length) {
       l(`  let p = if propria == none { none } else { apud-notas.at(propria, default: none) }`);
       l(`  let entre = if p == none { ${entre} } else { p.entre }`);
-      l(`  set text(size: if p == none { ${tamanho} } else { p.tamanho })`);
+      l(`  set text(size: if p == none { ${tamanho} } else { p.tamanho }${partir})`);
     } else {
       l(`  let entre = ${entre}`);
-      l(`  set text(size: ${tamanho})`);
+      l(`  set text(size: ${tamanho}${partir})`);
     }
     l(`  set par(justify: ${justificado}, leading: entre, spacing: entre, first-line-indent: 0pt)`);
     l(sob ? `  block(spacing: entre, grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), corpo))` : `  block(spacing: entre, [#super(n) #corpo])`);

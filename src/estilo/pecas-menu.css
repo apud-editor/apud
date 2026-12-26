@@ -99,6 +99,20 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* A linha recuada pelo nível (R23): a seção dentro do capítulo, na lista do "#". Um passo de 16 px por nível. */
+.ap-menu__linha[data-recuo] {
+  --recuo-da-linha: 1;
+  padding-left: calc(var(--esp-10) + var(--recuo-da-linha) * var(--esp-16));
+}
+.ap-menu__linha[data-recuo="2"] {
+  --recuo-da-linha: 2;
+}
+.ap-menu__linha[data-recuo="3"] {
+  --recuo-da-linha: 3;
+}
+.ap-menu__linha[data-recuo="4"] {
+  --recuo-da-linha: 4;
+}
 .ap-menu__linha > .ap-icone {
   color: var(--icone);
 }

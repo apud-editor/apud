@@ -32,7 +32,7 @@
 #set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.225em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
-  set text(size: 10pt)
+  set text(size: 10pt, hyphenate: auto)
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: 0pt)
   grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
 }
@@ -69,6 +69,7 @@
 #metadata("texto") <apud-texto>
 #set text(hyphenate: auto)
 #show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #heading(level: 1, numbering: (..n) => "1")[Introdução]
 
 A população em situação de rua \(PSR\)\, é uma das manifestações mais cruéis da questão social\, resultante de uma combinação complexa de fatores econômicos\, políticos e sociais\, sendo um dos grupos que expressa mais fortemente a materialização da violência imposta pelo sistema capitalista sobre as vidas humanas #metadata("apud-obra")#metadata("apud-obra")\(Medeiros\, 2020\; Silva\, 2009\)\. No Brasil\, diante do crescimento substancial do número de pessoas que passam a utilizar ruas e espaços públicos como formas precárias e improvisadas de moradia\, a presença da população em situação de rua\, cada vez mais indissociável da paisagem urbana contemporânea\, tem sido progressivamente incorporada ao imaginário social\. Conforme levantamento realizado pelo Instituto de Pesquisa Econômica Aplicada \(IPEA\)\, observou\-se um aumento significativo no número de PSR no Brasil ao longo da última década\. Em 2013\, esse número era de 21\.934 indivíduos\, já em 2023 a estimativa era de 227\.087 pessoas em situação de rua\. Entre os anos de 2012 e 2022\, o crescimento percentual dessa população foi de 211\% #metadata("apud-obra")\(Natalino\, 2023\)\.

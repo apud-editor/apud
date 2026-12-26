@@ -32,7 +32,7 @@
 #set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.8em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
-  set text(size: 10pt)
+  set text(size: 10pt, hyphenate: auto)
   set par(justify: false, leading: 0em, spacing: 0em, first-line-indent: 0pt)
   [#super(n) #it.note.body]
 }
@@ -79,6 +79,7 @@ Profa\. Dra\. Marta Ribeiro \
 #metadata("texto") <apud-texto>
 #set text(hyphenate: auto)
 #show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #heading(level: 1, numbering: none, outlined: false)[O acolhimento em saúde mental: relato de uma experiência de estágio]
 
 #heading(level: 1, numbering: none)[Introdução]

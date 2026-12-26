@@ -36,7 +36,7 @@
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
   let propria = if it.note.has("label") { apud-notas.at(str(it.note.label), default: none) } else { none }
   let entre = if propria == none { 0em } else { propria.entre }
-  set text(size: if propria == none { 10pt } else { propria.tamanho })
+  set text(size: if propria == none { 10pt } else { propria.tamanho }, hyphenate: auto)
   set par(justify: true, leading: entre, spacing: entre, first-line-indent: 0pt)
   grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
 }
@@ -199,6 +199,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #metadata("texto") <apud-texto>
 #set text(hyphenate: auto)
 #show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #heading(level: 1, numbering: none)[Apresentação]
 
 Este trabalho existe para testar o Apud\. Cada parte usa um elemento diferente do programa\: títulos de cinco níveis\, listas\, notas de rodapé\, figuras\, quadros\, gráficos\, tabelas\, citações de todos os jeitos e a lista de referências\. O texto conta uma experiência de estágio em saúde mental\, com obras fictícias\.
