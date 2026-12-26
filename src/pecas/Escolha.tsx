@@ -3,7 +3,7 @@ import { aoTeclarNoGrupo, entraNoTab } from "./grupo-de-opcoes";
 import Icone from "./Icone";
 import type { NomeDeIcone } from "./funcoes";
 
-export type OpcaoDaEscolha<V extends string> = { valor: V; rotulo: string; icone?: NomeDeIcone; desabilitada?: boolean; /** Só para a galeria das peças: força um estado parado ("hover", "foco" ou "apertado"). */ forcar?: string };
+export type OpcaoDaEscolha<V extends string> = { valor: V; rotulo: string; icone?: NomeDeIcone; desabilitada?: boolean; /** Um desenho antes do nome (a bolinha da cor, R20c). */ antes?: ReactNode; /** A dica do mouse, quando diz mais que o nome (o nome da fonte). */ dica?: string; /** Só para a galeria das peças: força um estado parado ("hover", "foco" ou "apertado"). */ forcar?: string };
 
 type Props<V extends string> = {
   /** O nome do grupo, para o leitor de tela ("Alinhamento", "Tema"). */
@@ -37,13 +37,15 @@ export function EscolhaEntrePoucas<V extends string>({ rotulo, opcoes, valor, ao
           data-forcar={o.forcar}
           data-so-icone={soIcone ? "" : undefined}
           data-rotulo={o.rotulo}
+          data-valor={o.valor}
           // Sem o texto, o nome vai para o leitor de tela e para a dica do mouse.
           aria-label={soIcone ? o.rotulo : undefined}
-          data-dica={soIcone ? o.rotulo : undefined}
+          data-dica={o.dica ?? (soIcone ? o.rotulo : undefined)}
           tabIndex={entraNoTab(o.valor, valores, valor, desabilitados) ? 0 : -1}
           onClick={() => aoMudar(o.valor)}
         >
           {o.icone ? <Icone nome={o.icone} tamanho={18} /> : null}
+          {o.antes}
           {soIcone ? null : o.rotulo}
         </button>
       ))}

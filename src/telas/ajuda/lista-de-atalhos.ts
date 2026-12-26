@@ -110,6 +110,7 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Aumentar o texto na tela", teclas: [ATALHOS_DO_ZOOM.aumentar], buscas: ["zoom", "ampliar", "maior"] },
       { acao: "Diminuir o texto na tela", teclas: [ATALHOS_DO_ZOOM.diminuir], buscas: ["zoom", "reduzir", "menor"] },
       { acao: "Tamanho normal", teclas: [ATALHOS_DO_ZOOM.normal], buscas: ["zoom", "100%", "texto na tela"] },
+      { acao: "Texto na tela…", teclas: [], comoSeMostra: "menu Exibir", buscas: ["letra", "fonte", "fundo", "contraste", "justificar"] },
     ],
   },
   {

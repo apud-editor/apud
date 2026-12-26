@@ -4,6 +4,7 @@ import App from "./App";
 import { aplicarTemaInicial } from "./tema/tema";
 import { aplicarCorretorInicial } from "./tema/corretor";
 import { aplicarMovimentoInicial } from "./tema/movimento";
+import { aplicarTextoNaTelaInicial } from "./tema/texto-na-tela";
 import "./tema/tema.css";
 import "./marca/marca.css";
 import "./marca/abelha.css";
@@ -14,6 +15,7 @@ import { cuidarDoArrastar, cuidarDoSoltar } from "./janela/arrastar-arquivos";
 aplicarTemaInicial();
 aplicarCorretorInicial();
 aplicarMovimentoInicial();
+aplicarTextoNaTelaInicial();
 
 // Onde um arquivo arrastado pode cair (src/janela/arrastar-arquivos.ts).
 window.addEventListener("dragover", (e) => cuidarDoArrastar(e, document));

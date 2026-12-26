@@ -1,0 +1,214 @@
+/* O texto na tela, do jeito de cada um (R20c): letra, espaço entre linhas, alinhamento, fundo e letras afastadas. A escolha
+   vem em atributos do <html> (src/tema/texto-na-tela.ts) e vale só na área do texto da tela de escrever (`.na-tela`: nem o
+   Editor de modelo, nem as Anotações, nem o "Anotar lendo") e na amostra das Preferências. Sem atributo, nada aqui vale: o
+   texto é o de sempre. O tamanho é o zoom (moldura.css), a largura é conta (lugar-do-texto.ts) e a linha do cursor no
+   meio é modo-foco.ts.
+
+   Peça nova na área do texto: use as variáveis (--fundo, --texto, --linha…), para seguir o fundo escolhido. */
+
+/* A letra. O fator faz as quatro parecerem do mesmo tamanho; a distância entre as linhas não muda com ele. */
+html[data-letra="livro"] {
+  --na-tela-letra: var(--fonte-livro);
+  --na-tela-fator: 0.97;
+}
+html[data-letra="nitida"] {
+  --na-tela-letra: var(--fonte-nitida);
+  --na-tela-fator: 1.03;
+}
+html[data-letra="maquina"] {
+  --na-tela-letra: var(--fonte-maquina);
+  --na-tela-fator: 0.92;
+}
+/* O espaço entre linhas, em relação ao de sempre (1,7): 1,5 e 2. */
+html[data-espaco="justo"] {
+  --na-tela-espaco: calc(1.5 / 1.7);
+}
+html[data-espaco="folgado"] {
+  --na-tela-espaco: calc(2 / 1.7);
+}
+
+/* O fundo: as cores do par claro ou escuro, conforme o tema (tema.css). */
+html[data-fundo="papel"] {
+  --na-tela-fundo: var(--papel-fundo);
+  --na-tela-texto: var(--papel-texto);
+  --na-tela-texto-2: var(--papel-texto-2);
+  --na-tela-citacao: var(--papel-citacao);
+  --na-tela-citacao-marcada: var(--papel-citacao-marcada);
+  --na-tela-selecao: var(--papel-selecao);
+  --na-tela-etiqueta: var(--papel-etiqueta);
+  --na-tela-moldura-do-bloco: var(--papel-moldura-do-bloco);
+  --na-tela-quebra: var(--papel-quebra);
+  --na-tela-foco-outros: var(--papel-foco-outros);
+  --na-tela-foco-citacao-fora: var(--papel-foco-citacao-fora);
+  --na-tela-tabela-cabecalho: var(--papel-tabela-cabecalho);
+  --na-tela-tabela-linha: var(--papel-tabela-linha);
+  --na-tela-achado-atual: var(--papel-achado-atual);
+}
+html[data-fundo="cinza"] {
+  --na-tela-fundo: var(--cinza-fundo);
+  --na-tela-texto: var(--cinza-texto);
+  --na-tela-texto-2: var(--cinza-texto-2);
+  --na-tela-citacao: var(--cinza-citacao);
+  --na-tela-citacao-marcada: var(--cinza-citacao-marcada);
+  --na-tela-selecao: var(--cinza-selecao);
+  --na-tela-etiqueta: var(--cinza-etiqueta);
+  --na-tela-moldura-do-bloco: var(--cinza-moldura-do-bloco);
+  --na-tela-quebra: var(--cinza-quebra);
+  --na-tela-foco-outros: var(--cinza-foco-outros);
+  --na-tela-foco-citacao-fora: var(--cinza-foco-citacao-fora);
+  --na-tela-tabela-cabecalho: var(--cinza-tabela-cabecalho);
+  --na-tela-tabela-linha: var(--cinza-tabela-linha);
+  --na-tela-achado-atual: var(--cinza-achado-atual);
+}
+html[data-fundo="contraste"] {
+  --na-tela-fundo: var(--contraste-fundo);
+  --na-tela-texto: var(--contraste-texto);
+  --na-tela-texto-2: var(--contraste-texto-2);
+  --na-tela-citacao: var(--contraste-citacao);
+  --na-tela-citacao-marcada: var(--contraste-citacao-marcada);
+  --na-tela-selecao: var(--contraste-selecao);
+  --na-tela-etiqueta: var(--contraste-etiqueta);
+  --na-tela-moldura-do-bloco: var(--contraste-moldura-do-bloco);
+  --na-tela-quebra: var(--contraste-quebra);
+  --na-tela-foco-outros: var(--contraste-foco-outros);
+  --na-tela-foco-citacao-fora: var(--contraste-foco-citacao-fora);
+  --na-tela-tabela-cabecalho: var(--contraste-tabela-cabecalho);
+  --na-tela-tabela-linha: var(--contraste-tabela-linha);
+  --na-tela-achado-atual: var(--contraste-achado-atual);
+}
+
+/* Dentro do texto, da Abertura, da cópia do bloco que se arrasta e da amostra, as variáveis do tema passam a ser as do
+   fundo. O que é do programa e mora ao lado (a alça, o ⚙, o "+", a barra da tabela) continua nas cores do tema. */
+html[data-fundo] :is(.na-tela > .folha :is(.texto, .ab), .na-tela .copia-do-arrasto, .pf-amostra) {
+  --fundo: var(--na-tela-fundo);
+  --superficie: var(--na-tela-fundo);
+  --campo: var(--na-tela-fundo);
+  --texto: var(--na-tela-texto);
+  --texto-2: var(--na-tela-texto-2);
+  --icone: var(--na-tela-texto-2);
+  --citacao: var(--na-tela-citacao);
+  --mudou: var(--na-tela-citacao);
+  --citacao-marcada: var(--na-tela-citacao-marcada);
+  --selecao: var(--na-tela-selecao);
+  --etiqueta: var(--na-tela-etiqueta);
+  --marcado: var(--na-tela-etiqueta);
+  --hover: color-mix(in srgb, var(--na-tela-texto) 7%, var(--na-tela-fundo));
+  --hover-linha: color-mix(in srgb, var(--na-tela-texto) 4%, var(--na-tela-fundo));
+  --hover-marcado: color-mix(in srgb, var(--na-tela-texto) 14%, var(--na-tela-fundo));
+  --linha: var(--na-tela-tabela-linha);
+  --linha-leve: color-mix(in srgb, var(--na-tela-tabela-linha) 60%, var(--na-tela-fundo));
+  --moldura-do-bloco: var(--na-tela-moldura-do-bloco);
+  --contorno-bloco: 0 0 0 1px var(--na-tela-moldura-do-bloco);
+  --contorno-foco: 2px solid var(--na-tela-texto);
+  --quebra: var(--na-tela-quebra);
+  --linha-mais: var(--na-tela-quebra);
+  --foco-outros: var(--na-tela-foco-outros);
+  --foco-citacao-fora: var(--na-tela-foco-citacao-fora);
+  --tabela-cabecalho: var(--na-tela-tabela-cabecalho);
+  --tabela-linha: var(--na-tela-tabela-linha);
+  --achado-atual: var(--na-tela-achado-atual);
+}
+/* Atrás do texto e nos degradês do modo foco. */
+html[data-fundo] .na-tela,
+html[data-fundo] .na-tela > .folha,
+html[data-fundo] .pf-amostra {
+  background: var(--na-tela-fundo);
+}
+html[data-fundo] .na-tela::before {
+  background: linear-gradient(to bottom, var(--na-tela-fundo), transparent);
+}
+html[data-fundo] .na-tela::after {
+  background: linear-gradient(to top, var(--na-tela-fundo), transparent);
+}
+/* A alça e o ⚙ são do programa, mas moram sobre o fundo escolhido: o fundo do mouse sai dele, para aparecer. */
+html[data-fundo] .na-tela > .folha > :is(.alca, .engrenagem):hover {
+  background: color-mix(in srgb, var(--na-tela-texto) 7%, var(--na-tela-fundo));
+}
+/* No Contraste, o número do título fica na cor do texto. */
+html[data-fundo="contraste"] .na-tela > .folha .texto .titulo-numero {
+  --texto-2: var(--texto);
+}
+
+/* Nas Preferências, cada nome vem escrito na letra dele. */
+.pf .ap-escolha__opcao[data-valor="livro"] {
+  font-family: var(--fonte-livro);
+}
+.pf .ap-escolha__opcao[data-valor="nitida"] {
+  font-family: var(--fonte-nitida);
+}
+.pf .ap-escolha__opcao[data-valor="maquina"] {
+  font-family: var(--fonte-maquina);
+}
+
+/* A letra: no texto, no que se escreve na Abertura e nas partes da ilustração e da tabela, que dizem a letra delas. */
+html[data-letra] .na-tela > .folha :is(.texto, .ab-corpo),
+html[data-letra] .na-tela .copia-do-arrasto .texto,
+html[data-letra] .na-tela > .folha .texto :is(.titulo-da-ilustracao, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td),
+html[data-letra] .pf-amostra {
+  font-family: var(--na-tela-letra);
+}
+/* Na Abertura, os rótulos e os avisos são do programa. */
+html[data-letra] .na-tela > .folha .ab-corpo :is(.ab-linha-rotulo, .ab-peca-rotulo, .ab-montado, .ab-nota, .ab-tabela th, .ab-cabecalho) {
+  font-family: var(--fonte-interface);
+}
+
+/* O tamanho e a entrelinha, com os fatores. */
+:is(html[data-letra], html[data-espaco]) :is(.na-tela > .folha .texto, .na-tela .copia-do-arrasto .texto) {
+  font-size: calc(var(--texto-paragrafo) * var(--na-tela-fator, 1));
+  line-height: calc(var(--texto-paragrafo-linha) * var(--na-tela-espaco, 1) / var(--na-tela-fator, 1));
+}
+:is(html[data-letra], html[data-espaco]) :is(.na-tela > .folha .texto > blockquote.citacao-longa, .na-tela > .folha .ab-corpo) {
+  font-size: calc(var(--texto-citacao-longa) * var(--na-tela-fator, 1));
+  line-height: calc(var(--texto-citacao-longa-linha) * var(--na-tela-espaco, 1) / var(--na-tela-fator, 1));
+}
+html[data-letra] .na-tela > .folha .texto > .epigrafe-no-texto {
+  font-size: calc(var(--texto-citacao-longa) * var(--na-tela-fator, 1));
+}
+html[data-letra] .na-tela > .folha .texto :is(.fonte-da-ilustracao, .nota-da-ilustracao) {
+  font-size: calc(var(--texto-fonte) * var(--na-tela-fator, 1));
+}
+html[data-letra] .na-tela > .folha :is(.texto .titulo-da-ilustracao, .texto .tabela th, .texto .tabela td, .ab-tabela) {
+  font-size: calc(var(--texto-tabela) * var(--na-tela-fator, 1));
+}
+/* A amostra das Preferências, com os mesmos fatores (o Tamanho é o zoom do parágrafo dela). */
+:is(html[data-letra], html[data-espaco]) .pf .pf-amostra {
+  font-size: calc(var(--texto-paragrafo) * var(--na-tela-fator, 1));
+  line-height: calc(var(--texto-paragrafo-linha) * var(--na-tela-espaco, 1) / var(--na-tela-fator, 1));
+}
+
+/* O vão entre os blocos acompanha o espaço. */
+html[data-espaco] .na-tela > .folha .texto > :is(p, ul, ol, blockquote) {
+  margin-bottom: calc(var(--esp-16) * var(--na-tela-espaco, 1));
+}
+
+/* Justificado: o parágrafo, a citação longa e os itens de lista, com as palavras separadas no fim da linha (só desenho).
+   `pre-wrap`, e não o `break-spaces` do editor, para o espaço do fim da linha não contar. */
+html[data-alinhar] :is(.na-tela > .folha .texto > p, .na-tela > .folha .texto li > p, .na-tela > .folha .texto > blockquote.citacao-longa > p, .na-tela > .folha .campo-da-abertura p, .pf-amostra p) {
+  white-space: pre-wrap;
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+/* A citação passa a quebrar entre duas linhas, sem hífen: um sobrenome não se parte. O número continua grudado. */
+html[data-alinhar] :is(.na-tela > .folha .texto, .pf-amostra) .citacao:not(.chamada) {
+  white-space: normal;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+html[data-alinhar] .na-tela > .folha .texto .sem-partir {
+  white-space: nowrap;
+}
+
+/* Letras mais afastadas: as letras e as palavras, sempre juntas. */
+html[data-afastadas] :is(.na-tela > .folha :is(.texto, .campo-da-abertura), .na-tela .copia-do-arrasto .texto, .pf-amostra) {
+  letter-spacing: 0.04em;
+  word-spacing: 0.14em;
+}
+
+/* A linha do cursor no meio da tela: o espaço para a primeira e a última linha chegarem lá (o mesmo do modo foco). */
+html[data-linha-no-meio] .na-tela > .folha {
+  padding-top: 42vh;
+}
+html[data-linha-no-meio] .na-tela > .folha .texto {
+  padding-bottom: 58vh;
+}

@@ -7,6 +7,8 @@
 // O WebView2 tem um zoom próprio, que aumenta o programa inteiro: o Chrome daqui (scripts/medir-o-zoom.mjs) não diz se ele está
 // mesmo desligado. Aqui se conferem o Ctrl com a roda, os atalhos, dois dedos na tela, a pinça do touchpad, o cabeçalho que não
 // cresce, e o tamanho que continua depois de fechar e abrir.
+// R20c: o Texto na tela. As quatro letras aparecem mesmo, o Justificado parte as palavras em português (ou a prova diz que o
+// WebView2 não sabe), e as escolhas continuam depois de fechar e abrir, sem mudar o arquivo.
 // De verdade, do Windows: o mouse, a roda, o teclado e os dedos na tela (injetados pelo próprio Windows; se este não os aceitar, vão
 // pelo navegador, e a prova o diz). Simulada pelo navegador: a pinça do touchpad, que o Windows não deixa injetar.
 import { spawn } from "node:child_process";
@@ -261,12 +263,44 @@ async function prova() {
   conferir("abre junto da palavra, com a largura de sempre", lista.largura === 452 && (Math.abs(lista.abaixo - 4) <= 1 || Math.abs(lista.acima - 4) <= 1) && Math.abs(lista.aoLado) < 30, JSON.stringify(lista));
   await foto("5-lista-a-125");
 
+  passo("O Texto na tela (R20c)");
+  await clicarEm(`[...document.querySelectorAll("button, [role=menuitem]")].find((b) => b.textContent.trim() === "Exibir")`);
+  await clicarEm(`[...document.querySelectorAll("[role=menuitem]")].find((b) => b.textContent.trim().startsWith("Texto na tela"))`);
+  const opcao = (nome) => `[...document.querySelectorAll('.ap-janela [role=radio]')].find((b) => b.textContent.trim() === ${JSON.stringify(nome)})`;
+  await ate("as Preferências no Texto na tela", () => pagina(`!!(${opcao("Livro")})`));
+  /** A letra do texto e a largura de uma frase nela: cada fonte tem a sua. */
+  const aLetra = () =>
+    pagina(`(async () => { await document.fonts.ready; const e = document.querySelector(".folha .texto > p"); const familia = getComputedStyle(e).fontFamily.split(",")[0].replaceAll('"', ""); const c = document.createElement("canvas").getContext("2d"); c.font = '18px "' + familia + '"'; return { familia, chegou: [...document.fonts].some((f) => f.family.replaceAll('"', "") === familia && f.status === "loaded"), largura: Math.round(c.measureText("Quem escreve um trabalho acadêmico, relendo.").width) }; })()`);
+  const larguras = new Set();
+  for (const [nome, familia] of [["Padrão", "IBM Plex Sans"], ["Livro", "Literata"], ["Nítida", "Atkinson Hyperlegible Next"], ["Máquina", "IBM Plex Mono"]]) {
+    await clicarEm(opcao(nome));
+    await espera(800);
+    const l = await aLetra();
+    larguras.add(l.largura);
+    conferir(`a letra ${nome} é a ${familia}, carregada`, l.familia === familia && l.chegou, JSON.stringify(l));
+    await foto(`7-letra-${familia.split(" ").at(-1).toLowerCase()}`);
+  }
+  conferir("as quatro letras têm larguras diferentes", larguras.size === 4, [...larguras].join(", "));
+  for (const nome of ["Livro", "Folgado", "Justificado", "Papel"]) await clicarEm(opcao(nome));
+  await espera(800);
+  await teclar(0x1b);
+  await espera(800);
+  const partidas = await pagina(`(() => { let n = 0; for (const e of document.querySelectorAll(".folha .texto > p")) { const t = document.createRange(); for (const no of e.childNodes) { if (no.nodeType !== 3) continue; for (const m of no.data.matchAll(/\\p{L}{6,}/gu)) { t.setStart(no, m.index); t.setEnd(no, m.index + m[0].length); if (t.getClientRects().length > 1) n++; } } } return n; })()`);
+  console.log(`   HIFENIZAÇÃO no WebView2: ${partidas ? `sim, ${partidas} palavras partidas no fim de linha` : "NÃO: o justificado fica sem hífen"}`);
+  await foto("8-livro-folgado-justificado-papel");
+  const escolhido = () => pagina(`(() => { const h = document.documentElement; const e = document.querySelector(".folha .texto > p"); const s = getComputedStyle(e); return JSON.stringify({ letra: h.getAttribute("data-letra"), espaco: h.getAttribute("data-espaco"), alinhar: h.getAttribute("data-alinhar"), fundo: h.getAttribute("data-fundo"), familia: s.fontFamily.split(",")[0].replaceAll('"', ""), alinhamento: s.textAlign, chao: getComputedStyle(document.querySelector("main.folha")).backgroundColor }); })()`);
+  const antesDeFechar = await escolhido();
+  conferir("as escolhas estão na tela", /"livro".*"folgado".*"justificado".*"papel".*Literata.*justify/.test(antesDeFechar), antesDeFechar);
+
   passo("Fechar e abrir de novo");
   await fechar();
   await abrir();
   const m = await medir();
   conferir("o tamanho continua em 125%", m.texto === 125 && m.rodape === "125%", JSON.stringify(m));
   conferir("e o programa, do tamanho de sempre", m.programa === de100.programa, m.programa);
+  const aoAbrir = await escolhido();
+  conferir("o Texto na tela continua o mesmo, já ao abrir", aoAbrir === antesDeFechar, aoAbrir);
+  conferir("o arquivo do trabalho não fala do Texto na tela", !/texto-na-tela|Literata|"fundo"/.test(readFileSync(trabalho, "utf8")));
   conferir("o arquivo do trabalho não fala do zoom", !readFileSync(trabalho, "utf8").includes("zoom"));
   await foto("6-aberto-de-novo");
   await fechar();

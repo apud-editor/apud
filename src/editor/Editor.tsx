@@ -1138,7 +1138,7 @@ export default function Editor({
       )}
       <AvisosDoTexto titulos={titulos} citacoes={citacoes} editor={editor} />
       {/* Abaixo de 1200 px, com a Prévia aberta no lugar do texto, o alto da área é da troca "Texto | Prévia" (R8d). */}
-      <div ref={colunas} className={`colunas md-colunas${modoFoco ? " modo-foco" : ""}`} data-troca-da-previa={lugar.previa?.noLugar ? "" : undefined}>
+      <div ref={colunas} className={`colunas md-colunas${edicaoDoModelo ? "" : " na-tela"}${modoFoco ? " modo-foco" : ""}`} data-troca-da-previa={lugar.previa?.noLugar ? "" : undefined}>
         <GavetaDaMoldura lado="esquerda" largura={LARGURA_DA_ESTRUTURA} porCima={porCima} rotulo={esquerda?.nome ?? "Estrutura"}>
           {estruturaAberta ? (
             esquerda ? (

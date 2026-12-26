@@ -307,6 +307,22 @@ Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32
   - conta que junta uma medida da tela com uma do estilo passa pelo `zoomDe` (`src/pecas/zoom.ts`).
 - **Para conferir:** `node scripts/medir-o-zoom.mjs`, com o programa montado; a peça nova entra na lista `PECAS` dele.
 
+### O texto na tela (R20c; desenho decidido pelo Francisco)
+
+- **Onde:** Preferências › "Texto na tela" (ícone de linhas de texto), entre "Aparência" e "Escrever"; Exibir › "Texto na tela…". O "?" do nome diz que só muda a tela; "Voltar ao padrão" (quieto, à direita) só quando algo difere.
+- **A amostra** (um parágrafo com citação, caixa de altura fixa) fica parada no alto enquanto as linhas do assunto rolam, e sai com o assunto seguinte; o que sobra se apaga embaixo.
+- **As letras** (o nome da fonte só na dica; o tamanho da linha não muda com a letra): Padrão, IBM Plex Sans (1); Livro, Literata (0,97); Nítida, Atkinson Hyperlegible Next (1,03); Máquina, IBM Plex Mono (0,92). Espaço: Justo 1,5, Normal 1,7, Folgado 2. Largura: 500, 580 e 660 px a 100%.
+- **O fundo** vale só na área do texto (com a Abertura, o modo foco, a cópia do arrasto e a amostra). O programa continua com as cores do tema. Cada fundo tem o par claro e escuro, nas variáveis `--papel-*`, `--cinza-*` e `--contraste-*` do `tema.css`:
+
+| Variável | Papel, claro / escuro | Cinza, claro / escuro | Contraste, claro / escuro |
+| --- | --- | --- | --- |
+| `fundo` | #faf3e3 / #221c14 | #e9e9e7 / #2b2b2b | #ffffff / #000000 |
+| `texto` | #2c261d / #ece2d0 | #262626 / #e2e2e2 | #000000 / #ffffff |
+| `citacao` | #965000 / #dcb35a | #8c4a00 / #dfb862 | #6e3700 / #ffd166 |
+
+  As outras variáveis de cada fundo estão no `tema.css`, ao lado, e os pares têm teste de contraste (4,5 para um; 7 no Contraste).
+- **Toda peça nova na área do texto usa as variáveis do tema** (`--texto`, `--fundo`, `--citacao` e as outras), e nunca uma cor própria: é o que faz os fundos valerem nela.
+
 ### Os ícones
 
 **Iconoir** (pacote `iconoir`, licença MIT; estilo normal, traço 1,5 numa grade de 24, pontas e cantos redondos, sem preenchimento). Item marcado: fundo `marcado` e ícone em `texto`. Quatro ícones vêm da **Lucide** (licença ISC), só na barra da tabela, e quatro são desenhados no mesmo traço (Destravado, Preferências, Juntar células, Separar células). A tabela completa de função → ícone está em `documentos/consulta/reforma-decisoes-visual.md`, seção 4, mais os sete do menu Inserir (etapa 5): Quebra de página, desenhada pelo Apud desde a R14g (como a Nota de rodapé); Página em branco `empty-page`; Sumário `numbered-list-left`; Glossário `open-book`; Apêndice `page-plus`; Anexo `attachment`; Índice remissivo `page-search`. E os oito que faltavam (R6n-2, 19/12/2026): Quadro `table-rows`; Cronograma `calendar`; Epígrafe `quote-message`; Referência cruzada `link`; Referência da obra `bookmark-book`; Marcar no índice `bookmark`; Idioma do trecho `language`; Espaço `align-vertical-spacing`. Todo item do menu Inserir tem ícone.

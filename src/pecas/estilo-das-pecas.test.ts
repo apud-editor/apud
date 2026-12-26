@@ -52,6 +52,7 @@ const TELAS_REFEITAS = [
   "anotacoes.css",
   "anotar-lendo.css",
   "tela-que-quebrou.css",
+  "texto-na-tela.css",
   "movimentos.css",
   "area-de-clique.css",
 ];
@@ -137,7 +138,9 @@ describe("o estilo das peças comuns (R5e-1)", () => {
   it("a letra é a IBM Plex Sans (var(--fonte-interface)): nenhuma outra família escrita nas peças", () => {
     for (const { nome, css } of [...estiloDasPecas, galeriaCss, ...estiloDasTelas]) {
       const familias = [...semComentarios(css).matchAll(/font-family\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
-      expect(familias.filter((f) => f !== "var(--fonte-interface)"), nome).toEqual([]);
+      // R20c: texto-na-tela.css põe no texto a letra escolhida (tema.css: --fonte-livro, --fonte-nitida, --fonte-maquina).
+      const permitida = nome.includes("texto-na-tela") ? /^var\(--(fonte-(interface|livro|nitida|maquina)|na-tela-letra)\)$/ : /^var\(--fonte-interface\)$/;
+      expect(familias.filter((f) => !permitida.test(f)), nome).toEqual([]);
     }
     expect(semComentarios(temaComComentarios)).toContain('--fonte-interface: "IBM Plex Sans"');
   });

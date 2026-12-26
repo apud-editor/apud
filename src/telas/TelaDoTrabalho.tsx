@@ -721,7 +721,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // A janela de configurações (17d-1): o assunto aberto e se o cursor começa na busca.
   const [configuracoes, setConfiguracoes] = useState<{ assunto: AssuntoDasConfiguracoes; buscar: boolean; bloco?: { alvo: OpcoesDoBloco; modo: "todos" | "este" } } | null>(null);
   // Arquivo › "Preferências…" (R6h): a mesma janela do ícone da tela Trabalhos; "Sobre o Apud" abre dali.
-  const [preferencias, setPreferencias] = useState(false);
+  const [preferencias, setPreferencias] = useState<boolean | "texto">(false);
   const [sobre, setSobre] = useState(false);
   // Arquivo › "Novo trabalho…" e Ctrl+N (R8f): a janela "Novo trabalho" por cima do trabalho.
   const [novoTrabalho, setNovoTrabalho] = useState(false);
@@ -1935,7 +1935,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
               aoAlternarEstrutura: alternarEstrutura,
               aoAlternarVerElementos: alternarVerElementos,
               aoAlternarModoFoco: alternarModoFoco,
-              ...(edicao ? {} : { zoom: { limite: limiteDoZoom, aumentar: aumentarOTexto, diminuir: diminuirOTexto, normal: tamanhoNormalDoTexto } }),
+              ...(edicao ? {} : { zoom: { limite: limiteDoZoom, aumentar: aumentarOTexto, diminuir: diminuirOTexto, normal: tamanhoNormalDoTexto, ajustar: () => setPreferencias("texto") } }),
               podeCitar: true,
               exportando,
               temEscolhasDoAutor: escolhas.length > 0,
@@ -2273,6 +2273,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
       )}
       {preferencias && (
         <JanelaPreferencias
+          {...(preferencias === "texto" ? { assunto: "texto" as const } : {})}
           temaEscolhido={temaEscolhido}
           aoEscolherTema={aoEscolherTema}
           pasta={pastaDosTrabalhos}

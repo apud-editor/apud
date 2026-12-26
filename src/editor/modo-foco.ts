@@ -14,6 +14,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { MARCA_DA_PECA, fraseDoCursor } from "./frases";
 import { semMovimento } from "../tema/movimento";
+import { lerTextoNaTela } from "../tema/texto-na-tela";
 
 /** Onde a linha do cursor fica na altura da folha: um pouco acima do meio (42 % de cima para baixo). */
 export const ALTURA_DO_CURSOR = 0.42;
@@ -202,7 +203,8 @@ export const modoFocoNoTexto = Extension.create({
           // No modo foco quem leva o cursor à tela é este plugin (o padrão do ProseMirror só o deixaria à vista).
           handleScrollToSelection(view) {
             const { ligado, peloMouse } = CHAVE.getState(view.state) ?? VAZIO;
-            if (!ligado) return false;
+            // "Linha do cursor no meio da tela" (R20c): a mesma rolagem, sem o resto do modo.
+            if (!ligado && !(lerTextoNaTela().linhaNoMeio && view.dom.closest(".na-tela"))) return false;
             if (!peloMouse) centralizarOCursor(view);
             return true;
           },
