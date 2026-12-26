@@ -50,8 +50,8 @@ describe("enquadrar", () => {
 
 describe("o enquadramento do trabalho: a capa (R21)", () => {
   const abnt = modeloEmbutido("ABNT")!;
-  const tcc = trabalhoNovo({ dados: { tipo: "tcc", idioma: "pt-BR", titulo: "Praças", autores: ["Ana"], ano: "2026" }, resumo: null }, abnt);
-  const embranco = trabalhoNovo({ dados: { tipo: "semTipo", idioma: "pt-BR", titulo: "Praças", autores: ["Ana"], ano: "2026" }, resumo: null }, abnt);
+  const tcc = trabalhoNovo({ dados: { tipo: "tcc", idioma: "pt-BR", titulo: "Praças", autores: ["Ana"], ano: 2026 }, resumo: null }, abnt);
+  const embranco = trabalhoNovo({ dados: { tipo: "semTipo", idioma: "pt-BR", titulo: "Praças", autores: ["Ana"], ano: 2026 }, resumo: null }, abnt);
 
   it("com a capa na primeira folha, sobe mais que os 4%; sem ela, não", () => {
     expect(enquadramentoDoTrabalho(resumoDoTrabalho(tcc)).cima).toBeLessThan(-4);
