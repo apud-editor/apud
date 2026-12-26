@@ -68,8 +68,14 @@ async function abrir(naTelaInicial = async () => {}) {
   canto = await pedir("janela");
   porPixel = await pagina("devicePixelRatio");
   await espera(500);
-  const onde = await pedir("onde");
-  if (!onde.endsWith("Apud Editor (apud)")) conferir("nada está por cima do programa", false, onde);
+  // Um Windows novo pode ter o menu Iniciar aberto por cima: o Esc o fecha.
+  let onde = "";
+  for (let i = 0; i < 10 && (onde = await pedir("onde")).split("Apud Editor (apud)").length !== 3; i++) {
+    await pedir("teclar", { codigos: [0x1b] });
+    await espera(500);
+    canto = await pedir("janela");
+  }
+  if (onde.split("Apud Editor (apud)").length !== 3) throw new Error(`há algo por cima do programa: ${onde}`);
   await naTelaInicial();
   console.log("   a janela:", await pagina(`JSON.stringify({ largura: innerWidth, altura: innerHeight, porPixel: devicePixelRatio, naFrente: document.hasFocus() })`), "canto", JSON.stringify(canto));
   await pagina(`(() => { window.cliques = []; for (const t of ["pointerdown", "mousedown", "mouseup", "click", "touchstart"]) document.addEventListener(t, (e) => cliques.push(t + " " + Math.round(e.clientX) + "," + Math.round(e.clientY) + " em " + e.target.tagName + "." + e.target.className), { capture: true, passive: true }); })()`);
@@ -98,7 +104,10 @@ const noTouchpad = async (dados) => {
   const recusa = await pedir("touchpad", { passos: 30, descer: 0, ...dados });
   if (recusa) conferir("este Windows aceita um touchpad de mentira", false, recusa);
   await espera(400);
-  console.log("   a roda que chegou:", await pagina(`JSON.stringify(rodas.splice(0).slice(0, 12))`));
+  const chegou = await pagina(`rodas.splice(0)`);
+  // A pinça chega como a roda com o Ctrl, em pedaços pequenos; os dois dedos juntos, como a roda sozinha.
+  const dela = chegou.filter(([deltaY, ctrl]) => Math.abs(deltaY) < 50 && ctrl === (dados.de !== dados.ate));
+  conferir("o gesto no touchpad chegou à página", dela.length > 5, `${dela.length} pedaços: ${JSON.stringify(dela.slice(0, 4))}`);
 };
 const foto = (nome) => pedir("foto", { caminho: join(FOTOS, `${nome}.png`) });
 
@@ -309,7 +318,7 @@ async function prova() {
   await clicarEm(p);
   await pagina.mandar("Input.insertText", { text: " @" });
   const lista = await ate("a lista do “@”", () =>
-    pagina(`(() => { const r = document.querySelector(".ap-menu")?.getBoundingClientRect(); if (!r?.height) return null; const { view, state } = document.querySelector(".folha .ProseMirror.texto").editor; const c = view.coordsAtPos(state.selection.head); return { largura: r.width, abaixo: r.top - c.bottom, acima: c.top - r.bottom, aoLado: r.left - c.left }; })()`),
+    pagina(`(() => { const m = document.querySelector(".ap-menu"); const r = m?.getBoundingClientRect(); if (!r?.height || m.getAnimations().length) return null; const { view, state } = document.querySelector(".folha .ProseMirror.texto").editor; const c = view.coordsAtPos(state.selection.head); return { largura: r.width, abaixo: r.top - c.bottom, acima: c.top - r.bottom, aoLado: r.left - c.left }; })()`),
   );
   conferir("abre junto da palavra, com a largura de sempre", lista.largura === 452 && (Math.abs(lista.abaixo - 4) <= 1 || Math.abs(lista.acima - 4) <= 1) && Math.abs(lista.aoLado) < 30, JSON.stringify(lista));
   await foto("5-lista-a-125");

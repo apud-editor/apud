@@ -118,7 +118,8 @@ public static class Maos {
   /// Dois dedos no touchpad, com o ponteiro em (x, y): vão da distância `de` até a outra e andam `descer`, em centésimos de milímetro.
   /// Devolve "" ou o porquê de este Windows não aceitar um touchpad de mentira.
   public static string NoTouchpad(int x, int y, int de, int ate, int descer, int passos) {
-    if (touchpad == IntPtr.Zero) { var erro = CriarOTouchpad(); if (erro != "") return erro; Thread.Sleep(500); }
+    // O Windows leva um tempo para reconhecer o aparelho novo: o primeiro gesto, logo depois, se perderia.
+    if (touchpad == IntPtr.Zero) { var erro = CriarOTouchpad(); if (erro != "") return erro; Thread.Sleep(3000); }
     Levar(x, y);
     var d = new DedoNoTouchpad[2];
     uint hora = 1;
