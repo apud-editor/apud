@@ -68,6 +68,8 @@ async function abrir(naTelaInicial = async () => {}) {
   canto = await pedir("janela");
   porPixel = await pagina("devicePixelRatio");
   await espera(500);
+  const onde = await pedir("onde");
+  if (!onde.endsWith("Apud Editor (apud)")) conferir("nada está por cima do programa", false, onde);
   await naTelaInicial();
   console.log("   a janela:", await pagina(`JSON.stringify({ largura: innerWidth, altura: innerHeight, porPixel: devicePixelRatio, naFrente: document.hasFocus() })`), "canto", JSON.stringify(canto));
   await pagina(`(() => { window.cliques = []; for (const t of ["pointerdown", "mousedown", "mouseup", "click", "touchstart"]) document.addEventListener(t, (e) => cliques.push(t + " " + Math.round(e.clientX) + "," + Math.round(e.clientY) + " em " + e.target.tagName + "." + e.target.className), { capture: true, passive: true }); })()`);
@@ -162,7 +164,6 @@ async function prova() {
     ]) {
       await fazer();
       await espera(500);
-      console.log("  ", await pedir("onde"));
       const agora = await daTela();
       conferir(oQue, agora === antes, agora === antes ? "" : `${antes} → ${agora}`);
     }
