@@ -26,6 +26,7 @@ Apud Editor é um editor de texto acadêmico para computador, em Tauri (Rust) e 
 - A cada parte, o Claude explica em linguagem simples o que mudou, por quê, que decisões tomou e como testar, com todo termo técnico explicado na primeira vez.
 
 ## Durante a parte
+- **A norma só dá os valores iniciais** (decisão 24). Toda ferramenta e todo comportamento valem igual em qualquer norma; nenhum código pergunta qual é a norma para decidir o que a tela faz. Mudar uma opção nunca muda outra que a pessoa não tocou. Se o prompt pedir o contrário, pare e avise.
 - **Teste só o que mudou,** e não repita um teste que passou se nada mudou depois. Nada de medições ou comparações que ninguém pediu. **Sem limite** nas partes de risco (abaixo) ou quando o erro é difícil de repetir.
 - **Todo erro corrigido ganha um teste** que falharia sem a correção.
 - **Achou outra coisa para melhorar?** Anote em `documentos/pendencias.md`, conte no PR e não faça nesta parte.

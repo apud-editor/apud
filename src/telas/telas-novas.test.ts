@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import { aberturaVazia, dadosVazios, type Abertura, type Imagem } from "../documento/modelo";
 import { ImagensNoEditor } from "../editor/imagens";
+import type { ModeloResolvido } from "../modelos/tipos";
 import { escolhasDoAutor } from "../referencias/escolhas";
 import AberturaEmBlocos from "./AberturaEmBlocos";
 import { situacaoDaPaginaDeTitulo } from "./abertura";
@@ -87,6 +88,13 @@ describe("Configurações do trabalho", () => {
 
   it("Dados do trabalho na APA diz que o orientador aparece como Professor", () => {
     expect(configuracoes("dados", "APA")).toContain("Professor (ou orientador)");
+  });
+
+  it("e quem decide é o modelo, não o nome da norma: um modelo da pessoa feito a partir da APA também (R22b)", () => {
+    const como = (m: ModeloResolvido) => situacaoDaPaginaDeTitulo(m, dados, abertura()).orientadorComoProfessor;
+    const chamado = (m: ModeloResolvido, nome: string): ModeloResolvido => ({ ...m, identificacao: { ...m.identificacao, nome } });
+    expect([como(apa.modelo), como(chamado(apa.modelo, "Revista X"))]).toEqual([true, true]);
+    expect([como(abnt.modelo), como(chamado(abnt.modelo, "APA"))]).toEqual([false, false]);
   });
 
   it("Dados do trabalho na APA: título curto e nota do autor (a conta de letras e o que sai), só quando há página de título", () => {

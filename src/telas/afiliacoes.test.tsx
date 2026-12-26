@@ -126,7 +126,7 @@ describe("a prévia da linha dos autores", () => {
 
 describe("Configurações › Dados", () => {
   const tela = (d: DadosDoTrabalho, completo = true) =>
-    renderToStaticMarkup(<CamposDosDados dados={d} aoMudar={() => {}} nomeDaNorma="APA" completo={completo} formaDasAfiliacoes={{ forma: "lista com números", numeros: "quando as afiliações dos autores são diferentes" }} />);
+    renderToStaticMarkup(<CamposDosDados dados={d} aoMudar={() => {}} completo={completo} formaDasAfiliacoes={{ forma: "lista com números", numeros: "quando as afiliações dos autores são diferentes" }} />);
 
   it("o caso simples só ganha o caminho discreto “Várias afiliações…”", () => {
     const html = tela(dados({ autores: ["Ana Souza"], curso: "Psicologia", instituicao: "Univali" }));

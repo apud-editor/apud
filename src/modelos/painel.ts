@@ -10,11 +10,11 @@
 //   - os valores possíveis, quando são poucos e fixos;
 //   - se aceita "só este" e se o bloco tem a exceção;
 //   - onde o "Todos os iguais" escreve (o espaço antes dos títulos é de
-//     Títulos, não de cada nível; a fonte é do Texto) e, quando a norma
-//     escolhe em par, por qual atalho ("fonte e tamanho");
+//     Títulos, não de cada nível; a fonte é do Texto);
 //   - se o valor sai da norma, e por quê (fora-da-norma.ts).
 // No fim de cada seção, "O que a norma diz": as regras que o Apud guarda e
-// ainda não aplica sozinho (o grupo "norma" da árvore).
+// ainda não aplica sozinho (o grupo "norma" da árvore) e, onde está a letra do
+// trabalho, as combinações de letra e tamanho que a norma dá como exemplo.
 //
 // Só entram as propriedades que o PDF usa naquele elemento: a lista
 // PROPRIEDADES_DO_PAINEL abaixo é a mesma que o conversor lê. Um teste
@@ -41,7 +41,7 @@ export type SituacaoNoPainel =
   | { tipo: "fixa"; pedido: string; norma: string; origem: string }
   /** A norma não fixa: o valor é o padrão do modelo, e cada trabalho pode trocar. */
   | { tipo: "ajustável"; norma: string; origem: string }
-  /** A norma oferece opções ("Times New Roman 12 pt, Arial 11 pt…"). */
+  /** A norma oferece opções ("só no modo profissional, sempre"). */
   | { tipo: "escolha"; opcoes: readonly string[]; norma: string; origem: string }
   /** O Em branco (o ponto de partida, sem norma) ou uma regra desligada. */
   | { tipo: "livre" };
@@ -70,7 +70,7 @@ export const ehDestaqueOuPalavra = (tipo: string) => tipo.startsWith("um destaqu
 
 /** O controle de um valor: pelo tipo do valor que vale e pelas opções que a linha oferece. */
 export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly string[] | undefined, situacao: SituacaoNoPainel, tipo = ""): ControleDaLinha {
-  // A norma que escolhe em par ("Calibri 11 pt"): as opções são as dela, em lista.
+  // A norma que oferece opções escritas ("Fonte:", "Fonte: elaboração própria"): as opções são as dela, em lista.
   if (situacao.tipo === "escolha" && situacao.opcoes.length > 1 && valor.tipo !== "opcao" && valor.tipo !== "simnao") return "opções";
   switch (valor.tipo) {
     case "simnao":
@@ -128,19 +128,17 @@ export interface LinhaDoPainel {
   todosEm: string;
   /** O elemento de onde o valor vem (o próprio, ou um de cima que ele segue, como o Texto). */
   onde?: string;
-  /** Quando "Todos os iguais" escreve pelo atalho da escolha em par ("fonte e tamanho", na APA). */
-  atalho?: string;
   /** A linha vale para o trabalho todo (a fonte e o tamanho do Texto, no painel do parágrafo). */
   doTrabalho?: true;
   /**
    * O valor que a norma (o modelo de cima, sem as escolhas do trabalho) dá a esta
    * linha, com o nome dela: a lista marca a opção igual a ele ("1,25 cm · ABNT",
-   * 17b, ideia 1). Sem ele, quando o valor é do Em branco (neutro) ou a norma escolhe em par.
+   * 17b, ideia 1). Sem ele, quando o valor é do Em branco (neutro) ou a norma oferece opções.
    */
   daNorma?: { texto: string; norma: string };
   /**
    * Só no Editor de modelo (R8h): o valor que o modelo de cima dá a esta linha (o do `base`), onde `daNorma` não diz nada (a
-   * escolha em par, o valor que vem do Em branco). É com ele que a linha mostra "na ABNT: 2 cm".
+   * escolha da norma, o valor que vem do Em branco). É com ele que a linha mostra "na ABNT: 2 cm".
    */
   deCima?: string;
   /** Quando o valor sai da norma: o que ela pede e a frase de aviso. */
@@ -150,6 +148,8 @@ export interface LinhaDoPainel {
    * muda algo quando o cadastro tem o dado (modelos/notas-das-regras.ts).
    */
   nota?: string;
+  /** O que a norma diz desta opção, só como informação (R22b: as combinações de letra e tamanho da APA): vai na dica do nome. */
+  aNormaDiz?: string;
 }
 
 export interface RegraDaNorma {
@@ -183,7 +183,7 @@ export interface Painel {
 // As propriedades de cada elemento que o PDF usa
 
 /** Uma linha: a propriedade e, quando o PDF a lê num elemento de cima, qual ("titulos", "texto", "ilustracoes"). */
-type Linha = string | { p: string; em: string; doTrabalho?: true; soEmPar?: true };
+type Linha = string | { p: string; em: string; doTrabalho?: true };
 
 const DOS_TITULOS: Linha[] = [
   "destaque",
@@ -277,7 +277,6 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   // Etapa 3k-2: a hifenização é do documento inteiro, como a fonte e o tamanho (o parágrafo mostra as três).
   // 3n-2c (ideia 15): o espaço antes e depois, do Texto, com "só este" no parágrafo.
   // R6k-4: o tamanho é do próprio parágrafo ("Só este" e "Iguais"); a letra e a hifenização seguem do Texto.
-  // Na APA, a letra e o tamanho do Texto são uma escolha em par ("Times New Roman 12 pt"): a linha do par fica (`soEmPar`).
   paragrafo: [
     "alinhamento",
     "tamanho",
@@ -286,7 +285,6 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
     "espaço antes",
     "espaço depois",
     { p: "fonte", em: "texto", doTrabalho: true },
-    { p: "tamanho", em: "texto", doTrabalho: true, soEmPar: true },
     { p: "hifenização", em: "texto", doTrabalho: true },
   ],
   titulos: DOS_TITULOS,
@@ -467,22 +465,20 @@ function deOndeVemEmPalavras(origem: OrigemNoPainel, elemento: string, onde: str
   return `Do modelo${de === NOME_DO_EM_BRANCO ? "" : ` ${de}`}${nome ? ` (${nome})` : ""}`;
 }
 
-/** A situação na norma: pela cópia do modelo (sem as escolhas), e, na escolha em par, pelo atalho. */
-function situacaoNaNorma(base: ModeloResolvido, elemento: string, propriedade: string): { situacao: SituacaoNoPainel; atalho?: string } {
+/** A situação na norma: pela cópia do modelo, sem as escolhas do trabalho. */
+function situacaoNaNorma(base: ModeloResolvido, elemento: string, propriedade: string): SituacaoNoPainel {
   const v = valorEfetivo(base, elemento, propriedade);
-  if (!v) return { situacao: { tipo: "livre" } };
-  // O par ("fonte e tamanho", na APA) só vale no elemento que o escreve: num elemento que só segue o
-  // valor dele (a Lista de referências, que pode ter fonte e tamanho próprios desde a 5c), cada um é uma linha.
-  const onde = deOndeVem(base, elemento, propriedade) ?? elemento;
-  if (v.atalho && onde === elemento) {
-    const par = base.atalhos.get(onde)?.get(v.atalho);
-    if (par?.situacao.tipo === "escolha") return { situacao: { tipo: "escolha", opcoes: par.situacao.opcoes, norma: par.de, origem: par.origem }, atalho: v.atalho };
-  }
-  if (v.situacao.tipo === "escolha") return { situacao: { tipo: "escolha", opcoes: v.situacao.opcoes, norma: v.de, origem: v.origem } };
-  if (v.situacao.tipo === "ajustavel") return { situacao: { tipo: "ajustável", norma: v.de, origem: v.origem } };
-  if (v.situacao.tipo === "confirmada" && v.de !== base.cadeia[0]?.nome) return { situacao: { tipo: "fixa", pedido: v.texto, norma: v.de, origem: v.origem } };
-  return { situacao: { tipo: "livre" } };
+  if (v?.situacao.tipo === "escolha") return { tipo: "escolha", opcoes: v.situacao.opcoes, norma: v.de, origem: v.origem };
+  if (v?.situacao.tipo === "ajustavel") return { tipo: "ajustável", norma: v.de, origem: v.origem };
+  if (v?.situacao.tipo === "confirmada" && v.de !== base.cadeia[0]?.nome) return { tipo: "fixa", pedido: v.texto, norma: v.de, origem: v.origem };
+  return { tipo: "livre" };
 }
+
+/** O que a norma diz da letra do texto, sem mudar nada: as combinações que ela dá como exemplo (o comentário da linha no modelo; R22b). */
+const oQueANormaDizDaLetra = (base: ModeloResolvido) => {
+  const v = valorEfetivo(base, "texto", "fonte");
+  return v?.nota ? { propriedade: "fonte", texto: v.nota.replace(/\s+/g, " "), origem: v.origem } : undefined;
+};
 
 const temExcecaoEm = (excecoes: Excecoes | undefined, p: string) => !!excecoes && Object.keys(excecoes).some((k) => normalizar(k) === normalizar(p));
 
@@ -491,8 +487,9 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
   const abas: Record<Aba, LinhaDoPainel[]> = { aparência: [], montagem: [], opções: [] };
   const comExcecao = propriedadesComExcecao(elemento);
   const foraDoBloco = foraDaNormaNoBloco(base, modelo, elemento, excecoes);
+  const daLetra: RegraDaNorma[] = [];
   for (const linha of linhasDoElemento(elemento) ?? []) {
-    const { p, em, doTrabalho, soEmPar } = typeof linha === "string" ? { p: linha, em: elemento, doTrabalho: undefined, soEmPar: undefined } : linha;
+    const { p, em, doTrabalho } = typeof linha === "string" ? { p: linha, em: elemento, doTrabalho: undefined } : linha;
     const prop = definicaoDaPropriedade(em, p);
     const aba = prop && ABA_DO_GRUPO[prop.grupo];
     if (!prop || !aba) throw new Error(`a linha “${p}” do painel de ${elemento} não é uma propriedade de aparência, montagem ou opções`);
@@ -503,15 +500,15 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
     const temExcecao = aceitaSoEste && temExcecaoEm(excecoes, p);
     const origem: OrigemNoPainel = temExcecao ? "só este" : v.de === camada ? "este trabalho" : "modelo";
     const onde = deOndeVem(modelo, em, prop.nome);
-    const { situacao, atalho } = situacaoNaNorma(base, em, prop.nome);
-    if (soEmPar && !atalho) continue;
+    const situacao = situacaoNaNorma(base, em, prop.nome);
+    const letra = em === "texto" && prop.nome === "fonte" ? oQueANormaDizDaLetra(base) : undefined;
     const doModelo = situacao.tipo === "escolha" ? undefined : valorEfetivo(base, em, prop.nome);
     const daNorma = doModelo && doModelo.de !== base.cadeia[0]?.nome ? { texto: textoNaTela(prop.nome, doModelo.texto), norma: doModelo.de } : undefined;
     const fora =
       origem === "só este"
         ? foraDoBloco.find((f) => normalizar(f.propriedade) === normalizar(p))
         : origem === "este trabalho"
-          ? foraDasEscolhas.find((f) => (f.elemento === onde || f.elemento === em) && (normalizar(f.propriedade) === normalizar(p) || f.propriedade === atalho))
+          ? foraDasEscolhas.find((f) => (f.elemento === onde || f.elemento === em) && normalizar(f.propriedade) === normalizar(p))
           : undefined;
     const nota =
       prop.grupo === "citações"
@@ -534,15 +531,16 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       temExcecao,
       todosEm: em,
       ...(onde ? { onde } : {}),
-      ...(atalho ? { atalho } : {}),
       ...(doTrabalho ? { doTrabalho } : {}),
       ...(daNorma ? { daNorma } : {}),
       ...(fora ? { foraDaNorma: fora } : {}),
       ...(nota ? { nota } : {}),
+      ...(letra ? { aNormaDiz: letra.texto } : {}),
     });
+    if (letra) daLetra.push(letra);
   }
   // "O que a norma diz": as regras guardadas do elemento e dos de cima, até o Texto (que tem o painel dele).
-  const oQueANormaDiz: RegraDaNorma[] = [];
+  const oQueANormaDiz: RegraDaNorma[] = [...daLetra];
   for (const e of linhagem(elemento)) {
     if (e.id === "texto" && elemento !== "texto") break;
     for (const prop of e.propriedades) {

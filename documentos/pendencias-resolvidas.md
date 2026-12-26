@@ -959,3 +959,6 @@ A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não faz
 88. **O zoom do texto (R20b)** (`documentos/estado/R20b.md`). O Ctrl com a roda, os atalhos, a pinça do touchpad, o que não pode crescer e o tamanho que continua ao abrir de novo passam no Windows do GitHub; a pinça na tela de toque o Francisco já viu funcionar (26/12/2026). Falta sentir com os dedos:
     1. No touchpad, abrir e fechar a pinça sobre o texto: ele acompanha os dedos sem engasgar, e a frase que você olhava continua ali?
     2. A 125%, digitar "@" e clicar numa citação: o menu abre junto da palavra, no tamanho de sempre?
+
+## Resolvido na R22b (26/12/2026)
+- **Um modelo da pessoa feito a partir da APA, com a fonte mudada antes da R22,** guardava a lista de opções daquele dia e avisava que a Latin Modern saía do modelo. A letra e o tamanho agora são duas escolhas livres, também nesses modelos, e não há mais lista (`documentos/estado/R22b.md`).

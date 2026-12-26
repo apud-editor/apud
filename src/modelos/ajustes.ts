@@ -16,8 +16,8 @@ import { ESTILOS_PRONTOS } from "../citacoes/estilo-importado";
 import { listarComE, normalizar } from "../perfis/texto";
 import { atalho, elementoPeloCaminho, propriedade } from "./elementos";
 import { avisoDeEscolha, avisoDeNorma } from "./excecoes";
-import { deOndeVem, somar, valorEfetivo } from "./herdar";
-import type { Mensagem, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import { somar, valorEfetivo } from "./herdar";
+import type { Mensagem, ModeloResolvido, ValoresPorElemento } from "./tipos";
 
 interface Destino {
   elemento: string;
@@ -53,20 +53,9 @@ export function estiloEscolhido(ajustes: Record<string, string>): string | undef
 /** De onde vem o valor que o trabalho escolheu. */
 export const ORIGEM_DO_AJUSTE = "configurações do trabalho";
 
-/**
- * O valor que o modelo dá ao destino: o do atalho, como escrito, ou o que vale
- * para a propriedade (o do elemento ou o de um elemento de cima: o Parágrafo
- * segue a entrelinha do Texto).
- */
-function atual(modelo: ModeloResolvido, d: Destino): ValorNoModelo | undefined {
-  if (!propriedade(d.elemento, d.propriedade) && atalho(d.elemento, d.propriedade)) return modelo.atalhos.get(d.elemento)?.get(d.propriedade);
-  return valorEfetivo(modelo, d.elemento, d.propriedade);
-}
-
-/** As escolhas de um trabalho como uma camada de valores, como a de um modelo (as diferenças e os atalhos). */
+/** As escolhas de um trabalho como uma camada de valores, como as diferenças de um modelo. */
 export interface CamadaDosAjustes {
   diferencas: ValoresPorElemento;
-  atalhos: ValoresPorElemento;
 }
 
 /**
@@ -99,11 +88,6 @@ export function modeloComAjustes(modelo: ModeloResolvido, ajustes: Record<string
 export function camadaDosAjustes(modelo: ModeloResolvido, ajustes: Record<string, string>): { camada?: CamadaDosAjustes; mensagens: Mensagem[] } {
   const mensagens: Mensagem[] = [];
   const diferencas: ValoresPorElemento = new Map();
-  const atalhos: ValoresPorElemento = new Map();
-  const por = (mapa: ValoresPorElemento, elemento: string) => {
-    if (!mapa.has(elemento)) mapa.set(elemento, new Map());
-    return mapa.get(elemento)!;
-  };
 
   for (const [nome, escrito] of Object.entries(ajustes)) {
     const erro = (texto: string) => mensagens.push({ gravidade: "erro", texto: `“${nome}”: ${texto}` });
@@ -113,54 +97,54 @@ export function camadaDosAjustes(modelo: ModeloResolvido, ajustes: Record<string
       continue;
     }
     const d = destinoDaEscolha(nome);
-    const def = d && propriedade(d.elemento, d.propriedade);
-    const at = d && !def ? atalho(d.elemento, d.propriedade) : undefined;
-    const v = d && (def || at) ? atual(modelo, { elemento: d.elemento, propriedade: (def?.nome ?? at?.nome)! }) : undefined;
-    if (!d || !v) {
+    if (!d) {
       erro("essa regra não existe no modelo.");
       continue;
     }
-    // Fixa na norma: só a aparência e as opções de um elemento podem sair dela (com aviso).
-    // Um valor escrito por um atalho no próprio elemento (a fonte do Texto na APA, que se
-    // escolhe junto com o tamanho) continua fixo: muda-se pelo par. Mas um elemento que só
-    // herda esse valor (a Citação longa, a Tabela, a Fonte e nota, os Títulos e o número da
-    // página herdam o tamanho do Texto) pode escrever o dele, com aviso (3j-1; antes, o
-    // atalho do Texto travava o tamanho de todos eles na APA).
-    const travadoPeloAtalho = !!v.atalho && !!def && deOndeVem(modelo, d.elemento, def.nome) === d.elemento;
-    const foraDaNorma = v.situacao.tipo === "confirmada" && !travadoPeloAtalho && !!def && (def.grupo === "aparência" || def.grupo === "opções");
-    if (v.situacao.tipo !== "ajustavel" && v.situacao.tipo !== "escolha" && !foraDaNorma) {
-      erro("essa regra é fixa na norma e não pode ser trocada nas configurações do trabalho.");
-      continue;
+    // Um atalho ("espaço antes e depois: 1 linha") é só um jeito de escrever: vira os valores dele, cada um por si.
+    const at = !propriedade(d.elemento, d.propriedade) ? atalho(d.elemento, d.propriedade) : undefined;
+    let escritos: ReadonlyArray<readonly [string, string]> = [[d.propriedade, escrito]];
+    if (at) {
+      const lido = at.tipo.ler(escrito, nome);
+      if (!lido.ok) {
+        erro(lido.erro);
+        continue;
+      }
+      escritos = at.expandir(lido.valor, lido.texto);
     }
-    const lido = (def?.tipo ?? at!.tipo).ler(escrito, nome);
-    if (!lido.ok) {
-      erro(lido.erro);
-      continue;
-    }
-    // Fora das opções da norma: nas regras de citação, não vale; na aparência (a fonte e o
-    // tamanho da APA, escolhidos em par), vale com aviso, como um valor fixo (etapa 3b).
-    const daAparencia = def ? def.grupo === "aparência" || def.grupo === "opções" : !!at;
-    const opcoes = v.situacao.tipo === "escolha" ? v.situacao.opcoes : null;
-    const foraDasOpcoes = !!opcoes && !opcoes.includes(lido.texto);
-    if (opcoes && foraDasOpcoes && !daAparencia) {
-      erro(`escolha uma das opções: ${listarComE(opcoes)}.`);
-      continue;
-    }
-    const aviso = foraDaNorma ? avisoDeNorma(modelo, v, lido.texto) : foraDasOpcoes ? avisoDeEscolha(v, lido.texto) : undefined;
-    if (aviso) mensagens.push({ gravidade: "aviso", texto: `“${nome}”: ${aviso}` });
-    const novo: ValorNoModelo = { valor: lido.valor, texto: lido.texto, origem: ORIGEM_DO_AJUSTE, situacao: v.situacao, de: "este trabalho" };
-    if (def) {
-      por(diferencas, d.elemento).set(def.nome, novo);
-      continue;
-    }
-    // Um atalho (a fonte e o tamanho da APA): escreve as propriedades dele.
-    por(atalhos, d.elemento).set(at!.nome, { ...novo, atalho: at!.nome });
-    for (const [prop, t] of at!.expandir(lido.valor, lido.texto)) {
-      const lidoProp = propriedade(d.elemento, prop)!.tipo.ler(t, prop);
-      if (lidoProp.ok) por(diferencas, d.elemento).set(prop, { ...novo, valor: lidoProp.valor, texto: lidoProp.texto, situacao: { tipo: "confirmada" }, atalho: at!.nome });
+    for (const [prop, texto] of escritos) {
+      const def = propriedade(d.elemento, prop);
+      const v = def && valorEfetivo(modelo, d.elemento, def.nome);
+      if (!v) {
+        erro("essa regra não existe no modelo.");
+        break;
+      }
+      // Fixa na norma: só a aparência e as opções de um elemento podem sair dela (com aviso).
+      const daAparencia = def.grupo === "aparência" || def.grupo === "opções";
+      const foraDaNorma = v.situacao.tipo === "confirmada" && daAparencia;
+      if (v.situacao.tipo !== "ajustavel" && v.situacao.tipo !== "escolha" && !foraDaNorma) {
+        erro("essa regra é fixa na norma e não pode ser trocada nas configurações do trabalho.");
+        break;
+      }
+      const lido = def.tipo.ler(texto, nome);
+      if (!lido.ok) {
+        erro(lido.erro);
+        break;
+      }
+      // Fora das opções da norma: nas regras de citação, não vale; na aparência, vale com aviso, como um valor fixo (etapa 3b).
+      const opcoes = v.situacao.tipo === "escolha" ? v.situacao.opcoes : null;
+      const foraDasOpcoes = !!opcoes && !opcoes.includes(lido.texto);
+      if (opcoes && foraDasOpcoes && !daAparencia) {
+        erro(`escolha uma das opções: ${listarComE(opcoes)}.`);
+        break;
+      }
+      const aviso = foraDaNorma ? avisoDeNorma(modelo, v, lido.texto) : foraDasOpcoes ? avisoDeEscolha(v, lido.texto) : undefined;
+      if (aviso) mensagens.push({ gravidade: "aviso", texto: `“${nome}”: ${aviso}` });
+      if (!diferencas.has(d.elemento)) diferencas.set(d.elemento, new Map());
+      diferencas.get(d.elemento)!.set(def.nome, { valor: lido.valor, texto: lido.texto, origem: ORIGEM_DO_AJUSTE, situacao: v.situacao, de: "este trabalho" });
     }
   }
 
   if (mensagens.some((m) => m.gravidade === "erro")) return { mensagens: mensagens.filter((m) => m.gravidade === "erro") };
-  return { camada: { diferencas, atalhos }, mensagens };
+  return { camada: { diferencas }, mensagens };
 }

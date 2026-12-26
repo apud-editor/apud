@@ -41,9 +41,9 @@ function tirarDoMapa(mapa: ValoresPorElemento, elemento: string, propriedade: st
 }
 
 /**
- * Um atalho que o próprio modelo escreve ("fonte e tamanho: Arial 11 pt") e
- * que expande a propriedade vira as propriedades soltas: assim, mudar só o
- * tamanho não deixa no arquivo um atalho e uma linha que se contradizem.
+ * Um atalho que o próprio modelo escreve ("margens: 2,5 cm") e que
+ * expande a propriedade vira as propriedades soltas: assim, mudar só uma
+ * margem não deixa no arquivo um atalho e uma linha que se contradizem.
  */
 function desfazerAtalhosQueEscrevem(m: Modelo, elemento: string, propriedade: string): Modelo {
   const doElemento = m.atalhos.get(elemento);
@@ -65,17 +65,11 @@ function desfazerAtalhosQueEscrevem(m: Modelo, elemento: string, propriedade: st
   return diferencas === m.diferencas ? m : { ...m, diferencas, atalhos };
 }
 
-/** O modelo sem o que ele mesmo escreve numa propriedade (ou num atalho e nas propriedades que ele escreve). */
-function semOProprio(m: Modelo, elemento: string, nome: string, ehAtalho: boolean): Modelo {
+/** O modelo sem o que ele mesmo escreve numa propriedade. */
+function semOProprio(m: Modelo, elemento: string, nome: string): Modelo {
   const diferencas = copiar(m.diferencas);
-  const atalhos = copiar(m.atalhos);
-  if (ehAtalho) {
-    tirarDoMapa(atalhos, elemento, nome);
-    for (const [p, d] of [...(diferencas.get(elemento) ?? [])]) if (d.atalho === nome) tirarDoMapa(diferencas, elemento, p);
-  } else {
-    tirarDoMapa(diferencas, elemento, nome);
-  }
-  return { ...m, diferencas, atalhos };
+  tirarDoMapa(diferencas, elemento, nome);
+  return { ...m, diferencas };
 }
 
 /** A situação do valor novo: a que o próprio modelo já dava, senão a do modelo de cima. Uma escolha ganha o valor novo entre as opções. */
@@ -88,82 +82,54 @@ function situacaoDoNovo(propria: Situacao | undefined, deCima: Situacao | undefi
 const paraOModelo = (aviso: string | undefined) => aviso?.replace("o trabalho sai da norma", "o modelo sai da norma");
 
 /**
- * Muda uma propriedade (ou um atalho, como "fonte e tamanho" da APA) do
- * modelo da pessoa. `deCima` é o modelo de onde ele vem, já somado. Um valor
- * igual ao que valeria sem ele deixa de ser escrito (o modelo volta a seguir o
- * de cima). Devolve o modelo novo e os avisos de norma, ou o erro de leitura.
+ * Muda uma propriedade do modelo da pessoa. `deCima` é o modelo de onde ele
+ * vem, já somado. Um valor igual ao que valeria sem ele deixa de ser escrito (o
+ * modelo volta a seguir o de cima). Um atalho ("margens: 3 cm") é só um jeito
+ * de escrever: muda cada valor dele. Devolve o modelo novo e os avisos de
+ * norma, ou o erro de leitura.
  */
 export function mudarUmValor(deCima: ModeloResolvido, modelo: Modelo, elemento: string, propriedade: string, escrito: string): MudancaNoModelo {
   const def = definicaoDaPropriedade(elemento, propriedade);
   const at = def ? undefined : definicaoDoAtalho(elemento, propriedade);
-  if (!def && !at) return { ok: false, erro: `${caminho(elemento)} não tem “${propriedade}”.` };
-  if (def && normalizar(def.nome) === "estilo csl") return { ok: false, erro: "O estilo das referências se troca em “Trocar o estilo…”." };
-  const nome = (def ?? at)!.nome;
-  const lido = (def ?? at)!.tipo.ler(escrito, nome);
+  if (at) {
+    const lido = at.tipo.ler(escrito, at.nome);
+    return lido.ok ? mudarNoModelo(deCima, modelo, elemento, at.expandir(lido.valor, lido.texto)) : { ok: false, erro: lido.erro };
+  }
+  if (!def) return { ok: false, erro: `${caminho(elemento)} não tem “${propriedade}”.` };
+  const nome = def.nome;
+  if (normalizar(nome) === "estilo csl") return { ok: false, erro: "O estilo das referências se troca em “Trocar o estilo…”." };
+  const lido = def.tipo.ler(escrito, nome);
   if (!lido.ok) return { ok: false, erro: lido.erro };
   const quem = modelo.identificacao.nome;
 
-  const base = def ? desfazerAtalhosQueEscrevem(modelo, elemento, nome) : modelo;
-  const sem = semOProprio(base, elemento, nome, !!at);
-  const semResolvido = porCimaDe(deCima, sem);
-  const deCimaV = def ? valorEfetivo(deCima, elemento, nome) : deCima.atalhos.get(elemento)?.get(nome);
+  const base = desfazerAtalhosQueEscrevem(modelo, elemento, nome);
+  const sem = semOProprio(base, elemento, nome);
+  // Igual ao que valeria sem ele: o modelo deixa de escrever o valor.
+  const semEle = valorEfetivo(porCimaDe(deCima, sem), elemento, nome);
+  if (semEle && normalizar(semEle.texto) === normalizar(lido.texto)) return { ok: true, modelo: sem, avisos: [] };
+  const deCimaV = valorEfetivo(deCima, elemento, nome);
   const aviso = paraOModelo(avisoDeNorma(deCima, deCimaV, lido.texto) ?? avisoDeEscolha(deCimaV, lido.texto));
-  const avisos = aviso ? [aviso] : [];
-
-  if (def) {
-    // Igual ao que valeria sem ele: o modelo deixa de escrever o valor.
-    const semEle = valorEfetivo(semResolvido, elemento, nome);
-    if (semEle && normalizar(semEle.texto) === normalizar(lido.texto)) return { ok: true, modelo: sem, avisos: [] };
-    const proprio = base.diferencas.get(elemento)?.get(nome);
-    const novo: ValorNoModelo = {
-      valor: lido.valor,
-      texto: lido.texto,
-      origem: proprio?.origem ?? origemNoModelo(quem),
-      situacao: situacaoDoNovo(proprio?.situacao, semEle?.situacao, lido.texto),
-      ...(proprio?.nota ? { nota: proprio.nota } : {}),
-      de: quem,
-    };
-    const diferencas = copiar(base.diferencas);
-    porNoMapa(diferencas, elemento, nome, novo);
-    return { ok: true, modelo: { ...base, diferencas }, avisos };
-  }
-
-  // Um atalho: escreve as propriedades dele. Igual ao que valeria sem ele: sai inteiro.
-  const expandidas = at!.expandir(lido.valor, lido.texto);
-  const iguais = expandidas.every(([p, t]) => {
-    const v = valorEfetivo(semResolvido, elemento, p);
-    return !!v && normalizar(v.texto) === normalizar(t);
-  });
-  if (iguais) return { ok: true, modelo: sem, avisos: [] };
-  const proprio = modelo.atalhos.get(elemento)?.get(nome);
-  const doAtalho: ValorNoModelo = {
+  const proprio = base.diferencas.get(elemento)?.get(nome);
+  const novo: ValorNoModelo = {
     valor: lido.valor,
     texto: lido.texto,
     origem: proprio?.origem ?? origemNoModelo(quem),
-    situacao: situacaoDoNovo(proprio?.situacao, deCimaV?.situacao, lido.texto),
+    situacao: situacaoDoNovo(proprio?.situacao, semEle?.situacao, lido.texto),
     ...(proprio?.nota ? { nota: proprio.nota } : {}),
     de: quem,
-    atalho: nome,
   };
-  const diferencas = copiar(sem.diferencas);
-  const atalhos = copiar(sem.atalhos);
-  porNoMapa(atalhos, elemento, nome, doAtalho);
-  for (const [p, t] of expandidas) {
-    const lidoProp = definicaoDaPropriedade(elemento, p)?.tipo.ler(t, p);
-    if (!lidoProp?.ok) return { ok: false, erro: `“${nome}”: não consegui ler “${t}” em ${p}.` };
-    porNoMapa(diferencas, elemento, p, { ...doAtalho, valor: lidoProp.valor, texto: lidoProp.texto, situacao: { tipo: "confirmada" } });
-  }
-  return { ok: true, modelo: { ...sem, diferencas, atalhos }, avisos };
+  const diferencas = copiar(base.diferencas);
+  porNoMapa(diferencas, elemento, nome, novo);
+  return { ok: true, modelo: { ...base, diferencas }, avisos: aviso ? [aviso] : [] };
 }
 
 /**
  * O modelo deixa de escrever a propriedade (volta a seguir o de cima). Um atalho que a escrevia vira as outras
  * propriedades soltas, com a origem, a situação e o comentário de antes (R6k-4).
  */
-export function tirarUmValor(modelo: Modelo, elemento: string, propriedade: string, ehAtalho = false): Modelo {
-  if (ehAtalho) return modelo.atalhos.get(elemento)?.has(propriedade) ? semOProprio(modelo, elemento, propriedade, true) : modelo;
+export function tirarUmValor(modelo: Modelo, elemento: string, propriedade: string): Modelo {
   if (!modelo.diferencas.get(elemento)?.has(propriedade)) return modelo;
-  return semOProprio(desfazerAtalhosQueEscrevem(modelo, elemento, propriedade), elemento, propriedade, false);
+  return semOProprio(desfazerAtalhosQueEscrevem(modelo, elemento, propriedade), elemento, propriedade);
 }
 
 /** Várias propriedades de uma vez (a escrita da janelinha e do painel: "espaço antes" e "espaço depois" juntos). */

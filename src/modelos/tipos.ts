@@ -45,7 +45,8 @@ export interface DefinicaoDePropriedade {
 /**
  * Um atalho escreve várias propriedades do mesmo elemento numa linha só:
  * "margens: 2,54 cm" (as quatro margens), "fonte e tamanho: Arial 11 pt".
- * Uma "escolha" escrita num atalho continua sendo uma escolha de pares.
+ * É só um jeito de escrever: depois, cada propriedade muda sozinha. A situação
+ * "escolha" não vale num atalho, que juntaria valores que são de cada um (R22b).
  */
 export interface DefinicaoDeAtalho {
   nome: string;

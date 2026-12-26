@@ -144,17 +144,18 @@ describe("o painel do parágrafo", () => {
     expect(l.foraDaNorma).toMatchObject({ veioDe: "todos os iguais", valor: "duplo" });
   });
 
-  it("na APA, a fonte e o tamanho são uma escolha em par: o painel diz o atalho e as opções", () => {
+  it("na APA, como na ABNT, a fonte é uma linha e o tamanho do parágrafo é outra, uma vez só (R22b)", () => {
     const l = linha(painelDoElemento(apa, apa, "paragrafo"), "fonte");
-    expect(l.atalho).toBe("fonte e tamanho");
-    expect(l.situacao).toMatchObject({ tipo: "escolha", norma: "APA" });
-    expect(l.situacao.tipo === "escolha" && l.situacao.opcoes).toContain("Arial 11 pt");
-    const linhas = ABAS.flatMap((a) => painelDoElemento(apa, carregarNorma("apa.txt", { "Texto › fonte e tamanho": "Arial 14 pt" }).modelo, "paragrafo").secoes[0].abas[a]);
-    // O par do Texto (a linha do tamanho que vai junto da fonte) e o tamanho do parágrafo, que segue o texto (R6k-4).
-    const fora = linhas.find((l) => l.propriedade === "tamanho" && l.todosEm === "texto")!;
-    expect(fora).toMatchObject({ valor: "14 pt", origem: "este trabalho", atalho: "fonte e tamanho" });
-    expect(linhas.find((l) => l.propriedade === "tamanho" && l.todosEm === "paragrafo")).toMatchObject({ valor: "14 pt" });
-    expect(fora.foraDaNorma).toMatchObject({ propriedade: "fonte e tamanho", valor: "Arial 14 pt" });
+    expect(l).toMatchObject({ valor: "Times New Roman", situacao: { tipo: "ajustável" } });
+    const linhas = ABAS.flatMap((a) => painelDoElemento(apa, carregarNorma("apa.txt", { "Texto › tamanho": "14 pt" }).modelo, "paragrafo").secoes[0].abas[a]);
+    expect(linhas.filter((l) => l.propriedade === "tamanho")).toMatchObject([{ valor: "14 pt", todosEm: "paragrafo" }]);
+    expect(linhas.every((l) => !l.foraDaNorma)).toBe(true);
+  });
+
+  it("a linha da fonte diz o que a norma diz dela: as combinações da APA são informação, não opções (R22b)", () => {
+    const l = linha(painelDoElemento(apa, apa, "paragrafo"), "fonte");
+    expect(l.aNormaDiz).toBe("A APA dá como exemplo Times New Roman e Aptos em 12 pt, Arial, Calibri e Georgia em 11 pt e a letra do LaTeX em 10 pt.");
+    expect(painelDoElemento(apa, apa, "texto").secoes[0].oQueANormaDiz.some((x) => x.texto === l.aNormaDiz)).toBe(true);
   });
 
   it("no Em branco, nada é fixo: tudo é livre", () => {

@@ -40,6 +40,7 @@ import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, NIVEIS_DO_SUMARIO, atalho, propriedade } from "./elementos";
 import { deOndeVem, valorEfetivo } from "./herdar";
+import { semEscolhaEmPar } from "./letra-e-tamanho";
 import { COMO_NO_ESTILO } from "./valores";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
@@ -262,7 +263,7 @@ function recusadasDoArquivo(v: unknown): Recusada[] | string {
   return saida;
 }
 
-/** A cópia do modelo lida do .apud e conferida, ou o motivo do erro. */
+/** A cópia do modelo lida do .apud e conferida, ou o motivo do erro. A letra e o tamanho de um par de antes da R22b ficam soltos. */
 export function modeloDoArquivo(v: unknown): ModeloResolvido | string {
   const identificacao = identificacaoDoArquivo(v);
   if (!identificacao || !objeto(v)) return "a cópia do modelo está estragada";
@@ -286,7 +287,7 @@ export function modeloDoArquivo(v: unknown): ModeloResolvido | string {
   // Os dados da instituição (4a-4, versão 24).
   const dados = v.dadosDaInstituicao === undefined ? undefined : dadosDaInstituicaoDoArquivo(v.dadosDaInstituicao);
   if (typeof dados === "string") return `a cópia do modelo está estragada: ${dados}`;
-  return {
+  return semEscolhaEmPar({
     identificacao,
     cadeia,
     valores,
@@ -294,7 +295,7 @@ export function modeloDoArquivo(v: unknown): ModeloResolvido | string {
     ...(estilos.length ? { estilos } : {}),
     ...(dados && Object.keys(dados).length ? { dadosDaInstituicao: dados } : {}),
     ...(recusadas.length ? { recusadas } : {}),
-  };
+  });
 }
 
 // ---------------------------------------------------------------------------

@@ -672,6 +672,7 @@ import { listaDaAbertura } from "../forma/abertura-na-lista";
 import { comOTituloQueSaia, ELEMENTO_DO_TITULO_NO_COMECO, REPETIR_NO_COMECO } from "../forma/titulo-do-comeco";
 import { elementoDaPeca } from "../forma/pecas";
 import { destinoDaEscolha, modeloComAjustes } from "../modelos/ajustes";
+import { semOParNasEscolhas } from "../modelos/letra-e-tamanho";
 import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
@@ -891,7 +892,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
     const ate5c = anteriorA5c ? ajustesDaVersao24(ate3h, estilo) : ate3h;
     return anteriorA3n2b ? ajustesDaVersao43(ate5c) : ate5c;
   };
-  const lidas = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
+  // Até a R22b, a APA guardava a letra e o tamanho numa escolha só (“Georgia 11 pt”): viram duas, em todas as normas guardadas.
+  const modeloDaNorma = (norma: string) => (norma === modelo.identificacao.nome ? modelo : embutido(norma));
+  const lidas = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, semOParNasEscolhas(converter(regras), modeloDaNorma(norma))]));
   // R3g-1 (versão 49): a Abertura de antes vira blocos na lista do trabalho, com as quebras pelo modelo do trabalho.
   const daNorma = modeloComAjustes(modelo, lidas);
   const conferido = conferirDocumento(dados.documento, daNorma);

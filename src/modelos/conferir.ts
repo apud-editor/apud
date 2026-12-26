@@ -352,6 +352,12 @@ function conferirSecoes(lido: ModeloLido, nomeDoModelo: string, arquivo: string,
         erro(l.linha, `“${nome}” tem efeito nas citações e não pode ficar desligada. Escreva o valor que vale (o do Em branco é o neutro).`);
         continue;
       }
+      // Um atalho é só um jeito de escrever: a escolha é de cada valor, na linha dele (R22b; a APA escolhia a letra e o tamanho num par).
+      if (at && lido.situacao.tipo === "escolha") {
+        const partes = at.expandir(lido.valor, lido.texto).map(([p]) => `“${p}”`);
+        erro(l.linha, `“${nome}” escreve vários valores de uma vez e não pode ser uma escolha. Escreva ${listarComE(partes)} em linhas separadas, cada uma com a sua situação.`);
+        continue;
+      }
       const base = { origem: l.origem, situacao: lido.situacao, de: nomeDoModelo, arquivo, linha: l.linha, ...(l.nota ? { nota: l.nota } : {}) };
       if (def) {
         if (registrar(def.nome, l.linha)) valores.set(def.nome, { valor: lido.valor, texto: lido.texto, ...base });
@@ -364,10 +370,7 @@ function conferirSecoes(lido: ModeloLido, nomeDoModelo: string, arquivo: string,
         const lidoProp = defProp.tipo.ler(texto, defProp.nome);
         if (!lidoProp.ok) throw new Error(`o atalho “${at!.nome}” escreveu um valor que “${prop}” não aceita: ${lidoProp.erro}`);
         if (!registrar(defProp.nome, l.linha, at!.nome)) continue;
-        // A escolha de um atalho é de pares (Arial 11, Times 12): só se escolhe pelo
-        // atalho, nunca uma propriedade sozinha. Nelas, o valor fica como confirmado.
-        const situacao: Situacao = lido.situacao.tipo === "escolha" ? { tipo: "confirmada" } : lido.situacao;
-        valores.set(defProp.nome, { valor: lidoProp.valor, texto: lidoProp.texto, ...base, situacao, atalho: at!.nome });
+        valores.set(defProp.nome, { valor: lidoProp.valor, texto: lidoProp.texto, ...base, atalho: at!.nome });
       }
     }
     if (valores.size) diferencas.set(el.id, valores);

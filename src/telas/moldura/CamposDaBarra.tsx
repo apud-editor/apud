@@ -383,9 +383,8 @@ export function CampoDaLetraDaBarra({ campo, editor, titulos, aoMudarTodos, anun
     if (campo.apagado) setAberta(false);
   }, [campo.apagado]);
   const escolher = (escrito: string) => {
-    const modelo = titulos.modelo;
-    if (!modelo || !aoMudarTodos) return avisar({ texto: "Aqui não dá para mudar a letra." });
-    const { elemento, escrita } = escritaDaLetra(modelo, escrito);
+    if (!titulos.modelo || !aoMudarTodos) return avisar({ texto: "Aqui não dá para mudar a letra." });
+    const { elemento, escrita } = escritaDaLetra(escrito);
     const r = aoMudarTodos(elemento, escrita);
     if (!r.ok) return avisar({ texto: erroNaTela(r.erro) });
     anunciar(`Letra ${escrito}: todo o texto`);

@@ -48,20 +48,14 @@ describe("fora da norma num bloco (o “só este”)", () => {
     expect(foraDaNormaNoBloco(abnt, abnt, "ilustracoes.figura", { posição: "à esquerda" })).toEqual([]);
   });
 
-  it("na APA, a citação longa com a letra menor sai da norma (a APA pede a letra do texto)", () => {
-    expect(foraDaNormaNoBloco(apa, apa, "citacaoLonga", { tamanho: "10 pt" })).toMatchObject([{ propriedade: "tamanho", pedido: "12 pt", norma: "APA" }]);
+  it("na APA, a letra e o tamanho são ajustáveis: a citação longa com a letra menor não ganha aviso (R22b)", () => {
+    expect(foraDaNormaNoBloco(apa, apa, "citacaoLonga", { tamanho: "10 pt" })).toEqual([]);
   });
 });
 
 describe("fora da norma nas escolhas do trabalho (o “Todos os iguais”)", () => {
-  it("na APA, a fonte e o tamanho em par contam uma vez, pelo par; um par da lista está dentro da norma", () => {
-    expect(foraDaNormaNasEscolhas(apa, comEscolhas("apa.txt", { "Texto › fonte e tamanho": "Arial 11 pt" }))).toEqual([]);
-    const fora = foraDaNormaNasEscolhas(apa, comEscolhas("apa.txt", { "Texto › fonte e tamanho": "Arial 14 pt" }));
-    expect(fora).toHaveLength(1);
-    expect(fora[0]).toMatchObject({ elemento: "texto", propriedade: "fonte e tamanho", valor: "Arial 14 pt", veioDe: "todos os iguais" });
-    expect(fora[0].pedido).toContain("Times New Roman 12 pt, Arial 11 pt");
-    // O "Voltar ao modelo" escreve o padrão da norma (a primeira opção), um valor que ela aceita.
-    expect(fora[0].daNorma).toBe("Times New Roman 12 pt");
+  it("na APA, outra letra e outro tamanho não saem da norma (R22b)", () => {
+    for (const e of [{ "Texto › fonte": "Arial" }, { "Texto › tamanho": "14 pt" }, { "Texto › fonte": "Latin Modern", "Texto › tamanho": "12 pt" }] as Array<Record<string, string>>) expect(foraDaNormaNasEscolhas(apa, comEscolhas("apa.txt", e))).toEqual([]);
   });
 
   it("as escolhas ajustáveis e as Escolhas do autor não aparecem", () => {

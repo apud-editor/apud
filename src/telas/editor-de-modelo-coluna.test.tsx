@@ -1,7 +1,7 @@
 // R8h (linhas 68, 69 e 70): a coluna "Regras do elemento" do Editor de modelo usa as mesmas linhas das Configurações (a mesma
 // peça, `Linha`, e a mesma conta, `cartoesDoPainel`): o nome à esquerda, o controle à direita, o alinhamento em quatro ícones.
 // Nenhuma regra se perde: a lista do que a coluna mostrava antes (gerada com o código da R8e, editor-de-modelo-coluna-antes.json)
-// continua inteira, elemento por elemento.
+// continua inteira, elemento por elemento. A R22b pôs nela o tamanho do Texto da APA, que antes ia junto da fonte.
 
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";

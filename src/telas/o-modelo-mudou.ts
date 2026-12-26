@@ -49,7 +49,7 @@ function textoDoLado(lado: LadoDaMudanca | undefined): string {
   return lado.situacao.tipo === "desligada" ? `${texto} (sem efeito ainda)` : texto;
 }
 
-/** "Texto › fonte e tamanho": onde está o valor, como o modelo escreve. */
+/** "Texto › tamanho": onde está o valor, como o modelo escreve. */
 function lugarDoValor(m: MudancaNoValor): string {
   const el = elementoPeloId(m.elemento) ? caminho(m.elemento) : m.elemento;
   return `${el} › ${m.propriedade}`;

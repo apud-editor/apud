@@ -241,30 +241,21 @@ describe("o título repetido no começo do texto (decisão 19)", () => {
 });
 
 describe("a citação longa da APA em “Todos os iguais” (pendência de 30/11/2026)", () => {
-  it("o tamanho muda, com o aviso de que sai da norma; vale também para a tabela, a fonte e nota, os títulos e o número da página", () => {
+  it("o tamanho muda sozinho, sem aviso (na APA ele é ajustável, R22b); vale também para a tabela, a fonte e nota, os títulos e o número da página", () => {
     const r = aplicarAjustes(apa, { "Citação longa › tamanho": "9 pt" });
-    expect(r.mensagens).toEqual([
-      { gravidade: "aviso", texto: "“Citação longa › tamanho”: A APA pede “12 pt” (APA 7). Com “9 pt”, o trabalho sai da norma neste ponto." },
-    ]);
+    expect(r.mensagens).toEqual([]);
     expect(valorEfetivo(r.modelo!, "citacaoLonga", "tamanho")?.texto).toBe("9 pt");
-    // O Texto continua com o par da APA.
+    // O Texto continua com o tamanho da APA.
     expect(valorEfetivo(r.modelo!, "texto", "tamanho")?.texto).toBe("12 pt");
-    expect(r.modelo!.atalhos.get("texto")?.get("fonte e tamanho")?.texto).toBe("Times New Roman 12 pt");
     for (const chave of ["Ilustrações › Tabela › tamanho", "Ilustrações › Fonte e nota › tamanho", "Títulos › tamanho", "Página › Número da página › tamanho"]) {
       const x = aplicarAjustes(apa, { [chave]: "10 pt" });
       expect(x.modelo, chave).toBeDefined();
-      expect(x.mensagens.map((m) => m.gravidade), chave).toEqual(["aviso"]);
+      expect(x.mensagens, chave).toEqual([]);
     }
-    // A conta do "fora da norma" mostra a escolha uma vez.
-    expect(foraDaNormaNasEscolhas(apa, r.modelo!)).toEqual([expect.objectContaining({ elemento: "citacaoLonga", propriedade: "tamanho", valor: "9 pt", pedido: "12 pt", norma: "APA" })]);
+    expect(foraDaNormaNasEscolhas(apa, r.modelo!)).toEqual([]);
   });
 
-  it("o tamanho e a fonte do próprio Texto continuam se trocando pelo par (fonte e tamanho); a ABNT continua igual", () => {
-    for (const chave of ["Texto › tamanho", "Texto › fonte"]) {
-      expect(aplicarAjustes(apa, { [chave]: chave.endsWith("fonte") ? "Arial" : "11 pt" }).mensagens.map((m) => m.texto)).toEqual([
-        `“${chave}”: essa regra é fixa na norma e não pode ser trocada nas configurações do trabalho.`,
-      ]);
-    }
+  it("na ABNT, que fixa o tamanho, o aviso continua", () => {
     expect(aplicarAjustes(abnt, { "Citação longa › tamanho": "9 pt" }).mensagens).toEqual([
       { gravidade: "aviso", texto: "“Citação longa › tamanho”: A ABNT pede “10 pt” (NBR 14724:2024). Com “9 pt”, o trabalho sai da norma neste ponto." },
     ]);

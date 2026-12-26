@@ -51,13 +51,12 @@ describe.each(MODELOS)("os campos da barra em %s", (nome, base) => {
     expect(camposDoBloco(base, base, PARAGRAFO).entrelinha.diferenca).toBeNull();
   });
 
-  it("a letra é sempre do trabalho todo, e a escrita é a do modelo (a APA escreve letra e tamanho juntos)", () => {
+  it("a letra é sempre do trabalho todo, e a escrita é só a letra, em qualquer norma (R22b)", () => {
     const c = camposDoBloco(base, base, PARAGRAFO).letra;
     expect(c.alcance).toEqual({ todos: "trabalho", soEste: false });
-    const { elemento, escrita } = escritaDoCampo(base, c, "todos", "Arial");
+    const { elemento, escrita } = escritaDoCampo(c, "todos", "Arial");
     expect(elemento).toBe("texto");
-    if (nome === "APA") expect(escrita[0][0]).toBe("fonte e tamanho");
-    else expect(escrita[0]).toEqual(["fonte", "Arial"]);
+    expect(escrita).toEqual([["fonte", "Arial"]]);
   });
 
   it("onde o PDF não muda, o campo fica apagado e diz de onde o valor vem", () => {
@@ -73,7 +72,7 @@ describe.each(MODELOS)("os campos da barra em %s", (nome, base) => {
     const c = camposDoBloco(base, base, PARAGRAFO).tamanho;
     expect(c.alcance).toEqual({ todos: "iguais", soEste: true });
     expect(c.elementoDeTodos).toBe("paragrafo");
-    expect(escritaDoCampo(base, c, "todos", "14 pt")).toEqual({ elemento: "paragrafo", escrita: [["tamanho", "14 pt"]] });
+    expect(escritaDoCampo(c, "todos", "14 pt")).toEqual({ elemento: "paragrafo", escrita: [["tamanho", "14 pt"]] });
     const l = camposDoBloco(base, base, { elemento: "listas", tipo: "lista" }).tamanho;
     expect(l.elementoDeTodos).toBe("listas");
   });

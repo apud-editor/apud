@@ -20,7 +20,6 @@ import { dataDoCampo, dataParaCampo, lerAno } from "./trabalho";
 interface Props {
   dados: DadosDoTrabalho;
   aoMudar: (d: DadosDoTrabalho) => void;
-  nomeDaNorma: string;
   /** No assistente só aparecem os dados que mais importam; nas Configurações, todos. */
   completo?: boolean;
   /** Mostra o erro de cada campo (o assistente só mostra depois de a pessoa tentar seguir). */
@@ -38,13 +37,13 @@ interface Props {
 }
 
 /** Os campos dos dados do trabalho: o assistente (passo 2) e as Configurações usam os mesmos. */
-export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo = true, erros = {}, paginaDeTitulo, funcaoDoOrientador, formaDasAfiliacoes }: Props) {
+export default function CamposDosDados({ dados, aoMudar, completo = true, erros = {}, paginaDeTitulo, funcaoDoOrientador, formaDasAfiliacoes }: Props) {
   const base = useId();
   const id = (n: string) => `${base}-${n}`;
   const [textoDoAno, setTextoDoAno] = useState(dados.ano?.toString() ?? "");
   const mudar = (p: Partial<DadosDoTrabalho>) => aoMudar({ ...dados, ...p });
   const autores = dados.autores.length ? dados.autores : [""];
-  const noApa = nomeDaNorma === "APA";
+  const comoProfessor = !!paginaDeTitulo?.orientadorComoProfessor;
   // Etapa 3k-2: com a lista de afiliações, cada autor mostra os números das dele (só nas Configurações).
   const comAfiliacoes = completo && !!dados.afiliacoes?.length;
   const anoErrado = Number.isNaN(lerAno(textoDoAno)) ? "Escreva o ano com números, como 2026." : erros.ano;
@@ -95,7 +94,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
           {campo("instituicao", "Instituição")}
           {completo && (
             <>
-              {campo("orientador", noApa ? "Professor (ou orientador)" : "Orientador ou professor", { ajuda: noApa ? "Na APA, aparece como “Professor”." : "Aparece como Orientador ou Professor, conforme o tipo." })}
+              {campo("orientador", comoProfessor ? "Professor (ou orientador)" : "Orientador ou professor", { ajuda: comoProfessor ? "Neste modelo, aparece como “Professor”." : "Aparece como Orientador ou Professor, conforme o tipo." })}
               {campo("disciplina", "Disciplina", { opcional: true })}
               <CampoEmGrade id={id("entrega")} rotulo="Data de entrega" ajuda="Sai na página de título da APA.">
                 <CampoDeTexto id={id("entrega")} rotulo="Data de entrega" type="date" value={dataParaCampo(dados.dataDeEntrega)} onChange={(v) => mudar({ dataDeEntrega: dataDoCampo(v) })} />

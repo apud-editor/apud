@@ -197,23 +197,32 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
 });
 
 describe("os atalhos e as escolhas do trabalho", () => {
-  // A APA na revisão 27, com Arial 11 pt no "fonte e tamanho".
-  const apa19 = resolvido(comRevisaoNova("apa.txt", [[/^fonte e tamanho: Times New Roman 12 pt( +\|)/m, "fonte e tamanho: Arial 11 pt$1"]]), "APA");
+  // A APA numa revisão nova, com outras margens.
+  const LADOS = ["margem superior", "margem inferior", "margem esquerda", "margem direita"];
+  const outrasMargens = resolvido(comRevisaoNova("apa.txt", [[/^margens: 2,54 cm( +\|)/m, "margens: 3 cm$1"]]), "APA");
 
   it("um atalho que muda vira um valor por propriedade, com o nome do atalho para a tela juntar", () => {
-    const m = oQueMudou(apa, apa19)!;
-    expect(chaves(m)).toEqual(["texto › fonte", "texto › tamanho"]);
-    expect(m.perguntar.map((x) => (x as MudancaNoValor).atalho)).toEqual(["fonte e tamanho", "fonte e tamanho"]);
+    const m = oQueMudou(apa, outrasMargens)!;
+    expect([...chaves(m)!].sort()).toEqual(LADOS.map((l) => `pagina › ${l}`).sort());
+    expect(m.perguntar.map((x) => (x as MudancaNoValor).atalho)).toEqual(LADOS.map(() => "margens"));
   });
 
   it("aceitando todos, o atalho continua; recusando um, ele sai e cada valor fica escrito", () => {
-    const tudo = aplicarMudancas(apa, apa19, ["texto › tamanho", "texto › fonte"]);
-    expect(tudo.atalhos.get("texto")?.get("fonte e tamanho")?.texto).toBe("Arial 11 pt");
-    const metade = aplicarMudancas(apa, apa19, ["texto › fonte"]);
+    const todas = LADOS.map((l) => `pagina › ${l}`);
+    expect(aplicarMudancas(apa, outrasMargens, todas).atalhos.get("pagina")?.get("margens")?.texto).toBe("3 cm");
+    const metade = aplicarMudancas(apa, outrasMargens, todas.slice(1));
+    expect(LADOS.map((l) => texto(metade, "pagina", l))).toEqual(["2,54 cm", "3 cm", "3 cm", "3 cm"]);
+    expect(metade.atalhos.get("pagina")?.has("margens")).toBeFalsy();
+    expect(aplicarMudancas(apa, outrasMargens, []).atalhos.get("pagina")?.get("margens")?.texto).toBe("2,54 cm");
+  });
+
+  it("a letra e o tamanho da APA são duas mudanças: aceitar uma não leva a outra (R22b)", () => {
+    const nova = resolvido(comRevisaoNova("apa.txt", [[/^fonte: Times New Roman( +\|)/m, "fonte: Arial$1"], [/^tamanho: 12 pt( +\|)/m, "tamanho: 11 pt$1"]]), "APA");
+    const m = oQueMudou(apa, nova)!;
+    expect(chaves(m)).toEqual(["texto › fonte", "texto › tamanho"]);
+    expect(m.perguntar.map((x) => (x as MudancaNoValor).atalho)).toEqual([undefined, undefined]);
+    const metade = aplicarMudancas(apa, nova, ["texto › fonte"]);
     expect([texto(metade, "texto", "fonte"), texto(metade, "texto", "tamanho")]).toEqual(["Arial", "12 pt"]);
-    expect(metade.atalhos.get("texto")?.has("fonte e tamanho")).toBeFalsy();
-    const nada = aplicarMudancas(apa, apa19, []);
-    expect(nada.atalhos.get("texto")?.get("fonte e tamanho")?.texto).toBe("Times New Roman 12 pt");
   });
 
   it("a escolha do trabalho num valor que mudou vem junto (ela continua valendo por cima)", () => {

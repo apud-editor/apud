@@ -17,7 +17,7 @@
 
 import type { Bloco, Excecoes } from "../documento/modelo";
 import { listarComE, normalizar } from "../perfis/texto";
-import { atalho as definicaoDoAtalho, caminho, elemento as definicaoDoElemento, propriedade as definicaoDaPropriedade, SEGUEM_O_TEXTO } from "./elementos";
+import { caminho, elemento as definicaoDoElemento, propriedade as definicaoDaPropriedade, SEGUEM_O_TEXTO } from "./elementos";
 import { aplicarAjustes } from "./ajustes";
 import { deOndeVem, propriedadeNoTexto, valorEfetivo } from "./herdar";
 import { NOME_DO_EM_BRANCO, type ModeloResolvido, type ValorNoModelo } from "./tipos";
@@ -264,8 +264,8 @@ export function avisoDeNorma(modelo: ModeloResolvido, atual: ValorNoModelo | und
 
 /**
  * O aviso de quando o valor novo fica fora das opções que a norma oferece (a
- * APA oferece pares de fonte e tamanho: "Calibri 11 pt"). Undefined quando ele
- * é uma das opções, ou quando o valor não é uma escolha.
+ * APA põe o título curto no cabeçalho "só no modo profissional" ou "sempre").
+ * Undefined quando ele é uma das opções, ou quando o valor não é uma escolha.
  */
 export function avisoDeEscolha(atual: ValorNoModelo | undefined, textoNovo: string): string | undefined {
   if (!atual || atual.situacao.tipo !== "escolha") return undefined;
@@ -278,15 +278,12 @@ export function avisoDeEscolha(atual: ValorNoModelo | undefined, textoNovo: stri
 
 export type Mudanca<T> = { ok: true; resultado: T; aviso?: string } | { ok: false; erro: string };
 
-/**
- * Lê o valor que a pessoa escolheu pelo tipo da propriedade, ou do atalho
- * ("fonte e tamanho", que a APA escolhe junto: "Calibri 11 pt").
- */
-function lerValorNovo(elemento: string, propriedade: string, escrito: string): { ok: true; nome: string; texto: string; atalho: boolean } | { ok: false; erro: string } {
-  const def = definicaoDaPropriedade(elemento, propriedade) ?? definicaoDoAtalho(elemento, propriedade);
+/** Lê o valor que a pessoa escolheu pelo tipo da propriedade. */
+function lerValorNovo(elemento: string, propriedade: string, escrito: string): { ok: true; nome: string; texto: string } | { ok: false; erro: string } {
+  const def = definicaoDaPropriedade(elemento, propriedade);
   if (!def) return { ok: false, erro: `${caminho(elemento)} não tem “${propriedade}”.` };
   const lido = def.tipo.ler(escrito, def.nome);
-  return lido.ok ? { ok: true, nome: def.nome, texto: lido.texto, atalho: !definicaoDaPropriedade(elemento, propriedade) } : { ok: false, erro: lido.erro };
+  return lido.ok ? { ok: true, nome: def.nome, texto: lido.texto } : { ok: false, erro: lido.erro };
 }
 
 /**
@@ -340,13 +337,13 @@ export function mudarTodos(
   const lido = lerValorNovo(elemento, propriedade, escrito);
   if (!lido.ok) return lido;
   const chave = chaveDaEscolha(elemento, lido.nome);
-  const doModelo = lido.atalho ? base.atalhos.get(elemento)?.get(lido.nome) : valorEfetivo(base, elemento, lido.nome);
+  const doModelo = valorEfetivo(base, elemento, lido.nome);
   const novos = Object.fromEntries(Object.entries(ajustes).filter(([k]) => normalizar(k) !== normalizar(chave)));
   const igual = doModelo && normalizar(doModelo.texto) === normalizar(lido.texto);
   if (!igual) novos[chave] = lido.texto;
   // O valor do modelo, com o elemento de cima mudado pela pessoa ("Trabalho todo" em 1,15 e "Iguais" em 1,5): sem a
   // escolha escrita, o elemento seguiria o de cima, e o pedido não faria nada (R17e).
-  else if (!lido.atalho && Object.keys(novos).length) {
+  else if (Object.keys(novos).length) {
     const vale = (escolhas: Record<string, string>) => {
       const { modelo } = aplicarAjustes(base, escolhas);
       const v = modelo && valorEfetivo(modelo, elemento, lido.nome);

@@ -381,7 +381,8 @@ export const CASOS: CasoDeCodigo[] = [
         provaComo((d) => ({ ...d, dados: { ...d.dados, tipo: "artigo" }, abertura: { ...d.abertura, semIdentificacao: true } })),
         "apa.txt",
         {
-          "Texto › fonte e tamanho": "Arial 11 pt",
+          "Texto › fonte": "Arial",
+          "Texto › tamanho": "11 pt",
           "Ilustrações › Tabela › entrelinha": "simples",
           "Página › Número da página › distância vertical": "1,5 cm",
           "estilo, prenomes": "por extenso",
@@ -628,7 +629,7 @@ export const CASOS: CasoDeCodigo[] = [
   {
     nome: "citacao-longa-tamanho-apa",
     descricao:
-      "documento de prova em APA com o tamanho da citação longa, da tabela e da fonte e nota mudados em “Todos os iguais” (3j-1: o par fonte e tamanho do Texto não trava mais o tamanho de quem só herda dele)",
+      "documento de prova em APA com o tamanho da citação longa, da tabela e da fonte e nota mudados em “Todos os iguais”",
     codigo: () =>
       codigo(
         documentoDeProva().documento,

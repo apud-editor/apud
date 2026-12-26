@@ -37,7 +37,7 @@ describe("a origem de cada linha do painel", () => {
     desenhar(alvo());
     expect(div.textContent).not.toContain("Do modelo");
     // A fonte e a hifenização do Parágrafo são as do Texto: a única origem que sobra diz isso, sem nomear modelo nenhum.
-    // R6k-4: o Parágrafo tem Tamanho próprio, e o do Texto só aparece no par "Fonte e tamanho" (APA).
+    // R6k-4: o Parágrafo tem Tamanho próprio, e o do Texto não aparece aqui.
     expect(origens()).toEqual(["Vale para o texto todo", "Vale para o texto todo"]);
   });
 

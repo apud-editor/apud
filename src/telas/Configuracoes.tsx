@@ -14,7 +14,7 @@ import { Interruptor } from "../pecas/Interruptor";
 import { Janela } from "../pecas/Janela";
 import { Vazio } from "../pecas/Vazio";
 import { Menu, type ItemDoMenu } from "../pecas/Menu";
-import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, valorNaTela, type ModoDoPainel } from "../editor/painel-controles";
+import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, type ModoDoPainel } from "../editor/painel-controles";
 import type { OpcoesDoBloco } from "../editor/opcoes-do-bloco";
 import CartaoDeLinhas from "./CartaoDeLinhas";
 import PaginaDoBloco from "./PaginaDoBloco";
@@ -269,7 +269,7 @@ export default function Configuracoes(p: Props) {
     resultadoDaEscrita(l, p.aoMudarTodos(l.todosEm, escritaDaLinha(l, texto)), false);
   };
   const desenharLinha = (grupo: GrupoLido, t: ReturnType<typeof linhasNaTela>[number]) => {
-    const valor = valorNaTela(grupo.linhas, t.linha);
+    const valor = t.linha.valor;
     const minha = mensagem?.chave === chaveDaMensagem(t.linha) ? mensagem : null;
     return (
       <Fragment key={`${grupo.secao.elemento}/${t.linha.propriedade}`}>
@@ -532,7 +532,7 @@ export default function Configuracoes(p: Props) {
           />
         ) : null;
       case "dados":
-        return <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} formaDasAfiliacoes={p.formaDasAfiliacoes} />;
+        return <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} formaDasAfiliacoes={p.formaDasAfiliacoes} />;
       default:
         return desenharAssunto(assunto as AssuntoComLinhas);
     }

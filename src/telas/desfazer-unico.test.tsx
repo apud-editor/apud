@@ -20,7 +20,7 @@ import { gravarExcecoes, selecaoDoPainel } from "../editor/PainelDoCursor";
 import { mudarOTrabalhoTodo } from "../modelos/alcance";
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { andarNaJanela, desfazer, ligarAConfiguracao, mudarConfiguracao, podeDesfazer, refazer, ultimaMarca } from "../editor/historico-unico";
-import { blocoAjustavel, escritaDaFonteDoTrabalho } from "../editor/janelinha";
+import { blocoAjustavel } from "../editor/janelinha";
 import { notaNaTransacao } from "../editor/notas";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { escreverNaLinha } from "../editor/painel-controles";
@@ -114,7 +114,7 @@ function pelaBarra(t: ReturnType<typeof abrirTrabalho>, campo: "tamanho" | "entr
   }
   const bloco = blocoAjustavel(t.ed.state.doc.child(0))!;
   const c = camposDoBloco(t.modeloComEscolhas(), t.estado().modelo, bloco)[campo];
-  const { elemento, escrita } = escritaDoCampo(t.modeloComEscolhas(), c, "todos", valor);
+  const { elemento, escrita } = escritaDoCampo(c, "todos", valor);
   const r = t.configuracao.mudarTodos(elemento, escrita);
   if (!r.ok) throw new Error(r.erro);
   return r;
@@ -257,14 +257,20 @@ describe("uma por porta de entrada", () => {
   it("a Latin Modern: de ABNT para APA e de volta, cada norma guarda a letra e o tamanho dela (R22)", () => {
     const t = abrirTrabalho();
     const letra = () => ["fonte", "tamanho"].map((p) => valorEfetivo(modeloComAjustes(t.estado().modelo, t.estado().ajustes), "texto", p)?.texto);
-    const escolher = () => expect(t.configuracao.mudarTodos("texto", escritaDaFonteDoTrabalho(t.estado().modelo, "Latin Modern")).ok).toBe(true);
+    const escolher = () => expect(t.configuracao.mudarTodos("texto", [["fonte", "Latin Modern"]]).ok).toBe(true);
     escolher();
     expect(letra()).toEqual(["Latin Modern", "12 pt"]);
     t.configuracao.trocarModelo(apa);
+    expect(letra()).toEqual(["Times New Roman", "12 pt"]);
     escolher();
+    // A letra muda, e o tamanho fica (R22b): cada um se escolhe sozinho.
+    expect(letra()).toEqual(["Latin Modern", "12 pt"]);
+    expect(t.configuracao.mudarTodos("texto", [["tamanho", "10 pt"]]).ok).toBe(true);
     expect(letra()).toEqual(["Latin Modern", "10 pt"]);
     t.configuracao.trocarModelo(abnt);
     expect(letra()).toEqual(["Latin Modern", "12 pt"]);
+    t.configuracao.trocarModelo(apa);
+    expect(letra()).toEqual(["Latin Modern", "10 pt"]);
   });
 
   it("a barra em “Só este” continua no histórico do editor, como um passo sozinho", () => {
@@ -286,7 +292,7 @@ describe("uma por porta de entrada", () => {
 function apaQueMudou() {
   const doApud: Arquivo[] = ["em-branco.txt", "abnt.txt", "apa.txt"].map((nome) => ({ nome, conteudo: readFileSync(join(import.meta.dirname, "..", "..", "modelos", nome), "utf8") }));
   const novos = doApud.map((a) =>
-    a.nome === "apa.txt" ? { ...a, conteudo: a.conteudo.replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) + 1}`).replace(/^fonte e tamanho: Times New Roman 12 pt( +\|)/m, "fonte e tamanho: Arial 11 pt$1") } : a,
+    a.nome === "apa.txt" ? { ...a, conteudo: a.conteudo.replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) + 1}`).replace(/^fonte: Times New Roman( +\|)/m, "fonte: Arial$1").replace(/^tamanho: 12 pt( +\|)/m, "tamanho: 11 pt$1") } : a,
   );
   return conferirModelos(novos).find((x) => x.resolvido?.identificacao.nome === "APA")!.resolvido!;
 }

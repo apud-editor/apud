@@ -59,6 +59,7 @@ import { ehEstiloDoApud, lerEstilosDoArquivo, type EstiloImportado } from "../ci
 import { regraDeCitacao } from "./citacoes";
 import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, espacosDaVersao16, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
+import { semEscolhaEmPar } from "./letra-e-tamanho";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_ESTILO } from "./valores";
 
@@ -268,7 +269,9 @@ function modeloDoJson(m: unknown): Modelo | string {
     if (typeof lidos === "string") return `o modelo está estragado: ${lidos}`;
     if (Object.keys(lidos).length) dadosDaInstituicao = lidos;
   }
-  return { identificacao, diferencas, atalhos, notasDosElementos, ...(estilos ? { estilos } : {}), ...(dadosDaInstituicao ? { dadosDaInstituicao } : {}) };
+  // Até a R22b, um modelo feito a partir da APA guardava a letra e o tamanho num par: ficam soltos.
+  const soltos = semEscolhaEmPar({ valores: diferencas, atalhos });
+  return { identificacao, diferencas: soltos.valores, atalhos: soltos.atalhos, notasDosElementos, ...(estilos ? { estilos } : {}), ...(dadosDaInstituicao ? { dadosDaInstituicao } : {}) };
 }
 
 /**

@@ -19,7 +19,7 @@ import { documentoParaWordComLista } from "../word/com-lista";
 import { larguraDoTexto } from "../word/largura-do-texto";
 
 const NA_ABNT = { "Texto › fonte": "Latin Modern" };
-const NA_APA = { "Texto › fonte e tamanho": "Latin Modern 10 pt" };
+const NA_APA = { "Texto › fonte": "Latin Modern", "Texto › tamanho": "10 pt" };
 const OS_QUATRO = ["LMRoman10-Bold", "LMRoman10-BoldItalic", "LMRoman10-Italic", "LMRoman10-Regular"];
 
 // O trabalho de teste e o artigo não têm negrito com itálico.

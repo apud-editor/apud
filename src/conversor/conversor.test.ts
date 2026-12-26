@@ -579,7 +579,6 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     const v = valorProprio(abnt, "ilustracoes.tabela", "em mais de uma página")!;
     const sem = somar(abnt, {
       diferencas: new Map([["ilustracoes.tabela", new Map([["em mais de uma página", { ...v, valor: { tipo: "opcao" as const, valor: "só o cabeçalho se repete" }, texto: "só o cabeçalho se repete" }]])]]),
-      atalhos: new Map(),
     });
     const t = documentoParaTypst(doc([tabela()]), sem);
     expect(t).not.toContain("aqui == ini");

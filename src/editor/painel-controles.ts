@@ -15,9 +15,9 @@ import type { MudarTodos } from "./Ajustes";
 
 export type ModoDoPainel = "todos" | "este";
 
-/** O que a linha escreve quando a pessoa escolhe `texto`: o atalho em par ("fonte e tamanho") quando a norma escolhe em par. */
+/** O que a linha escreve quando a pessoa escolhe `texto`: a propriedade dela, e só ela. */
 export function escritaDaLinha(l: LinhaDoPainel, texto: string): Escrita {
-  return [[l.atalho ?? l.propriedade, texto]];
+  return [[l.propriedade, texto]];
 }
 
 /** "1,25" vira "1,25 cm" (a unidade vem do tipo da linha); "2" vira "2 linhas". O resto fica como a pessoa escreveu. */
@@ -86,9 +86,8 @@ function singular(plural: string): string {
   return [um, ...resto].join(" ");
 }
 
-/** As opções que a lista da linha oferece: as da norma em par, as fontes do Apud, ou as da propriedade. */
+/** As opções que a lista da linha oferece: as fontes do Apud, ou as da propriedade. */
 export function opcoesDaLinha(l: LinhaDoPainel): readonly string[] {
-  if (l.atalho && l.situacao.tipo === "escolha") return l.situacao.opcoes;
   if (l.propriedade === "fonte" && l.todosEm === "texto") return FONTES_DO_TRABALHO;
   // R6k-4: o alinhamento do trabalho todo só tem "À esquerda" e "Justificado" (o centralizado e o à direita do Texto não
   // chegam ao PDF). O trabalho que já tem outro valor continua a mostrá-lo.
@@ -101,7 +100,7 @@ export function opcoesDaLinha(l: LinhaDoPainel): readonly string[] {
   return l.opcoes ?? [];
 }
 
-/** A linha como a tela mostra: na APA, a fonte e o tamanho são uma linha só ("Calibri 11 pt"). */
+/** A linha como a tela mostra. */
 export interface LinhaNaTela {
   linha: LinhaDoPainel;
   rotulo: string;
@@ -109,23 +108,8 @@ export interface LinhaNaTela {
 }
 
 export function linhasNaTela(linhas: readonly LinhaDoPainel[]): LinhaNaTela[] {
-  const juntas = new Set(linhas.filter((l) => l.atalho && l.propriedade === "fonte").map((l) => l.todosEm));
-  const resultado: LinhaNaTela[] = [];
-  for (const l of linhas) {
-    // O tamanho já vem junto da fonte.
-    if (l.atalho && l.propriedade === "tamanho" && juntas.has(l.todosEm)) continue;
-    if (l.atalho && l.propriedade === "fonte") resultado.push({ linha: l, rotulo: "Fonte e tamanho", controle: "opções" });
-    else if (l.propriedade === "fonte" && l.todosEm === "texto") resultado.push({ linha: l, rotulo: l.rotulo, controle: "opções" });
-    else resultado.push({ linha: l, rotulo: l.rotulo, controle: l.controle });
-  }
-  return resultado;
-}
-
-/** Com a norma em par, o valor que vale é a fonte e o tamanho juntos. */
-export function valorNaTela(linhas: readonly LinhaDoPainel[], l: LinhaDoPainel): string {
-  if (!(l.atalho && l.propriedade === "fonte")) return l.valor;
-  const tamanho = linhas.find((x) => x.atalho === l.atalho && x.propriedade === "tamanho" && x.todosEm === l.todosEm);
-  return tamanho ? `${l.valor} ${tamanho.valor}` : l.valor;
+  // A letra do trabalho é um texto para o modelo, e na tela se escolhe na lista das letras do Apud.
+  return linhas.map((l) => ({ linha: l, rotulo: l.rotulo, controle: l.propriedade === "fonte" && l.todosEm === "texto" ? "opções" : l.controle }));
 }
 
 /** Em "só este", a linha não aceita a mudança (a propriedade não tem "só este", ou vale para o trabalho todo). */
@@ -146,7 +130,6 @@ export function podeVoltarAoDoModelo(l: LinhaDoPainel, modo: ModoDoPainel): bool
 
 /** O texto que o modelo (sem as escolhas do trabalho) dá à linha: para "Voltar ao modelo" em "todos os iguais". */
 export function valorDoModeloNaLinha(base: ModeloResolvido, l: LinhaDoPainel): string | undefined {
-  if (l.atalho) return base.atalhos.get(l.todosEm)?.get(l.atalho)?.texto;
   return valorEfetivo(base, l.todosEm, l.propriedade)?.texto;
 }
 

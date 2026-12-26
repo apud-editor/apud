@@ -118,7 +118,7 @@ function outroValor(campo: CampoDoBloco): string {
 /** A escolha do trabalho (ou a exceção do bloco) que a barra escreveria. Devolve o que mudar no PDF. */
 function escrever(m: ModeloDeTeste, alvo: Alvo, campo: CampoDoBloco, escopo: Escopo): { ajustes: Record<string, string>; mudar: (d: any) => any } {
   const escrito = outroValor(campo);
-  const { elemento, escrita } = escritaDoCampo(m.modelo, campo, escopo, escrito);
+  const { elemento, escrita } = escritaDoCampo(campo, escopo, escrito);
   if (escopo === "este") {
     return {
       ajustes: {},

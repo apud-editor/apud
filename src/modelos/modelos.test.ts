@@ -248,11 +248,11 @@ describe("herança entre modelos", () => {
     expect(n.cadeia.map((c) => c.nome)).toEqual(["Em branco", "Teste", "Neto"]);
   });
 
-  it("a escolha de um atalho é de pares: as propriedades ficam confirmadas, e a escolha fica no atalho", () => {
-    const m = resolvido(filho("== Texto ==\nfonte e tamanho: Times New Roman 12 pt | APA 7 | escolha: Times New Roman 12 pt, Arial 11 pt"));
-    expect(valorProprio(m, "texto", "fonte")).toMatchObject({ texto: "Times New Roman", situacao: { tipo: "confirmada" } });
-    expect(valorProprio(m, "texto", "tamanho")?.texto).toBe("12 pt");
-    expect(m.atalhos.get("texto")?.get("fonte e tamanho")?.situacao).toEqual({ tipo: "escolha", opcoes: ["Times New Roman 12 pt", "Arial 11 pt"] });
+  it("“fonte e tamanho” vira dois valores, com a mesma situação; como escolha, é erro (R22b)", () => {
+    const m = resolvido(filho("== Texto ==\nfonte e tamanho: Arial 11 pt | APA 7 | ajustável"));
+    expect(valorProprio(m, "texto", "fonte")).toMatchObject({ texto: "Arial", situacao: { tipo: "ajustavel" } });
+    expect(valorProprio(m, "texto", "tamanho")).toMatchObject({ texto: "11 pt", situacao: { tipo: "ajustavel" } });
+    expect(erros([filho("== Texto ==\nfonte e tamanho: Times New Roman 12 pt | APA 7 | escolha: Times New Roman 12 pt, Arial 11 pt")])).toEqual([expect.stringContaining("em linhas separadas, cada uma com a sua situação")]);
   });
 });
 

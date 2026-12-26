@@ -10,7 +10,7 @@ import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
 import CamposDosDados from "./CamposDosDados";
 import { lerNomesDeAutor } from "./comecar/lembrancas";
 
-const desenhar = (d: DadosDoTrabalho, completo = true) => renderToStaticMarkup(<CamposDosDados dados={d} aoMudar={() => {}} nomeDaNorma="ABNT" completo={completo} />);
+const desenhar = (d: DadosDoTrabalho, completo = true) => renderToStaticMarkup(<CamposDosDados dados={d} aoMudar={() => {}} completo={completo} />);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** A linha que abre com este nome (R6m-1, polimento): do botão dela até a próxima linha que abre ou o fim da seção. */
@@ -31,7 +31,7 @@ afterEach(() => {
 function fraseDoAjuda(d: DadosDoTrabalho, nomeDoAjuda: string): string {
   const alvo = document.body.appendChild(document.createElement("div"));
   raiz = createRoot(alvo);
-  act(() => raiz!.render(<CamposDosDados dados={d} aoMudar={() => {}} nomeDaNorma="ABNT" completo />));
+  act(() => raiz!.render(<CamposDosDados dados={d} aoMudar={() => {}} completo />));
   const botao = document.body.querySelector<HTMLButtonElement>(`button[aria-label="${nomeDoAjuda}"]`)!;
   act(() => botao.click());
   return document.body.querySelector('[role="tooltip"], .ap-cartao-flutuante')?.textContent ?? "";
@@ -123,7 +123,7 @@ describe("Configurações › Dados: a tela nova (R6m-1, polimento)", () => {
 describe("Configurações › Dados: o campo do autor (R18a)", () => {
   function DadosComEstado({ inicial }: { inicial: DadosDoTrabalho }) {
     const [d, setD] = useState(inicial);
-    return <CamposDosDados dados={d} aoMudar={setD} nomeDaNorma="ABNT" completo />;
+    return <CamposDosDados dados={d} aoMudar={setD} completo />;
   }
   const autor = () => document.body.querySelector<HTMLInputElement>("input[data-autor]")!;
   const montar = () => {

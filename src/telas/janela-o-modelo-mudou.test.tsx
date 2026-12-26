@@ -39,7 +39,7 @@ describe("as notas das revisões (17b) continuam saindo de o-modelo-mudou.ts", (
 function apaQueMudou() {
   const doApud: Arquivo[] = ["em-branco.txt", "abnt.txt", "apa.txt"].map((nome) => ({ nome, conteudo: readFileSync(join(import.meta.dirname, "..", "..", "modelos", nome), "utf8") }));
   const novos = doApud.map((a) =>
-    a.nome === "apa.txt" ? { ...a, conteudo: a.conteudo.replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) + 1}`).replace(/^fonte e tamanho: Times New Roman 12 pt( +\|)/m, "fonte e tamanho: Arial 11 pt$1") } : a,
+    a.nome === "apa.txt" ? { ...a, conteudo: a.conteudo.replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) + 1}`).replace(/^fonte: Times New Roman( +\|)/m, "fonte: Arial$1").replace(/^tamanho: 12 pt( +\|)/m, "tamanho: 11 pt$1") } : a,
   );
   const atual = conferirModelos(novos).find((x) => x.resolvido?.identificacao.nome === "APA")!.resolvido!;
   return { copia: carregarModelo("apa.txt"), atual };

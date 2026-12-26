@@ -138,12 +138,6 @@ function elementosComValor(base: ModeloResolvido, escolhas: Escolhas, propriedad
   return [...ids];
 }
 
-/** O que escrever no Texto: o tamanho, na norma que escolhe a fonte e o tamanho em par, vai no par com a fonte de agora. */
-function escritaDoTexto(base: ModeloResolvido, agora: ModeloResolvido, propriedade: string, valor: string): [string, string] {
-  if (propriedade !== "tamanho" || !base.atalhos.get("texto")?.has("fonte e tamanho")) return [propriedade, valor];
-  return ["fonte e tamanho", `${valorEfetivo(agora, "texto", "fonte")?.texto ?? ""} ${valor}`];
-}
-
 // ---------------------------------------------------------------------------
 // a) O trabalho todo
 
@@ -153,8 +147,7 @@ function escritaDoTexto(base: ModeloResolvido, agora: ModeloResolvido, proprieda
  * a entrelinha dupla escrita nela, vai para 1,5 com o texto): ganham "como no texto" (no alinhamento, que não tem
  * "como no texto", o valor). Ficam como estão: o que o modelo faz diferente do Texto (a citação longa da ABNT, as
  * notas, o número da página, a linha da fonte), o que a pessoa mudou em "Iguais" e os blocos com "só este" (os blocos
- * nem entram aqui). Na APA, o tamanho vai no par "fonte e tamanho", e a fonte fica. Voltar ao valor do modelo apaga
- * tudo o que esta função escreveu.
+ * nem entram aqui). Voltar ao valor do modelo apaga tudo o que esta função escreveu.
  */
 export function mudarOTrabalhoTodo(base: ModeloResolvido, escolhas: Escolhas, propriedade: PropriedadeDoAlcance, valor: string): Mudanca<Escolhas> {
   if (propriedade === "alinhamento" && !alinhamentoDoTrabalhoTodo(valor) && !mesmoValor(lido("texto", "alinhamento", valor), valorEfetivo(base, "texto", "alinhamento")?.valor)) {
@@ -162,8 +155,7 @@ export function mudarOTrabalhoTodo(base: ModeloResolvido, escolhas: Escolhas, pr
   }
   const agora = comAsEscolhas(base, escolhas);
   const textoAgora = valorEfetivo(agora, "texto", propriedade);
-  const [nome, escrito] = escritaDoTexto(base, agora, propriedade, valor);
-  const doTexto = mudarTodos(base, escolhas, "texto", nome, escrito);
+  const doTexto = mudarTodos(base, escolhas, "texto", propriedade, valor);
   if (!doTexto.ok) return doTexto;
   let novas = semChave(doTexto.resultado, chaveNoElemento(doTexto.resultado, "paragrafo", propriedade));
   const textoDoModelo = valorEfetivo(base, "texto", propriedade);
