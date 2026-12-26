@@ -39,20 +39,24 @@ function apaComRevisao(trocas: Array<[RegExp, string]>): ModeloResolvido {
 }
 
 describe("as linhas da janela \"o modelo mudou\"", () => {
-  const agora = apaComRevisao([[/^fonte e tamanho: Times New Roman 12 pt( +\|)/m, "fonte e tamanho: Arial 11 pt$1"]]);
+  const agora = apaComRevisao([[/^fonte: Times New Roman( +\|)/m, "fonte: Arial$1"], [/^tamanho: 12 pt( +\|)/m, "tamanho: 11 pt$1"]]);
 
-  it("as duas linhas do mesmo atalho viram uma linha só, com uma caixa que liga as duas chaves", () => {
-    const mudou = oQueMudou(apa, agora)!;
-    expect(mudou.perguntar).toHaveLength(2);
+  it("a letra e o tamanho são duas linhas: cada uma se atualiza sozinha (R22b)", () => {
+    expect(linhasDoModeloMudou(oQueMudou(apa, agora)!).map((l) => [l.titulo, l.chaves])).toEqual([
+      ["Texto › fonte", ["texto › fonte"]],
+      ["Texto › tamanho", ["texto › tamanho"]],
+    ]);
+  });
+
+  it("as linhas do mesmo atalho viram uma linha só, com uma caixa que liga as chaves", () => {
+    const mudou = oQueMudou(apa, apaComRevisao([[/^margens: 2,54 cm( +\|)/m, "margens: 3 cm$1"]]))!;
+    expect(mudou.perguntar).toHaveLength(4);
     const linhas = linhasDoModeloMudou(mudou);
     expect(linhas).toHaveLength(1);
     const [l] = linhas;
-    expect(l.titulo).toBe("Texto › fonte e tamanho");
-    expect(l.chaves.sort()).toEqual(["texto › fonte", "texto › tamanho"]);
-    expect(l.valores).toEqual([
-      { rotulo: "fonte", antes: "Times New Roman", depois: "Arial" },
-      { rotulo: "tamanho", antes: "12 pt", depois: "11 pt" },
-    ]);
+    expect(l.titulo).toBe("Página › margens");
+    expect(l.chaves).toHaveLength(4);
+    expect(l.valores.map((v) => [v.antes, v.depois])).toEqual([1, 2, 3, 4].map(() => ["2,54 cm", "3 cm"]));
     expect(l.quem).toBe("APA");
     expect(frasePorQuantidade(linhas.length)).toBe("1 mudança");
   });

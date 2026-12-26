@@ -74,7 +74,7 @@ export function modeloDoTrabalho(
   const { estilos, ...paraOModelo } = opcoes;
   const doPronto = estiloEscolhido(ajustes);
   const trazOPronto = !!doPronto && !base.estilos?.some((e) => e.nome === doPronto);
-  let modelo = modeloAPartirDe(base, nome, { diferencas: comAEscolhaNasOpcoes(comORecusado(base, ajustes, camada.diferencas, trazOPronto)), atalhos: comAEscolhaNasOpcoes(camada.atalhos), ...paraOModelo });
+  let modelo = modeloAPartirDe(base, nome, { diferencas: comAEscolhaNasOpcoes(comORecusado(base, ajustes, camada.diferencas, trazOPronto)), ...paraOModelo });
   // O estilo pronto que o trabalho escolheu em "Como citar" (14b-2) vai para o modelo novo, como num "ABNT com Vancouver".
   if (trazOPronto) {
     const pronto = estiloPronto(doPronto, [...(base.estilos ?? []), ...(estilos ?? [])]);

@@ -876,6 +876,15 @@ export interface SituacaoDaPaginaDeTitulo {
   porqueOTituloCurtoNaoSai?: string;
   /** A nota do autor sai neste trabalho agora: alguma folha da Abertura (capa, folha de rosto ou página de título) tem a peça. */
   notaDoAutorSai: boolean;
+  /** O orientador aparece como "Professor": o modelo pede a página de título em todo trabalho, e ela traz o professor (a APA). */
+  orientadorComoProfessor: boolean;
+}
+
+/** O modelo põe o nome do orientador na página de título, como "Professor", e não na folha de rosto (R22b: lido do modelo, não do nome da norma). */
+function orientadorComoProfessor(modelo: ModeloResolvido): boolean {
+  const pede = pedidoNoModelo(modelo);
+  const campos = valorEfetivo(modelo, "abertura.paginaDeTitulo", "campos no modo estudante")?.valor;
+  return pede("paginaDeTitulo") && !pede("folhaDeRosto") && campos?.tipo === "lista" && campos.itens.some((c) => c.replace(" (opcional)", "").trim() === "professor");
 }
 
 /**
@@ -897,7 +906,7 @@ export function situacaoDaPaginaDeTitulo(modelo: ModeloResolvido, d: DadosDoTrab
     const faixas = b.faixas ?? faixasDasPecas(modelo, b.tipo, undefined, d);
     return FAIXAS.some((f) => faixas[f].some((p) => p.tipo === "dado" && p.campo === "notaDoAutor"));
   });
-  return { tituloCurtoSai, ...(tituloCurtoSai ? {} : { porqueOTituloCurtoNaoSai: porque }), notaDoAutorSai };
+  return { tituloCurtoSai, ...(tituloCurtoSai ? {} : { porqueOTituloCurtoNaoSai: porque }), notaDoAutorSai, orientadorComoProfessor: orientadorComoProfessor(modelo) };
 }
 
 // ---------------------------------------------------------------------------

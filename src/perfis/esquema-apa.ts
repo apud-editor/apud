@@ -26,11 +26,6 @@ export const ESQUEMA_APA: EsquemaNorma = {
       ["modo, quando o trabalho é artigo", opcao("profissional", "estudante"), []],
       ["papel", opcao("A4"), "Margens"],
       ["margens", medida("cm", 1, 5), "Margens"],
-      [
-        "fonte",
-        opcao("Times New Roman 12 pt", "Arial 11 pt", "Calibri 11 pt", "Georgia 11 pt", "Aptos 12 pt", "Latin Modern 10 pt"),
-        "Fonte",
-      ],
       ["entrelinhas", espacamento(), "Entrelinhas"],
       ["entrelinhas, vale para", opcao("tudo, inclusive citação em bloco e referências"), "Entrelinhas"],
       ["espaço extra entre parágrafos", opcao("nenhum"), "Entrelinhas"],

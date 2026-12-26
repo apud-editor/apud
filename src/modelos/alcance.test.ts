@@ -93,13 +93,10 @@ describe("a) o trabalho todo", () => {
     expect(ok(mudarOTrabalhoTodo(apa, novas, "entrelinha", "duplo"))).toEqual({});
   });
 
-  it("APA: o tamanho vai no par “fonte e tamanho”, e a fonte fica", () => {
-    const comArial = { "Texto › fonte e tamanho": "Arial 11 pt" };
-    const novas = ok(mudarOTrabalhoTodo(apa, comArial, "tamanho", "14 pt"));
-    expect(novas).toEqual({ "Texto › fonte e tamanho": "Arial 14 pt" });
-    expect(vale(apa, novas, "texto", "fonte")).toBe("Arial");
-    expect(ok(mudarOTrabalhoTodo(apa, {}, "tamanho", "14 pt"))).toEqual({ "Texto › fonte e tamanho": "Times New Roman 14 pt" });
-    expect(ok(mudarOTrabalhoTodo(apa, { "Texto › fonte e tamanho": "Times New Roman 14 pt" }, "tamanho", "12 pt"))).toEqual({});
+  it("APA: o tamanho muda, e a fonte escolhida fica (R22b)", () => {
+    const novas = ok(mudarOTrabalhoTodo(apa, { "Texto › fonte": "Arial" }, "tamanho", "14 pt"));
+    expect(novas).toEqual({ "Texto › fonte": "Arial", "Texto › tamanho": "14 pt" });
+    expect(ok(mudarOTrabalhoTodo(apa, novas, "tamanho", "12 pt"))).toEqual({ "Texto › fonte": "Arial" });
   });
 
   it("o que a pessoa mudou em “Iguais” fica", () => {
@@ -159,7 +156,7 @@ describe("b) citação longa acompanha o texto", () => {
   it("APA: a citação longa já acompanha; ligar não muda nada; desligar guarda o número de agora", () => {
     expect(citacaoAcompanha(apa, {}, "tamanho")).toEqual({ grupo: [{ elemento: "citacaoLonga", nome: "Citação longa", segue: true }], todos: true });
     expect(ligarCitacaoAcompanha(apa, {}, "tamanho")).toEqual({});
-    expect(desligarCitacaoAcompanha(apa, { "Texto › fonte e tamanho": "Times New Roman 13 pt" }, "tamanho")).toEqual({ "Texto › fonte e tamanho": "Times New Roman 13 pt", "Citação longa › tamanho": "13 pt" });
+    expect(desligarCitacaoAcompanha(apa, { "Texto › tamanho": "13 pt" }, "tamanho")).toEqual({ "Texto › tamanho": "13 pt", "Citação longa › tamanho": "13 pt" });
   });
 });
 

@@ -190,12 +190,28 @@ const LIGADA_NA_14A = `citacoes › ${REGRA_LIGADA_NA_14A}`;
 const comoNa14a = (chave: string, antes: Record<string, unknown>) => (chave === LIGADA_NA_14A && antes.situacao === "desligada" ? (({ situacao: _s, ...resto }) => resto)(antes) : antes);
 
 /**
+ * A cópia antiga da APA com a letra e o tamanho soltos do par, como ela abre desde a R22b: os mesmos valores, os dois
+ * ajustáveis, sem o registro do par.
+ */
+function semOParDaApa(modelo: { valores: Record<string, Record<string, Record<string, unknown>>>; atalhos?: Record<string, Record<string, unknown>> }) {
+  const PAR = "fonte e tamanho";
+  for (const props of Object.values(modelo.valores)) {
+    for (const [nome, v] of Object.entries(props)) if (v.atalho === PAR) props[nome] = (({ atalho: _a, ...resto }) => ({ ...resto, situacao: "ajustável" }))(v);
+  }
+  if (modelo.atalhos?.texto) {
+    delete modelo.atalhos.texto[PAR];
+    if (!Object.keys(modelo.atalhos.texto).length) delete modelo.atalhos.texto;
+  }
+}
+
+/**
  * Um arquivo da versão 33 ou 34, regravado: só a versão muda, e a cópia do
  * modelo só ganha as regras da 14a (com o valor do Em branco) e a regra das
  * notas ligada, com o mesmo valor (versão 35).
  */
 function soGanhouOQueEDa14a(antigo: string, regravado: string) {
   const a = JSON.parse(antigo);
+  semOParDaApa(a.modelo);
   const b = comOTravessaoDeAntes(JSON.parse(regravado));
   expect([b.versao, b.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_ARQUIVO]);
   const citacoesA = a.modelo.valores.citacoes as Record<string, Record<string, unknown>>;
@@ -264,6 +280,7 @@ const SAIRAM_NA_3H = new Set(["abertura.paginaDeTitulo › destaque do título",
  */
 function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true, comA3k1b = true) {
   const a = JSON.parse(antigo);
+  semOParDaApa(a.modelo);
   const b = comOTravessaoDeAntes(JSON.parse(regravado));
   expect([b.versao, b.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
   const novos: string[] = [];

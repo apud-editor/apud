@@ -284,7 +284,7 @@ export function linhasDoResto(base: ModeloResolvido, modelo: ModeloResolvido, li
   return { resto, folhas };
 }
 
-/** Quantas linhas "Mostrar todas" abre num assunto (as da tela: na APA, a fonte e o tamanho são uma linha só). */
+/** Quantas linhas "Mostrar todas" abre num assunto. */
 export const contarLinhas = (grupos: readonly GrupoLido[]) => grupos.reduce((n, g) => n + linhasNaTela(g.linhas).length, 0);
 
 /** As Escolhas do autor que ficam para "Mostrar todas" (as de expressão: grifo, tradução, citação de citação, sigla...). */

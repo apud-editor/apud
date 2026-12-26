@@ -15,7 +15,6 @@ import {
   escreverNaLinha,
   escritaDaLinha,
   linhasNaTela,
-  valorNaTela,
   voltarNaLinha,
   type DepoisDeEscrever,
   type ModoDoPainel,
@@ -136,7 +135,7 @@ export default function PaginaDoBloco({ alvo, modoInicial, base, modelo, aoMudar
       {cartoes.map((c) => (
         <CartaoDeLinhas key={c.chave} titulo={c.titulo}>
           {linhasNaTela(c.linhas).map((t) => {
-            const valor = valorNaTela(c.linhas, t.linha);
+            const valor = t.linha.valor;
             const minha = mensagem?.chave === chaveDaLinha(t.linha) ? mensagem : null;
             return (
               <Fragment key={`${c.secao.elemento}/${t.linha.propriedade}`}>

@@ -31,9 +31,7 @@ import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { NomeDeIcone } from "../pecas/funcoes";
 import {
-  escritaDaFonteDoTrabalho,
   FONTES_DO_TRABALHO,
-  propriedadesDaFonteDoTrabalho,
   type BlocoAjustavel,
   type Escrita,
 } from "./janelinha";
@@ -197,7 +195,7 @@ export function camposDoBloco(modelo: ModeloResolvido | null, base: ModeloResolv
   return { letra, tamanho: dos("tamanho"), entrelinha: dos("entrelinha"), alinhamento: dos("alinhamento") };
 }
 
-/** A letra: sempre a do trabalho todo, escrita no Texto (na APA, com o par "fonte e tamanho"). */
+/** A letra: sempre a do trabalho todo, escrita no Texto. */
 function montarLetra(modelo: ModeloResolvido, base: ModeloResolvido | null, bloco: BlocoAjustavel, norma: string): CampoDoBloco {
   const valor = nomeNaTela(valorEfetivo(modelo, bloco.elemento, "fonte")?.texto ?? "");
   const fonteDaNorma = base ? valorEfetivo(base, "texto", "fonte")?.texto : undefined;
@@ -211,7 +209,7 @@ function montarLetra(modelo: ModeloResolvido, base: ModeloResolvido | null, bloc
     alcance: { todos: "trabalho", soEste: false },
     elementoDeTodos: "texto",
     elementoDoBloco: bloco.elemento,
-    propriedade: propriedadesDaFonteDoTrabalho(modelo)[0],
+    propriedade: "fonte",
     opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, escrito: f, ativa: normalizar(f) === normalizar(valor), ...(daNorma && normalizar(f) === normalizar(daNorma) ? { norma } : {}) })),
     aceitaEscrever: false,
     diferenca: daNorma !== undefined && valor && normalizar(daNorma) !== normalizar(valor) ? { norma, daNorma, soEste: false } : null,
@@ -280,6 +278,6 @@ export function combinarCampos(campos: readonly CampoDoBloco[]): CampoDoBloco {
 
 /** O que escrever quando a pessoa escolhe uma letra na barra: a fonte do trabalho todo (o elemento "texto"). A letra só vale
  * para o trabalho todo (R6k-4); o tamanho e a entrelinha escrevem por `src/modelos/alcance.ts`. */
-export function escritaDaLetra(modelo: ModeloResolvido, escrito: string): { elemento: string; escrita: Escrita } {
-  return { elemento: "texto", escrita: escritaDaFonteDoTrabalho(modelo, escrito) };
+export function escritaDaLetra(escrito: string): { elemento: string; escrita: Escrita } {
+  return { elemento: "texto", escrita: [["fonte", escrito]] };
 }

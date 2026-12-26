@@ -9,7 +9,8 @@
 // Um valor sai da norma quando:
 //   - a norma o fixa (situação confirmada, dada por uma norma, não pelo Em
 //     branco) e o valor que vale é outro;
-//   - a norma oferece uma escolha (a APA: "Times New Roman 12 pt, Arial 11 pt…")
+//   - a norma oferece uma escolha (a APA: o título curto no cabeçalho "só no
+//     modo profissional" ou "sempre")
 //     e o valor que vale não é uma das opções.
 // Os valores ajustáveis e os do Em branco nunca saem da norma. A frase de
 // aviso é a mesma que a janelinha mostra na hora da mudança (excecoes.ts).
@@ -21,13 +22,12 @@
 import { textoDe } from "../documento/lista";
 import { aberturaNaTela } from "../forma/abertura-na-lista";
 import { ehFolhaMontada, FAIXAS, textosDosBlocos, type Documento, type Excecoes, type NomeDaFaixa } from "../documento/modelo";
-import { normalizar } from "../perfis/texto";
 import { ELEMENTO_DA_ABERTURA } from "../forma/abertura";
 import { excecoesDaPessoa, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import { elementoDaPeca } from "../forma/pecas";
-import { atalho as definicaoDoAtalho, propriedade as definicaoDaPropriedade } from "./elementos";
+import { propriedade as definicaoDaPropriedade } from "./elementos";
 import { avisoDeEscolha, avisoDeNorma, ELEMENTO_DA_NOTA, elementoDoBloco, valorNoBloco } from "./excecoes";
-import { deOndeVem, valorEfetivo } from "./herdar";
+import { valorEfetivo } from "./herdar";
 import type { ModeloResolvido, ValorNoModelo } from "./tipos";
 import { ehComoNoTexto } from "./valores";
 
@@ -37,9 +37,9 @@ export type VeioDe = "só este" | "todos os iguais";
 export interface ValorForaDaNorma {
   /** O elemento onde o valor vale ("paragrafo", "titulos.nivel2", "texto"). */
   elemento: string;
-  /** A propriedade, ou o atalho quando a norma escolhe em par ("fonte e tamanho"). */
+  /** A propriedade ("alinhamento"). */
   propriedade: string;
-  /** O valor que vale ("à esquerda", "Arial 14 pt"). */
+  /** O valor que vale ("à esquerda", "14 pt"). */
   valor: string;
   /** O que a norma pede: o valor fixo, ou as opções que ela oferece. */
   pedido: string;
@@ -54,26 +54,13 @@ export interface ValorForaDaNorma {
   aviso: string;
 }
 
-/**
- * Compara o valor que vale (`final`) com a norma. Quando a norma escolhe em
- * par por um atalho (a fonte e o tamanho da APA) e o valor veio do mesmo
- * atalho, a comparação é a do par; senão, a da propriedade.
- */
+/** Compara o valor que vale (`final`) com o da norma, na mesma propriedade. */
 function comparar(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, propriedade: string, escrito: ValorNoModelo, veioDe: VeioDe): ValorForaDaNorma | undefined {
   const daNorma = valorEfetivo(base, elemento, propriedade);
   if (!daNorma) return undefined;
   // R6k-3: "como no texto" compara o número que vale (o do Texto), não a palavra: na ABNT, a citação longa "como no
   // texto" sai da norma com o texto em 12 pt (a norma pede 10 pt) e fica nela com o texto em 10 pt.
   const final = ehComoNoTexto(escrito.valor) ? (valorEfetivo(modelo, elemento, propriedade) ?? escrito) : escrito;
-  if (final.atalho && daNorma.atalho === final.atalho) {
-    const onde = deOndeVem(base, elemento, propriedade)!;
-    const parDaNorma = base.atalhos.get(onde)?.get(final.atalho);
-    const parFinal = modelo.atalhos.get(deOndeVem(modelo, elemento, propriedade) ?? onde)?.get(final.atalho);
-    if (parDaNorma && parFinal) {
-      const aviso = avisoDeEscolha(parDaNorma, parFinal.texto) ?? avisoDeNorma(base, parDaNorma, parFinal.texto);
-      return aviso ? item(onde, final.atalho, parFinal.texto, parDaNorma, veioDe, aviso) : undefined;
-    }
-  }
   const aviso = avisoDeNorma(base, daNorma, final.texto) ?? avisoDeEscolha(daNorma, final.texto);
   return aviso ? item(elemento, propriedade, final.texto, daNorma, veioDe, aviso) : undefined;
 }
@@ -98,24 +85,15 @@ export function foraDaNormaNoBloco(base: ModeloResolvido, modelo: ModeloResolvid
   return saida;
 }
 
-/**
- * O que sai da norma pelas escolhas do trabalho ("Todos os iguais"), uma vez
- * por escolha: uma escolha de atalho (a fonte e o tamanho em par) conta uma
- * vez só, mesmo escrevendo duas propriedades.
- */
+/** O que sai da norma pelas escolhas do trabalho ("Todos os iguais"), uma vez por escolha. */
 export function foraDaNormaNasEscolhas(base: ModeloResolvido, modelo: ModeloResolvido, camada = "este trabalho"): ValorForaDaNorma[] {
   const saida: ValorForaDaNorma[] = [];
-  const vistos = new Set<string>();
   for (const [elemento, props] of modelo.valores) {
     for (const [propriedade, final] of props) {
       if (final.de !== camada) continue;
-      if (!definicaoDaPropriedade(elemento, propriedade) && !definicaoDoAtalho(elemento, propriedade)) continue;
+      if (!definicaoDaPropriedade(elemento, propriedade)) continue;
       const fora = comparar(base, modelo, elemento, propriedade, final, "todos os iguais");
-      if (!fora) continue;
-      const chave = `${fora.elemento}|${normalizar(fora.propriedade)}`;
-      if (vistos.has(chave)) continue;
-      vistos.add(chave);
-      saida.push(fora);
+      if (fora) saida.push(fora);
     }
   }
   return saida;

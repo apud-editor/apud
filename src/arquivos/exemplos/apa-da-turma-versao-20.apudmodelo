@@ -1,0 +1,50 @@
+{
+  "formato": "apud-modelo",
+  "versao": 20,
+  "modelo": {
+    "id": "m-4b4c4d4f4g4h",
+    "nome": "APA da turma",
+    "revisao": 1,
+    "dataDaRevisao": "26/12/2026",
+    "notaDaRevisao": "Feito a partir de APA 7 (revisão 37).",
+    "herdaDe": {
+      "id": "apa",
+      "nome": "APA",
+      "versao": "7",
+      "revisao": 37
+    },
+    "valores": {
+      "texto": {
+        "fonte": {
+          "valor": "Arial",
+          "origem": "configurações do trabalho",
+          "atalho": "fonte e tamanho"
+        },
+        "tamanho": {
+          "valor": "11 pt",
+          "origem": "configurações do trabalho",
+          "atalho": "fonte e tamanho"
+        }
+      }
+    },
+    "atalhos": {
+      "texto": {
+        "fonte e tamanho": {
+          "valor": "Arial 11 pt",
+          "origem": "configurações do trabalho",
+          "situacao": {
+            "escolha": [
+              "Times New Roman 12 pt",
+              "Arial 11 pt",
+              "Calibri 11 pt",
+              "Georgia 11 pt",
+              "Aptos 12 pt",
+              "Latin Modern 10 pt"
+            ]
+          },
+          "atalho": "fonte e tamanho"
+        }
+      }
+    }
+  }
+}

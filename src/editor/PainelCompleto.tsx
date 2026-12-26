@@ -35,7 +35,6 @@ import {
   escritaDaLinha,
   linhaSoParaLer,
   linhasNaTela,
-  valorNaTela,
   voltarNaLinha,
   type ModoDoPainel,
 } from "./painel-controles";
@@ -218,8 +217,8 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         l={t.linha}
         rotulo={t.rotulo}
         controle={t.controle}
-        valor={valorNaTela(linhas, t.linha)}
-        exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, valorNaTela(linhas, t.linha))}
+        valor={t.linha.valor}
+        exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, t.linha.valor)}
         modo={modo}
         frase={alvo.frase}
         edicao={edicao}

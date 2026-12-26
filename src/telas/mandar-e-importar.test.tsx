@@ -129,12 +129,13 @@ describe("as janelas", () => {
   it("o modelo mudou: uma linha por mudança, com o lugar, o antes e o depois (a janelinha é testada em janela-o-modelo-mudou.test.tsx)", () => {
     const arquivosNovos = doApud.map((a) =>
       a.nome === "apa.txt"
-        ? { ...a, conteudo: a.conteudo.replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) + 1}`).replace(/^fonte e tamanho: Times New Roman 12 pt( +\|)/m, "fonte e tamanho: Arial 11 pt$1") }
+        ? { ...a, conteudo: a.conteudo.replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) + 1}`).replace(/^fonte: Times New Roman( +\|)/m, "fonte: Arial$1").replace(/^tamanho: 12 pt( +\|)/m, "tamanho: 11 pt$1") }
         : a,
     );
     const mudou = oQueMudou(carregarModelo("apa.txt"), resolvidoDe(arquivosNovos, "APA"))!;
     const s = JSON.stringify(linhasDoModeloMudou(mudou));
-    expect(s).toContain("Texto › fonte e tamanho");
+    expect(s).toContain("Texto › fonte");
+    expect(s).toContain("Texto › tamanho");
     expect(s).toContain("Arial");
   });
 });

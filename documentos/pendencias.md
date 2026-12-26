@@ -367,8 +367,11 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **Fotos antigas da tela Trabalhos** no site e na ajuda (se houver) mostram as pastas no alto: trocar quando o site for atualizado.
 - **A Latin Modern no Word e fora dele** (R22):
   - **com a letra instalada no computador, o trabalho deve ficar mais comprido no Word que no PDF:** a linha dela no Word é mais alta (1,42 do tamanho; na Times, 1,15). Visto no LibreOffice, 37 páginas contra 33;
-  - **o LibreOffice sem a letra não segue a troca** que o arquivo pede e pode pôr uma letra sem serifa. O Word deve segui-la: é o que falta conferir (item 90 de "A conferir no Windows");
-  - **um modelo seu feito a partir da APA, com a fonte mudada antes da R22,** guarda a lista de opções daquele dia: a Latin Modern entra com o tamanho que já valia, e não 10, e o Apud avisa que saiu do modelo. Vale para qualquer opção que uma norma ganhe depois. Escrever "Latin Modern 10 pt" no Editor de modelo resolve.
+  - **o LibreOffice sem a letra não segue a troca** que o arquivo pede e pode pôr uma letra sem serifa. O Word deve segui-la: é o que falta conferir (item 90 de "A conferir no Windows").
+- **A R22b deixou, de propósito:**
+  - **textos que citam a APA em qualquer modelo,** em Configurações › Dados do trabalho: "Sai na página de título da APA" (a data de entrega) e "A APA pede até 50 letras" (o título curto). Não decidem nada na tela; se incomodarem, o texto pode vir do modelo;
+  - **a ABNT como ponto de partida** do Novo trabalho, do Importar e da Biblioteca, e a escolha de "A ABNT" ou "O modelo X" nas frases, ainda são pelo nome. É só o valor inicial e o artigo da frase;
+  - **um trabalho em APA salvo no Apud novo e aberto num anterior à R22b** (outro computador, sem atualizar) abre com a letra e o tamanho certos, mas o anterior pode dizer que o modelo mudou. Aceitar ali traz de volta o par, e a letra escolhida deixa de valer naquele computador. Atualizar o programa resolve.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

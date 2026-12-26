@@ -46,7 +46,7 @@ const casos = [
 ];
 // R22: os mesmos trabalhos com a Latin Modern, que é .otf (contornos PostScript) e pede uma parte da fonte diferente no PDF.
 casos.push({ nome: "trabalho-de-teste-abnt-latin-modern", doc: trabalhoDeTeste().documento, norma: carregarNorma("abnt.txt", { "Texto › fonte": "Latin Modern" }) });
-casos.push({ nome: "prova-apa-latin-modern", doc: documentoDeProva().documento, norma: carregarNorma("apa.txt", { "Texto › fonte e tamanho": "Latin Modern 10 pt" }) });
+casos.push({ nome: "prova-apa-latin-modern", doc: documentoDeProva().documento, norma: carregarNorma("apa.txt", { "Texto › fonte": "Latin Modern", "Texto › tamanho": "10 pt" }) });
 // 6b-1c: a ficha e a capa e a folha de rosto em PDF, desenhadas.
 const doPedido = (nome: string, p: Pedido) => ({ nome, doc: p.doc, norma: { modelo: p.modelo, csl: p.opcoes.csl } as ReturnType<typeof carregarNorma> });
 casos.push(doPedido("ficha-em-pdf-abnt", comAFichaEmPdf(pedidoDoCaso("ficha-pagina-inteira-abnt"))));

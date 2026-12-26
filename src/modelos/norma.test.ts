@@ -29,17 +29,13 @@ describe("escolhas do trabalho por cima do modelo", () => {
     expect(norma.csl).not.toBe(carregarNorma("abnt.txt").csl);
   });
 
-  it("na APA, a fonte é escolhida em par (fonte e tamanho)", () => {
-    const { modelo } = aplicarAjustes(apa, { "Texto › fonte e tamanho": "Arial 11 pt" });
+  it("“fonte e tamanho” é só um jeito de escrever: vira a letra e o tamanho, cada um por si (R22b)", () => {
+    const { modelo, mensagens } = aplicarAjustes(apa, { "Texto › fonte e tamanho": "Arial 11 pt" });
+    expect(mensagens).toEqual([]);
     expect(texto(modelo!, "texto", "fonte")).toBe("Arial");
     expect(texto(modelo!, "pagina.numero", "tamanho")).toBe("11 pt");
-    expect(modelo!.atalhos.get("texto")?.get("fonte e tamanho")?.texto).toBe("Arial 11 pt");
-    // Um par fora das opções da APA (etapa 3b) é aceito, com aviso de que o trabalho sai da norma.
-    const fora = aplicarAjustes(apa, { "Texto › fonte e tamanho": "Arial 12 pt" });
-    expect(texto(fora.modelo!, "texto", "tamanho")).toBe("12 pt");
-    expect(fora.mensagens.map((m) => [m.gravidade, m.texto])).toEqual([
-      ["aviso", "“Texto › fonte e tamanho”: A APA oferece “Times New Roman 12 pt”, “Arial 11 pt”, “Calibri 11 pt”, “Georgia 11 pt”, “Aptos 12 pt” e “Latin Modern 10 pt”. Com “Arial 12 pt”, o trabalho sai da norma neste ponto."],
-    ]);
+    expect(modelo!.atalhos.get("texto")?.get("fonte e tamanho")).toBeUndefined();
+    expect(valorEfetivo(modelo!, "texto", "fonte")).toMatchObject({ de: "este trabalho", situacao: { tipo: "ajustavel" } });
   });
 
   it("recusa regra fixa, regra que não existe e valor fora do tipo, e aí não aplica nada", () => {
@@ -70,10 +66,13 @@ describe("escolhas do trabalho por cima do modelo", () => {
     expect(norma.avisos).toHaveLength(1);
   });
 
-  it("na APA, a fonte sozinha não se troca: só o par fonte e tamanho", () => {
-    expect(aplicarAjustes(apa, { "Texto › fonte": "Arial" }).mensagens.map((m) => m.texto)).toEqual([
-      "“Texto › fonte”: essa regra é fixa na norma e não pode ser trocada nas configurações do trabalho.",
-    ]);
+  it("na APA, a letra e o tamanho se trocam cada um sozinho, sem aviso (R22b)", () => {
+    const letra = aplicarAjustes(apa, { "Texto › fonte": "Arial" });
+    expect(letra.mensagens).toEqual([]);
+    expect([texto(letra.modelo!, "texto", "fonte"), texto(letra.modelo!, "texto", "tamanho")]).toEqual(["Arial", "12 pt"]);
+    const tamanho = aplicarAjustes(apa, { "Texto › tamanho": "14 pt" });
+    expect(tamanho.mensagens).toEqual([]);
+    expect([texto(tamanho.modelo!, "texto", "fonte"), texto(tamanho.modelo!, "texto", "tamanho")]).toEqual(["Times New Roman", "14 pt"]);
   });
 });
 

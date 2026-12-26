@@ -10,7 +10,7 @@ import { mudarTodos } from "../modelos/excecoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { painelDoElemento } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { diferenteDaNorma, linhasNaTela, valorNaTela } from "./painel-controles";
+import { diferenteDaNorma, linhasNaTela } from "./painel-controles";
 import PainelCompleto, { type AlvoDoPainel } from "./PainelCompleto";
 import { abrirALista, escolherNaLista, linhasDaLista } from "./teste-de-lista";
 
@@ -110,7 +110,7 @@ describe("“diferente da norma” (M-38) vale para o modelo de cada trabalho", 
         for (const secao of painel.secoes) {
           const linhas = Object.values(secao.abas).flat();
           for (const t of linhasNaTela(linhas)) {
-            expect(diferenteDaNorma(t.linha, valorNaTela(linhas, t.linha)), `${nome} › ${elemento} › ${t.linha.propriedade}`).toBe(false);
+            expect(diferenteDaNorma(t.linha, t.linha.valor), `${nome} › ${elemento} › ${t.linha.propriedade}`).toBe(false);
           }
         }
       }
@@ -122,7 +122,7 @@ describe("“diferente da norma” (M-38) vale para o modelo de cada trabalho", 
       const depois = painelDoElemento(base, comEscolha(base, "paragrafo", "entrelinha", outra), "paragrafo");
       const linhas = Object.values(depois.secoes[0].abas).flat();
       const linha = linhas.find((l) => l.propriedade === "entrelinha")!;
-      expect(diferenteDaNorma(linha, valorNaTela(linhas, linha))).toBe(true);
+      expect(diferenteDaNorma(linha, linha.valor)).toBe(true);
       expect(linha.daNorma?.texto.toLowerCase()).toBe(antes.valor.toLowerCase());
       // As palavras ao lado trazem o nome da norma que pede o valor neste trabalho: a APA na APA, a ABNT na ABNT (e no ABNT com Vancouver).
       expect(linha.daNorma?.norma).toBe(nome === "APA" ? "APA" : "ABNT");

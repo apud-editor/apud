@@ -106,10 +106,14 @@ Algumas linhas escrevem várias propriedades de uma vez:
 | Atalho | Onde | Escreve |
 | --- | --- | --- |
 | `margens` | Página | as quatro margens |
-| `fonte e tamanho` | Texto | a fonte e o tamanho ("Arial 11 pt"); uma escolha de pares continua de pares |
+| `fonte e tamanho` | Texto | a fonte e o tamanho ("Arial 11 pt") |
 | `distância das bordas` | Número da página | a distância vertical e a lateral |
 | `espaço antes e depois` | qualquer elemento | o espaço antes e o depois |
 | `marcador` | Listas | o marcador das listas em sequência e sem sequência |
+
+Um atalho é só um jeito de escrever: cada valor fica por si, e a pessoa muda um
+sem mudar o outro. Por isso a situação `escolha: …` não vale num atalho (o
+programa mostra o erro): escreva cada valor na sua linha.
 
 ### Os espaços
 
@@ -349,8 +353,10 @@ Apud. Uma nova precisa de:
 - **O que acontece no Word** de quem não a tem: a letra que fica no lugar, no
   `fontTable.xml` (`src/word/pos.ts`), e o aviso no Exportar
   (`src/exportar/formatos.ts`).
-- **A APA:** se a norma a aceita, o par "letra e tamanho" em `modelos/apa.txt` e
-  em `src/perfis/esquema-apa.ts`, com a revisão do modelo.
+- **As normas:** nada a mudar nas regras. A letra e o tamanho são duas escolhas,
+  livres em todas (R22b). Se a norma cita a letra como exemplo, ela entra no
+  comentário da linha `fonte:` do modelo (como em `modelos/apa.txt`), com a
+  revisão do modelo.
 - **O teste que lê o PDF,** como `src/pdf/latin-modern.test.ts`: confere o nome da
   letra dentro do arquivo, só com as letras do programa.
 

@@ -8,7 +8,6 @@ import { editorDosBlocos } from "../documento/tiptap";
 import type { Bloco } from "../documento/modelo";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import {
-  escritaDaFonteDoTrabalho,
   FONTES_DO_TRABALHO,
   alternarDestaque,
   blocoAjustavel,
@@ -202,22 +201,12 @@ describe("a fonte e o tamanho do trabalho", () => {
     expect([...fonte.opcoes, ...tamanho.opcoes].every((o) => o.todosEm === "texto")).toBe(true);
   });
 
-  it("na ABNT, a fonte e o tamanho são escritos cada um sozinho", () => {
-    const [fonte, tamanho] = linhasDaFonte(abnt);
-    expect(fonte.opcoes[2].escrita).toEqual([["fonte", "Calibri"]]);
-    expect(tamanho.opcoes[0].escrita).toEqual([["tamanho", "10 pt"]]);
-  });
-
-  it("na APA, trocar a fonte leva o tamanho que a APA pede para ela; trocar o tamanho mantém a fonte", () => {
-    const [fonte, tamanho] = linhasDaFonte(apa);
-    expect(fonte.opcoes.map((o) => o.escrita)).toEqual([
-      [["fonte e tamanho", "Times New Roman 12 pt"]],
-      [["fonte e tamanho", "Arial 11 pt"]],
-      [["fonte e tamanho", "Calibri 11 pt"]],
-      [["fonte e tamanho", "Georgia 11 pt"]],
-      [["fonte e tamanho", "Latin Modern 10 pt"]],
-    ]);
-    expect(tamanho.opcoes[1].escrita).toEqual([["fonte e tamanho", "Times New Roman 11 pt"]]);
+  it("a fonte e o tamanho são escritos cada um sozinho, na ABNT e na APA (R22b)", () => {
+    for (const m of [abnt, apa]) {
+      const [fonte, tamanho] = linhasDaFonte(m);
+      expect(fonte.opcoes.map((o) => o.escrita)).toEqual(FONTES_DO_TRABALHO.map((f) => [["fonte", f]]));
+      expect(tamanho.opcoes.map((o) => o.escrita)).toEqual([10, 11, 12, 13, 14].map((n) => [["tamanho", `${n} pt`]]));
+    }
   });
 
   it("escrever “todos” muda o trabalho todo, com aviso quando sai da norma", () => {
@@ -228,16 +217,11 @@ describe("a fonte e o tamanho do trabalho", () => {
     const onze = escreverTodos(abnt, {}, "texto", [["tamanho", "11 pt"]]);
     expect(onze.ok && onze.ajustes).toEqual({ "Texto › tamanho": "11 pt" });
     expect(onze.ok && onze.avisos.length).toBe(1);
-    const par = escreverTodos(apa, {}, "texto", [["fonte e tamanho", "Georgia 11 pt"]]);
-    expect(par.ok && par.ajustes).toEqual({ "Texto › fonte e tamanho": "Georgia 11 pt" });
-    expect(par.ok && par.avisos).toEqual([]);
-    // R22: a Latin Modern não tira o trabalho da norma, nem na ABNT (12 pt) nem na APA (10 pt).
-    const lmNaAbnt = escreverTodos(abnt, {}, "texto", escritaDaFonteDoTrabalho(abnt, "Latin Modern"));
-    expect(lmNaAbnt).toMatchObject({ ok: true, ajustes: { "Texto › fonte": "Latin Modern" }, avisos: [] });
-    const lmNaApa = escreverTodos(apa, {}, "texto", escritaDaFonteDoTrabalho(apa, "Latin Modern"));
-    expect(lmNaApa).toMatchObject({ ok: true, ajustes: { "Texto › fonte e tamanho": "Latin Modern 10 pt" }, avisos: [] });
-    const fora = escreverTodos(apa, {}, "texto", [["fonte e tamanho", "Georgia 14 pt"]]);
-    expect(fora.ok && fora.avisos).toEqual(["A APA oferece “Times New Roman 12 pt”, “Arial 11 pt”, “Calibri 11 pt”, “Georgia 11 pt”, “Aptos 12 pt” e “Latin Modern 10 pt”. Com “Georgia 14 pt”, o trabalho sai da norma neste ponto."]);
+    // Na APA, a letra e o tamanho são ajustáveis: nenhum dos dois avisa, e um não leva o outro (R22b).
+    expect(escreverTodos(apa, {}, "texto", [["fonte", "Georgia"]])).toMatchObject({ ok: true, ajustes: { "Texto › fonte": "Georgia" }, avisos: [] });
+    expect(escreverTodos(apa, { "Texto › fonte": "Georgia" }, "texto", [["tamanho", "14 pt"]])).toMatchObject({ ok: true, ajustes: { "Texto › fonte": "Georgia", "Texto › tamanho": "14 pt" }, avisos: [] });
+    // R22: a Latin Modern não tira o trabalho da norma.
+    for (const m of [abnt, apa]) expect(escreverTodos(m, {}, "texto", [["fonte", "Latin Modern"]])).toMatchObject({ ok: true, ajustes: { "Texto › fonte": "Latin Modern" }, avisos: [] });
   });
 });
 

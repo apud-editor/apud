@@ -253,7 +253,7 @@ describe("a linha do cabeçalho com o título curto", () => {
 
   it("a situação da página de título: o que sai neste trabalho (para as Configurações › Dados)", () => {
     const a = abertura({ blocos: [paginaDeTitulo()] });
-    expect(situacaoDaPaginaDeTitulo(apa, artigo, a)).toEqual({ tituloCurtoSai: true, notaDoAutorSai: true });
+    expect(situacaoDaPaginaDeTitulo(apa, artigo, a)).toEqual({ tituloCurtoSai: true, notaDoAutorSai: true, orientadorComoProfessor: true });
     expect(situacaoDaPaginaDeTitulo(apa, estudante, a)).toMatchObject({ tituloCurtoSai: false, notaDoAutorSai: false });
     expect(situacaoDaPaginaDeTitulo(apa, estudante, a).porqueOTituloCurtoNaoSai).toContain("só do artigo");
     // A nota do autor que a pessoa pôs à mão na página também sai.

@@ -56,8 +56,8 @@ export interface Mudanca {
   volta: VoltaDaMudanca;
 }
 
-/** A chave de uma linha do painel: onde o valor está guardado, e a propriedade (ou o par, quando é pelo atalho). */
-export const chaveDaLinha = (l: LinhaDoPainel, elemento: string) => `${l.onde ?? elemento}/${normalizar(l.atalho ?? l.propriedade)}`;
+/** A chave de uma linha do painel: onde o valor está guardado, e a propriedade. */
+export const chaveDaLinha = (l: LinhaDoPainel, elemento: string) => `${l.onde ?? elemento}/${normalizar(l.propriedade)}`;
 export const chaveDaEscolhaDoAutor = (e: EscolhaDoAutor) => `escolha/${e.chave}`;
 
 interface Achada {
@@ -69,9 +69,9 @@ interface Achada {
   escolha?: EscolhaDoAutor;
 }
 
-/** O valor de um elemento e propriedade (ou par, "fonte e tamanho") no modelo. */
+/** O valor de um elemento e propriedade no modelo. */
 function textoNoModelo(m: ModeloResolvido, elemento: string, nome: string): string | undefined {
-  return m.atalhos.get(elemento)?.get(nome)?.texto ?? valorEfetivo(m, elemento, nome)?.texto;
+  return valorEfetivo(m, elemento, nome)?.texto;
 }
 
 /** As linhas e as escolhas da janela, na ordem da tela: o que está à vista antes do que está recolhido. */
@@ -120,7 +120,7 @@ export function mudancasDoTrabalho(
   const folhasDe = (chave: string): FolhaDaLista[] => (doResto?.folhas ?? []).filter((f) => f.grupos.some((g) => g.linhas.some((l) => chaveDaLinha(l, g.secao.elemento) === chave))).map((f) => f.id);
   const vistas = new Set<string>();
   const saida: Mudanca[] = [];
-  // O que o trabalho escreve. Uma linha que só segue outra (o texto da APA em "Fonte e tamanho", as palavras-chave no recuo do
+  // O que o trabalho escreve. Uma linha que só segue outra (as palavras-chave no recuo do
   // Texto) difere do modelo sem ter nada escrito nela: a mudança é a do lugar em que está escrita.
   const escritas = new Set(
     Object.keys(ajustes).flatMap((chave) => {
@@ -162,7 +162,7 @@ export function mudancasDoTrabalho(
     const elemento = l.onde ?? grupo.secao.elemento;
     // Os algarismos e a contagem são de "Antes do texto" e "No texto": o nome da parte diz mais.
     const daParte = elemento.startsWith(`${NUMERO_DA_PAGINA}.`) ? grupo.secao.nome : "";
-    deValor(a.chave, elemento, l.atalho ?? l.propriedade, a.assunto, a.pagina, a.noResto, daParte || rotulo, elemento.startsWith(NUMERO_DA_PAGINA) ? "número da página" : undefined);
+    deValor(a.chave, elemento, l.propriedade, a.assunto, a.pagina, a.noResto, daParte || rotulo, elemento.startsWith(NUMERO_DA_PAGINA) ? "número da página" : undefined);
     // O nome do nível ou da folha, onde a mesma propriedade existe em vários.
     const nova = saida.at(-1);
     if (nova?.chave === a.chave && (a.assunto === "titulos" || a.assunto === "abertura")) {

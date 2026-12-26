@@ -11,7 +11,6 @@ import { normalizar } from "../perfis/texto";
 import type { Escolhas } from "./alcance";
 import { destinoDaEscolha } from "./ajustes";
 import { mudarUmValor, tirarUmValor, type MudancaNoModelo } from "./editar";
-import { atalho as definicaoDoAtalho } from "./elementos";
 import { chaveDaEscolha } from "./excecoes";
 import type { Modelo, ModeloResolvido } from "./tipos";
 
@@ -20,24 +19,10 @@ export const PROPRIEDADES_DO_MENU = ["tamanho", "entrelinha", "alinhamento", "po
 
 const doMenu = (propriedade: string) => PROPRIEDADES_DO_MENU.some((p) => normalizar(p) === normalizar(propriedade));
 
-/** Um atalho que escreve uma propriedade do menu (o par "fonte e tamanho" da APA): as contas o usam como escolha. */
-function atalhoDoMenu(elemento: string, nome: string, valor: unknown, texto: string): boolean {
-  const def = definicaoDoAtalho(elemento, nome);
-  return !!def && def.expandir(valor as never, texto).some(([p]) => doMenu(p));
-}
-
-/**
- * As diferenças do modelo editado nas propriedades do menu, como escolhas ("Texto › tamanho": "12 pt"). Um atalho do
- * modelo que escreve uma delas ("fonte e tamanho: Arial 11 pt") entra como ele é, como nas escolhas do trabalho.
- */
+/** As diferenças do modelo editado nas propriedades do menu, como escolhas ("Texto › tamanho": "12 pt"). */
 export function escolhasDoModelo(modelo: Modelo): Escolhas {
   const saida: Escolhas = {};
-  for (const [elemento, props] of modelo.atalhos) for (const [nome, v] of props) if (atalhoDoMenu(elemento, nome, v.valor, v.texto)) saida[chaveDaEscolha(elemento, nome)] = v.texto;
-  for (const [elemento, props] of modelo.diferencas)
-    for (const [propriedade, v] of props) {
-      const doAtalho = v.atalho && saida[chaveDaEscolha(elemento, v.atalho)] !== undefined;
-      if (doMenu(propriedade) && !doAtalho) saida[chaveDaEscolha(elemento, propriedade)] = v.texto;
-    }
+  for (const [elemento, props] of modelo.diferencas) for (const [propriedade, v] of props) if (doMenu(propriedade)) saida[chaveDaEscolha(elemento, propriedade)] = v.texto;
   return saida;
 }
 
@@ -52,10 +37,9 @@ export function modeloComAsEscolhas(deCima: ModeloResolvido, modelo: Modelo, ant
   for (const chave of chaves) {
     if (antes[chave] === depois[chave]) continue;
     const d = destinoDaEscolha(chave);
-    const ehAtalho = !!d && !!definicaoDoAtalho(d.elemento, d.propriedade);
-    if (!d || (!doMenu(d.propriedade) && !ehAtalho)) return { ok: false, erro: `“${chave}” não é do menu da barra.` };
+    if (!d || !doMenu(d.propriedade)) return { ok: false, erro: `“${chave}” não é do menu da barra.` };
     if (depois[chave] === undefined) {
-      atual = tirarUmValor(atual, d.elemento, d.propriedade, ehAtalho);
+      atual = tirarUmValor(atual, d.elemento, d.propriedade);
       continue;
     }
     const r = mudarUmValor(deCima, atual, d.elemento, d.propriedade, depois[chave]);

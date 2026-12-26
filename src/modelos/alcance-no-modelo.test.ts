@@ -55,17 +55,11 @@ describe("“Modelo todo” no Editor de modelo", () => {
     }
   });
 
-  it("o par “fonte e tamanho” do modelo: o tamanho muda no par, a fonte fica, com a origem dela", () => {
+  it("na APA, o tamanho do modelo todo muda, e a fonte fica (R22b)", () => {
     let m = modeloAPartirDe(apa, "Revista de teste");
-    m = ok(mudarUmValor(apa, m, "texto", "fonte e tamanho", "Arial 11 pt"));
-    const parAntes = m.atalhos.get("texto")!.get("fonte e tamanho")!;
-    expect(escolhasDoModelo(m)).toEqual({ "Texto › fonte e tamanho": "Arial 11 pt" });
+    m = ok(mudarUmValor(apa, m, "texto", "fonte", "Arial"));
     m = modeloTodo(apa, m, "tamanho", "14 pt");
-    expect(vale(apa, m, "texto")).toBe("14 pt");
-    expect(vale(apa, m, "texto", "fonte")).toBe("Arial");
-    const par = m.atalhos.get("texto")!.get("fonte e tamanho")!;
-    expect({ origem: par.origem, situacao: par.situacao.tipo, texto: par.texto }).toEqual({ origem: parAntes.origem, situacao: parAntes.situacao.tipo, texto: "Arial 14 pt" });
-    // Voltar ao 12 pt da APA com a fonte Arial: o par continua (a fonte é diferente).
+    expect(escolhasDoModelo(m)).toEqual({ "Texto › tamanho": "14 pt" });
     m = modeloTodo(apa, m, "tamanho", "12 pt");
     expect([vale(apa, m, "texto"), vale(apa, m, "texto", "fonte")]).toEqual(["12 pt", "Arial"]);
   });

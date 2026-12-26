@@ -14,12 +14,11 @@ import {
   escreverSoEsteNoAlvo,
   linhaSoParaLer,
   linhasNaTela,
-  opcoesDaLinha,
+  escritaDaLinha,
   partesDoDestaqueNaLinha,
   podeVoltarAoDoModelo,
   cartoesDoPainel,
   valorDoModeloNaLinha,
-  valorNaTela,
   voltarSoEsteNoAlvo,
 } from "./painel-controles";
 
@@ -130,15 +129,13 @@ describe("as listas com valores comuns e o Personalizar… (4b-5)", () => {
   });
 });
 
-describe("fonte e tamanho na APA", () => {
-  it("na APA, a fonte e o tamanho do texto viram uma linha só, com o valor junto", () => {
-    const linhas = todas("paragrafo", apa);
-    const naTela = linhasNaTela(linhas);
-    const fonte = naTela.find((l) => l.rotulo === "Fonte e tamanho");
-    if (fonte) {
-      expect(naTela.filter((l) => l.linha.propriedade === "tamanho" && l.linha.atalho === fonte.linha.atalho)).toHaveLength(0);
-      expect(valorNaTela(linhas, fonte.linha)).toMatch(/\d/);
-      expect(opcoesDaLinha(fonte.linha).length).toBeGreaterThan(1);
+describe("a fonte e o tamanho na APA (R22b)", () => {
+  it("são duas linhas, como na ABNT: cada uma com o valor dela, e a escrita só dela", () => {
+    for (const m of [abnt, apa]) {
+      const naTela = linhasNaTela(todas("texto", m)).filter((l) => ["fonte", "tamanho"].includes(l.linha.propriedade));
+      expect(naTela.map((l) => [l.rotulo, l.linha.valor])).toEqual([["Fonte", "Times New Roman"], ["Tamanho", "12 pt"]]);
+      expect(escritaDaLinha(naTela[0].linha, "Arial")).toEqual([["fonte", "Arial"]]);
+      expect(escritaDaLinha(naTela[1].linha, "14 pt")).toEqual([["tamanho", "14 pt"]]);
     }
   });
 });

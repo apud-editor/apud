@@ -55,27 +55,18 @@ describe("mudar um valor no modelo da pessoa", () => {
     expect(texto(porCimaDe(apa, doze), "citacaoLonga", "tamanho")).toBe("12 pt");
   });
 
-  it("a fonte e o tamanho da APA vão pelo atalho; mudar só o tamanho desfaz o atalho do modelo", () => {
+  it("“fonte e tamanho” vira os dois valores; depois, cada um muda sozinho (R22b)", () => {
     const par = mudar(revista(), "texto", "fonte e tamanho", "Arial 11 pt");
     expect(par.avisos).toEqual([]);
-    expect(par.modelo.atalhos.get("texto")?.get("fonte e tamanho")?.texto).toBe("Arial 11 pt");
+    expect(par.modelo.atalhos.get("texto")?.get("fonte e tamanho")).toBeUndefined();
     const r1 = porCimaDe(apa, par.modelo);
     expect([texto(r1, "texto", "fonte"), texto(r1, "texto", "tamanho")]).toEqual(["Arial", "11 pt"]);
-    const doze = mudar(par.modelo, "texto", "tamanho", "12 pt");
-    expect(doze.modelo.atalhos.get("texto")).toBeUndefined();
-    const r2 = porCimaDe(apa, doze.modelo);
-    expect([texto(r2, "texto", "fonte"), texto(r2, "texto", "tamanho")]).toEqual(["Arial", "12 pt"]);
-    // O par de volta ao da APA: sai inteiro.
-    const volta = mudar(par.modelo, "texto", "fonte e tamanho", "Times New Roman 12 pt");
-    expect(volta.modelo.atalhos.get("texto")).toBeUndefined();
-    expect(volta.modelo.diferencas.get("texto")).toBeUndefined();
-  });
-
-  it("um par fora das opções da APA entra com o aviso e vira mais uma opção do modelo", () => {
-    const r = mudar(revista(), "texto", "fonte e tamanho", "Arial 12 pt");
-    expect(r.avisos[0]).toContain("o modelo sai da norma");
-    const s = r.modelo.atalhos.get("texto")!.get("fonte e tamanho")!.situacao;
-    expect(s.tipo === "escolha" && s.opcoes.includes("Arial 12 pt")).toBe(true);
+    const r2 = porCimaDe(apa, mudar(par.modelo, "texto", "tamanho", "14 pt").modelo);
+    expect([texto(r2, "texto", "fonte"), texto(r2, "texto", "tamanho")]).toEqual(["Arial", "14 pt"]);
+    const r3 = porCimaDe(apa, mudar(par.modelo, "texto", "fonte", "Latin Modern").modelo);
+    expect([texto(r3, "texto", "fonte"), texto(r3, "texto", "tamanho")]).toEqual(["Latin Modern", "11 pt"]);
+    // Os dois de volta aos da APA: saem do modelo.
+    expect(mudar(par.modelo, "texto", "fonte e tamanho", "Times New Roman 12 pt").modelo.diferencas.get("texto")).toBeUndefined();
   });
 
   it("o que o modelo já escrevia guarda a origem e o comentário; só o valor muda", () => {

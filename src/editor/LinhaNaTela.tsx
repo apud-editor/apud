@@ -91,7 +91,7 @@ export function Linha({
   // O valor fica em `mudou` (mel escuro) e em 700 (etapa 10), e as palavras vão ao lado: "na APA: 2". Sem ponto e sem tom de erro.
   // No Editor de modelo (R8h) é o mesmo sinal, contra o modelo de cima: a linha que o modelo muda diz "na ABNT: 2 cm", e as que
   // seguem o de cima não levam nada (antes, "Da ABNT" em todas).
-  const doModeloDeCima = edicao ? (l.atalho ? l.daNorma?.texto : (l.daNorma?.texto ?? l.deCima)) : undefined;
+  const doModeloDeCima = edicao ? (l.daNorma?.texto ?? l.deCima) : undefined;
   // Nas Configurações, a linha mudada neste trabalho fica onde está, com o valor em `mudou` (R18c), também quando o modelo não fixa o valor.
   const mudada = !!chave && !soLer && !edicao;
   const diferente = !soLer && (edicao ? l.origem === "este trabalho" && doModeloDeCima !== undefined && doModeloDeCima.toLocaleLowerCase("pt-BR") !== valor.toLocaleLowerCase("pt-BR") : diferenteDaNorma(l, valor));
@@ -113,6 +113,7 @@ export function Linha({
       dicaDaNorma ?? (edicao && l.foraDaNorma && !soLer ? avisoParaOModelo(l.foraDaNorma.aviso) : undefined),
       detalheDoEstilo,
       !edicao && l.nota,
+      l.aNormaDiz,
       l.situacao.tipo === "escolha" && !l.foraDaNorma && !soLer ? `A ${l.situacao.norma} oferece: ${l.situacao.opcoes.join(", ").replace(/\.$/, "")}.` : "",
     ]
       .filter(Boolean)

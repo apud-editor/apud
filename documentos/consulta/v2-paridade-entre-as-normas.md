@@ -7,6 +7,8 @@
 2. **Paridade total de recursos.** Tudo o que dá para fazer, inserir ou editar numa norma dá também, do mesmo jeito, em qualquer outra.
 3. **Template, não limitador.** A norma agiliza a formatação padrão, mas nunca bloqueia, esconde ou engessa uma ferramenta.
 
+**Um caso que escapou, corrigido na R22b (26/12/2026):** na APA, a letra e o tamanho eram uma escolha só, e trocar a letra mudava o tamanho sozinho. Agora são duas em qualquer norma, e as combinações que a APA cita são só informação: mudar uma opção nunca muda outra que a pessoa não tocou.
+
 ## Como ficou
 - **"existe: sim/não"** de cada elemento da Abertura passou a dizer só **o que a norma pede**, ou seja, o que vem num trabalho novo (`pedidoNoModelo`, antes `existeNoModelo`, em src/conversor/abertura.ts). Ele deixou de ser um portão:
   - qualquer elemento entra pelo "+ Adicionar à abertura", em qualquer norma;

@@ -171,8 +171,6 @@ export interface CampoDoPersonalizar {
    * Sem ela, o número sozinho vai como está e o modelo diz se serve.
    */
   unidade?: "cm" | "pt" | "linha";
-  /** Como o valor vira escrita, quando não é só "propriedade = valor" (a fonte do trabalho escreve o par "fonte e tamanho"). */
-  escrever?: (texto: string) => Escrita;
 }
 
 /**
@@ -547,33 +545,30 @@ export const TAMANHOS_DO_TRABALHO = [10, 11, 12, 13, 14] as const;
 
 /**
  * As duas linhas "Fonte" e "Tamanho", que valem para o trabalho todo (o
- * elemento Texto, em "todos os iguais"). Na APA, a fonte e o tamanho são
- * escolhidos juntos ("Calibri 11 pt"): trocar a fonte leva o tamanho que a APA
- * pede para ela, e trocar o tamanho escreve o par com a fonte de agora (fora
- * das opções da APA, com aviso). Na ABNT, cada um é escrito sozinho.
+ * elemento Texto, em "todos os iguais"). São duas escolhas, em qualquer norma:
+ * trocar uma não muda a outra (R22b).
  */
 export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
   const fonte = nomeNaTela(valorEfetivo(modelo, "texto", "fonte")?.texto ?? "");
   const t = valorEfetivo(modelo, "texto", "tamanho")?.valor;
   const tamanho = t?.tipo === "medida" ? t.numero : undefined;
-  const propriedades = propriedadesDaFonteDoTrabalho(modelo);
   const linhaDaFonte: LinhaDaJanelinha = {
     rotulo: "Fonte",
     forma: "opcoes",
-    propriedades,
+    propriedades: ["fonte"],
     deExcecao: false,
     doTrabalho: true,
-    opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: escritaDaFonteDoTrabalho(modelo, f), todosEm: "texto" })),
+    opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: [["fonte", f]], todosEm: "texto" })),
   };
   const linhaDoTamanho: LinhaDaJanelinha = {
     rotulo: "Tamanho",
     forma: "opcoes",
-    propriedades,
+    propriedades: ["tamanho"],
     deExcecao: false,
     doTrabalho: true,
-    opcoes: TAMANHOS_DO_TRABALHO.map((n) => ({ rotulo: String(n), ativa: tamanho === n, escrita: escritaDoTamanhoDoTrabalho(modelo, `${n} pt`), todosEm: "texto" })),
+    opcoes: TAMANHOS_DO_TRABALHO.map((n) => ({ rotulo: String(n), ativa: tamanho === n, escrita: [["tamanho", `${n} pt`]], todosEm: "texto" })),
   };
-  // O tamanho que não tem botão (10,5 pt, 13,5 pt…) vale pelo "Personalizar…"; na APA, escreve o par com a fonte de agora.
+  // O tamanho que não tem botão (10,5 pt, 13,5 pt…) vale pelo "Personalizar…".
   return [
     linhaDaFonte,
     comPersonalizar(
@@ -581,46 +576,14 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
       [
         {
           rotulo: "Tamanho",
-          propriedade: propriedades[0],
+          propriedade: "tamanho",
           valor: valorEfetivo(modelo, "texto", "tamanho")?.texto ?? "",
           unidade: "pt",
-          escrever: (texto) => escritaDoTamanhoDoTrabalho(modelo, texto),
         },
       ],
       "10,5 pt, 13 pt",
     ),
   ];
-}
-
-/** O par "fonte e tamanho" que a norma escolhe junto (a APA), se o modelo tem. */
-function paresDaNorma(modelo: ModeloResolvido) {
-  const par = modelo.atalhos.get("texto")?.get("fonte e tamanho");
-  return { par, pares: par?.situacao.tipo === "escolha" ? par.situacao.opcoes : [] };
-}
-
-/** As propriedades que a fonte e o tamanho do trabalho escrevem: o par na APA, cada uma sozinha na ABNT. */
-export function propriedadesDaFonteDoTrabalho(modelo: ModeloResolvido): string[] {
-  return paresDaNorma(modelo).par ? ["fonte e tamanho"] : ["fonte", "tamanho"];
-}
-
-/**
- * O que escrever para trocar a fonte do trabalho. Na APA, a fonte leva o tamanho que a norma pede para ela
- * ("Calibri 11 pt"); na ABNT, só a fonte.
- */
-export function escritaDaFonteDoTrabalho(modelo: ModeloResolvido, fonte: string): Escrita {
-  const { par, pares } = paresDaNorma(modelo);
-  if (!par) return [["fonte", fonte]];
-  const t = valorEfetivo(modelo, "texto", "tamanho")?.valor;
-  const tamanho = t?.tipo === "medida" ? t.numero : undefined;
-  const daNorma = pares.find((x) => normalizar(x).startsWith(normalizar(fonte) + " "));
-  return [["fonte e tamanho", daNorma ?? `${fonte} ${String(tamanho ?? 12).replace(".", ",")} pt`]];
-}
-
-/** O que escrever para trocar o tamanho do trabalho ("12 pt"): na APA, o par com a fonte de agora. */
-export function escritaDoTamanhoDoTrabalho(modelo: ModeloResolvido, tamanho: string): Escrita {
-  const { par } = paresDaNorma(modelo);
-  const fonte = valorEfetivo(modelo, "texto", "fonte")?.texto ?? "";
-  return par ? [["fonte e tamanho", `${fonte} ${tamanho}`]] : [["tamanho", tamanho]];
 }
 
 /** As propriedades em que o bloco tem exceção, com o nome que a pessoa lê ("alinhamento", "página nova"). */
