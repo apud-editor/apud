@@ -11,6 +11,9 @@ import { valorEfetivo } from "./herdar";
 import type { ModeloResolvido, Recusada, ValoresPorElemento } from "./tipos";
 
 const PAR = "fonte e tamanho";
+const DO_PAR: readonly string[] = ["fonte", "tamanho"];
+/** De onde a APA tirava o par, até a revisão 37. */
+const ORIGEM_DO_PAR = "APA 7 (Student Paper Setup Guide)";
 
 /** O que um modelo (a cópia do trabalho ou um da pessoa) guarda e esta troca toca. */
 interface Guardado {
@@ -31,10 +34,11 @@ export function semEscolhaEmPar<T extends Guardado>(m: T): T {
       elemento,
       new Map(
         [...props].map(([nome, v]) => {
-          if (!v.atalho) return [nome, v];
-          const par = m.atalhos.get(elemento)?.get(v.atalho);
-          // O par da letra sem o registro: a pessoa aceitou só metade de uma mudança do modelo.
-          if (par ? par.situacao.tipo !== "escolha" : v.atalho !== PAR) return [nome, v];
+          const par = v.atalho ? m.atalhos.get(elemento)?.get(v.atalho) : undefined;
+          // O par da letra sem o registro: a pessoa aceitou só metade de uma mudança do modelo. Sem o nome do par: um modelo
+          // salvo de um trabalho que a tinha recusado, com o valor da APA fixo.
+          const daApaSemOPar = !v.atalho && elemento === "texto" && DO_PAR.includes(nome) && v.situacao.tipo === "confirmada" && v.origem === ORIGEM_DO_PAR;
+          if (par ? par.situacao.tipo !== "escolha" : v.atalho !== PAR && !daApaSemOPar) return [nome, v];
           soltos.add(`${elemento}/${nome}`);
           const { atalho: _atalho, ...solto } = v;
           return [nome, { ...solto, situacao: { tipo: "ajustavel" as const } }];
@@ -46,7 +50,13 @@ export function semEscolhaEmPar<T extends Guardado>(m: T): T {
   const atalhos: ValoresPorElemento = new Map(
     [...m.atalhos].map(([elemento, props]) => [elemento, new Map([...props].filter(([, v]) => v.situacao.tipo !== "escolha"))] as const).filter(([, props]) => props.size),
   );
-  const recusadas = m.recusadas?.map((r) => ("elemento" in r && r.situacao.tipo === "confirmada" && soltos.has(`${r.elemento}/${r.propriedade}`) ? { ...r, situacao: { tipo: "ajustavel" as const } } : r));
+  // Um bloco que segue o texto (a citação longa) mostrava a situação do par: a recusa vale com a de antes e com a de agora,
+  // porque não se sabe se o valor recusado vinha do texto. A que não servir sai na próxima mudança do modelo.
+  const recusadas = m.recusadas?.flatMap((r) => {
+    if (!("elemento" in r) || r.situacao.tipo !== "confirmada" || !DO_PAR.includes(r.propriedade)) return [r];
+    const solta = { ...r, situacao: { tipo: "ajustavel" as const } };
+    return soltos.has(`${r.elemento}/${r.propriedade}`) ? [solta] : [r, solta];
+  });
   return { ...m, valores, atalhos, ...(recusadas ? { recusadas } : {}) };
 }
 

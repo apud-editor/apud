@@ -141,4 +141,30 @@ describe("os outros caminhos do par", () => {
     expect([mudou?.perguntar, mudou?.jaRecusadas]).toEqual([[], 2]);
     expect(letraETamanho(trabalhoComModeloNovo(t, atualDe(t), []).trabalho)).toEqual(["Times New Roman", "12 pt"]);
   });
+
+  it("nem a de um bloco que passou a seguir o tamanho do texto (a citação longa)", () => {
+    // A turma tinha a citação longa em 10 pt e tirou a linha: ela passou a seguir o texto (11 pt), e a pessoa recusou.
+    const dados = JSON.parse(texto("letra-apa-da-turma-versao-56.apud"));
+    dados.ajustes = {};
+    dados.modelo.valores.citacaoLonga = { ...dados.modelo.valores.citacaoLonga, tamanho: { valor: "10 pt", origem: "A turma", de: "APA da turma" } };
+    dados.modelo.recusadas = [{ elemento: "citacaoLonga", propriedade: "tamanho", valor: "11 pt" }];
+    const t = abrir(JSON.stringify(dados));
+    const mudou = oQueMudouNoTrabalho(t, atualDe(t));
+    expect([mudou?.perguntar, mudou?.jaRecusadas]).toEqual([[], 1]);
+    // Depois de salvar e abrir, continua assim.
+    const deNovo = abrir(escreverArquivo(t));
+    expect(oQueMudouNoTrabalho(deNovo, atualDe(deNovo))?.perguntar).toEqual([]);
+  });
+
+  it("um modelo salvo de um trabalho que tinha recusado a letra guardava o valor da APA fixo e sem o par: também fica ajustável", () => {
+    const dados = JSON.parse(texto("apa-da-turma-versao-20.apudmodelo"));
+    const daApa = { origem: "APA 7 (Student Paper Setup Guide)", de: "APA" };
+    dados.modelo.valores.texto = { fonte: { valor: "Arial", ...daApa }, tamanho: { valor: "11 pt", origem: "Normas da turma" } };
+    dados.modelo.atalhos = {};
+    const lido = lerArquivoDeModelo(JSON.stringify(dados));
+    if (!lido.ok) throw new Error(lido.erro);
+    const doTexto = lido.modelo.diferencas.get("texto")!;
+    // O que a própria turma fixou continua fixo.
+    expect([doTexto.get("fonte")!.situacao.tipo, doTexto.get("tamanho")!.situacao.tipo]).toEqual(["ajustavel", "confirmada"]);
+  });
 });
