@@ -5,6 +5,7 @@
   <w:body>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="0" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -21,6 +22,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="2741" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -37,6 +39,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="2741" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -57,6 +60,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="5482" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -80,6 +84,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="0" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -96,6 +101,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="4586" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -116,6 +122,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="828" w:line="240" w:lineRule="auto"/>
         <w:ind w:left="4536" w:firstLine="0"/>
         <w:jc w:val="both"/>
@@ -126,6 +133,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="414" w:line="240" w:lineRule="auto"/>
         <w:ind w:left="4536" w:firstLine="0"/>
         <w:jc w:val="both"/>
@@ -136,6 +144,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="4586" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -160,6 +169,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Epigrafe"/>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="0"/>
         <w:ind w:left="4535" w:firstLine="0"/>
         <w:sectPr>
@@ -178,6 +188,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="0"/>
       </w:pPr>
       <w:r>
@@ -185,12 +196,16 @@
       </w:r>
     </w:p>
     <w:p>
+      <w:pPr>
+        <w:suppressAutoHyphens/>
+      </w:pPr>
       <w:r>
         <w:t xml:space="preserve">À professora orientadora, pela escuta atenta e pelas leituras do texto.</w:t>
       </w:r>
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
@@ -206,6 +221,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Epigrafe"/>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="0"/>
         <w:ind w:left="4535" w:firstLine="0"/>
       </w:pPr>
@@ -216,6 +232,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Epigrafe"/>
+        <w:suppressAutoHyphens/>
         <w:ind w:left="4535" w:firstLine="0"/>
         <w:jc w:val="right"/>
         <w:sectPr>
@@ -284,6 +301,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:suppressAutoHyphens/>
         <w:spacing w:after="414" w:before="0"/>
         <w:ind w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -347,6 +365,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:suppressAutoHyphens/>
         <w:spacing w:before="0"/>
       </w:pPr>
       <w:r>
@@ -2434,6 +2453,7 @@
         <w:ilvl w:val="0"/>
         <w:numId w:val="3"/>
       </w:numPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="414" w:before="414"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2459,6 +2479,7 @@
         <w:ilvl w:val="1"/>
         <w:numId w:val="3"/>
       </w:numPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="414" w:before="414"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2482,6 +2503,7 @@
         <w:ilvl w:val="2"/>
         <w:numId w:val="3"/>
       </w:numPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="414" w:before="414"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2506,6 +2528,7 @@
         <w:ilvl w:val="3"/>
         <w:numId w:val="3"/>
       </w:numPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="414" w:before="414"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2528,6 +2551,7 @@
         <w:ilvl w:val="4"/>
         <w:numId w:val="3"/>
       </w:numPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="414" w:before="414"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2550,6 +2574,7 @@
         <w:ilvl w:val="0"/>
         <w:numId w:val="0"/>
       </w:numPr>
+      <w:suppressAutoHyphens/>
       <w:jc w:val="center"/>
       <w:outlineLvl w:val="0"/>
     </w:pPr>
@@ -2559,6 +2584,7 @@
     <w:basedOn w:val="TituloSemNumero"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:outlineLvl w:val="9"/>
     </w:pPr>
   </w:style>
@@ -2607,6 +2633,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:ind w:firstLine="0"/>
       <w:jc w:val="both"/>
     </w:pPr>
@@ -2636,6 +2663,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2651,6 +2679,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2664,6 +2693,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2678,6 +2708,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2688,6 +2719,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2703,6 +2735,7 @@
     <w:next w:val="Normal"/>
     <w:qFormat/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2714,6 +2747,7 @@
     <w:next w:val="Normal"/>
     <w:qFormat/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2724,6 +2758,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
       <w:ind w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2738,6 +2773,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="TextoDaTabela"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2748,6 +2784,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
       <w:ind w:firstLine="0"/>
     </w:pPr>
@@ -2757,6 +2794,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2767,6 +2805,7 @@
     <w:basedOn w:val="Normal"/>
     <w:next w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2776,6 +2815,7 @@
     <w:name w:val="header"/>
     <w:basedOn w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
       <w:ind w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -2785,6 +2825,7 @@
     <w:name w:val="footer"/>
     <w:basedOn w:val="Normal"/>
     <w:pPr>
+      <w:suppressAutoHyphens/>
       <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
       <w:ind w:firstLine="0"/>
       <w:jc w:val="left"/>
@@ -3158,7 +3199,8 @@
 <w:settings xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 w15 wp14">
   <w:displayBackgroundShape/>
   <w:defaultTabStop w:val="720"/>
-  <w:autoHyphenation w:val="false"/>
+  <w:autoHyphenation/>
+  <w:doNotHyphenateCaps/>
   <w:evenAndOddHeaders w:val="false"/>
   <w:compat>
     <w:compatSetting w:val="15" w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word"/>

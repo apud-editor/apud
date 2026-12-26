@@ -1028,7 +1028,7 @@ describe("formato do arquivo .apud", () => {
     expect(comPartes((a) => (a.documento.blocos[1].id = "com espaço")).ok).toBe(false);
     expect(comPartes((a) => a.documento.blocos.push({ tipo: "tabela", id: "il-1", linhas: [[[]]], cabecalho: 0, titulo: [], fonte: [] }))).toEqual({
       ok: false,
-      erro: "o bloco 7 do texto usa o mesmo código de outra figura ou tabela (il-1)",
+      erro: "o bloco 7 do texto usa o mesmo código de outra figura, tabela ou seção (il-1)",
     });
     expect(comPartes((a) => (a.documento.blocos[2].excecoes = { alinhamento: "centralizado" })).ok).toBe(false);
     expect(comPartes((a) => (a.documento.blocos[3].termos = [{ termo: [{ citacao: {} }], definicao: [] }])).ok).toBe(false);

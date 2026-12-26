@@ -170,6 +170,7 @@ import {
   paginasDasNotas,
   type PaginasDasNotas,
 } from "./notas";
+import { estilosComHifenizacao, hifenizarOsParagrafos } from "./hifenizacao";
 import { depoisDeMontar } from "./pos";
 import { elementoNoWord, rotuloDeSecao, type ContextoDaAbertura } from "./abertura";
 import {
@@ -987,17 +988,24 @@ function montar(
     propriedades: Parameters<typeof secoesParaWord>[3],
   ): Document {
     const titulo = tituloDasPropriedades(doc, opcoes.titulo);
+    const estilos = estilosDoWord(forma, doc.dados.idioma, {
+      glossario: doTexto.some((b) => b.tipo === "glossario"),
+      indice: !!termos,
+    });
+    // R23: com a hifenização, só o texto justificado se parte.
+    if (forma.texto.hifenizacao) {
+      const doModelo = estilos.paragraphStyles!;
+      hifenizarOsParagrafos(finais.flatMap((s) => s.paragrafos.flatMap((p) => (ehBlocoPronto(p) ? [] : [p]))), doModelo);
+      Object.assign(estilos, { paragraphStyles: estilosComHifenizacao(doModelo) });
+    }
     const documento = new Document({
       ...(titulo ? { title: titulo } : {}),
       // W29: a propriedade "Autores" do arquivo diz os autores do trabalho (o Word junta vários com "; "), menos na
       // versão sem identificação (R18a).
       creator: autoresDoArquivo(dadosParaAsPropriedades(doc).autores),
-      styles: estilosDoWord(forma, doc.dados.idioma, {
-        glossario: doTexto.some((b) => b.tipo === "glossario"),
-        indice: !!termos,
-      }),
+      styles: estilos,
       numbering: { config: numeracoes },
-      hyphenation: { autoHyphenation: forma.texto.hifenizacao },
+      hyphenation: { autoHyphenation: forma.texto.hifenizacao, ...(forma.texto.hifenizacao ? { doNotHyphenateCaps: true } : {}) },
       ...(como.final ? { pageNumbers: NUMEROS_DAS_PAGINAS } : {}),
       // Em frente e verso, o cabeçalho das páginas pares (o verso) é outro.
       evenAndOddHeaderAndFooters: !!forma.pagina.numeracao.lugarNoVerso,

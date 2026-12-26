@@ -57,22 +57,24 @@ describe("a estrutura do Word (os estilos em português, as listas, a tabela, a 
     expect(aberto.trazido.conferencia.sugestoes.filter((s) => s.tipo === "tituloDoTrabalho")).toMatchObject([{ bloco: 0, texto: "Um trabalho de teste" }]);
   });
 
-  it("o itálico, o negrito, o estilo de caractere “Forte”, o sobrescrito e o subscrito (que vira texto comum), e a nota de rodapé no lugar dela", async () => {
+  it("o itálico, o negrito, o estilo de caractere “Forte”, o sobrescrito e o subscrito (R23), e a nota de rodapé no lugar dela", async () => {
     const t = await trazer("estrutura.docx");
     const p = t.blocos[2];
     if (p.tipo !== "paragrafo") throw new Error("esperava um parágrafo");
-    expect(p.trechos.slice(0, 7)).toEqual([
+    expect(p.trechos.slice(0, 10)).toEqual([
       { texto: "Texto com " },
       { texto: "itálico", marcas: ["italico"] },
       { texto: ", " },
       { texto: "negrito", marcas: ["negrito"] },
       { texto: ", " },
       { texto: "forte", marcas: ["negrito"] },
-      { texto: ", H2O e x" },
+      { texto: ", H" },
+      { texto: "2", marcas: ["subscrito"] },
+      { texto: "O e x" },
+      { texto: "2", marcas: ["sobrescrito"] },
     ]);
-    expect(p.trechos[7]).toEqual({ texto: "2", marcas: ["sobrescrito"] });
-    expect(p.trechos[9]).toEqual({ nota: { trechos: [{ texto: "Uma nota de rodapé com " }, { texto: "itálico", marcas: ["italico"] }, { texto: "." }] } });
-    expect(linha(t.conferencia.simples, "Subscrito (ficou como texto comum)")).toEqual([{ detalhe: "2", perto: "Texto com itálico, negrito, forte, H2O e x2." }]);
+    expect(p.trechos[11]).toEqual({ nota: { trechos: [{ texto: "Uma nota de rodapé com " }, { texto: "itálico", marcas: ["italico"] }, { texto: "." }] } });
+    expect(t.conferencia.simples.filter((l) => l.rotulo.includes("ubscrito"))).toEqual([]);
   });
 
   it("a lista numerada com a lista de dentro (a. e b.) e a lista com marcadores, separadas", async () => {

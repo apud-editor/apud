@@ -516,7 +516,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
 
   // Texto
   l(
-    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""}, top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: ${forma.texto.hifenizacao}, overhang: false)`,
+    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""}, top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)`,
   );
   const recuo = medidaTypst(forma.texto.recuo);
   l(`#set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo}, all: true))`);
@@ -665,6 +665,13 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   const marcar = (i: number) => {
     if (opcoes.marcarBlocos) l(`#metadata(${i}) <${MARCA_DO_BLOCO}>`);
   };
+  // R23: com a hifenização, só o texto justificado se parte (`auto` é isto no Typst). Ela começa aqui, depois da
+  // Abertura; os títulos, as figuras, as tabelas e a epígrafe voltam a ficar inteiros (`semPartir`), e o resumo e as
+  // notas de rodapé, que saem fora daqui, a ligam por conta própria.
+  if (forma.texto.hifenizacao) {
+    l(`#set text(hyphenate: auto)`);
+    l(`#show heading: set text(hyphenate: false)`);
+  }
   // As notas de fim (14d-2): no fim de cada capítulo, antes do título seguinte de nível 1 (e antes da lista do
   // capítulo, ou do que vem depois do texto); no fim do trabalho, antes da lista de referências (ou do primeiro
   // elemento depois do texto). As que vêm depois (num apêndice) saem no fim.
@@ -1633,6 +1640,7 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = fa
     resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
     rotuloDeSecao(rotulo, m),
     `#{`,
+    m.forma.texto.hifenizacao ? `  set text(hyphenate: auto)` : "",
     idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",
     `  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(f.recuo)}, all: true))`,
     `  [${trechosParaTypst(resumo.trechos, e)}]`,
@@ -2196,7 +2204,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "paginaEmBranco":
       return paginaEmBrancoParaTypst(b, m);
     case "epigrafe":
-      return epigrafeNoTextoParaTypst(b, m, e);
+      return semPartir(epigrafeNoTextoParaTypst(b, m, e), m);
     case "espaco":
       return espacoParaTypst(b, m);
     case "referencias":
@@ -2206,9 +2214,9 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "citacaoLonga":
       return b.paragrafos.some(temConteudo) ? citacaoLongaParaTypst(b, m, e) : "";
     case "figura":
-      return nasDuasColunas(b, figuraParaTypst(b, m, e), m);
+      return nasDuasColunas(b, semPartir(figuraParaTypst(b, m, e), m), m);
     case "tabela":
-      return nasDuasColunas(b, tabelaParaTypst(b, m, e), m);
+      return nasDuasColunas(b, semPartir(tabelaParaTypst(b, m, e), m), m);
     case "apendice":
     case "anexo":
       return parteParaTypst(b, m, e);
@@ -2682,6 +2690,9 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[`, partes(`grade(${larguras})`, !continuidade), `]`, `})`, ""].join("\n");
 }
 
+/** R23: o bloco que fica com as palavras inteiras, com a hifenização do trabalho ligada. */
+const semPartir = (corpo: string, m: Medidas): string => (corpo && m.forma.texto.hifenizacao ? `#[\n#set text(hyphenate: false)\n${corpo}\n]\n` : corpo);
+
 /** O ponto que fecha um título na mesma linha (APA), se a pessoa não pôs pontuação. */
 function finalDoTitulo(trechos: Trecho[], m: Medidas): string {
   return escaparTexto(finalQueFalta(trechos, m.finalNaMesmaLinha));
@@ -2698,7 +2709,9 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e:
   const ex = titulo.excecoes;
   const nivel: FormaDoNivel = m.forma.titulos.doNivel(titulo.nivel, ex);
   const proprio = ex && (ex.destaque !== undefined || ex["maiúsculas sozinho"] !== undefined);
-  const destacado = proprio ? `#${destaqueDoTituloTypst(nivel.destaque, `[${doTitulo}]`, nivel.maiusculas)}` : `#destaque-do-titulo(${titulo.nivel}, [${doTitulo}])`;
+  const destaque = proprio ? `#${destaqueDoTituloTypst(nivel.destaque, `[${doTitulo}]`, nivel.maiusculas)}` : `#destaque-do-titulo(${titulo.nivel}, [${doTitulo}])`;
+  // R23: um título não se parte, mesmo quando corre num parágrafo que se parte.
+  const destacado = m.forma.texto.hifenizacao ? `#text(hyphenate: false)[${destaque}]` : destaque;
   // R6k-3: o parágrafo leva a forma dele (o "só este" e o Parágrafo mudado em "Iguais"), como no Word; até a R6k-3,
   // só o texto dele chegava aqui.
   const forma = formaDoParagrafo(m.modelo, "paragrafo", paragrafo.excecoes);
