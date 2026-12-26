@@ -12,8 +12,7 @@
 
 :where(html:not([data-movimento="reduzido"])) :is(.ap-botao, .ap-botao-de-icone, .md-selo):active:not(:disabled),
 /* Arrastando (Trabalhos), o botão continua apertado, e o cartão não fica encolhido. */
-:where(html:not([data-movimento="reduzido"])) body:not(.arrastando-trabalho) .tt-cartao:has(> .tt-item:active),
-:where(html:not([data-movimento="reduzido"])) body:not(.arrastando-trabalho) .tt-pasta:has(> .tt-pasta__abrir:active) {
+:where(html:not([data-movimento="reduzido"])) body:not(.arrastando-trabalho) .tt-cartao:has(> .tt-item:active) {
   scale: 0.98;
   transition:
     scale 0.1s var(--curva),

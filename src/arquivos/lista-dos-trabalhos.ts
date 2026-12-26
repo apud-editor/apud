@@ -8,6 +8,7 @@
 //
 // O que fica guardado vale enquanto o Apud está aberto. Abrir um trabalho lê o arquivo de novo, sempre.
 
+import { elementosDaAbertura } from "../forma/abertura";
 import { armazenamento, type ArquivoListado, type Armazenamento } from "./armazenamento";
 import { lerArquivo, lerArquivoSemDerrubar, type Leitura, type Trabalho } from "./formato";
 
@@ -24,6 +25,8 @@ export interface ResumoDoTrabalho {
   /** O tipo do trabalho e se as obras estão travadas: a lista da tela Trabalhos os mostra (R6f). */
   tipo: Trabalho["documento"]["dados"]["tipo"];
   obrasTravadas: boolean;
+  /** A primeira folha é uma capa montada pelo programa: a miniatura sobe mais (R21). Um PDF pronto no lugar dela não conta. */
+  capa: boolean;
   /** O idioma do trabalho: a referência da Biblioteca segue a norma do trabalho mexido por último (R15g). */
   idioma?: string;
 }
@@ -38,7 +41,9 @@ export interface LinhaDoPainel {
 
 /** O resumo de um trabalho lido. */
 export function resumoDoTrabalho(t: Trabalho): ResumoDoTrabalho {
+  const primeiro = elementosDaAbertura(t.documento, t.modelo)[0];
   return {
+    capa: primeiro?.tipo === "capa" && !primeiro.pdf,
     nome: t.nome,
     modelo: t.modelo,
     ajustes: t.ajustes,

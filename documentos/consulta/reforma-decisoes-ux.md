@@ -202,6 +202,8 @@ Onde duas partes discordam, vale a mais nova. As trocas, para ninguém ler a dec
 ### 3.5 Começar e organizar (R3e)
 
 **A tela Trabalhos**
+**Nota (R21, 26/12/2026):** as pastas saíram do alto e viraram uma coluna à esquerda; "Trabalhos › pasta" deu lugar ao nome da pasta no cabeçalho; na primeira vez, cinco tipos desenhados no lugar de "Nenhum trabalho"; o trabalho novo nasce na pasta marcada (e fora das pastas em "Todos" ou com a busca escrita). A ficha (`sistema-de-design.md`, "A tela Trabalhos") diz como é.
+
 - **As pastas ficam no alto e os trabalhos embaixo, em cartões com a prévia da primeira página,** como o Google Docs mostra os documentos recentes (Francisco, 14/12/2026; ele mandou a imagem). Troca: a escolha 24 de 13/12, que punha os recentes no alto e as pastas embaixo. A tela mostra todos os trabalhos, de todas as pastas, e um botão troca as prévias por uma lista em linhas.
 - **Um botão de ordenar** (Francisco): última edição (o padrão), aberto por último e nome (A a Z). A data mostrada acompanha a ordem escolhida; abrir um trabalho sem mexer nele não muda a última edição (Claude). O Apud lembra a escolha entre prévias e lista, e a ordem.
 - **"Selecionar" funciona nas prévias e na lista** (Francisco). Vale também Ctrl+clique e Shift+clique. A barra azul toma o lugar da barra de busca, com "Selecionar todos", "Mover para", "Apagar" e "Cancelar". Com vários selecionados, arrastar um leva todos (Claude; escolha 21). **Nota (R4c, 15/12/2026):** a barra azul no lugar da busca saiu; as ações viraram **um cartão flutuante no pé da tela**, como na coluna Referências (R4b-3 e R4b-4). Ver `documentos/consulta/reforma-decisoes-visual.md`.

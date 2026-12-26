@@ -2,7 +2,7 @@
 // para ler, e o `Menu` como lista. ↓ abre; as setas andam; Enter escolhe; Esc fecha e o foco fica no campo. Enter com a
 // lista fechada é de quem usa (no Novo trabalho, cria).
 
-import { useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { CampoComLista } from "../../pecas/Campo";
 import { Menu, type ItemDoMenu } from "../../pecas/Menu";
 
@@ -17,7 +17,12 @@ interface Props {
   aoConfirmar?: () => void;
   /** Só para os testes e a galeria: a lista já aberta. */
   abertaDeInicio?: boolean;
+  /** A lista abre logo depois de a janela aparecer (R21). Não de imediato: a janela, ao abrir, fecha o que flutua. */
+  abrirDeInicio?: boolean;
 }
+
+/** O quanto a janela leva para entrar, com folga. */
+const ESPERA_DA_JANELA = 300;
 
 /** O nome que não coube no campo (termina em "…") aparece inteiro na dica; o que coube não tem dica (R20a). */
 function dicaDoCortado(campo: HTMLInputElement, valor: string) {
@@ -25,8 +30,17 @@ function dicaDoCortado(campo: HTMLInputElement, valor: string) {
   else delete campo.dataset.dica;
 }
 
-export function SeletorComLista({ id, rotulo, valor, itens, aoConfirmar, abertaDeInicio }: Props) {
+export function SeletorComLista({ id, rotulo, valor, itens, aoConfirmar, abertaDeInicio, abrirDeInicio }: Props) {
   const [aberta, setAberta] = useState(!!abertaDeInicio);
+  useEffect(() => {
+    if (!abrirDeInicio) return;
+    // Depois do movimento de entrada da janela, para a lista medir o lugar certo.
+    const t = window.setTimeout(() => {
+      document.getElementById(id)?.focus();
+      setAberta(true);
+    }, ESPERA_DA_JANELA);
+    return () => window.clearTimeout(t);
+  }, [abrirDeInicio, id]);
   const lista = (idDaLista: string, ancora: RefObject<HTMLElement | null>): ReactNode => <Menu papel="lista" rotulo={rotulo} id={idDaLista} ancora={ancora} aoFechar={() => setAberta(false)} itens={itens} />;
   return (
     <CampoComLista

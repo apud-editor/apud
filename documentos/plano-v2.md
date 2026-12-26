@@ -1334,6 +1334,12 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | --- | --- | --- | --- |
         | R20a, a escrita em silêncio: **feita em 25/12/2026** (`documentos/estado/R20a.md`) | A moldura, a alça e o ⚙ somem ao escrever; o tipo e a contagem só com "Ver elementos"; a dica da linha vazia pelo lugar; o "@" fica na linha; citação e remissão sem contorno; a Estrutura marca o clicado; a Prévia abre na folha do cursor; o Modelo na linha toda. Nenhum formato muda | Sonnet | |
         | R20b, o zoom do texto: **feita em 25/12/2026** (`documentos/estado/R20b.md`) | O texto e a Abertura de 80 a 150%, pelo rodapé, pelo menu Exibir, pelo teclado, com o Ctrl e a roda e com a pinça; o que é do programa não cresce. O tamanho é da pessoa, e não do trabalho. Nenhum formato muda. Com ela, a etapa 20 está feita | Opus | R20a |
+
+      - **Etapa 21, a tela inicial (25/12/2026).** Desenho decidido pelo Francisco; o prompt está no Projeto.
+
+        | Parte | O que leva | Modelo | Depende |
+        | --- | --- | --- | --- |
+        | R21, a tela Trabalhos: **feita em 26/12/2026** (`documentos/estado/R21.md`) | As pastas numa coluna à esquerda, o cabeçalho de uma linha, cartões menores, a miniatura na lista, a busca em todas as pastas, a primeira vez e onde nasce o trabalho novo. Nenhum formato muda | Sonnet | |
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

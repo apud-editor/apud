@@ -150,6 +150,6 @@ describe("o que é só de estilo (o resto se confere no Chrome)", () => {
     expect(css("trabalhos")).toMatch(/\.tt-cartao\[data-escolhido\] \{[^}]*background: var\(--marcado\)/);
   });
   it("29: o nome da pasta leva a dica com o nome inteiro", () => {
-    expect(readFileSync("src/telas/trabalhos/TelaTrabalhos.tsx", "utf-8")).toContain('className="tt-pasta__nome" data-dica={p}');
+    expect(readFileSync("src/telas/trabalhos/ColunaDosTrabalhos.tsx", "utf-8")).toContain('className="tt-lugar__nome tt-pasta__nome" data-dica={p}');
   });
 });

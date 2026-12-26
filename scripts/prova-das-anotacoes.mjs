@@ -359,6 +359,30 @@ async function prova() {
   conferir("o de fora, inteiro, está nas cópias de segurança", readFileSync(join(raiz, "Arquivos do Apud", "Cópias de segurança", `${NOME} (mudado por fora).apud`), "utf8") === deFora, doTrabalho.join(", "));
   // (A outra cópia dele, "(versão 55)", é a de sempre: o exemplo é de uma versão antiga, e ela se guarda antes da conversão.)
   conferir("e só uma vez", doTrabalho.filter((n) => n.startsWith(`${NOME} (mudado por fora`)).length === 1, doTrabalho.join(", "));
+
+  // R21: a tela inicial no programa montado. A miniatura aparece, e arrastar para a pasta da coluna move o arquivo no disco.
+  passo("A tela inicial");
+  await clicar("Voltar para o início");
+  await ate("a miniatura do trabalho", () => pagina(`!!document.querySelector(".tt-cartao__previa img, .tt-cartao__previa canvas")`), 90_000);
+  conferir("a miniatura aparece", true);
+  await clicar("Nova pasta");
+  await ate("a janela da pasta", () => pagina(`!!document.querySelector("[role=dialog] input")`));
+  await pagina.mandar("Input.insertText", { text: "Faculdade" });
+  await clicar("Criar a pasta", "[role=dialog]");
+  await ate("a pasta na coluna", () => pagina(`!!document.querySelector('.tt-pasta[data-destino="Faculdade"]')`));
+  const meio = (seletor) =>
+    pagina(`(() => { const r = document.querySelector(${JSON.stringify(seletor)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+  const mouse = (type, [x, y], buttons = 1) => pagina.mandar("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons, clickCount: type === "mouseMoved" ? 0 : 1 });
+  const de = await meio(".tt-cartao__previa");
+  const para = await meio('.tt-pasta[data-destino="Faculdade"]');
+  await mouse("mouseMoved", de, 0);
+  await mouse("mousePressed", de);
+  for (let i = 1; i <= 10; i++) await mouse("mouseMoved", [de[0] + ((para[0] - de[0]) * i) / 10, de[1] + ((para[1] - de[1]) * i) / 10]);
+  await espera(200);
+  await foto("8-arrastando-para-a-pasta");
+  await mouse("mouseReleased", para, 0);
+  await noDiscoAte("o trabalho foi para a pasta, no disco", () => existsSync(join(raiz, "Faculdade", `${NOME}.apud`)) && !existsSync(trabalho));
+  await foto("9-a-tela-inicial");
   await fechar();
 }
 

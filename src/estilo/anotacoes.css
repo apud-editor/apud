@@ -11,7 +11,7 @@
   min-height: 0;
   padding: 0;
 }
-.tt-conteudo[data-encostada] > .tt-conteudo__miolo > :is(.an-tela, .an-primeira, .ob-tela) {
+.tt-conteudo[data-encostada] > .tt-conteudo__miolo > :is(.an-tela, .an-primeira, .ob-tela, .tt-inicio) {
   flex: 1;
   min-height: 0;
 }

@@ -38,6 +38,8 @@ interface Props {
   aoMudarModelo: (m: ModeloResolvido) => void;
   /** Sem isto, o campo do tipo não aparece (a janela Importar não pergunta o tipo). */
   comTipo?: boolean;
+  /** A lista de tipos abre junto com a janela (R21, "Outros tipos"). */
+  escolherTipo?: boolean;
   /** O erro do título (aparece depois da primeira tentativa de criar). */
   erroDoTitulo?: string;
   /** Enter num campo de texto cria; a janela cuida disso no `onSubmit` do formulário que envolve os campos. */
@@ -69,7 +71,7 @@ function Linha({ rotulo, para, children }: { rotulo: string; para: string; child
   );
 }
 
-export function CamposDoComeco({ respostas, aoMudar, modelo, aoMudarModelo, comTipo, erroDoTitulo, aoConfirmar, armazem }: Props) {
+export function CamposDoComeco({ respostas, aoMudar, modelo, aoMudarModelo, comTipo, escolherTipo, erroDoTitulo, aoConfirmar, armazem }: Props) {
   const modelos = useModelos();
   // Os do Apud vêm no programa: aparecem já, antes de a pasta dos modelos ser lida.
   const doApud = modelos?.doApud ?? modelosDoApud();
@@ -113,6 +115,7 @@ export function CamposDoComeco({ respostas, aoMudar, modelo, aoMudarModelo, comT
           <SeletorComLista
             id="cm-tipo"
             rotulo="Tipo do trabalho"
+            abrirDeInicio={escolherTipo}
             valor={nomeDoTipoNoComeco(respostas.tipo)}
             aoConfirmar={aoConfirmar}
             itens={TIPOS_DE_TRABALHO_DESCRITOS.map<ItemDoMenu>((t) => ({

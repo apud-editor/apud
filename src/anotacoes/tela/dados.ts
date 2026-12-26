@@ -42,7 +42,7 @@ export const donoDoTrabalho = (t: LinhaDoPainel): DonoDaPagina | null => (t.trab
 /** A lista da pasta com o trabalho aberto como ele está na tela. `lidoComo`: o arquivo dele quando a pasta foi lida. */
 function comOAberto(linhas: readonly LinhaDoPainel[], { arquivo, nome, criadoEm, referencias, modelo, ajustes }: TrabalhoAberto, lidoComo: string | null): LinhaDoPainel[] {
   const dele = linhas.find((l) => l.arquivo === arquivo) ?? linhas.find((l) => l.arquivo === lidoComo && l.trabalho?.criadoEm === criadoEm);
-  const resumo = dele?.trabalho ?? { modificadoEm: criadoEm, tipo: "artigo" as const, obrasTravadas: false };
+  const resumo = dele?.trabalho ?? { modificadoEm: criadoEm, tipo: "artigo" as const, obrasTravadas: false, capa: false };
   // Nenhum foi usado depois dele.
   const linha: LinhaDoPainel = { modificado: Infinity, arquivo, trabalho: { ...resumo, nome, criadoEm, referencias: [...referencias], modelo, ajustes } };
   return dele ? linhas.map((l) => (l === dele ? linha : l)) : [linha, ...linhas];
