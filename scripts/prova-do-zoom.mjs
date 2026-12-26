@@ -69,8 +69,13 @@ async function abrir(naTelaInicial = async () => {}) {
   porPixel = await pagina("devicePixelRatio");
   await espera(500);
   await naTelaInicial();
+  console.log("   a janela:", await pagina(`JSON.stringify({ largura: innerWidth, altura: innerHeight, porPixel: devicePixelRatio, naFrente: document.hasFocus() })`), "canto", JSON.stringify(canto));
+  await pagina(`(() => { window.cliques = []; for (const t of ["pointerdown", "mousedown", "mouseup", "click", "touchstart"]) document.addEventListener(t, (e) => cliques.push(t + " " + Math.round(e.clientX) + "," + Math.round(e.clientY) + " em " + e.target.tagName + "." + e.target.className), { capture: true, passive: true }); })()`);
   await clicarEm(`[...document.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent).trim().startsWith(${JSON.stringify(NOME)}))`);
-  await ate("o texto do trabalho", () => pagina(`!!document.querySelector(".folha .ProseMirror.texto p")`));
+  await ate("o texto do trabalho", () => pagina(`!!document.querySelector(".folha .ProseMirror.texto p")`)).catch(async (e) => {
+    console.log("   o clique que chegou:", await pagina(`JSON.stringify(cliques)`), await pedir("onde"));
+    throw e;
+  });
   await espera(1500);
 }
 /** Pelo X da janela, como a pessoa: fechar espera o que falta gravar. */
@@ -157,6 +162,7 @@ async function prova() {
     ]) {
       await fazer();
       await espera(500);
+      console.log("  ", await pedir("onde"));
       const agora = await daTela();
       conferir(oQue, agora === antes, agora === antes ? "" : `${antes} → ${agora}`);
     }
@@ -358,6 +364,7 @@ try {
 } catch (e) {
   console.error("\n✗ A prova parou:", e);
   await foto("onde-parou").catch(() => {});
+  for (const l of (await pedir("miniatura").catch(String)).match(/.{1,3000}/g) ?? []) console.log("MINIATURA", l);
   console.error(await pagina?.(`document.body.innerText.slice(0, 3000)`).catch(String));
 } finally {
   programa?.acabar();

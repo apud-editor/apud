@@ -38,6 +38,21 @@ public static class Maos {
     ShowWindow(h, 3); SetForegroundWindow(h); Thread.Sleep(600);
     var p = new Ponto(); ClientToScreen(h, ref p); return new[] { p.X, p.Y };
   }
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Ponto p);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint qual);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool GetCursorPos(ref Ponto p);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, ref uint processo);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder t, int n);
+  static string Nome(IntPtr h) {
+    var t = new System.Text.StringBuilder(200); GetWindowText(h, t, 200); uint p = 0; GetWindowThreadProcessId(h, ref p);
+    return h == IntPtr.Zero ? "nenhuma" : t + " (" + System.Diagnostics.Process.GetProcessById((int)p).ProcessName + ")";
+  }
+  /// Onde o mouse está, a janela debaixo dele e a que tem o teclado: para o registro, quando algo não chega ao programa.
+  public static string OndeEstou() {
+    var p = new Ponto(); GetCursorPos(ref p);
+    return "o mouse em " + p.X + "," + p.Y + ", sobre " + Nome(GetAncestor(WindowFromPoint(p), 2)) + "; o teclado em " + Nome(GetForegroundWindow());
+  }
   public static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(40); SetCursorPos(x, y); Thread.Sleep(40); }
   public static void Clicar(int x, int y) { Levar(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(20); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
   static void Tecla(int codigo, bool aperta) { keybd_event((byte)codigo, 0, aperta ? 0u : 2u, UIntPtr.Zero); Thread.Sleep(30); }
@@ -133,6 +148,14 @@ function Fazer($o) {
   switch ($o.ordem) {
     "documentos" { return [Environment]::GetFolderPath("MyDocuments") }
     "janela" { return [Maos]::Janela((Get-Process -Id $o.processo).MainWindowHandle) }
+    "onde" { return [Maos]::OndeEstou() }
+    "miniatura" {
+      # A tela pequena, em texto, para o registro.
+      $a = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+      $b = [Drawing.Bitmap]::new($a.Width, $a.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($a.Location, [Drawing.Point]::Empty, $a.Size); $g.Dispose()
+      $p = [Drawing.Bitmap]::new($b, 800, [int](800 * $a.Height / $a.Width)); $m = [IO.MemoryStream]::new(); $p.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+      return [Convert]::ToBase64String($m.ToArray())
+    }
     "clicar" { [Maos]::Clicar($o.x, $o.y); return $true }
     "teclar" { [Maos]::Teclar([int[]]$o.codigos); return $true }
     "roda" { [Maos]::Roda($o.x, $o.y, $o.passos, $o.ctrl); return $true }
