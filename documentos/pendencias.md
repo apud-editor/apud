@@ -660,8 +660,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 87. **O pop-up "Anotar lendo" em dois monitores** (R15e, R15h e R15i; `documentos/estado/R15i.md`). O resto passou no Windows do GitHub e está nas resolvidas. Só se você tiver um segundo monitor:
     1. Arrastar o pop-up para o outro monitor, da mesma escala e de outra: ele cresce para dentro, sem salto, e o clique bem ao lado dele chega ao programa de baixo?
     2. Num computador com placa de vídeo, crescer e encolher é suave?
-88. **O zoom do texto (R20b)** (`documentos/estado/R20b.md`). O Ctrl com a roda, os atalhos e o tamanho que continua ao abrir de novo passam no Windows do GitHub. Falta o que pede os dedos:
+88. **O zoom do texto (R20b)** (`documentos/estado/R20b.md`). O Ctrl com a roda, os atalhos, a pinça do touchpad, o que não pode crescer e o tamanho que continua ao abrir de novo passam no Windows do GitHub; a pinça na tela de toque o Francisco já viu funcionar (26/12/2026). Falta sentir com os dedos:
     1. No touchpad, abrir e fechar a pinça sobre o texto: ele acompanha os dedos sem engasgar, e a frase que você olhava continua ali?
     2. A 125%, digitar "@" e clicar numa citação: o menu abre junto da palavra, no tamanho de sempre?
-    3. Fazer a pinça sobre a barra e sobre a Prévia: nada cresce?
-    4. Se houver um computador com tela de toque por perto, repetir o 1 com os dedos na tela.

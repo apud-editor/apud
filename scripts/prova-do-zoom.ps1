@@ -1,6 +1,7 @@
 # As mãos da prova do zoom do texto (R20b), no Windows: quem a conduz é scripts/prova-do-zoom.mjs.
 # Mexe no mouse, na roda e no teclado de verdade, e põe dedos de mentira na tela pelo próprio Windows (InjectTouchInput): para o
-# programa, eles são uma tela de toque.
+# programa, eles são uma tela de toque. O touchpad também é do Windows (CreateSyntheticPointerDevice2, só no Windows 11 e no Server
+# 2025): a pinça passa por tudo o que passaria a dos dedos, inclusive pelo que o WebView2 deixa ou não chegar ao programa.
 # Lê uma ordem por linha, em JSON, e responde com uma linha. Pede o PowerShell 7 (pwsh).
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -36,6 +37,21 @@ public static class Maos {
   public static int[] Janela(IntPtr h) {
     ShowWindow(h, 3); SetForegroundWindow(h); Thread.Sleep(600);
     var p = new Ponto(); ClientToScreen(h, ref p); return new[] { p.X, p.Y };
+  }
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Ponto p);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint qual);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool GetCursorPos(ref Ponto p);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, ref uint processo);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder t, int n);
+  static string Nome(IntPtr h) {
+    var t = new System.Text.StringBuilder(200); GetWindowText(h, t, 200); uint p = 0; GetWindowThreadProcessId(h, ref p);
+    return h == IntPtr.Zero ? "nenhuma" : t + " (" + System.Diagnostics.Process.GetProcessById((int)p).ProcessName + ")";
+  }
+  /// Onde o mouse está, a janela debaixo dele e a que tem o teclado: para o registro, quando algo não chega ao programa.
+  public static string OndeEstou() {
+    var p = new Ponto(); GetCursorPos(ref p);
+    return "o mouse em " + p.X + "," + p.Y + ", sobre " + Nome(GetAncestor(WindowFromPoint(p), 2)) + "; o teclado em " + Nome(GetForegroundWindow());
   }
   public static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(40); SetCursorPos(x, y); Thread.Sleep(40); }
   public static void Clicar(int x, int y) { Levar(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(20); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
@@ -81,6 +97,46 @@ public static class Maos {
     Por(em(1), y + descer, SOBE);
     return "";
   }
+
+  // POINTER_TYPE_INFO: o tipo e, dentro, o mesmo dedo da tela de toque.
+  [StructLayout(LayoutKind.Sequential)] struct DedoNoTouchpad { public uint tipo; public Dedo dedo; }
+  [StructLayout(LayoutKind.Sequential)] struct Aparelho { public uint tipo, quantos, retorno; public IntPtr monitor; public uint largura, altura, opcoes; }
+  [DllImport("user32.dll", SetLastError = true)] static extern IntPtr CreateSyntheticPointerDevice2(ref Aparelho a);
+  [DllImport("user32.dll", SetLastError = true, EntryPoint = "#2690")] static extern IntPtr CriarPeloNumero(ref Aparelho a);
+  [DllImport("user32.dll", SetLastError = true)] static extern bool InjectSyntheticPointerInput(IntPtr aparelho, [In] DedoNoTouchpad[] dedos, uint quantos);
+  static IntPtr touchpad = IntPtr.Zero;
+  static string CriarOTouchpad() {
+    // 10 por 6 cm, em centésimos de milímetro.
+    var a = new Aparelho { tipo = 5, quantos = 5, retorno = 3, largura = 10000, altura = 6000, opcoes = 1 };
+    try { touchpad = CreateSyntheticPointerDevice2(ref a); }
+    catch (EntryPointNotFoundException) {
+      try { touchpad = CriarPeloNumero(ref a); } catch (EntryPointNotFoundException) { return "sem CreateSyntheticPointerDevice2"; }
+    }
+    return touchpad == IntPtr.Zero ? "CreateSyntheticPointerDevice2 " + Marshal.GetLastWin32Error() : "";
+  }
+  const uint NO_TOUCHPAD = 0x4006, FORA_DO_TOUCHPAD = 0x4000;
+  /// Dois dedos no touchpad, com o ponteiro em (x, y): vão da distância `de` até a outra e andam `descer`, em centésimos de milímetro.
+  /// Devolve "" ou o porquê de este Windows não aceitar um touchpad de mentira.
+  public static string NoTouchpad(int x, int y, int de, int ate, int descer, int passos) {
+    // O Windows leva um tempo para reconhecer o aparelho novo: o primeiro gesto, logo depois, se perderia.
+    if (touchpad == IntPtr.Zero) { var erro = CriarOTouchpad(); if (erro != "") return erro; Thread.Sleep(3000); }
+    Levar(x, y);
+    var d = new DedoNoTouchpad[2];
+    uint hora = 1;
+    Func<double, uint, bool> por = (t, sinais) => {
+      for (var i = 0; i < 2; i++) {
+        d[i].tipo = 5; d[i].dedo.id = (uint)i; d[i].dedo.sinais = sinais; d[i].dedo.hora = hora;
+        d[i].dedo.lugarHi = new Ponto { X = (int)(5000 + (i == 0 ? -1 : 1) * (de + (ate - de) * t) / 2), Y = (int)(3000 - descer / 2 + descer * t) };
+      }
+      hora += 10;
+      return InjectSyntheticPointerInput(touchpad, d, 2);
+    };
+    if (!por(0, NO_TOUCHPAD)) return "InjectSyntheticPointerInput " + Marshal.GetLastWin32Error();
+    for (var i = 1; i <= passos; i++) { Thread.Sleep(10); if (!por((double)i / passos, NO_TOUCHPAD)) return "InjectSyntheticPointerInput " + Marshal.GetLastWin32Error(); }
+    Thread.Sleep(10);
+    por(1, FORA_DO_TOUCHPAD);
+    return "";
+  }
 }
 '@
 function Foto($caminho) {
@@ -93,10 +149,19 @@ function Fazer($o) {
   switch ($o.ordem) {
     "documentos" { return [Environment]::GetFolderPath("MyDocuments") }
     "janela" { return [Maos]::Janela((Get-Process -Id $o.processo).MainWindowHandle) }
+    "onde" { return [Maos]::OndeEstou() }
+    "miniatura" {
+      # A tela pequena, em texto, para o registro.
+      $a = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+      $b = [Drawing.Bitmap]::new($a.Width, $a.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($a.Location, [Drawing.Point]::Empty, $a.Size); $g.Dispose()
+      $p = [Drawing.Bitmap]::new($b, 800, [int](800 * $a.Height / $a.Width)); $m = [IO.MemoryStream]::new(); $p.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+      return [Convert]::ToBase64String($m.ToArray())
+    }
     "clicar" { [Maos]::Clicar($o.x, $o.y); return $true }
     "teclar" { [Maos]::Teclar([int[]]$o.codigos); return $true }
     "roda" { [Maos]::Roda($o.x, $o.y, $o.passos, $o.ctrl); return $true }
     "tocar" { return [Maos]::Tocar($o.x, $o.y, $o.de, $o.ate, $o.descer, $o.passos) }
+    "touchpad" { return [Maos]::NoTouchpad($o.x, $o.y, $o.de, $o.ate, $o.descer, $o.passos) }
     "foto" { Foto $o.caminho; return $true }
     # O X da janela, como a pessoa fecha.
     "fechar" { return (Get-Process -Id $o.processo).CloseMainWindow() }

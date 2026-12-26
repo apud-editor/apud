@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 // R20b: o controle do zoom no rodapé, e o zoom do próprio WebView2, que tem de ficar desligado.
-import { readFileSync } from "node:fs";
 import { act } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { montagem } from "../pecas/montar-no-teste";
@@ -53,12 +52,5 @@ describe("o zoom no rodapé (R20b)", () => {
       b.dispatchEvent(ev);
       expect(ev.defaultPrevented).toBe(true);
     }
-  });
-});
-
-describe("o zoom do WebView2 (R20b)", () => {
-  it("fica desligado: ele aumentaria o programa inteiro", () => {
-    const conf = readFileSync("src-tauri/tauri.conf.json", "utf8");
-    expect(conf).not.toMatch(/"zoomHotkeysEnabled":\s*true/);
   });
 });

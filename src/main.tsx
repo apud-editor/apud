@@ -10,12 +10,15 @@ import "./marca/marca.css";
 import "./marca/abelha.css";
 import "./estilo/indice.css";
 import { cuidarDoArrastar, cuidarDoSoltar } from "./janela/arrastar-arquivos";
+import { recusarOZoomDoNavegador } from "./janela/zoom-do-navegador";
 
 // Põe o tema antes da primeira tela, para não piscar branco no tema escuro.
 aplicarTemaInicial();
 aplicarCorretorInicial();
 aplicarMovimentoInicial();
 aplicarTextoNaTelaInicial();
+
+recusarOZoomDoNavegador();
 
 // Onde um arquivo arrastado pode cair (src/janela/arrastar-arquivos.ts).
 window.addEventListener("dragover", (e) => cuidarDoArrastar(e, document));

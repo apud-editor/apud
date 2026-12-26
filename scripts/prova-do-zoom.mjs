@@ -9,8 +9,10 @@
 // cresce, e o tamanho que continua depois de fechar e abrir.
 // R20c: o Texto na tela. As quatro letras aparecem mesmo, o Justificado parte as palavras em português (ou a prova diz que o
 // WebView2 não sabe), e as escolhas continuam depois de fechar e abrir, sem mudar o arquivo.
-// De verdade, do Windows: o mouse, a roda, o teclado e os dedos na tela (injetados pelo próprio Windows; se este não os aceitar, vão
-// pelo navegador, e a prova o diz). Simulada pelo navegador: a pinça do touchpad, que o Windows não deixa injetar.
+// Tudo vem do próprio Windows: o mouse, a roda, o teclado, os dedos na tela e os dois dedos no touchpad. A pinça do touchpad já foi
+// simulada pelo navegador, e a prova passou com ela quebrada: o WebView2 a jogava fora antes de o navegador saber dela. O touchpad de
+// mentira só existe no Windows 11: a prova o usa quando COM_TOUCHPAD está definido (o "touchpad" do check), e ali um Windows que não o
+// aceite reprova a prova. (Os dedos na tela, se não os aceitar, vão pelo navegador.)
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -21,6 +23,7 @@ const [exe, pastaDasFotos = "fotos-do-zoom"] = process.argv.slice(2);
 if (!exe || process.platform !== "win32") throw new Error("uso, só no Windows de provas: node scripts/prova-do-zoom.mjs <apud.exe> [pasta das fotos]");
 const FOTOS = resolve(pastaDasFotos);
 const NOME = "Trabalho comprido da prova";
+const COM_TOUCHPAD = !!process.env.COM_TOUCHPAD;
 let falhas = 0;
 const conferir = (oQue, certo, mais = "") => {
   if (!certo) falhas++;
@@ -57,7 +60,7 @@ let porPixel = 1;
 /** Um ponto da página, na tela do Windows. */
 const naTela = (x, y) => ({ x: Math.round(canto[0] + x * porPixel), y: Math.round(canto[1] + y * porPixel) });
 
-async function abrir() {
+async function abrir(naTelaInicial = async () => {}) {
   await ate("o programa de antes sair", async () => !(await paginasAbertas().then((p) => p.length, () => 0)));
   programa = abrirOPrograma(exe);
   pagina = await entrar((u) => !u.includes("anotar-lendo"));
@@ -65,8 +68,22 @@ async function abrir() {
   canto = await pedir("janela");
   porPixel = await pagina("devicePixelRatio");
   await espera(500);
+  // Um Windows novo pode ter o menu Iniciar aberto por cima: o Esc o fecha.
+  let onde = "";
+  for (let i = 0; i < 10 && (onde = await pedir("onde")).split("Apud Editor (apud)").length !== 3; i++) {
+    await pedir("teclar", { codigos: [0x1b] });
+    await espera(500);
+    canto = await pedir("janela");
+  }
+  if (onde.split("Apud Editor (apud)").length !== 3) throw new Error(`há algo por cima do programa: ${onde}`);
+  await naTelaInicial();
+  console.log("   a janela:", await pagina(`JSON.stringify({ largura: innerWidth, altura: innerHeight, porPixel: devicePixelRatio, naFrente: document.hasFocus() })`), "canto", JSON.stringify(canto));
+  await pagina(`(() => { window.cliques = []; for (const t of ["pointerdown", "mousedown", "mouseup", "click", "touchstart"]) document.addEventListener(t, (e) => cliques.push(t + " " + Math.round(e.clientX) + "," + Math.round(e.clientY) + " em " + e.target.tagName + "." + e.target.className), { capture: true, passive: true }); })()`);
   await clicarEm(`[...document.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent).trim().startsWith(${JSON.stringify(NOME)}))`);
-  await ate("o texto do trabalho", () => pagina(`!!document.querySelector(".folha .ProseMirror.texto p")`));
+  await ate("o texto do trabalho", () => pagina(`!!document.querySelector(".folha .ProseMirror.texto p")`)).catch(async (e) => {
+    console.log("   o clique que chegou:", await pagina(`JSON.stringify(cliques)`), await pedir("onde"));
+    throw e;
+  });
   await espera(1500);
 }
 /** Pelo X da janela, como a pessoa: fechar espera o que falta gravar. */
@@ -79,6 +96,18 @@ const meioDe = (elemento) => ate(elemento, () => pagina(`(() => { const r = (${e
 const clicarEm = async (elemento) => {
   await pedir("clicar", naTela(...(await meioDe(elemento))));
   await espera(300);
+};
+/** Dois dedos no touchpad, com o ponteiro no lugar; sem COM_TOUCHPAD, não faz nada. */
+const noTouchpad = async (dados) => {
+  if (!COM_TOUCHPAD) return;
+  await pagina(`(() => { if (window.rodas) return; window.rodas = []; document.addEventListener("wheel", (e) => rodas.push([Math.round(e.deltaY * 10) / 10, e.ctrlKey]), { capture: true, passive: true }); })()`);
+  const recusa = await pedir("touchpad", { passos: 30, descer: 0, ...dados });
+  if (recusa) conferir("este Windows aceita um touchpad de mentira", false, recusa);
+  await espera(400);
+  const chegou = await pagina(`rodas.splice(0)`);
+  // A pinça chega como a roda com o Ctrl, em pedaços pequenos; os dois dedos juntos, como a roda sozinha.
+  const dela = chegou.filter(([deltaY, ctrl]) => Math.abs(deltaY) < 50 && ctrl === (dados.de !== dados.ate));
+  conferir("o gesto no touchpad chegou à página", dela.length > 5, `${dela.length} pedaços: ${JSON.stringify(dela.slice(0, 4))}`);
 };
 const foto = (nome) => pedir("foto", { caminho: join(FOTOS, `${nome}.png`) });
 
@@ -130,7 +159,24 @@ async function prova() {
   blocos.splice(fim, 0, ...[0, 1, 2].flatMap((n) => corpo.map((b) => (b.id ? { ...b, id: `${b.id}-${n}` } : b))));
   const trabalho = join(raiz, `${NOME}.apud`);
   writeFileSync(trabalho, JSON.stringify({ ...exemplo, nome: NOME }));
-  await abrir();
+  await abrir(async () => {
+    passo("Na tela Trabalhos, nada cresce");
+    const daTela = () => pagina(`JSON.stringify({ janela: innerWidth, porPixel: devicePixelRatio, pinca: visualViewport.scale, letra: document.querySelector("#root button").getBoundingClientRect().height })`);
+    const antes = await daTela();
+    const meio = naTela(...(await pagina("[innerWidth / 2, innerHeight / 2]")));
+    for (const [oQue, fazer] of [
+      ["o Ctrl com a roda", () => pedir("roda", { ...meio, passos: 2, ctrl: true })],
+      ["o Ctrl e +", () => pedir("teclar", { codigos: [CTRL, TECLA.mais] })],
+      ["o Ctrl e o + do teclado numérico", () => pedir("teclar", { codigos: [CTRL, TECLA.maisNumerico] })],
+      ["a pinça na tela", () => pedir("tocar", { ...meio, de: 100, ate: 220, descer: 0, passos: 20 })],
+      ...(COM_TOUCHPAD ? [["a pinça do touchpad", () => noTouchpad({ ...meio, de: 3000, ate: 4200 })]] : []),
+    ]) {
+      await fazer();
+      await espera(500);
+      const agora = await daTela();
+      conferir(oQue, agora === antes, agora === antes ? "" : `${antes} → ${agora}`);
+    }
+  });
 
   passo("Como abre");
   const de100 = await medir();
@@ -222,10 +268,23 @@ async function prova() {
     conferir("e um toque põe o cursor na palavra tocada", Math.abs(longe[0]) < 30 && Math.abs(longe[1]) < 30, longe.map(Math.round).join(", "));
   }
 
-  passo("A pinça do touchpad (simulada pelo navegador: a roda com o ctrlKey, sem a tecla)");
-  y = await escolherALetra(x, 480);
-  for (let i = 0; i < 25; i++) await pagina.mandar("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: 1.5, modifiers: 2 });
-  await depois("fechando os dedos", (t) => t >= 80 && t <= 105, { palavra: true });
+  if (COM_TOUCHPAD) {
+    passo("A pinça do touchpad");
+    await teclar(CTRL, TECLA.zero);
+    await depois("Ctrl+0", 100);
+    y = await escolherALetra(x, 480);
+    await noTouchpad({ ...naTela(x, y), de: 3000, ate: 4200 });
+    const aberta = await depois("abrindo os dedos", (t) => t >= 115, { palavra: true });
+    await foto("3b-pinca-no-touchpad");
+    y = await escolherALetra(x, 480);
+    await noTouchpad({ ...naTela(x, y), de: 4200, ate: 3000 });
+    await depois("fechando os dedos", (t) => t >= 80 && t < aberta.texto - 10, { palavra: true });
+    const paradaNo = await medir();
+    await noTouchpad({ ...naTela(x, y), de: 3000, ate: 3000, descer: 2000 });
+    await espera(1200);
+    const comDois = await medir();
+    conferir("dois dedos juntos rolam, e o tamanho fica", comDois.texto === paradaNo.texto && Math.abs(comDois.rolagem - paradaNo.rolagem) > 50, `${paradaNo.rolagem} → ${comDois.rolagem}`);
+  }
 
   passo("Fora do texto, nada cresce");
   await teclar(CTRL, TECLA.zero);
@@ -239,9 +298,10 @@ async function prova() {
     const alvo = naTela(bx, Math.min(by, 500));
     await pedir("roda", { ...alvo, passos: 2, ctrl: true });
     if (!doWindows) await pedir("tocar", { ...alvo, de: 60, ate: 140, descer: 0, passos: 15 });
+    await noTouchpad({ ...alvo, de: 3000, ate: 4200 });
     await espera(600);
     const m = await medir();
-    conferir(`o Ctrl com a roda${doWindows ? "" : " e a pinça"} sobre ${onde}`, JSON.stringify(m) === JSON.stringify(comAPrevia), JSON.stringify(m) === JSON.stringify(comAPrevia) ? "" : JSON.stringify(m));
+    conferir(`o Ctrl com a roda e as pinças sobre ${onde}`, JSON.stringify(m) === JSON.stringify(comAPrevia), JSON.stringify(m) === JSON.stringify(comAPrevia) ? "" : JSON.stringify(m));
   }
   await foto("4-fora-do-texto");
   await clicarEm(`document.querySelector(".md-tira button")`);
@@ -258,7 +318,7 @@ async function prova() {
   await clicarEm(p);
   await pagina.mandar("Input.insertText", { text: " @" });
   const lista = await ate("a lista do “@”", () =>
-    pagina(`(() => { const r = document.querySelector(".ap-menu")?.getBoundingClientRect(); if (!r?.height) return null; const { view, state } = document.querySelector(".folha .ProseMirror.texto").editor; const c = view.coordsAtPos(state.selection.head); return { largura: r.width, abaixo: r.top - c.bottom, acima: c.top - r.bottom, aoLado: r.left - c.left }; })()`),
+    pagina(`(() => { const m = document.querySelector(".ap-menu"); const r = m?.getBoundingClientRect(); if (!r?.height || m.getAnimations().length) return null; const { view, state } = document.querySelector(".folha .ProseMirror.texto").editor; const c = view.coordsAtPos(state.selection.head); return { largura: r.width, abaixo: r.top - c.bottom, acima: c.top - r.bottom, aoLado: r.left - c.left }; })()`),
   );
   conferir("abre junto da palavra, com a largura de sempre", lista.largura === 452 && (Math.abs(lista.abaixo - 4) <= 1 || Math.abs(lista.acima - 4) <= 1) && Math.abs(lista.aoLado) < 30, JSON.stringify(lista));
   await foto("5-lista-a-125");
@@ -314,6 +374,7 @@ try {
 } catch (e) {
   console.error("\n✗ A prova parou:", e);
   await foto("onde-parou").catch(() => {});
+  for (const l of (await pedir("miniatura").catch(String)).match(/.{1,3000}/g) ?? []) console.log("MINIATURA", l);
   console.error(await pagina?.(`document.body.innerText.slice(0, 3000)`).catch(String));
 } finally {
   programa?.acabar();
