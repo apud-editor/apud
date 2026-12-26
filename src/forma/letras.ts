@@ -33,3 +33,6 @@ export const nomeNoTypst = (fonte: string): string => letraDoApud(fonte)?.noTyps
 
 /** O nome da letra no Word. */
 export const nomeNoWord = (fonte: string): string => letraDoApud(fonte)?.noWord ?? fonte;
+
+/** O nome da letra na lista e na tela: a amostra só acha a Latin Modern por ele (o @font-face do tema.css). */
+export const nomeNaTela = (fonte: string): string => letraDoApud(fonte)?.nome ?? fonte;

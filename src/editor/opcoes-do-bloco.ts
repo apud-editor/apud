@@ -5,6 +5,7 @@
 import type { Node as NoDoPM } from "@tiptap/pm/model";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { elementoDoNoDoEditor, NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
+import { nomeNaTela } from "../forma/letras";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import { ABAS, painelDoElemento } from "../modelos/painel";
@@ -185,7 +186,7 @@ export function jeitoDaAmostra(modelo: ModeloResolvido, elemento: string, exceco
     italico: destaque.includes("itálico"),
     maiusculas: destaque.includes("maiúsculas") || ler("maiúsculas").toLocaleLowerCase("pt-BR") === "sim",
     // A letra é a do trabalho: só o parágrafo e as referências a têm como opção, e os outros blocos seguem a do Texto (R22).
-    fonte: ler("fonte") || valorEfetivo(modelo, "texto", "fonte")?.texto || "Times New Roman",
+    fonte: nomeNaTela(ler("fonte") || valorEfetivo(modelo, "texto", "fonte")?.texto || "Times New Roman"),
     antes: espacoNaAmostra(ler("espaço antes") || antesEDepois, letra * entrelinha),
     depois: espacoNaAmostra(ler("espaço depois") || antesEDepois, letra * entrelinha),
   };

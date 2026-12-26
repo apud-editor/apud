@@ -24,6 +24,7 @@
 // este", "Iguais" e "Trabalho todo"; o trabalho todo escreve no Texto (`mudarOTrabalhoTodo`).
 
 import type { Excecoes } from "../documento/modelo";
+import { nomeNaTela } from "../forma/letras";
 import { normalizar } from "../perfis/texto";
 import { propriedadesComExcecao, valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
@@ -198,8 +199,9 @@ export function camposDoBloco(modelo: ModeloResolvido | null, base: ModeloResolv
 
 /** A letra: sempre a do trabalho todo, escrita no Texto (na APA, com o par "fonte e tamanho"). */
 function montarLetra(modelo: ModeloResolvido, base: ModeloResolvido | null, bloco: BlocoAjustavel, norma: string): CampoDoBloco {
-  const valor = valorEfetivo(modelo, bloco.elemento, "fonte")?.texto ?? "";
-  const daNorma = base ? valorEfetivo(base, "texto", "fonte")?.texto : undefined;
+  const valor = nomeNaTela(valorEfetivo(modelo, bloco.elemento, "fonte")?.texto ?? "");
+  const fonteDaNorma = base ? valorEfetivo(base, "texto", "fonte")?.texto : undefined;
+  const daNorma = fonteDaNorma === undefined ? undefined : nomeNaTela(fonteDaNorma);
   return {
     id: "letra",
     rotulo: ROTULOS.letra,

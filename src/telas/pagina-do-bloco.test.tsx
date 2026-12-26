@@ -13,8 +13,10 @@ import type { Bloco, Excecoes } from "../documento/modelo";
 import { aplicarAjustes } from "../modelos/ajustes";
 import { editorDosBlocos } from "../documento/tiptap";
 import type { MudarTodos } from "../editor/Ajustes";
+import { camposDoBloco } from "../editor/campos-da-barra";
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { cabemLadoALado } from "../editor/LinhaNaTela";
+import { linhasDaFonte } from "../editor/janelinha";
 import { amostraDoBloco, espacoNaAmostra, fatorDaEntrelinha, jeitoDaAmostra, LETRAS_DA_AMOSTRA, PX_POR_PT, type OpcoesDoBloco } from "../editor/opcoes-do-bloco";
 import { leituraDoEstado } from "../editor/localizar";
 import { assuntoDoElemento } from "./configuracoes-assuntos";
@@ -79,6 +81,12 @@ describe("a amostra da página", () => {
 
   it("a letra da amostra é a do trabalho em todos os blocos (R22; antes, só o parágrafo e as referências a tinham)", () => {
     const comLatinModern = carregarNorma("abnt.txt", { "Texto › fonte": "Latin Modern" }).modelo;
+    // Um modelo escrito à mão pode dizer o nome que o Word dá à letra: a amostra e a lista a reconhecem.
+    const peloNomeDoWord = carregarNorma("abnt.txt", { "Texto › fonte": "LM Roman 10" }).modelo;
+    expect(jeitoDaAmostra(peloNomeDoWord, "paragrafo").fonte).toBe("Latin Modern");
+    expect(linhasDaFonte(peloNomeDoWord)[0].opcoes?.filter((o) => o.ativa).map((o) => o.rotulo)).toEqual(["Latin Modern"]);
+    const naBarra = camposDoBloco(peloNomeDoWord, peloNomeDoWord, { elemento: "paragrafo", tipo: "parágrafo" }).letra;
+    expect(naBarra.opcoes.filter((o) => o.ativa).map((o) => o.rotulo)).toEqual(["Latin Modern"]);
     for (const elemento of ["paragrafo", "titulos.nivel1", "citacaoLonga", "listas", "nota", "referencias"]) expect(jeitoDaAmostra(comLatinModern, elemento).fonte, elemento).toBe("Latin Modern");
   });
 

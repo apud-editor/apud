@@ -377,12 +377,18 @@ async function prova() {
   for (const [formato, arquivo] of [["PDF", "Latin Modern.pdf"], ["PDF/A", "Latin Modern (PDF-A).pdf"], ["Word (.docx)", "Latin Modern.docx"]]) {
     await clicar("Exportar…");
     await clicar(formato, "[role=dialog]");
-    if (formato.startsWith("Word")) conferir("a janela avisa que o Word troca a letra", (await pagina(`document.querySelector("[role=dialog]").textContent`)).includes("Sai simplificado"));
+    if (formato.startsWith("Word")) {
+      // A lista dos avisos começa fechada, e este trabalho já tem outro: só a frase da letra prova que ela está lá.
+      await pagina(`[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent.includes("Sai simplificado"))?.click()`);
+      await ate("o aviso de que o Word troca a letra", () => pagina(`document.querySelector("[role=dialog]").textContent.includes("A Latin Modern só aparece no Word")`));
+    }
     await clicar("Salvar…", "[role=dialog]");
     await pedir("arquivo", { caminho: em(arquivo) });
     await ate(`o ${formato} exportado`, () => existsSync(em(arquivo)) && statSync(em(arquivo)).size > 0, 90_000);
     await dizem("salvo");
     await fecharOAviso();
+    // A janela se fecha depois do aviso, quando o botão termina o movimento dele.
+    await ate("a janela Exportar fechar", () => pagina(`!document.querySelector("[role=dialog]")`));
     if (arquivo.endsWith(".pdf")) {
       const letras = letrasDoPdf(em(arquivo));
       conferir(`${formato}: a letra de dentro é só a Latin Modern`, letras.includes("LMRoman10-Regular") && letras.includes("LMRoman10-Bold") && letras.every((l) => l.startsWith("LMRoman10-")), letras.join(", "));

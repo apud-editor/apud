@@ -220,7 +220,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 **Fora, de propósito**
 
 27. Exportar em LaTeX.
-28. Fonte livre (a lista escolhida pode crescer).
+28. Fonte livre (a lista escolhida pode crescer). **Cresceu em 26/12/2026 (R22):** a Latin Modern, a letra do LaTeX, é a quinta, a primeira que vem com o Apud e que o computador quase nunca tem. O que uma letra nova precisa para entrar está em `modelos/LEIA-ME.md`, "Uma letra nova". A fonte livre, com qualquer letra do computador, continua para depois.
 29. ~~Reiniciar a numeração das notas a cada página.~~ **Reaberta em 02/12/2026 (decisão 37):** a numeração das notas a cada capítulo e a cada página entra nos Sistemas.
 30. Base de abreviações de periódicos: o nome curto vem do campo da referência ou do Crossref.
 31. Galeria de modelos na internet.
@@ -1342,6 +1342,12 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | Parte | O que leva | Modelo | Depende |
         | --- | --- | --- | --- |
         | R21, a tela Trabalhos: **feita em 26/12/2026** (`documentos/estado/R21.md`) | As pastas numa coluna à esquerda, o cabeçalho de uma linha, cartões menores, a miniatura na lista, a busca em todas as pastas, a primeira vez e onde nasce o trabalho novo. Nenhum formato muda | Sonnet | |
+
+      - **Etapa 22, a letra do LaTeX (26/12/2026).** Decidida pelo Francisco; o prompt está no Projeto.
+
+        | Parte | O que leva | Modelo | Depende |
+        | --- | --- | --- | --- |
+        | R22, a Latin Modern no trabalho: **feita em 26/12/2026** (`documentos/estado/R22.md`) | A quinta letra da lista, no PDF e no PDF/A pelos arquivos do próprio programa, no Word com a Times New Roman no lugar para quem não a tem, e na APA em 10 pt. Nenhum formato muda | Opus | |
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |
@@ -1378,4 +1384,4 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 - a nuvem, as contas e os comentários do orientador (o link "só revisar" e os comentários do Typst app são um modelo: apud-documentos/consulta/v2-typst-app-por-dentro.md);
 - o futuro.
 
-**Também depois da V2, desde a decisão 37 (ainda não escrito no Plano do projeto):** **as equações**, numa parte própria (escolha do Francisco, 02/12/2026): o bloco de equação e a fórmula na frase, na linguagem de fórmulas do Typst, com um editor visual (o MathLive, MIT, é o candidato), a numeração "(1)" pela regra que já está no modelo ABNT (`desligada`), a referência cruzada ("equação 3") e o Word (o formato de fórmula dele, OMML). A etapa 6 deixa o lugar (decisão 33). **E o grupo B dos tipos de obra** (documentos/consulta/v2-tipos-de-obra-5f.md), que o Francisco não escolheu em 05/12/2026.
+**Também depois da V2, desde a decisão 37 (ainda não escrito no Plano do projeto):** **as equações**, numa parte própria (escolha do Francisco, 02/12/2026): o bloco de equação e a fórmula na frase, na linguagem de fórmulas do Typst, com um editor visual (o MathLive, MIT, é o candidato), a numeração "(1)" pela regra que já está no modelo ABNT (`desligada`), a referência cruzada ("equação 3") e o Word (o formato de fórmula dele, OMML). Com o trabalho em Latin Modern (R22), as fórmulas pedem a **Latin Modern Math**, a letra de matemática da mesma família e da mesma licença, que ainda não vem com o Apud. A etapa 6 deixa o lugar (decisão 33). **E o grupo B dos tipos de obra** (documentos/consulta/v2-tipos-de-obra-5f.md), que o Francisco não escolheu em 05/12/2026.

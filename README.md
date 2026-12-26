@@ -29,7 +29,7 @@ As regras de trabalho para quem programa (inclusive o Claude) estão em `CLAUDE.
 | `testes/` | Documento de prova (`testes/prova`), com os gabaritos, e os artigos de teste (`testes/artigos`) |
 | `src/documento/` | O modelo do documento: como o Apud guarda um trabalho (blocos com significado, sem formatação) |
 | `src/conversor/` | O conversor: junta o texto com o modelo da norma e escreve o código Typst; e o motor Typst, que monta a prévia e o PDF |
-| `public/fontes/` | Fontes Liberation, de reserva, com as mesmas medidas da Times New Roman e da Arial (licença na mesma pasta) |
+| `public/fontes/` | Fontes Liberation, de reserva, com as mesmas medidas da Times New Roman e da Arial, e a Latin Modern, a letra do LaTeX (as licenças na mesma pasta) |
 | `src/arquivos/` | O formato do arquivo .apud (texto JSON legível), o salvamento automático e a ponte com o disco |
 | `src/telas/` | As telas: o painel com a lista de trabalhos e a tela do trabalho |
 | `src-tauri/arquivos/` | Gravação segura dos arquivos no disco (Rust), com testes próprios: `cargo test` nesta pasta |

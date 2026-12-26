@@ -20,7 +20,9 @@
 // Word troca só os números: a coluna fica.
 
 import type { FormaResolvida } from "../forma";
+import { letraDoApud } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
+import { larguraDoTexto } from "./largura-do-texto";
 import { twips } from "./medidas";
 
 /** A largura de cada letra de um número de título, em milésimos da letra (o maior entre o normal e o negrito). */
@@ -34,6 +36,8 @@ const SEM_SERIFA = /arial|helvetica|liberation sans|calibri|carlito|verdana|taho
 
 /** A largura estimada de um número de título ("2.1.1", "IV"), em pontos. */
 export function larguraDoNumero(numero: string, fonte: string, tamanho: number): number {
+  // A Latin Modern tem o negrito mais largo que o normal até nos algarismos (R22).
+  if (letraDoApud(fonte)) return Math.max(larguraDoTexto(numero, fonte, tamanho), larguraDoTexto(numero, fonte, tamanho, true));
   const t = SEM_SERIFA.test(fonte) ? LARGURAS.semSerifa : LARGURAS.serifada;
   let milesimos = 0;
   for (const c of numero) milesimos += /\d/.test(c) ? t.algarismo : ((t as Record<string, number>)[c] ?? t.outra);

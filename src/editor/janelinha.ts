@@ -10,7 +10,7 @@
 
 import type { Node as NoPM } from "@tiptap/pm/model";
 import type { Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
-import { LATIN_MODERN } from "../forma/letras";
+import { LATIN_MODERN, nomeNaTela } from "../forma/letras";
 import { destaque } from "../perfis/valores";
 import { comecaEmPaginaNova, numeraSozinho, vaiEmMaiusculas } from "../modelos/titulos";
 import { deOndeVemNoBloco, descreverProcedencia, mudarSoEste, mudarTodos, propriedadesComExcecao, valorNoBloco } from "../modelos/excecoes";
@@ -553,7 +553,7 @@ export const TAMANHOS_DO_TRABALHO = [10, 11, 12, 13, 14] as const;
  * das opções da APA, com aviso). Na ABNT, cada um é escrito sozinho.
  */
 export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
-  const fonte = valorEfetivo(modelo, "texto", "fonte")?.texto ?? "";
+  const fonte = nomeNaTela(valorEfetivo(modelo, "texto", "fonte")?.texto ?? "");
   const t = valorEfetivo(modelo, "texto", "tamanho")?.valor;
   const tamanho = t?.tipo === "medida" ? t.numero : undefined;
   const propriedades = propriedadesDaFonteDoTrabalho(modelo);

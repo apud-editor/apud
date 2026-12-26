@@ -182,5 +182,7 @@ describe("o arranjo do sumário (sumario.ts)", () => {
     expect(larguraDoNumero("2.1.1", "Times New Roman", 12)).toBeCloseTo(24);
     expect(larguraDoNumero("2.1.1", "Arial", 12)).toBeCloseTo((3 * 0.556 + 2 * 0.278) * 12);
     expect(larguraDoNumero("IV", "Times New Roman", 10)).toBeCloseTo((0.389 + 0.722) * 10);
+    // Na Latin Modern, o negrito é mais largo, e o título de nível 3 da ABNT é em negrito (R22).
+    expect(larguraDoNumero("10.10.10", "Latin Modern", 12)).toBeCloseTo((6 * 0.575 + 2 * 0.319) * 12);
   });
 });
