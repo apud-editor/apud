@@ -63,6 +63,10 @@ export const JANELA_DOS_CAMPOS_APERTADOS = 1024;
 /** Como a JANELA_DA_BARRA_INTEIRA, com o cursor numa tabela, que tem mais botões (R15a: o sublinhado). */
 export const JANELA_DA_BARRA_DA_TABELA = 1000;
 
+/** Abaixo desta janela, e até a estreita, os campos do tipo e da entrelinha cedem um pouco (20 e 8 px): com o botão do
+ *  subscrito (R23), o "Ver elementos" passava da ponta da janela. */
+export const JANELA_DO_TIPO_MENOR = 1392;
+
 /** O ícone do alinhamento de uma célula da tabela. */
 const ICONE_DA_CELULA: Record<AlinhamentoDaCelula, NomeDeIcone> = {
   "à esquerda": "alinhar-esquerda",
@@ -240,9 +244,10 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
               { id: "lista", icone: "lista" as const, nome: "Lista", ligado: estado.lista, apagado: false, fazer: cmd((c) => (c.toggleBulletList as () => ChainedCommands)()), some: muitoEstreita },
               { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: estado.listaEmSequencia, apagado: false, fazer: cmd((c) => (c.toggleOrderedList as () => ChainedCommands)()), some: muitoEstreita },
             ]),
-      ].map((f) => (estado.emTabela && (f.id === "sobrescrito" || f.id === "subscrito") ? { ...f, some: false } : f));
+      ];
   const cede = largura < JANELA_DOS_CAMPOS_APERTADOS ? 8 : 0;
-  const larguraDoTipo = (estreita ? 112 : 150) - cede;
+  const tipoMenor = largura < JANELA_DO_TIPO_MENOR;
+  const larguraDoTipo = (estreita ? 112 : tipoMenor ? 130 : 150) - cede;
   const semOsCampos = largura < (estado.naTabela && !naAbertura ? JANELA_DA_BARRA_DA_TABELA : JANELA_DA_BARRA_INTEIRA);
   // A barra de contexto toma o lugar dos botões de inserir (M-14); na Abertura, nem uma nem outros (ela tem o "+ Adicionar").
   const comContexto = !naAbertura && estado.contexto && !!contexto;
@@ -275,7 +280,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
           <>
             <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={(estreita ? 150 : 164) - cede} />
             <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={(muitoEstreita ? 76 : 84) - cede} />
-            <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={muitoEstreita ? 72 : estreita ? 80 : 88} />
+            <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={muitoEstreita ? 72 : tipoMenor ? 80 : 88} />
           </>
         )}
         {estado.emTabela && !naAbertura ? (

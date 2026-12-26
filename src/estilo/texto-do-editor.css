@@ -368,6 +368,10 @@ body.arrastando-bloco * {
 .texto :is(sup, sub) {
   font-size: 0.72em;
 }
+/* R23: o subscrito não afasta as linhas do parágrafo, no texto e em todo campo em que ele vale. */
+sub {
+  line-height: 0;
+}
 /* Texto de ajuda nos blocos vazios. */
 /* R19c: a dica conta na altura do bloco (na janela estreita ela quebra em duas linhas e invadia o bloco de baixo). Ela
    é um float que não ocupa largura (a margem negativa), para o cursor continuar no começo, e o bloco o contém

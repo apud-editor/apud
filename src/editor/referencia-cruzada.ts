@@ -331,6 +331,9 @@ export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, t
           render: () => {
             const abrir = (p: SuggestionProps<AlvoDaReferencia, AlvoDaReferencia>) => {
               const semAlvos = alvos(p.editor.state.doc).length === 0;
+              // O TipTap avisa primeiro sem os itens, e logo depois com eles: aberta vazia, a lista escolhia o lado (embaixo da
+              // linha) pelo tamanho errado, e perto do pé da janela só cabiam três linhas dela (R23).
+              if (!semAlvos && !p.items.length) return;
               controle.abrirPeloSinal(p, (alvo) => p.command(alvo), semAlvos);
             };
             return {

@@ -69,3 +69,9 @@ describe("a primeira tela das Anotações cabe na janela", () => {
     expect(regra(`${tela} > .an-comece`)).toMatch(/margin-top:\s*0/);
   });
 });
+
+describe("o subscrito na tela (R23)", () => {
+  it("não afasta as linhas do parágrafo", () => {
+    expect(regra("sub")).toMatch(/line-height:\s*0/);
+  });
+});
