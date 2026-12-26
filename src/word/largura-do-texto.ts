@@ -9,6 +9,11 @@
 // PostScript, em milésimos da letra; as fontes do Apud em `public/fontes` têm
 // as mesmas); as outras fontes medem como a Times New Roman, e as sem serifa
 // que o Apud conhece, como a Arial. A letra com acento mede como a sem acento.
+// A Latin Modern (R22) é mais larga que a Times New Roman e tem as medidas dela,
+// lidas dos arquivos de `public/fontes` (um teste confere): o normal e o negrito,
+// que nela é 15% mais largo.
+
+import { LATIN_MODERN, letraDoApud } from "../forma/letras";
 
 /** As larguras de a-z, A-Z e de alguns sinais, em milésimos da letra. */
 const SERIFADA: Record<string, number> = {
@@ -47,6 +52,42 @@ const SEM_SERIFA_: Record<string, number> = {
   "/": 278,
 };
 
+const LATIN_MODERN_: Record<string, number> = {
+  ...letras("abcdefghijklmnopqrstuvwxyz", [500, 556, 444, 556, 444, 306, 500, 556, 278, 306, 528, 278, 833, 556, 500, 556, 528, 392, 394, 389, 556, 528, 722, 528, 528, 444]),
+  ...letras("ABCDEFGHIJKLMNOPQRSTUVWXYZ", [750, 708, 722, 764, 681, 653, 785, 750, 361, 514, 778, 625, 917, 750, 778, 681, 778, 736, 556, 722, 750, 750, 1028, 750, 750, 611]),
+  ...letras("0123456789", Array(10).fill(500)),
+  " ": 333,
+  ".": 278,
+  ",": 278,
+  ":": 278,
+  ";": 278,
+  "-": 333,
+  "–": 500,
+  "—": 1000,
+  "(": 389,
+  ")": 389,
+  "%": 833,
+  "/": 500,
+};
+
+const LATIN_MODERN_NEGRITO: Record<string, number> = {
+  ...letras("abcdefghijklmnopqrstuvwxyz", [559, 639, 511, 639, 527, 351, 575, 639, 319, 351, 607, 319, 958, 639, 575, 639, 607, 474, 454, 447, 639, 607, 831, 607, 607, 511]),
+  ...letras("ABCDEFGHIJKLMNOPQRSTUVWXYZ", [869, 818, 831, 882, 756, 724, 904, 900, 436, 594, 901, 692, 1092, 900, 864, 786, 864, 863, 639, 800, 885, 869, 1189, 869, 869, 703]),
+  ...letras("0123456789", Array(10).fill(575)),
+  " ": 383,
+  ".": 319,
+  ",": 319,
+  ":": 319,
+  ";": 319,
+  "-": 383,
+  "–": 575,
+  "—": 1150,
+  "(": 447,
+  ")": 447,
+  "%": 958,
+  "/": 575,
+};
+
 function letras(quais: string, larguras: number[]): Record<string, number> {
   return Object.fromEntries([...quais].map((l, k) => [l, larguras[k]]));
 }
@@ -54,10 +95,16 @@ function letras(quais: string, larguras: number[]): Record<string, number> {
 /** As fontes sem serifa que o Apud conhece; as outras medem como a Times New Roman. */
 const SEM_SERIFA = /arial|helvetica|liberation sans|calibri|carlito|verdana|tahoma|segoe|open sans|sans/i;
 
+/** As medidas da letra e quanto o negrito a alarga (na Latin Modern, o negrito tem as medidas dele). */
+function medidasDe(fonte: string, negrito: boolean): { t: Record<string, number>; vezes: number } {
+  if (letraDoApud(fonte) === LATIN_MODERN) return { t: negrito ? LATIN_MODERN_NEGRITO : LATIN_MODERN_, vezes: 1 };
+  return { t: SEM_SERIFA.test(fonte) ? SEM_SERIFA_ : SERIFADA, vezes: negrito ? 1.05 : 1 };
+}
+
 /** A largura estimada de um texto numa linha só, em pontos (`negrito`: um pouco mais larga, como a Times em negrito). */
 export function larguraDoTexto(texto: string, fonte: string, tamanho: number, negrito = false): number {
-  const t = SEM_SERIFA.test(fonte) ? SEM_SERIFA_ : SERIFADA;
+  const { t, vezes } = medidasDe(fonte, negrito);
   let milesimos = 0;
   for (const c of texto.normalize("NFD").replace(/[̀-ͯ]/g, "")) milesimos += t[c] ?? (/\p{Lu}/u.test(c) ? 722 : 500);
-  return (milesimos / 1000) * tamanho * (negrito ? 1.05 : 1);
+  return (milesimos / 1000) * tamanho * vezes;
 }

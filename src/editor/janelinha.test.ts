@@ -8,6 +8,7 @@ import { editorDosBlocos } from "../documento/tiptap";
 import type { Bloco } from "../documento/modelo";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import {
+  escritaDaFonteDoTrabalho,
   FONTES_DO_TRABALHO,
   alternarDestaque,
   blocoAjustavel,
@@ -191,9 +192,10 @@ describe("as linhas da citação longa", () => {
 });
 
 describe("a fonte e o tamanho do trabalho", () => {
-  it("as quatro fontes mais usadas, e o tamanho de 10 a 14", () => {
+  it("as quatro fontes mais usadas, a Latin Modern no fim (R22), e o tamanho de 10 a 14", () => {
     const [fonte, tamanho] = linhasDaFonte(abnt);
     expect(fonte.opcoes.map((o) => o.rotulo)).toEqual([...FONTES_DO_TRABALHO]);
+    expect(FONTES_DO_TRABALHO).toEqual(["Times New Roman", "Arial", "Calibri", "Georgia", "Latin Modern"]);
     expect(tamanho.opcoes.map((o) => o.rotulo)).toEqual(["10", "11", "12", "13", "14"]);
     expect(ativas(fonte)).toEqual(["Times New Roman"]);
     expect(ativas(tamanho)).toEqual(["12"]);
@@ -213,6 +215,7 @@ describe("a fonte e o tamanho do trabalho", () => {
       [["fonte e tamanho", "Arial 11 pt"]],
       [["fonte e tamanho", "Calibri 11 pt"]],
       [["fonte e tamanho", "Georgia 11 pt"]],
+      [["fonte e tamanho", "Latin Modern 10 pt"]],
     ]);
     expect(tamanho.opcoes[1].escrita).toEqual([["fonte e tamanho", "Times New Roman 11 pt"]]);
   });
@@ -228,8 +231,13 @@ describe("a fonte e o tamanho do trabalho", () => {
     const par = escreverTodos(apa, {}, "texto", [["fonte e tamanho", "Georgia 11 pt"]]);
     expect(par.ok && par.ajustes).toEqual({ "Texto › fonte e tamanho": "Georgia 11 pt" });
     expect(par.ok && par.avisos).toEqual([]);
+    // R22: a Latin Modern não tira o trabalho da norma, nem na ABNT (12 pt) nem na APA (10 pt).
+    const lmNaAbnt = escreverTodos(abnt, {}, "texto", escritaDaFonteDoTrabalho(abnt, "Latin Modern"));
+    expect(lmNaAbnt).toMatchObject({ ok: true, ajustes: { "Texto › fonte": "Latin Modern" }, avisos: [] });
+    const lmNaApa = escreverTodos(apa, {}, "texto", escritaDaFonteDoTrabalho(apa, "Latin Modern"));
+    expect(lmNaApa).toMatchObject({ ok: true, ajustes: { "Texto › fonte e tamanho": "Latin Modern 10 pt" }, avisos: [] });
     const fora = escreverTodos(apa, {}, "texto", [["fonte e tamanho", "Georgia 14 pt"]]);
-    expect(fora.ok && fora.avisos).toEqual(["A APA oferece “Times New Roman 12 pt”, “Arial 11 pt”, “Calibri 11 pt”, “Georgia 11 pt” e “Aptos 12 pt”. Com “Georgia 14 pt”, o trabalho sai da norma neste ponto."]);
+    expect(fora.ok && fora.avisos).toEqual(["A APA oferece “Times New Roman 12 pt”, “Arial 11 pt”, “Calibri 11 pt”, “Georgia 11 pt”, “Aptos 12 pt” e “Latin Modern 10 pt”. Com “Georgia 14 pt”, o trabalho sai da norma neste ponto."]);
   });
 });
 

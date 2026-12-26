@@ -51,6 +51,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "Typst", papel: "monta as páginas do PDF", licenca: "Apache-2.0", endereco: "https://typst.app" },
   { nome: "docx, fflate e nanoid", papel: "montam o documento do Word", licenca: "MIT", endereco: "https://github.com/dolanmiu/docx" },
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
+  { nome: "Latin Modern Roman", papel: "a letra do LaTeX, para o texto do trabalho (os arquivos sem mudança)", licenca: "GUST Font License", endereco: "https://www.gust.org.pl/projects/e-foundry/latin-modern" },
   { nome: "IBM Plex Sans", papel: "a letra da interface", licenca: "OFL-1.1", endereco: "https://github.com/IBM/plex" },
   { nome: "Literata", papel: "a letra \"Livro\" do texto na tela", licenca: "OFL-1.1", endereco: "https://github.com/googlefonts/literata" },
   { nome: "Atkinson Hyperlegible Next", papel: "a letra \"Nítida\" do texto na tela", licenca: "OFL-1.1", endereco: "https://github.com/googlefonts/atkinson-hyperlegible-next" },

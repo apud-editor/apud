@@ -117,6 +117,7 @@ import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
 import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
 import type { FormaDaLista } from "../forma/listas";
+import { nomeNoTypst } from "../forma/letras";
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
@@ -219,7 +220,10 @@ export function idiomaParaTypst(idioma: string): { lang: string; region?: string
   return { lang: lang.toLowerCase(), ...(region ? { region: region.toUpperCase() } : {}) };
 }
 
-/** A fonte pedida e outra com as mesmas medidas, para quando a pedida não estiver instalada. */
+/**
+ * A fonte pedida e outra com as mesmas medidas, para quando a pedida não estiver instalada. A Latin Modern (R22) vem com
+ * o Apud: a Liberation Serif só entra nos sinais que ela não tem (as letras gregas, "≤").
+ */
 function fontes(familia: string): string {
   const parecidas: Record<string, string> = {
     "times new roman": "Liberation Serif",
@@ -229,7 +233,7 @@ function fontes(familia: string): string {
     aptos: "Liberation Sans",
   };
   const reserva = parecidas[familia.toLowerCase()] ?? "Liberation Serif";
-  return `(${texto(familia)}, ${texto(reserva)})`;
+  return `(${texto(nomeNoTypst(familia))}, ${texto(reserva)})`;
 }
 
 /**

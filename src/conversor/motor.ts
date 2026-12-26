@@ -8,11 +8,13 @@ import type { ArquivoDoTypst } from "./elementos";
 import { armazenamento } from "../arquivos/armazenamento";
 
 /**
- * Fontes de reserva que vêm com o Apud (pasta public/fontes), com as mesmas
+ * As fontes que vêm com o Apud (pasta public/fontes). As de reserva têm as mesmas
  * medidas das fontes do Windows: Liberation Serif (Times New Roman), Liberation
- * Sans (Arial), Carlito (Calibri) e Gelasio (Georgia). Todas com licença OFL.
+ * Sans (Arial), Carlito (Calibri) e Gelasio (Georgia), todas com licença OFL. A
+ * Latin Modern Roman (R22), a letra do LaTeX, não é reserva de nenhuma: o Windows
+ * não a tem, e o PDF sai sempre com estes arquivos (licença GUST).
  */
-const FONTES_DE_RESERVA = [
+export const FONTES_DO_APUD = [
   "LiberationSerif-Regular.ttf",
   "LiberationSerif-Bold.ttf",
   "LiberationSerif-Italic.ttf",
@@ -29,6 +31,10 @@ const FONTES_DE_RESERVA = [
   "Gelasio-Bold.ttf",
   "Gelasio-Italic.ttf",
   "Gelasio-BoldItalic.ttf",
+  "lmroman10-regular.otf",
+  "lmroman10-italic.otf",
+  "lmroman10-bold.otf",
+  "lmroman10-bolditalic.otf",
 ];
 
 type Espera = { resolver: (r: Resposta) => void; rejeitar: (erro: Error) => void };
@@ -36,7 +42,7 @@ type Espera = { resolver: (r: Resposta) => void; rejeitar: (erro: Error) => void
 /** O aviso quando o motor para sem dizer por quê. */
 const MOTOR_PAROU = "o motor de PDF parou";
 
-/** As fontes que o motor carrega ao começar: as de reserva, que vêm com o Apud, e as do computador. */
+/** As fontes que o motor carrega ao começar: as que vêm com o Apud (`reserva`) e as do computador. */
 interface FontesDoMotor {
   reserva: Uint8Array[];
   doComputador: { nome: string; dados: Uint8Array }[];
@@ -53,7 +59,7 @@ const PECAS_DO_PROGRAMA: PecasDoMotor = {
   fontes: async () => {
     const [reserva, doComputador] = await Promise.all([
       Promise.all(
-        FONTES_DE_RESERVA.map(async (nome) => {
+        FONTES_DO_APUD.map(async (nome) => {
           const r = await fetch(`/fontes/${nome}`);
           if (!r.ok) throw new Error(`não encontrei a fonte ${nome}`);
           return new Uint8Array(await r.arrayBuffer());

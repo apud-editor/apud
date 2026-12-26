@@ -38,7 +38,7 @@ describe("escolhas do trabalho por cima do modelo", () => {
     const fora = aplicarAjustes(apa, { "Texto › fonte e tamanho": "Arial 12 pt" });
     expect(texto(fora.modelo!, "texto", "tamanho")).toBe("12 pt");
     expect(fora.mensagens.map((m) => [m.gravidade, m.texto])).toEqual([
-      ["aviso", "“Texto › fonte e tamanho”: A APA oferece “Times New Roman 12 pt”, “Arial 11 pt”, “Calibri 11 pt”, “Georgia 11 pt” e “Aptos 12 pt”. Com “Arial 12 pt”, o trabalho sai da norma neste ponto."],
+      ["aviso", "“Texto › fonte e tamanho”: A APA oferece “Times New Roman 12 pt”, “Arial 11 pt”, “Calibri 11 pt”, “Georgia 11 pt”, “Aptos 12 pt” e “Latin Modern 10 pt”. Com “Arial 12 pt”, o trabalho sai da norma neste ponto."],
     ]);
   });
 

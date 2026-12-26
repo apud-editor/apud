@@ -15,6 +15,9 @@ describe("aviso de fonte faltando", () => {
     expect(avisoDeFonte("Times New Roman", ["times.ttf"], true)).toBeNull();
     expect(avisoDeFonte("Arial", ["arial.ttf"], true)).toBeNull();
   });
+  it("a Latin Modern vem com o programa: nunca avisa (R22)", () => {
+    expect(avisoDeFonte("Latin Modern", [], true)).toBeNull();
+  });
   it("no navegador, ou fonte sem reserva própria: não avisa", () => {
     expect(avisoDeFonte("Times New Roman", [], false)).toBeNull();
     expect(avisoDeFonte("Aptos", [], true)).toBeNull();

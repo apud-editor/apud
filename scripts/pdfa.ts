@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typst.ts";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { arquivosDasImagens } from "../src/conversor/elementos";
+import { FONTES_DO_APUD } from "../src/conversor/motor";
 import { PADRAO_DO_PDFA, pdfNoPadrao } from "../src/conversor/padrao-do-pdf";
 import { trabalhoDesenhadoParaPdfa } from "../src/exportar/pdfa";
 import { desenharNoNode } from "../src/pdf/desenho-no-node";
@@ -29,8 +30,7 @@ import { comAFichaEmPdf, comPdfsDeVerdade, pedidoDoCaso, type Pedido } from "./w
 const SAIDA = join(PASTA_PROVA, "saida", "pdfa");
 mkdirSync(SAIDA, { recursive: true });
 
-const nomesDasFontes = ["LiberationSerif", "LiberationSans", "Carlito", "Gelasio"].flatMap((f) => ["Regular", "Bold", "Italic", "BoldItalic"].map((v) => `${f}-${v}.ttf`));
-const fontes = nomesDasFontes.map((n) => new Uint8Array(readFileSync(join("public", "fontes", n))));
+const fontes = FONTES_DO_APUD.map((n) => new Uint8Array(readFileSync(join("public", "fontes", n))));
 
 const compilador = createTypstCompiler();
 await compilador.init({
@@ -44,6 +44,9 @@ const casos = [
   { nome: "trabalho-de-teste-abnt", doc: trabalhoDeTeste().documento, norma: carregarNorma("abnt.txt") },
   { nome: "trabalho-de-teste-apa", doc: trabalhoDeTeste().documento, norma: carregarNorma("apa.txt") },
 ];
+// R22: os mesmos trabalhos com a Latin Modern, que é .otf (contornos PostScript) e pede uma parte da fonte diferente no PDF.
+casos.push({ nome: "trabalho-de-teste-abnt-latin-modern", doc: trabalhoDeTeste().documento, norma: carregarNorma("abnt.txt", { "Texto › fonte": "Latin Modern" }) });
+casos.push({ nome: "prova-apa-latin-modern", doc: documentoDeProva().documento, norma: carregarNorma("apa.txt", { "Texto › fonte e tamanho": "Latin Modern 10 pt" }) });
 // 6b-1c: a ficha e a capa e a folha de rosto em PDF, desenhadas.
 const doPedido = (nome: string, p: Pedido) => ({ nome, doc: p.doc, norma: { modelo: p.modelo, csl: p.opcoes.csl } as ReturnType<typeof carregarNorma> });
 casos.push(doPedido("ficha-em-pdf-abnt", comAFichaEmPdf(pedidoDoCaso("ficha-pagina-inteira-abnt"))));
