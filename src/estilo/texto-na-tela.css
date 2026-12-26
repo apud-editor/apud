@@ -159,6 +159,12 @@ html[data-fundo="contraste"] .na-tela > .folha .texto .titulo-numero {
 html[data-letra] .na-tela > .folha :is(.texto, .ab-corpo),
 html[data-letra] .na-tela .copia-do-arrasto .texto,
 html[data-letra] .na-tela > .folha .texto :is(.titulo-da-ilustracao, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td),
+html[data-largura="estreita"] .pf-amostra {
+  width: 76%;
+}
+html[data-largura="larga"] .pf-amostra {
+  width: 100%;
+}
 html[data-letra] .pf-amostra {
   font-family: var(--na-tela-letra);
 }

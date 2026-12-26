@@ -114,3 +114,17 @@ describe("o que é do programa e mora dentro da área do texto", () => {
     expect(corpo).toContain("letter-spacing: normal");
   });
 });
+
+describe("a amostra mostra a largura escolhida", () => {
+  it("Estreita, Normal e Larga têm larguras diferentes, na proporção da coluna", () => {
+    const ler = (arquivo: string) => readFileSync(arquivo, "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const largura = (css: string, seletor: string) => Number(css.split(`${seletor} {`)[1]?.split("}")[0].match(/(?:^|;|\n)\s*width: (\d+)%/)?.[1]);
+    const normal = largura(ler("src/estilo/preferencias.css"), ".pf-amostra");
+    const daTela = ler("src/estilo/texto-na-tela.css");
+    const estreita = largura(daTela, 'html[data-largura="estreita"] .pf-amostra');
+    const larga = largura(daTela, 'html[data-largura="larga"] .pf-amostra');
+    expect(larga).toBe(100);
+    expect(normal).toBe(Math.round((580 / 660) * 100));
+    expect(estreita).toBe(Math.round((500 / 660) * 100));
+  });
+});
