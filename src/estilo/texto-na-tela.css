@@ -155,16 +155,16 @@ html[data-fundo="contraste"] .na-tela > .folha .texto .titulo-numero {
   font-family: var(--fonte-maquina);
 }
 
-/* A letra: no texto, no que se escreve na Abertura e nas partes da ilustração e da tabela, que dizem a letra delas. */
-html[data-letra] .na-tela > .folha :is(.texto, .ab-corpo),
-html[data-letra] .na-tela .copia-do-arrasto .texto,
-html[data-letra] .na-tela > .folha .texto :is(.titulo-da-ilustracao, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td),
 html[data-largura="estreita"] .pf-amostra {
   width: 76%;
 }
 html[data-largura="larga"] .pf-amostra {
   width: 100%;
 }
+/* A letra: no texto, no que se escreve na Abertura e nas partes da ilustração e da tabela, que dizem a letra delas. */
+html[data-letra] .na-tela > .folha :is(.texto, .ab-corpo),
+html[data-letra] .na-tela .copia-do-arrasto .texto,
+html[data-letra] .na-tela > .folha .texto :is(.titulo-da-ilustracao, .fonte-da-ilustracao, .nota-da-ilustracao, .tabela th, .tabela td),
 html[data-letra] .pf-amostra {
   font-family: var(--na-tela-letra);
 }

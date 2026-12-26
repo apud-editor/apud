@@ -128,3 +128,13 @@ describe("a amostra mostra a largura escolhida", () => {
     expect(estreita).toBe(Math.round((500 / 660) * 100));
   });
 });
+
+describe("a letra escolhida chega ao texto", () => {
+  it("a regra que a põe alcança o texto do trabalho e a Abertura, e nenhuma regra de largura da amostra se mistura a ela", () => {
+    const css = readFileSync("src/estilo/texto-na-tela.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const regras = [...css.matchAll(/(?<=^|\})\s*([^{}]+?)\s*\{([^}]*)\}/g)].map(([, seletor, corpo]) => ({ seletor, corpo }));
+    const daLetra = regras.filter((r) => r.corpo.includes("font-family: var(--na-tela-letra)"));
+    expect(daLetra.some((r) => r.seletor.includes("html[data-letra] .na-tela > .folha :is(.texto, .ab-corpo)"))).toBe(true);
+    for (const r of regras.filter((r) => r.seletor.includes("data-largura"))) expect(r.seletor).not.toContain(".na-tela");
+  });
+});
