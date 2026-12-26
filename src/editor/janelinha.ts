@@ -10,6 +10,7 @@
 
 import type { Node as NoPM } from "@tiptap/pm/model";
 import type { Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
+import { LATIN_MODERN, nomeNaTela } from "../forma/letras";
 import { destaque } from "../perfis/valores";
 import { comecaEmPaginaNova, numeraSozinho, vaiEmMaiusculas } from "../modelos/titulos";
 import { deOndeVemNoBloco, descreverProcedencia, mudarSoEste, mudarTodos, propriedadesComExcecao, valorNoBloco } from "../modelos/excecoes";
@@ -537,8 +538,11 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
 // ---------------------------------------------------------------------------
 // A fonte e o tamanho do trabalho (etapa 3b): no ⚙ do parágrafo e nas Configurações
 
-/** As fontes que o Apud oferece: as mais usadas em trabalhos científicos, todas com reserva de mesmas medidas no PDF. */
-export const FONTES_DO_TRABALHO = ["Times New Roman", "Arial", "Calibri", "Georgia"] as const;
+/**
+ * As fontes que o Apud oferece: as mais usadas em trabalhos científicos, com reserva de mesmas medidas no PDF, e a Latin
+ * Modern (R22), a letra do LaTeX, que vem com o programa.
+ */
+export const FONTES_DO_TRABALHO = ["Times New Roman", "Arial", "Calibri", "Georgia", LATIN_MODERN.nome] as const;
 export const TAMANHOS_DO_TRABALHO = [10, 11, 12, 13, 14] as const;
 
 /**
@@ -549,7 +553,7 @@ export const TAMANHOS_DO_TRABALHO = [10, 11, 12, 13, 14] as const;
  * das opções da APA, com aviso). Na ABNT, cada um é escrito sozinho.
  */
 export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
-  const fonte = valorEfetivo(modelo, "texto", "fonte")?.texto ?? "";
+  const fonte = nomeNaTela(valorEfetivo(modelo, "texto", "fonte")?.texto ?? "");
   const t = valorEfetivo(modelo, "texto", "tamanho")?.valor;
   const tamanho = t?.tipo === "medida" ? t.numero : undefined;
   const propriedades = propriedadesDaFonteDoTrabalho(modelo);

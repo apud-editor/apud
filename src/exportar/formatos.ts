@@ -12,6 +12,7 @@ import { elementosQueSaem } from "../forma/folhas-da-abertura";
 import { tipoNoWord } from "../word/imagens";
 import { imagensDoTrabalho } from "../conversor/elementos";
 import { folhaArrumada } from "../forma/folha-em-faixas";
+import { letraDoApud } from "../forma/letras";
 
 export type FormatoDeExportacao = "pdf" | "docx" | "md" | "pdfa";
 
@@ -47,13 +48,17 @@ export const descricaoDoFormato = (id: FormatoDeExportacao): DescricaoDoFormato 
  * tabelas vazias (até a 6b-2), a logo ou a imagem de fundo em SVG (o Word não
  * a aceita, e o worker do Word não sabe desenhá-la; o PDF e o WEBP viram PNG
  * desde a 6b-1c) e os números das linhas à esquerda (o Word não numera do lado
- * direito). Cada linha só quando o trabalho usa o recurso.
+ * direito); desde a R22, a letra que só vem com o Apud. Cada linha só quando o
+ * trabalho usa o recurso.
  */
 function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[] {
   const doTexto = textoDe(doc);
   const forma = formaResolvida(modelo, doc.dados.idioma);
   const elementos = elementosQueSaem(doc, forma.modelo);
   const avisos: string[] = [];
+  // R22: o .docx leva só o nome da letra; o Word não aceita embutir uma .otf.
+  const letra = letraDoApud(forma.texto.fonte) ?? letraDoApud(forma.referencias.fonte);
+  if (letra) avisos.push(`A ${letra.nome} só aparece no Word de quem a tem instalada. Nos outros, sai a ${letra.noLugarDela}.`);
   // 6b-1c: o sumário e as folhas prontas em PDF saem; 6b-2a: as listas de ilustrações e de tabelas também.
   const imagens = new Map(imagensDoTrabalho(doc, forma.modelo).map((im) => [im.id, im]));
   const logos = new Set(

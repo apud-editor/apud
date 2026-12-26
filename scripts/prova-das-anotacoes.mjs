@@ -360,6 +360,45 @@ async function prova() {
   // (A outra cópia dele, "(versão 55)", é a de sempre: o exemplo é de uma versão antiga, e ela se guarda antes da conversão.)
   conferir("e só uma vez", doTrabalho.filter((n) => n.startsWith(`${NOME} (mudado por fora`)).length === 1, doTrabalho.join(", "));
 
+  // R22: a letra do LaTeX no programa montado, num Windows que não a tem: só pode ter vindo do próprio programa.
+  passo("A Latin Modern no PDF, no PDF/A e no Word");
+  if (await aviso()) await fecharOAviso();
+  const doWindows = [join(process.env.WINDIR, "Fonts"), join(process.env.LOCALAPPDATA, "Microsoft", "Windows", "Fonts")].flatMap((d) => (existsSync(d) ? readdirSync(d) : []));
+  conferir("este Windows não tem a letra", doWindows.length > 0 && !doWindows.some((n) => /^lm|latin ?modern/i.test(n)), `${doWindows.length} letras`);
+  await clicar("Abrir a lista", ".md-barra .ap-campo--lista:has([aria-label='Letra'])");
+  await clicar("Latin Modern", ".ap-menu");
+  await noDiscoAte("a escolha está no arquivo do trabalho", () => readFileSync(trabalho, "utf8").includes('"Latin Modern"'));
+  await clicar("Prévia", ".md-tira");
+  await ate("a Prévia", () => pagina(`!!document.querySelector(".previa-paginas svg")`), 90_000);
+  conferir("a Prévia não diz que falta a letra", !(await pagina(`document.querySelector(".previa").innerText`)).includes("Latin Modern"));
+  await espera(1500);
+  await foto("8-latin-modern-na-previa");
+  const letrasDoPdf = (arquivo) => [...new Set([...readFileSync(arquivo).toString("latin1").matchAll(/\/BaseFont ?\/(?:[A-Z]{6}\+)?([^\s/>]+)/g)].map((m) => m[1].replace(/-Identity-H$/, "")))].sort();
+  for (const [formato, arquivo] of [["PDF", "Latin Modern.pdf"], ["PDF/A", "Latin Modern (PDF-A).pdf"], ["Word (.docx)", "Latin Modern.docx"]]) {
+    await clicar("Exportar…");
+    await clicar(formato, "[role=dialog]");
+    if (formato.startsWith("Word")) {
+      // A lista dos avisos começa fechada, e este trabalho já tem outro: só a frase da letra prova que ela está lá.
+      await pagina(`[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent.includes("Sai simplificado"))?.click()`);
+      await ate("o aviso de que o Word troca a letra", () => pagina(`document.querySelector("[role=dialog]").textContent.includes("A Latin Modern só aparece no Word")`));
+    }
+    await clicar("Salvar…", "[role=dialog]");
+    await pedir("arquivo", { caminho: em(arquivo) });
+    await ate(`o ${formato} exportado`, () => existsSync(em(arquivo)) && statSync(em(arquivo)).size > 0, 90_000);
+    await dizem("salvo");
+    await fecharOAviso();
+    // A janela se fecha depois do aviso, quando o botão termina o movimento dele.
+    await ate("a janela Exportar fechar", () => pagina(`!document.querySelector("[role=dialog]")`));
+    if (arquivo.endsWith(".pdf")) {
+      const letras = letrasDoPdf(em(arquivo));
+      conferir(`${formato}: a letra de dentro é só a Latin Modern`, letras.includes("LMRoman10-Regular") && letras.includes("LMRoman10-Bold") && letras.every((l) => l.startsWith("LMRoman10-")), letras.join(", "));
+    }
+  }
+  const tabelaDeLetras = strFromU8(unzipSync(readFileSync(em("Latin Modern.docx")))["word/fontTable.xml"]);
+  conferir("Word: diz que a Times New Roman fica no lugar dela", tabelaDeLetras.includes('<w:font w:name="LM Roman 10"><w:altName w:val="Times New Roman"/>'), tabelaDeLetras.slice(-400));
+  const errosDaLetra = await pedir("docx", { caminho: em("Latin Modern.docx"), conferidor });
+  conferir("Word: o conferidor da Microsoft não acha nenhum problema", !errosDaLetra.length, errosDaLetra.join(" | "));
+
   // R21: a tela inicial no programa montado. A miniatura aparece, e arrastar para a pasta da coluna move o arquivo no disco.
   passo("A tela inicial");
   await clicar("Voltar para o início");
@@ -379,10 +418,10 @@ async function prova() {
   await mouse("mousePressed", de);
   for (let i = 1; i <= 10; i++) await mouse("mouseMoved", [de[0] + ((para[0] - de[0]) * i) / 10, de[1] + ((para[1] - de[1]) * i) / 10]);
   await espera(200);
-  await foto("8-arrastando-para-a-pasta");
+  await foto("9-arrastando-para-a-pasta");
   await mouse("mouseReleased", para, 0);
   await noDiscoAte("o trabalho foi para a pasta, no disco", () => existsSync(join(raiz, "Faculdade", `${NOME}.apud`)) && !existsSync(trabalho));
-  await foto("9-a-tela-inicial");
+  await foto("10-a-tela-inicial");
   await fechar();
 }
 

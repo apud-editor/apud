@@ -328,6 +328,32 @@ Chicago vão pelo mesmo caminho, depois da V2.
   nova do repositório do CSL, copie-o sem mudança, anote o commit aqui e rode
   `npm run conferencia`.
 
+## Uma letra nova
+As letras do trabalho são as de `FONTES_DO_TRABALHO` (`src/editor/janelinha.ts`),
+no fim da lista. A Latin Modern (R22) é o exemplo de uma letra que vem com o
+Apud. Uma nova precisa de:
+
+- **O arquivo,** nos quatro estilos, em `public/fontes/`, sem conversão nem
+  corte, e na lista `FONTES_DO_APUD` (`src/conversor/motor.ts`). Sem isso, o
+  PDF sai em outra letra, sem aviso.
+- **A licença,** ao lado do arquivo e na janela "Sobre" (`src/telas/Sobre.tsx`).
+  Tem de permitir que a letra vá junto com o programa e dentro do PDF.
+- **Os três nomes,** em `src/forma/letras.ts`: o da tela (que vai no .apud), o do
+  Typst e o do Word. Eles vêm de linhas diferentes da tabela de nomes do
+  arquivo, e muitas vezes não são iguais.
+- **A reserva:** a letra que entra quando falta um sinal (`fontes()`, em
+  `src/conversor/typst.ts`), parecida com ela.
+- **A amostra na tela:** um `@font-face` com o nome da tela (`src/tema/tema.css`).
+- **A tabela de larguras,** lida do arquivo, normal e negrito
+  (`src/word/largura-do-texto.ts`). O Word a usa para as colunas e as listas.
+- **O que acontece no Word** de quem não a tem: a letra que fica no lugar, no
+  `fontTable.xml` (`src/word/pos.ts`), e o aviso no Exportar
+  (`src/exportar/formatos.ts`).
+- **A APA:** se a norma a aceita, o par "letra e tamanho" em `modelos/apa.txt` e
+  em `src/perfis/esquema-apa.ts`, com a revisão do modelo.
+- **O teste que lê o PDF,** como `src/pdf/latin-modern.test.ts`: confere o nome da
+  letra dentro do arquivo, só com as letras do programa.
+
 ## Como atualizar um modelo quando a norma muda
 
 1. Abra o arquivo (`abnt.txt` ou `apa.txt`) e troque o valor na seção do

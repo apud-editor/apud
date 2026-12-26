@@ -37,6 +37,20 @@ function trabalhoComFichaEmPdf(): Documento {
   return doc;
 }
 
+describe("a Latin Modern na janela Exportar (R22)", () => {
+  const aviso = "A Latin Modern só aparece no Word de quem a tem instalada. Nos outros, sai a Times New Roman.";
+  const doc = trabalhoDeTeste().documento;
+  it("avisa só no Word, e só com ela", () => {
+    const com = carregarNorma("abnt.txt", { "Texto › fonte": "Latin Modern" }).modelo;
+    expect(avisosDoFormato("docx", doc, com)).toContain(aviso);
+    for (const f of ["pdf", "pdfa", "md"] as const) expect(avisosDoFormato(f, doc, com)).not.toContain(aviso);
+    for (const outra of ["Times New Roman", "Arial", "Calibri", "Georgia"]) expect(avisosDoFormato("docx", doc, carregarNorma("abnt.txt", { "Texto › fonte": outra }).modelo)).not.toContain(aviso);
+  });
+  it("avisa também quando só a lista de referências a usa", () => {
+    expect(avisosDoFormato("docx", doc, carregarNorma("abnt.txt", { "Lista de referências › fonte": "Latin Modern" }).modelo)).toContain(aviso);
+  });
+});
+
 describe("a lista de formatos da janela Exportar", () => {
   it("tem o PDF, o PDF/A, o Word (6a-2) e o Markdown (6d), nesta ordem, sem frase de explicação em cada um (R6g, M-57)", () => {
     expect(FORMATOS_DE_EXPORTACAO.map((f) => [f.id, f.rotulo])).toEqual([

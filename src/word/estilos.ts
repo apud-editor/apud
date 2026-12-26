@@ -10,6 +10,7 @@
 
 import { AlignmentType, TabStopType, UnderlineType, type IParagraphStyleOptions, type IStylesOptions } from "docx";
 import type { FormaResolvida } from "../forma";
+import { nomeNoWord } from "../forma/letras";
 import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
 import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
 import type { FormaDoNivel } from "../forma/titulos";
@@ -214,7 +215,7 @@ function estilosDoIndice(forma: FormaResolvida): IParagraphStyleOptions[] {
 /** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele; os do glossário e do índice, só quando o trabalho os tem (a forma do índice só é lida então). */
 export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean } = {}): IStylesOptions {
   const texto = forma.texto;
-  const runDoTexto = { font: texto.fonte, size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
+  const runDoTexto = { font: nomeNoWord(texto.fonte), size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
   const t = forma.titulos;
   const refs = forma.referencias;
   const simples = alturaDaLinhaSimplesEmPontos(forma.modelo);
@@ -279,7 +280,7 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
         basedOn: "Normal",
         next: ESTILOS.referencias,
         run: {
-          ...(refs.fonte !== texto.fonte ? { font: refs.fonte } : {}),
+          ...(refs.fonte !== texto.fonte ? { font: nomeNoWord(refs.fonte) } : {}),
           ...(!mesmaMedida(refs.tamanho, texto.tamanho) ? { size: meiosPontos(refs.tamanho) } : {}),
         },
         paragraph: {

@@ -28,7 +28,7 @@ export const ESQUEMA_APA: EsquemaNorma = {
       ["margens", medida("cm", 1, 5), "Margens"],
       [
         "fonte",
-        opcao("Times New Roman 12 pt", "Arial 11 pt", "Calibri 11 pt", "Georgia 11 pt", "Aptos 12 pt"),
+        opcao("Times New Roman 12 pt", "Arial 11 pt", "Calibri 11 pt", "Georgia 11 pt", "Aptos 12 pt", "Latin Modern 10 pt"),
         "Fonte",
       ],
       ["entrelinhas", espacamento(), "Entrelinhas"],

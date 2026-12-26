@@ -11,6 +11,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FONTES_DO_APUD } from "../conversor/motor";
+import { LATIN_MODERN } from "../forma/letras";
 import { criarCompiladorDeTeste, PASTA_DAS_FONTES } from "../../scripts/compilador-de-teste";
 
 const RAIZ = join(import.meta.dirname, "..", "..");
@@ -56,17 +58,27 @@ describe("as letras dos testes do PDF (R8h, linha 77)", () => {
   it("cada letra que o Apud entrega é a que o Typst usa, não uma do computador", () => {
     const compilador = criarCompiladorDeTeste();
     const trocadas: string[] = [];
-    for (const arquivo of readdirSync(PASTA_DAS_FONTES).filter((a) => a.endsWith(".ttf"))) {
-      const [, familia, estilo] = /^(.+?)-(Regular|Bold|Italic|BoldItalic)\.ttf$/.exec(arquivo)!;
-      const nome = familia === "Liberation" ? familia : familia.replace(/(Serif|Sans)$/, " $1");
-      const peso = estilo.startsWith("Bold") ? "bold" : "regular";
-      const italico = estilo.endsWith("Italic") ? "italic" : "normal";
+    // As .ttf e as .otf (a Latin Modern, R22): uma letra nova com outro fim de nome não fica de fora sem avisar.
+    const letras = readdirSync(PASTA_DAS_FONTES).filter((a) => /\.(ttf|otf|ttc|woff2?)$/i.test(a));
+    expect(letras).toHaveLength(20);
+    for (const arquivo of letras) {
+      const partes = /^(.+?)-(Regular|Bold|Italic|BoldItalic)\.(ttf|otf)$/i.exec(arquivo);
+      if (!partes) throw new Error(`não sei a família de ${arquivo}`);
+      const [, familia, escrito] = partes;
+      const estilo = escrito.toLowerCase();
+      const nome = familia === "lmroman10" ? LATIN_MODERN.noTypst : familia.replace(/(Serif|Sans)$/, " $1");
+      const peso = estilo.startsWith("bold") ? "bold" : "regular";
+      const italico = estilo.endsWith("italic") ? "italic" : "normal";
       const r = compilador.compile({ mainFileContent: `#set text(font: "${nome}", weight: "${peso}", style: "${italico}")\nOlá, mundo` });
       const pdf = Buffer.from(compilador.pdf(r.result!)).toString("latin1");
-      const usada = /\/BaseFont ?\/[A-Z]{6}\+([^\s/>]+)/.exec(pdf)?.[1];
+      const usada = /\/BaseFont ?\/[A-Z]{6}\+([^\s/>]+)/.exec(pdf)?.[1].replace(/-Identity-H$/, "");
       const esperada = nomeDaLetra(readFileSync(join(PASTA_DAS_FONTES, arquivo)));
       if (usada !== esperada) trocadas.push(`${arquivo}: o PDF usou ${usada}, e o Apud entrega ${esperada}`);
     }
     expect(trocadas).toEqual([]);
+  });
+
+  it("o motor do programa carrega cada letra da pasta (R22)", () => {
+    expect([...FONTES_DO_APUD].sort()).toEqual(readdirSync(PASTA_DAS_FONTES).filter((a) => /\.(ttf|otf)$/i.test(a)).sort());
   });
 });

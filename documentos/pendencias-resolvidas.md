@@ -950,3 +950,12 @@ Aprovada por ele na versão 0.1.706. Os consertos que os vídeos dele pediram en
 1. **Colar um texto comprido não leva a tela até o fim do que foi colado:** o texto entra inteiro, mas a página fica onde estava. Visto duas vezes, com vários parágrafos de texto simples, num trabalho vazio e no meio de um trabalho. Causa provável, lida no código: `colarTexto` (`src/editor/colar.ts`) usa o `insertContent`, que não rola a tela; os outros caminhos do colar já pedem `scrollIntoView`. A linha é de antes da R18a.
 2. **O corretor sublinha de vermelho o nome digitado no campo de autor** (R18a): falta `spellCheck={false}` em `src/telas/comecar/CampoDoAutor.tsx`, que serve ao Novo trabalho, ao Importar e aos Dados do trabalho. Conferir junto os outros campos de nome de pessoa, como o do orientador.
 3. **A Prévia recomeça do zero cada vez que é aberta** (visto no vídeo do Francisco de 24/12): voltando das Referências, ela mostra "Montando as páginas…" por uns segundos, mesmo sem nada ter mudado no texto. Guardar as últimas páginas e mostrá-las já, refazendo por trás se o texto mudou.
+
+## Conferidas no computador do Francisco (etapa 20, 25 e 26/12/2026)
+A R20a, a R20b e a R20c ele deu por certas no uso. A pinça do touchpad não fazia nada em 26/12: consertada no PR 315, e ele a experimentou no mesmo dia ("funcionou").
+
+- **A escrita em silêncio** (R20a; `documentos/estado/R20a.md`): escrever alguns parágrafos (ficou mais calmo? a moldura volta na hora certa?); citar com o "@" no meio da frase e clicar numa citação; criar um trabalho novo (a primeira linha convida a escrever?).
+- **O texto na tela** (R20c; `documentos/estado/R20c.md`): as quatro letras (alguma borrada ou pequena?); um parágrafo justificado com citações (buracos?); copiar para o Word com Papel e Máquina; "Linha do cursor no meio da tela" por alguns minutos.
+88. **O zoom do texto (R20b)** (`documentos/estado/R20b.md`). O Ctrl com a roda, os atalhos, a pinça do touchpad, o que não pode crescer e o tamanho que continua ao abrir de novo passam no Windows do GitHub; a pinça na tela de toque o Francisco já viu funcionar (26/12/2026). Falta sentir com os dedos:
+    1. No touchpad, abrir e fechar a pinça sobre o texto: ele acompanha os dedos sem engasgar, e a frase que você olhava continua ali?
+    2. A 125%, digitar "@" e clicar numa citação: o menu abre junto da palavra, no tamanho de sempre?

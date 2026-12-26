@@ -23,6 +23,8 @@
 //   `w:startOverride`), que a biblioteca escreve em todo `w:num`: com ele e um
 //   título numerado com quebra de página antes, o Word recomeçava a numeração
 //   dos títulos no meio do trabalho. As listas das alíneas ficam com o delas.
+// - (R22) A letra que quase ninguém tem instalada (a Latin Modern): a tabela
+//   de letras (`fontTable.xml`) diz o que o Word põe no lugar dela.
 // - (R0c-6) Por último, em todas as partes de texto do arquivo, os caracteres
 //   que o XML não aceita (os de controle, o U+FFFE): com um deles, o Word diz
 //   que o arquivo está estragado. A entrada já os tira (R0c-1); este filtro
@@ -31,6 +33,7 @@
 
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { FormaResolvida } from "../forma";
+import { letraDoApud } from "../forma/letras";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { meiosPontos, twipsDeCm } from "./medidas";
@@ -145,6 +148,22 @@ export function comOsTitulosSemRecomecar(xml: string): string {
   });
 }
 
+/** A Times New Roman na classificação PANOSE: uma letra com serifa, de peso normal. */
+const PANOSE_DA_TIMES = "02020603050405020304";
+
+/**
+ * (R22) A tabela de letras do arquivo, com o que pôr no lugar da letra que só vem com o Apud: outro nome (`w:altName`) e a
+ * família com serifa (também na classificação PANOSE, que é a da Times New Roman: a do arquivo da Latin Modern vem zerada). Sem isso, o Word pode escolher uma letra sem serifa. As outras letras do trabalho não precisam.
+ */
+export function comAsLetrasDoApud(xml: string, forma: FormaResolvida): string {
+  const letras = new Set([forma.texto.fonte, forma.referencias.fonte].flatMap((f) => letraDoApud(f) ?? []));
+  if (!letras.size) return xml;
+  const entradas = [...letras]
+    .map((l) => `<w:font w:name="${noXml(l.noWord)}"><w:altName w:val="${noXml(l.noLugarDela)}"/><w:panose1 w:val="${PANOSE_DA_TIMES}"/><w:charset w:val="00"/><w:family w:val="roman"/><w:pitch w:val="variable"/></w:font>`)
+    .join("");
+  return xml.includes("</w:fonts>") ? xml.replace("</w:fonts>", `${entradas}</w:fonts>`) : xml.replace(/(<w:fonts\b[^>]*?)\/>/, `$1>${entradas}</w:fonts>`);
+}
+
 /** O .docx pronto, com o filete das notas, o lugar das notas de fim, as margens espelhadas, o sumário e as listas arrumados. */
 export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[]; marcas?: string[]; itens?: ItemDaLista[] } = {}): Uint8Array {
   const arquivos = unzipSync(bytes);
@@ -157,6 +176,7 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   if (forma.notas.lugar !== "pe") trocar("word/settings.xml", comAsNotasDeFim);
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);
   trocar("word/numbering.xml", comOsTitulosSemRecomecar);
+  trocar("word/fontTable.xml", (xml) => comAsLetrasDoApud(xml, forma));
   trocar("word/document.xml", (xml) => comAsListasArrumadas(xml, forma, extras.itens ?? []));
   trocar("word/document.xml", (xml) => comOSumarioArrumado(xml, forma));
   if (extras.semNotasDeFim?.length) trocar("word/document.xml", (xml) => comNotasDeFimAdiante(xml, extras.semNotasDeFim!));

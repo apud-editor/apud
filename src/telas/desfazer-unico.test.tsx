@@ -20,13 +20,14 @@ import { gravarExcecoes, selecaoDoPainel } from "../editor/PainelDoCursor";
 import { mudarOTrabalhoTodo } from "../modelos/alcance";
 import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
 import { andarNaJanela, desfazer, ligarAConfiguracao, mudarConfiguracao, podeDesfazer, refazer, ultimaMarca } from "../editor/historico-unico";
-import { blocoAjustavel } from "../editor/janelinha";
+import { blocoAjustavel, escritaDaFonteDoTrabalho } from "../editor/janelinha";
 import { notaNaTransacao } from "../editor/notas";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { escreverNaLinha } from "../editor/painel-controles";
 import { escolherNaLista } from "../editor/teste-de-lista";
-import { aplicarAjustes } from "../modelos/ajustes";
+import { aplicarAjustes, modeloComAjustes } from "../modelos/ajustes";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
+import { valorEfetivo } from "../modelos/herdar";
 import { oQueMudou } from "../modelos/mudou";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { estilosEmbutidos } from "../modelos/embutidos";
@@ -251,6 +252,19 @@ describe("uma por porta de entrada", () => {
     expect(t.tamanhoDoTexto()).toBe("14 pt");
     refazer(t.ed.view);
     expect(t.estado().modelo).toBe(apa);
+  });
+
+  it("a Latin Modern: de ABNT para APA e de volta, cada norma guarda a letra e o tamanho dela (R22)", () => {
+    const t = abrirTrabalho();
+    const letra = () => ["fonte", "tamanho"].map((p) => valorEfetivo(modeloComAjustes(t.estado().modelo, t.estado().ajustes), "texto", p)?.texto);
+    const escolher = () => expect(t.configuracao.mudarTodos("texto", escritaDaFonteDoTrabalho(t.estado().modelo, "Latin Modern")).ok).toBe(true);
+    escolher();
+    expect(letra()).toEqual(["Latin Modern", "12 pt"]);
+    t.configuracao.trocarModelo(apa);
+    escolher();
+    expect(letra()).toEqual(["Latin Modern", "10 pt"]);
+    t.configuracao.trocarModelo(abnt);
+    expect(letra()).toEqual(["Latin Modern", "12 pt"]);
   });
 
   it("a barra em “Só este” continua no histórico do editor, como um passo sozinho", () => {
