@@ -90,3 +90,16 @@ export function pastaLembrada(): string | null {
 export function lembrarPasta(pasta: string | null): void {
   pastaAbertaNoPainel = pasta;
 }
+
+// Com uma busca escrita na tela Trabalhos, o que está marcado é "Todos os trabalhos" (R21): a pasta aberta continua
+// lembrada (limpar volta para ela), mas o trabalho novo nasce fora das pastas.
+let buscaEscrita = false;
+
+export function marcarABusca(escrita: boolean): void {
+  buscaEscrita = escrita;
+}
+
+/** A pasta onde o trabalho novo nasce: a marcada na tela Trabalhos. */
+export function pastaDoTrabalhoNovo(): string | null {
+  return buscaEscrita ? null : pastaAbertaNoPainel;
+}

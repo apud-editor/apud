@@ -360,6 +360,10 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **criar, importar ou mover um trabalho** para onde já há um com o mesmo nome deixa os dois iguais na tela (só o arquivo ganha número). A pergunta da R14d vale só ao renomear;
   - **renomear ou apagar uma pasta logo depois de apagar um trabalho dela,** com o aviso ainda na tela, faz o trabalho reaparecer na lista. Ele não se perde.
 - **Depois de "Aplicar" na troca de modelo, o Ctrl+Z desfaz o modelo, mas não as folhas** (R14b, já era assim): as folhas tiradas ou postas estão no desfazer da Abertura, à parte.
+- **Depois de apagar um trabalho pelo teclado, o foco não fica em nenhum** (visto na R21; já era assim): para o "Desfazer" do aviso é preciso andar com o Tab. Se incomodar, o foco pode ir ao próximo trabalho ou ao "Desfazer".
+- **Modelos e Biblioteca ainda usam o cabeçalho antigo, com 40 px dos lados** (R21): só Trabalhos mudou. Se as quatro abas parecerem diferentes demais, é uma parte própria.
+- **O roteiro `scripts/medir-areas-de-clique.mjs` procura um botão "Sobre o Apud"** que mudou de lugar; o caso dá "não abriu". Corrigir quando mexer no roteiro.
+- **Fotos antigas da tela Trabalhos** no site e na ajuda (se houver) mostram as pastas no alto: trocar quando o site for atualizado.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**

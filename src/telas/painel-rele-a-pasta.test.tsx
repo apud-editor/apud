@@ -43,7 +43,7 @@ describe("o Painel e os arquivos postos na pasta por fora", () => {
   });
 
   it("um trabalho posto na pasta com o Apud aberto aparece quando a janela volta ao foco", async () => {
-    expect(div.textContent).toContain("Nenhum trabalho ainda");
+    expect(div.textContent).toContain("O que você vai escrever?");
     // O Explorador copiou o arquivo para a pasta: o Apud não ficou sabendo.
     await armazenamento.criar("Roteiro de fora", escreverArquivo(trabalho("Roteiro de fora")));
     await esperar();
@@ -51,7 +51,7 @@ describe("o Painel e os arquivos postos na pasta por fora", () => {
     await act(async () => void window.dispatchEvent(new Event("focus")));
     await esperar();
     expect(div.textContent).toContain("Roteiro de fora");
-    expect(div.textContent).not.toContain("Nenhum trabalho ainda");
+    expect(div.textContent).not.toContain("O que você vai escrever?");
   });
 
   it("também quando a janela volta a ficar visível", async () => {

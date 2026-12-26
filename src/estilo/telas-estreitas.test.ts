@@ -48,9 +48,9 @@ describe("a lista da tela Trabalhos na janela estreita (R9a, W2)", () => {
     expect(regra(".tt-lista__cabeca > .tt-lista__col-tipo")).toMatch(/grid-column:\s*5/);
     expect(regra(".tt-lista__cabeca > .tt-lista__col-modelo")).toMatch(/grid-column:\s*6/);
     expect(regra(".tt-lista__cabeca > .tt-lista__col-data")).toMatch(/grid-column:\s*7/);
-    expect(regra(".tt-linha > .tt-item > .tt-lista__col-tipo")).toMatch(/grid-column:\s*4/);
-    expect(regra(".tt-linha > .tt-item > .tt-lista__col-modelo")).toMatch(/grid-column:\s*5/);
-    expect(regra(".tt-linha > .tt-item > .tt-lista__col-data")).toMatch(/grid-column:\s*6/);
+    expect(regra(".tt-linha > .tt-item > .tt-lista__col-tipo")).toMatch(/grid-column:\s*5/);
+    expect(regra(".tt-linha > .tt-item > .tt-lista__col-modelo")).toMatch(/grid-column:\s*6/);
+    expect(regra(".tt-linha > .tt-item > .tt-lista__col-data")).toMatch(/grid-column:\s*7/);
   });
 });
 

@@ -108,6 +108,8 @@ describe("a lista de trabalhos sem ler tudo (B-M2)", () => {
       // A tela Trabalhos (R6f) mostra o tipo na lista e o cadeado das obras travadas.
       tipo: lido.trabalho.documento.dados.tipo,
       obrasTravadas: false,
+      // A miniatura de uma capa sobe mais (R21).
+      capa: false,
     });
     expect(JSON.stringify(linha)).not.toContain(PNG);
   });

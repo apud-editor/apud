@@ -1,6 +1,6 @@
 // Levar trabalhos para uma pasta, arrastando (R14e). Feito com o mouse (apertar, mover, soltar), e não com o arrastar do
-// navegador, porque a imagem dele não se controla. Uma etiqueta segue o mouse; soltar numa pasta (ou em "Trabalhos", no
-// caminho) leva; fora dela, na pasta em que já estão ou com Esc, a etiqueta volta para o cartão e nada muda.
+// navegador, porque a imagem dele não se controla. Uma etiqueta segue o mouse; soltar numa pasta da coluna (ou em "Todos os
+// trabalhos") leva; fora dela, na pasta em que já estão ou com Esc, a etiqueta volta para o cartão e nada muda.
 //
 // Quem recebe tem `data-destino` (o nome da pasta, ou vazio para "fora de todas"). Perto da borda, a tela rola sozinha,
 // como o arrastar do navegador fazia.
@@ -57,7 +57,8 @@ export function useArrastarTrabalhos({ nomeDe, aoSoltar }: { nomeDe: (arquivo: s
       let destino: Destino = undefined;
       let receptor: HTMLElement | null = null;
       let quadro = 0;
-      const rolavel = cartao.closest<HTMLElement>(".tt-conteudo");
+      // Rola sozinho, perto da borda, o que estiver na coluna do mouse: os trabalhos ou a lista das pastas (R21).
+      const rolaveis = Array.from(document.querySelectorAll<HTMLElement>("[data-rola]"));
 
       const acharDestino = (alvoDoMouse: EventTarget | null) => {
         const el = alvoDoMouse instanceof Element ? alvoDoMouse.closest<HTMLElement>("[data-destino]") : null;
@@ -71,6 +72,10 @@ export function useArrastarTrabalhos({ nomeDe, aoSoltar }: { nomeDe: (arquivo: s
 
       const medidor = medidorDaRolagem();
       const rolar = (agora: number) => {
+        const rolavel = rolaveis.find((el) => {
+          const { left, right } = el.getBoundingClientRect();
+          return ponto.current.x >= left && ponto.current.x <= right;
+        });
         if (rolavel) {
           const r = rolavel.getBoundingClientRect();
           const passo = medidor.passo(velocidadeDaRolagem(ponto.current.y, r.top, r.bottom), agora);

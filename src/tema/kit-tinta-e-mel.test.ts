@@ -92,7 +92,7 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
     // [arquivo, seletor]: a lista é o que pode ser mel. Julgue pela regra: se não é marca nem lugar, sai.
     const PODE: [string, RegExp][] = [
       ["src/marca/", /./], // a marca: o favo, a abelha, o "Salvo", o vazio e os carregandos
-      ["src/estilo/trabalhos.css", /tt-barra__aba/], // onde você está: a aba
+      ["src/estilo/trabalhos.css", /tt-barra__aba|tt-lugar\[data-marcado\]/], // onde você está: a aba e a coluna de Trabalhos (R21)
       ["src/estilo/moldura.css", /md-estrutura__item/], // onde você está: a Estrutura
       ["src/estilo/configuracoes.css", /cfg-assunto|amostra|pb-|cfg-barra|barra/], // onde você está e as marcas da amostra
       ["src/estilo/editor-de-modelo.css", /em-item/], // onde você está: o Editor de modelo
@@ -135,6 +135,7 @@ describe("o kit “tinta e mel”: cada cor no seu papel", () => {
       ["src/estilo/editor-de-modelo.css", ".em-item[data-marcado]"],
       ["src/estilo/anotacoes.css", ".an-item[data-marcado]"],
       ["src/estilo/trabalhos.css", '.tt-barra__aba[aria-current="page"]'],
+      ["src/estilo/trabalhos.css", ".tt-lugar[data-marcado]"],
     ]) {
       const rs = regras(readFileSync(arquivo, "utf-8"));
       const propria = rs.find((r) => r.seletor === seletor);

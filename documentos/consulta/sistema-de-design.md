@@ -152,7 +152,7 @@ O app deve transmitir calma, clareza e rigor acadêmico. O protagonismo é do te
 | Foco do teclado | O contorno de 2 px em `texto` (`contorno-foco`) |
 | A barra na margem que mostra o que vai mudar | `mel` |
 | A linha de soltar ao arrastar, a divisa da coluna da tabela, o "+" entre elementos | `mel` (a linha de soltar e a divisa); o "+" da Abertura é neutro: a linha em `linha-mais` e o círculo com o anel de 2 px em `texto` |
-| A pasta (ou "Trabalhos", no caminho) que recebe o que se arrasta | Cresce a 1,03, fundo `marcado` e contorno de 2 px em `mel`; o ícone cresce a 1,12 (R14e) |
+| A pasta (ou "Todos os trabalhos", dentro de uma pasta) que recebe o que se arrasta, na coluna de Trabalhos | Fundo `marcado` e contorno de 2 px em `mel` para dentro; o ícone cresce a 1,12 e a linha não cresce (R21) |
 | O cartão escolhido em Trabalhos | Fio de 1,5 px em `texto` com o `halo` em volta (`contorno-selecao`) |
 | O texto selecionado no editor e na Prévia; as células selecionadas da tabela | `selecao` |
 | O pontilhado do termo do índice e da citação possível | `icone` |
@@ -188,7 +188,17 @@ O que a R4b-6 contou solto nos desenhos (12 tamanhos de letra, 7 cantos, 9 altur
 
 ### As abas da tela inicial (R19a)
 
-Trabalhos, Modelos, Biblioteca e Anotações usam a janela toda, sem largura máxima: o título a 40 px da borda da esquerda e o botão principal a 40 px da direita, com rolagem ou sem ela. A página de anotações aberta continua encostada (R15c).
+Modelos, Biblioteca e Anotações usam a janela toda, sem largura máxima: o título a 40 px da borda da esquerda e o botão principal a 40 px da direita, com rolagem ou sem ela. A página de anotações aberta continua encostada (R15c). **Trabalhos saiu desta regra na R21** (abaixo).
+
+### A tela Trabalhos (R21, 26/12/2026; desenho decidido pelo Francisco)
+
+- **A coluna é a mesma peça da coluna das Anotações** (`.an-lista`), com 256 px, `superficie` e linha à direita. No alto, "Novo trabalho" (principal, 36 px, a largura toda) e "Importar…" sem borda. Depois "Todos os trabalhos" com a contagem, o grupo "Pastas" com "+" e as pastas (linhas de 36 px: quadrado da cor de 24 px, nome e contagem; no mouse ou foco, "⋯" no lugar do número). Só a lista de pastas rola. O marcado: fundo `marcado`, peso 600 e o traço de mel de 3 px. **O que mudar numa coluna muda nas duas.**
+- **Cabeçalho de uma linha,** com o centro na altura do "Novo trabalho": título (ou quadrado da cor, nome da pasta e "⋯"), busca (220 px, é a primeira a encolher, até 120), ordem, prévias ou lista (`EscolhaEntrePoucas` com ícones) e "Selecionar". Fica parado; o fio embaixo só depois de rolar. Abaixo de 740 px de área, duas linhas (pela área, não pela janela). Nunca há rolagem para o lado.
+- **Cartões de no mínimo 204 px,** 18 px entre eles, 32 px de lado.
+- **A lista:** Nome (com a etiqueta), Tipo, Modelo e Última edição, linhas de 52 px, com a miniatura de 28 × 36 antes do nome; no mouse, no foco ou em "Selecionar", o quadrado fica no lugar dela.
+- **A busca** olha todas as pastas: o título conta os achados, o pedaço achado ganha o fundo `achado`, e limpar devolve para onde a pessoa estava.
+- **Onde nasce o trabalho novo:** na pasta aberta; em "Todos" ou com a busca escrita, fora das pastas.
+- **Primeira vez** (sem trabalho e sem pasta): sem coluna; o vazio, "O que você vai escrever?" e cinco cartões com folha desenhada (CSS e SVG, brancos nos dois temas), "Outros tipos" e "Importar…". Com pastas e sem trabalho: a coluna e "Nenhum trabalho ainda". Pasta vazia: "Esta pasta está vazia" e "Novo trabalho nesta pasta".
 
 ### A letra
 
@@ -275,6 +285,7 @@ Na etapa 10, a base das sombras do claro passou de `18,40,90` (azulada) para `32
 | Cabeçalho da tela de escrita | 84 px (duas linhas de 42 px, R10c) |
 | Barra de ferramentas | 46 px |
 | Barra do alto da tela Trabalhos | 76 px (R10c) |
+| Coluna de Trabalhos (pastas) | 256 px (R21) |
 | Barra de estado | 30 px |
 | Estrutura | 256 px |
 | Referências e Opções do bloco | 400 px (340 px na janela de 1000 px) |
@@ -597,7 +608,7 @@ As regras de comportamento e de desenho de cada peça comum. A estrutura (o que 
 
 ### A miniatura de Trabalhos (R19b; desenho aprovado pelo Francisco em 25/12/2026)
 
-- A foto é a da primeira folha de verdade. O cartão tem no mínimo 196 px de largura e a foto, a proporção 1 × 1,2, cortada embaixo.
+- A foto é a da primeira folha de verdade. **R21:** o cartão tem no mínimo 204 px e a foto, a proporção 1 × 0,86, com um esmaecido de 22 px embaixo (6 px na capa). Na capa, a foto sobe mais que 4%, até o branco de cima igualar o dos lados, para a faculdade e o título aparecerem juntos.
 - **A folha fica centralizada e um pouco aproximada:** 7% de branco de cada lado do texto e 4% para cima, conta das margens do trabalho (`src/telas/trabalhos/enquadramento.ts`). Com margens estreitas, aparece inteira. Nenhuma linha é cortada.
 - Embaixo, o nome ocupa até duas linhas (o lugar das duas é reservado), e a pasta, a data e o "⋯" ficam na mesma altura em todos os cartões.
 - **Recusados:** a página inteira pequena sobre fundo cinza e a página redesenhada com letra maior.

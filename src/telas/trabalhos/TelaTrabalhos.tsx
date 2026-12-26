@@ -1,9 +1,9 @@
-// A tela Trabalhos (R6f): a primeira coisa que a pessoa vê. As pastas no alto, em cartões pequenos com a cor delas; os
-// trabalhos embaixo, todos, de todas as pastas, com a prévia da primeira página (ou em lista); o botão de ordenar; o ⋯ de
-// cada trabalho e de cada pasta; Selecionar e mover vários; arrastar para uma pasta; apagar com "Desfazer"; o vazio.
+// A tela Trabalhos (R6f; refeita em volta na R21): a primeira coisa que a pessoa vê. À esquerda, a coluna com "Novo
+// trabalho", "Todos os trabalhos" e as pastas (ColunaDosTrabalhos.tsx); à direita, o cabeçalho de uma linha (título, busca,
+// ordem, prévias ou lista, Selecionar) e os trabalhos. Sem nenhum trabalho e nenhuma pasta, a primeira vez (PrimeiraVez.tsx).
+// Arrastar para uma pasta, apagar com "Desfazer", mover vários, o ⋯ de cada um.
 //
-// De onde vem: a estrutura, documentos/consulta/reforma-decisoes-ux.md, seção 3.5 (M-59, M-61, M-62, M-63, M-64, M-68 e
-// M-73); o visual, reforma-decisoes-visual.md, seções 6 a 8, e a ficha sistema-de-design.md. O estilo está em
+// O desenho é o do prompt da R21 (documentos/estado/R21.md); as medidas, em sistema-de-design.md. O estilo está em
 // src/estilo/trabalhos.css.
 
 import { CampoDeBusca } from "../../pecas/CampoDeBusca";
@@ -14,11 +14,13 @@ import type { Trabalho } from "../../arquivos/formato";
 import { listaDosTrabalhos, type LinhaDoPainel } from "../../arquivos/lista-dos-trabalhos";
 import { bibliotecaDaPessoa, trazerOsTrabalhosUmaVez } from "../../biblioteca/guardada";
 import { nomeDoTipo } from "../../documento/tipos-de-trabalho";
+import type { TipoDeTrabalho } from "../../documento/modelo";
 import { AbelhaDaEspera } from "../../marca/Marca";
 import { PRIORIDADE_COMUM, useEspera } from "../../marca/espera";
 import { modeloEmbutidoSeHouver } from "../../modelos/embutidos";
 import { avisar } from "../../pecas/Aviso";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
+import { EscolhaEntrePoucas } from "../../pecas/Escolha";
 import { Etiqueta, type TomDaEtiqueta } from "../../pecas/Etiqueta";
 import Icone from "../../pecas/Icone";
 import { BotaoDeMenu, Menu, type ItemDoMenu } from "../../pecas/Menu";
@@ -27,7 +29,10 @@ import { Vazio } from "../../pecas/Vazio";
 import { nomeEntreAspas } from "../../percurso/aspas";
 import { useModelos } from "../modelos-disponiveis";
 import { trabalhosComModeloNovo, type TrabalhoAoAbrir } from "../modelo-ao-abrir";
-import { contagemDasPastas, lembrarPasta, nomeLimpoDaPasta, pastaLembrada, problemaDoNomeDaPasta, quantosTrabalhos, trabalhosDaPasta } from "../pastas";
+import { contagemDasPastas, lembrarPasta, marcarABusca, nomeLimpoDaPasta, pastaLembrada, problemaDoNomeDaPasta, trabalhosDaPasta } from "../pastas";
+import { ColunaDosTrabalhos } from "./ColunaDosTrabalhos";
+import { casaComABusca, pedacoAchado } from "./nome-achado";
+import { PrimeiraVez } from "./PrimeiraVez";
 import { colunasDaGrade, proximoIndice } from "./andar";
 import { abrirOTrabalho } from "./abrir-o-trabalho";
 import { fazerACopia, mostrarNaPasta as mostrarONaPasta } from "./duplicar";
@@ -52,7 +57,8 @@ type Linha = LinhaDoPainel;
 export interface PropsDaTelaTrabalhos {
   /** Abre o trabalho (lido de novo do disco, com o modelo de agora e as obras ligadas à biblioteca). */
   aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], convertidoDaVersao?: number) => void;
-  aoNovoTrabalho: () => void;
+  /** "Novo trabalho". Na primeira vez, com o tipo do cartão escolhido ou com a lista de tipos aberta. */
+  aoNovoTrabalho: (inicio?: { tipo?: TipoDeTrabalho; escolherTipo?: boolean }) => void;
   aoImportar: () => void;
   /** Abre a página de anotações de um trabalho (R15c). */
   aoAbrirAnotacoes?: (arquivo: string) => void;
@@ -77,7 +83,7 @@ type JanelaAberta =
 /** O menu aberto: o ⋯ de um trabalho ou de uma pasta, ou a lista de "Mover para…". */
 type MenuAberto =
   | { tipo: "trabalho"; linha: Linha; ancora: HTMLElement }
-  | { tipo: "pasta"; pasta: string; ancora: HTMLElement }
+  | { tipo: "pasta"; pasta: string; ancora: HTMLElement; noTitulo?: boolean }
   | { tipo: "mover"; arquivos: string[]; ancora: HTMLElement };
 
 /** "Procurando os trabalhos…" só aparece se a leitura demorar mais do que isto, em ms. */
@@ -105,6 +111,21 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   const [ordem, setOrdem] = useState<Ordem>(lerOrdem);
   const [abertos, setAbertos] = useState<Record<string, number>>(lerAbertos);
   const [busca, setBusca] = useState("");
+  // Com algo escrito, a busca procura em tudo: o lugar marcado passa a ser "Todos os trabalhos", e a pasta aberta espera.
+  const buscando = busca.trim() !== "";
+  const lugar = buscando ? null : pastaAberta;
+  // O trabalho novo nasce no lugar marcado: com uma busca escrita, fora das pastas.
+  useEffect(() => {
+    marcarABusca(buscando);
+    return () => marcarABusca(false);
+  }, [buscando]);
+  const rolo = useRef<HTMLDivElement>(null);
+  /** Os trabalhos já rolaram por baixo do cabeçalho: ele ganha a linha. */
+  const [rolou, setRolou] = useState(false);
+  useEffect(() => {
+    if (rolo.current) rolo.current.scrollTop = 0;
+    setRolou(false);
+  }, [lugar]);
   const lugarDaBusca = useRef<HTMLSpanElement>(null);
   /** "Limpar a busca" (R18c): o botão some junto, e o foco volta ao campo. */
   const limparABusca = () => {
@@ -257,12 +278,9 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   const previas = usePrevias(linhasLidas === null ? null : linhas, pecasDasPrevias);
 
   const daVista = useMemo(() => {
-    const daPasta = pastaAberta === null ? linhas : trabalhosDaPasta(linhas, pastaAberta);
-    const termo = busca.trim().toLocaleLowerCase("pt-BR");
-    const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const filtradas = termo ? daPasta.filter((l) => semAcento(nomeDaLinha(l).toLocaleLowerCase("pt-BR")).includes(semAcento(termo))) : daPasta;
-    return ordenar(filtradas, ordem, abertos);
-  }, [linhas, pastaAberta, busca, ordem, abertos]);
+    const doLugar = lugar === null ? linhas : trabalhosDaPasta(linhas, lugar);
+    return ordenar(doLugar.filter((l) => casaComABusca(nomeDaLinha(l), busca)), ordem, abertos);
+  }, [linhas, lugar, busca, ordem, abertos]);
 
   const contagem = useMemo(() => contagemDasPastas(linhas, pastas), [linhas, pastas]);
   const vazioDeTudo = linhasLidas !== null && linhas.length === 0 && pastas.length === 0;
@@ -749,7 +767,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
 
   const etiquetaDaPasta = (l: Linha) => {
     const p = partesDoArquivo(l.arquivo).pasta;
-    if (p === null || pastaAberta !== null) return null;
+    if (p === null || lugar !== null) return null;
     return (
       <button type="button" className="tt-etiqueta-da-pasta" tabIndex={-1} data-dica={`Abrir a pasta ${p}`} onClick={() => irParaPasta(p)}>
         <Etiqueta tom={tomDaPasta(corDaPasta(dados, p))}>{p}</Etiqueta>
@@ -782,6 +800,20 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
       modeloMudou: comModeloNovo.has(l.arquivo),
       naoAbre: !!l.erro,
     });
+
+  /** O nome, com o pedaço que a busca achou marcado. */
+  const nomeMarcado = (l: Linha) => {
+    const nome = nomeDaLinha(l);
+    const a = pedacoAchado(nome, busca);
+    if (!a) return nome;
+    return (
+      <>
+        {nome.slice(0, a[0])}
+        <mark className="tt-achado">{nome.slice(a[0], a[1])}</mark>
+        {nome.slice(a[1])}
+      </>
+    );
+  };
 
   const botaoDoMais = (l: Linha) => (
     <span className="tt-mais" data-aceso={menu?.tipo === "trabalho" && menu.linha.arquivo === l.arquivo ? "" : undefined}>
@@ -851,7 +883,7 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   };
 
   const cartoes = (
-    <ul ref={listaDosCartoes} className="tt-cartoes" aria-label={pastaAberta ? `Trabalhos da pasta ${pastaAberta}` : "Trabalhos"} data-escolhendo={modoDeEscolha ? "" : undefined} onKeyDown={teclarNosTrabalhos}>
+    <ul ref={listaDosCartoes} className="tt-cartoes" aria-label={lugar ? `Trabalhos da pasta ${lugar}` : "Trabalhos"} data-escolhendo={modoDeEscolha ? "" : undefined} onKeyDown={teclarNosTrabalhos}>
       {daVista.map((l) => {
         const url = previas.urls.get(l.arquivo);
         const fazendo = previas.fazendo === l.arquivo;
@@ -860,13 +892,13 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
             {botaoDoItem(
               l,
               <>
-                <span className="tt-cartao__previa" aria-hidden="true">
+                <span className="tt-cartao__previa" data-capa={l.trabalho?.capa ? "" : undefined} aria-hidden="true">
                   <span className="tt-folha" data-com-previa={url ? "" : undefined}>
                     {url ? <img className="tt-folha__imagem" src={url} alt="" draggable={false} style={estiloDaFolha(l)} /> : <span className="tt-folha__nome" data-nome={nomeDaLinha(l)} />}
                   </span>
                   {fazendo && !url ? <PreviaFazendo /> : null}
                 </span>
-                <span className="tt-cartao__nome">{nomeDaLinha(l)}</span>
+                <span className="tt-cartao__nome" data-dica={nomeDaLinha(l)}>{nomeMarcado(l)}</span>
               </>,
             )}
             <span className="tt-cartao__pe">
@@ -891,14 +923,17 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
         <span className="tt-lista__col-data">{ordem === "aberto" ? "Aberto por último" : "Última edição"}</span>
         <span className="tt-lista__col-mais" />
       </div>
-      <ul ref={listaDosCartoes} className="tt-linhas" aria-label={pastaAberta ? `Trabalhos da pasta ${pastaAberta}` : "Trabalhos"} onKeyDown={teclarNosTrabalhos}>
+      <ul ref={listaDosCartoes} className="tt-linhas" aria-label={lugar ? `Trabalhos da pasta ${lugar}` : "Trabalhos"} onKeyDown={teclarNosTrabalhos}>
         {daVista.map((l) => (
           <li key={l.arquivo} className="tt-linha" {...comumDoItem(l)}>
             {circulo(l)}
             {botaoDoItem(
               l,
               <>
-                <span className="tt-lista__col-nome tt-linha__nome" data-dica={nomeDaLinha(l)}>{nomeDaLinha(l)}</span>
+                <span className="tt-mini" aria-hidden="true">
+                  {previas.urls.get(l.arquivo) ? <img src={previas.urls.get(l.arquivo)} alt="" draggable={false} /> : null}
+                </span>
+                <span className="tt-lista__col-nome tt-linha__nome" data-dica={nomeDaLinha(l)}>{nomeMarcado(l)}</span>
                 <span className="tt-lista__col-tipo">{l.trabalho ? nomeDoTipo(l.trabalho.tipo) : ""}</span>
                 <span className="tt-lista__col-modelo">{l.trabalho?.modelo.identificacao.nome ?? ""}</span>
                 <span className="tt-lista__col-data">{quando(dataDaOrdem(l, ordem, abertos))}</span>
@@ -916,124 +951,90 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
     </div>
   );
 
-  const secaoDasPastas =
-    pastaAberta === null && !vazioDeTudo ? (
-      <section className="tt-secao" aria-labelledby="tt-titulo-das-pastas">
-        <div className="tt-secao__cabeca">
-          <h2 id="tt-titulo-das-pastas" className="tt-secao__titulo">
-            Pastas
-          </h2>
-          <Botao variante="quieto" icone="novo" onClick={() => setJanela({ tipo: "nova-pasta" })}>
-            Nova pasta
-          </Botao>
-        </div>
-        {contagem.length ? (
-          <ul ref={listaDasPastas} className="tt-pastas" aria-label="Pastas" onKeyDown={teclarNasPastas}>
-            {contagem.map(({ pasta: p, quantos }) => {
-              const cor = corDaPasta(dados, p);
-              const aceso = menu?.tipo === "pasta" && menu.pasta === p;
-              return (
-                <li key={p} className="tt-pasta" data-cartao="" data-alvo={alvo === p ? "" : undefined} data-destino={p}>
-                  <button
-                    type="button"
-                    className="tt-pasta__abrir"
-                    data-item={p}
-                    tabIndex={p === vezDaPastaValida ? 0 : -1}
-                    aria-label={`${p}, ${quantosTrabalhos(quantos).toLowerCase()}, pasta`}
-                    onClick={() => irParaPasta(p)}
-                    onFocus={() => setVezDaPasta(p)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        irParaPasta(p);
-                      }
-                    }}
-                  >
-                    <span className="tt-pasta__icone" data-cor={cor} aria-hidden="true">
-                      <Icone nome="pasta" />
-                    </span>
-                    <span className="tt-pasta__textos">
-                      {/* A dica repete o nome: só aparece quando ele está cortado (R14c). */}
-                      <span className="tt-pasta__nome" data-dica={p}>{p}</span>
-                      <span className="tt-pasta__quantos">{quantosTrabalhos(quantos)}</span>
-                    </span>
-                  </button>
-                  <span className="tt-mais" data-aceso={aceso ? "" : undefined}>
-                    <BotaoDeIcone
-                      nome={`Mais opções da pasta ${p}`}
-                      icone="mais"
-                      altura={28}
-                      tabIndex={-1}
-                      data-mais=""
-                      aria-haspopup="menu"
-                      aria-expanded={aceso}
-                      data-aceso={aceso ? "" : undefined}
-                      onClick={(e) => {
-                        const el = e.currentTarget;
-                        setMenu((atual) => (atual?.tipo === "pasta" && atual.pasta === p ? null : { tipo: "pasta", pasta: p, ancora: el }));
-                      }}
-                    />
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-      </section>
-    ) : null;
-
   const rotuloDaOrdem = ORDENS.find((o) => o.valor === ordem)!.rotulo;
+  const abrirMenuDaPasta = (pasta: string, el: HTMLElement, noTitulo = false) =>
+    setMenu((atual) => (atual?.tipo === "pasta" && atual.pasta === pasta && !!atual.noTitulo === noTitulo ? null : { tipo: "pasta", pasta, ancora: el, noTitulo }));
+  const noTitulo = menu?.tipo === "pasta" && !!menu.noTitulo;
+  const achados = buscando && daVista.length > 0;
 
-  const secaoDosTrabalhos = (
-    <section className="tt-secao" aria-labelledby="tt-titulo-dos-trabalhos">
-      <div className="tt-secao__cabeca">
-        <h2 id="tt-titulo-dos-trabalhos" className="tt-secao__titulo">
-          {pastaAberta === null ? "Todos os trabalhos" : "Nesta pasta"}
-        </h2>
-        <span className="tt-secao__resto" />
-        <span className="tt-busca" ref={lugarDaBusca}>
-          <CampoDeBusca rotulo="Buscar trabalho" placeholder="Buscar trabalho" value={busca} onChange={setBusca} />
-        </span>
-        <BotaoDeMenu
-          texto={rotuloDaOrdem}
-          nome="Ordenar os trabalhos"
-          itens={() =>
-            ORDENS.map((o): ItemDoMenu => ({
-              tipo: "item",
-              id: o.valor,
-              rotulo: o.rotulo,
-              marcado: o.valor === ordem,
-              aoEscolher: () => {
-                setOrdem(o.valor);
-                gravarOrdem(o.valor);
-                if (o.valor === "aberto") setAbertos(lerAbertos());
-              },
-            }))
-          }
-        />
-        <span className="tt-vistas" role="group" aria-label="Ver os trabalhos">
-          <BotaoDeIcone nome="Ver em prévias" icone="grade" ligado={vista === "previas"} onClick={() => (setVista("previas"), gravarVista("previas"))} />
-          <BotaoDeIcone nome="Ver em lista" icone="lista" ligado={vista === "lista"} onClick={() => (setVista("lista"), gravarVista("lista"))} />
-        </span>
-        <Botao variante="quieto" icone="selecionar" aria-pressed={modoDeEscolha} onClick={() => (modoDeEscolha ? cancelarSelecao() : setSelecionando(true))}>
-          Selecionar
-        </Botao>
-      </div>
+  const titulo = achados ? (
+    <h1 className="tt-cabeca__titulo">
+      {daVista.length} <span className="tt-alto__palavra">{daVista.length === 1 ? "trabalho " : "trabalhos "}</span>
+      {daVista.length === 1 ? "encontrado" : "encontrados"}
+    </h1>
+  ) : lugar === null ? (
+    <h1 className="tt-cabeca__titulo">Todos os trabalhos</h1>
+  ) : (
+    <>
+      <span className="tt-pasta__icone" data-cor={corDaPasta(dados, lugar)} aria-hidden="true">
+        <Icone nome="pasta" />
+      </span>
+      <h1 className="tt-cabeca__titulo" data-dica={lugar}>{lugar}</h1>
+      <span className="tt-mais" data-aceso={noTitulo ? "" : undefined}>
+        <BotaoDeIcone nome={`Mais opções da pasta ${lugar}`} icone="mais" altura={28} aria-haspopup="menu" aria-expanded={noTitulo} data-aceso={noTitulo ? "" : undefined} onClick={(e) => abrirMenuDaPasta(lugar, e.currentTarget, true)} />
+      </span>
+    </>
+  );
+
+  const controles = (
+    <div className="tt-controles">
+      <span className="tt-busca" ref={lugarDaBusca}>
+        <CampoDeBusca rotulo="Buscar trabalho" placeholder="Buscar trabalho" value={busca} onChange={setBusca} />
+      </span>
+      <BotaoDeMenu
+        texto={rotuloDaOrdem}
+        nome="Ordenar os trabalhos"
+        itens={() =>
+          ORDENS.map((o): ItemDoMenu => ({
+            tipo: "item",
+            id: o.valor,
+            rotulo: o.rotulo,
+            marcado: o.valor === ordem,
+            aoEscolher: () => {
+              setOrdem(o.valor);
+              gravarOrdem(o.valor);
+              if (o.valor === "aberto") setAbertos(lerAbertos());
+            },
+          }))
+        }
+      />
+      <EscolhaEntrePoucas
+        rotulo="Ver os trabalhos"
+        soIcone
+        opcoes={[
+          { valor: "previas", rotulo: "Ver em prévias", icone: "grade" },
+          { valor: "lista", rotulo: "Ver em lista", icone: "lista" },
+        ]}
+        valor={vista}
+        aoMudar={(v: Vista) => (setVista(v), gravarVista(v))}
+      />
+      <Botao variante="quieto" icone="selecionar" aria-pressed={modoDeEscolha} onClick={() => (modoDeEscolha ? cancelarSelecao() : setSelecionando(true))}>
+        Selecionar
+      </Botao>
+    </div>
+  );
+
+  const trabalhos = (
+    <section className="tt-secao" aria-label="Lista de trabalhos">
       {daVista.length === 0 ? (
-        busca.trim() ? (
-          <Vazio titulo="Nenhum trabalho com esse nome" tamanho={64} nivel={3}>
+        buscando ? (
+          <Vazio titulo={`Nenhum trabalho com “${busca.trim()}”`} tamanho={64}>
             <Botao altura={36} onClick={limparABusca}>
               Limpar a busca
             </Botao>
           </Vazio>
-        ) : pastaAberta !== null ? (
-          <Vazio titulo="Esta pasta está vazia" nivel={3}>
-            <Botao variante="principal" altura={36} icone="novo" onClick={aoNovoTrabalho}>
-              Novo trabalho
+        ) : lugar !== null ? (
+          <Vazio titulo="Esta pasta está vazia" tamanho={64}>
+            <Botao altura={36} icone="novo" onClick={() => aoNovoTrabalho()}>
+              Novo trabalho nesta pasta
             </Botao>
           </Vazio>
         ) : (
-          <Vazio titulo="Nenhum trabalho ainda" tamanho={64} nivel={3} />
+          <Vazio titulo="Nenhum trabalho ainda" tamanho={64}>
+            <Botao altura={36} icone="novo" onClick={() => aoNovoTrabalho()}>
+              Novo trabalho
+            </Botao>
+          </Vazio>
         )
       ) : vista === "lista" ? (
         lista
@@ -1044,85 +1045,60 @@ export default function TelaTrabalhos({ aoAbrir, aoNovoTrabalho, aoImportar, aoA
   );
 
   return (
-    <div className="tt-tela" onKeyDown={(e) => e.key === "Escape" && modoDeEscolha && !menu && !janela && (e.preventDefault(), cancelarSelecao())}>
-      {vazioDeTudo ? (
-        // R18c: o título da aba fica onde fica com trabalhos, e o vazio na mesma altura das outras abas.
-        <div className="vazio-de-aba">
-        <div className="tt-cabeca">
-          <h1 className="tt-cabeca__titulo">Trabalhos</h1>
-        </div>
-        <Vazio titulo="Nenhum trabalho ainda">
-          {/* R8f (linha 43): a mesma ordem do alto da tela, com o principal à direita. */}
-          <Botao altura={36} icone="importar" onClick={aoImportar}>
-            Importar…
-          </Botao>
-          <Botao variante="principal" altura={36} icone="novo" onClick={aoNovoTrabalho}>
-            Novo trabalho
-          </Botao>
-        </Vazio>
+    <div className="tt-inicio" onKeyDown={(e) => e.key === "Escape" && modoDeEscolha && !menu && !janela && (e.preventDefault(), cancelarSelecao())}>
+      {/* A coluna e o cabeçalho só entram com a lista lida: antes disso não se sabe se é a primeira vez. */}
+      {!lidos ? (
+        esperaDosTrabalhos.visivel ? (
+          <p className="tt-procurando">
+            <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />
+            Procurando os trabalhos
+          </p>
+        ) : null
+      ) : vazioDeTudo ? (
+        <div className="tt-lidos">
+          <PrimeiraVez aoEscolher={(tipo) => aoNovoTrabalho({ tipo })} aoVerOsTipos={() => aoNovoTrabalho({ escolherTipo: true })} aoImportar={aoImportar} />
         </div>
       ) : (
-        <>
-          <div className="tt-cabeca">
-            {pastaAberta === null ? (
-              <h1 className="tt-cabeca__titulo">Trabalhos</h1>
-            ) : (
-              <nav className="tt-caminho" aria-label="Onde você está">
-                <button type="button" className="tt-caminho__inicio" data-alvo={alvo === null ? "" : undefined} data-destino="" onClick={() => irParaPasta(null)}>
-                  Trabalhos
-                </button>
-                <Icone nome="seta-direita" />
-                <span className="tt-pasta__icone" data-cor={corDaPasta(dados, pastaAberta)} aria-hidden="true">
-                  <Icone nome="pasta" />
-                </span>
-                <h1 className="tt-cabeca__titulo">{pastaAberta}</h1>
-                <span className="tt-mais" data-aceso={menu?.tipo === "pasta" && menu.pasta === pastaAberta ? "" : undefined}>
-                  <BotaoDeIcone
-                    nome={`Mais opções da pasta ${pastaAberta}`}
-                    icone="mais"
-                    aria-haspopup="menu"
-                    aria-expanded={menu?.tipo === "pasta" && menu.pasta === pastaAberta}
-                    data-aceso={menu?.tipo === "pasta" && menu.pasta === pastaAberta ? "" : undefined}
-                    onClick={(e) => {
-                      const el = e.currentTarget;
-                      setMenu((atual) => (atual?.tipo === "pasta" ? null : { tipo: "pasta", pasta: pastaAberta, ancora: el }));
-                    }}
-                  />
-                </span>
-              </nav>
-            )}
-            <span className="tt-cabeca__resto" />
-            <Botao altura={36} icone="importar" onClick={aoImportar}>
-              Importar…
-            </Botao>
-            <Botao altura={36} variante="principal" icone="novo" onClick={aoNovoTrabalho}>
-              Novo trabalho
-            </Botao>
-          </div>
-          {lidos ? (
-            <div className="tt-lidos">
-              {secaoDasPastas}
-              {secaoDosTrabalhos}
+        <div className="tt-lidos">
+          <ColunaDosTrabalhos
+            total={linhas.length}
+            contagem={contagem}
+            dados={dados}
+            lugar={lugar}
+            alvo={alvo}
+            arrastando={!!arrastando}
+            menuDe={menu?.tipo === "pasta" && !menu.noTitulo ? menu.pasta : null}
+            vez={vezDaPastaValida}
+            lista={listaDasPastas}
+            aoNovoTrabalho={() => aoNovoTrabalho()}
+            aoImportar={aoImportar}
+            aoIr={irParaPasta}
+            aoNovaPasta={() => setJanela({ tipo: "nova-pasta" })}
+            aoMenu={(p, el) => abrirMenuDaPasta(p, el)}
+            aoFocarPasta={setVezDaPasta}
+            aoTeclar={teclarNasPastas}
+          />
+          <div className="tt-area">
+            <header className="tt-cabeca tt-alto" data-rolou={rolou ? "" : undefined}>
+              <div className="tt-alto__titulo">{titulo}</div>
+              {controles}
+            </header>
+            <div ref={rolo} className="tt-rolo" data-rola="" onScroll={(e) => setRolou(e.currentTarget.scrollTop > 0)}>
+              {trabalhos}
             </div>
-          ) : esperaDosTrabalhos.visivel ? (
-            <p className="tt-procurando">
-              <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />
-              Procurando os trabalhos
-            </p>
-          ) : null}
-        </>
+            {modoDeEscolha ? (
+              <CartaoDeSelecionar
+                quantos={escolhidos.size}
+                todos={daVista.length}
+                aoSelecionarTodos={() => setEscolhidos(new Set(daVista.map((l) => l.arquivo)))}
+                itensDeMover={() => itensDeMover([...escolhidos])}
+                aoApagar={() => apagar([...escolhidos])}
+                aoCancelar={cancelarSelecao}
+              />
+            ) : null}
+          </div>
+        </div>
       )}
-
-      {modoDeEscolha ? (
-        <CartaoDeSelecionar
-          quantos={escolhidos.size}
-          todos={daVista.length}
-          aoSelecionarTodos={() => setEscolhidos(new Set(daVista.map((l) => l.arquivo)))}
-          itensDeMover={() => itensDeMover([...escolhidos])}
-          aoApagar={() => apagar([...escolhidos])}
-          aoCancelar={cancelarSelecao}
-        />
-      ) : null}
 
       {menu && ancoraDoMenu ? (
         <Menu

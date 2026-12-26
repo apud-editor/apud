@@ -11,6 +11,7 @@ import { escreverArquivo, lerArquivo, type Trabalho } from "../../arquivos/forma
 import { documentoVazio } from "../../documento/modelo";
 import { modeloEmbutido } from "../../modelos/embutidos";
 import { LugarDosAvisos, limparOsAvisos } from "../../pecas/Aviso";
+import { criarOTrabalho } from "../comecar/criar-o-trabalho";
 import { lembrarPasta } from "../pastas";
 import TelaTrabalhos from "./TelaTrabalhos";
 import { comecouAAbrir } from "./trabalho-aberto";
@@ -149,26 +150,116 @@ describe("a tela Trabalhos", () => {
     expect(document.activeElement).toBe(campo);
   });
 
-  it("sem trabalho nenhum: o vazio, com Importar… e Novo trabalho na ordem do alto da tela, o principal à direita (R8f, linha 43)", async () => {
+  it("a primeira vez: sem a coluna, os cinco cartões abrem “Novo trabalho” com o tipo de cada um (R21)", async () => {
     await desenhar();
-    // R18c: o título da aba fica no lugar; a frase do vazio passou a título de seção.
-    expect(div.querySelector("h1")?.textContent).toBe("Trabalhos");
-    expect(div.querySelector(".ap-vazio__titulo")?.textContent).toBe("Nenhum trabalho ainda");
-    const botoes = Array.from(div.querySelectorAll<HTMLButtonElement>(".ap-vazio button"));
-    expect(botoes.map((b) => b.textContent)).toEqual(["Importar…", "Novo trabalho"]);
-    expect(botoes[1].getAttribute("data-variante")).toBe("principal");
-    await clicar(botoes[0]);
-    await clicar(botoes[1]);
-    expect(aoNovoTrabalho).toHaveBeenCalledTimes(1);
+    expect(div.querySelector("h1")?.textContent).toBe("O que você vai escrever?");
+    expect(div.querySelector(".tt-coluna")).toBeNull();
+    const cartoes = Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-tipo"));
+    expect(cartoes.map((b) => b.querySelector(".tt-tipo__nome")?.textContent)).toEqual(["TCC", "Artigo", "Relatório de estágio", "Trabalho de disciplina", "Página em branco"]);
+    for (const c of cartoes) await clicar(c);
+    expect(aoNovoTrabalho.mock.calls.map((c) => c[0])).toEqual([{ tipo: "tcc" }, { tipo: "artigo" }, { tipo: "estagio" }, { tipo: "disciplina" }, { tipo: "semTipo" }]);
+    const botao = (t: string) => Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-primeira__pe button")).find((b) => b.textContent === t);
+    await clicar(botao("Outros tipos"));
+    expect(aoNovoTrabalho).toHaveBeenLastCalledWith({ escolherTipo: true });
+    await clicar(botao("Importar…"));
     expect(aoImportar).toHaveBeenCalledTimes(1);
   });
 
-  it("no alto da tela (com trabalhos), a mesma ordem: Importar… e Novo trabalho, o principal à direita", async () => {
+  it("com pastas e sem trabalhos, a coluna aparece, com “Nenhum trabalho ainda” e um “Novo trabalho” de borda (R21)", async () => {
+    await armazenamento.criarPasta(`Vazia ${++n}`);
+    await desenhar();
+    expect(div.querySelector(".tt-coluna")).not.toBeNull();
+    expect(div.querySelector(".ap-vazio__titulo")?.textContent).toBe("Nenhum trabalho ainda");
+    expect(div.querySelector(".ap-vazio button")?.getAttribute("data-variante")).not.toBe("principal");
+  });
+
+  it("no alto da coluna, um só botão forte: Novo trabalho e, embaixo, Importar… (R21)", async () => {
     await semear();
     await desenhar();
-    const doAlto = Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-cabeca button")).filter((b) => b.textContent === "Importar…" || b.textContent === "Novo trabalho");
-    expect(doAlto.map((b) => b.textContent)).toEqual(["Importar…", "Novo trabalho"]);
-    expect(doAlto[1].getAttribute("data-variante")).toBe("principal");
+    const doAlto = Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-coluna__alto button"));
+    expect(doAlto.map((b) => b.textContent)).toEqual(["Novo trabalho", "Importar…"]);
+    expect(doAlto.map((b) => b.getAttribute("data-variante"))).toEqual(["principal", "quieto"]);
+    await clicar(doAlto[0]);
+    // O clique não passa adiante como se fosse o tipo escolhido.
+    expect(aoNovoTrabalho).toHaveBeenCalledWith();
+  });
+
+  const escreverNaBusca = async (texto: string) => {
+    const campo = div.querySelector<HTMLInputElement>('[aria-label="Buscar trabalho"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, texto);
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  const marcado = () => div.querySelector(".tt-lugar[data-marcado] .tt-lugar__nome")?.textContent;
+  const abrirAPasta = (p: string) => clicar(div.querySelector(`.tt-pasta__abrir[data-item="${p}"]`));
+  const nascer = async (nome: string) => (await criarOTrabalho(trabalho(nome))).arquivo;
+
+  it("a busca procura em todas as pastas; limpar volta para a pasta onde se estava (R21)", async () => {
+    await semear();
+    await desenhar();
+    await abrirAPasta(nomes.pasta);
+    await esperar();
+    await escreverNaBusca(nomes.solto);
+    expect(marcado()).toBe("Todos os trabalhos");
+    expect(div.querySelector("h1")?.textContent).toBe("1 trabalho encontrado");
+    expect(itemDoTrabalho(nomes.solto)!.querySelector(".tt-achado")?.textContent).toBe(nomes.solto);
+    await escreverNaBusca("zzzz");
+    expect(div.querySelector("h1")?.textContent).toBe("Todos os trabalhos");
+    expect(div.querySelector(".ap-vazio__titulo")?.textContent).toBe("Nenhum trabalho com “zzzz”");
+    await escreverNaBusca("");
+    expect(marcado()).toBe(nomes.pasta);
+    expect(itemDoTrabalho(nomes.solto)).toBeNull();
+    expect(itemDoTrabalho(nomes.dentro)).not.toBeNull();
+  });
+
+  it("“Selecionar todos” com uma busca conta os achados, de todas as pastas (R21)", async () => {
+    await semear();
+    await desenhar();
+    await abrirAPasta(nomes.pasta);
+    await esperar();
+    await escreverNaBusca(` ${n}`);
+    await clicar(Array.from(div.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Selecionar"));
+    await clicar(Array.from(div.querySelectorAll<HTMLButtonElement>(".tt-selecionar button")).find((b) => b.textContent === "Selecionar todos"));
+    expect(div.querySelector(".tt-selecionar__quantos")?.textContent).toBe("3 escolhidos");
+  });
+
+  it("o trabalho novo nasce no lugar marcado: na pasta aberta; em “Todos” ou com uma busca escrita, fora das pastas (R21)", async () => {
+    await semear();
+    await desenhar();
+    expect(await nascer(`Em todos ${n}`)).toBe(`Em todos ${n}.apud`);
+    await abrirAPasta(nomes.pasta);
+    await esperar();
+    expect(await nascer(`Na pasta ${n}`)).toBe(`${nomes.pasta}/Na pasta ${n}.apud`);
+    await escreverNaBusca("artigo");
+    expect(await nascer(`Buscando ${n}`)).toBe(`Buscando ${n}.apud`);
+    await escreverNaBusca("");
+    expect(await nascer(`De volta ${n}`)).toBe(`${nomes.pasta}/De volta ${n}.apud`);
+  });
+
+  it("o ⋯ de uma pasta da coluna abre pelo teclado (R21)", async () => {
+    await semear();
+    await desenhar();
+    await tecla(div.querySelector(`.tt-pasta__abrir[data-item="${nomes.pasta}"]`)!, "ContextMenu");
+    expect(document.querySelector('[role="menu"]')?.getAttribute("aria-label")).toBe(`Mais opções da pasta ${nomes.pasta}`);
+  });
+
+  it("arrastar até “Todos os trabalhos” tira da pasta, e só recebe quando se está dentro de uma (R21)", async () => {
+    await semear();
+    await desenhar();
+    const mouse = async (em: Element, tipo: string, x: number) => {
+      await act(async () => void em.dispatchEvent(new MouseEvent(tipo, { bubbles: true, cancelable: true, button: 0, buttons: tipo === "mouseup" ? 0 : 1, clientX: x, clientY: 0 })));
+    };
+    const todos = () => div.querySelector(".tt-coluna > .tt-lugar")!;
+    expect(todos().hasAttribute("data-destino")).toBe(false);
+    await abrirAPasta(nomes.pasta);
+    await esperar();
+    await mouse(itemDoTrabalho(nomes.dentro)!.closest("li")!, "mousedown", 0);
+    await mouse(todos(), "mousemove", 40);
+    expect(todos().hasAttribute("data-alvo")).toBe(true);
+    await mouse(todos(), "mouseup", 40);
+    await esperar(60);
+    expect((await armazenamento.listar()).map((a) => a.arquivo)).toContain(`${nomes.dentro}.apud`);
   });
 
   it("os trabalhos de todas as pastas, o mais recente primeiro, com o rótulo da pasta; o rótulo abre a pasta", async () => {
@@ -182,7 +273,7 @@ describe("a tela Trabalhos", () => {
     await clicar(rotulo);
     await esperar();
     expect(div.querySelector("h1")?.textContent).toBe(nomes.pasta);
-    expect(div.querySelector(".tt-caminho__inicio")?.textContent).toBe("Trabalhos");
+    expect(div.querySelector(".tt-lugar[data-marcado] .tt-lugar__nome")?.textContent).toBe(nomes.pasta);
     expect(itemDoTrabalho(nomes.solto)).toBeNull();
     expect(itemDoTrabalho(nomes.dentro)).not.toBeNull();
   });
@@ -194,7 +285,7 @@ describe("a tela Trabalhos", () => {
     await clicar(div.querySelector(`.tt-pasta__abrir[data-item="Mestrado ${n}"]`));
     await esperar();
     expect(div.querySelector(".ap-vazio")?.textContent).toContain("Esta pasta está vazia");
-    expect(div.querySelector(".ap-vazio button")?.textContent).toBe("Novo trabalho");
+    expect(div.querySelector(".ap-vazio button")?.textContent).toBe("Novo trabalho nesta pasta");
   });
 
   it("clicar num trabalho abre o trabalho", async () => {
@@ -761,7 +852,7 @@ describe("a colmeia volta para a tela Trabalhos, fora das pastas", () => {
     // Já em Trabalhos, dentro da pasta: a aba leva à tela inteira.
     await act(async () => aba("Trabalhos").click());
     await esperar();
-    expect(div.querySelector("h1")?.textContent).toBe("Trabalhos");
+    expect(div.querySelector("h1")?.textContent).toBe("Todos os trabalhos");
     act(() => raiz.unmount());
     div.remove();
     localStorage.clear();
@@ -783,7 +874,7 @@ describe("a colmeia volta para a tela Trabalhos, fora das pastas", () => {
     await act(async () => div.querySelector<HTMLButtonElement>('[aria-label="Ir para o início"]')!.click());
     await esperar();
     expect(div.querySelector('.tt-barra__aba[aria-current="page"]')?.textContent).toBe("Trabalhos");
-    expect(div.querySelector("h1")?.textContent).toBe("Trabalhos");
+    expect(div.querySelector("h1")?.textContent).toBe("Todos os trabalhos");
     act(() => raiz.unmount());
     div.remove();
     localStorage.clear();

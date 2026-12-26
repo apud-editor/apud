@@ -293,3 +293,30 @@ describe("a janela Novo trabalho", () => {
     expect(criados[0].modelo.identificacao.id).toBe(apa.identificacao.id);
   });
 });
+
+// R21: os cartões da primeira vez abrem a janela com o tipo; "Outros tipos", com a lista aberta.
+describe("a janela Novo trabalho vinda da primeira vez (R21)", () => {
+  const m = montagem();
+  const campo = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)!;
+
+  it.each([
+    ["tcc", "TCC (monografia)"],
+    ["artigo", "Artigo"],
+    ["estagio", "Relatório de estágio"],
+    ["disciplina", "Trabalho de disciplina"],
+    ["semTipo", "Página em branco"],
+  ] as const)("com o tipo %s, abre em “%s” (e não no último usado), com o cursor no título", async (tipo, nome) => {
+    const armazem = armazemVazio();
+    armazem.setItem(CHAVE_DO_NOVO_TRABALHO, JSON.stringify({ tipo: "resenha" }));
+    await m.desenhar(<JanelaNovoTrabalho aoCriar={() => {}} aoCancelar={() => {}} armazem={armazem} tipoInicial={tipo} />);
+    expect(campo("cm-tipo").value).toBe(nome);
+    expect(document.activeElement).toBe(campo("cm-titulo"));
+  });
+
+  it("“Outros tipos” abre a janela com a lista de tipos aberta", async () => {
+    await m.desenhar(<JanelaNovoTrabalho aoCriar={() => {}} aoCancelar={() => {}} armazem={armazemVazio()} escolherTipo />);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 450))));
+    expect(campo("cm-tipo").getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelectorAll('[role="option"]').length).toBeGreaterThan(5);
+  });
+});

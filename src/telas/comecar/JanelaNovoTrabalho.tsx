@@ -21,6 +21,10 @@ interface Props {
   aoCancelar: () => void;
   /** O modelo já escolhido (o "Usar este modelo" da galeria, 4b-1): vale mais que o lembrado. */
   modeloInicial?: ModeloResolvido;
+  /** O tipo do cartão da primeira vez (R21): vale mais que o lembrado. */
+  tipoInicial?: TipoDeTrabalho;
+  /** "Outros tipos", na primeira vez: a janela abre com a lista de tipos aberta. */
+  escolherTipo?: boolean;
   /** Um trabalho que nasce de outra coisa ("Criar fichamento…", R15f). A escolha do tipo e do modelo, aqui, não é a que fica lembrada. */
   comeco?: ComecoDoTrabalho;
   /** Onde as lembranças ficam (os testes trocam). */
@@ -34,13 +38,13 @@ export interface ComecoDoTrabalho {
   completar: (trabalho: Trabalho) => Trabalho;
 }
 
-export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial, comeco, armazem }: Props) {
+export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial, tipoInicial, escolherTipo, comeco, armazem }: Props) {
   const modelos = useModelos();
   const abnt = useMemo(() => modeloEmbutido("ABNT"), []);
   const lembrado = useMemo(() => lerLembrancaDoNovoTrabalho(armazem), [armazem]);
   const achar = (id: string | undefined, lista: ModeloResolvido[]) => (id ? lista.find((m) => m.identificacao.id === id) : undefined);
 
-  const [respostas, setRespostas] = useState<RespostasDoComeco>(() => ({ titulo: comeco?.titulo ?? "", tipo: comeco?.tipo ?? lembrado.tipo ?? "semTipo", autores: [""], idioma: lembrado.idioma ?? "pt-BR" }));
+  const [respostas, setRespostas] = useState<RespostasDoComeco>(() => ({ titulo: comeco?.titulo ?? "", tipo: comeco?.tipo ?? tipoInicial ?? lembrado.tipo ?? "semTipo", autores: [""], idioma: lembrado.idioma ?? "pt-BR" }));
   const [modelo, setModelo] = useState<ModeloResolvido>(() => modeloInicial ?? achar(lembrado.modelo, modelos?.doApud ?? []) ?? abnt);
   // O modelo lembrado pode ser um da pessoa, que só aparece depois de a pasta ser lida: vale se a pessoa ainda não escolheu.
   const escolheuOModelo = useRef(!!modeloInicial);
@@ -107,6 +111,7 @@ export default function JanelaNovoTrabalho({ aoCriar, aoCancelar, modeloInicial,
         >
           <CamposDoComeco
             comTipo
+            escolherTipo={escolherTipo}
             armazem={armazem}
             respostas={respostas}
             aoMudar={setRespostas}

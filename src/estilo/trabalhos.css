@@ -1,7 +1,8 @@
-/* A tela Trabalhos (R6f): a barra do alto (com as abas, que valem também para Modelos e Biblioteca), as pastas em
-   cartões, os trabalhos com a prévia da primeira página ou em lista e o cartão de Selecionar (as Preferências são da R6h, em preferencias.css).
-   Medidas: documentos/consulta/reforma-decisoes-visual.md, seções 6 e 7; cores: sistema-de-design.md, seção 2. Só as
-   variáveis do sistema de design; a letra é a da interface (IBM Plex Sans). */
+/* A tela Trabalhos (R6f; refeita na R21): a barra do alto (com as abas, que valem também para Modelos e Biblioteca), a
+   coluna com "Novo trabalho" e as pastas, o cabeçalho de uma ou duas linhas, os trabalhos com a prévia da primeira página
+   ou em lista, a primeira vez e o cartão de Selecionar (as Preferências são da R6h, em preferencias.css). Medidas:
+   documentos/consulta/sistema-de-design.md; cores: a seção 2 dela. Só as variáveis do sistema de design; a letra é a da
+   interface (IBM Plex Sans). */
 
 .tt-conteudo {
   background: var(--fundo);
@@ -82,8 +83,7 @@
 .tt-barra__colmeia:focus-visible,
 .tt-barra__aba:focus-visible,
 .tt-item:focus-visible,
-.tt-pasta__abrir:focus-visible,
-.tt-caminho__inicio:focus-visible,
+.tt-tipo:focus-visible,
 .tt-etiqueta-da-pasta:focus-visible {
   outline: var(--contorno-foco);
   outline-offset: var(--contorno-foco-folga);
@@ -116,23 +116,7 @@
   gap: 36px;
 }
 
-/* As pastas e a lista entram juntas quando acabam de ser lidas (R18b). */
-.tt-lidos {
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
-}
-:where(html:not([data-movimento="reduzido"])) .tt-lidos {
-  animation: tt-lidos-entram 0.24s var(--curva);
-}
-@keyframes tt-lidos-entram {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
-/* O vazio: dentro de uma seção (a pasta vazia), com folga em cima e embaixo; sem trabalho nenhum, no meio da tela. */
+/* O vazio: dentro de uma seção (a pasta vazia), com folga em cima e embaixo; o vazio de uma aba inteira, no meio. */
 .tt-secao > .ap-vazio {
   padding: 48px 0;
 }
@@ -140,7 +124,7 @@
   margin-top: max(var(--esp-24), calc(50vh - 200px)); /* a mesma descida nas três abas (pecas-vazio.css) */
 }
 
-/* O alto: "Trabalhos" (ou Trabalhos › a pasta), Importar… e Novo trabalho. */
+/* O alto das abas (Modelos, Biblioteca e Anotações): o título e, à direita, os botões. */
 .tt-cabeca {
   display: flex;
   align-items: center;
@@ -161,44 +145,8 @@
 .tt-cabeca__resto {
   flex: 1;
 }
-.tt-caminho {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-8);
-  min-width: 0;
-  color: var(--icone);
-}
-.tt-caminho__inicio {
-  box-sizing: border-box;
-  height: var(--altura-36);
-  padding: 0 var(--esp-8);
-  margin-left: calc(var(--esp-8) * -1);
-  border: 0;
-  border-radius: var(--canto-8);
-  background: transparent;
-  color: var(--texto-2);
-  font: inherit;
-  font-size: var(--letra-grande);
-  font-weight: var(--letra-grande-peso);
-  cursor: pointer;
-}
-.tt-caminho__inicio:hover {
-  background: var(--hover);
-  color: var(--texto);
-}
-/* "Trabalhos", no caminho, recebe o que se arrasta do mesmo jeito que uma pasta (R14e). */
-.tt-caminho__inicio[data-alvo] {
-  background: var(--marcado);
-  color: var(--texto);
-  outline: 2px solid var(--mel);
-  transform: scale(1.03);
-}
-.tt-caminho .tt-pasta__icone {
-  width: 32px;
-  height: 32px;
-}
 
-/* As seções: Pastas e Todos os trabalhos. */
+/* As seções (Modelos e a lista de trabalhos). */
 .tt-secao {
   display: flex;
   flex-direction: column;
@@ -230,10 +178,7 @@
 }
 .tt-busca > .ap-campo {
   flex: 1;
-}
-.tt-vistas {
-  display: flex;
-  gap: var(--esp-2);
+  min-width: 0;
 }
 .tt-procurando {
   display: flex;
@@ -244,92 +189,174 @@
   font-size: var(--letra-base);
 }
 
-/* ---------- As pastas: cartões de 68 px, o quadrado do ícone com 40 px ---------- */
+/* ---------- A tela Trabalhos: a coluna e a área (R21) ---------- */
+.tt-inicio {
+  display: flex;
+  min-width: 0;
+}
+.tt-inicio > .tt-procurando {
+  align-self: flex-start;
+  padding: var(--esp-24) 32px;
+}
+/* A coluna e os trabalhos entram juntos quando acabam de ser lidos (R18b). */
+.tt-lidos {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+:where(html:not([data-movimento="reduzido"])) .tt-lidos {
+  animation: tt-lidos-entram 0.24s var(--curva);
+}
+@keyframes tt-lidos-entram {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* A coluna: a mesma peça da lista das Anotações (.an-lista), com a largura da Estrutura. */
+.an-lista.tt-coluna {
+  width: 256px;
+}
+.tt-coluna__alto {
+  gap: var(--esp-4);
+  padding-bottom: var(--esp-12);
+}
+.tt-coluna__grupo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--esp-12) var(--esp-10) var(--esp-2) 0;
+}
+.tt-coluna__grupo > .an-lista__grupo {
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .tt-pastas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
-  gap: calc(var(--esp-16) + var(--esp-2)); /* 18 px */
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.tt-pasta {
+/* Uma linha da coluna, de 36 px. Onde você está: o fundo, o peso e o traço de mel na beirada, como nas Anotações. */
+.tt-lugar {
+  flex: none;
   position: relative;
-  box-sizing: border-box;
-  height: 68px;
-  border: 1px solid var(--linha);
-  border-radius: var(--canto-10);
-  background: var(--superficie);
+  height: var(--altura-36);
 }
-.tt-pasta:hover {
-  border-color: var(--borda);
-}
-/* A pasta sob o mouse, com um trabalho arrastado (R14e): cresce, fica em `marcado` e ganha o contorno de mel. */
-.tt-pasta[data-alvo] {
-  background: var(--marcado);
-  border-color: var(--mel);
-  outline: 2px solid var(--mel);
-  outline-offset: -1px;
-  transform: scale(1.03);
-}
-.tt-pasta[data-alvo] .tt-pasta__icone {
-  transform: scale(1.12);
-}
-:where(html:not([data-movimento="reduzido"])) .tt-pasta,
-:where(html:not([data-movimento="reduzido"])) .tt-pasta__icone,
-:where(html:not([data-movimento="reduzido"])) .tt-caminho__inicio {
-  transition:
-    transform 0.13s var(--curva),
-    color 0.1s var(--curva),
-    background-color 0.1s var(--curva),
-    border-color 0.1s var(--curva);
-}
-.tt-pasta__abrir {
+.tt-lugar__abrir {
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
+  height: var(--altura-36);
   display: flex;
   align-items: center;
-  gap: var(--esp-12);
-  padding: 0 44px 0 var(--esp-14);
+  gap: var(--esp-10);
+  padding: 0 var(--esp-12) 0 var(--esp-16);
   border: 0;
-  border-radius: var(--canto-10);
   background: transparent;
   color: var(--texto);
-  font: inherit;
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
   text-align: left;
   cursor: pointer;
 }
-.tt-pasta__textos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-  min-width: 0;
+.tt-lugar:hover,
+.tt-coluna__nova:hover {
+  background: var(--hover);
 }
-.tt-pasta__nome {
+.tt-lugar[data-marcado] {
+  background: var(--marcado);
+  font-weight: 600;
+}
+.tt-lugar[data-marcado]:hover {
+  background: var(--hover-marcado);
+}
+.tt-lugar[data-marcado]::before {
+  content: "";
+  position: absolute;
+  top: var(--esp-4);
+  bottom: var(--esp-4);
+  left: 0;
+  width: 3px;
+  border-radius: 0 var(--esp-2) var(--esp-2) 0;
+  background: var(--mel);
+}
+.tt-lugar[data-marcado] > .tt-lugar__abrir {
+  font-weight: 600;
+}
+.tt-lugar__abrir:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: calc(var(--esp-2) * -1);
+}
+.tt-lugar__icone {
+  flex: none;
+  width: var(--altura-24);
+  height: var(--altura-24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--icone);
+}
+.tt-lugar__nome {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--letra-base);
-  font-weight: 600;
 }
-.tt-pasta__quantos {
+/* A quantidade tem o lugar do ⋯ (28 px): um entra no lugar do outro, e o nome não anda. */
+.tt-lugar__quantos {
+  flex: none;
+  min-width: var(--altura-28);
   color: var(--texto-2);
   font-size: var(--letra-apoio);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .tt-pasta > .tt-mais {
   position: absolute;
   top: 50%;
-  right: var(--esp-10);
+  right: var(--esp-12);
   transform: translateY(-50%);
+  opacity: 0;
+}
+.tt-pasta:hover > .tt-mais,
+.tt-pasta:focus-within > .tt-mais,
+.tt-pasta > .tt-mais[data-aceso] {
+  opacity: 1;
+}
+.tt-pasta:hover .tt-lugar__quantos,
+.tt-pasta:focus-within .tt-lugar__quantos,
+.tt-pasta:has(> .tt-mais[data-aceso]) .tt-lugar__quantos {
+  visibility: hidden;
+}
+/* A linha sob o mouse, com um trabalho arrastado: `marcado`, o contorno de mel por dentro e o ícone maior. A linha não
+   cresce, porque encosta nas beiradas. */
+.tt-lugar[data-alvo] {
+  background: var(--marcado);
+  outline: 2px solid var(--mel);
+  outline-offset: -2px;
+}
+.tt-lugar[data-alvo] .tt-pasta__icone,
+.tt-lugar[data-alvo] .tt-lugar__icone {
+  transform: scale(1.12);
+}
+:where(html:not([data-movimento="reduzido"])) .tt-pasta__icone,
+:where(html:not([data-movimento="reduzido"])) .tt-lugar__icone {
+  transition: transform 0.13s var(--curva);
+}
+.tt-coluna__nova {
+  color: var(--texto-2);
 }
 
-/* O quadrado do ícone: nos dois temas, o fundo suave com o desenho na cor (R10e). */
+/* O quadrado da cor da pasta: nos dois temas, o fundo suave com o desenho na cor (R10e). */
 .tt-pasta__icone {
   flex: none;
   box-sizing: border-box;
-  width: 40px;
-  height: 40px;
+  width: var(--altura-24);
+  height: var(--altura-24);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -357,11 +384,112 @@
   background: var(--pasta-terra-fundo);
   color: var(--pasta-terra);
 }
+.tt-pasta__icone > .ap-icone {
+  width: 16px;
+  height: 16px;
+}
 
-/* ---------- Os trabalhos em prévias: cartões de no mínimo 196 px (R19b), 18 px entre eles ---------- */
+/* A área: o cabeçalho parado e, embaixo, os trabalhos, que rolam. Ela mede a própria largura. */
+.tt-area {
+  container-type: inline-size;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* O cabeçalho: uma linha, com o centro na altura do "Novo trabalho" da coluna. A linha embaixo só depois de rolar. */
+.tt-alto {
+  flex: none;
+  box-sizing: border-box;
+  gap: var(--esp-16);
+  padding: var(--esp-16) 32px var(--esp-12);
+  border-bottom: 1px solid transparent;
+}
+.tt-alto[data-rolou] {
+  border-bottom-color: var(--linha);
+}
+.tt-alto__titulo {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  min-height: var(--altura-36);
+}
+/* Os controles ocupam o que o título deixa: assim a busca encolhe antes de o título ganhar "…". */
+.tt-controles {
+  flex: 1 1 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--esp-8);
+}
+/* A busca é a primeira a encolher. */
+.tt-controles > .tt-busca {
+  width: auto;
+  flex: 0 1 220px;
+  min-width: 120px;
+}
+.tt-controles > .tt-busca input {
+  width: 0;
+  min-width: 0;
+}
+.tt-controles > :not(.tt-busca) {
+  flex: none;
+}
+.tt-controles > .ap-botao[data-variante="quieto"][aria-pressed="true"] {
+  background: var(--marcado);
+  color: var(--texto);
+}
+.tt-controles > .ap-botao[data-variante="quieto"][aria-pressed="true"]:hover {
+  background: var(--hover-marcado);
+}
+/* Numa linha só e apertada, o título da busca fica em "2 encontrados". */
+@container (min-width: 740px) and (max-width: 819px) {
+  .tt-alto__palavra {
+    display: none;
+  }
+}
+/* Sem lugar para uma linha, duas: o título em cima e os controles embaixo. */
+@container (max-width: 739px) {
+  .tt-alto {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--esp-10);
+  }
+  .tt-alto__titulo {
+    flex: none;
+    max-width: 100%;
+  }
+  .tt-controles {
+    flex: none;
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+}
+
+/* Só os trabalhos rolam, e só na vertical. O lugar da barra fica reservado (R9a, W12): 20 px de folga mais os 12 da barra. */
+.tt-rolo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+  box-sizing: border-box;
+  padding: var(--esp-4) var(--esp-20) 96px 32px;
+}
+
+/* A busca: o pedaço achado no nome. */
+.tt-achado {
+  background: var(--achado);
+  color: inherit;
+}
+
+/* ---------- Os trabalhos em prévias: cartões de no mínimo 204 px (R21), 18 px entre eles ---------- */
 .tt-cartoes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
   gap: calc(var(--esp-16) + var(--esp-2)); /* 18 px */
   margin: 0;
   padding: 0;
@@ -451,19 +579,33 @@ body.arrastando-trabalho * {
   text-align: left;
   cursor: pointer;
 }
-/* A prévia (R19b): a proporção 1 × 1,2, cortada embaixo (o alto da primeira página é o que diz qual trabalho é). A folha é
+/* A prévia (R21): a proporção 1 × 0,86, cortada embaixo (o alto da primeira página é o que diz qual trabalho é). A folha é
    aproximada e centralizada pelas margens do trabalho (enquadramento.ts, no `style` da imagem). */
 .tt-cartao__previa {
   position: relative;
   display: block;
-  aspect-ratio: 1 / 1.2;
+  aspect-ratio: 1 / 0.86;
   overflow: hidden;
   border-bottom: 1px solid var(--linha);
   border-radius: var(--canto-10) var(--canto-10) 0 0;
   background: var(--folha);
 }
+/* O texto some suave no pé da foto, para a linha não ser cortada ao meio. */
+.tt-cartao__previa::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 22px;
+  background: linear-gradient(transparent, var(--folha));
+}
+/* Numa capa, o título fica rente ao pé: o suave é curto, para não apagá-lo. */
+.tt-cartao__previa[data-capa]::after {
+  height: 6px;
+}
 /* No escuro, o branco da folha fica um pouco mais suave (90% do brilho). É a única exceção à folha branca (R19b). */
-:root[data-tema="escuro"] .tt-cartao__previa {
+:root[data-tema="escuro"] .tt-cartao__previa,
+:root[data-tema="escuro"] .tt-mini,
+:root[data-tema="escuro"] .tt-tipo__folha {
   filter: brightness(0.9);
 }
 .tt-folha {
@@ -490,6 +632,7 @@ body.arrastando-trabalho * {
   content: attr(data-nome);
 }
 .tt-cartao__fazendo {
+  z-index: 1;
   position: absolute;
   right: var(--esp-8);
   bottom: var(--esp-8);
@@ -536,6 +679,7 @@ body.arrastando-trabalho * {
 .tt-data {
   color: var(--texto-2);
   font-size: var(--letra-apoio);
+  font-variant-numeric: tabular-nums;
 }
 .tt-cartao > .tt-mais {
   position: absolute;
@@ -587,7 +731,7 @@ body.arrastando-trabalho * {
   display: flex;
 }
 
-/* ---------- Os trabalhos em lista: caixa branca, cabeçalho de 34 px, linhas de 46 px ---------- */
+/* ---------- Os trabalhos em lista: caixa branca, cabeçalho de 34 px, linhas de 52 px com a miniatura ---------- */
 .tt-lista {
   /* A lista mede a própria largura (R9a, W2): quando falta espaço, as colunas menos importantes saem (abaixo). */
   container-type: inline-size;
@@ -622,7 +766,7 @@ body.arrastando-trabalho * {
 }
 /* Na linha, o botão do trabalho vai da coluna do nome à da data, e as colunas dele contam a partir do nome. */
 .tt-linha > .tt-item > .tt-lista__col-tipo {
-  grid-column: 4;
+  grid-column: 5;
 }
 .tt-lista__cabeca > .tt-lista__col-modelo {
   grid-column: 6;
@@ -631,10 +775,10 @@ body.arrastando-trabalho * {
   grid-column: 7;
 }
 .tt-linha > .tt-item > .tt-lista__col-modelo {
-  grid-column: 5;
+  grid-column: 6;
 }
 .tt-linha > .tt-item > .tt-lista__col-data {
-  grid-column: 6;
+  grid-column: 7;
 }
 .tt-linhas {
   margin: 0;
@@ -643,7 +787,7 @@ body.arrastando-trabalho * {
 }
 .tt-linha {
   position: relative;
-  min-height: 46px;
+  min-height: 52px;
   border-bottom: 1px solid var(--linha-leve);
   font-size: var(--letra-base);
 }
@@ -657,21 +801,46 @@ body.arrastando-trabalho * {
   background: var(--marcado);
 }
 .tt-linha > .tt-item {
-  grid-column: 2 / 8;
+  grid-column: 1 / 8;
   grid-row: 1;
   display: grid;
   /* As colunas da linha (o nome, as marcas, a folga, o tipo, o modelo e a data): o botão cobre as marcas, que ficam por cima. */
   grid-template-columns: subgrid;
   align-items: center;
-  min-height: 46px;
+  min-height: 52px;
   border-radius: var(--canto-6);
 }
 .tt-linha__nome {
-  grid-column: 1;
+  grid-column: 2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
+}
+/* A miniatura da primeira folha; com o mouse, o foco ou Selecionar, o quadrado de escolher entra no lugar dela. */
+.tt-mini {
+  grid-column: 1;
+  justify-self: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 36px;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-4);
+  background: var(--folha);
+}
+.tt-mini > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tt-linha:hover .tt-mini,
+.tt-linha:focus-within .tt-mini,
+.tt-lista[data-escolhendo] .tt-mini {
+  opacity: 0;
+}
+.tt-linha .tt-lista__col-data {
+  font-variant-numeric: tabular-nums;
 }
 .tt-linha .tt-lista__col-tipo,
 .tt-linha .tt-lista__col-modelo,
@@ -734,6 +903,12 @@ body.arrastando-trabalho * {
   grid-column: 1;
   grid-row: 1;
   justify-content: center;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.tt-linha > .tt-circulo > * {
+  pointer-events: auto;
 }
 .tt-linha > .tt-mais {
   grid-column: 8;
@@ -761,6 +936,13 @@ body.arrastando-trabalho * {
   color: var(--texto);
   font-size: var(--letra-base);
 }
+/* Em Trabalhos, o cartão fica no meio da área dos trabalhos, e não da janela. */
+.tt-area > .tt-selecionar {
+  position: absolute;
+  max-width: calc(100% - 2 * var(--esp-16));
+  width: max-content;
+  flex-wrap: wrap;
+}
 .tt-selecionar__quantos {
   margin-right: var(--esp-8);
   font-weight: 600;
@@ -787,16 +969,6 @@ body.arrastando-trabalho * {
   transition: opacity 0.12s var(--curva);
 }
 
-/* "Selecionar" aceso no modo de escolher: como o botão de ícone ligado (fundo marcado, letra em tinta). Só nesta tela:
-   na peça, a regra mudaria também o "Ver elementos" da moldura (R6a), que hoje não acende. */
-.tt-secao__cabeca > .ap-botao[data-variante="quieto"][aria-pressed="true"] {
-  background: var(--marcado);
-  color: var(--texto);
-}
-.tt-secao__cabeca > .ap-botao[data-variante="quieto"][aria-pressed="true"]:hover {
-  background: var(--hover-marcado);
-}
-
 /* "Exportar…" no ⋯ de um trabalho (R6h): o carregando pequeno enquanto o trabalho é lido, se a leitura demora. */
 .tt-exportar-espera {
   display: flex;
@@ -806,4 +978,109 @@ body.arrastando-trabalho * {
   color: var(--texto-2);
   font-size: var(--letra-base);
   line-height: var(--letra-base-linha);
+}
+
+/* ---------- A primeira vez (R21): no meio da tela, sem a coluna ---------- */
+.tt-primeira {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--esp-28);
+  padding: var(--esp-24) 32px 48px;
+}
+.tt-primeira > * {
+  flex: none;
+}
+.tt-primeira .ap-vazio__titulo {
+  font-size: var(--letra-grande);
+  font-weight: var(--letra-grande-peso);
+  line-height: var(--letra-grande-linha);
+}
+.tt-primeira__tipos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--esp-16) + var(--esp-2)); /* 18 px */
+  max-width: 1062px; /* os cinco lado a lado */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tt-tipo {
+  box-sizing: border-box;
+  width: 198px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-10);
+  background: var(--superficie);
+  box-shadow: var(--sombra-relevo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--letra-base);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.tt-tipo:hover {
+  border-color: var(--borda);
+  box-shadow: var(--sombra-folha);
+}
+.tt-tipo__folha {
+  display: block;
+  border-bottom: 1px solid var(--linha);
+  background: var(--folha);
+}
+.tt-tipo__folha > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--fonte-interface);
+}
+.tt-tipo__nome {
+  padding: var(--esp-12);
+}
+.tt-d-linha {
+  fill: var(--tabela-linha);
+}
+.tt-d-forte {
+  fill: var(--folha-letra);
+  font-weight: 600;
+}
+.tt-d-texto {
+  fill: var(--folha-letra);
+  font-weight: 400;
+}
+.tt-d-citacao {
+  fill: var(--citacao);
+  font-weight: 600;
+}
+.tt-d-pontos {
+  stroke: var(--tabela-linha);
+  stroke-width: 0.6;
+  stroke-dasharray: 0.6 1.6;
+}
+.tt-primeira__pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-12);
+}
+.tt-primeira__risco {
+  width: 1px;
+  height: 16px;
+  background: var(--linha);
+}
+.tt-primeira__frase {
+  color: var(--texto-2);
+  font-size: var(--letra-base);
 }
