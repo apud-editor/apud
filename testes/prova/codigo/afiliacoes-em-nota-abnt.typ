@@ -32,7 +32,7 @@
 #set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.225em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
-  set text(size: 10pt)
+  set text(size: 10pt, hyphenate: auto)
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: 0pt)
   grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
 }
@@ -48,6 +48,9 @@
 #counter(footnote).update(0)
 
 #metadata("texto") <apud-texto>
+#set text(hyphenate: auto)
+#show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #heading(level: 1, numbering: (..n) => "1")[Introdução]
 
 O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental #metadata("apud-obra")\(Silva\, 2019\, p\. 15\)\. Segundo #metadata("apud-obra")Lima\, Costa e Reis \(2018\)\, ele começa antes da primeira consulta\. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos #metadata("apud-obra")\(Brasil\, 2001\)\.
@@ -74,6 +77,8 @@ O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes
 
 Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metadata("apud-obra")#metadata("apud-obra")\(Souza\, 2020a\, 2020b\)\. Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 100%)[
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
@@ -82,10 +87,14 @@ Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metad
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
 ]))
 
+]
+
 #heading(level: 4, numbering: (..n) => "2.1.1.2")[Encaminhamento]
 
 A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")\(Alves\; Brito\; Cunha\; Dias\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves\, Brito\, Cunha e Dias \(2022\, p\. 40\)\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = {
   set par(leading: 0em, spacing: 0em)
@@ -114,6 +123,8 @@ let grade(colunas, topo: true) = {
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
 ])
 })]
+
+]
 
 #heading(level: 2, numbering: (..n) => "2.2")[O acolhimento como prática clínica]
 

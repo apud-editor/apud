@@ -6,7 +6,7 @@
 //
 // O que não tem lugar no .apud (decisão do Claude, 09/12/2026; registrada no plano, item 16):
 // - **tem um lugar parecido:** vai para ele e entra em "ficou como texto simples". O título de nível 6
-//   vira nível 5; o subscrito vira texto comum; a célula com vários parágrafos fica com eles numa linha
+//   vira nível 5; a célula com vários parágrafos fica com eles numa linha
 //   só (a célula do Apud tem um parágrafo); a tabela ou a lista dentro de uma célula vira o texto dela;
 //   a caixa de texto vira parágrafos no lugar dela.
 // - **não tem texto nem lugar:** não entra e fica em "não veio", com o conteúdo à vista para a pessoa
@@ -333,10 +333,9 @@ class Traducao {
         this.contagem.notas++;
       } else {
         const marcas = new Set<Marca>();
-        for (const m of p.marcas ?? []) {
-          if (m === "subscrito") this.avisar({ grupo: "simples", rotulo: "Subscrito (ficou como texto comum)", detalhe: p.texto.trim() });
-          else marcas.add(m);
-        }
+        for (const m of p.marcas ?? []) marcas.add(m);
+        // Um exclui o outro (R23): o arquivo de fora que traz os dois no mesmo trecho fica com o sobrescrito.
+        if (marcas.has("sobrescrito")) marcas.delete("subscrito");
         const ordenadas = ORDEM_DAS_MARCAS.filter((m) => marcas.has(m));
         saida.push({ texto: p.texto, ...(ordenadas.length ? { marcas: ordenadas } : {}) });
       }

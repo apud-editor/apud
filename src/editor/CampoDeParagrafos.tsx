@@ -7,11 +7,11 @@ import { centralizarOCursor } from "./modo-foco";
 import { lerTextoNaTela } from "../tema/texto-na-tela";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Superscript from "@tiptap/extension-superscript";
 import Placeholder from "@tiptap/extension-placeholder";
 import type { TrechoDeTexto } from "../documento/modelo";
 import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
+import { MARCAS_DA_ALTURA } from "./marcas-da-altura";
 import { colarDoCampo } from "./colar-no-campo";
 import type { Conferencia } from "../trazer/texto/tradutor";
 
@@ -41,7 +41,7 @@ interface Props {
 }
 
 /**
- * Só texto com negrito, itálico, sublinhado, sobrescrito e o trecho em outro idioma: nada de títulos, listas ou citações. O
+ * Só texto com negrito, itálico, sublinhado, sobrescrito, subscrito e o trecho em outro idioma: nada de títulos, listas ou citações. O
  * colar (16f-2) traz só isso, pela porta de entrada; `aoColar` mostra o que não veio.
  */
 export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoColar?: () => ((c: Conferencia) => void) | null } = {}) => [
@@ -59,7 +59,7 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoCo
     orderedList: false,
     strike: false,
   }),
-  Superscript,
+  ...MARCAS_DA_ALTURA,
   // 3n-3b: o trecho em outro idioma (a epígrafe em inglês, por exemplo).
   IdiomaDoTrechoNoEditor,
   Placeholder.configure({ placeholder: convite }),
@@ -69,8 +69,8 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoCo
 /**
  * Um texto da Abertura (dedicatória, epígrafe, agradecimentos, resumo), direto
  * no fluxo do texto, sem moldura de formulário (etapa 3, parte 3a). Negrito,
- * itálico, sublinhado e sobrescrito pelos atalhos (Ctrl+B, Ctrl+I, Ctrl+U,
- * Ctrl+.); o idioma do trecho, por Alt+L (3n-4d).
+ * itálico, sublinhado, sobrescrito e subscrito pelos atalhos (Ctrl+B, Ctrl+I,
+ * Ctrl+U, Ctrl+. e Ctrl+Shift+.); o idioma do trecho, por Alt+L (3n-4d).
  */
 export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, convite = "", autoFocar, aoEnter, idioma: idiomaDoCampo }: Props) {
   // O Enter chama sempre a função mais nova (a tabela muda de linha quando alguém é tirado).

@@ -78,7 +78,7 @@ import {
   type NotaDeRodape,
   termosEmOrdem,
   textosDosBlocos,
-  trechosNaOrdemDeLeitura,
+  type ReferenciaCruzada,
   type TipoDeTrabalho,
   type NivelDeTitulo,
   type Tabela,
@@ -131,16 +131,14 @@ import { blocosDentroDeParte, correNoParagrafo, finalQueFalta, formasDosTitulos,
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { idiomaDoApud, palavraNoIdioma } from "../modelos/idiomas";
 import {
-  REFERENCIA_SEM_ALVO,
   entraNaListaDeIlustracoes,
-  ilustracoesPeloId,
   marcasDasTabelas,
   numerarIlustracoes,
-  textoDaReferencia,
   tituloDaListaDaEspecie,
   type ListaDaIlustracao,
   type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
+import { alvosDoTrabalho, semOAlvo } from "../modelos/alvos";
 import { letrasDasPartes, type LetraDaParte } from "../documento/partes";
 import { entradasDoIndice, etiquetaDaOcorrencia, etiquetasDoIndice, ocorrenciasNoTexto, type EntradaDoIndice } from "../documento/indice";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -330,6 +328,8 @@ interface Medidas {
    * etiqueta de cada um, para o sumário mostrá-los como saem no texto (etapa 3d).
    */
   titulosComDestaque: Map<Bloco, string>;
+  /** Os títulos, apêndices e anexos que uma referência cruzada aponta e a etiqueta de cada um (R23): é por ela que o link acha o título. */
+  etiquetasDasSecoes: Map<Bloco, string>;
   /** As notas com "só esta" e a etiqueta de cada uma (etapa 3d). */
   notasComExcecao: Map<NotaDeRodape, string>;
   /** O número de cada figura e tabela, na ordem do texto (modelos/ilustracoes.ts, a mesma conta do editor). */
@@ -516,7 +516,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
 
   // Texto
   l(
-    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""}, top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: ${forma.texto.hifenizacao}, overhang: false)`,
+    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""}, top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)`,
   );
   const recuo = medidaTypst(forma.texto.recuo);
   l(`#set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo}, all: true))`);
@@ -525,13 +525,13 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // A etiqueta de cada figura e tabela, quando alguém precisa dela (etapa 3g).
   const comListas = elementos.some((el) => el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas");
   // Também a referência que só existe numa nota de rodapé (14c): sem a etiqueta, o Typst não acharia o alvo.
-  const comReferencias = textosDosBlocos(doTexto).some((ts) => trechosNaOrdemDeLeitura(ts).some(({ trecho }) => ehReferenciaCruzada(trecho)));
-  const etiquetas = new Map<Bloco, string>(comListas || comReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
-  const alvos = ilustracoesPeloId(numeros);
+  const alvos = alvosDoTrabalho(doc, modelo);
+  const etiquetas = new Map<Bloco, string>(comListas || alvos.temReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
   const dentroDeParte = blocosDentroDeParte(doc);
   const doComeco = tituloDoComecoDe(doc);
 
   // Títulos
+  const comDestaque: Map<Bloco, string> = elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, forma, doComeco) : new Map();
   const medidas: Medidas = {
     entre,
     passo,
@@ -551,7 +551,9 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     espacosDosParagrafos: espacosDosParagrafos(doc, modelo, entre, passo),
     linhasEmVolta: linhasEmVolta(doc, modelo),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
-    titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, forma, doComeco) : new Map(),
+    titulosComDestaque: comDestaque,
+    // Um título só aceita uma etiqueta: o que já tem a do sumário é achado por ela.
+    etiquetasDasSecoes: new Map([...alvos.secoesApontadas].map(([b, k]) => [b, comDestaque.get(b) ?? `apud-secao-${k}`])),
     notasComExcecao: notasComExcecao(doc),
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     marcasDasTabelas: marcasDasTabelas(numeros),
@@ -563,7 +565,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     tipoDoTrabalho: doc.dados.tipo,
   };
   escreverTitulos(l, medidas);
-  escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha);
+  escreverNotas(l, formaDasNotas, justificado, medidas.notasComExcecao, forma.texto.entrelinha, forma.texto.hifenizacao);
 
   // Itens de lista: o marcador numa coluna, o texto alinhado ao lado.
   l(`#let alinea(recuo, marcador, corpo) = block(above: ${entre}, below: ${entre}, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {`);
@@ -604,12 +606,11 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     formaDasNotas,
     notasDeFim: { contagem: 0, numeros: new Map(), entradas: [] },
     ...(doTexto.some((b) => b.tipo === "indice") ? { termos: etiquetasDoIndice(doTexto) } : {}),
-    referencia: (alvo) => {
-      const n = alvos.get(alvo);
-      if (!n) return escaparTexto(REFERENCIA_SEM_ALVO);
-      const t = escaparTexto(textoDaReferencia(n));
-      const etiqueta = etiquetas.get(n.bloco);
-      // Um link para a figura ou tabela (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
+    referencia: (r) => {
+      const { texto: escrito, alvo } = alvos.daReferencia(r);
+      const t = escaparTexto(escrito);
+      const etiqueta = alvo && (medidas.etiquetasDasSecoes.get(alvo.bloco) ?? etiquetas.get(alvo.bloco));
+      // Um link para a figura, a tabela ou o título (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
       return etiqueta ? `#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
     },
     temALista: (b) => !jaSairam.has(b) && temObras(b),
@@ -664,6 +665,14 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   const marcar = (i: number) => {
     if (opcoes.marcarBlocos) l(`#metadata(${i}) <${MARCA_DO_BLOCO}>`);
   };
+  // R23: com a hifenização, só o texto justificado se parte (`auto` é isto no Typst). Ela começa aqui, depois da
+  // Abertura; os títulos, as figuras, as tabelas e a epígrafe voltam a ficar inteiros (`semPartir`), e o resumo e as
+  // notas de rodapé, que saem fora daqui, a ligam por conta própria.
+  if (forma.texto.hifenizacao) {
+    l(`#set text(hyphenate: auto)`);
+    l(`#show heading: set text(hyphenate: false)`);
+    l(`#${MAIUSCULAS_INTEIRAS}`);
+  }
   // As notas de fim (14d-2): no fim de cada capítulo, antes do título seguinte de nível 1 (e antes da lista do
   // capítulo, ou do que vem depois do texto); no fim do trabalho, antes da lista de referências (ou do primeiro
   // elemento depois do texto). As que vêm depois (num apêndice) saem no fim.
@@ -729,7 +738,11 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     // (folha, número impresso) de cada folha que leva o número (R8d, linha 61).
     l(`#context [#metadata(query(<${MARCA_DO_NUMERO_DA_FOLHA}>).map(m => (m.location().page(), m.value))) <${MARCA_DOS_NUMEROS}>]`);
   }
-  if (linhas.some((x) => x.includes(`#${SUBLINHADO}`))) linhas.splice(depoisDasRegrasDoTexto, 0, ...REGRAS_DO_SUBLINHADO);
+  const usa = (funcao: string) => linhas.some((x) => x.includes(`#${funcao}`));
+  if (usa(SUBLINHADO)) {
+    linhas.splice(depoisDasRegrasDoTexto, 0, ...REGRAS_DO_SUBLINHADO, ...(usa(SUBLINHADO_BAIXO) ? [REGRA_DO_SUBLINHADO_BAIXO] : []));
+  }
+  if (usa(SUBSCRITO)) linhas.splice(depoisDasRegrasDoTexto, 0, REGRA_DO_SUBSCRITO);
   return linhas.join("\n") + "\n";
 }
 
@@ -1056,8 +1069,10 @@ function separadorDasNotas(forma: FormaDasNotas): string {
  * linhas seguintes ficam sob a primeira letra da nota (o número numa coluna
  * própria); na APA, a nota corre como no Word.
  */
-function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, entrelinhaDoTexto: number) {
+function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, entrelinhaDoTexto: number, hifenizacao: boolean) {
   const tamanho = medidaTypst(forma.tamanho);
+  // R23: as notas de rodapé ficam fora do "set" do texto, e dizem por si que se partem (só quando justificadas).
+  const partir = hifenizacao ? `, hyphenate: auto` : "";
   const entre = entreLinhas(forma.entrelinha);
   const sob = forma.sobAPrimeiraLetra;
   l(`#set footnote.entry(separator: ${separadorDasNotas(forma)}, clearance: ${afastamentoDasNotas(entrelinhaDoTexto)}, gap: ${entre}, indent: 0pt)`);
@@ -1073,10 +1088,10 @@ function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificad
   if (proprias.length) {
     l(`  let propria = if it.note.has("label") { apud-notas.at(str(it.note.label), default: none) } else { none }`);
     l(`  let entre = if propria == none { ${entre} } else { propria.entre }`);
-    l(`  set text(size: if propria == none { ${tamanho} } else { propria.tamanho })`);
+    l(`  set text(size: if propria == none { ${tamanho} } else { propria.tamanho }${partir})`);
     l(`  set par(justify: ${justificado}, leading: entre, spacing: entre, first-line-indent: 0pt)`);
   } else {
-    l(`  set text(size: ${tamanho})`);
+    l(`  set text(size: ${tamanho}${partir})`);
     l(`  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: 0pt)`);
   }
   l(sob ? `  grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)` : `  [#super(n) #it.note.body]`);
@@ -1095,10 +1110,10 @@ function escreverNotas(l: (s?: string) => void, forma: FormaDasNotas, justificad
     if (proprias.length) {
       l(`  let p = if propria == none { none } else { apud-notas.at(propria, default: none) }`);
       l(`  let entre = if p == none { ${entre} } else { p.entre }`);
-      l(`  set text(size: if p == none { ${tamanho} } else { p.tamanho })`);
+      l(`  set text(size: if p == none { ${tamanho} } else { p.tamanho }${partir})`);
     } else {
       l(`  let entre = ${entre}`);
-      l(`  set text(size: ${tamanho})`);
+      l(`  set text(size: ${tamanho}${partir})`);
     }
     l(`  set par(justify: ${justificado}, leading: entre, spacing: entre, first-line-indent: 0pt)`);
     l(sob ? `  block(spacing: entre, grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), corpo))` : `  block(spacing: entre, [#super(n) #corpo])`);
@@ -1628,6 +1643,7 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = fa
     resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
     rotuloDeSecao(rotulo, m),
     `#{`,
+    m.forma.texto.hifenizacao ? `  set text(hyphenate: auto)\n  ${MAIUSCULAS_INTEIRAS}` : "",
     idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",
     `  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(f.recuo)}, all: true))`,
     `  [${trechosParaTypst(resumo.trechos, e)}]`,
@@ -2032,7 +2048,7 @@ interface Escrita {
   /** As etiquetas das notas com "só esta" (etapa 3d), que a regra do rodapé lê. */
   notas?: Map<NotaDeRodape, string>;
   /** O Typst de uma referência cruzada (etapa 3g): "Tabela 2", com o link, ou o aviso de alvo apagado. */
-  referencia?: (alvo: string) => string;
+  referencia?: (r: ReferenciaCruzada) => string;
   /** As referências completas das notas do Apud (14d, citacoes/notas.ts). */
   referenciasDasNotas?: ReferenciasDasNotas;
   /** Dentro de uma nota de rodapé da pessoa (14d): a citação sai na forma da nota, no lugar. */
@@ -2174,7 +2190,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       const sinal = semFinal ? m.finalNaMesmaLinha : corre ? finalQueFalta(trechos, m.finalNaMesmaLinha) : "";
       const fim = !sinal ? "" : marcado ? `#[${escaparTexto(sinal)}]<${MARCA_DO_FINAL}>` : escaparTexto(sinal);
       // Com destaque próprio, uma etiqueta: o sumário mostra o título como ele sai no texto (etapa 3d).
-      const etiqueta = m.titulosComDestaque.get(b);
+      const etiqueta = m.titulosComDestaque.get(b) ?? m.etiquetasDasSecoes.get(b);
       // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g); o do trabalho no começo do texto também não.
       const fora = m.dentroDeParte.has(b) || b === m.doComeco ? ", outlined: false" : "";
       const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${b === m.doComeco && soOTituloEscrito(b) ? m.tituloDoTrabalho : trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
@@ -2191,7 +2207,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "paginaEmBranco":
       return paginaEmBrancoParaTypst(b, m);
     case "epigrafe":
-      return epigrafeNoTextoParaTypst(b, m, e);
+      return semPartir(epigrafeNoTextoParaTypst(b, m, e), m);
     case "espaco":
       return espacoParaTypst(b, m);
     case "referencias":
@@ -2201,9 +2217,9 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "citacaoLonga":
       return b.paragrafos.some(temConteudo) ? citacaoLongaParaTypst(b, m, e) : "";
     case "figura":
-      return nasDuasColunas(b, figuraParaTypst(b, m, e), m);
+      return nasDuasColunas(b, semPartir(figuraParaTypst(b, m, e), m), m);
     case "tabela":
-      return nasDuasColunas(b, tabelaParaTypst(b, m, e), m);
+      return nasDuasColunas(b, semPartir(tabelaParaTypst(b, m, e), m), m);
     case "apendice":
     case "anexo":
       return parteParaTypst(b, m, e);
@@ -2252,9 +2268,9 @@ function parteParaTypst(b: ParteDepoisDoTexto, m: Medidas, e: Escrita): string {
   // (o rótulo já vem escrito pelo modelo), numa regra que vale só para ele; a etiqueta leva a mesma forma ao sumário.
   if (titulo && f.soNoRotulo) {
     const regra = regraDosTitulos(destaqueSemMaiusculas(m, "x"), "posicao-do-titulo(it.level, corpo)", m.forma.titulos.espacoAntes, m.forma.titulos.espacoDepois, m);
-    return `#[\n${regra.join("\n")}\n${tituloSemNumero(corpo, m, true, m.titulosComDestaque.get(b))}${termos}\n]\n`;
+    return `#[\n${regra.join("\n")}\n${tituloSemNumero(corpo, m, true, m.titulosComDestaque.get(b) ?? m.etiquetasDasSecoes.get(b))}${termos}\n]\n`;
   }
-  return `${tituloSemNumero(corpo, m, true)}${termos}\n`;
+  return `${tituloSemNumero(corpo, m, true, m.etiquetasDasSecoes.get(b))}${termos}\n`;
 }
 
 /**
@@ -2677,6 +2693,11 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[`, partes(`grade(${larguras})`, !continuidade), `]`, `})`, ""].join("\n");
 }
 
+/** R23: com a hifenização, a sigla e a palavra toda em maiúsculas ficam inteiras, como no Word (doNotHyphenateCaps). */
+const MAIUSCULAS_INTEIRAS = `show regex("\\b\\p{Lu}{2,}\\b"): set text(hyphenate: false)`;
+/** R23: o bloco que fica com as palavras inteiras, com a hifenização do trabalho ligada. */
+const semPartir = (corpo: string, m: Medidas): string => (corpo && m.forma.texto.hifenizacao ? `#[\n#set text(hyphenate: false)\n${corpo}\n]\n` : corpo);
+
 /** O ponto que fecha um título na mesma linha (APA), se a pessoa não pôs pontuação. */
 function finalDoTitulo(trechos: Trecho[], m: Medidas): string {
   return escaparTexto(finalQueFalta(trechos, m.finalNaMesmaLinha));
@@ -2693,7 +2714,9 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e:
   const ex = titulo.excecoes;
   const nivel: FormaDoNivel = m.forma.titulos.doNivel(titulo.nivel, ex);
   const proprio = ex && (ex.destaque !== undefined || ex["maiúsculas sozinho"] !== undefined);
-  const destacado = proprio ? `#${destaqueDoTituloTypst(nivel.destaque, `[${doTitulo}]`, nivel.maiusculas)}` : `#destaque-do-titulo(${titulo.nivel}, [${doTitulo}])`;
+  const destaque = proprio ? `#${destaqueDoTituloTypst(nivel.destaque, `[${doTitulo}]`, nivel.maiusculas)}` : `#destaque-do-titulo(${titulo.nivel}, [${doTitulo}])`;
+  // R23: um título não se parte, mesmo quando corre num parágrafo que se parte.
+  const destacado = m.forma.texto.hifenizacao ? `#text(hyphenate: false)[${destaque}]` : destaque;
   // R6k-3: o parágrafo leva a forma dele (o "só este" e o Parágrafo mudado em "Iguais"), como no Word; até a R6k-3,
   // só o texto dele chegava aqui.
   const forma = formaDoParagrafo(m.modelo, "paragrafo", paragrafo.excecoes);
@@ -2710,7 +2733,10 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Paragrafo, m: Medidas, e:
   const noSumario = m.noSumario.has(titulo.nivel)
     ? `#place(hide(heading(level: ${titulo.nivel}, numbering: none${fora})[${trechosParaTypst(semOFinal(trechos, m.finalNaMesmaLinha) ?? trechos, { ...e, semNota: true })}]))`
     : "";
-  return noBlocoDoParagrafo(paragrafo, forma, paragrafoComForma(`${noSumario}${noTamanho} ${trechosParaTypst(paragrafo.trechos, e)}`, forma, m), m);
+  // R23: a referência cruzada leva ao título que se vê, e não ao escondido.
+  const etiqueta = m.etiquetasDasSecoes.get(titulo);
+  const alvo = etiqueta ? `#metadata(none)<${etiqueta}>` : "";
+  return noBlocoDoParagrafo(paragrafo, forma, paragrafoComForma(`${noSumario}${alvo}${noTamanho} ${trechosParaTypst(paragrafo.trechos, e)}`, forma, m), m);
 }
 
 /**
@@ -2804,7 +2830,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
         const numero = e.motor.notaDaPessoa();
         return notaParaTypst(numero, trechosParaTypst(t.nota.trechos, { ...e, naNota: true }), e, { propria: e.notas?.get(t.nota) });
       }
-      if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada.alvo) : escaparTexto(REFERENCIA_SEM_ALVO);
+      if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada) : escaparTexto(semOAlvo(t.referenciaCruzada.alvo));
       return textoComMarcas(t) + (termos?.get(i) ?? "");
     });
   return comOsIdiomas(lista, partes);
@@ -2913,12 +2939,14 @@ function notaParaTypst(numero: number, conteudo: string, e: Escrita, extra: { pr
 /** As funções do sublinhado da pessoa (R15a) no código do PDF. */
 const SUBLINHADO = "apud-sublinhado";
 const SUBLINHADO_ALTO = "apud-sublinhado-alto";
+const SUBLINHADO_BAIXO = "apud-sublinhado-baixo";
 
 /**
  * O sublinhado que a pessoa põe no texto (R15a): um traço só, na mesma altura e da mesma grossura no texto comum, no
  * negrito, no itálico e no sobrescrito, sem parar na perna do "g". O do Typst, sozinho, para nas pernas, engrossa no
  * negrito e sobe com o sobrescrito. No sobrescrito, a subida da letra (a da Times e da Arial) fica escrita, e o traço
- * desce o mesmo tanto. Dentro de um título que o modelo já sublinha, só o traço do modelo sai.
+ * desce o mesmo tanto; no subscrito (R23), é o contrário. Dentro de um título que o modelo já sublinha, só o traço do
+ * modelo sai.
  * Um trabalho sem sublinhado não leva nada disto: o código dele é o de antes.
  */
 const REGRAS_DO_SUBLINHADO = [
@@ -2927,15 +2955,26 @@ const REGRAS_DO_SUBLINHADO = [
   `#show underline.where(evade: true): it => { show underline.where(evade: false): dentro => dentro.body; it }`,
 ];
 
-/** Um pedaço de texto com as marcas (sobrescrito, itálico, negrito, sublinhado). */
+/**
+ * O subscrito da pessoa (R23). Umas letras têm o "₂" pronto e outras não, e nenhuma tem o alfabeto inteiro: "H₂O" e "xₙ"
+ * sairiam com tamanhos e alturas diferentes. Aqui o tamanho e a descida são sempre estes, em qualquer letra.
+ * Só entra no código de quem usa o subscrito.
+ */
+const SUBSCRITO = "apud-subscrito";
+const REGRA_DO_SUBSCRITO = `#let ${SUBSCRITO}(x) = sub(typographic: false, baseline: 0.16em, size: 0.65em, x)`;
+/** O sublinhado de um subscrito: o traço sobe o que a letra desceu. */
+const REGRA_DO_SUBLINHADO_BAIXO = `#let ${SUBLINHADO_BAIXO}(x) = underline(evade: false, offset: -0.04em, stroke: 0.05em, x)`;
+
+/** Um pedaço de texto com as marcas (sobrescrito, subscrito, itálico, negrito, sublinhado). */
 function textoComMarcas(t: TrechoDeTexto): string {
   // O endereço escrito no texto ou na nota, em caixas que não se partem (R0d-5).
   let s = comEnderecos([t.texto], [false], escaparTexto)[0].conteudo;
   const m = t.marcas ?? [];
   if (m.includes("sobrescrito")) s = `#super[${s}]`;
+  else if (m.includes("subscrito")) s = `#${SUBSCRITO}[${s}]`;
   if (m.includes("italico")) s = `#emph[${s}]`;
   if (m.includes("negrito")) s = `#strong[${s}]`;
-  if (m.includes("sublinhado")) s = `#${m.includes("sobrescrito") ? SUBLINHADO_ALTO : SUBLINHADO}[${s}]`;
+  if (m.includes("sublinhado")) s = `#${m.includes("sobrescrito") ? SUBLINHADO_ALTO : m.includes("subscrito") ? SUBLINHADO_BAIXO : SUBLINHADO}[${s}]`;
   return s;
 }
 

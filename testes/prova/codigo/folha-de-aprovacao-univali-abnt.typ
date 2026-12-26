@@ -32,7 +32,7 @@
 #set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.225em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
-  set text(size: 10pt)
+  set text(size: 10pt, hyphenate: auto)
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: 0pt)
   grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
 }
@@ -117,6 +117,8 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 
 #align(center, heading(level: 1, numbering: none, outlined: false)[RESUMO])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "pt", region: "BR")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [Este trabalho relata a experiência de estágio em um serviço de saúde mental\, com foco no acolhimento das pessoas que chegam ao serviço\. Descreve as atividades de escuta inicial e de encaminhamento e discute o acolhimento como prática clínica\, a partir da literatura da #emph[reforma psiquiátrica] brasileira\. Conclui que o acolhimento é o primeiro momento do cuidado e pede escuta qualificada de toda a equipe\.]
@@ -130,6 +132,8 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #align(center, block(below: 1.725em)[#strong[Welcoming in mental health\: an internship experience report]])
 #align(center, heading(level: 1, numbering: none, outlined: false)[ABSTRACT])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "en")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [This paper reports an internship experience in a mental health service\, focusing on how people are welcomed when they arrive\. It describes the initial listening and referral activities and discusses welcoming as a clinical practice\, based on the literature of the Brazilian psychiatric reform\. It concludes that welcoming is the first moment of care and requires qualified listening from the whole team\.]
@@ -157,6 +161,9 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #pagebreak()
 
 #metadata("texto") <apud-texto>
+#set text(hyphenate: auto)
+#show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #pagebreak(weak: true)
 #heading(level: 1, numbering: (..n) => "1")[Introdução]
 
@@ -185,6 +192,8 @@ O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes
 
 Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metadata("apud-obra")#metadata("apud-obra")\(Souza\, 2020a\, 2020b\)\. Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 100%)[
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
@@ -193,10 +202,14 @@ Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metad
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
 ]))
 
+]
+
 #heading(level: 4, numbering: (..n) => "2.1.1.2")[Encaminhamento]
 
 A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")\(Alves\; Brito\; Cunha\; Dias\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves\, Brito\, Cunha e Dias \(2022\, p\. 40\)\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = {
   set par(leading: 0em, spacing: 0em)
@@ -225,6 +238,8 @@ let grade(colunas, topo: true) = {
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
 ])
 })]
+
+]
 
 #heading(level: 2, numbering: (..n) => "2.2")[O acolhimento como prática clínica]
 

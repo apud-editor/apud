@@ -54,7 +54,7 @@ describe("o que o Word põe na área de transferência", () => {
     expect(tabela.cabecalho).toBe(1);
   });
 
-  it("a conferência: o comentário com o texto dele, o endereço do link, a imagem do computador de quem copiou, o subscrito e a célula com dois parágrafos", async () => {
+  it("a conferência: o comentário com o texto dele, o endereço do link, a imagem do computador de quem copiou e a célula com dois parágrafos", async () => {
     const { conferencia: c } = await trazer(exemplo("word.html"));
     expect(c.reconhecido).toEqual({ titulos: 2, paragrafos: 4, citacoesLongas: 1, listas: 1, notas: 1, tabelas: 1, figuras: 0 });
     expect(c.naoVeio).toEqual([
@@ -62,7 +62,7 @@ describe("o que o Word põe na área de transferência", () => {
       { rotulo: "Endereço de um link (o texto entrou, o endereço não)", ocorrencias: [{ detalhe: "portal do Ministério: https://www.gov.br/saude", perto: "Mais informações em portal do Ministério." }] },
       { rotulo: "Imagem (insira pela Figura)", ocorrencias: [{ detalhe: "clip_image002.png", perto: "depois de “Fonte: Elaborado pelo autor (2026).”" }] },
     ]);
-    expect(c.simples.map((l) => l.rotulo)).toEqual(["Subscrito (ficou como texto comum)", "Célula com mais de um parágrafo (ficaram numa linha só)"]);
+    expect(c.simples.map((l) => l.rotulo)).toEqual(["Célula com mais de um parágrafo (ficaram numa linha só)"]);
     expect(c.sugestoes).toEqual([]);
   });
 });

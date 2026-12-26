@@ -1,6 +1,6 @@
 {
   "formato": "apud",
-  "versao": 56,
+  "versao": 57,
   "nome": "Aqui na rua, não (Revista Psicologia Política, APA)",
   "modelo": {
     "id": "apa",
@@ -90,7 +90,7 @@
           "valor": "não",
           "origem": "Em branco",
           "de": "Em branco",
-          "nota": "O Apud não hifeniza: a hifenização é do documento inteiro (no Word também)."
+          "nota": "Sem hifenização. Ligada, só o texto justificado se parte (R23), no PDF e no Word."
         },
         "entrelinhas, vale para": {
           "valor": "tudo, inclusive citação em bloco e referências",
@@ -5476,7 +5476,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 56,
+    "versao": 57,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

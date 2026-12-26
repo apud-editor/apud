@@ -400,7 +400,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       aparencia("destaque", destaque()),
       aparencia("espaço antes", espacoEmBranco()),
       aparencia("espaço depois", espacoEmBranco()),
-      // Etapa 3k-1a: a hifenização é do documento inteiro (no Word também), e não de um bloco.
+      // Etapa 3k-1a: a hifenização é uma escolha só, do trabalho inteiro, e não de um bloco. Desde a R23, só o texto
+      // justificado se parte.
       opcoes("hifenização", simNao()),
       ...daNorma(
         "fonte menor",

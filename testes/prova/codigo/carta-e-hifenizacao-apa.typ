@@ -4,7 +4,7 @@
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),
   foreground: context place(top + right, dx: -2.54cm, dy: 1.27cm, text(size: 12pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))),
 )
-#set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: true, overhang: false)
+#set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
 #set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 1.27cm, all: true))
 #let destaque-do-titulo(n, x) = {
   if n == 1 { strong(x) }
@@ -32,7 +32,7 @@
 #set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.8em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
-  set text(size: 10pt)
+  set text(size: 10pt, hyphenate: auto)
   set par(justify: false, leading: 0em, spacing: 0em, first-line-indent: 0pt)
   [#super(n) #it.note.body]
 }
@@ -53,6 +53,8 @@ Profa\. Dra\. Marta Ribeiro \
 
 #align(center, heading(level: 1, numbering: none, outlined: false)[Resumo])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "pt", region: "BR")
   set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 0pt, all: true))
   [Este trabalho relata a experiência de estágio em um serviço de saúde mental\, com foco no acolhimento das pessoas que chegam ao serviço\. Descreve as atividades de escuta inicial e de encaminhamento e discute o acolhimento como prática clínica\, a partir da literatura da #emph[reforma psiquiátrica] brasileira\. Conclui que o acolhimento é o primeiro momento do cuidado e pede escuta qualificada de toda a equipe\.]
@@ -65,6 +67,8 @@ Profa\. Dra\. Marta Ribeiro \
 #align(center, block(below: 2.3em)[#strong[Welcoming in mental health\: an internship experience report]])
 #align(center, heading(level: 1, numbering: none, outlined: false)[Abstract])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "en")
   set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 0pt, all: true))
   [This paper reports an internship experience in a mental health service\, focusing on how people are welcomed when they arrive\. It describes the initial listening and referral activities and discusses welcoming as a clinical practice\, based on the literature of the Brazilian psychiatric reform\. It concludes that welcoming is the first moment of care and requires qualified listening from the whole team\.]
@@ -75,6 +79,9 @@ Profa\. Dra\. Marta Ribeiro \
 #pagebreak()
 
 #metadata("texto") <apud-texto>
+#set text(hyphenate: auto)
+#show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #heading(level: 1, numbering: none, outlined: false)[O acolhimento em saúde mental: relato de uma experiência de estágio]
 
 #heading(level: 1, numbering: none)[Introdução]
@@ -99,8 +106,10 @@ O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes
 
 #heading(level: 4, numbering: none)[Escuta inicial\.]
 
-#destaque-do-titulo(5, [Primeiros contatos\.]) Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metadata("apud-obra")#metadata("apud-obra")\(Souza\, 2020a\, 2020b\)\. Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
+#text(hyphenate: false)[#destaque-do-titulo(5, [Primeiros contatos\.])] Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metadata("apud-obra")#metadata("apud-obra")\(Souza\, 2020a\, 2020b\)\. Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, breakable: false, width: 100%)[
 #set par(first-line-indent: 0pt, justify: false)
 #block(above: 0pt, below: 1.15em, sticky: true)[#strong[Figura 1]]
@@ -108,8 +117,12 @@ O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes
 #block(above: 0pt, below: 0pt, width: 100%, align(center, block(width: 100%)[#image("/imagens/0-6a4e80a049583610.png", width: 100%)]))
 ]
 
-#destaque-do-titulo(4, [Encaminhamento\.]) A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")\(Alves et al\.\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves et al\. \(2022\, p\. 40\)\.
+]
 
+#text(hyphenate: false)[#destaque-do-titulo(4, [Encaminhamento\.])] A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")\(Alves et al\.\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves et al\. \(2022\, p\. 40\)\.
+
+#[
+#set text(hyphenate: false)
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = {
   set par(leading: 1.15em, spacing: 1.15em)
@@ -129,6 +142,8 @@ let grade(colunas, topo: true) = {
 #block(above: 1.15em + 0.3em, below: 0pt)[#set text(size: 12pt); #set par(leading: 1.15em, spacing: 1.15em); #emph[Nota\.] Registro do serviço \(2026\)]
 ]
 })
+
+]
 
 #heading(level: 2, numbering: none)[O acolhimento como prática clínica]
 

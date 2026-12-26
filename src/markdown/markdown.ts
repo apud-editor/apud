@@ -66,7 +66,8 @@ import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citaco
 import { pedacosDaNota, type NotaMontada } from "../citacoes/notas";
 import { textoDoLocalizador } from "../citacoes/leve";
 import { deBase64, pontoDaCitacaoLonga } from "../conversor/elementos";
-import { ilustracoesPeloId, numerarIlustracoes, REFERENCIA_SEM_ALVO, textoDaReferencia, type NumeroDaIlustracao } from "../modelos/ilustracoes";
+import { alvosDoTrabalho } from "../modelos/alvos";
+import { numerarIlustracoes, type NumeroDaIlustracao } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { letrasDasPartes } from "../documento/partes";
 import { TrocaDeAspas } from "../percurso/aspas";
@@ -134,7 +135,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
 
   const numeros = numerarIlustracoes(doTexto, modelo);
   const numeroDe = new Map(numeros.map((n) => [n.bloco, n]));
-  const alvos = ilustracoesPeloId(numeros);
+  const alvos = alvosDoTrabalho(doc, modelo);
   const dentroDeParte = blocosDentroDeParte(doc);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const letras = letrasDasPartes(doTexto);
@@ -276,11 +277,10 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         const numero = citacoes.numeroDaNota(t.nota);
         notaDeRodape(numero, pecasDosTrechos(t.nota.trechos), pecas);
       } else if (ehReferenciaCruzada(t)) {
-        const n = alvos.get(t.referenciaCruzada.alvo);
-        pecas.push(pecaDeTexto(n ? textoDaReferencia(n) : REFERENCIA_SEM_ALVO));
+        pecas.push(pecaDeTexto(alvos.daReferencia(t.referenciaCruzada).texto));
       } else if (ehTexto(t)) {
         const m = t.marcas ?? [];
-        pecas.push(pecaDeTexto(aspas.trocar(t.texto, t.idioma ?? doc.dados.idioma), { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}) }));
+        pecas.push(pecaDeTexto(aspas.trocar(t.texto, t.idioma ?? doc.dados.idioma), { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}), ...(m.includes("subscrito") ? { subscrito: true } : {}) }));
       }
     }
     return pecas;

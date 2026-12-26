@@ -112,6 +112,7 @@ export const FUNCOES = {
   // R15a: aprovado no desenho da parte
   sublinhado: f("Sublinhado", "iconoir:underline"),
   sobrescrito: f("Sobrescrito", "desenhado:sobrescrito"),
+  subscrito: f("Subscrito", "desenhado:subscrito"),
   "lista-em-sequencia": f("Lista em sequência", "iconoir:numbered-list-left"),
   citar: f("Citar (@)", "iconoir:at-sign"),
   // R6n-2: os oito que faltavam no menu Inserir (o Francisco escolheu o conjunto A entre três, em 19/12/2026)

@@ -128,7 +128,7 @@ const medir = () =>
 /** Escolhe a letra do texto mais perto do ponto e devolve o ponto nela; `ondeFicou` diz quantos px ela andou na altura. */
 const escolherALetra = (x, y) =>
   pagina(`(() => {
-    for (let y = ${y}; ; y += 6) {
+    for (let y = ${y}; y < innerHeight; y += 6) {
       const c = document.caretPositionFromPoint(${x}, y);
       if (c?.offsetNode.nodeType !== 3 || !c.offsetNode.length) continue;
       const t = document.createRange();
@@ -136,7 +136,8 @@ const escolherALetra = (x, y) =>
       t.setStart(c.offsetNode, de);
       t.setEnd(c.offsetNode, de + 1);
       const r = t.getClientRects()[0];
-      if (!r || !t.toString().trim() || y < r.top || y > r.bottom) continue;
+      // Num fim de linha, a posição mais perto é a da última letra, que pode estar longe do ponto (R23).
+      if (!r || !t.toString().trim() || y < r.top || y > r.bottom || Math.abs(r.left - ${x}) > 20) continue;
       window.letra = { t, parte: (y - r.top) / r.height, y };
       return y;
     }
@@ -294,8 +295,9 @@ async function prova() {
   await espera(1500);
   const comAPrevia = await medir();
   for (const [onde, seletor] of [["a barra", ".md-barra"], ["a Prévia", ".previa-paginas"], ["o cabeçalho", ".md-cabecalho"]]) {
-    const [bx, by] = await meioDe(`document.querySelector(${JSON.stringify(seletor)})`);
-    const alvo = naTela(bx, Math.min(by, 500));
+    // O meio da parte à vista: as páginas da Prévia são muito mais altas que a janela, e o meio delas ficava fora da tela (R23).
+    const [bx, by] = await pagina(`(() => { const r = document.querySelector(${JSON.stringify(seletor)}).getBoundingClientRect(); return [r.left + r.width / 2, Math.min((Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2, 500)]; })()`);
+    const alvo = naTela(bx, by);
     await pedir("roda", { ...alvo, passos: 2, ctrl: true });
     if (!doWindows) await pedir("tocar", { ...alvo, de: 60, ate: 140, descer: 0, passos: 15 });
     await noTouchpad({ ...alvo, de: 3000, ate: 4200 });

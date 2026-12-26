@@ -2,8 +2,8 @@
 // marcas, as citações montadas, as notas e as referências cruzadas) viram os
 // pedaços de um parágrafo do Word ("runs").
 //
-// - As marcas: itálico, negrito, sublinhado, sobrescrito; nas citações e nas
-//   referências, também o subscrito e o versalete; o endereço vira um
+// - As marcas: itálico, negrito, sublinhado, sobrescrito, subscrito; nas
+//   citações e nas referências, também o versalete; o endereço vira um
 //   hiperlink, sem a cor nem o sublinhado do Word (como no PDF).
 // - O trecho em outro idioma (3n-3b): o idioma do pedaço (`w:lang`), para o
 //   corretor e a hifenização do Word.
@@ -26,8 +26,8 @@
 //   que a escrita leva os termos.
 
 import { TrocaDeAspas } from "../percurso/aspas";
-import { Bookmark, EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, Paragraph, SimpleField, Tab, TextRun, UnderlineType, type IRunOptions, type ParagraphChild } from "docx";
-import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Trecho } from "../documento/modelo";
+import { Bookmark, EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, InternalHyperlink, Paragraph, SimpleField, Tab, TextRun, UnderlineType, type IRunOptions, type ParagraphChild } from "docx";
+import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type ReferenciaCruzada, type Trecho } from "../documento/modelo";
 import { enderecoQueAbre } from "../documento/texto-limpo";
 import type { Pedaco } from "../citacoes/motor";
 import type { PedacoDaLista } from "../citacoes/lista";
@@ -46,8 +46,8 @@ export interface Escrita {
   citacoes: CitacoesDoTrabalho;
   /** A expressão do destaque seu (APA), quando vai depois do trecho em itálico. */
   enfase?: string;
-  /** O texto de uma referência cruzada e o marcador da ilustração (undefined: a ilustração foi apagada). */
-  referencia(alvo: string): { texto: string; marcador?: string };
+  /** Uma referência cruzada. */
+  referencia(r: ReferenciaCruzada): ReferenciaNoWord;
   /** As referências completas das notas do Apud (14d). */
   referenciasDasNotas?: ReferenciasDasNotas;
   /** O idioma do trabalho (o do trecho só muda quando é outro). */
@@ -58,10 +58,22 @@ export interface Escrita {
   termos?: TermosDoWord;
 }
 
+/**
+ * Uma referência cruzada no Word: o texto dela, num campo que o Word atualiza ("Tabela 2", o número da seção), com o que
+ * vem antes do campo em texto comum ("seção "), ou num link interno, quando o Word não tem o que atualizar (o título
+ * entre aspas, a letra do apêndice). Sem os dois, o alvo foi apagado.
+ */
+export interface ReferenciaNoWord {
+  antes?: string;
+  texto: string;
+  campo?: string;
+  link?: string;
+}
+
 /** Um pedaço do corrido antes de virar Word. */
 type Peca =
   | { tipo: "texto"; texto: string; marcas: Marcas; idioma?: string; endereco?: string }
-  | { tipo: "referencia"; texto: string; marcador?: string }
+  | ({ tipo: "referencia" } & ReferenciaNoWord)
   | { tipo: "nota"; numero: number; conteudo: Peca[]; latina?: { pecas: Peca[]; latina: LatinaDaNota }; propria?: FormaDaNota }
   | { tipo: "numeroDeNota"; nota: number }
   | { tipo: "termo"; etiqueta: string; forma: string; sub?: string; nome: boolean };
@@ -77,6 +89,10 @@ interface Marcas {
 
 /** O marcador (bookmark) da figura ou tabela de número `k` (a partir de 1), na ordem do texto: o alvo do campo REF. */
 export const marcadorDaIlustracao = (k: number): string => `_apud_ilustracao_${k}`;
+/** O marcador só do número dela, dentro do outro, quando alguém pede "só o número" (R23). */
+export const marcadorDoNumero = (k: number): string => `${marcadorDaIlustracao(k)}_numero`;
+/** O marcador do título, do apêndice ou do anexo que alguém aponta (R23), pela ordem entre os apontados. */
+export const marcadorDaSecao = (k: number): string => `_apud_secao_${k}`;
 
 const deUmPedaco = (p: Pedaco | PedacoDaLista): Peca => ({
   tipo: "texto",
@@ -144,13 +160,13 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
       const propria = e.notas.daNota(t.nota.excecoes);
       pecas.push({ tipo: "nota", numero: e.citacoes.numeroDaNota(t.nota), conteudo: pecasDosTrechos(t.nota.trechos, e), ...(propria ? { propria } : {}) });
     } else if (ehReferenciaCruzada(t)) {
-      pecas.push({ tipo: "referencia", ...e.referencia(t.referenciaCruzada.alvo) });
+      pecas.push({ tipo: "referencia", ...e.referencia(t.referenciaCruzada) });
     } else if (ehTexto(t)) {
       const m = t.marcas ?? [];
       pecas.push({
         tipo: "texto",
         texto: t.texto,
-        marcas: { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}) },
+        marcas: { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sublinhado") ? { sublinhado: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}), ...(m.includes("subscrito") ? { subscrito: true } : {}) },
         ...(t.idioma ? { idioma: t.idioma } : {}),
       });
       const o = termos?.get(i);
@@ -186,7 +202,12 @@ export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {},
       const mostrado = String(e.notas.mostrado(p.nota));
       filhos.push(e.notas.comCampo ? new SimpleField(`NOTEREF ${marcadorDaNota(p.nota)} \\h`, mostrado) : new TextRun({ text: mostrado, ...extra }));
     } else if (p.tipo === "referencia") {
-      filhos.push(p.marcador ? new SimpleField(`REF ${p.marcador} \\h`, p.texto) : new TextRun({ text: p.texto, ...extra }));
+      if (p.antes) filhos.push(new TextRun({ text: p.antes, ...extra }));
+      if (p.campo) filhos.push(new SimpleField(p.campo, p.texto));
+      else {
+        const run = new TextRun({ text: p.texto, ...extra });
+        filhos.push(p.link ? new InternalHyperlink({ anchor: p.link, children: [run] }) : run);
+      }
     } else {
       if (!p.texto) continue;
       const idioma = p.idioma && idiomaNoWord(p.idioma) !== idiomaNoWord(e.idioma) ? { language: { value: idiomaNoWord(p.idioma) } } : {};

@@ -34,7 +34,7 @@ destaque: normal                         | Em branco
 # Parágrafo os herda daqui). Entre dois parágrafos, somam-se, como no Word.
 espaço antes: nenhuma                    | Em branco
 espaço depois: nenhuma                   | Em branco
-# O Apud não hifeniza: a hifenização é do documento inteiro (no Word também).
+# Sem hifenização. Ligada, só o texto justificado se parte (R23), no PDF e no Word.
 hifenização: não                         | Em branco
 
 == Página ==

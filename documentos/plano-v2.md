@@ -1349,6 +1349,15 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | --- | --- | --- | --- |
         | R22, a Latin Modern no trabalho: **feita em 26/12/2026** (`documentos/estado/R22.md`) | A quinta letra da lista, no PDF e no PDF/A pelos arquivos do próprio programa, no Word com a Times New Roman no lugar para quem não a tem, e na APA em 10 pt. Nenhum formato muda | Opus | |
         | R22b, a letra e o tamanho são duas escolhas: **feita em 26/12/2026** (`documentos/estado/R22b.md`) | Na APA, trocar a letra não muda mais o tamanho, e as telas ficam como as da ABNT (decisão 24). Os trabalhos e os modelos de antes abrem com os mesmos valores. Nenhuma versão de arquivo sobe | Opus | R22 |
+
+      - **Etapa 23, o que falta frente ao LaTeX (26/12/2026).** A ordem é do Francisco (25/12/2026).
+
+        | Parte | O que leva | Modelo | Depende |
+        | --- | --- | --- | --- |
+        | R23, subscrito, referência a uma seção e hifenização: **feita em 26/12/2026** (`documentos/estado/R23.md`) | O subscrito em todo lugar do sobrescrito; o "#" aponta também para seções, apêndices e anexos; a hifenização nasce ligada na ABNT e só parte o texto justificado. Os trabalhos de antes não mudam. O .apud sobe de versão, sem conversão | Opus | |
+        | Página deitada e figura com partes | Por planejar | | R23 |
+        | Equações | Por planejar; o que já se decidiu está em "Também depois da V2", abaixo | | |
+        | Abrir o .tex | Por planejar; por último | | |
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

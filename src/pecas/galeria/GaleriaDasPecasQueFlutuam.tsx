@@ -255,6 +255,24 @@ function GrupoDosMenus() {
           />
         </Palco>
       </Linha>
+      <Linha titulo="Com linhas recuadas (`recuo`), como as seções na lista do “#” (R23): um passo por nível">
+        <Palco tamanho="menu">
+          <Menu
+            rotulo="Escolher o que a referência aponta"
+            largura={272}
+            itens={[
+              { tipo: "grupo", id: "secoes", rotulo: "Seções" },
+              { tipo: "item", id: "a", rotulo: "2 Método", icone: "titulos", aoEscolher: NADA },
+              { tipo: "item", id: "b", rotulo: "2.1 Participantes", icone: "titulos", recuo: 1, aoEscolher: NADA },
+              { tipo: "item", id: "c", rotulo: "2.1.1 Critérios", icone: "titulos", recuo: 2, forcar: "hover", aoEscolher: NADA },
+              { tipo: "item", id: "so", rotulo: "Mostrar só o número", icone: "referencia-cruzada", noPe: true, aoEscolher: NADA },
+            ]}
+            ancora={ANCORA_QUALQUER}
+            aoFechar={NADA}
+            emPalco
+          />
+        </Palco>
+      </Linha>
       <Linha titulo="A barra de seleção das anotações (R15c): o negrito e o marca-texto verde ligados">
         <div className="an-selecao ap-galeria__parada" role="toolbar" aria-label="Aparência do que está selecionado">
           <BotoesDaSelecao ligada={(m) => m === "negrito" || m === "verde"} aoMarcar={NADA} aoPintar={NADA} />

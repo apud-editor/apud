@@ -36,7 +36,7 @@
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
   let propria = if it.note.has("label") { apud-notas.at(str(it.note.label), default: none) } else { none }
   let entre = if propria == none { 0em } else { propria.entre }
-  set text(size: if propria == none { 10pt } else { propria.tamanho })
+  set text(size: if propria == none { 10pt } else { propria.tamanho }, hyphenate: auto)
   set par(justify: true, leading: entre, spacing: entre, first-line-indent: 0pt)
   grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
 }
@@ -100,6 +100,8 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 
 #align(center, heading(level: 1, numbering: none, outlined: false)[RESUMO])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "pt", region: "BR")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [Este trabalho relata a experiência de estágio em um serviço de saúde mental\, com foco no acolhimento das pessoas que chegam ao serviço\. Descreve as atividades de escuta inicial e de encaminhamento e discute o acolhimento como prática clínica\, a partir da literatura da #emph[reforma psiquiátrica] brasileira\. Conclui que o acolhimento é o primeiro momento do cuidado e pede escuta qualificada de toda a equipe\.]
@@ -113,6 +115,8 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #align(center, block(below: 1.725em)[#strong[Apud test work\: welcoming in mental health in an internship report]])
 #align(center, heading(level: 1, numbering: none, outlined: false)[ABSTRACT])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "en")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [This paper reports an internship experience in a mental health service\, focusing on how people are welcomed when they arrive\. It describes the initial listening and referral activities and discusses welcoming as a clinical practice\, based on the literature of the Brazilian psychiatric reform\. It concludes that welcoming is the first moment of care and requires qualified listening from the whole team\.]
@@ -126,6 +130,8 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #align(center, block(below: 1.725em)[#strong[El acogimiento en salud mental\: relato de una experiencia de prácticas]])
 #align(center, heading(level: 1, numbering: none, outlined: false)[RESUMEN])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "es")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [Este trabajo relata una experiencia de prácticas en un servicio de salud mental\, centrada en el acogimiento de las personas que llegan al servicio\. Describe las actividades de escucha inicial y de derivación y discute el acogimiento como práctica clínica\. Concluye que el acogimiento es el primer momento del cuidado\.]
@@ -194,6 +200,9 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #pagebreak(to: "odd")
 
 #metadata("texto") <apud-texto>
+#set text(hyphenate: auto)
+#show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #heading(level: 1, numbering: none)[Apresentação]
 
 Este trabalho existe para testar o Apud\. Cada parte usa um elemento diferente do programa\: títulos de cinco níveis\, listas\, notas de rodapé\, figuras\, quadros\, gráficos\, tabelas\, citações de todos os jeitos e a lista de referências\. O texto conta uma experiência de estágio em saúde mental\, com obras fictícias\.
@@ -272,6 +281,8 @@ O estágio aconteceu num serviço que atende adultos com sofrimento psíquico in
 Este parágrafo está com entrelinha simples só aqui\, como uma nota de método\: os registros de campo foram feitos ao fim de cada turno e revistos na supervisão semanal\.
 ]
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 100%)[
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
@@ -280,6 +291,10 @@ Este parágrafo está com entrelinha simples só aqui\, como uma nota de método
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
 ]))
 
+]
+
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 100%)[
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
@@ -288,8 +303,12 @@ Este parágrafo está com entrelinha simples só aqui\, como uma nota de método
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
 ]))
 
+]
+
 O caminho de quem chega está na #context link(query(<apud-ilustracao-1>).first().location())[Figura 1]\, e as demandas mais comuns aparecem no #context link(query(<apud-ilustracao-2>).first().location())[Quadro 1]\. A #context link(query(<apud-ilustracao-3>).first().location())[Tabela 1] resume os atendimentos de acolhimento nos dois primeiros meses\, e o #context link(query(<apud-ilustracao-5>).first().location())[Gráfico 1] mostra os seis meses do estágio\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = {
   set text(size: 10pt)
@@ -322,10 +341,14 @@ let grade(colunas, topo: true) = {
 ])
 })]
 
+]
+
 #pagebreak(weak: true)
 
 A #context link(query(<apud-ilustracao-4>).first().location())[Tabela 2] tem uma linha por semana do estágio e ocupa mais de uma página\: no PDF\, o título e o cabeçalho se repetem em cada página\. \(Esta referência aponta para uma tabela que foi apagada\: \[ilustração apagada\]\.\)
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = {
   set par(leading: 0em, spacing: 0em)
@@ -357,9 +380,13 @@ let grade(colunas, topo: true) = {
 ])
 })]
 
+]
+
 #pagebreak(weak: true, to: "odd")
 #heading(level: 1, numbering: (..n) => "4")[Resultados e discussão]
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 80%)[
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
@@ -367,6 +394,8 @@ let grade(colunas, topo: true) = {
 #block(above: 0pt, below: 0pt)[#image("/imagens/2-67b28617d5607072.png", width: 100%)]
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
 ]))
+
+]
 
 #heading(level: 2, numbering: (..n) => "4.1")[Escuta inicial]
 
@@ -459,6 +488,8 @@ O roteiro abaixo foi usado nas primeiras conversas com as pessoas que chegavam a
 
 No fim da conversa\, a pessoa podia acrescentar o que quisesse\. Este título fica sem número automático e fora do sumário \(o número escrito à mão fica\)\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = {
   set par(leading: 0em, spacing: 0em)
@@ -489,6 +520,8 @@ let grade(colunas, topo: true) = {
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
 ])
 })]
+
+]
 
 #pagebreak(weak: true, to: "odd")
 #align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE B — Modelo do diário de campo])

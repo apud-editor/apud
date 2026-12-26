@@ -8,7 +8,7 @@ import { textoDaCitacao } from "../citacoes/todas";
 import { textoDaReferencia } from "../citacoes/lista";
 import type { ListasDoEditor } from "../citacoes/lista-no-editor";
 import { citacoesNaOrdem, contarTrabalho, type Contagem, type TextoDaCitacao } from "../documento/contagem";
-import type { Abertura, Bloco, Citacao, Resumo } from "../documento/modelo";
+import type { Abertura, Bloco, Citacao, ReferenciaCruzada, Resumo } from "../documento/modelo";
 
 /**
  * O que uma citação montada mostra. Com o sistema de notas, a nota numerada vai para a conta das Notas; a que o
@@ -38,7 +38,7 @@ export interface EntradaDaTela {
   montadas: Array<CitacaoMontada | undefined> | null;
   referenciasDasNotas?: ReferenciasDasNotas;
   listas: ListasDoEditor | null | undefined;
-  referenciaCruzada: (alvo: string) => string;
+  referenciaCruzada: (r: ReferenciaCruzada) => string;
   rotuloDoResumo: (r: Resumo) => string;
 }
 

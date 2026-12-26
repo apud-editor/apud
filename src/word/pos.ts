@@ -25,6 +25,7 @@
 //   dos títulos no meio do trabalho. As listas das alíneas ficam com o delas.
 // - (R22) A letra que quase ninguém tem instalada (a Latin Modern): a tabela
 //   de letras (`fontTable.xml`) diz o que o Word põe no lugar dela.
+// - (R23) As marcas da hifenização (hifenizacao.ts), só quando ela está ligada.
 // - (R0c-6) Por último, em todas as partes de texto do arquivo, os caracteres
 //   que o XML não aceita (os de controle, o U+FFFE): com um deles, o Word diz
 //   que o arquivo está estragado. A entrada já os tira (R0c-1); este filtro
@@ -38,6 +39,7 @@ import { emPontos } from "../forma/medidas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { meiosPontos, twipsDeCm } from "./medidas";
 import { semControles } from "../documento/texto-limpo";
+import { comAsMarcasDaHifenizacao } from "./hifenizacao";
 import { comAsListasArrumadas, noXml, type ItemDaLista } from "./listas";
 import { comOSumarioArrumado } from "./sumario";
 
@@ -185,6 +187,7 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
     trocar("word/document.xml", (xml) => comAsChamadasProprias(xml, ids, extras.marcas!));
     trocar("word/footnotes.xml", (xml) => comAsMarcasNasNotas(xml, ids, extras.marcas!));
   }
+  if (forma.texto.hifenizacao) for (const nome of ["word/document.xml", "word/styles.xml"]) trocar(nome, comAsMarcasDaHifenizacao);
   for (const nome of Object.keys(arquivos)) {
     if (!/\.(xml|rels)$/.test(nome)) continue;
     const xml = strFromU8(arquivos[nome]);

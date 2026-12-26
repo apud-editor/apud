@@ -77,7 +77,7 @@ describe("a página", () => {
 
 describe("o texto", () => {
   it("a letra e o parágrafo: ABNT 1,5 justificado com 1,25 cm; APA dupla à esquerda com 1,27 cm; Em branco simples sem recuo", () => {
-    expect(abnt.texto).toEqual({ fonte: "Times New Roman", tamanho: pt(12), hifenizacao: false, alinhamento: "justificado", entrelinha: 1.5, recuo: cm(1.25) });
+    expect(abnt.texto).toEqual({ fonte: "Times New Roman", tamanho: pt(12), hifenizacao: true, alinhamento: "justificado", entrelinha: 1.5, recuo: cm(1.25) });
     expect(apa.texto).toMatchObject({ alinhamento: "à esquerda", entrelinha: 2, recuo: cm(1.27) });
     expect(branco.texto).toMatchObject({ alinhamento: "à esquerda", entrelinha: 1, recuo: cm(0) });
   });

@@ -14,7 +14,7 @@ import { conferirModelosDaPessoa, modeloDoTrabalho } from "./da-pessoa";
 import { propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
 import { aplicarMudancas, impressaoDigital, modeloAtualDaCopia, oQueMudou, oQueMudouNoTrabalho, trabalhoComModeloNovo, type MudancaNoValor } from "./mudou";
-import { normaDoTrabalho } from "./norma";
+import { normaDoTrabalho, trocarOModelo } from "./norma";
 import type { ModeloResolvido, ValorNoModelo } from "./tipos";
 
 const raiz = join(import.meta.dirname, "..", "..");
@@ -497,5 +497,63 @@ describe("o que não afeta o trabalho entra sozinho (R8f)", () => {
     const recusou = trabalhoComModeloNovo(t, abnt, []).trabalho;
     expect(texto(recusou.modelo, "abertura.paginaDeTitulo", "ocupa uma página própria")).toBe("sim");
     expect(texto(recusou.modelo, "abertura.paginaDeTitulo", "campos no modo estudante")).toBe(texto(abntDeAntes, "abertura.paginaDeTitulo", "campos no modo estudante"));
+  });
+});
+
+// R23: a ABNT passou a nascer com a hifenização. Ligá-la num trabalho que já existe muda o PDF dele: o valor de antes fica,
+// sem pergunta, também quando a pessoa aceita as outras mudanças do modelo.
+describe("a hifenização da ABNT só vale nos trabalhos novos (R23)", () => {
+  const deAntes = resolvido(
+    doApud.map((a) => (a.nome !== "abnt.txt" ? a : { nome: a.nome, conteudo: a.conteudo.replace(/^hifenização: sim .*\n/m, "").replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) - 1}`) })),
+    "ABNT",
+  );
+  const trabalho = (ajustes: Trabalho["ajustes"] = {}): Trabalho => ({ nome: "Teste", modelo: deAntes, ajustes, criadoEm: "", modificadoEm: "", documento: documentoVazio() });
+  const hifenizacao = (m: ModeloResolvido) => texto(m, "texto", "hifenização");
+
+  it("o de antes não tinha; o de agora tem", () => {
+    expect([hifenizacao(deAntes), hifenizacao(abnt), hifenizacao(apa)]).toEqual(["não", "sim", "não"]);
+  });
+
+  it("um trabalho de antes abre sem pergunta, fica sem a hifenização e não volta a comparar", () => {
+    const mudou = oQueMudouNoTrabalho(trabalho(), abnt);
+    expect(mudou?.perguntar).toEqual([]);
+    const novo = trabalhoComModeloNovo(trabalho(), abnt, []).trabalho;
+    expect(hifenizacao(novo.modelo)).toBe("não");
+    expect(novo.modelo.identificacao.revisao).toBe(REV_ABNT);
+    expect(oQueMudouNoTrabalho(novo, abnt)).toBeUndefined();
+  });
+
+  it("aceitar as outras mudanças do modelo não a liga, nem agora nem na revisão seguinte", () => {
+    for (const comecar of [trabalho(), trabalhoComModeloNovo(trabalho(), abnt, []).trabalho]) {
+      const mudou = oQueMudouNoTrabalho(comecar, abntNova)!;
+      expect(chaves(mudou)).not.toContain("texto › hifenização");
+      expect(mudou.perguntar.length).toBeGreaterThan(0);
+      const aceito = trabalhoComModeloNovo(comecar, abntNova, chaves(mudou)!).trabalho;
+      expect(texto(aceito.modelo, "texto", "recuo da primeira linha")).toBe("1,5 cm");
+      expect(hifenizacao(aceito.modelo)).toBe("não");
+      expect(hifenizacao(salvarEAbrir(aceito).modelo)).toBe("não");
+    }
+  });
+
+  it("“Salvar como modelo” num trabalho de antes: o modelo novo também diz “não”, e o trabalho que passa a usá-lo não muda", () => {
+    const copia = trabalhoComModeloNovo(trabalho(), abnt, []).trabalho.modelo;
+    const r = conferirModelosDaPessoa(doApud, [{ nome: "n.apudmodelo", conteudo: escreverArquivoDeModelo(modeloDoTrabalho(copia, {}, "Meu").modelo!) }])[0];
+    expect(r.mensagens.filter((x) => x.gravidade === "erro")).toEqual([]);
+    expect(hifenizacao(r.resolvido!)).toBe("não");
+    // O de um trabalho novo segue a ABNT.
+    const doNovo = modeloDoTrabalho(abnt, {}, "Meu").modelo!;
+    expect(hifenizacao(conferirModelosDaPessoa(doApud, [{ nome: "n.apudmodelo", conteudo: escreverArquivoDeModelo(doNovo) }])[0].resolvido!)).toBe("sim");
+  });
+
+  it("trocar o modelo de um trabalho antigo traz o valor do modelo novo, como as outras regras", () => {
+    const paraAbnt = trocarOModelo({ ...trabalho(), modelo: apa }, abnt, estilosDoApud).trabalho;
+    expect([hifenizacao(paraAbnt.modelo), oQueMudouNoTrabalho(paraAbnt, abnt)]).toEqual(["sim", undefined]);
+    expect(hifenizacao(trocarOModelo(paraAbnt, apa, estilosDoApud).trabalho.modelo)).toBe("não");
+  });
+
+  it("quem já a tinha ligado à mão continua com ela", () => {
+    const t = trabalho({ ABNT: { "Texto › hifenização": "sim" } });
+    expect(oQueMudouNoTrabalho(t, abnt)?.perguntar).toEqual([]);
+    expect(trabalhoComModeloNovo(t, abnt, []).trabalho.ajustes).toEqual(t.ajustes);
   });
 });

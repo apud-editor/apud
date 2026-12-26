@@ -32,7 +32,7 @@
 #set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.225em, gap: 0em, indent: 0pt)
 #show footnote.entry: it => {
   let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
-  set text(size: 10pt)
+  set text(size: 10pt, hyphenate: auto)
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: 0pt)
   grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
 }
@@ -43,6 +43,8 @@
 
 #align(center, heading(level: 1, numbering: none, outlined: false)[RESUMO])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "pt", region: "BR")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [Este artigo analisa como a população em situação de rua é constituída nos decretos verbais dos prefeitos da região da Foz do Rio Itajaí\-Açu\, em Santa Catarina\, em 2025\. Com a Análise de Práticas Discursivas\, foram examinados 41 pronunciamentos públicos\, entrevistas\, reportagens e conteúdos de mídias institucionais\, organizados em três categorias\: sujeito\, ofertas de atendimento e benefícios\. Os resultados mostram que os gestores descrevem essa população por juízos morais e associações com drogas\, desordem e insegurança\, e apresentam casas de passagem\, auxílio\-passagem\, internações e campanhas contra a esmola como cuidado\. Conclui\-se que a linguagem da assistência legitima práticas de higienização\, exclusão e institucionalização\.]
@@ -55,6 +57,8 @@
 #align(center, block(below: 1.725em)[#strong[“Not here on the street”\: homeless people in the mayors’ verbal decrees in the Foz do Rio Itajaí\-Açu region]])
 #align(center, heading(level: 1, numbering: none, outlined: false)[ABSTRACT])
 #{
+  set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "en")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [This article analyzes how homeless people are constituted in the verbal decrees of the mayors of the Foz do Rio Itajaí\-Açu region\, in Santa Catarina\, Brazil\, in 2025\. Using the Analysis of Discursive Practices\, 41 public statements\, interviews\, news reports and institutional media contents were examined and organized into three categories\: subject\, care offers and benefits\. The results show that the officials describe this population through moral judgments and associations with drugs\, disorder and insecurity\, and present shelters\, bus tickets\, hospitalizations and campaigns against almsgiving as care\. The language of assistance legitimizes practices of social cleansing\, exclusion and institutionalization\.]
@@ -65,6 +69,9 @@
 }
 
 #metadata("texto") <apud-texto>
+#set text(hyphenate: auto)
+#show heading: set text(hyphenate: false)
+#show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
 #heading(level: 1, numbering: (..n) => "1")[Introdução]
 
 A população em situação de rua \(PSR\)\, é uma das manifestações mais cruéis da questão social\, resultante de uma combinação complexa de fatores econômicos\, políticos e sociais\, sendo um dos grupos que expressa mais fortemente a materialização da violência imposta pelo sistema capitalista sobre as vidas humanas #metadata("apud-obra")#metadata("apud-obra")\(Medeiros\, 2020\; Silva\, 2009\)\. No Brasil\, diante do crescimento substancial do número de pessoas que passam a utilizar ruas e espaços públicos como formas precárias e improvisadas de moradia\, a presença da população em situação de rua\, cada vez mais indissociável da paisagem urbana contemporânea\, tem sido progressivamente incorporada ao imaginário social\. Conforme levantamento realizado pelo Instituto de Pesquisa Econômica Aplicada \(IPEA\)\, observou\-se um aumento significativo no número de PSR no Brasil ao longo da última década\. Em 2013\, esse número era de 21\.934 indivíduos\, já em 2023 a estimativa era de 227\.087 pessoas em situação de rua\. Entre os anos de 2012 e 2022\, o crescimento percentual dessa população foi de 211\% #metadata("apud-obra")\(Natalino\, 2023\)\.
@@ -79,6 +86,8 @@ Na região catarinense da Foz do Rio Itajaí\-açu\, foco deste trabalho\, há e
 
 Em levantamento mais recente\, o Ministério Público de Santa Catarina \(MPSC\) identificou\, em 2025\, 11\.588 pessoas em situação de rua cadastradas no CadÚnico em todo o estado\. Na região da Foz do Rio Itajaí\-açú\, foram registradas 1\.675 pessoas\, sendo que\, somente em Balneário Camboriú\, o número de cadastrados chegou a 481\, representando um aumento expressivo em relação aos 92 cadastros no levantamento de 2019 #metadata("apud-obra")\(Ministério Público de Santa Catarina\, 2025\)\. Entretanto\, pode\-se supor que a quantidade real seja consideravelmente maior\, já que a ocorrência de subnotificações pelas prefeituras e o uso limitado do CadÚnico por esses municípios\, dificultam a realização de análises precisas acerca da possível saturação do sistema CadÚnico #metadata("apud-obra")\(Dias\; Migliari\, 2022\)\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
 let grade(colunas, topo: true) = {
   set par(leading: 0em, spacing: 0em)
@@ -107,6 +116,8 @@ let grade(colunas, topo: true) = {
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Santa Catarina \(2019\) e Ministério Público de Santa Catarina \(2025\)]
 ])
 })]
+
+]
 
 A subnotificação e a falta de dados consistentes sobre essa população refletem nas políticas públicas municipais\, que frequentemente se manifestam por meio da criminalização e da repressão das pessoas em situação de rua por agentes públicos \(referência apagada\)\. Em Balneário Camboriú\, por exemplo\, há denúncias de indícios de tortura e violência durante abordagens\, que são objeto de investigação pelo Ministério Público de Santa Catarina #metadata("apud-obra")\(Ministério Público de Santa Catarina\, 2024\)\. Segundo o Relatório da Missão do CNDH a Santa Catarina para Apurar Violações aos Direitos Humanos da População em Situação de Rua no Estado \(2024\)\:
 
@@ -298,6 +309,8 @@ Este trabalho buscou analisar os modos como a população em situação de rua �
 
 A própria distribuição temporal dos pronunciamentos reforça essa leitura\, ao revelar que as manifestações não ocorrem de maneira uniforme ao longo do ano\. Observou\-se maior concentração em fevereiro\, com 8 manifestações\, seguido por junho\, com 6\, e janeiro\, com 5\. Em um nível intermediário\, aparecem os meses de maio\, outubro e novembro\, cada um com 4 manifestações\, enquanto março registra 3 e abril e dezembro\, 2 pronunciamentos cada\. Por fim\, os meses de julho\, agosto e setembro apresentam apenas 1 manifestação cada\. A concentração das falas em determinados meses\, sugere que o tema ganha maior visibilidade em períodos específicos do calendário municipal\, possivelmente associados às dinâmicas sazonais do turismo e à maior visibilidade pública da população em situação de rua nos espaços urbanos\.
 
+#[
+#set text(hyphenate: false)
 #block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 100%)[
 #set align(left)
 #set par(first-line-indent: 0pt, justify: false)
@@ -305,6 +318,8 @@ A própria distribuição temporal dos pronunciamentos reforça essa leitura\, a
 #block(above: 0pt, below: 0pt)[#image("/imagens/0-af9b409b0b8c300c.png", width: 100%)]
 #block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelos autores \(2026\)]
 ]))
+
+]
 
 No primeiro eixo da análise\, verificou\-se que a população em situação de rua é frequentemente representada por meio de categorias atravessadas por juízos morais\, estigmas e associações com uso de drogas\, transtorno mental\, desordem urbana\, insegurança e incômodo aos demais cidadãos\. Sintomático desse enquadramento é o fato de que\, nos registros audiovisuais analisados\, raramente se confere voz a esse sujeito para narrar sua própria condição\, de modo que sua existência é invariavelmente pautada\, descrita e traduzida pelo olhar de terceiros\. Ainda que apareça\, em alguns momentos\, sob a linguagem da vulnerabilidade e da necessidade de cuidado\, esse sujeito é também classificado como alguém que recusa ajuda\, permanece na rua por comodidade ou representa risco à ordem pública\. Assim\, os decretos verbais produzem uma diferenciação interna entre aqueles considerados merecedores de acolhimento e aqueles enquadrados como resistentes\, perigosos ou indesejáveis\.
 

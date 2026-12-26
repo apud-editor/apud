@@ -727,7 +727,8 @@ describe("formato do arquivo .apud", () => {
     const codigos = (t: Trabalho) => {
       const nome = t.modelo.identificacao.nome;
       const typst = (m: ModeloResolvido) => {
-        const n = normaDoTrabalho(m, estilosEmbutidos(), t.ajustes[nome] ?? {});
+        // A hifenização da ABNT de hoje é só dos trabalhos novos (R23): aqui, a do trabalho.
+        const n = normaDoTrabalho(m, estilosEmbutidos(), { "Texto › hifenização": "não", ...t.ajustes[nome] });
         return documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl }).replace(/^\/\/ Gerado pelo Apud .*\n/, "");
       };
       return [typst(t.modelo), typst(modeloEmbutido(nome))];
@@ -1028,7 +1029,7 @@ describe("formato do arquivo .apud", () => {
     expect(comPartes((a) => (a.documento.blocos[1].id = "com espaço")).ok).toBe(false);
     expect(comPartes((a) => a.documento.blocos.push({ tipo: "tabela", id: "il-1", linhas: [[[]]], cabecalho: 0, titulo: [], fonte: [] }))).toEqual({
       ok: false,
-      erro: "o bloco 7 do texto usa o mesmo código de outra figura ou tabela (il-1)",
+      erro: "o bloco 7 do texto usa o mesmo código de outra figura, tabela ou seção (il-1)",
     });
     expect(comPartes((a) => (a.documento.blocos[2].excecoes = { alinhamento: "centralizado" })).ok).toBe(false);
     expect(comPartes((a) => (a.documento.blocos[3].termos = [{ termo: [{ citacao: {} }], definicao: [] }])).ok).toBe(false);
@@ -1979,7 +1980,7 @@ describe("o trabalho de teste da versão 45 (3n-2c), de onde parte a 3n-3a", () 
   it("em inglês, a cópia convertida traduz como a ABNT do Apud: o mesmo código", () => {
     const emIngles = { ...t.documento, dados: { ...t.documento.dados, idioma: "en" } };
     const daCopia = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes.ABNT ?? {}, "en");
-    const doApud = normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos(), t.ajustes.ABNT ?? {}, "en");
+    const doApud = normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos(), { ...t.ajustes.ABNT, "Texto › hifenização": "não" }, "en"); // a hifenização é só dos trabalhos novos (R23)
     const codigo = documentoParaTypstComLista(emIngles, daCopia.modelo, { titulo: t.nome, csl: daCopia.csl });
     expect(codigo).toContain('lang: "en"');
     expect(codigo).toMatch(/REFERENCES/);
@@ -3203,4 +3204,72 @@ describe("os exemplos da versão 55 (R15a): os trabalhos de antes do sublinhado 
       expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     });
   }
+});
+
+describe("os exemplos da versão 56 (R23): os trabalhos de antes do subscrito, da referência a uma seção e da hifenização abrem como estão, com o mesmo PDF, Word e Markdown", () => {
+  // Gravados pelo Apud de antes da R23 (main em 14babb2, 26/12/2026): o trabalho de teste, em ABNT, e um trabalho em APA,
+  // os dois com um pedaço sublinhado e outro em sobrescrito. Ao lado, o código Typst, o Word e o Markdown daquele Apud.
+  const pasta = join(import.meta.dirname, "exemplos");
+  for (const nome of ["trabalho-de-teste-versao-56", "titulo-capitulos-apa-versao-56"]) {
+    const texto = readFileSync(join(pasta, `${nome}.apud`), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    const opcoes = { titulo: t.nome, csl: n.csl };
+
+    it(`${nome}: o mesmo código Typst (o mesmo PDF), o mesmo Word e o mesmo Markdown`, async () => {
+      expect(JSON.parse(texto).versao).toBe(56);
+      expect(r.versaoDoArquivo).toBe(56);
+      expect(documentoParaTypstComLista(t.documento, n.modelo, opcoes)).toBe(readFileSync(join(pasta, `${nome}.typ`), "utf8"));
+      expect(await gabaritoDo({ doc: t.documento, modelo: n.modelo, opcoes })).toBe(readFileSync(join(pasta, `${nome}.word.xml`), "utf8"));
+      expect(documentoParaMarkdownComLista(t.documento, n.modelo, { csl: n.csl }).texto).toBe(readFileSync(join(pasta, `${nome}.md`), "utf8"));
+    }, 60_000);
+
+    it(`${nome}: regravado na versão de hoje, abre igual`, () => {
+      const regravado = escreverArquivo(t);
+      expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
+    });
+  }
+
+  /** O arquivo da 56 com uma mudança, dito da versão que se quer. */
+  const mudado = (versao: number, mudar: (blocos: { tipo: string; id?: string; trechos?: unknown[] }[]) => void) => {
+    const j = JSON.parse(readFileSync(join(pasta, "trabalho-de-teste-versao-56.apud"), "utf8"));
+    j.versao = versao;
+    j.documento.versao = versao;
+    mudar(j.documento.blocos);
+    return lerArquivo(JSON.stringify(j));
+  };
+  type Blocos = Parameters<Parameters<typeof mudado>[1]>[0];
+  const titulos = (blocos: Blocos) => blocos.filter((b) => b.tipo === "titulo");
+  const paragrafo = (blocos: Blocos) => blocos.filter((b) => b.tipo === "paragrafo").at(-1)!;
+  const casos: [string, (b: Blocos) => void][] = [
+    ["a marca do subscrito", (b) => paragrafo(b).trechos!.push({ texto: "2", marcas: ["subscrito"] })],
+    ["o id num título", (b) => (titulos(b)[1].id = "sec-1")],
+    ["o id num apêndice", (b) => (b.find((x) => x.tipo === "apendice")!.id = "sec-1")],
+    ["a referência só com o número", (b) => paragrafo(b).trechos!.push({ referenciaCruzada: { alvo: "sec-1", soNumero: true } })],
+  ];
+  for (const [nome, mudar] of casos)
+    it(`${nome}: só existe da 57 em diante; antes, o arquivo está estragado`, () => {
+      expect(mudado(56, mudar).ok).toBe(false);
+      const hoje = mudado(57, mudar);
+      if (!hoje.ok) throw new Error(hoje.erro);
+      expect(lerArquivo(escreverArquivo(hoje.trabalho))).toEqual(hoje);
+    });
+
+  it("um id repetido, entre títulos ou entre um título e uma figura, é recusado", () => {
+    expect(mudado(57, (b) => titulos(b).slice(1, 3).forEach((t) => (t.id = "sec-1"))).ok).toBe(false);
+    expect(mudado(57, (b) => (titulos(b)[1].id = b.find((x) => x.tipo === "figura")!.id)).ok).toBe(false);
+    expect(mudado(57, (b) => (titulos(b)[1].id = b.find((x) => x.tipo === "apendice")!.id = "sec-1")).ok).toBe(false);
+  });
+
+  it("subscrito e sobrescrito no mesmo pedaço, um id vazio e um “só o número” que não é verdadeiro estragam o arquivo", () => {
+    for (const mudar of [
+      (b: Blocos) => void paragrafo(b).trechos!.push({ texto: "2", marcas: ["sobrescrito", "subscrito"] }),
+      (b: Blocos) => void (titulos(b)[1].id = ""),
+      (b: Blocos) => void paragrafo(b).trechos!.push({ referenciaCruzada: { alvo: "sec-1", soNumero: false } }),
+    ])
+      expect(mudado(57, mudar).ok).toBe(false);
+  });
 });

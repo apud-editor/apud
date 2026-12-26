@@ -449,7 +449,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     // R0d-1: o afastamento do filete soma, com a caixa dele (0,5em), a entrelinha do texto inteira, como o Word, que
     // guarda acima das notas o espaço da última linha do texto e uma linha simples do filete: 1,5 × 1,15 − 0,5.
     expect(a).toContain("separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.225em, gap: 0em");
-    expect(a).toContain("set text(size: 10pt)");
+    expect(a).toContain("set text(size: 10pt, hyphenate: auto)");
     expect(a).toContain("grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)");
     expect(a).toContain("Texto#footnote[A nota\\.]");
     const p = documentoParaTypst(comNota, apa);

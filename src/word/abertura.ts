@@ -71,7 +71,8 @@ import { sequenciaDoRotulo } from "./ilustracoes";
 import { folhaEmFaixasNoWord, fracoesDaFolha, PIXELS_POR_CM, type ContextoDaFolha } from "./faixas";
 import { imagemNoWord, tamanhoNoArquivo } from "./imagens";
 import { entrelinha, twips, twipsDeCm, twipsDePontos } from "./medidas";
-import type { ParagrafoDoWord } from "./secoes";
+import { semPartir } from "./hifenizacao";
+import { ehBlocoPronto, type ParagrafoDoWord } from "./secoes";
 
 /** O alinhamento vertical da seção de uma folha (a ficha, a dedicatória, a epígrafe). */
 export type AlinhamentoVertical = "top" | "center" | "bottom";
@@ -102,8 +103,14 @@ export function rotuloDeSecao(texto: string, forma: FormaResolvida): ParagrafoDo
 /** Um parágrafo sem recuo, na entrelinha do texto (o que os elementos curtos usam). */
 const semRecuo = (filhos: ParagraphChild[], extra: ParagrafoDoWord = {}): ParagrafoDoWord => ({ indent: { firstLine: 0 }, ...extra, children: filhos });
 
-/** O conteúdo de um elemento da Abertura (`k`: a posição dele entre os elementos que saem). */
+/** O conteúdo de um elemento da Abertura (`k`: a posição dele entre os elementos que saem). Dos elementos, só o resumo se parte no fim da linha (R23). */
 export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaAbertura): FolhaNoWord {
+  const folha = conteudoDoElemento(el, k, c);
+  if (!c.forma.texto.hifenizacao || el.tipo === "resumo") return folha;
+  return { ...folha, filhos: folha.filhos.map((x) => (ehBlocoPronto(x) ? x : semPartir(x))) };
+}
+
+function conteudoDoElemento(el: ElementoDaAbertura, k: number, c: ContextoDaAbertura): FolhaNoWord {
   const { doc, forma, escrita } = c;
   const abertura = forma.abertura;
   const corridoDe = (ts: TrechoDeTexto[], extra?: IRunOptions) => corrido(ts, escrita, extra);
@@ -326,7 +333,13 @@ const espacosDaCelula = (forma: FormaResolvida) => {
 
 /** Um parágrafo de célula: sem recuo, à esquerda, na entrelinha do texto. */
 const paragrafoDaCelula = (filhos: ParagraphChild[], forma: FormaResolvida): Paragraph =>
-  new Paragraph({ alignment: AlignmentType.LEFT, indent: { firstLine: 0 }, spacing: entrelinha(forma.texto.entrelinha), children: filhos });
+  new Paragraph({
+    alignment: AlignmentType.LEFT,
+    indent: { firstLine: 0 },
+    spacing: entrelinha(forma.texto.entrelinha),
+    ...(forma.texto.hifenizacao ? semPartir({}) : {}),
+    children: filhos,
+  });
 
 /**
  * A errata (etapa 3j): o rótulo, a referência do trabalho (com uma linha

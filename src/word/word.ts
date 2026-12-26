@@ -39,6 +39,7 @@ import { textoDe } from "../documento/lista";
 import { ehCapitulo, tituloDoComecoDe } from "../documento/titulo-do-comeco";
 import {
   AlignmentType,
+  Bookmark,
   Document,
   EndnotePosition,
   NoteNumberRestart,
@@ -49,6 +50,7 @@ import {
   type IRunOptions,
   type ISectionOptions,
   type NumberingDefinition,
+  type ParagraphChild,
 } from "docx";
 import { estimatePageNumbersWith, layoutDocument } from "docx/layout";
 import {
@@ -113,11 +115,10 @@ import {
   referenciasDasNotas,
 } from "../citacoes/lista-a-mao";
 import { imagensDoTrabalho, pontoDaCitacaoLonga } from "../conversor/elementos";
+import { alvosDoTrabalho } from "../modelos/alvos";
 import {
-  ilustracoesPeloId,
   numeracaoPorCapitulo,
   numerarIlustracoes,
-  REFERENCIA_SEM_ALVO,
   textoDaReferencia,
 } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -137,6 +138,8 @@ import {
   corrido,
   filhosDoWord,
   marcadorDaIlustracao,
+  marcadorDaSecao,
+  marcadorDoNumero,
   pecasDaLista,
   type Escrita,
 } from "./corrido";
@@ -167,6 +170,7 @@ import {
   paginasDasNotas,
   type PaginasDasNotas,
 } from "./notas";
+import { estilosComHifenizacao, hifenizarOsParagrafos } from "./hifenizacao";
 import { depoisDeMontar } from "./pos";
 import { elementoNoWord, rotuloDeSecao, type ContextoDaAbertura } from "./abertura";
 import {
@@ -386,7 +390,7 @@ function montar(
 
   // As figuras e tabelas, numeradas (para a referência cruzada): o marcador de cada uma, pela ordem.
   const numeros = numerarIlustracoes(doTexto, modelo);
-  const alvos = ilustracoesPeloId(numeros);
+  const alvos = alvosDoTrabalho(doc, modelo);
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
   const notas = new NotasDoWord(forma.notas, paginas, continua);
   // 6b-2b: os termos do índice remissivo, só quando o trabalho tem o bloco do índice (como no PDF).
@@ -398,13 +402,18 @@ function montar(
     citacoes,
     enfase: forma.citacoes.enfase,
     idioma: doc.dados.idioma,
-    referencia: (alvo) => {
-      const n = alvos.get(alvo);
-      if (!n) return { texto: REFERENCIA_SEM_ALVO };
-      return {
-        texto: textoDaReferencia(n),
-        marcador: marcadorDaIlustracao(ordemDaIlustracao.get(n.bloco)!),
-      };
+    referencia: (r) => {
+      const { texto, alvo } = alvos.daReferencia(r);
+      if (!alvo) return { texto };
+      if (alvo.bloco.tipo === "figura" || alvo.bloco.tipo === "tabela") {
+        const k = ordemDaIlustracao.get(alvo.bloco)!;
+        return { texto, campo: `REF ${r.soNumero ? marcadorDoNumero(k) : marcadorDaIlustracao(k)} \\h` };
+      }
+      const marcador = marcadorDaSecao(alvos.secoesApontadas.get(alvo.bloco)!);
+      // O número que o Word põe no título é o que o campo lê (\r); o resto ("seção") fica antes, em texto comum.
+      if (alvo.numero && alvo.numeroDoApud)
+        return { antes: texto.slice(0, -alvo.numero.length), texto: alvo.numero, campo: `REF ${marcador} \\r \\h` };
+      return { texto, link: marcador };
     },
     ...(citacoes.notasPedemReferencias
       ? { referenciasDasNotas: referenciasDasNotas(prontas, doTexto) }
@@ -452,6 +461,7 @@ function montar(
     imagens: contexto.imagens,
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     ordem: ordemDaIlustracao,
+    soPeloNumero: alvos.soPeloNumero,
     capitulos: numeracaoPorCapitulo(modelo)
       ? capitulosDasIlustracoes(doc, forma, dentroDeParte)
       : new Map(),
@@ -978,17 +988,24 @@ function montar(
     propriedades: Parameters<typeof secoesParaWord>[3],
   ): Document {
     const titulo = tituloDasPropriedades(doc, opcoes.titulo);
+    const estilos = estilosDoWord(forma, doc.dados.idioma, {
+      glossario: doTexto.some((b) => b.tipo === "glossario"),
+      indice: !!termos,
+    });
+    // R23: com a hifenização, só o texto justificado se parte.
+    if (forma.texto.hifenizacao) {
+      const doModelo = estilos.paragraphStyles!;
+      hifenizarOsParagrafos(finais.flatMap((s) => s.paragrafos.flatMap((p) => (ehBlocoPronto(p) ? [] : [p]))), doModelo);
+      Object.assign(estilos, { paragraphStyles: estilosComHifenizacao(doModelo) });
+    }
     const documento = new Document({
       ...(titulo ? { title: titulo } : {}),
       // W29: a propriedade "Autores" do arquivo diz os autores do trabalho (o Word junta vários com "; "), menos na
       // versão sem identificação (R18a).
       creator: autoresDoArquivo(dadosParaAsPropriedades(doc).autores),
-      styles: estilosDoWord(forma, doc.dados.idioma, {
-        glossario: doTexto.some((b) => b.tipo === "glossario"),
-        indice: !!termos,
-      }),
+      styles: estilos,
       numbering: { config: numeracoes },
-      hyphenation: { autoHyphenation: forma.texto.hifenizacao },
+      hyphenation: { autoHyphenation: forma.texto.hifenizacao, ...(forma.texto.hifenizacao ? { doNotHyphenateCaps: true } : {}) },
       ...(como.final ? { pageNumbers: NUMEROS_DAS_PAGINAS } : {}),
       // Em frente e verso, o cabeçalho das páginas pares (o verso) é outro.
       evenAndOddHeaderAndFooters: !!forma.pagina.numeracao.lugarNoVerso,
@@ -1018,6 +1035,12 @@ function montar(
 
   // -------------------------------------------------------------------------
   // Os blocos
+
+  /** O conteúdo de um título, dentro do marcador dele quando uma referência cruzada o aponta (R23). */
+  function noMarcador(b: Titulo | ParteDepoisDoTexto, filhos: ParagraphChild[]): ParagraphChild[] {
+    const k = alvos.secoesApontadas.get(b);
+    return k ? [new Bookmark({ id: marcadorDaSecao(k), children: filhos })] : filhos;
+  }
 
   /**
    * Um título: o estilo do nível, a numeração do Word (ou o número que a
@@ -1080,11 +1103,11 @@ function montar(
       return [
         {
           ...base,
-          children: [
+          children: noMarcador(b, [
             ...escrito,
             ...corrido(trechos, escrita, extra),
             ...(final ? [new TextRun({ text: final, ...extra })] : []),
-          ],
+          ]),
         },
       ];
     }
@@ -1092,7 +1115,7 @@ function montar(
     const titulo: ParagrafoDoWord = {
       ...base,
       run: { ...(proprio ?? {}), vanish: true, specVanish: true },
-      children: [...escrito, ...corrido(semPonto ?? trechos, escrita, extra)],
+      children: noMarcador(b, [...escrito, ...corrido(semPonto ?? trechos, escrita, extra)]),
     };
     // R6k-3: o ponto do título guarda o tamanho do título, mesmo num parágrafo de letra própria.
     const doParagrafo = formaDoParagrafo(modelo, "paragrafo", seguinte.excecoes);
@@ -1372,7 +1395,7 @@ function montar(
     const p: ParagrafoDoWord = {
       style: ESTILOS.semNumero,
       ...(soNoRotulo ? { run: { allCaps: false } } : {}),
-      children: [
+      children: noMarcador(b, [
         new TextRun({ text: rotulo, ...extra }),
         ...(comTitulo
           ? [
@@ -1383,7 +1406,7 @@ function montar(
               ...corrido(b.trechos, escrita, extra),
             ]
           : []),
-      ],
+      ]),
     };
     const textoDaSecao = comTitulo
       ? `${rotulo}${f.tituloNaLinhaDeBaixo ? " " : f.separador}${textoDoTitulo(b.trechos, doc.dados.idioma)}`

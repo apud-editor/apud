@@ -190,7 +190,8 @@ function documentoNa(base: ModeloResolvido, excecoes: Record<number, Record<stri
 }
 
 async function pdfDe(base: ModeloResolvido, escolhas: Escolhas, doc: Documento, propriedade?: string) {
-  const norma = normaDoTrabalho(base, estilosDoApud(), escolhas);
+  // Sem a hifenização (R23): com ela, o leitor de PDF não devolve o hífen que começa uma linha, e o começo dela parece outro.
+  const norma = normaDoTrabalho(base, estilosDoApud(), { "Texto › hifenização": "não", ...escolhas });
   if (norma.problemas.length) throw new Error(norma.problemas.map((p) => p.texto).join("\n"));
   return blocosNoPdf(doc, norma.modelo, norma.csl, propriedade);
 }

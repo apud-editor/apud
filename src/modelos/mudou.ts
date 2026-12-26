@@ -39,6 +39,10 @@
 //   - a página de título e as peças dela, num trabalho que não tem página de título (menos o modo do artigo, que
 //     também decide o cabeçalho da APA). Se a pessoa puser uma depois, ela sai como num trabalho novo.
 //
+// A hifenização (R23) é o contrário disso: a ABNT passou a nascer com ela, e os trabalhos que já existem ficam sem, sem
+// pergunta e sem aviso (Francisco, 25/12/2026). O valor da cópia é que fica, também quando a pessoa aceita outras
+// mudanças. Num modelo da pessoa, quem mudou o valor foi ela: aí o Apud pergunta, como em qualquer regra.
+//
 // O que a pessoa recusou fica guardado na cópia ("recusadas", .apud versão 23),
 // com o valor recusado: o Apud não pergunta de novo, a não ser que o modelo
 // mude aquele valor outra vez (decisão do Claude contada ao Francisco).
@@ -256,6 +260,12 @@ function naoAfetaOTrabalho(elemento: string, propriedade: string, tem: OQueOTrab
   return daPagina && propriedade !== MODO_DO_ARTIGO;
 }
 
+/** O que um modelo do Apud passou a dizer só para os trabalhos novos (R23): na cópia de um trabalho, fica o valor de antes. */
+const SO_NOS_TRABALHOS_NOVOS: ReadonlySet<string> = new Set([chaveDoValor("texto", "hifenização")]);
+
+/** O valor vem de um modelo da pessoa, e não de um que vem no Apud. */
+const daPessoa = (m: ModeloResolvido, l: LadoDaMudanca | undefined): boolean => !!l && [m.identificacao, ...m.cadeia].some((c) => c.nome === l.de && ehCodigoDaPessoa(c.id));
+
 /** A cadeia de agora com as revisões da cópia (e os modelos que saíram dela, no fim). */
 function revisoes(copia: ModeloResolvido, atual: ModeloResolvido): RevisaoNaCadeia[] {
   const antes = new Map(copia.cadeia.map((c) => [c.id, c]));
@@ -296,7 +306,7 @@ const tituloDoEstilo = (e: EstiloDoModelo) => {
 
 interface Comparacao {
   mudou: ModeloMudou;
-  /** Os valores que ficam como na cópia: os que a pessoa já tinha recusado. */
+  /** Os valores que ficam como na cópia: os que a pessoa já tinha recusado e os que só valem nos trabalhos novos. */
   manter: Set<string>;
   /** As recusas que continuam valendo. */
   recusasQueFicam: Recusada[];
@@ -334,6 +344,12 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
     const escolha = escolhaDoTrabalho(ajustes, elemento, propriedade);
     const mesmoTexto = (antes?.texto ?? null) === (depois?.texto ?? null);
     const situacaoIgual = !antes || !depois || mesmaSituacao(antes.situacao, depois.situacao);
+    if (SO_NOS_TRABALHOS_NOVOS.has(chaveDoValor(elemento, propriedade)) && !mesmoTexto && !daPessoa(copia, antes) && !daPessoa(atual, depois)) {
+      manter.add(chaveDoValor(elemento, propriedade));
+      // Fica na cópia como uma recusa, sem pergunta: assim o "Salvar como modelo" escreve o valor de antes no modelo novo.
+      recusasQueFicam.push({ elemento, propriedade, valor: depois?.texto ?? "", situacao: depois?.situacao ?? { tipo: "confirmada" } });
+      continue;
+    }
     if (soAnotacao(elemento, propriedade) || naoAfetaOTrabalho(elemento, propriedade, tem) || (mesmoTexto && (situacaoIgual || escolha === undefined))) {
       sozinhas++;
       continue;

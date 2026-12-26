@@ -30,6 +30,8 @@ export type ItemDoMenu =
       detalhe?: string;
       /** O nome comprido, que termina em "…", aparece inteiro na dica; o que coube não ganha dica (R20a: a lista dos modelos). */
       dicaSeCortado?: boolean;
+      /** Quantos passos a linha entra: a seção dentro do capítulo (R23). */
+      recuo?: number;
       /** A parte do nome em negrito, antes do `rotulo` ("Silva" em "Silva (2019)"; R6i). */
       forte?: string;
       /** Um ícone pequeno à direita, em `texto-2` (a estante: a obra é da biblioteca; R6i). Com `marcaDica`, o que ele quer dizer. */
@@ -412,6 +414,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
         data-item={it.id}
         id={id ? `${id}-${it.id}` : undefined}
         className="ap-menu__linha"
+        data-recuo={it.recuo || undefined}
         role={papelDaLinha}
         aria-checked={!painel && papel !== "lista" && it.marcado !== undefined ? it.marcado : undefined}
         aria-pressed={painel && it.marcado !== undefined ? it.marcado : undefined}
@@ -532,7 +535,7 @@ export function Menu({ rotulo, id, itens, ancora, aoFechar, largura, alturaMaxim
       </div>
       )}
       {noPe.length ? (
-        <div className="ap-menu__fixas" role="menu" aria-label={`${rotulo}: mais`}>
+        <div className="ap-menu__fixas" role={papel === "lista" ? "listbox" : "menu"} aria-label={`${rotulo}: mais`}>
           {noPe.map(desenhar)}
         </div>
       ) : null}

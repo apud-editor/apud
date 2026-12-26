@@ -204,7 +204,7 @@ const TIPOS_SEM_ORDEM: TipoDeBloco[] = [
   {
     id: "referencia-cruzada",
     rotulo: "Referência cruzada",
-    buscas: ["referencia", "referência", "cruzada", "apontar", "remissao", "remissão"],
+    buscas: ["referencia", "referência", "cruzada", "apontar", "remissao", "remissão", "seção", "secao"],
     aplicar: (c) => c,
     ativo: () => false,
     soNaBarra: true,

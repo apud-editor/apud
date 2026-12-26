@@ -3,7 +3,7 @@
 // (termo e significado). A tela (TabelaDaAbertura.tsx) só desenha.
 //
 // O texto de cada célula é um parágrafo só, com negrito, itálico,
-// sublinhado e sobrescrito, como o glossário do texto. Linha em branco não sai no PDF
+// sublinhado, sobrescrito e subscrito, como o glossário do texto. Linha em branco não sai no PDF
 // (`linhasDaErrata` e `paresEmOrdem`), mas fica na tela até a pessoa tirar:
 // assim "+ Correção" nunca apaga o que ela ainda vai escrever.
 

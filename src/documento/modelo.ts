@@ -196,19 +196,22 @@
 //  56. Parte R15a. O texto pode ser sublinhado (a marca "sublinhado", em todo
 //      lugar em que o negrito vale). Sem conversão. Detalhes em
 //      src/arquivos/formato.ts.
+//  57. Parte R23. A marca "subscrito"; o `id` do título, do apêndice e do
+//      anexo, e "só o número" na referência cruzada. Sem conversão. Detalhes
+//      em src/arquivos/formato.ts.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 56;
+export const VERSAO_DO_FORMATO = 57;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
 
-/** Marcas dentro do texto. Itálico, por exemplo, para palavras estrangeiras. O sublinhado é da versão 56 (R15a). */
-export type Marca = "negrito" | "italico" | "sublinhado" | "sobrescrito";
+/** Marcas dentro do texto. Itálico, por exemplo, para palavras estrangeiras. O sublinhado é da versão 56 (R15a); o subscrito, da 57 (R23). O sobrescrito e o subscrito nunca vêm juntos. */
+export type Marca = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito";
 
 /**
  * A marca do termo do índice remissivo (3n-2b, NBR 6034:2004; versão 44): o
@@ -262,14 +265,20 @@ export interface TrechoDeNota {
 }
 
 /**
- * Referência cruzada (etapa 3g): "ver Tabela 2" no meio da frase. Guarda só o
- * identificador da figura ou tabela (Figura.id, Tabela.id); o rótulo e o
- * número ("Tabela 2") são do Apud e mudam sozinhos quando a ilustração muda
- * de lugar ou o trabalho troca de norma. Um alvo que não existe mais (apagado)
- * fica no texto, com aviso, como a citação de uma referência apagada.
+ * Referência cruzada (etapa 3g): "ver Tabela 2" ou, desde a versão 57 (R23),
+ * "ver seção 2.1" no meio da frase. Guarda só o identificador do alvo (o `id` da
+ * figura, da tabela, do título, do apêndice ou do anexo); o texto é do Apud
+ * (modelos/alvos.ts) e muda sozinho quando o alvo muda de lugar ou o trabalho
+ * troca de norma. Com `soNumero`, sai só o "2.1". Um alvo que não existe mais
+ * (apagado) fica no texto, com aviso, como a citação de uma referência apagada.
  */
 export interface TrechoDeReferenciaCruzada {
-  referenciaCruzada: { alvo: string };
+  referenciaCruzada: ReferenciaCruzada;
+}
+
+export interface ReferenciaCruzada {
+  alvo: string;
+  soNumero?: true;
 }
 
 /** O conteúdo de um parágrafo, título ou item de lista: texto, citações, notas e referências cruzadas. */
@@ -326,6 +335,8 @@ export type Excecoes = Record<string, string>;
 export interface Titulo {
   tipo: "titulo";
   nivel: NivelDeTitulo;
+  /** O código que uma referência cruzada aponta (R23, versão 57); só existe quando alguém aponta para este título. */
+  id?: string;
   trechos: Trecho[];
   /**
    * O programa pôs este bloco: é o título do trabalho no começo do texto (R14h,
@@ -689,6 +700,8 @@ export type EspecieDaTabela = (typeof ESPECIES_DA_TABELA)[number];
  */
 export interface ParteDepoisDoTexto {
   tipo: "apendice" | "anexo";
+  /** O código que uma referência cruzada aponta, como o do título (R23). */
+  id?: string;
   /** O título que a pessoa escreve ("Questionário da entrevista"). */
   trechos: Trecho[];
   /** "Só este": { "página nova": "não" }. */
@@ -1308,7 +1321,7 @@ export interface Documento {
   obrasTravadasEm?: string;
 }
 
-export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sublinhado", "sobrescrito"];
+export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sublinhado", "sobrescrito", "subscrito"];
 
 /** Junta o texto de vários trechos, sem as marcas, sem as citações, sem as notas e sem as referências cruzadas. */
 export function textoSimples(trechos: Trecho[]): string {

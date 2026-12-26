@@ -56,7 +56,8 @@ describe("a estrutura do Markdown", () => {
     expect(resumoDosBlocos(p)).toEqual(["p: H2O e x2 e", "p: nova linha e sublinhado."]);
     const primeiro = p[0];
     expect(primeiro.tipo === "paragrafo" && primeiro.trechos.some((t) => "marcas" in t && t.marcas?.includes("sobrescrito"))).toBe(true);
-    expect(r.trazido.conferencia.simples.map((l) => l.rotulo)).toEqual(["Subscrito (ficou como texto comum)"]);
+    expect(primeiro.tipo === "paragrafo" && primeiro.trechos[1]).toEqual({ texto: "2", marcas: ["subscrito"] });
+    expect(r.trazido.conferencia.simples).toEqual([]);
   });
 
   it("listas, com sub-itens, numeradas e os parágrafos seguintes de um item", async () => {

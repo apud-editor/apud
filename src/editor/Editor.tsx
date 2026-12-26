@@ -87,7 +87,9 @@ import type { SugestaoDaConferencia } from "../trazer/texto/reconhecer";
 import { aplicarNoColado, colarPeloMenu, lerAreaDeTransferencia, type ColagemComSugestoes } from "./colar";
 import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Conferencia } from "../trazer/texto/tradutor";
-import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
+import type { NomeDeIcone } from "../pecas/funcoes";
+import { referenciaDoNo } from "./alvos-no-editor";
+import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, grupoDoAlvo, SINAL_DA_REFERENCIA, type AlvoDaReferencia, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ALTURA_DA_LISTA_DE_INSERIR, ITENS_DE_INSERIR, itensDoMenuDeInserir, jaExistem } from "./lista-de-inserir";
@@ -902,7 +904,7 @@ export default function Editor({
       else if (o === "tabela" || o === "quadro") {
         editor.view.dispatch(o === "quadro" ? inserirQuadro(editor.state) : inserirTabela(editor.state));
         editor.commands.focus();
-      } else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos.modelo);
+      } else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos);
       else if (o === "referencia-da-obra") pedirReferenciaDaObra();
       else escolherImagem();
     };
@@ -1605,7 +1607,9 @@ function itensDaBarra(tipos: TipoDeBloco[], naSeta: string | null, atual: string
 }
 
 // ---------------------------------------------------------------------------
-// A lista da referência cruzada: as figuras e tabelas do texto, embaixo do cursor.
+// A lista da referência cruzada: o que o texto tem para apontar, embaixo do cursor.
+
+const ICONE_DO_ALVO: Record<AlvoDaReferencia["tipo"], NomeDeIcone> = { figura: "figura", tabela: "tabela", titulo: "titulos", apendice: "apendice", anexo: "anexo" };
 
 function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
@@ -1613,34 +1617,46 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
   const { idDaLista } = useListaLigadaAoCampo(aberta, estado.itens.length ? estado.selecionado : -1, (lista, i) => `${lista}-${idDaLinhaDaReferencia(estado.itens[i], i)}`);
   const ancora = useMemo(() => (estado.posicao ? naLinha(estado.posicao) : null), [estado.posicao]);
   if (!aberta || !ancora) return null;
-  // As figuras e tabelas do texto, na peça `Menu` (a mesma lista do "@" e da "/", R6m-1). O texto fica com o foco; as setas e o
-  // Enter são do controle, e a linha da seta fica pintada (sem ✓). Sem figuras nem tabelas, uma linha apagada explica o que fazer.
+  // As figuras e tabelas, as seções e os apêndices e anexos, cada grupo com o nome (R23), na peça `Menu` (a mesma lista do "@" e
+  // da "/", R6m-1). O texto fica com o foco; as setas e o Enter são do controle, e a linha da seta fica pintada (sem ✓). As ações
+  // ficam paradas no pé: num trabalho com muitas seções, elas não somem embaixo da lista. Sem nada para apontar, uma linha
+  // apagada explica o que fazer.
   const itens: ItemDoMenu[] = [];
+  let grupoDeCima = "";
   estado.itens.forEach((item, i) => {
     const id = idDaLinhaDaReferencia(item, i);
     const naSeta = { naSeta: i === estado.selecionado };
     if (item.tipo === "apagar") {
-      itens.push({ tipo: "separador", id: "separador-apagar" });
-      itens.push({ tipo: "item", id, rotulo: "Apagar a referência", icone: "apagar", perigoso: true, ...naSeta, aoEscolher: () => controle.confirmar(i) });
+      itens.push({ tipo: "item", id, rotulo: "Apagar a referência", icone: "apagar", perigoso: true, noPe: true, ...naSeta, aoEscolher: () => controle.confirmar(i) });
       return;
     }
+    const { alvo } = item;
+    if (item.tipo === "soNumero") {
+      const oQue = alvo.tipo === "apendice" || alvo.tipo === "anexo" ? "a letra" : "o número";
+      itens.push({ tipo: "item", id, rotulo: item.ligar ? `Mostrar só ${oQue}` : `Mostrar “${alvo.texto}”`, icone: "referencia-cruzada", noPe: true, ...naSeta, aoEscolher: () => controle.confirmar(i) });
+      return;
+    }
+    const grupo = grupoDoAlvo(alvo);
+    if (grupo !== grupoDeCima) itens.push({ tipo: "grupo", id: `grupo-${grupo}`, rotulo: grupo });
+    grupoDeCima = grupo;
     itens.push({
       tipo: "item",
       id,
-      rotulo: item.alvo.texto,
-      detalhe: item.alvo.titulo || "(sem título ainda)",
-      icone: item.alvo.tipo === "tabela" ? "tabela" : "figura",
+      ...(alvo.tipo === "titulo"
+        ? { rotulo: alvo.numero ? `${alvo.numero} ${alvo.titulo}` : alvo.titulo, recuo: (alvo.nivel ?? 1) - 1 }
+        : { rotulo: alvo.texto, detalhe: alvo.titulo || "(sem título ainda)" }),
+      icone: ICONE_DO_ALVO[alvo.tipo],
       ...(item.atual ? { marca: "marcado" as const, marcaDica: "É o alvo de agora" } : {}),
       ...naSeta,
       aoEscolher: () => controle.confirmar(i),
     });
   });
-  if (estado.semAlvos || itens.length === 0) itens.unshift({ tipo: "item", id: "sem-alvos", rotulo: "O texto ainda não tem figuras nem tabelas", detalhe: "Insira uma para poder apontar para ela.", desativado: true, aoEscolher: () => {} });
+  if (estado.semAlvos || itens.length === 0) itens.unshift({ tipo: "item", id: "sem-alvos", rotulo: "O texto ainda não tem seções, figuras nem tabelas", detalhe: "Escreva um título ou insira uma figura para poder apontar para eles.", desativado: true, aoEscolher: () => {} });
   return (
     <Menu
       papel="lista"
       id={idDaLista}
-      rotulo="Escolher a figura ou a tabela da referência"
+      rotulo="Escolher o que a referência aponta"
       itens={itens}
       ancora={ancora}
       aoFechar={() => controle.fechar()}
@@ -1795,7 +1811,7 @@ export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto
   const { from, to, empty } = estado.selection;
   if (empty) return null;
   const doNo = (no: NoDoPM) => {
-    if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return referencias?.textoDe(String(no.attrs.alvo ?? "")).texto ?? "";
+    if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return referencias?.textoDe(referenciaDoNo(no)).texto ?? "";
     if (no.type.name !== NO_DA_CITACAO) return "";
     const m = citacoes.textoDe(no);
     return m ? textoDaMontada(m).corpo : "";

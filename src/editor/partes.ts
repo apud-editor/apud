@@ -3,7 +3,7 @@
 //
 // Na 3g-1, só o necessário para nada se perder ao abrir e salvar: os nós, o
 // texto da referência cruzada (o mesmo número do PDF), o identificador de cada
-// figura e tabela e o Enter dentro do glossário. O desenho (o "APÊNDICE A –"
+// figura, tabela e título e o Enter dentro do glossário. O desenho (o "APÊNDICE A –"
 // em cinza, a linha "Página nova", a lista para escolher o alvo) é da 3g-2.
 //
 // A conversão com o modelo do Apud fica em documento/tiptap.ts.
@@ -12,10 +12,11 @@ import { Extension, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { especieDaFigura, type Bloco } from "../documento/modelo";
+import { ehReferenciaCruzada, especieDaFigura, type Bloco, type NotaDeRodape, type ReferenciaCruzada } from "../documento/modelo";
 import {
   NO_DA_DEFINICAO,
   NO_DA_FIGURA,
+  NO_DA_NOTA,
   NO_DA_PALAVRA_DO_TERMO,
   NO_DA_PARTE,
   NO_DA_REFERENCIA_CRUZADA,
@@ -23,23 +24,40 @@ import {
   NO_DO_GLOSSARIO,
   NO_DO_TERMO,
 } from "../documento/tiptap";
-import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
-import type { ModeloResolvido } from "../modelos/tipos";
+import { CODIGO_DA_SECAO, textoDaReferenciaCruzada } from "../modelos/alvos";
+import { referenciaDoNo, TextosDosAlvos } from "./alvos-no-editor";
+import { idNaCopia, simNaoNaCopia } from "./copia-do-apud";
 import { acrescentarTermo, backspaceNoGlossario } from "./partes-na-tela";
 import type { TitulosDoTrabalho } from "./titulos";
 
 // ---------------------------------------------------------------------------
-// O identificador das figuras e tabelas
+// O identificador dos alvos da referência cruzada
 
-/** Um identificador novo para uma figura ou tabela ("il-" e oito letras e números). */
-export function novoIdDeIlustracao(): string {
+function codigoNovo(comeco: string): string {
   const letras = "abcdefghijklmnopqrstuvwxyz0123456789";
   const bytes = new Uint8Array(8);
   globalThis.crypto.getRandomValues(bytes);
-  return `il-${[...bytes].map((b) => letras[b % letras.length]).join("")}`;
+  return `${comeco}${[...bytes].map((b) => letras[b % letras.length]).join("")}`;
 }
 
+/** Um identificador novo para uma figura ou tabela ("il-" e oito letras e números). */
+export const novoIdDeIlustracao = (): string => codigoNovo("il-");
+/** Um identificador novo para um título, um apêndice ou um anexo ("sec-…"). */
+export const novoIdDeSecao = (): string => codigoNovo(CODIGO_DA_SECAO);
+
 const ehIlustracao = (no: NoPM) => no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA;
+const ehSecao = (no: NoPM) => no.type.name === "heading" || no.type.name === NO_DA_PARTE;
+const idDoNo = (no: NoPM): string | null => (typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null);
+
+/** Os códigos que alguma referência do texto aponta, também as de dentro das notas. */
+function apontados(doc: NoPM): Set<string> {
+  const ids = new Set<string>();
+  doc.descendants((no) => {
+    if (no.type.name === NO_DA_REFERENCIA_CRUZADA && no.attrs.alvo) ids.add(String(no.attrs.alvo));
+    if (no.type.name === NO_DA_NOTA) for (const t of (no.attrs.dados as NotaDeRodape | null)?.trechos ?? []) if (ehReferenciaCruzada(t)) ids.add(t.referenciaCruzada.alvo);
+  });
+  return ids;
+}
 
 /**
  * Depois de uma mudança, nenhum identificador se repete: copiar e colar uma
@@ -48,9 +66,23 @@ const ehIlustracao = (no: NoPM) => no.type.name === NO_DA_FIGURA || no.type.name
  * a mudança acabou de escrever. Recortar e colar, ou arrastar, mantém o
  * identificador (só há um). Figura sem identificador fica sem: ela ganha um
  * quando alguém aponta para ela (assim, abrir um trabalho antigo não o muda).
+ *
+ * O título, o apêndice e o anexo (R23) só têm código quando alguém aponta para
+ * eles: a cópia fica sem nenhum. O Enter no meio de um título também faz dois
+ * com o mesmo código: fica com ele o de cima, ou o de baixo, quando o de cima
+ * ficou vazio. E o título colado que ninguém deste trabalho aponta perde o que
+ * trouxe do outro.
  */
 export function identificadoresUnicos(trs: readonly Transaction[], estado: EditorState): Transaction | null {
   if (!trs.some((t) => t.docChanged)) return null;
+  const lugares = new Map<string, number[]>();
+  estado.doc.forEach((no, pos) => {
+    const id = ehIlustracao(no) || ehSecao(no) ? idDoNo(no) : null;
+    if (id) lugares.set(id, [...(lugares.get(id) ?? []), pos]);
+  });
+  const colou = trs.some((t) => t.getMeta("paste") || t.getMeta("uiEvent") === "paste");
+  if (!colou && ![...lugares.values()].some((p) => p.length > 1)) return null;
+
   // Os trechos escritos pelas mudanças, no documento de agora.
   const escritos: Array<[number, number]> = [];
   trs.forEach((t, k) => {
@@ -70,21 +102,22 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
       });
     });
   });
-  const lugares = new Map<string, number[]>();
-  estado.doc.forEach((no, pos) => {
-    if (!ehIlustracao(no) || typeof no.attrs.id !== "string" || !no.attrs.id) return;
-    lugares.set(no.attrs.id, [...(lugares.get(no.attrs.id) ?? []), pos]);
-  });
+  const escrita = (pos: number) => escritos.some(([de, ate]) => pos >= de && pos < ate);
+  const noEm = (pos: number) => estado.doc.nodeAt(pos)!;
+  const temConteudo = (pos: number) => !ehSecao(noEm(pos)) || noEm(pos).content.content.some((f) => !f.isText || f.text!.trim());
+  const usados = colou ? apontados(estado.doc) : null;
   let tr: Transaction | null = null;
-  for (const posicoes of lugares.values()) {
-    if (posicoes.length < 2) continue;
-    const escrita = (pos: number) => escritos.some(([de, ate]) => pos >= de && pos < ate);
-    // Fica com o identificador a primeira que não acabou de ser escrita (ou a primeira de todas).
-    const fica = posicoes.find((p) => !escrita(p)) ?? posicoes[0];
+  const trocar = (pos: number, id: string | null) => {
+    tr = (tr ?? estado.tr).setNodeMarkup(pos, undefined, { ...noEm(pos).attrs, id });
+  };
+  for (const [id, posicoes] of lugares) {
+    // Fica com o identificador a primeira que não acabou de ser escrita (ou a primeira de todas), entre as que têm algo escrito.
+    const comConteudo = posicoes.filter(temConteudo);
+    const candidatas = comConteudo.length ? comConteudo : posicoes;
+    const fica = candidatas.find((p) => !escrita(p)) ?? candidatas[0];
     for (const pos of posicoes) {
-      if (pos === fica) continue;
-      const no = estado.doc.nodeAt(pos)!;
-      tr = (tr ?? estado.tr).setNodeMarkup(pos, undefined, { ...no.attrs, id: novoIdDeIlustracao() });
+      if (pos !== fica) trocar(pos, ehSecao(noEm(pos)) ? null : novoIdDeIlustracao());
+      else if (usados && !usados.has(id) && ehSecao(noEm(pos)) && escrita(pos)) trocar(pos, null);
     }
   }
   return tr;
@@ -119,30 +152,25 @@ export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
   return blocos;
 }
 
-/** O texto de cada referência cruzada ("Tabela 2"), pelo identificador do alvo. */
-export function textosDasReferencias(doc: NoPM, modelo: ModeloResolvido): Map<string, string> {
-  const alvos = ilustracoesPeloId(numerarIlustracoes(ilustracoesDoEditor(doc), modelo));
-  return new Map([...alvos].map(([id, n]) => [id, textoDaReferencia(n)]));
-}
-
 /** O texto das referências do trabalho, que a peça de cada uma mostra. Avisa quando muda. */
 export class ReferenciasCruzadasNoTexto extends EventTarget {
-  private textos = new Map<string, string>();
+  private textos: ReturnType<TextosDosAlvos["ler"]> = new Map();
   private chave = "";
+  private readonly conta = new TextosDosAlvos();
 
-  /** O texto de uma referência: "Tabela 2", ou o aviso de que a figura ou tabela foi apagada. */
-  textoDe(alvo: string): { texto: string; apagada: boolean } {
-    const t = this.textos.get(alvo);
-    return t ? { texto: t, apagada: false } : { texto: REFERENCIA_SEM_ALVO, apagada: true };
+  /** O texto de uma referência: "Tabela 2", "seção 2.1", ou o aviso de que o alvo foi apagado. */
+  textoDe(r: ReferenciaCruzada): { texto: string; apagada: boolean } {
+    return { texto: textoDaReferenciaCruzada(this.textos, r), apagada: !this.textos.has(r.alvo) };
   }
 
-  atualizar(doc: NoPM, modelo: ModeloResolvido | null) {
-    if (!modelo) return;
-    const textos = textosDasReferencias(doc, modelo);
+  atualizar(doc: NoPM, titulos: TitulosDoTrabalho) {
+    if (!titulos.modelo) return;
+    const textos = this.conta.ler(doc, titulos);
+    if (textos === this.textos) return;
     const chave = JSON.stringify([...textos]);
+    this.textos = textos;
     if (chave === this.chave) return;
     this.chave = chave;
-    this.textos = textos;
     this.dispatchEvent(new Event("mudou"));
   }
 }
@@ -163,6 +191,8 @@ const ParteDepoisDoTexto = Node.create({
         parseHTML: (el) => (el.getAttribute("data-parte") === "anexo" ? "anexo" : "apendice"),
         renderHTML: (a) => ({ "data-parte": a.tipo }),
       },
+      // O código que a referência cruzada aponta (R23).
+      id: idNaCopia,
     };
   },
   parseHTML() {
@@ -336,8 +366,8 @@ const GlossarioNaTela = Extension.create({
 
 /**
  * A referência cruzada: uma peça dentro da frase, como a citação, que não se
- * divide. Mostra "Tabela 2" (a conta do PDF); em vermelho quando a figura ou
- * tabela não existe mais. Também no editorzinho da janela da nota (14c), com os
+ * divide. Mostra "Tabela 2" ou "seção 2.1" (a conta do PDF); em vermelho quando
+ * o alvo não existe mais. Também no editorzinho da janela da nota (14c), com os
  * textos do texto principal.
  */
 export const referenciaCruzadaNoEditor = (referencias: ReferenciasCruzadasNoTexto) =>
@@ -354,27 +384,29 @@ export const referenciaCruzadaNoEditor = (referencias: ReferenciasCruzadasNoText
           parseHTML: (el) => el.getAttribute("data-referencia-cruzada"),
           renderHTML: (a) => (a.alvo ? { "data-referencia-cruzada": a.alvo } : {}),
         },
+        // R23: só o "2.1", e não "seção 2.1".
+        soNumero: simNaoNaCopia("soNumero"),
       };
     },
     parseHTML() {
       return [{ tag: "span[data-referencia-cruzada]" }];
     },
     renderHTML({ node, HTMLAttributes }) {
-      return ["span", { ...HTMLAttributes, class: "referencia-cruzada" }, referencias.textoDe(String(node.attrs.alvo ?? "")).texto];
+      return ["span", { ...HTMLAttributes, class: "referencia-cruzada" }, referencias.textoDe(referenciaDoNo(node)).texto];
     },
     // Ao copiar para fora do Apud, a referência vai como texto ("Tabela 2").
     renderText({ node }) {
-      return referencias.textoDe(String(node.attrs.alvo ?? "")).texto;
+      return referencias.textoDe(referenciaDoNo(node)).texto;
     },
     addNodeView() {
       return ({ node }) => {
         let atual = node;
         const dom = document.createElement("span");
         const desenhar = () => {
-          const { texto, apagada } = referencias.textoDe(String(atual.attrs.alvo ?? ""));
+          const { texto, apagada } = referencias.textoDe(referenciaDoNo(atual));
           dom.className = `referencia-cruzada${apagada ? " aviso-grave" : ""}`;
           dom.textContent = texto;
-          dom.setAttribute("data-dica", apagada ? "Atenção: a figura ou tabela desta referência não está mais no trabalho. Clique para escolher outra." : "Referência a uma figura ou tabela: o número muda sozinho. Clique para trocar o alvo.");
+          dom.setAttribute("data-dica", apagada ? "Atenção: o que esta referência apontava não está mais no trabalho. Clique para escolher outro alvo." : "Referência cruzada: o número muda sozinho. Clique para trocar o alvo.");
         };
         desenhar();
         referencias.addEventListener("mudou", desenhar);
@@ -404,13 +436,14 @@ const partesDoTrabalho = (referencias: ReferenciasCruzadasNoTexto, titulos: Titu
           key: CHAVE,
           appendTransaction: (trs, _antes, estado) => identificadoresUnicos(trs, estado),
           view(v) {
-            referencias.atualizar(v.state.doc, titulos.modelo);
-            const parar = titulos.ouvir(() => referencias.atualizar(v.state.doc, titulos.modelo));
+            const refazer = () => referencias.atualizar(v.state.doc, titulos);
+            refazer();
+            const parar = [titulos.ouvir(refazer), titulos.ouvirOTitulo(refazer)];
             return {
               update: (vista, antes) => {
-                if (!vista.state.doc.eq(antes.doc)) referencias.atualizar(vista.state.doc, titulos.modelo);
+                if (!vista.state.doc.eq(antes.doc)) referencias.atualizar(vista.state.doc, titulos);
               },
-              destroy: parar,
+              destroy: () => parar.forEach((f) => f()),
             };
           },
         }),

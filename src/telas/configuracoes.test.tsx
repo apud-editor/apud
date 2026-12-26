@@ -235,10 +235,10 @@ describe("o número olha todas as linhas do assunto (decisão 4 da 17d-1)", () =
   };
 
   it("uma linha do resto (a hifenização) conta em Página e texto", () => {
-    const r = escreverTodos(abnt, {}, "texto", [["hifenização", "sim"]]);
+    const r = escreverTodos(abnt, {}, "texto", [["hifenização", "não"]]);
     if (!r.ok) throw new Error(r.erro);
     expect([...mudancasPorAssunto(mudancas(r.ajustes))]).toEqual([["pagina-e-texto", 1]]);
-    expect(mudancas(r.ajustes)[0]).toMatchObject({ noResto: true, pedido: "não", valor: "sim" });
+    expect(mudancas(r.ajustes)[0]).toMatchObject({ noResto: true, pedido: "sim", valor: "não" });
   });
 
   it("uma Escolha do autor do resto (a de expressão) conta em Citações", () => {
@@ -652,7 +652,7 @@ describe("a janela aberta", () => {
   });
 
   it("“Ir à configuração” abre a parte recolhida quando a linha está lá, e o título dela conta as mudadas", () => {
-    abrir({ assunto: "fora-da-norma", ajustes: escrita("texto", [["hifenização", "sim"]]), lerForaDaNorma: comBloco });
+    abrir({ assunto: "fora-da-norma", ajustes: escrita("texto", [["hifenização", "não"]]), lerForaDaNorma: comBloco });
     irAConfiguracao();
     const cabeca = document.body.querySelector(".cfg-resto .ap-linha-que-abre__cabeca")!;
     expect(cabeca.getAttribute("aria-expanded")).toBe("true");
@@ -699,7 +699,7 @@ describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)",
     act(() => botaoTodas()!.click());
     const hifen = document.body.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="hifenização"] [role="switch"]')!;
     act(() => hifen.click());
-    expect(gravacoes).toEqual([["texto", [["hifenização", "sim"]]]]);
+    expect(gravacoes).toEqual([["texto", [["hifenização", "não"]]]]);
     expect(aba("pagina-e-texto").querySelector(".cfg-numero")).not.toBeNull();
   });
 

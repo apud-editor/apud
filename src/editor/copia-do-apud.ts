@@ -69,6 +69,9 @@ export const simNaoNaCopia = (nome: string, partida = false) => atributoNaCopia<
 /** O código de uma figura, de uma tabela ou de uma imagem: letras, números, - e _. */
 export const codigoNaCopia = (v: unknown): string | undefined => (typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : undefined);
 
+/** O identificador de um bloco que uma referência cruzada aponta (a figura, a tabela, o título, o apêndice, o anexo). */
+export const idNaCopia: Attribute = { default: null, parseHTML: (el) => codigoNaCopia(el.getAttribute("data-id")) ?? null, renderHTML: (a) => (a.id ? { "data-id": a.id } : {}) } as Attribute;
+
 const HTML_DAS_EXCECOES = "data-so-este";
 
 /** O "só este" de uma figura ou tabela inteira, que vai com ela na cópia. */

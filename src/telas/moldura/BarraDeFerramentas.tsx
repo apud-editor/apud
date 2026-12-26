@@ -11,11 +11,11 @@
 // figura (revisão das fotos da R6c, como no Google Docs), o que não vale ali sai da barra e dá lugar ao que vale: o "Tabela ▾"
 // (ou o "Figura ▾") fica no lugar do campo do tipo; numa tabela, os botões de lista saem (a célula não tem lista) e o botão
 // do alinhamento alinha o texto das células do cursor ou da seleção. Na Abertura
-// (M-10), o campo do tipo diz em que elemento o cursor está, e o negrito, o itálico, o sublinhado, o sobrescrito e o desfazer valem nela.
+// (M-10), o campo do tipo diz em que elemento o cursor está, e o negrito, o itálico, o sublinhado, o sobrescrito, o subscrito e o desfazer valem nela.
 //
 // Na janela estreita (abaixo de 1360 px; reforma-decisoes-visual.md, seção 7, "A janela de 1000 px"): os cinco botões de
 // inserir viram "+ Inserir ▾", "Ver elementos" vira só o ícone, o tipo do bloco fica com 112 px e a letra com 150 px. Abaixo
-// de 1100 px, o sobrescrito e as listas também vão para o ⋯. Abaixo de 956 px (a janela em meia tela, R9a; com o
+// de 1100 px, o sobrescrito, o subscrito e as listas também vão para o ⋯. Abaixo de 956 px (a janela em meia tela, R9a; com o
 // cursor numa tabela, de 1000 px), a letra, o tamanho e a entrelinha saem da barra (ficam no ⚙ do bloco, Alt+F).
 
 import { desfazer, podeDesfazer, podeRefazer, refazer } from "../../editor/historico-unico";
@@ -50,8 +50,9 @@ import { ATALHO_DE_VER_ELEMENTOS } from "../atalhos";
 import { useParadaUnica } from "./paradas";
 import { useLarguraDaJanela } from "./useLarguraDaJanela";
 import { JANELA_ESTREITA } from "./lugar-do-texto";
+import { ATALHO_DO_SUBSCRITO } from "../../editor/marcas-da-altura";
 
-/** Abaixo desta janela, o sobrescrito e as listas também vão para o ⋯. */
+/** Abaixo desta janela, o sobrescrito, o subscrito e as listas também vão para o ⋯. */
 export const JANELA_MUITO_ESTREITA = 1100;
 /** Abaixo desta janela (a janela encaixada em meia tela no Windows, R9a, W3), a barra não cabe inteira: os campos da letra, do
  *  tamanho e da entrelinha saem dela (ficam no ⚙ do bloco, Alt+F, e nas Configurações), e nada fica cortado na ponta. */
@@ -61,6 +62,10 @@ export const JANELA_DA_BARRA_INTEIRA = 956;
 export const JANELA_DOS_CAMPOS_APERTADOS = 1024;
 /** Como a JANELA_DA_BARRA_INTEIRA, com o cursor numa tabela, que tem mais botões (R15a: o sublinhado). */
 export const JANELA_DA_BARRA_DA_TABELA = 1000;
+
+/** Abaixo desta janela, e até a estreita, os campos do tipo e da entrelinha cedem um pouco (20 e 8 px): com o botão do
+ *  subscrito (R23), o "Ver elementos" passava da ponta da janela. */
+export const JANELA_DO_TIPO_MENOR = 1392;
 
 /** O ícone do alinhamento de uma célula da tabela. */
 const ICONE_DA_CELULA: Record<AlinhamentoDaCelula, NomeDeIcone> = {
@@ -112,10 +117,12 @@ interface Props {
 /** Mousedown sem foco: assim o editor não perde a seleção quando se clica num botão da barra. */
 const semTirarOFoco = (ev: React.MouseEvent) => ev.preventDefault();
 
-/** O negrito, o itálico, o sublinhado e o sobrescrito no cursor de um campo da Abertura (M-10), ou nada sem campo. */
-function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: boolean; sublinhado: boolean; sobrescrito: boolean } | null {
+const NOME_DO_SUBSCRITO = `Subscrito (${ATALHO_DO_SUBSCRITO.texto})`;
+
+/** O negrito, o itálico, o sublinhado, o sobrescrito e o subscrito no cursor de um campo da Abertura (M-10), ou nada sem campo. */
+function marcasDoCampo(e: CampoDaAbertura | null): { negrito: boolean; italico: boolean; sublinhado: boolean; sobrescrito: boolean; subscrito: boolean } | null {
   if (!e || e.isDestroyed) return null;
-  return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sublinhado: e.isActive("underline"), sobrescrito: e.isActive("superscript") };
+  return { negrito: e.isActive("bold"), italico: e.isActive("italic"), sublinhado: e.isActive("underline"), sobrescrito: e.isActive("superscript"), subscrito: e.isActive("subscript") };
 }
 
 export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInserirDaLista, abertura, titulos, aoMudarTodos, alcanceDaTela, verElementos, aoAlternarVerElementos, estrutura, contexto, contextoNoTipo }: Props) {
@@ -162,6 +169,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         italico: e.isActive("italic"),
         sublinhado: e.isActive("underline"),
         sobrescrito: e.isActive("superscript"),
+        subscrito: e.isActive("subscript"),
         lista: e.isActive("bulletList"),
         listaEmSequencia: e.isActive("orderedList"),
         // Um histórico só, de texto e de configuração (R6k-2): apagado só sem nada dos dois.
@@ -209,7 +217,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
     andar(editor.view);
     editor.commands.focus();
   };
-  // Na Abertura (M-10), o negrito, o itálico, o sublinhado e o sobrescrito valem no campo do foco; a lista não existe lá.
+  // Na Abertura (M-10), o negrito, o itálico, o sublinhado, o sobrescrito e o subscrito valem no campo do foco; a lista não existe lá.
   const noCampo = (fazer: (c: ChainedCommands) => ChainedCommands) => () => {
     if (naAbertura?.campo) fazer(naAbertura.campo.chain().focus()).run();
   };
@@ -219,6 +227,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: !!campo?.italico, apagado: !campo, fazer: noCampo((c) => c.toggleItalic()) },
         { id: "sublinhado", icone: "sublinhado" as const, nome: "Sublinhado (Ctrl+U)", ligado: !!campo?.sublinhado, apagado: !campo, fazer: noCampo((c) => c.toggleUnderline()) },
         { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: !!campo?.sobrescrito, apagado: !campo, fazer: noCampo((c) => c.toggleSuperscript()), some: muitoEstreita },
+        { id: "subscrito", icone: "subscrito" as const, nome: NOME_DO_SUBSCRITO, ligado: !!campo?.subscrito, apagado: !campo, fazer: noCampo((c) => c.toggleSubscript()), some: muitoEstreita },
         { id: "lista", icone: "lista" as const, nome: "Lista", ligado: false, apagado: true, fazer: () => {}, some: muitoEstreita },
         { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: false, apagado: true, fazer: () => {}, some: muitoEstreita },
       ]
@@ -227,6 +236,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
         { id: "italico", icone: "italico" as const, nome: "Itálico (Ctrl+I)", ligado: estado.italico, apagado: false, fazer: cmd((c) => c.toggleItalic()) },
         { id: "sublinhado", icone: "sublinhado" as const, nome: "Sublinhado (Ctrl+U)", ligado: estado.sublinhado, apagado: false, fazer: cmd((c) => c.toggleUnderline()) },
         { id: "sobrescrito", icone: "sobrescrito" as const, nome: "Sobrescrito (Ctrl+.)", ligado: estado.sobrescrito, apagado: false, fazer: cmd((c) => c.toggleSuperscript()), some: muitoEstreita },
+        { id: "subscrito", icone: "subscrito" as const, nome: NOME_DO_SUBSCRITO, ligado: estado.subscrito, apagado: false, fazer: cmd((c) => c.toggleSubscript()), some: muitoEstreita },
         // Numa tabela, os botões de lista saem: a célula não aceita lista.
         ...(estado.emTabela
           ? []
@@ -234,9 +244,10 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
               { id: "lista", icone: "lista" as const, nome: "Lista", ligado: estado.lista, apagado: false, fazer: cmd((c) => (c.toggleBulletList as () => ChainedCommands)()), some: muitoEstreita },
               { id: "lista-em-sequencia", icone: "lista-em-sequencia" as const, nome: "Lista em sequência", ligado: estado.listaEmSequencia, apagado: false, fazer: cmd((c) => (c.toggleOrderedList as () => ChainedCommands)()), some: muitoEstreita },
             ]),
-      ].map((f) => (estado.emTabela && f.id === "sobrescrito" ? { ...f, some: false } : f));
+      ];
   const cede = largura < JANELA_DOS_CAMPOS_APERTADOS ? 8 : 0;
-  const larguraDoTipo = (estreita ? 112 : 150) - cede;
+  const tipoMenor = largura < JANELA_DO_TIPO_MENOR;
+  const larguraDoTipo = (estreita ? 112 : tipoMenor ? 130 : 150) - cede;
   const semOsCampos = largura < (estado.naTabela && !naAbertura ? JANELA_DA_BARRA_DA_TABELA : JANELA_DA_BARRA_INTEIRA);
   // A barra de contexto toma o lugar dos botões de inserir (M-14); na Abertura, nem uma nem outros (ela tem o "+ Adicionar").
   const comContexto = !naAbertura && estado.contexto && !!contexto;
@@ -269,7 +280,7 @@ export default function BarraDeFerramentas({ editor, janela, aoInserir, aoInseri
           <>
             <CampoDaLetraDaBarra campo={campos.letra} {...usoDosCampos} largura={(estreita ? 150 : 164) - cede} />
             <CampoDeValorDaBarra campo={campos.tamanho} {...usoDosCampos} largura={(muitoEstreita ? 76 : 84) - cede} />
-            <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={muitoEstreita ? 72 : estreita ? 80 : 88} />
+            <CampoDeValorDaBarra campo={campos.entrelinha} {...usoDosCampos} largura={muitoEstreita ? 72 : tipoMenor ? 80 : 88} />
           </>
         )}
         {estado.emTabela && !naAbertura ? (

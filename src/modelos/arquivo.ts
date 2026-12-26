@@ -621,10 +621,15 @@ function comAsDoEmBranco(copia: ModeloResolvido, emBranco: ModeloResolvido | und
  * branco ("sim"), e não com o do modelo da mesma norma, porque a ABNT passou a
  * dizer "não" na R8f (o artigo com o título no alto do texto): completada pela
  * ABNT de hoje, a página de título de um trabalho antigo deixaria de ocupar a
- * página dela, e o PDF mudaria.
+ * página dela, e o PDF mudaria. A hifenização, que a cópia até a 14 não tem,
+ * vai pelo mesmo caminho: a ABNT passou a dizer "sim" na R23, só para os
+ * trabalhos novos.
  */
 export function copiaDaVersao15(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
-  return comAsDoEmBranco(copia, emBranco, [["abertura.paginaDeTitulo", "ocupa uma página própria"]]);
+  return comAsDoEmBranco(copia, emBranco, [
+    ["abertura.paginaDeTitulo", "ocupa uma página própria"],
+    ["texto", "hifenização"],
+  ]);
 }
 
 /** A cópia de um trabalho até a versão 26, com as propriedades da 5d-1b no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_5D_1B). */

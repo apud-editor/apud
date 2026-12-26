@@ -7,6 +7,7 @@
 // Cinco grupos curtos, na ordem do trabalho: escrever, inserir, citar, ver e o programa. Aqui fica só a lista, sem tela.
 
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
+import { ATALHO_DO_SUBSCRITO } from "../../editor/marcas-da-altura";
 import { ATALHO_DO_TIPO } from "../../editor/atalhos-do-tipo";
 import {
   ATALHO_DA_NOTA,
@@ -63,6 +64,7 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Colar só o texto", teclas: [ATALHOS_DO_COLAR.soOTexto], buscas: ["sem formatação"] },
       { acao: "Negrito, itálico e sublinhado", teclas: ["Ctrl+B", "Ctrl+I", "Ctrl+U"], comoSeMostra: "Ctrl+B, Ctrl+I e Ctrl+U", buscas: ["destaque"] },
       { acao: "Sobrescrito", teclas: ["Ctrl+."], buscas: ["expoente"] },
+      { acao: "Subscrito", teclas: [ATALHO_DO_SUBSCRITO.texto], buscas: ["índice", "fórmula", "H2O"] },
       { acao: "Parágrafo", teclas: [T.texto], buscas: ["tipo do bloco", "texto"] },
       { acao: "Título 1 a 5", teclas: [T.titulo1, T.titulo2, T.titulo3, T.titulo4, T.titulo5], comoSeMostra: `${T.titulo1} a 5`, buscas: ["tipo do bloco", "seção", "capítulo"] },
       { acao: "Citação longa", teclas: [T.citacao], buscas: ["tipo do bloco", "recuo"] },

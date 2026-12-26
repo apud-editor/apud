@@ -100,6 +100,8 @@ export function textoDoPdf(codigo: string): string {
   const inicio = codigo.indexOf(COMECO);
   if (inicio < 0) throw new Error("o código não tem o começo do caso");
   let s = codigo.slice(inicio + COMECO.length);
+  // A legenda e a tabela ficam inteiras no trabalho com hifenização (R23): a caixa que diz isso não é texto.
+  s = s.replace(/#\[\n#set text\(hyphenate: false\)\n([\s\S]*?)\n\]\n/g, "$1\n");
   // A tabela (14c): a identificação, cada linha com as células entre "|" e a fonte.
   s = s.replace(/#block\(above:[^\n]*\n(?:[^\n]*\n)??let grade\(colunas[\s\S]*?\n\}\)+\]?(?=\n|$)/g, (tabela) => tabelaLegivel(tabela).join("\n"));
   // A lista: o título e cada referência.

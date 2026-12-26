@@ -8,7 +8,7 @@
 //
 // A conversão com o modelo do Apud fica em documento/tiptap.ts.
 
-import { Node, type Attribute } from "@tiptap/core";
+import { Node } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
@@ -25,9 +25,9 @@ import {
   NO_DO_TITULO_DA_ILUSTRACAO,
   notaDoNo,
 } from "../documento/tiptap";
-import { especieDaFigura, type NotaDeRodape } from "../documento/modelo";
+import { especieDaFigura, type NotaDeRodape, type ReferenciaCruzada } from "../documento/modelo";
 import { atributoDasObras, citacoesDaNota, notaColada, obrasQueVaoJunto, textosDasCitacoesDaNota } from "./copiar-e-colar";
-import { atributoNaCopia, codigoNaCopia, simNaoNaCopia } from "./copia-do-apud";
+import { atributoNaCopia, codigoNaCopia, idNaCopia, simNaoNaCopia } from "./copia-do-apud";
 import type { CitacoesNoTexto } from "./citacoes";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
@@ -76,7 +76,7 @@ const CitacaoLonga = Node.create({
  * sem guardar número nenhum: apagar ou mover uma nota renumera as outras.
  */
 const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
-  const referencia = (alvo: string) => textos.referencias?.textoDe(alvo).texto ?? "";
+  const referencia = (r: ReferenciaCruzada) => textos.referencias?.textoDe(r).texto ?? "";
   const colada = (el: HTMLElement) => notaColada(el.getAttribute("data-nota"), el.getAttribute("data-nota-textos"), textos.citacoes?.obrasDoTrabalho(), notaDoNo);
   return Node.create({
     name: NO_DA_NOTA,
@@ -140,7 +140,7 @@ const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
           // A citação e a referência cruzada de dentro da nota como saem (14c); e a cor de aviso quando uma delas tem aviso.
           const montadas = textos.citacoes?.textosDaNota(atual) ?? [];
           const texto = textoDaNota(dados, montadas, referencia);
-          const aviso = avisoDaNota(dados, montadas, (alvo) => !!textos.referencias?.textoDe(alvo).apagada);
+          const aviso = avisoDaNota(dados, montadas, (r) => !!textos.referencias?.textoDe(r).apagada);
           dom.className = `nota-de-rodape${aviso === "grave" ? " aviso-grave" : aviso ? " aviso" : ""}`;
           dom.setAttribute("data-dica", `${texto || "(nota vazia)"}\nClique para editar ou apagar esta nota`);
           dom.setAttribute("aria-label", `Nota de rodapé: ${texto}.${aviso ? " Com aviso." : ""} Enter para editar.`);
@@ -189,7 +189,6 @@ const TituloDaIlustracao = parteDaIlustracao(NO_DO_TITULO_DA_ILUSTRACAO, "titulo
 const FonteDaIlustracao = parteDaIlustracao(NO_DA_FONTE_DA_ILUSTRACAO, "fonte-da-ilustracao", "Fonte");
 const NotaDaIlustracao = parteDaIlustracao(NO_DA_NOTA_DA_ILUSTRACAO, "nota-da-ilustracao", "Nota (opcional)");
 
-const idNaCopia: Attribute = { default: null, parseHTML: (el) => codigoNaCopia(el.getAttribute("data-id")) ?? null, renderHTML: (a) => (a.id ? { "data-id": a.id } : {}) } as Attribute;
 
 /**
  * Figura: a imagem (pelo código) e as três partes de texto, na ordem do PDF.

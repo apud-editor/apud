@@ -85,7 +85,7 @@ describe("as citações do editor contam as de dentro da nota, no ponto dela", (
 describe("a dica e o aviso do número da nota", () => {
   it("mostra a citação e a referência cruzada como saem", () => {
     const m = calcular("abnt.txt")(comNota(NOTA));
-    expect(textoDaNota(NOTA, [m[1]], (alvo) => (alvo === "tab1" ? "Tabela 1" : "?"))).toBe("Ver (Souza, 2020) e Tabela 1.");
+    expect(textoDaNota(NOTA, [m[1]], (r) => (r.alvo === "tab1" ? "Tabela 1" : "?"))).toBe("Ver (Souza, 2020) e Tabela 1.");
     // Antes da primeira montagem, a forma simples.
     expect(textoDaNota(NOTA, [], () => "Tabela 1")).toBe("Ver [citação] e Tabela 1.");
   });
@@ -98,7 +98,7 @@ describe("a dica e o aviso do número da nota", () => {
   it("ganha o aviso quando uma citação ou referência de dentro tem aviso (grave: a obra ou a ilustração foi apagada)", () => {
     const m = calcular("abnt.txt")(comNota(NOTA));
     expect(avisoDaNota(NOTA, [m[1]], () => false)).toBeNull();
-    expect(avisoDaNota(NOTA, [m[1]], (alvo) => alvo === "tab1")).toBe("grave");
+    expect(avisoDaNota(NOTA, [m[1]], (r) => r.alvo === "tab1")).toBe("grave");
     const apagada: NotaDeRodape = { trechos: [{ citacao: par("apagada") }] };
     expect(avisoDaNota(apagada, calcular("abnt.txt")(comNota(apagada)).slice(1, 2), () => false)).toBe("grave");
     const semPagina: NotaDeRodape = { trechos: [{ citacao: { ...par("souza"), direta: true } as Citacao }] };
