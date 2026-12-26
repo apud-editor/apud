@@ -173,6 +173,24 @@ describe("a tela Trabalhos", () => {
     expect(div.querySelector(".ap-vazio button")?.getAttribute("data-variante")).not.toBe("principal");
   });
 
+  it("na coluna, a lista de pastas só desconta a barra de rolagem quando rola, sem lugar reservado", async () => {
+    await semear();
+    const altura = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(0);
+    await desenhar();
+    const rolo = () => div.querySelector(".tt-coluna > .an-lista__rolo")!;
+    expect(rolo().hasAttribute("data-rolando")).toBe(false);
+    altura.mockReturnValue(900);
+    await act(async () => raiz.unmount());
+    raiz = createRoot(div);
+    await desenhar();
+    expect(rolo().hasAttribute("data-rolando")).toBe(true);
+    altura.mockRestore();
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/estilo/trabalhos.css", "utf8");
+    expect(css).toMatch(/\.tt-coluna > \.an-lista__rolo \{\s*scrollbar-gutter: auto;/);
+    expect(css).toMatch(/\.an-lista__rolo\[data-rolando\] \.tt-pasta__abrir \{\s*padding-right: 0;/);
+  });
+
   it("no alto da coluna, um só botão forte: Novo trabalho e, embaixo, Importar… (R21)", async () => {
     await semear();
     await desenhar();

@@ -219,6 +219,17 @@
 .an-lista.tt-coluna {
   width: 256px;
 }
+/* Os números, o "+" e os "⋯" ficam numa linha só, e o fundo vai até a borda. O lugar da barra de rolagem não é
+   reservado aqui; quando ela aparece, as linhas das pastas descontam a largura dela (12 px, a folga da direita). */
+.tt-coluna > .an-lista__rolo {
+  scrollbar-gutter: auto;
+}
+.an-lista__rolo[data-rolando] .tt-pasta__abrir {
+  padding-right: 0;
+}
+.an-lista__rolo[data-rolando] .tt-pasta > .tt-mais {
+  right: 0;
+}
 .tt-coluna__alto {
   gap: var(--esp-4);
   padding-bottom: var(--esp-12);
@@ -228,7 +239,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--esp-12) var(--esp-10) var(--esp-2) 0;
+  padding: var(--esp-12) var(--esp-12) var(--esp-2) 0;
 }
 .tt-coluna__grupo > .an-lista__grupo {
   padding-top: 0;

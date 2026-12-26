@@ -2,7 +2,7 @@
 // uma por linha. É a mesma peça da lista da aba Anotações (`.an-lista`, em anotacoes.css), com 256 px. O que está marcado
 // é o lugar onde nasce o trabalho novo. Só a lista das pastas rola.
 
-import type { KeyboardEvent, RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { Botao, BotaoDeIcone } from "../../pecas/Botao";
 import Icone from "../../pecas/Icone";
 import { quantosTrabalhos, type PastaComContagem } from "../pastas";
@@ -33,6 +33,20 @@ interface Props {
 export function ColunaDosTrabalhos({ total, contagem, dados, lugar, alvo, arrastando, menuDe, vez, lista, aoNovoTrabalho, aoImportar, aoIr, aoNovaPasta, aoMenu, aoFocarPasta, aoTeclar }: Props) {
   // "Todos os trabalhos" só recebe (e tira da pasta) quando se está dentro de uma.
   const recebe = lugar !== null;
+  // Com a barra de rolagem na tela, as linhas das pastas descontam os 12 px dela, para os números ficarem na mesma linha
+  // de "Todos os trabalhos" e do "+". Sem a barra, o lugar dela não é reservado.
+  const rolo = useRef<HTMLDivElement>(null);
+  const [rolando, setRolando] = useState(false);
+  useLayoutEffect(() => {
+    const el = rolo.current;
+    if (!el) return;
+    const medir = () => setRolando(el.scrollHeight > el.clientHeight);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const olho = new ResizeObserver(medir);
+    olho.observe(el);
+    return () => olho.disconnect();
+  }, [contagem.length]);
   return (
     <nav className="an-lista tt-coluna" aria-label="Trabalhos e pastas">
       <div className="an-lista__alto tt-coluna__alto">
@@ -56,7 +70,7 @@ export function ColunaDosTrabalhos({ total, contagem, dados, lugar, alvo, arrast
         <h2 className="an-lista__grupo">Pastas</h2>
         <BotaoDeIcone nome="Nova pasta" icone="novo" altura={28} onClick={aoNovaPasta} />
       </div>
-      <div className="an-lista__rolo" data-rola="">
+      <div ref={rolo} className="an-lista__rolo" data-rola="" data-rolando={rolando ? "" : undefined}>
         {contagem.length ? (
           <ul ref={lista} className="tt-pastas" aria-label="Pastas" onKeyDown={aoTeclar}>
             {contagem.map(({ pasta: p, quantos }) => {
