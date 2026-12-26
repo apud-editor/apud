@@ -166,6 +166,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 - **As colunas vazias da Biblioteca** (R20a, 25/12/2026): com 95 obras, Etiquetas e Anotações ficaram vazias enquanto títulos longos apareciam cortados. A ordem deste, do clique na Prévia que leva ao texto e do Ctrl+K se decide depois do teste com os colegas.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **O justificado na tela sai sem hífen no Windows** (R20c): o WebView2 não parte as palavras em português. Se os buracos entre as palavras incomodarem, o caminho é uma biblioteca de hifenização, a escolher com o Francisco.
 - **A lista do "@" perto do pé da tela** (visto na R20b; é de antes dela, também a 100%): ela abre para baixo mesmo quando cabem só uma ou duas obras ali e há mais lugar para cima. Com o texto aumentado, acontece mais vezes.
 - **Uma palavra na ponta da linha anda para o lado na pinça** (R20b): a coluna continua no centro da janela, e só a altura fica parada.
 - **Mudar o zoom pelo teclado no meio do arrasto de um bloco** (R20b): o texto muda, e a cópia que segue o mouse fica do tamanho de antes até soltar. O bloco cai no lugar certo.
