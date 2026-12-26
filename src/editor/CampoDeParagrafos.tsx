@@ -3,6 +3,8 @@ import type { Editor } from "@tiptap/core";
 import { ehAtalhoDoIdioma } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import { idiomaDoTexto } from "./idioma-do-texto";
+import { centralizarOCursor } from "./modo-foco";
+import { lerTextoNaTela } from "../tema/texto-na-tela";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Superscript from "@tiptap/extension-superscript";
@@ -89,6 +91,12 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
     content: paragrafosParaCampo(inicial),
     autofocus: autoFocar ? "end" : false,
     editorProps: {
+      // "Linha do cursor no meio da tela" (R20c): a mesma rolagem do texto.
+      handleScrollToSelection: (view) => {
+        if (!lerTextoNaTela().linhaNoMeio || !view.dom.closest(".na-tela")) return false;
+        centralizarOCursor(view);
+        return true;
+      },
       attributes: () => ({ id, class: "campo-da-abertura", "aria-label": rotulo, lang: lang.current ?? idiomaDoTexto() }),
       handleKeyDown: (_v, ev) => {
         if (ehAtalhoDoIdioma(ev)) {

@@ -346,7 +346,7 @@ async function prova() {
   await teclar(0x1b);
   await espera(800);
   const partidas = await pagina(`(() => { let n = 0; for (const e of document.querySelectorAll(".folha .texto > p")) { const t = document.createRange(); for (const no of e.childNodes) { if (no.nodeType !== 3) continue; for (const m of no.data.matchAll(/\\p{L}{6,}/gu)) { t.setStart(no, m.index); t.setEnd(no, m.index + m[0].length); if (t.getClientRects().length > 1) n++; } } } return n; })()`);
-  console.log(`   HIFENIZAÇÃO no WebView2: ${partidas ? `sim, ${partidas} palavras partidas no fim de linha` : "NÃO: o justificado fica sem hífen"}`);
+  console.log(`   HIFENIZAÇÃO no WebView2: ${partidas ? `sim, ${partidas} palavras partidas no fim de linha` : "não nesta máquina (sem o dicionário, o justificado fica sem hífen)"}`);
   await foto("8-livro-folgado-justificado-papel");
   const escolhido = () => pagina(`(() => { const h = document.documentElement; const e = document.querySelector(".folha .texto > p"); const s = getComputedStyle(e); return JSON.stringify({ letra: h.getAttribute("data-letra"), espaco: h.getAttribute("data-espaco"), alinhar: h.getAttribute("data-alinhar"), fundo: h.getAttribute("data-fundo"), familia: s.fontFamily.split(",")[0].replaceAll('"', ""), alinhamento: s.textAlign, chao: getComputedStyle(document.querySelector("main.folha")).backgroundColor }); })()`);
   const antesDeFechar = await escolhido();
