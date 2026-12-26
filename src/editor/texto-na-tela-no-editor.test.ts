@@ -17,7 +17,7 @@ describe("no justificado, um sobrenome não se parte", () => {
     const antes = dom.textContent;
     semPartirAsPalavrasComHifen(dom);
     expect(dom.textContent).toBe(antes);
-    expect([...dom.querySelectorAll(".sem-partir")].map((e) => e.textContent)).toEqual(["Saint-Exupéry;", "Lévi-Strauss"]);
+    expect(Array.from(dom.querySelectorAll(".sem-partir")).map((e) => e.textContent)).toEqual(["Saint-Exupéry;", "Lévi-Strauss"]);
   });
 });
 
