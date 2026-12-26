@@ -21,7 +21,7 @@
         "visible": false,
         "decorations": false,
         "dragDropEnabled": false,
-        "zoomHotkeysEnabled": false
+        "zoomHotkeysEnabled": true
       }
     ],
     "security": {
