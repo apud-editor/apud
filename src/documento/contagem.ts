@@ -18,7 +18,7 @@
 // A numeração dos títulos é automática e não é texto escrito, então não conta. A Abertura (capa, sumário, listas)
 // não conta; os textos que saíram dela e ficam guardados também não.
 
-import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, textoSimples, textosDosBlocos, type Abertura, type Bloco, type Citacao, type Resumo, type Trecho } from "./modelo";
+import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, textoSimples, textosDosBlocos, type Abertura, type Bloco, type Citacao, type ReferenciaCruzada, type Resumo, type Trecho } from "./modelo";
 import { ehCapitulo, tituloDoComeco } from "./titulo-do-comeco";
 import { letrasDasPartes, parteDeCadaBloco } from "./partes";
 
@@ -59,8 +59,8 @@ export interface EntradaDaContagem {
   titulo: string;
   /** O texto de cada citação do trabalho, na norma. */
   citacao: (c: Citacao) => TextoDaCitacao;
-  /** O texto da referência cruzada ("Tabela 2") pelo código do alvo. */
-  referenciaCruzada: (alvo: string) => string;
+  /** O texto da referência cruzada ("Tabela 2", "seção 2.1"). */
+  referenciaCruzada: (r: ReferenciaCruzada) => string;
   /** O rótulo de um resumo ("Resumo", "Abstract"). */
   rotuloDoResumo: (r: Resumo) => string;
   /** O texto de cada referência da lista (as consultadas também); null: o texto não tem bloco de lista. */
@@ -117,7 +117,7 @@ function lerTrechos(trechos: Trecho[], e: EntradaDaContagem): { corpo: string; n
   const notas: string[] = [];
   const umTrecho = (t: Trecho): string => {
     if (ehTexto(t)) return t.texto;
-    if (ehReferenciaCruzada(t)) return e.referenciaCruzada(t.referenciaCruzada.alvo);
+    if (ehReferenciaCruzada(t)) return e.referenciaCruzada(t.referenciaCruzada);
     if (ehCitacao(t)) {
       const c = e.citacao(t.citacao);
       if (c.nota) notas.push(c.nota);

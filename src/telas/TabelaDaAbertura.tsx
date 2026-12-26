@@ -9,8 +9,8 @@ import { Botao } from "../pecas/Botao";
  * duas, como o glossário do texto é a mesma para qualquer termo: uma linha por
  * item, "+" no fim para pôr mais, "Tirar" para apagar a linha.
  *
- * Cada célula é um campo de uma linha só. As que aceitam negrito, itálico, sublinhado
- * e sobrescrito (Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+.) só viram campo de verdade quando a
+ * Cada célula é um campo de uma linha só. As que aceitam negrito, itálico, sublinhado, sobrescrito
+ * e subscrito (Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+., Ctrl+Shift+.) só viram campo de verdade quando a
  * pessoa chega nelas: antes disso são o texto, parado, para uma lista de
  * cinquenta siglas não abrir cem campos de uma vez.
  *
@@ -21,7 +21,7 @@ import { Botao } from "../pecas/Botao";
 export interface Coluna {
   chave: string;
   rotulo: string;
-  /** Texto simples (o número da folha, da linha); falso: texto com negrito, itálico, sublinhado e sobrescrito. */
+  /** Texto simples (o número da folha, da linha); falso: texto com negrito, itálico, sublinhado, sobrescrito e subscrito. */
   simples: boolean;
   /** Um exemplo, escrito em cinza no campo vazio. */
   dica?: string;
@@ -188,6 +188,7 @@ export function TrechosParados({ trechos }: { trechos: TrechoDeTexto[] }) {
         if (t.marcas?.includes("negrito")) no = <strong>{no}</strong>;
         if (t.marcas?.includes("italico")) no = <em>{no}</em>;
         if (t.marcas?.includes("sobrescrito")) no = <sup>{no}</sup>;
+        if (t.marcas?.includes("subscrito")) no = <sub>{no}</sub>;
         if (t.marcas?.includes("sublinhado")) no = <u>{no}</u>;
         return <Fragment key={i}>{no}</Fragment>;
       })}

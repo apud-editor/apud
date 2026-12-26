@@ -4,7 +4,7 @@
 
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { NO_DA_NOTA, blocosDoEditor, editorDosBlocos, normalizar } from "../documento/tiptap";
-import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type Excecoes, type NotaDeRodape, type TrechoDaNota } from "../documento/modelo";
+import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type Excecoes, type NotaDeRodape, type ReferenciaCruzada, type TrechoDaNota } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { chamadaColaNaPalavra, textoDoPedacoNoAviso } from "../citacoes/sobrescrito";
 import { pedacosDaNota } from "../citacoes/notas";
@@ -119,7 +119,7 @@ export function notaSelecionada(state: EditorState): { pos: number; nota: NotaDe
 // ---------------------------------------------------------------------------
 // O campo de texto da janela é um editorzinho de um parágrafo só. Estas duas
 // funções levam a nota para ele e de volta, com a mesma conversão do editor
-// grande (negrito, itálico, sublinhado e sobrescrito e, desde a 14c, as citações e as
+// grande (negrito, itálico, sublinhado, sobrescrito e subscrito e, desde a 14c, as citações e as
 // referências cruzadas).
 
 export function notaParaCampo(nota: NotaDeRodape | null) {
@@ -163,7 +163,7 @@ export function oQueFazOEsc(escrita: NotaDeRodape | null, original: NotaDeRodape
 export function textoDaNota(
   nota: NotaDeRodape | null,
   montadas: readonly CitacaoMontada[] = [],
-  referencia: (alvo: string) => string = () => "",
+  referencia: (r: ReferenciaCruzada) => string = () => "",
   descrever: (c: Citacao) => string = () => "[citação]",
 ): string {
   if (!nota) return "";
@@ -180,7 +180,7 @@ export function textoDaNota(
         // No sistema de notas (14d), a citação de dentro da nota sai na forma da nota, no lugar.
         if (m.nota && m.nota.numero === undefined) texto += pedacosDaNota(m.nota).map(textoDoPedacoNoAviso).join("");
       }
-    } else if (ehReferenciaCruzada(t)) texto += referencia(t.referenciaCruzada.alvo);
+    } else if (ehReferenciaCruzada(t)) texto += referencia(t.referenciaCruzada);
     else texto += t.texto;
   }
   return texto;
@@ -194,7 +194,7 @@ export type PedacoDaNotaNaBusca = { texto: string; trecho: number } | { texto: s
 export function pedacosDaNotaNaBusca(
   nota: NotaDeRodape | null,
   montadas: readonly CitacaoMontada[] = [],
-  referencia: (alvo: string) => string = () => "",
+  referencia: (r: ReferenciaCruzada) => string = () => "",
   descrever: (c: Citacao) => string = () => "[citação]",
 ): PedacoDaNotaNaBusca[] {
   if (!nota) return [];
@@ -207,15 +207,15 @@ export function pedacosDaNotaNaBusca(
       if (m.nota && m.nota.numero === undefined) texto += pedacosDaNota(m.nota).map(textoDoPedacoNoAviso).join("");
       return { texto, trecho: null, peca: "citacao" };
     }
-    if (ehReferenciaCruzada(t)) return { texto: referencia(t.referenciaCruzada.alvo), trecho: null, peca: "referencia" };
+    if (ehReferenciaCruzada(t)) return { texto: referencia(t.referenciaCruzada), trecho: null, peca: "referencia" };
     return { texto: t.texto, trecho: i };
   });
 }
 
 /** A nota tem uma citação ou referência cruzada com aviso (14c): "grave" quando uma obra ou ilustração foi apagada. */
-export function avisoDaNota(nota: NotaDeRodape | null, montadas: readonly CitacaoMontada[], apagada: (alvo: string) => boolean): "grave" | "aviso" | null {
+export function avisoDaNota(nota: NotaDeRodape | null, montadas: readonly CitacaoMontada[], apagada: (r: ReferenciaCruzada) => boolean): "grave" | "aviso" | null {
   if (!nota) return null;
   const avisos = montadas.flatMap((m) => m.avisos);
-  if (avisos.some((a) => a.tipo === "referencia-apagada") || nota.trechos.some((t) => ehReferenciaCruzada(t) && apagada(t.referenciaCruzada.alvo))) return "grave";
+  if (avisos.some((a) => a.tipo === "referencia-apagada") || nota.trechos.some((t) => ehReferenciaCruzada(t) && apagada(t.referenciaCruzada))) return "grave";
   return avisos.length ? "aviso" : null;
 }

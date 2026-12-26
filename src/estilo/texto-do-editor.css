@@ -365,7 +365,7 @@ body.arrastando-bloco * {
   margin: var(--esp-4) 0 0;
   padding-left: var(--esp-24);
 }
-.texto sup {
+.texto :is(sup, sub) {
   font-size: 0.72em;
 }
 /* Texto de ajuda nos blocos vazios. */

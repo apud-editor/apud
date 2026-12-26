@@ -8,7 +8,7 @@
 // O que vem (a estrutura; a aparência é do modelo):
 // - os títulos pelos estilos: Título 1 a 5 (o Word guarda o nome em inglês, "heading 1", em qualquer
 //   idioma), os estilos da pessoa baseados neles e os que têm o "nível de estrutura" do Word;
-// - o itálico, o negrito, o sublinhado (menos o de um link) e o sobrescrito (direto no texto ou por um estilo de caractere, como o "Forte");
+// - o itálico, o negrito, o sublinhado (menos o de um link), o sobrescrito e o subscrito (direto no texto ou por um estilo de caractere, como o "Forte");
 // - as listas numeradas e com marcadores, uma dentro da outra (numbering.xml);
 // - as citações longas pelo estilo ("Citação", "Quote", "Citação longa", "Block Text");
 // - as notas de rodapé e as de fim, no lugar delas;

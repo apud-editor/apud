@@ -112,6 +112,9 @@ export function tipoDoBloco(no: NoPM): TipoDoTransformar | null {
   }
 }
 
+/** O título que muda de nível continua com o código dele: as referências que o apontam não se perdem (R23). */
+const codigoDaSecao = (no: NoPM) => (no.type.name === "heading" && no.attrs.id ? { id: no.attrs.id as string } : null);
+
 const comoExcecoes = (no: NoPM) => (no.attrs.excecoes as Excecoes | null) ?? undefined;
 
 /** Troca o tipo de uma lista e o dos subitens (que seguem a de fora), com o "só esta" sem o marcador. */
@@ -229,7 +232,7 @@ export function transformar(state: EditorState, para: TipoDoTransformar, base?: 
       const nivel = para === "texto" ? null : Number(para.slice(6));
       for (const l of linhas) {
         const ex = doBloco(l.bloco);
-        const no = nivel === null ? novoParagrafo(l.conteudo, ex) : schema.nodes.heading.create({ level: nivel, ...(g.nos[l.bloco].attrs.doTrabalho ? { doTrabalho: true } : {}), ...(ex ? { excecoes: ex } : {}) }, l.conteudo);
+        const no = nivel === null ? novoParagrafo(l.conteudo, ex) : schema.nodes.heading.create({ level: nivel, ...(g.nos[l.bloco].attrs.doTrabalho ? { doTrabalho: true } : {}), ...codigoDaSecao(g.nos[l.bloco]), ...(ex ? { excecoes: ex } : {}) }, l.conteudo);
         inicios.push(desloc + 1);
         desloc += no.nodeSize;
         novos.push(no);

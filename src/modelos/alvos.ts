@@ -1,0 +1,172 @@
+// O que a referência cruzada escreve (R23): "Tabela 2", "seção 2.1", "“Método”", "Apêndice A".
+//
+// Uma conta só, para a tela, a lista do "#", o PDF, o Word, o Markdown, o Localizar e a contagem de palavras. Ela junta
+// as contas que já existiam: o número da figura e da tabela (ilustracoes.ts), o do título (titulos.ts), a letra do
+// apêndice (documento/partes.ts).
+//
+// - O título com número, do Apud ou escrito à mão pela pessoa: "seção 2.1", sem o ponto que o modelo põe no fim.
+// - O título sem número: o texto dele entre aspas curvas. Só o texto: uma nota, uma citação ou outra referência dentro
+//   do título não vem junto (a nota sairia duas vezes, e duas referências que se apontam não acabariam nunca).
+// - O apêndice e o anexo: o rótulo do modelo e a letra, como no texto, mas nunca todo em maiúsculas.
+// - "Só o número" (`soNumero`): o número ou a letra, quando o alvo tem; sem número, o texto de sempre.
+
+import { ehReferenciaCruzada, textosDosBlocos, textoSimples, trechosNaOrdemDeLeitura, type Bloco, type Documento, type Figura, type ParteDepoisDoTexto, type ReferenciaCruzada, type Tabela, type TipoDeTrabalho, type Titulo } from "../documento/modelo";
+import { textoDe } from "../documento/lista";
+import { letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
+import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco";
+import { nomeEntreAspas } from "../percurso/aspas";
+import { valorEfetivo } from "./herdar";
+import { numerarIlustracoes, REFERENCIA_SEM_ALVO } from "./ilustracoes";
+import { formaDosTitulos, numeroEscritoNoTitulo } from "./titulos";
+import type { ModeloResolvido } from "./tipos";
+
+/** Os blocos que uma referência cruzada pode apontar. */
+export type BlocoApontado = Figura | Tabela | Titulo | ParteDepoisDoTexto;
+
+export interface Alvo {
+  bloco: BlocoApontado;
+  /** A posição do bloco no texto. */
+  indice: number;
+  /** "Tabela 2", "seção 2.1", "“Método”", "Apêndice A". */
+  texto: string;
+  /** O número (ou a letra) sozinho; ausente quando o alvo não tem. */
+  numero?: string;
+  /** O número é posto pelo Apud: no Word, um campo que se atualiza. */
+  numeroDoApud?: true;
+  /** O título escrito no alvo, sem o número: só o texto. */
+  titulo: string;
+  /** O título do trabalho no começo do texto (R14h): não é uma seção, e a lista do "#" não o oferece. */
+  doComeco?: true;
+}
+
+/** O que a conta precisa saber do trabalho, além do texto e do modelo. */
+export interface TrabalhoDosAlvos {
+  tipo: TipoDeTrabalho;
+  /** O título do trabalho, por extenso (`tituloPorExtenso`): o bloco dele no começo do texto não é uma seção. */
+  titulo: string;
+}
+
+/** A palavra "seção" no meio de uma frase, em cada idioma do Apud. */
+const SECAO: Record<string, string> = { "pt-BR": "seção", en: "Section", es: "sección", fr: "section", it: "sezione", de: "Abschnitt" };
+
+/** O começo do código dos títulos, dos apêndices e dos anexos: por ele, a referência sabe dizer o que foi apagado. */
+export const CODIGO_DA_SECAO = "sec-";
+const SECAO_APAGADA = "[seção apagada]";
+
+const simNao = (modelo: ModeloResolvido, elemento: string, propriedade: string) => {
+  const v = valorEfetivo(modelo, elemento, propriedade)?.valor;
+  return v?.tipo === "simnao" && v.valor;
+};
+
+/** "APÊNDICE", no meio de uma frase, é "Apêndice"; um rótulo que não é todo em maiúsculas fica como está. */
+const semGritar = (s: string) => (s === s.toLocaleUpperCase() ? s.charAt(0) + s.slice(1).toLocaleLowerCase() : s);
+
+const soOTexto = (b: Titulo | ParteDepoisDoTexto | Figura | Tabela) =>
+  textoSimples("trechos" in b ? b.trechos : b.titulo)
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** O texto do título entre aspas: as que já estavam nele, retas ou curvas, viram as de dentro. */
+const entreAspas = (titulo: string) => nomeEntreAspas(titulo.replace(/[“”]/g, '"'));
+
+/** Se o título sai no trabalho: um texto, uma citação ou uma nota. O vazio não sai, não conta e não é alvo. */
+const temAlgo = (b: Titulo) => b.trechos.some((t) => !("texto" in t) || t.texto.trim());
+
+/** Cada bloco que uma referência pode apontar, na ordem do texto, com o que ela escreve. */
+export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, trabalho: TrabalhoDosAlvos): Alvo[] {
+  const alvos: Alvo[] = numerarIlustracoes(blocos, modelo).map((n) => ({
+    bloco: n.bloco,
+    indice: n.indice,
+    texto: `${n.rotulo} ${n.numeroEscrito}`,
+    numero: n.numeroEscrito,
+    numeroDoApud: true,
+    titulo: soOTexto(n.bloco),
+  }));
+
+  const partes = parteDeCadaBloco(blocos);
+  const titulos = blocos.flatMap((bloco, indice) => (bloco.tipo === "titulo" && temAlgo(bloco) ? [{ bloco, indice }] : []));
+  const formas = formaDosTitulos(
+    modelo,
+    titulos.map(({ bloco, indice }) => ({ nivel: bloco.nivel, excecoes: bloco.excecoes, numaParte: !!partes[indice] })),
+    trabalho.tipo,
+  );
+  const doComeco = tituloDoComeco(blocos, trabalho.titulo);
+  const secao = SECAO[modelo.traducao?.idioma.codigo ?? "pt-BR"] ?? SECAO["pt-BR"];
+  titulos.forEach(({ bloco, indice }, i) => {
+    const inteiro = soOTexto(bloco);
+    // O título do trabalho não é uma seção: o "10" de "10 anos de estágio" é do título, e não um número.
+    const escrito = bloco === doComeco ? undefined : numeroEscritoNoTitulo(inteiro);
+    const doApud = formas[i].numero;
+    const numero = (doApud ?? escrito?.numero)?.replace(/\.$/, "");
+    const titulo = escrito?.resto ?? inteiro;
+    if (!numero && !titulo) return;
+    alvos.push({
+      bloco,
+      indice,
+      texto: numero ? `${secao} ${numero}` : entreAspas(titulo),
+      ...(numero ? { numero } : {}),
+      ...(doApud ? { numeroDoApud: true as const } : {}),
+      titulo,
+      ...(bloco === doComeco ? { doComeco: true as const } : {}),
+    });
+  });
+
+  for (const [bloco, { letra, quantas }] of letrasDasPartes(blocos)) {
+    if (bloco.tipo !== "apendice" && bloco.tipo !== "anexo") continue;
+    const elemento = `depois.${bloco.tipo}`;
+    const rotulo = semGritar(valorEfetivo(modelo, elemento, "rótulo")?.texto ?? (bloco.tipo === "anexo" ? "Anexo" : "Apêndice"));
+    const comLetra = quantas > 1 || simNao(modelo, elemento, "letra quando há um só");
+    alvos.push({
+      bloco,
+      indice: blocos.indexOf(bloco),
+      texto: comLetra ? `${rotulo} ${letra}` : rotulo,
+      ...(comLetra ? { numero: letra } : {}),
+      titulo: soOTexto(bloco),
+    });
+  }
+  return alvos.sort((a, b) => a.indice - b.indice);
+}
+
+/** Os alvos que alguém pode apontar pelo código, para a referência achar o dela. */
+export function alvosPeloId(alvos: readonly Alvo[]): Map<string, Alvo> {
+  const saida = new Map<string, Alvo>();
+  for (const a of alvos) if (a.bloco.id && !saida.has(a.bloco.id)) saida.set(a.bloco.id, a);
+  return saida;
+}
+
+/** O que a referência escreve quando o alvo não está mais no trabalho. */
+export const semOAlvo = (id: string): string => (id.startsWith(CODIGO_DA_SECAO) ? SECAO_APAGADA : REFERENCIA_SEM_ALVO);
+
+/** O texto de uma referência cruzada. */
+export function textoDaReferenciaCruzada(alvos: ReadonlyMap<string, Pick<Alvo, "texto" | "numero">>, r: ReferenciaCruzada): string {
+  const alvo = alvos.get(r.alvo);
+  if (!alvo) return semOAlvo(r.alvo);
+  return (r.soNumero && alvo.numero) || alvo.texto;
+}
+
+/** O que o texto tem para apontar e o que ele aponta: a conta das três saídas (PDF, Word e Markdown). */
+export interface AlvosDoTrabalho {
+  /** O texto de uma referência e o alvo dela (sem ele, o alvo foi apagado). */
+  daReferencia(r: ReferenciaCruzada): { texto: string; alvo?: Alvo };
+  /** Os títulos, apêndices e anexos que alguém aponta, também de dentro de uma nota, com a posição de cada um (a partir de 1). */
+  secoesApontadas: Map<BlocoApontado, number>;
+  /** As figuras e tabelas de que alguém quer "só o número". */
+  soPeloNumero: Set<BlocoApontado>;
+  /** Se há alguma referência cruzada no texto. */
+  temReferencias: boolean;
+}
+
+export function alvosDoTrabalho(doc: Documento, modelo: ModeloResolvido): AlvosDoTrabalho {
+  const blocos = textoDe(doc);
+  const referencias = textosDosBlocos(blocos).flatMap((ts) => trechosNaOrdemDeLeitura(ts).flatMap(({ trecho }) => (ehReferenciaCruzada(trecho) ? [trecho.referenciaCruzada] : [])));
+  const alvos = alvosDasReferencias(blocos, modelo, { tipo: doc.dados.tipo, titulo: tituloPorExtenso(doc.dados) });
+  const pelosIds = alvosPeloId(alvos);
+  const ehIlustracao = (b: BlocoApontado) => b.tipo === "figura" || b.tipo === "tabela";
+  const apontados = new Set(referencias.flatMap((r) => pelosIds.get(r.alvo)?.bloco ?? []));
+  return {
+    daReferencia: (r) => ({ texto: textoDaReferenciaCruzada(pelosIds, r), alvo: pelosIds.get(r.alvo) }),
+    secoesApontadas: new Map(alvos.filter((a) => apontados.has(a.bloco) && !ehIlustracao(a.bloco)).map((a, i) => [a.bloco, i + 1])),
+    soPeloNumero: new Set(referencias.flatMap((r) => (r.soNumero ? (pelosIds.get(r.alvo)?.bloco ?? []) : [])).filter(ehIlustracao)),
+    temReferencias: referencias.length > 0,
+  };
+}

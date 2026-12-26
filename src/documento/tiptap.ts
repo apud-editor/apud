@@ -123,12 +123,14 @@ const MARCA_DO_EDITOR: Record<Marca, string> = {
   italico: "italic",
   sublinhado: "underline",
   sobrescrito: "superscript",
+  subscrito: "subscript",
 };
 const MARCA_DO_APUD: Record<string, Marca> = {
   bold: "negrito",
   italic: "italico",
   underline: "sublinhado",
   superscript: "sobrescrito",
+  subscript: "subscrito",
 };
 
 // ---------------------------------------------------------------------------
@@ -148,7 +150,7 @@ export function blocosDoNo(no: JSONContent): Bloco[] {
     case "paragraph":
       return [{ tipo: "paragrafo", trechos: trechosDe(no), ...excecoesDe(no) }];
     case "heading":
-      return [{ tipo: "titulo", nivel: nivelValido(no.attrs?.level), ...(no.attrs?.doTrabalho ? { doTrabalho: true as const } : {}), trechos: trechosDe(no), ...excecoesDe(no) }];
+      return [{ tipo: "titulo", nivel: nivelValido(no.attrs?.level), ...idDe(no), ...(no.attrs?.doTrabalho ? { doTrabalho: true as const } : {}), trechos: trechosDe(no), ...excecoesDe(no) }];
     case "quebraDePagina":
       return [{ tipo: "quebra" }];
     case NO_DA_PAGINA_EM_BRANCO:
@@ -174,7 +176,7 @@ export function blocosDoNo(no: JSONContent): Bloco[] {
       ];
     }
     case NO_DA_PARTE:
-      return [{ tipo: no.attrs?.tipo === "anexo" ? "anexo" : "apendice", trechos: trechosDe(no), ...excecoesDe(no) }];
+      return [{ tipo: no.attrs?.tipo === "anexo" ? "anexo" : "apendice", ...idDe(no), trechos: trechosDe(no), ...excecoesDe(no) }];
     case NO_DO_GLOSSARIO:
       return [{ tipo: "glossario", termos: termosDe(no), ...excecoesDe(no) }];
     case NO_DO_INDICE: {
@@ -462,7 +464,7 @@ function trechosDe(no: JSONContent): Trecho[] {
     } else if (n.type === NO_DA_NOTA && n.attrs?.dados) {
       trechos.push({ nota: notaDoNo(n.attrs.dados as NotaDeRodape) });
     } else if (n.type === NO_DA_REFERENCIA_CRUZADA && typeof n.attrs?.alvo === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(n.attrs.alvo)) {
-      trechos.push({ referenciaCruzada: { alvo: n.attrs.alvo } });
+      trechos.push({ referenciaCruzada: { alvo: n.attrs.alvo, ...(n.attrs.soNumero ? { soNumero: true as const } : {}) } });
     }
     n.content?.forEach(visitar);
   };
@@ -501,7 +503,7 @@ function noDoBloco(b: Bloco): JSONContent {
     case "paragrafo":
       return comTexto(b.excecoes ? { type: "paragraph", attrs: { excecoes: { ...b.excecoes } } } : { type: "paragraph" }, b.trechos);
     case "titulo":
-      return comTexto({ type: "heading", attrs: { level: b.nivel, ...(b.doTrabalho ? { doTrabalho: true } : {}), ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
+      return comTexto({ type: "heading", attrs: { level: b.nivel, ...(b.id ? { id: b.id } : {}), ...(b.doTrabalho ? { doTrabalho: true } : {}), ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
     case "quebra":
       return { type: "quebraDePagina" };
     case "paginaEmBranco":
@@ -523,7 +525,7 @@ function noDoBloco(b: Bloco): JSONContent {
       return { type: NO_DA_REFERENCIA_DA_OBRA, attrs: { obra: b.obra, naLista: !!b.naLista, aMao: b.aMao ? structuredClone(b.aMao) : null } };
     case "apendice":
     case "anexo":
-      return comTexto({ type: NO_DA_PARTE, attrs: { tipo: b.tipo, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
+      return comTexto({ type: NO_DA_PARTE, attrs: { tipo: b.tipo, ...(b.id ? { id: b.id } : {}), ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
     case "glossario": {
       // Sem termos, um em branco, para o editor ter onde escrever.
       const termos = b.termos.length ? b.termos : [{ termo: [], definicao: [] }];
@@ -623,7 +625,7 @@ function comTexto(no: JSONContent, trechos: Trecho[]): JSONContent {
     } else if (ehNota(t)) {
       content.push({ type: NO_DA_NOTA, attrs: { dados: structuredClone(t.nota) } });
     } else if (ehReferenciaCruzada(t)) {
-      content.push({ type: NO_DA_REFERENCIA_CRUZADA, attrs: { alvo: t.referenciaCruzada.alvo } });
+      content.push({ type: NO_DA_REFERENCIA_CRUZADA, attrs: { ...t.referenciaCruzada } });
     } else if (t.texto) {
       const marks = [
         ...(t.marcas ?? []).map((m) => ({ type: MARCA_DO_EDITOR[m] })),

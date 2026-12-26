@@ -21,6 +21,7 @@ import { BulletList, OrderedList } from "@tiptap/extension-list";
 import { Paragraph } from "@tiptap/extension-paragraph";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { COMECO_DA_LINHA, tipoDaDigitacao, tipoDoAtalho } from "./atalhos-do-tipo";
+import { idNaCopia } from "./copia-do-apud";
 import { transformar } from "./transformar";
 
 /** O Parágrafo, os Títulos e as duas listas do TipTap, sem os atalhos de fábrica (e sem o "# " do título). */
@@ -38,6 +39,9 @@ export const TituloDoApud = Heading.extend({
         parseHTML: (el: HTMLElement) => el.hasAttribute("data-do-trabalho"),
         renderHTML: (attrs: Record<string, unknown>) => (attrs.doTrabalho ? { "data-do-trabalho": "" } : {}),
       },
+      // O código que a referência cruzada aponta (R23). O título dividido fica com ele nas duas partes, e
+      // `identificadoresUnicos` (partes.ts) escolhe qual das duas é a de sempre.
+      id: idNaCopia,
     };
   },
 });

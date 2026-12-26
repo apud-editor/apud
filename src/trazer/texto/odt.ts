@@ -9,7 +9,7 @@
 // - os títulos: o `<text:h>` com o nível, os estilos "Heading 1" a "Heading 5" (o LibreOffice guarda o nome em
 //   inglês, "Heading_20_1", em qualquer idioma; o Word e outros guardam os deles, que também valem), os estilos da
 //   pessoa baseados neles e os que têm o "nível de estrutura" (`default-outline-level`);
-// - o itálico, o negrito, o sublinhado (menos o de um link) e o sobrescrito (direto no texto ou por um estilo de caractere, como o "Strong Emphasis");
+// - o itálico, o negrito, o sublinhado (menos o de um link), o sobrescrito e o subscrito (direto no texto ou por um estilo de caractere, como o "Strong Emphasis");
 // - as listas numeradas e com marcadores, uma dentro da outra (o tipo vem do estilo de lista);
 // - as citações longas pelo estilo ("Quotations", "Quote", "Citação");
 // - as notas de rodapé e as de fim, no lugar delas;

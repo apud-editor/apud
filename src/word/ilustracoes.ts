@@ -53,7 +53,7 @@ import {
   type ITableCellBorders,
   type ParagraphChild,
 } from "docx";
-import { ehCitacao, ehTexto, type Figura, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
+import { ehCitacao, ehTexto, type Bloco, type Figura, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
 import type { FormaResolvida } from "../forma";
 import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
@@ -61,7 +61,7 @@ import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
 import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
 import { larguraPadrao } from "../conversor/elementos";
 import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
-import { corrido, marcadorDaIlustracao, type Escrita } from "./corrido";
+import { corrido, marcadorDaIlustracao, marcadorDoNumero, type Escrita } from "./corrido";
 import { espacoEmTwips, ESTILOS } from "./estilos";
 import { imagemNoWord } from "./imagens";
 import { larguraDoTexto } from "./largura-do-texto";
@@ -91,6 +91,8 @@ export interface ContextoDasIlustracoes {
   numeros: Map<Figura | Tabela, NumeroDaIlustracao>;
   /** A posição de cada uma na ordem do texto, a partir de 1 (o marcador da referência cruzada). */
   ordem: Map<Figura | Tabela, number>;
+  /** As que alguém aponta com "só o número" (R23): o número ganha um marcador só dele. */
+  soPeloNumero: ReadonlySet<Bloco>;
   /** Na numeração por capítulo, de onde vem o número do capítulo de cada uma (sem ela, vazio). */
   capitulos: Map<Figura | Tabela, CapituloDaIlustracao>;
 }
@@ -141,7 +143,7 @@ function numeroDaLegenda(b: Figura | Tabela, c: ContextoDasIlustracoes): Paragra
   const n = c.numeros.get(b)!;
   const seq = sequenciaDoRotulo(n.rotulo);
   const capitulo = c.capitulos.get(b);
-  const filhos: ParagraphChild[] = [new TextRun(`${n.rotulo} `)];
+  const filhos: ParagraphChild[] = [];
   if (!capitulo) {
     filhos.push(new SimpleField(`SEQ ${seq} \\* ARABIC`, String(n.numero)));
   } else {
@@ -149,7 +151,9 @@ function numeroDaLegenda(b: Figura | Tabela, c: ContextoDasIlustracoes): Paragra
     filhos.push(capitulo === "campo" ? new SimpleField("STYLEREF 1 \\s", prefixo) : new TextRun(prefixo), new TextRun("."));
     filhos.push(new SimpleField(capitulo === "campo" ? `SEQ ${seq} \\* ARABIC \\s 1` : `SEQ ${seq} \\* ARABIC \\r ${n.numero}`, String(n.numero)));
   }
-  return new Bookmark({ id: marcadorDaIlustracao(c.ordem.get(b)!), children: filhos });
+  const k = c.ordem.get(b)!;
+  const numero = c.soPeloNumero.has(b) ? [new Bookmark({ id: marcadorDoNumero(k), children: filhos })] : filhos;
+  return new Bookmark({ id: marcadorDaIlustracao(k), children: [new TextRun(`${n.rotulo} `), ...numero] });
 }
 
 /** Os recuos que deixam um parágrafo na largura da ilustração (ABNT): a sobra dos dois lados (no meio) ou à direita. */

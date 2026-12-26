@@ -1,7 +1,8 @@
-// A referência cruzada pela tela (etapa 3g-2): escolher a figura ou a tabela a
-// que o texto aponta ("ver Tabela 2"), numa lista embaixo do cursor, como a do "@".
+// A referência cruzada pela tela (etapa 3g-2): escolher a figura, a tabela, a
+// seção (R23), o apêndice ou o anexo a que o texto aponta ("ver Tabela 2", "ver
+// seção 2.1"), numa lista embaixo do cursor, como a do "@".
 //
-// Três jeitos de abrir a lista (a mesma, com as figuras e tabelas do texto):
+// Três jeitos de abrir a lista (a mesma, com o que o texto tem):
 //   - Inserir › Referência cruzada… (menu do cabeçalho);
 //   - a barra "/" (bloco "Referência cruzada");
 //   - o sinal "#" no texto (como o "@" das citações).
@@ -21,43 +22,50 @@ import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { NO_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA, NO_DO_TITULO_DA_ILUSTRACAO } from "../documento/tiptap";
-import { numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
-import type { ModeloResolvido } from "../modelos/tipos";
+import { NO_DA_FIGURA, NO_DA_PARTE, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA } from "../documento/tiptap";
+import type { ReferenciaCruzada } from "../documento/modelo";
+import { alvosDoEditor, referenciaDoNo } from "./alvos-no-editor";
 import { simplificar } from "./blocos";
-import { ilustracoesDoEditor, novoIdDeIlustracao } from "./partes";
+import { novoIdDeIlustracao, novoIdDeSecao } from "./partes";
 import type { Posicao } from "./posicao";
 import type { TitulosDoTrabalho } from "./titulos";
 
-/** Uma figura ou tabela do texto, que a referência pode apontar. */
+/** Uma figura, tabela, seção, apêndice ou anexo do texto, que a referência pode apontar. */
 export interface AlvoDaReferencia {
   /** A posição do bloco no documento. */
   pos: number;
-  tipo: "figura" | "tabela";
-  /** O identificador; null nas figuras antigas (ganham um quando alguém aponta para elas). */
+  tipo: "figura" | "tabela" | "titulo" | "apendice" | "anexo";
+  /** O identificador; null no que ninguém apontou ainda (ganha um quando alguém aponta). */
   id: string | null;
-  /** "Figura 1", "Tabela 2": o que a referência escreve (a mesma conta do PDF). */
+  /** "Figura 1", "seção 2.1": o que a referência escreve (a mesma conta do PDF, modelos/alvos.ts). */
   texto: string;
+  /** O número, ou a letra, sozinho; sem ele quando o alvo não tem. */
+  numero?: string;
   /** O título escrito (só o texto). Vazio quando ainda não tem. */
   titulo: string;
+  /** O nível de um título, para o recuo dele na lista. */
+  nivel?: number;
 }
 
-/** As figuras e tabelas do texto, na ordem, com o número de cada uma. */
-export function alvosDaReferencia(doc: NoPM, modelo: ModeloResolvido | null): AlvoDaReferencia[] {
-  if (!modelo) return [];
-  const nos: Array<{ no: NoPM; pos: number }> = [];
-  doc.forEach((no, pos) => {
-    if (no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA) nos.push({ no, pos });
-  });
-  // A mesma lista de blocos que a numeração lê, na mesma ordem dos nós.
-  const numeros = numerarIlustracoes(ilustracoesDoEditor(doc), modelo);
-  return nos.map(({ no, pos }, i) => {
-    let titulo = "";
-    no.forEach((filho) => {
-      if (filho.type.name === NO_DO_TITULO_DA_ILUSTRACAO) titulo = filho.textContent.trim();
-    });
-    return { pos, tipo: no.type.name === NO_DA_TABELA ? "tabela" : "figura", id: typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null, texto: textoDaReferencia(numeros[i]), titulo };
-  });
+/** A ordem dos grupos da lista: as figuras primeiro, como sempre foi; depois as seções, os apêndices e os anexos. */
+const GRUPO: Record<AlvoDaReferencia["tipo"], number> = { figura: 0, tabela: 0, titulo: 1, apendice: 2, anexo: 2 };
+export const NOMES_DOS_GRUPOS = ["Figuras e tabelas", "Seções", "Apêndices e anexos"] as const;
+export const grupoDoAlvo = (alvo: AlvoDaReferencia): (typeof NOMES_DOS_GRUPOS)[number] => NOMES_DOS_GRUPOS[GRUPO[alvo.tipo]];
+
+/** O que o texto tem para apontar, por grupo e, em cada grupo, na ordem do texto. */
+export function alvosDaReferencia(doc: NoPM, titulos: TitulosDoTrabalho): AlvoDaReferencia[] {
+  return alvosDoEditor(doc, titulos)
+    .filter((a) => !a.doComeco && (a.bloco.tipo !== "titulo" || a.titulo))
+    .map(({ pos, no, bloco, texto, numero, titulo }) => ({
+      pos,
+      tipo: bloco.tipo,
+      id: typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null,
+      texto,
+      ...(numero ? { numero } : {}),
+      titulo,
+      ...(bloco.tipo === "titulo" ? { nivel: bloco.nivel } : {}),
+    }))
+    .sort((a, b) => GRUPO[a.tipo] - GRUPO[b.tipo]);
 }
 
 /** Os alvos que combinam com o que foi digitado (o número, o nome ou o título). Sem busca, todos. */
@@ -82,7 +90,7 @@ export function inserirReferenciaCruzada(estado: EditorState, de: number, ate: n
   return tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
 }
 
-/** Troca o alvo da referência que está em `pos` (o alvo sem identificador ganha um, na mesma mudança). */
+/** Troca o alvo da referência que está em `pos` (o alvo sem identificador ganha um, na mesma mudança). "Só o número" continua como estava. */
 export function trocarReferenciaCruzada(estado: EditorState, pos: number, alvo: AlvoDaReferencia, deFora = false): Transaction | null {
   const no = estado.doc.nodeAt(pos);
   if (no?.type.name !== NO_DA_REFERENCIA_CRUZADA) return null;
@@ -91,6 +99,13 @@ export function trocarReferenciaCruzada(estado: EditorState, pos: number, alvo: 
   if (deFora ? id.novo : !comIdentificador(estado, tr, alvo, id)) return null;
   tr.setNodeMarkup(pos, undefined, { ...no.attrs, alvo: id.valor });
   return tr.scrollIntoView();
+}
+
+/** Liga ou desliga "só o número" na referência que está em `pos`. */
+export function mostrarSoONumero(estado: EditorState, pos: number, soNumero: boolean): Transaction | null {
+  const no = estado.doc.nodeAt(pos);
+  if (no?.type.name !== NO_DA_REFERENCIA_CRUZADA) return null;
+  return estado.tr.setNodeMarkup(pos, undefined, { ...no.attrs, soNumero });
 }
 
 /** Apaga a referência que está em `pos`. */
@@ -108,12 +123,11 @@ export function referenciaSelecionada(estado: EditorState): { pos: number; alvo:
   return { pos: s.from, alvo: String(s.node.attrs.alvo ?? "") };
 }
 
-const idDoAlvo = (alvo: AlvoDaReferencia) => (alvo.id ? { valor: alvo.id, novo: false } : { valor: novoIdDeIlustracao(), novo: true });
+const idDoAlvo = (alvo: AlvoDaReferencia) => (alvo.id ? { valor: alvo.id, novo: false } : { valor: GRUPO[alvo.tipo] ? novoIdDeSecao() : novoIdDeIlustracao(), novo: true });
 
 /**
  * O alvo do texto principal com o identificador (14c): a referência que entra na janela da nota
- * aponta para uma figura ou tabela do texto principal. Se ela ainda não tem identificador (trabalho
- * antigo), ganha um ali (`tr`, para o texto principal), antes de a referência entrar na nota.
+ * aponta para o texto principal. Se o alvo ainda não tem identificador, ganha um ali (`tr`, para o texto principal), antes de a referência entrar na nota.
  */
 export function alvoComIdentificador(estado: EditorState, alvo: AlvoDaReferencia): { alvo: AlvoDaReferencia; tr: Transaction | null } | null {
   if (alvo.id) return { alvo, tr: null };
@@ -125,17 +139,19 @@ export function alvoComIdentificador(estado: EditorState, alvo: AlvoDaReferencia
 
 /**
  * De onde vêm os alvos da lista (14c). No texto, do próprio editor. Na janela da nota, do texto
- * principal: `doc` dá as figuras e tabelas, e `identificar` dá o identificador ao alvo que não tem.
+ * principal: `doc` dá o que há para apontar, e `identificar` dá o identificador ao alvo que não tem.
  */
 export interface AlvosDeFora {
   doc: () => NoPM;
   identificar: (alvo: AlvoDaReferencia) => AlvoDaReferencia | null;
 }
 
+const NO_DO_ALVO: Record<AlvoDaReferencia["tipo"], string> = { figura: NO_DA_FIGURA, tabela: NO_DA_TABELA, titulo: "heading", apendice: NO_DA_PARTE, anexo: NO_DA_PARTE };
+
 /** Dá o identificador novo ao alvo, quando ele ainda não tinha. Falso se o alvo não está mais onde estava. */
 function comIdentificador(estado: EditorState, tr: Transaction, alvo: AlvoDaReferencia, id: { valor: string; novo: boolean }): boolean {
   const no = estado.doc.nodeAt(alvo.pos);
-  if (!no || (no.type.name !== NO_DA_FIGURA && no.type.name !== NO_DA_TABELA)) return false;
+  if (!no || no.type.name !== NO_DO_ALVO[alvo.tipo]) return false;
   if (id.novo) tr.setNodeMarkup(alvo.pos, undefined, { ...no.attrs, id: id.valor });
   return true;
 }
@@ -145,6 +161,8 @@ function comIdentificador(estado: EditorState, tr: Transaction, alvo: AlvoDaRefe
 
 export type ItemDaReferencia =
   | { tipo: "alvo"; alvo: AlvoDaReferencia; /** É o alvo da peça que está sendo trocada. */ atual: boolean }
+  /** Só ao trocar, quando o alvo de agora tem número: liga ou desliga "só o número" (R23). */
+  | { tipo: "soNumero"; ligar: boolean; alvo: AlvoDaReferencia }
   /** Só ao trocar: tira a referência do texto. */
   | { tipo: "apagar" };
 
@@ -157,7 +175,7 @@ export interface EstadoDaListaDeReferencia {
   modo: "inserir" | "trocar";
   /** Aberta para inserir pelo menu ou pela "/" (e não pelo sinal "#"): o pé ensina o sinal (R11d). */
   peloMenu: boolean;
-  /** O texto está sem figuras e tabelas (a lista explica o que fazer). */
+  /** O texto não tem nada para apontar (a lista explica o que fazer). */
   semAlvos: boolean;
 }
 
@@ -182,7 +200,7 @@ export class ControleDaReferenciaCruzada {
     this.ouvintes.forEach((f) => f());
   }
 
-  /** A lista aberta pelo sinal "#": as figuras e tabelas que combinam com o que vem depois dele. */
+  /** A lista aberta pelo sinal "#": o que combina com o que vem depois dele. */
   abrirPeloSinal(p: SuggestionProps<AlvoDaReferencia, AlvoDaReferencia>, aoEscolher: (a: AlvoDaReferencia) => void, semAlvos: boolean) {
     this.manual = false;
     this.escolher = (i) => i.tipo === "alvo" && aoEscolher(i.alvo);
@@ -199,10 +217,12 @@ export class ControleDaReferenciaCruzada {
   }
 
   /** A lista aberta pelo menu, pela "/" ou por um clique na peça. */
-  abrirManual(alvos: AlvoDaReferencia[], posicao: Posicao | null, modo: "inserir" | "trocar", alvoAtual: string | null, aoEscolher: (i: ItemDaReferencia) => void) {
+  abrirManual(alvos: AlvoDaReferencia[], posicao: Posicao | null, modo: "inserir" | "trocar", deAgora: ReferenciaCruzada | null, aoEscolher: (i: ItemDaReferencia) => void) {
     this.manual = true;
     this.escolher = aoEscolher;
-    const itens: ItemDaReferencia[] = alvos.map((alvo) => ({ tipo: "alvo", alvo, atual: !!alvoAtual && alvo.id === alvoAtual }));
+    const itens: ItemDaReferencia[] = alvos.map((alvo) => ({ tipo: "alvo", alvo, atual: !!deAgora && !!alvo.id && alvo.id === deAgora.alvo }));
+    const apontado = alvos.find((a) => !!deAgora && !!a.id && a.id === deAgora.alvo);
+    if (modo === "trocar" && apontado?.numero) itens.push({ tipo: "soNumero", ligar: !deAgora?.soNumero, alvo: apontado });
     if (modo === "trocar") itens.push({ tipo: "apagar" });
     const atual = itens.findIndex((i) => i.tipo === "alvo" && i.atual);
     this.mudar({ aberta: true, itens, selecionado: atual >= 0 ? atual : itens.length ? 0 : -1, posicao, modo, peloMenu: modo === "inserir", semAlvos: alvos.length === 0 });
@@ -261,20 +281,22 @@ export const SINAL_DA_REFERENCIA = "#";
  * (`abrirNoCursor`, para o menu e a barra "/").
  */
 export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, titulos: TitulosDoTrabalho, deFora?: AlvosDeFora) {
-  /** As figuras e tabelas que a lista oferece: as do editor, ou (na janela da nota) as do texto principal. */
-  const alvos = (doc: NoPM) => alvosDaReferencia(deFora ? deFora.doc() : doc, titulos.modelo);
+  /** O que a lista oferece: o do editor, ou (na janela da nota) o do texto principal. */
+  const alvos = (doc: NoPM) => alvosDaReferencia(deFora ? deFora.doc() : doc, titulos);
   /** O alvo pronto para entrar: na janela da nota, já com o identificador no texto principal. */
   const pronto = (alvo: AlvoDaReferencia) => (deFora ? deFora.identificar(alvo) : alvo);
   /** Abre a lista para trocar o alvo da peça em `pos`. */
   const abrirParaTrocar = (view: EditorView, pos: number) => {
     const no = view.state.doc.nodeAt(pos);
     if (no?.type.name !== NO_DA_REFERENCIA_CRUZADA) return;
-    controle.abrirManual(alvos(view.state.doc), posicaoDoPonto(view, pos), "trocar", String(no.attrs.alvo ?? ""), (item) => {
-      const alvo = item.tipo === "apagar" ? null : pronto(item.alvo);
-      const tr =
-        item.tipo === "apagar"
-          ? apagarReferenciaCruzada(view.state, pos)
-          : alvo && trocarReferenciaCruzada(view.state, pos, alvo, !!deFora);
+    controle.abrirManual(alvos(view.state.doc), posicaoDoPonto(view, pos), "trocar", referenciaDoNo(no), (item) => {
+      let tr: Transaction | null = null;
+      if (item.tipo === "apagar") tr = apagarReferenciaCruzada(view.state, pos);
+      else if (item.tipo === "soNumero") tr = mostrarSoONumero(view.state, pos, item.ligar);
+      else {
+        const alvo = pronto(item.alvo);
+        tr = alvo && trocarReferenciaCruzada(view.state, pos, alvo, !!deFora);
+      }
       controle.fechar();
       if (tr) view.dispatch(tr);
       view.focus();
@@ -363,9 +385,9 @@ export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, t
 }
 
 /** Abre a lista no cursor (o menu Inserir e a barra "/"): a pessoa escolhe e a referência entra onde o cursor está. */
-export function abrirReferenciaNoCursor(view: EditorView, controle: ControleDaReferenciaCruzada, modelo: ModeloResolvido | null) {
+export function abrirReferenciaNoCursor(view: EditorView, controle: ControleDaReferenciaCruzada, titulos: TitulosDoTrabalho) {
   const { from, to, head } = view.state.selection;
-  controle.abrirManual(alvosDaReferencia(view.state.doc, modelo), posicaoDoPonto(view, head), "inserir", null, (item) => {
+  controle.abrirManual(alvosDaReferencia(view.state.doc, titulos), posicaoDoPonto(view, head), "inserir", null, (item) => {
     if (item.tipo !== "alvo") return;
     const tr = inserirReferenciaCruzada(view.state, from, to, item.alvo);
     controle.fechar();

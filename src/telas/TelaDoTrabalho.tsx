@@ -109,7 +109,7 @@ import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
 import { contagemDaTela } from "./contagem-na-tela";
 import type { Contagem } from "../documento/contagem";
-import { ilustracoesPeloId, numerarIlustracoes, REFERENCIA_SEM_ALVO, textoDaReferencia as textoDaIlustracao } from "../modelos/ilustracoes";
+import { alvosDasReferencias, alvosPeloId, textoDaReferenciaCruzada } from "../modelos/alvos";
 import { rotulosDoResumo } from "../forma/abertura";
 import { useFocoNaTela } from "./moldura/useFocoNaTela";
 import { alternarEstrutura, alternarModoFoco, alternarVerElementos, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, useExibicao } from "./exibicao";
@@ -510,18 +510,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     try {
       const blocos = lerTexto.current ? lerTexto.current() : ultimoTexto.current;
       const modelo = lerNorma.current().modelo;
-      const alvos = ilustracoesPeloId(numerarIlustracoes(blocos, modelo));
+      const titulo = tituloPorExtenso(dados.current);
+      const alvos = alvosPeloId(alvosDasReferencias(blocos, modelo, { tipo: dados.current.tipo, titulo }));
       return contagemDaTela({
         abertura: abertura.current,
         blocos,
-        titulo: tituloPorExtenso(dados.current),
+        titulo,
         montadas: citacoes.montadasNaOrdem(),
         referenciasDasNotas: listasNoTexto.referenciaDaNota,
         listas: listasNoTexto.pronta,
-        referenciaCruzada: (alvo) => {
-          const n = alvos.get(alvo);
-          return n ? textoDaIlustracao(n) : REFERENCIA_SEM_ALVO;
-        },
+        referenciaCruzada: (r) => textoDaReferenciaCruzada(alvos, r),
         rotuloDoResumo: (r) => rotulosDoResumo(modelo, r).rotulo,
       });
     } catch (e) {

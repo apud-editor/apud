@@ -1,5 +1,5 @@
 // As peças do editor: o que ele aceita (títulos, parágrafos, listas, negrito,
-// itálico, sublinhado, sobrescrito) e o que ele recusa de propósito.
+// itálico, sublinhado, sobrescrito, subscrito) e o que ele recusa de propósito.
 
 import { CLASSE_DO_SINAL_SEM_BUSCA } from "./sinal-da-busca";
 import { moverSelecao } from "./mover";
@@ -9,7 +9,6 @@ import { Extension, Mark, Node, type Editor, type Range } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { HistoricoUnico } from "./historico-unico";
 import { BarrasDoAlcanceNoEditor } from "./barras-do-alcance";
-import Superscript from "@tiptap/extension-superscript";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import Placeholder from "@tiptap/extension-placeholder";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
@@ -18,6 +17,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
 import type { Posicao } from "./posicao";
 import { LinhaDoFim } from "./linha-do-fim";
+import { MARCAS_DA_ALTURA } from "./marcas-da-altura";
 import { SublinhadoSoNasLetras } from "./sublinhado-so-nas-letras";
 import type { OpcaoDeInserir } from "./lista-de-inserir";
 import type { PecaDaAbertura, PedidoDaAbertura } from "../telas/pecas-da-abertura";
@@ -42,7 +42,7 @@ import {
   elementoDoNo,
   elementoDoNoDoEditor,
 } from "../documento/tiptap";
-import type { Citacao, ListaDeReferencias, Referencia, ReferenciaAMao } from "../documento/modelo";
+import type { Citacao, ListaDeReferencias, Referencia, ReferenciaAMao, ReferenciaCruzada } from "../documento/modelo";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { chamadaColaNaPalavra, ehNumeroDeChamada } from "../citacoes/sobrescrito";
@@ -67,6 +67,7 @@ import { EntrarNasReferencias } from "./entrar-nas-referencias";
 import { DICA_DO_CONVITE, dicaDoParagrafoVazio, EspacoEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
+import { referenciaDoNo } from "./alvos-no-editor";
 import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
 import { ControleDaReferenciaCruzada, referenciaCruzadaRapida, type AlvosDeFora } from "./referencia-cruzada";
 import { excecoesQueValem } from "../modelos/excecoes";
@@ -924,14 +925,14 @@ export function limparExcecoes(trs: readonly Transaction[], estado: EditorState)
 
 /** O que as peças mostram na tela, para o Localizar (R8d, linha 59): o mesmo texto que a citação, a referência e a nota mostram. */
 function leituraDasPecas(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, referencias: ReferenciasCruzadasNoTexto): LeituraDasPecas {
-  const referencia = (alvo: string) => referencias.textoDe(alvo).texto;
+  const referencia = (r: ReferenciaCruzada) => referencias.textoDe(r).texto;
   return {
     textoDaPeca: (no) => {
       if (no.type.name === NO_DA_CITACAO) {
         const m = citacoes.textoDe(no);
         return { texto: m ? textoQueSai(m) : no.attrs.dados ? descrever(no.attrs.dados) : "", onde: "citacao" };
       }
-      if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return { texto: referencia(String(no.attrs.alvo ?? "")), onde: "referencia" };
+      if (no.type.name === NO_DA_REFERENCIA_CRUZADA) return { texto: referencia(referenciaDoNo(no)), onde: "referencia" };
       return null;
     },
     pedacosDaNota: (no) => (no.type.name === NO_DA_NOTA ? pedacosDaNotaNaBusca(no.attrs.dados as NotaDeRodape | null, citacoes.textosDaNota(no), referencia, descrever) : null),
@@ -993,7 +994,7 @@ export function extensoesDoApud(
     ListaEmSequenciaDoApud,
     // Ctrl+Shift+0 a 8 e a digitação no começo da linha (decisão 25).
     TipoDoBlocoRapido,
-    Superscript,
+    ...MARCAS_DA_ALTURA,
     SublinhadoSoNasLetras,
     QuebraDePagina,
     EspacoEntreBlocos,
@@ -1098,7 +1099,7 @@ export function posDaCelulaDoCursor(state: EditorState): number | null {
 
 /**
  * O editorzinho da janela da nota: uma frase (ou um trecho) com negrito,
- * itálico, sublinhado e sobrescrito (nada de títulos, listas ou outra nota) e, desde a 14c,
+ * itálico, sublinhado, sobrescrito e subscrito (nada de títulos, listas ou outra nota) e, desde a 14c,
  * a citação e a referência cruzada, que entram como no texto: o "@", o ";", a
  * citação escrita à mão (o sublinhado e o Tab) e o "#". Os controles são os do
  * texto (a tela abre as listas e as janelas para o editor da vez); as citações
@@ -1135,7 +1136,7 @@ export function extensoesDaNota(opcoes: {
       orderedList: false,
       strike: false,
     }),
-    Superscript,
+    ...MARCAS_DA_ALTURA,
     SublinhadoSoNasLetras,
     // 3n-2b: o termo do índice também numa nota de rodapé.
     TermoDoIndiceNoEditor,

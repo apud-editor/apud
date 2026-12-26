@@ -683,8 +683,15 @@ function marcasDoElemento(el: Element, tag: string, de: MarcaDeFora[]): MarcaDeF
   if (tag === "b" || tag === "strong") marcas.add("negrito");
   if (tag === "i" || tag === "em" || tag === "cite" || tag === "dfn" || tag === "var") marcas.add("italico");
   if (tag === "u") marcas.add("sublinhado");
-  if (tag === "sup") marcas.add("sobrescrito");
-  if (tag === "sub") marcas.add("subscrito");
+  // Um exclui o outro (R23): vale o de dentro.
+  if (tag === "sup") {
+    marcas.add("sobrescrito");
+    marcas.delete("subscrito");
+  }
+  if (tag === "sub") {
+    marcas.add("subscrito");
+    marcas.delete("sobrescrito");
+  }
   const estilo = (el.getAttribute("style") ?? "").toLowerCase();
   const peso = /(?:^|;)\s*font-weight:\s*([a-z0-9]+)/.exec(estilo)?.[1];
   if (peso) {

@@ -8,12 +8,12 @@
 // A forma diz o que cada pedaço É (título com o nível, parágrafo, citação longa, lista, nota, tabela
 // com as junções, figura), e nunca a aparência: a fonte, o tamanho, o espaçamento e a cor vêm do
 // modelo do trabalho. O leitor não decide nada sobre o .apud: o que não tem lugar nele vem marcado
-// (o subscrito, o nível 6 de título, a imagem que não foi achada) e o tradutor decide e conta.
+// (o nível 6 de título, a imagem que não foi achada) e o tradutor decide e conta.
 
 import { strFromU8 } from "fflate";
 import type { DadosDoTrabalho, Localizador, Referencia } from "../../documento/modelo";
 
-/** As marcas que o texto de fora pode ter. O subscrito não existe no Apud: o tradutor o deixa como texto e avisa. O sublinhado (R15a) é o que a pessoa pôs: o leitor de cada formato não conta o de um link. */
+/** As marcas que o texto de fora pode ter. O sublinhado (R15a) é o que a pessoa pôs: o leitor de cada formato não conta o de um link. */
 export type MarcaDeFora = "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito";
 
 /** Um pedaço de texto com as mesmas marcas. */

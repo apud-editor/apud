@@ -130,6 +130,7 @@ export const TRACOS: Record<string, readonly Traco[]> = {
   "iconoir:long-arrow-left-down": [{ t: "path", d: "M4.5 13.5L8 17L11.5 13.5" },{ t: "path", d: "M8 17V11C8 8.79086 9.79086 7 12 7H19" }],
   "desenhado:negrito": [{ t: "path", strokeWidth: "2.5", d: "M12 11.6667H8M12 11.6667C12 11.6667 15.3333 11.6667 15.3333 8.33333C15.3333 5.00002 12 5 12 5C12 5 12 5 12 5H8.6C8.26863 5 8 5.26863 8 5.6V11.6667M12 11.6667C12 11.6667 16 11.6667 16 15.3333C16 19 12 19 12 19C12 19 12 19 12 19H8.6C8.26863 19 8 18.7314 8 18.4V11.6667" }],
   "desenhado:sobrescrito": [{ t: "path", d: "M4 9L11 19M11 9L4 19" },{ t: "path", d: "M14.5 6.2C14.5 5.2 15.3 4.5 16.3 4.5C17.3 4.5 18 5.2 18 6C18 7.3 14.5 9 14.5 10.5H18.5" }],
+  "desenhado:subscrito": [{ t: "path", d: "M4 5L11 15M11 5L4 15" },{ t: "path", d: "M14.5 15.2C14.5 14.2 15.3 13.5 16.3 13.5C17.3 13.5 18 14.2 18 15C18 16.3 14.5 18 14.5 19.5H18.5" }],
   "lucide:rows-2-plus-bottom": [{ t: "path", d: "M12 22v-6" },{ t: "path", d: "M18.464 21H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h.535" },{ t: "path", d: "M21 12H3" },{ t: "path", d: "M9 19h6" }],
   "lucide:columns-2-plus-right": [{ t: "path", d: "M12 3v18" },{ t: "path", d: "M16 12h6" },{ t: "path", d: "M19 15V9" },{ t: "path", d: "M21 5.536V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-.535" }],
   "lucide:rows-2-plus-bottom/sem-haste": [{ t: "path", d: "M18.464 21H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h.535" },{ t: "path", d: "M21 12H3" },{ t: "path", d: "M9 19h6" }],

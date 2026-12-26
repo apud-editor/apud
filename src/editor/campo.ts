@@ -1,5 +1,5 @@
 // Os textos da abertura (resumo, dedicatória, epígrafe, agradecimentos) são
-// parágrafos de texto com negrito, itálico, sublinhado e sobrescrito. Estas funções levam
+// parágrafos de texto com negrito, itálico, sublinhado, sobrescrito e subscrito. Estas funções levam
 // esses parágrafos para um editorzinho e de volta, com a mesma conversão do
 // editor grande. Puras, para testar sem navegador.
 

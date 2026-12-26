@@ -554,6 +554,26 @@
 // qualquer outra que não existia. A cópia do modelo não muda. Um Apud de antes
 // recusa o arquivo novo, com o aviso de sempre, em vez de perder o sublinhado.
 //
+// Versão 57 (parte R23): o subscrito e a referência a uma seção.
+// - A marca "subscrito" entra em "marcas", ao lado de "sobrescrito", em todo
+//   lugar em que ela já valia. Um trecho tem uma ou a outra, nunca as duas:
+//     { "texto": "2", "marcas": ["subscrito"] }
+// - O título, o apêndice e o anexo ganham um "id" opcional, como o da figura,
+//   só quando uma referência cruzada aponta para eles:
+//     { "tipo": "titulo", "nivel": 2, "id": "sec-k3j9x2ab", "trechos": [...] }
+//   Dois blocos do texto com o mesmo "id" (dois títulos, ou um título e uma
+//   figura) estragam o arquivo, como já era entre figuras.
+// - A referência cruzada ganha "soNumero", opcional, que só vale "true": sai
+//   "2.1", e não "seção 2.1":
+//     { "referenciaCruzada": { "alvo": "sec-k3j9x2ab", "soNumero": true } }
+// Não há conversão: um arquivo de antes não tem nada disso e abre como está, com
+// o mesmo PDF, o mesmo Word e o mesmo Markdown (os exemplos da 56 em
+// src/arquivos/exemplos/). Num arquivo até a 56, qualquer um dos três estraga o
+// bloco. A hifenização, que na mesma parte passou a nascer ligada na ABNT, é do
+// modelo: a cópia de um arquivo de antes fica como estava ("não"), e o programa
+// não pergunta (modelos/mudou.ts). Um Apud de antes recusa o arquivo novo, com o
+// aviso de sempre, em vez de perder o subscrito ou a referência.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -677,7 +697,7 @@ import { fimDaAbertura } from "../documento/lista";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 56;
+export const VERSAO_DO_ARQUIVO = 57;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -996,16 +1016,16 @@ function conferirDocumento(v: unknown, modelo: ModeloResolvido): Documento | str
   // R3g-1 (versão 49): a Abertura e o texto numa lista só. A Abertura vai até a marca do fim dela (documento/lista.ts).
   const naLista = v.versao >= 49 ? separarALista(v.blocos) : { abertura: [], texto: v.blocos };
   const blocos: Bloco[] = [];
-  const idsDasIlustracoes = new Set<string>();
+  const idsDosAlvos = new Set<string>();
   // O número do bloco no aviso conta só o texto, como a pessoa o vê no editor.
   for (const [i, b] of naLista.texto.entries()) {
     const bloco = conferirBloco(b, v.versao);
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
-    // Duas ilustrações com o mesmo identificador: a referência cruzada não saberia a qual apontar.
-    if ((bloco.tipo === "figura" || bloco.tipo === "tabela") && bloco.id) {
-      if (idsDasIlustracoes.has(bloco.id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura ou tabela (${bloco.id})`;
-      idsDasIlustracoes.add(bloco.id);
+    // Dois alvos com o mesmo identificador: a referência cruzada não saberia a qual apontar (desde a 57, também um título).
+    if ("id" in bloco && bloco.id) {
+      if (idsDosAlvos.has(bloco.id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura, tabela ou seção (${bloco.id})`;
+      idsDosAlvos.add(bloco.id);
     }
     blocos.push(bloco);
   }
@@ -1150,7 +1170,9 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (b.dica !== undefined && (versao < 48 || versao > 50 || !texto(b.dica) || !b.dica.trim())) return null;
       // Versão 55 (R14h): a marca do título do trabalho, que o programa pôs no começo do texto.
       if (b.doTrabalho !== undefined && (versao < 55 || b.doTrabalho !== true)) return null;
-      return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, ...(b.doTrabalho ? { doTrabalho: true as const } : {}), trechos: t, ...ex };
+      const id = idDaSecao(b, versao);
+      if (!id) return null;
+      return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, ...id, ...(b.doTrabalho ? { doTrabalho: true as const } : {}), trechos: t, ...ex };
     }
     case "lista": {
       const itens = conferirItens(b.itens, versao);
@@ -1212,8 +1234,10 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
     case "anexo": {
       const t = trechos(b.trechos);
       if (!t) return null;
+      const id = idDaSecao(b, versao);
+      if (!id) return null;
       const ex = excecoesDoBloco(b, b.tipo === "apendice" ? "depois.apendice" : "depois.anexo");
-      return typeof ex === "string" ? ex : { tipo: b.tipo, trechos: t, ...ex };
+      return typeof ex === "string" ? ex : { tipo: b.tipo, ...id, trechos: t, ...ex };
     }
     // 3n-2b (versão 44): o índice remissivo e as remissivas dele.
     case "indice": {
@@ -1327,6 +1351,12 @@ function duasColunasDoArquivo(b: Record<string, unknown>, versao: number): { dua
 /** O identificador de uma figura ou tabela (etapa 3g): letras, números, - e _. */
 const idDaIlustracao = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v);
 
+/** O código de um título, de um apêndice ou de um anexo (R23): existe desde a versão 57; antes, estraga o bloco (null). */
+function idDaSecao(b: Record<string, unknown>, versao: number): { id?: string } | null {
+  if (b.id === undefined) return {};
+  return versao >= 57 && idDaIlustracao(b.id) ? { id: b.id } : null;
+}
+
 /** As exceções de um bloco ({} quando não há), ou o motivo do erro. */
 function excecoesDoBloco(b: Record<string, unknown>, elemento: string): { excecoes?: Excecoes } | string {
   if (b.excecoes === undefined) return {};
@@ -1390,14 +1420,15 @@ function conferirItens(v: unknown, versao: number): ItemDeLista[] | null {
 }
 
 /** O que um pedaço de texto pode levar, conforme o lugar e a versão do arquivo. */
-type OQueOTrechoAceita = { indice: boolean; idioma: boolean; sublinhado: boolean };
+type OQueOTrechoAceita = { indice: boolean; idioma: boolean; sublinhado: boolean; subscrito: boolean };
 
 /**
  * Um pedaço de texto com as marcas. A marca do termo do índice (3n-2b,
  * versão 44) só vale nos textos do texto: nos da Abertura, no termo do
  * glossário e num arquivo de antes, ela estraga o bloco. A do trecho em outro
  * idioma (3n-3b, versão 47) vale também nos da Abertura; só os seis códigos do
- * Apud valem. O sublinhado (R15a) existe desde a versão 56, em todo lugar.
+ * Apud valem. O sublinhado (R15a) existe desde a versão 56 e o subscrito (R23),
+ * desde a 57, em todo lugar; o subscrito e o sobrescrito nunca vêm juntos.
  */
 function conferirTrechoDeTexto(t: Record<string, unknown>, aceita: OQueOTrechoAceita): TrechoDeTexto | null {
   if (typeof t.texto !== "string") return null;
@@ -1407,8 +1438,9 @@ function conferirTrechoDeTexto(t: Record<string, unknown>, aceita: OQueOTrechoAc
   const comIndice = { ...(indice ? { indice } : {}), ...(t.idioma !== undefined ? { idioma: t.idioma as string } : {}) };
   if (t.marcas === undefined) return { texto: t.texto, ...comIndice };
   const lidas: unknown[] | null = Array.isArray(t.marcas) ? t.marcas : null;
-  const aceitas = ORDEM_DAS_MARCAS.filter((m) => m !== "sublinhado" || aceita.sublinhado);
+  const aceitas = ORDEM_DAS_MARCAS.filter((m) => (m !== "sublinhado" || aceita.sublinhado) && (m !== "subscrito" || aceita.subscrito));
   if (!lidas?.every((m) => (aceitas as readonly unknown[]).includes(m))) return null;
+  if (lidas.includes("sobrescrito") && lidas.includes("subscrito")) return null;
   const marcas = aceitas.filter((m) => lidas.includes(m));
   return marcas.length ? { texto: t.texto, marcas, ...comIndice } : { texto: t.texto, ...comIndice };
 }
@@ -1439,7 +1471,9 @@ function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] |
     if (t.referenciaCruzada !== undefined) {
       const r = t.referenciaCruzada;
       if (!objeto(r) || !idDaIlustracao(r.alvo)) return null;
-      trechos.push({ referenciaCruzada: { alvo: r.alvo as string } });
+      // Versão 57 (R23): só o número do alvo.
+      if (r.soNumero !== undefined && (versao < 57 || r.soNumero !== true)) return null;
+      trechos.push({ referenciaCruzada: { alvo: r.alvo as string, ...(r.soNumero ? { soNumero: true as const } : {}) } });
       continue;
     }
     if (t.nota !== undefined) {
@@ -1453,7 +1487,7 @@ function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] |
       trechos.push({ nota: { trechos: dentro, ...ex } });
       continue;
     }
-    const tt = conferirTrechoDeTexto(t, { indice: versao >= 44, idioma: versao >= 47, sublinhado: versao >= 56 });
+    const tt = conferirTrechoDeTexto(t, { indice: versao >= 44, idioma: versao >= 47, sublinhado: versao >= 56, subscrito: versao >= 57 });
     if (!tt) return null;
     trechos.push(tt);
   }
@@ -1487,7 +1521,7 @@ function conferirRemissivas(v: unknown): Remissiva[] | null {
  */
 function conferirSoTexto(v: unknown, versao?: number): TrechoDeTexto[] | null {
   if (!Array.isArray(v)) return null;
-  const aceita = { indice: false, idioma: versao !== undefined && versao >= 47, sublinhado: versao !== undefined && versao >= 56 };
+  const aceita = { indice: false, idioma: versao !== undefined && versao >= 47, sublinhado: versao !== undefined && versao >= 56, subscrito: versao !== undefined && versao >= 57 };
   const trechos: TrechoDeTexto[] = [];
   for (const t of v) {
     const tt = objeto(t) ? conferirTrechoDeTexto(t, aceita) : null;

@@ -100,7 +100,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   const editando = estado.modo === "editar";
 
   const confirmarRef = useRef<() => void>(() => {});
-  // A nota é uma frase (ou um trecho) com negrito, itálico, sublinhado, sobrescrito, citações e referências cruzadas (14c).
+  // A nota é uma frase (ou um trecho) com negrito, itálico, sublinhado, sobrescrito, subscrito, citações e referências cruzadas (14c).
   // As citações saem como no PDF: a nota em rascunho entra no lugar dela no texto, montado pelo mesmo motor.
   const ligacao = useRef(citar);
   // O colar (16f-2): o que o campo aceita, pela porta de entrada; o que não veio aparece embaixo do campo.
@@ -288,7 +288,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const botao = (rotulo: string, _atalho: string, ativo: boolean, fazer: () => void, icone: "negrito" | "italico" | "sublinhado" | "sobrescrito" | "citar") => (
+  const botao = (rotulo: string, _atalho: string, ativo: boolean, fazer: () => void, icone: "negrito" | "italico" | "sublinhado" | "sobrescrito" | "subscrito" | "citar") => (
     <BotaoDeIcone
       nome={rotulo}
       icone={icone}
@@ -315,6 +315,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
           {botao("Itálico", "Itálico (Ctrl+I)", !!campo?.isActive("italic"), () => campo?.chain().focus().toggleItalic().run(), "italico")}
           {botao("Sublinhado", "Sublinhado (Ctrl+U)", !!campo?.isActive("underline"), () => campo?.chain().focus().toggleUnderline().run(), "sublinhado")}
           {botao("Sobrescrito", "Sobrescrito", !!campo?.isActive("superscript"), () => campo?.chain().focus().toggleSuperscript().run(), "sobrescrito")}
+          {botao("Subscrito", "Subscrito", !!campo?.isActive("subscript"), () => campo?.chain().focus().toggleSubscript().run(), "subscrito")}
           {citar?.podeCitar && botao("Citar", "Citar (@)", false, () => campo && citar.janela.abrirParaInserir("botao", campo.state.selection.to), "citar")}
         </div>
         <EditorContent
