@@ -53,6 +53,13 @@ public static class Maos {
     var p = new Ponto(); GetCursorPos(ref p);
     return "o mouse em " + p.X + "," + p.Y + ", sobre " + Nome(GetAncestor(WindowFromPoint(p), 2)) + "; o teclado em " + Nome(GetForegroundWindow());
   }
+  /// O que está por cima do programa: outra janela com o teclado ou, com `ponto`, outra debaixo dele. Vazio quando não há nada.
+  public static string PorCima(IntPtr programa, bool ponto, int x, int y) {
+    var frente = GetForegroundWindow();
+    if (GetAncestor(frente, 2) != programa) return "o teclado está em " + Nome(frente);
+    var p = new Ponto(); p.X = x; p.Y = y; var ali = ponto ? GetAncestor(WindowFromPoint(p), 2) : programa;
+    return ali == programa ? "" : "em " + x + "," + y + " está " + Nome(ali);
+  }
   public static void Levar(int x, int y) { SetCursorPos(x - 6, y); Thread.Sleep(40); SetCursorPos(x, y); Thread.Sleep(40); }
   public static void Clicar(int x, int y) { Levar(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(20); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
   static void Tecla(int codigo, bool aperta) { keybd_event((byte)codigo, 0, aperta ? 0u : 2u, UIntPtr.Zero); Thread.Sleep(30); }
@@ -145,7 +152,27 @@ function Foto($caminho) {
   $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($a.Location, [Drawing.Point]::Empty, $a.Size); $g.Dispose()
   $b.Save($caminho); $b.Dispose()
 }
+# Um Windows recém-instalado mostra coisas dele por cima no meio da prova (as boas-vindas da conta Microsoft, no Windows 11 do
+# GitHub), e nada do que as mãos fazem chega ao programa. Antes de cada gesto, o que estiver por cima sai, e fica dito no registro.
+function Livrar($o) {
+  $janela = (Get-Process -Id $o.processo).MainWindowHandle
+  $visto = ""
+  for ($i = 0; $i -lt 60; $i++) {
+    $porCima = [Maos]::PorCima($janela, ($null -ne $o.x), [int]$o.x, [int]$o.y)
+    if (-not $porCima) { return }
+    if ($porCima -ne $visto) { [Console]::Error.WriteLine("   POR CIMA do programa, antes de $($o.ordem): $porCima"); $visto = $porCima }
+    if ($porCima.StartsWith("o teclado")) {
+      Get-Process WWAHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+      # O Esc fecha o menu Iniciar; vai para a janela de cima, e não para o programa.
+      if ([Maos]::PorCima($janela, $false, 0, 0)) { [Maos]::Teclar(@(0x1b)) }
+      [Maos]::Janela($janela) | Out-Null
+    }
+    Start-Sleep -Milliseconds 500
+  }
+  throw "há algo por cima do programa há 30 s: $porCima"
+}
 function Fazer($o) {
+  if ($o.ordem -in "clicar", "teclar", "roda", "tocar", "touchpad") { Livrar $o }
   switch ($o.ordem) {
     "documentos" { return [Environment]::GetFolderPath("MyDocuments") }
     "janela" { return [Maos]::Janela((Get-Process -Id $o.processo).MainWindowHandle) }
