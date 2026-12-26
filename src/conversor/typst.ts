@@ -671,8 +671,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   if (forma.texto.hifenizacao) {
     l(`#set text(hyphenate: auto)`);
     l(`#show heading: set text(hyphenate: false)`);
-    // Como no Word (doNotHyphenateCaps): a sigla e a palavra toda em maiúsculas ficam inteiras.
-    l(`#show regex("\\b\\p{Lu}{2,}\\b"): set text(hyphenate: false)`);
+    l(`#${MAIUSCULAS_INTEIRAS}`);
   }
   // As notas de fim (14d-2): no fim de cada capítulo, antes do título seguinte de nível 1 (e antes da lista do
   // capítulo, ou do que vem depois do texto); no fim do trabalho, antes da lista de referências (ou do primeiro
@@ -1644,7 +1643,7 @@ function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = fa
     resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
     rotuloDeSecao(rotulo, m),
     `#{`,
-    m.forma.texto.hifenizacao ? `  set text(hyphenate: auto)` : "",
+    m.forma.texto.hifenizacao ? `  set text(hyphenate: auto)\n  ${MAIUSCULAS_INTEIRAS}` : "",
     idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",
     `  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(f.recuo)}, all: true))`,
     `  [${trechosParaTypst(resumo.trechos, e)}]`,
@@ -2694,6 +2693,8 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[`, partes(`grade(${larguras})`, !continuidade), `]`, `})`, ""].join("\n");
 }
 
+/** R23: com a hifenização, a sigla e a palavra toda em maiúsculas ficam inteiras, como no Word (doNotHyphenateCaps). */
+const MAIUSCULAS_INTEIRAS = `show regex("\\b\\p{Lu}{2,}\\b"): set text(hyphenate: false)`;
 /** R23: o bloco que fica com as palavras inteiras, com a hifenização do trabalho ligada. */
 const semPartir = (corpo: string, m: Medidas): string => (corpo && m.forma.texto.hifenizacao ? `#[\n#set text(hyphenate: false)\n${corpo}\n]\n` : corpo);
 

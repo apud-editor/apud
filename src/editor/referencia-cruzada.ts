@@ -76,6 +76,14 @@ export function filtrarAlvos(alvos: AlvoDaReferencia[], busca: string): AlvoDaRe
 }
 
 /**
+ * Os alvos sem o que se digita agora (`digitado`, o "#" e a busca): num título ou numa legenda, a própria busca faz parte
+ * do título, e ele combinaria sempre com ela, apontando para si mesmo.
+ */
+export function semOQueSeDigita(doc: NoPM, alvos: AlvoDaReferencia[], cursor: number, digitado: string): AlvoDaReferencia[] {
+  return alvos.map((a) => (cursor > a.pos && cursor < a.pos + (doc.nodeAt(a.pos)?.nodeSize ?? 0) ? { ...a, titulo: a.titulo.replace(digitado, "").trim() } : a));
+}
+
+/**
  * Põe a referência no lugar do trecho de..ate (um ponto, quando de == ate) e leva
  * o cursor para depois dela. Se o alvo ainda não tem identificador (figura de um
  * trabalho antigo), ele ganha um NA MESMA MUDANÇA: o Ctrl+Z desfaz as duas coisas.
@@ -283,6 +291,9 @@ export const SINAL_DA_REFERENCIA = "#";
 export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, titulos: TitulosDoTrabalho, deFora?: AlvosDeFora) {
   /** O que a lista oferece: o do editor, ou (na janela da nota) o do texto principal. */
   const alvos = (doc: NoPM) => alvosDaReferencia(deFora ? deFora.doc() : doc, titulos);
+  /** O que combina com o que se digitou depois do sinal. */
+  const queCombinam = (doc: NoPM, cursor: number, busca: string) =>
+    filtrarAlvos(deFora ? alvos(doc) : semOQueSeDigita(doc, alvos(doc), cursor, SINAL_DA_REFERENCIA + busca), busca);
   /** O alvo pronto para entrar: na janela da nota, já com o identificador no texto principal. */
   const pronto = (alvo: AlvoDaReferencia) => (deFora ? deFora.identificar(alvo) : alvo);
   /** Abre a lista para trocar o alvo da peça em `pos`. */
@@ -320,9 +331,9 @@ export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, t
           // Se o que foi digitado depois do sinal não combina com nada, a lista some sozinha: a pessoa está escrevendo.
           allow: ({ state, range }) => {
             const digitado = state.doc.textBetween(range.from + 1, range.to, undefined, "￼");
-            return !digitado || filtrarAlvos(alvos(state.doc), digitado).length > 0;
+            return !digitado || queCombinam(state.doc, range.from, digitado).length > 0;
           },
-          items: ({ query, editor }) => filtrarAlvos(alvos(editor.state.doc), query),
+          items: ({ query, editor }) => queCombinam(editor.state.doc, editor.state.selection.from, query),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: AlvoDaReferencia }) => {
             const alvo = pronto(props);
             const tr = alvo && inserirReferenciaCruzada(editor.state, range.from, range.to, alvo, !!deFora);

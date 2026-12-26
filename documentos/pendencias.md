@@ -167,7 +167,7 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **O justificado na tela pode sair sem hífen** (R20c): o computador do Francisco parte as palavras em português, mas a máquina de provas do GitHub não (parece que o WebView2 baixa o dicionário depois de instalado). Só mexer se alguém ficar sem hífen e os buracos incomodarem; o caminho seria uma biblioteca de hifenização.
-- **A lista do "@" perto do pé da tela** (visto na R20b; é de antes dela, também a 100%): ela abre para baixo mesmo quando cabem só uma ou duas obras ali e há mais lugar para cima. Com o texto aumentado, acontece mais vezes.
+- **A lista do "@" perto do pé da tela** (visto na R20b; é de antes dela, também a 100%): ela abre para baixo mesmo quando cabem só uma ou duas obras ali e há mais lugar para cima. Com o texto aumentado, acontece mais vezes. **O motivo apareceu na R23,** que corrigiu o mesmo na lista do "#": o editor avisa que a lista abriu antes de ter os itens, e o lado é escolhido com ela vazia. A correção é esperar os itens (`src/editor/referencia-cruzada.ts`).
 - **Uma palavra na ponta da linha anda para o lado na pinça** (R20b): a coluna continua no centro da janela, e só a altura fica parada.
 - **Mudar o zoom pelo teclado no meio do arrasto de um bloco** (R20b): o texto muda, e a cópia que segue o mouse fica do tamanho de antes até soltar. O bloco cai no lugar certo.
 - **A miniatura com capa de imagem de fundo** (R19b): a aproximação segue as margens do trabalho; uma capa de PDF importado com imagem até a borda pode perder um pouco dos lados.
@@ -372,6 +372,11 @@ A etapa 7 não mudou código: entregou a lista dos problemas, com a prioridade. 
   - **textos que citam a APA em qualquer modelo,** em Configurações › Dados do trabalho: "Sai na página de título da APA" (a data de entrega) e "A APA pede até 50 letras" (o título curto). Não decidem nada na tela; se incomodarem, o texto pode vir do modelo;
   - **a ABNT como ponto de partida** do Novo trabalho, do Importar e da Biblioteca, e a escolha de "A ABNT" ou "O modelo X" nas frases, ainda são pelo nome. É só o valor inicial e o artigo da frase;
   - **um trabalho em APA salvo no Apud novo e aberto num anterior à R22b** (outro computador, sem atualizar) abre com a letra e o tamanho certos, mas o anterior pode dizer que o modelo mudou. Aceitar ali traz de volta o par, e a letra escolhida deixa de valer naquele computador. Atualizar o programa resolve.
+- **A R23 deixou:**
+  - **apontar para uma seção na janela da nota** marca o título na hora, à parte da nota: cancelar a nota deixa a marca (que não se vê) e um Ctrl+Z sem efeito, e confirmar pede dois Ctrl+Z para voltar tudo. Com as figuras já era assim;
+  - **um apêndice depois do índice remissivo:** na tela, o editor não fecha o apêndice quando chega o índice, e o número cinza de um título ou de uma figura posto depois do índice pode ser diferente do PDF;
+  - **o sobrescrito soma 1 px à altura da linha na tela** (o subscrito foi corrigido);
+  - **título que vira parágrafo pelo menu:** o Ctrl+Z traz de volta a referência que apontava para ele; voltar a título pelo menu, não.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -666,3 +671,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     1. Arrastar o pop-up para o outro monitor, da mesma escala e de outra: ele cresce para dentro, sem salto, e o clique bem ao lado dele chega ao programa de baixo?
     2. Num computador com placa de vídeo, crescer e encolher é suave?
 90. **A Latin Modern no Word (R22)** (`documentos/estado/R22.md`). O PDF, o PDF/A e o que está dentro do .docx passaram no Windows do GitHub, que não tem o Word. Falta abrir: um trabalho seu em ABNT, com a Latin Modern, exportado em Word, aparece em Times New Roman, sem erro e com as páginas no lugar?
+91. **O subscrito, a referência a uma seção e a hifenização no Word (R23)** (`documentos/estado/R23.md`). O Claude faz no seu computador, junto com os outros, quando você pedir:
+    1. Num trabalho novo em ABNT, exportar em Word, abrir e apertar Ctrl+A e F9: "seção 2.1" continua certo, e os títulos e as Referências estão sem hífen?
+    2. Abrir um trabalho antigo: o PDF saiu como antes, sem nenhuma pergunta?
+    3. Escrever H₂O e x₁ e ler na tela e no PDF: o tamanho agrada?

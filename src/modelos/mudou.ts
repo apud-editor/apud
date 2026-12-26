@@ -346,6 +346,8 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
     const situacaoIgual = !antes || !depois || mesmaSituacao(antes.situacao, depois.situacao);
     if (SO_NOS_TRABALHOS_NOVOS.has(chaveDoValor(elemento, propriedade)) && !mesmoTexto && !daPessoa(copia, antes) && !daPessoa(atual, depois)) {
       manter.add(chaveDoValor(elemento, propriedade));
+      // Fica na cópia como uma recusa, sem pergunta: assim o "Salvar como modelo" escreve o valor de antes no modelo novo.
+      recusasQueFicam.push({ elemento, propriedade, valor: depois?.texto ?? "", situacao: depois?.situacao ?? { tipo: "confirmada" } });
       continue;
     }
     if (soAnotacao(elemento, propriedade) || naoAfetaOTrabalho(elemento, propriedade, tem) || (mesmoTexto && (situacaoIgual || escolha === undefined))) {

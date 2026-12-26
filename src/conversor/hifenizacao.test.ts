@@ -85,7 +85,8 @@ describe("no PDF, só o texto justificado se parte", () => {
   }, 60_000);
 
   it("uma sigla em maiúsculas não se parte, como no Word", async () => {
-    const doc: Documento = { ...trabalho, blocos: [{ tipo: "paragrafo", trechos: [{ texto: Array.from({ length: 60 }, (_, i) => `A ${LUGARES.paragrafo.toUpperCase()}${" e de um a".slice(0, (i % 4) * 2 + 1)}`).join(" ") }] }] };
+    const siglas: Trecho[] = [{ texto: Array.from({ length: 60 }, (_, i) => `A ${LUGARES.paragrafo.toUpperCase()}${" e de um a".slice(0, (i % 4) * 2 + 1)}`).join(" ") }];
+    const doc: Documento = { ...trabalho, blocos: [{ tipo: "resumo", idioma: "pt-BR", trechos: siglas, palavrasChave: [] }, { tipo: "sumario" }, { tipo: "paragrafo", trechos: siglas }] as Documento["blocos"] };
     expect(quemSePartiu(await pdf(doc))).toEqual([]);
   }, 60_000);
 

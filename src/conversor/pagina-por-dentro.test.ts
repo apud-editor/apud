@@ -134,7 +134,8 @@ describe("o texto em duas colunas (3n-1a, ideia 36)", () => {
   });
 
   it("a página de título fica no alto, em largura cheia, com a nota da afiliação no pé; o texto corre em duas colunas logo abaixo", async () => {
-    const montado = montar("abnt.txt", { ...noAlto, "Página › colunas": "duas" }, artigo(true), true);
+    // Sem a hifenização (R23): com ela o texto fica mais curto, e o segundo capítulo cabe na primeira coluna.
+    const montado = montar("abnt.txt", { ...noAlto, "Página › colunas": "duas", "Texto › hifenização": "não" }, artigo(true), true);
     expect(montado.typst).toContain("#set columns(gutter: 0.8cm)");
     const [primeira] = await lerPdf(montado);
     const titulo = linhaQueComeca(primeira, "O acolhimento em saúde mental")!;

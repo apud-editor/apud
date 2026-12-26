@@ -46,6 +46,14 @@ describe("o que a referência escreve", () => {
     expect(alvosDoTrabalho(documento(TRES), comPonto.modelo).daReferencia({ alvo: "a" }).texto).toBe("seção 2.1");
   });
 
+  it("uma quantidade no começo do título não é número de seção; na ABNT, com “só este” sem número, também não", () => {
+    for (const nome of ["10 anos de estágio", "3 estudos de caso", "50 Tons de cinza", "1 ano depois"]) expect(textos([titulo(1, nome, "a")], apa)).toEqual([`“${nome}”`]);
+    // Os sozinhos que fazem sequência, e o 1, são números; dentro de um apêndice da ABNT, que não numera, também.
+    expect(textos([titulo(1, "1 Introdução", "a"), titulo(1, "2 Método", "b"), titulo(1, "10 Anos de estágio", "c")], apa, {}, ["a", "b", "c"])).toEqual(["seção 1", "seção 2", "“10 Anos de estágio”"]);
+    expect(textos([titulo(1, "3 Método", "a", { "numerar sozinho": "não" }), titulo(1, "Fim")])).toEqual(["“3 Método”"]);
+    expect(textos([{ tipo: "apendice", trechos: t("Roteiro") }, titulo(1, "1 Perguntas", "a")])).toEqual(["seção 1"]);
+  });
+
   it("num modelo que não numera, o número escrito à mão vale; sem número, o título entre aspas curvas", () => {
     expect(textos([titulo(1, "2.1 Campo", "a")], apa)).toEqual(["seção 2.1"]);
     expect(textos([titulo(1, "2.1. Campo", "a")], apa)).toEqual(["seção 2.1"]);

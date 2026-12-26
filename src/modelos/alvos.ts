@@ -17,7 +17,7 @@ import { tituloDoComeco, tituloPorExtenso } from "../documento/titulo-do-comeco"
 import { nomeEntreAspas } from "../percurso/aspas";
 import { valorEfetivo } from "./herdar";
 import { numerarIlustracoes, REFERENCIA_SEM_ALVO } from "./ilustracoes";
-import { formaDosTitulos, numeroEscritoNoTitulo } from "./titulos";
+import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo } from "./titulos";
 import type { ModeloResolvido } from "./tipos";
 
 /** Os blocos que uma referência cruzada pode apontar. */
@@ -72,6 +72,21 @@ const entreAspas = (titulo: string) => nomeEntreAspas(titulo.replace(/[“”]/g
 /** Se o título sai no trabalho: um texto, uma citação ou uma nota. O vazio não sai, não conta e não é alvo. */
 const temAlgo = (b: Titulo) => b.trechos.some((t) => !("texto" in t) || t.texto.trim());
 
+/**
+ * O número de seção que a pessoa escreveu em cada título. O que tem ponto ("2.1", "2.") é um número. O sozinho ("2") só é
+ * quando a palavra seguinte começa em maiúscula e ele é o 1 ou tem vizinho (outro título começa em 1 ou em 3): o "10" de
+ * "10 anos de estágio" é do título, e a referência não pode mandar o leitor para uma seção 10 que não existe.
+ */
+function numerosEscritos(titulos: string[]): ReturnType<typeof numeroEscritoNoTitulo>[] {
+  const lidos = titulos.map(numeroEscritoNoTitulo).map((n) => (n && !n.numero.includes(".") && !/^[^\p{L}]*\p{Lu}/u.test(n.resto) ? undefined : n));
+  const primeiros = new Set(lidos.flatMap((n) => (n ? [Number.parseInt(n.numero, 10)] : [])));
+  return lidos.map((n) => {
+    if (!n || n.numero.includes(".")) return n;
+    const k = Number(n.numero);
+    return k === 1 || primeiros.has(k - 1) || primeiros.has(k + 1) ? n : undefined;
+  });
+}
+
 /** Cada bloco que uma referência pode apontar, na ordem do texto, com o que ela escreve. */
 export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, trabalho: TrabalhoDosAlvos): Alvo[] {
   const alvos: Alvo[] = numerarIlustracoes(blocos, modelo).map((n) => ({
@@ -92,10 +107,11 @@ export function alvosDasReferencias(blocos: Bloco[], modelo: ModeloResolvido, tr
   );
   const doComeco = tituloDoComeco(blocos, trabalho.titulo);
   const secao = SECAO[modelo.traducao?.idioma.codigo ?? "pt-BR"] ?? SECAO["pt-BR"];
+  // O número escrito à mão, onde o modelo não numera (num apêndice, nenhum numera). O título do trabalho não é uma seção.
+  const escritos = numerosEscritos(titulos.map(({ bloco, indice }) => (bloco !== doComeco && (partes[indice] || !numeraSozinho(modelo, bloco.nivel)) ? soOTexto(bloco) : "")));
   titulos.forEach(({ bloco, indice }, i) => {
     const inteiro = soOTexto(bloco);
-    // O título do trabalho não é uma seção: o "10" de "10 anos de estágio" é do título, e não um número.
-    const escrito = bloco === doComeco ? undefined : numeroEscritoNoTitulo(inteiro);
+    const escrito = escritos[i];
     const doApud = formas[i].numero;
     const numero = (doApud ?? escrito?.numero)?.replace(/\.$/, "");
     const titulo = escrito?.resto ?? inteiro;

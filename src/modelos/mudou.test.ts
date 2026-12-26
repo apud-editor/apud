@@ -14,7 +14,7 @@ import { conferirModelosDaPessoa, modeloDoTrabalho } from "./da-pessoa";
 import { propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
 import { aplicarMudancas, impressaoDigital, modeloAtualDaCopia, oQueMudou, oQueMudouNoTrabalho, trabalhoComModeloNovo, type MudancaNoValor } from "./mudou";
-import { normaDoTrabalho } from "./norma";
+import { normaDoTrabalho, trocarOModelo } from "./norma";
 import type { ModeloResolvido, ValorNoModelo } from "./tipos";
 
 const raiz = join(import.meta.dirname, "..", "..");
@@ -533,6 +533,22 @@ describe("a hifenização da ABNT só vale nos trabalhos novos (R23)", () => {
       expect(hifenizacao(aceito.modelo)).toBe("não");
       expect(hifenizacao(salvarEAbrir(aceito).modelo)).toBe("não");
     }
+  });
+
+  it("“Salvar como modelo” num trabalho de antes: o modelo novo também diz “não”, e o trabalho que passa a usá-lo não muda", () => {
+    const copia = trabalhoComModeloNovo(trabalho(), abnt, []).trabalho.modelo;
+    const r = conferirModelosDaPessoa(doApud, [{ nome: "n.apudmodelo", conteudo: escreverArquivoDeModelo(modeloDoTrabalho(copia, {}, "Meu").modelo!) }])[0];
+    expect(r.mensagens.filter((x) => x.gravidade === "erro")).toEqual([]);
+    expect(hifenizacao(r.resolvido!)).toBe("não");
+    // O de um trabalho novo segue a ABNT.
+    const doNovo = modeloDoTrabalho(abnt, {}, "Meu").modelo!;
+    expect(hifenizacao(conferirModelosDaPessoa(doApud, [{ nome: "n.apudmodelo", conteudo: escreverArquivoDeModelo(doNovo) }])[0].resolvido!)).toBe("sim");
+  });
+
+  it("trocar o modelo de um trabalho antigo traz o valor do modelo novo, como as outras regras", () => {
+    const paraAbnt = trocarOModelo({ ...trabalho(), modelo: apa }, abnt, estilosDoApud).trabalho;
+    expect([hifenizacao(paraAbnt.modelo), oQueMudouNoTrabalho(paraAbnt, abnt)]).toEqual(["sim", undefined]);
+    expect(hifenizacao(trocarOModelo(paraAbnt, apa, estilosDoApud).trabalho.modelo)).toBe("não");
   });
 
   it("quem já a tinha ligado à mão continua com ela", () => {

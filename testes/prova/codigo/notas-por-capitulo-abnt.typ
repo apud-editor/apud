@@ -94,6 +94,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #align(center, heading(level: 1, numbering: none, outlined: false)[RESUMO])
 #{
   set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "pt", region: "BR")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [Este trabalho relata a experiência de estágio em um serviço de saúde mental\, com foco no acolhimento das pessoas que chegam ao serviço\. Descreve as atividades de escuta inicial e de encaminhamento e discute o acolhimento como prática clínica\, a partir da literatura da #emph[reforma psiquiátrica] brasileira\. Conclui que o acolhimento é o primeiro momento do cuidado e pede escuta qualificada de toda a equipe\.]
@@ -108,6 +109,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #align(center, heading(level: 1, numbering: none, outlined: false)[ABSTRACT])
 #{
   set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "en")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [This paper reports an internship experience in a mental health service\, focusing on how people are welcomed when they arrive\. It describes the initial listening and referral activities and discusses welcoming as a clinical practice\, based on the literature of the Brazilian psychiatric reform\. It concludes that welcoming is the first moment of care and requires qualified listening from the whole team\.]

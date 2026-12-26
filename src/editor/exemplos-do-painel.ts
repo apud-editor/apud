@@ -39,7 +39,7 @@ export function explicacaoDaLinha(modelo: ModeloResolvido, elemento: string, pro
     case "seção primária, em frente e verso":
       return emFrenteEVerso(modelo) ? undefined : SO_EM_FRENTE_E_VERSO;
     case "hifenização":
-      return v === "sim" ? "As palavras se dividem com hífen no fim da linha, no trabalho todo." : "Nenhuma palavra se divide no fim da linha.";
+      return v === "sim" ? "No texto justificado, as palavras se dividem com hífen no fim da linha." : "Nenhuma palavra se divide no fim da linha.";
     case "forma do número": {
       if (!elemento.startsWith("titulos")) return undefined;
       const { forma, pontoDepois } = formaDoNumeroDosTitulos(modelo);

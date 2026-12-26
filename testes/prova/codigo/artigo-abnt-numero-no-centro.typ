@@ -44,6 +44,7 @@
 #align(center, heading(level: 1, numbering: none, outlined: false)[RESUMO])
 #{
   set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "pt", region: "BR")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [Este artigo analisa como a população em situação de rua é constituída nos decretos verbais dos prefeitos da região da Foz do Rio Itajaí\-Açu\, em Santa Catarina\, em 2025\. Com a Análise de Práticas Discursivas\, foram examinados 41 pronunciamentos públicos\, entrevistas\, reportagens e conteúdos de mídias institucionais\, organizados em três categorias\: sujeito\, ofertas de atendimento e benefícios\. Os resultados mostram que os gestores descrevem essa população por juízos morais e associações com drogas\, desordem e insegurança\, e apresentam casas de passagem\, auxílio\-passagem\, internações e campanhas contra a esmola como cuidado\. Conclui\-se que a linguagem da assistência legitima práticas de higienização\, exclusão e institucionalização\.]
@@ -57,6 +58,7 @@
 #align(center, heading(level: 1, numbering: none, outlined: false)[ABSTRACT])
 #{
   set text(hyphenate: auto)
+  show regex("\b\p{Lu}{2,}\b"): set text(hyphenate: false)
   set text(lang: "en")
   set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
   [This article analyzes how homeless people are constituted in the verbal decrees of the mayors of the Foz do Rio Itajaí\-Açu region\, in Santa Catarina\, Brazil\, in 2025\. Using the Analysis of Discursive Practices\, 41 public statements\, interviews\, news reports and institutional media contents were examined and organized into three categories\: subject\, care offers and benefits\. The results show that the officials describe this population through moral judgments and associations with drugs\, disorder and insecurity\, and present shelters\, bus tickets\, hospitalizations and campaigns against almsgiving as care\. The language of assistance legitimizes practices of social cleansing\, exclusion and institutionalization\.]

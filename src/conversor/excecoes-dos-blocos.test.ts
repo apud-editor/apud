@@ -128,7 +128,7 @@ describe("“só esta nota”", () => {
     const typst = codigo(doc);
     expect(typst).toContain(`#let apud-notas = ("apud-nota-1": (tamanho: 8pt, entre: 0.575em),)`);
     expect(typst).toContain("]<apud-nota-1>");
-    expect(typst).toContain("  set text(size: if propria == none { 10pt } else { propria.tamanho })");
+    expect(typst).toContain("  set text(size: if propria == none { 10pt } else { propria.tamanho }, hyphenate: auto)");
     compila(typst, doc);
     const notas = compilador.query({ mainFileContent: typst }, { selector: "footnote" }) as Array<{ label?: string }>;
     // Antes da nota do texto, a da afiliação (3k-1b): o documento de prova tem a página de título, e na ABNT a
@@ -139,7 +139,7 @@ describe("“só esta nota”", () => {
   it("sem nota com exceção, a regra do rodapé é a de sempre", () => {
     const typst = codigo(prova());
     expect(typst).not.toContain("apud-notas");
-    expect(typst).toContain("  set text(size: 10pt)\n  set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: 0pt)");
+    expect(typst).toContain("  set text(size: 10pt, hyphenate: auto)\n  set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: 0pt)");
   });
 });
 
