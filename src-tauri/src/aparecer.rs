@@ -8,14 +8,22 @@ use apud_arquivos::JANELA_PRINCIPAL;
 use std::sync::OnceLock;
 use std::time::Duration;
 use tauri::webview::Color;
-use tauri::{App, AppHandle, Manager, WebviewWindow};
+use tauri::{App, AppHandle, Manager, Theme, WebviewWindow};
 
 /// O máximo que a janela, já montada, espera pela interface.
 const NO_MAXIMO: Duration = Duration::from_secs(2);
 
+/// O fundo das telas (`--fundo`, em src/tema/tema.css) no claro e no escuro; um teste confere que são os mesmos.
+const FUNDO_CLARO: Color = Color(252, 252, 252, 255);
+const FUNDO_ESCURO: Color = Color(22, 22, 22, 255);
+
 /// Ao abrir o programa.
 pub fn preparar(app: &App) {
     if let Some(janela) = app.get_webview_window(JANELA_PRINCIPAL) {
+        // Já com a cor do tema do Windows, com tempo de sobra (R23): a da página chega junto com o pedido de aparecer, e o navegador
+        // de dentro às vezes ainda pintava um instante do branco dele.
+        let fundo = if matches!(janela.theme(), Ok(Theme::Dark)) { FUNDO_ESCURO } else { FUNDO_CLARO };
+        let _ = janela.set_background_color(Some(fundo));
         tamanho::ja_o_do_fim(&janela);
     }
     let app = app.handle().clone();
