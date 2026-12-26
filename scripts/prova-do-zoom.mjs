@@ -295,8 +295,9 @@ async function prova() {
   await espera(1500);
   const comAPrevia = await medir();
   for (const [onde, seletor] of [["a barra", ".md-barra"], ["a Prévia", ".previa-paginas"], ["o cabeçalho", ".md-cabecalho"]]) {
-    const [bx, by] = await meioDe(`document.querySelector(${JSON.stringify(seletor)})`);
-    const alvo = naTela(bx, Math.min(by, 500));
+    // O meio da parte à vista: as páginas da Prévia são muito mais altas que a janela, e o meio delas ficava fora da tela (R23).
+    const [bx, by] = await pagina(`(() => { const r = document.querySelector(${JSON.stringify(seletor)}).getBoundingClientRect(); return [r.left + r.width / 2, Math.min((Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2, 500)]; })()`);
+    const alvo = naTela(bx, by);
     await pedir("roda", { ...alvo, passos: 2, ctrl: true });
     if (!doWindows) await pedir("tocar", { ...alvo, de: 60, ate: 140, descer: 0, passos: 15 });
     await noTouchpad({ ...alvo, de: 3000, ate: 4200 });

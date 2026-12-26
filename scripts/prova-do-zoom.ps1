@@ -152,8 +152,8 @@ function Foto($caminho) {
   $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($a.Location, [Drawing.Point]::Empty, $a.Size); $g.Dispose()
   $b.Save($caminho); $b.Dispose()
 }
-# Um Windows recém-instalado mostra coisas dele por cima no meio da prova (as boas-vindas da conta Microsoft, no Windows 11 do
-# GitHub), e nada do que as mãos fazem chega ao programa. Antes de cada gesto, o que estiver por cima sai, e fica dito no registro.
+# Um Windows recém-instalado mostra coisas dele por cima no meio da prova (no Windows 11 do GitHub, as
+# boas-vindas da conta Microsoft e um terminal do WSL), e nada do que as mãos fazem chega ao programa. Antes de cada gesto, o que estiver por cima sai, e fica dito no registro.
 function Livrar($o) {
   $janela = (Get-Process -Id $o.processo).MainWindowHandle
   $visto = ""
