@@ -90,7 +90,7 @@ describe("as três escolhas de tema (R6h-2)", () => {
 });
 
 // Valem para os dois temas, declaradas uma vez no :root: as medidas, as alturas de botão (R5d), a letra, o movimento, os contornos e as camadas (R6e).
-const ehMedida = (v: string) => /^--(letra|canto|esp|altura|texto-(paragrafo|citacao-longa|tabela|fonte)|fonte-interface|tempo|curva|contorno|camada)(-|$)/.test(v);
+const ehMedida = (v: string) => /^--(letra|canto|esp|altura|texto-(paragrafo|citacao-longa|tabela|fonte)|fonte-(interface|livro|nitida|maquina)|na-tela|tempo|curva|contorno|camada)(-|$)/.test(v);
 
 describe("CSS: cores só nas variáveis dos temas", () => {
   const app = lerOEstilo();

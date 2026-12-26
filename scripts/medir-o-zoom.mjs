@@ -3,6 +3,7 @@
 //   npm run trabalho-de-teste                       (uma vez, para ter o trabalho de teste)
 //   npm run build && npx vite preview --port 1421   (num terminal)
 //   node scripts/medir-o-zoom.mjs [cena]            (em outro; sem a cena, todas)
+//   APUD_TEXTO='{"letra":"maquina","alinhamento":"justificado"}' node scripts/medir-o-zoom.mjs   (com o Texto na tela, R20c)
 //
 // O que se confere:
 // - "posicao": a 80, 100, 125 e 150%, as listas do "@", da "/", do ";" e do "#" e as janelinhas da citação, da nota e do ⚙ abrem
@@ -25,6 +26,7 @@ const ENDERECO = process.env.APUD_URL ?? "http://localhost:1421/";
 const NOME = "Trabalho de teste do Apud";
 const curto = readFileSync(join(import.meta.dirname, "..", "testes", "trabalho-de-teste", "saida", `${NOME}.apud`), "utf8");
 const TAMANHOS = [80, 100, 125, 150];
+const TEXTO_NA_TELA = process.env.APUD_TEXTO ?? "";
 
 /** O trabalho de teste com o corpo repetido, até umas 50 páginas. */
 function comprido(vezes = 3) {
@@ -43,13 +45,14 @@ const navegador = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars
 async function abrir({ largura = 1400, altura = 900, conteudo = curto, zoom = 100, toque = false } = {}) {
   const contexto = await navegador.newContext({ viewport: { width: largura, height: altura }, hasTouch: toque });
   await contexto.addInitScript(
-    ({ conteudo, nome, zoom }) => {
+    ({ conteudo, nome, zoom, texto }) => {
       if (localStorage.getItem("apud:semeado")) return;
       localStorage.setItem(`apud:previa:${nome}.apud`, JSON.stringify({ conteudo, modificado: Date.now() }));
       localStorage.setItem("apud:zoom-do-texto", String(zoom));
+      if (texto) localStorage.setItem("apud:texto-na-tela", texto);
       localStorage.setItem("apud:semeado", "1");
     },
-    { conteudo, nome: NOME, zoom },
+    { conteudo, nome: NOME, zoom, texto: TEXTO_NA_TELA },
   );
   const p = await contexto.newPage();
   p.on("pageerror", (e) => dizer(false, `erro na página: ${e}`));
@@ -151,7 +154,10 @@ const CENAS = {
         if (!m) { dizer(false, `${zoom}%: ${nome} não abriu`); continue; }
         const igual = de100[nome];
         // As listas começam no sinal digitado, que cresce com o texto.
-        const perto = m.acima >= 0 && m.acima <= 12 && (Math.abs(m.aoLado - (igual.aoLado * zoom) / 100) <= 1 || m.borda <= 9);
+        // Sem lugar à direita, a lista abre para a esquerda e termina no sinal: conta-se daquele canto (a letra Máquina, R20c,
+        // leva o fim da linha mais para perto da borda num tamanho do que no outro).
+        const canto = (l) => (l.aoLado < -l.largura / 2 ? l.aoLado + l.largura : l.aoLado);
+        const perto = m.acima >= 0 && m.acima <= 12 && (Math.abs(canto(m) - (canto(igual) * zoom) / 100) <= 1 || m.borda <= 9);
         dizer(perto && m.largura === igual.largura && m.letra === igual.letra && Math.abs(m.alturaDaLetra - igual.alturaDaLetra) < 0.6, `${zoom}%: ${nome}, a ${mil(m.acima)} px da palavra (para o lado, ${mil(m.aoLado)}), com ${mil(m.largura)} px e letra ${m.letra}`);
       }
       dizer(Math.abs(linha.fora) <= 4 && linha.largura === 24 && linha.folga >= 0 && linha.folga <= 4, `${zoom}%: o ⚙ a ${mil(linha.fora)} px do meio da primeira linha, a ${mil(linha.folga)} px do bloco`);
@@ -350,8 +356,12 @@ const CENAS = {
           const t = document.createRange();
           const nos = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
           const saida = [];
+          /** Quanto falta, em px do texto, para cada linha encostar na borda direita (serve para reconhecer a quebra no fio). */
+          const sobra = [];
           let meio = null;
-          for (let no = nos.nextNode(); no; no = nos.nextNode())
+          for (let no = nos.nextNode(); no; no = nos.nextNode()) {
+            let bloco = no.parentElement;
+            while (getComputedStyle(bloco).display === "inline") bloco = bloco.parentElement;
             for (const m of no.data.matchAll(/\S+/g)) {
               t.setStart(no, m.index);
               t.setEnd(no, m.index + 1);
@@ -362,8 +372,12 @@ const CENAS = {
                 meio = (r.top + r.bottom) / 2;
               }
               saida[saida.length - 1] += `${m[0]} `;
+              t.setEnd(no, m.index + m[0].length);
+              const fim = t.getClientRects()[0].right;
+              sobra[saida.length - 1] = (bloco.getBoundingClientRect().right - fim) / bloco.currentCSSZoom - parseFloat(getComputedStyle(bloco).paddingRight);
             }
-          return saida;
+          }
+          return { saida, sobra };
         }),
       );
     const p = await abrir();
@@ -372,8 +386,19 @@ const CENAS = {
       for (const t of teclas) await p.keyboard.press(t);
       await p.waitForTimeout(300);
       const agora = await linhas(p);
-      const outras = agora.filter((l, i) => l.join("|") !== de100[i].join("|"));
-      dizer(!outras.length, `${zoom}%: ${de100.flat().length} linhas, ${outras.length} trechos quebram em outra palavra${outras[0] ? `: ${outras[0].join(" | ").slice(0, 200)}` : ""}`);
+      const outras = [];
+      let noFio = 0;
+      agora.forEach(({ saida, sobra }, i) => {
+        const antes = de100[i];
+        if (saida.join("|") === antes.saida.join("|")) return;
+        // O Chrome arredonda a largura das letras em cada tamanho (uns 0,1%). Uma linha que enche a coluna a menos de 1 px
+        // pode passar a palavra para a de baixo: é a quebra "no fio", contada à parte.
+        const l = saida.findIndex((x, n) => x !== antes.saida[n]);
+        const maior = saida[l].length > (antes.saida[l]?.length ?? 0) ? sobra[l] : antes.sobra[l];
+        if (Math.abs(maior) < 1) noFio++;
+        else outras.push(saida);
+      });
+      dizer(!outras.length, `${zoom}%: ${de100.flatMap((x) => x.saida).length} linhas, ${outras.length} trechos quebram em outra palavra${noFio ? ` (e ${noFio} no fio, a menos de 1 px da borda)` : ""}${outras[0] ? `: ${outras[0].join(" | ").slice(0, 200)}` : ""}`);
     }
     await p.context().close();
     await Promise.all(

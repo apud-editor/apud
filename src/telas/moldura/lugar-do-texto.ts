@@ -74,6 +74,8 @@ export interface Situacao {
   vistaDaPrevia?: VistaDaPrevia;
   /** O zoom do texto, em porcentagem (R20b; sem isto, 100). */
   zoom?: number;
+  /** A "Largura do texto" escolhida, a 100% (R20c; sem isto, 580). */
+  larguraDaColuna?: number;
 }
 
 /** Como a Prévia está desenhada: ao lado do texto, como camada por cima dele (ampliada) ou no lugar dele (abaixo de 1200 px). */
@@ -158,14 +160,14 @@ function previaNoLugar(janela: number, ladoDireito: number, ampliada: boolean, v
   return { camada: true, ampliada: true, largura: LARGURA_DA_PREVIA_AMPLIADA, noLugar: false, vista: null };
 }
 
-export function lugarDoTexto({ janela, estrutura, direita, estruturaPorCima, previaAmpliada, vistaDaPrevia, zoom = 100 }: Situacao): Lugar {
+export function lugarDoTexto({ janela, estrutura, direita, estruturaPorCima, previaAmpliada, vistaDaPrevia, zoom = 100, larguraDaColuna = COLUNA_DO_TEXTO }: Situacao): Lugar {
   const lugarDaEstrutura: Lugar["estrutura"] = !tiraAEstrutura(janela, direita) ? (estrutura ? "ao-lado" : "fora") : estruturaPorCima ? "por-cima" : "fora";
   const esquerda = lugarDaEstrutura === "ao-lado" ? LARGURA_DA_ESTRUTURA : 0;
   const larguraDireita = larguraDaDireita(janela, direita);
   const livre = janela - esquerda - larguraDireita - LARGURA_DA_TIRA;
   // A coluna do tamanho do zoom, ou a que cabe. A 100%, isso dá pelo menos 500 px, a não ser que a janela inteira não tenha esse
   // lugar (abaixo de 648 px, R9a, W3).
-  const inteira = (COLUNA_DO_TEXTO * zoom) / 100;
+  const inteira = (larguraDaColuna * zoom) / 100;
   const area = Math.min(inteira + 2 * MARGEM_DO_TEXTO, livre);
   const coluna = Math.min(inteira, area - 2 * MARGEM_MINIMA);
   const margem = Math.max(MARGEM_MINIMA, Math.min(MARGEM_DO_TEXTO, Math.floor((area - coluna) / 2 + 1e-6)));

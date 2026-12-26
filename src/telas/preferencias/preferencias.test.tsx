@@ -16,6 +16,7 @@ import { CHAVE_DO_MOVIMENTO, aplicarMovimentoInicial } from "../../tema/moviment
 import { CHAVE_DA_PREVIA_AUTOMATICA, EVENTO_DA_PREVIA_AUTOMATICA } from "../previa-automatica";
 import { oQueVai, textoDoAndamento } from "./JanelaDaTroca";
 import { FRASE_DO_EMAIL, JanelaPreferencias } from "./JanelaPreferencias";
+import { TEXTO_PADRAO, lerTextoNaTela, zerarTextoNaTela } from "../../tema/texto-na-tela";
 
 const doc = () => document.body;
 const botao = (texto: string) => Array.from(doc().querySelectorAll("button")).find((b) => b.textContent?.trim() === texto || b.getAttribute("aria-label") === texto);
@@ -72,11 +73,11 @@ describe("a janela Preferências", () => {
       </>,
     );
 
-  it("tem os assuntos com ícone, numa coluna só: Aparência, Escrever, Arquivos e Obras; “Sobre o Apud” no pé", async () => {
+  it("tem os assuntos com ícone, numa coluna só: Aparência, Texto na tela, Escrever, Arquivos e Obras; “Sobre o Apud” no pé", async () => {
     await abrir();
     const assuntos = Array.from(doc().querySelectorAll(".pf-assunto__titulo"));
-    expect(assuntos.map((a) => a.textContent)).toEqual(["Aparência", "Escrever", "Arquivos", "Obras"]);
-    expect(assuntos.map((a) => a.querySelector("svg")?.getAttribute("data-icone"))).toEqual(["aparencia", "escrever", "pasta", "biblioteca"]);
+    expect(assuntos.map((a) => a.textContent)).toEqual(["Aparência", "Texto na tela", "Escrever", "Arquivos", "Obras"]);
+    expect(assuntos.map((a) => a.querySelector("svg")?.getAttribute("data-icone"))).toEqual(["aparencia", "texto-na-tela", "escrever", "pasta", "biblioteca"]);
     await m.clicar(botao("Sobre o Apud Editor")!);
     expect(sobre).toHaveBeenCalledOnce();
   });
@@ -94,6 +95,18 @@ describe("a janela Preferências", () => {
     await abrir();
     expect(botao("Sobre o Apud Editor")!.closest(".pf-sobre")).not.toBeNull();
     expect(readFileSync("src/estilo/preferencias.css", "utf-8")).toMatch(/\.pf-sobre \{[^}]*margin-left: calc\(var\(--esp-14\) \* -1\)/);
+  });
+
+  it("aberta pelo “Texto na tela…”, o teclado começa na letra escolhida, e “Voltar ao padrão” só aparece quando algo difere", async () => {
+    zerarTextoNaTela();
+    await abrir({ assunto: "texto" });
+    expect(document.activeElement?.getAttribute("data-valor")).toBe("padrao");
+    expect(botao("Voltar ao padrão")).toBeUndefined();
+    await m.clicar(botao("Papel")!);
+    expect(document.documentElement.getAttribute("data-fundo")).toBe("papel");
+    await m.clicar(botao("Voltar ao padrão")!);
+    expect(lerTextoNaTela()).toEqual(TEXTO_PADRAO);
+    expect(botao("Voltar ao padrão")).toBeUndefined();
   });
 
   it("o tema vale na hora", async () => {
@@ -152,7 +165,7 @@ describe("a janela Preferências", () => {
     window.addEventListener(EVENTO_DA_PREVIA_AUTOMATICA, ouvido);
     await abrir();
     // Os dois do assunto Escrever (o de "Reduzir o movimento" é de Aparência).
-    const interruptores = Array.from(doc().querySelectorAll<HTMLInputElement>('.pf-assunto:nth-of-type(2) [role="switch"]'));
+    const interruptores = Array.from(doc().querySelectorAll<HTMLInputElement>('.pf-assunto:nth-of-type(3) [role="switch"]'));
     expect(interruptores.map((i) => i.checked)).toEqual([true, true]);
     await m.clicar(interruptores[0]);
     await m.clicar(interruptores[1]);

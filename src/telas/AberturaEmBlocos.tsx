@@ -1353,6 +1353,8 @@ function ResumoNaTela({
       <CampoDeParagrafos
         id={`${base}-texto`}
         rotulo={`Texto do resumo em ${idioma}`}
+        // "Outro idioma": sem código, o navegador não parte as palavras pelas regras erradas.
+        idioma={outro ? "" : b.idioma}
         inicial={[b.trechos]}
         unico
         convite="Escreva o resumo, num parágrafo só…"

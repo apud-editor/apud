@@ -12,16 +12,16 @@ import { Ajuda } from "../../pecas/Ajuda";
 import { Botao } from "../../pecas/Botao";
 import { CampoDeTexto } from "../../pecas/Campo";
 import { EscolhaEntrePoucas } from "../../pecas/Escolha";
-import Icone from "../../pecas/Icone";
 import { Interruptor } from "../../pecas/Interruptor";
 import { Janela } from "../../pecas/Janela";
-import type { NomeDeIcone } from "../../pecas/funcoes";
 import { gravarEmailDeContato, lerEmailDeContato } from "../../referencias/contato";
 import { escolherCorretor, useCorretor } from "../../tema/corretor";
 import { escolherMovimento, useMovimentoReduzido } from "../../tema/movimento";
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../../tema/tema";
 import { escolherPreviaAutomatica, lerPreviaAutomatica, ouvirPreviaAutomatica } from "../previa-automatica";
 import { JanelaDaTroca, escolherAPastaNova } from "./JanelaDaTroca";
+import { AssuntoDoTexto } from "./AssuntoDoTexto";
+import { Assunto } from "./Assunto";
 
 /** O "?" do e-mail: a frase que ficava fixa no formulário da obra (R3d: ela vira um "?"). */
 export const FRASE_DO_EMAIL =
@@ -39,26 +39,15 @@ interface Props {
   aoTrocarAPasta?: (nova: string) => void;
   /** Antes de levar os arquivos: grava o trabalho aberto (dentro de um trabalho). */
   antesDeTrocar?: () => Promise<void>;
+  /** Abre já neste assunto (o "Texto na tela…" do menu Exibir, R20c). */
+  assunto?: "texto";
   /** A troca da pasta; null na prévia do navegador (lá não há pasta, e o "Trocar…" não aparece). Os testes passam uma de mentira. */
   troca?: TrocaDaPastaDosTrabalhos | null;
   /** No programa instalado (há pasta para mostrar e trocar). Os testes ligam. */
   noPrograma?: boolean;
 }
 
-function Assunto({ icone, titulo, children }: { icone: NomeDeIcone; titulo: string; children: React.ReactNode }) {
-  const id = useId();
-  return (
-    <section className="pf-assunto" aria-labelledby={id}>
-      <h3 id={id} className="pf-assunto__titulo">
-        <Icone nome={icone} />
-        {titulo}
-      </h3>
-      <div className="pf-assunto__linhas">{children}</div>
-    </section>
-  );
-}
-
-export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMostrarAPasta, aoAbrirSobre, aoFechar, aoTrocarAPasta, antesDeTrocar, troca = trocaDoPrograma, noPrograma = rodandoNoPrograma }: Props) {
+export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMostrarAPasta, aoAbrirSobre, aoFechar, aoTrocarAPasta, antesDeTrocar, assunto, troca = trocaDoPrograma, noPrograma = rodandoNoPrograma }: Props) {
   const corretor = useCorretor();
   const movimentoReduzido = useMovimentoReduzido();
   const [previa, setPrevia] = useState(() => lerPreviaAutomatica());
@@ -120,7 +109,7 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
       titulo="Preferências"
       largura={600}
       aoFechar={aoFechar}
-      {...(voltouDaTroca ? { focoInicial: "[data-trocar]" } : {})}
+      {...(voltouDaTroca ? { focoInicial: "[data-trocar]" } : assunto === "texto" ? { focoInicial: '[data-texto-na-tela] [role="radio"][aria-checked="true"]' } : {})}
       frase={
         <span className="pf-sobre">
           <Botao variante="quieto" altura={32} icone="sobre-o-apud" onClick={aoAbrirSobre}>
@@ -147,6 +136,8 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
             </Interruptor>
           </div>
         </Assunto>
+
+        <AssuntoDoTexto mostrar={assunto === "texto" && !voltouDaTroca} />
 
         <Assunto icone="escrever" titulo="Escrever">
           <div className="pf-linha pf-linha--interruptor">

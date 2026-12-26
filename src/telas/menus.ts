@@ -143,7 +143,7 @@ export interface ContextoDosMenus {
   aoAlternarModoFoco: () => void;
   /** O zoom do texto (R20b): o tamanho está no limite de baixo (-1), no de cima (1) ou entre eles (0). Sem isto (o Editor de modelo),
    *  os três itens não aparecem. */
-  zoom?: { limite: -1 | 0 | 1; aumentar: () => void; diminuir: () => void; normal: () => void };
+  zoom?: { limite: -1 | 0 | 1; aumentar: () => void; diminuir: () => void; normal: () => void; /** Abre as Preferências em "Texto na tela" (R20c). */ ajustar: () => void };
   podeCitar: boolean;
   exportando: boolean;
   temEscolhasDoAutor: boolean;
@@ -354,6 +354,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
               { tipo: "acao", id: "aumentar-o-texto", rotulo: "Aumentar o texto na tela", atalho: ATALHOS_DO_ZOOM.aumentar, desativado: c.zoom.limite === 1, aoEscolher: c.zoom.aumentar },
               { tipo: "acao", id: "diminuir-o-texto", rotulo: "Diminuir o texto na tela", atalho: ATALHOS_DO_ZOOM.diminuir, desativado: c.zoom.limite === -1, aoEscolher: c.zoom.diminuir },
               { tipo: "acao", id: "tamanho-normal", rotulo: "Tamanho normal", atalho: ATALHOS_DO_ZOOM.normal, aoEscolher: c.zoom.normal },
+              { tipo: "acao", id: "texto-na-tela", rotulo: "Texto na tela…", aoEscolher: c.zoom.ajustar },
             ] as ItemDeMenu[])
           : []),
       ],

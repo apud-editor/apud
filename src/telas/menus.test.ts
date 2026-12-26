@@ -399,7 +399,7 @@ describe("o menu Exibir (17c)", () => {
 });
 
 describe("o zoom do texto no menu Exibir (R20b)", () => {
-  const acoes = { aumentar: () => {}, diminuir: () => {}, normal: () => {} };
+  const acoes = { aumentar: () => {}, diminuir: () => {}, normal: () => {}, ajustar: () => {} };
   const doZoom = (limite: -1 | 0 | 1) => menu("exibir", { zoom: { limite, ...acoes } }).itens.filter((i) => ["aumentar-o-texto", "diminuir-o-texto", "tamanho-normal"].includes(i.id)) as { rotulo: string; atalho: string; desativado?: boolean }[];
 
   it("três itens, com os atalhos", () => {
@@ -408,6 +408,16 @@ describe("o zoom do texto no menu Exibir (R20b)", () => {
       ["Diminuir o texto na tela", "Ctrl+−", false],
       ["Tamanho normal", "Ctrl+0", false],
     ]);
+  });
+  it("“Texto na tela…” fica depois deles e abre o ajuste (R20c)", () => {
+    const ajustar = vi.fn();
+    const { itens } = menu("exibir", { zoom: { limite: 0, ...acoes, ajustar } });
+    const i = itens.findIndex((x) => x.id === "texto-na-tela");
+    expect(itens[i - 1].id).toBe("tamanho-normal");
+    const item = itens[i] as { rotulo: string; aoEscolher: () => void };
+    expect(item.rotulo).toBe("Texto na tela…");
+    item.aoEscolher();
+    expect(ajustar).toHaveBeenCalledOnce();
   });
   it("no limite, o item daquela direção se apaga", () => {
     expect(doZoom(1).map((i) => !!i.desativado)).toEqual([true, false, false]);

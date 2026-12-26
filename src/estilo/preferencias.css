@@ -24,6 +24,14 @@
   padding-bottom: var(--esp-4);
 }
 /* O título do assunto é menor que o da janela (15 px, o `letra-titulo`): antes tinha 18 px e a hierarquia ficava invertida. */
+.pf-assunto__cabeca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+}
+.pf-assunto__acao {
+  margin-left: auto;
+}
 .pf-assunto__titulo {
   display: flex;
   align-items: center;
@@ -108,6 +116,64 @@
   color: var(--perigo);
   font-size: var(--letra-apoio);
   line-height: var(--letra-apoio-linha);
+}
+
+/* "Texto na tela" (R20c): a amostra, numa caixa de altura fixa, parada no alto do miolo enquanto as linhas do assunto
+   rolam. O que não couber some aos poucos embaixo. A letra, o fundo, o alinhamento e o resto vêm de texto-na-tela.css. */
+.pf-amostra-presa {
+  position: sticky;
+  top: calc(var(--esp-24) * -1);
+  z-index: 1;
+  padding: var(--esp-8) 0;
+  background: var(--superficie);
+}
+.pf-amostra {
+  box-sizing: border-box;
+  height: 140px;
+  overflow: hidden;
+  padding: var(--esp-16);
+  border: 1px solid var(--linha);
+  border-radius: var(--canto-8);
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte-interface);
+  font-size: var(--texto-paragrafo);
+  line-height: var(--texto-paragrafo-linha);
+}
+/* O que não cabe some aos poucos embaixo; a borda da caixa fica inteira. */
+.pf-amostra__texto {
+  height: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 70%, transparent);
+}
+.pf-amostra p {
+  margin: 0;
+}
+.pf-amostra .citacao {
+  color: var(--citacao);
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* A bolinha da cor de cada fundo; a do Contraste é meio a meio. */
+.pf-bolinha {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--esp-6);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-redondo);
+  background: var(--fundo);
+  vertical-align: -1px;
+}
+.pf-bolinha[data-fundo-da-bolinha="papel"] {
+  background: var(--papel-fundo);
+}
+.pf-bolinha[data-fundo-da-bolinha="cinza"] {
+  background: var(--cinza-fundo);
+}
+.pf-bolinha[data-fundo-da-bolinha="contraste"] {
+  background: linear-gradient(90deg, var(--texto) 50%, var(--superficie) 50%);
 }
 
 /* "Sobre o Apud" no pé: o botão quieto tem 14 px de folga por dentro; ela sai para fora, e o ícone fica alinhado com o texto da janela. */

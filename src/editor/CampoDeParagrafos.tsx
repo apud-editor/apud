@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/core";
 import { ehAtalhoDoIdioma } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
@@ -34,6 +34,8 @@ interface Props {
    * chamou (a tabela da errata passa para a célula de baixo). Shift+Enter não chama.
    */
   aoEnter?: () => void;
+  /** O idioma do que se escreve aqui, quando não é o do trabalho (o resumo estrangeiro): vale para a hifenização e o corretor. */
+  idioma?: string;
 }
 
 /**
@@ -68,7 +70,7 @@ export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoCo
  * itálico, sublinhado e sobrescrito pelos atalhos (Ctrl+B, Ctrl+I, Ctrl+U,
  * Ctrl+.); o idioma do trecho, por Alt+L (3n-4d).
  */
-export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, convite = "", autoFocar, aoEnter }: Props) {
+export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, convite = "", autoFocar, aoEnter, idioma: idiomaDoCampo }: Props) {
   // O Enter chama sempre a função mais nova (a tabela muda de linha quando alguém é tirado).
   const enter = useRef(aoEnter);
   enter.current = aoEnter;
@@ -79,13 +81,15 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
   abrirIdioma.current = idioma.abrir;
   const avisoDoColar = useRef<((c: Conferencia) => void) | null>(null);
   avisoDoColar.current = useContext(AvisoDoColarNoCampo);
+  const lang = useRef(idiomaDoCampo);
+  lang.current = idiomaDoCampo;
   const campo = useEditor({
     extensions: extensoesDoCampo(convite, { unico, aoColar: () => avisoDoColar.current }),
     immediatelyRender: false,
     content: paragrafosParaCampo(inicial),
     autofocus: autoFocar ? "end" : false,
     editorProps: {
-      attributes: () => ({ id, class: "campo-da-abertura", "aria-label": rotulo, lang: idiomaDoTexto() }),
+      attributes: () => ({ id, class: "campo-da-abertura", "aria-label": rotulo, lang: lang.current ?? idiomaDoTexto() }),
       handleKeyDown: (_v, ev) => {
         if (ehAtalhoDoIdioma(ev)) {
           ev.preventDefault();
@@ -104,6 +108,10 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
   });
 
   editorDoCampo.current = campo;
+  // Trocado o idioma do resumo, o campo aberto o segue (uma transação vazia refaz os atributos, sem mudar o texto).
+  useEffect(() => {
+    if (campo && !campo.isDestroyed) campo.view.dispatch(campo.state.tr);
+  }, [campo, idiomaDoCampo]);
 
   return (
     <>

@@ -96,6 +96,6 @@ describe("quem recebe versões de teste", () => {
   it("as Preferências não têm o assunto “Atualizações”", async () => {
     await m.desenhar(<JanelaPreferencias temaEscolhido="sistema" aoEscolherTema={() => {}} pasta="" aoMostrarAPasta={() => {}} aoAbrirSobre={() => {}} aoFechar={() => {}} troca={null} />);
     const assuntos = Array.from(document.querySelectorAll(".pf-assunto__titulo")).map((t) => t.textContent);
-    expect(assuntos).toEqual(["Aparência", "Escrever", "Arquivos", "Obras"]);
+    expect(assuntos).toEqual(["Aparência", "Texto na tela", "Escrever", "Arquivos", "Obras"]);
   });
 });

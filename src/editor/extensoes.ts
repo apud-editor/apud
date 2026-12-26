@@ -4,6 +4,7 @@
 import { CLASSE_DO_SINAL_SEM_BUSCA } from "./sinal-da-busca";
 import { moverSelecao } from "./mover";
 import { pedacosNoDom } from "./previa-da-citacao";
+import { semPartirAsPalavrasComHifen } from "./sem-partir";
 import { Extension, Mark, Node, type Editor, type Range } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { HistoricoUnico } from "./historico-unico";
@@ -792,6 +793,7 @@ export function citacaoNoEditor(
           const daNota = nota ? pedacosDaNota(nota, referenciaDaNota) : [];
           const comANota = nota?.numero !== undefined ? [marcaDaNotaDoApud()] : pedacosNoDom(daNota);
           dom.replaceChildren(...(m ? [...pedacosNoDom(m.pedacos), ...comANota] : [document.createTextNode(dados ? descrever(dados) : "")]));
+          semPartirAsPalavrasComHifen(dom);
           const comNota = nota?.numero !== undefined ? `${m!.pedacos.length ? ", " : ""}nota: ${textoDaNotaComALatina(nota, referenciaDaNota)}` : "";
           dom.setAttribute("aria-label", `Citação ${dom.textContent}${comNota}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
           if (aberta) tirarOFecho(dom);

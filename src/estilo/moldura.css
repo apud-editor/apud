@@ -314,6 +314,13 @@
   padding-left: calc(var(--md-margem, 64px) / var(--md-zoom, 1));
   padding-right: calc(var(--md-margem, 64px) / var(--md-zoom, 1));
 }
+/* A "Largura do texto" é do texto corrido (R20c): a Abertura fica na largura de sempre, no mesmo centro. */
+.md-colunas > .folha .ab {
+  width: calc((var(--md-coluna-da-abertura, var(--md-coluna, 580px)) + 2 * var(--md-margem-da-abertura, var(--md-margem, 64px))) / var(--md-zoom, 1));
+  margin-left: calc(var(--md-deslocar-da-abertura, var(--md-deslocar, 0%)) / var(--md-zoom, 1));
+  padding-left: calc(var(--md-margem-da-abertura, var(--md-margem, 64px)) / var(--md-zoom, 1));
+  padding-right: calc(var(--md-margem-da-abertura, var(--md-margem, 64px)) / var(--md-zoom, 1));
+}
 /* O zoom do texto (R20b): o texto e a Abertura crescem inteiros, por esta propriedade. As três medidas acima vêm em px da tela
    (lugar-do-texto.ts), e dividi-las pelo zoom as deixa do tamanho certo: a coluna cresce junto com a letra, e a margem não.
    O que é do programa e mora dentro do texto (as etiquetas, os botões da margem, a divisa da tabela) leva o zoom contrário, e

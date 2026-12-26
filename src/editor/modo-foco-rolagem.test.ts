@@ -89,3 +89,51 @@ describe("entrar e sair do modo foco com “reduzir movimento”: troca de uma v
     expect(folha.scrollTop).toBe(30);
   });
 });
+
+describe("a rolagem aos poucos acaba", () => {
+  /** Uma folha que arredonda a rolagem, como o navegador, e os quadros à mão. */
+  function armar() {
+    let topo = 1000;
+    const ouvintes = new Map<string, () => void>();
+    const folha = {
+      get scrollTop() {
+        return topo;
+      },
+      set scrollTop(v: number) {
+        topo = Math.round(v);
+      },
+      scrollHeight: 5000,
+      clientHeight: 900,
+      getBoundingClientRect: () => ({ top: 0, height: 900 }),
+      addEventListener: (tipo: string, f: () => void) => void ouvintes.set(tipo, f),
+      removeEventListener: (tipo: string) => void ouvintes.delete(tipo),
+    };
+    const quadros: (() => void)[] = [];
+    vi.stubGlobal("requestAnimationFrame", (f: () => void) => quadros.push(f));
+    vi.stubGlobal("cancelAnimationFrame", () => void (quadros.length = 0));
+    semMovimento(false);
+    const rodar = () => {
+      let n = 0;
+      while (quadros.length && n < 200) (quadros.shift()!(), n++);
+      return n;
+    };
+    return { folha, rodar, ouvintes };
+  }
+
+  it("mesmo com a folha arredondando o passo pequeno, chega e para", () => {
+    const { folha, rodar } = armar();
+    centralizarOCursor(telaDe(folha as never, () => 600));
+    expect(rodar()).toBeLessThan(100);
+    expect(folha.scrollTop).toBe(1222);
+  });
+
+  it("a roda da pessoa para a rolagem: a tela não é puxada de volta", () => {
+    const { folha, rodar, ouvintes } = armar();
+    centralizarOCursor(telaDe(folha as never, () => 600));
+    ouvintes.get("wheel")?.();
+    folha.scrollTop = 2000;
+    rodar();
+    expect(folha.scrollTop).toBe(2000);
+    expect(ouvintes.size).toBe(0);
+  });
+});

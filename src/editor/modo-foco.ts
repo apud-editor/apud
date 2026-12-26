@@ -14,6 +14,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { MARCA_DA_PECA, fraseDoCursor } from "./frases";
 import { semMovimento } from "../tema/movimento";
+import { lerTextoNaTela } from "../tema/texto-na-tela";
 
 /** Onde a linha do cursor fica na altura da folha: um pouco acima do meio (42 % de cima para baixo). */
 export const ALTURA_DO_CURSOR = 0.42;
@@ -125,19 +126,35 @@ function rolarAte(folha: HTMLElement, destino: number) {
   }
   const estado = { destino, quadro: 0 };
   rolagens.set(folha, estado);
+  // A pessoa rolou, tocou ou clicou: a tela é dela, e a rolagem para onde está (R20c).
+  const acabar = () => {
+    cancelAnimationFrame(estado.quadro);
+    rolagens.delete(folha);
+    for (const tipo of GESTOS_DA_PESSOA) folha.removeEventListener?.(tipo, acabar);
+  };
+  for (const tipo of GESTOS_DA_PESSOA) folha.addEventListener?.(tipo, acabar, { passive: true });
   const passo = () => {
     const falta = estado.destino - folha.scrollTop;
     // "Reduzir o movimento" ligado no meio da rolagem: chega de uma vez.
     if (Math.abs(falta) < 1 || semMovimento()) {
       folha.scrollTop = estado.destino;
-      rolagens.delete(folha);
+      acabar();
       return;
     }
+    const antes = folha.scrollTop;
     folha.scrollTop += falta * 0.3;
+    // O navegador arredonda a rolagem: um passo pequeno demais não sai do lugar, e a conta nunca acabaria.
+    if (folha.scrollTop === antes) {
+      folha.scrollTop = estado.destino;
+      acabar();
+      return;
+    }
     estado.quadro = requestAnimationFrame(passo);
   };
   estado.quadro = requestAnimationFrame(passo);
 }
+
+const GESTOS_DA_PESSOA = ["wheel", "touchstart", "pointerdown"] as const;
 
 /**
  * Entrando ou saindo do modo foco, a linha do cursor desliza em 0,36 s: ao entrar, da altura em que estava até a do modo
@@ -202,7 +219,8 @@ export const modoFocoNoTexto = Extension.create({
           // No modo foco quem leva o cursor à tela é este plugin (o padrão do ProseMirror só o deixaria à vista).
           handleScrollToSelection(view) {
             const { ligado, peloMouse } = CHAVE.getState(view.state) ?? VAZIO;
-            if (!ligado) return false;
+            // "Linha do cursor no meio da tela" (R20c): a mesma rolagem, sem o resto do modo.
+            if (!ligado && !(lerTextoNaTela().linhaNoMeio && view.dom.closest(".na-tela"))) return false;
             if (!peloMouse) centralizarOCursor(view);
             return true;
           },

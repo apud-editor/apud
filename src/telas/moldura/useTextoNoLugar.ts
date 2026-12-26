@@ -8,8 +8,9 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { avisarQueOTextoMudouDeTamanho } from "../../pecas/zoom";
+import { cercarAMudancaDoTexto, larguraDoTexto, lerTextoNaTela } from "../../tema/texto-na-tela";
 import { definirZoom, lerZoom, mostrandoAPinca, ouvirZoom, ZOOM_NORMAL } from "../zoom-do-texto";
-import { TEXTO_MINIMO, lugarDoTexto, rolagemParaManterOCursor, type Lugar, type Situacao } from "./lugar-do-texto";
+import { COLUNA_DO_TEXTO, TEXTO_MINIMO, lugarDoTexto, rolagemParaManterOCursor, type Lugar, type Situacao } from "./lugar-do-texto";
 import { PincaDoTexto } from "./pinca-do-texto";
 import { pontoDoTeclado, type PontoParado } from "./ponto-parado";
 import type { ColunasQueAndam } from "./useColunasQueAndam";
@@ -45,7 +46,7 @@ function escrever(el: HTMLElement, nome: string, valor: string) {
 
 /** O que a tela de escrita diz: a situação da janela, sem o zoom, e se ele vale ali (no Editor de modelo, não). */
 export interface OndeOTextoFica {
-  situacao: Omit<Situacao, "zoom">;
+  situacao: Omit<Situacao, "zoom" | "larguraDaColuna">;
   comZoom: boolean;
 }
 
@@ -63,6 +64,9 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
   const assentando = useRef(false);
 
   const zoomAgora = () => (atual.current.onde.comZoom ? lerZoom() : ZOOM_NORMAL);
+  /** O lugar do texto com o zoom dado e, onde o "Texto na tela" vale (não no Editor de modelo), a largura escolhida (R20c). */
+  const lugarCom = (zoom: number, larguraDaColuna = atual.current.onde.comZoom ? larguraDoTexto(lerTextoNaTela()) : undefined) =>
+    lugarDoTexto({ ...atual.current.onde.situacao, zoom, ...(larguraDaColuna ? { larguraDaColuna } : {}) });
 
   /** O deslocamento da coluna neste lugar, medindo a folha. */
   const deslocamentoNa = (el: HTMLElement, { coluna, margem, previa }: Lugar) =>
@@ -82,11 +86,17 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
     pinca.limpar();
     posto.current = zoom;
     escrever(el, "--md-zoom", zoom === ZOOM_NORMAL ? "" : String(zoom / 100));
-    const lugar = lugarDoTexto({ ...atual.current.onde.situacao, zoom });
+    const lugar = lugarCom(zoom);
     escrever(el, "--md-coluna", `${lugar.coluna}px`);
     escrever(el, "--md-margem", `${lugar.margem}px`);
     const deslocar = deslocamentoNa(el, lugar);
     escrever(el, "--md-deslocar", `${deslocar}px`);
+    // A "Largura do texto" é do texto corrido: a Abertura fica na de sempre, no mesmo centro (R20c).
+    const daAbertura = lugarCom(zoom, COLUNA_DO_TEXTO);
+    const largura = daAbertura.coluna === lugar.coluna ? null : daAbertura;
+    escrever(el, "--md-coluna-da-abertura", largura ? `${largura.coluna}px` : "");
+    escrever(el, "--md-margem-da-abertura", largura ? `${largura.margem}px` : "");
+    escrever(el, "--md-deslocar-da-abertura", largura ? `${Math.max(0, deslocar + lugar.margem - largura.margem + Math.round((lugar.coluna - largura.coluna) / 2))}px` : "");
     // A etiqueta do tipo mora à esquerda do bloco: sem o espaço dela, ela sai (moldura.css).
     el.toggleAttribute("data-sem-etiqueta", deslocar + lugar.margem < espacoDaEtiqueta(zoom));
     // Aumentado sem lugar para crescer, o texto cabe menos por linha do que em qualquer janela a 100%: a palavra comprida demais
@@ -107,7 +117,7 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
         folha: () => folha.current,
         zoom: zoomAgora,
         coluna: (zoom) => {
-          const lugar = lugarDoTexto({ ...atual.current.onde.situacao, zoom });
+          const lugar = lugarCom(zoom);
           return { esquerda: (folha.current ? deslocamentoNa(folha.current, lugar) : 0) + lugar.margem, largura: lugar.coluna, area: lugar.coluna + 2 * lugar.margem };
         },
         aoComecar: () => colunas?.parar(),
@@ -143,6 +153,27 @@ export function useTextoNoLugar(folha: RefObject<HTMLElement | null>, onde: Onde
     [],
   );
   useLayoutEffect(() => () => pinca.desistir(), [pinca]);
+
+  // O "Texto na tela" mudou (R20c): a regra dos botões do zoom. Mede-se antes o que a pessoa está olhando (a linha do cursor ou,
+  // fora da vista, o meio da tela), e depois ela volta para a mesma altura.
+  useLayoutEffect(
+    () =>
+      cercarAMudancaDoTexto(() => {
+        const el = folha.current;
+        if (!el || !atual.current.onde.comZoom) return () => {};
+        if (pinca.emCurso) pinca.terminar();
+        const ponto = pontoDoTeclado(el, atual.current.editor);
+        const antes = ponto?.altura() ?? null;
+        return () => {
+          arrumarRef.current();
+          const depois = antes === null ? null : ponto!.altura();
+          if (depois !== null) el.scrollTop += depois - antes!;
+          avisarQueOTextoMudouDeTamanho();
+        };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   // A folha muda de largura (as gavetas andando, a janela mudando): o deslocamento acompanha.
   useLayoutEffect(() => {
