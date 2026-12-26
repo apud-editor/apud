@@ -63,4 +63,15 @@ describe("Alt+L num texto da Abertura", () => {
     expect(document.querySelector(".ap-janelinha")).toBeNull();
     expect(document.querySelector('.ap-aviso[role="status"]')?.textContent).toMatch(/cursor numa palavra/);
   });
+
+  it("o resumo em outro idioma se parte e se corrige pelas regras dele, e não pelas do trabalho (R20c)", async () => {
+    const campo = (idioma?: string) => <CampoDeParagrafos id="resumo" rotulo="Resumo" inicial={[[{ texto: "Abstract" }]]} aoMudar={() => {}} idioma={idioma} />;
+    const lang = () => div.querySelector(".campo-da-abertura")!.getAttribute("lang");
+    await act(async () => raiz.render(campo("en")));
+    expect(lang()).toBe("en");
+    await act(async () => raiz.render(campo("es")));
+    expect(lang()).toBe("es");
+    await act(async () => raiz.render(campo(undefined)));
+    expect(lang()).toBe("pt-BR");
+  });
 });

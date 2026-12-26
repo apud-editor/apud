@@ -126,19 +126,35 @@ function rolarAte(folha: HTMLElement, destino: number) {
   }
   const estado = { destino, quadro: 0 };
   rolagens.set(folha, estado);
+  // A pessoa rolou, tocou ou clicou: a tela é dela, e a rolagem para onde está (R20c).
+  const acabar = () => {
+    cancelAnimationFrame(estado.quadro);
+    rolagens.delete(folha);
+    for (const tipo of GESTOS_DA_PESSOA) folha.removeEventListener?.(tipo, acabar);
+  };
+  for (const tipo of GESTOS_DA_PESSOA) folha.addEventListener?.(tipo, acabar, { passive: true });
   const passo = () => {
     const falta = estado.destino - folha.scrollTop;
     // "Reduzir o movimento" ligado no meio da rolagem: chega de uma vez.
     if (Math.abs(falta) < 1 || semMovimento()) {
       folha.scrollTop = estado.destino;
-      rolagens.delete(folha);
+      acabar();
       return;
     }
+    const antes = folha.scrollTop;
     folha.scrollTop += falta * 0.3;
+    // O navegador arredonda a rolagem: um passo pequeno demais não sai do lugar, e a conta nunca acabaria.
+    if (folha.scrollTop === antes) {
+      folha.scrollTop = estado.destino;
+      acabar();
+      return;
+    }
     estado.quadro = requestAnimationFrame(passo);
   };
   estado.quadro = requestAnimationFrame(passo);
 }
+
+const GESTOS_DA_PESSOA = ["wheel", "touchstart", "pointerdown"] as const;
 
 /**
  * Entrando ou saindo do modo foco, a linha do cursor desliza em 0,36 s: ao entrar, da altura em que estava até a do modo

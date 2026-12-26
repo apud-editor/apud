@@ -61,7 +61,7 @@ describe("sem nada escolhido, o texto é o de antes", () => {
   const css = readFileSync("src/estilo/texto-na-tela.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
 
   it("toda regra do texto pede um atributo do <html> (ou é só a escolha da letra nas Preferências)", () => {
-    const seletores = [...css.matchAll(/(?:^|\})\s*([^{}]+?)\s*\{/g)].map((m) => m[1]);
+    const seletores = [...css.matchAll(/(?<=^|\})\s*([^{}]+?)\s*\{/g)].map((m) => m[1]);
     expect(seletores.length).toBeGreaterThan(20);
     for (const s of seletores) expect(/html\[data-/.test(s) || /^\.pf \.ap-escolha__opcao/.test(s), s).toBe(true);
   });
@@ -96,4 +96,21 @@ describe("o contraste dos seis fundos", () => {
         expect(contraste(cor("texto"), CORES[tema].get("achado")!)).toBeGreaterThanOrEqual(4.5);
         expect(razao("texto", "achado-atual")).toBeGreaterThanOrEqual(4.5);
       });
+});
+
+describe("o que é do programa e mora dentro da área do texto", () => {
+  const css = readFileSync("src/estilo/texto-na-tela.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const regra = (fim: string) => [...css.matchAll(/(?<=^|\})\s*([^{}]+?)\s*\{([^}]*)\}/g)].find((m) => m[1].endsWith(fim))!;
+
+  it("o menu “Adicionar” da Abertura continua nas cores do tema: o fundo não troca as variáveis em nada que o contenha", () => {
+    const [, seletor] = regra(".pf-amostra)");
+    expect(seletor).toContain(".ab-dentro");
+    expect(seletor).not.toMatch(/\.ab(?![-_\w])|\.ab-divisor|\.ab-menu/);
+  });
+
+  it("os avisos do programa no meio do texto ficam na letra do programa", () => {
+    const [, , corpo] = regra(":is(.glossario-dica, .lr-dica)");
+    expect(corpo).toContain("font-family: var(--fonte-interface)");
+    expect(corpo).toContain("letter-spacing: normal");
+  });
 });

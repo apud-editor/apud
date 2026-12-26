@@ -79,7 +79,7 @@ html[data-fundo="contraste"] {
 
 /* Dentro do texto, da Abertura, da cópia do bloco que se arrasta e da amostra, as variáveis do tema passam a ser as do
    fundo. O que é do programa e mora ao lado (a alça, o ⚙, o "+", a barra da tabela) continua nas cores do tema. */
-html[data-fundo] :is(.na-tela > .folha :is(.texto, .ab), .na-tela .copia-do-arrasto, .pf-amostra) {
+html[data-fundo] :is(.na-tela > .folha :is(.texto, .ab-recolher, .ab-adicionar, .ab-dentro), .na-tela .copia-do-arrasto, .pf-amostra) {
   --fundo: var(--na-tela-fundo);
   --superficie: var(--na-tela-fundo);
   --campo: var(--na-tela-fundo);
@@ -107,6 +107,21 @@ html[data-fundo] :is(.na-tela > .folha :is(.texto, .ab), .na-tela .copia-do-arra
   --tabela-cabecalho: var(--na-tela-tabela-cabecalho);
   --tabela-linha: var(--na-tela-tabela-linha);
   --achado-atual: var(--na-tela-achado-atual);
+}
+/* A linha "Abertura" troca de cor por dentro, botão a botão: o menu "Adicionar", que mora nela, é do programa e continua nas
+   cores do tema. */
+html[data-fundo] .na-tela > .folha .ab-divisor {
+  border-color: var(--na-tela-tabela-linha);
+  background: var(--na-tela-fundo);
+}
+html[data-fundo] .na-tela > .folha .ab-menu {
+  border-color: var(--na-tela-tabela-linha);
+}
+/* Os avisos que o programa escreve no meio do texto (o glossário, a lista de referências) ficam na letra dele. */
+:is(html[data-letra], html[data-afastadas]) .na-tela > .folha .texto :is(.glossario-dica, .lr-dica) {
+  font-family: var(--fonte-interface);
+  letter-spacing: normal;
+  word-spacing: normal;
 }
 /* Atrás do texto e nos degradês do modo foco. */
 html[data-fundo] .na-tela,
