@@ -12,6 +12,7 @@ import { segurarAsTeclasDoNavegador } from "./janela/teclas-do-navegador";
 import { DicasDoApp } from "./pecas/DicaDoMouse";
 import { acompanharAOutraJanela, aplicarAparenciaInicial } from "./tema/entre-janelas";
 import "./tema/tema.css";
+import "./tema/mais-contraste.css";
 import "./marca/abelha.css";
 import "./estilo/indice.css";
 

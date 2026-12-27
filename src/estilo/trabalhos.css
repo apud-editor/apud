@@ -74,7 +74,7 @@
   bottom: calc(var(--esp-6) * -1);
   height: 3px;
   border-radius: var(--esp-2) var(--esp-2) 0 0;
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 .tt-barra__resto {
   flex: 1;
@@ -291,7 +291,7 @@
   left: 0;
   width: 3px;
   border-radius: 0 var(--esp-2) var(--esp-2) 0;
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 .tt-lugar[data-marcado] > .tt-lugar__abrir {
   font-weight: 600;
@@ -347,7 +347,7 @@
    cresce, porque encosta nas beiradas. */
 .tt-lugar[data-alvo] {
   background: var(--marcado);
-  outline: 2px solid var(--mel);
+  outline: 2px solid var(--traco-lugar);
   outline-offset: -2px;
 }
 .tt-lugar[data-alvo] .tt-pasta__icone,

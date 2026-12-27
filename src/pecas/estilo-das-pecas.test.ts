@@ -55,6 +55,7 @@ const TELAS_REFEITAS = [
   "texto-na-tela.css",
   "movimentos.css",
   "area-de-clique.css",
+  "tema-do-windows.css",
 ];
 const estiloDasTelas = TELAS_REFEITAS.map((n) => ({ nome: `src/estilo/${n}`, css: readFileSync(join("src/estilo", n), "utf-8") }));
 

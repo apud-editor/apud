@@ -130,24 +130,49 @@ describe("a janela Preferências", () => {
     expect(FUNCOES["tema-escuro"].traco).toBe("iconoir:half-moon");
   });
 
-  it("“Reduzir o movimento” fica em Aparência, embaixo do Tema, e começa como o Windows está", async () => {
-    window.matchMedia = ((q: string) => ({ matches: q.includes("reduce"), addEventListener: () => {} })) as unknown as typeof window.matchMedia;
+  it("“Reduzir o movimento” fica em Aparência, embaixo do “Mais contraste” (R25), e começa como o Windows está", async () => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes("reduce"), addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
     aplicarMovimentoInicial();
     await abrir();
     const aparencia = doc().querySelector(".pf-assunto")!;
     const linhas = Array.from(aparencia.querySelectorAll(".pf-linha"));
     expect(linhas[0].querySelector('[aria-label="Tema"]')).not.toBeNull();
-    const interruptor = linhas[1].querySelector<HTMLInputElement>('[role="switch"]')!;
-    expect(linhas[1].textContent).toBe("Reduzir o movimento");
+    expect(linhas[1].textContent).toBe("Mais contraste");
+    const interruptor = linhas[2].querySelector<HTMLInputElement>('[role="switch"]')!;
+    expect(linhas[2].textContent).toBe("Reduzir o movimento");
     expect(interruptor.checked).toBe(true);
     expect(document.documentElement.getAttribute("data-movimento")).toBe("reduzido");
   });
 
-  it("o interruptor do movimento liga e desliga o atributo na hora, sem reabrir o Apud, e fica guardado", async () => {
-    window.matchMedia = (() => ({ matches: false, addEventListener: () => {} })) as unknown as typeof window.matchMedia;
-    aplicarMovimentoInicial();
+  it("“Mais contraste” nasce desligado, vale na hora e fica guardado (R25)", async () => {
     await abrir();
     const interruptor = () => doc().querySelector<HTMLInputElement>('.pf-assunto [role="switch"]')!;
+    expect(interruptor().checked).toBe(false);
+    await m.clicar(interruptor());
+    expect(interruptor().checked).toBe(true);
+    expect(document.documentElement.getAttribute("data-contraste")).toBe("mais");
+    expect(localStorage.getItem("apud:contraste")).toBe("mais");
+    await m.clicar(interruptor());
+    expect(document.documentElement.hasAttribute("data-contraste")).toBe(false);
+    expect(localStorage.getItem("apud:contraste")).toBe("normal");
+  });
+
+  it("com um tema de contraste do Windows, o “Mais contraste” fica ligado e parado, com a dica; a escolha não muda (R25)", async () => {
+    vi.stubGlobal("matchMedia", (consulta: string) => ({ matches: consulta === "(forced-colors: active)", addEventListener: () => {}, removeEventListener: () => {} }));
+    await abrir();
+    const interruptor = doc().querySelector<HTMLInputElement>('.pf-assunto [role="switch"]')!;
+    expect(interruptor.checked).toBe(true);
+    expect(interruptor.disabled).toBe(true);
+    expect(interruptor.closest("[data-dica]")!.getAttribute("data-dica")).toBe("O Windows já está com um tema de contraste");
+    expect(localStorage.getItem("apud:contraste")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("o interruptor do movimento liga e desliga o atributo na hora, sem reabrir o Apud, e fica guardado", async () => {
+    window.matchMedia = (() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    aplicarMovimentoInicial();
+    await abrir();
+    const interruptor = () => doc().querySelectorAll<HTMLInputElement>('.pf-assunto [role="switch"]')[1];
     expect(interruptor().checked).toBe(false);
     expect(document.documentElement.getAttribute("data-movimento")).toBe("normal");
     await m.clicar(interruptor());

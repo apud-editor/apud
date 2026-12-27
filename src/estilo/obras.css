@@ -204,7 +204,7 @@
   left: 0;
   width: 3px;
   border-radius: 0 var(--esp-2) var(--esp-2) 0;
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 .ob-linha[data-escolhida] > .ob-faixa {
   background: var(--marcado);

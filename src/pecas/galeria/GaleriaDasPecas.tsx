@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { aplicarContraste } from "../../tema/mais-contraste";
 import { aplicarTema } from "../../tema/tema";
 import { Botao, BotaoDeIcone, type AlturaDoBotao, type VarianteDoBotao } from "../Botao";
 import { CampoComLista, CampoDeTexto, PontoQueFalta } from "../Campo";
@@ -489,6 +490,8 @@ export default function GaleriaDasPecas() {
     aplicarTema(t, document.documentElement);
     setTema(t);
   };
+  // "Mais contraste" (R25): só na galeria, sem guardar a escolha.
+  const [contraste, setContraste] = useState<"comum" | "mais">(document.documentElement.getAttribute("data-contraste") === "mais" ? "mais" : "comum");
   return (
     <main className="ap-galeria">
       <header className="ap-galeria__topo">
@@ -500,6 +503,18 @@ export default function GaleriaDasPecas() {
           opcoes={[
             { valor: "claro", rotulo: "Claro" },
             { valor: "escuro", rotulo: "Escuro" },
+          ]}
+        />
+        <EscolhaEntrePoucas
+          rotulo="Contraste"
+          valor={contraste}
+          aoMudar={(c) => {
+            aplicarContraste(c === "mais", document.documentElement);
+            setContraste(c);
+          }}
+          opcoes={[
+            { valor: "comum", rotulo: "Comum" },
+            { valor: "mais", rotulo: "Mais contraste" },
           ]}
         />
       </header>

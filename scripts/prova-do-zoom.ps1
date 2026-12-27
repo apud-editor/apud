@@ -183,6 +183,12 @@ function Fazer($o) {
     "documentos" { return [Environment]::GetFolderPath("MyDocuments") }
     "janela" { return [Maos]::Janela((Get-Process -Id $o.processo).MainWindowHandle) }
     "onde" { return [Maos]::OndeEstou() }
+    # Quem está por cima agora, sem teclar nada; se houver alguém, sai antes da resposta.
+    "livrar" {
+      $quem = [Maos]::PorCima((Get-Process -Id $o.processo).MainWindowHandle, $false, 0, 0)
+      if ($quem) { Livrar $o }
+      return "$quem"
+    }
     "miniatura" {
       # A tela pequena, em texto, para o registro.
       $a = [Windows.Forms.Screen]::PrimaryScreen.Bounds

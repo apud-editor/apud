@@ -3,7 +3,7 @@
 // trabalho, por Arquivo › "Preferências…". 600 px, numa coluna só, sem a lista de assuntos: os assuntos têm ícone e as
 // linhas são listas sem caixa, como na janela de configurações (R4b-3).
 //
-// Tudo vale na hora (não há "OK"): o tema (três botões só com ícone: Sistema, Claro, Escuro), "Reduzir o movimento" (R6h-2), o corretor, a prévia, o e-mail (guardado ao sair do campo ou no Enter) e a
+// Tudo vale na hora (não há "OK"): o tema (três botões só com ícone: Sistema, Claro, Escuro), "Mais contraste" (R25), "Reduzir o movimento" (R6h-2), o corretor, a prévia, o e-mail (guardado ao sair do campo ou no Enter) e a
 // pasta dos trabalhos (o "Trocar…" abre a janela da troca, que diz o que vai acontecer antes de começar).
 
 import { useEffect, useId, useState } from "react";
@@ -16,6 +16,7 @@ import { Interruptor } from "../../pecas/Interruptor";
 import { Janela } from "../../pecas/Janela";
 import { gravarEmailDeContato, lerEmailDeContato } from "../../referencias/contato";
 import { escolherCorretor, useCorretor } from "../../tema/corretor";
+import { escolherMaisContraste, useContrasteDoWindows, useMaisContraste } from "../../tema/mais-contraste";
 import { escolherMovimento, useMovimentoReduzido } from "../../tema/movimento";
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../../tema/tema";
 import { escolherPreviaAutomatica, lerPreviaAutomatica, ouvirPreviaAutomatica } from "../previa-automatica";
@@ -26,6 +27,8 @@ import { Assunto } from "./Assunto";
 /** O "?" do e-mail: a frase que ficava fixa no formulário da obra (R3d: ela vira um "?"). */
 export const FRASE_DO_EMAIL =
   "O Crossref é o serviço que acha uma obra pelo DOI. Com um e-mail, ele atende o programa mais depressa e pode avisar se algo der errado. O e-mail fica só neste computador e vai apenas para o Crossref.";
+
+export const DICA_DO_CONTRASTE_DO_WINDOWS = "O Windows já está com um tema de contraste";
 
 interface Props {
   temaEscolhido: EscolhaDeTema;
@@ -50,6 +53,8 @@ interface Props {
 export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMostrarAPasta, aoAbrirSobre, aoFechar, aoTrocarAPasta, antesDeTrocar, assunto, troca = trocaDoPrograma, noPrograma = rodandoNoPrograma }: Props) {
   const corretor = useCorretor();
   const movimentoReduzido = useMovimentoReduzido();
+  const maisContraste = useMaisContraste();
+  const contrasteDoWindows = useContrasteDoWindows();
   const [previa, setPrevia] = useState(() => lerPreviaAutomatica());
   const [email, setEmail] = useState(() => lerEmailDeContato());
   const [erroDoEmail, setErroDoEmail] = useState<string | null>(null);
@@ -129,6 +134,11 @@ export function JanelaPreferencias({ temaEscolhido, aoEscolherTema, pasta, aoMos
           <div className="pf-linha">
             <span className="pf-linha__nome">Tema</span>
             <EscolhaEntrePoucas soIcone rotulo="Tema" opcoes={ESCOLHAS_DE_TEMA.map((e) => ({ valor: e.valor, rotulo: e.rotulo, icone: e.icone }))} valor={temaEscolhido} aoMudar={aoEscolherTema} />
+          </div>
+          <div className="pf-linha pf-linha--interruptor" data-dica={contrasteDoWindows ? DICA_DO_CONTRASTE_DO_WINDOWS : undefined}>
+            <Interruptor ligado={contrasteDoWindows || maisContraste} disabled={contrasteDoWindows} aoMudar={escolherMaisContraste}>
+              Mais contraste
+            </Interruptor>
           </div>
           <div className="pf-linha pf-linha--interruptor">
             <Interruptor ligado={movimentoReduzido} aoMudar={escolherMovimento}>

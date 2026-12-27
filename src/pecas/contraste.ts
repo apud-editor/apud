@@ -19,6 +19,18 @@ export const CORES: Record<Tema, Map<string, string>> = {
   escuro: cores(tema.slice(iniEscuro, iniFinal)),
 };
 
+// "Mais contraste" (R25): o tema comum com o que o src/tema/mais-contraste.css troca por cima.
+const mais = readFileSync("src/tema/mais-contraste.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+const trocas = (seletor: string): Map<string, string> => {
+  const inicio = mais.indexOf(seletor);
+  if (inicio < 0) throw new Error(`não achei ${seletor} no mais-contraste.css`);
+  return cores(mais.slice(inicio, mais.indexOf("}", inicio)));
+};
+export const CORES_COM_MAIS_CONTRASTE: Record<Tema, Map<string, string>> = {
+  claro: new Map([...CORES.claro, ...trocas(':root[data-contraste="mais"]:not([data-tema="escuro"]) {')]),
+  escuro: new Map([...CORES.escuro, ...trocas(':root[data-contraste="mais"][data-tema="escuro"] {')]),
+};
+
 type Rgb = [number, number, number];
 const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
 

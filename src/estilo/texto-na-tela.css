@@ -79,7 +79,7 @@ html[data-fundo="contraste"] {
 
 /* Dentro do texto, da Abertura, da cópia do bloco que se arrasta e da amostra, as variáveis do tema passam a ser as do
    fundo. O que é do programa e mora ao lado (a alça, o ⚙, o "+", a barra da tabela) continua nas cores do tema. */
-html[data-fundo] :is(.na-tela > .folha :is(.texto, .ab-recolher, .ab-adicionar, .ab-dentro), .na-tela .copia-do-arrasto, .pf-amostra) {
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) :is(.na-tela > .folha :is(.texto, .ab-recolher, .ab-adicionar, .ab-dentro), .na-tela .copia-do-arrasto, .pf-amostra) {
   --fundo: var(--na-tela-fundo);
   --superficie: var(--na-tela-fundo);
   --campo: var(--na-tela-fundo);
@@ -110,11 +110,11 @@ html[data-fundo] :is(.na-tela > .folha :is(.texto, .ab-recolher, .ab-adicionar, 
 }
 /* A linha "Abertura" troca de cor por dentro, botão a botão: o menu "Adicionar", que mora nela, é do programa e continua nas
    cores do tema. */
-html[data-fundo] .na-tela > .folha .ab-divisor {
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .na-tela > .folha .ab-divisor {
   border-color: var(--na-tela-tabela-linha);
   background: var(--na-tela-fundo);
 }
-html[data-fundo] .na-tela > .folha .ab-menu {
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .na-tela > .folha .ab-menu {
   border-color: var(--na-tela-tabela-linha);
 }
 /* Os avisos que o programa escreve no meio do texto (o glossário, a lista de referências) ficam na letra dele. */
@@ -124,23 +124,23 @@ html[data-fundo] .na-tela > .folha .ab-menu {
   word-spacing: normal;
 }
 /* Atrás do texto e nos degradês do modo foco. */
-html[data-fundo] .na-tela,
-html[data-fundo] .na-tela > .folha,
-html[data-fundo] .pf-amostra {
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .na-tela,
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .na-tela > .folha,
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .pf-amostra {
   background: var(--na-tela-fundo);
 }
-html[data-fundo] .na-tela::before {
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .na-tela::before {
   background: linear-gradient(to bottom, var(--na-tela-fundo), transparent);
 }
-html[data-fundo] .na-tela::after {
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .na-tela::after {
   background: linear-gradient(to top, var(--na-tela-fundo), transparent);
 }
 /* A alça e o ⚙ são do programa, mas moram sobre o fundo escolhido: o fundo do mouse sai dele, para aparecer. */
-html[data-fundo] .na-tela > .folha > :is(.alca, .engrenagem):hover {
+html[data-fundo]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .na-tela > .folha > :is(.alca, .engrenagem):hover {
   background: color-mix(in srgb, var(--na-tela-texto) 7%, var(--na-tela-fundo));
 }
 /* No Contraste, o número do título fica na cor do texto. */
-html[data-fundo="contraste"] .na-tela > .folha .texto .titulo-numero {
+html[data-fundo="contraste"]:not(:where([data-contraste="mais"][data-fundo="contraste"])) .na-tela > .folha .texto .titulo-numero {
   --texto-2: var(--texto);
 }
 

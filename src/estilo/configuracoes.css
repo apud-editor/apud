@@ -83,7 +83,7 @@
   left: calc(var(--esp-12) * -1);
   width: 3px;
   border-radius: 0 var(--esp-2) var(--esp-2) 0;
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 .cfg-assunto:focus-visible,
 .cfg-caminho:focus-visible {
@@ -467,7 +467,7 @@
   width: 8px;
   height: 8px;
   border-radius: var(--canto-redondo);
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 /* A amostra: uma folha pequena, branca nos dois temas, sobre o fundo de trás da folha. */
 .pb-amostra {
@@ -503,7 +503,7 @@
   bottom: 3px;
   width: 3px;
   border-radius: var(--canto-redondo);
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 .pb-barra[data-suave] {
   opacity: 0.4;

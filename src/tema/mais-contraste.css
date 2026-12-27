@@ -1,0 +1,113 @@
+/* "Mais contraste" (R25; src/tema/mais-contraste.ts): as cores do tema.css com linhas e letras mais fortes, no claro e no
+   escuro. Só trocam estas variáveis; as outras ficam como estão. Os seletores pegam só o <html>: as folhas brancas (a Prévia,
+   as miniaturas, a folha de Novo trabalho; a lista está no começo do tema.css) declaram de novo as cores do claro comum e
+   guardam as delas. Este arquivo fica fora do tema.css de propósito: os testes leem cada tema dele pelo começo do seletor.
+   Ficha: documentos/consulta/sistema-de-design.md, seção 2. */
+
+:root[data-contraste="mais"]:not([data-tema="escuro"]) {
+  --fundo: #ffffff;
+  --fundo-fichas: #ffffff;
+  --linha: #767676;
+  --linha-leve: #949494;
+  --borda: #000000;
+  --texto: #000000;
+  --texto-2: #333333;
+  --icone: #000000;
+  --principal: #000000;
+  --principal-hover: #333333;
+  --citacao: #6e3700;
+  --mudou: #6e3700;
+  --citacao-marcada: #ffe3bd;
+  --moldura-do-bloco: #6b6b6b;
+  --halo: rgba(0,0,0,0.35);
+  --marcado: #dadada;
+  --hover: #ececec;
+  --hover-marcado: #c8c8c8;
+  --hover-linha: #f2f2f2;
+  --etiqueta: #dedede;
+  --selecao: #c8c8c8;
+  --tabela-cabecalho: #efefef;
+  --tabela-linha: #6b6b6b;
+  --quebra: #6b6b6b;
+  --linha-mais: #6b6b6b;
+  --foco-outros: #767676;
+  --foco-citacao-fora: #9a6433;
+  --perigo: #8f0f1b;
+  --falta-letra: #35177a;
+  --falta-faixa: #4f2f96;
+  --apagado: #949494;
+  --logo-2: #4a3b2c;
+  --pasta-mel: #5f3e00;
+  --pasta-azul: #154a6b;
+  --pasta-verde: #27502b;
+  --pasta-rosa: #7c2456;
+  --pasta-violeta: #452d85;
+  --pasta-terra: #6b3218;
+  --traco-lugar: var(--texto);
+  --sombra-topo: 0 1px 0 var(--linha), 0 6px 16px -6px rgba(20,20,20,0.12);
+  --sombra-folha: 0 0 0 1px var(--tabela-linha), 0 2px 8px rgba(20,20,20,0.08);
+}
+
+:root[data-contraste="mais"][data-tema="escuro"] {
+  --fundo: #000000;
+  --fundo-fichas: #000000;
+  --linha: #8a8a8a;
+  --linha-leve: #6e6e6e;
+  --borda: #ffffff;
+  --texto: #ffffff;
+  --texto-2: #d6d6d6;
+  --icone: #ffffff;
+  --principal: #ffffff;
+  --principal-hover: #d6d6d6;
+  --citacao: #ffd166;
+  --mudou: #ffd166;
+  --citacao-marcada: #4a3800;
+  --moldura-do-bloco: #a0a0a0;
+  --halo: rgba(255,255,255,0.4);
+  --marcado: #383838;
+  --hover: #262626;
+  --hover-marcado: #474747;
+  --hover-linha: #1c1c1c;
+  --etiqueta: #3d3d3d;
+  --selecao: #555555;
+  --tabela-cabecalho: #1c1c1c;
+  --tabela-linha: #a0a0a0;
+  --quebra: #a0a0a0;
+  --linha-mais: #a0a0a0;
+  --foco-outros: #949494;
+  --foco-citacao-fora: #bd9a4e;
+  --perigo: #ffb3ad;
+  --falta-faixa: #cbb8ff;
+  --apagado: #6e6e6e;
+  --pasta-mel: #ffca4d;
+  --pasta-verde: #aedaa3;
+  --pasta-violeta: #c8b7fa;
+  --pasta-terra: #f2b797;
+  --superficie: #000000;
+  --campo: #000000;
+  --sobre-principal: #000000;
+  --escolhida: #3d3d3d;
+  --traco-lugar: var(--texto);
+  --sombra-topo: 0 1px 0 var(--linha), 0 6px 16px -6px rgba(0,0,0,0.31);
+  --sombra-folha: 0 0 0 1px var(--tabela-linha), 0 2px 8px rgba(0,0,0,0.30);
+}
+
+/* O escolhido numa faixa de opções ganha um contorno: o branco sobre o cinza não basta. */
+:root[data-contraste="mais"] :is(.ap-escolha__opcao[aria-checked="true"], .ap-grupo-de-ligados__botao[aria-pressed="true"]) {
+  box-shadow: 0 0 0 1.5px var(--texto);
+}
+/* No "Anotar lendo", o fundo do escolhido é um desenho que desliza. */
+:root[data-contraste="mais"] .al-pe .ap-escolha__opcao[aria-checked="true"] {
+  box-shadow: none;
+}
+:root[data-contraste="mais"] .al-pe .ap-escolha__opcao[aria-checked="true"]::before {
+  box-shadow: 0 0 0 1.5px var(--texto);
+}
+
+/* O que fica apagado por transparência não troca com as variáveis: a barra suave e a cópia que se arrasta. */
+:root[data-contraste="mais"] :is(.barras-do-alcance__barra, .pb-barra)[data-suave] {
+  opacity: 0.6;
+}
+:root[data-contraste="mais"] .copia-do-arrasto__miolo {
+  opacity: 1;
+}

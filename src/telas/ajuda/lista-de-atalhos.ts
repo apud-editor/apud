@@ -129,7 +129,7 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Salvar agora", teclas: [ATALHO_DE_SALVAR.texto], buscas: ["gravar"] },
       { acao: "Exportar", teclas: [ATALHO_DE_EXPORTAR.texto, ATALHO_DE_IMPRIMIR.texto], comoSeMostra: `${ATALHO_DE_EXPORTAR.texto} ou ${ATALHO_DE_IMPRIMIR.texto}`, buscas: ["imprimir", "pdf", "word", "markdown"] },
       { acao: "Configurações do trabalho", teclas: [ATALHO_DAS_CONFIGURACOES.texto] },
-      { acao: "Preferências", teclas: [ATALHO_DAS_PREFERENCIAS.texto], buscas: ["tema", "corretor"] },
+      { acao: "Preferências", teclas: [ATALHO_DAS_PREFERENCIAS.texto], buscas: ["tema", "corretor", "contraste", "enxergar", "visão", "acessibilidade"] },
       { acao: "Ir de área em área da tela", teclas: ["F6", "Shift+F6"], comoSeMostra: "F6 e Shift+F6", buscas: ["moldura", "foco", "estrutura", "coluna"] },
       { acao: "Abrir o menu ⋯ do que está escolhido", teclas: ["Shift+F10"], buscas: ["mais opções", "botão direito"] },
       { acao: "Renomear (nas listas de trabalhos, modelos e obras)", teclas: ["F2"], buscas: ["nome"] },

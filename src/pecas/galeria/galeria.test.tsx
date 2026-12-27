@@ -42,6 +42,15 @@ describe("a galeria das peças", () => {
     expect(document.documentElement.getAttribute("data-tema")).toBe("escuro");
   });
 
+  it("o seletor de contraste liga o “Mais contraste” na página (R25)", async () => {
+    await m.desenhar(<GaleriaDasPecas />);
+    const botao = (nome: string) => Array.from(m.div.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find((b) => b.textContent === nome)!;
+    await m.clicar(botao("Mais contraste"));
+    expect(document.documentElement.getAttribute("data-contraste")).toBe("mais");
+    await m.clicar(botao("Comum"));
+    expect(document.documentElement.hasAttribute("data-contraste")).toBe(false);
+  });
+
   it("só abre no npm run dev: o main.tsx guarda a galeria com import.meta.env.DEV, e nenhum outro arquivo a importa", () => {
     const main = readFileSync("src/main.tsx", "utf-8");
     expect(main).toMatch(/import\.meta\.env\.DEV\s*&&[^)]*galeria-das-pecas/);

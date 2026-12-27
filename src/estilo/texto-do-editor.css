@@ -222,7 +222,7 @@ body.arrastando-bloco * {
   height: 3px;
   margin-top: calc(var(--esp-2) * -1);
   border-radius: var(--canto-redondo);
-  background: var(--mel);
+  background: var(--traco-lugar);
   pointer-events: none;
 }
 .linha-de-soltura::before {
@@ -233,7 +233,7 @@ body.arrastando-bloco * {
   width: 9px;
   height: 9px;
   border-radius: var(--canto-redondo);
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 :where(html:not([data-movimento="reduzido"])) .linha-de-soltura {
   transition:
@@ -249,7 +249,7 @@ body.arrastando-bloco * {
   width: 3px;
   transform: translateX(-1px);
   border-radius: var(--canto-redondo);
-  background: var(--mel);
+  background: var(--traco-lugar);
   pointer-events: none;
 }
 .onde-o-trecho-cai[data-deitado] {
@@ -296,7 +296,7 @@ body.arrastando-bloco * {
   z-index: 4;
   height: 3px;
   border-radius: var(--canto-redondo);
-  background: var(--mel);
+  background: var(--traco-lugar);
   pointer-events: none;
 }
 
@@ -1069,7 +1069,7 @@ sub {
   margin-left: calc(-1 * var(--esp-12));
   translate: -100% 0;
   border-radius: var(--canto-redondo);
-  background: var(--mel);
+  background: var(--traco-lugar);
 }
 .barras-do-alcance__barra[data-suave] {
   opacity: 0.4;
