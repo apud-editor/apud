@@ -265,7 +265,11 @@ async function prova() {
     await pedir("teclar", { codigos, semVarredura });
     await espera(900);
     const agora = await naFrente().catch((e) => ({ erro: String(e) }));
-    const mesma = await pagina("window.aMesmaPagina === true && document.hasFocus()").catch(() => false);
+    const semTroca = () => pagina("window.aMesmaPagina === true && document.hasFocus()").catch(() => false);
+    let mesma = await semTroca();
+    // O Windows 11 do GitHub abre coisas dele (o terminal do WSL, a Busca) no meio da prova, e elas levam o foco: aí se tira a janela
+    // de cima e se olha de novo. Outra janela, ou uma página recarregada, continua reprovando.
+    if (!mesma && /WindowsTerminal|SearchHost|WWAHost|explorer/.test(await pedir("livrar"))) mesma = await semTroca();
     const abertas = (await paginasAbertas()).length;
     conferir(oQue, mesma && abertas === janelas && JSON.stringify(agora) === JSON.stringify(como), `${JSON.stringify(agora)}${mesma ? "" : ", a página recarregou ou perdeu o foco"}${abertas === janelas ? "" : `, ${abertas} janelas`}`);
     if (desfazer) {
