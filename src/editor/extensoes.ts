@@ -67,8 +67,8 @@ import { DestaqueNaTabela } from "./destaque-na-tabela";
 import { EntrarNasReferencias } from "./entrar-nas-referencias";
 import { DICA_DO_CONVITE, dicaDoParagrafoVazio, EspacoEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { DesenhoDaFolhaDeitada } from "./folha-deitada";
-import { naMesmaFolha, PaginaDeitada } from "./pagina-deitada";
-import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
+import { estaDeitado, listaNaBeirada, naMesmaFolha, PaginaDeitada } from "./pagina-deitada";
+import { excecoesAoTrocarDeLista, transformar, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { referenciaDoNo } from "./alvos-no-editor";
 import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
@@ -365,6 +365,29 @@ const QuebraDePagina = HorizontalRule.extend({
   // Sem atalhos de digitação ("---"): a quebra só entra quando a pessoa pede.
   addInputRules() {
     return [];
+  },
+  addCommands() {
+    const daQuebra = this.parent?.().setHorizontalRule;
+    if (!daQuebra) return {};
+    return {
+      // R26a: no fim de uma folha deitada, a página que a quebra abre também é deitada: a linha nova nasce nela. Sem isto, o
+      // cursor iria para o bloco de baixo, que está em pé.
+      setHorizontalRule: () => (props) => {
+        const { tr, state, dispatch } = props;
+        const { $from, $to } = tr.selection;
+        const deitada = estaDeitado(tr.doc.maybeChild($from.index(0)));
+        const abaixo = $to.depth ? $to.after(1) : $to.pos;
+        const passos = tr.steps.length;
+        if (!daQuebra()(props)) return false;
+        if (!deitada || !dispatch) return true;
+        const pos = tr.mapping.slice(passos).map(abaixo);
+        const doCursor = tr.selection.$from.depth ? tr.selection.$from.before(1) : tr.selection.from;
+        if (doCursor !== pos || estaDeitado(tr.doc.nodeAt(pos))) return true;
+        tr.insert(pos, state.schema.nodes.paragraph.create({ deitada: true }));
+        tr.setSelection(TextSelection.create(tr.doc, pos + 1));
+        return true;
+      },
+    };
   },
   addKeyboardShortcuts() {
     return { "Mod-Enter": () => this.editor.commands.setHorizontalRule() };
@@ -885,6 +908,8 @@ type PropsDoComando = { state: EditorState; tr: Transaction; commands: { toggleL
 /** O comando de trocar de tipo de lista: o do TipTap, mais devolver à lista nova o "só esta" que ela tinha. */
 export function trocarDeLista(para: "bulletList" | "orderedList") {
   return ({ state, tr, commands }: PropsDoComando): boolean => {
+    // R26a: a troca do TipTap junta as listas vizinhas, e juntaria o que está deitado com o que está em pé.
+    if (listaNaBeirada(tr) && transformar(state, para === "bulletList" ? "lista" : "listaNumerada", tr)) return true;
     const indice = state.selection.$from.index(0);
     const antes = state.doc.maybeChild(indice);
     let pos = 0;

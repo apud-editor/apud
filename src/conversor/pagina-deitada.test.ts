@@ -80,6 +80,24 @@ describe("a página deitada no PDF (R26a)", () => {
     expect(desenho(await ler([p("a"), p("", D), p("b")]))).toBe("e");
   });
 
+  it("um Espaço na beirada da folha não deixa página em branco", async () => {
+    const espaco = (resto: object = {}): Bloco => ({ tipo: "espaco", linhas: 2, ...resto }) as Bloco;
+    const q: Bloco = { tipo: "quebra" };
+    for (const [blocos, sai] of [
+      [[p("a"), tabela(3, 8, D), espaco(), h("Título")], "eDe"],
+      [[p("a"), tabela(3, 8, D), espaco(), q, espaco(), h("Título")], "eDe"],
+      [[p("a"), tabela(3, 8, D), espaco(), { tipo: "apendice", trechos: [{ texto: "Roteiro" }] }], "eDe"],
+      [[p("a"), tabela(3, 8, D), espaco()], "eD"],
+      [[p("a"), espaco(D), p("b")], "e"],
+      [[p("a"), espaco(D), h("Título", D), p("b")], "eDe"],
+      [[p("a"), espaco(), tabela(3, 8, D), espaco(), p("b")], "eDe"],
+    ] as [Bloco[], string][])
+      expect(desenho(await ler(blocos)), blocos.map((b) => `${b.deitada ? "^" : ""}${b.tipo}`).join(" ")).toBe(sai);
+    // Com um texto embaixo dele, o Espaço sai: o texto desce.
+    const y = async (blocos: Bloco[]) => linhaQueComeca((await ler(blocos)).at(-1)!, "Texto")!.y;
+    expect(await y([tabela(3, 8, D), espaco(), p("Texto")])).toBeGreaterThan((await y([tabela(3, 8, D), p("Texto")])) + 20);
+  });
+
   it("no começo do trabalho e como último bloco", async () => {
     expect(desenho(await ler([p("a", D), p("b")]))).toBe("De");
     expect(desenho(await ler([p("a"), p("b", D), p("")]))).toBe("eD");

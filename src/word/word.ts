@@ -581,9 +581,13 @@ function montar(
   // R26a: os blocos deitados que vêm seguidos ficam numa seção em paisagem, e os de baixo, noutra em pé. A seção só vira
   // quando sai alguma coisa nela: uma folha vazia não deixa página em branco.
   let deitar = false;
+  /** Já saiu algum texto (ou figura, ou tabela) na folha de agora: uma linha vazia ou uma página em branco não contam. */
+  let folhaComecada = false;
+  const temFolhaDeitada = doTexto.some((b) => b.deitada);
   const deitarOuNao = (deitada: boolean) => {
     if (deitar === deitada) return;
     deitar = deitada;
+    folhaComecada = false;
     // O Espaço que ficou no pé da página não passa para a outra.
     const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
     if (espacoPendente && ultimo && !ehBlocoPronto(ultimo))
@@ -604,6 +608,7 @@ function montar(
   };
   const por = (p: ParagrafoDoWord) => {
     virarSePreciso();
+    folhaComecada = deitar;
     if (espacoPendente) {
       p.spacing = {
         ...p.spacing,
@@ -734,6 +739,8 @@ function montar(
   function folhaQueSepara(folha: { texto: string; numeroAparece: boolean }) {
     quebraPendente = false;
     cortar(impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina");
+    // Depois de uma folha deitada, ela já está em pé (R26a).
+    if (!deitar) delete saida.deitada;
     saida.vertical = "center";
     if (!folha.numeroAparece) saida.semNumero = true;
     saida.paragrafos.push({
@@ -747,6 +754,7 @@ function montar(
   /** As peças de uma figura ou tabela: os parágrafos (com o Espaço e a quebra de cima no primeiro) e a tabela. */
   function porAsPecas(pecas: PecaDaIlustracao[]) {
     virarSePreciso();
+    folhaComecada = deitar;
     for (const p of pecas) {
       if (ehBlocoPronto(p)) saida.paragrafos.push(p);
       else por(p);
@@ -844,8 +852,14 @@ function montar(
           capitulo;
     const doTrabalho = fimDoTrabalho && depoisDoTexto && !notasDoTrabalhoSairam;
     // R26a, a ordem do PDF: a folha se fecha antes das notas de fim que a seguem, e se abre depois delas.
-    if (!b.deitada) deitarOuNao(false);
+    if (!b.deitada) {
+      deitarOuNao(false);
+      // Uma linha vazia em pé já separa duas folhas, mesmo sem sair.
+      virarSePreciso();
+    }
     if (porCapitulo || doTrabalho) {
+      // Uma folha em que ainda não saiu nada não segura as notas: elas ficam na página de cima, em pé.
+      if (!folhaComecada) deitarOuNao(false);
       fecharAsNotasDeFim();
       if (doTrabalho) notasDoTrabalhoSairam = true;
       cortar("continua", undefined, true, capitulo);
@@ -897,7 +911,8 @@ function montar(
         break;
       case "paginaEmBranco": {
         const naoConta = paginaNaoContadaSai(modelo, b.contar !== false);
-        if (b.mostrarNumero && !naoConta) {
+        // R26a: ao lado de uma folha, o parágrafo vazio seria o último da seção, e o Word não lhe daria uma página.
+        if (b.mostrarNumero && !naoConta && !temFolhaDeitada) {
           // Contada e com o número: uma página vazia entre duas quebras.
           if (saida.paragrafos.length) quebraPendente = true;
           por({ children: [] });

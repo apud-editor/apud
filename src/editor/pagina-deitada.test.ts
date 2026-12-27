@@ -45,7 +45,7 @@ function blocosDe(desenho: string): Bloco[] {
     const bloco: Bloco =
       nome === "T" ? tabela()
       : nome === "L" ? { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "um" }] }, { trechos: [{ texto: "dois" }] }] }
-      : nome === "Q" ? { tipo: "quebraDePagina" }
+      : nome === "Q" ? { tipo: "quebra" }
       : nome.startsWith("H") ? { tipo: "titulo", nivel: 1, trechos: [{ texto: nome }] }
       : { tipo: "paragrafo", trechos: nome === "_" ? [] : [{ texto: nome }] };
     const saida = deitada ? { ...bloco, deitada: true as const } : bloco;
@@ -62,7 +62,7 @@ function desenho(editor: Editor): string {
       const nome =
         b.tipo === "tabela" ? "T"
         : b.tipo === "lista" ? "L"
-        : b.tipo === "quebraDePagina" ? "Q"
+        : b.tipo === "quebra" ? "Q"
         : "trechos" in b && b.trechos ? b.trechos.map((t) => ("texto" in t ? t.texto : "*")).join("") || "_"
         : b.tipo;
       return `${b.deitada && !blocos[i - 1]?.deitada ? "[" : ""}${nome}${b.deitada && !blocos[i + 1]?.deitada ? "]" : ""}`;
@@ -256,6 +256,61 @@ describe("sair da folha", () => {
     expect(e.state.selection.from).toBe(inicioDe(e, 3) - 1);
     // O papel não segura o clique: com ele no caminho, o cursor ia para o título da tabela.
     expect(readFileSync("src/estilo/folha-deitada.css", "utf-8")).toMatch(/\.folha-deitada__papel \{[^}]*pointer-events: none;/);
+  });
+
+  it("Ctrl+Enter no fim da folha abre outra página deitada, com o cursor nela, e um Ctrl+Z desfaz tudo", () => {
+    for (const [antes, bloco, depois] of [["a [T _] c", 2, "a [T Q novo] c"], ["a [bb] c", 1, "a [bb Q novo] c"], ["a [T] T z", 1, "a [T Q novo] T z"], ["a [bb] _", 1, "a [bb Q novo] _"]] as const) {
+      const e = abrir(antes);
+      cursor(e, bloco);
+      e.commands.setHorizontalRule();
+      const comAQuebra = desenho(e);
+      escrever(e, "novo");
+      // Na linha vazia, a quebra entra no lugar dela ou depois dela.
+      expect(desenho(e).replace("_ Q", "Q"), `${antes}: ${comAQuebra}`).toBe(depois);
+      desfazer(e.view);
+      if (desenho(e) !== antes) desfazer(e.view);
+      expect(desenho(e)).toBe(antes);
+    }
+    // No meio de um parágrafo, ele se parte; fora da folha, nada muda.
+    const m = abrir("a [bb] c");
+    m.view.dispatch(m.state.tr.setSelection(TextSelection.create(m.state.doc, inicioDe(m, 1) + 2)));
+    m.commands.setHorizontalRule();
+    expect(desenho(m)).toBe("a [b Q b] c");
+    const f = abrir("aa [bb] c");
+    cursor(f, 0);
+    f.commands.setHorizontalRule();
+    escrever(f, "x");
+    expect(desenho(f).startsWith("aa Q")).toBe(true);
+  });
+
+  it("virar lista na beirada não junta o deitado com o que está em pé", () => {
+    const lista = (antes: string, de: number, ate = de) => {
+      const e = abrir(antes);
+      if (de === ate) cursor(e, de);
+      else selecionar(e, de, ate);
+      e.commands.toggleBulletList();
+      const depois = desenho(e);
+      desfazer(e.view);
+      expect(desenho(e), "um Ctrl+Z").toBe(antes);
+      return depois;
+    };
+    expect(lista("a [L] bb z", 2)).toBe("a [L] L z");
+    expect(lista("L [bb] cc", 1)).toBe("L [L] cc");
+    expect(lista("a [b c] d z", 2, 3)).toBe("a [b L] L z");
+    // Longe da beirada, as listas vizinhas continuam se juntando.
+    expect(lista("a L b [c] d", 2)).toBe("a L [c] d");
+    expect(lista("a [L b] c", 2)).toBe("a [L] c");
+    // Trocar o tipo da lista também não a junta com a do outro lado, e tirar a lista funciona.
+    const e = abrir("a [L] b z");
+    cursor(e, 2);
+    e.commands.toggleOrderedList();
+    cursor(e, 1);
+    e.commands.toggleOrderedList();
+    expect(desenho(e)).toBe("a [L] L z");
+    const t = abrir("a [L] L z");
+    cursor(t, 1);
+    t.commands.toggleBulletList();
+    expect(desenho(t)).toBe("a [L dois] L z");
   });
 
   it("Alt+Enter numa tabela no fim da folha escreve embaixo dela, na folha, e não no texto em pé", () => {

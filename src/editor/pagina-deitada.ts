@@ -85,7 +85,7 @@ const vazio = (no: NoPM | null | undefined) => no?.type.name === "paragraph" && 
 export const folhaVazia = (doc: NoPM, f: Folha): boolean => f.primeiro === f.ultimo && vazio(doc.child(f.primeiro));
 
 /** Os blocos do topo que a seleção toca. A que acaba no começo do bloco seguinte não conta com ele. */
-function blocosTocados(estado: EditorState): { primeiro: number; ultimo: number } {
+function blocosTocados(estado: Pick<EditorState, "selection">): { primeiro: number; ultimo: number } {
   const { $from, $to } = estado.selection;
   if ($from.depth === 0) return { primeiro: $from.index(), ultimo: Math.max($from.index(), $to.index() - ($to.pos > $from.pos && $to.depth === 0 ? 1 : 0)) };
   const primeiro = $from.index(0);
@@ -179,6 +179,14 @@ export function escreverNoFimDaFolha(estado: EditorState, f: Folha): Transaction
   const ultimo = estado.doc.child(f.ultimo);
   if (ultimo.isTextblock) return estado.tr.setSelection(TextSelection.create(estado.doc, f.ate - 1));
   return folhaVaziaDepoisDe(estado, f.ultimo);
+}
+
+/** Virar lista aqui poderia juntar um bloco deitado com um em pé: a seleção atravessa a beirada, ou há uma lista do outro lado dela. */
+export function listaNaBeirada({ doc, selection }: Pick<EditorState, "doc" | "selection">): boolean {
+  const { primeiro, ultimo } = blocosTocados({ selection });
+  for (let i = primeiro; i < ultimo; i++) if (!naMesmaFolha(doc.maybeChild(i), doc.maybeChild(i + 1))) return true;
+  const listaDoOutroLado = (vizinho: NoPM | null, no: NoPM | null) => !!vizinho && /List$/.test(vizinho.type.name) && !naMesmaFolha(vizinho, no);
+  return listaDoOutroLado(doc.maybeChild(primeiro - 1), doc.maybeChild(primeiro)) || listaDoOutroLado(doc.maybeChild(ultimo + 1), doc.maybeChild(ultimo));
 }
 
 /**

@@ -99,6 +99,25 @@ describe("a página deitada no Word (R26a)", () => {
     expect(desenho(await ler([p("", D), p("Depois.")]))).toBe("e");
   });
 
+  it("uma linha vazia em pé entre duas folhas as separa, como no PDF", () => {
+    expect(paginas([p("Antes."), p("Uma.", D), p(""), p("Outra.", D), p("Depois.")])).toHaveLength(4);
+    expect(paginas([p("Antes."), p("Uma.", D), p("Outra.", D), p("Depois.")])).toHaveLength(3);
+  });
+
+  it("um Espaço na beirada da folha não deixa página em branco", () => {
+    const espaco = { tipo: "espaco", linhas: 2 } as Bloco;
+    expect(paginas([p("Antes."), tabela(3, 8, D), espaco, h("Título")])).toHaveLength(3);
+    expect(paginas([p("Antes."), tabela(3, 8, D), espaco])).toHaveLength(2);
+    expect(paginas([p("Antes."), { ...espaco, ...D }, p("Depois.")])).toHaveLength(1);
+  });
+
+  it("a folha que separa os apêndices fica em pé depois de uma folha deitada", async () => {
+    const o = { ajustes: { "Depois do texto › Apêndice › folha que separa": "sim" } };
+    const apendice = { tipo: "apendice", trechos: [{ texto: "Roteiro" }] } as unknown as Bloco;
+    expect(desenho(await ler([p("Antes."), p("Dentro.", D), apendice, p("Texto.")], o))).toBe("eDee");
+    expect(desenho(await ler([p("Antes."), { ...apendice, ...D } as Bloco, p("Dentro.", D), p("Depois.")], o))).toBe("eeDe");
+  });
+
   it("no começo do trabalho e como último bloco", async () => {
     const primeiro = await ler([tabela(3, 8, D), p("Depois.")]);
     expect(desenho(primeiro)).toBe("De");
@@ -126,8 +145,11 @@ describe("a página deitada no Word (R26a)", () => {
     expect(desenho(await ler([p("Antes."), p("Dentro.", D), branca({}), p("Mais.", D), p("Depois.")]))).toBe("eDDDe");
     expect(desenho(await ler([p("Antes."), branca({}), p("Depois.")]))).toBe("eDe");
     const comNumero = [p("Antes."), p("Dentro.", D), branca({ mostrarNumero: true }), p("Mais.", D), p("Depois.")];
-    expect(desenho(await ler(comNumero))).toBe("eDe");
+    expect(desenho(await ler(comNumero))).toBe("eDDDe");
     expect(paginas(comNumero)).toHaveLength(5);
+    // Encostada na beirada, de um lado ou do outro, ela também é uma página.
+    expect(paginas([p("Antes."), p("Dentro.", D), branca({ mostrarNumero: true }), p("Depois.")])).toHaveLength(4);
+    expect(paginas([p("Antes."), { tipo: "paginaEmBranco", mostrarNumero: true } as Bloco, p("Dentro.", D), p("Depois.")])).toHaveLength(4);
   });
 
   it("um Título 1 que começa a folha, no meio dela ou logo depois não deixa página em branco", () => {
@@ -162,6 +184,10 @@ describe("a página deitada no Word (R26a)", () => {
     const comAsNotas = s.filter((x) => !x.notasAdiante);
     expect(comAsNotas[0].deitada).toBe(false);
     expect(comAsNotas[0].texto).toMatch(/Notas$/i);
+    // Uma linha vazia no começo da folha seguinte não leva as notas para lá.
+    const v = await ler([h("Um"), comNota("a"), p("", D), h("Dois", D), p("Depois.")], o);
+    expect(desenho(v)).toBe("eDe");
+    expect(v[0].texto).toMatch(/Notas$/i);
     // O capítulo seguinte começa na folha: as notas do anterior saem antes dela, em pé.
     const t = await ler([h("Um"), comNota("a"), h("Dois", D), p("Dentro.", D)], o);
     expect(t.map((x) => [x.deitada, x.notasAdiante])).toEqual([

@@ -690,20 +690,30 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // fecha depois do último: o que vem embaixo já começa noutra página. Uma folha vazia não sai, como uma linha vazia.
   const medidasDeitadas = doTexto.some((b) => b.deitada) ? medidasDaDeitada(medidas) : medidas;
   let folhaAberta = false;
+  // O Espaço no alto de uma página que a folha fez (a dela, ou a que vem depois dela) espera o bloco de baixo: sozinho, ele
+  // seguraria uma página em branco.
+  let depoisDaFolha = false;
+  let espacos: (() => void)[] = [];
   const escreverNaFolha = (deitada: true | undefined, codigo: () => void) => {
     if (deitada && !folhaAberta) {
       l(`#page(flipped: true, columns: 1)[`);
       folhaAberta = true;
     }
+    for (const espaco of espacos) espaco();
+    espacos = [];
+    depoisDaFolha = false;
     codigo();
   };
   const fecharAFolha = () => {
     if (folhaAberta) l(`]`);
+    depoisDaFolha ||= folhaAberta;
     folhaAberta = false;
   };
   for (let i = 0; i < doTexto.length; i++) {
     const b = doTexto[i];
     if (!b.deitada) fecharAFolha();
+    // O que esperava num lado da beirada não passa para o outro.
+    if (b.deitada !== doTexto[i - 1]?.deitada) espacos = [];
     // 6a-1 (decisão 33): um tipo de bloco que este conversor não sabe escrever (as equações, depois da V2)
     // não sai, e a exportação continua; quem exporta recebe o aviso.
     if (!BLOCOS_DO_TYPST.has(b.tipo)) {
@@ -719,7 +729,10 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
       notasDoTrabalhoSairam = true;
     }
     // A página nova vem antes da marca da prévia: a marca fica na página do título.
-    if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) l(capitulo ? paginaNovaDaSecaoPrimaria : PAGINA_NOVA);
+    if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) {
+      espacos = [];
+      l(capitulo ? paginaNovaDaSecaoPrimaria : PAGINA_NOVA);
+    }
     // A numeração das notas que recomeça a cada capítulo (14d-2, ideia 23): no título de nível 1 do texto.
     // O motor também recomeça: a primeira nota de cada obra no capítulo volta a ter a referência completa.
     if (capitulo) motor.novoCapitulo();
@@ -730,7 +743,10 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     // A lista de referências (quando sai), o glossário, os apêndices e os anexos (etapa 3g).
     // A lista ao fim de cada capítulo (5d-1b) não começa página nova: ela fecha o capítulo.
     const paginaNova = forma.depois.comecaEmPaginaNova(b, doc.dados.tipo) && (b.tipo !== "referencias" || (escrita.temALista(b) && !escrita.porCapitulo));
-    if (paginaNova) l(paginaNovaDaSecaoPrimaria);
+    if (paginaNova) {
+      espacos = [];
+      l(paginaNovaDaSecaoPrimaria);
+    }
     // 3n-1b (ideia 22, reabre a decisão 22): a folha que separa, antes do primeiro apêndice e do primeiro anexo.
     const separa = folhaQueSepara(b, medidas);
     if (separa) l(`${paginaNova ? "" : `${paginaNovaDaSecaoPrimaria}\n`}${separa}\n${paginaNovaDaSecaoPrimaria}`);
@@ -749,11 +765,21 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     // No começo da folha, a quebra é a que ela já faz, e a página em branco já é uma página inteira: dentro da folha, as duas
     // deixariam outra página em branco antes delas.
     const jaMudaDePagina = !folhaAberta && (b.tipo === "quebra" || b.tipo === "paginaEmBranco");
-    if (s)
+    if (s && b.tipo === "espaco" && (b.deitada ? !folhaAberta : depoisDaFolha))
+      espacos.push(() => {
+        marcar(i);
+        l(s);
+      });
+    else if (s) {
+      if (jaMudaDePagina) espacos = [];
+      // Logo depois da folha, a quebra é a que já houve: a página continua por começar.
+      const porComecar: boolean = depoisDaFolha && b.tipo === "quebra";
       escreverNaFolha(jaMudaDePagina ? undefined : b.deitada, () => {
         marcar(i);
         l(s);
       });
+      depoisDaFolha = porComecar;
+    }
   }
   fecharAFolha();
   fecharAsNotasDeFim();
