@@ -2,7 +2,7 @@
 //
 // Aqui fica só a conta, sem tela e sem o editor (testada à parte):
 //   - Ctrl+Shift+número: 1 a 5 Títulos, 6 Citação longa, 7 Lista, 8 Lista em sequência; o Parágrafo é
-//     Ctrl+Shift+P (o Ctrl+Shift+0 também vale, mas no Windows o sistema pode engolir essa combinação);
+//     Ctrl+Shift+P ou, como o "Normal" do Word, Ctrl+Shift+N (o Ctrl+Shift+0 também vale, mas no Windows o sistema pode engolir essa combinação);
 //   - a digitação no começo da linha: "# " a "##### ", "- ", "1. " e aspas com espaço.
 // A extensão que liga isso ao editor está em tipo-do-bloco.ts.
 
@@ -17,6 +17,9 @@ export const ATALHO_DO_TIPO: Record<TipoDoTransformar, string> = {
   // O 0 continua valendo, mas o Windows pode reservá-lo para trocar o idioma do teclado: a letra é a que aparece.
   texto: "Ctrl+Shift+P",
 };
+
+/** A outra tecla do Parágrafo: a do estilo "Normal" no Word (R24). */
+export const ATALHO_DO_PARAGRAFO_NO_WORD = { codigo: "KeyN", texto: "Ctrl+Shift+N" };
 
 /** O que importa da tecla apertada (o mesmo molde de atalhos.ts). */
 export interface TeclaDoTipo {
@@ -38,28 +41,28 @@ export interface TeclaDoTipo {
  */
 export function tipoDoAtalho(t: TeclaDoTipo): TipoDoTransformar | null {
   if (!t.ctrlKey || !t.shiftKey || t.altKey || t.metaKey || t.repeat) return null;
-  if (t.code === "KeyP") return "texto";
+  if (t.code === "KeyP" || t.code === ATALHO_DO_PARAGRAFO_NO_WORD.codigo) return "texto";
   const m = /^Digit([0-8])$/.exec(t.code);
   return m ? TIPOS_POR_NUMERO[Number(m[1])] : null;
 }
 
 /**
  * O tipo que o começo da linha pede: o texto da linha até o cursor, já com o
- * espaço que acabou de ser digitado. "# " a "##### " são os títulos, "- " (ou
- * "+ " e "* ") a lista, "1. " a lista em sequência e aspas com espaço, a
+ * espaço que acabou de ser digitado. "# " a "##### " são os títulos, "- "
+ * a lista, "1. " a lista em sequência e aspas com espaço, a
  * citação longa (sem aspas: a norma põe o recuo). null se não for nenhum.
  */
 export function tipoDaDigitacao(textoAteOCursor: string): TipoDoTransformar | null {
   const titulo = /^(#{1,5})\s$/.exec(textoAteOCursor);
   if (titulo) return `titulo${titulo[1].length}` as TipoDoTransformar;
-  if (/^[-+*]\s$/.test(textoAteOCursor)) return "lista";
+  if (/^-\s$/.test(textoAteOCursor)) return "lista";
   if (/^1\.\s$/.test(textoAteOCursor)) return "listaNumerada";
   if (/^["“”«]\s$/.test(textoAteOCursor)) return "citacao";
   return null;
 }
 
 /** O molde das regras de digitação (uma só, e a conta de qual tipo é fica em `tipoDaDigitacao`). */
-export const COMECO_DA_LINHA = /^(#{1,5}|[-+*]|1\.|["“”«])\s$/;
+export const COMECO_DA_LINHA = /^(#{1,5}|-|1\.|["“”«])\s$/;
 
 // ---------------------------------------------------------------------------
 // O aviso das exceções "só este" que saem ao mudar o tipo

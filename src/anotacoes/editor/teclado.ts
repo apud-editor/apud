@@ -96,9 +96,11 @@ export const Teclado = Extension.create<OpcoesDoTeclado>({
       "Alt-ArrowUp": mover("cima"),
       "Alt-ArrowDown": mover("baixo"),
       "Mod-b": marca("negrito"),
+      "Mod-n": marca("negrito"),
       "Mod-i": marca("italico"),
       "Mod-u": marca("sublinhado"),
       "Mod-B": marca("negrito"),
+      "Mod-N": marca("negrito"),
       "Mod-I": marca("italico"),
       "Mod-U": marca("sublinhado"),
     };

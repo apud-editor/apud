@@ -8,6 +8,7 @@ import { abrirOCanal, noPrograma } from "./anotacoes/lendo/canal";
 import { janelaDoNavegador, janelaDoPrograma } from "./anotacoes/lendo/janela";
 import { BarreiraDoPopUp } from "./anotacoes/lendo/BarreiraDoPopUp";
 import { PopUp } from "./anotacoes/lendo/PopUp";
+import { segurarAsTeclasDoNavegador } from "./janela/teclas-do-navegador";
 import { DicasDoApp } from "./pecas/DicaDoMouse";
 import { acompanharAOutraJanela, aplicarAparenciaInicial } from "./tema/entre-janelas";
 import "./tema/tema.css";
@@ -16,6 +17,8 @@ import "./estilo/indice.css";
 
 aplicarAparenciaInicial();
 acompanharAOutraJanela();
+// O F5 levaria embora o que está escrito no cartão (R24).
+segurarAsTeclasDoNavegador();
 
 // O menu do botão direito é o do navegador: só serve onde se escreve.
 window.addEventListener("contextmenu", (e) => {

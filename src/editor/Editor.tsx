@@ -56,7 +56,7 @@ import BarraDaIlustracao from "./BarraDaIlustracao";
 import BarraDoIndice from "./BarraDoIndice";
 import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
-import { ehAtalhoDaNota, ehAtalhoDaTabela, ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
+import { ehAtalhoDaNota, ehAtalhoDaTabela, ehAtalhoDoIdioma, ehAtalhoDoTermo, passoDoAchado } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
 import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
@@ -801,18 +801,26 @@ export default function Editor({
   const abrirOLocalizarRef = useRef(abrirOLocalizar);
   abrirOLocalizarRef.current = abrirOLocalizar;
   const raizDaArea = useRef<HTMLDivElement>(null);
+  const noEditorDeModelo = useRef(false);
+  noEditorDeModelo.current = !!edicaoDoModelo;
+  /** Enquanto o Localizar está aberto: vai para a próxima palavra achada (1) ou para a anterior (-1). */
+  const andarNoLocalizar = useRef<((passo: 1 | -1) => void) | null>(null);
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
-      if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
-      const tecla = ev.key.toLowerCase();
-      if (tecla !== "f" && tecla !== "h") return;
+      const passo = passoDoAchado(ev);
+      const comCtrl = (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey;
+      const tecla = comCtrl ? ev.key.toLowerCase() : "";
+      if (passo === null && tecla !== "f" && tecla !== "h") return;
       if (document.querySelector('[aria-modal="true"]')) return;
-      // Só quando a pessoa está no texto ou nas barras da área do texto (ou em lugar nenhum): nos campos de fora, o campo manda.
+      // Em qualquer lugar da tela do trabalho (R24: antes, no cabeçalho o Ctrl+F abria a busca do navegador). Uma janelinha que mora
+      // fora da área do texto (a nota) fica com o foco; e no Editor de modelo o Ctrl+F de fora do texto é da busca das regras.
       const ativo = document.activeElement;
-      const dentro = !ativo || ativo === document.body || !!raizDaArea.current?.contains(ativo);
-      if (!dentro) return;
+      const fora = !!ativo && ativo !== document.body && !raizDaArea.current?.contains(ativo);
+      if (fora && (noEditorDeModelo.current || ativo.closest('[role="dialog"]'))) return;
       ev.preventDefault();
-      abrirOLocalizarRef.current(tecla === "f" ? "barra" : "cartao");
+      // F3 e Ctrl+G andam entre as achadas; com o Localizar fechado, eles o abrem.
+      if (passo !== null && andarNoLocalizar.current) andarNoLocalizar.current(passo);
+      else abrirOLocalizarRef.current(tecla === "h" ? "cartao" : "barra");
     };
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
@@ -1187,6 +1195,7 @@ export default function Editor({
               modo={localizando.modo}
               vez={localizando.vez}
               textoInicial={localizando.texto}
+              aoPedirParaAndar={andarNoLocalizar}
               aoMudarModo={(modo) => setLocalizando((l) => (l ? { ...l, modo, vez: l.vez + 1 } : l))}
               aoFechar={() => setLocalizando(null)}
             />

@@ -10,7 +10,7 @@ import { Botao } from "../pecas/Botao";
  * item, "+" no fim para pôr mais, "Tirar" para apagar a linha.
  *
  * Cada célula é um campo de uma linha só. As que aceitam negrito, itálico, sublinhado, sobrescrito
- * e subscrito (Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+., Ctrl+Shift+.) só viram campo de verdade quando a
+ * e subscrito (Ctrl+N ou Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+., Ctrl+Shift+.) só viram campo de verdade quando a
  * pessoa chega nelas: antes disso são o texto, parado, para uma lista de
  * cinquenta siglas não abrir cem campos de uma vez.
  *

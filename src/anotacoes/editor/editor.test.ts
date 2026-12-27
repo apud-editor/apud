@@ -286,6 +286,10 @@ describe("escrever", () => {
     m.escrever("!");
     expect(m.naLoja?.[3]).toBe("Fim!");
   });
+  it("Ctrl+N também é o negrito, como no Word em português (R24)", async () => {
+    const m = mesa(await disco().abrir(), daObra("cndh")).escrever("a").tecla("n", { ctrlKey: true }).escrever("n");
+    expect(m.loja.atual()!.get(m.pagina!)!.blocos[0]).toMatchObject({ texto: [{ texto: "a" }, { texto: "n", marcas: ["negrito"] }] });
+  });
   it("Ctrl+B, Ctrl+I e Ctrl+U", async () => {
     const m = mesa(await disco().abrir(), daObra("cndh")).escrever("a");
     for (const [t, letra] of [["b", "n"], ["i", "i"], ["u", "s"]]) m.tecla(t, { ctrlKey: true }).escrever(letra).tecla(t, { ctrlKey: true });

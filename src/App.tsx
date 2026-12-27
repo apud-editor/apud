@@ -8,7 +8,7 @@ import type { AlvoDoPopUp } from "./anotacoes/lendo/conversa";
 import { atenderOPopUp } from "./anotacoes/lendo/principal";
 import { ligarAAtualizacao } from "./atualizacao";
 import { vigiarFechamento } from "./telas/sair";
-import { ligarOCtrlNDoPrograma, ligarOCtrlSDoPrograma } from "./telas/ctrl-s";
+import { ligarABuscaDaTela } from "./telas/busca-da-tela";
 import { mudancaDe, ouvirOsNomes } from "./telas/trabalhos/renomear";
 import { BarreiraDeErro } from "./telas/BarreiraDeErro";
 import { useTema } from "./tema/useTema";
@@ -57,10 +57,8 @@ export default function App() {
   useEffect(() => atenderOPopUp(), []);
   // O programa procura a versão nova sozinho (R12c); nada é instalado sem o clique.
   useEffect(() => ligarAAtualizacao(), []);
-  // O Ctrl+S nunca abre a janela de salvar do navegador embutido (R8b): o trabalho e o Editor de modelo o atendem antes.
-  useEffect(() => ligarOCtrlSDoPrograma(), []);
-  // O Ctrl+N nunca abre outra janela do navegador embutido (R8f): a tela Trabalhos e o trabalho o atendem à parte.
-  useEffect(() => ligarOCtrlNDoPrograma(), []);
+  // O Ctrl+F leva à busca da tela (R24); no trabalho, o Localizar o atende antes.
+  useEffect(() => ligarABuscaDaTela(), []);
   // O .apud aberto com dois cliques no Explorador (R9d, W25): a tela da frente o abre (src/janela/pedido-de-abrir.ts).
   useEffect(() => ouvirOsPedidosDoPrograma(), []);
   // O "Desfazer" de uma troca de nome com a Biblioteca aberta (R14d): o "Voltar a “…”" segue o trabalho, e não o arquivo.

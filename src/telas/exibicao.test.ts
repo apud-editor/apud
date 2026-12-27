@@ -115,6 +115,9 @@ describe("o Esc do modo foco espera o que está aberto na frente", () => {
     ['<div role="menu"></div>', "um menu"],
     ['<div role="alertdialog"></div>', "uma confirmação"],
     ['<div aria-modal="true"></div>', "uma janela"],
+    ['<div class="citar-dica" role="status"></div>', "o aviso “Tab: transformar em citação” (R24)"],
+    ['<div class="citar-dica citar-dica--aberta"></div>', "a dica da citação aberta (R24)"],
+    ['<div class="texto"><p>(Silva<span class="citacao-aberta__fim">)</span></p></div>', "a citação aberta, sem a dica (R24)"],
   ])("com %s aberto (%s), o Esc é dele", (html) => {
     document.body.innerHTML = html;
     expect(haAlgoAbertoNaFrente()).toBe(true);

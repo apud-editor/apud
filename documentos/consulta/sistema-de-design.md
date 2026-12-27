@@ -661,6 +661,13 @@ A tecla desenhada é uma só em todo o programa: `Tecla` (uma, no meio de uma fr
 
 Os atalhos à direita nos menus e a janela "Atalhos do teclado" continuam em texto simples, sem caixinha.
 
+**Um atalho novo (R24, 27/12/2026):**
+- Antes de escolher a tecla, veja a do Word em português e a do Google Docs. Uma tecla que neles formata o texto não abre janela aqui.
+- Dois atalhos vizinhos (a mesma letra com e sem Shift, duas teclas lado a lado) não podem ser um de escrever e outro de abrir janela.
+- Uma tecla que o navegador embutido também usa entra em `src/janela/teclas-do-navegador.ts` e na prova do Windows (`scripts/prova-do-zoom.mjs`).
+- O que se digita no texto fica como foi digitado. Só mudam o bloco os começos de linha "# " a "##### ", "- ", "1. ", as aspas com espaço e a "/".
+- Quem troca uma tecla confere que nada ficou sem atalho, e o põe na janela "Atalhos do teclado" (`src/telas/ajuda/lista-de-atalhos.ts`).
+
 ## 6. As seis peças da R5a (decisões)
 
 De quem é cada decisão: onde diz "Francisco, ok", ele aprovou a proposta do Claude; o resto é do Claude, aprovado com o quadro.

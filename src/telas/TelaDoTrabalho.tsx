@@ -217,7 +217,7 @@ interface Props {
   /** Uma página de anotações que não cabe na coluna daqui (a de outro trabalho, a sem obra), pedida no pop-up "Anotar lendo". */
   aoAbrirAPagina?: (alvo: AlvoDoPopUp, arquivo: string) => void;
   /**
-   * Abre outro trabalho no lugar deste (R8f): o novo de Arquivo › "Novo trabalho…" (Ctrl+N) e a cópia de "Duplicar".
+   * Abre outro trabalho no lugar deste (R8f): o novo de Arquivo › "Novo trabalho…" (Ctrl+O) e a cópia de "Duplicar".
    * Sem isto (o Editor de modelo), esses itens não aparecem.
    */
   aoAbrirOutro?: AoAbrirOTrabalho;
@@ -671,7 +671,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
   }, [edicao]);
-  // Ctrl+Shift+, : as Preferências do programa (R3d; R6h). Espera se há uma janela aberta na frente.
+  // Alt+, : as Preferências do programa (R3d; R6h). Espera se há uma janela aberta na frente.
   useEffect(() => {
     if (edicao) return;
     const aoApertar = (ev: KeyboardEvent) => {
@@ -682,8 +682,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
   }, [edicao]);
-  // Ctrl+N (R8f, linha 72): "Novo trabalho…", como na tela Trabalhos. Espera se há uma janela aberta na frente; a janela
-  // do navegador embutido nunca abre (App.tsx).
+  // Ctrl+O (R8f, linha 72; era Ctrl+N até a R24): "Novo trabalho…", como na tela Trabalhos. Espera se há uma janela aberta na frente; a do
+  // navegador embutido nunca abre (janela/teclas-do-navegador.ts).
   useEffect(() => {
     if (edicao || !aoAbrirOutro) return;
     const aoApertar = (ev: KeyboardEvent) => {
@@ -696,7 +696,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     return () => document.removeEventListener("keydown", aoApertar);
   }, [edicao, aoAbrirOutro]);
   const abrirExportarRef = useRef<() => void>(() => {});
-  // Alt+E: a janela Exportar (6e), igual aos outros: espera se há uma janela aberta na frente.
+  // Alt+X ou Ctrl+P: a janela Exportar (6e), igual aos outros: espera se há uma janela aberta na frente.
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
       if (!ehAtalhoDeExportar(ev) || document.querySelector('[aria-modal="true"]')) return;
@@ -721,7 +721,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
   // Arquivo › "Preferências…" (R6h): a mesma janela do ícone da tela Trabalhos; "Sobre o Apud" abre dali.
   const [preferencias, setPreferencias] = useState<boolean | "texto">(false);
   const [sobre, setSobre] = useState(false);
-  // Arquivo › "Novo trabalho…" e Ctrl+N (R8f): a janela "Novo trabalho" por cima do trabalho.
+  // Arquivo › "Novo trabalho…" e Ctrl+O (R8f): a janela "Novo trabalho" por cima do trabalho.
   const [novoTrabalho, setNovoTrabalho] = useState(false);
   const [pastaDosTrabalhos, setPastaDosTrabalhos] = useState("");
   useEffect(() => {
@@ -1702,7 +1702,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, aoAb
     return true;
   };
   useEffect(() => (edicao || !aoAbrirOutro ? undefined : atenderPedidos((pedido) => atenderPedidoRef.current(pedido))), [edicao, aoAbrirOutro]);
-  /** Arquivo › "Novo trabalho…" e Ctrl+N (R8f, linha 72): salva e abre a mesma janela da tela Trabalhos, por cima do trabalho. */
+  /** Arquivo › "Novo trabalho…" e Ctrl+O (R8f, linha 72): salva e abre a mesma janela da tela Trabalhos, por cima do trabalho. */
   const pedirNovoTrabalho = async () => {
     if (await salvarAntes()) setNovoTrabalho(true);
   };

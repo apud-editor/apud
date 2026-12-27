@@ -22,7 +22,7 @@ const teclas = Extension.create({
       return true;
     };
     const marca = (nome: string) => () => this.editor.commands.toggleMark(nome);
-    return { Enter: quebrar, "Shift-Enter": quebrar, "Mod-b": marca("negrito"), "Mod-i": marca("italico"), "Mod-u": marca("sublinhado") };
+    return { Enter: quebrar, "Shift-Enter": quebrar, "Mod-b": marca("negrito"), "Mod-n": marca("negrito"), "Mod-i": marca("italico"), "Mod-u": marca("sublinhado") };
   },
 });
 

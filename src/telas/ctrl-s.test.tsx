@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// R8b, linha 50: o Ctrl+S nunca abre a janela de salvar do navegador embutido, nem fora do trabalho.
+// R8b, linha 50: o Ctrl+S salva o trabalho na hora. (A janela de salvar do navegador nunca abre: janela/teclas-do-navegador.test.ts.)
 
-import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { ligarOCtrlSDoPrograma, useCtrlSDoTrabalho } from "./ctrl-s";
+import { useCtrlSDoTrabalho } from "./ctrl-s";
 import { Situacao } from "./TelaDoTrabalho";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -16,17 +15,7 @@ const apertar = (mods: KeyboardEventInit) => {
   return ev.defaultPrevented;
 };
 
-describe("o Ctrl+S do programa", () => {
-  it("tira a janela do navegador do Ctrl+S, e só dele", () => {
-    const desligar = ligarOCtrlSDoPrograma();
-    expect(apertar({ ctrlKey: true })).toBe(true);
-    expect(apertar({ metaKey: true })).toBe(true);
-    expect(apertar({})).toBe(false);
-    expect(apertar({ ctrlKey: true, shiftKey: true })).toBe(false);
-    desligar();
-    expect(apertar({ ctrlKey: true })).toBe(false);
-  });
-
+describe("o Ctrl+S do trabalho", () => {
   it("no trabalho, salva na hora, uma vez só ao segurar a tecla, e não salva no Editor de modelo (que tem o dele)", () => {
     const salvar = vi.fn();
     function Tela({ ligado }: { ligado: boolean }) {
@@ -63,9 +52,5 @@ describe("o Ctrl+S do programa", () => {
     act(() => raiz.render(<Situacao s={salvo} pulso={2} />));
     expect(div.querySelector(".mk-ponto")).not.toBe(depois);
     act(() => raiz.unmount());
-  });
-
-  it("o App o liga uma vez, para todas as telas", () => {
-    expect(readFileSync("src/App.tsx", "utf8")).toMatch(/ligarOCtrlSDoPrograma\(\)/);
   });
 });

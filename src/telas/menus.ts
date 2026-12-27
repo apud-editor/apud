@@ -149,7 +149,7 @@ export interface ContextoDosMenus {
   temEscolhasDoAutor: boolean;
   aoVoltar: () => void;
   /**
-   * Arquivo › "Novo trabalho…" (Ctrl+N), "Duplicar" e "Mostrar na pasta" (R8f). Os três salvam o trabalho antes; sem
+   * Arquivo › "Novo trabalho…" (Ctrl+O), "Duplicar" e "Mostrar na pasta" (R8f). Os três salvam o trabalho antes; sem
    * a função, o item não aparece ("Mostrar na pasta" só existe no programa instalado).
    */
   aoNovoTrabalho?: () => void;

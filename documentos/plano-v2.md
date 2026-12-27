@@ -1358,6 +1358,12 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | Página deitada e figura com partes | Por planejar | | R23 |
         | Equações | Por planejar; o que já se decidiu está em "Também depois da V2", abaixo | | |
         | Abrir o .tex | Por planejar; por último | | |
+
+      - **Etapa 24, os atalhos do teclado (27/12/2026).** Pedida pelo Francisco depois de uma verificação de todos os atalhos.
+
+        | Parte | O que leva | Modelo | Depende |
+        | --- | --- | --- | --- |
+        | R24, os atalhos sem choque: **feita em 27/12/2026** (`documentos/estado/R24.md`) | Ctrl+N é o negrito e Ctrl+O, o Novo trabalho; as teclas do navegador embutido não recarregam nem imprimem; "1985. " não vira lista; o Tab não sai do texto; o Esc do modo foco espera a citação. Nenhuma função ficou sem atalho. Nenhum formato muda | Opus | |
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx. **Em 13/12/2026**, três trabalhos de verdade do Francisco, escritos no Apud, ficaram no lugar dos três do marco: o artigo em APA (no modelo da revista), o relatório de estágio e um estudo de caso, os dois em ABNT (nas normas da Univali); o PDF do Apud e o PDF que o Word faz do .docx foram comparados página por página. O artigo e o estudo de caso passaram, cada um com um defeito, e o relatório passou; os defeitos foram corrigidos na R0d-5. O trabalho em Vancouver não foi feito: fica para o Francisco decidir. **Feito em 13/12/2026.** O Francisco conferiu os quatro trabalhos no Word depois da R0d-5: o PDF do Apud e o PDF que o Word faz do .docx, comparados página por página no Projeto (o texto palavra por palavra, as linhas de cada página, a página de cada título, os números do sumário e as páginas lado a lado). Os trabalhos dele não estão em nenhum repositório.
 
     | Trabalho | Páginas (PDF / Word) | Resultado |

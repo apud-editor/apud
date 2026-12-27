@@ -6,6 +6,7 @@
 //   O modo foco não é gravado e não entra no arquivo nem no PDF.
 
 import { useSyncExternalStore } from "react";
+import { haAvisoDaCitacao } from "../editor/aviso-da-citacao";
 import { CHAVE_DO_INDICE_RECOLHIDO, gravarEstruturaRecolhida, lerEstruturaRecolhida } from "../editor/estrutura-recolhida";
 
 export interface Exibicao {
@@ -89,10 +90,10 @@ export const alternarVerElementos = () => mudar({ verElementos: !lerExibicao().v
 export const alternarModoFoco = () => mudar({ modoFoco: !lerExibicao().modoFoco, estruturaPorCima: false });
 export const sairDoModoFoco = () => mudar({ modoFoco: false });
 
-/** Há uma janela, janelinha, menu ou lista aberta na frente? Então o Esc é dela, não do modo foco. O editor (ProseMirror)
+/** Há uma janela, janelinha, menu, lista ou citação aberta na frente? Então o Esc é dela, não do modo foco. O editor (ProseMirror)
  *  marca todo Esc como "usado" (`defaultPrevented`), então esse sinal não serve para saber; olha-se o que está aberto. */
 export const haAlgoAbertoNaFrente = (doc: Document = document): boolean =>
-  doc.querySelector('[aria-modal="true"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]') !== null;
+  doc.querySelector('[aria-modal="true"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]') !== null || haAvisoDaCitacao(doc);
 
 /** Ao fechar o trabalho: o "Ver elementos" e o modo foco voltam a desligados. A Estrutura escondida fica como a pessoa deixou. */
 export const restaurarExibicao = () => mudar({ verElementos: false, modoFoco: false, estruturaPorCima: false });

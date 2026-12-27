@@ -8,13 +8,14 @@
 
 import { ATALHO_DA_ESTRUTURA } from "../../editor/estrutura-recolhida";
 import { ATALHO_DO_SUBSCRITO } from "../../editor/marcas-da-altura";
-import { ATALHO_DO_TIPO } from "../../editor/atalhos-do-tipo";
+import { ATALHO_DO_PARAGRAFO_NO_WORD, ATALHO_DO_TIPO } from "../../editor/atalhos-do-tipo";
 import {
   ATALHO_DA_NOTA,
   ATALHO_DA_TABELA,
   ATALHO_DAS_CONFIGURACOES,
   ATALHO_DAS_PREFERENCIAS,
   ATALHO_DE_EXPORTAR,
+  ATALHO_DE_IMPRIMIR,
   ATALHO_DE_SALVAR,
   ATALHO_DE_VER_ELEMENTOS,
   ATALHO_DO_FOCO,
@@ -24,6 +25,8 @@ import {
   ATALHOS_DO_COLAR, ATALHOS_DE_COPIAR,
   ATALHOS_DOS_PAINEIS,
   ATALHOS_DO_ZOOM,
+  ATALHOS_DO_ACHADO,
+  ATALHOS_DO_LOCALIZAR,
   ATALHO_DE_NOVO_TRABALHO,
   ATALHO_DOS_ATALHOS,
 } from "../atalhos";
@@ -62,17 +65,22 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Copiar", teclas: [ATALHOS_DE_COPIAR.copiar] },
       { acao: "Colar", teclas: [ATALHOS_DO_COLAR.colar] },
       { acao: "Colar só o texto", teclas: [ATALHOS_DO_COLAR.soOTexto], buscas: ["sem formatação"] },
-      { acao: "Negrito, itálico e sublinhado", teclas: ["Ctrl+B", "Ctrl+I", "Ctrl+U"], comoSeMostra: "Ctrl+B, Ctrl+I e Ctrl+U", buscas: ["destaque"] },
+      { acao: "Negrito, itálico e sublinhado", teclas: ["Ctrl+N", "Ctrl+B", "Ctrl+I", "Ctrl+U"], comoSeMostra: "Ctrl+N ou Ctrl+B, Ctrl+I e Ctrl+U", buscas: ["destaque"] },
       { acao: "Sobrescrito", teclas: ["Ctrl+."], buscas: ["expoente"] },
       { acao: "Subscrito", teclas: [ATALHO_DO_SUBSCRITO.texto], buscas: ["índice", "fórmula", "H2O"] },
-      { acao: "Parágrafo", teclas: [T.texto], buscas: ["tipo do bloco", "texto"] },
+      { acao: "Parágrafo", teclas: [T.texto, ATALHO_DO_PARAGRAFO_NO_WORD.texto], comoSeMostra: `${T.texto} ou N`, buscas: ["tipo do bloco", "texto"] },
       { acao: "Título 1 a 5", teclas: [T.titulo1, T.titulo2, T.titulo3, T.titulo4, T.titulo5], comoSeMostra: `${T.titulo1} a 5`, buscas: ["tipo do bloco", "seção", "capítulo"] },
       { acao: "Citação longa", teclas: [T.citacao], buscas: ["tipo do bloco", "recuo"] },
       { acao: "Lista e lista em sequência", teclas: [T.lista, T.listaNumerada], comoSeMostra: `${T.lista} e 8`, buscas: ["tipo do bloco", "marcadores", "numerada"] },
       { acao: "Outro parágrafo na citação ou no item da lista", teclas: ["Shift+Enter"] },
       { acao: "Sair do bloco para o parágrafo de baixo", teclas: ["Alt+Enter"], buscas: ["tabela", "figura", "citação"] },
       { acao: "Levar o bloco para cima ou para baixo", teclas: ["Alt+↑", "Alt+↓"], buscas: ["mover"] },
-      { acao: "Localizar e substituir", teclas: ["Ctrl+F", "Ctrl+H"], buscas: ["procurar", "buscar", "trocar"] },
+      { acao: "Mudar a aparência do bloco do cursor (o ⚙)", teclas: [ATALHO_DOS_AJUSTES.texto], buscas: ["engrenagem", "só este", "ajustes"] },
+      { acao: "Todas as opções desse tipo de bloco", teclas: [ATALHOS_DOS_PAINEIS.ajustes.texto], buscas: ["opções do bloco", "configurações"] },
+      { acao: "Localizar e substituir", teclas: [ATALHOS_DO_LOCALIZAR.localizar, ATALHOS_DO_LOCALIZAR.substituir], buscas: ["procurar", "buscar", "trocar"] },
+      { acao: "Ir para a próxima palavra achada", teclas: ATALHOS_DO_ACHADO.proximo, comoSeMostra: ATALHOS_DO_ACHADO.proximo.join(" ou "), buscas: ["localizar", "procurar"] },
+      { acao: "Voltar à palavra achada anterior", teclas: ATALHOS_DO_ACHADO.anterior, comoSeMostra: ATALHOS_DO_ACHADO.anterior.join(" ou "), buscas: ["localizar", "procurar", "anterior"] },
+      { acao: "Sair do texto pelo teclado", teclas: ["Shift+Tab"], comoSeMostra: "Esc e depois Tab, ou Shift+Tab", buscas: ["foco", "botões", "acessibilidade"] },
     ],
   },
   {
@@ -95,7 +103,6 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Citar uma obra", teclas: ["@"], buscas: ["citação", "referência", "arroba"] },
       { acao: "Mais uma obra na mesma citação", teclas: [";"], comoSeMostra: "; logo depois da citação", buscas: ["ponto e vírgula"] },
       { acao: "Remeter a uma figura, tabela ou seção", teclas: [SINAL_DA_REFERENCIA], buscas: ["remissão", "referência cruzada"] },
-      { acao: "Ajustes do bloco (o ⚙)", teclas: [ATALHO_DOS_AJUSTES.texto], buscas: ["engrenagem", "só este"] },
     ],
   },
   {
@@ -106,7 +113,6 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
       { acao: "Prévia", teclas: [ATALHOS_DOS_PAINEIS.previa.texto], buscas: ["pdf"] },
       { acao: "Referências", teclas: [ATALHOS_DOS_PAINEIS.referencias.texto], buscas: ["obras", "coluna"] },
       { acao: "Anotações", teclas: [ATALHOS_DOS_PAINEIS.anotacoes.texto], buscas: ["obras", "trechos", "coluna"] },
-      { acao: "Opções do bloco", teclas: [ATALHOS_DOS_PAINEIS.ajustes.texto] },
       { acao: "Ver elementos", teclas: [ATALHO_DE_VER_ELEMENTOS.texto] },
       { acao: "Modo foco (Esc sai)", teclas: [ATALHO_DO_FOCO.texto, "Esc"], comoSeMostra: ATALHO_DO_FOCO.texto, buscas: ["tela cheia", "concentrar"] },
       { acao: "Aumentar o texto na tela", teclas: [ATALHOS_DO_ZOOM.aumentar], buscas: ["zoom", "ampliar", "maior"] },
@@ -119,9 +125,9 @@ export const GRUPOS_DE_ATALHOS: readonly GrupoDeAtalhos[] = [
     id: "programa",
     nome: "O programa",
     atalhos: [
-      { acao: "Novo trabalho", teclas: [ATALHO_DE_NOVO_TRABALHO.texto], buscas: ["criar"] },
+      { acao: "Novo trabalho (na tela Trabalhos, também Ctrl+N)", teclas: [ATALHO_DE_NOVO_TRABALHO.texto], buscas: ["criar"] },
       { acao: "Salvar agora", teclas: [ATALHO_DE_SALVAR.texto], buscas: ["gravar"] },
-      { acao: "Exportar", teclas: [ATALHO_DE_EXPORTAR.texto], buscas: ["pdf", "word", "markdown"] },
+      { acao: "Exportar", teclas: [ATALHO_DE_EXPORTAR.texto, ATALHO_DE_IMPRIMIR.texto], comoSeMostra: `${ATALHO_DE_EXPORTAR.texto} ou ${ATALHO_DE_IMPRIMIR.texto}`, buscas: ["imprimir", "pdf", "word", "markdown"] },
       { acao: "Configurações do trabalho", teclas: [ATALHO_DAS_CONFIGURACOES.texto] },
       { acao: "Preferências", teclas: [ATALHO_DAS_PREFERENCIAS.texto], buscas: ["tema", "corretor"] },
       { acao: "Ir de área em área da tela", teclas: ["F6", "Shift+F6"], comoSeMostra: "F6 e Shift+F6", buscas: ["moldura", "foco", "estrutura", "coluna"] },

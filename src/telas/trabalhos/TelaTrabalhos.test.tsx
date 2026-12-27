@@ -643,10 +643,10 @@ describe("a tela Trabalhos", () => {
     expect(document.activeElement?.closest(".tt-cartoes")).not.toBeNull();
   });
 
-  it("Ctrl+N abre “Novo trabalho”", async () => {
+  it.each([["n", "KeyN"], ["o", "KeyO"]])("Ctrl+%s abre “Novo trabalho” (o Ctrl+O é o do trabalho aberto, R24)", async (key, code) => {
     await semear();
     await desenhar();
-    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", code: "KeyN", ctrlKey: true, bubbles: true, cancelable: true })));
+    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true })));
     expect(aoNovoTrabalho).toHaveBeenCalledTimes(1);
   });
 

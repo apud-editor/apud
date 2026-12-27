@@ -5,7 +5,7 @@
 //   "Substituir" e "Substituir todos".
 // As palavras achadas ficam marcadas no texto pela extensão de `localizar.ts`. Esc fecha e devolve o cursor ao texto.
 
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { desfazerOPasso, despacharComoPasso, FRASE_DO_DESFAZER_RECUSADO } from "./historico-unico";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
@@ -27,6 +27,8 @@ type Props = {
   vez: number;
   /** O que estava selecionado no texto ao abrir (uma palavra, um trecho curto): já vai para o campo. */
   textoInicial: string;
+  /** Recebe a função que anda entre as achadas, enquanto o Localizar está aberto: o F3 e o Ctrl+G valem com o cursor no texto (R24). */
+  aoPedirParaAndar?: RefObject<((passo: 1 | -1) => void) | null>;
   aoMudarModo: (modo: ModoDoLocalizar) => void;
   aoFechar: () => void;
 };
@@ -72,7 +74,7 @@ export function larguraDoCartao(livre: number): number {
   return Math.round(Math.min(LARGURA_DO_CARTAO, Math.max(LARGURA_MENOR_DO_CARTAO, livre - FOLGA_DO_TEXTO)));
 }
 
-export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFechar }: Props) {
+export function Localizar({ editor, modo, vez, textoInicial, aoPedirParaAndar, aoMudarModo, aoFechar }: Props) {
   const [consulta, setConsulta] = useState(textoInicial);
   const [substituir, setSubstituir] = useState("");
   const [diferenciar, setDiferenciar] = useState(false);
@@ -175,6 +177,14 @@ export function Localizar({ editor, modo, vez, textoInicial, aoMudarModo, aoFech
     const a = andarNosAchados(editor.view, passo);
     if (a) mostrarOAchado(editor, a);
   };
+
+  const andarRef = useRef(andar);
+  andarRef.current = andar;
+  useEffect(() => {
+    if (!aoPedirParaAndar) return;
+    aoPedirParaAndar.current = (passo) => andarRef.current(passo);
+    return () => void (aoPedirParaAndar.current = null);
+  }, [aoPedirParaAndar]);
 
   /** Esc: o cursor vai para a palavra atual (selecionada) e o foco volta ao texto. */
   const fechar = () => {

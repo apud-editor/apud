@@ -186,6 +186,15 @@ describe("os quatro estados", () => {
     await c.clicar("Anotar: IEU, não salva");
     expect(c.editor().getText()).toBe("Uma ideia");
   });
+  it("Ctrl+N e Ctrl+B são o negrito no cartão (R24)", async () => {
+    const c = await cena();
+    for (const t of ["n", "b"]) {
+      await c.tecla(t, { ctrlKey: true });
+      expect(c.editor().isActive("negrito"), t).toBe(true);
+      await c.tecla(t, { ctrlKey: true });
+      expect(c.editor().isActive("negrito"), t).toBe(false);
+    }
+  });
   it("sem uma obra, pergunta de que obra, e a primeira anotação abre a página dela", async () => {
     const c = await cena({ alvo: null, abrirAoSalvar: true });
     expect(c.achar(".al-nome")!.textContent).toBe("De que obra?");
